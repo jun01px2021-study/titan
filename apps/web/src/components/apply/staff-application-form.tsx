@@ -391,7 +391,7 @@ export function StaffApplicationForm({
 						Meet every requirement at the top to submit.
 					</p>
 				)}
-				<Button disabled={!(allReqs && eligible) || pending} type="submit">
+				<Button busy={pending} disabled={!(allReqs && eligible)} type="submit">
 					{submitLabel(Boolean(preview), pending)}
 				</Button>
 			</div>

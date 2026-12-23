@@ -3,6 +3,7 @@
 // the owning packages' models directly; tests can swap any resolver with
 // `setEventIntegrations`.
 import type { EventChallenge } from "@hype/contracts/events";
+import { contractWords } from "@hype/contracts/law-words";
 import {
 	ChallengeCategoryModel,
 	ChallengeModel,
@@ -14,6 +15,7 @@ import {
 } from "@hype/db";
 
 import { challengeRewards, setRewards } from "../challenges/views";
+import { sharesLeft } from "../item-rewards/campaign";
 import { liveRowOf } from "../servers/live-state/read";
 
 export interface ChallengeSetRef {
@@ -100,7 +102,9 @@ const defaults: EventIntegrations = {
 			expiresAt: 1,
 			image: 1,
 			name: 1,
+			rewardPlayers: 1,
 			rewardRequirement: 1,
+			rewardsFrom: 1,
 			unlockAt: 1,
 		}).lean();
 		if (!doc) {
@@ -118,6 +122,16 @@ const defaults: EventIntegrations = {
 			setRewards([doc._id]),
 			progressOf(doc._id, viewerId),
 		]);
+		// The host gives their own items: how many players they still pay.
+		const left = doc.rewardsFrom
+			? await sharesLeft(new Map([...taskRewards, ...packRewards]))
+			: new Map<string, number>();
+		const rewardsLeft = (rewardId: unknown) => {
+			const n = left.get(String(rewardId));
+			return n === undefined
+				? {}
+				: { rewardsLeft: { left: n, players: doc.rewardPlayers ?? 0 } };
+		};
 		const iso = (d: Date | null | undefined) =>
 			d ? new Date(d).toISOString() : null;
 		return {
@@ -130,6 +144,7 @@ const defaults: EventIntegrations = {
 			name: doc.name,
 			required: Math.max(0, doc.rewardRequirement ?? 0),
 			rewards: packRewards.get(String(doc._id)) ?? [],
+			...rewardsLeft(doc._id),
 			tasks: tasks.map((t) => ({
 				...mine.get(String(t._id)),
 				description: t.description ?? "",
@@ -137,6 +152,7 @@ const defaults: EventIntegrations = {
 				id: String(t._id),
 				name: t.name,
 				rewards: taskRewards.get(String(t._id)) ?? [],
+				...rewardsLeft(t._id),
 			})),
 			unlockAt: iso(doc.unlockAt),
 		};
@@ -156,12 +172,12 @@ const defaults: EventIntegrations = {
 			{ name: 1 }
 		).lean();
 		const categoryName = new Map(
-			categories.map((c) => [String(c._id), c.name])
+			categories.map((c) => [String(c._id), contractWords(c.name)])
 		);
 		return docs.map((doc) => ({
 			category: categoryName.get(String(doc.categoryId)) ?? null,
 			code: orNull(doc.code),
-			description: orNull(doc.description),
+			description: orNull(contractWords(doc.description ?? "")),
 			id: String(doc._id),
 			name: doc.name,
 		}));

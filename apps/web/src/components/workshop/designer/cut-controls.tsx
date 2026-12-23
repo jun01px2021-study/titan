@@ -200,12 +200,7 @@ export function CutOutput({
 					Staff convert accepted sounds to MP3 for the game.
 				</p>
 			</div>
-			<Button
-				disabled={busy}
-				onClick={onDownload}
-				type="button"
-				variant="outline"
-			>
+			<Button busy={busy} onClick={onDownload} type="button" variant="outline">
 				<DownloadIcon />
 				Download WAV
 			</Button>

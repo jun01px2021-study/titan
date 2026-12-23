@@ -1,0 +1,171 @@
+// What the site search finds by name in the game: items, maps, missions,
+// campaigns, battle passes, chat commands and titles (./search-names.ts).
+import { plainText } from "@hype/contracts/colour-codes";
+import { itemImageUrl } from "@hype/contracts/items";
+import { contractWords } from "@hype/contracts/law-words";
+import { ALL_TITLES } from "@hype/contracts/titles-catalog";
+import {
+	CampaignModel,
+	ChallengeCategoryModel,
+	ChallengeSetModel,
+	ServerCommandModel,
+} from "@hype/db";
+
+import { isLive } from "../challenges/rules";
+import { catalogNames } from "../item-catalog";
+import { mapKey } from "../maps/keys";
+import { mapCatalog, toSummary } from "../maps/list";
+import { MISSION_NAMES, missionTimesLive } from "../stats/mission-times";
+import { dayOf, type NamedRow, registerNameSource } from "./search-names";
+
+/** Several aliases of one command stand in one field. */
+const ALIAS_BREAK = /[\s,]+/;
+
+async function maps(): Promise<NamedRow[]> {
+	const { facts, library } = await mapCatalog();
+	return library.map((map) => {
+		const { cover, creators, title } = toSummary(
+			map,
+			facts.get(mapKey(map.name)),
+			undefined,
+			undefined
+		);
+		return {
+			description: [map.name, creators[0]?.name].filter(Boolean).join(" · "),
+			href: `/maps/${encodeURIComponent(map.name)}`,
+			id: map.id,
+			image: cover?.url,
+			keywords: [map.name],
+			name: title,
+		};
+	});
+}
+
+/** The campaigns open now; one behind an event code is not told. */
+async function campaigns(): Promise<NamedRow[]> {
+	const now = new Date();
+	const categories = await ChallengeCategoryModel.find({ enabled: true })
+		.select({ _id: 1, name: 1 })
+		.lean();
+	const sets = await ChallengeSetModel.find({
+		categoryId: { $in: categories.map((c) => c._id) },
+		code: { $in: ["", null] },
+		enabled: true,
+		unlockAt: { $lte: now },
+	})
+		.select({ categoryId: 1, enabled: 1, expiresAt: 1, name: 1, unlockAt: 1 })
+		.sort({ unlockAt: -1 })
+		.lean();
+	const names = new Map(categories.map((c) => [String(c._id), c.name]));
+	return sets
+		.filter((set) => isLive(set, now))
+		.map((set) => ({
+			description: names.get(String(set.categoryId)),
+			href: `/contracts/campaign?set=${String(set._id)}`,
+			id: String(set._id),
+			name: contractWords(plainText(set.name)),
+		}));
+}
+
+async function battlePasses(): Promise<NamedRow[]> {
+	const passes = await CampaignModel.find({ enabled: true })
+		.select({ banner: 1, name: 1, slug: 1, startsAt: 1 })
+		.sort({ startsAt: -1 })
+		.lean();
+	return passes.map((pass) => ({
+		description: dayOf(pass.startsAt),
+		href: `/battlepass/${encodeURIComponent(pass.slug)}`,
+		id: String(pass._id),
+		image: pass.banner,
+		name: plainText(pass.name),
+	}));
+}
+
+async function commands(): Promise<NamedRow[]> {
+	const rows = await ServerCommandModel.find()
+		.select({ alias: 1, command: 1, description: 1 })
+		.sort({ command: 1 })
+		.lean();
+	return rows.map((row) => ({
+		description: row.description || undefined,
+		href: `/commands?q=${encodeURIComponent(row.command)}`,
+		id: String(row._id),
+		keywords: row.alias ? row.alias.split(ALIAS_BREAK) : [],
+		name: row.command,
+	}));
+}
+
+registerNameSource({
+	cost: 6,
+	key: "items",
+	limit: 7,
+	load: async () =>
+		(await catalogNames()).map(({ href, id, image, name, quality, type }) => ({
+			description: [quality, type].filter(Boolean).join(" · "),
+			href,
+			id,
+			image: itemImageUrl(image),
+			keywords: [`${quality} ${name}`],
+			name,
+		})),
+	order: 30,
+	title: "Items",
+});
+registerNameSource({
+	cost: 5,
+	key: "maps",
+	load: maps,
+	order: 32,
+	title: "Maps",
+});
+registerNameSource({
+	cost: 5,
+	key: "campaigns",
+	load: campaigns,
+	order: 34,
+	title: "Campaigns",
+});
+registerNameSource({
+	cost: 4,
+	key: "battle-passes",
+	load: battlePasses,
+	order: 35,
+	title: "Battle passes",
+});
+registerNameSource({
+	cost: 6,
+	key: "missions",
+	load: async () =>
+		(await missionTimesLive())
+			? MISSION_NAMES.map(({ id, name }) => ({
+					description: "Fastest times",
+					href: `/leaderboards/missions?mission=${id}`,
+					id,
+					name,
+				}))
+			: [],
+	order: 36,
+	title: "Missions",
+});
+registerNameSource({
+	cost: 8,
+	key: "commands",
+	load: commands,
+	order: 80,
+	title: "Chat commands",
+});
+registerNameSource({
+	cost: 7,
+	key: "titles",
+	load: () =>
+		Promise.resolve(
+			ALL_TITLES.map(({ how, id, label }) => ({
+				description: how,
+				href: `/titles#${id}`,
+				id,
+				name: label,
+			}))
+		),
+	order: 82,
+	title: "Titles",
+});

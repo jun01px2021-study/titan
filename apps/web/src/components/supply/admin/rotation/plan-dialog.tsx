@@ -179,7 +179,8 @@ export function PlanDialog({
 							Cancel
 						</Button>
 						<Button
-							disabled={save.isPending || (empty && !planned.has(day))}
+							busy={save.isPending}
+							disabled={empty && !planned.has(day)}
 							type="submit"
 						>
 							{empty ? "Clear the day" : "Save the day"}

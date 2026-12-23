@@ -117,7 +117,8 @@ export function PictureField({
 					<Thumb key={shown} src={shown} />
 					<Button
 						aria-label="Remove the picture"
-						disabled={input.disabled || upload.pending}
+						busy={upload.pending}
+						disabled={input.disabled}
 						onClick={() => onChange("")}
 						size="icon-xs"
 						type="button"

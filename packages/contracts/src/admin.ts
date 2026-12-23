@@ -252,6 +252,8 @@ export type ActivityResponse =
 
 export interface AdminUserRow {
 	avatar: string;
+	/** Online, and AFK in the game now (`near=1`, #200). */
+	away?: boolean;
 	banExpires: string | null;
 	banned: boolean;
 	createdAt: string | null;

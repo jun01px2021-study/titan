@@ -40,6 +40,8 @@ const contractSchema = new Schema(
 		 * "vo/announcer_success.mp3". Unset = the generic accept sound.
 		 */
 		acceptSound: { type: String },
+		/** `campaign` contracts: the campaign pack it stands for. One each. */
+		campaignSetId: { ref: "ChallengeSet", type: ObjectId },
 		/** 1-100: chance (%) that each empty slot is restocked per restock run. */
 		chance: { default: 100, max: 100, min: 0, type: Number }, // chance
 		/** Not in the inferred legacy schema: display text for the new UI. */
@@ -54,6 +56,12 @@ const contractSchema = new Schema(
 		event: { type: String },
 		/** Seconds an offered contract stays available. */
 		expireSeconds: { default: 86_400, min: 0, type: Number }, // expire
+		/**
+		 * When it was on the board for the first time: from then on it is a new
+		 * contract to players (services/whats-new, #1559). Unset on contracts from
+		 * before that and on those that take no turns.
+		 */
+		firstOfferedAt: { type: Date },
 		/** Max number of concurrently available offers of this contract. */
 		maxQuantity: { default: 1, min: 0, type: Number }, // maxquantity
 		/** Game API: normalised LawFilter applied to every task of the contract (optional). */
@@ -73,10 +81,16 @@ const contractSchema = new Schema(
 		name: { default: "", type: String },
 		/**
 		 * Set on contracts the server wrote: `pool` (the job pool, #853),
-		 * `theme` (a challenge of an ended theme, #1411) or `guild` (only guilds
-		 * can pick it; never on the board).
+		 * `theme` (a challenge of an ended theme, #1411), `campaign` (a campaign
+		 * pack in play, #1627) or `guild` (only guilds can pick it; never on the
+		 * board).
 		 */
-		origin: { enum: ["guild", "pool", "theme"], type: String },
+		origin: { enum: ["campaign", "guild", "pool", "theme"], type: String },
+		/**
+		 * `campaign` contracts: off since then because the pack is out of play.
+		 * It comes back with the pack; one staff switched off has no date.
+		 */
+		parkedAt: { type: Date },
 		/**
 		 * Season id (FlairSeason.id, for example "christmas-2026") when this is a
 		 * season contract: turning it in during that season counts toward the
@@ -95,6 +109,13 @@ contractSchema.index(
 	{ sourceChallengeId: 1 },
 	{
 		partialFilterExpression: { sourceChallengeId: { $type: "objectId" } },
+		unique: true,
+	}
+);
+contractSchema.index(
+	{ campaignSetId: 1 },
+	{
+		partialFilterExpression: { campaignSetId: { $type: "objectId" } },
 		unique: true,
 	}
 );
@@ -215,6 +236,8 @@ contractRunSchema.index({ userId: 1, status: 1 });
 contractRunSchema.index({ userId: 1, category: 1, acceptedAt: -1 });
 contractRunSchema.index({ status: 1, acceptedAt: 1, _id: 1 });
 contractRunSchema.index({ category: 1, status: 1, acceptedAt: 1, _id: 1 });
+// Contracts turned in during a campaign (#1628).
+contractRunSchema.index({ status: 1, rewardedAt: 1 });
 
 export const ContractRunModel = defineModel("ContractRun", contractRunSchema);
 export type ContractRun = InferSchemaType<typeof contractRunSchema>;

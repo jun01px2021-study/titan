@@ -77,7 +77,8 @@ export function EventDiscordField({
 					value={link}
 				/>
 				<Button
-					disabled={!address || read.isPending}
+					busy={read.isPending}
+					disabled={!address}
 					onClick={fill}
 					type="button"
 					variant="secondary"

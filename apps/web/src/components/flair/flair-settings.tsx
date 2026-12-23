@@ -1,12 +1,12 @@
 "use client";
 
-import type { FlairSeasonProgress } from "@hype/contracts/flair";
 import {
 	FLAIR_KIND_PLURAL,
 	FLAIR_KINDS,
 	type FlairItem,
 	type FlairKind,
 	type FlairLoadout,
+	shownFlair,
 } from "@hype/contracts/flair-catalog";
 import { qualityColor } from "@hype/contracts/items";
 import { Switch } from "@hype/ui/components/switch";
@@ -23,13 +23,14 @@ import {
 	lockedLabel,
 	lockedReason,
 	Swatch,
-	seasonProgressMap,
 } from "./flair-preview";
 
 /** A line under a kind's title, for kinds that need a word of explanation. */
 const KIND_NOTE: Partial<Record<FlairKind, string>> = {
 	backdrop:
 		"Shows behind your in-game look when that is your avatar. A Steam picture covers it.",
+	theme:
+		"One item for your whole profile: scene, colors, banner, frame and name. What you wear on top of it stays on.",
 };
 
 function Tile({
@@ -37,7 +38,6 @@ function Tile({
 	item,
 	owner,
 	owned,
-	progress,
 	selected,
 	disabled,
 	onLocked,
@@ -48,8 +48,6 @@ function Tile({
 	item?: FlairItem;
 	owner: string;
 	owned: boolean;
-	/** The player's progress toward this season item, if it is one. */
-	progress?: FlairSeasonProgress;
 	selected: boolean;
 	disabled?: boolean;
 	/** A tile the player does not own was picked. */
@@ -74,9 +72,7 @@ function Tile({
 			{owned ? null : (
 				<span className="flex items-center gap-1 px-0.5 text-[11px] text-muted-foreground">
 					<LockIcon aria-hidden className="size-3 shrink-0" />
-					<span className="truncate">
-						{item ? lockedLabel(item, progress) : null}
-					</span>
+					<span className="truncate">{item ? lockedLabel(item) : null}</span>
 				</span>
 			)}
 		</>
@@ -97,7 +93,7 @@ function Tile({
 		return (
 			<button
 				aria-disabled="true"
-				aria-label={`${label}, locked. ${lockedReason(item, progress)}`}
+				aria-label={`${label}, locked. ${lockedReason(item)}`}
 				className={className}
 				onClick={() => onLocked?.(item)}
 				type="button"
@@ -134,7 +130,7 @@ export function ShowOthersRow({
 }) {
 	return (
 		<SettingRow
-			description="Off: other players' hats, frames, backdrops, nameplates, name styles, banners and effects are not drawn. Yours still show to you. Saved on this device."
+			description="Off: other players' hats, frames, backdrops, nameplates, name styles, banners, effects and profile themes are not drawn. Yours still show to you. Saved on this device."
 			id="setting-show-flair"
 			label="Show other players' flair"
 		>
@@ -156,7 +152,6 @@ export function FlairSettingsView({
 	owned,
 	equipped,
 	pending = false,
-	seasonProgress,
 	showOthers,
 	onEquip,
 	onLocked,
@@ -166,11 +161,6 @@ export function FlairSettingsView({
 	owned: ReadonlySet<string>;
 	equipped: FlairLoadout;
 	pending?: boolean;
-	/**
-	 * Progress toward the open season's items (GET /api/flair/mine). A season
-	 * item the player does not own is listed only while its entry is open.
-	 */
-	seasonProgress?: readonly FlairSeasonProgress[];
 	showOthers: boolean;
 	onEquip: (kind: FlairKind, itemId: string | null) => void;
 	onLocked?: (item: FlairItem) => void;
@@ -181,10 +171,10 @@ export function FlairSettingsView({
 		id: string | null;
 	}>();
 	const shown = tryOn(equipped, trying);
-	const progress = seasonProgressMap(seasonProgress);
+	const worn = shownFlair(equipped);
 	return (
 		<SettingsCard
-			description="Hats, frames, backdrops, nameplates, name styles, banners and effects other players see on your profile and next to your name. Point at an item to try it on."
+			description="Hats, frames, backdrops, nameplates, name styles, banners, effects and profile themes other players see on your profile and next to your name. Point at an item to try it on."
 			id="flair"
 			title="Profile flair"
 		>
@@ -209,9 +199,9 @@ export function FlairSettingsView({
 							onTry={(on) => setTrying(on ? { id: null, kind } : undefined)}
 							owned
 							owner={self.steamId}
-							selected={equipped[kind] === undefined}
+							selected={worn[kind] === undefined}
 						/>
-						{listedFlairOfKind(kind, owned, progress).map((item) => (
+						{listedFlairOfKind(kind, owned).map((item) => (
 							<Tile
 								disabled={pending}
 								item={item}
@@ -224,8 +214,7 @@ export function FlairSettingsView({
 								}
 								owned={owned.has(item.id)}
 								owner={self.steamId}
-								progress={progress.get(item.id)}
-								selected={equipped[kind] === item.id}
+								selected={worn[kind] === item.id}
 							/>
 						))}
 					</div>

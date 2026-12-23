@@ -14,7 +14,6 @@ import {
 	QuestModel,
 	QuestReportModel,
 } from "@hype/db";
-import { pick } from "@hype/db/lib/fair";
 import { isObjectIdString } from "@hype/db/lib/text";
 import {
 	LawFilterSchema,
@@ -28,6 +27,7 @@ import {
 	QuestsSectionSchema,
 } from "@hype/game-contract";
 import { setTracked } from "../challenges-contracts/player-tracking";
+import { refuseRobotPlace } from "../challenges-contracts/players-only";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -35,8 +35,8 @@ import type {
 } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
 import { type BattlepassStatus, battlepassStatus } from "./battlepass";
-import { doableQuest, neverCounts } from "./outlive-quests";
 import { completeQuest, settleFull } from "./quest-complete";
+import { offerQuest } from "./quest-offers";
 import {
 	type ActiveQuest,
 	isHard,
@@ -44,6 +44,7 @@ import {
 	ownerFilter,
 	QUEST_STATUS,
 	type QuestOwner,
+	questLimit,
 	questReward,
 	visible,
 } from "./quest-rows";
@@ -66,10 +67,16 @@ const parseFilter = (raw: unknown) => {
 	return parsed.success ? parsed.data : null;
 };
 
+/** What the section reads from the player's profile. */
+export interface QuestProfile {
+	plusUntil?: Date | null;
+	stats?: { questsCompleted?: number | null } | null;
+}
+
 /** `quests` snapshot section (deterministic for a given stored state). */
 export async function loadQuestsSection(
 	owner: QuestOwner,
-	profileStats: { questsCompleted?: number | null } | null | undefined,
+	profile: QuestProfile | null,
 	now = new Date()
 ): Promise<QuestsSection> {
 	const [active, state, bp] = await Promise.all([
@@ -96,9 +103,10 @@ export async function loadQuestsSection(
 	const lastDrop = state?.lastDropAt ?? null;
 	const lastReplace = state?.lastReplaceAt ?? null;
 	return QuestsSectionSchema.parse({
-		completed: Math.max(0, Math.trunc(profileStats?.questsCompleted ?? 0)),
+		completed: Math.max(0, Math.trunc(profile?.stats?.questsCompleted ?? 0)),
 		items,
 		lastCompletedAt: unix(state?.lastCompletedAt),
+		max: questLimit(profile?.plusUntil, now),
 		milestone: state?.milestone ?? 0,
 		nextDropAt: lastDrop
 			? Math.floor(lastDrop.getTime() / MS) + QUESTS.dropIntervalSeconds
@@ -113,15 +121,16 @@ export async function loadQuestsSection(
 
 /** A random enabled quest the player does not hold (optionally of a gamemode type). */
 async function pickQuest(
+	ctx: EventCtx,
 	exclude: readonly ObjectId[],
-	type: { eq?: string; ne?: string } | null,
-	session: ClientSession
+	type: { eq?: string; ne?: string } | null
 ): Promise<{
 	_id: ObjectId;
 	description: string;
 	points: number;
 	reward: number;
 } | null> {
+	const { session } = ctx;
 	const defFilter: Record<string, unknown> = {
 		code: { $ne: "" },
 		retired: { $ne: true },
@@ -139,7 +148,6 @@ async function pickQuest(
 		.limit(5000)
 		.lean<{ code: string; questId: ObjectId }[]>();
 	const codes = new Map(defs.map((d) => [String(d.questId), d.code]));
-	const codeOf = (id: ObjectId) => codes.get(String(id)) ?? "";
 	const excluded = new Set(exclude.map(String));
 	const ids = defs
 		.map((d) => d.questId)
@@ -162,20 +170,19 @@ async function pickQuest(
 				reward?: number;
 			}[]
 		>();
-	const candidates = enabled.filter(
-		(row) => !neverCounts(codeOf(row._id), row.filter)
+	const q = await offerQuest(
+		ctx,
+		enabled,
+		(row) => codes.get(String(row._id)) ?? ""
 	);
-	if (candidates.length === 0) {
-		return null;
-	}
-	const picked = pick(candidates);
-	const q = doableQuest(codeOf(picked._id), picked);
-	return {
-		_id: q._id,
-		description: q.description ?? "",
-		points: q.points ?? 0,
-		reward: q.reward ?? 0,
-	};
+	return (
+		q && {
+			_id: q._id,
+			description: q.description ?? "",
+			points: q.points ?? 0,
+			reward: q.reward ?? 0,
+		}
+	);
 }
 
 async function insertQuest(
@@ -203,6 +210,20 @@ async function insertQuest(
 
 /* ------------------------------- drop check -------------------------------- */
 
+/** The player's limit when the drop is checked, read in its transaction. */
+async function dropLimit(
+	owner: QuestOwner,
+	at: Date,
+	session: ClientSession
+): Promise<number> {
+	const profile = await ProfileModel.findOne(
+		{ userId: owner.userId },
+		{ plusUntil: 1 },
+		{ session }
+	).lean<{ plusUntil?: Date | null }>();
+	return questLimit(profile?.plusUntil, at);
+}
+
 export interface DropResult {
 	dropped: number;
 	replaced: number;
@@ -210,7 +231,8 @@ export interface DropResult {
 
 /**
  * Legacy `Timer_DropQuests` + `T_CheckQuests`: one new quest every 3 h while
- * fewer than 5 are active (`lastDropAt` only moves when a quest dropped, so a
+ * fewer than the player's limit are active (5, or 8 with Titan+: `questLimit`;
+ * `lastDropAt` only moves when a quest dropped, so a
  * completion frees a slot at the next check), and every active quest of a
  * retired definition is replaced. Idempotent: guarded by `lastDropAt`.
  * Quests already at their goal complete first (`settleFull`), so a full one is
@@ -233,7 +255,7 @@ export async function dropCheck(
 			continue;
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: sequential picks must not repeat a quest
-		const next = await pickQuest(held, null, session);
+		const next = await pickQuest(ctx, held, null);
 		await PlayerQuestModel.updateOne(
 			{ _id: a.pq._id, status: QUEST_STATUS.active },
 			{ $set: { status: QUEST_STATUS.retired } },
@@ -256,8 +278,8 @@ export async function dropCheck(
 	const due =
 		!lastDropAt ||
 		at.getTime() - lastDropAt.getTime() >= QUESTS.dropIntervalSeconds * MS;
-	if (due && activeCount < QUESTS.maxActive) {
-		const next = await pickQuest(held, null, session);
+	if (due && activeCount < (await dropLimit(owner, at, session))) {
+		const next = await pickQuest(ctx, held, null);
 		if (next) {
 			const claimed = await GameQuestStateModel.updateOne(
 				{ lastDropAt, userId: owner.userId },
@@ -366,7 +388,15 @@ export async function applyQuestCounters(
 			shown: visible(await loadActive(owner, ctx.session)),
 			window,
 		};
-		for (const e of progressEntries) {
+		const { allowed, refused } = await refuseRobotPlace(
+			ctx,
+			"quests",
+			progressEntries,
+			({ parts }) =>
+				run.shown.find((s) => String(s.pq._id) === parts[0])?.quest?.filter
+		);
+		ignored.push(...refused);
+		for (const e of allowed) {
 			// biome-ignore lint/performance/noAwaitInLoops: one transaction, ordered writes
 			if (!(await applyQuestEntry(ctx, run, e))) {
 				ignored.push(e.key);
@@ -453,9 +483,9 @@ export async function replaceQuest(
 		{ session }
 	).lean<{ questId: ObjectId }[]>();
 	const next = await pickQuest(
+		ctx,
 		held.map((h) => h.questId),
-		payload.mode === "same" ? { eq: type } : { ne: type },
-		session
+		payload.mode === "same" ? { eq: type } : { ne: type }
 	);
 	if (!next) {
 		return ctx.reject(

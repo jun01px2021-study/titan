@@ -15,7 +15,6 @@ import { CopyIcon, PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { PickerShell } from "@/components/admin/pickers/picker-shell";
-import { RewardItems } from "@/components/challenges/factory/reward-items";
 import { PictureField } from "@/components/core/picture-field";
 import { TemplatePicker } from "@/components/player-contracts/designer/template-picker";
 import type { ContractTemplate } from "@/components/player-contracts/designer/templates";
@@ -36,6 +35,12 @@ import {
 	withPastEvent,
 	withTemplate,
 } from "./event-campaign-draft";
+import {
+	CampaignRewards,
+	type RewardGiver,
+	RewardPlayers,
+	useRewardGiver,
+} from "./event-campaign-rewards";
 import { LoadFailed, Note, PastContracts } from "./event-contract-lists";
 import { FieldBox } from "./event-form-fields";
 
@@ -51,11 +56,11 @@ const finishLabel = (count: number, total: number) =>
 /** What the campaign pays on top of its contracts, and for how many of them. */
 function FinishReward({
 	draft,
-	maxQuantity,
+	giver,
 	onChange,
 }: {
 	draft: CampaignDraft;
-	maxQuantity: number;
+	giver: RewardGiver;
 	onChange: (patch: Partial<CampaignDraft>) => void;
 }) {
 	const total = draft.contracts.length;
@@ -65,8 +70,8 @@ function FinishReward({
 			<legend className="font-medium text-sm">
 				Reward for finishing the campaign
 			</legend>
-			<RewardItems
-				maxQuantity={maxQuantity}
+			<CampaignRewards
+				giver={giver}
 				onChange={(finishRewards) => onChange({ finishRewards })}
 				value={draft.finishRewards}
 			/>
@@ -150,12 +155,12 @@ function CampaignText({
 /** The name, the picture, what finishing it all pays, and Remove. */
 function CampaignSettings({
 	draft,
-	maxQuantity,
+	giver,
 	onChange,
 	title,
 }: {
 	draft: CampaignDraft;
-	maxQuantity: number;
+	giver: RewardGiver | null;
 	onChange: (draft: CampaignDraft | null) => void;
 	title: string;
 }) {
@@ -165,12 +170,11 @@ function CampaignSettings({
 	return (
 		<>
 			<CampaignText draft={draft} onChange={patch} title={title} />
-			{maxQuantity > 0 && !fixed ? (
-				<FinishReward
-					draft={draft}
-					maxQuantity={maxQuantity}
-					onChange={patch}
-				/>
+			{giver && !fixed ? (
+				<FinishReward draft={draft} giver={giver} onChange={patch} />
+			) : null}
+			{giver?.held && !fixed ? (
+				<RewardPlayers draft={draft} held={giver.held} onChange={patch} />
 			) : null}
 			{fixed && finishRewards.length > 0 ? (
 				<p className="text-sm md:col-span-2">
@@ -241,16 +245,16 @@ function AddContracts({
 /** The contracts in order, each a row that opens for editing. */
 function ContractList({
 	draft: { contracts, fixed },
+	giver,
 	hours,
-	maxQuantity,
 	onChange,
 	onOpen,
 	openKey,
 	options,
 }: {
 	draft: CampaignDraft;
+	giver: RewardGiver | null;
 	hours: number;
-	maxQuantity: number;
 	onChange: (contracts: ContractDraft[]) => void;
 	onOpen: (key: string | null) => void;
 	/** The contract that is open for editing. */
@@ -271,10 +275,10 @@ function ContractList({
 					<CampaignContract
 						contract={contract}
 						count={contracts.length}
+						giver={giver}
 						hours={hours}
 						index={index}
 						key={contract.key}
-						maxQuantity={maxQuantity}
 						onChange={(next) =>
 							onChange(contracts.map((c) => (c.key === next.key ? next : c)))
 						}
@@ -294,6 +298,11 @@ function ContractList({
 	);
 }
 
+const STARTED_NOTE =
+	"A player already has this campaign, so its contracts and rewards stay as they are. You can still change its name, description and picture.";
+const LOCKED_NOTE =
+	"Someone else gives the rewards of this campaign from their own items, so only they can change its contracts and rewards. You can still change its name, description and picture.";
+
 export function EventCampaignField({
 	draft,
 	error,
@@ -308,7 +317,10 @@ export function EventCampaignField({
 	error: ReactNode;
 	/** How long the event runs. */
 	hours: number;
-	/** The most of one reward item; 0: this author cannot give items. */
+	/**
+	 * The most of one reward item from the catalogue. 0: the viewer is not
+	 * staff and gives items of their own.
+	 */
 	maxQuantity: number;
 	onChange: (draft: CampaignDraft | null) => void;
 	/** The title of the event: the name a campaign has without its own. */
@@ -323,8 +335,10 @@ export function EventCampaignField({
 		queryKey: ["player-contracts", "options"],
 	});
 	const options = optionsQuery.data ?? null;
+	const giver = useRewardGiver(draft, maxQuantity);
 	const contracts = draft?.contracts ?? [];
 	const fixed = draft?.fixed ?? false;
+	const fixedNote = draft?.locked ? LOCKED_NOTE : STARTED_NOTE;
 	const addBlank = () => {
 		const contract = options && blankContract(options.modules);
 		if (contract) {
@@ -342,18 +356,14 @@ export function EventCampaignField({
 			<p className="text-muted-foreground text-sm md:col-span-2">{INTRO}</p>
 			{fixed ? (
 				<div className="md:col-span-2">
-					<Note>
-						A player already has this campaign, so its contracts and rewards
-						stay as they are. You can still change its name, description and
-						picture.
-					</Note>
+					<Note>{fixedNote}</Note>
 				</div>
 			) : null}
 			{hasContracts(draft) ? (
 				<ContractList
 					draft={draft}
+					giver={giver}
 					hours={hours}
-					maxQuantity={maxQuantity}
 					onChange={(next) => onChange({ ...draft, contracts: next })}
 					onOpen={setOpenKey}
 					openKey={openKey}
@@ -378,7 +388,7 @@ export function EventCampaignField({
 			{hasContracts(draft) ? (
 				<CampaignSettings
 					draft={draft}
-					maxQuantity={maxQuantity}
+					giver={giver}
 					onChange={onChange}
 					title={title}
 				/>

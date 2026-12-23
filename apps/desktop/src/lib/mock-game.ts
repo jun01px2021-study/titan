@@ -3,7 +3,9 @@
 // - `mac-no-tf2`: a Mac without any Wine bottle;
 // - `mac-bottles`: a Mac with TF2 in a CrossOver and in a Whisky bottle;
 // - `playing`: TF2 runs already (PLAY starts it in any scenario);
-// - `idle`: Idle mode's text-only TF2 runs on SEA #2 (Settings → Idle mode);
+// - `idle`: Idle mode's TF2 runs on SEA #2 (Settings → Idle mode);
+// - `idle-no-server`: Idle mode's TF2 opened, but got no server to join;
+// - `idle-unknown`: the options it got can't be read;
 // - `stop-refused`: TF2 runs as administrator, so Stop can't close it;
 // - `no-stop`: the system has no Stop (Linux).
 
@@ -15,6 +17,11 @@ import type { GameStatus, Settings } from "./types";
 /** How long the mock's TF2 takes to open and to close. */
 const GAME_MS = 900;
 
+const DOUBTS: Record<string, IdlePhase> = {
+	"idle-no-server": "noServer",
+	"idle-unknown": "unknown",
+};
+
 const fail = (code: string, message: string) =>
 	Object.assign(new Error(message), { code });
 
@@ -23,17 +30,19 @@ export function createGameMock(
 	scenarios: ReadonlySet<string>,
 	settings: Settings
 ) {
-	const idleNow = scenarios.has("idle");
+	const doubt = Object.entries(DOUBTS).find(([name]) => scenarios.has(name));
+	const idleNow = Boolean(doubt) || scenarios.has("idle");
+	const opened: IdlePhase = doubt?.[1] ?? "running";
 	let running =
 		idleNow || scenarios.has("playing") || scenarios.has("stop-refused");
-	let idle: IdlePhase | null = idleNow ? "running" : null;
+	let idle: IdlePhase | null = idleNow ? opened : null;
 	if (idleNow) {
 		settings.idleServer = "sea2";
 	}
 	const later = (next: boolean) => {
 		setTimeout(() => {
 			running = next;
-			idle = next && idle ? "running" : null;
+			idle = next && idle ? opened : null;
 		}, GAME_MS);
 		return null;
 	};

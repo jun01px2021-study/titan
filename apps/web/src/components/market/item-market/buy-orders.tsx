@@ -43,6 +43,7 @@ function MyOrder({
 				</span>
 			</p>
 			<ConfirmButton
+				busy={pending}
 				confirmLabel="Cancel order"
 				description={
 					<>
@@ -51,7 +52,6 @@ function MyOrder({
 					</>
 				}
 				destructive
-				disabled={pending}
 				onConfirm={() => onCancel(order)}
 				title="Cancel this buy order?"
 			>

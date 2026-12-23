@@ -4,7 +4,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
-import { ART } from "./art";
+import { ART, OWN_SIZE } from "./art";
 import { flairSlug, isAnimated } from "./flair-model";
 import { BIRTHDAY_HAT_SHAPES } from "./hats-birthday";
 import { RACK_HAT_SHAPES } from "./hats-rack";
@@ -142,6 +142,7 @@ export function HatArt({ id }: { id: string }) {
 			aria-hidden="true"
 			className={cn(
 				"flair-hat",
+				OWN_SIZE,
 				`flair-hat--${slug}`,
 				isAnimated(id) && "flair-anim"
 			)}

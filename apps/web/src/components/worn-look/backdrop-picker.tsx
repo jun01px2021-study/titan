@@ -5,7 +5,11 @@
 // dialog on a computer, a sheet of half the screen on a phone. The backdrops
 // are Flair items: owned, worn and earned as in the Loadout.
 
-import { type FlairItem, flairPriceCents } from "@hype/contracts/flair-catalog";
+import {
+	type FlairItem,
+	flairPriceCents,
+	shownFlair,
+} from "@hype/contracts/flair-catalog";
 import { qualityColor } from "@hype/contracts/items";
 import type { MercSpec } from "@hype/tf-stage";
 import {
@@ -27,13 +31,10 @@ import { useEffect, useState } from "react";
 import { lookItemId } from "@/components/commerce/shop-filters";
 import { siteShopRef } from "@/components/commerce/site-shop";
 import { useItemDialog } from "@/components/commerce/use-item-dialog";
-import { wornId } from "@/components/flair/flair-model";
 import {
 	listedFlairOfKind,
 	lockedLabel,
 	lockedReason,
-	type SeasonProgressMap,
-	seasonProgressMap,
 } from "@/components/flair/flair-preview";
 import { useMyFlair } from "@/components/flair/use-my-flair";
 import { LoadingBox } from "@/components/site/skullet";
@@ -71,10 +72,6 @@ function useStill(spec: MercSpec | null): string | null {
 	}, [spec]);
 	return still;
 }
-
-/** How to get a locked backdrop: its price in the Shop, or how to earn it. */
-const howToGet = (item: FlairItem, progress: SeasonProgressMap): string =>
-	lockedReason(item, progress.get(item.id));
 
 function Tile({
 	item,
@@ -206,13 +203,10 @@ export function BackdropPicker({
 		onOpenChange(next);
 	};
 
-	const wearing = wornId(mine.data?.equipped, "backdrop") ?? null;
+	const wearing = shownFlair(mine.data?.equipped ?? {}).backdrop ?? null;
 	const picked = trying === undefined ? wearing : trying;
 	const owned = new Set(mine.data?.owned);
-	const progress = seasonProgressMap(mine.data?.seasonProgress);
-	const listed = mine.data
-		? listedFlairOfKind("backdrop", owned, progress)
-		: [];
+	const listed = mine.data ? listedFlairOfKind("backdrop", owned) : [];
 	const items = [
 		...listed.filter((choice) => owned.has(choice.id)),
 		...listed.filter((choice) => !owned.has(choice.id)),
@@ -261,9 +255,7 @@ export function BackdropPicker({
 				{[null, ...items].map((choice) => {
 					const id = choice?.id ?? null;
 					const has = choice === null || owned.has(choice.id);
-					const goal = choice
-						? lockedLabel(choice, progress.get(choice.id))
-						: "";
+					const goal = choice ? lockedLabel(choice) : "";
 					return (
 						<Tile
 							item={choice}
@@ -282,15 +274,13 @@ export function BackdropPicker({
 	}
 
 	const about = (
-		<About
-			item={item}
-			note={item && locked ? howToGet(item, progress) : null}
-		/>
+		<About item={item} note={item && locked ? lockedReason(item) : null} />
 	);
 	const isWorn = picked === wearing;
 	let action = (
 		<Button
-			disabled={!mine.data || equip.isPending || isWorn || locked}
+			busy={equip.isPending}
+			disabled={!mine.data || isWorn || locked}
 			onClick={() => wear(picked)}
 		>
 			{isWorn ? <CheckIcon aria-hidden="true" /> : null}
@@ -314,7 +304,7 @@ export function BackdropPicker({
 	} else if (isWorn && wearing) {
 		action = (
 			<Button
-				disabled={equip.isPending}
+				busy={equip.isPending}
 				onClick={() => wear(null)}
 				variant="outline"
 			>

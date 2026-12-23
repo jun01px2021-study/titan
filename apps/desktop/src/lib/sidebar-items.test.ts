@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { sectionItems } from "./nav-layout";
+import { type NavPlace, navPlaces } from "./nav-places";
 import {
 	activeNav,
 	isServersPlace,
@@ -9,8 +9,6 @@ import {
 	SERVERS_PLACE,
 	SIDEBAR_ITEMS,
 } from "./sidebar-items";
-
-const MAIN = { id: "main", items: SIDEBAR_ITEMS.map((item) => item.id) };
 
 describe("sidebar items (#742)", () => {
 	test("Community, Chat and Market are main rows right after Home", () => {
@@ -50,11 +48,60 @@ describe("sidebar items (#742)", () => {
 		}
 	});
 
-	test("the Supply Store (#939) is a main row right after Market", () => {
-		expect(SIDEBAR_ITEMS.slice(3, 5).map(placeOfItem)).toEqual([
-			"site/market",
-			"site/supply",
+	test("the shops and the player's own pages follow Market, as on the site (#1635)", () => {
+		expect(
+			SIDEBAR_ITEMS.slice(3, 9).map((item) => [
+				item.label,
+				(item.children ?? []).map((page) => page.label),
+			])
+		).toEqual([
+			["Market", []],
+			["Trade Outpost", ["New trade", "Trade offers"]],
+			[
+				"Inventory",
+				[
+					"Collection",
+					"Medals",
+					"Cards",
+					"Chemistry",
+					"Find items",
+					"Reward tickets",
+				],
+			],
+			["Loadout", []],
+			["Bank", ["Orders", "Ledger"]],
+			["Shop", ["Item Catalog", "Supply Store", "Gifts", "Promotions"]],
 		]);
+	});
+
+	test("no two rows of a list share an icon or a name, and every id is used once", () => {
+		const lists = [
+			SIDEBAR_ITEMS,
+			...SIDEBAR_ITEMS.map((item) => item.children ?? []),
+		];
+		for (const list of lists) {
+			expect(new Set(list.map((item) => item.icon)).size).toBe(list.length);
+			expect(new Set(list.map((item) => item.label)).size).toBe(list.length);
+		}
+		const ids = lists.flat().map((item) => item.id);
+		expect(new Set(ids).size).toBe(ids.length);
+	});
+
+	test("the most exact address lights up: Reward tickets is Inventory's, not the Bank's", () => {
+		for (const [current, top, child] of [
+			["site/bank/tickets", "inventory", "reward-tickets"],
+			["site/bank", "bank", null],
+			["site/bank/history/items", "bank", "ledger"],
+			["site/orders", "bank", "orders"],
+			["site/loadout", "loadout", null],
+			["site/outpost/new", "outpost", "outpost.new"],
+			["site/outpost/42", "outpost", null],
+			["site/trading/history", "outpost", "trading"],
+			["site/supply/stock", "shop", "supply-store"],
+			["site/items", "shop", "items"],
+		] as const) {
+			expect(activeNav(SIDEBAR_ITEMS, current)).toEqual({ child, top });
+		}
 	});
 
 	test("Chat is not a page under Community any more", () => {
@@ -98,29 +145,6 @@ describe("sidebar items (#742)", () => {
 		});
 	});
 
-	test("a saved list keeps the player's order and what they hid", () => {
-		const saved = {
-			sections: [
-				{
-					hidden: ["chat", "feed"],
-					id: "main",
-					order: ["downloads", "chat", "home", "feed"],
-				},
-			],
-			updatedAt: "2026-12-15T10:00:00.000Z",
-			version: 1 as const,
-		};
-		const shown = sectionItems(MAIN, saved, "home");
-		const ids = shown.map((item) => item.id);
-		expect(ids.indexOf("downloads")).toBeLessThan(ids.indexOf("chat"));
-		expect(ids.indexOf("chat")).toBeLessThan(ids.indexOf("home"));
-		expect(ids.indexOf("home")).toBeLessThan(ids.indexOf("feed"));
-		expect(ids).toContain("community");
-		expect(ids).toContain("market");
-		expect(shown.find((item) => item.id === "chat")?.hidden).toBe(true);
-		expect(shown.find((item) => item.id === "feed")?.hidden).toBe(true);
-	});
-
 	test("a list saved while Chat sat under Community gets Chat back after Community", () => {
 		const saved = {
 			sections: [
@@ -133,7 +157,9 @@ describe("sidebar items (#742)", () => {
 			updatedAt: "2026-12-18T12:00:00.000Z",
 			version: 1 as const,
 		};
-		const ids = sectionItems(MAIN, saved, "home").map((item) => item.id);
+		const place: NavPlace = "main";
+		const ids =
+			navPlaces(saved, "home", { signedIn: true }).places[place]?.all ?? [];
 		expect(ids.slice(0, 4)).toEqual(["home", "community", "chat", "market"]);
 	});
 
@@ -146,24 +172,5 @@ describe("sidebar items (#742)", () => {
 		expect(isServersPlace("site/servers/sponsored")).toBe(false);
 		expect(isServersPlace("site/serversx")).toBe(false);
 		expect(isServersPlace("home")).toBe(false);
-	});
-
-	test("a list saved with the old Servers row loses it and keeps the rest", () => {
-		const saved = {
-			sections: [
-				{
-					hidden: ["chat"],
-					id: "main",
-					order: ["servers", "downloads", "custom", "chat"],
-				},
-			],
-			updatedAt: "2026-12-01T12:00:00.000Z",
-			version: 1 as const,
-		};
-		const ids = sectionItems(MAIN, saved, "home").map((item) => item.id);
-		expect(ids).not.toContain("servers");
-		// The saved rows keep their order; HUDs, which the save never had,
-		// slots in after its default neighbour Downloads.
-		expect(ids.slice(0, 3)).toEqual(["downloads", "huds", "custom"]);
 	});
 });

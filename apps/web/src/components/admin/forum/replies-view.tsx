@@ -49,7 +49,7 @@ import {
 	SortSelect,
 } from "../kit/controls";
 import { EmptyState, Panel } from "../kit/surface";
-import { useUrlFilters } from "../kit/use-url-filters";
+import { IN_PLACE, useUrlFilters } from "../kit/use-url-filters";
 import {
 	ForumBulkDialog,
 	type ForumBulkRequest,
@@ -162,7 +162,7 @@ function replyNoun(count: number | undefined): string {
 
 /** Replies of all players: find, read, remove with a reason, restore. */
 export function RepliesView({ viewerId }: { viewerId: string }) {
-	const [filters, setFilters] = useUrlFilters(FORUM_FILTERS);
+	const [filters, setFilters] = useUrlFilters(FORUM_FILTERS, IN_PLACE);
 	const [text, setText] = useSearchText(filters.q, (q) => setFilters({ q }));
 	const state = stateOf(filters.state);
 	const sort = sortOf(filters.sort);

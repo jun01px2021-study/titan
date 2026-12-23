@@ -128,10 +128,10 @@ export function PaymentsTab() {
 				/>
 			)}
 			<NoteDialog
+				busy={refund.isPending}
 				confirmLabel="Flag payment"
 				description="Use when the items were returned to the player or the trade was reversed. Removes the payment from the donation ledger (monthly goal, top supporters, billing). This does not move any items."
 				destructive
-				disabled={refund.isPending}
 				note={note}
 				noteLabel="Reason"
 				onClose={() => setRefundFor(null)}

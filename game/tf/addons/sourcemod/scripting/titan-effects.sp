@@ -28,6 +28,7 @@
 #include <titan/common/chat>
 #include <titan/version>
 #include <titan/common/entity>
+#include <titan/common/hudplace>
 #include <titan/common/string>
 #include <titan/common/tf2>
 #include <titan/hidden>
@@ -38,6 +39,7 @@
 #define TITAN_AFK_WATCH
 #include <titan/afk>
 #include <titan/items>
+#include <titan/seasonal>
 #define REQUIRE_PLUGIN
 
 #include "titan-effects/globals.sp"
@@ -165,11 +167,6 @@ public void OnMapStart()
 public void OnMapEnd()
 {
 	BattleCall_OnMapEnd();
-}
-
-public void OnEntityCreated(int entity, const char[] classname)
-{
-	SpawnMusic_OnEntityCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)

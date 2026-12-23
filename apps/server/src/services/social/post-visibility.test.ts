@@ -186,6 +186,8 @@ describe("DISPLAY_FIELDS", () => {
 			daily_raid: "Payload",
 			giveaway: "Free hats",
 			guild_founded: "OWLS",
+			guild_renamed: "OWLS",
+			legend_defeated: "Legend I",
 			lfg: "Mvm",
 			lottery_status: "42",
 			lottery_winner: "42",

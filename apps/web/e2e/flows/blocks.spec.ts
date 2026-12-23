@@ -17,6 +17,7 @@ import {
 
 import { BASE_URL, ROLE_USERS, storageStateFor } from "../env";
 import { forceTheme, routeDemoCdn, type Theme } from "../fixtures";
+import { quietNetwork } from "../quiet-network";
 import { loadSeedIds } from "../routes";
 import { type Api, openSession } from "./helpers";
 
@@ -44,9 +45,7 @@ interface Target {
 }
 
 async function settle(page: Page) {
-	await page
-		.waitForLoadState("networkidle", { timeout: 5000 })
-		.catch(() => undefined);
+	await quietNetwork(page, 5000);
 	await page.waitForTimeout(400);
 }
 

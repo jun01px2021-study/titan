@@ -16,6 +16,7 @@ const SEMI_NARROW = new Set([...'frt()[]{}-/\\"*']);
 const WIDE = new Set([..."mwMW@%&"]);
 const ELLIPSIS = "…";
 const SPACES = /\s+/g;
+const ROUNDING = 1e-6;
 
 /** About how wide one character is, in em. */
 export function charEm(char: string): number {
@@ -84,7 +85,9 @@ function sizeFor(lines: string[], width: number, cap: number): number {
 
 /** The line, cut with "…" when it is wider than `maxEm`. */
 export function ellipsize(line: string, maxEm: number): string {
-	if (textEm(line) <= maxEm) {
+	// A line sized to fill the width exactly can come out a hair wider in
+	// floating point: "Umamusume" was cut although it fits (#1534).
+	if (textEm(line) <= maxEm + ROUNDING) {
 		return line;
 	}
 	const chars = Array.from(line);

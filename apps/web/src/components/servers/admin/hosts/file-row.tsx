@@ -109,7 +109,7 @@ export function FileRow({
 					<>
 						<Button
 							aria-label={`Rename ${entry.name}`}
-							disabled={busy}
+							busy={busy}
 							onClick={onRename}
 							size="icon-sm"
 							variant="ghost"
@@ -117,6 +117,7 @@ export function FileRow({
 							<PencilIcon />
 						</Button>
 						<ConfirmButton
+							busy={busy}
 							confirmLabel="Delete"
 							description={
 								folder
@@ -124,7 +125,6 @@ export function FileRow({
 									: "The file is gone for good, unless a backup has it."
 							}
 							destructive
-							disabled={busy}
 							label={`Delete ${entry.name}`}
 							onConfirm={onDelete}
 							size="icon-sm"

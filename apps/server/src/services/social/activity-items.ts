@@ -5,21 +5,12 @@
 // - casino.giveaway.created: the giveaway's prizes
 // Each is read from the rows the casino keeps for the round (LotteryItem,
 // GiveawayItem), which outlive the round, and the held copies they point at
-// (BankItem keeps the item and serial after the copy moves on). A mystery box
-// is left out: what is in it is a secret.
-import {
-	BankItemModel,
-	GiveawayItemModel,
-	LotteryItemModel,
-	mongoose,
-} from "@hype/db";
+// (./held-items.ts). A mystery box is left out: what is in it is a secret.
+import { GiveawayItemModel, LotteryItemModel, mongoose } from "@hype/db";
 
+import { HELD_ROWS_MAX, type HeldRow, heldRefs } from "./held-items";
 import { isObjectIdString } from "./ids";
-import {
-	POST_ITEMS_SHOWN,
-	type PostItemRef,
-	type PostItemsPayload,
-} from "./post-items";
+import type { PostItemsPayload } from "./item-refs";
 
 type ObjectIdT = mongoose.Types.ObjectId;
 
@@ -31,10 +22,8 @@ interface ActivityRef {
 	type: string;
 }
 
-interface PoolRow {
-	bankItemId: ObjectIdT;
+interface PoolRow extends HeldRow {
 	createdAt?: Date | null;
-	price?: number | null;
 }
 
 /** The priciest rows of an event, and how many it has. */
@@ -78,7 +67,7 @@ async function contribution(
 		.sort({ price: -1 })
 		.lean<PoolRow[]>();
 	const batch = latestBatch(rows);
-	return { rows: batch.slice(0, POST_ITEMS_SHOWN), total: batch.length };
+	return { rows: batch.slice(0, HELD_ROWS_MAX), total: batch.length };
 }
 
 async function lotteryPool(lotteryId: ObjectIdT): Promise<Picked> {
@@ -86,7 +75,7 @@ async function lotteryPool(lotteryId: ObjectIdT): Promise<Picked> {
 		LotteryItemModel.find({ lotteryId })
 			.select(ROW_FIELDS)
 			.sort({ price: -1 })
-			.limit(POST_ITEMS_SHOWN)
+			.limit(HELD_ROWS_MAX)
 			.lean<PoolRow[]>(),
 		LotteryItemModel.countDocuments({ lotteryId }),
 	]);
@@ -98,7 +87,7 @@ async function giveawayPrizes(giveawayId: ObjectIdT): Promise<Picked> {
 		GiveawayItemModel.find({ giveawayId })
 			.select(ROW_FIELDS)
 			.sort({ price: -1 })
-			.limit(POST_ITEMS_SHOWN)
+			.limit(HELD_ROWS_MAX)
 			.lean<PoolRow[]>(),
 		GiveawayItemModel.countDocuments({ giveawayId }),
 	]);
@@ -125,22 +114,6 @@ function rowsOf(activity: ActivityRef): Promise<Picked> | null {
 	}
 }
 
-/** What a held row carries of its copy. */
-interface HeldCopy {
-	itemId: unknown;
-	serial?: number | null;
-	wrap?: unknown;
-}
-
-/**
- * What a post stores of a held copy. A present is stored by its serial alone,
- * and not at all without one: the post must not say what is in it.
- */
-export function itemRefOf(held: HeldCopy): PostItemRef | null {
-	const serial = held.serial ? { serial: held.serial } : null;
-	return held.wrap ? serial : { itemId: String(held.itemId), ...serial };
-}
-
 /**
  * The items of the activities that hold any, by activity id. An activity whose
  * rows are gone gets none, and its post keeps the count.
@@ -154,21 +127,12 @@ export async function loadActivityItems(
 			id: String(activity._id),
 		}))
 	);
-	const bankIds = picked.flatMap(({ found }) =>
-		(found?.rows ?? []).map((row) => row.bankItemId)
+	const refsOf = await heldRefs(
+		picked.flatMap(({ found }) => found?.rows ?? [])
 	);
 	const out = new Map<string, PostItemsPayload>();
-	if (bankIds.length === 0) {
-		return out;
-	}
-	const held = await BankItemModel.find({ _id: { $in: bankIds } })
-		.select("itemId serial wrap")
-		.lean();
-	const refs = new Map(held.map((row) => [String(row._id), itemRefOf(row)]));
 	for (const { found, id } of picked) {
-		const itemRefs = (found?.rows ?? []).flatMap(
-			(row) => refs.get(String(row.bankItemId)) ?? []
-		);
+		const itemRefs = refsOf(found?.rows ?? []);
 		if (found && itemRefs.length > 0) {
 			out.set(id, { itemRefs, itemTotal: found.total });
 		}

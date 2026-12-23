@@ -240,9 +240,7 @@ function LiftButton({ row }: { row: IpBanRow }) {
 			}
 			onConfirm={(reason) => lift.mutate({ reason })}
 			title="Lift this IP ban?"
-			trigger={
-				<Button disabled={lift.isPending} size="sm" variant="secondary" />
-			}
+			trigger={<Button busy={lift.isPending} size="sm" variant="secondary" />}
 		>
 			Lift
 		</ReasonDialog>

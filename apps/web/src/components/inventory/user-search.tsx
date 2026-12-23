@@ -51,7 +51,7 @@ export function UserSearch({
 				placeholder={placeholder}
 				value={query}
 			/>
-			<Button disabled={pending} type="submit">
+			<Button busy={pending} type="submit">
 				<SearchIcon />
 				Search
 			</Button>

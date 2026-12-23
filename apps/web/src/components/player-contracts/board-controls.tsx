@@ -18,6 +18,7 @@ import { type ReactNode, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
+import { RememberedReset } from "@/components/site/remembered-list";
 
 /* The phone's filter sheet is a chunk of its own, loaded on first open. */
 const FilterSheet = dynamic(
@@ -176,6 +177,7 @@ export function BoardControls({
 			<div className="ml-auto hidden flex-wrap gap-2 md:flex">
 				<FilterSelects go={go} query={query} />
 			</div>
+			<RememberedReset />
 			{sheetMounted ? (
 				<FilterSheet
 					canClear={active > 0}

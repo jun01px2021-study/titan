@@ -130,19 +130,32 @@ void Times_Flaw(int why)
 	{
 		return;
 	}
+	char text[64];
 	bool setup = Mvm_CurrentWave() <= 1;
 	if (s_iTimesCarry == TIMES_RANKED && setup && (why == TIMES_CASH || !g_bWaveActive))
 	{
 		s_iTimesCarry = why;
+		Times_ReasonText(why, text, sizeof(text));
+		LogMessage("time: the next run is not ranked: %s", text);
 	}
 	if (!s_bTimesRun || s_iTimesWhy != TIMES_RANKED || (setup && !g_bWaveActive))
 	{
 		return;
 	}
 	s_iTimesWhy = why;
-	char text[64];
 	Times_ReasonText(why, text, sizeof(text));
+	LogMessage("time: the run is no longer ranked: %s", text);
 	Titan_PrintToChatAll("This run is no longer ranked: %s.", text);
+}
+
+/** Staff tests something here (#1639): the run is not ranked. `what` goes to the log. */
+void Times_StaffTest(const char[] what)
+{
+	if (Mvm_Playing())
+	{
+		LogMessage("time: staff test: %s", what);
+		Times_Flaw(TIMES_ADMIN);
+	}
 }
 
 static void Times_CheckSettings()
@@ -208,6 +221,12 @@ bool Times_OnWaveStart(int wave)
 		}
 		s_flTimesStart = GetEngineTime();
 		strcopy(s_sTimesPopfile, sizeof(s_sTimesPopfile), popfile);
+		if (s_iTimesWhy != TIMES_RANKED)
+		{
+			char text[64];
+			Times_ReasonText(s_iTimesWhy, text, sizeof(text));
+			LogMessage("time: this run starts not ranked: %s", text);
+		}
 	}
 	if (flaw != TIMES_RANKED)
 	{

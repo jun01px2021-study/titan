@@ -1,22 +1,39 @@
 import {
 	BookOpenIcon,
+	BotIcon,
 	ChartColumnIcon,
 	CircleHelpIcon,
 	ClapperboardIcon,
 	CreditCardIcon,
+	DatabaseIcon,
 	DownloadIcon,
+	FileTextIcon,
+	FlagIcon,
+	Gamepad2Icon,
 	GiftIcon,
 	GlobeIcon,
 	HandshakeIcon,
+	LayoutDashboardIcon,
 	LifeBuoyIcon,
+	LinkIcon,
+	LockIcon,
 	MapIcon,
+	MonitorSmartphoneIcon,
 	PaletteIcon,
+	PartyPopperIcon,
+	ReceiptTextIcon,
 	ScrollTextIcon,
 	ServerIcon,
 	SettingsIcon,
+	ShieldCheckIcon,
 	ShieldIcon,
+	ShoppingCartIcon,
+	SlidersHorizontalIcon,
 	TerminalIcon,
 	TicketIcon,
+	TypeIcon,
+	UserPlusIcon,
+	VideoIcon,
 } from "lucide-react";
 
 import { DOCS_URL } from "@/components/core/docs-link";
@@ -34,12 +51,14 @@ export const siteNavGroups: NavGroup[] = [
 				children: [
 					{
 						href: "/studio/hud",
+						icon: LayoutDashboardIcon,
 						keywords: ["hud", "hud builder", "hud editor", "tf2 hud"],
 						title: "HUD builder",
 					},
 					{
 						// The MvM Mission Maker is a tab of Studio too (#919).
 						href: "/studio/missions",
+						icon: BotIcon,
 						keywords: [
 							"mvm",
 							"mann vs machine",
@@ -77,6 +96,7 @@ export const siteNavGroups: NavGroup[] = [
 				children: [
 					{
 						href: "/servers/parties",
+						icon: PartyPopperIcon,
 						keywords: ["lfg", "looking for group", "party", "group"],
 						title: "Parties",
 					},
@@ -95,7 +115,12 @@ export const siteNavGroups: NavGroup[] = [
 				title: "Stats",
 			},
 			{ href: "/worldmap", icon: GlobeIcon, title: "World Map" },
-			{ href: "/downloads", icon: DownloadIcon, title: "Downloads" },
+			{
+				href: "/downloads",
+				icon: DownloadIcon,
+				keywords: ["launcher", "app", "desktop app"],
+				title: "Downloads",
+			},
 			{
 				href: "/brand",
 				icon: PaletteIcon,
@@ -109,16 +134,35 @@ export const siteNavGroups: NavGroup[] = [
 		items: [
 			{
 				children: [
-					{ href: "/support/report", keywords: ["abuse"], title: "Report" },
-					{ href: "/apply", keywords: ["staff"], title: "Apply" },
+					{
+						href: "/support/report",
+						icon: FlagIcon,
+						keywords: ["abuse", "report a player", "hacker"],
+						title: "Report",
+					},
+					{
+						href: "/apply",
+						icon: UserPlusIcon,
+						keywords: ["staff"],
+						title: "Apply",
+					},
 					{
 						href: "/sponsorship",
+						icon: VideoIcon,
 						keywords: ["youtube", "creator", "sponsorship"],
 						title: "Creator sponsorship",
 					},
 				],
 				href: "/support",
 				icon: LifeBuoyIcon,
+				keywords: [
+					"appeal",
+					"ban appeal",
+					"unban",
+					"contact",
+					"refund",
+					"lost item",
+				],
 				title: "Support",
 			},
 			{
@@ -133,17 +177,21 @@ export const siteNavGroups: NavGroup[] = [
 					{
 						auth: true,
 						href: "/servers/sponsored/order",
+						icon: ShoppingCartIcon,
 						title: "Order a server",
 					},
 					{
 						auth: true,
 						href: "/servers/sponsored/servers",
+						icon: ServerIcon,
 						title: "My servers",
 					},
 					{
 						auth: true,
 						href: "/servers/sponsored/billing",
-						title: "Billing",
+						icon: ReceiptTextIcon,
+						keywords: ["billing"],
+						title: "Server invoices",
 					},
 				],
 				href: "/servers/sponsored",
@@ -153,9 +201,9 @@ export const siteNavGroups: NavGroup[] = [
 			},
 			{
 				children: [
-					{ href: "/terms", title: "Terms" },
-					{ href: "/privacy", title: "Privacy" },
-					{ href: "/formatting", title: "Formatting" },
+					{ href: "/terms", icon: FileTextIcon, title: "Terms" },
+					{ href: "/privacy", icon: ShieldCheckIcon, title: "Privacy" },
+					{ href: "/formatting", icon: TypeIcon, title: "Formatting" },
 				],
 				href: "/rules",
 				icon: ScrollTextIcon,
@@ -175,20 +223,52 @@ export const siteNavGroups: NavGroup[] = [
 			{
 				auth: true,
 				children: [
-					{ auth: true, href: "/settings/general", title: "General" },
+					{
+						auth: true,
+						href: "/settings/general",
+						icon: SlidersHorizontalIcon,
+						title: "General",
+					},
 					{
 						auth: true,
 						href: "/settings/customization",
+						icon: PaletteIcon,
 						title: "Customization",
 					},
-					{ auth: true, href: "/settings/game", title: "Game" },
-					{ auth: true, href: "/settings/privacy", title: "Privacy" },
-					{ auth: true, href: "/settings/connections", title: "Connections" },
-					{ auth: true, href: "/settings/sessions", title: "Sessions" },
-					{ auth: true, href: "/settings/data", title: "Your data" },
+					{
+						auth: true,
+						href: "/settings/game",
+						icon: Gamepad2Icon,
+						title: "Game",
+					},
+					{
+						auth: true,
+						href: "/settings/privacy",
+						icon: LockIcon,
+						title: "Privacy",
+					},
+					{
+						auth: true,
+						href: "/settings/connections",
+						icon: LinkIcon,
+						title: "Connections",
+					},
+					{
+						auth: true,
+						href: "/settings/sessions",
+						icon: MonitorSmartphoneIcon,
+						title: "Sessions",
+					},
+					{
+						auth: true,
+						href: "/settings/data",
+						icon: DatabaseIcon,
+						title: "Your data",
+					},
 				],
 				href: "/settings",
 				icon: SettingsIcon,
+				keywords: ["preferences", "account", "options"],
 				title: "Settings",
 			},
 			{

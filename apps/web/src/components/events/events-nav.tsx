@@ -4,21 +4,28 @@ import { hasRole } from "@hype/auth/role-rank";
 import { Button } from "@hype/ui/components/button";
 import { PlusIcon } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { SubNav } from "@/components/site/sub-nav";
 import { useMe } from "@/hooks/use-me";
+import { roleOf } from "@/lib/staff-role";
 
 import { EVENTS_NAV } from "./events-nav-items";
 
 /** Sub-navigation shared by the events pages (legacy Townhall header menu). */
 export function EventsNav() {
+	const pathname = usePathname();
 	const { data: me } = useMe();
-	const staff = hasRole(me?.user.role, "mod");
+	const staff = hasRole(roleOf(me), "mod");
 	return (
 		<SubNav
 			items={EVENTS_NAV.filter(
 				(l) => (!l.auth || me) && (!l.staff || staff)
-			).map((l) => ({ exact: true, href: l.href, title: l.label }))}
+			).map((l) => ({
+				active: pathname === l.href || pathname === l.also,
+				href: l.href,
+				title: l.label,
+			}))}
 			label="Events"
 		/>
 	);

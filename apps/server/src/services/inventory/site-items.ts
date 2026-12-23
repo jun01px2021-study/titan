@@ -17,6 +17,7 @@ import {
 import {
 	SITE_FLAIR_IDS,
 	SITE_ITEM_TYPE,
+	SITE_THEME_TYPE,
 	SITE_WARDROBE_IDS,
 	type SiteItemKind,
 	type SiteItemSource,
@@ -66,7 +67,8 @@ function flairDef(id: string): CatalogItemDef[] {
 			name: plainText(item.name),
 			price,
 			quality: item.quality as CatalogItemDef["quality"],
-			type: SITE_ITEM_TYPE,
+			// A whole profile look has a shop category of its own (#1616).
+			type: item.kind === "theme" ? SITE_THEME_TYPE : SITE_ITEM_TYPE,
 		},
 	];
 }

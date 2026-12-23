@@ -43,7 +43,7 @@ export function NeedsYou({
 			n: reports,
 		},
 		{
-			href: "/admin/support/tickets?group=bans" as Route,
+			href: "/admin/ban-appeals" as Route,
 			key: "appeals",
 			label: "Ban appeals",
 			n: banAppeals,
@@ -59,6 +59,12 @@ export function NeedsYou({
 			key: "ban-reviews",
 			label: "Ban reviews",
 			n: queue(data?.banReviews),
+		},
+		{
+			href: "/admin/mission-submissions" as Route,
+			key: "mission-reviews",
+			label: "Mission reviews",
+			n: queue(data?.missionSubmissions),
 		},
 		{
 			href: "/admin#activity" as Route,

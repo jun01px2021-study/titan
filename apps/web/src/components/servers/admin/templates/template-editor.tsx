@@ -68,10 +68,11 @@ function DeleteTemplate({
 	});
 	return (
 		<ConfirmButton
+			busy={remove.isPending}
 			confirmLabel="Delete template"
 			description="Its content and its older versions are gone for good."
 			destructive
-			disabled={inUse || remove.isPending}
+			disabled={inUse}
 			onConfirm={() => remove.mutate()}
 			size="default"
 			title={`Delete ${template.name}?`}
@@ -104,13 +105,14 @@ function SaveBar({ edit }: { edit: TemplateDraftState }) {
 					{problem ?? `Not saved yet: ${names}.`}
 				</p>
 				<div className="flex shrink-0 gap-2">
-					<Button disabled={busy} onClick={edit.discard} variant="outline">
+					<Button busy={busy} onClick={edit.discard} variant="outline">
 						<RotateCcwIcon />
 						Discard
 					</Button>
 					<Button
+						busy={busy}
 						className="flex-1 sm:flex-none"
-						disabled={busy || problem !== null}
+						disabled={problem !== null}
 						onClick={() => edit.save.mutate()}
 					>
 						{busy ? <Spinner /> : <SaveIcon />}

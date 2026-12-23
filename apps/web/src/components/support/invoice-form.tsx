@@ -235,7 +235,7 @@ export function InvoiceForm({
 				<div className="flex flex-wrap justify-end gap-2">
 					{invoice ? (
 						<Button
-							disabled={notify.isPending}
+							busy={notify.isPending}
 							onClick={() => notify.mutate(undefined)}
 							type="button"
 							variant="outline"
@@ -243,7 +243,7 @@ export function InvoiceForm({
 							Send notification for successful payment
 						</Button>
 					) : null}
-					<Button disabled={save.isPending} type="submit">
+					<Button busy={save.isPending} type="submit">
 						{invoice ? "Update" : "Issue invoice"}
 					</Button>
 				</div>

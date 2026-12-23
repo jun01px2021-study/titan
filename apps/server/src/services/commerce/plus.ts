@@ -12,7 +12,6 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { formatUtcDateTime } from "@hype/db/lib/utc-week";
 import { logStaffAction, type StaffActor } from "../admin/logs";
-import { queueInGameBroadcast, rconSafe } from "../casino/common";
 import { isPlusActive } from "../core/badges";
 import { checkRolesOfUser } from "../discord-bot/role-nudge";
 import { getServerCosts } from "../servers/costs";
@@ -325,44 +324,6 @@ export async function claimFreeTrial(
 	}
 }
 
-/* ---------------------------- in-game broadcast ---------------------------- */
-
-/** "S$12" / "$12" / "EUR 12" (legacy printed S$ + number_format of the amount). */
-export function contributionAmount(amountCents: number, currency: string) {
-	const amount = Math.round(amountCents / 100).toLocaleString("en-US");
-	const cur = currency.toUpperCase();
-	if (cur === "SGD") {
-		return `S$${amount}`;
-	}
-	return cur === "USD" ? `$${amount}` : `${cur} ${amount}`;
-}
-
-/**
- * edit.php broadcast on every game server: "<name> has just contributed S$N
- * and earned M months of Titan Plus!" (chat with colour tags + center text).
- * Runs inside the grant's transaction, so a rolled-back grant announces nothing.
- */
-export async function broadcastPlusContribution(
-	input: {
-		amountCents: number;
-		currency: string;
-		months: number;
-		name: string;
-	},
-	session?: ClientSession
-): Promise<number> {
-	const name = rconSafe(input.name).slice(0, 64) || "Someone";
-	const amount = contributionAmount(input.amountCents, input.currency);
-	const months = input.months.toLocaleString("en-US");
-	return await queueInGameBroadcast(
-		{
-			center: `${name} has just contributed ${amount} and earned ${months} months of Titan Plus!`,
-			chat: `{titanpink}${name} {titanwhite}has just contributed {titangreen2}${amount}{titanwhite} and earned {titanblue}${months}{titanwhite} months of Titan Plus!`,
-		},
-		session
-	);
-}
-
 /* ------------------------------ staff grant ------------------------------- */
 
 export interface GrantPlusInput {
@@ -403,21 +364,12 @@ export function grantPlus(input: GrantPlusInput) {
 			{ session }
 		);
 		await notifyPlusRenewed(input.target.userId, until, session);
-		await broadcastPlusContribution(
-			{
-				amountCents: input.amountCents,
-				currency: input.currency,
-				months,
-				name: input.target.name ?? "",
-			},
-			session
-		);
 		await logStaffAction(
 			input.grantedBy,
 			`granted ${input.months} month(s) of Titan Plus${firstTime ? " (+1 bonus month)" : ""} to "${input.target.steamId}" (paid ${input.amountCents} ${input.currency} cents)`,
 			{ session }
 		);
-		// Legacy post type 14 ("plus purchase") → activity feed.
+		// Legacy post type 14 ("plus purchase") → activity feed and chat line.
 		await ActivityModel.create(
 			[
 				{

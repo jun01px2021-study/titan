@@ -8,7 +8,7 @@ import type { StageState } from "@/components/legends/legends-stage";
 
 import { WidgetStatus } from "../widget-card";
 
-/** "Target · Last stand", "Defeated" or "Up next", on a dark pill over the art. */
+/** "Target · Last stand" or "Up next", on a dark pill over the art. */
 function LegendChip({ legend, state }: { legend: Legend; state: StageState }) {
 	const awake = state === "target";
 	const phase = awake ? legend.fight?.phaseLabel : null;
@@ -18,7 +18,7 @@ function LegendChip({ legend, state }: { legend: Legend; state: StageState }) {
 				<WidgetStatus tone="live">Target</WidgetStatus>
 			) : (
 				<span className="inline-flex h-4 items-center rounded-full bg-white/15 px-1.5 font-semibold text-[10px] uppercase leading-none tracking-wider">
-					{state === "defeated" ? "Defeated" : "Up next"}
+					Up next
 				</span>
 			)}
 			{phase ? (

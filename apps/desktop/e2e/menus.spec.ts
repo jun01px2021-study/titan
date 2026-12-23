@@ -1,47 +1,14 @@
-// The launcher's right-click menus and the sidebar's Customise mode (issues
-// #568 and #569) against the browser mock.
-import type { Locator, Page } from "@playwright/test";
+// The launcher's right-click menus (issue #568) against the browser mock.
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { open, seriousViolations, watch } from "./helpers";
+import { open, watch } from "./helpers";
 
 const menuOf = (page: Page) => page.getByRole("menu");
 const rowsOf = (page: Page) => menuOf(page).getByRole("menuitem");
 const labelsOf = (page: Page) =>
 	menuOf(page).locator(".ctx-menu__label").allTextContents();
 const navOf = (page: Page) => page.getByRole("navigation", { name: "Pages" });
-const navLabels = (page: Page) =>
-	navOf(page).getByRole("button").allInnerTexts();
-const customiseOf = (page: Page) =>
-	page.getByRole("region", { name: "Customise sidebar" });
-const customiseOrder = (page: Page) =>
-	customiseOf(page)
-		.locator("[data-nav-row]")
-		.evaluateAll((rows) => rows.map((r) => r.getAttribute("data-nav-row")));
-
-// Community, Chat and Market are main rows (#742), as on titan.tf.
-const DEFAULT = [
-	"home",
-	"community",
-	"chat",
-	"market",
-	"supply",
-	"feed",
-	"downloads",
-	"huds",
-	"custom",
-];
-
-async function dragTo(page: Page, grip: Locator, y: number) {
-	const box = await grip.boundingBox();
-	if (!box) {
-		throw new Error("no grip");
-	}
-	const x = box.x + box.width / 2;
-	await page.mouse.move(x, box.y + box.height / 2);
-	await page.mouse.down();
-	await page.mouse.move(x, y, { steps: 6 });
-}
 
 test.describe("right-click menus", () => {
 	test("the webview's own menu never opens, on any page", async ({ page }) => {
@@ -222,134 +189,5 @@ test.describe("right-click menus", () => {
 		const box = await menuOf(page).boundingBox();
 		expect(box && box.x + box.width).toBeLessThanOrEqual(900);
 		expect(box && box.y + box.height).toBeLessThanOrEqual(600);
-	});
-});
-
-test.describe("customise the sidebar", () => {
-	test("Hide and Move from an item's menu are saved", async ({ page }) => {
-		await open(page, "downloads", ["no-auto-update"]);
-		const item = (name: string) =>
-			navOf(page).getByRole("button", { exact: true, name });
-		await item("Feed").click({ button: "right" });
-		await rowsOf(page).filter({ hasText: "Hide" }).click();
-		await expect(item("Feed")).toHaveCount(0);
-		await item("Installations").focus();
-		for (let step = 0; step < 8; step += 1) {
-			await page.keyboard.press("Alt+ArrowUp");
-		}
-		await expect(item("Installations")).toBeFocused();
-		expect((await navLabels(page))[0]).toBe("Installations");
-		await page.waitForLoadState("networkidle");
-		await page.reload();
-		await expect(navOf(page)).toBeVisible();
-		expect((await navLabels(page))[0]).toBe("Installations");
-		await expect(item("Feed")).toHaveCount(0);
-		// The open page can't be hidden.
-		await item("Downloads").click({ button: "right" });
-		await expect(rowsOf(page).filter({ hasText: "Hide" })).toHaveAttribute(
-			"aria-disabled",
-			"true"
-		);
-	});
-
-	test("drag to the top, the middle and the very end", async ({ page }) => {
-		const problems = watch(page);
-		await open(page, "settings", ["no-auto-update"]);
-		await page.getByRole("button", { name: "Customise sidebar" }).click();
-		await expect(customiseOf(page)).toBeVisible();
-		expect(await customiseOrder(page)).toEqual(DEFAULT);
-		expect(await seriousViolations(page)).toEqual([]);
-
-		const list = await customiseOf(page).locator("ul").boundingBox();
-		if (!list) {
-			throw new Error("no list");
-		}
-		const grip = (id: string) => page.locator(`[data-nav-grip="${id}"]`);
-		await dragTo(page, grip("feed"), list.y + 2);
-		await expect(page.locator('[data-part="landing"]')).toBeVisible();
-		await page.mouse.up();
-		await expect(page.locator('[data-part="landing"]')).toHaveCount(0);
-		expect((await customiseOrder(page))[0]).toBe("feed");
-
-		await dragTo(page, grip("feed"), list.y + list.height + 20);
-		await page.mouse.up();
-		expect((await customiseOrder(page)).at(-1)).toBe("feed");
-
-		await page.getByRole("button", { name: "Reset" }).click();
-		expect(await customiseOrder(page)).toEqual(DEFAULT);
-		await expect(page.getByRole("button", { name: "Reset" })).toBeDisabled();
-		await page.getByRole("button", { name: "Done" }).click();
-		await expect(customiseOf(page)).toHaveCount(0);
-		expect(problems).toEqual([]);
-	});
-
-	test("by keyboard: arrows on the grip, the eye, Esc", async ({ page }) => {
-		await open(page, "settings", ["no-auto-update"]);
-		await page.getByRole("button", { name: "Customise sidebar" }).click();
-		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
-		await page.keyboard.press("ArrowDown");
-		await expect(customiseOf(page).getByRole("status")).toHaveText(
-			"Home, 2 of 9"
-		);
-		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
-		await page.getByRole("button", { name: "Hide Feed" }).click();
-		await expect(page.getByRole("button", { name: "Show Feed" })).toBeVisible();
-		await page.keyboard.press("Escape");
-		await expect(customiseOf(page)).toHaveCount(0);
-		expect(await navLabels(page)).toEqual([
-			"Community",
-			"Home",
-			"Chat",
-			"Market",
-			"Supply Store",
-			"Downloads",
-			"HUDs",
-			"Installations",
-		]);
-	});
-
-	test("a click on the dimmed page is Done", async ({ page }) => {
-		await open(page, "settings", ["no-auto-update"]);
-		await page.getByRole("button", { name: "Customise sidebar" }).click();
-		await page.mouse.click(700, 400);
-		await expect(customiseOf(page)).toHaveCount(0);
-		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-			"Settings"
-		);
-	});
-
-	test("the account's saved layout comes with sign-in", async ({ page }) => {
-		await open(page, "downloads", [
-			"no-auto-update",
-			"signed-in",
-			"nav-layout-saved",
-		]);
-		// That layout was saved with the old Servers row (#1266): Servers is
-		// in the PLAY button's menu now, so the list starts at Downloads.
-		await expect.poll(async () => (await navLabels(page))[0]).toBe("Downloads");
-		await expect(
-			navOf(page).getByRole("button", { exact: true, name: "Servers" })
-		).toHaveCount(0);
-		await expect(
-			navOf(page).getByRole("button", { exact: true, name: "Chat" })
-		).toHaveCount(0);
-	});
-
-	test("without the account route the layout stays on this PC, with no error", async ({
-		page,
-	}) => {
-		const problems = watch(page);
-		await open(page, "downloads", [
-			"no-auto-update",
-			"signed-in",
-			"nav-layout-404",
-		]);
-		await navOf(page)
-			.getByRole("button", { name: "Installations" })
-			.click({ button: "right" });
-		await rowsOf(page).filter({ hasText: "Move up" }).click();
-		expect((await navLabels(page))[7]).toBe("Installations");
-		await page.waitForTimeout(800);
-		expect(problems).toEqual([]);
 	});
 });

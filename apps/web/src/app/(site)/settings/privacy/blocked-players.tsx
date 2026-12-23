@@ -61,7 +61,7 @@ function Row({ row }: { row: BlockRow }) {
 			</div>
 			<Button
 				aria-label={`${blocked ? "Unblock" : "Block again"} ${player.name}`}
-				disabled={setBlock.isPending}
+				busy={setBlock.isPending}
 				onClick={() => setBlock.mutate(!blocked)}
 				size="sm"
 				variant="outline"

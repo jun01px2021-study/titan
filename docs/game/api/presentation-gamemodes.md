@@ -336,7 +336,7 @@ Payload:
     "remaining": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 200000
+      "maximum": 10000000
     }
   },
   "required": [
@@ -389,7 +389,7 @@ Payload:
           "damage": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 200000
+            "maximum": 10000000
           },
           "steamId": {
             "type": "string"
@@ -677,6 +677,74 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "load": {
+      "type": "object",
+      "properties": {
+        "healthPercent": {
+          "type": "number"
+        },
+        "keepPercent": {
+          "type": "number"
+        },
+        "tankPercent": {
+          "type": "number"
+        },
+        "waves": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "giantHealth": {
+                "type": "number"
+              },
+              "giants": {
+                "type": "number"
+              },
+              "health": {
+                "type": "number"
+              },
+              "robots": {
+                "type": "number"
+              },
+              "spawnSec": {
+                "type": "number"
+              },
+              "tankHealth": {
+                "type": "number"
+              },
+              "tanks": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "giantHealth",
+              "giants",
+              "health",
+              "robots",
+              "spawnSec",
+              "tankHealth",
+              "tanks"
+            ]
+          }
+        }
+      },
+      "required": [
+        "healthPercent",
+        "keepPercent",
+        "tankPercent",
+        "waves"
+      ]
+    },
+    "mods": {
+      "maxItems": 16,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 32
+      }
+    },
     "creditsAcquired": {
       "type": "number"
     },
@@ -812,32 +880,13 @@ Result:
       ]
     },
     "times": {
+      "maxItems": 4,
       "type": "array",
-      "prefixItems": [
-        {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        },
-        {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        },
-        {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        },
-        {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        }
-      ],
-      "items": false,
-      "minItems": 4,
-      "maxItems": 4
+      "items": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      }
     }
   },
   "required": [
@@ -855,7 +904,7 @@ Result:
 
 ### `mvm.wave`
 
-An MvM wave ended (won or lost): per-player wave stats ingested as `NovusWave` rows of the game's `NovusSession`. Server-scoped; every listed player must be present.
+An MvM wave ended (won or lost): per-player wave stats ingested as `NovusWave` rows of the game's `NovusSession`, with the stars of a won wave (#1483). Server-scoped; every listed player must be present.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -867,6 +916,74 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "load": {
+      "type": "object",
+      "properties": {
+        "healthPercent": {
+          "type": "number"
+        },
+        "keepPercent": {
+          "type": "number"
+        },
+        "tankPercent": {
+          "type": "number"
+        },
+        "waves": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "giantHealth": {
+                "type": "number"
+              },
+              "giants": {
+                "type": "number"
+              },
+              "health": {
+                "type": "number"
+              },
+              "robots": {
+                "type": "number"
+              },
+              "spawnSec": {
+                "type": "number"
+              },
+              "tankHealth": {
+                "type": "number"
+              },
+              "tanks": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "giantHealth",
+              "giants",
+              "health",
+              "robots",
+              "spawnSec",
+              "tankHealth",
+              "tanks"
+            ]
+          }
+        }
+      },
+      "required": [
+        "healthPercent",
+        "keepPercent",
+        "tankPercent",
+        "waves"
+      ]
+    },
+    "mods": {
+      "maxItems": 16,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 32
+      }
+    },
     "durationSec": {
       "type": "number"
     },
@@ -1009,6 +1126,27 @@ Result:
     },
     "sessionId": {
       "type": "string"
+    },
+    "stars": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "times": {
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      }
     }
   },
   "required": [
@@ -1016,7 +1154,9 @@ Result:
     "record",
     "missionId",
     "rows",
-    "sessionId"
+    "sessionId",
+    "stars",
+    "times"
   ]
 }
 ```

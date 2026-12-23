@@ -1,6 +1,6 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { TRADE_POST_MAX_WANTS } from "@hype/contracts/trade-post-limits";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -128,7 +128,7 @@ export function WantsEditor({
 						>
 							<ItemImage className="size-9 shrink-0" item={item} />
 							<span className="min-w-0 flex-1 truncate text-sm">
-								<ColouredText text={item.name} />
+								<ColouredText text={shownName(item)} />
 								<span className="text-muted-foreground"> {item.quality}</span>
 							</span>
 							<Button

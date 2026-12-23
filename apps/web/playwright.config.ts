@@ -58,6 +58,18 @@ const twoStepProjects = process.env.E2E_TWO_STEP
 		]
 	: [];
 
+// Titan+ by card (e2e/polar) talks to Polar's sandbox: only when asked for, in
+// .github/workflows/polar-sandbox.yml.
+const polarProjects = process.env.E2E_POLAR
+	? [
+			{
+				name: "polar",
+				testMatch: /e2e\/polar\/[^/]+\.spec\.ts$/,
+				use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS["1440"] },
+			},
+		]
+	: [];
+
 export default defineConfig({
 	forbidOnly: Boolean(process.env.CI),
 	fullyParallel: true,
@@ -66,6 +78,17 @@ export default defineConfig({
 	projects: [
 		...crawlProjects,
 		...twoStepProjects,
+		...polarProjects,
+		{
+			// A player signed in from the game (e2e/in-game, #1561), at the
+			// size of the game's own browser on a 1080p screen.
+			name: "in-game",
+			testMatch: /e2e\/in-game\/[^/]+\.spec\.ts$/,
+			use: {
+				...devices["Desktop Chrome"],
+				viewport: { height: 968, width: 1440 },
+			},
+		},
 		{
 			// Web performance regressions (e2e/webperf): CLS at 4x CPU, the
 			// phone drawer's interaction cost, API calls per render.

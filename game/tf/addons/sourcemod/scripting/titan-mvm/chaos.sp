@@ -1,5 +1,5 @@
-// titan-mvm: Chaos mode (#693), on Machine Attacks maps (mvm_ma_) and Nightmare missions, and on
-// every mvm_ mission while titan_mvm_ma_vanilla is on (ma-vanilla.sp, #307).
+// titan-mvm: Chaos mode (#693), in every MvM game: any map, whatever its name, and any mission
+// (#1645). titan_mvm_chaos 0 is the only thing that turns it off.
 //
 // !chaos (sm_chaos) starts a 30 s Yes/No vote to turn it on, or off while it is on. Every
 // defender who could vote counts: one who does not vote is a no, and it takes more than
@@ -9,8 +9,8 @@
 // random effects from their pool (chaos-pure.sp), and the robots roll 1 from theirs. An effect
 // applies at once and lasts the mission; each is picked once. A team whose pool is empty gets a
 // repeatable boost instead: Power Surge (defenders) or Overclock (robots), +10% damage a stack.
-// The effects themselves are in chaos-effects.sp. A new mission starts the pools over; a mission
-// where Chaos can't run (no Nightmare one, with titan_mvm_ma_vanilla off), or the map's end,
+// The effects themselves are in chaos-effects.sp. A new mission starts the pools over; the
+// convar going to 0, the end of the MvM game or the map's end
 // turns Chaos off.
 //
 // Players learn about !chaos the first time they spawn on a map where it can run.
@@ -42,12 +42,12 @@ static bool g_bChaosTold[MAXPLAYERS + 1];
 
 void Chaos_Init()
 {
-	g_cvChaos = CreateConVar("titan_mvm_chaos", "1", "Players may vote Chaos mode on (sm_chaos) on Machine Attacks maps and Nightmare missions, and every mvm_ mission with titan_mvm_ma_vanilla 1 (0 off)", _, true, 0.0, true, 1.0);
+	g_cvChaos = CreateConVar("titan_mvm_chaos", "1", "Players may vote Chaos mode on (sm_chaos) in every MvM game, on any map and mission (0 off)", _, true, 0.0, true, 1.0);
 	g_cvChaosPercent = CreateConVar("titan_mvm_chaos_vote_percent", "0.6", "Chaos mode turns on or off with more than this share of yes votes, of every defender who could vote", _, true, 0.0, true, 1.0);
 	g_cvChaosCooldown = CreateConVar("titan_mvm_chaos_vote_cooldown", "60", "Seconds without a new Chaos vote after one that failed", _, true, 0.0, true, 600.0);
 	g_cvChaosCycle = CreateConVar("titan_mvm_chaos_cycle", "60", "Seconds of wave time between two rounds of Chaos effects", _, true, 30.0, true, 600.0);
 	g_cvChaosPickTime = CreateConVar("titan_mvm_chaos_pick_seconds", "15", "Seconds the defenders have to vote on the 3 Chaos effects (shorter than a round)", _, true, 5.0, true, 25.0);
-	RegConsoleCmd("sm_chaos", Command_Chaos, "Vote to turn Chaos mode on or off (MvM: Machine Attacks maps, Nightmare missions, other maps with titan_mvm_ma_vanilla)");
+	RegConsoleCmd("sm_chaos", Command_Chaos, "Vote to turn Chaos mode on or off (every MvM map and mission)");
 	HookEvent("player_spawn", Event_ChaosSpawn);
 	CreateTimer(1.0, Timer_Chaos, _, TIMER_REPEAT);
 }
@@ -119,7 +119,7 @@ public Action Command_Chaos(int client, int args)
 		char when[96];
 		Format(when, sizeof(when), "!chaos by %N", client);
 		Chaos_LogCheck(when);
-		Titan_PrintToChat(client, "Chaos mode runs only on Machine Attacks maps and Nightmare missions.");
+		Titan_PrintToChat(client, "Chaos mode needs a Mann vs. Machine game.");
 		return Plugin_Handled;
 	}
 	if (!Vote_IsVoter(client))
@@ -302,7 +302,7 @@ static void Chaos_TurnOn()
 	Chaos_LogCheck("the vote to turn it on passed");
 	if (!Chaos_Here())
 	{
-		Titan_PrintToChatAll("The Chaos vote passed, but this mission is no Nightmare one: Chaos stays off.");
+		Titan_PrintToChatAll("The Chaos vote passed, but Chaos mode can't run now: it stays off.");
 		return;
 	}
 	Chaos_ClearEffects();
@@ -361,7 +361,7 @@ public Action Timer_Chaos(Handle timer)
 	}
 	if (!Chaos_Here())
 	{
-		Chaos_TurnOff("it can't run on this mission");
+		Chaos_TurnOff("it can't run now");
 		return Plugin_Continue;
 	}
 	char popfile[PLATFORM_MAX_PATH];

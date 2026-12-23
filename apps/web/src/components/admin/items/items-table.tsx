@@ -17,7 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Num } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
-import type { PreviewItem } from "@/components/items/preview/preview-data";
+import type { ShownItem } from "@/components/items/preview/preview-data";
 
 import { ItemPrice, ItemStatePill, ItemThumb } from "./item-bits";
 
@@ -28,7 +28,7 @@ export const artColor = (item: { function: string; group: string }) =>
 	item.group === "cosmetic" ? item.function : null;
 
 /** The preview card of a row: the rest (description) comes from the catalog. */
-export const staffRowPreview = (item: StaffItemRow): PreviewItem => ({
+export const staffRowPreview = (item: StaffItemRow): ShownItem => ({
 	function: item.function,
 	image: item.image,
 	itemId: item.id,

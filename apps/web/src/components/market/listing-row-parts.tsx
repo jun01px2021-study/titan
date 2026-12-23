@@ -1,5 +1,6 @@
 "use client";
 
+import { shownName } from "@hype/contracts/colour-codes";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
@@ -79,7 +80,7 @@ export function RowItem({
 			<ItemImage className="size-11 shrink-0" item={item} />
 			<span className="min-w-0">
 				<span className="block truncate font-medium text-sm">
-					{item ? <ColouredText text={item.name} /> : "Unknown item"}
+					{item ? <ColouredText text={shownName(item)} /> : "Unknown item"}
 				</span>
 				{item ? <QualityTag quality={item.quality} /> : null}
 			</span>
@@ -146,7 +147,7 @@ function WantTile({ want }: { want: Wants[number] }) {
 			) : null}
 			<span className="sr-only">
 				<Num value={want.quantity} /> × {want.item.quality}{" "}
-				<ColouredText text={want.item.name} />
+				<ColouredText text={shownName(want.item)} />
 			</span>
 		</li>
 	);
@@ -251,7 +252,7 @@ export function OwnActions({
 		<>
 			{onChangePrice && !forItems ? (
 				<Button
-					disabled={pending}
+					busy={pending}
 					onClick={() => onChangePrice(listing)}
 					size="sm"
 					variant="outline"
@@ -262,9 +263,9 @@ export function OwnActions({
 			) : null}
 			{onRemove ? (
 				<ConfirmButton
+					busy={pending}
 					confirmLabel="Remove listing"
 					description="The item goes back to your inventory. Nothing is charged."
-					disabled={pending}
 					onConfirm={() => onRemove(listing)}
 					title={`Remove your listing of ${label}?`}
 					variant="outline"
@@ -317,7 +318,8 @@ export function DealAction({
 	if (forItems) {
 		return onTrade ? (
 			<Button
-				disabled={pending || blocked}
+				busy={pending}
+				disabled={blocked}
 				onClick={() => onTrade(listing)}
 				size="sm"
 			>
@@ -328,6 +330,7 @@ export function DealAction({
 	}
 	return onBuy ? (
 		<ConfirmButton
+			busy={pending}
 			confirmLabel="Buy now"
 			description={
 				<>
@@ -335,7 +338,7 @@ export function DealAction({
 					taken from your balance and the item goes to your inventory.
 				</>
 			}
-			disabled={pending || blocked}
+			disabled={blocked}
 			onConfirm={() => onBuy(listing)}
 			title={`Buy ${label} from ${listing.seller.name}?`}
 			variant="default"

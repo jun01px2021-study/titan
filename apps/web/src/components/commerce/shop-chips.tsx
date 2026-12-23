@@ -8,13 +8,16 @@ import { HeartIcon } from "lucide-react";
 
 import { CategoryChips } from "@/components/site/category-chips";
 
-import { SITE_LOOK_CATEGORY } from "./shop-filters";
+import { SITE_LOOK_CATEGORY, SITE_THEME_CATEGORY } from "./shop-filters";
 
-/** "Any", then the site looks (Flair and Wardrobe items), then the rest. */
+/** What a player wears on the site: profile themes, Flair and the Wardrobe. */
+const LOOKS = [SITE_THEME_CATEGORY, SITE_LOOK_CATEGORY];
+
+/** "Any", then the looks, then the rest. */
 const CHIPS = [
 	SHOP_CATEGORIES[0],
-	SITE_LOOK_CATEGORY,
-	...SHOP_CATEGORIES.slice(1).filter((c) => c !== SITE_LOOK_CATEGORY),
+	...LOOKS,
+	...SHOP_CATEGORIES.slice(1).filter((c) => !LOOKS.includes(c)),
 ];
 
 /**

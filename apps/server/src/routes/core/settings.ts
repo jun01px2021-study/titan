@@ -19,8 +19,15 @@ import {
 	validate,
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
+import {
+	isInGame,
+	needsSteamSignIn,
+	unlessBlankInGame,
+} from "../../lib/in-game/session";
 import { describe } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
+import { shownRole } from "../../lib/staff-buttons";
+import { confirmQuiet } from "../../lib/staff-gate";
 import { auth } from "../../services";
 import {
 	steamPictureOf,
@@ -35,7 +42,6 @@ import {
 } from "../../services/core/birthday";
 import {
 	assertMayChange,
-	isFilledIn,
 	savePlayerSettings,
 	stampsForPaths,
 } from "../../services/core/player-settings";
@@ -49,8 +55,22 @@ import {
 	privacySettingsSchema,
 	updateProfileUnique,
 } from "../../services/core/settings";
+import {
+	customizationOf,
+	gameOf,
+	loadSettings,
+} from "../../services/core/settings-read";
 import { levelTag } from "../../services/core/shown-level";
 import { cleanPersonaName, fetchSteamSummary } from "../../services/core/steam";
+import { normalizeAddress } from "../../services/email/outbox";
+import {
+	switchedOff,
+	withdrawMoments,
+} from "../../services/social/moment-posts";
+
+/** The body sends another value than the saved one (forms send every field). */
+const changes = (sent: string | undefined, saved?: string | null) =>
+	sent !== undefined && sent !== (saved ?? "");
 
 /** `{ a: 1 }` under prefix "settings" → `{ "settings.a": 1 }` (partial nested update). */
 const prefixed = (prefix: string, values: Record<string, unknown>) =>
@@ -59,16 +79,6 @@ const prefixed = (prefix: string, values: Record<string, unknown>) =>
 			.filter(([, v]) => v !== undefined)
 			.map(([k, v]) => [`${prefix}.${k}`, v])
 	);
-
-async function loadSettings(userId: string) {
-	const profile = await ProfileModel.findOne({ userId })
-		.select("+secretKey")
-		.lean();
-	if (!profile) {
-		throw new HttpError(404, "PROFILE_NOT_FOUND", "Profile not found");
-	}
-	return profile;
-}
 
 const birthdayOk = z.object({ ok: z.literal(true) });
 /** One budget for saving and removing, so toggling cannot spam writes. */
@@ -100,50 +110,6 @@ async function saveBirthday(
 	}
 }
 
-/**
- * Lean read of the site settings: a profile saved before "Full width" (9 Dec
- * 2026) has no such field and may still hold the dropped `boxed`, which is
- * left out so boxed players get the default width.
- */
-function customizationOf<T extends { fullWidth?: boolean }>(
-	settings: T | null | undefined
-) {
-	const { boxed: _dropped, ...rest } = (settings ?? {}) as T & {
-		boxed?: unknown;
-	};
-	return { ...rest, fullWidth: settings?.fullWidth ?? false };
-}
-
-/**
- * The game settings as stored. MvM auto-upgrade has no database default: it is
- * on until the player turns it off (#1327), so a missing value reads as on.
- */
-function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
-	const stored = profile.gameSettings;
-	return {
-		...stored,
-		mvmAutoUpgrade:
-			isFilledIn(profile, "mvmAutoUpgrade") || stored?.mvmAutoUpgrade !== false,
-		// Only a choice is stored for these, so a missing value reads as the
-		// default: the side panel on Auto (#1419), the choices of #1494 and #416, the
-		// upgrade order (#1327) and the pet (#419).
-		buildingHats: stored?.buildingHats ?? true,
-		footprints: stored?.footprints ?? 0,
-		killstreakAmount: stored?.killstreakAmount ?? 0,
-		killstreakEffect: stored?.killstreakEffect ?? 0,
-		killstreakSheen: stored?.killstreakSheen ?? 0,
-		mvmUpgradeOrder: stored?.mvmUpgradeOrder ?? "",
-		petDye: stored?.petDye ?? 0,
-		petName: stored?.petName ?? "",
-		petSkin: stored?.petSkin ?? 0,
-		petType: stored?.petType ?? 0,
-		saySounds: stored?.saySounds ?? true,
-		saySoundsChat: stored?.saySoundsChat ?? true,
-		sidePanel: stored?.sidePanel ?? 1,
-		sprayRulesSeen: stored?.sprayRulesSeen ?? false,
-	};
-}
-
 export const settingsRoutes = new Hono<AppEnv>()
 	/** GET /api/core/settings → everything the settings pages render. */
 	.get("/", requireUser, async (c) => {
@@ -157,13 +123,15 @@ export const settingsRoutes = new Hono<AppEnv>()
 			);
 		}
 		const publicId = typeof p.legacyId === "number" ? p.legacyId : null;
+		// Not for a session signed in from the game (#1561): blank there.
+		const steamOnly = (value: string) => (isInGame(c) ? "" : value);
 		return c.json({
 			birthday: birthdaySettings(p.birthday as StoredBirthday | undefined),
 			customization: customizationOf(p.settings),
 			game: gameOf(p),
 			general: {
 				bio: p.bio,
-				contactEmail: p.contactEmail,
+				contactEmail: steamOnly(p.contactEmail),
 				statusText: p.statusText,
 				timezone: p.settings?.timezone ?? "",
 				timezoneAuto: p.settings?.timezoneFixed !== true,
@@ -180,7 +148,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 				steamId: p.steamId,
 			},
 			plus: {
-				active: isPlus(p, user.role),
+				active: isPlus(p, shownRole(user.role)),
 				background: p.background,
 				customTitle: p.customTitle,
 				customTitleColor: p.customTitleColor,
@@ -195,8 +163,8 @@ export const settingsRoutes = new Hono<AppEnv>()
 				privateInventory: p.settings?.privateInventory ?? false,
 				privateProfile: p.settings?.privateProfile ?? false,
 				// Titan trade URL: /trading/new?partner=<steamId>&secret=<secretKey>
-				tradeSecret: p.secretKey,
-				tradeUrl: p.tradeUrl,
+				tradeSecret: steamOnly(p.secretKey),
+				tradeUrl: steamOnly(p.tradeUrl),
 			},
 			role: user.role ?? "user",
 		});
@@ -213,6 +181,8 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const profile = currentProfile(c);
 			const body = c.req.valid("json");
+			const contactEmail = unlessBlankInGame(c, body.contactEmail);
+			needsSteamSignIn(c, changes(contactEmail, profile.contactEmail));
 			const $set: Record<string, unknown> = {};
 			const $unset: Record<string, ""> = {};
 			if (body.username !== undefined) {
@@ -222,8 +192,13 @@ export const settingsRoutes = new Hono<AppEnv>()
 					$unset.username = "";
 				}
 			}
-			if (body.contactEmail !== undefined) {
-				$set.contactEmail = body.contactEmail;
+			if (contactEmail !== undefined) {
+				const old = normalizeAddress(profile.contactEmail ?? "");
+				if (normalizeAddress(contactEmail) !== old) {
+					// Staff: a first second step is confirmed by this address.
+					confirmQuiet(c);
+				}
+				$set.contactEmail = contactEmail;
 			}
 			if (body.statusText !== undefined) {
 				$set.statusText = cleanText(body.statusText, 140).replace(/\n/g, " ");
@@ -323,7 +298,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 			const patch =
 				levelTiers === undefined ? rest : { ...rest, chatPrefix: levelTiers };
 			assertMayChange(patch, {
-				plus: isPlus(profile, user.role),
+				plus: isPlus(profile, shownRole(user.role)),
 				role: user.role,
 			});
 			await savePlayerSettings(profile._id, patch);
@@ -338,6 +313,8 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const profile = currentProfile(c);
 			const body = c.req.valid("json");
+			const tradeUrl = unlessBlankInGame(c, body.tradeUrl);
+			needsSteamSignIn(c, changes(tradeUrl, profile.tradeUrl));
 			const $set: Record<string, unknown> = {};
 			if (body.privateProfile !== undefined) {
 				$set["settings.privateProfile"] = body.privateProfile;
@@ -345,13 +322,14 @@ export const settingsRoutes = new Hono<AppEnv>()
 			if (body.privateInventory !== undefined) {
 				$set["settings.privateInventory"] = body.privateInventory;
 			}
-			if (body.tradeUrl !== undefined) {
-				$set.tradeUrl = body.tradeUrl;
+			if (tradeUrl !== undefined) {
+				$set.tradeUrl = tradeUrl;
 			}
 			await ProfileModel.updateOne(
 				{ _id: profile._id },
 				{ $set: { ...$set, ...stampsForPaths(Object.keys($set)) } }
 			);
+			await withdrawMoments(profile.userId, switchedOff(body));
 			return c.json({ ok: true });
 		}
 	)
@@ -384,7 +362,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const user = currentUser(c);
 			const profile = currentProfile(c);
-			if (!isPlus(profile, user.role)) {
+			if (!isPlus(profile, shownRole(user.role))) {
 				throw forbidden("Titan+ is required");
 			}
 			const body = c.req.valid("json");

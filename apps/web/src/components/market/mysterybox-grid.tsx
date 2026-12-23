@@ -133,6 +133,7 @@ export function MysteryboxGrid({
 								<div className="mt-auto flex gap-2">
 									{me ? (
 										<ConfirmButton
+											busy={buy.isPending}
 											className="flex-1"
 											confirmLabel="Buy"
 											description={
@@ -145,7 +146,7 @@ export function MysteryboxGrid({
 													hidden {box.itemCount === 1 ? "item" : "items"}.
 												</>
 											}
-											disabled={own || credits < box.price || buy.isPending}
+											disabled={own || credits < box.price}
 											onConfirm={() => buy.mutate(box.id)}
 											size="sm"
 											title={`Buy the mystery box "${box.name}"?`}
@@ -174,7 +175,7 @@ export function MysteryboxGrid({
 									)}
 									{own ? (
 										<Button
-											disabled={withdraw.isPending}
+											busy={withdraw.isPending}
 											onClick={() => withdraw.mutate(box.id)}
 											size="sm"
 											variant="outline"

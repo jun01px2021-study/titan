@@ -203,7 +203,7 @@ export function MapRequestForm() {
 								/>
 								{form.error("map-reason")}
 							</Field>
-							<Button disabled={mutation.isPending} type="submit">
+							<Button busy={mutation.isPending} type="submit">
 								Request
 							</Button>
 						</FieldGroup>

@@ -16,6 +16,7 @@ import {
 	makeEventId,
 } from "@hype/game-contract";
 
+import { shortLivedWrite } from "../../../lib/short-lived-write";
 import { flushBatchRevs } from "./after-commit";
 import { applyEvent } from "./apply";
 import type { BatchState } from "./batch-state";
@@ -150,7 +151,8 @@ async function acquireBatchLease(installId: string): Promise<string | null> {
 				batchLeaseId: token,
 				batchLeaseUntil: new Date(now.getTime() + BATCH_LEASE_MS),
 			},
-		}
+		},
+		shortLivedWrite()
 	);
 	return res.modifiedCount === 1 ? token : null;
 }
@@ -158,7 +160,8 @@ async function acquireBatchLease(installId: string): Promise<string | null> {
 async function releaseBatchLease(installId: string, token: string) {
 	await GameInstallModel.updateOne(
 		{ batchLeaseId: token, installId },
-		{ $set: { batchLeaseId: null, batchLeaseUntil: null } }
+		{ $set: { batchLeaseId: null, batchLeaseUntil: null } },
+		shortLivedWrite()
 	);
 }
 

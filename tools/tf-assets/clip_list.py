@@ -101,10 +101,21 @@ def _clip(entry, name, sequence, base, slot):
     }
 
 
+def _moving(sequences, key):
+    """The sequence that holds a taunt's motion. Many taunts are an empty
+    sequence that TF2 lays "layer_<name>" over; that layer is a whole pose,
+    not a delta, so it plays by itself."""
+    sequence = sequences.get(key)
+    if sequence is None or not sequence.get("empty"):
+        return sequence
+    layer = sequences.get("layer_" + key)
+    return {**layer, "loop": sequence["loop"]} if layer and layer["anim"] else sequence
+
+
 def _one(entry, model, slot, sequences):
     """The entry for one slot (or none): a clip, or None if the class lacks it."""
     for wanted in entry["sequences"]:
-        sequence = sequences.get(_fill(wanted, model, slot).lower())
+        sequence = _moving(sequences, _fill(wanted, model, slot).lower())
         if sequence is None or sequence["anim"] is None:
             continue
         base = None
@@ -123,7 +134,7 @@ def _matching(entry, model, sequences):
     for wanted in entry["sequences"]:
         pattern = _fill(wanted, model, None).lower()
         for key in sorted(sequences):
-            sequence = sequences[key]
+            sequence = _moving(sequences, key)
             if fnmatch.fnmatchcase(key, pattern) and sequence["anim"] and not sequence["delta"]:
                 found.append(_clip(entry, entry["clip"].replace("{seq}", key), sequence, None, None))
     return found

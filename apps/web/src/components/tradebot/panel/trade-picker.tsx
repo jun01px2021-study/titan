@@ -1,11 +1,11 @@
 "use client";
 
+import type { BotOrderRequest } from "@hype/contracts/bot-exchange";
 import {
 	BOT_PRODUCTS,
 	type BotItem,
-	type BotOrderRequest,
 	type BotProduct,
-} from "@hype/contracts/bot-exchange";
+} from "@hype/contracts/bot-exchange-limits";
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import {

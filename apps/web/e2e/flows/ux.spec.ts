@@ -5,6 +5,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import { BASE_URL, storageStateFor } from "../env";
 import { routeDemoCdn } from "../fixtures";
+import { quietNetwork } from "../quiet-network";
 import { loadSeedIds } from "../routes";
 import { openSession } from "./helpers";
 
@@ -13,9 +14,7 @@ test.describe.configure({ mode: "default" });
 const ERROR_BOUNDARY = "Something went wrong";
 
 async function settle(page: Page) {
-	await page
-		.waitForLoadState("networkidle", { timeout: 5000 })
-		.catch(() => undefined);
+	await quietNetwork(page, 5000);
 	await page.waitForTimeout(300);
 }
 
@@ -42,7 +41,7 @@ test("command palette opens by click and by Control+K without hitting the error 
 	await settle(page);
 
 	await page.getByRole("button", { name: /^Search/ }).click();
-	const input = page.getByPlaceholder(/Search pages/);
+	const input = page.getByPlaceholder(/^Search players/);
 	await expect(input).toBeVisible();
 	await input.fill("dailies");
 	await expect(
@@ -71,7 +70,9 @@ test("one <main> landmark, the banner outside it, and a working skip link", asyn
 		await page.goto(route);
 		await settle(page);
 		await expect(page.locator("main"), route).toHaveCount(1);
-		await expect(page.locator("main header"), route).toHaveCount(0);
+		await expect(page.locator("main").getByRole("banner"), route).toHaveCount(
+			0
+		);
 	}
 	await page.goto("/forum");
 	await settle(page);

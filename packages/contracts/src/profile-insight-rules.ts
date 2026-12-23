@@ -6,16 +6,16 @@ import { fullNumber } from "./number-format";
 import {
 	PROFILE_INSIGHT_DAYS,
 	PROFILE_VIEW_SOURCES,
-	type ProfileInsights,
 	type ProfileViewSource,
-} from "./profile-insights";
+} from "./profile-insight-limits";
+import type { ProfileInsights } from "./profile-insights";
 
 /** `?from=` on a link to the site says who sent the player here. */
 export const VIEW_FROM_PARAM = "from";
 
 const PLACES: readonly [RegExp, ProfileViewSource][] = [
 	[/^\/$/u, "feed"],
-	[/^\/activity(?:\/|$)/u, "feed"],
+	[/^\/(?:activity|feed)(?:\/|$)/u, "feed"],
 	[/^\/(?:u|profiles)\//u, "profile"],
 	[/^\/search(?:\/|$)/u, "search"],
 	[/^\/guilds(?:\/|$)/u, "guild"],

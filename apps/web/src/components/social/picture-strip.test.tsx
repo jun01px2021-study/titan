@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { PendingMessage } from "@/components/social/comment-rows";
 import { PictureStrip, uploadLabel } from "@/components/social/picture-strip";
+import { placeUnder } from "@/components/social/use-picture-drag";
 import type { PictureAttachments } from "@/hooks/use-picture-attachments";
 import type { AttachedPicture } from "@/lib/picture-attachments";
 
@@ -14,6 +15,7 @@ const picture = (part: Partial<AttachedPicture>): AttachedPicture => ({
 	error: null,
 	file: new File(["x"], "a.png", { type: "image/png" }),
 	id: part.state ?? "waiting",
+	posted: null,
 	preview: "blob:a",
 	progress: 0,
 	state: "waiting",
@@ -82,7 +84,7 @@ describe("the previews of a draft", () => {
 		expect(html).toContain('class="ps-card"');
 		expect(html).toContain("--ps-own:1.5");
 		expect(html).toContain("--ps-own:0.8");
-		expect(html).toContain('draggable="true"');
+		expect(html).toContain('data-movable="true"');
 		expect(html).toContain('aria-label="Move picture 1 later"');
 		expect(html).toContain(
 			'aria-disabled="true" aria-label="Move picture 1 earlier"'
@@ -96,10 +98,10 @@ describe("the previews of a draft", () => {
 		const done = (id: string) => picture({ id, state: "done" });
 		const one = render([done("1")]);
 		expect(one).not.toContain("Move");
-		expect(one).not.toContain('draggable="true"');
+		expect(one).not.toContain('data-movable="true"');
 		const sending = render([done("1"), done("2")], true);
 		expect(sending).not.toContain("Move");
-		expect(sending).not.toContain('draggable="true"');
+		expect(sending).not.toContain('data-movable="true"');
 	});
 
 	test("what the bar says", () => {
@@ -110,6 +112,37 @@ describe("the previews of a draft", () => {
 		expect(uploadLabel(picture({ progress: 1, state: "uploading" }))).toBe(
 			"Saving the picture"
 		);
+	});
+});
+
+describe("where a held picture lands", () => {
+	// A narrow, a wide and a square card, 8 px apart.
+	const boxes = [
+		{ left: 0, width: 60 },
+		{ left: 68, width: 200 },
+		{ left: 276, width: 112 },
+	];
+
+	test("past the middle of another card it takes that place", () => {
+		expect(placeUnder(160, 0, boxes)).toBe(0);
+		expect(placeUnder(170, 0, boxes)).toBe(1);
+		expect(placeUnder(340, 0, boxes)).toBe(2);
+		expect(placeUnder(160, 2, boxes)).toBe(1);
+		expect(placeUnder(20, 2, boxes)).toBe(0);
+	});
+
+	test("it does not swing back: the wide card has moved over", () => {
+		const after = [
+			{ left: 0, width: 200 },
+			{ left: 208, width: 60 },
+			{ left: 276, width: 112 },
+		];
+		expect(placeUnder(170, 1, after)).toBe(1);
+	});
+
+	test("over its own place it stays", () => {
+		expect(placeUnder(100, 1, boxes)).toBe(1);
+		expect(placeUnder(9999, 2, boxes)).toBe(2);
 	});
 });
 

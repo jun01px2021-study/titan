@@ -9,6 +9,8 @@ import type { LivePlayerRow, LiveState, SnapshotInput, Stamp } from "./types";
 
 export interface PlayerChange {
 	action: "join" | "update" | "leave";
+	/** Absent from older plugins: not AFK. */
+	afk?: boolean;
 	class: number;
 	name: string;
 	score: number;
@@ -92,6 +94,7 @@ export function applyPlayerChange(
 		doc.playerList = doc.playerList.filter((p) => p !== row);
 		remember(doc, change.steamId, mark);
 	} else if (row) {
+		row.afk = change.afk ?? false;
 		row.name = change.name || row.name;
 		row.team = change.team;
 		row.class = change.class;
@@ -100,6 +103,7 @@ export function applyPlayerChange(
 	} else if (doc.playerList.length < SERVER_LIVE_MAX_PLAYERS) {
 		// `update` without a known row = its join was lost: list it now.
 		doc.playerList.push({
+			afk: change.afk ?? false,
 			class: change.class,
 			joinedAt: mark.at,
 			name: change.name,
@@ -124,6 +128,7 @@ function refreshRow(row: LivePlayerRow, p: SnapshotPlayer, mark: Stamp) {
 	if (!isNewer(row.stamp, mark)) {
 		return;
 	}
+	row.afk = p.afk ?? false;
 	row.class = p.class;
 	row.team = p.team;
 	row.name = p.name || row.name;
@@ -133,6 +138,7 @@ function refreshRow(row: LivePlayerRow, p: SnapshotPlayer, mark: Stamp) {
 
 /** A row for a player the snapshot lists but the document missed (a lost join). */
 const snapshotRow = (p: SnapshotPlayer, mark: Stamp): LivePlayerRow => ({
+	afk: p.afk ?? false,
 	class: p.class,
 	joinedAt: new Date(new Date(mark.at).getTime() - p.sessionTime * 1000),
 	name: p.name ?? "",

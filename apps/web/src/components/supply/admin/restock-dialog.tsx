@@ -21,6 +21,7 @@ import { Num } from "@/components/core/num";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
+import { useAttemptKey } from "@/lib/attempt-keys";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
@@ -40,13 +41,21 @@ export function RestockDialog({
 	const [amount, setAmount] = useState("");
 	const [reason, setReason] = useState("");
 	const form = useFormErrors();
+	const attempt = useAttemptKey();
 	const restock = useMutation({
-		mutationFn: () =>
-			api.post<SupplyAdminOffer>(
+		// Pressing again after a timeout is the same restock: units go in once.
+		mutationFn: () => {
+			const body = { amount: Number(amount), reason: reason.trim() };
+			return api.post<SupplyAdminOffer>(
 				`/api/commerce/admin/supply/offers/${offer.id}/restock`,
-				{ amount: Number(amount), reason: reason.trim() }
-			),
-		onError: (error) => toastError(error),
+				body,
+				{ idempotencyKey: attempt.keyFor(body) }
+			);
+		},
+		onError: (error) => {
+			attempt.settle(error);
+			toastError(error);
+		},
 		onSuccess: (saved) => {
 			toast.success(
 				`${saved.title}: ${formatNumber(saved.stock?.remaining ?? 0)} of ${formatNumber(saved.stock?.total ?? 0)} left`
@@ -124,7 +133,7 @@ export function RestockDialog({
 						<Button onClick={onClose} type="button" variant="outline">
 							Cancel
 						</Button>
-						<Button disabled={restock.isPending} type="submit">
+						<Button busy={restock.isPending} type="submit">
 							Add units
 						</Button>
 					</DialogFooter>

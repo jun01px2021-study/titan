@@ -9,6 +9,7 @@ import {
 	gameSoundFile,
 	isSoundKind,
 	isTextKind,
+	isTitleKind,
 	loopSeconds,
 } from "@hype/contracts/workshop-designer";
 import type { WorkshopDesignView } from "@hype/contracts/workshop-designs";
@@ -17,14 +18,18 @@ import {
 	tagItemName,
 	tagPlainText,
 } from "@hype/contracts/workshop-tags";
+import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 
 import { CopyButton } from "@/components/core/copy-button";
 import { useMe } from "@/hooks/use-me";
+import { roleOf } from "@/lib/staff-role";
 
+import { placementQuery } from "../destination-picker";
 import type { WorkshopDetail } from "../types";
 import { DesignPreview } from "./design-preview";
+import { artColorOf } from "./designer-state";
 import { DesignItemCard } from "./item-card";
 
 // Only sound submissions play audio, so the player (waveform, WAV reading)
@@ -57,7 +62,7 @@ function Row({
 	);
 }
 
-/** The store item's name: a Name Tag is named by its text. */
+/** The store item's name: a Name Tag is named by its text (titles already are). */
 const storeItemName = (
 	design: WorkshopDesignView,
 	kind: DesignerKind,
@@ -70,33 +75,44 @@ const storeItemName = (
 /**
  * What staff do by hand once a designed item is accepted: the store item's
  * values, and for a sound the file to make and where it goes. (There is no
- * pipeline into the content pack yet.)
+ * pipeline into the content pack yet.) Accepting makes the store item itself
+ * nowadays (#1352): then only a sound's file is left to do.
  */
 function ForTheGame({
 	design,
 	itemName,
 	kind,
+	result,
+	submissionId,
 }: {
 	design: WorkshopDesignView;
 	itemName: string;
 	kind: DesignerKind;
+	result: string;
+	submissionId: string;
 }) {
+	const placement = useQuery(placementQuery(submissionId, result));
 	const fn = designFunction(kind, {
 		color: design.color,
 		durationMs: design.audio?.durationMs,
 		dyeBlu: design.dyeBlu,
 		dyeRed: design.dyeRed,
+		gradient: design.gradient,
 		soundName: design.soundName,
 		text: design.tagText,
 	});
 	const file = isSoundKind(kind) ? gameSoundFile(kind, design.soundName) : null;
+	const made = Boolean(placement.data?.itemId);
+	if (placement.isPending || (made && !file)) {
+		return null;
+	}
 	return (
 		<section className="space-y-3 rounded-xl bg-success/10 p-4">
 			<div className="space-y-1">
 				<h3 className={HEADING}>For the game</h3>
 				<p className="text-sm">
 					{file
-						? "Accepted. Add it to the game by hand: convert the sound, put it in the content pack, then create the store item."
+						? `Accepted. Add it to the game by hand: convert the sound and put it in the content pack${made ? ". Its store item is made." : ", then create the store item."}`
 						: "Accepted. Create the store item by hand with these values."}
 				</p>
 			</div>
@@ -111,14 +127,18 @@ function ForTheGame({
 						/>
 					</>
 				) : null}
-				<Row label="Store item type" value={itemTypeName(kind.itemType)} />
-				<Row
-					copy
-					label="Store item name"
-					value={storeItemName(design, kind, itemName)}
-				/>
-				<Row copy label="Store item function" value={fn} />
-				{kind.loop && design.audio ? (
+				{made ? null : (
+					<>
+						<Row label="Store item type" value={itemTypeName(kind.itemType)} />
+						<Row
+							copy
+							label="Store item name"
+							value={storeItemName(design, kind, itemName)}
+						/>
+						<Row copy label="Store item function" value={fn} />
+					</>
+				)}
+				{kind.loop && design.audio && !made ? (
 					<Row
 						label="Loop seconds (in the function)"
 						value={loopSeconds(design.audio.durationMs)}
@@ -134,8 +154,8 @@ function ForTheGame({
 			) : null}
 			{isTextKind(kind) ? (
 				<p className="text-muted-foreground text-xs">
-					The function is in the game's format for a {kind.label}: one of its 16
-					colours, a |, then the text.
+					The function is in the game's format for a {kind.label}: the colour, a
+					|, then the text.
 				</p>
 			) : null}
 		</section>
@@ -162,22 +182,21 @@ export function SubmissionDesign({
 	const kind = designerKind(design.kind);
 	const sound = isSoundKind(kind);
 	const name =
-		kind.needs === "tag" ? tagPlainText(design.tagText) : submission.itemName;
-	const staff = hasRole(me?.user.role, "mod");
+		kind.needs === "tag" || isTitleKind(kind)
+			? tagPlainText(design.tagText)
+			: submission.itemName;
+	const staff = hasRole(roleOf(me), "mod");
 	return (
 		<section className="space-y-4">
 			<h2 className={HEADING}>{sound ? "Listen" : "As the game shows it"}</h2>
 			<div className="grid items-start gap-4 sm:grid-cols-[auto_minmax(0,1fr)]">
 				<DesignItemCard
-					artColor={
-						kind.needs === "team-colors"
-							? `${design.dyeRed},${design.dyeBlu}`
-							: design.color
-					}
+					artColor={artColorOf(kind, design)}
 					className="max-w-44"
 					kind={kind}
 					name={name}
 					quality={submission.itemRarity || "Common"}
+					text={design.tagText}
 				/>
 				<div className="min-w-0 space-y-3">
 					{design.audio ? (
@@ -200,6 +219,8 @@ export function SubmissionDesign({
 					design={design}
 					itemName={submission.itemName}
 					kind={kind}
+					result={submission.result}
+					submissionId={submission.id}
 				/>
 			) : null}
 		</section>

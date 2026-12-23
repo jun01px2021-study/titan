@@ -3,6 +3,8 @@
  * the staff console's sidebar and on its home page.
  */
 export interface StaffQueues {
+	/** Open ban appeals the player wrote on last. */
+	banAppeals: number;
 	/** Staff votes on bans still waiting for the viewer's vote. */
 	banReviews: number;
 	/** Community events waiting for review (a series counts once). */
@@ -17,6 +19,8 @@ export interface StaffQueues {
 	helpArticles: number;
 	/** Open map requests from players. */
 	mapRequests: number;
+	/** Mission Maker missions waiting for a decision. */
+	missionSubmissions: number;
 	/** Support tickets that are new or have a player reply staff has not answered. */
 	tickets: number;
 }

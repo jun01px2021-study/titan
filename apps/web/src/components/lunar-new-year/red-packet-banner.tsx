@@ -56,8 +56,9 @@ function Action({
 	if (state === "ready" || state === "preview" || state === "loading") {
 		return (
 			<Button
+				busy={pending}
 				className="lny-button"
-				disabled={state !== "ready" || pending || !onClaim}
+				disabled={state !== "ready" || !onClaim}
 				onClick={onClaim}
 			>
 				<GiftIcon /> Take your red packet

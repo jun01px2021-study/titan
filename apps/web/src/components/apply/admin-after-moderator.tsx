@@ -1,6 +1,7 @@
 import { buttonVariants } from "@hype/ui/components/button";
-import type { Route } from "next";
 import Link from "next/link";
+
+import { APPLY_PAGES } from "@/config/apply-pages";
 
 /**
  * On the admin card for a player who isn't a moderator (#1509): admin is the
@@ -21,7 +22,7 @@ export function AdminAfterModerator({
 			{canApply ? (
 				<Link
 					className={buttonVariants({ variant: "outline" })}
-					href={"/apply?position=moderator" as Route}
+					href={APPLY_PAGES.moderator.path}
 				>
 					Apply for moderator
 				</Link>

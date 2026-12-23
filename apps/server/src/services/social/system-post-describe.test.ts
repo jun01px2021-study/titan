@@ -176,7 +176,7 @@ describe("describeSystemPost on legacy posts", () => {
 			{ ...ctx, blog: { banner: "b.png", id: "x", title: "Hello" } }
 		);
 		expect(blog?.subtitle).toBe("Hello");
-		expect(card("patch", "126").href).toBe("/updates?type=patch");
+		expect(card("patch", "126").href).toBe("/updates/patches");
 	});
 
 	test("type 11 giveaway", () => {
@@ -219,6 +219,9 @@ describe("describeSystemPost on legacy posts", () => {
 		expect(card("plus_donation", "3.27,1", {}, "Ann").subtitle).toBe(
 			"for 1 month of Titan+!"
 		);
+		const unsaid = card("plus_donation", "", { months: 3 }, "Ann");
+		expect(unsaid.title).toBe("Ann is supporting Titan");
+		expect(unsaid.subtitle).toBe("with 3 months of Titan+!");
 	});
 
 	test("type 15 lottery_contribution", () => {

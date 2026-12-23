@@ -44,6 +44,8 @@ const look = (panel: boolean) => (
 	/>
 );
 
+const STANCE_WORN = /aria-label="Stance: [^"]+"/;
+
 describe("the Wear it button", () => {
 	test("wears an item that is not on", () => {
 		const html = render(<WearButton id={HAT} />);
@@ -75,6 +77,21 @@ describe("the look beside the inventory's Cosmetics", () => {
 		expect(html).toContain("1 worn");
 		// Wardrobe kinds are not in this category.
 		expect(html).not.toContain("Unusual effect");
+	});
+
+	test("a worn Wardrobe item stands in its slot", () => {
+		const html = render(
+			<ProfileLookView
+				equipped={{}}
+				onEquip={noop}
+				owned={OWNED}
+				self={SELF}
+				wardrobeEquipped={{ stance: "stance-2" }}
+				wardrobeOwned={new Set(["stance-2"])}
+			/>
+		);
+		expect(html).toMatch(STANCE_WORN);
+		expect(html).toContain('aria-label="Taunt (empty)"');
 	});
 
 	test("the Loadout still shows every slot", () => {

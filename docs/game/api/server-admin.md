@@ -572,6 +572,82 @@ Result:
 }
 ```
 
+### `admin.strike`
+
+Strike by the event's player (the actor) on a player of this server (#221). Same checks as `admin.ban`: the ban right, not yourself, only a target the actor outranks who is on this server or left it less than 1 h ago, and an actor session open for at least 2 min. The owner can not be struck (`TARGET_IMMUNE`), a target without a website account is refused (`NO_ACCOUNT`), one player gets at most one strike by hand per 10 minutes (`STRIKE_TOO_SOON`, `ADMIN_STRIKE_COOLDOWN_SECONDS`) and one actor gives at most 10 in-game strikes an hour (`RATE_LIMITED`). The strike that reaches the limit bans for good on the website and every server; for an actor whose role covers only some servers it bans for 7 days there and the permanent ban waits for staff with rights on every server (`waiting`).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `admin` | no | – | player | 1 | 10/min per player, 60/min per server | 400 d | titan-admin |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 1024
+    },
+    "targetName": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "targetSteamId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "reason",
+    "targetSteamId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "active": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "banned": {
+      "type": "boolean"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "strikeId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    },
+    "waiting": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "active",
+    "banned",
+    "limit",
+    "strikeId",
+    "waiting"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### `admin.unban`
 
 In-game unban by the event's player (the actor; `User.role` ≥ admin or flag `e`/`z`). Revokes the target's active bans issued by the actor themself and clears `User.banned*` when no other ban remains; bans issued by someone else or on the website must be lifted on the website (`WEB_UNBAN_REQUIRED`). The target need not be present.
@@ -798,6 +874,9 @@ Payload:
       "items": {
         "type": "object",
         "properties": {
+          "afk": {
+            "type": "boolean"
+          },
           "class": {
             "default": 0,
             "type": "integer",
@@ -845,6 +924,11 @@ Payload:
     "pluginVersion": {
       "type": "string",
       "maxLength": 128
+    },
+    "reserved": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
     },
     "slots": {
       "default": 0,
@@ -949,6 +1033,11 @@ Payload:
       "type": "string",
       "maxLength": 128
     },
+    "reserved": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
     "slots": {
       "default": 0,
       "type": "integer",
@@ -982,7 +1071,7 @@ Result:
 
 ### `server.player`
 
-A human joined (`join`, also after a map change), changed team or class (`update`) or left (`leave`). Updates the live player list. Display data only: no presence, rewards or value depend on it, and a late older event never undoes a newer one (per-player order by install and seq).
+A human joined (`join`, also after a map change), changed team, class or AFK state (`update`) or left (`leave`). Updates the live player list. Display data only: no presence, rewards or value depend on it, and a late older event never undoes a newer one (per-player order by install and seq).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -1001,6 +1090,9 @@ Payload:
         "update",
         "leave"
       ]
+    },
+    "afk": {
+      "type": "boolean"
     },
     "class": {
       "default": 0,
@@ -1463,7 +1555,7 @@ Active IP bans (`IpBan`, at most 500: staff bans and the longest first, StAC's l
 
 ### Server section `server`
 
-The calling `GameServer` (name, address, region, tags, trust tier, capabilities). Plugins read `server.trust` before emitting `admin.*` (official only).
+The calling `GameServer` (name, address, region, tags, trust tier, capabilities). Plugins read `server.trust` before emitting `admin.*` (official only), and send `afk` in player rows only when `server.readsAfk` is there (an older API refuses the row).
 
 ```json
 {
@@ -1484,6 +1576,10 @@ The calling `GameServer` (name, address, region, tags, trust tier, capabilities)
     "name": {
       "type": "string"
     },
+    "readsAfk": {
+      "type": "boolean",
+      "const": true
+    },
     "region": {
       "type": "string"
     },
@@ -1502,6 +1598,7 @@ The calling `GameServer` (name, address, region, tags, trust tier, capabilities)
     "capabilities",
     "countryId",
     "name",
+    "readsAfk",
     "region",
     "tags",
     "trust"

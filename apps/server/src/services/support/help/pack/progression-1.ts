@@ -13,7 +13,7 @@ There is nothing to accept. Every live contract counts while you play, from the 
 ## Goals and rules
 
 - **Order:** a contract's goals show in order, each done, counting or locked. Goals that unlock later show when they unlock.
-- **Rules:** the pack card under Campaign on [Contracts](/contracts?kind=challenge) lists the rules of each goal, such as maps, MvM waves, game modes and the class you play.
+- **Rules:** the pack card under Campaign on [Contracts](/contracts/campaign) lists the rules of each goal, such as maps, MvM waves, game modes and the class you play.
 - **Prerequisites:** some contracts stay locked until you finish every goal in one or more other contracts.
 - **Expiry:** time-limited contracts show when they end. If one ends while you still have goals in it, it moves to **Expired**.
 - **Bonus rewards:** some contracts pay extra when you finish all of their goals, or a set number of them.
@@ -159,7 +159,7 @@ Related: [Levels and XP table](/help/article/31), [Daily raids](/raids), [Levels
 | [Arcade](/leaderboards/arcade) | The top 25 players, with their coinflip, jackpot, safe and lottery records |
 | [Countries](/leaderboards/countries) | Every country, with its players' stats added up |
 | [Dodgeball League](/leaderboards/dodgeball) | Dodgeball skill ratings and top rocket speeds |
-| [Couples](/couples) | The couples board |
+| [Couples](/leaderboards/couples) | The couples board |
 
 Use the scope buttons to switch a board between **Global**, your region or a single country. Click a column header to sort a table.
 
@@ -199,12 +199,13 @@ Related: [Leaderboards docs](https://titan.tf/docs/progression/leaderboards), [T
 	},
 	{
 		category: "progression",
-		content: `Daily contracts are small goals you receive while you play on a Titan server. You can hold up to 5 at a time, and each one pays XP and gems when you finish it.
+		content: `Daily contracts are small goals you receive while you play on a Titan server. You can hold up to 5 at a time, or 8 with [Titan+](/plus), and each one pays XP and gems when you finish it.
 
 ## Getting Daily contracts
 
-- You can have up to **5** Daily contracts at once.
-- While you have fewer than 5, a new one arrives every **3 hours**, with a **NEW DAILY CONTRACT!** message in game.
+- You can have up to **5** Daily contracts at once, or **8** with [Titan+](/plus).
+- If your Titan+ ends while you have more than 5, you keep them all and can still finish them.
+- While you have fewer than your limit, a new one arrives every **3 hours**, with a **NEW DAILY CONTRACT!** message in game.
 - The server completes a contract for you as soon as you reach its goal, and announces it in chat.
 
 ## Rewards
@@ -232,14 +233,13 @@ Type \`!quests\` (or \`!q\`, \`!quest\`) in game to see your Daily contracts, th
 ## On the website
 
 - Your current Daily contracts are on the [Contracts](/contracts) page, where you can also pin them.
-- The [Daily pool](/contracts?view=pool) page lists every Daily contract in the game, the disabled ones, and the most reported ones.
 
 Related: [Daily contracts docs](https://titan.tf/docs/progression/quests), [Battle pass](/battlepass). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 125,
-		revised: "2026-12-12T15:30:00.000Z",
+		revised: "2026-12-23T07:40:00.000Z",
 		slug: "progression-how-do-quests-work",
 		title: "How do Daily contracts work?",
 	},

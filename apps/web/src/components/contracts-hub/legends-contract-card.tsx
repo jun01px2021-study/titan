@@ -126,7 +126,6 @@ function TodaysOrders({ awake, legend }: { awake: boolean; legend: Legend }) {
  */
 /** The card's title for each state of the stage. */
 const HEADINGS: Record<StageState, (name: string) => string> = {
-	defeated: (name) => `${name} is defeated`,
 	next: (name) => `${name} wakes next`,
 	target: (name) => `Defeat ${name}`,
 };
@@ -181,12 +180,6 @@ export function LegendsContractCard({
 						maxHealth={legend.maxHealth}
 						name={legend.name}
 					/>
-				) : null}
-				{state === "defeated" ? (
-					<p className="mt-2 text-muted-foreground text-sm">
-						Defeated. Its turn runs on with no hits to land, then the next
-						legend takes over.
-					</p>
 				) : null}
 				{state === "next" ? (
 					<p className="mt-2 text-muted-foreground text-sm">

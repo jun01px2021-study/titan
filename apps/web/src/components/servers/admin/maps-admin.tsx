@@ -6,7 +6,12 @@ import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarClockIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import {
+	IN_PLACE,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
+import { MAP_ADMIN_PAGES, type MapAdminTab } from "@/config/admin-tab-pages";
+import { usePageTab } from "@/hooks/use-page-tab";
 import { api } from "@/lib/api-client";
 
 import type { MapsResponse } from "../types";
@@ -15,37 +20,28 @@ import { MapLibraryView } from "./map-library-view";
 import { MapRequestsView } from "./map-requests-view";
 import { NextUpdateDialog } from "./next-update-dialog";
 
-type MapsTab = "library" | "requests";
+const TABS = Object.keys(MAP_ADMIN_PAGES) as MapAdminTab[];
 
-/** Address bar state of the page (values equal to these are left out of it). */
-const DEFAULTS = {
-	q: "",
-	sort: "newest",
-	status: "open",
-	tab: "requests",
-	thumb: "all",
-	type: "all",
-};
+/** Address bar state of each list (values equal to these are left out of it). */
+const REQUEST_DEFAULTS = { q: "", sort: "newest", status: "open", type: "all" };
+const LIBRARY_DEFAULTS = { q: "", sort: "newest", thumb: "all" };
 
-const tabOf = (value: string): MapsTab =>
-	value === "library" ? "library" : "requests";
+function RequestsTab() {
+	const [filters, setFilters] = useUrlFilters(REQUEST_DEFAULTS, IN_PLACE);
+	return <MapRequestsView filters={filters} setFilters={setFilters} />;
+}
 
-/**
- * Admin > Servers > Maps: the players' map requests (status chips with counts,
- * type, search, newest or oldest first) and the map library (search, the "no
- * thumbnail" filter, three orders). Mods read both; changing the library needs
- * admin, as the API does.
- */
-export function MapsAdmin({ role }: { role: string }) {
-	const canEdit = hasRole(role, "admin");
-	const [filters, setFilters] = useUrlFilters(DEFAULTS);
-	const [adding, setAdding] = useState(false);
-	const [scheduling, setScheduling] = useState(false);
-	const tab = tabOf(filters.tab);
+function LibraryTab({
+	canEdit,
+	onAdd,
+}: {
+	canEdit: boolean;
+	onAdd: () => void;
+}) {
+	const [filters, setFilters] = useUrlFilters(LIBRARY_DEFAULTS, IN_PLACE);
 	// The public list, which browsers may keep for five minutes: `no-store` so a
 	// map added a second ago is in the grid.
 	const maps = useQuery({
-		enabled: tab === "library",
 		queryFn: () =>
 			api.get<MapsResponse>(
 				"/api/servers/maps",
@@ -54,20 +50,42 @@ export function MapsAdmin({ role }: { role: string }) {
 			),
 		queryKey: MAPS_KEY,
 	});
+	return (
+		<MapLibraryView
+			canEdit={canEdit}
+			filters={filters}
+			maps={maps}
+			onAdd={onAdd}
+			setFilters={setFilters}
+		/>
+	);
+}
+
+/**
+ * Admin > Servers > Maps: the players' map requests (status chips with counts,
+ * type, search, newest or oldest first) and the map library (search, the "no
+ * thumbnail" filter, three orders), a page each. Mods read both; changing the
+ * library needs admin, as the API does.
+ */
+export function MapsAdmin({ role }: { role: string }) {
+	const canEdit = hasRole(role, "admin");
+	const [tab, select] = usePageTab(MAP_ADMIN_PAGES, "requests", "Admin");
+	const [adding, setAdding] = useState(false);
+	const [scheduling, setScheduling] = useState(false);
 
 	return (
 		<div className="space-y-4">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<Tabs
-					onValueChange={(value) =>
-						// Search and order belong to one list: a new tab starts clean.
-						setFilters({ q: "", sort: "newest", tab: tabOf(String(value)) })
-					}
+					onValueChange={(value) => select(value as MapAdminTab)}
 					value={tab}
 				>
 					<TabsList>
-						<TabsTrigger value="requests">Map requests</TabsTrigger>
-						<TabsTrigger value="library">Map library</TabsTrigger>
+						{TABS.map((key) => (
+							<TabsTrigger key={key} value={key}>
+								{MAP_ADMIN_PAGES[key].label}
+							</TabsTrigger>
+						))}
 					</TabsList>
 				</Tabs>
 				{canEdit ? (
@@ -86,15 +104,9 @@ export function MapsAdmin({ role }: { role: string }) {
 				) : null}
 			</div>
 			{tab === "requests" ? (
-				<MapRequestsView filters={filters} setFilters={setFilters} />
+				<RequestsTab />
 			) : (
-				<MapLibraryView
-					canEdit={canEdit}
-					filters={filters}
-					maps={maps}
-					onAdd={() => setAdding(true)}
-					setFilters={setFilters}
-				/>
+				<LibraryTab canEdit={canEdit} onAdd={() => setAdding(true)} />
 			)}
 			{canEdit ? (
 				<>

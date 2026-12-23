@@ -5,6 +5,7 @@ import type {
 import { cn } from "@hype/ui/lib/utils";
 
 import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { fromBasic } from "@/components/items/preview/preview-from";
 
 /** One copy in its quality frame. */
 export function GiftItemTile({
@@ -24,11 +25,13 @@ export function GiftItemTile({
 				className
 			)}
 			data-quality={frame["data-quality"]}
+			ref={frame.ref}
 			style={{ ...frame.style, height: size, width: size }}
 		>
 			<ItemImg
 				alt={`${item.quality} ${item.name}`}
 				image={item.image}
+				preview={fromBasic(item)}
 				quality={item.quality}
 				size={size}
 			/>

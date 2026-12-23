@@ -30,9 +30,11 @@ import { Num } from "@/components/core/num";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { SectionTitle } from "@/components/site/section-title";
+import { REPORT_PAGES } from "@/config/report-pages";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { countLabel, formatDate } from "@/lib/format";
+import { NEWS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
 import { TicketEntries, ticketEntriesKey } from "./ticket-entries";
@@ -46,26 +48,8 @@ const tickets = (n: number) => countLabel(n, "ticket");
 function Header() {
 	return (
 		<PageHeader
-			actions={
-				<>
-					<Button
-						nativeButton={false}
-						render={<Link href="/bank" />}
-						variant="outline"
-					>
-						Bank
-					</Button>
-					<Button
-						nativeButton={false}
-						render={<Link href="/bank/history" />}
-						variant="outline"
-					>
-						Ledger
-					</Button>
-				</>
-			}
 			description="Earn tickets when staff approve your reports and accept your workshop items, then trade them for Titan+ time."
-			title="Tickets"
+			title="Reward tickets"
 		/>
 	);
 }
@@ -124,6 +108,7 @@ function RedeemCard({ summary }: { summary: RewardTicketSummary }) {
 			);
 			queryClient.invalidateQueries({ queryKey: SUMMARY_KEY });
 			queryClient.invalidateQueries({ queryKey: ticketEntriesKey(ENTRIES) });
+			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
 		},
 	});
 	return (
@@ -143,7 +128,7 @@ function RedeemCard({ summary }: { summary: RewardTicketSummary }) {
 					onConfirm={() => redeem.mutate()}
 					title={`Redeem ${tickets(cost)} for ${days(redeemDays)} of Titan+?`}
 					trigger={
-						<Button disabled={lifetime || short > 0 || redeem.isPending} />
+						<Button busy={redeem.isPending} disabled={lifetime || short > 0} />
 					}
 				>
 					{redeem.isPending ? "Redeeming…" : `Redeem ${tickets(cost)}`}
@@ -160,12 +145,12 @@ const EARN: {
 	what: (s: RewardTicketSummary["settings"]) => string;
 }[] = [
 	{
-		href: "/support/report?type=player" as Route,
+		href: REPORT_PAGES.player.path,
 		label: "Report a player or cheater",
 		what: (s) => `${tickets(s.perReport)} when staff approve your report`,
 	},
 	{
-		href: "/support/report?type=bug" as Route,
+		href: REPORT_PAGES.bug.path,
 		label: "Report a bug",
 		what: (s) => `${tickets(s.perReport)} when staff approve your report`,
 	},

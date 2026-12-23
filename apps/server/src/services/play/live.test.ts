@@ -79,10 +79,30 @@ describe("legendPart", () => {
 		});
 	});
 
-	test("a defeated target or a beaten next: no legend, no next", () => {
+	test("defeated legends have no turn: the next ones standing (#1614)", () => {
+		const beaten = {
+			beatenAt: "2026-12-22T20:54:58.000Z",
+			status: "beaten" as const,
+		};
 		const part = legendPart(
 			hunt([
-				legend({ slot: 1, status: "awake" }),
+				legend({ name: "B", numeral: "II", slot: 2, status: "awake" }),
+				legend({ ...beaten, name: "C", numeral: "III", slot: 3 }),
+				legend({ name: "D", numeral: "IV", slot: 4, status: "awake" }),
+			]),
+			new Date("2026-12-25T05:00:00.000Z")
+		);
+		expect(part.legend?.name).toBe("B");
+		expect(part.next).toEqual({
+			name: "D",
+			numeral: "IV",
+			wakesAt: "2026-12-25T08:00:00.000Z",
+		});
+	});
+
+	test("all defeated: no legend, no next", () => {
+		const part = legendPart(
+			hunt([
 				legend({ slot: 3, status: "beaten" }),
 				legend({ slot: 4, status: "beaten" }),
 			]),

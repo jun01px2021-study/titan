@@ -151,7 +151,7 @@ export async function pastEventContracts(
 	const unique = [...new Map(ids.map((id) => [String(id), id])).values()];
 	const [seen, campaigns] = await Promise.all([
 		eventContracts(unique, viewer, true),
-		Promise.all(events.map((e) => campaignForEdit(e))),
+		Promise.all(events.map((e) => campaignForEdit(e, viewer))),
 	]);
 	const byId = new Map(seen.map((contract) => [contract.id, contract]));
 	const items = events.map((e, i) => ({

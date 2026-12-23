@@ -119,7 +119,9 @@ export async function saveDraft(
 	visibility: Visibility
 ): Promise<MissionDetail> {
 	const name = draft.mission.name.trim();
-	const payload = missionPayload(draft.mission);
+	// Loaded on demand: it reads the whole catalog, which the page loads late.
+	const { withNeededRafmod } = await import("@/lib/mvm/rafmod-need");
+	const payload = missionPayload(withNeededRafmod(draft.mission));
 	const { remote } = draft;
 	if (remote && remote.owner.id === viewerId) {
 		return updateMission(remote.slug, { name, payload, visibility });

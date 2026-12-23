@@ -11,6 +11,7 @@
 import { hasRole } from "@hype/auth/role-rank";
 import {
 	AccountModel,
+	BanAppealModel,
 	BanModel,
 	BanReviewModel,
 	DeviceSessionModel,
@@ -18,7 +19,6 @@ import {
 	RoleGrantModel,
 	ServerLogModel,
 	SessionModel,
-	SupportTicketModel,
 	UserModel,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
@@ -28,7 +28,6 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { logEvent } from "../../lib/request-log";
 import { isGrantActive, roleFromFlags } from "../core/roles";
 import { bumpRevs, revFromDate } from "../game/core/revs";
-import { BAN_APPEAL_CATEGORY } from "../support/tickets";
 import { mirrorActiveBan } from "./ban-lift";
 import {
 	archiveSteamId,
@@ -386,9 +385,8 @@ export async function restoreSourceBans({
 			rows.filter((r) => r.result === "restore"),
 			userOf
 		),
-		SupportTicketModel.find(
+		BanAppealModel.find(
 			{
-				category: BAN_APPEAL_CATEGORY,
 				createdAt: { $gte: LIFT_FROM },
 				userId: { $in: players.map((u) => u._id) },
 			},

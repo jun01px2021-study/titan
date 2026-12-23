@@ -22,9 +22,10 @@ setting is changed both on the website and in-game, the newest change wins.
 | Snow/fog (seasonal) | Show snow and fog during the Christmas seasonal event. |
 | Bunny hop | Keep your speed when you jump again as you land, on servers with bunny hopping such as Deathrun. Type `!bhop` in game to switch it. |
 | Respawn effect until death | Keep your respawn effect on until you die instead of the first 7 seconds. It also goes when you change team and comes back after you uncloak. Pick the effect with `!re`. |
-| MvM auto-upgrade | On unless you turn it off. Auto-upgrade spends your MvM cash on your class's upgrades for you, in a set order: between waves, at wave start, when you spawn and in an upgrade station, from TF2's stock upgrades or the Machine Attacks upgrade lists, and it fills an empty canteen. Type `!autoupgrade` in game to turn it on or off. |
+| MvM auto-upgrade | On unless you turn it off. Auto-upgrade spends your MvM cash on your class's upgrades for you, in a set order: between waves, at wave start, when you spawn and in an upgrade station, from TF2's stock upgrades or the Machine Attacks upgrade lists, and it fills an empty canteen. If you swap a weapon, you get back what its upgrades cost and auto-upgrade spends it on the new one. A class change gives back what your old class's upgrades cost, also with auto-upgrade off. Type `!autoupgrade` in game to turn it on or off. |
 | MvM upgrade order | What auto-upgrade buys first for each class: weapons, body, canteen or single upgrades (up to 10). It waits for the money for what you put first. Without an order it is Titan's. Type `!upgradeorder` in game to change it. |
 | Building hats | Hats on your own Engineer buildings, on servers that have them. `!buildinghats` changes the same setting. |
+| AFK server offers | When you go AFK on a quiet server, you are offered a busier one near you. On unless you turn it off. |
 
 Your pet is saved to your account too, with its breed, dye and name. Pick it in game
 with `!pets` on any server and it follows you to the others.
@@ -73,10 +74,11 @@ turns through pages, with a small page count such as `1/3`.
 
 | Setting | Description |
 | --- | --- |
-| Global chat | See what players on other servers say in global chat. |
+| Global chat | See what players on other servers say in global chat, who joins, leaves or changes server, and which maps the other servers change to. |
 | Server chat | See what other players on your server are saying. |
 | Chat bubbles | See other players' [Chat Bubbles](/docs/economy/text-items#chat-bubbles) above their heads. Turning it off hides them for you; you can still use your own. |
 | Tips | Receive tips on useful commands. |
+| Trade ads | See the [Trade ads](/docs/economy/trade-posts#trade-ads) of Titan+ players in chat. With Titan+, turning it off also stops the ads for your own listings. |
 | Chat prefix | The tag in front of your name: none, random, level tier, level, XP, rank, national rank, credits, gems, kills, assists, deaths, rounds won, K/D, robot kills, robot assists, robot deaths, robot K/D, 2 or 3 letter country code, YouTuber or Twitch streamer (approved creators on titan.tf, see [creator sponsorship](/docs/help/creator-sponsorship)), Titan+, or a staff tag. |
 | Short chat prefixes | Shorten large numbers in your prefix. |
 
@@ -100,6 +102,7 @@ menu, HUD), tank health in Mann vs. Machine and Team Contracts.
 | Killstreak on spawn | The killstreak you spawn with, 0 to 100. 0 is off. `!ks` switches it, and `!ks 25` sets a number. |
 | Killstreak sheen | The sheen on your weapons. `!sheen` opens the same list. |
 | Killstreaker | The eye effect while you are on a killstreak. `!sheen` opens the same list. |
+| Skin covers weapons | The Golden and Ice skins cover your weapons too. On by default. `!skins` has the same switch. |
 
 ## Sounds
 
@@ -110,3 +113,4 @@ menu, HUD), tank health in Mann vs. Machine and Team Contracts.
 | Radio volume | How loud `!radio` plays, 10 to 100% in steps of 10%. |
 | Say sounds | Hear the sounds players start from chat, on servers that have them. |
 | Say sound messages | See the chat line that says who started a sound. |
+| Seasonal spawn music | TF2's own music in your spawn room during Christmas, Halloween and the Rick May tribute, if you have no Spawn Music equipped. On by default. |

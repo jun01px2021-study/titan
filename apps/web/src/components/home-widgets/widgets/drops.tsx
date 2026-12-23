@@ -79,6 +79,7 @@ function DropLine({ row }: { row: DropRow }) {
 							<span className="relative shrink-0">
 								<ItemThumb
 									image={item.image}
+									preview={false}
 									quality={item.quality}
 									size={36}
 								/>

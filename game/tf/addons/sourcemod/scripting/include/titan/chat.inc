@@ -25,7 +25,8 @@ native void TitanChat_CancelCapture(int client);
 
 /**
  * The player's name as chat shows it: title, name tags, symbols and name
- * colour, ending in white. False when the client is not in game.
+ * colour, ending in white. In a small buffer it has fewer colours, never half a
+ * colour code or letter (#1644). False when the client is not in game.
  */
 native bool TitanChat_FormatName(int client, char[] buffer, int maxlen);
 
@@ -47,7 +48,10 @@ stock void TitanChat_StyledName(int client, char[] buffer, int maxlen, const cha
 	}
 	char name[MAX_NAME_LENGTH];
 	Titan_CleanClientName(client, name, sizeof(name));
-	Format(buffer, maxlen, "%s%s\x07FFFFFF", fallbackColor, name);
+	char styled[MAX_NAME_LENGTH + 24];
+	FormatEx(styled, sizeof(styled), "%s%s\x07FFFFFF", fallbackColor, name);
+	Titan_FitStyled(styled, maxlen);
+	strcopy(buffer, maxlen, styled);
 }
 
 public SharedPlugin __pl_titan_chat = { name = "titan-chat", file = "titan-chat.smx",

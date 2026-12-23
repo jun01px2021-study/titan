@@ -236,18 +236,6 @@
     "spawnbot_mission_spy",
     "spawnbot_right"
   ],
-  "mvm_boogge_rc3d": [
-    "spawnbot",
-    "spawnbot_chief",
-    "spawnbot_flank",
-    "spawnbot_invasion",
-    "spawnbot_mission_spy",
-    "spawnbot_side",
-    "spawnbot_void1",
-    "spawnbot_void2",
-    "spawnbot_void3",
-    "spawnbot_void4"
-  ],
   "mvm_boogge_rc6a": [
     "spawnbot",
     "spawnbot_chief",
@@ -267,15 +255,6 @@
     "spawnbot",
     "spawnbot_invasion",
     "spawnbot_mission_sentrybuster",
-    "spawnbot_mission_sniper",
-    "spawnbot_mission_spy",
-    "spawnbot_side"
-  ],
-  "mvm_brugge_rc4b": [
-    "spawnbot",
-    "spawnbot_chief",
-    "spawnbot_flank",
-    "spawnbot_invasion",
     "spawnbot_mission_sniper",
     "spawnbot_mission_spy",
     "spawnbot_side"
@@ -304,14 +283,6 @@
     "spawnbot_top"
   ],
   "mvm_cactuscanyon": ["spawnbot"],
-  "mvm_calico_b1a": [
-    "red_spawn_primary",
-    "spawnbot",
-    "spawnbot_mission_sniper",
-    "spawnbot_mission_spy",
-    "spawnbot_sentrybuster",
-    "spawnbot_upper"
-  ],
   "mvm_calico_rc2b": [
     "red_spawn_primary",
     "spawnbot",
@@ -519,20 +490,6 @@
     "spawnbot_right",
     "spawnbot_single_flag"
   ],
-  "mvm_condemned_b3": [
-    "spawnbot_back",
-    "spawnbot_back_left",
-    "spawnbot_back_right",
-    "spawnbot_front",
-    "spawnbot_front_left",
-    "spawnbot_front_right",
-    "spawnbot_mission_sentrybuster_back",
-    "spawnbot_mission_sentrybuster_front",
-    "spawnbot_mission_sniper_back",
-    "spawnbot_mission_sniper_front",
-    "spawnbot_mission_spy_back",
-    "spawnbot_mission_spy_front"
-  ],
   "mvm_condemned_b4a": [
     "spawnbot_back",
     "spawnbot_back_left",
@@ -597,18 +554,6 @@
     "spawnbot_mission_spy",
     "spawnbot_right",
     "spawnbot_right_giant"
-  ],
-  "mvm_crown_rc1": [
-    "spawn_red",
-    "spawnbot_all_0",
-    "spawnbot_all_1",
-    "spawnbot_flank_0",
-    "spawnbot_flank_1",
-    "spawnbot_left_0",
-    "spawnbot_left_1",
-    "spawnbot_main_0",
-    "spawnbot_main_1",
-    "spawnbot_tank_0"
   ],
   "mvm_crown_rc4b": [
     "spawn_red",
@@ -774,16 +719,6 @@
     "spawnbot_mission_spy",
     "spawnbot_right"
   ],
-  "mvm_dockyard_rc7": [
-    "spawnbot_flank_0",
-    "spawnbot_flank_1",
-    "spawnbot_left_0",
-    "spawnbot_main_0",
-    "spawnbot_main_1",
-    "spawnbot_right_0",
-    "spawnbot_scattered_0",
-    "spawnbot_scattered_1"
-  ],
   "mvm_dockyard_rc7b": [
     "spawnbot_flank_0",
     "spawnbot_flank_1",
@@ -793,29 +728,6 @@
     "spawnbot_right_0",
     "spawnbot_scattered_0",
     "spawnbot_scattered_1"
-  ],
-  "mvm_doppler_b12": [
-    "spawnbot_g0s0_alt",
-    "spawnbot_g0s0a",
-    "spawnbot_g0s0b",
-    "spawnbot_g0s1_alt",
-    "spawnbot_g0s1a",
-    "spawnbot_g0s1b",
-    "spawnbot_g0s2_alt",
-    "spawnbot_g0s2a",
-    "spawnbot_g0s2b",
-    "spawnbot_g1s0_alt",
-    "spawnbot_g1s0a",
-    "spawnbot_g1s0b",
-    "spawnbot_g1s1_alt",
-    "spawnbot_g1s1a",
-    "spawnbot_g1s1b",
-    "spawnbot_g2s0_alt",
-    "spawnbot_g2s0a",
-    "spawnbot_g2s0b",
-    "spawnbot_g2s1_alt",
-    "spawnbot_g2s1a",
-    "spawnbot_g2s1b"
   ],
   "mvm_doppler_b14": [
     "spawnbot_a",
@@ -1036,15 +948,6 @@
     "spawnbot_mission_sniper_house_flank",
     "spawnbot_mission_spy",
     "spawnbot_tank"
-  ],
-  "mvm_goldpit_rc3": [
-    "spawnbot",
-    "spawnbot_chief",
-    "spawnbot_forward",
-    "spawnbot_gatebot",
-    "spawnbot_giant",
-    "spawnbot_sentrybuster",
-    "spawnbot_sniper"
   ],
   "mvm_goldpit_rc4": [
     "spawnbot",
@@ -1773,32 +1676,6 @@
     "spawnbot_right"
   ],
   "mvm_middleofnowhere": ["spawnbot_back", "spawnbot_front"],
-  "mvm_midtown_a3": [
-    "spawnbot",
-    "spawnbot_giant",
-    "spawnbot_invasion",
-    "spawnbot_left",
-    "spawnbot_main0",
-    "spawnbot_main0_squad",
-    "spawnbot_main1",
-    "spawnbot_main1_slow",
-    "spawnbot_main2",
-    "spawnbot_middle",
-    "spawnbot_mission_sentry_buster",
-    "spawnbot_mission_sentrybuster",
-    "spawnbot_mission_sniper",
-    "spawnbot_mission_sniper0",
-    "spawnbot_mission_sniper1",
-    "spawnbot_mission_sniper2",
-    "spawnbot_mission_spy",
-    "spawnbot_right",
-    "spawnbot_single_flag",
-    "spawnbot_upper",
-    "spawnbot_upper0",
-    "spawnbot_upper1",
-    "spawnbot_upper2",
-    "spawnplayer"
-  ],
   "mvm_midtown_b3": [
     "spawnbot",
     "spawnbot_giant",
@@ -2070,22 +1947,6 @@
     "spawnbot_mission_sniper",
     "spawnbot_mission_spy"
   ],
-  "mvm_paradigm_rc5": [
-    "red_player_teamspawn",
-    "spawnbot",
-    "spawnbot_flanks",
-    "spawnbot_house",
-    "spawnbot_invasion",
-    "spawnbot_left",
-    "spawnbot_left_top",
-    "spawnbot_middle",
-    "spawnbot_mission_sentrybuster",
-    "spawnbot_mission_sniper",
-    "spawnbot_mission_spy",
-    "spawnbot_right",
-    "spawnbot_rightflank",
-    "spawnbot_single_flag"
-  ],
   "mvm_paradigm_rc6": [
     "red_player_teamspawn",
     "spawnbot",
@@ -2139,31 +2000,6 @@
     "spawnbot_left",
     "spawnbot_mission_sniper",
     "spawnbot_mission_spy"
-  ],
-  "mvm_powerplant_rc1": [
-    "flankers",
-    "spawnbot",
-    "spawnbot_giant",
-    "spawnbot_invasion",
-    "spawnbot_left",
-    "spawnbot_main0",
-    "spawnbot_main0_squad",
-    "spawnbot_main1",
-    "spawnbot_main1_slow",
-    "spawnbot_main2",
-    "spawnbot_middle",
-    "spawnbot_mission_sentry_buster",
-    "spawnbot_mission_sentrybuster",
-    "spawnbot_mission_sniper",
-    "spawnbot_mission_sniper0",
-    "spawnbot_mission_sniper1",
-    "spawnbot_mission_spy",
-    "spawnbot_right",
-    "spawnbot_single_flag",
-    "spawnbot_upper0",
-    "spawnbot_upper1",
-    "spawnbot_upper2",
-    "spawnplayer"
   ],
   "mvm_powerplant_rc5": [
     "flankers",
@@ -2247,13 +2083,6 @@
     "spawnred"
   ],
   "mvm_rancher_b19": [
-    "spawnbot_center",
-    "spawnbot_chief",
-    "spawnbot_left",
-    "spawnbot_main",
-    "spawnbot_right"
-  ],
-  "mvm_rancher_b6": [
     "spawnbot_center",
     "spawnbot_chief",
     "spawnbot_left",
@@ -2373,18 +2202,6 @@
     "spawnbot_mission_sentrybuster",
     "spawnbot_mission_sniper",
     "spawnbot_mission_spy"
-  ],
-  "mvm_saxford_rc1": [
-    "red_spawnpoints",
-    "spawnbot",
-    "spawnbot_gate",
-    "spawnbot_left",
-    "spawnbot_mission_sniper",
-    "spawnbot_mission_spy",
-    "spawnbot_right",
-    "spawnbot_side",
-    "spawnbot_sniper",
-    "spawnbot_statue"
   ],
   "mvm_saxford_rc2": [
     "red_spawnpoints",
@@ -2556,11 +2373,6 @@
     "spawnbot_single_flag"
   ],
   "mvm_shiro_a2": ["red_spawnpoints", "spawnbot", "spawnbot_mission"],
-  "mvm_shiverpeak_rc3": [
-    "spawnbot",
-    "spawnbot_flank",
-    "spawnbot_mission_sniper"
-  ],
   "mvm_shiverpeak_rc4c": [
     "spawnbot",
     "spawnbot_flank",
@@ -2809,40 +2621,12 @@
     "spawnbot_tankspawn",
     "spawnred"
   ],
-  "mvm_swirl_event_rc7a": [
-    "spawnbot",
-    "spawnbot_ambush_lower",
-    "spawnbot_ambush_upper",
-    "spawnbot_chief",
-    "spawnbot_dud",
-    "spawnbot_dud_kill",
-    "spawnbot_flank",
-    "spawnbot_left",
-    "spawnbot_main",
-    "spawnbot_right",
-    "spawnbot_sentrybuster",
-    "spawnbot_upper"
-  ],
   "mvm_swirl_event_rc8a": [
     "spawnbot",
     "spawnbot_ambush_lower",
     "spawnbot_ambush_upper",
     "spawnbot_chief",
     "spawnbot_chief_move",
-    "spawnbot_dud",
-    "spawnbot_dud_kill",
-    "spawnbot_flank",
-    "spawnbot_left",
-    "spawnbot_main",
-    "spawnbot_right",
-    "spawnbot_sentrybuster",
-    "spawnbot_upper"
-  ],
-  "mvm_swirl_rc5": [
-    "spawnbot",
-    "spawnbot_ambush_lower",
-    "spawnbot_ambush_upper",
-    "spawnbot_chief",
     "spawnbot_dud",
     "spawnbot_dud_kill",
     "spawnbot_flank",
@@ -2878,15 +2662,6 @@
     "spawnbot_right"
   ],
   "mvm_temple_of_mann_v2": ["mannspawn_0", "spawnbot"],
-  "mvm_tensai_rc3": [
-    "red",
-    "spawnbot_center",
-    "spawnbot_invasion",
-    "spawnbot_left",
-    "spawnbot_lower",
-    "spawnbot_right",
-    "spawnbot_upper"
-  ],
   "mvm_tensai_rc6a": [
     "red",
     "spawnbot_center",
@@ -3010,16 +2785,6 @@
     "spawnbot_upper0",
     "spawnbot_upper1"
   ],
-  "mvm_traumatic_b2a": [
-    "redspawn",
-    "spawnbot",
-    "spawnbot_hidden",
-    "spawnbot_invasion",
-    "spawnbot_left",
-    "spawnbot_mid",
-    "spawnbot_mission_sniper",
-    "spawnbot_mission_spy"
-  ],
   "mvm_turntabled_a3": [
     "red_player_teamspawn",
     "spawnbot_left",
@@ -3070,18 +2835,6 @@
     "spawnbot_mission_sentrybuster",
     "spawnbot_mission_sniper",
     "spawnbot_mission_spy"
-  ],
-  "mvm_ventus_rc3": [
-    "red_player_teamspawn1",
-    "spawnbot",
-    "spawnbot_invasion",
-    "spawnbot_left",
-    "spawnbot_middle",
-    "spawnbot_mission_sentrybuster",
-    "spawnbot_mission_sniper",
-    "spawnbot_mission_spy",
-    "spawnbot_right",
-    "spawnbot_water"
   ],
   "mvm_ventus_rc4a": [
     "red_player_teamspawn1",
@@ -3272,18 +3025,5 @@
     "spawnbot_mission_sentrybuster",
     "spawnbot_mission_sniper",
     "spawnbot_mission_spy"
-  ],
-  "mvm_zythe72hr_b4": [
-    "red_player_teamspawn",
-    "spawnbot",
-    "spawnbot1",
-    "spawnbot2",
-    "spawnbot3",
-    "spawnbot3_house_flank",
-    "spawnbot_mission_sentrybuster",
-    "spawnbot_mission_sniper",
-    "spawnbot_mission_sniper_house_flank",
-    "spawnbot_mission_spy",
-    "spawnbot_tank"
   ]
 }

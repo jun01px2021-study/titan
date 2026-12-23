@@ -12,12 +12,14 @@
 // owning the cosmetic means.
 import {
 	CREDIT_CENTS_PER_HOUR,
+	cleanWardrobe,
 	findWardrobeItem,
 	HOURS,
 	priceCents,
 	WARDROBE,
 	type WardrobeItem,
 	type WardrobeItemDto,
+	type WardrobeLoadout,
 	type WardrobeResponse,
 	type WardrobeUnlockResult,
 } from "@hype/contracts/wardrobe";
@@ -88,7 +90,20 @@ export async function getGoal(userId: Id): Promise<string | null> {
 	return doc && findWardrobeItem(doc.itemId) ? doc.itemId : null;
 }
 
-/** `GET /api/wardrobe`: the catalogue, plus owned ids and goal when signed in. */
+/** What the player wears, as stored. */
+export async function equippedWardrobe(
+	userId: Id,
+	session?: mongoose.ClientSession
+): Promise<WardrobeLoadout> {
+	const profile = await ProfileModel.findOne(
+		{ userId },
+		{ wardrobe: 1 },
+		{ session }
+	).lean<{ wardrobe?: unknown }>();
+	return cleanWardrobe(profile?.wardrobe);
+}
+
+/** `GET /api/wardrobe`: the catalogue, plus what is owned, worn and pinned when signed in. */
 export async function getWardrobe(
 	userId: Id | null
 ): Promise<WardrobeResponse> {
@@ -96,16 +111,24 @@ export async function getWardrobe(
 	if (!userId) {
 		return {
 			creditCentsPerHour: CREDIT_CENTS_PER_HOUR,
+			equipped: {},
 			goal: null,
 			items,
 			owned: null,
 		};
 	}
-	const [owned, goal] = await Promise.all([
+	const [owned, goal, equipped] = await Promise.all([
 		ownedItemIds(userId),
 		getGoal(userId),
+		equippedWardrobe(userId),
 	]);
-	return { creditCentsPerHour: CREDIT_CENTS_PER_HOUR, goal, items, owned };
+	return {
+		creditCentsPerHour: CREDIT_CENTS_PER_HOUR,
+		equipped,
+		goal,
+		items,
+		owned,
+	};
 }
 
 interface UnlockDoc {

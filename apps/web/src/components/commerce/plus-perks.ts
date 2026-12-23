@@ -3,6 +3,8 @@
 // that uses them, website perks apply on their own. The list is pinned against
 // the plugins and economy/titan-plus.mdx by scripts/game/docs-gen.test.ts.
 
+import { PLUS_HEART } from "@hype/contracts/role-marks";
+
 export type PerkRarity = "rare" | "epic" | "legendary" | "mythic";
 
 export interface Perk {
@@ -18,8 +20,7 @@ export interface Perk {
 export const GAME_PERKS: Perk[] = [
 	{
 		art: "/art/tf2/name-tag.webp",
-		description:
-			"Show off your Plus status with the exclusive pink ❤ displayed in front of your name in chat.",
+		description: `Show off your Plus status with the exclusive pink ${PLUS_HEART} displayed in front of your name in chat.`,
 		rarity: "rare",
 		title: "Exclusive tag",
 	},
@@ -70,6 +71,29 @@ export const GAME_PERKS: Perk[] = [
 		title: "Trails+",
 	},
 	{
+		art: "/art/items-256/contract-booster.webp",
+		command: "!quests",
+		description:
+			"Hold up to 8 Daily contracts at once, instead of 5. If your Titan+ ends, you keep the ones you have.",
+		rarity: "epic",
+		title: "8 Daily contracts",
+	},
+	{
+		art: "/art/tf2/tour-of-duty-ticket.webp",
+		description:
+			"The last free slots of every server are kept for Titan+ members and staff, so you can join when it is full for everyone else.",
+		rarity: "legendary",
+		title: "Reserved slots",
+	},
+	{
+		art: "/art/tf2/supply-crate-key.webp",
+		command: "!trade",
+		description:
+			"Your open trade listings are posted to the chat of the server you play on. Players type the command to open the latest one.",
+		rarity: "legendary",
+		title: "Trade ads",
+	},
+	{
 		art: "/art/tf2/disguise-kit.webp",
 		command: "!skins",
 		description: "Gain access to more player skins normal players don't have.",
@@ -80,7 +104,7 @@ export const GAME_PERKS: Perk[] = [
 		art: "/art/tf2/balloonicorn.webp",
 		command: "!pets",
 		description:
-			"95 more companions to follow you to the battlefield. 40 other pets are free for everyone.",
+			"116 more companions to follow you to the battlefield. 43 other pets are free for everyone.",
 		rarity: "legendary",
 		title: "Pets",
 	},

@@ -4,9 +4,7 @@
 // pays, in playing order. One is open below the strip; a grip, the buttons or
 // the arrow keys put it in another place.
 
-import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import type { Wave } from "@/lib/mvm/mission";
@@ -17,8 +15,11 @@ import { tallyFaces } from "@/lib/mvm/squad";
 import { CheckIcon, worstOf } from "./check-notes";
 import { Grip } from "./list-actions";
 import { useMissionScene } from "./mission-scene";
-import { AddPresetWave } from "./preset-waves";
+import { pieceAttribute } from "./piece";
+import { AddWave } from "./preset-waves";
+import { WaveRafmodMark } from "./rafmod-status";
 import { FaceTally } from "./robot-face";
+import { useSquadCarryTools } from "./squad-carry";
 import { useStripDrag } from "./use-strip-drag";
 
 const MAX_FACES = 8;
@@ -32,6 +33,7 @@ function WaveCardBody({ index, wave }: { index: number; wave: Wave }) {
 			<span className="flex w-full items-center gap-1.5 pr-8 font-semibold">
 				Wave {index + 1}
 				{worst ? <CheckIcon level={worst} /> : null}
+				<WaveRafmodMark inButton waveId={wave.id} />
 			</span>
 			<span className="w-full flex-1">
 				{wave.spawns.length > 0 ? (
@@ -63,6 +65,7 @@ export function WaveStrip({
 	selected: string | undefined;
 	waves: Wave[];
 }) {
+	const over = useSquadCarryTools()?.over;
 	const scroller = useRef<HTMLDivElement>(null);
 	const list = useRef<HTMLOListElement>(null);
 	const [said, setSaid] = useState("");
@@ -95,11 +98,13 @@ export function WaveStrip({
 						const held = drag?.id === wave.id;
 						return (
 							<li
+								{...pieceAttribute("wave", wave.id)}
 								className={cn(
-									"relative w-44 shrink-0",
+									"relative w-44 shrink-0 scroll-mx-6 scroll-my-28",
 									held && "z-10 opacity-90"
 								)}
 								data-card=""
+								data-wave-drop={wave.id}
 								key={wave.id}
 								style={
 									held ? { transform: `translateX(${drag.dx}px)` } : undefined
@@ -112,7 +117,8 @@ export function WaveStrip({
 										open
 											? "bg-brand/20 ring-2 ring-brand"
 											: "bg-card hover:bg-tint-strong",
-										held && "shadow-lg"
+										held && "shadow-lg",
+										over === wave.id && "bg-tint-strong ring-2 ring-brand"
 									)}
 									onClick={() => onSelect(wave.id)}
 									type="button"
@@ -139,15 +145,7 @@ export function WaveStrip({
 						/>
 					) : null}
 				</ol>
-				<Button
-					className="h-auto min-h-32 w-28 flex-col rounded-xl"
-					onClick={onAdd}
-					variant="outline"
-				>
-					<PlusIcon />
-					Add wave
-				</Button>
-				<AddPresetWave onAdded={onSelect} />
+				<AddWave onAdded={onSelect} onBlank={onAdd} />
 			</div>
 		</div>
 	);

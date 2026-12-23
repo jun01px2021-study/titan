@@ -41,10 +41,10 @@ function useBenchMutation<TVars, TResult>(
 	return useMutation({
 		mutationFn: (vars: TVars) => run(vars, attempt.current()),
 		onError: toastError,
-		onSuccess: async (result) => {
+		onSuccess: (result) => {
 			attempt.reset();
 			onDone?.(result);
-			await invalidate();
+			invalidate();
 		},
 	});
 }

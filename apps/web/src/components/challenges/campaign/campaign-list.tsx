@@ -5,6 +5,7 @@ import { ClockIcon } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 
 import { Highlight } from "@/components/site/highlight";
+import { NewMark } from "@/components/site/new-mark";
 import { scrollBehavior } from "@/lib/a11y";
 
 import { waitsForEvent } from "../hub-search";
@@ -23,6 +24,8 @@ import { SegmentBar } from "./segment-bar";
 
 interface ListProps {
 	groups: readonly CampaignGroup[];
+	/** Campaigns that came since the player's last visit (#1559). */
+	newIds: ReadonlySet<string>;
 	nowMs: number;
 	onSelect: (id: string) => void;
 	selected: string | null;
@@ -106,6 +109,7 @@ const count = (category: HubCategory, set: HubSet, show: Show) => {
 /** The campaign list of wide screens: groups of 64 px rows, one per campaign. */
 export function CampaignList({
 	groups,
+	newIds,
 	nowMs,
 	onSelect,
 	selected,
@@ -153,6 +157,9 @@ export function CampaignList({
 												>
 													<Highlight text={set.name} words={words} />
 												</span>
+												{newIds.has(set.id) ? (
+													<NewMark className="self-center" />
+												) : null}
 												<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
 													{count(category, set, show)}
 												</span>
@@ -182,6 +189,7 @@ export function CampaignList({
  */
 export function CampaignStrip({
 	groups,
+	newIds,
 	nowMs,
 	onSelect,
 	selected,
@@ -204,7 +212,7 @@ export function CampaignStrip({
 	return (
 		<nav
 			aria-label="Campaigns"
-			className="page-bleed flex snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] gap-4 overflow-x-auto pb-2"
+			className="page-bleed relative flex snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] gap-4 overflow-x-auto pb-2"
 			ref={strip}
 		>
 			{groups.map(({ category, sets }) => (
@@ -246,6 +254,9 @@ export function CampaignStrip({
 											<span className="min-w-0 flex-1 truncate font-semibold text-sm">
 												<Highlight text={set.name} words={words} />
 											</span>
+											{newIds.has(set.id) ? (
+												<NewMark className="self-center" />
+											) : null}
 											<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
 												{count(category, set, show)}
 											</span>

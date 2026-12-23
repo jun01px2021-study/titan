@@ -31,6 +31,8 @@ export type { PickerItem, PickerSort } from "./model";
 export type { ItemPickerOptions } from "./use-item-picker";
 
 export interface ItemPickerProps<T extends PickerItem> {
+	/** Under an item that is blocked: the button that frees it. */
+	blockedAction?: (item: T) => ReactNode;
 	defaultSort?: PickerSort;
 	/** Shown instead when there is nothing at all to pick. */
 	empty?: ReactNode;
@@ -42,6 +44,8 @@ export interface ItemPickerProps<T extends PickerItem> {
 	loading?: boolean;
 	/** A line under each name (the value, a price). */
 	meta?: (item: T) => ReactNode;
+	/** The mouse or the keyboard is on an item, or left it (null). */
+	onLook?: (item: T | null) => void;
 	onRetry?: () => void;
 	/** Server search for a whole catalogue (see `ItemPickerOptions`). */
 	onSearch?: (search: string) => void;
@@ -150,8 +154,10 @@ function Results<T extends PickerItem>({
 				<NoMatch onReset={picker.reset} />
 			) : (
 				<PickerGrid
+					blockedAction={props.blockedAction}
 					items={picker.results}
 					meta={props.meta}
+					onLook={props.onLook}
 					onToggle={props.onToggle}
 					picked={picker.pickedSet}
 				/>

@@ -133,7 +133,7 @@ export function MapRequestDialog({
 							Cancel
 						</Button>
 						<Button
-							disabled={pending}
+							busy={pending}
 							type="submit"
 							variant={decision === "rejected" ? "destructive" : "default"}
 						>

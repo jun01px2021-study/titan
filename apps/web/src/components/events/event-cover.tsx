@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 
-import { mapPicture } from "@/components/servers/map-pictures";
+import { coverOf } from "@/components/servers/modes";
 import type { BrowserResponse } from "@/components/servers/types";
 import { useMapThumbnails } from "@/components/servers/use-map-thumbnails";
 import { api } from "@/lib/api-client";
@@ -42,8 +42,7 @@ function MapCover({ children, event, scrim, ...props }: CoverProps) {
 	});
 	const thumbnails = useMapThumbnails();
 	const server = data?.servers.find((s) => s.address === event.serverIp);
-	const map = server?.state?.map;
-	const picture = map ? thumbnails.get(map) || mapPicture(map) : null;
+	const picture = server?.state?.map ? coverOf(server, thumbnails) : null;
 	return (
 		<EventBanner {...props} event={{ banner: picture ?? "", id: event.id }}>
 			{scrim && picture ? (

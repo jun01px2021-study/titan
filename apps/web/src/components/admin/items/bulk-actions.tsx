@@ -31,7 +31,7 @@ import { bulkItems } from "./items-api";
 import { percentLabel, priceLabel } from "./items-format";
 
 /** Gift cards and EXP packs are sold at their base price (commerce/shop.ts). */
-const IGNORES_SALE = /gift|exppack/i;
+const IGNORES_SALE = /gift(?!apult)|exppack/i;
 
 interface ActionCopy {
 	button: string;
@@ -277,7 +277,8 @@ export function BulkDialog({
 							Cancel
 						</Button>
 						<Button
-							disabled={changing === 0 || run.isPending}
+							busy={run.isPending}
+							disabled={changing === 0}
 							type="submit"
 							variant={copy.destructive ? "destructive" : "default"}
 						>

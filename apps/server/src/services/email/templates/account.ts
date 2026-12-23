@@ -214,9 +214,11 @@ function replyNote({ appeal, closed }: { appeal: boolean; closed: boolean }) {
 
 export const ticketReply: Template = (data, ctx) => {
 	const d = parse("ticket-reply", ticketReplyData, data);
-	const ticket = d.subject
-		? `ticket #${d.ticketNumber}, ${d.subject}`
-		: `ticket #${d.ticketNumber}`;
+	const what = d.appeal ? "ban appeal" : "ticket";
+	const ticket =
+		d.subject && !d.appeal
+			? `${what} #${d.ticketNumber}, ${d.subject}`
+			: `${what} #${d.ticketNumber}`;
 	return renderLayout({
 		blocks: [
 			d.closed
@@ -230,12 +232,14 @@ export const ticketReply: Template = (data, ctx) => {
 			note(replyNote(d)),
 		],
 		ctx,
-		kicker: { label: "Support", tone: "blue" },
+		kicker: { label: d.appeal ? "Appeal" : "Support", tone: "blue" },
 		reason: REASONS.account,
 		preheader: `Staff answered ${ticket}.`,
 		signOff: "support",
-		subject: `Ticket #${d.ticketNumber}: new support reply`,
-		title: "Support replied",
+		subject: d.appeal
+			? `Ban appeal #${d.ticketNumber}: new staff reply`
+			: `Ticket #${d.ticketNumber}: new support reply`,
+		title: d.appeal ? "Staff answered your appeal" : "Support replied",
 	});
 };
 

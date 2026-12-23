@@ -16,10 +16,7 @@ import {
 } from "lucide-react";
 import { useId } from "react";
 
-import {
-	type PickedReward,
-	RewardItems,
-} from "@/components/challenges/factory/reward-items";
+import type { PickedReward } from "@/components/challenges/factory/reward-items";
 import { taskInput } from "@/components/player-contracts/designer/draft";
 import { TaskLine } from "@/components/player-contracts/designer/task-line";
 import { taskSentence } from "@/components/player-contracts/format";
@@ -30,6 +27,7 @@ import {
 	contractProblem,
 	contractTitle,
 } from "./event-campaign-draft";
+import { CampaignRewards, type RewardGiver } from "./event-campaign-rewards";
 import { FieldBox } from "./event-form-fields";
 
 /** "250 Credits, Mann Co. Supply Crate Key". */
@@ -97,9 +95,9 @@ export const FixedContract = ({
 export function CampaignContract({
 	contract,
 	count,
+	giver,
 	hours,
 	index,
-	maxQuantity,
 	onChange,
 	onMove,
 	onRemove,
@@ -110,10 +108,10 @@ export function CampaignContract({
 	contract: ContractDraft;
 	/** How many contracts the campaign has. */
 	count: number;
+	/** null: the viewer cannot give rewards. */
+	giver: RewardGiver | null;
 	hours: number;
 	index: number;
-	/** The most of one reward item; 0: this author cannot give items. */
-	maxQuantity: number;
 	onChange: (contract: ContractDraft) => void;
 	onMove: (by: -1 | 1) => void;
 	onRemove: () => void;
@@ -211,13 +209,13 @@ export function CampaignContract({
 							value={contract.name}
 						/>
 					</FieldBox>
-					{maxQuantity > 0 ? (
+					{giver ? (
 						<fieldset className="space-y-1.5">
 							<legend className="font-medium text-sm">
 								Reward for this contract
 							</legend>
-							<RewardItems
-								maxQuantity={maxQuantity}
+							<CampaignRewards
+								giver={giver}
 								onChange={(rewards) => onChange({ ...contract, rewards })}
 								value={contract.rewards}
 							/>

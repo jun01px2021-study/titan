@@ -46,7 +46,7 @@ Related: [Shop docs](https://titan.tf/docs/economy/shop).
 	},
 	{
 		category: "store",
-		content: `Flair is how you dress up your profile on the site: hats, frames and backdrops for your avatar, a style and nameplate for your name, and a banner and effect for your profile page. It shows on the website only, not in game.
+		content: `Flair is how you dress up your profile on the site: hats, frames and backdrops for your avatar, a style and nameplate for your name, and a banner and effect for your profile page. A profile theme is one item that restyles your whole profile. It shows on the website only, not in game.
 
 ## Wearing flair
 
@@ -54,7 +54,7 @@ Related: [Shop docs](https://titan.tf/docs/economy/shop).
 2. Under **Your look**, pick a slot such as **Hat**, **Frame**, **Backdrop**, **Name style**, **Nameplate**, **Banner** or **Profile effect**.
 3. Choose an item you own. Point at an item to try it on in the preview.
 
-You can wear one item in each slot. Everything you own is also in the Cosmetics part of your [Inventory](/inventory).
+You can wear one item in each slot. A **Profile theme** brings its own scene, colours, banner, frame, backdrop, nameplate and name style; take it off and your own look is back. To see one on your profile before you buy it, open it in the [Shop](/shop?category=Profile+Theme) and press **Try on my profile**. Everything you own is also in the Cosmetics part of your [Inventory](/inventory).
 
 ## How to get flair
 
@@ -132,7 +132,7 @@ Related: [Gifts docs](https://titan.tf/docs/economy/gifts), [Inventory](/invento
 
 ## Refined Metal: gems and credits
 
-The [Pay by trade](/bank?tab=trade) tab of the Bank takes Refined Metal.
+The [Pay by trade](/bank/trade) tab of the Bank takes Refined Metal.
 
 | You send | You get |
 | --- | --- |
@@ -151,7 +151,7 @@ Placing an order changes no balance. Up to 200 Refined Metal per order, one orde
 
 ## TF2 keys: Titan+
 
-The same tab takes Mann Co. Supply Crate Keys for Titan+: 1 key for 1 month, 3 keys for 3 months, 10 keys for 12 months. Open it with [Titan+ for keys](/bank?tab=trade&want=plus), or press **Pay with keys** on the **Keys** tab of the [Titan+](/plus) page.
+The same tab takes Mann Co. Supply Crate Keys for Titan+: 1 key for 1 month, 3 keys for 3 months, 10 keys for 12 months. Open it with [Titan+ for keys](/bank/trade?want=plus), or press **Pay with keys** on the **Keys** tab of the [Titan+](/plus) page.
 
 Put your SteamID64 and name in the trade offer message. Staff credit your Titan+ by hand after they check the trade.
 
@@ -256,13 +256,14 @@ Related: [Orders](/orders), [Terms](/terms).
 
 ## Finding items
 
-- Browse by category, search by name, and sort by name, age, price or rarity.
+- The front page shows **Today's deals**, the **Daily drop**, new items and what is popular this week. Below it, browse by category, search by name, and sort by name, age, price or rarity.
+- **Today's deals** are new every day at 00:00 UTC, 15% to 40% off. When a deal ends, the item is back at its normal price.
 - Items on sale show an **N% OFF** badge, and you pay the sale price.
 - Tap the **heart** on an item to add it to your favourites (up to 200), then use the **Favourites** chip to see only those.
 
 ## Buying
 
-1. Open an item and press **Buy now** to buy one copy. It goes straight to your [Inventory](/inventory).
+1. Open an item and press **Buy now** to buy one copy. It goes straight to your [Inventory](/inventory). If the price changed after you opened the page, nothing is charged and you see the new price first.
 2. Or add it to your cart, change quantities with **+** and **-**, and check out. The cart holds up to 100 items.
 
 If you do not have enough credits, the button reads **Not enough credits**.
@@ -282,7 +283,7 @@ Related: [Shop docs](https://titan.tf/docs/economy/shop), [Loadout](/loadout). N
 		featured: false,
 		legacy: false,
 		number: 143,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-22T12:00:00.000Z",
 		slug: "store-shop",
 		title: "How does the item shop work?",
 	},
@@ -292,7 +293,7 @@ Related: [Shop docs](https://titan.tf/docs/economy/shop), [Loadout](/loadout). N
 
 ## The tabs
 
-- **Daily**: the daily drop and the daily deals, new at 00:00 UTC.
+- **Daily**: the daily drop, new at 00:00 UTC.
 - **Exclusives**: offers limited by stock or by time. A new one shows here a week before it opens. When the shelf is empty, nothing exclusive is on sale.
 - **Always in stock**: offers without a stock count or end date, next to EXP packs and gifts.
 - **My orders**: what you ordered, when signed in.
@@ -309,8 +310,7 @@ Nothing arrives at once. Delivery takes 1 to 7 days, longer for rarer items:
 
 | Offer | Delivery |
 | --- | --- |
-| Always in stock, and daily deals below Legendary | 1 day |
-| Daily deals of Legendary or rarer items | 2 days |
+| Always in stock | 1 day |
 | Daily drop of an Uncommon, Rare or Epic item | 3 days |
 | Daily drop of a Legendary item | 4 days |
 | Daily drop of a Mythic item | 5 days |
@@ -338,7 +338,7 @@ Related: [Supply Store docs](https://titan.tf/docs/economy/supply-store), [Inven
 		featured: false,
 		legacy: false,
 		number: 144,
-		revised: "2026-12-19T12:00:00.000Z",
+		revised: "2026-12-22T12:00:00.000Z",
 		slug: "store-supply-store",
 		title: "How does the Supply Store work?",
 	},
@@ -372,7 +372,7 @@ When you play on a Titan server, type \`!cb\` and press the slot number to use o
 
 Your loadout also has slots for other text items: **Prefix Divider**, **Spectator Tag**, **\\*DEAD\\* Tag**, **Hud Title**, **Death Card**, **Join Message**, **Join Team Message**, **Leave Message** and **Gravestone Message**. They take items of those types that you own. The [item shop](/shop) sells ready-made ones of every type.
 
-A **Gravestone Message** leaves a small gravestone where you die in game; players who aim at it read your name and message. On a blank one, Titan+ members write their own text in the [Inventory](/inventory).
+A **Gravestone Message** leaves a small gravestone where you die in game; players near it see your name and message above it. On a blank one, Titan+ members write their own text in the [Inventory](/inventory).
 
 Everything you show in chat is public, and the server rules apply to it.
 

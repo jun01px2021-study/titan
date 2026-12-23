@@ -4,6 +4,7 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { CommandsTable } from "@/components/servers/commands-table";
 import type { CommandItem } from "@/components/servers/types";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { apiGet } from "@/lib/api";
 import { type PageSearchParams, searchQueryOf } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
@@ -33,7 +34,9 @@ export default async function CommandsPage({
 				description="Every player and staff command on our game servers, read from the server plugins at each release. Type them in chat with ! or /."
 				title="Commands"
 			/>
-			<CommandsTable items={items} query={searchQueryOf(params)} />
+			<RememberedList choices="type" name="commands">
+				<CommandsTable items={items} query={searchQueryOf(params)} />
+			</RememberedList>
 		</PageContainer>
 	);
 }

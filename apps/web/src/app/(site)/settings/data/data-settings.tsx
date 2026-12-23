@@ -117,7 +117,8 @@ function ExportCard({ status }: { status: AccountDataStatus }) {
 						for {EXPORT_LINK_MINUTES} minutes and only for you.
 					</p>
 					<Button
-						disabled={exportData.isPending || isRunning(download)}
+						busy={exportData.isPending}
+						disabled={isRunning(download)}
 						onClick={() => exportData.mutate()}
 						size="sm"
 						variant="outline"
@@ -218,7 +219,8 @@ function DeleteForm({ waitDays }: { waitDays: number }) {
 				title="Delete your account?"
 				trigger={
 					<Button
-						disabled={!confirmed || request.isPending}
+						busy={request.isPending}
+						disabled={!confirmed}
 						size="sm"
 						variant="destructive"
 					/>
@@ -262,7 +264,7 @@ function PendingDeletion({
 					</p>
 				</div>
 				<Button
-					disabled={cancel.isPending}
+					busy={cancel.isPending}
 					onClick={() => cancel.mutate()}
 					size="sm"
 					variant="outline"

@@ -6,7 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { AuthorAvatar } from "@/components/social/author";
-import { POST_MAX_LENGTH } from "@/components/social/composer";
+import { POST_MAX_LENGTH } from "@/components/social/composer-card";
 import { errorToast, rewardToast } from "@/components/social/feedback";
 import { useDraftLinkCard } from "@/components/social/link-card";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
@@ -135,8 +135,10 @@ export function GuildComposer({
 			<AuthorAvatar
 				author={{
 					avatar: me.data.profile?.avatar || me.data.user.image || "",
+					flair: me.data.flair,
 					name: me.data.user.name,
 					plus: false,
+					steamId: me.data.user.steamId ?? undefined,
 				}}
 				size="lg"
 			/>
@@ -161,8 +163,9 @@ export function GuildComposer({
 							) : null}
 							{/* The feed composer's Post button: white on the darker accent. */}
 							<Button
+								busy={create.isPending}
 								className="rounded-full bg-[color-mix(in_oklch,var(--brand),black_40%)] px-5 font-bold text-white hover:bg-[color-mix(in_oklch,var(--brand),black_48%)]"
-								disabled={!content.trim() || create.isPending}
+								disabled={!content.trim()}
 								onClick={submit}
 							>
 								Post

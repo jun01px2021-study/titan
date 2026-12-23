@@ -1,7 +1,6 @@
 "use client";
 
 import type { BrowsePage } from "@hype/contracts/market-browse";
-import { Button } from "@hype/ui/components/button";
 import {
 	type InfiniteData,
 	keepPreviousData,
@@ -19,6 +18,7 @@ import {
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
+import { RememberedReset } from "@/components/site/remembered-list";
 import { scrollBehavior } from "@/lib/a11y";
 import { countLabel } from "@/lib/format";
 
@@ -26,7 +26,6 @@ import { MARKET_KEY } from "../use-market-action";
 import {
 	activeFilterCount,
 	browseApiQuery,
-	isFiltered,
 	type MarketFilters,
 	marketFiltersQuery,
 } from "./filters";
@@ -145,11 +144,7 @@ export function MarketGrid({
 					{total === undefined ? null : resultWords(total, filters.q)}
 				</p>
 				<div className="flex items-center gap-2">
-					{isFiltered(filters) ? (
-						<Button onClick={onClear} size="sm" variant="ghost">
-							Clear filters
-						</Button>
-					) : null}
+					<RememberedReset />
 					<div className="hidden w-48 md:block">
 						<SortSelect
 							onChange={(sort) => change({ sort })}

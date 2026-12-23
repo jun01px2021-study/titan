@@ -8,6 +8,7 @@ import { useId, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
+import { RememberedReset } from "@/components/site/remembered-list";
 import { normalizeQuality } from "@/lib/items";
 
 import { type DropFilters, HOW_CHIPS, QUALITY_OPTIONS } from "./drop-text";
@@ -116,13 +117,16 @@ export function DropsFilters({
 	const active = (filters.how ? 1 : 0) + (filters.quality ? 1 : 0);
 	return (
 		<>
-			<FiltersButton
-				active={active}
-				className="md:hidden"
-				onClick={() => setSheetOpen(true)}
-			/>
-			<div className="hidden md:block">
-				<FilterFields filters={filters} onFilters={onFilters} />
+			<div className="flex flex-wrap items-center gap-2">
+				<FiltersButton
+					active={active}
+					className="md:hidden"
+					onClick={() => setSheetOpen(true)}
+				/>
+				<div className="hidden md:block">
+					<FilterFields filters={filters} onFilters={onFilters} />
+				</div>
+				<RememberedReset />
 			</div>
 			{sheetMounted ? (
 				<FilterSheet

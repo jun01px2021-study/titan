@@ -24,7 +24,7 @@ const TICKETS: [string, string, string, "open" | "answered" | "closed"][] = [
 		"Wave 5 tank never spawns on Coaltown",
 		"open",
 	],
-	["u09", "Appeal a Ban", "Ban appeal — I was not cheating", "answered"],
+	["u09", "Missing Items", "My unusual hat never arrived", "answered"],
 	["u10", "Website Bug", "Inventory page is blank on Safari", "open"],
 	["u11", "Gems", "Gem exchange order stuck", "closed"],
 ];

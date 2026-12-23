@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PauseCircleIcon } from "lucide-react";
 
 import { QueryError } from "@/components/site/query-state";
+import { KEY_PAYMENT_PAGES } from "@/config/admin-tab-pages";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKeys } from "@/lib/attempt-keys";
 import { formatDateTime } from "@/lib/format";
@@ -29,7 +30,7 @@ const COLUMNS: AdminColumn[] = [
 ];
 
 /** Where a new sign-in comes back to. */
-const HERE = "/admin/commerce/key-payments?tab=payouts";
+const HERE = KEY_PAYMENT_PAGES.payouts.path;
 
 const needsSignIn = (error: unknown) =>
 	error instanceof ApiError && error.code === "REAUTH_REQUIRED";

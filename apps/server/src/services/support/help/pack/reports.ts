@@ -149,13 +149,12 @@ You can open up to 5 tickets every 10 minutes.
 | Bug Reports | Bugs on the servers, website, forum, maps or Mann vs Machine |
 | Exploits | Map, gamebreaking, website or forum exploits |
 | Titan+ | Titan+ not assigned, missing Titan+ payment |
-| Bans | **Appeal a Ban** |
 | Gems | A failed delivery or missing items |
 | Titanium Items | Requesting a Titanium item |
 | Staff Applications | Applying for a staff position |
 | Other | Anything else |
 
-Reporting a player or a bug? The [Reports](/support/report) page guides you through the evidence.
+Reporting a player or a bug? The [Reports](/support/report) page guides you through the evidence. Banned? [Appeal on your ban page](/help/article/13), not with a ticket.
 
 ## Statuses
 
@@ -178,7 +177,7 @@ Related: [What happens after I report someone?](/help) · [Tickets docs](https:/
 		featured: false,
 		legacy: false,
 		number: 207,
-		revised: "2026-12-12T14:40:00.000Z",
+		revised: "2026-12-23T12:00:00.000Z",
 		slug: "reports-support-tickets",
 		title: "How do support tickets work?",
 	},

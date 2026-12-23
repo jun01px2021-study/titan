@@ -2,7 +2,7 @@
 
 // The text items that do not live in the chat box, each in its game spot on
 // the viewer's own name: the Hud Title over the target HUD, the Death
-// Card on the killer's screen and the Gravestone Message on its stone, as
+// Card on the killer's screen and the Gravestone Message above its stone, as
 // titan-hud draws them (item-cards.sp, gravestones.sp), and the Chat Bubble
 // with its chat line. On the game's dark panel in both site themes. Chat items
 // are chat-preview.tsx. Display only: the server and the plugins decide what is
@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 
 import { BubbleArt } from "./bubble-art";
 import { type EffectItem, effectItemOf } from "./effect-art";
+import { GravestoneCallout } from "./gravestone-callout";
 import { CHAT_WHITE, TEAM_RED } from "./preview/chat-lines";
 import { ChatLine } from "./preview/chat-preview";
 import { useViewerName } from "./preview/viewer-name";
@@ -53,15 +54,7 @@ export function EffectPreview({ item }: { item: EffectItem }) {
 			);
 			break;
 		case "Gravestone Message":
-			// Who aims at the stone reads the name and the message in one colour.
-			scene = (
-				<div className="mx-auto max-w-44 rounded-t-[4rem] border-2 border-[#6f6a62] border-b-4 bg-[#4b4742] px-4 pt-6 pb-3">
-					<Hud>
-						<p style={{ color }}>{name}</p>
-						<p style={{ color }}>"{text}"</p>
-					</Hud>
-				</div>
-			);
+			scene = <GravestoneCallout name={name} text={text} />;
 			break;
 		default:
 			// Chat Bubble: over the head, and the same words in chat.

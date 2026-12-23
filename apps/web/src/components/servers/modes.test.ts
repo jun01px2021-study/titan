@@ -1,7 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 
-import { coverOf, MODES, modeCover, modeOf, thumbnailsByMap } from "./modes";
+import {
+	coverOf,
+	MODES,
+	mapPictureUrl,
+	modeCover,
+	modeOf,
+	thumbnailsByMap,
+} from "./modes";
 import { server } from "./server-fixtures";
 
 describe("modeOf", () => {
@@ -18,6 +25,12 @@ describe("modeOf", () => {
 		expect(modeOf(server(1, { map: "slender_forest" })).key).toBe("slender");
 		expect(modeOf(server(1, { map: "zf_farm" })).key).toBe("zombie");
 		expect(modeOf(server(1, { map: "trade_plaza" })).key).toBe("chill");
+		expect(modeOf(server(1, { map: "idle_ytpmv" })).key).toBe("idle");
+	});
+
+	test("the idle server is Idle on any map", () => {
+		const idle = server(1, { map: "achievement_engineer", tags: ["idle"] });
+		expect(modeOf(idle).label).toBe("Idle");
 	});
 
 	test("anything else is Classic", () => {
@@ -78,16 +91,25 @@ describe("covers", () => {
 		);
 	});
 
-	test("no thumbnail, or an empty one: the site's picture of the map", () => {
-		expect(coverOf(server(1, { map: "pl_upward" }), thumbs)).toBe(
-			"/servers/menu/upward-1280.webp"
+	test("a map by name: its cover, else the cover of its mode", () => {
+		expect(mapPictureUrl(thumbs, "workshop/koth_harvest.ugc12")).toBe(
+			"https://cdn.example/harvest.jpg"
 		);
-		expect(coverOf(server(1, { map: "ctf_2fort" }))).toBe(
-			"/servers/menu/2fort-1280.webp"
+		expect(mapPictureUrl(thumbs, "mvm_rottenburg")).toBe(
+			"/servers/covers/mvm.webp"
+		);
+		expect(mapPictureUrl(thumbs, "cp_dustbowl")).toBe(
+			"/servers/covers/classic.webp"
+		);
+		expect(mapPictureUrl(thumbs, "cp_dustbowl", "chill")).toBe(
+			"/servers/covers/chill.webp"
 		);
 	});
 
-	test("no picture of the map either: the mode's cover", () => {
+	test("no cover, or an empty one: the mode's cover", () => {
+		expect(coverOf(server(1, { map: "pl_upward" }), thumbs)).toBe(
+			"/servers/covers/payload.webp"
+		);
 		expect(coverOf(server(1, { map: "pl_badwater_pro_v12" }), thumbs)).toBe(
 			"/servers/covers/payload.webp"
 		);

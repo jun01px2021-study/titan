@@ -29,14 +29,15 @@
 //
 // The last steps of each plan are extras, the rest of what suits the class: on TF2's own list they wait
 // until the steps before them are maxed. The canteen is filled when it is empty, with one kind of charge.
-// After the plan, the cash goes to every other upgrade the player's items take (autoupgrade-rest.sp).
+// After the plan, the cash goes to every other upgrade the player's items take (autoupgrade-rest.sp),
+// except jump height, which it never buys.
 //
 // The station's list is the one TF2 uses now: its stock list, or a custom list such as the Machine
 // Attacks lists (scripts/ma_pu) that episodes 7 and 8 switch to. A plan step the list does not have
-// is skipped, so the plans name the stock upgrades and, after them, the Machine Attacks class
+// is skipped, and on another class's list nothing is bought (autoupgrade-lists.sp), so the plans name the stock upgrades and, after them, the Machine Attacks class
 // upgrades. Buys go through TF2's own upgrade command, as !upgrades does (upgrade-menu.sp), so TF2
-// keeps the prices, the caps and the checkpoint of a lost wave. A class change in the class menu gives
-// nothing back in TF2; the Change Class item refunds the upgrades first (autoupgrade-refund.sp).
+// keeps the prices, the caps and the checkpoint of a lost wave. After a class change or a weapon swap the
+// cash of the old upgrades comes back (autoupgrade-lost.sp); autoupgrade-refund.sp is the full refund.
 // Manual buys stay as they are, only the player's own cash is spent, and bots never auto-buy.
 //
 // Plans: autoupgrade-plans.sp, built into the plugin. A player can change the order of a plan.
@@ -119,16 +120,20 @@ void AutoUpgrade_OnMapStart()
 		strcopy(commit, sizeof(commit), TITAN_COMMIT);
 		LogMessage("autoupgrade: loaded titan-mvm %s%s%s, mode=opt-out (default on, only an explicit off keeps it off), stored in setting %s, else cookie titan_mvm_autoupgrade%s",
 			TITAN_VERSION, commit[0] != '\0' ? " " : "", commit, AUTO_SETTING, s_hAutoCookie == null ? " (no clientprefs: this session)" : "");
+		AutoLost_Init();
 	}
 	AutoUpgrade_DataOnMapStart();
+	AutoCarry_OnMapStart();
 	PrecacheScriptSound(AUTO_SOUND);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		s_iAutoCash[client] = -1;
 		AutoUpgrade_ForgetAll(client);
 		AutoHint_Forget(client);
+		AutoLost_Forget(client);
 		s_fAutoSeen[client] = 0.0;
 		s_fAutoOpen[client] = 0.0;
+		AutoSay_ForgetHeld(client);
 		s_sAutoMissionHint[client][0] = '\0';
 	}
 	CreateTimer(1.0, AutoUpgrade_Tick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -148,6 +153,7 @@ void AutoUpgrade_OnSpawn(Event event, const char[] name, bool dontBroadcast)
 	s_iAutoCash[client] = -1;
 	s_fAutoOpen[client] = GetGameTime() + AUTO_OPEN;
 	AutoUpgrade_ForgetRefused(client);
+	RequestFrame(AutoLost_SpawnFrame, user);
 	char popfile[64];
 	Mvm_Popfile(popfile, sizeof(popfile));
 	if (popfile[0] == '\0' || StrEqual(popfile, s_sAutoMissionHint[client], false))
@@ -297,6 +303,7 @@ static void AutoUpgrade_Own(int client)
 	AutoUpgrade_ForgetAll(client);
 	AutoHint_Forget(client);
 	AutoOrder_Forget(client);
+	AutoSay_ForgetHeld(client);
 }
 
 /** The setting when titan-api has the player and its settings have the key; false otherwise. */
@@ -440,11 +447,17 @@ Action AutoUpgrade_Tick(Handle timer)
 				AutoUpgrade_Retry();
 			}
 		}
+		int class = view_as<int>(TF2_GetPlayerClass(client));
+		if (AutoLost_Swapped(client) || AutoUpgrade_Released(client, class))
+		{
+			// The old weapon's cash is back, or their own or a shared list: it is spent now, also in a wave.
+			s_iAutoCash[client] = -1;
+			s_fAutoOpen[client] = GetGameTime() + AUTO_OPEN;
+		}
 		if (!between && GetGameTime() >= s_fAutoOpen[client] && !GetEntProp(client, Prop_Send, "m_bInUpgradeZone"))
 		{
 			continue;
 		}
-		int class = view_as<int>(TF2_GetPlayerClass(client));
 		int items = AutoUpgrade_Items(client);
 		if (class != s_iAutoClass[client] || items != s_iAutoItems[client])
 		{

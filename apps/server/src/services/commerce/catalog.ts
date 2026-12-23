@@ -2,12 +2,13 @@
 // listing (gifts.php). Read-only.
 import { itemTypeSearchTexts } from "@hype/contracts/item-type-names";
 import { SITE_ITEM_TYPE, type SiteItemKind } from "@hype/contracts/site-items";
-import { StoreItemModel } from "@hype/db";
+import { ItemSalesModel, StoreItemModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
 import { siteItemFunctionsOfKind } from "../inventory/site-items";
 import { cached } from "../stats/cache";
 import { QUALITY_ORDER_DESC } from "./constants";
+import { itemNumbers, withSoldThisWeek } from "./item-sales";
 import {
 	expPackFilter,
 	getStoreItem,
@@ -25,16 +26,55 @@ import type { FacetStage, PipelineStage } from "./types";
 export const CATALOG_CACHE_TTL_MS = 30_000;
 export const CATALOG_CACHE_PREFIX = "shop:catalog:";
 
-export const SHOP_ORDERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+export const SHOP_ORDERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+
+/**
+ * Items in the order they joined the shop, newest first (or oldest first).
+ * An item made on this site has no legacy id and is newer than all that do.
+ */
+export const newestFirst = (direction: 1 | -1 = -1): FacetStage[] => [
+	{
+		$addFields: {
+			_age: { $ifNull: ["$legacyId", Number.MAX_SAFE_INTEGER] },
+		},
+	},
+	{ $sort: sortBy(["_age", direction], ["_id", direction]) },
+	{ $project: { _age: 0 } },
+];
+
+/** Most copies sold first, in the last 7 days or since the shop opened (#1631). */
+const bestSelling = (period: "total" | "week"): FacetStage[] => [
+	{
+		$lookup: {
+			as: "_sales",
+			foreignField: "_id",
+			from: ItemSalesModel.collection.collectionName,
+			localField: "_id",
+		},
+	},
+	{
+		$addFields: {
+			_total: { $sum: "$_sales.total" },
+			_week: { $sum: "$_sales.week" },
+		},
+	},
+	{
+		$sort:
+			period === "week"
+				? sortBy(["_week", -1], ["_total", -1], ["name", 1], ["_id", 1])
+				: sortBy(["_total", -1], ["_week", -1], ["name", 1], ["_id", 1]),
+	},
+	{ $project: { _sales: 0, _total: 0, _week: 0 } },
+];
 
 function sortStage(order: number): FacetStage[] {
 	switch (order) {
 		case 2:
 			return [{ $sort: sortBy(["name", -1], ["_id", 1]) }];
 		case 3:
-			return [{ $sort: sortBy(["legacyId", -1], ["_id", -1]) }];
+			return newestFirst();
 		case 4:
-			return [{ $sort: sortBy(["legacyId", 1], ["_id", 1]) }];
+			return newestFirst(1);
 		case 5:
 			return [{ $sort: sortBy(["price", -1], ["_id", 1]) }];
 		case 6:
@@ -56,6 +96,10 @@ function sortStage(order: number): FacetStage[] {
 				},
 				{ $project: { _rank: 0 } },
 			];
+		case 9:
+			return bestSelling("week");
+		case 10:
+			return bestSelling("total");
 		default:
 			return [{ $sort: sortBy(["name", 1], ["_id", 1]) }];
 	}
@@ -72,7 +116,7 @@ export interface CatalogQuery {
 }
 
 /**
- * load_shop_items.php: catalogue grid filtered by category + search, 8 sort
+ * load_shop_items.php: catalogue grid filtered by category + search, 10 sort
  * orders. Numbered pages: `{ items, page, limit, pages, total }`. Pages
  * without a search go through the shared TTL cache (bounded key space); a
  * free-text search always reads fresh.
@@ -101,13 +145,12 @@ async function loadCatalog(q: CatalogQuery, search: string) {
 	if (search) {
 		pipeline.push({
 			$match: {
-				$expr: {
-					$regexMatch: {
-						input: { $concat: ["$quality", " ", "$name"] },
-						options: "i",
-						// A new type name also finds the stored one (#846).
-						regex: itemTypeSearchTexts(search).map(escapeRegex).join("|"),
-					},
+				// "QUALITY NAME" without colour codes (#1534): a name tag has one
+				// before each letter. A new type name also finds the stored one (#846).
+				searchName: {
+					$regex: itemTypeSearchTexts(search)
+						.map((text) => escapeRegex(text.toUpperCase()))
+						.join("|"),
 				},
 			},
 		});
@@ -129,7 +172,7 @@ async function loadCatalog(q: CatalogQuery, search: string) {
 		},
 	]);
 	return pageResult(
-		(result?.items ?? []).map(serializeItem),
+		await withSoldThisWeek((result?.items ?? []).map(serializeItem)),
 		result?.total[0]?.n ?? 0,
 		q
 	);
@@ -138,11 +181,17 @@ async function loadCatalog(q: CatalogQuery, search: string) {
 /** load_shop_item.php: one item (inspect modal). */
 export async function getItemDetail(ref: string) {
 	const item = await getStoreItem(ref);
+	const [numbers, variants] = await Promise.all([
+		itemNumbers(String(item._id)),
+		rarityVariants(item),
+	]);
 	return {
 		...serializeItem(item),
+		/** Sold, in circulation and owned by how many (#1631). */
+		numbers,
 		/** Buy-now / add-to-cart allowed (credits shop item). */
 		purchasable: isShopItem(item),
-		variants: await rarityVariants(item),
+		variants,
 	};
 }
 

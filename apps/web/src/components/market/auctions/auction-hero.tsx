@@ -1,6 +1,7 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { tagPaint } from "@hype/contracts/name-tags";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { Credits } from "@/components/core/num";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
@@ -58,6 +59,7 @@ export function AuctionHero({
 						<ItemImg
 							alt={plainText(item.name)}
 							className="p-1.5"
+							color={tagPaint(item)}
 							effect={{ fn: item.effect, type: item.type }}
 							image={item.image}
 							preview={false}
@@ -72,7 +74,7 @@ export function AuctionHero({
 							quality={item.quality}
 						/>
 						<h1 className="text-balance font-display font-extrabold text-[clamp(1.5rem,6.4vw,2.5rem)] uppercase leading-[0.95]">
-							<ColouredText text={item.name} />
+							<ColouredText text={shownName(item)} />
 						</h1>
 						{item.description ? (
 							<p

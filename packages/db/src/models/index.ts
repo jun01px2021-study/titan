@@ -7,11 +7,13 @@ export * from "./admin";
 export * from "./admin-xp";
 export * from "./advent";
 export * from "./auth.model";
+export * from "./ban-appeals";
 export * from "./ban-reviews";
 export * from "./birthday-gifts";
 export * from "./casino";
 export * from "./challenges";
 export * from "./chat";
+export * from "./chat-player-line";
 export * from "./chemistry";
 export * from "./climb";
 export * from "./coinflip";
@@ -47,6 +49,8 @@ export * from "./game-server-admin";
 export * from "./game-store";
 // Contributor sync: cached GitHub API answers.
 export * from "./github";
+// The all-server chat lines that wait to be sent (#163).
+export * from "./global-lines";
 export * from "./guilds";
 // The contracts hub filters a player last used (/api/progression/hub/view).
 export * from "./hub-view";
@@ -54,6 +58,7 @@ export * from "./inventory";
 export * from "./ip-bans";
 export * from "./item-changes";
 export * from "./item-history";
+export * from "./item-sales";
 export * from "./items";
 // Scheduler: delayed job queue (apps/server/src/jobs/queue).
 export * from "./jobs";
@@ -98,6 +103,8 @@ export * from "./role-levels";
 export * from "./seasonal-events";
 export * from "./seasons";
 export * from "./secret-santa";
+// When a player last looked at each part of the site (#1559).
+export * from "./section-seen";
 // Real game-server cost per month and daily exchange rates (#954).
 export * from "./server-costs";
 export * from "./server-live";
@@ -116,8 +123,12 @@ export * from "./social-blocks";
 export * from "./social-feed-rankings";
 export * from "./social-follows";
 export * from "./social-insights";
+export * from "./social-news";
 export * from "./social-pending-replies";
+export * from "./social-post-drafts";
 export * from "./social-post-visibility";
+// The labelled sponsor line in the game chat and on the chat page (#99).
+export * from "./sponsor-lines";
 // Sponsored game servers by GameServer id (#672).
 export * from "./sponsored-servers";
 export * from "./staff-email";
@@ -155,6 +166,7 @@ export * from "./updates";
 export * from "./votes";
 export * from "./wardrobe";
 export * from "./workshop";
+export * from "./workshop-missions";
 export * from "./workshop-placements";
 export * from "./workshop-publishes";
 export * from "./workshop-social";

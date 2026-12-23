@@ -168,7 +168,7 @@ export function ServerEditForm({
 							/>
 						</Field>
 						<div className="flex justify-end">
-							<Button disabled={save.isPending} type="submit">
+							<Button busy={save.isPending} type="submit">
 								Update
 							</Button>
 						</div>
@@ -199,7 +199,8 @@ export function ServerEditForm({
 								Now
 							</Button>
 							<Button
-								disabled={billing.isPending || !next.iso}
+								busy={billing.isPending}
+								disabled={!next.iso}
 								onClick={() => billing.mutate(undefined)}
 								type="button"
 							>
@@ -223,7 +224,7 @@ export function ServerEditForm({
 							title="Advance to the next billing cycle?"
 							trigger={
 								<Button
-									disabled={advance.isPending}
+									busy={advance.isPending}
 									type="button"
 									variant="outline"
 								/>

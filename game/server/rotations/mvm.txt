@@ -10,11 +10,10 @@
 // <map>.nav next to the stock BSP in tf/maps. The map fetcher keeps a nav it did not download, so a rebuilt
 // server needs those three copied again (or <map>.nav.bz2 on FastDL). 2koth_abbey (two control points,
 // from FastDL) carries its mesh inside the BSP.
-// Newer versions of community maps (titantf/titan#703) follow their old version (mvm_akure_rc2a after
-// mvm_akure_rc1a), with the old version's missions. FastDL has each one's .bsp.bz2 and the 22 separate
-// .nav.bz2 files (the other 8 load the mesh packed in the map), and all four MvM servers have had them in their map list since 22 Dec.
-// The old version leaves once the new one has run, unless a mission still needs it (the #962 Memes vs
-// Machines missions).
+// Newer versions of community maps (titantf/titan#703) have the missions of their old version. FastDL has each one's
+// .bsp.bz2 and the 22 separate .nav.bz2 files (the other 8 load the mesh packed in the map). 20 old versions left on
+// 23 Dec, after every mission of the new ones was played by bots. An old version stays next to the new one where a
+// mission still needs it (the #962 Memes vs Machines missions, Advanced on mvm_havana_b3).
 // Out on 22 Dec, when a load check on three servers found them broken: mvm_estate_rc3, mvm_akure_rc2a and
 // mvm_autumnull_rc4a (their missions are in missions-pulled.txt); their old versions stay.
 mvm_decoy
@@ -69,15 +68,12 @@ mvm_beachfront
 mvm_berserker_a6
 mvm_blizzardworks_b5
 mvm_bonk_plant_rc3
-mvm_boogge_rc3d
 mvm_boogge_rc6a
 mvm_boreal
 cp_badlands
-mvm_brugge_rc4b
 mvm_brugge_rc6c
 mvm_butcher_rc1b
 mvm_cactuscanyon
-mvm_calico_b1a
 mvm_calico_rc2b
 mvm_canyonpush_b1b
 mvm_cargoship_v2a6
@@ -90,14 +86,12 @@ mvm_cliffside_b6
 mvm_coastrock_rc1_1
 mvm_coldenburg
 mvm_coldtown_rc1f
-mvm_condemned_b3
 mvm_condemned_b4a
 mvm_copper_rc2a
 mvm_corridors
 mvm_corridors2_b12
 pl_thundermountain
 mvm_crash_landing
-mvm_crown_rc1
 mvm_crown_rc4b
 mvm_cyberia_rc6a
 mvm_damm_r1
@@ -111,9 +105,7 @@ mvm_desert_fort
 mvm_deserted_a4
 mvm_despacito
 mvm_diverge_b4
-mvm_dockyard_rc7
 mvm_dockyard_rc7b
-mvm_doppler_b12
 mvm_doppler_b14
 mvm_downpour_rc3a
 mvm_downtown_final4b
@@ -132,7 +124,6 @@ koth_brazil
 mvm_frostwynd_rc1
 mvm_gateway_rc2
 mvm_giza_b7
-mvm_goldpit_rc3
 mvm_goldpit_rc4
 mvm_grungle_a3
 mvm_hanami_rc1
@@ -174,7 +165,6 @@ mvm_memorial_b1
 koth_king
 mvm_metro_rc3
 mvm_middleofnowhere
-mvm_midtown_a3
 mvm_midtown_b3
 mvm_minceraft_a13
 mvm_moneybin
@@ -197,7 +187,6 @@ mvm_piratesbeach_planet_v02
 mvm_pitchfork_v3
 mvm_pitfight
 mvm_potassium_release3
-mvm_powerplant_rc1
 mvm_powerplant_rc5
 mvm_processingv1
 mvm_production_rc6
@@ -206,7 +195,6 @@ mvm_quetzal_rc5
 mvm_quetzal_rc6b
 koth_lakeside_final
 mvm_radar_b10
-mvm_rancher_b6
 mvm_rancher_b19
 mvm_redcorp_b3
 mvm_redstone_ridge_rc5
@@ -217,7 +205,6 @@ mvm_saddle_s14
 mvm_sanctum_fortress_a5
 cp_process_final
 mvm_sandstone_s23
-mvm_saxford_rc1
 mvm_saxford_rc2
 mvm_seabed_b1
 mvm_sequoia_rc4
@@ -226,7 +213,6 @@ mvm_shadows_b3
 mvm_sharp_rc9
 mvm_shipper_b4
 mvm_shiro_a2
-mvm_shiverpeak_rc3
 mvm_shiverpeak_rc4c
 koth_lazarus
 mvm_silentsky_rc4
@@ -248,14 +234,11 @@ mvm_storage_a2
 mvm_stratosphere_a2
 mvm_stronghold
 mvm_superdespacito2turbo
-mvm_swirl_event_rc7a
 mvm_swirl_event_rc8a
-mvm_swirl_rc5
 mvm_swirl_rc7
 koth_slasher
 mvm_teien_rc6
 mvm_temple_of_mann_v2
-mvm_tensai_rc3
 mvm_tensai_rc6a
 mvm_thedust_b3
 mvm_thematic_rc2
@@ -267,7 +250,6 @@ cp_sunshine
 mvm_trainyard_rc3d
 mvm_trainyard_rc9
 mvm_transmission_rc7a
-mvm_traumatic_b2a
 mvm_thunderstorm_rc13
 mvm_turntabled_a3
 mvm_underground_rc3
@@ -287,7 +269,6 @@ mvm_wulingyuan_a1b
 mvm_yiresa_rc5a
 cp_degrootkeep
 mvm_yucatan_rc4
-mvm_zythe72hr_b4
 mvm_goldbend_b12
 // Newer community maps from the Steam Workshop and TF2Maps (titantf/titan#703), from FastDL. In the
 // 17 Dec bot sweep each loaded, wave 1 started and robots spawned and walked; credits in
@@ -296,13 +277,11 @@ mvm_bigsnow
 mvm_charon_b11
 mvm_derelict_rc4
 mvm_new_zealand
-mvm_paradigm_rc5
 mvm_paradigm_rc6
 mvm_rustvalley_rc7a
 cp_yukon_final
 mvm_scallops_rc11a
 mvm_snowpine_rc4_fix1
-mvm_ventus_rc3
 mvm_ventus_rc4a
 mvm_watermine_rc17
 // The maps of Potato's Memes vs Machines missions (game/custom/mvm/potato-memes, titantf/titan#962), from

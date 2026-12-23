@@ -10,6 +10,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { HistoryTileLink } from "@/components/items/history/history-link";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
+import { NewHere } from "@/components/site/section-visit";
 import { api } from "@/lib/api-client";
 import { MiniItem, UserChip } from "./item-tile";
 import { acceptSummary } from "./offer-summary";
@@ -152,6 +153,7 @@ export function OfferCard({
 					<Badge variant={STATUS_VARIANT[offer.status]}>
 						{STATUS_LABEL[offer.status]}
 					</Badge>
+					<NewHere id={offer.id} />
 				</div>
 				<div className="flex items-center gap-2">
 					<span className="text-muted-foreground text-xs" title={subtitle}>
@@ -167,6 +169,7 @@ export function OfferCard({
 					{pending && offer.role === "partner" ? (
 						<>
 							<ConfirmButton
+								busy={action.isPending}
 								confirmLabel="Accept trade"
 								description={
 									<>
@@ -179,7 +182,6 @@ export function OfferCard({
 									</>
 								}
 								destructive={summary.oneSided}
-								disabled={action.isPending}
 								onConfirm={() => action.mutate("accept")}
 								size="xs"
 								title={`Accept the trade from ${theirs.user.name}?`}
@@ -188,7 +190,7 @@ export function OfferCard({
 								Accept
 							</ConfirmButton>
 							<Button
-								disabled={action.isPending}
+								busy={action.isPending}
 								onClick={() => action.mutate("decline")}
 								size="xs"
 								variant="outline"
@@ -199,7 +201,7 @@ export function OfferCard({
 					) : null}
 					{pending && offer.role === "sender" ? (
 						<Button
-							disabled={action.isPending}
+							busy={action.isPending}
 							onClick={() => action.mutate("cancel")}
 							size="xs"
 							variant="outline"

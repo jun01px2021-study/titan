@@ -7,7 +7,11 @@ import {
 	TabsTrigger,
 } from "@hype/ui/components/tabs";
 
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import {
+	KEY_PAYMENT_PAGES,
+	type KeyPaymentTab,
+} from "@/config/admin-tab-pages";
+import { usePageTab } from "@/hooks/use-page-tab";
 
 import { DonationsTab } from "./donations-tab";
 import { OrdersTab } from "./orders-tab";
@@ -15,26 +19,19 @@ import { PaymentsTab } from "./payments-tab";
 import { PayoutsTab } from "./payouts-tab";
 import { TradeCasesTab } from "./trade-cases-tab";
 
-const TABS = ["orders", "payments", "trades", "donations", "payouts"] as const;
+const TABS = Object.keys(KEY_PAYMENT_PAGES) as KeyPaymentTab[];
 
-// The open tab lives in the address bar with its filters (module constant:
-// useUrlFilters wants a stable object).
-const TAB_DEFAULTS = { tab: "orders" };
-
-/** /admin/commerce/key-payments: orders, received items, trade cases (#1253), gifts and cash-outs. */
+/** /admin/commerce/key-payments and its tabs: orders, received items, trade cases (#1253), gifts and cash-outs. */
 export function AdminKeyPayments() {
-	const [{ tab }, set] = useUrlFilters(TAB_DEFAULTS);
+	const [tab, select] = usePageTab(KEY_PAYMENT_PAGES, "orders", "Admin");
 	return (
-		<Tabs
-			onValueChange={(next) => set({ tab: String(next) })}
-			value={TABS.find((t) => t === tab) ?? "orders"}
-		>
+		<Tabs onValueChange={(next) => select(next as KeyPaymentTab)} value={tab}>
 			<TabsList className="flex-wrap">
-				<TabsTrigger value="orders">Orders</TabsTrigger>
-				<TabsTrigger value="payments">Payments</TabsTrigger>
-				<TabsTrigger value="trades">Trade cases</TabsTrigger>
-				<TabsTrigger value="donations">Donations</TabsTrigger>
-				<TabsTrigger value="payouts">Cash-outs</TabsTrigger>
+				{TABS.map((key) => (
+					<TabsTrigger key={key} value={key}>
+						{KEY_PAYMENT_PAGES[key].label}
+					</TabsTrigger>
+				))}
 			</TabsList>
 			<TabsContent className="pt-3" value="orders">
 				<OrdersTab />

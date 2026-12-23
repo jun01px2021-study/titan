@@ -35,7 +35,7 @@ export function BanSignOut() {
 		toast.error("Could not sign out. Check your connection and try again.");
 	};
 	return (
-		<Button disabled={pending} onClick={signOut} size="sm" variant="outline">
+		<Button busy={pending} onClick={signOut} size="sm" variant="outline">
 			{pending ? "Signing out…" : "Sign out"}
 		</Button>
 	);

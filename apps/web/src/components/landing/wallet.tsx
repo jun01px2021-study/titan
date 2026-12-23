@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { Coin3D, type Coin3DCurrency } from "@/components/core/coin/coin-3d";
 import { OpenSection } from "@/components/core/open-section";
+import { fittedSize } from "./fit-title";
 import { DISPLAY, KICKER } from "./parts";
 
 /**
@@ -89,14 +90,14 @@ export function Wallet() {
 						<p className={cn(KICKER, "@3xl:mt-5 self-end text-xs opacity-70")}>
 							Earn
 						</p>
-						<p
-							className={cn(
-								DISPLAY,
-								"self-start @3xl:whitespace-nowrap text-[clamp(1.9rem,3cqw,2.5rem)] leading-none"
-							)}
-						>
-							{coin.name}
-						</p>
+						<div className="@container w-full self-start text-[clamp(1.9rem,3cqw,2.5rem)]">
+							<p
+								className={cn(DISPLAY, "wrap-normal leading-none")}
+								style={{ fontSize: fittedSize(coin.name) }}
+							>
+								{coin.name}
+							</p>
+						</div>
 						<div className="@3xl:col-span-1 @xl:col-span-1 col-span-2 @3xl:mt-3 @xl:mt-2 mt-3 space-y-2 font-medium text-[15px] leading-snug">
 							<p>{coin.earn}</p>
 							<p className="opacity-75">{coin.spend}</p>

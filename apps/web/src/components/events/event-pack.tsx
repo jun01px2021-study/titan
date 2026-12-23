@@ -20,6 +20,7 @@ import { type CampaignTimes, campaignState } from "./event-pack-state";
 import type { EventChallenge } from "./types";
 
 type Task = EventChallenge["tasks"][number];
+type RewardsLeft = EventChallenge["rewardsLeft"];
 
 const STATE_ICONS = { locked: LockIcon, open: ClockIcon, over: CheckIcon };
 
@@ -54,6 +55,28 @@ function StateLine({
 	);
 }
 
+/** What the reward of the pack is for: an offer only while it can be earned. */
+function FinishLine({
+	pack,
+	times,
+}: {
+	pack: EventChallenge;
+	times: CampaignTimes;
+}) {
+	const over = campaignState(pack, times, useNow(30_000)).kind === "over";
+	return (
+		<p
+			className="flex items-center gap-1.5 font-medium text-sm"
+			suppressHydrationWarning
+		>
+			<GiftIcon className="size-4 text-amber-700 dark:text-amber-300" />
+			{over
+				? `Was the reward for ${needed(pack)}`
+				: `Finish ${needed(pack)} to earn`}
+		</p>
+	);
+}
+
 /** How far the viewer is; only for who has the campaign. */
 function TaskProgress({ task }: { task: Task }) {
 	if (task.done) {
@@ -67,6 +90,21 @@ function TaskProgress({ task }: { task: Task }) {
 	return (
 		<p className="text-muted-foreground text-xs tabular-nums">
 			{formatNumber(task.progress ?? 0)} of {formatNumber(task.goal)}
+		</p>
+	);
+}
+
+/** Items the host gives go to the first players who finish (#1496). */
+function LeftLine({ rewards }: { rewards: RewardsLeft }) {
+	if (!rewards) {
+		return null;
+	}
+	const { left, players } = rewards;
+	return (
+		<p className="text-muted-foreground text-xs">
+			{left > 0
+				? `For the first ${formatNumber(players)} to finish, ${formatNumber(left)} left`
+				: "None of these rewards are left"}
 		</p>
 	);
 }
@@ -130,11 +168,9 @@ export function EventPack({
 				{pack.campaign ? <StateLine pack={pack} times={times} /> : null}
 				{pack.rewards.length > 0 ? (
 					<div className="space-y-2 bg-amber-500/10 px-4 py-3">
-						<p className="flex items-center gap-1.5 font-medium text-sm">
-							<GiftIcon className="size-4 text-amber-700 dark:text-amber-300" />
-							Finish {needed(pack)} to earn
-						</p>
+						<FinishLine pack={pack} times={times} />
 						<RewardList rewards={pack.rewards} />
+						<LeftLine rewards={pack.rewardsLeft} />
 					</div>
 				) : null}
 				{pack.tasks.length > 0 ? (
@@ -154,8 +190,9 @@ export function EventPack({
 								</div>
 								{joined ? <TaskProgress task={t} /> : null}
 								{t.rewards.length > 0 ? (
-									<div className="mt-auto">
+									<div className="mt-auto space-y-1.5">
 										<RewardList rewards={t.rewards} />
+										<LeftLine rewards={t.rewardsLeft} />
 									</div>
 								) : null}
 							</li>

@@ -7,6 +7,8 @@
  */
 import { z } from "zod";
 
+export { padMemberNumber } from "./member-card-limits";
+
 /** The card's metal: rarer for earlier players. */
 export const MEMBER_FINISHES = ["gold", "silver", "steel"] as const;
 export type MemberFinish = (typeof MEMBER_FINISHES)[number];
@@ -18,10 +20,6 @@ export function memberFinish(number: number): MemberFinish {
 	}
 	return number <= 1000 ? "silver" : "steel";
 }
-
-/** `7` → `"007"`: at least three digits, never cut. */
-export const padMemberNumber = (number: number): string =>
-	String(number).padStart(3, "0");
 
 export const memberCardResponseSchema = z.object({
 	/** Null until the player has a number. */

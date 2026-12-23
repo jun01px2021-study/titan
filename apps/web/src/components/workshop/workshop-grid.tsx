@@ -10,6 +10,7 @@ import { useEndless } from "@/components/site/use-endless";
 import { DefaultThumbnail } from "./default-thumbnail";
 import { ON_MEDIA_BADGE, Stars, StatusBadge } from "./shared";
 import type { WorkshopList, WorkshopListItem } from "./types";
+import { workshopHref } from "./workshop-href";
 
 /**
  * The workshop's submission grid (#873): the server renders the first page,
@@ -90,7 +91,7 @@ export function WorkshopGrid({
 			</div>
 			<InfiniteEnd
 				count={items.length}
-				nextHref={`/workshop?${next.toString()}`}
+				nextHref={workshopHref(next)}
 				noun="submissions"
 				query={list}
 				skeletonClassName="h-64 rounded-xl"

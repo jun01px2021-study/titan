@@ -30,6 +30,11 @@
 #define TITAN_EV_ITEMS_FOUND_CLAIM_CLASS "value"
 #define TITAN_EV_ITEMS_FOUND_CLAIM_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
 
+// items.head.keep [value], v1
+#define TITAN_EV_ITEMS_HEAD_KEEP "items.head.keep"
+#define TITAN_EV_ITEMS_HEAD_KEEP_CLASS "value"
+#define TITAN_EV_ITEMS_HEAD_KEEP_FLAGS TitanEmit_Default
+
 // items.loadout.reroll [settings], v1
 #define TITAN_EV_ITEMS_LOADOUT_REROLL "items.loadout.reroll"
 #define TITAN_EV_ITEMS_LOADOUT_REROLL_CLASS "settings"
@@ -64,3 +69,8 @@
 #define TITAN_EV_ITEMS_WEAPON_KEEP "items.weapon.keep"
 #define TITAN_EV_ITEMS_WEAPON_KEEP_CLASS "value"
 #define TITAN_EV_ITEMS_WEAPON_KEEP_FLAGS TitanEmit_Default
+
+// items.weapon.wear [value], v1
+#define TITAN_EV_ITEMS_WEAPON_WEAR "items.weapon.wear"
+#define TITAN_EV_ITEMS_WEAPON_WEAR_CLASS "value"
+#define TITAN_EV_ITEMS_WEAPON_WEAR_FLAGS TitanEmit_Default

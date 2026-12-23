@@ -9,12 +9,11 @@ import {
 } from "@hype/ui/components/tabs";
 import { CreditCardIcon, SlidersHorizontalIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
 import { SettingsSkeleton } from "@/components/core/setting-controls";
-
-/** The Titan+ page's parts for members, as `?tab=` names them. */
-export type PlusTab = "perks" | "plan";
+import { PLUS_PAGES, type PlusTab } from "@/config/plus-pages";
+import { usePageTab } from "@/hooks/use-page-tab";
 
 // The settings and the in-game preview load only for members.
 const PlusSettings = dynamic(
@@ -24,24 +23,12 @@ const PlusSettings = dynamic(
 );
 
 /**
- * The member tab. It is kept in the address in place, so a reload, Back and
- * Forward come back to it; a link to another `?tab=` hands in a new
- * `initialTab`. The header's Personalize button selects it too.
+ * The member tab, from the address: /plus/perks or /plus/plan; bare /plus is
+ * Your perks. The header's Personalize button selects it too.
  */
-export function usePlusTab(initialTab: PlusTab) {
-	const [tab, setTab] = useState<PlusTab>(initialTab);
-	const [seenInitial, setSeenInitial] = useState(initialTab);
-	if (seenInitial !== initialTab) {
-		setSeenInitial(initialTab);
-		setTab(initialTab);
-	}
-	const select = (next: PlusTab) => {
-		setTab(next);
-		const url = new URL(window.location.href);
-		url.searchParams.set("tab", next);
-		url.hash = "";
-		window.history.replaceState(window.history.state, "", url);
-	};
+export function usePlusTab() {
+	const [page, select] = usePageTab(PLUS_PAGES, "main");
+	const tab: PlusTab = page === "plan" ? "plan" : "perks";
 	return [tab, select] as const;
 }
 
@@ -70,7 +57,7 @@ export function PlusMemberTabs({
 				</TabsList>
 			</TabsScroller>
 			<TabsContent className="max-w-5xl" id="perks" value="perks">
-				<PlusSettings returnTo="/plus?tab=perks" />
+				<PlusSettings returnTo={PLUS_PAGES.perks.path} />
 			</TabsContent>
 			<TabsContent value="plan">{plan}</TabsContent>
 		</Tabs>

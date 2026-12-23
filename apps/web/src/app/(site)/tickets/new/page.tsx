@@ -30,6 +30,11 @@ export default async function NewTicketPage() {
 						reporting tool
 					</Link>{" "}
 					instead: it comes with step-by-step guidelines on collecting evidence.
+					Were you banned? Appeal on the{" "}
+					<Link className="underline" href="/banned">
+						ban page
+					</Link>
+					.
 				</AlertDescription>
 			</Alert>
 			<NewTicketForm groups={meta.ticketCategories} />

@@ -57,7 +57,7 @@ void Supercharge_Announce(int client, int tier)
 	int mode = g_iLevelUpMode[client];
 	if (Display_NotInScore(client) && (mode == 1 || mode == 3))
 	{
-		SetHudTextParamsEx(-1.0, 0.2, 5.0, { 247, 247, 3, 255 }, { 0, 0, 0, 0 }, 2, 0.1, 0.1, 0.1);
+		SetHudTextParamsEx(-1.0, TITAN_HUD_NEWS_Y, 5.0, { 247, 247, 3, 255 }, { 0, 0, 0, 0 }, 2, 0.1, 0.1, 0.1);
 		ShowSyncHudText(client, g_hSuperHud, "UNLOCKED %s Supercharge XP", g_sSuperLabel[tier]);
 	}
 }

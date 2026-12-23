@@ -1,7 +1,8 @@
 // The site looks as the shop lists them (#1140): the Flair items sold for
 // credits (@hype/contracts/flair-catalog) and the Wardrobe's cosmetics
 // (@hype/contracts/wardrobe-catalog). Each is an ordinary shop item of the
-// type "Site Look" since #1335 (@hype/contracts/site-items): the catalogue
+// type "Site Look" since #1335, a profile theme one of "Profile Theme"
+// (#1616), both in @hype/contracts/site-items: the catalogue
 // API lists and sells them. This list gives the category its kind chips and
 // the Loadout's locked tiles the shop item they open (lookItemId in
 // ./shop-filters).

@@ -37,9 +37,9 @@ describe("withoutLinkError (#1525)", () => {
 	test("keeps the page and the rest of its address", () => {
 		expect(
 			withoutLinkError(
-				"https://titan.tf/apply?position=moderator&error=access_denied&error_description=No"
+				"https://titan.tf/apply/moderator?preview=1&error=access_denied&error_description=No"
 			)
-		).toBe("/apply?position=moderator");
+		).toBe("/apply/moderator?preview=1");
 	});
 
 	test("an address with nothing else has no question mark left", () => {

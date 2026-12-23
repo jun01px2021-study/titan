@@ -1,27 +1,37 @@
 "use client";
 
-// What a squad or a support mission sends (#919, #1303): one robot or tank, or
-// a group of them sent together or picked by chance. Every robot is an icon to
-// tap, and the open one has its settings below.
+// What a squad or a support mission sends (#919, #1303, #1618): one robot or
+// tank, a group sent together or picked by chance, or something that is no
+// robot. Everything in a group is an icon to tap, and the open one has its
+// settings below.
 
 import { Button } from "@hype/ui/components/button";
-import { cn } from "@hype/ui/lib/utils";
-import { CopyIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
+import { CopyIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
-import type { RawSpawner, Spawner, Tank } from "@/lib/mvm/mission";
+import { nodesOf, replaceMatching } from "@/lib/mvm/key-nodes";
+import type { KvNode } from "@/lib/mvm/keyvalues";
+import type { RawSpawner, Spawner } from "@/lib/mvm/mission";
+import {
+	blockOf,
+	type OtherPick,
+	otherInfo,
+	otherPicks,
+} from "@/lib/mvm/other-spawns";
+import { spawnerNodes } from "@/lib/mvm/pop-export";
+import { readSpawner } from "@/lib/mvm/pop-import";
 import { swapRobot } from "@/lib/mvm/robot-picks";
 import { faceOf } from "@/lib/mvm/robots";
 import {
-	addMember,
-	facesOf,
+	addNodes,
 	GROUP_KINDS,
 	type GroupKind,
 	groupLabel,
 	groupOf,
 	isGroup,
-	membersOf,
 	onlyMember,
+	partsOf,
+	putNodes,
 	regroup,
 	repeatMember,
 	type Single,
@@ -29,19 +39,20 @@ import {
 } from "@/lib/mvm/squad";
 
 import { BotFields } from "./bot-fields";
-import {
-	ChoiceField,
-	FIELD_GRID,
-	Fold,
-	KvField,
-	TextField,
-	TOUCH_ICON,
-	TOUCH_ROW,
-} from "./fields";
+import { ChoiceField, Fold, KvField } from "./fields";
 import { useMissionScene } from "./mission-scene";
-import { NumberField } from "./number-field";
-import { RobotIcon } from "./robot-face";
-import { RobotGridDialog } from "./robot-grid";
+import { FieldLabel } from "./options/field-label";
+import { KeyFields } from "./options/key-fields";
+import { BotPreview, TankPreview } from "./robot-preview";
+import {
+	BlockFields,
+	PartButton,
+	PickButton,
+	type Sends,
+	SwapButton,
+} from "./spawner-parts";
+import { TankFields } from "./tank-fields";
+import { TOUCH_ICON } from "./touch";
 
 type SendMode = GroupKind | "one";
 
@@ -51,168 +62,105 @@ const MODE_LABELS: Readonly<Record<SendMode, string>> = {
 	Squad: "A squad together",
 };
 
+const MODE_GROUPS: Readonly<Record<SendMode, string>> = {
+	one: "spawn",
+	RandomChoice: "random",
+	Squad: "players",
+};
+
 const modeOptions = (modes: readonly SendMode[]) =>
-	modes.map((value) => ({ label: MODE_LABELS[value], value }));
+	modes.map((value) => ({
+		group: MODE_GROUPS[value],
+		label: MODE_LABELS[value],
+		value,
+	}));
 
-function TankFields({
-	onChange,
-	tank,
-}: {
-	onChange: (tank: Tank) => void;
-	tank: Tank;
-}) {
-	const set = (patch: Partial<Tank>) => onChange({ ...tank, ...patch });
-	return (
-		<div className="grid gap-6">
-			<div className={FIELD_GRID}>
-				<NumberField
-					label="Health"
-					onChange={(health) => set({ health })}
-					range={{ min: 1, step: 500 }}
-					slider={{ max: 60_000, min: 1000, step: 500 }}
-					start={20_000}
-					value={tank.health}
-				/>
-				<NumberField
-					hint="Valve's tanks go at 75."
-					label="Speed"
-					onChange={(speed) => set({ speed })}
-					range={{ min: 0, step: 5 }}
-					slider={{ max: 300, min: 5, step: 5 }}
-					start={75}
-					value={tank.speed}
-				/>
-				<TextField
-					hint="The point of the map's tank path it starts on."
-					label="Starting path point"
-					onChange={(startNode) => set({ startNode })}
-					value={tank.startNode}
-				/>
-			</div>
-			<Fold count={tank.extra.length} title="More about this tank">
-				<div className="grid gap-4 sm:grid-cols-2">
-					<TextField
-						hint="What the map's own logic calls it."
-						label="Name"
-						onChange={(name) => set({ name })}
-						value={tank.name}
-					/>
-					<NumberField
-						blank="Default"
-						hint="1 is the final wave's tank."
-						label="Skin"
-						onChange={(skin) => set({ skin })}
-						value={tank.skin}
-					/>
-				</div>
-				<KvField
-					hint="OnKilledOutput, OnBombDroppedOutput and rafmod's tank keys."
-					label="Other keys"
-					nodes={tank.extra}
-					onChange={(extra) => set({ extra })}
-				/>
-			</Fold>
-		</div>
-	);
-}
-
-/** One robot or tank: its picture, a button to swap it, its settings. */
-function SingleFields({
-	allowTank,
+/** One robot or tank: how it looks now, a button to swap it, its settings. */
+export function SingleFields({
 	onChange,
 	robot,
+	sends,
 }: {
-	allowTank: boolean;
 	onChange: (robot: Single) => void;
 	robot: Single;
+	sends: Sends;
 }) {
 	const { templates } = useMissionScene();
-	const [picking, setPicking] = useState(false);
-	const face = faceOf(robot, templates);
+	const swap = (
+		<SwapButton
+			onPick={(pick) => onChange(swapRobot(robot, pick, templates))}
+			sends={sends}
+		/>
+	);
 	return (
-		<div className="grid min-w-0 gap-5">
-			<div className="flex flex-wrap items-center gap-3">
-				<RobotIcon face={face} size="lg" />
-				<span className="min-w-0 flex-1 truncate font-semibold">
-					{face.label}
-				</span>
-				<Button
-					className={TOUCH_ROW}
-					onClick={() => setPicking(true)}
-					variant="outline"
-				>
-					<RefreshCwIcon data-icon="inline-start" />
-					{allowTank ? "Change robot or tank" : "Change robot"}
-				</Button>
+		<div className="@container min-w-0">
+			<div className="grid min-w-0 @3xl:grid-cols-[minmax(0,1fr)_13rem] @3xl:items-start gap-5">
+				{robot.kind === "bot" ? (
+					<>
+						<BotPreview action={swap} bot={robot} />
+						<BotFields bot={robot} onChange={onChange} />
+					</>
+				) : (
+					<>
+						<TankPreview action={swap} tank={robot} />
+						<TankFields onChange={onChange} tank={robot} />
+					</>
+				)}
 			</div>
-			{robot.kind === "bot" ? (
-				<BotFields bot={robot} onChange={onChange} />
-			) : (
-				<TankFields onChange={onChange} tank={robot} />
-			)}
-			<RobotGridDialog
-				allowTank={allowTank}
-				onOpenChange={setPicking}
-				onPick={(pick) => onChange(swapRobot(robot, pick, templates))}
-				open={picking}
-				title="Change to"
-			/>
 		</div>
 	);
 }
 
-/** The robots of a group as icons, and the open one's settings. */
+const isSetting = (node: KvNode) => readSpawner(node) === null;
+
+/** What a group sends as icons, the open one's settings, and its own. */
 function GroupFields({
 	allowTank,
 	onChange,
 	raw,
 }: {
 	allowTank: boolean;
-	onChange: (raw: RawSpawner) => void;
+	onChange: (spawner: Spawner) => void;
 	raw: RawSpawner;
 }) {
 	const { templates } = useMissionScene();
 	const [at, setAt] = useState<number | null>(null);
-	const [adding, setAdding] = useState(false);
-	const members = membersOf(raw);
-	const open = members.find((member) => member.at === at) ?? members[0];
-	const add = (robot: Single) => {
-		const next = addMember(raw, robot);
+	const parts = partsOf(raw);
+	const open = parts.find((part) => part.at === at) ?? parts[0];
+	const block = blockOf(raw);
+	const picks = otherPicks(block, allowTank);
+	const nodes = nodesOf(raw.node);
+	const add = (added: readonly KvNode[]) => {
+		const next = addNodes(raw, added);
 		onChange(next);
-		setAt(membersOf(next).at(-1)?.at ?? null);
+		setAt(partsOf(next).at(-1)?.at ?? null);
 	};
-	const label = open ? faceOf(open.robot, templates).label : "";
+	const labelOf = (robot: Spawner) =>
+		robot.kind === "raw" ? groupLabel(robot) : faceOf(robot, templates).label;
+	const label = open ? labelOf(open.robot) : "";
 	return (
 		<div className="grid min-w-0 gap-5">
 			<div className="flex flex-wrap items-center gap-1.5">
-				{members.map((member) => {
-					const face = faceOf(member.robot, templates);
-					const on = member.at === open?.at;
-					return (
-						<button
-							aria-label={face.label}
-							aria-pressed={on}
-							className={cn(
-								"rounded-xl p-1 transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring",
-								on ? "bg-brand/40" : "hover:bg-tint-strong"
-							)}
-							key={member.robot.id}
-							onClick={() => setAt(member.at)}
-							title={face.label}
-							type="button"
-						>
-							<RobotIcon face={face} size="lg" />
-						</button>
-					);
-				})}
-				<Button
+				{parts.map((part) => (
+					<PartButton
+						key={part.robot.id}
+						label={labelOf(part.robot)}
+						on={part.at === open?.at}
+						onClick={() => setAt(part.at)}
+						robot={part.robot}
+					/>
+				))}
+				<PickButton
 					className="h-14 rounded-xl"
-					onClick={() => setAdding(true)}
-					variant="outline"
-				>
-					<PlusIcon data-icon="inline-start" />
-					Add
-				</Button>
+					icon={<PlusIcon data-icon="inline-start" />}
+					label="Add"
+					onPick={(robot) => add(spawnerNodes(robot))}
+					sends={{
+						allowTank,
+						others: { onPick: (pick) => add([pick.start()]), picks },
+					}}
+					title="Add to the group"
+				/>
 				{open ? (
 					<span className="ml-auto flex items-center gap-0.5">
 						<Button
@@ -243,59 +191,55 @@ function GroupFields({
 				) : null}
 			</div>
 			{open ? (
-				<SingleFields
-					allowTank={allowTank}
+				<OneSpawner
 					key={open.robot.id}
+					nested
 					onChange={(robot) => onChange(setMember(raw, open.at, robot))}
-					robot={open.robot}
+					sends={{
+						allowTank,
+						others: {
+							onPick: (pick) =>
+								onChange(putNodes(raw, open.at, [pick.start()])),
+							picks,
+						},
+					}}
+					spawner={open.robot}
 				/>
 			) : null}
-			<RobotGridDialog
-				allowTank={allowTank}
-				onOpenChange={setAdding}
-				onPick={add}
-				open={adding}
-				title="Add to the group"
-			/>
-		</div>
-	);
-}
-
-function RawField({
-	onChange,
-	raw,
-}: {
-	onChange: (spawner: Spawner | null) => void;
-	raw: RawSpawner;
-}) {
-	return (
-		<KvField
-			hint="The whole block as the .pop file has it."
-			label={groupLabel(raw)}
-			nodes={[raw.node]}
-			onChange={([node]) => onChange(node ? { ...raw, node } : null)}
-			rows={8}
-		/>
-	);
-}
-
-/** A block the editor shows as pictures and changes as text. */
-function OtherFields({
-	onChange,
-	raw,
-}: {
-	onChange: (spawner: Spawner | null) => void;
-	raw: RawSpawner;
-}) {
-	const { templates } = useMissionScene();
-	const [face] = facesOf(raw, templates);
-	return (
-		<div className="grid gap-3">
-			<div className="flex items-center gap-3">
-				{face ? <RobotIcon face={face} size="lg" /> : null}
-				<span className="font-semibold">{groupLabel(raw)}</span>
-			</div>
-			<RawField onChange={onChange} raw={raw} />
+			<section className="grid gap-2">
+				<FieldLabel
+					group="players"
+					hint="What holds for the whole group."
+					label="Group settings"
+				/>
+				<KeyFields
+					block={block}
+					nodes={nodes.filter(isSetting)}
+					onChange={(next) =>
+						onChange({
+							...raw,
+							node: {
+								...raw.node,
+								value: replaceMatching(nodes, isSetting, next),
+							},
+						})
+					}
+				/>
+			</section>
+			<Fold title="Group as text">
+				<KvField
+					hint="The whole block as the .pop file has it."
+					label={groupLabel(raw)}
+					nodes={[raw.node]}
+					onChange={([node]) => {
+						const typed = node && readSpawner(node);
+						if (typed) {
+							onChange({ ...typed, id: raw.id });
+						}
+					}}
+					rows={8}
+				/>
+			</Fold>
 		</div>
 	);
 }
@@ -325,45 +269,36 @@ function sendAs(spawner: Spawner, mode: SendMode): Spawner {
 		: regroup(spawner, mode);
 }
 
-export function SpawnerFields({
-	allowTank,
+/** The settings of one spawner; a robot in a group has no way of its own. */
+function OneSpawner({
+	nested = false,
 	onChange,
+	sends,
 	spawner,
 }: {
-	allowTank: boolean;
-	onChange: (spawner: Spawner | null) => void;
-	spawner: Spawner | null;
+	nested?: boolean;
+	onChange: (spawner: Spawner) => void;
+	sends: Sends;
+	spawner: Spawner;
 }) {
-	const [picking, setPicking] = useState(false);
-	if (!spawner) {
+	if (spawner.kind === "raw" && !isGroup(spawner)) {
 		return (
-			<div>
-				<Button
-					className={TOUCH_ROW}
-					onClick={() => setPicking(true)}
-					variant="outline"
-				>
-					<PlusIcon data-icon="inline-start" />
-					Pick a robot
-				</Button>
-				<RobotGridDialog
-					allowTank={allowTank}
-					onOpenChange={setPicking}
-					onPick={onChange}
-					open={picking}
-					title="Pick a robot"
-				/>
-			</div>
+			<BlockFields
+				block={blockOf(spawner)}
+				label={groupLabel(spawner)}
+				node={spawner.node}
+				onChange={(node) => onChange({ ...spawner, node })}
+				onPick={onChange}
+				sends={sends}
+			/>
 		);
 	}
-	if (spawner.kind === "raw" && !isGroup(spawner)) {
-		return <OtherFields onChange={onChange} raw={spawner} />;
-	}
-	const mode = modeOf(spawner);
+	const mode = nested && spawner.kind !== "raw" ? null : modeOf(spawner);
 	return (
 		<div className="grid min-w-0 gap-5">
 			{mode ? (
 				<ChoiceField
+					group="spawn"
 					label="What comes"
 					onChange={(next) => onChange(sendAs(spawner, next))}
 					options={modeOptions(modesFor(spawner))}
@@ -371,22 +306,90 @@ export function SpawnerFields({
 				/>
 			) : null}
 			{spawner.kind === "raw" ? (
-				<>
-					<GroupFields
-						allowTank={allowTank}
-						onChange={onChange}
-						raw={spawner}
-					/>
-					<Fold title="Group as text">
-						<RawField onChange={onChange} raw={spawner} />
-					</Fold>
-				</>
-			) : (
-				<SingleFields
-					allowTank={allowTank}
+				<GroupFields
+					allowTank={sends.allowTank}
 					onChange={onChange}
-					robot={spawner}
+					raw={spawner}
 				/>
+			) : (
+				<SingleFields onChange={onChange} robot={spawner} sends={sends} />
+			)}
+		</div>
+	);
+}
+
+export function SpawnerFields({
+	allowTank,
+	block,
+	extra,
+	onChange,
+	spawner,
+}: {
+	allowTank: boolean;
+	/** The block it stands in, as the key list names it. */
+	block: string;
+	/** The other keys of that block; some of them send something too. */
+	extra: readonly KvNode[];
+	onChange: (patch: { extra?: KvNode[]; spawner?: Spawner | null }) => void;
+	spawner: Spawner | null;
+}) {
+	const picks = otherPicks(block, allowTank);
+	const sent = extra.flatMap((node, at) => {
+		const info = otherInfo(block, node);
+		return info ? [{ at, info, node }] : [];
+	});
+	const without = (at: number) => extra.filter((_, i) => i !== at);
+	const put = (at: number, next: KvNode) =>
+		extra.map((node, i) => (i === at ? next : node));
+	/** In the place of the robot, or of the other key at `at`. */
+	const sendOther = (pick: OtherPick, at: number | null) => {
+		const node = pick.start();
+		const gun = readSpawner(node);
+		if (gun) {
+			onChange(
+				at === null ? { spawner: gun } : { extra: without(at), spawner: gun }
+			);
+		} else if (at === null) {
+			onChange({ extra: [...extra, node], spawner: null });
+		} else {
+			onChange({ extra: put(at, node) });
+		}
+	};
+	const sendsAt = (at: number | null): Sends => ({
+		allowTank,
+		others: { onPick: (pick) => sendOther(pick, at), picks },
+	});
+	return (
+		<div className="grid min-w-0 gap-5">
+			{sent.map(({ at, info, node }) => (
+				<BlockFields
+					block={info.block ?? ""}
+					key={`${at}-${info.key}`}
+					label={info.label}
+					node={node}
+					onChange={(next) => onChange({ extra: put(at, next) })}
+					onPick={(robot) => onChange({ extra: without(at), spawner: robot })}
+					rafmod={info.rafmod}
+					sends={sendsAt(at)}
+				/>
+			))}
+			{spawner ? (
+				<OneSpawner
+					onChange={(next) => onChange({ spawner: next })}
+					sends={sendsAt(null)}
+					spawner={spawner}
+				/>
+			) : null}
+			{spawner || sent.length > 0 ? null : (
+				<div>
+					<PickButton
+						icon={<PlusIcon data-icon="inline-start" />}
+						label="Pick what comes"
+						onPick={(robot) => onChange({ spawner: robot })}
+						sends={sendsAt(null)}
+						title="Pick what comes"
+					/>
+				</div>
 			)}
 		</div>
 	);

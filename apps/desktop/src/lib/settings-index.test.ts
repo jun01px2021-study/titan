@@ -45,7 +45,7 @@ describe("settings search", () => {
 	});
 
 	test("Idle mode is found by what players call it", () => {
-		for (const query of ["idle", "afk", "textmode", "text-only", "drops"]) {
+		for (const query of ["idle", "afk", "minimized", "background"]) {
 			expect(keysOf(query)).toContain("idle-mode");
 		}
 	});

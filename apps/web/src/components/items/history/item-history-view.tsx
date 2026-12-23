@@ -12,6 +12,7 @@ import {
 	ITEM_DESCRIPTION_CLASS,
 	itemDescriptionText,
 } from "@/lib/item-description";
+import { ItemDetailsBlock } from "../item-details";
 import { ITEMS_KEY } from "../query-keys";
 import { ShareHistoryButton } from "../share/share-history";
 import { HistoryTimeline } from "./history-timeline";
@@ -53,6 +54,20 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 				</div>
 			</div>
 			<ItemPapers history={initial} />
+			{initial.details && initial.details.uses.length > 0 ? (
+				<section
+					aria-labelledby="item-details-title"
+					className="space-y-3 rounded-3xl bg-card p-4 sm:p-6"
+				>
+					<h2
+						className="font-display font-extrabold text-2xl uppercase leading-none"
+						id="item-details-title"
+					>
+						Details
+					</h2>
+					<ItemDetailsBlock details={initial.details} place="page" />
+				</section>
+			) : null}
 			{initial.item.description ? (
 				<p
 					className={`${ITEM_DESCRIPTION_CLASS} max-w-prose px-1 text-muted-foreground text-sm`}

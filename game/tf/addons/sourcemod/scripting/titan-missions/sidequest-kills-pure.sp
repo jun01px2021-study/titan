@@ -11,6 +11,8 @@
 #define SQ_CUSTOM_HEADSHOT_DECAPITATION 51
 #define SQ_DEATH_FEIGN 32 // TF_DEATHFLAG_DEADRINGER: a Spy's fake death
 
+#define SQ_KILLS_RESULT_LEN 64 // how it was won, "the BLU King fell"
+
 // Merasmus' wager: the challenge called at the start.
 #define SQ_WAGER_MELEE 0
 #define SQ_WAGER_HEADSHOT 1
@@ -28,10 +30,11 @@
 stock char g_sSqWagerNames[SQ_WAGER_COUNT][] = { "melee kills", "headshots", "airshots" };
 stock char g_sSqWagerCalls[SQ_WAGER_COUNT][] = { "MELEE ONLY", "HEADSHOTS ONLY", "AIRSHOTS ONLY" };
 
-/** A kill race: RED and BLU score kills of a kind (or hunt one player); kinds 16 to 19. */
+/** A kind sidequest-kills.sp runs: the kill races (kinds 16 to 19, target elimination), and the quiz and the quick kinds, which one player wins too. */
 stock bool SideQuest_IsKillRace(int kind)
 {
-	return kind == SQ_KIND_WANTED || kind == SQ_KIND_KING || kind == SQ_KIND_WAGER || kind == SQ_KIND_PUMPKIN;
+	return kind == SQ_KIND_WANTED || kind == SQ_KIND_KING || kind == SQ_KIND_WAGER || kind == SQ_KIND_PUMPKIN
+		|| kind == SQ_KIND_TARGET || SideQuest_IsAskKind(kind);
 }
 
 /** A kill that counts for a race: by a player of the other team (RED or BLU), not a suicide. */

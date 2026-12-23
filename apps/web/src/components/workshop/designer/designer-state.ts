@@ -5,6 +5,7 @@
  */
 
 import { normalizeItemText } from "@hype/contracts/item-text-rules";
+import { parseTitleGradient } from "@hype/contracts/title-gradient";
 import {
 	type DesignerKind,
 	type DesignerKindId,
@@ -23,6 +24,12 @@ import {
 	textProblem,
 	textProblemText,
 } from "@hype/contracts/workshop-text";
+import {
+	titleItemName,
+	titleLook,
+	titleProblem,
+	titleProblemText,
+} from "@hype/contracts/workshop-titles";
 
 import type { PreviewValues } from "./design-preview";
 import { type CharColors, encodeTag } from "./tag-model";
@@ -34,7 +41,7 @@ export interface DesignState {
 	color: string;
 	dyeBlu: string;
 	dyeRed: string;
-	/** The item's name, as typed (a Name Tag is named by its text). */
+	/** The item's name, as typed (Name Tags and titles are named by their text). */
 	itemName: string;
 	kindId: DesignerKindId;
 	/** Item quality (the workshop's rarity). */
@@ -44,12 +51,15 @@ export interface DesignState {
 	/** Name Tag: the text without colour codes. */
 	tagText: string;
 	/**
-	 * The colour of the text kinds (6 hex digits): any colour that reads on
-	 * the game's chat box. Kept apart from `color`, the tag and dye colour.
+	 * The colour of the text kinds and a Building Title (6 hex digits): any
+	 * colour that reads on the game's chat box. Kept apart from `color`, the
+	 * tag and dye colour.
 	 */
 	textColor: string;
-	/** The line of each text kind, kept per kind. */
+	/** The line of each text kind and title, kept per kind. */
 	texts: Partial<Record<DesignerKindId, string>>;
+	/** Title: "RRGGBB" or a gradient spec (contracts/title-gradient). */
+	titleSpec: string;
 }
 
 /** Id of the editor panel: focus goes there when the design is not finished. */
@@ -69,30 +79,69 @@ export const INITIAL_DESIGN: DesignState = {
 	textColor: "4bdeff",
 	// A starting line per kind, so the preview shows something at once.
 	texts: {
+		"building-title": "Dispenser Here",
+		"chat-bubble": "Need a hand here!",
 		"dead-tag": "RIP",
+		"gravestone-message": "I had one job",
 		"join-message": "{name} kicked the door in",
 		"join-team-message": "{name} now fights for {team}",
 		"leave-message": "{name} has left the building",
 		"prefix-divider": "»",
 		"spectator-tag": "GHOST",
+		title: "Rocket Man",
 	},
+	titleSpec: "sweep 7 4BDEFF FFE27A",
 };
 
-/** The line of the current text kind. */
+/** The line of the current text kind or title. */
 export const lineOf = (state: DesignState): string =>
 	state.texts[state.kindId] ?? "";
 
-/** A Name Tag's text with its colour codes, or a text kind's line. */
+/** A Name Tag's text with its colour codes, a text kind's line or a title. */
 export function designText(state: DesignState, kind: DesignerKind): string {
 	if (kind.needs === "tag") {
 		return encodeTag(state.tagText, state.tagColors, state.color);
 	}
-	return kind.needs === "text" ? normalizeItemText(lineOf(state)) : "";
+	return kind.needs === "text" || kind.needs === "title"
+		? normalizeItemText(lineOf(state))
+		: "";
 }
 
-/** The one colour of the kind: the text colour for a text kind. */
-export const kindColor = (state: DesignState, kind: DesignerKind): string =>
-	kind.needs === "text" ? state.textColor : state.color;
+/** The gradient spec of a Title that has one, else "". */
+const kindGradient = (state: DesignState, kind: DesignerKind): string =>
+	kind.title?.gradient && parseTitleGradient(state.titleSpec)
+		? state.titleSpec
+		: "";
+
+/**
+ * The one colour of the kind: the text colour for a text kind and a Building
+ * Title, white for a callout of the game, a gradient's first colour.
+ */
+export function kindColor(state: DesignState, kind: DesignerKind): string {
+	if (kind.fixedColor) {
+		return kind.fixedColor;
+	}
+	if (kind.title?.gradient) {
+		const stops = parseTitleGradient(state.titleSpec)?.stops;
+		return (stops?.[0] ?? state.titleSpec).toLowerCase();
+	}
+	return kind.needs === "text" || kind.needs === "title"
+		? state.textColor
+		: state.color;
+}
+
+/**
+ * The colour the item's picture is painted in: one hex, `red,blu` for a Name
+ * Dye, or a Title's gradient spec. For a state's preview values and for a
+ * stored design.
+ */
+export const artColorOf = (
+	kind: DesignerKind,
+	v: Pick<PreviewValues, "color" | "dyeBlu" | "dyeRed" | "gradient">
+): string =>
+	kind.needs === "team-colors"
+		? `${v.dyeRed},${v.dyeBlu}`
+		: v.gradient || v.color;
 
 export const previewValues = (
 	state: DesignState,
@@ -101,6 +150,7 @@ export const previewValues = (
 	color: kindColor(state, kind),
 	dyeBlu: state.dyeBlu,
 	dyeRed: state.dyeRed,
+	gradient: kindGradient(state, kind),
 	tagAfterName: state.afterName,
 	tagText: designText(state, kind),
 });
@@ -111,13 +161,51 @@ export function suggestedName(state: DesignState, kind: DesignerKind): string {
 		return `${TAG_ITEM_PREFIX}${tagPlainText(designText(state, kind))}`.trim();
 	}
 	const line = lineOf(state).trim();
+	if (kind.needs === "title") {
+		return line ? titleItemName(kind, designText(state, kind)) : "";
+	}
 	return kind.needs === "text" && line ? `${kind.label}: ${line}` : "";
 }
 
+/** Name Tags and titles: the item is named by its own text. */
+export const namesItself = (kind: DesignerKind): boolean =>
+	kind.needs === "tag" || kind.needs === "title";
+
 /** The item's name: what was typed, else the suggestion. */
 export const itemNameOf = (state: DesignState, kind: DesignerKind): string =>
-	(kind.needs === "tag" ? "" : state.itemName.trim()) ||
+	(namesItself(kind) ? "" : state.itemName.trim()) ||
 	suggestedName(state, kind);
+
+/** The name on the item's card: a Name Tag and a title show only their text. */
+export function cardNameOf(state: DesignState, kind: DesignerKind): string {
+	if (kind.needs === "tag") {
+		return state.tagText;
+	}
+	return kind.needs === "title"
+		? designText(state, kind)
+		: itemNameOf(state, kind);
+}
+
+/** What is wrong with a title's colours, in plain words, or null. */
+export function titleColorProblem(
+	state: DesignState,
+	kind: DesignerKind
+): string | null {
+	const gradient = kindGradient(state, kind);
+	const look = titleLook(
+		kind,
+		gradient ? { gradient } : { color: kindColor(state, kind) }
+	);
+	if (look.problem === null) {
+		return null;
+	}
+	if (look.problem === "missing") {
+		return "Pick a colour first.";
+	}
+	return gradient
+		? "Pick brighter colours: one of these is too dark to read in the game."
+		: "Pick a brighter colour: this one is too dark to read in the game.";
+}
 
 /**
  * What is still wrong with the design, in plain words, or null when it can
@@ -133,12 +221,18 @@ export function designProblem(
 		const problem = tagProblem(text);
 		return problem ? TAG_PROBLEM_TEXT[problem] : null;
 	}
+	if (kind.needs === "title") {
+		const problem = titleProblem(kind, text);
+		return problem
+			? titleProblemText(kind, problem)
+			: titleColorProblem(state, kind);
+	}
 	if (kind.needs === "text") {
 		const problem = textProblem(kind, text);
 		if (problem) {
 			return textProblemText(kind, problem, text);
 		}
-		if (!textKindColor(state.textColor)) {
+		if (!textKindColor(kindColor(state, kind))) {
 			return "Pick a brighter colour: this one is too dark to read in game chat.";
 		}
 	}
@@ -148,7 +242,7 @@ export function designProblem(
 	return itemNameOf(state, kind) ? null : "Give the item a name.";
 }
 
-/** The store item's `function`, as staff will copy it (sounds: once uploaded). */
+/** The store item's `function` (sounds: once uploaded). */
 export const functionPreview = (
 	state: DesignState,
 	kind: DesignerKind
@@ -157,6 +251,7 @@ export const functionPreview = (
 		color: kindColor(state, kind),
 		dyeBlu: state.dyeBlu,
 		dyeRed: state.dyeRed,
+		gradient: kindGradient(state, kind),
 		text: designText(state, kind),
 	});
 
@@ -172,7 +267,15 @@ export function designInput(
 		input.tagText = designText(state, kind);
 		input.tagAfterName = state.afterName;
 	} else if (kind.needs === "text") {
-		input.color = state.textColor;
+		input.color = kindColor(state, kind);
+		input.tagText = designText(state, kind);
+	} else if (kind.needs === "title") {
+		const gradient = kindGradient(state, kind);
+		if (gradient) {
+			input.gradient = gradient;
+		} else {
+			input.color = kindColor(state, kind);
+		}
 		input.tagText = designText(state, kind);
 	} else if (kind.needs === "color") {
 		input.color = state.color;

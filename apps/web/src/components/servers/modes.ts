@@ -5,7 +5,7 @@
  * colour of a mode lives in servers.css (`[data-mode]`). Pure
  * (bun-tested in modes.test.ts).
  */
-import { mapCover, mapPicture } from "./map-pictures";
+import { mapCover } from "./map-pictures";
 import type { ServerView } from "./types";
 
 export type ModeKey =
@@ -19,6 +19,7 @@ export type ModeKey =
 	| "zombie"
 	| "payload"
 	| "koth"
+	| "idle"
 	| "chill"
 	| "classic";
 
@@ -83,10 +84,16 @@ export const MODES: readonly Mode[] = [
 	{ key: "payload", label: "Payload", prefixes: ["pl_", "plr_"], tags: [] },
 	{ key: "koth", label: "King of the Hill", prefixes: ["koth_"], tags: [] },
 	{
+		key: "idle",
+		label: "Idle",
+		prefixes: ["idle_", "achievement_idle"],
+		tags: ["idle"],
+	},
+	{
 		key: "chill",
 		label: "Chill zone",
-		prefixes: ["trade_", "idle_", "afk_", "achievement_idle"],
-		tags: ["afk", "chill", "trade", "idle"],
+		prefixes: ["trade_", "afk_"],
+		tags: ["afk", "chill", "trade"],
 	},
 	{ key: "classic", label: "Classic", prefixes: [], tags: [] },
 ];
@@ -95,6 +102,12 @@ const BY_KEY = new Map(MODES.map((m) => [m.key, m]));
 const CLASSIC = BY_KEY.get("classic") as Mode;
 
 export const modeByKey = (key: ModeKey): Mode => BY_KEY.get(key) ?? CLASSIC;
+
+/** The mode a map's name tells by its prefix, or null. */
+function modeOfMap(map: string | null | undefined): Mode | null {
+	const name = (map ?? "").toLowerCase();
+	return MODES.find((m) => m.prefixes.some((p) => name.startsWith(p))) ?? null;
+}
 
 /**
  * A server's mode: its tags first (staff set them), then the mission it runs
@@ -111,10 +124,7 @@ export function modeOf(server: Pick<ServerView, "tags" | "state">): Mode {
 	if (mission.includes("machineattacks")) {
 		return modeByKey("machineattacks");
 	}
-	const map = (server.state?.map ?? "").toLowerCase();
-	return (
-		MODES.find((m) => m.prefixes.some((p) => map.startsWith(p))) ?? CLASSIC
-	);
+	return modeOfMap(server.state?.map) ?? CLASSIC;
 }
 
 /** The cover of a mode: TF2 main menu art from the game files. */
@@ -136,19 +146,26 @@ export function thumbnailsByMap(
 const NO_THUMBNAILS: ReadonlyMap<string, string> = new Map();
 
 /**
+ * The picture of a map: its cover from the maps database, else the cover of
+ * the mode its name tells, else of `mode`. Never a menu collage (#1617).
+ */
+export const mapPictureUrl = (
+	covers: ReadonlyMap<string, string>,
+	map: string | null | undefined,
+	mode: ModeKey = "classic"
+): string => mapCover(covers, map) || modeCover(modeOfMap(map)?.key ?? mode);
+
+/**
  * A server's cover: its map's picture from the maps database (sent with the
- * server, or looked up in `covers`), else the site's stock picture of that
- * map (map-pictures.ts), else its mode's.
+ * server, or looked up in `covers`), else its mode's.
  */
 export function coverOf(
 	server: Pick<ServerView, "tags" | "state">,
 	covers: ReadonlyMap<string, string> = NO_THUMBNAILS
 ): string {
-	const map = server.state?.map;
 	return (
 		server.state?.mapCover ||
-		mapCover(covers, map) ||
-		mapPicture(map) ||
+		mapCover(covers, server.state?.map) ||
 		modeCover(modeOf(server).key)
 	);
 }

@@ -107,9 +107,9 @@ function OutgoingParcel({
 						</Button>
 						{outgoing.canUnwrap ? (
 							<ConfirmButton
+								busy={actions.unwrap.isPending}
 								confirmLabel="Take it back"
 								description="The items return to your inventory and you leave Secret Santa. You can join again with a new gift until joining closes."
-								disabled={actions.unwrap.isPending}
 								onConfirm={() =>
 									actions.unwrap.mutate(undefined, {
 										onSuccess: () =>

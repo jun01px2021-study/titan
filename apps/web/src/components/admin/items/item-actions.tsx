@@ -86,7 +86,8 @@ export function ItemActions({
 				title="Duplicate this item?"
 				trigger={
 					<Button
-						disabled={blocked || duplicate.isPending}
+						busy={duplicate.isPending}
+						disabled={blocked}
 						variant="secondary"
 					/>
 				}
@@ -102,7 +103,8 @@ export function ItemActions({
 					title={`Restore ${name}?`}
 					trigger={
 						<Button
-							disabled={blocked || toggle.isPending}
+							busy={toggle.isPending}
+							disabled={blocked}
 							variant="secondary"
 						/>
 					}
@@ -127,7 +129,8 @@ export function ItemActions({
 					title={`Retire ${name}?`}
 					trigger={
 						<Button
-							disabled={blocked || toggle.isPending}
+							busy={toggle.isPending}
+							disabled={blocked}
 							variant="secondary"
 						/>
 					}

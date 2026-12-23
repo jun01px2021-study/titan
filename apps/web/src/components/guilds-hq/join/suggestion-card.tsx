@@ -43,8 +43,8 @@ export function Suggestion({
 	});
 	let action: ReactNode = (
 		<Button
+			busy={join.isPending}
 			className="w-full"
-			disabled={join.isPending}
 			onClick={() => join.mutate()}
 		>
 			{open ? `Join ${guild.tag}` : `Ask to join ${guild.tag}`}

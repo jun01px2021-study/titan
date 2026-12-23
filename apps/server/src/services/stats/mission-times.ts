@@ -47,6 +47,9 @@ const MISSIONS = Object.entries(MVM_CHALLENGE_PACKS.ma.missions).map(
 	([id, { maps, name }]) => ({ id, maps, name })
 );
 
+/** For the site search. */
+export const MISSION_NAMES = MISSIONS.map(({ id, name }) => ({ id, name }));
+
 export const MISSION_TIME_IDS = MISSIONS.map((mission) => mission.id) as [
 	string,
 	...string[],

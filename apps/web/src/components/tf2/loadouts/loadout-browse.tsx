@@ -13,6 +13,10 @@ import { useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
+import {
+	RememberedList,
+	RememberedReset,
+} from "@/components/site/remembered-list";
 import { useMe } from "@/hooks/use-me";
 
 import { Choice } from "../choice";
@@ -21,6 +25,7 @@ import { CLASSES, classTitle } from "../classes";
 import { LoadoutCard } from "./loadout-card";
 import { LoadoutGrid, NoLoadouts } from "./loadout-grid";
 import { pageItems, useBrowseLoadouts, useSavedSlugs } from "./loadout-queries";
+import { BROWSE_HREF } from "./loadout-views";
 
 /* The phone's filter sheet is a chunk of its own, loaded on first open. */
 const FilterSheet = dynamic(
@@ -37,6 +42,12 @@ const SORTS: readonly { id: BrowseSort; name: string }[] = [
  * tablet up. */
 const CLASS_PILL = cn(CLASS_CHOICE, "px-3 sm:px-1");
 
+/** A path with its query, without a bare `?`. */
+const withQuery = (path: string, query: { toString: () => string }) => {
+	const text = query.toString();
+	return text ? `${path}?${text}` : path;
+};
+
 /** Rewrites one key of the address in place; an empty value drops it. */
 function writeParam(key: string, value: string) {
 	const query = new URLSearchParams(window.location.search);
@@ -45,7 +56,11 @@ function writeParam(key: string, value: string) {
 	} else {
 		query.delete(key);
 	}
-	window.history.replaceState(null, "", `?${query.toString()}`);
+	window.history.replaceState(
+		null,
+		"",
+		withQuery(window.location.pathname, query)
+	);
 }
 
 /** The class filter: a row of ten columns from tablet up, wrapping pills in the phone's sheet. */
@@ -100,6 +115,7 @@ function Filters({ cls, sort }: { cls: TfClass | null; sort: BrowseSort }) {
 						</Choice>
 					))}
 				</fieldset>
+				<RememberedReset />
 				<FiltersButton
 					active={cls ? 1 : 0}
 					className="ml-auto sm:hidden"
@@ -131,31 +147,33 @@ export function LoadoutBrowse() {
 	const query = useBrowseLoadouts({ cls, sort });
 	const savedSlugs = useSavedSlugs(Boolean(me));
 	const rows = pageItems(query.data);
-	const backTo = `/loadout?${params.toString()}`;
+	const backTo = withQuery(BROWSE_HREF, params);
 
 	return (
-		<div className="space-y-4">
-			<Filters cls={cls} sort={sort} />
-			<LoadoutGrid
-				card={(row) => (
-					<LoadoutCard
-						backTo={backTo}
-						row={row}
-						saved={savedSlugs.has(row.slug)}
-						viewerId={me?.user.id}
-					/>
-				)}
-				empty={
-					<NoLoadouts
-						title={
-							cls ? `No ${classTitle(cls)} loadouts yet` : "No loadouts yet"
-						}
-					/>
-				}
-				errorTitle="Couldn't load the loadouts"
-				query={query}
-				rows={rows}
-			/>
-		</div>
+		<RememberedList choices="sort cls" className="block" name="loadouts">
+			<div className="space-y-4">
+				<Filters cls={cls} sort={sort} />
+				<LoadoutGrid
+					card={(row) => (
+						<LoadoutCard
+							backTo={backTo}
+							row={row}
+							saved={savedSlugs.has(row.slug)}
+							viewerId={me?.user.id}
+						/>
+					)}
+					empty={
+						<NoLoadouts
+							title={
+								cls ? `No ${classTitle(cls)} loadouts yet` : "No loadouts yet"
+							}
+						/>
+					}
+					errorTitle="Couldn't load the loadouts"
+					query={query}
+					rows={rows}
+				/>
+			</div>
+		</RememberedList>
 	);
 }

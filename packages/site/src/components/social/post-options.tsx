@@ -203,11 +203,14 @@ export function PostOptionsPanel<T extends string>({
  */
 export function PostOptionsButton<T extends string>({
 	audience,
+	inText = false,
 	onChange,
 	onOpenChange,
 	value,
 }: {
 	audience?: AudienceChoice<T> | null;
+	/** It stands under the text (#1552), in line with it, and always in words. */
+	inText?: boolean;
 	onChange: (next: ReplySettings) => void;
 	onOpenChange?: (open: boolean) => void;
 	value: ReplySettings;
@@ -224,6 +227,7 @@ export function PostOptionsButton<T extends string>({
 			aria-label={`Post options: ${SUMMARY[value.replyAudience]}`}
 			className={cn(
 				"rounded-full text-muted-foreground",
+				inText && "-ml-2.5",
 				limited && "text-foreground"
 			)}
 			data-testid="post-options"
@@ -233,7 +237,9 @@ export function PostOptionsButton<T extends string>({
 			variant="ghost"
 		>
 			<SlidersHorizontalIcon />
-			<span className="max-sm:sr-only">{SUMMARY[value.replyAudience]}</span>
+			<span className={inText ? undefined : "max-sm:sr-only"}>
+				{SUMMARY[value.replyAudience]}
+			</span>
 		</Button>
 	);
 	const panel = (
@@ -253,7 +259,7 @@ export function PostOptionsButton<T extends string>({
 		<Popover onOpenChange={toggle} open={open}>
 			<PopoverTrigger render={trigger} />
 			<PopoverContent
-				align="end"
+				align={inText ? "start" : "end"}
 				aria-label="Post options"
 				className="w-80 gap-0 p-1.5"
 				data-testid="post-options-panel"
@@ -273,18 +279,31 @@ export function PostOptionsDialog({
 	post,
 	open,
 	onOpenChange,
+	onSaved,
 }: {
 	post: FeedPost;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	onSaved?: (options: PostOptionsResponse["options"]) => void;
 }) {
 	const mobile = useIsMobile();
 	const queryClient = useQueryClient();
+	const approveReplies = post.approveReplies ?? false;
+	const replyAudience = post.replyAudience ?? "anyone";
+	const only = post.guild?.only ?? null;
 	const [value, setValue] = useState<ReplySettings>({
-		approveReplies: post.approveReplies ?? false,
-		replyAudience: post.replyAudience ?? "anyone",
+		approveReplies,
+		replyAudience,
 	});
-	const [guildOnly, setGuildOnly] = useState(post.guild?.only ?? null);
+	const [guildOnly, setGuildOnly] = useState(only);
+	// Changed in the edit dialog meanwhile (#1574): start from there.
+	const sent = `${approveReplies} ${replyAudience} ${only}`;
+	const [seen, setSeen] = useState(sent);
+	if (seen !== sent) {
+		setSeen(sent);
+		setValue({ approveReplies, replyAudience });
+		setGuildOnly(only);
+	}
 	const save = useMutation({
 		mutationFn: (body: Partial<ReplySettings> & { guildOnly?: boolean }) =>
 			api.patch<PostOptionsResponse>(
@@ -305,6 +324,7 @@ export function PostOptionsDialog({
 				replyAudience: options.replyAudience,
 			});
 			setGuildOnly(options.guildOnly);
+			onSaved?.(options);
 			toast.success("Post options saved");
 			// The thread's reply rules (comments.tsx `commentsKey`).
 			queryClient.invalidateQueries({

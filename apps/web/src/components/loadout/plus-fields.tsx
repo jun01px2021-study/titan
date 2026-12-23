@@ -189,7 +189,7 @@ export function PlusSaveBar({
 			<p className="text-destructive text-sm" role="alert">
 				{problem ? `Not saved. ${problem}` : null}
 			</p>
-			<Button disabled={disabled || saving} size="sm" type="submit">
+			<Button busy={saving} disabled={disabled} size="sm" type="submit">
 				{text}
 			</Button>
 		</div>

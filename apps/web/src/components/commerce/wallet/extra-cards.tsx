@@ -1,9 +1,7 @@
 "use client";
 
-import {
-	REWARD_TICKET_DEFAULTS,
-	type RewardTicketSummary,
-} from "@hype/contracts/reward-tickets";
+import { REWARD_TICKET_DEFAULTS } from "@hype/contracts/reward-ticket-limits";
+import type { RewardTicketSummary } from "@hype/contracts/reward-tickets";
 import type { ProfileActivity } from "@hype/contracts/social";
 import { useQuery } from "@tanstack/react-query";
 import { SparklesIcon, TicketIcon } from "lucide-react";

@@ -7,7 +7,10 @@ import {
 	SearchField,
 	SortSelect,
 } from "@/components/admin/kit/controls";
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import {
+	IN_PLACE,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { SimpleSelect } from "@/components/admin/simple-select";
 
 import {
@@ -26,7 +29,7 @@ const PAYMENT_DEFAULTS = { pq: "", psort: "newest", refund: "", source: "all" };
 
 /** The orders tab's search, status and order, from the address bar. */
 export function useOrdersView() {
-	const [raw, set] = useUrlFilters(ORDER_DEFAULTS);
+	const [raw, set] = useUrlFilters(ORDER_DEFAULTS, IN_PLACE);
 	const view = {
 		filter: oneOf(ORDER_FILTERS, raw.status),
 		q: raw.q,
@@ -37,7 +40,7 @@ export function useOrdersView() {
 
 /** The payments tab's search, source, refund flag and order. */
 export function usePaymentsView() {
-	const [raw, set] = useUrlFilters(PAYMENT_DEFAULTS);
+	const [raw, set] = useUrlFilters(PAYMENT_DEFAULTS, IN_PLACE);
 	const view = {
 		q: raw.pq,
 		refund: oneOf(REFUND_FILTERS, raw.refund),

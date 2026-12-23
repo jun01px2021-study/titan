@@ -2,6 +2,7 @@
 // role's name only in the tooltip: on hover with a mouse, on a tap on a touch
 // screen. The owner shows the Admin mark. Browser mock, as in desktop.spec.ts.
 // SHOTS_DIR saves screenshots for the issue.
+import { PLUS_HEART } from "@hype/contracts/role-marks";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
@@ -44,7 +45,7 @@ test.describe("role marks", () => {
 				await expect(symbol).toBeVisible();
 				await expect(symbol).toHaveAttribute("aria-label", name);
 				// No visible label next to the name: the symbol only.
-				await expect(symbol).toHaveText("");
+				await expect(symbol).toHaveText(kind === "plus" ? PLUS_HEART : "");
 				await symbol.hover();
 				await expect(tip(page)).toHaveText(name);
 				if (shots) {

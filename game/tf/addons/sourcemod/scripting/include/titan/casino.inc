@@ -1,5 +1,5 @@
-// Shared stocks of the casino domain plugins (titan-casino, titan-bounty,
-// titan-minigames). Stocks only: no natives, no forwards, no state. Owned by
+// Shared stocks of the casino domain plugins (titan-casino, titan-bounty).
+// Stocks only: no natives, no forwards, no state. Owned by
 // the casino domain (docs/game/ARCHITECTURE.md §15.2).
 #if defined _titan_casino_included
  #endinput

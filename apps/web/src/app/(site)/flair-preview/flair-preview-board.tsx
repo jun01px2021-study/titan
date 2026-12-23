@@ -20,6 +20,7 @@ import {
 } from "@/components/chat/author";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { UserChip } from "@/components/core/user-chip";
+import { FlairPreview } from "@/components/flair/flair-preview";
 import { FlairSettingsView } from "@/components/flair/flair-settings";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
@@ -108,7 +109,19 @@ function WornStandIn({ className, slot }: { className: string; slot: number }) {
 function ItemCard({ item, owner }: { item: FlairItem; owner: Sample }) {
 	const loadout: FlairLoadout = { [item.kind]: item.id };
 	let body: ReactNode;
-	if (item.kind === "banner" || item.kind === "effect") {
+	if (item.kind === "theme") {
+		body = (
+			<FlairPreview
+				loadout={loadout}
+				self={{
+					avatar: "",
+					name: owner.name,
+					nameColor: owner.nameColor,
+					steamId: owner.steamId,
+				}}
+			/>
+		);
+	} else if (item.kind === "banner" || item.kind === "effect") {
 		body = (
 			<ProfileBanner
 				className="h-20 rounded-lg md:h-24"

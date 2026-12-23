@@ -100,7 +100,11 @@ export function AdminNavGroup({
 				head={false}
 				href={href}
 				isOpen={(page) => page === activeHref}
-				items={group.items.map((i) => ({ href: i.href, title: i.title }))}
+				items={group.items.map(({ href: page, icon, title }) => ({
+					href: page,
+					icon,
+					title,
+				}))}
 				onToggle={toggle.set}
 				title={group.title}
 			>

@@ -42,10 +42,10 @@ function useGiftWrapAction(
 		mutationFn: () =>
 			api.post<GiftWrapResult>(`/api/inventory/items/${id}/${kind}`),
 		onError: toastError,
-		onSuccess: async ({ message }) => {
+		onSuccess: ({ message }) => {
 			toast.success(message);
-			await invalidate();
 			onDone();
+			invalidate();
 		},
 	});
 }
@@ -133,7 +133,7 @@ function PresentActions({
 					</>
 				) : (
 					<Button
-						disabled={unwrap.isPending}
+						busy={unwrap.isPending}
 						onClick={() => unwrap.mutate()}
 						size="sm"
 					>

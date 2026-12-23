@@ -59,14 +59,10 @@ describe("ledgerHref", () => {
 				facts({ openBuyOrders: new Set(open ? [id] : []) }),
 				"self"
 			);
-		expect(at("market.buyorder.place", true)).toBe("/market/orders?view=open");
-		expect(at("market.buyorder.place", false)).toBe(
-			"/market/orders?view=closed"
-		);
-		expect(at("market.buyorder.fill", false)).toBe("/market/orders?view=sold");
-		expect(at("market.buyorder.cancel", false)).toBe(
-			"/market/orders?view=closed"
-		);
+		expect(at("market.buyorder.place", true)).toBe("/market/orders");
+		expect(at("market.buyorder.place", false)).toBe("/market/orders/closed");
+		expect(at("market.buyorder.fill", false)).toBe("/market/orders/sold");
+		expect(at("market.buyorder.cancel", false)).toBe("/market/orders/closed");
 	});
 
 	test("items, listings and votes link to their public pages", () => {

@@ -21,6 +21,11 @@ import { logStaffAction, type StaffActor } from "../admin/logs";
 import { newlyMentionedUserIds } from "../core/mention-links";
 import { blockersAmong } from "../social/block-checks";
 import { assertItemsShareable } from "../social/item-share";
+import {
+	renameThing,
+	shareThings,
+	withdrawThing,
+} from "../social/moment-events-site";
 import { recordRevision } from "../social/revisions";
 import { assertNotArchived } from "./archive";
 import { authorOf, loadAuthors } from "./authors";
@@ -145,6 +150,8 @@ export async function createThread(
 			refId: String(threadId),
 			session,
 		});
+		const about = { id: String(threadId), name: input.title };
+		await shareThings("thread_new", userId, [about], { session });
 		return { id: String(threadId), reward };
 	});
 	const authorName = authorOf(await loadAuthors([userId]), userId).name;
@@ -280,6 +287,10 @@ export async function editThread(
 				{ session }
 			);
 		}
+		if (input.title !== thread.title) {
+			const about = { id: String(thread._id), name: input.title };
+			await renameThing("thread_new", thread.authorId, about, session);
+		}
 	});
 	if (!own && staff) {
 		await logStaffAction(staff, `edited forum thread ${String(thread._id)}`);
@@ -366,6 +377,8 @@ export async function deleteThread(
 		if (res.modifiedCount !== 1) {
 			throw threadNotFound();
 		}
+		const id = String(thread._id);
+		await withdrawThing("thread_new", thread.authorId, id, session);
 		if (byStaff) {
 			await logStaffAction(
 				staff ?? { id: viewer.id, name: viewer.id, steamId: viewer.steamId },

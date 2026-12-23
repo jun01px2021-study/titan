@@ -88,6 +88,7 @@ describe("frontLegend and nextLegend", () => {
 });
 
 interface Row {
+	beatenAt: string | null;
 	slot: number;
 	status: "asleep" | "awake" | "beaten" | "escaped";
 }
@@ -95,6 +96,7 @@ interface Row {
 describe("targetLegend (#871)", () => {
 	const seven = (over: Record<number, Row["status"]> = {}): Row[] =>
 		[1, 2, 3, 4, 5, 6, 7].map((slot) => ({
+			beatenAt: over[slot] === "beaten" ? "2026-12-22T20:54:58.000Z" : null,
 			slot,
 			status: over[slot] ?? "awake",
 		}));
@@ -110,17 +112,21 @@ describe("targetLegend (#871)", () => {
 		);
 	});
 
-	test("a defeated legend's turn has no target; the next turn has one", () => {
+	test("a defeated legend has no turn: every moment has a target (#1614)", () => {
 		const roster = seven({ 3: "beaten" });
-		expect(targetLegend(roster, new Date("2026-12-19T09:50:00Z"))).toBeNull();
-		expect(targetLegend(roster, new Date("2026-12-19T10:20:00Z"))?.slot).toBe(
-			4
+		const start = Date.parse("2026-12-25T00:00:00Z");
+		const slots = Array.from(
+			{ length: 24 },
+			(_, h) => targetLegend(roster, new Date(start + h * 3_600_000))?.slot
 		);
+		expect([...new Set(slots)]).toEqual([1, 2, 4, 5, 6, 7]);
+		const rotation = legendRotationAt(new Date(start), roster);
+		expect(rotation.today.map((t) => t.slot)).toEqual([1, 2, 4, 5, 6, 7]);
 	});
 
 	test("the API's rotation matches the target", () => {
 		const at = new Date("2026-12-20T13:00:00Z");
-		const rotation = legendRotationAt(at);
+		const rotation = legendRotationAt(at, seven());
 		expect(rotation.reversed).toBe(true);
 		expect(rotation.today.map((t) => t.numeral)).toEqual([
 			"VII",

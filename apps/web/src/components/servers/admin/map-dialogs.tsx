@@ -143,7 +143,7 @@ export function AddMapsDialog({
 						>
 							Cancel
 						</Button>
-						<Button disabled={add.isPending} type="submit">
+						<Button busy={add.isPending} type="submit">
 							{ready > 0 ? `Add ${countLabel(ready, "map")}` : "Add maps"}
 						</Button>
 					</DialogFooter>
@@ -275,7 +275,7 @@ export function EditMapDialog({
 						>
 							Cancel
 						</Button>
-						<Button disabled={save.isPending} type="submit">
+						<Button busy={save.isPending} type="submit">
 							Save map
 						</Button>
 					</DialogFooter>

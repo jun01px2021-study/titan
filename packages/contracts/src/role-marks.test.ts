@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	PLUS_HEART,
 	ROLE_MARKS,
 	type RoleMarkKind,
 	roleMarkChatColor,
 	roleMarkFor,
 	roleMarkOf,
+	roleMarksFor,
 	staffBadgeLabel,
 } from "./role-marks";
 
@@ -42,6 +44,13 @@ describe("role marks", () => {
 		expect(roleMarkFor(null, false)).toBeNull();
 	});
 
+	test("an account's own menu shows every mark: the star, then the heart", () => {
+		expect(roleMarksFor("root", true)).toEqual(["admin", "plus"]);
+		expect(roleMarksFor("mod", false)).toEqual(["mod"]);
+		expect(roleMarksFor("user", true)).toEqual(["plus"]);
+		expect(roleMarksFor("user", false)).toEqual([]);
+	});
+
 	test("no mark is called Chief Admin", () => {
 		for (const mark of Object.values(ROLE_MARKS)) {
 			expect(mark.label).not.toContain("Chief");
@@ -67,6 +76,12 @@ describe("role marks", () => {
 			expect(roleMarkChatColor(kind)).toMatch(SIX_DIGIT_HEX);
 		}
 		expect(roleMarkChatColor("plus")).toBe("EF4293");
+	});
+
+	test("the Titan+ heart is the text heart, never the emoji (#1502)", () => {
+		expect([...PLUS_HEART].map((c) => c.codePointAt(0))).toEqual([
+			0x26_65, 0xfe_0e,
+		]);
 	});
 
 	test("the Contributor mark is no star, so it never reads as staff (#1342)", () => {

@@ -55,7 +55,7 @@ export function RsvpButtons({
 	signedIn: boolean;
 }) {
 	const router = useRouter();
-	const [current, setCurrent] = useState(initial);
+	const [saved, setSaved] = useState(initial);
 	const mutation = useMutation({
 		mutationFn: (response: RsvpResponse | null) =>
 			api.put<{ response: RsvpResponse | null }>(
@@ -65,7 +65,7 @@ export function RsvpButtons({
 		onError: (error) =>
 			toast.error(error instanceof ApiError ? error.message : "Failed to save"),
 		onSuccess: (res) => {
-			setCurrent(res.response);
+			setSaved(res.response);
 			toast.success(
 				res.response ? RSVP_LABELS[res.response] : "Response removed"
 			);
@@ -73,6 +73,8 @@ export function RsvpButtons({
 		},
 	});
 	const busy = mutation.isPending;
+	// The answer shows on the tap, and goes back when it fails (#1533).
+	const current = mutation.isPending ? mutation.variables : saved;
 
 	if (!signedIn) {
 		return (
@@ -97,8 +99,8 @@ export function RsvpButtons({
 		return (
 			<div className="space-y-2">
 				<Button
+					busy={busy}
 					className="h-11 w-full text-base"
-					disabled={busy}
 					onClick={() => mutation.mutate("yes")}
 					variant="plus"
 				>
@@ -107,7 +109,7 @@ export function RsvpButtons({
 				<div className="grid grid-cols-2 gap-2">
 					{(["maybe", "no"] as const).map((value) => (
 						<Button
-							disabled={busy}
+							busy={busy}
 							key={value}
 							onClick={() => mutation.mutate(value)}
 							size="sm"
@@ -142,7 +144,7 @@ export function RsvpButtons({
 			<div className="flex flex-wrap gap-2">
 				{ORDER.filter((v) => v !== current).map((value) => (
 					<Button
-						disabled={busy}
+						busy={busy}
 						key={value}
 						onClick={() => mutation.mutate(value)}
 						size="sm"
@@ -152,7 +154,7 @@ export function RsvpButtons({
 					</Button>
 				))}
 				<Button
-					disabled={busy}
+					busy={busy}
 					onClick={() => mutation.mutate(null)}
 					size="sm"
 					variant="ghost"

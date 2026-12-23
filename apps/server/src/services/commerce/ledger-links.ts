@@ -57,8 +57,8 @@ const OWN_PAGES: Record<string, string> = {
 	PolarOrder: "/billing",
 	Safe: "/arcade/breakthesafe/history",
 	SupplyOrder: "/supply/orders",
-	TradeOffer: "/trading?view=history",
-	WardrobeUnlock: "/wardrobe",
+	TradeOffer: "/trading/history",
+	WardrobeUnlock: "/loadout/cosmetics",
 };
 
 /** Pages of the player's own activity, by the start of the reason. */
@@ -128,10 +128,11 @@ function publicHref(row: LedgerRow, facts: LinkFacts): string | null {
 	return null;
 }
 
-const BUY_ORDER_VIEW: Record<string, string> = {
-	"market.buyorder.cancel": "closed",
-	"market.buyorder.expire": "closed",
-	"market.buyorder.fill": "sold",
+/** The list of the player's Market orders an entry's order is on. */
+const BUY_ORDER_PAGE: Record<string, string> = {
+	"market.buyorder.cancel": "/market/orders/closed",
+	"market.buyorder.expire": "/market/orders/closed",
+	"market.buyorder.fill": "/market/orders/sold",
 };
 
 /** A page of the player's own activity for the entry, or null. */
@@ -142,8 +143,10 @@ function ownHref(row: LedgerRow, facts: LinkFacts): string | null {
 		return number ? `/orders?q=%23${number}` : "/orders";
 	}
 	if (row.refType === "MarketBuyOrder") {
-		const open = facts.openBuyOrders.has(ref) ? "open" : "closed";
-		return `/market/orders?view=${BUY_ORDER_VIEW[row.reason] ?? open}`;
+		const byState = facts.openBuyOrders.has(ref)
+			? "/market/orders"
+			: "/market/orders/closed";
+		return BUY_ORDER_PAGE[row.reason] ?? byState;
 	}
 	return OWN_PAGES[row.refType ?? ""] ?? startOf(OWN_REASONS, row.reason);
 }

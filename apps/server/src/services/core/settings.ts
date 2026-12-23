@@ -108,6 +108,8 @@ export const gameSettingsSchema = z
 		bunnyHop: z.boolean(),
 		// Hats on the player's buildings (#1494)
 		buildingHats: z.boolean(),
+		// A busier server is offered to an AFK player (#181)
+		afkServerOffer: z.boolean(),
 		// Teammates' voice commands in chat
 		voiceChat: z.boolean(),
 		// Center panel
@@ -171,9 +173,12 @@ export const gameSettingsSchema = z
 		// Say sounds heard, and their messages in chat (#1494)
 		saySounds: z.boolean(),
 		saySoundsChat: z.boolean(),
+		// TF2's own holiday music in spawn rooms (#162)
+		seasonalMusic: z.boolean(),
 		shortChatPrefix: z.boolean(),
 		// Side panel lines: the tracked list, 0 = own order, 1 = closest to complete first (#1419)
 		sidePanel: zeroTo(1),
+		skinWeapons: z.boolean(),
 		snow: z.boolean(),
 		spectators: zeroTo(2),
 		supplyFaucets: z.boolean(),
@@ -182,6 +187,8 @@ export const gameSettingsSchema = z
 		targetHudSpawn: z.boolean(),
 		thirdPerson: z.boolean(),
 		tips: z.boolean(),
+		// Trade ads in chat: seen, and one's own posted with Titan+ (#1372)
+		tradeAds: z.boolean(),
 		unreadNotifications: z.boolean(),
 		volume: z.number().int().min(0).max(100).multipleOf(10),
 		waveNotifications: z.boolean(),

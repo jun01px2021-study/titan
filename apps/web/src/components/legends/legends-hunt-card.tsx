@@ -77,11 +77,7 @@ function StageChip({ pick }: { pick: HuntCardPick }) {
 			</span>
 		);
 	}
-	return (
-		<span className="rotl-hc-chip">
-			{pick.state === "defeated" ? "Beaten" : "Up next"}
-		</span>
-	);
+	return <span className="rotl-hc-chip">Up next</span>;
 }
 
 /** The seven marks: the stage's legend lit, the others by their state. */

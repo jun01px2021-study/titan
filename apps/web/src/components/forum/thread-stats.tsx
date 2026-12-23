@@ -29,7 +29,7 @@ export function Reactions({
 	threadId: string;
 	reactions: ReactionGroup[];
 	signedIn: boolean;
-	onToggle: (emoteId: string) => void;
+	onToggle: (reaction: ReactionGroup) => void;
 }) {
 	if (reactions.length === 0) {
 		return null;
@@ -55,7 +55,7 @@ export function Reactions({
 									!signedIn && "cursor-default"
 								)}
 								disabled={!signedIn}
-								onClick={() => onToggle(r.emote.id)}
+								onClick={() => onToggle(r)}
 								type="button"
 							/>
 						}

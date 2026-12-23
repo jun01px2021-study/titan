@@ -126,6 +126,27 @@ describe("POST /api/wardrobe/:itemId/unlock", () => {
 	});
 });
 
+describe("PUT /api/wardrobe/equip", () => {
+	test("signed in only, and only for an owned item in its own slot", async () => {
+		const stance = { itemId: "stance-1", kind: "stance" };
+		expect((await call("PUT", "/equip", null, stance)).status).toBe(401);
+		const u = await makeUser({ credits: 5000 });
+		const early = await call("PUT", "/equip", u, stance);
+		expect(early.status).toBe(403);
+		expect(await codeOf(early)).toBe("NOT_OWNED");
+		await call("POST", "/stance-1/unlock", u);
+		const wrong = await call("PUT", "/equip", u, { ...stance, kind: "taunt" });
+		expect(wrong.status).toBe(400);
+		expect(await codeOf(wrong)).toBe("WRONG_KIND");
+		const res = await call("PUT", "/equip", u, stance);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ equipped: { stance: "stance-1" } });
+		expect(await (await call("GET", "", u)).json()).toMatchObject({
+			equipped: { stance: "stance-1" },
+		});
+	});
+});
+
 describe("PUT /api/wardrobe/goal", () => {
 	test("signed in only; validates the body", async () => {
 		expect(

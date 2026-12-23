@@ -1,233 +1,176 @@
 "use client";
 
-// Attributes of a robot or of one of its items (#1303): picked from a
-// searchable list, each with the control its value needs. A switch for on and
-// off, a slider for a multiplier, steps for a plain number.
+// Attributes of a robot or of one of its items (#1303, #1618): found with the
+// search, each with the control its value needs and what the value does in
+// words. A switch for on and off, a slider for a multiplier, a colour, a
+// condition, steps for a plain number.
 
-import { Button } from "@hype/ui/components/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "@hype/ui/components/dialog";
-import { Input } from "@hype/ui/components/input";
-import { Switch } from "@hype/ui/components/switch";
+	attributeInfo,
+	attributeSays,
+} from "@hype/contracts/mvm/catalog/attributes";
+import { Button } from "@hype/ui/components/button";
+import { ColorPicker } from "@hype/ui/components/color-picker";
 import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon, PlusIcon, XIcon } from "lucide-react";
+import { PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
 import {
-	ATTRIBUTE_NAMES,
+	type AttributeInput,
 	attributeInput,
-	attributeMeans,
 	attributeStart,
 } from "@/lib/mvm/attribute-names";
+import { colorNumber, hexColor } from "@/lib/mvm/colors";
 import { type AttributeRow, newId } from "@/lib/mvm/mission";
 
-import { TypedName } from "./chip-field";
-import { TOUCH_ICON, TOUCH_ROW } from "./fields";
-import { NumberField, Stepper } from "./number-field";
+import { TextField, ToggleField } from "./fields";
+import { NumberField } from "./number-field";
+import { AttributePicker } from "./options/attribute-picker";
+import { ConditionField } from "./options/condition-field";
+import { FieldLabel, type FieldLook } from "./options/field-label";
+import { TOUCH_ICON, TOUCH_ROW } from "./touch";
 
 const capital = (text: string) =>
 	`${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
-const same = (a: string, b: string) =>
-	a.trim().toLowerCase() === b.trim().toLowerCase();
+/** How a row names itself: in plain words, with the game's name under it. */
+function rowLook(name: string): FieldLook {
+	const info = attributeInfo(name);
+	return info
+		? {
+				group: info.group,
+				label: info.means,
+				note: name,
+				rafmod: info.rafmod,
+			}
+		: { group: "other", label: capital(name) };
+}
 
-function AttributeDialog({
-	onOpenChange,
-	onPick,
-	open,
-	rows,
-}: {
-	onOpenChange: (open: boolean) => void;
-	onPick: (name: string) => void;
-	open: boolean;
-	rows: readonly AttributeRow[];
-}) {
-	const [q, setQ] = useState("");
-	const words = q.trim().toLowerCase();
-	const found = ATTRIBUTE_NAMES.filter(([name, means]) =>
-		`${name} ${means}`.toLowerCase().includes(words)
-	);
-	const pick = (name: string) => {
-		onOpenChange(false);
-		onPick(name);
-	};
+interface ValueProps<K extends AttributeInput["kind"]> {
+	input: Extract<AttributeInput, { kind: K }>;
+	look: FieldLook;
+	onChange: (value: string) => void;
+	row: AttributeRow;
+}
+
+function NumberValue({
+	input: { kind, max, min, start, step },
+	look,
+	onChange,
+	row,
+}: ValueProps<"number" | "times">) {
+	const info = attributeInfo(row.name);
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="sm:max-w-xl">
-				<DialogHeader>
-					<DialogTitle>Add an attribute</DialogTitle>
-					<DialogDescription>
-						Pick one, then set how strong it is.
-					</DialogDescription>
-				</DialogHeader>
-				<Input
-					aria-label="Search attributes"
-					className={TOUCH_ROW}
-					onChange={(event) => setQ(event.target.value)}
-					placeholder="Search"
-					type="search"
-					value={q}
-				/>
-				<ul className="grid gap-1 sm:grid-cols-2" data-attribute-list="">
-					{found.map(([name, means]) => {
-						const has = rows.some((row) => same(row.name, name));
-						return (
-							<li key={name}>
-								<button
-									className="flex size-full min-h-11 items-center gap-2 rounded-lg bg-tint px-2.5 py-2 text-left transition-colors hover:bg-tint-strong focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-60"
-									disabled={has}
-									onClick={() => pick(name)}
-									type="button"
-								>
-									<span className="grid min-w-0 flex-1 gap-0.5">
-										<span className="font-medium text-sm">{capital(name)}</span>
-										<span className="text-muted-foreground text-xs">
-											{means}
-										</span>
-									</span>
-									{has ? (
-										<CheckIcon aria-label="Added" className="size-4 shrink-0" />
-									) : null}
-								</button>
-							</li>
-						);
-					})}
-				</ul>
-				{found.length === 0 ? (
-					<p className="text-muted-foreground text-sm">
-						None of the common ones. Any attribute of the TF2 item list can be
-						added by its full name.
-					</p>
-				) : null}
-				<TypedName label="Add by full name" onAdd={pick} />
-			</DialogContent>
-		</Dialog>
+		<NumberField
+			{...look}
+			onChange={onChange}
+			range={{ max: kind === "times" ? undefined : max, min, step }}
+			says={info ? (value) => attributeSays(info, value) : undefined}
+			slider={max === undefined ? undefined : { max, min, step }}
+			start={start}
+			value={row.value}
+		/>
 	);
 }
 
-function ValueControl({
-	onChange,
-	row,
-}: {
-	onChange: (value: string) => void;
-	row: AttributeRow;
-}) {
-	const input = attributeInput(row.name);
-	const label = capital(row.name);
-	if (input.kind === "switch") {
-		return (
-			<Switch
-				aria-label={label}
-				checked={row.value.trim() === input.on}
-				onCheckedChange={(on) => onChange(on ? input.on : input.off)}
-			/>
-		);
-	}
-	const { max, min, start, step } = input;
+function ColorValue({ look, onChange, row }: ValueProps<"color">) {
 	return (
-		<div className="w-36 shrink-0">
-			<Stepper
-				name={label}
-				onChange={onChange}
-				range={{ max, min, step }}
-				start={start}
-				value={row.value}
+		<div className="flex flex-wrap items-center justify-between gap-2">
+			<FieldLabel {...look} />
+			<ColorPicker
+				label={look.label}
+				onValueChange={(hex) => onChange(colorNumber(hex))}
+				value={hexColor(row.value)}
 			/>
 		</div>
 	);
 }
 
-function Row({
+function ValueField({
 	onChange,
-	onRemove,
 	row,
 }: {
 	onChange: (value: string) => void;
-	onRemove: () => void;
 	row: AttributeRow;
 }) {
 	const input = attributeInput(row.name);
-	const means = attributeMeans(row.name);
-	const remove = (
-		<Button
-			aria-label={`Remove ${row.name}`}
-			className={TOUCH_ICON}
-			onClick={onRemove}
-			size="icon-sm"
-			variant="ghost"
-		>
-			<XIcon />
-		</Button>
-	);
-	if (input.kind === "times") {
-		const { max, min, start, step } = input;
-		return (
-			<li className="flex items-start gap-2 rounded-lg bg-tint p-2.5">
-				<div className="min-w-0 flex-1">
-					<NumberField
-						hint={means ?? undefined}
-						label={capital(row.name)}
-						onChange={onChange}
-						range={{ min, step }}
-						slider={{ max, min, step }}
-						start={start}
-						value={row.value}
-					/>
-				</div>
-				{remove}
-			</li>
-		);
+	const look = rowLook(row.name);
+	switch (input.kind) {
+		case "color":
+			return (
+				<ColorValue input={input} look={look} onChange={onChange} row={row} />
+			);
+		case "cond":
+			return (
+				<ConditionField
+					{...look}
+					onPick={(info) => onChange(`${info.number}`)}
+					value={row.value}
+				/>
+			);
+		case "switch":
+			return (
+				<ToggleField
+					{...look}
+					checked={row.value.trim() === input.on}
+					onChange={(on) => onChange(on ? input.on : input.off)}
+				/>
+			);
+		case "text":
+			return <TextField {...look} onChange={onChange} value={row.value} />;
+		default:
+			return (
+				<NumberValue input={input} look={look} onChange={onChange} row={row} />
+			);
 	}
-	return (
-		<li className="flex flex-wrap items-center gap-2 rounded-lg bg-tint p-2.5">
-			<div className="grid min-w-36 flex-1 gap-0.5">
-				<span className="font-medium text-sm">{capital(row.name)}</span>
-				{means ? (
-					<span className="text-muted-foreground text-xs">{means}</span>
-				) : null}
-			</div>
-			<ValueControl onChange={onChange} row={row} />
-			{remove}
-		</li>
-	);
 }
 
 /** Attribute names and values, as in CharacterAttributes. */
 export function AttributeRows({
-	label,
 	onChange,
 	rows,
-}: {
-	label: string;
+	...look
+}: FieldLook & {
 	onChange: (rows: AttributeRow[]) => void;
 	rows: readonly AttributeRow[];
 }) {
 	const [open, setOpen] = useState(false);
 	return (
 		<fieldset className="grid min-w-0 gap-2">
-			<legend className="mb-2 font-medium text-sm leading-none">{label}</legend>
+			<legend className="mb-2">
+				<FieldLabel {...look} />
+			</legend>
 			{rows.length > 0 ? (
-				<ul className="grid gap-1.5 lg:grid-cols-2">
+				<ul className="grid @xl:grid-cols-2 gap-1.5">
 					{rows.map((row) => (
-						<Row
+						<li
+							className="flex min-w-0 items-start gap-2 rounded-lg bg-tint p-2.5"
 							key={row.id}
-							onChange={(value) =>
-								onChange(
-									rows.map((other) =>
-										other.id === row.id ? { ...other, value } : other
-									)
-								)
-							}
-							onRemove={() =>
-								onChange(rows.filter((other) => other.id !== row.id))
-							}
-							row={row}
-						/>
+						>
+							<div className="min-w-0 flex-1">
+								<ValueField
+									onChange={(value) =>
+										onChange(
+											rows.map((other) =>
+												other.id === row.id ? { ...other, value } : other
+											)
+										)
+									}
+									row={row}
+								/>
+							</div>
+							<Button
+								aria-label={`Remove ${row.name}`}
+								className={TOUCH_ICON}
+								onClick={() =>
+									onChange(rows.filter((other) => other.id !== row.id))
+								}
+								size="icon-sm"
+								variant="ghost"
+							>
+								<XIcon />
+							</Button>
+						</li>
 					))}
 				</ul>
 			) : null}
@@ -240,7 +183,8 @@ export function AttributeRows({
 				<PlusIcon data-icon="inline-start" />
 				Add attribute
 			</Button>
-			<AttributeDialog
+			<AttributePicker
+				names={rows.map((row) => row.name)}
 				onOpenChange={setOpen}
 				onPick={(name) =>
 					onChange([
@@ -249,7 +193,6 @@ export function AttributeRows({
 					])
 				}
 				open={open}
-				rows={rows}
 			/>
 		</fieldset>
 	);

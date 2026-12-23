@@ -16,14 +16,15 @@ void SideQuest_Init()
 	LoadTranslations("common.phrases");
 	// #1251: one staff command; sm_sidequest is only its old name (same help, so
 	// the docs list it as an alias, not a second command).
-	RegAdminCmd("sm_forcecontract", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|goal|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
-	RegAdminCmd("sm_sidequest", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|goal|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
+	RegAdminCmd("sm_forcecontract", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop|menu> [red|blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu.");
+	RegAdminCmd("sm_sidequest", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop|menu> [red|blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu.");
 	HookEvent("player_death", SideQuest_OnPlayerDeath);
 	HookEvent("teamplay_round_win", SideQuest_OnRoundWin);
 	HookEvent("teamplay_round_stalemate", SideQuest_OnRoundEnd);
 	SideQuestNoUpgrades_Init();
 	SideQuestMvM_Init();
 	SideQuestKinds_Init();
+	LogMessage("Team contract questions: either team can answer, in the menu or in chat, and the menu comes back after another one (#1588)");
 }
 
 void SideQuest_OnMapStart()
@@ -52,6 +53,7 @@ void SideQuest_OnMapStart()
 void SideQuest_OnConfigsExecuted()
 {
 	SideQuestNpc_CheckModel();
+	CreateTimer(10.0, SideQuestCoop_LogPool, _, TIMER_FLAG_NO_MAPCHANGE);
 }
 
 /** Map end: no chat, the quest is recorded as failed and the fake clients leave. */
@@ -75,6 +77,7 @@ void SideQuest_OnPluginEnd()
 void SideQuest_OnClientDisconnect(int client)
 {
 	SideQuestHeist_OnClientDisconnect(client); // a leaving carrier drops the briefcase first
+	SideQuestAsk_OnClientDisconnect(client);
 	g_bSqContributor[client] = false;
 	g_bSqCritGiven[client] = false;
 	g_bSqBot[client] = false;
@@ -101,7 +104,7 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 		mode = SQ_MODE_TEAM; // #1274: no slot for a second NPC, so `team` plays it alone
 	}
 	g_bSqRace = mode == SQ_MODE_RACE;
-	g_bSqCoop = mode == SQ_MODE_COOP;
+	g_bSqCoop = mode == SQ_MODE_COOP || (!g_bSqRace && SideQuest_IsAskKind(kind)); // #1663: everyone who does it is paid
 	g_iSqTargetClass = 0;
 	g_bSqBarWarned = false;
 	SideQuestMvM_Reset();
@@ -173,7 +176,12 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 	SideQuestNpc_RemoveAll();
 	SideQuestEscort_Reset();
 	SideQuestKinds_End();
-	if (won)
+	if (won && g_bContractForced)
+	{
+		LogMessage("Team contract %s won as a staff test, paying nothing to %d contributors (run %s): %s", g_sSqKindIds[g_iSqKind],
+			count, g_sSqRunKey, why);
+	}
+	else if (won)
 	{
 		// #1251: the payout line; the API grants it and each player's
 		// `teamcontracts.rewarded` notice logs again (notices.sp).
@@ -187,6 +195,7 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 	SideQuestMvM_Reset();
 	g_iSqKind = SQ_KIND_NONE;
 	g_bSqCoop = false;
+	g_bContractForced = false;
 	SideQuest_DelayDraw();
 }
 
@@ -197,7 +206,7 @@ public Action SideQuest_TickTimer(Handle timer)
 		g_hSqTimer = null;
 		return Plugin_Stop;
 	}
-	char status[96];
+	char status[160];
 	char why[96];
 	bool timeUp = GetGameTime() >= g_flSqEndsAt;
 	int result = SideQuestKinds_Tick(timeUp, status, sizeof(status), why, sizeof(why));
@@ -218,6 +227,11 @@ public Action SideQuest_TickTimer(Handle timer)
 
 public void SideQuest_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
+	int dead = GetClientOfUserId(event.GetInt("userid"));
+	if (Titan_IsForcedRobot(dead) && !g_bSqBot[dead])
+	{
+		return; // a robot staff brought in or changed (#1639)
+	}
 	if (SideQuest_IsKillRace(g_iSqKind))
 	{
 		SideQuestKills_OnDeath(event); // kill races (#941) read the whole event
@@ -278,6 +292,10 @@ public void SideQuest_OnRoundWin(Event event, const char[] name, bool dontBroadc
 		SideQuest_Finish(fortResult, fortWhy, false);
 		return;
 	}
+	if (SideQuestCoop_RoundOver(Titan_IsMvM() && event.GetInt("team") != g_iSqTeam ? "the wave was lost" : "the round ended"))
+	{
+		return;
+	}
 	char status[96];
 	char why[96];
 	if (Titan_IsMvM() && g_iSqSettled == 0)
@@ -293,7 +311,7 @@ public void SideQuest_OnRoundWin(Event event, const char[] name, bool dontBroadc
 		}
 	}
 	int result = SideQuestKinds_Tick(false, status, sizeof(status), why, sizeof(why));
-	if (result != 0 && (g_iSqSettled != 0 || g_iSqKind == SQ_KIND_MONEY))
+	if (result != 0 && (g_iSqSettled != 0 || g_iSqKillsWinner != 0 || g_iSqKind == SQ_KIND_MONEY))
 	{
 		SideQuest_Finish(result, why, false);
 		return;
@@ -310,6 +328,10 @@ public void SideQuest_OnRoundEnd(Event event, const char[] name, bool dontBroadc
 		char why[96];
 		strcopy(why, sizeof(why), g_sSqSettledWhy);
 		SideQuest_Finish(g_iSqSettled, why, false);
+		return;
+	}
+	if (SideQuestCoop_RoundOver("the round ended"))
+	{
 		return;
 	}
 	SideQuest_Finish(-1, "the round ended", false);

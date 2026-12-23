@@ -9,6 +9,8 @@ import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { RememberedReset } from "@/components/site/remembered-list";
+
 export const COLLECTION_SORT_OPTIONS: {
 	label: string;
 	value: CollectionSort;
@@ -75,6 +77,7 @@ export function CollectionsToolbar({ query }: { query: string }) {
 				options={COLLECTION_SORT_OPTIONS}
 				value={params.get("sort") ?? "top"}
 			/>
+			<RememberedReset />
 			{pending ? (
 				<span className="text-muted-foreground text-xs" role="status">
 					Loading

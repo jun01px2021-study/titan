@@ -9,18 +9,12 @@ export const MVM_CREDIT_GRADES = ["A+", "A", "B", "C", "D", "F"] as const;
 export type MvmCreditGrade = (typeof MVM_CREDIT_GRADES)[number];
 
 export const MVM_RATING = {
-	/** Recorded ranked clears a mission needs before its star times come from them. */
+	/** Recorded ranked clears after which only they count, not the estimate (mvm-estimate.ts). */
 	clearsNeeded: 10,
 	/** XP bonus of the credit grade, a share of the mission's normal XP. */
 	creditBonus: { A: 0.15, "A+": 0.25, B: 0.05, C: 0, D: 0, F: 0 },
 	/** The most of a star time taken off in one day. */
 	dailyStep: 0.05,
-	/**
-	 * With too few clears: seconds per wave for 5, 4, 3 and 2 stars, breaks
-	 * included. Easier than the star times of Renown's missions, which work out
-	 * at about 3 minutes of fighting per wave for a full team.
-	 */
-	fallbackPace: [360, 450, 540, 720],
 	/**
 	 * The share of the credits dropped that must be picked up for each grade: the
 	 * limits of TF2's own end-of-wave and victory screens
@@ -47,26 +41,21 @@ export type MvmStars = keyof typeof MVM_RATING.starBonus;
 /** The slowest seconds that still get 5, 4, 3 and 2 stars, in that order. */
 export type MvmStarTimes = [number, number, number, number];
 
-const perStar = (of: (index: 0 | 1 | 2 | 3) => number): MvmStarTimes => [
+export const perStar = (of: (index: 0 | 1 | 2 | 3) => number): MvmStarTimes => [
 	of(0),
 	of(1),
 	of(2),
 	of(3),
 ];
 
-/** The star times of a mission with too few recorded clears. */
-export function fallbackStarTimes(waves: number): MvmStarTimes {
-	return perStar((i) => MVM_RATING.fallbackPace[i] * Math.max(1, waves));
-}
-
 /**
- * The star times the recorded clears (seconds) ask for, or null when there are
- * too few: the time of the last clear inside each share, fastest first.
+ * The star times the recorded clears (seconds) ask for, or null without any:
+ * the time of the last clear inside each share, fastest first.
  */
 export function clearedStarTimes(
 	clears: readonly number[]
 ): MvmStarTimes | null {
-	if (clears.length < MVM_RATING.clearsNeeded) {
+	if (clears.length === 0) {
 		return null;
 	}
 	const sorted = [...clears].sort((a, b) => a - b);
@@ -113,12 +102,16 @@ export function mvmCreditGrade(
 	return MVM_CREDIT_GRADES.find((g) => share >= MVM_RATING.gradeFrom[g]) ?? "F";
 }
 
-/** The XP bonus of a rating, a share of the mission's normal XP (0 to 0.75). */
+/**
+ * The XP bonus of a rating, a share of the mission's normal XP (0 to 0.75). A
+ * mission without star times pays for the credits only.
+ */
 export function mvmBonusShare(
-	stars: MvmStars,
+	stars: MvmStars | null,
 	grade: MvmCreditGrade | null
 ): number {
 	return (
-		MVM_RATING.starBonus[stars] + (grade ? MVM_RATING.creditBonus[grade] : 0)
+		(stars ? MVM_RATING.starBonus[stars] : 0) +
+		(grade ? MVM_RATING.creditBonus[grade] : 0)
 	);
 }

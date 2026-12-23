@@ -7,7 +7,7 @@ static bool s_bNeutralQuotaSaved;
 static int s_iNeutralQuota;
 static char s_sNeutralQuotaMode[16];
 
-/** A neutral legend is out on this server now. */
+/** A neutral legend or a guest robot (guest.sp) is out on this server now. */
 bool Neutral_IsActive()
 {
 	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
@@ -17,14 +17,14 @@ bool Neutral_IsActive()
 			return true;
 		}
 	}
-	return false;
+	return Guest_AnyOut();
 }
 
-/** `client` is a neutral legend now. */
+/** `client` is a neutral legend or a guest robot now. */
 bool Neutral_IsNeutral(int client)
 {
 	int slot = Legends_SlotOf(client);
-	return slot != -1 && g_bBossNeutral[slot];
+	return (slot != -1 && g_bBossNeutral[slot]) || Guest_IsOut(client);
 }
 
 /** A fill or match quota would kick the extra bot: hold the bots as they are while legend bots are in. */
@@ -53,6 +53,15 @@ void Neutral_PinQuota()
 	if (quota != null)
 	{
 		quota.IntValue = Neutral_CountBots();
+	}
+}
+
+/** A guest bot left while others stay: pin the count again, so the quota calls no new bot for it. */
+void Neutral_RepinQuota()
+{
+	if (s_bNeutralQuotaSaved)
+	{
+		Neutral_PinQuota();
 	}
 }
 

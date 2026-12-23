@@ -2,6 +2,7 @@ import { buttonVariants } from "@hype/ui/components/button";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { AdSlot } from "@/components/ads/ad-slot";
 import { loadMapDatabase } from "@/components/map-db/list/load-maps";
 import { MapDatabase } from "@/components/map-db/list/map-database";
 import { MapListSkeleton } from "@/components/map-db/list/map-list-skeleton";
@@ -13,6 +14,7 @@ import {
 } from "@/components/map-db/list/url-state";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -56,10 +58,13 @@ export default async function MapsPage({
 			<Suspense fallback={null}>
 				<NextUpdateBand />
 			</Suspense>
-			<Suspense fallback={<MapListSkeleton />}>
-				<MapDatabaseSection state={state} />
-			</Suspense>
+			<RememberedList choices="mode sort" name="maps">
+				<Suspense fallback={<MapListSkeleton />}>
+					<MapDatabaseSection state={state} />
+				</Suspense>
+			</RememberedList>
 			<RequestBand />
+			<AdSlot />
 		</PageContainer>
 	);
 }

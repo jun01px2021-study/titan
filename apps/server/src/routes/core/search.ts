@@ -6,17 +6,18 @@ import { type AppEnv, rateLimit, validate } from "../../lib/http";
 import { globalSearch, searchUsers } from "../../services/core/search";
 import { withSearchSlot } from "../../services/core/text-search";
 import { searchUsersFor } from "../../services/social/player-suggestions";
-// Registers the Servers / Items / Activity / Forum sections.
+// Registers every other section.
 import "../../services/core/search-providers";
 
 export const searchRoutes = new Hono<AppEnv>()
-	/** GET /api/core/search?q= (≥ 3 chars) → { sections: [{ key, title, items }] } */
+	/** GET /api/core/search?q= (≥ 2 chars) → { sections: [{ key, title, items }] }, best match first */
 	.get(
 		"/",
 		rateLimit({
 			by: "ip",
 			key: "core.search",
-			max: 60,
+			// The site asks while somebody types.
+			max: 120,
 			store: "memory",
 			windowMs: 60_000,
 		}),

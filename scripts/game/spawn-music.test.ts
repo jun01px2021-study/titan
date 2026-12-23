@@ -9,6 +9,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const STOPS = /^#define SPAWNMUSIC_STOPS 2$/mu;
+const CHECK_SECONDS = /^#define SPAWNMUSIC_CHECK_SECONDS 0\.5$/mu;
+const VISIT_SECONDS = /^#define MUSIC_VISIT_SECONDS 10\.0$/mu;
 const STOP_LOOP = /for \([^)]*SPAWNMUSIC_STOPS[^)]*\)\s*\{\s*StopSound\(/u;
 
 const SCRIPTING = join(
@@ -23,6 +25,10 @@ const SCRIPTING = join(
 );
 const MUSIC = readFileSync(
 	join(SCRIPTING, "titan-effects", "spawnmusic.sp"),
+	"utf8"
+);
+const UPGRADE = readFileSync(
+	join(SCRIPTING, "titan-effects", "upgrademusic.sp"),
 	"utf8"
 );
 const PLUGIN = readFileSync(join(SCRIPTING, "titan-effects.sp"), "utf8");
@@ -57,14 +63,25 @@ describe("spawn music stops when its owner leaves spawn (#305)", () => {
 		);
 	});
 
+	test("without an item the season's track plays, unless turned off (#162)", () => {
+		expect(body(MUSIC, "static bool SpawnMusic_Track(")).toContain(
+			"SpawnMusic_SeasonalTrack(client, track)"
+		);
+		const seasonal = body(MUSIC, "static bool SpawnMusic_SeasonalTrack(");
+		expect(seasonal).toContain("g_Settings[client].seasonalMusic");
+		expect(seasonal).toContain("TitanSeasonal_SpawnMusic(");
+		expect(seasonal).toContain("GetFeatureStatus(");
+		// Stock game files: the content pack setting has no say.
+		expect(seasonal).not.toContain(".mute");
+	});
+
 	test("the stop covers this loop's copy and the last one", () => {
 		expect(MUSIC).toMatch(STOPS);
 		expect(body(MUSIC, "void SpawnMusic_Stop(")).toMatch(STOP_LOOP);
 	});
 
 	test("leaving the room, death and a team change stop it", () => {
-		expect(MUSIC).toContain("SDKHook_EndTouchPost, Hook_SpawnMusicLeave");
-		expect(body(MUSIC, "public void Hook_SpawnMusicLeave(")).toContain(
+		expect(body(MUSIC, "public Action Timer_SpawnMusicCheck(")).toContain(
 			"SpawnMusic_Update(client);"
 		);
 		expect(body(MUSIC, "void SpawnMusic_Update(")).toContain(
@@ -78,15 +95,34 @@ describe("spawn music stops when its owner leaves spawn (#305)", () => {
 		);
 	});
 
-	test("it gives way to upgrade station music (#1448)", () => {
-		expect(body(MUSIC, "void SpawnMusic_Update(")).toContain(
-			"!UpgradeMusic_IsPlaying(client)"
+	test("where the player stands is read from the room, not counted (#1641)", () => {
+		expect(MUSIC).toMatch(CHECK_SECONDS);
+		expect(body(MUSIC, "static bool SpawnMusic_InOwnSpawn(")).toContain(
+			"TR_ClipRayHullToEntity("
+		);
+		expect(MUSIC).not.toContain("TouchPost");
+	});
+
+	test("a new visit shows Now Playing again, a short step out does not (#1641)", () => {
+		expect(MUSIC).toMatch(VISIT_SECONDS);
+		expect(body(MUSIC, "void Music_Visit(")).toContain(
+			"now - inside > MUSIC_VISIT_SECONDS"
+		);
+		expect(body(MUSIC, "void SpawnMusic_Update(")).toContain("Music_Visit(");
+		expect(body(UPGRADE, "void UpgradeMusic_Update(")).toContain(
+			"Music_Visit("
 		);
 	});
 
-	test("rooms are hooked; disconnect and plugin end stop it", () => {
-		expect(body(PLUGIN, "void OnEntityCreated(")).toContain(
-			"SpawnMusic_OnEntityCreated(entity, classname);"
+	test("it gives way to upgrade station music (#1448)", () => {
+		expect(body(MUSIC, "void SpawnMusic_Update(")).toContain(
+			"UpgradeMusic_IsPlaying(client)"
+		);
+	});
+
+	test("the check runs on every map; disconnect and plugin end stop it", () => {
+		expect(body(MUSIC, "void SpawnMusic_OnMapStart(")).toContain(
+			"Timer_SpawnMusicCheck"
 		);
 		expect(body(PLUGIN, "void OnClientDisconnect(")).toContain(
 			"SpawnMusic_Stop(client);"

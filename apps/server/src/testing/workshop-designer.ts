@@ -192,6 +192,7 @@ export interface DesignDetail {
 		color: string;
 		dyeBlu: string;
 		dyeRed: string;
+		gradient: string;
 		kind: string;
 		tagAfterName: boolean;
 		tagText: string;

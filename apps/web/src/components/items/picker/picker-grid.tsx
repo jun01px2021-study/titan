@@ -30,11 +30,13 @@ function PickerTile<T extends PickerItem>({
 	item,
 	picked,
 	meta,
+	onLook,
 	onToggle,
 }: {
 	item: T;
 	picked: boolean;
 	meta?: ReactNode;
+	onLook?: (on: boolean) => void;
 	onToggle: () => void;
 }) {
 	const reasonId = useId();
@@ -49,7 +51,13 @@ function PickerTile<T extends PickerItem>({
 				blocked && "cursor-not-allowed",
 				!blocked && (picked ? "bg-brand/20" : "hover:bg-tint")
 			)}
+			onBlur={() => onLook?.(false)}
 			onClick={blocked ? undefined : onToggle}
+			onFocus={() => onLook?.(true)}
+			onPointerEnter={(event) =>
+				event.pointerType === "touch" ? undefined : onLook?.(true)
+			}
+			onPointerLeave={() => onLook?.(false)}
 			type="button"
 		>
 			<span
@@ -73,8 +81,10 @@ function PickerTile<T extends PickerItem>({
 						itemId: item.itemId ?? null,
 						name: item.name,
 						quality: item.quality,
+						serial: item.serial,
 						type: item.type ?? null,
 						unusual: item.unusual ?? null,
+						wear: item.wear ?? null,
 					}}
 					quality={item.quality}
 				/>
@@ -125,14 +135,20 @@ function PickerTile<T extends PickerItem>({
  * end of the grid scrolls near, so thousands of items stay fast.
  */
 export function PickerGrid<T extends PickerItem>({
+	blockedAction,
 	items,
 	picked,
+	onLook,
 	onToggle,
 	meta,
 	className,
 }: {
+	/** Under a blocked tile, which takes no tap itself. */
+	blockedAction?: (item: T) => ReactNode;
 	items: readonly T[];
 	picked: ReadonlySet<string>;
+	/** The mouse or the keyboard is on an item, or left it (null). */
+	onLook?: (item: T | null) => void;
 	onToggle: (item: T) => void;
 	/** A line under the name (the value, a count). */
 	meta?: (item: T) => ReactNode;
@@ -175,9 +191,13 @@ export function PickerGrid<T extends PickerItem>({
 					<PickerTile
 						item={item}
 						meta={meta?.(item)}
+						onLook={(on) => onLook?.(on ? item : null)}
 						onToggle={() => onToggle(item)}
 						picked={picked.has(item.id)}
 					/>
+					{item.blocked && blockedAction ? (
+						<div className="px-1 pb-1 sm:px-1.5">{blockedAction(item)}</div>
+					) : null}
 				</li>
 			))}
 			{more ? (

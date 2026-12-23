@@ -1,6 +1,7 @@
 // Reading trade posts: the public board with its filters, a player's own
 // posts, one post with its offers, the catalogue search of the "Wants"
 // picker and the one-line summary the game server broadcasts for `!wts`.
+import { colouredName } from "@hype/contracts/colour-codes";
 import type { MarketItem } from "@hype/contracts/market";
 import type {
 	TradePost,
@@ -60,6 +61,7 @@ export async function searchCatalog(
 			continue;
 		}
 		hits.push({
+			colouredName: colouredName(item),
 			description: displayName(item.description ?? ""),
 			id: item.id,
 			image: item.image ?? "",

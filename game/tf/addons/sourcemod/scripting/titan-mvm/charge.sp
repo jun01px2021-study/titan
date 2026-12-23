@@ -9,6 +9,9 @@
 // The factors and rules are in charge-pure.sp. Fire rate and move speed need tf2attributes
 // (optional, charge-boost.sp): without it a charged robot only gets the health, damage and size.
 //
+// Such a robot also joins a normal server now and then (charge-guest.sp, #1589): there it hurts and
+// pays the players of both teams.
+//
 // titan-mvm.sp calls Charge_Init, Charge_OnMapStart, Charge_OnMapEnd and Charge_OnDisconnect.
 
 #define CHARGE_APPLY_DELAY 0.3      // after the spawn: the popfile, the scaling and legends are done
@@ -25,6 +28,8 @@ ConVar g_cvChargeXpCap;
 int g_iChargeTier[MAXPLAYERS + 1];
 int g_iChargeMaxHealth[MAXPLAYERS + 1];
 bool g_bChargeGiant[MAXPLAYERS + 1];
+// A guest on a normal server (charge-guest.sp): set after Charge_Apply, cleared in Charge_Forget.
+bool g_bChargeGuest[MAXPLAYERS + 1];
 static bool g_bChargeRolled[MAXPLAYERS + 1];
 static float g_fChargeBaseScale[MAXPLAYERS + 1];
 static int g_iChargePaid[MAXPLAYERS + 1];
@@ -44,6 +49,7 @@ void Charge_Init()
 	Look_Init();
 	Trait_Init();
 	Storm_Init();
+	Visitor_Init();
 	CreateTimer(1.0, Timer_ChargeTick, _, TIMER_REPEAT);
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -66,6 +72,8 @@ void Charge_OnMapStart()
 	Look_OnMapStart();
 	Trait_OnMapStart();
 	Storm_OnMapStart();
+	Visitor_OnMapStart();
+	Special_OnMapStart();
 }
 
 void Charge_OnMapEnd()
@@ -80,6 +88,8 @@ void Charge_OnMapEnd()
 /** Plugin unload or reload: no outline, effect or tint stays behind without its owner. */
 void Charge_OnPluginEnd()
 {
+	Visitor_OnPluginEnd();
+	Special_OnPluginEnd();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client))
@@ -97,6 +107,8 @@ void Charge_OnDisconnect(int client)
 	}
 	Charge_Clear(client, false);
 	Look_ForgetViewer(client);
+	Visitor_OnDisconnect(client);
+	Special_Forget(client);
 	g_iChargePaid[client] = 0;
 	g_bChargeRolled[client] = false;
 }
@@ -110,14 +122,16 @@ bool Charge_Active()
 	return g_cvCharge.BoolValue && Mvm_MapContains("mvm_") && !Mvm_IsSpecial() && Mvm_Playing() && !g_bChaosOn;
 }
 
+/** A robot of the wave, on BLU, or a guest on a normal server, on either side. */
 bool Charge_IsRobot(int client)
 {
 	return client > 0 && client <= MaxClients && IsClientInGame(client) && IsFakeClient(client)
-		&& !IsClientSourceTV(client) && !IsClientReplay(client) && GetClientTeam(client) == view_as<int>(TFTeam_Blue);
+		&& !IsClientSourceTV(client) && !IsClientReplay(client)
+		&& (g_bChargeGuest[client] || GetClientTeam(client) == view_as<int>(TFTeam_Blue));
 }
 
 /** Sentry Busters, robots with the boss bar and titan-legends' legends stay as they are. */
-static bool Charge_IsExempt(int client)
+bool Charge_IsExempt(int client)
 {
 	char icon[64];
 	if (HasEntProp(client, Prop_Send, "m_iszClassIcon"))
@@ -144,6 +158,7 @@ public void Event_ChargeSpawn(Event event, const char[] name, bool dontBroadcast
 	{
 		return;
 	}
+	Special_OnSpawn(client);
 	Charge_HookDamage(client);
 	// The bot's last robot: its effect follows it into this life unless it goes now.
 	Charge_Clear(client, false);
@@ -157,7 +172,7 @@ public void Event_ChargeSpawn(Event event, const char[] name, bool dontBroadcast
 public Action Timer_ChargeRoll(Handle timer, int userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client <= 0 || g_bChargeRolled[client] || !Charge_IsRobot(client) || !IsPlayerAlive(client) || !Charge_Active() || Charge_IsExempt(client))
+	if (client <= 0 || g_bChargeRolled[client] || Special_IsForced(client) || !Charge_IsRobot(client) || !IsPlayerAlive(client) || !Charge_Active() || Charge_IsExempt(client))
 	{
 		return Plugin_Stop;
 	}
@@ -236,6 +251,7 @@ static void Charge_Forget(int client)
 	g_iChargeTier[client] = CHARGE_NONE;
 	g_iChargeMaxHealth[client] = 0;
 	g_bChargeGiant[client] = false;
+	g_bChargeGuest[client] = false;
 	g_fChargeBaseScale[client] = 1.0;
 	Look_Forget(client);
 	Charge_ForgetBoost(client);
@@ -277,7 +293,7 @@ public Action Charge_OnTakeDamage(int victim, int &attacker, int &inflictor, flo
 {
 	bool changed = false;
 	if (attacker != victim && attacker >= 1 && attacker <= MaxClients && g_iChargeTier[attacker] != CHARGE_NONE
-		&& Mvm_IsHuman(victim) && GetClientTeam(victim) == view_as<int>(TFTeam_Red))
+		&& Visitor_IsFoe(g_bChargeGuest[attacker], victim))
 	{
 		damage *= Charge_DamageFactor(g_iChargeTier[attacker], g_bChargeGiant[attacker]);
 		changed = true;
@@ -302,11 +318,25 @@ public void Event_ChargeDeath(Event event, const char[] name, bool dontBroadcast
 	}
 	int tier = g_iChargeTier[victim];
 	bool storm = Storm_Active();
-	Trait_OnDeath(victim, g_iChargeMaxHealth[victim]);
+	bool guest = g_bChargeGuest[victim];
+	bool burst = guest && Visitor_FromBurst(victim);
+	Trait_OnDeath(victim, g_iChargeMaxHealth[victim], guest);
 	char label[32];
 	Charge_ClassName(victim, label, sizeof(label));
 	Charge_Clear(victim, false);
-	Charge_Reward(tier, storm, label, GetClientOfUserId(event.GetInt("attacker")), GetClientOfUserId(event.GetInt("assister")));
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	int assister = GetClientOfUserId(event.GetInt("assister"));
+	if (Special_IsForced(victim))
+	{
+		LogMessage("Special robot: %s %s of staff destroyed: no XP, drops or progress", g_sChargeNames[tier], label);
+		return;
+	}
+	if (guest)
+	{
+		Visitor_Reward(tier, burst, label, attacker, assister); // its own XP and cap, in place of the wave's
+		return;
+	}
+	Charge_Reward(tier, storm, label, attacker, assister);
 }
 
 /** XP to the defender who destroyed it and half to the assister; Australium and Cursed kills are named. */
@@ -351,6 +381,8 @@ public Action Timer_ChargeTick(Handle timer)
 {
 	float now = GetGameTime();
 	Storm_Tick(now);
+	Visitor_Tick(now);
+	Special_Tick(now);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (g_iChargeTier[client] == CHARGE_NONE || !IsClientInGame(client) || !IsPlayerAlive(client))
@@ -359,7 +391,12 @@ public Action Timer_ChargeTick(Handle timer)
 		}
 		if (!g_cvCharge.BoolValue || !Charge_IsRobot(client) || Charge_IsExempt(client))
 		{
+			bool guest = g_bChargeGuest[client];
 			Charge_Clear(client, true);
+			if (guest)
+			{
+				Visitor_SendAway(client, "it lost its charge");
+			}
 			continue;
 		}
 		Trait_Tick(client, now);
@@ -373,7 +410,7 @@ public Action Timer_ChargeTick(Handle timer)
 /** "Australium Heavy: 4.5x health" in gold, at most one every 10 s; Cursed always, with its traits. */
 static void Charge_Announce(int client, int tier, const char[] label)
 {
-	if (tier < CHARGE_MEGA)
+	if (tier < CHARGE_MEGA || Visitor_Arriving())
 	{
 		return;
 	}
@@ -395,7 +432,7 @@ static void Charge_Announce(int client, int tier, const char[] label)
 }
 
 /** "Heavy", "Giant Soldier". */
-static void Charge_ClassName(int client, char[] out, int maxlen)
+void Charge_ClassName(int client, char[] out, int maxlen)
 {
 	int index = view_as<int>(TF2_GetPlayerClass(client));
 	if (index < 0 || index >= sizeof(g_sChargeClassNames))

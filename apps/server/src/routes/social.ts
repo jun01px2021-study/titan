@@ -7,6 +7,8 @@ import { Hono } from "hono";
 import type { AppEnv } from "../lib/http";
 import { blockRoutes } from "./social/blocks";
 import { blogRoutes } from "./social/blog";
+import { countRoutes } from "./social/counts";
+import { draftRoutes } from "./social/drafts";
 import { editRoutes } from "./social/edits";
 import { feedRoutes } from "./social/feed";
 import { followRoutes } from "./social/follows";
@@ -35,10 +37,14 @@ export const socialRoutes = new Hono<AppEnv>()
 	.route("/", linkCardRoutes)
 	.route("/follows", followRoutes)
 	.route("/blocks", blockRoutes)
+	// Posts not sent yet, for their writer only (#240).
+	.route("/drafts", draftRoutes)
 	// A player's public ban history (#433), the profile's "Ban history" card.
 	.route("/profiles", profileBanRoutes)
 	.route("/profiles", profileRoutes)
 	.route("/rss", rssRoutes)
+	// Likes and comment counts of the posts on screen (#1567).
+	.route("/counts", countRoutes)
 	.route("/levels", levelRoutes)
 	.route("/players", playerCardRoutes)
 	.route("/streaks", streakRoutes)

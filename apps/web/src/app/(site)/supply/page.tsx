@@ -1,32 +1,13 @@
-import type { SupplyPage } from "@hype/contracts/supply";
-import type { Metadata } from "next";
-
-import { itemParam } from "@/components/items/share/shared-item";
-import { SupplyMerchant } from "@/components/merchants/merchants";
-import { SupplyView } from "@/components/supply/supply-view";
-import { apiGetOrNull } from "@/lib/api";
+import { SupplyPage } from "@/components/supply/supply-page";
+import { supplySeo } from "@/config/supply-pages";
 import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = pageMetadata({
-	description:
-		"Limited goods sold by Titan itself: a daily drop of rare items the shop never sells, daily deals on shop items, and crates that arrive at their delivery time.",
-	path: "/supply",
-	title: "Supply Store",
-});
+export const metadata = pageMetadata(supplySeo("daily"));
 
-export default async function SupplyStorePage({
+export default function SupplyStorePage({
 	searchParams,
 }: {
 	searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-	const [initial, query] = await Promise.all([
-		apiGetOrNull<SupplyPage>("/api/commerce/supply").catch(() => null),
-		searchParams,
-	]);
-	return (
-		<>
-			<SupplyMerchant />
-			<SupplyView initial={initial ?? undefined} item={itemParam(query)} />
-		</>
-	);
+	return <SupplyPage searchParams={searchParams} />;
 }

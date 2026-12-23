@@ -9,6 +9,11 @@ import {
 	SITEMAP_PAGE_MAX,
 	type SitemapCollection,
 } from "@hype/contracts/seo-sitemap";
+import { UPDATE_TYPE_PATHS } from "@hype/contracts/updates-limits";
+
+import { EVENTS_PAGES } from "@/config/events-pages";
+import { LISTED_FEED_PATHS } from "@/config/forum-pages";
+import { TITLES_PAGES } from "@/config/titles-pages";
 
 import { isDisallowed } from "./seo-robots";
 
@@ -79,11 +84,22 @@ export const COLLECTION_PAGES: Readonly<
 
 /** Public pages the nav does not link, listed when their parent section is. */
 export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
+	"/activity": ["/feed/recent", "/feed/players", "/feed/news"],
 	"/arcade/breakthesafe": ["/arcade/breakthesafe/fair"],
 	"/arcade/coinflips": ["/arcade/coinflips/fair"],
 	"/arcade/jackpot": ["/arcade/jackpot/fair"],
 	"/arcade/lottery": ["/arcade/lottery/fair"],
+	"/events": [EVENTS_PAGES.past.path],
+	"/forum": LISTED_FEED_PATHS,
 	"/leaderboards": ["/leaderboards/bounties"],
+	"/titles": [TITLES_PAGES.weekly.path],
+	"/market": ["/market/mystery-boxes"],
+	"/supply": ["/supply/exclusives", "/supply/stock"],
+	"/updates": [
+		UPDATE_TYPE_PATHS.blog,
+		UPDATE_TYPE_PATHS.patch,
+		UPDATE_TYPE_PATHS.event,
+	],
 };
 
 /**
@@ -100,14 +116,23 @@ export const NOINDEX_SECTIONS: ReadonlySet<string> = new Set([
 	"/bank/tickets",
 	"/inventory",
 	"/loadout",
+	"/loadout/cosmetics",
+	"/loadout/site",
+	"/loadout/tf2",
+	"/loadout/tf2/browse",
+	"/loadout/tf2/mine",
 	"/market/orders",
 	"/promotions",
 	"/referrals",
 	"/search",
 	"/support/report",
 	"/trading",
+	"/votes/mine",
+	"/workshop/collections/mine",
 	"/workshop/contracts/mine",
 	"/workshop/favourites",
+	"/workshop/favourites/collections",
+	"/workshop/mine",
 ]);
 
 /** Sections whose page shows a collection: they change when it does. */
@@ -117,7 +142,11 @@ const SECTION_COLLECTIONS: Readonly<
 	"/battlepass": ["battlepasses"],
 	"/calendar": ["calendar"],
 	"/events": ["events"],
+	[EVENTS_PAGES.past.path]: ["events"],
 	"/forum": ["forum-threads"],
+	...Object.fromEntries(
+		LISTED_FEED_PATHS.map((path) => [path, ["forum-threads"] as const])
+	),
 	"/guilds": ["guilds"],
 	"/help": ["help-articles"],
 	"/maps": ["maps"],
@@ -217,7 +246,7 @@ export function datedSections(
 		let at: string | null = null;
 		if (path === "/") {
 			at = everything;
-		} else if (path === "/updates") {
+		} else if (path === "/updates" || path.startsWith("/updates/")) {
 			at = updatesNewest;
 		} else if (SECTION_COLLECTIONS[path]) {
 			at = byType(SECTION_COLLECTIONS[path]);

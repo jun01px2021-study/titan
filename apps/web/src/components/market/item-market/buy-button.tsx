@@ -55,6 +55,7 @@ export function BuyButton({
 	const own = viewer.userId === listing.seller.userId;
 	return (
 		<ConfirmButton
+			busy={pending}
 			className={className}
 			confirmLabel="Buy"
 			description={
@@ -63,7 +64,7 @@ export function BuyButton({
 					taken from your balance.
 				</>
 			}
-			disabled={own || viewer.credits < listing.price || pending}
+			disabled={own || viewer.credits < listing.price}
 			onConfirm={() => onBuy(listing)}
 			size={size}
 			title={`Buy ${[item.quality, item.name].filter(Boolean).join(" ")} from ${listing.seller.name}?`}

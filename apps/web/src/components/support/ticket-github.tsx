@@ -83,7 +83,7 @@ export function TicketGithubPanel({
 				<div className="flex gap-2">
 					{state.skip ? null : (
 						<Button
-							disabled={set.isPending}
+							busy={set.isPending}
 							onClick={() => set.mutate(false)}
 							size="sm"
 							variant="outline"
@@ -93,7 +93,7 @@ export function TicketGithubPanel({
 					)}
 					{state.enabled ? (
 						<Button
-							disabled={set.isPending}
+							busy={set.isPending}
 							onClick={() => set.mutate(true)}
 							size="sm"
 						>

@@ -58,13 +58,16 @@ public void Objective_ObjectDestroyed(Event event, const char[] name, bool dontB
 	int assister = GetClientOfUserId(event.GetInt("assister"));
 	char code[32];
 	strcopy(code, sizeof(code), event.GetBool("was_building") ? LAW_DESTROY_BUILDING_WHILE : LAW_DESTROY_BUILDING);
-	Law_Fire(attacker, 0, code);
-	Law_Fire(assister, 0, code);
+	// The other player is the building's owner, for rules on whose it was (#1607).
+	int owner = GetClientOfUserId(event.GetInt("userid"));
+	Law_Fire(attacker, owner, code);
+	Law_Fire(assister, owner, code);
 }
 
 public void Objective_ObjectSapped(Event event, const char[] name, bool dontBroadcast)
 {
-	Law_Fire(GetClientOfUserId(event.GetInt("userid")), 0, LAW_SAP_BUILDING);
+	int owner = GetClientOfUserId(event.GetInt("ownerid"));
+	Law_Fire(GetClientOfUserId(event.GetInt("userid")), owner, LAW_SAP_BUILDING);
 }
 
 public void Objective_CapperKilled(Event event, const char[] name, bool dontBroadcast)

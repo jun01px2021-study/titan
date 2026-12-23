@@ -8,6 +8,7 @@
 // (model-failure.ts), tried once more on its own, then offers a retry button.
 // A player with no stored look (or who hides it) keeps the standee.
 
+import type { WardrobeLoadout } from "@hype/contracts/wardrobe-catalog";
 import type { WornClassLook, WornLooks } from "@hype/contracts/worn-look";
 import { useQuery } from "@tanstack/react-query";
 import { RotateCwIcon } from "lucide-react";
@@ -52,15 +53,18 @@ function MercTry({
 	look,
 	name,
 	onState,
+	wardrobe,
 }: {
 	look: WornClassLook;
 	name: string;
 	onState: (state: MercStageState) => void;
+	/** The Wardrobe items the player wears. */
+	wardrobe?: WardrobeLoadout;
 }) {
 	const { catalog, state } = useCatalog(look.class);
 	const spec = useMemo(
-		() => (catalog ? wornSpec(catalog, look) : null),
-		[catalog, look]
+		() => (catalog ? wornSpec(catalog, look, wardrobe) : null),
+		[catalog, look, wardrobe]
 	);
 	useEffect(() => {
 		if (state === "failed") {
@@ -141,7 +145,13 @@ export function PodiumMerc({
 		<span className="podium-merc" data-state={state} ref={box}>
 			<PodiumFigureSlot rank={rank}>
 				<span className="podium-merc-stage" data-team={look.team}>
-					<MercTry key={tries} look={look} name={name} onState={onState} />
+					<MercTry
+						key={tries}
+						look={look}
+						name={name}
+						onState={onState}
+						wardrobe={worn.data?.wardrobe}
+					/>
 					{state === "ready" ? null : (
 						<span className="podium-merc-wait">{standee}</span>
 					)}

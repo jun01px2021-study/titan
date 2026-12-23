@@ -141,7 +141,7 @@ describe("GET /hub", () => {
 		expect(quest).toMatchObject({ kind: "quest", pinned: false, reports: 0 });
 		expect(quest?.tasks[0]).toMatchObject({
 			goal: 25,
-			label: "Kill 25 medics",
+			label: "Kill 25 medics (real players)",
 			progress: 3,
 		});
 		const locked = hub.contracts.find((c) => c.status === "locked");

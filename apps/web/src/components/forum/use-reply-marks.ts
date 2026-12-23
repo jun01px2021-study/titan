@@ -39,7 +39,8 @@ export function useReplyMarks({
 		},
 	});
 	return {
-		answerId: answer?.id ?? null,
+		// The mark shows on the tap, and goes back when it fails (#1533).
+		answerId: mark.isPending ? mark.variables : (answer?.id ?? null),
 		author: thread.author,
 		onAnswer: viewer.canAnswer ? (id) => mark.mutate(id) : undefined,
 		viewerIsAuthor: viewer.isAuthor,

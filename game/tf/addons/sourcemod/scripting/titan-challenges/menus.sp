@@ -70,7 +70,7 @@ void Menus_Main(int client)
 	menu.AddItem("Pinned", line);
 	Format(line, sizeof(line), "On this map (%d)", local);
 	menu.AddItem("Local", line);
-	Format(line, sizeof(line), "All packs (%d/%d)", total, CHALLENGES_MAX);
+	Format(line, sizeof(line), "All packs (%d)", total);
 	menu.AddItem("Active", line);
 	Community_FormatLine(line, sizeof(line));
 	menu.AddItem("Community", line);

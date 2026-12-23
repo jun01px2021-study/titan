@@ -19,6 +19,12 @@ interface Member {
 	robot: Single;
 }
 
+/** One thing a group sends: a robot, a tank, a sentry gun or a group. */
+interface Part {
+	at: number;
+	robot: Spawner;
+}
+
 /** How a group is sent: all together, or one of them picked by chance. */
 export const GROUP_KINDS = ["Squad", "RandomChoice"] as const;
 export type GroupKind = (typeof GROUP_KINDS)[number];
@@ -49,44 +55,69 @@ function withIds(robot: Single, id: string): Single {
 	};
 }
 
-/** The robots and tanks that stand directly in the block, in order. */
-export function membersOf(raw: RawSpawner): Member[] {
+/** Everything that is sent and stands directly in the block, in order. */
+export function partsOf(raw: RawSpawner): Part[] {
 	return childrenOf(raw.node).flatMap((node, at) => {
 		const robot = readSpawner(node);
-		return robot && robot.kind !== "raw"
-			? [{ at, robot: withIds(robot, `${raw.id}-${at}`) }]
-			: [];
+		if (!robot) {
+			return [];
+		}
+		const id = `${raw.id}-${at}`;
+		return [
+			{
+				at,
+				robot: robot.kind === "raw" ? { ...robot, id } : withIds(robot, id),
+			},
+		];
 	});
 }
+
+/** The robots and tanks among them. */
+export const membersOf = (raw: RawSpawner): Member[] =>
+	partsOf(raw).flatMap(({ at, robot }) =>
+		robot.kind === "raw" ? [] : [{ at, robot }]
+	);
 
 const withChildren = (raw: RawSpawner, value: KvNode[]): RawSpawner => ({
 	...raw,
 	node: { key: raw.node.key, value },
 });
 
-/** The block with the robot at key `at` changed, or taken out with null. */
-export function setMember(
+/** The block with other keys in the place of the one at `at`. */
+export const putNodes = (
 	raw: RawSpawner,
 	at: number,
-	robot: Single | null
-): RawSpawner {
-	const written = robot ? spawnerNodes(robot) : [];
-	return withChildren(
+	written: readonly KvNode[]
+): RawSpawner =>
+	withChildren(
 		raw,
 		childrenOf(raw.node).flatMap((node, i) => (i === at ? written : [node]))
 	);
-}
 
-/** The block with one more robot, after its last one. */
-export function addMember(raw: RawSpawner, robot: Single): RawSpawner {
+/** The block with the robot at key `at` changed, or taken out with null. */
+export const setMember = (
+	raw: RawSpawner,
+	at: number,
+	robot: Spawner | null
+): RawSpawner => putNodes(raw, at, spawnerNodes(robot));
+
+/** The block with more in it, after the last thing it sends. */
+export function addNodes(
+	raw: RawSpawner,
+	added: readonly KvNode[]
+): RawSpawner {
 	const nodes = childrenOf(raw.node);
-	const after = membersOf(raw).at(-1)?.at ?? nodes.length - 1;
+	const after = partsOf(raw).at(-1)?.at ?? nodes.length - 1;
 	return withChildren(raw, [
 		...nodes.slice(0, after + 1),
-		...spawnerNodes(robot),
+		...added,
 		...nodes.slice(after + 1),
 	]);
 }
+
+/** The block with one more robot, after its last one. */
+export const addMember = (raw: RawSpawner, robot: Single): RawSpawner =>
+	addNodes(raw, spawnerNodes(robot));
 
 /** The block with a copy of the robot at key `at` beside it. */
 export function repeatMember(raw: RawSpawner, at: number): RawSpawner {

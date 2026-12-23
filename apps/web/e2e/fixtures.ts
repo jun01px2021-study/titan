@@ -12,6 +12,7 @@ import {
 
 import { HYDRATION_RE, SERVER_RENDER_RE } from "./checks";
 import { DEMO_CDN, WEB_DIR } from "./env";
+import { watchNetwork } from "./quiet-network";
 
 export type Theme = "light" | "dark";
 
@@ -47,8 +48,17 @@ const TYPES: Record<string, string> = {
 	".svg": "image/svg+xml",
 };
 
-/** Serve `https://cdn.example.com/hype-demo/<path>` from apps/web/public/demo. */
+/**
+ * Serve `https://cdn.example.com/hype-demo/<path>` from apps/web/public/demo,
+ * and keep the "You received a gift!" window closed.
+ */
 export async function routeDemoCdn(page: Page) {
+	watchNetwork(page);
+	// The seeded players have gifts they never saw: the window opens over every
+	// page and takes the clicks and the names of what is under it (#1424).
+	await page.route("**/api/inventory/found", (route) =>
+		route.fulfill({ json: { items: [] } })
+	);
 	await page.route(`${DEMO_CDN}/**`, async (route) => {
 		const path = new URL(route.request().url()).pathname.replace(
 			"/hype-demo/",
@@ -71,6 +81,7 @@ export async function routeDemoCdn(page: Page) {
 
 /** Force next-themes (localStorage `theme`) and the media query. */
 export async function forceTheme(page: Page, theme: Theme) {
+	watchNetwork(page);
 	await page.emulateMedia({ colorScheme: theme });
 	await page.addInitScript((t) => {
 		try {

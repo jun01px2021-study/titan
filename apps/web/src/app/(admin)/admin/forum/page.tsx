@@ -1,29 +1,10 @@
-import { hasRole } from "@hype/auth/role-rank";
 import type { Metadata } from "next";
 
-import { ForumManager } from "@/components/admin/forum/forum-manager";
-import { StaffPage } from "@/components/admin/kit/surface";
-import { requireAdminRole } from "@/components/admin/require-role";
+import { ForumRoute } from "@/components/admin/forum/forum-route";
+import { FORUM_ADMIN_PAGES } from "@/config/admin-tab-pages";
 
-export const metadata: Metadata = { title: "Forum" };
+export const metadata: Metadata = { title: FORUM_ADMIN_PAGES.threads.title };
 
-/**
- * Forum manager: threads, replies and categories. The view and its filters
- * live in the address bar (`view`, `state`, `category`, `q`, `author`,
- * `thread`, `page`) and are read by the manager itself. Moderators moderate
- * threads and replies; adding, editing and reordering categories needs admin.
- */
-export default async function AdminForumPage() {
-	const me = await requireAdminRole("mod", "/admin/forum");
-	return (
-		<StaffPage
-			description="Pin, lock and sort threads, remove what breaks the rules, restore what staff removed by mistake."
-			title="Forum"
-		>
-			<ForumManager
-				canManageCategories={hasRole(me.user.role, "admin")}
-				viewerId={me.user.id}
-			/>
-		</StaffPage>
-	);
+export default function Page() {
+	return <ForumRoute tab="threads" />;
 }

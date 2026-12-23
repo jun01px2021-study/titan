@@ -20,6 +20,7 @@ import {
 import { errorToast } from "@/components/social/feedback";
 import { PostCard } from "@/components/social/post-card";
 import { api } from "@/lib/api-client";
+import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import type { GuildFeedPost } from "./guild-composer";
 
@@ -33,6 +34,39 @@ const NEXT_PAGE = 10;
 const GuildComposer = dynamic(() =>
 	import("./guild-composer").then((m) => m.GuildComposer)
 );
+
+interface PinChange {
+	pinned: boolean;
+	post: GuildFeedPost;
+}
+
+/**
+ * The post pinned or not. The one that loses the pin waits on top of the
+ * list until the next read puts it in its place.
+ */
+function withPin(
+	data: InfiniteData<GuildPostsPage>,
+	{ pinned, post }: PinChange
+): InfiniteData<GuildPostsPage> {
+	const before = data.pages[0]?.pinned ?? null;
+	const loses = pinned ? before : post;
+	const back = loses && !(pinned && loses.id === post.id) ? [loses] : [];
+	const moved = new Set([post.id, loses?.id]);
+	return {
+		...data,
+		pages: data.pages.map((page, index) => {
+			const items = page.items.filter((p) => !moved.has(p.id));
+			if (index > 0) {
+				return { ...page, items };
+			}
+			return {
+				...page,
+				items: [...back, ...items],
+				pinned: pinned ? post : null,
+			};
+		}),
+	};
+}
 
 /** The guild's posts: first page from the server, changes made in place. */
 function useGuildPosts(tag: string, initial: GuildPostsPage) {
@@ -71,14 +105,23 @@ function useGuildPosts(tag: string, initial: GuildPostsPage) {
 					}
 				: page
 		);
-	const pin = useMutation({
-		mutationFn: ({ id, pinned }: { id: string; pinned: boolean }) =>
-			api.put(`${path}/${id}/pin`, { pinned }),
-		onError: (error) => errorToast(error),
-		onSuccess: async (_data, { pinned }) => {
+	const pin = useInstantSave<PinChange, unknown>({
+		failed: ({ pinned }) =>
+			pinned ? "Post was not pinned" : "Post was not unpinned",
+		onSaved: (_data, { pinned }) => {
 			toast.success(pinned ? "Post pinned" : "Post unpinned");
-			await queryClient.invalidateQueries({ queryKey: key });
 		},
+		refresh: () => {
+			queryClient.invalidateQueries({ queryKey: key });
+		},
+		save: ({ pinned, post }) => api.put(`${path}/${post.id}/pin`, { pinned }),
+		scope: key,
+		views: [
+			instantView<InfiniteData<GuildPostsPage>, PinChange>({
+				queryKey: key,
+				show: withPin,
+			}),
+		],
 	});
 	const remove = useMutation({
 		mutationFn: (id: string) => api.delete(`${path}/${id}`),
@@ -114,7 +157,8 @@ function PostStrip({
 	}
 	return (
 		<div className="-mb-2 flex min-h-6 items-center gap-3 px-4 pt-3 text-muted-foreground text-xs">
-			{isPinned ? (
+			{/* Pinned to home too: the card's own line says it. */}
+			{isPinned && !post.homePinned ? (
 				<span className="flex items-center gap-1.5 font-semibold">
 					<PinIcon aria-hidden="true" className="size-3.5" /> Pinned
 				</span>
@@ -127,7 +171,7 @@ function PostStrip({
 			<span className="ml-auto flex items-center gap-1">
 				{post.canPin ? (
 					<Button
-						disabled={pending}
+						busy={pending}
 						onClick={() => onPin(!isPinned)}
 						size="xs"
 						variant="ghost"
@@ -137,12 +181,7 @@ function PostStrip({
 					</Button>
 				) : null}
 				{post.canRemove ? (
-					<Button
-						disabled={pending}
-						onClick={onRemove}
-						size="xs"
-						variant="ghost"
-					>
+					<Button busy={pending} onClick={onRemove} size="xs" variant="ghost">
 						<ShieldMinusIcon /> Remove
 					</Button>
 				) : null}
@@ -177,17 +216,22 @@ export function GuildPosts({
 
 	const card = (post: GuildFeedPost) => (
 		<div key={post.id}>
-			<PostStrip
-				isPinned={post.id === pinned?.id}
-				onPin={(next) => pin.mutate({ id: post.id, pinned: next })}
-				onRemove={() => {
-					setRemoving(post);
-					setAsking(true);
-				}}
-				pending={pin.isPending || remove.isPending}
+			<PostCard
+				onDeleted={drop}
 				post={post}
+				strip={
+					<PostStrip
+						isPinned={post.id === pinned?.id}
+						onPin={(next) => pin.mutate({ pinned: next, post })}
+						onRemove={() => {
+							setRemoving(post);
+							setAsking(true);
+						}}
+						pending={remove.isPending}
+						post={post}
+					/>
+				}
 			/>
-			<PostCard onDeleted={drop} post={post} />
 		</div>
 	);
 

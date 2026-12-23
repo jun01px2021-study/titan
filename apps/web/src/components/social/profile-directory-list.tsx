@@ -48,9 +48,9 @@ export function ProfileDirectoryList({
 						<PlayerLink aria-label={p.name} steamId={p.steamId}>
 							<AuthorAvatar author={p} size="sm" />
 						</PlayerLink>
-						<AuthorLine author={p} className="flex-1" />
+						<AuthorLine author={p} className="min-w-0 flex-1" />
 						{p.country ? (
-							<span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs">
+							<span className="inline-flex shrink-0 items-center gap-1.5 text-muted-foreground text-xs">
 								<Flag code={p.countryCode} />
 								<span className="hidden sm:inline">{p.country}</span>
 							</span>

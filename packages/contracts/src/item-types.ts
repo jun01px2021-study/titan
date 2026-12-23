@@ -1,0 +1,115 @@
+// Every item type of the shop (./shop-categories) and who makes it (#1630):
+// the one list behind the Item Designer's type picker. The record needs an
+// entry for every shop category, so a new type does not compile until someone
+// says whether players can make it, in which group of the picker it sits and
+// with which designer (./workshop-designer-kinds), or why only staff make it.
+// `./item-types.test.ts` checks the other direction: every designer is here.
+//
+// Pure data: web and the server import this file.
+import { SHOP_ITEM_CATEGORIES, type ShopCategory } from "./shop-categories";
+import {
+	DESIGNER_KINDS,
+	type DesignerKind,
+	type DesignerKindId,
+} from "./workshop-designer-kinds";
+
+export type ShopItemType = Exclude<ShopCategory, "Any">;
+
+/** The groups of the Item Designer's type picker, in its order. */
+export const ITEM_TYPE_GROUPS = [
+	{ id: "chat", label: "Chat" },
+	{ id: "titles", label: "Titles" },
+	{ id: "sounds", label: "Sounds" },
+	{ id: "looks", label: "Looks" },
+	{ id: "effects", label: "Effects" },
+] as const;
+export type ItemTypeGroupId = (typeof ITEM_TYPE_GROUPS)[number]["id"];
+
+/** A type players make. `designer` is null until its designer is built. */
+interface PlayerMadeType {
+	designer: DesignerKindId | null;
+	group: ItemTypeGroupId;
+}
+
+/** A type players cannot make on the site, and why. */
+interface StaffMadeType {
+	staffOnly: string;
+}
+
+export type ItemTypeEntry = PlayerMadeType | StaffMadeType;
+
+const made = (
+	group: ItemTypeGroupId,
+	designer: DesignerKindId | null
+): PlayerMadeType => ({ designer, group });
+const staff = (staffOnly: string): StaffMadeType => ({ staffOnly });
+
+export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
+	Badge: made("looks", null),
+	"Battle Call": made("sounds", "battle-call"),
+	"Battle Pass": staff("A battle pass is a season with its own rewards."),
+	"Building Title": made("titles", "building-title"),
+	"Charge Reaction": made("sounds", null),
+	"Chat Bubble": made("chat", "chat-bubble"),
+	"Chat Dye": made("chat", "chat-dye"),
+	Chest: staff("A chest is a list of drops with odds."),
+	Consumable: staff("What it does when used is built into the game."),
+	"Dead Tag": made("chat", "dead-tag"),
+	"Death Card": made("effects", "death-card"),
+	"Death Cry": made("sounds", "death-cry"),
+	"Death Ragdoll": made("effects", null),
+	"Dispenser Theme": made("sounds", "dispenser-theme"),
+	Emote: made("effects", null),
+	"Event Coin": staff("Handed out for taking part in an event."),
+	"Gravestone Message": made("effects", "gravestone-message"),
+	"Hud Title": made("titles", "hud-title"),
+	"Join Message": made("chat", "join-message"),
+	"Join Team Message": made("chat", "join-team-message"),
+	"Leave Message": made("chat", "leave-message"),
+	"Limited Name Tag": staff("A Name Tag staff release in a limited number."),
+	"Medic Cry": made("sounds", "medic-cry"),
+	Miscellaneous: staff("What it does when used is built into the game."),
+	"Name Dye": made("chat", "name-dye"),
+	"Name Tag": made("chat", "name-tag"),
+	"Paint Can": made("looks", null),
+	Passive: staff("What it does while worn is built into the game."),
+	"Player Title": made("titles", "title"),
+	"Prefix Divider": made("chat", "prefix-divider"),
+	"Profile Theme": made("looks", null),
+	REM: made("sounds", "rem"),
+	"Signature Name Tag": staff("A Name Tag signed by a member of the team."),
+	"Site Look": made("looks", null),
+	"Spawn Music": made("sounds", "spawn-music"),
+	"Spectator Tag": made("chat", "spectator-tag"),
+	"Taunt Reaction": made("sounds", "taunt-reaction"),
+	"Trading Card": staff("Cards come out in sets, numbered by staff."),
+	Trail: made("effects", null),
+	Trash: staff("Dropped by the game, worth nothing on purpose."),
+	"Ubercharge Reaction": made("sounds", "ubercharge-reaction"),
+	"Upgrade Station Music": made("sounds", "upgrade-music"),
+	Weapon: staff(
+		"Needs files made with Valve's tools: sent with the normal form."
+	),
+};
+
+/** Whether players make items of this type. */
+export const isPlayerMadeType = (
+	entry: ItemTypeEntry
+): entry is PlayerMadeType => "group" in entry;
+
+/** Types players will make whose designer is not built yet. */
+export const ITEM_TYPES_WITHOUT_DESIGNER: readonly ShopItemType[] = (
+	SHOP_ITEM_CATEGORIES as readonly ShopItemType[]
+).filter((type) => {
+	const entry = ITEM_TYPES[type];
+	return isPlayerMadeType(entry) && entry.designer === null;
+});
+
+/** The designer kinds of one group, in the designer's own order. */
+export const designerKindsInGroup = (group: ItemTypeGroupId): DesignerKind[] =>
+	DESIGNER_KINDS.filter((kind) => {
+		const entry = Object.hasOwn(ITEM_TYPES, kind.itemType)
+			? ITEM_TYPES[kind.itemType as ShopItemType]
+			: null;
+		return entry !== null && isPlayerMadeType(entry) && entry.group === group;
+	});

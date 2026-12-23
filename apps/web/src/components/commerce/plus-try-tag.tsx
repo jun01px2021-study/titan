@@ -74,7 +74,8 @@ export function PlusTagSave({
 					: "Your saved tag, the same one !tag changes in game."}
 			</p>
 			<Button
-				disabled={!(changed && valid) || save.isPending}
+				busy={save.isPending}
+				disabled={!(changed && valid)}
 				onClick={() =>
 					save.mutate(patch, {
 						onSuccess: () => toast.success("Tag saved for the game too"),

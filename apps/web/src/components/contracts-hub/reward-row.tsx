@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import { PlusCrest } from "@/components/commerce/plus-crest";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { type Currency, CurrencyIcon } from "@/components/core/currency-icon";
-import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { fromBasic } from "@/components/items/preview/preview-from";
+import { RewardItem } from "@/components/items/reward-item";
 
 import { rewardText } from "./hub-words";
 import type { HubReward } from "./types";
@@ -39,7 +39,17 @@ function RewardChip({ reward }: { reward: HubReward }) {
 			</li>
 		);
 	}
-	let art: ReactNode;
+	if (reward.item) {
+		return (
+			<li className={CHIP}>
+				<RewardItem
+					item={{ ...fromBasic(reward.item), count: reward.amount }}
+					label={rewardText(reward)}
+				/>
+			</li>
+		);
+	}
+	let art: ReactNode = null;
 	if (reward.kind === "plus") {
 		art = <PlusCrest className="size-4" size={16} tier="gold" />;
 	} else if (currency) {
@@ -47,20 +57,7 @@ function RewardChip({ reward }: { reward: HubReward }) {
 	}
 	return (
 		<li className={CHIP}>
-			{art ?? (
-				<span
-					className="item-frame flex size-5 items-center justify-center"
-					{...itemFrame(reward.item?.quality)}
-				>
-					<ItemImg
-						alt=""
-						image={reward.item?.image}
-						preview={reward.item ? fromBasic(reward.item) : false}
-						quality={reward.item?.quality}
-						size={20}
-					/>
-				</span>
-			)}
+			{art}
 			{rewardText(reward)}
 		</li>
 	);

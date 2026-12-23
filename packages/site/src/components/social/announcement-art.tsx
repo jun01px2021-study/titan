@@ -4,6 +4,8 @@
 // when the banner is hovered (announce.css); nothing here moves on its own.
 import type { ReactNode } from "react";
 
+import { MOMENT_ART } from "./announcement-art-moments";
+import { SITE_ART } from "./announcement-art-site";
 import type { AnnouncementTheme } from "./announcement-kinds";
 
 const A = "var(--art-1)";
@@ -167,6 +169,8 @@ function Gear({ points, hole }: { points: string; hole: number }) {
 }
 
 const ART: Record<AnnouncementTheme, ReactNode> = {
+	...MOMENT_ART,
+	...SITE_ART,
 	box: (
 		<g>
 			<path d="M40 64 L100 44 L160 64 L100 84 Z" fill={A} />

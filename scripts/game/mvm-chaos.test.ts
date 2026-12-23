@@ -1,7 +1,7 @@
 // MvM Chaos mode (titantf/titan#693): the !chaos vote (30 s, not voting is a
 // no, more than 60% yes), where it may run, the effect round every minute of
 // wave time and the hooks in titan-mvm.sp. Source pins; the pure rules
-// (allowed maps, vote share, pools, boosts, pulses) are in
+// (vote share, pools, boosts, pulses) are in
 // tests/test-titan-mvm-chaos.sp. `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -74,22 +74,21 @@ describe("MvM Chaos mode (#693)", () => {
 		}
 	});
 
-	test("Machine Attacks maps and Nightmare missions only", () => {
-		const allowed = body(pure, "stock bool Chaos_AllowedOn(");
-		expect(allowed).toContain('StrContains(map, "mvm_ma_", false) == 0');
-		expect(allowed).toContain("Chaos_IsNightmare(popfile, tier)");
-		// #1291: a 666 difficulty is Nightmare too (Ghost Town 666 has no "nightmare" in its name).
-		const night = body(pure, "stock bool Chaos_IsNightmare(");
-		expect(night).toContain('StrEqual(tier, "666")');
-		expect(night).toContain('StrContains(popfile, "nightmare", false) != -1');
-		expect(body(mission, "bool Chaos_Here()")).toContain("Chaos_Check(");
-		// Judged on the popfile running now, again whenever it changes (a mission switch).
-		const judge = body(mission, "static bool Chaos_JudgeMission()");
-		expect(judge).toContain("Mvm_Popfile(popfile, sizeof(popfile));");
-		expect(judge).toContain("Catalog_Find(popfile, entry)");
-		expect(judge).toContain("Chaos_AllowedOn(map, popfile, tier)");
+	test("every MvM game, whatever the map or mission is called (#1645)", () => {
+		// The game mode decides: community missions run on koth_, pl_ and cp_ maps too.
+		expect(body(mission, "bool Chaos_Here()")).toContain(
+			"return g_cvChaos.BoolValue && Mvm_Playing();"
+		);
+		for (const source of [pure, chaos, mission]) {
+			expect(source).not.toContain("mvm_ma_");
+			expect(source).not.toContain("Nightmare");
+		}
+		// Looked at again whenever the popfile changes (a mission switch, #1291).
+		const reads = body(mission, "static bool Chaos_ReadMission()");
+		expect(reads).toContain("Mvm_Popfile(popfile, sizeof(popfile));");
+		expect(reads).toContain("Catalog_Find(popfile, entry)");
 		expect(body(mission, "void Chaos_LogCheck(")).toContain(
-			'"Chaos mode %s: %s (%s) [%s, %s]", ok ? "allowed" : "refused"'
+			'"Chaos mode %s: %s (%s) [%s on %s, %s]", ok ? "allowed" : "refused"'
 		);
 		expect(body(chaos, "public Action Timer_Chaos(")).toContain(
 			'Chaos_LogCheck("new mission");'

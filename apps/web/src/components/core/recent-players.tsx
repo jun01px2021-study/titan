@@ -11,6 +11,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import type { MentionCandidate } from "@/components/core/mention-picker/use-mention-search";
+import { OnlineDot } from "@/components/core/presence-dot";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
@@ -59,14 +60,7 @@ export function RecentPlayerBody({ player: p }: { player: MentionCandidate }) {
 						{p.name}
 					</PlayerName>
 					<PlayerLevel steamId={p.steamId} />
-					{p.online ? (
-						<span
-							aria-label="Online now"
-							className="size-2 shrink-0 rounded-full bg-emerald-500"
-							role="img"
-							title="Online now"
-						/>
-					) : null}
+					{p.online ? <OnlineDot away={p.away} /> : null}
 				</span>
 				{p.reason ? (
 					<span className="truncate text-muted-foreground text-xs">

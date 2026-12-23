@@ -15,6 +15,8 @@ import {
 import { dollarInputToCents } from "@hype/contracts/money";
 import { MAX_PAGE } from "@hype/contracts/pagination";
 
+import { MARKET_SECTIONS, type MarketSection } from "@/config/market-sections";
+
 export const SORT_LABELS: Record<BrowseSort, string> = {
 	count: "Most for sale",
 	name: "Name",
@@ -148,14 +150,6 @@ export function marketFiltersQuery(filters: MarketFilters): string {
 
 /* ------------------------------ the whole view ----------------------------- */
 
-/**
- * Tabs of `/market`. `tf2` is the Outpost (components/tf2/outpost), the one
- * trading page: TF2 items and the titan trade posts that had a board of their
- * own (#1356). It keeps its lists and search in the link next to `tab`.
- */
-export const MARKET_TABS = ["listings", "mysteryboxes", "tf2", "mine"] as const;
-export type MarketTab = (typeof MARKET_TABS)[number];
-
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 
 /** Everything of the market page that lives in its link. */
@@ -163,24 +157,20 @@ export interface MarketView {
 	filters: MarketFilters;
 	/** `?sell=<inventoryItemId>`: the sell dialog is open with that copy picked. */
 	sell: string;
-	tab: MarketTab;
+	/** The section, which is the path of the link. */
+	tab: MarketSection;
 }
 
-export function parseMarketView(params: SearchParams): MarketView {
-	const tab = first(params.tab);
+/** The view of the page at `tab`'s address with these search params. */
+export function parseMarketView(
+	params: SearchParams,
+	tab: MarketSection = "listings"
+): MarketView {
 	const sell = first(params.sell);
-	// The old site's `market?mysterybox` opened the mystery boxes.
-	const legacyBoxes = params.mysterybox !== undefined;
-	let parsed: MarketTab = "listings";
-	if ((MARKET_TABS as readonly string[]).includes(tab)) {
-		parsed = tab as MarketTab;
-	} else if (legacyBoxes) {
-		parsed = "mysteryboxes";
-	}
 	return {
 		filters: parseMarketFilters(params),
 		sell: OBJECT_ID_RE.test(sell) ? sell : "",
-		tab: parsed,
+		tab,
 	};
 }
 
@@ -189,15 +179,16 @@ export function parseMarketView(params: SearchParams): MarketView {
  * the other tabs do not use them.
  */
 export function marketViewQuery(view: MarketView): string {
-	const qs = new URLSearchParams();
-	if (view.tab !== "listings") {
-		qs.set("tab", view.tab);
-	}
-	if (view.sell) {
-		qs.set("sell", view.sell);
-	}
+	const sell = view.sell ? `sell=${view.sell}` : "";
 	const rest = view.tab === "listings" ? marketFiltersQuery(view.filters) : "";
-	return [qs.toString(), rest].filter(Boolean).join("&");
+	return [sell, rest].filter(Boolean).join("&");
+}
+
+/** The address of a view: its section's path and its query. */
+export function marketViewHref(view: MarketView): string {
+	const { path } = MARKET_SECTIONS[view.tab];
+	const qs = marketViewQuery(view);
+	return qs ? `${path}?${qs}` : path;
 }
 
 /** `location.search` as the record `parseMarketView` reads. */

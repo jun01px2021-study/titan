@@ -1,30 +1,28 @@
 /**
- * Every setting a player has on their titan.tf account, defined once: the
- * game servers, the website and the launcher all read this list (issue #668).
- * `GET` and `PATCH /api/core/player-settings` take and answer exactly these
- * keys, and the settings pages and menus draw their rows from it.
- *
- * Add a setting here first, then its stored path in
+ * Every setting a player has on their titan.tf account, defined once (#668) for
+ * the game servers, the website and the launcher. `/api/core/player-settings`
+ * takes and answers exactly these keys, and the settings pages and menus draw
+ * their rows from it. Add a setting here first, then its stored path in
  * `apps/server/src/services/core/player-settings.ts`.
- *
  * Not in the list: favourite servers (`/api/servers/favorites`), notification
  * and email choices (`/api/core/settings/notifications`, `/email`), profile
- * text, and what belongs to one PC (TF2 folder, downloads at once, close to
- * tray and the like), which the launcher keeps to itself.
- *
- * Its types and sections are in `player-setting-types.ts`, the one import:
- * client code loads this file, so neither may import more (zod-free.test.ts).
+ * text, and what belongs to one PC (TF2 folder, tray), which the launcher keeps.
+ * Client code loads this file: import only import-free ones (zod-free.test.ts).
  */
 
+import { FEED_SETTINGS } from "./feed-settings";
 import {
 	CHAT_PREFIXES,
+	colour,
 	colourNames,
 	FOOTPRINTS,
+	flag,
 	KILLSTREAK_EFFECTS,
 	KILLSTREAK_SHEENS,
 	type PlayerSetting,
-	type SettingAccess,
-	type SettingSectionId,
+	percent,
+	pick,
+	rows,
 	type SettingSurface,
 } from "./player-setting-types";
 
@@ -36,67 +34,6 @@ export {
 	type SettingSectionId,
 	type SettingSurface,
 } from "./player-setting-types";
-
-/* --------------------------------- builders -------------------------------- */
-
-const flag = <K extends string>(
-	key: K,
-	label: string,
-	fallback: boolean,
-	extra: {
-		description?: string;
-		inverted?: boolean;
-		needsStamp?: boolean;
-		seasonal?: boolean;
-	} = {}
-) => ({ ...extra, default: fallback, key, label, type: "boolean" as const });
-
-const percent = <K extends string>(key: K, label: string, min: number) => ({
-	default: 100,
-	key,
-	label,
-	max: 100,
-	min,
-	step: 10,
-	type: "integer" as const,
-	unit: "%" as const,
-});
-
-/** A choice stored as a number: the options count up from 0. */
-const pick = <K extends string>(
-	key: K,
-	label: string,
-	fallback: number,
-	labels: readonly string[],
-	extra: { description?: string } = {}
-) => ({
-	...extra,
-	default: fallback,
-	key,
-	label,
-	options: labels.map((text, value) => ({ label: text, value })),
-	type: "choice" as const,
-});
-
-const colour = <K extends string>(
-	key: K,
-	label: string,
-	description?: string
-) => ({
-	default: "",
-	...(description ? { description } : {}),
-	key,
-	label,
-	type: "colour" as const,
-});
-
-/** Gives a section's rows what they share. */
-const rows = <T extends { key: string }>(
-	section: SettingSectionId,
-	usedBy: readonly SettingSurface[],
-	items: readonly T[],
-	access: SettingAccess = "everyone"
-) => items.map((item) => ({ access, section, usedBy, ...item }));
 
 /* ---------------------------------- options --------------------------------- */
 
@@ -173,6 +110,10 @@ export const PLAYER_SETTINGS = [
 			description:
 				"Your buildings wear hats, on the servers that have building hats. In game: !buildinghats.",
 		}),
+		flag("afkServerOffer", "AFK Server Offers", true, {
+			description:
+				"When you are AFK on a quiet server, offer you a busier one. In game: !hop lists them all.",
+		}),
 	]),
 	...rows("hud", GAME, [
 		flag("targetHud", "Target Hud", true),
@@ -247,6 +188,9 @@ export const PLAYER_SETTINGS = [
 			description: "Show chat bubbles above other players.",
 		}),
 		flag("tips", "Tips", true),
+		flag("tradeAds", "Trade Ads", true, {
+			description: "See trade ads in game chat, and post yours with Titan+.",
+		}),
 		{
 			default: 1,
 			key: "chatPrefix" as const,
@@ -292,6 +236,10 @@ export const PLAYER_SETTINGS = [
 		},
 		pick("killstreakSheen", "Killstreak Sheen", 0, KILLSTREAK_SHEENS),
 		pick("killstreakEffect", "Killstreaker", 0, KILLSTREAK_EFFECTS),
+		flag("skinWeapons", "Skin Covers Weapons", true, {
+			description:
+				"Golden and Ice skins cover your weapons too. In game: !skins.",
+		}),
 	]),
 	...rows("sounds", GAME, [
 		flag("mute", "Custom Item Sounds", false, {
@@ -314,6 +262,11 @@ export const PLAYER_SETTINGS = [
 			description: "Hear the sounds players start from chat.",
 		}),
 		flag("saySoundsChat", "Say Sound Messages", true),
+		flag("seasonalMusic", "Seasonal Spawn Music", true, {
+			description:
+				"TF2's own holiday music in your spawn room. Only during seasonal events.",
+			seasonal: true,
+		}),
 	]),
 	...rows(
 		"plus",
@@ -407,12 +360,10 @@ export const PLAYER_SETTINGS = [
 		flag("privateProfile", "Private Profile", false),
 		flag("privateInventory", "Private Inventory", false),
 	]),
-	// What other players see of a staff or contributor role (#1242): profiles,
-	// hover cards and names on the site, and the admin rank on the game's target
-	// panel. Game chat never shows a level (#1308); Role Icons takes the role
-	// icons out of game chat (#1342). The player and staff still
-	// see it all; staff tools and moderation logs read the real role. Applied by the API (services/social/
-	// badge-choices.ts, services/game/core/chat-icons.ts), so no plugin reads them.
+	...rows("feed", SITE, FEED_SETTINGS),
+	// What others see of a staff or contributor role (#1242): site profiles, hover cards and
+	// names, the target panel's rank, and the game chat icons (#1342; never a level, #1308).
+	// Applied by the API (badge-choices.ts, chat-icons.ts), so no plugin reads them.
 	...rows("badges", SITE, [
 		flag("hideRoleIcons", "Role Icons", false, {
 			description:

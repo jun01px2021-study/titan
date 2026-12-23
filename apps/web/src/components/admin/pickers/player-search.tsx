@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 
 import { Person } from "@/components/admin/kit/person";
+import { OnlineDot } from "@/components/core/presence-dot";
 import { QueryView } from "@/components/site/query-state";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api, errorMessage } from "@/lib/api-client";
@@ -55,14 +56,7 @@ export interface PlayerRowRules {
 function RowNote({ user }: { user: AdminUserRow }) {
 	return (
 		<span className="flex min-w-0 items-center gap-1.5">
-			{user.online ? (
-				<span
-					aria-label="Online now"
-					className="size-2 shrink-0 rounded-full bg-emerald-500"
-					role="img"
-					title="Online now"
-				/>
-			) : null}
+			{user.online ? <OnlineDot away={user.away} /> : null}
 			<span className="truncate">{user.reason ?? user.steamId}</span>
 		</span>
 	);

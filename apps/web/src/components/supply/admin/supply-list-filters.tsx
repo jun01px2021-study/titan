@@ -9,7 +9,10 @@ import {
 	SearchField,
 	SortSelect,
 } from "@/components/admin/kit/controls";
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import {
+	IN_PLACE,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 
 import {
 	OFFER_SORTS,
@@ -20,10 +23,9 @@ import {
 } from "./supply-filters";
 
 // Filters of both lists live in the address bar, so a filtered view can be
-// shared or reloaded. The two tabs never share a key. Module constants:
-// useUrlFilters wants a stable object.
+// shared or reloaded. Module constants: useUrlFilters wants a stable object.
 const OFFER_DEFAULTS = { q: "", sort: "newest", state: "all" };
-export const ORDER_DEFAULTS = {
+const ORDER_DEFAULTS = {
 	orderSort: "newest",
 	player: "",
 	status: "queued",
@@ -31,7 +33,7 @@ export const ORDER_DEFAULTS = {
 
 /** The offers table's search, state and order, from the address bar. */
 export function useOffersView() {
-	const [raw, set] = useUrlFilters(OFFER_DEFAULTS);
+	const [raw, set] = useUrlFilters(OFFER_DEFAULTS, IN_PLACE);
 	const view = {
 		q: raw.q,
 		sort: pick(OFFER_SORTS, raw.sort),
@@ -42,7 +44,7 @@ export function useOffersView() {
 
 /** The order queue's player search, status and order, from the address bar. */
 export function useSupplyOrdersView() {
-	const [raw, set] = useUrlFilters(ORDER_DEFAULTS);
+	const [raw, set] = useUrlFilters(ORDER_DEFAULTS, IN_PLACE);
 	const view = {
 		player: raw.player,
 		sort: pick(ORDER_SORTS, raw.orderSort),

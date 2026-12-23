@@ -58,7 +58,7 @@
 // Modules (titan-legends/*.sp): pure, pure-scale, globals, poll, spawn,
 // spawn-items, fight, fight-log, fight-rules, larper, powers, signature, signature-skills, weapon-pure,
 // weapon-hold, weapon-drop, weapon-pickup, robot-loot, target-pure, target, scale,
-// neutral-place, neutral-bots, neutral, neutral-fight, neutral-log, admin, egg-pure, egg,
+// neutral-place, neutral-bots, neutral, neutral-fight, guest, guest-move, neutral-log, admin, egg-pure, egg,
 // stats, spawn-options, bossbar, killfeed, unstick, mvm-boss, escort, raids.
 #pragma semicolon 1
 #pragma newdecls required
@@ -77,6 +77,7 @@
 #include <titan/common/chat>
 #include <titan/version>
 #include <titan/common/entity>
+#include <titan/common/hudplace>
 #include <titan/common/number>
 #include <titan/common/particle>
 #include <titan/common/worldtext>
@@ -92,6 +93,9 @@
 #include <titan/found-weapon>
 #include <titan/law>
 #include <titan/modes>
+#include <titan/mvm-upgrades>
+#include <titan/skin-copy>
+#include <titan/x1000>
 #define REQUIRE_PLUGIN
 
 #include "titan-legends/pure.sp"
@@ -124,6 +128,8 @@
 #include "titan-legends/neutral-bots.sp"
 #include "titan-legends/neutral.sp"
 #include "titan-legends/neutral-fight.sp"
+#include "titan-legends/guest.sp"
+#include "titan-legends/guest-move.sp"
 #include "titan-legends/neutral-log.sp"
 #include "titan-legends/admin.sp"
 #include "titan-legends/egg.sp"
@@ -153,6 +159,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	WeaponLetGo_RegisterNatives();
 	Egg_RegisterNatives();
 	NeutralLog_RegisterNatives();
+	Guest_RegisterNatives();
 	return APLRes_Success;
 }
 
@@ -189,6 +196,8 @@ public void OnPluginStart()
 	Scale_Init();
 	Neutral_Init();
 	NeutralLog_Init();
+	LogMessage("legends: the screen text is name, stage and your damage under TF2's own bars, the health stays on the boss bar (#1649)");
+	Guest_Init(); // the special robots other plugins bring to normal servers (#1589)
 	Admin_Register();
 	Egg_Init();
 	Escort_Init(); // the healer escort: a Medic robot by the legend on robot servers (#1002)
@@ -249,6 +258,7 @@ public void OnMapStart()
 	WeaponDrop_Precache();
 	Target_OnMapStart();
 	Neutral_OnMapStart();
+	Guest_OnMapStart();
 	Unstick_OnMapStart(); // the spot finder's spawn room self check (#1265)
 	Raids_OnMapStart();
 	g_iLastSlot = -1;
@@ -296,6 +306,7 @@ public void OnEntityCreated(int entity, const char[] classname)
 public void OnClientPutInServer(int client)
 {
 	Neutral_OnClientPutInServer(client);
+	Guest_OnClientPutInServer(client);
 }
 
 public void Titan_OnLaw(int client, const char[] code, int amount, int client2, int extra)
@@ -307,6 +318,7 @@ public void OnClientDisconnect(int client)
 {
 	Fight_OnDisconnect(client);
 	Neutral_OnDisconnect(client);
+	Guest_OnDisconnect(client);
 	WeaponHold_OnDisconnect(client);
 }
 

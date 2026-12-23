@@ -50,10 +50,12 @@ const CONVERTED = [
 	"components/servers/server-browser.tsx",
 	"components/servers/server-detail.tsx",
 	"components/social/feed.tsx",
+	"components/social/use-live-counts.ts",
 	"components/tradebot/admin/orders-tab.tsx",
 	"components/tradebot/admin/trade-cases-tab.tsx",
 	"components/tradebot/panel/use-bot-order.ts",
 	"hooks/use-me.ts",
+	"hooks/use-news.ts",
 ];
 
 /**
@@ -80,9 +82,11 @@ const NOT_LIVE = new Set([
 const OWN_KEYS = new Set([
 	"components/admin/admin-sidebar.tsx",
 	"components/arcade/climb/use-climb-board.ts",
+	"components/chat/use-sponsor-line.ts",
 	"components/commerce/admin-metal-orders.tsx",
+	"components/commerce/daily-deals/use-daily-deals.ts",
 	"components/commerce/exchange/manual-trade.tsx",
-	"components/commerce/todays-deals.tsx",
+	"components/commerce/front/shop-shelves.tsx",
 	"components/contracts-hub/team-contracts-now.tsx",
 	"components/home-widgets/widgets/hunt.tsx",
 	"components/items/drops/drops-view.tsx",
@@ -91,12 +95,14 @@ const OWN_KEYS = new Set([
 	"components/legends/legends-fight-news.tsx",
 	"components/market/market-browser.tsx",
 	"components/secret-santa/use-santa.ts",
+	"components/security/two-step/use-two-step.ts",
 	"components/servers/admin/builds-panel.tsx",
 	"components/servers/admin/map-pools/pool-queries.ts",
 	"components/servers/admin/hosts/host-queries.ts",
 	"components/servers/admin/templates/template-queries.ts",
 	"components/servers/play/live-now.tsx",
 	"components/servers/server-lobby.tsx",
+	"components/site/play-counts.ts",
 	"components/social/profile-sponsored-slot.tsx",
 	"components/stats/item-counter.tsx",
 	"components/supply/admin/orders-queue.tsx",
@@ -184,6 +190,13 @@ describe("live topic table", () => {
 			queryKeys.eventCommentsKey("e1")
 		);
 		expect(keysForHint({ topic: "jackpot" })).toEqual([queryKeys.JACKPOT_KEY]);
+		// A like asks for that post's numbers, never for the feed again.
+		expect(keysForHint({ id: "p1", topic: "post-counts" })).toEqual([
+			queryKeys.postCountsKey("p1"),
+		]);
+		expect(keysForHint({ topic: "reply-counts" })).toEqual([
+			queryKeys.REPLY_COUNTS_KEY,
+		]);
 	});
 
 	test("a key belongs to its topic's scope", () => {
@@ -194,6 +207,8 @@ describe("live topic table", () => {
 		expect(liveScopesOfKey(queryKeys.adminGameSyncKey("s1"))).toEqual([
 			"admin",
 		]);
+		expect(liveScopesOfKey(queryKeys.postCountsKey("p1"))).toEqual(["public"]);
+		expect(liveScopesOfKey(queryKeys.replyCountsKey("c1"))).toEqual(["own"]);
 		expect(liveTopicsOfKey(queryKeys.safeAttemptsKey("s", "c"))).toEqual([
 			"safe",
 		]);

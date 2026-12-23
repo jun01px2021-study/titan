@@ -19,17 +19,21 @@ import type { GameStatus } from "./types";
 export interface GameRun {
 	/** Whether Stop can close TF2's window on this system. */
 	canStop: boolean;
-	/** Idle mode's text-mode TF2 (#1211): starting, or the one running now. */
+	/** Idle mode's TF2 (#1211), and whether it got the options it needs. */
 	idle?: IdlePhase | null;
 	running: boolean;
 }
 
-export type IdlePhase = "running" | "starting";
+/**
+ * What Windows says about the TF2 that Idle mode started. `noServer`: it
+ * got no server to join; `unknown`: its options can't be read here (idle.rs).
+ */
+export type IdlePhase = "noServer" | "running" | "starting" | "unknown";
 
 /** Part of `Commands` in types.ts. */
 export interface GameCommands {
 	launch_tf2: { args: undefined; result: null };
-	/** Idle mode: TF2 in text mode joins this live server (src-tauri/src/idle.rs). */
+	/** Idle mode: TF2 in the background joins this live server (src-tauri/src/idle.rs). */
 	start_idle: { args: { serverId: string }; result: null };
 	/** Asks TF2 to close, the way its X does. */
 	stop_tf2: { args: undefined; result: null };
@@ -91,8 +95,9 @@ export function useGameRunWatch() {
 		refetchInterval: pollEvery(activity, POLL_MS, QUIET_POLL_MS),
 		staleTime: 0,
 	});
-	const running = run.data?.running ?? false;
-	useEffect(() => setPlaying(running), [running]);
+	// Idle mode's TF2 shows nothing: the launcher beside it stays awake.
+	const playing = Boolean(run.data?.running && !run.data.idle);
+	useEffect(() => setPlaying(playing), [playing]);
 }
 
 /** Whether TF2 runs, as the poll above last saw it. */

@@ -1,104 +1,13 @@
-import type { BrowsePage, MarketPulse } from "@hype/contracts/market-browse";
-import type { SupplyPage } from "@hype/contracts/supply";
-import type { Metadata } from "next";
-
-import {
-	browseApiQuery,
-	isPersonal,
-	type MarketFilters,
-	parseMarketView,
-} from "@/components/market/browse/filters";
-import { MarketBrowser } from "@/components/market/market-browser";
-import type { CursorPage, Mysterybox } from "@/components/market/types";
-import { MarketMerchant } from "@/components/merchants/merchants";
-import { apiGet, apiGetOrNull, apiGetPublic } from "@/lib/api";
-import { sectionImage } from "@/lib/og/sections";
+import { MarketPage } from "@/components/market/market-page";
+import { marketSeo } from "@/config/market-sections";
 import { pageMetadata } from "@/lib/seo";
-import { getMe } from "@/lib/session";
 
-const MARKET_METADATA = pageMetadata({
-	description:
-		"Buy from other players, sell what you do not use, or trade item for item.",
-	path: "/market",
-	title: "Market",
-});
+export const metadata = pageMetadata(marketSeo("listings"));
 
-/** `?tab=tf2`, the Outpost: TF2's own items, with a share card of its own. */
-const OUTPOST_METADATA = pageMetadata({
-	description:
-		"The Outpost on the Titan market: list, search and trade Team Fortress 2's own items with other players.",
-	image: sectionImage("market/outpost"),
-	path: "/market?tab=tf2",
-	title: "The Outpost",
-});
-
-export async function generateMetadata({
-	searchParams,
-}: {
-	searchParams: Promise<Record<string, string | string[] | undefined>>;
-}): Promise<Metadata> {
-	const { tab } = parseMarketView(await searchParams);
-	return tab === "tf2" ? OUTPOST_METADATA : MARKET_METADATA;
-}
-
-/** Seconds Next may reuse the viewer-independent reads (the API caches them 15 s). */
-const REVALIDATE = 15;
-/** A read that failed is left to the client view, which shows it with Retry. */
-const none = () => undefined;
-
-/**
- * The grid for the filters of the link. "I can afford" and "I can trade for
- * it" depend on the viewer: that read carries the session and is never
- * shared; every other one is the same for everyone.
- */
-function loadGrid(filters: MarketFilters, signedIn: boolean) {
-	const query = browseApiQuery(filters, { signedIn });
-	if (signedIn && isPersonal(filters)) {
-		return apiGet<BrowsePage>("/api/market/browse", query).catch(none);
-	}
-	return apiGetPublic<BrowsePage>("/api/market/browse", query, {
-		revalidate: REVALIDATE,
-	}).catch(none);
-}
-
-/** The Supply Store's limited offers (viewer aware, not cached). */
-const loadLimited = () =>
-	apiGetOrNull<SupplyPage>("/api/commerce/supply", { limited: 1 })
-		.then((page) => page ?? undefined)
-		.catch(none);
-
-export default async function MarketPage({
+export default function ListingsPage({
 	searchParams,
 }: {
 	searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-	// Tab, filters, sort, page and `?sell=<inventoryItemId>` (the inventory's
-	// "List on Marketplace"), all from the link.
-	const view = parseMarketView(await searchParams);
-	const signedIn = Boolean(await getMe());
-	const onListings = view.tab === "listings";
-	const [page, pulse, boxes, limited] = await Promise.all([
-		onListings ? loadGrid(view.filters, signedIn) : undefined,
-		apiGetPublic<MarketPulse>(
-			"/api/market/pulse",
-			{},
-			{ revalidate: REVALIDATE }
-		).catch(none),
-		view.tab === "mysteryboxes"
-			? apiGet<CursorPage<Mysterybox>>("/api/market/mysteryboxes").catch(none)
-			: undefined,
-		onListings ? loadLimited() : undefined,
-	]);
-	return (
-		<>
-			<MarketMerchant />
-			<MarketBrowser
-				initialBoxes={boxes}
-				initialLimited={limited}
-				initialPage={page}
-				initialPulse={pulse}
-				initialView={view}
-			/>
-		</>
-	);
+	return <MarketPage searchParams={searchParams} section="listings" />;
 }

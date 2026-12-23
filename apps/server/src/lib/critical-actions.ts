@@ -26,10 +26,15 @@ export const CRITICAL_READS: ReadonlySet<string> = new Set([
 export const ROUTINE: ReadonlySet<string> = new Set([
 	// The staff desk: applications, reviews, notes, previews.
 	"PATCH /api/admin/applications/:id",
+	"PATCH /api/admin/ban-appeals/:number",
 	"PATCH /api/admin/sponsorships/:id",
 	"POST /api/admin/activity/:id/followup",
 	"POST /api/admin/activity/:id/review",
 	"POST /api/admin/applications",
+	"POST /api/admin/ban-appeals",
+	"POST /api/admin/ban-appeals/:number/decide",
+	"POST /api/admin/ban-appeals/:number/notes",
+	"POST /api/admin/ban-appeals/:number/replies",
 	"POST /api/admin/ban-reviews/:id/decide",
 	"POST /api/admin/ban-reviews/:id/vote",
 	"POST /api/admin/feeds/picture",
@@ -86,6 +91,8 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"PATCH /api/support/admin/help/categories/:id",
 	"PATCH /api/support/help/articles/:number",
 	"POST /api/admin/seasonal-events",
+	"POST /api/admin/sponsor-lines",
+	"POST /api/admin/sponsor-lines/:id/remove",
 	"POST /api/events/:id/approve",
 	"POST /api/events/:id/restore",
 	"POST /api/events/calendar",
@@ -96,6 +103,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/support/admin/help/categories",
 	"POST /api/support/help/articles/:number/moderate",
 	"PUT /api/admin/seasonal-events/:id",
+	"PUT /api/admin/sponsor-lines/:id",
 	"DELETE /api/servers/admin/news/:id",
 	// Support tickets and bug reports.
 	"PATCH /api/support/admin/bug-reports/:number",
@@ -115,6 +123,8 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"DELETE /api/workshop/filters/:id",
 	"POST /api/gallery/submissions/admin/:id/accept",
 	"POST /api/gallery/submissions/admin/:id/reject",
+	"POST /api/servers/admin/mission-submissions/:id/changes",
+	"POST /api/servers/admin/mission-submissions/:id/decline",
 	"POST /api/workshop/collections/:id/takedown",
 	"POST /api/workshop/filters",
 	"POST /api/workshop/submissions/:id/accept",
@@ -145,6 +155,7 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 	],
 	"deleting content": [
 		"DELETE /api/admin/applications/:id",
+		"DELETE /api/admin/ban-appeals/:number",
 		"DELETE /api/admin/seasonal-events/:id",
 		"DELETE /api/admin/sponsorships/:id",
 		"DELETE /api/factions/admin/:id",
@@ -191,6 +202,7 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 	"site settings and jobs": [
 		"* /api/content/packs",
 		"* /api/content/packs/*",
+		"POST /api/admin/sponsor-lines/:id/approve",
 		"POST /api/jobs/*",
 		"PUT /api/admin/alerts/:key",
 		"PUT /api/admin/flags/:key",

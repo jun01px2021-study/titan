@@ -27,7 +27,7 @@ import {
 	raidMeta,
 	raidServers,
 } from "../lib/live-events";
-import { serverArt, stockArt } from "../lib/map-art";
+import { modeArt, serverArt } from "../lib/map-art";
 import { useCommand, useLiveEvents, useServers } from "../lib/queries";
 import { connectTarget, serverName } from "../lib/servers";
 import { openSitePage } from "../lib/site-pages";
@@ -356,12 +356,12 @@ function RaidCard({
 	const best = bestServer(servers, favorites);
 	const shown = best ?? servers[0] ?? null;
 	const thumb = shown ? serverArt(shown) : null;
-	const stock = shown ? stockArt(shown) : null;
+	const under = shown ? modeArt(shown) : null;
 	const bonus = raid.multiplier ? ` ${raid.multiplier}X` : "";
 	return (
 		<article aria-label={`Daily raid: ${raid.gamemode}`} className={SHELL}>
 			<div className="flex gap-3">
-				<Thumb src={thumb} under={stock} />
+				<Thumb src={thumb} under={under} />
 				<div className="min-w-0 flex-1">
 					<Badge className="bg-brand/20 text-foreground" variant="secondary">
 						Daily raid{bonus}

@@ -5,7 +5,11 @@
 // picture and no Preview button.
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
-import { SITE_ITEM_TYPE, siteItemOfFunction } from "@hype/contracts/site-items";
+import {
+	SITE_ITEM_TYPE,
+	SITE_THEME_TYPE,
+	siteItemOfFunction,
+} from "@hype/contracts/site-items";
 import { itemKindOf } from "@hype/contracts/staff-item-kinds";
 
 import { isSoundItemType, itemSound } from "@/lib/item-sounds";
@@ -25,8 +29,8 @@ import { isChatItem } from "./chat-lines";
  *   titan-effects/trail.sp draws it.
  * - `emote`: a merc with the Emote's sprite over his head, as
  *   titan-effects/emote.sp shows it.
- * - `site`: a site look on the viewer's own player card, or the Wardrobe
- *   piece's clip.
+ * - `site`: a site look or a profile theme on the viewer's own player card,
+ *   or the Wardrobe piece's clip.
  * - `none`: the normal picture only.
  */
 export type ItemPreviewKind =
@@ -39,6 +43,8 @@ export type ItemPreviewKind =
 	| "none";
 
 export interface PreviewSubject {
+	/** `name` with its colour codes, when it has any (#1534). */
+	colouredName?: string;
 	function?: string | null;
 	/** The item's picture path: a trail's or emote's is its sprite. */
 	image?: string | null;
@@ -91,7 +97,7 @@ const NO_PREVIEW_KINDS = new Set([
 export function itemPreviewKind(item: PreviewSubject): ItemPreviewKind {
 	const type = (item.type ?? "").trim();
 	const fn = (item.function ?? "").trim();
-	if (type === SITE_ITEM_TYPE) {
+	if (type === SITE_ITEM_TYPE || type === SITE_THEME_TYPE) {
 		return siteItemOfFunction(fn) ? "site" : "none";
 	}
 	if (NO_PREVIEW_KINDS.has(itemKindOf(type, fn))) {
@@ -100,7 +106,8 @@ export function itemPreviewKind(item: PreviewSubject): ItemPreviewKind {
 	if (itemSound(type, fn)) {
 		return "sound";
 	}
-	if (isChatItem({ function: fn, name: item.name, type })) {
+	const { colouredName, name } = item;
+	if (isChatItem({ colouredName, function: fn, name, type })) {
 		return "chat";
 	}
 	if (effectItemOf({ fn, type })) {
@@ -127,6 +134,7 @@ export function typeMayPreview(type: string | null | undefined): boolean {
 		t === "Trail" ||
 		t === "Emote" ||
 		t === SITE_ITEM_TYPE ||
+		t === SITE_THEME_TYPE ||
 		t.includes("Name Tag") ||
 		itemEffectOf(t) !== null
 	);

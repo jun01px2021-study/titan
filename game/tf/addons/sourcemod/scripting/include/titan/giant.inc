@@ -45,6 +45,35 @@ stock bool Titan_IsBusterModel(int client)
 	return StrContains(model, TITAN_BUSTER_MODEL, false) != -1;
 }
 
+/** Health of TF2's own giant robot of TFClassType `cls`; 0 for a class without a giant model. */
+stock int Titan_GiantHealth(int cls)
+{
+	switch (cls)
+	{
+		case 1:
+		{
+			return 1600; // Giant Scout
+		}
+		case 3:
+		{
+			return 3800; // Giant Soldier
+		}
+		case 4:
+		{
+			return 3300; // Giant Demoman
+		}
+		case 6:
+		{
+			return 5000; // Giant Heavy
+		}
+		case 7:
+		{
+			return 3000; // Giant Pyro
+		}
+	}
+	return 0;
+}
+
 /** `client` is a giant right now (still true in its player_death / player_hurt). */
 stock bool Titan_IsGiant(int client)
 {

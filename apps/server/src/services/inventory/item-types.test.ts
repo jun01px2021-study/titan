@@ -27,7 +27,6 @@ import {
 import { LOADOUT_SLOTS as GAME_SLOTS } from "@hype/game-contract";
 
 import { clearTestDatabase, SERVER_TEST_DB_URL } from "../../testing/db";
-import type { GameServerCtx } from "../game/core/types";
 import { loadLoadoutSection } from "../game/items/sections";
 import { LOADOUT_SLOTS } from "./catalog";
 import { InventoryError } from "./errors";
@@ -43,11 +42,6 @@ import { equipItem } from "./loadout";
 import { grantItems } from "./testing";
 
 const oid = () => new mongoose.Types.ObjectId();
-/** The section read here is the same on every server: any server will do. */
-const TEST_SERVER = {
-	_id: new mongoose.Types.ObjectId(),
-	tags: [],
-} as unknown as GameServerCtx;
 let owner: Owner & { userId: mongoose.Types.ObjectId };
 let other: Owner & { userId: mongoose.Types.ObjectId };
 let n = 0;
@@ -92,8 +86,6 @@ async function rejects(p: Promise<unknown>, code: string) {
 async function gameSlots(o: Owner & { userId: mongoose.Types.ObjectId }) {
 	const section = await loadLoadoutSection({
 		profile: { gameSettings: { loadoutPreset: 0 } } as never,
-		server: TEST_SERVER,
-		steamId: o.steamId,
 		userId: o.userId,
 	});
 	return section.slots;

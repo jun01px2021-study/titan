@@ -7,6 +7,7 @@ import { GeistMono, Hanken, MonaSans } from "./fonts";
 import "../index.css";
 import { IngameLinks } from "@/components/ingame/ingame-links";
 import Providers from "@/components/providers";
+import { ListMemoryScript } from "@/components/site/list-memory-script";
 import { SeenBadgesScript } from "@/components/site/seen-badges-script";
 import { ENV } from "@/env";
 import {
@@ -140,7 +141,10 @@ export default async function RootLayout({
 						nonce={nonce}
 					/>
 				) : (
-					<SeenBadgesScript nonce={nonce} />
+					<>
+						<SeenBadgesScript nonce={nonce} />
+						<ListMemoryScript nonce={nonce} />
+					</>
 				)}
 				{process.env.NODE_ENV === "production" && !bare && (
 					// A plain tag, not next/script: the server writes it, so no client

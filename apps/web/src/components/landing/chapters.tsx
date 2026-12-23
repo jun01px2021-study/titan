@@ -3,6 +3,7 @@ import { ArrowDownIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { SeasonalSeparator } from "@/components/seasonal/seasonal-separator";
+import { fittedSize } from "./fit-title";
 import { DISPLAY, KICKER, LANDING_INSET } from "./parts";
 
 /**
@@ -106,21 +107,29 @@ export function Chapter({
 					team.block
 				)}
 			>
-				<div className="grid @4xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] items-center gap-x-9 gap-y-6">
+				{/* Without a picture the title and its lead have the whole width. */}
+				<div
+					className={cn(
+						"grid items-center gap-x-9 gap-y-6",
+						aside && "@4xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]"
+					)}
+				>
 					<div>
 						<p className={KICKER}>
 							Chapter 0{index + 1} <span className="opacity-50">/</span>{" "}
 							{team.name}
 						</p>
-						<h2
-							className={cn(
-								DISPLAY,
-								"mt-3 text-[clamp(3rem,13cqw,8rem)] leading-[0.86]"
-							)}
-							id={`${chapter.id}-title`}
-						>
-							{chapter.title}
-						</h2>
+						{/* The box sets the size; the title shrinks from it when its
+						    widest word is wider than the box, and never splits (#1668). */}
+						<div className="@container mt-3 text-[clamp(3rem,13cqw,8rem)]">
+							<h2
+								className={cn(DISPLAY, "wrap-normal leading-[0.86]")}
+								id={`${chapter.id}-title`}
+								style={{ fontSize: fittedSize(chapter.title) }}
+							>
+								{chapter.title}
+							</h2>
+						</div>
 						<p className="mt-5 max-w-2xl font-medium text-[clamp(1.05rem,2.4cqw,1.3rem)] leading-snug">
 							{lead}
 						</p>

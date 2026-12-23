@@ -26,7 +26,7 @@ bool g_bSqDuelDied[4];      // last stand: that player died
 /** A one-team kind running as a RED and BLU race (not a #941 race kind). */
 bool SideQuestDuel_Active()
 {
-	return g_bSqRace && g_iSqKind != SQ_KIND_NONE && !SideQuest_IsRaceKind(g_iSqKind);
+	return g_bSqRace && g_iSqKind != SQ_KIND_NONE && !SideQuest_IsRaceKind(g_iSqKind) && !SideQuest_IsKillRace(g_iSqKind);
 }
 
 /** Humans of the average team, for goals and health both teams share. */

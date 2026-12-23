@@ -9,6 +9,10 @@ import {
 	ChallengeRewardModel,
 	ChallengeSetModel,
 	ChallengeSetRewardModel,
+	ContractModel,
+	ContractOfferModel,
+	ContractRunModel,
+	ContractTaskModel,
 	GameMvmChallengeModel,
 	ProfileModel,
 	StoreItemModel,
@@ -21,6 +25,7 @@ import {
 } from "@hype/game-contract";
 
 import { startLiveSets } from "../../challenges/auto-start";
+import { syncCampaignContracts } from "../../challenges/campaign-contracts";
 import { MVM_STEP } from "../../challenges/mode-modules";
 import { carryOverMvmChallenges } from "../../challenges/mvm-carry-over";
 import {
@@ -29,9 +34,11 @@ import {
 	MVM_SETS,
 	MVM_STEP_XP,
 } from "../../challenges/mvm-packs";
+import { restockContracts } from "../../progression/contracts";
 import {
 	A,
 	B,
+	emit,
 	type Id,
 	join,
 	sectionOf,
@@ -271,6 +278,81 @@ describe("mvm.challenge.complete", () => {
 			status: "applied",
 		});
 		expect(await statusOf(userId, "ma/ep1/finish")).toBeNull();
+	});
+});
+
+describe("the contract of an episode (#1627)", () => {
+	/** The packs and their contracts, with Episode 1 taken by player A. */
+	async function takeEpisode(): Promise<Id> {
+		const { liveIds } = await syncCampaignContracts(new Date(), {
+			inPlay: everything,
+			servers: [],
+		});
+		await restockContracts({ contractIds: liveIds });
+		const { _id: campaignSetId } = await setOf("ma-ep1");
+		const contract = await ContractModel.findOne({ campaignSetId }).lean();
+		if (!contract) {
+			throw new Error("no contract");
+		}
+		const contractId = contract._id;
+		const offer = await ContractOfferModel.findOne({ contractId }).lean();
+		const taken = await emit(
+			"contracts.accept",
+			A,
+			{ contractId: String(contractId), offerId: String(offer?._id) },
+			true
+		);
+		expect(taken.result?.status).toBe("applied");
+		const run = await ContractRunModel.findOne({}).lean();
+		if (!run) {
+			throw new Error("no run");
+		}
+		return run._id;
+	}
+
+	const statusOfRun = async (runId: Id) =>
+		(await ContractRunModel.findById(runId).lean())?.status;
+	const progressOf = async (runId: Id, stepKey: string) =>
+		(await ContractTaskModel.findOne({ "data.stepKey": stepKey, runId }).lean())
+			?.progress;
+
+	test("counts the server's goals next to the campaign, also ones done before", async () => {
+		await ensureMvmPacks(new Date(), everything);
+		const userId = await enter(A);
+		await enter(B);
+		// Done before the contract was taken: the campaign pays it once.
+		await report("ma/ep1/giant_boss", [A]);
+		const paid = await xpOf(A);
+		const runId = await takeEpisode();
+		expect(await progressOf(runId, "ma/ep1/giant_boss")).toBe(0);
+
+		await report("ma/ep1/giant_boss", [A, B]);
+		expect(await progressOf(runId, "ma/ep1/giant_boss")).toBe(1);
+		expect(await xpOf(A)).toBe(paid);
+
+		// Another episode's goals and the hard ones are not this contract's.
+		await report("ma/ep2/finish", [A]);
+		expect(await progressOf(runId, "ma/ep1/finish")).toBe(0);
+
+		await report("ma/ep1/sewer_route", [A]);
+		expect(await statusOfRun(runId)).toBe("active");
+		await report("ma/ep1/finish", [A]);
+		expect(await statusOfRun(runId)).toBe("complete");
+		expect(await statusOf(userId, "ma/ep1/finish")).toBe("completed");
+		// Player B holds no contract, and none was made up for them.
+		expect(await ContractRunModel.countDocuments({})).toBe(1);
+	});
+
+	test("still counts while staff have the pack switched off", async () => {
+		await ensureMvmPacks(new Date(), everything);
+		await enter(A);
+		const runId = await takeEpisode();
+		await ChallengeSetModel.updateOne(
+			{ seasonKey: "ma-ep1" },
+			{ $set: { enabled: false } }
+		);
+		await report("ma/ep1/finish", [A]);
+		expect(await progressOf(runId, "ma/ep1/finish")).toBe(1);
 	});
 });
 

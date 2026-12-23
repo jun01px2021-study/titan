@@ -1,14 +1,15 @@
 // Read side of the inventory package (inventory grid, inspect).
 // Collection book: ./collection-book.ts; loadout view: ./loadout.ts; trading
 // cards: ./card-list.ts.
+import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import {
 	BankItemModel,
-	type CollectionSlotModel,
 	InventoryItemModel,
 	ITEM_QUALITIES,
-	mongoose,
+	type mongoose,
 	StoreItemModel,
 } from "@hype/db";
+import { headsOnCopies } from "../bounty-heads/view";
 import { staysWithOwner } from "../medals/locked";
 import {
 	type ItemDefView,
@@ -29,15 +30,17 @@ import {
 	shownMarks,
 } from "./copy-marks";
 import type { HistoryViewer } from "./history-players";
+import { type DetailsCopy, itemDetails } from "./item-details";
 import { keptLevel } from "./levels";
+import { oid } from "./owned-counts";
 import { type PageFilters, pageDefs, pageFacets } from "./page-filters";
+import { hidesItem, presentFilter, presentView } from "./present-view";
 import type { SortDir } from "./sort";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Id = string | ObjectId;
 
-export const oid = (id: Id) =>
-	typeof id === "string" ? new mongoose.Types.ObjectId(id) : id;
+export { oid, ownedCounts } from "./owned-counts";
 
 /* ----------------------------- inventory grid ----------------------------- */
 
@@ -192,6 +195,9 @@ function classCopies(
 		serial: 1,
 		unseen: 1,
 		unusual: 1,
+		"weapon.durability": 1,
+		"weapon.maxDurability": 1,
+		"weapon.source": 1,
 		wrap: 1,
 	})
 		.sort({ _id: dir })
@@ -202,7 +208,7 @@ function classCopies(
 	return query.lean<CopyRow[]>();
 }
 
-/** Level, gift origin, paint, serial, Unusual effect and Gift Wrap: copies view only. */
+/** Level, gift origin, paint, serial, Unusual effect, weapon wear and Gift Wrap: copies view only. A bounty head is in both. */
 interface PageRow extends MarkRead {
 	count: number;
 	favourite: boolean;
@@ -241,8 +247,12 @@ async function groupedPage(
 			favourites.add(String(id));
 		}
 	}
+	const heads = await headsOnCopies(
+		page.flatMap((d) => (isBountyHeadType(d.item.type) ? [d.firstId] : []))
+	);
 	return {
 		rows: page.map((d) => ({
+			bountyHead: heads.get(d.firstId) ?? null,
 			count: d.count,
 			favourite: favourites.has(d.item.id),
 			id: d.firstId,
@@ -319,6 +329,7 @@ function copyRows(copies: CopyRow[], defs: OwnedDef[]): PageRow[] {
 		const item = catalog.get(String(copy.itemId));
 		if (item) {
 			rows.push({
+				bountyHead: copy.bountyHead ?? null,
 				count: 1,
 				favourite: Boolean(copy.favourite),
 				id: String(copy._id),
@@ -329,6 +340,7 @@ function copyRows(copies: CopyRow[], defs: OwnedDef[]): PageRow[] {
 				serial: copy.serial ?? null,
 				unseen: copy.unseen === true,
 				unusual: copy.unusual ?? null,
+				weapon: copy.weapon ?? null,
 				wrap: copy.wrap ?? null,
 			});
 		}
@@ -352,7 +364,11 @@ export async function listInventory(
 	input: ListInventoryInput,
 	viewer: HistoryViewer | null = null
 ) {
-	const match: Record<string, unknown> = { userId: oid(userId) };
+	const owner = oid(userId);
+	const match: Record<string, unknown> = {
+		...(await presentFilter(owner, input, viewer)),
+		userId: owner,
+	};
 	// Quick sell / quick delete only show unfavourited items with a price.
 	const sellOrDelete = input.mode === "sell" || input.mode === "delete";
 	if (sellOrDelete) {
@@ -378,11 +394,13 @@ export async function listInventory(
 				});
 	const marks = await copyMarks(rows, viewer);
 	const items: InventoryRow[] = rows.map((row, index) => ({
-		...toItemDefView(row.item),
+		...presentView(toItemDefView(row.item), marks[index]?.wrap),
 		count: row.count,
 		favourite: row.favourite,
 		id: row.id,
-		...(row.level === undefined ? {} : { level: row.level }),
+		...(row.level === undefined || hidesItem(marks[index]?.wrap)
+			? {}
+			: { level: row.level }),
 		...shownMarks(marks[index]),
 		...newMark(row, userId, viewer),
 	}));
@@ -420,17 +438,19 @@ export async function inspectItem(
 	if (!item) {
 		return null;
 	}
-	const view = toItemDefView(item as StoreItemLike);
 	const [marks] = await copyMarks([row], viewer);
+	const hidden = hidesItem(marks?.wrap);
+	const view = presentView(toItemDefView(item as StoreItemLike), marks?.wrap);
 	return {
 		actions: {
 			equipSlots: slotsForType(view.type),
 			marketLocked: staysWithOwner(view),
 			preview: isPreviewableType(view.type),
-			primary: isGiftWrap(view) ? null : primaryAction(view),
-			sellable: isSellable(item),
-			sellPrice: sellPrice(item, row.paidPrice),
+			primary: hidden || isGiftWrap(view) ? null : primaryAction(view),
+			sellable: !hidden && isSellable(item),
+			sellPrice: hidden ? 0 : sellPrice(item, row.paidPrice),
 		},
+		details: itemDetails(item as StoreItemLike, row as DetailsCopy, viewer),
 		item: {
 			...view,
 			count: 1,
@@ -438,31 +458,14 @@ export async function inspectItem(
 			gift: marks?.gift ?? null,
 			head: marks?.head ?? null,
 			id: String(row._id),
-			level: keptLevel(row.level) ?? null,
+			level: hidden ? null : (keptLevel(row.level) ?? null),
 			paint: marks?.paint ?? null,
 			serial: marks?.serial ?? null,
 			unusual: marks?.unusual ?? null,
+			wear: marks?.wear ?? null,
 			wrap: marks?.wrap ?? null,
 			...newMark(row, row.userId, viewer),
 		} satisfies InventoryRow,
 		ownerId: String(row.userId),
 	};
-}
-
-/* ------------------------------ owned counts ------------------------------ */
-
-export async function ownedCounts(
-	model: typeof InventoryItemModel | typeof CollectionSlotModel,
-	userId: Id,
-	itemIds?: ObjectId[]
-): Promise<Map<string, number>> {
-	const match: Record<string, unknown> = { userId: oid(userId) };
-	if (itemIds) {
-		match.itemId = { $in: itemIds };
-	}
-	const rows = await (model as typeof InventoryItemModel).aggregate<{
-		_id: ObjectId;
-		n: number;
-	}>([{ $match: match }, { $group: { _id: "$itemId", n: { $sum: 1 } } }]);
-	return new Map(rows.map((r) => [String(r._id), r.n]));
 }

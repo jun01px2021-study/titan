@@ -90,6 +90,7 @@ export function useListsAfterClose() {
 /**
  * PUT /api/social/bots/<id>/mute { muted }. Muting says what happens and
  * offers Undo in the same toast; the feed reloads without the bot's posts.
+ * Pending until then: the callers show what was picked meanwhile (#1533).
  */
 export function useMuteBot(onLists?: () => void) {
 	const refresh = useRefreshNews(onLists);
@@ -100,7 +101,6 @@ export function useMuteBot(onLists?: () => void) {
 			}),
 		onError: (error) => errorToast(error),
 		onSuccess: async (data, { bot }) => {
-			await refresh();
 			if (data.muted) {
 				toast.success(`Muted ${bot.name}`, {
 					action: {
@@ -112,6 +112,7 @@ export function useMuteBot(onLists?: () => void) {
 			} else {
 				toast.success(`${bot.name} is back in your feed`);
 			}
+			await refresh();
 		},
 	});
 	return mutation;
@@ -125,12 +126,12 @@ export function useHideAllNews(onLists?: () => void) {
 			api.patch<NewsPrefs>("/api/social/news/prefs", { hideAll }),
 		onError: (error) => errorToast(error),
 		onSuccess: async (data) => {
-			await refresh();
 			toast.success(
 				data.hideAll
 					? "News is hidden from your feed"
 					: "News is back in your feed"
 			);
+			await refresh();
 		},
 	});
 }

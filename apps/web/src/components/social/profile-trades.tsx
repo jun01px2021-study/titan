@@ -101,7 +101,7 @@ function OutpostTrades({
 				outpost.titanMore ? (
 					<Link
 						className="font-medium text-sm underline underline-offset-2"
-						href={`/market?tab=tf2&kind=titan&user=${steamId}` as Route}
+						href={`/outpost?kind=titan&user=${steamId}` as Route}
 						prefetch={false}
 					>
 						All their Titan trades

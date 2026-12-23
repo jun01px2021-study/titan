@@ -1,0 +1,13 @@
+/*
+ * The Titan+ heart (#1502): one character, U+2665, drawn for this site. No
+ * site font has it, and each system draws its own, at its own height; with
+ * this one the mark is the same text heart on every device. Its em is the box
+ * of the star and the diamond (role-mark.tsx), so the three stand level.
+ */
+@font-face {
+	font-family: "Titan Heart";
+	font-weight: 100 900;
+	font-display: block;
+	src: url("data:font/woff2;base64,d09GMgABAAAAAAGIAAoAAAAAAtQAAAE/AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAWQpUeAE2AiQDBgsGAAQgBWwHIBs8AgguB2xjEl7TOBSvWbODER4qCkXxO9xkGUG1bD07+ykS1Cd1hcPlbA3OoDUnDBZ8+HO9v6DxfMDTiLimqACSKLE7X8/wKKpqpsBFSA1QRmW7naKAqSWnaLblTv+XZxrrSX6Av4DyREOL25IoSAJKAkpvCCmnkrS8npffZbYxWJX7O3prNFlGVwYpQBvA7U4mEit0cCUFVqodqipoKv/pviFgijXC3xQHgNAEQAEVgRWOARUQq8l3KYiPB9etzumGr3n4D26v1u/WluLVCKTlWFI/1y0+MYhF2khqGBgAIIDs1Qb7AASC8/ftzPztZ7bwY/PLc4+Q3zRIBQR7sQWJ9RAIACCyxSOCYiVAAQBAdSJAGKG9npEUdSAcWlaNYupos2Nv/WsdD6qWUTNz1LMmeDPSs3dUMTJxsqzraQEAAAA=")
+		format("woff2");
+}

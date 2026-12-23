@@ -125,6 +125,8 @@ const levelRangeSchema = z
 
 /** One shop catalogue item as the server serializes it. */
 export const shopItemSchema = z.object({
+	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
+	colouredName: z.string().optional(),
 	description: z.string(),
 	/** A text item's `#RRGGBB|text` (item-effects), null for other items. */
 	effect: z.string().nullable().optional(),
@@ -140,6 +142,8 @@ export const shopItemSchema = z.object({
 	quality: z.string(),
 	sale: z.number(),
 	salePrice: z.number().int(),
+	/** Copies sold in the last 7 days, only on items that sell well (#1631). */
+	soldThisWeek: z.number().int().optional(),
 	type: z.string(),
 	typeExplanation: z.string().nullable(),
 });
@@ -163,6 +167,12 @@ export const storeFavouriteResultSchema = z.object({
 	itemId: z.string(),
 });
 export type StoreFavouriteResult = z.infer<typeof storeFavouriteResultSchema>;
+
+/** GET /api/commerce/owned: how many of each item I have; nothing at 0. */
+export const ownedItemsSchema = z.object({
+	counts: z.record(z.string(), z.number().int().positive()),
+});
+export type OwnedItems = z.infer<typeof ownedItemsSchema>;
 
 /* -------------------------------- helpers -------------------------------- */
 

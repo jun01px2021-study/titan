@@ -123,7 +123,7 @@ public void Event_NovusDeath(Event event, const char[] name, bool dontBroadcast)
 		g_Stats[victim].deaths++;
 		return;
 	}
-	if (!Novus_IsRobot(victim))
+	if (!Novus_IsRobot(victim) || Special_IsForced(victim)) // staff's robots count for nothing (#1639)
 	{
 		return;
 	}
@@ -150,7 +150,7 @@ public void Event_NovusHurt(Event event, const char[] name, bool dontBroadcast)
 	}
 	int victim = GetClientOfUserId(event.GetInt("userid"));
 	int attacker = GetClientOfUserId(event.GetInt("attacker"));
-	if (!Mvm_IsHuman(attacker) || !Novus_IsRobot(victim))
+	if (!Mvm_IsHuman(attacker) || !Novus_IsRobot(victim) || Special_IsForced(victim))
 	{
 		return;
 	}

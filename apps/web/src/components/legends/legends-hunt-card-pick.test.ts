@@ -49,7 +49,7 @@ describe("huntCardPick", () => {
 	});
 
 	test("the awake legend is the target, its mark is the stage", () => {
-		const turn = rotationTurnAt(new Date(NOW)).slot;
+		const turn = rotationTurnAt(new Date(NOW), []).slot;
 		const awake = turn === 3 ? 4 : 3;
 		const pick = huntCardPick(
 			hunt(
@@ -76,23 +76,22 @@ describe("huntCardPick", () => {
 		);
 	});
 
-	test("the turn's legend beaten: it stays on the stage as beaten", () => {
-		const turn = rotationTurnAt(new Date(NOW)).slot;
-		const other = turn === 7 ? 6 : 7;
+	test("a beaten legend has no turn: the next one standing is the target (#1614)", () => {
+		// 25 Dec runs I to VII: with III beaten, IV has 08:00 to 12:00 UTC.
+		const beatenAt = "2026-12-22T20:54:58.000Z";
 		const pick = huntCardPick(
 			hunt(
-				seven((slot) => {
-					if (slot === turn) {
-						return { health: 0, status: "beaten" };
-					}
-					return slot === other ? { status: "awake" } : {};
-				})
+				seven((slot) =>
+					slot === 3
+						? { beatenAt, health: 0, status: "beaten" }
+						: { status: "awake" }
+				)
 			),
-			NOW
+			Date.parse("2026-12-25T09:50:00.000Z")
 		);
-		expect(pick?.state).toBe("defeated");
-		expect(pick?.legend.slot).toBe(turn);
-		expect(pick?.name).toBe(`${SEVEN[turn - 1]?.name} is beaten`);
+		expect(pick?.state).toBe("target");
+		expect(pick?.legend.slot).toBe(4);
+		expect(pick?.marks[2]?.state).toBe("beaten");
 	});
 
 	test("none awake yet: the next to wake, with when", () => {

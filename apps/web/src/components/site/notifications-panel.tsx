@@ -15,7 +15,7 @@ import { DialogTitle } from "@hype/ui/components/dialog";
 import { PopoverTitle } from "@hype/ui/components/popover";
 import { ScrollArea } from "@hype/ui/components/scroll-area";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRightIcon, CheckCheckIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -36,13 +36,18 @@ import {
 	type NotificationEntry,
 } from "@/components/core/notification-groups";
 import { notificationText } from "@/components/core/notification-text";
+import {
+	ALL_READ,
+	markPage,
+	type ReadMark,
+	useMarkNotifications,
+} from "@/components/core/use-mark-notifications";
 import { GuildInviteAnswer } from "@/components/guilds/invite-answer";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useOpenHref } from "@/hooks/use-feature-switches";
-import { useInvalidateMe } from "@/hooks/use-me";
-import { ApiError, api } from "@/lib/api-client";
+import { api } from "@/lib/api-client";
+import { instantView } from "@/lib/instant-save";
 import { NOTIFICATIONS_KEY } from "@/lib/live/query-keys";
-import { toast } from "@/lib/toast";
 import type { CursorPage, NotificationItem } from "@/lib/types";
 
 /** How many rows the popover shows; the page has the rest. */
@@ -104,9 +109,6 @@ const SAMPLE_NOTIFICATIONS: NotificationItem[] = [
 /** The sample rows as the panel draws them: one entry each. */
 const SAMPLE_ENTRIES = groupNotifications(SAMPLE_NOTIFICATIONS);
 
-const errorText = (error: unknown) =>
-	error instanceof ApiError ? error.message : "Something went wrong.";
-
 export function NotificationsPanel({
 	inDialog = false,
 	unread,
@@ -121,8 +123,7 @@ export function NotificationsPanel({
 	const Title = inDialog ? DialogTitle : PopoverTitle;
 	// Unread first; with nothing unread, the latest ones instead of an empty box.
 	const [view, setView] = useState<View>(unread > 0 ? "unread" : "all");
-	const queryClient = useQueryClient();
-	const invalidateMe = useInvalidateMe();
+	const listKey = [...NOTIFICATIONS_KEY, "popover", view];
 
 	const list = useQuery({
 		queryFn: () =>
@@ -130,30 +131,21 @@ export function NotificationsPanel({
 				limit: POPOVER_LIMIT,
 				unread: view === "unread" ? "1" : undefined,
 			}),
-		queryKey: [...NOTIFICATIONS_KEY, "popover", view],
+		queryKey: listKey,
 	});
 
-	const refresh = () =>
-		Promise.all([
-			queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
-			invalidateMe(),
-		]);
-	const markAll = useMutation({
-		mutationFn: () => api.post("/api/core/notifications/read", { all: true }),
-		onError: (error) => toast.error(errorText(error)),
-		onSuccess: refresh,
-	});
-	const markRead = useMutation({
-		mutationFn: (ids: string[]) =>
-			api.post("/api/core/notifications/read", { ids }),
-		onSuccess: refresh,
-	});
+	const mark = useMarkNotifications([
+		instantView<CursorPage<NotificationItem>, ReadMark>({
+			queryKey: listKey,
+			show: markPage,
+		}),
+	]);
 
 	const items = list.data?.items ?? [];
 	const entries = groupNotifications(items);
 	const open = (entry: NotificationEntry) => {
 		if (!entry.read) {
-			markRead.mutate(entry.ids);
+			mark.mutate({ ids: entry.ids, read: true });
 		}
 	};
 
@@ -164,8 +156,8 @@ export function NotificationsPanel({
 					Notifications
 				</Title>
 				<Button
-					disabled={unread === 0 || markAll.isPending}
-					onClick={() => markAll.mutate()}
+					disabled={unread === 0}
+					onClick={() => mark.mutate(ALL_READ)}
 					size="xs"
 					variant="ghost"
 				>

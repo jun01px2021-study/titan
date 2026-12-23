@@ -116,7 +116,7 @@ export function PlayerReportForm() {
 					penalty.
 				</Disclaimer>
 				<div className="flex justify-end">
-					<Button disabled={submit.isPending} type="submit">
+					<Button busy={submit.isPending} type="submit">
 						{submit.isPending ? "Submitting…" : "Submit report"}
 					</Button>
 				</div>
@@ -182,7 +182,7 @@ export function BugReportForm() {
 					receive a severe penalty despite reporting it.
 				</Disclaimer>
 				<div className="flex justify-end">
-					<Button disabled={submit.isPending} type="submit">
+					<Button busy={submit.isPending} type="submit">
 						{submit.isPending ? "Submitting…" : "Submit report"}
 					</Button>
 				</div>

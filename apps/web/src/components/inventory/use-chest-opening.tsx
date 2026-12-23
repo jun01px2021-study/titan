@@ -51,7 +51,7 @@ export function useChestOpening({
 				toastError(error);
 			}
 		},
-		onSuccess: async ({ all, errors, fillers, play }) => {
+		onSuccess: ({ all, errors, fillers, play }) => {
 			if (all.length > 0) {
 				setSession({ fillers, results: all });
 				onOpened?.();
@@ -63,7 +63,7 @@ export function useChestOpening({
 					{ description: errors[0] }
 				);
 			}
-			await invalidate();
+			invalidate();
 		},
 	});
 

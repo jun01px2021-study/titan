@@ -167,7 +167,8 @@ function FollowupDialog({
 						Cancel
 					</Button>
 					<Button
-						disabled={!(row && text.trim()) || mutation.isPending}
+						busy={mutation.isPending}
+						disabled={!(row && text.trim())}
 						onClick={() =>
 							row && mutation.mutate({ explanation: text, id: row.id })
 						}
@@ -211,7 +212,7 @@ export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 		if (row.status === "submitted") {
 			return (
 				<Button
-					disabled={review.isPending}
+					busy={review.isPending}
 					onClick={() => review.mutate({ action: "reject", id: row.id })}
 					size="xs"
 					title="Reject submitted follow up, require a resubmission"
@@ -232,7 +233,7 @@ export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 		}
 		return (
 			<Button
-				disabled={review.isPending}
+				busy={review.isPending}
 				onClick={() => review.mutate({ action: "request", id: row.id })}
 				size="xs"
 				title="Request a follow up"

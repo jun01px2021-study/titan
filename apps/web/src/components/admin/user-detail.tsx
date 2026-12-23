@@ -35,6 +35,7 @@ import { ViewProfileButton } from "./kit/view-profile-button";
 import { plusState } from "./people/people-format";
 import { scopeText } from "./people/server-scope";
 import { useServerChoices } from "./people/server-scope-picker";
+import { StrikesPanel } from "./people/strikes-panel";
 import { AboutPanel, StaffRolePanel } from "./people/user-detail-about";
 import {
 	BanHistoryPanel,
@@ -155,7 +156,7 @@ function SeasonExcludedButton({
 					? `Put ${user.name} back in the seasons?`
 					: `Leave ${user.name} out of the seasons?`
 			}
-			trigger={<Button disabled={toggle.isPending} variant="outline" />}
+			trigger={<Button busy={toggle.isPending} variant="outline" />}
 		>
 			<TrophyIcon />
 			{label}
@@ -250,11 +251,7 @@ function ActionsBar({
 					onConfirm={(reason) => unban.mutate(reason)}
 					title={`Unban ${user.name}?`}
 					trigger={
-						<Button
-							data-ban-toggle
-							disabled={unban.isPending}
-							variant="outline"
-						/>
+						<Button busy={unban.isPending} data-ban-toggle variant="outline" />
 					}
 				>
 					<ShieldCheckIcon />
@@ -268,7 +265,7 @@ function ActionsBar({
 					destructive
 					onConfirm={(reason) => revoke.mutate(reason)}
 					title={`Sign ${user.name} out everywhere?`}
-					trigger={<Button disabled={revoke.isPending} variant="outline" />}
+					trigger={<Button busy={revoke.isPending} variant="outline" />}
 				>
 					<LogOutIcon />
 					Sign out everywhere
@@ -434,6 +431,11 @@ export function UserDetail({
 			{hasRole(viewerRole, "admin") ? (
 				<UserTicketsPanel name={profile?.name || user.name} userId={id} />
 			) : null}
+			<StrikesPanel
+				name={profile?.name || user.name}
+				staff={hasRole(user.role, "mod")}
+				userId={id}
+			/>
 			<BanHistoryPanel data={data} />
 			<SessionsPanel data={data} />
 			<StaffActivityPanel data={data} />

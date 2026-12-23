@@ -156,7 +156,7 @@ Its interface is `scripting/include/titan/api.inc`.
 ### 4.1 Local SQLite (`data/sqlite/titan_local.sq3`)
 
 SourceMod runs **every** threaded SQL query of **every** plugin on one DB worker thread. The
-third-party plugins that stay (SBPP during transition, weddings, calladmin) do remote MySQL on
+third-party plugins that stay (SBPP during transition, calladmin) do remote MySQL on
 that thread, and a slow or hung MySQL connect would stall threaded SQLite work behind it.
 Threaded callbacks also arrive on game frames, which stop while the server hibernates.
 
@@ -1304,14 +1304,14 @@ implements the UI):
   whatever its `expiresAt` says. Bearer-only `/api/game/v1/*` routes never load the web
   session (a scoped cookie cannot block the next MOTD exchange), and the exchange replaces
   the browser's previous scoped session. `sessionMiddleware` (foundation change in `apps/server/src/lib/http.ts`)
-  treats a scoped session as role `user` (so `requireRole` always fails) and a global guard
-  allows it only on an **allow-list** of read-only route prefixes (`GET /api/core/me`, `GET /api/core/viewer`,
-  `GET /api/core/notifications`, `POST /api/core/notifications/read`, `GET` profile, stats, leaderboards, inventory view, quests/challenges view, help, and the 16+ answer `POST /api/core/age`,
-  where "under 16" answers 403 `AGE_ANSWER_NEEDS_FULL_SIGN_IN`; incidents and server keys: [risks](./ARCHITECTURE-RISKS.md)). Everything else — every other
-  mutation, wallet transfers, market, trading, casino, settings, billing portal, account
-  linking under `/api/auth/*` (except `sign-out` and `get-session`), trade secrets and all
-  `/api/admin/**` — returns 403 `SCOPE`, with a "sign in with Steam" prompt for a full
-  session.
+  treats a scoped session as role `user` (so `requireRole` always fails). In game counts as
+  signed in (#1561): `apps/server/src/lib/in-game/` lists every player route with its decision.
+  Page reads and everyday actions work, your own site-money purchases included. Account, sessions,
+  linked accounts, contact email, payment details, real money, trades, gifts, transfers, selling,
+  staff routes and any route without a decision return 403 `SCOPE`, and the site offers "Continue
+  with Steam". `lib/in-game/decision.test.ts` fails for a player route without a decision. Under
+  `/api/auth/*` only `get-session`, `sign-out` and the Steam sign-in answer. `POST /api/core/age`
+  refuses "under 16" (403 `AGE_ANSWER_NEEDS_FULL_SIGN_IN`); see [risks](./ARCHITECTURE-RISKS.md).
 - `items.tradeLink` (capability `sso`, presence required) returns the player's trade URL only
   to that player's own client; it is never broadcast.
 
@@ -1353,7 +1353,7 @@ implements the UI):
 | `titan-content` | players-chat | `content.sp` (content-distributor server), content-pack nag (from `titan/event.sp`) |
 | `titan-economy` | economy | `titan/progression/{function,event,stock,supercharge}.sp`, `titan/currency/*`, `titan/round.sp` (round-end flush and round logic from `titan/event.sp`), `titan/dailyraid.sp`, `titan/item/function/credit.sp`, balance/networth/economy commands from `titan/item/function/command.sp` (its bank command was retired with the bank, Dec 2026) |
 | `titan-supply` | economy | `titan/loot/**`, `titan/loot/supply/**`, `titan/law/oddity.sp` (oddity collectibles), supply-drop and vault-destruction rewards (`OnEntityDestroyed` in `titan/event.sp`) |
-| `titan-items` | items | `titan/item/inventory/*`, `titan/item/loadout/*`, `titan/item/function/{preview,item,message,rarity}.sp`, `titan/item/trade.sp`, `titan/item/store.sp` (hub menu) |
+| `titan-items` | items | `titan/item/inventory/*`, `titan/item/loadout/*`, `titan/item/function/{preview,item,message,rarity}.sp`, `titan/item/trade.sp`, `titan/item/store.sp` (hub menu); new: `!outpost`, `!trade` and the Titan+ trade ads |
 | `titan-effects` | items | `titan/item/type/{emote,spray,battlecall,mediccry,taunt,ubercharge,deathcry,rem,trail,dispenser,weapon,function}.sp`, cosmetic event hooks from `titan/item/function/event.sp` |
 | `titan-store` | store | `titan/item/shop/*`, `titan/item/type/misc.sp` + `misc/**`, shop commands from `titan/item/function/command.sp` |
 | `titan-consumables` | store | `titan/item/type/consumable.sp` + `consumable/**` (incl. `stackofchests.sp`, `egg/basketofeggs.sp`), consumable round/spawn/death hooks from `titan/item/function/event.sp` |
@@ -1362,11 +1362,10 @@ implements the UI):
 | `titan-quests` | quests-law | `titan/quest/*` |
 | `titan-battlepass` | quests-law | `titan/item/battlepass/*` |
 | `titan-missions` | quests-law | `titan/mission/*` |
-| `titan-challenges` | challenges-contracts | `titan/challenge/**` (incl. community, quick) |
+| `titan-challenges` | challenges-contracts | `titan/challenge/**` (incl. community) |
 | `titan-contracts` | challenges-contracts | `titan/contract/*` |
 | `titan-casino` | casino | `titan/casino/*` (map-end refunds from `core.sp:1196,1205` / `titan-core.sp:1163,1172` become `casino.mapEnd`) |
 | `titan-bounty` | casino | `titan/bounty/*` |
-| `titan-minigames` | casino | `titan/target/*`, `titan/champion/minigame/*` (trivia, bread) |
 | `titan-server` | server-admin | `titan/heartbeat.sp`, `titan/rcon.sp`, `titan/update.sp`, `titan/seed.sp`, `titan/news.sp`, `titan/welcome.sp`, `titan/command/*` **except `plus.sp`**, `titan/precache.sp`, `titan/download.sp`, `titan/sponsored/*`, `titan/restart.sp`, `titan/fix/*`, `titan/global.sp`, cvar enforcement from `core.sp`/`titan-core.sp`, the `core.sp` team auto-assign + class panel and empty-server map change (`join.sp`; cvars `titan_join_autoteam`, `titan_empty_reload`), stock broadcast suppression and the buyback/canteen/autobalance/disconnect lines of `titan/function/block.sp` + `broadcast.sp` (`gameevents.sp`; cvar `titan_custom_broadcasts`) |
 | `titan-admin` | server-admin | `role.sp`, `titan/admin/*`, `titan/event.sp` (`OnLogAction`, ban message, `SBPP_OnBanPlayer` mirror during transition), `OnClientPreAdminCheck` role gating, Plus expiry reminders |
 | `titan-hud` | presentation-gamemodes | `titan/hud.sp`, `titan/panel.sp` (the supply faucet / April Fools bomb lines come from titan-supply, the reanimator lines from titan-consumables, through `TitanHud_SetPanelLine`) |
@@ -1433,8 +1432,8 @@ foundation (one small PR), which avoids every domain copying the stocks.
 ```
 titan-api      ◄─ every plugin (required)
 titan-law      ◄─ titan-quests, titan-challenges, titan-contracts, titan-missions   (required: they consume Titan_OnLaw)
-               ◄─ titan-economy, titan-supply, titan-seasonal, titan-bounty, titan-minigames, titan-modes (optional: call Law_Progress)
-titan-economy  ◄─ titan-supply, titan-seasonal, titan-minigames                    (optional: TitanEconomy_AwardXP)
+               ◄─ titan-economy, titan-supply, titan-seasonal, titan-bounty, titan-modes (optional: call Law_Progress)
+titan-economy  ◄─ titan-supply, titan-seasonal                    (optional: TitanEconomy_AwardXP)
 titan-hud      ◄─ titan-economy, titan-supply, titan-challenges, titan-contracts, titan-missions (optional: panel lines; economy also pushes level HUD XP gains)
 titan-chat     ◄─ titan-plus, titan-players, titan-server, titan-economy             (optional: TitanChat_CaptureInput, TitanChat_FormatName)
 ```
@@ -1620,7 +1619,7 @@ file:
 | `services/servers/game.ts` | `rotateServerToken` keeps the previous hash for the grace window; `serverFromToken` accepts it and checks `suspendedAt` |
 | `Profile` (core.ts) | `gameSettingsUpdatedAt` (Map key → Date), `plusUpdatedAt` (Map), `description`, `steamTradeUrl` (if not already mapped) |
 | `routes/core/settings.ts` and the Plus/cosmetics website routes | also write the per-key `updatedAt` maps (LWW, §9.3) |
-| `apps/server/src/lib/http.ts` | session `scope` support: scoped sessions get role `user` and pass only the allow-list guard (§9.5) |
+| `apps/server/src/lib/http.ts` | session `scope` support: scoped sessions get role `user` and pass only the routes `lib/in-game` allows (§9.5) |
 | `packages/auth` | Better Auth session additional field `scope` (default null) |
 | `packages/db/src/index.ts` (`createDb`) | `mongoose.set("transactionAsyncLocalStorage", true)` |
 | `packages/db/src/lib/tx.ts` | `ambientSession()`; `withTransaction` runs inline in it |
@@ -1659,7 +1658,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `stats` | economy | public | `kills, assists, deaths, robotKills, robotAssists, robotDeaths, roundsWon, questsCompleted` |
 | `inventory` | items | private | `used, maxSlots, byType{…}, consumables{itemRef: count}, perks{spoiler…}, hasSteamTradeUrl` (the URL itself only via `items.tradeLink`) |
 | `loadout` | items | public | `preset, slots{<slotKey>: {itemRef, name, quality, function, random}}` (slot keys = `LOADOUT_SLOTS` in contract; random slots read from `GameLoadoutRoll`) |
-| `quests` | quests-law | private | `items[{id, questId, description, goal, progress, reward, pinned, filter, hard}], nextDropAt, replaceAvailableAt, lastCompletedAt, milestone` |
+| `quests` | quests-law | private | `items[{id, questId, description, goal, progress, reward, pinned, filter, hard}], max, nextDropAt, replaceAvailableAt, lastCompletedAt, milestone` (`max`: 5 slots, 8 with Titan+) |
 | `battlepass` | quests-law | public | `campaign{slug, name, endsAt}, level, xp, xpPerLevel, maxLevel` |
 | `challenges` | challenges-contracts | private | `items[{id, challengeId, name, setId, setName, categoryId, goal, progress, pinned, expiresAt, filter}]` |
 | `contracts` | challenges-contracts | private | `active{runId, name, author, level, kind:"score"\|"tasks", goal, score, tasks[{id, name, goal, progress, filter}], acceptedAt, deadline, status, rewards[]}` |
@@ -1715,10 +1714,9 @@ is in brackets where it is not obvious.
   - endpoints: `GET /players/:id/rank`, `GET /players/:id/today`,
     `GET /leaderboards/players`, `GET /leaderboards/playtime`, `GET /leaderboards/nations`,
     `GET /couples/top?page&size` (the `!couples` menu), `GET /players/:id/couple` (the couple and open
-    proposals, `Cache-Control: no-store`), `GET /players/:id/launcher` (private read: has a live launcher sign-in, and `outdatedPacks`: names of their outdated content packs, `null` without a report), `GET /events/upcoming`, `GET /chat/messages?after&wait` (long-poll ≤ 20 s; text pre-stripped of color markup), `GET /players/random-names`, `GET /stats/online`,
+    proposals, `Cache-Control: no-store`), `GET /players/:id/launcher` (private read: has a live launcher sign-in, and `outdatedPacks`: names of their outdated content packs, `null` without a report), `GET /events/upcoming`, `GET /chat/messages?after&wait` (long-poll ≤ 20 s; text pre-stripped of color markup), `POST /chat/mentions` (`Cache-Control: no-store`: a line of this server with the players it mentions drawn by name; titan-chat prints the returned `styled` line), `GET /players/random-names`, `GET /stats/online`,
     `GET /players/:id/trade-post` (read only: the player's top open website trade post as short
-    phrases for titan-chat's `sm_wts` line; `post: null` when they have none),
-    `GET /players/:id/motd-link?redirect=` [sso] (GET wrapper of `POST /players/:id/motd-token`
+    phrases for titan-chat's `sm_wts` line; `post: null` when they have none), `GET /players/:id/sponsor-line` (private read, `Cache-Control: no-store`: the labelled sponsor line for titan-chat, `line: null` when none runs, for Titan+ members and players under 18), `GET /players/:id/motd-link?redirect=` [sso] (GET wrapper of `POST /players/:id/motd-token`
     for titan-api's read-only HTTP native: same rules, `Cache-Control: no-store`, token auth
     only — the one documented GET that mints a one-time token, see CONVENTIONS → Idempotency)
   - MOTD UI (menus, MOTD pages) on top of the foundation's token endpoints
@@ -1733,15 +1731,15 @@ is in brackets where it is not obvious.
     `GET /supply/oddities?map=`
 - **items**
   - events: `items.delete` [value], `items.favourite`, `items.sell` (imm) [value],
-    `items.equip`, `items.unequip`, `items.unequipAll`, `items.preset.set`,
+    `items.equip`, `items.unequip`, `items.unequipAll`, `items.preset.set`, `items.weapon.keep` [value], `items.weapon.wear` [value],
     `items.loadout.reroll` (re-rolls and persists `GameLoadoutRoll`; titan-items emits it
     once per session on the first load, cached or live, retrying until the session id
     exists), `items.tradeLink` (imm) [sso]. The website rolls a slot it sets to random at
     once and fills random slots without a usable roll after a favourite change (both raise
     the `loadout` rev); `items.favourite` does the same in game.
   - endpoints: `GET /players/:id/inventory?q&type&rarity&kind&itemId&preset&page`,
-    `GET /players/:id/inventory/:inventoryId` (private visibility),
-    `GET /items/:itemRef` (public item definition, `/preview <id>`),
+    `GET /players/:id/inventory/:inventoryId`, `GET /players/:id/weapons` (private visibility), `GET /items/:itemRef` (public item definition, `/preview <id>`),
+    `GET /outpost?kind&trader&here&width&limit&cursor` (open trade listings, newest or bumped first), `GET /outpost/:kind/:id` (one in full),
     `POST /paint` `{steamId, itemId, canId, spec?}` [value] (one Paint Can on a name tag or title)
 - **store**
   - events: `store.purchase {itemRef, quantity: 1|5|10, expectedUnitPriceCents?}` (imm),
@@ -1769,7 +1767,8 @@ is in brackets where it is not obvious.
   - endpoints: `GET /law/modules`, `GET /missions/pool?gamemode=`, `GET /battlepass/:campaign`
   - exported services for other domains: `alterQuest(ctx, userId)` (used by `store.use`)
 - **challenges-contracts**
-  - events: `challenges.pin`, `challenges.quick.win {challengeKey}` [value] (server pays
+  - events: `challenges.pin`, `challenges.quick.win {challengeKey}` [value] (older plugins
+    only, quick tasks are team contracts since #1370; server pays
     $10–30 through the kernel; capped), `contracts.accept` (imm), `contracts.abandon` (imm),
     `contracts.turnIn` (imm) [value]
   - counters: `challenge:*`, `community:*`, `contract:*`
@@ -1786,7 +1785,7 @@ is in brackets where it is not obvious.
   - events: `casino.jackpot.deposit`, `casino.jackpot.draw`,
     `casino.duel.create|accept|cancel {game: coinflip|rps, …}`,
     `casino.towers.start|step|cashout`, `casino.bounty.place`, `casino.bounty.claim`, `casino.age.answer {answer: 18plus|under18}` (the in-game 18+ question, #1447),
-    `minigames.target.win {winners[]}`, and the non-imm server-scoped `casino.mapEnd {map}`
+    `minigames.target.win {winners[]}` (older plugins only, #1588), and the non-imm server-scoped `casino.mapEnd {map}`
     (emitted at `OnMapEnd`): refunds every open jackpot deposit of the round on this server,
     **refunds the stake** of unfinished tower runs (legacy parity with `core.sp:1196,1205`),
     and cancels open duels with refunds
@@ -1816,11 +1815,11 @@ is in brackets where it is not obvious.
 - **presentation-gamemodes**
   - events: `cosmetics.set`, `plus.set`, `plus.lostTrails.copy`, `dodgeball.kill`,
     `dodgeball.speed`, `mvm.wave {sessionKey, popfile, map, wave, players[stats]}`,
-    `mvm.mission.complete {…, creditsAcquired, creditsDropped}` (→ `NovusSession`/`NovusWave`/`NovusMissionCompletion`; the answer adds `stars`, `creditGrade`, `times` and the paid `bonus`, #1483),
+    `mvm.mission.complete {…, creditsAcquired, creditsDropped}` (→ `NovusSession`/`NovusWave`/`NovusMissionCompletion`; both also send the mission's robots as `load` and the run modifiers as `mods`; the answers add `stars` and `times`, the mission also `creditGrade` and the paid `bonus`, #1483),
     `seasonal.boss.defeated {boss, participants[]}` [value] (boss XP computed server-side
     through the kernel instead of `Client_AddXP(…, 300.0, sBoss)`)
   - counters used: `xp:pageCollected`, `xp:escaped`, `xp:tribute` (SF2/event glue)
-  - endpoints: `GET /dodgeball/records`, `GET /dodgeball/leaderboard`, `GET /mvm/star-times` (#1483), `GET /legends`, `GET /legend-loot/:legendId` ([LEGENDS.md](./LEGENDS.md))
+  - endpoints: `GET /dodgeball/records`, `GET /dodgeball/leaderboard`, `POST /mvm/star-times` (#1483: the plugin sends the robots of the loaded mission, the answer has the star times of the mission and its waves and the best times), `GET /legends`, `GET /legend-loot/:legendId` ([LEGENDS.md](./LEGENDS.md))
 - **farm** (Titan Farm, `titan-farm`)
   - events: `farm.plant`, `farm.water`, `farm.harvest` (all imm) [value]: the same rules as
     `/api/farm`; the crop leaves the plot in one conditional update, so it pays once
@@ -1836,7 +1835,7 @@ is in brackets where it is not obvious.
 **Cross-domain emitters (allowed):**
 - `titan-store` emits `items.equip` (offer to equip after a purchase).
 - `titan-chat` and `titan-players` call `TitanAPI_SetSetting`.
-- `titan-seasonal` (SF2/event glue) and `titan-minigames` call `TitanEconomy_AwardXP`.
+- `titan-seasonal` (SF2/event glue) calls `TitanEconomy_AwardXP`.
   Quest, mission, contract and boss rewards are server-side.
 - `titan-consumables` emits `store.consume` and `store.consume.undelivered` (same domain).
 - `titan-admin` emits `admin.ban` for the SBPP mirror (same domain).
@@ -2039,11 +2038,11 @@ They are listed in the structured output that accompanies this doc and summarise
 |---|---|---|
 | players-chat | titan-players, titan-chat, titan-content | player features, MOTD UI (token rules are foundation), ranks/leaderboards/today, chat + global chat, reports, social, `playtime:*` counters, weekly hours and weekly rewards |
 | economy | titan-economy, titan-supply | `xp:<reason>`/`stat` counters, XP boost provider, playtime-derived time rewards, loot, supply and oddity rolls, boosts, wallet/stats sections |
-| items | titan-items, titan-effects | inventory/loadout events and reads, persisted random loadout rolls, trade link |
+| items | titan-items, titan-effects | inventory/loadout events and reads, persisted random loadout rolls, trade link, Outpost listings |
 | store | titan-store, titan-consumables | catalog, purchase, cart, item use (unboxing etc.), consume with grants and undelivered refunds |
 | quests-law | titan-law, titan-quests, titan-battlepass, titan-missions | quest counters/server-side drops/replace, battle pass section, missions, law module catalog |
 | challenges-contracts | titan-challenges, titan-contracts | challenge/community/contract counters, completion rewards, contract lifecycle, overdue job |
-| casino | titan-casino, titan-bounty, titan-minigames | escrowed duels, jackpot, towers, bounties, target elimination, map-end/disconnect refunds |
+| casino | titan-casino, titan-bounty | escrowed duels, jackpot, towers, bounties, map-end/disconnect refunds |
 | server-admin | titan-server, titan-admin | roles/bans sections, admin log/ban events, PreAdminCheck gating, SBPP mirror, welcome/commands/content/sponsor/version sections, heartbeat/rcon v1 |
 | presentation-gamemodes | titan-hud, titan-plus, titan-cosmetics, titan-mvm, titan-dodgeball, titan-seasonal | cosmetics/plus sections and events, dodgeball Elo, Novus MvM ingestion, seasonal boss rewards |
 
@@ -2367,7 +2366,7 @@ Generated from the inventory (`group-0..7.json`). The numbers follow inventory o
 | `serverlogs` | `ServerLog` (admin) | `admin.log` |
 | `startup_order` | `StartupOrder` (support) | bootstrap `sponsor` |
 | `post` (weddings) | `Activity` (core) | `social.wedding` |
-| `weddings_marriages` (third-party plugin, retired) | `Marriage` (chat) | `social.propose` / `social.accept` / `social.divorce`, `couple:*` counters (#764; old rows: `import-weddings`) |
+| `weddings_marriages` (third-party plugin, retired) | `Marriage` (chat) | `social.propose` / `social.accept` / `social.divorce`, `couple:*` counters (#764; old rows imported) |
 | `welcome`, `file` | new `GameWelcome`, `GameContentFile` (game-server-admin.ts) | `/server/welcome`, `/server/content` |
 | `cheatcode` (never used by the legacy game) | new `CheatCode` (game-store.ts) | `store.use` kind `cheatCode`, sections `cheats` |
 
@@ -2496,7 +2495,7 @@ Run the suites from `apps/server` with `bun test src/services/game`.
 | `POST /events:batch` (also `POST /events/batch`) | Body limit 256 KB and at most 200 events, otherwise 413. A bad shell is 400 `INVALID_BATCH`. 409 `INSTALL_BOUND` or `BOOT_SUPERSEDED`. Rate limit 120/min. |
 | `GET /players/:steamId64/snapshot?sections=` | `{ steamId, userId, serverTime, revs, sections, flat }`. Supports `ETag`/304, with no `ETag` while a section is `UNAVAILABLE`. Private sections need presence on the calling server. 404 before the first `session.start`. |
 | `POST /players:revs?wait&since` (also `POST /players/revs`) | `{ steamIds }` (≤ 101) → `{ revs }` for players present on the calling server; long-poll fields `cursor`, `version`, `wait` (docs/game/LONG-POLL.md) |
-| `POST /players/:steamId64/motd-token` | Capability `sso`. Returns `{ url, expiresAt }`. `GET /public/motd/:token` creates a scoped session (`game-motd`, 2 h, read-only allow-list) |
+| `POST /players/:steamId64/motd-token` | Capability `sso`. Returns `{ url, expiresAt }`. `GET /public/motd/:token` creates a scoped session (`game-motd`, 2 h, player routes of §9.5) |
 | `POST /heartbeat`, `POST /seed`, `GET /rcon`, `POST /rcon/:id`, `GET /news`, `GET /version` | v1 paths of the legacy `/api/servers/game/*` (still served). v1 heartbeat also refreshes presence. The v1 RCON ack redacts tokens. `/connect`, `/disconnect`, `/playtime` are not in v1 (see §8). |
 | `/admin/events`, `/admin/servers/:id/sync`, `POST /admin/servers/:id/trust`, `POST /admin/servers/:id/suspend`, `POST /admin/servers/:id/unsuspend`, `POST /admin/installs/:installId/bind` | cookie session + `requireRole("admin")` |
 | domain routers | `routes/game/domains/<domain>.ts` (behind the Bearer middleware; `c.get("gameServer")`) |

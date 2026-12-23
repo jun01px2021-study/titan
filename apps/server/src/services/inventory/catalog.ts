@@ -1,6 +1,7 @@
 // Inventory business constants ported verbatim from the legacy PHP
 // (load_categories.php, loadout.php, use_chest.php, craft_set.php,
 // load_collection.php, slot_item.php, load_inventory_item.php).
+import { colouredName } from "@hype/contracts/colour-codes";
 import type { ItemDef } from "@hype/contracts/inventory";
 import {
 	itemLevelRange,
@@ -68,7 +69,7 @@ export const SELL_RATE = 0.6;
 /** Items priced above $5000 cannot be sold back (load_inventory_item.php). */
 export const SELL_MAX_PRICE = 500_000;
 
-const NON_SELLABLE_FUNCTION_RE = /gift|exppack|cheatcode/i;
+const NON_SELLABLE_FUNCTION_RE = /gift(?!apult)|exppack|cheatcode/i;
 
 /** Whether an item may be sold back to the shop (rules of the inspect modal, enforced server-side). */
 export const isSellable = (item: {
@@ -348,6 +349,7 @@ export type ItemDefView = ItemDef;
 export function toItemDefView(item: StoreItemLike): ItemDefView {
 	const type = item.type ?? "Miscellaneous";
 	return {
+		colouredName: colouredName(item),
 		description: cleanDescription(item.description),
 		function: item.function ?? "",
 		image: resolveItemImage(item.image),
@@ -361,7 +363,7 @@ export function toItemDefView(item: StoreItemLike): ItemDefView {
 		quality: item.quality ?? "Common",
 		sale: item.sale ?? 0,
 		type,
-		typeExplanation: itemTypeExplanation(type),
+		typeExplanation: itemTypeExplanation(type, item.function),
 	};
 }
 

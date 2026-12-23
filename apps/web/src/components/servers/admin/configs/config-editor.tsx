@@ -72,10 +72,11 @@ function DeletePack({ pack }: { pack: ServerConfig }) {
 	});
 	return (
 		<ConfirmButton
+			busy={remove.isPending}
 			confirmLabel="Delete pack"
 			description="Its plugins, settings and older versions are gone for good."
 			destructive
-			disabled={pack.serverIds.length > 0 || remove.isPending}
+			disabled={pack.serverIds.length > 0}
 			onConfirm={() => remove.mutate()}
 			size="default"
 			title={`Delete ${pack.name}?`}
@@ -108,13 +109,14 @@ function SaveBar({ edit }: { edit: ConfigDraftState }) {
 					{problem ?? `Not saved yet: ${names}.`}
 				</p>
 				<div className="flex shrink-0 gap-2">
-					<Button disabled={busy} onClick={edit.discard} variant="outline">
+					<Button busy={busy} onClick={edit.discard} variant="outline">
 						<RotateCcwIcon />
 						Discard
 					</Button>
 					<Button
+						busy={busy}
 						className="flex-1 sm:flex-none"
-						disabled={busy || problem !== null}
+						disabled={problem !== null}
 						onClick={() => edit.save.mutate()}
 					>
 						{busy ? <Spinner /> : <SaveIcon />}

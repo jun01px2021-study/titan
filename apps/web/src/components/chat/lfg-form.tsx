@@ -181,7 +181,7 @@ export function LfgForm({ options }: { options: LfgTagsResponse }) {
 							</div>
 						</Field>
 						<div>
-							<Button disabled={create.isPending} type="submit">
+							<Button busy={create.isPending} type="submit">
 								{create.isPending ? <Spinner /> : null} Create party
 							</Button>
 						</div>

@@ -3,11 +3,12 @@
 // saved in their cookies (#419 reads them too), the lists and numbers on the
 // site, and the Titan+ check in the menu and at spawn. `bun run game:test`.
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { GAME_PERKS } from "../../apps/web/src/components/commerce/plus-perks";
 import {
 	FREE_PETS,
+	PET_PICTURES,
 	PLUS_PETS,
 } from "../../apps/web/src/components/commerce/plus-pets";
 
@@ -191,6 +192,30 @@ const NUMBERED = [
 	"UFO",
 	"Seal (Tiny)",
 	"Seal (Mega)",
+	"Manhack",
+	"Rollermine",
+	"City Scanner",
+	"Shield Scanner",
+	"Mini-Me",
+	"PASS Time Ball",
+	"Lamarr",
+	"Ichthyosaur",
+	"Advisor",
+	"Combine Gunship",
+	"Combine Dropship",
+	"Floor Turret",
+	"Barnacle",
+	"Buggy",
+	"Airboat",
+	"Skeleton King",
+	"Macaw",
+	"Small Bird",
+	"RoBro 3000",
+	"Spider",
+	"Bumper Car",
+	"Tank Carrier",
+	"Owl",
+	"Pebbles the Penguin",
 ];
 
 describe("pets.cfg groups (#1444)", () => {
@@ -204,9 +229,11 @@ describe("pets.cfg groups (#1444)", () => {
 			expect.arrayContaining([
 				"Balloonicorn",
 				"Frog",
+				"Lamarr",
 				"Mini Sentry",
 				"Pumpkin",
 				"Skeleton",
+				"Small Bird",
 				"Spycrab",
 				"Watermelon",
 			])
@@ -236,6 +263,16 @@ describe("the site shows the same lists (#1444)", () => {
 	test("the Pets tab of the Titan+ page", () => {
 		expect<readonly string[]>(FREE_PETS).toEqual(named(""));
 		expect<readonly string[]>(PLUS_PETS).toEqual(named("t"));
+	});
+
+	test("a picture is of a pet in the lists, and is there (#1605)", () => {
+		for (const [name, src] of PET_PICTURES) {
+			expect<readonly string[]>([...FREE_PETS, ...PLUS_PETS]).toContain(name);
+			expect([src, existsSync(join(ROOT, "apps/web/public", src))]).toEqual([
+				src,
+				true,
+			]);
+		}
 	});
 
 	test("the numbers in the perk card, the docs and the help article", () => {

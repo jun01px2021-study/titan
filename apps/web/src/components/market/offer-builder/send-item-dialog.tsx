@@ -113,7 +113,7 @@ function SendItemSteps({
 						Ask the player for it: they copy it from the Trading page.
 					</p>
 				</div>
-				<Button disabled={lookup.isPending} type="submit">
+				<Button busy={lookup.isPending} type="submit">
 					Continue
 				</Button>
 			</form>

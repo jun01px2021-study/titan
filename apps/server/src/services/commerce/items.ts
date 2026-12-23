@@ -1,5 +1,5 @@
 // Store item helpers: catalogue filters, prices and display formatting.
-import { plainText } from "@hype/contracts/colour-codes";
+import { colouredName, plainText } from "@hype/contracts/colour-codes";
 import { publicEffectFunction } from "@hype/contracts/item-effect-functions";
 import {
 	itemLevelRange,
@@ -66,7 +66,8 @@ export const salePrice = (price: number, sale: number | null | undefined) =>
 
 /* ------------------------------ item classes ------------------------------ */
 
-const GIFT = /gift/iu;
+/** Gift cards and passes. The Giftapult (#276) is an ordinary consumable. */
+const GIFT = /gift(?!apult)/iu;
 const EXP_PACK = /exppack/iu;
 const PLUS = /plus/iu;
 /** Cheat codes (`Item_CheatCode_<key>`, gems; contract CHEAT_CODES). */
@@ -165,6 +166,7 @@ export function serializeItem(item: StoreItemLean) {
 	const price = item.price ?? 0;
 	const sale = item.sale ?? 0;
 	return {
+		colouredName: colouredName(item),
 		description: cleanItemDescription(item.description),
 		/** A text item's `#RRGGBB|text` (Chat Bubble phrase, title, tag), a title's own "RRGGBB" (#517), else null. */
 		effect: publicEffectFunction(item) ?? titleColourCode(item),
@@ -186,7 +188,7 @@ export function serializeItem(item: StoreItemLean) {
 		salePrice: salePrice(price, sale),
 		type: item.type ?? "",
 		/** Shared text for the item's type (item-schema), shown once per type. */
-		typeExplanation: itemTypeExplanation(item.type),
+		typeExplanation: itemTypeExplanation(item.type, item.function),
 	};
 }
 export type SerializedItem = ReturnType<typeof serializeItem>;

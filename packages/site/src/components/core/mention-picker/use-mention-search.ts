@@ -12,6 +12,8 @@ import { api } from "@/lib/api-client";
 /** One player the picker offers (a hit of /api/core/search/users). */
 export interface MentionCandidate {
 	avatar: string | null;
+	/** Online, and AFK in the game now (#200). */
+	away?: boolean;
 	flair?: FlairLoadout | null;
 	/** Career level, shown as the level chip (#1224). */
 	level?: number;

@@ -19,6 +19,12 @@ const { call, makeUser, staff, webhook } = await loadParityAdminSuite();
 const { postAdminDiscord } = await import(
 	"../../services/game/server-admin/notify"
 );
+const { sendGlobalLine } = await import(
+	"../../services/social/global-line-sender"
+);
+const { syncActivityPosts } = await import(
+	"../../services/social/activity-bridge"
+);
 const { webhookFailureCount } = await import("../../lib/webhook");
 
 const blogBody = (visible: boolean) => ({
@@ -138,19 +144,21 @@ describe("Titan+ grant broadcast (parity2-plus-grant-ingame-broadcast-missing)",
 			body: {
 				amountCents: 1200,
 				currency: "SGD",
-				months: 2,
+				months: 3,
 				steamId: player.steamId,
 			},
 			user: staff.root,
 		});
 		expect(res.status).toBe(200);
+		await syncActivityPosts();
+		expect((await sendGlobalLine()).sent).toBe("plus_donation");
 		const rows = await RconCommandModel.find({}).lean();
 		const chat = rows.find((r) => r.command.startsWith("sm_ga_chat"));
 		const center = rows.find((r) => r.command.startsWith("sm_ga_center"));
-		// First-time subscriber: 2 + 1 bonus month; the name is RCON-safe.
+		// The months bought, never what was paid; the name is RCON-safe.
 		expect(center?.command).toBe(
-			"sm_ga_center Evil quit has just contributed S$12 and earned 3 months of Titan Plus!"
+			"sm_ga_center Evil quit is supporting Titan with 3 months of Titan+!"
 		);
-		expect(chat?.command).toContain("{titanpink}Evil quit {titanwhite}");
+		expect(chat?.command).toContain("{titanpink}Evil quit{titanwhite} ");
 	});
 });

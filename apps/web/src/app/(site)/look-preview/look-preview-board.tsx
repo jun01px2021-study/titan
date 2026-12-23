@@ -13,7 +13,6 @@ import { BackpackCosmeticsView } from "@/components/flair/backpack-cosmetics";
 import { ProfileLookView } from "@/components/flair/profile-look";
 import { LoadoutManager } from "@/components/inventory/loadout-manager";
 import { LOADOUT_KEY } from "@/components/inventory/use-loadout";
-import { SeasonRewardsView } from "@/components/progression/season-reward";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 const SELF = {
@@ -22,11 +21,6 @@ const SELF = {
 	nameColor: "",
 	steamId: "76561198000000001",
 };
-
-/** Sample: two of the five festive contracts done toward Santa Hat 2026. */
-const SEASON_PROGRESS = [
-	{ done: 2, itemId: "hat-santa-2026", need: 5, open: true },
-];
 
 const OWNED = new Set([
 	"hat-party",
@@ -124,7 +118,6 @@ export function LookPreviewBoard() {
 						equipped={equipped}
 						onEquip={wear}
 						owned={OWNED}
-						seasonProgress={SEASON_PROGRESS}
 						self={SELF}
 					/>
 				</div>
@@ -132,27 +125,6 @@ export function LookPreviewBoard() {
 			<section className="space-y-3" data-shot="loadout-titan">
 				<h2 className="font-semibold text-lg">Loadout, Titan</h2>
 				<LoadoutManager />
-			</section>
-			<section className="space-y-3" data-shot="season-reward">
-				<h2 className="font-semibold text-lg">Contracts, season reward</h2>
-				<SeasonRewardsView
-					mine={{ owned: [...OWNED], seasonProgress: SEASON_PROGRESS }}
-					steamId={SELF.steamId}
-				/>
-				<SeasonRewardsView
-					mine={{
-						owned: [...OWNED],
-						seasonProgress: [{ ...SEASON_PROGRESS[0], done: 0, open: false }],
-					}}
-					steamId={SELF.steamId}
-				/>
-				<SeasonRewardsView
-					mine={{
-						owned: [...OWNED, "hat-santa-2026"],
-						seasonProgress: [{ ...SEASON_PROGRESS[0], done: 5 }],
-					}}
-					steamId={SELF.steamId}
-				/>
 			</section>
 			<section className="space-y-3" data-shot="backpack">
 				<h2 className="font-semibold text-lg">Backpack, Cosmetics</h2>
@@ -164,7 +136,6 @@ export function LookPreviewBoard() {
 							onEquip={wear}
 							owned={OWNED}
 							panel
-							seasonProgress={SEASON_PROGRESS}
 							self={SELF}
 						/>
 					}

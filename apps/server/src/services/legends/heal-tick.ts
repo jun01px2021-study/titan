@@ -7,6 +7,7 @@
 // (and at the end of a turn), one heal line each.
 import {
 	LEGEND_PHASES,
+	type LegendFall,
 	legendAwakeFrom,
 	legendCounterattackHeal,
 	legendEscortHeal,
@@ -40,6 +41,7 @@ const HOUR_MS = 3_600_000;
 
 export interface TickBoss {
 	_id: Id;
+	beatenAt?: Date | null;
 	counterDay?: number | null;
 	damage: number;
 	escortHp?: number | null;
@@ -61,6 +63,7 @@ interface TickHunt {
 }
 
 const TICK_FIELDS = {
+	beatenAt: 1,
 	counterDay: 1,
 	damage: 1,
 	escortHp: 1,
@@ -368,11 +371,12 @@ async function counterattack(
 async function healLegend(
 	boss: TickBoss,
 	hunt: TickHunt,
+	legends: readonly LegendFall[],
 	now: Date
 ): Promise<(HealRow | null)[]> {
 	await escortJoins(boss, now);
-	const turn = rotationTurnAt(now);
-	const before = rotationTurnAt(new Date(turn.startsAt.getTime() - 1));
+	const turn = rotationTurnAt(now, legends);
+	const before = rotationTurnAt(new Date(turn.startsAt.getTime() - 1), legends);
 	const rows: (HealRow | null)[] = [];
 	for (const t of [before, turn]) {
 		if (t.slot === boss.slot) {
@@ -396,14 +400,14 @@ export async function runLegendHeals(
 		return { healed: 0 };
 	}
 	const bosses = await LegendBossModel.find(
-		{ beatenAt: null, hunt: hunt._id },
+		{ hunt: hunt._id },
 		TICK_FIELDS
-	).lean<TickBoss[]>();
+	).lean<(LegendFall & TickBoss)[]>();
 	const rows: (HealRow | null)[] = [];
 	for (const boss of bosses) {
-		if (legendAwakeFrom(boss.wakesAt) <= now) {
+		if (!boss.beatenAt && legendAwakeFrom(boss.wakesAt) <= now) {
 			// biome-ignore lint/performance/noAwaitInLoops: seven legends at most, one at a time
-			rows.push(...(await healLegend(boss, hunt, now)));
+			rows.push(...(await healLegend(boss, hunt, bosses, now)));
 		}
 	}
 	return { healed: await afterLegendHeals(rows) };

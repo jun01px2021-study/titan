@@ -23,7 +23,7 @@ export function SiteLookButton({ item }: { item: EquipItem }) {
 	return (
 		<Button
 			nativeButton={false}
-			render={<Link href="/loadout?tab=cosmetics" />}
+			render={<Link href="/loadout/cosmetics" />}
 			size="sm"
 			variant="outline"
 		>

@@ -3,7 +3,8 @@
 // (sidebar-width.test.ts) apart from the drag and key handling.
 
 export const SIDEBAR_DEFAULT = 240;
-export const SIDEBAR_MIN = 200;
+/** The narrowest: "Trade Outpost" with its arrow still fits on its line. */
+export const SIDEBAR_MIN = 224;
 export const SIDEBAR_MAX = 420;
 /** The sidebar never takes more than this share of the window. */
 export const SIDEBAR_MAX_SHARE = 0.4;

@@ -4,8 +4,10 @@
  * Every player on the site is drawn with PlayerPicture
  * (packages/site/src/components/player/player-picture.tsx), so a picture never
  * misses the hat, the fire or the flair again (#432), and a page that uses it
- * shows the career level too. If this fails: use PlayerPicture with PlayerLevel
- * beside the name. A new entry in a list below needs a reason like the others.
+ * shows the career level too. A picture is given the flair or the SteamID64 it
+ * is read by, so the same player looks the same everywhere, the launcher
+ * included (#1604). If this fails: use PlayerPicture with PlayerLevel beside
+ * the name. A new entry in a list below needs a reason like the others.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -13,7 +15,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const ROOT = join(import.meta.dir, "../../../../..");
-const SOURCES = ["apps/web/src", "packages/site/src"];
+const SOURCES = ["apps/desktop/src", "apps/web/src", "packages/site/src"];
 const TEST_FILE = /\.test\.tsx$/;
 const COMMENTS = /\/\*[\s\S]*?\*\/|(^|\s)\/\/[^\n]*/g;
 
@@ -23,25 +25,50 @@ const OWN_PICTURE =
 const PICTURE = /<PlayerPicture\b/;
 const LEVEL = /<(?:PlayerLevels?|AuthorLevel|CareerLevelChip|LevelPill)\b/;
 
+/** `player={{ ... }}` or `author={{ ... }}` written out on the spot. */
+const PLAYER_LITERAL =
+	/<(?:AuthorAvatar|PlayerPicture)\b(?:(?!\/>)[\s\S])*?\b(?:author|player)=\{\{([^{}]*)\}\}/g;
+/** The flair, the id it is read by, or a whole player spread in. */
+const WEARS = /\b(?:flair|steamId)\b|\.\.\./;
+const drawsBare = (text: string) =>
+	[...text.matchAll(PLAYER_LITERAL)].some(
+		([, player]) => !WEARS.test(player ?? "")
+	);
+
+const NO_FLAIR_ALLOWED: Record<string, string> = {
+	"apps/web/src/components/flair/avatar-picker.tsx":
+		"your Steam picture alone, to choose between it and the Titan 3D one",
+	"apps/web/src/components/flair/avatar-slot.tsx":
+		"the Loadout's Avatar slot: only the picture, the hat and frame have slots of their own",
+};
+
 const OWN_PICTURE_ALLOWED: Record<string, string> = {
 	"apps/web/src/components/admin/kit/person.tsx": "staff tool",
-	"apps/web/src/components/admin/search/admin-search-palette.tsx": "staff tool",
+	"apps/web/src/components/admin/search/admin-search-results.tsx": "staff tool",
 	"apps/web/src/components/admin/shared.tsx": "staff tool",
 	"apps/web/src/components/admin/user-detail.tsx": "staff tool",
 	"apps/web/src/components/coinflip/jackpot-draw.tsx":
 		"the spinning strip: square pictures, the winner's burn when it stops",
 	"apps/web/src/components/commerce/admin-orders.tsx": "staff tool",
+	"apps/web/src/components/core/search-result.tsx":
+		"the picture of an item, map or event found; a player found uses PlayerPicture",
 	"apps/web/src/components/flair/flair-preview.tsx":
 		"staff preview of flair on a made-up player",
 	"apps/web/src/components/moderation/moderation-bits.tsx": "staff tool",
 	"apps/web/src/components/staff-profile/staff-actions.tsx":
 		"staff tool: who each action in a staff member's Staff view was on",
+	"apps/web/src/lib/og/detail-art.tsx":
+		"the detail share card image: satori draws a plain <img>, not components",
+	"apps/web/src/lib/og/detail-card.tsx":
+		"the detail share card image: satori draws a plain <img>, not components",
 	"apps/web/src/lib/og/thread-card.tsx":
 		"the thread share card image: satori draws a plain <img>, not components",
 	"packages/site/src/components/player/player-picture.tsx": "the one picture",
 };
 
 const NO_LEVEL_ALLOWED: Record<string, string> = {
+	"apps/desktop/src/components/chat-author.tsx":
+		"the launcher's one picture; its rows put their own LevelChip by the name",
 	"apps/web/src/components/challenges/past-weeks.tsx":
 		"a past week's top players: a row of small faces with no names beside them",
 	"apps/web/src/components/events/event-co-hosts-field.tsx":
@@ -58,6 +85,10 @@ const NO_LEVEL_ALLOWED: Record<string, string> = {
 		"three tiny faces of the goal's top helpers, decorative, no names",
 	"apps/web/src/components/servers/player-faces.tsx":
 		"a stack of tiny faces: the level is in each face's title",
+	"apps/web/src/components/site/phone-account-picture.tsx":
+		"the phone bar's own account button: the level is inside the drawer it opens",
+	"apps/web/src/components/stats/bounty-tables.tsx":
+		"stands in for a wanted player's head; the name beside it has the level",
 	"packages/site/src/components/social/author-marks.tsx":
 		"the tiny face on a like: the author's level is in the same post",
 };
@@ -98,6 +129,25 @@ describe("player pictures", () => {
 		expect(matching((text) => OWN_PICTURE.test(text))).toEqual(
 			Object.keys(OWN_PICTURE_ALLOWED).sort()
 		);
+	});
+
+	test("are given the flair, or the SteamID64 it is read by", () => {
+		for (const player of [
+			"{ avatar, name, steamId }",
+			"{ ...user, avatar }",
+			"{ avatar, flair: null, name }",
+		]) {
+			expect(drawsBare(`<PlayerPicture player={${player}} />`)).toBe(false);
+		}
+		expect(
+			drawsBare(
+				'<PlayerPicture\n\tclassName="size-7"\n\tplayer={{ avatar, name }}\n/>'
+			)
+		).toBe(true);
+		expect(
+			drawsBare("<AuthorAvatar author={{ avatar, name, plus: false }} />")
+		).toBe(true);
+		expect(matching(drawsBare)).toEqual(Object.keys(NO_FLAIR_ALLOWED).sort());
 	});
 
 	test("come with the career level", () => {

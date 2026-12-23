@@ -134,7 +134,7 @@ export async function scrapedVersions(mapName: string): Promise<Set<string>> {
 }
 
 export interface ScrapedShot {
-	/** Credit line: "Steam Workshop: <item>" or "TF2 Wiki: <file>". */
+	/** Credit line: "Steam Workshop: <item>", "TF2 Wiki: <file>" and so on. */
 	caption: string;
 	mapName: string;
 	sourceUrl: string;
@@ -146,12 +146,21 @@ interface ShotRow {
 	_id: Types.ObjectId;
 	kind: string;
 	status: string;
+	url: string;
+}
+
+export interface SaveOptions {
+	/** May become the map's cover (the first picture of a list). */
+	cover: boolean;
+	/** Source versions of the map's other current pictures: they stay. */
+	keep: readonly string[];
 }
 
 /** Stores the still and its MapShot, hides the map's older scraped ones, sets the cover. */
 export async function saveScraped(
 	bucket: MediaBucket,
-	shot: ScrapedShot
+	shot: ScrapedShot,
+	{ cover, keep }: SaveOptions = { cover: true, keep: [] }
 ): Promise<{ coverSet: boolean }> {
 	const objectKey = scrapedKey(shot.mapName, shot.sourceVersion);
 	await bucket.put(objectKey, shot.still.bytes);
@@ -184,19 +193,29 @@ export async function saveScraped(
 			_id: { $ne: saved._id },
 			kind: "scraped",
 			mapName: shot.mapName,
+			sourceVersion: { $nin: keep },
 			status: "approved",
 		},
 		{ $set: { status: "hidden" } }
 	);
-	return { coverSet: await setCover(shot.mapName, String(saved._id)) };
+	return {
+		coverSet: cover && (await setCover(shot.mapName, String(saved._id))),
+	};
 }
 
-async function setCover(mapName: string, scrapedId: string): Promise<boolean> {
+/** Sets the cover after a new picture; true when it changed or already shows. */
+export async function setCover(
+	mapName: string,
+	newId: string
+): Promise<boolean> {
 	const [entry, rows] = await Promise.all([
 		MapEntryModel.findOne({ name: mapName }, { coverId: 1 }).lean<{
 			coverId?: Types.ObjectId | null;
 		}>(),
-		MapShotModel.find({ mapName, status: "approved" }, { kind: 1, status: 1 })
+		MapShotModel.find(
+			{ mapName, status: "approved" },
+			{ kind: 1, status: 1, url: 1 }
+		)
 			.sort({ takenAt: -1 })
 			.lean<ShotRow[]>(),
 	]);
@@ -204,15 +223,16 @@ async function setCover(mapName: string, scrapedId: string): Promise<boolean> {
 		id: String(r._id),
 		kind: r.kind,
 		status: r.status,
+		url: r.url,
 	}));
 	const coverId = entry?.coverId ? String(entry.coverId) : null;
-	const next = coverAfterScrape(coverId, shots, scrapedId);
+	const next = coverAfterScrape(coverId, shots, newId);
 	if (!next) {
 		return false;
 	}
-	// A map without a record whose newest picture is the scraped one already
+	// A map without a record whose best picture is the new one already
 	// shows it (list-sources.ts `coverOf`): no record is made for it.
-	if (!entry && next === scrapedId) {
+	if (!entry && next === newId) {
 		return true;
 	}
 	await MapEntryModel.updateOne(

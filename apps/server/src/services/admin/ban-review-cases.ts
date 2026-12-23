@@ -39,6 +39,7 @@ export interface ActiveBanRow {
 	expiresAt?: Date | null;
 	permanent: boolean;
 	reason: string;
+	servers?: string[] | null;
 }
 
 /** The fields of an open case the decision needs. */
@@ -61,7 +62,7 @@ export interface ReviewCase {
 export async function activeBanRows(
 	steamId: string,
 	now: Date,
-	session: Session
+	session?: Session
 ): Promise<ActiveBanRow[]> {
 	return await BanModel.find(activeBanFilter(steamId, now, "any"), {
 		bannedById: 1,
@@ -69,13 +70,14 @@ export async function activeBanRows(
 		expiresAt: 1,
 		permanent: 1,
 		reason: 1,
+		servers: 1,
 	})
-		.session(session)
+		.session(session ?? null)
 		.lean<ActiveBanRow[]>();
 }
 
 /** The ban that keeps the player out longest. */
-const longest = (rows: ActiveBanRow[]): ActiveBanRow | undefined =>
+export const longestBan = (rows: ActiveBanRow[]): ActiveBanRow | undefined =>
 	[...rows].sort(
 		(a, b) =>
 			Number(b.permanent) - Number(a.permanent) ||
@@ -108,7 +110,7 @@ async function openCase(
 	const rows = target.steamId
 		? await activeBanRows(target.steamId, now, session)
 		: [];
-	const ban = longest(rows);
+	const ban = longestBan(rows);
 	if (!ban) {
 		return null;
 	}
@@ -247,7 +249,7 @@ export async function voidOpenReview(
 /**
  * A new website ban: open a `ban` case when it is long enough (a permanent
  * ban always is). A case already open on the player ends (a newer ban
- * replaced its subject); its appeal ticket moves to the new case.
+ * replaced its subject); its appeal moves to the new case.
  */
 export async function reviewNewBan(
 	input: { days: number | null; target: ReviewTarget },
@@ -279,9 +281,8 @@ export async function reviewNewBan(
 }
 
 /**
- * A ban appeal ticket was opened: put it to a vote, or attach it to the
- * player's open case. Null when the player has no active ban (the ticket
- * stays a normal support ticket).
+ * A ban appeal was sent (its number in `ticketNumber`): put it to a vote, or
+ * attach it to the player's open case. Null when the player has no active ban.
  */
 export async function reviewAppeal(
 	input: { message: string; target: ReviewTarget; ticketNumber: number },
@@ -329,7 +330,7 @@ export async function reviewUnban(
 	);
 }
 
-/** True while a vote decides the appeal on ticket `number`. */
+/** True while a vote decides appeal `number`. */
 export async function appealUnderReview(
 	number: number,
 	session?: Session

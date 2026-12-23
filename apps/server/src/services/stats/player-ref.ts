@@ -1,4 +1,5 @@
 // Public player card shared by every leaderboard.
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { PlayerRef } from "@hype/contracts/stats";
 import { mongoose, ProfileModel } from "@hype/db";
 
@@ -41,7 +42,8 @@ export const playerRef = (p: ProfileLean): PlayerRef => ({
 	avatar: p.avatar ?? "",
 	birthday: isBirthdayToday(p),
 	flair: flairRefOf(p),
-	name: p.name || p.steamId,
+	// Without the chat colour codes some players keep in their Steam name.
+	name: plainPlayerName(p.name) || p.steamId,
 	nameColor: HEX_COLOR.test(p.nameColor ?? "") ? `#${p.nameColor}` : "",
 	steamId: p.steamId,
 	title: titleRefOf(p.userId) ?? undefined,

@@ -67,8 +67,8 @@ creator Http_Cached                    # titan-api/http.sp (parsed cached body)
 creator Store_Prepare                  # titan-api/store.sp (DBStatement)
 creator WalkJSON                       # titan-api/natives.sp
 creator GiveToCaller                   # titan-api/natives.sp (clone owned by the calling plugin)
-creator Qc_NewMenu                     # titan-challenges/quick_types.sp
 handoff GiveToCaller 2                 # titan-api/natives.sp: clones to the caller, deletes the node
-handoff Qc_DisplayAll 1                # titan-challenges/quick_types.sp: deletes the template menu
 handoff Menu_Send 1                    # titan-mvm/menu.sp: displays the menu, its handler deletes it on MenuAction_End
 handoff Choices_SendPatch 2            # titan-cosmetics/choices.sp: sends the patch, then deletes it on every path
+handoff Rating_OnMission 1             # titan-mvm/rating.sp: keeps it until the credits are known, sends it, then deletes it
+handler SideQuestAsk_Handler           # titan-missions/sidequest-ask.sp: one menu for everyone, SideQuestAsk_Clear deletes it when the contract ends

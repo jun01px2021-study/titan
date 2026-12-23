@@ -120,4 +120,110 @@ describe("items.weapon.keep", () => {
 		});
 		expect(res?.result).toMatchObject({ quality: "Legendary" });
 	});
+
+	/** The weapon stored for `weapon`, kept by a player in game. */
+	async function stored(weapon: KeptWeapon): Promise<unknown> {
+		const sim = await createSimServer(app);
+		sim.connect(A);
+		await sim.flush();
+		const res = await keep(sim, weapon);
+		expect(res?.status).toBe("applied");
+		const { inventoryId } = (res?.result ?? {}) as { inventoryId: string };
+		return (await InventoryItemModel.findById(inventoryId).lean())?.weapon;
+	}
+
+	test("a copy keeps the wear and size it was picked up with", async () => {
+		const worn = {
+			...MINIGUN,
+			durability: 512,
+			maxDurability: 900,
+			scale: 1.75,
+		};
+		expect(await stored(worn)).toEqual(worn);
+	});
+
+	test("a copy keeps its tier, rarity and robot", async () => {
+		const exotic: KeptWeapon = {
+			...MINIGUN,
+			rarity: "Exotic",
+			robot: {
+				attrs: [
+					{ id: 107, value: 0.5 },
+					{ id: 252, value: 0.3 },
+				],
+				health: 5000,
+				model: "models/bots/heavy_boss/bot_heavy_boss.mdl",
+				scale: 1.75,
+			},
+			tier: "exotic",
+		};
+		expect(await stored(exotic)).toEqual(exotic);
+	});
+
+	test("a copy keeps where it dropped, with the server", async () => {
+		const from = {
+			carrier: "Giant Heavy",
+			map: "mvm_coaltown",
+			mission: "mvm_coaltown_advanced",
+			wave: 4,
+		};
+		const kept = (await stored({ ...MINIGUN, from })) as {
+			from?: { serverId?: unknown; serverName?: string };
+		};
+		expect(kept.from).toMatchObject(from);
+		expect(kept.from?.serverId).toBeTruthy();
+		expect(kept.from?.serverName).toBeTruthy();
+	});
+
+	test("a drop between waves keeps its map alone", async () => {
+		const kept = (await stored({
+			...MINIGUN,
+			from: { map: "mvm_coaltown" },
+		})) as { from?: object };
+		expect(kept.from).toMatchObject({ map: "mvm_coaltown" });
+		expect(kept.from).not.toHaveProperty("mission");
+		expect(kept.from).not.toHaveProperty("wave");
+	});
+
+	test("a robot without attributes of its own is kept too", async () => {
+		const mythic: KeptWeapon = {
+			...MINIGUN,
+			robot: {
+				attrs: [],
+				health: 125,
+				model: "models/bots/scout/bot_scout.mdl",
+				scale: 1,
+			},
+			source: "robot",
+			tier: "mythic",
+		};
+		expect(await stored(mythic)).toEqual(mythic);
+	});
+
+	test("wear is held to the source's maximum, and never 0", async () => {
+		expect(
+			await stored({ ...MINIGUN, durability: 5000, maxDurability: 5000 })
+		).toMatchObject({ durability: 900, maxDurability: 900 });
+		expect(
+			await stored({ ...MINIGUN, durability: 900, source: "robot" })
+		).toMatchObject({ durability: 400 });
+		expect(
+			await stored({ ...MINIGUN, durability: 0, maxDurability: 900 })
+		).toMatchObject({ durability: 1, maxDurability: 900 });
+		// No maximum is no wear data: full.
+		expect(
+			await stored({ ...MINIGUN, durability: 0, maxDurability: 0 })
+		).toEqual(MINIGUN);
+	});
+
+	test("a Legend's weapon stores no wear", async () => {
+		const legend: KeptWeapon = {
+			...MINIGUN,
+			source: "legend",
+			title: "Legend II · The Larper's Minigun",
+		};
+		expect(
+			await stored({ ...legend, durability: 10, maxDurability: 900 })
+		).toEqual(legend);
+	});
 });

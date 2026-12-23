@@ -1,6 +1,8 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { tagPaint } from "@hype/contracts/name-tags";
+import { SITE_THEME_TYPE } from "@hype/contracts/site-items";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -23,11 +25,13 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
+import { TryThemeButton } from "@/components/flair/try-theme-button";
 import {
 	EquipButton,
 	useEquipDialog,
 } from "@/components/inventory/equip-button";
 import { ItemName } from "@/components/items/item-name";
+import { ItemNumberLines } from "@/components/items/item-numbers";
 import {
 	itemKindLabel,
 	TypeExplanation,
@@ -56,6 +60,7 @@ import { toEquipItem } from "./equip-item";
 import { FavouriteButton } from "./favourites";
 import { useAddToCart, useAttemptKeys, useInvalidateCommerce } from "./hooks";
 import { ItemImage, QualityTag } from "./item-visuals";
+import { OwnedCount } from "./owned-count";
 import { changedPrice, withNewPrice } from "./price-changed";
 import { PictureOrBlock } from "./sample-art";
 import type { PurchaseResult, ShopItemDetail, ShopVariant } from "./types";
@@ -114,7 +119,7 @@ export function ItemDialog({
 			}
 			toastError(e);
 		},
-		onSuccess: async (res) => {
+		onSuccess: (res) => {
 			const [bought] = res.items;
 			if (loaded && bought && loaded.id === bought.id && !res.recipient) {
 				// The item card turns over and shows the level this copy rolled (#852).
@@ -153,7 +158,7 @@ export function ItemDialog({
 			}
 			attempts.done(`buy:${itemId}`);
 			onOpenChange(false);
-			await invalidate();
+			invalidate();
 		},
 	});
 
@@ -232,7 +237,7 @@ function ItemBody({
 		<div className="grid gap-4">
 			<DialogHeader>
 				<DialogTitle className="flex items-center gap-2">
-					<ItemName name={item.name} />
+					<ItemName name={shownName(item)} />
 					{item.sale > 0 ? (
 						<Badge variant="destructive">
 							{Math.round(item.sale * 100)}% OFF
@@ -240,10 +245,11 @@ function ItemBody({
 					) : null}
 				</DialogTitle>
 				<DialogDescription render={<div />}>
-					<div className="flex items-center gap-3">
+					<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
 						<QualityTag quality={item.quality} />
 						<span className="text-xs">{itemKindLabel(item)}</span>
 						<MvmOnlyBadge item={item} />
+						<OwnedCount className="text-xs" itemId={item.id} />
 					</div>
 				</DialogDescription>
 			</DialogHeader>
@@ -253,6 +259,7 @@ function ItemBody({
 				<PictureOrBlock className="mx-auto aspect-square w-48 rounded-md">
 					<ItemImage
 						className="mx-auto w-48"
+						color={tagPaint(item)}
 						effect={item.effect}
 						image={item.image}
 						name={plainText(item.name)}
@@ -263,6 +270,9 @@ function ItemBody({
 					/>
 				</PictureOrBlock>
 			)}
+			{item.type === SITE_THEME_TYPE ? (
+				<TryThemeButton className="w-full" legacyId={item.legacyId} />
+			) : null}
 			{equip}
 			<Variants onSelect={onSelect} variants={item.variants} />
 			{item.description ? (
@@ -278,6 +288,12 @@ function ItemBody({
 					Each copy rolls its own level between {item.levelRange.min} and{" "}
 					{item.levelRange.max} when you get it.
 				</p>
+			) : null}
+			{item.numbers ? (
+				<ItemNumberLines
+					className="text-muted-foreground text-xs"
+					numbers={item.numbers}
+				/>
 			) : null}
 			<DialogFooter className="flex-wrap gap-2 sm:justify-between">
 				<div className="flex flex-wrap gap-2">
@@ -310,10 +326,24 @@ function ItemBody({
 						variant="ghost"
 					/>
 				</div>
-				{actions}
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:justify-end">
+					<OldPrice item={item} />
+					{actions}
+				</div>
 			</DialogFooter>
 		</div>
 	);
+}
+
+/** The price before today's discount; nothing without one. */
+function OldPrice({ item }: { item: ShopItemDetail }) {
+	return item.sale > 0 && item.purchasable ? (
+		<s className="text-muted-foreground text-sm tabular-nums">
+			<span className="sr-only">Was </span>
+			<Credits cents={item.price} />
+			<span className="sr-only"> credits</span>
+		</s>
+	) : null;
 }
 
 /** The other rarities of the same base item (TF2 style), lowest first. */
@@ -382,6 +412,15 @@ function ItemActions({
 				size="sm"
 			>
 				Sign in to buy
+				{item.purchasable ? (
+					<>
+						{" "}
+						·
+						<CreditsIcon className="size-3.5" />
+						<Credits cents={item.salePrice} />
+						<span className="sr-only"> credits</span>
+					</>
+				) : null}
 			</Button>
 		);
 	}
@@ -396,14 +435,19 @@ function ItemActions({
 		<div className="flex gap-2">
 			<Button
 				aria-label="Add to cart"
-				disabled={addPending}
+				busy={addPending}
 				onClick={onAdd}
 				size="sm"
 				variant="outline"
 			>
 				<ShoppingBasketIcon />
 			</Button>
-			<Button disabled={!affordable || buyPending} onClick={onBuy} size="sm">
+			<Button
+				busy={buyPending}
+				disabled={!affordable}
+				onClick={onBuy}
+				size="sm"
+			>
 				<ShoppingCartIcon />
 				{affordable ? "Buy now" : "Not enough credits"} ·
 				<CreditsIcon className="size-3.5" />

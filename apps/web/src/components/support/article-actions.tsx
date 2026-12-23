@@ -69,8 +69,9 @@ export function ArticleVote({
 					<Button
 						aria-label={o.label}
 						aria-pressed={myVote === o.value}
+						busy={vote.isPending}
 						className={cn(myVote === o.value && "bg-muted")}
-						disabled={!me || vote.isPending}
+						disabled={!me}
 						key={o.value}
 						onClick={() => vote.mutate(o.value)}
 						size="sm"
@@ -113,7 +114,7 @@ export function ArticleModeration({
 			{status === "pending" ? (
 				<>
 					<Button
-						disabled={moderate.isPending}
+						busy={moderate.isPending}
 						onClick={() => moderate.mutate({ action: "approve" })}
 						size="sm"
 					>
@@ -129,7 +130,7 @@ export function ArticleModeration({
 						title={`Reject article #${number}?`}
 						trigger={
 							<Button
-								disabled={moderate.isPending}
+								busy={moderate.isPending}
 								size="sm"
 								variant="destructive"
 							/>
@@ -147,11 +148,7 @@ export function ArticleModeration({
 					onConfirm={(reason) => moderate.mutate({ action: "reject", reason })}
 					title={`Delete article #${number}?`}
 					trigger={
-						<Button
-							disabled={moderate.isPending}
-							size="sm"
-							variant="destructive"
-						/>
+						<Button busy={moderate.isPending} size="sm" variant="destructive" />
 					}
 				>
 					<Trash2Icon /> Delete
@@ -159,7 +156,7 @@ export function ArticleModeration({
 			) : null}
 			{status === "rejected" ? (
 				<Button
-					disabled={moderate.isPending}
+					busy={moderate.isPending}
 					onClick={() => moderate.mutate({ action: "restore" })}
 					size="sm"
 				>

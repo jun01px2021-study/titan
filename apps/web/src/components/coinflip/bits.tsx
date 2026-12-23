@@ -107,8 +107,7 @@ export function PlayerChip({
 
 /** Item thumbnail that opens the item preview card (with its price). */
 export function ItemTile({ item }: { item: ItemView }) {
-	// `item.id` is the staked copy, not the item definition, so the preview
-	// card shows the fields the game sends (no catalog lookup).
+	// `item.id` is the staked copy; `item.itemId` the item itself.
 	return (
 		<ItemHover
 			item={{
@@ -119,6 +118,7 @@ export function ItemTile({ item }: { item: ItemView }) {
 					</p>
 				),
 				image: item.image,
+				itemId: item.itemId ?? null,
 				name: item.name,
 				quality: item.quality,
 			}}
@@ -128,6 +128,7 @@ export function ItemTile({ item }: { item: ItemView }) {
 					<ItemThumb
 						alt={plainText(item.name)}
 						image={item.image}
+						preview={false}
 						quality={item.quality}
 						size={36}
 					/>

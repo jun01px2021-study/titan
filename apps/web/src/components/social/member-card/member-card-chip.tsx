@@ -1,9 +1,7 @@
 "use client";
 
-import {
-	type MemberCardResponse,
-	padMemberNumber,
-} from "@hype/contracts/member-card";
+import type { MemberCardResponse } from "@hype/contracts/member-card";
+import { padMemberNumber } from "@hype/contracts/member-card-limits";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 

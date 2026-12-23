@@ -108,6 +108,41 @@ export const priceCents = (item: Pick<WardrobeItem, "kind">): number =>
 export const findWardrobeItem = (id: string): WardrobeItem | undefined =>
 	WARDROBE.find((item) => item.id === id);
 
+/** What a player wears: one item id per kind, or none. */
+export type WardrobeLoadout = Partial<Record<WardrobeKind, string>>;
+
+/**
+ * The kinds that say how the figure stands or moves. It does one thing at a
+ * time, so wearing one of them takes the other two off.
+ */
+export const WARDROBE_ACT_KINDS = ["stance", "taunt", "avatar"] as const;
+
+const isAct = (kind: WardrobeKind): boolean =>
+	(WARDROBE_ACT_KINDS as readonly WardrobeKind[]).includes(kind);
+
+/** The kinds that come off when an item of `kind` goes on. */
+export const wardrobeKindsOff = (kind: WardrobeKind): WardrobeKind[] =>
+	isAct(kind) ? WARDROBE_ACT_KINDS.filter((other) => other !== kind) : [];
+
+/**
+ * A stored or sent loadout cleaned to known ids of the right kind; anything
+ * else (an id that left the catalogue, a stance in the taunt slot) is dropped.
+ */
+export function cleanWardrobe(raw: unknown): WardrobeLoadout {
+	const out: WardrobeLoadout = {};
+	if (!raw || typeof raw !== "object") {
+		return out;
+	}
+	const record = raw as Record<string, unknown>;
+	for (const kind of WARDROBE_KINDS) {
+		const id = record[kind];
+		if (typeof id === "string" && findWardrobeItem(id)?.kind === kind) {
+			out[kind] = id;
+		}
+	}
+	return out;
+}
+
 /** "6 h 40 m", "45 m", "3 h", "1,250 h 5 m", "162.7M h" (no minutes from 10K h). */
 export function formatPlay(hours: number): string {
 	const total = Math.max(0, Math.ceil(hours * 60));

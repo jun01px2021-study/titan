@@ -51,7 +51,7 @@ function DeleteButton({ sponsorship }: { sponsorship: Detail }) {
 			destructive
 			onConfirm={(reason) => remove.mutate({ reason })}
 			title="Delete this sponsorship?"
-			trigger={<Button disabled={remove.isPending} variant="destructive" />}
+			trigger={<Button busy={remove.isPending} variant="destructive" />}
 		>
 			Delete
 		</ReasonDialog>

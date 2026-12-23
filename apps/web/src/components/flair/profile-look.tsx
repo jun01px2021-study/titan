@@ -1,35 +1,38 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import type { FlairSeasonProgress } from "@hype/contracts/flair";
 import {
 	type FlairKind,
 	type FlairLoadout,
 	findFlairItem,
+	shownFlair,
+	themeHides,
 } from "@hype/contracts/flair-catalog";
+import {
+	findWardrobeItem,
+	type WardrobeKind,
+	type WardrobeLoadout,
+} from "@hype/contracts/wardrobe-catalog";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { PlusIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
-import { useWardrobeOwned } from "@/components/commerce/use-site-shop";
+import { useMyWardrobe } from "@/components/commerce/use-site-shop";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { useWearWardrobe } from "@/components/wardrobe/use-wear-wardrobe";
 import { useMe } from "@/hooks/use-me";
 
 import { AvatarSlot } from "./avatar-slot";
-import {
-	FlairPicture,
-	FlairPreview,
-	type FlairSelf,
-	seasonProgressMap,
-} from "./flair-preview";
+import { FlairPicture, FlairPreview, type FlairSelf } from "./flair-preview";
 import { LOOK_GROUPS, type LookSlot, slotLabel } from "./look-slots";
 import { SlotTile } from "./look-tiles";
 import { useMyFlair } from "./use-my-flair";
+import { WardrobePicture } from "./wardrobe-picture";
 
 /**
  * The profile look in the Loadout's Site part: Flair (hats, frames,
- * backdrops, names, banners, effects) and the Wardrobe kinds (unusual effect,
- * stance, animated avatar, taunt) as loadout slots. One look for the whole
+ * backdrops, names, banners, effects, themes) and the Wardrobe kinds (unusual
+ * effect, stance, animated avatar, taunt) as loadout slots. One look for the whole
  * site, the same whatever in-game preset is current. The item picker is a
  * dialog, loaded as a chunk of its own when a slot is first pressed.
  * The inventory's Cosmetics show it as one panel beside the items (#1525).
@@ -41,11 +44,46 @@ const LookPicker = dynamic(
 
 /** The dev preview's Wardrobe: nothing owned. */
 const NO_WARDROBE_OWNED: ReadonlySet<string> = new Set<string>();
+const NO_WARDROBE_WORN: WardrobeLoadout = {};
+const noWardrobe = () => undefined;
 
 /** The slots of the panel: the kinds the inventory's Cosmetics hold. */
 const PANEL_SLOTS = LOOK_GROUPS.flatMap(({ slots }) =>
 	slots.filter((slot) => slot.source === "flair")
 );
+
+/** A Wardrobe slot with what is worn in it; a press opens the picker. */
+function WardrobeSlotTile({
+	kind,
+	label,
+	onClick,
+	worn,
+}: {
+	kind: WardrobeKind;
+	label: string;
+	onClick: () => void;
+	worn: WardrobeLoadout;
+}) {
+	const id = worn[kind];
+	const item = id ? findWardrobeItem(id) : undefined;
+	return (
+		<SlotTile
+			ariaLabel={
+				item ? `${label}: ${plainText(item.name)}` : `${label} (empty)`
+			}
+			label={label}
+			onClick={onClick}
+			quality={item && (kind === "unusual" ? "Unusual" : "Unique")}
+			tip={item ? item.blurb : "Sold in the Shop."}
+		>
+			{item ? (
+				<WardrobePicture item={item} />
+			) : (
+				<PlusIcon className="size-5 text-muted-foreground" />
+			)}
+		</SlotTile>
+	);
+}
 
 /** One slot with what is worn in it; a press opens the picker. */
 function LookSlotTile({
@@ -53,16 +91,31 @@ function LookSlotTile({
 	onPick,
 	owner,
 	slot,
+	wardrobe,
 }: {
 	equipped: FlairLoadout;
 	onPick: (slot: LookSlot) => void;
 	/** SteamID64 the pictures are drawn for. */
 	owner: string;
 	slot: LookSlot;
+	wardrobe: WardrobeLoadout;
 }) {
 	const label = slotLabel(slot);
-	const id = slot.source === "flair" ? equipped[slot.kind] : undefined;
+	if (slot.source === "wardrobe") {
+		return (
+			<WardrobeSlotTile
+				kind={slot.kind}
+				label={label}
+				onClick={() => onPick(slot)}
+				worn={wardrobe}
+			/>
+		);
+	}
+	const id = shownFlair(equipped)[slot.kind];
 	const item = id ? findFlairItem(id) : undefined;
+	const tip = themeHides(equipped, slot.kind)
+		? "Your profile theme brings its own. Press to wear yours on top."
+		: item?.blurb;
 	return (
 		<SlotTile
 			ariaLabel={
@@ -71,7 +124,7 @@ function LookSlotTile({
 			label={label}
 			onClick={() => onPick(slot)}
 			quality={item?.quality}
-			tip={slot.source === "wardrobe" ? "Sold in the Shop." : item?.blurb}
+			tip={tip}
 		>
 			{item ? (
 				<FlairPicture item={item} kind={item.kind} owner={owner} />
@@ -91,8 +144,9 @@ export function ProfileLookView({
 	owned,
 	equipped,
 	pending = false,
-	seasonProgress,
 	onEquip,
+	onWardrobe = noWardrobe,
+	wardrobeEquipped = NO_WARDROBE_WORN,
 	wardrobeOwned = NO_WARDROBE_OWNED,
 	avatarSlot,
 	panel = false,
@@ -101,9 +155,10 @@ export function ProfileLookView({
 	owned: ReadonlySet<string>;
 	equipped: FlairLoadout;
 	pending?: boolean;
-	/** Progress toward the open season's items (from GET /api/flair/mine). */
-	seasonProgress?: readonly FlairSeasonProgress[];
 	onEquip: (kind: FlairKind, itemId: string | null) => void;
+	onWardrobe?: (kind: WardrobeKind, itemId: string | null) => void;
+	/** The Wardrobe items the player wears. */
+	wardrobeEquipped?: WardrobeLoadout;
 	/** The Wardrobe items the player owns: not locked in the picker. */
 	wardrobeOwned?: ReadonlySet<string>;
 	/** The Avatar slot (avatar-slot.tsx), first in the Avatar group. */
@@ -120,6 +175,7 @@ export function ProfileLookView({
 			onPick={setPicking}
 			owner={self.steamId}
 			slot={slot}
+			wardrobe={wardrobeEquipped}
 		/>
 	);
 	const picker = pickerMounted ? (
@@ -127,11 +183,12 @@ export function ProfileLookView({
 			equipped={equipped}
 			onClose={() => setPicking(null)}
 			onEquip={onEquip}
+			onWardrobe={onWardrobe}
 			owned={owned}
 			pending={pending}
-			progress={seasonProgressMap(seasonProgress)}
 			self={self}
 			slot={picking}
+			wardrobeEquipped={wardrobeEquipped}
 			wardrobeOwned={wardrobeOwned}
 		/>
 	) : null;
@@ -191,7 +248,8 @@ function GroupTitle({ title }: { title: string }) {
 export function ProfileLook({ panel }: { panel?: boolean }) {
 	const { data: me } = useMe();
 	const { equip, mine } = useMyFlair();
-	const wardrobeOwned = useWardrobeOwned();
+	const wardrobe = useMyWardrobe();
+	const wear = useWearWardrobe();
 	const profile = me?.profile;
 	if (mine.isPending || !profile) {
 		return <Skeleton className="h-48 w-full rounded-lg" />;
@@ -214,17 +272,18 @@ export function ProfileLook({ panel }: { panel?: boolean }) {
 			}
 			equipped={mine.data.equipped}
 			onEquip={(kind, itemId) => equip.mutate({ itemId, kind })}
+			onWardrobe={(kind, itemId) => wear.mutate({ itemId, kind })}
 			owned={new Set(mine.data.owned)}
 			panel={panel}
-			pending={equip.isPending}
-			seasonProgress={mine.data.seasonProgress}
+			pending={wear.isPending}
 			self={{
 				avatar: profile.avatar,
 				name: profile.name,
 				nameColor: profile.nameColor,
 				steamId: profile.steamId,
 			}}
-			wardrobeOwned={wardrobeOwned}
+			wardrobeEquipped={wardrobe.data?.equipped}
+			wardrobeOwned={new Set(wardrobe.data?.owned)}
 		/>
 	);
 }

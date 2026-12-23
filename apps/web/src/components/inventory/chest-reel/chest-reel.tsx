@@ -200,6 +200,8 @@ export function ChestReel<T extends ReelItem>({
 						<ItemImg
 							alt=""
 							image={entry.item.image}
+							// In motion: the result below it opens the card.
+							preview={false}
 							// The first tiles are on screen at once: load them eagerly.
 							priority={index < 8 || entry.won}
 							size={tile}

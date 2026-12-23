@@ -19,6 +19,7 @@ import { PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { SearchPill } from "@/components/chat/search-pill";
+import { MapPicture } from "@/components/servers/map-picture";
 import type { Mission } from "@/lib/mvm/mission";
 import {
 	ALL_PRESETS,
@@ -86,16 +87,7 @@ function PresetCard({
 			onClick={onPick}
 			type="button"
 		>
-			{/* biome-ignore lint/performance/noImgElement: a small fixed picture from public/, served as it is */}
-			<img
-				alt=""
-				className="aspect-video w-full object-cover"
-				decoding="async"
-				height={360}
-				loading="lazy"
-				src={`/servers/stock/${preset.map}.webp`}
-				width={640}
-			/>
+			<MapPicture className="aspect-video w-full" map={preset.map} />
 			<span className="grid w-full min-w-0 gap-2 p-3">
 				<span className="flex min-w-0 items-center gap-2 font-semibold">
 					<span className="truncate">{presetTitle(preset)}</span>

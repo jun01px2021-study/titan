@@ -104,12 +104,6 @@ export type ChapterTone = "dusk" | "ember" | "teal" | "frost";
 export interface Chapter {
 	body: string;
 	cta: { href: string; label: string };
-	/**
-	 * Copy that needs the festive contracts: added to the body and the points
-	 * only while the season's API offers them (festive-gate.ts), so nothing
-	 * promises a contract that is not there.
-	 */
-	festive?: { body: string; points: readonly string[] };
 	id: ChapterScene;
 	kicker: string;
 	/** Short label in the sticky chapter bar. */
@@ -128,19 +122,6 @@ export interface Chapter {
 	 * players to a page that is not there.
 	 */
 	whileClosed?: { href: string; status: ChapterStatus; statusNote: string };
-}
-
-/** The chapter as the page shows it, with its festive copy while it is open. */
-export function chapterCopy(chapter: Chapter, festiveOpen: boolean): Chapter {
-	const { festive } = chapter;
-	if (!(festive && festiveOpen)) {
-		return chapter;
-	}
-	return {
-		...chapter,
-		body: `${chapter.body} ${festive.body}`,
-		points: [...chapter.points, ...festive.points],
-	};
 }
 
 export const CHAPTERS: readonly Chapter[] = [
@@ -170,7 +151,7 @@ export const CHAPTERS: readonly Chapter[] = [
 	},
 	{
 		body: "Hats, frames, backdrops, nameplates, banners, name styles and profile effects. They show on your profile, in chat and on every leaderboard you top. Nobody is judging. Everybody is judging.",
-		cta: { href: "/loadout?tab=site#look", label: "Open your Loadout" },
+		cta: { href: "/loadout/site#look", label: "Open your Loadout" },
 		id: "loadout",
 		kicker: "Your look",
 		nav: "Loadout",
@@ -257,10 +238,6 @@ export const CHAPTERS: readonly Chapter[] = [
 	{
 		body: "Snow falls on Titan from 1 December to 15 January. Turn it off with one switch if your laptop fan objects.",
 		cta: { href: "/settings/customization", label: "Snow settings" },
-		festive: {
-			body: "Finish five different festive contracts to earn Santa Hat 2026, a hat that is never sold, so everybody wearing one earned it.",
-			points: ["Festive contracts", "Santa Hat 2026 for five different ones"],
-		},
 		id: "winter",
 		kicker: "Season",
 		nav: "Winter",
@@ -273,11 +250,8 @@ export const CHAPTERS: readonly Chapter[] = [
 	},
 ];
 
-/** A note line, or one that needs the festive contracts (shown while open). */
-export type NoteLine = string | { festive: string };
-
 export interface NoteGroup {
-	items: readonly NoteLine[];
+	items: readonly string[];
 	title: string;
 }
 
@@ -292,11 +266,6 @@ export const PATCH_NOTES: readonly NoteGroup[] = [
 			"Moved the forum and the statistics onto the new site",
 			"Added the Loadout: your look, your presets and every cosmetic you earn in one place",
 			"Added seven kinds of cosmetics: hats, frames, backdrops, nameplates, banners, name styles and profile effects",
-			// Earned only through festive contracts (apps/server services/flair/season.ts).
-			{
-				festive:
-					"Added Santa Hat 2026, the Christmas 2026 season reward. It can be earned, never bought",
-			},
 			"Added snow from 1 December to 15 January, with a switch in Settings, Customization. It stays off with reduced motion and the Quiet look",
 			"The server list now shows your own ping to every server that has a ping point, timed from your connection",
 			"The desktop sidebar now sits centred, and the phone bar has a menu button and Steam sign-in",
@@ -351,17 +320,3 @@ export const PATCH_NOTES: readonly NoteGroup[] = [
 		title: "Security",
 	},
 ];
-
-/** The notes as the page shows them: festive lines only while those are open. */
-export const patchNotes = (
-	festiveOpen: boolean
-): { items: string[]; title: string }[] =>
-	PATCH_NOTES.map((group) => ({
-		items: group.items.flatMap((line) => {
-			if (typeof line === "string") {
-				return [line];
-			}
-			return festiveOpen ? [line.festive] : [];
-		}),
-		title: group.title,
-	}));

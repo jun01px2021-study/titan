@@ -202,7 +202,7 @@ A server does not act on an update in the first minute after a map starts, so a 
 
 Type \`!version\` in chat. If a newer build exists, the reply says so and that the server will update when it is ready. You can keep playing: nothing is lost, and the server catches up at the next map change.
 
-If a server keeps running an old build for a long time after several map changes, let us know through a [bug report](/support/report?type=bug).
+If a server keeps running an old build for a long time after several map changes, let us know through a [bug report](/support/report/bug).
 
 Related: [How do I check which Titan version a server runs?](/help/article/3)
 `,
@@ -224,7 +224,7 @@ Related: [How do I check which Titan version a server runs?](/help/article/3)
 
 ## The patch notes archive
 
-Notes from before Titan 3 stay on the site under [Patch notes](/updates?type=patch). Their links, comments and RSS feed still work. No new notes are added there, and new comments are closed.
+Notes from before Titan 3 stay on the site under [Patch notes](/updates/patches). Their links, comments and RSS feed still work. No new notes are added there, and new comments are closed.
 
 | Part | What it is |
 | --- | --- |

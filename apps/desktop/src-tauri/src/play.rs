@@ -3,9 +3,10 @@
 //! Running comes from Steam's own note (`steam/running.rs`). Stop posts the
 //! same "close" message Windows sends when you click a window's X, to TF2's
 //! window only. Nothing opens, reads or ends the game's process, so there is
-//! nothing here for an anti-cheat to mind. The one exception is the text-mode
-//! TF2 Idle mode started (`idle.rs`), which may have no window to close: its
-//! Stop ends the process when it ignores the close message.
+//! nothing here for an anti-cheat to mind. The one exception is the TF2 that
+//! Idle mode started (`idle.rs`): its window is minimized once, like its own
+//! button does, Windows is asked once which options it got, and its Stop ends
+//! the process when it ignores the close message.
 
 use serde::Serialize;
 
@@ -19,7 +20,7 @@ pub struct GameRun {
     pub running: bool,
     /// Whether Stop can close TF2's window here (Windows only).
     pub can_stop: bool,
-    /// Idle mode's text-mode TF2: starting, or the one running now.
+    /// Idle mode's TF2: starting, running, or open without its server.
     pub idle: Option<IdlePhase>,
 }
 
@@ -62,6 +63,12 @@ pub fn close_window() -> AppResult<()> {
     window::close()
 }
 
+/// Idle mode: minimizes TF2's window without giving it the focus. False while
+/// TF2 has no window yet.
+pub fn minimize_window() -> bool {
+    window::minimize()
+}
+
 /// Every Source game's window has the class `Valve001`; the title says which
 /// game it is ("Team Fortress 2 - Direct3D 9 - 64 Bit").
 #[cfg(any(target_os = "windows", test))]
@@ -77,7 +84,7 @@ mod window {
 
     use windows_sys::Win32::Foundation::{GetLastError, ERROR_ACCESS_DENIED, HWND};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        FindWindowExW, GetWindowTextW, PostMessageW, WM_CLOSE,
+        FindWindowExW, GetWindowTextW, PostMessageW, ShowWindowAsync, SW_SHOWMINNOACTIVE, WM_CLOSE,
     };
 
     use super::{is_tf2_title, AppError, AppResult};
@@ -104,6 +111,13 @@ mod window {
                 return Some(window);
             }
         }
+    }
+
+    pub fn minimize() -> bool {
+        let Some(window) = find() else { return false };
+        // SAFETY: no pointers; a window that is gone by now makes it fail.
+        unsafe { ShowWindowAsync(window, SW_SHOWMINNOACTIVE) };
+        true
     }
 
     pub fn close() -> AppResult<()> {
@@ -133,6 +147,11 @@ mod window {
 
     pub fn close() -> AppResult<()> {
         Err(AppError::invalid("Close TF2 in the game."))
+    }
+
+    /// Nothing to wait for: only Windows minimizes it.
+    pub fn minimize() -> bool {
+        true
     }
 }
 

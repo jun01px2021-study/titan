@@ -5,6 +5,8 @@
 // tests/test-titan-missions-sidequests.sp. Everything here is `stock`: the
 // plugin and the test each use their own part.
 
+#include <titan/giant>
+
 #define SQ_KIND_NONE -1
 #define SQ_KIND_ESCORT 0
 #define SQ_KIND_PROTECT 1
@@ -36,8 +38,22 @@
 #define SQ_KIND_SUPPLY 27    // #1185, never on CTF maps
 #define SQ_KIND_LASTSTAND 28 // #1187
 #define SQ_KIND_FORT 29      // #1290: the fort, started at setup (replaces the #1142 MvM run)
-// One bit a kind in an int (feasible and allowed masks), so at most 31 kinds.
-#define SQ_KIND_COUNT 30
+#define SQ_KIND_TARGET 30 // #1588, kill race: kill the other team's target first
+#define SQ_KIND_QUIZ 31 // #1588, first right answer
+#define SQ_KIND_TYPEWORD 32 // #1370, quick race
+#define SQ_KIND_MATH 33 // #1370, quick race
+#define SQ_KIND_MATHLONG 34 // #1370, quick race
+#define SQ_KIND_CLASS 35 // #1370, quick race
+#define SQ_KIND_TAUNT 36 // #1370, quick race
+#define SQ_KIND_BUILD 37 // #1370, quick race
+#define SQ_KIND_KILLTYPE 38 // #1370, quick race
+#define SQ_KIND_PACK 39 // #1370, quick race
+#define SQ_KIND_MEMORY 40 // #1370, quick race
+#define SQ_KIND_SEEN 41 // #1370, quick race
+#define SQ_KIND_UNSEEN 42 // #1370, quick race
+#define SQ_KIND_SENTENCE 43 // #1370, quick race
+#define SQ_KIND_REVERSE 44 // #1370, quick race, #180
+#define SQ_KIND_COUNT 45
 
 // The crit window's boost (#1089): TF2's crit canteen glow or the Buff Banner's mini-crits.
 #define SQ_CRITS_FULL 1
@@ -46,14 +62,19 @@
 stock char g_sSqKindIds[SQ_KIND_COUNT][] = { "escort", "protect", "defend", "destroy", "capture", "extract", "line", "crits", "noupgrades",
 	"giant", "money", "buster", "medic", "nest", "hotzone", "crate", "wanted", "king", "wager", "pumpkin",
 	"goldrush", "ducks", "heist", "cart", "defuse", "tank", "sniper", "supply", "laststand",
-	"fort" };
+	"fort",
+	"target", "quiz", "typeword", "math", "mathlong", "class", "taunt", "build", "killtype", "pack", "memory", "seen", "unseen", "sentence", "reverse" };
 stock char g_sSqKindTitles[SQ_KIND_COUNT][] = { "ESCORT THE CIVILIAN", "PROTECT THE ENGINEERS", "DEFEND THE SPOT", "DESTROY", "CAPTURE AND HOLD",
 	"REACH EXTRACTION", "HOLD THE LINE", "CRIT WINDOW", "NO UPGRADES ROUND",
 	"GIANT HUNT", "MONEY MAGNET", "STOP THE SENTRY BUSTER", "REVIVE THE MEDIC", "DESTROY THE NEST",
 	"HOLD THE HOT ZONE", "CRATE DROP", "WANTED", "KING'S GUARD", "MERASMUS' WAGER", "PUMPKIN HARVEST",
 	"GOLD RUSH", "DUCK HUNT", "INTEL HEIST", "CART RACE",
 	"DEFUSE THE BOMB", "STOP THE ROGUE TANK", "SNIPER NEST", "SUPPLY RUN", "LAST STAND",
-	"DEFEND THE FORT" };
+	"DEFEND THE FORT",
+	"TARGET ELIMINATION", "QUIZ", "TYPE THE WORD", "QUICK MATHS", "LONG SUM", "CLASS CHANGE", "TAUNT RACE", "BUILD RACE", "TRICK KILL", "GRAB A PACK", "REMEMBER THE ORDER", "SPOT THE WORD", "ODD WORD OUT", "FIND THE SENTENCE", "REVERSE WORD" };
+
+// The modes each kind fits (#1663).
+#include "sidequest-modes.sp"
 
 // Classes by TFClassType, for "Destroy 1 Heavy" and "Destroy 6 Heavies".
 stock char g_sSqClassNames[10][] = { "Enemy", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
@@ -69,46 +90,6 @@ stock int SideQuest_KindFromId(const char[] id)
 		}
 	}
 	return SQ_KIND_NONE;
-}
-
-/** "escort,defend" to one bit a kind. Unknown names are left out. */
-stock int SideQuest_ParseKinds(const char[] list)
-{
-	char parts[SQ_KIND_COUNT + 3][16];
-	int count = ExplodeString(list, ",", parts, sizeof(parts), sizeof(parts[]));
-	int bits = 0;
-	for (int i = 0; i < count; i++)
-	{
-		TrimString(parts[i]);
-		int kind = SideQuest_KindFromId(parts[i]);
-		if (kind != SQ_KIND_NONE)
-		{
-			bits |= 1 << kind;
-		}
-	}
-	return bits;
-}
-
-/**
- * One of the kinds in `feasible` (one bit a kind), never `last`: the same kind
- * never runs twice in a row. `roll` picks among them. SQ_KIND_NONE when none.
- */
-stock int SideQuest_PickKind(int feasible, int last, int roll)
-{
-	int choices[SQ_KIND_COUNT];
-	int count = 0;
-	for (int kind = 0; kind < SQ_KIND_COUNT; kind++)
-	{
-		if ((feasible & (1 << kind)) != 0 && kind != last)
-		{
-			choices[count++] = kind;
-		}
-	}
-	if (count == 0)
-	{
-		return SQ_KIND_NONE;
-	}
-	return choices[(roll < 0 ? -roll : roll) % count];
 }
 
 /** `base`, and `perHuman` more for every human past the first, at least 1, at most `most` (0: no cap). */
@@ -333,13 +314,6 @@ stock bool SideQuest_IsPurchase(int creditsBefore, int creditsAfter)
 	return creditsAfter < creditsBefore;
 }
 
-/** Kinds that need MvM's robots and waves (#1086, #1087, #1088, #1090, #1181, #1182, #1183): elsewhere they are not offered. */
-stock bool SideQuest_MvMOnly(int kind)
-{
-	return kind == SQ_KIND_GIANT || kind == SQ_KIND_MONEY || kind == SQ_KIND_BUSTER || kind == SQ_KIND_NOUPGRADES
-		|| kind == SQ_KIND_NEST || kind == SQ_KIND_TANK || kind == SQ_KIND_SNIPER;
-}
-
 /**
  * How far (0 to 100 percent) a robot got on its way: `from` units from its
  * goal at the mark, `now` units now, done at `stop` units (the giant at the
@@ -412,30 +386,7 @@ stock int SideQuest_NestResult(bool teleporterStanding, bool timeUp)
  */
 stock int SideQuest_NestGiantHealth(int cls)
 {
-	switch (cls)
-	{
-		case 1:
-		{
-			return 1600; // Giant Scout
-		}
-		case 3:
-		{
-			return 3800; // Giant Soldier
-		}
-		case 4:
-		{
-			return 3300; // Giant Demoman
-		}
-		case 6:
-		{
-			return 5000; // Giant Heavy
-		}
-		case 7:
-		{
-			return 3000; // Giant Pyro
-		}
-	}
-	return 0;
+	return Titan_GiantHealth(cls);
 }
 
 /** TF2's own max health of TFClassType `cls` (the base a health bonus adds to), 125 for none. */

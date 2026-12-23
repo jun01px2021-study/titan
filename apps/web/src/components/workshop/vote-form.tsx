@@ -19,9 +19,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PictureField } from "@/components/core/picture-field";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
+import { VOTES_PAGES } from "@/config/workshop-pages";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api, newIdempotencyKey } from "@/lib/api-client";
+import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
 import { fromViewerInput, toViewerInput } from "@/lib/utc";
 import { viewerZone, zonePlace } from "@/lib/zone";
@@ -116,7 +118,7 @@ function DeleteVoteButton({ vote }: { vote: VoteDetail["vote"] }) {
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: () => {
 			toast.success("Vote deleted.");
-			router.push("/votes?scope=mine");
+			router.push(VOTES_PAGES.mine.path);
 			router.refresh();
 		},
 	});
@@ -156,7 +158,7 @@ export function VoteForm({
 	const router = useRouter();
 	const invalidateMe = useInvalidateMe();
 	const { data: me, isLoading: meLoading } = useMe();
-	const role = me?.user.role;
+	const role = roleOf(me);
 	const isMod = hasRole(role, "mod");
 	const isMaster = hasRole(role, "root");
 	const editing = Boolean(initial);
@@ -390,7 +392,7 @@ export function VoteForm({
 			</FormSection>
 			<div className="flex flex-wrap items-center justify-between gap-2 pt-4">
 				{v && !v.deleted ? <DeleteVoteButton vote={v} /> : <span />}
-				<Button disabled={save.isPending || !hydrated} type="submit">
+				<Button busy={save.isPending} disabled={!hydrated} type="submit">
 					{editing ? "Save" : `Create (1 / ${ticketCount} tickets)`}
 				</Button>
 			</div>

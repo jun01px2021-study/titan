@@ -126,6 +126,7 @@ void Neutral_Shutdown()
 			KickClient(bot, "%s", "The legend left");
 		}
 	}
+	Guest_Shutdown();
 	Neutral_RestoreFriendlyFire();
 	Neutral_RestoreQuota();
 }
@@ -331,25 +332,9 @@ bool Neutral_Start(const Legend legend, int origin, const float point[3], bool u
 		strcopy(reason, maxlen, "the legend has no class");
 		return false;
 	}
-	int red = 0, blu = 0;
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (!IsClientInGame(client))
-		{
-			continue;
-		}
-		int side = GetClientTeam(client);
-		if (side == 2)
-		{
-			red++;
-		}
-		else if (side == 3)
-		{
-			blu++;
-		}
-	}
-	int team = Legends_NeutralStartTeam(red, blu);
+	int team = Neutral_FewerTeam();
 
+	Guest_SendAll("a Legend is coming"); // the special robots never share the map with one (#1589)
 	Neutral_HoldQuota();
 
 	s_bReqUsed[req] = true;
@@ -372,6 +357,29 @@ bool Neutral_Start(const Legend legend, int origin, const float point[3], bool u
 	s_iReqLast = req;
 	ServerCommand("tf_bot_add 1 %s %s expert %s%d", cls, team == 3 ? "blue" : "red", NEUTRAL_BOT_NAME, req);
 	return true;
+}
+
+/** The team a neutral bot joins: the one with fewer players. */
+int Neutral_FewerTeam()
+{
+	int red = 0, blu = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsClientInGame(client))
+		{
+			continue;
+		}
+		int side = GetClientTeam(client);
+		if (side == 2)
+		{
+			red++;
+		}
+		else if (side == 3)
+		{
+			blu++;
+		}
+	}
+	return Legends_NeutralStartTeam(red, blu);
 }
 
 public void Neutral_OnPlayerSpawn(Event event, const char[] name, bool dontBroadcast)
@@ -470,9 +478,13 @@ static void Neutral_KickBot(int i)
 	Neutral_RestoreQuotaIfDone();
 }
 
-/** The quota goes back once no legend bot is left or coming. */
-static void Neutral_RestoreQuotaIfDone()
+/** The quota goes back once no legend or guest bot is left or coming. */
+void Neutral_RestoreQuotaIfDone()
 {
+	if (Guest_Count() > 0)
+	{
+		return;
+	}
 	for (int i = 0; i < MAX_LEGENDS_ACTIVE; i++)
 	{
 		if (s_bReqUsed[i])

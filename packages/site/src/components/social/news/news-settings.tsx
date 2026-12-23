@@ -87,7 +87,7 @@ export function NewsSettingsRows({
 								</Link>
 								<Button
 									aria-label={`Unmute ${bot.name}`}
-									disabled={pending}
+									busy={pending}
 									onClick={() => onUnmute(bot)}
 									size="sm"
 									variant="outline"
@@ -113,6 +113,9 @@ export function NewsSettings({
 	const prefs = useNewsPrefs();
 	const hideAll = useHideAllNews(onLists);
 	const mute = useMuteBot(onLists);
+	// What was just picked, while it is being saved (#1533).
+	const back =
+		mute.isPending && !mute.variables.muted ? mute.variables.bot.id : null;
 	return (
 		<QueryView
 			data={prefs.data}
@@ -128,7 +131,10 @@ export function NewsSettings({
 					onHideAllChange={(next) => hideAll.mutate(next)}
 					onUnmute={(bot) => mute.mutate({ bot, muted: false })}
 					pending={hideAll.isPending || mute.isPending}
-					prefs={shown}
+					prefs={{
+						hideAll: hideAll.isPending ? hideAll.variables : shown.hideAll,
+						muted: shown.muted.filter((bot) => bot.id !== back),
+					}}
 				/>
 			)}
 		</QueryView>

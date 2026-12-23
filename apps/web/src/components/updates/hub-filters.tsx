@@ -174,7 +174,7 @@ export function YearFilter({
 }
 
 /**
- * Search (server side), with a way to clear it and the filters; `filters` is
+ * Search (server side), with a way to clear it and the year; `filters` is
  * the phone's Filters button.
  */
 export function HubToolbar({ filters }: { filters?: ReactNode }) {
@@ -188,7 +188,7 @@ export function HubToolbar({ filters }: { filters?: ReactNode }) {
 			}
 		>
 			{filters}
-			<ClearListFilters params={["type", "year"]} />
+			<ClearListFilters params={["year"]} />
 		</ListToolbar>
 	);
 }

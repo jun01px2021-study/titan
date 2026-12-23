@@ -14,6 +14,7 @@ static const char g_StoreEntries[][] =
 	"gifts|Gifts|sm_gifts|/gifts",
 	"promotions|Promotions|sm_promotions|/shop",
 	"market|Marketplace|sm_market|/market",
+	"outpost|Outpost|sm_outpost|/outpost",
 	"collection|Collection Book|sm_collection|/collection",
 	"lottery|Lottery|sm_lottery|/casino/lottery",
 	"trade|Trading||/trading",

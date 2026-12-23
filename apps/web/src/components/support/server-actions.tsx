@@ -64,7 +64,7 @@ export function CancelServerButton({
 	if (status === "pending_cancellation") {
 		return (
 			<Button
-				disabled={mutate.isPending}
+				busy={mutate.isPending}
 				onClick={() => mutate.mutate(false)}
 				size="sm"
 				variant="outline"

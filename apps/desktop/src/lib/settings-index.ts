@@ -39,10 +39,10 @@ export const SETTINGS = {
 	},
 	"idle-mode": {
 		description:
-			"Runs TF2 text-only on a Titan server you pick: no picture and no sound, so it needs far less CPU, memory and graphics. Steam item drops don't happen in text mode (Valve, 2013), and Titan counts you as AFK.",
+			"Runs TF2 in the background on a Titan server you pick: minimized on Windows, without sound, and at low priority so your other programs go first. Titan counts you as AFK.",
 		group: "Game",
 		label: "Idle mode",
-		words: "afk textmode headless console low resources background server join",
+		words: "afk minimized quiet low resources priority background server join",
 	},
 	"auto-update": {
 		description: "Keep Titan packs up to date whenever TF2 is closed.",
@@ -110,6 +110,13 @@ export const SETTINGS = {
 		group: "App",
 		label: "Sidebar",
 		words: "customise customize navigation menu pages",
+	},
+	"others-flair": {
+		description:
+			"Off: hats, frames, backdrops and streak fire of other players are not drawn. Yours still show to you.",
+		group: "App",
+		label: "Show other players' flair",
+		words: "avatar cosmetics hide",
 	},
 	"seasonal-effects": {
 		description:

@@ -57,7 +57,7 @@ const falseBanValue = (falseBan: boolean) => (falseBan ? "false" : "other");
  * Nothing is picked beforehand, because a false ban gives the staff member who
  * issued it a strike.
  */
-function LiftReasonChoice({
+export function LiftReasonChoice({
 	id,
 	onChange,
 	value,
@@ -185,7 +185,8 @@ export function VoteForm({ review }: { review: BanReviewDetail }) {
 				</Field>
 				<div className="flex justify-end">
 					<Button
-						disabled={!chosen || trimmed.length < MIN || vote.isPending}
+						busy={vote.isPending}
+						disabled={!chosen || trimmed.length < MIN}
 						type="submit"
 					>
 						{vote.isPending ? "Voting…" : "Vote"}
@@ -284,7 +285,8 @@ export function DecideForm({ review }: { review: BanReviewDetail }) {
 				</Field>
 				<div className="flex justify-end">
 					<Button
-						disabled={!chosen || trimmed.length < MIN || decide.isPending}
+						busy={decide.isPending}
+						disabled={!chosen || trimmed.length < MIN}
 						type="submit"
 						variant="outline"
 					>

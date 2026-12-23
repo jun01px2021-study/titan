@@ -84,7 +84,7 @@ export function ReviewActions({
 			) : null}
 			{permissions.canAccept ? (
 				<Button
-					disabled={accept.isPending}
+					busy={accept.isPending}
 					onClick={() => accept.mutate()}
 					size="sm"
 					variant="outline"

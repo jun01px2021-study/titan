@@ -5,9 +5,12 @@
 // (@hype/db/lib/legacy-post and the importer's lookups), so every part of a
 // sentence that reads a payload value has a wording for the value missing:
 // no "0th" safe, no "$0" pot, no blank game mode and no "#" without a number.
+import { UPDATE_TYPE_PATHS } from "@hype/contracts/updates-limits";
 import type { PostKind } from "@hype/db";
 
+import { DESCRIBE_MOMENT } from "./moment-describe";
 import type { PostItems } from "./post-items";
+import { count, fmt, money } from "./post-words";
 
 /** Ordinal suffix (legacy `ordinal()`): 1st, 2nd, 3rd, 11th... */
 export function ordinal(n: number): string {
@@ -19,8 +22,6 @@ export function ordinal(n: number): string {
 	return `${n}${ends[n % 10]}`;
 }
 
-const money = (cents: number) =>
-	`$${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 const sgd = (amount: number) =>
 	`S$${amount.toLocaleString("en-US", {
 		maximumFractionDigits: 2,
@@ -32,10 +33,6 @@ const realMoney = (cents: number, currency: string) =>
 		maximumFractionDigits: 2,
 		minimumFractionDigits: 2,
 	})}`;
-const fmt = (n: number) => n.toLocaleString("en-US");
-/** "1 item", "3 items". */
-const count = (n: number, noun: string) =>
-	`${fmt(n)} ${noun}${n === 1 ? "" : "s"}`;
 
 /** Legacy random quips for an exploded safe (cosmetic only). */
 export const SAFE_EXPLODED_QUIPS = [
@@ -102,7 +99,7 @@ function reader(payloadRaw: unknown) {
 	return { lottery, n, p, s, safe };
 }
 
-type Reader = ReturnType<typeof reader>;
+export type Reader = ReturnType<typeof reader>;
 
 /** "Season 1 has ended" with its top 3 ("#1 Ana, #2 Bo and #3 Cy"). */
 function seasonTop({ n, p, s }: Reader): SystemDescription {
@@ -126,7 +123,7 @@ function seasonTop({ n, p, s }: Reader): SystemDescription {
 		title: `${name} has ended`,
 	};
 }
-type Describe = (r: Reader, ctx: DescribeContext) => SystemDescription;
+export type Describe = (r: Reader, ctx: DescribeContext) => SystemDescription;
 
 const casino = (
 	href: string,
@@ -196,11 +193,11 @@ function plusDonation({ n, p, s }: Reader, ctx: DescribeContext) {
 		icon: "plus" as const,
 		subtitle:
 			n("months") > 0
-				? `for ${count(n("months"), "month")} of Titan+!`
-				: "for Titan+!",
+				? `${amount ? "for" : "with"} ${count(n("months"), "month")} of Titan+!`
+				: `${amount ? "for" : "with"} Titan+!`,
 		title: amount
 			? `${actor} has donated ${amount}`
-			: `${actor} has donated to Titan+`,
+			: `${actor} is supporting Titan`,
 	};
 }
 
@@ -229,9 +226,10 @@ const challengeLine = ({ n, s }: Reader) =>
 		: s("name");
 
 const DESCRIBE: Partial<Record<PostKind, Describe>> = {
+	...DESCRIBE_MOMENT,
 	blog: (_r, ctx) => ({
 		banner: ctx.blog?.banner || undefined,
-		href: ctx.blog ? `/blog/${ctx.blog.id}` : "/updates?type=blog",
+		href: ctx.blog ? `/blog/${ctx.blog.id}` : UPDATE_TYPE_PATHS.blog,
 		icon: "newspaper",
 		subtitle: ctx.blog?.title ?? "",
 		title: "A blog post was published",
@@ -274,6 +272,20 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 			.join(" "),
 		title: `${ctx.actorName ?? "Someone"} founded a new guild`,
 	}),
+	guild_renamed: ({ s }) => ({
+		href: s("tag") ? `/guilds/${encodeURIComponent(s("tag"))}` : "/guilds",
+		icon: "users",
+		subtitle: [s("tag") ? `[${s("tag")}]` : "", s("name")]
+			.filter(Boolean)
+			.join(" "),
+		title: "A guild has a new name",
+	}),
+	legend_defeated: ({ s }) => ({
+		href: "/return-of-the-legends",
+		icon: "trophy",
+		subtitle: s("winnerName") ? `Final blow: ${s("winnerName")}.` : "",
+		title: `${s("legend") || "A Legend"} has fallen`,
+	}),
 	lfg: ({ n, s }, ctx) => ({
 		href: "/servers/parties",
 		icon: "users",
@@ -297,7 +309,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		),
 	lottery_winner: lotteryWinner,
 	marriage: ({ s }) => ({
-		href: "/leaderboards?tab=couples",
+		href: "/leaderboards/couples",
 		icon: "heart",
 		subtitle: "Congratulations to the new couple!",
 		title: `${s("accepterName") || "Someone"} accepted ${s("proposerName") || "someone"}'s marriage proposal`,
@@ -321,7 +333,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		banner: ctx.patch?.banner || undefined,
 		href: ctx.patch
 			? `/patches/${encodeURIComponent(ctx.patch.number)}`
-			: "/updates?type=patch",
+			: UPDATE_TYPE_PATHS.patch,
 		icon: "list",
 		subtitle: ctx.patch ? `Patch ${ctx.patch.number}` : "",
 		title: "A patch note has released",

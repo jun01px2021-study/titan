@@ -1,10 +1,20 @@
 // Item tiles on system posts (#840): what a stored payload shows, what stays
 // hidden, and which rows make up one lottery contribution. No database needed.
 import { describe, expect, test } from "bun:test";
+import type { BountyHead } from "@hype/contracts/bounty-head";
+import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 
 import type { CopyState, LinkedItem } from "../core/item-links";
-import { itemRefOf, latestBatch } from "./activity-items";
-import { POST_ITEMS_SHOWN, postItemsOf, storedItems } from "./post-items";
+import { latestBatch } from "./activity-items";
+import { itemRefOf } from "./held-items";
+import {
+	groupRefs,
+	joinItems,
+	mergeFinds,
+	POST_ITEMS_KEPT,
+	POST_ITEMS_SHOWN,
+} from "./item-refs";
+import { postItemsOf, storedItems } from "./post-items";
 import { describeSystemPost } from "./system-post-describe";
 
 const HAT = "65f0000000000000000000b1";
@@ -21,7 +31,7 @@ const hat: LinkedItem = {
 };
 
 const show = (
-	itemRefs: { itemId?: string; serial?: number }[],
+	itemRefs: { count?: number; itemId?: string; serial?: number }[],
 	copy: Partial<CopyState> = {},
 	itemTotal = itemRefs.length
 ) =>
@@ -42,7 +52,7 @@ describe("storedItems", () => {
 		expect(storedItems(null)).toBeNull();
 	});
 
-	test("drops malformed entries and keeps no more than a post shows", () => {
+	test("drops malformed entries and keeps no more than a post needs", () => {
 		const good = { itemId: HAT, serial: 7 };
 		expect(
 			storedItems({
@@ -50,28 +60,137 @@ describe("storedItems", () => {
 				itemTotal: 5,
 			})
 		).toEqual({ itemRefs: [good], itemTotal: 5 });
-		const many = Array.from({ length: 10 }, () => good);
+		const many = Array.from({ length: 20 }, () => good);
 		const stored = storedItems({ itemRefs: many });
-		expect(stored?.itemRefs).toHaveLength(POST_ITEMS_SHOWN);
-		expect(stored?.itemTotal).toBe(POST_ITEMS_SHOWN);
+		expect(stored?.itemRefs).toHaveLength(POST_ITEMS_KEPT);
+		expect(stored?.itemTotal).toBe(POST_ITEMS_KEPT);
+	});
+
+	test("rare finds: by item, or by name when that is all there is", () => {
+		const old = { name: "Old #ff0000Hat", quality: "Legendary" };
+		const items = [
+			{ count: 3, itemId: HAT, name: "Fancy Hat", quality: "Rare" },
+			old,
+		];
+		expect(storedItems({ how: "drop", items, total: 9 })).toEqual({
+			itemRefs: [{ count: 3, itemId: HAT }, old],
+			itemTotal: 9,
+		});
+	});
+});
+
+describe("storedItems of a trade", () => {
+	const copy = { id: "a1", itemId: HAT, name: "Fancy Hat", serial: 7 };
+	const things = [
+		copy,
+		{ id: "a1", name: PRESENT_NAME, serial: 8 },
+		{ id: "a2", name: "Old Hat" },
+		{ id: "a3", name: "Credits" },
+		{ id: "a4", name: PRESENT_NAME },
+	];
+
+	test("each item by its copy, or by name in an older post", () => {
+		expect(storedItems({ things, total: 6 }, "trade_sold")).toEqual({
+			itemRefs: [
+				{ itemId: HAT, serial: 7 },
+				{ serial: 8 },
+				{ name: "Old Hat" },
+			],
+			itemTotal: 4,
+		});
+		const paid = { things: [{ id: "a3", name: "Gems" }], total: 1 };
+		expect(storedItems(paid, "trade_posted")).toBeNull();
+	});
+
+	test("the names of other events are no items", () => {
+		expect(storedItems({ things, total: 6 }, "thread_new")).toBeNull();
+	});
+
+	test("tiles name the items; an older post keeps its words", () => {
+		const items = show([{ itemId: HAT, serial: 7 }]);
+		const read = (rows: object[]) =>
+			describeSystemPost(
+				"trade_posted",
+				{ count: 1, things: rows, total: 1 },
+				{ ...ctx, items }
+			);
+		expect(read([copy])).toMatchObject({
+			subtitle: "",
+			title: "Ana posted a trade",
+		});
+		expect(read([{ id: "a2", name: "Old Hat" }])?.subtitle).toBe("Old Hat.");
 	});
 });
 
 describe("postItemsOf", () => {
 	test("a copy opens its own page, an item without a serial the catalog's", () => {
-		const out = show([{ itemId: HAT, serial: 7 }, { itemId: HAT }], {}, 9);
-		expect(out?.list.map((item) => item.href)).toEqual([
-			"/item/7",
-			`/items/${HAT}`,
-		]);
-		expect(out?.list[0]).toMatchObject({ name: "Fancy Hat", quality: "Rare" });
-		expect(out?.more).toBe(7);
+		const copy = show([{ itemId: HAT, serial: 7 }], {}, 9);
+		expect(copy?.list.map((item) => item.href)).toEqual(["/item/7"]);
+		expect(copy?.list[0]).toMatchObject({ name: "Fancy Hat", quality: "Rare" });
+		expect(copy?.list[0]).not.toHaveProperty("count");
+		expect(copy?.more).toBe(8);
+		expect(show([{ itemId: HAT }])?.list[0]?.href).toBe(`/items/${HAT}`);
+	});
+
+	test("several of one item are one tile with a count", () => {
+		const out = show(
+			[
+				{ itemId: HAT, serial: 7 },
+				{ count: 2, itemId: HAT },
+			],
+			{},
+			9
+		);
+		expect(out?.list).toHaveLength(1);
+		expect(out?.list[0]).toMatchObject({ count: 3, href: `/items/${HAT}` });
+		expect(out?.more).toBe(6);
+	});
+
+	test("no more tiles than a post shows, and the rest is counted", () => {
+		const ids = Array.from(
+			{ length: 8 },
+			(_, i) => `65f00000000000000000000${i}`
+		);
+		const out = postItemsOf(
+			{ itemRefs: ids.map((itemId) => ({ itemId })), itemTotal: 8 },
+			{
+				copies: new Map(),
+				definitions: new Map(ids.map((id) => [id, { ...hat, id }])),
+			}
+		);
+		expect(out?.list).toHaveLength(POST_ITEMS_SHOWN);
+		expect(out?.more).toBe(8 - POST_ITEMS_SHOWN);
 	});
 
 	test("a copy in a private inventory opens the catalog page", () => {
 		const out = show([{ itemId: HAT, serial: 7 }], { privateOwner: HOLDER });
 		expect(out?.list[0]?.href).toBe(`/items/${HAT}`);
 		expect(JSON.stringify(out)).not.toContain(HOLDER);
+	});
+
+	test("a bounty head copy brings its head, unless its inventory is private", () => {
+		const head: BountyHead = {
+			amountCents: 500,
+			class: "spy",
+			claimedAt: "2026-12-21T00:00:00.000Z",
+			items: [],
+			server: null,
+			team: "red",
+			victim: { name: "Bo", steamId: "76561198200009101" },
+		};
+		const listOf = (privateOwner: string | null) =>
+			postItemsOf(
+				{ itemRefs: [{ itemId: HAT, serial: 7 }], itemTotal: 1 },
+				{
+					copies: new Map([
+						["7", { itemId: HAT, privateOwner, wrapped: false }],
+					]),
+					definitions: new Map([[HAT, hat]]),
+					heads: new Map([["7", head]]),
+				}
+			)?.list[0];
+		expect(listOf(null)?.head).toEqual(head);
+		expect(listOf(HOLDER)?.head).toBeUndefined();
 	});
 
 	test("a present never says what is in it", () => {
@@ -89,7 +208,48 @@ describe("postItemsOf", () => {
 	});
 });
 
-describe("what the bridge stores", () => {
+describe("what a post stores", () => {
+	test("copies of one item are one ref, but not heads and presents", () => {
+		const head = "65f0000000000000000000b2";
+		const refs = [
+			{ itemId: HAT, serial: 7 },
+			{ itemId: head, serial: 8 },
+			{ serial: 10 },
+			{ itemId: HAT, serial: 9 },
+			{ itemId: head, serial: 11 },
+			{ serial: 12 },
+		];
+		expect(groupRefs(refs, new Set([head]))).toEqual([
+			{ count: 2, itemId: HAT },
+			{ itemId: head, serial: 8 },
+			{ serial: 10 },
+			{ itemId: head, serial: 11 },
+			{ serial: 12 },
+		]);
+	});
+
+	test("finds of one item are one, the best quality first", () => {
+		const pan = { itemId: HAT, name: "Pan", quality: "Legendary", serial: 7 };
+		const crown = { name: "Crown", quality: "Mythic" };
+		expect(mergeFinds([pan, crown, { ...pan, count: 2 }, crown])).toEqual([
+			{ count: 2, ...crown },
+			{ count: 3, itemId: HAT, name: "Pan", quality: "Legendary" },
+		]);
+		expect(mergeFinds([pan])).toEqual([pan]);
+	});
+
+	test("a second win adds its items to the post", () => {
+		const won = { itemRefs: [{ itemId: HAT }], itemTotal: 4 };
+		expect(joinItems(won, {})).toEqual(won);
+		expect(joinItems(null, {})).toEqual({});
+		expect(joinItems(won, { itemRefs: [{ serial: 7 }], itemTotal: 2 })).toEqual(
+			{
+				itemRefs: [{ itemId: HAT }, { serial: 7 }],
+				itemTotal: 6,
+			}
+		);
+	});
+
 	test("a present by its serial alone, or not at all", () => {
 		expect(itemRefOf({ itemId: HAT, serial: 7 })).toEqual({
 			itemId: HAT,
@@ -127,6 +287,22 @@ describe("describeSystemPost with items", () => {
 		expect(out?.title).toBe("Ana has contributed 2 items");
 		expect(out?.items?.list).toHaveLength(1);
 		expect(out?.items?.more).toBe(1);
+	});
+
+	test("tiles name the finds; a find from before them keeps its words", () => {
+		const items = show([{ count: 3, itemId: HAT }]);
+		const find = { count: 3, itemId: HAT, name: "Fancy Hat", quality: "Rare" };
+		const read = (found: object[]) =>
+			describeSystemPost(
+				"rare_drop",
+				{ how: "unbox", items: found, total: 3 },
+				{ ...ctx, items }
+			);
+		expect(read([find])?.title).toBe("Ana unboxed 3 rare items");
+		expect(read([find])?.subtitle).toBe("");
+		expect(read([{ ...find, itemId: undefined }])?.subtitle).toBe(
+			"3x Fancy Hat."
+		);
 	});
 
 	test("an old contribution has no items field", () => {

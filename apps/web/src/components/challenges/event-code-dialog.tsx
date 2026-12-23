@@ -12,7 +12,7 @@ import { Input } from "@hype/ui/components/input";
 import { TicketIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 
-import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
+import { EXTERNAL_LINKS } from "@/lib/external-links";
 
 export function EventCodeDialog({
 	open,
@@ -49,7 +49,7 @@ export function EventCodeDialog({
 						placeholder="CODE"
 						value={code}
 					/>
-					<Button disabled={pending} type="submit">
+					<Button busy={pending} type="submit">
 						<TicketIcon /> Redeem
 					</Button>
 				</form>

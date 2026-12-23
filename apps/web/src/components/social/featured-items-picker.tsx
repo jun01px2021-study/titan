@@ -1,9 +1,8 @@
 "use client";
 
 // Choose the items of your profile's Featured Items card and their order
-// (#1430). Opened from the card on your own profile.
+// (#1430, #1613). Opened from the card on your own profile.
 import {
-	FEATURED_ITEM_QUALITIES,
 	FEATURED_ITEMS_MAX,
 	FEATURED_ITEMS_PATH,
 	type FeaturedItem,
@@ -12,22 +11,24 @@ import {
 import { normalizeQuality } from "@hype/contracts/items";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { headLabel } from "@/components/bounty-heads/head-text";
 import { errorMessage } from "@/components/core/use-settings";
 import { ItemThumb } from "@/components/items/item-thumb";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
-import { type FeaturedOption, FeaturedPicker } from "./featured-picker";
+import type { FeaturedOption } from "./featured-chosen";
+import { FeaturedPicker } from "./featured-picker";
 
 const settingsKey = ["me", "featured-items"] as const;
 
-/** Items of a featured rarity stand under it, the other badges together. */
+/** Items stand under their rarity, the bounty heads together. */
 function optionOf(item: FeaturedItem): FeaturedOption {
-	const quality = normalizeQuality(item.quality);
-	const rare = quality !== null && FEATURED_ITEM_QUALITIES.includes(quality);
+	const { head } = item;
 	return {
 		art: (
 			<ItemThumb
+				effect={{ fn: item.function, head, type: item.type }}
 				image={item.image}
 				preview={false}
 				quality={item.quality}
@@ -35,9 +36,11 @@ function optionOf(item: FeaturedItem): FeaturedOption {
 			/>
 		),
 		detail: item.type || undefined,
-		group: rare ? quality : "Badges",
+		group: head
+			? "Bounty heads"
+			: (normalizeQuality(item.quality) ?? "Other items"),
 		id: item.id,
-		label: item.name,
+		label: head ? headLabel(head) : item.name,
 	};
 }
 
@@ -71,7 +74,7 @@ export function FeaturedItemsPicker({
 	const { data } = settings;
 	return (
 		<FeaturedPicker
-			description={`Pick up to ${FEATURED_ITEMS_MAX} for your profile, in the order they show. Badges and items of Mythic rarity or above can be featured.`}
+			description={`Pick up to ${FEATURED_ITEMS_MAX} for your profile, in the order they show. Any item you have can be featured, bounty heads too.`}
 			empty="Nothing picked: your profile shows your rarest items."
 			failed={settings.isError}
 			max={FEATURED_ITEMS_MAX}

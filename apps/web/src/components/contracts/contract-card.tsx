@@ -1,6 +1,5 @@
 "use client";
 
-import { qualityColor } from "@hype/contracts/items";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
@@ -17,6 +16,8 @@ import { type CSSProperties, useRef } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
+import { fromBasic } from "@/components/items/preview/preview-from";
+import { RewardItem } from "@/components/items/reward-item";
 
 import { currencyRewards } from "./adapters/shared";
 import {
@@ -99,25 +100,25 @@ const itemName = (line: ContractRewardLine) => {
 	return line.amount > 1 ? `${formatCount(line.amount)}x ${name}` : name;
 };
 
-/** An item or crate as a chip with a rarity rim (grey when unknown). */
+/** An item with its picture and preview card; a crate says only its name. */
 function ItemChip({ line }: { line: ContractRewardLine }) {
 	return (
-		<li
-			className="ct-chip"
-			data-kind="item"
-			data-rarity={line.quality ? "" : undefined}
-			style={
-				line.quality
-					? ({ "--ct-rim": qualityColor(line.quality) } as CSSProperties)
-					: undefined
-			}
-		>
-			{line.kind === "crate" ? (
-				<PackageIcon aria-hidden="true" />
+		<li className="ct-chip" data-kind="item">
+			{line.itemId && line.label ? (
+				<RewardItem
+					item={{
+						...fromBasic({ ...line, name: line.label }),
+						count: line.amount,
+						description: line.description,
+					}}
+					label={itemName(line)}
+				/>
 			) : (
-				<span aria-hidden="true" className="ct-rim-dot" />
+				<>
+					<PackageIcon aria-hidden="true" />
+					{itemName(line)}
+				</>
 			)}
-			<span className="ct-chip-name">{itemName(line)}</span>
 		</li>
 	);
 }
@@ -250,8 +251,8 @@ function ActionSlot({
 		return (
 			<Button
 				aria-label={`Reroll ${title}`}
+				busy={busy}
 				className="ct-reroll"
-				disabled={busy}
 				onClick={run}
 				size="xs"
 				variant="ghost"
@@ -266,8 +267,8 @@ function ActionSlot({
 		return (
 			<Button
 				aria-label={label}
+				busy={busy}
 				className="ct-action"
-				disabled={busy}
 				onClick={() => onAction(contract)}
 				size="xs"
 				variant={variant}

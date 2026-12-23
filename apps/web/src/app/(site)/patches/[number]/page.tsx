@@ -1,3 +1,4 @@
+import { UPDATE_TYPE_PATHS } from "@hype/contracts/updates-limits";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -80,12 +81,12 @@ export default async function PatchPage({ params }: Props) {
 					}),
 					breadcrumbList([
 						{ name: "Updates", path: "/updates" },
-						{ name: "Patch notes", path: "/updates?type=patch" },
+						{ name: "Patch notes", path: UPDATE_TYPE_PATHS.patch },
 						{ name: titleOf(patch), path: pagePath },
 					]),
 				]}
 			/>
-			<BackLink href="/updates?type=patch">Patch notes</BackLink>
+			<BackLink href={UPDATE_TYPE_PATHS.patch}>Patch notes</BackLink>
 			<ContentDetail
 				author={patch.author}
 				banner={patch.banner}

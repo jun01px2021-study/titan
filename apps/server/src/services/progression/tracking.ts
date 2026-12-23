@@ -62,7 +62,7 @@ async function challengeItems(
 		out.set(String(row._id), {
 			expiresAt: null,
 			goal: Math.max(0, Math.floor(c?.points ?? 0)),
-			href: "/contracts?kind=challenge",
+			href: "/contracts/campaign",
 			id: String(row._id),
 			kind: "challenge",
 			name: c?.name ?? "Campaign goal",

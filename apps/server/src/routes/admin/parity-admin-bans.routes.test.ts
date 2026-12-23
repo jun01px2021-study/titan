@@ -3,10 +3,10 @@
 // page's token shows the player's own reason with a sign-in-free appeal.
 import { describe, expect, test } from "bun:test";
 import {
+	BanAppealModel,
 	BanModel,
 	GamePlayerRevModel,
 	ServerLogModel,
-	SupportTicketModel,
 	UserModel,
 } from "@hype/db";
 
@@ -103,7 +103,7 @@ describe("website unban (parity2-web-unban-leaves-ingame-ban)", () => {
 });
 
 describe("banned page token + appeal (parity2-banned-page-hides-reason)", () => {
-	test("the token shows the player's own reason; the appeal is one ticket", async () => {
+	test("the token shows the player's own reason; one appeal is saved", async () => {
 		const player = await makeUser("user");
 		await call("POST", `/api/admin/users/${player.id}/ban`, {
 			body: { reason: "cheating" },
@@ -146,9 +146,8 @@ describe("banned page token + appeal (parity2-banned-page-hides-reason)", () => 
 		});
 		expect(again.status).toBe(200);
 		expect(((await again.json()) as { number: number }).number).toBe(number);
-		const ticket = await SupportTicketModel.findOne({ number }).lean();
-		expect(ticket?.category).toBe("Appeal a Ban");
-		expect(String(ticket?.userId)).toBe(player.id);
+		const saved = await BanAppealModel.findOne({ number }).lean();
+		expect(String(saved?.userId)).toBe(player.id);
 		const status = (await (
 			await app.request(
 				`/api/core/bans/status?token=${encodeURIComponent(token)}`

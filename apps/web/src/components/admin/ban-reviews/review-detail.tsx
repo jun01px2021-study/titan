@@ -153,15 +153,15 @@ function RequestPanel({ review }: { review: BanReviewDetail }) {
 					ticket ? (
 						<Link
 							className="rounded-md font-medium text-brand-text text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-							href={`/admin/support/tickets/${ticket}` as Route}
+							href={`/admin/ban-appeals/${ticket}` as Route}
 						>
-							Appeal ticket #{ticket}
+							Ban appeal #{ticket}
 						</Link>
 					) : null
 				}
 				hint={
 					ticket
-						? "The result is posted on the ticket and emailed to the player."
+						? "The result is posted on the appeal and emailed to the player."
 						: undefined
 				}
 				title={REQUEST_TITLE[review.kind]}

@@ -185,7 +185,7 @@ export function PromoCodeCard() {
 					</div>
 				</CardContent>
 				<CardFooter>
-					<Button disabled={mutation.isPending} type="submit">
+					<Button busy={mutation.isPending} type="submit">
 						Add promo code
 					</Button>
 				</CardFooter>

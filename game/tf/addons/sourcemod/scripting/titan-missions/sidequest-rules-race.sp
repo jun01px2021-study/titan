@@ -13,7 +13,13 @@
 /** A race kind: both teams get it at once and the better score wins. */
 stock bool SideQuest_IsRaceKind(int kind)
 {
-	return kind >= SQ_KIND_HOTZONE && kind <= SQ_KIND_CART;
+	return (kind >= SQ_KIND_HOTZONE && kind <= SQ_KIND_CART) || kind == SQ_KIND_TARGET;
+}
+
+/** The quiz or a quick kind (#1588, #1370): the first player to answer or do it wins it for their team. */
+stock bool SideQuest_IsAskKind(int kind)
+{
+	return kind >= SQ_KIND_QUIZ && kind <= SQ_KIND_REVERSE;
 }
 
 /** Race: the team that scores while `red` and `blu` stand in the zone, the only team in it; 0 when it is empty or contested. */

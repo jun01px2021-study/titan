@@ -3,6 +3,40 @@
 // launcher's files, and the website's are checked with the website (`@/`
 // means its own folders there). answer.test.ts holds these to the real ones.
 
+declare module "@hype/site/components/flair/flair-owner" {
+	export function othersOffRule(
+		viewerSteamId: string | null | undefined
+	): string;
+}
+
+declare module "@hype/site/components/name-tags/tagged-name" {
+	import type { NameTag } from "@hype/contracts/name-tags";
+	import type { ComponentType } from "react";
+
+	export const NameTagText: ComponentType<{
+		className?: string;
+		tag: NameTag;
+	}>;
+}
+
+declare module "@hype/site/components/player/player-picture" {
+	import type { FlairLoadout } from "@hype/contracts/flair-catalog";
+	import type { ComponentType, ReactNode } from "react";
+
+	export interface PicturePlayer {
+		avatar?: string | null;
+		flair?: FlairLoadout | null;
+		name: string;
+		steamId?: string | null;
+	}
+
+	export const PlayerPicture: ComponentType<{
+		className?: string;
+		fallback?: ReactNode;
+		player: PicturePlayer;
+	}>;
+}
+
 declare module "@hype/site/components/social/feed" {
 	import type { ComponentType } from "react";
 
@@ -35,14 +69,56 @@ declare module "@hype/site/components/site/nav-row" {
 	export function rowClass(mode: Mode, small?: boolean): string;
 	export function pageTone(open: boolean): string;
 	export const PageDot: ComponentType<{ nested: boolean; open: boolean }>;
+	export function countWords(count: number, claim?: boolean): string;
+	export const RowCount: ComponentType<{
+		claim?: boolean;
+		className?: string;
+		count: number;
+	}>;
 	export const RowIcon: ComponentType<{
 		active: boolean;
 		badge?: number;
 		bell?: boolean;
+		claim?: boolean;
 		icon: LucideIcon;
 		mark?: ReactNode;
 		small?: boolean;
 	}>;
+}
+
+declare module "@hype/site/components/site/place-list" {
+	import type { ArrangedSection } from "@hype/contracts/nav-layout-merge";
+	import type { ComponentType } from "react";
+
+	export interface PlaceItem {
+		group?: string;
+		icon?: ComponentType<{ className?: string }>;
+		title: string;
+	}
+
+	export interface PlaceHeading {
+		id: string;
+		title: string;
+	}
+
+	export interface PlaceMove {
+		after: string | null;
+		place: string;
+	}
+
+	export interface PlaceListProps {
+		fits: (id: string, place: string) => boolean;
+		headings: readonly PlaceHeading[];
+		here?: string | null;
+		itemOf: (id: string) => PlaceItem | undefined;
+		locked: ReadonlySet<string>;
+		onHide: (id: string, hidden: boolean) => void;
+		onMove: (id: string, to: PlaceMove) => void;
+		places: Readonly<Record<string, ArrangedSection>>;
+		roomy?: boolean;
+	}
+
+	export const PlaceList: ComponentType<PlaceListProps>;
 }
 
 declare module "@hype/site/lib/platform" {

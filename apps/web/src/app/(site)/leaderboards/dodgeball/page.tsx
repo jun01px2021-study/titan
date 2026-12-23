@@ -3,6 +3,7 @@ import type { ScopedLeaderboard } from "@hype/contracts/stats-regions";
 import type { Metadata } from "next";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { BoardScopeBar } from "@/components/stats/board-scope-bar";
 import { DodgeballTable } from "@/components/stats/leaderboard-tables";
 import {
@@ -50,8 +51,10 @@ export default async function DodgeballLeaderboardPage({
 				description={`Top 25${where} by season 1 skill rating, with season 2 ratings and highest rocket speeds.`}
 				title="Dodgeball League"
 			/>
-			<BoardScopeBar basePath={BASE} scope={data.scope} />
-			<DodgeballTable rows={data.items} where={where} />
+			<RememberedList choices="region country" name="board-dodgeball">
+				<BoardScopeBar basePath={BASE} scope={data.scope} />
+				<DodgeballTable rows={data.items} where={where} />
+			</RememberedList>
 		</>
 	);
 }

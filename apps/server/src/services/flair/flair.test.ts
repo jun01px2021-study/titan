@@ -4,7 +4,11 @@
 // items are contract rewards: no request path gives one, a held one is kept.
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { flairListed } from "@hype/contracts/flair-birthday";
-import { CHRISTMAS_2026, FLAIR } from "@hype/contracts/flair-catalog";
+import {
+	CHRISTMAS_2026,
+	FLAIR,
+	seasonOpen,
+} from "@hype/contracts/flair-catalog";
 import { FlairUnlockModel, mongoose, ProfileModel } from "@hype/db";
 
 import { loadAuthors as loadChatAuthors } from "../chat/authors";
@@ -96,6 +100,53 @@ describe("equip", () => {
 		expect(await storedFlair(steamId)).toBeUndefined();
 	});
 
+	test("a theme goes over the player's pieces and comes off to them", async () => {
+		const { steamId } = await player([
+			"banner-dots",
+			"frame-ring",
+			"frame-laurel",
+			"theme-mvm",
+			"theme-vault",
+		]);
+		await equipFlair(steamId, "banner", "banner-dots");
+		await equipFlair(steamId, "frame", "frame-ring");
+		const own = { banner: "banner-dots", frame: "frame-ring" };
+		expect(await equipFlair(steamId, "theme", "theme-mvm")).toEqual({
+			equipped: { ...own, theme: "theme-mvm" },
+		});
+		// A piece worn now shows on top; off again, the theme's own is back.
+		expect(await equipFlair(steamId, "frame", "frame-laurel")).toEqual({
+			equipped: {
+				banner: "banner-dots",
+				frame: "frame-laurel",
+				theme: "theme-mvm",
+				themeOver: ["frame"],
+			},
+		});
+		expect(await equipFlair(steamId, "frame", null)).toEqual({
+			equipped: {
+				banner: "banner-dots",
+				frame: "frame-laurel",
+				theme: "theme-mvm",
+			},
+		});
+		// Another theme starts whole.
+		await equipFlair(steamId, "banner", "banner-dots");
+		expect(await equipFlair(steamId, "theme", "theme-vault")).toEqual({
+			equipped: {
+				banner: "banner-dots",
+				frame: "frame-laurel",
+				theme: "theme-vault",
+			},
+		});
+		await equipFlair(steamId, "banner", "banner-dots");
+		await equipFlair(steamId, "theme", null);
+		expect(await storedFlair(steamId)).toEqual({
+			banner: "banner-dots",
+			frame: "frame-laurel",
+		});
+	});
+
 	test("unequip takes one kind off and needs no ownership", async () => {
 		const { steamId } = await player(["banner-dots", "name-mono"]);
 		await equipFlair(steamId, "banner", "banner-dots");
@@ -118,12 +169,15 @@ describe("mine", () => {
 		expect(mine.owned).toEqual(["hat-halo", "name-glow"]);
 		expect(mine.equipped).toEqual({ hat: "hat-halo" });
 		// The whole catalogue, whatever its size (Designer keeps adding items),
-		// minus birthday hats of years still to come and season items while no
-		// contract of their season is enabled (none is in this database), and
-		// event items, listed to their owners only (this player owns none).
+		// minus birthday hats of years still to come, season items outside their
+		// season, and event items, listed to their owners only (this player owns
+		// none).
+		const now = Date.now();
 		expect(mine.items).toHaveLength(
-			FLAIR.filter((i) => flairListed(i, Date.now()) && !(i.season || i.event))
-				.length
+			FLAIR.filter(
+				(i) =>
+					flairListed(i, now) && !i.event && (!i.season || seasonOpen(i, now))
+			).length
 		);
 		expect(mine.items.some((i) => (i.birthday ?? 0) > 2030)).toBe(false);
 		expect(mine.items.find((i) => i.id === "effect-aurora")).toMatchObject({
@@ -137,7 +191,6 @@ describe("mine", () => {
 			priceCents: 3000,
 			source: { cents: 3000, kind: "shop" },
 		});
-		expect(mine.items.find((i) => i.id === SANTA)).toBeUndefined();
 		expect(mine.credits).toBeGreaterThanOrEqual(0);
 		expect(mine.progress).toMatchObject({
 			battlepassLevel: 0,

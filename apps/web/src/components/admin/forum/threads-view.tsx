@@ -48,7 +48,7 @@ import {
 	SortSelect,
 } from "../kit/controls";
 import { EmptyState, Panel } from "../kit/surface";
-import { useUrlFilters } from "../kit/use-url-filters";
+import { IN_PLACE, useUrlFilters } from "../kit/use-url-filters";
 import { SimpleSelect } from "../simple-select";
 import {
 	ForumBulkDialog,
@@ -128,7 +128,7 @@ function emptyWords(input: {
 /** Threads of all players: find, read, pin, lock, re-categorise, remove, restore. */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one view holding its filters, paging and row actions; splitting it is follow-up work
 export function ThreadsView({ viewerId }: { viewerId: string }) {
-	const [filters, setFilters] = useUrlFilters(FORUM_FILTERS);
+	const [filters, setFilters] = useUrlFilters(FORUM_FILTERS, IN_PLACE);
 	const [text, setText] = useSearchText(filters.q, (q) => setFilters({ q }));
 	const state = stateOf(filters.state);
 	const sort = sortOf(filters.sort);

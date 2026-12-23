@@ -4,7 +4,7 @@ import { cn } from "@hype/ui/lib/utils";
 
 import type { EffectItem } from "./effect-art";
 import { ItemImg, itemFrame } from "./item-image";
-import type { PreviewItem } from "./preview/preview-data";
+import type { ShownItem } from "./preview/preview-data";
 
 /**
  * titan's item tile for lists and rows (Recent drops, the guild log, supply
@@ -34,7 +34,7 @@ export function ItemThumb({
 	effect?: EffectItem;
 	image: string | null | undefined;
 	/** As on ItemImg: the item behind the picture, or false for no card. */
-	preview?: PreviewItem | false | null;
+	preview: ShownItem | false | null;
 	priority?: boolean;
 	quality: string | null | undefined;
 	size?: number;
@@ -51,6 +51,7 @@ export function ItemThumb({
 				className
 			)}
 			data-quality={frame["data-quality"]}
+			ref={frame.ref}
 			style={{ ...frame.style, height: size, padding, width: size }}
 		>
 			<ItemImg

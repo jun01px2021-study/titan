@@ -7,6 +7,7 @@ import { runLegendHeals } from "../../legends/heal-tick";
 import { payPendingDefeatLoot } from "../../legends/loot-grant";
 import { settleLegends } from "../../legends/rewards";
 import { payLegendTiers } from "../../legends/tiers";
+import { rateAgain } from "./mvm-rate-again";
 import { updateStarTimes } from "./mvm-star-times";
 
 /**
@@ -92,20 +93,20 @@ export const legendsBadgesJob = defineJob({
 });
 
 /**
- * `mvm-star-times` (daily, 04:40 UTC): works out each MvM mission's star times
- * again from its recorded ranked clears (./mvm-star-times.ts, #1483). A second
- * run on the same UTC day changes nothing.
+ * `mvm-star-times` (hourly): works out what each MvM mission's recorded ranked
+ * clears ask for (./mvm-star-times.ts, #1483), then rates the runs that were
+ * finished before their mission had star times (./mvm-rate-again.ts).
  */
 export const mvmStarTimesJob = defineJob({
 	name: "mvm-star-times",
 	async run(ctx) {
-		const result = await updateStarTimes();
-		if (result.updated > 0) {
+		const result = { ...(await updateStarTimes()), ...(await rateAgain()) };
+		if (result.updated + result.runs + result.waves > 0) {
 			ctx.log("mvm star times", { ...result });
 		}
 		return result;
 	},
-	schedule: "40 4 * * *",
+	schedule: "40 * * * *",
 });
 
 export const presentationGamemodesGameJobs: Job[] = [

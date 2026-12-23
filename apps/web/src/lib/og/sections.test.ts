@@ -32,7 +32,7 @@ describe("section share cards", () => {
 		expect(sectionOf("/leaderboards/playtime")).toBe("leaderboards");
 		expect(sectionOf("/arcade/giveaways/abc")).toBe("arcade/giveaways");
 		expect(sectionOf("/arcade/jackpot")).toBe("arcade");
-		expect(sectionOf("/leaderboards?tab=couples")).toBe("leaderboards");
+		expect(sectionOf("/leaderboards?region=eu")).toBe("leaderboards");
 		expect(sectionOf("/market/posts?page=2")).toBe("market/posts");
 	});
 

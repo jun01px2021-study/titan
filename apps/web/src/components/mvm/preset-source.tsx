@@ -16,9 +16,8 @@ import {
 } from "react";
 
 import type { Mission } from "@/lib/mvm/mission";
-
-import { TOUCH_ROW } from "./fields";
 import { PresetMissions } from "./preset-missions";
+import { TOUCH_ROW } from "./touch";
 
 interface PresetTarget {
 	mission: Mission;
@@ -73,8 +72,8 @@ function PickedMission({
 				<h3 className="font-semibold text-base">{source.name}</h3>
 				{otherMap ? (
 					<p className="text-muted-foreground text-sm">
-						Made for {source.map}. Every map names its own spawn points, so
-						check where the robots enter after you add them.
+						Made for {source.map}. What you add comes from the spawn points of
+						your own map.
 					</p>
 				) : null}
 			</div>

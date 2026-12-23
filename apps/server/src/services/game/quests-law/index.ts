@@ -45,6 +45,7 @@ import {
 	applyQuestCounters,
 	loadQuestsSection,
 	pinQuest,
+	type QuestProfile,
 	replaceQuest,
 	reportQuest,
 } from "./quests";
@@ -103,7 +104,7 @@ export function register(): void {
 			}
 			return loadQuestsSection(
 				{ steamId, userId },
-				(profile?.stats ?? null) as { questsCompleted?: number } | null
+				profile as QuestProfile | null
 			);
 		},
 		schema: QuestsSectionSchema,
@@ -135,7 +136,8 @@ export function register(): void {
 	});
 	registerRevWatch({
 		collection: "profiles",
-		fields: ["stats"],
+		// `plusUntil`: Titan+ opens 3 more slots (#1548).
+		fields: ["plusUntil", "stats"],
 		keyOf: idKey,
 		sections: ["quests"],
 	});

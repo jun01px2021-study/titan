@@ -10,6 +10,7 @@ import {
 	otherNameTagSlot,
 	parseNameDye,
 	tagFromItem,
+	tagPaint,
 } from "./name-tags";
 
 describe("tagFromItem", () => {
@@ -134,5 +135,34 @@ describe("name dyes", () => {
 		expect(parseNameDye("ff6a00,")).toBeNull();
 		expect(parseNameDye("")).toBeNull();
 		expect(parseNameDye(null)).toBeNull();
+	});
+});
+
+describe("an item whose name was cleaned, with its coded name beside it", () => {
+	const item = {
+		colouredName: "Name Tag: #5773f1Bl#6a74eea#7374ecck Knight",
+		function: "5773f1",
+		name: "Name Tag: Black Knight",
+		type: "Name Tag",
+	};
+
+	test("the tag keeps every colour (#1534)", () => {
+		expect(tagFromItem(item)).toEqual({
+			color: "5773f1",
+			runs: [
+				{ color: "5773f1", text: "Bl" },
+				{ color: "6a74ee", text: "a" },
+				{ color: "7374ec", text: "ck Knight" },
+			],
+			text: "Black Knight",
+		});
+	});
+
+	test("its picture is painted with them, in reading order", () => {
+		expect(tagPaint(item)).toBe("#5773f1,#6a74ee,#7374ec");
+		expect(tagPaint({ name: "Name Tag: Esquire", type: "Name Tag" })).toBe(
+			undefined
+		);
+		expect(tagPaint({ ...item, type: "Badge" })).toBe(undefined);
 	});
 });

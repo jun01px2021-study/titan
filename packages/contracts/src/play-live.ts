@@ -12,8 +12,7 @@ import type { CommunityWeek } from "./challenges";
 import type { RaidItem } from "./events";
 import { type Legend, legendSchema } from "./legends-hunt";
 
-export const PLAY_LIVE_PATH = "/api/play/live";
-export const PLAY_LIVE_ME_PATH = "/api/play/live/me";
+export { PLAY_LIVE_ME_PATH, PLAY_LIVE_PATH } from "./play-live-paths";
 
 /** The next legend in line and when it wakes (the next rotation, #871). */
 export interface PlayLiveNext {

@@ -2,6 +2,7 @@
 import { expect, test } from "@playwright/test";
 
 import { seen, visit } from "../support/screen";
+import { signIn } from "../support/session";
 
 export function r3Findings() {
 	test("pull-to-refresh lists mount (native-refresh-drops-children)", async ({
@@ -38,13 +39,16 @@ export function r3Findings() {
 	});
 
 	test("automatic dailies link to the task instead of a claim (native-daily-claim-auto)", async ({
+		context,
 		page,
 	}) => {
+		// u06 did every task in the seed; u20 still has automatic ones to do.
+		await signIn(context, "u20");
 		await visit(page, "/progress");
 		await expect(seen(page, /^daily rewards$/i)).toBeVisible();
-		// u06's only manual task (visit) is claimed by the seed.
+		// The visit is the only task a player claims by hand.
 		await expect(
-			page.getByRole("button", { name: /^Claim \d+ gems/ })
+			page.getByRole("button", { name: /^Claim .+ for (?!Visit Website$)/ })
 		).toHaveCount(0);
 		await expect(
 			page.getByRole("button", { name: /^Go to .+ gems\)$/ }).first()

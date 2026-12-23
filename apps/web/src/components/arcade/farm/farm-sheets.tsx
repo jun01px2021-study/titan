@@ -195,8 +195,9 @@ export function FarmShopSheet({
 									<Credits cents={item.price} />
 								</span>
 								<Button
+									busy={pendingId !== null}
 									className="tf-sheet-button"
-									disabled={credits === null || short || pendingId !== null}
+									disabled={credits === null || short}
 									onClick={() => onBuy(item.id)}
 									size="sm"
 								>

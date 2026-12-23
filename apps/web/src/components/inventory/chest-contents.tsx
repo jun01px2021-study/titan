@@ -7,7 +7,7 @@ import type {
 	ChestContents,
 	ChestContentsPool,
 } from "@hype/contracts/chest-contents";
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
 import type { ChestKind } from "@hype/contracts/inventory";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -83,7 +83,7 @@ function PoolList({ pool }: { pool: ChestContentsPool }) {
 								/>
 							</div>
 							<span className="min-w-0 flex-1 truncate">
-								<ColouredText text={item.name} />
+								<ColouredText text={shownName(item)} />
 							</span>
 							<span
 								className="shrink-0 text-xs"
@@ -164,7 +164,7 @@ export function ChestKindsBar({ kinds }: { kinds: ChestKind[] }) {
 				>
 					<PackageSearchIcon />
 					<span style={{ color: qualityColor(chest.quality) }}>
-						<ColouredText text={chest.name} />
+						<ColouredText text={shownName(chest)} />
 					</span>
 				</Button>
 			))}
@@ -177,7 +177,7 @@ export function ChestKindsBar({ kinds }: { kinds: ChestKind[] }) {
 						<>
 							<DialogHeader>
 								<DialogTitle style={{ color: qualityColor(open.quality) }}>
-									{open.quality} <ColouredText text={open.name} />
+									{open.quality} <ColouredText text={shownName(open)} />
 								</DialogTitle>
 								<DialogDescription>
 									What this chest can give, before you open it.

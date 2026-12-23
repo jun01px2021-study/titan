@@ -1,7 +1,14 @@
 // How comments reach the client: author, marks, likes and rendered text.
 // Held replies (#788) use the same shape, flagged awaitingApproval.
-import { mongoose, PostLikeModel, PostModel, WITH_GUILD_ONLY } from "@hype/db";
+import {
+	mongoose,
+	PostLikeModel,
+	PostModel,
+	WITH_GUESTBOOK,
+	WITH_GUILD_ONLY,
+} from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
+import { asShown } from "../../lib/staff-buttons";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
 import {
 	contentText,
@@ -70,7 +77,7 @@ async function postAuthorMarks(comments: CommentLean[]) {
 	const posts = await PostModel.find(
 		{ _id: { $in: [...postIds.values()] } },
 		"authorId",
-		WITH_GUILD_ONLY
+		{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK }
 	).lean();
 	const authorOf = new Map<string, string>();
 	for (const post of posts) {
@@ -128,7 +135,7 @@ export async function serializeComments(
 		loadContentRenderContext(comments),
 	]);
 	const likedSet = new Set(liked.map((l) => String(l.postId)));
-	const moderator = isModerator(viewer);
+	const moderator = isModerator(asShown(viewer));
 	return comments.map((c) => {
 		const authorId = String(c.authorId);
 		const isOwner = Boolean(viewer && viewer.id === authorId);

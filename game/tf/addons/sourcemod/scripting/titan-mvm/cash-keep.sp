@@ -79,7 +79,7 @@ public void CashKeep_OnFailed(Event event, const char[] name, bool dontBroadcast
 		keys.GetKey(i, key, sizeof(key));
 		s_hKeepNew.GetValue(key, given);
 		s_hKeepOwed.GetValue(key, owed);
-		s_hKeepOwed.SetValue(key, given + owed);
+		s_hKeepOwed.SetValue(key, Cash_Sum(owed, given));
 	}
 	delete keys;
 	s_hKeepNew.Clear();
@@ -171,7 +171,7 @@ int CashKeep_Give(int client, const char[] key, int amount)
 	}
 	int given;
 	s_hKeepNew.GetValue(key, given);
-	s_hKeepNew.SetValue(key, given + amount);
+	s_hKeepNew.SetValue(key, Cash_Sum(given, amount));
 	return amount;
 }
 

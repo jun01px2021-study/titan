@@ -1,9 +1,8 @@
 "use client";
 
 // A picker for what a profile features (#1430): choose from what you have and
-// put it in order, the way the featured stats work (#963). Move buttons
-// reorder, so it works by keyboard and touch alike. A dialog on a computer, a
-// sheet of half the screen on a phone.
+// put it in order (featured-chosen.tsx), the way the featured stats work
+// (#963). A dialog on a computer, a sheet of half the screen on a phone.
 import {
 	BottomSheet,
 	SheetBody,
@@ -20,126 +19,18 @@ import {
 import { Input } from "@hype/ui/components/input";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	ArrowDownIcon,
-	ArrowUpIcon,
-	CheckIcon,
-	PlusIcon,
-	XIcon,
-} from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { CheckIcon, PlusIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 
-export interface FeaturedOption {
-	/** The picture at the start of its row. */
-	art: ReactNode;
-	/** One short line under the name. */
-	detail?: string;
-	/** The heading it stands under. */
-	group: string;
-	id: string;
-	label: string;
-}
+import { Chosen, type FeaturedOption, Words } from "./featured-chosen";
 
 /** With more options than this, a search box shows. */
 const SEARCH_FROM = 24;
+/** Options drawn at a time: a backpack can hold thousands. */
+const PAGE = 60;
 
 const same = (a: readonly string[], b: readonly string[]) =>
 	a.length === b.length && a.every((id, i) => id === b[i]);
-
-function Words({ option }: { option: FeaturedOption }) {
-	return (
-		<span className="min-w-0 flex-1">
-			<span className="block truncate font-medium text-sm">{option.label}</span>
-			{option.detail ? (
-				<span className="block truncate text-muted-foreground text-xs">
-					{option.detail}
-				</span>
-			) : null}
-		</span>
-	);
-}
-
-/** What is picked, in order, each with move and remove buttons. */
-function Chosen({
-	empty,
-	onChange,
-	picked,
-}: {
-	empty: string;
-	onChange: (ids: string[], said: string, focus?: string) => void;
-	picked: FeaturedOption[];
-}) {
-	const ids = picked.map(({ id }) => id);
-	const move = (option: FeaturedOption, from: number, to: number) => {
-		const next = ids.filter((id) => id !== option.id);
-		next.splice(to, 0, option.id);
-		const dir = to < from ? "up" : "down";
-		// At the end of the list that button is off: keep focus on the other.
-		const edge = to === 0 || to === ids.length - 1;
-		const opposite = dir === "up" ? "down" : "up";
-		onChange(
-			next,
-			`${option.label} moved to ${to + 1} of ${ids.length}`,
-			`featured-${option.id}-${edge ? opposite : dir}`
-		);
-	};
-	if (picked.length === 0) {
-		return (
-			<p className="rounded-xl bg-tint px-3 py-4 text-center text-muted-foreground text-sm">
-				{empty}
-			</p>
-		);
-	}
-	return (
-		<ol aria-label="Picked, in order" className="space-y-1.5">
-			{picked.map((option, i) => (
-				<li
-					className="flex items-center gap-2 rounded-xl bg-muted py-1.5 pr-1.5 pl-3"
-					key={option.id}
-				>
-					<span className="w-4 shrink-0 text-muted-foreground text-xs tabular-nums">
-						{i + 1}
-					</span>
-					{option.art}
-					<Words option={option} />
-					<Button
-						aria-label={`Move ${option.label} up`}
-						disabled={i === 0}
-						id={`featured-${option.id}-up`}
-						onClick={() => move(option, i, i - 1)}
-						size="icon-sm"
-						variant="ghost"
-					>
-						<ArrowUpIcon />
-					</Button>
-					<Button
-						aria-label={`Move ${option.label} down`}
-						disabled={i === picked.length - 1}
-						id={`featured-${option.id}-down`}
-						onClick={() => move(option, i, i + 1)}
-						size="icon-sm"
-						variant="ghost"
-					>
-						<ArrowDownIcon />
-					</Button>
-					<Button
-						aria-label={`Remove ${option.label}`}
-						onClick={() =>
-							onChange(
-								ids.filter((id) => id !== option.id),
-								`${option.label} removed`
-							)
-						}
-						size="icon-sm"
-						variant="ghost"
-					>
-						<XIcon />
-					</Button>
-				</li>
-			))}
-		</ol>
-	);
-}
 
 /** One option: press it to add it to the end, again to take it off. */
 function Choice({
@@ -187,19 +78,24 @@ function Choices({
 	options: readonly FeaturedOption[];
 }) {
 	const [search, setSearch] = useState("");
+	const [limit, setLimit] = useState(PAGE);
 	const words = search.trim().toLowerCase();
 	const found = words
 		? options.filter(({ group, label }) =>
 				`${label} ${group}`.toLowerCase().includes(words)
 			)
 		: options;
-	const groups = [...new Set(found.map(({ group }) => group))];
+	const drawn = found.slice(0, limit);
+	const groups = [...new Set(drawn.map(({ group }) => group))];
 	return (
 		<div className="space-y-4">
 			{options.length > SEARCH_FROM ? (
 				<Input
 					aria-label="Search"
-					onChange={(event) => setSearch(event.target.value)}
+					onChange={(event) => {
+						setSearch(event.target.value);
+						setLimit(PAGE);
+					}}
 					placeholder="Search"
 					type="search"
 					value={search}
@@ -216,7 +112,7 @@ function Choices({
 						{group}
 					</h3>
 					<ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-3 min-[400px]:grid-cols-2">
-						{found
+						{drawn
 							.filter((option) => option.group === group)
 							.map((option) => (
 								<li className="min-w-0" key={option.id}>
@@ -231,6 +127,16 @@ function Choices({
 					</ul>
 				</section>
 			))}
+			{found.length > drawn.length ? (
+				<Button
+					className="w-full"
+					onClick={() => setLimit(limit + PAGE)}
+					size="sm"
+					variant="outline"
+				>
+					Show more ({found.length - drawn.length})
+				</Button>
+			) : null}
 		</div>
 	);
 }
@@ -353,7 +259,8 @@ export function FeaturedPicker({
 			</span>
 			<span className="flex gap-2">
 				<Button
-					disabled={busy || saved.length === 0}
+					busy={busy}
+					disabled={saved.length === 0}
 					onClick={() => onSave([])}
 					title="Let the site choose"
 					variant="ghost"
@@ -361,7 +268,8 @@ export function FeaturedPicker({
 					Use automatic
 				</Button>
 				<Button
-					disabled={busy || ids.length === 0 || same(ids, saved)}
+					busy={busy}
+					disabled={ids.length === 0 || same(ids, saved)}
 					onClick={() => onSave(ids)}
 				>
 					Save
@@ -387,7 +295,10 @@ export function FeaturedPicker({
 					<DialogTitle>{title}</DialogTitle>
 					<DialogDescription>{description}</DialogDescription>
 				</DialogHeader>
-				<div className="-m-1 max-h-[min(32rem,65dvh)] overflow-y-auto overscroll-contain p-1">
+				<div
+					className="-m-1 max-h-[min(32rem,65dvh)] overflow-y-auto overscroll-contain p-1"
+					data-row-scroll=""
+				>
 					{body}
 				</div>
 				<div className="flex items-center justify-between gap-3">{footer}</div>

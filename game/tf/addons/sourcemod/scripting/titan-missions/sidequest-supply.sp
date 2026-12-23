@@ -337,7 +337,7 @@ int SideQuestSupply_Tick(bool timeUp, char[] status, int maxlen, char[] why, int
 		int near = SideQuestSupply_Escorts(carrier);
 		char player[MAX_NAME_LENGTH];
 		Titan_CleanClientName(carrier, player, sizeof(player));
-		FormatEx(status, maxlen, "%s has the supplies, %d%% of the way, %d escorting", player, percent, near);
+		FormatEx(status, maxlen, g_bSqRace ? "%s carries them" : "%s carries them, %d%% there, %d escorting", player, percent, near);
 	}
 	else if (s_flSqSupplyDropped > 0.0)
 	{

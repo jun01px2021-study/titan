@@ -5,12 +5,14 @@ import {
 	COMMUNITY_GOAL_REWARD,
 	COMMUNITY_TOP_TEXT,
 } from "@hype/contracts/community-rewards";
+import { toldTask } from "@hype/contracts/law-bots";
 import {
 	ActivityModel,
 	COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID,
 	CommunityChallengeContributionModel,
 	CommunityChallengeModel,
 	CommunityChallengeWeekModel,
+	GameCommunityLawModel,
 	type mongoose,
 	ProfileModel,
 	StoreItemModel,
@@ -18,6 +20,7 @@ import {
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { filterOf } from "../game/challenges-contracts/law";
 import { recordFound } from "../inventory/found";
 import { grantItemToMany } from "../inventory/items";
 import {
@@ -63,8 +66,12 @@ async function toView(
 ): Promise<CommunityWeekView> {
 	// Accounts staff left out of the seasons hold no place here either.
 	const ranked = withoutExcluded(await seasonExcludedIds());
-	const [challenge, participants, top] = await Promise.all([
+	const [challenge, law, participants, top] = await Promise.all([
 		CommunityChallengeModel.findById(week.challengeId, { name: 1 }).lean(),
+		GameCommunityLawModel.findOne(
+			{ challengeId: week.challengeId },
+			{ filter: 1, module: 1 }
+		).lean(),
 		CommunityChallengeContributionModel.countDocuments({ weekId: week._id }),
 		CommunityChallengeContributionModel.find(
 			{ ...ranked, weekId: week._id },
@@ -75,8 +82,14 @@ async function toView(
 			.lean(),
 	]);
 	const users = await userViews(top.map((t) => t.userId));
+	// The name says who counts, as the game shows it (#1607).
+	const challengeName = toldTask({
+		filter: filterOf({ filter: law?.filter }),
+		module: law?.module ?? "",
+		text: challenge?.name ?? "Community goal",
+	});
 	return {
-		challengeName: challenge?.name ?? "Community goal",
+		challengeName,
 		completedAt: week.completedAt ? week.completedAt.toISOString() : null,
 		expiresAt: week.expiresAt.toISOString(),
 		goal: week.goal,

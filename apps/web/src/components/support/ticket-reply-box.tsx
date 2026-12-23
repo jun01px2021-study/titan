@@ -74,8 +74,8 @@ export function TicketReplyBox({
 						<AlertDialogTrigger
 							render={
 								<Button
+									busy={close.isPending}
 									className="mr-auto"
-									disabled={close.isPending}
 									variant="ghost"
 								/>
 							}
@@ -100,7 +100,8 @@ export function TicketReplyBox({
 				)}
 				{mode === "staff" ? (
 					<Button
-						disabled={empty || reply.isPending}
+						busy={reply.isPending}
+						disabled={empty}
 						onClick={() => reply.mutate({ close: true })}
 						variant="outline"
 					>
@@ -108,7 +109,8 @@ export function TicketReplyBox({
 					</Button>
 				) : null}
 				<Button
-					disabled={empty || reply.isPending}
+					busy={reply.isPending}
+					disabled={empty}
 					onClick={() => reply.mutate({})}
 				>
 					{reply.isPending ? "Posting…" : "Post reply"}

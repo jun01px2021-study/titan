@@ -5,6 +5,19 @@
  */
 import { z } from "zod";
 
+import {
+	PROFILE_INSIGHT_RANGES,
+	PROFILE_VIEW_SOURCES,
+} from "./profile-insight-limits";
+
+export {
+	PROFILE_INSIGHT_DAYS,
+	PROFILE_INSIGHT_RANGES,
+	PROFILE_VIEW_SOURCES,
+	type ProfileInsightRange,
+	type ProfileViewSource,
+} from "./profile-insight-limits";
+
 /** First day post views were counted (#790). */
 export const POST_VIEWS_SINCE = "2026-12-18";
 /**
@@ -13,19 +26,6 @@ export const POST_VIEWS_SINCE = "2026-12-18";
  */
 export const PROFILE_VIEWS_SINCE = "2026-12-23";
 
-/** Where a view of a post or a profile came from. */
-export const PROFILE_VIEW_SOURCES = [
-	"feed",
-	"profile",
-	"search",
-	"guild",
-	"discord",
-	"launcher",
-	"game",
-	"outside",
-	"other",
-] as const;
-export type ProfileViewSource = (typeof PROFILE_VIEW_SOURCES)[number];
 export const profileViewSourceSchema = z.enum(PROFILE_VIEW_SOURCES);
 
 const steamIdString = z.string().regex(/^\d{17}$/, "Invalid Steam ID");
@@ -48,13 +48,6 @@ export const profileLinkBodySchema = z.object({
 });
 
 export const countedResponseSchema = z.object({ counted: z.number().int() });
-
-export const PROFILE_INSIGHT_RANGES = ["7d", "30d", "90d", "all"] as const;
-export type ProfileInsightRange = (typeof PROFILE_INSIGHT_RANGES)[number];
-export const PROFILE_INSIGHT_DAYS: Record<
-	Exclude<ProfileInsightRange, "all">,
-	number
-> = { "7d": 7, "30d": 30, "90d": 90 };
 
 /** GET /api/social/insights */
 export const profileInsightsQuerySchema = z.object({

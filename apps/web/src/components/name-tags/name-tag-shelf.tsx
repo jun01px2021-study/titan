@@ -3,7 +3,7 @@
 // For a player with no name tag (#1525): the Shop's name tags with their
 // prices, right in the picker that asks for one.
 import { formatFlairCredits } from "@hype/contracts/flair-catalog";
-import { tagFromItem } from "@hype/contracts/name-tags";
+import { tagFromItem, tagPaint } from "@hype/contracts/name-tags";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
@@ -50,14 +50,14 @@ export function SaleTile({
 }) {
 	return (
 		<ChoiceTile
-			name={tagFromItem({ function: item.effect, name: item.name }).text}
+			name={tagFromItem({ ...item, function: item.effect }).text}
 			note={formatFlairCredits(item.salePrice)}
 			onClick={() => onOpen(item.id)}
 			quality={item.quality}
 		>
 			<ItemImg
 				alt={item.name}
-				color={item.effect}
+				color={tagPaint(item) ?? item.effect}
 				image={item.image}
 				preview={fromMarketItem(item)}
 				quality={item.quality}

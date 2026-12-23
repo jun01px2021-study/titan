@@ -2,7 +2,8 @@
 // TITAN_LIVETEST`; docs/game/LIVE-TESTS.md, titantf/titan#716 and #109).
 // scripts/game/live adds one RED bot per class, then runs `sm_titantest_skins`:
 //   - the skin tables are consistent: one class per skin, every free skin fits
-//     exactly one class, every class has skins to pick;
+//     exactly one class, a fitted one (#1591) all nine, every class has skins to
+//     pick, and every model animates;
 //   - on each class's bot, every skin the menu offers goes on at once through
 //     SkinApply_Refresh, the path a menu pick takes: a skin of the class's own
 //     skeleton is a wearable merged onto the hidden class model (no custom
@@ -10,7 +11,8 @@
 //     health and primary weapon stay the same. A clear takes it all off;
 //   - Golden (#1346) and Ice (#1487) on each class's bot are that class's statue
 //     models, merged onto the hidden class model like the others, with the hat
-//     covered (Golden) or tinted (Ice), and off again with the skin;
+//     and the weapon in the hands covered (Golden) or tinted (Ice), and off
+//     again with the skin;
 //   - on the Spy's bot (#109): while disguised the plain class model shows (no
 //     wearable, no custom model, not hidden), also when a skin is picked during
 //     the disguise; when it drops the skin is back. Cloaked: no wearable and
@@ -81,7 +83,15 @@ static void SkinLiveTest_Tables()
 		{
 			fits += Skin_Fits(g_sSkinFree[i], cls) ? 1 : 0;
 		}
-		TitanTest_Equal(fits, 1, "%s fits one class", g_sSkinFreeNames[i]);
+		bool fitted = SkinFitted_Kind(g_sSkinFree[i]) != -1;
+		TitanTest_Equal(fits, fitted ? 9 : 1, fitted ? "%s fits every class" : "%s fits one class", g_sSkinFreeNames[i]);
+	}
+	for (int i = 0; i < sizeof(g_sSkinFree) + sizeof(g_sSkinPlus); i++)
+	{
+		char model[SKIN_VALUE_MAX];
+		strcopy(model, sizeof(model), i < sizeof(g_sSkinFree) ? g_sSkinFree[i] : g_sSkinPlus[i - sizeof(g_sSkinFree)]);
+		SkinFitted_Resolve(model, sizeof(model), 1);
+		TitanTest_Check(Titan_ModelAnimates(model), "%s has animations", model);
 	}
 	for (int cls = 1; cls <= 9; cls++)
 	{
@@ -127,6 +137,7 @@ static void SkinLiveTest_Class(int client, int cls)
 			continue;
 		}
 		SkinLiveTest_Pick(client, model);
+		SkinFitted_Resolve(model, sizeof(model), cls);
 		bool merge = Skin_BonesMatch(model, cls);
 		SkinLiveTest_Shows(client, model, merge, "%s on %s", name, g_sClassNames[cls]);
 		TitanTest_Check(view_as<int>(TF2_GetPlayerClass(client)) == cls && IsPlayerAlive(client)
@@ -135,7 +146,7 @@ static void SkinLiveTest_Class(int client, int cls)
 		SkinLiveTest_Pick(client, "");
 		SkinLiveTest_Off(client, "%s off %s", name, g_sClassNames[cls]);
 	}
-	char shown[PLATFORM_MAX_PATH];
+	char shown[PLATFORM_MAX_PATH], weapon[128];
 	SkinStatue_TestHat(client);
 	for (int kind = 0; kind < sizeof(g_sStatueSkin); kind++)
 	{
@@ -145,9 +156,12 @@ static void SkinLiveTest_Class(int client, int cls)
 		int hats = 0;
 		int done = SkinCovers_Count(client, kind, hats);
 		TitanTest_Check(hats > 0 && done == hats, "%s on %s: %d of %d hats match", g_sStatueSkin[kind], g_sClassNames[cls], done, hats);
+		bool armed = SkinWeapons_Shows(client, kind, weapon, sizeof(weapon));
+		TitanTest_Check(armed, "%s on %s: weapon matches: %s", g_sStatueSkin[kind], g_sClassNames[cls], weapon);
 		SkinLiveTest_Pick(client, "");
 		SkinLiveTest_Off(client, "%s off %s", g_sStatueSkin[kind], g_sClassNames[cls]);
 		TitanTest_Check(SkinCovers_Clean(client), "%s off %s: the hats look normal", g_sStatueSkin[kind], g_sClassNames[cls]);
+		TitanTest_Check(SkinWeapons_Clean(client), "%s off %s: the weapons look normal", g_sStatueSkin[kind], g_sClassNames[cls]);
 	}
 }
 

@@ -70,7 +70,7 @@ export function ChatBubbleMark({
 }
 
 /** Head and shoulders of a player in the team's colour: a stand-in, not a class. */
-function Bust({ team }: { team: ChatTeam }) {
+export function Bust({ team }: { team: ChatTeam }) {
 	const color = `#${teamColor(team)}`;
 	return (
 		<svg

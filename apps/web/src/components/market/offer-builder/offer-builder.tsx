@@ -71,7 +71,7 @@ export function OfferBuilder({
 				if (onSent) {
 					onSent();
 				} else {
-					router.push("/trading?view=sent");
+					router.push("/trading/sent");
 				}
 			},
 			success: () => "The trade offer was successfully sent.",

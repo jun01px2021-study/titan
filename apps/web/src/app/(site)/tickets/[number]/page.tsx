@@ -1,6 +1,8 @@
+import type { BanAppealResponse } from "@hype/contracts/ban-appeal";
 import type { TicketThread } from "@hype/contracts/support";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { banAppealHref } from "@/components/core/ban-appeal-status";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
@@ -31,6 +33,13 @@ export default async function TicketPage({
 	}
 	const res = await load<TicketThread>(`/api/support/tickets/${n}`);
 	if (!res.ok && res.status === 404) {
+		// Ban appeals were tickets before #1629: an old link opens the appeal.
+		const own = await load<BanAppealResponse>("/api/core/bans/appeal", {
+			number: n,
+		});
+		if (own.ok && own.data.appeal?.number === n) {
+			redirect(banAppealHref(n));
+		}
 		notFound();
 	}
 	return (

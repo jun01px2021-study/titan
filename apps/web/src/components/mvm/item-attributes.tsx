@@ -11,9 +11,10 @@ import { useState } from "react";
 import { type ItemAttributes, newId } from "@/lib/mvm/mission";
 
 import { AttributeRows } from "./attribute-rows";
-import { TOUCH_ICON, TOUCH_ROW } from "./fields";
 import { AttributeItemDialog } from "./item-pick";
 import { ItemPicture, itemKey, useItemLook } from "./item-picture";
+import { FieldLabel } from "./options/field-label";
+import { TOUCH_ICON, TOUCH_ROW } from "./touch";
 
 function ItemTitle({ cls, name }: { cls: TfClass | null; name: string }) {
 	const look = useItemLook(name, cls);
@@ -22,6 +23,25 @@ function ItemTitle({ cls, name }: { cls: TfClass | null; name: string }) {
 			<ItemPicture cls={cls} name={name} />
 			<span className="truncate font-medium text-sm">{look.name}</span>
 		</span>
+	);
+}
+
+/** Offers something the robot carries, by its picture. */
+function ChangeButton({
+	cls,
+	name,
+	onClick,
+}: {
+	cls: TfClass | null;
+	name: string;
+	onClick: () => void;
+}) {
+	const look = useItemLook(name, cls);
+	return (
+		<Button className="h-11 max-w-full" onClick={onClick} variant="outline">
+			<ItemPicture className="bg-transparent" cls={cls} name={name} />
+			<span className="truncate">Change {look.name}</span>
+		</Button>
 	);
 }
 
@@ -46,8 +66,12 @@ export function ItemAttributesField({
 		onChange([...entries, { attributes: [], id: newId(), item }]);
 	return (
 		<fieldset className="grid min-w-0 gap-2">
-			<legend className="mb-2 font-medium text-sm leading-none">
-				Changed weapons
+			<legend className="mb-2">
+				<FieldLabel
+					group="damage"
+					hint="A weapon or hat with attributes of its own: more damage, a bigger clip, another look."
+					label="Changed weapons"
+				/>
 			</legend>
 			{entries.map((entry) => (
 				<div className="grid gap-3 rounded-lg bg-tint p-2.5" key={entry.id}>
@@ -66,6 +90,7 @@ export function ItemAttributesField({
 						</Button>
 					</div>
 					<AttributeRows
+						group="attributes"
 						label="Attributes"
 						onChange={(attributes) =>
 							onChange(
@@ -80,15 +105,12 @@ export function ItemAttributesField({
 			))}
 			<div className="flex flex-wrap items-center gap-1">
 				{offered.map((item) => (
-					<Button
-						className="h-11 max-w-full"
+					<ChangeButton
+						cls={cls}
 						key={item}
+						name={item}
 						onClick={() => add(item)}
-						variant="outline"
-					>
-						<ItemPicture className="bg-transparent" cls={cls} name={item} />
-						<span className="truncate">Change {item}</span>
-					</Button>
+					/>
 				))}
 				<Button
 					className={TOUCH_ROW}

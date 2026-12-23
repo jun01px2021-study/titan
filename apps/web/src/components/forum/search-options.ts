@@ -5,6 +5,8 @@ import {
 	type ForumSearchSort,
 } from "@hype/contracts/forum";
 
+import { feedHref } from "@/config/forum-pages";
+
 export const SEARCH_SORT_LABELS: Record<ForumSearchSort, string> = {
 	newest: "Newest",
 	relevance: "Best match",
@@ -97,13 +99,12 @@ export function searchHref(
 	category: string | null,
 	{ date, sort }: SearchFilters
 ): string {
-	const base = category ? `/forum/category/${category}` : "/forum";
-	const params = new URLSearchParams({ feed: "search", q });
+	const params = new URLSearchParams({ q });
 	if (sort !== "relevance") {
 		params.set("sort", sort);
 	}
 	if (date !== "any") {
 		params.set("date", date);
 	}
-	return `${base}?${params.toString()}`;
+	return `${feedHref("search", category)}?${params.toString()}`;
 }

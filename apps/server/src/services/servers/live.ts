@@ -66,6 +66,8 @@ export type PingDoc = LiveRow;
 
 export interface LivePlayer {
 	avatar: string;
+	/** AFK in the game right now (#200). Absent when not. */
+	away?: boolean;
 	className: string;
 	country: string | null;
 	level: number;
@@ -136,6 +138,8 @@ export interface ServerView {
 		pingId: string;
 		players: number;
 		pluginVersion: string;
+		/** Last free slots kept for Titan+ and staff (#1479). */
+		reserved?: number;
 		seeding: boolean;
 		slots: number;
 		smVersion: string;
@@ -192,6 +196,7 @@ async function loadPlayers(pings: PingDoc[], now = Date.now()) {
 		const list = out.get(row.pingId) ?? [];
 		list.push({
 			avatar: p.avatar ?? "",
+			...(row.afk ? { away: true } : {}),
 			className: HEARTBEAT_TF2_CLASSES[row.class ?? 0] ?? "scout",
 			country: countryCodeOf(p.country),
 			...levelTag(p),
@@ -270,6 +275,7 @@ function toView(
 					pingId: String(ping._id),
 					players: ping.players,
 					pluginVersion: ping.pluginVersion,
+					reserved: ping.reserved,
 					seeding: isSeeding(ping.map, ping.players),
 					slots: ping.slots,
 					smVersion: ping.smVersion,

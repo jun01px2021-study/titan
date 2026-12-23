@@ -11,6 +11,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
+import { Spinner } from "@hype/ui/components/spinner";
 import { useMutation } from "@tanstack/react-query";
 import { CreditCardIcon, KeyRoundIcon } from "lucide-react";
 import Link from "next/link";
@@ -25,34 +26,58 @@ import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
+import { cardPrice } from "./format";
 import { useInvalidateCommerce } from "./hooks";
 import { KEY_PLANS } from "./plus-perks";
-import { startCheckout } from "./polar-checkout";
+import { useCheckout } from "./polar-checkout";
+import type { CardPlan } from "./types";
 import { toastError } from "./use-api-error";
 
-export function SubscribeCard({ available }: { available: boolean }) {
+export function SubscribeCard({
+	available,
+	plan,
+}: {
+	available: boolean;
+	/** Missing when Polar did not tell the price: the payment page shows it. */
+	plan?: CardPlan | null;
+}) {
 	const { data: me } = useMe();
 	// Card payments are 18+: hidden for a player who said they are under 18.
 	const minor = useIsMinor();
+	const checkout = useCheckout();
 	return (
 		<Card size="sm">
 			<CardHeader>
 				<CardTitle>Subscribe with card</CardTitle>
 				<CardDescription>
-					Monthly subscription through our payment partner. Titan+ is applied to
-					your account automatically as soon as the payment clears. No Steam ID
-					in payment notes needed anymore. Manage or cancel any time from
-					Billing.
+					A monthly subscription for perks in game and on the website. Titan+ is
+					on as soon as the payment clears.
 				</CardDescription>
 			</CardHeader>
+			<CardContent className="space-y-2">
+				<p className="font-semibold text-lg tabular-nums">
+					{plan ? cardPrice(plan) : "Paid every month"}
+				</p>
+				<ul className="list-disc space-y-1 pl-4 text-muted-foreground text-sm">
+					<li>
+						It renews every month until you cancel. You see the full price, with
+						any tax, before you pay.
+					</li>
+					<li>
+						Cancel any time in Billing with Manage or cancel. You keep Titan+
+						until the end of the month you paid for.
+					</li>
+				</ul>
+			</CardContent>
 			<CardFooter className="gap-2">
 				{me && !minor ? (
 					<Button
+						busy={checkout.pending}
 						disabled={!available}
-						onClick={() => startCheckout("titan-plus")}
+						onClick={() => checkout.start("titan-plus")}
 						variant="plus"
 					>
-						<CreditCardIcon />
+						{checkout.pending ? <Spinner /> : <CreditCardIcon />}
 						{available ? "Subscribe" : "Unavailable right now"}
 					</Button>
 				) : null}
@@ -130,7 +155,7 @@ export function KeysCard({ tradeUrl }: { tradeUrl: string | null }) {
 			<CardFooter>
 				<Button
 					nativeButton={false}
-					render={<Link href="/bank?tab=trade&want=plus" />}
+					render={<Link href="/bank/trade?want=plus" />}
 				>
 					<KeyRoundIcon />
 					Pay with keys
@@ -190,7 +215,8 @@ export function TrialCard({
 				</Button>
 				{me ? (
 					<Button
-						disabled={claimed || claim.isPending}
+						busy={claim.isPending}
+						disabled={claimed}
 						onClick={(e) => {
 							claimButton.current = e.currentTarget;
 							claim.mutate();

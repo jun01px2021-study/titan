@@ -16,8 +16,8 @@ export function LinkDiscordButton() {
 	useLinkErrorToast();
 	return (
 		<Button
+			busy={link.isPending}
 			className="mt-1"
-			disabled={link.isPending}
 			onClick={() => link.mutate()}
 			size="sm"
 			type="button"

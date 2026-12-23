@@ -4,17 +4,17 @@ import type { HelpPackArticle } from "./types";
 export const plusArticles: HelpPackArticle[] = [
 	{
 		category: "plus",
-		content: `Open [Billing](/billing) and press **Manage subscription**. It opens Polar's customer portal, where you can cancel your card subscription.
+		content: `Open [Billing](/billing) and press **Manage or cancel**. It opens Polar's customer portal, where you can cancel your card subscription.
 
 ## Cancelling
 
 1. Go to [Billing](/billing).
-2. Press **Manage subscription**.
+2. Press **Manage or cancel**.
 3. Cancel the subscription in Polar's portal.
 
 After you cancel, you keep Titan+ until the end of the period you already paid for. It does not renew after that.
 
-If you do not see **Manage subscription**, you have no card payments on your account. The button then reads **Get Titan+** instead.
+If you do not see **Manage or cancel**, no card subscription is running on your account. The button then reads **Card receipts** if you have paid by card before, or **Get Titan+** if you have not.
 
 ## Titan+ that does not renew
 
@@ -41,7 +41,7 @@ Related: [Terms](/terms), [What is Titan+?](/help/article/19). Need help? Open a
 		featured: false,
 		legacy: false,
 		number: 146,
-		revised: "2026-12-12T14:40:00.000Z",
+		revised: "2026-12-23T05:00:00.000Z",
 		slug: "plus-manage-cancel-subscription",
 		title: "How do I manage or cancel my Titan+ subscription?",
 	},
@@ -58,7 +58,7 @@ Related: [Terms](/terms), [What is Titan+?](/help/article/19). Need help? Open a
 
 ## If you only want to stop paying
 
-You do not need a refund to stop a card subscription. Cancel it with **Manage subscription** on the [Billing](/billing) page. You keep Titan+ until the end of the period you already paid for.
+You do not need a refund to stop a card subscription. Cancel it with **Manage or cancel** on the [Billing](/billing) page. You keep Titan+ until the end of the period you already paid for.
 
 ## Titan+ paid with TF2 keys
 
@@ -73,13 +73,13 @@ Related: [Terms](/terms), [Billing](/billing), [What is Titan+?](/help/article/1
 		featured: false,
 		legacy: true,
 		number: 20,
-		revised: "2026-12-12T14:40:00.000Z",
+		revised: "2026-12-23T05:00:00.000Z",
 		slug: "plus-refunds",
 		title: "Can I refund Titan+?",
 	},
 	{
 		category: "plus",
-		content: `Open **Your perks** on the [Titan+](/plus?tab=perks) page (the same settings are in the **Site** part of your [Loadout](/loadout?tab=site#plus)), change what you want and press **Save profile** or **Save in-game look** on that card. The profile ones are also under **Titan+ profile** in [Settings](/settings/general). You need an active Titan+ membership.
+		content: `Open **Your perks** on the [Titan+](/plus/perks) page (the same settings are in the **Site** part of your [Loadout](/loadout/site#plus)), change what you want and press **Save profile** or **Save in-game look** on that card. The profile ones are also under **Titan+ profile** in [Settings](/settings/general). You need an active Titan+ membership.
 
 ## Profile
 
@@ -139,7 +139,7 @@ If you do not have Titan+, these commands reply "You must be a Titan Plus subscr
 
 ## On the site
 
-1. Open **Your perks** on the [Titan+](/plus?tab=perks) page.
+1. Open **Your perks** on the [Titan+](/plus/perks) page.
 2. In the **In-game** card, fill in **Custom title** (up to 32 characters) and **Custom title colour**.
 3. Press **Save in-game look**.
 
@@ -168,12 +168,14 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 ### In game
 
 - Exclusive pink tag and a **Titan+** status on the HUD
+- Reserved slots: the last free slots of every server are kept for Titan+ members and staff, so you can join when it is full for everyone else
 - +1 gem on every gem drop
 - Custom tag with \`!tag\` and \`!tcolor\`
 - Target HUD colour with \`!hudcolor\`
 - Trails+ with \`!ctrail\` and \`!ctc\`
+- Up to 8 Daily contracts at once instead of 5. If your Titan+ ends, you keep the ones you have
 - Player skins (\`!skins\`), lost trails (\`!lt\`) and respawn effects (\`!re\`)
-- 95 Titan+ pets with \`!pets\`. Another 40 pets are free for everyone. The **Pets** tab on the [Titan+](/plus) page lists both
+- 116 Titan+ pets with \`!pets\`. Another 43 pets are free for everyone. The **Pets** tab on the [Titan+](/plus) page lists both
 - Fake item messages with \`/fakeitem\`
 
 ### On the site
@@ -188,7 +190,7 @@ The [Titan+](/plus) page shows every option.
 
 | Way | What you get |
 | --- | --- |
-| **Keys**: TF2 keys sent by Steam trade offer, on [Pay by trade](/bank?tab=trade&want=plus) in the Bank | 1 key = 1 month, 3 keys = 3 months, 10 keys = 12 months |
+| **Keys**: TF2 keys sent by Steam trade offer, on [Pay by trade](/bank/trade?want=plus) in the Bank | 1 key = 1 month, 3 keys = 3 months, 10 keys = 12 months |
 | **Free trial** for members of the [Titan Steam group](https://steamcommunity.com/groups/titantf) | 7 days, once per account. Your Steam profile must be public. |
 | **Gift pass** from the [Gifts](/gifts) shop, paid in gems | 1 month when used from the inventory |
 | **Card** subscription through our payment partner, Polar | Monthly, renews until you cancel |
@@ -204,7 +206,7 @@ Related: [Titan+ docs](https://titan.tf/docs/economy/titan-plus), [Can I refund 
 		featured: true,
 		legacy: true,
 		number: 19,
-		revised: "2026-12-22T18:13:00.000Z",
+		revised: "2026-12-23T07:40:00.000Z",
 		slug: "plus-what-is-titan-plus",
 		title: "What is Titan+?",
 	},

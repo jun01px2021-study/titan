@@ -77,6 +77,7 @@ export function Tf2ItemTile({
 			{picture && name && icon ? (
 				<ItemHover
 					item={{
+						itemId: null,
 						name,
 						tf2: {
 							icon,

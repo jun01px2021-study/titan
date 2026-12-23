@@ -253,7 +253,7 @@ function FeedForm({
 				<Button onClick={onClose} type="button" variant="outline">
 					Cancel
 				</Button>
-				<Button disabled={save.isPending} type="submit">
+				<Button busy={save.isPending} type="submit">
 					{feed ? "Save changes" : "Add feed"}
 				</Button>
 			</DialogFooter>

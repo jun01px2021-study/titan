@@ -51,7 +51,15 @@ export default async function TicketsPage({
 						<PlusIcon /> New ticket
 					</Link>
 				}
-				description="Open tickets first, newest first."
+				description={
+					<>
+						Open tickets first, newest first. Ban appeals are on{" "}
+						<Link className="underline" href="/banned">
+							their own page
+						</Link>
+						.
+					</>
+				}
 				title="Support Tickets"
 			/>
 			{res.ok ? null : (

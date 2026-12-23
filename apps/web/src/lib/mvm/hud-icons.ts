@@ -2,6 +2,7 @@
 // takes, for the classes they show.
 
 import type { BotClass } from "./mission";
+import { CLASS_IDS, type RobotFace } from "./robots";
 
 const ICONS: Readonly<Record<BotClass, readonly string[]>> = {
 	Demoman: [
@@ -43,6 +44,42 @@ const ICONS: Readonly<Record<BotClass, readonly string[]>> = {
 /** The icons of a class; every icon while the class is not known. */
 export const hudIcons = (botClass: BotClass | null): readonly string[] =>
 	botClass ? ICONS[botClass] : Object.values(ICONS).flat();
+
+const CLASS_OF: ReadonlyMap<string, BotClass> = new Map(
+	(Object.keys(ICONS) as BotClass[]).flatMap((botClass) =>
+		ICONS[botClass].map((icon) => [icon, botClass] as const)
+	)
+);
+
+/** The class an icon that is not TF2's own names first. */
+const CLASS_STARTS: readonly (readonly [string, BotClass])[] = [
+	["demo", "Demoman"],
+	["engineer", "Engineer"],
+	["heavy", "Heavyweapons"],
+	["medic", "Medic"],
+	["pyro", "Pyro"],
+	["scout", "Scout"],
+	["sniper", "Sniper"],
+	["soldier", "Soldier"],
+	["spy", "Spy"],
+];
+
+const classNamed = (icon: string) =>
+	CLASS_STARTS.find(([start]) => icon.startsWith(start))?.[1];
+
+/** The robot an icon shows, as far as its name says. */
+export function hudIconFace(icon: string): Pick<RobotFace, "giant" | "look"> {
+	const name = icon.toLowerCase();
+	if (name.startsWith("sentry_buster")) {
+		return { giant: true, look: "buster" };
+	}
+	const botClass = CLASS_OF.get(name) ?? classNamed(name);
+	const other = name.startsWith("tank") ? "tank" : "unknown";
+	return {
+		giant: name.includes("giant"),
+		look: botClass ? CLASS_IDS[botClass] : other,
+	};
+}
 
 /** "soldier_giant" to "Soldier giant". */
 export function hudIconLabel(icon: string): string {

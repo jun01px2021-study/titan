@@ -1,9 +1,9 @@
 // titan-mvm: the full refund of a player's upgrades for a class change in place (titantf/titan#1327).
 // Used by autoupgrade.sp.
 //
-// TF2 gives nothing back on a class change: the old class keeps its upgrades and gets them again when
-// the player returns to it. The Change Class item (titan-consumables, classswap.sp) refunds them instead,
-// also for players who have auto-upgrade off, through this native:
+// The Change Class item (titan-consumables, classswap.sp) refunds everything before it changes the class,
+// also for players who have auto-upgrade off, through this native. A class change in the class menu gives
+// back only what the old class's upgrades cost (autoupgrade-lost.sp).
 //
 //   native int TitanMvm_RefundUpgrades(int client);   // the cash given back, -1 when nothing was done
 //
@@ -12,14 +12,18 @@
 // wave, and the cash becomes the mission's starting cash plus what the team collected minus what is still
 // spent (canteens, buybacks). So a second refund gives nothing, and changing back and forth gains nothing.
 // Fast mode's bonus is not in the game's count, so it is added. Nobody ends with less than they had.
+// Upgrades on a robot, Legend or Titan loadout weapon go too: their plugins give a new one (#1349, #1647).
 //
 // Log line (grep "autoupgrade:"):
 //   autoupgrade: <steamid> <class> refund cash=<before> after=<after> refund=<n>
+
+#include "autoupgrade-lost.sp"
 
 /** From AutoUpgrade_MarkOptional (AskPluginLoad2). */
 void AutoRefund_CreateNative()
 {
 	CreateNative("TitanMvm_RefundUpgrades", Native_RefundUpgrades);
+	AutoCarry_CreateNative();
 }
 
 public any Native_RefundUpgrades(Handle plugin, int numParams)
@@ -33,8 +37,9 @@ public any Native_RefundUpgrades(Handle plugin, int numParams)
 	int before = AutoUpgrade_Cash(client);
 	SetVariantString("self.GrantOrRemoveAllUpgrades(true, true)");
 	AcceptEntityInput(client, "RunScriptCode", client, client); // runs now, in this frame
+	AutoCarry_Refunded(client);
 	int given = AutoUpgrade_Cash(client);
-	int after = given + Fast_BonusIn(client);
+	int after = Cash_Sum(given, Fast_BonusIn(client));
 	if (after < before)
 	{
 		after = before;

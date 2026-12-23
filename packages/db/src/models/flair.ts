@@ -13,7 +13,8 @@ import { defineModel } from "../lib/model";
  * default, so a player who never equipped anything has no `flair` at all.
  * Only `apps/server/src/services/flair` writes it, after an ownership check.
  * `badgeYear` is the year on a worn Titan 2 Legacy medal, copied from the
- * legacy roster by that same equip.
+ * legacy roster by that same equip. `theme` is a whole profile look (#1616)
+ * and `themeOver` the kinds whose own piece shows on top of it.
  */
 export const flairLoadoutSchema = new Schema(
 	{
@@ -26,6 +27,8 @@ export const flairLoadoutSchema = new Schema(
 		hat: { type: String },
 		nameStyle: { type: String },
 		nameplate: { type: String },
+		theme: { type: String },
+		themeOver: { default: undefined, type: [String] },
 	},
 	{ _id: false }
 );

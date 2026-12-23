@@ -118,12 +118,10 @@ export function FarmFriendsSheet({
 										? `Water ${friend.name}'s ${friend.crop.name}`
 										: undefined
 								}
+								busy={pendingId !== null}
 								className="tf-sheet-button shrink-0"
 								disabled={
-									!friend.crop ||
-									friend.watered ||
-									Boolean(friend.lockedLabel) ||
-									pendingId !== null
+									!friend.crop || friend.watered || Boolean(friend.lockedLabel)
 								}
 								onClick={() => onWater(friend.id)}
 								size="sm"
@@ -204,8 +202,9 @@ export function FarmDailySheet({
 			</div>
 			<div className="px-5 pt-1 pb-5">
 				<Button
+					busy={pending}
 					className="tf-sheet-button h-10 w-full text-base"
-					disabled={checkedIn || pending}
+					disabled={checkedIn}
 					onClick={onCheckIn}
 				>
 					{checkedIn ? "Checked in today" : "Check in"}

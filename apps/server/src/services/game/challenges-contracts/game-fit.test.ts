@@ -23,6 +23,14 @@ describe("serverModes", () => {
 		]);
 	});
 
+	test("on a known map it runs one of the two sides (#1626)", () => {
+		const on = (map: string) => serverModes(["mvm"], map).map((m) => m.name);
+		expect(on("mvm_decoy")).toEqual(["Machine Attacks", "MvM"]);
+		expect(on("koth_viaduct")).toEqual(["Attack on Teufort"]);
+		// Other servers keep their mode on every map.
+		expect(serverModes(["Jailbreak"], "mvm_decoy")).toHaveLength(1);
+	});
+
 	test("a tag naming a mode is that mode; other tags name none", () => {
 		expect(names(["Jailbreak", "new"])).toEqual(["Jailbreak"]);
 		expect(names(["x1000"])).toEqual(["x1000"]);
@@ -180,6 +188,29 @@ describe("keepForServer", () => {
 	test("a task for the map being played comes first", () => {
 		expect(kept("mvm_ma_ep12b2_3_v3")).toContain(maGiants.id);
 		expect(kept("mvm_mission70")[0]).toBe("a mission 70");
+	});
+
+	test("Attack on Teufort tasks give way on MvM maps and lead on theirs (#1626)", () => {
+		const aot = Array.from({ length: 60 }, (_, i) =>
+			task(`b aot ${i}`, {
+				gamemodes: { any: ["*attack on teufort"] },
+				self: { classes: ["heavy"] },
+				v: 1,
+			})
+		);
+		const mvm = Array.from({ length: 60 }, (_, i) =>
+			task(`a mvm ${i}`, { gamemodes: { any: ["MvM"] }, v: 1 })
+		);
+		const keptOn = (map: string) =>
+			keepForServer(
+				[...mvm, ...aot],
+				new Map(),
+				{ map, tags: ["mvm"] },
+				byName,
+				60
+			);
+		expect(keptOn("koth_viaduct").every((r) => aot.includes(r))).toBe(true);
+		expect(keptOn("mvm_decoy").every((r) => mvm.includes(r))).toBe(true);
 	});
 
 	test("with no map known the order is the mode order", () => {

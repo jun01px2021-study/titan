@@ -42,6 +42,8 @@ export const FOUND_SEEN_MAX_IDS = FOUND_LIST_LIMIT;
 
 /** One item waiting to be seen (`GET /api/inventory/found`). */
 export interface FoundItem {
+	/** The item itself, for its preview card. Null for flair. */
+	catalogId?: string | null;
 	/** The item's own colour (legacy item_function), for drawn titles and dyes. */
 	color?: string | null;
 	/** Who sent it, for gifts. */

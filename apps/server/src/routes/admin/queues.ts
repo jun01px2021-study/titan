@@ -15,17 +15,24 @@ import { z } from "zod";
 
 import { type AppEnv, currentUser, requireRole } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
+import { countWaitingAppeals } from "../../services/admin/ban-appeals";
 import { countMyOpenReviews } from "../../services/admin/ban-review-views";
 import { countPendingSubmissions } from "../../services/gallery/submissions-admin";
+import { countWaitingMissions } from "../../services/servers/mission-submissions/admin";
 import { bugCategories } from "../../services/support/bug-reports";
-import { SECTION_CATEGORIES } from "../../services/support/categories";
+import {
+	BAN_APPEAL_CATEGORY,
+	SECTION_CATEGORIES,
+} from "../../services/support/categories";
 
 const queuesSchema = z.object({
+	banAppeals: z.number().int(),
 	banReviews: z.number().int(),
 	events: z.number().int(),
 	gallerySubmissions: z.number().int().nullable(),
 	helpArticles: z.number().int(),
 	mapRequests: z.number().int(),
+	missionSubmissions: z.number().int(),
 	tickets: z.number().int(),
 });
 
@@ -35,13 +42,16 @@ const queuesSchema = z.object({
  */
 export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 	const [
+		banAppeals,
 		banReviews,
 		events,
 		gallerySubmissions,
 		helpArticles,
 		mapRequests,
+		missionSubmissions,
 		tickets,
 	] = await Promise.all([
+		countWaitingAppeals(),
 		countMyOpenReviews(viewerId),
 		EventModel.countDocuments({
 			deleted: false,
@@ -51,18 +61,23 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		countPendingSubmissions(),
 		HelpArticleModel.countDocuments({ status: "pending" }),
 		MapRequestModel.countDocuments({ status: "open" }),
+		countWaitingMissions(),
 		SupportTicketModel.countDocuments({
-			// Records with their own section are no tickets to answer (#1363).
-			category: { $nin: [...SECTION_CATEGORIES, ...bugCategories()] },
+			// Records with their own section are no tickets to answer (#1363, #1629).
+			category: {
+				$nin: [...SECTION_CATEGORIES, ...bugCategories(), BAN_APPEAL_CATEGORY],
+			},
 			status: { $in: [TICKET_STATUS.open, TICKET_STATUS.userReply] },
 		}),
 	]);
 	return {
+		banAppeals,
 		banReviews,
 		events,
 		gallerySubmissions,
 		helpArticles,
 		mapRequests,
+		missionSubmissions,
 		tickets,
 	};
 }

@@ -4,6 +4,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
+import { RememberedReset } from "@/components/site/remembered-list";
+
 import type { EventItem } from "./types";
 
 /** At most this many type chips; the rest of the tags stay on the cards. */
@@ -130,6 +132,7 @@ export function EventFilters({
 					))}
 				</>
 			) : null}
+			<RememberedReset className="shrink-0" />
 		</div>
 	);
 }

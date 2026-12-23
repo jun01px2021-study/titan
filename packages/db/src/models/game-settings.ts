@@ -6,6 +6,7 @@ import { Schema } from "mongoose";
 
 export const gameSettingsSchema = new Schema(
 	{
+		afkServerOffer: { type: Boolean }, // (new) a busier server is offered to an AFK player, on unless turned off (#181)
 		autoConvert: { default: false, type: Boolean }, // autoconvert
 		botChat: { default: true, type: Boolean }, // botchat
 		challengeNotifications: { default: true, type: Boolean }, // challengenotifications
@@ -65,8 +66,10 @@ export const gameSettingsSchema = new Schema(
 		roundNotifications: { default: true, type: Boolean }, // roundnotifications
 		saySounds: { type: Boolean }, // (new) say sounds heard, on unless turned off
 		saySoundsChat: { type: Boolean }, // (new) say sound messages in chat, on unless turned off
+		seasonalMusic: { type: Boolean }, // (new) TF2's holiday music in spawn rooms, on unless turned off (#162)
 		shortChatPrefix: { default: false, type: Boolean }, // shortchatprefix
 		sidePanel: { type: Number }, // (new) side panel: 0 manual, 1 auto; no default here, so only a choice is stored (#1419)
+		skinWeapons: { type: Boolean }, // (new) Golden and Ice skins cover weapons, on unless turned off (#1549)
 		snow: { default: true, type: Boolean }, // snow
 		spectators: { default: 1, type: Number }, // spectators
 		sprayRulesSeen: { type: Boolean }, // (new) accepted the spray rules in game; no row in the list
@@ -78,6 +81,7 @@ export const gameSettingsSchema = new Schema(
 		targetHudSpawn: { default: true, type: Boolean }, // targethudspawn
 		thirdPerson: { default: false, type: Boolean }, // thirdperson
 		tips: { default: true, type: Boolean }, // tips
+		tradeAds: { type: Boolean }, // (new) Titan+ trade ads in chat, on unless turned off
 		unreadNotifications: { default: true, type: Boolean }, // unreadnotifications
 		voiceChat: { default: true, type: Boolean }, // (new) teammates' voice commands in chat
 		volume: { default: 100, max: 100, min: 0, type: Number }, // volume (legacy DECIMAL 0.0–1.0 → integer percent 0–100)

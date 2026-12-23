@@ -1,5 +1,6 @@
 // Response shapes of the social API (apps/server/src/routes/social/*).
 import type { AdminBadge } from "@hype/contracts/admin-xp";
+import type { FeaturedItem } from "@hype/contracts/featured-items";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { PostGuild } from "@hype/contracts/guild-social";
 import type { GuildTagRef } from "@hype/contracts/guilds";
@@ -96,6 +97,10 @@ export interface FeedPost {
 	deleted: number;
 	editedAt: string | null;
 	event: SystemEvent | null;
+	/** Folded for this viewer after reports (#201); guestbook posts only. */
+	fold?: CommentFold;
+	/** The player whose guestbook it is written in (#1552). */
+	guestbook?: Pick<AuthorSummary, "name" | "steamId"> | null;
 	/** Written on a guild's page; `only`: for its members alone. */
 	guild?: PostGuild | null;
 	/** Pinned to the top of the home feed by staff (#811). */
@@ -303,7 +308,14 @@ export interface ItemCard {
 }
 
 export type Presence =
-	| { state: "playing"; server: string; country: string; serverIp: string }
+	| {
+			/** AFK in the game right now (#200). Absent when not. */
+			away?: boolean;
+			country: string;
+			server: string;
+			serverIp: string;
+			state: "playing";
+	  }
 	| { state: "online"; lastSeenWebAt: string; serverIp: string }
 	| {
 			state: "offline";
@@ -359,7 +371,7 @@ export interface ProfileView extends ProfileBirthday {
 	enlisted: { at: string | null; generation: 1 | 2 };
 	/** The header's badges the player picked, in order; empty: automatic. */
 	featuredBadges?: string[];
-	featuredItems: ItemCard[];
+	featuredItems: FeaturedItem[];
 	/** Guild tag chip; optional so older API answers still type-check. */
 	guild?: GuildTagRef | null;
 	isOwner: boolean;
@@ -384,6 +396,8 @@ export interface ProfileView extends ProfileBirthday {
 			total: number;
 		} | null;
 	};
+	/** The player's order of the left column's sections; empty: the default. */
+	sectionOrder?: string[];
 	stats: {
 		/** Contracts completed: finished contract runs plus the legacy quests (#1331). */
 		contractsCompleted: number;
@@ -425,16 +439,6 @@ export interface PrivateProfile {
 	isPrivate: true;
 	user: AuthorSummary;
 	viewable: false;
-}
-
-export interface WallComment {
-	author: AuthorSummary;
-	canDelete: boolean;
-	createdAt: string;
-	/** Folded for this viewer after reports (#201); absent: it shows. */
-	fold?: CommentFold;
-	html: string;
-	id: string;
 }
 
 export interface ProfileDirectory {

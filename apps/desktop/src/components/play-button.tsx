@@ -8,6 +8,7 @@ import { ChevronUpIcon, SquareIcon, ZapIcon } from "lucide-react";
 import { useState } from "react";
 
 import { usePlay } from "../lib/game-run";
+import { idleDoubt } from "../lib/idle-mode";
 import { useIdleServerName } from "../lib/use-idle-mode";
 import { Dot } from "./page";
 import { PlayMenu } from "./play-menu";
@@ -22,6 +23,14 @@ function words(play: ReturnType<typeof usePlay>, server: string | null) {
 			line: "Starting…",
 			tip: "Idle mode is starting",
 			title: "Idle mode",
+		};
+	}
+	const doubt = idleDoubt(idle, play.canStop);
+	if (doubt) {
+		return {
+			line: doubt.label,
+			tip: doubt.note,
+			title: stopping ? "Closing" : "Idle mode",
 		};
 	}
 	if (idle) {
@@ -72,6 +81,15 @@ function StopButton({
 	);
 }
 
+/** The dot's colour on the lightning. */
+const DOT = {
+	none: "bg-brand",
+	noServer: "bg-warning",
+	running: "bg-success",
+	starting: "bg-warning",
+	unknown: "bg-warning",
+} as const;
+
 /** The lightning, with a dot on it while TF2 runs. */
 function Lightning({
 	play,
@@ -99,7 +117,7 @@ function Lightning({
 					aria-hidden="true"
 					className={cn(
 						"absolute top-0 right-0 size-2.5 rounded-full",
-						play.idle ? "bg-success" : "bg-brand",
+						DOT[play.idle ?? "none"],
 						!play.stopping && "motion-safe:animate-pulse"
 					)}
 				/>

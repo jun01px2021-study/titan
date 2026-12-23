@@ -9,9 +9,6 @@ export const FORUM_KEY = ["admin", "forum"] as const;
 export const FORUM_STAFF_API = "/api/forum/staff";
 export const PAGE_SIZE = 25;
 
-export const FORUM_VIEWS = ["threads", "replies", "categories"] as const;
-export type ForumView = (typeof FORUM_VIEWS)[number];
-
 /**
  * Filters in the address bar. `state` and `sort` are empty for the default of
  * the view (threads: all that are not removed, last activity first; replies:
@@ -26,11 +23,7 @@ export const FORUM_FILTERS = {
 	sort: "",
 	state: "",
 	thread: "",
-	view: "threads",
 };
-
-export const viewOf = (value: string): ForumView =>
-	FORUM_VIEWS.find((v) => v === value) ?? "threads";
 
 /** Most categories a thread can carry (the thread form's limit; the server enforces it). */
 export const MAX_THREAD_CATEGORIES = 3;

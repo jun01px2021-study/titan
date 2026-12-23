@@ -158,8 +158,8 @@ export function PoolRow({
 				)}
 			</div>
 			<Button
+				busy={remove.isPending}
 				className="ml-auto"
-				disabled={remove.isPending}
 				onClick={() => remove.mutate(undefined)}
 				size="sm"
 				variant="ghost"

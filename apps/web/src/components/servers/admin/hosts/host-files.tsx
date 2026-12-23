@@ -195,7 +195,7 @@ export function HostFiles({ canWrite, id }: { canWrite: boolean; id: string }) {
 					canWrite ? (
 						<>
 							<Button
-								disabled={change.isPending}
+								busy={change.isPending}
 								onClick={() => setNaming("folder")}
 								size="sm"
 								variant="outline"
@@ -204,7 +204,7 @@ export function HostFiles({ canWrite, id }: { canWrite: boolean; id: string }) {
 								New folder
 							</Button>
 							<Button
-								disabled={change.isPending}
+								busy={change.isPending}
 								onClick={() => picker.current?.click()}
 								size="sm"
 								variant="outline"

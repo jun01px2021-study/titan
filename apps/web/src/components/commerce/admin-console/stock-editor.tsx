@@ -122,7 +122,7 @@ export function StockEditor() {
 								{data ? formatUsd(data[type].priceCents) : ""}
 							</span>
 							<Button
-								disabled={save.isPending}
+								busy={save.isPending}
 								onClick={() => save.mutate(type)}
 								size="sm"
 							>

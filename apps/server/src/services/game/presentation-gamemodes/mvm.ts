@@ -4,8 +4,8 @@
 // under the game's `NovusSession` (code = the plugin's `sessionKey`). The
 // mission is resolved from the stats catalogue (`NovusMap` by name,
 // `NovusMission` by popfile suffix); unknown missions are stored without one.
-// A completion also gets its rating: stars, credit grade and bonus XP (#1483,
-// ./mvm-rating.ts).
+// A won wave also gets its stars, a completion its rating: stars, credit grade
+// and bonus XP (#1483, ./mvm-star-times.ts and ./mvm-rating.ts).
 // Exactly-once comes from the event id: rows are only written by the event's
 // transaction.
 import {
@@ -21,6 +21,7 @@ import type { z } from "zod";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { payRating, rateMission } from "./mvm-rating";
+import { rateWave } from "./mvm-star-times";
 import { bestMission, bestWave, isRecord, runShare } from "./mvm-times";
 
 type WavePayload = z.infer<(typeof mvmWave)["payload"]>;
@@ -78,6 +79,10 @@ async function sessionFor(ctx: EventCtx, code: string): Promise<ObjectId> {
 	return created._id as ObjectId;
 }
 
+/** The run modifiers a row keeps: none is left out. */
+const modsOf = (p: { mods?: string[] }) =>
+	p.mods?.length ? p.mods : undefined;
+
 export async function applyMvmWave(ctx: EventCtx, p: WavePayload) {
 	const sessionId = await sessionFor(ctx, p.sessionKey);
 	const missionId = await resolveMission(ctx, p.map, p.popfile);
@@ -96,6 +101,7 @@ export async function applyMvmWave(ctx: EventCtx, p: WavePayload) {
 		x1000: p.x1000 ?? false,
 	};
 	const best = await bestWave(ctx, field, p.wave);
+	const { stars, times } = await rateWave(ctx, field, p);
 	const rows = players.map((pl) => ({
 		...field,
 		assists: pl.assists,
@@ -109,9 +115,11 @@ export async function applyMvmWave(ctx: EventCtx, p: WavePayload) {
 		giantKills: pl.giantKills,
 		kills: pl.kills,
 		missionId,
+		mods: modsOf(p),
 		playedAt: ctx.occurredAt,
 		score: pl.score,
 		sessionId,
+		stars: stars ?? undefined,
 		startTick: p.startTick,
 		steamId: pl.steamId,
 		success: p.success,
@@ -121,13 +129,15 @@ export async function applyMvmWave(ctx: EventCtx, p: WavePayload) {
 		wave: p.wave,
 	}));
 	await NovusWaveModel.insertMany(rows, { session: ctx.session });
-	ctx.audit({ map: p.map, sessionKey: p.sessionKey, wave: p.wave });
+	ctx.audit({ map: p.map, sessionKey: p.sessionKey, stars, wave: p.wave });
 	return {
 		best,
 		missionId: missionId ? String(missionId) : null,
 		record: p.success && isRecord(p, best),
 		rows: rows.length,
 		sessionId: String(sessionId),
+		stars,
+		times: times ?? [],
 	};
 }
 
@@ -157,14 +167,17 @@ export async function applyMvmMissionComplete(
 	await NovusMissionCompletionModel.insertMany(
 		players.map((steamId) => ({
 			...field,
-			bonusXp: paid.get(steamId) ?? 0,
+			bonusXp:
+				ctx.server.trust === "dev" ? undefined : (paid.get(steamId) ?? 0),
 			completedAt: ctx.occurredAt,
 			creditGrade: rating.grade ?? undefined,
 			creditsAcquired: p.creditsAcquired,
 			creditsDropped: p.creditsDropped,
 			fightTime: p.fightSec,
+			mods: modsOf(p),
 			sessionId,
 			stars: rating.stars ?? undefined,
+			starTimes: rating.times ?? undefined,
 			steamId,
 			time: p.durationSec,
 			unranked: p.unranked,
@@ -189,6 +202,6 @@ export async function applyMvmMissionComplete(
 		rows: players.length,
 		sessionId: String(sessionId),
 		stars: rating.stars,
-		times: rating.times,
+		times: rating.times ?? [],
 	};
 }

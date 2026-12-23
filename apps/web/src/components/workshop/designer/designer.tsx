@@ -1,34 +1,50 @@
 "use client";
 
 import {
-	DESIGNER_KINDS,
 	type DesignerKind,
 	type DesignerKindId,
 	designerKind,
+	isDesignerKindId,
 } from "@hype/contracts/workshop-designer";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
-import { type ReactNode, useCallback, useId, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 
 import { useMe } from "@/hooks/use-me";
 
 import { DesignPreview } from "./design-preview";
 import {
+	artColorOf,
+	cardNameOf,
 	type DesignState,
 	designProblem,
 	EDITOR_ID,
 	functionPreview,
 	INITIAL_DESIGN,
 	itemNameOf,
-	kindColor,
+	namesItself,
 	previewValues,
 	suggestedName,
 } from "./designer-state";
 import { DesignItemCard, QualityPicker } from "./item-card";
-import { ChatDyeEditor, NameDyeEditor, TextKindEditor } from "./kind-editors";
+import {
+	ChatDyeEditor,
+	NameDyeEditor,
+	TextKindEditor,
+	TitleEditor,
+} from "./kind-editors";
+import { KindPicker } from "./kind-picker";
 import type { SoundHandle } from "./sound-editor";
 import { TagEditor } from "./tag-editor";
 
@@ -47,53 +63,6 @@ const SubmitStep = dynamic(
 const HEADING = "font-display font-extrabold text-lg uppercase leading-tight";
 const PANEL = "rounded-xl bg-card p-4 sm:p-5";
 
-const LOOK_KINDS = DESIGNER_KINDS.filter((kind) => kind.needs !== "sound");
-const SOUND_KINDS = DESIGNER_KINDS.filter((kind) => kind.needs === "sound");
-
-function KindGroup({
-	current,
-	kinds,
-	onPick,
-	title,
-}: {
-	current: DesignerKindId;
-	kinds: readonly DesignerKind[];
-	onPick: (id: DesignerKindId) => void;
-	title: string;
-}) {
-	return (
-		<fieldset>
-			<legend className="mb-2 font-medium text-muted-foreground text-sm">
-				{title}
-			</legend>
-			<div className="flex flex-wrap gap-1.5">
-				{kinds.map((kind) => (
-					<button
-						aria-pressed={kind.id === current}
-						className={cn(
-							"rounded-lg px-3 py-1.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring",
-							kind.id === current
-								? "bg-brand font-semibold text-brand-foreground"
-								: "bg-tint hover:bg-tint-strong"
-						)}
-						key={kind.id}
-						onClick={() => onPick(kind.id)}
-						type="button"
-					>
-						{kind.label}
-					</button>
-				))}
-			</div>
-		</fieldset>
-	);
-}
-
-/** The art's colour: one hex, or `red,blu` for a Name Dye. */
-const artColor = (state: DesignState, kind: DesignerKind): string =>
-	kind.needs === "team-colors"
-		? `${state.dyeRed},${state.dyeBlu}`
-		: kindColor(state, kind);
-
 function Editor({
 	kind,
 	state,
@@ -108,6 +77,8 @@ function Editor({
 			return <TagEditor state={state} update={update} />;
 		case "text":
 			return <TextKindEditor kind={kind} state={state} update={update} />;
+		case "title":
+			return <TitleEditor kind={kind} state={state} update={update} />;
 		case "team-colors":
 			return <NameDyeEditor kind={kind} state={state} update={update} />;
 		case "color":
@@ -119,11 +90,19 @@ function Editor({
 
 /**
  * The Item Designer: pick a kind, make it, see (or hear) it as the game
- * will show it, download it, submit it.
+ * will show it, download it, submit it. The kind is in the address
+ * (`?kind=title`), so a link opens the right designer and Back keeps it.
  */
-export function ItemDesigner() {
+export function ItemDesigner({
+	initialKind = INITIAL_DESIGN.kindId,
+}: {
+	initialKind?: DesignerKindId;
+}) {
 	const nameId = useId();
-	const [state, setState] = useState<DesignState>(INITIAL_DESIGN);
+	const [state, setState] = useState<DesignState>(() => ({
+		...INITIAL_DESIGN,
+		kindId: initialKind,
+	}));
 	const [hasSound, setHasSound] = useState(false);
 	const sound = useRef<SoundHandle | null>(null);
 	const { data: me } = useMe();
@@ -132,37 +111,39 @@ export function ItemDesigner() {
 			setState((previous) => ({ ...previous, ...patch })),
 		[]
 	);
+	// The address decides: a link, Back and Forward open their own kind.
+	const asked = useSearchParams().get("kind");
+	useEffect(() => {
+		if (isDesignerKindId(asked)) {
+			update({ kindId: asked });
+		}
+	}, [asked, update]);
+	const pickKind = (kindId: DesignerKindId) => {
+		update({ kindId });
+		window.history.replaceState(null, "", `?kind=${kindId}`);
+	};
 	const kind = designerKind(state.kindId);
 	const isSound = kind.needs === "sound";
 	const playerName = me?.user.name || "Player";
 	const itemName = itemNameOf(state, kind);
 	const problem = designProblem(state, kind, hasSound);
 	const fn = functionPreview(state, kind);
+	const values = previewValues(state, kind);
 
 	const card = (
 		<DesignItemCard
-			artColor={artColor(state, kind)}
+			artColor={artColorOf(kind, values)}
 			kind={kind}
-			name={kind.needs === "tag" ? state.tagText : itemName}
+			name={cardNameOf(state, kind)}
 			quality={state.quality}
+			text={values.tagText}
 		/>
 	);
 
 	return (
 		<div className="space-y-6">
 			<section aria-label="What to make" className={cn(PANEL, "space-y-4")}>
-				<KindGroup
-					current={state.kindId}
-					kinds={LOOK_KINDS}
-					onPick={(kindId) => update({ kindId })}
-					title="Looks: text and colours"
-				/>
-				<KindGroup
-					current={state.kindId}
-					kinds={SOUND_KINDS}
-					onPick={(kindId) => update({ kindId })}
-					title="Sounds: cut from a song"
-				/>
+				<KindPicker current={state.kindId} onPick={pickKind} />
 				<p className="text-sm">
 					<span className="font-semibold">{kind.label}.</span> {kind.blurb}
 					{kind.maxSeconds
@@ -182,7 +163,7 @@ export function ItemDesigner() {
 					tabIndex={-1}
 				>
 					<h2 className={HEADING}>Make it</h2>
-					{kind.needs === "tag" ? null : (
+					{namesItself(kind) ? null : (
 						<div className="grid gap-2">
 							<Label htmlFor={nameId}>Item name</Label>
 							<Input
@@ -220,11 +201,7 @@ export function ItemDesigner() {
 					<h2 className={HEADING}>
 						{isSound ? "Your item" : "As the game shows it"}
 					</h2>
-					<DesignPreview
-						kind={kind}
-						playerName={playerName}
-						values={previewValues(state, kind)}
-					/>
+					<DesignPreview kind={kind} playerName={playerName} values={values} />
 					<div className="flex flex-wrap items-start gap-4">
 						{card}
 						<dl className="min-w-40 flex-1 space-y-2 text-sm">
@@ -235,7 +212,7 @@ export function ItemDesigner() {
 							{fn ? (
 								<div>
 									<dt className="text-muted-foreground text-xs">
-										What staff copy into the item
+										The value it is stored with
 									</dt>
 									<dd className="break-all">{fn}</dd>
 								</div>
@@ -249,8 +226,9 @@ export function ItemDesigner() {
 				<div className="space-y-1">
 					<h2 className={HEADING}>Submit to the workshop</h2>
 					<p className="max-w-prose text-muted-foreground text-sm">
-						Players vote on submissions and staff add the accepted ones to the
-						game by hand. Nothing here costs credits, gems or items.
+						Players vote on submissions, and staff accept the best. An accepted
+						design becomes a real item exactly as you made it. Nothing here
+						costs credits, gems or items.
 					</p>
 				</div>
 				<SubmitStep

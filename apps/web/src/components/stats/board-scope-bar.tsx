@@ -12,6 +12,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { docsUrl } from "@/components/core/docs-link";
+import { RememberedReset } from "@/components/site/remembered-list";
 import { apiGetPublic } from "@/lib/api";
 import { countLabel } from "@/lib/format";
 
@@ -144,6 +145,7 @@ export function ScopeBarView({
 					countries={toOptions(countries)}
 					selected={activeCountry}
 				/>
+				<RememberedReset className="self-start sm:self-auto" />
 			</nav>
 			<p className="max-w-prose text-[13px] text-muted-foreground">
 				<span className="font-medium text-foreground">

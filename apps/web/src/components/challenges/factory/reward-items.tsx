@@ -14,7 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { ItemThumb } from "@/components/items/item-thumb";
 import { ItemPickerDialog } from "@/components/items/picker/item-picker";
 import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -63,14 +63,18 @@ function withPicked(
 	];
 }
 
-function RewardRow({
+/** One picked item with its quantity (also in the contract designer, #1496). */
+export function RewardRow({
 	reward,
 	maxQuantity,
+	note,
 	onQuantity,
 	onRemove,
 }: {
 	reward: PickedReward;
 	maxQuantity: number;
+	/** A line under the name (how many the author has). */
+	note?: string | null;
 	onQuantity: (quantity: number) => void;
 	onRemove: () => void;
 }) {
@@ -78,27 +82,26 @@ function RewardRow({
 	const name = plainText(item.name);
 	return (
 		<li className="flex items-center gap-2 rounded-lg bg-tint p-1.5">
-			<span
-				className="item-frame flex size-9 shrink-0 items-center justify-center bg-background"
-				{...itemFrame(item.quality)}
-			>
-				<ItemImg
-					alt=""
-					className="p-1"
-					iconClassName="size-4"
-					image={item.image}
-					preview={fromBasic(item)}
-					quality={item.quality}
-					size={36}
-				/>
-			</span>
-			<span className="min-w-0 flex-1 truncate text-sm">
-				<ColouredText text={item.name} />
-				<span className="text-muted-foreground"> {item.quality}</span>
+			<ItemThumb
+				alt={name}
+				className="bg-background"
+				image={item.image}
+				preview={fromBasic(item)}
+				quality={item.quality}
+				size={36}
+			/>
+			<span className="min-w-0 flex-1 text-sm">
+				<span className="line-clamp-2 leading-snug">
+					<ColouredText text={item.name} />
+					<span className="text-muted-foreground"> {item.quality}</span>
+				</span>
+				{note ? (
+					<span className="block text-muted-foreground text-xs">{note}</span>
+				) : null}
 			</span>
 			<Input
 				aria-label={`Quantity of ${name}`}
-				className="w-28 tabular-nums"
+				className="w-20 tabular-nums sm:w-28"
 				max={maxQuantity}
 				min={1}
 				onChange={(e) =>

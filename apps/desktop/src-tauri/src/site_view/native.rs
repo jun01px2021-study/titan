@@ -33,9 +33,7 @@ fn hold(session: Option<String>) {
 
 /// The session the open page holds; none when no page is open.
 pub fn held(app: &AppHandle) -> Option<String> {
-    if app.get_webview(LABEL).is_none() {
-        return None;
-    }
+    app.get_webview(LABEL)?;
     HELD.lock().ok().and_then(|held| held.clone())
 }
 

@@ -19,6 +19,14 @@ describe("memberView", () => {
 		expect(view.due([B], 4)).toBe(true);
 	});
 
+	test("somebody going AFK or coming back is a change (#200)", () => {
+		const view = memberView(false);
+		expect(view.due([A, B], 0)).toBe(true);
+		expect(view.due([{ ...A, away: true }, B], 1)).toBe(true);
+		expect(view.due([B, { ...A, away: true }], 2)).toBe(false);
+		expect(view.due([A, B], 3)).toBe(true);
+	});
+
 	test("a player who joined and dropped without a leave line goes", () => {
 		const view = memberView(false);
 		view.due([A], 0);

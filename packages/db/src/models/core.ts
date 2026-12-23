@@ -19,6 +19,7 @@ import {
 	statsSchema,
 	weeklySchema,
 } from "./profile-parts";
+import { wardrobeLoadoutSchema } from "./wardrobe";
 
 const { ObjectId, Mixed } = Schema.Types;
 
@@ -164,6 +165,8 @@ const profileSchema = new Schema(
 		trailType: { default: 0, max: 3, min: 0, type: Number }, // trailtype (0 Disabled, 1 Solid, 2 Thick Outline, 3 Thin Outline)
 		userId: { ref: "User", required: true, type: ObjectId, unique: true },
 		username: { trim: true, type: String }, // username (custom handle)
+		/** Worn Wardrobe item ids (./wardrobe.ts wardrobeLoadoutSchema); absent when nothing is worn. */
+		wardrobe: { required: false, type: wardrobeLoadoutSchema },
 		weekly: { default: () => ({}), type: weeklySchema },
 	},
 	{ collection: "profiles", timestamps: true }

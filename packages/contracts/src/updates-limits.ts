@@ -24,6 +24,19 @@ export const UPDATE_TYPE_LABELS: Record<UpdateType, string> = {
 	update: "Updates",
 };
 
+/**
+ * The page of each type on the site (titantf/titan#1637). Entry slugs end in
+ * a date (server services/updates/slug.ts), so none can take one of these.
+ */
+export const UPDATE_TYPE_PATHS = {
+	announcement: "/updates/announcements",
+	blog: "/updates/blog",
+	event: "/updates/events",
+	patch: "/updates/patches",
+	promo: "/updates/promos",
+	update: "/updates/news",
+} as const satisfies Record<UpdateType, string>;
+
 /** One entry of a type, for the card chip. */
 export const UPDATE_TYPE_LABEL: Record<UpdateType, string> = {
 	announcement: "Announcement",

@@ -147,7 +147,8 @@ export function NewGiveawayDialog({
 				</div>
 				<DialogFooter className="sm:items-center">
 					<Button
-						disabled={!valid || create.isPending}
+						busy={create.isPending}
+						disabled={!valid}
 						onClick={() => create.mutate()}
 					>
 						Create

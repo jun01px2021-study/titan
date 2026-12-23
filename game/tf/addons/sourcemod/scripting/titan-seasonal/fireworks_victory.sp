@@ -55,7 +55,6 @@ bool Fireworks_StartNearRed(const char[] label, const char[] source, int seconds
 		return false;
 	}
 	strcopy(s_sFwLabel, sizeof(s_sFwLabel), label);
-	g_bFwNearRed = true;
 	g_bFwSteady = false;
 	s_bFwTest = !forever;
 	g_iFwLaunched = 0;
@@ -81,22 +80,16 @@ bool Fireworks_StartNearRed(const char[] label, const char[] source, int seconds
 	return true;
 }
 
-/** A victory show ends and its entities go (a New Year show runs on). */
+/** A victory show ends and its entities go. */
 void Fireworks_StopNearRed(const char[] why)
 {
-	if (g_bFwNearRed)
-	{
-		Fireworks_Stop(true, why);
-	}
+	Fireworks_Stop(true, why);
 }
 
 /** The map ends: its entities and timers go with it, so a victory show only says so. */
 void Fireworks_OnMapEnd()
 {
-	if (g_bFwNearRed)
-	{
-		Fireworks_Stop(false, "stopped: map change");
-	}
+	Fireworks_Stop(false, "stopped: map change");
 }
 
 /** The victory show's closing log line. */

@@ -136,14 +136,15 @@ async function rollChest(
  * use_chest.php: consume the chest and grant one random item (3% chance of
  * next rarity). A waiting Golden Key is used up in the same transaction: the
  * chest rolls twice and the better item is granted. `origin.surface`: where
- * the player watches it open.
+ * the player watches it open. `joined`: the transaction it is part of.
  */
 export function openChest(
 	owner: Owner,
 	inventoryId: Id,
-	origin: UseOrigin = {}
+	origin: UseOrigin = {},
+	joined?: ClientSession
 ): Promise<ChestResult> {
-	return withTransaction(async (session) => {
+	const open = async (session: ClientSession): Promise<ChestResult> => {
 		const { item: chest, row } = await loadOwned(owner, inventoryId, session);
 		assertNotCollectable(chest, "chest");
 		assertNotWrapped(row, "opened");
@@ -193,7 +194,80 @@ export function openChest(
 			unusual: unusualView(unusual),
 			upgraded,
 		};
-	});
+	};
+	return withTransaction(open, { session: joined });
+}
+
+/** Chests that share one transaction, so one wait for the disk (#1467). */
+const CHESTS_PER_COMMIT = 10;
+
+interface OpenedChests {
+	errors: { code: string; id: string; message: string }[];
+	results: ChestResult[];
+}
+
+/**
+ * Opens `ids` in order. Each commit waits for the disk, up to seconds while it
+ * is busy, so CHESTS_PER_COMMIT chests share one. When one of them is refused,
+ * nothing of that group is kept and its chests are opened one by one: the
+ * refused one is reported and the others still open.
+ */
+export async function openChests(
+	owner: Owner,
+	ids: string[]
+): Promise<OpenedChests> {
+	const opened: OpenedChests = { errors: [], results: [] };
+	for (let i = 0; i < ids.length; i += CHESTS_PER_COMMIT) {
+		const group = ids.slice(i, i + CHESTS_PER_COMMIT);
+		// biome-ignore lint/performance/noAwaitInLoops: groups are opened in order
+		const results = await openTogether(owner, group);
+		if (results) {
+			opened.results.push(...results);
+		} else {
+			await openOneByOne(owner, group, opened);
+		}
+	}
+	return opened;
+}
+
+/** The whole group in one transaction, or null (nothing opened) when a chest is refused. */
+async function openTogether(
+	owner: Owner,
+	ids: string[]
+): Promise<ChestResult[] | null> {
+	try {
+		return await withTransaction(async (session) => {
+			const results: ChestResult[] = [];
+			for (const id of ids) {
+				// biome-ignore lint/performance/noAwaitInLoops: one transaction runs one query at a time
+				results.push(await openChest(owner, id, {}, session));
+			}
+			return results;
+		});
+	} catch (error) {
+		if (error instanceof InventoryError) {
+			return null;
+		}
+		throw error;
+	}
+}
+
+async function openOneByOne(
+	owner: Owner,
+	ids: string[],
+	opened: OpenedChests
+): Promise<void> {
+	for (const id of ids) {
+		try {
+			// biome-ignore lint/performance/noAwaitInLoops: each chest is its own transaction, opened in order
+			opened.results.push(await openChest(owner, id));
+		} catch (error) {
+			if (!(error instanceof InventoryError)) {
+				throw error;
+			}
+			opened.errors.push({ code: error.code, id, message: error.message });
+		}
+	}
 }
 
 /* ------------------------------ trading cards ----------------------------- */

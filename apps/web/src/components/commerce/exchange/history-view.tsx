@@ -12,7 +12,6 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { DownloadIcon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -20,6 +19,8 @@ import { type ReactNode, useRef, useState } from "react";
 import { LoadMore, useCursorList } from "@/components/market/use-cursor-list";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
+import { SubNav } from "@/components/site/sub-nav";
+import type { LedgerView } from "@/config/ledger-pages";
 import { api } from "@/lib/api-client";
 import { saveBlob } from "@/lib/file-downloads";
 import { formatNumber } from "@/lib/format";
@@ -51,10 +52,10 @@ export interface LedgerScope {
 	/** Text under the list when nothing has happened yet. */
 	empty: string;
 	/**
-	 * Text under the item rows when no item has moved yet. Absent: the scope
-	 * has no item ledger (the whole economy's), so there is no Items tab.
+	 * The item ledger's page, and its text when no item has moved yet. Absent:
+	 * the scope has none (the whole economy's), so there is no Items tab.
 	 */
-	emptyItems?: string;
+	items?: { empty: string; page: string };
 	/** The page itself: the filters are written into its URL. */
 	page: string;
 }
@@ -93,8 +94,8 @@ async function collectRows(
 	return { capped: Boolean(cursor), rows: rows.slice(0, CSV_MAX_ROWS) };
 }
 
-/** Which rows a ledger page shows: currencies, or items (`?view=items`). */
-type LedgerView = "wallet" | "items";
+/** What the other tab knows too; a kind it lacks is left out there. */
+const SHARED_FILTERS = ["kind", "from", "to"];
 
 function NoRows({ filtered, empty }: { filtered: boolean; empty: string }) {
 	const hint = filtered ? "Widen the dates or clear the filters." : empty;
@@ -212,7 +213,8 @@ function ItemRows({
 /**
  * One player's ledger (XP, every wallet, and items) with filters, a balance
  * chart and CSV: /bank/history for the player,
- * /admin/commerce/ledger/[userId] for staff. `?view=items` shows the items.
+ * /admin/commerce/ledger/[userId] for staff. The items are a page of their
+ * own under each (`/items`).
  */
 export function HistoryView({
 	actions,
@@ -222,6 +224,7 @@ export function HistoryView({
 	notice,
 	scope,
 	title,
+	view = "wallet",
 }: {
 	/** Header buttons after "Download CSV". */
 	actions?: ReactNode;
@@ -232,12 +235,10 @@ export function HistoryView({
 	notice?: ReactNode;
 	scope: LedgerScope;
 	title: ReactNode;
+	view?: LedgerView;
 }) {
 	const router = useRouter();
-	const itemsEmpty = scope.emptyItems;
-	const [view, setView] = useState<LedgerView>(() =>
-		itemsEmpty !== undefined && initial.view === "items" ? "items" : "wallet"
-	);
+	const { items } = scope;
 	const [filters, setFilters] = useState<HistoryFilters>(() => {
 		const read = readFilters(initial);
 		return view === "items"
@@ -255,39 +256,23 @@ export function HistoryView({
 	const [rowsRead, setRowsRead] = useState<number | null>(null);
 	const csvStop = useRef<AbortController | null>(null);
 
-	const show = (nextView: LedgerView, next: HistoryFilters) => {
-		setView(nextView);
+	const update = (patch: Partial<HistoryFilters>) => {
+		if (patch.currency) {
+			setChartCurrency(patch.currency);
+		}
+		const next = { ...filters, ...patch };
 		setFilters(next);
 		const params = new URLSearchParams();
-		if (nextView === "items") {
-			params.set("view", "items");
-		}
 		for (const [key, value] of Object.entries(queryOf(next))) {
 			if (value) {
 				params.set(key, value);
 			}
 		}
 		const qs = params.toString();
-		router.replace(`${scope.page}${qs ? `?${qs}` : ""}` as Route, {
+		const page = view === "items" && items ? items.page : scope.page;
+		router.replace(`${page}${qs ? `?${qs}` : ""}` as Route, {
 			scroll: false,
 		});
-	};
-	const update = (patch: Partial<HistoryFilters>) => {
-		if (patch.currency) {
-			setChartCurrency(patch.currency);
-		}
-		show(view, { ...filters, ...patch });
-	};
-	const switchView = (nextView: LedgerView) => {
-		if (nextView === view) {
-			return;
-		}
-		// The dates carry over; a currency or a kind the other rows lack does not.
-		const kind =
-			nextView === "wallet" || isItemLedgerGroup(filters.kind)
-				? filters.kind
-				: "";
-		show(nextView, { ...filters, currency: "", kind });
 	};
 	const filtered = Boolean(
 		(view === "wallet" && filters.currency) ||
@@ -375,18 +360,18 @@ export function HistoryView({
 				title={title}
 			/>
 			{notice}
-			{itemsEmpty === undefined ? null : (
-				<Tabs
+			{items ? (
+				<SubNav
 					className="mb-4"
-					onValueChange={(value) => switchView(value as LedgerView)}
-					value={view}
-				>
-					<TabsList aria-label="Show">
-						<TabsTrigger value="wallet">Currencies</TabsTrigger>
-						<TabsTrigger value="items">Items</TabsTrigger>
-					</TabsList>
-				</Tabs>
-			)}
+					items={[
+						{ exact: true, href: scope.page, title: "Currencies" },
+						{ href: items.page, title: "Items" },
+					]}
+					keepQuery={SHARED_FILTERS}
+					label="Ledger"
+					scroll={false}
+				/>
+			) : null}
 			<HistoryFilterForm
 				currencies={view === "wallet"}
 				filters={filters}
@@ -394,9 +379,9 @@ export function HistoryView({
 				kinds={view === "items" ? ITEM_LEDGER_GROUPS : undefined}
 				onChange={update}
 			/>
-			{view === "items" && itemsEmpty !== undefined ? (
+			{view === "items" && items ? (
 				<ItemRows
-					empty={itemsEmpty}
+					empty={items.empty}
 					filtered={filtered}
 					filters={filters}
 					ledgerApi={scope.api}

@@ -258,7 +258,8 @@ export function AvatarPicker({
 	);
 	const action = (
 		<Button
-			disabled={!ready || wearing || save.isPending}
+			busy={save.isPending}
+			disabled={!ready || wearing}
 			onClick={() => save.mutate()}
 		>
 			{wearing ? <CheckIcon aria-hidden="true" /> : null}

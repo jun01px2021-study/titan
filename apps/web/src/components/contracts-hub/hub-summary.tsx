@@ -5,18 +5,20 @@
 // tiles that each said part of it. Daily contracts get their drop details
 // (next drop, slots), as the drops column did before the tabs; the Contract
 // market its restock and today's side contracts. On a phone it sits over the
-// list, so "Claim all" stays above the fold.
+// list, so "Claim all" stays above the fold; the market's four rows stand two by
+// two there, so its contracts start on the first screen (#1602).
 import { formatSpan } from "@hype/contracts/contract-time";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { FestiveProgress } from "./festive-progress";
 import { LocalTime } from "./hub-clock";
 import {
 	displayState,
 	endingSoonest,
 	ms,
 	openCount,
+	PLUS_DAILY_SLOTS,
 	readyIds,
 } from "./hub-model";
 import type { ContractsTab } from "./hub-tabs";
@@ -42,7 +44,7 @@ function Row({
 	action?: ReactNode;
 }) {
 	return (
-		<div className="flex items-center justify-between gap-3 px-4 py-3">
+		<div className="flex items-center justify-between gap-3 px-4 py-3 max-sm:flex-wrap">
 			<div className="min-w-0">
 				<dt className="text-muted-foreground text-xs">{label}</dt>
 				<dd
@@ -163,7 +165,18 @@ function SlotsRow({ hub, nowMs }: CellProps) {
 	return (
 		<Row
 			label="Daily slots"
-			note="Daily contracts have no time limit"
+			note={
+				hub.quests.max < PLUS_DAILY_SLOTS ? (
+					<>
+						No time limit.{" "}
+						<Link className="underline underline-offset-2" href="/plus">
+							{PLUS_DAILY_SLOTS} slots with Titan+
+						</Link>
+					</>
+				) : (
+					"Daily contracts have no time limit"
+				)
+			}
 			value={`${held} of ${hub.quests.max}`}
 		/>
 	);
@@ -204,7 +217,13 @@ export function HubPanel({
 				>
 					{TITLE[tab]}
 				</h2>
-				<dl className="divide-y">
+				<dl
+					className={cn(
+						"divide-y",
+						tab === "bounties" &&
+							"max-lg:grid max-lg:grid-cols-2 max-lg:*:nth-3:border-b-0 max-lg:*:even:border-l"
+					)}
+				>
 					{showReady ? (
 						<ReadyRow actions={actions} hub={hub} nowMs={nowMs} />
 					) : null}
@@ -224,7 +243,6 @@ export function HubPanel({
 					) : null}
 				</dl>
 			</section>
-			<FestiveProgress contracts={hub.contracts} nowMs={nowMs} />
 		</aside>
 	);
 }

@@ -115,14 +115,15 @@ function JoinButtons({ detail }: { detail: Detail }) {
 		return (
 			<>
 				<Button
-					disabled={join.isPending || full}
+					busy={join.isPending}
+					disabled={full}
 					onClick={() => join.mutate()}
 					size="sm"
 				>
 					Accept invite
 				</Button>
 				<Button
-					disabled={withdraw.isPending}
+					busy={withdraw.isPending}
 					onClick={() => withdraw.mutate()}
 					size="sm"
 					variant="outline"
@@ -135,7 +136,7 @@ function JoinButtons({ detail }: { detail: Detail }) {
 	if (viewer.pending === "request") {
 		return (
 			<Button
-				disabled={withdraw.isPending}
+				busy={withdraw.isPending}
 				onClick={() => withdraw.mutate()}
 				size="sm"
 				variant="outline"
@@ -149,7 +150,8 @@ function JoinButtons({ detail }: { detail: Detail }) {
 	}
 	return (
 		<Button
-			disabled={join.isPending || full}
+			busy={join.isPending}
+			disabled={full}
 			onClick={() => join.mutate()}
 			size="sm"
 		>

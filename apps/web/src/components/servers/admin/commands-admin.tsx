@@ -123,10 +123,20 @@ export function CommandsAdmin({ role }: { role: string }) {
 	const remove = useMutation({
 		mutationFn: (command: CommandItem) =>
 			api.delete<{ ok: true }>(`/api/servers/admin/commands/${command.id}`),
-		onError: (error) =>
-			toast.error(errorMessage(error, "Could not delete the command")),
+		onError: (error, command) =>
+			toast.error(errorMessage(error, "Could not delete the command"), {
+				id: `delete-command-${command.id}`,
+			}),
+		// The dialog is gone by now: say that it runs (#1533).
+		onMutate: (command) => {
+			toast.loading(`Deleting ${command.command}`, {
+				id: `delete-command-${command.id}`,
+			});
+		},
 		onSuccess: (_data, command) => {
-			toast.success(`Deleted ${command.command}`);
+			toast.success(`Deleted ${command.command}`, {
+				id: `delete-command-${command.id}`,
+			});
 			queryClient.invalidateQueries({ queryKey: COMMANDS_KEY });
 		},
 	});

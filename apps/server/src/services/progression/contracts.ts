@@ -198,15 +198,20 @@ export async function purgeOffers(now = new Date()): Promise<number> {
 /**
  * Delete runs of disabled staff contracts and their per-run tasks
  * (atomically). Player contract runs are their payout history: never purged.
- * Nor are runs of an ended theme's or event's job (#1495): players finish the
- * one they hold and keep the finished ones.
+ * Nor are runs of an ended theme's or event's job (#1495) or of a campaign
+ * pack out of play (#1627): players finish the one they hold and keep the
+ * finished ones.
  */
 export async function purgeDisabledRuns(): Promise<{
 	purgedRuns: number;
 	purgedTasks: number;
 }> {
 	const disabled = await ContractModel.find(
-		{ enabled: false, origin: { $ne: "theme" }, ...STAFF_CONTRACT_FILTER },
+		{
+			enabled: false,
+			origin: { $nin: ["campaign", "theme"] },
+			...STAFF_CONTRACT_FILTER,
+		},
 		{ _id: 1 }
 	)
 		.lean()

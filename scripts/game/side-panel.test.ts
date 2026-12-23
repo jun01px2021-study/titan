@@ -12,6 +12,7 @@ const read = (path: string) => readFileSync(join(DIR, path), "utf8");
 const panel = read("titan-contracts/panel.sp");
 const format = read("titan-contracts/format.sp");
 const missions = read("titan-missions/hud.sp");
+const teamPanel = read("titan-missions/panel-pure.sp");
 const challenges = read("titan-challenges/panel.sp");
 const hud = read("titan-hud/panel.sp");
 const pages = read("titan-hud/pages.sp");
@@ -33,7 +34,9 @@ describe("side panel contract block (#981)", () => {
 	});
 
 	test("shows the objective under the giver", () => {
-		expect(panel).toContain("Format_Objective(client, objective");
+		expect(panel).toContain("Format_Objective(client, out, maxlen, limit)");
+		// An empty line above it; without an objective no gap at all.
+		expect(panel).toContain('Format(out, maxlen, " \\n%s\\n", out)');
 		expect(format).toContain("#define OBJECTIVE_MAX_BYTES");
 	});
 
@@ -51,7 +54,7 @@ describe("side panel contract block (#981)", () => {
 
 describe("side panel spacing (#889)", () => {
 	test("every contract state ends in one blank line", () => {
-		const formats = panel.match(/Format\(text, sizeof\(text\), "[^"]*"/gu);
+		const formats = panel.match(/FormatEx\(text, maxlen, "[^"]*"/gu);
 		expect(formats?.length).toBe(3);
 		for (const f of formats ?? []) {
 			expect(f.endsWith('\\n \\n"')).toBe(true);
@@ -59,8 +62,17 @@ describe("side panel spacing (#889)", () => {
 	});
 
 	test("team contract and tracked quests end in a blank line", () => {
-		expect(missions).toContain('StrCat(text, maxlen, " \\n");');
+		expect(teamPanel).toContain('StrCat(out, maxlen, "\\n \\n");');
 		expect(challenges.match(/\\n \\n", text/gu)?.length).toBe(2);
+	});
+
+	test("name, objective and progress stand apart (#1588)", () => {
+		expect(panel).toContain('" \\n%s\\n", out)');
+		expect(panel).toContain('"%s %s\\n%s \\n%s\\n \\n"');
+		expect(quests).toContain('"%s\\n \\n%s/%s\\n \\n"');
+		// titan-hud ends a challenge at " \\n": the gap inside one is not that.
+		expect(challenges).toContain('#define PANEL_GAP "  \\n"');
+		expect(challenges.match(/\.\.\. PANEL_GAP \.\.\./gu)?.length).toBe(2);
 	});
 
 	test("a full panel is cut at a whole line", () => {
@@ -90,9 +102,7 @@ describe("only what can progress on this map (#1419)", () => {
 	test("contracts, challenges and quests", () => {
 		expect(panel).toContain('"jobStats") && Panel_FitsMap(client);');
 		expect(panel).toContain("if (automatic || !shown)");
-		expect(challenges).toContain("slot.pinned && slot.local && Panel_Block(");
 		expect(challenges).toContain("!= -1 && slot.local && Panel_Block(");
-		expect(quests).toContain("g_Quest[index].pinned && s_bLocal[index]");
 		expect(quests).toContain("s_bLocal[index] && StrEqual(");
 		expect(quests).toContain("|| !s_bLocal[index] || g_Quest");
 	});
@@ -137,11 +147,15 @@ describe("only what the player tracks, on Auto and on Manual (#1419)", () => {
 	});
 
 	test("only tracked challenges are offered", () => {
-		expect(challenges).toContain("if (slot.pinned && slot.local)");
-		expect(challenges).toContain("Panel_OfferSlot(client, slot, 0);");
 		expect(challenges).toContain("Panel_OfferSlot(client, slot, i);");
-		expect(offers(challenges)?.length).toBe(3);
+		expect(offers(challenges)?.length).toBe(2);
 		expect(challenges).not.toContain("PICKS");
+	});
+
+	test("old pins never stand in for the tracked list", () => {
+		for (const owner of [panel, challenges, quests]) {
+			expect(owner).not.toContain(".pinned");
+		}
 	});
 
 	test("the Team Contract is never added by Auto", () => {
@@ -170,8 +184,8 @@ describe("side panel Auto mode (#1419)", () => {
 
 	test("offered blocks end in one blank line", () => {
 		expect(panel).toContain(
-			'FormatEx(block, sizeof(block), "%s %s\\n%s%s\\n \\n"'
+			'FormatEx(block, sizeof(block), "%s %s\\n%s \\n%s\\n \\n"'
 		);
-		expect(quests).toContain('"%s\\n%s/%s\\n \\n"');
+		expect(quests).toContain('"%s\\n \\n%s/%s\\n \\n"');
 	});
 });

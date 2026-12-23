@@ -13,7 +13,7 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { PageContainer } from "@/components/site/page-header";
 import { ItemCounter } from "@/components/stats/item-counter";
 import { useLimitedOffers } from "@/components/supply/hooks";
-import { OutpostTab } from "@/components/tf2/outpost/outpost-lazy";
+import type { MarketSection } from "@/config/market-sections";
 import { useMe } from "@/hooks/use-me";
 import { livePoll } from "@/lib/query-policy";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
@@ -22,7 +22,6 @@ import {
 	clearedFilters,
 	isFiltered,
 	type MarketFilters,
-	type MarketTab,
 	type MarketView,
 } from "./browse/filters";
 import { fetchPulse } from "./browse/market-api";
@@ -98,11 +97,9 @@ function MarketDialogs({
 
 /**
  * The market page: the tape of recent sales, the header with search and live
- * facts, the sections (Listings, Mystery boxes, The Outpost for trades of
- * titan and TF2 items, My market), and on Listings the shelves and the
- * grid. The Outpost has a header of its own and none of the market's data
- * (#1356). Tab, filters, sort and page live in the page link
- * (`useMarketView`).
+ * facts, the sections (Listings, Mystery boxes, My market), and on Listings
+ * the shelves and the grid. The section is the path, filters, sort and page
+ * its query (`useMarketView`). The Outpost is a page of its own (/outpost, #1637).
  *
  * Nothing here moves credits or items: the grid and the shelves only read,
  * and every buy, sell and trade goes through the market's and the Supply
@@ -128,8 +125,6 @@ export function MarketBrowser({
 	const [sellOpen, setSellOpen] = useState(false);
 	const [boxOpen, setBoxOpen] = useState(false);
 	const pulse = useQuery({
-		// The Outpost shows no market data.
-		enabled: view.tab !== "tf2",
 		initialData: initialPulse,
 		queryFn: fetchPulse,
 		queryKey: [...MARKET_KEY, "pulse"],
@@ -146,8 +141,7 @@ export function MarketBrowser({
 		? { credits: me.balances.credits, userId: me.user.id }
 		: null;
 	const { filters, tab } = view;
-	const outpost = tab === "tf2";
-	const setTab = (next: MarketTab) => update((v) => ({ ...v, tab: next }));
+	const setTab = (next: MarketSection) => update((v) => ({ ...v, tab: next }));
 	const setFilters = (
 		patch: Partial<MarketFilters>,
 		mode: "push" | "replace" = "push"
@@ -188,22 +182,18 @@ export function MarketBrowser({
 	return (
 		<PageContainer>
 			<MarketTabs inPlace={{ onTab: setTab, view }} />
-			{outpost ? null : (
-				<>
-					<MarketTicker sales={pulse.data?.ticker ?? []} />
-					<MarketHeader
-						facts={pulse.data?.facts ?? null}
-						limited={limitedLive > 0 ? limitedLive : null}
-						onCreateBox={() => setBoxOpen(true)}
-						onSearch={(q) => setFilters({ page: 1, q }, "replace")}
-						onSell={openSell}
-						q={filters.q}
-						signedIn={signedIn}
-					/>
-				</>
-			)}
+			<MarketTicker sales={pulse.data?.ticker ?? []} />
+			<MarketHeader
+				facts={pulse.data?.facts ?? null}
+				limited={limitedLive > 0 ? limitedLive : null}
+				onCreateBox={() => setBoxOpen(true)}
+				onSearch={(q) => setFilters({ page: 1, q }, "replace")}
+				onSell={openSell}
+				q={filters.q}
+				signedIn={signedIn}
+			/>
 			<div className="space-y-6 pt-4">
-				{outpost ? null : <ItemCounter />}
+				<ItemCounter />
 				{tab === "listings" ? (
 					<>
 						{/* Someone searching wants the results first, not the shelves. */}
@@ -238,7 +228,6 @@ export function MarketBrowser({
 						<MysteryboxGrid initial={initialBoxes} />
 					</div>
 				) : null}
-				<OutpostTab open={outpost} />
 				{tab === "mine" ? (
 					<div>
 						<PhoneBar action={sellAction} />

@@ -84,8 +84,8 @@ function PostActions({ row }: { row: StaffPostRow }) {
 		<div className="flex items-center justify-end gap-1">
 			{published ? null : (
 				<Button
+					busy={change.isPending}
 					className="hidden md:inline-flex"
-					disabled={change.isPending}
 					onClick={() => setConfirm("publish")}
 					size="sm"
 				>
@@ -97,7 +97,7 @@ function PostActions({ row }: { row: StaffPostRow }) {
 					render={
 						<Button
 							aria-label={`Actions for ${name}`}
-							disabled={change.isPending}
+							busy={change.isPending}
 							size="icon-sm"
 							variant="ghost"
 						/>

@@ -399,7 +399,6 @@ void Emote_Create(int client, const char[] sprite)
 	DispatchKeyValue(spriteEnt, "model", sprite);
 	DispatchKeyValue(spriteEnt, "framerate", "30");
 	DispatchKeyValue(spriteEnt, "spawnflags", "1");
-	DispatchKeyValueFloat(spriteEnt, "scale", Emote_Scale(sprite));
 	DispatchKeyValue(spriteEnt, "rendermode", "1");
 	DispatchKeyValue(spriteEnt, "rendercolor", "255 255 255");
 	DispatchSpawn(spriteEnt);

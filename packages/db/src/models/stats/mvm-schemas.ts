@@ -118,9 +118,12 @@ export function missionSchema(
  * What a time is compared within (#1443, Novus only): the mission by name (the
  * catalogue only has the stock ones), the team size and x1000. `unranked` is ""
  * for a ranked time, else the reason; rows from before the rules have no value.
+ * `mods` are the run modifiers that were on, left out without any (#1483).
  */
 const timeFields = {
+	extendedUpgrades: { type: Boolean }, // the longer upgrade list was on (#1640): a group of its own
 	map: { type: String },
+	mods: { default: undefined, type: [String] },
 	popfile: { type: String },
 	teamSize: { type: Number },
 	unranked: { type: String },
@@ -148,6 +151,7 @@ export function waveSchema(collection: string, refs: PlayRefs) {
 			score: { default: 0, type: Number },
 			sessionId: { ref: refs.session, type: ObjectId }, // session → novus_session.id (novus only)
 			sessionNumber: { type: Number }, // session (classic: its game-session table is not in the dump)
+			stars: { max: 5, min: 1, type: Number }, // stars for the time of a won wave (novus only, #1483)
 			startTick: { default: 0, type: Number }, // starttick
 			steamId: { required: true, type: String }, // steamid (SteamID64)
 			success: { default: false, type: Boolean }, // status (0 failed / 1 success)
@@ -175,7 +179,7 @@ export function completionSchema(collection: string, refs: PlayRefs) {
 		{
 			...legacyField,
 			...timeFields,
-			bonusXp: { type: Number }, // XP paid for the rating, boosts included (novus only, #1483)
+			bonusXp: { type: Number }, // XP paid for the rating, boosts included; none on dev servers (novus only, #1483)
 			class: { default: 0, type: Number }, // class (classic only)
 			completedAt: { required: true, type: Date }, // date
 			creditGrade: { type: String }, // "A+", "A", "B" … "F" for the team's credits (novus only)
@@ -186,6 +190,8 @@ export function completionSchema(collection: string, refs: PlayRefs) {
 			sessionId: { ref: refs.session, type: ObjectId }, // session → novus_session.id (novus only)
 			sessionNumber: { type: Number }, // session (classic)
 			stars: { max: 5, min: 1, type: Number }, // stars for the time (novus only, #1483)
+			// The star times it was rated with; none: rated again once they are known.
+			starTimes: { default: undefined, type: [Number] },
 			steamId: { required: true, type: String }, // steamid (SteamID64)
 			time: { required: true, type: Number }, // time (seconds)
 			tourId: { ref: refs.tour, type: ObjectId }, // tour (classic only)

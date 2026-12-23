@@ -82,9 +82,8 @@ export function ReportContentView({
 				<DialogFooter>
 					<DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
 					<Button
-						disabled={
-							reason.trim().length < REPORT_REASON_MIN || submit.isPending
-						}
+						busy={submit.isPending}
+						disabled={reason.trim().length < REPORT_REASON_MIN}
 						onClick={() => submit.mutate(undefined)}
 					>
 						Submit report

@@ -142,11 +142,13 @@ describe("waiting counts", () => {
 	test("sum the queues of the sections' pages", () => {
 		const { more, tabs } = adminBar("root");
 		const queues = {
+			banAppeals: 0,
 			banReviews: 0,
 			events: 2,
 			gallerySubmissions: null,
 			helpArticles: 3,
 			mapRequests: 4,
+			missionSubmissions: 0,
 			tickets: 5,
 		};
 		const support = tabs.filter((g) => g.title === "Support");

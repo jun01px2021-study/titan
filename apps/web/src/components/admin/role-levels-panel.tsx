@@ -102,7 +102,7 @@ function LevelRow({
 				<div className="flex flex-wrap gap-2">
 					<Button
 						aria-label={`${byHand ? "Change" : "Set"} the ${label} level`}
-						disabled={clear.isPending}
+						busy={clear.isPending}
 						onClick={() => setOpen(true)}
 						size="sm"
 						variant="outline"
@@ -123,7 +123,7 @@ function LevelRow({
 							trigger={
 								<Button
 									aria-label={`Take away the ${label} level`}
-									disabled={clear.isPending}
+									busy={clear.isPending}
 									size="sm"
 									variant="ghost"
 								/>

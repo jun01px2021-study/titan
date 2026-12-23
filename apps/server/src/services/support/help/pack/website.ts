@@ -56,7 +56,7 @@ Related: [Help center](/help) · [Feed docs](https://titan.tf/docs/community/act
 	},
 	{
 		category: "website",
-		content: `News, updates and articles are on the [Blog](/updates?type=blog). What's new on the game servers and the site is on [GitHub](https://github.com/titantf/titan/releases), and older notes are in the [Patch notes](/updates?type=patch) archive.
+		content: `News, updates and articles are on the [Blog](/updates/blog). What's new on the game servers and the site is on [GitHub](https://github.com/titantf/titan/releases), and older notes are in the [Patch notes](/updates/patches) archive.
 
 ## Reading the blog
 
@@ -69,14 +69,14 @@ Related: [Help center](/help) · [Feed docs](https://titan.tf/docs/community/act
 ## Get new posts as they come out
 
 - **Feed**: every new blog post is announced on the [feed](/), so you see them while scrolling.
-- **RSS**: click **RSS** at the top of the [Blog](/updates?type=blog) to add the feed to your RSS reader.
+- **RSS**: click **RSS** at the top of the [Blog](/updates/blog) to add the feed to your RSS reader.
 - **Search**: press **Ctrl K** and type a few words. Blog posts and patch notes have their own result sections.
 
 ## Who writes the blog?
 
 Blog posts are written by the Titan team. Players cannot publish blog posts. If you want to share news with the community, write a post on the [feed](/) or start a thread on the [Forum](/forum).
 
-Related: [Patch notes](/updates?type=patch) · [Feed](/) · [Forum](/forum)
+Related: [Patch notes](/updates/patches) · [Feed](/) · [Forum](/forum)
 `,
 		featured: false,
 		legacy: false,
@@ -217,7 +217,7 @@ For a quick switch, click your avatar in the top bar and use **Theme** or **Acce
 
 ## What you wear
 
-Your look (hats, frames, backdrops, nameplates, name styles, banners and effects), your wallet leather, your page background and your Titan+ perks are in the **Site** part of your [Loadout](/loadout?tab=site).
+Your look (hats, frames, backdrops, nameplates, name styles, banners and effects), your wallet leather, your page background and your Titan+ perks are in the **Site** part of your [Loadout](/loadout/site).
 
 Settings keeps **Show other players' flair**: turn it off if you prefer a cleaner page. Yours still shows to you. This switch is saved on this device.
 
@@ -305,23 +305,21 @@ Related: [Help center](/help) · [Feed docs](https://titan.tf/docs/community/act
 	},
 	{
 		category: "website",
-		content: `Press **Ctrl K** (or **⌘K** on a Mac) on any page, or click **Search** in the menu. A search box opens where you can find players, servers, items and pages.
+		content: `Press **Ctrl K** (or **⌘K** on a Mac) on any page, or click **Search** in the menu. A search box opens that finds everything on the site: pages, settings, items, maps, players and more.
 
 On a phone, tap the **Search** button in the top bar or the bottom tabs.
 
 ## What you can search for
 
-Type at least 3 characters. Results are grouped into sections:
+Pages, settings and achievements show from the first letter. The rest needs at least 2. Results are grouped, with the best match first:
 
-- **Players**
-- **Servers**
-- **Items**
-- **Activity** posts
-- **Forum** threads
-- **Blog** posts
-- **Patch notes**
+- **The site:** pages, your settings, help articles, docs, blog posts and patch notes
+- **Players and groups:** players, guilds and servers
+- **Items:** the item catalog, market listings and trade posts
+- **The game:** maps, missions, campaigns, battle passes, achievements, titles and chat commands
+- **The community:** forum threads, activity posts, events, giveaways, votes and Workshop submissions
 
-The same box also lists site pages, so you can type "settings" or "shop" and jump straight there without using the menu.
+You don't need the exact name. Type "cash" for the Bank or "appeal" for Support, and a small typo such as "inventroy" still finds the right page. A setting opens on its own page with the row lit up.
 
 ## Using the search box
 
@@ -332,7 +330,7 @@ The same box also lists site pages, so you can type "settings" or "shop" and jum
 
 ## See every result
 
-Choose **See all results for** your search to open the full [Search](/search) page. It shows players, servers, items, posts and forum threads, and you can keep refining your search there.
+Choose **See all results for** your search to open the full [Search](/search) page. It has the same groups on a page of its own, and you can keep changing your search there.
 
 ## Tips
 
@@ -345,7 +343,7 @@ Related: [Profiles](/profiles) · [Commands](/commands)
 		featured: false,
 		legacy: false,
 		number: 203,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T10:00:00.000Z",
 		slug: "website-search",
 		title: "How do I search the site?",
 	},

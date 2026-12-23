@@ -48,7 +48,7 @@ export function ReportedCommentPanel({
 				</p>
 			</div>
 			<Button
-				disabled={restore.isPending}
+				busy={restore.isPending}
 				onClick={() => restore.mutate(undefined)}
 				size="sm"
 				variant="outline"

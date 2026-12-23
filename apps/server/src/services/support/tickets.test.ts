@@ -77,9 +77,9 @@ describe("tickets", () => {
 		const owner = actor();
 		const staff = actor("mod", "Mod");
 		const { number } = await createUserTicket(owner, {
-			category: "Appeal a Ban",
+			category: "General",
 			message: "please <script>alert(1)</script>",
-			subject: "Unban me",
+			subject: "Help me",
 		});
 		const thread = await getTicketThread(number, owner);
 		expect(thread.ticket.html).not.toContain("<script>");

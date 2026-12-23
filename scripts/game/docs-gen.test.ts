@@ -45,11 +45,14 @@ const EXTERNAL_COMMANDS: Record<string, string> = {
 	freerun: "deathrun gamemode plugin, not vendored (attributed on the page)",
 	glow: "old outline command, documented as gone",
 	hudpos: "old Novus HUD command, documented as gone",
+	nominate: "Ultimate Mapchooser (compile-umc.sh)",
 	pets: "Pets (pets_tf2, game/vendor/plugins.json)",
 	resize: "Resize plugin, configured by titan-server/cvars.sp (sm_resize_*)",
 	rainbow: "old outline command, documented as gone",
+	rtv: "Ultimate Mapchooser (compile-umc.sh)",
 	voteban: "GameVoting (game/vendor/plugins.json)",
 	votekick: "GameVoting (game/vendor/plugins.json)",
+	votemute: "GameVoting (game/server/plugins/gamevoting.sp)",
 };
 
 const SHARED_SM_X = /sm_x \(titan-a\/x\.sp:1, titan-b\/x\.sp:1\)/u;

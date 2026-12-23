@@ -20,11 +20,11 @@ import {
 import { useState } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
+import { NewHere } from "@/components/site/section-visit";
+import { outpostTradeHref } from "@/config/outpost-pages";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
-
 import { SideTotal } from "./item-price";
-import { tradeHref } from "./outpost-address";
 import { ReportDialog } from "./report-dialog";
 import { TradeItem, TradeSide, WantTile } from "./trade-items";
 import { KindBadge } from "./trade-kind";
@@ -39,7 +39,7 @@ const STATE_CHIP =
 async function copyTradeLink(id: string) {
 	try {
 		await navigator.clipboard.writeText(
-			`${window.location.origin}${tradeHref(id)}`
+			`${window.location.origin}${outpostTradeHref(id)}`
 		);
 		toast.success("Link copied.");
 	} catch {
@@ -112,6 +112,7 @@ export function TradeRow({
 		>
 			<header className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-tint px-3 py-2 sm:px-4">
 				<KindBadge kind="tf2" />
+				<NewHere id={listing.id} />
 				<TraderChip trader={listing.owner} />
 				<RelativeTime
 					className="text-muted-foreground text-xs"

@@ -66,6 +66,7 @@ export function ConfirmDialog({
 /** Button that asks for confirmation in an alert dialog before running `onConfirm`. */
 export function ConfirmButton({
 	body,
+	busy,
 	children,
 	className,
 	label,
@@ -80,6 +81,8 @@ export function ConfirmButton({
 }: {
 	/** See ConfirmDialog. */
 	body?: ReactNode;
+	/** What it confirms is running: locked, with a turning circle. */
+	busy?: boolean;
 	children: ReactNode;
 	className?: string;
 	/** Accessible name, required for icon-only buttons. */
@@ -104,6 +107,7 @@ export function ConfirmButton({
 			trigger={
 				<Button
 					aria-label={label}
+					busy={busy}
 					className={className}
 					disabled={disabled}
 					size={size}

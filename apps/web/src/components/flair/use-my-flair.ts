@@ -1,15 +1,34 @@
 "use client";
 
 import type { FlairEquipResult, FlairMine } from "@hype/contracts/flair";
-import type { FlairKind } from "@hype/contracts/flair-catalog";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type FlairKind, wearFlair } from "@hype/contracts/flair-catalog";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
-import { errorMessage } from "@/components/core/use-settings";
+import { setReadFlair } from "@/components/player/player-levels";
 import { api } from "@/lib/api-client";
-import { toast } from "@/lib/toast";
+import { instantView, useInstantSave } from "@/lib/instant-save";
+import { ME_QUERY_KEY } from "@/lib/live/query-keys";
+import type { Me } from "@/lib/types";
 
 export const FLAIR_QUERY_KEY = ["flair", "mine"] as const;
+
+interface FlairPick {
+	itemId: string | null;
+	kind: FlairKind;
+}
+
+function showEquipped(data: FlairMine, { itemId, kind }: FlairPick): FlairMine {
+	return { ...data, equipped: wearFlair(data.equipped, kind, itemId) };
+}
+
+const FLAIR_VIEWS = [
+	instantView<FlairMine, FlairPick, FlairEquipResult>({
+		queryKey: FLAIR_QUERY_KEY,
+		saved: (data, _vars, { equipped }) => ({ ...data, equipped }),
+		show: showEquipped,
+	}),
+];
 
 /**
  * Owned Flair and the equip call, shared by Loadout, the backpack and the
@@ -24,23 +43,23 @@ export function useMyFlair() {
 		queryFn: () => api.get<FlairMine>("/api/flair/mine"),
 		queryKey: FLAIR_QUERY_KEY,
 	});
-	const equip = useMutation({
-		mutationFn: (body: { kind: FlairKind; itemId: string | null }) =>
-			api.put<FlairEquipResult>("/api/flair/equip", body),
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async ({ equipped }) => {
-			// A read that started before the save must not land after it.
-			await queryClient.cancelQueries({ queryKey: FLAIR_QUERY_KEY });
-			queryClient.setQueryData<FlairMine>(FLAIR_QUERY_KEY, (old) =>
-				old ? { ...old, equipped } : old
-			);
+	const equip = useInstantSave<FlairPick, FlairEquipResult>({
+		failed: () => "Your look was not changed",
+		onSaved: ({ equipped }) => {
+			const me = queryClient.getQueryData<Me | null>(ME_QUERY_KEY);
+			if (me?.user.steamId) {
+				setReadFlair(me.user.steamId, equipped);
+			}
 			// Posts, chat, comments and boards on this page show it at once, and so
 			// do the parts drawn on the server.
-			queryClient.invalidateQueries();
 			router.refresh();
 		},
-		// One after another, so the last pick always wins.
-		scope: { id: "flair-equip" },
+		refresh: () => {
+			queryClient.invalidateQueries();
+		},
+		save: (body) => api.put<FlairEquipResult>("/api/flair/equip", body),
+		scope: FLAIR_QUERY_KEY,
+		views: FLAIR_VIEWS,
 	});
 	return { equip, mine };
 }

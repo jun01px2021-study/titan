@@ -4,8 +4,14 @@
 // asked at every read: hiding "Worn in game", or a private profile, leaves
 // the bare class head, also on heads taken before.
 import type { BountyHead, HeadLook } from "@hype/contracts/bounty-head";
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { WORN_CLASSES, type WornClass } from "@hype/contracts/worn-look";
-import { GamePlayerLookModel, type mongoose, ProfileModel } from "@hype/db";
+import {
+	GamePlayerLookModel,
+	InventoryItemModel,
+	type mongoose,
+	ProfileModel,
+} from "@hype/db";
 
 import { itemView, type StoredItem } from "../worn-look/item-view";
 
@@ -45,7 +51,7 @@ export interface StoredBountyHead extends StoredHeadLook {
 export interface HeadVictims {
 	/** The victim keeps what they wear to themselves. */
 	hidden: (steamId: string) => boolean;
-	/** Their name now, or undefined without a profile. */
+	/** Their name now, without colour codes, or undefined without a profile. */
 	name: (steamId: string) => string | undefined;
 }
 
@@ -82,7 +88,7 @@ export async function headVictims(
 	]);
 	return {
 		hidden: (steamId) => hidden.has(steamId),
-		name: (steamId) => names.get(steamId) || undefined,
+		name: (steamId) => plainPlayerName(names.get(steamId)) || undefined,
 	};
 }
 
@@ -106,6 +112,43 @@ export function headLook(
 	};
 }
 
+interface StoredClassLook {
+	at: Date;
+	items?: StoredHeadItem[] | null;
+	team: "blu" | "red";
+}
+
+/**
+ * The heads of living players, in the class and cosmetics each last wore on a
+ * server; one read for all of them. A player no server has seen has none.
+ */
+export async function lastWornHeads(
+	steamIds: readonly string[],
+	hidden: HeadVictims["hidden"]
+): Promise<Map<string, HeadLook>> {
+	const heads = new Map<string, HeadLook>();
+	if (steamIds.length === 0) {
+		return heads;
+	}
+	const docs = await GamePlayerLookModel.find(
+		{ steamId: { $in: [...new Set(steamIds)] } },
+		{ looks: 1, steamId: 1 }
+	).lean<
+		{ looks?: Record<string, StoredClassLook> | null; steamId: string }[]
+	>();
+	for (const { looks, steamId } of docs) {
+		const [newest] = Object.entries(looks ?? {}).sort(
+			([, a], [, b]) => b.at.getTime() - a.at.getTime()
+		);
+		const head =
+			newest && headLook({ ...newest[1], class: newest[0] }, hidden(steamId));
+		if (head) {
+			heads.set(steamId, head);
+		}
+	}
+	return heads;
+}
+
 function viewOf(
 	head: StoredBountyHead,
 	victims: HeadVictims
@@ -123,10 +166,53 @@ function viewOf(
 			victim: {
 				name:
 					victims.name(head.victimSteamId) ??
-					(head.victimName || head.victimSteamId),
+					(plainPlayerName(head.victimName) || head.victimSteamId),
 				steamId: head.victimSteamId,
 			},
 		}
+	);
+}
+
+/**
+ * The view of the head on each of these copies, by serial: for a copy that a
+ * text or a post names.
+ */
+export async function headsBySerial(
+	serials: readonly number[]
+): Promise<Map<string, BountyHead>> {
+	if (serials.length === 0) {
+		return new Map();
+	}
+	const rows = await InventoryItemModel.find(
+		{ serial: { $in: serials } },
+		{ bountyHead: 1, serial: 1 }
+	).lean<{ bountyHead?: StoredBountyHead | null; serial: number }[]>();
+	const views = await bountyHeadViews(rows.map((row) => row.bountyHead));
+	return new Map(
+		rows.flatMap((row, i) => {
+			const head = views[i];
+			return head ? [[String(row.serial), head] as const] : [];
+		})
+	);
+}
+
+/** The stored head on each of these inventory copies, by copy id. */
+export async function headsOnCopies(
+	ids: readonly string[]
+): Promise<Map<string, StoredBountyHead>> {
+	if (ids.length === 0) {
+		return new Map();
+	}
+	const rows = await InventoryItemModel.find(
+		{ _id: { $in: ids } },
+		{ bountyHead: 1 }
+	).lean<
+		{ _id: mongoose.Types.ObjectId; bountyHead?: StoredBountyHead | null }[]
+	>();
+	return new Map(
+		rows.flatMap((row) =>
+			row.bountyHead ? [[String(row._id), row.bountyHead] as const] : []
+		)
 	);
 }
 

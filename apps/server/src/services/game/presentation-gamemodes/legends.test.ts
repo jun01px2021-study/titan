@@ -82,7 +82,7 @@ beforeEach(async () => {
  */
 async function seedHunt(): Promise<{ front: Id; second: Id }> {
 	const now = Date.now();
-	const target = rotationTurnAt(new Date(now)).slot;
+	const target = rotationTurnAt(new Date(now), []).slot;
 	const hunt = await LegendHuntModel.create({
 		endsAt: new Date(now + 20 * DAY),
 		launchAt: new Date(now - DAY),
@@ -197,15 +197,19 @@ describe("legend:do:<code>", () => {
 		expect(await damageOn(second)).toEqual({ player: 0, pool: 0 });
 	});
 
-	test("a defeated target's turn takes no hits; the others wait", async () => {
+	test("the target fell: the next one standing takes the hits (#1614)", async () => {
 		const { front, second } = await seedHunt();
-		await LegendBossModel.updateOne(
-			{ _id: front },
-			{ $set: { beatenAt: new Date() } }
-		);
+		const boss = await LegendBossModel.findById(front, { slot: 1 }).lean();
+		const beatenAt = new Date(Date.now() - 60_000);
+		const { slot } = rotationTurnAt(new Date(), [
+			{ beatenAt, slot: boss?.slot ?? 0 },
+		]);
+		await LegendBossModel.updateOne({ _id: front }, { $set: { beatenAt } });
+		await LegendBossModel.updateOne({ _id: second }, { $set: { slot } });
 		await join(A);
 		await play({ "legend:do:destroy_tank": 1 });
-		expect(await damageOn(second)).toEqual({ player: 0, pool: 0 });
+		expect(await damageOn(front)).toEqual({ player: 0, pool: 0 });
+		expect(await damageOn(second)).toEqual({ player: 400, pool: 400 });
 	});
 });
 

@@ -71,6 +71,7 @@ import type {
 	LoadoutSlotResponse,
 	OwnedWearablesResponse,
 } from "@hype/contracts/inventory";
+import type { ItemDetailsResponse } from "@hype/contracts/item-details";
 import type { MapDetail, MapList } from "@hype/contracts/maps";
 import type {
 	CreateListingResult,
@@ -94,6 +95,10 @@ import type { StaffQueues } from "@hype/contracts/staff-queues";
 import type { DisconnectClusters } from "@hype/contracts/stats";
 import type { HelpHome, StartupMeta } from "@hype/contracts/support";
 import type { AdminTicketList } from "@hype/contracts/support-queues";
+import type {
+	SetWeaponResponse,
+	WeaponLoadout,
+} from "@hype/contracts/weapon-loadout";
 import type {
 	CreateVoteResult,
 	MyVotesPage,
@@ -220,6 +225,9 @@ export type ContractConformance = [
 	Expect<Check<Json<"/forum/threads/:id/poll/vote", "$post">, PollView>>,
 	// inventory
 	Expect<Check<Json<"/inventory/items/:id", "$get">, InspectResult>>,
+	Expect<
+		Check<Json<"/items/history/:serial/details", "$get">, ItemDetailsResponse>
+	>,
 	Expect<Check<Json<"/inventory/chests", "$get">, ChestList>>,
 	Expect<Check<Json<"/inventory/chests/:id/reel", "$get">, ChestReel>>,
 	Expect<Check<Json<"/inventory/loadout", "$get">, LoadoutResponse>>,
@@ -233,6 +241,13 @@ export type ContractConformance = [
 		Check<
 			Json<"/inventory/loadout/:preset/:slot", "$delete">,
 			LoadoutSlotResponse
+		>
+	>,
+	Expect<Check<Json<"/inventory/loadout/weapons", "$get">, WeaponLoadout>>,
+	Expect<
+		Check<
+			Json<"/inventory/loadout/:preset/weapons/:classType/:slot", "$put">,
+			SetWeaponResponse
 		>
 	>,
 	// market

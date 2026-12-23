@@ -15,6 +15,7 @@ import { internalItems, isNavVisible, navGroups } from "@/config/nav";
 import { accountMenus, siteFooterColumns } from "@/config/site-links";
 import { sitemapPaths } from "@/config/sitemap-paths";
 
+import { cleanAddress } from "./clean-addresses";
 import { EXTERNAL_REDIRECTS, LEGACY_REDIRECTS } from "./legacy-redirects";
 import {
 	APP,
@@ -37,7 +38,48 @@ const DOCS_LINK =
 	/(?:docsUrl\(\s*|\bdocPath=|\w*DOCS_PATH\s*=\s*)["']([^"'$]+)["']/g;
 /** [text](/x) and href="/x" in MDX. */
 const MDX_LINK = /(?:\]\(|\bhref=")(\/(?!\/)[^)"\s]*)/g;
+/** Any address of ours with a query, a full one (https://titan.tf/market?y) too. */
+const QUERY_LINK =
+	/["'`(](?:https:\/\/titan\.tf)?(\/[a-z](?:[\w/-]|\$\{[^}]*\})*)(\?[^"'`\s)]*)/gi;
+/** An address, or its end, that says a tab, view, scope or type in its query. */
+const PICKS_PAGE = /[^"'`\s(]{0,200}[?&](?:tab|view|scope|type)=[^"'`\s)]*/g;
+/** The API's addresses and those of other sites. */
+const OTHER_ADDRESS = /\/api\/|^https?:\/\/(?!titan\.tf\/)/;
+const PREVIEW = "a design preview with made-up data, for the team only";
+/**
+ * The files that may write such an address, and why. A page or a tab gets an
+ * address of its own (lib/addresses) instead of a line here.
+ */
+const MAY_PICK: ReadonlyMap<string, string> = new Map([
+	["../server/src/services/github/contributors.ts", "GitHub's own API"],
+	[
+		"../server/src/services/tradebot/exchange-credit.ts",
+		"a filter: the reversed ones in the staff list of trade cases",
+	],
+	["../server/src/testing/workshop-designer.ts", "an API call of the tests"],
+	[
+		"src/components/apply/staff-application-form.tsx",
+		"an API call: whose view of the form staff try",
+	],
+	["src/components/contracts-hub/contracts-hub-preview.tsx", PREVIEW],
+	["src/components/market/auctions/auctions-preview.tsx", PREVIEW],
+	["src/components/market/auctions/preview-bar.tsx", PREVIEW],
+	["src/components/social/news/preview-nav.tsx", PREVIEW],
+	["src/config/apply-pages.ts", "staff see the form as somebody else does"],
+]);
+const FILLED_IN = /\$\{[^}]*\}/g;
+const COMMENT_LINE = /^\s*(?:\/\/|\/?\*).*$/gm;
+/** Where links to our pages are written, besides the web app. */
+const OTHER_CODE = [
+	"../server/src",
+	"../desktop/src",
+	"../fumadocs/content/docs",
+	"../../packages/contracts/src",
+	"../../packages/site/src",
+];
 const QUERY = /\?[^#]*/;
+/** How `[[...x]]` reads in a route: the page answers its bare address too. */
+const OPTIONAL_END = "(?:/.*)?";
 const DYNAMIC_ROUTE = /\[\^\/\]\+|\.\*|\.\+/;
 /** Served by the API rewrite or from storage, not by a page. */
 const NOT_A_PAGE = /^\/(?:api|assets|version\.json)(?:\/|$)/;
@@ -45,9 +87,12 @@ const NOT_A_PAGE = /^\/(?:api|assets|version\.json)(?:\/|$)/;
 const NAMED_VIEWS = new Set(["/help/topics/my", "/help/topics/all"]);
 
 const pages = docsPages();
-const staticRoutes = servedRoutes().filter(
-	({ route }) => !DYNAMIC_ROUTE.test(route)
-);
+const staticRoutes = servedRoutes().flatMap(({ route }) => {
+	const fixed = route.endsWith(OPTIONAL_END)
+		? route.slice(0, -OPTIONAL_END.length)
+		: route;
+	return DYNAMIC_ROUTE.test(fixed) ? [] : [new RegExp(`^${fixed || "/"}$`)];
+});
 const redirects = [...LEGACY_REDIRECTS, ...EXTERNAL_REDIRECTS].map(([source]) =>
 	sourcePattern(source)
 );
@@ -64,7 +109,7 @@ function resolves(href: string): boolean {
 	return (
 		NOT_A_PAGE.test(path) ||
 		NAMED_VIEWS.has(path) ||
-		staticRoutes.some(({ pattern }) => pattern.test(path)) ||
+		staticRoutes.some((pattern) => pattern.test(path)) ||
 		redirects.some((source) => source.test(path)) ||
 		existsSync(join(WEB, "public", path))
 	);
@@ -80,6 +125,10 @@ const withChildren = (
 		item.href,
 		...(item.children ?? []).map((child) => child.href),
 	]);
+
+/** The addresses in `source` that pick a page or a list by their query. */
+const picksIn = (source: string): string[] =>
+	(source.match(PICKS_PAGE) ?? []).filter((href) => !OTHER_ADDRESS.test(href));
 
 /** `file: address` of every dead link `pattern` finds in `files`. */
 function deadIn(
@@ -104,10 +153,20 @@ describe("internal links", () => {
 		(file) => !TEST_FILE.test(file)
 	);
 	const docs = sourceFiles(DOCS_CONTENT);
+	/** Every file that may link to our pages, without its comments. */
+	const linking = [
+		...code,
+		...OTHER_CODE.flatMap((dir) => sourceFiles(join(WEB, dir))),
+	]
+		.filter((file) => !TEST_FILE.test(file))
+		.map((file) => ({
+			name: relative(WEB, file).replaceAll("\\", "/"),
+			source: readFileSync(file, "utf8").replace(COMMENT_LINE, ""),
+		}));
 
 	test("the checker tells a page from a dead address", () => {
 		expect(resolves("/forum")).toBe(true);
-		expect(resolves("/market?tab=mine")).toBe(true);
+		expect(resolves("/market/mine")).toBe(true);
 		expect(resolves("/docs/help/downloads#titan-content")).toBe(true);
 		expect(resolves("/lfg")).toBe(true);
 		expect(resolves("/blog/plus")).toBe(false);
@@ -140,6 +199,56 @@ describe("internal links", () => {
 
 	test("every address written out in the web app's code", () => {
 		expect(deadIn(code, CODE_LINK)).toEqual([]);
+	});
+
+	test("no address chooses its page or tab in the query (#1637)", () => {
+		const old: string[] = [];
+		for (const { name, source } of linking) {
+			for (const [, path = "", query = ""] of source.matchAll(QUERY_LINK)) {
+				const to = cleanAddress(
+					path.replace(FILLED_IN, "x"),
+					query.replace(FILLED_IN, "x")
+				);
+				if (to) {
+					old.push(`${name}: ${path}${query} is ${to} now`);
+				}
+			}
+		}
+		expect(linking.length).toBeGreaterThan(1000);
+		expect(old).toEqual([]);
+	});
+
+	test("a new page or tab does not start out in the query (#1637)", () => {
+		const picks = linking.flatMap(({ name, source }) =>
+			picksIn(source).map((href) => ({ href, name }))
+		);
+		expect(
+			picks
+				.filter(({ name }) => !MAY_PICK.has(name))
+				.map(({ href, name }) => `${name}: ${href}`)
+		).toEqual([]);
+		// A line of the list that no file needs any more goes.
+		const used = new Set(picks.map(({ name }) => name));
+		expect([...MAY_PICK.keys()].filter((name) => !used.has(name))).toEqual([]);
+	});
+
+	test("the guard tells our tabs from filters, the API and other sites", () => {
+		for (const href of [
+			"/market?q=hat&tab=mine",
+			"https://titan.tf/events?view=past",
+			"?scope=mine",
+			"&type=blog",
+		]) {
+			expect(picksIn(`<a href="${href}">`)).toEqual([href]);
+		}
+		for (const href of [
+			"/items?q=hat&sort=name",
+			"/items?subtype=hat",
+			"/api/social/feed?scope=all",
+			"https://api.github.com/repos?type=public",
+		]) {
+			expect(picksIn(`<a href="${href}">`)).toEqual([]);
+		}
 	});
 
 	test("every docs page the web app links to, with its anchor", () => {

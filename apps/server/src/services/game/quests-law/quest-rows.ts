@@ -4,9 +4,10 @@
 import { GameQuestDefModel, PlayerQuestModel, QuestModel } from "@hype/db";
 import { QUESTS, type QuestReward } from "@hype/game-contract";
 
+import { isPlusActive } from "../../core/badges";
 import type { ClientSession, ObjectId } from "../core/types";
 import { type BattlepassStatus, battlepassOpen } from "./battlepass";
-import { doableQuest } from "./outlive-quests";
+import { playerQuest } from "./quest-text";
 
 export const QUEST_STATUS = {
 	active: 0,
@@ -85,7 +86,7 @@ export async function loadActive(
 			code: def?.code ?? "",
 			def: def ? { retired: def.retired ?? false, type: def.type ?? "" } : null,
 			pq,
-			quest: quest ? doableQuest(def?.code ?? "", quest) : null,
+			quest: quest ? playerQuest(def?.code ?? "", quest) : null,
 		};
 	});
 }
@@ -98,11 +99,22 @@ export const goalOf = (q: QuestLean | null) =>
 export const isFull = (a: ActiveQuest) =>
 	goalOf(a.quest) > 0 && Math.trunc(a.pq.progress ?? 0) >= goalOf(a.quest);
 
-/** The (at most 5) quests the game shows and progresses. */
+/**
+ * The daily contracts a player may hold at `at`: 8 while Titan+ runs, else 5
+ * (#1548). It only stops new drops: the ones already held stay, can be
+ * finished and pay, also after Titan+ ends.
+ */
+export const questLimit = (
+	plusUntil: Date | null | undefined,
+	at: Date
+): number =>
+	isPlusActive(plusUntil, at) ? QUESTS.maxActivePlus : QUESTS.maxActive;
+
+/** The held quests the game shows and progresses (at most the Titan+ limit). */
 export const visible = (active: ActiveQuest[]) =>
 	active
 		.filter((a) => a.quest && (a.quest.points ?? 0) > 0)
-		.slice(0, QUESTS.maxActive);
+		.slice(0, QUESTS.maxActivePlus);
 
 export const isHard = (q: QuestLean | null) => q?.reward === QUESTS.hardReward;
 

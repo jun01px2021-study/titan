@@ -7,7 +7,8 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
 - Plugin: Slender Fortress Modified 1.8.0 Alpha 2.73d, built from `game/server/plugins/slender`
   (source, versions and what it needs: `game/server/plugins/slender/README.md`).
 - Vote: the `Slender Fortress` group of `game/custom/hub/umc_mapcycle.txt` puts one `slender_` map in
-  every end-of-map vote, and `!nominate` lists them all. The group holds the newest version of each
+  every end-of-map vote (`maps_invote`; where a map pool runs, the options come from
+  `umc_mapcycle.txt.own` on the server), and `!nominate` lists them all. The group holds the newest version of each
   `slender_` map on FastDL that has a nav file there (the bosses walk on it); `mapfetch.py` downloads the
   map and its nav when the vote picks it.
 - Mode config: `game/custom/hub/map-cfg/slender/slender_.cfg` loads `disabled/slender/sf2` (and the
@@ -15,6 +16,10 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
   other map. The other files in that folder pick a map's boss pack (`sf2_boss_profile_pack`).
 - Bosses: `game/tf/addons/sourcemod/configs/sf2` (242 bosses in 44 packs from Titan's old Slender
   Fortress server). A boss pack vote runs at the end of each `slender_` map.
+- The server's own disk: `setup-slender.sh` puts the boss models and the mode's own overlays and sounds of
+  `game/server/slender-files.txt` (305 files, 54 MB) in `tf/`. A boss without its model on the server does not walk
+  or attack (#1289); its materials and sounds stay on FastDL only.
+- Extension: CBaseNPC 1.15.4.128 from titantf/CBaseNPC, on where `/etc/titan/server.env` has `TITAN_CBASENPC=1`.
 - Downloads: maps, navs and boss files are on FastDL (the release `content-20261221-sf2` added the ones
   that were missing). On 21 Dec every file sf2.smx puts in the downloads table (its own and those of all 242
   boss profiles, about 4,500 that stock TF2 lacks) was on FastDL; profile entries for files that never
@@ -78,6 +83,31 @@ gamebanana.com/mods/610584, which says the same. The servers still send these fo
 | Cartoon Cat, Flesher, D0g, Horseless Headless Horsemann (`pack21`, `fame`), Bulldozer, Skulldozer, Handsome Jack (`pack17`), Team Killer, Lewis Pepper | Nameless |
 | Fiddlesticks, Sett, Jhin, Memphis Tennessee (`pack22`, `pack23`, `boxingring`) | Diviously |
 | Armless (`pack20`) | Mentrillum |
+
+Who made or ported the models and sounds, as named on GameBanana and the Steam Workshop:
+
+| Files | Made or ported by |
+|---|---|
+| Grunt, Suitor and Justine from Amnesia (`predatorcz/amnesia`) | Predator CZ |
+| SCP-049 and the MTF guard | vinrax |
+| The Five Nights at Freddy's 1 and 2 characters | i6nis |
+| Bulldozer | MARK2580 |
+| Astolfo plushie | Coda, Kitani |
+| SCP-087-B models | LLFredbear0345LL (now Mentrillum) |
+| Villar, Deathclaw | Glubbable |
+| Corrupted Jessie, Sawrunner | Painkiller_76 |
+| Corrupted Woody Deluxe | White Bear |
+| Crimson Mutant | Scooty Booty Sauce |
+| BEN Drowned | Chillax |
+| The Shrek bosses (`swamp`) | Creeps |
+
+The folder names in the pack name more of them: Alphonse, Diviously, LLFredbear, Mentrillum, Nameless,
+Noobis, Omi-Box, Painkiller_76, The Gaben, The_Sniper_9, Trevor Henderson (Cartoon Cat) and `vince_sf`.
+
+Not in the launcher pack `mode-sf2` (`leaveOut` in `mode-packs.ts`): the 32 files under
+`models/predatorcz/amnesia` and `materials/models/predatorcz/amnesia`. Predator CZ's page
+(steamcommunity.com/sharedfiles/filedetails/?id=160134938) forbids sharing them outside the Steam
+Workshop. An author who wants a file out of the pack gets it out at once.
 
 Bosses not listed here came with Titan's old Slender Fortress server (the Mentrillum 1.6.03 setup and
 community packs); their profiles do not name an author.

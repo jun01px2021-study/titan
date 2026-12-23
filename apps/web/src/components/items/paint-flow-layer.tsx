@@ -1,5 +1,5 @@
 import type { TitleGradient } from "@hype/contracts/title-gradient";
-import { type CSSProperties, useId } from "react";
+import { type CSSProperties, type ReactNode, useId } from "react";
 
 import "./paint-flow.css";
 
@@ -17,6 +17,80 @@ import "./paint-flow.css";
 const FRAME = 128;
 const SWEEP_TILE = FRAME * 2;
 const PULSE_TILE = FRAME * 50;
+
+/** `children` (a filled rect) multiplied over the grey layer, in its shape. */
+function PaintedLayer({
+	children,
+	href,
+	id,
+}: {
+	children: ReactNode;
+	href: string;
+	id: string;
+}) {
+	return (
+		<>
+			<mask
+				height={FRAME}
+				id={`${id}m`}
+				maskUnits="userSpaceOnUse"
+				style={{ maskType: "alpha" }}
+				width={FRAME}
+				x="0"
+				y="0"
+			>
+				<image height={FRAME} href={href} width={FRAME} />
+			</mask>
+			<image height={FRAME} href={href} width={FRAME} />
+			<g mask={`url(#${id}m)`} style={{ mixBlendMode: "multiply" }}>
+				{children}
+			</g>
+		</>
+	);
+}
+
+/** The blank face of the name tag, where a fade runs from end to end. */
+const FADE = { from: 44, to: 114 };
+
+/**
+ * A paint layer in several colours that stand still: a name tag whose words
+ * change colour (#1534), its colours in reading order from left to right.
+ */
+export function FadeLayer({
+	colours,
+	href,
+}: {
+	/** Two or more "#rrggbb". */
+	colours: string[];
+	href: string;
+}) {
+	const id = useId();
+	return (
+		<>
+			<defs>
+				<linearGradient
+					gradientUnits="userSpaceOnUse"
+					id={`${id}g`}
+					x1={FADE.from}
+					x2={FADE.to}
+					y1="0"
+					y2="0"
+				>
+					{colours.map((colour, index) => (
+						<stop
+							key={colour}
+							offset={index / Math.max(1, colours.length - 1)}
+							stopColor={colour}
+						/>
+					))}
+				</linearGradient>
+			</defs>
+			<PaintedLayer href={href} id={id}>
+				<rect fill={`url(#${id}g)`} height={FRAME} width={FRAME} x="0" y="0" />
+			</PaintedLayer>
+		</>
+	);
+}
 
 export function FlowLayer({
 	href,
@@ -58,20 +132,8 @@ export function FlowLayer({
 						/>
 					))}
 				</linearGradient>
-				<mask
-					height={FRAME}
-					id={`${id}m`}
-					maskUnits="userSpaceOnUse"
-					style={{ maskType: "alpha" }}
-					width={FRAME}
-					x="0"
-					y="0"
-				>
-					<image height={FRAME} href={href} width={FRAME} />
-				</mask>
 			</defs>
-			<image height={FRAME} href={href} width={FRAME} />
-			<g mask={`url(#${id}m)`} style={{ mixBlendMode: "multiply" }}>
+			<PaintedLayer href={href} id={id}>
 				<rect
 					className="paint-flow-strip flair-anim"
 					fill={`url(#${id}g)`}
@@ -81,7 +143,7 @@ export function FlowLayer({
 					x={-tile}
 					y="0"
 				/>
-			</g>
+			</PaintedLayer>
 		</>
 	);
 }

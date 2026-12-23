@@ -6,8 +6,8 @@
 //   back, however old the ban is.
 // - A direct unban takes it back when someone else lifts it within 24 h, or
 //   when the issuer lifts their own ban within 10 minutes.
-// - A decided appeal pays every staff member who voted on it, and root when
-//   root decided it.
+// - A decided appeal pays every staff member who voted on it, and whoever
+//   decided it alone when it was not about their own ban.
 import {
 	ADMIN_XP_OVERTURN_MS,
 	ADMIN_XP_SELF_UNDO_MS,
@@ -130,14 +130,14 @@ export function gameUnbanXp(
 export interface AppealXpInput {
 	at: Date;
 	caseId: string;
-	/** Root when root decided the case without the vote. */
+	/** Who decided it without the vote (root, or staff on their own). */
 	deciderId: Id | null;
-	outcome: "lifted" | "upheld";
+	outcome: "lifted" | "shortened" | "upheld";
 	player: { name: string; steamId: string | null; userId: Id };
 	voterIds: readonly Id[];
 }
 
-/** Pay each voter (and the deciding root) of a decided appeal. */
+/** Pay each voter (and whoever decided it alone) of a decided appeal. */
 export async function adminXpForAppeal(input: AppealXpInput): Promise<void> {
 	const ids = new Map<string, Id>();
 	for (const id of [...input.voterIds, input.deciderId]) {

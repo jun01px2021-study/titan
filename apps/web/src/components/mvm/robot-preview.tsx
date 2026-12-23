@@ -1,0 +1,264 @@
+"use client";
+
+// The robot as it is set right now (#1618), beside its settings: its class at
+// its size next to a player, its health, what it carries and what it is known
+// for. Pictures the site already has, so it costs no 3D.
+
+import { cn } from "@hype/ui/lib/utils";
+import type { ReactNode } from "react";
+
+import type { Bot, Tank } from "@/lib/mvm/mission";
+import { clamp, numberOf, numberText } from "@/lib/mvm/numbers";
+import {
+	type Carried,
+	carriedBy,
+	previewOf,
+	type RobotPreview,
+} from "@/lib/mvm/robot-preview";
+import { traitsOf } from "@/lib/mvm/robot-traits";
+import { faceOf } from "@/lib/mvm/robots";
+
+import { Hint } from "./fields";
+import { ItemPicture, useItemLook, useSlotOf } from "./item-picture";
+import { useMissionScene } from "./mission-scene";
+import { OptionIcon } from "./options/look";
+import { Tip } from "./options/tip";
+import { RobotIcon } from "./robot-face";
+import { TraitIcons } from "./trait-icons";
+
+/** A robot this many times a player's size fills the picture. */
+const FULL_SIZE = 2;
+const MIN_SIZE = 0.3;
+
+const STAGE =
+	"relative flex h-36 w-28 shrink-0 items-end justify-center overflow-hidden rounded-xl @3xl:h-48 @3xl:w-full";
+
+function Portrait({
+	className,
+	cls,
+	size,
+}: {
+	className?: string;
+	cls: string;
+	size: number;
+}) {
+	const shown = clamp(size, { max: FULL_SIZE, min: MIN_SIZE }) / FULL_SIZE;
+	return (
+		// biome-ignore lint/performance/noImgElement: a fixed still from public/, served as it is
+		<img
+			alt=""
+			className={cn(
+				"w-auto max-w-none object-contain object-bottom transition-[height] motion-reduce:transition-none",
+				className
+			)}
+			decoding="async"
+			draggable={false}
+			height={400}
+			loading="lazy"
+			src={`/art/classes/${cls}-blu.webp`}
+			style={{ height: `${shown * 100}%` }}
+			width={320}
+		/>
+	);
+}
+
+/** The robot at its size, with the shadow of a player when it is not theirs. */
+function Stage({ cls, face, size }: RobotPreview) {
+	const fill = face.giant ? "bg-destructive/20" : "bg-tint-strong";
+	if (!cls || face.look === "buster") {
+		return (
+			<span aria-hidden className={cn(STAGE, "items-center", fill)}>
+				<RobotIcon face={face} size="lg" />
+			</span>
+		);
+	}
+	return (
+		<span aria-hidden className={cn(STAGE, fill)}>
+			{size === 1 ? null : (
+				<Portrait
+					className="absolute bottom-0 -left-2 opacity-25 brightness-0 dark:invert"
+					cls={cls}
+					size={1}
+				/>
+			)}
+			<Portrait className="relative" cls={cls} size={size} />
+		</span>
+	);
+}
+
+function Fact({
+	children,
+	group,
+	label,
+}: {
+	children: ReactNode;
+	group: string;
+	label: string;
+}) {
+	return (
+		<Tip text={label}>
+			<span className="inline-flex items-center gap-1.5 font-medium text-sm tabular-nums">
+				<OptionIcon group={group} />
+				<span className="sr-only">{label}: </span>
+				{children}
+			</span>
+		</Tip>
+	);
+}
+
+function CarriedItem({
+	cls,
+	item: { changed, name, used },
+}: {
+	cls: RobotPreview["cls"];
+	item: Carried;
+}) {
+	const look = useItemLook(name, cls);
+	const tip = [
+		look.name,
+		changed > 0 ? `${changed} changed` : "",
+		used ? "" : "not used",
+	]
+		.filter(Boolean)
+		.join(", ");
+	return (
+		<li>
+			<Tip text={tip}>
+				<span className={cn("inline-flex", used ? "" : "opacity-35")}>
+					<ItemPicture
+						className={cn("size-10", changed > 0 && "ring-2 ring-brand")}
+						cls={cls}
+						name={name}
+						titled={false}
+					/>
+					<span className="sr-only">{tip}</span>
+				</span>
+			</Tip>
+		</li>
+	);
+}
+
+/** The picture, the facts and what stands under them. */
+function PreviewCard({
+	action,
+	children,
+	stage,
+	title,
+}: {
+	/** The button that swaps it for another. */
+	action: ReactNode;
+	children: ReactNode;
+	stage: ReactNode;
+	title: string;
+}) {
+	return (
+		<section
+			aria-label={`Preview of ${title}`}
+			className="@3xl:sticky @3xl:top-20 @3xl:order-last flex @3xl:grid min-w-0 items-start gap-3 rounded-xl bg-tint p-2.5"
+			data-robot-preview=""
+		>
+			{stage}
+			<div className="grid min-w-0 flex-1 gap-2">
+				{children}
+				<div className="flex">{action}</div>
+			</div>
+		</section>
+	);
+}
+
+const count = (value: number) => value.toLocaleString("en-US");
+
+export function BotPreview({ action, bot }: { action: ReactNode; bot: Bot }) {
+	const { templates } = useMissionScene();
+	const preview = previewOf(bot, templates);
+	const { cls, face, full, health, kind, outside, size } = preview;
+	const carried = carriedBy(preview, useSlotOf(cls));
+	const under = [kind === face.label ? "" : kind, full.skill]
+		.filter(Boolean)
+		.join(", ");
+	return (
+		<PreviewCard
+			action={action}
+			stage={<Stage {...preview} />}
+			title={face.label}
+		>
+			<div className="grid min-w-0">
+				<span className="truncate font-semibold">{face.label}</span>
+				{under ? (
+					<span className="truncate text-muted-foreground text-xs">
+						{under}
+					</span>
+				) : null}
+			</div>
+			<div className="flex flex-wrap gap-x-3 gap-y-1.5">
+				<Fact group="health" label="Health">
+					{health === null ? "From template" : count(health)}
+				</Fact>
+				<Fact group="size" label="Size next to a player">
+					×{numberText(size)}
+				</Fact>
+			</div>
+			<TraitIcons sum={traitsOf(bot, templates)} />
+			{carried.length > 0 ? (
+				<ul aria-label="Weapons and hats" className="flex flex-wrap gap-1">
+					{carried.map((item) => (
+						<CarriedItem cls={cls} item={item} key={item.name} />
+					))}
+				</ul>
+			) : null}
+			{outside ? <Hint>Its template's own settings are not shown.</Hint> : null}
+		</PreviewCard>
+	);
+}
+
+const TANK_SPEED = 75;
+
+export function TankPreview({
+	action,
+	tank,
+}: {
+	action: ReactNode;
+	tank: Tank;
+}) {
+	const face = faceOf(tank);
+	const health = numberOf(tank.health);
+	return (
+		<PreviewCard
+			action={action}
+			stage={
+				<span
+					aria-hidden
+					className={cn(STAGE, "@3xl:h-32 items-center bg-tint-strong")}
+				>
+					{/* biome-ignore lint/performance/noImgElement: a small fixed picture from public/, served as it is */}
+					<img
+						alt=""
+						className={cn(
+							"size-24 object-contain",
+							tank.skin === "1" && "brightness-50"
+						)}
+						decoding="async"
+						draggable={false}
+						height={64}
+						src="/hud/tf2/leaderboard/tank.webp"
+						width={64}
+					/>
+				</span>
+			}
+			title={face.label}
+		>
+			<span className="truncate font-semibold">{face.label}</span>
+			<div className="flex flex-wrap gap-x-3 gap-y-1.5">
+				{health === null ? null : (
+					<Fact group="health" label="Health">
+						{count(health)}
+					</Fact>
+				)}
+				<Fact group="speed" label="Speed">
+					{numberOf(tank.speed) ?? TANK_SPEED}
+				</Fact>
+			</div>
+			<TraitIcons sum={traitsOf(tank)} />
+		</PreviewCard>
+	);
+}

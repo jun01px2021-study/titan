@@ -4,7 +4,7 @@
 // `nametagpost`). Imports only ./colour-codes (also import free): client
 // components read these rules.
 
-import { colourRuns, firstColour, plainText } from "./colour-codes";
+import { colourRuns, firstColour, plainText, shownName } from "./colour-codes";
 
 /** Loadout slot ids of the two name tag slots. */
 export const NAME_TAG_SLOT = { back: 60, front: 3 } as const;
@@ -94,16 +94,19 @@ function tagRuns(coded: string, base: string): NameTagRun[] {
  * printed it (chat/stock.sp `FormatName`): "Limited Name Tag: " and
  * "Name Tag: " are removed, so is "*"; the tag starts in the item's
  * `function` colour (else its first code) and every `#rrggbb` code in the
- * name switches the colour from there on (`runs`).
+ * name switches the colour from there on (`runs`). `colouredName` is the name
+ * with those codes, on an item whose `name` is already plain text (#1534).
  */
 export function tagFromItem(item: {
+	colouredName?: string;
 	function?: string | null;
 	name: string;
 }): NameTag {
+	const name = shownName(item);
 	const own = (
-		HEX.exec((item.function ?? "").trim())?.[1] ?? firstColour(item.name)
+		HEX.exec((item.function ?? "").trim())?.[1] ?? firstColour(name)
 	).toLowerCase();
-	const coded = item.name
+	const coded = name
 		.replaceAll("Limited Name Tag: ", "")
 		.replaceAll("Name Tag: ", "")
 		.replaceAll("*", "")
@@ -118,6 +121,26 @@ export function tagFromItem(item: {
 /** The coloured runs of a tag: its `runs`, or the whole text in its colour. */
 export const runsOfTag = (tag: NameTag): NameTagRun[] =>
 	tag.runs?.length ? tag.runs : [{ color: tag.color, text: tag.text }];
+
+/**
+ * The colours a name tag's picture is painted with, in reading order and
+ * comma separated ("#5773f1,#6a74ee"), or undefined for an item without
+ * colour codes or of another type: its picture keeps the item's own colour.
+ */
+export function tagPaint(item: {
+	colouredName?: string;
+	function?: string | null;
+	name: string;
+	type?: string;
+}): string | undefined {
+	if (!item.colouredName || item.type?.includes("Name Tag") === false) {
+		return;
+	}
+	const colours = runsOfTag(tagFromItem(item)).flatMap((run) =>
+		run.color && run.text.trim() ? [`#${run.color}`] : []
+	);
+	return [...new Set(colours)].join(",") || undefined;
+}
 
 /** Letters as a reader counts them (the site). */
 export const charLength = (text: string): number => [...text].length;

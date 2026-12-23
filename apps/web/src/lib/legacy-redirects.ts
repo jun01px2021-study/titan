@@ -1,16 +1,9 @@
 // Legacy titan.tf URLs the web app keeps answering (next.config.ts
 // `redirects()`); unit-tested in legacy-redirects.test.ts. The legacy
 // sources themselves are listed in legacy-sources.ts.
+import { EXTERNAL_LINKS } from "./external-links";
 import { CONTRACTS_PATH_REDIRECTS } from "./legacy-redirects-contracts";
 import { UNIVERSE_REDIRECTS } from "./legacy-redirects-universe";
-
-/** Off-site targets linked from the web app and the docs. */
-export const EXTERNAL_LINKS = {
-	/** The community Discord (the legacy `/discord` short link's invite). */
-	discord: "https://discord.gg/VxPwYfXduh",
-	/** Steam group. */
-	steamGroup: "https://steamcommunity.com/groups/titantf",
-} as const;
 
 /**
  * Off-site targets of the legacy short links, as the legacy nginx vhost
@@ -44,10 +37,10 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/post/:id", "/activity/:id"],
 	["/posts/:id", "/activity/:id"],
 	// Pages folded into another one (12 Dec 2026): the /blog and /patches
-	// lists are the /updates hub filtered to their type, /home is the
+	// lists are pages of the /updates hub, /home is the
 	// activity timeline. The detail pages (/blog/<id>, /patches/<n>) stay.
-	["/blog", "/updates?type=blog"],
-	["/patches", "/updates?type=patch"],
+	["/blog", "/updates/blog"],
+	["/patches", "/updates/patches"],
 	["/home", "/activity"],
 	// The one Contracts page (#62, 21 Dec 2026): the old quests, challenges
 	// and LAW modules addresses lead to it and its tabs.
@@ -60,8 +53,8 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// Outpost since #1356).
 	["/factions", "/guilds"],
 	["/docs/community/factions", "/docs/community/guilds"],
-	["/votes/my", "/votes?scope=mine"],
-	["/market/posts/mine", "/market?tab=tf2&kind=titan&show=mine"],
+	["/votes/my", "/votes/mine"],
+	["/market/posts/mine", "/outpost/mine?kind=titan"],
 	// The HUD builder is a tab of Studio (18 Dec 2026, #742). Only the page
 	// itself: /hud/tf2/* are the builder's pictures (public/hud). Next keeps
 	// the query string.
@@ -76,13 +69,13 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// The community picture wall (the old weare.titan.tf).
 	["/gallery", "/weare"],
 	["/we-are-titan", "/weare"],
-	["/blogs", "/updates?type=blog"],
+	["/blogs", "/updates/blog"],
 	["/blogs/new", "/blog/new"],
 	// blogs/<n> is the blog post with legacy id n (legacy home page links).
 	["/blogs/:id", "/blog/:id"],
-	["/patch", "/updates?type=patch"],
+	["/patch", "/updates/patches"],
 	// Patch notes are a read-only archive (#1421).
-	["/patch/new", "/updates?type=patch"],
+	["/patch/new", "/updates/patches"],
 	// 97 and the dotted 2.1.97 are both patch numbers.
 	["/patch/:number(\\d[\\d.]*)", "/patches/:number"],
 	["/event/:id", "/events/:id"],
@@ -116,11 +109,11 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/exchange/:path*", "/bank"],
 	["/countries", "/leaderboards/countries"],
 	["/dbl", "/leaderboards/dodgeball"],
-	// Couples became a tab of the leaderboards (Dec 2026); Next adds the
+	// Couples is one of the leaderboards (Dec 2026); Next adds the
 	// old page's own query (search, order, page) to the destination's.
-	["/couple", "/leaderboards?tab=couples"],
-	["/couples", "/leaderboards?tab=couples"],
-	["/couples/:path*", "/leaderboards?tab=couples"],
+	["/couple", "/leaderboards/couples"],
+	["/couples", "/leaderboards/couples"],
+	["/couples/:path*", "/leaderboards/couples"],
 	["/server", "/servers"],
 	["/server/:region", "/servers/:region"],
 	["/disconnects", "/servers/disconnects"],
@@ -138,7 +131,7 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/events/edit/:id", "/events/:id"],
 	["/vote", "/votes"],
 	["/votes/edit/:id", "/votes/:id"],
-	["/workshop/my", "/workshop?scope=mine"],
+	["/workshop/my", "/workshop/mine"],
 	["/workshop/edit/:id", "/workshop/:id"],
 	// Creator sponsorship (the YouTube programme).
 	["/sponsor", "/sponsorship"],

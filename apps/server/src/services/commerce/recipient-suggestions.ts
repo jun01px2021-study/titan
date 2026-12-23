@@ -15,6 +15,8 @@ export interface SuggestedRecipient {
 	/** Newest interaction (ISO), or null. */
 	at: string | null;
 	avatar: string;
+	/** Online, and AFK in the game (#200). Absent when not. */
+	away?: boolean;
 	id: string;
 	name: string;
 	online: boolean;
@@ -32,6 +34,7 @@ const toRecipients = ({
 		return {
 			at: s?.at ?? null,
 			avatar: p.avatar ?? "",
+			...(s?.away ? { away: true } : {}),
 			id: String(p.userId),
 			name: p.name ?? "",
 			online: s?.online ?? false,

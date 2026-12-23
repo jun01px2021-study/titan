@@ -18,6 +18,7 @@ import { BadgeShelf } from "@/components/achievements/shelf";
 import { ProfileAdminXpChip } from "@/components/admin-xp/profile-xp-sources";
 import { adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { Flag } from "@/components/core/flag";
+import { PresenceDot, presenceLabel } from "@/components/core/presence-dot";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { ProfilePictureChange } from "@/components/flair/avatar-change";
 import { PlayerName } from "@/components/flair/player-name";
@@ -46,7 +47,6 @@ import {
 	roleLevelsOf,
 } from "@/components/social/role-level-chip";
 import type {
-	Presence,
 	PrivateProfile,
 	ProfileLinks,
 	ProfileView,
@@ -58,6 +58,7 @@ import { ProfileEdit } from "./profile-edit";
 import { ProfileFollow } from "./profile-follow";
 import { steamProfileUrl } from "./profile-links";
 import { ProfileMoreMenu } from "./profile-more-menu";
+import { ProfileTabLink } from "./profile-tab-link";
 
 /**
  * The page's own fill, for rings cut out of the banner. The profile sits
@@ -65,18 +66,6 @@ import { ProfileMoreMenu } from "./profile-more-menu";
  * show the ring as a grey band below the banner.
  */
 const PAGE_FILL = "bg-background";
-
-const PRESENCE: Record<Presence["state"], { dot: string; label: string }> = {
-	offline: { dot: "bg-muted-foreground/50", label: "Offline" },
-	online: { dot: "bg-sky-500", label: "Online on the site" },
-	playing: { dot: "bg-emerald-500", label: "Playing" },
-};
-
-function presenceLabel(presence: Presence): string {
-	return presence.state === "playing" && presence.server
-		? `Playing on ${presence.server}`
-		: PRESENCE[presence.state].label;
-}
 
 /** One element: the row around it spaces its children apart. */
 function Enlisted({ at }: { at: ProfileView["enlisted"]["at"] }) {
@@ -166,13 +155,15 @@ function HeaderActions({
 			) : (
 				<>
 					<ProfileMoreMenu name={name} serverIp={serverIp} steamId={steamId} />
-					{/* No direct messages on Titan: a message goes on the player's wall. */}
+					{/* No direct messages on Titan: a message goes in the player's guestbook. */}
 					<Button
 						nativeButton={false}
 						render={
-							<Link
-								href={`/u/${steamId}?tab=comments#profile-tabs` as Route}
-								title={`Leave ${name} a message on their profile`}
+							<ProfileTabLink
+								jump
+								steamId={steamId}
+								tab="comments"
+								title={`Write in ${name}'s guestbook`}
 							/>
 						}
 						size="sm"
@@ -267,11 +258,9 @@ export function ProfileHeader({
 								)}
 								title={presenceLabel(presence)}
 							>
-								<span
-									className={cn(
-										"block size-3.5 rounded-full md:size-4",
-										PRESENCE[presence.state].dot
-									)}
+								<PresenceDot
+									className="size-3.5 md:size-4"
+									presence={presence}
 								/>
 								<span className="sr-only">{presenceLabel(presence)}</span>
 							</span>

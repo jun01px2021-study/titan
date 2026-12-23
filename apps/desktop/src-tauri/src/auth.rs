@@ -340,6 +340,20 @@ pub struct Account {
     /// The ban that locks the account out of titan.tf (#835); none without one.
     #[serde(default)]
     pub ban: Option<AccountBan>,
+    /// The worn hat, frame and backdrop (#1604), as the API sends them; left
+    /// out when there are none, so the window looks them up by SteamID64.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flair: Option<serde_json::Value>,
+    /// Staff only (#484): the role behind the second step; none for a player.
+    #[serde(default)]
+    pub two_step: Option<AccountTwoStep>,
+}
+
+/// The part of `Account.twoStep` the launcher shows.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountTwoStep {
+    pub role: String,
 }
 
 /// `Account.ban`, as titan.tf sends it.

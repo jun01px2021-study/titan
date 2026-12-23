@@ -229,9 +229,9 @@ function DealDamage({ legend, awake }: { awake: boolean; legend: Legend }) {
  * The boss fight at the top of the hunt: the target of the rotation's turn
  * (#871, legends-stage.ts) on a big stage with the shared health bar and its
  * phase, the countdown to the next turn and today's order, what hurts it and
- * who hits it hardest. A defeated target keeps its turn with its mark. Under it, the community fight (#775):
- * today's orders, the viewer's reward track, the vote while it is open and
- * the fight's news. Before the first wakes, the next one waits on the stage
+ * who hits it hardest. Under it, the community fight (#775): today's orders,
+ * the viewer's reward track, the vote while it is open and the fight's news.
+ * Before the first wakes, the next one waits on the stage
  * and the orders say when they start. Nothing shows once none is awake or
  * asleep (all beaten or got away).
  */
@@ -268,7 +268,6 @@ export function LegendsFight({
 					<p className="rotl-fight-kicker">
 						<span className="rotl-fight-tag" data-live={awake ? "" : undefined}>
 							{awake ? "Target now" : null}
-							{state === "defeated" ? "Defeated" : null}
 							{state === "next" ? "Up next" : null}
 						</span>
 						Legend {legend.numeral}
@@ -309,12 +308,6 @@ export function LegendsFight({
 					{state === "next" && validTime(legend.wakesAt) ? (
 						<p className="rotl-fight-wakes">
 							Wakes <LegendsHuntTime value={legend.wakesAt} />
-						</p>
-					) : null}
-					{state === "defeated" ? (
-						<p className="rotl-fight-wakes">
-							Defeated. Its turn runs on with no hits to land; the next legend
-							takes over below.
 						</p>
 					) : null}
 					{state === "next" ? null : (

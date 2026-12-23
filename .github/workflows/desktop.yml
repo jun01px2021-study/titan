@@ -17,7 +17,8 @@ name: Desktop release
 # the release goes out for Windows alone and Mac follows with the next one; a
 # Mac build that ran and failed still stops it (scripts/release/mac-gate.ts).
 # Installed Macs read https://downloads.titan.tf/launcher/latest-mac.json,
-# which only a release with a Mac build writes.
+# which only a release with a Mac build writes. Macs before 0.2.25 read
+# latest.json, which keeps the last Mac files (scripts/release/mac-feed.ts).
 #
 # Who holds what:
 #   build    no secret, read-only token. Installs packages and compiles; the
@@ -279,16 +280,16 @@ jobs:
           version=$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)
           bash scripts/release/update-test-mac.sh bundles "$version"
 
-  # A failed update test stops the release. One that GitHub never starts ends
-  # cancelled, not failed: macOS arm64 runners are often short ("not acquired
-  # by Runner of type hosted ... capacity constraints"), which held 0.2.23 for
-  # hours, so a cancelled update leg doesn't block signing (always() is needed
-  # for that, as the default success() check skips on a cancelled need). A test
-  # that ran out of time is cancelled too: the "Update tests passed" step tells
-  # them apart before anything is signed.
+  # A failed update test stops the release: the "Update tests passed" step
+  # reads each test's own result before anything is signed. A Mac test that
+  # GitHub never starts doesn't: macOS arm64 runners are often short ("not
+  # acquired by Runner of type hosted ... capacity constraints"). The result of
+  # the whole update job can't tell the two apart, and with one test passed and
+  # one never started it kept 0.2.26 from being signed (#1564), so it isn't
+  # asked here. always(): the default check skips on a cancelled need.
   sign:
     needs: [gate, update]
-    if: ${{ always() && startsWith(github.ref, 'refs/tags/desktop-v') && needs.gate.result == 'success' && (needs.update.result == 'success' || needs.update.result == 'cancelled') }}
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/desktop-v') && needs.gate.result == 'success' && needs.update.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: release

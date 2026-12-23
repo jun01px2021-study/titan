@@ -148,7 +148,7 @@ export function GrantPanel() {
 					<p className="text-muted-foreground text-xs">{spec.note}</p>
 				</CardContent>
 				<CardFooter>
-					<Button disabled={mutation.isPending} type="submit">
+					<Button busy={mutation.isPending} type="submit">
 						{spec.submit}
 					</Button>
 				</CardFooter>

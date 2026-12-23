@@ -31,6 +31,8 @@ import { ListSort, ListToolbar } from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
+import { COUPLES_HREF } from "@/config/leaderboard-pages";
 import { apiGetForPage } from "@/lib/api";
 import { formatNumberFull, timeAgo } from "@/lib/format";
 import {
@@ -40,25 +42,12 @@ import {
 	searchQueryOf,
 } from "@/lib/search-query";
 
-/**
- * The Couples tab of /leaderboards (`?tab=couples`), which took over the old
- * /couples page (that URL now redirects here, next.config.ts).
- */
-export const COUPLES_TAB = "couples";
-export const COUPLES_HREF = "/leaderboards?tab=couples" as Route;
-
-const BASE = "/leaderboards";
 const PAGE_SIZE = 100;
 
-/** This tab's URL with these list params (search, order, page). */
+/** This board's URL with these list params (search, order, page). */
 const couplesHref = (
 	params: Readonly<Record<string, string | number | undefined>>
-) => listHref(BASE, { tab: COUPLES_TAB, ...params }) as Route;
-
-export const couplesMetadata = {
-	description: "Meet the top couples.",
-	title: "Couple leaderboards",
-};
+) => listHref(COUPLES_HREF, params) as Route;
 
 /** Time played together: "12 h", or "45 min" under an hour, "-" for none. */
 export function togetherLabel(seconds: number | undefined): string {
@@ -182,30 +171,31 @@ export async function CouplesBoard({ params }: { params: PageSearchParams }) {
 				description="Married couples ranked by their shared score. Score is earned when either one of the two partners eliminates players; time together counts while both play on the same server."
 				title="Couple leaderboards"
 			/>
-			<div className="mb-4 space-y-2">
-				<ListToolbar
-					search={
-						<ListSearch
-							hidden={{ tab: COUPLES_TAB }}
-							label="Search couples"
-							placeholder="Search by player name or SteamID"
+			<RememberedList choices="sort" name="couples">
+				<div className="mb-4 space-y-2">
+					<ListToolbar
+						search={
+							<ListSearch
+								label="Search couples"
+								placeholder="Search by player name or SteamID"
+							/>
+						}
+					>
+						<ListSort
+							defaultValue="rank"
+							options={COUPLE_SORT_OPTIONS}
+							value={sort}
 						/>
-					}
-				>
-					<ListSort
-						defaultValue="rank"
-						options={COUPLE_SORT_OPTIONS}
-						value={sort}
+					</ListToolbar>
+					<SearchSummary
+						clearHref={COUPLES_HREF}
+						count={data.total}
+						noun={["couple", "couples"]}
+						query={searching ? q : ""}
 					/>
-				</ListToolbar>
-				<SearchSummary
-					clearHref={COUPLES_HREF}
-					count={data.total}
-					noun={["couple", "couples"]}
-					query={searching ? q : ""}
-				/>
-			</div>
-			{list}
+				</div>
+				{list}
+			</RememberedList>
 			{data.pages > 1 ? (
 				<nav
 					aria-label="Pages"

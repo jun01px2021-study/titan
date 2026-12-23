@@ -54,7 +54,8 @@ const entries = [
 			sources: ["shop"],
 			type: "Battle Call",
 		}),
-		new Date("2020-01-01")
+		new Date("2020-01-01"),
+		{ total: 5, week: 5 }
 	),
 	catalogEntry(
 		item({
@@ -79,7 +80,8 @@ const entries = [
 			sources: ["craft", "drop"],
 			type: "Trading Card",
 		}),
-		new Date("2022-01-01")
+		new Date("2022-01-01"),
+		{ total: 20, week: 1 }
 	),
 ];
 
@@ -149,6 +151,40 @@ describe("filterCatalog", () => {
 		expect(
 			ids(filterCatalog(entries, { ...query, order: "price-asc" }))
 		).toEqual(["c", "a", "b"]);
+	});
+
+	test("best selling: the week and all time, unsold items last", () => {
+		expect(
+			ids(filterCatalog(entries, { ...query, order: "sold-week" }))
+		).toEqual(["a", "c", "b"]);
+		expect(ids(filterCatalog(entries, { ...query, order: "sold" }))).toEqual([
+			"c",
+			"a",
+			"b",
+		]);
+	});
+});
+
+describe("a weapon kept from MvM (#1598)", () => {
+	const kept = catalogEntry(
+		item({ id: "k", name: "Giant Heavy's Minigun", type: "Custom Weapon" }),
+		new Date("2023-01-01")
+	);
+	const all = [...entries, kept];
+
+	test("is under Weapon, by either name of the type", () => {
+		for (const type of ["Weapon", "Custom Weapon"]) {
+			expect(ids(filterCatalog(all, { ...query, type }))).toEqual(["k"]);
+		}
+	});
+
+	test("adds no second weapon filter", () => {
+		expect(catalogFacets(all).types).toEqual([
+			"Battle Call",
+			"Miscellaneous",
+			"Trading Card",
+			"Weapon",
+		]);
 	});
 });
 

@@ -1,9 +1,9 @@
 // titan-seasonal: crash-safe snow (titantf/titan#1326), included by weather.sp.
 //
 // The map-wide func_precipitation crashed TF2 clients on big maps
-// (AttackonTeufort/AOT#94, "CUtlLinkedList overflow!") and stays off
-// (titan_weather_precipitation 0). Snow now falls as one stock particle system
-// on each player's own view instead: env_snow_light_001 of particles/water.pcf,
+// (AttackonTeufort/AOT#94, "CUtlLinkedList overflow!") and is gone. This is the
+// snow that came after it, off as well (see the end), one stock particle system
+// on each player's own view: env_snow_light_001 of particles/water.pcf,
 // which every TF2 client preloads ("!particles/water.pcf" in the particle
 // manifest), so nothing is downloaded or precached as a file. The system emits
 // 128 flakes a second (at most 1000 alive) in a 450-unit disc 900 units above
@@ -18,6 +18,10 @@
 // does not flicker) and with the `snow` setting on; never more than
 // titan_weather_snow_max players at once. Death, disconnect, a map change, the
 // weather going off and unloading the plugin all stop it.
+//
+// Off by default (titantf/titan#900): on 22 Dec three groups of players dropped at once in crowded rounds with
+// this snow on, and none since it went off. The crash file stops in a particle sprite. Not proven as the cause.
+// The snow in use is snowfall.sp.
 
 #define SNOW_PARTICLE             "env_snow_light_001"
 #define SNOW_STOP_EFFECT          "ParticleEffectStop"
@@ -39,8 +43,8 @@ static int s_iSnowFlip[MAXPLAYERS + 1];     // readings in a row against it; -1 
 
 void Snow_Init()
 {
-	s_cvSnow = CreateConVar("titan_weather_snow", "1",
-		"1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow.",
+	s_cvSnow = CreateConVar("titan_weather_snow", "0",
+		"1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow: full servers dropped players in groups while it was on (titantf/titan#900).",
 		_, true, 0.0, true, 1.0);
 	s_cvSnowMax = CreateConVar("titan_weather_snow_max", "32",
 		"Most players with particle snow at once (one system each, sent to that player only).",
@@ -69,7 +73,7 @@ void Snow_OnMapStart()
 /** titan_weather_snow is on. */
 bool Snow_Allowed()
 {
-	return s_cvSnow == null || s_cvSnow.BoolValue;
+	return s_cvSnow != null && s_cvSnow.BoolValue;
 }
 
 /** Particle snow is on for this map. */
@@ -228,7 +232,7 @@ static void Snow_Stop(int client)
 }
 
 /** The index of a client effect in the EffectDispatch table (added when missing), or INVALID_STRING_INDEX. */
-static int Snow_EffectIndex(const char[] name)
+int Snow_EffectIndex(const char[] name)
 {
 	int table = FindStringTable("EffectDispatch");
 	if (table == INVALID_STRING_TABLE)

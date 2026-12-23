@@ -7,13 +7,15 @@
  * How the game reads these items (plugins `titan-chat`, `titan-effects`):
  * the store item's `function` holds a hex colour (Name Tag, Chat Dye),
  * `red,blu` hexes (Name Dye), a sound file's base name (the sound kinds) or
- * `<sound>,<loop seconds>` (Dispenser Theme). Sounds are MP3 files at
+ * `<sound>,<loop seconds>` (the looped music). Sounds are MP3 files at
  * `Titan2.1/Content/Items/<slot>/<function>.mp3` in the content pack. The
- * eight text item types use `#RRGGBB|<text>` (`./item-effects`).
+ * text item types use `#RRGGBB|<text>` (`./item-effects`), titles a hex
+ * colour or a gradient spec (`./title-gradient`).
  *
  * The kinds themselves are in `./workshop-designer-kinds`, name tag text in
- * `./workshop-tags`, the text kinds' rules in `./workshop-text`, the wire
- * types in `./workshop-designs`.
+ * `./workshop-tags`, the text kinds' rules in `./workshop-text`, the titles'
+ * in `./workshop-titles`, the wire types in `./workshop-designs`. Which item
+ * types have a designer at all is in `./item-types`.
  */
 import { composeEffectFunction } from "./item-effect-functions";
 import {
@@ -53,9 +55,13 @@ export const designerKindForItemType = (
 export const isSoundKind = (kind: DesignerKind): boolean =>
 	kind.needs === "sound";
 
-/** The eight kinds that are one line of text and a colour. */
+/** The kinds that are one line of text and a colour (the game's text items). */
 export const isTextKind = (kind: DesignerKind): boolean =>
 	kind.needs === "text";
+
+/** A Title or a Building Title: words with a colour or a gradient. */
+export const isTitleKind = (kind: DesignerKind): boolean =>
+	kind.needs === "title";
 
 /* --------------------------------- sounds --------------------------------- */
 
@@ -118,7 +124,7 @@ export function soundFunctionName(itemName: string, uploadId: string): string {
 	return slug ? `ws_${slug}_${suffix}` : `ws_${suffix}`;
 }
 
-/** Loop seconds of a Dispenser Theme: the clip's length, two decimals. */
+/** Loop seconds of looped music: the clip's length, two decimals. */
 export const loopSeconds = (durationMs: number): string =>
 	(durationMs / 1000).toFixed(2);
 
@@ -137,12 +143,14 @@ export function gameSoundFile(
 
 /** What a design holds for the game, per kind (unused parts stay empty). */
 export interface DesignValues {
-	/** The one colour of a Name Tag, a Chat Dye or a text kind. */
+	/** The one colour of a Name Tag, a Chat Dye, a text kind or a title. */
 	color?: string;
 	/** Length of the attached sound. */
 	durationMs?: number;
 	dyeBlu?: string;
 	dyeRed?: string;
+	/** A Title's gradient spec (./title-gradient), instead of one colour. */
+	gradient?: string;
 	/** File name of the attached sound without `.mp3`. */
 	soundName?: string;
 	/** The line of a text kind (a template keeps its `{name}`). */
@@ -150,13 +158,14 @@ export interface DesignValues {
 }
 
 /**
- * The store item's `function` for a design: what staff copy into the item.
+ * The store item's `function` for a design, as the accepted item gets it.
  * - Name Tag, Chat Dye: `<hex>`.
  * - Name Dye: `<red>,<blu>`: the game reads RED first
  *   (`titan-chat/cache.sp`). The workshop wrote `blu,red` until 1 Dec 2026.
- * - The eight text kinds: the game's `#RRGGBB|<text>` (upper-case colour;
+ * - The text kinds: the game's `#RRGGBB|<text>` (upper-case colour;
  *   split at the first `|`, so a Prefix Divider may itself be a `|`).
- * - Sounds: `<sound>`; Dispenser Theme: `<sound>,<loop seconds>`.
+ * - Titles: `RRGGBB`, or a Title's gradient spec.
+ * - Sounds: `<sound>`; looped music: `<sound>,<loop seconds>`.
  */
 export function designFunction(kind: DesignerKind, d: DesignValues): string {
 	switch (kind.needs) {
@@ -172,6 +181,10 @@ export function designFunction(kind: DesignerKind, d: DesignValues): string {
 					: "",
 				text: d.text ?? "",
 			});
+		case "title":
+			return (
+				d.gradient || (d.color ?? "").replace(LEADING_HASH, "").toUpperCase()
+			);
 		default: {
 			if (!d.soundName) {
 				return "";

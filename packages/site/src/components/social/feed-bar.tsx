@@ -1,7 +1,7 @@
 "use client";
 
-// The bar over the feed: the home feed's tabs (or the "Posts" heading), the
-// filter of Recent and the refresh button.
+// The bar over the home feed: its tabs, the filter of Recent and the refresh
+// button. A profile's feed has none: its tab already names it (#1638).
 import { Button } from "@hype/ui/components/button";
 import {
 	Tabs,
@@ -156,18 +156,6 @@ export function HomeFeedBar({
 			) : (
 				<span className="h-11 flex-1" />
 			)}
-			{children}
-		</div>
-	);
-}
-
-/** A profile's posts: no tabs. */
-export function PostsBar({ children }: { children: ReactNode }) {
-	return (
-		<div className="flex items-center gap-1 py-2 pr-2 pl-4">
-			<span className="flex h-11 flex-1 items-center font-bold text-[15px]">
-				Posts
-			</span>
 			{children}
 		</div>
 	);

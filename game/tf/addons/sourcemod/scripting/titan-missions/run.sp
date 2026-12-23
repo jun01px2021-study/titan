@@ -1,8 +1,8 @@
 // Goal contracts (entry "goal", legacy titan/mission/function.sp): law
 // objectives from the pool that RED and BLU race to. When one starts
 // (Run_GoalDue; the one scheduler is SideQuest_DrawTimer in
-// sidequest-director.sp), the staff commands, the objective draw, completion
-// and expiry. Both ends are reported like every team contract's (contract.sp).
+// sidequest-director.sp), the objective draw, completion
+// and expiry. Both ends are reported like every team contract's (contract.sp). Staff commands: run-staff.sp.
 
 char g_sChosenKey[MISSION_KEY_LEN]; // a staff command: the pool entry the next start takes ("" = random)
 float g_flGoalEnded;                // engine time the last goal contract ended, kept across maps
@@ -57,36 +57,12 @@ void Run_Reset()
 	g_flStartEngine = 0.0;
 	g_iStartedAt = 0;
 	g_sMissionKey[0] = '\0';
+	g_bContractForced = false;
 	Hud_ClearAll();
 }
 
-/** May `client` run the goal contract commands (also through sm_forcecontract)? */
-bool Run_MayCommand(int client)
-{
-	return CheckCommandAccess(client, "sm_startmission", ADMFLAG_CONFIG);
-}
-
-public Action Command_StartMission(int client, int args)
-{
-	Run_StartFor(client, args >= 1);
-	return Plugin_Handled;
-}
-
-/** A staff start of a random goal contract. */
-void Run_StartFor(int client, bool scoring)
-{
-	if (Contract_IsRunning())
-	{
-		ReplyToCommand(client, "%sA team contract is already running (sm_forcecontract stop ends it).", TITAN_TAG_PLAIN);
-		return;
-	}
-	Run_Start(scoring);
-	LogAction(client, -1, "\"%L\" started a goal contract", client);
-	ReplyToCommand(client, "%sA goal contract starts in 3 seconds.", TITAN_TAG_PLAIN);
-}
-
 /** Index of the pool entry `key` (any case), -1 when this map's pool has none. */
-static int Run_FindPool(const char[] key)
+int Run_FindPool(const char[] key)
 {
 	MissionDef def;
 	for (int i = 0; i < g_hPool.Length; i++)
@@ -98,70 +74,6 @@ static int Run_FindPool(const char[] key)
 		}
 	}
 	return -1;
-}
-
-/** sm_setmission without a key: this map's pool in the caller's console. */
-static void Run_ListPool(int client)
-{
-	ReplyToCommand(client, "%sUsage: sm_setmission <key>. This map's pool has %d goal contracts (listed in the console).", TITAN_TAG_PLAIN, g_hPool.Length);
-	MissionDef def;
-	for (int i = 0; i < g_hPool.Length; i++)
-	{
-		g_hPool.GetArray(i, def);
-		PrintToConsole(client, "  %s  %s (%s, goal %d)%s", def.key, def.name, def.code, def.points,
-			Law_CodeFitsMap(def.code) ? "" : " - not on this map");
-	}
-}
-
-/**
- * sm_setmission <key>: start the pool entry `key` (single mode) through the
- * usual announcement and 3 s draw. A running one ends first, unrewarded;
- * a draw already announced takes the chosen key instead of a random one.
- */
-public Action Command_SetMission(int client, int args)
-{
-	if (args < 1)
-	{
-		Run_ListPool(client);
-		return Plugin_Handled;
-	}
-	char key[MISSION_KEY_LEN];
-	GetCmdArg(1, key, sizeof(key));
-	Run_SetFor(client, key);
-	return Plugin_Handled;
-}
-
-/** A staff start of the pool entry `key`. */
-void Run_SetFor(int client, const char[] key)
-{
-	int index = Run_FindPool(key);
-	if (index == -1)
-	{
-		ReplyToCommand(client, "%sNo goal contract \"%s\" in this map's pool; sm_setmission alone lists the keys.", TITAN_TAG_PLAIN, key);
-		return;
-	}
-	MissionDef def;
-	g_hPool.GetArray(index, def);
-	if (!Law_CodeFitsMap(def.code))
-	{
-		ReplyToCommand(client, "%s\"%s\" (%s) can't happen on this map: it has no such objective.", TITAN_TAG_PLAIN, def.name, def.code);
-		return;
-	}
-	if (SideQuest_IsActive())
-	{
-		ReplyToCommand(client, "%sA team contract is already running (sm_forcecontract stop ends it).", TITAN_TAG_PLAIN);
-		return;
-	}
-	bool replaced = Mission_IsActive();
-	if (replaced)
-	{
-		Run_Fail("replaced by staff", true);
-	}
-	strcopy(g_sChosenKey, sizeof(g_sChosenKey), def.key);
-	Run_Start(false);
-	LogAction(client, -1, "\"%L\" set the goal contract to \"%s\" (%s, %s)%s.", client, def.name, def.key, def.code,
-		replaced ? ", replacing the running one" : "");
-	ReplyToCommand(client, "%sGoal contract set to %s (%s); it starts in 3 seconds.", TITAN_TAG_PLAIN, def.name, def.key);
 }
 
 /** Legacy Server_StartMission: announce, then draw the objectives 3 s later. */
@@ -439,7 +351,15 @@ void Run_Complete(int team)
 	result.Set("objectives", objectives);
 	result.SetInt("peakHumans", g_iGoalHumans);
 	Contract_SendEnd(CONTRACT_GOAL, g_sMissionKey, teamName, true, g_iStartedAt, winners, count, result);
-	LogMessage("Team contract goal won by %s, paying %d XP each to %d players (run %s)", teamName, TitanTeamContract_Xp(CONTRACT_GOAL), count, g_sMissionKey);
+	if (g_bContractForced)
+	{
+		LogMessage("Team contract goal won by %s as a staff test, paying nothing (run %s)", teamName, g_sMissionKey);
+		Titan_PrintPlainAll("TEAM CONTRACT complete. This was a staff test, so it gives no reward.");
+	}
+	else
+	{
+		LogMessage("Team contract goal won by %s, paying %d XP each to %d players (run %s)", teamName, TitanTeamContract_Xp(CONTRACT_GOAL), count, g_sMissionKey);
+	}
 	delete objectives;
 	delete goals;
 	delete result;

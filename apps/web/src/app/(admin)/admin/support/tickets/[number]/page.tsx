@@ -128,6 +128,13 @@ export default async function AdminTicketPage({
 	}
 	const res = await load<TicketThread>(`/api/support/admin/tickets/${n}`);
 	if (!res.ok && res.status === 404) {
+		// Ban appeals were tickets before #1629: an old link opens the appeal.
+		const appeal = await load<{ number: number }>(
+			`/api/admin/ban-appeals/${n}`
+		);
+		if (appeal.ok) {
+			redirect(`/admin/ban-appeals/${n}` as Route);
+		}
 		notFound();
 	}
 	if (res.ok) {

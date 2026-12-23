@@ -1,98 +1,55 @@
-// Item and character attributes robots are often given (#919), with what a
-// value means. The attribute picker lists these; any other attribute of the
-// item schema can still be named in full.
+// The control an attribute of a robot or item is set with (#919, #1618), from
+// the attribute list in contracts/mvm/catalog. A name the list does not have
+// is a plain number.
 
-/** A name as the item schema writes it, and what its value means. */
-type AttributeName = readonly [name: string, means: string];
-
-export const ATTRIBUTE_NAMES: readonly AttributeName[] = [
-	["damage bonus", "Damage dealt ×, 1.5 is +50%"],
-	["damage penalty", "Damage dealt ×, 0.5 is −50%"],
-	["fire rate bonus", "Time between shots ×, 0.5 fires twice as fast"],
-	["fire rate penalty", "Time between shots ×, 2 fires half as fast"],
-	["faster reload rate", "Reload time ×, lower reloads faster"],
-	["clip size bonus", "Clip size ×"],
-	["clip size upgrade atomic", "Shots added to the clip"],
-	["maxammo primary increased", "Primary ammo ×"],
-	["maxammo secondary increased", "Secondary ammo ×"],
-	["ammo regen", "Share of ammo refilled every 5 seconds"],
-	["bullets per shot bonus", "Bullets per shot ×"],
-	["projectile spread angle penalty", "Extra spread, in degrees"],
-	["Projectile speed increased", "Projectile speed ×"],
-	["Blast radius increased", "Explosion radius ×"],
-	["rocket specialist", "Rocket Specialist level, 1 to 4"],
-	["projectile penetration", "1: shots go through enemies"],
-	["attack projectiles", "Shoots down rockets and pipes, level 1 or 2"],
-	["Set DamageType Ignite", "1: hits set enemies on fire"],
-	["bleeding duration", "Seconds a hit makes enemies bleed"],
-	["slow enemy on hit", "1: hits slow the enemy"],
-	["dmg bonus vs buildings", "Damage to buildings ×"],
-	["dmg penalty vs players", "Damage to players ×"],
-	["heal on kill", "Health gained per kill"],
-	["crit mod disabled", "0: no random crits"],
-	["move speed bonus", "Move speed ×, 0.5 is half speed"],
-	["increased jump height", "Jump height ×"],
-	["cancel falling damage", "1: no fall damage"],
-	["max health additive bonus", "Health added"],
-	["health regen", "Health regained per second"],
-	["dmg taken from bullets reduced", "Bullet damage taken ×"],
-	["dmg taken from blast reduced", "Explosion damage taken ×"],
-	["dmg taken from fire reduced", "Fire damage taken ×"],
-	["dmg taken from crit reduced", "Crit damage taken ×"],
-	["damage force reduction", "Knockback taken ×, 0 is none"],
-	["airblast vulnerability multiplier", "Airblast push taken ×"],
-	["airblast vertical vulnerability multiplier", "Airblast lift taken ×"],
-	["heal rate bonus", "Medi Gun heal rate ×"],
-	["ubercharge rate bonus", "ÜberCharge build rate ×"],
-	["uber duration bonus", "Seconds added to an ÜberCharge"],
-	["increase buff duration", "Banner duration ×"],
-	["SRifle Charge rate increased", "Sniper Rifle charge rate ×"],
-	["head scale", "Head size ×"],
-	["voice pitch scale", "Voice pitch ×"],
-	["override footstep sound set", "Giant footsteps, a number per class"],
-	["cannot pick up intelligence", "1: never carries the bomb"],
-	["not solid to players", "1: players walk through it"],
-	["mod see enemy health", "1: sees enemy health"],
-	["killstreak tier", "Killstreak sheen, 1 to 3"],
-	["attach particle effect", "Unusual effect id"],
-	["set item tint RGB", "Paint colour as a decimal number"],
-];
+import {
+	type AttributeInfo,
+	attributeInfo,
+} from "@hype/contracts/mvm/catalog/attributes";
 
 /** The control a value is set with, and the value a new row starts at. */
-type AttributeInput =
+export type AttributeInput =
+	| { kind: "cond" | "text"; start: string }
+	| { kind: "color"; start: string }
 	| { kind: "number"; max?: number; min: number; start: number; step: number }
 	| { kind: "switch"; off: string; on: string }
 	| { kind: "times"; max: number; min: number; start: number; step: number };
 
-const LEVELS = /(\d) (?:to|or) (\d)$/;
-const SWITCH = /^([01]): /;
-const BY_NAME = new Map(
-	ATTRIBUTE_NAMES.map(([name, means]) => [name.toLowerCase(), means])
-);
+/** Multipliers whose useful value is "none at all". */
+const FROM_NONE = new Set(["crit mod disabled"]);
 
-/** What a value of this attribute means, when it is one of the listed ones. */
-export const attributeMeans = (name: string): string | null =>
-	BY_NAME.get(name.trim().toLowerCase()) ?? null;
+const PLAIN = { kind: "number", min: -10_000, start: 1, step: 1 } as const;
 
-/** Whether an attribute is a multiplier, a switch or a plain number. */
+function inputOf(info: AttributeInfo): AttributeInput {
+	const { kind, max, min } = info;
+	switch (kind) {
+		case "color":
+			return { kind, start: "16777215" };
+		case "cond":
+		case "text":
+			return { kind, start: "" };
+		case "item":
+		case "particle":
+			return { ...PLAIN, min: 0 };
+		case "share":
+			return { kind: "number", max: 1, min: 0, start: 0.1, step: 0.05 };
+		case "switch":
+			return { kind, off: "0", on: "1" };
+		case "times": {
+			const start = FROM_NONE.has(info.name) ? 0 : 1;
+			return { kind, max: max ?? 4, min: min ?? 0, start, step: 0.05 };
+		}
+		default:
+			return min === undefined
+				? PLAIN
+				: { kind: "number", max, min, start: Math.max(min, 1), step: 1 };
+	}
+}
+
+/** Whether an attribute is a multiplier, a switch, a colour or a number. */
 export function attributeInput(name: string): AttributeInput {
-	const means = attributeMeans(name) ?? "";
-	const on = SWITCH.exec(means)?.[1];
-	if (on) {
-		return { kind: "switch", off: on === "1" ? "0" : "1", on };
-	}
-	if (means.includes("×")) {
-		return { kind: "times", max: 4, min: 0, start: 1, step: 0.05 };
-	}
-	if (means.startsWith("Share")) {
-		return { kind: "number", max: 1, min: 0, start: 0.1, step: 0.05 };
-	}
-	const levels = LEVELS.exec(means);
-	if (levels) {
-		const min = Number(levels[1]);
-		return { kind: "number", max: Number(levels[2]), min, start: min, step: 1 };
-	}
-	return { kind: "number", min: -10_000, start: 1, step: 1 };
+	const info = attributeInfo(name);
+	return info ? inputOf(info) : PLAIN;
 }
 
 /** The value a picked attribute starts with. */

@@ -16,7 +16,10 @@ import {
 } from "@hype/db";
 
 import { loadActivityItems } from "./activity-items";
+import { sharedPosts } from "./activity-privacy";
 import { isDuplicateKey } from "./errors";
+import { queueGlobalLine } from "./global-lines";
+import type { SystemPayloads } from "./system-posts";
 
 type ObjectIdT = mongoose.Types.ObjectId;
 
@@ -58,7 +61,9 @@ interface MirroredPost {
 	_id: ObjectIdT;
 	authorId?: ObjectIdT | null;
 	authorSteamId?: string | null;
-	kind: string;
+	createdAt: Date;
+	kind: PostKind;
+	payload?: unknown;
 }
 
 /** Map one Activity to a system post, or null when it isn't a feed event. */
@@ -283,6 +288,30 @@ async function subscribeHosts(posts: readonly MirroredPost[]): Promise<void> {
 	}
 }
 
+/** The all-server chat line of each new post whose kind has one (#163). */
+async function queueLines(posts: readonly MirroredPost[]): Promise<void> {
+	for (const { authorSteamId, createdAt, kind, payload } of posts) {
+		const p = (payload ?? {}) as Record<string, unknown>;
+		const [steamId, ...others] = [
+			authorSteamId ?? "",
+			str(p.winnerSteamId),
+			str(p.proposerSteamId),
+			str(p.accepterSteamId),
+		].filter(Boolean);
+		// biome-ignore lint/performance/noAwaitInLoops: a second line of one player joins the first.
+		await queueGlobalLine(
+			kind as keyof SystemPayloads,
+			p as unknown as SystemPayloads[keyof SystemPayloads],
+			{ at: createdAt, others, steamId }
+		);
+	}
+}
+
+/** What follows once the posts are in the feed. */
+async function afterMirror(posts: readonly MirroredPost[]): Promise<void> {
+	await Promise.all([subscribeHosts(posts), queueLines(posts)]);
+}
+
 /**
  * Mirror these activities now, those not mirrored yet; returns how many posts
  * were created. Also for a page that needs its post before the next run (a
@@ -303,7 +332,7 @@ export async function mirrorBatch(activities: ActivityLean[]): Promise<number> {
 		loadWinners(pending),
 		loadActivityItems(pending),
 	]);
-	const docs = pending.flatMap((a) => {
+	const drafts = pending.flatMap((a) => {
 		const winner = a.actorId ? (winners.get(String(a.actorId)) ?? null) : null;
 		const mapped = mapActivity(a, winner);
 		if (!mapped) {
@@ -322,18 +351,19 @@ export async function mirrorBatch(activities: ActivityLean[]): Promise<number> {
 			},
 		];
 	});
+	const docs = await sharedPosts(drafts);
 	if (docs.length === 0) {
 		return 0;
 	}
 	try {
 		const inserted = await PostModel.insertMany(docs, { ordered: false });
-		await subscribeHosts(inserted);
+		await afterMirror(inserted);
 		return inserted.length;
 	} catch (error) {
 		// A concurrent run mirrored some of them first: the unique index kept one.
 		if (isDuplicateKey(error)) {
 			const { insertedDocs = [] } = error as { insertedDocs?: MirroredPost[] };
-			await subscribeHosts(insertedDocs);
+			await afterMirror(insertedDocs);
 			return insertedDocs.length;
 		}
 		throw error;

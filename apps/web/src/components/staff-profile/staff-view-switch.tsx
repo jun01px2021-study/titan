@@ -2,11 +2,9 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
-export type ProfileView = "player" | "staff";
+import { profileHref } from "@/config/profile-pages";
 
-/** `?view=staff` opens the Staff view; anything else is the player profile. */
-export const profileViewOf = (value: unknown): ProfileView =>
-	value === "staff" ? "staff" : "player";
+export type ProfileView = "player" | "staff";
 
 /**
  * Player | Staff under a staff member's profile header (#1333), for staff
@@ -21,8 +19,12 @@ export function StaffViewSwitch({
 	view: ProfileView;
 }) {
 	const options = [
-		{ href: `/u/${steamId}`, label: "Player", value: "player" },
-		{ href: `/u/${steamId}?view=staff`, label: "Staff", value: "staff" },
+		{
+			href: profileHref(steamId, "activity"),
+			label: "Player",
+			value: "player",
+		},
+		{ href: profileHref(steamId, "staff"), label: "Staff", value: "staff" },
 	] as const;
 	return (
 		<nav

@@ -9,6 +9,13 @@ import { flairSlug, isAnimated } from "./flair-model";
 
 export const ART = { "aria-hidden": true, "data-flair-art": "" } as const;
 
+/**
+ * On every svg of a hat or frame. Buttons and menus draw an svg without a
+ * `size-` class at icon size (`[&_svg:not([class*='size-'])]:size-4`), which
+ * shrank the flair on the account button's avatar. No styles of its own.
+ */
+export const OWN_SIZE = "flair-size-own";
+
 /*
  * The hats are drawn in hat-art.tsx, a chunk of its own: most players wear no
  * hat, so pages load the drawings only when one is on show (player-avatar.tsx).
@@ -114,11 +121,13 @@ export function FrameArt({ id }: { id: string }) {
 	const slug = flairSlug(id);
 	const className = cn(
 		"flair-frame",
+		OWN_SIZE,
 		`flair-frame--${slug}`,
 		isAnimated(id) && "flair-anim"
 	);
-	if (slug === "spectrum") {
-		// A conic gradient cut to a ring by a mask (flair.css).
+	if (slug === "spectrum" || slug.startsWith("theme-")) {
+		// A conic gradient cut to a ring by a mask (flair.css), or a theme's
+		// drawn frame (flair-theme-looks.css).
 		return <span {...ART} className={className} />;
 	}
 	const shape = FRAME_SHAPES[slug];

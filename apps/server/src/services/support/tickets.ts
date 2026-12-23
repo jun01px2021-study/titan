@@ -8,7 +8,6 @@ import {
 } from "@hype/contracts/support";
 import {
 	nextSupportNumber,
-	RateLimitModel,
 	SupportReplyModel,
 	SupportTicketModel,
 	TICKET_STATUS,
@@ -16,14 +15,12 @@ import {
 	type TicketStatus,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import { appealUnderReview, reviewAppeal } from "../admin/ban-review-cases";
 import { adminXpForReport } from "../admin-xp/hooks-site";
 import { emailTicketReply } from "../email/triggers";
-import { replyTextForPlayer } from "./ban-appeal-decision";
-import { ticketSectionHref } from "./categories";
+import { BAN_APPEAL_CATEGORY, ticketSectionHref } from "./categories";
 import { renderTicketMarkdown } from "./content";
 import { alertStaff, DISCORD_COLORS } from "./discord";
-import { supportConflict, supportForbidden, supportNotFound } from "./errors";
+import { supportForbidden, supportNotFound } from "./errors";
 import { queueTicketIssue, ticketIssueView } from "./github-issues";
 import type { ClientSession, ObjectIdType } from "./mongo";
 import { notifyUser } from "./notify";
@@ -74,11 +71,7 @@ export interface OpenTicketInput {
 	subject: string;
 }
 
-/**
- * Insert a ticket (status 1 Open) with the next ticket number. A ban appeal
- * from a banned player also goes to a staff vote, in the same transaction
- * (services/admin/ban-reviews.ts).
- */
+/** Insert a ticket (status 1 Open) with the next ticket number. */
 export async function openTicket(input: OpenTicketInput) {
 	return await withTransaction(
 		async (session) => {
@@ -104,21 +97,6 @@ export async function openTicket(input: OpenTicketInput) {
 			);
 			if (!ticket) {
 				throw new Error("ticket insert failed");
-			}
-			if (input.category === BAN_APPEAL_CATEGORY) {
-				await reviewAppeal(
-					{
-						message: input.message,
-						target: {
-							id: input.actor.userId,
-							label: input.actor.name,
-							steamId: input.actor.steamId ?? null,
-						},
-						ticketNumber: number,
-					},
-					new Date(),
-					session
-				);
 			}
 			return ticket;
 		},
@@ -167,7 +145,8 @@ async function loadTicketFor(
 	const ticket = await SupportTicketModel.findOne({ number }).session(
 		session ?? null
 	);
-	if (!ticket) {
+	// The tickets ban appeals were until they got their own records (#1629).
+	if (!ticket || ticket.category === BAN_APPEAL_CATEGORY) {
 		throw supportNotFound("This ticket does not exist.");
 	}
 	const isOwner = String(ticket.userId) === actor.userId;
@@ -212,7 +191,7 @@ export async function getTicketThread(
 		replies: replies.map((r) => ({
 			author: replyAuthor(people, r),
 			createdAt: r.createdAt,
-			html: renderTicketMarkdown(asStaff ? r.message : replyTextForPlayer(r)),
+			html: renderTicketMarkdown(r.message),
 			id: String(r._id),
 			staff: r.staff,
 		})),
@@ -243,24 +222,17 @@ export async function getTicketThread(
  * Post a reply. Owner reply → status 1 (Open; reopens a closed ticket, legacy).
  * Staff reply → status 2 (Support Reply) + "Support Reply" notification; with
  * `close` the ticket is then closed (+ "Ticket Closed" notification), like the
- * legacy "Post & Close Ticket" button. `appeal` (the ban page) only answers a
- * ban appeal that is still open and never reopens a decided one.
+ * legacy "Post & Close Ticket" button.
  */
 export async function replyToTicket(
 	number: number,
 	actor: Actor,
 	message: string,
-	opts: { appeal?: boolean; asStaff?: boolean; close?: boolean } = {}
+	opts: { asStaff?: boolean; close?: boolean } = {}
 ) {
 	const asStaff = opts.asStaff === true;
 	const result = await withTransaction(async (session) => {
 		const ticket = await loadTicketFor(number, actor, asStaff, session);
-		if (opts.appeal) {
-			assertOpenAppeal(ticket);
-		}
-		if (asStaff && opts.close) {
-			await assertNotUnderReview(ticket, session);
-		}
 		let status: TicketStatus = TICKET_STATUS.open;
 		if (asStaff) {
 			status = opts.close ? TICKET_STATUS.closed : TICKET_STATUS.supportReply;
@@ -316,7 +288,7 @@ export async function replyToTicket(
 	}
 	if (asStaff) {
 		emailTicketReply({
-			appeal: result.category === BAN_APPEAL_CATEGORY,
+			appeal: false,
 			closed: result.status === TICKET_STATUS.closed,
 			message,
 			ownerId: result.ownerId,
@@ -334,35 +306,6 @@ export async function replyToTicket(
 	};
 }
 
-/** The ban page answers an open ban appeal, no other ticket and no decided one. */
-function assertOpenAppeal(ticket: { category: string; status: number }): void {
-	if (ticket.category !== BAN_APPEAL_CATEGORY) {
-		throw supportNotFound("This appeal does not exist.");
-	}
-	if (ticket.status === TICKET_STATUS.closed) {
-		throw supportConflict(
-			"APPEAL_CLOSED",
-			"This appeal is closed and takes no more replies."
-		);
-	}
-}
-
-/** Staff can not close an appeal while the staff vote on it runs: the vote closes it. */
-async function assertNotUnderReview(
-	ticket: { category: string; number: number },
-	session: ClientSession
-): Promise<void> {
-	if (
-		ticket.category === BAN_APPEAL_CATEGORY &&
-		(await appealUnderReview(ticket.number, session))
-	) {
-		throw supportConflict(
-			"BAN_REVIEW_OPEN",
-			"A staff vote decides this appeal and closes it. Vote on it under Ban reviews."
-		);
-	}
-}
-
 /** Close (status 0). Idempotent: closing a closed ticket is a no-op (no duplicate notification). */
 export async function closeTicket(
 	number: number,
@@ -372,9 +315,6 @@ export async function closeTicket(
 	const asStaff = opts.asStaff === true;
 	const changed = await withTransaction(async (session) => {
 		const ticket = await loadTicketFor(number, actor, asStaff, session);
-		if (asStaff) {
-			await assertNotUnderReview(ticket, session);
-		}
 		const res = await SupportTicketModel.updateOne(
 			{ _id: ticket._id, status: { $ne: TICKET_STATUS.closed } },
 			{ $set: { status: TICKET_STATUS.closed } },
@@ -403,17 +343,6 @@ export async function closeTicket(
 		await adminXpForReport(changed.number, asStaff ? actor.userId : null, {
 			answered: changed.status === TICKET_STATUS.supportReply,
 		});
-		// A ban appeal closed by staff is a decision: required mail.
-		if (asStaff && changed.category === BAN_APPEAL_CATEGORY) {
-			emailTicketReply({
-				appeal: true,
-				closed: true,
-				ownerId: changed.userId,
-				replyId: `close-${Date.now()}`,
-				subject: changed.subject,
-				ticketNumber: changed.number,
-			});
-		}
 	}
 	return {
 		number,
@@ -431,58 +360,4 @@ export async function ticketStatusMap(ids: ObjectIdType[]) {
 	return new Map(
 		docs.map((d) => [String(d._id), { number: d.number, status: d.status }])
 	);
-}
-
-/** Ticket category for ban appeals (support.php "Bans" group). */
-export const BAN_APPEAL_CATEGORY = "Appeal a Ban";
-/** Lock rows expire on their own (TTL index on `rate_limits.resetAt`). */
-const BAN_APPEAL_LOCK_TTL_MS = 60_000;
-
-/**
- * Sign-in-free ban appeal (the banned player can not hold a session; the
- * caller proved the SteamID with a ban token). One open appeal at a time: a
- * second submission while one is open returns that appeal instead.
- *
- * Atomic: the check and the insert run in one transaction that also writes a
- * per-user lock row, so concurrent submissions conflict on that row and the
- * retried ones see the appeal the first one committed (one ticket, one staff
- * alert). Not a unique index: players may also file an "Appeal a Ban" ticket
- * from the normal support form.
- */
-export async function createBanAppeal(
-	actor: Actor,
-	message: string
-): Promise<{ created: boolean; number: number }> {
-	const body = {
-		category: BAN_APPEAL_CATEGORY,
-		message,
-		subject: "Ban appeal",
-	};
-	const result = await withTransaction(async (session) => {
-		await RateLimitModel.updateOne(
-			{ key: `lock:support.ban-appeal:${actor.userId}` },
-			{
-				$inc: { count: 1 },
-				$set: { resetAt: new Date(Date.now() + BAN_APPEAL_LOCK_TTL_MS) },
-			},
-			{ session, upsert: true }
-		);
-		const open = await SupportTicketModel.findOne({
-			category: BAN_APPEAL_CATEGORY,
-			status: { $ne: TICKET_STATUS.closed },
-			userId: actor.userId,
-		})
-			.select({ number: 1 })
-			.session(session)
-			.lean();
-		if (open) {
-			return { created: false, number: open.number };
-		}
-		const ticket = await openTicket({ actor, ...body, session });
-		return { created: true, number: ticket.number };
-	});
-	if (result.created) {
-		alertNewTicket(result.number, body);
-	}
-	return result;
 }

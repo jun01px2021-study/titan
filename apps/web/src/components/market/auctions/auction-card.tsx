@@ -1,4 +1,4 @@
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon } from "lucide-react";
 import type { Route } from "next";
@@ -62,7 +62,7 @@ export function AuctionCard({
 					className="truncate font-medium text-sm"
 					title={plainText(item.name)}
 				>
-					<ColouredText text={item.name} />
+					<ColouredText text={shownName(item)} />
 				</p>
 				<QualityTag quality={item.quality} />
 			</div>

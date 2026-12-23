@@ -7,6 +7,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { ConfirmButton } from "@/components/core/confirm-button";
@@ -26,11 +27,14 @@ import {
 	MARKET_KEY,
 	useMarketAction,
 } from "@/components/market/use-market-action";
+import { NewMark } from "@/components/site/new-mark";
 import { RelativeTime } from "@/components/site/relative-time";
+import { SectionCount } from "@/components/site/section-count";
+import { newFirst, useSectionVisit } from "@/hooks/use-news";
 import { api } from "@/lib/api-client";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 
-import { ORDER_VIEWS, type OrdersView } from "./views";
+import { ORDER_VIEW_LIST, ORDER_VIEWS, type OrdersView } from "./views";
 
 const KEY = [...MARKET_KEY, "my-orders"] as const;
 
@@ -249,6 +253,7 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 					</dl>
 					{order.status === "open" ? (
 						<ConfirmButton
+							busy={cancel.isPending}
 							confirmLabel="Cancel order"
 							description={
 								<>
@@ -257,7 +262,6 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 								</>
 							}
 							destructive
-							disabled={cancel.isPending}
 							onConfirm={() => cancel.mutate(order.id)}
 							title="Cancel this buy order?"
 						>
@@ -276,6 +280,7 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 		path: "/api/market/sales/mine",
 		queryKey: [...KEY, "sales", side],
 	});
+	const newIds = useSectionVisit(side);
 	return (
 		<Rows
 			empty={
@@ -287,7 +292,7 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 			query={query}
 			what={side === "bought" ? "your purchases" : "your sales"}
 		>
-			{items.map((sale) => {
+			{newFirst(items, (sale) => newIds.has(sale.id)).map((sale) => {
 				let how = "Listing";
 				if (sale.forItems) {
 					how = "Traded for items";
@@ -301,6 +306,7 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 							note={
 								<>
 									{how}, <RelativeTime date={sale.soldAt} withTitle />
+									{newIds.has(sale.id) ? <NewMark className="ml-1.5" /> : null}
 								</>
 							}
 						/>
@@ -330,39 +336,53 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 	);
 }
 
-/** /market/orders: held credits, buy orders by state, purchases and sales. */
-export function MyMarketOrders({ view }: { view: OrdersView }) {
+/** Above every list of `/market/orders`: held credits and the lists' buttons. */
+export function MyOrdersHead() {
+	const pathname = usePathname();
 	return (
-		<div className="space-y-4">
+		<>
 			<HeldBand />
 			<nav aria-label="Lists" className="flex flex-wrap gap-2">
-				{ORDER_VIEWS.map((v) => (
-					<Link
-						aria-current={v.value === view ? "page" : undefined}
-						className={cn(
-							buttonVariants({
-								size: "sm",
-								variant: v.value === view ? "default" : "outline",
-							})
-						)}
-						href={`/market/orders?view=${v.value}` as Route}
-						key={v.value}
-						scroll={false}
-					>
-						{v.label}
-					</Link>
-				))}
+				{ORDER_VIEW_LIST.map((view) => {
+					const { label, path } = ORDER_VIEWS[view];
+					const here = pathname === path;
+					return (
+						<Link
+							aria-current={here ? "page" : undefined}
+							className={cn(
+								buttonVariants({
+									size: "sm",
+									variant: here ? "default" : "outline",
+								})
+							)}
+							href={path}
+							key={view}
+							scroll={false}
+						>
+							{label}
+							{view === "bought" || view === "sold" ? (
+								<SectionCount sections={[view]} />
+							) : null}
+						</Link>
+					);
+				})}
 			</nav>
-			<section
-				aria-label={ORDER_VIEWS.find((v) => v.value === view)?.label}
-				className="overflow-hidden rounded-2xl bg-card"
-			>
-				{view === "open" || view === "closed" ? (
-					<OrderRows box={view} key={view} />
-				) : (
-					<SaleRows key={view} side={view} />
-				)}
-			</section>
-		</div>
+		</>
+	);
+}
+
+/** One list: buy orders by state, purchases or sales. */
+export function MyOrdersList({ view }: { view: OrdersView }) {
+	return (
+		<section
+			aria-label={ORDER_VIEWS[view].label}
+			className="overflow-hidden rounded-2xl bg-card"
+		>
+			{view === "open" || view === "closed" ? (
+				<OrderRows box={view} />
+			) : (
+				<SaleRows side={view} />
+			)}
+		</section>
 	);
 }

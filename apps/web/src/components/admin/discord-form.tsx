@@ -151,7 +151,8 @@ export function DiscordForm({
 				</div>
 				<div className="flex justify-end">
 					<Button
-						disabled={!valid || post.isPending}
+						busy={post.isPending}
+						disabled={!valid}
 						onClick={() => post.mutate()}
 					>
 						<SendIcon />

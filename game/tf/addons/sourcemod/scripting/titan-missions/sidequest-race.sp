@@ -31,13 +31,20 @@ bool SideQuestRace_Allowed(char[] why, int maxlen)
 	return true;
 }
 
-/** The race kinds that could start now (one bit a kind). */
-int SideQuestRace_Feasible()
+/** Adds the race kinds that could start now to `set`. */
+void SideQuestRace_Feasible(bool set[SQ_KIND_COUNT])
 {
 	char why[8];
-	return SideQuestRace_Allowed(why, sizeof(why))
-		? (1 << SQ_KIND_HOTZONE) | (1 << SQ_KIND_CRATE) | (1 << SQ_KIND_GOLDRUSH) | (1 << SQ_KIND_DUCKS) | (1 << SQ_KIND_HEIST) | (1 << SQ_KIND_CART)
-		: 0;
+	if (!SideQuestRace_Allowed(why, sizeof(why)))
+	{
+		return;
+	}
+	set[SQ_KIND_HOTZONE] = true;
+	set[SQ_KIND_CRATE] = true;
+	set[SQ_KIND_GOLDRUSH] = true;
+	set[SQ_KIND_DUCKS] = true;
+	set[SQ_KIND_HEIST] = true;
+	set[SQ_KIND_CART] = true;
 }
 
 bool SideQuestRace_Setup(char[] why, int maxlen)

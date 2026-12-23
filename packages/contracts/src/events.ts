@@ -98,6 +98,15 @@ export interface EventChallengeTask {
 	/** How far the viewer is. Absent from an older server. */
 	progress?: number;
 	rewards: RewardView[];
+	/** Absent: every player who finishes gets the rewards. */
+	rewardsLeft?: EventRewardsLeft;
+}
+
+/** Items the host gives (#1496): the first `players` who finish get them. */
+export interface EventRewardsLeft {
+	/** Players who can still earn them. */
+	left: number;
+	players: number;
 }
 
 /** The challenge pack linked to an event, shown on the event page. */
@@ -118,6 +127,8 @@ export interface EventChallenge {
 	/** Tasks needed for the pack reward: 0 means all of them. */
 	required: number;
 	rewards: RewardView[];
+	/** Absent: every player who finishes gets the rewards. */
+	rewardsLeft?: EventRewardsLeft;
 	tasks: EventChallengeTask[];
 	unlockAt: string | null;
 }

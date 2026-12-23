@@ -3,45 +3,57 @@
  * items left out, and a right-click menu per item (Hide, Move up, Move down,
  * Customise sidebar). Customise mode itself is sidebar-customise.tsx.
  * A main tab's pages (Community: Stats, Maps, Events, #742) show
- * under it while it or one of them is open; they move and hide with it.
+ * under it while it or one of them is open, or while its arrow at the end of
+ * the row keeps them open (#1545); they move and hide with it.
  *
  * The rows are titan.tf's rail rows (#1137): the same shape, icons, pill and
  * bold current section, drawn from the website's own pieces
  * (packages/site/src/components/site/nav-row.tsx and apps/web/src/rail.css),
  * with the launcher's own pages (Downloads, HUDs, Installations) in the same
  * list. The list sits in the middle of the column, as on the site. Account and
- * Settings are in the account menu below, not here. The spacing is the open
+ * Settings are in the account menu below, until the player moves them here
+ * (#849). The spacing is the open
  * rail's (apps/web/src/rail.css, app-sidebar.tsx, nav-list.tsx): 1rem from
  * the window edge (`--rail-pad`), 3rem rows 2px apart (`space-y-0.5`).
  * The sidebar is always open, so `--rail-open` is 1; the narrow window's rail
  * of icons (#736) is the closed rail, its names in tooltips.
  */
 import {
+	countWords,
 	FOCUS,
 	ICON_BOX,
 	PageDot,
 	pageTone,
+	RowCount,
 	RowIcon,
 	rowClass,
 } from "@hype/site/components/site/nav-row";
+import type { Mark } from "@hype/site/lib/nav-marks";
+import { Kbd } from "@hype/ui/components/kbd";
 import { cn } from "cn";
-import type { CSSProperties } from "react";
+import { ChevronRightIcon, SearchIcon } from "lucide-react";
+import {
+	type CSSProperties,
+	type KeyboardEventHandler,
+	type MouseEventHandler,
+	useState,
+} from "react";
 
 import { navMenuItems } from "../lib/element-menus";
-import { moveBy, sectionItems, setHidden } from "../lib/nav-layout";
 import {
 	saveNavLayout,
 	setCustomising,
-	sidebarDefaults,
 	useCustomising,
 	useNavLayout,
 } from "../lib/nav-layout-store";
-import { activeNav, type NavItem } from "../lib/sidebar-items";
+import { hideItem, stepItem } from "../lib/nav-places";
+import { activeNav, type NavItem, placeOfItem } from "../lib/sidebar-items";
 import { openSitePage } from "../lib/site-pages";
+import { isSearch, openSearch, SEARCH_KEYS } from "../lib/site-search";
+import { useNavMarks } from "../lib/use-nav-marks";
+import { useNavPlaces } from "../lib/use-nav-places";
 import { menuKeys, useContextMenu } from "./context-menu";
 import { SidebarCustomise } from "./sidebar-customise";
-
-export type { NavItem } from "../lib/sidebar-items";
 
 const OPEN = { "--rail-open": 1 } as CSSProperties;
 const CLOSED = { "--rail-open": 0 } as CSSProperties;
@@ -61,15 +73,23 @@ const FIT =
  */
 const ICON_ONLY = "pr-0";
 
+/**
+ * A row that ends in the site's arrow leaves room for it; less of it at the
+ * sidebar's narrow end, where `FIT` has set its own.
+ */
+const GROUP = "rail-row-group @max-[14.5rem]:pr-7";
+
 /** A page under a main tab: the site's dot, a step down from the list. */
 function ChildRow({
 	item,
 	lit,
+	mark,
 	onGo,
 	rail,
 }: {
 	item: NavItem;
 	lit: boolean;
+	mark: Mark;
 	onGo: () => void;
 	rail: boolean;
 }) {
@@ -94,20 +114,157 @@ function ChildRow({
 				<span className={rail ? "sr-only" : "rail-label min-w-0 truncate"}>
 					{item.label}
 				</span>
+				{/* The rail of icons has the sum on the icon above. */}
+				{rail ? null : <RowCount {...mark} className="ml-2" />}
 			</button>
+		</li>
+	);
+}
+
+/**
+ * titan.tf's search (#819), above the list as on the site: not one of the
+ * player's own rows, so it can't be moved or hidden.
+ */
+function SearchRow({ lit, rail }: { lit: boolean; rail: boolean }) {
+	return (
+		<button
+			aria-current={lit ? "page" : undefined}
+			aria-keyshortcuts={SEARCH_KEYS.aria}
+			className={cn(
+				rowClass("rail"),
+				rail ? ICON_ONLY : FIT,
+				lit && "font-bold"
+			)}
+			data-active={lit || undefined}
+			data-tip-side={rail ? "right" : undefined}
+			onClick={openSearch}
+			title={rail ? `Search (${SEARCH_KEYS.label})` : undefined}
+			type="button"
+		>
+			<span className={ICON_BOX}>
+				<RowIcon active={lit} icon={SearchIcon} />
+			</span>
+			<span className={rail ? "sr-only" : "rail-label min-w-0 truncate"}>
+				Search
+			</span>
+			{rail ? null : (
+				<Kbd className="ml-3 @max-[14.5rem]:hidden">{SEARCH_KEYS.label}</Kbd>
+			)}
+		</button>
+	);
+}
+
+/** A row of the list, with the pages under it while they show. */
+function NavRow({
+	child: lit,
+	current,
+	isOpen,
+	markOf,
+	nav,
+	onContextMenu,
+	onGo,
+	onKeyDown,
+	rail,
+}: {
+	/** The open page under this row, if any. */
+	child: string | null;
+	current: string;
+	/** The row's page, or one under it, is open. */
+	isOpen: boolean;
+	/** What is new on titan.tf behind a row (#1559). */
+	markOf: (item: NavItem) => Mark;
+	nav: NavItem;
+	onContextMenu: MouseEventHandler;
+	onGo: (item: NavItem) => void;
+	onKeyDown: KeyboardEventHandler;
+	rail: boolean;
+}) {
+	// As on titan.tf (nav-children.tsx): the open page's list shows until the
+	// arrow opens or shuts it, and another page starts from its own again.
+	const [toggled, setToggled] = useState<{ at: string; open: boolean } | null>(
+		null
+	);
+	const arrow = nav.children !== undefined && !rail;
+	const mark = markOf(nav);
+	const words = countWords(mark.count, mark.claim);
+	const expanded = arrow && toggled?.at === current ? toggled.open : isOpen;
+	return (
+		<li>
+			<div className="relative w-fit max-w-full">
+				<button
+					aria-current={isOpen && !lit ? "page" : undefined}
+					className={cn(
+						rowClass("rail"),
+						rail ? ICON_ONLY : FIT,
+						arrow && GROUP,
+						isOpen && "font-bold"
+					)}
+					data-active={isOpen || undefined}
+					data-tip-side={rail ? "right" : undefined}
+					onClick={() => onGo(nav)}
+					onContextMenu={onContextMenu}
+					onKeyDown={onKeyDown}
+					title={rail ? nav.label : undefined}
+					type="button"
+				>
+					<span className={ICON_BOX}>
+						<RowIcon
+							active={isOpen}
+							badge={mark.count}
+							claim={mark.claim}
+							icon={nav.icon}
+						/>
+					</span>
+					<span className={rail ? "sr-only" : "rail-label min-w-0 truncate"}>
+						{nav.label}
+					</span>
+					{words ? <span className="sr-only">, {words}</span> : null}
+				</button>
+				{arrow ? (
+					<button
+						aria-expanded={expanded}
+						aria-label={`${nav.label} pages`}
+						className={cn("rail-chevron", FOCUS)}
+						onClick={() => setToggled({ at: current, open: !expanded })}
+						onContextMenu={onContextMenu}
+						type="button"
+					>
+						<ChevronRightIcon
+							aria-hidden="true"
+							className={cn(
+								"size-4 transition-transform duration-200",
+								expanded && "rotate-90"
+							)}
+							strokeWidth={2}
+						/>
+					</button>
+				) : null}
+			</div>
+			{expanded && nav.children ? (
+				<ul className="pb-1.5">
+					{nav.children.map((child) => (
+						<ChildRow
+							item={child}
+							key={child.id}
+							lit={lit === child.id}
+							mark={markOf(child)}
+							onGo={() => onGo(child)}
+							rail={rail}
+						/>
+					))}
+				</ul>
+			) : null}
 		</li>
 	);
 }
 
 export function SidebarNav({
 	current,
-	items,
 	onGo,
 	rail = false,
 }: {
 	/** The address: `home`, `chat`, `site/leaderboards/seasons`. */
 	current: string;
-	items: readonly NavItem[];
 	onGo: (id: string) => void;
 	/** Icons only (a narrow window, #736): the name is the tooltip. */
 	rail?: boolean;
@@ -115,26 +272,21 @@ export function SidebarNav({
 	const layout = useNavLayout();
 	const customising = useCustomising();
 	const menuFor = useContextMenu();
-	const active = activeNav(items, current);
-	// The open item can't be hidden while it is open.
-	const open = active.top ?? current;
+	const places = useNavPlaces(current);
+	const markOf = useNavMarks();
 	if (customising) {
-		return <SidebarCustomise current={open} items={items} />;
+		return <SidebarCustomise current={current} />;
 	}
 
-	const defaults = sidebarDefaults(items.map((item) => item.id));
-	const byId = new Map(items.map((item) => [item.id, item]));
-	const shown = sectionItems(defaults, layout, open).filter(
-		(item) => !item.hidden
-	);
-	const move = (id: string, delta: -1 | 1) => {
-		const next = moveBy(layout, defaults, id, delta, open);
+	const shown = places.rows("main");
+	const active = activeNav(shown, current);
+	const save = (next: typeof layout) => {
 		if (next && next !== layout) {
 			saveNavLayout(next);
 		}
 	};
 	const go = (item: NavItem) =>
-		item.site ? openSitePage(item.site) : onGo(item.id);
+		item.site ? openSitePage(item.site) : onGo(placeOfItem(item));
 
 	return (
 		<nav
@@ -153,65 +305,33 @@ export function SidebarNav({
 			<ul
 				className={cn("my-auto flex flex-col gap-0.5", rail && "items-center")}
 			>
-				{shown.map((item, at) => {
-					const nav = byId.get(item.id);
-					if (!nav) {
-						return null;
-					}
+				<li>
+					<SearchRow lit={isSearch(current)} rail={rail} />
+				</li>
+				{shown.map((nav, at) => {
 					const menuItems = () =>
 						navMenuItems(
-							{ at, count: shown.length, locked: item.locked },
+							{ at, count: shown.length, locked: places.locked.has(nav.id) },
 							{
 								customise: () => setCustomising(true),
-								hide: () =>
-									saveNavLayout(
-										setHidden(layout, defaults, item.id, true, open)
-									),
-								move: (delta) => move(item.id, delta),
+								hide: () => save(hideItem(layout, places, nav.id, true)),
+								move: (delta) => save(stepItem(layout, places, nav.id, delta)),
 							}
 						);
-					const isOpen = active.top === item.id;
-					const here = isOpen && !active.child;
+					const isOpen = active.top === nav.id;
 					return (
-						<li key={item.id}>
-							<button
-								aria-current={here ? "page" : undefined}
-								className={cn(
-									rowClass("rail"),
-									rail ? ICON_ONLY : FIT,
-									isOpen && "font-bold"
-								)}
-								data-active={isOpen || undefined}
-								data-tip-side={rail ? "right" : undefined}
-								onClick={() => go(nav)}
-								onContextMenu={menuFor(menuItems, nav.label)}
-								onKeyDown={menuKeys(menuItems)}
-								title={rail ? nav.label : undefined}
-								type="button"
-							>
-								<span className={ICON_BOX}>
-									<RowIcon active={isOpen} icon={nav.icon} />
-								</span>
-								<span
-									className={rail ? "sr-only" : "rail-label min-w-0 truncate"}
-								>
-									{nav.label}
-								</span>
-							</button>
-							{isOpen && nav.children ? (
-								<ul className="pb-1.5">
-									{nav.children.map((child) => (
-										<ChildRow
-											item={child}
-											key={child.id}
-											lit={active.child === child.id}
-											onGo={() => go(child)}
-											rail={rail}
-										/>
-									))}
-								</ul>
-							) : null}
-						</li>
+						<NavRow
+							child={isOpen ? active.child : null}
+							current={current}
+							isOpen={isOpen}
+							key={nav.id}
+							markOf={markOf}
+							nav={nav}
+							onContextMenu={menuFor(menuItems, nav.label)}
+							onGo={go}
+							onKeyDown={menuKeys(menuItems)}
+							rail={rail}
+						/>
 					);
 				})}
 			</ul>

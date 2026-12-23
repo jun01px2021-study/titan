@@ -70,7 +70,7 @@ function ChestTile({
 /**
  * A community reward in pictures: the chests as the site's item tiles (hover
  * for the item card, click for the inspect window) and the gems with their
- * icon. The words stand beside it, so the gems are not read out twice.
+ * icon. The words beside it say how many gems, so the tile shows no number.
  */
 export function CommunityRewardTiles({
 	art,
@@ -99,14 +99,10 @@ export function CommunityRewardTiles({
 			{reward.gems > 0 ? (
 				<span
 					aria-hidden="true"
-					className="flex size-14 shrink-0 flex-col items-center justify-center gap-1 rounded-lg bg-tint"
+					className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-tint"
 					title={communityRewardText({ chests: [], gems: reward.gems })}
 				>
 					<GemsIcon className="size-6 scale-100" />
-					<Num
-						className="font-semibold text-[11px] tabular-nums leading-none"
-						value={reward.gems}
-					/>
 				</span>
 			) : null}
 		</div>

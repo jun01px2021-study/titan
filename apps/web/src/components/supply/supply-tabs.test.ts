@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { supplyTabFrom, supplyTabs, withSupplyTab } from "./supply-tabs";
+
+import { supplyPageAt, supplyTabAt, supplyTabs } from "./supply-tabs";
 
 const ALL = supplyTabs({ daily: true, signedIn: true });
 
@@ -13,28 +14,19 @@ describe("supplyTabs", () => {
 	});
 });
 
-describe("supplyTabFrom", () => {
-	test("opens the tab in the address", () => {
-		expect(supplyTabFrom("stock", ALL)).toBe("stock");
-		expect(supplyTabFrom(" Orders ", ALL)).toBe("orders");
+describe("the tab of an address", () => {
+	test("each tab has a page of its own", () => {
+		expect(supplyPageAt("/supply")).toBe("daily");
+		expect(supplyTabAt("/supply", ALL)).toBe("daily");
+		expect(supplyTabAt("/supply/exclusives", ALL)).toBe("exclusives");
+		expect(supplyTabAt("/supply/stock", ALL)).toBe("stock");
+		expect(supplyTabAt("/supply/my-orders", ALL)).toBe("orders");
 	});
 
 	test("falls back to the first tab shown", () => {
-		expect(supplyTabFrom(null, ALL)).toBe("daily");
-		expect(supplyTabFrom("nope", ALL)).toBe("daily");
 		const visitor = supplyTabs({ daily: false, signedIn: false });
-		expect(supplyTabFrom("orders", visitor)).toBe("exclusives");
-		expect(supplyTabFrom("daily", visitor)).toBe("exclusives");
-	});
-});
-
-describe("withSupplyTab", () => {
-	test("sets the tab and keeps the other parameters", () => {
-		expect(withSupplyTab("?ref=x", "stock", ALL)).toBe("?ref=x&tab=stock");
-	});
-
-	test("the first tab has a plain address", () => {
-		expect(withSupplyTab("?tab=stock", "daily", ALL)).toBe("");
-		expect(withSupplyTab("?tab=stock&ref=x", "daily", ALL)).toBe("?ref=x");
+		expect(supplyTabAt("/supply", visitor)).toBe("exclusives");
+		expect(supplyTabAt("/supply/my-orders", visitor)).toBe("exclusives");
+		expect(supplyTabAt("/supply/no-such-tab", ALL)).toBe("daily");
 	});
 });

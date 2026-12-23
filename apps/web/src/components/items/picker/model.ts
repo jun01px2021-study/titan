@@ -3,9 +3,10 @@
 // finds, filters and orders items the same way.
 
 import { plainText } from "@hype/contracts/colour-codes";
-import { itemTypeName } from "@hype/contracts/item-type-names";
+import { itemFilterType, itemTypeName } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
+import type { WeaponWear } from "@hype/contracts/weapon-wear";
 
 /** One item a player can pick (a copy, a stack or a catalogue item). */
 export interface PickerItem {
@@ -24,6 +25,8 @@ export interface PickerItem {
 	itemId?: string | null;
 	name: string;
 	quality: string;
+	/** Serial of the copy: its stats and history in the hover card. */
+	serial?: number | null;
 	/** False for a copy that cannot be traded; null or absent when unknown. */
 	tradable?: boolean | null;
 	type?: string | null;
@@ -34,6 +37,8 @@ export interface PickerItem {
 	 * shares: the value sorts. Never shown.
 	 */
 	valueCents?: number | null;
+	/** Durability left of a weapon kept in MvM (#1599), for the hover card. */
+	wear?: WeaponWear | null;
 }
 
 export type PickerSort =
@@ -208,7 +213,7 @@ export function pickerResults<T extends PickerItem>(
 		(item) =>
 			(!query.pickedOnly || picked.has(item.id)) &&
 			(!query.tradableOnly || item.tradable !== false) &&
-			(!query.type || item.type === query.type) &&
+			(!query.type || itemFilterType(item.type ?? "") === query.type) &&
 			(!query.quality || sameQuality(item.quality, query.quality)) &&
 			(!query.cls || (item.classes ?? []).includes(query.cls)) &&
 			matchesSearch(item, query.search)
@@ -266,7 +271,7 @@ export function pickerFacets(items: readonly PickerItem[]): {
 				rarityRank(b.value) - rarityRank(a.value) ||
 				a.value.localeCompare(b.value)
 		),
-		types: facet(items.map((i) => i.type ?? "")).sort((a, b) =>
+		types: facet(items.map((i) => itemFilterType(i.type ?? ""))).sort((a, b) =>
 			a.value.localeCompare(b.value)
 		),
 	};

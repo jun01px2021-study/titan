@@ -12,6 +12,7 @@ import {
 	mongoose,
 	NotificationModel,
 	PollModel,
+	PostModel,
 	ProfileModel,
 	UserModel,
 } from "@hype/db";
@@ -123,6 +124,22 @@ describe("threads", () => {
 		);
 		expect(created.filter((c) => c.reward.gems === 20)).toHaveLength(1);
 		expect(await gemsOf(u.id)).toBe(20);
+	});
+
+	test("a new thread is in the activity feed", async () => {
+		const u = await makeUser();
+		const { id } = await createThread(u, {
+			message: "m",
+			tagIds: [],
+			title: "Best spots",
+		});
+		const posts = await PostModel.find({
+			authorId: u.id,
+			kind: "thread_new",
+		}).lean();
+		expect(posts.map(({ payload }) => payload)).toEqual([
+			{ count: 1, things: [{ id, name: "Best spots" }], total: 1 },
+		]);
 	});
 
 	test("non-admins cannot lock/pin", async () => {

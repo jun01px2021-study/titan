@@ -43,6 +43,7 @@ for (const theme of THEMES) {
 		await expect(start).toBeDisabled();
 		await menu.getByRole("radio", { name: SERVER }).check();
 		await expect(start).toBeEnabled();
+		await expect(menu.getByText("18/24")).toBeVisible();
 		await shot(page, `${theme}-menu`);
 		expect(await seriousViolations(page, "[role=dialog]")).toEqual([]);
 
@@ -97,6 +98,32 @@ for (const theme of THEMES) {
 				sidebar(page).getByRole("button", { name: "Stop" })
 			).toBeVisible();
 		});
+	});
+}
+
+for (const [scenario, label, note] of [
+	["idle-no-server", "Not on a server", /without the server to join/u],
+	["idle-unknown", "Server not checked", /can't see here whether/u],
+] as const) {
+	test(`${scenario}: the button, the menu and Settings say so`, async ({
+		page,
+	}) => {
+		await open(page, "settings", ["no-auto-update", "signed-in", scenario]);
+		await expect(idling(page)).toContainText(label);
+		const body = page.locator("[data-slot='page-body']");
+		await expect(body.getByText(label, { exact: true })).toBeVisible();
+		await idling(page).click();
+		const menu = playMenu(page);
+		await expect(menu.getByText(label, { exact: true })).toBeVisible();
+		await expect(menu.getByText(note)).toBeVisible();
+		await expect(menu.getByText(/^Running/u)).toHaveCount(0);
+		await shot(page, scenario);
+		expect(await seriousViolations(page, "[role=dialog]")).toEqual([]);
+		// Exact: the Play row above says "Stop Idle mode first".
+		await menu
+			.getByRole("button", { exact: true, name: "Stop Idle mode" })
+			.click();
+		await expect(play(page)).toBeVisible();
 	});
 }
 

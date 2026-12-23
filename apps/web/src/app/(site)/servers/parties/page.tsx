@@ -31,6 +31,7 @@ import { ListFilters } from "@/components/site/list-filters";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { apiGetForPage } from "@/lib/api";
 import {
@@ -208,18 +209,20 @@ export default async function PartiesPage({
 				description="Parties created in the last 6 hours. Join by adding the leader as a friend on Steam."
 				title="Parties"
 			/>
-			<div className="mb-4 space-y-2">
-				<LfgToolbar view={view} />
-				{total === undefined ? null : (
-					<SearchSummary
-						clearHref={PARTIES_HREF}
-						count={total}
-						noun={["party", "parties"]}
-						query={q}
-					/>
-				)}
-			</div>
-			{list}
+			<RememberedList choices="mode voice sort" name="parties">
+				<div className="mb-4 space-y-2">
+					<LfgToolbar view={view} />
+					{total === undefined ? null : (
+						<SearchSummary
+							clearHref={PARTIES_HREF}
+							count={total}
+							noun={["party", "parties"]}
+							query={q}
+						/>
+					)}
+				</div>
+				{list}
+			</RememberedList>
 		</PageContainer>
 	);
 }

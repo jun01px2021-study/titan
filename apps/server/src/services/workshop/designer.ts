@@ -1,5 +1,5 @@
 // The Item Designer on the server: turn the `designer` part of a submission
-// into the item fields staff copy into the store item, keep the design of a
+// into the item fields an accept makes the store item from, keep the design of a
 // submission (`WorkshopDesign`) and attach its sound. The detail page's view
 // of a design is in ./design-view.
 //
@@ -15,6 +15,7 @@ import {
 	designFunction,
 	isSoundKind,
 	isTextKind,
+	isTitleKind,
 	soundFunctionName,
 } from "@hype/contracts/workshop-designer";
 import type { DesignInput } from "@hype/contracts/workshop-designs";
@@ -32,7 +33,13 @@ import {
 	textProblem,
 	textProblemText,
 } from "@hype/contracts/workshop-text";
-import { WorkshopDesignModel } from "@hype/db";
+import {
+	titleItemName,
+	titleLook,
+	titleProblem,
+	titleProblemText,
+} from "@hype/contracts/workshop-titles";
+import { WorkshopDesignModel, WorkshopSubmissionModel } from "@hype/db";
 
 import {
 	type Actor,
@@ -54,6 +61,15 @@ import { attachUpload, findAttachableUpload, type UploadDoc } from "./uploads";
 
 const invalid = (code: string, message: string) =>
 	new WorkshopError(422, code, message);
+
+const textInvalid = (problem: string, message: string) =>
+	invalid(`TEXT_${problem.toUpperCase().replaceAll("-", "_")}`, message);
+
+const tooDark = () =>
+	invalid(
+		"DESIGN_COLOR_TOO_DARK",
+		"Pick a brighter colour: this one is too dark to read in game chat"
+	);
 
 const requireColor = (raw: string | undefined, what: string): string => {
 	const color = hex6(raw);
@@ -83,26 +99,43 @@ function designedTag(input: DesignInput): DesignRecord {
  * A text kind (Hud Title, Join Message…): one colour that reads on the
  * game's chat box (any but the ones too dark) and one line that passes the
  * game's rules for the type (`textProblem`: length, plain text, the word
- * filter, `{name}` in a message).
+ * filter, `{name}` in a message). A kind the game always writes in white
+ * keeps that colour, whatever was sent.
  */
 function designedText(kind: DesignerKind, input: DesignInput): DesignRecord {
-	requireColor(input.color, "the colour");
-	const color = textKindColor(input.color);
+	const picked = requireColor(kind.fixedColor ?? input.color, "the colour");
+	const color = textKindColor(picked);
 	if (!color) {
-		throw invalid(
-			"DESIGN_COLOR_TOO_DARK",
-			"Pick a brighter colour: this one is too dark to read in game chat"
-		);
+		throw tooDark();
 	}
 	const text = normalizeItemText(input.tagText ?? "");
 	const problem = textProblem(kind, text);
 	if (problem) {
-		throw invalid(
-			`TEXT_${problem.toUpperCase().replaceAll("-", "_")}`,
-			textProblemText(kind, problem, text)
-		);
+		throw textInvalid(problem, textProblemText(kind, problem, text));
 	}
 	return { ...blank(kind.id), color, tagText: text };
+}
+
+/** A Title or Building Title: its words, and one colour or a gradient. */
+function designedTitle(kind: DesignerKind, input: DesignInput): DesignRecord {
+	const words = normalizeItemText(input.tagText ?? "");
+	const problem = titleProblem(kind, words);
+	if (problem) {
+		throw textInvalid(problem, titleProblemText(kind, problem));
+	}
+	const look = titleLook(kind, input);
+	if (look.problem === "dark") {
+		throw tooDark();
+	}
+	if (look.problem === "missing") {
+		throw invalid("DESIGN_COLOR_REQUIRED", "Pick the title's colour");
+	}
+	return {
+		...blank(kind.id),
+		color: look.color,
+		gradient: look.gradient,
+		tagText: words,
+	};
 }
 
 /** The design of a kind without a sound, from the designer's input. */
@@ -112,6 +145,8 @@ function designedRecord(kind: DesignerKind, input: DesignInput): DesignRecord {
 			return designedTag(input);
 		case "text":
 			return designedText(kind, input);
+		case "title":
+			return designedTitle(kind, input);
 		case "team-colors":
 			return {
 				...blank(kind.id),
@@ -127,12 +162,16 @@ function designedRecord(kind: DesignerKind, input: DesignInput): DesignRecord {
 }
 
 /**
- * The text kinds exist only as designs: saving one without its design
+ * The text kinds and the titles exist only as designs: saving one without its design
  * (the normal form, an old client) would skip their rules.
  */
 function requireDesignFor(source: DesignSource): void {
 	const kind = designerKindForItemType(source.itemType);
-	if (source.type === "Item" && kind && isTextKind(kind)) {
+	if (
+		source.type === "Item" &&
+		kind &&
+		(isTextKind(kind) || isTitleKind(kind))
+	) {
 		throw invalid(
 			"DESIGN_REQUIRED",
 			`Make a ${kind.label} in the Item Designer`
@@ -140,20 +179,30 @@ function requireDesignFor(source: DesignSource): void {
 	}
 }
 
-function fieldsFor(
+/** The kinds whose item is named by the design itself. */
+const namesItself = (kind: DesignerKind): boolean =>
+	kind.needs === "tag" || isTitleKind(kind);
+
+function designedName(
 	kind: DesignerKind,
 	record: DesignRecord,
 	itemName: string
-): DesignFields {
-	return {
-		itemFunction: designFunction(kind, valuesOf(record)),
-		itemName:
-			kind.needs === "tag"
-				? tagItemName(record.tagText, record.tagAfterName)
-				: itemName,
-		itemType: kind.itemType,
-	};
+): string {
+	if (kind.needs === "tag") {
+		return tagItemName(record.tagText, record.tagAfterName);
+	}
+	return isTitleKind(kind) ? titleItemName(kind, record.tagText) : itemName;
 }
+
+const fieldsFor = (
+	kind: DesignerKind,
+	record: DesignRecord,
+	itemName: string
+): DesignFields => ({
+	itemFunction: designFunction(kind, valuesOf(record)),
+	itemName: designedName(kind, record, itemName),
+	itemType: kind.itemType,
+});
 
 /**
  * Colour items sent with the old colour fields (`nametagColor`,
@@ -166,7 +215,8 @@ function legacyRecord(source: DesignSource): DesignRecord | null {
 		source.type !== "Item" ||
 		!kind ||
 		isSoundKind(kind) ||
-		isTextKind(kind)
+		isTextKind(kind) ||
+		isTitleKind(kind)
 	) {
 		return null;
 	}
@@ -217,7 +267,7 @@ export async function planNewDesign(
 	}
 	const kind = designerKind(input.kind);
 	const itemName = source.itemName.trim();
-	if (kind.needs !== "tag" && !itemName) {
+	if (!(namesItself(kind) || itemName)) {
 		throw invalid("MISSING_FIELDS", "Give the item a name");
 	}
 	if (kind.needs !== "sound") {
@@ -252,6 +302,8 @@ export async function planNewDesign(
  * tag text, colours, sound and `function` come from the stored design,
  * whatever the form sent. Without a design, the old colour fields still
  * work; a form that sends none of them leaves the stored `function` alone.
+ * An item cannot be turned into a text kind or a title here, but one that
+ * was stored as such before its designer existed stays editable.
  */
 export async function planEditedDesign(
 	workshopId: ObjectId,
@@ -283,7 +335,12 @@ export async function planEditedDesign(
 			uploadId: null,
 		};
 	}
-	requireDesignFor(source);
+	const before = await WorkshopSubmissionModel.findById(workshopId, {
+		itemType: 1,
+	}).lean();
+	if (before?.itemType !== source.itemType) {
+		requireDesignFor(source);
+	}
 	if (legacy) {
 		return {
 			fields: {},

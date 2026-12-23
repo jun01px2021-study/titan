@@ -41,9 +41,9 @@ export function SuspensionStatus({
 			</Badge>
 			<span className="text-muted-foreground text-xs">{suspendReason}</span>
 			<ConfirmButton
+				busy={unsuspend.isPending}
 				confirmLabel="Unsuspend"
 				description="The server's token accepts events again. Budgets and abuse counters are unchanged."
-				disabled={unsuspend.isPending}
 				label="Unsuspend"
 				onConfirm={() => unsuspend.mutate()}
 				size="icon-xs"

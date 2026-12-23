@@ -173,17 +173,15 @@ export function SendDialog({
 			}
 			toastError(error);
 		},
-		onSuccess: async () => {
+		onSuccess: () => {
 			attempt.reset();
 			toast.success(
 				`Offer sent. ${recipient?.name ?? "The player"} has to accept it before anything moves.`
 			);
 			reset();
 			onOpenChange(false);
-			await Promise.all([
-				invalidateCommerce(),
-				queryClient.invalidateQueries({ queryKey: MARKET_KEY }),
-			]);
+			invalidateCommerce();
+			queryClient.invalidateQueries({ queryKey: MARKET_KEY });
 		},
 	});
 
@@ -266,7 +264,7 @@ export function SendDialog({
 									setLink(e.target.value);
 									form.clear(IDS.link);
 								}}
-								placeholder="https://titan.tf/trading?partner=…&secret=…"
+								placeholder="https://titan.tf/trading/new?partner=…&secret=…"
 								value={link}
 								{...form.invalid(IDS.link)}
 							/>
@@ -352,7 +350,7 @@ export function SendDialog({
 						>
 							Cancel
 						</Button>
-						<Button disabled={send.isPending} type="submit">
+						<Button busy={send.isPending} type="submit">
 							{send.isPending
 								? "Sending"
 								: `Send offer${recipient ? ` to ${recipient.name}` : ""}`}

@@ -19,6 +19,7 @@
 //   POST   /users/:id/ban|unban          mod     bans (Better Auth admin plugin); long bans and
 //                                                 unbans of others' bans go to a staff vote
 //   /ban-reviews/*                        mod     staff votes on bans, see ./admin/ban-reviews.ts
+//   /ban-appeals/*                        mod     ban appeals and their decision (#1629), see ./admin/ban-appeals.ts
 //   /users/:id/strikes, /strikes/*        mod     strikes for players and staff (#221), see ./admin/strikes.ts
 //   /ip-bans/*                            mod     IP bans on the game servers, see ./admin/ip-bans.ts
 //   GET    /admin-xp, /admin-xp/:userId  mod     staff admin XP and levels (#1164), see ./admin/admin-xp.ts
@@ -27,6 +28,7 @@
 //   /staff-profile/:userId/*              mod     a staff member's Staff profile view (#1333), see ./admin/staff-profile.ts
 //   /partner-servers/*                    admin   partner servers and their keys (#1146), see ./admin/partner-servers.ts
 //   /seasonal-events/*                    admin   the big events of the year on /events/seasonal (#144), see ./admin/seasonal-events.ts
+//   /sponsor-lines/*                      mod     the sponsor line in chat (#99); approving is admin, see ./admin/sponsor-lines.ts
 //   POST   /users/:id/revoke-sessions    admin
 //   POST   /users/:id/season-excluded    admin   leave out of season standings and rewards (#753, staff log)
 //   POST   /users/:id/balance            root    wallet adjustment (ledger reason "admin", Idempotency-Key = ledger ref)
@@ -55,6 +57,7 @@ import { describe } from "../lib/route-meta";
 import { activityRoutes } from "./admin/activity";
 import { adminXpRoutes } from "./admin/admin-xp";
 import { applicationAdminRoutes } from "./admin/applications";
+import { banAppealAdminRoutes } from "./admin/ban-appeals";
 import { banReviewRoutes } from "./admin/ban-reviews";
 import { contentRoutes } from "./admin/content";
 import { creatorRoutes } from "./admin/creator";
@@ -72,6 +75,7 @@ import { roleLevelRoutes } from "./admin/role-levels";
 import { adminSearchRoutes } from "./admin/search";
 import { seasonalEventsAdminRoutes } from "./admin/seasonal-events";
 import { isRoot } from "./admin/shared";
+import { sponsorLinesAdminRoutes } from "./admin/sponsor-lines";
 import { sponsorshipAdminRoutes } from "./admin/sponsorships";
 import { staffRoutes } from "./admin/staff";
 import { staffProfileRoutes } from "./admin/staff-profile";
@@ -122,6 +126,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", flagsAdminRoutes)
 	.route("/", eventDatesAdminRoutes)
 	.route("/", seasonalEventsAdminRoutes)
+	.route("/", sponsorLinesAdminRoutes)
 	.route("/", activityRoutes)
 	.route("/", usersRoutes)
 	.route("/", banReviewRoutes)
@@ -133,6 +138,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", roleLevelRoutes)
 	.route("/", sponsorshipAdminRoutes)
 	.route("/", applicationAdminRoutes)
+	.route("/", banAppealAdminRoutes)
 	.route("/", staffRoutes)
 	.route("/", staffProfileRoutes)
 	.route("/", feedsRoutes)

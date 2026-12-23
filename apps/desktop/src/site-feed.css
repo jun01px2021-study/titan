@@ -1,6 +1,6 @@
 /*
  * The website's looks for what the Feed draws (#677): announcement banners,
- * flair, level badges, item frames, like hearts, news clippings, video cards
+ * flair, streak fire, level badges, item frames, like hearts, news clippings, video cards
  * and the image viewer. The components come from packages/site; their stylesheets stay in
  * apps/web, in the order apps/web/src/index.css imports them, so the Feed in
  * the launcher looks like the one on titan.tf.
@@ -11,12 +11,16 @@
 @import "../../web/src/flair-warpaints.css";
 @import "../../web/src/flair-effects.css";
 @import "../../web/src/flair-legends.css";
+@import "../../web/src/flair-themes.css";
+@import "../../web/src/flair-theme-looks.css";
+@import "./flair-theme-art.css";
 @import "../../web/src/level-badges.css";
 @import "../../web/src/birthday.css";
 @import "../../web/src/announce.css";
 @import "../../web/src/media-viewer.css";
 @import "../../web/src/news.css";
 @import "../../web/src/item-frame.css";
+@import "../../web/src/components/streaks/streak-fire.css";
 @import "../../web/src/like-heart.css";
 @import "../../web/src/feed-touch.css";
 @import "../../web/src/video-link-card.css";

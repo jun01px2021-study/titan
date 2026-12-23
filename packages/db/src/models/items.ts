@@ -14,6 +14,7 @@ import { type InferSchemaType, Schema } from "mongoose";
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
 import { itemBountyHeadSchema } from "./item-bounty-head";
+import { keptWeaponSchema } from "./kept-weapon";
 
 const { ObjectId } = Schema.Types;
 
@@ -177,44 +178,6 @@ export const itemOriginSchema = new Schema(
 	{ _id: false }
 );
 
-/** Where a kept weapon came from (`KEPT_WEAPON_SOURCES`, @hype/game-contract items-weapons). */
-const KEPT_WEAPON_SOURCES = ["robot", "giant", "legend"] as const;
-
-const keptWeaponAttrSchema = new Schema(
-	{
-		/** TF2 attribute definition index. */
-		id: { max: 65_535, min: 1, required: true, type: Number },
-		value: { required: true, type: Number },
-	},
-	{ _id: false }
-);
-
-/**
- * A weapon kept from an MvM robot, giant robot or Legend (#1348), exactly as
- * it dropped: the shape of `KeptWeapon` (@hype/game-contract items-weapons).
- * Per-copy data, carried like the serial (ITEM_COPY_FIELDS, BANK_COPY_FIELDS,
- * parcels), so two copies of one kept weapon name keep their own stats. The
- * game server builds the weapon from it. Absent on every other copy.
- */
-export const keptWeaponSchema = new Schema(
-	{
-		/** Every item attribute of the dropped weapon with its exact value. */
-		attrs: { default: [], type: [keptWeaponAttrSchema] },
-		/** TF2 class (TFClassType 1..9). */
-		classType: { max: 9, min: 1, required: true, type: Number },
-		/** TF2 item definition index. */
-		defindex: { max: 65_535, min: 0, required: true, type: Number },
-		/** Weapon entity class for `classType` ("tf_weapon_minigun"). */
-		entityClass: { required: true, type: String },
-		/** Weapon slot it replaces: 0 primary, 1 secondary, 2 melee. */
-		slot: { max: 2, min: 0, required: true, type: Number },
-		source: { enum: KEPT_WEAPON_SOURCES, required: true, type: String },
-		/** Plain-text name ("Giant Heavy's Minigun"), the definition's name. */
-		title: { required: true, type: String },
-	},
-	{ _id: false }
-);
-
 /**
  * A copy wrapped with a Gift Wrap (#1351): a present until its owner
  * unwraps it. Set and cleared only by services/inventory/gift-wrap.ts and
@@ -359,6 +322,12 @@ inventoryItemSchema.index(
 	{ userId: 1, unseen: 1, itemId: 1, _id: -1 },
 	{ partialFilterExpression: { unseen: true } }
 );
+// The presents of one player (#1351): a list that must not tell what is inside
+// looks them up first (services/inventory/present-view.ts).
+inventoryItemSchema.index(
+	{ userId: 1, "wrap.by": 1, _id: 1 },
+	{ partialFilterExpression: { "wrap.by": { $type: "objectId" } } }
+);
 inventoryItemSchema.plugin(legacyPlugin);
 export const InventoryItemModel = defineModel(
 	"InventoryItem",
@@ -446,10 +415,12 @@ export type BankItem = InferSchemaType<typeof bankItemSchema>;
 const loadoutSlotSchema = new Schema(
 	{
 		...legacyField, // id
+		/** The exact copy of a weapon pick (slots 100-126, #1349); absent on every other slot. */
+		inventoryId: { ref: "InventoryItem", type: ObjectId },
 		/** null = "random from favourites" (legacy item_id 0). */
 		itemId: { default: null, ref: "StoreItem", type: ObjectId }, // item_id
 		preset: { default: 0, max: 7, min: 0, type: Number }, // preset (A-H)
-		slot: { required: true, type: Number }, // loadoutid (1-77; 60 = name tag after the name, 77 = title)
+		slot: { required: true, type: Number }, // loadoutid (1-77; 60 = name tag after the name, 77 = title; 100-126 = weapons, @hype/contracts/weapon-loadout)
 		steamId: { type: String }, // steamid
 		userId: { ref: "User", required: true, type: ObjectId },
 	},

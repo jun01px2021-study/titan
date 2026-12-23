@@ -1,11 +1,11 @@
 // titan-players — player features of the players-chat domain (docs/game/ARCHITECTURE.md §10.1).
 //
 // Settings menu, profile viewer, rank / leaderboards / top nations, the today
-// hub and events browser, the help menu tree, MOTD pages with game sign-in
-// (one-time links), website notification reminders, the Discord invite, the
+// hub and events browser, the help menu, MOTD pages with game sign-in
+// (one-time links), website notification reminders, the first join, the
 // weekly playtime rewards display, party invites from the website (party.sp),
 // the `playtime:*` counters (AFK aware), the name-change sync,
-// the MOTD ads of the old base plugin and the join messages of core.sp
+// the ad window between rounds (ads.sp) and the join messages of core.sp
 // ("is joining." / "joined from", setting `connectNotifications`),
 // the found-items inbox on join (`items.found.claim`, found.sp), the Titan+
 // join line / once-per-map chat tip (plus.sp) and the look report behind the
@@ -46,6 +46,7 @@
 #include <titan/autoplay>
 #include <tf2attributes>
 #include <titan/items>
+#include <titan/skin-copy>
 #define REQUIRE_PLUGIN
 
 #include "titan-players/globals.sp"
@@ -54,6 +55,8 @@
 #include "titan-players/motd.sp"
 #include "titan-players/playtime.sp"
 #include "titan-players/name_pure.sp"
+#include "titan-players/idle_pure.sp"
+#include "titan-players/spawn_protect.sp"
 #include "titan-players/idle.sp"
 #include "titan-players/arena_afk.sp"
 #include "titan-players/name.sp"
@@ -74,10 +77,13 @@
 #include "titan-players/events_data.sp"
 #include "titan-players/events.sp"
 #include "titan-players/events_boosts.sp"
+#include "titan-players/events_ad.sp"
 #include "titan-players/today_timexp.sp"
 #include "titan-players/today.sp"
 #include "titan-players/help_pure.sp"
+#include "titan-players/help_text.sp"
 #include "titan-players/help_guide.sp"
+#include "titan-players/help_actions.sp"
 #include "titan-players/help.sp"
 #include "titan-players/ads.sp"
 #include "titan-players/plus.sp"
@@ -97,6 +103,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Idle_CreateNatives();
 	Motd_CreateNatives();
+	Discord_MarkOptional();
 	return APLRes_Success;
 }
 
@@ -119,8 +126,10 @@ public void OnPluginStart()
 	Around_Init();
 	TopTime_Init();
 	Events_Init();
+	EventsAd_Init();
 	Today_Init();
 	Help_Init();
+	HelpGuide_Init();
 	Ads_Init();
 	Connect_Init();
 	Plus_Init();
@@ -180,16 +189,19 @@ public void OnMapStart()
 {
 	PrecacheSound("ui/quest_alert.wav");
 	Playtime_OnMapStart();
+	SpawnProtect_OnMapStart();
 	ArenaAfk_OnMapStart();
 	Notifications_OnMapStart();
 	Plus_OnMapStart();
 	Bhop_OnMapStart();
+	HelpGuide_OnMapStart();
+	EventsAd_OnMapStart();
+	Ads_OnMapStart();
 }
 
 public void OnClientPutInServer(int client)
 {
 	Cache_Reset(client);
-	Ads_OnClientPutInServer(client);
 	Idle_OnClientPutInServer(client);
 	Fov_OnClientPutInServer(client);
 	Bhop_OnClientPutInServer(client);

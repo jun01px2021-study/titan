@@ -12,7 +12,13 @@ import {
 } from "react";
 import { uploadPicture } from "@/lib/media-upload";
 
-import { type DesignState, designText, kindColor } from "./designer-state";
+import {
+	artColorOf,
+	cardNameOf,
+	type DesignState,
+	designText,
+	previewValues,
+} from "./designer-state";
 import type { SoundHandle } from "./sound-editor";
 import {
 	canvasPng,
@@ -38,14 +44,12 @@ export interface DrawnPictureHandle {
 export function DrawnPicture({
 	handle,
 	hasSound,
-	itemName,
 	kind,
 	sound,
 	state,
 }: {
 	handle: RefObject<DrawnPictureHandle | null>;
 	hasSound: boolean;
-	itemName: string;
 	kind: DesignerKind;
 	sound: RefObject<SoundHandle | null>;
 	state: DesignState;
@@ -56,12 +60,9 @@ export function DrawnPicture({
 	const isSound = kind.needs === "sound";
 
 	const spec: ThumbnailSpec = {
-		color:
-			kind.needs === "team-colors"
-				? `${state.dyeRed},${state.dyeBlu}`
-				: kindColor(state, kind),
+		color: artColorOf(kind, previewValues(state, kind)),
 		kind,
-		name: kind.needs === "tag" ? state.tagText : itemName,
+		name: cardNameOf(state, kind),
 		quality: state.quality,
 		samples,
 		text: designText(state, kind),

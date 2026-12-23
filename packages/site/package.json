@@ -4,6 +4,10 @@
   "private": true,
   "description": "The website's pages that Titan Desktop draws too (#677). apps/web reaches them through @/ (its own src first), the desktop through @hype/site/.",
   "type": "module",
+  "exports": {
+    "./lib/nav-marks": "./src/lib/nav-marks.ts",
+    "./lib/two-step-confirm": "./src/lib/two-step-confirm.ts"
+  },
   "dependencies": {
     "@hype/contracts": "workspace:*",
     "@hype/ui": "workspace:*",
@@ -14,10 +18,10 @@
     "@platejs/list": "^53.3.13",
     "@platejs/markdown": "^53.5.3",
     "@ramka/react": "0.1.1",
-    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query": "^5.108.7",
     "lucide-react": "catalog:",
-    "next": "16.4.6",
-    "platejs": "^53.5.7",
+    "next": "16.5.1",
+    "platejs": "^53.5.8",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remark-gfm": "^4.0.1",

@@ -4,7 +4,7 @@
 // A case opens (in the same transaction as what caused it) when:
 // - a website ban of `reviewMinDays` or more, or a permanent one, is issued
 //   (kind `ban`; the ban holds while staff vote);
-// - a banned player appeals (kind `appeal`, ../support/tickets.ts);
+// - a banned player appeals (kind `appeal`, ../support/ban-appeals.ts);
 // - a mod or admin asks to lift a ban they did not issue (kind `unban`,
 //   ./ban-unban.ts). Lifting your own ban needs no vote; root may lift any
 //   ban, which ends the open case as a root decision all staff are told of.
@@ -39,10 +39,13 @@ import {
 } from "../admin-xp/hooks-bans";
 import { notify } from "../core/notifications";
 import {
+	APPEAL_ACCEPTED_TEXT,
+	APPEAL_DENIED_TEXT,
 	type AppealMail,
 	mailAppealDecision,
 	postAppealDecision,
 } from "../support/ban-appeal-decision";
+import { markAppealReviewing } from "../support/ban-appeal-store";
 import { type LiftedBan, liftActiveBanRows, resyncBans } from "./ban-lift";
 import { closeCase, type ReviewCase } from "./ban-review-cases";
 import {
@@ -105,21 +108,64 @@ export async function runAfterDecision(
 	}
 }
 
+interface CaseEnd {
+	by: StaffActor;
+	/** Only counts for a lifted ban. */
+	falseBan: boolean;
+	note: string | null;
+	outcome: "lifted" | "upheld";
+	override: boolean;
+}
+
+/** Answer the appeal the case is about, if there is one. */
+async function answerAppeal(
+	doc: ReviewCase,
+	end: CaseEnd,
+	now: Date,
+	session: Session
+): Promise<Pick<AfterDecision, "appealXp" | "mail">> {
+	if (!doc.ticketNumber) {
+		return { appealXp: null, mail: null };
+	}
+	const lifted = end.outcome === "lifted";
+	const deciderId = end.override ? end.by.id : null;
+	// The player reads this one: no vote count and no staff note (#1474).
+	const mail = await postAppealDecision(
+		{ number: doc.ticketNumber },
+		{
+			byId: deciderId,
+			message: lifted ? APPEAL_ACCEPTED_TEXT : APPEAL_DENIED_TEXT,
+			note: end.note,
+			outcome: lifted ? "accepted" : "denied",
+		},
+		now,
+		session
+	);
+	return {
+		appealXp: {
+			at: now,
+			caseId: String(doc._id),
+			deciderId,
+			outcome: end.outcome,
+			player: {
+				name: doc.playerName,
+				steamId: doc.steamId ?? null,
+				userId: doc.userId,
+			},
+			voterIds: doc.votes.map((v) => v.voterId),
+		},
+		mail,
+	};
+}
+
 /**
  * Decide an open case: close it, lift the bans when the outcome is "lifted",
- * answer the appeal ticket and tell everyone involved (all staff for a root
+ * answer the appeal and tell everyone involved (all staff for a root
  * decision). Inside the caller's transaction.
  */
-async function settle(
+export async function settleBanReview(
 	doc: ReviewCase,
-	end: {
-		by: StaffActor;
-		/** Only counts for a lifted ban. */
-		falseBan: boolean;
-		note: string | null;
-		outcome: "lifted" | "upheld";
-		override: boolean;
-	},
+	end: CaseEnd,
 	now: Date,
 	session: Session
 ): Promise<AfterDecision> {
@@ -174,30 +220,7 @@ async function settle(
 	}
 	const strikes =
 		lifted && end.falseBan ? await strikeForFalseBan(doc, now, session) : null;
-	// The player reads this one: no vote count and no staff note (#1474).
-	const mail = doc.ticketNumber
-		? await postAppealDecision(
-				doc.ticketNumber,
-				lifted
-					? "Staff reviewed your appeal and lifted your ban."
-					: "Staff reviewed your appeal and kept your ban.",
-				session
-			)
-		: null;
-	const appealXp: AppealXpInput | null = doc.ticketNumber
-		? {
-				at: now,
-				caseId: String(doc._id),
-				deciderId: end.override ? end.by.id : null,
-				outcome: end.outcome,
-				player: {
-					name: doc.playerName,
-					steamId: doc.steamId ?? null,
-					userId: doc.userId,
-				},
-				voterIds: doc.votes.map((v) => v.voterId),
-			}
-		: null;
+	const { appealXp, mail } = await answerAppeal(doc, end, now, session);
 	return {
 		appealXp,
 		lifted,
@@ -293,9 +316,12 @@ export async function castBanReviewVote(
 			outcome = "upheld";
 		}
 		if (!outcome) {
+			if (doc.ticketNumber) {
+				await markAppealReviewing(doc.ticketNumber, session);
+			}
 			return { after: null, outcome };
 		}
-		const after = await settle(
+		const after = await settleBanReview(
 			doc,
 			{
 				by: actor,
@@ -338,7 +364,7 @@ export async function decideBanReview(
 				"This case is already decided."
 			);
 		}
-		return await settle(
+		return await settleBanReview(
 			doc,
 			{
 				by: actor,
@@ -366,7 +392,7 @@ export async function settleByRootUnban(
 	now: Date,
 	session: Session
 ): Promise<AfterDecision> {
-	return await settle(
+	return await settleBanReview(
 		doc,
 		{
 			by: actor,

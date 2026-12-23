@@ -47,7 +47,7 @@ describe("MvM runs are team contracts (#1503)", () => {
 	test("each objective is in the team contract pool", () => {
 		const kinds = read("titan-missions/sidequest-kinds.sp");
 		for (const kind of ["ESCORT", "PROTECT", "CAPTURE", "NEST"]) {
-			expect(kinds).toContain(`1 << SQ_KIND_${kind}`);
+			expect(kinds).toContain(`set[SQ_KIND_${kind}] = true`);
 		}
 	});
 });

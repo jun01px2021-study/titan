@@ -2,6 +2,7 @@
 import { ENV } from "../env.server";
 import { syncActivityPosts } from "../services/social/activity-bridge";
 import { reindexSocialCounters } from "../services/social/counters";
+import { sendGlobalLine } from "../services/social/global-line-sender";
 import {
 	isLoveEventActive,
 	rewardTemperatureOfLove,
@@ -12,6 +13,7 @@ import { followOwnerOfNewPlayers } from "../services/social/owner-follow";
 import { rollUpProfileInsights } from "../services/social/profile-insights/rollup";
 import { birthdayGiftJobs } from "./birthday-gifts";
 import { discordFeedJobs } from "./discord-feeds";
+import { triggerJobs } from "./queue/store";
 import { defineJob, type Job } from "./types";
 
 /** Legacy temperatureoflove_dailylike.php (daily cron during the February event). */
@@ -44,6 +46,26 @@ export const activityBridgeJob = defineJob({
 		return result;
 	},
 	schedule: "*/10 * * * *",
+});
+
+/**
+ * The all-server chat line (services/social/global-line-sender.ts): one line a
+ * run, the rarest first. Runs when a line is queued (jobs/stream/triggers.ts)
+ * and asks for its own next run while more wait; the schedule is the backstop.
+ */
+export const globalChatLinesJob = defineJob({
+	name: "global-chat-lines",
+	async run(ctx) {
+		const { nextAt, sent } = await sendGlobalLine();
+		if (nextAt) {
+			await triggerJobs([{ key: "next", name: ctx.name, runAt: nextAt }]);
+		}
+		if (sent) {
+			ctx.log("sent", { kind: sent });
+		}
+		return { nextAt, sent };
+	},
+	schedule: "*/5 * * * *",
 });
 
 /**
@@ -133,6 +155,7 @@ export const profileInsightsJob = defineJob({
 export const socialJobs: Job[] = [
 	temperatureOfLoveJob,
 	activityBridgeJob,
+	globalChatLinesJob,
 	newsFeedsJob,
 	ownerFollowJob,
 	socialReindexJob,

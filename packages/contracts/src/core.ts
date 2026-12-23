@@ -5,6 +5,7 @@ import type { AgeStatus } from "./age";
 import type { FlairLoadout } from "./flair-catalog";
 import type { ContributorTitleMode } from "./linked-accounts";
 import type { NameTags } from "./name-tags";
+import type { ContributorMark } from "./player-marks";
 import type { HomeTitleHolder } from "./titles";
 import type { TitleRef } from "./titles-catalog";
 import type { MeTwoStep } from "./two-step";
@@ -98,6 +99,22 @@ export interface Me {
 	balances: Balances;
 	/** Set while the account is locked out by a ban (#835); staff never are. */
 	ban?: MeBan | null;
+	/**
+	 * The Contributor mark beside the player's own name (#766), null without
+	 * one. Absent from an older server.
+	 */
+	contributor?: ContributorMark | null;
+	/**
+	 * What the player wears (hat, frame, backdrop...), so their own picture is
+	 * the same everywhere (#1604); null without any. Absent from an older server.
+	 */
+	flair?: FlairLoadout | null;
+	/**
+	 * Signed in from the game (#1561): pages and everyday actions work, account,
+	 * payment and trade actions answer `403 SCOPE` until the player signs in
+	 * with Steam. Absent for a normal sign-in.
+	 */
+	inGame?: boolean;
 	level: number;
 	/** 0 to 1 inside the level. Absent from an older server. */
 	levelProgress?: number;
@@ -118,6 +135,11 @@ export interface Me {
 	rebirths?: number;
 	/** "New" badge ids this account has opened, oldest first (`[]` when none). */
 	seenBadges: string[];
+	/**
+	 * May the website show this player an ad (#953): never Titan+ or under 18.
+	 * Absent from an older server: clients treat that as no.
+	 */
+	showAds?: boolean;
 	/**
 	 * The account's zone ("Asia/Singapore"), null when unset (#960): picked in
 	 * settings, or on Auto the last one a browser of theirs reported.
@@ -350,6 +372,8 @@ export interface SearchSection {
 		href: string;
 		id: string;
 		image?: string;
+		/** How well its name fits what was typed (./search-rank.ts). */
+		score?: number;
 		/** Players: the name tags they wear (`title` is the bare name). */
 		tags?: NameTags | null;
 		title: string;

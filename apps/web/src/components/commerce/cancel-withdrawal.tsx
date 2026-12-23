@@ -32,10 +32,10 @@ export function CancelWithdrawalButton({ orderId }: { orderId: string }) {
 	});
 	return (
 		<ConfirmButton
+			busy={cancel.isPending}
 			confirmLabel="Cancel withdrawal"
 			description="Staff haven't started on it yet, so your gems come straight back."
 			destructive
-			disabled={cancel.isPending}
 			onConfirm={() => cancel.mutate()}
 			size="xs"
 			title="Cancel this withdrawal?"

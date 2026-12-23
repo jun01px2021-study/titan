@@ -22,6 +22,11 @@ export interface ModePack {
 	 */
 	keepPublished?: boolean;
 	key: string;
+	/**
+	 * Folders or files the pack must not hold because their author does not
+	 * allow it. The build reports nothing for them.
+	 */
+	leaveOut?: readonly string[];
 	/** Map names the pack must not hold, such as maps we may not re-share. */
 	leaveOutMaps?: readonly string[];
 	/**
@@ -128,6 +133,7 @@ export const MODE_PACKS: readonly ModePack[] = [
 			"Prop Hunt maps from Titan's map library, with the mode's sounds.",
 		excludePacks: SHARED_PACKS,
 		key: "mode-prophunt",
+		lists: ["custom/prophunt/pack-sounds.txt"],
 		mapConfigs: ["prophunt/ph_.cfg"],
 		mapPrefixes: ["ph_"],
 		name: "Prop Hunt",
@@ -154,6 +160,11 @@ export const MODE_PACKS: readonly ModePack[] = [
 			"Boss models, materials, sounds and particles for Slender Fortress, with the mode's pages, traps and music.",
 		excludePacks: SHARED_PACKS,
 		key: "mode-sf2",
+		// Predator CZ forbids sharing them elsewhere. See docs/game/SLENDER.md.
+		leaveOut: [
+			"materials/models/predatorcz/amnesia/",
+			"models/predatorcz/amnesia/",
+		],
 		mapConfigs: ["slender/slender_.cfg"],
 		mapPrefixes: [],
 		name: "Slender Fortress",

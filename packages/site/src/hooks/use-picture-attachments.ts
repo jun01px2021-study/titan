@@ -19,34 +19,52 @@ import {
 } from "@/lib/media-upload";
 import {
 	type AttachedPicture,
+	type Attachments,
 	createAttachments,
 	MAX_ATTACHED,
 	picturesLength,
+	storedUrl,
 } from "@/lib/picture-attachments";
 import { toast } from "@/lib/toast";
 
 const NONE: readonly AttachedPicture[] = [];
 
-const create = () =>
-	createAttachments({
-		errorText: uploadErrorText,
-		preview: (file) => URL.createObjectURL(file),
-		release: (preview) => URL.revokeObjectURL(preview),
-		remove: removeUpload,
-		upload: uploadPicture,
-	});
+/** The pictures of one draft; `posted` are those it has already. */
+export const createPictureStore = (posted: readonly string[]): Attachments =>
+	createAttachments(
+		{
+			errorText: uploadErrorText,
+			preview: (file) => URL.createObjectURL(file),
+			release: (preview) => URL.revokeObjectURL(preview),
+			remove: removeUpload,
+			upload: uploadPicture,
+		},
+		posted
+	);
+
+const NO_URLS: readonly string[] = [];
 
 /**
  * The pictures of a composer: picked, pasted or dropped, uploaded while the
  * player writes, and sent with the text (`withPictures`). Those that were
- * never posted are deleted again (lib/picture-attachments.ts).
+ * never posted are deleted again (lib/picture-attachments.ts). `posted` are
+ * the pictures of a post that is edited: read once, on the first render.
+ * `shared` is the store of a draft that outlives the composer (#240,
+ * lib/post-draft-session.ts): nothing in it is deleted when that closes.
  */
-export function usePictureAttachments() {
-	const [store] = useState(create);
+export function usePictureAttachments(
+	posted: readonly string[] = NO_URLS,
+	shared?: Attachments
+) {
+	const [store] = useState(() => shared ?? createPictureStore(posted));
 	const queryClient = useQueryClient();
 	const items = useSyncExternalStore(store.subscribe, store.get, () => NONE);
 
+	const own = shared === undefined;
 	useEffect(() => {
+		if (!own) {
+			return;
+		}
 		store.open();
 		const leave = () => store.leaving();
 		const back = (event: PageTransitionEvent) => {
@@ -61,7 +79,7 @@ export function usePictureAttachments() {
 			window.removeEventListener("pageshow", back);
 			store.close();
 		};
-	}, [store]);
+	}, [own, store]);
 
 	const add = useCallback(
 		(files: readonly File[]) => {
@@ -72,7 +90,7 @@ export function usePictureAttachments() {
 		[store]
 	);
 
-	const urls = items.flatMap(({ upload }) => (upload ? [upload.url] : []));
+	const urls = items.flatMap((item) => storedUrl(item) ?? []);
 	const enabled = () =>
 		queryClient.getQueryData<MediaUploadStatus>(mediaUploadStatusQuery.queryKey)
 			?.enabled === true;

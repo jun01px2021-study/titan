@@ -9,6 +9,8 @@ const count = z.number().int().min(0).max(1000).default(0);
 
 export const HeartbeatPlayer = z
 	.object({
+		/** AFK in the game right now (#200); older plugins omit it. */
+		afk: z.boolean().optional(),
 		class: z.number().int().min(0).max(9).default(0),
 		/** Display name (plugins from Dec 2026; older ones omit it). */
 		name: optionalText(64),
@@ -72,6 +74,8 @@ export const ServerHeartbeatPayload = z
 		playerList: z.array(HeartbeatPlayer).max(101).default([]),
 		players: count,
 		pluginVersion: optionalText(32),
+		/** Last free slots kept for Titan+ and staff (#1479); older plugins omit it. */
+		reserved: z.number().int().min(0).max(1000).optional(),
 		slots: count,
 		smVersion: optionalText(32),
 		/** "In Round" | "In Wave" | "Waiting" | "Setup" (legacy free text). */

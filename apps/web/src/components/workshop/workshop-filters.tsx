@@ -8,22 +8,30 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { SearchIcon, XIcon } from "lucide-react";
-import type { Route } from "next";
 import dynamic from "next/dynamic";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { InlineSkeleton } from "@/components/site/load-more";
+import { RememberedReset } from "@/components/site/remembered-list";
 import { useMe } from "@/hooks/use-me";
 import { countLabel } from "@/lib/format";
 
+import {
+	LENGTH_OPTIONS,
+	missionFilterLabel,
+	RAFMOD_OPTIONS,
+	showsFiltersOf,
+	toggled,
+} from "./mission-list-filters";
 import {
 	SORT_OPTIONS,
 	STATUS_OPTIONS,
 	WORKSHOP_TYPES,
 	type WorkshopFilters,
 } from "./types";
+import { workshopHref } from "./workshop-href";
 
 /* The phone's filter sheet is a chunk of its own, loaded on first open. */
 const FilterSheet = dynamic(
@@ -31,17 +39,28 @@ const FilterSheet = dynamic(
 	{ ssr: false }
 );
 
-type ListKey = "types" | "statuses" | "scope" | "items" | "maps";
+/** The filters of the address, in the order of their pills. */
+const LIST_KEYS = [
+	"scope",
+	"statuses",
+	"types",
+	"items",
+	"maps",
+	"tiers",
+	"waves",
+	"rafmod",
+	"missionMaps",
+] as const;
+type ListKey = (typeof LIST_KEYS)[number];
 
 /**
- * Filter state lives in the URL. The page passes its parsed query string
+ * Filter state lives in the URL ("By Me" in its path). The page passes its parsed query string
  * (`query`) instead of the components reading `useSearchParams()`: that hook
  * needs a Suspense boundary, and React reveals such a boundary late in the
  * stream, which pushed the grid down after first paint (CLS).
  */
 function useUrlState(query: string) {
 	const router = useRouter();
-	const pathname = usePathname();
 	const params = new URLSearchParams(query);
 	const [pending, startTransition] = useTransition();
 	const list = (key: ListKey) =>
@@ -50,17 +69,13 @@ function useUrlState(query: string) {
 		const next = new URLSearchParams(params.toString());
 		mutate(next);
 		next.delete("page");
-		const qs = next.toString();
 		startTransition(() => {
-			router.push(`${pathname}${qs ? `?${qs}` : ""}` as Route);
+			router.push(workshopHref(next));
 		});
 	};
 	const toggle = (key: ListKey, value: string) =>
 		push((p) => {
-			const current = list(key);
-			const updated = current.includes(value)
-				? current.filter((v) => v !== value)
-				: [...current, value];
+			const updated = toggled(list(key), value, key === "rafmod");
 			if (updated.length) {
 				p.set(key, updated.join(","));
 			} else {
@@ -107,6 +122,49 @@ function CheckGroup({
 	);
 }
 
+/** Only missions have these, so picking one leaves only missions. */
+function MissionGroups({
+	filters,
+	query,
+}: {
+	filters: WorkshopFilters;
+	query: string;
+}) {
+	return (
+		<>
+			<CheckGroup
+				listKey="tiers"
+				options={filters.mission.flatMap(({ id, name }) =>
+					id ? [{ label: name, value: id }] : []
+				)}
+				query={query}
+				title="Mission Difficulty"
+			/>
+			<CheckGroup
+				listKey="waves"
+				options={LENGTH_OPTIONS}
+				query={query}
+				title="Mission Waves"
+			/>
+			<CheckGroup
+				listKey="rafmod"
+				options={RAFMOD_OPTIONS}
+				query={query}
+				title="Mission Rafmod"
+			/>
+			<CheckGroup
+				listKey="missionMaps"
+				options={filters.missionMaps.map((map) => ({
+					label: map,
+					value: map,
+				}))}
+				query={query}
+				title="Mission Maps"
+			/>
+		</>
+	);
+}
+
 /**
  * The checkbox groups of /workshop, each rewriting the query: the right
  * sidebar from a computer up, the filter sheet on a phone or tablet.
@@ -120,8 +178,7 @@ export function WorkshopSidebar({
 	query: string;
 }) {
 	const { data: me } = useMe();
-	const toOptions = (rows: { name: string }[]) =>
-		rows.map((r) => ({ label: r.name, value: r.name }));
+	const types = useUrlState(query).list("types");
 	return (
 		<div className="space-y-6">
 			{me ? (
@@ -148,32 +205,32 @@ export function WorkshopSidebar({
 				query={query}
 				title="Type"
 			/>
-			<CheckGroup
-				listKey="items"
-				options={filters.item.map((r) => ({
-					label: itemTypeName(r.name),
-					value: r.name,
-				}))}
-				query={query}
-				title="Item Types"
-			/>
-			<CheckGroup
-				listKey="maps"
-				options={toOptions(filters.map)}
-				query={query}
-				title="Map Types"
-			/>
-			<CheckGroup
-				listKey="maps"
-				options={toOptions(filters.mission)}
-				query={query}
-				title="Mission Types"
-			/>
+			{showsFiltersOf(types, "Item") ? (
+				<CheckGroup
+					listKey="items"
+					options={filters.item.map((r) => ({
+						label: itemTypeName(r.name),
+						value: r.name,
+					}))}
+					query={query}
+					title="Item Types"
+				/>
+			) : null}
+			{showsFiltersOf(types, "Map") ? (
+				<CheckGroup
+					listKey="maps"
+					options={filters.map.map((r) => ({ label: r.name, value: r.name }))}
+					query={query}
+					title="Map Types"
+				/>
+			) : null}
+			{showsFiltersOf(types, "Mission") ? (
+				<MissionGroups filters={filters} query={query} />
+			) : null}
 		</div>
 	);
 }
 
-const LIST_KEYS: ListKey[] = ["scope", "statuses", "types", "items", "maps"];
 const LABELS: Record<string, string> = {
 	favourites: "My favourites",
 	mine: "By Me",
@@ -252,6 +309,7 @@ export function WorkshopToolbar({
 					options={SORT_OPTIONS}
 					value={params.get("sort") ?? "new"}
 				/>
+				<RememberedReset />
 			</div>
 			{active.length > 0 || pending ? (
 				<div className="flex flex-wrap items-center gap-1">
@@ -262,7 +320,9 @@ export function WorkshopToolbar({
 							onClick={() => toggle(key, value)}
 							variant="secondary"
 						>
-							{LABELS[value] ?? itemTypeName(value)}
+							{missionFilterLabel(key, value) ??
+								LABELS[value] ??
+								itemTypeName(value)}
 							<XIcon />
 						</Badge>
 					))}

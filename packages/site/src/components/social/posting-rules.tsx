@@ -90,8 +90,8 @@ export function PostingRulesDialog({
 						Cancel
 					</Button>
 					<Button
+						busy={pending}
 						className="rounded-full bg-brand px-5 font-bold text-brand-foreground hover:bg-brand/90"
-						disabled={pending}
 						onClick={() => {
 							onOpenChange(false);
 							onAccept();

@@ -15,6 +15,7 @@ import { headLabel } from "@/components/bounty-heads/head-text";
 import { Num } from "@/components/core/num";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { GiftGlyph } from "@/components/items/gift-badge";
+import { WeaponStats } from "@/components/items/item-details";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { ItemSoundPlayer } from "@/components/items/preview/item-sound";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -209,6 +210,7 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 							</span>
 						) : null}
 					</div>
+					<WeaponStats place="page" weapon={history.details?.weapon} />
 					{history.head ? (
 						<HeadFacts className="max-w-md" head={history.head} />
 					) : null}

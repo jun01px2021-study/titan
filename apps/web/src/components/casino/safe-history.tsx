@@ -12,6 +12,7 @@ import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
+import { RememberedList } from "@/components/site/remembered-list";
 import { api } from "@/lib/api-client";
 import { CursorList, useCursorList } from "./cursor-list";
 import { formatDateTime, formatDuration } from "./format";
@@ -202,32 +203,38 @@ export function SafeHistory() {
 		queryKey: ["casino", "safe", "history", ...view.key],
 	});
 	return (
-		<div className="space-y-4">
-			<HistoryControls
-				filter={OUTCOME}
-				noun={["safe", "safes"]}
-				path={PATH}
-				placeholder="Search by opener, SteamID or #safe number"
-				total={list.first?.total}
-				view={view}
-			/>
-			<CursorList
-				emptyDescription="Opened and exploded safes show up here with their seeds."
-				emptyState={historyNoMatches(view, "safes", PATH)}
-				emptyTitle="No safes have ended yet"
-				errorTitle="Couldn't load the safe history"
-				label="Loading the safe history"
-				list={list}
-				sample={SAMPLE_SAFES}
-			>
-				{(items) => (
-					<div className="space-y-2">
-						{items.map((safe) => (
-							<SafeRow key={safe.id} safe={safe} />
-						))}
-					</div>
-				)}
-			</CursorList>
-		</div>
+		<RememberedList
+			choices="outcome sort"
+			className="block"
+			name="safe-history"
+		>
+			<div className="space-y-4">
+				<HistoryControls
+					filter={OUTCOME}
+					noun={["safe", "safes"]}
+					path={PATH}
+					placeholder="Search by opener, SteamID or #safe number"
+					total={list.first?.total}
+					view={view}
+				/>
+				<CursorList
+					emptyDescription="Opened and exploded safes show up here with their seeds."
+					emptyState={historyNoMatches(view, "safes", PATH)}
+					emptyTitle="No safes have ended yet"
+					errorTitle="Couldn't load the safe history"
+					label="Loading the safe history"
+					list={list}
+					sample={SAMPLE_SAFES}
+				>
+					{(items) => (
+						<div className="space-y-2">
+							{items.map((safe) => (
+								<SafeRow key={safe.id} safe={safe} />
+							))}
+						</div>
+					)}
+				</CursorList>
+			</div>
+		</RememberedList>
 	);
 }

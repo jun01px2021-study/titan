@@ -21,9 +21,13 @@
 // !setspawn spots out of the enemy spawn (#63); teamguard.sp keeps team player
 // lists free of dead entries that crash the server (#1124); launcherlog.sp logs
 // whether a joining player has the Titan launcher (#45), and packwarn.sp tells
-// one with outdated content packs how to update them (#1442). idle.sp makes this
-// an idle server (#1530). dropwatch.sp
+// one with outdated content packs how to update them (#1442). joinhelp.sp tells a
+// player whose game has no copy of the map what to do (#1584). idle.sp makes this
+// an idle server (#1530) and idle-bots.sp keeps its bots off AFK players. dropwatch.sp
 // logs the moment a player's game goes silent before a "timed out" (#1453).
+// reserved.sp keeps the last free slots for Titan+ members and staff (#1479).
+// netlimits.sp keeps values in the range TF2 can send, so the console stays readable (#1580).
+// voicelines.sp precaches a listed voice line when it first plays (#1579).
 //
 // Persistence only through titan-api: reads via TitanAPI_Get / bootstrap
 // server sections, writes as `server.*` events (outbox). No SQL.
@@ -62,6 +66,7 @@
 #include "titan-server/util.sp"
 #include "titan-server/cvars.sp"
 #include "titan-server/idle.sp"
+#include "titan-server/idle-bots.sp"
 #include "titan-server/status.sp"
 #include "titan-server/heartbeat.sp"
 #include "titan-server/rcon.sp"
@@ -72,6 +77,7 @@
 #include "titan-server/commands.sp"
 #include "titan-server/links.sp"
 #include "titan-server/fun.sp"
+#include "titan-server/voicelines.sp"
 #include "titan-server/content.sp"
 #include "titan-server/restart.sp"
 #include "titan-server/tf2update.sp"
@@ -81,6 +87,7 @@
 #include "titan-server/sponsor.sp"
 #include "titan-server/join.sp"
 #include "titan-server/packwarn.sp"
+#include "titan-server/joinhelp.sp"
 #include "titan-server/launcherlog.sp"
 #include "titan-server/dropwatch.sp"
 #include "titan-server/gameevents.sp"
@@ -96,6 +103,8 @@
 #include "titan-server/teamguard.sp"
 #include "titan-server/afkvotes.sp"
 #include "titan-server/votetally.sp"
+#include "titan-server/reserved.sp"
+#include "titan-server/netlimits.sp"
 
 public Plugin myinfo =
 {
@@ -132,11 +141,13 @@ public void OnPluginStart()
 	Commands_Init();
 	Links_Init();
 	Fun_Init();
+	VoiceLines_Init();
 	Content_Init();
 	Fixes_Init();
 	Broadcast_Init();
 	Join_Init();
 	PackWarn_Init();
+	JoinHelp_Init();
 	LauncherLog_Init();
 	DropWatch_Init();
 	GameEvents_Init();
@@ -148,6 +159,8 @@ public void OnPluginStart()
 	TeamGuard_Init();
 	AfkVotes_Init();
 	Staged_Init();
+	Reserved_Init();
+	NetLimits_Init();
 	AutoExecConfig(true, "titan-server");
 }
 
@@ -156,6 +169,7 @@ public void OnPluginEnd()
 	Cvars_OnPluginEnd();
 	Edicts_OnPluginEnd();
 	BotQuota_OnPluginEnd();
+	NetLimits_RestoreEyes();
 }
 
 public void OnAllPluginsLoaded()
@@ -181,6 +195,7 @@ public void OnLibraryRemoved(const char[] name)
 
 public void OnMapStart()
 {
+	VoiceLines_OnMapStart();
 	Content_OnMapStart();
 	Cvars_OnMapStart();
 	Status_OnMapStart();
@@ -194,6 +209,7 @@ public void OnMapStart()
 	Sponsor_OnMapStart();
 	Join_OnMapStart();
 	PackWarn_OnMapStart();
+	JoinHelp_OnMapStart();
 	GameEvents_OnMapStart();
 	MapPool_OnMapStart();
 	Plugins_OnMapStart();
@@ -201,6 +217,7 @@ public void OnMapStart()
 	BotQuota_OnMapStart();
 	TeamGuard_OnMapStart();
 	DropWatch_OnMapStart();
+	Reserved_OnMapStart();
 }
 
 public void OnMapEnd()
@@ -211,6 +228,16 @@ public void OnMapEnd()
 	Template_OnMapEnd();
 	Tf2Update_OnMapEnd();
 	BotQuota_OnMapEnd();
+}
+
+public void OnGameFrame()
+{
+	NetLimits_RestoreEyes();
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	NetLimits_OnEntityCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)
@@ -225,6 +252,11 @@ public void OnConfigsExecuted()
 	Template_OnConfigsExecuted();
 	AfkVotes_OnConfigsExecuted();
 	VoteTally_OnConfigsExecuted();
+}
+
+public bool OnClientConnect(int client, char[] rejectmsg, int maxlen)
+{
+	return JoinHelp_OnClientConnect(client, rejectmsg, maxlen);
 }
 
 public void OnClientConnected(int client)
@@ -242,15 +274,16 @@ public void OnClientAuthorized(int client, const char[] auth)
 public void OnClientPutInServer(int client)
 {
 	Join_OnClientPutInServer(client);
-	Idle_OnClientPutInServer(client);
 	LauncherLog_OnClientPutInServer(client);
 	DropWatch_OnClientPutInServer(client);
 	PackWarn_OnClientPutInServer(client);
+	NetLimits_OnClientPutInServer(client);
+	IdleBots_OnClientPutInServer(client);
 }
 
 public void OnClientPostAdminCheck(int client)
 {
-	if (!IsFakeClient(client))
+	if (!IsFakeClient(client) && Reserved_OnClientJoined(client))
 	{
 		Sponsor_OnClientJoined(client);
 		Status_OnClientJoined(client);
@@ -267,10 +300,12 @@ public void OnClientDisconnect(int client)
 	Setspawn_OnClientDisconnect(client);
 	TeamGuard_OnClientDisconnect(client);
 	AfkVotes_OnClientDisconnect(client);
+	NetLimits_OnClientDisconnect(client);
 }
 
 public void TitanAPI_OnBootstrap()
 {
+	Status_OnBootstrap();
 	Sponsor_OnBootstrap();
 	Content_OnBootstrap();
 	Version_OnBootstrap();

@@ -6,7 +6,7 @@
 // are single Mongoose calls: `x` is the query, `xEffect` runs it through
 // `fromPromise`.
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { colouredName, plainText } from "@hype/contracts/colour-codes";
 import { DomainError } from "@hype/contracts/errors";
 import { publicEffectFunction } from "@hype/contracts/item-effect-functions";
 import { itemTypeSearchTexts } from "@hype/contracts/item-type-names";
@@ -108,6 +108,7 @@ interface StoreItemLean {
 }
 
 export const toItemView = (item: StoreItemLean): ItemView => ({
+	colouredName: colouredName(item),
 	description: displayName(item.description ?? ""),
 	// A title carries its own colour too (#517): market tiles and preview
 	// cards draw its tag in it instead of its rarity's.

@@ -18,14 +18,13 @@ import {
 
 import { BASE_URL, type SessionRole, storageStateFor } from "../env";
 import { forceTheme, routeDemoCdn } from "../fixtures";
+import { quietNetwork } from "../quiet-network";
 import { loadSeedIds } from "../routes";
 
 const ids = () => loadSeedIds().routes;
 
 async function settle(page: Page) {
-	await page
-		.waitForLoadState("networkidle", { timeout: 6000 })
-		.catch(() => undefined);
+	await quietNetwork(page, 6000);
 	await page.waitForTimeout(300);
 }
 
@@ -314,9 +313,7 @@ test("command palette input is named", async ({ browser }) => {
 	await page.goto("/");
 	await settle(page);
 	await page.keyboard.press("Control+k");
-	await expect(
-		page.getByRole("combobox", { name: "Search pages" })
-	).toBeVisible();
+	await expect(page.getByRole("combobox", { name: "Search" })).toBeVisible();
 	await context.close();
 });
 
@@ -384,7 +381,7 @@ test("sidebars are navigation landmarks", async ({ browser }) => {
 	const admin = await session(browser, "admin");
 	await admin.page.goto("/admin");
 	await expect(
-		admin.page.getByRole("navigation", { name: "Staff console" })
+		admin.page.getByRole("navigation", { name: "Admin Console" })
 	).toBeAttached();
 	await admin.context.close();
 });

@@ -1,10 +1,12 @@
 /**
  * The career level of players whose row came without one, with their
- * Contributor mark and guild tag (player-level.tsx).
+ * Contributor mark and guild tag (player-level.tsx) and the flair they wear
+ * (read-flair-avatar.tsx).
  * Every level a page asks for within a moment goes in one request
  * (`GET /api/social/levels?ids=`), and each answer is kept for the next rows:
  * never a request per row, and no timer once the rows are filled.
  */
+import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { LevelTags } from "@hype/contracts/social";
 import { LEVEL_TAGS_MAX } from "@hype/contracts/social-limits";
 import { useCallback, useSyncExternalStore } from "react";
@@ -18,7 +20,17 @@ const FRESH_MS = 10 * 60_000;
 const RETRY_MS = 60_000;
 /** Rows of one page mount together; wait this long for the last of them. */
 const GATHER_MS = 30;
-const STEAM_ID = /^7656119\d{10}$/;
+const STEAM_ID = /^7656\d{13}$/;
+/** No account has this id or one below it, or one above the last. */
+const BEFORE_FIRST_ID = "76561197960265728";
+const LAST_ID = "76561202255233023";
+
+/**
+ * The ids the read takes (`steamId64Schema`): one other id in a request and it
+ * fails for every player in it. All are 17 digits, so text order is number order.
+ */
+const isAccount = (steamId: string) =>
+	STEAM_ID.test(steamId) && steamId > BEFORE_FIRST_ID && steamId <= LAST_ID;
 
 interface Entry {
 	/** `null`: the player has none. `undefined`: being read for the first time. */
@@ -72,11 +84,28 @@ function want(steamId: string) {
 	wanted.add(steamId);
 }
 
+const nothing = () => undefined;
+
 /** The level of a SteamID64 so far; see usePlayerLevel for the values. */
 export const levelSoFar = (steamId: string) => entries.get(steamId)?.tag;
 
+/** A player just put this on (#1604): shown at once, without a new read. */
+export function setReadFlair(steamId: string, flair: FlairLoadout) {
+	const entry = entries.get(steamId);
+	if (!entry?.tag) {
+		return;
+	}
+	entries.set(steamId, { ...entry, tag: { ...entry.tag, flair } });
+	for (const listener of listeners.get(steamId) ?? []) {
+		listener();
+	}
+}
+
 /** Asks for the level of a SteamID64 and tells when it is there. */
 export function watchLevel(steamId: string, listener: () => void) {
+	if (!isAccount(steamId)) {
+		return nothing;
+	}
 	const own = listeners.get(steamId) ?? new Set();
 	listeners.set(steamId, own.add(listener));
 	want(steamId);
@@ -88,8 +117,6 @@ export function watchLevel(steamId: string, listener: () => void) {
 	};
 }
 
-const nothing = () => undefined;
-
 /**
  * The level of a player; `undefined` while it is read and on the server, null
  * when there is none to show (and without a SteamID64).
@@ -97,7 +124,7 @@ const nothing = () => undefined;
 export function usePlayerLevel(
 	steamId: string | null | undefined
 ): LevelTag | null | undefined {
-	const id = steamId && STEAM_ID.test(steamId) ? steamId : null;
+	const id = steamId && isAccount(steamId) ? steamId : null;
 	const subscribe = useCallback(
 		(listener: () => void) => (id ? watchLevel(id, listener) : nothing),
 		[id]

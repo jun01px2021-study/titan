@@ -33,6 +33,12 @@ describe("robots.txt", () => {
 		expect(sitemap).toBe("https://titan.tf/sitemap.xml");
 	});
 
+	test("asks crawlers to stay under the 60 reads a minute of one visitor", () => {
+		const { rules } = robotsFor("https://titan.tf");
+		const rule = Array.isArray(rules) ? rules[0] : rules;
+		expect(60 / (rule?.crawlDelay ?? 0)).toBeLessThan(60);
+	});
+
 	test("matches paths the way crawlers read the patterns", () => {
 		for (const path of [
 			"/admin/users",
@@ -57,7 +63,7 @@ describe("robots.txt", () => {
 			"/market/5f0000000000000000000001",
 			"/u/76561198000000001",
 			"/maps/cp_badlands",
-			"/updates?type=blog",
+			"/updates/blog",
 			"/preview-notes",
 			"/docs/getting-started",
 			"/apply",

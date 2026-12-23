@@ -57,8 +57,8 @@ describe("mission words", () => {
 		const options = makerOptions([mission(), byAnn]);
 		expect(options.map(({ label }) => label)).toEqual([
 			"Made by anyone",
-			"TF2",
 			"Players",
+			"TF2",
 			"Player",
 		]);
 		expect(options.at(-1)).toEqual({

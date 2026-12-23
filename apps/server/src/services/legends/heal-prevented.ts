@@ -14,6 +14,7 @@
 //   a whole turn when it fell outside its legend's turn (./fold.ts). The
 //   heals of later turns it would have done are not counted.
 import {
+	type LegendFall,
 	legendCounterattackHeal,
 	legendEscortHeal,
 	legendHealConfig,
@@ -96,16 +97,18 @@ export function counterattackPrevented(
 /**
  * What a healer escort killed at `at` would still have healed (pure): the
  * rest of its legend's turn, or one whole turn when it fell outside it.
+ * `legends` tells the rotation who is still standing.
  */
 export function escortPrevented(
 	boss: { maxHealth: number; slot: number },
-	at: Date
+	at: Date,
+	legends: readonly LegendFall[]
 ): number {
 	const { escort } = legendHealConfig(boss.slot);
 	if (!escort) {
 		return 0;
 	}
-	const turn = rotationTurnAt(at);
+	const turn = rotationTurnAt(at, legends);
 	const ms =
 		turn.slot === boss.slot
 			? turn.endsAt.getTime() - at.getTime()

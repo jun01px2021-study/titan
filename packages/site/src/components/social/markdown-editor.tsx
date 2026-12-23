@@ -13,13 +13,7 @@ import {
 	QuoteIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import {
-	type CSSProperties,
-	type MouseEvent,
-	type ReactNode,
-	useEffect,
-	useState,
-} from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 
 import {
 	RichEditor,
@@ -30,6 +24,12 @@ import { PostBody } from "@/components/social/photo-stack/post-body";
 import { api } from "@/lib/api-client";
 import { wantsPreview } from "@/lib/live-preview";
 
+import {
+	EditorStage,
+	type EditorStageParts,
+	keepFocus,
+	ONE_LINE_PROMPT,
+} from "./editor-stage";
 import { ChatItemTool, RowItemTool } from "./item-tool";
 
 // The link and picture popovers (and their popover primitives) load as their
@@ -68,7 +68,10 @@ const TOOLS = [
 	url?: "link" | "image";
 }[];
 
-const TOOL_CLASS = buttonVariants({ size: "icon-xs", variant: "ghost" });
+const TOOL_CLASS = {
+	"icon-sm": buttonVariants({ size: "icon-sm", variant: "ghost" }),
+	"icon-xs": buttonVariants({ size: "icon-xs", variant: "ghost" }),
+};
 
 /** Layout only: a short paragraph, the size of a typical first preview. */
 const SAMPLE_PREVIEW = {
@@ -158,21 +161,6 @@ function LivePreview({
 }
 
 /**
- * A press on Cancel or Post must not take the focus: that opened the tools
- * row, which pushed the button from under the finger, and the tap was lost.
- * Presses in a panel opened from the row bubble here too: leave those alone.
- */
-const keepFocus = (e: MouseEvent<HTMLElement>) => {
-	const pressed = e.target as Element;
-	if (e.currentTarget.contains(pressed) && pressed.closest("button")) {
-		e.preventDefault();
-	}
-};
-
-/** The box is one line high when empty: a longer prompt never runs under the pictures. */
-const ONE_LINE_PROMPT = "data-prompt:[&>:first-child]:before:truncate";
-
-/**
  * The site's one Markdown text box (posts, comments, biographies, tickets,
  * events, workshop): a rich editor (bold shows as bold, a list as a list)
  * with a small toolbar, so there is no separate Write / Preview step. It
@@ -198,6 +186,7 @@ export function MarkdownEditor({
 	onPictures,
 	items = false,
 	keepOpen = false,
+	stage,
 }: {
 	value: string;
 	onChange: (value: string) => void;
@@ -241,6 +230,8 @@ export function MarkdownEditor({
 	 * focus, so the row stays open though the editor lost it.
 	 */
 	keepOpen?: boolean;
+	/** Minimal mode only: the editor is the whole of a window (#1552). */
+	stage?: EditorStageParts;
 }) {
 	const [editor, setEditor] = useState<RichEditorHandle | null>(null);
 	// A tool that asks for an address is open: the toolbar must stay.
@@ -260,6 +251,7 @@ export function MarkdownEditor({
 		value,
 	};
 	const livePreview = <LivePreview flavor={flavor} value={value} />;
+	const toolSize = stage ? "icon-sm" : "icon-xs";
 
 	const toolButtons = TOOLS.map((tool) => {
 		if (!("url" in tool)) {
@@ -271,7 +263,7 @@ export function MarkdownEditor({
 					// Keep the caret in the text: a press must not blur the editor
 					// (and, in minimal mode, fold the toolbar mid-click).
 					onMouseDown={(e) => e.preventDefault()}
-					size="icon-xs"
+					size={toolSize}
 					title={tool.label}
 					type="button"
 					variant="ghost"
@@ -283,7 +275,7 @@ export function MarkdownEditor({
 		const trigger = (
 			<button
 				aria-label={tool.label}
-				className={TOOL_CLASS}
+				className={TOOL_CLASS[toolSize]}
 				key={tool.label}
 				title={tool.label}
 				type="button"
@@ -317,7 +309,7 @@ export function MarkdownEditor({
 		<>
 			{toolButtons}
 			<RowItemTool
-				className={TOOL_CLASS}
+				className={TOOL_CLASS[toolSize]}
 				editor={editor}
 				onOpenChange={setAsking}
 				show={items}
@@ -336,6 +328,12 @@ export function MarkdownEditor({
 			{value.length}/{maxLength}
 		</span>
 	);
+
+	/** Only worth showing once the limit is in sight. */
+	const nearLimit = (className_: string) =>
+		value.length >= (maxLength ?? Number.POSITIVE_INFINITY) * 0.8
+			? counter(className_)
+			: null;
 
 	if (minimal && trailing) {
 		// Chat composer: one filled pill, the text grows upward and the send
@@ -369,13 +367,30 @@ export function MarkdownEditor({
 						{...editorProps}
 						className="max-h-40 min-w-0 flex-1 overflow-y-auto py-1.5 text-base leading-6"
 					/>
-					{maxLength && value.length >= maxLength * 0.8
-						? counter("mb-2.5 shrink-0 text-[11px]")
-						: null}
+					{nearLimit("mb-2.5 shrink-0 text-[11px]")}
 					{trailing}
 				</div>
 				{livePreview}
 			</div>
+		);
+	}
+
+	if (minimal && stage) {
+		return (
+			<EditorStage
+				actions={actions}
+				className={className}
+				counter={nearLimit("text-[11px]")}
+				stage={stage}
+				tools={tools}
+			>
+				<RichEditor
+					{...editorProps}
+					className={cn("min-h-28 py-2 text-base leading-6", ONE_LINE_PROMPT)}
+				/>
+				{pictures}
+				{livePreview}
+			</EditorStage>
 		);
 	}
 
@@ -390,10 +405,7 @@ export function MarkdownEditor({
 				className="ml-auto flex shrink-0 items-center gap-2"
 				onMouseDown={keepFocus}
 			>
-				{/* Only worth showing once the limit is in sight. */}
-				{maxLength && value.length >= maxLength * 0.8
-					? counter("text-[11px]")
-					: null}
+				{nearLimit("text-[11px]")}
 				{actions}
 			</div>
 		);

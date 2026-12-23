@@ -220,6 +220,7 @@ export async function serverSectionBody(server: GameServerCtx) {
 		capabilities: [...server.capabilities],
 		countryId: doc?.countryId ?? "",
 		name: server.name,
+		readsAfk: true,
 		region: server.region,
 		tags: [...server.tags],
 		trust: server.trust,

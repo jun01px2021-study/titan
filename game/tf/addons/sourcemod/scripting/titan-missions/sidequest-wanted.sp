@@ -51,12 +51,12 @@ static void SideQuestWanted_Set(int client, bool moved)
 	char enemy[8];
 	SideQuest_TeamLabel(s_iSqWantedTeam, label, sizeof(label));
 	SideQuest_TeamLabel(SideQuest_Enemy(s_iSqWantedTeam), enemy, sizeof(enemy));
-	Titan_PrintPlain(client, "%sYou are WANTED\x01: %s wins the race if they kill you. Stay alive until the clock runs out.", QL_COLOR_MYTHIC, enemy);
+	Titan_PrintPlain(client, "%sYou are WANTED\x01: %s wins if they kill you. Stay alive until the clock runs out.", QL_COLOR_MYTHIC, enemy);
 	if (moved)
 	{
 		char name[TITAN_CHAT_NAME_BYTES];
 		QL_FormatName(client, name, sizeof(name));
-		Titan_PrintNamed(0, "%sCONTRACT RACE\x01: the WANTED player left. The bounty moves on to %s\x01 (%s).", QL_COLOR_MYTHIC, name, label);
+		Titan_PrintNamed(0, "%sTEAM CONTRACT\x01: the WANTED player left. The bounty moves on to %s\x01 (%s).", QL_COLOR_MYTHIC, name, label);
 	}
 }
 

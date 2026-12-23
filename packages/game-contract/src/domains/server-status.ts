@@ -38,6 +38,8 @@ export const ServerMapPayload = z
 		/** MvM popfile mission ("" elsewhere). */
 		mission: optionalText(128),
 		pluginVersion: optionalText(32),
+		/** Last free slots kept for Titan+ and staff (#1479); older plugins omit it. */
+		reserved: z.number().int().min(0).max(1000).optional(),
 		slots: count,
 		smVersion: optionalText(32),
 		totalWaves: count,
@@ -105,6 +107,8 @@ export const serverRound = defineEvent({
 export const ServerPlayerPayload = z
 	.object({
 		action: z.enum(SERVER_PLAYER_ACTIONS),
+		/** AFK in the game right now (#200); older plugins omit it. */
+		afk: z.boolean().optional(),
 		class: tfClass,
 		name: optionalText(64),
 		score,
@@ -116,7 +120,7 @@ export const ServerPlayerPayload = z
 export const serverPlayer = defineEvent({
 	class: "session",
 	description:
-		"A human joined (`join`, also after a map change), changed team or class (`update`) or left (`leave`). Updates the live player list. Display data only: no presence, rewards or value depend on it, and a late older event never undoes a newer one (per-player order by install and seq).",
+		"A human joined (`join`, also after a map change), changed team, class or AFK state (`update`) or left (`leave`). Updates the live player list. Display data only: no presence, rewards or value depend on it, and a late older event never undoes a newer one (per-player order by install and seq).",
 	domain: "server-admin",
 	emitters: ["titan-server"],
 	limits: { perServerPerMinute: 900 },

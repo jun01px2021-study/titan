@@ -161,6 +161,7 @@ export function SellPricePanel({
 			{sellNow === null ? null : (
 				<div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-brand/15 px-3 py-2.5">
 					<ConfirmButton
+						busy={pending}
 						confirmLabel={`Sell now for ${formatCredits(sellNow)}`}
 						description={
 							<>
@@ -169,7 +170,6 @@ export function SellPricePanel({
 								to your balance right away. {feeNote}. This cannot be undone.
 							</>
 						}
-						disabled={pending}
 						onConfirm={() => onSellNow(sellNow)}
 						title="Sell to the waiting buyer?"
 						variant="default"

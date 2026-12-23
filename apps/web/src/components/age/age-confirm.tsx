@@ -17,8 +17,8 @@ import { useEffect, useState } from "react";
 
 import { sendAgeAnswer } from "@/lib/age-answer";
 import { ApiError, errorMessage } from "@/lib/api-client";
+import { continueWithSteam, FULL_SIGN_IN_LABEL } from "@/lib/full-sign-in";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
 import type { Me } from "@/lib/types";
 
 /** Ends this browser's session; the server already ended it after "under 16". */
@@ -31,17 +31,6 @@ async function signOutHere() {
 	} catch {
 		// The session is gone on the server either way.
 	}
-}
-
-/**
- * Leaves the limited in-game sign-in (#481) for the full Steam sign-in, back
- * to this page. The limited session cannot start a Steam sign-in, so it signs
- * out here first.
- */
-export async function signInWithSteamFromGame() {
-	const here = `${window.location.pathname}${window.location.search}`;
-	await signOutHere();
-	window.location.assign(steamSignInUrl(here));
 }
 
 function Frame({ children }: { children: React.ReactNode }) {
@@ -79,9 +68,9 @@ function Restricted() {
  */
 function NeedsFullSignIn({ onBack }: { onBack: () => void }) {
 	const [pending, setPending] = useState(false);
-	async function signIn() {
+	function signIn() {
 		setPending(true);
-		await signInWithSteamFromGame();
+		continueWithSteam();
 	}
 	return (
 		<Frame>
@@ -93,10 +82,10 @@ function NeedsFullSignIn({ onBack }: { onBack: () => void }) {
 				</CardDescription>
 			</CardHeader>
 			<CardFooter className="flex-wrap gap-2">
-				<Button disabled={pending} onClick={() => signIn()}>
-					Sign in with Steam
+				<Button busy={pending} onClick={signIn}>
+					{FULL_SIGN_IN_LABEL}
 				</Button>
-				<Button disabled={pending} onClick={onBack} variant="outline">
+				<Button busy={pending} onClick={onBack} variant="outline">
 					Back
 				</Button>
 			</CardFooter>
@@ -177,11 +166,11 @@ export function AgeConfirm({
 				) : null}
 			</CardContent>
 			<CardFooter className="flex-wrap gap-2">
-				<Button disabled={pending} onClick={() => answer("16plus")}>
+				<Button busy={pending} onClick={() => answer("16plus")}>
 					Confirm I'm 16 or older
 				</Button>
 				<Button
-					disabled={pending}
+					busy={pending}
 					onClick={() => answer("under16")}
 					variant="outline"
 				>

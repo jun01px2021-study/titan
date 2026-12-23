@@ -65,7 +65,7 @@ function AcceptDialog({
 						Cancel
 					</Button>
 					<Button
-						disabled={accept.isPending}
+						busy={accept.isPending}
 						onClick={() => accept.mutate(undefined)}
 						type="button"
 					>

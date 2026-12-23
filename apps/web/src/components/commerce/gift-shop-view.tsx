@@ -1,6 +1,6 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -54,7 +54,8 @@ import {
 import { ItemCard } from "./item-card";
 import { ITEM_TILES } from "./item-tiles";
 import { ItemImage, QualityTag } from "./item-visuals";
-import { startCheckout } from "./polar-checkout";
+import { OwnedCount } from "./owned-count";
+import { useCheckout } from "./polar-checkout";
 import { RecipientPicker } from "./recipient-picker";
 import type { GiftShop, Recipient, ShopItem } from "./types";
 import { toastError } from "./use-api-error";
@@ -96,6 +97,7 @@ export function GiftShopView({
 	const { data: meta } = useCommerceMeta();
 	// Card payments are 18+: hidden for a player who said they are under 18.
 	const minor = useIsMinor();
+	const checkout = useCheckout();
 	const [selected, setSelected] = useState<{
 		item: ShopItem;
 		kind: Kind;
@@ -153,7 +155,8 @@ export function GiftShopView({
 								</CardHeader>
 								<CardContent>
 									<Button
-										onClick={() => startCheckout("exp-pack")}
+										busy={checkout.pending}
+										onClick={() => checkout.start("exp-pack")}
 										variant="outline"
 									>
 										<CreditCardIcon />
@@ -277,7 +280,8 @@ function GiftBuyButton({
 }) {
 	return (
 		<Button
-			disabled={!affordable || busy}
+			busy={busy}
+			disabled={!affordable}
 			onClick={(e) => onBuy(e.currentTarget)}
 		>
 			{affordable ? (
@@ -330,7 +334,7 @@ function GiftDialog({
 			attempts.settle(what, e);
 			toastError(e);
 		},
-		onSuccess: async (res) => {
+		onSuccess: (res) => {
 			const words = boughtWords(res);
 			const card = selected
 				? brandCardOf(selected.item.image, selected.item.name)
@@ -359,7 +363,7 @@ function GiftDialog({
 			setRecipient(undefined);
 			setOffFeed(false);
 			onClose();
-			await invalidate();
+			invalidate();
 		},
 	});
 
@@ -395,10 +399,11 @@ function GiftDialog({
 				<DialogContent>
 					<DialogHeader>
 						<DialogTitle>
-							<ColouredText text={item.name} />
+							<ColouredText text={shownName(item)} />
 						</DialogTitle>
-						<DialogDescription render={<div />}>
+						<DialogDescription className="flex gap-3" render={<div />}>
 							<QualityTag quality={item.quality} />
+							<OwnedCount className="self-center text-xs" itemId={item.id} />
 						</DialogDescription>
 					</DialogHeader>
 					<div className="flex gap-3">
@@ -461,7 +466,7 @@ function GiftDialog({
 function RealMoneyGiftCard() {
 	const { data: me } = useMe();
 	const [recipient, setRecipient] = useState<Recipient | null>(null);
-	const [pending, setPending] = useState(false);
+	const { pending, start } = useCheckout();
 	return (
 		<Card size="sm">
 			<CardHeader>
@@ -481,12 +486,9 @@ function RealMoneyGiftCard() {
 					<div />
 				)}
 				<Button
-					disabled={pending || !me}
-					onClick={async () => {
-						setPending(true);
-						await startCheckout("giftcard", { recipientId: recipient?.id });
-						setPending(false);
-					}}
+					busy={pending}
+					disabled={!me}
+					onClick={() => start("giftcard", { recipientId: recipient?.id })}
 				>
 					<CreditCardIcon />
 					{me ? "Buy gift card" : "Sign in to buy"}

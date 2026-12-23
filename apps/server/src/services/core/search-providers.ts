@@ -1,17 +1,16 @@
-// Global search sections beyond Players (legacy search.php: Servers, Items,
-// Activity, Forum). Read-only lookups on other packages' models, registered
-// with core's search registry so `/api/core/search` returns every section in
-// the legacy order. Packages may replace a section by registering the same key.
+// The sections of the global search beyond Players, registered with core's
+// search registry so `/api/core/search` returns every one of them. Here: the
+// ones that read live state or text (servers, activity, forum, blog, patch
+// notes). What is found by its name alone is in ./search-sources-*.ts.
+import { MATCH, matchScore } from "@hype/contracts/search-rank";
 import { cleanServerName } from "@hype/contracts/server-name";
 import {
 	DELETED,
 	ForumThreadModel,
 	GameServerModel,
-	itemSearchName,
 	type mongoose,
 	PostModel,
 	ProfileModel,
-	StoreItemModel,
 } from "@hype/db";
 
 import { serverRegion } from "../servers/format";
@@ -26,12 +25,15 @@ import {
 } from "../social/content-text";
 // The Players section ranked for the viewer (#1056).
 import "../social/player-suggestions";
-import {
-	escapeRegex,
-	registerSearchProvider,
-	type SearchResult,
-} from "./search";
+import { registerSearchProvider, type SearchResult } from "./search";
+import { scoreLess } from "./search-names";
+// Everything found by its name: items, maps, guilds, events, help (#819).
+import "./search-sources-community";
+import "./search-sources-game";
 import { phraseSearch, SEARCH_MAX_TIME_MS } from "./text-search";
+
+const SERVER_COST = 6;
+const FORUM_COST = 8;
 
 async function searchServers(
 	q: string,
@@ -53,47 +55,39 @@ async function searchServers(
 			if (!ping) {
 				return [];
 			}
-			const haystack = [
-				ping.hostname,
+			const words = [
 				ping.map,
 				ping.mission,
 				s.address,
 				s.alias,
 				serverRegion(s),
 				s.countryId,
-			]
-				.join("\n")
-				.toLowerCase();
-			return haystack.includes(needle) ? [{ ping, server: s }] : [];
+			].flatMap((word) => word || []);
+			const title = cleanServerName(ping.hostname) || s.address;
+			const found =
+				matchScore(q, title, words) ||
+				([ping.hostname, ...words].join("\n").toLowerCase().includes(needle)
+					? MATCH.text
+					: 0);
+			return found > 0
+				? [{ ping, score: scoreLess(found, SERVER_COST), server: s, title }]
+				: [];
 		})
 		.sort(
 			(a, b) =>
+				// By how well it fits, in steps; the fullest of them first.
+				Math.round(b.score / 10) - Math.round(a.score / 10) ||
 				b.ping.players - a.ping.players ||
 				a.ping.hostname.localeCompare(b.ping.hostname)
 		)
 		.slice(0, limit)
-		.map(({ ping, server }) => ({
+		.map(({ ping, score, server, title }) => ({
 			description: `${ping.players}/${ping.slots} · ${ping.map}`,
 			href: `/servers/${String(server._id)}`,
 			id: String(server._id),
-			title: cleanServerName(ping.hostname) || server.address,
+			score,
+			title,
 		}));
-}
-
-async function searchItems(q: string, limit: number): Promise<SearchResult[]> {
-	const items = await StoreItemModel.find({
-		searchName: { $regex: escapeRegex(itemSearchName("", q).trim()) },
-	})
-		.select({ image: 1, name: 1, quality: 1, type: 1 })
-		.limit(limit)
-		.lean();
-	return items.map((item) => ({
-		description: `${item.quality} · ${item.type}`,
-		href: "/shop",
-		id: String(item._id),
-		...(item.image ? { image: `/assets/${item.image}` } : {}),
-		title: item.name,
-	}));
 }
 
 async function authorNames(
@@ -154,11 +148,12 @@ async function searchThreads(
 				.join(" · ") || undefined,
 		href: `/forum/thread/${String(t._id)}`,
 		id: String(t._id),
+		score: scoreLess(matchScore(q, t.title), FORUM_COST),
 		title: t.title,
 	}));
 }
 
-/** Legacy section order and limits: Servers (all live), Players 5, Items 7, Activity 7, Forum 5; then Blog 5 and Patch notes 5 (new). */
+/** The sections that ask the database for each search; posts match in their text. */
 export function registerCoreSearchProviders(): void {
 	registerSearchProvider({
 		key: "servers",
@@ -166,13 +161,6 @@ export function registerCoreSearchProviders(): void {
 		order: 10,
 		search: searchServers,
 		title: "Servers",
-	});
-	registerSearchProvider({
-		key: "items",
-		limit: 7,
-		order: 30,
-		search: searchItems,
-		title: "Items",
 	});
 	registerSearchProvider({
 		key: "activity",

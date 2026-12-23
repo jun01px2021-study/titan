@@ -126,6 +126,14 @@ describe("function formats per kind", () => {
 		expect(functionProblem("Passive", "")).toBeNull();
 	});
 
+	test("a text item takes a colour and a text by its own rules (#1630)", () => {
+		expect(functionProblem("Chat Bubble", "#FFFFFF|need a hand")).toBeNull();
+		expect(functionProblem("Limited Hud Title", "#FFFFFF|Demo")).toBeNull();
+		expect(functionProblem("Chat Bubble", "#FFFFFF|")).not.toBeNull();
+		expect(functionProblem("Chat Bubble", "need a hand")).not.toBeNull();
+		expect(functionProblem("Hud Title", "Item_Refund")).not.toBeNull();
+	});
+
 	test("an untouched odd function of an old item does not block other edits", () => {
 		const before = { ...BASE, function: "Legacy_Weird", type: "Passive" };
 		expect(codeOf(() => attempt({ before, set: { price: 900 } }))).toBe("ok");

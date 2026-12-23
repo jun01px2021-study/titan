@@ -7,6 +7,7 @@ import type {
 	CatalogDetail,
 	CatalogRow,
 } from "@hype/contracts/item-catalog-schemas";
+import type { ItemSales } from "@hype/contracts/item-sales";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { Badge } from "@hype/ui/components/badge";
 import { buttonVariants } from "@hype/ui/components/button";
@@ -28,17 +29,21 @@ import {
 	previewKindLine,
 	previewLines,
 } from "@/components/items/preview/preview-data";
+import { tagColours } from "@/components/items/preview/tag-colours";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { BackLink } from "@/components/site/back-link";
+import { formatDayUtc } from "@/lib/format";
 import { normalizeQuality } from "@/lib/items";
 
 import { CatalogPrice, inShop } from "./catalog-price";
 import { OwnedLine } from "./owned-line";
 import { OwnersPanel } from "./owners-panel";
 import { PANEL, PANEL_TITLE } from "./panel";
+import { SalesPanel } from "./sales-panel";
 
 const previewOf = (item: CatalogRow): PreviewItem => ({
+	colouredName: item.colouredName,
 	description: item.description,
 	function: item.effect,
 	image: item.image,
@@ -68,6 +73,9 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const yesNo = (value: boolean) => (value ? "Yes" : "No");
+
+/** An answer from before the sales were counted has none. */
+const NO_SALES: ItemSales = { market: null, shop: null };
 
 /** Variants or set members: small tiles linking to their own pages. */
 function BriefGrid({ items }: { items: readonly CatalogBrief[] }) {
@@ -132,7 +140,7 @@ function AttributeLines({ lines }: { lines: readonly PreviewLine[] }) {
 						<span
 							aria-hidden
 							className="size-3 shrink-0 rounded-sm ring-1 ring-border"
-							style={{ backgroundColor: line.swatch }}
+							style={{ background: line.swatch }}
 						/>
 					) : null}
 					{line.text}
@@ -229,8 +237,8 @@ function WaysPanel({
 function FactsPanel({
 	circulation,
 	item,
-	sold,
-}: Pick<CatalogDetail, "circulation" | "sold"> & { item: CatalogRow }) {
+	sales,
+}: Pick<CatalogDetail, "circulation" | "sales"> & { item: CatalogRow }) {
 	const shop = inShop(item);
 	return (
 		<section aria-labelledby="item-facts" className={PANEL}>
@@ -258,14 +266,34 @@ function FactsPanel({
 				<Fact label="Players who own it">
 					<Num value={circulation.owners} />
 				</Fact>
-				{sold > 0 ? (
-					<Fact label="Bought from the shop">
-						<Num value={sold} />
+				{sales.shop && sales.shop.week > 0 ? (
+					<Fact label="Sold this week">
+						<Num value={sales.shop.week} />
 					</Fact>
+				) : null}
+				{sales.shop ? (
+					<Fact label={`Sold since ${formatDayUtc(sales.shop.since)}`}>
+						<Num value={sales.shop.total} />
+					</Fact>
+				) : null}
+				{sales.market ? (
+					<>
+						<Fact label="Sold between players">
+							<Num value={sales.market.sold} />
+						</Fact>
+						<Fact
+							label={`Last market price, ${formatDayUtc(sales.market.lastSoldAt)}`}
+						>
+							<CurrencyAmount
+								amount={sales.market.lastPrice}
+								currency="credits"
+							/>
+						</Fact>
+					</>
 				) : null}
 				<Fact label="Tradable">{yesNo(item.tradable)}</Fact>
 				<Fact label="Giftable">{yesNo(item.giftable)}</Fact>
-				<Fact label="Sold on the market">{yesNo(item.marketable)}</Fact>
+				<Fact label="Can be sold on the market">{yesNo(item.marketable)}</Fact>
 			</dl>
 		</section>
 	);
@@ -278,7 +306,8 @@ function FactsPanel({
  * signed-in player who owns it is told so.
  */
 export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
-	const { item, circulation, ways, variants, setItems, sold } = detail;
+	const { item, circulation, ways, variants, setItems } = detail;
+	const { sales = NO_SALES } = detail;
 	const name = plainText(item.name);
 	// The catalog row has no colour, sound or sprite of its own.
 	const { item: preview } = useItemPreview(previewOf(item));
@@ -296,6 +325,7 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 				>
 					<ItemImg
 						alt={name}
+						color={tagColours(preview)}
 						effect={{ fn: item.effect, type: item.type }}
 						image={item.image}
 						preview={false}
@@ -338,8 +368,10 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 			<div className="grid gap-4 md:grid-cols-2">
 				<WaysPanel item={item} ways={ways} />
 
-				<FactsPanel circulation={circulation} item={item} sold={sold} />
+				<FactsPanel circulation={circulation} item={item} sales={sales} />
 			</div>
+
+			{sales.shop ? <SalesPanel shop={sales.shop} /> : null}
 
 			<OwnersPanel circulation={circulation} itemId={item.id} key={item.id} />
 

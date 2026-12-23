@@ -41,6 +41,8 @@ export function CopySteamIds({ items }: { items: SubscriberRow[] }) {
 	);
 }
 
+const endToast = (row: SubscriberRow) => `end-plus-${row.id}`;
+
 /** Confirm with a reason, then end the player's Titan Plus (owners only). */
 export function EndDialog({
 	row,
@@ -60,9 +62,18 @@ export function EndDialog({
 				`/api/commerce/admin/subscribers/${input.target.id}/end`,
 				{ lifetime: input.target.lifetime || undefined, reason: input.reason }
 			),
-		onError: (e) => toast.error(errorMessage(e)),
+		onError: (e, input) =>
+			toast.error(errorMessage(e), { id: endToast(input.target) }),
+		// The dialog is gone by now: say that it runs (#1533).
+		onMutate: ({ target }) => {
+			toast.loading(`Ending the Titan+ of ${target.name}`, {
+				id: endToast(target),
+			});
+		},
 		onSuccess: (_, input) => {
-			toast.success(`Titan+ of ${input.target.name} ended`);
+			toast.success(`Titan+ of ${input.target.name} ended`, {
+				id: endToast(input.target),
+			});
 			onDone();
 		},
 	});

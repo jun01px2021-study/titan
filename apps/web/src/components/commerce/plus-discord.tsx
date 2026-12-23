@@ -11,7 +11,7 @@ import {
 import { errorMessage } from "@/components/core/use-settings";
 import { DiscordIcon } from "@/components/site/brand-icons";
 import { api } from "@/lib/api-client";
-import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
+import { EXTERNAL_LINKS } from "@/lib/external-links";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 
@@ -46,9 +46,9 @@ export function PlusDiscordRow({
 	const check = useMutation({
 		mutationFn: () => api.post("/api/commerce/plus/discord/check"),
 		onError: (failure) => toast.error(errorMessage(failure)),
-		onSuccess: async () => {
+		onSuccess: () => {
 			toast.success("The bot checks your Discord roles in a minute or two.");
-			await queryClient.invalidateQueries({ queryKey: KEY });
+			queryClient.invalidateQueries({ queryKey: KEY });
 		},
 	});
 	const line = plusDiscordLine(signedIn, data ?? null);
@@ -88,7 +88,7 @@ export function PlusDiscordRow({
 					) : null}
 					{line.actions.includes("link") ? (
 						<Button
-							disabled={link.isPending}
+							busy={link.isPending}
 							onClick={() => link.mutate()}
 							size="sm"
 						>
@@ -112,7 +112,7 @@ export function PlusDiscordRow({
 					) : null}
 					{line.actions.includes("check") ? (
 						<Button
-							disabled={check.isPending}
+							busy={check.isPending}
 							onClick={() => check.mutate()}
 							size="sm"
 							variant="outline"

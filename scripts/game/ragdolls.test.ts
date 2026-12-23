@@ -19,6 +19,7 @@ const LOOKS = /s_RagdollLooks\[\]\[\] =\s*\{([^}]*)\}/u;
 const ENUM = /enum TitanRagdoll\s*\{([^}]*)\}/u;
 const QUOTED = /"(\w+)"/gu;
 const ENUM_NAME = /TitanRagdoll_(\w+)/gu;
+const SETS_RENDERFX = /SetEntProp\([^;]*m_nRenderFX/u;
 
 const SCRIPTING = join(
 	import.meta.dir,
@@ -74,9 +75,21 @@ describe("death ragdolls (#1485)", () => {
 	test("a fake death styles the fake body and never the Spy", () => {
 		const damage = body(RAGDOLLS, "public void Ragdolls_OnTakeDamagePost(");
 		expect(damage).toContain("Ragdolls_FeignBody(victim)");
-		expect(damage).toContain("!s_bFeign[victim] && pieces");
 		expect(body(RAGDOLLS, "public void Frame_Ragdoll(")).toContain(
 			"!s_bFeign[victim]"
+		);
+	});
+
+	test("a dead player's own model stays hidden, so a death leaves one body (#1654)", () => {
+		expect(RAGDOLLS).not.toMatch(SETS_RENDERFX);
+		expect(body(RAGDOLLS, "static int Ragdolls_Bodies(")).toContain(
+			"m_nRenderFX"
+		);
+	});
+
+	test("a robot that cannot do a look keeps its normal death (#1654)", () => {
+		expect(body(RAGDOLLS, "void Ragdolls_OnDeath(")).toContain(
+			"!Ragdolls_Fits(victim, look)"
 		);
 	});
 

@@ -1,6 +1,8 @@
+import { UPDATE_TYPE_PATHS } from "@hype/contracts/updates-limits";
 import { ClockIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 
+import { AdSlot } from "@/components/ads/ad-slot";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
@@ -69,12 +71,12 @@ export default async function BlogPostPage({ params }: Props) {
 					}),
 					breadcrumbList([
 						{ name: "Updates", path: "/updates" },
-						{ name: "Blog", path: "/updates?type=blog" },
+						{ name: "Blog", path: UPDATE_TYPE_PATHS.blog },
 						{ name: blog.title, path },
 					]),
 				]}
 			/>
-			<BackLink href="/updates?type=blog">Blog</BackLink>
+			<BackLink href={UPDATE_TYPE_PATHS.blog}>Blog</BackLink>
 			<ContentDetail
 				author={blog.author}
 				banner={blog.banner}
@@ -115,6 +117,7 @@ export default async function BlogPostPage({ params }: Props) {
 				}
 				visible={blog.visible}
 			/>
+			<AdSlot />
 		</PageContainer>
 	);
 }

@@ -4,14 +4,13 @@ use super::*;
 fn options_are_valves_own_and_end_in_connect() {
     assert_eq!(
         idle_options("203.0.113.10:27015").expect("ok"),
-        "-textmode -novid -nosound -nojoy -nostartupsound -nobrowser +connect 203.0.113.10:27015"
+        "-low -novid -nosound -nojoy -nostartupsound -nobrowser +connect 203.0.113.10:27015"
     );
     assert_eq!(
         idle_options(" sea3.titan.tf:27015 ").expect("ok"),
-        "-textmode -novid -nosound -nojoy -nostartupsound -nobrowser +connect sea3.titan.tf:27015"
+        "-low -novid -nosound -nojoy -nostartupsound -nobrowser +connect sea3.titan.tf:27015"
     );
     assert!(idle_options("[2001:db8::1]:27015").is_ok());
-    assert!(!IDLE_OPTIONS.contains("insecure"));
 }
 
 #[test]
@@ -31,12 +30,30 @@ fn nothing_else_rides_along_with_the_address() {
 }
 
 #[test]
-fn goes_through_the_steam_link_percent_encoded() {
-    let url = launcher::launch_url(&idle_options("203.0.113.10:27015").expect("ok")).expect("url");
+fn goes_through_steams_applaunch() {
+    let ask = launcher::start(&idle_options("203.0.113.10:27015").expect("ok")).expect("start");
     assert_eq!(
-        url,
-        "steam://rungameid/440//-textmode%20-novid%20-nosound%20-nojoy%20-nostartupsound%20-nobrowser%20%2Bconnect%20203.0.113.10%3A27015"
+        ask.steam_args().join(" "),
+        "-applaunch 440 -low -novid -nosound -nojoy -nostartupsound -nobrowser +connect 203.0.113.10:27015"
     );
+}
+
+#[test]
+fn nothing_vac_refuses_or_tf2_saves_as_the_players_own() {
+    for option in ["-insecure", "-textmode", "-w", "-h", "-windowed", "-fullscreen", "-dxlevel", "+fps_max"] {
+        assert!(!IDLE_OPTIONS.split(' ').any(|word| word == option), "{option}");
+    }
+}
+
+#[test]
+fn says_whether_the_server_arrived() {
+    const AT: &str = "203.0.113.10:27015";
+    let line = |options: &str| format!(r#""C:\Steam\steamapps\common\Team Fortress 2\tf_win64.exe" -steam {options}"#);
+    assert_eq!(check(&line(&format!("-windowed -w 1280 -console -low -novid +connect {AT}")), AT), Got::Server);
+    assert_eq!(check(&line(&format!("+Connect \"{AT}\" -console")), AT), Got::Server);
+    for options in ["", "-windowed -console", "-low +connect", "-low +connect 203.0.113.11:27015", AT] {
+        assert_eq!(check(&line(options), AT), Got::NoServer, "{options}");
+    }
 }
 
 fn server(live: bool, locked: Option<bool>) -> Server {
@@ -59,17 +76,28 @@ fn every_live_unlocked_server_can_be_picked() {
 #[test]
 fn the_idle_client_is_known_until_it_closes() {
     let now = Instant::now();
-    let start = Some(Phase::Starting(now));
-    // Waiting for Steam, then running, then closed.
-    assert_eq!(next(start, false, now + Duration::from_secs(5)), start);
-    assert_eq!(next(start, true, now), Some(Phase::Running));
-    assert_eq!(next(Some(Phase::Running), true, now), Some(Phase::Running));
-    assert_eq!(next(Some(Phase::Running), false, now), None);
+    let start = Some(Phase::Starting(now, "203.0.113.10:27015".into()));
+    let idle = || Look::Line("tf_win64.exe -low +connect 203.0.113.10:27015".into());
+    let lost = || Look::Line("tf_win64.exe -windowed -console".into());
+    let never = || panic!("looked at without a start");
+    // Waiting for Steam, then for the process, then running, then closed.
+    assert_eq!(next(start.clone(), false, now + Duration::from_secs(5), never), start);
+    assert_eq!(next(start.clone(), true, now, || Look::NotYet), start);
+    assert_eq!(next(start.clone(), true, now, idle), Some(Phase::Open(Got::Server)));
+    // No server, or nothing to read: said so, never "running".
+    assert_eq!(next(start.clone(), true, now, lost), Some(Phase::Open(Got::NoServer)));
+    assert_eq!(next(start.clone(), true, now, || Look::Unknown), Some(Phase::Open(Got::Unknown)));
+    // Each stays so, without another look, until TF2 closes.
+    for (got, name) in [(Got::Server, "running"), (Got::NoServer, "noServer"), (Got::Unknown, "unknown")] {
+        let open = Some(Phase::Open(got));
+        assert_eq!(next(open.clone(), true, now, never), open);
+        assert_eq!(next(open.clone(), false, now, never), None);
+        assert_eq!(serde_json::to_value(shown(open.as_ref())).expect("json"), name);
+    }
     // A start that never ran is forgotten; a TF2 nobody started here is not idle.
-    assert_eq!(next(start, false, now + START_WINDOW), None);
-    assert_eq!(next(None, true, now), None);
-    assert_eq!(shown(start), Some(IdlePhase::Starting));
-    assert_eq!(serde_json::to_value(IdlePhase::Running).expect("json"), "running");
+    assert_eq!(next(start.clone(), false, now + START_WINDOW, never), None);
+    assert_eq!(next(None, true, now, never), None);
+    assert_eq!(shown(start.as_ref()), Some(IdlePhase::Starting));
 }
 
 #[test]

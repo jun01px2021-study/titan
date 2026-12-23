@@ -8,6 +8,7 @@ import { BanScreen } from "./components/ban-screen";
 import { ConnectionBanner } from "./components/connection-banner";
 import { InstallProvider } from "./components/install-provider";
 import { LegacyDlc } from "./components/legacy-dlc";
+import { OthersFlairStyle } from "./components/others-flair-style";
 import type { PageId } from "./components/sidebar";
 import { isPage, Sidebar } from "./components/sidebar";
 import { SiteConnect } from "./components/site-connect";
@@ -31,8 +32,10 @@ import {
 import { useNoticePage } from "./lib/notices";
 import { keys, useContentProgressListener, useEvent } from "./lib/queries";
 import { signInErrorText } from "./lib/sign-in-error";
+import { useSearchKey } from "./lib/site-search";
 import { dismissSplash } from "./lib/splash";
 import { call, errorMessage } from "./lib/tauri";
+import { useTwoStepWatch } from "./lib/two-step-watch";
 import type { CaptionMode } from "./lib/types";
 import { useCaptionMode, useWindowChromeSync } from "./lib/window-chrome";
 import { AccountPage } from "./pages/account";
@@ -129,6 +132,7 @@ export function App() {
 	useQuietPage();
 	useNavLayoutSync();
 	useNoticePage();
+	useTwoStepWatch();
 	const ban = useBanWatch();
 	const customising = useCustomising() && !ban;
 
@@ -140,6 +144,8 @@ export function App() {
 			pushPage(hashOf(next));
 		}
 	}, []);
+
+	useSearchKey(!(ban || customising));
 
 	// The shell is on screen: the startup splash (index.html) fades out.
 	useEffect(() => {
@@ -194,6 +200,7 @@ export function App() {
 
 	return (
 		<InstallProvider>
+			<OthersFlairStyle />
 			<div
 				className="flex h-full flex-col bg-background text-foreground"
 				data-caption={caption}

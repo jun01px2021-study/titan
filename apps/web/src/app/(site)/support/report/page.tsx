@@ -11,28 +11,18 @@ import {
 import { BugIcon, UserXIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SectionTitle } from "@/components/site/section-title";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { SubmissionList } from "@/components/support/cursor-list";
-import {
-	BugReportForm,
-	PlayerReportForm,
-} from "@/components/support/report-forms";
-import { Guides } from "@/components/support/report-guides";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
+import { REPORT_PAGES } from "@/config/report-pages";
 import { NOINDEX } from "@/lib/seo";
 
 export const metadata: Metadata = { ...NOINDEX, title: "Reports" };
 
-export default async function ReportPage({
-	searchParams,
-}: {
-	searchParams: Promise<{ type?: string }>;
-}) {
-	const { type } = await searchParams;
+export default async function ReportPage() {
 	const mine = await load<CursorPage<SubmissionRow>>("/api/support/reports");
 	if (!mine.ok) {
 		return (
@@ -40,30 +30,6 @@ export default async function ReportPage({
 				<SupportTabs />
 				<PageHeader title="Reports" />
 				<SignInRequired description="Sign in with Steam to file a report." />
-			</PageContainer>
-		);
-	}
-	if (type === "player" || type === "bug") {
-		return (
-			<PageContainer className="max-w-3xl">
-				<SupportTabs />
-				<BackLink className="mb-3" href="/support/report">
-					Reports
-				</BackLink>
-				<PageHeader
-					description={
-						type === "player"
-							? "Do not use evidence against users other than to report them. If you forced a user to break the rules to obtain evidence, you will be banned instead."
-							: "Found a bug, exploit or issue? Tell us how to reproduce it."
-					}
-					title={type === "player" ? "Report a player" : "Report a bug"}
-				/>
-				<div className="mb-6">
-					<Guides identity={type === "player"} />
-				</div>
-				<div className="rounded-2xl bg-card p-5 md:p-6">
-					{type === "player" ? <PlayerReportForm /> : <BugReportForm />}
-				</div>
 			</PageContainer>
 		);
 	}
@@ -88,9 +54,9 @@ export default async function ReportPage({
 					<CardContent>
 						<Link
 							className={buttonVariants({ size: "sm" })}
-							href={{ pathname: "/support/report", query: { type: "player" } }}
+							href={REPORT_PAGES.player.path}
 						>
-							Report a player
+							{REPORT_PAGES.player.title}
 						</Link>
 					</CardContent>
 				</Card>
@@ -106,9 +72,9 @@ export default async function ReportPage({
 					<CardContent>
 						<Link
 							className={buttonVariants({ size: "sm", variant: "outline" })}
-							href={{ pathname: "/support/report", query: { type: "bug" } }}
+							href={REPORT_PAGES.bug.path}
 						>
-							Report a bug
+							{REPORT_PAGES.bug.title}
 						</Link>
 					</CardContent>
 				</Card>

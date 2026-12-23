@@ -54,7 +54,7 @@ ConVar g_cvSqRandom;
 ConVar g_cvSqInterval;
 ConVar g_cvSqChance;
 ConVar g_cvSqMinPlayers;
-ConVar g_cvSqKinds;
+ConVar g_cvSqWeights;
 ConVar g_cvSqBlocked;
 ConVar g_cvSqSeconds;
 ConVar g_cvSqCivilianModel;
@@ -69,10 +69,10 @@ void SideQuest_InitState()
 	g_cvSqInterval = CreateConVar("titan_sidequests_interval", "600", "Seconds between two random team contract draws, and from the end of one to the next draw.", _, true, 60.0);
 	g_cvSqChance = CreateConVar("titan_sidequests_chance", "50", "Percent chance that a random draw starts a team contract.", _, true, 0.0, true, 100.0);
 	g_cvSqMinPlayers = CreateConVar("titan_sidequests_min_players", "2", "Humans on RED or BLU needed for a random team contract.", _, true, 1.0);
-	g_cvSqKinds = CreateConVar("titan_sidequests_kinds", "escort,protect,defend,destroy,capture,extract,line,noupgrades,giant,money,buster,medic,nest,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,tank,sniper,supply,laststand,fort", "Team contract kinds the random draws pick from (comma-separated; fort starts at setup).");
+	g_cvSqWeights = CreateConVar("titan_sidequests_weights", "", "How often the random draws pick each team contract kind: kind=weight, comma-separated, such as quiz=200,math=0. 0 turns the kind off; a kind not named keeps its default (100, the quick kinds 25, crits 0).");
 	g_cvSqBlocked = CreateConVar("titan_sidequests_blocked", "deathrun,dr_,vsh_,saxton,ff2,freak,ph_,prop hunt,jb_,jail,slender,zombie,zf_,ze_,zs_,ware,mge,jump,rj_,surf,trade_,tfdb_,dodgeball,idle_,arena_,dm_,jump_,surf_", "Game modes (part of the mode name) and map prefixes (ending in _) where team contracts never run.");
 	g_cvSqSeconds = CreateConVar("titan_sidequests_seconds", "240", "Seconds on a team contract's clock (a kind's own titan_sidequests_<kind>_seconds wins).", _, true, 30.0, true, 1800.0);
-	g_cvSqCivilianModel = CreateConVar("titan_sidequests_civilian_model", "models/player/civilian/civilian.mdl", "Model of the escorted Civilian. Without this file on the server the escort quest does not run.");
+	g_cvSqCivilianModel = CreateConVar("titan_sidequests_civilian_model", "models/player/civilian/civilian_engineer.mdl", "Model of the escorted Civilian. Without this file on the server the escort quest does not run.");
 	// One clock a kind (#1084); 0 uses the global one. The reward is the server's, by difficulty (#1251).
 	g_cvSqKindSeconds[SQ_KIND_ESCORT] = CreateConVar("titan_sidequests_escort_seconds", "0", "Seconds on the escort team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
 	g_cvSqKindSeconds[SQ_KIND_PROTECT] = CreateConVar("titan_sidequests_protect_seconds", "0", "Seconds on the protect team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
@@ -102,6 +102,13 @@ void SideQuest_InitState()
 	g_cvSqKindSeconds[SQ_KIND_SUPPLY] = CreateConVar("titan_sidequests_supply_seconds", "90", "Seconds on the supply run team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
 	g_cvSqKindSeconds[SQ_KIND_LASTSTAND] = CreateConVar("titan_sidequests_laststand_seconds", "60", "Seconds on the last stand team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
 	g_cvSqKindSeconds[SQ_KIND_FORT] = CreateConVar("titan_sidequests_fort_seconds", "300", "Seconds on the Defend the Fort team contract's clock, counted from the end of setup (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_TARGET] = CreateConVar("titan_sidequests_target_seconds", "180", "Seconds on the target elimination contract's clock; no target killed by then fails it (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_QUIZ] = CreateConVar("titan_sidequests_quiz_seconds", "45", "Seconds on the quiz contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_TYPEWORD] = CreateConVar("titan_sidequests_quick_seconds", "60", "Seconds on the clock of every quick contract: words, maths, class, taunt, build, kill, pack and memory (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	for (int kind = SQ_KIND_TYPEWORD + 1; kind <= SQ_KIND_REVERSE; kind++)
+	{
+		g_cvSqKindSeconds[kind] = g_cvSqKindSeconds[SQ_KIND_TYPEWORD];
+	}
 	g_cvSqLineCrossings = CreateConVar("titan_sidequests_line_crossings", "0", "Enemy crossings that fail hold the line (0: 3, and 1 on MvM).", _, true, 0.0, true, 20.0);
 	g_cvSqCritsCond = CreateConVar("titan_sidequests_crits_cond", "0", "Crit window boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits elsewhere.", _, true, 0.0, true, 2.0);
 }

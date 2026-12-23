@@ -25,6 +25,7 @@ import { type LobbyMe, YouFigure } from "../lobby/you-figure";
 import { type MapBackdrop, mapBackdrop } from "../map-pictures";
 import { PingMeter } from "../ping-meter";
 import { ModeTag, SeatCount, StatusTag } from "../server-card";
+import { plusSeats } from "../server-status";
 import type { LivePlayer } from "../types";
 import type { ListFavorites } from "../use-favorites";
 import { serverHref, serverName } from "../utils";
@@ -116,13 +117,15 @@ function HeroPicture({ map }: { map: MapBackdrop | null }) {
 }
 
 /**
- * Servers a random join may pick: up, not locked, a seat free. Picked on
+ * Servers a random join may pick: up, not locked, a seat free that is not
+ * kept for Titan+ (#1479). Picked on
  * click, never while rendering, so the server and client renders agree.
  */
 export function randomPool(rows: readonly Row[]): Row[] {
 	return rows.filter(
 		(row) =>
 			(row.occupancy === "open" || row.occupancy === "quiet") &&
+			plusSeats(row) === 0 &&
 			!row.server.state?.locked
 	);
 }

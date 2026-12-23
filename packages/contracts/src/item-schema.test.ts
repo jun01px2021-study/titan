@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { GIFT_WRAP_FUNCTION } from "./gift-wrap";
 import {
 	ITEM_LEVEL_MAX,
 	ITEM_TYPE_EXPLANATIONS,
@@ -54,6 +55,14 @@ describe("itemTypeExplanation", () => {
 		expect(itemTypeExplanation("")).toBeNull();
 		expect(itemTypeExplanation(null)).toBeNull();
 		expect(itemTypeExplanation("toString")).toBeNull();
+	});
+
+	test("a Gift Wrap is a Consumable that is used on the website", () => {
+		const text = itemTypeExplanation("Consumable", GIFT_WRAP_FUNCTION);
+		expect(text).toContain("on the website, not in game");
+		expect(itemTypeExplanation("Consumable", "Item_Other")).toBe(
+			entry("Consumable")
+		);
 	});
 
 	test("no text carries an em dash", () => {

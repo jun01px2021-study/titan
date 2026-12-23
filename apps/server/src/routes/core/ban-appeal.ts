@@ -1,9 +1,13 @@
 // A banned player's own appeal, open during a ban (lib/ban-gate.ts). Mounted
 // at /api/core/bans by ../core.ts, next to the Ban Board.
 //
-//   GET  /appeal?token=     the latest appeal as a conversation, or null
-//   POST /appeal            send an appeal
-//   POST /appeal/replies    answer on the open appeal
+//   GET  /appeal?token=&number=   one appeal as a conversation (the latest
+//                                 without `number`), the others, the ban
+//   POST /appeal                  send an appeal
+//   POST /appeal/replies          answer on the open appeal
+//
+// Appeals are their own records since #1629; staff read and decide them at
+// /admin/ban-appeals (../admin/ban-appeals.ts).
 //
 // The credential is the ban token (a banned player can not sign in; the
 // SteamID was verified by Steam OpenID at the refused sign-in) or, without
@@ -30,13 +34,14 @@ import { hitMongo } from "../../lib/rate-limit";
 import { describe, documentAuth } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
 import { text } from "../../lib/text-schemas";
-import { getActiveBan } from "../../services/core/bans";
+import { type BanInfo, getActiveBan } from "../../services/core/bans";
 import {
-	banAppealThread,
+	createBanAppeal,
+	ownBanAppeals,
 	replyToBanAppeal,
 } from "../../services/support/ban-appeals";
 import { MAX_TEXT } from "../../services/support/constants";
-import { type Actor, createBanAppeal } from "../../services/support/tickets";
+import type { Actor } from "../../services/support/tickets";
 
 const TEN_MINUTES = 10 * 60_000;
 /** Replies of one player per ten minutes, from any address. */
@@ -59,40 +64,43 @@ function callerSteamId(c: AppContext, token?: string): string {
 	return steamId;
 }
 
-/** The caller's account (null when none exists) and whether it is banned now. */
+/**
+ * The caller's account (null when none exists) and the ban that holds now, on
+ * any server: a ban on some servers can be appealed as well.
+ */
 async function appellant(
 	steamId: string
-): Promise<{ actor: Actor | null; banned: boolean }> {
+): Promise<{ actor: Actor | null; ban: BanInfo | null }> {
 	const [user, ban] = await Promise.all([
 		UserModel.findOne({ steamId }).select({ _id: 1, name: 1 }).lean(),
-		getActiveBan(steamId),
+		getActiveBan(steamId, new Date(), "any"),
 	]);
 	return {
 		actor: user
 			? { name: user.name, role: "user", steamId, userId: String(user._id) }
 			: null,
-		banned: ban !== null,
+		ban,
 	};
 }
 
 /** The caller while their ban holds: only then can they appeal or answer. */
 async function bannedAppellant(steamId: string): Promise<Actor> {
-	const { actor, banned } = await appellant(steamId);
-	if (!(actor && banned)) {
+	const { actor, ban } = await appellant(steamId);
+	if (!(actor && ban)) {
 		throw new HttpError(409, "NOT_BANNED", "This account is not banned");
 	}
 	return actor;
 }
 
 export const banAppealRoutes = new Hono<AppEnv>()
-	/** GET /api/core/bans/appeal?token= → { appeal }; still readable once the ban is over. */
+	/** GET /api/core/bans/appeal?token= → your appeals; still readable once the ban is over. */
 	.get(
 		"/appeal",
 		describe({
 			errors: [{ code: "BAN_TOKEN_INVALID", status: 401 }],
 			response: banAppealResponse,
 			summary:
-				"Your latest ban appeal with the staff replies, or null. Needs the ban token of a refused sign-in or your own session.",
+				"Your ban appeals: one with the staff replies (the latest, or `number`), the others, and the ban that holds now. Needs the ban token of a refused sign-in or your own session.",
 			tags: ["core"],
 		}),
 		// Checked in the handler: a ban token stands in for the session.
@@ -104,19 +112,30 @@ export const banAppealRoutes = new Hono<AppEnv>()
 			store: "memory",
 			windowMs: 60_000,
 		}),
-		validate("query", z.object({ token: tokenSchema })),
+		validate(
+			"query",
+			z.object({
+				number: z.coerce
+					.number()
+					.int()
+					.positive()
+					.max(2_147_483_647)
+					.optional(),
+				token: tokenSchema,
+			})
+		),
 		async (c) => {
-			const steamId = callerSteamId(c, c.req.valid("query").token);
-			const { actor, banned } = await appellant(steamId);
+			const { number, token } = c.req.valid("query");
+			const { actor, ban } = await appellant(callerSteamId(c, token));
 			c.header("Cache-Control", "private, no-store");
-			return c.json({
-				appeal: actor ? await banAppealThread(actor, { banned }) : null,
-			});
+			return c.json(
+				await ownBanAppeals(actor?.userId ?? null, { ban, number })
+			);
 		}
 	)
 	/**
 	 * POST /api/core/bans/appeal { token?, message } → { number, created }.
-	 * The appeal is an ordinary "Appeal a Ban" support ticket.
+	 * One open appeal at a time; it opens the staff vote.
 	 */
 	.post(
 		"/appeal",

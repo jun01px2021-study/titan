@@ -2,11 +2,13 @@
 // sold, traded, listed, wrapped, staked or refunded. `pruneLoadout`
 // (../inventory/loadout.ts) calls this wherever it unequips the in-game
 // loadout, inside the same transaction. Earned Flair has no copy and stays.
+// A theme that leaves brings back the pieces it covered (#1616).
 import { cleanLoadout, FLAIR_KINDS } from "@hype/contracts/flair-catalog";
 import { siteItemLegacyId } from "@hype/contracts/site-items";
 import { type mongoose, ProfileModel } from "@hype/db";
 
 import { ownedSoldFlair } from "./ownership";
+import { takeOffUpdate } from "./take-off";
 
 /** Take off every sold Flair item the player no longer owns; how many. */
 export async function takeOffLostLook(
@@ -37,11 +39,7 @@ export async function takeOffLostLook(
 	if (lost.length > 0) {
 		await ProfileModel.updateOne(
 			{ userId },
-			{
-				$unset: Object.fromEntries(
-					lost.map(({ kind }) => [`flair.${kind}`, 1])
-				),
-			},
+			takeOffUpdate(lost.map(({ kind }) => kind)),
 			{ session }
 		);
 	}

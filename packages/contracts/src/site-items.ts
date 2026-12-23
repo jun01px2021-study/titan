@@ -10,6 +10,9 @@
 /** The stored item type, a shop category of its own. */
 export const SITE_ITEM_TYPE = "Site Look";
 
+/** The stored item type of a whole profile look (#1616), also a category. */
+export const SITE_THEME_TYPE = "Profile Theme";
+
 /** The kinds of both catalogues, in the order the shop's chips show them. */
 export const SITE_ITEM_KINDS = [
 	"hat",
@@ -19,6 +22,7 @@ export const SITE_ITEM_KINDS = [
 	"effect",
 	"banner",
 	"nameStyle",
+	"theme",
 	"stance",
 	"taunt",
 	"avatar",
@@ -97,6 +101,13 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	"name-display",
 	"name-mono",
 	"hat-santa-2026",
+	"theme-badlands",
+	"theme-blueprint",
+	"theme-coldfront",
+	"theme-mvm",
+	"theme-halloween",
+	"theme-vault",
+	"theme-titan",
 ];
 
 /** Every Wardrobe cosmetic, under the same rule. */

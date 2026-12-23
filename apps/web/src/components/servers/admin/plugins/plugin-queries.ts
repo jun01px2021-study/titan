@@ -43,12 +43,12 @@ export function useSwitchPlugin(id: string) {
 			api.post<ServerPluginList>(`${PLUGINS_API}/${id}/switch`, { file, on }),
 		onError: (error) =>
 			toast.error(errorMessage(error, "Could not switch the plugin")),
-		onSuccess: async (next, { file, on }) => {
+		onSuccess: (next, { file, on }) => {
 			queryClient.setQueryData(serverPluginsQuery(id).queryKey, next);
 			toast.success(`${file} goes ${on ? "on" : "off"} at the next map change`);
-			await queryClient.invalidateQueries({
-				queryKey: pluginServersQuery.queryKey,
-			});
+			queryClient
+				.invalidateQueries({ queryKey: pluginServersQuery.queryKey })
+				.catch(() => undefined);
 		},
 	});
 }

@@ -98,11 +98,11 @@ export function ShotUpload({ upload }: { upload: MapAdminActions["upload"] }) {
 							/>
 						</div>
 						<div className="mt-auto flex flex-wrap gap-1.5">
-							<Button disabled={upload.isPending} onClick={send} size="sm">
+							<Button busy={upload.isPending} onClick={send} size="sm">
 								{upload.isPending ? "Uploading" : "Upload"}
 							</Button>
 							<Button
-								disabled={upload.isPending}
+								busy={upload.isPending}
 								onClick={() => {
 									clear();
 									setError(null);

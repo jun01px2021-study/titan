@@ -275,7 +275,7 @@ describe("board filters and the address", () => {
 	test("signed out never asks for 'posts I can fulfil'; no filters is the plain board", () => {
 		expect(filtersFromSearch({ fulfil: "1" }, false).fulfil).toBe(false);
 		expect(boardParams(NO_FILTERS)).toEqual({});
-		expect(boardUrl(NO_FILTERS)).toBe("/market?tab=tf2&kind=titan");
+		expect(boardUrl(NO_FILTERS)).toBe("/outpost?kind=titan");
 		expect(hasFilters(NO_FILTERS)).toBe(false);
 	});
 });

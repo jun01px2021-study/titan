@@ -1,9 +1,8 @@
 "use client";
 
 import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
-import { medalIdOfFunction } from "@hype/contracts/medal-items";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import {
 	AlertDialog,
@@ -34,7 +33,6 @@ import {
 	Trash2Icon,
 	WandIcon,
 } from "lucide-react";
-import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 import { HeadFacts } from "@/components/bounty-heads/head-facts";
 import { ChemistryInventoryLink } from "@/components/chemistry/inventory-link";
@@ -47,6 +45,7 @@ import {
 	useBrandReveal,
 } from "@/components/items/brand-cards/brand-card-reveal";
 import { ItemHistoryLink } from "@/components/items/history/history-link";
+import { ItemDetailsBlock, WeaponStats } from "@/components/items/item-details";
 import { TypeExplanation } from "@/components/items/item-type-info";
 import { asPresent } from "@/components/items/present";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
@@ -74,23 +73,11 @@ import { InspectBadges } from "./inspect-badges";
 import { InspectPicture } from "./inspect-picture";
 import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
 import { ListOnMarket } from "./list-on-market";
+import { medalInspect } from "./medal-inspect-lazy";
 import { redeemReveal } from "./redeem-reveal";
 import { SiteLookButton } from "./site-look-link";
 import type { FragmentOpenResult, InspectResult, InventoryRow } from "./types";
 import { useKindOpening } from "./use-kind-opening";
-
-/** Medals only (#1546): the medals and their art load with it. */
-const MedalInspectButton = dynamic(
-	() => import("./medal-inspect-button").then((m) => m.MedalInspectButton),
-	{
-		loading: () => (
-			<Button disabled size="sm">
-				Inspect
-			</Button>
-		),
-		ssr: false,
-	}
-);
 
 /**
  * The buttons sit side by side and wrap, on phones too: one below the other
@@ -173,6 +160,7 @@ export function InspectDialog({
 						<InspectBody
 							actions={data.actions}
 							chests={chests}
+							details={data.details}
 							item={asPresent(data.item)}
 							onDone={close}
 							onRedeemed={brandReveal.reveal}
@@ -192,23 +180,12 @@ export function InspectDialog({
 	);
 }
 
-/** The Inspect button of a medal, when its owner is known. */
-function medalInspect(
-	item: InventoryRow,
-	owner: InspectResult["owner"] | undefined,
-	onOpen: () => void
-): ReactNode {
-	const id = medalIdOfFunction(item.function);
-	return id && owner ? (
-		<MedalInspectButton id={id} onOpen={onOpen} owner={owner} />
-	) : null;
-}
-
 /** The window's content (exported for its test). */
 export function InspectBody({
 	item,
 	actions,
 	chests,
+	details,
 	onDone,
 	onRedeemed,
 	owner,
@@ -217,6 +194,8 @@ export function InspectBody({
 	actions: InspectResult["actions"];
 	/** Opens the chest, or several of its kind. */
 	chests?: ChestActions;
+	/** What the copy is and what can be done with it (#1651). */
+	details?: InspectResult["details"];
 	onDone: () => void;
 	onRedeemed?: (reveal: RevealOptions) => void;
 	/** Whose item it is: a medal opens with their levels. */
@@ -244,17 +223,19 @@ export function InspectBody({
 			<DialogHeader>
 				<DialogTitle style={{ color: qualityColor(item.quality) }}>
 					{unusualName(item.unusual, item.quality)}{" "}
-					<ColouredText text={item.name} />
+					<ColouredText text={shownName(item)} />
 				</DialogTitle>
 				<DialogDescription className="flex flex-wrap gap-1.5">
 					<InspectBadges item={item} />
 				</DialogDescription>
 			</DialogHeader>
+			<WeaponStats place="window" weapon={details?.weapon} />
 			{shown ? (
 				<LazyItemPreview item={preview.item} />
 			) : (
 				<InspectPicture item={item} />
 			)}
+			<ItemDetailsBlock details={details} place="window" wear={item.wear} />
 			{item.head ? <HeadFacts head={item.head} /> : null}
 			{item.description ? (
 				<p className="whitespace-pre-line text-muted-foreground text-sm">
@@ -324,7 +305,7 @@ function PrimaryAction({
 }) {
 	if (primary === "open") {
 		return onOpenChest ? (
-			<Button disabled={pending} onClick={onOpenChest} size="sm">
+			<Button busy={pending} onClick={onOpenChest} size="sm">
 				<PackageOpenIcon />
 				Open chest
 			</Button>
@@ -332,7 +313,7 @@ function PrimaryAction({
 	}
 	if (primary === "open-fragment") {
 		return (
-			<Button disabled={pending} onClick={() => run("open-fragment")} size="sm">
+			<Button busy={pending} onClick={() => run("open-fragment")} size="sm">
 				<PackageOpenIcon />
 				Open fragment
 			</Button>
@@ -340,7 +321,7 @@ function PrimaryAction({
 	}
 	if (primary === "use") {
 		return (
-			<Button disabled={pending} onClick={() => run("use")} size="sm">
+			<Button busy={pending} onClick={() => run("use")} size="sm">
 				<WandIcon />
 				Use item
 			</Button>
@@ -384,7 +365,7 @@ function ActionBar({
 	const action = useMutation({
 		mutationFn: (kind: ActionKind) => runAction(kind, item),
 		onError: toastError,
-		onSuccess: async ({ credits, message }, kind) => {
+		onSuccess: ({ credits, message }, kind) => {
 			const reveal = kind === "use" ? redeemReveal(item, message) : null;
 			if (reveal && onRedeemed) {
 				onRedeemed(reveal);
@@ -394,8 +375,8 @@ function ActionBar({
 					credits ? { icon: creditsToastIcon } : undefined
 				);
 			}
-			await invalidate();
 			onDone();
+			invalidate();
 		},
 	});
 	const protectedItem = item.favourite;
@@ -451,7 +432,7 @@ function ActionBar({
 				<CopyCommandButton command={previewCommand(item)} />
 			) : null}
 			<Button
-				disabled={action.isPending}
+				busy={action.isPending}
 				onClick={() => action.mutate("favourite")}
 				size="icon-sm"
 				title={item.favourite ? "Unfavourite item" : "Favourite item"}
@@ -461,7 +442,7 @@ function ActionBar({
 			</Button>
 			{protectedItem || isKeepsakeItemType(item.type) ? null : (
 				<Button
-					disabled={action.isPending}
+					busy={action.isPending}
 					onClick={() => setConfirmDelete(true)}
 					size="icon-sm"
 					title="Delete item"
@@ -476,8 +457,8 @@ function ActionBar({
 						<AlertDialogTitle>Delete this item?</AlertDialogTitle>
 						<AlertDialogDescription>
 							{unusualName(item.unusual, item.quality)}{" "}
-							<ColouredText text={item.name} /> will be permanently removed from
-							your inventory.
+							<ColouredText text={shownName(item)} /> will be permanently
+							removed from your inventory.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>

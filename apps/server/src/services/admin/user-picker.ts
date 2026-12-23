@@ -15,6 +15,7 @@ import {
 import { searchUsers, type UserRow, userRowsByIds } from "./users";
 
 export type PickerUserRow = UserRow & {
+	away?: boolean;
 	online: boolean;
 	reason: string | null;
 };
@@ -27,6 +28,7 @@ const withSignal = (
 	s: PlayerSignal | undefined
 ): PickerUserRow => ({
 	...row,
+	...(s?.away ? { away: true } : {}),
 	online: s?.online ?? false,
 	reason: s?.reason ?? null,
 });

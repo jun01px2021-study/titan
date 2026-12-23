@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Humans on a titan TF2 server, from the public server query (A2S_INFO). Usage: players.py [host|local] [port]
+"players.py address" prints the address it asks instead (setup.sh keeps that one free of RCON bans).
 Prints the number of human players (players minus bots), or nothing with exit 1 when the server
 does not answer. Needs no password: titan-server blanks rcon_password every minute, so the
 setup and update scripts cannot count players over RCON."""
@@ -51,6 +52,9 @@ def humans(host=None, port=27015, timeout=3):
 
 
 def main():
+    if sys.argv[1:] == ["address"]:
+        print(local_ip())
+        return 0
     host = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] != "local" else None
     port = int(sys.argv[2]) if len(sys.argv) > 2 else 27015
     n = humans(host, port)

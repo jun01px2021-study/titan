@@ -4,6 +4,7 @@
 // field is missing the line is left out.
 
 import type { BountyHead } from "@hype/contracts/bounty-head";
+import { shownName } from "@hype/contracts/colour-codes";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
 import { type ItemPaint, paintLine } from "@hype/contracts/item-paint";
 import type { ItemLevelRange } from "@hype/contracts/item-schema";
@@ -14,6 +15,7 @@ import {
 	unusualLine,
 	unusualName,
 } from "@hype/contracts/unusual-effects";
+import type { WeaponWear } from "@hype/contracts/weapon-wear";
 import type { ReactNode } from "react";
 
 import { headLines } from "@/components/bounty-heads/head-text";
@@ -22,11 +24,14 @@ import { itemDescriptionText } from "@/lib/item-description";
 import { canLookOf, paintBackground } from "../../paint/paint-look";
 import { giftLine } from "../gift-line";
 import { itemKindLabel } from "../item-type-info";
+import { tagColours } from "./tag-colours";
 
 /** A site item (or a TF2 item from the TF2 builder) as the preview reads it. */
 export interface PreviewItem {
 	/** The legacy colour of drawn titles and dyes (ItemImg `color`). */
 	color?: string | null;
+	/** `name` with its colour codes, when it has any (#1534). */
+	colouredName?: string;
 	/** Copies held, when the place showing it knows. */
 	count?: number | null;
 	description?: string | null;
@@ -59,7 +64,16 @@ export interface PreviewItem {
 	typeExplanation?: string | null;
 	/** The effect of an Unusual title (#1449). */
 	unusual?: UnusualEffectView | null;
+	/** Durability left of a weapon kept in MvM (#1599). */
+	wear?: WeaponWear | null;
 }
+
+/**
+ * An item as a place hands it to its picture: the id must be there, so the
+ * card can read the rest and link to the item (#1621). Null only where there
+ * is no catalog item behind the picture.
+ */
+export type ShownItem = PreviewItem & { itemId: string | null };
 
 export interface Tf2PreviewItem {
 	/** Backpack icon, as the catalog names it. */
@@ -133,10 +147,11 @@ export const previewNameColor = (item: PreviewItem): string =>
  */
 export function previewTitle(item: PreviewItem): string {
 	const quality = item.tf2 ? null : normalizeQuality(item.quality);
+	const name = shownName(item);
 	if (!quality || quality === "Common" || item.name.startsWith(quality)) {
-		return unusualName(item.unusual, item.name);
+		return unusualName(item.unusual, name);
 	}
-	return unusualName(item.unusual, `${quality} ${item.name}`);
+	return unusualName(item.unusual, `${quality} ${name}`);
 }
 
 /** "Level 42 Death Cry", "Level 1 to 100 Name Tag", "Primary weapon". */
@@ -204,13 +219,7 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 	}
 	lines.push(...paintLines(item, type));
 	lines.push(...unusualLines(item));
-	if (type.includes("Name Tag") && HEX6.test(fn) && !item.paint) {
-		lines.push({
-			swatch: hex(fn.replace("#", "")),
-			text: `Tag colour: ${hex(fn.replace("#", ""))}`,
-			tone: "neutral",
-		});
-	}
+	lines.push(...tagLines(item, type));
 	if (item.limited) {
 		lines.push({ text: "Limited item", tone: "neutral" });
 	}
@@ -219,6 +228,31 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 	}
 	lines.push(...giftLines(item));
 	return lines;
+}
+
+/** A name tag's own colour, or every colour of its words (#1534). */
+function tagLines(item: PreviewItem, type: string): PreviewLine[] {
+	if (item.paint || !type.includes("Name Tag")) {
+		return [];
+	}
+	const own = HEX6.exec((item.function ?? "").trim())?.[1];
+	const colours = (tagColours(item) ?? (own ? `#${own}` : ""))
+		.toUpperCase()
+		.split(",")
+		.filter(Boolean);
+	const [first] = colours;
+	if (!first) {
+		return [];
+	}
+	return [
+		colours.length > 1
+			? {
+					swatch: `linear-gradient(90deg, ${colours.join(", ")})`,
+					text: `Tag colours: ${[...new Set(colours)].join(", ")}`,
+					tone: "neutral",
+				}
+			: { swatch: first, text: `Tag colour: ${first}`, tone: "neutral" },
+	];
 }
 
 /** Whose head a Bounty Head copy is, and what it was worth (#52). */
@@ -286,6 +320,7 @@ export function mergeCatalog(
 	}
 	return {
 		...item,
+		colouredName: item.colouredName ?? def.colouredName,
 		description: item.description ?? def.description ?? null,
 		function: item.function ?? def.function ?? null,
 		image: item.image ?? def.image ?? null,

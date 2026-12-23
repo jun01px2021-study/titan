@@ -28,11 +28,11 @@
 // this server in the admin panel, and the files of those that do not ship with the servers (#1488).
 // ma-intel lets RED humans take the buff intel of the Machine Attacks maps,
 // which MvM itself never lets defenders pick up (#987).
-// chaos, chaos-pure and chaos-effects: Chaos mode on Machine Attacks maps and
-// Nightmare missions, voted on with !chaos, with an effect vote every minute (#693).
+// chaos, chaos-pure and chaos-effects: Chaos mode in every MvM game (#1645),
+// voted on with !chaos, with an effect vote every minute (#693).
 // chaos-mission: where Chaos may run, judged on the mission running now (#1291).
-// ma-vanilla: the Machine Attacks features that need no Machine Attacks map (Chaos) on
-// every mvm_ map (titan_mvm_ma_vanilla, #307), with a log line per map of what runs.
+// ma-vanilla: which Machine Attacks features run on the map, with a log line per map
+// (#307), and the robot cut that is off on Machine Attacks maps (#1345).
 // ready: AFK defenders are readied up between waves (#1154). fast: Fast mode,
 // 30,000 starting cash and waves that ready up on their own (titan_mvm_fast or
 // a !fastmode vote, #1150).
@@ -41,16 +41,23 @@
 // cash: MvM cash past TF2's 30,000 cap (CTFPlayer::AddCurrency detour, #1381). cash-keep: cash given
 // by Set Cash or a Cash Pack stays after a lost wave (TitanMvm_GiveCash, #1327). cash-carry and
 // cash-carry-pure: a Cash Pack used in setup carries over when the mission changes first (#1539).
+// upgrade-net: a big upgrade buy no longer overflows the player's connection (#900).
 // inspect-cash: the real cash of the player you inspect, in chat (#1327).
+// autoupgrade-carry: a slot's upgrades work on a robot, Legend or loadout weapon in it too (#1647).
 // Renown's robot features (#883), each with its own titan_mvm_* switch: charge,
-// charge-pure, charge-look, charge-boost, charge-chaos and charge-storm (Overclocked, gold
-// Australium and purple Cursed robots, the Overcharge Storm), boss, boss-pure and boss-spawn (Halloween
+// charge-pure, charge-look, charge-name, charge-boost, charge-chaos and charge-storm (Overclocked, gold
+// Australium and purple Cursed robots, the Overcharge Storm; charge-guest: such a robot joins a normal
+// server now and then, #1589; special, special-raise, -command and -menu: staff bring such robots in on
+// MvM maps or turn living ones, for no reward, #1639), boss, boss-pure and boss-spawn (Halloween
 // bosses join a wave), last and last-pure (outlines on the last robots, !spot), walls
 // (robots stuck in a wall), stuck and stuck-pure (robots that get nowhere, #1543), navfix (spots
 // of a map robots get stuck in, #1543), mods, mods-pure, mods-respawn and mods-menu (run modifiers,
-// !mvmmod).
+// !mvmmod), heads and heads-pure (robots leave their head, an item to keep), spells, spells-pure and
+// spells-cast (spell books robots drop, H or !spell), perks, perks-pure, perks-effects and perks-menu
+// (a perk to pick after every won wave, !perk). extras: what heads, spells and perks share.
 // times and times-pure: how long each wave and the mission took, the best ranked time and new
 // records in chat, !times and the run timer, and what keeps a run off the ranked boards (#1443).
+// guide, guide-file, guide-show and guide-pure: help on Machine Attacks maps when the team is stuck, and !hint (#1603).
 // rating and rating-pure: 1 to 5 stars for the mission's time, a grade for the credits picked up and
 // the bonus XP of both; the star times before and during the run (#1483).
 #pragma semicolon 1
@@ -62,6 +69,7 @@
 #include <titan/economy>
 #define TITAN_AFK_WATCH
 #include <titan/afk>
+#include <titan/legends>
 #define REQUIRE_PLUGIN
 #include <sdktools>
 #include <sdkhooks>
@@ -72,7 +80,11 @@
 #include <titan/version>
 #include <titan/common/number>
 #include <titan/common/chat>
+#include <titan/common/hudplace>
 #include <titan/common/particle>
+#include <titan/common/worldtext>
+#include <titan/overhead>
+#include <titan/events/items>
 #include <titan/events/presentation-gamemodes>
 #include <titan/events/server-admin>
 #include <titan/spots>
@@ -113,13 +125,20 @@
 #include "titan-mvm/cash-keep.sp"
 #include "titan-mvm/cash-carry-pure.sp"
 #include "titan-mvm/cash-carry.sp"
+#include "titan-mvm/upgrade-net.sp"
 #include "titan-mvm/inspect-cash.sp"
 #include "titan-mvm/charge-pure.sp"
 #include "titan-mvm/charge.sp"
 #include "titan-mvm/charge-look.sp"
+#include "titan-mvm/charge-name.sp"
 #include "titan-mvm/charge-boost.sp"
 #include "titan-mvm/charge-chaos.sp"
 #include "titan-mvm/charge-storm.sp"
+#include "titan-mvm/charge-guest.sp"
+#include "titan-mvm/special.sp"
+#include "titan-mvm/special-raise.sp"
+#include "titan-mvm/special-command.sp"
+#include "titan-mvm/special-menu.sp"
 #include "titan-mvm/boss-pure.sp"
 #include "titan-mvm/boss.sp"
 #include "titan-mvm/boss-spawn.sp"
@@ -133,8 +152,22 @@
 #include "titan-mvm/mods.sp"
 #include "titan-mvm/mods-respawn.sp"
 #include "titan-mvm/mods-menu.sp"
+#include "titan-mvm/extras.sp"
+#include "titan-mvm/heads-pure.sp"
+#include "titan-mvm/heads.sp"
+#include "titan-mvm/spells-pure.sp"
+#include "titan-mvm/spells.sp"
+#include "titan-mvm/spells-cast.sp"
+#include "titan-mvm/perks-pure.sp"
+#include "titan-mvm/perks.sp"
+#include "titan-mvm/perks-effects.sp"
+#include "titan-mvm/perks-menu.sp"
 #include "titan-mvm/times-pure.sp"
 #include "titan-mvm/times.sp"
+#include "titan-mvm/guide-pure.sp"
+#include "titan-mvm/guide-file.sp"
+#include "titan-mvm/guide-show.sp"
+#include "titan-mvm/guide.sp"
 #include "titan-mvm/rating-pure.sp"
 #include "titan-mvm/rating.sp"
 #if defined TITAN_LIVETEST
@@ -157,6 +190,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Pool_MarkOptional();
 	AutoUpgrade_MarkOptional();
 	CashKeep_CreateNative();
+	Special_CreateNatives();
 	return APLRes_Success;
 }
 
@@ -181,14 +215,20 @@ public void OnPluginStart()
 	Cash_Init();
 	CashKeep_Init();
 	CashCarry_Init();
+	UpgradeNet_Init();
 	Charge_Init();
+	Special_Init();
 	Boss_Init();
 	Last_Init();
 	Walls_Init();
 	Stuck_Init();
 	Mods_Init();
+	Heads_Init();
+	Spells_Init();
+	Perks_Init();
 	Times_Init();
 	Rating_Init();
+	Guide_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Mvm_ResetClient(client);
@@ -240,10 +280,15 @@ public void OnMapStart()
 	Stuck_OnMapStart();
 	NavFix_OnMapStart();
 	Mods_OnMapStart();
+	Heads_OnMapStart();
+	Spells_OnMapStart();
+	Perks_OnMapStart();
 	CashKeep_OnMapStart();
 	CashCarry_OnMapStart();
+	UpgradeNet_OnMapStart();
 	Times_OnMapStart();
 	Rating_OnMapStart();
+	Guide_OnMapStart();
 }
 
 public void OnConfigsExecuted()
@@ -255,12 +300,16 @@ public void OnMapEnd()
 {
 	Mission_OnMapEnd();
 	Rating_OnMapEnd();
+	Guide_OnMapEnd();
 	Chaos_OnMapEnd();
 	Fast_OnMapEnd();
 	Charge_OnMapEnd();
 	Boss_OnMapEnd();
 	Last_OnMapEnd();
 	Mods_OnMapEnd();
+	Heads_OnMapEnd();
+	Spells_OnMapEnd();
+	Perks_OnMapEnd();
 	// TF2 sets up the next map's robots with tf_mvm_max_invaders: the server's own value.
 	Scale_Reset();
 }
@@ -272,8 +321,12 @@ public void OnPluginEnd()
 	Boss_OnPluginEnd();
 	Last_OnPluginEnd();
 	Mods_OnPluginEnd();
+	Heads_OnPluginEnd();
+	Spells_OnPluginEnd();
+	Perks_OnPluginEnd();
 	Cash_OnPluginEnd();
 	Rating_OnPluginEnd();
+	Guide_OnPluginEnd();
 }
 
 public void OnClientDisconnect_Post(int client)
@@ -284,6 +337,7 @@ public void OnClientDisconnect_Post(int client)
 public void OnClientCookiesCached(int client)
 {
 	Times_OnCookies(client);
+	Guide_OnCookies(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -300,8 +354,13 @@ public void OnClientDisconnect(int client)
 	Walls_OnDisconnect(client);
 	Stuck_OnDisconnect(client);
 	Mods_OnDisconnect(client);
+	Heads_OnDisconnect(client);
+	Spells_OnDisconnect(client);
+	Perks_OnDisconnect(client);
 	InspectCash_OnDisconnect(client);
+	UpgradeNet_OnDisconnect(client);
 	Times_OnDisconnect(client);
+	Guide_OnDisconnect(client);
 	Mvm_ResetClient(client);
 }
 
@@ -318,7 +377,17 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
 		TitanAfk_Touch(client);
 	}
 	InspectCash_OnCommand(client, section);
-	return Plugin_Continue;
+	AutoCarry_BeforeCommand(client, section);
+	return Spells_OnCommand(client, section) ? Plugin_Handled : Plugin_Continue;
+}
+
+public void OnClientCommandKeyValues_Post(int client, KeyValues kv)
+{
+	char section[32];
+	if (kv.GetSectionName(section, sizeof(section)))
+	{
+		AutoCarry_AfterCommand(client, section);
+	}
 }
 
 public void TitanAPI_OnBootstrap()
@@ -345,6 +414,7 @@ public void OnEntityCreated(int entity, const char[] classname)
 	MaIntel_OnCreated(entity, classname);
 	Boss_OnEntityCreated(entity, classname);
 	Mods_OnEntityCreated(entity, classname);
+	Perks_OnEntityCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)

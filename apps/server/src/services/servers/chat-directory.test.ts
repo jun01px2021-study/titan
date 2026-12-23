@@ -104,6 +104,41 @@ const answers = (serverId: ServerId, players: number, at = new Date()) =>
 const playersIn = async (ip: string | null) =>
 	(await chatServerDirectoryImpl.playersIn(ip)).sort();
 
+describe("awayIn (#200)", () => {
+	const reports = (serverId: ServerId, steamId: string, afk?: boolean) =>
+		seedLive(serverId, {
+			playerList: [
+				{
+					...(afk === undefined ? {} : { afk }),
+					class: 1,
+					sessionTime: 60,
+					steamId,
+					team: 2,
+				},
+			],
+			players: 1,
+		});
+	const awayIn = async (ip: string | null) =>
+		(await chatServerDirectoryImpl.awayIn?.(ip)) ?? [];
+
+	test("AFK players of one server or of all, until they move", async () => {
+		const [server, other] = await Promise.all([makeServer(), makeServer()]);
+		await reports(server._id, STAYS, true);
+		// An older plugin says nothing about AFK.
+		await reports(other._id, TIMED_OUT);
+		expect(await awayIn(server.address)).toEqual([STAYS]);
+		expect(await awayIn(other.address)).toEqual([]);
+		expect(await awayIn(null)).toEqual([STAYS]);
+		await reports(server._id, STAYS, false);
+		expect(await awayIn(server.address)).toEqual([]);
+		expect(await awayIn(null)).toEqual([]);
+	});
+
+	test("an unknown server has nobody", async () => {
+		expect(await awayIn("10.8.9.9:27015")).toEqual([]);
+	});
+});
+
 describe("playersIn", () => {
 	test("a player who timed out without a leave event is dropped, on the server and in Global", async () => {
 		const server = await makeServer();

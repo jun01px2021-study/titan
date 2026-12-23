@@ -30,11 +30,12 @@ export const TICKET_GROUP_IDS = [
 export type TicketGroupId = (typeof TICKET_GROUP_IDS)[number];
 
 /**
- * Groups that left the ticket queues for their own admin section (#1363), with
+ * Groups that left the ticket queues for their own admin section (#1363, #1629), with
  * its path: the queues leave them out, and an old ticket or filter link goes
  * to the section instead.
  */
 export const TICKET_GROUP_SECTIONS: Partial<Record<TicketGroupId, string>> = {
+	bans: "/admin/ban-appeals",
 	bugs: "/admin/bug-reports",
 };
 

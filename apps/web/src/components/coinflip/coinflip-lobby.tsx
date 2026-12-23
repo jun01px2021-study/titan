@@ -153,7 +153,8 @@ function NewCoinflipDialog({
 			actions={({ ids, total }, reset) => (
 				<>
 					<Button
-						disabled={ids.length === 0 || total <= 0 || pending !== null}
+						busy={pending !== null}
+						disabled={ids.length === 0 || total <= 0}
 						onClick={() => create(1, ids, reset)}
 						variant="outline"
 					>
@@ -161,7 +162,8 @@ function NewCoinflipDialog({
 						{pending === 1 ? "Creating…" : "Create as Red"}
 					</Button>
 					<Button
-						disabled={ids.length === 0 || total <= 0 || pending !== null}
+						busy={pending !== null}
+						disabled={ids.length === 0 || total <= 0}
 						onClick={() => create(2, ids, reset)}
 						variant="outline"
 					>

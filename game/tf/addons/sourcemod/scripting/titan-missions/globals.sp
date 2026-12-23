@@ -124,13 +124,8 @@ void Settings_Load(int client)
 	g_bStats[client] = QL_SettingEnabled(client, "missionStats");
 }
 
-/**
- * Heading of the side panel's Team contracts group (#1251): the goal contract
- * block (order 10) carries it, else the kind's block (order 11), so
- * it shows once, above the player's own contract (titan-contracts, 100).
- * Title case like the rest of the HUD ("Team Contract" start panel, #1280).
- */
-#define TEAM_CONTRACTS_HEADER "Team Contracts\n"
+/** Staff started the contract that runs now (#1639): it pays nothing and counts for nothing. */
+bool g_bContractForced = false;
 
 bool Mission_IsActive()
 {

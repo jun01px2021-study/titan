@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 /** What you own and wear moved to the Loadout's Site part (#933). */
 const MOVED = {
-	flair: "/loadout?tab=site#look",
-	"setting-walletLeather": "/loadout?tab=site#setting-walletLeather",
+	flair: "/loadout/site#look",
+	"setting-walletLeather": "/loadout/site#setting-walletLeather",
 };
 
 export default function CustomizationSettingsPage() {

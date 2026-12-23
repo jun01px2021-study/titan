@@ -1,6 +1,6 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -135,7 +135,7 @@ export function TitaniumForm({
 								item ? (
 									<span className="text-sm">
 										<span style={{ color: qualityColor("Titanium") }}>
-											Titanium <ColouredText text={item.name} />
+											Titanium <ColouredText text={shownName(item)} />
 										</span>{" "}
 										<span className="text-muted-foreground">
 											(base: {item.quality})
@@ -147,7 +147,7 @@ export function TitaniumForm({
 							toItem={fromDef}
 							value={item}
 						/>
-						<Button disabled={grant.isPending} type="submit">
+						<Button busy={grant.isPending} type="submit">
 							Grant
 						</Button>
 					</form>

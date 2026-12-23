@@ -154,7 +154,7 @@ for (const size of SIZES) {
 		const { context, page } = await openAs(browser, "user", size);
 
 		// The admin address opens the overview, not the form.
-		await page.goto("/apply?position=admin");
+		await page.goto("/apply/admin");
 		await expect(title(page, "Join the staff team")).toBeVisible();
 		await expect(title(page, "Admin application")).toHaveCount(0);
 		await expect(submitButton(page)).toHaveCount(0);
@@ -169,13 +169,13 @@ for (const size of SIZES) {
 			exact: true,
 			name: "Apply for moderator",
 		});
-		await expect(link).toHaveAttribute("href", "/apply?position=moderator");
+		await expect(link).toHaveAttribute("href", "/apply/moderator");
 		await center(card);
 		await look(page, info, size, "player-card");
 
 		await link.click();
 		await expect(title(page, "Moderator application")).toBeVisible();
-		await expect(page).toHaveURL(/\/apply\?position=moderator$/);
+		await expect(page).toHaveURL(/\/apply\/moderator$/);
 		await context.close();
 	});
 
@@ -249,7 +249,7 @@ for (const size of SIZES) {
 			.getByRole("link", { exact: true, name: "Apply for admin" })
 			.click();
 		await expect(title(page, "Admin application")).toBeVisible();
-		await expect(page).toHaveURL(/\/apply\?position=admin$/);
+		await expect(page).toHaveURL(/\/apply\/admin$/);
 		const list = page.getByRole("region", {
 			exact: true,
 			name: "You meet every admin requirement",

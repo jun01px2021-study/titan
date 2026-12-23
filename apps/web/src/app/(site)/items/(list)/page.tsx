@@ -9,9 +9,9 @@ import {
 	catalogQuery,
 	parseCatalogState,
 } from "@/components/item-catalog/url-state";
-import { MarketTabs } from "@/components/market/browse/market-tabs";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { pageMetadata } from "@/lib/seo";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -53,14 +53,18 @@ export default async function ItemCatalogPage({
 			<JsonLd
 				data={breadcrumbList([{ name: "Item Catalog", path: "/items" }])}
 			/>
-			<MarketTabs />
 			<PageHeader
 				description="Every item on titan.tf, whether you own it or not: what it is, how to get it and what it is worth."
 				title="Item Catalog"
 			/>
-			<Suspense fallback={<CatalogListSkeleton />}>
-				<CatalogSection state={state} />
-			</Suspense>
+			<RememberedList
+				choices="type quality source season tradable sort"
+				name="items"
+			>
+				<Suspense fallback={<CatalogListSkeleton />}>
+					<CatalogSection state={state} />
+				</Suspense>
+			</RememberedList>
 		</PageContainer>
 	);
 }

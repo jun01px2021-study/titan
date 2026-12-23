@@ -359,13 +359,31 @@ void Say_FormatStyled(int client, const char[] original, bool teamOnly, bool spo
 	Format(out, maxlen, "\x01%s%s%s%s", state, name, divider, message);
 }
 
-/** Format and deliver one chat line of `client` (also used by chat bubbles, bubbles.sp). */
+/**
+ * Format and deliver one chat line of `client` (also used by chat bubbles, bubbles.sp).
+ * A line that mentions players waits a moment for the API to draw their names (mentions.sp).
+ */
 void Say_Broadcast(int client, const char[] original, bool teamOnly, bool spoiler)
 {
+	Mentions_Finish(client);
+	int team = teamOnly ? GetClientTeam(client) : -1;
 	char line[CHAT_MAX_FORMATTED];
 	Say_FormatStyled(client, original, teamOnly, spoiler, true, line, sizeof(line));
-	int team = GetClientTeam(client);
+	if (Mentions_Has(original))
+	{
+		char typed[CHAT_MAX_FORMATTED];
+		Say_FormatStyled(client, original, teamOnly, spoiler, false, typed, sizeof(typed));
+		if (Mentions_Ask(client, original, typed, line, team))
+		{
+			return;
+		}
+	}
+	Say_Deliver(client, original, team, line);
+}
 
+/** Print a formatted line of `client` to the players who read it: those of `team`, or everyone (-1). */
+void Say_Deliver(int client, const char[] original, int team, const char[] line)
+{
 	// Everyone gets the same line: no admin level for staff viewers either (#1308).
 	for (int target = 1; target <= MaxClients; target++)
 	{
@@ -373,7 +391,7 @@ void Say_Broadcast(int client, const char[] original, bool teamOnly, bool spoile
 		{
 			continue;
 		}
-		if (teamOnly && GetClientTeam(target) != team)
+		if (team != -1 && GetClientTeam(target) != team)
 		{
 			continue;
 		}

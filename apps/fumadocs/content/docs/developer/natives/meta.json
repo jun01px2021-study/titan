@@ -16,11 +16,14 @@
     "legends",
     "letgo",
     "modes",
+    "mvm-upgrades",
     "revives",
     "seasonal",
     "site",
+    "stafftest",
     "store",
-    "supply"
+    "supply",
+    "x1000"
   ],
   "title": "Plugin natives"
 }

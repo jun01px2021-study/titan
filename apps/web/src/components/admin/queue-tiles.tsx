@@ -7,10 +7,12 @@ import {
 	BookOpenIcon,
 	CalendarIcon,
 	CircleCheckIcon,
+	GavelIcon,
 	ImageIcon,
 	type LucideIcon,
 	MapIcon,
 	ScaleIcon,
+	SwordsIcon,
 	TicketIcon,
 } from "lucide-react";
 import type { Route } from "next";
@@ -66,12 +68,28 @@ const QUEUES: Queue[] = [
 		waiting: (n) => (n === 1 ? "request to answer" : "requests to answer"),
 	},
 	{
+		empty: "No missions to review",
+		href: "/admin/mission-submissions" as Route,
+		icon: SwordsIcon,
+		key: "missionSubmissions",
+		title: "Mission reviews",
+		waiting: (n) => (n === 1 ? "mission to review" : "missions to review"),
+	},
+	{
 		empty: "No articles to review",
 		href: "/admin/support/help",
 		icon: BookOpenIcon,
 		key: "helpArticles",
 		title: "Help articles",
 		waiting: (n) => (n === 1 ? "article to review" : "articles to review"),
+	},
+	{
+		empty: "No appeals to answer",
+		href: "/admin/ban-appeals" as Route,
+		icon: GavelIcon,
+		key: "banAppeals",
+		title: "Ban appeals",
+		waiting: (n) => (n === 1 ? "appeal to answer" : "appeals to answer"),
 	},
 	{
 		empty: "No votes waiting on you",
@@ -85,11 +103,13 @@ const QUEUES: Queue[] = [
 
 /** Layout only, never shown: two busy queues and three quiet ones. */
 const SAMPLE_QUEUES: StaffQueues = {
+	banAppeals: 0,
 	banReviews: 0,
 	events: 0,
 	gallerySubmissions: null,
 	helpArticles: 0,
 	mapRequests: 4,
+	missionSubmissions: 0,
 	tickets: 12,
 };
 

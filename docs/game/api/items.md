@@ -278,6 +278,67 @@ Result:
 }
 ```
 
+### `items.head.keep`
+
+A player walked over the head a destroyed MvM robot left on the ground (titan-mvm): add it to their Titan inventory as a real copy. The definition is the StoreItem of `weaponKey` `head:<size>:<classType>` or `head:buster` (type `Robot Head`, created on first keep), and the found-items inbox shows the copy once. Returns the new inventory row and the name and rarity for the chat line.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | player | 1 | 6/min per player | 400 d | titan-mvm |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classType": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9
+    },
+    "size": {
+      "type": "string",
+      "enum": [
+        "robot",
+        "giant",
+        "boss",
+        "buster"
+      ]
+    }
+  },
+  "required": [
+    "classType",
+    "size"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "inventoryId": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "quality": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "inventoryId",
+    "name",
+    "quality"
+  ]
+}
+```
+
 ### `items.loadout.reroll`
 
 Re-roll every random-from-favourites slot of a preset (default: active) with the fair RNG and persist the choices in `GameLoadoutRoll`. Emitted by `titan-items` once per connection (legacy roll on connect) and by `!refresh`.
@@ -655,9 +716,120 @@ Payload:
       "minimum": 0,
       "maximum": 65535
     },
+    "durability": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
     "entityClass": {
       "type": "string",
       "pattern": "^(tf_weapon_[a-z0-9_]{1,48}|saxxy)$"
+    },
+    "from": {
+      "type": "object",
+      "properties": {
+        "carrier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "map": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "mission": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "wave": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999
+        }
+      },
+      "required": [
+        "map"
+      ]
+    },
+    "maxDurability": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "rarity": {
+      "type": "string",
+      "enum": [
+        "Common",
+        "Uncommon",
+        "Rare",
+        "Epic",
+        "Legendary",
+        "Mythic",
+        "Holy",
+        "Divine",
+        "Grand",
+        "Sacred",
+        "Exotic",
+        "Corrupted",
+        "Lost",
+        "Titanium"
+      ]
+    },
+    "robot": {
+      "type": "object",
+      "properties": {
+        "attrs": {
+          "maxItems": 32,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65535
+              },
+              "value": {
+                "type": "number",
+                "minimum": -1000000,
+                "maximum": 1000000
+              }
+            },
+            "required": [
+              "id",
+              "value"
+            ]
+          }
+        },
+        "health": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "attrs",
+        "health",
+        "model",
+        "scale"
+      ]
+    },
+    "scale": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 3
     },
     "slot": {
       "type": "integer",
@@ -670,6 +842,14 @@ Payload:
         "robot",
         "giant",
         "legend"
+      ]
+    },
+    "tier": {
+      "type": "string",
+      "enum": [
+        "base",
+        "mythic",
+        "exotic"
       ]
     },
     "title": {
@@ -711,6 +891,64 @@ Result:
     "inventoryId",
     "name",
     "quality"
+  ]
+}
+```
+
+### `items.weapon.wear`
+
+The wear of a kept robot or giant weapon (#1599), one report per copy at wave end, drop, death, class change and leaving. The copy's durability only goes down: a repeated, late or higher report changes nothing and answers with the current number. `broken` is valid only with durability 0 and removes the copy, once; durability 0 without it is stored as 1. A copy the player no longer has is answered with durability 0, nothing changed.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | player | 1 | 60/min per player | 400 d | titan-robotweapons |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "broken": {
+      "type": "boolean"
+    },
+    "durability": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "inventoryId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "broken",
+    "durability",
+    "inventoryId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "destroyed": {
+      "type": "boolean"
+    },
+    "durability": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "destroyed",
+    "durability"
   ]
 }
 ```

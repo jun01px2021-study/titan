@@ -63,7 +63,8 @@ function CommandForm({ id }: { id: string }) {
 					value={command}
 				/>
 				<Button
-					disabled={!command.trim() || problem !== null || send.isPending}
+					busy={send.isPending}
+					disabled={!command.trim() || problem !== null}
 					type="submit"
 				>
 					{send.isPending ? <Spinner /> : <SendIcon data-icon="inline-start" />}

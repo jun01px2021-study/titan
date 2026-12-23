@@ -258,7 +258,6 @@ export function SubmitStep({
 							<DrawnPicture
 								handle={drawn}
 								hasSound={hasSound}
-								itemName={itemName}
 								kind={kind}
 								sound={sound}
 								state={state}
@@ -308,7 +307,7 @@ export function SubmitStep({
 						`${STAGE_LABEL[stage]}…`
 					)}
 				</p>
-				<Button disabled={pending} type="submit">
+				<Button busy={pending} type="submit">
 					Submit <CurrencyAmount amount={GEMS_REQUIRED} currency="gems" /> /{" "}
 					<CurrencyAmount amount={gems} currency="gems" />
 				</Button>

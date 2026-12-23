@@ -64,7 +64,7 @@
 	}
 
 	.item-tip {
-		--tip-bg: rgb(36 32 28 / 0.97);
+		--tip-bg: rgb(36 32 28);
 		--tip-text: #ebe2ca;
 		--tip-muted: #a49a8a;
 		padding: 12px 14px 14px;

@@ -204,11 +204,11 @@ export function PaintPicker({
 		mutationFn: (row: InventoryRow) =>
 			applyPaint(row.id, can.id, custom ? spec : undefined),
 		onError: toastError,
-		onSuccess: async (_, row) => {
+		onSuccess: (_, row) => {
 			toast.success(`${shownWords(row.name)} is painted ${name}.`);
 			onOpenChange(false);
 			onDone?.();
-			await invalidate();
+			invalidate();
 		},
 	});
 
@@ -268,7 +268,8 @@ export function PaintPicker({
 						Cancel
 					</Button>
 					<Button
-						disabled={!(target && spec) || paint.isPending}
+						busy={paint.isPending}
+						disabled={!(target && spec)}
 						onClick={() => (target ? paint.mutate(target) : undefined)}
 					>
 						<PaintbrushIcon />

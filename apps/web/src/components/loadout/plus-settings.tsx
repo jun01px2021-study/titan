@@ -22,7 +22,7 @@ import { PlusProfileCard } from "./plus-profile-card";
  * perks tab and in the Loadout's Site part; one component, one set of data.
  */
 export function PlusSettings({
-	returnTo = "/loadout?tab=site",
+	returnTo = "/loadout/site",
 }: {
 	/** Where the Discord link comes back to. */
 	returnTo?: string;

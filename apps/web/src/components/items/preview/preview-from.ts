@@ -6,7 +6,7 @@ import type { ItemPaint } from "@hype/contracts/item-paint";
 import type { MarketItem } from "@hype/contracts/market";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 
-import type { PreviewItem } from "./preview-data";
+import type { ShownItem } from "./preview-data";
 
 /** An item definition, or an inventory copy (with its level, count, paint and effect). */
 export const fromItemDef = (
@@ -17,7 +17,8 @@ export const fromItemDef = (
 		paint?: ItemPaint | null;
 		unusual?: UnusualEffectView | null;
 	}
-): PreviewItem => ({
+): ShownItem => ({
+	colouredName: item.colouredName,
 	count: item.count ?? null,
 	description: item.description,
 	function: item.function,
@@ -41,12 +42,16 @@ export const fromItemDef = (
  * other sounds) come from the catalog.
  */
 export const fromMarketItem = (
-	item: Pick<MarketItem, "id" | "name" | "quality" | "image" | "type"> & {
+	item: Pick<
+		MarketItem,
+		"colouredName" | "id" | "name" | "quality" | "image" | "type"
+	> & {
 		description?: string | null;
 		effect?: string | null;
 		unusual?: UnusualEffectView | null;
 	}
-): PreviewItem => ({
+): ShownItem => ({
+	colouredName: item.colouredName,
 	description: item.description ?? undefined,
 	function: item.effect ?? undefined,
 	image: item.image,
@@ -59,6 +64,7 @@ export const fromMarketItem = (
 
 /** Just what a place knows: name, quality, picture and maybe the definition id. */
 export const fromBasic = (item: {
+	colouredName?: string;
 	id?: string | null;
 	itemId?: string | null;
 	image?: string | null;
@@ -67,7 +73,8 @@ export const fromBasic = (item: {
 	type?: string | null;
 	/** Public function of a text item. */
 	effect?: string | null;
-}): PreviewItem => ({
+}): ShownItem => ({
+	colouredName: item.colouredName,
 	function: item.effect ?? undefined,
 	image: item.image ?? null,
 	itemId: item.itemId ?? item.id ?? null,

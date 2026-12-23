@@ -67,7 +67,7 @@ export interface ItemEnd {
 	/** `revoked`: the site took back what a role or a result gave (titles, #945). */
 	event: "used" | "destroyed" | "revoked";
 	ref?: ItemRef;
-	/** `opened`, `applied`, `collection`, `craft`, `in-game`, `shop-sell`, `deleted`, `refund`, `tickets`. */
+	/** `opened`, `applied`, `collection`, `craft`, `in-game`, `shop-sell`, `deleted`, `refund`, `tickets`, `worn-out`. */
 	via: string;
 }
 
@@ -112,6 +112,11 @@ const oid = (id: Id): ObjectId =>
  * leaves its numbers unused: a serial is never handed out twice. The first
  * call of a process makes sure the counter exists at its legacy baseline
  * (./item-counter.ts), so the numbering continues the old site's item ids.
+ *
+ * The bump does not wait for the disk itself (#1467, up to 1.7 s for every
+ * chest): the items that carry the numbers are saved after it, and the
+ * database never keeps a later write without the earlier ones. A crash that
+ * loses the bump has lost those items too.
  */
 export async function reserveSerials(count: number): Promise<number[]> {
 	if (count <= 0) {
@@ -122,7 +127,12 @@ export async function reserveSerials(count: number): Promise<number[]> {
 		findOneAndUpdate: (
 			filter: { _id: string },
 			update: { $inc: { seq: number } },
-			options: { returnDocument: "after"; session: undefined; upsert: true }
+			options: {
+				returnDocument: "after";
+				session: undefined;
+				upsert: true;
+				writeConcern: { j: false; w: 1 };
+			}
 		) => Promise<unknown>;
 	};
 	// `session: undefined` is explicit: it keeps the call out of an ambient
@@ -131,7 +141,12 @@ export async function reserveSerials(count: number): Promise<number[]> {
 		counters.findOneAndUpdate(
 			{ _id: ITEM_SERIAL_COUNTER },
 			{ $inc: { seq: count } },
-			{ returnDocument: "after", session: undefined, upsert: true }
+			{
+				returnDocument: "after",
+				session: undefined,
+				upsert: true,
+				writeConcern: { j: false, w: 1 },
+			}
 		);
 	let result: unknown;
 	try {

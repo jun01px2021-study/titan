@@ -1,11 +1,14 @@
 // Response shapes of /api/commerce/* (see apps/server/src/routes/commerce/*).
 // Request/response contracts shared with native live in @hype/contracts/commerce.
+import type { ItemNumbers } from "@hype/contracts/item-sales";
 import type { PageResult } from "@hype/contracts/pagination";
 
 export type { PurchaseResult } from "@hype/contracts/commerce";
 export type Paged<T> = PageResult<T>;
 
 export interface ShopItem {
+	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
+	colouredName?: string;
 	description: string;
 	/** A text item's `#RRGGBB|text` (item-effects), null for other items. */
 	effect?: string | null;
@@ -25,6 +28,8 @@ export interface ShopItem {
 	/** Discount fraction 0..1. */
 	sale: number;
 	salePrice: number;
+	/** Copies sold in the last 7 days, only on items that sell well (#1631). */
+	soldThisWeek?: number;
 	type: string;
 	/** Shared text of the item's type (one per type, not per item). */
 	typeExplanation?: string | null;
@@ -41,6 +46,8 @@ export interface ShopVariant {
 }
 
 export interface ShopItemDetail extends ShopItem {
+	/** Sold, in circulation and owned by how many (#1631). */
+	numbers?: ItemNumbers;
 	purchasable: boolean;
 	variants?: ShopVariant[];
 }
@@ -68,6 +75,8 @@ export interface GiftShop {
 
 export interface Recipient {
 	avatar: string;
+	/** Online, and AFK in the game now (#200). */
+	away?: boolean;
 	id: string;
 	name: string;
 	/** On the site in the last 10 minutes or in game now (#1056). */
@@ -127,7 +136,18 @@ export interface MonthlyGoal {
 	targetCents: number;
 }
 
+/** The Titan+ price by card, as set on the Polar product. */
+export interface CardPlan {
+	amountCents: number;
+	currency: string;
+	/** "month", "year", … */
+	interval: string;
+	intervalCount: number;
+}
+
 export interface PlusPage {
+	/** Null while card payments are off or the price could not be read. */
+	cardPlan: CardPlan | null;
 	checkoutAvailable: boolean;
 	/** Null while the real server cost is unknown: the goal card is hidden. */
 	goal: MonthlyGoal | null;
@@ -231,6 +251,14 @@ export interface RedeemHistoryItem {
 	reward: string;
 }
 
+export interface BillingSubscription {
+	/** Cancelled: it ends with the paid period. */
+	cancelAtPeriodEnd: boolean;
+	currentPeriodEnd: string | null;
+	/** Polar's word: "active", "past_due", … */
+	status: string;
+}
+
 export interface BillingHistory {
 	donations: {
 		amountCents: number;
@@ -257,4 +285,6 @@ export interface BillingHistory {
 		slug: string;
 		status: string;
 	}[];
+	/** The Titan+ card subscription that still runs, or null. */
+	subscription: BillingSubscription | null;
 }

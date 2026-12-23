@@ -4,8 +4,10 @@
 // with the step's reward, the set bonus and the notice every challenge has.
 // Each player is paid once: a goal done before, in a pack or in the old
 // checklist (`GameMvmChallenge`), pays nothing. Finishing the fifth Adventure
-// mission also completes the 30 Waves `all_adventures` milestone. The round
-// result is never touched.
+// mission also completes the 30 Waves `all_adventures` milestone. A player who
+// took the mission's contract off the Market gets the goal counted there too,
+// every time they do it (#1627, ./mvm-contracts.ts). The round result is never
+// touched.
 import {
 	ChallengeModel,
 	ChallengeSetModel,
@@ -22,6 +24,7 @@ import {
 } from "../challenges-contracts/challenges";
 import type { EventCtx } from "../core/registry";
 import { type Player, playerBySteamId, unique } from "./common";
+import { countContractStep } from "./mvm-contracts";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -190,10 +193,14 @@ export async function applyMvmChallengeComplete(
 					pack: "wave30",
 				})
 			: null;
-	for (const steamId of step ? unique(p.players) : []) {
+	for (const steamId of unique(p.players)) {
 		// biome-ignore lint/performance/noAwaitInLoops: grants are ordered inside one transaction
 		const player = await playerBySteamId(ctx, steamId);
-		if (step && (await completeStep(ctx, player, step))) {
+		await countContractStep(ctx, player, mvmStepKey(goal));
+		if (!step) {
+			continue;
+		}
+		if (await completeStep(ctx, player, step)) {
 			first.push(steamId);
 		}
 		if (milestone && (await finishedAllAdventures(ctx, player))) {

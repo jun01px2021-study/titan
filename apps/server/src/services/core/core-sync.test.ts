@@ -17,6 +17,7 @@ import {
 } from "@hype/db";
 
 import { pruneDeviceSessions } from "../../jobs/pkg-core";
+import { clearCache } from "../stats/cache";
 import { toMeProfileDto, toNotificationDto } from "./dto";
 import {
 	expandLegacyTokens,
@@ -159,7 +160,7 @@ describe("legacy tokens", () => {
 });
 
 describe("global search sections", () => {
-	test("returns Players, Items, Activity and Forum hits in legacy order", async () => {
+	test("finds players, items, posts and threads, the best match first", async () => {
 		const author = new ObjectId();
 		await ProfileModel.create({
 			name: "Zebrafan",
@@ -194,16 +195,21 @@ describe("global search sections", () => {
 			title: "Zebra guide",
 			viewCount: 3,
 		});
+		// Names are read once per few minutes; another file may have read them.
+		clearCache("search:names:");
+		clearCache("items:catalog:");
 		const sections = await globalSearch("zebra");
 		const keys = sections.map((s) => s.key);
-		expect(keys.indexOf("servers")).toBeLessThan(keys.indexOf("players"));
+		// Found by its name goes before found in its text.
+		expect(keys.indexOf("items")).toBeLessThan(keys.indexOf("activity"));
 		const byKey = Object.fromEntries(sections.map((s) => [s.key, s.items]));
 		expect(byKey.players?.[0]?.title).toBe("Zebrafan");
 		expect(byKey.items?.[0]?.title).toBe("Zebra Hat");
+		expect(byKey.items?.[0]?.href).toStartWith("/items/");
 		expect(byKey.activity).toHaveLength(1);
 		expect(byKey.activity?.[0]?.description).toBe("Zebrafan");
 		expect(byKey.forum?.[0]?.title).toBe("Zebra guide");
-		expect(await globalSearch("ab")).toEqual([]);
+		expect(await globalSearch("a")).toEqual([]);
 	});
 
 	test("regex metacharacters are literal", async () => {

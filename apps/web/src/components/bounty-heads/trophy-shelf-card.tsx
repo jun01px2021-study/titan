@@ -38,6 +38,7 @@ function ShelfHead({ trophy }: { trophy: TrophyHead }) {
 					image={null}
 					preview={{
 						head,
+						itemId: null,
 						name: BOUNTY_HEAD_ITEM_TYPE,
 						quality: QUALITY,
 						serial,

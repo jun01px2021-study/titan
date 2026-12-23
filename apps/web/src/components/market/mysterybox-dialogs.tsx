@@ -237,8 +237,8 @@ export function CreateMysteryboxDialog({
 						</div>
 						<DialogFooter className="md:col-span-2">
 							<Button
+								busy={create.isPending}
 								disabled={
-									create.isPending ||
 									sealed ||
 									!name.trim() ||
 									!(Number(price) > 0) ||

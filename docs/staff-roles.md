@@ -13,6 +13,7 @@ actions.
 | Tool | Legacy | Hype | Why |
 |---|---|---|---|
 | Users: search, detail, ban, unban (lifts website **and** in-game bans), ban history | mod | mod | unchanged; unban needs a reason |
+| Strikes (on the player's admin page, `!strike` in game) | (new) | mod | only below your own role and never the owner; needs a reason; the third (a root setting) bans for good and takes a staff member's rights; staff strikes show to higher roles only; taking back someone else's strike is admin, and staff whose role covers some servers can not decide a permanent ban |
 | Sign a user out everywhere | admin | admin | needs a reason |
 | Adjust balances, Titan+ / gem / credit grants, promo codes | master | root | money; the recipient is confirmed by name first |
 | Staff roles (`/admin/staff`) | master | root | removing a role needs a reason |

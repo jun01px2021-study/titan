@@ -156,7 +156,7 @@ const MAC_FILES = {
 	"Titan Launcher.app.tar.gz.sig": "sig-tar",
 };
 
-test("a Windows release keeps the last Mac disk image and offers Macs no update", () => {
+test("a Windows release keeps the last Mac disk image, but no update that reads latest.json itself", () => {
 	const dir = stageAll("keep-mac", { "windows-x86_64": WINDOWS_FILES });
 	manifestOf(dir, { baseUrl: ORIGIN, liveFeed: LIVE });
 	const { platforms, version } = latestOf(dir);

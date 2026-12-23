@@ -3,6 +3,7 @@ import type { ScopedLeaderboard } from "@hype/contracts/stats-regions";
 import type { Metadata } from "next";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { BoardScopeBar } from "@/components/stats/board-scope-bar";
 import { CasinoTable } from "@/components/stats/leaderboard-tables";
 import {
@@ -48,8 +49,10 @@ export default async function ArcadeLeaderboardPage({ searchParams }: Props) {
 				description={`Arcade records of the top 25 players by score${where}.`}
 				title="Arcade Leaderboards"
 			/>
-			<BoardScopeBar basePath={BASE} scope={data.scope} />
-			<CasinoTable rows={data.items} where={where} />
+			<RememberedList choices="region country" name="board-arcade">
+				<BoardScopeBar basePath={BASE} scope={data.scope} />
+				<CasinoTable rows={data.items} where={where} />
+			</RememberedList>
 		</>
 	);
 }

@@ -5,10 +5,12 @@ import {
 	cartCheckoutRequestSchema,
 	giftRequestSchema,
 	itemRefSchema,
+	ownedItemsSchema,
 	purchaseResultSchema,
 	shopBuyRequestSchema,
 } from "@hype/contracts/commerce";
 import { dailySalesSchema } from "@hype/contracts/daily-sales";
+import { shopFrontSchema } from "@hype/contracts/shop-front";
 import { SITE_ITEM_KINDS } from "@hype/contracts/site-items";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -22,6 +24,7 @@ import {
 	validate,
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
+import { needsSteamSignIn } from "../../lib/in-game/session";
 import { describe, type RouteError } from "../../lib/route-meta";
 import {
 	addToCart,
@@ -39,6 +42,7 @@ import {
 import { SHOP_CATEGORIES } from "../../services/commerce/constants";
 import { redeemCoupon, redeemHistory } from "../../services/commerce/coupons";
 import { getDailySales } from "../../services/commerce/daily-sales";
+import { dayBounds, dayKey } from "../../services/commerce/daily-sales-pick";
 import {
 	rankRecipients,
 	suggestRecipients,
@@ -50,7 +54,9 @@ import {
 	buyItem,
 	buyPlusGift,
 } from "../../services/commerce/shop";
+import { getShopFront } from "../../services/commerce/shop-front";
 import { searchRecipients } from "../../services/commerce/users";
+import { myOwnedItems } from "../../services/inventory/owned-items";
 import { purchaseLimit, requestKey } from "./common";
 
 const cartLimit = rateLimit({
@@ -70,7 +76,7 @@ const purchased = (summary: string, errors?: RouteError[]) =>
 const PRICE_CHANGED: RouteError[] = [{ code: "PRICE_CHANGED", status: 409 }];
 
 export const shopRoutes = new Hono<AppEnv>()
-	/** GET /shop/items?category&kind&search&order=1..8&page&limit (load_shop_items.php). */
+	/** GET /shop/items?category&kind&search&order=1..10&page&limit (load_shop_items.php). */
 	.get(
 		"/shop/items",
 		validate(
@@ -79,7 +85,7 @@ export const shopRoutes = new Hono<AppEnv>()
 				category: z.enum(SHOP_CATEGORIES).default("Any"),
 				kind: z.enum(SITE_ITEM_KINDS).optional(),
 				limit: z.coerce.number().int().min(1).max(100).default(60),
-				order: z.coerce.number().int().min(1).max(8).default(1),
+				order: z.coerce.number().int().min(1).max(10).default(1),
 				page: z.coerce.number().int().min(1).max(10_000).default(1),
 				search: z.string().max(100).default(""),
 			})
@@ -94,6 +100,35 @@ export const shopRoutes = new Hono<AppEnv>()
 		cacheFor(c, 30);
 		return c.json(await getItemDetail(c.req.valid("param").id));
 	})
+	/** GET /shop/front: today's deals, new and popular items. */
+	.get(
+		"/shop/front",
+		describe({
+			response: shopFrontSchema,
+			summary: "The shop front page: today's deals, new and popular items",
+			tags: ["commerce"],
+		}),
+		async (c) => {
+			const front = await getShopFront();
+			const now = new Date(front.now);
+			// Never kept past the end of the day the deals are of.
+			const { endsAt } = dayBounds(dayKey(now));
+			const left = (endsAt.getTime() - now.getTime()) / 1000;
+			cacheFor(c, Math.min(30, left), { staleWhileRevalidate: 0 });
+			return c.json(front);
+		}
+	)
+	/** GET /owned: my own counts for "You own 3". It takes no player. */
+	.get(
+		"/owned",
+		describe({
+			response: ownedItemsSchema,
+			summary: "How many of each item I own",
+			tags: ["commerce"],
+		}),
+		requireUser,
+		async (c) => c.json(await myOwnedItems(currentUser(c).id))
+	)
 	/** GET /shop/daily-sales: today's deals, with the time they end. */
 	.get(
 		"/shop/daily-sales",
@@ -192,6 +227,8 @@ export const shopRoutes = new Hono<AppEnv>()
 		validate("json", cartCheckoutRequestSchema),
 		async (c) => {
 			const b = c.req.valid("json");
+			// A gift needs the normal Steam sign-in; your own cart does not (#1561).
+			needsSteamSignIn(c, Boolean(b.recipientId));
 			return c.json(
 				await checkoutCart(
 					currentUser(c).id,

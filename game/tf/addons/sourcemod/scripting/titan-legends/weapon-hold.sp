@@ -4,7 +4,8 @@
 // their own of that slot (boots, shield or backpack included, no other slot,
 // #1348), made active. They keep it until they die, change class or the round ends (on
 // Machine Attacks: the wave); a resupply locker gives their own loadout, so
-// the legend weapon comes back right after. TF2's own dropped copy of the
+// the legend weapon comes back right after. The MvM upgrades of the slot work on
+// it too (titan/mvm-upgrades, #1647). TF2's own dropped copy of the
 // weapon (a death, a feign death, a swap for a weapon on the ground) and of
 // the legend robot's weapon is removed, so there is only ever one. A swap puts
 // the legend weapon itself on the ground, and so does letting go of it
@@ -160,6 +161,8 @@ static int WeaponHold_Give(int client, const LegendWeaponItem held, LegendWeapon
 
 	TitanFound_ClearSlot(client, spec.slot);
 	EquipPlayerWeapon(client, item);
+	TitanX1000_Boost(client, item);   // #1601
+	TitanMvm_Carry(client, item);     // #1647, on top of all its own stats
 	if (HasEntProp(item, Prop_Send, "m_iPrimaryAmmoType"))
 	{
 		int type = GetEntProp(item, Prop_Send, "m_iPrimaryAmmoType");
@@ -292,6 +295,28 @@ public void WeaponHold_OnInventory(Event event, const char[] name, bool dontBroa
 	TitanHands_Forget(client);
 	TitanGiantSounds_Forget(client);
 	CreateTimer(0.2, Timer_WeaponHoldRegive, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+}
+
+/** titan-mvm refunded the player's upgrades: the weapon again, a new one without them, with no free ammo. */
+public void TitanMvm_OnUpgradesRefunded(int client)
+{
+	if (WeaponHold_IsHolder(client))
+	{
+		CreateTimer(0.2, Timer_WeaponHoldRefunded, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	}
+}
+
+public Action Timer_WeaponHoldRefunded(Handle timer, any userId)
+{
+	int client = GetClientOfUserId(userId);
+	if (WeaponHold_IsHolder(client) && IsPlayerAlive(client))
+	{
+		TitanAmmo ammo;
+		TitanAmmo_Save(client, ammo);
+		Timer_WeaponHoldRegive(null, userId);
+		TitanAmmo_Limit(client, ammo);
+	}
+	return Plugin_Stop;
 }
 
 public Action Timer_WeaponHoldRegive(Handle timer, any userId)

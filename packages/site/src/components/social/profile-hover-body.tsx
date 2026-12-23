@@ -6,16 +6,20 @@
 import { roleMarkOf } from "@hype/contracts/role-marks";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
+import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import { AdminRankBadge, adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { Num } from "@/components/core/num";
+import { isAway, presenceLabel } from "@/components/core/presence-dot";
 import { PlayerName } from "@/components/flair/player-name";
+import { ThemedCard } from "@/components/flair/theme-scope";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLevels } from "@/components/progression/player-levels";
 import { SeasonRankBadgesLazy } from "@/components/seasons/season-rank-badges-lazy";
+import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { ContributorBadge } from "./contributor-badge";
 import {
@@ -59,11 +63,23 @@ function plainBio(markdown: string): string {
 		.trim();
 }
 
-function presenceText(presence: Presence): string | null {
-	if (presence.state === "playing") {
-		return presence.server ? `Playing on ${presence.server}` : "Playing now";
+/** Where they are now; nothing while they are offline. */
+function PresenceLine({ presence }: { presence: Presence }) {
+	if (presence.state === "offline") {
+		return null;
 	}
-	return presence.state === "online" ? "Online now" : null;
+	return (
+		<p
+			className={cn(
+				"mt-1 text-xs",
+				isAway(presence)
+					? "text-amber-600 dark:text-amber-400"
+					: "text-emerald-600 dark:text-emerald-400"
+			)}
+		>
+			{presence.state === "online" ? "Online now" : presenceLabel(presence)}
+		</p>
+	);
 }
 
 function Identity({
@@ -135,6 +151,7 @@ function Loading() {
 
 export function ProfileHoverBody({ steamId }: { steamId: string }) {
 	const query = useProfileView(steamId);
+	const me = useMe().data;
 	const href = `/u/${steamId}` as Route;
 	if (query.isError) {
 		return (
@@ -152,18 +169,27 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 	const status = view
 		? view.statusText.trim() || plainBio(view.bio.markdown)
 		: "";
-	const presence = view ? presenceText(view.presence) : null;
 	const adminBadge = adminBadgeOf(data);
 	const contributorLevel = contributorLevelOf(view);
 	const donorLevel = donorLevelOf(view);
 	const roleLevels = roleLevelsOf(view);
 	return (
-		<div className="text-sm">
+		<ThemedCard
+			className="text-sm"
+			flair={user.flair}
+			own={me?.user.steamId === steamId}
+			steamId={steamId}
+		>
 			<div className="flex items-start justify-between gap-3">
 				<Link aria-label={user.name} href={href} prefetch={false}>
 					<PlayerPicture
 						className="size-14"
-						player={{ avatar: user.avatar, name: user.name, steamId }}
+						player={{
+							avatar: user.avatar,
+							flair: user.flair,
+							name: user.name,
+							steamId,
+						}}
 					/>
 				</Link>
 				<FollowButton steamId={steamId} />
@@ -171,11 +197,7 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 			<div className="mt-2.5">
 				<Identity contributor={view?.contributor} user={user} />
 			</div>
-			{presence ? (
-				<p className="mt-1 text-emerald-600 text-xs dark:text-emerald-400">
-					{presence}
-				</p>
-			) : null}
+			{view ? <PresenceLine presence={view.presence} /> : null}
 			{status ? <p className="mt-2 line-clamp-2">{status}</p> : null}
 			{view ? null : (
 				<p className="mt-2 text-muted-foreground text-xs">
@@ -232,6 +254,6 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 			>
 				View profile
 			</Button>
-		</div>
+		</ThemedCard>
 	);
 }

@@ -20,9 +20,11 @@ import { ambientSession, withTransaction } from "@hype/db/lib/tx";
 import { LIMITS } from "@hype/game-contract";
 
 import type { App } from "../../../app";
+import { hitMongo } from "../../../lib/rate-limit";
 import { faults, registerTestEvents } from "../testing/fixtures";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
+import { bumpMinuteCount } from "./rate-windows";
 import { runEventTransaction } from "./tx";
 
 const A = "76561198000004321";
@@ -60,6 +62,17 @@ describe("ambient transaction", () => {
 		});
 		expect(value).toEqual({ nested: true, same: true });
 		expect(ambientSession()).toBeNull();
+	});
+
+	test("counters of a rate limit can be written in it and outside it", async () => {
+		const key = `test.ambient.${crypto.randomUUID()}`;
+		const at = new Date();
+		const hit = async () => [
+			(await hitMongo(key, 60_000)).count,
+			await bumpMinuteCount(key, at),
+		];
+		expect((await runEventTransaction(hit)).value).toEqual([1, 1]);
+		expect(await hit()).toEqual([2, 2]);
 	});
 });
 

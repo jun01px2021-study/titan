@@ -30,17 +30,13 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { logEvent } from "../../lib/request-log";
+import { sharePurchase } from "../social/moment-events-site";
 import { createCoupon, generateGiftCode } from "./coupons";
 import { CommerceError } from "./errors";
 import { alertPaidTf2Order, markTf2OrderPaid } from "./exchange-tf2";
 import { getStoreItem } from "./items";
 import { grantPaid } from "./paid-items";
-import {
-	broadcastPlusContribution,
-	extendPlus,
-	hasHadPlus,
-	notifyPlusRenewed,
-} from "./plus";
+import { extendPlus, hasHadPlus, notifyPlusRenewed } from "./plus";
 import { emailOrderReceipt } from "./polar-receipt";
 import { handleOrderRefunded } from "./polar-refund";
 import { applySubscriptionEvent } from "./polar-subscription";
@@ -225,15 +221,6 @@ export async function grantPlusPurchase(
 		{ session }
 	);
 	await notifyPlusRenewed(profile.userId, until, session);
-	await broadcastPlusContribution(
-		{
-			amountCents: grant.amountCents,
-			currency: grant.currency,
-			months: Math.round(grantedMs / PLUS_MONTH_MS),
-			name: profile.name ?? "",
-		},
-		session
-	);
 	await ActivityModel.create(
 		[
 			{
@@ -406,6 +393,9 @@ export async function handleOrderPaid(
 			},
 			{ session }
 		);
+		if (result.status === "fulfilled" && userId) {
+			await sharePurchase(userId, order, slug, { session });
+		}
 		return result.status === "fulfilled" && result.fulfilment;
 	});
 	emailOrderReceipt(order, fulfilled ? userId : null);

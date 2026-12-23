@@ -1,0 +1,204 @@
+{
+  "waveSpawn": {
+    "StartWaveMessage": "text* | messages | Wave start message | Chat text shown when the wave starts |  | announce chat",
+    "FirstSpawnMessage": "text* | messages | First spawn message | Chat text shown when this group first spawns |  | announce chat",
+    "LastSpawnMessage": "text* | messages | Last spawn message | Chat text shown when the last enemy of the group spawns |  | announce chat",
+    "DoneMessage": "text* | messages | Group done message | Chat text shown when the group is all dead |  | announce chat",
+    "HideIcon": "flag | spawn | Hide from wave bar | No icon for this group and it is not counted | 0 | hud invisible",
+    "StartDisabled": "flag | spawn | Start paused | Group waits to be enabled, any value pauses it |  | pause hold",
+    "PointTemplate": "block:pointTemplateSpawner | spawn | Spawn template | Spawns a point template as a wave enemy |  | prop custom enemy",
+    "HalloweenBoss": "block:halloweenBossSpawner | boss | Halloween boss | Spawns a Halloween boss or skeleton as an enemy |  | hhh monoculus skeleton",
+    "BotNPC": "block:botNpcSpawner | spawn | Bot NPC | Spawns a computer character that uses no player slot |  | npc entity enemy"
+  },
+  "tank": {
+    "Scale": "number | tank | Tank size | Makes the tank bigger or smaller | 1 | scale resize",
+    "Model": "block:tankModel | look | Tank models | Changes the models used by the tank |  | appearance mesh",
+    "ClassIcon": "icon | tank | Wave bar icon | Picture shown for the tank at the top of the screen | tank | hud image",
+    "IsMiniBoss": "flag0 | tank | Counts as giant | Shows the tank as a giant on the wave bar | 1 | hud flashing",
+    "IsCrit": "flag | tank | Crit icon | Shows the wave bar icon with a crit border | 0 | hud highlight",
+    "MaxTurnRate": "number | movement | Turning speed | How quickly the tank can turn |  | rotate corner",
+    "Gravity": "number | movement | Gravity | Changes how strongly the tank is pulled down |  | fall weight",
+    "TeamNum": "number | tank | Team | 2 is red, 3 is blue, -1 keeps the normal team | -1 | side owner",
+    "OffsetZ": "number | movement | Height offset | Raises or lowers the tank on its track | 0 | vertical float",
+    "RotatePitch": "flag0 | movement | Tilt on slopes | The tank tips up and down with the track | 1 | pitch angle",
+    "Immobile": "flag | movement | Does not move | The tank stays where it spawned | 0 | still stationary",
+    "Template": "template | template | Tank template | Copies settings from a named template |  | preset inherit",
+    "SpawnTemplate": "block:spawnTemplate* | template | Attach template | Attaches a point template to the tank |  | prop extra",
+    "DestroyTemplate": "block:spawnTemplate* | death | Death template | Spawns a point template when the tank is destroyed |  | explode after",
+    "DisableSmokestack": "flag | look | No smoke | Removes the smoke coming out of the tank | 0 | chimney exhaust",
+    "ForceRomeVision": "flag | look | Roman look | The tank uses its Romevision models for everyone | 0 | halloween armour",
+    "DisableChildModels": "flag | look | No attached models | Hides the tracks, bomb and other extra parts | 0 | hide parts",
+    "DisableTracks": "flag | look | No treads | Hides the tank tracks | 0 | hide wheels",
+    "DisableBomb": "flag | look | No bomb | Hides the bomb on the tank | 0 | hide hatch",
+    "ReplaceModelCollisions": "flag | rules | Model hitbox | Uses the shape of the new model for hits and blocking | 0 | collision custom",
+    "CritImmune": "flag | rules | Crit immune | Critical hits do no extra damage to the tank | 0 | resist damage",
+    "TriggerDestroyBuildingFix": "flag | rules | Building crush fix | Helps the tank destroy buildings caught by map triggers | 0 | sentry trigger",
+    "NoCrushDamage": "flag | rules | No crush damage | Running into the tank does not hurt players | 0 | run over",
+    "SolidToBrushes": "flag | rules | Solid to walls | The tank collides with solid map blocks and doors | 0 | collision door",
+    "NoScreenShake": "flag | look | No screen shake | Stops the screen shaking near the tank | 0 | camera rumble",
+    "PingSound": "sound | sound | Ping sound | Replaces the repeating beep of the tank |  | radar audio",
+    "StartSound": "sound | sound | Start sound | Plays when the tank appears |  | spawn audio",
+    "DeploySound": "sound | sound | Deploy sound | Plays when the tank drops its bomb |  | hatch audio",
+    "EngineLoopSound": "sound | sound | Engine sound | Replaces the looping engine noise |  | motor audio"
+  },
+  "squad": {
+    "NoWaitForFormation": "flag | movement | Leader does not wait | The squad leader moves on without waiting for members | 0 | formation group",
+    "NoFormation": "flag | movement | No formation | Members do not keep a tight formation | 0 | loose group",
+    "NextSpawnerClone": "number* | spawn | Repeat next entry | The next entry is used this many times in total |  | copy duplicate",
+    "PointTemplate": "block:pointTemplateSpawner | spawn | Spawn template | Spawns a point template as a wave enemy |  | prop custom enemy",
+    "HalloweenBoss": "block:halloweenBossSpawner | boss | Halloween boss | Spawns a Halloween boss or skeleton as an enemy |  | hhh monoculus skeleton",
+    "BotNPC": "block:botNpcSpawner | spawn | Bot NPC | Spawns a computer character that uses no player slot |  | npc entity enemy"
+  },
+  "randomChoice": {
+    "Shuffle": "flag | spawn | Shuffle order | Entries are picked in a shuffled order, any value turns it on |  | random mix",
+    "NextSpawnerClone": "number* | spawn | Repeat next entry | The next entry is used this many times in total |  | copy duplicate weight",
+    "PointTemplate": "block:pointTemplateSpawner | spawn | Spawn template | Spawns a point template as a wave enemy |  | prop custom enemy",
+    "HalloweenBoss": "block:halloweenBossSpawner | boss | Halloween boss | Spawns a Halloween boss or skeleton as an enemy |  | hhh monoculus skeleton",
+    "BotNPC": "block:botNpcSpawner | spawn | Bot NPC | Spawns a computer character that uses no player slot |  | npc entity enemy"
+  },
+  "pointTemplate": {
+    "OnSpawnOutput": "output* | script | On spawn | Fires a map input when the template appears |  | trigger start",
+    "OnParentKilledOutput": "output* | script | On owner death | Fires a map input when the player or robot holding it dies |  | trigger parent killed",
+    "OnAllKilledOutput": "output* | script | On all destroyed | Fires a map input when every part of the template is gone |  | trigger destroyed",
+    "NoFixup": "flag | template | Keep names unchanged | Object names are not made unique for each copy | 0 | rename suffix",
+    "KeepAlive": "flag | template | Keep after death | The template stays when its owner dies | 0 | persist parent",
+    "RemoveIfKilled": "entity | template | Remove all with | When this named object is removed, the whole template goes too |  | destroy linked",
+    "*": "block:templateEntity* | template | Object | A map object in this template, named by its type |  | entity prop particle"
+  },
+  "templateEntity": {
+    "classname": "text | template | Entity type | Kind of object to create when the child name is not the type |  | class prop",
+    "targetname": "text | template | Object name | Name other objects use to send inputs to it |  | target id",
+    "parentname": "entity | template | Attached to | Object this one moves with |  | parent follow",
+    "origin": "vector | template | Position | Where the object sits |  | location place",
+    "connections": "raw | script | Map outputs | Output lines copied from a map file |  | inputs outputs",
+    "solid": "raw | template | Brush shape | Brush sides copied from a map file, used to size a trigger |  | hitbox bounds",
+    "*": "text* | template | Object setting | Any other setting of this map object |  | keyvalue property"
+  },
+  "spellBookRoll": {
+    "Fireball": "number:1..* | halloween | Fireball | Charges given when this spell is rolled |  | spell spellbook magic",
+    "Ball O' Bats": "number:1..* | halloween | Ball o' bats | Charges given when this spell is rolled |  | spell spellbook magic",
+    "Healing Aura": "number:1..* | halloween | Healing aura | Charges given when this spell is rolled |  | spell spellbook magic",
+    "Pumpkin MIRV": "number:1..* | halloween | Pumpkin mirv | Charges given when this spell is rolled |  | spell spellbook magic",
+    "Superjump": "number:1..* | halloween | Superjump | Charges given when this spell is rolled |  | spell spellbook magic",
+    "Invisibility": "number:1..* | halloween | Invisibility | Charges given when this spell is rolled |  | spell spellbook magic",
+    "Teleport": "number:1..* | halloween | Teleport | Charges given when this spell is rolled |  | spell spellbook magic",
+    "Tesla Bolt": "number:1..* | halloween | Tesla bolt | Charges given when this spell is rolled |  | spell spellbook magic",
+    "Minify": "number:1..* | halloween | Minify | Charges given when this spell is rolled |  | spell spellbook magic",
+    "Meteor Shower": "number:1..* | halloween | Meteor shower | Charges given when this spell is rolled |  | spell spellbook magic",
+    "Summon Monoculus": "number:1..* | halloween | Summon monoculus | Charges given when this spell is rolled |  | spell spellbook magic",
+    "Summon Skeletons": "number:1..* | halloween | Summon skeletons | Charges given when this spell is rolled |  | spell spellbook magic"
+  },
+  "pointTemplates": {
+    "*": "block:pointTemplate* | template | Point template | A group of map objects under a name you choose |  | prop entity custom"
+  },
+  "path": {
+    "Node": "block:pathNode* | movement | Path point | One stop on the route, in order |  | waypoint patrol",
+    "PursueRange": "number | movement | Chase distance | How far the robot may leave the route to chase | 400 | leash follow",
+    "NodeReachRange": "number | movement | Arrival distance | How close counts as reaching a point | 100 | radius reach",
+    "Track": "entity | movement | Follow track | Follows a map track instead of the points |  | rail path",
+    "TrackFinishOutput": "output* | script | Track end trigger | Fires a map command when the track ends |  | event entity",
+    "TrackFireOnPassOutput": "flag0 | script | Fire track triggers | Track points fire their own outputs when passed | 1 | pass event",
+    "TeleportToTrack": "flag | movement | Jump to track | The robot is teleported onto the track start | 0 | warp rail"
+  },
+  "pathNode": {
+    "Target": "text | movement | Point location | Position as x y z or an entity name |  | destination spot",
+    "AimTarget": "text | senses | Look at | Position or entity to watch from this point |  | face aim",
+    "Wait": "number | movement | Wait here | Seconds to stay at this point | -1 | pause delay",
+    "Output": "output* | script | Arrival trigger | Fires a map command on arrival |  | event entity",
+    "Next": "text* | movement | Next point | Name of a point to go to after this one |  | branch route",
+    "Name": "text | other | Point name | Label other points use to link here |  | id node"
+  },
+  "tankModel": {
+    "Default": "model | look | Healthy model | Model used when the tank is undamaged |  | full body",
+    "Damage1": "model | look | Light damage model | Model after the first bit of damage |  | hurt stage",
+    "Damage2": "model | look | Medium damage model | Model at medium damage |  | hurt stage",
+    "Damage3": "model | look | Heavy damage model | Model when nearly destroyed |  | hurt stage",
+    "Destruction": "model | look | Death model | Model of the tank blowing up |  | explode wreck",
+    "Bomb": "model | look | Bomb model | Model of the bomb on the tank |  | hatch payload",
+    "LeftTrack": "model | look | Left track model | Model of the left tread |  | wheels side",
+    "RightTrack": "model | look | Right track model | Model of the right tread |  | wheels side"
+  },
+  "soundLoop": {
+    "SoundFile": "sound | sound | Sound file | Music played once through without restarting, other lines give name and length |  | song loop"
+  },
+  "sentryGun": {
+    "HintName": "entity | spawn | Sentry spot | Map sentry hint where it is built, unless Position is used |  | nest location",
+    "Position": "block:sentryPosition | spawn | Exact position | Places the sentry at coordinates |  | location xyz",
+    "TeamNum": "choice:2=Red,3=Blue | spawn | Team | Which side owns the sentry | 3 | owner side",
+    "Delay": "number | spawn | Appears after | Seconds into the wave before it is built | 0 | wait later",
+    "Level": "number:1..3 | spawn | Sentry level | Upgrade level of the sentry | 0 | upgrade tier",
+    "IsMini": "flag | spawn | Mini sentry | Makes it a mini sentry | 0 | small gunslinger",
+    "Health": "number | spawn | Health | Hit points, -1 keeps the normal amount | -1 | hp hitpoints",
+    "Bodygroup": "number | look | Body part | Picks a model variant | 0 | bodygroup mesh",
+    "Skin": "number | look | Skin number | Picks which skin it wears | 0 | colour texture"
+  },
+  "sentryPosition": {
+    "X": "number | spawn | X position | East to west coordinate |  | location coordinate",
+    "Y": "number | spawn | Y position | North to south coordinate |  | location coordinate",
+    "Z": "number | spawn | Z position | Height coordinate |  | location height",
+    "Pitch": "number | spawn | Pitch | Tilt up or down |  | angle rotation",
+    "Yaw": "number | spawn | Yaw | Direction it faces |  | angle rotation",
+    "Roll": "number | spawn | Roll | Sideways tilt |  | angle rotation"
+  },
+  "waveHalloweenBoss": {
+    "BossType": "choice:HHH,MONOCULUS,Merasmus | boss | Boss kind | Which boss appears, required |  | horseman eyeball wizard",
+    "TeamNum": "number | boss | Team | 5 is neutral, Monoculus may also be 2 or 3 | 5 | side owner",
+    "Health": "number | boss | Health | Hit points, -1 keeps the normal amount | -1 | hp hitpoints",
+    "Delay": "number | boss | Appears after | Seconds into the wave before it spawns | 0 | wait later",
+    "Lifetime": "number | boss | Leaves after | Seconds before the boss goes away |  | duration despawn",
+    "Position": "block:bossPosition | boss | Spawn position | Where the boss appears |  | location xyz"
+  },
+  "bossPosition": {
+    "X": "number | boss | X position | East to west coordinate |  | location coordinate",
+    "Y": "number | boss | Y position | North to south coordinate |  | location coordinate",
+    "Z": "number | boss | Z position | Height coordinate |  | location height"
+  },
+  "pointTemplateSpawner": {
+    "Name": "pointTemplate | template | Template name | Which point template to spawn |  | prop enemy",
+    "Origin": "vector | template | Position offset | Moves it from the spawn point |  | location move",
+    "Angles": "angles | template | Rotation | Direction the template faces |  | turn orientation",
+    "Bone": "text | template | Attach point | Bone or attachment it follows |  | parent body",
+    "Params": "pairs:name/value | template | Template values | Values passed into the template |  | variables settings",
+    "IsMiniBoss": "flag | spawn | Giant icon | Shows as a giant on the wave bar | 0 | hud flashing",
+    "IsCrit": "flag | spawn | Crit icon | Shows the wave bar icon with a crit border | 0 | hud highlight",
+    "SpawnAtEntity": "entity | spawn | Spawn at entity | Appears where this map entity is |  | location place",
+    "Where": "entity | spawn | Spawn where | Another way to write SpawnAtEntity |  | location place",
+    "ClassIcon": "icon | spawn | Wave bar icon | Picture shown for this enemy |  | hud image",
+    "SpawnCurrencyPack": "entity | money | Money dropper | Money drops when this named entity dies |  | cash reward",
+    "SpreadRadius": "vector | spawn | Spawn scatter | Random spread around the spawn point |  | random area",
+    "StickToGround": "flag | spawn | Place on ground | Moves the spawn down onto the floor | 0 | floor snap"
+  },
+  "halloweenBossSpawner": {
+    "BossType": "choice:HHH,MONOCULUS,Merasmus,SkeletonNormal,SkeletonKing,SkeletonSmall | boss | Boss kind | Which boss or skeleton appears |  | horseman eyeball wizard",
+    "TeamNum": "number | boss | Team | Side of the boss, 5 is neutral | 5 | owner side",
+    "Health": "number | boss | Health | Hit points, 0 keeps the normal amount | 0 | hp hitpoints",
+    "Lifetime": "number | boss | Leaves after | Seconds before the boss goes away |  | duration despawn",
+    "Speed": "number | movement | Move speed | How fast the boss moves |  | velocity fast",
+    "DamageMultiplier": "number | fight | Damage scale | Multiplies the damage the boss deals | 1 | stronger weaker",
+    "FireInput": "output* | script | Spawn trigger | Fires a map command when the boss spawns |  | event entity",
+    "FireInputKilled": "output* | script | Death trigger | Fires a map command when the boss is killed |  | event entity",
+    "IsMiniBoss": "flag0 | spawn | Giant icon | Shows as a giant on the wave bar | 1 | hud flashing",
+    "IsCrit": "flag | spawn | Crit icon | Shows the wave bar icon with a crit border | 0 | hud highlight",
+    "ClassIcon": "icon | spawn | Wave bar icon | Picture shown for this enemy |  | hud image",
+    "SpawnCurrencyPack": "flag0 | money | Drops money | Drops money on death, any value leaves it on in this version | 1 | cash reward",
+    "SpawnTemplate": "block:spawnTemplate* | template | Attach template | Attaches a point template to the boss |  | prop extra",
+    "Origin": "vector | spawn | Position offset | Moves it from the spawn point |  | location move",
+    "SpreadRadius": "vector | spawn | Spawn scatter | Random spread around the spawn point |  | random area",
+    "StickToGround": "flag | spawn | Place on ground | Moves the spawn down onto the floor | 0 | floor snap",
+    "SpawnAtEntity": "entity | spawn | Spawn at entity | Appears where this map entity is |  | location place",
+    "FastUpdate": "flag | other | Faster thinking | The boss is updated more often than usual | 0 | tick responsive"
+  },
+  "botNpcSpawner": {
+    "Health": "number | spawn | Health | Hit points of the character |  | hp hitpoints",
+    "Path": "block:path | movement | Guard path | The character walks a route of points you set |  | patrol waypoints",
+    "IsMiniBoss": "flag0 | spawn | Giant icon | Shows as a giant on the wave bar | 1 | hud flashing",
+    "IsCrit": "flag | spawn | Crit icon | Shows the wave bar icon with a crit border | 0 | hud highlight",
+    "ClassIcon": "icon | spawn | Wave bar icon | Picture shown for this enemy |  | hud image",
+    "SpawnCurrencyPack": "flag0 | money | Drops money | Drops money on death, any value leaves it on in this version | 1 | cash reward",
+    "SpawnTemplate": "block:spawnTemplate* | template | Attach template | Attaches a point template to the character |  | prop extra",
+    "SpreadRadius": "vector | spawn | Spawn scatter | Random spread around the spawn point |  | random area",
+    "Origin": "vector | spawn | Position offset | Moves it from the spawn point |  | location move",
+    "StickToGround": "flag | spawn | Place on ground | Moves the spawn down onto the floor | 0 | floor snap",
+    "SpawnAtEntity": "entity | spawn | Spawn at entity | Appears where this map entity is |  | location place"
+  }
+}

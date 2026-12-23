@@ -69,6 +69,30 @@ export const siteSettingsSchema = new Schema(
 		featuredItems: { default: undefined, type: [String] },
 		/** (new) Featured stat keys in hero order (#963, @hype/contracts/featured-stats); absent is the default set. */
 		featuredStats: { default: undefined, type: [String] },
+		// (new) what the activity feed may post about the player (#755); absent is on
+		feedAchievements: { default: undefined, type: Boolean },
+		feedBattlepass: { default: undefined, type: Boolean },
+		feedCoinflips: { default: undefined, type: Boolean },
+		feedContracts: { default: undefined, type: Boolean },
+		feedDrops: { default: undefined, type: Boolean },
+		feedFlair: { default: undefined, type: Boolean },
+		feedGuildFounded: { default: undefined, type: Boolean },
+		feedGuildJoins: { default: undefined, type: Boolean },
+		feedGuildOwner: { default: undefined, type: Boolean },
+		feedJackpots: { default: undefined, type: Boolean },
+		feedLevels: { default: undefined, type: Boolean },
+		feedLoadouts: { default: undefined, type: Boolean },
+		feedPacks: { default: undefined, type: Boolean },
+		feedPurchases: { default: undefined, type: Boolean },
+		feedRebirths: { default: undefined, type: Boolean },
+		feedSeasons: { default: undefined, type: Boolean },
+		feedThreads: { default: undefined, type: Boolean },
+		feedTitles: { default: undefined, type: Boolean },
+		feedTrades: { default: undefined, type: Boolean },
+		feedUnusuals: { default: undefined, type: Boolean },
+		feedWeapons: { default: undefined, type: Boolean },
+		feedWeddings: { default: undefined, type: Boolean },
+		feedWorkshop: { default: undefined, type: Boolean },
 		fullWidth: { default: false, type: Boolean }, // (new) "Full width" look; replaced boxed (9 Dec 2026)
 		hideAdminLevel: { default: false, type: Boolean }, // (new) hide the admin rank and level from other players (#1242)
 		hideContributorLevel: { default: false, type: Boolean }, // (new) hide the contributor level from other players (#1242)
@@ -79,6 +103,8 @@ export const siteSettingsSchema = new Schema(
 		openGifts: { default: false, type: Boolean }, // new: gift-only trade offers need no trade URL
 		privateInventory: { default: false, type: Boolean }, // private_inventory
 		privateProfile: { default: false, type: Boolean }, // private
+		/** (new) Section ids of the profile's left column in the player's order (#1613, @hype/contracts/profile-sections); absent is the default order. */
+		profileSections: { default: undefined, type: [String] },
 		setupCompleted: { default: false, type: Boolean }, // returning (setup.php sets 1)
 		theme: { default: "grey", type: String }, // theme (colour name)
 		timezone: { default: "", type: String }, // timezone: the zone in use; on Auto the last one a browser reported

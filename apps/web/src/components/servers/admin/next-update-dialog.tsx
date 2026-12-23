@@ -158,7 +158,7 @@ function NextUpdateForm({
 			<DialogFooter>
 				{current.at ? (
 					<Button
-						disabled={save.isPending}
+						busy={save.isPending}
 						onClick={() => save.mutate({ at: null, note: "" })}
 						type="button"
 						variant="ghost"
@@ -166,7 +166,7 @@ function NextUpdateForm({
 						Remove countdown
 					</Button>
 				) : null}
-				<Button disabled={save.isPending} type="submit">
+				<Button busy={save.isPending} type="submit">
 					Save
 				</Button>
 			</DialogFooter>

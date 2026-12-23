@@ -36,6 +36,7 @@ const BOSS_FIELDS = {
 	modifier: 1,
 	phase: 1,
 	robotHealth: 1,
+	slot: 1,
 	wakesAt: 1,
 } as const;
 
@@ -48,6 +49,7 @@ interface BossRow {
 	modifier?: string | null;
 	phase?: string;
 	robotHealth: number;
+	slot: number;
 	wakesAt: Date;
 }
 
@@ -187,15 +189,11 @@ export async function frontBoss(ctx: EventCtx): Promise<AwakeBoss | null> {
 	if (!hunt || hunt.endsAt <= ctx.occurredAt) {
 		return null;
 	}
-	const boss = await LegendBossModel.findOne(
-		{
-			beatenAt: null,
-			hunt: hunt._id,
-			slot: rotationTurnAt(ctx.occurredAt).slot,
-		},
-		BOSS_FIELDS,
-		{ session: ctx.session }
-	).lean<BossRow>();
+	const bosses = await LegendBossModel.find({ hunt: hunt._id }, BOSS_FIELDS, {
+		session: ctx.session,
+	}).lean<BossRow[]>();
+	const { slot } = rotationTurnAt(ctx.occurredAt, bosses);
+	const boss = bosses.find((b) => b.slot === slot && !b.beatenAt);
 	return boss && legendAwakeFrom(boss.wakesAt) <= ctx.occurredAt
 		? awake(boss, hunt.launchAt, ctx.occurredAt)
 		: null;

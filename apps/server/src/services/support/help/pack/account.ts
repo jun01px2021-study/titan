@@ -122,7 +122,7 @@ Related: [Privacy Policy](/privacy) · [Sessions](/settings/sessions) · [Invent
 
 - **Header**: your Steam name and avatar, level, country, how long you have been with Titan, and your Following and Followers counts
 - **Activity graph**: how much you played over the last 12 months
-- **Sidebar**: your **Badge Showcase**, **Status**, **Biography**, **Featured Items**, inventory, **Collection** and **Workshop collections**
+- **Sidebar**: your **Featured Items** with inventory, **Collection** and **Workshop collections**, then your **Badge Showcase**, **Badges**, **Medals** and **Status**. On your own profile the pencil on **Featured Items** picks up to 12 items and their order, and **Reorder sections** under the sidebar puts the sections in your own order for everyone
 
 Below the header, tabs show more detail:
 

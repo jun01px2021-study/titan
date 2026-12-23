@@ -18,6 +18,7 @@ import { renderContentMarkdown, resolveMentions } from "../core/format";
 import { factionTagOfUser } from "../factions/tags";
 import { guildTagOfUser } from "../guilds/tags";
 import { loadNameTags } from "../inventory/name-tags";
+import { liveCrowd } from "../servers/live-state/read";
 import { cached, clearCache } from "../stats/cache";
 import { contractRunsOf } from "../stats/contracts-done";
 import { countryCode, countryName } from "../stats/countries";
@@ -112,7 +113,14 @@ export async function resolveProfile(key: string): Promise<ProfileRef | null> {
 /* --------------------------------- profile -------------------------------- */
 
 export type Presence =
-	| { state: "playing"; server: string; country: string; serverIp: string }
+	| {
+			/** AFK in the game right now (#200). Absent when not. */
+			away?: boolean;
+			country: string;
+			server: string;
+			serverIp: string;
+			state: "playing";
+	  }
 	| { state: "online"; lastSeenWebAt: string; serverIp: string }
 	| {
 			state: "offline";
@@ -216,6 +224,8 @@ export interface ProfileView {
 	presence: Presence;
 	/** Overall, region ("#12 in Southeast Asia") and country rank. */
 	ranking: StandingRanks;
+	/** The player's order of the left column's sections (#1613); empty: the default. */
+	sectionOrder: string[];
 	stats: ProfileStats;
 	statusText: string;
 	user: AuthorSummary;
@@ -297,6 +307,18 @@ function profileAggregates(profile: ProfileDocLean, fresh: boolean) {
 	return cached(key, PROFILE_AGGREGATES_TTL_MS, load);
 }
 
+/** `presenceOf`, with away while the server they are on marks them AFK. */
+async function livePresenceOf(
+	profile: Parameters<typeof presenceOf>[0] & { steamId: string }
+): Promise<Presence> {
+	const presence = presenceOf(profile);
+	if (presence.state !== "playing") {
+		return presence;
+	}
+	const { away } = await liveCrowd();
+	return away.has(profile.steamId) ? { ...presence, away: true } : presence;
+}
+
 export async function getProfileView(
 	steamId: string,
 	viewer: Viewer | null
@@ -326,6 +348,7 @@ export async function getProfileView(
 		faction,
 		bioSource,
 		linked,
+		presence,
 	] = await Promise.all([
 		profileAggregates(profile, isOwner),
 		featuredItems(profile.userId, profile.settings?.featuredItems),
@@ -335,6 +358,7 @@ export async function getProfileView(
 		// @name and @<profile id> in the bio link to that player, as in posts.
 		resolveMentions(profile.bio ?? ""),
 		profileLinksOf(profile.userId),
+		livePresenceOf(profile),
 	]);
 	return {
 		activity: { ...activity, score: activityScore(activity) },
@@ -359,8 +383,9 @@ export async function getProfileView(
 		isOwner,
 		isPrivate: Boolean(profile.settings?.privateProfile),
 		links: linked.links,
-		presence: presenceOf(profile),
+		presence,
 		ranking: ranks,
+		sectionOrder: profile.settings?.profileSections ?? [],
 		stats: buildStats(profile, playtime?.total ?? null, runs),
 		statusText: profile.statusText ?? "",
 		user: summary,

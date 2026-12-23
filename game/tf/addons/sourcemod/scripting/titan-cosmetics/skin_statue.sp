@@ -1,17 +1,17 @@
 // titan-cosmetics: the statue skins, Golden (titantf/titan#1346) and Ice
-// (#1487): a gold or ice body and hats the whole time, a gold or ice statue on
-// death.
+// (#1487): a gold or ice body, hats and weapons the whole time, a gold or ice
+// statue on death.
 //
 // Alive: the class's statue model (the stock class model pointed at a gold
-// or ice statue material of ours; models/titan/gold/ and
-// models/titan/ice2/, made by scripts/game/golden-models.py, on disk from
+// or ice statue material; models/titan/golden/, the game's own Saxxy gold, and
+// models/titan/ice2/, which no server has for now (#1659: tint instead), made by scripts/game/golden-models.py, on disk from
 // game/server/setup-golden.sh, in the downloads table from
 // SkinStatue_OnMapStart) is a wearable merged onto the hidden class model, the
 // way the robot skins show (skin_apply.sp), and it hides the body parts a hat
 // hides. Without a wearable it is the player's custom model; a class whose
 // statue model is not on the server gets a tint on the body. Hats and other
-// cosmetics: skin_covers.sp. Weapons keep a gold tint with Golden and their
-// own look with Ice. Off while disguised or cloaked.
+// cosmetics: skin_covers.sp. Weapons (#1549), with a switch of their own:
+// skin_weapons.sp. Off while disguised or cloaked.
 //
 // Death: covers off, the statue model becomes the custom model, which the
 // ragdoll is made from, and the ragdoll is swapped for the gold or ice statue
@@ -22,16 +22,14 @@
 // and 10 seconds after it goes on, once per class and map; an error when that
 // is not the statue model. `sm_golden_check` and `sm_ice_check` (server
 // console) put the skin and a hat on the living bots for 3 seconds, log the
-// same, take it off and look that the hats are normal again.
+// same, take it off and look that hats and weapons are normal again.
 
 #define SKIN_STATUE_CHECK_SECONDS 3.0
 /** Ghastly Gibus, a hat of every class: bots wear none. */
 #define SKIN_STATUE_TEST_HAT 116
 
-static const char s_sDir[][] = { "models/titan/gold/", "models/titan/ice2/" };
-static const char s_sVmt[][] = { "materials/models/titan/gold/gold.vmt", "materials/models/titan/ice2/ice2.vmt" };
-/** TFClassType -> the statue model's file name (<dir><name>.mdl). */
-static const char s_sClass[][] = { "", "scout", "sniper", "soldier", "demo", "medic", "heavy", "pyro", "spy", "engineer" };
+static const char s_sDir[][] = { "models/titan/golden/", "models/titan/ice2/" };
+static const char s_sVmt[][] = { "materials/models/titan/golden/gold.vmt", "materials/models/titan/ice2/ice2.vmt" };
 /** The class's statue model is on this server, precached and in the downloads table (this map). */
 static bool s_bReady[2][10];
 /** Classes whose living statue body is logged already, one bit per class and kind (this map). */
@@ -48,7 +46,8 @@ void SkinStatue_Reset(int client)
 {
 	s_iLogged[client] = 0;
 	s_iTestHat[client] = INVALID_ENT_REFERENCE;
-	SkinCovers_Reset(client);
+	SkinCopy_Reset(client);
+	SkinWeapons_Reset(client);
 }
 
 /** The statue skin that is on: STATUE_ICE, else STATUE_GOLD (ask SkinApply_LeavesStatue first). */
@@ -70,18 +69,24 @@ void SkinStatue_OnMapStart()
 	}
 }
 
+/** The gold and the ice material are on this server. */
+bool SkinStatue_HasMaterials()
+{
+	return FileExists(s_sVmt[STATUE_GOLD], true) && FileExists(s_sVmt[STATUE_ICE], true);
+}
+
 static void SkinStatue_Precache(int kind)
 {
 	static const char parts[][] = { ".mdl", ".vvd", ".dx90.vtx", ".phy" };
 	char path[PLATFORM_MAX_PATH];
 	int ready = 0;
 	bool material = FileExists(s_sVmt[kind], true);
-	for (int c = 1; c < sizeof(s_sClass); c++)
+	for (int c = 1; c < sizeof(g_sClassFile); c++)
 	{
 		s_bReady[kind][c] = material;
 		for (int i = 0; i < sizeof(parts) && s_bReady[kind][c]; i++)
 		{
-			FormatEx(path, sizeof(path), "%s%s%s", s_sDir[kind], s_sClass[c], parts[i]);
+			FormatEx(path, sizeof(path), "%s%s%s", s_sDir[kind], g_sClassFile[c], parts[i]);
 			s_bReady[kind][c] = FileExists(path, true);
 		}
 		if (!s_bReady[kind][c])
@@ -90,10 +95,10 @@ static void SkinStatue_Precache(int kind)
 		}
 		for (int i = 0; i < sizeof(parts); i++)
 		{
-			FormatEx(path, sizeof(path), "%s%s%s", s_sDir[kind], s_sClass[c], parts[i]);
+			FormatEx(path, sizeof(path), "%s%s%s", s_sDir[kind], g_sClassFile[c], parts[i]);
 			AddFileToDownloadsTable(path);
 		}
-		FormatEx(path, sizeof(path), "%s%s.mdl", s_sDir[kind], s_sClass[c]);
+		FormatEx(path, sizeof(path), "%s%s.mdl", s_sDir[kind], g_sClassFile[c]);
 		s_bReady[kind][c] = PrecacheModel(path, true) > 0;
 		ready += s_bReady[kind][c] ? 1 : 0;
 	}
@@ -108,11 +113,11 @@ static void SkinStatue_Precache(int kind)
 static bool SkinStatue_Model(int client, int kind, char[] model, int maxlen)
 {
 	int cls = view_as<int>(TF2_GetPlayerClass(client));
-	if (cls <= 0 || cls >= sizeof(s_sClass) || !s_bReady[kind][cls])
+	if (cls <= 0 || cls >= sizeof(g_sClassFile) || !s_bReady[kind][cls])
 	{
 		return false;
 	}
-	FormatEx(model, maxlen, "%s%s.mdl", s_sDir[kind], s_sClass[cls]);
+	FormatEx(model, maxlen, "%s%s.mdl", s_sDir[kind], g_sClassFile[cls]);
 	return true;
 }
 
@@ -157,15 +162,9 @@ void SkinStatue_Put(int client, int kind)
 {
 	int r = g_iStatueTint[kind][0], g = g_iStatueTint[kind][1], b = g_iStatueTint[kind][2];
 	g_eSkinMode[client] = kind == STATUE_ICE ? SkinMode_Ice : SkinMode_Golden;
-	if (kind == STATUE_GOLD)
-	{
-		Titan_ColorBody(client, r, g, b, 255);
-	}
-	else
-	{
-		SetEntityRenderMode(client, RENDER_NORMAL);
-		SetEntityRenderColor(client, r, g, b, 255);
-	}
+	SetEntityRenderMode(client, RENDER_NORMAL);
+	SetEntityRenderColor(client, r, g, b, 255);
+	SkinWeapons_Put(client, kind);
 	SkinCovers_Put(client, kind);
 	char model[PLATFORM_MAX_PATH];
 	if (SkinStatue_Model(client, kind, model, sizeof(model)))
@@ -194,7 +193,8 @@ void SkinStatue_Remove(int client)
 	{
 		SkinStatue_SetModel(client, "");
 	}
-	SkinCovers_Remove(client);
+	SkinCovers_Remove(client, SKIN_END_SKIN);
+	SkinWeapons_Remove(client);
 	SetEntProp(client, Prop_Send, "m_nRenderFX", 0);
 	// The body colour the player chose (white when none), as on every resupply.
 	Titan_ColorBody(client, g_Cos[client].bodyR, g_Cos[client].bodyG, g_Cos[client].bodyB, 255);
@@ -206,7 +206,8 @@ void SkinStatue_OnDeath(int client, bool feign)
 {
 	int kind = SkinStatue_Kind(client);
 	// The ragdoll wears the player's own hats: they must be there and plain white under the statue material.
-	SkinCovers_Remove(client);
+	SkinCovers_Remove(client, SKIN_END_DEATH);
+	SkinWeapons_Remove(client);
 	if (!feign)
 	{
 		SkinApply_KillWearable(client);
@@ -233,8 +234,8 @@ public void Frame_SkinStatueRagdoll(int data)
 	bool statue = kind == STATUE_ICE ? Titan_IceRagdoll(client) : Titan_GoldRagdoll(client);
 	if (IsFakeClient(client))
 	{
-		LogMessage("%s skin: a bot died as %s, statue ragdoll: %s, hats normal under it: %s.", g_sStatueSkin[kind],
-			g_sClassNames[Skin_ClassIndex(client)], statue ? "yes" : "no", SkinCovers_Clean(client) ? "yes" : "no");
+		LogMessage("%s skin: a bot died as %s, statue ragdoll: %s, hats and weapons normal under it: %s.", g_sStatueSkin[kind],
+			g_sClassNames[Skin_ClassIndex(client)], statue ? "yes" : "no", SkinCovers_Clean(client) && SkinWeapons_Clean(client) ? "yes" : "no");
 	}
 }
 
@@ -299,7 +300,7 @@ public Action Timer_SkinStatueWatch(Handle timer, int data)
 		s_iLogged[client] &= ~SkinStatue_LogBit(cls, kind);
 		return Plugin_Stop;
 	}
-	char model[PLATFORM_MAX_PATH], map[64];
+	char model[PLATFORM_MAX_PATH], map[64], weapon[128];
 	bool shows = SkinStatue_Shows(client, model, sizeof(model));
 	GetCurrentMap(map, sizeof(map));
 	int r, g, b, a, hats;
@@ -307,11 +308,13 @@ public Action Timer_SkinStatueWatch(Handle timer, int data)
 	bool worn = wearable > MaxClients && IsValidEntity(wearable);
 	GetEntityRenderColor(worn ? wearable : client, r, g, b, a);
 	int done = SkinCovers_Count(client, kind, hats);
+	bool armed = SkinWeapons_Shows(client, kind, weapon, sizeof(weapon));
 	if (shows)
 	{
-		LogMessage("%s skin: living %s, %s on %s, shows %s (%s, colour %d %d %d), %d of %d hats %s.", g_sStatueSkin[kind],
+		LogMessage("%s skin: living %s, %s on %s, shows %s (%s, colour %d %d %d), %d of %d hats %s (%d with our own model), weapon %s: %s.", g_sStatueSkin[kind],
 			IsFakeClient(client) ? "bot" : "player", g_sClassNames[cls], map, model, worn ? "merged on the hidden class model" : "custom model",
-			r, g, b, done, hats, kind == STATUE_GOLD ? "in gold metal" : "tinted");
+			r, g, b, done, hats, kind == STATUE_GOLD ? "in gold" : "in ice or tinted", SkinCovers_CountCast(client),
+			armed ? "as chosen" : "NOT as chosen", weapon);
 	}
 	else
 	{
@@ -379,8 +382,9 @@ public Action Timer_SkinStatueCheckOff(Handle timer, int userid)
 	{
 		int kind = SkinStatue_Kind(client);
 		SkinApply_Remove(client);
-		LogMessage("%s skin: off a bot, %s: class model visible %s, hats normal %s.", g_sStatueSkin[kind], g_sClassNames[Skin_ClassIndex(client)],
-			GetEntProp(client, Prop_Send, "m_nRenderFX") == 0 ? "yes" : "no", SkinCovers_Clean(client) ? "yes" : "no");
+		LogMessage("%s skin: off a bot, %s: class model visible %s, hats normal %s, weapons normal %s.", g_sStatueSkin[kind], g_sClassNames[Skin_ClassIndex(client)],
+			GetEntProp(client, Prop_Send, "m_nRenderFX") == 0 ? "yes" : "no", SkinCovers_Clean(client) ? "yes" : "no",
+			SkinWeapons_Clean(client) ? "yes" : "no");
 		SkinApply_Put(client);
 	}
 	bool empty = true;

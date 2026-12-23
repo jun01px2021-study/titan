@@ -42,6 +42,26 @@ function namedItem(catalog: ClassCatalog, key: string) {
 	return names.get(key);
 }
 
+/** The class's item a .pop file means by this name. */
+function entryOf(
+	catalog: ClassCatalog,
+	name: string
+): CatalogEntry | undefined {
+	const stock = stockWeaponIndex(name);
+	return stock === null
+		? namedItem(catalog, itemKey(name))
+		: catalog.items[String(stock)];
+}
+
+/** The slot of an item of the class, "cosmetic" for a hat; null if unknown. */
+export function useSlotOf(
+	cls: TfClass | null
+): (name: string) => string | null {
+	const { catalog } = useCatalog(cls ?? "scout", cls !== null);
+	return (name) =>
+		(cls && catalog ? entryOf(catalog, name)?.s : undefined) ?? null;
+}
+
 interface ItemLook {
 	image: string | null;
 	name: string;
@@ -51,11 +71,7 @@ export function useItemLook(name: string, cls: TfClass | null): ItemLook {
 	const { catalog, state } = useCatalog(cls ?? "scout", cls !== null);
 	const key = itemKey(name);
 	const stock = stockWeaponIndex(name);
-	let known: CatalogEntry | undefined;
-	if (catalog) {
-		known =
-			stock === null ? namedItem(catalog, key) : catalog.items[String(stock)];
-	}
+	const known = catalog ? entryOf(catalog, name) : undefined;
 	const settled = cls === null || state !== "loading";
 	const { data: found } = useQuery({
 		enabled: settled && !known && stock === null && key !== "",
@@ -79,10 +95,13 @@ export function ItemPicture({
 	className,
 	cls,
 	name,
+	titled = true,
 }: {
 	className?: string;
 	cls: TfClass | null;
 	name: string;
+	/** False where a tip says its name already. */
+	titled?: boolean;
 }) {
 	const { image, name: title } = useItemLook(name, cls);
 	return (
@@ -91,7 +110,7 @@ export function ItemPicture({
 				"flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-tint",
 				className
 			)}
-			title={title}
+			title={titled ? title : undefined}
 		>
 			{image ? (
 				// biome-ignore lint/performance/noImgElement: TF2 icons are static and served as they are from /assets (no next/image loader)

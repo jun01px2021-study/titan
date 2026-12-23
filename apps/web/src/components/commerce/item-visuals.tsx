@@ -2,7 +2,7 @@ import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 
 import { ItemImg, itemFrame } from "@/components/items/item-image";
-import type { PreviewItem } from "@/components/items/preview/preview-data";
+import type { ShownItem } from "@/components/items/preview/preview-data";
 
 import { STATUS_LABEL } from "./format";
 import type { OrderStatus } from "./types";
@@ -21,6 +21,7 @@ export function ItemImage({
 	image,
 	name,
 	className,
+	color,
 	framed = true,
 	priority,
 	quality,
@@ -38,11 +39,13 @@ export function ItemImage({
 	type?: string;
 	effect?: string | null;
 	className?: string;
+	/** The colours of a name tag (`tagPaint`), else it takes `effect`'s. */
+	color?: string;
 	framed?: boolean;
 	/** First-row tile: eager, high-priority image (see ItemImg). */
 	priority?: boolean;
 	/** The item behind the picture: opens its preview card (see ItemImg). */
-	preview?: PreviewItem | null;
+	preview: ShownItem | false | null;
 }) {
 	return (
 		<div
@@ -56,6 +59,7 @@ export function ItemImage({
 			<ItemImg
 				alt={name}
 				className="p-2"
+				color={color}
 				effect={type ? { fn: effect, type } : undefined}
 				iconClassName="size-8"
 				image={image}

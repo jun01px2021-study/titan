@@ -86,7 +86,7 @@ export function SfmBackgroundSet({
 			</span>
 			<div className="ml-auto flex items-center gap-1.5">
 				<DimPicker disabled={busy} />
-				<Button disabled={busy} onClick={undo} size="sm" variant="ghost">
+				<Button busy={busy} onClick={undo} size="sm" variant="ghost">
 					<Undo2Icon aria-hidden />
 					Undo
 				</Button>

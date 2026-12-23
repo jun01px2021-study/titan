@@ -1,19 +1,27 @@
 "use client";
 
-// The site search (`GET /api/core/search`): players, servers, items, posts and
-// forum threads. One query for the /search page and the search palette, so
-// both show the same results for the same words.
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+// The site search (#819): the pages, settings and achievements this browser
+// knows, what `GET /api/core/search` found and what the docs search found.
+// One hook for the /search page and the search menu, so both show the same
+// results for the same words.
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { searchReady, searchResults } from "@/components/core/site-search";
 import type { SearchSection } from "@/components/core/types";
+import { useFlags } from "@/hooks/use-flags";
+import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { docsResults } from "@/lib/docs/found";
+import { docsSearchKey, searchDocs } from "@/lib/docs/search-client";
+import { normalizeSearchQuery } from "@/lib/docs/shared";
+import { type FoundGroup, foundGroups, localGroups } from "@/lib/site-results";
+import { viewerOf } from "@/lib/staff-role";
 
-/** Legacy navbar search: 400 ms debounce. */
-export const SEARCH_DEBOUNCE_MS = 400;
+/** How long typing must pause before the server is asked (ms). */
+const SEARCH_DEBOUNCE_MS = 200;
 
 /** `value` trimmed, once it has stood still for SEARCH_DEBOUNCE_MS. */
-export function useDebouncedQuery(value: string): string {
+function useDebouncedQuery(value: string): string {
 	const [query, setQuery] = useState(value.trim());
 	useEffect(() => {
 		const timer = window.setTimeout(
@@ -25,22 +33,60 @@ export function useDebouncedQuery(value: string): string {
 	return query;
 }
 
-/** The sections that have results, and how many results there are in all. */
-export function useSiteSearch(query: string) {
-	const ready = searchReady(query);
-	const search = useQuery({
+export interface SiteSearch {
+	/** The server did not answer: what is listed is only what this browser knows. */
+	failed: boolean;
+	/** Every group with a result, the best match first. */
+	groups: FoundGroup[];
+	/** Everything has answered and there is nothing. */
+	nothing: boolean;
+	/** More may still come. */
+	searching: boolean;
+	/** The words once typing paused: what the address keeps. */
+	words: string;
+}
+
+/** What the site has for the words typed so far. */
+export function useSiteSearch(typed: string): SiteSearch {
+	const { data: me } = useMe();
+	const flags = useFlags();
+	const trimmed = typed.trim();
+	const words = useDebouncedQuery(typed);
+	const ready = searchReady(words);
+	const term = normalizeSearchQuery(words);
+	const site = useQuery({
 		enabled: ready,
-		placeholderData: keepPreviousData,
 		queryFn: () =>
-			api.get<{ sections: SearchSection[] }>("/api/core/search", { q: query }),
-		queryKey: ["core", "search", query],
+			api.get<{ sections: SearchSection[] }>("/api/core/search", { q: words }),
+		queryKey: ["core", "search", words],
+		staleTime: 30_000,
 	});
+	const docs = useQuery({
+		enabled: ready,
+		queryFn: ({ signal }) => searchDocs(term, signal),
+		queryKey: docsSearchKey(term),
+		staleTime: 5 * 60_000,
+	});
+
+	// The answers to the last words never stand under new ones.
+	const current = ready && words === trimmed;
+	const searching =
+		searchReady(trimmed) && !(current && !site.isPending && !docs.isPending);
+	const failed = current && site.isError;
+	const groups = foundGroups(
+		localGroups(
+			trimmed,
+			me ? { role: viewerOf(me)?.role, steamId: me.user.steamId } : null,
+			flags
+		),
+		current ? searchResults(words, site.data?.sections).sections : [],
+		current && docs.data ? docsResults(term, docs.data) : []
+	);
 	return {
-		error: ready ? search.error : null,
-		isPending: ready && search.isPending,
-		isSuccess: ready && search.isSuccess,
-		ready,
-		refetch: search.refetch,
-		...searchResults(query, search.data?.sections),
+		failed,
+		groups,
+		nothing: trimmed.length > 0 && !searching && !failed && groups.length === 0,
+		searching,
+		words,
 	};
 }

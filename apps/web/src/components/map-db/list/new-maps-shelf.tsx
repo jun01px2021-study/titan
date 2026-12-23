@@ -69,7 +69,7 @@ export function NewMapsShelf({
 					<ArrowRightIcon aria-hidden="true" className="size-3.5" />
 				</Link>
 			</div>
-			<ul className="page-bleed flex snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] gap-3 overflow-x-auto pb-2 md:mx-0 md:scroll-px-0 md:px-0">
+			<ul className="page-bleed relative flex snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] gap-3 overflow-x-auto pb-2 md:mx-0 md:scroll-px-0 md:px-0">
 				{maps.map((map, index) => (
 					<li
 						className="w-[80%] max-w-[360px] shrink-0 snap-start sm:w-[340px]"

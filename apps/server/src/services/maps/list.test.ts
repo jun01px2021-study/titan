@@ -36,7 +36,7 @@ describe("liveByMap", () => {
 	test("a running Workshop map counts for the map of its name", () => {
 		const live = liveByMap([view("workshop/pl_polar.ugc123", 9, 1)]);
 		expect([...live]).toEqual([
-			["pl_polar", { players: 8, rotation: 0, servers: 1 }],
+			["pl_polar", { players: 9, rotation: 0, servers: 1 }],
 		]);
 	});
 
@@ -85,6 +85,17 @@ describe("toSummary", () => {
 			url: "https://media.example/upward.jpg",
 			width: 0,
 		});
+	});
+
+	test("a menu picture says what it is", () => {
+		const menu = "https://media.example/maps/pl_upward_rc2/1a/menu.webp";
+		const card = toSummary(
+			{ ...map, thumbnailUrl: menu },
+			undefined,
+			undefined,
+			undefined
+		);
+		expect(card.cover).toMatchObject({ kind: "menu", url: menu });
 	});
 
 	test("record facts, play numbers and live counts win", () => {

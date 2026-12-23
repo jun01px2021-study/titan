@@ -60,6 +60,35 @@ function useAdminMutation<T>(fn: (input: T) => Promise<unknown>, ok: string) {
 	});
 }
 
+/**
+ * Moves on the tap and goes back when the save fails (#1533). The page's own
+ * value follows with the reload.
+ */
+function EnabledSwitch({
+	enabled,
+	onSwitch,
+}: {
+	enabled: boolean;
+	onSwitch: (enabled: boolean) => Promise<unknown>;
+}) {
+	const [known, setKnown] = useState(enabled);
+	const [shown, setShown] = useState(enabled);
+	if (known !== enabled) {
+		setKnown(enabled);
+		setShown(enabled);
+	}
+	return (
+		<Switch
+			aria-label="Enabled"
+			checked={shown}
+			onCheckedChange={(next) => {
+				setShown(next);
+				onSwitch(next).catch(() => setShown(!next));
+			}}
+		/>
+	);
+}
+
 function NewCampaignForm() {
 	const [banner, setBanner] = useState("");
 	const create = useAdminMutation(
@@ -112,7 +141,7 @@ function NewCampaignForm() {
 				/>
 			</div>
 			<div className="sm:col-span-2">
-				<Button disabled={create.isPending} size="sm" type="submit">
+				<Button busy={create.isPending} size="sm" type="submit">
 					Create campaign
 				</Button>
 			</div>
@@ -193,11 +222,10 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 											{q.reward}
 										</TableCell>
 										<TableCell>
-											<Switch
-												aria-label="Enabled"
-												checked={q.enabled}
-												onCheckedChange={(enabled) =>
-													toggleQuest.mutate({ enabled, id: q.id })
+											<EnabledSwitch
+												enabled={q.enabled}
+												onSwitch={(enabled) =>
+													toggleQuest.mutateAsync({ enabled, id: q.id })
 												}
 											/>
 										</TableCell>
@@ -234,11 +262,10 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 										</p>
 										<CampaignDates end={c.endsAt} start={c.startsAt} />
 									</div>
-									<Switch
-										aria-label="Enabled"
-										checked={c.enabled}
-										onCheckedChange={(enabled) =>
-											toggleCampaign.mutate({ enabled, id: c.id })
+									<EnabledSwitch
+										enabled={c.enabled}
+										onSwitch={(enabled) =>
+											toggleCampaign.mutateAsync({ enabled, id: c.id })
 										}
 									/>
 								</li>
@@ -254,7 +281,7 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 						description="Replaces every player's contract offer and announces it in game."
 						onConfirm={(reason) => restock.mutate({ onlyEmpty: false, reason })}
 						title="Restock all contracts?"
-						trigger={<Button disabled={restock.isPending} size="sm" />}
+						trigger={<Button busy={restock.isPending} size="sm" />}
 					>
 						Restock now
 					</ReasonDialog>
@@ -264,11 +291,7 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 						onConfirm={(reason) => restock.mutate({ onlyEmpty: true, reason })}
 						title="Restock empty contract boards?"
 						trigger={
-							<Button
-								disabled={restock.isPending}
-								size="sm"
-								variant="outline"
-							/>
+							<Button busy={restock.isPending} size="sm" variant="outline" />
 						}
 					>
 						Restock empty only
@@ -334,11 +357,10 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 											</div>
 										</TableCell>
 										<TableCell>
-											<Switch
-												aria-label="Enabled"
-												checked={c.enabled}
-												onCheckedChange={(enabled) =>
-													toggleContract.mutate({ enabled, id: c.id })
+											<EnabledSwitch
+												enabled={c.enabled}
+												onSwitch={(enabled) =>
+													toggleContract.mutateAsync({ enabled, id: c.id })
 												}
 											/>
 										</TableCell>

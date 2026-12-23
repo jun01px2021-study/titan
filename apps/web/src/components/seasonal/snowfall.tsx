@@ -58,12 +58,13 @@ export function Snowfall() {
 		let frame = 0;
 		let last = 0;
 		let color = "#fff";
+		let glint = color;
 
 		const readColor = () => {
-			color =
-				getComputedStyle(document.documentElement)
-					.getPropertyValue("--season-snow")
-					.trim() || "#fff";
+			const style = getComputedStyle(document.documentElement);
+			color = style.getPropertyValue("--season-snow").trim() || "#fff";
+			// At New Year every third flake is gold (new-year/new-year.css).
+			glint = style.getPropertyValue("--season-snow-glint").trim() || color;
 		};
 
 		const resize = () => {
@@ -88,7 +89,6 @@ export function Snowfall() {
 			const dt = Math.min(3, (time - last) / (1000 / 60));
 			last = time;
 			ctx.clearRect(0, 0, width, height);
-			ctx.fillStyle = color;
 			for (let i = 0; i < flakes.length; i += 1) {
 				const flake = flakes[i] as Flake;
 				flake.phase += flake.sway * dt;
@@ -104,6 +104,7 @@ export function Snowfall() {
 					flake.x = width + flake.radius;
 				}
 				ctx.globalAlpha = flake.alpha;
+				ctx.fillStyle = i % 3 === 0 ? glint : color;
 				ctx.beginPath();
 				ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
 				ctx.fill();
@@ -127,7 +128,7 @@ export function Snowfall() {
 		// The token changes with light and dark.
 		const themeObserver = new MutationObserver(readColor);
 		themeObserver.observe(document.documentElement, {
-			attributeFilter: ["class", "data-season"],
+			attributeFilter: ["class", "data-new-year", "data-season"],
 			attributes: true,
 		});
 

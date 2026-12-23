@@ -39,6 +39,12 @@ export function endingSoonest(
 	return best;
 }
 
+/**
+ * Daily contract slots with Titan+ (#1548): what the page tells players who
+ * have fewer. A test holds it to the game's rule (`QUESTS.maxActivePlus`).
+ */
+export const PLUS_DAILY_SLOTS = 8;
+
 /** Quests the player holds now, for the "4 of 5" line. */
 export const openCount = (
 	list: readonly HubContract[],

@@ -1,4 +1,4 @@
-// The designer's state for the eight text kinds: the colour reads in game
+// The designer's state for the text kinds and the titles: the colour reads in game
 // chat and is kept apart from a tag's or a dye's own colour, the line is
 // checked with the game's rules, and the function is the game's format.
 import { describe, expect, test } from "bun:test";
@@ -6,11 +6,14 @@ import { describe, expect, test } from "bun:test";
 import { designerKind } from "@hype/contracts/workshop-designer";
 
 import {
+	artColorOf,
+	cardNameOf,
 	type DesignState,
 	designInput,
 	designProblem,
 	functionPreview,
 	INITIAL_DESIGN,
+	itemNameOf,
 	previewValues,
 } from "./designer-state";
 
@@ -71,5 +74,89 @@ describe("text kinds in the designer", () => {
 			"This text reads like staff, the server or an advert. Choose other words."
 		);
 		expect(problem("spectator-tag", "")).toBe("Write some text first.");
+	});
+});
+
+describe("callouts in the designer", () => {
+	test("a Chat Bubble is always white, whatever colour was picked before", () => {
+		const kind = designerKind("chat-bubble");
+		const state = textState({
+			kindId: "chat-bubble",
+			textColor: "123456",
+			texts: { "chat-bubble": "On my way" },
+		});
+		expect(designProblem(state, kind, false)).toBeNull();
+		expect(functionPreview(state, kind)).toBe("#FFFFFF|On my way");
+		expect(designInput(state, null)).toEqual({
+			color: "ffffff",
+			kind: "chat-bubble",
+			tagText: "On my way",
+		});
+	});
+});
+
+describe("titles in the designer", () => {
+	const title = designerKind("title");
+	const building = designerKind("building-title");
+
+	test("a Title keeps its gradient and is named by its words", () => {
+		const state = textState({
+			itemName: "Something else",
+			kindId: "title",
+			texts: { title: " Rocket Man " },
+			titleSpec: "sweep 7 FF7A7A FFC36B",
+		});
+		expect(designProblem(state, title, false)).toBeNull();
+		expect(itemNameOf(state, title)).toBe("Title: Rocket Man");
+		expect(cardNameOf(state, title)).toBe("Rocket Man");
+		expect(functionPreview(state, title)).toBe("sweep 7 FF7A7A FFC36B");
+		expect(artColorOf(title, previewValues(state, title))).toBe(
+			"sweep 7 FF7A7A FFC36B"
+		);
+		expect(designInput(state, null)).toEqual({
+			gradient: "sweep 7 FF7A7A FFC36B",
+			kind: "title",
+			tagText: "Rocket Man",
+		});
+	});
+
+	test("a Title in one colour", () => {
+		const state = textState({ kindId: "title", titleSpec: "4BDEFF" });
+		expect(functionPreview(state, title)).toBe("4BDEFF");
+		expect(designInput(state, null)).toEqual({
+			color: "4bdeff",
+			kind: "title",
+			tagText: "Rocket Man",
+		});
+	});
+
+	test("a Building Title has one colour of its own, never the Title's", () => {
+		const state = textState({
+			kindId: "building-title",
+			textColor: "ffcc00",
+			titleSpec: "pulse 4 FF7A7A FFC36B",
+		});
+		expect(itemNameOf(state, building)).toBe("Building Title: Dispenser Here");
+		expect(functionPreview(state, building)).toBe("FFCC00");
+		expect(designInput(state, null)).toEqual({
+			color: "ffcc00",
+			kind: "building-title",
+			tagText: "Dispenser Here",
+		});
+	});
+
+	test("words and colours are checked as the server checks them", () => {
+		const problem = (patch: Partial<DesignState>) =>
+			designProblem(textState({ kindId: "title", ...patch }), title, false);
+		expect(problem({ texts: {} })).toBe("Write some text first.");
+		expect(problem({ texts: { title: "x".repeat(25) } })).toBe(
+			"Use at most 24 characters."
+		);
+		expect(problem({ titleSpec: "sweep 7 FF7A7A 101010" })).toBe(
+			"Pick brighter colours: one of these is too dark to read in the game."
+		);
+		expect(problem({ titleSpec: "101010" })).toBe(
+			"Pick a brighter colour: this one is too dark to read in the game."
+		);
 	});
 });

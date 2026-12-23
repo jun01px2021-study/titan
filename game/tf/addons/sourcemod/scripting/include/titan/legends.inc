@@ -71,10 +71,32 @@ forward void TitanLegends_OnEggFailed(int userid, int slot);
  * `client` is the bot of a neutral legend on a normal server (#1178): out,
  * coming, or killed a moment ago. Its team flips with the fight, so a kill
  * between it and a player of its current team is not a teamkill; team based
- * stats count it as everyone's enemy. Guard with
+ * stats count it as everyone's enemy. Also true for a guest robot (#1589). Guard with
  * GetFeatureStatus(FeatureType_Native, "TitanLegends_IsNeutral").
  */
 native bool TitanLegends_IsNeutral(int client);
+
+/**
+ * Bring a guest robot to a normal server (#1589): a bot of `classType` (1-9)
+ * joins and is neutral like a neutral legend: both teams can hurt it, it hunts
+ * both, it stays out of the objective. `tag` comes back in
+ * TitanLegends_OnGuestSpawned. False with the `reason` when none can come now:
+ * a legend is out or coming, the map, round or mode does not allow it.
+ */
+native bool TitanLegends_AddGuest(int classType, int tag, char[] reason, int maxlen);
+
+/** Send a guest robot away; `why` is for the server log. False when `client` is not one. */
+native bool TitanLegends_RemoveGuest(int client, const char[] why);
+
+/** Guest robots on this server now, the ones on their way in or out included. */
+native int TitanLegends_GuestCount();
+
+/**
+ * A guest robot spawned near an objective as a plain robot of its class: the
+ * plugin that asked for it (`tag`) makes it what it is. It leaves when it dies,
+ * at the round end, when a legend comes, or with TitanLegends_RemoveGuest.
+ */
+forward void TitanLegends_OnGuestSpawned(int client, int tag);
 
 public SharedPlugin __pl_titan_legends =
 {
@@ -93,5 +115,8 @@ public void __pl_titan_legends_SetNTVOptional()
 	MarkNativeAsOptional("TitanLegends_CanSpawnFromEgg");
 	MarkNativeAsOptional("TitanLegends_SpawnFromEgg");
 	MarkNativeAsOptional("TitanLegends_IsNeutral");
+	MarkNativeAsOptional("TitanLegends_AddGuest");
+	MarkNativeAsOptional("TitanLegends_RemoveGuest");
+	MarkNativeAsOptional("TitanLegends_GuestCount");
 }
 #endif

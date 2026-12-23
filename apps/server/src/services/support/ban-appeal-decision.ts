@@ -1,30 +1,40 @@
-// A staff vote on a ban appeal answers the appeal ticket itself: the site's
-// support sender posts the result and closes the ticket, inside the vote's
-// transaction (services/admin/ban-reviews.ts). The player gets the usual
-// "Support Reply" notification, and after the commit the required
-// appeal-result mail, like any staff close of an appeal.
-import { SupportTicketModel, TICKET_STATUS } from "@hype/db";
+// The end of a ban appeal: whoever decides it (a staff vote or root,
+// services/admin/ban-reviews.ts; staff lifting the ban; the appeal's own page,
+// services/admin/ban-appeal-admin.ts), the site's support sender posts the
+// result on the appeal and the status is set, inside the decision's
+// transaction. The player gets a notification, and after the commit the
+// required appeal-result mail.
+import {
+	type BanAppealState,
+	OPEN_BAN_APPEAL_STATUSES,
+} from "@hype/contracts/ban-appeal";
+import { BanAppealModel } from "@hype/db";
 
 import { emailTicketReply } from "../email/triggers";
+import { notifyAppellant, writeAppealMessage } from "./ban-appeal-store";
 import type { ClientSession, ObjectIdType } from "./mongo";
-import { notifyUser } from "./notify";
 import { SITE_AUTHOR, SITE_AUTHOR_ID } from "./people";
-import { supportReplyNotification, writeTicketReply } from "./ticket-replies";
 
 export interface AppealMail {
 	ownerId: ObjectIdType;
 	replyId: string;
-	subject: string;
 	ticketNumber: number;
 }
+
+export type AppealOutcome = Exclude<BanAppealState, "new" | "reviewing">;
+
+export const APPEAL_ACCEPTED_TEXT =
+	"Staff reviewed your appeal and lifted your ban.";
+export const APPEAL_DENIED_TEXT =
+	"Staff reviewed your appeal and kept your ban.";
 
 /** Results posted before #1474 went on with the vote count, or root's note. */
 const OLD_DECISION_RE =
 	/^(Staff reviewed your appeal and (?:kept|lifted) your ban\.) (?:Staff voted|Root decided)[\s\S]*$/;
 
 /**
- * A ticket reply as its owner reads it: the staff vote and a note kept to
- * staff are cut from the results the site posted on ban appeals.
+ * A message as the player reads it: the staff vote and a note kept to staff
+ * are cut from the results the site posted on ban appeals.
  */
 export const replyTextForPlayer = (reply: {
 	message: string;
@@ -35,36 +45,54 @@ export const replyTextForPlayer = (reply: {
 		? reply.message.replace(OLD_DECISION_RE, "$1")
 		: reply.message;
 
-/** Post the decision on appeal ticket `number` and close it. Null when the ticket is gone. */
+export interface AppealEnd {
+	/** Staff member who decided it alone; null for a staff vote. */
+	byId: ObjectIdType | string | null;
+	/** What the player reads. */
+	message: string;
+	/** Staff's reason, for the console only. */
+	note: string | null;
+	outcome: AppealOutcome;
+}
+
+/**
+ * Decide the open appeal `where` finds (by number, or a player's). Null when
+ * there is none, or it is decided already.
+ */
 export async function postAppealDecision(
-	number: number,
-	message: string,
+	where: { number: number } | { userId: ObjectIdType | string },
+	end: AppealEnd,
+	now: Date,
 	session: ClientSession
 ): Promise<AppealMail | null> {
-	const ticket = await SupportTicketModel.findOne({ number })
-		.select({ subject: 1, userId: 1 })
+	const appeal = await BanAppealModel.findOne({
+		...where,
+		status: { $in: OPEN_BAN_APPEAL_STATUSES },
+	})
+		.select({ number: 1, userId: 1 })
 		.session(session)
-		.lean();
-	if (!ticket) {
+		.lean<{ _id: ObjectIdType; number: number; userId: ObjectIdType }>();
+	if (!appeal) {
 		return null;
 	}
-	const reply = await writeTicketReply(
+	const { id } = await writeAppealMessage(
 		{
+			appealId: appeal._id,
 			author: { userId: SITE_AUTHOR_ID },
-			message,
+			message: end.message,
+			set: {
+				decidedAt: now,
+				decidedById: end.byId,
+				decisionNote: end.note,
+				status: end.outcome,
+			},
 			staff: true,
-			status: TICKET_STATUS.closed,
-			ticketId: ticket._id,
 		},
+		now,
 		session
 	);
-	await notifyUser(ticket.userId, supportReplyNotification(number), session);
-	return {
-		ownerId: ticket.userId,
-		replyId: String(reply._id),
-		subject: ticket.subject,
-		ticketNumber: number,
-	};
+	await notifyAppellant(appeal, "decided", session);
+	return { ownerId: appeal.userId, replyId: id, ticketNumber: appeal.number };
 }
 
 /** After the commit: the appeal-result mail. */
@@ -74,7 +102,7 @@ export function mailAppealDecision(mail: AppealMail): void {
 		closed: true,
 		ownerId: mail.ownerId,
 		replyId: mail.replyId,
-		subject: mail.subject,
+		subject: "Ban appeal",
 		ticketNumber: mail.ticketNumber,
 	});
 }

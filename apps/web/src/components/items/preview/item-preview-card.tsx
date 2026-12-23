@@ -15,7 +15,14 @@ import type { CSSProperties } from "react";
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
 import { GiftGlyph } from "../gift-badge";
 import { ItemHistoryLink } from "../history/history-link";
+import {
+	ItemDetailsBlock,
+	useItemDetails,
+	WeaponStats,
+	WeaponStatsLoading,
+} from "../item-details";
 import { ItemImg } from "../item-image";
+import { PreviewNumbers } from "../item-numbers";
 import { ItemPreview } from "./item-preview";
 import {
 	type PreviewItem,
@@ -25,6 +32,7 @@ import {
 	previewNameColor,
 	previewTitle,
 } from "./preview-data";
+import { tagColours } from "./tag-colours";
 import { useCatalogFill } from "./use-item-preview";
 
 function Render({ item }: { item: PreviewItem }) {
@@ -44,7 +52,7 @@ function Render({ item }: { item: PreviewItem }) {
 	return (
 		<ItemImg
 			alt={plainText(item.name)}
-			color={item.paint ? null : item.color}
+			color={item.paint ? null : (tagColours(item) ?? item.color)}
 			effect={
 				item.type
 					? {
@@ -62,21 +70,29 @@ function Render({ item }: { item: PreviewItem }) {
 	);
 }
 
-const HEX_AT_END = /^(.*?)(#[0-9A-F]{6})$/;
+const HEX_CODES = /(#[0-9A-F]{6})/;
 
 /**
- * A line's text. A colour code at its end is set in the site's font: the
- * game's font draws "#" too small to read.
+ * A line's text. Its colour codes are set in the site's font: the game's font
+ * draws "#" too small to read.
  */
 function LineText({ text }: { text: string }) {
-	const hex = HEX_AT_END.exec(text);
-	if (!hex) {
+	// Split with its group kept: every second part is a colour code.
+	const parts = text.split(HEX_CODES);
+	if (parts.length === 1) {
 		return text;
 	}
 	return (
 		<span>
-			{hex[1]}
-			<span className="item-tip-hex">{hex[2]}</span>
+			{parts.map((part, i) =>
+				i % 2 === 1 ? (
+					<span className="item-tip-hex" key={part}>
+						{part}
+					</span>
+				) : (
+					part
+				)
+			)}
 		</span>
 	);
 }
@@ -87,6 +103,8 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 	const kind = previewKindLine(item);
 	const lines = previewLines(item);
 	const description = previewDescription(item);
+	// This copy's stats and what can be done with it (#1651).
+	const { details, loading } = useItemDetails(item.tf2 ? null : item.serial);
 	return (
 		<div className="item-tip" style={{ "--q": color } as CSSProperties}>
 			<div aria-hidden className="item-tip-art">
@@ -96,6 +114,11 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 				<ColouredText text={previewTitle(item)} />
 			</p>
 			{kind ? <p className="item-tip-kind">{kind}</p> : null}
+			{loading && item.type === "Custom Weapon" ? (
+				<WeaponStatsLoading />
+			) : (
+				<WeaponStats place="popover" weapon={details?.weapon} />
+			)}
 			{lines.length > 0 ? (
 				<ul className="item-tip-lines">
 					{lines.map((line) => (
@@ -115,11 +138,15 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 					))}
 				</ul>
 			) : null}
+			<ItemDetailsBlock details={details} place="popover" wear={item.wear} />
 			{description ? <p className="item-tip-desc">{description}</p> : null}
 			{item.extra ? <div className="item-tip-extra">{item.extra}</div> : null}
 			<div className="item-tip-game empty:hidden">
 				<ItemPreview accent={color} compact item={item} />
 			</div>
+			{item.itemId && !item.tf2 ? (
+				<PreviewNumbers itemId={item.itemId} />
+			) : null}
 			{/* This copy's own page (#1402); nothing without a serial. */}
 			<ItemHistoryLink
 				className="item-tip-extra mx-auto flex w-fit py-1 text-[#ebe2ca] text-xs"

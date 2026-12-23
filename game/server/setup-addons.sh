@@ -6,8 +6,8 @@
 # as_tf2 helpers that setup.sh defines.
 
 # CBaseNPC hold-back (titantf/titan#1289): lifted server by server with TITAN_CBASENPC=1 in the settings file; without
-# it the extension stays off (or comes off). The pin is titantf/CBaseNPC 1.15.4.127, which finds TheNavMesh by
-# symbol; upstream 1.15.4.126 crashed TF2 build 11345174 (see addons_install). Slender Fortress needs it on x1000,
+# it the extension stays off (or comes off). The pin is titantf/CBaseNPC 1.15.4.128, which finds TheNavMesh by
+# symbol; upstream 1.15.4.126 crashed TF2 build 11345174 and .127 hung it on the first animation with an event (see addons_install). Slender Fortress needs it on x1000,
 # and pets_tf2 walks pets on the nav mesh wherever it loads (titantf/titan#1378). It is a 32-bit build: on a 64-bit
 # server SourceMod does not load it and the pets fly, as they do without it. A running server keeps the failed load
 # it tried at start: restart it while empty, or unload that entry (sm exts list) and reload pets_tf2.
@@ -102,17 +102,24 @@ addons_fetch() {
 		B_HIT=$(pinned "$u/hit.wav" 5bebcef567a58213f89e4064404afda40016b517fa3d4f370c357c0fdced8bf8) || exit 1
 		B_ROLL=$(pinned "$u/roll.wav" eef5d7396eb367aa3c560a675aa677409cd24fec218690a7fb2ac6bccaec1be9) || exit 1
 	fi
+	# TITAN_GAMEMODES=1 on x1000: Prop Hunt's prop names and its weapons, classes and sounds, by the plugin's author
+	# (GPL-3.0, titantf/titan#1609). The prop list of each map is in this repo's data/prophunt.
+	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
+		u=https://raw.githubusercontent.com/powerlord/sourcemod-prophunt/235b9356e3133cb4e62e5ceea3bcc0f3fca1c229/addons/sourcemod/data/prophunt
+		P_NAMES=$(pinned "$u/prop_common.txt" 18d35f39f344d5d956a9ddc60b483c76745190fa92d9babe48e5794048c9990b) || exit 1
+		P_CFG=$(pinned "$u/prophunt_config.cfg" a8e70eb7b8bbcc28982d829e8f9e9af15043e107c9c8c914afa74a1a90420226) || exit 1
+	fi
 	# TITAN_GAMEMODES=1 on x1000: Deathrun Rebalance for dr_ maps (titantf/Deathrun-Rebalance v1.0.1, release of
 	# 20 Dec 2026, titantf/titan#1117): plugin, attribute limits and its cvars, all from the release zip.
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
 		D_ZIP=$(pinned https://github.com/titantf/Deathrun-Rebalance/releases/download/v1.0.1/deathrun-rebalance.zip 47ee2119e3c281c49adbf4b4f6df8f8c6d49541555a0a20c67d1da7df85b9557) || exit 1
 	fi
-	# TITAN_GAMEMODES=1 on x1000: the extensions Slender Fortress needs (titantf/titan#43), CBaseNPC 1.15.4.127
+	# TITAN_GAMEMODES=1 on x1000: the extensions Slender Fortress needs (titantf/titan#43), CBaseNPC 1.15.4.128
 	# (titantf fork of TF2-DMB 1.15.4.126, 32-bit only) and CollisionHook 1.4.0.102 (voided, SourceMod 1.12 build,
 	# release of 3 Dec 2026). The plugin itself is built from game/server/plugins/slender. With CBASENPC_HOLD=0
 	# every server fetches CBaseNPC, for the walking pets (#1378).
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] || [[ $CBASENPC_HOLD == 0 ]]; then
-		S_NPC=$(pinned https://github.com/titantf/CBaseNPC/releases/download/1.15.4.127/cbasenpc1.15.4.127_linux.tar.gz 5de0329855cac96abef1c79b3b93aa9a83af14496ec1c93cad5f877cac017e7c) || exit 1
+		S_NPC=$(pinned https://github.com/titantf/CBaseNPC/releases/download/1.15.4.128/cbasenpc1.15.4.128_linux.tar.gz 2dc7ea4310eef6734299964205c88b6f8f848bf505cb7a847d32a09415907a15) || exit 1
 	fi
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
 		S_CH=$(pinned https://github.com/voided/CollisionHook/releases/download/v1.4.0.102/collisionhook-1.4.0.102-sm1.12-linux.tar.gz b1db85aec6ffe8138b8fe5fec64faa039ddb76a3c23ac9df04f28f6e454d4e24) || exit 1
@@ -286,6 +293,13 @@ addons_install() {
 		tf2_install "$x/addons/sourcemod/configs/bowling/maps.cfg" "$SM/configs/bowling/"
 		tf2_install "$B_HIT" "$B_ROLL" "$TF/sound/bowling/"
 	fi
+	# Prop Hunt (P_CFG): map-cfg/prophunt/ph_.cfg loads the archive's disabled/prophunt/prophunt, which turns itself off
+	# on a map without data/prophunt/maps/<first two parts of the map name>.cfg (data/prophunt/README.md).
+	if [[ -n ${P_CFG:-} ]]; then
+		as_tf2 mkdir -p "$SM/data/prophunt/maps"
+		tf2_install "$P_NAMES" "$P_CFG" "$G"/tf/addons/sourcemod/data/prophunt/*.txt "$SM/data/prophunt/"
+		tf2_install "$G"/tf/addons/sourcemod/data/prophunt/maps/*.cfg "$SM/data/prophunt/maps/"
+	fi
 	# Deathrun Rebalance (D_ZIP): map-cfg/deathrun/dr_.cfg loads disabled/deathrun/deathrun-rebalance after tf2x1000.
 	if [[ -n ${D_ZIP:-} ]]; then
 		x=$BUILD/deathrun-rebalance; rm -rf "$x"; mkdir -p "$x"; unzip -qo "$D_ZIP" -d "$x"; chmod -R a+rX "$x"
@@ -299,7 +313,8 @@ addons_install() {
 	# CBaseNPC 1.15.4.126 crashes TF2 build 11345174 (16 Dec) on the first slender_ map: it reads TheNavMesh and
 	# TheNavAreas as fixed addresses inside CNavMesh::Load, and the 32-bit server_srv.so now reaches them through
 	# the GOT, so it gets 0 and garbage (x1000 SIGSEGV, 21 Dec 15:10 UTC). 1.15.4.127 finds
-	# them by symbol. Held back (CBASENPC_HOLD=1, #1289) where TITAN_CBASENPC is not 1: sf2 then refuses to load and a slender_ map plays as a plain map
+	# them by symbol, but its memory patch for the animation event limit hit the wrong bytes of this build (x1000, 22 Dec);
+	# 1.15.4.128 patches only where the limit is. Held back (CBASENPC_HOLD=1, #1289) where TITAN_CBASENPC is not 1: sf2 then refuses to load and a slender_ map plays as a plain map
 	# instead of crashing, and pets fly as before.
 	if [[ $CBASENPC_HOLD == 0 && -n ${S_NPC:-} ]]; then
 		x=$BUILD/cbasenpc; rm -rf "$x"; mkdir -p "$x"; tar -xzf "$S_NPC" -C "$x"; chmod -R a+rX "$x"
@@ -329,6 +344,7 @@ addons_install() {
 			p=$SM/configs/sf2${d#"$s"}; as_tf2 mkdir -p "$p"
 			if compgen -G "$d/*.cfg" >/dev/null; then tf2_install "$d"/*.cfg "$p/"; fi
 		done < <(find "$s" -type d -print0)
+		. "$G/server/setup-slender.sh"   # the boss models and own sounds on the server's disk (slender-files.txt)
 	fi
 	addons_dances install
 	# titan's wording and colours for votes, nominate, rtv and menus (titantf/titan#682), over the stock phrase

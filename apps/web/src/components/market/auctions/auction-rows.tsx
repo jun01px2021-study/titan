@@ -1,5 +1,6 @@
 "use client";
 
+import { shownName } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
@@ -60,7 +61,7 @@ export function AuctionRows({
 									<div className="min-w-0 flex-1">
 										<p className="truncate font-medium text-sm">
 											{auction.item.quality}{" "}
-											<ColouredText text={auction.item.name} />
+											<ColouredText text={shownName(auction.item)} />
 										</p>
 										<p className="text-muted-foreground text-xs">
 											{rowNote(auction, state)}

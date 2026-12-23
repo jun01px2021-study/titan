@@ -1,6 +1,6 @@
 // The staff console's one search (#1126): GET /api/admin/search?q= finds
 // players, their orders, items, game servers, support tickets, reports, bug
-// issues, ban reviews and invoices, each group only for the roles that may open it. The console
+// issues, ban appeals, ban reviews and invoices, each group only for the roles that may open it. The console
 // adds its own pages and settings on the client (admin-search-index.ts).
 
 /** Result groups in the order the search shows them. */
@@ -12,6 +12,7 @@ export const ADMIN_SEARCH_KINDS = [
 	"tickets",
 	"reports",
 	"issues",
+	"appeals",
 	"reviews",
 	"invoices",
 ] as const;
@@ -20,6 +21,7 @@ export type AdminSearchKind = (typeof ADMIN_SEARCH_KINDS)[number];
 
 /** Group names, as the search lists them. */
 export const ADMIN_SEARCH_TITLES: Record<AdminSearchKind, string> = {
+	appeals: "Ban appeals",
 	invoices: "Invoices",
 	issues: "Issues",
 	items: "Items",

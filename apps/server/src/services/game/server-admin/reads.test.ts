@@ -238,6 +238,8 @@ describe("bootstrap server sections", () => {
 			steamId: "76561198000000301",
 		});
 		expect(boot.body.flat["server.trust"]).toBe("official");
+		// titan-server sends `afk` in player rows only when this is 1 (#200).
+		expect(boot.body.flat["server.readsAfk"]).toBe("1");
 		expect(boot.body.flat["sponsor.active"]).toBeDefined();
 	});
 });

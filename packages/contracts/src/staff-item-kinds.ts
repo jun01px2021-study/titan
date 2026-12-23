@@ -285,7 +285,7 @@ export const ITEM_FUNCTION_FORMATS: Record<ItemKindInput, RegExp | null> = {
 	twoColors: new RegExp(`^(${HEX}),(${HEX})$`),
 };
 
-const GIFT_OR_EXP = /^Item_(Gift|EXPPack)/i;
+const GIFT_OR_EXP = /^Item_(Gift(?!apult)|EXPPack)/i;
 const GIFT_CARD = /^Item_Gift\d+$/;
 const EXP_PACK = /^Item_EXPPack\d+$/;
 const CHEST = /chest/i;

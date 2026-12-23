@@ -170,7 +170,7 @@ export function CreateGuildDialog() {
 						>
 							Cancel
 						</Button>
-						<Button disabled={create.isPending} type="submit">
+						<Button busy={create.isPending} type="submit">
 							Create
 						</Button>
 					</DialogFooter>

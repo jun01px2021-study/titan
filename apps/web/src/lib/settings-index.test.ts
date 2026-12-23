@@ -174,18 +174,18 @@ describe("settings search", () => {
 	});
 });
 
-// The ⌘K command menu (components/site/command-palette.tsx) lists settings
-// from this same index, so it finds what the settings search finds.
-describe("command menu settings", () => {
+// The site's search (lib/site-results.ts, for the ⌘K menu and /search) lists
+// settings from this same index, so it finds what the settings search finds.
+describe("site search settings", () => {
 	const read = (path: string) => readFileSync(join(SRC, path), "utf8");
 
 	test("both searches read this one index", () => {
 		expect(read("components/core/settings-search.tsx")).toContain(
 			'from "@/lib/settings-index"'
 		);
-		const palette = read("components/site/command-palette.tsx");
-		expect(palette).toContain('from "@/lib/settings-index"');
-		expect(palette).toContain("menuSettings(");
+		const site = read("lib/site-results.ts");
+		expect(site).toContain('from "./settings-index"');
+		expect(site).toContain("menuSettings(");
 	});
 
 	test("lists what the settings search finds, and nothing else", () => {

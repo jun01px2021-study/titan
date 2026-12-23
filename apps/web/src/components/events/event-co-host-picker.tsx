@@ -9,6 +9,7 @@ import { type ReactNode, useState } from "react";
 
 import { PickerShell } from "@/components/admin/pickers/picker-shell";
 import type { MentionCandidate } from "@/components/core/mention-picker/use-mention-search";
+import { OnlineDot } from "@/components/core/presence-dot";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
@@ -65,14 +66,7 @@ function PlayerRow({
 						rebirths={hit.rebirths ?? null}
 						steamId={hit.steamId}
 					/>
-					{hit.online ? (
-						<span
-							aria-label="Online now"
-							className="size-2 shrink-0 rounded-full bg-emerald-500"
-							role="img"
-							title="Online now"
-						/>
-					) : null}
+					{hit.online ? <OnlineDot away={hit.away} /> : null}
 				</span>
 				{hit.reason ? (
 					<span className="truncate text-muted-foreground text-xs">

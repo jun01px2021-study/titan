@@ -260,11 +260,14 @@ interface HeldRow {
 
 /** Where a held copy is, by its holder's type (BankItem `lockRef.refType`). */
 const HELD_REASONS: Record<string, string> = {
+	Challenge: "A reward of your event campaign.",
+	ChallengeSet: "A reward of your event campaign.",
 	Coinflip: "Staked in a coinflip. It comes back when the flip ends.",
 	Giveaway: "In a giveaway you started.",
 	Jackpot: "In a jackpot round.",
 	Lottery: "In the lottery.",
 	Mysterybox: "In a mystery box.",
+	PlayerContract: "A reward of a contract you posted.",
 	TradeOffer: "In a pending trade offer.",
 };
 

@@ -109,11 +109,7 @@ describe("Titan birthday hats", () => {
 		const now = Date.UTC(2027, 10, 12);
 		if (item) {
 			const listedTo = (owned: string[]) =>
-				flairListedFor(item, {
-					now,
-					owned: new Set(owned),
-					seasonProgress: undefined,
-				});
+				flairListedFor(item, { now, owned: new Set(owned) });
 			expect(listedTo([])).toBe(false);
 			expect(listedTo([id])).toBe(true);
 		}

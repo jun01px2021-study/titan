@@ -16,6 +16,9 @@ export function ZoneText({
 	children: () => string;
 	className?: string;
 }) {
+	// The React Compiler would keep the first text: it cannot see that
+	// `children` reads the viewer's zone, so a new zone would not show.
+	"use no memo";
 	const zone = useShownZone();
 	return (
 		<span className={className} key={zone} suppressHydrationWarning>

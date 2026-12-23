@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 
+import { TITLE_ITEM_TYPE } from "@hype/contracts/player-titles";
 import type {
 	StaffItemDraft,
 	StaffSubmissionPick,
@@ -138,9 +139,9 @@ describe("POST /items/from-submission/:submissionId", () => {
 		expect(await resultOf(id)).toBe("pending");
 	});
 
-	test("a name dye: the workshop's BLU,RED becomes the game's RED,BLU, with a note", async () => {
+	test("a name dye keeps the designer's RED first order; a title keeps its gradient", async () => {
 		const id = await submission({
-			itemFunction: "0000ff,ff0000",
+			itemFunction: "ff0000,0000ff",
 			itemName: "Name Dye: Workshop Sky",
 			itemType: "Name Dye",
 		});
@@ -150,7 +151,13 @@ describe("POST /items/from-submission/:submissionId", () => {
 			loadoutSlot: 4,
 			type: "Name Dye",
 		});
-		expect(draft.notes.join(" ")).toContain("RED first");
+		const title = await submission({
+			itemFunction: "sweep 7 9EFFEF D1FFD6",
+			itemName: "Title: Workshop Sky",
+			itemType: TITLE_ITEM_TYPE,
+		});
+		const titled = (await (await draftOf(title)).json()) as StaffItemDraft;
+		expect(titled.values.function).toBe("sweep 7 9EFFEF D1FFD6");
 	});
 
 	test("unreadable values fall back to safe defaults, with notes", async () => {

@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { POST_BLEED } from "./post-inset";
 
 const MODAL = "../../app/(site)/@modal/(.)activity/[id]/";
+const BAR =
+	"../../../../../packages/site/src/components/composer/composer-context.tsx";
 
 const read = (path: string) =>
 	readFileSync(new URL(path, import.meta.url), "utf8");
@@ -20,6 +22,12 @@ describe("the post dialog's side inset (#1519)", () => {
 		]) {
 			expect(read(path)).not.toContain("px-");
 		}
+	});
+
+	test("the reply box stays under the last comment (#1221)", () => {
+		// The dialog's own padding already holds it off the bottom edge.
+		expect(read("./post-dialog.tsx")).toContain("[--composer-bottom:0rem]");
+		expect(read(BAR)).toContain("md:bottom-[var(--composer-bottom,1rem)]");
 	});
 
 	test("the parts only reach out where the dialog says so", () => {

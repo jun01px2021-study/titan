@@ -16,8 +16,10 @@ import {
 
 import {
 	CartItemModel,
+	GameEventModel,
 	InventoryItemModel,
 	LedgerEntryModel,
+	mongoose,
 	ShopPurchaseModel,
 	StoreItemModel,
 } from "@hype/db";
@@ -31,6 +33,7 @@ import {
 import { z } from "zod";
 
 import type { App } from "../../../app";
+import { profiledReads } from "../../../testing/plan-checks";
 import { registerEvent } from "../core/registry";
 import { setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
@@ -274,6 +277,47 @@ describe("store.use", () => {
 		expect(await InventoryItemModel.countDocuments({ userId: p?.userId })).toBe(
 			2
 		);
+	});
+
+	test("the cooldown check reads the last minutes, not the player's history (#1467)", async () => {
+		const ids = await seedCatalog();
+		const sim = await createSimServer(app);
+		await join(sim, A);
+		const [chest] = await give(A, ids.get(CHEST), 1);
+		const hourAgo = new Date(Date.now() - 3_600_000);
+		await GameEventModel.collection.insertMany(
+			Array.from({ length: 300 }, (_, seq) => ({
+				class: "progress",
+				eventId: `history:${seq}`,
+				expiresAt: new Date(Date.now() + 86_400_000),
+				installId: "history",
+				occurredAt: hourAgo,
+				payloadHash: "0",
+				receivedAt: hourAgo,
+				seq,
+				serverId: new mongoose.Types.ObjectId(),
+				status: "applied",
+				steamId: A,
+				type: "store.use",
+			}))
+		);
+		const use = sim.emit(
+			"store.use",
+			A,
+			{ inventoryId: chest },
+			{ immediate: true }
+		);
+		const ops = await profiledReads(async () => {
+			const { results } = await sim.flush();
+			expect(only(results, sim, use.seq).status).toBe("applied");
+		});
+		const checks = ops.filter(
+			(op) =>
+				(op.command?.filter as { type?: unknown } | undefined)?.type ===
+				"store.use"
+		);
+		expect(checks).toHaveLength(1);
+		expect(checks[0]?.docsExamined ?? 0).toBeLessThan(20);
 	});
 
 	test("gift card, refund, EXP pack, expander, Titan+ gift", async () => {

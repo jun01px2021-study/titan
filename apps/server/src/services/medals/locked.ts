@@ -52,7 +52,7 @@ const EARNED_LOOK_IDS: ReadonlySet<number> = new Set(EARNED_LOOKS);
 
 /** Every store item that stays with its owner, as query conditions. */
 const lockedItems = () => [
-	{ medalKey: { $type: "string" } },
+	{ medalKey: { $type: "string" as const } },
 	{ legacyId: { $in: [...EARNED_LOOKS, BOUNTY_HEAD_LEGACY_ID] } },
 ];
 
@@ -62,7 +62,8 @@ const lockedItems = () => [
  * these out.
  */
 export const staysWithOwner = (item: {
-	legacyId?: number | string | null;
+	/** As the catalogue stores it: a number, a numeric string or nothing. */
+	legacyId?: unknown;
 	type?: string | null;
 }): boolean =>
 	trophyLockedMessage(item.type) !== null ||

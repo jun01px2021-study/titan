@@ -108,7 +108,7 @@ describe("loadout payload", () => {
 	});
 
 	test("opens in the builder by its share slug", () => {
-		expect(openHref("abc123")).toBe("/loadout?tab=tf2&l=abc123");
+		expect(openHref("abc123")).toBe("/loadout/tf2?l=abc123");
 	});
 });
 

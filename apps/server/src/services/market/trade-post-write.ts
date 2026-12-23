@@ -27,6 +27,7 @@ import {
 	toObjectId,
 } from "./common";
 import { type PostInput, postFields } from "./trade-post-fields";
+import { shareTradePost } from "./trade-post-news";
 import {
 	BUMP_COOLDOWN_MS,
 	type PostLean,
@@ -141,7 +142,13 @@ export async function createPost(
 				if (!doc) {
 					throw new Error("Trade post insert failed");
 				}
-				return doc._id as ObjectId;
+				const _id = doc._id as ObjectId;
+				await shareTradePost(
+					"trade_posted",
+					{ ...fields, _id, userId },
+					session
+				);
+				return _id;
 			});
 			return await readOwn(actor, id);
 		} catch (error) {

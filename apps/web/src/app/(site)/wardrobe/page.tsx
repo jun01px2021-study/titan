@@ -6,5 +6,5 @@ import { permanentRedirect } from "next/navigation";
  * earn sits next to what you wear. Old links land there.
  */
 export default function WardrobePage(): never {
-	permanentRedirect("/loadout?tab=cosmetics" as Route);
+	permanentRedirect("/loadout/cosmetics" as Route);
 }

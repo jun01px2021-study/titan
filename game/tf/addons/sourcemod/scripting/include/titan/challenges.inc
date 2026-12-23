@@ -291,8 +291,6 @@ stock void Objective_RarityColor(const char[] rarity, char[] out, int maxlen)
  */
 stock void Objective_PrintRewardAll(int client, const char[] method, const char[] rarity, const char[] label)
 {
-	char name[MAX_NAME_LENGTH + 16];
-	Objective_ChatName(client, name, sizeof(name));
 	char text[192];
 	strcopy(text, sizeof(text), label);
 	bool api = LibraryExists(TITAN_API_LIBRARY);
@@ -302,6 +300,14 @@ stock void Objective_PrintRewardAll(int client, const char[] method, const char[
 	}
 	char color[8];
 	Objective_RarityColor(rarity, color, sizeof(color));
+	char reward[TITAN_CHAT_LINE_BYTES];
+	FormatEx(reward, sizeof(reward), "\x07FFFFFFhas %s: \x07%s%s", method, color, text);
+	// With a long name its colours go first, never the reward (#1644): the name
+	// gets what the line has left after "\x01", the space and the reward.
+	char name[TITAN_CHAT_NAME_BYTES];
+	Objective_ChatName(client, name, sizeof(name));
+	int room = TITAN_CHAT_LINE_BYTES - 2 - strlen(reward);
+	Titan_FitStyled(name, room > MAX_NAME_LENGTH / 2 ? room : MAX_NAME_LENGTH / 2);
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (!IsClientInGame(i) || IsFakeClient(i))
@@ -313,7 +319,7 @@ stock void Objective_PrintRewardAll(int client, const char[] method, const char[
 		{
 			continue;
 		}
-		PrintToChat(i, "\x01%s \x07FFFFFFhas %s: \x07%s%s", name, method, color, text);
+		Titan_PrintNamed(i, "\x01%s %s", name, reward);
 	}
 }
 

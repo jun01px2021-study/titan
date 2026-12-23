@@ -112,6 +112,12 @@ describe("the founding post", () => {
 			href: "/guilds/QUIET",
 			subtitle: "[QUIET] Quiet Harbour",
 		});
+		// The new name is news too, without the old one.
+		const renamed = await PostModel.find({ kind: "guild_renamed" }).lean();
+		expect(renamed.map(({ payload }) => payload)).toMatchObject([
+			{ name: "Quiet Harbour", tag: "QUIET" },
+		]);
+		expect(JSON.stringify(renamed)).not.toContain(guild.tag);
 	});
 
 	test("staff can remove it like any post, and the guild stays", async () => {

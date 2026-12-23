@@ -17,7 +17,7 @@ import {
 	USER_HIT_FIELDS,
 	type UserSearchHit,
 } from "../core/search";
-import { liveSteamIds } from "../servers/live-state/read";
+import { type LiveCrowd, liveCrowd } from "../servers/live-state/read";
 import { blockedEitherWay } from "./block-checks";
 import { type Contact, recentContacts } from "./contacts";
 import { ONLINE_WINDOW_MS } from "./directory";
@@ -26,6 +26,8 @@ import { ONLINE_WINDOW_MS } from "./directory";
 export interface PlayerSignal {
 	/** Newest interaction (ISO), or null. */
 	at: string | null;
+	/** Online, and AFK in the game (#200). Absent when not. */
+	away?: boolean;
 	online: boolean;
 	/** Ranking score: interaction score plus the online boost. */
 	rank: number;
@@ -62,17 +64,20 @@ const CONTACTS_USED = 100;
 /** The in-game player lists are read at most this often. */
 const LIVE_TTL_MS = 15_000;
 
-let liveCache: { at: number; ids: Promise<Set<string>> } | null = null;
+let liveCache: { at: number; crowd: Promise<LiveCrowd> } | null = null;
 
-/** SteamIDs in game on a live server now (cached 15 s). */
-function inGameNow(now: Date): Promise<Set<string>> {
+/** Who is in game on a live server now (cached 15 s). */
+function inGameNow(now: Date): Promise<LiveCrowd> {
 	if (!liveCache || now.getTime() - liveCache.at > LIVE_TTL_MS) {
 		liveCache = {
 			at: now.getTime(),
-			ids: liveSteamIds(now).catch(() => new Set<string>()),
+			crowd: liveCrowd(now).catch(() => ({
+				away: new Set<string>(),
+				ids: new Set<string>(),
+			})),
 		};
 	}
-	return liveCache.ids;
+	return liveCache.crowd;
 }
 
 export function isOnline(
@@ -185,19 +190,23 @@ export interface RankedPlayers {
 	signals: Map<string, PlayerSignal>;
 }
 
-function signalsFor(
+export function signalsFor(
 	profiles: RankProfile[],
 	contacts: Contact[],
-	inGame: ReadonlySet<string>,
+	crowd: LiveCrowd,
 	now: Date
 ): Map<string, PlayerSignal> {
 	const byId = new Map(contacts.map((c) => [c.userId, c]));
-	return new Map(
-		profiles.map((p) => [
-			String(p.userId),
-			signalOf(byId.get(String(p.userId)), isOnline(p, inGame, now), now),
-		])
-	);
+	const signals = new Map<string, PlayerSignal>();
+	for (const p of profiles) {
+		const id = String(p.userId);
+		const online = isOnline(p, crowd.ids, now);
+		signals.set(id, {
+			...signalOf(byId.get(id), online, now),
+			...(online && crowd.away.has(p.steamId) ? { away: true } : {}),
+		});
+	}
+	return signals;
 }
 
 const unique = (profiles: RankProfile[], selfId: string) => {
@@ -221,7 +230,7 @@ export async function suggestPlayers(
 	limit: number,
 	now = new Date()
 ): Promise<RankedPlayers> {
-	const [contacts, inGame] = await Promise.all([
+	const [contacts, crowd] = await Promise.all([
 		recentContacts(viewerId, now),
 		inGameNow(now),
 	]);
@@ -243,10 +252,10 @@ export async function suggestPlayers(
 			.sort("-lastSeenWebAt -_id")
 			.limit(fill)
 			.lean<RankProfile[]>(),
-		inGame.size > 0
+		crowd.ids.size > 0
 			? ProfileModel.find({
 					"settings.privateProfile": { $ne: true },
-					steamId: { $in: [...inGame].slice(0, fill) },
+					steamId: { $in: [...crowd.ids].slice(0, fill) },
 				})
 					.select(RANK_FIELDS)
 					.lean<RankProfile[]>()
@@ -266,7 +275,7 @@ export async function suggestPlayers(
 	const allowed = pool.filter(
 		(p, i) => !(banned[i] || blocked.has(String(p.userId)))
 	);
-	const signals = signalsFor(allowed, contacts, inGame, now);
+	const signals = signalsFor(allowed, contacts, crowd, now);
 	const seenAt = (p: RankProfile) => p.lastSeenWebAt?.getTime() ?? 0;
 	const profiles = allowed
 		.map((p) => ({ p, s: signals.get(String(p.userId)) }))
@@ -292,7 +301,7 @@ export async function rankMatches(
 	limit: number,
 	now = new Date()
 ): Promise<RankedPlayers> {
-	const [contacts, inGame] = await Promise.all([
+	const [contacts, crowd] = await Promise.all([
 		recentContacts(viewerId, now),
 		inGameNow(now),
 	]);
@@ -322,7 +331,7 @@ export async function rankMatches(
 	const pool = unique(ordered, "").filter(
 		(p) => !blocked.has(String(p.userId))
 	);
-	const signals = signalsFor(pool, contacts, inGame, now);
+	const signals = signalsFor(pool, contacts, crowd, now);
 	const none = signalOf(undefined, false);
 	const profiles = rankRows(
 		pool,
@@ -335,6 +344,7 @@ export async function rankMatches(
 /** A player search hit with why and whether they are online. */
 export type SuggestedUserHit = UserSearchHit & {
 	at: string | null;
+	away?: boolean;
 	online: boolean;
 	reason: string | null;
 };
@@ -348,19 +358,22 @@ async function toSuggestedHits(
 		return {
 			...h,
 			at: s?.at ?? null,
+			...(s?.away ? { away: true } : {}),
 			online: s?.online ?? false,
 			reason: s?.reason ?? null,
 		};
 	});
 }
 
-/** The short note a search row shows: "Online · Friends", "Liked your post". */
+/** The short note a search row shows: "Online · Friends", "Away", "Liked your post". */
 export function signalNote(s: {
+	away?: boolean;
 	online: boolean;
 	reason: string | null;
 }): string | null {
+	const presence = s.away ? "Away" : "Online";
 	return (
-		[s.online ? "Online" : null, s.reason].filter(Boolean).join(" · ") || null
+		[s.online ? presence : null, s.reason].filter(Boolean).join(" · ") || null
 	);
 }
 
@@ -401,8 +414,8 @@ registerSearchProvider({
 	search: async (q, limit, viewerId) =>
 		viewerId
 			? (await searchUsersFor(viewerId, q, limit)).map((u) =>
-					toPlayerResult(u, signalNote(u))
+					toPlayerResult(u, q, signalNote(u))
 				)
-			: (await searchUsers(q, limit)).map((u) => toPlayerResult(u)),
+			: (await searchUsers(q, limit)).map((u) => toPlayerResult(u, q)),
 	title: "Players",
 });

@@ -1,181 +1,288 @@
 "use client";
 
-// The settings of one squad of a wave (#919, #1303), a WaveSpawn in the .pop
-// file: what comes, how many, where, when and for how many credits.
+// The settings of one squad of a wave (#919, #1303, #1618), a WaveSpawn in the
+// .pop file: what comes, how many, where, when and for how many credits. What
+// it waits for and every other squad setting is behind Advanced.
 
 import type { SupportMode, Wave, WaveSpawn } from "@/lib/mvm/mission";
+import {
+	OTHER_SPAWN_KEYS,
+	settingsOf,
+	withSettings,
+} from "@/lib/mvm/other-spawns";
+import { facesOf } from "@/lib/mvm/squad";
+import { withSpawner } from "@/lib/mvm/squad-numbers";
+import {
+	pickedWait,
+	type WaitKey,
+	waitFor,
+	waitPicks,
+} from "@/lib/mvm/squad-waits";
 
-import { ChipField } from "./chip-field";
+import { Advanced } from "./advanced";
+import { CheckedField, CheckPlaceProvider } from "./check-notes";
 import {
 	ChoiceField,
+	type ChoiceOption,
 	FIELD_GRID,
-	Fold,
 	Hint,
-	KvField,
-	PickField,
 	TextField,
 	ToggleField,
 } from "./fields";
 import { useMissionScene } from "./mission-scene";
 import { NumberField } from "./number-field";
+import { FieldLabel } from "./options/field-label";
+import { KeyFields } from "./options/key-fields";
+import { SpawnField } from "./options/spawn-field";
+import { RobotIcon } from "./robot-face";
 import { SpawnerFields } from "./spawner-fields";
 
+/** The squad settings that have a place above the search. */
+const OWN_KEYS: ReadonlySet<string> = new Set([
+	...OTHER_SPAWN_KEYS,
+	"maxactive",
+	"name",
+	"spawncount",
+	"support",
+	"totalcount",
+	"totalcurrency",
+	"waitbeforestarting",
+	"waitbetweenspawns",
+	"waitbetweenspawnsafterdeath",
+	"waitforalldead",
+	"waitforallspawned",
+	"where",
+]);
+
 const SUPPORT_OPTIONS = [
-	{ label: "Part of the wave", value: "off" },
-	{ label: "Support, all wave long", value: "unlimited" },
-	{ label: "Support, up to the total", value: "limited" },
-] as const satisfies readonly { label: string; value: SupportMode }[];
+	{
+		group: "wave",
+		label: "Part of the wave",
+		tip: "The wave ends when they are all dead.",
+		value: "off",
+	},
+	{
+		group: "endless",
+		label: "Support, no limit",
+		tip: "They keep coming until the wave is won.",
+		value: "unlimited",
+	},
+	{
+		group: "count",
+		label: "Support, up to the total",
+		tip: "They stop after the total. The wave does not wait for them.",
+		value: "limited",
+	},
+] as const satisfies readonly ChoiceOption<SupportMode>[];
 
 const NOBODY = ":nobody";
+
+/** How many settings behind Advanced are set. */
+const advancedCount = (spawn: WaveSpawn): number =>
+	[
+		spawn.afterDeath,
+		spawn.name.trim(),
+		spawn.waitForAllDead,
+		spawn.waitForAllSpawned,
+	].filter(Boolean).length + settingsOf(spawn.extra).length;
 
 type SetSquad = (patch: Partial<WaveSpawn>) => void;
 
 /** Which other squad has to come or die before this one starts. */
 function WaitFields({
-	set,
+	onWaveChange,
 	spawn,
 	wave,
 }: {
-	set: SetSquad;
+	onWaveChange: (wave: Wave) => void;
 	spawn: WaveSpawn;
 	wave: Wave;
 }) {
-	const others = wave.spawns
-		.filter((other) => other.id !== spawn.id)
-		.map((other) => other.name.trim());
-	const names = [
-		...new Set([...others, spawn.waitForAllSpawned, spawn.waitForAllDead]),
-	].filter((name) => name.trim());
-	if (names.length === 0) {
+	const { templates } = useMissionScene();
+	const picks = waitPicks(wave, spawn, templates);
+	if (picks.length === 0) {
 		return (
-			<Hint>
-				Give another squad of this wave a name, and this one can wait for it.
-			</Hint>
+			<Hint>Add another squad to this wave, and this one can wait for it.</Hint>
 		);
 	}
-	const options = [
-		{ label: "Nobody", value: NOBODY },
-		...names.map((name) => ({ label: name, value: name })),
+	const options: readonly ChoiceOption<string>[] = [
+		{ group: "auto", label: "Nobody", value: NOBODY },
+		...picks.map(({ label, squad, value }) => {
+			const [face] = squad ? facesOf(squad.spawner, templates) : [];
+			return {
+				group: "other",
+				icon: face ? <RobotIcon face={face} size="sm" /> : undefined,
+				label,
+				tip: squad ? undefined : "No squad of this wave has this name.",
+				value,
+			};
+		}),
 	];
-	const written = (value: string) => (value === NOBODY ? "" : value);
+	const pick = (on: WaitKey) => (value: string) =>
+		onWaveChange(
+			waitFor(wave, spawn.id, on, value === NOBODY ? null : value, templates)
+		);
 	return (
-		<div className="grid gap-4 sm:grid-cols-2">
-			<PickField
+		<>
+			<ChoiceField
+				group="timer"
 				label="Starts once all have come"
-				onChange={(value) => set({ waitForAllSpawned: written(value) })}
+				onChange={pick("waitForAllSpawned")}
 				options={options}
-				value={spawn.waitForAllSpawned || NOBODY}
+				value={pickedWait(picks, spawn.waitForAllSpawned) ?? NOBODY}
 			/>
-			<PickField
+			<ChoiceField
+				group="death"
 				label="Starts once all are dead"
-				onChange={(value) => set({ waitForAllDead: written(value) })}
+				onChange={pick("waitForAllDead")}
 				options={options}
-				value={spawn.waitForAllDead || NOBODY}
+				value={pickedWait(picks, spawn.waitForAllDead) ?? NOBODY}
 			/>
-		</div>
+		</>
 	);
 }
 
 export function SquadFields({
 	onChange,
+	onWaveChange,
 	spawn,
 	wave,
 }: {
 	onChange: (spawn: WaveSpawn) => void;
+	onWaveChange: (wave: Wave) => void;
 	spawn: WaveSpawn;
 	wave: Wave;
 }) {
-	const { spawnPoints } = useMissionScene();
+	const { mission } = useMissionScene();
 	const set: SetSquad = (patch) => onChange({ ...spawn, ...patch });
 	return (
-		<div className="grid min-w-0 gap-7">
-			<SpawnerFields
-				allowTank
-				onChange={(spawner) => set({ spawner })}
-				spawner={spawn.spawner}
-			/>
-			<div className={FIELD_GRID}>
-				<NumberField
-					label="How many"
-					onChange={(totalCount) => set({ totalCount })}
-					range={{ min: 1 }}
-					slider={{ max: 100, min: 1, step: 1 }}
-					start={1}
-					value={spawn.totalCount}
+		<CheckPlaceProvider value={{ spawnId: spawn.id, waveId: wave.id }}>
+			<div className="grid min-w-0 gap-7">
+				<CheckedField field="spawner">
+					<SpawnerFields
+						allowTank
+						block="waveSpawn"
+						extra={spawn.extra}
+						onChange={({ extra = spawn.extra, spawner = spawn.spawner }) =>
+							onChange(withSpawner({ ...spawn, extra }, spawner, mission))
+						}
+						spawner={spawn.spawner}
+					/>
+				</CheckedField>
+				<div className={FIELD_GRID}>
+					<CheckedField field="totalCount">
+						<NumberField
+							group="count"
+							label="How many"
+							onChange={(totalCount) => set({ totalCount })}
+							range={{ min: 1 }}
+							slider={{ max: 100, min: 1, step: 1 }}
+							start={1}
+							value={spawn.totalCount}
+						/>
+					</CheckedField>
+					<CheckedField field="maxActive">
+						<NumberField
+							group="players"
+							label="Alive at once"
+							onChange={(maxActive) => set({ maxActive })}
+							range={{ min: 1 }}
+							slider={{ max: 22, min: 1, step: 1 }}
+							start={1}
+							value={spawn.maxActive}
+						/>
+					</CheckedField>
+					<CheckedField field="spawnCount">
+						<NumberField
+							group="spawn"
+							label="Arrive together"
+							onChange={(spawnCount) => set({ spawnCount })}
+							range={{ min: 1 }}
+							slider={{ max: 22, min: 1, step: 1 }}
+							start={1}
+							value={spawn.spawnCount}
+						/>
+					</CheckedField>
+					<CheckedField field="totalCurrency">
+						<NumberField
+							group="money"
+							hint="For the whole squad."
+							label="Credits"
+							onChange={(totalCurrency) => set({ totalCurrency })}
+							range={{ min: 0, step: 10 }}
+							slider={{ max: 1000, min: 0, step: 10 }}
+							value={spawn.totalCurrency}
+						/>
+					</CheckedField>
+					<CheckedField field="waitBeforeStarting">
+						<NumberField
+							group="timer"
+							hint="Seconds from the start of the wave."
+							label="First wait"
+							onChange={(waitBeforeStarting) => set({ waitBeforeStarting })}
+							slider={{ max: 120, min: 0, step: 1 }}
+							value={spawn.waitBeforeStarting}
+						/>
+					</CheckedField>
+					<CheckedField field="waitBetweenSpawns">
+						<NumberField
+							group="timer"
+							hint="Seconds."
+							label="Wait between groups"
+							onChange={(waitBetweenSpawns) => set({ waitBetweenSpawns })}
+							slider={{ max: 60, min: 0, step: 1 }}
+							value={spawn.waitBetweenSpawns}
+						/>
+					</CheckedField>
+				</div>
+				<CheckedField field="where">
+					<SpawnField
+						onChange={(where) => set({ where })}
+						value={spawn.where}
+					/>
+				</CheckedField>
+				<ChoiceField
+					group="wave"
+					label="Counts as"
+					onChange={(support) => set({ support })}
+					options={SUPPORT_OPTIONS}
+					value={spawn.support}
 				/>
-				<NumberField
-					label="Alive at once"
-					onChange={(maxActive) => set({ maxActive })}
-					range={{ min: 1 }}
-					slider={{ max: 22, min: 1, step: 1 }}
-					start={1}
-					value={spawn.maxActive}
-				/>
-				<NumberField
-					label="Arrive together"
-					onChange={(spawnCount) => set({ spawnCount })}
-					range={{ min: 1 }}
-					slider={{ max: 22, min: 1, step: 1 }}
-					start={1}
-					value={spawn.spawnCount}
-				/>
-				<NumberField
-					hint="For the whole squad."
-					label="Credits"
-					onChange={(totalCurrency) => set({ totalCurrency })}
-					range={{ min: 0, step: 10 }}
-					slider={{ max: 1000, min: 0, step: 10 }}
-					value={spawn.totalCurrency}
-				/>
-				<NumberField
-					hint="Seconds from the start of the wave."
-					label="First wait"
-					onChange={(waitBeforeStarting) => set({ waitBeforeStarting })}
-					slider={{ max: 120, min: 0, step: 1 }}
-					value={spawn.waitBeforeStarting}
-				/>
-				<NumberField
-					hint="Seconds."
-					label="Wait between groups"
-					onChange={(waitBetweenSpawns) => set({ waitBetweenSpawns })}
-					slider={{ max: 60, min: 0, step: 1 }}
-					value={spawn.waitBetweenSpawns}
-				/>
+				<Advanced count={advancedCount(spawn)} kind="squad">
+					<ToggleField
+						checked={spawn.afterDeath}
+						group="death"
+						hint="Count the wait from when the last group dies, not from when it spawned."
+						label="Next group waits for the last to die"
+						onChange={(afterDeath) => set({ afterDeath })}
+					/>
+					<div className={FIELD_GRID}>
+						<TextField
+							group="name"
+							hint="Other squads wait for it by this name. It gets one by itself once you pick it there."
+							label="Name"
+							onChange={(name) => set({ name })}
+							value={spawn.name}
+						/>
+						<WaitFields onWaveChange={onWaveChange} spawn={spawn} wave={wave} />
+					</div>
+					<section className="grid gap-2">
+						<FieldLabel
+							group="other"
+							hint="Warning sounds, map events and everything else a squad can have."
+							label="More squad settings"
+						/>
+						<KeyFields
+							block="waveSpawn"
+							nodes={settingsOf(spawn.extra)}
+							onChange={(settings) =>
+								set({ extra: withSettings(spawn.extra, settings) })
+							}
+							own={OWN_KEYS}
+						/>
+					</section>
+				</Advanced>
 			</div>
-			<ChipField
-				addLabel="Another spawn point"
-				label="Where they come from"
-				onChange={(where) => set({ where })}
-				options={spawnPoints}
-				value={spawn.where}
-			/>
-			<ChoiceField
-				label="Counts as"
-				onChange={(support) => set({ support })}
-				options={SUPPORT_OPTIONS}
-				value={spawn.support}
-			/>
-			<ToggleField
-				checked={spawn.afterDeath}
-				hint="Count the wait from when the last group dies, not from when it spawned."
-				label="Next group waits for the last to die"
-				onChange={(afterDeath) => set({ afterDeath })}
-			/>
-			<Fold count={spawn.extra.length} title="Name, order and other keys">
-				<TextField
-					hint="Other squads can wait for a squad with a name."
-					label="Name"
-					onChange={(name) => set({ name })}
-					value={spawn.name}
-				/>
-				<WaitFields set={set} spawn={spawn} wave={wave} />
-				<KvField
-					hint="Warning sounds, outputs, RandomSpawn and rafmod's WaveSpawn keys."
-					label="Other keys"
-					nodes={spawn.extra}
-					onChange={(extra) => set({ extra })}
-				/>
-			</Fold>
-		</div>
+		</CheckPlaceProvider>
 	);
 }

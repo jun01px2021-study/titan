@@ -63,7 +63,8 @@ export function legendPart(
 		return { legend: null, next: null };
 	}
 	const legend = targetLegend(hunt.legends, now);
-	const turn = rotationNextTurn(rotationTurnAt(now));
+	const running = rotationTurnAt(now, hunt.legends);
+	const turn = rotationNextTurn(running, hunt.legends);
 	const after = legendOfSlot(hunt.legends, turn.slot);
 	const next: PlayLiveNext | null =
 		after?.status === "awake"

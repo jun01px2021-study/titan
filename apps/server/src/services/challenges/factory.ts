@@ -230,6 +230,7 @@ export async function createChallengeSet(
 	}
 	const rewardLines = await assertRewardItems(input.rewards, {
 		isRoot: staff.isRoot,
+		seasonLooks: true,
 	});
 	const requirementIds = [...new Set(input.requirementSetIds)];
 	if (requirementIds.length > 0) {
@@ -346,6 +347,7 @@ export async function createChallenge(
 	}
 	const rewardLines = await assertRewardItems(input.rewards, {
 		isRoot: staff.isRoot,
+		seasonLooks: true,
 	});
 	const unlockAt =
 		input.unlockAt && input.unlockAt.getTime() > now.getTime()

@@ -17,7 +17,7 @@
 // getter runs on a HUD tick. The target HUD colour is set by titan-plus
 // (`sm_th`, `plus.set {field:"hudColor"}`) and read here from `plus.targetHudColor`.
 //
-// Modules (titan-hud/*.sp): globals, cache, level, target, panel, pages (the side
+// Modules (titan-hud/*.sp): globals, cache, level, target, target-pure (its lines), panel, pages (the side
 // panel's rotation and "Show all at once", #1413), auto and offers (its Auto mode,
 // setting `sidePanel`, #1419), item-cards
 // (Hud Title and Death Card items, include/titan/item-effects.inc) and overhead
@@ -62,6 +62,7 @@
 #include "titan-hud/globals.sp"
 #include "titan-hud/cache.sp"
 #include "titan-hud/level.sp"
+#include "titan-hud/target-pure.sp"
 #include "titan-hud/item-cards.sp"
 #include "titan-hud/target.sp"
 #include "titan-hud/panel.sp"
@@ -70,6 +71,7 @@
 #include "titan-hud/overhead.sp"
 #include "titan-hud/overhead-letters.sp"
 #include "titan-hud/overhead-size.sp"
+#include "titan-hud/overhead-view.sp"
 #include "titan-hud/building-titles.sp"
 #include "titan-hud/unusual-pure.sp"
 #include "titan-hud/unusual.sp"
@@ -141,6 +143,7 @@ public void OnMapStart()
 	CreateTimer(BTITLE_TICK, Timer_BuildingTitles, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	Grave_OnMapStart();
 	OverheadSize_OnMapStart();
+	Target_OnMapStart();
 	EventHost_Load();
 }
 

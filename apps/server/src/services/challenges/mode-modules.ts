@@ -10,9 +10,14 @@ import { LawModuleModel } from "@hype/db";
 /** The objective of the MvM pack steps (./mvm-packs.ts, #1482). */
 export const MVM_STEP = "mvm_step";
 
+/** Contracts turned in (./turn-in-goals.ts, #1628). */
+export const CONTRACT_TURN_IN = "contract_turnin";
+
 const DESCRIPTIONS: Readonly<Record<string, string>> = {
 	[MVM_STEP]:
 		"A goal of a Machine Attacks or 30 Waves mission. The server makes these steps; nothing else counts them.",
+	[CONTRACT_TURN_IN]:
+		"A contract turned in, on any server or the website (not player jobs or team contracts). The server counts it, from the campaign's start date on.",
 	...Object.fromEntries(
 		Object.entries(GAME_MODE_OBJECTIVES).map(([code, o]) => [
 			code,

@@ -5,6 +5,7 @@ import { SHOP_CATEGORIES } from "@hype/contracts/shop-categories";
 import {
 	SITE_ITEM_KINDS,
 	SITE_ITEM_TYPE,
+	SITE_THEME_TYPE,
 	type SiteItemKind,
 	siteItemLegacyId,
 } from "@hype/contracts/site-items";
@@ -18,6 +19,8 @@ export const SHOP_ORDERS = [
 	{ label: "Lowest price", value: "6" },
 	{ label: "Highest rarity", value: "7" },
 	{ label: "Lowest rarity", value: "8" },
+	{ label: "Best selling this week", value: "9" },
+	{ label: "Best selling of all time", value: "10" },
 ] as const;
 
 /**
@@ -26,21 +29,32 @@ export const SHOP_ORDERS = [
  */
 export const SITE_LOOK_CATEGORY: string = SITE_ITEM_TYPE;
 
+/** The shop's category of whole profile looks (#1616). */
+export const SITE_THEME_CATEGORY: string = SITE_THEME_TYPE;
+
 /** The kind chip of the Titan+ perks, which are not sold one by one. */
 export const PLUS_KIND = "plus";
 
 const isCategory = (c: string | undefined): c is string =>
 	SHOP_CATEGORIES.some((s) => s === c);
 
-/** The shop category a URL names; "Site look" is the name before #1335. */
+/**
+ * The shop category a URL names; "Site look" is the name before #1335. The
+ * two categories of looks are read in any case.
+ */
 function categoryParam(raw: string | undefined): string | undefined {
 	if (raw === undefined) {
 		return raw;
 	}
-	return raw.toLowerCase() === SITE_LOOK_CATEGORY.toLowerCase()
-		? SITE_LOOK_CATEGORY
-		: storedItemType(raw);
+	const look = [SITE_LOOK_CATEGORY, SITE_THEME_CATEGORY].find(
+		(category) => category.toLowerCase() === raw.toLowerCase()
+	);
+	return look ?? storedItemType(raw);
 }
+
+/** The category that lists a site item (`flair:theme-titan`). */
+const lookCategory = (ref: string): string =>
+	ref.startsWith("flair:theme-") ? SITE_THEME_CATEGORY : SITE_LOOK_CATEGORY;
 
 /**
  * True when the view lists database items (`GET /api/commerce/shop/items`):
@@ -53,10 +67,11 @@ export const listsCatalogue = (
 
 /**
  * The shop entry of one site look item (`flair:hat-party`,
- * `wardrobe:taunt-kazotsky`): the Site Look items with that one open.
+ * `wardrobe:taunt-kazotsky`): its category with that one open. The Loadout's
+ * locked tiles link here.
  */
 export const siteShopHref = (ref: string): string =>
-	`/shop?${new URLSearchParams({ category: SITE_LOOK_CATEGORY, look: ref })}`;
+	`/shop?${new URLSearchParams({ category: lookCategory(ref), look: ref })}`;
 
 /** The Site Look category itself. */
 const SHELF_QUERY = new URLSearchParams({ category: SITE_LOOK_CATEGORY });
@@ -105,6 +120,28 @@ export function kindParam(params: SearchParams): string | null {
 	return kind && known ? kind : null;
 }
 
+/** Whether the URL names a shop category (`?category=Consumable`). */
+export const namesCategory = (params: SearchParams): boolean =>
+	isCategory(categoryParam(first(params.category)));
+
+/** Every search param that opens /shop on the catalogue. */
+const CATALOGUE_PARAMS = [
+	"category",
+	"q",
+	"order",
+	"page",
+	"look",
+	"kind",
+	"item",
+];
+
+/**
+ * Whether /shop opens on its front page (#1423): only a plain link does. A
+ * link to a category, a search, a sort, a page or an item opens on the grid.
+ */
+export const isFrontPage = (params: SearchParams): boolean =>
+	!CATALOGUE_PARAMS.some((name) => first(params[name]));
+
 /** Read filters from the page's search params (invalid values → defaults). */
 export function parseShopFilters(params: SearchParams): ShopFilters {
 	// "?category=Battle Cry" (the name players see) means "Battle Call".
@@ -114,8 +151,9 @@ export function parseShopFilters(params: SearchParams): ShopFilters {
 	const page = Number(first(params.page));
 	const search = (first(params.q) ?? "").slice(0, 100);
 	let fallback = impliedCategory(search);
-	if (lookParam(params)) {
-		fallback = SITE_LOOK_CATEGORY;
+	const look = lookParam(params);
+	if (look) {
+		fallback = lookCategory(look);
 	}
 	return {
 		category: isCategory(category) ? category : fallback,
@@ -142,15 +180,17 @@ export function impliedCategory(search: string): string {
 /**
  * Query string for `filters`, leaving defaults out ("" when all default),
  * the open site look item (`look`) when there is one, and the kind of Site
- * Look shown (`kind`, only in that category).
+ * Look shown (`kind`, only in that category). A `chosen` category is always
+ * written: plain /shop is the front page, so the default one needs its name.
  */
 export function shopFiltersQuery(
 	filters: ShopFilters,
 	look: string | null = null,
-	kind: string | null = null
+	kind: string | null = null,
+	chosen = false
 ): string {
 	const qs = new URLSearchParams();
-	if (filters.category !== impliedCategory(filters.search)) {
+	if (chosen || filters.category !== impliedCategory(filters.search)) {
 		qs.set("category", filters.category);
 	}
 	if (filters.search) {

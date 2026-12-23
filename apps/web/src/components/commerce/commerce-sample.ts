@@ -64,6 +64,10 @@ export const SAMPLE_ITEM_DETAIL: ShopItemDetail = {
 	...sampleShopItem(0),
 	description: "A line or two about the item, as long as a usual one.",
 	effect: null,
+	numbers: {
+		circulation: { copies: 1234, owners: 567 },
+		sales: { market: null, shop: null },
+	},
 	purchasable: true,
 	type: "Hat",
 	variants: [],
@@ -126,6 +130,7 @@ export const SAMPLE_BILLING: BillingHistory = {
 		slug: "credits",
 		status: "fulfilled",
 	})),
+	subscription: null,
 };
 
 /** The player in the staff order screens: no picture, so none loads. */

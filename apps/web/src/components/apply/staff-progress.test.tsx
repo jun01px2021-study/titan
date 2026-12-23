@@ -80,6 +80,6 @@ describe("StaffProgressCard", () => {
 				}}
 			/>
 		);
-		expect(html).toContain('href="/apply?position=moderator"');
+		expect(html).toContain('href="/apply/moderator"');
 	});
 });

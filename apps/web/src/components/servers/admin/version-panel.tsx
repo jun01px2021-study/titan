@@ -158,7 +158,7 @@ export function VersionPanel() {
 							Announce "New Patch" on Discord
 						</FieldLabel>
 					</Field>
-					<Button disabled={save.isPending} type="submit">
+					<Button busy={save.isPending} type="submit">
 						Save
 					</Button>
 				</form>

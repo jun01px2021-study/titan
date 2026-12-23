@@ -73,16 +73,24 @@ describe("sitemap sections", () => {
 			"/admin",
 			"/forum",
 			"/updates",
-			"/updates?type=blog",
+			"/updates?year=2025",
 			"/leaderboards",
-			"/leaderboards?tab=couples",
+			"/leaderboards?region=eu",
 			"/arcade/jackpot",
 			"/forum",
 		]);
 		expect(paths).toEqual([
 			"/",
 			"/forum",
+			"/forum/archive",
+			"/forum/recent",
+			"/forum/solved",
+			"/forum/top",
+			"/forum/trending",
 			"/updates",
+			"/updates/blog",
+			"/updates/patches",
+			"/updates/events",
 			"/leaderboards",
 			"/leaderboards/bounties",
 			"/arcade/jackpot",
@@ -110,7 +118,7 @@ describe("sitemap sections", () => {
 			},
 		];
 		const dated = datedSections(
-			["/", "/profiles", "/forum", "/updates", "/rules"],
+			["/", "/profiles", "/forum", "/forum/top", "/updates", "/rules"],
 			chunks,
 			"2026-12-05T00:00:00.000Z",
 			BUILT
@@ -119,6 +127,7 @@ describe("sitemap sections", () => {
 			{ lastModified: "2026-12-12T00:00:00.000Z", path: "/" },
 			{ lastModified: "2026-12-10T00:00:00.000Z", path: "/profiles" },
 			{ lastModified: "2026-12-12T00:00:00.000Z", path: "/forum" },
+			{ lastModified: "2026-12-12T00:00:00.000Z", path: "/forum/top" },
 			{ lastModified: "2026-12-05T00:00:00.000Z", path: "/updates" },
 			{ lastModified: BUILT, path: "/rules" },
 		]);

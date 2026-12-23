@@ -1,7 +1,10 @@
 // Activity feed endpoints: posts, comments, likes, subscriptions, preview, home.
 
 import { POST_LIKES_PAGE, postLikesPageSchema } from "@hype/contracts/follows";
-import { linkCardChoiceSchema } from "@hype/contracts/link-card-schemas";
+import {
+	linkCardChoiceSchema,
+	linkCardEditSchema,
+} from "@hype/contracts/link-card-schemas";
 import { FEED_SCOPES } from "@hype/contracts/news";
 import {
 	approvedReplySchema,
@@ -16,7 +19,7 @@ import {
 	replyThreadResponseSchema,
 	subscriptionBodySchema,
 } from "@hype/contracts/social";
-import { PostModel, WITH_GUILD_ONLY } from "@hype/db";
+import { PostModel, WITH_GUESTBOOK, WITH_GUILD_ONLY } from "@hype/db";
 import { cursorQuerySchema, MAX_LIMIT } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -165,16 +168,16 @@ export const feedRoutes = new Hono<AppEnv>()
 	.get("/posts/:id", validate("param", idParam), async (c) => {
 		const { id } = c.req.valid("param");
 		const viewer = viewerOf(c);
-		const doc = await PostModel.findById(
-			id,
-			POST_FIELDS,
-			WITH_GUILD_ONLY
-		).lean();
+		const doc = await PostModel.findById(id, POST_FIELDS, {
+			...WITH_GUILD_ONLY,
+			...WITH_GUESTBOOK,
+		}).lean();
 		// A system post whose text fields are missing would read "$0".
 		if (!(doc && isDisplayablePost(doc))) {
 			throw notFound("Post not found");
 		}
-		// A guild-only post (removed ones too) is there for its members and staff.
+		// A guild-only post (removed ones too) is there for its members and staff,
+		// one in the guestbook of a private profile for the owner and staff.
 		if ((await guildPostAccess(doc, viewer)) === "none") {
 			throw notFound("Post not found");
 		}
@@ -184,18 +187,22 @@ export const feedRoutes = new Hono<AppEnv>()
 			post,
 		});
 	})
-	/** PATCH /posts/:id { content } — owner edit (posts.php submit_edits). */
+	/** PATCH /posts/:id { content, linkCard? } — owner edit (posts.php submit_edits). */
 	.patch(
 		"/posts/:id",
 		requireUser,
 		rateLimit({ key: "social.post.edit", max: 20, windowMs: 60_000 }),
 		idempotent({ required: false }),
 		validate("param", idParam),
-		validate("json", contentBody(POST_MAX_LENGTH)),
+		validate(
+			"json",
+			contentBody(POST_MAX_LENGTH).extend(linkCardEditSchema.shape)
+		),
 		async (c) => {
 			const { id } = c.req.valid("param");
 			const viewer = actorOf(c);
-			await editPost(viewer, id, c.req.valid("json").content);
+			const { content, linkCard } = c.req.valid("json");
+			await editPost(viewer, id, content, { linkCard });
 			const [post] = await serializePosts(
 				[await getVisiblePost(id, viewer)],
 				viewer

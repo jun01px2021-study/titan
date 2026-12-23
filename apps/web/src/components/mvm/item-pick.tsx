@@ -22,8 +22,10 @@ import { stockWeaponName } from "@/lib/mvm/stock-weapons";
 import { searchCatalog } from "@/lib/tf2/trading";
 
 import { TypedName } from "./chip-field";
-import { TOUCH_ICON, TOUCH_ROW } from "./fields";
 import { ItemPicture, itemKey, useItemLook } from "./item-picture";
+import { FieldLabel } from "./options/field-label";
+import { OptionButton } from "./options/option-button";
+import { TOUCH_ICON, TOUCH_ROW } from "./touch";
 
 /** The server's name search takes up to 60 characters. */
 const MAX_SEARCH = 60;
@@ -42,10 +44,10 @@ function isStock(defindex: number): boolean {
 }
 
 type Kind = "all" | "cosmetic" | "weapon";
-const KINDS: readonly { label: string; value: Kind }[] = [
-	{ label: "All", value: "all" },
-	{ label: "Weapons", value: "weapon" },
-	{ label: "Hats", value: "cosmetic" },
+const KINDS: readonly { group: string; label: string; value: Kind }[] = [
+	{ group: "item", label: "All", value: "all" },
+	{ group: "weapons", label: "Weapons", value: "weapon" },
+	{ group: "look", label: "Hats", value: "cosmetic" },
 ];
 
 interface RobotPickerItem extends PickerItem {
@@ -146,18 +148,15 @@ function RobotItemDialog({
 			title={title}
 			toolbar={
 				<div className="grid gap-2">
-					<div className="flex flex-wrap gap-1">
+					<div className="flex flex-wrap gap-1.5">
 						{KINDS.map((entry) => (
-							<Button
-								aria-pressed={entry.value === kind}
-								className={TOUCH_ROW}
+							<OptionButton
+								group={entry.group}
 								key={entry.value}
+								label={entry.label}
+								on={entry.value === kind}
 								onClick={() => setKind(entry.value)}
-								size="sm"
-								variant={entry.value === kind ? "default" : "outline"}
-							>
-								{entry.label}
-							</Button>
+							/>
 						))}
 					</div>
 					{note ? (
@@ -217,8 +216,8 @@ export function ItemsField({
 		has(name) ? remove(name) : onChange([...worn, name]);
 	return (
 		<fieldset className="grid min-w-0 gap-2" data-item-picker="">
-			<legend className="mb-2 font-medium text-sm leading-none">
-				Weapons and hats
+			<legend className="mb-2">
+				<FieldLabel group="weapons" label="Weapons and hats" />
 			</legend>
 			{worn.length > 0 ? (
 				<ul className="flex flex-wrap gap-1.5">

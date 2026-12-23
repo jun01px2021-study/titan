@@ -36,7 +36,7 @@ function GuildBadge({ guild }: { guild: PostGuild }) {
 }
 
 /** Pin and remove, as on the guild page; the feed hears about the result. */
-function useGuildPostTools(tag: string, onRemoved: (id: string) => void) {
+function useGuildPostTools(tag: string, onRemoved?: (id: string) => void) {
 	const queryClient = useQueryClient();
 	const path = `/api/guilds/${encodeURIComponent(tag)}/posts`;
 	const refresh = () =>
@@ -58,7 +58,7 @@ function useGuildPostTools(tag: string, onRemoved: (id: string) => void) {
 		onError: (error) => errorToast(error),
 		onSuccess: async (_data, id) => {
 			toast.success("Post removed");
-			onRemoved(id);
+			onRemoved?.(id);
 			await queryClient.invalidateQueries({
 				queryKey: ["guilds", tag, "posts"],
 			});
@@ -70,13 +70,14 @@ function useGuildPostTools(tag: string, onRemoved: (id: string) => void) {
 /**
  * The line over a guild post in the home feed (#741): the guild's badge,
  * "Guild only" (only members ever get those), "Pinned", and pin and remove
- * for the guild's officers and owner.
+ * for the guild's officers and owner. A post pinned in its guild has it on
+ * its own page and in its dialog too (#1575), without the tools.
  */
 export function GuildPostStrip({
 	onRemoved,
 	post,
 }: {
-	onRemoved: (id: string) => void;
+	onRemoved?: (id: string) => void;
 	post: GuildFeedPost;
 }) {
 	const { guild } = post;
@@ -86,8 +87,10 @@ export function GuildPostStrip({
 		return null;
 	}
 	const pending = pin.isPending || remove.isPending;
-	const pinWord = guild.pinned ? "Unpin" : "Pin";
-	const togglePin = () => pin.mutate({ id: post.id, pinned: !guild.pinned });
+	// The pin shows on the tap, and goes back when it fails (#1533).
+	const pinned = pin.isPending ? pin.variables.pinned : guild.pinned;
+	const pinWord = pinned ? "Unpin" : "Pin";
+	const togglePin = () => pin.mutate({ id: post.id, pinned: !pinned });
 	return (
 		<div
 			className="-mb-2 flex min-h-6 items-center gap-2 px-4 pt-3 text-muted-foreground text-xs sm:gap-3"
@@ -99,7 +102,7 @@ export function GuildPostStrip({
 					<LockIcon aria-hidden="true" className="size-3.5" /> Guild only
 				</span>
 			) : null}
-			{guild.pinned ? (
+			{pinned ? (
 				<span className="flex shrink-0 items-center gap-1 font-semibold">
 					<PinIcon aria-hidden="true" className="size-3.5" />
 					<span className="max-sm:sr-only">Pinned</span>
@@ -109,19 +112,19 @@ export function GuildPostStrip({
 				{post.canPin ? (
 					<Button
 						aria-label={`${pinWord} in the guild`}
-						disabled={pending}
+						busy={pending}
 						onClick={togglePin}
 						size="xs"
 						variant="ghost"
 					>
-						{guild.pinned ? <PinOffIcon /> : <PinIcon />}
+						{pinned ? <PinOffIcon /> : <PinIcon />}
 						<span className="max-sm:hidden">{pinWord}</span>
 					</Button>
 				) : null}
 				{post.canRemove ? (
 					<Button
 						aria-label="Remove from the guild"
-						disabled={pending}
+						busy={pending}
 						onClick={() => setAsking(true)}
 						size="xs"
 						variant="ghost"

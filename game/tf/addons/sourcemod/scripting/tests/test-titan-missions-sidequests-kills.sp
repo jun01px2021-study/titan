@@ -55,6 +55,9 @@ void Test_KillKinds()
 	AssertTrue("pumpkin is a kill race", SideQuest_IsKillRace(SQ_KIND_PUMPKIN));
 	AssertFalse("hot zone is not a kill race", SideQuest_IsKillRace(SQ_KIND_HOTZONE));
 	AssertFalse("crate is not a kill race", SideQuest_IsKillRace(SQ_KIND_CRATE));
+	AssertTrue("target elimination is a kill race", SideQuest_IsKillRace(SQ_KIND_TARGET));
+	AssertTrue("the quiz runs with them", SideQuest_IsKillRace(SQ_KIND_QUIZ));
+	AssertTrue("the quick kinds run with them", SideQuest_IsKillRace(SQ_KIND_REVERSE));
 	AssertFalse("none", SideQuest_IsKillRace(SQ_KIND_NONE));
 }
 

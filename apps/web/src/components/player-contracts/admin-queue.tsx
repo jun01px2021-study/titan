@@ -28,18 +28,18 @@ import { ListSort, ListToolbar } from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { RelativeTime } from "@/components/site/relative-time";
+import { BOUNTY_QUEUE_PAGES } from "@/config/admin-tab-pages";
 import { ApiError, api } from "@/lib/api-client";
 import { listHref } from "@/lib/search-query";
 import { toast } from "@/lib/toast";
 
-import { dollars, runLimitLabel, STATUS_LABEL, taskSentence } from "./format";
-
-const TAB_LABEL: Record<PlayerContractQueue, string> = {
-	ended: "Ended",
-	live: "Live",
-	pending: "Pending",
-	reported: "Reported",
-};
+import {
+	rewardText,
+	runLimitLabel,
+	STATUS_LABEL,
+	taskSentence,
+} from "./format";
+import { RewardChips } from "./reward-chips";
 
 type Action = "approve" | "reject" | "takedown";
 
@@ -81,7 +81,7 @@ function ActionButton({ action, id }: { action: Action; id: string }) {
 			title={ACTION[action].title}
 			trigger={
 				<Button
-					disabled={run.isPending}
+					busy={run.isPending}
 					size="sm"
 					variant={action === "approve" ? "default" : "secondary"}
 				/>
@@ -96,7 +96,9 @@ function actionsOf(item: PlayerContractQueueItem): Action[] {
 	if (item.status === "pending") {
 		return ["approve", "reject"];
 	}
-	const unsettled = item.status === "ended" && item.ledger.escrowCents > 0;
+	const unsettled =
+		item.status === "ended" &&
+		(item.ledger.escrowCents > 0 || item.ledger.itemsHeld > 0);
 	return item.status === "live" || unsettled ? ["takedown"] : [];
 }
 
@@ -146,19 +148,21 @@ function Item({ item }: { item: PlayerContractQueueItem }) {
 					</li>
 				))}
 			</ul>
+			<RewardChips rewards={item.itemRewards} />
 			<p className="text-muted-foreground text-xs">
-				{dollars(item.rewardCents)} x {item.slots},{" "}
-				{runLimitLabel(item.runLimitHours)} per run, {item.completions} paid.
-				Escrow <Credits cents={item.ledger.escrowCents} />, fee{" "}
+				{rewardText(item)} x {item.slots}, {runLimitLabel(item.runLimitHours)}{" "}
+				per run, {item.completions} paid. Escrow{" "}
+				<Credits cents={item.ledger.escrowCents} />, fee{" "}
 				<Credits cents={item.ledger.feeCents} />, refunded{" "}
-				<Credits cents={item.ledger.refundedCents} />.
-				{item.review ? ` ${item.review.reviewer}: ${item.review.reason}` : ""}
+				<Credits cents={item.ledger.refundedCents} />
+				{item.ledger.itemsHeld + item.ledger.itemsReturned > 0
+					? `, ${item.ledger.itemsHeld} items held, ${item.ledger.itemsReturned} returned`
+					: ""}
+				.{item.review ? ` ${item.review.reviewer}: ${item.review.reason}` : ""}
 			</p>
 		</li>
 	);
 }
-
-const PATH = "/admin/progression/player-contracts";
 
 export function PlayerContractQueueView({
 	data,
@@ -175,11 +179,10 @@ export function PlayerContractQueueView({
 	const query = searchWords(q).length > 0 ? q : "";
 	// Search and order stay when the tab or page changes.
 	const hrefOf = (to: PlayerContractQueue, page?: number) =>
-		listHref(PATH, {
+		listHref(BOUNTY_QUEUE_PAGES[to].path, {
 			page,
 			q: query,
 			sort: sort === "queue" ? undefined : sort,
-			tab: to,
 		}) as Route;
 	return (
 		<div className="space-y-4">
@@ -198,7 +201,7 @@ export function PlayerContractQueueView({
 						href={hrefOf(t)}
 						key={t}
 					>
-						{TAB_LABEL[t]} {data.counts[t]}
+						{BOUNTY_QUEUE_PAGES[t].label} {data.counts[t]}
 					</Link>
 				))}
 			</nav>
@@ -206,7 +209,6 @@ export function PlayerContractQueueView({
 				<ListToolbar
 					search={
 						<ListSearch
-							hidden={{ tab }}
 							label="Search bounties"
 							placeholder="Search by name, text, author or SteamID"
 						/>
@@ -219,7 +221,7 @@ export function PlayerContractQueueView({
 					/>
 				</ListToolbar>
 				<SearchSummary
-					clearHref={listHref(PATH, { tab })}
+					clearHref={BOUNTY_QUEUE_PAGES[tab].path}
 					count={data.total}
 					noun={["bounty", "bounties"]}
 					query={query}
@@ -227,7 +229,7 @@ export function PlayerContractQueueView({
 			</div>
 			{query && data.items.length === 0 ? (
 				<NoMatches
-					clearHref={listHref(PATH, { tab })}
+					clearHref={BOUNTY_QUEUE_PAGES[tab].path}
 					query={query}
 					what="bounties"
 				/>

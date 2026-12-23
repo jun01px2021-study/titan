@@ -53,7 +53,7 @@ export function PromotionsView() {
 				code: code.trim(),
 			}),
 		onError: (e) => toastError(e),
-		onSuccess: async (res) => {
+		onSuccess: (res) => {
 			const card = codeRewardCard(res.reward);
 			if (card) {
 				// Credit and Titan+ codes turn over as their card.
@@ -68,7 +68,7 @@ export function PromotionsView() {
 				});
 			}
 			setCode("");
-			await invalidate();
+			invalidate();
 		},
 	});
 
@@ -104,7 +104,7 @@ export function PromotionsView() {
 						value={code}
 						{...form.invalid(CODE_ID)}
 					/>
-					<Button className="h-11" disabled={redeem.isPending} type="submit">
+					<Button busy={redeem.isPending} className="h-11" type="submit">
 						<TicketIcon />
 						{redeem.isPending ? "Redeeming" : "Redeem code"}
 					</Button>

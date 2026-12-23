@@ -1,4 +1,5 @@
 import { Num } from "@/components/core/num";
+import { AwayMark } from "@/components/core/presence-dot";
 import { PlayerRole } from "@/components/player/player-level";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -37,6 +38,7 @@ function PlayerLine({ player }: { player: LivePlayer }) {
 						{player.name}
 					</PlayerLink>
 					<PlayerRole steamId={player.steamId} />
+					{player.away ? <AwayMark /> : null}
 				</span>
 				<span className="block text-muted-foreground text-xs">
 					{known ? titleCase(tfClass) : "Picking a class"},{" "}

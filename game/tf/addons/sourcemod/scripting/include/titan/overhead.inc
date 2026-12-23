@@ -11,7 +11,8 @@
 //              so the letters go up from there
 //   gap        TITAN_OVERHEAD_STACK_GAP
 //   icon       an env_sprite: its origin is its centre. Without a text it
-//              takes the text's place just above the head.
+//              takes the text's place just above the head. Size it with
+//              Titan_OverheadSetIcon only: a plain sprite scale is wrong.
 //
 // `scale` is always the player's model scale (Titan_OverheadPlayerScale); text
 // and icons grow with it between TITAN_OVERHEAD_MIN_FACTOR and _MAX_FACTOR.
@@ -19,7 +20,7 @@
 // player's origin: with the entity parented to the player, teleport it to
 // { 0, 0, height }. Write only when the scale or the crouch changed.
 //
-// All functions but the two readers at the end are pure rules, tested by
+// All functions but the readers and Titan_OverheadSetIcon at the end are pure rules, tested by
 // tests/test-titan-overhead.sp.
 #if defined _titan_overhead_included
  #endinput
@@ -30,9 +31,13 @@
 
 #define TITAN_OVERHEAD_STAND_HULL 82.0 // the game's player hull at scale 1.0
 #define TITAN_OVERHEAD_DUCK_HULL 62.0
-#define TITAN_OVERHEAD_GAP 8.8         // head top to the letters or the icon
-#define TITAN_OVERHEAD_STACK_GAP 2.0   // text to the icon above it
-#define TITAN_OVERHEAD_TITLE_SIZE 12.0 // a title's text size at scale 1.0
+#define TITAN_OVERHEAD_GAP 4.0         // head top to the letters or the icon
+#define TITAN_OVERHEAD_STACK_GAP 4.0   // text to the icon above it
+#define TITAN_OVERHEAD_TITLE_SIZE 7.5  // a title's text size at scale 1.0, as the names over legends and charged robots.
+                                       // In third person the crosshair is about 98 units up: a title ends below it (#1615)
+#define TITAN_OVERHEAD_ICON_SIZE 32.0  // an emote's or the AFK sprite's size at scale 1.0
+#define TITAN_OVERHEAD_ICON_STEP 0.25  // TF2 sends a sprite's scale in steps of this,
+#define TITAN_OVERHEAD_ICON_MOST 64.0  // up to this
 #define TITAN_OVERHEAD_MIN_FACTOR 0.75 // text and icons stay readable over a tiny player
 #define TITAN_OVERHEAD_MAX_FACTOR 2.0  // and do not fill the screen over a boss
 #define TITAN_OVERHEAD_MIN_SCALE 0.1   // a player scale outside this is not believed
@@ -77,7 +82,7 @@ stock float Titan_OverheadTextSize(float scale, float textBase = TITAN_OVERHEAD_
 	return textBase * Titan_OverheadFactor(scale);
 }
 
-/** Where that text's origin goes: 92 units for a title over a standing player of normal size. */
+/** Where that text's origin goes: 86.75 units for a title over a standing player of normal size. */
 stock float Titan_OverheadTextHeight(float scale, bool ducked, float textBase = TITAN_OVERHEAD_TITLE_SIZE)
 {
 	return Titan_OverheadHeadTop(scale, ducked) + TITAN_OVERHEAD_GAP
@@ -91,14 +96,18 @@ stock float Titan_OverheadTextTop(float scale, bool ducked, float textBase = TIT
 		+ TITAN_OVERHEAD_TEXT_ABOVE * Titan_OverheadTextSize(scale, textBase);
 }
 
-/** The size (units) of an icon that is `iconBase` over a player of normal size. */
-stock float Titan_OverheadIconSize(float scale, float iconBase)
+/**
+ * The size (units) of an icon that is `iconBase` over a player of normal size, as players see it:
+ * on the next step TF2 sends, and never over its limit.
+ */
+stock float Titan_OverheadIconSize(float scale, float iconBase = TITAN_OVERHEAD_ICON_SIZE)
 {
-	return iconBase * Titan_OverheadFactor(scale);
+	float size = RoundToCeil(iconBase * Titan_OverheadFactor(scale) / TITAN_OVERHEAD_ICON_STEP) * TITAN_OVERHEAD_ICON_STEP;
+	return size > TITAN_OVERHEAD_ICON_MOST ? TITAN_OVERHEAD_ICON_MOST : size;
 }
 
 /** Where that icon's centre goes: above the text when the player has one (`titled`), else just above the head. */
-stock float Titan_OverheadIconHeight(float scale, bool ducked, bool titled, float iconBase,
+stock float Titan_OverheadIconHeight(float scale, bool ducked, bool titled, float iconBase = TITAN_OVERHEAD_ICON_SIZE,
 	float textBase = TITAN_OVERHEAD_TITLE_SIZE)
 {
 	float bottom = titled
@@ -118,4 +127,15 @@ stock float Titan_OverheadPlayerScale(int client)
 stock bool Titan_OverheadDucked(int client)
 {
 	return (GetEntityFlags(client) & FL_DUCKING) != 0;
+}
+
+/**
+ * Draws `sprite` (a spawned env_sprite) `size` units big, whatever the size of its texture. A plain
+ * sprite scale counts the texture's pixels, and TF2 sends it in steps of 0.25: a 128 px emote set to
+ * 0.1 was drawn at 0.25, 32 units instead of 12.8, over the title (#1445).
+ */
+stock void Titan_OverheadSetIcon(int sprite, float size)
+{
+	SetEntProp(sprite, Prop_Send, "m_bWorldSpaceScale", 1);
+	SetEntPropFloat(sprite, Prop_Send, "m_flSpriteScale", size);
 }

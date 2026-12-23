@@ -135,6 +135,12 @@ class AnimTest(unittest.TestCase):
                 local = mdl_anim.local_pose(mdl_anim.bones(data), pose)
                 self.assertAlmostEqual(local[1][1][2], 5.0)
 
+    def test_a_long_animation_is_read_from_the_section_of_its_frame(self):
+        self.assertEqual(mdl_anim._section(151, 30, 0), (0, 0))
+        self.assertEqual(mdl_anim._section(151, 30, 31), (1, 1))
+        self.assertEqual(mdl_anim._section(151, 30, 149), (4, 29))
+        self.assertEqual(mdl_anim._section(151, 30, 150), (6, 0))
+
     def test_an_animation_in_a_missing_ani_file_is_an_error(self):
         data, _ = model(REST, tracks(), [], ani=True)
         with self.assertRaises(ValueError):

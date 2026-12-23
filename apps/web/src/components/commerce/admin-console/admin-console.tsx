@@ -1,7 +1,7 @@
 "use client";
 
 import { AdminCoupons } from "../admin-coupons";
-import { DailyDealsCard } from "./daily-deals-card";
+import { DealsAdmin } from "../daily-deals/deals-admin";
 import { GrantPanel } from "./grant-panel";
 import { PromoCodeCard } from "./promo-code-card";
 import { StockEditor } from "./stock-editor";
@@ -9,15 +9,20 @@ import { StockEditor } from "./stock-editor";
 /**
  * Edit players: give Titan+, gems, credits or giveaway gems to one player,
  * add promo codes (root), item stock, the shop's daily deals (root), and every
- * code with search, filters and sort.
+ * code with search, filters and sort. The console search lands on each part
+ * by its id (#1126).
  */
 export function AdminConsole({ isRoot }: { isRoot: boolean }) {
 	return (
 		<div className="space-y-6">
 			{isRoot ? (
 				<div className="grid items-start gap-4 xl:grid-cols-2">
-					<GrantPanel />
-					<PromoCodeCard />
+					<div id="commerce-grant">
+						<GrantPanel />
+					</div>
+					<div id="commerce-promo">
+						<PromoCodeCard />
+					</div>
 				</div>
 			) : (
 				<p className="text-muted-foreground text-sm">
@@ -25,9 +30,17 @@ export function AdminConsole({ isRoot }: { isRoot: boolean }) {
 					role. You can still edit stock and switch codes off below.
 				</p>
 			)}
-			<StockEditor />
-			{isRoot ? <DailyDealsCard /> : null}
-			<AdminCoupons isRoot={isRoot} />
+			<div id="commerce-stock">
+				<StockEditor />
+			</div>
+			{isRoot ? (
+				<div id="commerce-deals">
+					<DealsAdmin />
+				</div>
+			) : null}
+			<div id="commerce-codes">
+				<AdminCoupons isRoot={isRoot} />
+			</div>
 		</div>
 	);
 }

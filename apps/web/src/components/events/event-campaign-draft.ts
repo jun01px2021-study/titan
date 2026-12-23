@@ -23,6 +23,10 @@ import {
 	taskDraft,
 	taskInput,
 } from "@/components/player-contracts/designer/draft";
+import type {
+	HeldCopies,
+	RewardPick,
+} from "@/components/player-contracts/designer/reward-draft";
 import type { ContractTemplate } from "@/components/player-contracts/designer/templates";
 
 import { eventLength } from "./event-form-values";
@@ -45,9 +49,15 @@ export interface CampaignDraft {
 	finishRewards: PickedReward[];
 	/** The contracts and rewards can no longer change. */
 	fixed: boolean;
+	/** The host's own items that the saved campaign holds. */
+	held: readonly HeldCopies[];
 	image: string;
+	/** Fixed because someone else gives the rewards. */
+	locked: boolean;
 	/** "": the title of the event. */
 	name: string;
+	/** How many players can earn the rewards, when the host gives them. */
+	players: number;
 }
 
 export const EMPTY_CAMPAIGN: CampaignDraft = {
@@ -56,8 +66,11 @@ export const EMPTY_CAMPAIGN: CampaignDraft = {
 	finishCount: 0,
 	finishRewards: [],
 	fixed: false,
+	held: [],
 	image: "",
+	locked: false,
 	name: "",
+	players: 1,
 };
 
 /** A campaign without contracts is none. */
@@ -101,17 +114,23 @@ export const contractTitle = ({ name, task }: ContractDraft): string =>
 		? playerContractTaskName(0, taskInput(task)).replace(TASK_NUMBER, "")
 		: "Contract");
 
-const pickedReward = (r: RewardView): PickedReward => ({
-	item: {
-		id: r.itemId,
-		image: r.image,
-		legacyItemId: r.legacyItemId,
-		name: r.name,
-		quality: r.quality,
-		type: r.type,
-	},
-	quantity: r.quantity,
-});
+/** Saved rewards as picks; `held`: the copies of them the host gave. */
+const pickedRewards = (
+	rewards: readonly RewardView[],
+	held: readonly HeldCopies[] = []
+): RewardPick[] =>
+	rewards.map((r) => ({
+		item: {
+			available: held.find((h) => h.itemId === r.itemId)?.copies ?? 0,
+			id: r.itemId,
+			image: r.image,
+			legacyItemId: r.legacyItemId,
+			name: r.name,
+			quality: r.quality,
+			type: r.type,
+		},
+		quantity: r.quantity,
+	}));
 
 /** The saved campaign of an event as the form edits it; null: it has none. */
 export function campaignDraft(
@@ -123,18 +142,37 @@ export function campaignDraft(
 	const contracts = saved.contracts.map((c) => ({
 		key: c.id,
 		name: c.name,
-		rewards: c.rewards.map(pickedReward),
+		rewards: pickedRewards(c.rewards, saved.held),
 		task: c.task && taskDraft(c.task),
 	}));
 	return {
 		contracts,
 		description: saved.description,
 		finishCount: saved.finish.count,
-		finishRewards: saved.finish.rewards.map(pickedReward),
-		fixed: saved.started || contracts.some((c) => c.task === null),
+		finishRewards: pickedRewards(saved.finish.rewards, saved.held),
+		fixed:
+			saved.started ||
+			saved.rewardsLocked ||
+			contracts.some((c) => c.task === null),
+		held: saved.held,
 		image: saved.image,
+		locked: saved.rewardsLocked,
 		name: saved.name,
+		players: Math.max(1, saved.players),
 	};
+}
+
+/** Every reward of the campaign in one list, each item once. */
+export function campaignPicks(draft: CampaignDraft): RewardPick[] {
+	const byItem = new Map<string, RewardPick>();
+	for (const { item, quantity } of [
+		...draft.contracts.flatMap((c) => c.rewards),
+		...draft.finishRewards,
+	]) {
+		const now = byItem.get(item.id)?.quantity ?? 0;
+		byItem.set(item.id, { item, quantity: now + quantity });
+	}
+	return [...byItem.values()];
 }
 
 /** Hours a player has for the contracts: as long as the event runs. */
@@ -189,7 +227,8 @@ const rewardInput = (rewards: PickedReward[]) =>
 const samePlan = (a: CampaignDraft, b: CampaignDraft) =>
 	a.contracts === b.contracts &&
 	a.finishCount === b.finishCount &&
-	a.finishRewards === b.finishRewards;
+	a.finishRewards === b.finishRewards &&
+	a.players === b.players;
 
 /**
  * What to send. undefined: nothing changed, so the server keeps what it has.
@@ -232,6 +271,7 @@ export function campaignInput(
 				count: draft.finishCount < contracts.length ? draft.finishCount : 0,
 				rewards: rewardInput(draft.finishRewards),
 			},
+			players: campaignPicks(draft).length > 0 ? draft.players : 0,
 		},
 	};
 }
@@ -286,7 +326,7 @@ export function withPastEvent(
 		return task
 			? newContract(task, {
 					name: c.name,
-					rewards: rewards ? c.rewards.map(pickedReward) : [],
+					rewards: rewards ? pickedRewards(c.rewards) : [],
 				})
 			: [];
 	});

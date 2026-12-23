@@ -22,14 +22,29 @@ const api = (status: number, code: string, retryAfterMs?: number) =>
 	new ApiError(status, code, "m", undefined, undefined, retryAfterMs);
 
 describe("query retries", () => {
-	test("network errors and 5xx retry twice; 4xx and 429 never", () => {
+	test("network errors and 5xx retry twice; 4xx never", () => {
 		expect(shouldRetryQuery(0, new TypeError("offline"))).toBe(true);
 		expect(shouldRetryQuery(1, api(503, "DATABASE_UNAVAILABLE"))).toBe(true);
 		expect(shouldRetryQuery(2, api(503, "DATABASE_UNAVAILABLE"))).toBe(false);
 		expect(shouldRetryQuery(0, api(404, "NOT_FOUND"))).toBe(false);
-		expect(shouldRetryQuery(0, api(429, "RATE_LIMITED"))).toBe(false);
 		// A long Retry-After is not worth an automatic retry.
 		expect(shouldRetryQuery(0, api(503, "SEARCH_BUSY", 30_000))).toBe(false);
+	});
+
+	test("a refused read (429) tries again after the wait, twice", () => {
+		// The edge's answer: not the API's JSON, blocked for 10 s.
+		const edge = api(429, "HTTP_429", 10_000);
+		expect(shouldRetryQuery(0, edge)).toBe(true);
+		expect(shouldRetryQuery(1, edge)).toBe(true);
+		expect(shouldRetryQuery(2, edge)).toBe(false);
+		expect(queryRetryDelay(0, edge)).toBe(10_000);
+		// The API's own limit with a short rest of its window.
+		expect(queryRetryDelay(0, api(429, "RATE_LIMITED", 3000))).toBe(3000);
+		// No wait sent: never sooner than the edge's block.
+		expect(shouldRetryQuery(0, api(429, "HTTP_429"))).toBe(true);
+		expect(queryRetryDelay(0, api(429, "HTTP_429"))).toBe(10_000);
+		// "Slow down" for a minute is left to the next poll or the player.
+		expect(shouldRetryQuery(0, api(429, "RATE_LIMITED", 60_000))).toBe(false);
 	});
 
 	test("a proxy's 502/504 (a deploy) retries five times, about 31 s", () => {

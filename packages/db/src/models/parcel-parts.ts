@@ -5,12 +5,8 @@
 // field travels with it (ITEM_COPY_FIELDS), so a copy comes out as it went in.
 import { Schema } from "mongoose";
 
-import {
-	itemOriginSchema,
-	itemPaintSchema,
-	itemWrapSchema,
-	keptWeaponSchema,
-} from "./items";
+import { itemOriginSchema, itemPaintSchema, itemWrapSchema } from "./items";
+import { keptWeaponSchema } from "./kept-weapon";
 
 const { ObjectId } = Schema.Types;
 

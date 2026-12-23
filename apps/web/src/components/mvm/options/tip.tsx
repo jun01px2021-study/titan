@@ -1,0 +1,146 @@
+"use client";
+
+// Explanations that stay out of the way (#1618): hover or focus on a computer,
+// tap and hold on a touch screen. A tap still does what the control does.
+
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@hype/ui/components/tooltip";
+import { cn } from "@hype/ui/lib/utils";
+import { CircleHelpIcon } from "lucide-react";
+import {
+	type MouseEvent,
+	type PointerEvent,
+	type ReactElement,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
+
+const HOLD_MS = 450;
+/** A finger that moves this far is scrolling. */
+const SLOP = 10;
+
+/** Opens the tip while a finger holds, and keeps that hold from pressing. */
+function useHold(open: () => void) {
+	const timer = useRef<number | undefined>(undefined);
+	const from = useRef({ x: 0, y: 0 });
+	const held = useRef(false);
+	const stop = () => window.clearTimeout(timer.current);
+	useEffect(() => () => window.clearTimeout(timer.current), []);
+	return {
+		onClickCapture: (event: MouseEvent) => {
+			// biome-ignore lint/suspicious/noUnnecessaryConditions: the hold timer sets it
+			if (held.current) {
+				held.current = false;
+				event.preventDefault();
+				event.stopPropagation();
+			}
+		},
+		onContextMenu: (event: MouseEvent) => {
+			// biome-ignore lint/suspicious/noUnnecessaryConditions: the hold timer sets it
+			if (held.current) {
+				event.preventDefault();
+			}
+		},
+		onPointerCancel: stop,
+		onPointerDown: (event: PointerEvent) => {
+			held.current = false;
+			if (event.pointerType !== "touch") {
+				return;
+			}
+			from.current = { x: event.clientX, y: event.clientY };
+			stop();
+			timer.current = window.setTimeout(() => {
+				held.current = true;
+				open();
+			}, HOLD_MS);
+		},
+		onPointerMove: (event: PointerEvent) => {
+			const { x, y } = from.current;
+			if (Math.hypot(event.clientX - x, event.clientY - y) > SLOP) {
+				stop();
+			}
+		},
+		onPointerUp: stop,
+	};
+}
+
+/** A tip that was opened by touch closes on the next touch anywhere. */
+function useCloseOnTouch(open: boolean, close: () => void) {
+	const latest = useRef(close);
+	latest.current = close;
+	useEffect(() => {
+		if (!open) {
+			return;
+		}
+		const onDown = () => latest.current();
+		document.addEventListener("pointerdown", onDown, true);
+		return () => document.removeEventListener("pointerdown", onDown, true);
+	}, [open]);
+}
+
+/** The control in `children` with an explanation on it. */
+export function Tip({
+	children,
+	text,
+}: {
+	children: ReactElement;
+	/** Nothing to explain leaves the control as it is. */
+	text?: string;
+}) {
+	const [open, setOpen] = useState(false);
+	const hold = useHold(() => setOpen(true));
+	useCloseOnTouch(open, () => setOpen(false));
+	if (!text) {
+		return children;
+	}
+	return (
+		<Tooltip onOpenChange={setOpen} open={open}>
+			<TooltipTrigger aria-description={text} render={children} {...hold} />
+			<TooltipContent>{text}</TooltipContent>
+		</Tooltip>
+	);
+}
+
+/** A small question mark beside a label: hover, focus or tap it. */
+export function InfoTip({
+	className,
+	label,
+	text,
+}: {
+	className?: string;
+	/** What it explains, for its name. */
+	label: string;
+	text?: string;
+}) {
+	const [open, setOpen] = useState(false);
+	useCloseOnTouch(open, () => setOpen(false));
+	if (!text) {
+		return null;
+	}
+	return (
+		<Tooltip onOpenChange={setOpen} open={open}>
+			<TooltipTrigger
+				closeOnClick={false}
+				onClick={() => setOpen(true)}
+				render={
+					<button
+						aria-description={text}
+						aria-label={`About ${label}`}
+						className={cn(
+							"relative inline-flex shrink-0 rounded-full text-muted-foreground transition-colors after:absolute after:-inset-2 pointer-coarse:after:-inset-3 hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring",
+							className
+						)}
+						type="button"
+					/>
+				}
+			>
+				<CircleHelpIcon className="size-3.5" />
+			</TooltipTrigger>
+			<TooltipContent>{text}</TooltipContent>
+		</Tooltip>
+	);
+}

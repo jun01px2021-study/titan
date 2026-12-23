@@ -20,11 +20,15 @@ const author = (name: string, n: number): AuthorSummary => ({
 	username: null,
 });
 
-/** A post's items: one of each quality, and past six only counted. */
-const items = (count: number): SystemEvent["items"] => ({
-	list: ["Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"]
-		.slice(0, count)
-		.map((quality) => ({
+/**
+ * A post's items: one of each quality, and past five only counted. `first` is
+ * how many the first tile stands for.
+ */
+const items = (count: number, first = 1): SystemEvent["items"] => ({
+	list: ["Mythic", "Legendary", "Epic", "Rare", "Uncommon"]
+		.slice(0, count - first + 1)
+		.map((quality, index) => ({
+			...(index === 0 && first > 1 && { count: first }),
 			fn: "",
 			href: "/items",
 			id: "",
@@ -33,7 +37,7 @@ const items = (count: number): SystemEvent["items"] => ({
 			quality,
 			type: "Consumable",
 		})),
-	more: Math.max(0, count - 6),
+	more: Math.max(0, count - first - 4),
 });
 
 const MINUTE = 60_000;
@@ -139,7 +143,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		title: "Ubersaw Uli has won $27 from Lottery #1",
 	}),
 	post(11, "marriage", {
-		href: "/leaderboards?tab=couples",
+		href: "/leaderboards/couples",
 		icon: "heart",
 		subtitle: "Congratulations to the new couple!",
 		title: "Minicrit accepted Redmond's marriage proposal",
@@ -201,6 +205,276 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		},
 		"Minicrit"
 	),
+	post(
+		19,
+		"rebirth",
+		{
+			href: "/rebirth",
+			icon: "trophy",
+			subtitle: "Now Rebirth 2, earning 2x career XP.",
+			title: "Ember was reborn",
+		},
+		"Ember"
+	),
+	post(
+		20,
+		"level_up",
+		{
+			href: "/leaderboards",
+			icon: "trophy",
+			subtitle: "On the way up again after Rebirth 1.",
+			title: "Wrenchley reached level 75",
+		},
+		"Wrenchley"
+	),
+	post(
+		21,
+		"battlepass_done",
+		{
+			href: "/battlepass",
+			icon: "ticket",
+			subtitle: "All 50 levels done.",
+			title: "Sticky Sue finished the Smissmas battle pass",
+		},
+		"Sticky Sue"
+	),
+	post(
+		22,
+		"achievement",
+		{
+			href: "/settings/customization",
+			icon: "check",
+			subtitle: "Unlocks Caution tape.",
+			title: "Pocket Medic reached 1,000 kills",
+		},
+		"Pocket Medic"
+	),
+	post(
+		23,
+		"title_won",
+		{
+			href: "/titles",
+			icon: "trophy",
+			subtitle: "Gifted 14 players.",
+			title: "Noel won the title Gift Giver",
+		},
+		"Noel"
+	),
+	post(
+		24,
+		"rare_drop",
+		{
+			href: "/drops",
+			icon: "box",
+			items: items(4, 3),
+			subtitle: "",
+			title: "Market Gardener unboxed 4 rare items",
+		},
+		"Market Gardener"
+	),
+	post(
+		25,
+		"guild_joined",
+		{
+			href: "/guilds",
+			icon: "users",
+			subtitle: "[TANK] Tank Busters",
+			title: "Rookie joined a guild",
+		},
+		"Rookie"
+	),
+	post(
+		26,
+		"guild_owner",
+		{
+			href: "/guilds",
+			icon: "users",
+			subtitle: "[TANK] Tank Busters",
+			title: "Captain Crit now leads a guild",
+		},
+		"Captain Crit"
+	),
+	post(
+		27,
+		"coinflip_win",
+		{
+			href: "/casino/coinflips",
+			icon: "donate",
+			items: items(4),
+			subtitle: "Coinflip #4,812.",
+			title: "Lucky Lou won a $182.40 coinflip",
+		},
+		"Lucky Lou"
+	),
+	post(
+		28,
+		"jackpot_win",
+		{
+			href: "/casino/jackpot/history",
+			icon: "donate",
+			items: items(31, 2),
+			subtitle: "Round #1,207. The chance to win was 8.31%.",
+			title: "High Roller won the $640 jackpot",
+		},
+		"High Roller"
+	),
+	post(
+		29,
+		"unusual_drop",
+		{
+			href: "/drops",
+			icon: "box",
+			items: items(1),
+			subtitle: "Effect: Burning Flames.",
+			title: "Hat Hattie unboxed an Unusual Team Captain",
+		},
+		"Hat Hattie"
+	),
+	post(
+		30,
+		"weapon_kept",
+		{
+			href: "/drops",
+			icon: "fist",
+			items: items(1),
+			subtitle: "Taken from a giant robot.",
+			title: "Tank Tina kept Colossal Minigun",
+		},
+		"Tank Tina"
+	),
+	post(
+		31,
+		"season_place",
+		{
+			href: "/leaderboards/seasons",
+			icon: "trophy",
+			subtitle: "",
+			title: "Ace Annie finished 2nd in Season 4",
+		},
+		"Ace Annie"
+	),
+	post(
+		32,
+		"contract_done",
+		{
+			href: "/contracts",
+			icon: "check",
+			subtitle: "Medic Duty.",
+			title: "Pocket Pete finished a class contract",
+		},
+		"Pocket Pete"
+	),
+	post(
+		33,
+		"pack_done",
+		{
+			href: "/contracts/campaign",
+			icon: "check",
+			subtitle: "Harvest Moon.",
+			title: "Busy Bea finished a challenge pack",
+		},
+		"Busy Bea"
+	),
+	post(
+		34,
+		"flair_unlocked",
+		{
+			href: "/settings/customization",
+			icon: "unlock",
+			subtitle: "Santa Hat 2026.",
+			title: "Jolly Jo unlocked new flair",
+		},
+		"Jolly Jo"
+	),
+	post(
+		35,
+		"big_purchase",
+		{
+			href: "/shop",
+			icon: "donate",
+			subtitle: "Thank you for supporting Titan!",
+			title: "Generous Gil bought a gift card",
+		},
+		"Generous Gil"
+	),
+	post(
+		36,
+		"trade_posted",
+		{
+			href: "/market/posts",
+			icon: "box",
+			subtitle: "Team Captain, Name Tag and 3 more.",
+			title: "Swap Sam posted 2 trades",
+		},
+		"Swap Sam"
+	),
+	post(
+		37,
+		"trade_sold",
+		{
+			href: "/market/posts",
+			icon: "box",
+			subtitle: "Name Tag.",
+			title: "Swap Sam completed a trade",
+		},
+		"Swap Sam"
+	),
+	post(
+		38,
+		"thread_new",
+		{
+			href: "/forum",
+			icon: "newspaper",
+			subtitle: "Best Engineer spots on Mannworks.",
+			title: "Chatty Cat started a forum thread",
+		},
+		"Chatty Cat"
+	),
+	post(
+		39,
+		"loadout_shared",
+		{
+			href: "/loadout/tf2",
+			icon: "list",
+			subtitle: "Winter Scout.",
+			title: "Fancy Fran shared a loadout",
+		},
+		"Fancy Fran"
+	),
+	post(
+		40,
+		"workshop_accepted",
+		{
+			href: "/workshop",
+			icon: "check",
+			subtitle: "Clockwork Wrench.",
+			title: "Maker Mo got a workshop item accepted",
+		},
+		"Maker Mo"
+	),
+	post(
+		41,
+		"vote_accepted",
+		{
+			href: "/votes",
+			icon: "check",
+			subtitle: "More night maps.",
+			title: "Idea Ida got a vote accepted",
+		},
+		"Idea Ida"
+	),
+	post(42, "guild_renamed", {
+		href: "/guilds",
+		icon: "users",
+		subtitle: "[TANK] Tank Busters",
+		title: "A guild has a new name",
+	}),
+	post(43, "legend_defeated", {
+		href: "/return-of-the-legends",
+		icon: "trophy",
+		subtitle: "Final blow: Ember.",
+		title: "Legend I · Jun has fallen",
+	}),
 ];
 
 /** A player's own post, to see an announcement next to an ordinary one. */

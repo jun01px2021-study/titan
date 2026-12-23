@@ -1,6 +1,6 @@
 // Response shapes of /api/forum/* live in @hype/contracts/forum (shared with
 // the server and native); this file adds web-only labels and helpers.
-import type { DailyReward, ThreadFeed } from "@hype/contracts/forum";
+import type { DailyReward } from "@hype/contracts/forum";
 
 export type {
 	CategoryLite,
@@ -28,7 +28,6 @@ export type {
 export {
 	FEED_PAGE_SIZE,
 	SEARCH_MIN_LENGTH,
-	THREAD_FEEDS,
 } from "@hype/contracts/forum";
 
 /** Legacy poll durations (seconds → label). 0 = forever. */
@@ -75,18 +74,6 @@ export const POLL_DURATION_OPTIONS: { label: string; value: number }[] = [
 	{ label: "5 years", value: 157_784_630 },
 	{ label: "10 years", value: 315_569_260 },
 ];
-
-export const FEED_LABELS: Record<ThreadFeed | "overview", string> = {
-	archive: "Archive",
-	new: "What's New",
-	overview: "Overview",
-	recent: "Recent Activity",
-	search: "Search",
-	solved: "Solved",
-	subscribed: "Subscribed",
-	top: "Top",
-	trending: "Trending",
-};
 
 export const rewardMessage = (reward: DailyReward | null | undefined) => {
 	if (!reward || reward.gems <= 0) {

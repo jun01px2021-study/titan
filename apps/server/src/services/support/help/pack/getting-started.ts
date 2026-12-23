@@ -19,7 +19,8 @@ For example, \`!settings\` and \`/settings\` both open your settings menu, but o
 
 ## Commands worth knowing first
 
-- \`!help\` (or \`!menu\`) opens the help menu.
+- \`!help\` opens the help menu. Pick **Start here** if you are new, or **Something's wrong** if you are stuck.
+- \`!menu\` opens the welcome panel: contracts, today, rules and help.
 - \`!settings\` opens your game settings. \`!set\`, \`!setting\`, \`!hud\` and \`!titan\` do the same.
 - \`!inbox\` opens your website notifications.
 - \`!hidechat\` hides or shows other players' chat for you.
@@ -36,7 +37,7 @@ Related: [In-game settings](https://titan.tf/docs/getting-started/in-game-settin
 		featured: false,
 		legacy: true,
 		number: 22,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T04:50:00.000Z",
 		slug: "getting-started-commands",
 		title: "Where can I find all the commands?",
 	},
@@ -105,6 +106,7 @@ Until you finish setup, you see a **Welcome to the new site** screen at [/setup]
 
 ## Then explore
 
+- Join a game server. **Start here** opens by itself the first time you play and gives you three things to do. Type \`!help\` in chat to see it again.
 - Say hello on the [feed](/) and follow players you know.
 - Read the [Rules](/rules).
 - Press **Ctrl K** to search for players, servers, items and pages.
@@ -114,7 +116,7 @@ Related: [Getting started docs](https://titan.tf/docs/getting-started) · [Comma
 		featured: false,
 		legacy: false,
 		number: 101,
-		revised: "2026-12-22T19:30:00.000Z",
+		revised: "2026-12-23T04:50:00.000Z",
 		slug: "getting-started-first-steps",
 		title: "What should I do after signing in for the first time?",
 	},
@@ -191,14 +193,14 @@ Report a player at [Support, Report](/support/report) while signed in. Add their
 
 ## If you were banned
 
-Staff enforce the rules with bans, mutes and gags. Only bans you believe are mistaken can be appealed. If a ban stops you signing in, the site shows the reason, the end date and an appeal form, and your appeal becomes a support ticket.
+Staff enforce the rules with bans, mutes and gags. Only bans you believe are mistaken can be appealed. If a ban stops you signing in, the site shows the reason, the end date and an appeal form. Your appeal and the answers stay on that page.
 
 Related: [Full rules in the docs](https://titan.tf/docs/rules)
 `,
 		featured: false,
 		legacy: true,
 		number: 16,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T12:00:00.000Z",
 		slug: "getting-started-rules",
 		title: "Are there rules to follow?",
 	},

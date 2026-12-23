@@ -12,11 +12,11 @@
 #include <titan/hidden>
 #include <titan/overhead>
 
-#define EMOTE_UNITS 12.8
-#define AFK_UNITS 15.36
-
 /** Tiny, normal, a giant, and the biggest boss (sm_spawnlegend's limit). */
 static const float s_Scales[] = { 0.5, 1.0, 1.75, 3.0 };
+
+/** Icon sizes at normal size: small, an emote or the AFK sprite, and one that meets TF2's limit. */
+static const float s_Icons[] = { 12.8, TITAN_OVERHEAD_ICON_SIZE, 50.0 };
 
 public Plugin myinfo =
 {
@@ -30,10 +30,11 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	Tests_Begin("titan-overhead");
-	Tests_Run("normal size keeps the old title", Test_Normal);
+	Tests_Run("normal size", Test_Normal);
 	Tests_Run("same gap at every size", Test_Gap);
 	Tests_Run("sizes and limits", Test_Limits);
-	Tests_Run("title, emote and AFK sprite stack", Test_Stack);
+	Tests_Run("icon sizes are ones TF2 can send", Test_Icon);
+	Tests_Run("title and icon stack", Test_Stack);
 	Tests_Run("crouched", Test_Ducked);
 	Tests_Run("bad scales", Test_BadScale);
 	Tests_Run("Titan_HidesCondition", Test_Hides);
@@ -47,9 +48,10 @@ static bool Near(float a, float b)
 
 void Test_Normal()
 {
-	AssertTrue("height 92", Near(Titan_OverheadTextHeight(1.0, false), 92.0));
-	AssertTrue("text size 12", Near(Titan_OverheadTextSize(1.0), 12.0));
-	AssertTrue("emote size", Near(Titan_OverheadIconSize(1.0, EMOTE_UNITS), EMOTE_UNITS));
+	AssertTrue("height 86.75", Near(Titan_OverheadTextHeight(1.0, false), 86.75));
+	AssertTrue("the letters end below the third person crosshair", Titan_OverheadTextTop(1.0, false) < 95.0);
+	AssertTrue("text size 7.5", Near(Titan_OverheadTextSize(1.0), 7.5));
+	AssertTrue("emote size 32", Near(Titan_OverheadIconSize(1.0), 32.0));
 }
 
 void Test_Gap()
@@ -61,18 +63,35 @@ void Test_Gap()
 		AssertTrue("head top follows the scale", Near(head, 82.0 * scale));
 		float letters = Titan_OverheadTextHeight(scale, false) - TITAN_OVERHEAD_TEXT_BELOW * Titan_OverheadTextSize(scale);
 		AssertTrue("gap under the title", Near(letters - head, TITAN_OVERHEAD_GAP));
-		float emote = Titan_OverheadIconHeight(scale, false, false, EMOTE_UNITS) - 0.5 * Titan_OverheadIconSize(scale, EMOTE_UNITS);
+		float emote = Titan_OverheadIconHeight(scale, false, false) - 0.5 * Titan_OverheadIconSize(scale);
 		AssertTrue("gap under a lone emote", Near(emote - head, TITAN_OVERHEAD_GAP));
 	}
 }
 
 void Test_Limits()
 {
-	AssertTrue("0.5 stays readable", Near(Titan_OverheadTextSize(0.5), 9.0));
-	AssertTrue("1.75 grows", Near(Titan_OverheadTextSize(1.75), 21.0));
-	AssertTrue("3.0 is capped", Near(Titan_OverheadTextSize(3.0), 24.0));
-	AssertTrue("emote at 0.5", Near(Titan_OverheadIconSize(0.5, EMOTE_UNITS), 9.6));
-	AssertTrue("emote at 3.0", Near(Titan_OverheadIconSize(3.0, EMOTE_UNITS), 25.6));
+	AssertTrue("0.5 stays readable", Near(Titan_OverheadTextSize(0.5), 5.625));
+	AssertTrue("1.75 grows", Near(Titan_OverheadTextSize(1.75), 13.125));
+	AssertTrue("3.0 is capped", Near(Titan_OverheadTextSize(3.0), 15.0));
+	AssertTrue("emote at 0.5", Near(Titan_OverheadIconSize(0.5), 24.0));
+	AssertTrue("emote at 3.0", Near(Titan_OverheadIconSize(3.0), 64.0));
+}
+
+/** TF2 sends a sprite's scale in steps of 0.25 from 0.25 to 64: a size between two steps is drawn at another size than the layout uses. */
+void Test_Icon()
+{
+	for (int i = 0; i < sizeof(s_Icons); i++)
+	{
+		for (float scale = 0.1; scale < 4.0; scale += 0.07)
+		{
+			float size = Titan_OverheadIconSize(scale, s_Icons[i]);
+			float steps = size / 0.25;
+			AssertTrue("on a step", Near(steps, float(RoundToNearest(steps))));
+			AssertTrue("within TF2's limits", size >= 0.25 && size <= 64.0);
+		}
+	}
+	AssertTrue("12.8 is drawn at 13", Near(Titan_OverheadIconSize(1.0, 12.8), 13.0));
+	AssertTrue("the limit holds", Near(Titan_OverheadIconSize(2.0, 50.0), 64.0));
 }
 
 /** An icon `units` big over the title: its bottom is just above the title's letters. */
@@ -86,10 +105,11 @@ void Test_Stack()
 {
 	for (int i = 0; i < sizeof(s_Scales); i++)
 	{
-		AssertTrue("emote above the title", Clears(s_Scales[i], false, EMOTE_UNITS));
-		AssertTrue("AFK sprite above the title", Clears(s_Scales[i], false, AFK_UNITS));
-		AssertTrue("emote above the title, crouched", Clears(s_Scales[i], true, EMOTE_UNITS));
-		AssertTrue("AFK sprite above the title, crouched", Clears(s_Scales[i], true, AFK_UNITS));
+		for (int j = 0; j < sizeof(s_Icons); j++)
+		{
+			AssertTrue("icon above the title", Clears(s_Scales[i], false, s_Icons[j]));
+			AssertTrue("icon above the title, crouched", Clears(s_Scales[i], true, s_Icons[j]));
+		}
 	}
 }
 

@@ -57,8 +57,8 @@ export function LinkSignIn() {
 				</p>
 			</div>
 			<Button
+				busy={busy}
 				className="w-full"
-				disabled={busy}
 				onClick={async () => {
 					if (state.kind !== "ready") {
 						return;

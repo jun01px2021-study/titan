@@ -21,10 +21,23 @@ export interface MomentLabels {
 }
 
 const UTC_LABELS: MomentLabels = { day: dayLabel, moment: utcLabel };
-const ZONED_LABELS: MomentLabels = {
-	day: (iso) => DAY.format(new Date(iso)),
-	moment: formatDateTimeZoned,
-};
+const byZone = new Map<string, MomentLabels>();
+
+/**
+ * One set of labels per zone: a new zone gives a new object, so what the React
+ * Compiler kept from the old one is drawn again (#1476).
+ */
+function zonedLabels(zone: string): MomentLabels {
+	let labels = byZone.get(zone);
+	if (!labels) {
+		labels = {
+			day: (iso) => DAY.format(new Date(iso)),
+			moment: (iso) => formatDateTimeZoned(iso),
+		};
+		byZone.set(zone, labels);
+	}
+	return labels;
+}
 
 /**
  * Store moments for players in their own time zone (#960). The server render
@@ -33,7 +46,7 @@ const ZONED_LABELS: MomentLabels = {
  */
 export function useMomentLabels(): MomentLabels {
 	const hydrated = useHydrated();
-	// Draw again when the account's zone changes in Settings.
-	useViewerZone();
-	return hydrated ? ZONED_LABELS : UTC_LABELS;
+	// Draw again when the account's or the browser's zone changes.
+	const zone = useViewerZone();
+	return hydrated ? zonedLabels(zone) : UTC_LABELS;
 }

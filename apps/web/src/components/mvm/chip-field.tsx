@@ -6,12 +6,17 @@
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { type KeyboardEvent, useState } from "react";
 
 import { isSubmitEnter } from "@/lib/keys";
+import type { NameKind } from "@/lib/mvm/names/own";
 
-import { Hint, TOUCH_ROW } from "./fields";
+import { FieldLabel, type FieldLook } from "./options/field-label";
+import { NamePicker } from "./options/name-field";
+import { OptionButton } from "./options/option-button";
+import type { ChipLook } from "./spawn-point-look";
+import { TOUCH_ROW } from "./touch";
 
 /** A button that opens a box for one name the lists do not have. */
 export function TypedName({
@@ -70,17 +75,57 @@ export function TypedName({
 	);
 }
 
+/** A button that searches one of the lists of names; a new one can be typed. */
+export function SearchedName({
+	kind,
+	label,
+	onAdd,
+	picked,
+}: {
+	kind: NameKind;
+	label: string;
+	onAdd: (name: string) => void;
+	picked: readonly string[];
+}) {
+	const [open, setOpen] = useState(false);
+	return (
+		<>
+			<Button
+				className={TOUCH_ROW}
+				onClick={() => setOpen(true)}
+				size="sm"
+				variant="ghost"
+			>
+				<SearchIcon data-icon="inline-start" />
+				{label}
+			</Button>
+			<NamePicker
+				kind={kind}
+				onOpenChange={setOpen}
+				onPick={onAdd}
+				open={open}
+				picked={picked}
+			/>
+		</>
+	);
+}
+
+const PICKED = "bg-brand/20 ring-2 ring-brand hover:bg-brand/30";
+
 export function ChipField({
 	addLabel,
-	hint,
-	label,
+	kind,
+	lookOf,
 	onChange,
 	options,
 	value,
-}: {
+	...look
+}: FieldLook & {
 	addLabel: string;
-	hint?: string;
-	label: string;
+	/** The list the other names are searched in; without one they are typed. */
+	kind?: NameKind;
+	/** The picture and the plain word of a name. */
+	lookOf?: (name: string) => ChipLook;
 	onChange: (value: string[]) => void;
 	options: readonly string[];
 	value: readonly string[];
@@ -94,38 +139,54 @@ export function ChipField({
 				? value.filter((other) => other !== name)
 				: [...value.filter((other) => other.trim()), name]
 		);
+	const add = (name: string) => {
+		if (!value.includes(name)) {
+			toggle(name);
+		}
+	};
 	return (
 		<fieldset className="grid min-w-0 gap-1.5">
-			<legend className="mb-1.5 font-medium text-sm leading-none">
-				{label}
+			<legend className="mb-1.5">
+				<FieldLabel {...look} />
 			</legend>
 			<div className="flex flex-wrap items-center gap-1">
 				{names.map((name) => {
 					const on = value.includes(name);
+					if (lookOf) {
+						return (
+							<OptionButton
+								key={name}
+								{...lookOf(name)}
+								on={on}
+								onClick={() => toggle(name)}
+							/>
+						);
+					}
 					return (
 						<Button
 							aria-pressed={on}
-							className={TOUCH_ROW}
+							className={cn(TOUCH_ROW, on && PICKED)}
 							key={name}
 							onClick={() => toggle(name)}
 							size="sm"
-							variant={on ? "default" : "outline"}
+							variant="outline"
 						>
 							{on ? <CheckIcon data-icon="inline-start" /> : null}
 							{name}
 						</Button>
 					);
 				})}
-				<TypedName
-					label={addLabel}
-					onAdd={(name) => {
-						if (!value.includes(name)) {
-							toggle(name);
-						}
-					}}
-				/>
+				{kind ? (
+					<SearchedName
+						kind={kind}
+						label={addLabel}
+						onAdd={add}
+						picked={value}
+					/>
+				) : (
+					<TypedName label={addLabel} onAdd={add} />
+				)}
 			</div>
-			{hint ? <Hint>{hint}</Hint> : null}
 		</fieldset>
 	);
 }

@@ -133,6 +133,45 @@ describe("sharing a copy", () => {
 });
 
 describe("the items of a text", () => {
+	test("a shared bounty head brings the head it was taken in", async () => {
+		const owner = await viewer("bh-owner");
+		const item = await StoreItemModel.create({
+			name: "Bounty Head",
+			quality: "Rare",
+			type: "Bounty Head",
+		});
+		const [rowId] = await grantItems(
+			{ steamId: owner.steamId, userId: owner.userId },
+			item._id
+		);
+		await InventoryItemModel.updateOne(
+			{ _id: rowId },
+			{
+				$set: {
+					bountyHead: {
+						amountCents: 500,
+						claimEventId: "share:1",
+						claimedAt: new Date(),
+						class: "medic",
+						items: [],
+						team: "blu",
+						victimName: "Old <b> Name",
+						victimSteamId: "76561198200009201",
+					},
+				},
+			}
+		);
+		const serial = (await InventoryItemModel.findById(rowId).lean())?.serial;
+		const doc = {
+			authorId: owner.id,
+			message: itemToken("x", { place: "copy", ref: String(serial) }),
+		};
+		const html = renderContentHtml(doc, await loadContentRenderContext([doc]));
+		expect(html).toContain("data-head=");
+		expect(html).toContain("medic");
+		expect(html).not.toContain("<b>");
+	});
+
 	test("are found by id, by old number and by copy", async () => {
 		const owner = await viewer("il-owner");
 		const { itemId, serial, token } = await copyFor(owner);

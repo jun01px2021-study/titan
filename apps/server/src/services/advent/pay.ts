@@ -15,6 +15,7 @@ import { applyDeltas, type Currency } from "@hype/db/lib/wallet";
 import { logEvent } from "../../lib/request-log";
 import { extendPlus, notifyPlusGift } from "../commerce/plus";
 import { grantItems } from "../inventory/items";
+import { shareFlair } from "../social/moment-events-site";
 import { type PartLike, payable } from "./rules";
 import type { AdventViewerRef } from "./state";
 
@@ -134,7 +135,7 @@ export async function payParts(
 			});
 		} else if (part.kind === "flair" && part.flairId) {
 			// Owned already (bought, or another door): the unique row stays as is.
-			await FlairUnlockModel.updateOne(
+			const unlock = await FlairUnlockModel.updateOne(
 				{ itemId: part.flairId, steamId: owner.steamId },
 				{
 					$setOnInsert: {
@@ -145,6 +146,9 @@ export async function payParts(
 				},
 				{ session, upsert: true }
 			);
+			if (unlock.upsertedCount > 0) {
+				await shareFlair(owner.userId, part.flairId, { session });
+			}
 		} else if (part.kind === "plus") {
 			await payPlus(owner.userId, part.amount ?? 0, claim.day, session);
 		}

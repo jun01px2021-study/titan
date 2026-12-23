@@ -21,6 +21,12 @@
 //     per map says which: "[pets] loaded v<version>, mode nextbot|fallback (cbasenpc=..., navmesh=...)".
 //   - #1444: a pet is free, Titan+ or staff (pets_tf2/access.sp). The menu has a list for each, and a Titan+ pet
 //     needs real Titan+ in the menu, at every spawn and while it is out. The saved pet is never cleared for it.
+//   - #1606: a flying pet follows a spot beside its owner on a smooth line (pets_tf2/move.sp), and every animation
+//     name in pets.cfg is checked against the pet's model on each map (pets_tf2/anim.sp). A wrong name is counted
+//     in the log and replaced by one the model has: "[pets] animations: 136 pets checked, 0 with a wrong
+//     animation name". It works with an older pets.cfg too, without the new settings.
+//   - #1605: pets that do things (pets_tf2/acts.sp): parts on their bones, a model for a hurt owner, and "acts" in
+//     pets.cfg. One line per map: "[pets] acts: 11 pets that do things, 13 parts, 0 of their models or words missing".
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -59,9 +65,16 @@ public Plugin myinfo =
 #define COLOR_BLUE    "\x074BDEFF"
 #define UNNAMED       "Unnamed Fella"
 #define NAME_LEN      64
+#define EXTRA_LEN     256
+#define PET_EF_NODRAW 0x20 // the engine's EF_NODRAW
+#define ACT_PARTS     7    // most entities a pet has besides itself (acts.sp)
+#define MAX_HURTS     4    // most models for a hurt owner
 
 enum { STATE_NONE, STATE_IDLE, STATE_WALKING, STATE_JUMPING };
 enum { HEIGHT_NONE, HEIGHT_GROUND, HEIGHT_CUSTOM };
+enum { ACT_POP = 1, ACT_ROAM = 2, ACT_SPIKES = 4, ACT_LOOK = 8, ACT_FLASH = 16, ACT_MINI = 32, ACT_BUILD = 64, ACT_KICK = 128 };
+#define ACT_COUNT 8 // words in the order of g_ActWord (acts.sp)
+enum { PART_ALWAYS, PART_MOVING, PART_RESTING }; // when a part is shown
 enum { DYE_NONE, DYE_RED, DYE_GREEN, DYE_BLUE, DYE_PINK, DYE_ORANGE, DYE_CYAN, DYE_LIME, DYE_BLACK, DYE_TEAM,
 	DYE_LTEAM, DYE_DTEAM, DYE_MAGIC, DYE_COUNT };
 
@@ -76,6 +89,25 @@ enum struct PetInfo
 	char animIdle[NAME_LEN];
 	char animWalk[NAME_LEN];
 	char animJump[NAME_LEN];
+	char animKill[NAME_LEN];  // when the owner gets a kill, "" = nothing
+	char animAct[NAME_LEN];   // while it does its act (acts.sp), "" = nothing
+	char extra[EXTRA_LEN];    // moments while it rests, with spaces between them
+	int extras;               // how many of them the model has (anim.sp)
+	int motion;               // MOTION_* (move.sp)
+	float moveRate;           // the speed at which its moving animation plays at its own speed, 0 = always
+	float heightRest;         // a flying pet rests this high above the ground, below 0 = it stays up
+	float turn;               // the direction the model's front points to, degrees from its +x axis
+	float lift;               // units up for a model whose origin is not at its feet
+	float feet[3];            // where the feet are in a model whose origin is far from them
+	float wheels[3];          // a vehicle's own wheels: their radius, its steer pose, the first of its four wheel poses
+	bool hasFeet;             // "feet" is not 0 0 0
+	float jumpFall;           // the falling speed that starts the jump animation, 0 = any time in the air
+	int acts;                 // ACT_* bits
+	int parts;                // other models on its bones
+	int partShow[ACT_PARTS];  // PART_*
+	float partRate[ACT_PARTS]; // the speed at which a part's animation plays at its own speed, 0 = always
+	int hurts;                // models for a hurt owner
+	int body;                 // m_nBody
 	int sounds;
 	int pitch;
 	int height;
@@ -112,11 +144,11 @@ char g_CustomFiles[][] = {
 
 PetInfo g_Pet[MAX_PETS + 1];
 int g_PetCount;
-StringMap g_Text; // "sound <pet> <n>" and "skin <pet> <n>", n from 1
+int g_ActsWrong; // models the server does not have and unknown words of the acts in pets.cfg
+StringMap g_Text; // "sound <pet> <n>" and "skin <pet> <n>", n from 1; the models of the acts
 
 int g_PetRef[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 int g_ParticleRef[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
-bool g_Thinking[MAXPLAYERS + 1];
 int g_Type[MAXPLAYERS + 1];
 char g_Name[MAXPLAYERS + 1][32];
 int g_Dye[MAXPLAYERS + 1];
@@ -124,6 +156,7 @@ int g_Happiness[MAXPLAYERS + 1];
 int g_State[MAXPLAYERS + 1];
 int g_Skin[MAXPLAYERS + 1];
 bool g_Cooldown[MAXPLAYERS + 1];
+bool g_Walk[MAXPLAYERS + 1]; // the pet entity is a walking NPC, not the flying prop
 Handle g_SoundTimer[MAXPLAYERS + 1];
 
 Cookie g_cType, g_cName, g_cColor, g_cHappiness, g_cSkin;
@@ -185,6 +218,7 @@ public void OnMapStart()
 		ForgetPet(i);
 	Room_MapStart();
 	Npc_MapReset();
+	Move_MapReset();
 	if (g_cvReload.BoolValue)
 		LoadConfig();
 
@@ -217,11 +251,13 @@ public void OnMapStart()
 		if (strlen(g_Pet[i].soundJump) > 3)
 			PrecacheSound(g_Pet[i].soundJump);
 	}
+	Acts_MapStart();
 }
 
 public void OnConfigsExecuted()
 {
 	Room_ConfigsExecuted();
+	Anim_CheckAll(); // before a pet can spawn, also with a new pets.cfg
 	Npc_MapReady(); // the nav mesh is loaded by now; logs the load line
 }
 
@@ -289,8 +325,12 @@ public void OnGameFrame()
 	Npc_Frame();
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (g_PetRef[i] != INVALID_ENT_REFERENCE && IsClientInGame(i) && (!IsPlayerAlive(i) || GetClientTeam(i) < 2))
+		if (g_PetRef[i] == INVALID_ENT_REFERENCE || !IsClientInGame(i))
+			continue;
+		if (!IsPlayerAlive(i) || GetClientTeam(i) < 2)
 			KillPet(i, true);
+		else if (g_Walk[i] || Move_Turn(i))
+			PetThink(i);
 	}
 }
 
@@ -332,6 +372,12 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (client > 0)
 		KillPet(client, true);
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	if (attacker > 0 && attacker != client && IsClientInGame(attacker))
+	{
+		if (Anim_Kill(attacker))
+			Acts_Kill(attacker);
+	}
 }
 
 #include "pets_tf2/access.sp"
@@ -339,5 +385,12 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/room.sp"
 #include "pets_tf2/cbasenpc.sp"
 #include "pets_tf2/walk.sp"
+#include "pets_tf2/anim.sp"
+#include "pets_tf2/move.sp"
+#include "pets_tf2/acts.sp"
+#include "pets_tf2/parts.sp"
+#include "pets_tf2/stages.sp"
+#include "pets_tf2/near.sp"
+#include "pets_tf2/minime.sp"
 #include "pets_tf2/pet.sp"
 #include "pets_tf2/menus.sp"

@@ -2,6 +2,7 @@
 // create (needs 10 gems, not charged), edit + changelog, rating, moderation.
 // Reads live in ./submission-queries, pure rules in ./submission-rules.
 import { normalizeItemDescription } from "@hype/contracts/item-description";
+import { WORKSHOP_MISSION_ERROR_CODES } from "@hype/contracts/workshop";
 import type { DesignInput } from "@hype/contracts/workshop-designs";
 import {
 	ProfileModel,
@@ -14,6 +15,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { shareThings, withdrawThing } from "../social/moment-events-site";
 import {
 	type Actor,
 	type ClientSession,
@@ -21,6 +23,7 @@ import {
 	isModerator,
 	normalizeTags,
 	notifyUser,
+	type ObjectId,
 	toObjectId,
 	WorkshopError,
 } from "./common";
@@ -30,6 +33,7 @@ import {
 	saveDesign,
 	withDesign,
 } from "./designer";
+import { missionEdit, missionOf } from "./mission-rules";
 import { requestRemoval } from "./publish/request";
 import { canEditSubmission, findVisibleSubmission } from "./submission-queries";
 import {
@@ -113,8 +117,19 @@ export function fieldsOf(input: SubmissionInput) {
 	};
 }
 
+/** Missions come from the Mission Maker, which sends a saved one (#1531). */
+const pickAMissionError = () =>
+	new WorkshopError(
+		422,
+		WORKSHOP_MISSION_ERROR_CODES.pickAMission,
+		"Pick one of your saved missions to send in"
+	);
+
 /** POST /submissions — needs ≥ 10 gems (not charged, as in legacy). */
 export async function createSubmission(actor: Actor, input: SubmissionInput) {
+	if (input.type === "Mission") {
+		throw pickAMissionError();
+	}
 	const userId = toObjectId(actor.id);
 	const profile = await ProfileModel.findOne({ userId }, { gems: 1 }).lean();
 	if ((profile?.gems ?? 0) < SUBMISSION_GEMS_REQUIRED) {
@@ -178,7 +193,8 @@ export async function createSubmission(actor: Actor, input: SubmissionInput) {
 /**
  * PATCH /submissions/:id — owner or moderator. Replaces fields, screenshots
  * and stats, and appends a changelog entry (legacy linked to a missing
- * /workshop/edit page; changelogs were only ever "Submission Created").
+ * /workshop/edit page; changelogs were only ever "Submission Created"). Of a
+ * mission only title, description, pictures and tags change here.
  */
 export async function updateSubmission(
 	actor: Actor,
@@ -190,12 +206,20 @@ export async function updateSubmission(
 	if (!canEditSubmission(doc, actor)) {
 		throw forbiddenError();
 	}
+	const mission = doc.type === "Mission";
+	if (input.type === "Mission" && !mission) {
+		throw pickAMissionError();
+	}
 	// A designed item keeps its design: the form edits everything around it.
-	const design = await planEditedDesign(doc._id, input);
+	const design = mission ? null : await planEditedDesign(doc._id, input);
 	await withTransaction(async (session) => {
 		await WorkshopSubmissionModel.updateOne(
 			{ _id: doc._id },
-			{ $set: withDesign(fieldsOf(input), design) },
+			{
+				$set: mission
+					? missionEdit(input)
+					: withDesign(fieldsOf(input), design),
+			},
 			{ session }
 		);
 		await saveDesign(session, actor, doc._id, design);
@@ -246,6 +270,12 @@ export async function rateSubmission(actor: Actor, id: string, yes: boolean) {
 	return ratingSummary(vote.upvotes, vote.downvotes);
 }
 
+/** An item that is no longer accepted leaves the activity feed (#755). */
+const withdrawPost = (
+	doc: { _id: unknown; userId: ObjectId },
+	session: ClientSession
+) => withdrawThing("workshop_accepted", doc.userId, String(doc._id), session);
+
 export async function closeSubmission(
 	actor: Actor,
 	id: string,
@@ -267,6 +297,7 @@ export async function closeSubmission(
 		if (mod) {
 			await reverseWorkshopTickets(actor, doc, reason, session);
 			await requestRemoval(session, doc._id);
+			await withdrawPost(doc, session);
 		}
 	});
 	if (mod) {
@@ -306,6 +337,13 @@ export async function acceptSubmission(
 		throw forbiddenError();
 	}
 	const doc = await findVisibleSubmission(id, actor);
+	if (missionOf(doc)) {
+		throw new WorkshopError(
+			409,
+			WORKSHOP_MISSION_ERROR_CODES.reviewMission,
+			"Accept this mission with its review buttons, so it goes into mission pools"
+		);
+	}
 	const run = async (tx: ClientSession) => {
 		await WorkshopSubmissionModel.updateOne(
 			{ _id: doc._id },
@@ -313,6 +351,10 @@ export async function acceptSubmission(
 			{ session: tx }
 		);
 		const tickets = await grantWorkshopTickets(actor, doc, tx);
+		const about = { id: String(doc._id), name: doc.title };
+		await shareThings("workshop_accepted", doc.userId, [about], {
+			session: tx,
+		});
 		const earned =
 			tickets > 0
 				? ` You earned ${tickets} ${tickets === 1 ? "ticket" : "tickets"}.`
@@ -350,6 +392,7 @@ export async function deleteSubmission(
 		);
 		await reverseWorkshopTickets(actor, doc, reason, session);
 		await requestRemoval(session, doc._id);
+		await withdrawPost(doc, session);
 	});
 	return { ok: true };
 }

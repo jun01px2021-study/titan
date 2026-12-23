@@ -1,0 +1,12 @@
+# The orders Rafmod adds to TF2's own map objects, by name only (titantf/titan#1618).
+# One class per line; * is every map object. A name that ends in $ takes a
+# property name behind it. Read by tools/tf-assets/mvm_names.py.
+*: $AddModule $CancelPending $ClearFakeParent $ClearOwner $FaceEntity $FireUser5 $FireUserAsActivator1 $GetData$ $GetEntIndex $GetKey$ $GetKeyValue $GetProp$ $GetVar$ $HideTo $HideToAll $InheritOwner $InheritParent $MoveRelative $MoveType $PlaySound $RemoveModule $RemoveOutput $ResetClientProp$ $RotateRelative $SetClientProp$ $SetCollisionFilter $SetData$ $SetFakeParent $SetForwardVelocity $SetKey$ $SetLocalAngles $SetLocalOrigin $SetLocalVelocity $SetModel $SetModelOverride $SetModelSpecial $SetOwner $SetProp$ $SetSolid $SetSolidFlags $SetVar$ $ShowTo $ShowToAll $StopParticleEffects $StopSound $TakeDamage $TakeDamageFromActivator $TeleportToEntity $VScriptFunc$
+logic_case: $BitTest $BitTestAll $CallerToActivator $DisplayMenu $Format $FormatInput1 $FormatInput2 $FormatInputNoFire1 $FormatString $FormatStringNoFire $GetConVar $GetConVarString $GetKeyValueFromActivator $HideMenu $ToFloat $ToInt
+player: $AddCond $AddCurrency $AddItemAttribute $AddPlayerAttribute $AddSpell $AllowClassAnimations $AwardAndGiveExtraItem $AwardExtraItem $BotCommand $ChangeAttributes $CurrencyInvertOutputX $CurrencyOutputX $DisplayTextCenter $DisplayTextChat $DisplayTextHint $DropItem $ForceRespawn $ForceRespawnDead $GetItemAttribute $GetPlayerAttribute $GiveItem $IgnitePlayerDuration $PlaySequence $PlaySoundToSelf $RefillAmmo $Regenerate $RemoveCond $RemoveCurrency $RemoveItem $RemoveItemAttribute $RemovePlayerAttribute $ResetExtraItems $ResetInventory $RollCommonSpell $SetCurrency $SetFOV $SetFOVDuration $SetSpell $Slowdown $StripExtraItem $Stun $Suicide $SwitchClass $SwitchClassInPlace $Taunt $TauntFromItem $TauntFromItem2 $TauntIndexConcept $WeaponStripSlot $WeaponSwitchSlot
+point_populator_interface: $CollectCash $FinishWave $FinishWaveNoUnspawnedMoney $FinishWavespawn $JumpToWave $JumpToWaveCalculateMoney $KillWavespawn $PauseWavespawn $ReduceFromWavespawn$ $ResumeWavespawn
+point_viewcontrol: $DisableAll $EnableAll $SetTarget
+prop_vehicle_driveable: $EnterVehicle $ExitVehicle
+tank_boss: $SetGravity $SetImmobile $SetOffsetZ $SetTurnRate
+tf_gamerules: $AddCurrencyGlobal $ChangeLevel $SetBossHealthPercentage $SetBossState $StopVO $StopVOBlue $StopVORed
+tf_point_weapon_mimic: $AddWeaponAttribute $RemoveWeaponAttribute $StartFiring $StopFiring

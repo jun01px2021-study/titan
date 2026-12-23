@@ -168,10 +168,20 @@ export function MapLibraryView({
 	const remove = useMutation({
 		mutationFn: (map: NewMapItem) =>
 			api.delete<{ ok: true }>(`/api/servers/admin/maps/${map.id}`),
-		onError: (error) =>
-			toast.error(errorMessage(error, "Could not delete the map")),
+		onError: (error, map) =>
+			toast.error(errorMessage(error, "Could not delete the map"), {
+				id: `delete-map-${map.id}`,
+			}),
+		// The dialog is gone by now: say that it runs (#1533).
+		onMutate: (map) => {
+			toast.loading(`Deleting ${map.map}`, {
+				id: `delete-map-${map.id}`,
+			});
+		},
 		onSuccess: (_data, map) => {
-			toast.success(`Deleted ${map.map}`);
+			toast.success(`Deleted ${map.map}`, {
+				id: `delete-map-${map.id}`,
+			});
 			queryClient.invalidateQueries({ queryKey: MAPS_KEY });
 		},
 	});

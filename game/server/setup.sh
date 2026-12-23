@@ -132,7 +132,7 @@ TITAN_MAPFETCH_PORT=27080
 # 1 = titan-lock holds sv_cheats, sv_allowupload, sv_allowdownload 0 and map server commands off
 # (titan-server turns uploads, downloads and point_servercommand on). 0 only for a production server.
 TITAN_LOCK=1
-# Game mode: empty = plain TF2; x1000 = TF2x1000 (weapon stats x1000), 32-bit: its tf2attributes has no 64-bit build.
+# Game mode: empty = plain TF2; x1000 = TF2x1000 (weapon stats x1000).
 TITAN_MODE=
 # 1 = the old Hub's game modes: titan-mapconfigs runs cfg/sourcemod/map-cfg/<mode>/<map prefix>.cfg
 # on every map; those load the archived game mode plugins from plugins/disabled/<mode>/ (installed
@@ -267,7 +267,7 @@ own=(titan-mapfetch titan-chattag); own+=(brofist); [[ ${TITAN_LOCK:-1} == 1 ]] 
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(map-downloads)   # per-map downloads of the Memes vs Machines missions (#962, setup-potato-memes.sh)
 # cash: Set Cash 1.2.0 (#829, #1327), the archive has 1.1.0, which errors when a player leaves right after spawning.
 # buildinghats, tf2attributes: the archive's builds error on a removed building and on unload (#885).
-for p in unrestricted_fov addcond pets_tf2 cash buildinghats tf2attributes default-dance smugdance; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* && " ${own[*]} " != *" $p "* ]]; then own+=("$p"); fi; done
+for p in unrestricted_fov addcond pets_tf2 cash buildinghats tf2attributes default-dance smugdance engipads TF2_DrivableVehicles; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* && " ${own[*]} " != *" $p "* ]]; then own+=("$p"); fi; done   # the last two: fixed for players who left (#593)
 [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)
 [[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware sandbox-noupdater)   # TF2Ware without sv_cheats (titantf/titan#636); Updater stand-in for Sandbox's /build (#970)
 # Amplifier (#818): x1000 maps (map-cfg/load_base.cfg), FF2, trade_ and gm_ on the hub; every MvM map.
@@ -437,8 +437,8 @@ sv_allowdownload 0
 sv_downloadurl "https://zeus.titan.tf/tf/"
 sv_allow_point_servercommand "disallow"
 // RCON is TCP on the game port: the cloud firewall must not allow TCP there. This line only spares
-// local scripts from failed-login bans; it does not limit where RCON is accepted from.
-sv_rcon_whitelist_address "127.0.0.1"
+// this machine's own address from failed-login bans (a ban also stops players.py); it does not limit where RCON is accepted from.
+sv_rcon_whitelist_address "$(python3 "$G/server/players.py" address 2>/dev/null || echo 127.0.0.1)"
 sv_rcon_maxfailures 5
 sv_rcon_minfailures 3
 sv_rcon_minfailuretime 30
@@ -450,7 +450,7 @@ mp_timelimit 30; mp_autoteambalance 1
 titan_idle ${TITAN_IDLE:-0}                    // TITAN_IDLE=1: idle server (IDLE-SERVER.md)
 titan_mapfetch_port $TITAN_MAPFETCH_PORT
 exec titan-mvm.cfg               // MvM defenders (TITAN_MVM_DEFENDERS)
-titan_weather_snow 0; titan_weather_precipitation 0 // crash test: titan#1453, AOT#94
+titan_weather_snow 0; titan_weather_snowfall ${TITAN_SNOWFALL:-0} // TITAN_SNOWFALL=1 (2: MvM maps too): the snow trial (titan#1326)
 log on
 sv_logbans 1
 sv_logecho 1

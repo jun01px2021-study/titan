@@ -97,7 +97,7 @@ export function DayPlans({ view }: { view: SupplyDropAdmin }) {
 										Edit
 									</Button>
 									<Button
-										disabled={clear.isPending}
+										busy={clear.isPending}
 										onClick={() => clear.mutate(plan)}
 										size="sm"
 										variant="ghost"

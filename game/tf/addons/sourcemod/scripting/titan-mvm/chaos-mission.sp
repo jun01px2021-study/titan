@@ -1,127 +1,85 @@
-// titan-mvm: where Chaos mode (chaos.sp, #693) may run, judged on the mission running now.
+// titan-mvm: where Chaos mode (chaos.sp, #693) may run: every MvM game (#1645).
 //
-// The current popfile is looked at once, and again whenever it changes, so a mission switch
-// (menu, vote, Warden) counts at once (#1291). Its name and difficulty come from the mission
-// list (catalog.sp), else TF2's own missions (mission.sp): a "666" difficulty, or "nightmare" in
-// the popfile's name, is a Nightmare mission (Chaos_IsNightmare, chaos-pure.sp). Ghost Town 666
-// (mvm_ghost_town_666) has no "nightmare" in its name, which the name check alone missed.
+// The game mode decides, never the map's name: community missions also run on maps such as
+// koth_fjord and pl_upward, which have no mvm_ in their name. titan_mvm_chaos 0 turns it off.
 //
-// Every new mission, a refused !chaos and a passed vote log the decision:
-//   Chaos mode allowed: Ghost Town 666 (Nightmare) [mvm_ghost_town_666, new mission]
+// Every new mission (map start, menu, vote or Warden switch, #1291), a refused !chaos and a
+// passed vote log the decision. The mission's name and difficulty come from the mission list
+// (catalog.sp), else TF2's own missions (mission.sp), else the popfile's name:
+//   Chaos mode allowed: Kaizo (Advanced) [mvm_ghost_town_adv_kaizo on mvm_ghost_town, new mission]
 
-static bool g_bChaosJudged;
-static char g_sChaosJudgedPopfile[PLATFORM_MAX_PATH];
+static bool g_bChaosRead;
+static char g_sChaosReadPopfile[PLATFORM_MAX_PATH];
 static char g_sChaosMissionLabel[64];
-static char g_sChaosMissionWhy[64];       // "Nightmare", "Machine Attacks map", "" for neither
+static char g_sChaosMissionTier[16];      // "" when not known
 
 void ChaosMission_OnMapStart()
 {
-	g_bChaosJudged = false;
+	g_bChaosRead = false;
 }
 
-/** Chaos may run here: the convar, and a Machine Attacks map, a Nightmare mission or titan_mvm_ma_vanilla (#307). */
+/** Chaos may run here: the convar, and an MvM game. */
 bool Chaos_Here()
 {
-	char label[64], why[64];
-	return Chaos_Check(label, sizeof(label), why, sizeof(why));
+	return g_cvChaos.BoolValue && Mvm_Playing();
 }
 
-/** Chaos_Here, with the mission's name in `label` and why it may run or not in `why`. */
-bool Chaos_Check(char[] label, int labelLen, char[] why, int whyLen)
-{
-	bool allowed = Chaos_MissionAllowed(label, labelLen, why, whyLen);
-	if (!g_cvChaos.BoolValue)
-	{
-		strcopy(why, whyLen, "titan_mvm_chaos 0");
-		return false;
-	}
-	if (!Mvm_Playing())
-	{
-		strcopy(why, whyLen, "no MvM game");
-		return false;
-	}
-	return allowed;
-}
-
-/** The current mission allows Chaos (convars aside): Nightmare, Machine Attacks map or titan_mvm_ma_vanilla. */
-bool Chaos_MissionAllowed(char[] label, int labelLen, char[] why, int whyLen)
-{
-	Chaos_JudgeMission();
-	strcopy(label, labelLen, g_sChaosMissionLabel);
-	if (g_sChaosMissionWhy[0] != '\0')
-	{
-		strcopy(why, whyLen, g_sChaosMissionWhy);
-		return true;
-	}
-	if (MaVanilla_On())
-	{
-		strcopy(why, whyLen, "titan_mvm_ma_vanilla 1");
-		return true;
-	}
-	strcopy(why, whyLen, "no Nightmare mission, no Machine Attacks map");
-	return false;
-}
-
-/** A mission (popfile) runs that was not judged yet; it is judged now. */
+/** A mission (popfile) runs that was not looked at yet; it is now. Only MvM games have a popfile. */
 bool Chaos_NewMission()
 {
-	return Chaos_JudgeMission() && g_sChaosJudgedPopfile[0] != '\0' && Mvm_IsMvM();
+	return Chaos_ReadMission() && g_sChaosReadPopfile[0] != '\0';
 }
 
-/** Logs whether Chaos may run on the current mission, and why; `when` names the occasion. */
+/** Logs whether Chaos may run on the current mission; `when` names the occasion. */
 void Chaos_LogCheck(const char[] when)
 {
-	char label[64], why[64];
-	bool ok = Chaos_Check(label, sizeof(label), why, sizeof(why));
-	LogMessage("Chaos mode %s: %s (%s) [%s, %s]", ok ? "allowed" : "refused", label, why, g_sChaosJudgedPopfile, when);
+	Chaos_ReadMission();
+	char map[PLATFORM_MAX_PATH], about[32];
+	GetCurrentMap(map, sizeof(map));
+	bool ok = Chaos_Here();
+	strcopy(about, sizeof(about), g_sChaosMissionTier);
+	if (!ok)
+	{
+		strcopy(about, sizeof(about), g_cvChaos.BoolValue ? "no MvM game" : "titan_mvm_chaos 0");
+	}
+	else if (about[0] == '\0')
+	{
+		strcopy(about, sizeof(about), "difficulty not known");
+	}
+	LogMessage("Chaos mode %s: %s (%s) [%s on %s, %s]", ok ? "allowed" : "refused", g_sChaosMissionLabel, about, g_sChaosReadPopfile, map, when);
 }
 
 /** Looks at the mission running now, once per popfile. True when it is new since the last call. */
-static bool Chaos_JudgeMission()
+static bool Chaos_ReadMission()
 {
 	char popfile[PLATFORM_MAX_PATH];
 	Mvm_Popfile(popfile, sizeof(popfile));
-	if (g_bChaosJudged && StrEqual(popfile, g_sChaosJudgedPopfile, false))
+	if (g_bChaosRead && StrEqual(popfile, g_sChaosReadPopfile, false))
 	{
 		return false;
 	}
-	g_bChaosJudged = true;
-	strcopy(g_sChaosJudgedPopfile, sizeof(g_sChaosJudgedPopfile), popfile);
+	g_bChaosRead = true;
+	strcopy(g_sChaosReadPopfile, sizeof(g_sChaosReadPopfile), popfile);
+	g_sChaosMissionTier[0] = '\0';
 
-	char map[PLATFORM_MAX_PATH], tier[16], stockTier[8];
-	GetCurrentMap(map, sizeof(map));
+	char stockTier[8];
 	MissionEntry entry;
-	if (popfile[0] != '\0' && Catalog_Find(popfile, entry))
+	if (popfile[0] == '\0')
+	{
+		GetCurrentMap(g_sChaosMissionLabel, sizeof(g_sChaosMissionLabel));
+	}
+	else if (Catalog_Find(popfile, entry))
 	{
 		strcopy(g_sChaosMissionLabel, sizeof(g_sChaosMissionLabel), entry.label);
-		Catalog_TierName(entry.tier, tier, sizeof(tier));
+		Catalog_TierName(entry.tier, g_sChaosMissionTier, sizeof(g_sChaosMissionTier));
 	}
-	else if (popfile[0] != '\0' && Mission_Stock(popfile, g_sChaosMissionLabel, sizeof(g_sChaosMissionLabel), stockTier, sizeof(stockTier)))
+	else if (Mission_Stock(popfile, g_sChaosMissionLabel, sizeof(g_sChaosMissionLabel), stockTier, sizeof(stockTier)))
 	{
-		Catalog_TierName(Catalog_TierOf(stockTier), tier, sizeof(tier));
+		Catalog_TierName(Catalog_TierOf(stockTier), g_sChaosMissionTier, sizeof(g_sChaosMissionTier));
 	}
-	else if (popfile[0] != '\0')
+	else
 	{
 		strcopy(g_sChaosMissionLabel, sizeof(g_sChaosMissionLabel), popfile);
-		tier[0] = '\0';
-	}
-	else
-	{
-		strcopy(g_sChaosMissionLabel, sizeof(g_sChaosMissionLabel), map);
-		tier[0] = '\0';
-	}
-
-	if (Chaos_IsNightmare(popfile, tier))
-	{
-		strcopy(g_sChaosMissionWhy, sizeof(g_sChaosMissionWhy), "Nightmare");
-	}
-	else if (Chaos_AllowedOn(map, popfile, tier))
-	{
-		strcopy(g_sChaosMissionWhy, sizeof(g_sChaosMissionWhy), "Machine Attacks map");
-	}
-	else
-	{
-		g_sChaosMissionWhy[0] = '\0';
 	}
 	return true;
 }

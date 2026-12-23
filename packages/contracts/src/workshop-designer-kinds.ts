@@ -3,11 +3,24 @@
  * make on the site. `./workshop-designer` re-exports this next to the
  * lookups and the `function` formats.
  *
- * The eight text kinds are the game's text item types (`ITEM_EFFECTS` in
+ * Which item types players make, and in which group of the picker, is in
+ * `./item-types`: a new shop type is added there first.
+ *
+ * The text kinds are the game's text item types (`ITEM_EFFECTS` in
  * `./item-effects`): their names, limits, placeholders and slots come from
  * there, so the designer can never allow what the game refuses.
  */
+import {
+	BUILDING_TITLE_ITEM_TYPE,
+	BUILDING_TITLE_NAME_PREFIX,
+	BUILDING_TITLE_SLOT_ID,
+} from "./building-titles";
 import { ITEM_EFFECTS, type ItemEffectSpec } from "./item-effects";
+import {
+	TITLE_ITEM_TYPE,
+	TITLE_NAME_PREFIX,
+	TITLE_SLOT_ID,
+} from "./player-titles";
 
 export const DESIGNER_KIND_IDS = [
 	"name-tag",
@@ -21,6 +34,10 @@ export const DESIGNER_KIND_IDS = [
 	"death-card",
 	"spectator-tag",
 	"dead-tag",
+	"chat-bubble",
+	"gravestone-message",
+	"title",
+	"building-title",
 	"battle-call",
 	"death-cry",
 	"medic-cry",
@@ -28,21 +45,32 @@ export const DESIGNER_KIND_IDS = [
 	"ubercharge-reaction",
 	"rem",
 	"dispenser-theme",
+	"spawn-music",
+	"upgrade-music",
 ] as const;
 export type DesignerKindId = (typeof DESIGNER_KIND_IDS)[number];
 
 /**
  * What the player has to provide for a kind: a name tag (multi-colour
- * text), two team colours, one colour, a sound, or one line of plain text
- * with a colour (`text` is the game's rules for that line).
+ * text), two team colours, one colour, a sound, one line of plain text with
+ * a colour (`text` is the game's rules for that line), or a title (words
+ * with a colour or a gradient, `title` is its rules).
  */
-export type DesignerNeeds = "tag" | "team-colors" | "color" | "sound" | "text";
+export type DesignerNeeds =
+	| "tag"
+	| "team-colors"
+	| "color"
+	| "sound"
+	| "text"
+	| "title";
 
 export interface DesignerKind {
 	/** Which drawing `GeneratedItemArt` uses for the item card. */
 	art: "chat-dye" | "music" | "name-dye" | "sound" | "tag";
 	/** One line for the kind picker. */
 	blurb: string;
+	/** The game draws the text in this colour whatever is picked: no picker. */
+	fixedColor?: string;
 	/** How the game stores it (the store item's `function`). */
 	game: string;
 	id: DesignerKindId;
@@ -51,7 +79,7 @@ export interface DesignerKind {
 	label: string;
 	/** Why the maximum length is what it is (sound kinds). */
 	limitReason?: string;
-	/** The game restarts the sound while it plays (Dispenser Theme). */
+	/** The game starts the sound again while it plays (the looped music). */
 	loop?: boolean;
 	/** Longest clip in seconds (sound kinds). */
 	maxSeconds?: number;
@@ -62,15 +90,38 @@ export interface DesignerKind {
 	slot: number | null;
 	/** The game's text item type (`needs: "text"`): limits and placeholders. */
 	text?: ItemEffectSpec;
+	/** The rules of a title (`needs: "title"`). */
+	title?: {
+		/** Takes a moving or pulsing gradient, not only one colour. */
+		gradient: boolean;
+		maxLength: number;
+		/** What the store item's name starts with. */
+		prefix: string;
+	};
 }
+
+/** Longest title a player can design (the game's name line holds it). */
+const TITLE_MAX_LENGTH = 24;
+/** TF2 draws its callouts in white on red. */
+const CALLOUT_TEXT = "ffffff";
 
 /** The designer's id and card art of each text item type of the game. */
 const TEXT_KIND_OF: Record<
 	string,
-	{ art: DesignerKind["art"]; id: DesignerKindId }
+	{ art: DesignerKind["art"]; fixedColor?: string; id: DesignerKindId }
 > = {
+	"Chat Bubble": {
+		art: "chat-dye",
+		fixedColor: CALLOUT_TEXT,
+		id: "chat-bubble",
+	},
 	"Dead Tag": { art: "tag", id: "dead-tag" },
 	"Death Card": { art: "chat-dye", id: "death-card" },
+	"Gravestone Message": {
+		art: "chat-dye",
+		fixedColor: CALLOUT_TEXT,
+		id: "gravestone-message",
+	},
 	"Hud Title": { art: "tag", id: "hud-title" },
 	"Join Message": { art: "chat-dye", id: "join-message" },
 	"Join Team Message": { art: "chat-dye", id: "join-team-message" },
@@ -79,10 +130,11 @@ const TEXT_KIND_OF: Record<
 	"Spectator Tag": { art: "tag", id: "spectator-tag" },
 };
 
-/** What staff copy into a text item: the game's `#RRGGBB|<text>`. */
-function textGame(spec: ItemEffectSpec): string {
-	const base =
-		'The function is "#RRGGBB|<text>": one of the game\'s 16 colours, a |, then the text.';
+/** How the game stores a text item: the game's `#RRGGBB|<text>`. */
+function textGame(spec: ItemEffectSpec, fixed: boolean): string {
+	const base = fixed
+		? 'The function is "#RRGGBB|<text>". The game draws the text in white in its own red callout, whatever the colour.'
+		: 'The function is "#RRGGBB|<text>": the colour, a |, then the text.';
 	if (!spec.placeholders.includes("name")) {
 		return base;
 	}
@@ -91,7 +143,7 @@ function textGame(spec: ItemEffectSpec): string {
 		: `${base} {name} becomes the player's name.`;
 }
 
-/** The eight text kinds, in the game's order (Chat Bubbles are made by staff). */
+/** The text kinds, in the game's order. */
 const TEXT_KINDS: DesignerKind[] = ITEM_EFFECTS.flatMap((spec) => {
 	const of = TEXT_KIND_OF[spec.type];
 	if (!of) {
@@ -101,7 +153,8 @@ const TEXT_KINDS: DesignerKind[] = ITEM_EFFECTS.flatMap((spec) => {
 		{
 			art: of.art,
 			blurb: spec.where,
-			game: textGame(spec),
+			...(of.fixedColor ? { fixedColor: of.fixedColor } : {}),
+			game: textGame(spec, Boolean(of.fixedColor)),
 			id: of.id,
 			itemType: spec.type,
 			label: spec.label,
@@ -155,6 +208,38 @@ export const DESIGNER_KINDS: readonly DesignerKind[] = [
 		slot: 5,
 	},
 	...TEXT_KINDS,
+	{
+		art: "tag",
+		blurb:
+			"Words above your head in the game, and after your name on the website.",
+		game: 'The words are the store item\'s name after "Title: ". The function is the title\'s colour, or a gradient: "sweep 7 RRGGBB RRGGBB" moves through the colours in 7 seconds, "pulse" changes the whole title at once.',
+		id: "title",
+		itemType: TITLE_ITEM_TYPE,
+		label: "Title",
+		needs: "title",
+		slot: TITLE_SLOT_ID,
+		title: {
+			gradient: true,
+			maxLength: TITLE_MAX_LENGTH,
+			prefix: TITLE_NAME_PREFIX,
+		},
+	},
+	{
+		art: "tag",
+		blurb:
+			"Words above your sentry gun, dispenser and teleporters, for players near them.",
+		game: 'The words are the store item\'s name after "Building Title: ". The function is one hex colour.',
+		id: "building-title",
+		itemType: BUILDING_TITLE_ITEM_TYPE,
+		label: "Building Title",
+		needs: "title",
+		slot: BUILDING_TITLE_SLOT_ID,
+		title: {
+			gradient: false,
+			maxLength: TITLE_MAX_LENGTH,
+			prefix: BUILDING_TITLE_NAME_PREFIX,
+		},
+	},
 	{
 		art: "sound",
 		blurb: "A shout you fire with the bc command.",
@@ -252,5 +337,36 @@ export const DESIGNER_KINDS: readonly DesignerKind[] = [
 		minSeconds: 2,
 		needs: "sound",
 		slot: 22,
+	},
+	{
+		art: "music",
+		blurb: "Music that loops for you while you are in your spawn room.",
+		game: 'The function is "<sound>,<loop seconds>": the game starts the sound again every <loop seconds> until you leave the spawn room.',
+		id: "spawn-music",
+		itemType: "Spawn Music",
+		label: "Spawn Music",
+		limitReason:
+			"It repeats for as long as you stay in spawn, so a short loop is enough. 30 seconds keeps the file small.",
+		loop: true,
+		maxSeconds: 30,
+		minSeconds: 2,
+		needs: "sound",
+		slot: 78,
+	},
+	{
+		art: "music",
+		blurb:
+			"Music that loops for you at an upgrade station in Mann vs. Machine.",
+		game: 'The function is "<sound>,<loop seconds>": the game starts the sound again every <loop seconds> until you leave the upgrade station.',
+		id: "upgrade-music",
+		itemType: "Upgrade Station Music",
+		label: "Upgrade Station Music",
+		limitReason:
+			"It repeats for as long as you are at the station, so a short loop is enough. 30 seconds keeps the file small.",
+		loop: true,
+		maxSeconds: 30,
+		minSeconds: 2,
+		needs: "sound",
+		slot: 81,
 	},
 ];

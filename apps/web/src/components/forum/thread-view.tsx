@@ -36,6 +36,7 @@ import { PopIcon } from "@/components/core/micro/pop-icon";
 import { Num } from "@/components/core/num";
 import { BackLink } from "@/components/site/back-link";
 import { RelativeTime } from "@/components/site/relative-time";
+import { RememberedList } from "@/components/site/remembered-list";
 import { EditedLabel } from "@/components/social/edit-history";
 import { api } from "@/lib/api-client";
 import { TAP_AREA } from "@/lib/tap-area";
@@ -170,7 +171,7 @@ function ThreadFooterRow({
 				{viewer.signedIn ? (
 					<EmotePicker
 						exclude={usedEmotes}
-						onPick={(e) => actions.react.mutate(e.id)}
+						onPick={(emote) => actions.react.mutate({ emote, reacted: true })}
 						trigger={
 							<Button className={TAP_AREA} size="sm" variant="outline" />
 						}
@@ -187,8 +188,7 @@ function ThreadFooterRow({
 									aria-label={viewer.subscribed ? "Unsubscribe" : "Subscribe"}
 									aria-pressed={viewer.subscribed}
 									className={TAP_AREA}
-									disabled={actions.subscribe.isPending}
-									onClick={() => actions.subscribe.mutate()}
+									onClick={() => actions.subscribe.mutate(!viewer.subscribed)}
 									size="icon-sm"
 									variant={viewer.subscribed ? "secondary" : "outline"}
 								/>
@@ -328,7 +328,9 @@ export function ThreadView({
 
 				<ThreadFooterRow actions={actions} detail={detail} />
 				<Reactions
-					onToggle={(emoteId) => actions.react.mutate(emoteId)}
+					onToggle={({ emote, mine }) =>
+						actions.react.mutate({ emote, reacted: !mine })
+					}
 					reactions={detail.reactions}
 					signedIn={viewer.signedIn}
 					threadId={id}
@@ -355,17 +357,19 @@ export function ThreadView({
 			<ThreadInsightsSlot className="lg:hidden" detail={detail} />
 			<Stats detail={detail} />
 
-			<ThreadComments
-				archived={thread.archived}
-				canComment={viewer.canComment}
-				initial={initialComments}
-				locked={thread.locked}
-				marks={marks}
-				onChanged={actions.refresh}
-				signedIn={viewer.signedIn}
-				sort={replySort}
-				threadId={id}
-			/>
+			<RememberedList choices="sort" className="block" name="forum-replies">
+				<ThreadComments
+					archived={thread.archived}
+					canComment={viewer.canComment}
+					initial={initialComments}
+					locked={thread.locked}
+					marks={marks}
+					onChanged={actions.refresh}
+					signedIn={viewer.signedIn}
+					sort={replySort}
+					threadId={id}
+				/>
+			</RememberedList>
 		</div>
 	);
 }

@@ -10,6 +10,7 @@ import {
 } from "@/components/flair/art";
 import { nameplateClass, nameStyleClass } from "@/components/flair/flair-model";
 import { HatArt } from "@/components/flair/hat-art";
+import { ThemeBannerMotion } from "@/components/flair/theme-scene";
 
 /** The markup or class an item is drawn with, wherever it shows. */
 function drawn(item: FlairItem): string {
@@ -28,9 +29,22 @@ function drawn(item: FlairItem): string {
 			return nameplateClass(item.id);
 		case "nameStyle":
 			return nameStyleClass(item.id);
+		case "theme":
+			return renderToStaticMarkup(<ThemeBannerMotion theme={item.id} />);
 		default:
 			return "";
 	}
+}
+
+/**
+ * What only a moving item of a kind has. Effects are particles that always
+ * move, a theme has moving layers, the rest use .flair-anim.
+ */
+function motionHook(kind: FlairItem["kind"]): string {
+	if (kind === "effect") {
+		return "flair-effect";
+	}
+	return kind === "theme" ? "theme-layer--" : "flair-anim";
 }
 
 /**
@@ -38,6 +52,21 @@ function drawn(item: FlairItem): string {
  * the catalogue only, so a medal has no art to move. Once it is drawn, take it out of here.
  */
 const NOT_DRAWN_YET = new Set<FlairItem["kind"]>(["badge"]);
+
+const SVG_TAG = /<svg[^>]*>/g;
+const HAS_SIZE_CLASS = /class="[^"]*size-/;
+
+test("buttons and menus leave hats and frames at their own size (#1604)", () => {
+	// They draw an svg without a `size-` class as a small icon.
+	const small = FLAIR.filter((i) => i.kind === "hat" || i.kind === "frame")
+		.filter((item) =>
+			(drawn(item).match(SVG_TAG) ?? []).some(
+				(tag) => !HAS_SIZE_CLASS.test(tag)
+			)
+		)
+		.map((item) => item.id);
+	expect(small).toEqual([]);
+});
 
 describe("animated flair", () => {
 	test("kinds without art are not drawn yet", () => {
@@ -61,9 +90,10 @@ describe("animated flair", () => {
 			(i) => i.animated && !NOT_DRAWN_YET.has(i.kind)
 		)) {
 			const html = drawn(item);
-			// Effects are particles that always move; the rest use .flair-anim.
-			const hook = item.kind === "effect" ? "flair-effect" : "flair-anim";
-			expect({ id: item.id, moves: html.includes(hook) }).toEqual({
+			expect({
+				id: item.id,
+				moves: html.includes(motionHook(item.kind)),
+			}).toEqual({
 				id: item.id,
 				moves: true,
 			});
@@ -76,7 +106,7 @@ describe("animated flair", () => {
 		)) {
 			expect({
 				id: item.id,
-				moves: drawn(item).includes("flair-anim"),
+				moves: drawn(item).includes(motionHook(item.kind)),
 			}).toEqual({ id: item.id, moves: false });
 		}
 	});

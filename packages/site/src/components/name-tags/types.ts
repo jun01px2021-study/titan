@@ -34,7 +34,7 @@ export const slotShortLabel = (slot: NameSlot, hasBackSlot = true): string =>
 /** A name tag item in a slot (`inventoryId` is known when picked from the backpack). */
 export type TagItem = Pick<
 	ItemDef,
-	"function" | "image" | "itemId" | "name" | "quality"
+	"colouredName" | "function" | "image" | "itemId" | "name" | "quality"
 > & { inventoryId?: string };
 
 /** A slot holds a tag, "random" (a favourite tag each time you connect) or nothing. */

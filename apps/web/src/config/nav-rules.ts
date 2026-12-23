@@ -11,6 +11,8 @@ import {
 	type FeatureFlags,
 } from "@hype/contracts/flag-registry";
 
+import { tabAt } from "@/components/social/feed-tabs";
+
 import type { NavChild, NavEntry, NavItem, NavVisibility } from "./nav-types";
 
 /**
@@ -51,6 +53,15 @@ export const isNavVisible = (
 	return !item.auth || Boolean(viewer);
 };
 
+/** On this address or below it, but not on a page that is a row elsewhere. */
+const isOnOwnPage = (
+	{ apart = [], href, shortcut }: Pick<NavEntry, "apart" | "href" | "shortcut">,
+	pathname: string
+) =>
+	!shortcut &&
+	isActivePath(pathname, href) &&
+	!apart.some((other) => isActivePath(pathname, other));
+
 /** True on the child's own pages and on the visible pages under it, at any
  *  depth (#893). */
 export const isChildOpen = (
@@ -60,7 +71,7 @@ export const isChildOpen = (
 	flags?: NavFlags
 ): boolean =>
 	isNavVisible(child, viewer, flags) &&
-	(isActivePath(pathname, child.href) ||
+	(isOnOwnPage(child, pathname) ||
 		(child.pages ?? []).some((page) =>
 			isChildOpen(page, pathname, viewer, flags)
 		));
@@ -75,26 +86,28 @@ export const isInSection = (
 	viewer: { role?: string | null } | null | undefined,
 	flags?: NavFlags
 ): boolean =>
-	!(item.apart ?? []).some((href) => isActivePath(pathname, href)) &&
-	(isActivePath(pathname, item.href) ||
-		(item.children ?? []).some((child) =>
-			isChildOpen(child, pathname, viewer, flags)
-		));
+	isOnOwnPage(item, pathname) ||
+	(item.children ?? []).some((child) =>
+		isChildOpen(child, pathname, viewer, flags)
+	);
 
 /** Entries that are app routes (no external links). */
 export const internalItems = (items: NavEntry[]): NavItem[] =>
 	items.filter((item): item is NavItem => !item.external);
 
-/** True when `pathname` is `href` or below it ("/" only matches exactly). */
+/**
+ * True when `pathname` is `href` or below it. Home ("/") is the feed: only the
+ * pages of its tabs (`/feed/<tab>`, #1637) are below it.
+ */
 export const isActivePath = (pathname: string, href: string): boolean =>
 	href === "/"
-		? pathname === "/"
+		? pathname === "/" || tabAt(pathname) !== null
 		: pathname === href || pathname.startsWith(`${href}/`);
 
 /**
- * isActivePath for a menu entry that may be a tab inside a page
- * (`/market?tab=tf2`): that one is open while the address (`search`, its
- * query) has the same params.
+ * isActivePath for a menu entry that may be a filtered list
+ * (`/inventory?category=Chest`): that one is open while the address
+ * (`search`, its query) has the same params.
  */
 export const isOpenHref = (
 	pathname: string,

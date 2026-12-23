@@ -144,13 +144,13 @@ describe("LegendsAdvent", () => {
 
 describe("the update page", () => {
 	test("features the calendar in its own band", () => {
-		const html = open(<LegendsPage advent={season()} festiveOpen={false} />);
+		const html = open(<LegendsPage advent={season()} />);
 		expect(html).toContain('id="advent"');
 		expect(html).toContain('href="#advent"');
 	});
 
 	test("leaves both out with no calendar", () => {
-		const html = open(<LegendsPage festiveOpen={false} />);
+		const html = open(<LegendsPage />);
 		expect(html).not.toContain("rotl-advent");
 		expect(html).not.toContain('href="#advent"');
 	});

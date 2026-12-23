@@ -366,7 +366,7 @@ export function PostForm({
 				</p>
 				{form.summary()}
 				<div className="flex flex-wrap items-center gap-2">
-					<Button disabled={save.isPending} type="submit">
+					<Button busy={save.isPending} type="submit">
 						{initialPost ? "Save changes" : "Post"}
 					</Button>
 					{onCancel ? (

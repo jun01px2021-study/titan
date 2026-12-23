@@ -38,12 +38,12 @@ static void SideQuestKing_Crown(int team, int client, bool again)
 	SideQuestKills_Glow(client, true);
 	char label[8];
 	SideQuest_TeamLabel(team, label, sizeof(label));
-	Titan_PrintPlain(client, "%sYou are the %s King\x01. Stay alive: your team loses the race if the enemy kills you.", QL_COLOR_MYTHIC, label);
+	Titan_PrintPlain(client, "%sYou are the %s King\x01. Stay alive: your team loses if the enemy kills you.", QL_COLOR_MYTHIC, label);
 	if (again)
 	{
 		char name[TITAN_CHAT_NAME_BYTES];
 		QL_FormatName(client, name, sizeof(name));
-		Titan_PrintNamed(0, "%sCONTRACT RACE\x01: %s\x01 is the new %s King.", QL_COLOR_MYTHIC, name, label);
+		Titan_PrintNamed(0, "%sTEAM CONTRACT\x01: %s\x01 is the new %s King.", QL_COLOR_MYTHIC, name, label);
 	}
 }
 

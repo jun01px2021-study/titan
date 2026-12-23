@@ -1,43 +1,46 @@
 "use client";
 
+import { opensNewTab } from "@hype/contracts/own-site";
 import { CommandGroup, CommandItem } from "@hype/ui/components/command";
-import type { Route } from "next";
+import { ExternalLinkIcon } from "lucide-react";
 
 import { SearchResultBody } from "@/components/core/search-result";
-import type { SearchSection } from "@/components/core/types";
+import type { FoundGroup, FoundItem } from "@/lib/site-results";
+
+/** What cmdk knows a result by: one thing can be in two groups. */
+export const resultValue = (group: FoundGroup, item: FoundItem) =>
+	`result ${group.key} ${item.id}`;
 
 /**
- * The site search's results inside the palette, the same as /search shows for
- * the same words: a group per kind (players, servers, items, posts, threads).
- * cmdk does not filter them again (`forceMount`): the server already matched
- * them, often on words their titles do not show.
+ * The site search's results inside the menu, the same as /search shows for
+ * the same words: a group per kind, the best match first. cmdk does not
+ * filter them again: they already matched, often on words their names do not
+ * show.
  */
 export function CommandResults({
-	sections,
-	searching,
+	groups,
 	onPick,
 }: {
-	sections: SearchSection[];
-	searching: boolean;
-	onPick: (href: Route) => void;
+	groups: FoundGroup[];
+	onPick: (item: FoundItem) => void;
 }) {
-	if (searching) {
-		return (
-			<CommandGroup forceMount heading="Results">
-				<p className="px-3 py-2 text-muted-foreground text-sm">Searching…</p>
-			</CommandGroup>
-		);
-	}
-	return sections.map((section) => (
-		<CommandGroup forceMount heading={section.title} key={section.key}>
-			{section.items.map((item) => (
+	return groups.map((group) => (
+		<CommandGroup forceMount heading={group.title} key={group.key}>
+			{group.items.map((item) => (
 				<CommandItem
 					forceMount
-					key={`${section.key}-${item.id}`}
-					onSelect={() => onPick(item.href as Route)}
-					value={`result ${section.key} ${item.id}`}
+					key={item.id}
+					onSelect={() => onPick(item)}
+					value={resultValue(group, item)}
 				>
-					<SearchResultBody avatarClassName="size-6" item={item} />
+					<SearchResultBody
+						group={group.key}
+						item={item}
+						pictureClassName="size-6"
+					/>
+					{item.external && opensNewTab(item.href) ? (
+						<ExternalLinkIcon className="opacity-60" />
+					) : null}
 				</CommandItem>
 			))}
 		</CommandGroup>

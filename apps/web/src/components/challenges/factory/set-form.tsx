@@ -235,7 +235,7 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 					value={rewards}
 				/>
 			</Field>
-			<Button disabled={create.isPending || !form.categoryId} type="submit">
+			<Button busy={create.isPending} disabled={!form.categoryId} type="submit">
 				Create campaign
 			</Button>
 		</form>

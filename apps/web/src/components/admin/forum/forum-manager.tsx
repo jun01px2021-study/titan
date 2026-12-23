@@ -1,10 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
+
+import {
+	FORUM_ADMIN_PAGES,
+	type ForumAdminTab,
+} from "@/config/admin-tab-pages";
+import { usePageTab } from "@/hooks/use-page-tab";
+
 import { ListSkeleton } from "../content/parts";
 import { FilterChips, type FilterOption } from "../kit/controls";
-import { useUrlFilters } from "../kit/use-url-filters";
-import { FORUM_FILTERS, type ForumView, viewOf } from "./forum-shared";
 import { ThreadsView } from "./threads-view";
 
 /*
@@ -21,17 +27,15 @@ const CategoriesView = dynamic(
 	{ loading: () => <ListSkeleton /> }
 );
 
-const VIEWS: FilterOption<ForumView>[] = [
-	{ label: "Threads", value: "threads" },
-	{ label: "Replies", value: "replies" },
-	{ label: "Categories", value: "categories" },
-];
+const VIEWS: FilterOption<ForumAdminTab>[] = (
+	Object.keys(FORUM_ADMIN_PAGES) as ForumAdminTab[]
+).map((value) => ({ label: FORUM_ADMIN_PAGES[value].label, value }));
 
 /**
- * Forum manager: threads, replies and categories. The view is in the address
- * bar (`view`); each view keeps its own filters there too. Changing the view
- * starts it with its default filters (the author filter stays, so a player's
- * threads and replies are one click apart).
+ * Forum manager: threads, replies and categories. Each view has an address
+ * and keeps its own filters there. Changing the view leaves the filters
+ * behind, except the author, so a player's threads and replies are one click
+ * apart.
  */
 export function ForumManager({
 	viewerId,
@@ -41,22 +45,13 @@ export function ForumManager({
 	/** Admin and up: add, edit, delete and reorder categories. */
 	canManageCategories: boolean;
 }) {
-	const [filters, setFilters] = useUrlFilters(FORUM_FILTERS);
-	const view = viewOf(filters.view);
+	const author = useSearchParams().get("author") ?? "";
+	const [view, select] = usePageTab(FORUM_ADMIN_PAGES, "threads", "Admin");
 	return (
 		<>
 			<FilterChips
 				label="View"
-				onChange={(next) =>
-					setFilters({
-						category: "",
-						q: "",
-						sort: "",
-						state: "",
-						thread: "",
-						view: next,
-					})
-				}
+				onChange={(next) => select(next, { author })}
 				options={VIEWS}
 				value={view}
 			/>

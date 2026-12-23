@@ -3,7 +3,10 @@
 import { FORUM_SEARCH_SORTS } from "@hype/contracts/forum";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
+import { ListReset } from "@hype/ui/components/list-reset";
 import { OptionSelect } from "@hype/ui/components/option-select";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import { defineList, oneOf } from "@hype/ui/lib/list-memory";
 import { SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -19,6 +22,16 @@ import {
 import { type Category, SEARCH_MIN_LENGTH } from "./types";
 
 const ALL = "all";
+
+/** The date and order stay as they were for the next search (#1623). */
+const SEARCH_LIST = defineList(
+	"forum-search",
+	{
+		date: oneOf(SEARCH_DATES, "any"),
+		sort: oneOf(FORUM_SEARCH_SORTS, "relevance"),
+	},
+	{ linkedBy: ["q"] }
+);
 
 const SORT_OPTIONS = FORUM_SEARCH_SORTS.map((value) => ({
 	label: SEARCH_SORT_LABELS[value],
@@ -48,7 +61,13 @@ export function ForumSearch({
 }) {
 	const router = useRouter();
 	const [value, setValue] = useState(initial);
-	const [scope, setScope] = useState({ category, ...filters });
+	const [picked, setPicked] = useState(category);
+	const [address] = useState(
+		() => new URLSearchParams(searchHref(initial, null, filters).split("?")[1])
+	);
+	// An address without a term is no search: the saved choices apply.
+	const memory = useListMemory(SEARCH_LIST, initial ? address : null);
+	const scope = { category: picked, ...memory.values };
 	const tooShort = value.trim().length < SEARCH_MIN_LENGTH;
 
 	const run = (next: typeof scope) => {
@@ -59,7 +78,11 @@ export function ForumSearch({
 	};
 	const change = (patch: Partial<typeof scope>) => {
 		const next = { ...scope, ...patch };
-		setScope(next);
+		const { category: nextCategory, ...choices } = patch;
+		if (nextCategory !== undefined) {
+			setPicked(nextCategory);
+		}
+		memory.set(choices);
 		run(next);
 	};
 
@@ -90,7 +113,10 @@ export function ForumSearch({
 					Search
 				</Button>
 			</div>
-			<div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+			<div
+				className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+				{...memory.pending}
+			>
 				<div className="col-span-2 sm:col-span-1">
 					<OptionSelect
 						aria-label="Category"
@@ -117,6 +143,13 @@ export function ForumSearch({
 					value={scope.sort}
 				/>
 			</div>
+			<ListReset
+				changed={memory.changed}
+				onReset={() => {
+					memory.reset();
+					run({ ...scope, ...SEARCH_LIST.defaults });
+				}}
+			/>
 		</form>
 	);
 }

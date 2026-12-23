@@ -6,8 +6,8 @@
 import { describeRule } from "@hype/contracts/law-words";
 
 import { moduleDescriptions, ruleOf } from "../../progression/hub/hub-parts";
+import { taskLaw } from "./bot-tasks";
 import type { TaskRow } from "./contract-info";
-import { filterOf } from "./law";
 
 type Rule = Parameters<typeof describeRule>[0];
 
@@ -33,17 +33,9 @@ export async function taskObjectives(
 	const descriptions = await moduleDescriptions([...modules.values()]);
 	return tasks.map((t) => {
 		const module = modules.get(String(t.lawModuleId)) ?? "";
-		const data = (t.data ?? {}) as {
-			gamemode?: string;
-			map?: string;
-			parameters?: string;
-		};
-		const rule = ruleOf(
-			module,
-			filterOf({ filter: t.filter, ...data }),
-			descriptions
-		);
+		const law = taskLaw(t, module);
+		const rule = ruleOf(module, law.filter, descriptions);
 		const goal = Math.max(0, Math.floor(t.goal ?? 0));
-		return objectiveOf(t.description, rule, goal, kind);
+		return objectiveOf(law.text, rule, goal, kind);
 	});
 }

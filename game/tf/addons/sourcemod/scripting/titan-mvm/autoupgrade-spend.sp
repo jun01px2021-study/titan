@@ -5,6 +5,9 @@
 //   autoupgrade: <steamid> <class> plan: <n> of <m> steps are on this <stock|MA|custom> list[, in the player's own order]
 //   autoupgrade: <steamid> <class> buy <slot> "<upgrade>" cost=<n> cash=<n> reason=step<k> level<l> <stock|MA|custom>-list
 //   autoupgrade: <steamid> <class> skip <slot> "<upgrade>" cost=<n> cash=<n> reason=<why>
+//   autoupgrade: <steamid> <class> skip <n> gold copies of the Golden skin (item 169), upgrades bought on them: <n>
+//                        after a batch that bought something, once per life and number (#1594). The second
+//                        number is read from the copies; "not read" without tf2attributes
 // <why>:
 //   cash                 costs more than the cash: first in line at the next cash. Later steps that fit are
 //                        bought meanwhile
@@ -17,6 +20,8 @@
 //   canteen-has-charges  a canteen is filled only when it is empty, so a canteen the player filled stays
 //   batch-limit          goes on the next second
 //   rest level<l>        a buy after the plan (autoupgrade-rest.sp)
+//   list-of-<class>      a Machine Attacks map has the station on another class's list (autoupgrade-lists.sp):
+//                        nothing is bought and the cash stays until the player's own or a shared list is back
 //   no-plan, no-list, no-upgrades-quest (that side quest runs): nothing is bought
 // A skip is logged when its reason for that step changed, so a player standing in a station does
 // not fill the log; every buy is logged. Steps the station's list lacks (Machine Attacks upgrades on
@@ -26,6 +31,7 @@
 #define AUTO_STEP_NONE -1
 #define AUTO_STEP_SAVING -2
 #define AUTO_STEP_COVER -3
+#define AUTO_STEP_COPIES -4
 #define AUTO_STEP_REST 10000   // from here on: not of the plan (autoupgrade-rest.sp)
 #define AUTO_SOUND "MVM.PlayerUpgraded"
 
@@ -37,7 +43,9 @@ static StringMap s_hAutoRefused[MAXPLAYERS + 1];
 static StringMap s_hAutoKnown[MAXPLAYERS + 1];
 static StringMap s_hAutoSaid[MAXPLAYERS + 1];
 static bool s_bAutoZone;
+static int s_iAutoCopyAttrs;   // attributes on the player's gold copies when the batch began
 static bool s_bAutoShort;   // this batch met an upgrade that costs more than the cash
+static bool s_bAutoHeld[MAXPLAYERS + 1];   // cash waits because of another class's list
 
 #include "autoupgrade-rest.sp"
 
@@ -47,6 +55,17 @@ void AutoUpgrade_ForgetAll(int client)
 	AutoUpgrade_Forget(client);
 	delete s_hAutoKnown[client];
 	AutoRest_Forget(client);
+}
+
+/** True once when cash waited for the player's own or a shared list, and the station has one now. */
+bool AutoUpgrade_Released(int client, int class)
+{
+	if (!s_bAutoHeld[client] || AutoLists_Holds(g_iAutoListFor, class))
+	{
+		return false;
+	}
+	s_bAutoHeld[client] = false;
+	return true;
 }
 
 /** Forgets what TF2 turned down and which skips were logged: everything is tried and logged again. */
@@ -79,9 +98,21 @@ bool AutoUpgrade_Spend(int client, int class)
 		AutoUpgrade_Decide(client, class, AUTO_STEP_NONE, false, AUTO_SLOT_NONE, "-", 0, start, "no-list");
 		return false;
 	}
+	char kind[8], reason[32];
+	s_bAutoHeld[client] = AutoLists_Holds(g_iAutoListFor, class);
+	if (s_bAutoHeld[client])
+	{
+		// Upgrades are bought by their place in the station's list, so the player's own list cannot be used now.
+		FormatEx(reason, sizeof(reason), "list-of-%s", g_AutoClassNames[g_iAutoListFor]);
+		AutoUpgrade_Decide(client, class, AUTO_STEP_NONE, false, AUTO_SLOT_NONE, "-", 0, start, reason);
+		if (start > 0)
+		{
+			AutoSay_Held(client, g_iAutoListFor, g_AutoClassNames[g_iAutoListFor]);
+		}
+		return false;
+	}
 	// Titan's plan, or the same steps in the player's own order.
 	ArrayList plan = AutoOrder_Plan(client, class);
-	char kind[8], reason[32];
 	AutoUpgrade_ListKind(kind, sizeof(kind));
 	AutoUpgrade_LogCover(client, class, plan, kind);
 	// Machine Attacks upgrades go on for up to 40 levels, so there the extra steps do not wait for them.
@@ -123,7 +154,8 @@ bool AutoUpgrade_Spend(int client, int class)
 		}
 	}
 	// Nothing in the plan is saved for: the rest of the cash goes to every other upgrade.
-	bool done = !limited && waiting == -1;
+	// An unknown list may be for another class, so nothing beyond the plan is bought from it.
+	bool done = !limited && waiting == -1 && g_iAutoListFor != AUTO_LIST_UNKNOWN;
 	if (done)
 	{
 		AutoRest_Spend(client, class, plan, kind, count, begun, limited);
@@ -310,6 +342,7 @@ static void AutoUpgrade_Session(int client, bool begin)
 	if (begin)
 	{
 		AddNormalSoundHook(AutoUpgrade_HoldSound);
+		AutoUpgrade_SkinCopies(client, s_iAutoCopyAttrs);
 		s_bAutoZone = GetEntProp(client, Prop_Send, "m_bInUpgradeZone") != 0;
 		if (!s_bAutoZone)
 		{
@@ -331,7 +364,33 @@ static void AutoUpgrade_Session(int client, bool begin)
 		{
 			SetEntProp(client, Prop_Send, "m_bInUpgradeZone", 0);
 		}
+		AutoUpgrade_LogCopies(client);
 	}
+}
+
+/** After a batch: the gold copies the player wears, and what the batch put on them (#1594). */
+static void AutoUpgrade_LogCopies(int client)
+{
+	int upgrades, class = view_as<int>(TF2_GetPlayerClass(client));
+	int copies = AutoUpgrade_SkinCopies(client, upgrades);
+	if (copies == 0 || class < 1 || class >= sizeof(g_AutoClassNames))
+	{
+		return;
+	}
+	char key[16], what[24], bought[12] = "not read";
+	if (upgrades != -1)
+	{
+		IntToString(upgrades - s_iAutoCopyAttrs, bought, sizeof(bought));
+	}
+	FormatEx(what, sizeof(what), "%d %s", copies, bought);
+	if (!AutoUpgrade_IsNews(client, class, AUTO_STEP_COPIES, what, key, sizeof(key)))
+	{
+		return;
+	}
+	char steamid[32];
+	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
+	LogMessage("autoupgrade: %s %s skip %d gold copies of the Golden skin (item %d), upgrades bought on them: %s",
+		steamid, g_AutoClassNames[class], copies, TITAN_SKIN_COPY_ITEM, bought);
 }
 
 /** Only hooked inside a batch: the upgrade sound of each level (mvm/mvm_bought_upgrade.wav). */

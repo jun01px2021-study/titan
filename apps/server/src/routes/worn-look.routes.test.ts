@@ -64,6 +64,17 @@ describe("/api/worn-look", () => {
 		expect(await res.json()).toEqual(NONE);
 	});
 
+	test("worn Wardrobe items come with the looks, and hide with them", async () => {
+		const wardrobe = { stance: "stance-2", taunt: "gone", unusual: "" };
+		const player = await wearing({ wardrobe });
+		expect((await read(player.steamId)).wardrobe).toEqual({
+			stance: "stance-2",
+		});
+		expect((await read((await wearing()).steamId)).wardrobe).toBeUndefined();
+		await call("PUT", "/api/worn-look", player, { hidden: true });
+		expect(await read(player.steamId)).toEqual(NONE);
+	});
+
 	test("a hidden card is empty for everyone but its owner", async () => {
 		const player = await wearing();
 		const other = await signIn();

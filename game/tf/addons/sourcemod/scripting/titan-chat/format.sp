@@ -113,10 +113,12 @@ static void Format_Symbols(int client, char[] out, int maxlen)
  * Full display name: role icons (staff, Titan+, contributor: adminbadge.sp), symbols, front name tag,
  * birthday badge, dyed name, back name tag, sponsor star.
  * No title: the worn title floats over the head (titan-hud), never in chat (#945, #1241).
+ * When `maxlen` is short it loses colours before letters, never half a code (Titan_FitStyled, #1644).
  */
 void Format_Name(int client, char[] out, int maxlen)
 {
 	char name[CHAT_MAX_NAME], symbols[128], front[NAME_TAG_MAX], back[NAME_TAG_MAX], icons[2 * ADMIN_BADGE_MAX];
+	char full[CHAT_MAX_FORMATTED];
 	Cache_Restore(client); // a map change: the kept icons and tags until titan-api has the player (#1311)
 	Format_NameDye(client, name, sizeof(name));
 	if (g_Cache[client].birthday)
@@ -126,11 +128,10 @@ void Format_Name(int client, char[] out, int maxlen)
 	Format_Symbols(client, symbols, sizeof(symbols));
 	NameTags_Format(client, front, sizeof(front), back, sizeof(back));
 	AdminBadge_Icons(client, icons, sizeof(icons));
-	Format(out, maxlen, "%s%s%s%s%s", icons, symbols, front, name, back);
-	if (Cache_IsSponsor(client))
-	{
-		Format(out, maxlen, "%s★ Sponsor %s", C_SPONSOR, out);
-	}
+	FormatEx(full, sizeof(full), "%s%s%s%s%s%s", Cache_IsSponsor(client) ? C_SPONSOR ... "★ Sponsor " : "", icons, symbols, front,
+		name, back);
+	Titan_FitStyled(full, maxlen);
+	strcopy(out, maxlen, full);
 }
 
 /** TitanChat_FormatName (include/titan/chat.inc): Format_Name for other plugins. */
@@ -146,10 +147,13 @@ public any Native_FormatName(Handle plugin, int numParams)
 	{
 		return false;
 	}
-	char name[CHAT_MAX_NAME];
-	Format_Name(client, name, sizeof(name));
+	// Fitted to the caller's buffer with room for the closing white (#1644).
+	int maxlen = GetNativeCell(3);
+	int size = maxlen < CHAT_MAX_FORMATTED ? maxlen : CHAT_MAX_FORMATTED;
+	char name[CHAT_MAX_FORMATTED];
+	Format_Name(client, name, size - strlen(C_WHITE));
 	StrCat(name, sizeof(name), C_WHITE);
-	SetNativeString(2, name, GetNativeCell(3));
+	SetNativeString(2, name, maxlen);
 	return true;
 }
 

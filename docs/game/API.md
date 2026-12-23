@@ -15,6 +15,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `admin.ip.unban` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.log` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.presence` | [server-admin](./api/server-admin.md) | `admin` | no |
+| `admin.strike` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.unban` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `casino.age.answer` | [casino](./api/casino.md) | `casino` | yes |
 | `casino.bounty.claim` | [casino](./api/casino.md) | `casino` | yes |
@@ -49,6 +50,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `items.equip` | [items](./api/items.md) | `settings` | no |
 | `items.favourite` | [items](./api/items.md) | `settings` | no |
 | `items.found.claim` | [items](./api/items.md) | `value` | yes |
+| `items.head.keep` | [items](./api/items.md) | `value` | no |
 | `items.loadout.reroll` | [items](./api/items.md) | `settings` | no |
 | `items.preset.set` | [items](./api/items.md) | `settings` | no |
 | `items.sell` | [items](./api/items.md) | `value` | yes |
@@ -56,6 +58,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `items.unequip` | [items](./api/items.md) | `settings` | no |
 | `items.unequipAll` | [items](./api/items.md) | `settings` | no |
 | `items.weapon.keep` | [items](./api/items.md) | `value` | no |
+| `items.weapon.wear` | [items](./api/items.md) | `value` | no |
 | `legend.killed` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `legend.loot` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `value` | no |
 | `legend.wave.lost` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
@@ -306,6 +309,21 @@ Payload:
     "patch": {
       "type": "object",
       "properties": {
+        "afkServerOffer": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "autoConvert": {
           "anyOf": [
             {
@@ -928,6 +946,21 @@ Payload:
             }
           ]
         },
+        "seasonalMusic": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "shortChatPrefix": {
           "anyOf": [
             {
@@ -947,6 +980,21 @@ Payload:
           "type": "integer",
           "minimum": 0,
           "maximum": 1000
+        },
+        "skinWeapons": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
         },
         "snow": {
           "anyOf": [
@@ -1063,6 +1111,21 @@ Payload:
           ]
         },
         "tips": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "tradeAds": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1503,6 +1566,9 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
     "score": {
       "type": "number"
     },
+    "showAds": {
+      "type": "boolean"
+    },
     "siteRole": {
       "type": "string"
     },
@@ -1583,6 +1649,7 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
     "plus",
     "rebirth",
     "score",
+    "showAds",
     "siteRole",
     "steamId",
     "title",
@@ -1603,6 +1670,9 @@ Hot paths: none
 {
   "type": "object",
   "properties": {
+    "afkServerOffer": {
+      "type": "boolean"
+    },
     "autoConvert": {
       "type": "boolean"
     },
@@ -1817,6 +1887,9 @@ Hot paths: none
     "saySoundsChat": {
       "type": "boolean"
     },
+    "seasonalMusic": {
+      "type": "boolean"
+    },
     "shortChatPrefix": {
       "type": "boolean"
     },
@@ -1824,6 +1897,9 @@ Hot paths: none
       "type": "integer",
       "minimum": 0,
       "maximum": 1000
+    },
+    "skinWeapons": {
+      "type": "boolean"
     },
     "snow": {
       "type": "boolean"
@@ -1858,6 +1934,9 @@ Hot paths: none
     "tips": {
       "type": "boolean"
     },
+    "tradeAds": {
+      "type": "boolean"
+    },
     "unreadNotifications": {
       "type": "boolean"
     },
@@ -1874,6 +1953,7 @@ Hot paths: none
     }
   },
   "required": [
+    "afkServerOffer",
     "autoConvert",
     "botChat",
     "buildingHats",
@@ -1931,8 +2011,10 @@ Hot paths: none
     "roundNotifications",
     "saySounds",
     "saySoundsChat",
+    "seasonalMusic",
     "shortChatPrefix",
     "sidePanel",
+    "skinWeapons",
     "snow",
     "spectators",
     "sprayRulesSeen",
@@ -1943,6 +2025,7 @@ Hot paths: none
     "targetHudSpawn",
     "thirdPerson",
     "tips",
+    "tradeAds",
     "unreadNotifications",
     "voiceChat",
     "volume",

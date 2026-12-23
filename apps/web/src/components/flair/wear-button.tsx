@@ -1,5 +1,6 @@
 "use client";
 
+import { findFlairItem, shownFlair } from "@hype/contracts/flair-catalog";
 import { Button } from "@hype/ui/components/button";
 import { Spinner } from "@hype/ui/components/spinner";
 import { CheckIcon, ShirtIcon } from "lucide-react";
@@ -13,7 +14,6 @@ import { useMyFlair } from "./use-my-flair";
 export function useWearFlair(id: string) {
 	const { equip, mine } = useMyFlair();
 	const wear = async () => {
-		const { findFlairItem } = await import("@hype/contracts/flair-catalog");
 		const kind = findFlairItem(id)?.kind;
 		if (!kind) {
 			return;
@@ -28,15 +28,15 @@ export function useWearFlair(id: string) {
 	return {
 		pending: equip.isPending,
 		wear,
-		worn: Object.values(mine.data?.equipped ?? {}).includes(id),
+		worn: Object.values(shownFlair(mine.data?.equipped ?? {})).includes(id),
 	};
 }
 
 function WearIcon({ pending, worn }: { pending: boolean; worn: boolean }) {
-	if (pending) {
-		return <Spinner />;
+	if (worn) {
+		return <CheckIcon />;
 	}
-	return worn ? <CheckIcon /> : <ShirtIcon />;
+	return pending ? <Spinner /> : <ShirtIcon />;
 }
 
 /**
@@ -51,7 +51,7 @@ export function WearButton({
 }) {
 	const { pending, wear, worn } = useWearFlair(id);
 	return (
-		<Button disabled={worn || pending} onClick={wear} {...look}>
+		<Button busy={pending} disabled={worn} onClick={wear} {...look}>
 			<WearIcon pending={pending} worn={worn} />
 			{worn ? "Wearing it" : "Wear it"}
 		</Button>

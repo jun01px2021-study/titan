@@ -105,7 +105,8 @@ function HandleRow({
 				value={value}
 			/>
 			<Button
-				disabled={busy || handle === null || handle === current}
+				busy={busy}
+				disabled={handle === null || handle === current}
 				size="sm"
 				type="submit"
 			>
@@ -113,7 +114,7 @@ function HandleRow({
 			</Button>
 			{current ? (
 				<Button
-					disabled={busy}
+					busy={busy}
 					onClick={() => clear.mutate()}
 					size="sm"
 					type="button"

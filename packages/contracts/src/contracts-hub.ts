@@ -192,7 +192,13 @@ export const HubRewardSchema = z.object({
 	amount: z.number().int().min(0),
 	/** Set when `kind` is "item". */
 	item: z
-		.object({ image: z.string(), name: z.string(), quality: z.string() })
+		.object({
+			/** The item itself, for its preview card. */
+			id: z.string().optional(),
+			image: z.string(),
+			name: z.string(),
+			quality: z.string(),
+		})
 		.optional(),
 	kind: RewardKindSchema,
 });
@@ -258,6 +264,14 @@ export type HubPack = z.infer<typeof HubPackSchema>;
 
 export const HubContractSchema = z.object({
 	author: z.string(),
+	/** The campaign pack a Market contract stands for (#1627). */
+	campaign: z
+		.object({
+			image: z.string().nullable(),
+			name: z.string(),
+			setId: z.string(),
+		})
+		.optional(),
 	claimedAt: iso.nullable(),
 	completedAt: iso.nullable(),
 	/** Null: no time limit (quests). */
@@ -346,6 +360,10 @@ export const ContractsHubSchema = z.object({
 	/** The server clock when this was built. Countdowns start from it. */
 	now: iso,
 	quests: z.object({
+		/**
+		 * Daily contract slots of the viewer: 5, or 8 with Titan+ (#1548). More can
+		 * be held after Titan+ ends; nothing new drops until below it.
+		 */
 		max: z.number().int().min(0),
 		/** Null: no drop is pending (all slots full, or the next check drops at once). */
 		nextDropAt: iso.nullable(),

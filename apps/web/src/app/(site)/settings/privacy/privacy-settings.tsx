@@ -34,13 +34,17 @@ import {
 	useSettings,
 } from "@/components/core/use-settings";
 import { QueryError } from "@/components/site/query-state";
+import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { useInGame } from "@/hooks/use-in-game";
 import { api } from "@/lib/api-client";
+import { needsFullSignIn } from "@/lib/full-sign-in";
 import { patchOf, sentenceLabel, settingsIn } from "@/lib/player-settings";
 import { SETTING_NOTES } from "@/lib/settings-index";
 import { toast } from "@/lib/toast";
 import { BadgesCard } from "./badge-settings";
 
 import { BlockedPlayersList } from "./blocked-players";
+import { FeedCard } from "./feed-settings";
 
 const PRIVACY_SETTINGS = settingsIn("privacy");
 const PRIVACY_KEYS = PRIVACY_SETTINGS.map(({ key }) => key);
@@ -78,6 +82,7 @@ function TradingSettings() {
 		<>
 			<TradingCard data={data} />
 			<WebsiteCard />
+			<FeedCard />
 			<BadgesCard steamId={data.identity.steamId} />
 		</>
 	);
@@ -100,17 +105,21 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 	const origin = typeof window === "undefined" ? "" : window.location.origin;
 	const link = useTradeUrl();
 	const url = link.data ? titanTradeUrl(origin, link.data) : "";
+	// Both links are secrets: in game they need the normal sign-in (#1561),
+	// with one button for the two.
+	const inGame = useInGame();
+	const fullSignIn = inGame || needsFullSignIn(link.error);
 	return (
 		<SettingsCard
 			description="Used for trade offers on the site and the gems exchange."
 			id="trading"
 			title="Trading"
 		>
-			<SteamTradeUrlForm saved={data.privacy.tradeUrl} />
+			{fullSignIn ? null : <SteamTradeUrlForm saved={data.privacy.tradeUrl} />}
 			<SettingRow
 				description="Anyone with this link can send you Titan trade offers. Regenerating invalidates the previous link."
 				id="setting-titan-trade-url"
-				label="Titan trade URL"
+				label={fullSignIn ? "Titan and Steam trade URL" : "Titan trade URL"}
 			>
 				{url ? (
 					<>
@@ -120,23 +129,29 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 						<CopyButton label="Copy trade URL" value={url} />
 					</>
 				) : null}
-				{link.isPending ? <Skeleton className="h-5 w-40" /> : null}
-				{link.error && !url ? (
+				{link.isPending && !fullSignIn ? (
+					<Skeleton className="h-5 w-40" />
+				) : null}
+				{link.error && !(url || fullSignIn) ? (
 					<Button onClick={() => link.refetch()} size="sm" variant="ghost">
 						Couldn't load it. Retry
 					</Button>
 				) : null}
-				<ConfirmButton
-					confirmLabel="Regenerate"
-					description="Your current Titan trade URL will stop working immediately. This cannot be undone."
-					destructive
-					disabled={regenerate.isPending}
-					onConfirm={() => regenerate.mutate()}
-					title="Regenerate trade URL?"
-				>
-					<RefreshCwIcon />
-					Regenerate
-				</ConfirmButton>
+				{fullSignIn ? (
+					<SteamSignInButton limited />
+				) : (
+					<ConfirmButton
+						busy={regenerate.isPending}
+						confirmLabel="Regenerate"
+						description="Your current Titan trade URL will stop working immediately. This cannot be undone."
+						destructive
+						onConfirm={() => regenerate.mutate()}
+						title="Regenerate trade URL?"
+					>
+						<RefreshCwIcon />
+						Regenerate
+					</ConfirmButton>
+				)}
 			</SettingRow>
 			<OpenGiftsSetting />
 		</SettingsCard>

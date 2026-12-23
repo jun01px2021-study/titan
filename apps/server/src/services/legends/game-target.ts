@@ -1,6 +1,7 @@
 // The rotation for the plugin's chat (#871): the target of the running turn
-// (defeated or not), when the next takes over and today's order, all from
-// the clock (@hype/contracts/legends-rotation). Times are unix seconds.
+// (defeated only once all seven are), when the next takes over and today's
+// order, all from the clock and the legends still standing
+// (@hype/contracts/legends-rotation). Times are unix seconds.
 import {
 	LEGEND_NUMERALS,
 	rotationNextTurn,
@@ -27,8 +28,8 @@ export function gameTarget(
 	if (endsAt <= now) {
 		return null;
 	}
-	const turn = rotationTurnAt(now);
-	const next = rotationNextTurn(turn);
+	const turn = rotationTurnAt(now, bosses);
+	const next = rotationNextTurn(turn, bosses);
 	const nameOf = (slot: number) =>
 		bosses.find((b) => b.slot === slot)?.name ?? numeralOf(slot);
 	const boss = bosses.find((b) => b.slot === turn.slot);
@@ -43,7 +44,7 @@ export function gameTarget(
 		},
 		numeral: numeralOf(turn.slot),
 		slot: turn.slot,
-		today: rotationSchedule(now).map((t) => ({
+		today: rotationSchedule(now, bosses).map((t) => ({
 			numeral: numeralOf(t.slot),
 			slot: t.slot,
 			startsAt: unix(t.startsAt),

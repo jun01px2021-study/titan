@@ -7,6 +7,13 @@
 import type { LawRule, LawTargetFilter, TfClassName } from "./contracts-hub";
 
 import { LAST_LIFE_MODES } from "./game-modes";
+import {
+	botRule,
+	isPlayersOnly,
+	ROBOT_MODES,
+	withBotNote,
+	withoutRobotModes,
+} from "./law-bots";
 import { ruleNotes } from "./law-notes";
 import { fullNumber as formatNumber } from "./number-format";
 
@@ -57,11 +64,81 @@ const COMPLETE_QUESTS =
 	/^Complete Quests(?:: ([\d,]+) (?:quest|daily contract)s?)?$/u;
 
 /**
- * A stored contract name or goal line from before quests became daily
- * contracts: "Complete Quests: 3 quests" reads "Complete 3 daily contracts".
- * Only that legacy text changes, so names players and staff write stay.
+ * Texts stored before quests, challenges and jobs all became contracts (#62),
+ * and what they read now. Whole texts only: "it's your job to defend it" and
+ * anything staff write later stay as they are.
+ */
+const STORED_TEXTS: ReadonlyMap<string, string> = new Map([
+	["Weekly Challenges", "Weekly Contracts"],
+	["New challenges drop every week", "New contracts drop every week"],
+	["24 Hour Challenges", "24 Hour Contracts"],
+	[
+		"Complete one challenge before time runs out",
+		"Complete one contract before time runs out",
+	],
+	[
+		"Top secret, special challenges. But what are they?",
+		"Top secret, special contracts. But what are they?",
+	],
+	[
+		"Tour challenges for Tour of Destruction.",
+		"Tour contracts for Tour of Destruction.",
+	],
+	[
+		"Bonus challenges for Tour of Destruction.",
+		"Bonus contracts for Tour of Destruction.",
+	],
+	[
+		"Bonus challenges for Mann Co. World Tour",
+		"Bonus contracts for Mann Co. World Tour",
+	],
+	[
+		"Welcome to the first ever challenge-driven trial event!",
+		"Welcome to the first ever contract-driven trial event!",
+	],
+	[
+		"A new way to earn XP and gems every week for completing challenges",
+		"A new way to earn XP and gems every week for completing contracts",
+	],
+	[
+		"Pick up a job from the job market and finish the objectives on time",
+		"Pick up a contract from the market and finish the objectives on time",
+	],
+	[
+		"You only have 24 hours to complete this challenge.",
+		"You only have 24 hours to complete this contract.",
+	],
+	[
+		"If you somehow beat wrath of the robotic lamb, your final challenge awaits.",
+		"If you somehow beat wrath of the robotic lamb, your final contract awaits.",
+	],
+	[
+		"Finish all five challenges before the Smissmas season ends to get 1 year of Titan Plus.",
+		"Finish all five goals before the Smissmas season ends to get 1 year of Titan+.",
+	],
+	[
+		"WELCOME TO THE TUTORIAL LEVEL\r\nComplete all of the objectives for this job\r\nto earn your rewards, hippy!",
+		"WELCOME TO THE TUTORIAL LEVEL\r\nComplete all of the objectives for this contract\r\nto earn your rewards, hippy!",
+	],
+	[
+		"The job nobody has finished in ten years. Two months, no shortcuts.",
+		"The contract nobody has finished in ten years. Two months, no shortcuts.",
+	],
+	[
+		"The oldest job on the board. Many took it. Nobody came back with it done.",
+		"The oldest contract on the board. Many took it. Nobody came back with it done.",
+	],
+	["Finish Jobs", "Finish contracts"],
+	["Finish Jobs from Saxton Hale", "Finish contracts from Saxton Hale"],
+]);
+
+/**
+ * A stored contract or campaign text in today's words: "Complete Quests: 3
+ * quests" reads "Complete 3 daily contracts". Only texts from before the
+ * rename change, so names players and staff write stay.
  */
 export const contractWords = (text: string): string =>
+	STORED_TEXTS.get(text) ??
 	text.replace(COMPLETE_QUESTS, (_all, count?: string) =>
 		count
 			? `Complete ${count} daily contract${count === "1" ? "" : "s"}`
@@ -98,6 +175,9 @@ function targetWords(target: LawTargetFilter | undefined): Words {
 	}
 	if (target?.sameTeam) {
 		return w("teammate");
+	}
+	if (target?.kind === "human") {
+		return w("real player");
 	}
 	return w("enemy", "enemies");
 }
@@ -145,6 +225,30 @@ export interface RuleWords {
 	sentence: string;
 }
 
+/** The sentence with who counts as an enemy, and that in words (#1607). */
+function whoCounts(
+	{ filter, module }: LawRule,
+	text: string
+): Pick<RuleWords, "counted" | "sentence"> {
+	const rule = filter ?? {};
+	const bots = botRule({ filter: rule, module, text });
+	const sentence = bots ? withBotNote(text, bots, module) : text;
+	if (isPlayersOnly(rule)) {
+		const modes = orList([...ROBOT_MODES]);
+		return {
+			counted: [`Bots don't count, and nothing counts in ${modes}.`],
+			sentence,
+		};
+	}
+	if (!bots) {
+		return { counted: [], sentence };
+	}
+	return {
+		counted: [bots === "any" ? "Bots count too." : "Bots don't count."],
+		sentence,
+	};
+}
+
 /** The objective of a rule with this goal, in words. */
 export function describeRule(rule: LawRule, goal: number): RuleWords {
 	const phrase: Phrase | undefined = Object.hasOwn(PHRASES, rule.module)
@@ -152,10 +256,11 @@ export function describeRule(rule: LawRule, goal: number): RuleWords {
 		: undefined;
 	const target = targetWords(rule.filter?.target);
 	const unit = rule.moduleClass === "amount" ? w("point") : w("time");
-	const sentence = phrase
+	const text = phrase
 		? phrase(goal, target) + actorWords(rule)
 		: `${rule.moduleDescription || rule.module}${actorWords(rule)}: ${amount(goal, unit)}`;
-	const notes = ruleNotes(rule.filter);
+	const who = whoCounts(rule, text);
+	const notes = ruleNotes(rule.filter && withoutRobotModes(rule.filter));
 	// It counts in these modes alone, so a rule that names none says which.
 	if (rule.module === "outlive" && !rule.filter?.gamemodes?.any?.length) {
 		notes.push(`Modes without respawns: ${LAST_LIFE_MODES.join(", ")}`);
@@ -179,8 +284,14 @@ export function describeRule(rule: LawRule, goal: number): RuleWords {
 			`The target is ${target.one === "enemy" ? "an" : "a"} ${target.one}.`
 		);
 	}
+	counted.push(...who.counted);
 	for (const note of notes) {
 		counted.push(`${note}.`);
 	}
-	return { classes: self?.classes ?? [], counted, notes, sentence };
+	return {
+		classes: self?.classes ?? [],
+		counted,
+		notes,
+		sentence: who.sentence,
+	};
 }

@@ -83,6 +83,12 @@ const resultsOut =
 /** Demo trade-bot credentials (the heartbeat loop signs bot heartbeats). */
 const botToken = "e2e-trade-bot-token-0123456789abcdef";
 
+/**
+ * Not a real key. Long on purpose: the API refuses an answer that contains a
+ * secret, and a short one turns up by chance in a random link.
+ */
+const mailKey = "e2e-only-mail-key-0123456789abcdefghijklmnop";
+
 /** One environment for every process (seed, API, web, Playwright, sessions). */
 const env: Record<string, string> = {
 	...(process.env as Record<string, string>),
@@ -121,6 +127,23 @@ const env: Record<string, string> = {
 	// No edge proxy in front of `next start`: production requires it explicitly.
 	TRUSTED_PROXY_HOPS: "1",
 	...(assetsDir ? { ASSETS_DIR: assetsDir } : {}),
+	// Staff setup asks for a code by email (#484). Nothing listens there: the
+	// mail stays in the outbox, where the walk reads the code.
+	...(process.env.E2E_TWO_STEP === "1"
+		? {
+				EMAIL_FROM: "Titan <no-reply@mail.example>",
+				USESEND_API_KEY: mailKey,
+				USESEND_URL: "http://127.0.0.1:9",
+			}
+		: {}),
+	// The card walk (#1566) reads the receipt: polar.spec.ts listens there.
+	...(process.env.E2E_POLAR === "1"
+		? {
+				EMAIL_FROM: "Titan <no-reply@mail.example>",
+				USESEND_API_KEY: mailKey,
+				USESEND_URL: "http://127.0.0.1:3199",
+			}
+		: {}),
 };
 
 const children: ChildProcess[] = [];

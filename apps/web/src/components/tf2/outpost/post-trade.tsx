@@ -98,9 +98,9 @@ export function PostTrade({
 		mutationFn: createTrade,
 		onError: (error) =>
 			setFailed(tradeError(error, "Couldn't post the trade.")),
-		onSuccess: async (listing) => {
-			await refreshTrades(client);
+		onSuccess: (listing) => {
 			onPosted(listing.id);
+			refreshTrades(client);
 		},
 	});
 
@@ -243,7 +243,7 @@ export function PostTrade({
 				</div>
 				<FieldProblem id="trade-post-problem">{failed}</FieldProblem>
 				<div className="flex flex-wrap gap-2">
-					<Button disabled={post.isPending} type="submit">
+					<Button busy={post.isPending} type="submit">
 						Post trade
 					</Button>
 					<Button onClick={onCancel} type="button" variant="secondary">

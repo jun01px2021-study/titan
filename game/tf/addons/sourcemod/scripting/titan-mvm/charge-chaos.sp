@@ -5,7 +5,7 @@
 // Volatile blows up a second after the robot dies, Sentry Buster style: titan_mvm_charge_volatile
 // percent of its charged max health at the centre (so it matters at x1000), half at the edge,
 // at most titan_mvm_charge_volatile_cap percent of a defender's max health. It hurts only the
-// human defenders on RED (never the Civilian, the run Engineers or the fort of run*.sp).
+// human defenders on RED, or on a normal server the players of both teams (charge-guest.sp; never the Civilian, the run Engineers or the fort of run*.sp).
 
 #define TRAIT_PULSE_EVERY 15.0
 #define TRAIT_PULSE_SECONDS 3.0
@@ -154,7 +154,7 @@ bool Trait_OnHit(int victim, int attacker, float &damage, int &damagetype)
 		changed = true;
 	}
 	if (victim == attacker || attacker < 1 || attacker > MaxClients || g_iTraits[attacker] == 0
-		|| !Mvm_IsHuman(victim) || GetClientTeam(victim) != view_as<int>(TFTeam_Red))
+		|| !Visitor_IsFoe(g_bChargeGuest[attacker], victim))
 	{
 		return changed;
 	}
@@ -169,8 +169,8 @@ bool Trait_OnHit(int victim, int attacker, float &damage, int &damagetype)
 	return changed;
 }
 
-/** A Cursed robot died with `maxHealth`: a Volatile one spins up, then blows. */
-void Trait_OnDeath(int client, int maxHealth)
+/** A Cursed robot died with `maxHealth`: a Volatile one spins up, then blows (`guest`: at both teams). */
+void Trait_OnDeath(int client, int maxHealth, bool guest)
 {
 	if (!Trait_Has(client, TRAIT_VOLATILE) || !IsClientInGame(client))
 	{
@@ -186,6 +186,7 @@ void Trait_OnDeath(int client, int maxHealth)
 	pack.WriteFloat(origin[1]);
 	pack.WriteFloat(origin[2]);
 	pack.WriteCell(maxHealth);
+	pack.WriteCell(guest);
 }
 
 public Action Timer_TraitBlast(Handle timer, DataPack pack)
@@ -196,12 +197,13 @@ public Action Timer_TraitBlast(Handle timer, DataPack pack)
 	origin[1] = pack.ReadFloat();
 	origin[2] = pack.ReadFloat();
 	int maxHealth = pack.ReadCell();
-	Trait_Blast(origin, maxHealth);
+	bool guest = pack.ReadCell() != 0;
+	Trait_Blast(origin, maxHealth, guest);
 	return Plugin_Stop;
 }
 
 /** Hurts the living defenders in range that a wall does not cover. */
-static void Trait_Blast(const float origin[3], int maxHealth)
+static void Trait_Blast(const float origin[3], int maxHealth, bool guest)
 {
 	EmitSoundToAll(TRAIT_BLAST_SOUND, SOUND_FROM_WORLD, SNDCHAN_AUTO, SNDLEVEL_SCREAMING, SND_NOFLAGS, SNDVOL_NORMAL, SNDPITCH_NORMAL, -1, origin);
 	Titan_CreateParticleAt(TRAIT_BLAST_PARTICLE, origin, 3.0);
@@ -210,7 +212,7 @@ static void Trait_Blast(const float origin[3], int maxHealth)
 	float cap = g_cvTraitVolatileCap.FloatValue;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!Mvm_IsHuman(client) || !IsPlayerAlive(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
+		if (!Visitor_IsFoe(guest, client) || !IsPlayerAlive(client))
 		{
 			continue;
 		}

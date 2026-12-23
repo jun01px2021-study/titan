@@ -52,9 +52,19 @@ export function expectClean(problems: Problems, screen: string) {
 export const seen = (page: Page, text: RegExp | string) =>
 	page.getByText(text).filter({ visible: true }).first();
 
+/**
+ * Lets the screen's first requests finish. The app keeps one live stream open
+ * (`GET /api/live`), so the network never goes idle: the wait has to end by itself.
+ */
+export async function settle(page: Page) {
+	await page
+		.waitForLoadState("networkidle", { timeout: 2000 })
+		.catch(() => undefined);
+}
+
 export async function visit(page: Page, path: string) {
 	await page.goto(path);
-	await page.waitForLoadState("networkidle").catch(() => undefined);
+	await settle(page);
 }
 
 /** Opens `path`, waits for `text` and checks the screen raised no errors. */

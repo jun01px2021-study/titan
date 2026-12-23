@@ -3,6 +3,7 @@
 // `Mission_GetSQLGamemodeTypes`) and the `law` bootstrap section (their revs).
 import { createHash } from "node:crypto";
 
+import { toldTask } from "@hype/contracts/law-bots";
 import { GameMissionDefModel, LawModuleModel } from "@hype/db";
 import {
 	codeFitsObjective,
@@ -20,9 +21,15 @@ interface Revisioned {
 	updatedAt?: Date | null;
 }
 
+/**
+ * Servers keep the missions they have until the rev changes, so change this
+ * when the code gives them other rules or texts (#1607: who counts).
+ */
+const MISSION_TEXTS = "players-1";
+
 /** Stable rev of a set of documents (ids + update times), 16 hex chars. */
-function revOf(docs: readonly Revisioned[]): string {
-	const h = createHash("sha256");
+function revOf(docs: readonly Revisioned[], salt = ""): string {
+	const h = createHash("sha256").update(salt);
 	for (const d of [...docs].sort((a, b) =>
 		String(a._id).localeCompare(String(b._id))
 	)) {
@@ -136,20 +143,23 @@ export async function missionPool(query: {
 	const items = all
 		.filter((d) => missionMatches(d, q))
 		.map((d) => {
-			const filter =
-				d.filter === null || d.filter === undefined
-					? null
-					: LawFilterSchema.safeParse(d.filter);
+			const parsed = LawFilterSchema.safeParse(d.filter ?? {});
+			const hasFilter = d.filter !== null && d.filter !== undefined;
+			// A mission counts as it is stored; its name says who counts. A filter
+			// that cannot be read is sent as none, without a note.
+			const name = parsed.success
+				? toldTask({ filter: parsed.data, module: d.code, text: d.name })
+				: d.name;
 			return {
 				code: d.code,
-				filter: filter?.success ? filter.data : null,
+				filter: hasFilter && parsed.success ? parsed.data : null,
 				key: d.key,
-				name: d.name,
+				name,
 				points: Math.max(1, Math.trunc(d.points ?? 1)),
 				score: Math.max(0, Math.trunc(d.score ?? 0)),
 			};
 		});
-	return { items, rev: revOf(all) };
+	return { items, rev: revOf(all, MISSION_TEXTS) };
 }
 
 /** `law` bootstrap section. */
@@ -162,7 +172,7 @@ export async function loadLawServerSection(): Promise<LawServerSection> {
 	]);
 	return {
 		missions: missions.length,
-		missionsRev: revOf(missions),
+		missionsRev: revOf(missions, MISSION_TEXTS),
 		modules: modules.length,
 		rev: revOf(modules),
 	};

@@ -1,5 +1,6 @@
 "use client";
 
+import { shownName } from "@hype/contracts/colour-codes";
 import {
 	BUY_ORDER_MAX_QUANTITY,
 	BUY_ORDER_TTL_DAYS,
@@ -133,7 +134,7 @@ export function BuyOrderDialog({
 							preview={false}
 						/>
 						<p className="min-w-0 truncate font-medium text-sm">
-							{item.quality} <ColouredText text={item.name} />
+							{item.quality} <ColouredText text={shownName(item)} />
 						</p>
 					</div>
 					<div className="grid grid-cols-2 gap-3">
@@ -225,7 +226,8 @@ export function BuyOrderDialog({
 							</p>
 							<div className="flex flex-wrap gap-2">
 								<Button
-									disabled={pending || credits < crossing.price}
+									busy={pending}
+									disabled={credits < crossing.price}
 									onClick={() => {
 										onBuyNow(crossing);
 										onOpenChange(false);
@@ -240,7 +242,7 @@ export function BuyOrderDialog({
 									</span>
 								</Button>
 								<Button
-									disabled={pending}
+									busy={pending}
 									size="sm"
 									type="submit"
 									variant="outline"
@@ -251,7 +253,7 @@ export function BuyOrderDialog({
 						</div>
 					) : (
 						<DialogFooter>
-							<Button disabled={pending} type="submit">
+							<Button busy={pending} type="submit">
 								{pending ? "Placing…" : "Place buy order"}
 							</Button>
 						</DialogFooter>

@@ -107,9 +107,7 @@ describe("HubFeed", () => {
 
 	test("the next page keeps the filters", () => {
 		const html = render(first, { page: 1, q: "", type: "patch", year: 2025 });
-		expect(html).toContain(
-			'href="/updates?type=patch&amp;year=2025&amp;page=2"'
-		);
+		expect(html).toContain('href="/updates/patches?year=2025&amp;page=2"');
 	});
 
 	test("opened on a later page: a way back to the newest", () => {

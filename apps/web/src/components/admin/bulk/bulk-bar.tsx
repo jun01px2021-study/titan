@@ -158,7 +158,7 @@ export function BulkActionBar<T extends string>({
 			</span>
 			{phone ? (
 				<Button
-					disabled={busy}
+					busy={busy}
 					onClick={() => setDrawer(true)}
 					size="sm"
 					variant="secondary"
@@ -168,7 +168,7 @@ export function BulkActionBar<T extends string>({
 			) : (
 				actions.map((a) => (
 					<Button
-						disabled={busy}
+						busy={busy}
 						key={a.id}
 						onClick={() => run(a.id)}
 						size="sm"

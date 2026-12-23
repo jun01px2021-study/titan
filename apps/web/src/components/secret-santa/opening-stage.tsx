@@ -294,7 +294,7 @@ function OpeningControls({
 	if (beat.kind === "ready") {
 		return (
 			<div className="flex flex-wrap items-center gap-3">
-				<Button disabled={pending} onClick={onStart} size="lg" type="button">
+				<Button busy={pending} onClick={onStart} size="lg" type="button">
 					Open your gift
 				</Button>
 				<p className="text-muted-foreground text-sm">{hint}</p>

@@ -133,12 +133,11 @@ export function PackServersPanel({
 			)}
 			{canEdit && servers.length > 0 ? (
 				<ConfirmButton
+					busy={assign.isPending}
 					className="mt-3"
 					confirmLabel="Save servers"
 					description={changeText(turnedOn.length, turnedOff.length)}
-					disabled={
-						turnedOn.length + turnedOff.length === 0 || assign.isPending
-					}
+					disabled={turnedOn.length + turnedOff.length === 0}
 					onConfirm={() => assign.mutate()}
 					size="default"
 					title={`Change the servers of ${pack.name}?`}

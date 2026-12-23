@@ -53,7 +53,7 @@ When a server checks for updates, it compares the numbers one part at a time, st
 
 A version with a word after the numbers, such as \`-dev\`, is a development build used for testing. A server running one tells you so when you type \`!version\`, and it goes back to the stable build at the next map change.
 
-Related: [How do I check which version a server runs?](/help/article/3) and the [patch notes](/updates?type=patch).
+Related: [How do I check which version a server runs?](/help/article/3) and the [patch notes](/updates/patches).
 `,
 		featured: false,
 		legacy: true,
@@ -64,11 +64,11 @@ Related: [How do I check which version a server runs?](/help/article/3) and the 
 	},
 	{
 		category: "servers",
-		content: `New updates are on [GitHub](https://github.com/titantf/titan/releases). Notes from before Titan 3 are in the [Patch notes](/updates?type=patch) archive on this site.
+		content: `New updates are on [GitHub](https://github.com/titantf/titan/releases). Notes from before Titan 3 are in the [Patch notes](/updates/patches) archive on this site.
 
 ## Finding an old patch
 
-1. Open [Patch notes](/updates?type=patch).
+1. Open [Patch notes](/updates/patches).
 2. Pick a patch card. Each card shows the patch number and, when it has one, its name.
 3. Read the full notes on the patch's own page. Use the links at the bottom to step to the previous or next patch.
 

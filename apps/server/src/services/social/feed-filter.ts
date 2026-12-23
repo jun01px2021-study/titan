@@ -1,9 +1,19 @@
 // Which posts a feed scope may show one viewer: visible ones, minus the news
-// they hid, guild-only posts for the guild's members alone.
+// they hid, guild-only posts for the guild's members alone. A player's own
+// timeline has what they wrote in guestbooks too (#1552), the feeds do not.
 import type { FeedScope } from "@hype/contracts/news";
-import { DELETED, GuildMemberModel, mongoose, WITH_GUILD_ONLY } from "@hype/db";
+import {
+	DELETED,
+	GuestbookPostModel,
+	GuildMemberModel,
+	mongoose,
+	WITH_GUESTBOOK,
+	WITH_GUILD_ONLY,
+} from "@hype/db";
+import { closedGuestbooks } from "../guilds/post-access";
 import { blockedIdsOf } from "./block-checks";
 import { followingFeedAuthors } from "./follow-lists";
+import { GUILD_NEWS_KINDS } from "./moment-posts";
 import { loadNewsPrefs, newsFeedFilter } from "./news/prefs";
 import { displayablePostFilter } from "./post-visibility";
 import type { Viewer } from "./viewer";
@@ -17,7 +27,10 @@ const NOTHING = { _id: { $exists: false } };
 
 export interface FeedFilter {
 	filter: Record<string, unknown>;
-	/** WITH_GUILD_ONLY when the filter keeps others' guild-only posts out. */
+	/**
+	 * WITH_GUILD_ONLY when the filter keeps others' guild-only posts out,
+	 * WITH_GUESTBOOK when it keeps out the guestbooks the viewer can't read.
+	 */
 	options: Record<string, unknown>;
 }
 
@@ -37,7 +50,7 @@ export async function guildsOf(viewer: Viewer | null): Promise<ObjectIdT[]> {
  * Guild posts in the feed (#741). A guild-only post shows to the members its
  * guild has right now and to nobody else, staff included (they read them on
  * the guild page). The Guild scope is the viewer's guild alone: its posts and
- * the post about its founding.
+ * the posts about its founding, who joined and who leads it.
  */
 function guildClauses(
 	scope: FeedScope,
@@ -48,13 +61,25 @@ function guildClauses(
 		{ $or: [{ guildOnly: { $ne: true } }, mine] },
 	];
 	if (scope === "guild") {
-		const founded = {
-			kind: "guild_founded",
+		const news = {
+			kind: { $in: [...GUILD_NEWS_KINDS] },
 			refId: { $in: guilds.map(String) },
 		};
-		clauses.push({ $or: [mine, founded] });
+		clauses.push({ $or: [mine, news] });
 	}
 	return clauses;
+}
+
+/** The private guestbooks a player wrote in that the viewer may not read. */
+async function closedGuestbooksOf(
+	authorId: ObjectIdT,
+	viewer: Viewer | null
+): Promise<ObjectIdT[]> {
+	const owners = await GuestbookPostModel.distinct("guestbookOfId", {
+		authorId,
+		deleted: DELETED.visible,
+	});
+	return closedGuestbooks(owners as ObjectIdT[], viewer);
 }
 
 /** Visible posts of the scope, minus what the viewer hid (news choices). */
@@ -67,7 +92,8 @@ export async function feedFilter(
 	if ((following || scope === "guild") && !viewer) {
 		return { filter: NOTHING, options: {} };
 	}
-	const [prefs, authors, guilds, blocked] = await Promise.all([
+	const author = q.authorId ? new ObjectId(q.authorId) : null;
+	const [prefs, authors, guilds, blocked, closed] = await Promise.all([
 		loadNewsPrefs(viewer?.id ?? null),
 		// A profile timeline (`authorId`) is one author whatever the scope.
 		following && viewer && !q.authorId ? followingFeedAuthors(viewer) : null,
@@ -75,6 +101,7 @@ export async function feedFilter(
 		// Also on a profile timeline: a blocked player's posts are hidden there
 		// until the viewer unblocks them (#1313).
 		blockedIdsOf(viewer?.id),
+		author ? closedGuestbooksOf(author, viewer) : [],
 	]);
 	if (scope === "guild" && guilds.length === 0) {
 		return { filter: NOTHING, options: {} };
@@ -84,6 +111,7 @@ export async function feedFilter(
 	const and = [
 		...(guilds.length > 0 ? guildClauses(scope, guilds) : []),
 		...(blocked.length > 0 ? [{ authorId: { $nin: blocked } }] : []),
+		...(closed.length > 0 ? [{ guestbookOfId: { $nin: closed } }] : []),
 	];
 	return {
 		filter: {
@@ -91,10 +119,13 @@ export async function feedFilter(
 			...displayablePostFilter(),
 			...newsFeedFilter(scope, prefs),
 			...(authors ? { authorId: { $in: authors } } : {}),
-			...(q.authorId ? { authorId: new ObjectId(q.authorId) } : {}),
+			...(author ? { authorId: author } : {}),
 			...(and.length > 0 ? { $and: and } : {}),
 		},
 		// Without guilds the model leaves every guild-only post out by itself.
-		options: guilds.length > 0 ? WITH_GUILD_ONLY : {},
+		options: {
+			...(guilds.length > 0 ? WITH_GUILD_ONLY : {}),
+			...(author ? WITH_GUESTBOOK : {}),
+		},
 	};
 }

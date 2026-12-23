@@ -128,7 +128,8 @@ function EventDateRow({ item }: { item: EventDate }) {
 						/>
 					</label>
 					<Button
-						disabled={!changed || reason.trim().length < 3 || save.isPending}
+						busy={save.isPending}
+						disabled={!changed || reason.trim().length < 3}
 						type="submit"
 					>
 						Move end

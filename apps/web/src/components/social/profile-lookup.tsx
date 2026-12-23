@@ -84,7 +84,7 @@ export function ProfileLookup() {
 									}
 									value={values[l.id] ?? ""}
 								/>
-								<Button disabled={busy} type="submit" variant="outline">
+								<Button busy={busy} type="submit" variant="outline">
 									Go
 								</Button>
 							</div>

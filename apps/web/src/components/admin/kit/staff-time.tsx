@@ -32,6 +32,9 @@ export function StaffTime({
 	utcDay?: boolean;
 	className?: string;
 }) {
+	// The React Compiler would keep the old text: it cannot see that the
+	// formatters read the viewer's zone (#1476).
+	"use no memo";
 	// A new zone draws the time anew: React keeps the server's UTC text (#1476).
 	const zone = useShownZone();
 	const viewer = dateOnly ? formatViewerDate : formatViewerDateTime;

@@ -22,7 +22,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 	}
 	bool red = team == view_as<int>(TFTeam_Red);
 	char hint[256];
-	char line[192];
+	char line[256];
 	char a[16];
 	char b[16];
 	char c[16];
@@ -46,7 +46,10 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 				g_Objective[i].bluePoints += amount;
 			}
 			contribution = amount;
-			Law_Progress(client, 0, LAW_CONTRIBUTE_TEAMMISION);
+			if (!g_bContractForced)
+			{
+				Law_Progress(client, 0, LAW_CONTRIBUTE_TEAMMISION);
+			}
 			QL_Number(amount, a, sizeof(a));
 			QL_Number(red ? g_Objective[i].redPoints : g_Objective[i].bluePoints, b, sizeof(b));
 			QL_Number(g_Objective[i].points, c, sizeof(c));
@@ -62,7 +65,10 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 				g_iBlueScore += g_Objective[i].score;
 			}
 			contribution = g_Objective[i].score;
-			Law_Progress(client, 0, LAW_SCORE_TEAMMISION);
+			if (!g_bContractForced)
+			{
+				Law_Progress(client, 0, LAW_SCORE_TEAMMISION);
+			}
 			QL_Number(g_Objective[i].score, a, sizeof(a));
 			QL_Number(red ? g_iRedScore : g_iBlueScore, b, sizeof(b));
 			QL_Number(g_iPlayingTo, c, sizeof(c));
@@ -75,12 +81,9 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 		}
 		if (g_bProgress[client])
 		{
-			Format(line, sizeof(line), "Team Contract: %s +%s [%s/%s]", g_Objective[i].name, a, b, c);
-			if (hint[0] != '\0')
-			{
-				StrCat(hint, sizeof(hint), "\n");
-			}
-			StrCat(hint, sizeof(hint), line);
+			Titan_ContractLine(line, sizeof(line), "Team Contract", g_Objective[i].name, "", a, b, c);
+			Titan_HintAdd(hint, sizeof(hint), line);
+			Titan_HintProof("Team Contract", line);
 		}
 		progressed = true;
 	}

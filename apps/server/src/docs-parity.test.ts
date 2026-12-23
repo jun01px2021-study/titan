@@ -23,6 +23,7 @@ import {
 	formatFlairCredits,
 	isEarnedFlairSource,
 	SEASON_FLAIR,
+	THEME_FLAIR,
 } from "@hype/contracts/flair-catalog";
 import {
 	GUILD_DESCRIPTION_MAX,
@@ -409,7 +410,7 @@ describe("the /commands seed", () => {
 	});
 });
 
-/** The Christmas season's contracts by name: a static page cannot follow whether they are live. */
+/** The Christmas season's contracts by their old name, gone with the counters (#1628). */
 const FESTIVE = /festive/i;
 
 describe("flair docs quote how every item is got", () => {
@@ -418,6 +419,20 @@ describe("flair docs quote how every item is got", () => {
 	test("every shop quality is listed with its price in credits", () => {
 		for (const [quality, cents] of Object.entries(FLAIR_SHOP_CENTS)) {
 			expect(page).toContain(`| ${quality} | ${formatFlairCredits(cents)} |`);
+		}
+	});
+
+	test("every profile theme is listed with its quality and price", () => {
+		for (const { animated, name, quality, source } of THEME_FLAIR) {
+			expect(page).toContain(
+				`| **${name}** | ${quality} | ${animated ? "Yes" : "No"} |`
+			);
+			expect(source.kind).toBe("shop");
+			if (source.kind === "shop") {
+				expect(page).toContain(
+					`| ${quality} | ${formatFlairCredits(source.cents)} |`
+				);
+			}
 		}
 	});
 
@@ -431,16 +446,14 @@ describe("flair docs quote how every item is got", () => {
 		}
 	});
 
-	test("season items: earned with the season's contracts, listed while one is on offer", () => {
-		// services/flair/season.ts gives a season item only at a contract
-		// turn-in, and @hype/contracts/flair-listing lists one the player does
-		// not own only while a contract of its season is enabled. The page names
-		// no season item, so it never promises contracts that are not live.
+	test("season items: the reward of the season's campaign contract, listed while it runs", () => {
+		// A season item is a campaign's reward (#1628), and
+		// @hype/contracts/flair-listing lists one the player does not own only
+		// while its season runs. The page names no season item, so it stays true
+		// from one season to the next.
 		expect(SEASON_FLAIR.length).toBeGreaterThan(0);
-		expect(page).toContain("turn in the number of that season's contracts");
-		expect(page).toContain(
-			"while at least one of its season's contracts is on offer"
-		);
+		expect(page).toContain("the reward of a season's Campaign contract");
+		expect(page).toContain("while its season runs");
 		expect(page).not.toContain("Free for everyone while the season runs");
 		expect(page).not.toMatch(FESTIVE);
 		for (const item of SEASON_FLAIR) {

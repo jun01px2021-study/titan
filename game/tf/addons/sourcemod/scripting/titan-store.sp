@@ -29,6 +29,7 @@
 #include <ripext>
 #include <titan/api>
 #include <titan/version>
+#include <titan/common/hudplace>
 #include <titan/common/stocks>
 #include <titan/common/loading>
 #include <titan/perf>

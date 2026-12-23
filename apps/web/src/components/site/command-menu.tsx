@@ -13,6 +13,14 @@ const CommandPalette = dynamic(
 	() => import("./command-palette").then((m) => m.CommandPalette),
 	{ ssr: false }
 );
+// The staff console's own search (#1126), in the same dialog.
+const AdminSearchPalette = dynamic(
+	() =>
+		import("@/components/admin/search/admin-search-palette").then(
+			(m) => m.AdminSearchPalette
+		),
+	{ ssr: false }
+);
 
 const noSubscribe = () => () => undefined;
 
@@ -29,16 +37,23 @@ function usePlatformShortcut(): string | null {
 	);
 }
 
-/** ⌘K / Ctrl K command palette trigger: pages the viewer can open + full-site search. */
+/**
+ * The search button and its ⌘K / Ctrl K shortcut: the site's search, or in
+ * the staff console the console's own. One of these per page.
+ */
 export function CommandMenu({
+	scope = "site",
 	variant = "bar",
 }: {
+	/** `console`: players, orders, staff pages and settings (#1126). */
+	scope?: "console" | "site";
 	/** `rail`: a row of the desktop column. `bar`: a button in the phone top bar. */
 	variant?: "bar" | "rail";
 }) {
 	const [open, setOpen] = useState(false);
 	const [loaded, setLoaded] = useState(false);
 	const shortcut = usePlatformShortcut();
+	const Palette = scope === "console" ? AdminSearchPalette : CommandPalette;
 
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
@@ -101,7 +116,7 @@ export function CommandMenu({
 					) : null}
 				</Button>
 			)}
-			{loaded ? <CommandPalette onOpenChange={setOpen} open={open} /> : null}
+			{loaded ? <Palette onOpenChange={setOpen} open={open} /> : null}
 		</>
 	);
 }

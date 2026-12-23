@@ -84,7 +84,12 @@ function Row({
 				value={draft.priority}
 			/>
 			<div className="flex gap-1">
-				<Button disabled={saving || !draft.name.trim()} size="sm" type="submit">
+				<Button
+					busy={saving}
+					disabled={!draft.name.trim()}
+					size="sm"
+					type="submit"
+				>
 					{initial ? "Save" : "Add"}
 				</Button>
 				{onDelete ? (

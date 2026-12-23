@@ -11,6 +11,8 @@ import {
 	SafeModel,
 } from "@hype/db";
 
+import { syncActivityPosts } from "../social/activity-bridge";
+import { sendGlobalLine } from "../social/global-line-sender";
 import { ensureActiveSafe, safeHash, tickSafe, tryCode } from "./safe";
 import { verifySafe } from "./safe-reads";
 import {
@@ -88,6 +90,9 @@ describe("break the safe", () => {
 			found: true,
 			valid: true,
 		});
+		// The line goes out with the activity post, from the same event (#163).
+		await syncActivityPosts();
+		expect((await sendGlobalLine()).sent).toBe("safe_unlocked");
 		const rcon = await RconCommandModel.find({}).lean();
 		expect(rcon).toHaveLength(2); // chat + center on the enabled server only
 		for (const r of rcon) {

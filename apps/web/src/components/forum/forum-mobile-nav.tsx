@@ -7,10 +7,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { SubNav } from "@/components/site/sub-nav";
+import { FORUM_FEEDS, feedHref, type NavFeed } from "@/config/forum-pages";
 
-import { FEED_ITEMS, feedHref, type NavFeed } from "./forum-nav";
+import { FEED_ITEMS } from "./forum-nav";
 import { categoryHref } from "./tag-pill";
-import { type Category, FEED_LABELS } from "./types";
+import type { Category } from "./types";
 
 const ALL = "all";
 
@@ -28,7 +29,7 @@ export function ForumFeedSubNav({
 			items={FEED_ITEMS.map(({ feed }) => ({
 				active: activeFeed === feed,
 				href: feedHref(feed, activeCategory),
-				title: FEED_LABELS[feed],
+				title: FORUM_FEEDS[feed].label,
 			}))}
 			label="Forum feeds"
 		/>

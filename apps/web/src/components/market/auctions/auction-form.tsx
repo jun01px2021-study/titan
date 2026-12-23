@@ -175,7 +175,7 @@ export function AuctionForm({
 				cancel it.
 			</p>
 			<DialogFooter className="sm:col-span-2">
-				<Button disabled={pending} type="submit">
+				<Button busy={pending} type="submit">
 					{pending ? "Starting…" : "Start auction"}
 				</Button>
 			</DialogFooter>

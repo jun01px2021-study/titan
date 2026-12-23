@@ -108,9 +108,10 @@ describe("settings from outside the game", () => {
 		expect(await settings()).toMatchObject({ sidePanel: 1 });
 	});
 
-	test("only a choice is stored for footprints, killstreaks, hats and say sounds (#1494, #416)", async () => {
+	test("only a choice is stored for footprints, killstreaks, hats, say sounds, skin weapons and trade ads (#1494, #416, #1549, #1372)", async () => {
 		const { profileId, settings, sim } = await connected();
 		const defaults = {
+			afkServerOffer: true,
 			buildingHats: true,
 			footprints: 0,
 			killstreakAmount: 0,
@@ -118,7 +119,10 @@ describe("settings from outside the game", () => {
 			killstreakSheen: 0,
 			saySounds: true,
 			saySoundsChat: true,
+			seasonalMusic: true,
+			skinWeapons: true,
 			sprayRulesSeen: false,
+			tradeAds: true,
 		};
 		expect(await settings()).toMatchObject(defaults);
 		const stored = await ProfileModel.findById(profileId).lean();
@@ -127,17 +131,22 @@ describe("settings from outside the game", () => {
 		}
 		sim.emit("player.settings.set", A, {
 			patch: {
+				afkServerOffer: 0,
 				buildingHats: 0,
 				footprints: 18,
 				killstreakAmount: 67,
 				killstreakEffect: 7,
 				killstreakSheen: 3,
 				saySounds: 0,
+				seasonalMusic: 0,
+				skinWeapons: 0,
 				sprayRulesSeen: 1,
+				tradeAds: 0,
 			},
 		});
 		await sim.flush();
 		expect(await settings()).toMatchObject({
+			afkServerOffer: false,
 			buildingHats: false,
 			footprints: 18,
 			killstreakAmount: 67,
@@ -145,7 +154,10 @@ describe("settings from outside the game", () => {
 			killstreakSheen: 3,
 			saySounds: false,
 			saySoundsChat: true,
+			seasonalMusic: false,
+			skinWeapons: false,
 			sprayRulesSeen: true,
+			tradeAds: false,
 		});
 	});
 

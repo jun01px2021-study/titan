@@ -1,4 +1,5 @@
 // `GET /challenges/catalog`: the enabled challenge categories and sets.
+import { contractWords } from "@hype/contracts/law-words";
 import { compareStepNames } from "@hype/contracts/step-order";
 import { ChallengeCategoryModel, ChallengeSetModel } from "@hype/db";
 import type { ChallengeCatalog } from "@hype/game-contract";
@@ -32,14 +33,14 @@ export async function challengeCatalog(): Promise<ChallengeCatalog> {
 		String(a._id).localeCompare(String(b._id));
 	const body: ChallengeCatalog = {
 		categories: categories.sort(byName).map((c) => ({
-			description: c.description ?? "",
+			description: contractWords(c.description ?? ""),
 			id: String(c._id),
-			name: c.name,
+			name: contractWords(c.name),
 		})),
 		// "Ep 2" before "Ep 10".
 		sets: sets.sort(byReading).map((s) => ({
 			categoryId: String(s.categoryId),
-			description: s.description ?? "",
+			description: contractWords(s.description ?? ""),
 			id: String(s._id),
 			name: s.name,
 		})),

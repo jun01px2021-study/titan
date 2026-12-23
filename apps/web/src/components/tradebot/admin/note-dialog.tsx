@@ -21,11 +21,12 @@ import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
  * `intro` sits above the note, `children` below it.
  */
 export function NoteDialog({
+	busy,
 	children,
 	confirmLabel,
 	description,
 	destructive = false,
-	disabled,
+	disabled = false,
 	intro,
 	note,
 	noteLabel,
@@ -36,12 +37,14 @@ export function NoteDialog({
 	open,
 	title,
 }: {
+	/** The request runs. */
+	busy: boolean;
 	children?: ReactNode;
 	confirmLabel: string;
 	description: ReactNode;
 	destructive?: boolean;
-	/** Pending request or an invalid extra field. */
-	disabled: boolean;
+	/** An invalid extra field. */
+	disabled?: boolean;
 	intro?: ReactNode;
 	note: string;
 	noteLabel: string;
@@ -69,6 +72,7 @@ export function NoteDialog({
 				{children}
 				<DialogFooter>
 					<Button
+						busy={busy}
 						disabled={note.trim().length < MIN_REASON_LENGTH || disabled}
 						onClick={onConfirm}
 						variant={destructive ? "destructive" : "default"}

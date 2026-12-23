@@ -37,6 +37,7 @@ import { InfiniteEnd } from "@/components/site/infinite-list";
 import { useEndless } from "@/components/site/use-endless";
 import { useMe } from "@/hooks/use-me";
 import { listHref } from "@/lib/search-query";
+import { roleOf } from "@/lib/staff-role";
 import { adminTicketPath } from "./format";
 import { TicketBulkDialog } from "./ticket-bulk-dialog";
 import { TicketTable } from "./ticket-table";
@@ -98,6 +99,7 @@ export function AdminTicketList({
 	group,
 	hrefQuery,
 	limit,
+	path,
 	q,
 	queue,
 	sort,
@@ -109,6 +111,8 @@ export function AdminTicketList({
 	/** The address's own params (as the page keeps them), for the next link. */
 	hrefQuery: Record<string, string | undefined>;
 	limit: number;
+	/** The queue's page. */
+	path: string;
 	q?: string;
 	queue: TicketQueue;
 	sort: TicketSort;
@@ -132,14 +136,14 @@ export function AdminTicketList({
 	// A real link to the next page, so "Load more" works before the script.
 	const next =
 		lastPage && lastPage.page < lastPage.pages
-			? listHref("/admin/support/tickets", {
+			? listHref(path, {
 					...hrefQuery,
 					page: lastPage.page + 1,
 				})
 			: undefined;
 	const [action, setAction] = useState<TicketBulkAction | null>(null);
 	// Deleting is for admins; the server checks each ticket again.
-	const actions = hasRole(me.data?.user.role, "admin")
+	const actions = hasRole(roleOf(me.data), "admin")
 		? [...ACTIONS, DELETE]
 		: ACTIONS;
 	const target: TicketBulkTarget = selection.allMatching

@@ -17,6 +17,7 @@ import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
+import { roleOf } from "@/lib/staff-role";
 import { toViewerInput } from "@/lib/utc";
 import { viewerZone, zonePlace } from "@/lib/zone";
 import { EventBoostsEditor } from "./event-boosts-editor";
@@ -79,8 +80,8 @@ export function EventForm({
 }) {
 	const router = useRouter();
 	const { data: me } = useMe();
-	const staff = hasRole(me?.user.role, "mod");
-	const admin = hasRole(me?.user.role, "admin");
+	const staff = hasRole(roleOf(me), "mod");
+	const admin = hasRole(roleOf(me), "admin");
 	// The main host, or whoever creates the event: not one of its co-hosts.
 	const mainHost = !initial || (!!me && initial.hostId === me.user.id);
 	// The times are typed in the viewer's time zone, the same one for as long
@@ -238,8 +239,8 @@ export function EventForm({
 				{staff && !hasContracts(campaign) ? (
 					<FieldBox
 						htmlFor="challenge"
-						label="Campaign"
-						note="If this event is tied to a campaign, pick it here."
+						label="Existing campaign"
+						note="Only to link a campaign that is already on the site. To make a new one, use Contracts below."
 						wide
 					>
 						<EventChallengeField
@@ -304,7 +305,7 @@ export function EventForm({
 					draft={campaign}
 					error={form.error(CAMPAIGN_FIELD_ID)}
 					hours={hours}
-					maxQuantity={maxRewardOf(me?.user.role)}
+					maxQuantity={maxRewardOf(roleOf(me))}
 					onChange={(next) => {
 						setCampaign(next);
 						form.clear(CAMPAIGN_FIELD_ID);
@@ -392,7 +393,7 @@ export function EventForm({
 				<Button onClick={() => router.back()} type="button" variant="ghost">
 					Cancel
 				</Button>
-				<Button disabled={save.isPending || !hydrated} type="submit">
+				<Button busy={save.isPending} disabled={!hydrated} type="submit">
 					{eventId ? "Save" : "Create"}
 				</Button>
 			</div>

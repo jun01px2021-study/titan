@@ -1,7 +1,6 @@
 # Titan game servers: install and update
 
-One script sets up a Titan TF2 server from a bare Ubuntu 22.04 machine, and the same script
-updates it in place. Nothing is copied by hand.
+One script sets up a Titan TF2 server from a bare Ubuntu 22.04 machine, and the same script updates it in place. Nothing is copied by hand.
 
 ```bash
 # new or existing server, as root
@@ -21,7 +20,7 @@ itself up on first boot (log: `/var/log/titan-setup.log`, then `/srv/titan/setup
 | This repo, sparse (`game/`, `packages/game-contract`) | `/srv/titan/src` | checked out at `--ref` (default `main`); the commit is in `/srv/titan/build/COMMIT` |
 | Metamod, SourceMod 1.12, REST in Pawn | `tf/addons` | from `game/vendor/lock.json`, sha256 checked (`game/scripts/vendor.sh install`) |
 | Plugins | `tf/addons/sourcemod/plugins` | compiled at setup with the pinned compiler (`vendor.sh fetch compiler`, `game/scripts/compile.sh`, warnings are errors): `titan-mapfetch` and `titan-chattag` ([Chat tag](#chat-tag-and-wording)) plus `TITAN_PLUGINS`; stock SourceMod plugins from `TITAN_SM_STOCK`; any other `.smx` is moved to `plugins/disabled` |
-| `server.cfg`, `mapcycle.txt` | `tf/cfg` | written from `/etc/titan/server.env` and `/etc/titan/mapcycle.txt`: cheats off, uploads and server downloads off, FastDL `https://zeus.titan.tf/tf/`. RCON listens on TCP on the game port and is protected by its generated password and the cloud firewall (no TCP rule for the game port); `sv_rcon_whitelist_address 127.0.0.1` only spares local scripts from failed-login bans. titan-server blanks `rcon_password` a minute after each map start (website RCON goes through the Game API), so rcon works only in that first minute; the scripts count players with `players.py` (the public server query, sent to the VM's own address because TF2 ignores it on 127.0.0.1) instead |
+| `server.cfg`, `mapcycle.txt` | `tf/cfg` | written from `/etc/titan/server.env` and `/etc/titan/mapcycle.txt`: cheats off, uploads and server downloads off, FastDL `https://zeus.titan.tf/tf/`. RCON listens on TCP on the game port and is protected by its generated password and the cloud firewall (no TCP rule for the game port); `sv_rcon_whitelist_address` is the machine's own address (`players.py address`) and only spares local scripts from failed-login bans, which would also stop `players.py`. titan-server blanks `rcon_password` a minute after each map start (website RCON goes through the Game API), so rcon works only in that first minute; the scripts count players with `players.py` (the public server query, sent to the VM's own address because TF2 ignores it on 127.0.0.1) instead |
 | Secrets | `/srv/titan/secrets` (root, 600) | `rcon` (generated once), `join` (empty: no join password), optional `api-token` |
 | Admins | `/srv/titan/admins/titan-admins.list` | one SteamID64 per line, kept only on the VM; written as group `titan-admins` (every flag but root, `a`-`t`, immunity 90; nobody gets `z`, #1312) |
 | MvM missions | `tf/scripts/population` | the Machine Attacks popfiles from `game/custom/mvm/population` ([MvM x1000 server](#mvm-x1000-server)) |
@@ -62,11 +61,12 @@ Written with defaults on the first run and never overwritten (new keys are appen
 | `TITAN_MAP_MAX_BSP_MB` | `2048` | biggest single map after decompressing; bigger is refused while decompressing |
 | `TITAN_API_URL` | unset | Game API base URL, used with `secrets/api-token` |
 | `TITAN_LOCK` | `1` | load `titan-lock` (below); `0` only on a production server that wants sprays and map server commands |
-| `TITAN_MODE` | empty | (an idle server keeps it empty and sets `TITAN_IDLE=1`: [IDLE-SERVER.md](IDLE-SERVER.md)) `x1000`: the TF2x1000 game mode (weapon stats x1000, `plugins/tf2x1000.sp`, stats from `configs/x1000.default.txt`) with tf2attributes 1.7.5.1 (built from `plugins/tf2attributes.sp`, upstream with an unload fix, #885; gamedata from the release, sha256 pinned in `setup.sh`). tf2attributes has no 64-bit build, so this mode runs the 32-bit server (`srcds_run`). It also sets up RTD (`!rtd`): RTD 2.5.5 (Phil25's release zip, sha256 pinned in `setup.sh`) with its perks and phrases into `plugins/disabled/rtd.smx`, and `cfg/sourcemod/plugin.rtd.cfg` from this repo; with `TITAN_GAMEMODES=0` or `mvm` it also goes into `plugins/` (loads on every map), with `1` the game mode config loads it |
+| `TITAN_MODE` | empty | (an idle server keeps it empty and sets `TITAN_IDLE=1`: [IDLE-SERVER.md](IDLE-SERVER.md)) `x1000`: the TF2x1000 game mode (weapon stats x1000, `plugins/tf2x1000.sp`, stats from `configs/x1000.default.txt`) with tf2attributes 1.7.5.1 (built from `plugins/tf2attributes.sp`, upstream with an unload fix, #885; gamedata from the release, sha256 pinned in `setup.sh`). Every server runs the 32-bit `srcds_run`: tf2attributes, the anti-cheat and the crash dumps have no 64-bit build. It also sets up RTD (`!rtd`): RTD 2.5.5 (Phil25's release zip, sha256 pinned in `setup.sh`) with its perks and phrases into `plugins/disabled/rtd.smx`, and `cfg/sourcemod/plugin.rtd.cfg` from this repo; with `TITAN_GAMEMODES=0` or `mvm` it also goes into `plugins/` (loads on every map), with `1` the game mode config loads it |
 | `TITAN_GAMEMODES` | `0` | `1`: the old Hub's game modes, see [Game modes](#game-modes-old-hub); `mvm`: the MvM server's map configs and cash regen, see [MvM x1000 server](#mvm-x1000-server) |
 | `TITAN_HUB_PLUGINS` | empty | the old Hub's and Multi-Mod server's always-on plugins to load, by name from `plugins/disabled/hub/`, `plugins/disabled/` or `plugins/disabled/archive/{multi-mod,aot,freak-fortress,hub-aot,hub-dev}/`, see [Hub plugins](#hub-plugins) |
+| `TITAN_SNOWFALL` | `0` | `1`: TF2's own snowfall at Christmas on normal maps, `2`: on MvM maps too (`titan_weather_snowfall`, at most 500 flakes for each player, only over open ground). A trial on one server until it is shown that nobody drops with it (titantf/titan#1326); it turns itself off when two players drop within a minute, and `titan_snow_reset` in the server console lets it snow again |
 | `TITAN_MVM_DEFENDERS` | `6` | most human defenders (RED) on MvM maps, `6` to `10`; written to `cfg/titan-mvm.cfg` (run from `server.cfg`) as TF2's own `tf_mvm_defenders_team_size`, with `tf_mvm_max_connected_players 10`, through `sm_cvar`; leave room for the robots in `TITAN_MAXPLAYERS` (10 + 22 = 32). titan-mvm scales the robots to the human defenders on `mvm_` maps: 6 play as designed, fewer take robot health and damage down, more add robot health (`titan_mvm_scale*` convars, docs/game/CONVARS.md) |
-| `TITAN_SV_REGION` | `4` | Steam server browser region, written to `server.cfg` as `sv_region`: `0` US East, `1` US West, `3` Europe, `4` Asia, `255` world. The US servers use `0`, the EU servers `3` |
+| `TITAN_SV_REGION` | `4` | Steam server browser region, written to `server.cfg` as `sv_region`: `0` US East, `1` US West, `3` Europe, `4` Asia, `255` world. The EU servers use `3` |
 | `TITAN_PLACE` | empty | where the machine runs (`US`, `DE`, `HK`: 2 or 3 capital letters, always the country), shown instead of the region in the server name (`titan.tf US \| x1000`, the Machine Attacks name too) and written to `server.cfg` as titan-server's `titan_place`. Empty: `setup.sh` asks Azure's instance metadata for the VM's location and looks it up in `places.tsv` (generated from `packages/game-contract/src/server-places.ts` by `gen-sp.ts`, do not edit), and leaves it empty off Azure. `sv_region` and the website's region (HK/US/EU) do not change |
 
 ### Lock-down
@@ -455,8 +455,7 @@ tf_econ_data idlesystem supersprayhandler preventnsfwsprays tf_tauntem
 without `idlesystem` only `!afk` makes a player AFK. The Machine Attacks map configs load `ma-weapon-bans` (titantf/Machine-Attacks) from `plugins/disabled/`. `default-dance`
 and `smugdance` are built from this repo (below); setup-addons.sh puts their models and music into `tf/` too.
 Left out there: `stuckdetector` (knows only maps named `machine_attacks`), `comcycle2` (same as `comcycle`),
-`sm_crashhelper` (Accelerator sends the crash reports), `TF2MvMBotControl` (its own notes say it can crash) and
-`weddings` (needs MySQL: its tables cannot be made in a local SQLite file).
+`sm_crashhelper` (Accelerator sends the crash reports) and `TF2MvMBotControl` (its own notes say it can crash).
 
 `unrestricted_fov` (`!fov <n>`) is built from `plugins/unrestricted_fov.sp` when the list names it, not
 copied from the archive: the old build threw "Tracker stack is out of bounds" (titantf/titan#593).
@@ -464,7 +463,8 @@ With titan-api loaded it saves the account's `fov` setting, which titan-players 
 server; titan-players registers `!fov` itself where this plugin is not loaded (titantf/titan#418).
 So is `addcond` (`plugins/addcond.sp`): the old build threw when anything but a player touched a trigger.
 And `pets_tf2` (`plugins/pets_tf2.sp`, titantf/titan#123; copy `configs/pets.cfg` to the server by hand, no script does it), ported from the recovered Titan source: the old build
-kept entity indexes, so after a round restart or a map change it could kill or drag along a map entity.
+kept entity indexes, so after a round restart or a map change it could kill or drag along a map entity. At each map start
+`[pets] animations: N pets checked, 0 with a wrong animation name` means every name in `pets.cfg` is in its model (titantf/titan#1606), and `[pets] acts: N pets that do things, N parts, 0 of their models or words missing` that the ones that do things have all they need (#1605).
 And the dances (titantf/titan#916): `default-dance` (`!defaultdance`, `!dd`, `plugins/default-dance.sp`, from the
 AlliedModders thread's source) and `smugdance` (`!smug`, `plugins/smugdance.sp`, from moonlydays/TF2_SmugDance, MIT).
 They need neither tf2attributes (the old Default Dance could not load on the 64-bit servers) nor TF2Items, and
@@ -480,13 +480,13 @@ retired servers, `chat-processor`, `default_prefix`, `ignore` (needs chat-proces
 `mostactive`, `core`, `base`, `role`), plugins that a game mode config loads itself (`rtd`: on x1000 see
 `TITAN_MODE`; `tf_econ_data`, `tf2items_giveweapon`), and ones that do not work here: `ioncannon_alt`
 (its buy command reads Counter-Strike money and throws on TF2), `thriller` (signature not found),
-`roll_giveaway` and `gamedescoverride` (need SteamTools, which has no current build), `maprate` and
-`weddings` (need MySQL), `sourcescramble_manager` (needs the Source Scramble extension),
+`roll_giveaway` and `gamedescoverride` (need SteamTools, which has no current build), `maprate`
+(needs MySQL), `sourcescramble_manager` (needs the Source Scramble extension),
 `achievement_mod` (unlocks Steam achievements), `spraytracenomenu` (`supersprayhandler` has
 `sm_spraytrace`) and `plugin_mangler` (admin tool only).
 
 TF2Items (`GiveItem`) is in the pinned runtime (`docs/game/VENDOR.md`).
-`engipads` requires the old core's library `titan`, which `titan-law` registers too. setup.sh
+`engipads` and `TF2_DrivableVehicles` are built from `game/server/plugins`: the archive's builds throw errors for players and seats that are gone (#593). `titan-law` registers the old core's library `titan` for an archived `engipads`. setup.sh
 installs `game/tf/addons/sourcemod/data/*.cfg` (`projectile_replacer` stops on a map without its cfg).
 
 ## Rolling back

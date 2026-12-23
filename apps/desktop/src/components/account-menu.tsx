@@ -11,22 +11,23 @@ import {
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "cn";
 import {
-	ClapperboardIcon,
 	LogOutIcon,
 	type LucideIcon,
 	PaletteIcon,
-	SettingsIcon,
-	SquareUserIcon,
-	UserIcon,
+	SlidersHorizontalIcon,
 } from "lucide-react";
 import { useState } from "react";
 
+import { accountRole } from "../lib/account-role";
 import { formatNumber } from "../lib/format";
+import { setCustomising } from "../lib/nav-layout-store";
 import { keys, useCommand } from "../lib/queries";
+import { type NavItem, placeOfItem } from "../lib/sidebar-items";
 import { openSitePage } from "../lib/site-pages";
 import type { Account } from "../lib/types";
+import { useNavPlaces } from "../lib/use-nav-places";
 import { BalanceTiles } from "./balance-tiles";
-import { AuthorAvatar } from "./chat-author";
+import { AuthorAvatar, authorOf } from "./chat-author";
 import { LevelChip } from "./level-chip";
 import { ThemeMenuPill, ThemePill } from "./theme-choice";
 
@@ -49,18 +50,16 @@ const triggerClass = (rail: boolean) =>
 
 interface MenuPage {
 	icon: LucideIcon;
+	id: string;
 	label: string;
+	/** Under the row before it (#849). */
+	nested?: boolean;
 	open: () => void;
 }
 
-const authorOf = (me: Account) => ({
-	avatar: me.user.image ?? "",
-	name: me.user.name,
-});
-
 /** Your role's symbol beside your name, its name in the tooltip (#1502). */
 function MyMark({ me }: { me: Account }) {
-	const kind = roleMarkFor(me.user.role, me.plus);
+	const kind = roleMarkFor(accountRole(me), me.plus);
 	return kind ? <RoleMark kind={kind} /> : null;
 }
 
@@ -131,8 +130,8 @@ function AccountDropdown({ me, pages, rail, signingOut, signOut }: MenuProps) {
 				<DropdownMenuSeparator className="mx-2 my-1 bg-transparent" />
 				{pages.map((page) => (
 					<DropdownMenuItem
-						className={MENU_ROW}
-						key={page.label}
+						className={cn(MENU_ROW, page.nested && "pl-6")}
+						key={page.id}
 						onClick={page.open}
 					>
 						<span className={MENU_TILE}>
@@ -188,8 +187,8 @@ function AccountSheet({ me, pages, rail, signingOut, signOut }: MenuProps) {
 					<div className="mt-2">
 						{pages.map((page) => (
 							<button
-								className={SHEET_ROW}
-								key={page.label}
+								className={cn(SHEET_ROW, page.nested && "pl-8")}
+								key={page.id}
 								onClick={() => {
 									setOpen(false);
 									page.open();
@@ -232,40 +231,45 @@ function AccountSheet({ me, pages, rail, signingOut, signOut }: MenuProps) {
 	);
 }
 
-/** Who is signed in, and the menu behind them. */
+/**
+ * Who is signed in, and the menu behind them: the pages the player keeps in it
+ * (#849), then the row that arranges them.
+ */
 export function AccountMenu({
+	current,
 	me,
-	onOpenAccount,
-	onOpenSettings,
+	onGo,
 	rail = false,
 }: {
+	/** The address: `home`, `site/forum`. */
+	current: string;
 	me: Account;
-	onOpenAccount: () => void;
-	onOpenSettings: () => void;
+	onGo: (id: string) => void;
 	/** The picture alone, in the sidebar's rail. */
 	rail?: boolean;
 }) {
 	const phone = useIsMobile();
 	const signOut = useCommand("sign_out", [keys.account]);
-	const { steamId } = me.user;
+	const pageOf = (item: NavItem, nested = false): MenuPage => ({
+		icon: item.icon,
+		id: item.id,
+		label: item.label,
+		nested,
+		open: () => (item.site ? openSitePage(item.site) : onGo(placeOfItem(item))),
+	});
 	const pages: MenuPage[] = [
-		{ icon: UserIcon, label: "Account", open: onOpenAccount },
-		...(steamId
-			? [
-					{
-						icon: SquareUserIcon,
-						label: "Profile",
-						open: () => openSitePage(`/u/${steamId}`),
-					},
-				]
-			: []),
-		// Studio moved off the sidebar into this menu, as on titan.tf (#742).
+		...useNavPlaces(current)
+			.rows("menu")
+			.flatMap((item) => [
+				pageOf(item),
+				...(item.children ?? []).map((child) => pageOf(child, true)),
+			]),
 		{
-			icon: ClapperboardIcon,
-			label: "Studio",
-			open: () => openSitePage("/studio/film"),
+			icon: SlidersHorizontalIcon,
+			id: "customise",
+			label: "Customise sidebar",
+			open: () => setCustomising(true),
 		},
-		{ icon: SettingsIcon, label: "Settings", open: onOpenSettings },
 	];
 	const Menu = phone ? AccountSheet : AccountDropdown;
 	return (

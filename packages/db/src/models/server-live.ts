@@ -53,6 +53,8 @@ const stampSchema = new Schema(
 
 const livePlayerSchema = new Schema(
 	{
+		/** AFK in the game; absent from A2S rows and older plugins. */
+		afk: { type: Boolean },
 		/** TF2 class id 0..9 (0 = none yet; see HEARTBEAT_TF2_CLASSES). */
 		class: { default: 0, type: Number },
 		joinedAt: { type: Date },
@@ -157,6 +159,8 @@ const serverLiveSchema = new Schema(
 		playerList: { default: [], type: [livePlayerSchema] },
 		players: { default: 0, min: 0, type: Number },
 		pluginVersion: { default: "", type: String },
+		/** Last free slots kept for Titan+ and staff (#1479; plugin only). */
+		reserved: { default: 0, min: 0, type: Number },
 		/** Bumped on every change readers can see; the browser push keys on it. */
 		revision: { default: 0, min: 0, type: Number },
 		serverId: { ref: "GameServer", required: true, type: ObjectId },

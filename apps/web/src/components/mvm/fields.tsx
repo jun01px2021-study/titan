@@ -11,7 +11,6 @@ import {
 	CollapsibleTrigger,
 } from "@hype/ui/components/collapsible";
 import { Input } from "@hype/ui/components/input";
-import { Label } from "@hype/ui/components/label";
 import {
 	OptionSelect,
 	type PickOptions,
@@ -24,26 +23,32 @@ import { type ReactNode, useId, useState } from "react";
 
 import { type KvNode, parseKv, writeKv } from "@/lib/mvm/keyvalues";
 
-/** Finger-sized controls on phones and tablets. */
-export const TOUCH_ICON = "max-sm:size-11 pointer-coarse:size-11";
-export const TOUCH_ROW = "max-sm:h-11 pointer-coarse:h-11";
+import { FieldLabel, type FieldLook } from "./options/field-label";
+import { OptionButton } from "./options/option-button";
+import { useStandardOnly } from "./options/use-option-prefs";
+import { TOUCH_ROW } from "./touch";
+
 const TOUCH_PICK = "w-full max-sm:h-11! pointer-coarse:h-11!";
 
-/** The columns fields stand in. */
-export const FIELD_GRID = "grid gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-3";
+/** The columns fields stand in, by the room there is and not the screen. */
+export const FIELD_GRID =
+	"grid gap-x-4 gap-y-5 @md:grid-cols-2 @3xl:grid-cols-3";
+
+/** The same beside a robot's preview. */
+export const ROBOT_GRID = FIELD_GRID;
 
 export function Hint({ children }: { children: ReactNode }) {
 	return <p className="text-muted-foreground text-xs">{children}</p>;
 }
 
 export function TextField({
-	hint,
-	label,
+	children,
 	onChange,
 	value,
-}: {
-	hint?: string;
-	label: string;
+	...look
+}: FieldLook & {
+	/** Beside the box: a button that searches for it. */
+	children?: ReactNode;
 	onChange: (value: string) => void;
 	value: string;
 }) {
@@ -53,31 +58,30 @@ export function TextField({
 	const [typed, setTyped] = useState<string | null>(null);
 	return (
 		<div className="grid min-w-0 content-start gap-1.5">
-			<Label htmlFor={id}>{label}</Label>
-			<Input
-				className={TOUCH_ROW}
-				id={id}
-				onBlur={() => setTyped(null)}
-				onChange={(event) => {
-					setTyped(event.target.value);
-					onChange(event.target.value);
-				}}
-				value={typed ?? value}
-			/>
-			{hint ? <Hint>{hint}</Hint> : null}
+			<FieldLabel {...look} htmlFor={id} />
+			<div className="flex min-w-0 items-center gap-1.5">
+				<Input
+					className={cn("min-w-0 flex-1", TOUCH_ROW)}
+					id={id}
+					onBlur={() => setTyped(null)}
+					onChange={(event) => {
+						setTyped(event.target.value);
+						onChange(event.target.value);
+					}}
+					value={typed ?? value}
+				/>
+				{children}
+			</div>
 		</div>
 	);
 }
 
 export function PickField<T extends string>({
-	hint,
-	label,
 	onChange,
 	options,
 	value,
-}: {
-	hint?: string;
-	label: string;
+	...look
+}: FieldLook & {
 	onChange: (value: T) => void;
 	options: PickOptions<T>;
 	value: T;
@@ -85,7 +89,7 @@ export function PickField<T extends string>({
 	const id = useId();
 	return (
 		<div className="grid min-w-0 content-start gap-1.5">
-			<Label htmlFor={id}>{label}</Label>
+			<FieldLabel {...look} htmlFor={id} />
 			<OptionSelect
 				className={TOUCH_PICK}
 				id={id}
@@ -93,74 +97,78 @@ export function PickField<T extends string>({
 				options={options}
 				value={value}
 			/>
-			{hint ? <Hint>{hint}</Hint> : null}
 		</div>
 	);
 }
 
-/** A few choices side by side, one of them on. */
+export interface ChoiceOption<T extends string> {
+	/** The family its icon and colour come from. */
+	group?: string;
+	icon?: ReactNode;
+	label: string;
+	rafmod?: boolean;
+	tip?: string;
+	value: T;
+}
+
+/**
+ * A few choices side by side, one of them on. Those only Rafmod reads are
+ * hidden with the rest of Rafmod's, unless one is what is set.
+ */
 export function ChoiceField<T extends string>({
-	hint,
-	label,
 	onChange,
 	options,
 	value,
-}: {
-	hint?: string;
-	label: string;
+	...look
+}: FieldLook & {
 	onChange: (value: T) => void;
-	options: readonly { label: string; value: T }[];
+	options: readonly ChoiceOption<T>[];
 	value: T;
 }) {
+	const [standardOnly] = useStandardOnly();
+	const shown = standardOnly
+		? options.filter((option) => !option.rafmod || option.value === value)
+		: options;
 	return (
 		<fieldset className="grid min-w-0 content-start gap-1.5">
-			<legend className="mb-1.5 font-medium text-sm leading-none">
-				{label}
+			<legend className="mb-1.5">
+				<FieldLabel {...look} />
 			</legend>
-			<div className="flex flex-wrap gap-1">
-				{options.map((option) => (
-					<Button
-						aria-pressed={option.value === value}
-						className={TOUCH_ROW}
+			<div className="flex flex-wrap gap-1.5">
+				{shown.map((option) => (
+					<OptionButton
+						group={option.group}
+						icon={option.icon}
 						key={option.value}
+						label={option.label}
+						on={option.value === value}
 						onClick={() => onChange(option.value)}
-						variant={option.value === value ? "default" : "outline"}
-					>
-						{option.label}
-					</Button>
+						rafmod={option.rafmod}
+						tip={option.tip}
+					/>
 				))}
 			</div>
-			{hint ? <Hint>{hint}</Hint> : null}
 		</fieldset>
 	);
 }
 
 export function ToggleField({
 	checked,
-	hint,
-	label,
 	onChange,
-}: {
+	...look
+}: FieldLook & {
 	checked: boolean;
-	hint?: ReactNode;
-	label: string;
 	onChange: (checked: boolean) => void;
 }) {
 	const id = useId();
 	return (
-		<div className="flex pointer-coarse:min-h-11 items-start gap-3 max-sm:min-h-11">
+		<div className="flex pointer-coarse:min-h-11 items-center gap-3 max-sm:min-h-11">
 			<Switch
 				checked={checked}
-				className="mt-0.5"
 				id={id}
 				onCheckedChange={(next) => onChange(next)}
 			/>
-			<div className="grid min-w-0 gap-0.5">
-				<Label className="leading-6" htmlFor={id}>
-					{label}
-				</Label>
-				{hint ? <Hint>{hint}</Hint> : null}
-			</div>
+			<FieldLabel {...look} htmlFor={id} />
 		</div>
 	);
 }
@@ -209,14 +217,11 @@ export function Fold({
  * where rafmod's keys and any other key without a control of its own go.
  */
 export function KvField({
-	hint,
-	label,
 	nodes,
 	onChange,
 	rows = 4,
-}: {
-	hint?: ReactNode;
-	label: string;
+	...look
+}: FieldLook & {
 	nodes: readonly KvNode[];
 	onChange: (nodes: KvNode[]) => void;
 	rows?: number;
@@ -240,7 +245,7 @@ export function KvField({
 	};
 	return (
 		<div className="grid min-w-0 gap-1.5">
-			<Label htmlFor={id}>{label}</Label>
+			<FieldLabel {...look} htmlFor={id} />
 			<Textarea
 				aria-invalid={error ? true : undefined}
 				className="text-xs"
@@ -252,7 +257,6 @@ export function KvField({
 				value={draft ?? written}
 			/>
 			{error ? <p className="text-destructive text-xs">{error}</p> : null}
-			{!error && hint ? <Hint>{hint}</Hint> : null}
 		</div>
 	);
 }

@@ -1,24 +1,30 @@
 "use client";
 
+import type { PostAudience } from "@hype/contracts/social-limits";
 import { Button } from "@hype/ui/components/button";
-import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { BookOpenIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { COMPOSER_ID } from "@/components/site/anchors";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
-import { usePictureAttachments } from "@/hooks/use-picture-attachments";
 import { useStoredValue } from "@/hooks/use-stored-value";
 import { api, outcomeUncertain } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
-import { withPictures } from "@/lib/picture-attachments";
+import {
+	type DraftSession,
+	type DraftWords,
+	NO_WORDS,
+} from "@/lib/post-draft-session";
 import { toast } from "@/lib/toast";
-import { AuthorAvatar } from "./author";
+import {
+	ComposerCard,
+	PostOptionsButton,
+	SEND_LOOK,
+	usePostDraft,
+} from "./composer-card";
 import { errorToast, rewardToast } from "./feedback";
 import { useViewerGuild } from "./guild-feed";
-import { useDraftLinkCard } from "./link-card";
-import { MarkdownEditor } from "./markdown-editor";
-import type { PostOptionsButton as PostOptionsButtonType } from "./post-options";
 import {
 	type AudienceChoice,
 	DEFAULT_REPLY_SETTINGS,
@@ -28,36 +34,65 @@ import { rulesAgreementDue, rulesAgreementKey } from "./posting-rules-key";
 import { SignInPrompt } from "./sign-in-prompt";
 import type { DailyReward, FeedPost } from "./types";
 
-export const POST_MAX_LENGTH = 5000;
-
-/** Who reads a new post: everyone, or the writer's guild (#741). */
-export type PostAudience = "guild" | "guild-public" | "public";
-
 /* Shown about once a week, so the rules dialog is a chunk of its own. */
 const PostingRulesDialog = dynamic(
 	() => import("./posting-rules").then((m) => m.PostingRulesDialog),
 	{ ssr: false }
 );
 
-/*
- * Post options (#788) show once the composer has the focus. The panel's
- * popover, drawer and switches load then, not with every page that has a
- * composer or reads POST_MAX_LENGTH from this file.
+/** The player whose guestbook is written in (#1552). */
+export type GuestbookTarget = NonNullable<FeedPost["guestbook"]>;
+
+/**
+ * The page's own composer is where "Post" links lead; a dialog's and a
+ * guestbook's are not.
  */
-const PostOptionsButton = dynamic(
-	() => import("./post-options").then((m) => m.PostOptionsButton),
-	{ ssr: false }
-) as typeof PostOptionsButtonType;
+const anchorOf = (initialText: string, elsewhere: boolean) =>
+	initialText || elsewhere ? undefined : COMPOSER_ID;
 
-/* Shown once a picture is picked. */
-const PictureStrip = dynamic(
-	() => import("./picture-strip").then((m) => m.PictureStrip),
-	{ ssr: false }
-);
+const guestbookPath = (guestbook: GuestbookTarget) =>
+	`/api/social/profiles/${guestbook.steamId}/comments`;
 
-/** The page's own composer is where "Post" links lead; a dialog's is not. */
-const anchorOf = (initialText: string, inDialog: boolean) =>
-	initialText || inDialog ? undefined : COMPOSER_ID;
+/** The reply settings a post is sent with: only the changed ones (#788). */
+const changedOptions = (settings: ReplySettings) => ({
+	...(settings.approveReplies ? { approveReplies: true } : {}),
+	...(settings.replyAudience === "anyone"
+		? {}
+		: { replyAudience: settings.replyAudience }),
+});
+
+/** Whose guestbook the window writes in, over the text (#1552). */
+function InGuestbook({ of }: { of?: GuestbookTarget | null }) {
+	return of ? (
+		<p className="flex min-w-0 items-center gap-1.5 pt-0.5 font-semibold text-muted-foreground text-sm">
+			<BookOpenIcon aria-hidden="true" className="size-4 shrink-0" />
+			<span className="truncate">{of.name}'s guestbook</span>
+		</p>
+	) : null;
+}
+
+/** What the window's draft keeps (#240): it saves itself after a change. */
+function useKeptDraft(session: DraftSession | undefined, words: DraftWords) {
+	const { approveReplies, audience, cardOff, replyAudience, text } = words;
+	useEffect(() => {
+		session?.write({ approveReplies, audience, cardOff, replyAudience, text });
+	}, [session, approveReplies, audience, cardOff, replyAudience, text]);
+}
+
+/**
+ * A draft for the writer's guild never goes out to everyone by itself: not
+ * while the guild is still loading, and not once they left it.
+ */
+function guildMissing(guild: unknown, onLeft: () => void) {
+	if (guild === undefined) {
+		toast.error("Couldn't check your guild yet. Try again in a moment.");
+	} else {
+		onLeft();
+		toast.info(
+			"You are no longer in a guild, so everyone will read this. Press Post again to send it."
+		);
+	}
+}
 
 /**
  * Activity post composer. About once a week it shows the posting rules before
@@ -65,37 +100,42 @@ const anchorOf = (initialText: string, inDialog: boolean) =>
  * A member of a guild may post to it instead (the guild page's endpoint).
  * Pictures upload while the player writes and go out below the text; one
  * alone is a post too. `initialText` is what a "Share to feed" starts with
- * (#1429); nothing goes out before the player presses Post. The plus button's
- * dialog (#1552) follows the draft with `onText`.
+ * (#1429); nothing goes out before the player presses Post. With `session` it
+ * is the whole of the plus button's window (#1552, new-post-dialog.tsx), and
+ * goes on with that draft. With `guestbook` the post goes into that player's
+ * guestbook, for everyone to read.
  */
 export function Composer({
 	autoFocus,
 	className,
-	inDialog = false,
+	guestbook,
 	initialText = "",
 	onCancel,
 	onPosted,
-	onText,
+	session,
 }: {
 	autoFocus?: boolean;
 	className?: string;
-	/** Opened over a page, which may have its own composer. */
-	inDialog?: boolean;
+	guestbook?: GuestbookTarget | null;
 	initialText?: string;
 	/** The player dropped the draft. */
 	onCancel?: () => void;
 	onPosted: (post: FeedPost) => void;
-	/** Each change of the draft's text. */
-	onText?: (text: string) => void;
+	/** The draft of a window: its words, pictures and options. */
+	session?: DraftSession;
 }) {
 	const me = useMe();
 	const invalidateMe = useInvalidateMe();
-	const [text, setText] = useState(initialText);
-	const pictures = usePictureAttachments();
-	const content = withPictures(text, pictures.urls);
-	// The card of the draft's first link (#237), which the author may remove.
-	const linkCard = useDraftLinkCard(text);
-	const [editorKey, setEditorKey] = useState(0);
+	const stage = session !== undefined;
+	const [start] = useState(
+		() => session?.words() ?? { ...NO_WORDS, text: initialText }
+	);
+	const draft = usePostDraft({
+		cardOff: start.cardOff,
+		store: session?.pictures,
+		text: start.text,
+	});
+	const { content, linkCard, pictures, text } = draft;
 	const [rulesOpen, setRulesOpen] = useState(false);
 	const [rulesMounted, setRulesMounted] = useState(false);
 	const [agreedAt, setAgreedAt] = useStoredValue(
@@ -103,33 +143,36 @@ export function Composer({
 	);
 
 	const queryClient = useQueryClient();
-	const guild = useViewerGuild();
-	const [picked, setAudience] = useState<PostAudience>("public");
+	const viewerGuild = useViewerGuild();
+	// A guestbook post is not a guild's: no choice of readers.
+	const guild = guestbook ? null : viewerGuild;
+	const [picked, setAudience] = useState<PostAudience>(start.audience);
 	// Left the guild meanwhile: back to everyone.
 	const audience = guild ? picked : "public";
-	const guildPath = guild
-		? `/api/guilds/${encodeURIComponent(guild.tag)}/posts`
-		: null;
+	const publicPath = guestbook ? guestbookPath(guestbook) : "/api/social/posts";
+	const path =
+		guild && audience !== "public"
+			? `/api/guilds/${encodeURIComponent(guild.tag)}/posts`
+			: publicPath;
 	// Who can reply and quote, and approval (#788): sent only when changed.
-	const [settings, setSettings] = useState<ReplySettings>(
-		DEFAULT_REPLY_SETTINGS
-	);
+	const [settings, setSettings] = useState<ReplySettings>({
+		approveReplies: start.approveReplies,
+		replyAudience: start.replyAudience,
+	});
+	useKeptDraft(session, {
+		...settings,
+		audience: picked,
+		cardOff: linkCard.removed,
+		text,
+	});
 	const [optionsOpen, setOptionsOpen] = useState(false);
-	const replyOptions = {
-		...(settings.approveReplies ? { approveReplies: true } : {}),
-		...(settings.replyAudience === "anyone"
-			? {}
-			: { replyAudience: settings.replyAudience }),
+	const replyOptions = changedOptions(settings);
+	const body = {
+		content,
+		...(audience === "public" ? {} : { guildOnly: audience === "guild" }),
+		...replyOptions,
+		...linkCard.choice,
 	};
-	const body =
-		audience === "public"
-			? { content, ...replyOptions, ...linkCard.choice }
-			: {
-					content,
-					guildOnly: audience === "guild",
-					...replyOptions,
-					...linkCard.choice,
-				};
 	const audienceChoice: AudienceChoice<PostAudience> | null = guild
 		? {
 				onChange: setAudience,
@@ -145,35 +188,41 @@ export function Composer({
 	const attempt = useAttemptKey();
 	const create = useMutation({
 		mutationFn: () =>
-			api.post<{ post: FeedPost; reward: DailyReward | null }>(
-				guildPath && audience !== "public" ? guildPath : "/api/social/posts",
-				body,
-				{
-					idempotencyKey: attempt.keyFor({
-						audience,
-						content,
-						...replyOptions,
-						...linkCard.choice,
-					}),
-				}
-			),
+			api.post<{ post: FeedPost; reward: DailyReward | null }>(path, body, {
+				idempotencyKey: attempt.keyFor({
+					audience,
+					content,
+					guestbook: guestbook?.steamId,
+					...replyOptions,
+					...linkCard.choice,
+				}),
+			}),
 		onError: (error, _input, sent) => {
 			pictures.store.failed(sent ?? [], outcomeUncertain(error));
+			session?.sending(false);
 			errorToast(error, "An error occurred while adding your new post.");
 		},
-		onMutate: () => pictures.store.send(),
+		onMutate: () => {
+			session?.sending(true);
+			return pictures.store.send();
+		},
 		onSuccess: ({ post, reward }, _input, sent) => {
 			attempt.reset();
+			// The draft goes first: emptying the box is no change of it.
+			session?.posted().catch(() => undefined);
 			pictures.store.posted(sent);
-			setText("");
-			setEditorKey((k) => k + 1);
+			draft.empty();
 			setSettings(DEFAULT_REPLY_SETTINGS);
-			linkCard.reset();
 			onPosted(post);
 			toast.success("Posted");
 			if (guild && audience !== "public") {
 				queryClient.invalidateQueries({
 					queryKey: ["guilds", guild.tag, "posts"],
+				});
+			}
+			if (guestbook) {
+				queryClient.invalidateQueries({
+					queryKey: ["social", "wall", guestbook.steamId],
 				});
 			}
 			rewardToast(reward);
@@ -195,7 +244,9 @@ export function Composer({
 	}
 
 	const submit = () => {
-		if (rulesAgreementDue(agreedAt, Date.now())) {
+		if (picked !== "public" && !guestbook && !guild) {
+			guildMissing(viewerGuild, () => setAudience("public"));
+		} else if (rulesAgreementDue(agreedAt, Date.now())) {
 			setRulesMounted(true);
 			setRulesOpen(true);
 		} else {
@@ -203,92 +254,68 @@ export function Composer({
 		}
 	};
 
-	return (
-		<div
-			// One seamless card: the text sits straight on the card colour with no
-			// box of its own, and the toolbar fades in only while it has focus.
-			className={cn(
-				"mx-4 mt-1 mb-3 flex scroll-mt-28 gap-3 rounded-2xl bg-muted/60 p-3 md:scroll-mt-20",
-				className
-			)}
-			data-quiet-flat=""
-			id={anchorOf(initialText, inDialog)}
-			{...pictures.dropZone}
+	const options = (
+		<PostOptionsButton
+			audience={audienceChoice}
+			inText={stage}
+			onChange={setSettings}
+			onOpenChange={setOptionsOpen}
+			value={settings}
+		/>
+	);
+
+	const send = (
+		<Button
+			busy={create.isPending}
+			className={SEND_LOOK}
+			disabled={!(content && pictures.ready)}
+			onClick={submit}
 		>
-			<AuthorAvatar
-				author={{
-					avatar: me.data.profile?.avatar || me.data.user.image || "",
-					name: me.data.user.name,
-					plus: false,
+			Post
+		</Button>
+	);
+	const cancel =
+		(text || pictures.has) && !create.isPending ? (
+			<Button
+				onClick={() => {
+					pictures.store.clear();
+					draft.empty();
+					onCancel?.();
 				}}
-				size="lg"
-			/>
-			<div className="min-w-0 flex-1">
-				<MarkdownEditor
-					actions={
-						<>
-							<PostOptionsButton
-								audience={audienceChoice}
-								onChange={setSettings}
-								onOpenChange={setOptionsOpen}
-								value={settings}
-							/>
-							{(text || pictures.has) && !create.isPending ? (
-								<Button
-									onClick={() => {
-										pictures.store.clear();
-										setText("");
-										linkCard.reset();
-										setEditorKey((k) => k + 1);
-										onCancel?.();
-									}}
-									size="sm"
-									variant="ghost"
-								>
-									Cancel
-								</Button>
-							) : null}
-							{/* White words on a deeper cut of the accent (Jia Wei, 28 Nov 2026):
-							    40% darker keeps white at AA (about 6:1 on Titan blue). */}
-							<Button
-								className="rounded-full bg-[color-mix(in_oklch,var(--brand),black_40%)] px-5 font-bold text-white hover:bg-[color-mix(in_oklch,var(--brand),black_48%)]"
-								disabled={!(content && pictures.ready) || create.isPending}
-								onClick={submit}
-							>
-								Post
-							</Button>
-						</>
-					}
-					autoFocus={autoFocus}
-					items
-					keepOpen={optionsOpen}
-					key={editorKey}
-					maxLength={POST_MAX_LENGTH - pictures.length}
-					minimal
-					onChange={(next) => {
-						setText(next);
-						onText?.(next);
-					}}
-					onPictures={pictures.add}
-					pictures={
-						pictures.has || linkCard.preview ? (
-							<>
-								{pictures.has ? (
-									<PictureStrip
-										className="pt-1"
-										locked={create.isPending}
-										pictures={pictures}
-									/>
-								) : null}
-								{linkCard.preview}
-							</>
-						) : null
-					}
-					placeholder="What's happening? Type @ to mention a player"
-					rows={1}
-					value={text}
-				/>
-			</div>
+				size="sm"
+				variant="ghost"
+			>
+				Cancel
+			</Button>
+		) : null;
+
+	return (
+		<ComposerCard
+			// A window has its cross instead of Cancel.
+			actions={
+				stage ? (
+					send
+				) : (
+					<>
+						{options}
+						{cancel}
+						{send}
+					</>
+				)
+			}
+			autoFocus={autoFocus}
+			className={className}
+			draft={draft}
+			id={anchorOf(initialText, stage || Boolean(guestbook))}
+			keepOpen={optionsOpen}
+			locked={create.isPending}
+			placeholder={
+				guestbook ? `Write in ${guestbook.name}'s guestbook` : undefined
+			}
+			stage={
+				stage ? { above: <InGuestbook of={guestbook} />, options } : undefined
+			}
+		>
 			{rulesMounted ? (
 				<PostingRulesDialog
 					onAccept={() => {
@@ -300,6 +327,6 @@ export function Composer({
 					pending={create.isPending}
 				/>
 			) : null}
-		</div>
+		</ComposerCard>
 	);
 }

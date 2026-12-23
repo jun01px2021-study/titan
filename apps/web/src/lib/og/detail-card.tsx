@@ -51,7 +51,7 @@ const FACTS_MAX = 3;
 const TEXT_MAX = 320;
 const PERSON_AVATAR = 60;
 
-function Person({ avatar, name }: { avatar: string | null; name: string }) {
+function Byline({ avatar, name }: { avatar: string | null; name: string }) {
 	return (
 		<div
 			style={{
@@ -137,7 +137,7 @@ export async function drawDetail(model: DetailCardModel, text: Drawable) {
 			panelWidth={DETAIL_PANEL}
 		>
 			<div style={body(150, DETAIL_TEXT)}>
-				{name ? <Person avatar={avatar} name={name} /> : null}
+				{name ? <Byline avatar={avatar} name={name} /> : null}
 				{title ? (
 					<Heading
 						lineHeight={TITLE_LINE}

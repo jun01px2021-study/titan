@@ -17,13 +17,17 @@
 // optional dependencies (§10.2).
 //
 // Modules (titan-seasonal/*.sp): globals, calendar, halloween, zombiemob, spells,
-// horde (and how its zombies die: zombieremains, zombiedeath, #1512), boss, sky,
+// horde (and how its zombies die: zombieremains, zombiedeath, zombieblood, #1512), boss, sky,
 // weather (snow, fog, storm and ash, #1131, #1299), fools, rickmay, gamemodes,
-// the New Year countdown (newyear_pure, newyear, fireworks: #1243) and the MvM
-// victory fireworks (fireworks_pure, fireworks_victory, victory: #1328, #1524). Natives
+// the New Year countdown and show (newyear_pure, newyear, newyear_fx, newyear_show:
+// #1243, #1540), Merry Christmas in the sky on 25 December (christmas_pure,
+// christmas: #1611) and the MvM victory fireworks (fireworks_pure, fireworks,
+// fireworks_victory, victory: #1328, #1524). Natives
 // (include <titan/seasonal>): TitanSeasonal_CanStartWeather /
 // TitanSeasonal_StartWeather, the Weather Machine consumable of
-// titan-consumables (weather.sp, #1064, #1299).
+// titan-consumables (weather.sp, #1064, #1299), and TitanSeasonal_SpawnMusic, the
+// season's TF2 track in spawn rooms (spawntrack_pure, spawntrack: #162), which
+// titan-effects plays.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -40,8 +44,10 @@
 #include <titan/common/chat>
 #include <titan/version>
 #include <titan/common/entity>
+#include <titan/common/hudplace>
 #include <titan/common/motd>
 #include <titan/common/particle>
+#include <titan/common/shimmer-letters>
 #include <titan/common/tag>
 #include <titan/common/worldtext>
 #include <titan/events/presentation-gamemodes>
@@ -55,7 +61,9 @@
 
 #include "titan-seasonal/pure.sp"
 #include "titan-seasonal/newyear_pure.sp"
+#include "titan-seasonal/christmas_pure.sp"
 #include "titan-seasonal/fireworks_pure.sp"
+#include "titan-seasonal/spawntrack_pure.sp"
 #include "titan-seasonal/globals.sp"
 #include "titan-seasonal/calendar.sp"
 #include "titan-seasonal/halloween.sp"
@@ -64,9 +72,11 @@
 #include "titan-seasonal/horde.sp"
 #include "titan-seasonal/zombieremains.sp"
 #include "titan-seasonal/zombiedeath.sp"
+#include "titan-seasonal/zombieblood.sp"
 #include "titan-seasonal/boss.sp"
 #include "titan-seasonal/sky.sp"
 #include "titan-seasonal/weather_fog.sp"
+#include "titan-seasonal/snowfall_pure.sp"
 #include "titan-seasonal/weather_snow.sp"
 #include "titan-seasonal/weather.sp"
 #include "titan-seasonal/fools.sp"
@@ -74,14 +84,18 @@
 #include "titan-seasonal/gamemodes.sp"
 #include "titan-seasonal/fireworks.sp"
 #include "titan-seasonal/fireworks_victory.sp"
+#include "titan-seasonal/newyear_fx.sp"
+#include "titan-seasonal/newyear_show.sp"
 #include "titan-seasonal/newyear.sp"
+#include "titan-seasonal/christmas.sp"
 #include "titan-seasonal/victory.sp"
+#include "titan-seasonal/spawntrack.sp"
 
 public Plugin myinfo =
 {
 	name = "Titan Seasonal",
 	author = "Titan",
-	description = "Holiday events, the New Year countdown, Halloween bosses, soldier statues and SF2 / FF2 / Machine Attacks glue",
+	description = "Holiday events, the New Year countdown, Merry Christmas in the sky, Halloween bosses, soldier statues and SF2 / FF2 / Machine Attacks glue",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
@@ -91,6 +105,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Gamemodes_MarkOptional();
 	CreateNative("TitanSeasonal_CanStartWeather", Native_CanStartWeather); // the Weather Machine of titan-consumables (weather.sp)
 	CreateNative("TitanSeasonal_StartWeather", Native_StartWeather);
+	CreateNative("TitanSeasonal_SpawnMusic", Native_SpawnMusic); // spawnmusic.sp of titan-effects
 	RegPluginLibrary(TITAN_SEASONAL_LIBRARY);
 	return APLRes_Success;
 }
@@ -106,12 +121,14 @@ public void OnPluginStart()
 	Horde_Init();
 	ZombieRemains_Init();
 	ZombieDeath_Init();
+	ZombieBlood_Init();
 	Boss_Init();
 	Weather_Init();
 	Fools_Init();
 	RickMay_Init();
 	Gamemodes_Init();
 	NewYear_Init();
+	Christmas_Init();
 	Victory_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
@@ -179,23 +196,29 @@ public void OnMapStart()
 	Horde_OnMapStart();
 	ZombieRemains_OnMapStart();
 	ZombieDeath_OnMapStart();
+	ZombieBlood_OnMapStart();
 	Boss_OnMapStart();
 	RickMay_OnMapStart();
 	Gamemodes_OnMapStart();
 	Weather_OnMapStart();
 	NewYear_OnMapStart();
+	Christmas_OnMapStart(); // after the New Year: it resets the sky spot
 	Victory_OnMapStart();
+	SpawnTrack_OnMapStart();
 }
 
 public void OnMapEnd()
 {
 	Fireworks_OnMapEnd();
+	NewYear_OnMapEnd();
+	Christmas_End();
 }
 
 public void OnConfigsExecuted()
 {
 	Calendar_ApplyCvars();
 	Weather_Refresh(); // the map's weather (also on a late load)
+	SpawnTrack_Log();
 }
 
 public void OnPluginEnd()
@@ -204,13 +227,15 @@ public void OnPluginEnd()
 	ZombieRemains_OnPluginEnd(); // bodies, parts and the ragdoll count
 	TitanSpots_Cleanup(); // the spot finder's script entity
 	Fireworks_Stop(true, "stopped: plugin unloaded"); // no shell or particle left without its timer
-	NewYear_OnPluginEnd(); // the sky clock
+	NewYear_OnPluginEnd(); // the sky clock and the show
+	Christmas_End(); // the letters in the sky
 	Weather_OnPluginEnd(); // the precipitation and our fog
 }
 
 public void OnClientDisconnect(int client)
 {
 	Weather_OnClientDisconnect(client);
+	Christmas_OnClientDisconnect(client);
 	Seasonal_ResetClient(client);
 }
 
@@ -219,6 +244,7 @@ public void TitanAPI_OnBootstrap()
 	Calendar_Refresh();
 	Calendar_ApplyCvars();
 	Weather_Refresh();
+	SpawnTrack_Log();
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)

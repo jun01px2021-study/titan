@@ -29,7 +29,6 @@ bool g_FactoryTried;  // the factory is made once; a native error there must not
 bool g_FactoryOk;
 CEntityFactory g_Factory;
 int g_PathBudget;
-bool g_Walk[MAXPLAYERS + 1]; // the pet entity is a walking NPC, not the flying prop
 int g_Seq[MAXPLAYERS + 1][4]; // sequence per STATE_*, -1 when the model does not have it
 PathFollower g_Path[MAXPLAYERS + 1];
 float g_NextPath[MAXPLAYERS + 1];
@@ -117,10 +116,12 @@ void Npc_PluginEnd()
 	}
 }
 
-/** This pet type walks on this map now (it is not one that flies above its owner, pets.cfg height_type 2). */
+/** This pet type walks on this map now: not one that flies above its owner (height_type 2), does things (acts.sp)
+    or has its feet elsewhere in its model. */
 bool Npc_CanWalk(int type)
 {
-	return g_NavReady && g_FactoryOk && g_cvNextbot.BoolValue && g_Pet[type].height != HEIGHT_CUSTOM;
+	return g_NavReady && g_FactoryOk && g_cvNextbot.BoolValue && g_Pet[type].height != HEIGHT_CUSTOM && !g_Pet[type].hasFeet
+		&& !Acts_Flies(type);
 }
 
 /** A point on the nav area under the owner, near them; false when the owner is not over the nav mesh. */
@@ -232,6 +233,8 @@ bool Npc_Swap(int client, int old, int type, bool walk)
 	g_State[client] = STATE_NONE;
 	g_NextSwap[client] = GetGameTime() + NPC_SWAP_COOLDOWN;
 	PetLook(client, type, pet);
+	if (!walk)
+		Move_Start(client, pet);
 	return true;
 }
 

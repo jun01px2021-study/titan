@@ -8,6 +8,7 @@
 //
 // Every route acts on the session's own account: no route takes a user id.
 
+import { bountyHeadSchema } from "@hype/contracts/bounty-head";
 import {
 	FEATURED_ITEMS_MAX,
 	type FeaturedItemsSettings,
@@ -33,18 +34,28 @@ import {
 const MINUTE_MS = 60_000;
 const tags = ["me"];
 
+/**
+ * `function` is on a text item; `head`, `itemId` and `serial` are on a bounty
+ * head, whose `id` is a copy.
+ */
 const itemSchema = z.object({
-	id: z.string(),
+	function: z.string().optional(),
+	head: bountyHeadSchema.nullable().optional(),
+	id: z
+		.string()
+		.describe("The item's definition, or the copy of a bounty head"),
 	image: z.string(),
+	itemId: z.string().optional(),
 	name: z.string(),
 	quality: z.string(),
+	serial: z.number().int().nullable().optional(),
 	type: z.string(),
 });
 
 const settingsSchema = z.object({
 	choices: z
 		.array(itemSchema)
-		.describe("Every item you have that can be featured, the rarest first"),
+		.describe("Every item you have, the rarest first"),
 	items: z
 		.array(z.string())
 		.describe("Your choice in order; empty means the automatic set"),
@@ -75,7 +86,7 @@ export const featuredItemsRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			description:
-				"Your featured items: the saved choice in order (empty: the automatic set, the rarest first), every item you have that can be featured, and what your profile shows now.",
+				"Your featured items: the saved choice in order (empty: the automatic set, the rarest first), every item you have, and what your profile shows now.",
 			errors: [{ code: "VALIDATION_ERROR", status: 400 }],
 			response: settingsSchema,
 			summary: "Your featured items",
@@ -94,7 +105,7 @@ export const featuredItemsRoutes = new Hono<AppEnv>()
 	.put(
 		"/",
 		describe({
-			description: `Replaces your featured items: at most ${FEATURED_ITEMS_MAX} item ids, each once, in the order the card shows them. None is the automatic set. Badges and items of Mythic rarity or above can be featured. A repeat, or an item you don't have or that can't be featured (details.items), is 400 VALIDATION_ERROR and saves nothing.`,
+			description: `Replaces your featured items: at most ${FEATURED_ITEMS_MAX} item ids, each once, in the order the card shows them. None is the automatic set. Any item you have can be picked; a bounty head is picked by its copy. A repeat, or an item you don't have (details.items), is 400 VALIDATION_ERROR and saves nothing.`,
 			errors: [
 				{ code: "VALIDATION_ERROR", status: 400 },
 				{ code: "RATE_LIMITED", status: 429 },

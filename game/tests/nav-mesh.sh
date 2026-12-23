@@ -1,0 +1,203 @@
+#!/bin/bash
+# Makes maps/<map>.nav on a real, empty TF2 server, then plays on it with the bots of the Idle server (titantf/titan#1530).
+# .github/workflows/nav-mesh.yml runs it as root on a throwaway GitHub-hosted runner, never on a live server.
+#
+#   nav-mesh.sh <map> <out dir>     the map comes from FastDL; <out dir> gets <map>.nav and console.log
+#
+# The mesh covers what can be walked to from the first spawn point. Where the only way out of the spawn room is a teleport
+# (achievement_engineer), it starts at the other end of that teleport instead: a mesh of the spawn room alone is no use.
+#
+# The second part runs titan-server with `titan_idle 1`, built with TITAN_LIVETEST: a bot named "AFK dummy" that does not
+# count toward the quota stands in for a player who is AFK. It passes when the match fills to 8 over both teams, a bot
+# leaves for a second dummy, bots of both teams get kills (so they leave the spawn rooms) and no bot kills a dummy.
+set -euo pipefail
+[[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
+MAP=$1 OUT=$2
+[[ $MAP =~ ^[A-Za-z0-9_-]+$ ]] || { echo "bad map name"; exit 2; }
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+T=/srv/tf2 SRV=/srv/tf2/server TF=/srv/tf2/server/tf
+SM=$TF/addons/sourcemod
+FIFO=/run/nav-console LOG=/var/log/srcds.log
+FIGHT=240  # seconds of play
+say() { echo; echo "=== $*"; }
+keep() { mkdir -p "$OUT"; cp "$LOG" "$OUT/console.log" 2>/dev/null || true; cat $SM/logs/errors_*.log >"$OUT/errors.log" 2>/dev/null || true; chmod -R a+rX "$OUT"; }
+die() { echo "FAILED: $*"; tail -n 150 "$LOG" 2>/dev/null || true; keep; exit 1; }
+as_tf2() { runuser -u tf2 -- env HOME=$T "$@"; }
+
+say "packages and TF2 (app 232250)"
+export DEBIAN_FRONTEND=noninteractive
+rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL  # room for the game
+dpkg --add-architecture i386
+apt-get -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 update -qq
+apt-get -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 install -y -qq lib32gcc-s1 lib32stdc++6 libcurl4-gnutls-dev:i386 libtinfo5:i386 libncurses5:i386 libsdl2-2.0-0:i386 jq unzip >/dev/null
+useradd -m -d $T -s /bin/bash tf2
+as_tf2 mkdir -p $T/steamcmd $T/.steam/sdk32
+curl -fsSL --retry 3 https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | as_tf2 tar -xz -C $T/steamcmd
+for _ in 1 2 3; do
+	as_tf2 $T/steamcmd/steamcmd.sh +force_install_dir $SRV +login anonymous +app_update 232250 +quit >/tmp/steamcmd.log 2>&1 && [[ -f $TF/steam.inf ]] && break
+	sleep 15
+done
+[[ -f $TF/steam.inf ]] || { tail -n 30 /tmp/steamcmd.log; die "no TF2"; }
+as_tf2 ln -sf $T/steamcmd/linux32/steamclient.so $T/.steam/sdk32/steamclient.so
+grep PatchVersion $TF/steam.inf
+
+if [[ ! -f $TF/maps/$MAP.bsp ]]; then
+	# FastDL serves game clients only, so with the game's own client name
+	curl -fsSL --retry 3 -A "Half-Life 2" "https://zeus.titan.tf/tf/maps/$MAP.bsp.bz2" | bunzip2 >"$TF/maps/$MAP.bsp" || die "$MAP is not on FastDL"
+	chown tf2:tf2 "$TF/maps/$MAP.bsp"
+fi
+rm -f "$TF/maps/$MAP.nav"
+
+send() { echo "$1" >&9; }
+start() { # server.cfg lines on stdin
+	{ printf 'hostname "nav mesh"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nlog on\nsv_logecho 1\nsv_logfile 0\n'; cat; } >$TF/cfg/server.cfg
+	chown tf2:tf2 $TF/cfg/server.cfg
+	cd $SRV
+	# script gives the server a terminal, so its output reaches the log at once
+	setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin ./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 +ip 0.0.0.0 +sv_lan 1 +maxplayers 32 +map $MAP" /dev/null <$FIFO >>$LOG 2>&1 &
+	until_log 240 "started map \"$MAP\"|Log file started" || die "$MAP did not start"
+	sleep 10
+}
+smlog() { cat $SM/logs/L*.log 2>/dev/null || true; }
+until_log() { # seconds, regex
+	local end=$((SECONDS + $1))
+	while ((SECONDS < end)); do { cat $LOG; smlog; } | grep -aE "$2" >/dev/null && return 0; sleep 2; done
+	return 1
+}
+alive() { pgrep -x srcds_linux >/dev/null; }
+mkfifo $FIFO; : >$LOG
+exec 9<>$FIFO
+
+say "make the mesh of $MAP"
+mkdir -p $TF/scripts/vscripts
+cat >$TF/scripts/vscripts/navstart.nut <<'END'
+// The game starts a mesh at the first spawn point: put that one where its spawn room's teleport goes.
+local spawn = Entities.FindByClassname(null, "info_player_teamspawn")
+local best = 128.0, dest = null, door = null
+while (spawn && (door = Entities.FindByClassname(door, "trigger_teleport")))
+{
+	local far = (door.GetOrigin() - spawn.GetOrigin()).Length()
+	local to = Entities.FindByName(null, NetProps.GetPropString(door, "m_target"))
+	if (far < best && to) { best = far; dest = to.GetOrigin() }
+}
+foreach (name in ["info_player_teamspawn", "info_player_start"])
+{
+	local first = Entities.FindByClassname(null, name)
+	if (first && dest) first.SetAbsOrigin(dest)
+	if (first) printl("Mesh start: " + name + " at " + first.GetOrigin())
+}
+END
+chmod -R a+rX $TF/scripts
+echo 'tf_bot_quota 0' | start
+send "sv_cheats 1"; send "script_execute navstart"; sleep 2; send "nav_quicksave 0"; send "nav_generate"
+end=$((SECONDS + 1500))
+while [[ ! -s $TF/maps/$MAP.nav ]] && ((SECONDS < end)); do alive || die "the server stopped while it made the mesh"; sleep 3; done
+[[ -s $TF/maps/$MAP.nav ]] || die "no mesh after 25 minutes"
+sleep 5
+mkdir -p "$OUT"; cp "$TF/maps/$MAP.nav" "$OUT/"
+ls -l "$OUT/$MAP.nav"; sha256sum "$OUT/$MAP.nav"
+grep -aiE 'nav|areas|sampl|mesh start|error' $LOG | tail -n 15 || true
+send quit
+for _ in $(seq 30); do alive || break; sleep 1; done
+pkill -KILL -x srcds_linux || true
+cp $LOG "$OUT/make.log"; : >$LOG
+
+say "titan-server with titan_idle 1"
+export VENDOR_CACHE=/var/cache/titan-vendor
+for a in metamod sourcemod ripext; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
+bash "$ROOT/game/scripts/vendor.sh" fetch compiler /tmp/sm
+SPCOMP=/tmp/sm/addons/sourcemod/scripting/spcomp64 SM_INCLUDE=/tmp/sm/addons/sourcemod/scripting/include \
+	bash "$ROOT/game/scripts/compile.sh" --out /tmp/plugins --define TITAN_LIVETEST --include "$ROOT/game/tests/include" titan-api.sp titan-server.sp >/tmp/compile.log 2>&1 \
+	|| { tail -n 40 /tmp/compile.log; die "the plugins do not compile"; }
+cp /tmp/plugins/titan-api.smx /tmp/plugins/titan-server.smx $SM/plugins/
+cp -r "$ROOT"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
+rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
+mkdir -p $SM/logs; chown -R tf2:tf2 $TF/addons
+echo 'titan_idle 1' | start
+until_log 60 'Idle server on: ' || { send "sm plugins list"; sleep 3; die "titan-server did not turn the idle server on"; }
+
+bots() { smlog | grep -aoE 'Idle bots: [0-9].*' | tail -1 | tr -d '\r'; }
+wait_bots() { # seconds, text of the line
+	local end=$((SECONDS + $1))
+	while ((SECONDS < end)); do [[ $(bots) == *"$2"* ]] && return 0; sleep 2; done
+	why
+	die "wanted '$2', the last line is '$(bots)'"
+}
+why() { # no bots: what the bot manager works with
+	local c
+	say "why there are not enough bots"
+	for c in tf_bot_quota tf_bot_quota_mode tf_bot_join_after_player tf_bot_auto_vacate tf_bot_offline_practice mp_teams_unbalance_limit mp_tournament tf_training_client_message tf_allow_server_hibernation sv_pausable; do send "$c"; done
+	send status; sleep 3
+}
+# The game adds no bots while nobody at all is on, so the first dummy goes in by hand. It counts as somebody who plays.
+send 'tf_bot_add 1 heavyweapons red noquota "AFK dummy"'
+wait_bots 90 "8 bots (4 RED, 4 BLU)"
+FULL=$(bots); echo "$FULL"
+
+say "a second AFK player joins: a bot leaves"
+humans_and_bots() { local at; at=$(stat -c %s $LOG); send status; sleep 3; tail -c +$((at + 1)) $LOG | grep -acE '^# +[0-9]+ .*BOT' || true; }
+send 'tf_bot_add 1 heavyweapons blue noquota "AFK dummy 2"'
+sleep 15
+N=$(humans_and_bots); echo "$N in the match"
+[[ $N == 8 ]] || die "$N in the match, wanted 8"
+wait_bots 20 "8 bots (4 RED, 4 BLU)"
+
+say "$FIGHT seconds of play"
+AT=$(stat -c %s $LOG)
+sleep $FIGHT
+alive || die "the server crashed"
+[[ $(humans_and_bots) == 8 ]] || die "the server does not answer, or the match is not at 8"
+tail -c +$((AT + 1)) $LOG | tr -d '\r' >/tmp/play.log
+KILLS=$(grep -aE '" killed "' /tmp/play.log || true)
+count() { grep -cE "$1" <<<"$KILLS" || true; }
+RED=$(count '^L .*<BOT><Red>" killed "') BLU=$(count '^L .*<BOT><Blue>" killed "') DUMMY=$(count '" killed "AFK dummy<')
+STUCK=$(grep -acE '<BOT><(Red|Blue)>" stuck ' /tmp/play.log || true)
+echo "kills: RED $RED, BLU $BLU; of the dummies: $DUMMY; bots stuck: $STUCK lines"
+grep -aE '<BOT><(Red|Blue)>" stuck ' /tmp/play.log | sed -E 's/.*position "(-?[0-9]+)\.[0-9]+ (-?[0-9]+)\.[0-9]+ (-?[0-9]+).*/\1 \2 \3/' | sort | uniq -c | sort -rn | head -n 12 || true
+sed -nE 's/^.*" killed "(.*)<[0-9]+><BOT>.*/\1/p' <<<"$KILLS" | sort | uniq -c | sort -rn
+echo "plugin errors:"; cat $SM/logs/errors_*.log 2>/dev/null | cut -c1-200 | sort | uniq -c | sort -rn | head -n 20 || true
+smlog | grep -aE 'Idle |detour' | tail -n 30 || true
+AGAIN=$(smlog | grep -acE 'Idle bots: .* spawns again' || true)
+# No bot stays stuck: the longest run of stuck lines of one bot with no spawn in between, in seconds.
+LONGEST=$(python3 - /tmp/play.log <<'END'
+import re, sys
+first, last, worst = {}, {}, 0
+for line in open(sys.argv[1], errors="replace"):
+	when = re.search(r" - (\d+):(\d+):(\d+): ", line)
+	if not when:
+		continue
+	now = int(when[1]) * 3600 + int(when[2]) * 60 + int(when[3])
+	bot = re.search(r'"([^"]*)<\d+><BOT><(?:Red|Blue)>" stuck ', line)
+	again = re.search(r"Idle bots: (.*) got nowhere ", line)
+	dead = re.search(r'" killed "([^"]*)<\d+><', line)
+	if again or dead:
+		first.pop((again or dead)[1], None)
+	elif bot and "AFK dummy" not in bot[1]:
+		name = bot[1]
+		if name not in first or now - last[name] > 10:
+			first[name] = now
+		last[name] = now
+		worst = max(worst, now - first[name])
+print(worst)
+END
+)
+echo "bots that spawned again: $AGAIN; longest time stuck: $LONGEST seconds"
+keep
+[[ $DUMMY == 0 ]] || die "bots killed the AFK dummies $DUMMY times"
+((LONGEST <= 45)) || die "a bot was stuck for $LONGEST seconds"
+((RED >= 5 && BLU >= 5)) || die "too few kills: the bots do not reach each other"
+
+say "PASSED"
+cat >>"$GITHUB_STEP_SUMMARY" <<END
+**Navigation mesh of $MAP made, and bots play on it** (TF2 $(sed -n 's/^PatchVersion=//p' $TF/steam.inf | tr -d '\r'))
+
+| Check | Result |
+|---|---|
+| Match | $FULL |
+| After one more AFK stand-in joined | $N in the match, so one bot left |
+| Kills in $FIGHT seconds | RED $RED, BLU $BLU |
+| Bots killed an AFK stand-in | $DUMMY times |
+| Bots stuck | $STUCK log lines, $LONGEST seconds at most; $AGAIN spawned again |
+| $MAP.nav | $(stat -c %s "$OUT/$MAP.nav") bytes, sha256 \`$(sha256sum "$OUT/$MAP.nav" | cut -d' ' -f1)\` |
+END
+send quit

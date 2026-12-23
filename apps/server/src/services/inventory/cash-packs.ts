@@ -1,5 +1,5 @@
-// The bigger MvM Cash Packs (#1437): Large, Huge and Jackpot, next to the MvM
-// Cash Pack of released-items.ts (#1074). A pack gives its share of the previous
+// The bigger MvM Cash Packs (#1437): the MvM Cash Crate, Cart and Trolley (the
+// sizes Large, Huge and Jackpot until #1625), next to the MvM Cash Pack of released-items.ts (#1074). A pack gives its share of the previous
 // wave's cash or its minimum, whichever is higher; the plugin holds the same
 // numbers as convars (titan_cashpack_<size>_share and _min). They go on sale
 // with the rest of RELEASED_ITEMS once the game contract knows their functions.
@@ -17,9 +17,9 @@ export const cashPackText = (share: string, minimum: number): string => {
 export const CASH_PACK_LARGE: ReleasedItemDef = {
 	description: cashPackText("half of", 3000),
 	function: "Item_MvMCashPackLarge",
-	image: "art/items/mvm-cash-pack-large.webp",
+	image: "art/items/mvm-cash-crate.webp",
 	legacyId: 4021,
-	name: "Large MvM Cash Pack",
+	name: "MvM Cash Crate",
 	price: 6999,
 	quality: "Rare",
 	type: "Consumable",
@@ -28,9 +28,9 @@ export const CASH_PACK_LARGE: ReleasedItemDef = {
 export const CASH_PACK_HUGE: ReleasedItemDef = {
 	description: cashPackText("all of", 10_000),
 	function: "Item_MvMCashPackHuge",
-	image: "art/items/mvm-cash-pack-huge.webp",
+	image: "art/items/mvm-cash-cart.webp",
 	legacyId: 4022,
-	name: "Huge MvM Cash Pack",
+	name: "MvM Cash Cart",
 	price: 14_999,
 	quality: "Epic",
 	type: "Consumable",
@@ -39,9 +39,9 @@ export const CASH_PACK_HUGE: ReleasedItemDef = {
 export const CASH_PACK_JACKPOT: ReleasedItemDef = {
 	description: cashPackText("twice", 30_000),
 	function: "Item_MvMCashPackJackpot",
-	image: "art/items/mvm-cash-pack-jackpot.webp",
+	image: "art/items/mvm-cash-trolley.webp",
 	legacyId: 4023,
-	name: "Jackpot MvM Cash Pack",
+	name: "MvM Cash Trolley",
 	price: 34_999,
 	quality: "Legendary",
 	type: "Consumable",
@@ -71,4 +71,32 @@ export async function fixCashPackText(): Promise<number> {
 		invalidateStoreCatalog();
 	}
 	return modifiedCount;
+}
+
+/** The first pictures of the bigger packs, by the pack that has a new one (#1625). */
+const OLD_PICTURES: readonly [ReleasedItemDef, string][] = [
+	[CASH_PACK_LARGE, "art/items/mvm-cash-pack-large.webp"],
+	[CASH_PACK_HUGE, "art/items/mvm-cash-pack-huge.webp"],
+	[CASH_PACK_JACKPOT, "art/items/mvm-cash-pack-jackpot.webp"],
+];
+
+/**
+ * The bigger packs already in the catalog get the picture that fits their new
+ * name (`renameCashPacks`). Only the first picture is replaced, so one staff
+ * chose stays. Returns how many items changed.
+ */
+export async function fixCashPackPictures(): Promise<number> {
+	const results = await Promise.all(
+		OLD_PICTURES.map(([pack, old]) =>
+			StoreItemModel.updateMany(
+				{ function: pack.function, image: old },
+				{ $set: { image: pack.image } }
+			)
+		)
+	);
+	const changed = results.reduce((sum, r) => sum + r.modifiedCount, 0);
+	if (changed > 0) {
+		invalidateStoreCatalog();
+	}
+	return changed;
 }

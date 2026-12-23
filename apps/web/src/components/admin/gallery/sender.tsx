@@ -16,9 +16,9 @@ export function AllowButton({ id, name }: { id: string; name: string }) {
 	const ban = useSubmitBan();
 	return (
 		<ConfirmButton
+			busy={ban.isPending}
 			confirmLabel="Let them submit"
 			description="They can send in screenshots again, up to the daily limit."
-			disabled={ban.isPending}
 			onConfirm={() => ban.mutate({ reason: null, userId: id })}
 			title={`Let ${name} submit again?`}
 			variant="secondary"
@@ -65,7 +65,7 @@ export function Sender({
 					title={`Stop ${uploader.name} from submitting?`}
 					trigger={
 						<Button
-							disabled={ban.isPending}
+							busy={ban.isPending}
 							size="sm"
 							type="button"
 							variant="secondary"

@@ -23,13 +23,14 @@ import { MYSTERYBOX_MAX_ITEMS, TRADE_MESSAGE_MAX } from "./market-limits";
 import { dollarsToCents, gemsToUsd } from "./money";
 import { pingTarget as serversPingTarget } from "./servers";
 import { pingTarget } from "./servers-limits";
-import { PROFILE_COMMENT_MAX_LENGTH as socialProfileComment } from "./social";
-import { PROFILE_COMMENT_MAX_LENGTH } from "./social-limits";
+import { POST_MAX_LENGTH as socialPost } from "./social";
+import { POST_MAX_LENGTH } from "./social-limits";
 
 const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
 
 describe("zod-free contract entry points", () => {
 	for (const file of [
+		"bot-exchange-limits.ts",
 		"chat-limits.ts",
 		"collector-levels.ts",
 		"colour-codes.ts",
@@ -37,20 +38,28 @@ describe("zod-free contract entry points", () => {
 		"contributor-levels.ts",
 		"creator-limits.ts",
 		"donor-levels.ts",
+		"feed-settings.ts",
 		"maps-limits.ts",
 		"item-text-rules.ts",
+		"legend-health.ts",
 		"link-cards.ts",
 		"market-limits.ts",
+		"member-card-limits.ts",
 		"money.ts",
 		"news-limits.ts",
 		"news-text.ts",
 		"held-maps.ts",
+		"play-live-paths.ts",
 		"player-setting-types.ts",
+		"profile-insight-limits.ts",
 		"rebirth.ts",
 		"request-id.ts",
+		"reward-ticket-limits.ts",
+		"server-rotation-rules.ts",
 		"servers-limits.ts",
 		"social-limits.ts",
 		"staff-server-place.ts",
+		"tf2-shared/steam-id64.ts",
 		"umc-cycle.ts",
 	]) {
 		test(`${file} has no imports`, () => {
@@ -69,13 +78,13 @@ describe("zod-free contract entry points", () => {
 		]);
 	});
 
-	test("player-settings.ts imports only ./player-setting-types (itself import free)", () => {
+	test("player-settings.ts imports only ./feed-settings and ./player-setting-types (both import free)", () => {
 		const source = readFileSync(
 			new URL("player-settings.ts", import.meta.url),
 			"utf8"
 		);
 		const sources = new Set([...source.matchAll(IMPORT_RE)].map((m) => m[1]));
-		expect([...sources]).toEqual(["./player-setting-types"]);
+		expect([...sources]).toEqual(["./feed-settings", "./player-setting-types"]);
 	});
 
 	test("role-levels.ts imports only the contributor and donor levels (both import free)", () => {
@@ -101,6 +110,39 @@ describe("zod-free contract entry points", () => {
 		]);
 	});
 
+	for (const file of [
+		"check-fix.ts",
+		"keyvalues.ts",
+		"mission-attributes.ts",
+		"mission-checks.ts",
+		"mission-rules.ts",
+		"mission-safety.ts",
+		"mission.ts",
+		"pop-export.ts",
+		"pop-import.ts",
+		"stock-keys.ts",
+	]) {
+		test(`mvm/${file} imports only its siblings`, () => {
+			const source = readFileSync(
+				new URL(`mvm/${file}`, import.meta.url),
+				"utf8"
+			);
+			for (const match of source.matchAll(IMPORT_RE)) {
+				expect(match[1]).toStartWith("./");
+			}
+		});
+	}
+
+	test("mission-submissions.ts imports types only", () => {
+		const source = readFileSync(
+			new URL("mission-submissions.ts", import.meta.url),
+			"utf8"
+		);
+		for (const match of source.matchAll(IMPORT_RE)) {
+			expect(match[0]).toStartWith("import type ");
+		}
+	});
+
 	test("staff-map-adds.ts imports only ./held-maps, ./staff-map-pools and ./staff-mission-pools", () => {
 		const source = readFileSync(
 			new URL("staff-map-adds.ts", import.meta.url),
@@ -110,6 +152,16 @@ describe("zod-free contract entry points", () => {
 			"./held-maps",
 			"./staff-map-pools",
 			"./staff-mission-pools",
+		]);
+	});
+
+	test("tf2-player-query.ts imports only the Steam ID check (import free)", () => {
+		const source = readFileSync(
+			new URL("tf2-player-query.ts", import.meta.url),
+			"utf8"
+		);
+		expect([...source.matchAll(IMPORT_RE)].map((m) => m[1])).toEqual([
+			"./tf2-shared/steam-id64",
 		]);
 	});
 
@@ -129,7 +181,7 @@ describe("zod-free contract entry points", () => {
 		expect(chatLfgTitle).toBe(LFG_TITLE_MAX);
 		expect(marketMax).toBe(MYSTERYBOX_MAX_ITEMS);
 		expect(marketTradeMessage).toBe(TRADE_MESSAGE_MAX);
-		expect(socialProfileComment).toBe(PROFILE_COMMENT_MAX_LENGTH);
+		expect(socialPost).toBe(POST_MAX_LENGTH);
 		expect(serversPingTarget).toBe(pingTarget);
 		expect(historyFormatSerial).toBe(formatSerial);
 		expect(mapsModeOfMap).toBe(modeOfMap);

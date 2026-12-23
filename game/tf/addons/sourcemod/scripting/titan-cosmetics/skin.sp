@@ -7,7 +7,7 @@
 // wrongly on it (#716). A pick or a clear shows at once, on the current class,
 // without a respawn (skin_apply.sp). "Golden" (#1346) and "Ice" (#1487), Titan+
 // and every class, are no menu model paths: the class's own statue models, with
-// the hats to match (skin_statue.sp).
+// hats and weapons to match (skin_statue.sp).
 
 #define SKIN_GOLDEN "Golden"
 #define SKIN_ICE "Ice"
@@ -16,7 +16,7 @@
 #define STATUE_ICE 1
 
 char g_sStatueSkin[][] = { SKIN_GOLDEN, SKIN_ICE };
-/** What a hat, and for Golden a weapon, is tinted. */
+/** What hats and weapons are tinted (skin_copy.sp). */
 int g_iStatueTint[][] = { { 255, 196, 48 }, { 120, 190, 255 } };
 
 void Skin_Init()
@@ -35,9 +35,8 @@ void Skin_Reset(int client)
 
 /**
  * The saved skin of the current class when the menu still offers it on that
- * class, else "" (default). A skin taken off the menu (Yeti and Civilian
- * T-pose, #834) or one that does not fit the class (#716) is not applied to
- * players who had saved it.
+ * class, else "" (default). A skin that is not on the menu or does not fit the
+ * class (#716) is not applied to players who had saved it.
  */
 void Skin_Current(int client, char[] model, int size)
 {
@@ -94,9 +93,14 @@ int Skin_NativeClass(const char[] model, bool &plus)
 	return -1;
 }
 
-/** The menu offers this skin on this class: a free skin on its own class, a Titan+ skin on any. */
+/** The menu offers this skin on this class: a free skin on its own class, a Titan+ skin on any, a fitted one where it has its model. */
 bool Skin_Fits(const char[] model, int cls)
 {
+	int fitted = SkinFitted_Kind(model);
+	if (fitted != -1)
+	{
+		return SkinFitted_Ready(fitted, cls);
+	}
 	bool plus = false;
 	int skeleton = Skin_NativeClass(model, plus);
 	return skeleton != -1 && (plus || skeleton == cls);
@@ -106,7 +110,7 @@ bool Skin_Fits(const char[] model, int cls)
 bool Skin_BonesMatch(const char[] model, int cls)
 {
 	bool plus = false;
-	return Skin_NativeClass(model, plus) == cls;
+	return Skin_NativeClass(model, plus) == cls || SkinFitted_IsModelOf(model, cls);
 }
 
 /** The player's class, 1 (Scout) when it has none yet: a player still connecting has no entity to read. */
@@ -154,6 +158,9 @@ bool Skin_PickRandom(int cls, char[] model, int size)
 	}
 	return true;
 }
+
+/** The menu row of the "Skin Covers Weapons" switch (skin_weapons.sp), told apart from a skin's "path:name". */
+#define SKIN_WEAPONS_ROW "#weapons"
 
 public Action Command_Skins(int client, int args)
 {
@@ -217,6 +224,8 @@ void Skin_Menu(int client, int position)
 		Format(info, sizeof(info), "%s:%s", g_sStatueSkin[i], g_sStatueSkin[i]);
 		menu.AddItem(info, label, (plus && !selected) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	}
+	Format(label, sizeof(label), "Skin Covers Weapons: %s", SkinWeapons_On(client) ? "On" : "Off");
+	menu.AddItem(SKIN_WEAPONS_ROW, label, plus ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	for (int i = 0; i < sizeof(g_sSkinPlus); i++)
 	{
 		if (!Skin_Fits(g_sSkinPlus[i], cls))
@@ -249,8 +258,15 @@ public int Menu_Skins(Menu menu, MenuAction action, int client, int item)
 	{
 		char info[192], parts[2][SKIN_VALUE_MAX];
 		menu.GetItem(item, info, sizeof(info));
-		ExplodeString(info, ":", parts, sizeof(parts), sizeof(parts[]));
-		Skin_Set(client, parts[0], parts[1]);
+		if (StrEqual(info, SKIN_WEAPONS_ROW))
+		{
+			SkinWeapons_Toggle(client);
+		}
+		else
+		{
+			ExplodeString(info, ":", parts, sizeof(parts), sizeof(parts[]));
+			Skin_Set(client, parts[0], parts[1]);
+		}
 		Skin_Menu(client, menu.Selection);
 	}
 	return 0;
@@ -321,6 +337,7 @@ void Skin_OnReload(int client, const char[] before)
 /** Legacy Skin_PIA + Client_ApplySkin: body colour and the skin of the current class on every spawn and resupply. */
 void Skin_OnInventory(int client)
 {
+	SkinCopy_RemoveFor(client, SKIN_END_LOADOUT);
 	if (SkinApply_Allowed(client) && GetEntProp(client, Prop_Send, "m_bInUpgradeZone") == 0)
 	{
 		Titan_ColorBody(client, g_Cos[client].bodyR, g_Cos[client].bodyG, g_Cos[client].bodyB, 255);

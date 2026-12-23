@@ -129,7 +129,8 @@ export function ContractRanksAdmin() {
 			</Table>
 			<div className="flex justify-end gap-2 px-3 py-2.5">
 				<Button
-					disabled={!dirty || save.isPending}
+					busy={save.isPending}
+					disabled={!dirty}
 					onClick={() => setDraft(ranks.data?.rules ?? draft)}
 					size="sm"
 					variant="ghost"
@@ -142,7 +143,11 @@ export function ContractRanksAdmin() {
 					onConfirm={(reason) => save.mutate({ reason, rules: draft })}
 					title="Save the contract ranks?"
 					trigger={
-						<Button disabled={!(dirty && valid) || save.isPending} size="sm" />
+						<Button
+							busy={save.isPending}
+							disabled={!(dirty && valid)}
+							size="sm"
+						/>
 					}
 				>
 					Save ranks

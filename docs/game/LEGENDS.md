@@ -320,6 +320,21 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   round end, the map change and plugin unload; its bot is kicked and the bot quota and
   friendly fire go back as they were. Side effect while it is out: projectiles of one team
   collide with teammates (they deal no damage).
+- Guest robots (#1589, `titan-legends/guest.sp`): titan-mvm asks for a plain robot on a normal server with
+  `TitanLegends_AddGuest(class, tag, reason)`, `TitanLegends_OnGuestSpawned` says when it stands there, and
+  titan-mvm makes it an Overclocked, Australium or Cursed robot (`titan-mvm/charge-guest.sp`, cvars
+  `titan_mvm_guest*`, command `sm_specialrobot`, on normal servers for owners only because a guest
+  pays XP). A guest is neutral like a neutral legend (same side
+  changes, friendly fire rules, objectives and bot quota) but is no legend: no pool, loot, HUD or poll. All
+  guests out share one side and never hurt each other. None comes while a legend is out or coming, and the
+  guests leave when a legend is coming, at the round end and at the map change. The server log has one
+  `Special robot:` line for each robot that joins, is destroyed (with its XP) or leaves, and one for each new
+  reason why none came.
+- Special robots on MvM maps (#1639, `titan-mvm/special*.sp`): `sm_specialrobot` (flag `b`) brings in up to 6
+  Overclocked, Australium or Cursed robots near where the staff member aims, or turns living ones (`@aim`,
+  `@blue` or a name). They give no XP, drops, stats or progress (`Titan_IsForcedRobot` in
+  `include/titan/stafftest.inc`), a robot brought in never counts for the wave, and the run is not ranked.
+  The server log has a `Special robot:` line for each. `sm_admin` lists it under Test, with Team Contracts.
 - Admin commands (#898, `titan-legends/admin.sp`, root only, in the admin log):
   `sm_spawnlegend [legend id, numeral or name] [health] [size] [test]` spawns the awake legend (or the one
   named) where the admin aims: on a robot server the nearest robot of the robots' side becomes
@@ -349,6 +364,8 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   and the Horsemann (`monster_resource`, `m_iBossHealthPercentageByte`; one is created when the
   map has none) shows the legend's health over its robot health on its spawn, on every hit and
   every 0.5 s, and empties when it dies or leaves. While a MONOCULUS, Horsemann, Merasmus or MvM tank is alive the bar is theirs. With several legends the bar shows the one with the lowest health share and moves to the next when it dies (#1080).
+  The text under it (`Fight_ShowHud`, #1649) is only what the bar cannot show: name, stage, "Your damage" and how
+  many legends are out. It has the health in percent only while the bar shows another boss or legend ([HUD.md](HUD.md)).
 - Legend Eggs (#1075, `titan-legends/egg.sp`, pure logic in `egg-pure.sp`, natives in
   `include/titan/legends.inc`): seven consumables, "Legend Egg I" to "Legend Egg VII" (Exotic,
   the Horsemann Egg's price), each hatches the legend in that roster slot through the same

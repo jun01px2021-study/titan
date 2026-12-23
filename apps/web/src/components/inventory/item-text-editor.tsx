@@ -16,7 +16,7 @@ import { normalizeItemText, textLength } from "@hype/contracts/item-text-rules";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { effectItemOf } from "@/components/items/effect-art";
@@ -104,6 +104,7 @@ function ItemTextEditor({
 	spec: ItemEffectSpec;
 }) {
 	const inputId = useId();
+	const client = useQueryClient();
 	const invalidate = useInvalidateInventory();
 	const path = textPath(inventoryId);
 	const [draft, setDraft] = useState(saved ?? "");
@@ -117,9 +118,10 @@ function ItemTextEditor({
 				? api.delete<ItemTextView>(path)
 				: api.put<ItemTextView>(path, { text: value }),
 		onError: toastError,
-		onSuccess: async (view) => {
+		onSuccess: (view) => {
+			client.setQueryData(textKey(inventoryId), view);
 			toast.success(view.text ? "Your text is saved" : "Your text is removed");
-			await invalidate();
+			invalidate();
 		},
 	});
 
@@ -172,13 +174,8 @@ function ItemTextEditor({
 			</p>
 			<div className="flex gap-2">
 				<Button
-					disabled={
-						needsPlus ||
-						Boolean(problem) ||
-						text === "" ||
-						unchanged ||
-						save.isPending
-					}
+					busy={save.isPending}
+					disabled={needsPlus || Boolean(problem) || text === "" || unchanged}
 					size="sm"
 					type="submit"
 				>
@@ -186,7 +183,7 @@ function ItemTextEditor({
 				</Button>
 				{saved ? (
 					<Button
-						disabled={save.isPending}
+						busy={save.isPending}
 						onClick={() => save.mutate(null)}
 						size="sm"
 						type="button"

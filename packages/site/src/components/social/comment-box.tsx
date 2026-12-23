@@ -69,8 +69,10 @@ export function CommentBox({
 			<AuthorAvatar
 				author={{
 					avatar: me.data.profile?.avatar || me.data.user.image || "",
+					flair: me.data.flair,
 					name: me.data.user.name,
 					plus: false,
+					steamId: me.data.user.steamId ?? undefined,
 				}}
 				size={compact ? "sm" : "default"}
 			/>
@@ -147,11 +149,12 @@ export function CommentBoxActions({
 				</Button>
 			) : null}
 			<Button
+				busy={pending}
 				className={cn(
 					"rounded-full bg-brand px-4 font-bold text-brand-foreground hover:bg-brand/90",
 					TAP_AREA
 				)}
-				disabled={!canSend || pending}
+				disabled={!canSend}
 				onClick={submit ? undefined : onSend}
 				size="sm"
 				type={submit ? "submit" : "button"}

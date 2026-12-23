@@ -105,11 +105,11 @@ export function SaveToggle({
 				kept ? `Remove ${name} from your saved loadouts` : `Save ${name}`
 			}
 			aria-pressed={kept}
+			busy={toggle.isPending}
 			className={cn(
 				"shrink-0 aria-pressed:bg-primary aria-pressed:text-primary-foreground",
 				className
 			)}
-			disabled={toggle.isPending}
 			onClick={() =>
 				toggle.mutate(
 					{ saved: !kept, slug },

@@ -2,10 +2,11 @@
 // pool, the challenges hub and the job board became the Daily contracts,
 // Campaign contracts and Contract market tabs; the community contract moved
 // from Campaign to its own tab, and the LAW modules page is gone (#1504). The path redirects are in
-// LEGACY_REDIRECTS (legacy-redirects.ts); the old `/contracts?kind=...` and
-// `?view=pool` links are matched on their query here (next.config.ts
+// LEGACY_REDIRECTS (legacy-redirects.ts); the old `/contracts?kind=job` links
+// (a filter of the market) are matched on their query here (next.config.ts
 // `redirects()`). Next keeps the query string, so a filter in the old link
-// still applies on the tab; the Daily page drops `view=pool` (#1268).
+// still applies on the tab. The links that chose a tab (`?view=pool`,
+// `?kind=quest`, `?kind=challenge`) are in lib/addresses/account.ts.
 // Anything these do not catch (a mix of kinds, only a sort) is sent on by
 // the /contracts page itself (legacyContractsHref in
 // components/contracts-hub/hub-tabs.ts). No imports: next.config.ts loads it.
@@ -30,10 +31,7 @@ export interface QueryRedirect {
 
 /** [query key, value pattern, tab path], first match wins. */
 const QUERY_RULES: [string, string, string][] = [
-	["view", "pool", CONTRACTS_TAB_PATHS.daily],
 	["kind", BOARD_KINDS, CONTRACTS_TAB_PATHS.bounties],
-	["kind", "quest", CONTRACTS_TAB_PATHS.daily],
-	["kind", "challenge", CONTRACTS_TAB_PATHS.campaign],
 ];
 
 /** Old `/contracts?...` links to their tab (permanent). */
@@ -55,6 +53,8 @@ export const CONTRACTS_QUERY_REDIRECTS: QueryRedirect[] = QUERY_RULES.map(
 export const CONTRACTS_PATH_REDIRECTS: [string, string][] = [
 	["/quests", CONTRACTS_TAB_PATHS.daily],
 	["/quests/:path+", CONTRACTS_TAB_PATHS.daily],
+	// The public pool is staff only now (#1268).
+	["/contracts/daily/pool", CONTRACTS_TAB_PATHS.daily],
 	["/contracts/campaign/law-modules", "/contracts"],
 	["/challenges/law-modules", "/contracts"],
 	["/law/modules", "/contracts"],

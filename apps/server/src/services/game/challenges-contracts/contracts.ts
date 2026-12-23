@@ -26,10 +26,11 @@ import {
 } from "@hype/game-contract";
 import type { z } from "zod";
 
-import { grantSeasonContractRewards } from "../../flair/season";
+import { countTurnIn } from "../../challenges/turn-in-goals";
 import { guildPicksOf } from "../../guilds/guild-picks";
 import { releasePlayerSlots } from "../../player-contracts/slots";
 import { taskCountsOn } from "../../player-contracts/targets";
+import { shareThings } from "../../social/moment-events-site";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -62,6 +63,7 @@ import {
 	taskFilterOn,
 	turnInPlayerJob,
 } from "./player-jobs";
+import { refuseRobotTasks } from "./players-only";
 import { grantResolved } from "./rewards";
 import { taskObjectives } from "./task-objective";
 
@@ -114,7 +116,7 @@ export async function loadContractsSection(
 			score: Math.max(0, Math.floor(run.score ?? 0)),
 			status: run.status === "complete" ? "complete" : "active",
 			tasks: tasks.map((t, i) => ({
-				filter: taskFilterOn(t, ctx.server),
+				filter: taskFilterOn(t, ctx.server, modules),
 				goal: Math.max(0, Math.floor(t.goal ?? 0)),
 				id: String(t._id),
 				module: modules.get(String(t.lawModuleId)) ?? "",
@@ -314,15 +316,14 @@ export async function applyTurnIn(
 		reason: "contracts.turnIn",
 		xpReason: XP_REASON,
 	});
-	// A season contract counts toward its season's Flair reward; the unlock is
-	// written here, in this transaction, and nowhere else.
-	await grantSeasonContractRewards({
-		at: ctx.occurredAt,
-		contractId: run.contractId,
-		session: ctx.session,
-		steamId: ctx.steamId as string,
-		userId,
-	});
+	// Campaigns that count contracts turned in, like the Santa Hat's (#1628).
+	await countTurnIn(ctx, userId);
+	if (info?.category === "class") {
+		const { session } = ctx;
+		await shareThings("contract_done", userId, [{ name: info.name }], {
+			session,
+		});
+	}
 	return { name: info?.name ?? "", rewards: granted, skipped };
 }
 
@@ -448,16 +449,18 @@ export async function applyContractCounters(
 		ctx.session
 	);
 	const boost = await contractBoostFactor(ctx, run._id, Boolean(info.player));
+	const may = await refuseRobotTasks(ctx, entries, tasks, modules);
 	const { changed, ignored, progress, score } = accumulate(
 		ctx,
 		run,
 		info,
 		tasks,
 		modules,
-		entries,
+		may.allowed,
 		window,
 		boost
 	);
+	ignored.push(...may.refused);
 	await saveTaskProgress(tasks, changed, progress, ctx.session);
 	const complete =
 		info.scoreGoal > 0

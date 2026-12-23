@@ -296,7 +296,7 @@ export function SeasonalEventForm({
 						<Button onClick={onClose} type="button" variant="outline">
 							Cancel
 						</Button>
-						<Button disabled={busy} type="submit">
+						<Button busy={busy} type="submit">
 							{busy ? "Saving…" : "Save"}
 						</Button>
 					</DialogFooter>

@@ -14,6 +14,7 @@ import { GameBountyModel, ProfileModel } from "@hype/db";
 import {
 	headLook,
 	headVictims,
+	lastWornHeads,
 	type StoredHeadLook,
 } from "../bounty-heads/view";
 import {
@@ -186,8 +187,15 @@ export async function bountyBoard(
 			...hunters.map((r) => r._id),
 			...recent.flatMap((r) => [r._id.h, r._id.t]),
 		]),
-		headVictims(recent.flatMap((r) => (r.head ? [r._id.t] : []))),
+		headVictims([
+			...recent.flatMap((r) => (r.head ? [r._id.t] : [])),
+			...wanted.map((r) => r._id),
+		]),
 	]);
+	const looks = await lastWornHeads(
+		wanted.map((r) => r._id),
+		victims.hidden
+	);
 	const open = totals?.open[0];
 	const claimed = totals?.claimed[0];
 	return {
@@ -223,6 +231,7 @@ export async function bountyBoard(
 			(r, i): BountyTargetRow => ({
 				bounties: r.bounties,
 				lastPlacedAt: iso(r.last),
+				look: looks.get(r._id) ?? null,
 				player: card(r._id),
 				rank: i + 1,
 				totalCents: Math.round(r.total),

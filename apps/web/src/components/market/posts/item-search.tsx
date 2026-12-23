@@ -1,5 +1,6 @@
 "use client";
 
+import { shownName } from "@hype/contracts/colour-codes";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useQuery } from "@tanstack/react-query";
@@ -120,7 +121,7 @@ export function ItemSearch({
 									preview={false}
 								/>
 								<span className="min-w-0 flex-1 truncate">
-									<ColouredText text={item.name} />
+									<ColouredText text={shownName(item)} />
 									<span className="text-muted-foreground"> {item.quality}</span>
 								</span>
 							</button>

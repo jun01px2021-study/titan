@@ -15,6 +15,7 @@ export function FulfilOrderDialog({ actions }: { actions: OrderActions }) {
 	const { fulfil, fulfilFor, note, offerId, setFulfilFor, setNote } = actions;
 	return (
 		<NoteDialog
+			busy={fulfil.isPending}
 			confirmLabel="Fulfil and add"
 			description={
 				<>
@@ -32,7 +33,7 @@ export function FulfilOrderDialog({ actions }: { actions: OrderActions }) {
 					trade hold).
 				</>
 			}
-			disabled={fulfil.isPending || !isOfferIdValid(offerId)}
+			disabled={!isOfferIdValid(offerId)}
 			intro={
 				fulfilFor?.tradeOfferId ? (
 					<p className="text-muted-foreground text-sm">
@@ -73,10 +74,10 @@ export function CloseOrderDialog({ actions }: { actions: OrderActions }) {
 	const { fail, failFor, note, setFailFor, setNote } = actions;
 	return (
 		<NoteDialog
+			busy={fail.isPending}
 			confirmLabel="Close order"
 			description="Marks the order failed and frees the player's order slot. Nothing is added; the bot declines an offer that is still open. Use it when the items never arrived."
 			destructive
-			disabled={fail.isPending}
 			note={note}
 			noteLabel="Reason (shown to the player)"
 			onClose={() => setFailFor(null)}

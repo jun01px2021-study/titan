@@ -55,7 +55,7 @@ function DeleteButton({ number }: { number: number }) {
 			destructive
 			onConfirm={() => remove.mutate(null)}
 			title={`Delete bug report #${number}?`}
-			trigger={<Button disabled={remove.isPending} variant="destructive" />}
+			trigger={<Button busy={remove.isPending} variant="destructive" />}
 		>
 			Delete
 		</ConfirmDialog>

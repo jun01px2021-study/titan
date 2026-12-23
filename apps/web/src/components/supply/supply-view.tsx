@@ -9,15 +9,21 @@ import {
 	TabsScroller,
 	TabsTrigger,
 } from "@hype/ui/components/tabs";
+import { useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
+import { OWNED_KEY } from "@/components/commerce/hooks";
 import { docsUrl } from "@/components/core/docs-link";
 import { offerOf } from "@/components/items/share/shared-item";
+import { RowCount } from "@/components/site/nav-row";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
+import { SUPPLY_PAGES, type SupplyTab } from "@/config/supply-pages";
+import { useSectionVisit } from "@/hooks/use-news";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 import { BuyDialog } from "./buy-dialog";
 import { DailyShelves } from "./daily-shelves";
@@ -27,13 +33,7 @@ import { MyOrders } from "./my-orders";
 import { OfferGrid } from "./offer-grid";
 import { SectionTitle } from "./section-title";
 import { ExpPacksShelf, GiftsShelf, Shelf } from "./standing-shelves";
-import {
-	SUPPLY_TAB_LABELS,
-	type SupplyTab,
-	supplyTabFrom,
-	supplyTabs,
-	withSupplyTab,
-} from "./supply-tabs";
+import { supplyPageAt, supplyTabAt, supplyTabs } from "./supply-tabs";
 import { WaitingStrip } from "./waiting-strip";
 
 const DOCS = docsUrl("economy/supply-store") as Route;
@@ -58,6 +58,8 @@ function Intro() {
 }
 
 interface ShelfProps {
+	/** Offers that came since the player's last visit (#1559). */
+	newIds: ReadonlySet<string>;
 	offers: SupplyOffer[];
 	onExpire: () => void;
 	onOrder: (offer: SupplyOffer) => void;
@@ -65,7 +67,7 @@ interface ShelfProps {
 }
 
 /** The Exclusives tab. */
-function Exclusives({ page, offers, onOrder, onExpire }: ShelfProps) {
+function Exclusives({ newIds, page, offers, onOrder, onExpire }: ShelfProps) {
 	return (
 		<section aria-labelledby="supply-exclusives" className="space-y-4">
 			<SectionTitle
@@ -75,6 +77,7 @@ function Exclusives({ page, offers, onOrder, onExpire }: ShelfProps) {
 			/>
 			{offers.length > 0 ? (
 				<OfferGrid
+					newIds={newIds}
 					offers={offers}
 					onExpire={onExpire}
 					onOrder={onOrder}
@@ -92,7 +95,7 @@ function Exclusives({ page, offers, onOrder, onExpire }: ShelfProps) {
 }
 
 /** The Always in stock tab: supply goods, EXP packs and gifts. */
-function Standing({ page, offers, onOrder, onExpire }: ShelfProps) {
+function Standing({ newIds, page, offers, onOrder, onExpire }: ShelfProps) {
 	return (
 		<section aria-labelledby="supply-standing" className="space-y-6">
 			<SectionTitle
@@ -107,6 +110,7 @@ function Standing({ page, offers, onOrder, onExpire }: ShelfProps) {
 				>
 					<OfferGrid
 						compact
+						newIds={newIds}
 						offers={offers}
 						onExpire={onExpire}
 						onOrder={onOrder}
@@ -142,7 +146,10 @@ function Orders() {
 	);
 }
 
-/** The store's parts, one tab each; the open one is in the address bar. */
+/**
+ * The store's parts, one tab each with an address of its own
+ * (config/supply-pages.ts). They switch in place: the pages all show this view.
+ */
 function SupplyTabs({
 	page,
 	signedIn,
@@ -156,19 +163,33 @@ function SupplyTabs({
 }) {
 	const split = splitDaily(page);
 	const tabs = supplyTabs({
-		daily: Boolean(split.drop || split.deals),
+		daily: split.drop !== null,
 		signedIn,
 	});
-	const tab = supplyTabFrom(useSearchParams().get("tab"), tabs);
+	const pathname = usePathname();
+	const tab = supplyTabAt(pathname, tabs);
+	usePageTitle(SUPPLY_PAGES[supplyPageAt(pathname)].title);
 	const waiting = page.waiting?.count ?? 0;
-	const shelf = { onExpire, onOrder, page };
+	const newIds = useSectionVisit("supply");
+	const shelf = { newIds, onExpire, onOrder, page };
+	const exclusives = split.rest.filter(isExclusive);
+	const standing = split.rest.filter((o) => !isExclusive(o));
+	const inTab: Partial<Record<SupplyTab, SupplyOffer[]>> = {
+		daily: split.drop?.current,
+		exclusives,
+		stock: standing,
+	};
+	// The tabs that hold something new say how much; the open one shows it.
+	const newIn = (name: SupplyTab) =>
+		name === tab
+			? 0
+			: (inTab[name] ?? []).filter((o) => newIds.has(o.id)).length;
 	return (
 		<Tabs
 			className="gap-6"
 			onValueChange={(next) => {
-				const { pathname, search } = window.location;
-				const query = withSupplyTab(search, next as SupplyTab, tabs);
-				window.history.replaceState(null, "", `${pathname}${query}`);
+				const { path } = SUPPLY_PAGES[next as SupplyTab];
+				window.history.pushState(null, "", `${path}${window.location.search}`);
 			}}
 			value={tab}
 		>
@@ -179,7 +200,8 @@ function SupplyTabs({
 				>
 					{tabs.map((name) => (
 						<TabsTrigger className="px-3" key={name} value={name}>
-							{SUPPLY_TAB_LABELS[name]}
+							{SUPPLY_PAGES[name].label}
+							<RowCount count={newIn(name)} />
 							{name === "orders" && waiting > 0 ? (
 								<span className="text-muted-foreground tabular-nums">
 									{waiting}
@@ -193,13 +215,10 @@ function SupplyTabs({
 				<DailyShelves {...shelf} split={split} />
 			</TabsContent>
 			<TabsContent value="exclusives">
-				<Exclusives {...shelf} offers={split.rest.filter(isExclusive)} />
+				<Exclusives {...shelf} offers={exclusives} />
 			</TabsContent>
 			<TabsContent value="stock">
-				<Standing
-					{...shelf}
-					offers={split.rest.filter((o) => !isExclusive(o))}
-				/>
+				<Standing {...shelf} offers={standing} />
 			</TabsContent>
 			{signedIn ? (
 				<TabsContent value="orders">
@@ -210,7 +229,19 @@ function SupplyTabs({
 	);
 }
 
-/** /supply: Titan's own store of limited goods that arrive by delivery. */
+/** An order that arrived is in the inventory: read "You own 3" again. */
+function useOwnedAfterArrival(waiting: number) {
+	const queryClient = useQueryClient();
+	const before = useRef(waiting);
+	useEffect(() => {
+		if (waiting < before.current) {
+			queryClient.invalidateQueries({ queryKey: OWNED_KEY });
+		}
+		before.current = waiting;
+	}, [waiting, queryClient]);
+}
+
+/** /supply and its tabs: Titan's own store of limited goods that arrive by delivery. */
 export function SupplyView({
 	initial,
 	item = null,
@@ -222,6 +253,7 @@ export function SupplyView({
 	const { data: page, error, refetch } = useSupplyPage(initial);
 	// From the server's answer, so the first render matches on both sides.
 	const signedIn = Boolean(page?.waiting);
+	useOwnedAfterArrival(page?.waiting?.count ?? 0);
 	const [selectedId, setSelectedId] = useState<string | null>(
 		() => offerOf(initial?.offers, item)?.id ?? null
 	);

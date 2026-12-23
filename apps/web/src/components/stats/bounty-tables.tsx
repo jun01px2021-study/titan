@@ -7,6 +7,7 @@ import type {
 } from "@hype/contracts/stats";
 import { HeadArt } from "@/components/bounty-heads/head-art";
 import { Credits, Num } from "@/components/core/num";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { RelativeTime } from "@/components/site/relative-time";
 import { type Column, DataTable } from "./data-table";
 import { mine, player, rank, useMySteamId } from "./leaderboard-tables";
@@ -14,12 +15,44 @@ import { PlayerCell } from "./player-cell";
 
 const searchPlayer = (r: { player: { name: string } }) => r.player.name;
 
+/**
+ * The wanted player's head as they last looked on a server (#52); the avatar
+ * of a player no server has seen, and where the head cannot be drawn. The name
+ * stands next to it.
+ */
+function WantedHead({ row }: { row: BountyTargetRow }) {
+	const avatar = <PlayerPicture className="size-7" player={row.player} />;
+	return (
+		<span
+			aria-hidden
+			className="flex size-9 shrink-0 items-center justify-center"
+		>
+			{row.look ? (
+				<HeadArt
+					fallback={
+						<span className="absolute inset-0 grid place-items-center">
+							{avatar}
+						</span>
+					}
+					label={row.player.name}
+					look={row.look}
+				/>
+			) : (
+				avatar
+			)}
+		</span>
+	);
+}
+
 /** Players with open bounties on them, biggest reward first (in-game `!bounty`). */
 export function WantedTable({ rows }: { rows: BountyTargetRow[] }) {
 	const me = useMySteamId();
 	const columns: Column<BountyTargetRow>[] = [
 		rank(),
-		{ ...player<BountyTargetRow>(me), className: "max-w-40 sm:max-w-56" },
+		{
+			...player<BountyTargetRow>(me, true, (r) => <WantedHead row={r} />),
+			className: "max-w-40 sm:max-w-56",
+		},
 		{
 			align: "right",
 			cell: (r) => <Num value={r.bounties} />,

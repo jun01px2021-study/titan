@@ -1,0 +1,102 @@
+/// <reference types="bun" />
+// What the player of the Weapons card holds and wears (#1642).
+import { describe, expect, test } from "bun:test";
+import type { EquippedItem } from "@hype/contracts/tf2-steam";
+import type { ClassCatalog } from "@hype/tf-stage";
+
+import { type MercWeapons, weaponMercSpec } from "./weapon-merc-spec";
+
+const SCOUT: ClassCatalog = {
+	class: "scout",
+	items: {
+		0: { m: "bat", n: "Bat", s: "melee" },
+		13: { m: "scattergun", n: "Scattergun", s: "primary" },
+		23: { m: "pistol", n: "Pistol", s: "secondary" },
+		45: { a: "item2", m: "double_barrel", n: "Force-a-Nature", s: "primary" },
+		111: { m: "scout_hat", n: "Hat", s: "cosmetic" },
+		999: { m: "new_gun", n: "New Gun", nm: 1, s: "primary" },
+	},
+	stock: { melee: 0, primary: 13, secondary: 23 },
+	v: 1,
+};
+const SPY: ClassCatalog = {
+	class: "spy",
+	items: {
+		4: { m: "knife", n: "Knife", s: "melee" },
+		24: { m: "revolver", n: "Revolver", s: "secondary" },
+		735: { m: "sapper", n: "Sapper", s: "building" },
+	},
+	stock: { melee: 4, secondary: 24 },
+	v: 1,
+};
+
+const OWN: EquippedItem[] = [
+	{
+		defindex: 45,
+		name: "Force-a-Nature",
+		position: "primary",
+		quality: 6,
+		slot: "primary",
+	},
+	{
+		defindex: 111,
+		name: "Hat",
+		position: "head",
+		quality: 5,
+		slot: "cosmetic",
+		unusual: 13,
+	},
+];
+
+const scout = (weapons: Partial<MercWeapons>) =>
+	weaponMercSpec(SCOUT, {
+		cls: "scout",
+		items: OWN,
+		kept: {},
+		slot: 0,
+		...weapons,
+	});
+/** The model in their hands. */
+const held = ({ items = [] }: ReturnType<typeof scout>) =>
+	items.flatMap((item) =>
+		typeof item === "object" && item.held ? [item.model] : []
+	);
+
+describe("the player of the Weapons card", () => {
+	test("holds their own weapon in its own pose, in their own look", () => {
+		const spec = scout({});
+		expect(held(spec)).toEqual(["double_barrel"]);
+		expect(spec.pose).toBe("item2");
+		expect(spec.unusual).toBe(13);
+		expect(spec.items).toContainEqual(
+			expect.objectContaining({ model: "scout_hat" })
+		);
+	});
+
+	test("holds the kept weapon in its place", () => {
+		const spec = scout({ kept: { 0: 13 } });
+		expect(held(spec)).toEqual(["scattergun"]);
+		expect(spec.pose).toBe("primary");
+	});
+
+	test("holds the weapon of the chosen slot, stock when none is known", () => {
+		expect(held(scout({ slot: 1 }))).toEqual(["pistol"]);
+		expect(held(scout({ slot: 2 }))).toEqual(["bat"]);
+		expect(scout({ slot: 2 }).pose).toBe("melee");
+	});
+
+	test("holds the stock weapon when the kept one has no 3D model", () => {
+		expect(held(scout({ kept: { 0: 999 } }))).toEqual(["scattergun"]);
+		expect(held(scout({ kept: { 0: 123_456 } }))).toEqual(["scattergun"]);
+	});
+
+	test("the Spy's slots are his revolver, sapper and knife", () => {
+		const spy = (slot: number) =>
+			held(weaponMercSpec(SPY, { cls: "spy", items: [], kept: {}, slot }));
+		expect([spy(0), spy(1), spy(2)]).toEqual([
+			["revolver"],
+			["sapper"],
+			["knife"],
+		]);
+	});
+});

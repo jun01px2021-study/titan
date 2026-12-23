@@ -154,8 +154,8 @@ export function DecisionForm({
 					</p>
 				)}
 				<Button
+					busy={pending}
 					className="w-full"
-					disabled={pending}
 					onClick={accept}
 					type="button"
 				>
@@ -216,8 +216,8 @@ export function DecisionForm({
 					</p>
 				) : null}
 				<Button
+					busy={pending}
 					className="w-full"
-					disabled={pending}
 					onClick={reject}
 					type="button"
 					variant="destructive"

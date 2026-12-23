@@ -29,6 +29,7 @@ const SUBJECTS: Record<EmailKind, string> = {
 	"titan-birthday": "Titan turns 12",
 	"trade-completed": "Another Player accepted your trade",
 	"trade-offer": "Another Player sent you a trade offer",
+	"two-step-setup": "Your two-step sign-in setup code",
 	"verify-address": "Your titan.tf code: 482913",
 };
 
@@ -43,7 +44,7 @@ const ALL_CAPS_BRAND = /\bTITAN\b(?! \|)/;
 
 describe("email templates", () => {
 	test("every kind renders the sample data", () => {
-		expect(EMAIL_KINDS).toHaveLength(17);
+		expect(EMAIL_KINDS).toHaveLength(18);
 		for (const kind of EMAIL_KINDS) {
 			const mail = render(kind);
 			expect(mail.subject).toBe(SUBJECTS[kind]);
@@ -197,7 +198,7 @@ describe("email copy", () => {
 		expect(one.text).toContain(
 			"Candle Cone (2027) is yours to keep. There's a new one every year."
 		);
-		expect(one.text).toContain(`Wear it: ${linkUrl("/loadout?tab=site#look")}`);
+		expect(one.text).toContain(`Wear it: ${linkUrl("/loadout/site#look")}`);
 		expect(one.html).toContain("/email/birthday-hero-2027.png");
 		// The hat on the avatar is ONE server-drawn picture (no stacked images).
 		expect(one.html).not.toContain("/email/hat-2027.png");

@@ -1,20 +1,10 @@
 import type { Metadata } from "next";
 
-import { AdminShell } from "@/components/servers/admin/admin-shell";
-import { MapsAdmin } from "@/components/servers/admin/maps-admin";
-import { getMe } from "@/lib/session";
+import { MapsAdminRoute } from "@/components/servers/admin/maps-route";
+import { MAP_ADMIN_PAGES } from "@/config/admin-tab-pages";
 
-export const metadata: Metadata = { title: "Maps · Servers admin" };
+export const metadata: Metadata = { title: MAP_ADMIN_PAGES.requests.title };
 
-export default async function Page() {
-	const me = await getMe();
-	return (
-		<AdminShell
-			description="Map requests from players, and the map library the Maps page shows."
-			minRole="mod"
-			title="Maps"
-		>
-			<MapsAdmin role={me?.user.role ?? "user"} />
-		</AdminShell>
-	);
+export default function Page() {
+	return <MapsAdminRoute />;
 }

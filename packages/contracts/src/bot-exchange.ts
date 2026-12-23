@@ -3,23 +3,19 @@
 // Shared by the API server and the web app. Credits are integer cents.
 import { z } from "zod";
 
+import { BOT_ITEMS } from "./bot-exchange-limits";
 import { METAL_ORDER_MAX_REFINED } from "./exchange-hub";
+
+export {
+	BOT_ITEM_NAMES,
+	BOT_ITEMS,
+	BOT_PRODUCTS,
+	type BotItem,
+	type BotProduct,
+} from "./bot-exchange-limits";
 
 /** Most keys one order may ask for. */
 export const BOT_ORDER_MAX_KEYS = 100;
-
-/** The two items the bot takes as payment. */
-export const BOT_ITEMS = ["keys", "refined"] as const;
-export type BotItem = (typeof BOT_ITEMS)[number];
-
-export const BOT_PRODUCTS = ["gems", "credits", "plus"] as const;
-export type BotProduct = (typeof BOT_PRODUCTS)[number];
-
-/** The exact Steam name of each item, as the trade window shows it. */
-export const BOT_ITEM_NAMES: Record<BotItem, string> = {
-	keys: "Mann Co. Supply Crate Key",
-	refined: "Refined Metal",
-};
 
 /** Titan+ is asked for in months (paid with keys), gems and credits in items. */
 export const botOrderRequestSchema = z.union([

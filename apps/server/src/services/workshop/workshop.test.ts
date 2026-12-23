@@ -13,6 +13,7 @@ import {
 	createDb,
 	InventoryItemModel,
 	mongoose,
+	PostModel,
 	ProfileModel,
 	StoreItemModel,
 	VOTING_TICKET_LEGACY_ITEM_ID,
@@ -36,7 +37,13 @@ import {
 import { countVotingTickets } from "./tickets";
 import { getVoteDetail, listVotes } from "./vote-queries";
 import { percentOf, rollPayout, summarizeTally } from "./vote-rules";
-import { castVote, closeVote, createVote, type VoteInput } from "./votes";
+import {
+	acceptVote,
+	castVote,
+	closeVote,
+	createVote,
+	type VoteInput,
+} from "./votes";
 
 const DATABASE_URL = SERVER_TEST_DB_URL;
 
@@ -322,6 +329,25 @@ describe("casting votes", () => {
 		await expect(closeVote(stranger, String(vote._id), "x")).rejects.toThrow(
 			"Forbidden"
 		);
+	});
+
+	test("an accepted vote is told once in the activity feed", async () => {
+		const { vote } = await seedVote();
+		await ProfileModel.create({
+			name: "asker",
+			steamId: "76561199000000001",
+			userId: vote.userId,
+		});
+		const mod: Actor = { ...(await makeUser()), role: "mod" };
+		await acceptVote(mod, String(vote._id));
+		await acceptVote(mod, String(vote._id));
+		const posts = await PostModel.find({ authorId: vote.userId }).lean();
+		expect(posts).toMatchObject([
+			{
+				kind: "vote_accepted",
+				payload: { count: 1, things: [{ name: "Seeded" }] },
+			},
+		]);
 	});
 });
 

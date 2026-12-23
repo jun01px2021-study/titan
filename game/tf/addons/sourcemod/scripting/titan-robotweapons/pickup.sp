@@ -2,9 +2,10 @@
 // presses TF2's own pickup key (H by default, `+use_action_slot_item`) at one
 // (drop.sp); walking over it does nothing. The robot or Legend weapon they
 // already had goes to the ground first, so there is one at a time. The weapon is
-// saved in the player's titan inventory once: it carries whose it is (`keptBy`),
-// so dropping it, taking it again or another player taking it makes no second
-// one. The parts titan-legends shares are in titan/found-weapon.
+// saved in the player's titan inventory once: it carries whose it is (`keptBy`)
+// and the number of its record (`copy`, copies.sp), so dropping it, taking it
+// again or another player taking it makes no second one and mends nothing
+// (#1599). The parts titan-legends shares are in titan/found-weapon.
 
 void Pickup_RegisterNatives()
 {
@@ -86,7 +87,7 @@ void Pickup_Keep(int client, RobotWeaponItem item, bool tell)
 		}
 		return;
 	}
-	if (!g_bApi || account == 0)
+	if (!g_bApi || account == 0 || item.durability <= 0)
 	{
 		return;
 	}
@@ -103,8 +104,16 @@ void Pickup_Keep(int client, RobotWeaponItem item, bool tell)
 		kept.values[i] = item.values[i];
 		kept.attrCount = i + 1;
 	}
-	if (TitanFound_Keep(client, kept))
+	kept.scale = item.scale;
+	kept.durability = item.durability;
+	kept.maxDurability = item.maxDurability;
+	// The record first: the weapon wears before the site has answered.
+	item.copy = Copies_Open(account, "", item.durability, item.maxDurability);
+	if (TitanFound_Keep(client, kept, Copies_OnKept, item.copy))
 	{
 		item.keptBy = account;
+		return;
 	}
+	Copies_Close(item.copy);
+	item.copy = 0;
 }

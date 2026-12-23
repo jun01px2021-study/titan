@@ -35,6 +35,7 @@
 #include <titan/api>
 #include <titan/level>
 #include <titan/version>
+#include <titan/common/hudplace>
 #include <titan/common/stocks>
 #include <titan/common/tag>
 #include <titan/events/economy>
@@ -47,6 +48,7 @@
 #include <titan/items>
 #include <titan/afk>
 #include <titan/autoplay>
+#include <titan/stafftest>
 
 #include "titan-economy/pure.sp"
 #include "titan-economy/globals.sp"

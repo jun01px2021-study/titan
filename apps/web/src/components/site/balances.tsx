@@ -102,7 +102,6 @@ export function Balances({
 		(item) => `${item.label}: ${item.full(balances[item.key])}`
 	).join(", ");
 	const chip = {
-		"aria-label": `Open wallet. ${full}`,
 		className: cn(
 			"h-8 items-center rounded-full bg-muted px-1 font-mono font-semibold text-xs tabular-nums outline-none hover:bg-foreground/[0.07] focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-foreground/[0.07]",
 			className ?? "hidden sm:flex"
@@ -110,7 +109,7 @@ export function Balances({
 		"data-testid": "balances",
 		title: full,
 	};
-	const figures = ITEMS.map((item) => (
+	const amounts = ITEMS.map((item) => (
 		<span
 			aria-hidden="true"
 			className="flex min-w-0 items-center justify-center gap-1.5 px-1.5"
@@ -120,6 +119,12 @@ export function Balances({
 			<span className="truncate">{item.format(balances[item.key])}</span>
 		</span>
 	));
+	const figures = (
+		<>
+			<span className="sr-only">{`Open wallet. ${full}`}</span>
+			{amounts}
+		</>
+	);
 	const wallet = open ? (
 		<CurrencyWallet
 			onNavigate={() => {

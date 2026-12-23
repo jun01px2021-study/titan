@@ -28,6 +28,7 @@ const small = z.number().int().min(0).max(1000);
  * `player.settings.set` patches any subset; the `settings` section returns all.
  */
 export const GAME_SETTINGS_SHAPE = {
+	afkServerOffer: flag,
 	autoConvert: flag,
 	botChat: flag,
 	buildingHats: flag,
@@ -85,8 +86,10 @@ export const GAME_SETTINGS_SHAPE = {
 	roundNotifications: flag,
 	saySounds: flag,
 	saySoundsChat: flag,
+	seasonalMusic: flag,
 	shortChatPrefix: flag,
 	sidePanel: small,
+	skinWeapons: flag,
 	snow: flag,
 	spectators: small,
 	sprayRulesSeen: flag,
@@ -97,6 +100,7 @@ export const GAME_SETTINGS_SHAPE = {
 	targetHudSpawn: flag,
 	thirdPerson: flag,
 	tips: flag,
+	tradeAds: flag,
 	unreadNotifications: flag,
 	voiceChat: flag,
 	volume: z.number().int().min(0).max(100),
@@ -323,6 +327,11 @@ export const ProfileSectionSchema = z.object({
 	}),
 	/** Lifetime XP. A rebirth never lowers it. */
 	score: z.number(),
+	/**
+	 * True when the plugin may show this player ads (#953): false with an active
+	 * Titan+ and for players under 18. It never says which of the two.
+	 */
+	showAds: z.boolean(),
 	siteRole: z.string(),
 	steamId: SteamId64,
 	/**

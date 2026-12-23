@@ -6,16 +6,14 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { BASE_URL } from "../env";
 import { forceTheme, monitorPage, routeDemoCdn } from "../fixtures";
+import { quietNetwork, watchNetwork } from "../quiet-network";
 import { openSession } from "./helpers";
 
 test.describe.configure({ mode: "default" });
 
 /** Wait for client work after load (queries, effects) to settle. */
 async function settle(page: Page) {
-	// Pages poll (balances, chat), so networkidle may never come: cap it.
-	await page
-		.waitForLoadState("networkidle", { timeout: 5000 })
-		.catch(() => undefined);
+	await quietNetwork(page, 5000);
 	await page.waitForTimeout(500);
 }
 
@@ -118,6 +116,7 @@ test("reloads and extra tabs never trip the presence limit (no 429)", async ({
 	}
 	const second = await context.newPage();
 	track(second);
+	watchNetwork(second);
 	await second.goto("/forum");
 	await settle(second);
 	expect(presence.filter((s) => s === 429)).toEqual([]);
@@ -314,7 +313,8 @@ test("dense lists do not prefetch profile / thread routes", async ({
 		const url = new URL(req.url());
 		if (
 			headers["next-router-prefetch"] &&
-			/^\/(u|profiles|forum\/thread|forum\/category|market)\//.test(
+			// Not /market/orders: a tab of the page, not a row of the list.
+			/^\/(u|profiles|forum\/thread|forum\/category|market(?!\/orders$))\//.test(
 				url.pathname
 			)
 		) {

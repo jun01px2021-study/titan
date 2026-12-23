@@ -4,8 +4,10 @@ import type { DesignerKind } from "@hype/contracts/workshop-designer";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 
+import { shownText } from "@/components/items/effect-art";
 import { GeneratedItemArt } from "@/components/items/generated-art";
 import { itemFrame, QualityDot } from "@/components/items/item-image";
+import { TextPropArt, textPropOf } from "@/components/items/text-prop-art";
 import { qualityColor } from "@/lib/items";
 import { readableColor } from "@/lib/name-color";
 
@@ -13,8 +15,8 @@ import { RARITIES } from "../types";
 
 /**
  * The item as it will sit in a backpack: the quality frame, the art the
- * site draws for this kind of item (from its own name and colours), its
- * name and kind.
+ * site draws for this kind of item (from its own name, text and colours),
+ * its name and kind.
  */
 export function DesignItemCard({
 	artColor,
@@ -22,15 +24,19 @@ export function DesignItemCard({
 	kind,
 	name,
 	quality,
+	text,
 }: {
-	/** One hex, or `red,blu` for a Name Dye. */
+	/** One hex, `red,blu` for a Name Dye, or a Title's gradient spec. */
 	artColor: string;
 	className?: string;
 	kind: DesignerKind;
 	name: string;
 	quality: string;
+	/** The line of a text kind: it is written on the item's picture. */
+	text: string;
 }) {
 	const shown = name || kind.label;
+	const prop = kind.text ? textPropOf(kind.itemType, quality) : null;
 	return (
 		<div
 			className={cn(
@@ -40,12 +46,21 @@ export function DesignItemCard({
 			{...itemFrame(quality)}
 		>
 			<div className="mx-auto aspect-square w-full max-w-40">
-				<GeneratedItemArt
-					color={artColor}
-					kind={kind.art}
-					name={shown}
-					qualityColor={qualityColor(quality)}
-				/>
+				{prop ? (
+					<TextPropArt
+						color={`#${artColor}`}
+						label={shown}
+						prop={prop}
+						text={shownText(text)}
+					/>
+				) : (
+					<GeneratedItemArt
+						color={artColor}
+						kind={kind.art}
+						name={shown}
+						qualityColor={qualityColor(quality)}
+					/>
+				)}
 			</div>
 			<div className="min-w-0 space-y-0.5">
 				<p

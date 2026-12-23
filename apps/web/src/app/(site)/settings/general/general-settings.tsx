@@ -44,6 +44,7 @@ import { BirthdayCard } from "./birthday-card";
 import { EmailCard } from "./email-card";
 import { FeaturedStatsCard } from "./featured-stats-card";
 import { SAMPLE_SETTINGS } from "./general-sample";
+import { NewsCard } from "./news-card";
 import { NotificationsCard } from "./notifications-card";
 
 export function GeneralSettings() {
@@ -65,6 +66,7 @@ export function GeneralSettings() {
 					<FeaturedStatsCard steamId={settings.identity.steamId} />
 					<EmailCard />
 					<NotificationsCard />
+					<NewsCard />
 					<BirthdayCard data={settings} />
 					<PreferencesCard data={settings} />
 					<SteamCard data={settings} />
@@ -132,10 +134,16 @@ function AvatarRow({ identity }: { identity: SettingsResponse["identity"] }) {
 }
 
 function PreferencesCard({ data }: { data: SettingsResponse }) {
+	// The React Compiler would read `deviceZone()` once and keep it (#1476).
+	"use no memo";
 	const save = useSaveSettings("general");
 	useViewerZone(); // the detected zone in the list changes after a flight
 	const device = deviceZone();
 	const picked = data.general.timezoneAuto ? "" : data.general.timezone;
+	// What was just picked shows while it is being saved (#1533).
+	const saving = save.isPending
+		? String(save.variables.timezone ?? AUTO_ZONE)
+		: null;
 	// The server renders this card too, and neither its time zone nor its list
 	// of zones is the browser's: until the page has hydrated the list holds
 	// only the current choice, named the same on both sides (#1132).
@@ -180,7 +188,7 @@ function PreferencesCard({ data }: { data: SettingsResponse }) {
 						);
 					}}
 					options={options}
-					value={picked || AUTO_ZONE}
+					value={saving ?? (picked || AUTO_ZONE)}
 				/>
 			</SettingRow>
 		</SettingsCard>
@@ -213,7 +221,7 @@ function SteamCard({ data }: { data: SettingsResponse }) {
 		<SettingsCard
 			action={
 				<Button
-					disabled={refresh.isPending}
+					busy={refresh.isPending}
 					onClick={() => refresh.mutate()}
 					size="sm"
 					variant="outline"

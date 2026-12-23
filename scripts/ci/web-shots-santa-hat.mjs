@@ -10,7 +10,7 @@ const MARKET = "/api/market/listings/item/6b17c160c0fdef37b62cf968";
 
 const ITEM = {
 	count: 1,
-	description: "Avatar hat. Earned with 5 festive contracts.",
+	description: "Avatar hat. Reward of the Smissmas 2026 campaign contract.",
 	favourite: false,
 	function: `Site_Flair:${HAT}`,
 	id: "test-santa-hat",
@@ -56,7 +56,6 @@ const MINE = {
 			roundsWon: 0,
 		},
 	},
-	seasonProgress: [{ done: 5, itemId: HAT, need: 5, open: true }],
 };
 
 const profileOf = ({ user }) => ({

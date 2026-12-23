@@ -44,6 +44,10 @@ void Test_PlayMode()
 	AssertEq("#941 race kinds always race", SideQuest_PlayMode(SQ_KIND_HOTZONE, false, true), SQ_MODE_RACE);
 	AssertEq("MvM-only kinds keep one team", SideQuest_PlayMode(SQ_KIND_GIANT, true, false), SQ_MODE_TEAM);
 	AssertEq("MvM boss keeps one team", SideQuest_PlayMode(SQ_KIND_TANK, false, false), SQ_MODE_TEAM);
+	AssertEq("target elimination races", SideQuest_PlayMode(SQ_KIND_TARGET, true, false), SQ_MODE_RACE);
+	AssertEq("two teams: a quiz race", SideQuest_PlayMode(SQ_KIND_QUIZ, true, false), SQ_MODE_RACE);
+	AssertEq("a named team changes nothing", SideQuest_PlayMode(SQ_KIND_MATH, true, true), SQ_MODE_RACE);
+	AssertEq("one-team server: that team answers", SideQuest_PlayMode(SQ_KIND_QUIZ, false, false), SQ_MODE_TEAM);
 	AssertTrue("the tank is a boss", SideQuest_IsBossKind(SQ_KIND_TANK));
 	AssertFalse("capture is no boss", SideQuest_IsBossKind(SQ_KIND_CAPTURE));
 }

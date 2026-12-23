@@ -48,6 +48,7 @@ export function emptyLive(serverId: mongoose.Types.ObjectId): LiveState {
 			type: "",
 		},
 		pluginVersion: "",
+		reserved: 0,
 		revision: 0,
 		serverId,
 		since: null,
@@ -172,11 +173,18 @@ export function visibleDigest(doc: LiveState): string {
 		doc.connecting,
 		doc.bots,
 		doc.slots,
+		doc.reserved ?? 0,
 		doc.locked,
 		doc.gameVersion,
 		doc.pluginVersion,
 		doc.smVersion,
-		doc.playerList.map((p) => [p.steamId, p.name, p.team, p.class]),
+		doc.playerList.map((p) => [
+			p.steamId,
+			p.name,
+			p.team,
+			p.class,
+			p.afk ?? false,
+		]),
 	]);
 }
 

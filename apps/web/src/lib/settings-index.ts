@@ -238,6 +238,13 @@ function build(): SettingsEntry[] {
 				label: "Sessions",
 			},
 		]),
+		...listed(
+			"privacy",
+			"Activity feed",
+			"feed",
+			settingsIn("feed"),
+			sentenceLabel
+		),
 		// The staff rows show to staff only; search finds the one anyone may use.
 		...listed(
 			"privacy",

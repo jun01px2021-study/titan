@@ -9,6 +9,7 @@ import { WARDROBE_ITEM_ID_MAX, WARDROBE_KINDS } from "./wardrobe-catalog";
 
 export {
 	CREDIT_CENTS_PER_HOUR,
+	cleanWardrobe,
 	findWardrobeItem,
 	formatPlay,
 	HOURS,
@@ -16,10 +17,13 @@ export {
 	priceCents,
 	progressToward,
 	WARDROBE,
+	WARDROBE_ACT_KINDS,
 	WARDROBE_ITEM_ID_MAX,
 	WARDROBE_KINDS,
 	type WardrobeItem,
 	type WardrobeKind,
+	type WardrobeLoadout,
+	wardrobeKindsOff,
 } from "./wardrobe-catalog";
 
 export const wardrobeItemIdSchema = z.string().min(1).max(WARDROBE_ITEM_ID_MAX);
@@ -37,12 +41,21 @@ export const wardrobeItemSchema = z.object({
 });
 export type WardrobeItemDto = z.infer<typeof wardrobeItemSchema>;
 
+/** What a player wears: one item id per kind, or none. */
+export const wardrobeLoadoutSchema = z.object({
+	avatar: z.string().optional(),
+	stance: z.string().optional(),
+	taunt: z.string().optional(),
+	unusual: z.string().optional(),
+});
+
 /**
- * `GET /api/wardrobe`: the catalogue, plus the player's owned item ids and
- * goal when signed in (`owned` is null when signed out).
+ * `GET /api/wardrobe`: the catalogue, plus the player's owned item ids, what
+ * they wear and their goal when signed in (`owned` is null when signed out).
  */
 export const wardrobeResponseSchema = z.object({
 	creditCentsPerHour: z.number().int(),
+	equipped: wardrobeLoadoutSchema,
 	goal: z.string().nullable(),
 	items: z.array(wardrobeItemSchema),
 	owned: z.array(z.string()).nullable(),
@@ -66,3 +79,16 @@ export const wardrobeGoalSchema = z.object({
 	itemId: wardrobeItemIdSchema.nullable(),
 });
 export type WardrobeGoal = z.infer<typeof wardrobeGoalSchema>;
+
+/** `PUT /api/wardrobe/equip` body: wear `itemId` as `kind`, or take it off (null). */
+export const wardrobeEquipSchema = z.object({
+	itemId: wardrobeItemIdSchema.nullable(),
+	kind: z.enum(WARDROBE_KINDS),
+});
+export type WardrobeEquip = z.infer<typeof wardrobeEquipSchema>;
+
+/** `PUT /api/wardrobe/equip` answer: all that is worn after the change. */
+export const wardrobeEquipResultSchema = z.object({
+	equipped: wardrobeLoadoutSchema,
+});
+export type WardrobeEquipResult = z.infer<typeof wardrobeEquipResultSchema>;

@@ -14,6 +14,47 @@ const GLOBAL_NAME = /^[gs]_/;
 // Chat print calls whose format still prints a plain %N name.
 const CHAT_CALL =
 	/\b(PrintToChat|PrintToChatAll|Titan_PrintToChat|Titan_PrintToChatAll|Titan_PrintPlain|Titan_PrintPlainAll|Titan_PrintNamed|Casino_Chat|Casino_ChatAll|Casino_Reply|Casino_ItemMessageAll|Db_PrintToChat)\([^;]*%N/;
+// Calls that fill a buffer with a styled name. The helpers themselves pass
+// their caller's `maxlen` on and are left out.
+const STYLED_NAME =
+	/\b(TitanChat_StyledName|TitanChat_FormatName|Objective_ChatName|QL_FormatName|Casino_Name|Db_Name)\([^,;{]+,[^,;{]+,\s*(sizeof\([^)]*\)|[A-Z][A-Z0-9_]+|\d+)\s*[,)]/g;
+const SIZE_OF = /^sizeof\((\w+)/;
+const CHAR_LINE = /\bchar\b[^;]*;/g;
+const NAME_BYTES = 200;
+const SIZES: Record<string, number> = {
+	CHAT_MAX_FORMATTED: 512,
+	CHAT_MAX_NAME: 192,
+	MAX_NAME_LENGTH: 128,
+	TITAN_CHAT_LINE_BYTES: 253,
+	TITAN_CHAT_NAME_BYTES: NAME_BYTES,
+};
+/** The value of a size such as `MAX_NAME_LENGTH * 4 + 8`, or null for one it cannot read. */
+const sizeBytes = (text: string): number | null => {
+	const sum = text
+		.split("+")
+		.map((part) =>
+			part
+				.split("*")
+				.map((word) => SIZES[word.trim()] ?? Number(word))
+				.reduce((a, b) => a * b, 1)
+		)
+		.reduce((a, b) => a + b, 0);
+	return Number.isNaN(sum) ? null : sum;
+};
+/** The size of the smallest `char <name>[...]` in `code`, or null without one. */
+const bufferBytes = (code: string, name: string): number | null => {
+	const found: number[] = [];
+	for (const [line] of code.matchAll(CHAR_LINE)) {
+		const size = new RegExp(`\\b${name}(?:\\[[^\\]]*\\])*\\[([^\\]]+)\\]`).exec(
+			line
+		)?.[1];
+		const bytes = size ? sizeBytes(size) : null;
+		if (bytes) {
+			found.push(bytes);
+		}
+	}
+	return found.length > 0 ? Math.min(...found) : null;
+};
 const read = (path: string) =>
 	readFileSync(path, "utf8").replaceAll("\r\n", "\n");
 
@@ -74,6 +115,30 @@ describe("chat lines end in text, not a colour code", () => {
 		);
 		expect(apply).toContain(
 			'Format(replacement, sizeof(replacement), "%s%s", replacement, C_WHITE);'
+		);
+	});
+
+	test("the API draws the names of a mention, and a late answer costs no line (#1568)", () => {
+		const mentions = read(join(SCRIPTING, "titan-chat/mentions.sp"));
+		const say = read(join(SCRIPTING, "titan-chat/say.sp"));
+		const ask = body(mentions, "bool Mentions_Ask(");
+		expect(ask).toContain(
+			"TitanAPI_Post(MENTIONS_ROUTE, body, Mentions_OnDrawn"
+		);
+		expect(ask).toContain("CreateTimer(MENTIONS_WAIT_SECONDS");
+		expect(body(mentions, "public void Mentions_OnDrawn(")).toContain(
+			"Chat_CleanStyled(styled);"
+		);
+		// The waiting line goes out before the player's next one and when they leave.
+		for (const [source, name] of [
+			[say, "void Say_Broadcast("],
+			[mentions, "void Mentions_OnDisconnect("],
+			[mentions, "public Action Timer_MentionsLate("],
+		] as const) {
+			expect(body(source, name)).toContain("Mentions_Finish(client);");
+		}
+		expect(body(mentions, "static void Mentions_Name(")).toContain(
+			"CHAT_AFK_TAG"
 		);
 	});
 
@@ -203,6 +268,29 @@ describe("every chat line that names a player uses the styled name (#747)", () =
 		expect(body(dodgeball, "void Db_Name(")).toContain(
 			"TitanChat_StyledName(client, out, maxlen,"
 		);
+	});
+
+	test("a styled name gets room for all its colours (#1644)", () => {
+		const small: string[] = [];
+		let calls = 0;
+		for (const path of files(SCRIPTING)) {
+			const rel = path.slice(SCRIPTING.length + 1).replaceAll("\\", "/");
+			const source = read(path);
+			for (const fn of source.split("\n}\n")) {
+				for (const [call, , size] of fn.matchAll(STYLED_NAME)) {
+					calls += 1;
+					const buffer = SIZE_OF.exec(size)?.[1];
+					const bytes = buffer
+						? (bufferBytes(fn, buffer) ?? bufferBytes(source, buffer))
+						: sizeBytes(size);
+					if (!(bytes && bytes >= NAME_BYTES)) {
+						small.push(`${rel}: ${call} (${bytes ?? "unknown size"})`);
+					}
+				}
+			}
+		}
+		expect(calls).toBeGreaterThan(100);
+		expect(small).toEqual([]);
 	});
 
 	test("a line with a styled name is cut cleanly, not at 254 bytes", () => {

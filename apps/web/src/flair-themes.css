@@ -1,0 +1,313 @@
+/*
+ * Profile themes (#1616): one item that restyles the whole profile. The
+ * colours and the art of each theme are in flair-theme-looks.css; this file is
+ * what they do, once for all of them.
+ *
+ *  - `[data-profile-theme]` is a profile, a profile card or a preview in the
+ *    colours of its player's theme (components/flair/theme-scope.tsx). It sets
+ *    the site's own colour tokens, so every card, button and link follows.
+ *  - It is off while "Show other players' flair" is off; `data-theme-own` is
+ *    the viewer's own, which stays.
+ *  - Text pairs keep 4.5:1 in light and in dark. The sheet under the text
+ *    keeps it over any picture.
+ *  - Motion is transform and opacity only, and none with
+ *    `prefers-reduced-motion`. A phone gets one still picture (its glow is
+ *    drawn in), and a single layer of snow at most.
+ */
+:is(
+	html:not([data-flair-others="off"]) [data-profile-theme],
+	[data-profile-theme][data-theme-own]
+) {
+	--background: oklch(0.975 calc(var(--pt-c) * 0.6) var(--pt-h));
+	--foreground: oklch(0.22 min(var(--pt-c), 0.02) var(--pt-h));
+	--card: oklch(0.945 var(--pt-c) var(--pt-h));
+	--card-foreground: var(--foreground);
+	--tint: oklch(0.22 0.02 var(--pt-h) / 4.5%);
+	--tint-strong: oklch(0.22 0.02 var(--pt-h) / 9%);
+	--popover: oklch(0.97 calc(var(--pt-c) * 0.7) var(--pt-h));
+	--popover-foreground: var(--foreground);
+	--primary: var(--pt-primary);
+	--primary-foreground: oklch(0.985 0.004 var(--pt-h));
+	--secondary: oklch(0.915 calc(var(--pt-c) * 1.15) var(--pt-h));
+	--secondary-foreground: var(--foreground);
+	--muted: oklch(0.925 var(--pt-c) var(--pt-h));
+	--muted-foreground: oklch(
+		0.43 min(calc(var(--pt-c) * 1.2), 0.04) var(--pt-h)
+	);
+	--accent: oklch(0.905 calc(var(--pt-c) * 1.4) var(--pt-h));
+	--accent-foreground: var(--foreground);
+	--brand: var(--pt-brand);
+	--brand-foreground: oklch(0.21 0.02 245);
+	--brand-text: var(--pt-primary);
+	--border: oklch(0.875 calc(var(--pt-c) * 1.4) var(--pt-h));
+	--input: oklch(0.22 0.02 var(--pt-h) / 8%);
+	--ring: var(--pt-primary);
+	color: var(--foreground);
+}
+html.dark:not([data-flair-others="off"]) [data-profile-theme],
+.dark [data-profile-theme][data-theme-own] {
+	--background: oklch(0.17 var(--pt-c) var(--pt-h));
+	--foreground: oklch(0.965 min(var(--pt-c), 0.02) var(--pt-h));
+	--card: oklch(0.235 var(--pt-c) var(--pt-h));
+	--tint: oklch(1 0.03 var(--pt-h) / 7%);
+	--tint-strong: oklch(1 0.03 var(--pt-h) / 13%);
+	--popover: oklch(0.25 var(--pt-c) var(--pt-h));
+	--primary-foreground: oklch(0.17 min(var(--pt-c), 0.03) var(--pt-h));
+	--secondary: oklch(0.28 calc(var(--pt-c) * 1.15) var(--pt-h));
+	--muted: oklch(0.265 var(--pt-c) var(--pt-h));
+	--muted-foreground: oklch(
+		0.77 min(calc(var(--pt-c) * 1.2), 0.04) var(--pt-h)
+	);
+	--accent: oklch(0.31 calc(var(--pt-c) * 1.3) var(--pt-h));
+	--border: oklch(1 0.03 var(--pt-h) / 14%);
+	--input: oklch(1 0.03 var(--pt-h) / 11%);
+}
+
+/* ------------------------------- pieces -------------------------------- */
+[class*="flair-frame--theme-"] {
+	background: var(--day) center / contain no-repeat;
+}
+[class*="flair-backdrop--theme-"],
+[class*="flair-banner--theme-"],
+.theme-thumb {
+	background: var(--day) center / cover no-repeat;
+}
+.dark
+	:is(
+		[class*="flair-backdrop--theme-"],
+		[class*="flair-banner--theme-"],
+		.theme-thumb
+	) {
+	background-image: var(--night);
+}
+/* The scene of the theme under a veil of its paper, so the name reads. */
+[class*="flair-plate--theme-"] {
+	--veil: color-mix(in srgb, var(--pt-paper) 74%, transparent);
+	background:
+		linear-gradient(var(--veil), var(--veil)),
+		var(--day) center / cover no-repeat;
+}
+.dark [class*="flair-plate--theme-"] {
+	--veil: color-mix(in srgb, var(--pt-paper) 70%, transparent);
+	background-image: linear-gradient(var(--veil), var(--veil)), var(--night);
+}
+[class*="flair-name--theme-"] {
+	-webkit-text-fill-color: transparent;
+	background-image: linear-gradient(90deg, var(--pt-name-1), var(--pt-name-2));
+	-webkit-background-clip: text;
+	background-clip: text;
+}
+.theme-thumb {
+	display: block;
+}
+
+/* -------------------------------- scene -------------------------------- */
+/* Behind the profile, held still while the page scrolls. */
+.theme-scene {
+	position: fixed;
+	inset: 0;
+	z-index: -10;
+	overflow: hidden;
+	pointer-events: none;
+	background: var(--day) center / cover no-repeat;
+}
+.dark .theme-scene {
+	background-image: var(--night);
+}
+/* The rail's icons sit on the scene: its left edge fades to the page colour. */
+@media (min-width: 768px) {
+	.theme-scene::after {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 15rem;
+		content: "";
+		background: linear-gradient(
+			90deg,
+			color-mix(in oklab, var(--background) 82%, transparent) 4.5rem,
+			transparent
+		);
+	}
+}
+@media (max-width: 767px) {
+	.theme-scene {
+		background-image: var(--day-phone);
+	}
+	.dark .theme-scene {
+		background-image: var(--night-phone);
+	}
+	.theme-scene .theme-layer:not(.theme-layer--snow-1) {
+		display: none;
+	}
+}
+
+.theme-layers {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+.theme-layer {
+	position: absolute;
+	inset: 0;
+	background: var(--day) center / cover no-repeat;
+}
+.dark .theme-layer {
+	background-image: var(--night);
+}
+.theme-layer--glow {
+	opacity: 0.85;
+}
+/* One tile taller than its box: it falls by a tile and starts again unseen. */
+.theme-layer--snow {
+	--tile: 512px;
+	inset: calc(-1 * var(--tile)) 0 0;
+	background-repeat: repeat;
+	background-position: 0 0;
+	background-size: var(--tile) var(--tile);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.theme-layer--glow {
+		animation: theme-glow 4.8s ease-in-out infinite;
+	}
+	.theme-layer--twinkle {
+		animation: theme-twinkle 5s ease-in-out infinite;
+	}
+	.theme-layer--twinkle-b {
+		animation: theme-twinkle 5s -2.5s ease-in-out infinite;
+	}
+	.theme-layer--float {
+		animation: theme-float 9s ease-in-out infinite;
+	}
+	.theme-layer--drift {
+		animation: theme-drift 46s ease-in-out infinite alternate;
+	}
+	.theme-layer--rise {
+		animation: theme-rise 8s linear infinite;
+	}
+	.theme-layer--sway {
+		transform-origin: 44% 0;
+		animation: theme-sway 13s ease-in-out infinite;
+	}
+	.theme-layer--snow-0 {
+		animation: theme-fall 38s linear infinite;
+	}
+	.theme-layer--snow-1 {
+		animation: theme-fall 24s linear infinite;
+	}
+	.theme-layer--snow-2 {
+		animation: theme-fall 15s linear infinite;
+	}
+	/* The banner's layers rest while it is scrolled away. */
+	.theme-layers:not([data-on-screen]) .theme-layer {
+		animation-play-state: paused;
+	}
+}
+@keyframes theme-glow {
+	50% {
+		opacity: 0.35;
+	}
+}
+@keyframes theme-twinkle {
+	50% {
+		opacity: 0.08;
+	}
+}
+@keyframes theme-float {
+	50% {
+		transform: translate3d(0, -1.8%, 0);
+	}
+}
+@keyframes theme-drift {
+	from {
+		transform: translate3d(-3%, 0, 0) scale(1.08);
+	}
+	to {
+		transform: translate3d(3%, 0, 0) scale(1.08);
+	}
+}
+@keyframes theme-rise {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 5%, 0);
+	}
+	25%,
+	70% {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+		transform: translate3d(0, -9%, 0);
+	}
+}
+@keyframes theme-sway {
+	0%,
+	to {
+		transform: rotate(-2.5deg);
+	}
+	50% {
+		transform: rotate(3deg);
+	}
+}
+@keyframes theme-fall {
+	to {
+		transform: translate3d(0, var(--tile), 0);
+	}
+}
+
+/* -------------------------------- sheet -------------------------------- */
+/* The profile itself, a sheet of paper over the scene. */
+:is(
+	html:not([data-flair-others="off"]) [data-profile-theme],
+	[data-profile-theme][data-theme-own]
+) .theme-sheet {
+	margin-bottom: 2.5rem;
+	background: color-mix(in oklab, var(--background) 90%, transparent);
+	border-radius: 1.5rem;
+}
+@media (min-width: 768px) {
+	:is(
+			html:not([data-flair-others="off"]) [data-profile-theme],
+			[data-profile-theme][data-theme-own]
+		)
+		.theme-sheet {
+		padding-top: 1.5rem;
+	}
+}
+/* Edge to edge on a phone, the scene above it and the banner on top. */
+@media (max-width: 767px) {
+	:is(
+			html:not([data-flair-others="off"]) [data-profile-theme],
+			[data-profile-theme][data-theme-own]
+		)
+		.theme-sheet {
+		width: auto;
+		padding-inline: calc(1rem + var(--page-side, 0rem));
+		margin-inline: calc(-1 * var(--page-side, 0rem));
+		margin-top: 4.5rem;
+		overflow: clip;
+		border-radius: 1.5rem 1.5rem 0 0;
+	}
+}
+
+/* -------------------------------- card --------------------------------- */
+/* The small profile card: fills the popup or the phone's sheet around it. */
+:is(
+	html:not([data-flair-others="off"]) [data-profile-theme],
+	[data-profile-theme][data-theme-own]
+).theme-card {
+	position: relative;
+	padding: 3rem 1rem 1rem;
+	margin: calc(-1 * var(--card-top, 1rem)) -1rem -1rem;
+	overflow: clip;
+	background: var(--popover);
+	border-radius: 1rem;
+	isolation: isolate;
+}
+.theme-card-banner {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: -1;
+	height: 5rem;
+	overflow: hidden;
+}

@@ -4,6 +4,7 @@ import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { cn } from "@hype/ui/lib/utils";
 
 import { FlairPicture } from "@/components/flair/flair-preview";
+import { ThemeThumb } from "@/components/flair/theme-scene";
 import { useMe } from "@/hooks/use-me";
 
 /**
@@ -26,21 +27,25 @@ export function SiteLookArt({ id, name }: { id: string; name: string }) {
 	if (!item) {
 		return null;
 	}
-	const art = (
-		<span
-			aria-hidden="true"
-			className={cn(
-				"absolute top-1/2 left-1/2 w-16 -translate-x-1/2 -translate-y-1/2",
-				FIT
-			)}
-		>
-			<FlairPicture
-				item={item}
-				kind={item.kind}
-				owner={me?.user.steamId ?? ""}
-			/>
-		</span>
-	);
+	// A theme's own picture fills the box; a look is drawn as it is worn.
+	const art =
+		item.kind === "theme" ? (
+			<ThemeThumb className="size-full" id={id} />
+		) : (
+			<span
+				aria-hidden="true"
+				className={cn(
+					"absolute top-1/2 left-1/2 w-16 -translate-x-1/2 -translate-y-1/2",
+					FIT
+				)}
+			>
+				<FlairPicture
+					item={item}
+					kind={item.kind}
+					owner={me?.user.steamId ?? ""}
+				/>
+			</span>
+		);
 	return name ? (
 		<span aria-label={name} className={BOX} role="img">
 			{art}

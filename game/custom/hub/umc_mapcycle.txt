@@ -1258,10 +1258,9 @@
     
     // titantf/titan#43: the newest version of each slender_ map on FastDL with its nav (the bosses walk on it).
     // slender_diverge_reboot is left out: FastDL has no nav for it.
-    // Out of the vote until CBaseNPC works on TF2 build 11345174 (it crashes the server on slender_ maps, see setup-addons.sh).
     "Slender Fortress"
     {
-        "maps_invote"   "0"
+        "maps_invote"   "1"
 
         "slender_aquatica_classic3" {}
         "slender_arizona_b1" {}

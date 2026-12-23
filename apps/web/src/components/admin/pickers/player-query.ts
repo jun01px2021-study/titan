@@ -2,7 +2,7 @@
 // (unit-tested in player-query.test.ts). The server does the real lookup:
 // GET /api/admin/users?q= understands names, every SteamID format and
 // steamcommunity.com links. This only tells staff what it will look for.
-import { parsePlayerQuery } from "@hype/contracts/tf2-steam";
+import { parsePlayerQuery } from "@hype/contracts/tf2-player-query";
 
 /** Names need this many characters before a search runs; IDs and links don't. */
 export const MIN_NAME_LENGTH = 2;

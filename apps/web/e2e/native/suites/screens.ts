@@ -5,6 +5,7 @@ import {
 	expectClean,
 	expectRenders,
 	seen,
+	settle,
 	visit,
 	watch,
 } from "../support/screen";
@@ -75,7 +76,7 @@ export function detailScreens() {
 			await visit(page, list);
 			await seen(page, row).click();
 			await expect(page).toHaveURL(url);
-			await page.waitForLoadState("networkidle").catch(() => undefined);
+			await settle(page);
 			await expect(seen(page, text)).toBeVisible();
 			expectClean(w.problems, `${list} → detail`);
 		});

@@ -1,0 +1,111 @@
+{
+  "schedule": {
+    "StartingCurrency": "number:0..30000/50 | money | Starting credits | Credits each player has before wave 1 |  | cash money budget",
+    "RespawnWaveTime": "number:0..60 | death | Respawn time | Seconds a dead player waits to come back |  | revive spawn delay",
+    "FixedRespawnWaveTime": "flag | death | Same respawn every wave | The respawn time does not grow with each wave | 0 | constant",
+    "CanBotsAttackWhileInSpawnRoom": "flag0 | fight | Robots shoot from their spawn | Robots may attack before they leave their spawn | 1 | spawn room attack",
+    "AddSentryBusterWhenDamageDealtExceeds": "number:0..10000/100 | rules | Buster after sentry damage | A sentry that dealt this much damage gets a sentry buster | 3000 | sentry buster engineer",
+    "AddSentryBusterWhenKillCountExceeds": "number:0..100 | rules | Buster after sentry kills | A sentry with this many kills gets a sentry buster | 15 | sentry buster engineer",
+    "Advanced": "flag | rules | Advanced tour | Marks the mission as advanced | 0 | hard difficulty",
+    "IsEndless": "flag | rules | Endless | Starts again after the last wave, harder each time | 0 | loop forever",
+    "EventPopfile": "choice:Halloween | halloween | Halloween mission | Zombie robots, wave 666 and spells |  | event zombie",
+    "PeriodicSpawn": "raw* | spawn | Repeated spawns | Robots sent every few seconds, whatever the wave |  | timer respawn",
+    "RandomPlacement": "raw* | spawn | Random placement | Robots placed at random places of the map |  | scatter"
+  },
+  "wave": {
+    "WaitWhenDone": "number:0..300 | rules | Break after the wave | Seconds before the next wave |  | pause upgrade time",
+    "Checkpoint": "flag | rules | Checkpoint | A lost mission restarts from here | 0 | save",
+    "Sound": "sound | sound | Sound at the start | Plays when the wave starts |  | music voice",
+    "Description": "text | messages | Description | A note about the wave |  | text name",
+    "StartWaveOutput": "output | script | When the wave starts | Triggers something on the map |  | relay input fire",
+    "InitWaveOutput": "output | script | When the wave is set up | Triggers something on the map before the wave |  | relay input fire",
+    "DoneOutput": "output | script | When the wave is won | Triggers something on the map |  | relay input fire"
+  },
+  "waveSpawn": {
+    "Name": "text | spawn | Squad name | Other groups can wait for this name |  | title",
+    "Template": "text | template | Template | Takes its settings from a template |  | preset",
+    "Where": "spawnpoint* | spawn | Spawn point | Where the robots come out |  | place position",
+    "TotalCount": "number:0..300 | spawn | How many | Robots sent in all |  | total amount",
+    "MaxActive": "number:0..99 | spawn | Alive at once | The next ones wait until some have died |  | limit",
+    "SpawnCount": "number:0..30 | spawn | Arrive together | Robots in each group |  | batch group",
+    "TotalCurrency": "number:0..10000/10 | money | Credits | Money all of them drop together |  | cash",
+    "WaitBeforeStarting": "number:0..300 | spawn | First wait | Seconds before the first robots |  | delay timer",
+    "WaitBetweenSpawns": "number:0..120 | spawn | Wait between groups | Seconds from one group to the next |  | delay timer",
+    "WaitBetweenSpawnsAfterDeath": "number:0..120 | spawn | Wait after they die | Seconds from the last one's death to the next group |  | delay timer",
+    "WaitForAllSpawned": "text | spawn | After a group has spawned | Starts when every robot of that group is out |  | order",
+    "WaitForAllDead": "text | spawn | After a group is dead | Starts when every robot of that group is dead |  | order",
+    "Support": "choice:1=Whole wave,Limited | spawn | Support | Keeps coming until the wave ends |  | endless",
+    "RandomSpawn": "flag | spawn | Random spawn point | Each robot picks its own spawn point | 0 | scatter mix",
+    "StartWaveWarningSound": "sound | sound | Sound at the start | Plays when this group's turn starts |  | warning",
+    "FirstSpawnWarningSound": "sound | sound | Sound at the first robot | Plays when the first one comes out |  | warning",
+    "LastSpawnWarningSound": "sound | sound | Sound at the last robot | Plays when the last one comes out |  | warning",
+    "DoneWarningSound": "sound | sound | Sound at the end | Plays when all of them are dead |  | warning",
+    "StartWaveOutput": "output | script | When its turn starts | Triggers something on the map |  | relay input fire",
+    "FirstSpawnOutput": "output | script | When the first one spawns | Triggers something on the map |  | relay input fire",
+    "LastSpawnOutput": "output | script | When the last one spawns | Triggers something on the map |  | relay input fire",
+    "DoneOutput": "output | script | When all are dead | Triggers something on the map |  | relay input fire"
+  },
+  "bot": {
+    "Template": "template | template | Template | Takes its settings from a ready robot |  | preset base",
+    "Class": "class | look | Class | Which mercenary the robot is |  | type",
+    "Name": "text | look | Name | Shown to players who aim at it |  | title",
+    "ClassIcon": "icon | look | Icon in the wave bar | The picture at the top of the screen |  | hud",
+    "Skill": "choice:Easy,Normal,Hard,Expert | senses | Skill | How well it aims and how fast it reacts | Easy | difficulty smart",
+    "Health": "number:1..60000/25 | fight | Health | How much damage it takes to kill |  | hp life",
+    "Scale": "number:0.1..5/0.05 | look | Size | 1 is a normal robot, giants are 1.75 |  | big small",
+    "WeaponRestrictions": "choice:MeleeOnly=Melee only,PrimaryOnly=Primary only,SecondaryOnly=Secondary only | weapons | Weapons it uses | Keeps it to one weapon |  | melee",
+    "BehaviorModifiers": "choice:Mobber=Hunts players,Push=Pushes on | movement | Behaviour | What it goes for |  | ai",
+    "Item": "item* | weapons | Item | A weapon or hat it carries |  | cosmetic weapon",
+    "ItemAttributes": "itemAttributes* | attributes | Changed weapon | Changes how one of its items works |  | stats",
+    "CharacterAttributes": "attributes | attributes | Robot attributes | Changes the robot itself |  | stats",
+    "MaxVisionRange": "number:0..10000/50 | senses | How far it sees | Players further away are not noticed |  | sight range",
+    "AutoJumpMin": "number:0..60/0.5 | movement | Shortest time between jumps | Seconds, for a robot that keeps jumping |  | hop",
+    "AutoJumpMax": "number:0..60/0.5 | movement | Longest time between jumps | Seconds, for a robot that keeps jumping |  | hop",
+    "Tag": "text* | movement | Tag | Lets the map steer it, such as bot_giant or nav_prefer |  | path gate",
+    "TeleportWhere": "spawnpoint* | teleport | Uses teleporters at | Spawns at an Engineer's teleporter for this spawn point |  | engineer",
+    "EventChangeAttributes": "block:events | template | Changes at an event | Other settings when the map or a task says so |  | gate revert phase"
+  },
+  "tank": {
+    "Health": "number:1..200000/500 | fight | Health | How much damage it takes to destroy |  | hp",
+    "Speed": "number:1..500/5 | movement | Speed | 75 is normal | 75 | fast slow",
+    "Name": "text | tank | Name | Other keys and the map find the tank by it | tankboss | title",
+    "Skin": "choice:0=Normal,1=Final wave | look | Look | The final wave tank is darker | 0 | paint",
+    "StartingPathTrackNode": "entity | movement | Path start | The first point of the path it drives |  | route track",
+    "OnKilledOutput": "output | script | When it is destroyed | Triggers something on the map |  | relay input fire",
+    "OnBombDroppedOutput": "output | script | When it drops the bomb | Triggers something on the map |  | relay input fire deploy"
+  },
+  "mission": {
+    "Objective": "choice:DestroySentries=Sentry buster,Sniper,Spy,Engineer | rules | What it does | The job of this support group |  | type",
+    "InitialCooldown": "number:0..300 | spawn | First wait | Seconds from the start of the wave |  | delay",
+    "CooldownTime": "number:0..300 | spawn | Wait before the next | Seconds between two groups |  | delay",
+    "Where": "spawnpoint* | spawn | Spawn point | Where they come out |  | place",
+    "BeginAtWave": "number:1..99 | rules | From wave | The first wave they come in | 1 | start",
+    "RunForThisManyWaves": "number:1..99 | rules | For this many waves | How many waves they come in | 1 | length",
+    "DesiredCount": "number:1..22 | spawn | How many at once | Alive at the same time | 1 | amount"
+  },
+  "events": {
+    "*": "block:event* | template | Event setup | The settings the robot switches to, under a name such as Default or RevertGateBotsBehavior |  | phase"
+  },
+  "event": {
+    "Skill": "choice:Easy,Normal,Hard,Expert | senses | Skill | How well it aims and how fast it reacts |  | difficulty smart",
+    "WeaponRestrictions": "choice:MeleeOnly=Melee only,PrimaryOnly=Primary only,SecondaryOnly=Secondary only | weapons | Weapons it uses | Keeps it to one weapon |  | melee",
+    "BehaviorModifiers": "choice:Mobber=Hunts players,Push=Pushes on | movement | Behaviour | What it goes for |  | ai",
+    "MaxVisionRange": "number:0..10000/50 | senses | How far it sees | Players further away are not noticed |  | sight range",
+    "Attributes": "text* | fight | Trait | A trait such as AlwaysCrit or MiniBoss |  | flag",
+    "Item": "item* | weapons | Item | A weapon or hat it carries |  | cosmetic weapon",
+    "ItemAttributes": "itemAttributes* | attributes | Changed weapon | Changes how one of its items works |  | stats",
+    "CharacterAttributes": "attributes | attributes | Robot attributes | Changes the robot itself |  | stats",
+    "Tag": "text* | movement | Tag | Lets the map steer it, such as bot_giant or nav_prefer |  | path gate"
+  },
+  "squad": {
+    "FormationSize": "number:0..1000/10 | movement | Space between robots | How far apart the squad walks |  | formation",
+    "ShouldPreserveSquad": "flag | movement | Stays together | The squad goes on when its leader dies | 0 | leader medic"
+  },
+  "randomChoice": {},
+  "mob": {
+    "Count": "number:1..100 | spawn | How many | Robots in each mob |  | amount"
+  },
+  "sentryGun": {
+    "Level": "number:1..3 | fight | Level | 1, 2 or 3 | 1 | upgrade"
+  }
+}

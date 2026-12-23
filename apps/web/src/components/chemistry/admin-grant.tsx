@@ -142,7 +142,7 @@ export function AdminGrant({ me }: { me: { steamId: string } }) {
 					value={reason}
 				/>
 			</div>
-			<Button disabled={grant.isPending} type="submit">
+			<Button busy={grant.isPending} type="submit">
 				Grant
 			</Button>
 			<ConfirmDialog

@@ -8,42 +8,41 @@ import {
 } from "@hype/ui/components/tabs";
 import { useState } from "react";
 
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import {
+	SUPPLY_ADMIN_PAGES,
+	type SupplyAdminTab,
+} from "@/config/admin-tab-pages";
+import { usePageTab } from "@/hooks/use-page-tab";
 
 import { OffersTable } from "./offers-table";
 import { type OrdersOfferFilter, OrdersQueue } from "./orders-queue";
 import { RotationTab } from "./rotation/rotation-tab";
-import { ORDER_DEFAULTS } from "./supply-list-filters";
 
-const TABS = ["offers", "orders", "rotation"] as const;
-type Tab = (typeof TABS)[number];
-/** The tab, and the queue status that "Buyers" resets. Module constant. */
-const TAB_DEFAULTS = { status: ORDER_DEFAULTS.status, tab: "offers" };
-
-const tabOf = (value: string): Tab =>
-	(TABS as readonly string[]).includes(value) ? (value as Tab) : "offers";
+const TABS = Object.keys(SUPPLY_ADMIN_PAGES) as SupplyAdminTab[];
 
 /**
- * /admin/supply: the offers Titan sells, the orders players placed and the
- * daily rotation. "Buyers" on an offer opens the order queue on that offer,
- * every status. The tab is kept in the address bar.
+ * /admin/supply and its tabs: the offers Titan sells, the orders players
+ * placed and the daily rotation. "Buyers" on an offer opens the order queue
+ * on that offer, every status.
  */
 export function SupplyAdmin({ isRoot }: { isRoot: boolean }) {
-	const [{ tab }, set] = useUrlFilters(TAB_DEFAULTS);
+	const [tab, select] = usePageTab(SUPPLY_ADMIN_PAGES, "offers", "Admin");
 	const [buyersOf, setBuyersOf] = useState<OrdersOfferFilter | null>(null);
 	const showBuyers = (offer: OrdersOfferFilter) => {
 		setBuyersOf({ id: offer.id, title: offer.title });
-		set({ status: "all", tab: "orders" });
+		select("orders", { status: "all" });
 	};
 	return (
 		<Tabs
-			onValueChange={(value) => set({ tab: String(value) })}
-			value={tabOf(tab)}
+			onValueChange={(value) => select(value as SupplyAdminTab)}
+			value={tab}
 		>
 			<TabsList>
-				<TabsTrigger value="offers">Offers</TabsTrigger>
-				<TabsTrigger value="orders">Order queue</TabsTrigger>
-				<TabsTrigger value="rotation">Daily rotation</TabsTrigger>
+				{TABS.map((key) => (
+					<TabsTrigger key={key} value={key}>
+						{SUPPLY_ADMIN_PAGES[key].label}
+					</TabsTrigger>
+				))}
 			</TabsList>
 			<TabsContent className="pt-4" value="offers">
 				<OffersTable isRoot={isRoot} onBuyers={showBuyers} />

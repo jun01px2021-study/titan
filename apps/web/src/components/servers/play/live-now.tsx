@@ -2,15 +2,17 @@
 
 import type { Legend } from "@hype/contracts/legends-hunt";
 import { fullNumber } from "@hype/contracts/number-format";
+import type {
+	PlayLive,
+	PlayLiveGoal,
+	PlayLiveMe,
+	PlayLiveNext,
+	PlayLiveRaid,
+} from "@hype/contracts/play-live";
 import {
 	PLAY_LIVE_ME_PATH,
 	PLAY_LIVE_PATH,
-	type PlayLive,
-	type PlayLiveGoal,
-	type PlayLiveMe,
-	type PlayLiveNext,
-	type PlayLiveRaid,
-} from "@hype/contracts/play-live";
+} from "@hype/contracts/play-live-paths";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -31,7 +33,7 @@ import { livePoll } from "@/lib/query-policy";
 
 import { announceJoin } from "../announce-join";
 import { bestRow, type Row } from "../browser-model";
-import { mapCover, mapPicture } from "../map-pictures";
+import { coverOf } from "../modes";
 import { serverName } from "../utils";
 import {
 	legendJoinRow,
@@ -248,8 +250,8 @@ function RaidCard({
 	thumbnails: ReadonlyMap<string, string>;
 }) {
 	const best = bestRow(rows);
-	const map = best?.server.state?.map ?? rows[0]?.server.state?.map;
-	const thumb = mapCover(thumbnails, map) ?? mapPicture(map);
+	const shown = best ?? rows[0];
+	const thumb = shown ? coverOf(shown.server, thumbnails) : null;
 	const servers = rows.length > 0 ? rows.length : raid.servers;
 	const bonus = `${raid.multiplier}X gems and XP`;
 	const meta = metaLine([

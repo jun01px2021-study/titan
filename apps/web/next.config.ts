@@ -59,20 +59,24 @@ const nextConfig: NextConfig = {
 				],
 				source: "/badges-3d/:path*",
 			},
-			// Country flags, the landing art (the join MOTD's hero, #1262) and the
-			// group photo (#1471): kept a day, then refreshed in the background,
-			// instead of a revalidation on every page load and every join.
-			...["/art/thanks/:path*", "/flags/:path*", "/landing/:path*"].map(
-				(source) => ({
-					headers: [
-						{
-							key: "Cache-Control",
-							value: "public, max-age=86400, stale-while-revalidate=604800",
-						},
-					],
-					source,
-				})
-			),
+			// Country flags, the landing art (the join MOTD's hero, #1262), the
+			// group photo (#1471) and the profile themes (#1616): kept a day, then
+			// refreshed in the background, instead of a revalidation on every page
+			// load and every join.
+			...[
+				"/art/thanks/:path*",
+				"/flags/:path*",
+				"/landing/:path*",
+				"/themes/:path*",
+			].map((source) => ({
+				headers: [
+					{
+						key: "Cache-Control",
+						value: "public, max-age=86400, stale-while-revalidate=604800",
+					},
+				],
+				source,
+			})),
 		]);
 	},
 	...(standalone
@@ -129,7 +133,7 @@ const nextConfig: NextConfig = {
 				permanent: true,
 				source: "/trade",
 			},
-			// Old /contracts?kind=... and ?view=pool links to their tab (#62).
+			// Old /contracts?kind=... links of the market's kinds (#62).
 			...CONTRACTS_QUERY_REDIRECTS.map((redirect) => ({
 				...redirect,
 				permanent: true,

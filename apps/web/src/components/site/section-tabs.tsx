@@ -1,0 +1,51 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
+import { isNavVisible } from "@/config/nav-rules";
+import {
+	isSectionPage,
+	type NavSection,
+	sectionAt,
+} from "@/config/section-tabs";
+import { useFlags } from "@/hooks/use-flags";
+import { useMe } from "@/hooks/use-me";
+import { viewerOf } from "@/lib/staff-role";
+
+import { SubNav } from "./sub-nav";
+
+function Tabs({
+	pathname,
+	section,
+}: {
+	pathname: string;
+	section: NavSection;
+}) {
+	const viewer = viewerOf(useMe().data);
+	const flags = useFlags();
+	const items = section.pages
+		.filter(
+			(page) =>
+				isNavVisible(page, viewer, flags) || isSectionPage(page, pathname)
+		)
+		.map((page) => ({
+			active: isSectionPage(page, pathname),
+			href: page.href,
+			title: page.title,
+		}));
+	return items.length > 1 ? (
+		<SubNav items={items} label={`${section.title} pages`} />
+	) : null;
+}
+
+/**
+ * The tabs of the Trade Outpost, the Inventory, the Bank and the Shop: the
+ * same pages in the same order as in the sidebar (config/section-tabs.ts,
+ * #1635). `PageHeader` puts them over its title, so a page that moves to
+ * another section in the sidebar moves here too.
+ */
+export function SectionTabs() {
+	const pathname = usePathname();
+	const section = sectionAt(pathname);
+	return section ? <Tabs pathname={pathname} section={section} /> : null;
+}

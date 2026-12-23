@@ -4,7 +4,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
-import type { PreviewItem } from "@/components/items/preview/preview-data";
+import type { ShownItem } from "@/components/items/preview/preview-data";
 
 import { isGemPriced, percentLabel, stateInfo } from "./items-format";
 
@@ -26,7 +26,7 @@ export function ItemThumb({
 	className?: string;
 	size?: number;
 	/** The item preview card it opens (see ItemImg); false for none. */
-	preview?: PreviewItem | false;
+	preview: ShownItem | false;
 }) {
 	return (
 		<span

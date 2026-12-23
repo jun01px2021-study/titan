@@ -7,7 +7,7 @@ import { useConnection } from "../lib/connection";
 import { useFavorites } from "../lib/favorites";
 import { formatNumber } from "../lib/format";
 import { fillOf, topServers } from "../lib/home";
-import { serverArt, stockArt } from "../lib/map-art";
+import { modeArt, serverArt } from "../lib/map-art";
 import type { PingValue } from "../lib/pings";
 import { useServerPings } from "../lib/pings";
 import { useCommand, useServers } from "../lib/queries";
@@ -34,12 +34,12 @@ const placeOf = (server: Server) => {
 
 /**
  * The map's picture. One that does not load (offline, or taken down) gives
- * way to the stock picture that ships with the launcher.
+ * way to its mode's cover, which ships with the launcher.
  */
 function MapArt({ server }: { server: Server }) {
 	const [broken, setBroken] = useState<string | null>(null);
 	const first = serverArt(server);
-	const art = first === broken ? stockArt(server) : first;
+	const art = first === broken ? modeArt(server) : first;
 	return art ? (
 		<Picture
 			alt=""

@@ -15,6 +15,7 @@ import {
 	SITE_FLAIR_IDS,
 	SITE_ITEM_KINDS,
 	SITE_ITEM_TYPE,
+	SITE_THEME_TYPE,
 	SITE_WARDROBE_IDS,
 	type SiteItemRef,
 	siteFlairImage,
@@ -64,6 +65,9 @@ describe("site items", () => {
 		expect(siteItemLegacyId({ id: "hat-santa-2026", source: "flair" })).toBe(
 			4300 + SITE_FLAIR_IDS.indexOf("name-mono") + 1
 		);
+		expect(siteItemLegacyId({ id: "theme-badlands", source: "flair" })).toBe(
+			4357
+		);
 		expect(SITE_FLAIR_IDS.length).toBeLessThan(200);
 	});
 	test("an earned or unknown item has none", () => {
@@ -87,5 +91,6 @@ describe("site items", () => {
 	});
 	test("are a category of the shop", () => {
 		expect(SHOP_CATEGORIES).toContain(SITE_ITEM_TYPE);
+		expect(SHOP_CATEGORIES).toContain(SITE_THEME_TYPE);
 	});
 });

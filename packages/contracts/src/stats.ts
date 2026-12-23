@@ -105,6 +105,12 @@ export interface BountyTargetRow {
 	bounties: number;
 	/** ISO time of the newest open bounty. */
 	lastPlacedAt: string;
+	/**
+	 * Their head in the class and cosmetics they last wore on a server (#52):
+	 * the bare class head when they keep their look to themselves, null when no
+	 * server has seen them yet.
+	 */
+	look: HeadLook | null;
 	player: PlayerRef;
 	rank: number;
 	/** Credits (cents) their killer collects. */

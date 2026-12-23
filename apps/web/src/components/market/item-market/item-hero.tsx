@@ -1,6 +1,7 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { tagPaint } from "@hype/contracts/name-tags";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { TagIcon } from "lucide-react";
 import type { Route } from "next";
@@ -116,6 +117,7 @@ export function ItemHero({
 						) : null}
 						{sellNow && onSellNow ? (
 							<ConfirmButton
+								busy={pending}
 								className="max-sm:flex-1"
 								confirmLabel="Sell now"
 								description={
@@ -127,7 +129,6 @@ export function ItemHero({
 										added to your balance right away. {feeWords}.
 									</>
 								}
-								disabled={pending}
 								onConfirm={onSellNow}
 								size="default"
 								title={`Sell your ${name} for ${formatCredits(sellNow)}?`}
@@ -181,6 +182,7 @@ export function ItemHero({
 					<ItemImg
 						alt={plainText(item.name)}
 						className="p-1.5"
+						color={tagPaint(item)}
 						effect={{ fn: item.effect, type: item.type }}
 						image={item.image}
 						preview={false}
@@ -190,7 +192,7 @@ export function ItemHero({
 					/>
 				</div>
 			}
-			title={<ColouredText text={item.name} />}
+			title={<ColouredText text={shownName(item)} />}
 		>
 			{item.description ? (
 				<p

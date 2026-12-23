@@ -91,7 +91,7 @@ export function EmotesBody({
 	const star = (emote: EmoteItem) => (
 		<Button
 			aria-label={emote.isFavourite ? "Unfavourite" : "Favourite"}
-			disabled={favourite.isPending}
+			busy={favourite.isPending}
 			onClick={() => favourite.mutate({ id: emote.id, on: !emote.isFavourite })}
 			size="icon-xs"
 			variant="ghost"

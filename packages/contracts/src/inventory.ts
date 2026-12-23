@@ -3,13 +3,17 @@
 // the types from here (never from apps/server).
 import type { BountyHead } from "./bounty-head";
 import type { ItemWrapView } from "./gift-wrap";
+import type { ItemDetails } from "./item-details";
 import type { ItemGiftView } from "./item-origin";
 import type { ItemPaintView } from "./item-paint";
 import type { ItemLevelRange } from "./item-schema";
 import type { PageResult } from "./pagination";
 import type { UnusualEffectView } from "./unusual-effects";
+import type { WeaponWear } from "./weapon-wear";
 
 export interface ItemDef {
+	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
+	colouredName?: string;
 	description: string;
 	function: string;
 	image: string;
@@ -37,7 +41,7 @@ export interface InventoryRow extends ItemDef {
 	 * Only on single copies (copies mode, inspect); grouped rows leave it out.
 	 */
 	gift?: ItemGiftView | null;
-	/** Whose head a Bounty Head copy is (#52); single copies only. */
+	/** Whose head a Bounty Head copy is (#52); of the first copy when grouped. */
 	head?: BountyHead | null;
 	id: string;
 	/** This copy's level, rolled by the server at grant (null: no level). */
@@ -61,6 +65,11 @@ export interface InventoryRow extends ItemDef {
 	unseen?: boolean;
 	/** The effect of an Unusual title (#1449); single copies only. */
 	unusual?: UnusualEffectView | null;
+	/**
+	 * How worn a weapon kept from an MvM robot or giant is (#1599); single
+	 * copies only. Null or absent on every item that never wears.
+	 */
+	wear?: WeaponWear | null;
 	/** Set when this copy is a Gift Wrap present (#1351); single copies only. */
 	wrap?: ItemWrapView | null;
 }
@@ -128,6 +137,8 @@ export interface InspectResult {
 		sellable: boolean;
 		sellPrice: number;
 	} | null;
+	/** What can be done with this copy and what it is (#1651); null for a wrapped present. */
+	details?: ItemDetails | null;
 	item: InventoryRow;
 	owner: InventoryOwner;
 	/** The same as `item.serial`. */

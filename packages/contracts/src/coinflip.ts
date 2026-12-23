@@ -55,6 +55,8 @@ export const itemViewSchema = z.object({
 	description: z.string(),
 	id: z.string(),
 	image: z.string(),
+	/** The item itself (`id` is the staked copy), for its preview card. */
+	itemId: z.string().optional(),
 	name: z.string(),
 	/** Cents. */
 	price: z.number(),

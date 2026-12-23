@@ -4,7 +4,7 @@
 // divider in place of " : ", and join, team and leave messages with the name
 // in its own colour inside the item's colour. Only the viewer is in the box:
 // no made-up players. Pure (no React), tested in chat-lines.test.ts.
-import { firstColour } from "@hype/contracts/colour-codes";
+import { firstColour, shownName } from "@hype/contracts/colour-codes";
 import { starTag } from "@hype/contracts/item-effects";
 import type { ItemPaint } from "@hype/contracts/item-paint";
 import {
@@ -45,6 +45,8 @@ const EFFECT_CHAT_TYPES = new Set([
 ]);
 
 export interface ChatItem {
+	/** `name` with its colour codes, when it has any (#1534). */
+	colouredName?: string;
 	function?: string | null;
 	name: string;
 	/** The paint on this copy of a name tag (#1357). */
@@ -72,7 +74,12 @@ const run = (color: string, text: string): ChatRun => ({ color, text });
 /** The words of a name tag, in its own colours, or in the copy's paint. */
 function tagRuns(item: ChatItem): ChatRun[] {
 	const spec = item.paint?.spec ?? (item.function ?? "").trim();
-	const tag = tagFromItem({ function: spec, name: item.name });
+	const tag = tagFromItem({
+		// Paint covers the tag's own colours.
+		colouredName: item.paint ? undefined : item.colouredName,
+		function: spec,
+		name: item.name,
+	});
 	if (!tag.text) {
 		return [];
 	}
@@ -98,7 +105,7 @@ export function isChatItem(item: ChatItem): boolean {
 		const coloured =
 			HEX6.test(fn) ||
 			parseTitleGradient(item.paint?.spec ?? fn) !== null ||
-			firstColour(item.name) !== "";
+			firstColour(shownName(item)) !== "";
 		return coloured && tagRuns(item).length > 0;
 	}
 	return EFFECT_CHAT_TYPES.has(type) && effectItemOf({ fn, type }) !== null;

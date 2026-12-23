@@ -57,6 +57,8 @@ export interface HeartbeatInput {
 	map: string;
 	mission: string;
 	playerList: {
+		/** AFK right now (#200); older plugins omit it. */
+		afk?: boolean;
 		class: number;
 		name?: string;
 		score?: number;
@@ -66,6 +68,8 @@ export interface HeartbeatInput {
 	}[];
 	players: number;
 	pluginVersion: string;
+	/** Last free slots kept for Titan+ and staff (#1479); older plugins omit it. */
+	reserved?: number;
 	slots: number;
 	smVersion: string;
 	status: string;

@@ -180,7 +180,7 @@ export function ThreadSheet({
 					<>
 						{threadActions(shown).map((action) => (
 							<Button
-								disabled={busy}
+								busy={busy}
 								key={action}
 								onClick={() => onAction(shown, action)}
 								variant={action === "remove" ? "destructive" : "secondary"}
@@ -226,7 +226,7 @@ export function ThreadSheet({
 						<Link
 							className="font-medium text-brand-text underline-offset-4 hover:underline"
 							href={
-								`/admin/forum?view=replies&state=all&thread=${shown.id}` as Route
+								`/admin/forum/replies?state=all&thread=${shown.id}` as Route
 							}
 						>
 							See its replies

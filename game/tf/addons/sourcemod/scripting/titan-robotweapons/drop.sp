@@ -65,7 +65,8 @@ public void Drop_OnMissionEnd(Event event, const char[] name, bool dontBroadcast
 public Action Drop_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int victim = GetClientOfUserId(event.GetInt("userid"));
-	if (victim == 0 || !RobotWeapons_Active() || (event.GetInt("death_flags") & 32) || GetClientTeam(victim) != 3)
+	if (victim == 0 || !RobotWeapons_Active() || (event.GetInt("death_flags") & 32) || GetClientTeam(victim) != 3
+		|| Titan_IsForcedRobot(victim)) // staff brought it in or changed it (#1639)
 	{
 		return Plugin_Continue;
 	}
@@ -317,6 +318,19 @@ int Drop_Best(int client)
 		}
 	}
 	return best;
+}
+
+/** The weapon with this record (copies.sp) lies on the ground. */
+bool Drop_HasCopy(int serial)
+{
+	for (int i = 0; i < ROBOTWEAPON_DROPS_MAX; i++)
+	{
+		if (serial != 0 && s_Drops[i].active && s_Drops[i].item.copy == serial)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 /** Drop `i` leaves the ground: the weapon moves into `item`, `origin` is where it lay (Drop_PutBack). */

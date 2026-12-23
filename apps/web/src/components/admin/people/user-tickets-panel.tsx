@@ -123,10 +123,9 @@ function AdjustDialog({
 							Cancel
 						</Button>
 						<Button
+							busy={adjust.isPending}
 							disabled={
-								adjust.isPending ||
-								!Number.parseInt(amount, 10) ||
-								reason.trim().length < 3
+								!Number.parseInt(amount, 10) || reason.trim().length < 3
 							}
 							type="submit"
 						>

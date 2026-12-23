@@ -10,41 +10,45 @@ import {
 	useState,
 } from "react";
 
+import { MARKET_SECTIONS, marketSectionOf } from "@/config/market-sections";
+import { usePageTitle } from "@/hooks/use-page-title";
+
 import {
 	type MarketView,
-	marketViewQuery,
+	marketViewHref,
 	parseMarketView,
 	searchToParams,
 } from "./filters";
 
-const LEADING_QUESTION = /^\?/;
-
 /**
  * Take over what the address bar says when this view did not write it: Back
- * and Forward, a link to `/market?...` while the page is open, and a page
- * restored from history with the props of an older address.
+ * and Forward, a link to a section of the Market while the page is open, and
+ * a page restored from history with the props of an older address.
  */
 function adoptAddress(
 	pathname: string,
 	written: RefObject<string | null>,
 	setView: Dispatch<SetStateAction<MarketView>>
 ) {
-	if (window.location.pathname !== pathname) {
+	const section = marketSectionOf(pathname);
+	if (!section || window.location.pathname !== pathname) {
 		return;
 	}
-	const here = window.location.search.replace(LEADING_QUESTION, "");
+	const { search } = window.location;
+	const here = `${pathname}${search}`;
 	if (here === written.current) {
 		return;
 	}
 	written.current = here;
-	const next = parseMarketView(searchToParams(here));
+	const next = parseMarketView(searchToParams(search), section);
 	setView((prev) =>
-		marketViewQuery(prev) === marketViewQuery(next) ? prev : next
+		marketViewHref(prev) === marketViewHref(next) ? prev : next
 	);
 }
 
 /**
- * The market page's tab, filters and sell deep link, kept in the page link.
+ * The market page's section, filters and sell deep link, kept in the page's
+ * address: the section is the path (config/market-sections.ts).
  *
  * The server page parses the link once (`initial`) for the first HTML. From
  * then on a change is written with the History API, with no server round
@@ -56,9 +60,10 @@ function adoptAddress(
 export function useMarketView(initial: MarketView) {
 	const pathname = usePathname();
 	const [view, setView] = useState(initial);
-	/** The query string this view last wrote or adopted. */
+	/** The address this view last wrote or adopted. */
 	const written = useRef<string | null>(null);
 	const latest = useRef(view);
+	usePageTitle(MARKET_SECTIONS[view.tab].title);
 
 	useEffect(() => {
 		latest.current = view;
@@ -83,12 +88,11 @@ export function useMarketView(initial: MarketView) {
 		const next = change(latest.current);
 		latest.current = next;
 		setView(next);
-		const qs = marketViewQuery(next);
-		if (qs === written.current) {
+		const url = marketViewHref(next);
+		if (url === written.current) {
 			return;
 		}
-		written.current = qs;
-		const url = `${pathname}${qs ? `?${qs}` : ""}`;
+		written.current = url;
 		if (mode === "push") {
 			window.history.pushState(null, "", url);
 		} else {

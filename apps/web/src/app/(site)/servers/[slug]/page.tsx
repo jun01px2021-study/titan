@@ -52,10 +52,16 @@ export async function generateMetadata({
 		});
 	}
 	const place = regionPlace(slug);
-	return { title: place ? `Servers in ${place}` : "Servers by game version" };
+	return pageMetadata({
+		description: place
+			? `The Titan Team Fortress 2 servers in ${place}: live player counts, maps and your ping to each one. Pick a playlist and press PLAY to join the best.`
+			: "The Titan Team Fortress 2 servers by game version, with live player counts and maps.",
+		path: `/servers/${slug}`,
+		title: place ? `Servers in ${place}` : "Servers by game version",
+	});
 }
 
-/** /servers/<region> (legacy region filter) or /servers/<serverId> (detail). */
+/** /servers/<region> (the servers of one region) or /servers/<serverId> (detail). */
 export default async function Page({
 	params,
 	searchParams,

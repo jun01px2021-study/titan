@@ -18,7 +18,7 @@ bool SideQuestWager_Setup()
 }
 
 /** The killer swung their melee weapon (melee damage has the player as inflictor). */
-static bool SideQuestWager_IsMelee(int attacker, int inflictor)
+bool SideQuestWager_IsMelee(int attacker, int inflictor)
 {
 	if (inflictor != attacker || !IsPlayerAlive(attacker))
 	{

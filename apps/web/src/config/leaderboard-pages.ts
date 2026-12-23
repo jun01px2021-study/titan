@@ -1,9 +1,28 @@
+import {
+	ActivityIcon,
+	CalendarRangeIcon,
+	CastleIcon,
+	ClockIcon,
+	CrosshairIcon,
+	FlagIcon,
+	Gamepad2Icon,
+	GemIcon,
+	HeartIcon,
+	RocketIcon,
+	TagsIcon,
+	TimerIcon,
+	TrophyIcon,
+} from "lucide-react";
+
 import type { NavChild } from "./nav-types";
 
 export interface LeaderboardPage extends NavChild {
 	/** It has no region or country scope: its tab drops the chosen one. */
 	plain?: true;
 }
+
+/** The Couples board: linked from weddings, profiles and the feed too. */
+export const COUPLES_HREF = "/leaderboards/couples";
 
 /**
  * The leaderboards, in order (#1334): the one list behind the rows under
@@ -12,45 +31,65 @@ export interface LeaderboardPage extends NavChild {
  * in one of them.
  */
 export const LEADERBOARD_PAGES: readonly LeaderboardPage[] = [
-	{ href: "/leaderboards", title: "Overall" },
+	{ href: "/leaderboards", icon: TrophyIcon, title: "Overall" },
 	{
 		href: "/leaderboards/seasons",
+		icon: CalendarRangeIcon,
 		keywords: ["season", "season xp", "season level"],
 		title: "Seasons",
 	},
-	{ href: "/leaderboards/activity", title: "Activity" },
+	{ href: "/leaderboards/activity", icon: ActivityIcon, title: "Activity" },
 	{
 		href: "/leaderboards/playtime",
+		icon: ClockIcon,
 		keywords: ["playtime", "hours"],
 		plain: true,
 		title: "Time played",
 	},
-	{ href: "/leaderboards/arcade", title: "Arcade" },
-	{ href: "/leaderboards/bounties", plain: true, title: "Bounties" },
-	{ href: "/leaderboards/countries", plain: true, title: "Countries" },
-	{ href: "/leaderboards/dodgeball", title: "Dodgeball League" },
+	{ href: "/leaderboards/arcade", icon: Gamepad2Icon, title: "Arcade" },
+	{
+		href: "/leaderboards/bounties",
+		icon: CrosshairIcon,
+		plain: true,
+		title: "Bounties",
+	},
+	{
+		href: "/leaderboards/countries",
+		icon: FlagIcon,
+		plain: true,
+		title: "Countries",
+	},
+	{
+		href: "/leaderboards/dodgeball",
+		icon: RocketIcon,
+		title: "Dodgeball League",
+	},
 	{
 		href: "/leaderboards/missions",
+		icon: TimerIcon,
 		keywords: ["mvm", "machine attacks", "mission times", "fastest teams"],
 		plain: true,
 		title: "Mission times",
 	},
 	{
 		href: "/leaderboards/titles",
+		icon: TagsIcon,
 		keywords: ["titles leaderboard", "most titles"],
 		plain: true,
 		title: "Most titles",
 	},
 	{
 		href: "/leaderboards/richest",
+		icon: GemIcon,
 		keywords: ["credits", "gems", "wealth"],
 		plain: true,
 		title: "Richest",
 	},
-	{ href: "/guilds", plain: true, title: "Guilds" },
-	// A tab of the Overall page (the old /couples page redirects there).
+	{ href: "/guilds", icon: CastleIcon, plain: true, title: "Guilds" },
 	{
-		href: "/leaderboards?tab=couples",
+		href: COUPLES_HREF,
+		icon: HeartIcon,
+		id: "leaderboards.couples",
 		keywords: ["couples", "weddings", "marriage"],
 		plain: true,
 		title: "Couples",

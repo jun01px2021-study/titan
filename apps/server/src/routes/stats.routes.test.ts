@@ -16,6 +16,7 @@ process.env.JOBS_ENABLED = "false";
 
 const {
 	GameBountyModel,
+	GamePlayerLookModel,
 	mongoose,
 	ProfileModel,
 	StatisticsSnapshotModel,
@@ -185,7 +186,8 @@ describe("reads", () => {
 		const h = "76561198200009003";
 		const placer = "76561198200009009";
 		await ProfileModel.create({
-			name: "Wanted A",
+			// A chat colour code in a Steam name is not part of the name.
+			name: "<#ef8141>Wanted A",
 			steamId: a,
 			userId: new mongoose.Types.ObjectId(),
 		});
@@ -229,6 +231,15 @@ describe("reads", () => {
 			{ ...claimed(200, b, later), head },
 			claimed(100, a, t0),
 		]);
+		await GamePlayerLookModel.create([
+			{
+				looks: {
+					scout: { at: t0, items: [{ def: 30_309 }], team: "red" },
+					spy: { at: later, items: [{ def: 378 }], team: "blu" },
+				},
+				steamId: a,
+			},
+		]);
 		const res = await call("GET", "/api/stats/leaderboards/bounties");
 		expect(res.status).toBe(200);
 		expect(res.headers.get("cache-control")).toContain("public");
@@ -241,6 +252,13 @@ describe("reads", () => {
 		]);
 		expect(body.wanted[0]?.player.name).toBe("Wanted A");
 		expect(body.wanted[0]?.lastPlacedAt).toBe(later.toISOString());
+		// The class last worn; a player no server has seen has no head.
+		expect(body.wanted[0]?.look).toMatchObject({
+			class: "spy",
+			items: [{ def: 378, paint: null }],
+			team: "blu",
+		});
+		expect(body.wanted[1]?.look).toBeNull();
 		// No profile: the card falls back to the SteamID.
 		expect(body.wanted[1]?.player.name).toBe(b);
 		expect(body.hunters).toEqual([

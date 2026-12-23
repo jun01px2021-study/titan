@@ -69,7 +69,7 @@ export function FixedPriceForm({
 				{form.error("listing-price")}
 			</div>
 			<DialogFooter className="sm:col-span-2">
-				<Button disabled={pending} type="submit">
+				<Button busy={pending} type="submit">
 					{pending ? "Listing…" : "List item"}
 				</Button>
 			</DialogFooter>

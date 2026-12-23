@@ -110,7 +110,7 @@ function OfferActions({
 					destructive
 					onConfirm={onEnd}
 					title={`End ${offer.title} now?`}
-					trigger={<Button disabled={busy} size="sm" variant="destructive" />}
+					trigger={<Button busy={busy} size="sm" variant="destructive" />}
 				>
 					End now
 				</ReasonDialog>

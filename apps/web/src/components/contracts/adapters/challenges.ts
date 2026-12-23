@@ -48,10 +48,13 @@ function rewardLines(rewards: RewardView[]): ContractRewardLine[] {
 		seen.add(key);
 		lines.push({
 			amount: r.type === "Display" ? 1 : Math.max(1, r.quantity),
+			description: r.description,
+			image: r.image,
 			itemId: r.itemId,
 			kind: "item",
 			label: r.name,
 			quality: r.quality || null,
+			type: r.type,
 		});
 	}
 	return lines;

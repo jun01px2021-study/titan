@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 import {
 	clamp,
 	clampSteps,
@@ -9,12 +9,14 @@ import {
 	FRAME_MS,
 	inkWidth,
 	METRICS,
+	type Metrics,
 	makeDots,
 	nextStep,
 	type StepSize,
 	settleFrame,
 	startMove,
 	trackWidth,
+	type Wake,
 	type Wave,
 	wakeOf,
 	waveAlive,
@@ -55,6 +57,30 @@ const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-current";
 
 export type StepChangeReason = "auto" | "hand";
 
+/** Where one dot and its ink are at `time`, as styles. */
+function dotStyles(
+	dot: Dot,
+	i: number,
+	now: { at: number; m: Metrics; wk: Wake },
+	wave: Wave | null,
+	time: number
+) {
+	const width = Math.max(0, dot.r.x - dot.l.x);
+	const lift = waveScale(wave, now.wk, i, time);
+	return {
+		dot: {
+			transform: `translateX(${dot.l.x.toFixed(2)}px) scaleY(${lift.toFixed(3)})`,
+			width: `${width.toFixed(2)}px`,
+		},
+		ink: {
+			// The dot of ink fades in over the first few per cent, or a step
+			// that only just started looks like one done.
+			opacity: String(i === now.at ? Math.min(1, dot.ink * 14) : 1),
+			width: `${inkWidth(now.m, width, dot.ink).toFixed(2)}px`,
+		},
+	} satisfies Record<string, CSSProperties>;
+}
+
 export function StepPlayer({
 	className,
 	hold = false,
@@ -93,8 +119,8 @@ export function StepPlayer({
 	/** How far back the ripple runs, 0..100. */
 	wake?: number;
 }) {
-	// Drawn from refs the frame loop moves, once per frame: the React Compiler
-	// must not memoise this render, or the dots would stand still.
+	// Drawn from refs the frame loop moves: the React Compiler must not memoise
+	// this render, or it would put the dots back where they were.
 	"use no memo";
 	const count = clampSteps(steps);
 	const at = clamp(Math.round(step), 0, count - 1);
@@ -102,8 +128,8 @@ export function StepPlayer({
 	const m = METRICS[size];
 	const wk = wakeOf(clamp(wake, 0, 100) / 100);
 
-	// Bumped each frame something moves; nothing reads it.
-	const [, setTick] = useState(0);
+	/** The row of dots: the frame loop moves them here, not through React. */
+	const row = useRef<HTMLDivElement>(null);
 	const progress = useRef(0);
 	const dots = useRef<Dot[]>([]);
 	const frame = useRef<number>(0);
@@ -150,7 +176,9 @@ export function StepPlayer({
 	/*
 	 * The one loop. It runs while anything is moving or the step is filling
 	 * and stops itself when neither is true, so a paused player costs nothing.
-	 * Everything in it reads refs, so it is started once per wake.
+	 * Everything in it reads refs, so it is started once per wake. It styles
+	 * the dots itself: a React render per frame kept the slower parts of the
+	 * page (the feed, on a phone) from ever finishing theirs (#1567).
 	 */
 	const run = useRef(() => {
 		if (frame.current) {
@@ -174,6 +202,17 @@ export function StepPlayer({
 				}
 			}
 			return true;
+		};
+		const paint = (now: typeof live.current, time: number) => {
+			for (const [i, dot] of dots.current.entries()) {
+				const button = row.current?.children[i];
+				const ink = button?.firstElementChild;
+				if (button instanceof HTMLElement && ink instanceof HTMLElement) {
+					const styles = dotStyles(dot, i, now, wave.current, time);
+					Object.assign(button.style, styles.dot);
+					Object.assign(ink.style, styles.ink);
+				}
+			}
 		};
 		let previous = 0;
 		const tick = (time: number) => {
@@ -203,7 +242,7 @@ export function StepPlayer({
 				wave.current = null;
 			}
 
-			setTick((value) => value + 1);
+			paint(now, time);
 			frame.current = busy ? requestAnimationFrame(tick) : 0;
 		};
 		frame.current = requestAnimationFrame(tick);
@@ -282,11 +321,17 @@ export function StepPlayer({
 			>
 				<div
 					className="relative flex-none"
+					ref={row}
 					style={{ height: m.dot, width: trackWidth(m, count) }}
 				>
 					{dots.current.map((dot, i) => {
-						const width = Math.max(0, dot.r.x - dot.l.x);
-						const lift = waveScale(wave.current, wk, i, paintedAt);
+						const styles = dotStyles(
+							dot,
+							i,
+							live.current,
+							wave.current,
+							paintedAt
+						);
 						return (
 							<button
 								aria-current={i === at ? "true" : undefined}
@@ -302,22 +347,12 @@ export function StepPlayer({
 										onStepChange(i, "hand");
 									}
 								}}
-								style={{
-									background: EMPTY,
-									transform: `translateX(${dot.l.x.toFixed(2)}px) scaleY(${lift.toFixed(3)})`,
-									width,
-								}}
+								style={{ background: EMPTY, ...styles.dot }}
 								type="button"
 							>
 								<span
 									className="absolute top-0 left-0 block h-full rounded-full"
-									style={{
-										background: INK,
-										// The dot of ink fades in over the first few per cent,
-										// or a step that only just started looks like one done.
-										opacity: i === at ? Math.min(1, dot.ink * 14) : 1,
-										width: inkWidth(m, width, dot.ink),
-									}}
+									style={{ background: INK, ...styles.ink }}
 								/>
 							</button>
 						);

@@ -67,6 +67,7 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 			SideQuestZone_Count(owners, enemies);
 			g_flSqProgress = SideQuest_DefendStep(g_flSqProgress, owners, enemies, SQ_DEFEND_DRAIN, SQ_DEFEND_IDLE_DRAIN, SQ_TICK);
 			SideQuestZone_Ring(enemies > 0);
+			SideQuestPoint_Tick(enemies > 0 ? SideQuest_Enemy(g_iSqTeam) : 0, enemies > 0 && owners > 0);
 			FormatEx(status, maxlen, "Spot %d%%%s", RoundToCeil(g_flSqProgress), owners == 0 && enemies > 0 ? ", under attack" : "");
 			if (g_flSqProgress <= 0.0)
 			{
@@ -96,6 +97,7 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 			int alive;
 			SideQuestExtract_Count(inside, alive);
 			SideQuestZone_Ring(false);
+			SideQuestPoint_Tick(inside > 0 ? g_iSqTeam : 0, false);
 			g_flSqProgress = float(inside);
 			g_flSqGoal = float(alive);
 			FormatEx(status, maxlen, "%d/%d at the extraction point", inside, alive);
@@ -128,25 +130,7 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		}
 		case SQ_KIND_GIANT:
 		{
-			int giant = g_iSqTarget;
-			if (giant <= 0 || !IsClientInGame(giant))
-			{
-				strcopy(why, whyLen, "the giant left the game");
-				return -1;
-			}
-			if (!IsPlayerAlive(giant))
-			{
-				return 1;
-			}
-			GetClientAbsOrigin(giant, at);
-			float hatch = SideQuestMvM_HatchDistance(at);
-			FormatEx(status, maxlen, "Giant %s %d/%d HP, %d%% of the way to the hatch", g_sSqClassNames[TF2_GetPlayerClass(giant)],
-				SideQuestMvM_TargetHealth(), SideQuestMvM_TargetMost(), SideQuest_WayPercent(g_flSqTargetFrom, hatch, SQ_GIANT_HATCH));
-			if (hatch >= 0.0 && hatch <= SQ_GIANT_HATCH)
-			{
-				strcopy(why, whyLen, "the giant reached the hatch");
-				return -1;
-			}
+			return SideQuestMvM_GiantTick(timeUp, status, maxlen, why, whyLen);
 		}
 		case SQ_KIND_MONEY:
 		{
@@ -250,7 +234,9 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		{
 			return SideQuestRace_Tick(timeUp, status, maxlen, why, whyLen);
 		}
-		case SQ_KIND_WANTED, SQ_KIND_KING, SQ_KIND_WAGER, SQ_KIND_PUMPKIN:
+		case SQ_KIND_WANTED, SQ_KIND_KING, SQ_KIND_WAGER, SQ_KIND_PUMPKIN, SQ_KIND_TARGET, SQ_KIND_QUIZ,
+			SQ_KIND_TYPEWORD, SQ_KIND_MATH, SQ_KIND_MATHLONG, SQ_KIND_CLASS, SQ_KIND_TAUNT, SQ_KIND_BUILD, SQ_KIND_KILLTYPE,
+			SQ_KIND_PACK, SQ_KIND_MEMORY, SQ_KIND_SEEN, SQ_KIND_UNSEEN, SQ_KIND_SENTENCE, SQ_KIND_REVERSE:
 		{
 			return SideQuestKills_Tick(timeUp, status, maxlen, why, whyLen);
 		}
@@ -351,7 +337,9 @@ void SideQuestKinds_Markers()
 		{
 			SideQuestRace_Markers();
 		}
-		case SQ_KIND_WANTED, SQ_KIND_KING, SQ_KIND_WAGER, SQ_KIND_PUMPKIN:
+		case SQ_KIND_WANTED, SQ_KIND_KING, SQ_KIND_WAGER, SQ_KIND_PUMPKIN, SQ_KIND_TARGET, SQ_KIND_QUIZ,
+			SQ_KIND_TYPEWORD, SQ_KIND_MATH, SQ_KIND_MATHLONG, SQ_KIND_CLASS, SQ_KIND_TAUNT, SQ_KIND_BUILD, SQ_KIND_KILLTYPE,
+			SQ_KIND_PACK, SQ_KIND_MEMORY, SQ_KIND_SEEN, SQ_KIND_UNSEEN, SQ_KIND_SENTENCE, SQ_KIND_REVERSE:
 		{
 			SideQuestKills_Markers();
 		}

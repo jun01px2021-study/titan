@@ -85,6 +85,22 @@ export function idempotentMutations() {
 		expectUuid(keys[0]);
 	});
 
+	// Before the listing below: that one takes u06's first item, the one the seeded
+	// offers ask for, and an offer without its item is no longer valid.
+	test("accept a trade offer", async ({ page }) => {
+		await visit(page, "/trades");
+		await seen(page, /#[0-9A-F]+\b/i).click();
+		await expect(page).toHaveURL(/\/trades\/\w+/);
+		const accept = page.getByRole("button", { name: "Accept" });
+		await expect(accept).toBeVisible();
+		const req = await requestDuring(page, "POST", /\/accept$/, () =>
+			accept.click()
+		);
+		expectIdempotent(req, "accept trade");
+		const res = await req.response();
+		expect(res?.status(), await res?.text()).toBeLessThan(300);
+	});
+
 	test("list an item on the market", async ({ page }) => {
 		await visit(page, "/market/sell");
 		// Favourited items cannot be listed (disabled, see native-sell-favourite).
@@ -97,20 +113,6 @@ export function idempotentMutations() {
 			() => page.getByText(/^List for/).click()
 		);
 		expectIdempotent(req, "create listing");
-		const res = await req.response();
-		expect(res?.status(), await res?.text()).toBeLessThan(300);
-	});
-
-	test("accept a trade offer", async ({ page }) => {
-		await visit(page, "/trades");
-		await seen(page, /#[0-9A-F]+\b/i).click();
-		await expect(page).toHaveURL(/\/trades\/\w+/);
-		const accept = page.getByRole("button", { name: "Accept" });
-		await expect(accept).toBeVisible();
-		const req = await requestDuring(page, "POST", /\/accept$/, () =>
-			accept.click()
-		);
-		expectIdempotent(req, "accept trade");
 		const res = await req.response();
 		expect(res?.status(), await res?.text()).toBeLessThan(300);
 	});

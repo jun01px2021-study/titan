@@ -4,7 +4,7 @@
 // mobile merges added, with the access level the crawl expects.
 import { describe, expect, test } from "bun:test";
 
-import { buildManifest, type SeedIds } from "./routes";
+import { buildManifest, EXPECTED, type SeedIds } from "./routes";
 
 const NO_IDS: SeedIds = { people: [], routes: {} };
 const manifest = buildManifest(NO_IDS);
@@ -29,6 +29,26 @@ describe("route manifest", () => {
 			path: "/admin/servers/game-api",
 			unresolved: false,
 		});
+	});
+
+	test("design previews are expected to be hidden in a production build", () => {
+		for (const pattern of [
+			"/achievements-preview",
+			"/name-tag-slot-preview",
+			"/render/worn",
+		]) {
+			expect(byPattern.get(pattern)?.access).toBe("development");
+		}
+		expect(EXPECTED.development.admin).toEqual(["not-found"]);
+	});
+
+	test("a slot over a page is not a page of its own", () => {
+		expect(manifest.filter((r) => r.pattern.includes("@"))).toEqual([]);
+	});
+
+	test("the team page is for all staff, a new item for root only", () => {
+		expect(byPattern.get("/admin/staff")?.access).toBe("staff");
+		expect(byPattern.get("/admin/items/new")?.access).toBe("root");
 	});
 
 	test("game-related public pages are crawled without seeded ids", () => {

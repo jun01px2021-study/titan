@@ -216,7 +216,7 @@ export function PostChooser({
 }) {
 	const card = buttonVariants({
 		className:
-			"flex h-auto flex-col items-start gap-2 whitespace-normal rounded-xl p-4 text-left sm:p-5",
+			"flex h-auto flex-col items-start justify-start gap-2 whitespace-normal rounded-xl p-4 text-left sm:p-5",
 		variant: "secondary",
 	});
 	const titan = (

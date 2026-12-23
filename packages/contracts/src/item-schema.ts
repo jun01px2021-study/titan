@@ -2,6 +2,7 @@
 // one explanation per item type (instead of a copy pasted into every item's
 // description) and item level ranges. The game servers get both through the
 // versioned shop catalog (`catalog` server section, GET /api/game/v1/catalog).
+import { GIFT_WRAP_FUNCTION } from "./gift-wrap";
 
 /**
  * What every item of a type does, written once. Item descriptions keep only
@@ -41,7 +42,7 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 		"Express yourself on the battlefield. Equip it to an emote slot, then show it above your head in game by typing em in the console.",
 	"Event Coin": "A keepsake from a community event.",
 	"Gravestone Message":
-		"Equip it to leave a gravestone with its message where you die in game. Players who aim at the stone read it.",
+		"Equip it to leave a gravestone with its message where you die in game. Players near the stone see it above the stone.",
 	"Hud Title":
 		"Equip it to show its title on the target HUD of teammates who aim at you in game.",
 	"Join Message":
@@ -60,7 +61,11 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	Passive: "Works while it is in your backpack. There is nothing to equip.",
 	"Prefix Divider":
 		"Equip it to put its symbols between your name and your message in game chat.",
+	"Profile Theme":
+		"Equip it to give your whole profile page its look: scene, colours, banner, avatar frame and name. Take it off and your own look is back.",
 	REM: "Equip it to a REM slot: when your team wins a round, it can play as the round end music for everyone.",
+	"Robot Head":
+		"A trophy from a robot you met in Mann vs. Machine. It stays with you: it cannot be sold, traded or given.",
 	"Site Look":
 		"Wear it on the website: open your Loadout and pick it there. It stays yours to wear for as long as you hold a copy.",
 	"Spawn Music":
@@ -83,10 +88,24 @@ const EXPLANATION_KEYS_LONGEST_FIRST = Object.keys(ITEM_TYPE_EXPLANATIONS).sort(
 	(a, b) => b.length - a.length
 );
 
-/** The shared explanation of an item type, or null when the type has none. */
+/** Items that do not work like the rest of their type, by function. */
+const FUNCTION_EXPLANATIONS: Readonly<Record<string, string>> = {
+	// A Consumable of the shop, but never equipped or used in game (#1351).
+	[GIFT_WRAP_FUNCTION]:
+		"Used on the website, not in game. Each present spends one copy.",
+};
+
+/**
+ * The shared explanation of an item type, or null when the type has none. An
+ * item whose function works in its own way has its own.
+ */
 export function itemTypeExplanation(
-	type: string | null | undefined
+	type: string | null | undefined,
+	fn?: string | null
 ): string | null {
+	if (fn && Object.hasOwn(FUNCTION_EXPLANATIONS, fn)) {
+		return FUNCTION_EXPLANATIONS[fn] ?? null;
+	}
 	const t = (type ?? "").trim();
 	if (!t) {
 		return null;

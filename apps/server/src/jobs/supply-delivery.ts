@@ -11,7 +11,7 @@ export const supplyDelivery = defineJob({
 		if (run.failed.length > 0) {
 			await ctx.alert(
 				"supply-delivery-failed",
-				`${run.failed.length} supply order(s) could not be delivered. Deliver or refund them at /admin/supply.`,
+				`${run.failed.length} supply order(s) could not be delivered. Deliver or refund them at /admin/supply/orders.`,
 				{ orders: run.failed.slice(0, 20) }
 			);
 		}

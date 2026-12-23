@@ -1,0 +1,181 @@
+// Rates the MvM runs and waves that were finished before their mission had star
+// times, or with the old times that were the same for every mission (#1483).
+// Run by the hourly job `mvm-star-times`. Stars only go up, and the bonus XP
+// that was missing is paid once: a run keeps the star times it was rated with
+// (`starTimes`) and is never looked at again. Runs with modifiers are left out:
+// what their mission had then is not kept.
+import {
+	type mongoose,
+	NovusMissionCompletionModel,
+	NovusStarTimesModel,
+	NovusWaveModel,
+	ProfileModel,
+} from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
+import {
+	MVM_RATING,
+	type MvmCreditGrade,
+	type MvmStarPlan,
+	type MvmStars,
+} from "@hype/game-contract";
+
+import { grantProfileXp } from "../../core/grant-xp";
+import { dayIsPaid, ratingMilliXp, runStars } from "./mvm-rating";
+import { starPlanOf } from "./mvm-star-times";
+import type { TimeField } from "./mvm-times";
+
+interface Run extends TimeField {
+	_id: mongoose.Types.ObjectId;
+	bonusXp?: number;
+	completedAt: Date;
+	creditGrade?: MvmCreditGrade;
+	stars?: MvmStars;
+	steamId: string;
+	time: number;
+	unranked: string;
+	waves?: number;
+	wavesPlayed?: number;
+}
+
+/** The XP the better stars add, before boosts; 0 when this run pays no bonus. */
+async function missingXp(
+	run: Run,
+	stars: MvmStars,
+	session: mongoose.ClientSession
+): Promise<number> {
+	const grade = run.creditGrade ?? null;
+	const before = ratingMilliXp(run.stars ?? null, grade);
+	const missing = (ratingMilliXp(stars, grade) - before) / 1000;
+	const share =
+		(run.wavesPlayed ?? 0) / (run.waves || Number.POSITIVE_INFINITY);
+	if (
+		missing <= 0 ||
+		run.unranked !== "" ||
+		run.bonusXp === undefined || // a dev server's run
+		share < MVM_RATING.minWaveShare
+	) {
+		return 0;
+	}
+	if (run.bonusXp > 0) {
+		return missing;
+	}
+	// A bonus was due and not paid: the player had the day's last one already.
+	return before > 0 || (await dayIsPaid(run.steamId, run.completedAt, session))
+		? 0
+		: missing;
+}
+
+async function rateRun(run: Run, plan: MvmStarPlan): Promise<void> {
+	const rated = runStars(
+		{ seconds: run.time, unranked: run.unranked },
+		plan.times
+	);
+	const stars = Math.max(rated, run.stars ?? 1) as MvmStars;
+	await withTransaction(async (session) => {
+		const { modifiedCount } = await NovusMissionCompletionModel.updateOne(
+			{ _id: run._id, starTimes: { $exists: false } },
+			{ $set: { stars, starTimes: plan.times } },
+			{ session }
+		);
+		if (modifiedCount !== 1) {
+			return;
+		}
+		const xp = await missingXp(run, stars, session);
+		if (xp <= 0) {
+			return;
+		}
+		const profile = await ProfileModel.findOne(
+			{ steamId: run.steamId },
+			{ userId: 1 },
+			{ session }
+		).lean<{ userId?: mongoose.Types.ObjectId }>();
+		if (!profile?.userId) {
+			return;
+		}
+		const paid = await grantProfileXp(
+			profile.userId,
+			xp,
+			{
+				meta: { map: run.map, popfile: run.popfile, stars },
+				reason: "game:mvmRating",
+				ref: { id: run._id, type: "NovusMissionCompletion" },
+			},
+			session
+		);
+		await NovusMissionCompletionModel.updateOne(
+			{ _id: run._id },
+			{ $inc: { bonusXp: paid ?? 0 } },
+			{ session }
+		);
+	});
+}
+
+/** Stars for the ranked won waves of a mission that have none. */
+async function rateWaves(field: TimeField, plan: MvmStarPlan): Promise<number> {
+	const { modifiedCount } = await NovusWaveModel.updateMany(
+		{
+			...field,
+			extendedUpgrades: { $ne: true },
+			stars: { $exists: false },
+			success: true,
+			unranked: "",
+			wave: { $gte: 1, $lte: plan.waves.length },
+		},
+		[
+			{
+				$set: {
+					// One star, and one more for each star time the wave kept.
+					stars: {
+						$add: [
+							1,
+							{
+								$size: {
+									$filter: {
+										as: "limit",
+										cond: { $lte: ["$time", "$$limit"] },
+										input: {
+											$arrayElemAt: [plan.waves, { $subtract: ["$wave", 1] }],
+										},
+									},
+								},
+							},
+						],
+					},
+				},
+			},
+		],
+		{ updatePipeline: true }
+	);
+	return modifiedCount;
+}
+
+export async function rateAgain(): Promise<{ runs: number; waves: number }> {
+	const result = { runs: 0, waves: 0 };
+	const fields = await NovusStarTimesModel.find(
+		{},
+		{ _id: 0, map: 1, popfile: 1, teamSize: 1, x1000: 1 }
+	).lean<TimeField[]>();
+	for (const field of fields) {
+		// biome-ignore lint/performance/noAwaitInLoops: one mission after the other keeps the job light
+		const plan = await starPlanOf(field);
+		if (!plan) {
+			continue;
+		}
+		if (plan.waves.length > 0) {
+			result.waves += await rateWaves(field, plan);
+		}
+		const runs = await NovusMissionCompletionModel.find({
+			...field,
+			extendedUpgrades: { $ne: true },
+			mods: { $exists: false },
+			starTimes: { $exists: false },
+			unranked: { $type: "string" },
+		}).lean<Run[]>();
+		for (const run of runs) {
+			// biome-ignore lint/performance/noAwaitInLoops: one run after the other, off the request path.
+			await rateRun(run, plan);
+			result.runs += 1;
+		}
+	}
+	return result;
+}

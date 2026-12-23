@@ -23,20 +23,44 @@ import {
 	type Objective,
 	withNewIds,
 } from "@/lib/mvm/mission";
+import {
+	OTHER_SPAWN_KEYS,
+	settingsOf,
+	withSettings,
+} from "@/lib/mvm/other-spawns";
 import { insertAfter } from "@/lib/mvm/reorder";
 import { classBot, templateBot } from "@/lib/mvm/robot-picks";
 import type { RobotFace } from "@/lib/mvm/robots";
 import { facesOf } from "@/lib/mvm/squad";
 
-import { CheckNotes } from "./check-notes";
-import { ChipField } from "./chip-field";
-import { ChoiceField, FIELD_GRID, Fold, KvField } from "./fields";
+import {
+	CheckedField,
+	CheckNotes,
+	CheckPlaceProvider,
+	looseChecks,
+} from "./check-notes";
+import { ChoiceField, FIELD_GRID } from "./fields";
 import { Grip, ListActions } from "./list-actions";
 import { useMissionScene } from "./mission-scene";
 import { NumberField } from "./number-field";
+import { FieldLabel } from "./options/field-label";
+import { KeyFields } from "./options/key-fields";
+import { SpawnField } from "./options/spawn-field";
 import { RobotIcon } from "./robot-face";
 import { SortList, type SortTools } from "./sort-list";
 import { SpawnerFields } from "./spawner-fields";
+
+/** The support settings that have a place above the search. */
+const OWN_KEYS: ReadonlySet<string> = new Set([
+	...OTHER_SPAWN_KEYS,
+	"beginatwave",
+	"cooldowntime",
+	"desiredcount",
+	"initialcooldown",
+	"objective",
+	"runforthismanywaves",
+	"where",
+]);
 
 interface Kind {
 	look: RobotFace["look"];
@@ -73,6 +97,9 @@ const KINDS: Readonly<Record<Objective, Kind>> = {
 };
 
 const OBJECTIVE_OPTIONS = OBJECTIVES.map((value) => ({
+	icon: (
+		<RobotIcon face={{ giant: false, look: KINDS[value].look }} size="sm" />
+	),
 	label: KINDS[value].name,
 	value,
 }));
@@ -104,24 +131,29 @@ function EntryFields({
 	entry: MissionEntry;
 	onChange: (entry: MissionEntry) => void;
 }) {
-	const { spawnPoints } = useMissionScene();
 	const set = (patch: Partial<MissionEntry>) =>
 		onChange({ ...entry, ...patch });
 	return (
 		<div className="grid min-w-0 gap-7 px-2 pt-2 pb-3">
 			<ChoiceField
+				group="tasks"
 				label="What it does"
 				onChange={(objective) => set({ objective })}
 				options={OBJECTIVE_OPTIONS}
 				value={entry.objective}
 			/>
-			<SpawnerFields
-				allowTank={false}
-				onChange={(spawner) => set({ spawner })}
-				spawner={entry.spawner}
-			/>
+			<CheckedField field="spawner">
+				<SpawnerFields
+					allowTank={false}
+					block="mission"
+					extra={entry.extra}
+					onChange={set}
+					spawner={entry.spawner}
+				/>
+			</CheckedField>
 			<div className={FIELD_GRID}>
 				<NumberField
+					group="wave"
 					label="From wave"
 					onChange={(beginAtWave) => set({ beginAtWave })}
 					range={{ min: 1 }}
@@ -129,6 +161,7 @@ function EntryFields({
 					value={entry.beginAtWave}
 				/>
 				<NumberField
+					group="wave"
 					label="For this many waves"
 					onChange={(runForWaves) => set({ runForWaves })}
 					range={{ min: 1 }}
@@ -136,6 +169,7 @@ function EntryFields({
 					value={entry.runForWaves}
 				/>
 				<NumberField
+					group="players"
 					label="How many at once"
 					onChange={(desiredCount) => set({ desiredCount })}
 					range={{ min: 1 }}
@@ -143,6 +177,7 @@ function EntryFields({
 					value={entry.desiredCount}
 				/>
 				<NumberField
+					group="timer"
 					hint="Seconds from the start of the wave."
 					label="First wait"
 					onChange={(initialCooldown) => set({ initialCooldown })}
@@ -150,6 +185,7 @@ function EntryFields({
 					value={entry.initialCooldown}
 				/>
 				<NumberField
+					group="timer"
 					hint="Seconds."
 					label="Wait before the next"
 					onChange={(cooldownTime) => set({ cooldownTime })}
@@ -157,20 +193,18 @@ function EntryFields({
 					value={entry.cooldownTime}
 				/>
 			</div>
-			<ChipField
-				addLabel="Another spawn point"
-				label="Where they come from"
-				onChange={(where) => set({ where })}
-				options={spawnPoints}
-				value={entry.where}
-			/>
-			<Fold count={entry.extra.length} title="Other keys">
-				<KvField
-					label="Other keys"
-					nodes={entry.extra}
-					onChange={(extra) => set({ extra })}
+			<SpawnField onChange={(where) => set({ where })} value={entry.where} />
+			<section className="grid gap-2">
+				<FieldLabel group="other" label="More settings" />
+				<KeyFields
+					block="mission"
+					nodes={settingsOf(entry.extra)}
+					onChange={(settings) =>
+						set({ extra: withSettings(entry.extra, settings) })
+					}
+					own={OWN_KEYS}
 				/>
-			</Fold>
+			</section>
 		</div>
 	);
 }
@@ -197,6 +231,7 @@ function EntryCard({
 	const { checks, templates } = useMissionScene();
 	const { look, name } = KINDS[entry.objective];
 	const [face = { giant: false, look }] = facesOf(entry.spawner, templates);
+	const own = checks.filter((check) => check.entryId === entry.id);
 	const actions = (
 		<ListActions
 			count={count}
@@ -240,13 +275,15 @@ function EntryCard({
 						)}
 					/>
 				</button>
-				<div className="max-sm:hidden">{actions}</div>
+				<div className="@max-md:hidden">{actions}</div>
 			</div>
-			<CheckNotes checks={checks.filter((c) => c.entryId === entry.id)} />
+			<CheckNotes checks={open ? looseChecks(own) : own} />
 			{open ? (
 				<>
-					<div className="sm:hidden">{actions}</div>
-					<EntryFields entry={entry} onChange={onChange} />
+					<div className="@md:hidden">{actions}</div>
+					<CheckPlaceProvider value={{ entryId: entry.id }}>
+						<EntryFields entry={entry} onChange={onChange} />
+					</CheckPlaceProvider>
 				</>
 			) : null}
 		</div>
@@ -262,7 +299,7 @@ export function SupportCard({
 }) {
 	const [openId, setOpenId] = useState<string | null>(null);
 	return (
-		<Card>
+		<Card className="overflow-clip">
 			<CardHeader>
 				<CardTitle>Support missions</CardTitle>
 				<CardDescription>
@@ -293,6 +330,7 @@ export function SupportCard({
 						/>
 					)}
 					items={entries}
+					kind="entry"
 					onOrder={onChange}
 					what="Support mission"
 				/>

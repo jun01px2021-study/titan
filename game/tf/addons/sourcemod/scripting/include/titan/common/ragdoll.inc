@@ -72,6 +72,92 @@ enum TitanRagdoll
 	TitanRagdoll_Launch        // thrown high into the air
 }
 
+/** What the physics file (.phy) of a player model holds: the parts that fall, the pieces it breaks into, the head among them. */
+enum struct TitanRagdollParts
+{
+	int solids;
+	bool pieces;
+	bool head;
+}
+
+/** Read past `count` bytes. Forward only: the version with Seek found no parts on a real server (#1654). */
+static stock bool Titan_SkipBytes(File file, int count)
+{
+	int bytes[512];
+	while (count > 0)
+	{
+		int chunk = count < sizeof(bytes) ? count : sizeof(bytes);
+		if (file.Read(bytes, chunk, 1) != chunk)
+		{
+			return false;
+		}
+		count -= chunk;
+	}
+	return count == 0;
+}
+
+/** Read the parts of `model` (.mdl). A model without a .phy has none. */
+stock void Titan_ReadRagdollParts(const char[] model, TitanRagdollParts parts)
+{
+	parts.solids = 0;
+	parts.pieces = false;
+	parts.head = false;
+	char path[PLATFORM_MAX_PATH], line[256];
+	strcopy(path, sizeof(path), model);
+	ReplaceString(path, sizeof(path), ".mdl", ".phy", false);
+	File file = OpenFile(path, "rb", true);
+	if (file == null)
+	{
+		return;
+	}
+	// The header (its own size, an id, the number of solids, a checksum), each solid with its size, then text.
+	int header, id, solids, size;
+	bool read = file.ReadInt32(header) && file.ReadInt32(id) && file.ReadInt32(solids) && Titan_SkipBytes(file, header - 12);
+	for (int i = 0; read && i < solids; i++)
+	{
+		read = file.ReadInt32(size) && Titan_SkipBytes(file, size);
+	}
+	while (read && file.ReadLine(line, sizeof(line)))
+	{
+		parts.pieces = parts.pieces || StrContains(line, "break") == 0;
+		parts.head = parts.head || StrContains(line, "gib_head", false) != -1;
+	}
+	delete file;
+	parts.solids = read ? solids : 0;
+}
+
+/**
+ * Pure rule (tests/test-titan-ragdoll.sp): can a robot of these parts have this
+ * look? What the client does with the rest (#1654): a model without joints does
+ * not fall, one without pieces is gone at once, and a miniboss never dissolves.
+ */
+stock bool Titan_RagdollFits(TitanRagdoll style, bool miniBoss, int solids, bool pieces, bool head)
+{
+	switch (style)
+	{
+		case TitanRagdoll_Gibs: return pieces;
+		case TitanRagdoll_Dissolve, TitanRagdoll_Shatter:
+		{
+			if (miniBoss)
+			{
+				return false;
+			}
+			if (style == TitanRagdoll_Shatter)
+			{
+				return pieces;
+			}
+		}
+		case TitanRagdoll_Decapitated:
+		{
+			if (!head)
+			{
+				return false;
+			}
+		}
+	}
+	return solids > 1;
+}
+
 /** Sideways and upward push of a launched body, and its start speed (2048 is the most the game sends). */
 #define TITAN_RAGDOLL_LAUNCH_SIDE 180000.0
 #define TITAN_RAGDOLL_LAUNCH_UP 800000.0

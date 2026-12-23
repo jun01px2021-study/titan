@@ -21,16 +21,13 @@ function OpeningOutpost() {
 }
 
 /*
- * The Outpost is a chunk of its own, so the Marketplace's other tabs do not
- * download it. It reads its lists in the browser (its address lives in the
- * page link), so the server draws the list's skeleton.
+ * The Outpost is a chunk of its own. It reads its lists in the browser (its
+ * address says which), so the server draws the list's skeleton.
  */
-const Outpost = dynamic(() => import("./outpost").then((m) => m.Outpost), {
-	loading: OpeningOutpost,
-	ssr: false,
-});
-
-/** The Marketplace's trading tab; nothing loads while another tab is open. */
-export function OutpostTab({ open }: { open: boolean }) {
-	return open ? <Outpost /> : null;
-}
+export const Outpost = dynamic(
+	() => import("./outpost").then((m) => m.Outpost),
+	{
+		loading: OpeningOutpost,
+		ssr: false,
+	}
+);

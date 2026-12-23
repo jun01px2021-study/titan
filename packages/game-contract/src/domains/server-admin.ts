@@ -300,6 +300,8 @@ export const ServerInfoSection = z
 		capabilities: z.array(z.string()),
 		countryId: z.string(),
 		name: z.string(),
+		/** This API takes `afk` in player rows; plugins send it only then (#200). */
+		readsAfk: z.literal(true),
 		region: z.string(),
 		tags: z.array(z.string()),
 		trust: z.string(),
@@ -308,7 +310,7 @@ export const ServerInfoSection = z
 
 export const serverInfoSection = defineServerSection({
 	description:
-		"The calling `GameServer` (name, address, region, tags, trust tier, capabilities). Plugins read `server.trust` before emitting `admin.*` (official only).",
+		"The calling `GameServer` (name, address, region, tags, trust tier, capabilities). Plugins read `server.trust` before emitting `admin.*` (official only), and send `afk` in player rows only when `server.readsAfk` is there (an older API refuses the row).",
 	domain: "server-admin",
 	name: "server",
 	schema: ServerInfoSection,

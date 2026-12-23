@@ -112,6 +112,7 @@ describe("GET /hub with filters", () => {
 		await seedContract("Street Sweeper", { category: "job" });
 		const view: HubView = {
 			cls: [],
+			from: [],
 			kind: ["class"],
 			level: [],
 			map: [],

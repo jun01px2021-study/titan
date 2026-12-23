@@ -77,6 +77,8 @@ export const KEEP_COLLECTIONS = new Set<string>([
 	"ledger_entries",
 	// Ban history, so a deleted account cannot wash a ban.
 	"bans",
+	"ban_appeals",
+	"ban_appeal_messages",
 	"secret_santa_bans",
 	"gallery_submit_bans",
 	// Append-only item histories; their hooks refuse deletes.
@@ -156,6 +158,8 @@ export const EXTRA_OWNER: Record<string, string[]> = {
 	referrals: ["referredId", "referrerId"],
 	social_blocks: ["blockerId", "blockedId"],
 	social_follows: ["followerId", "followeeId"],
+	// What others wrote on the player's guestbook goes with the profile (#1552).
+	social_posts: ["guestbookOfId"],
 	tf2_trade_posts: ["ownerId"],
 	workshop_uploads: ["ownerId"],
 };

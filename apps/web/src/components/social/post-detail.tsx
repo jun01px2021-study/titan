@@ -1,33 +1,21 @@
 "use client";
 
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
-import { Button } from "@hype/ui/components/button";
-import {
-	Card,
-	CardContent,
-	CardHeader,
-	CardTitle,
-} from "@hype/ui/components/card";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ComposerRoot } from "@/components/composer/composer-root";
 import { Comments } from "@/components/social/comments";
-import { POST_MAX_LENGTH } from "@/components/social/composer";
-import { errorToast } from "@/components/social/feedback";
 import {
 	ReplyBar,
 	useReplyOrder,
 } from "@/components/social/insights/reply-bar";
-import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { PostCard, postHref } from "@/components/social/post-card";
+import { useShownEdit } from "@/components/social/post-edits";
 import { POST_BLEED } from "@/components/social/post-inset";
 import type { FeedPost, PostDetailResponse } from "@/components/social/types";
-import { api } from "@/lib/api-client";
-import { toast } from "@/lib/toast";
 
 /* The author and staff see a post's insights (#790, #1528): they load for
    them alone. */
@@ -53,51 +41,14 @@ const PostActivitySheet = dynamic(
 	{ ssr: false }
 );
 
-function EditPost({ post }: { post: FeedPost }) {
-	const router = useRouter();
-	const [content, setContent] = useState(post.message);
-	const save = useMutation({
-		mutationFn: () => api.patch(`/api/social/posts/${post.id}`, { content }),
-		onError: (error) => errorToast(error),
-		onSuccess: () => {
-			toast.success("Post updated");
-			router.push(postHref(post.id));
-			router.refresh();
-		},
-	});
-	return (
-		<Card>
-			<CardHeader>
-				<CardTitle>Edit post</CardTitle>
-			</CardHeader>
-			<CardContent className="space-y-3">
-				<MarkdownEditor
-					autoFocus
-					items
-					maxLength={POST_MAX_LENGTH}
-					onChange={setContent}
-					rows={6}
-					value={content}
-				/>
-				<div className="flex justify-end gap-2">
-					<Button
-						nativeButton={false}
-						render={<Link href={postHref(post.id)} />}
-						variant="ghost"
-					>
-						Cancel
-					</Button>
-					<Button
-						disabled={!content.trim() || save.isPending}
-						onClick={() => save.mutate()}
-					>
-						Save changes
-					</Button>
-				</div>
-			</CardContent>
-		</Card>
-	);
-}
+/* Only for an address with ?edit=1. */
+const EditPostDialog = dynamic(
+	() =>
+		import("@/components/social/edit-post-dialog").then(
+			(m) => m.EditPostDialog
+		),
+	{ ssr: false }
+);
 
 /**
  * The post on its own page. The views link belongs to it: it sits
@@ -135,14 +86,17 @@ export function PostDetail({
 	data: PostDetailResponse;
 	mode: "view" | "edit" | "source";
 }) {
-	const { post } = data;
+	const router = useRouter();
+	const { onEdited, post } = useShownEdit(data.post);
+	// An edit is a dialog over the post (#1574).
+	const source = mode === "source";
 	const [commentCount, setCommentCount] = useState(post.commentCount);
 	const [activityOpen, setActivityOpen] = useState(false);
 	const replyOrder = useReplyOrder(post.id);
 	const canComment = post.deleted === 0;
-	const insights = Boolean(data.insights) && mode === "view";
+	const insights = Boolean(data.insights) && !source;
 	// Who did what stays the author's own (#790).
-	const isAuthor = data.insights === "author" && mode === "view";
+	const isAuthor = data.insights === "author" && !source;
 	return (
 		// One spacing scale (#1221): 16px between the post, the Insights, the
 		// comments and the reply box, 24px between columns. The author and
@@ -158,12 +112,12 @@ export function PostDetail({
 			<div className="min-w-0">
 				<ComposerRoot
 					// Patch notes are an archive: their comments are closed.
-					replyable={mode === "view" && canComment && post.kind !== "patch"}
+					replyable={!source && canComment && post.kind !== "patch"}
 					replyTo={post.author?.name}
 				>
 					<div className="space-y-4">
 						<div className="space-y-3">
-							{mode === "source" ? (
+							{source ? (
 								<Alert>
 									<AlertDescription>
 										Viewing the source of this post.{" "}
@@ -173,26 +127,24 @@ export function PostDetail({
 									</AlertDescription>
 								</Alert>
 							) : null}
-							{mode === "edit" ? <EditPost post={post} /> : null}
-							{mode === "source" ? (
+							{source ? (
 								<pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-muted p-3 font-mono text-xs">
 									{post.message}
 								</pre>
-							) : null}
-							{mode === "view" ? (
+							) : (
 								<PagePost
 									commentCount={commentCount}
 									insights={insights}
 									post={post}
 								/>
-							) : null}
+							)}
 						</div>
 						{insights ? (
 							<div className="xl:hidden">
 								<PostInsightsCard own={isAuthor} postId={post.id} />
 							</div>
 						) : null}
-						{mode === "view" && canComment ? (
+						{!source && canComment ? (
 							<div className={cn(POST_BLEED, "space-y-4")}>
 								<ReplyBar
 									onActivity={
@@ -203,6 +155,7 @@ export function PostDetail({
 								<Comments
 									arrange={replyOrder.arrange}
 									closed={post.kind === "patch"}
+									count={post.commentCount}
 									layout="page"
 									onCountChange={(d) =>
 										setCommentCount((n) => Math.max(0, n + d))
@@ -224,6 +177,16 @@ export function PostDetail({
 				<PostActivitySheet
 					onOpenChange={setActivityOpen}
 					open={activityOpen}
+					post={post}
+				/>
+			) : null}
+			{mode === "edit" ? (
+				<EditPostDialog
+					onEdited={onEdited}
+					onOpenChange={() =>
+						router.replace(postHref(post.id), { scroll: false })
+					}
+					open
 					post={post}
 				/>
 			) : null}

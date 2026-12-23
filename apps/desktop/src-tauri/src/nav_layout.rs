@@ -22,7 +22,7 @@ use crate::state::AppState;
 
 const PATH: &str = "/me/nav-layout";
 const LAUNCHER_PATH: &str = "/me/nav-layout/launcher";
-const MAX_SECTIONS: usize = 16;
+const MAX_SECTIONS: usize = 64;
 const MAX_ITEMS: usize = 64;
 const MAX_ID_CHARS: usize = 64;
 /// A layout is a few hundred bytes; anything much bigger is not one.
@@ -61,7 +61,7 @@ fn valid_id(id: &str) -> bool {
     !id.is_empty() && id.chars().count() <= MAX_ID_CHARS
 }
 
-/// Version 1, at most 16 sections of at most 64 ids each, ids 1–64 characters.
+/// Version 1, at most 64 sections of at most 64 ids each, ids 1–64 characters.
 pub fn check_layout(layout: &NavLayout) -> AppResult<()> {
     let bad = |why: &str| Err(AppError::invalid(format!("sidebar layout: {why}")));
     if layout.version != 1 {
@@ -182,7 +182,7 @@ mod tests {
         let refs: Vec<&str> = many.iter().map(String::as_str).collect();
         assert!(check_layout(&layout(&refs)).is_err());
         let mut sections = layout(&["home"]);
-        sections.sections = vec![sections.sections[0].clone(); 17];
+        sections.sections = vec![sections.sections[0].clone(); 65];
         assert!(check_layout(&sections).is_err());
     }
 

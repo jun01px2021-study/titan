@@ -1,7 +1,6 @@
 "use client";
 
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
-import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import {
 	Tabs,
@@ -20,6 +19,8 @@ import { QueryError } from "@/components/site/query-state";
 import { TradeTab } from "@/components/tradebot/panel/trade-tab";
 import { useBotConfig } from "@/components/tradebot/panel/use-bot-config";
 import { wantOf } from "@/components/tradebot/panel/view";
+import { BANK_PAGES, type BankTab } from "@/config/bank-pages";
+import { usePageTab } from "@/hooks/use-page-tab";
 import { api } from "@/lib/api-client";
 
 import { SellCard, Tf2Card, WithdrawCard } from "./exchange/convert-cards";
@@ -28,23 +29,16 @@ import { ExpPackGrid } from "./exp-pack-grid";
 import { useCommerceMeta } from "./hooks";
 import type { ExchangeOverview } from "./types";
 
-/** Puts the tab in the address bar in place (no server round trip). */
-function showTab(tab: string) {
-	const url = new URL(window.location.href);
-	url.searchParams.delete("want");
-	url.searchParams.set("tab", tab);
-	window.history.replaceState(null, "", `${url.pathname}${url.search}`);
-}
-
 /**
  * The Bank (/bank, was the Gems exchange): the dashboard (wallets, profit, send and gifts,
  * latest activity) and the tabs that convert gems, metal and keys. The parts
- * live in ./exchange/* and components/tradebot/panel. The tab is in the URL
- * (`?tab=`), so a reload and links from other pages keep it; `?want=` picks
- * what "Pay by trade" starts on.
+ * live in ./exchange/* and components/tradebot/panel. Each tab has its own
+ * address (config/bank-pages.ts); `?want=` picks what "Pay by trade" starts
+ * on.
  */
 export function ExchangeView() {
 	const params = useSearchParams();
+	const [asked, showTab] = usePageTab(BANK_PAGES, "overview");
 	const bot = useBotConfig().data;
 	const { data, error, isPending, refetch } = useQuery({
 		queryFn: () => api.get<ExchangeOverview>("/api/commerce/exchange"),
@@ -84,47 +78,12 @@ export function ExchangeView() {
 	// Trades need the bot, or the site's Steam trade link (SITE_TRADE_URL) for
 	// orders staff check; without both the tab is not offered.
 	const trades = Boolean(meta.tradeUrl || (bot && bot.mode !== "manual"));
-	const tabs = {
-		exppacks: true,
-		overview: true,
-		sell: true,
-		tf2: !minor,
-		trade: trades,
-		withdraw: true,
-	};
-	const asked = params.get("tab") ?? "";
-	const tab = Object.entries(tabs).some(([key, on]) => on && key === asked)
-		? asked
-		: "overview";
+	const hidden = (asked === "keys" && minor) || (asked === "trade" && !trades);
+	const tab = hidden ? "overview" : asked;
 
 	return (
 		<PageContainer>
 			<PageHeader
-				actions={
-					<>
-						<Button
-							nativeButton={false}
-							render={<Link href="/bank/history" />}
-							variant="outline"
-						>
-							Ledger
-						</Button>
-						<Button
-							nativeButton={false}
-							render={<Link href="/orders" />}
-							variant="outline"
-						>
-							Orders
-						</Button>
-						<Button
-							nativeButton={false}
-							render={<Link href="/bank/tickets" />}
-							variant="outline"
-						>
-							Tickets
-						</Button>
-					</>
-				}
 				description="Your credits, gems and lucky coins in one place: convert gems, buy more, send to a friend and see where it all came from."
 				title="Bank"
 			/>
@@ -138,18 +97,18 @@ export function ExchangeView() {
 					<SteamTradeUrlForm saved="" />
 				</Alert>
 			)}
-			<Tabs onValueChange={(next) => showTab(String(next))} value={tab}>
+			<Tabs onValueChange={(next) => showTab(next as BankTab)} value={tab}>
 				<TabsList className="flex-wrap">
 					<TabsTrigger value="overview">Overview</TabsTrigger>
 					{trades ? (
 						<TabsTrigger value="trade">Pay by trade</TabsTrigger>
 					) : null}
-					<TabsTrigger value="sell">Convert gems</TabsTrigger>
+					<TabsTrigger value="convert">Convert gems</TabsTrigger>
 					<TabsTrigger value="withdraw">Withdraw metal</TabsTrigger>
 					{minor ? null : (
-						<TabsTrigger value="tf2">Buy keys &amp; refined</TabsTrigger>
+						<TabsTrigger value="keys">Buy keys &amp; refined</TabsTrigger>
 					)}
-					<TabsTrigger value="exppacks">EXP packs</TabsTrigger>
+					<TabsTrigger value="expPacks">EXP packs</TabsTrigger>
 				</TabsList>
 				<TabsContent className="pt-4" value="overview">
 					<ExchangeDashboard />
@@ -159,18 +118,18 @@ export function ExchangeView() {
 						<TradeTab want={wantOf(params.get("want"))} />
 					</TabsContent>
 				) : null}
-				<TabsContent className="pt-4" value="sell">
+				<TabsContent className="pt-4" value="convert">
 					<SellCard gems={gems} meta={meta} />
 				</TabsContent>
 				<TabsContent className="pt-4" value="withdraw">
 					<WithdrawCard data={data} meta={meta} />
 				</TabsContent>
 				{minor ? null : (
-					<TabsContent className="pt-4" value="tf2">
+					<TabsContent className="pt-4" value="keys">
 						<Tf2Card data={data} enabled={meta.checkout.exchange} />
 					</TabsContent>
 				)}
-				<TabsContent className="pt-4" value="exppacks">
+				<TabsContent className="pt-4" value="expPacks">
 					<ExpPackGrid />
 				</TabsContent>
 			</Tabs>

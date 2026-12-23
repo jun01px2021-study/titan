@@ -25,8 +25,8 @@ export const RED_PACKET_PLAY_SECONDS = 5 * 3600;
 
 /** The red packet's catalogue item. */
 export const RED_PACKET_FUNCTION = "Item_RedPacket";
-/** Legacy id, clear of the consumables (3990-4016) and the meme sounds (4040-4045). */
-export const RED_PACKET_LEGACY_ID = 4030;
+/** Legacy id, clear of the consumables (3990-4023), the Gift Wrap (4030) and the meme sounds (4040-4045). */
+export const RED_PACKET_LEGACY_ID = 4031;
 /** Titan's own picture, served from apps/web/public. */
 export const RED_PACKET_IMAGE = "art/items/red-packet.webp";
 export const RED_PACKET_NAME = "Red Packet";

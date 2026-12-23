@@ -1,6 +1,12 @@
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { NameTags } from "@hype/contracts/name-tags";
 import { rebirthMark } from "@hype/contracts/rebirth";
+import {
+	bestGroupsFirst,
+	MATCH,
+	matchScore,
+} from "@hype/contracts/search-rank";
 import type { TitleRef } from "@hype/contracts/titles-catalog";
 import { ProfileModel } from "@hype/db";
 import { isSteamId64 } from "@hype/db/lib/steamid";
@@ -242,6 +248,12 @@ export interface SearchResult {
 	href: string;
 	id: string;
 	image?: string;
+	/**
+	 * How well its name fits what was typed (contracts/search-rank): sections and
+	 * the site's own pages are put in one order by it. Without one it counts as
+	 * found in the text only.
+	 */
+	score?: number;
 	/** Players: the name tags they wear (`title` is the bare name). */
 	tags?: NameTags | null;
 	title: string;
@@ -254,15 +266,14 @@ export interface SearchSection {
 }
 
 /**
- * A section of the global search. The legacy navbar search had five columns
- * (Servers, Players, Items, Activity, Forum). Core provides Players; the
- * packages owning servers / shop items / activity posts / forum threads
- * register their providers with `registerSearchProvider` from their route
- * module, so the search endpoint never has to know their models.
+ * A section of the global search. Core provides Players; everything else on
+ * the site registers its own (./search-providers.ts and ./search-sources-*.ts),
+ * so the search endpoint never has to know their models. Sections come back
+ * with the best match first; `order` settles equal ones.
  */
 export interface SearchProvider {
 	key: string;
-	/** Max results (legacy: servers ∞, players 5, items 7, activity 7, forum 5). */
+	/** Max results. */
 	limit: number;
 	order: number;
 	/** `viewerId` is the signed-in player (null when signed out). */
@@ -280,17 +291,32 @@ export function registerSearchProvider(provider: SearchProvider): void {
 	providers.set(provider.key, provider);
 }
 
-/** A player as a global search row; `note` leads the description ("Online · Friends"). */
+/**
+ * A player gives way to a page or an item that fits as well (#819): somebody
+ * is named after nearly every word of the site.
+ */
+const PLAYER_COST = 15;
+
+/**
+ * A player as a global search row for what was typed; `note` leads the
+ * description ("Online · Friends").
+ */
 export const toPlayerResult = (
 	u: UserSearchHit,
+	typed: string,
 	note?: string | null
 ): SearchResult => ({
 	description: `${note ? `${note} · ` : ""}${u.rebirths ? `${rebirthMark(u.rebirths)} · ` : ""}Lvl ${u.level} · ${u.steamId}`,
 	href: `/u/${u.steamId}`,
 	id: u.steamId,
 	image: u.avatar,
+	score: Math.max(
+		MATCH.text,
+		matchScore(typed, plainPlayerName(u.name), [u.username ?? "", u.steamId]) -
+			PLAYER_COST
+	),
 	tags: u.tags ?? null,
-	title: u.name,
+	title: plainPlayerName(u.name) || u.steamId,
 });
 
 // Signed out. social/player-suggestions.ts replaces this section with one
@@ -300,12 +326,12 @@ registerSearchProvider({
 	limit: 5,
 	order: 20,
 	search: async (q, limit) =>
-		(await searchUsers(q, limit)).map((u) => toPlayerResult(u)),
+		(await searchUsers(q, limit)).map((u) => toPlayerResult(u, q)),
 	title: "Players",
 });
 
-/** Minimum query length (legacy navbar search: 3 characters). */
-export const GLOBAL_SEARCH_MIN = 3;
+/** Minimum query length: "hl", "q3" and two-letter guild tags are searches too. */
+export const GLOBAL_SEARCH_MIN = 2;
 
 export async function globalSearch(
 	q: string,
@@ -320,13 +346,15 @@ export async function globalSearch(
 	const settled = await withSearchSlot(() =>
 		Promise.allSettled(list.map((p) => p.search(term, p.limit, viewerId)))
 	);
-	return list.map((p, i) => {
-		const result = settled[i];
-		return {
-			items:
-				result?.status === "fulfilled" ? result.value.slice(0, p.limit) : [],
-			key: p.key,
-			title: p.title,
-		};
-	});
+	return bestGroupsFirst(
+		list.map((p, i) => {
+			const result = settled[i];
+			return {
+				items:
+					result?.status === "fulfilled" ? result.value.slice(0, p.limit) : [],
+				key: p.key,
+				title: p.title,
+			};
+		})
+	);
 }

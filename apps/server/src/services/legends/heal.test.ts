@@ -77,7 +77,7 @@ async function seed(
 		launchAt: new Date(now - DAY - HOUR),
 		season: 1,
 	});
-	const { slot } = rotationTurnAt(new Date(now));
+	const { slot } = rotationTurnAt(new Date(now), []);
 	const boss = await LegendBossModel.create({
 		className: "medic",
 		// Past the counterattack check, so it stays out of the other tests.
@@ -186,7 +186,7 @@ describe("heal math", () => {
 
 describe("heals", () => {
 	test("regen heals for the hours of the turn, once", async () => {
-		const turn = rotationTurnAt(new Date());
+		const turn = rotationTurnAt(new Date(), []);
 		const when = new Date(turn.startsAt.getTime() + 2 * HOUR);
 		const { id, slot } = await seed(when.getTime(), {
 			damage: 500_000,
@@ -239,7 +239,7 @@ describe("heals", () => {
 	});
 
 	test("a beaten legend does not heal", async () => {
-		const turn = rotationTurnAt(new Date());
+		const turn = rotationTurnAt(new Date(), []);
 		const when = new Date(turn.startsAt.getTime() + 2 * HOUR);
 		const { id } = await seed(when.getTime(), {
 			beatenAt: new Date(when.getTime() - HOUR),
@@ -261,7 +261,7 @@ async function preventedOf(bossId: Id): Promise<unknown[][]> {
 
 describe("healing prevented", () => {
 	test("an escort killed stops the rest of its turn's heal, or a whole turn", () => {
-		const turn = rotationTurnAt(new Date(Date.UTC(2027, 0, 1, 12)));
+		const turn = rotationTurnAt(new Date(Date.UTC(2027, 0, 1, 12)), []);
 		const { escort } = legendHealConfig(turn.slot);
 		if (!escort) {
 			throw new Error("no escort");
@@ -270,10 +270,10 @@ describe("healing prevented", () => {
 		const rest = turn.endsAt.getTime() - mid.getTime();
 		const whole = turn.endsAt.getTime() - turn.startsAt.getTime();
 		const other = (turn.slot % 7) + 1;
-		expect(escortPrevented({ maxHealth: MAX, slot: turn.slot }, mid)).toBe(
+		expect(escortPrevented({ maxHealth: MAX, slot: turn.slot }, mid, [])).toBe(
 			legendEscortHeal(escort, MAX, rest)
 		);
-		expect(escortPrevented({ maxHealth: MAX, slot: other }, mid)).toBe(
+		expect(escortPrevented({ maxHealth: MAX, slot: other }, mid, [])).toBe(
 			legendEscortHeal(escort, MAX, whole)
 		);
 	});
@@ -370,7 +370,7 @@ describe("healing prevented", () => {
 		if (!dead) {
 			throw new Error("the escort did not die");
 		}
-		const amount = escortPrevented({ maxHealth: MAX, slot }, dead);
+		const amount = escortPrevented({ maxHealth: MAX, slot }, dead, []);
 		expect(await preventedOf(id)).toEqual(
 			amount > 0 ? [["escort_kill", amount, null]] : []
 		);

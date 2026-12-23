@@ -1,5 +1,6 @@
 "use client";
 
+import { BAN_APPEAL_TEXT_MAX } from "@hype/contracts/ban-appeal";
 import { Button } from "@hype/ui/components/button";
 import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
@@ -40,7 +41,7 @@ export function BanAppealReply({
 			<Label htmlFor="ban-appeal-reply">Reply to staff</Label>
 			<Textarea
 				id="ban-appeal-reply"
-				maxLength={8000}
+				maxLength={BAN_APPEAL_TEXT_MAX}
 				onChange={(e) => {
 					setMessage(e.target.value);
 					form.clear("ban-appeal-reply");
@@ -52,7 +53,7 @@ export function BanAppealReply({
 			/>
 			{form.error("ban-appeal-reply")}
 			<div className="flex justify-end">
-				<Button disabled={reply.isPending} size="sm" type="submit">
+				<Button busy={reply.isPending} size="sm" type="submit">
 					{reply.isPending ? "Sending…" : "Send reply"}
 				</Button>
 			</div>

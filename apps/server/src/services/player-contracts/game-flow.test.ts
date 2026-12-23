@@ -148,7 +148,7 @@ async function completeJob(steamId: string, contractId: Id) {
 }
 
 describe("player contracts in game", () => {
-	test("offered and shown as is: author, tasks, filters, credits reward, level 0", async () => {
+	test("offered and shown: author, tasks that say who counts, filters, credits reward, level 0", async () => {
 		const { pc } = await liveJob();
 		const offers = ContractOffersSchema.parse(await contractOffers());
 		const offer = offers.offers.find(
@@ -164,10 +164,11 @@ describe("player contracts in game", () => {
 		expect(active?.description).toBe("Rocket practice for soldiers, see");
 		expect(active?.timeLimit).toBe(24 * 3600);
 		expect(active?.tasks.map((t) => [t.name, t.module, t.goal])).toEqual([
-			["1. Kills as Soldier", "kill", 10],
-			["2. Damage", "damage", 2000],
+			["1. Kills as Soldier (real players)", "kill", 10],
+			["2. Damage (real players)", "damage", 2000],
 		]);
 		expect(active?.tasks[0]?.filter.self?.classes).toEqual(["soldier"]);
+		expect(active?.tasks[0]?.filter.target?.kind).toBe("human");
 		expect(active?.rewards).toEqual([
 			{
 				itemId: null,

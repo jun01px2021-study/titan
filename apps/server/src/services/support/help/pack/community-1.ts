@@ -45,7 +45,7 @@ Related: [Birthdays docs](https://titan.tf/docs/community/birthdays)
 	},
 	{
 		category: "community",
-		content: `The [couples](/couples) page ranks players who are married to each other in game, by the score they earn together. Marriages happen on our servers, and the website shows the results.
+		content: `The [couples](/leaderboards/couples) page ranks players who are married to each other in game, by the score they earn together. Marriages happen on our servers, and the website shows the results.
 
 ## How couples work
 
@@ -274,7 +274,7 @@ Related: [How do I report a post, comment or forum thread?](/help) · [Forum](/f
 	},
 	{
 		category: "community",
-		content: `The [Item Designer](/workshop/designer) lets you make your own name tag, paint, chat line or sound in the browser, with a live preview. Anyone can design and download. To submit to the Workshop, sign in and hold at least 10 gems (they are not spent).
+		content: `The [Item Designer](/workshop/designer) lets you make your own name tag, title, paint, chat line or sound in the browser, with a live preview. Anyone can design and download. To submit to the Workshop, sign in and hold at least 10 gems (they are not spent).
 
 ## Text and colour items
 
@@ -289,6 +289,10 @@ Related: [How do I report a post, comment or forum thread?](/help) · [Forum](/f
 | **Death Card** | A quote shown to the player who kills you | 80 characters |
 | **Spectator Tag** | Your text instead of \\*SPEC\\*, between stars | 10 characters |
 | **\\*DEAD\\* Tag** | Your text instead of \\*DEAD\\*, between stars | 10 characters |
+| **Chat Bubble** | A phrase above your head and in chat | 32 characters |
+| **Gravestone Message** | Words above the gravestone where you die | 64 characters |
+| **Title** | Words above your head, and after your name on the site. One colour or a moving gradient | 24 characters |
+| **Building Title** | Words above your sentry gun, dispenser and teleporters | 24 characters |
 
 Words that make a line look like staff, the server or an advert are refused.
 
@@ -305,6 +309,8 @@ Pick a song file (MP3, WAV, OGG or M4A, up to 30 MB). Nothing is uploaded until 
 | **Ubercharge Music** | 10 seconds |
 | **Round End Music** | 20 seconds |
 | **Dispenser Music** | 30 seconds |
+| **Spawn Music** | 30 seconds |
+| **Upgrade Station Music** | 30 seconds |
 
 **Download WAV** saves a file the game can play. You can upload 10 sounds an hour, and an uploaded sound you do not submit is deleted after 24 hours.
 
@@ -315,7 +321,7 @@ Related: [Item Designer docs](https://titan.tf/docs/community/item-designer)
 		featured: false,
 		legacy: false,
 		number: 189,
-		revised: "2026-12-19T12:00:00.000Z",
+		revised: "2026-12-23T09:00:00.000Z",
 		slug: "community-item-designer",
 		title: "What is the Item Designer?",
 	},

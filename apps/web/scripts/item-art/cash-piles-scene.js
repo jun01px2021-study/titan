@@ -78,7 +78,7 @@ export function put(piece, at, turn) {
  * `count` copies of `piece` heaped in layers: each layer is a smaller oval
  * (`rx` by `rz` at the bottom), `rise` higher than the last.
  */
-function heap(piece, { count, layers, rise, rx, rz, seed }) {
+export function heap(piece, { count, layers, rise, rx, rz, seed }) {
 	const pile = new Group();
 	const rand = noise(seed);
 	const total = (layers * (layers + 1)) / 2;
@@ -110,14 +110,15 @@ const FILLING = {
 	seed: 4021,
 };
 
-async function cash(name, width, flat) {
+/** A cash pickup of the game, specks painted out, `width` wide. */
+export async function cash(name, width, flat) {
 	const scene = await loadModel(`items/currencypack_${name}`);
 	cleanModel(scene);
 	return baked(scene, width, flat);
 }
 
 /** An item whose model is made once its parts are fetched. */
-function pack(make, look) {
+export function pack(make, look) {
 	let model = null;
 	return {
 		build: () => model,

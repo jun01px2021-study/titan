@@ -3,10 +3,11 @@
 // look, the last copy leaving takes it off, and an unlock bought before
 // becomes one copy at the price paid, once.
 import { describe, expect, test } from "bun:test";
-import { SEASON_FLAIR } from "@hype/contracts/flair-catalog";
+import { SEASON_FLAIR, THEME_FLAIR } from "@hype/contracts/flair-catalog";
 import {
 	SITE_FLAIR_IDS,
 	SITE_ITEM_TYPE,
+	SITE_THEME_TYPE,
 	SITE_WARDROBE_IDS,
 	siteItemLegacyId,
 } from "@hype/contracts/site-items";
@@ -42,6 +43,11 @@ const EARNED = new Set(
 	SEASON_FLAIR.map(({ id }) => siteItemLegacyId({ id, source: "flair" }))
 );
 
+/** Whole profile looks: a category of their own (#1616). */
+const THEMES = new Set(
+	THEME_FLAIR.map(({ id }) => siteItemLegacyId({ id, source: "flair" }))
+);
+
 async function player(credits = 0) {
 	const userId = await makeUser({ credits });
 	const steamId = (await profileOf(userId))?.steamId ?? "";
@@ -73,7 +79,9 @@ describe("the catalogue", () => {
 		const defs = siteItemDefs();
 		expect(defs).toHaveLength(SITE_FLAIR_IDS.length + SITE_WARDROBE_IDS.length);
 		for (const def of defs) {
-			expect(def.type).toBe(SITE_ITEM_TYPE);
+			expect(def.type).toBe(
+				THEMES.has(def.legacyId) ? SITE_THEME_TYPE : SITE_ITEM_TYPE
+			);
 			expect(def.price > 0).toBe(!EARNED.has(def.legacyId));
 			expect(def.locked ?? false).toBe(EARNED.has(def.legacyId));
 			expect(def.name.length).toBeGreaterThan(0);
@@ -89,8 +97,13 @@ describe("the catalogue", () => {
 		const query = { limit: 100, order: 1, page: 1, search: "" };
 		const all = await listCatalog({ ...query, category: SITE_ITEM_TYPE });
 		expect(all.total).toBe(
-			SITE_FLAIR_IDS.length + SITE_WARDROBE_IDS.length - EARNED.size
+			SITE_FLAIR_IDS.length +
+				SITE_WARDROBE_IDS.length -
+				EARNED.size -
+				THEMES.size
 		);
+		const themes = await listCatalog({ ...query, category: SITE_THEME_TYPE });
+		expect(themes.total).toBe(THEMES.size);
 		const hats = await listCatalog({
 			...query,
 			category: SITE_ITEM_TYPE,
@@ -120,6 +133,41 @@ describe("owning a look", () => {
 		await sellItem(p, second ?? "");
 		expect((await profileOf(p.userId))?.flair?.hat).toBeUndefined();
 		expect(await ownsFlair(p.steamId, HAT)).toBe(false);
+	});
+
+	test("a theme sold or traded away gives the player's own look back", async () => {
+		await ensureSiteItems();
+		const p = await player();
+		await FlairUnlockModel.create({ itemId: "hat-crown", steamId: p.steamId });
+		await FlairUnlockModel.create({
+			itemId: "frame-laurel",
+			steamId: p.steamId,
+		});
+		await equipFlair(p.steamId, "hat", "hat-crown");
+		await equipFlair(p.steamId, "frame", "frame-laurel");
+		await expect(
+			equipFlair(p.steamId, "theme", "theme-titan")
+		).rejects.toMatchObject({ code: "FLAIR_NOT_OWNED" });
+		const { _id } = await storeItem("theme-titan", "flair");
+		const [copy] = await grantItems(p, _id, 1, undefined, {
+			cause: { origin: "shop" },
+		});
+		await equipFlair(p.steamId, "theme", "theme-titan");
+		await equipFlair(p.steamId, "frame", "frame-laurel");
+		expect((await getMyFlair(p.steamId)).equipped).toEqual({
+			frame: "frame-laurel",
+			hat: "hat-crown",
+			theme: "theme-titan",
+			themeOver: ["frame"],
+		});
+		await sellItem(p, copy ?? "");
+		const stored = (await profileOf(p.userId))?.flair;
+		expect(stored?.theme).toBeUndefined();
+		expect(stored?.themeOver).toBeUndefined();
+		expect((await getMyFlair(p.steamId)).equipped).toEqual({
+			frame: "frame-laurel",
+			hat: "hat-crown",
+		});
 	});
 
 	test("earned Flair stays on when an item leaves", async () => {

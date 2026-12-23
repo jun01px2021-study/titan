@@ -3,14 +3,15 @@
 // a share of the staff decides; root may decide with all staff told; staff
 // hear about each step in their inbox; the sweep reminds and escalates. A ban
 // lifted as false gives its issuer a strike (#221).
-import { beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { requiredVotes } from "@hype/contracts/ban-reviews";
 import {
+	BanAppealModel,
 	BanReviewModel,
 	BanReviewSettingsModel,
 	NotificationModel,
 	StrikeModel,
-	SupportTicketModel,
+	UserModel,
 } from "@hype/db";
 
 import type { SessionUser } from "../../testing/session-users";
@@ -180,6 +181,20 @@ describe("voting", () => {
 });
 
 describe("false bans (#221)", () => {
+	const issuers: string[] = [];
+	const newIssuer = async () => {
+		const issuer = await makeUser("mod");
+		issuers.push(issuer.id);
+		return issuer;
+	};
+	// The extra moderators leave the staff, so later votes count the same staff.
+	afterAll(async () => {
+		await UserModel.updateMany(
+			{ _id: { $in: issuers } },
+			{ $set: { role: "user" } }
+		);
+	});
+
 	test("a lift vote has to say whether the ban was false", async () => {
 		const player = await makeUser("user");
 		const id = (await ban(staff.mod, player, 30)) as string;
@@ -191,7 +206,7 @@ describe("false bans (#221)", () => {
 	});
 
 	test("a false ban gives the issuer one strike, another reason gives none", async () => {
-		const issuer = await makeUser("mod");
+		const issuer = await newIssuer();
 		const player = await makeUser("user");
 		const other = (await ban(issuer, player, 30)) as string;
 		await vote(other, staff.admin, "lift", VOTE, false);
@@ -220,7 +235,7 @@ describe("false bans (#221)", () => {
 	});
 
 	test("a split lift vote is not a false ban", async () => {
-		const issuer = await makeUser("mod");
+		const issuer = await newIssuer();
 		const player = await makeUser("user");
 		const id = (await ban(issuer, player, 30)) as string;
 		await vote(id, staff.admin, "lift", VOTE, true);
@@ -230,7 +245,7 @@ describe("false bans (#221)", () => {
 	});
 
 	test("root calls a ban false; the owner never gets a strike", async () => {
-		const issuer = await makeUser("mod");
+		const issuer = await newIssuer();
 		const player = await makeUser("user");
 		const decide = (id: string) =>
 			call("POST", `/api/admin/ban-reviews/${id}/decide`, {
@@ -333,7 +348,7 @@ describe("unbans", () => {
 });
 
 describe("appeals", () => {
-	test("an appeal opens a case, its ticket stays open until the vote ends", async () => {
+	test("an appeal opens a case, and the vote decides it", async () => {
 		const player = await makeUser("user");
 		await ban(staff.mod, player, 2);
 		const token = signBanToken(ENV.BETTER_AUTH_SECRET, player.steamId);
@@ -352,18 +367,21 @@ describe("appeals", () => {
 			ticketNumber: number,
 		}).lean();
 		expect(open?.kind).toBe("appeal");
-		const close = await call(
+		const early = await call(
 			"POST",
-			`/api/support/admin/tickets/${number}/close`,
-			{ user: staff.admin }
+			`/api/admin/ban-appeals/${number}/decide`,
+			{
+				body: { outcome: "denied", reason: "the demo is clear to me" },
+				user: staff.admin,
+			}
 		);
-		expect(close.status).toBe(409);
-		expect(await codeOf(close)).toBe("BAN_REVIEW_OPEN");
+		expect(early.status).toBe(409);
+		expect(await codeOf(early)).toBe("DECISION_NOT_ALLOWED");
 		const id = String(open?._id);
 		await vote(id, staff.admin, "uphold");
 		await vote(id, mod2, "uphold");
-		const ticket = await SupportTicketModel.findOne({ number }).lean();
-		expect(ticket?.status).toBe(0);
+		const appeal = await BanAppealModel.findOne({ number }).lean();
+		expect(appeal?.status).toBe("denied");
 		expect(await getActiveBan(player.steamId)).not.toBeNull();
 	});
 });

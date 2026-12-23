@@ -3,6 +3,7 @@
 // buckets each set belongs to.
 
 import type { Hub, HubChallenge, HubSet } from "@hype/contracts/challenges";
+import { contractWords } from "@hype/contracts/law-words";
 import { compareStepNames } from "@hype/contracts/step-order";
 import {
 	ACTIVE_CHALLENGES_WARNING,
@@ -18,6 +19,9 @@ import {
 } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
+import { challengeLaw } from "../game/challenges-contracts/bot-tasks";
+import { moduleCodes } from "../game/challenges-contracts/caps";
+import { dropSpent } from "../item-rewards/campaign";
 import { countActiveChallenges } from "./activation";
 import { packArt } from "./mvm-pack-art";
 import {
@@ -58,6 +62,7 @@ interface ChallengeDoc {
 	description?: string | null;
 	/** Titan Law filter and the legacy columns it is read from (step rules). */
 	filter?: unknown;
+	lawModuleId?: Id | null;
 	map?: string | null;
 	name: string;
 	parameters?: string | null;
@@ -218,6 +223,8 @@ interface SetDoc {
 	name: string;
 	plusMonths?: number | null;
 	rewardRequirement: number;
+	/** The host who gives their own items as the rewards (#1496). */
+	rewardsFrom?: Id | null;
 	seasonKey?: string | null;
 	unlockAt?: Date | null;
 }
@@ -265,7 +272,7 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 		buckets: setBuckets(set, statuses, ctx.now, list.length),
 		categoryId: String(set.categoryId),
 		challenges,
-		description: set.description ?? "",
+		description: contractWords(set.description ?? ""),
 		event: set.eventId
 			? { id: String(set.eventId), title: event?.title ?? "" }
 			: null,
@@ -301,45 +308,47 @@ export async function buildHub(
 	}).lean<SetDoc[]>();
 	const setIds = sets.map((s) => s._id);
 
-	const [
-		challenges,
-		rows,
-		requirements,
-		setRewardMap,
-		activeCount,
-		hosts,
-		events,
-	] = await Promise.all([
-		ChallengeModel.find(
-			{ setId: { $in: setIds } },
-			{
-				description: 1,
-				filter: 1,
-				map: 1,
-				name: 1,
-				parameters: 1,
-				points: 1,
-				position: 1,
-				setId: 1,
-				unlockAt: 1,
-			}
-		).lean<ChallengeDoc[]>(),
-		UserChallengeModel.find(
-			{ userId },
-			{ challengeId: 1, pinned: 1, progress: 1, setId: 1, status: 1 }
-		).lean<RowDoc[]>(),
-		ChallengeRequirementModel.find(
-			{ setId: { $in: setIds } },
-			{ requiredSetId: 1, setId: 1 }
-		).lean<RequirementDoc[]>(),
-		setRewards(setIds),
-		countActiveChallenges(userId, now),
-		userViews(sets.map((s) => s.authorId)),
-		EventModel.find(
-			{ _id: { $in: sets.flatMap((s) => (s.eventId ? [s.eventId] : [])) } },
-			{ banner: 1, title: 1 }
-		).lean<EventDoc[]>(),
-	]);
+	const [stored, rows, requirements, setRewardMap, activeCount, hosts, events] =
+		await Promise.all([
+			ChallengeModel.find(
+				{ setId: { $in: setIds } },
+				{
+					description: 1,
+					filter: 1,
+					lawModuleId: 1,
+					map: 1,
+					name: 1,
+					parameters: 1,
+					points: 1,
+					position: 1,
+					setId: 1,
+					unlockAt: 1,
+				}
+			).lean<ChallengeDoc[]>(),
+			UserChallengeModel.find(
+				{ userId },
+				{ challengeId: 1, pinned: 1, progress: 1, setId: 1, status: 1 }
+			).lean<RowDoc[]>(),
+			ChallengeRequirementModel.find(
+				{ setId: { $in: setIds } },
+				{ requiredSetId: 1, setId: 1 }
+			).lean<RequirementDoc[]>(),
+			setRewards(setIds),
+			countActiveChallenges(userId, now),
+			userViews(sets.map((s) => s.authorId)),
+			EventModel.find(
+				{ _id: { $in: sets.flatMap((s) => (s.eventId ? [s.eventId] : [])) } },
+				{ banner: 1, title: 1 }
+			).lean<EventDoc[]>(),
+		]);
+
+	// Names and texts say who counts, as the game shows them (#1607).
+	const modules = await moduleCodes(stored.map((c) => c.lawModuleId));
+	const challenges = stored.map((c): ChallengeDoc => {
+		const module = modules.get(String(c.lawModuleId)) ?? "";
+		const { description, name } = challengeLaw(c, module);
+		return { ...c, description, name };
+	});
 
 	const [rewardMap, lockedBy, art] = await Promise.all([
 		challengeRewards(
@@ -351,6 +360,19 @@ export async function buildHub(
 		// A pack without its picture still shows, with its group's.
 		packArt().catch(() => new Map<string, string>()),
 	]);
+	// Items a host gave run out: a reward nobody can earn any more is not shown.
+	const held = new Set(
+		sets.filter((s) => s.rewardsFrom).map((s) => String(s._id))
+	);
+	await dropSpent(
+		[rewardMap, setRewardMap],
+		[
+			...held,
+			...challenges
+				.filter((c) => held.has(String(c.setId)))
+				.map((c) => String(c._id)),
+		]
+	);
 	const ctx: HubContext = {
 		challengesBySet: groupBy(challenges, (c) => String(c.setId)),
 		events: new Map(events.map((e) => [String(e._id), e])),
@@ -376,9 +398,9 @@ export async function buildHub(
 		activeWarning: ACTIVE_CHALLENGES_WARNING,
 		categories: categories.map((c) => ({
 			banner: c.banner ?? "",
-			description: unescapeNewlines(c.description ?? ""),
+			description: unescapeNewlines(contractWords(c.description ?? "")),
 			id: String(c._id),
-			name: c.name,
+			name: contractWords(c.name),
 			sets: setsByCategory.get(String(c._id)) ?? [],
 		})),
 		now: now.toISOString(),

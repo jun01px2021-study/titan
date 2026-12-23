@@ -17,6 +17,7 @@ import { type Card, cardMessage } from "../discord-feeds/card";
 import { postToFeed } from "../discord-feeds/post";
 import { discordText } from "../discord-feeds/text";
 import { type EventLean, VISIBLE } from "./access";
+import { tellGameServers } from "./game-chat";
 import { previewText } from "./queries";
 import { daySlot, effectiveEnd, isAllDay, singaporeDay } from "./schedule";
 import type { ObjectIdT } from "./types";
@@ -150,7 +151,16 @@ async function reportEvents(
 	kind: EventLead | "live",
 	label: string,
 	events: EventLean[],
-	{ post, staleAt }: { post: Post; staleAt?: Date }
+	{
+		alsoTell,
+		post,
+		staleAt,
+	}: {
+		/** Told of the newly claimed events as well as the Discord feed. */
+		alsoTell?: (events: EventLean[]) => Promise<unknown>;
+		post: Post;
+		staleAt?: Date;
+	}
 ): Promise<ReportResult> {
 	if (events.length === 0) {
 		return { events: [], posted: false, skipped: "nothing" };
@@ -159,12 +169,13 @@ async function reportEvents(
 	if (claimed.length === 0) {
 		return { events: [], posted: false, skipped: "already-posted" };
 	}
-	const posted = await postClaimed(
-		kind,
-		claimed.map(startSlot),
-		eventsCard(label, claimed),
-		{ post, staleAt }
-	);
+	const [posted] = await Promise.all([
+		postClaimed(kind, claimed.map(startSlot), eventsCard(label, claimed), {
+			post,
+			staleAt,
+		}),
+		alsoTell?.(claimed),
+	]);
 	return { events: claimed.map((e) => String(e._id)), posted };
 }
 
@@ -173,7 +184,10 @@ const byStart = { startAt: 1, _id: 1 } as const;
 /** Window a missed minute can still be caught up in (legacy: exact minute). */
 export const LIVE_CATCHUP_MS = 10 * MINUTE_MS;
 
-/** event_report.php: events whose start has just arrived. */
+/**
+ * event_report.php: events whose start has just arrived, on Discord and in the
+ * chat of every game server.
+ */
 export async function reportLiveNow(
 	now = new Date(),
 	post: Post = postToFeed
@@ -187,6 +201,7 @@ export async function reportLiveNow(
 	// An event without an end has started all the same; one already over is not news.
 	const live = started.filter((e) => !e.endAt || effectiveEnd(e) >= now);
 	return await reportEvents("live", "Starting now", live, {
+		alsoTell: tellGameServers,
 		post,
 		staleAt: new Date(now.getTime() + LIVE_CATCHUP_MS),
 	});

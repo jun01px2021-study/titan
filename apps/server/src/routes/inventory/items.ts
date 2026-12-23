@@ -37,7 +37,6 @@ import {
 	deleteItem,
 	INVENTORY_MODES,
 	INVENTORY_ORDERS,
-	InventoryError,
 	inspectItem,
 	inventorySummary,
 	LOADOUT_PRESETS,
@@ -47,7 +46,7 @@ import {
 	listInventory,
 	markCopiesSeen,
 	nextChestIds,
-	openChest,
+	openChests,
 	sellItem,
 	setFavourite,
 	setFavouriteForItem,
@@ -177,6 +176,7 @@ export const itemRoutes = new Hono<AppEnv>()
 		}
 		return c.json({
 			actions: owner.isOwner ? result.actions : null,
+			details: result.details,
 			item: result.item,
 			owner,
 			serial: result.item.serial,
@@ -316,7 +316,7 @@ export const itemRoutes = new Hono<AppEnv>()
 		async (c) => c.json(await chestReel(me(c), c.req.valid("param").id))
 	)
 
-	/** use_chest.php (bulk "Unbox N chests" in one request, opened sequentially). */
+	/** use_chest.php (bulk "Unbox N chests" in one request, opened in order). */
 	.post(
 		"/chests/open",
 		describe({ summary: "Open one or more chests" }),
@@ -350,19 +350,7 @@ export const itemRoutes = new Hono<AppEnv>()
 			if (ids.length === 0) {
 				throw new HttpError(400, "NO_CHESTS", "You do not have any chests.");
 			}
-			const results: Awaited<ReturnType<typeof openChest>>[] = [];
-			const errors: { id: string; code: string; message: string }[] = [];
-			for (const id of ids) {
-				try {
-					// biome-ignore lint/performance/noAwaitInLoops: each chest is its own transaction, opened in order
-					results.push(await openChest(owner, id));
-				} catch (error) {
-					if (!(error instanceof InventoryError)) {
-						throw error;
-					}
-					errors.push({ code: error.code, id, message: error.message });
-				}
-			}
+			const { errors, results } = await openChests(owner, ids);
 			const [first] = errors;
 			if (results.length === 0 && first) {
 				throw new HttpError(400, first.code, first.message, errors);

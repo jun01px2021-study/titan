@@ -94,11 +94,14 @@ const price = (event: EventFacts): Piece =>
 
 /** Where a game or a giveaway handed the item over (`via` of a `won` or a hold). */
 const HOLDERS: Record<string, string> = {
+	challenge: "an event campaign",
+	challengeset: "an event campaign",
 	coinflip: "a coinflip",
 	giveaway: "a giveaway",
 	jackpot: "the jackpot",
 	lottery: "the lottery",
 	mysterybox: "a mystery box",
+	playercontract: "a Workshop contract",
 	safe: "Break the Safe",
 };
 
@@ -186,6 +189,11 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 		BanknoteIcon,
 		"Sold back",
 		"Sold back to the shop"
+	),
+	"destroyed:worn-out": ended(
+		HammerIcon,
+		"Worn out",
+		"Worn out in Mann vs. Machine"
 	),
 	listed: quiet(TagIcon, "Listed", (e) =>
 		say("Listed on the market", price(e), by(e.from))

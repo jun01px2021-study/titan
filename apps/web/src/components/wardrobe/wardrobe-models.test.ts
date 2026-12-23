@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { WARDROBE, type WardrobeItemDto } from "@hype/contracts/wardrobe";
 
-import { wardrobeModels, wardrobeTurn } from "./wardrobe-models";
+import { TF_CLASSES } from "@/lib/class-avatar";
+import { wardrobeFitsEveryClass, wardrobeWorn } from "./wardrobe-acts";
+import { wardrobeMerc, wardrobeModels, wardrobeTurn } from "./wardrobe-models";
 
 const dto = (id: string): WardrobeItemDto => {
 	const item = WARDROBE.find((i) => i.id === id);
@@ -14,17 +16,52 @@ const dto = (id: string): WardrobeItemDto => {
 describe("wardrobe 3D models", () => {
 	test("every catalogue item has a live figure", () => {
 		for (const item of WARDROBE) {
-			expect(wardrobeModels(dto(item.id), "soldier", "red")).not.toBeNull();
+			const merc = wardrobeMerc(dto(item.id), "soldier", "red");
+			const models = wardrobeModels(dto(item.id), "soldier", "red");
+			expect(Boolean(merc) !== Boolean(models)).toBe(true);
 		}
 	});
 
+	test("a stance on TF2's own animation can be tried on all nine classes", () => {
+		for (const cls of TF_CLASSES) {
+			expect(wardrobeMerc(dto("stance-4"), cls, "blu")).toEqual({
+				act: { clip: "kazotsky_kick", hold: 0.3 },
+				cls,
+				team: "blu",
+			});
+		}
+		expect(wardrobeFitsEveryClass(dto("stance-4"))).toBe(true);
+		// The clap is on the posing Soldier alone.
+		expect(wardrobeFitsEveryClass(dto("stance-5"))).toBe(false);
+	});
+
+	test("no two items show the same moment of the same animation", () => {
+		const shown = WARDROBE.map((item) => {
+			const act = wardrobeMerc(dto(item.id), "soldier", "red")?.act;
+			const models = wardrobeModels(dto(item.id), "soldier", "red");
+			return JSON.stringify(
+				act ?? [models?.clip, models?.hold, models?.effect?.id]
+			);
+		});
+		expect(new Set(shown).size).toBe(WARDROBE.length);
+	});
+
 	test("At Ease holds the idle loop while both hands hang loose", () => {
-		const models = wardrobeModels(dto("stance-1"), "soldier", "red");
-		expect(models?.clip).toBe("idle");
+		const act = wardrobeMerc(dto("stance-1"), "soldier", "red")?.act;
+		expect(act?.clip).toBe("loser");
 		// Measured on the posing Soldier: the hands hang at the hips from 0 to
 		// 0.18 of the idle loop; from 0.19 the right hand comes up to the head.
-		expect(models?.hold).toBeGreaterThanOrEqual(0);
-		expect(models?.hold).toBeLessThan(0.18);
+		expect(act?.hold).toBeGreaterThanOrEqual(0);
+		expect(act?.hold).toBeLessThan(0.18);
+	});
+
+	test("a figure does one thing, with a worn effect over it", () => {
+		expect(wardrobeWorn(undefined)).toEqual({});
+		expect(
+			wardrobeWorn({ stance: "stance-2", unusual: "unusual-burning-flames" })
+		).toEqual({ act: { clip: "crouch_melee" }, unusual: 13 });
+		// An item without a clip on every class changes nothing on a figure.
+		expect(wardrobeWorn({ avatar: "avatar-laugh" })).toEqual({});
 	});
 
 	test("the figure opens facing the viewer and a taunt does not turn", () => {

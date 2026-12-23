@@ -7,11 +7,11 @@
 //   raw user Markdown / links.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
+	BanAppealModel,
 	FORUM_DELETED,
 	ForumThreadModel,
 	mongoose,
 	RoleGrantModel,
-	SupportTicketModel,
 	UserModel,
 } from "@hype/db";
 
@@ -126,7 +126,7 @@ describe("expired staff grant loses inline staff powers (security-expired-staff-
 /* ----------------------------- ban appeal --------------------------------- */
 
 describe("concurrent ban appeals (security-ban-appeal-toctou)", () => {
-	test("Promise.all of 5 appeals creates exactly one ticket", async () => {
+	test("Promise.all of 5 appeals creates exactly one appeal", async () => {
 		const player = await makeUser("user");
 		const mod = await makeUser("admin");
 		const ban = await call("POST", `/api/admin/users/${player.id}/ban`, {
@@ -161,12 +161,7 @@ describe("concurrent ban appeals (security-ban-appeal-toctou)", () => {
 			)
 		);
 		expect(numbers.size).toBe(1);
-		expect(
-			await SupportTicketModel.countDocuments({
-				category: "Appeal a Ban",
-				userId: player.id,
-			})
-		).toBe(1);
+		expect(await BanAppealModel.countDocuments({ userId: player.id })).toBe(1);
 	});
 });
 

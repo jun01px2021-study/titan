@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { FEED_SCOPES } from "@hype/contracts/news";
 
-import { feedTab, filtersFor, TAB_SCOPE, tabHref, tabsFor } from "./feed-tabs";
+import {
+	feedTab,
+	filtersFor,
+	isFeedTab,
+	TAB_SCOPE,
+	tabAt,
+	tabHref,
+	tabsFor,
+} from "./feed-tabs";
 
 const OUT = { guild: undefined, signedIn: false };
 const LONE = { guild: false, signedIn: true };
@@ -41,15 +49,20 @@ describe("the home feed's tabs", () => {
 		);
 	});
 
-	test("the address names the tab and keeps the rest of it", () => {
-		const at = "https://titan.tf/?x=1#feed";
-		expect(tabHref(at, "recent", true)).toBe("/?x=1&tab=recent#feed");
-		expect(tabHref("https://titan.tf/?tab=news", "foryou", true)).toBe("/");
-		expect(tabHref("https://titan.tf/activity", "trending", false)).toBe(
-			"/activity"
-		);
-		expect(tabHref("https://titan.tf/", "trending", true)).toBe(
-			"/?tab=trending"
-		);
+	test("each tab has a page of its own, the first one the feed's", () => {
+		expect(tabHref("foryou", true)).toBe("/");
+		expect(tabHref("trending", true)).toBe("/feed/trending");
+		expect(tabHref("trending", false)).toBe("/activity");
+		expect(tabHref("recent", false)).toBe("/feed/recent");
+	});
+
+	test("the path names the tab", () => {
+		expect(tabAt("/feed/recent")).toBe("recent");
+		expect(tabAt("/")).toBeNull();
+		expect(tabAt("/activity")).toBeNull();
+		expect(tabAt("/feed/recent/more")).toBeNull();
+		expect(isFeedTab("recent")).toBe(true);
+		expect(isFeedTab("toString")).toBe(false);
+		expect(isFeedTab(null)).toBe(false);
 	});
 });

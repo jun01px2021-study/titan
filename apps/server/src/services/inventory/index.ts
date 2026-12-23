@@ -11,7 +11,7 @@ export {
 	chestReel,
 	REEL_TILES,
 } from "./chest-reel";
-export { chestDropFilter, craftSet, openChest } from "./chests";
+export { chestDropFilter, craftSet, openChest, openChests } from "./chests";
 export {
 	assertNotCollectable,
 	collectableClauses,

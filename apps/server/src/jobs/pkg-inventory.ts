@@ -1,15 +1,20 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
 import { ensureBountyHeadItem } from "../services/bounty-heads/item";
 import { giveMissedSeasonRewards } from "../services/flair/season";
+import { fillKeptWeaponPictures } from "../services/game/items/weapon-pictures";
 import { returnBankedItems } from "../services/inventory";
 import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
 import { ensureBuildingTitleItems } from "../services/inventory/building-title-items";
 import { ensureCardSeries } from "../services/inventory/card-series";
-import { fixCashPackText } from "../services/inventory/cash-packs";
+import {
+	fixCashPackPictures,
+	fixCashPackText,
+} from "../services/inventory/cash-packs";
 import { fixAreaConsumableDurations } from "../services/inventory/consumable-durations";
 import { backfillGiftDrops } from "../services/inventory/gift-drops-backfill";
 import { ensureGravestoneItems } from "../services/inventory/gravestone-items";
 import {
+	renameCashPacks,
 	renameOldTypePrefixes,
 	renameTitanChristmasItems,
 } from "../services/inventory/item-name-prefixes";
@@ -25,7 +30,10 @@ import {
 	itemiseFlairUnlocks,
 	itemiseWardrobeUnlocks,
 } from "../services/inventory/site-unlocks";
-import { ensureTextItemStock } from "../services/inventory/text-item-stock";
+import {
+	ensureTextItemStock,
+	fixSpectatorTagText,
+} from "../services/inventory/text-item-stock";
 import { ensureShopTitleItems } from "../services/inventory/title-shop-items";
 import { defineJob, type Job } from "./types";
 
@@ -110,6 +118,10 @@ export const ensureReleasedItemsJob = defineJob({
 		if (cashPacks > 0) {
 			ctx.log("set the MvM Cash Pack text to 500 credits", { cashPacks });
 		}
+		const spectatorTags = await fixSpectatorTagText();
+		if (spectatorTags > 0) {
+			ctx.log("set the Spectator Tag texts to say *SPEC*", { spectatorTags });
+		}
 		const renamed = await renameOldTypePrefixes();
 		if (renamed > 0) {
 			ctx.log("renamed old type names in item names", { renamed });
@@ -118,7 +130,24 @@ export const ensureReleasedItemsJob = defineJob({
 		if (dated > 0) {
 			ctx.log("added the year to the Titan Christmas items", { dated });
 		}
-		return { added, cashPacks, dated, durations, renamed };
+		const cashNames = await renameCashPacks();
+		const cashPictures = await fixCashPackPictures();
+		if (cashNames + cashPictures > 0) {
+			ctx.log("gave the bigger MvM Cash Packs their new names and pictures", {
+				cashNames,
+				cashPictures,
+			});
+		}
+		return {
+			added,
+			cashNames,
+			cashPacks,
+			cashPictures,
+			dated,
+			durations,
+			renamed,
+			spectatorTags,
+		};
 	},
 	schedule: "*/10 * * * *",
 });
@@ -200,10 +229,28 @@ export const itemiseSiteUnlocksJob = defineJob({
 	schedule: "*/5 * * * *",
 });
 
+/**
+ * Pictures of weapons kept from MvM (#1598): every 10 minutes (UTC), a kept
+ * weapon without one, made while the TF2 item data had no answer, gets TF2's
+ * own icon. One small indexed read when every weapon has its picture.
+ */
+export const keptWeaponPicturesJob = defineJob({
+	name: "kept-weapon-pictures",
+	async run(ctx) {
+		const result = await fillKeptWeaponPictures();
+		if (result.missing > 0) {
+			ctx.log("looked up missing pictures of kept weapons", { ...result });
+		}
+		return result;
+	},
+	schedule: "*/10 * * * *",
+});
+
 export const inventoryJobs: Job[] = [
 	returnBankedItemsJob,
 	ensureCardSeriesJob,
 	ensureReleasedItemsJob,
+	keptWeaponPicturesJob,
 	itemiseSiteUnlocksJob,
 	backfillItemOriginsJob,
 	backfillGiftDropsJob,

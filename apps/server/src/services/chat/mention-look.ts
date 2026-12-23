@@ -1,0 +1,120 @@
+// How the players a game chat line mentions look in game (titantf/titan#1568):
+// the name they play with, in the colours, tags and icons of their loadout, as
+// titan-chat draws it on their own server (Format_Name). Read here because
+// their server is often another one than the server that shows the line.
+import { plainPlayerName } from "@hype/contracts/colour-codes";
+import { parseNameDye } from "@hype/contracts/name-tags";
+import { ProfileModel } from "@hype/db";
+import { PLUS_TAG_MAX } from "@hype/game-contract";
+
+import { logEvent } from "../../lib/request-log";
+import { isPlusActive, loadUserCards } from "../core/user-cards";
+import { contributorLevelOf, gameRoleBadges } from "../game/core/chat-icons";
+import type { GameProfile } from "../game/core/types";
+import { loadLoadoutSection } from "../game/items/sections";
+import { stripGameMarkup } from "../game/players-chat/util";
+import { NO_GAME_ADMIN_BADGE } from "../titles/game-tag";
+import { drawMentions, type MentionLook } from "./mention-draw";
+import { livePlayers, withoutAfkTag } from "./mention-people";
+import type { StoredMention } from "./mentions";
+
+/** Team colours of a name without a Name Dye (titan-chat C_TEAM_RED, C_TEAM_BLU). */
+const TEAM_COLORS: Readonly<Record<number, string>> = {
+	2: "B8383B",
+	3: "5885A2",
+};
+const WHITE = "FFFFFF";
+
+/** A name as chat may print it: no idle tag, colour tags or control bytes. */
+export const chatName = (name: string | null | undefined): string =>
+	withoutAfkTag(stripGameMarkup(plainPlayerName(name), 64));
+
+/** The looks by SteamID64; a player without a profile has none. */
+export async function mentionLooks(
+	steamIds: readonly string[]
+): Promise<Map<string, MentionLook>> {
+	const ids = [...new Set(steamIds)];
+	const looks = new Map<string, MentionLook>();
+	if (ids.length === 0) {
+		return looks;
+	}
+	const [cards, live, profiles] = await Promise.all([
+		loadUserCards(ids, { by: "steamId" }),
+		livePlayers(),
+		ProfileModel.find({ steamId: { $in: ids } }).lean<GameProfile[]>(),
+	]);
+	const profileOf = new Map(profiles.map((p) => [p.steamId, p]));
+	await Promise.all(
+		ids.map(async (steamId) => {
+			const card = cards.get(steamId);
+			const profile = profileOf.get(steamId);
+			const player = live.get(steamId);
+			const name = chatName(player?.name) || chatName(card?.name);
+			if (!(card && name)) {
+				return;
+			}
+			const userId = profile?.userId ?? null;
+			const [loadout, contributorLevel] = await Promise.all([
+				loadLoadoutSection({ profile: profile ?? null, userId }),
+				userId ? contributorLevelOf(userId) : 0,
+			]);
+			const { chatIcons } = gameRoleBadges({
+				adminBadge: NO_GAME_ADMIN_BADGE,
+				choices: profile?.settings,
+				contributorLevel,
+				plus: isPlusActive(card.plusUntil),
+				role: card.roleRaw,
+			});
+			const team = player?.team ?? 0;
+			const dye = parseNameDye(loadout.slots.namedye?.function);
+			const ownColor = team === 3 ? dye?.blu : dye?.red;
+			const title = stripGameMarkup(profile?.customTitle ?? "", PLUS_TAG_MAX);
+			looks.set(steamId, {
+				color: ownColor ?? TEAM_COLORS[team] ?? WHITE,
+				icons: [
+					...chatIcons.staff,
+					...chatIcons.plus,
+					...chatIcons.contributor,
+				],
+				name,
+				tags: card.tags,
+				title: title
+					? { color: profile?.customTitleColor ?? "", text: title }
+					: null,
+			});
+		})
+	);
+	return looks;
+}
+
+/**
+ * `styled` with its mentions drawn as names (drawMentions). A failed read
+ * leaves the line as it was typed: the line matters more than its names.
+ */
+export async function drawLine(line: {
+	/** Bytes the game puts in front of the line. */
+	before?: number;
+	mentions: readonly StoredMention[];
+	message: string;
+	styled: string;
+}): Promise<string> {
+	const { before, mentions, message, styled } = line;
+	if (mentions.length === 0) {
+		return styled;
+	}
+	try {
+		const looks = await mentionLooks(mentions.map((m) => m.steamId));
+		return drawMentions(
+			styled,
+			message,
+			mentions.flatMap(({ length, start, steamId }) => {
+				const look = looks.get(steamId);
+				return look ? [{ length, look, start }] : [];
+			}),
+			before
+		);
+	} catch (error) {
+		logEvent("warn", { action: "chat.mention_look_failed" }, error);
+		return styled;
+	}
+}

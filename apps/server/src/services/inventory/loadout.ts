@@ -15,6 +15,7 @@ import { type TxOptions, withTransaction } from "@hype/db/lib/tx";
 
 import { takeOffLostLook } from "../flair/lost-look";
 import { forgetEquippedTitle } from "../titles/equipped";
+import { takeOffLostWardrobe } from "../wardrobe/equip";
 import {
 	canRandomizeSlot,
 	escapeRegex,
@@ -46,13 +47,14 @@ type Id = string | ObjectId;
  * transaction as the removal. With `itemIds` only those definitions are
  * checked; without, every equipped slot of the user is re-validated.
  * Returns the number of slots cleared. A look worn on the website whose last
- * copy left comes off as well (../flair/lost-look.ts).
+ * copy left comes off as well (../flair/lost-look.ts, ../wardrobe/equip.ts).
  */
 export async function pruneLoadout(
 	userId: Id,
 	{ itemIds, session }: { itemIds?: Id[]; session?: ClientSession } = {}
 ): Promise<number> {
 	await takeOffLostLook(userId, session);
+	await takeOffLostWardrobe(userId, session);
 	const candidates = itemIds
 		? [...new Set(itemIds.map(String))]
 		: (

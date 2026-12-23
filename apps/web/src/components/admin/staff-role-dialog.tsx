@@ -354,8 +354,8 @@ export function StaffRoleDialog({
 							title={`Remove the staff role of ${userName}?`}
 							trigger={
 								<Button
+									busy={remove.isPending}
 									className="text-destructive hover:bg-destructive/10 hover:text-destructive aria-expanded:text-destructive dark:hover:bg-destructive/10"
-									disabled={remove.isPending}
 									type="button"
 									variant="ghost"
 								/>
@@ -373,8 +373,8 @@ export function StaffRoleDialog({
 							Cancel
 						</Button>
 						<Button
+							busy={save.isPending}
 							className="max-sm:flex-1"
-							disabled={save.isPending}
 							form={formId}
 							type="submit"
 						>

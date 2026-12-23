@@ -1,6 +1,7 @@
 // zod request schemas of the Item Designer (the `designer` part of a
 // submission, the sound upload form, staff removal).
 import { staffReasonSchema } from "@hype/contracts/admin";
+import { parseTitleGradient } from "@hype/contracts/title-gradient";
 import { DESIGNER_KIND_IDS } from "@hype/contracts/workshop-designer";
 import { z } from "zod";
 
@@ -21,6 +22,12 @@ export const designerBody = z.object({
 	color: hexColor.optional(),
 	dyeBlu: hexColor.optional(),
 	dyeRed: hexColor.optional(),
+	/** A Title's gradient spec, instead of one colour. */
+	gradient: z
+		.string()
+		.max(100)
+		.refine((s) => parseTitleGradient(s) !== null, "Invalid gradient")
+		.optional(),
 	kind: kindId,
 	tagAfterName: z.boolean().optional(),
 	/** With `#rrggbb` codes; checked against the game's limit in the service. */

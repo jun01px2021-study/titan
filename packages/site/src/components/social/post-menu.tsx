@@ -13,6 +13,7 @@ import {
 	SlidersHorizontalIcon,
 	Trash2Icon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { ActionMenu, type MenuAction } from "@/components/core/action-menu";
 import { ActionsButton } from "@/components/core/actions-button";
@@ -26,16 +27,24 @@ import { errorToast } from "./feedback";
 import { canPinToHome, useHomePin } from "./home-pin";
 import { useNewsMenuActions } from "./news/news-menu-items";
 import { NewsSettingsDialog } from "./news/news-settings-dialog";
+import { useApplyEdit, withPostOptions } from "./post-edits";
 import { postHref } from "./post-href";
 import { PostOptionsDialog } from "./post-options";
 import type { FeedPost } from "./types";
 import { countShare } from "./view-source";
+
+/* The composer comes with it, so it loads on the first "Edit". */
+const EditPostDialog = dynamic(
+	() => import("./edit-post-dialog").then((m) => m.EditPostDialog),
+	{ ssr: false }
+);
 
 interface MenuState {
 	/** Staff removing someone else's post. */
 	asStaff: boolean;
 	copyLink: () => void;
 	onDelete: () => void;
+	onEdit: () => void;
 	onOptions: () => void;
 	onPin: () => void;
 	onReport: () => void;
@@ -43,6 +52,30 @@ interface MenuState {
 	pinning: boolean;
 	signedIn: boolean;
 	subscribed: boolean;
+}
+
+/** What the question before a delete says: whose post goes, and from where. */
+function deleteWords(post: FeedPost, viewerId: string | undefined) {
+	const other = Boolean(post.author) && viewerId !== post.author?.id;
+	const name = post.author?.name ?? "this player";
+	if (other && post.guestbook && !post.canModerate) {
+		return {
+			description: `${name}'s post will be removed from your guestbook for everyone.`,
+			title: "Delete this post?",
+		};
+	}
+	if (other && post.canModerate) {
+		return {
+			description: `Hides ${name}'s post from the feed. Everyone sees "deleted by an administrator" in its place. To give a reason or warn the author, use Moderation in the admin panel.`,
+			title: "Remove this post?",
+		};
+	}
+	return {
+		description: post.guestbook
+			? "Your post will be permanently wiped from the guestbook."
+			: "Your post will be permanently wiped from the feed.",
+		title: "Delete post?",
+	};
 }
 
 const when = (ok: boolean, ...actions: MenuAction[]) => (ok ? actions : []);
@@ -71,10 +104,10 @@ function postActions(
 		...when(
 			post.canEdit,
 			{
-				href: `/activity/${post.id}?edit=1`,
 				icon: <PencilIcon />,
 				id: "edit",
 				label: "Edit",
+				onSelect: m.onEdit,
 			},
 			{
 				icon: <SlidersHorizontalIcon />,
@@ -124,15 +157,24 @@ function postActions(
 export function PostMenu({
 	post,
 	onDeleted,
+	onEdited,
+	onPinned,
+	onReported,
 }: {
 	post: FeedPost;
 	onDeleted?: (id: string) => void;
+	/** The post in its new version, after an edit or new options. */
+	onEdited?: (post: FeedPost) => void;
+	onPinned?: (pinned: boolean) => void;
+	onReported?: () => void;
 }) {
 	const [confirm, setConfirm] = useState(false);
 	const [reporting, setReporting] = useState(false);
 	const [newsSettings, setNewsSettings] = useState(false);
 	// Mounted from the first open on, so it keeps what was saved since.
 	const [options, setOptions] = useState<boolean | null>(null);
+	const [editing, setEditing] = useState<boolean | null>(null);
+	const applyEdit = useApplyEdit();
 	const [subscribed, setSubscribed] = useState(post.subscribed);
 	const me = useMe();
 	/** Staff removing someone else's post: say so, not "your post". */
@@ -140,6 +182,7 @@ export function PostMenu({
 		post.canModerate &&
 		Boolean(post.author) &&
 		me.data?.user.id !== post.author?.id;
+	const words = deleteWords(post, me.data?.user.id);
 	const remove = useMutation({
 		mutationFn: () => api.delete(`/api/social/posts/${post.id}`),
 		onError: (error) => errorToast(error),
@@ -178,7 +221,7 @@ export function PostMenu({
 			toast.error("Could not copy the link");
 		}
 	};
-	const pin = useHomePin(post);
+	const pin = useHomePin(post, onPinned);
 	const news = useNewsMenuActions(
 		post.news && signedIn ? post.news.bot : null,
 		() => setNewsSettings(true)
@@ -187,6 +230,7 @@ export function PostMenu({
 		asStaff,
 		copyLink,
 		onDelete: () => setConfirm(true),
+		onEdit: () => setEditing(true),
 		onOptions: () => setOptions(true),
 		onPin: () => pin.mutate(!post.homePinned),
 		onReport: () => setReporting(true),
@@ -204,22 +248,31 @@ export function PostMenu({
 			/>
 			<ConfirmDialog
 				confirmLabel={asStaff ? "Remove" : "Delete"}
-				description={
-					asStaff
-						? `Hides ${post.author?.name ?? "this player"}'s post from the feed. Everyone sees "deleted by an administrator" in its place. To give a reason or warn the author, use Moderation in the admin panel.`
-						: "Your post will be permanently wiped from the feed."
-				}
+				description={words.description}
 				destructive
 				hold
 				onConfirm={() => remove.mutate()}
 				onOpenChange={setConfirm}
 				open={confirm}
-				title={asStaff ? "Remove this post?" : "Delete post?"}
+				title={words.title}
 			/>
 			{options === null ? null : (
 				<PostOptionsDialog
 					onOpenChange={setOptions}
+					onSaved={(saved) => {
+						const next = withPostOptions(post, saved);
+						onEdited?.(next);
+						applyEdit(next);
+					}}
 					open={options}
+					post={post}
+				/>
+			)}
+			{editing === null ? null : (
+				<EditPostDialog
+					onEdited={onEdited}
+					onOpenChange={setEditing}
+					open={editing}
 					post={post}
 				/>
 			)}
@@ -231,9 +284,10 @@ export function PostMenu({
 			) : null}
 			<ReportContentDialog
 				onOpenChange={setReporting}
+				onReported={onReported}
 				open={reporting}
 				targetId={post.id}
-				type="post"
+				type={post.guestbook ? "profile_comment" : "post"}
 			/>
 		</>
 	);

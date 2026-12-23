@@ -12,6 +12,7 @@ import {
 	DEFAULT_CATALOG_ORDER,
 } from "./item-catalog";
 import { historyPlayerSchema } from "./item-history";
+import { itemCirculationSchema, itemSalesSchema } from "./item-sales";
 
 /** GET /api/items/catalog query. Empty strings mean "any". */
 export const catalogQuerySchema = z.object({
@@ -41,6 +42,8 @@ const marketSchema = z.object({
 
 /** One item definition as the catalog lists it. */
 export const catalogItemSchema = z.object({
+	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
+	colouredName: z.string().optional(),
 	/** "credits" (cents) or "gems" for gem-priced gift shop items. */
 	currency: z.enum(["credits", "gems"]),
 	description: z.string(),
@@ -118,13 +121,12 @@ export const catalogBriefSchema = z.object({
 export type CatalogBrief = z.infer<typeof catalogBriefSchema>;
 
 export const catalogDetailSchema = z.object({
-	/** Copies in players' backpacks and the players who hold them. */
-	circulation: z.object({ copies: z.number(), owners: z.number() }),
+	circulation: itemCirculationSchema,
 	item: catalogRowSchema,
+	/** Sold in the shop and between players (#1631). */
+	sales: itemSalesSchema,
 	/** Other items of the same set (card series), up to a screenful. */
 	setItems: z.array(catalogBriefSchema),
-	/** Copies bought from the shop over the item's life. */
-	sold: z.number(),
 	/** The other rarities of the same base item. */
 	variants: z.array(catalogBriefSchema),
 	ways: z.array(catalogWaySchema),

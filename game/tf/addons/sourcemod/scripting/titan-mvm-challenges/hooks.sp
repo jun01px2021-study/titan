@@ -205,7 +205,7 @@ void Hooks_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	{
 		Hooks_RedDeath(event.GetInt("inflictor_entindex"));
 	}
-	else if (Mvmc_IsRobot(victim))
+	else if (Mvmc_IsRobot(victim) && !Titan_IsForcedRobot(victim)) // staff's robots count for nothing (#1639)
 	{
 		Hooks_RobotDeath(event, victim);
 	}
@@ -272,7 +272,7 @@ void Hooks_PlayerSpawn(Event event, const char[] name, bool dontBroadcast)
 void Hooks_RobotSpawned(int userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (!Mvmc_IsRobot(client) || !IsPlayerAlive(client))
+	if (!Mvmc_IsRobot(client) || !IsPlayerAlive(client) || Titan_IsForcedRobot(client))
 	{
 		return;
 	}

@@ -1,13 +1,15 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { catalogSourceLabel } from "@hype/contracts/item-catalog";
 import type { CatalogRow } from "@hype/contracts/item-catalog-schemas";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { tagPaint } from "@hype/contracts/name-tags";
 import type { Route } from "next";
 import Link from "next/link";
 
 import { ItemImg, itemFrame, QualityDot } from "@/components/items/item-image";
+import { ColouredText } from "@/components/name-tags/coloured-text";
 import { normalizeQuality } from "@/lib/items";
 
 import { CatalogPrice } from "./catalog-price";
@@ -55,6 +57,7 @@ export function CatalogTile({
 			>
 				<ItemImg
 					alt={name}
+					color={tagPaint(item)}
 					effect={{ fn: item.effect, type: item.type }}
 					image={item.image}
 					preview={catalogPreview(item)}
@@ -71,7 +74,7 @@ export function CatalogTile({
 			</span>
 			<span className="flex flex-1 flex-col gap-1 p-3">
 				<span className="line-clamp-2 font-semibold text-sm leading-snug">
-					{name}
+					<ColouredText text={shownName(item)} />
 				</span>
 				<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
 					<QualityDot quality={item.quality} />

@@ -78,7 +78,7 @@ function Glance({ campaign }: { campaign: Campaign }) {
 				/>
 				{bonus && first ? (
 					<span className="relative inline-flex shrink-0">
-						<RewardTile reward={first} size={32} tint />
+						<RewardTile amount reward={first} size={32} tint />
 						{earned ? (
 							<span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-white">
 								<CheckIcon className="size-3" strokeWidth={3} />

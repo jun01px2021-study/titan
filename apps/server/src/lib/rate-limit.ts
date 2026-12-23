@@ -9,6 +9,7 @@ import { ENV } from "../env.server";
 import { HttpError } from "./errors";
 import type { AppEnv } from "./http";
 import { MemoryRateLimitStore } from "./memory-rate-limit";
+import { shortLivedWrite } from "./short-lived-write";
 
 /**
  * Client IP. Never the client-controlled leftmost `X-Forwarded-For` entry:
@@ -65,7 +66,12 @@ export async function hitMongo(key: string, windowMs: number) {
 				},
 			},
 		],
-		{ returnDocument: "after", updatePipeline: true, upsert: true }
+		{
+			...shortLivedWrite(),
+			returnDocument: "after",
+			updatePipeline: true,
+			upsert: true,
+		}
 	).lean<{ count: number; resetAt: Date }>();
 	return {
 		count: doc?.count ?? 1,

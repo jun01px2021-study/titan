@@ -98,7 +98,7 @@ describe("text kinds follow the game's rules", () => {
 	};
 	const texts = DESIGNER_KINDS.filter(isTextKind);
 
-	test("the eight kinds are the game's types, names and limits", () => {
+	test("the kinds are the game's types, names and limits", () => {
 		expect(texts.map((k) => [k.itemType, k.label, k.text?.maxLength])).toEqual([
 			["Prefix Divider", "Prefix Divider", 3],
 			["Hud Title", "Hud Title", 24],
@@ -108,6 +108,8 @@ describe("text kinds follow the game's rules", () => {
 			["Death Card", "Death Card", 80],
 			["Spectator Tag", "Spectator Tag", 10],
 			["Dead Tag", "*DEAD* Tag", 10],
+			["Chat Bubble", "Chat Bubble", 32],
+			["Gravestone Message", "Gravestone Message", 64],
 		]);
 		for (const kind of texts) {
 			const spec = ITEM_EFFECTS.find((s) => s.type === kind.itemType);

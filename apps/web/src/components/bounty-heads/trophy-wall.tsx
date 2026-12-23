@@ -32,11 +32,10 @@ export function TrophyWall({ rows }: { rows: ReturnType<typeof wallRows> }) {
 					)}
 					key={`${row.hunter.steamId}-${row.target.steamId}-${row.claimedAt}`}
 				>
-					<HeadArt
-						className="aspect-square"
-						label={`The head of ${row.target.name}`}
-						look={row.head}
-					/>
+					{/* The picture fills its box, so the box has the shape. */}
+					<div className="aspect-square">
+						<HeadArt label={`The head of ${row.target.name}`} look={row.head} />
+					</div>
 					<PlayerLink
 						className="mt-1 block truncate font-semibold text-sm hover:underline"
 						steamId={row.target.steamId}

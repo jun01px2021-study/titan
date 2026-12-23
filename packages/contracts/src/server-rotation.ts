@@ -3,7 +3,9 @@
 // API (which documents its routes with these schemas), web and native.
 import { z } from "zod";
 
-const WORKSHOP_ID_RE = /\.ugc\d+$/i;
+import { rotationMapCount, sameMap } from "./server-rotation-rules";
+
+export { bareMap, rotationMapCount, sameMap } from "./server-rotation-rules";
 
 /** A run of maps of one group, in play order. */
 export const rotationGroupSchema = z.object({
@@ -39,28 +41,11 @@ export const serverPlaylistSchema = z.object({
 });
 export type ServerPlaylist = z.infer<typeof serverPlaylistSchema>;
 
-/**
- * A map's own name: a server names a Workshop map with its folder and id
- * ("workshop/pl_x.ugc123" is "pl_x").
- */
-export const bareMap = (map: string): string =>
-	(map.split("/").pop() ?? map).replace(WORKSHOP_ID_RE, "");
-
-/** Whether two names are the same map, whatever the case or folder. */
-export const sameMap = (a: string, b: string): boolean =>
-	bareMap(a).toLowerCase() === bareMap(b).toLowerCase();
-
 /** Whether the rotation has `map`, whatever the case. */
 export const rotationHas = (rotation: ServerRotation, map: string): boolean =>
 	rotation.groups.some((group) =>
 		group.maps.some((name) => sameMap(name, map))
 	);
-
-/** Different maps of a rotation. */
-export const rotationMapCount = (rotation: ServerRotation): number =>
-	new Set(
-		rotation.groups.flatMap((group) => group.maps.map((m) => m.toLowerCase()))
-	).size;
 
 /** The playlist of a rotation while `map` is on. */
 export function playlistOf(

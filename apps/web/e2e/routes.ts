@@ -22,6 +22,10 @@ export type Access =
 	| "editor"
 	/** Owned resources (ticket, invoice, sponsored server): owner + staff. */
 	| "owner"
+	/** Only for the member or author it belongs to: 404 for everyone else. */
+	| "member"
+	/** Design previews and worker pages: always 404 in a production build. */
+	| "development"
 	/** Forwards to another page (any non-error outcome). */
 	| "redirect";
 
@@ -55,6 +59,10 @@ export function loadSeedIds(): SeedIds {
 function findPages(dir: string, out: string[] = []): string[] {
 	for (const name of readdirSync(dir)) {
 		const full = join(dir, name);
+		// `@modal` and other slots are drawn over a page: they have no URL of their own.
+		if (name.startsWith("@")) {
+			continue;
+		}
 		if (statSync(full).isDirectory()) {
 			findPages(full, out);
 		} else if (name === "page.tsx") {
@@ -91,6 +99,19 @@ const OWNER_PATTERNS = [
 	/^\/forum\/thread\/\[id\]\/edit$/,
 ];
 
+/** Pages whose own API read sends a signed-out visitor to /login. */
+const SIGNED_IN_PATTERNS = [/^\/workshop\/contracts\/mine$/];
+
+const MEMBER_PATTERNS = [
+	/^\/activity\/\[id\]\/insights$/,
+	/^\/guilds\/\[tag\]\/results$/,
+];
+/** A page that ends in a 404 as soon as it runs in a production build. */
+const DEVELOPMENT_RE =
+	/NODE_ENV === ["'`]production["'`]\)\s*\{\s*notFound\(\)/;
+/** The render worker's page: a 404 without the worker's query. */
+const WORKER_PATTERNS = [/^\/render\/worn$/];
+
 /**
  * Root-only admin pages: `requireAdminRole("root")` / `<AdminShell minRole="root">`
  * in the page, or a page whose staff API is root-only (sponsored servers and
@@ -99,7 +120,7 @@ const OWNER_PATTERNS = [
 const ROOT_GATE_RE =
 	/requireAdminRole\(\s*["'`]root["'`]|minRole=["'`]root["'`]/;
 const ROOT_PATTERNS = [
-	/^\/admin\/staff(?:\/|$)/,
+	/^\/admin\/items\/new$/,
 	/^\/admin\/support\/invoices(?:\/|$)/,
 	/^\/admin\/support\/servers(?:\/|$)/,
 ];
@@ -112,6 +133,12 @@ const STAFF_GATE_RE = /hasRole\([^)]*["'`](?:mod|admin|root)["'`]\)/;
 const REDIRECT_RE = /\b(?:permanentRedirect|redirect)\(\s*["'`]\/(?!login)/;
 
 function accessOf(pattern: string, source: string): Access {
+	if (
+		DEVELOPMENT_RE.test(source) ||
+		WORKER_PATTERNS.some((re) => re.test(pattern))
+	) {
+		return "development";
+	}
 	if (
 		pattern.startsWith("/admin") &&
 		(ROOT_PATTERNS.some((re) => re.test(pattern)) || ROOT_GATE_RE.test(source))
@@ -127,10 +154,16 @@ function accessOf(pattern: string, source: string): Access {
 	if (OWNER_PATTERNS.some((re) => re.test(pattern))) {
 		return "owner";
 	}
+	if (MEMBER_PATTERNS.some((re) => re.test(pattern))) {
+		return "member";
+	}
 	if (STAFF_GATE_RE.test(source) && source.includes("notFound()")) {
 		return "editor";
 	}
-	if (SIGN_IN_RE.test(source)) {
+	if (
+		SIGN_IN_RE.test(source) ||
+		SIGNED_IN_PATTERNS.some((re) => re.test(pattern))
+	) {
 		return "user";
 	}
 	if (REDIRECT_RE.test(source)) {
@@ -185,10 +218,20 @@ export type Outcome = "ok" | "login" | "not-found" | "forbidden" | "error";
 
 /** What each role should get for a page with this access level. */
 export const EXPECTED: Record<Access, Record<Role, Outcome[]>> = {
+	development: {
+		admin: ["not-found"],
+		"signed-out": ["not-found"],
+		user: ["not-found"],
+	},
 	editor: {
 		admin: ["ok"],
 		"signed-out": ["login", "ok", "not-found", "forbidden"],
 		user: ["not-found", "forbidden", "ok"],
+	},
+	member: {
+		admin: ["ok", "not-found"],
+		"signed-out": ["login", "not-found"],
+		user: ["ok", "not-found"],
 	},
 	owner: {
 		admin: ["ok", "not-found", "forbidden"],

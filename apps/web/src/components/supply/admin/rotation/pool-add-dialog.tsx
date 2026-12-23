@@ -112,8 +112,9 @@ export function PoolAddDialog({
 								{item.inPool || item.blocked ? null : (
 									<Button
 										aria-label={`Add ${itemName(item)} to the pool`}
+										busy={add.isPending}
 										className="shrink-0"
-										disabled={full || add.isPending}
+										disabled={full}
 										onClick={() =>
 											add.mutate({ id: item.id, name: itemName(item) })
 										}

@@ -1,4 +1,5 @@
-// titan-hud: the target HUD under the crosshair (legacy titan/hud.sp
+// titan-hud: the target HUD, centred under the crosshair and above the meters
+// (#1615; places and lines are in target-pure.sp) (legacy titan/hud.sp
 // Client_PostThink, second half). Shows level and season level, ranks, the
 // admin XP rank of staff (with the level when the viewer is staff, admin flag
 // `b` / override `sm_adminlevel`, #1164), status, badge and AFK time of the
@@ -67,30 +68,34 @@ public Action Timer_TargetHud(Handle timer)
 	return Plugin_Continue;
 }
 
+/** The aim text (#1615): one centred block, lower when a Hud Title stands above it. */
 void Target_Draw(int client, int target)
 {
+	bool titled = Cards_HasTitle(client, target);
+	char level[TITAN_LEVEL_TEXT], ranks[64], afk[72], lines[TARGET_TEXT_LEN];
+	TitanLevel_Format(g_Cache[target].level, g_Cache[target].rebirths, level, sizeof(level), _, g_Cache[target].season);
+	if (!Overhead_ShowsTo(target, client, g_Cache[target].ranks) && !(titled && Cards_TitleIs(target, g_Cache[target].ranks)))
+	{
+		strcopy(ranks, sizeof(ranks), g_Cache[target].ranks);
+	}
+	Hud_FormatAfk(target, afk, sizeof(afk));
+	Target_Lines(level, ranks, g_Cache[target].status, g_Cache[target].badge, afk, lines, sizeof(lines));
+	float y = titled ? TARGET_HUD_Y_LOW : TARGET_HUD_Y;
 	if (g_Cache[target].plus && g_Cache[target].hudColor)
 	{
-		SetHudTextParams(-1.0, 0.57, 3.1, g_Cache[target].hudR, g_Cache[target].hudG, g_Cache[target].hudB, g_Cache[target].hudA);
+		SetHudTextParams(-1.0, y, 3.1, g_Cache[target].hudR, g_Cache[target].hudG, g_Cache[target].hudB, g_Cache[target].hudA);
 	}
 	else
 	{
-		SetHudTextParams(-1.0, 0.57, 3.1, 255, 255, 255, 255);
+		SetHudTextParams(-1.0, y, 3.1, TARGET_GREY, TARGET_GREY, TARGET_GREY, 255);
 	}
-	char level[TITAN_LEVEL_TEXT];
-	TitanLevel_Format(g_Cache[target].level, g_Cache[target].rebirths, level, sizeof(level), _, g_Cache[target].season);
-	char badge[128];
-	if (g_Cache[target].badge[0] != '\0')
-	{
-		Format(badge, sizeof(badge), " \nBadge: %s", g_Cache[target].badge);
-	}
-	char afk[72], afkLine[80];
-	Hud_FormatAfk(target, afk, sizeof(afk));
-	if (afk[0] != '\0')
-	{
-		Format(afkLine, sizeof(afkLine), "%s%s", badge[0] == '\0' ? " \n" : "", afk);
-	}
-	ShowSyncHudText(client, g_hTargetHud[client], "Level %s %s\n%s\n%s\n%s", level, g_Cache[target].ranks,
-		g_Cache[target].status, badge, afkLine);
+	ShowSyncHudText(client, g_hTargetHud[client], "%s", lines);
 	Cards_DrawTitle(client, target);
+}
+
+/** New map: one log line with the place and size limits of the aim text. */
+void Target_OnMapStart()
+{
+	LogMessage("Aim text: centred at height %.3f, or %.3f under a Hud Title at %.3f, at most %d lines of %d characters (%d on the last)",
+		TARGET_HUD_Y, TARGET_HUD_Y_LOW, TITLE_HUD_Y, TARGET_LINES, TARGET_WIDTH, TARGET_WIDTH_LAST);
 }

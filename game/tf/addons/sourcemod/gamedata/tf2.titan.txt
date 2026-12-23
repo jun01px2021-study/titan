@@ -36,6 +36,46 @@
 				}
 			}
 
+			// titan-server (#1530): the bots of the idle server do not see AFK players as enemies.
+			"CTFBotVision::IsIgnored"
+			{
+				"signature"	"CTFBotVision::IsIgnored"
+				"callconv"	"thiscall"
+				"return"	"bool"
+				"this"		"address"
+				"arguments"
+				{
+					"pSubject"
+					{
+						"type"	"cbaseentity"
+					}
+				}
+			}
+
+			// titan-server (#1530): a bot's sentry does not aim at an AFK player.
+			"CObjectSentrygun::ValidTargetPlayer"
+			{
+				"signature"	"CObjectSentrygun::ValidTargetPlayer"
+				"callconv"	"thiscall"
+				"return"	"bool"
+				"this"		"entity"
+				"arguments"
+				{
+					"pPlayer"
+					{
+						"type"	"cbaseentity"
+					}
+					"vecStart"
+					{
+						"type"	"int"
+					}
+					"vecEnd"
+					{
+						"type"	"int"
+					}
+				}
+			}
+
 			// titan-legends (#1208): no player heals a legend (Medic, dispenser, health pack...).
 			"CTFPlayer::TakeHealth"
 			{
@@ -68,6 +108,77 @@
 					"nAmount"
 					{
 						"type"	"int"
+					}
+				}
+			}
+
+			// titan-mvm (#900): one spending notice and one upgrade list per player and frame.
+			"CMannVsMachineStats::NotifyPlayerActiveUpgradeCosts"
+			{
+				"signature"	"CMannVsMachineStats::NotifyPlayerActiveUpgradeCosts"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"entity"
+				"arguments"
+				{
+					"pTFPlayer"
+					{
+						"type"	"cbaseentity"
+					}
+					"nSpending"
+					{
+						"type"	"int"
+					}
+				}
+			}
+
+			// titan-mvm (#900): a full refund tells every player about each upgrade step, with cost 0.
+			"CMannVsMachineStats::PlayerEvent_Upgraded"
+			{
+				"signature"	"CMannVsMachineStats::PlayerEvent_Upgraded"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"entity"
+				"arguments"
+				{
+					"pTFPlayer"
+					{
+						"type"	"cbaseentity"
+					}
+					"nItemDef"
+					{
+						"type"	"int"
+					}
+					"nAttributeDef"
+					{
+						"type"	"int"
+					}
+					"nQuality"
+					{
+						"type"	"int"
+					}
+					"nCost"
+					{
+						"type"	"int"
+					}
+					"bIsBottle"
+					{
+						"type"	"bool"
+					}
+				}
+			}
+
+			"CPopulationManager::SendUpgradesToPlayer"
+			{
+				"signature"	"CPopulationManager::SendUpgradesToPlayer"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"entity"
+				"arguments"
+				{
+					"pTFPlayer"
+					{
+						"type"	"cbaseentity"
 					}
 				}
 			}
@@ -120,6 +231,85 @@
 				"library"	"server"
 				"linux"		"@_ZN9CTFPlayer11AddCurrencyEi"
 				"linux64"	"@_ZN9CTFPlayer11AddCurrencyEi"
+			}
+
+			"CTFBotVision::IsIgnored"
+			{
+				"library"	"server"
+				"linux"		"@_ZNK12CTFBotVision9IsIgnoredEP11CBaseEntity"
+				"linux64"	"@_ZNK12CTFBotVision9IsIgnoredEP11CBaseEntity"
+			}
+
+			"CObjectSentrygun::ValidTargetPlayer"
+			{
+				"library"	"server"
+				"linux"		"@_ZN16CObjectSentrygun17ValidTargetPlayerEP9CTFPlayerRK6VectorS4_"
+				"linux64"	"@_ZN16CObjectSentrygun17ValidTargetPlayerEP9CTFPlayerRK6VectorS4_"
+			}
+
+			"CMannVsMachineStats::NotifyPlayerActiveUpgradeCosts"
+			{
+				"library"	"server"
+				"linux"		"@_ZN19CMannVsMachineStats30NotifyPlayerActiveUpgradeCostsEP9CTFPlayeri"
+				"linux64"	"@_ZN19CMannVsMachineStats30NotifyPlayerActiveUpgradeCostsEP9CTFPlayeri"
+			}
+
+			"CMannVsMachineStats::PlayerEvent_Upgraded"
+			{
+				"library"	"server"
+				"linux"		"@_ZN19CMannVsMachineStats20PlayerEvent_UpgradedEP9CTFPlayertthsb"
+				"linux64"	"@_ZN19CMannVsMachineStats20PlayerEvent_UpgradedEP9CTFPlayertthsb"
+			}
+
+			// titan-mvm (#1595): what a player bought, and their loadout. 32-bit only: the plugin reads the memory.
+			"CPopulationManager::GetPlayerUpgradeHistory"
+			{
+				"library"	"server"
+				"linux"		"@_ZN18CPopulationManager23GetPlayerUpgradeHistoryEP9CTFPlayer"
+			}
+
+			"CTFPlayer::GetLoadoutItem"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer14GetLoadoutItemEiib"
+			}
+
+			// titan-mvm (#1647): puts a bought upgrade on a custom weapon as TF2 does. 32-bit only too.
+			"CTFGameRules::CanUpgradeWithAttrib"
+			{
+				"library"	"server"
+				"linux"		"@_ZN12CTFGameRules20CanUpgradeWithAttribEP9CTFPlayeritP22CMannVsMachineUpgrades"
+			}
+
+			"CUpgrades::ApplyUpgradeToItem"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CUpgrades18ApplyUpgradeToItemEP9CTFPlayerP13CEconItemViewiibb"
+			}
+
+			"CTFPlayer::BeginPurchasableUpgrades"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer24BeginPurchasableUpgradesEv"
+			}
+
+			"CTFPlayer::EndPurchasableUpgrades"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer22EndPurchasableUpgradesEv"
+			}
+
+			"g_MannVsMachineUpgrades"
+			{
+				"library"	"server"
+				"linux"		"@g_MannVsMachineUpgrades"
+			}
+
+			"CPopulationManager::SendUpgradesToPlayer"
+			{
+				"library"	"server"
+				"linux"		"@_ZN18CPopulationManager20SendUpgradesToPlayerEP9CTFPlayer"
+				"linux64"	"@_ZN18CPopulationManager20SendUpgradesToPlayerEP9CTFPlayer"
 			}
 			
 			"CPopulationManager::UpdateObjectiveResource"

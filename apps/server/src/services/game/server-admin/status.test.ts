@@ -106,6 +106,40 @@ describe("status events", () => {
 		expect(live?.playerList.map((p) => p.steamId)).toEqual([PLAYER]);
 	});
 
+	test("AFK and back again; an older plugin sends no AFK state (#200)", async () => {
+		const sim = await createSimServer(app);
+		const update = (extra: { afk?: boolean }) =>
+			sim.emit("server.player", null, {
+				action: "update",
+				class: 5,
+				name: "Medic",
+				steamId: PLAYER,
+				team: 2,
+				...extra,
+			});
+		const afk = async () => {
+			const flush = await sim.flush();
+			expect(
+				[...flush.results.values()].every((r) => r.status === "applied")
+			).toBe(true);
+			return (await liveOf(sim))?.playerList[0]?.afk;
+		};
+		joinRow(sim, PLAYER);
+		expect(await afk()).toBe(false);
+		update({ afk: true });
+		expect(await afk()).toBe(true);
+		update({ afk: false });
+		expect(await afk()).toBe(false);
+		sim.emit("server.heartbeat", null, {
+			map: "pl_upward",
+			playerList: [{ afk: true, class: 3, steamId: PLAYER, team: 2 }],
+			players: 1,
+		});
+		expect(await afk()).toBe(true);
+		update({});
+		expect(await afk()).toBe(false);
+	});
+
 	test("duplicates (lost response, resend, concurrent copies) apply once", async () => {
 		const sim = await createSimServer(app);
 		const row = joinRow(sim, PLAYER);

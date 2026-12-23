@@ -14,6 +14,8 @@ import {
 } from "./legends-heal";
 import type { LegendClass } from "./legends-hunt";
 
+export { legendHealthPercent } from "./legend-health";
+
 const DAY_MS = 86_400_000;
 
 /* --------------------------------- phases --------------------------------- */
@@ -339,15 +341,6 @@ export function legendTierOf(damage: number): LegendTier | null {
 		}
 	}
 	return best;
-}
-
-/** Share of the pool left, 0 to 100, to one decimal. */
-export function legendHealthPercent(health: number, maxHealth: number): number {
-	if (maxHealth <= 0) {
-		return 0;
-	}
-	const share = (Math.max(0, health) / maxHealth) * 100;
-	return Math.round(Math.min(100, share) * 10) / 10;
 }
 
 /** The tier after `damage` and the damage still to deal; null at the top. */

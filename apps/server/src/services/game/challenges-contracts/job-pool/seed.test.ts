@@ -30,6 +30,7 @@ import { TURNS_PER_DAY } from "../../../progression/contract-rotation";
 import { ARCADE_SIDE_CONTRACTS } from "../arcade-contracts-data";
 import { RANK_CONTRACTS } from "../rank-contracts-data";
 import { SIDE_CONTRACTS } from "../side-contracts-data";
+import { CLASS_REUNION_MIGRATION_ID } from "./class-reunion";
 import { GUILD_JOBS, POOL_JOBS } from "./index";
 import { NEW_MACHINE_ATTACKS_JOBS } from "./machine-attacks-jobs";
 import { JOB_POOL_MIGRATION_ID } from "./seed";
@@ -153,4 +154,63 @@ test("a pool written before #1482 gets the Machine Attacks jobs, once", async ()
 	expect(await ContractModel.countDocuments({})).toBe(
 		NEW_MACHINE_ATTACKS_JOBS.length - 1
 	);
+});
+
+test("Class Reunion in the database gets its bigger goals once; staff edits and taken runs stay", async () => {
+	await needs();
+	await run();
+	const contract = await ContractModel.findOne({
+		name: "Class Reunion",
+	}).lean();
+	const contractId = contract?._id;
+	const goals = async () =>
+		(await ContractTaskModel.find({ contractId, runId: null }).lean())
+			.map((t) => `${t.goal}: ${t.description}`)
+			.sort();
+	const now = await goals();
+	expect(now).toHaveLength(5);
+	expect(now.filter((goal) => !goal.startsWith("75: Get 75 "))).toEqual([]);
+
+	// As the first seed wrote it, with one goal staff changed and one taken run.
+	for (const cls of ["Scout", "Soldier", "Pyro", "Demoman", "Heavy"]) {
+		// biome-ignore lint/performance/noAwaitInLoops: five small writes, in order
+		await ContractTaskModel.updateOne(
+			{ contractId, description: `Get 75 kills as ${cls}`, runId: null },
+			{
+				$set: {
+					description: `Get 60 kills as ${cls}`,
+					goal: cls === "Pyro" ? 40 : 60,
+				},
+			}
+		);
+	}
+	const runId = new mongoose.Types.ObjectId();
+	await ContractTaskModel.create({
+		contractId,
+		description: "Get 60 kills as Heavy",
+		goal: 60,
+		runId,
+	});
+	await mongoose.connection
+		.collection<{ _id: string }>("data_migrations")
+		.deleteOne({ _id: CLASS_REUNION_MIGRATION_ID });
+
+	await run();
+	const raised = [
+		"40: Get 60 kills as Pyro",
+		"75: Get 75 kills as Demoman",
+		"75: Get 75 kills as Heavy",
+		"75: Get 75 kills as Scout",
+		"75: Get 75 kills as Soldier",
+	];
+	expect(await goals()).toEqual(raised);
+	expect((await ContractTaskModel.findOne({ runId }).lean())?.goal).toBe(60);
+
+	// Only once: a goal staff set back to 60 later stays.
+	await ContractTaskModel.updateOne(
+		{ contractId, description: "Get 75 kills as Scout", runId: null },
+		{ $set: { description: "Get 60 kills as Scout", goal: 60 } }
+	);
+	await run();
+	expect(await goals()).toContain("60: Get 60 kills as Scout");
 });

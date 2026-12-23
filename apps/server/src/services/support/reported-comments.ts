@@ -19,7 +19,7 @@ interface ReportRow {
 /** Fold reason per comment id for this viewer; comments not in the map show. */
 export async function commentFolds(
 	type: CommentReportType,
-	comments: readonly { authorId: string; id: string }[],
+	comments: readonly { authorId: string | null; id: string }[],
 	viewerId: string | null
 ): Promise<Map<string, CommentFold>> {
 	const folds = new Map<string, CommentFold>();
@@ -64,7 +64,7 @@ export async function commentFolds(
 
 /** `fold` added to the serialized comments this viewer should see folded. */
 export async function withFolds<
-	T extends { author: { id: string }; id: string },
+	T extends { author: { id: string } | null; id: string },
 >(
 	type: CommentReportType,
 	items: T[],
@@ -72,7 +72,7 @@ export async function withFolds<
 ): Promise<(T & { fold?: CommentFold })[]> {
 	const folds = await commentFolds(
 		type,
-		items.map((c) => ({ authorId: c.author.id, id: c.id })),
+		items.map((c) => ({ authorId: c.author?.id ?? null, id: c.id })),
 		viewerId
 	);
 	if (folds.size === 0) {

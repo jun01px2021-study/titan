@@ -121,7 +121,7 @@ export function AddressForm({
 				)}
 			</Field>
 			<div className="flex flex-wrap gap-2 sm:col-span-2">
-				<Button disabled={save.isPending} type="submit">
+				<Button busy={save.isPending} type="submit">
 					{initial ? "Save changes" : "Create address"}
 				</Button>
 				{onCancel ? (

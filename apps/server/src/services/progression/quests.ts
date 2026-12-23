@@ -14,16 +14,20 @@ export type {
 } from "@hype/contracts/progression";
 
 import {
+	GameQuestDefModel,
 	HARD_QUEST_REWARD,
 	PlayerQuestModel,
 	QuestModel,
 	QuestReportModel,
 } from "@hype/db";
 
+import { playerQuest } from "../game/quests-law/quest-text";
+
 interface QuestLean {
 	_id: mongoose.Types.ObjectId;
 	description?: string | null;
 	enabled?: boolean | null;
+	filter?: unknown;
 	points?: number | null;
 	reward?: number | null;
 }
@@ -37,7 +41,10 @@ export const toQuestSummary = (q: QuestLean): QuestSummary => ({
 	reward: q.reward ?? 0,
 });
 
-/** Active quests (status 0) of a player, matched by user id or SteamID64. */
+/**
+ * Active quests (status 0) of a player, matched by user id or SteamID64, with
+ * the same text as in the game: it says who counts (titantf/titan#1607).
+ */
 export async function activeQuests(
 	userId: string | mongoose.Types.ObjectId,
 	steamId: string | null
@@ -48,11 +55,18 @@ export async function activeQuests(
 		.limit(200)
 		.populate<{ questId: QuestLean | null }>("questId")
 		.lean();
-	return rows.flatMap((row) =>
-		row.questId
-			? [{ ...toQuestSummary(row.questId), progress: row.progress ?? 0 }]
-			: []
+	const quests = rows.flatMap((row) =>
+		row.questId ? [{ progress: row.progress ?? 0, quest: row.questId }] : []
 	);
+	const defs = await GameQuestDefModel.find(
+		{ questId: { $in: quests.map((q) => q.quest._id) } },
+		{ code: 1, questId: 1 }
+	).lean();
+	const codes = new Map(defs.map((d) => [String(d.questId), d.code]));
+	return quests.map(({ progress, quest }) => ({
+		...toQuestSummary(playerQuest(codes.get(String(quest._id)) ?? "", quest)),
+		progress,
+	}));
 }
 
 /** All quests ordered by description (legacy: ORDER BY quest_description ASC). */

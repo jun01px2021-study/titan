@@ -7,18 +7,17 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { QueryState } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { socialFreshKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
-import { HomeFeedBar, PostsBar, RefreshButton } from "./feed-bar";
+import { HomeFeedBar, RefreshButton } from "./feed-bar";
 import { FeedEnd } from "./feed-end";
 import { FeedSkeleton } from "./feed-skeleton";
 import { TAB_SCOPE } from "./feed-tabs";
 import { guildOf } from "./guild-feed";
-import { HomePinnedLine } from "./home-pin";
 import { NewsGroup } from "./news/news-group";
 import { groupNewsRuns } from "./news/news-logic";
 import type { FeedScope, NewsPost } from "./news/types";
@@ -155,7 +154,8 @@ function postsOf(
 /**
  * Activity feed with cursor pagination and `?after=` reads for new posts. The
  * home feed (/ and /activity, with composer) has tabs (`showScope`); the
- * profile Activity tab is one player's posts (`author`).
+ * profile Activity tab is one player's posts (`author`), without a bar: the
+ * profile's own tabs load it again (use-tab-refresh.ts).
  */
 export function ActivityFeed({
 	initial,
@@ -241,15 +241,16 @@ export function ActivityFeed({
 					}
 				: old
 		);
-	const renderPost = (post: FeedPost) =>
-		guildOf(post) ? (
-			<Fragment key={post.id}>
-				<GuildPostStrip onRemoved={drop} post={post} />
-				<PostCard onDeleted={drop} post={post} />
-			</Fragment>
-		) : (
-			<PostCard key={post.id} onDeleted={drop} post={post} />
-		);
+	const renderPost = (post: FeedPost) => (
+		<PostCard
+			key={post.id}
+			onDeleted={drop}
+			post={post}
+			strip={
+				guildOf(post) ? <GuildPostStrip onRemoved={drop} post={post} /> : null
+			}
+		/>
+	);
 
 	// Staff pins lead the feed (#811); in the list below they are left out.
 	const pinned = pinsOf(firstPage, author);
@@ -259,21 +260,20 @@ export function ActivityFeed({
 		data?.pages.flatMap((p) => p.threads ?? []) ?? [],
 		ranked
 	);
-	const refresh = (
-		<RefreshButton
-			fetching={feed.isFetching}
-			onRefresh={() => feed.refetch()}
-		/>
-	);
 
 	return (
-		<div className="relative">
-			{showScope ? <PullToRefresh onRefresh={() => feed.refetch()} /> : null}
+		<section aria-label="Posts" className="relative">
 			{showScope ? (
-				<HomeFeedBar home={home}>{refresh}</HomeFeedBar>
-			) : (
-				<PostsBar>{refresh}</PostsBar>
-			)}
+				<>
+					<PullToRefresh onRefresh={() => feed.refetch()} />
+					<HomeFeedBar home={home}>
+						<RefreshButton
+							fetching={feed.isFetching}
+							onRefresh={() => feed.refetch()}
+						/>
+					</HomeFeedBar>
+				</>
+			) : null}
 			{showComposer ? (
 				<Composer
 					onPosted={(post) =>
@@ -303,12 +303,7 @@ export function ActivityFeed({
 				onRetry={() => feed.refetch()}
 				skeleton={<FeedSkeleton />}
 			>
-				{pinned.map((post) => (
-					<Fragment key={`pin${post.id}`}>
-						<HomePinnedLine />
-						{renderPost(post)}
-					</Fragment>
-				))}
+				{pinned.map(renderPost)}
 				<FeedRows
 					entries={entries}
 					renderPost={renderPost}
@@ -324,6 +319,6 @@ export function ActivityFeed({
 				onMore={() => feed.fetchNextPage({ cancelRefetch: false })}
 				onRecent={ranked ? openRecent : undefined}
 			/>
-		</div>
+		</section>
 	);
 }

@@ -17,6 +17,7 @@ import {
 	testDatabaseName,
 } from "../../testing/db";
 import { profileOps } from "../../testing/profiler";
+import { seedLive } from "../servers/live-state/testing";
 import { clearCache } from "../stats/cache";
 import { createPost } from "./posts";
 import { getProfileView, type ProfileView } from "./profiles";
@@ -65,6 +66,31 @@ afterAll(async () => {
 		await clearTestDatabase();
 	}
 	await mongoose.disconnect();
+});
+
+describe("profile presence", () => {
+	test("away while the server marks the player AFK, playing again after (#200)", async () => {
+		const player = await makeUser("Idler", { status: "HK - MvM x1000" });
+		const serverId = new mongoose.Types.ObjectId();
+		const report = (afk: boolean) =>
+			seedLive(serverId, {
+				playerList: [
+					{ afk, class: 1, sessionTime: 60, steamId: player.steamId, team: 2 },
+				],
+				players: 1,
+			});
+		const presence = async () => (await view(player.steamId, null)).presence;
+		await report(true);
+		expect(await presence()).toMatchObject({
+			away: true,
+			server: "MvM x1000",
+			state: "playing",
+		});
+		await report(false);
+		const back = await presence();
+		expect(back.state).toBe("playing");
+		expect(back).not.toHaveProperty("away");
+	});
 });
 
 describe("profile view aggregates", () => {

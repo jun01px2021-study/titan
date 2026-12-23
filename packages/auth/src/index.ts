@@ -8,7 +8,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin } from "better-auth/plugins/admin";
 import { withoutOAuthTokens } from "./lib/oauth-tokens";
 import { getTrustedOrigins, isProductionEnv } from "./lib/origins";
-import { createPolarClient } from "./lib/payments";
+import { createPolarCoreClient } from "./lib/payments";
 import {
 	onCustomerStateChanged,
 	onOrderPaid,
@@ -16,6 +16,7 @@ import {
 	onSubscriptionActive,
 	onSubscriptionCanceled,
 	onSubscriptionRevoked,
+	onSubscriptionUpdated,
 } from "./lib/polar-hooks";
 import { onSteamSignIn as prepareSteamUser } from "./lib/profile";
 import { ac, roles } from "./lib/roles";
@@ -317,14 +318,15 @@ export function createAuth(
 				roles,
 			}),
 			polar({
-				client: createPolarClient(env),
+				client: createPolarCoreClient(env),
 				// Steam users have no real email; billing creates customers at checkout.
 				createCustomerOnSignUp: false,
 				// No `checkout()`: it forwards client-chosen products, discounts,
 				// trials, metadata and redirect URLs to Polar. The API server
 				// creates checkouts itself (POST /api/commerce/checkout).
 				use: [
-					portal(),
+					// The portal's back link leads to the site's billing page.
+					portal({ returnUrl: new URL("/billing", env.CORS_ORIGIN).href }),
 					webhooks({
 						onCustomerStateChanged,
 						onOrderPaid,
@@ -332,6 +334,7 @@ export function createAuth(
 						onSubscriptionActive,
 						onSubscriptionCanceled,
 						onSubscriptionRevoked,
+						onSubscriptionUpdated,
 						// Unset secret → random value so no forged payload can ever verify.
 						secret:
 							env.POLAR_WEBHOOK_SECRET ||

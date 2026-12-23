@@ -25,7 +25,7 @@ export interface Platform {
 	origin: () => string;
 	/**
 	 * Puts an address in the history without leaving the page (a tab of it):
-	 * `useSearchParams` follows, and Back returns.
+	 * `usePathname` follows, and Back returns.
 	 */
 	pushUrl: (href: string) => void;
 	/** Goes to a sign-in address (`steamSignInUrl`). */
@@ -38,7 +38,7 @@ const site: Platform = {
 	fetch: (path, init) => fetch(path, init),
 	openVideo: null,
 	origin: () => window.location.origin,
-	// Next.js keeps its own state in the entry and tells useSearchParams.
+	// Next.js keeps its own state in the entry and tells usePathname.
 	pushUrl: (href) => window.history.pushState(null, "", href),
 	signIn: (url) => window.location.assign(url),
 };

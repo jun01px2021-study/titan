@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookmarkIcon, ClockIcon, PlayIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
+import { WARDROBE_KEY } from "@/components/commerce/use-site-shop";
 import { PopIcon } from "@/components/core/micro/pop-icon";
 import { RubberThumb } from "@/components/core/micro/rubber-thumb";
 import { SloshGauge } from "@/components/core/micro/slosh-gauge";
@@ -21,15 +22,16 @@ import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { useAttemptKeys } from "@/lib/attempt-keys";
 import { formatCredits } from "@/lib/format";
+import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import { progressOf } from "./state";
+import { useWearWardrobe } from "./use-wear-wardrobe";
 import { PreviewDialog } from "./wardrobe-dialog";
 import { KindChip, Price, Progress } from "./wardrobe-parts";
 
 type Item = WardrobeItemDto;
 
 const GOAL_KEY = "hype-wardrobe-goal";
-const WARDROBE_KEY = ["wardrobe"] as const;
 
 const FILTERS: { label: string; value: "all" | WardrobeKind }[] = [
 	{ label: "All", value: "all" },
@@ -216,7 +218,7 @@ function GoalCard({
 }
 
 /**
- * The Loadout's Cosmetics part (/loadout?tab=cosmetics): stances, taunt loops, animated avatars and unusual effects,
+ * The Loadout's Cosmetics part (/loadout/cosmetics): stances, taunt loops, animated avatars and unusual effects,
  * priced in hours of play and unlocked with credits. The catalogue, what the
  * player owns and their goal come from `GET /api/wardrobe`. With `live3d` an
  * opened item shows on a live 3D figure (wardrobe-3d.tsx); the tiles keep
@@ -257,15 +259,21 @@ export function WardrobeView({
 			queryClient.invalidateQueries({ queryKey: WARDROBE_KEY }),
 		]);
 
-	const saveGoal = useMutation({
-		mutationFn: (itemId: string | null) =>
-			api.put<{ itemId: string | null }>("/api/wardrobe/goal", { itemId }),
-		onError: async (e) => {
-			toastError(e);
-			await queryClient.invalidateQueries({ queryKey: WARDROBE_KEY });
+	const saveGoal = useInstantSave<string | null, { itemId: string | null }>({
+		failed: () => "Your goal was not changed",
+		refresh: () => {
+			queryClient.invalidateQueries({ queryKey: WARDROBE_KEY });
 		},
-		onMutate: (itemId) => patch((d) => ({ ...d, goal: itemId })),
-		onSuccess: (res) => patch((d) => ({ ...d, goal: res.itemId })),
+		save: (itemId) =>
+			api.put<{ itemId: string | null }>("/api/wardrobe/goal", { itemId }),
+		scope: [...WARDROBE_KEY, "goal"],
+		views: [
+			instantView<WardrobeResponse, string | null, { itemId: string | null }>({
+				queryKey: key,
+				saved: (d, _id, res) => ({ ...d, goal: res.itemId }),
+				show: (d, itemId) => ({ ...d, goal: itemId }),
+			}),
+		],
 	});
 	const setGoal = (id: string | null) =>
 		signedIn ? saveGoal.mutate(id) : setLocalGoal(id);
@@ -278,12 +286,12 @@ export function WardrobeView({
 				undefined,
 				{ idempotencyKey: attempts.keyFor(`unlock:${item.id}`) }
 			),
-		onError: async (e, item) => {
+		onError: (e, item) => {
 			attempts.settle(`unlock:${item.id}`, e);
 			toastError(e);
-			await refresh();
+			refresh();
 		},
-		onSuccess: async (res, item) => {
+		onSuccess: (res, item) => {
 			attempts.done(`unlock:${item.id}`);
 			patch((d) => ({
 				...d,
@@ -291,9 +299,11 @@ export function WardrobeView({
 				owned: [...new Set([...(d.owned ?? []), res.itemId])],
 			}));
 			toast.success(`${item.name} unlocked. It's yours.`);
-			await refresh();
+			refresh();
 		},
 	});
+
+	const wear = useWearWardrobe();
 
 	const [filter, setFilter] =
 		useState<(typeof FILTERS)[number]["value"]>("all");
@@ -390,11 +400,15 @@ export function WardrobeView({
 
 			<PreviewDialog
 				balance={balance}
+				equipped={data.equipped}
 				item={open}
 				live3d={live3d}
 				onClose={() => setOpen(null)}
 				onUnlock={(item) => unlock.mutate(item)}
-				pending={unlock.isPending}
+				onWear={(item, on) =>
+					wear.mutate({ itemId: on ? item.id : null, kind: item.kind })
+				}
+				pending={unlock.isPending || wear.isPending}
 				rate={rate}
 				viewer={viewer}
 			/>

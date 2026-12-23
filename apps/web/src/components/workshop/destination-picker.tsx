@@ -185,6 +185,15 @@ export function DestinationPicker({
 	);
 }
 
+const placementPath = (submissionId: string) =>
+	`/api/workshop/submissions/${submissionId}/placement`;
+
+/** Where a submission goes, and the store item once accepting made it. */
+export const placementQuery = (submissionId: string, result: string) => ({
+	queryFn: () => api.get<WorkshopPlacementView>(placementPath(submissionId)),
+	queryKey: ["workshop", "placement", submissionId, result],
+});
+
 /**
  * A submission's destination and price. Its creator (while pending) and
  * moderators change it here; accepting puts the item there.
@@ -198,12 +207,9 @@ export function PlacementPanel({
 	submissionId: string;
 }) {
 	const client = useQueryClient();
-	const path = `/api/workshop/submissions/${submissionId}/placement`;
-	const key = ["workshop", "placement", submissionId, result];
-	const placement = useQuery({
-		queryFn: () => api.get<WorkshopPlacementView>(path),
-		queryKey: key,
-	});
+	const path = placementPath(submissionId);
+	const saved = placementQuery(submissionId, result);
+	const placement = useQuery(saved);
 	const destinations = useQuery(destinationsQuery);
 	const [draft, setDraft] = useState<PlacementDraft | null>(null);
 	const save = useMutation({
@@ -211,7 +217,7 @@ export function PlacementPanel({
 			api.put<WorkshopPlacementView>(path, body),
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: (data) => {
-			client.setQueryData(key, data);
+			client.setQueryData(saved.queryKey, data);
 			setDraft(null);
 			toast.success("Destination saved.");
 		},
@@ -275,7 +281,7 @@ export function PlacementPanel({
 						>
 							Cancel
 						</Button>
-						<Button disabled={save.isPending} type="submit">
+						<Button busy={save.isPending} type="submit">
 							Save
 						</Button>
 					</div>

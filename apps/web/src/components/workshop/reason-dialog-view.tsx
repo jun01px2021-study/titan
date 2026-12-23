@@ -64,7 +64,7 @@ export function ReasonDialogView({
 					<DialogClose render={<Button variant="ghost">Cancel</Button>} />
 					{extraAction ? (
 						<Button
-							disabled={pending}
+							busy={pending}
 							onClick={() => extraAction.onConfirm(reason)}
 							variant="destructive"
 						>
@@ -72,7 +72,7 @@ export function ReasonDialogView({
 						</Button>
 					) : null}
 					<Button
-						disabled={pending}
+						busy={pending}
 						onClick={() => onConfirm(reason)}
 						variant="destructive"
 					>

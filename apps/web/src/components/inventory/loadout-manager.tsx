@@ -1,8 +1,8 @@
 "use client";
 
 import { OptionSelect } from "@hype/ui/components/option-select";
+import { Spinner } from "@hype/ui/components/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
-import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
@@ -10,16 +10,13 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { NameLoadout } from "@/components/name-tags/name-loadout";
 import { NAME_TAG_SLOT } from "@/components/name-tags/types";
 import { QueryError } from "@/components/site/query-state";
-import { api } from "@/lib/api-client";
-import { toast } from "@/lib/toast";
+import { SKULLET_BLOCK } from "@/components/site/skullet";
 import { ChatBubbleLoadout } from "./chat-bubble-loadout";
 import { PRESETS } from "./constants";
-import { toastError, useInvalidateInventory } from "./hooks";
-
 import { ItemGridSkeleton } from "./item-tile";
 import { EmptyPoolNote, SlotTile } from "./loadout-slot-tile";
 import type { LoadoutSlotView } from "./types";
-import { useLoadout } from "./use-loadout";
+import { useClearPreset, useLoadout, useSetActivePreset } from "./use-loadout";
 
 /* The item picker is a dialog: a chunk of its own, loaded on first open. */
 const SlotPicker = dynamic(
@@ -27,15 +24,26 @@ const SlotPicker = dynamic(
 	{ ssr: false }
 );
 
+/* Kept MvM weapons (the first card) pull in TF2 icon helpers: own chunk. */
+const WeaponLoadout = dynamic(
+	() => import("./weapon-loadout").then((m) => m.WeaponLoadout),
+	{
+		loading: () => (
+			<div className="h-[36rem] rounded-lg md:h-[32rem]" {...SKULLET_BLOCK} />
+		),
+		ssr: false,
+	}
+);
+
 /** The loadout group drawn as a numbered list (the !cb keys in game). */
 const CHAT_BUBBLE_GROUP = "Chat Bubbles";
 
 /**
- * loadout.php: 8 presets of every in-game slot with item picker. The site
- * look is the Loadout's Site part (components/loadout/site-look.tsx).
+ * loadout.php: 8 presets of every in-game slot with item picker, and the
+ * weapons kept in MvM per class (weapon-loadout.tsx). The site look is the
+ * Loadout's Site part (components/loadout/site-look.tsx).
  */
 export function LoadoutManager() {
-	const invalidate = useInvalidateInventory();
 	const [tab, setTab] = useState<number | null>(null);
 	const [picking, setPicking] = useState<{
 		preset: number;
@@ -47,25 +55,8 @@ export function LoadoutManager() {
 	const active = query.data?.activePreset ?? 0;
 	const preset = tab ?? active;
 
-	const setActive = useMutation({
-		mutationFn: (value: number) =>
-			api.patch("/api/inventory/loadout/active", { preset: value }),
-		onError: toastError,
-		onSuccess: async (_r, value) => {
-			toast.success(`Current preset set to ${PRESETS[value]}`);
-			await invalidate();
-		},
-	});
-
-	const clear = useMutation({
-		mutationFn: (value: number) =>
-			api.delete<{ cleared: number }>(`/api/inventory/loadout/${value}`),
-		onError: toastError,
-		onSuccess: async (_r, value) => {
-			toast.success(`Preset ${PRESETS[value]} cleared`);
-			await invalidate();
-		},
-	});
+	const setActive = useSetActivePreset();
+	const clear = useClearPreset();
 
 	const current = query.data?.presets.find((p) => p.preset === preset);
 	const groups = new Map<string, LoadoutSlotView[]>();
@@ -104,7 +95,7 @@ export function LoadoutManager() {
 					<OptionSelect
 						aria-label="Current preset"
 						className="w-20"
-						disabled={!query.data || setActive.isPending}
+						disabled={!query.data}
 						onValueChange={(v) => setActive.mutate(Number(v))}
 						options={PRESETS.map((letter, i) => ({
 							label: letter,
@@ -126,10 +117,12 @@ export function LoadoutManager() {
 						</>
 					}
 					destructive
+					disabled={clear.isPending}
 					onConfirm={() => clear.mutate(preset)}
 					title={`Clear preset ${PRESETS[preset]}?`}
 				>
-					Clear
+					{clear.isPending ? <Spinner /> : null}
+					{clear.isPending ? "Clearing" : "Clear"}
 				</ConfirmButton>
 			</div>
 
@@ -142,6 +135,11 @@ export function LoadoutManager() {
 				/>
 			) : null}
 			<div className="grid gap-4 md:grid-cols-2">
+				{query.data ? (
+					<div className="md:col-span-2">
+						<WeaponLoadout preset={preset} />
+					</div>
+				) : null}
 				{nameSlots ? (
 					<NameLoadout
 						activePreset={active}
