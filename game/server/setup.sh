@@ -474,7 +474,7 @@ install -d -o tf2 -g tf2 "$R/state"   # the map helper's state: only the folder,
 
 # ------------------------------------------------------------------ 6. tools, map helper, rotation maps
 no_links; mkdir -p "$R/bin"
-install -m 755 "$G/server/mapfetch.py" "$G/server/mapguard.py" "$G/server/gamedata-check.py" "$G/server/tf2-update.sh" "$G/server/rcon.py" "$G/server/players.py" "$G/server/boot-map.sh" "$G/server/stac-watch.py" "$R/bin/"; . "$G/server/setup-crash.sh"   # crash uploads (#1093)
+install -m 755 "$G/server/mapfetch.py" "$G/server/mapguard.py" "$G/server/gamedata-check.py" "$G/server/tf2-update.sh" "$G/server/rcon.py" "$G/server/players.py" "$G/server/boot-map.sh" "$G/server/stac-watch.py" "$G/server/staff-alert.py" "$R/bin/"; . "$G/server/setup-crash.sh"   # crash uploads (#1093)
 as_tf2 mkdir -p "$TF/maps"
 say "fetching the rotation's maps, then the map guard: maps without a FastDL copy leave the lists (#724)"
 { sudo -u tf2 python3 "$R/bin/mapfetch.py" rotation; sudo -u tf2 python3 "$R/bin/mapguard.py" --apply --quick 2>&1 >/dev/null; } 2>>"$LOG" | while read -r l; do say "  $l"; done || true

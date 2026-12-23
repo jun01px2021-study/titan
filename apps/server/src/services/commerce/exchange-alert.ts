@@ -2,8 +2,8 @@
 // handle: a gem withdrawal (staff deliver or approve it for the bot), a metal
 // order (staff confirm the Steam trade) and a paid TF2 key / refined order
 // (staff deliver it). Orders the trade bot finishes by itself never get one.
-// Posted to the staff alerts webhook, SUPPORT_DISCORD_WEBHOOK_URL (unset → no
-// alerts).
+// Posted in the staff tickets channel like every staff alert: the "tickets"
+// feed (discord-feeds/webhooks.ts), so by the titan.tf bot (#1339).
 //
 // The alert holds no personal data: the order id, its kind, the amount and a
 // link to the admin queue. Call it after the order's transaction committed;
@@ -14,14 +14,16 @@ import { ENV } from "../../env.server";
 import { logEvent } from "../../lib/request-log";
 import { absoluteSiteUrl } from "../../lib/site";
 import { cardMessage } from "../discord-feeds/card";
-import { WEBHOOK_RE } from "../discord-feeds/webhooks";
+import {
+	type PostDeps,
+	type PostResult,
+	postToFeed,
+} from "../discord-feeds/post";
 import { SCRAP_PER_REFINED } from "./constants";
 
 /** Admin page listing the orders that wait for staff. */
 export const EXCHANGE_QUEUE_PATH = "/admin/commerce/orders";
 
-/** Discord gets this long; then the alert is dropped (a missed alert is fine). */
-const TIMEOUT_MS = 5000;
 const ALERT_COLOR = 0xff_9d_00;
 
 /** Only what the alert may show. Nothing about the player goes in here. */
@@ -30,22 +32,6 @@ export interface ExchangeAlertOrder {
 	id: string;
 	metalRefined?: number | null;
 	type: ExchangeOrderType;
-}
-
-type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
-
-export interface ExchangeAlertDeps {
-	fetchImpl?: FetchLike;
-	/** The webhook; default: the server's setting (none while testing). */
-	webhook?: string | null;
-}
-
-/** The configured webhook, or null when unset or not a Discord webhook. */
-export function exchangeWebhook(
-	env: { SUPPORT_DISCORD_WEBHOOK_URL?: string } = ENV
-): string | null {
-	const url = env.SUPPORT_DISCORD_WEBHOOK_URL?.trim();
-	return url && WEBHOOK_RE.test(url) ? url : null;
 }
 
 const refined = (n: number) =>
@@ -87,39 +73,25 @@ export function exchangeAlertMessage(
 	});
 }
 
-/** Posts the alert. Never throws; "off" when no webhook is set. */
-export async function postExchangeAlert(
+/** Posts the alert, once per order ("duplicate" the next time). */
+export const postExchangeAlert = (
 	order: ExchangeAlertOrder,
-	deps: ExchangeAlertDeps = {}
-): Promise<"failed" | "off" | "sent"> {
-	const {
-		fetchImpl = fetch,
-		webhook = ENV.NODE_ENV === "test" ? null : exchangeWebhook(),
-	} = deps;
-	if (!webhook) {
-		return "off";
-	}
-	try {
-		const res = await fetchImpl(webhook, {
-			body: JSON.stringify(exchangeAlertMessage(order)),
-			headers: { "content-type": "application/json" },
-			method: "POST",
-			signal: AbortSignal.timeout(TIMEOUT_MS),
-		});
-		if (res.ok) {
-			return "sent";
-		}
-		logEvent("warn", {
-			action: "exchange.alert.not-sent",
-			exchange: { status: res.status },
-		});
-	} catch (error) {
-		logEvent("warn", { action: "exchange.alert.not-sent" }, error);
-	}
-	return "failed";
-}
+	deps: PostDeps = {}
+): Promise<PostResult> =>
+	postToFeed(
+		"tickets",
+		`exchange:${order.id}`,
+		exchangeAlertMessage(order),
+		{},
+		deps
+	);
 
 /** Fire and forget: the order never waits for, or fails with, Discord. */
 export function alertExchangeOrder(order: ExchangeAlertOrder): void {
-	postExchangeAlert(order).catch(() => undefined);
+	if (ENV.NODE_ENV === "test") {
+		return;
+	}
+	postExchangeAlert(order).catch((error: unknown) => {
+		logEvent("warn", { action: "exchange.alert.not-sent" }, error);
+	});
 }

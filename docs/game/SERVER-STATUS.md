@@ -131,6 +131,10 @@ minute and checks each enabled server with a game API key that is not `dev` or s
 - **Posts** (`server-alerts.ts`, for any check of a server) go to the staff tickets channel, the
   one ticket alerts use: one post per alert, at most one an hour per server and kind (the same
   claim as job alerts), and what one run finds is one message.
+- **The host's own alerts.** `game/server/staff-alert.py` sends what only the server's machine can
+  see (StAC is off: `stac-watch.py`; the gamedata check failed after a TF2 update:
+  `tf2-update.sh`) to `POST /server/staff-alert` with the server's API key, and the API posts it in
+  the same channel as the titan.tf bot (#1339). No game server holds the bot's token.
 - A server that is switched off for good must be disabled in the registry; that closes its alerts.
 
 ## Presence

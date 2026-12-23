@@ -42,29 +42,31 @@ class StacWatch(unittest.TestCase):
         out = run(lines, 400)
         self.assertEqual(len(out), 2)
         self.assertEqual(out[0][0], 30)
-        self.assertIn("UNLOADED", out[0][1])
-        self.assertIn("sv_cheats set to 1", out[0][1])
-        self.assertIn("loaded again", out[1][1])
+        self.assertEqual([a.kind for _, a in out], ["stacOff", "stacBack"])
+        self.assertIn("titan-test-1: StAC anti-cheat UNLOADED", out[0][1].text)
+        self.assertIn("sv_cheats set to 1", " ".join(out[0][1].log))
+        self.assertIn("loaded again", out[1][1].text)
 
     def test_titan_lock_reload_alerts(self):
         lines = [(0, UNLOADED), (5, "L 12/19/2026 - 10:13:42: [titan-lock.smx] StAC is not running: loading it again"),
                  (5, LOADED)]
         out = run(lines, 100)
         self.assertEqual(len(out), 1)
-        self.assertIn("titan-lock loaded it again", out[0][1])
+        self.assertEqual(out[0][1].kind, "stacReloaded")
+        self.assertIn("titan-lock loaded it again", out[0][1].text)
 
     def test_alert_flood_is_capped(self):
         lines = []
         for k in range(5):
             lines += [(k * 60, UNLOADED), (k * 60 + 45, LOADED)]
-        offs = [a for _, a in run(lines, 400) if "UNLOADED" in a]
+        offs = [a for _, a in run(lines, 400) if a.kind == "stacOff"]
         self.assertEqual(len(offs), 1)
 
     def test_noise_is_not_context(self):
         lines = [(0, "L 12/21/2026 - 05:17:30: [umc-endvote.smx] DEBUG: Header was not found. Aborting."), (0, UNLOADED)]
         out = run(lines, 60)
         self.assertEqual(len(out), 1)
-        self.assertNotIn("umc-", out[0][1])
+        self.assertEqual(out[0][1].log, [])
 
 
 if __name__ == "__main__":

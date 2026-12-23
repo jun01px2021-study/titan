@@ -8,10 +8,12 @@ import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 
-/** Every feed the site posts. Each one has its own webhook setting. */
+/** Every feed the site posts. Each one has its own webhook setting. "tickets" is every staff alert. */
 export const DISCORD_FEEDS = [
 	"activity",
 	"announcements",
+	"casino",
+	"challenges",
 	"events",
 	"forum",
 	"raids",

@@ -2,6 +2,7 @@
 // details, activity + Discord announcements. Taking items into a round and
 // handing them out is in ./round-holds.ts.
 
+import { randomUUID } from "node:crypto";
 import { plainText } from "@hype/contracts/colour-codes";
 import {
 	ActivityModel,
@@ -22,8 +23,8 @@ import {
 import { nextUtcWeekday, WEEKDAY } from "@hype/db/lib/utc-week";
 import { ENV } from "../../env.server";
 import { absoluteSiteUrl } from "../../lib/site";
-import { postJsonWebhook } from "../../lib/webhook";
 import { loadProfileCards } from "../core/user-cards";
+import { postInBackground } from "../discord-feeds/post";
 import { itemImageUrl } from "../inventory/catalog";
 import type { ObjectId, Session } from "./types";
 
@@ -321,21 +322,19 @@ export interface DiscordEmbed {
 export const siteUrl = (path: string) => absoluteSiteUrl(path);
 
 /**
- * Fire-and-forget Discord embed (legacy hardcoded webhook). Enabled only when
- * `CASINO_DISCORD_WEBHOOK_URL` is set; never throws. Call AFTER the
- * transaction committed so retries do not double-post.
+ * Fire-and-forget Discord embed in the "casino" feed: the titan.tf bot, else
+ * `CASINO_DISCORD_WEBHOOK_URL` (discord-feeds/webhooks.ts); never throws. Call
+ * AFTER the transaction committed so retries do not double-post.
  */
 export function announce(embed: DiscordEmbed): void {
-	const url = ENV.CASINO_DISCORD_WEBHOOK_URL;
-	if (!url || ENV.NODE_ENV === "test") {
+	if (ENV.NODE_ENV === "test") {
 		return;
 	}
-	postJsonWebhook(
-		"casino.discord",
-		url,
-		{ embeds: [embed] },
-		{ timeoutMs: 5000 }
-	);
+	// Every call is one new thing that happened.
+	postInBackground("casino", randomUUID(), {
+		allowed_mentions: { parse: [] },
+		embeds: [embed],
+	});
 }
 
 const RCON_UNSAFE_RE = /[;"\\{}\r\n]/gu;

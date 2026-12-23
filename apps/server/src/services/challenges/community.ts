@@ -247,7 +247,7 @@ export async function refreshCommunityChallenge(
 		}
 		throw error;
 	}
-	await announce({
+	announce({
 		description: `**${picked.name} (${picked.points.toLocaleString("en-US")})**\nA new community goal has started. Everyone who helps gets a ${COMMUNITY_GOAL_REWARD} when the goal is met. ${COMMUNITY_TOP_TEXT}`,
 		thumbnail: "https://media2.giphy.com/media/26DNj3iQi58mrvTDW/giphy.gif",
 		title: `Community goal: week ${weekNumber}`,
@@ -476,7 +476,7 @@ async function completeWeek(
 	if (result === null) {
 		return { completed: false, reason: "already" };
 	}
-	await announce({
+	announce({
 		description: `**${challenge?.name ?? "Community goal"} (${(challenge?.points ?? current.goal).toLocaleString("en-US")})**\nThe community goal for this week has been completed. Everyone who contributed to the goal has been rewarded.${byPlace ? ` ${COMMUNITY_TOP_TEXT}` : ""}`,
 		thumbnail: "https://emoji.gg/assets/emoji/8777_Approval.gif",
 		title: `Community goal complete: week ${current.week}`,

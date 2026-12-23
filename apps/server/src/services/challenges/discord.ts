@@ -1,9 +1,10 @@
-// Discord announcements for community challenges. Legacy hardcoded the
-// webhook URL in source; here it comes from the optional
-// DISCORD_CHALLENGES_WEBHOOK_URL environment variable (no-op when unset).
-import { ENV } from "../../env.server";
+// Discord announcements for community challenges, in the "challenges" feed: the
+// titan.tf bot, else DISCORD_CHALLENGES_WEBHOOK_URL (discord-feeds/webhooks.ts).
+// Neither set: no post.
+import { randomUUID } from "node:crypto";
+
 import { absoluteSiteUrl } from "../../lib/site";
-import { postJsonWebhook } from "../../lib/webhook";
+import { postInBackground } from "../discord-feeds/post";
 
 const EMBED_COLOR = 0xcf_73_36; // legacy #cf7336
 const SITE_URL = absoluteSiteUrl("/contracts/community");
@@ -15,19 +16,17 @@ export interface DiscordEmbed {
 }
 
 /** Best effort: never throws (announcements must not fail a job). */
-export async function announce(embed: DiscordEmbed): Promise<boolean> {
-	const url = ENV.DISCORD_CHALLENGES_WEBHOOK_URL;
-	if (!url) {
-		return false;
-	}
-	return await postJsonWebhook("challenges.discord", url, {
+export function announce(embed: DiscordEmbed): void {
+	// Every call is one new thing that happened.
+	postInBackground("challenges", randomUUID(), {
+		allowed_mentions: { parse: [] },
 		embeds: [
 			{
 				color: EMBED_COLOR,
 				description: embed.description,
-				thumbnail: embed.thumbnail ? { url: embed.thumbnail } : undefined,
 				title: embed.title,
 				url: SITE_URL,
+				...(embed.thumbnail ? { thumbnail: { url: embed.thumbnail } } : {}),
 			},
 		],
 	});

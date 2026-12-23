@@ -28,14 +28,9 @@ gamedata(){
   GD_RC=$rc; GD_OUT=$w
   return 0
 }
-# Staff Discord alert (#940): the webhook URL is in $R/secrets/staff-webhook (root, 600); no file, no alert.
+# Staff Discord alert (#940): <message> <details>. staff-alert.py sends it through our API as the titan.tf bot (#1339).
 alert(){
-  local u b; u=$(head -n1 "$R/secrets/staff-webhook" 2>/dev/null | tr -d '\r'); [ -n "$u" ] || return 0
-  case $u in https://*) ;; *) say "staff alert failed: webhook is not an https URL"; return 0;; esac
-  case $u in *'"'*|*'\'*|*' '*) say "staff alert failed: webhook has a quote, backslash or space"; return 0;; esac
-  b=$(python3 -I -c 'import json,sys; print(json.dumps({"content": sys.argv[1][:1900], "allowed_mentions": {"parse": []}}))' "$1") || return 0
-  # The URL is the secret: curl reads it from stdin (-K -), never from its command line (/proc/<pid>/cmdline is public).
-  printf 'url = "%s"\n' "$u" | curl -fsS -m 15 -H "Content-Type: application/json" --data-binary "$b" -K - >/dev/null 2>&1 \
+  printf '%s\n' "${2:-}" | timeout 60 python3 -I "$R/bin/staff-alert.py" gamedata "$1" >/dev/null 2>&1 \
     || say "staff alert failed"
 }
 ver(){ grep -m1 PatchVersion "$T/tf/steam.inf" | tr -dc '0-9.'; }
@@ -48,8 +43,8 @@ if [ "${1:-}" = "--boot" ]; then
   gamedata
   if [ "$GD_RC" -ne 0 ] && [ "$b" != "$(ver)" ]; then
     name=$(sed -n 's/^TITAN_HOSTNAME="\{0,1\}\([^"]*\).*/\1/p' /etc/titan/server.env 2>/dev/null)
-    alert "**TF2 update $b -> $(ver) on ${name:-a titan server}: gamedata check failed (exit $GD_RC).** Plugins with a wrong offset can crash the server.
-${GD_OUT:-no details}"
+    alert "${name:-a titan server}: TF2 update $b -> $(ver), gamedata check failed (exit $GD_RC). Plugins with a wrong offset can crash the server." \
+      "${GD_OUT:-no details}"
   fi
   exit 0   # no chown here: root does not write in the game tree (setup.sh gives old root files back)
 fi

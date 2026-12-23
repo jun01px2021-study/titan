@@ -180,44 +180,45 @@ ${timer}`;
 });
 
 describe("tf2-update.sh staff alert", () => {
-	test("the webhook URL goes to curl on stdin, never on its command line", () => {
+	const fn = text.slice(text.indexOf("\nalert(){"), text.indexOf("\nver(){"));
+	const alert = (sender: string) => {
 		const root = mkdtempSync(join(tmpdir(), "tf2-alert-"));
 		try {
 			mkdirSync(join(root, "bin"));
-			mkdirSync(join(root, "secrets"));
-			const url = "https://discord.example/api/webhooks/1/SECRETTOKEN";
-			writeFileSync(join(root, "secrets/staff-webhook"), `${url}\n`);
-			writeFileSync(
-				join(root, "bin/curl"),
-				`#!/bin/sh\nprintf '%s\\n' "$@" > '${root}/argv'\ncat > '${root}/stdin'\n`
-			);
-			chmodSync(join(root, "bin/curl"), 0o755);
-			const fn = text.slice(
-				text.indexOf("\nalert(){"),
-				text.indexOf("\nver(){")
-			);
-			const script = `R='${root}'; say(){ echo "$*" >> '${root}/log'; }${fn}\nalert 'gamedata check failed @everyone'`;
-			const result = spawnSync(["bash", "-c", script], {
-				env: { PATH: `${join(root, "bin")}:${process.env.PATH}` },
-			});
+			writeFileSync(join(root, "bin/staff-alert.py"), sender);
+			const script = `R='${root}'; say(){ echo "$*" >> '${root}/log'; }${fn}\nalert 'check "failed" $HOME' 'WRONG a.txt'`;
+			const result = spawnSync(["bash", "-c", script]);
 			expect(result.exitCode).toBe(0);
-			const argv = readFileSync(join(root, "argv"), "utf8");
-			expect(argv).not.toContain("SECRETTOKEN");
-			expect(argv).toContain('"allowed_mentions": {"parse": []}');
-			expect(argv).toContain("-K");
-			expect(readFileSync(join(root, "stdin"), "utf8")).toBe(
-				`url = "${url}"\n`
-			);
-			expect(existsSync(join(root, "log"))).toBe(false);
+			const read = (name: string) =>
+				existsSync(join(root, name))
+					? readFileSync(join(root, name), "utf8")
+					: null;
+			return { log: read("log"), sent: read("sent") };
 		} finally {
-			rmSync(root, { recursive: true, force: true });
+			rmSync(root, { force: true, recursive: true });
 		}
+	};
+
+	test("staff-alert.py gets the kind, the message as written and the details", () => {
+		const sender = `import os, sys
+with open(os.path.join(os.path.dirname(os.path.dirname(__file__)), "sent"), "w") as f:
+    f.write("|".join(sys.argv[1:]) + "|" + sys.stdin.read())
+`;
+		expect(alert(sender)).toEqual({
+			log: null,
+			sent: 'gamedata|check "failed" $HOME|WRONG a.txt\n',
+		});
 	});
 
-	test("a webhook that could break out of curl's config is refused", () => {
-		const fn = text.slice(text.indexOf("\nalert(){"), text.indexOf("\nver(){"));
-		expect(fn).toContain("*'\"'*|*'\\'*|*' '*");
-		expect(fn).toContain("https://*");
+	test("a failed alert is logged and never stops the start", () => {
+		const { log } = alert("import sys\nsys.exit(1)\n");
+		expect(log).toBe("staff alert failed\n");
+	});
+
+	test("setup.sh installs the sender, and no script holds a webhook", () => {
+		const setup = readFileSync(join(SERVER, "setup.sh"), "utf8");
+		expect(setup).toContain('"$G/server/staff-alert.py"');
+		expect(text).not.toContain("staff-webhook");
 	});
 });
 

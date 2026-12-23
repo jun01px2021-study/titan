@@ -1,8 +1,9 @@
 // Where each feed posts. With the bot's token (bot.ts) and the feed's channel
 // in DISCORD_FEED_CHANNELS ("tickets=123,forum=456"), the feed posts as the
 // titan.tf bot in that channel (#1339); otherwise through its webhook, as
-// before. Webhook addresses and the token are secrets and live only in the
-// server's environment. A feed with neither is off.
+// before, and also when Discord refuses the bot there. Webhook addresses and
+// the token are secrets and live only in the server's environment. A feed with
+// neither is off.
 import type { DiscordFeed } from "@hype/db";
 import { ENV } from "../../env.server";
 import { botToken } from "./bot";
@@ -21,8 +22,10 @@ export type FeedTarget =
 /** The environment variables that place the feeds. */
 export type FeedEnv = Partial<
 	Record<
+		| "CASINO_DISCORD_WEBHOOK_URL"
 		| "DISCORD_ACTIVITY_WEBHOOK_URL"
 		| "DISCORD_ANNOUNCEMENTS_WEBHOOK_URL"
+		| "DISCORD_CHALLENGES_WEBHOOK_URL"
 		| "DISCORD_EVENTS_WEBHOOK_URL"
 		| "DISCORD_FEED_CHANNELS"
 		| "DISCORD_FORUM_WEBHOOK_URL"
@@ -39,6 +42,8 @@ export type FeedEnv = Partial<
 const webhooks: Record<DiscordFeed, (env: FeedEnv) => string | undefined> = {
 	activity: (env) => env.DISCORD_ACTIVITY_WEBHOOK_URL,
 	announcements: (env) => env.DISCORD_ANNOUNCEMENTS_WEBHOOK_URL,
+	casino: (env) => env.CASINO_DISCORD_WEBHOOK_URL,
+	challenges: (env) => env.DISCORD_CHALLENGES_WEBHOOK_URL,
 	events: (env) => env.DISCORD_EVENTS_WEBHOOK_URL,
 	forum: (env) => env.DISCORD_FORUM_WEBHOOK_URL,
 	raids: (env) => env.DISCORD_RAIDS_WEBHOOK_URL,

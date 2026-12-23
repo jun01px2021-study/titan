@@ -4,13 +4,14 @@
 // after the request left, nobody knows if it was posted, so it is never sent
 // again: a missed post is better than a double one. A feed posts as the
 // titan.tf bot when it has a channel, else through its webhook (webhooks.ts);
-// both go through the same steps.
+// both go through the same steps. When Discord refuses the bot in the channel,
+// the post goes through the feed's webhook instead, so it is not lost.
 import { type DiscordFeed, DiscordFeedPostModel, mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { incCounter } from "../../lib/metrics";
 import { logEvent } from "../../lib/request-log";
 import { botRequest, crosspost, type FetchLike } from "./bot";
-import { type FeedTarget, feedTarget } from "./webhooks";
+import { type FeedTarget, feedTarget, feedWebhook } from "./webhooks";
 
 const MINUTE_MS = 60_000;
 const TIMEOUT_MS = 10_000;
@@ -21,8 +22,14 @@ const MAX_WAIT_MS = 15 * MINUTE_MS;
 const CUT_OFF_AFTER_MS = 5 * MINUTE_MS;
 /** Posts one retry run sends (Discord takes about 30 a minute per webhook). */
 const RETRY_BATCH = 25;
+/** The bot may not post there: its token, its rights or the channel is wrong. */
+const BOT_REFUSED = new Set([401, 403, 404]);
+/** Feeds that are not published to the servers following an announcement channel. */
+const NOT_PUBLISHED = new Set<DiscordFeed>(["casino", "challenges"]);
 
 export interface PostDeps {
+	/** The webhook used when Discord refuses the bot; default: the feed's. */
+	fallback?: string | null;
 	fetchImpl?: FetchLike;
 	now?: Date;
 	/** Where the feed posts; default: the server's settings. */
@@ -40,6 +47,15 @@ export function targetOf(feed: DiscordFeed, deps: PostDeps): FeedTarget | null {
 		return deps.webhook ? { kind: "webhook", url: deps.webhook } : null;
 	}
 	return feedTarget(feed);
+}
+
+/** The webhook to use when Discord refuses the bot, if there is one. */
+function fallbackOf(feed: DiscordFeed, deps: PostDeps): string | null {
+	if (deps.fallback !== undefined) {
+		return deps.fallback;
+	}
+	const fromSettings = deps.target === undefined && deps.webhook === undefined;
+	return fromSettings ? feedWebhook(feed) : null;
 }
 
 export interface PostOptions {
@@ -144,13 +160,38 @@ interface PostRow {
 	staleAt: Date;
 }
 
+/** Sends to the feed's target; a refused bot post goes through the webhook. */
+async function sendRow(
+	row: PostRow,
+	target: FeedTarget,
+	deps: PostDeps
+): Promise<{ outcome: Outcome; via: FeedTarget }> {
+	const { fetchImpl = fetch } = deps;
+	const outcome = await send(target, row.body, fetchImpl);
+	const refused =
+		target.kind === "bot" &&
+		outcome.kind === "failed" &&
+		BOT_REFUSED.has(outcome.status ?? 0);
+	const url = refused ? fallbackOf(row.feed, deps) : null;
+	if (!url) {
+		return { outcome, via: target };
+	}
+	logEvent("warn", {
+		action: "discord-feed.bot-refused",
+		feed: { name: row.feed, status: outcome.status ?? null },
+	});
+	const via: FeedTarget = { kind: "webhook", url };
+	return { outcome: await send(via, row.body, fetchImpl), via };
+}
+
 /** Sends a claimed row and writes down what became of it. */
 async function deliver(
 	row: PostRow,
 	target: FeedTarget,
-	{ fetchImpl = fetch, now }: PostDeps
+	deps: PostDeps
 ): Promise<PostResult> {
-	const outcome = await send(target, row.body, fetchImpl);
+	const { fetchImpl = fetch, now } = deps;
+	const { outcome, via } = await sendRow(row, target, deps);
 	const at = now ?? new Date();
 	if (outcome.kind === "sent") {
 		await DiscordFeedPostModel.updateOne(
@@ -166,13 +207,12 @@ async function deliver(
 			}
 		);
 		// Written down as sent first: a failed publish never posts it again.
-		if (target.kind === "bot" && outcome.messageId) {
-			await crosspost(
-				target.channelId,
-				target.token,
-				outcome.messageId,
-				fetchImpl
-			);
+		if (
+			via.kind === "bot" &&
+			outcome.messageId &&
+			!NOT_PUBLISHED.has(row.feed)
+		) {
+			await crosspost(via.channelId, via.token, outcome.messageId, fetchImpl);
 		}
 		return "sent";
 	}
@@ -204,7 +244,7 @@ async function deliver(
 			name: row.feed,
 			state,
 			status: outcome.status ?? null,
-			via: target.kind,
+			via: via.kind,
 		},
 	});
 	return state;

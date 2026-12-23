@@ -5,6 +5,7 @@
 //   GET /server/welcome    ?gamemode=<sm_servertype>   welcome panel text (null = none)
 //   GET /server/commands   ?category&page              categories, or one category's commands
 //   GET /server/content    ?page                       download/precache list (paged)
+//   POST /server/staff-alert   the host's own scripts tell staff on Discord (official servers)
 //   GET /servers/hop, GET /players/:steamId64/favorite-servers   server hop (./server-hop.ts)
 //
 // heartbeat, rcon, seed, news and version are the foundation's v1 aliases of
@@ -17,16 +18,20 @@ import {
 	ServerContentResponse,
 	ServerWelcomeQuery,
 	ServerWelcomeResponse,
+	StaffAlertBody,
+	StaffAlertResponse,
 } from "@hype/game-contract";
 import { Hono } from "hono";
 
-import { validate } from "../../../lib/http";
+import { HttpError, validate } from "../../../lib/http";
+import { describe } from "../../../lib/route-meta";
 import {
 	serverCommands,
 	serverContent,
 	welcomeText,
 } from "../../../services/game/server-admin/reads";
-import { type GameEnv, perServerLimit } from "../auth";
+import { postStaffAlert } from "../../../services/game/server-admin/staff-alert";
+import { type GameEnv, gameServer, perServerLimit } from "../auth";
 import { serverHopGameRoutes } from "./server-hop";
 
 export const serverAdminGameRoutes = new Hono<GameEnv>()
@@ -60,5 +65,31 @@ export const serverAdminGameRoutes = new Hono<GameEnv>()
 					await serverContent(c.req.valid("query").page)
 				)
 			)
+	)
+	.post(
+		"/server/staff-alert",
+		describe({
+			errors: [
+				{ code: "FORBIDDEN", status: 403 },
+				{ code: "ALERT_NOT_SENT", status: 503 },
+			],
+			response: StaffAlertResponse,
+			summary: "Tell staff on Discord about the calling server (official only)",
+			tags: ["game"],
+		}),
+		perServerLimit("game.server.staff-alert", 20),
+		validate("json", StaffAlertBody),
+		async (c) => {
+			const server = gameServer(c);
+			if (server.trust !== "official") {
+				throw new HttpError(403, "FORBIDDEN", "Official servers only");
+			}
+			const result = await postStaffAlert(server, c.req.valid("json"));
+			// The script then uses its own way to reach staff.
+			if (result === "off" || result === "failed") {
+				throw new HttpError(503, "ALERT_NOT_SENT", "Discord did not take it");
+			}
+			return c.json(StaffAlertResponse.parse({ ok: true }));
+		}
 	)
 	.route("/", serverHopGameRoutes);

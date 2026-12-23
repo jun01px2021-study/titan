@@ -35963,6 +35963,50 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/server/staff-alert": {
+			"post": {
+				"operationId": "post_api_game_v1_server_staff_alert",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"503": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`ALERT_NOT_SENT`",
+						"x-error-codes": ["ALERT_NOT_SENT"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "Tell staff on Discord about the calling server (official only)",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"at": {"type":"integer","minimum":0,"maximum":4102444800},
+									"kind": {"type":"string","enum":["stacOff","stacReloaded","stacBack","gamedata"]},
+									"log": {"default":[],"maxItems":12,"type":"array","items":{"type":"string","maxLength":1200}},
+									"message": {"type":"string","maxLength":2000}
+								},
+								"required": ["at","kind","message"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/server/welcome": {
 			"get": {
 				"operationId": "get_api_game_v1_server_welcome",

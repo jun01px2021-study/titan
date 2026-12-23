@@ -16,6 +16,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { postExchangeAlert } from "../commerce/exchange-alert";
 import { botMessage, botToken, DISCORD_API } from "./bot";
 import { cardMessage } from "./card";
 import { postToFeed, retryPosts } from "./post";
@@ -209,6 +210,64 @@ describe("posting as the bot", () => {
 		await retryPosts({ ...deps, now: after(60 * 60_000) });
 		expect((await rowOf("a"))?.state).toBe("sent");
 		expect(calls.filter((c) => c.endsWith("/messages"))).toHaveLength(1);
+	});
+
+	test("casino and challenge posts stay in our own server", async () => {
+		const { calls, fetchImpl } = discord(5);
+		const deps = { fetchImpl, now: NOW, target: bot("823456789012345678") };
+		expect(await postToFeed("casino", "a", card(), {}, deps)).toBe("sent");
+		expect(await postToFeed("challenges", "b", card(), {}, deps)).toBe("sent");
+		expect(calls.map((c) => c.method)).toEqual(["POST", "POST"]);
+		expect(calls.some((c) => c.url.endsWith("/crosspost"))).toBe(false);
+	});
+
+	test("a refused bot post goes through the feed's webhook, once", async () => {
+		const { calls, fetchImpl } = discord(
+			0,
+			new Response("{}", { status: 403 })
+		);
+		const target = bot("923456789012345678");
+		const deps = { fallback: WEBHOOK, fetchImpl, now: NOW, target };
+		expect(await postToFeed("events", "a", card(), {}, deps)).toBe("sent");
+		expect(calls.map((c) => c.url)).toEqual([
+			`${DISCORD_API}/channels/923456789012345678/messages`,
+			`${WEBHOOK}?wait=true`,
+		]);
+		expect(calls[1]?.headers.get("authorization")).toBeNull();
+		expect((await rowOf("a"))?.state).toBe("sent");
+	});
+
+	test("a refused bot post without a webhook, or a refused message, fails", async () => {
+		const target = bot("933456789012345678");
+		const refused = discord(0, new Response("{}", { status: 403 }));
+		const noWebhook = { fetchImpl: refused.fetchImpl, now: NOW, target };
+		expect(await postToFeed("events", "a", card(), {}, noWebhook)).toBe(
+			"failed"
+		);
+		const invalid = discord(0, new Response("{}", { status: 400 }));
+		const deps = { fallback: WEBHOOK, now: NOW, target };
+		const { fetchImpl } = invalid;
+		expect(
+			await postToFeed("events", "b", card(), {}, { ...deps, fetchImpl })
+		).toBe("failed");
+		expect(invalid.calls).toHaveLength(1);
+	});
+
+	test("an exchange order's staff alert comes from the bot, once per order", async () => {
+		const { calls, fetchImpl } = discord(0);
+		const deps = { fetchImpl, now: NOW, target: bot(CHANNEL) };
+		const order = {
+			amount: 27,
+			id: "6765a1b2c3d4e5f601234567",
+			type: "Withdraw Gems" as const,
+		};
+		expect(await postExchangeAlert(order, deps)).toBe("sent");
+		expect(await postExchangeAlert(order, deps)).toBe("duplicate");
+		const posts = calls.filter((c) => c.method === "POST");
+		expect(posts.map((c) => c.url)).toEqual([
+			`${DISCORD_API}/channels/${CHANNEL}/messages`,
+		]);
+		expect(posts[0]?.headers.get("authorization")).toBe("Bot bot-token");
 	});
 
 	test("a rate limit queues it and the retry sends it as the bot", async () => {

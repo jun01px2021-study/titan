@@ -197,9 +197,9 @@ plugins change fire rates, speed and view angles, which a strict setting would t
 `webcon` extension is left out.
 
 StAC logs "unloaded" with a tamper alarm whenever SourceMod reloads it. Setup copies a file only when its
-content changed, so a setup run no longer reloads StAC at the next map change, and `titan-lock` loads it
-again when it stopped after `sv_cheats` was turned on, then logs "StAC is not running: loading it again"
-(titantf/titan#995). A real unload alerts staff on Discord (`stac-watch.py`, `titan-stac-watch.service`).
+content changed, so a setup run no longer reloads StAC at the next map change, and `titan-lock` loads it again when
+it stopped after `sv_cheats` was turned on (titantf/titan#995). A real unload alerts staff on Discord
+(`stac-watch.py`): `staff-alert.py` sends it through our API, so it comes from the titan.tf bot (titantf/titan#1339).
 
 If a limit in `stac.cfg` is turned on, StAC's bans go to the website through `titan-admin`, not to
 `banned_user.cfg` (titantf/titan#673): 7 days for the account and the player's IP address, with a reason that starts
