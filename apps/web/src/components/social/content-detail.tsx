@@ -16,12 +16,12 @@ import { DetailHero } from "@/components/site/detail-hero";
 import { Prose } from "@/components/site/prose";
 import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import { Comments } from "@/components/social/comments";
-import { LikeButton } from "@/components/social/like-button";
 import { POST_BLEED } from "@/components/social/post-inset";
 import type { AuthorSummary } from "@/components/social/types";
 import { kindClass, TypeChip } from "@/components/updates/update-card";
 import { formatNumber } from "@/lib/format";
 import { fmtDate } from "./content-cards";
+import { LivePostLike } from "./live-post-like";
 import { ViewCount } from "./view-count";
 
 /**
@@ -136,11 +136,10 @@ export function ContentDetail({
 			<Prose className="text-[15px]" html={html} />
 			<div className="flex justify-center py-4">
 				{feedPostId ? (
-					<LikeButton
-						endpoint={`/api/social/posts/${feedPostId}/like`}
-						initialCount={likeCount}
-						initialLiked={liked}
-						size="lg"
+					<LivePostLike
+						likeCount={likeCount}
+						liked={liked}
+						postId={feedPostId}
 					/>
 				) : null}
 			</div>
