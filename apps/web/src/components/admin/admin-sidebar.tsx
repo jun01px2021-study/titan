@@ -19,6 +19,7 @@ import { visibleAdminNavGroups } from "@/config/admin-nav";
 import { activeAdminHref } from "@/config/admin-nav-active";
 import { consoleName } from "@/config/console-name";
 import { useFlags } from "@/hooks/use-flags";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
@@ -26,14 +27,21 @@ import { livePoll } from "@/lib/query-policy";
 /** Query key of the staff queue counts; managers invalidate it after they clear an item. */
 export const STAFF_QUEUES_KEY = ["admin", "queues"] as const;
 
-/** How much is waiting in each staff queue (sidebar and console home). */
+/**
+ * How much is waiting in each staff queue (sidebar and console home). No
+ * counts until the caller has hydrated: a streamed part of the page (the
+ * overview's "Needs you") hydrates after the sidebar has fetched them, and
+ * would draw numbers where the server drew placeholders (#1633).
+ */
 export function useStaffQueues() {
-	return useQuery({
+	const hydrated = useHydrated();
+	const { data, isError } = useQuery({
 		queryFn: () => api.get<StaffQueues>("/api/admin/queues"),
 		queryKey: STAFF_QUEUES_KEY,
 		refetchInterval: livePoll(60_000),
 		staleTime: 30_000,
 	});
+	return hydrated ? { data, isError } : { data: undefined, isError: false };
 }
 
 /** The account button's circle while the viewer or its chunk loads. */
