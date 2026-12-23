@@ -47,6 +47,14 @@ char g_sColours[][][] = {
 #define OWN_TAGS 2
 char g_sTags[][] = {"[titan.tf]", "titan.tf |", "[titan]", "[titan:names]", "[SM]", "[UMC]", "[SF2]"};
 
+/** The tags of other people's plugins. Only in a plugin's own line (TextMsg): in SayText2 it can be a player's name. */
+char g_sOtherTags[][] = {
+	"[RTD]", "[AOT]", "[GIA]", "[TF2Items GiveWeapon]", "[TF2Items]", "[Edict Limiter]", "[Sheen]", "[SSH]",
+	"[Super Spray Handler]", "[TrailGun]", "[TF2 Competitive Fixes]", "[Gravestones]", "[FIREWORKS]", "[Friendly]",
+	"[CW3]", "[Custom Weapons 3]", "[Machine Attacks]", "[ma-weapon-bans]", "[PM_Cube]", "[PORTALMOD]", "[TF2x100]",
+	"[Amplifier]"
+};
+
 #include "titan-chattag/names.sp"
 
 enum struct Line
@@ -240,7 +248,7 @@ bool Rewrite(Line line, int start)
 	{
 		strcopy(text, sizeof(text), line.data[start]);
 	}
-	int body = SkipTags(text);
+	int body = SkipTags(text, line.id == g_TextMsg);
 	if (body == 0 && line.id == g_TextMsg && !centre)
 	{
 		body = SayBody(text);
@@ -344,8 +352,9 @@ bool HexDigits(const char[] text, int count)
 	return true;
 }
 
-/** Where the text goes on after its tag, or after several ("[SM] titan.tf | "); 0 when it has none. */
-int SkipTags(const char[] text)
+/** Where the text goes on after its tag, or after several ("[SM] titan.tf | "); 0 when it has none.
+ *  `others`: also after a tag of g_sOtherTags. */
+int SkipTags(const char[] text, bool others)
 {
 	int end, at;
 	g_bPlainNames = false;
@@ -359,11 +368,21 @@ int SkipTags(const char[] text)
 			at += size ? size : 1;
 		}
 		int tag = -1;
+		int tagSize;
 		for (int i = 0; i < sizeof(g_sTags) && tag == -1; i++)
 		{
 			if (strncmp(text[at], g_sTags[i], strlen(g_sTags[i]), false) == 0)
 			{
 				tag = i;
+				tagSize = strlen(g_sTags[i]);
+			}
+		}
+		for (int i = 0; others && i < sizeof(g_sOtherTags) && tag == -1; i++)
+		{
+			if (strncmp(text[at], g_sOtherTags[i], strlen(g_sOtherTags[i]), false) == 0)
+			{
+				tag = sizeof(g_sTags) + i;
+				tagSize = strlen(g_sOtherTags[i]);
 			}
 		}
 		if (tag == -1)
@@ -371,7 +390,7 @@ int SkipTags(const char[] text)
 			return end;
 		}
 		g_bPlainNames = g_bPlainNames || tag >= OWN_TAGS;
-		at += strlen(g_sTags[tag]);
+		at += tagSize;
 		end = at;
 	}
 }

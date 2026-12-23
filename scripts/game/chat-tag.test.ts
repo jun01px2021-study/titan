@@ -10,6 +10,7 @@ const read = (rel: string) => readFileSync(join(GAME, rel), "utf8");
 const setup = read("server/setup.sh");
 const addons = read("server/setup-addons.sh");
 const plugin = read("server/plugins/titan-chattag.sp");
+const OTHER_TAGS_RE = /g_sOtherTags\[\]\[\] = \{[^}]*"\[RTD\]"/u;
 const PHRASES =
 	/sourcemod\/translations\/\{(?<names>[a-z,-]+)\}\.phrases\.txt "\$SM\/translations\/"/u;
 const COLOUR = /\{(?<name>titan[a-z0-9]*)\}/gu;
@@ -325,10 +326,41 @@ describe("player names in other plugins' lines", () => {
 				"mvm_speedmode/vote.sp",
 				'PrintToChatAll(TITAN_TAG_NAMES ... "%N asks to',
 			],
+			[
+				"extendmap.sp",
+				'PrintToChatAll("%s%t", TITAN_TAG_NAMES, "Vote for Extend Accepted"',
+			],
+			[
+				"votemute.sp",
+				'PrintToChatAll("%s%N started a vote to %s %N.", TITAN_TAG_NAMES',
+			],
+			["customvotes.sp", 'PrintToChatAll("%s%s", TITAN_TAG_NAMES, line)'],
+			["tradechat.sp", 'PrintToChat(client, "%s%s", TITAN_TAG_NAMES, line)'],
 		] as const) {
 			expect(read(`server/plugins/${file}`)).toContain(line);
 		}
 		expect(plugin).toContain('"[titan:names]"');
+	});
+
+	test("the tags of other plugins go from TextMsg lines only", () => {
+		expect(plugin).toContain("SkipTags(text, line.id == g_TextMsg)");
+		expect(plugin).toContain("others && i < sizeof(g_sOtherTags)");
+		expect(plugin).toMatch(OTHER_TAGS_RE);
+	});
+
+	test("the updater and a new server take our builds of the old plugins", () => {
+		const updater = read("server/plugin_github.py");
+		for (const name of [
+			"customvotes",
+			"extendmap",
+			"pose",
+			"preventnsfwsprays",
+			"tradechat",
+			"votemute",
+		]) {
+			expect(updater).toContain(`"${name}"`);
+			expect(setup).toMatch(new RegExp(`for p in [^;]* ${name} `, "u"));
+		}
 	});
 
 	test("Slender Fortress lines pass titan-chattag with a tag, the credits without", () => {

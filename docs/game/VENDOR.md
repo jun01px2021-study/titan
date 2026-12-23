@@ -134,6 +134,9 @@ step for the active ones (start with `tf2attributes`, `tf_econ_data`,
 `gamevoting.smx` is no longer what servers run: `game/server/plugins/gamevoting.sp` replaces it, and
 `game/server/plugins/rockthevote.sp` (SourceMod 1.12's, GPL-3.0) replaces the stock plugin, both built by
 `setup-addons.sh`, so AFK players don't count in their votes (titantf/titan#1408).
+The same goes for `preventnsfwsprays.smx`: `game/server/plugins/preventnsfwsprays.sp` replaces it, and
+`customvotes`, `extendmap`, `pose`, `tradechat` and `votemute` there replace the old Hub's builds, all built by
+`setup.sh`, so their chat lines have the titan.tf tag and the players' name loadouts (titantf/titan#1729).
 
 ## Vendored SourcePawn includes (`game/vendor/includes.json`)
 
