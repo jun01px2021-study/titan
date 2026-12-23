@@ -118556,7 +118556,13 @@
 						"application/json": {
 							"schema": {
 								"type": "object",
-								"properties": {"content":{"type":"string","minLength":1,"maxLength":5000}},
+								"properties": {
+									"content": {"type":"string","minLength":1,"maxLength":5000},
+									"linkCard": {
+										"description": "Show or hide the link preview. Left out: it stays as it is.",
+										"type": "boolean"
+									}
+								},
 								"required": ["content"]
 							}
 						}

@@ -1,7 +1,10 @@
 // Activity feed endpoints: posts, comments, likes, subscriptions, preview, home.
 
 import { POST_LIKES_PAGE, postLikesPageSchema } from "@hype/contracts/follows";
-import { linkCardChoiceSchema } from "@hype/contracts/link-card-schemas";
+import {
+	linkCardChoiceSchema,
+	linkCardEditSchema,
+} from "@hype/contracts/link-card-schemas";
 import { FEED_SCOPES } from "@hype/contracts/news";
 import {
 	approvedReplySchema,
@@ -184,18 +187,22 @@ export const feedRoutes = new Hono<AppEnv>()
 			post,
 		});
 	})
-	/** PATCH /posts/:id { content } — owner edit (posts.php submit_edits). */
+	/** PATCH /posts/:id { content, linkCard? } — owner edit (posts.php submit_edits). */
 	.patch(
 		"/posts/:id",
 		requireUser,
 		rateLimit({ key: "social.post.edit", max: 20, windowMs: 60_000 }),
 		idempotent({ required: false }),
 		validate("param", idParam),
-		validate("json", contentBody(POST_MAX_LENGTH)),
+		validate(
+			"json",
+			contentBody(POST_MAX_LENGTH).extend(linkCardEditSchema.shape)
+		),
 		async (c) => {
 			const { id } = c.req.valid("param");
 			const viewer = actorOf(c);
-			await editPost(viewer, id, c.req.valid("json").content);
+			const { content, linkCard } = c.req.valid("json");
+			await editPost(viewer, id, content, { linkCard });
 			const [post] = await serializePosts(
 				[await getVisiblePost(id, viewer)],
 				viewer

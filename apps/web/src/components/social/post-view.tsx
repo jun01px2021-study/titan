@@ -17,7 +17,7 @@ export function postMode(
 
 /** The author and staff see the post's Insights beside it (#790, #1528). */
 export const hasInsights = (data: PostDetailResponse, mode: PostMode) =>
-	Boolean(data.insights) && mode === "view";
+	Boolean(data.insights) && mode !== "source";
 
 /**
  * One post with its replies and the floating reply bar, in a dialog over

@@ -14,6 +14,7 @@ const picture = (part: Partial<AttachedPicture>): AttachedPicture => ({
 	error: null,
 	file: new File(["x"], "a.png", { type: "image/png" }),
 	id: part.state ?? "waiting",
+	posted: null,
 	preview: "blob:a",
 	progress: 0,
 	state: "waiting",

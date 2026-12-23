@@ -30,6 +30,7 @@ import { NewsClipping } from "./news/news-clipping";
 import { goToPageComments } from "./page-comments";
 import { PostBody } from "./photo-stack/post-body";
 import { PostActionRow } from "./post-action-row";
+import { useShownEdit } from "./post-edits";
 import { PostAvatar, PostHeading, PostWhen } from "./post-head";
 import { PostItems } from "./post-items";
 import { FeedPostBody } from "./post-photos";
@@ -141,11 +142,19 @@ function InlineComments({
 function PostCardMenu({
 	post,
 	onDeleted,
+	onEdited,
 	onPinned,
-}: Pick<CardProps, "onDeleted" | "onPinned" | "post">) {
+}: Pick<CardProps, "onDeleted" | "onEdited" | "onPinned" | "post">) {
 	return (
 		<LazyMenu
-			popup={<PostMenu onDeleted={onDeleted} onPinned={onPinned} post={post} />}
+			popup={
+				<PostMenu
+					onDeleted={onDeleted}
+					onEdited={onEdited}
+					onPinned={onPinned}
+					post={post}
+				/>
+			}
 			preload={preloadMenu}
 			trigger={<ActionsButton label={POST_ACTIONS} />}
 		/>
@@ -170,10 +179,19 @@ interface PostCardProps {
 	threaded?: boolean;
 }
 
-/** What both card layouts get: `onPinned` hears of a pin from the menu. */
+/** What both card layouts get: these hear of an edit or a pin from the menu. */
 type CardProps = Omit<PostCardProps, "strip"> & {
+	onEdited: (post: FeedPost) => void;
 	onPinned: (pinned: boolean) => void;
 };
+
+/** What the card's menu needs of its props. */
+const menuOf = ({ onDeleted, onEdited, onPinned, post }: CardProps) => ({
+	onDeleted,
+	onEdited,
+	onPinned,
+	post,
+});
 
 /** Open state and count of a card's comments, shared by both card layouts. */
 function usePostComments({
@@ -264,7 +282,7 @@ function PostCommentsSheet({
  * menu as a post.
  */
 function AnnouncementCard(props: CardProps & { style: AnnouncementStyle }) {
-	const { post, style, onDeleted, onPinned, pageComments, className } = props;
+	const { post, style, pageComments, className } = props;
 	const comments = usePostComments(props);
 	const { commentCount, commentsOpen, setCommentCount, toggleComments } =
 		comments;
@@ -294,7 +312,7 @@ function AnnouncementCard(props: CardProps & { style: AnnouncementStyle }) {
 				/>
 				<div className="flex shrink-0 items-center gap-1 text-muted-foreground text-xs">
 					<PostWhen post={post} />
-					<PostCardMenu onDeleted={onDeleted} onPinned={onPinned} post={post} />
+					<PostCardMenu {...menuOf(props)} />
 				</div>
 			</div>
 			{commentsOpen && !pageComments ? (
@@ -333,9 +351,10 @@ function CardLines({
 
 /** One activity-feed card: user post or system event, and the lines over it. */
 export function PostCard({ strip, ...props }: PostCardProps) {
-	const { onPinned, post } = useShownPin(props.post);
+	const edit = useShownEdit(props.post);
+	const { onPinned, post } = useShownPin(edit.post);
 	const style = post.news ? null : announcementStyle(post);
-	const card = { ...props, onPinned, post };
+	const card = { ...props, onEdited: edit.onEdited, onPinned, post };
 	return (
 		<>
 			<CardLines
@@ -354,8 +373,7 @@ export function PostCard({ strip, ...props }: PostCardProps) {
 
 /** A player's post, a news bot clipping or a deleted system post. */
 function PlainPostCard(props: CardProps) {
-	const { post, onDeleted, onPinned, pageComments, className, threaded } =
-		props;
+	const { post, pageComments, className, threaded } = props;
 	const comments = usePostComments(props);
 	const { commentCount, commentsOpen, setCommentCount, toggleComments } =
 		comments;
@@ -376,9 +394,7 @@ function PlainPostCard(props: CardProps) {
 				heading={<PostHeading post={post} />}
 				// Across the gap to a comment under it (ROW_LOOK.page).
 				lineClassName={threaded ? "-mb-5.5" : undefined}
-				menu={
-					<PostCardMenu onDeleted={onDeleted} onPinned={onPinned} post={post} />
-				}
+				menu={<PostCardMenu {...menuOf(props)} />}
 				// Events keep their one line.
 				stacked={event ? null : author}
 				when={<PostWhen post={post} />}
