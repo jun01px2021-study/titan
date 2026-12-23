@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Class models of ours: the statue skins Golden (titantf/titan#1346) and Ice (#1487), and the
-Civilian and the Yeti fitted to each class (#1591, fitted_models.py).
+Civilian and the Yeti fitted to each class (#1591, fitted_models.py), and the most worn cosmetics and
+most used weapons in the same gold and ice (cast_models.py).
 
 Makes "models/titan/gold/<class>.mdl" and "models/titan/ice2/<class>.mdl" from the nine stock class
 models in a TF2 install's tf2_misc VPK: the stock .vvd, .dx90.vtx and .phy unchanged, and an .mdl
@@ -32,6 +33,7 @@ import os
 import struct
 import sys
 
+import cast_models
 import fitted_models
 
 CLASSES = ("scout", "soldier", "pyro", "demo", "medic", "heavy", "sniper", "spy", "engineer")
@@ -157,9 +159,10 @@ def statue_mdl(mdl, cls, statue):
 
 def build(vpk, own, out):
     tree = vpk_tree(vpk)
-    for path in stock_paths():
+    for path in stock_paths() + cast_models.stock_paths():
         if path not in tree:
             sys.exit(f"{path} is not in {vpk}")
+    for path in stock_paths():
         stock = vpk_read(vpk, tree[path])
         cls, part = path[len("models/player/") :].split(".", 1)
         for statue in STATUES:
@@ -178,6 +181,7 @@ def build(vpk, own, out):
             return f.read()
 
     fitted_models.build(CLASSES, lambda p: vpk_read(vpk, tree[p]), source, lambda p, data: write(os.path.join(out, p), data))
+    cast_models.build(lambda p: vpk_read(vpk, tree[p]), lambda p, data: write(os.path.join(out, p), data))
 
 
 def write(path, data):
@@ -201,7 +205,7 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "archives" and len(sys.argv) == 3:
         t = vpk_tree(sys.argv[2])
-        print(" ".join(sorted({f"{t[p][0]:03d}" for p in stock_paths() + fitted_stock_paths() if p in t and t[p][0] != 0x7FFF})))
+        print(" ".join(sorted({f"{t[p][0]:03d}" for p in stock_paths() + fitted_stock_paths() + cast_models.stock_paths() if p in t and t[p][0] != 0x7FFF})))
     elif cmd == "build" and len(sys.argv) == 5:
         build(sys.argv[2], sys.argv[3], sys.argv[4])
     elif cmd == "list" and len(sys.argv) == 3:

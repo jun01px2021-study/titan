@@ -187,7 +187,8 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 		}
 		SetEntProp(copy, Prop_Send, "m_nModelIndexOverrides", model, _, 0);
 	}
-	SkinCopy_Tint(copy, kind);
+	// White: a tint would only darken the metal, and the body's gold has none either (#1549).
+	SetEntityRenderColor(copy, 255, 255, 255, 255);
 	if ((flags & SKIN_COPY_OVER) != 0)
 	{
 		// Same model on the same bones: in the pass of the see-through things it is drawn after the source.

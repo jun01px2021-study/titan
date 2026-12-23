@@ -67,6 +67,15 @@ describe("skin covers weapons (#1549)", () => {
 		expect(WEAPONS).not.toContain("RENDER_TRANSCOLOR");
 	});
 
+	test("a copy is not tinted: a tint darkens the gold metal", () => {
+		const make = body(
+			read("titan-cosmetics", "skin_copy.sp"),
+			"int SkinCopy_Make("
+		);
+		expect(make).not.toContain("SkinCopy_Tint(");
+		expect(make).toContain("SetEntityRenderColor(copy, 255, 255, 255, 255)");
+	});
+
 	test("a weapon switch points the same copy at the next weapon", () => {
 		const aim = body(WEAPONS, "static int SkinWeapons_Aim(");
 		const reuse = aim.indexOf("SkinCopy_Retarget(");
