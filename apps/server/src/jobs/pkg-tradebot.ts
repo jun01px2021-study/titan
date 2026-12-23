@@ -35,7 +35,7 @@ export const expireKeyOrders = defineJob({
 		if (payouts > 0) {
 			await ctx.alert(
 				"payouts-review",
-				`${payouts} withdrawal(s) the trade bot could not finish: /admin/commerce/key-payments (Cash-outs)`,
+				`${payouts} withdrawal(s) the trade bot could not finish: /admin/commerce/key-payments/payouts`,
 				{ payouts }
 			);
 		}

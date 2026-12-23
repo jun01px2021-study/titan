@@ -6,7 +6,10 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { TableCell, TableRow } from "@hype/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
 
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import {
+	IN_PLACE,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { ADMIN_KEY_PAYMENTS_KEY } from "@/lib/live/query-keys";
@@ -145,7 +148,7 @@ function CaseRow({ row }: { row: TradeCase }) {
 
 /** Held, pending, reversed and failed bot trades, one view at a time. */
 export function TradeCasesTab() {
-	const [filters, set] = useUrlFilters(VIEW_DEFAULTS);
+	const [filters, set] = useUrlFilters(VIEW_DEFAULTS, IN_PLACE);
 	const view: View = isView(filters.view) ? filters.view : "held";
 	const cases = useQuery({
 		queryFn: () =>

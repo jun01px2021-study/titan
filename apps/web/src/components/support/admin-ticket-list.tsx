@@ -99,6 +99,7 @@ export function AdminTicketList({
 	group,
 	hrefQuery,
 	limit,
+	path,
 	q,
 	queue,
 	sort,
@@ -110,6 +111,8 @@ export function AdminTicketList({
 	/** The address's own params (as the page keeps them), for the next link. */
 	hrefQuery: Record<string, string | undefined>;
 	limit: number;
+	/** The queue's page. */
+	path: string;
 	q?: string;
 	queue: TicketQueue;
 	sort: TicketSort;
@@ -133,7 +136,7 @@ export function AdminTicketList({
 	// A real link to the next page, so "Load more" works before the script.
 	const next =
 		lastPage && lastPage.page < lastPage.pages
-			? listHref("/admin/support/tickets", {
+			? listHref(path, {
 					...hrefQuery,
 					page: lastPage.page + 1,
 				})

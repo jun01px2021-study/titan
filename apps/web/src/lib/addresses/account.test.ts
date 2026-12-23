@@ -54,6 +54,45 @@ describe("old account addresses (#1637)", () => {
 		["/support/report?type=bug&server=3", "/support/report/bug?server=3"],
 		["/support/report?type=player", "/support/report/player"],
 		["/support/report?type=nope", "/support/report"],
+		[
+			"/admin/commerce/key-payments?tab=trades&view=reversed",
+			"/admin/commerce/key-payments/trades?view=reversed",
+		],
+		[
+			"/admin/commerce/key-payments?tab=payments&pq=a",
+			"/admin/commerce/key-payments/payments?pq=a",
+		],
+		[
+			"/admin/commerce/key-payments?tab=donations",
+			"/admin/commerce/key-payments/donations",
+		],
+		[
+			"/admin/commerce/key-payments?tab=payouts",
+			"/admin/commerce/key-payments/payouts",
+		],
+		["/admin/supply?tab=rotation", "/admin/supply/rotation"],
+		["/admin/supply?status=all&tab=orders", "/admin/supply/orders?status=all"],
+		[
+			"/admin/forum?view=replies&state=all&thread=1",
+			"/admin/forum/replies?state=all&thread=1",
+		],
+		["/admin/forum?view=categories", "/admin/forum/categories"],
+		[
+			"/admin/servers/maps?tab=library&q=pl",
+			"/admin/servers/maps/library?q=pl",
+		],
+		[
+			"/admin/progression/player-contracts?tab=reported&page=2",
+			"/admin/progression/player-contracts/reported?page=2",
+		],
+		[
+			"/admin/progression/player-contracts?tab=pending",
+			"/admin/progression/player-contracts",
+		],
+		[
+			"/admin/support/tickets?queue=maps&status=all",
+			"/admin/support/tickets/maps?status=all",
+		],
 	])("%s leads to %s", (from, to) => {
 		expect(movedTo(from)).toBe(to);
 	});
@@ -83,6 +122,9 @@ describe("old account addresses (#1637)", () => {
 			"/contracts/daily?status=ready",
 			"/contracts/bounties?kind=side",
 			"/support/report",
+			"/admin/commerce/key-payments/trades?view=reversed",
+			"/admin/forum?author=a&state=removed",
+			"/admin/support/tickets?group=bans&status=all",
 		]) {
 			expect(movedTo(address), address).toBeNull();
 		}

@@ -28,6 +28,7 @@ import { ListSort, ListToolbar } from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { RelativeTime } from "@/components/site/relative-time";
+import { BOUNTY_QUEUE_PAGES } from "@/config/admin-tab-pages";
 import { ApiError, api } from "@/lib/api-client";
 import { listHref } from "@/lib/search-query";
 import { toast } from "@/lib/toast";
@@ -39,13 +40,6 @@ import {
 	taskSentence,
 } from "./format";
 import { RewardChips } from "./reward-chips";
-
-const TAB_LABEL: Record<PlayerContractQueue, string> = {
-	ended: "Ended",
-	live: "Live",
-	pending: "Pending",
-	reported: "Reported",
-};
 
 type Action = "approve" | "reject" | "takedown";
 
@@ -170,8 +164,6 @@ function Item({ item }: { item: PlayerContractQueueItem }) {
 	);
 }
 
-const PATH = "/admin/progression/player-contracts";
-
 export function PlayerContractQueueView({
 	data,
 	q,
@@ -187,11 +179,10 @@ export function PlayerContractQueueView({
 	const query = searchWords(q).length > 0 ? q : "";
 	// Search and order stay when the tab or page changes.
 	const hrefOf = (to: PlayerContractQueue, page?: number) =>
-		listHref(PATH, {
+		listHref(BOUNTY_QUEUE_PAGES[to].path, {
 			page,
 			q: query,
 			sort: sort === "queue" ? undefined : sort,
-			tab: to,
 		}) as Route;
 	return (
 		<div className="space-y-4">
@@ -210,7 +201,7 @@ export function PlayerContractQueueView({
 						href={hrefOf(t)}
 						key={t}
 					>
-						{TAB_LABEL[t]} {data.counts[t]}
+						{BOUNTY_QUEUE_PAGES[t].label} {data.counts[t]}
 					</Link>
 				))}
 			</nav>
@@ -218,7 +209,6 @@ export function PlayerContractQueueView({
 				<ListToolbar
 					search={
 						<ListSearch
-							hidden={{ tab }}
 							label="Search bounties"
 							placeholder="Search by name, text, author or SteamID"
 						/>
@@ -231,7 +221,7 @@ export function PlayerContractQueueView({
 					/>
 				</ListToolbar>
 				<SearchSummary
-					clearHref={listHref(PATH, { tab })}
+					clearHref={BOUNTY_QUEUE_PAGES[tab].path}
 					count={data.total}
 					noun={["bounty", "bounties"]}
 					query={query}
@@ -239,7 +229,7 @@ export function PlayerContractQueueView({
 			</div>
 			{query && data.items.length === 0 ? (
 				<NoMatches
-					clearHref={listHref(PATH, { tab })}
+					clearHref={BOUNTY_QUEUE_PAGES[tab].path}
 					query={query}
 					what="bounties"
 				/>

@@ -32,6 +32,7 @@ import {
 import { visibleAdminNavGroups } from "@/config/admin-nav";
 
 import type { LocalEntry } from "./admin-search-match";
+import { ADMIN_TAB_ENTRIES } from "./admin-tab-entries";
 
 export interface ConsoleEntry extends LocalEntry {
 	icon: LucideIcon;
@@ -79,6 +80,7 @@ const EXTRA_PAGES: (ConsoleEntry & { minRole: Role })[] = [
 		sub: "Support · bill a sponsored server",
 		title: "New invoice",
 	},
+	...ADMIN_TAB_ENTRIES,
 ];
 
 /** Settings drawn by their own forms, with the id of the field to land on. */
@@ -304,7 +306,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		icon: TruckIcon,
 		keywords: "daily drop rotation on off switch",
 		minRole: "admin",
-		page: "/admin/supply?tab=rotation",
+		page: "/admin/supply/rotation",
 		sub: "Supply Store · rare items added every day",
 		title: "Daily drop",
 	},
@@ -313,7 +315,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		icon: TruckIcon,
 		keywords: "daily drop rotation minimum",
 		minRole: "admin",
-		page: "/admin/supply?tab=rotation",
+		page: "/admin/supply/rotation",
 		sub: "Supply Store · daily drop",
 		title: "Daily drop: fewest items",
 	},
@@ -322,7 +324,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		icon: TruckIcon,
 		keywords: "daily drop rotation maximum",
 		minRole: "admin",
-		page: "/admin/supply?tab=rotation",
+		page: "/admin/supply/rotation",
 		sub: "Supply Store · daily drop",
 		title: "Daily drop: most items",
 	},
@@ -331,7 +333,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		icon: TruckIcon,
 		keywords: "daily drop price market percent",
 		minRole: "admin",
-		page: "/admin/supply?tab=rotation",
+		page: "/admin/supply/rotation",
 		sub: "Supply Store · on top of the market price",
 		title: "Daily drop: markup",
 	},
@@ -340,7 +342,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		icon: TruckIcon,
 		keywords: "daily drop limit buy",
 		minRole: "admin",
-		page: "/admin/supply?tab=rotation",
+		page: "/admin/supply/rotation",
 		sub: "Supply Store · how many one player may buy",
 		title: "Daily drop: per player",
 	},

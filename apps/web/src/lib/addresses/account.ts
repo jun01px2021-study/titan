@@ -1,3 +1,11 @@
+import {
+	BOUNTY_QUEUE_PAGES,
+	FORUM_ADMIN_PAGES,
+	KEY_PAYMENT_PAGES,
+	MAP_ADMIN_PAGES,
+	SUPPLY_ADMIN_PAGES,
+	TICKET_QUEUE_PAGES,
+} from "@/config/admin-tab-pages";
 import { APPLY_PAGES } from "@/config/apply-pages";
 import { BANK_PAGES } from "@/config/bank-pages";
 import { LEDGER_PAGES } from "@/config/ledger-pages";
@@ -6,6 +14,20 @@ import { REPORT_PAGES } from "@/config/report-pages";
 import { CONTRACTS_TAB_PATHS } from "@/lib/legacy-redirects-contracts";
 
 import { type AddressRule, pageByKey } from "./rule";
+
+/** A staff page whose tabs, one page each now, were values of `key`. */
+const adminTabs = (
+	from: string,
+	key: string,
+	pages: Readonly<Record<string, { path: string }>>
+) =>
+	pageByKey(
+		from,
+		key,
+		Object.fromEntries(
+			Object.entries(pages).map(([tab, { path }]) => [tab, path])
+		)
+	);
 
 /** One player's ledger, for staff. */
 const PLAYER_LEDGER = /^\/admin\/commerce\/ledger\/[a-f\d]{24}$/i;
@@ -61,4 +83,11 @@ export const ACCOUNT_ADDRESSES: readonly AddressRule[] = [
 		bug: REPORT_PAGES.bug.path,
 		player: REPORT_PAGES.player.path,
 	}),
+	// The trade cases keep their own `view` (held, reversed and so on).
+	adminTabs("/admin/commerce/key-payments", "tab", KEY_PAYMENT_PAGES),
+	adminTabs("/admin/supply", "tab", SUPPLY_ADMIN_PAGES),
+	adminTabs("/admin/forum", "view", FORUM_ADMIN_PAGES),
+	adminTabs("/admin/servers/maps", "tab", MAP_ADMIN_PAGES),
+	adminTabs("/admin/progression/player-contracts", "tab", BOUNTY_QUEUE_PAGES),
+	adminTabs("/admin/support/tickets", "queue", TICKET_QUEUE_PAGES),
 ];

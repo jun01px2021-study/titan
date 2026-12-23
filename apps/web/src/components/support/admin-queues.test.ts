@@ -4,7 +4,7 @@
 // "79 open" over both queues while the Open tab listed the Support queue only.
 import { describe, expect, test } from "bun:test";
 
-import { openIn, queueParam } from "./admin-queues";
+import { openIn } from "./admin-queues";
 
 const queues = [
 	{ count: 2, key: "support", label: "Support" },
@@ -12,13 +12,6 @@ const queues = [
 ];
 
 describe("admin ticket queues", () => {
-	test("?queue= picks Maps, anything else is Support", () => {
-		expect(queueParam("maps")).toBe("maps");
-		expect(queueParam("support")).toBe("support");
-		expect(queueParam(undefined)).toBe("support");
-		expect(queueParam("everything")).toBe("support");
-	});
-
 	test("the open count is the shown queue's, not the sum", () => {
 		expect(openIn(queues, "support")).toBe(2);
 		expect(openIn(queues, "maps")).toBe(77);

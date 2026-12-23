@@ -12,6 +12,9 @@ import {
 import { memoryOf } from "./filter-memory";
 import { offerReset } from "./filter-resets";
 
+/** For the pages whose tabs switch in place. */
+export const IN_PLACE = { inPlace: true } as const;
+
 /** The filters are read in the browser: no trip to the server for them. */
 const replaceAddress = (href: string) =>
 	window.history.replaceState(null, "", href);
@@ -22,10 +25,13 @@ const replaceAddress = (href: string) =>
  * left out of the address. Changing any filter drops an old `page` param,
  * as lists are endless now. The sort, filters and view are remembered in this
  * browser and come back when the address has none (#1623); `FilterBar` shows
- * the Reset button.
+ * the Reset button. A page whose tabs switch in place (usePageTab) passes
+ * `IN_PLACE`: its filters then change the address without a page load, which
+ * would start the whole page over on the tab's own route.
  */
 export function useUrlFilters<K extends string>(
-	defaults: Record<K, string>
+	defaults: Record<K, string>,
+	{ inPlace = false }: { inPlace?: boolean } = {}
 ): [Record<K, string>, (patch: Partial<Record<K, string>>) => void] {
 	const router = useRouter();
 	const pathname = usePathname();
@@ -74,11 +80,14 @@ export function useUrlFilters<K extends string>(
 				}
 			}
 			const qs = next.toString();
-			router.replace(`${pathname}${qs ? `?${qs}` : ""}` as Route, {
-				scroll: false,
-			});
+			const href = `${pathname}${qs ? `?${qs}` : ""}`;
+			if (inPlace) {
+				replaceAddress(href);
+			} else {
+				router.replace(href as Route, { scroll: false });
+			}
 		},
-		[defaults, params, pathname, router]
+		[defaults, inPlace, params, pathname, router]
 	);
 
 	return [filters, setFilters];
