@@ -31,7 +31,8 @@ const WIDE_ONLY = "hidden sm:table-cell";
 
 /**
  * The team at the finish: side by side, one below the other on a phone.
- * Someone who joined midway stays listed, with the waves they played.
+ * Someone who joined midway stays listed, with the waves they played. The
+ * column must not wrap: a wrapping one is as wide as its longest name.
  */
 function Team({
 	me,
@@ -46,7 +47,7 @@ function Team({
 	const named = players.filter(isNamed);
 	const nameless = players.length - named.length;
 	return (
-		<ul className="flex flex-wrap gap-x-4 gap-y-1 max-sm:flex-col">
+		<ul className="flex flex-wrap gap-x-4 gap-y-1 max-sm:flex-col max-sm:flex-nowrap">
 			{named.map((member) => {
 				const { player, steamId } = member;
 				const midway = joinedMidway(member, waves);

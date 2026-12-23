@@ -155,6 +155,19 @@ export function serversRotating(
 	return servers.filter((s) => ids.has(s.serverId));
 }
 
+/**
+ * The servers that play Mann vs. Machine on the map `name` (#1443). Its name
+ * says so, or else the server must: other modes play maps like ctf_turbine too.
+ */
+export function mvmServers(
+	servers: readonly ServerView[],
+	name: string
+): ServerView[] {
+	return name.toLowerCase().startsWith("mvm_")
+		? [...servers]
+		: servers.filter((s) => s.tags.includes("mvm"));
+}
+
 /** Whether any round or play time was recorded on the map. */
 export function hasPlayStats(detail: Pick<MapDetail, "allTime">): boolean {
 	return detail.allTime.rounds > 0 || detail.allTime.secondsPlayed > 0;

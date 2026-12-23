@@ -106,7 +106,14 @@ function BestCard({ row, lead }: { row: DropRow; lead: boolean }) {
 			<div className={cn("relative size-20 shrink-0", lead && "sm:size-32")}>
 				<ItemTile item={item} priority={lead} size="fill" sizes="128px" />
 			</div>
-			<div className="relative min-w-0 flex-1 space-y-1">
+			{/* Full width in the column too: else a player's name, which has no
+			    break in it, pushes the text out of the card (#1759). */}
+			<div
+				className={cn(
+					"wrap-anywhere relative min-w-0 flex-1 space-y-1",
+					!lead && "sm:w-full"
+				)}
+			>
 				<QualityChip quality={item.quality} />
 				<p
 					className={cn(
@@ -116,10 +123,10 @@ function BestCard({ row, lead }: { row: DropRow; lead: boolean }) {
 				>
 					<ColouredText text={item.name} />
 				</p>
-				<p className="text-muted-foreground text-sm leading-relaxed">
+				<p className="text-muted-foreground text-sm leading-relaxed [&_.truncate]:whitespace-normal">
 					<DropStory row={row} />
 				</p>
-				<p className="flex items-baseline gap-2 text-xs">
+				<p className="flex flex-wrap items-baseline gap-x-2 text-xs">
 					<SerialLink className="text-sm" serial={row.serial} />
 					<RelativeTime
 						className="text-muted-foreground"

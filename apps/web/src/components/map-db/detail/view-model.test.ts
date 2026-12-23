@@ -12,6 +12,7 @@ import {
 	hasPlayStats,
 	heroShots,
 	hourSeries,
+	mvmServers,
 	pickJoinServer,
 	serversOnMap,
 	serversRotating,
@@ -90,6 +91,23 @@ describe("serversOnMap", () => {
 			"koth_lakeside_final"
 		);
 		expect(picked.map((s) => s.serverId)).toEqual(["a", "b", "d"]);
+	});
+});
+
+describe("mvmServers", () => {
+	const servers = [
+		{ serverId: "a", tags: ["mvm"] },
+		{ serverId: "b", tags: ["x1000"] },
+	] as unknown as ServerView[];
+
+	test("a map other modes play too keeps the MvM servers only", () => {
+		const picked = mvmServers(servers, "ctf_turbine");
+		expect(picked.map((s) => s.serverId)).toEqual(["a"]);
+	});
+
+	test("an MvM map keeps every server", () => {
+		const picked = mvmServers(servers, "MVM_Decoy");
+		expect(picked.map((s) => s.serverId)).toEqual(["a", "b"]);
 	});
 });
 
