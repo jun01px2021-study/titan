@@ -7,7 +7,8 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
 - Plugin: Slender Fortress Modified 1.8.0 Alpha 2.73d, built from `game/server/plugins/slender`
   (source, versions and what it needs: `game/server/plugins/slender/README.md`).
 - Vote: the `Slender Fortress` group of `game/custom/hub/umc_mapcycle.txt` puts one `slender_` map in
-  every end-of-map vote, and `!nominate` lists them all. The group holds the newest version of each
+  every end-of-map vote (`maps_invote`; where a map pool runs, the options come from
+  `umc_mapcycle.txt.own` on the server), and `!nominate` lists them all. The group holds the newest version of each
   `slender_` map on FastDL that has a nav file there (the bosses walk on it); `mapfetch.py` downloads the
   map and its nav when the vote picks it.
 - Mode config: `game/custom/hub/map-cfg/slender/slender_.cfg` loads `disabled/slender/sf2` (and the
@@ -15,6 +16,10 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
   other map. The other files in that folder pick a map's boss pack (`sf2_boss_profile_pack`).
 - Bosses: `game/tf/addons/sourcemod/configs/sf2` (242 bosses in 44 packs from Titan's old Slender
   Fortress server). A boss pack vote runs at the end of each `slender_` map.
+- The server's own disk: `setup-slender.sh` puts the boss models and the mode's own overlays and sounds of
+  `game/server/slender-files.txt` (305 files, 54 MB) in `tf/`. A boss without its model on the server does not walk
+  or attack (#1289); its materials and sounds stay on FastDL only.
+- Extension: CBaseNPC 1.15.4.128 from titantf/CBaseNPC, on where `/etc/titan/server.env` has `TITAN_CBASENPC=1`.
 - Downloads: maps, navs and boss files are on FastDL (the release `content-20261221-sf2` added the ones
   that were missing). On 21 Dec every file sf2.smx puts in the downloads table (its own and those of all 242
   boss profiles, about 4,500 that stock TF2 lacks) was on FastDL; profile entries for files that never
