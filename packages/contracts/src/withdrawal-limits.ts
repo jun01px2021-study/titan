@@ -72,7 +72,7 @@ export function withdrawalRequirementText(r: WithdrawalRequirementFacts): {
 		case "playtime":
 			return {
 				detail: `You have played ${count(have, "hour")}.`,
-				title: `${count(need, "hour")} played on titan servers`,
+				title: `${count(need, "hour")} played on Titan servers`,
 			};
 		case "accountAge":
 			return {
@@ -86,8 +86,8 @@ export function withdrawalRequirementText(r: WithdrawalRequirementFacts): {
 			return {
 				detail: met
 					? "You have no active ban."
-					: "You have an active ban on titan.",
-				title: "No active ban on titan",
+					: "You have an active ban on Titan.",
+				title: "No active ban on Titan",
 			};
 		case "steamBan":
 			if (r.state === "unknown") {

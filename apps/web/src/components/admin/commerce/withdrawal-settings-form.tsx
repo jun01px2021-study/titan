@@ -29,19 +29,19 @@ const FIELDS: {
 	max: number;
 }[] = [
 	{
-		hint: "Lowest titan level. 0 turns this off.",
+		hint: "Lowest Titan level. 0 turns this off.",
 		key: "minLevel",
 		label: "Level",
 		max: 500,
 	},
 	{
-		hint: "Hours played on titan servers. 0 turns this off.",
+		hint: "Hours played on Titan servers. 0 turns this off.",
 		key: "minPlayHours",
 		label: "Hours played",
 		max: 10_000,
 	},
 	{
-		hint: "Days since the player joined titan. 0 turns this off.",
+		hint: "Days since the player joined Titan. 0 turns this off.",
 		key: "minAccountDays",
 		label: "Account age (days)",
 		max: 3650,

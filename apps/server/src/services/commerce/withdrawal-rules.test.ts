@@ -5,6 +5,7 @@ import type { WithdrawalRequirement } from "@hype/contracts/withdrawal-requireme
 import {
 	BanModel,
 	ExchangeOrderModel,
+	type ExchangeOrderStatus,
 	mongoose,
 	ProfileModel,
 	ServerPlaytimeModel,
@@ -54,7 +55,7 @@ const earlier = (
 	userId: Oid,
 	refined: number,
 	date: Date,
-	status = "pending"
+	status: ExchangeOrderStatus = "pending"
 ) =>
 	ExchangeOrderModel.create({
 		amount: refined * 9,

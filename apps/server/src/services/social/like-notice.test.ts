@@ -20,7 +20,7 @@ const viewer = async (name: string) => ({
 	role: "user",
 });
 
-const told = (who: { userId: unknown }, type: string) =>
+const told = (who: { userId: mongoose.Types.ObjectId }, type: string) =>
 	NotificationModel.find({ recipientId: who.userId, type }).lean();
 
 describe("like notifications", () => {
