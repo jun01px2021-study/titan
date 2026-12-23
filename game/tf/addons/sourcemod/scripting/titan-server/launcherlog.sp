@@ -3,7 +3,10 @@
 //
 // One line per join, once the API answered (map changes write none):
 //   [Join] [U:1:123] joined: launcher=yes cl_allowdownload=1 cl_downloadfilter=all map=<map>
-// and one more when the player leaves before entering the game:
+// one when that player is in the game, with the time from connecting to entering
+// (download and loading together, #1690):
+//   [Join] [U:1:123] entered: launcher=yes ... map=<map> after=48s
+// or this one when the player leaves before entering the game:
 //   [Join] [U:1:123] dropped before entering: launcher=no cl_allowdownload=0
 //     cl_downloadfilter=all map=<map> after=12s why=download_off reason="Map is missing"
 //
@@ -27,13 +30,17 @@
 #define LAUNCHERLOG_LINE 512
 #define LAUNCHERLOG_ANSWER "{launcher}"
 
-/** Lines of players who left before the answer: "j<userid>" and "d<userid>". */
+/** Lines of players who left before the answer: "j<userid>", "e<userid>" and "d<userid>". */
 static StringMap s_Waiting;
 
 static int s_iUserId[MAXPLAYERS + 1];
 static bool s_bEntered[MAXPLAYERS + 1];
 static bool s_bAsked[MAXPLAYERS + 1];
 static float s_fConnected[MAXPLAYERS + 1];
+/** When this join began; unlike s_fConnected a map change keeps it. */
+static float s_fJoined[MAXPLAYERS + 1];
+/** Seconds this join took to enter the game, -1 until then. */
+static int s_iLoadTime[MAXPLAYERS + 1];
 static char s_sId[MAXPLAYERS + 1][32];
 static char s_sLauncher[MAXPLAYERS + 1][8];
 static char s_sAllow[MAXPLAYERS + 1][16];
@@ -59,6 +66,8 @@ void LauncherLog_OnClientConnected(int client)
 	if (s_iUserId[client] != userid)
 	{
 		s_iUserId[client] = userid;
+		s_fJoined[client] = s_fConnected[client];
+		s_iLoadTime[client] = -1;
 		s_bAsked[client] = false;
 		s_sId[client][0] = '\0';
 		s_sLauncher[client][0] = '\0';
@@ -87,6 +96,19 @@ void LauncherLog_OnClientAuthorized(int client)
 void LauncherLog_OnClientPutInServer(int client)
 {
 	s_bEntered[client] = true;
+	// Bots have no join to follow, and a map change is not a new join.
+	if (s_iUserId[client] == 0 || s_iUserId[client] != GetClientUserId(client) || s_iLoadTime[client] >= 0)
+	{
+		return;
+	}
+	s_iLoadTime[client] = RoundToFloor(GetEngineTime() - s_fJoined[client]);
+	// Not answered yet: LauncherLog_Finish writes it after the "joined" line.
+	if (s_sLauncher[client][0] != '\0')
+	{
+		char line[LAUNCHERLOG_LINE];
+		LauncherLog_EnteredLine(client, s_sId[client], line, sizeof(line));
+		LauncherLog_Write(line, s_sLauncher[client]);
+	}
 }
 
 /** Asks for the settings we do not have yet (a game that is still loading may miss a question). */
@@ -225,16 +247,22 @@ static void LauncherLog_Finish(int userid, const char[] id, const char[] launche
 		strcopy(s_sLauncher[client], sizeof(s_sLauncher[]), launcher);
 		LauncherLog_Line(client, id, "joined:", line, sizeof(line));
 		LauncherLog_Write(line, launcher);
+		if (s_iLoadTime[client] >= 0)
+		{
+			LauncherLog_EnteredLine(client, id, line, sizeof(line));
+			LauncherLog_Write(line, launcher);
+		}
 		return;
 	}
-	char key[16];
-	Format(key, sizeof(key), "j%d", userid);
-	if (s_Waiting.GetString(key, line, sizeof(line)))
-	{
-		s_Waiting.Remove(key);
-		LauncherLog_Write(line, launcher);
-	}
-	Format(key, sizeof(key), "d%d", userid);
+	LauncherLog_WriteWaiting("j", userid, launcher);
+	LauncherLog_WriteWaiting("e", userid, launcher);
+	LauncherLog_WriteWaiting("d", userid, launcher);
+}
+
+static void LauncherLog_WriteWaiting(const char[] prefix, int userid, const char[] launcher)
+{
+	char key[16], line[LAUNCHERLOG_LINE];
+	Format(key, sizeof(key), "%s%d", prefix, userid);
 	if (s_Waiting.GetString(key, line, sizeof(line)))
 	{
 		s_Waiting.Remove(key);
@@ -267,6 +295,11 @@ public Action Event_LauncherLogDisconnect(Event event, const char[] name, bool d
 		strcopy(s_sLauncher[client], sizeof(s_sLauncher[]), "unknown");
 		LauncherLog_Line(client, id, "joined:", line, sizeof(line));
 		LauncherLog_WriteOrWait(line, s_sLauncher[client], waiting, "j", userid);
+		if (s_iLoadTime[client] >= 0)
+		{
+			LauncherLog_EnteredLine(client, id, line, sizeof(line));
+			LauncherLog_WriteOrWait(line, s_sLauncher[client], waiting, "e", userid);
+		}
 	}
 	if (!s_bEntered[client])
 	{
@@ -297,6 +330,12 @@ static void LauncherLog_Line(int client, const char[] id, const char[] what, cha
 	Server_GetMapName(map, sizeof(map));
 	Format(line, maxlen, "[Join] %s %s launcher=%s cl_allowdownload=%s cl_downloadfilter=%s map=%s",
 		id, what, LAUNCHERLOG_ANSWER, s_sAllow[client], s_sFilter[client], map);
+}
+
+static void LauncherLog_EnteredLine(int client, const char[] id, char[] line, int maxlen)
+{
+	LauncherLog_Line(client, id, "entered:", line, maxlen);
+	Format(line, maxlen, "%s after=%ds", line, s_iLoadTime[client]);
 }
 
 static void LauncherLog_WriteOrWait(char[] line, const char[] launcher, bool waiting, const char[] prefix, int userid)
