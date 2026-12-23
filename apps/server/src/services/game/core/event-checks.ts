@@ -12,6 +12,7 @@ import type { z } from "zod";
 import type { BatchState } from "./batch-state";
 import { GameRejection, GameRetry } from "./errors";
 import { payloadBytes } from "./event-payload";
+import { paysForPlay, playPaysNothing } from "./idle-server";
 import { hasCapability, steamIdAllowed } from "./trust";
 
 /** Throw `rejected <code>` (stored as rejected). */
@@ -67,6 +68,9 @@ export function checkEnvelope(
 	const parsed = d.payload.safeParse(env.payload);
 	if (!parsed.success) {
 		rejected("INVALID_PAYLOAD", formatIssues(parsed.error));
+	}
+	if (playPaysNothing(b.server) && paysForPlay(env.type, parsed.data)) {
+		rejected("IDLE_SERVER", "Play pays nothing on an idle server");
 	}
 	return parsed.data;
 }

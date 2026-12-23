@@ -252,6 +252,25 @@ describe("contracts", () => {
 		expect(again.result?.code).toBe("NOT_COMPLETE");
 	});
 
+	test("an idle server moves no task of play (#1728)", async () => {
+		suite.sim = await createSimServer(suite.app, { tags: ["idle"] });
+		await join(A);
+		const { offerIds } = await seedContract();
+		await accept(A, offerIds[0] as string);
+		const active = await activeSection(A);
+		const [damage, kills] = active?.tasks ?? [];
+		const id = counters(A, {
+			[`contract:${active?.runId}:${damage?.id}`]: 100,
+			[`contract:${active?.runId}:${kills?.id}`]: 3,
+		});
+		expect(
+			resultOf<{ ignored: string[] }>(await result(id)).ignored
+		).toHaveLength(2);
+		expect((await activeSection(A))?.tasks.map((t) => t.progress)).toEqual([
+			0, 0,
+		]);
+	});
+
 	test("counters on several tasks write them in one bulkWrite (#41)", async () => {
 		await join(A);
 		const { offerIds } = await seedContract();

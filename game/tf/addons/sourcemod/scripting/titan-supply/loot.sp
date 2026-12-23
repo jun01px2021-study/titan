@@ -205,6 +205,10 @@ void Loot_Emit(int client, const char[] kind, int source, const char[] rollId = 
 /** XP for non-loot pickups (oddities): through titan-economy when loaded, else the counter directly. */
 void Loot_AwardXP(int client, int baseMilli, const char[] reason)
 {
+	if (Util_IsFarmMode())
+	{
+		return;
+	}
 	if (g_bEconomy)
 	{
 		TitanEconomy_AwardXP(client, baseMilli, reason);

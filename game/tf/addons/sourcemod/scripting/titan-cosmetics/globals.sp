@@ -176,7 +176,7 @@ bool Cosmetics_BossMode()
 /** Idle / sandbox servers (legacy g_bIsFarmMode). */
 bool Cosmetics_FarmMode()
 {
-	return Cosmetics_ServerTypeContains("Idle") || Cosmetics_ServerTypeContains("Sandbox");
+	return TitanNoPay_Is();
 }
 
 bool Cosmetics_ZombieMode()

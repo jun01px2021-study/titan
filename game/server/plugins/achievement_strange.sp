@@ -20,8 +20,7 @@
  * Only for the idle server (titan-server's `titan_idle 1`, game/server/IDLE-SERVER.md): on any
  * other server it does nothing, and setup.sh installs it only with TITAN_IDLE=1. Who is AFK is
  * the shared state of titan-players (include/titan/afk.inc), the respawn after a death is
- * titan-server's (titan-server/idle.sp), and a kill on an AFK player pays nothing there
- * (TitanAfk_NoPay in titan-law and titan-supply; titan-economy gives no XP for it anywhere).
+ * titan-server's (titan-server/idle.sp), and no kill pays anything there (include/titan/nopay.inc).
  *
  * Fixed from Strange Lvlr 1.2.7:
  *  - The idle check only ever looked at bots ("Ignore Bots" on and the client a bot),

@@ -63,7 +63,7 @@ import {
 	taskFilterOn,
 	turnInPlayerJob,
 } from "./player-jobs";
-import { refuseRobotTasks } from "./players-only";
+import { refuseTasks } from "./players-only";
 import { grantResolved } from "./rewards";
 import { taskObjectives } from "./task-objective";
 
@@ -449,7 +449,7 @@ export async function applyContractCounters(
 		ctx.session
 	);
 	const boost = await contractBoostFactor(ctx, run._id, Boolean(info.player));
-	const may = await refuseRobotTasks(ctx, entries, tasks, modules);
+	const may = await refuseTasks(ctx, entries, tasks, modules);
 	const { changed, ignored, progress, score } = accumulate(
 		ctx,
 		run,

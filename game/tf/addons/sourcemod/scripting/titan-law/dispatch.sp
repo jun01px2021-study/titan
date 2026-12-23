@@ -74,9 +74,9 @@ bool Law_Fire(int client, int client2, const char[] code, int points = 1, int ex
 	{
 		return false; // a robot staff brought in or changed counts for nothing (#1639)
 	}
-	if (!internal && TitanAfk_NoPay(client2))
+	if (!internal && QL_IsFarm() && !TitanNoPay_CodeCounts(code))
 	{
-		return false; // an AFK player on the idle server (#1530)
+		return false; // an idle server: only time played and what a player hands in counts (#1728)
 	}
 	Call_StartForward(g_fwdOnLaw);
 	Call_PushCell(client);

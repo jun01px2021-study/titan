@@ -4,6 +4,7 @@
 //   - an AFK player is not protected in the spawn room (titan-players/idle.sp)
 //   - the match is filled to 8 with bots, and one leaves for each player who joins (idle-bots.sp)
 //   - no time limit, no team limit, no all talk
+//   - play pays nothing, only time played does (include/titan/nopay.inc, #1728); a chat line says so on join
 //   - the name says "titan.tf <region> | Idle" and the gamemode is "Idle"
 // Kicking for being AFK is off on every server already (cvars.sp); being AFK follows the same rules
 // here as anywhere. Set by setup.sh (TITAN_IDLE=1, game/server/IDLE-SERVER.md) or by a server template
@@ -102,6 +103,15 @@ static void Idle_Apply()
 	else
 	{
 		LogMessage("Idle server: no bots, this map has no navigation mesh (maps/<map>.nav)");
+	}
+}
+
+/** Once per connection, after the first spawn (join.sp). */
+void Idle_OnWelcome(int client)
+{
+	if (TitanNoPay_Is())
+	{
+		Titan_PrintPlain(client, "\x0799CCFFIdle server:\x01 kills, objectives and round wins pay nothing here. Time played still pays, and strange weapons still level up.");
 	}
 }
 

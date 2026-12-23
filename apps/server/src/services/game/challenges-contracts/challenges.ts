@@ -26,6 +26,7 @@ import { isLive, plusMonthsLabel, unlockTime } from "../../challenges/rules";
 import { extendPlus, notifyPlusGift } from "../../commerce/plus";
 import { finishPot, taskPot } from "../../item-rewards/campaign";
 import { shareThings } from "../../social/moment-events-site";
+import { refuseIdleLaw } from "../core/idle-server";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -390,16 +391,20 @@ export async function applyChallengeCounters(
 	const byId = new Map(rows.map((r, i) => [String(r.row._id), { i, r }]));
 	const moduleOf = ({ challenge }: ActiveRow) =>
 		modules.get(String(challenge.lawModuleId)) ?? "";
+	const paid = refuseIdleLaw(ctx, "challenges", entries, ({ parts }) => {
+		const r = byId.get(parts[0] ?? "")?.r;
+		return r && moduleOf(r);
+	});
 	const { allowed, refused } = await refuseRobotPlace(
 		ctx,
 		"challenges",
-		entries,
+		paid.allowed,
 		({ parts }) => {
 			const r = byId.get(parts[0] ?? "")?.r;
 			return r && challengeLaw(r.challenge, moduleOf(r)).filter;
 		}
 	);
-	const ignored = [...refused];
+	const ignored = [...paid.refused, ...refused];
 	let touched = false;
 	const hot: [string, number][] = [];
 	// Progress writes go out in one bulkWrite (was one updateOne per entry).

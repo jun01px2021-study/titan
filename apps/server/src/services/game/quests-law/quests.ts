@@ -28,6 +28,7 @@ import {
 } from "@hype/game-contract";
 import { setTracked } from "../challenges-contracts/player-tracking";
 import { refuseRobotPlace } from "../challenges-contracts/players-only";
+import { refuseIdleLaw } from "../core/idle-server";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -388,14 +389,21 @@ export async function applyQuestCounters(
 			shown: visible(await loadActive(owner, ctx.session)),
 			window,
 		};
-		const { allowed, refused } = await refuseRobotPlace(
+		const questOf = ({ parts }: CounterEntryInput) =>
+			run.shown.find((s) => String(s.pq._id) === parts[0]);
+		const paid = refuseIdleLaw(
 			ctx,
 			"quests",
 			progressEntries,
-			({ parts }) =>
-				run.shown.find((s) => String(s.pq._id) === parts[0])?.quest?.filter
+			(entry) => questOf(entry)?.code
 		);
-		ignored.push(...refused);
+		const { allowed, refused } = await refuseRobotPlace(
+			ctx,
+			"quests",
+			paid.allowed,
+			(entry) => questOf(entry)?.quest?.filter
+		);
+		ignored.push(...paid.refused, ...refused);
 		for (const e of allowed) {
 			// biome-ignore lint/performance/noAwaitInLoops: one transaction, ordered writes
 			if (!(await applyQuestEntry(ctx, run, e))) {

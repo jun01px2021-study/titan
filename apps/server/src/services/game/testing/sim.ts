@@ -441,6 +441,7 @@ export async function createSimServer(
 		address?: string;
 		devSteamIds?: string[];
 		name?: string;
+		tags?: string[];
 		trust?: Trust;
 	} = {}
 ): Promise<SimServer> {
@@ -451,6 +452,7 @@ export async function createSimServer(
 			`10.0.${Math.floor(addressCounter / 250)}.${addressCounter % 250}:27015`,
 		alias: options.name ?? `Sim ${addressCounter}`,
 		devSteamIds: options.devSteamIds ?? [],
+		tags: options.tags ?? [],
 		trust: options.trust ?? "official",
 	});
 	const token = await rotateServerToken(server._id);

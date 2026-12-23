@@ -251,7 +251,7 @@ void Couples_OnPlayerUnloading(int client)
 
 public void Couples_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
-	if (!g_bApi || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+	if (!g_bApi || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER) || TitanNoPay_Is())
 	{
 		return;
 	}

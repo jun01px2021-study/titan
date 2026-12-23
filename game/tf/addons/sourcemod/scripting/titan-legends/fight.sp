@@ -98,7 +98,7 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 	int real = dealt >= float(health) ? health : RoundToNearest(dealt);
 	int points = SpawnOpts_PoolCredit(victim, health, real, credited); // what the pool loses (#1081, #1464)
 	// Only humans score: another legend's hits never touch the pool or anyone's share (#1080).
-	if (points > 0 && g_bApi && !IsFakeClient(attacker) && Legends_ReportsPool(slot))
+	if (points > 0 && g_bApi && !IsFakeClient(attacker) && Legends_ReportsPool(slot) && !TitanNoPay_Is())
 	{
 		char key[96], detail[40];
 		Fight_Detail(attacker, Fight_Defindex(weapon), detail, sizeof(detail));

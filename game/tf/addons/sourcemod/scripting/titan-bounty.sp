@@ -24,6 +24,7 @@
 #include <ripext>
 #include <titan/api>
 #include <titan/version>
+#include <titan/nopay>
 // Not <titan/common/stocks>: its handle.inc menu stock fails -E when unused (foundation include).
 #include <titan/common/number>
 #include <titan/common/time>

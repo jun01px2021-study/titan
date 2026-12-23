@@ -18,6 +18,7 @@ import {
 } from "@hype/db";
 import type { CommunityServerSection } from "@hype/game-contract";
 
+import { refuseIdleLaw } from "../core/idle-server";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -120,6 +121,16 @@ export async function applyCommunityCounters(
 			continue;
 		}
 		const law = await lawOf(week.challengeId, ctx.session);
+		const paid = refuseIdleLaw(
+			ctx,
+			"community",
+			[entry],
+			() => law?.module ?? ""
+		);
+		if (paid.refused.length > 0) {
+			ignored.push(entry.key);
+			continue;
+		}
 		const delta = clampDelta(
 			ctx,
 			entry.key,

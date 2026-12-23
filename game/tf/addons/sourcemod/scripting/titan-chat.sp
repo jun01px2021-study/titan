@@ -29,6 +29,7 @@
 #include <titan/settings>
 #include <titan/item-effects>
 #include <titan/version>
+#include <titan/nopay>
 #include <titan/common/format>
 #include <titan/common/nametext>
 #include <titan/common/chatsplit>

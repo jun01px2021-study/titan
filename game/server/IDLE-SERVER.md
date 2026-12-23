@@ -28,10 +28,26 @@ update never adds a plugin that a server does not have.
 - An AFK player (60 seconds without a key, or `!afk`) stands in the enemy spawn with 10 health and cannot move,
   so players can level strange weapons on them. Any key brings them back to their own spawn. Bots still leave
   them alone.
-- Hits and kills on an AFK player pay nothing here: no XP, no contract, quest or challenge progress, no drops.
+- Kills pay nothing here, see What pays below. Strange weapons still level up.
 
 `sm_mod_enabled 0` turns it off, `sm_mod_flag` limits the two commands to an admin flag, and
 `configs/strange_config.txt` has the rest. The log shows `Achievements and strange farming: on` on every map start.
+
+## What pays
+
+Play pays nothing on an idle server (titantf/titan#1728): no kill, assist, objective or round win gives XP,
+credits, drops, or contract, quest and challenge progress, on players and on bots, AFK or not.
+
+Still paid: time played (XP with its daily cap, gems, lucky coins, the item timer, "play for" contracts),
+strange weapon levels, `!giveall` and `!giveitems`.
+
+- **Plugins:** one rule, `TitanNoPay_Is` (`include/titan/nopay.inc`): `titan_idle 1`, or `sm_servertype` with
+  "Idle" or "Sandbox" in it. A plugin that pays for play asks it and never reads the cvar itself.
+- **API:** refuses the same for a server with the tag `idle` or `sandbox` (`services/game/core/idle-server.ts`),
+  so the tag of step 6 below must be set. Counters are ignored, events are `rejected IDLE_SERVER`.
+- **Join:** a chat line tells each player that play pays nothing here.
+- **Log:** `titan-economy: idle server, a kill by a player paid nothing (first on this map)`, and at the map's end
+  `titan-economy: idle server, nothing paid on this map: ...` with the number of kills and other awards.
 
 ## Bots
 

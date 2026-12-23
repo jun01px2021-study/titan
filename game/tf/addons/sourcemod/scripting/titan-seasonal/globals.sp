@@ -103,7 +103,7 @@ bool Seasonal_IsSF2()
 
 bool Seasonal_IsFarmMode()
 {
-	return Seasonal_ServerTypeContains("Idle") || Seasonal_ServerTypeContains("Sandbox");
+	return TitanNoPay_Is();
 }
 
 bool Seasonal_IsDodgeball()

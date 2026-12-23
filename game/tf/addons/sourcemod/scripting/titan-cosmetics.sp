@@ -32,6 +32,7 @@
 #include <titan/api>
 #include <titan/lowperf>
 #include <titan/version>
+#include <titan/nopay>
 #include <titan/common/entity>
 #include <titan/common/color>
 #include <titan/common/loading>

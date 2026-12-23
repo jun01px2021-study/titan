@@ -12,6 +12,9 @@
 static int g_iAwards;
 static int g_iAwardsAfkEarner;
 static int g_iAwardsAfkVictim;
+/** What an idle server did not pay on this map (#1728): kills by players, and other awards. */
+static int g_iRefusedKills;
+static int g_iRefusedAwards;
 
 void Awards_OnMapEnd()
 {
@@ -20,9 +23,26 @@ void Awards_OnMapEnd()
 		LogMessage("titan-economy: %d XP awards on this map, %d to AFK players, %d for AFK victims (0 XP)",
 			g_iAwards, g_iAwardsAfkEarner, g_iAwardsAfkVictim);
 	}
+	if (g_iRefusedKills > 0 || g_iRefusedAwards > 0)
+	{
+		LogMessage("titan-economy: idle server, nothing paid on this map: %d kills by players, %d other awards",
+			g_iRefusedKills, g_iRefusedAwards);
+	}
 	g_iAwards = 0;
 	g_iAwardsAfkEarner = 0;
 	g_iAwardsAfkVictim = 0;
+	g_iRefusedKills = 0;
+	g_iRefusedAwards = 0;
+}
+
+/** A kill by a player on an idle server, which pays nothing. The first of each map is logged. */
+void Awards_RefuseKill()
+{
+	g_iRefusedKills++;
+	if (g_iRefusedKills == 1)
+	{
+		LogMessage("titan-economy: idle server, a kill by a player paid nothing (first on this map)");
+	}
 }
 
 /**
@@ -37,6 +57,12 @@ int Economy_AwardXP(int client, int client2, int baseMilli, const char[] reason,
 	// No XP for what the server plays for an AFK player (#1417).
 	if (!Economy_IsHuman(client) || baseMilli <= 0 || !g_bApi || TitanAutoplay_Is(client))
 	{
+		return 0;
+	}
+	// An idle server pays for time played only, whoever asks (TitanEconomy_AwardXP too, #1728).
+	if (Gamemode_IsFarm())
+	{
+		g_iRefusedAwards++;
 		return 0;
 	}
 	char key[96];

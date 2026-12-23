@@ -19,9 +19,9 @@ void Claim_Init()
 
 public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
-	if (!g_bApi)
+	if (!g_bApi || TitanNoPay_Is())
 	{
-		return;
+		return; // a kill on an idle server claims nothing: the bounty stays open (#1728)
 	}
 	int victim = GetClientOfUserId(event.GetInt("userid"));
 	int killer = GetClientOfUserId(event.GetInt("attacker"));

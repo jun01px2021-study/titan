@@ -4,6 +4,7 @@
 // Stateless; every plugin keeps its own copy at compile time.
 
 #include <titan/common/chat>
+#include <titan/nopay>
 #undef REQUIRE_PLUGIN
 #include <titan/chat>
 #define REQUIRE_PLUGIN
@@ -44,10 +45,10 @@ stock bool QL_MapContains(const char[] needle)
 	return StrContains(map, needle) != -1;
 }
 
-/** Idle / sandbox servers (legacy g_bIsFarmMode). */
+/** Idle / sandbox servers: play pays nothing (include/titan/nopay.inc, #1728). */
 stock bool QL_IsFarm()
 {
-	return QL_ServerTypeContains("Idle") || QL_ServerTypeContains("Sandbox");
+	return TitanNoPay_Is();
 }
 
 /** Development servers (legacy g_bIsDev): the law engine is silent there. */

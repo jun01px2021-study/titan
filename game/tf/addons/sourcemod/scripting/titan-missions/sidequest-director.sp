@@ -39,10 +39,13 @@ static int SideQuest_NextTeam()
 	return GetRandomInt(0, 1) == 0 ? view_as<int>(TFTeam_Red) : view_as<int>(TFTeam_Blue);
 }
 
-/** Random team contracts are on and none runs: the first check of everything that starts one by itself. */
+/**
+ * Random team contracts are on and none runs: the first check of everything that starts one by itself.
+ * Never on an idle server, where they pay nothing (#1728).
+ */
 static bool SideQuest_MayStart()
 {
-	return g_cvSqEnabled.BoolValue && g_cvSqRandom.BoolValue && !Contract_IsRunning();
+	return g_cvSqEnabled.BoolValue && g_cvSqRandom.BoolValue && !Contract_IsRunning() && !QL_IsFarm();
 }
 
 /** This server can host kinds now: enough players, and the map and mode are not blocked. */

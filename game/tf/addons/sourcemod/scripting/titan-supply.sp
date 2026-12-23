@@ -50,7 +50,7 @@
 #include <titan/spots>
 #include <titan/items>
 #include <titan/autoplay>
-#include <titan/afk>
+#include <titan/nopay>
 #include <idlesystem>
 
 #include "titan-supply/globals.sp"

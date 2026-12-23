@@ -61,6 +61,7 @@ public Action Timer_JoinWelcome(Handle timer, int userId)
 	}
 	s_iWelcomedUserId[client] = userId;
 	DropWatch_OnWelcomePage(client);
+	Idle_OnWelcome(client);
 	char steamId[24];
 	if (!g_bApi || !TitanAPI_IsOnline() || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 	{

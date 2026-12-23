@@ -14,6 +14,7 @@
 import { GamePlayerStateModel, GamePresenceModel } from "@hype/db";
 import { catalogue, countersDelta, LIMITS } from "@hype/game-contract";
 
+import { refuseIdleCounters } from "./idle-server";
 import {
 	type CounterEntryInput,
 	type CounterWindow,
@@ -285,6 +286,8 @@ async function dispatchPrefixes(
 export function registerCounters(): void {
 	registerEvent(countersDelta, async (ctx, payload) => {
 		const { entries, ignored } = splitEntries(payload.counters);
+		const { allowed, refused } = refuseIdleCounters(ctx, entries);
+		ignored.push(...refused);
 		// The window can not extend past the event's own (monotonic, §5.1)
 		// time, before the session, or over an already credited window.
 		const credit = await loadCreditWindow(ctx, payload);
@@ -292,7 +295,7 @@ export function registerCounters(): void {
 			clamped,
 			ignored: unknownKeys,
 			kept,
-		} = await clampEntries(ctx, entries, credit);
+		} = await clampEntries(ctx, allowed, credit);
 		ignored.push(...unknownKeys);
 		ignored.push(
 			...(await dispatchPrefixes(ctx, kept, {

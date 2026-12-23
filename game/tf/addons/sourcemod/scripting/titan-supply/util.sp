@@ -230,9 +230,10 @@ bool Util_ServerTypeContains(const char[] needle)
 	return StrContains(type, needle, false) != -1;
 }
 
+/** Idle / sandbox servers: play pays nothing (include/titan/nopay.inc, #1728). */
 bool Util_IsFarmMode()
 {
-	return Util_ServerTypeContains("Idle") || Util_ServerTypeContains("Sandbox");
+	return TitanNoPay_Is();
 }
 
 bool Util_IsDodgeball()

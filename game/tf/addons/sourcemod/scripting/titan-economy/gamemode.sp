@@ -40,10 +40,10 @@ bool Gamemode_IsZombie()
 	return Gamemode_ServerTypeContains("Zombie");
 }
 
-/** Idle / sandbox servers never award kill progression (legacy g_bIsFarmMode). */
+/** Idle / sandbox servers: play pays nothing (include/titan/nopay.inc, #1728). */
 bool Gamemode_IsFarm()
 {
-	return Gamemode_ServerTypeContains("Idle") || Gamemode_ServerTypeContains("Sandbox");
+	return TitanNoPay_Is();
 }
 
 /** MvM wave counters (tf_objective_resource). */

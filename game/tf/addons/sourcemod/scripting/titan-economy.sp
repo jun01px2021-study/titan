@@ -35,6 +35,7 @@
 #include <titan/api>
 #include <titan/level>
 #include <titan/version>
+#include <titan/nopay>
 #include <titan/common/hudplace>
 #include <titan/common/loading>
 #include <titan/common/stocks>

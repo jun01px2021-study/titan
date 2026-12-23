@@ -49,6 +49,7 @@
 #include <titan/common/campaign>
 #include <titan/common/chat>
 #include <titan/version>
+#include <titan/nopay>
 #include <titan/common/entity>
 #include <titan/common/hudplace>
 #include <titan/common/motd>

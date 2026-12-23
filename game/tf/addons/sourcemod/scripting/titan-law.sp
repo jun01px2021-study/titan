@@ -38,7 +38,6 @@
 #undef REQUIRE_PLUGIN
 #include <titan/lawextra>
 #include <titan/autoplay>
-#include <titan/afk>
 #include <titan/modes>
 #include <titan/seasonal>
 #include <titan/stafftest>

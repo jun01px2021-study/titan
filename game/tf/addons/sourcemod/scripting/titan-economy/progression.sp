@@ -67,10 +67,10 @@ public Action Hook_SpawnRoomLeave(int room, int client)
 	return Plugin_Continue;
 }
 
-/** `stat:<key>` += 1 for a human. */
+/** `stat:<key>` += 1 for a human. Never on Farm servers. */
 void Progression_Stat(int client, const char[] key)
 {
-	if (!g_bApi || !Economy_IsHuman(client))
+	if (!g_bApi || !Economy_IsHuman(client) || Gamemode_IsFarm())
 	{
 		return;
 	}
@@ -110,7 +110,15 @@ public Action Event_ProgressionDeath(Event event, const char[] name, bool dontBr
 	{
 		return Plugin_Continue;
 	}
-	if (Gamemode_IsFarm() || g_bInSpawn[victim]
+	if (Gamemode_IsFarm())
+	{
+		if (victim != attacker && Economy_IsHuman(attacker) && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+		{
+			Awards_RefuseKill();
+		}
+		return Plugin_Continue;
+	}
+	if (g_bInSpawn[victim]
 		|| (GetClientTeam(victim) == GetClientTeam(attacker) && !Progression_NeutralFight(victim, attacker))
 		|| (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
 	{
