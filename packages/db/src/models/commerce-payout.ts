@@ -33,6 +33,8 @@ export const exchangePayoutSchema = new Schema(
 		/** Staff looked at the bot's offers on Steam before they closed the order. */
 		steamCheckedAt: { type: Date },
 		steamCheckedById: { ref: "User", type: ObjectId },
+		/** Next in line, and Steam has not answered about the account since then. */
+		steamWaitSince: { type: Date },
 		tradeId: { type: String },
 		tradeOfferId: { type: String },
 		/** Last ETradeStatus seen for the trade (3 = Complete). */

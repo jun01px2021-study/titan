@@ -76,7 +76,31 @@ async function sentToday(
 const toReview = (orderId: ObjectId, reason: string, session: ClientSession) =>
 	ExchangeOrderModel.updateOne(
 		{ _id: orderId, ...WITHDRAWAL, "payout.state": "approved" },
-		{ $set: { "payout.reason": reason, "payout.state": "review" } },
+		{
+			$set: { "payout.reason": reason, "payout.state": "review" },
+			$unset: { "payout.steamWaitSince": "" },
+		},
+		{ session }
+	);
+
+/** Steam did not answer: the order keeps its place, and staff see since when. */
+const waitForSteam = (orderId: ObjectId, now: Date, session: ClientSession) =>
+	ExchangeOrderModel.updateOne(
+		{
+			_id: orderId,
+			...WITHDRAWAL,
+			"payout.state": "approved",
+			"payout.steamWaitSince": { $exists: false },
+		},
+		{ $set: { "payout.steamWaitSince": now } },
+		{ session }
+	);
+
+/** Steam answered, but the day has no room for the order yet. */
+const waitForRoom = (orderId: ObjectId, session: ClientSession) =>
+	ExchangeOrderModel.updateOne(
+		{ _id: orderId, "payout.steamWaitSince": { $exists: true } },
+		{ $unset: { "payout.steamWaitSince": "" } },
 		{ session }
 	);
 
@@ -109,7 +133,8 @@ export async function claimPayout(
 			try {
 				target = await payoutTarget(order, config, session);
 				if (!(await assertRequirements(order, steam, now, session))) {
-					return null; // stays approved; Steam did not answer just now
+					await waitForSteam(order._id, now, session);
+					return null; // stays approved
 				}
 			} catch (error) {
 				if (!(error instanceof TradebotError)) {
@@ -120,11 +145,15 @@ export async function claimPayout(
 			}
 			const today = await sentToday(now, order._id, session);
 			if (today + target.refined > config.payouts.dailyRefined) {
+				await waitForRoom(order._id, session);
 				return null; // stays approved; taken once the day has room again
 			}
 			const { modifiedCount } = await ExchangeOrderModel.updateOne(
 				{ _id: order._id, ...WITHDRAWAL, "payout.state": "approved" },
-				{ $set: { "payout.claimedAt": now, "payout.state": "sending" } },
+				{
+					$set: { "payout.claimedAt": now, "payout.state": "sending" },
+					$unset: { "payout.steamWaitSince": "" },
+				},
 				{ session }
 			);
 			return modifiedCount === 1 ? target : null;

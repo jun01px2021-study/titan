@@ -72,15 +72,10 @@ const storedAnswers = (steamIds: string[]): Promise<StoredAnswer[]> =>
 		StoredAnswer[]
 	>();
 
-/** The last stored answers, of any age, by SteamID64. Never asks Steam. */
-export const storedSteamBans = async (
-	steamIds: string[]
-): Promise<Map<string, SteamBanState>> =>
-	new Map(
-		(await storedAnswers(steamIds)).map((r) => [r.steamId, stateOf(r.banned)])
-	);
-
-/** The same with the time of each answer, for lists that show its age. */
+/**
+ * The last stored answers, of any age, and when they came, by SteamID64: for
+ * lists that show their age. Never asks Steam.
+ */
 export async function storedSteamChecks(
 	steamIds: string[]
 ): Promise<{ bans: Map<string, SteamBanState>; checkedAt: Map<string, Date> }> {

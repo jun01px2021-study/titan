@@ -14159,10 +14159,31 @@
 						"application/json": {
 							"schema": {
 								"anyOf": [
-									{"type":"object","properties":{"checkedOnSteam":{"type":"boolean"},"orderId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"overrideRequirements":{"type":"boolean"}},"required":["orderId"]},
 									{
 										"type": "object",
-										"properties": {"checkedOnSteam":{"type":"boolean"},"overrideRequirements":{"type":"boolean"},"type":{"type":"string","enum":["Withdraw Gems","Buy Keys","Buy Refined"]},"userId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+										"properties": {
+											"checkedOnSteam": {"type":"boolean"},
+											"orderId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
+											"seenRequirements": {
+												"type": "array",
+												"maxItems": 14,
+												"items": {"type":"object","properties":{"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","steamBan","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]}},"required":["key","state"]}
+											}
+										},
+										"required": ["orderId"]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"checkedOnSteam": {"type":"boolean"},
+											"seenRequirements": {
+												"type": "array",
+												"maxItems": 14,
+												"items": {"type":"object","properties":{"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","steamBan","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]}},"required":["key","state"]}
+											},
+											"type": {"type":"string","enum":["Withdraw Gems","Buy Keys","Buy Refined"]},
+											"userId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+										},
 										"required": ["userId"]
 									}
 								]
@@ -80931,9 +80952,19 @@
 														]
 													},
 													"steamId": {"type":"string"},
+													"steamWaitSince": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+															},
+															{"type":"null"}
+														]
+													},
 													"tradeOfferId": {"type":["string","null"]}
 												},
-												"required": ["approvedAt","banned","canApprove","date","id","missing","name","offerIds","owed","reason","refined","state","steamCheck","steamCheckedAt","steamId","tradeOfferId"],
+												"required": ["approvedAt","banned","canApprove","date","id","missing","name","offerIds","owed","reason","refined","state","steamCheck","steamCheckedAt","steamId","steamWaitSince","tradeOfferId"],
 												"additionalProperties": false
 											}
 										},

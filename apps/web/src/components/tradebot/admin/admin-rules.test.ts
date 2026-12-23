@@ -192,6 +192,7 @@ describe("trade bot admin rules", () => {
 			steamCheck: false,
 			steamCheckedAt: null,
 			steamId: "76561198000000001",
+			steamWaitSince: null,
 			tradeOfferId: null,
 			...r,
 		});

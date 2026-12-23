@@ -150,6 +150,7 @@ export const SAMPLE_ORDER_QUEUE: { items: QueueRow[] } = {
 		count: 1,
 		date: SOME_TIME,
 		status: "pending",
+		steamCheckedAt: null,
 		type: "Buy Keys",
 		unmet: [],
 		user: { ...SAMPLE_PLAYER, id: `sample-user-${index}` },

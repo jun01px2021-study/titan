@@ -90,6 +90,13 @@ function BotState({ row }: { row: BotPayoutRow }) {
 					Nothing is missing by the last check. It can go to the bot again.
 				</div>
 			) : null}
+			{row.steamWaitSince ? (
+				<div className="max-w-60 whitespace-normal text-xs">
+					Steam has not answered about the player's bans (first asked{" "}
+					<RelativeTime date={row.steamWaitSince} />
+					). The bot asks again and sends nothing until then.
+				</div>
+			) : null}
 			{row.steamCheck ? (
 				<div className="max-w-60 whitespace-normal text-xs">
 					Check the bot's sent offers on Steam, then close it from the orders

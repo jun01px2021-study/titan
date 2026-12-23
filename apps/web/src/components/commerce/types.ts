@@ -213,6 +213,8 @@ export interface QueueRow {
 	count: number;
 	date: string;
 	status: OrderStatus;
+	/** When Steam last answered about bans of the account (withdrawals only). */
+	steamCheckedAt: string | null;
 	type: OrderType;
 	/** Withdrawal requirements the player does not meet now. */
 	unmet: WithdrawalRequirementFacts[];

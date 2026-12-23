@@ -173,12 +173,34 @@ export async function adminListPayouts(
 			state: r.payout?.state ?? null,
 			steamCheck: r.payout?.state === "review" && needsSteamCheck(r.payout),
 			steamId: r.steamId ?? "",
+			steamWaitSince: isoOrNull(r.payout?.steamWaitSince),
 			tradeOfferId: r.payout?.tradeOfferId ?? null,
 		})),
 		maxRefined: config.payouts.maxRefined,
 		notBefore: PAYOUTS_NOT_BEFORE.toISOString(),
 	};
 }
+
+/** Steam is often away for a few minutes; after this long staff should know. */
+export const STEAM_WAIT_MAX_MS = 30 * 60_000;
+
+/**
+ * Approved withdrawals the bot cannot take because Steam has not answered about
+ * the player's bans for a long time. The whole line stands still behind one.
+ */
+export const countPayoutsWaitingForSteam = async (
+	config: TradebotConfig,
+	now = new Date()
+): Promise<number> =>
+	(await sendingAllowed(config, now))
+		? await ExchangeOrderModel.countDocuments({
+				...WITHDRAWAL,
+				"payout.state": "approved",
+				"payout.steamWaitSince": {
+					$lte: new Date(now.getTime() - STEAM_WAIT_MAX_MS),
+				},
+			})
+		: 0;
 
 /** Withdrawals waiting for a person: in review, or claimed and never sent. */
 export const countPayoutsForStaff = (now = new Date()): Promise<number> =>

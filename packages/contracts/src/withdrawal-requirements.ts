@@ -44,6 +44,12 @@ export const withdrawalRequirementSchema = z.object({
 });
 export type WithdrawalRequirement = z.infer<typeof withdrawalRequirementSchema>;
 
+/** What staff saw was not met before they delivered a withdrawal anyway. */
+export const seenRequirementsSchema = z
+	.array(withdrawalRequirementSchema.pick({ key: true, state: true }))
+	.max(WITHDRAWAL_REQUIREMENT_KEYS.length * 2);
+export type SeenRequirements = z.infer<typeof seenRequirementsSchema>;
+
 /** GET /api/commerce/exchange/requirements */
 export const withdrawalRequirementsResponse = z.object({
 	/** Every requirement is met: the player may withdraw now. */

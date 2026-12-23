@@ -24,6 +24,7 @@ import { adminQueue, previewOrders, processOrders } from "./exchange-admin";
 import { setSteamBanReader } from "./steam-bans";
 import { makeUser, profileOf, setupTestDb } from "./test-helpers";
 import { cleanSteamAnswer } from "./testing/open-withdrawals";
+import { notMet } from "./withdrawal-rules";
 
 setupTestDb("withdrawal-delivery");
 
@@ -103,7 +104,7 @@ describe("a withdrawal delivered by hand", () => {
 		expect(await statusOf(orderId)).toBe("pending");
 		await processOrders(
 			"deliver",
-			{ orderId, overrideRequirements: true },
+			{ orderId, seenRequirements: [{ key: "level", state: "missing" }] },
 			staff
 		);
 		expect(await statusOf(orderId)).toBe("delivered");
@@ -125,6 +126,39 @@ describe("a withdrawal delivered by hand", () => {
 		).rejects.toMatchObject({ code: "REQUIREMENTS_NOT_MET" });
 	});
 
+	test("something that turned up since is shown first", async () => {
+		const { orderId, steamId, userId } = await withdrawal();
+		const level = { key: "level", state: "missing" } as const;
+		await dropLevel(userId);
+		await SteamBanCheckModel.deleteMany({});
+		steamIsDown = true;
+		await expect(
+			processOrders("deliver", { orderId, seenRequirements: [level] }, staff)
+		).rejects.toMatchObject({ code: "REQUIREMENTS_NOT_MET" });
+		// "Not checked" was seen, and now Steam says that the account is banned.
+		await SteamBanCheckModel.create({
+			banned: true,
+			checkedAt: new Date(),
+			steamId,
+		});
+		const unchecked = { key: "steamBan", state: "unknown" } as const;
+		const banned = { key: "steamBan", state: "missing" } as const;
+		await expect(
+			processOrders(
+				"deliver",
+				{ orderId, seenRequirements: [level, unchecked] },
+				staff
+			)
+		).rejects.toMatchObject({ code: "REQUIREMENTS_NOT_MET" });
+		expect(await statusOf(orderId)).toBe("pending");
+		await processOrders(
+			"deliver",
+			{ orderId, seenRequirements: [level, banned] },
+			staff
+		);
+		expect(await statusOf(orderId)).toBe("delivered");
+	});
+
 	test("can always be refunded or marked failed", async () => {
 		const a = await withdrawal();
 		const b = await withdrawal();
@@ -138,6 +172,14 @@ describe("a withdrawal delivered by hand", () => {
 		expect(await statusOf(a.orderId)).toBe("refunded");
 		expect(await statusOf(b.orderId)).toBe("failed");
 	});
+});
+
+test("a player nothing is known about does not count as fine", () => {
+	expect(notMet(undefined)).not.toEqual([]);
+	expect(notMet([])).not.toEqual([]);
+	expect(notMet([{ have: 30, key: "level", need: 25, state: "met" }])).toEqual(
+		[]
+	);
 });
 
 test("keys need no requirement, and Steam is not asked about them", async () => {
@@ -164,5 +206,14 @@ test("the queue names what is not met, without asking Steam", async () => {
 		rows.find((r) => r.user.id === String(userId))?.unmet.map((r) => r.key);
 	expect(unmetOf(short.userId)).toEqual(["level"]);
 	expect(unmetOf(fine.userId)).toEqual([]);
+	const checkedOf = async (userId: unknown) =>
+		(await adminQueue()).find((r) => r.user.id === String(userId))
+			?.steamCheckedAt;
+	const stored = await SteamBanCheckModel.findOne({
+		steamId: fine.steamId,
+	}).lean();
+	expect(await checkedOf(fine.userId)).toBe(stored?.checkedAt.toISOString());
+	await SteamBanCheckModel.deleteOne({ steamId: fine.steamId });
+	expect(await checkedOf(fine.userId)).toBeNull();
 	expect(asked).toBe(0);
 });

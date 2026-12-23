@@ -16,7 +16,7 @@ import {
 } from "../commerce/steam-bans";
 import type { ClientSession } from "../commerce/types";
 import { checkOf } from "../commerce/withdrawal-delivery";
-import { checkWithdrawals } from "../commerce/withdrawal-rules";
+import { checkWithdrawals, notMet } from "../commerce/withdrawal-rules";
 import { conflict, type PayoutOrderLean, WITHDRAWAL } from "./payout-order";
 
 /** Metal is about to leave: a Steam answer from the order page is too old. */
@@ -53,10 +53,7 @@ async function requirementsNow(
 	session?: ClientSession
 ): Promise<"met" | "missing" | "waiting"> {
 	const [list] = await checkWithdrawals([checkOf(order)], steam, now, session);
-	const open = list?.filter((r) => r.state !== "met");
-	if (!(list?.length && open)) {
-		return "missing";
-	}
+	const open = notMet(list);
 	if (open.length === 0) {
 		return "met";
 	}
@@ -120,7 +117,7 @@ export async function missingRequirements(
 		open.map((o, i) => [
 			String(o._id),
 			{
-				missing: (lists[i] ?? []).filter((r) => r.state !== "met"),
+				missing: notMet(lists[i]),
 				steamCheckedAt: isoOrNull(checkedAt.get(o.steamId ?? "")),
 			},
 		])

@@ -24,6 +24,7 @@ import Link from "next/link";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryView } from "@/components/site/query-state";
+import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { avatarAt, smallAvatar } from "@/lib/avatar";
 import { ADMIN_ORDERS_KEY } from "@/lib/live/query-keys";
@@ -47,6 +48,32 @@ import { filterOrders } from "./order-filters";
 import type { ExchangeOrder, QueueRow } from "./types";
 
 export type { QueueRow } from "./types";
+
+/** A withdrawal's requirements by the last answers. The list never asks Steam. */
+function RequirementNotes({ row }: { row: QueueRow }) {
+	if (row.type !== "Withdraw Gems") {
+		return null;
+	}
+	return (
+		<div className="max-w-60 whitespace-normal text-xs">
+			{row.unmet.length > 0 ? (
+				<div className="text-destructive">
+					Not met: {unmetRequirementsText(row.unmet)}
+				</div>
+			) : null}
+			<div className="text-muted-foreground">
+				{row.steamCheckedAt ? (
+					<>
+						Steam bans checked <RelativeTime date={row.steamCheckedAt} />.
+					</>
+				) : (
+					"Steam bans not checked."
+				)}{" "}
+				Open "Mark delivered" before you send the metal: it checks again.
+			</div>
+		</div>
+	);
+}
 
 /** orders.php / external/admin/orders.php: pending + failed queue, updated live (polls every 20 s without the live stream). */
 export function AdminOrdersQueue() {
@@ -161,11 +188,7 @@ export function AdminOrdersQueue() {
 														{r.user.name}
 													</span>
 												</a>
-												{r.unmet.length > 0 ? (
-													<div className="max-w-60 whitespace-normal text-destructive text-xs">
-														Not met: {unmetRequirementsText(r.unmet)}
-													</div>
-												) : null}
+												<RequirementNotes row={r} />
 											</TableCell>
 											<TableCell>{r.type}</TableCell>
 											<TableCell className="font-mono text-xs">

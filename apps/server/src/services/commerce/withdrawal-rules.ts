@@ -273,8 +273,16 @@ export async function checkWithdrawals(
 	});
 }
 
-const notMet = (list: WithdrawalRequirement[]) =>
-	list.filter((r) => r.state !== "met");
+/** No list at all: nothing about the player could be checked. */
+const UNCHECKED: WithdrawalRequirement[] = [
+	{ have: null, key: "steam", need: null, state: "unknown" },
+];
+
+/** What is not met or not checked. No answer is never read as "all met". */
+export const notMet = (
+	list: WithdrawalRequirement[] | undefined
+): WithdrawalRequirement[] =>
+	list?.length ? list.filter((r) => r.state !== "met") : UNCHECKED;
 
 /** What is missing, in words: "Level 25. You are level 3. …". */
 const missingText = (missing: WithdrawalRequirement[]): string =>
@@ -292,9 +300,8 @@ export async function assertMayWithdraw(
 	session: ClientSession
 ): Promise<void> {
 	const [list] = await checkWithdrawals([check], steam, new Date(), session);
-	const missing = notMet(list ?? []);
-	// No answer at all is a refusal too, never a yes.
-	if (!list?.length || missing.length > 0) {
+	const missing = notMet(list);
+	if (missing.length > 0) {
 		throw new CommerceError(
 			403,
 			"REQUIREMENTS_NOT_MET",

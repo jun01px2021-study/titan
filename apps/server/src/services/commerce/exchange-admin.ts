@@ -1,5 +1,6 @@
 // Exchange staff tools: delivery queue (orders.php / update_order.php /
 // external/admin/_order_update.php) and stock. Grants: ./exchange-grants.
+import type { SeenRequirements } from "@hype/contracts/withdrawal-requirements";
 import {
 	ExchangeOrderModel,
 	type ExchangeOrderStatus,
@@ -8,6 +9,7 @@ import {
 	StockModel,
 	type StockType,
 } from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import {
@@ -122,24 +124,28 @@ export async function adminQueue() {
 		type: "Withdraw Gems",
 		userId: { $in: withdrawing.map((r) => r._id.userId) },
 	};
-	const unmetOf = await unmetByPlayer(
+	const checks = await unmetByPlayer(
 		await ExchangeOrderModel.find(withdrawals).lean<ExchangeOrderLean[]>(),
 		new Date()
 	);
 	return rows
 		.map((r) => {
 			const p = byUser.get(String(r._id.userId));
+			const isWithdrawalRow = r._id.type === "Withdraw Gems";
 			return {
 				amount: r.amount,
 				count: r.count,
 				date: r.date.toISOString(),
 				status: r.status,
+				/** When Steam last answered about bans of the account (withdrawals). */
+				steamCheckedAt: isWithdrawalRow
+					? isoOrNull(checks.steamCheckedAt.get(p?.steamId ?? ""))
+					: null,
 				type: r._id.type,
 				/** Withdrawal requirements this player does not meet now. */
-				unmet:
-					r._id.type === "Withdraw Gems"
-						? (unmetOf.get(String(r._id.userId)) ?? [])
-						: [],
+				unmet: isWithdrawalRow
+					? (checks.unmet.get(String(r._id.userId)) ?? [])
+					: [],
 				user: {
 					avatar: p?.avatar ?? "",
 					gems: p?.gems ?? 0,
@@ -210,8 +216,8 @@ export interface OrderTarget {
 	/** Staff saw on Steam that no offer of the bot is open or accepted. */
 	checkedOnSteam?: boolean;
 	orderId?: string;
-	/** Staff saw which withdrawal requirements are not met and deliver anyway. */
-	overrideRequirements?: boolean;
+	/** The unmet withdrawal requirements staff saw and deliver in spite of. */
+	seenRequirements?: SeenRequirements;
 	/** Only this queue type (the queue row's type); omit for every type. */
 	type?: ExchangeOrderType;
 	userId?: string;
@@ -336,7 +342,7 @@ async function transitionOrders(
 		action === "deliver"
 			? await unmetWithdrawals(candidates, steam, new Date(), session)
 			: [];
-	assertUnmetSeen(unmet, target.overrideRequirements);
+	assertUnmetSeen(unmet, target.seenRequirements);
 	const done: ExchangeOrderLean[] = [];
 	for (const o of candidates) {
 		// biome-ignore lint/performance/noAwaitInLoops: conditional per-order transition inside one transaction

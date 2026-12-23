@@ -58,7 +58,8 @@ interface OrdersPreview {
 /** What the staff member confirmed in the dialog, for the server to check. */
 export interface OrderConfirmations {
 	checkedOnSteam: boolean;
-	overrideRequirements: boolean;
+	/** What was not met when staff ticked "Deliver it anyway". */
+	seenRequirements: Pick<WithdrawalRequirementFacts, "key" | "state">[];
 }
 
 export function useOrderAction(onDone: () => void) {
@@ -85,6 +86,17 @@ export function useOrderAction(onDone: () => void) {
 		},
 	});
 }
+
+/** Each unmet requirement once, as the server compares it. */
+const requirementsShown = (
+	unmet: UnmetWithdrawal[]
+): OrderConfirmations["seenRequirements"] => [
+	...new Map(
+		unmet
+			.flatMap((u) => u.missing)
+			.map(({ key, state }) => [`${key}:${state}`, { key, state }] as const)
+	).values(),
+];
 
 const ACTION_VERB: Record<Action, string> = {
 	deliver: "Mark delivered",
@@ -236,7 +248,8 @@ function OrderActionButton({
 }) {
 	const [open, setOpen] = useState(false);
 	const [checked, setChecked] = useState(false);
-	const [override, setOverride] = useState(false);
+	/** The requirements staff ticked. A newer list has to be ticked again. */
+	const [ticked, setTicked] = useState<string | null>(null);
 	const { data, error } = useQuery({
 		enabled: open,
 		queryFn: () =>
@@ -249,6 +262,8 @@ function OrderActionButton({
 	});
 	const checks = data?.steamCheck ?? [];
 	const unmet = data?.unmet ?? [];
+	const shown = JSON.stringify(unmet);
+	const override = ticked === shown;
 	const unconfirmed =
 		(checks.length > 0 && !checked) || (unmet.length > 0 && !override);
 	return (
@@ -265,7 +280,7 @@ function OrderActionButton({
 					{unmet.length > 0 ? (
 						<UnmetField
 							checked={override}
-							onChange={setOverride}
+							onChange={(next) => setTicked(next ? shown : null)}
 							unmet={unmet}
 						/>
 					) : null}
@@ -278,13 +293,13 @@ function OrderActionButton({
 			onConfirm={() =>
 				onConfirm({
 					checkedOnSteam: checked,
-					overrideRequirements: override,
+					seenRequirements: override ? requirementsShown(unmet) : [],
 				})
 			}
 			onOpenChange={(next) => {
 				setOpen(next);
 				setChecked(false);
-				setOverride(false);
+				setTicked(null);
 			}}
 			open={open}
 			title={`${ACTION_VERB[action]}?`}

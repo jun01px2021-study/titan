@@ -90,6 +90,10 @@ const HELP: Record<string, [type: string, help: string]> = {
 		"gauge",
 		"Withdrawals the trade bot could not finish (last tradebot-expire-orders run)",
 	],
+	hype_tradebot_payouts_steam_wait: [
+		"gauge",
+		"Withdrawals held up by 30+ minutes without an answer from Steam (last tradebot-expire-orders run)",
+	],
 	hype_tradebot_stuck_orders: [
 		"gauge",
 		"Key payment orders stuck in accepted (last tradebot-expire-orders run)",

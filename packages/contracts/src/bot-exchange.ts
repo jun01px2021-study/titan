@@ -157,6 +157,8 @@ export const botPayoutRowSchema = z.object({
 	/** When Steam last answered about bans of the account (open orders only). */
 	steamCheckedAt: z.iso.datetime().nullable(),
 	steamId: z.string(),
+	/** The bot wants to take it, and Steam has not answered since then. */
+	steamWaitSince: z.iso.datetime().nullable(),
 	tradeOfferId: z.string().nullable(),
 });
 export type BotPayoutRow = z.infer<typeof botPayoutRowSchema>;

@@ -6,6 +6,7 @@ import {
 	adminCreditsRequestSchema,
 	centsSchema,
 } from "@hype/contracts/commerce";
+import { seenRequirementsSchema } from "@hype/contracts/withdrawal-requirements";
 import type { ExchangeOrderType } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -300,7 +301,8 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 	 * A withdrawal the bot may have made an offer for needs `checkedOnSteam`
 	 * (409 STEAM_CHECK_REQUIRED with the offers known).
 	 * Delivering one whose player does not meet the requirements needs
-	 * `overrideRequirements` (409 REQUIREMENTS_NOT_MET), which is logged.
+	 * `seenRequirements`, everything staff were shown (409 REQUIREMENTS_NOT_MET
+	 * when there is more), and is logged.
 	 */
 	.post(
 		"/orders/:action",
@@ -316,11 +318,11 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 				z.object({
 					checkedOnSteam: z.boolean().optional(),
 					orderId: objectIdStr,
-					overrideRequirements: z.boolean().optional(),
+					seenRequirements: seenRequirementsSchema.optional(),
 				}),
 				z.object({
 					checkedOnSteam: z.boolean().optional(),
-					overrideRequirements: z.boolean().optional(),
+					seenRequirements: seenRequirementsSchema.optional(),
 					type: z
 						.enum(QUEUE_TYPES as [ExchangeOrderType, ...ExchangeOrderType[]])
 						.optional(),

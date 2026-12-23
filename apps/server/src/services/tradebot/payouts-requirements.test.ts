@@ -30,7 +30,12 @@ import {
 	tradebotConfigFromEnv,
 } from "./config";
 import { claimPayout, payoutReady, releasePayout } from "./payouts";
-import { adminListPayouts, approvePayout } from "./payouts-admin";
+import {
+	adminListPayouts,
+	approvePayout,
+	countPayoutsWaitingForSteam,
+	STEAM_WAIT_MAX_MS,
+} from "./payouts-admin";
 
 setupTestDb("payouts-requirements");
 
@@ -197,6 +202,41 @@ describe("when the bot takes a withdrawal", () => {
 		expect((await orderOf(o.id))?.payout?.claimedAt).toBeUndefined();
 		steam.clear();
 		expect((await claimPayout(config, NOW))?.orderId).toBe(o.id);
+	});
+
+	test("staff hear about it when Steam has not answered for long", async () => {
+		const o = await approved();
+		const later = (ms: number) => new Date(NOW.getTime() + ms);
+		const waiting = (ms: number, c = config) =>
+			countPayoutsWaitingForSteam(c, later(ms));
+		const sinceOf = async () => (await orderOf(o.id))?.payout?.steamWaitSince;
+		await steamSays(o.steamId, new Error("down"));
+		await claimPayout(config, NOW);
+		await claimPayout(config, later(60_000));
+		// The first try counts, not the latest.
+		expect(await sinceOf()).toEqual(NOW);
+		const { items } = await adminListPayouts(config, NOW, staff.id);
+		expect(items[0]?.steamWaitSince).toBe(NOW.toISOString());
+		expect(await waiting(STEAM_WAIT_MAX_MS - 1)).toBe(0);
+		expect(await waiting(STEAM_WAIT_MAX_MS)).toBe(1);
+		// Switched off, the bot does not ask: nobody has to look.
+		expect(
+			await waiting(STEAM_WAIT_MAX_MS, { ...config, enabled: false })
+		).toBe(0);
+		// Steam answers, but the day has no room: no longer Steam's fault.
+		steam.clear();
+		const full = {
+			...config,
+			payouts: { ...config.payouts, dailyRefined: 5 },
+		};
+		expect(await claimPayout(full, later(120_000))).toBeNull();
+		expect(await sinceOf()).toBeUndefined();
+		await steamSays(o.steamId, new Error("down"));
+		await claimPayout(config, later(180_000));
+		expect(await sinceOf()).toEqual(later(180_000));
+		steam.clear();
+		expect((await claimPayout(config, later(240_000)))?.orderId).toBe(o.id);
+		expect(await sinceOf()).toBeUndefined();
 	});
 
 	test("no answer from Steam and a missing level: it goes to staff", async () => {

@@ -6,7 +6,10 @@
 // Steam is asked before the transaction that closes the order. An account it
 // says nothing about counts as not checked, never as fine.
 import { unmetRequirementsText } from "@hype/contracts/withdrawal-limits";
-import type { WithdrawalRequirement } from "@hype/contracts/withdrawal-requirements";
+import type {
+	SeenRequirements,
+	WithdrawalRequirement,
+} from "@hype/contracts/withdrawal-requirements";
 import { ProfileModel } from "@hype/db";
 
 import { SCRAP_PER_REFINED } from "./constants";
@@ -16,10 +19,14 @@ import {
 	STEAM_BAN_MAX_AGE_MS,
 	type SteamBanState,
 	steamBanState,
-	storedSteamBans,
+	storedSteamChecks,
 } from "./steam-bans";
 import type { ClientSession, ObjectId } from "./types";
-import { checkWithdrawals, type WithdrawalCheck } from "./withdrawal-rules";
+import {
+	checkWithdrawals,
+	notMet,
+	type WithdrawalCheck,
+} from "./withdrawal-rules";
 
 type Order = Pick<
 	ExchangeOrderLean,
@@ -82,30 +89,35 @@ export async function unmetWithdrawals(
 		session
 	);
 	return withdrawals.flatMap((o, i) => {
-		const missing = (lists[i] ?? []).filter((r) => r.state !== "met");
+		const missing = notMet(lists[i]);
 		return missing.length > 0
 			? [{ id: String(o._id), missing, userId: String(o.userId) }]
 			: [];
 	});
 }
 
+/** The staff queue's view of the players with an open withdrawal. */
+interface QueueChecks {
+	/** When Steam last answered, by SteamID64. */
+	steamCheckedAt: Map<string, Date>;
+	/** What is not met, by user id. */
+	unmet: Map<string, WithdrawalRequirement[]>;
+}
+
 /**
  * What each player of these withdrawals does not meet, once per requirement,
- * for the staff queue. Reads the last stored Steam answer, never asks Steam.
+ * for the staff queue. Reads the last stored Steam answer, never asks Steam:
+ * the list shows how old that answer is.
  */
 export async function unmetByPlayer(
 	orders: Order[],
 	now: Date
-): Promise<Map<string, WithdrawalRequirement[]>> {
-	const steam = await storedSteamBans(
+): Promise<QueueChecks> {
+	const { bans, checkedAt } = await storedSteamChecks(
 		await steamIdsOf(orders.map((o) => o.userId))
 	);
 	const byPlayer = new Map<string, WithdrawalRequirement[]>();
-	for (const { missing, userId } of await unmetWithdrawals(
-		orders,
-		steam,
-		now
-	)) {
+	for (const { missing, userId } of await unmetWithdrawals(orders, bans, now)) {
 		const list = byPlayer.get(userId) ?? [];
 		const known = new Set(list.map((r) => r.key));
 		byPlayer.set(userId, [
@@ -113,15 +125,20 @@ export async function unmetByPlayer(
 			...missing.filter((r) => !known.has(r.key)),
 		]);
 	}
-	return byPlayer;
+	return { steamCheckedAt: checkedAt, unmet: byPlayer };
 }
 
-/** 409 until staff say that they saw what is not met. */
+/**
+ * 409 until staff say that they saw what is not met. Something that turned up
+ * since (Steam answered with a ban, say) is shown to them first.
+ */
 export function assertUnmetSeen(
 	unmet: UnmetWithdrawal[],
-	override: boolean | undefined
+	seen: SeenRequirements = []
 ): void {
-	if (unmet.length > 0 && override !== true) {
+	const isSeen = (r: WithdrawalRequirement) =>
+		seen.some((s) => s.key === r.key && s.state === r.state);
+	if (!unmet.every((u) => u.missing.every(isSeen))) {
 		throw new CommerceError(
 			409,
 			"REQUIREMENTS_NOT_MET",

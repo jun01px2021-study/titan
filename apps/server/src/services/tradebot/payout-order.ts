@@ -29,6 +29,7 @@ interface PayoutLean {
 	reason?: string;
 	sentAt?: Date;
 	state: BotPayoutState;
+	steamWaitSince?: Date;
 	tradeId?: string;
 	tradeOfferId?: string;
 	tradeStatus?: number;
