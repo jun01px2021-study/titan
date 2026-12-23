@@ -309,6 +309,21 @@ Payload:
     "patch": {
       "type": "object",
       "properties": {
+        "afkServerOffer": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "autoConvert": {
           "anyOf": [
             {
@@ -1655,6 +1670,9 @@ Hot paths: none
 {
   "type": "object",
   "properties": {
+    "afkServerOffer": {
+      "type": "boolean"
+    },
     "autoConvert": {
       "type": "boolean"
     },
@@ -1935,6 +1953,7 @@ Hot paths: none
     }
   },
   "required": [
+    "afkServerOffer",
     "autoConvert",
     "botChat",
     "buildingHats",

@@ -42,6 +42,7 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		// Only a choice is stored for these, so a missing value reads as the
 		// default: the side panel on Auto (#1419), the choices of #1494 and #416, the
 		// upgrade order (#1327) and the pet (#419).
+		afkServerOffer: stored?.afkServerOffer ?? true,
 		buildingHats: stored?.buildingHats ?? true,
 		footprints: stored?.footprints ?? 0,
 		killstreakAmount: stored?.killstreakAmount ?? 0,

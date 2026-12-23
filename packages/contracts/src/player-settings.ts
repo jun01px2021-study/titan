@@ -110,6 +110,10 @@ export const PLAYER_SETTINGS = [
 			description:
 				"Your buildings wear hats, on the servers that have building hats. In game: !buildinghats.",
 		}),
+		flag("afkServerOffer", "AFK Server Offers", true, {
+			description:
+				"When you are AFK on a quiet server, offer you a busier one. In game: !hop lists them all.",
+		}),
 	]),
 	...rows("hud", GAME, [
 		flag("targetHud", "Target Hud", true),

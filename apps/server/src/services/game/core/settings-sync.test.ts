@@ -111,6 +111,7 @@ describe("settings from outside the game", () => {
 	test("only a choice is stored for footprints, killstreaks, hats, say sounds, skin weapons and trade ads (#1494, #416, #1549, #1372)", async () => {
 		const { profileId, settings, sim } = await connected();
 		const defaults = {
+			afkServerOffer: true,
 			buildingHats: true,
 			footprints: 0,
 			killstreakAmount: 0,
@@ -130,6 +131,7 @@ describe("settings from outside the game", () => {
 		}
 		sim.emit("player.settings.set", A, {
 			patch: {
+				afkServerOffer: 0,
 				buildingHats: 0,
 				footprints: 18,
 				killstreakAmount: 67,
@@ -144,6 +146,7 @@ describe("settings from outside the game", () => {
 		});
 		await sim.flush();
 		expect(await settings()).toMatchObject({
+			afkServerOffer: false,
 			buildingHats: false,
 			footprints: 18,
 			killstreakAmount: 67,

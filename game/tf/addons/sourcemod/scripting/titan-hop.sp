@@ -11,14 +11,15 @@
 // `redirect` plus a printed `connect` line and not the askconnect box).
 // Every few minutes (`titan_hop_advert_minutes`) a chat line names the
 // busiest other server with free slots, and a hop tells everyone where the
-// player went (`titan_hop_broadcast`, as the old serverhop did).
+// player went (`titan_hop_broadcast`, as the old serverhop did). An AFK player
+// on a quiet server is offered a busier one (`titan_hop_afk_players`, #181).
 //
 // No SQL, no sockets: reads only through titan-api (TitanAPI_Get). Text from
 // the website goes through TitanAPI_SanitizeRemoteText.
 //
 // Modules (titan-hop/*.sp): globals, nearest (region order per player), cache (shared hop list), favorites,
 // partners (partner rows and their panel), menu (menus and confirm panel),
-// join (redirect), advert.
+// join (redirect), advert, afk_pure and afk_offer (the offer to AFK players).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -31,6 +32,8 @@
 #include <titan/common/loading>
 #include <titan/common/string>
 #undef REQUIRE_PLUGIN
+#define TITAN_AFK_WATCH
+#include <titan/afk>
 #include <titan/chat>
 #define REQUIRE_PLUGIN
 
@@ -42,6 +45,8 @@
 #include "titan-hop/partners.sp"
 #include "titan-hop/menu.sp"
 #include "titan-hop/advert.sp"
+#include "titan-hop/afk_pure.sp"
+#include "titan-hop/afk_offer.sp"
 
 public Plugin myinfo =
 {
@@ -58,6 +63,7 @@ public void OnPluginStart()
 	Cache_Init();
 	Menu_Init();
 	Advert_Init();
+	AfkOffer_Init();
 	AutoExecConfig(true, "titan-hop");
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 }
@@ -81,6 +87,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Advert_OnMapStart();
+	AfkOffer_OnMapStart();
 }
 
 public void OnClientDisconnect(int client)
@@ -88,4 +95,5 @@ public void OnClientDisconnect(int client)
 	Favorites_ResetClient(client);
 	Menu_ResetClient(client);
 	Nearest_ResetClient(client);
+	AfkOffer_ResetClient(client);
 }

@@ -14,7 +14,10 @@ int g_iFetchedAt;          // GetTime() of the last good list, 0 = none
 
 static bool s_bFetching;
 static int s_iFetchStartedAt;
-static ArrayList s_Waiters;   // userids waiting for the list; 0 = the advert
+static ArrayList s_Waiters;   // userids waiting for the list; 0 = the advert, HOP_WAITER_AFK = the AFK offers
+
+/** Asks for the list for the offers to AFK players (afk_offer.sp). */
+#define HOP_WAITER_AFK -1
 
 /** A request with no answer after this long is considered lost (titan-api reloaded). */
 #define HOP_FETCH_LOST_SECONDS 60
@@ -29,19 +32,19 @@ void Cache_Init()
 }
 
 /**
- * Answer `client` (0 = the advert) with the list: at once when it is fresh,
- * else after one refresh. Menu_OnList / Advert_OnList get `usable` = false
+ * Answer `client` (0 = the advert, HOP_WAITER_AFK = the AFK offers) with the list: at once when
+ * it is fresh, else after one refresh. Menu_OnList / Advert_OnList / AfkOffer_OnList get `usable` = false
  * when there is no list young enough to show.
  */
 void Cache_Request(int client)
 {
 	int now = GetTime();
+	int waiter = client > 0 ? GetClientUserId(client) : client;
 	if (g_iFetchedAt > 0 && now - g_iFetchedAt < HOP_REFRESH_SECONDS)
 	{
-		Cache_Deliver(client == 0 ? 0 : GetClientUserId(client), true);
+		Cache_Deliver(waiter, true);
 		return;
 	}
-	int waiter = client == 0 ? 0 : GetClientUserId(client);
 	if (s_Waiters.FindValue(waiter) == -1)
 	{
 		s_Waiters.Push(waiter);
@@ -88,6 +91,11 @@ static void Cache_Deliver(int userId, bool usable)
 	if (userId == 0)
 	{
 		Advert_OnList(usable);
+		return;
+	}
+	if (userId == HOP_WAITER_AFK)
+	{
+		AfkOffer_OnList(usable);
 		return;
 	}
 	int client = GetClientOfUserId(userId);

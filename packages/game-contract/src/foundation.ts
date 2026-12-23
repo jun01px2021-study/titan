@@ -28,6 +28,7 @@ const small = z.number().int().min(0).max(1000);
  * `player.settings.set` patches any subset; the `settings` section returns all.
  */
 export const GAME_SETTINGS_SHAPE = {
+	afkServerOffer: flag,
 	autoConvert: flag,
 	botChat: flag,
 	buildingHats: flag,

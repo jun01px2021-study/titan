@@ -108,6 +108,8 @@ export const gameSettingsSchema = z
 		bunnyHop: z.boolean(),
 		// Hats on the player's buildings (#1494)
 		buildingHats: z.boolean(),
+		// A busier server is offered to an AFK player (#181)
+		afkServerOffer: z.boolean(),
 		// Teammates' voice commands in chat
 		voiceChat: z.boolean(),
 		// Center panel

@@ -160,7 +160,7 @@ static bool Settings_IsServed(int client, int def)
 	}
 	static const char keys[][] = {
 		"sidePanel", "buildingHats", "footprints", "killstreakAmount", "killstreakSheen", "killstreakEffect", "saySounds", "saySoundsChat",
-		"skinWeapons", "tradeAds", "seasonalMusic"
+		"skinWeapons", "tradeAds", "seasonalMusic", "afkServerOffer"
 	};
 	for (int i = 0; i < sizeof(keys); i++)
 	{

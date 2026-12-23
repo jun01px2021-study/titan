@@ -6,6 +6,7 @@ import { Schema } from "mongoose";
 
 export const gameSettingsSchema = new Schema(
 	{
+		afkServerOffer: { type: Boolean }, // (new) a busier server is offered to an AFK player, on unless turned off (#181)
 		autoConvert: { default: false, type: Boolean }, // autoconvert
 		botChat: { default: true, type: Boolean }, // botchat
 		challengeNotifications: { default: true, type: Boolean }, // challengenotifications

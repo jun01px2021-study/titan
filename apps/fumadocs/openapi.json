@@ -37541,6 +37541,10 @@
 													"type": "boolean",
 													"description": "Building Hats. Your buildings wear hats, on the servers that have building hats. In game: !buildinghats. Used by: game."
 												},
+												"afkServerOffer": {
+													"type": "boolean",
+													"description": "AFK Server Offers. When you are AFK on a quiet server, offer you a busier one. In game: !hop lists them all. Used by: game."
+												},
 												"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 												"targetHudSpawn": {
 													"type": "boolean",
@@ -37846,6 +37850,7 @@
 												"mvmAutoUpgrade",
 												"mvmUpgradeOrder",
 												"buildingHats",
+												"afkServerOffer",
 												"targetHud",
 												"targetHudSpawn",
 												"levelHud",
@@ -38077,6 +38082,10 @@
 													"type": "boolean",
 													"description": "Building Hats. Your buildings wear hats, on the servers that have building hats. In game: !buildinghats. Used by: game."
 												},
+												"afkServerOffer": {
+													"type": "boolean",
+													"description": "AFK Server Offers. When you are AFK on a quiet server, offer you a busier one. In game: !hop lists them all. Used by: game."
+												},
 												"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 												"targetHudSpawn": {
 													"type": "boolean",
@@ -38382,6 +38391,7 @@
 												"mvmAutoUpgrade",
 												"mvmUpgradeOrder",
 												"buildingHats",
+												"afkServerOffer",
 												"targetHud",
 												"targetHudSpawn",
 												"levelHud",
@@ -38596,6 +38606,10 @@
 									"buildingHats": {
 										"type": "boolean",
 										"description": "Building Hats. Your buildings wear hats, on the servers that have building hats. In game: !buildinghats. Used by: game."
+									},
+									"afkServerOffer": {
+										"type": "boolean",
+										"description": "AFK Server Offers. When you are AFK on a quiet server, offer you a busier one. In game: !hop lists them all. Used by: game."
 									},
 									"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 									"targetHudSpawn": {
@@ -40390,6 +40404,7 @@
 									"chatBubbles": {"type":"boolean"},
 									"bunnyHop": {"type":"boolean"},
 									"buildingHats": {"type":"boolean"},
+									"afkServerOffer": {"type":"boolean"},
 									"voiceChat": {"type":"boolean"},
 									"challengeNotifications": {"type":"boolean"},
 									"connectNotifications": {"type":"boolean"},
