@@ -1,7 +1,8 @@
 // Tests of the robot weapon drop rules (titan-robotweapons/pure.sp): which
 // robots drop, durability, wear names and pickup. Of the wear of weapons in the
 // inventory (titan-robotweapons/copy-rules.sp, #1599). And of the rules shared with
-// titan-legends (titan/found-weapon-rules): reach, slots, stats, tiers and names.
+// titan-legends (titan/found-weapon-rules): reach, one weapon per slot (#1682),
+// slots, stats, tiers and names.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -11,6 +12,7 @@
 #include "../titan-robotweapons/pure.sp"
 #include "../titan-robotweapons/copy-rules.sp"
 #include "../titan-robotweapons/pvp-rules.sp"
+#include "robotweapons-found.sp"
 #include "robotweapons-place.sp"
 #include "robotweapons-pvp.sp"
 #include <titan/letgo-rules>
@@ -46,6 +48,9 @@ public void OnPluginStart()
 	Tests_Run("RobotCopy_Merge", Test_CopyMerge);
 	Tests_Run("RobotCopy_Trade", Test_CopyTrade);
 	Tests_Run("a Legend's copy never wears", Test_CopyLegend);
+	Tests_Run("a found weapon per slot", Test_FoundSlots);
+	Tests_Run("one weapon per slot stays in its slot", Test_FoundPlaces);
+	Tests_Run("TitanFound_IsPair", Test_FoundPair);
 	Tests_Run("TitanFound_Score", Test_Score);
 	Tests_Run("TitanFound_WornSlot", Test_WornSlot);
 	Tests_Run("TitanFound_IsStat", Test_IsStat);

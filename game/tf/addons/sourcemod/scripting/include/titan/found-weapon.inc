@@ -7,7 +7,9 @@
 // - The weapon takes one slot: what the player had there goes, boots, shields
 //   and backpacks with it, and nothing else.
 // - Its stats are the ones it had when it dropped, to the number.
-// - The player has one found weapon at a time, a robot's or a Legend's.
+// - The player has one found weapon per slot, a robot's or a Legend's (#1682).
+//   Taking another for that slot puts the one they had on the ground; the other
+//   slots stay as they are.
 // - It is saved in the player's Titan inventory once (`items.weapon.keep`), with
 //   its tier, the robot that dropped it (#1656) and the map, mission and wave
 //   (#1652), which only the drop knows.
@@ -28,13 +30,25 @@
 #include <tf2attributes>
 
 /**
- * A player has one found weapon at a time, so before one plugin gives them its
- * weapon it asks the other to put down theirs: it lies on the floor under them
- * and they have their own weapon again. True when they hold none of that
- * plugin's (any more), false when there is no entity room: they keep it.
+ * A player has one found weapon per slot, so before one plugin gives them its
+ * weapon it asks the other to put down theirs of that slot: it lies on the floor
+ * under them and the slot is empty. True when they hold none of that plugin's
+ * there (any more), false when there is no entity room: they keep it.
  */
-native bool TitanRobotWeapons_DropHeld(int client);
-native bool TitanLegends_DropHeld(int client);
+native bool TitanRobotWeapons_PutDown(int client, int slot);
+native bool TitanLegends_PutDown(int client, int slot);
+
+/** The slots (TitanFound_SlotBit) in which the player has one of that plugin's found weapons now. */
+native int TitanRobotWeapons_HeldSlots(int client);
+native int TitanLegends_HeldSlots(int client);
+
+/**
+ * The player gets their own loadout with no new ammo in a moment (they let go of
+ * a found weapon): that plugin's weapons in the other slots come back with the
+ * rounds they have now (TitanAmmo_Keep).
+ */
+native void TitanRobotWeapons_KeepAmmo(int client);
+native void TitanLegends_KeepAmmo(int client);
 
 // tf_econ_data (vendored; no include in the repo): declared here, optional (TitanFound_MarkOptional).
 native bool TF2Econ_GetAttributeDefinitionString(int attrdef, const char[] key, char[] buffer, int maxlen, const char[] defaultValue = "");
@@ -217,7 +231,22 @@ public bool TitanFound_OnWallTrace(int entity, int mask)
 	return entity == 0;
 }
 
-/** The player's own weapon of `slot` goes, and the boots, shield or backpack worn in it. */
+/** The other plugin is here and has this native. */
+stock bool TitanFound_HasNative(const char[] name)
+{
+	return GetFeatureStatus(FeatureType_Native, name) == FeatureStatus_Available;
+}
+
+/** The player just took a weapon for slot `taken`: one log line when it makes a found primary and melee together. */
+stock void TitanFound_LogPair(int slots, int taken)
+{
+	if (TitanFound_IsPair(slots, taken))
+	{
+		LogMessage("weapon pickups: a player holds a picked-up primary and a picked-up melee together");
+	}
+}
+
+/** The player's weapon of `slot` goes, and the boots, shield or backpack worn in it. */
 stock void TitanFound_ClearSlot(int client, int slot)
 {
 	int active = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");

@@ -1,7 +1,8 @@
 // titan-robotweapons: taking a robot weapon from the ground (#1348). The player
 // presses TF2's own pickup key (H by default, `+use_action_slot_item`) at one
 // (drop.sp); walking over it does nothing. The robot or Legend weapon they
-// already had goes to the ground first, so there is one at a time. The weapon is
+// already had in that slot goes to the ground first, so there is one per slot;
+// the weapons of the other slots stay as they are (#1682). The weapon is
 // saved in the player's titan inventory once: it carries whose it is (`keptBy`)
 // and the number of its record (`copy`, copies.sp), so dropping it, taking it
 // again or another player taking it makes no second one and mends nothing
@@ -9,8 +10,12 @@
 
 void Pickup_RegisterNatives()
 {
-	CreateNative("TitanRobotWeapons_DropHeld", Pickup_NativeDropHeld);
-	MarkNativeAsOptional("TitanLegends_DropHeld");
+	CreateNative("TitanRobotWeapons_PutDown", Pickup_NativePutDown);
+	CreateNative("TitanRobotWeapons_HeldSlots", Pickup_NativeHeldSlots);
+	CreateNative("TitanRobotWeapons_KeepAmmo", Pickup_NativeKeepAmmo);
+	MarkNativeAsOptional("TitanLegends_PutDown");
+	MarkNativeAsOptional("TitanLegends_HeldSlots");
+	MarkNativeAsOptional("TitanLegends_KeepAmmo");
 	TitanFound_MarkOptional();
 }
 
@@ -29,7 +34,7 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
 public void Pickup_Frame(any userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (!TitanFound_CanPress(client) || Hold_IsBreaking(client))
+	if (!TitanFound_CanPress(client))
 	{
 		return;
 	}
@@ -44,30 +49,58 @@ public void Pickup_Frame(any userId)
 		RobotWeaponItem item;
 		float origin[3];
 		Drop_TakeUp(drop, origin, item);
-		if (Hold_DropHeld(client) && Pickup_LegendDown(client) && Hold_Take(client, item))
+		int slot = item.slot;
+		bool room = !Hold_IsBreaking(client, slot) && Hold_PutDown(client, slot) && Pickup_LegendDown(client, slot);
+		if (room && Hold_Take(client, item))
 		{
 			return;
 		}
 		Drop_PutBack(origin, item);
+		if (room && GetPlayerWeaponSlot(client, slot) == -1)
+		{
+			// The one they had is on the ground and the new one could not be made.
+			Hold_OwnBack(client, -1, false);
+			Titan_SwitchToSlot(client, slot);
+		}
 	}
 	Titan_PrintPlain(client, "There is no room for that weapon right now. Try again in a moment.");
 }
 
-/** The Legend weapon the player holds goes to the ground (titan-legends). False when it could not. */
-static bool Pickup_LegendDown(int client)
+/** The Legend weapon the player holds in `slot` goes to the ground (titan-legends). False when it could not. */
+static bool Pickup_LegendDown(int client, int slot)
 {
-	return GetFeatureStatus(FeatureType_Native, "TitanLegends_DropHeld") != FeatureStatus_Available
-		|| TitanLegends_DropHeld(client);
+	return !TitanFound_HasNative("TitanLegends_PutDown") || TitanLegends_PutDown(client, slot);
+}
+
+/** The slots in which the player has a Legend weapon now (titan-legends). */
+int Pickup_LegendSlots(int client)
+{
+	return TitanFound_HasNative("TitanLegends_HeldSlots") ? TitanLegends_HeldSlots(client) : 0;
 }
 
 /**
- * TitanRobotWeapons_DropHeld(client): they take a Legend's weapon now. One kept
- * for another class stays theirs, and one that wore out breaks by itself.
+ * TitanRobotWeapons_PutDown(client, slot): they take a Legend's weapon for that
+ * slot now. One kept for another class stays theirs, and one that wore out
+ * breaks by itself.
  */
-public any Pickup_NativeDropHeld(Handle plugin, int params)
+public any Pickup_NativePutDown(Handle plugin, int params)
 {
 	int client = GetNativeCell(1);
-	return !Hold_FitsClass(client) || Hold_IsBreaking(client) || Hold_DropHeld(client);
+	int slot = GetNativeCell(2);
+	return !Hold_Fits(client, slot) || Hold_IsBreaking(client, slot) || Hold_PutDown(client, slot);
+}
+
+/** TitanRobotWeapons_HeldSlots(client). */
+public any Pickup_NativeHeldSlots(Handle plugin, int params)
+{
+	return Hold_Slots(GetNativeCell(1));
+}
+
+/** TitanRobotWeapons_KeepAmmo(client): they let go of a Legend's weapon; ours come back with the rounds they have now. */
+public any Pickup_NativeKeepAmmo(Handle plugin, int params)
+{
+	TitanAmmo_Keep(GetNativeCell(1));
+	return 0;
 }
 
 /**

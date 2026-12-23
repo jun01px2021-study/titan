@@ -32,9 +32,9 @@ void Hold_StartWear(int client)
 /** The player's custom weapon `which` (RobotWeapons_Which) wears by `amount`. */
 static void Wear_By(int client, int which, int amount)
 {
-	if (which == ROBOTWEAPON_HELD)
+	if (which >= ROBOTWEAPON_HELD)
 	{
-		Wear_Item(client, g_Held[client], amount);
+		Wear_Item(client, g_Held[TitanFound_At(client, which - ROBOTWEAPON_HELD)], amount);
 	}
 	else
 	{
@@ -95,9 +95,12 @@ public void Hold_BreakFrame(any userId)
 	{
 		return;
 	}
-	if (Hold_IsBreaking(client))
+	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
 	{
-		Hold_Break(client);
+		if (Hold_IsBreaking(client, slot))
+		{
+			Hold_Break(client, slot);
+		}
 	}
 	Loadout_BreakWorn(client);
 }

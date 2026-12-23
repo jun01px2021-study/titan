@@ -1,13 +1,14 @@
 // titan-robotweapons: the robot weapon in a player's hands (#894; the drop
 // is drop.sp, the key pickup.sp). Picking one up puts it in place of the
-// player's own weapon of that slot (boots, shield or backpack included, no other
+// player's weapon of that slot (boots, shield or backpack included, no other
 // slot, #1348), made active, with the robot's stats. It wears with use (wear.sp).
 // At zero it breaks: chat and a hint say so, it leaves the inventory of the
 // player who kept it (copies.sp, #1599) and they get their own weapon back
 // (health kept). Until then it is theirs for the map: a death or a
 // resupply gives it back (regive.sp, same class), a class change keeps it for
-// when they return. One robot weapon per player at a time, next to the ones from
-// their Titan loadout (loadout.sp).
+// when they return. A player has one robot weapon per slot at a time (#1682): a
+// new one puts only the one of its own slot on the ground. The ones from their
+// Titan loadout (loadout.sp) fill the other slots.
 // TF2's own dropped copy of any of them (a death, a swap for a weapon on the
 // ground) is removed, so there is only ever one. A swap puts the robot weapon
 // itself on the ground, and so does letting go of it (letgo.sp, #1468).
@@ -17,11 +18,11 @@
 #define ROBOTHOLD_SOUND_TAKE      "mvm/mvm_bought_upgrade.wav"
 #define ROBOTHOLD_SOUND_BREAK     "weapons/sentry_damage1.wav"
 
-/* The robot weapon each player has (maxDurability 0 = none; Hold_Has). */
-RobotWeaponItem g_Held[MAXPLAYERS + 1];
+/* The robot weapon each player has in each slot (TitanFound_At; maxDurability 0 = none; Hold_Has). */
+RobotWeaponItem g_Held[(MAXPLAYERS + 1) * TITAN_FOUND_SLOTS];
 static int s_iHeldUserId[MAXPLAYERS + 1];
-/* The weapon entity (reference) the holder has now. */
-int g_iHeldWeapon[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
+/* The weapon entity (reference) the holder has now. INVALID_ENT_REFERENCE: not given (back) yet. */
+static int s_iHeldWeapon[(MAXPLAYERS + 1) * TITAN_FOUND_SLOTS] = { INVALID_ENT_REFERENCE, ... };
 /* Where a holder died, so TF2's dropped copy of the weapon goes. */
 static float s_fDeathPos[MAXPLAYERS + 1][3];
 static float s_fDeathAt[MAXPLAYERS + 1];
@@ -52,7 +53,7 @@ void Hold_OnPutInServer(int client)
 /** Another weapon in the hands: the panel line goes or comes back, and so do the giant hands. */
 public void Hold_OnWeaponSwitch(int client, int weapon)
 {
-	if (Hold_Has(client) || Loadout_HasGiven(client))
+	if (Hold_HasAny(client) || Loadout_HasGiven(client))
 	{
 		Hold_Panel(client);
 		RequestFrame(Carry_Frame, GetClientUserId(client));
@@ -76,99 +77,169 @@ void Hold_Reset()
 	}
 }
 
+/** Every robot weapon of the player is gone (map end, disconnect, plugin end). */
 void Hold_Forget(int client)
 {
-	Carry_Forget(client);
-	Hold_ClearPanel(client);
-	g_Held[client].maxDurability = 0;
+	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
+	{
+		Hold_ForgetSlot(client, slot);
+	}
 	s_iHeldUserId[client] = 0;
-	g_iHeldWeapon[client] = INVALID_ENT_REFERENCE;
 	s_fDeathAt[client] = 0.0;
 }
 
-/** The player holds a robot weapon (checked by user id, so a reused slot is not a holder). */
-bool Hold_Has(int client)
+/** The player's robot weapon of `slot` is gone; those of the other slots stay. */
+static void Hold_ForgetSlot(int client, int slot)
 {
-	return client > 0 && client <= MaxClients && g_Held[client].maxDurability > 0 && IsClientInGame(client)
-		&& s_iHeldUserId[client] == GetClientUserId(client);
+	Carry_Forget(client);
+	Hold_ClearPanel(client);
+	int at = TitanFound_At(client, slot);
+	g_Held[at].maxDurability = 0;
+	s_iHeldWeapon[at] = INVALID_ENT_REFERENCE;
 }
 
-/** The holder's robot weapon entity while they hold it out, else -1. */
-int Hold_ActiveWeapon(int client)
+/** TF2 gave the player their own loadout: what they hold must be made again (Hold_Regive). */
+void Hold_ForgetEntities(int client)
 {
-	int weapon = EntRefToEntIndex(g_iHeldWeapon[client]);
-	if (weapon == INVALID_ENT_REFERENCE || !IsPlayerAlive(client)
-		|| GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") != weapon)
+	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
 	{
-		return -1;
+		s_iHeldWeapon[TitanFound_At(client, slot)] = INVALID_ENT_REFERENCE;
 	}
-	return weapon;
 }
 
-/** The player's robot weapon wore out this very moment and breaks in the next frame. */
-bool Hold_IsBreaking(int client)
+/** The player holds a robot weapon for `slot` (checked by user id, so a reused client number is not a holder). */
+bool Hold_Has(int client, int slot)
 {
-	return Hold_Has(client) && g_Held[client].durability <= 0;
+	return client > 0 && client <= MaxClients && TitanFound_IsSlot(slot) && g_Held[TitanFound_At(client, slot)].maxDurability > 0
+		&& IsClientInGame(client) && s_iHeldUserId[client] == GetClientUserId(client);
+}
+
+bool Hold_HasAny(int client)
+{
+	return Hold_Has(client, 0) || Hold_Has(client, 1) || Hold_Has(client, 2);
+}
+
+/** The player's robot weapon of `slot` is one for the class they play now: it has that slot. */
+bool Hold_Fits(int client, int slot)
+{
+	return Hold_Has(client, slot) && view_as<int>(TF2_GetPlayerClass(client)) == g_Held[TitanFound_At(client, slot)].classType;
+}
+
+bool Hold_FitsAny(int client)
+{
+	return Hold_Fits(client, 0) || Hold_Fits(client, 1) || Hold_Fits(client, 2);
+}
+
+/** The entity of the player's robot weapon of `slot`, -1 when it is not among their weapons now. */
+int Hold_Weapon(int client, int slot)
+{
+	int weapon = Hold_Has(client, slot) ? EntRefToEntIndex(s_iHeldWeapon[TitanFound_At(client, slot)]) : INVALID_ENT_REFERENCE;
+	return weapon != INVALID_ENT_REFERENCE && GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity") == client ? weapon : -1;
+}
+
+/** The slots (TitanFound_SlotBit) in which the player has a robot weapon now. */
+int Hold_Slots(int client)
+{
+	int slots = 0;
+	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
+	{
+		if (Hold_Weapon(client, slot) != -1)
+		{
+			slots |= TitanFound_SlotBit(slot);
+		}
+	}
+	return slots;
+}
+
+/** The slot of the robot weapon in the player's hands, -1 when another weapon is out. */
+static int Hold_OutSlot(int client)
+{
+	int active = client > 0 && client <= MaxClients && IsClientInGame(client) && IsPlayerAlive(client)
+		? GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") : -1;
+	for (int slot = 0; active != -1 && slot < TITAN_FOUND_SLOTS; slot++)
+	{
+		if (Hold_Weapon(client, slot) == active)
+		{
+			return slot;
+		}
+	}
+	return -1;
+}
+
+/** The player's robot weapon of `slot` wore out this very moment and breaks in the next frame. */
+bool Hold_IsBreaking(int client, int slot)
+{
+	return Hold_Has(client, slot) && g_Held[TitanFound_At(client, slot)].durability <= 0;
 }
 
 /**
- * The player, who holds no robot weapon now, takes this one: it moves out of
- * `item`. False when it could not be made (entity limit): it stays in `item`.
+ * The player, who holds no robot weapon of that slot now, takes this one: it
+ * moves out of `item`. False when it could not be made (entity limit): it stays
+ * in `item`. Their other weapons stay as they are, ammo included.
  */
 bool Hold_Take(int client, RobotWeaponItem item)
 {
-	g_Held[client].maxDurability = 0; // at most one of who had this slot before
-	RobotWeapon_Move(item, g_Held[client]);
+	int slot = item.slot;
+	if (!TitanFound_IsSlot(slot))
+	{
+		return false;
+	}
+	if (s_iHeldUserId[client] != GetClientUserId(client))
+	{
+		Hold_Forget(client); // what is there is of who had this client number before
+	}
+	int at = TitanFound_At(client, slot);
+	RobotWeapon_Move(item, g_Held[at]);
 	TitanAmmo ammo;
 	TitanAmmo_Save(client, ammo);
-	if (g_Held[client].copy != 0)
+	if (g_Held[at].copy != 0)
 	{
 		// Taking up a dropped weapon mends nothing, also not after another player used it.
-		int left = Copies_Left(client, g_Held[client]);
-		g_Held[client].durability = left > 1 ? left : 1;
+		int left = Copies_Left(client, g_Held[at]);
+		g_Held[at].durability = left > 1 ? left : 1;
 	}
-	int weapon = RobotWeapons_Equip(client, g_Held[client]);
+	int weapon = RobotWeapons_Equip(client, g_Held[at]);
 	if (weapon == -1)
 	{
-		RobotWeapon_Move(g_Held[client], item);
+		RobotWeapon_Move(g_Held[at], item);
 		return false;
 	}
 	s_iHeldUserId[client] = GetClientUserId(client);
-	g_iHeldWeapon[client] = EntIndexToEntRef(weapon);
+	s_iHeldWeapon[at] = EntIndexToEntRef(weapon);
 	Hold_StartWear(client);
-	if (g_Held[client].used)
-	{
-		// No free rounds by dropping a weapon and taking it again.
-		ammo.clip[g_Held[client].slot] = g_Held[client].clip;
-		TitanAmmo_Limit(client, ammo);
-		g_Held[client].used = false;
-	}
-	Titan_SwitchToSlot(client, g_Held[client].slot);
+	TitanAmmo_Taken(client, ammo, weapon, slot, g_Held[at].used, g_Held[at].clip);
+	g_Held[at].used = false;
+	Titan_SwitchToSlot(client, slot);
 	Carry_Update(client, true);
 
 	EmitSoundToAll(ROBOTHOLD_SOUND_TAKE, client);
 	char name[TITAN_CHAT_NAME_BYTES], painted[TITAN_PAINTED_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name), "\x05");
-	TitanRarity_Paint(g_Held[client].rarity, g_Held[client].title, painted, sizeof(painted));
+	TitanRarity_Paint(g_Held[at].rarity, g_Held[at].title, painted, sizeof(painted));
 	Titan_PrintNamed(0, "\x01%s\x01 picked up %s!", name, painted);
-	PrintHintText(client, "%s: yours for this map until it wears out.\nShots, hits and time held wear it down.", g_Held[client].title);
+	PrintHintText(client, "%s: yours for this map until it wears out.\nShots, hits and time held wear it down.", g_Held[at].title);
 	TitanLetGo_Hint(client);
 	char tier[8], rarity[16];
-	TitanFound_TierName(g_Held[client].tier, tier, sizeof(tier));
-	TitanRarity_Name(g_Held[client].rarity, rarity, sizeof(rarity));
-	LogMessage("robot weapon taken by \"%L\": %s, tier %s, rarity %s, durability %d/%d", client, g_Held[client].title, tier, rarity,
-		g_Held[client].durability, g_Held[client].maxDurability);
-	Pickup_Keep(client, g_Held[client], true);
+	TitanFound_TierName(g_Held[at].tier, tier, sizeof(tier));
+	TitanRarity_Name(g_Held[at].rarity, rarity, sizeof(rarity));
+	LogMessage("robot weapon taken by \"%L\": %s, tier %s, rarity %s, durability %d/%d", client, g_Held[at].title, tier, rarity,
+		g_Held[at].durability, g_Held[at].maxDurability);
+	TitanFound_LogPair(Hold_Slots(client) | Pickup_LegendSlots(client), slot);
+	Pickup_Keep(client, g_Held[at], true);
 	Hold_Panel(client);
 	RequestFrame(Carry_Frame, GetClientUserId(client));
 	return true;
 }
 
-/** Durability gone: the weapon breaks and the player gets their own back, health kept. */
-void Hold_Break(int client)
+/** Durability gone: the weapon of `slot` breaks and the player gets their own back, health kept. */
+void Hold_Break(int client, int slot)
 {
+	int at = TitanFound_At(client, slot);
+	int weapon = Hold_Weapon(client, slot);
 	RobotWeaponItem broken;
-	Hold_TakeAway(client, broken, true);
+	RobotWeapon_Move(g_Held[at], broken);
+	Hold_ForgetSlot(client, slot);
+	Hold_Restore(client, weapon, true);
 	Hold_SayBroken(client, broken);
 }
 
@@ -191,35 +262,36 @@ void Hold_SayBroken(int client, const RobotWeaponItem broken)
 }
 
 /**
- * The holder's weapon goes into `item`, not onto the ground, and they get their
- * own back (their ammo filled up with `refill`).
+ * Give a living player their own loadout back in place of `weapon` (nothing when
+ * it is not theirs any more), keeping their health (and their ammo, without
+ * `refill`). The robot weapons of the other slots come back right after
+ * (regive.sp), and so do a Legend's.
  */
-void Hold_TakeAway(int client, RobotWeaponItem item, bool refill)
-{
-	int weapon = EntRefToEntIndex(g_iHeldWeapon[client]);
-	item.maxDurability = 0;
-	RobotWeapon_Move(g_Held[client], item);
-	Hold_Forget(client);
-	Hold_Restore(client, weapon, refill);
-}
-
-/** Give a living player their own loadout back in place of `weapon`, keeping their health (and their ammo, without `refill`). */
 void Hold_Restore(int client, int weapon, bool refill)
 {
-	if (IsClientInGame(client) && IsPlayerAlive(client) && weapon != INVALID_ENT_REFERENCE
+	if (IsClientInGame(client) && IsPlayerAlive(client) && weapon > MaxClients
 		&& GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity") == client)
 	{
-		Carry_Forget(client); // a loadout weapon in the hands gives a robot's health: the player's own is kept, not that
-		Regive_SetNoRefill(client, !refill);
-		TitanLetGo_Restore(client, weapon, refill);
-		Regive_SetNoRefill(client, false);
+		Hold_OwnBack(client, weapon, refill);
 	}
 }
 
-/** The player has their robot weapon in their hands and it is not about to break: they can let go of it. */
+/** As Hold_Restore; `weapon` is -1 when it is gone already. */
+void Hold_OwnBack(int client, int weapon, bool refill)
+{
+	if (!refill && TitanFound_HasNative("TitanLegends_KeepAmmo"))
+	{
+		TitanLegends_KeepAmmo(client);
+	}
+	Carry_Forget(client); // a loadout weapon in the hands gives a robot's health: the player's own is kept, not that
+	TitanLetGo_Restore(client, weapon, refill);
+}
+
+/** The player has a robot weapon in their hands and it is not about to break: they can let go of it. */
 bool Hold_IsOut(int client)
 {
-	return Hold_Has(client) && g_Held[client].durability > 0 && Hold_ActiveWeapon(client) != -1;
+	int slot = Hold_OutSlot(client);
+	return slot != -1 && !Hold_IsBreaking(client, slot);
 }
 
 /**
@@ -229,9 +301,11 @@ bool Hold_IsOut(int client)
  */
 bool Hold_LetGo(int client, char[] painted, int maxlen)
 {
-	int weapon = Hold_ActiveWeapon(client);
-	TitanRarity_Paint(g_Held[client].rarity, g_Held[client].title, painted, maxlen);
-	if (!Hold_ToGround(client))
+	int slot = Hold_OutSlot(client);
+	int weapon = Hold_Weapon(client, slot);
+	int at = TitanFound_At(client, slot);
+	TitanRarity_Paint(g_Held[at].rarity, g_Held[at].title, painted, maxlen);
+	if (!Hold_ToGround(client, slot))
 	{
 		return false;
 	}
@@ -240,84 +314,105 @@ bool Hold_LetGo(int client, char[] painted, int maxlen)
 }
 
 /**
- * The player's robot weapon, in their hands or not (kept for another class
- * too), goes to the floor under them and they have their own again. True when
- * they hold none now, false when there is no entity room: they keep it.
+ * Another weapon takes `slot`: the player's robot weapon there (kept for another
+ * class too) goes to the floor under them, as it is. Their other slots stay as
+ * they are, so they get nothing back here. True when they hold none there now,
+ * false when there is no entity room: they keep it.
  */
-bool Hold_DropHeld(int client)
+bool Hold_PutDown(int client, int slot)
 {
-	if (!Hold_Has(client))
+	if (!Hold_Has(client, slot))
 	{
 		return true;
 	}
-	int weapon = EntRefToEntIndex(g_iHeldWeapon[client]);
-	if (!Hold_ToGround(client))
+	bool fits = Hold_Fits(client, slot);
+	if (!Hold_ToGround(client, slot))
 	{
 		return false;
 	}
-	Hold_Restore(client, weapon, false);
+	if (fits)
+	{
+		TitanFound_ClearSlot(client, slot); // it is on the ground now, so not in the hands as well
+	}
 	return true;
 }
 
-/** The player's robot weapon is one for the class they play now. */
-bool Hold_FitsClass(int client)
+/** The robot weapon of `slot` goes from the player to the floor under them, with the rounds left in it. */
+static bool Hold_ToGround(int client, int slot)
 {
-	return Hold_Has(client) && view_as<int>(TF2_GetPlayerClass(client)) == g_Held[client].classType;
-}
-
-/** The robot weapon goes from the player to the floor under them, with the rounds left in it. */
-static bool Hold_ToGround(int client)
-{
-	int weapon = EntRefToEntIndex(g_iHeldWeapon[client]);
-	g_Held[client].used = weapon != INVALID_ENT_REFERENCE;
-	g_Held[client].clip = TitanAmmo_Clip(weapon);
+	int at = TitanFound_At(client, slot);
+	int weapon = EntRefToEntIndex(s_iHeldWeapon[at]);
+	g_Held[at].used = weapon != INVALID_ENT_REFERENCE;
+	g_Held[at].clip = TitanAmmo_Clip(weapon);
 	float origin[3];
 	TitanLetGo_Floor(client, origin);
-	if (!Drop_LetGo(client, origin, g_Held[client]))
+	if (!Drop_LetGo(client, origin, g_Held[at]))
 	{
 		return false;
 	}
-	Hold_Forget(client);
+	Hold_ForgetSlot(client, slot);
 	Copies_Report(client);
 	return true;
 }
 
 /* ----------------------- respawns, deaths, copies ----------------------- */
 
-/** After a spawn or resupply (regive.sp): the robot weapon is back in its slot (same class only). True when it was given. */
+/** After a spawn or resupply (regive.sp): the robot weapons are back in their slots (same class only). True when one was given. */
 bool Hold_Regive(int client)
 {
-	if (!Hold_FitsClass(client) || Hold_IsBreaking(client) || EntRefToEntIndex(g_iHeldWeapon[client]) != INVALID_ENT_REFERENCE)
+	bool given = false;
+	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
 	{
-		return false;
+		if (!Hold_Fits(client, slot) || Hold_IsBreaking(client, slot) || Hold_Weapon(client, slot) != -1)
+		{
+			continue;
+		}
+		int at = TitanFound_At(client, slot);
+		int weapon = RobotWeapons_Equip(client, g_Held[at]);
+		if (weapon == -1)
+		{
+			continue;
+		}
+		s_iHeldWeapon[at] = EntIndexToEntRef(weapon);
+		Pickup_Keep(client, g_Held[at], false);
+		given = true;
 	}
-	int weapon = RobotWeapons_Equip(client, g_Held[client]);
-	if (weapon == -1)
-	{
-		return false;
-	}
-	g_iHeldWeapon[client] = EntIndexToEntRef(weapon);
-	Pickup_Keep(client, g_Held[client], false);
-	return true;
+	return given;
 }
 
-/** Somebody has the weapon with this record (copies.sp) as their robot weapon. */
+/** Somebody has the weapon with this record (copies.sp) as a robot weapon. */
 bool Hold_AnyHas(int serial)
 {
-	for (int client = 1; client <= MaxClients; client++)
+	for (int client = 1; serial != 0 && client <= MaxClients; client++)
 	{
-		if (serial != 0 && Hold_Has(client) && g_Held[client].copy == serial)
+		for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
 		{
-			return true;
+			if (Hold_Has(client, slot) && g_Held[TitanFound_At(client, slot)].copy == serial)
+			{
+				return true;
+			}
 		}
 	}
 	return false;
 }
 
+/** The slot of the player's robot weapon with this item number, for the class they play now; -1 for none. */
+static int Hold_SlotOfItem(int client, int defindex)
+{
+	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
+	{
+		if (Hold_Fits(client, slot) && g_Held[TitanFound_At(client, slot)].defindex == defindex)
+		{
+			return slot;
+		}
+	}
+	return -1;
+}
+
 public void Hold_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int victim = GetClientOfUserId(event.GetInt("userid"));
-	if (Hold_Has(victim) || Loadout_HasGiven(victim))
+	if (Hold_HasAny(victim) || Loadout_HasGiven(victim))
 	{
 		TitanHands_Rest(victim);
 		GetClientAbsOrigin(victim, s_fDeathPos[victim]);
@@ -366,30 +461,33 @@ public void Hold_CheckDropped(any ref)
 	float now = GetGameTime();
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		bool held = Hold_Has(client) && g_Held[client].defindex == defindex;
-		int slot = held || !RobotWeapons_IsHuman(client) ? -1 : Loadout_SlotOfItem(client, defindex);
-		if (!held && slot == -1)
+		int slot = Hold_SlotOfItem(client, defindex);
+		bool held = slot != -1;
+		if (!held)
+		{
+			slot = RobotWeapons_IsHuman(client) ? Loadout_SlotOfItem(client, defindex) : -1;
+		}
+		if (slot == -1)
 		{
 			continue;
 		}
 		bool died = s_fDeathAt[client] > 0.0 && now - s_fDeathAt[client] <= ROBOTHOLD_COPY_SECONDS
 			&& GetVectorDistance(pos, s_fDeathPos[client]) <= ROBOTHOLD_COPY_RANGE;
-		int weapon = held ? EntRefToEntIndex(g_iHeldWeapon[client]) : Loadout_Weapon(client, slot);
-		bool swapped = IsPlayerAlive(client) && (weapon == INVALID_ENT_REFERENCE || GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity") != client);
+		int weapon = held ? Hold_Weapon(client, slot) : Loadout_Weapon(client, slot);
+		// Not one that waits to come back after a resupply: then this lies here from somebody else.
+		bool had = !held || s_iHeldWeapon[TitanFound_At(client, slot)] != INVALID_ENT_REFERENCE;
+		bool swapped = had && IsPlayerAlive(client) && (weapon == -1 || GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity") != client);
 		GetClientAbsOrigin(client, at);
 		if (died || (swapped && GetVectorDistance(pos, at) <= ROBOTHOLD_COPY_RANGE))
 		{
 			RemoveEntity(entity);
-			if (!held)
+			if (!died && !held)
 			{
-				if (!died)
-				{
-					Loadout_OnSlotTaken(client, slot);
-				}
+				Loadout_OnSlotTaken(client, slot);
 			}
-			else if (!died && g_iHeldWeapon[client] != INVALID_ENT_REFERENCE && g_Held[client].durability > 0)
+			else if (!died && !Hold_IsBreaking(client, slot))
 			{
-				Hold_ToGround(client);
+				Hold_ToGround(client, slot);
 			}
 			return;
 		}

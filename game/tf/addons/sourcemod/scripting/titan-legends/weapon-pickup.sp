@@ -1,7 +1,8 @@
 // titan-legends: taking a legend's signature weapon from the ground (#1348). The
 // player presses TF2's own pickup key (H by default, `+use_action_slot_item`)
 // at one (weapon-drop.sp); walking over it does nothing. The robot or legend
-// weapon they already had goes to the ground first, so there is one at a time.
+// weapon they already had in that slot goes to the ground first, so there is one
+// per slot; the weapons of the other slots stay as they are (#1682).
 // The weapon is saved in the player's titan inventory once: it carries whose it
 // is (`keptBy`), so dropping it, taking it again or another player taking it
 // makes no second one. A test drop (sm_legendweapon) and the weapon of a legend
@@ -10,8 +11,12 @@
 
 void WeaponPickup_RegisterNatives()
 {
-	CreateNative("TitanLegends_DropHeld", WeaponPickup_NativeDropHeld);
-	MarkNativeAsOptional("TitanRobotWeapons_DropHeld");
+	CreateNative("TitanLegends_PutDown", WeaponPickup_NativePutDown);
+	CreateNative("TitanLegends_HeldSlots", WeaponPickup_NativeHeldSlots);
+	CreateNative("TitanLegends_KeepAmmo", WeaponPickup_NativeKeepAmmo);
+	MarkNativeAsOptional("TitanRobotWeapons_PutDown");
+	MarkNativeAsOptional("TitanRobotWeapons_HeldSlots");
+	MarkNativeAsOptional("TitanRobotWeapons_KeepAmmo");
 	TitanFound_MarkOptional();
 }
 
@@ -41,26 +46,54 @@ public void WeaponPickup_Frame(any userId)
 		LegendWeaponItem item;
 		float origin[3];
 		WeaponDrop_TakeUp(drop, origin, item);
-		if (WeaponHold_DropHeld(client) && WeaponPickup_RobotDown(client) && WeaponHold_Take(client, item))
+		LegendWeaponSpec spec;
+		bool room = WeaponHold_Spec(item, spec) && WeaponHold_PutDown(client, spec.slot) && WeaponPickup_RobotDown(client, spec.slot);
+		if (room && WeaponHold_Take(client, item))
 		{
 			return;
 		}
 		WeaponDrop_PutBack(origin, item);
+		if (room && GetPlayerWeaponSlot(client, spec.slot) == -1)
+		{
+			// The one they had is on the ground and the new one could not be made.
+			WeaponHold_OwnBack(client, -1, false);
+			Titan_SwitchToSlot(client, spec.slot);
+		}
 	}
 	Titan_PrintPlain(client, "There is no room for that weapon right now. Try again in a moment.");
 }
 
-/** The robot weapon the player holds goes to the ground (titan-robotweapons). False when it could not. */
-static bool WeaponPickup_RobotDown(int client)
+/** The robot weapon the player holds in `slot` goes to the ground (titan-robotweapons). False when it could not. */
+static bool WeaponPickup_RobotDown(int client, int slot)
 {
-	return GetFeatureStatus(FeatureType_Native, "TitanRobotWeapons_DropHeld") != FeatureStatus_Available
-		|| TitanRobotWeapons_DropHeld(client);
+	return !TitanFound_HasNative("TitanRobotWeapons_PutDown") || TitanRobotWeapons_PutDown(client, slot);
 }
 
-/** TitanLegends_DropHeld(client): they take a robot's weapon now. */
-public any WeaponPickup_NativeDropHeld(Handle plugin, int params)
+/** The slots in which the player has a robot weapon now (titan-robotweapons). */
+int WeaponPickup_RobotSlots(int client)
 {
-	return WeaponHold_DropHeld(GetNativeCell(1));
+	return TitanFound_HasNative("TitanRobotWeapons_HeldSlots") ? TitanRobotWeapons_HeldSlots(client) : 0;
+}
+
+/** TitanLegends_PutDown(client, slot): they take a robot's weapon for that slot now. One kept for another class stays theirs. */
+public any WeaponPickup_NativePutDown(Handle plugin, int params)
+{
+	int client = GetNativeCell(1);
+	int slot = GetNativeCell(2);
+	return !WeaponHold_Fits(client, slot) || WeaponHold_PutDown(client, slot);
+}
+
+/** TitanLegends_HeldSlots(client). */
+public any WeaponPickup_NativeHeldSlots(Handle plugin, int params)
+{
+	return WeaponHold_Slots(GetNativeCell(1));
+}
+
+/** TitanLegends_KeepAmmo(client): they let go of a robot's weapon; ours come back with the rounds they have now. */
+public any WeaponPickup_NativeKeepAmmo(Handle plugin, int params)
+{
+	TitanAmmo_Keep(GetNativeCell(1));
+	return 0;
 }
 
 /**

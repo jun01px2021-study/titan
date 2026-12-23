@@ -1,15 +1,16 @@
 // titan-legends: who holds a legend's signature weapon (#863; the drop itself
 // is weapon-drop.sp, the key weapon-pickup.sp). The player who picks it up gets
 // the weapon with the stats it had on the legend (weapon-drop.sp) in place of
-// their own of that slot (boots, shield or backpack included, no other slot,
-// #1348), made active. They keep it until they die, change class or the round ends (on
-// Machine Attacks: the wave); a resupply locker gives their own loadout, so
-// the legend weapon comes back right after. The MvM upgrades of the slot work on
-// it too (titan/mvm-upgrades, #1647). TF2's own dropped copy of the
-// weapon (a death, a feign death, a swap for a weapon on the ground) and of
-// the legend robot's weapon is removed, so there is only ever one. A swap puts
-// the legend weapon itself on the ground, and so does letting go of it
-// (weapon-letgo.sp, #1468).
+// theirs of that slot (boots, shield or backpack included, no other slot,
+// #1348), made active. A player has one per slot, next to robot weapons in the
+// other slots (titan-robotweapons, #1682). They keep it until the round ends (on
+// Machine Attacks: the wave): a death or a resupply gives their own loadout, so
+// the legend weapon comes back right after (same class), and a class change
+// keeps it for when they return, all as with a robot weapon. The MvM upgrades of
+// the slot work on it too (titan/mvm-upgrades, #1647). A swap for a weapon on the
+// ground puts the legend weapon itself there, and so does letting go of it
+// (weapon-letgo.sp, #1468). How one is made is in weapon-give.sp, and what
+// happens to TF2's own copies in weapon-copies.sp.
 // While it is out it has the size it had on the legend: the hands grow with it
 // and go back to the player's own size after (titan/giant-hands, #1422). It
 // keeps its giant sounds too, if TF2 has any (titan/giant-sounds, #1520). A Mythic
@@ -21,22 +22,15 @@
 #include <titan/letgo>
 #include <titan/weapon-powers>
 
-/** TF2's own dropped copy within this range and time of a death or swap goes. */
-#define WEAPONHOLD_COPY_RANGE    250.0
-#define WEAPONHOLD_COPY_SECONDS  1.5
-#define WEAPONHOLD_RECENT_MAX    8
-#define WEAPONHOLD_SOUND         "mvm/mvm_bought_upgrade.wav"
+#define WEAPONHOLD_SOUND "mvm/mvm_bought_upgrade.wav"
 
-/* Who holds which legend weapon (defindex 0 = none); checked by user id, so a reused slot is not a holder. */
-static LegendWeaponItem s_Held[MAXPLAYERS + 1];
+/* Who holds which legend weapon in which slot (TitanFound_At, defindex 0 = none); checked by user id, so a reused client number is not a holder. */
+static LegendWeaponItem s_Held[(MAXPLAYERS + 1) * TITAN_FOUND_SLOTS];
 static int s_iHeldUserId[MAXPLAYERS + 1];
-static int s_iHeldWeapon[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
-
-/* Deaths whose TF2 dropped-weapon copy must go (defindex 0 = any weapon). */
-static float s_fRecentPos[WEAPONHOLD_RECENT_MAX][3];
-static float s_fRecentAt[WEAPONHOLD_RECENT_MAX];
-static int s_iRecentDefindex[WEAPONHOLD_RECENT_MAX];
-static int s_iRecentNext;
+/* The weapon entity (reference) the holder has now. INVALID_ENT_REFERENCE: not given (back) yet. */
+static int s_iHeldWeapon[(MAXPLAYERS + 1) * TITAN_FOUND_SLOTS] = { INVALID_ENT_REFERENCE, ... };
+/* The weapon the hands and sounds are set for (reference). */
+static int s_iCarried[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 
 void WeaponHold_Start()
 {
@@ -55,12 +49,10 @@ void WeaponHold_Reset()
 {
 	for (int client = 0; client <= MaxClients; client++)
 	{
+		WeaponGive_MapEnd(client);
 		WeaponHold_Forget(client);
 	}
-	for (int i = 0; i < WEAPONHOLD_RECENT_MAX; i++)
-	{
-		s_fRecentAt[i] = 0.0;
-	}
+	WeaponCopies_Reset();
 }
 
 void WeaponHold_OnDisconnect(int client)
@@ -68,29 +60,102 @@ void WeaponHold_OnDisconnect(int client)
 	WeaponHold_Forget(client);
 }
 
+/** Every legend weapon of the player is gone (round over, map end, disconnect). */
 static void WeaponHold_Forget(int client)
 {
-	TitanHands_Forget(client);
-	TitanGiantSounds_Forget(client);
-	TitanPowers_Forget(client);
-	s_Held[client].defindex = 0;
+	WeaponGive_Stop(client);
+	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
+	{
+		WeaponHold_ForgetSlot(client, slot);
+	}
 	s_iHeldUserId[client] = 0;
-	s_iHeldWeapon[client] = INVALID_ENT_REFERENCE;
+}
+
+/** The player's legend weapon of `slot` is gone; those of the other slots stay. */
+void WeaponHold_ForgetSlot(int client, int slot)
+{
+	WeaponHold_Uncarry(client);
+	int at = TitanFound_At(client, slot);
+	s_Held[at].defindex = 0;
+	s_iHeldWeapon[at] = INVALID_ENT_REFERENCE;
+}
+
+/** The holder died or TF2 gave them their own loadout: what they hold must be made again (WeaponHold_Schedule). */
+void WeaponHold_ForgetEntities(int client)
+{
+	WeaponHold_Uncarry(client);
+	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
+	{
+		s_iHeldWeapon[TitanFound_At(client, slot)] = INVALID_ENT_REFERENCE;
+	}
+}
+
+/** The player holds a legend weapon for `slot`. */
+bool WeaponHold_Has(int client, int slot)
+{
+	return client > 0 && client <= MaxClients && TitanFound_IsSlot(slot) && s_Held[TitanFound_At(client, slot)].defindex > 0
+		&& IsClientInGame(client) && s_iHeldUserId[client] == GetClientUserId(client);
 }
 
 bool WeaponHold_IsHolder(int client)
 {
-	return client > 0 && client <= MaxClients && s_Held[client].defindex > 0 && IsClientInGame(client)
-		&& s_iHeldUserId[client] == GetClientUserId(client);
+	return WeaponHold_Has(client, 0) || WeaponHold_Has(client, 1) || WeaponHold_Has(client, 2);
+}
+
+/** The player's legend weapon of `slot` is one for the class they play now: it has that slot. */
+bool WeaponHold_Fits(int client, int slot)
+{
+	return WeaponHold_Has(client, slot) && view_as<int>(TF2_GetPlayerClass(client)) == s_Held[TitanFound_At(client, slot)].classType;
+}
+
+/** The entity of the player's legend weapon of `slot`, -1 when it is not among their weapons now. */
+int WeaponHold_Weapon(int client, int slot)
+{
+	int weapon = WeaponHold_Has(client, slot) ? EntRefToEntIndex(s_iHeldWeapon[TitanFound_At(client, slot)]) : INVALID_ENT_REFERENCE;
+	return weapon != INVALID_ENT_REFERENCE && GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity") == client ? weapon : -1;
+}
+
+/** The slots (TitanFound_SlotBit) in which the player has a legend weapon now. */
+int WeaponHold_Slots(int client)
+{
+	int slots = 0;
+	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
+	{
+		if (WeaponHold_Weapon(client, slot) != -1)
+		{
+			slots |= TitanFound_SlotBit(slot);
+		}
+	}
+	return slots;
+}
+
+/** The slot of the legend weapon in the player's hands, -1 when another weapon is out. */
+static int WeaponHold_OutSlot(int client)
+{
+	int active = client > 0 && client <= MaxClients && IsClientInGame(client) && IsPlayerAlive(client)
+		? GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") : -1;
+	for (int slot = 0; active != -1 && slot < TITAN_FOUND_SLOTS; slot++)
+	{
+		if (WeaponHold_Weapon(client, slot) == active)
+		{
+			return slot;
+		}
+	}
+	return -1;
 }
 
 /**
- * The player, who holds no legend weapon now, takes this one (it moves out of
- * `item`): it replaces their own, with the legend's stats, and chat says who
- * took it. False when it could not be made (entity limit): it stays in `item`.
+ * The player, who holds no legend weapon of that slot now, takes this one (it
+ * moves out of `item`): it replaces theirs of that slot, with the legend's
+ * stats, and chat says who took it. Their other weapons stay as they are, ammo
+ * included. False when it could not be made (entity limit): it stays in `item`.
  */
 bool WeaponHold_Take(int client, LegendWeaponItem item)
 {
+	if (s_iHeldUserId[client] != GetClientUserId(client))
+	{
+		WeaponHold_Forget(client); // what is there is of who had this client number before
+	}
 	TitanAmmo ammo;
 	TitanAmmo_Save(client, ammo);
 	LegendWeaponSpec spec;
@@ -99,132 +164,117 @@ bool WeaponHold_Take(int client, LegendWeaponItem item)
 	{
 		return false;
 	}
-	s_Held[client].defindex = 0; // at most one of who had this slot before
-	LegendWeapon_Move(item, s_Held[client]);
+	int at = TitanFound_At(client, spec.slot);
+	LegendWeapon_Move(item, s_Held[at]);
 	s_iHeldUserId[client] = GetClientUserId(client);
-	s_iHeldWeapon[client] = EntIndexToEntRef(weapon);
-	if (s_Held[client].used)
-	{
-		// No free rounds by dropping a weapon and taking it again.
-		ammo.clip[spec.slot] = s_Held[client].clip;
-		TitanAmmo_Limit(client, ammo);
-		s_Held[client].used = false;
-	}
+	s_iHeldWeapon[at] = EntIndexToEntRef(weapon);
+	TitanAmmo_Taken(client, ammo, weapon, spec.slot, s_Held[at].used, s_Held[at].clip);
+	s_Held[at].used = false;
 	Titan_SwitchToSlot(client, spec.slot);
-	TitanHands_Carry(client, weapon, s_Held[client].scale, true);
-	TitanGiantSounds_Carry(client, weapon, s_Held[client].defindex, s_Held[client].scale, true);
+	SDKUnhook(client, SDKHook_WeaponSwitchPost, WeaponHold_OnWeaponSwitch);
+	SDKHook(client, SDKHook_WeaponSwitchPost, WeaponHold_OnWeaponSwitch);
+	WeaponHold_Carry(client, true);
 	WeaponHold_CarryPowers(client, true);
 
 	EmitSoundToAll(WEAPONHOLD_SOUND, client);
 	char name[TITAN_CHAT_NAME_BYTES], painted[TITAN_PAINTED_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name), "\x05");
-	TitanRarity_Paint(s_Held[client].rarity, s_Held[client].title, painted, sizeof(painted));
+	TitanRarity_Paint(s_Held[at].rarity, s_Held[at].title, painted, sizeof(painted));
 	Titan_PrintNamed(0, "\x01%s\x01 picked up %s!", name, painted);
-	PrintHintText(client, "Legend weapon: the very stats it had on the Legend.\nYours until you die, change class or the round ends.");
+	PrintHintText(client, "Legend weapon: the very stats it had on the Legend.\nYours until the round or wave ends.");
 	TitanLetGo_Hint(client);
 	RequestFrame(WeaponNames_Frame, GetClientUserId(client));
 	char tier[8], rarity[16];
-	TitanFound_TierName(s_Held[client].tier, tier, sizeof(tier));
-	TitanRarity_Name(s_Held[client].rarity, rarity, sizeof(rarity));
-	LogMessage("legend weapon taken by \"%L\": item %d, %s, tier %s, rarity %s", client, s_Held[client].defindex, s_Held[client].title,
+	TitanFound_TierName(s_Held[at].tier, tier, sizeof(tier));
+	TitanRarity_Name(s_Held[at].rarity, rarity, sizeof(rarity));
+	LogMessage("legend weapon taken by \"%L\": item %d, %s, tier %s, rarity %s", client, s_Held[at].defindex, s_Held[at].title,
 		tier, rarity);
-	WeaponPickup_Keep(client, s_Held[client], true);
+	TitanFound_LogPair(WeaponHold_Slots(client) | WeaponPickup_RobotSlots(client), spec.slot);
+	WeaponPickup_Keep(client, s_Held[at], true);
 	return true;
 }
 
-/** The weapon as it is made for its class. False when no player can hold it (or tf_econ_data is missing). */
-bool WeaponHold_Spec(const LegendWeaponItem item, LegendWeaponSpec spec)
+/* ----------------------- a giant weapon in the hands ---------------------- */
+
+/** Another weapon in the hands: the size of the hands and the sounds are those of the legend weapon that is out. */
+public void WeaponHold_OnWeaponSwitch(int client, int weapon)
 {
-	TFClassType cls = view_as<TFClassType>(item.classType);
-	if (!g_bEcon || !TF2Econ_GetItemClassName(item.defindex, spec.classname, sizeof(LegendWeaponSpec::classname))
-		|| !TF2Econ_TranslateWeaponEntForClass(spec.classname, sizeof(LegendWeaponSpec::classname), cls)
-		|| !LegendWeapon_IsHoldable(spec.classname))
+	if (WeaponHold_IsHolder(client))
 	{
-		return false;
+		RequestFrame(WeaponHold_CarryFrame, GetClientUserId(client));
 	}
-	spec.slot = Legends_WeaponSlot(item.classType, TF2Econ_GetItemLoadoutSlot(item.defindex, cls));
-	return spec.slot != -1;
 }
 
-/** The very stats the weapon had on the Legend, and the powers its tier gives. */
-static void WeaponHold_OwnStats(int item, const LegendWeaponItem held)
+/** The frame after a switch: not while TF2 still changes the weapon. */
+public void WeaponHold_CarryFrame(any userId)
 {
-	for (int i = 0; i < held.attrCount; i++)
+	int client = GetClientOfUserId(userId);
+	if (WeaponHold_IsHolder(client))
 	{
-		TF2Attrib_SetByDefIndex(item, held.attrs[i], held.values[i]);
+		WeaponHold_Carry(client, false);
 	}
-	TitanPowers_Put(item, held.defindex, held.tier, held.robot);
 }
 
-/** The legend's weapon with its stats in the player's slot; -1 if it could not be made. */
-static int WeaponHold_Give(int client, const LegendWeaponItem held, LegendWeaponSpec spec)
+/** `picked`: just taken, so the server log gets its lines. */
+void WeaponHold_Carry(int client, bool picked)
 {
-	if (!g_bAttrib || !Titan_CanSpawnEntity() || !IsPlayerAlive(client) || !WeaponHold_Spec(held, spec))
+	int slot = WeaponHold_OutSlot(client);
+	int weapon = slot == -1 ? -1 : WeaponHold_Weapon(client, slot);
+	if (weapon == -1 || (!picked && EntRefToEntIndex(s_iCarried[client]) == weapon))
 	{
-		return -1;
+		return;
 	}
-	int item = CreateEntityByName(spec.classname);
-	if (item <= MaxClients || !IsValidEntity(item))
-	{
-		return -1;
-	}
-	char netClass[64];
-	GetEntityNetClass(item, netClass, sizeof(netClass));
-	SetEntData(item, FindSendPropInfo(netClass, "m_iItemDefinitionIndex"), held.defindex);
-	SetEntData(item, FindSendPropInfo(netClass, "m_bInitialized"), 1);
-	SetEntData(item, FindSendPropInfo(netClass, "m_iEntityLevel"), 100);
-	SetEntData(item, FindSendPropInfo(netClass, "m_iEntityQuality"), 5);
-	SetEntProp(item, Prop_Send, "m_bValidatedAttachedEntity", 1);
-	DispatchSpawn(item);
-	WeaponHold_OwnStats(item, held);
+	int at = TitanFound_At(client, slot);
+	s_iCarried[client] = EntIndexToEntRef(weapon);
+	TitanHands_Carry(client, weapon, s_Held[at].scale, picked);
+	TitanGiantSounds_Carry(client, weapon, s_Held[at].defindex, s_Held[at].scale, picked);
+}
 
-	TitanFound_ClearSlot(client, spec.slot);
-	EquipPlayerWeapon(client, item);
-	// TF2 may have put upgrades bought for this item number on it already (a resupply, #1647). Back to its own
-	// stats, so TitanMvm_Carry puts each on once: twice went over TF2's limit, and that part was paid back.
-	TF2Attrib_RemoveAll(item);
-	WeaponHold_OwnStats(item, held);
-	TitanX1000_Boost(client, item);   // #1601
-	TitanMvm_Carry(client, item);     // #1647, on top of all its own stats
-	if (HasEntProp(item, Prop_Send, "m_iPrimaryAmmoType"))
-	{
-		int type = GetEntProp(item, Prop_Send, "m_iPrimaryAmmoType");
-		if (type >= 0)
-		{
-			GivePlayerAmmo(client, 999, type, true);
-		}
-	}
-	return item;
+static void WeaponHold_Uncarry(int client)
+{
+	TitanHands_Forget(client);
+	TitanGiantSounds_Forget(client);
+	TitanPowers_Forget(client);
+	s_iCarried[client] = INVALID_ENT_REFERENCE;
 }
 
 /**
- * The holder's weapon goes into `item`, not onto the ground, and a living
- * player gets their own back (their ammo filled up with `refill`).
+ * Give a living player their own loadout back in place of `weapon` (nothing when
+ * it is not theirs any more), their ammo filled up with `refill`. The legend
+ * weapons of the other slots come back right after, and so do robot weapons.
  */
-void WeaponHold_TakeAway(int client, LegendWeaponItem item, bool refill)
+static void WeaponHold_Restore(int client, int weapon, bool refill)
 {
-	int weapon = EntRefToEntIndex(s_iHeldWeapon[client]);
-	item.defindex = 0;
-	LegendWeapon_Move(s_Held[client], item);
-	WeaponHold_Forget(client);
-	if (IsPlayerAlive(client) && weapon != INVALID_ENT_REFERENCE && GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity") == client)
+	if (IsClientInGame(client) && IsPlayerAlive(client) && weapon > MaxClients
+		&& GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity") == client)
 	{
-		TitanLetGo_Restore(client, weapon, refill);
+		WeaponHold_OwnBack(client, weapon, refill);
 	}
 }
 
-/** The player has their legend weapon in their hands: they can let go of it. */
+/** As WeaponHold_Restore; `weapon` is -1 when it is gone already. */
+void WeaponHold_OwnBack(int client, int weapon, bool refill)
+{
+	if (!refill && TitanFound_HasNative("TitanRobotWeapons_KeepAmmo"))
+	{
+		TitanRobotWeapons_KeepAmmo(client);
+	}
+	TitanLetGo_Restore(client, weapon, refill);
+}
+
+/** The player has a legend weapon in their hands: they can let go of it. */
 bool WeaponHold_IsOut(int client)
 {
-	int weapon = WeaponHold_IsHolder(client) && IsPlayerAlive(client) ? EntRefToEntIndex(s_iHeldWeapon[client]) : INVALID_ENT_REFERENCE;
-	return weapon != INVALID_ENT_REFERENCE && GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") == weapon;
+	return WeaponHold_OutSlot(client) != -1;
 }
 
 /** The legend weapon in the player's hands gives its powers, any other weapon does not. `picked`: just taken. */
 void WeaponHold_CarryPowers(int client, bool picked)
 {
-	TitanPowers_Carry(client, WeaponHold_IsOut(client) ? EntRefToEntIndex(s_iHeldWeapon[client]) : -1,
-		s_Held[client].tier, s_Held[client].robot, s_Held[client].title, picked);
+	int slot = WeaponHold_OutSlot(client);
+	int at = TitanFound_At(client, slot == -1 ? 0 : slot);
+	TitanPowers_Carry(client, slot == -1 ? -1 : WeaponHold_Weapon(client, slot), s_Held[at].tier, s_Held[at].robot,
+		s_Held[at].title, picked);
 }
 
 /** The legend weapon in the player's hands goes into `item` too (WeaponHold_IsOut); false when it is not out. */
@@ -234,7 +284,7 @@ bool WeaponHold_Out(int client, LegendWeaponItem item)
 	{
 		return false;
 	}
-	item = s_Held[client];
+	item = s_Held[TitanFound_At(client, WeaponHold_OutSlot(client))];
 	return true;
 }
 
@@ -245,253 +295,135 @@ bool WeaponHold_Out(int client, LegendWeaponItem item)
  */
 bool WeaponHold_LetGo(int client)
 {
-	int weapon = EntRefToEntIndex(s_iHeldWeapon[client]);
-	if (!WeaponHold_ToGround(client))
+	int slot = WeaponHold_OutSlot(client);
+	int weapon = WeaponHold_Weapon(client, slot);
+	if (!WeaponHold_ToGround(client, slot))
 	{
 		return false;
 	}
-	TitanLetGo_Restore(client, weapon, false);
+	WeaponHold_Restore(client, weapon, false);
 	return true;
 }
 
 /**
- * The player's legend weapon, in their hands or not, goes to the floor under
- * them and they have their own again. True when they hold none now, false when
- * there is no entity room: they keep it.
+ * Another weapon takes `slot`: the player's legend weapon there (kept for
+ * another class too) goes to the floor under them, as it is. Their other slots
+ * stay as they are, so they get nothing back here. True when they hold none
+ * there now, false when there is no entity room: they keep it.
  */
-bool WeaponHold_DropHeld(int client)
+bool WeaponHold_PutDown(int client, int slot)
 {
-	if (!WeaponHold_IsHolder(client))
+	if (!WeaponHold_Has(client, slot))
 	{
 		return true;
 	}
-	int weapon = EntRefToEntIndex(s_iHeldWeapon[client]);
-	if (!WeaponHold_ToGround(client))
+	bool fits = WeaponHold_Fits(client, slot);
+	if (!WeaponHold_ToGround(client, slot))
 	{
 		return false;
 	}
-	if (IsPlayerAlive(client) && weapon != INVALID_ENT_REFERENCE && GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity") == client)
+	if (fits)
 	{
-		TitanLetGo_Restore(client, weapon, false);
+		TitanFound_ClearSlot(client, slot); // it is on the ground now, so not in the hands as well
 	}
 	return true;
 }
 
-/** The legend weapon goes from the player to the floor under them, with the rounds left in it. */
-static bool WeaponHold_ToGround(int client)
+/** The legend weapon of `slot` goes from the player to the floor under them, with the rounds left in it. */
+bool WeaponHold_ToGround(int client, int slot)
 {
-	int weapon = EntRefToEntIndex(s_iHeldWeapon[client]);
-	s_Held[client].used = weapon != INVALID_ENT_REFERENCE;
-	s_Held[client].clip = TitanAmmo_Clip(weapon);
+	int at = TitanFound_At(client, slot);
+	int weapon = EntRefToEntIndex(s_iHeldWeapon[at]);
+	s_Held[at].used = weapon != INVALID_ENT_REFERENCE;
+	s_Held[at].clip = TitanAmmo_Clip(weapon);
 	float origin[3];
 	TitanLetGo_Floor(client, origin);
-	if (!WeaponDrop_LetGo(client, origin, s_Held[client]))
+	if (!WeaponDrop_LetGo(client, origin, s_Held[at]))
 	{
 		return false;
 	}
-	WeaponHold_Forget(client);
+	WeaponHold_ForgetSlot(client, slot);
 	return true;
 }
 
 /** Round or wave over, or the plugin unloads: every holder gets their own weapons back. */
 void WeaponHold_LoseAll()
 {
-	LegendWeaponItem gone;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (WeaponHold_IsHolder(client))
+		if (!WeaponHold_IsHolder(client))
 		{
-			WeaponHold_TakeAway(client, gone, true);
+			continue;
+		}
+		int refs[TITAN_FOUND_SLOTS];
+		for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
+		{
+			refs[slot] = s_iHeldWeapon[TitanFound_At(client, slot)];
+		}
+		// They hold none any more, so nothing gives them again.
+		WeaponHold_Forget(client);
+		for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
+		{
+			WeaponHold_Restore(client, EntRefToEntIndex(refs[slot]), true);
 		}
 	}
 }
 
-/** A holder died (player_death, before the game drops their weapon): it is gone, and so is TF2's copy. */
+/** A holder died (player_death, before the game drops their weapon): TF2's copy goes, ours come back at the next spawn. */
 void WeaponHold_OnDeath(int victim, const float origin[3], bool feign)
 {
 	if (!WeaponHold_IsHolder(victim))
 	{
 		return;
 	}
-	WeaponHold_Remember(origin, s_Held[victim].defindex);
-	if (!feign) // a feign death keeps it
+	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
 	{
-		WeaponHold_Forget(victim);
-	}
-}
-
-/** A resupply gives the player their own loadout: the legend weapon comes back (same class only). */
-public void WeaponHold_OnInventory(Event event, const char[] name, bool dontBroadcast)
-{
-	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (!WeaponHold_IsHolder(client))
-	{
-		return;
-	}
-	if (view_as<int>(TF2_GetPlayerClass(client)) != s_Held[client].classType)
-	{
-		WeaponHold_Forget(client); // a new class: the legend weapon is gone
-		return;
-	}
-	TitanHands_Forget(client);
-	TitanGiantSounds_Forget(client);
-	TitanPowers_Forget(client);
-	CreateTimer(0.2, Timer_WeaponHoldRegive, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
-}
-
-/** titan-mvm refunded the player's upgrades: the weapon again, a new one without them, with no free ammo. */
-public void TitanMvm_OnUpgradesRefunded(int client)
-{
-	if (WeaponHold_IsHolder(client))
-	{
-		CreateTimer(0.2, Timer_WeaponHoldRefunded, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
-	}
-}
-
-public Action Timer_WeaponHoldRefunded(Handle timer, any userId)
-{
-	int client = GetClientOfUserId(userId);
-	if (WeaponHold_IsHolder(client) && IsPlayerAlive(client))
-	{
-		TitanAmmo ammo;
-		TitanAmmo_Save(client, ammo);
-		Timer_WeaponHoldRegive(null, userId);
-		TitanAmmo_Limit(client, ammo);
-	}
-	return Plugin_Stop;
-}
-
-public Action Timer_WeaponHoldRegive(Handle timer, any userId)
-{
-	int client = GetClientOfUserId(userId);
-	if (!WeaponHold_IsHolder(client) || !IsPlayerAlive(client)
-		|| view_as<int>(TF2_GetPlayerClass(client)) != s_Held[client].classType)
-	{
-		return Plugin_Stop;
-	}
-	int active = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
-	LegendWeaponSpec spec;
-	bool known = WeaponHold_Spec(s_Held[client], spec);
-	bool out = known && active != -1 && GetPlayerWeaponSlot(client, spec.slot) == active;
-	int weapon = WeaponHold_Give(client, s_Held[client], spec);
-	if (weapon != -1)
-	{
-		s_iHeldWeapon[client] = EntIndexToEntRef(weapon);
-		if (out)
+		if (WeaponHold_Weapon(victim, slot) != -1)
 		{
-			Titan_SwitchToSlot(client, spec.slot);
-		}
-		WeaponHold_CarryPowers(client, false);
-		TitanHands_Carry(client, weapon, s_Held[client].scale, false);
-		TitanGiantSounds_Carry(client, weapon, s_Held[client].defindex, s_Held[client].scale, false);
-		WeaponPickup_Keep(client, s_Held[client], false);
-	}
-	return Plugin_Stop;
-}
-
-/* -------------------- TF2's dropped copies of the weapon -------------------- */
-
-/** TF2's dropped weapon at `pos` in the next moments goes (defindex 0 = any: the legend robot's). */
-void WeaponHold_Remember(const float pos[3], int defindex)
-{
-	int i = s_iRecentNext;
-	s_iRecentNext = (s_iRecentNext + 1) % WEAPONHOLD_RECENT_MAX;
-	s_fRecentPos[i][0] = pos[0];
-	s_fRecentPos[i][1] = pos[1];
-	s_fRecentPos[i][2] = pos[2];
-	s_fRecentAt[i] = GetGameTime();
-	s_iRecentDefindex[i] = defindex;
-}
-
-void WeaponHold_OnEntityCreated(int entity, const char[] classname)
-{
-	if (StrEqual(classname, "tf_dropped_weapon"))
-	{
-		SDKHook(entity, SDKHook_SpawnPost, WeaponHold_OnDroppedSpawn);
-	}
-}
-
-public void WeaponHold_OnDroppedSpawn(int entity)
-{
-	RequestFrame(WeaponHold_CheckDropped, EntIndexToEntRef(entity));
-}
-
-/** A dropped weapon from a legend's death, or a copy of a legend weapon, goes. */
-public void WeaponHold_CheckDropped(any ref)
-{
-	int entity = EntRefToEntIndex(ref);
-	if (entity == INVALID_ENT_REFERENCE || !HasEntProp(entity, Prop_Send, "m_iItemDefinitionIndex"))
-	{
-		return;
-	}
-	int defindex = GetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex");
-	float pos[3];
-	GetEntPropVector(entity, Prop_Send, "m_vecOrigin", pos);
-	float now = GetGameTime();
-	for (int i = 0; i < WEAPONHOLD_RECENT_MAX; i++)
-	{
-		if (s_fRecentAt[i] > 0.0 && now - s_fRecentAt[i] <= WEAPONHOLD_COPY_SECONDS
-			&& (s_iRecentDefindex[i] == 0 || s_iRecentDefindex[i] == defindex)
-			&& GetVectorDistance(pos, s_fRecentPos[i]) <= WEAPONHOLD_COPY_RANGE)
-		{
-			RemoveEntity(entity);
-			return;
+			WeaponHold_Remember(origin, s_Held[TitanFound_At(victim, slot)].defindex);
 		}
 	}
-	// A holder who swapped the legend weapon for one on the ground: the copy goes, the weapon itself lies there.
-	for (int client = 1; client <= MaxClients; client++)
+	if (!feign) // after a feign death they still have them
 	{
-		if (!WeaponHold_IsHolder(client) || s_Held[client].defindex != defindex)
+		WeaponHold_ForgetEntities(victim);
+	}
+}
+
+/** After a spawn or resupply (weapon-give.sp): the legend weapons are back in their slots (same class only). */
+void WeaponHold_GiveBack(int client)
+{
+	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
+	{
+		if (!WeaponHold_Fits(client, slot) || WeaponHold_Weapon(client, slot) != -1)
 		{
 			continue;
 		}
-		int weapon = EntRefToEntIndex(s_iHeldWeapon[client]);
-		if (weapon != INVALID_ENT_REFERENCE && GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity") == client)
+		int at = TitanFound_At(client, slot);
+		LegendWeaponSpec spec;
+		int weapon = WeaponHold_Give(client, s_Held[at], spec);
+		if (weapon != -1)
 		{
-			continue;
-		}
-		float at[3];
-		GetClientAbsOrigin(client, at);
-		if (GetVectorDistance(pos, at) <= WEAPONHOLD_COPY_RANGE)
-		{
-			RemoveEntity(entity);
-			if (!WeaponHold_ToGround(client))
-			{
-				WeaponHold_Forget(client);
-			}
-			return;
+			s_iHeldWeapon[at] = EntIndexToEntRef(weapon);
+			WeaponPickup_Keep(client, s_Held[at], false);
 		}
 	}
 }
 
-/** Its name in chat, on the screen and in the inventory: "Legend V · Leeroy's Huntsman". */
-void WeaponHold_Title(const Legend legend, LegendWeaponItem item)
+/**
+ * The slot whose legend weapon with this item number the player does not have any
+ * more, -1 for none. One that waits to come back after a death or resupply
+ * is not swapped away.
+ */
+int WeaponHold_SwappedSlot(int client, int defindex)
 {
-	char owner[96], kind[32];
-	LegendWeaponSpec spec;
-	WeaponHold_Spec(item, spec);
-	TitanFound_KindName(spec.classname, kind, sizeof(kind));
-	Legends_Title(legend, owner, sizeof(owner));
-	TitanFound_Title(owner, kind, item.title, sizeof(LegendWeaponItem::title));
-}
-
-/** The stats of `item`: those of the same weapon on `robot`, else the fixed ones (LegendWeapon_Stats). */
-void WeaponHold_FillStats(int robot, LegendWeaponItem item)
-{
-	int count = -1;
-	for (int slot = 0; robot != 0 && slot <= 2 && count < 0; slot++)
+	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
 	{
-		int weapon = GetPlayerWeaponSlot(robot, slot);
-		if (weapon > MaxClients && Titan_GetWeaponIndex(weapon) == item.defindex)
+		int at = TitanFound_At(client, slot);
+		if (WeaponHold_Fits(client, slot) && s_Held[at].defindex == defindex && s_iHeldWeapon[at] != INVALID_ENT_REFERENCE
+			&& IsPlayerAlive(client) && WeaponHold_Weapon(client, slot) == -1)
 		{
-			count = TitanFound_ReadStats(weapon, item.attrs, item.values, TITAN_FOUND_ATTRS_MAX - 2);
+			return slot;
 		}
 	}
-	LegendWeaponSpec spec;
-	if (count < 0 && WeaponHold_Spec(item, spec))
-	{
-		count = LegendWeapon_Stats(item.power == LegendPower_ArrowVolley, StrEqual(spec.classname, "tf_weapon_medigun"),
-			item.attrs, item.values, TITAN_FOUND_ATTRS_MAX - 2);
-	}
-	item.attrCount = TitanFound_AddLook(item.attrs, item.values, count < 0 ? 0 : count, TITAN_FOUND_ATTRS_MAX, 1); // team shine
+	return -1;
 }

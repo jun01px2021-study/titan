@@ -91,7 +91,7 @@ describe("x1000 stats for a picked-up weapon (#1601)", () => {
 	test("both plugins ask for it after the weapon has its stats, before its ammo", () => {
 		for (const [file, weapon] of [
 			["titan-robotweapons/equip.sp", "weapon"],
-			["titan-legends/weapon-hold.sp", "item"],
+			["titan-legends/weapon-give.sp", "item"],
 		]) {
 			const text = read(`${SCRIPTING}/${file}`);
 			const at = text.indexOf(`TitanX1000_Boost(client, ${weapon});`);

@@ -10,10 +10,10 @@
 #include <titan/giant-sounds>
 #include <titan/weapon-powers>
 
-/** RobotWeapons_Which: the robot weapon they took. 0 to 2 are the loadout weapon of that slot. */
+/** RobotWeapons_Which: from here on the robot weapon they took, + its slot. 0 to 2 are the loadout weapon of that slot. */
 #define ROBOTWEAPON_HELD 3
-/** How many custom weapons a player can have at once: the one they took and one per loadout slot. */
-#define ROBOTWEAPON_WHICH 4
+/** The custom weapons of a player: one they took and one of their loadout per slot. */
+#define ROBOTWEAPON_WHICH (ROBOTWEAPON_HELD + TITAN_FOUND_SLOTS)
 
 /* The giant weapon the hands and sounds are set for (reference). */
 static int s_iCarried[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
@@ -59,16 +59,19 @@ int RobotWeapons_Equip(int client, const RobotWeaponItem item)
 	return weapon;
 }
 
-/** Which custom weapon of the player this entity is: ROBOTWEAPON_HELD, a loadout slot (0 to 2) or -1 for none. */
+/** Which custom weapon of the player this entity is: ROBOTWEAPON_HELD + slot, a loadout slot (0 to 2) or -1 for none. */
 int RobotWeapons_Which(int client, int weapon)
 {
 	if (weapon <= MaxClients || !RobotWeapons_IsHuman(client))
 	{
 		return -1;
 	}
-	if (Hold_Has(client) && EntRefToEntIndex(g_iHeldWeapon[client]) == weapon)
+	for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
 	{
-		return ROBOTWEAPON_HELD;
+		if (Hold_Weapon(client, slot) == weapon)
+		{
+			return ROBOTWEAPON_HELD + slot;
+		}
 	}
 	return Loadout_SlotOf(client, weapon);
 }
@@ -83,15 +86,14 @@ int RobotWeapons_Out(int client)
 /** The player's custom weapon `which`: its entity (-1 when they have none there) and what it is. */
 int RobotWeapons_Get(int client, int which, RobotWeaponItem item)
 {
-	int weapon = which == ROBOTWEAPON_HELD
-		? (Hold_Has(client) ? EntRefToEntIndex(g_iHeldWeapon[client]) : -1) : Loadout_Weapon(client, which);
+	int weapon = which >= ROBOTWEAPON_HELD ? Hold_Weapon(client, which - ROBOTWEAPON_HELD) : Loadout_Weapon(client, which);
 	if (weapon <= MaxClients)
 	{
 		return -1;
 	}
-	if (which == ROBOTWEAPON_HELD)
+	if (which >= ROBOTWEAPON_HELD)
 	{
-		item = g_Held[client];
+		item = g_Held[TitanFound_At(client, which - ROBOTWEAPON_HELD)];
 	}
 	else
 	{

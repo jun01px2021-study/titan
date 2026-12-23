@@ -463,27 +463,29 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   | Kill on any legend | | | `skull_tf`, crit frame, giant mark |
 
   To see it: `sm_spawnlegend <numeral> test`, then let the legend kill you and kill it.
-- Signature weapon (#863, `titan-legends/weapon-drop.sp`, `weapon-hold.sp`, pure logic in
-  `weapon-pure.sp`): when the legend robot dies it drops its signature weapon where it fell,
-  the first weapon of its loadout a player can hold (no shield, builder, sapper or PDA); The
-  Larper drops the launcher it fought with. The stock world model turns and glows in
-  the color of its rarity (#1656: Legendary, or Mythic or Exotic by its tier), with a marker
-  and a chat line; its name has that color in chat, and on the screen when its holder
-  switches to it (#1661, `weapon-names.sp`). The first human of the legend's class (either team) who presses
-  TF2's pickup key at it (#1348, `weapon-pickup.sp`) gets it in place of their own, active,
-  with the exact stats it had on the legend (`stats.sp`) and a killstreak sheen, and once in
-  their titan inventory (`items.weapon.keep`). They keep it until they die, change class or
-  the round or wave ends; a resupply gives it back. TF2's own dropped copies are removed, so
-  the stats never pass on. A drop nobody takes vanishes after 60 s. It keeps the size it had
-  on the legend (#1422, `include/titan/giant-hands.inc`): on the ground, and while it is out
-  the holder's hands grow with it (`m_flHandScale`, looks only) and then go back to their
-  own size. First person stays normal: TF2 sends no size for view models. It keeps the
-  sounds it had on the legend too (#1520, `include/titan/giant-sounds.inc`, shared with
-  `titan-robotweapons`): TF2 has giant sounds for the stock minigun and the stock rocket
-  launcher and picks them by the weapon's team number, so a held one shows number 4. The
-  minigun loop is TF2's own and ends as on any minigun. Root-only
-  `sm_legendweapon <legend number 1-7> <player>` makes the same drop in front of a player for
-  a test (no fight, kill or reward).
+- Signature weapon (#863, `titan-legends/weapon-drop.sp`, `weapon-hold.sp`, `weapon-give.sp`,
+  `weapon-copies.sp`, pure logic in `weapon-pure.sp`): when the legend robot dies it drops its
+  signature weapon where it fell, the first weapon of its loadout a player can hold (no shield,
+  builder, sapper or PDA); The Larper drops the launcher it fought with. The stock world model turns
+  and glows in the color of its rarity (#1656: Legendary, or Mythic or Exotic by its tier), with a
+  marker and a chat line; its name has that color in chat, and on the screen when its holder
+  switches to it (#1661, `weapon-names.sp`). The first human of the legend's class (either team) who
+  presses TF2's pickup key at it (#1348, `weapon-pickup.sp`) gets it in place of theirs, active,
+  with the exact stats it had on the legend (`stats.sp`) and a killstreak sheen, and once in their
+  titan inventory (`items.weapon.keep`). A player has one found weapon per slot, a legend's or a
+  robot's (`titan-robotweapons`, #1682): taking another for that slot puts the one they had on the
+  ground, and the other slots stay as they are. They keep it until the round or wave ends: a death
+  or a resupply gives it back, and a class change keeps it for when they return, as with a robot
+  weapon. TF2's own dropped copies are removed, so the stats never pass on. A drop nobody takes
+  vanishes after 60 s. It keeps the size it had on the legend (#1422,
+  `include/titan/giant-hands.inc`): on the ground, and while it is out the holder's hands grow with
+  it (`m_flHandScale`, looks only) and then go back to their own size. First person stays normal:
+  TF2 sends no size for view models. It keeps the sounds it had on the legend too (#1520,
+  `include/titan/giant-sounds.inc`, shared with `titan-robotweapons`): TF2 has giant sounds for the
+  stock minigun and the stock rocket launcher and picks them by the weapon's team number, so a held
+  one shows number 4. The minigun loop is TF2's own and ends as on any minigun. Root-only
+  `sm_legendweapon <legend number 1-7> <player>` makes the same drop in front of a player for a test
+  (no fight, kill or reward).
 - Robot loot (#863, `titan-legends/robot-loot.sp`): right after `legend.killed` the plugin
   sends `legend.loot` with each human's scored damage on that robot (the HUD's "Your
   damage", capped at the robot health) and `life` `<unix time>-<bot user id>`, and prints

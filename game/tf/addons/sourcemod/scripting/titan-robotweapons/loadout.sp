@@ -259,7 +259,7 @@ static bool Loadout_IsTooStrong(const RobotWeaponItem item)
  */
 static bool Loadout_Pick(int client, int slot, RobotWeaponItem item)
 {
-	if (!Loadout_Active() || Pvp_Off() != PvpOff_None || (Hold_FitsClass(client) && g_Held[client].slot == slot))
+	if (!Loadout_Active() || Pvp_Off() != PvpOff_None || Hold_Fits(client, slot))
 	{
 		return false;
 	}
@@ -312,7 +312,7 @@ bool Loadout_DropOld(int client, bool refill)
 		int weapon = EntRefToEntIndex(s_iOldRef[i]);
 		s_iOldRef[i] = INVALID_ENT_REFERENCE;
 		if (weapon != INVALID_ENT_REFERENCE && GetPlayerWeaponSlot(client, slot) == weapon && !Loadout_Pick(client, slot, item)
-			&& !(Hold_FitsClass(client) && g_Held[client].slot == slot))
+			&& !Hold_Fits(client, slot))
 		{
 			Hold_Restore(client, weapon, refill);
 			return true;

@@ -1,8 +1,8 @@
 // Weapons found in the fight (titantf/titan#1348): the pure rules
 // titan-robotweapons and titan-legends share. When a weapon on the ground is in
-// reach of the pickup key, which boots, shields and backpacks take up a weapon's
-// place, which of its attributes are stats, its tier (#1656), and what a found
-// weapon is called. No game state here; tests in
+// reach of the pickup key, one weapon per slot (#1682), which boots, shields and
+// backpacks take up a weapon's place, which of its attributes are stats, its tier
+// (#1656), and what a found weapon is called. No game state here; tests in
 // tests/test-titan-robotweapons.sp.
 #if defined _titan_found_weapon_rules_included
  #endinput
@@ -68,6 +68,36 @@ enum struct TitanWeaponRobot
 
 /** Most of a title that is the name of who dropped the weapon (bytes). */
 #define TITAN_FOUND_OWNER      60
+
+/** The slots a found weapon can take: primary, secondary, melee. A player has at most one in each (#1682). */
+#define TITAN_FOUND_SLOTS      3
+#define TITAN_FOUND_PRIMARY    0
+#define TITAN_FOUND_MELEE      2
+
+/** `slot` is one a found weapon can take. */
+stock bool TitanFound_IsSlot(int slot)
+{
+	return slot >= 0 && slot < TITAN_FOUND_SLOTS;
+}
+
+/** The place of the player's found weapon of `slot` in a list of (MAXPLAYERS + 1) * TITAN_FOUND_SLOTS. */
+stock int TitanFound_At(int client, int slot)
+{
+	return client * TITAN_FOUND_SLOTS + slot;
+}
+
+/** `slot` as one bit, for a set of slots. */
+stock int TitanFound_SlotBit(int slot)
+{
+	return TitanFound_IsSlot(slot) ? 1 << slot : 0;
+}
+
+/** With the weapon of slot `taken` the player has a found primary and a found melee; `slots` is every slot with one. */
+stock bool TitanFound_IsPair(int slots, int taken)
+{
+	int pair = TitanFound_SlotBit(TITAN_FOUND_PRIMARY) | TitanFound_SlotBit(TITAN_FOUND_MELEE);
+	return (slots & pair) == pair && (TitanFound_SlotBit(taken) & pair) != 0;
+}
 
 /**
  * How well a weapon is in reach of the pickup key: the highest is the one the

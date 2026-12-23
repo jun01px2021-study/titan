@@ -1,5 +1,5 @@
 // Tests of the legend signature weapon's pure logic (titan-legends/weapon-pure.sp):
-// which weapons drop, the stats of a test one, who may pick it up. Run by
+// which weapons drop, the stats of a test one, who may pick it up, one per slot. Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -25,6 +25,7 @@ public void OnPluginStart()
 	Tests_Run("LegendWeapon_Stats", Test_Stats);
 	Tests_Run("LegendWeapon_CanPick", Test_CanPick);
 	Tests_Run("LegendWeapon_Move", Test_Move);
+	Tests_Run("one legend weapon per slot", Test_OnePerSlot);
 	Tests_Run("LegendWeapon_ClassName", Test_ClassName);
 	Tests_End();
 }
@@ -120,6 +121,26 @@ void Test_Move()
 	ground.defindex = 18;
 	AssertFalse("never onto one that is there", LegendWeapon_Move(other, ground));
 	AssertEq("the one there is untouched", ground.defindex, 18);
+}
+
+/** Another weapon for a slot replaces only the one of that slot (#1682). */
+void Test_OnePerSlot()
+{
+	LegendWeaponItem held[2 * TITAN_FOUND_SLOTS], melee, other, ground;
+	held[TitanFound_At(1, 0)].defindex = 205;
+	held[TitanFound_At(1, 0)].used = true;
+	held[TitanFound_At(1, 0)].clip = 2;
+	melee.defindex = 6;
+	other.defindex = 447;
+	AssertTrue("a melee fits next to the primary", LegendWeapon_Move(melee, held[TitanFound_At(1, 2)]));
+	AssertFalse("a second melee does not", LegendWeapon_Move(other, held[TitanFound_At(1, 2)]));
+	AssertTrue("the first one goes to the ground", LegendWeapon_Move(held[TitanFound_At(1, 2)], ground));
+	AssertTrue("then it does", LegendWeapon_Move(other, held[TitanFound_At(1, 2)]));
+	AssertEq("the primary stayed", held[TitanFound_At(1, 0)].defindex, 205);
+	AssertEq("with its rounds", held[TitanFound_At(1, 0)].clip, 2);
+	AssertEq("the new melee is in its slot", held[TitanFound_At(1, 2)].defindex, 447);
+	AssertEq("the old one is on the ground", ground.defindex, 6);
+	AssertEq("the secondary is still free", held[TitanFound_At(1, 1)].defindex, 0);
 }
 
 void Test_ClassName()

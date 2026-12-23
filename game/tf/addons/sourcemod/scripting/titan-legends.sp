@@ -57,7 +57,8 @@
 //
 // Modules (titan-legends/*.sp): pure, pure-scale, globals, poll, spawn,
 // spawn-items, fight, fight-log, fight-rules, larper, powers, signature, signature-skills, weapon-pure,
-// weapon-hold, weapon-drop, weapon-pickup, weapon-letgo, weapon-names, robot-loot, target-pure, target, scale,
+// weapon-hold, weapon-give, weapon-copies, weapon-drop, weapon-pickup, weapon-letgo, weapon-names,
+// robot-loot, target-pure, target, scale,
 // neutral-place, neutral-bots, neutral, neutral-fight, guest, guest-move, neutral-log, admin, egg-pure, egg,
 // stats, spawn-options, bossbar, killfeed, unstick, mvm-boss, escort, raids.
 #pragma semicolon 1
@@ -117,6 +118,8 @@
 #include "titan-legends/signature-skills.sp"
 #include "titan-legends/weapon-pure.sp"
 #include "titan-legends/weapon-hold.sp"
+#include "titan-legends/weapon-give.sp"
+#include "titan-legends/weapon-copies.sp"
 #include "titan-legends/weapon-drop.sp"
 #include "titan-legends/weapon-pickup.sp"
 #include "titan-legends/weapon-letgo.sp"

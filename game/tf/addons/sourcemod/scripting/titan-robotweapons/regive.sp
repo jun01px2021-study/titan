@@ -1,16 +1,15 @@
 // titan-robotweapons: a spawn or a resupply gives the player their own TF2
-// loadout, so their custom weapons come back just after it: the robot weapon
+// loadout, so their custom weapons come back just after it: the robot weapons
 // they hold (hold.sp, same class only), then their Titan loadout (loadout.sp,
 // #1349). One timer per player, before titan-legends' own (0.2 s), so a Legend's
-// weapon in the hands wins its slot. Getting your own weapon back for one you
-// let go of (#1468) fills no ammo, and neither does what follows here.
+// weapon wins its slot. Getting your own weapon back for one you let go of
+// (#1468) fills no ammo: the weapons that follow here have the rounds they had
+// before (TitanAmmo_Given, #1682).
 
 #define ROBOTWEAPON_REGIVE_DELAY 0.15
 
 static Handle s_hRegive[MAXPLAYERS + 1];
-/* The loadout TF2 gives the player right now must not fill their ammo. */
-static bool s_bNoRefill[MAXPLAYERS + 1];
-/* The same for the timer that waits. */
+/* The timer that waits must not fill the player's ammo. */
 static bool s_bLimit[MAXPLAYERS + 1];
 
 void Regive_Start()
@@ -30,13 +29,7 @@ void Regive_Reset()
 void Regive_Forget(int client)
 {
 	delete s_hRegive[client];
-	s_bNoRefill[client] = false;
-}
-
-/** Around TitanLetGo_Restore: does it fill the player's ammo? */
-void Regive_SetNoRefill(int client, bool on)
-{
-	s_bNoRefill[client] = on;
+	TitanAmmo_ForgetKept(client);
 }
 
 public void Regive_OnInventory(Event event, const char[] name, bool dontBroadcast)
@@ -44,7 +37,7 @@ public void Regive_OnInventory(Event event, const char[] name, bool dontBroadcas
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (RobotWeapons_IsHuman(client))
 	{
-		Regive_Schedule(client, true, s_bNoRefill[client]);
+		Regive_Schedule(client, true, TitanAmmo_IsKept(client));
 		Loadout_TellRefused(client);
 	}
 }
@@ -52,7 +45,7 @@ public void Regive_OnInventory(Event event, const char[] name, bool dontBroadcas
 /** titan-mvm refunded the player's upgrades: their custom weapons again, new ones without them. No free ammo. */
 public void TitanMvm_OnUpgradesRefunded(int client)
 {
-	if (RobotWeapons_IsHuman(client) && (Hold_Has(client) || Loadout_HasGiven(client)))
+	if (RobotWeapons_IsHuman(client) && (Hold_HasAny(client) || Loadout_HasGiven(client)))
 	{
 		Regive_Schedule(client, false, true);
 	}
@@ -63,14 +56,16 @@ void Regive_Schedule(int client, bool own, bool limit)
 {
 	bool old = Loadout_OnInventory(client, own);
 	Carry_Forget(client);
-	g_iHeldWeapon[client] = INVALID_ENT_REFERENCE;
+	Hold_ForgetEntities(client);
 	Hold_Panel(client);
 	delete s_hRegive[client];
-	if (old || Hold_FitsClass(client) || Loadout_HasPicks(client))
+	if (!old && !Hold_FitsAny(client) && !Loadout_HasPicks(client))
 	{
-		s_bLimit[client] = limit;
-		s_hRegive[client] = CreateTimer(ROBOTWEAPON_REGIVE_DELAY, Timer_Regive, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+		TitanAmmo_ForgetKept(client);
+		return;
 	}
+	s_bLimit[client] = limit;
+	s_hRegive[client] = CreateTimer(ROBOTWEAPON_REGIVE_DELAY, Timer_Regive, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 }
 
 public Action Timer_Regive(Handle timer, any userId)
@@ -83,6 +78,7 @@ public Action Timer_Regive(Handle timer, any userId)
 	s_hRegive[client] = null;
 	if (!RobotWeapons_IsHuman(client) || !IsPlayerAlive(client))
 	{
+		TitanAmmo_ForgetKept(client);
 		return Plugin_Stop;
 	}
 	bool limit = s_bLimit[client];
@@ -105,11 +101,12 @@ public Action Timer_Regive(Handle timer, any userId)
 	given = Loadout_Give(client) || given;
 	if (!given)
 	{
+		TitanAmmo_ForgetKept(client);
 		return Plugin_Stop;
 	}
 	if (limit)
 	{
-		TitanAmmo_Limit(client, ammo);
+		TitanAmmo_Given(client, ammo);
 	}
 	if (out != -1 && GetPlayerWeaponSlot(client, out) != active)
 	{
