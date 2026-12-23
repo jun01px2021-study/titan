@@ -24,6 +24,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { ownTradeUrl } from "../../testing/trade-url";
 import { adminListOrders } from "./admin-lists";
 import { botAuth, mongoNonceStore, type NonceStore } from "./auth";
 import {
@@ -122,6 +123,7 @@ async function makeUser(fields: Record<string, unknown> = {}) {
 	await ProfileModel.create({
 		name: `payer${steamSeq}`,
 		steamId: String(steamSeq),
+		tradeUrl: ownTradeUrl(String(steamSeq)),
 		userId,
 		...fields,
 	});

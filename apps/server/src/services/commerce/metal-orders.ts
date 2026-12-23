@@ -32,6 +32,7 @@ import { CommerceError, isDuplicateKey } from "./errors";
 import { type ExchangeOrderLean, orderDate, orderOnce } from "./exchange";
 import { alertExchangeOrder } from "./exchange-alert";
 import { sortBy } from "./sort";
+import { assertTradeUrl } from "./trade-url";
 import type { ObjectId } from "./types";
 import { type CommerceProfile, getProfileByUserId, notify } from "./users";
 
@@ -159,6 +160,7 @@ export function createMetalOrder(
 				throw waiting();
 			}
 			const profile = await getProfileByUserId(userId);
+			assertTradeUrl(profile);
 			try {
 				const order = await ExchangeOrderModel.create({
 					amount,

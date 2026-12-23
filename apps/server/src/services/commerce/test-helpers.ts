@@ -15,6 +15,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { ownTradeUrl } from "../../testing/trade-url";
 
 const { ObjectId } = mongoose.Types;
 export type Oid = mongoose.Types.ObjectId;
@@ -58,7 +59,7 @@ export async function makeUser(
 		gems: balances.gems ?? 0,
 		name: `user${steamSeq}`,
 		steamId: String(steamSeq),
-		tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=1&token=x",
+		tradeUrl: ownTradeUrl(String(steamSeq)),
 		userId,
 		...extra,
 	});

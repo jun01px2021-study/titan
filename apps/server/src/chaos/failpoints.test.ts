@@ -17,6 +17,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { MongoClient } from "mongodb";
 
 import { testDatabaseName } from "../testing/db";
+import { ownTradeUrl } from "../testing/trade-url";
 
 const BASE =
 	process.env.CHAOS_DATABASE_URL ?? "mongodb://127.0.0.1:27017/?replicaSet=rs0";
@@ -175,7 +176,7 @@ describe.skipIf(!ctx)("chaos: fault injection", () => {
 			credits: balances.credits ?? 0,
 			name: `chaos-${seq}`,
 			steamId,
-			tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=1&token=x",
+			tradeUrl: ownTradeUrl(steamId),
 			userId: user.id,
 		});
 		const session = await authCtx.internalAdapter.createSession(user.id);

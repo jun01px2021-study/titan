@@ -14,6 +14,7 @@ import {
 	serializeOrder,
 } from "./exchange";
 import { alertExchangeOrder } from "./exchange-alert";
+import { assertTradeUrl } from "./trade-url";
 import type { ClientSession, ObjectId } from "./types";
 import { getProfileByUserId } from "./users";
 
@@ -30,13 +31,7 @@ export async function createTf2Order(
 ) {
 	assertAmount(quantity);
 	const profile = await getProfileByUserId(userId);
-	if (!profile.tradeUrl) {
-		throw new CommerceError(
-			400,
-			"TRADE_URL_REQUIRED",
-			"Set your Steam trade offer URL in settings first"
-		);
-	}
+	assertTradeUrl(profile);
 	const stock = await StockModel.findOne({ type: kind }).lean<{
 		priceCents: number;
 		quantity: number;

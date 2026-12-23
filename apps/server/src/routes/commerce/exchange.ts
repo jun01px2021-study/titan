@@ -227,6 +227,7 @@ export const exchangeRoutes = new Hono<AppEnv>()
 	.post(
 		"/exchange/tf2",
 		describe({
+			errors: [{ code: "TRADE_URL_REQUIRED", status: 400 }],
 			response: checkoutResponseSchema.extend({ order: z.unknown() }),
 			summary: "Order TF2 keys / refined and get a card checkout URL",
 			tags: ["commerce"],

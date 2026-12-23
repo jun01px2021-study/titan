@@ -398,6 +398,13 @@ test("Titan+ keys: create a key payment order and cancel it", async ({
 			`/api/tradebot/orders/${current.body.order.id}/cancel`
 		);
 	}
+	// Orders paid by Steam trade need the player's own trade URL (#1738).
+	const { steamId } = (await me(api)).profile;
+	const partner = BigInt(steamId) - 76_561_197_960_265_728n;
+	const saved = await api.send("PATCH", "/api/core/settings/privacy", {
+		tradeUrl: `https://steamcommunity.com/tradeoffer/new/?partner=${partner}&token=e2eDemo1`,
+	});
+	expect(saved.status).toBe(200);
 	await page.goto("/plus");
 	await page.getByRole("tab", { name: "Keys" }).click();
 	await expect(page.getByText("Pay with TF2 keys")).toBeVisible();

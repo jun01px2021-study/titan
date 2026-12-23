@@ -12,6 +12,7 @@ import {
 import { isSteamId64 } from "@hype/db/lib/steamid";
 
 import { isDuplicateKey } from "../commerce/errors";
+import { assertTradeUrl } from "../commerce/trade-url";
 import { getProfileByUserId } from "../commerce/users";
 import { botStatus } from "./bot-status";
 import { generateOrderCode } from "./code";
@@ -214,6 +215,7 @@ export async function createOrder(
 			{ details: { orderId: String(open._id) } }
 		);
 	}
+	assertTradeUrl(profile);
 	// Steam would hold the trade: refuse with the days (the bot checks again on every offer).
 	const hold = await tradeHoldFor(userId, config);
 	assertNoTradeHold(hold);

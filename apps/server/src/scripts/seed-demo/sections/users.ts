@@ -179,7 +179,8 @@ export async function seedUsers(s: Seeder): Promise<void> {
 		if (person.role !== "user" || Number(person.key.slice(1)) % 3 === 2) {
 			const accountId = BigInt(u.steamId) - 76_561_197_960_265_728n;
 			await s.attempt(u, "PATCH", "/core/settings/privacy", {
-				tradeUrl: `https://steamcommunity.com/tradeoffer/new/?partner=${accountId}&token=Demo${person.key}`,
+				// A Steam token has eight characters.
+				tradeUrl: `https://steamcommunity.com/tradeoffer/new/?partner=${accountId}&token=Demo${person.key.padEnd(4, "_")}`,
 			});
 		}
 	}

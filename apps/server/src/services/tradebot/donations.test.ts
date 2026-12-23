@@ -18,6 +18,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { ownTradeUrl } from "../../testing/trade-url";
 import { claimOrder, recordDecline } from "./bot-orders";
 import { type TradebotConfig, tradebotConfigFromEnv } from "./config";
 import {
@@ -56,7 +57,12 @@ const items = (
 async function makeUser() {
 	const userId = new mongoose.Types.ObjectId();
 	const steamId = nextSteamId();
-	await ProfileModel.create({ name: `donor${steamId}`, steamId, userId });
+	await ProfileModel.create({
+		name: `donor${steamId}`,
+		steamId,
+		tradeUrl: ownTradeUrl(steamId),
+		userId,
+	});
 	return { steamId, userId };
 }
 

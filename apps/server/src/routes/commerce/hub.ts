@@ -314,6 +314,7 @@ export const hubRoutes = new Hono<AppEnv>()
 		"/exchange/metal",
 		describe({
 			errors: [
+				{ code: "TRADE_URL_REQUIRED", status: 400 },
 				{ code: "METAL_ORDER_WAITING", status: 409 },
 				{ code: "INVALID_PACKAGE", status: 400 },
 			],

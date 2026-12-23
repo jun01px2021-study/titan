@@ -20880,8 +20880,8 @@
 					},
 					"400": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`INVALID_PACKAGE`",
-						"x-error-codes": ["INVALID_PACKAGE"]
+						"description": "`TRADE_URL_REQUIRED`; `INVALID_PACKAGE`",
+						"x-error-codes": ["TRADE_URL_REQUIRED","INVALID_PACKAGE"]
 					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
@@ -21096,6 +21096,11 @@
 				"operationId": "post_api_commerce_exchange_tf2",
 				"responses": {
 					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"url":{"type":"string","format":"uri"},"order":{}},"required":["url","order"],"additionalProperties":false}}},"description":"Success"},
+					"400": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`TRADE_URL_REQUIRED`",
+						"x-error-codes": ["TRADE_URL_REQUIRED"]
+					},
 					"default": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "Error (`{ error: { code, message, details? } }`)"
@@ -96991,6 +96996,11 @@
 				"operationId": "post_api_tradebot_orders",
 				"responses": {
 					"201": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"400": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`TRADE_URL_REQUIRED`",
+						"x-error-codes": ["TRADE_URL_REQUIRED"]
+					},
 					"default": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "Error (`{ error: { code, message, details? } }`)"

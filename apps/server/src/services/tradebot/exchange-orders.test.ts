@@ -19,6 +19,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { FOREIGN_TRADE_URL, ownTradeUrl } from "../../testing/trade-url";
 import { claimOrder, matchOrder } from "./bot-orders";
 import { type TradebotConfig, tradebotConfigFromEnv } from "./config";
 import { type FulfilInput, fulfilOrder } from "./fulfil";
@@ -46,7 +47,12 @@ async function makeUser() {
 	const steamId = String(
 		76_561_198_200_000_000n + (BigInt(nextId()) % 1_000_000n)
 	);
-	await ProfileModel.create({ name: `trader${steamId}`, steamId, userId });
+	await ProfileModel.create({
+		name: `trader${steamId}`,
+		steamId,
+		tradeUrl: ownTradeUrl(steamId),
+		userId,
+	});
 	return { steamId, userId };
 }
 
@@ -167,6 +173,36 @@ describe("what an order pays", () => {
 				config
 			)
 		).rejects.toMatchObject({ code: "IDEMPOTENCY_KEY_REUSED" });
+	});
+
+	test("without the player's own trade URL nothing new is ordered", async () => {
+		const { userId } = await makeUser();
+		const request = { amount: 5, give: "refined", want: "gems" } as const;
+		const idempotencyKey = "exchange-no-link";
+		const save = (tradeUrl: string) =>
+			ProfileModel.updateOne({ userId }, { $set: { tradeUrl } });
+		const order = (input: Request) => createOrder(userId, input, config);
+
+		await save("");
+		await expect(order(request)).rejects.toMatchObject({
+			code: "TRADE_URL_REQUIRED",
+			status: 400,
+		});
+		await save(FOREIGN_TRADE_URL);
+		await expect(order({ months: 1 })).rejects.toMatchObject({
+			code: "TRADE_URL_REQUIRED",
+		});
+		expect(await KeyPaymentOrderModel.countDocuments({ userId })).toBe(0);
+
+		// An order that already exists is still answered after the URL is gone.
+		const profile = await ProfileModel.findOne({ userId }).lean();
+		await save(ownTradeUrl(profile?.steamId ?? ""));
+		const first = await order({ ...request, idempotencyKey });
+		await save("");
+		expect(await order({ ...request, idempotencyKey })).toEqual({
+			created: false,
+			order: first.order,
+		});
 	});
 });
 

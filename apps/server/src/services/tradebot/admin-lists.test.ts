@@ -13,6 +13,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { ownTradeUrl } from "../../testing/trade-url";
 import { adminListOrders, adminListPayments } from "./admin-lists";
 import type { TradebotConfig } from "./config";
 import { createOrder } from "./orders";
@@ -73,8 +74,18 @@ beforeAll(async () => {
 		[KeyPaymentModel, KeyPaymentOrderModel, ProfileModel].map((m) => m.init())
 	);
 	await ProfileModel.create([
-		{ name: "Keyholder", steamId: PAYER, userId: payerId },
-		{ name: "Somebody", steamId: OTHER, userId: otherId },
+		{
+			name: "Keyholder",
+			steamId: PAYER,
+			tradeUrl: ownTradeUrl(PAYER),
+			userId: payerId,
+		},
+		{
+			name: "Somebody",
+			steamId: OTHER,
+			tradeUrl: ownTradeUrl(OTHER),
+			userId: otherId,
+		},
 	]);
 	await KeyPaymentModel.collection.insertMany([
 		payment("8100000001", 30, { source: "bot" }),

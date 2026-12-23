@@ -38,6 +38,7 @@ import {
 } from "./item-order";
 import { orderWordsFilter } from "./order-search";
 import { sortBy } from "./sort";
+import { assertTradeUrl, hasOwnTradeUrl } from "./trade-url";
 import type { ObjectId } from "./types";
 import { getProfileByUserId } from "./users";
 import { assertMayWithdraw, readSteamBans } from "./withdrawal-rules";
@@ -282,13 +283,7 @@ export function withdrawGems(
 			const steamBans = await readSteamBans(userId);
 			const placed = await withTransaction(async (session) => {
 				const profile = await getProfileByUserId(userId, session);
-				if (!profile.tradeUrl) {
-					throw new CommerceError(
-						400,
-						"TRADE_URL_REQUIRED",
-						"Set your Steam trade offer URL in settings first"
-					);
-				}
+				assertTradeUrl(profile);
 				await assertMayWithdraw({ refined, userId }, steamBans, session);
 				const stock = await StockModel.findOneAndUpdate(
 					{ quantity: { $gte: refined }, type: "refined" },
@@ -358,7 +353,7 @@ export async function exchangeOverview(userId: Id) {
 		ExchangeOrderModel.countDocuments({ status: "pending" }),
 	]);
 	return {
-		hasTradeUrl: Boolean(profile.tradeUrl),
+		hasTradeUrl: hasOwnTradeUrl(profile),
 		lastActivity: stats[0]?.last ? stats[0].last.toISOString() : null,
 		pendingQueue: queue,
 		recent: recent.map(serializeOrder),

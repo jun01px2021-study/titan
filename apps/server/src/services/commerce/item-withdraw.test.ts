@@ -19,6 +19,7 @@ import {
 	WithdrawalSettingsModel,
 } from "@hype/db";
 
+import { FOREIGN_TRADE_URL } from "../../testing/trade-url";
 import {
 	key,
 	ownedItem,
@@ -273,6 +274,21 @@ describe("ordering", () => {
 		expect(await ledgerOf(player, "exchange.withdraw")).toHaveLength(1);
 		const stock = await StockModel.findOne({ type: "refined" }).lean();
 		expect(stock?.quantity).toBe(1000);
+	});
+
+	test("without the player's own trade URL nothing is held or taken", async () => {
+		await botHolds([scattergun("1")]);
+		const itemKey = await gunKey();
+		const urls = ["", FOREIGN_TRADE_URL];
+		const refused = urls.map(async (tradeUrl) => {
+			const player = await makeUser({ gems: GUN_GEMS }, { tradeUrl });
+			await expect(buy(player, itemKey)).rejects.toMatchObject({
+				code: "TRADE_URL_REQUIRED",
+			});
+			expect(await gemsOf(player)).toBe(GUN_GEMS);
+		});
+		await Promise.all(refused);
+		expect((await rowNamed("Scattergun"))?.available).toBe(1);
 	});
 
 	test("staff see the picked items, not an amount of metal", async () => {

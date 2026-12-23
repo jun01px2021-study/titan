@@ -22,6 +22,7 @@ import {
 import { alertExchangeOrder } from "./exchange-alert";
 import { type OrderItemLean, orderItems } from "./item-order";
 import { freeCopies, readBotItems, type StockCopy } from "./item-stock";
+import { assertTradeUrl } from "./trade-url";
 import type { ClientSession, ObjectId } from "./types";
 import { getProfileByUserId } from "./users";
 import { assertMayWithdraw, readSteamBans } from "./withdrawal-rules";
@@ -127,13 +128,7 @@ async function place(
 	session: ClientSession
 ): Promise<ItemWithdrawal> {
 	const profile = await getProfileByUserId(userId, session);
-	if (!profile.tradeUrl) {
-		throw new CommerceError(
-			400,
-			"TRADE_URL_REQUIRED",
-			"Set your Steam trade offer URL in settings first"
-		);
-	}
+	assertTradeUrl(profile);
 	const picked = pickCopies(await freeCopies(copies, session), request.items);
 	const price = priceOf(picked, request.total, maxRefined);
 	await assertMayWithdraw(

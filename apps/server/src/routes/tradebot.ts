@@ -133,6 +133,7 @@ tradebotRoutes.post(
 	describe({
 		description:
 			"201 with a new order; 200 with the caller's existing open order (the stored `idempotencyKey` is the second guard behind `Idempotency-Key`).",
+		errors: [{ code: "TRADE_URL_REQUIRED", status: 400 }],
 		status: 201,
 		summary: "Start an order paid with TF2 keys or Refined Metal",
 	}),
@@ -141,8 +142,7 @@ tradebotRoutes.post(
 	idempotent(),
 	validate("json", botOrderRequestSchema),
 	async (c) => {
-		// `idempotent()` validated the header; the service keeps it on the
-		// order as the second guard (findReplay).
+		// Validated by `idempotent()`; the second guard on the order (findReplay).
 		const key = c.req.header("idempotency-key");
 		const user = currentUser(c);
 		const result = await createOrder(

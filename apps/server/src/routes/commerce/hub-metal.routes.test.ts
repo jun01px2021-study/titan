@@ -122,6 +122,14 @@ describe("POST /exchange/metal", () => {
 		expect(await ExchangeOrderModel.countDocuments({ userId: u })).toBe(0);
 	});
 
+	test("needs a saved trade URL", async () => {
+		const u = await makeUser({}, { tradeUrl: "" });
+		const refused = await place(u, { refined: 1, want: "gems" });
+		expect(refused.status).toBe(400);
+		expect(await errorCode(refused)).toBe("TRADE_URL_REQUIRED");
+		expect(await ExchangeOrderModel.countDocuments({ userId: u })).toBe(0);
+	});
+
 	test("the player can cancel their own waiting order, nobody else's", async () => {
 		const [u, other] = [await makeUser(), await makeUser()];
 		const order = await orderOf(await place(u, { refined: 2, want: "gems" }));
