@@ -25,7 +25,10 @@ import {
 	formatTitleGradient,
 	parseTitleGradient,
 } from "@hype/contracts/title-gradient";
-import { isWorkshopItemCategory } from "@hype/contracts/workshop-destinations";
+import {
+	isWorkshopItemCategory,
+	WORKSHOP_DEFAULT_PRICE,
+} from "@hype/contracts/workshop-destinations";
 import { workshopItemImage } from "@hype/contracts/workshop-item-image";
 import {
 	type mongoose,
@@ -42,13 +45,7 @@ import { createStaffItem } from "./mutations";
 import { functionProblem, STAFF_ITEM_TYPES, StaffItemError } from "./rules";
 import { giveCreatorCopy } from "./workshop-creator-copy";
 import { holdForFiles, requestItemPublish } from "./workshop-hold";
-import {
-	placeItem,
-	planPlacement,
-	WORKSHOP_DEFAULT_PRICE,
-} from "./workshop-place";
-
-export { WORKSHOP_DEFAULT_PRICE } from "./workshop-place";
+import { placeItem, planPlacement } from "./workshop-place";
 
 type ObjectId = mongoose.Types.ObjectId;
 

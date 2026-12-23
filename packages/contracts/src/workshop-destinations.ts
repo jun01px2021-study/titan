@@ -116,19 +116,5 @@ export const WORKSHOP_PRICE_MAX: Record<WorkshopCurrency, number> = {
 	gems: 1_000_000,
 };
 
-/** "420.00 credits", "50 gems", "No price". */
-export function formatWorkshopPrice(
-	price: number,
-	currency: WorkshopCurrency | null
-): string {
-	if (!currency || price <= 0) {
-		return "No price";
-	}
-	if (currency === "gems") {
-		return `${price.toLocaleString("en-US")} gems`;
-	}
-	return `${(price / 100).toLocaleString("en-US", {
-		maximumFractionDigits: 2,
-		minimumFractionDigits: 2,
-	})} credits`;
-}
+/** Price in cents of a Shop or chest item whose creator set none (#1330). */
+export const WORKSHOP_DEFAULT_PRICE = 42_000;

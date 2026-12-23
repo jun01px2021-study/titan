@@ -7,7 +7,10 @@
 //   battle pass   a store item not sold, rewarded on the season's next level.
 // The pick itself: ../../workshop/destinations.
 import type { StaffItemValues } from "@hype/contracts/staff-item-registry";
-import type { WorkshopPlacement } from "@hype/contracts/workshop-destinations";
+import {
+	WORKSHOP_DEFAULT_PRICE,
+	type WorkshopPlacement,
+} from "@hype/contracts/workshop-destinations";
 import {
 	BattlepassRewardModel,
 	type mongoose,
@@ -25,9 +28,6 @@ import { StaffItemError } from "./rules";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
-
-/** Price of a Shop listing whose creator set none: 420.00 credits (#1330). */
-export const WORKSHOP_DEFAULT_PRICE = 42_000;
 
 /** Supply Store offers deliver a day after the order (the contract's minimum). */
 const SUPPLY_DELIVERY_HOURS = 24;

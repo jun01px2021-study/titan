@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { TITLE_ITEM_TYPE } from "@hype/contracts/player-titles";
 import type { StaffItemDraft } from "@hype/contracts/staff-items";
+import { WORKSHOP_DEFAULT_PRICE } from "@hype/contracts/workshop-destinations";
 
 import {
 	type Cast,
@@ -19,12 +20,9 @@ import {
 
 // After the harness has set the test environment.
 const { shopCatalogFilter } = await import("../../services/commerce/items");
-const {
-	listingFunction,
-	listingOf,
-	WORKSHOP_DEFAULT_PRICE,
-	WORKSHOP_LISTING_REASON,
-} = await import("../../services/inventory/staff-items/submission");
+const { listingFunction, listingOf, WORKSHOP_LISTING_REASON } = await import(
+	"../../services/inventory/staff-items/submission"
+);
 const { backfillWorkshopListings, listAcceptedWorkshopItems } = await import(
 	"../../services/inventory/staff-items/workshop-backfill"
 );

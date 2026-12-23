@@ -1,0 +1,24 @@
+/* A step of a job that finishes while the page is open (#1756): its green
+   circle pops in and the check draws itself. Steps that were done before the
+   page opened have no class and stand still. */
+@media (prefers-reduced-motion: no-preference) {
+	:root:not([data-lite], [data-quiet]) .job-step-finished {
+		animation: job-step-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+	}
+
+	:root:not([data-lite], [data-quiet]) .job-step-finished path {
+		animation: job-step-draw 260ms 160ms ease-out both;
+	}
+}
+
+@keyframes job-step-pop {
+	from {
+		transform: scale(0.4);
+	}
+}
+
+@keyframes job-step-draw {
+	from {
+		stroke-dashoffset: 1;
+	}
+}

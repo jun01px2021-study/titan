@@ -1,35 +1,72 @@
 "use client";
 
 // How far an accepted item is on its way to players (#679), for moderators:
-// each step of the `workshop-publish` job, what it waits for or what went
-// wrong, and Retry. Nothing is shown for an item that was never published.
+// each step of the `workshop-publish` job with its status icon (#1756), what
+// it waits for or what went wrong, and Retry. Nothing is shown for an item
+// that was never published.
 import {
 	WORKSHOP_PUBLISH_STATE_LABEL,
 	WORKSHOP_PUBLISH_STEP_LABEL,
-	type WorkshopPublishState,
+	WORKSHOP_PUBLISH_STEPS,
+	type WorkshopPublishStepView,
 	type WorkshopPublishView,
 } from "@hype/contracts/workshop-publish";
 import { Button } from "@hype/ui/components/button";
-import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RelativeTime } from "@/components/site/relative-time";
+import type { ReactNode } from "react";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { SIDE_TITLE } from "@/components/site/section-title";
+import { LoadingPart } from "@/components/site/skullet";
+import { JobSteps, type JobStepView } from "@/components/steps/job-steps";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { errorMessage } from "./client";
 
-const RUNNING_MS = 5000;
+/** Short, so a step is seen running before it is done. */
+const RUNNING_MS = 2000;
 /** A step waits or failed: the job tries again by itself, but not soon. */
 const STUCK_MS = 60_000;
 
-const STATE_CLASS: Record<WorkshopPublishState, string> = {
-	done: "text-foreground",
-	failed: "text-destructive",
-	pending: "text-muted-foreground",
-	skipped: "text-muted-foreground",
-	waiting: "text-foreground",
-};
+/** The size of a finished card, for the skeleton. Never shown as text. */
+const SAMPLE_STEPS: JobStepView[] = WORKSHOP_PUBLISH_STEPS.map((id) => ({
+	detail: "What this step did",
+	id,
+	label: WORKSHOP_PUBLISH_STEP_LABEL[id],
+	state: "done",
+	stateLabel: WORKSHOP_PUBLISH_STATE_LABEL.done,
+}));
+
+function toJobStep(
+	{ at, id, message, price, state }: WorkshopPublishStepView,
+	retry: ReactNode
+): JobStepView {
+	return {
+		action: state === "failed" || state === "waiting" ? retry : null,
+		at,
+		detail: price ? (
+			<>
+				{message} at{" "}
+				<CurrencyAmount amount={price.amount} currency={price.currency} />
+			</>
+		) : (
+			message
+		),
+		id,
+		label: WORKSHOP_PUBLISH_STEP_LABEL[id],
+		state,
+		stateLabel: WORKSHOP_PUBLISH_STATE_LABEL[state],
+	};
+}
+
+function Panel({ steps, title }: { steps: JobStepView[]; title: string }) {
+	return (
+		<section className="space-y-3">
+			<h2 className={SIDE_TITLE}>{title}</h2>
+			<JobSteps steps={steps} />
+		</section>
+	);
+}
 
 export function PublishPanel({
 	result,
@@ -42,7 +79,7 @@ export function PublishPanel({
 	const client = useQueryClient();
 	const path = `/api/workshop/submissions/${submissionId}/publish`;
 	const key = ["workshop", "publish", submissionId, result];
-	const { data: view } = useQuery({
+	const { data: view, isPending } = useQuery({
 		queryFn: () => api.get<WorkshopPublishView>(path),
 		queryKey: key,
 		refetchInterval: livePoll<WorkshopPublishView>((now) => {
@@ -57,52 +94,31 @@ export function PublishPanel({
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: (data) => client.setQueryData(key, data),
 	});
+	if (isPending && result === "accepted") {
+		return (
+			<LoadingPart label="Loading the publishing steps" loading>
+				<Panel steps={SAMPLE_STEPS} title="Publishing" />
+			</LoadingPart>
+		);
+	}
 	if (!view?.exists) {
 		return null;
 	}
+	const retryButton = view.canRetry ? (
+		<Button
+			busy={retry.isPending}
+			onClick={() => retry.mutate()}
+			size="sm"
+			type="button"
+			variant="outline"
+		>
+			Retry
+		</Button>
+	) : null;
 	return (
-		<section className="space-y-3">
-			<div className="flex items-center justify-between gap-3">
-				<h2 className={SIDE_TITLE}>
-					{view.removing ? "Taking it out" : "Publishing"}
-				</h2>
-				{view.canRetry ? (
-					<Button
-						busy={retry.isPending}
-						onClick={() => retry.mutate()}
-						size="sm"
-						type="button"
-						variant="outline"
-					>
-						Retry
-					</Button>
-				) : null}
-			</div>
-			<ol className="space-y-3 rounded-2xl bg-card p-4">
-				{view.steps.map((step) => (
-					<li className="space-y-1" key={step.id}>
-						<div className="flex flex-wrap items-baseline justify-between gap-x-3">
-							<p className="font-medium text-sm">
-								{WORKSHOP_PUBLISH_STEP_LABEL[step.id]}
-							</p>
-							<p className={cn("text-xs", STATE_CLASS[step.state])}>
-								{WORKSHOP_PUBLISH_STATE_LABEL[step.state]}
-								{step.at ? (
-									<>
-										{", "}
-										<RelativeTime date={step.at} />
-									</>
-								) : null}
-							</p>
-						</div>
-						{step.message ? (
-							<p className="wrap-anywhere text-muted-foreground text-xs">
-								{step.message}
-							</p>
-						) : null}
-					</li>
-				))}
-			</ol>
-		</section>
+		<Panel
+			steps={view.steps.map((step) => toJobStep(step, retryButton))}
+			title={view.removing ? "Taking it out" : "Publishing"}
+		/>
 	);
 }

@@ -99644,8 +99644,14 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"at":{"type":["string","null"]},"id":{"type":"string","enum":["check","fastdl","servers","launcher","shop"]},"message":{"type":"string"},"state":{"type":"string","enum":["pending","waiting","done","failed","skipped"]}},
-												"required": ["at","id","message","state"],
+												"properties": {
+													"at": {"type":["string","null"]},
+													"id": {"type":"string","enum":["check","fastdl","servers","launcher","shop"]},
+													"message": {"type":"string"},
+													"price": {"anyOf":[{"type":"object","properties":{"amount":{"type":"number"},"currency":{"type":"string","enum":["credits","gems"]}},"required":["amount","currency"],"additionalProperties":false},{"type":"null"}]},
+													"state": {"type":"string","enum":["pending","running","waiting","done","failed","skipped"]}
+												},
+												"required": ["at","id","message","price","state"],
 												"additionalProperties": false
 											}
 										}
@@ -99687,8 +99693,14 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"at":{"type":["string","null"]},"id":{"type":"string","enum":["check","fastdl","servers","launcher","shop"]},"message":{"type":"string"},"state":{"type":"string","enum":["pending","waiting","done","failed","skipped"]}},
-												"required": ["at","id","message","state"],
+												"properties": {
+													"at": {"type":["string","null"]},
+													"id": {"type":"string","enum":["check","fastdl","servers","launcher","shop"]},
+													"message": {"type":"string"},
+													"price": {"anyOf":[{"type":"object","properties":{"amount":{"type":"number"},"currency":{"type":"string","enum":["credits","gems"]}},"required":["amount","currency"],"additionalProperties":false},{"type":"null"}]},
+													"state": {"type":"string","enum":["pending","running","waiting","done","failed","skipped"]}
+												},
+												"required": ["at","id","message","price","state"],
 												"additionalProperties": false
 											}
 										}

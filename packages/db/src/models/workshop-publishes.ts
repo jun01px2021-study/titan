@@ -18,6 +18,8 @@ const { ObjectId } = Schema.Types;
 export interface WorkshopPublishStep {
 	at: Date | null;
 	message: string;
+	/** Credits in cents the item is for sale at; the shop step's only. */
+	price?: number | null;
 	state: WorkshopPublishState;
 }
 
@@ -51,6 +53,7 @@ const stepSchema = new Schema(
 	{
 		at: { default: null, type: Date },
 		message: { default: "", type: String },
+		price: { default: null, min: 0, type: Number },
 		state: {
 			default: "pending",
 			enum: WORKSHOP_PUBLISH_STATES,

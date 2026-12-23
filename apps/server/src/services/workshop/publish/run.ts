@@ -9,15 +9,21 @@ import {
 	WORKSHOP_PUBLISH_STEPS,
 	type WorkshopPublishState,
 	type WorkshopPublishStepId,
+	type WorkshopPublishStepView,
 	type WorkshopPublishView,
 } from "@hype/contracts/workshop-publish";
-import { WorkshopPublishModel, type WorkshopPublishRow } from "@hype/db";
+import {
+	WorkshopPublishModel,
+	type WorkshopPublishRow,
+	type WorkshopPublishStep,
+} from "@hype/db";
 
 import type { JobContext } from "../../../jobs/types";
 import { packFiles } from "../../content/patch";
 import {
 	checkStep,
 	done,
+	FOR_SALE,
 	fastdlStep,
 	launcherStep,
 	type PublishRun,
@@ -91,6 +97,7 @@ function runOf(row: WorkshopPublishRow): PublishRun {
 
 interface Outcome {
 	message: string;
+	price?: number;
 	/** Only staff can fix it. */
 	refused: boolean;
 	state: WorkshopPublishState;
@@ -115,6 +122,34 @@ async function attempt(run: PublishRun, step: PublishStep): Promise<Outcome> {
 			state: "failed",
 		};
 	}
+}
+
+/** Runs one step and keeps how it went. */
+async function workStep(
+	run: PublishRun,
+	id: WorkshopPublishStepId,
+	step: PublishStep
+): Promise<Outcome> {
+	// The page shows a spinner here. After a crash the step is still not
+	// settled, so the next run does it again.
+	await run.save({
+		[`steps.${id}`]: {
+			at: new Date(),
+			message: "",
+			price: null,
+			state: "running",
+		},
+	});
+	const outcome = await attempt(run, step);
+	await run.save({
+		[`steps.${id}`]: {
+			at: new Date(),
+			message: outcome.message,
+			price: outcome.price ?? null,
+			state: outcome.state,
+		},
+	});
+	return outcome;
 }
 
 type RowResult = "finished" | "gaveUp" | "open";
@@ -143,14 +178,7 @@ async function workOff(
 			continue;
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: the steps build on each other
-		const outcome = await attempt(run, step);
-		await run.save({
-			[`steps.${id}`]: {
-				at: new Date(),
-				message: outcome.message,
-				state: outcome.state,
-			},
-		});
+		const outcome = await workStep(run, id, step);
 		if (outcome.state === "failed") {
 			failures.push(`${WORKSHOP_PUBLISH_STEP_LABEL[id]}: ${outcome.message}`);
 			refused ||= outcome.refused;
@@ -246,6 +274,24 @@ const isStuck = (row: WorkshopPublishRow): boolean =>
 		["failed", "waiting"].includes(row.steps[id].state)
 	);
 
+/** Rows from before #1114 have the price in the sentence. */
+const OLD_PRICE = /^For sale at (\d+)\.(\d\d) /;
+
+function stepView(
+	id: WorkshopPublishStepId,
+	{ at, message, price, state }: WorkshopPublishStep
+): WorkshopPublishStepView {
+	const old = OLD_PRICE.exec(message);
+	const amount = old ? Number(`${old[1]}${old[2]}`) : price;
+	return {
+		at: at?.toISOString() ?? null,
+		id,
+		message: old ? FOR_SALE : message,
+		price: amount ? { amount, currency: "credits" } : null,
+		state,
+	};
+}
+
 function toView(row: WorkshopPublishRow | null): WorkshopPublishView {
 	if (!row) {
 		return {
@@ -261,12 +307,7 @@ function toView(row: WorkshopPublishRow | null): WorkshopPublishView {
 		exists: true,
 		removing: row.wanted === "removed",
 		running: row.open,
-		steps: WORKSHOP_PUBLISH_STEPS.map((id) => ({
-			at: row.steps[id].at?.toISOString() ?? null,
-			id,
-			message: row.steps[id].message,
-			state: row.steps[id].state,
-		})),
+		steps: WORKSHOP_PUBLISH_STEPS.map((id) => stepView(id, row.steps[id])),
 	};
 }
 

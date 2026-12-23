@@ -6,7 +6,7 @@
 // the API's live one (`GET /api/workshop/destinations`).
 import {
 	DEFAULT_DESTINATION,
-	formatWorkshopPrice,
+	WORKSHOP_DEFAULT_PRICE,
 	WORKSHOP_PRICE_MAX,
 	type WorkshopCurrency,
 	type WorkshopDestination,
@@ -19,6 +19,7 @@ import { Input } from "@hype/ui/components/input";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -127,7 +128,17 @@ export function DestinationFields({
 			{currency ? (
 				<div className="grid content-start gap-3 sm:grid-cols-2">
 					<Field
-						hint={sold ? "Left empty: 420.00 credits." : undefined}
+						hint={
+							sold ? (
+								<>
+									Left empty:{" "}
+									<CurrencyAmount
+										amount={WORKSHOP_DEFAULT_PRICE}
+										currency="credits"
+									/>
+								</>
+							) : undefined
+						}
 						htmlFor={ids.price}
 						label={`Price (${CURRENCY_LABEL[currency]})`}
 					>
@@ -239,7 +250,11 @@ export function PlacementPanel({
 						{view.live ? "" : " (not available any more)"}
 					</p>
 					<p className="text-sm">
-						{formatWorkshopPrice(view.price, view.currency)}
+						{view.currency && view.price > 0 ? (
+							<CurrencyAmount amount={view.price} currency={view.currency} />
+						) : (
+							"No price"
+						)}
 					</p>
 					<p className="text-muted-foreground text-xs">
 						{view.placedAt

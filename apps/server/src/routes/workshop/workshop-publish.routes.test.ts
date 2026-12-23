@@ -9,15 +9,12 @@ import {
 	expect,
 	test,
 } from "bun:test";
-import { createHash } from "node:crypto";
 
-import { encodeWavPcm16, sineWave } from "@hype/contracts/wav";
 import type {
 	WorkshopPublishState,
 	WorkshopPublishView,
 } from "@hype/contracts/workshop-publish";
 
-import type { CreateOnlyBucket } from "../../lib/create-only-bucket";
 import {
 	type Cast,
 	call,
@@ -27,6 +24,14 @@ import {
 	type TestUser,
 	tearDown,
 } from "../../testing/staff-items-harness";
+import {
+	ALL_DONE,
+	encode,
+	memoryBucket,
+	type Stored,
+	sha256,
+	WAV,
+} from "../../testing/workshop-publish-fakes";
 
 // After the harness has set the test environment.
 const { contentUrl } = await import("../../services/content/manifest");
@@ -45,36 +50,6 @@ const { setUploadStorage, uploadKey } = await import(
 const PACK_BASE = "https://cdn.example.com/content/core";
 const PRICE = 12_300;
 const OTHER_SHA = "c".repeat(64);
-const WAV = encodeWavPcm16(sineWave(1, 44_100, 440), 44_100);
-const sha256 = (bytes: Uint8Array) =>
-	createHash("sha256").update(bytes).digest("hex");
-
-/** Not a real MP3: a frame header, then the WAV's hash. */
-const encode = (wav: Uint8Array) =>
-	Promise.resolve(
-		new Uint8Array([0xff, 0xfb, ...Buffer.from(sha256(wav), "hex")])
-	);
-
-type Stored = Map<string, { owner: string; sha256: string }>;
-
-const memoryBucket = (objects: Stored): CreateOnlyBucket => ({
-	putNew(key, _bytes, meta) {
-		const there = objects.get(key);
-		if (!there) {
-			objects.set(key, { owner: meta.owner, sha256: meta.sha256 });
-			return Promise.resolve("created");
-		}
-		if (there.sha256 !== meta.sha256) {
-			return Promise.resolve("taken");
-		}
-		return Promise.resolve(there.owner === meta.owner ? "own" : "same");
-	},
-	removeOwn(key, owner) {
-		return Promise.resolve(
-			objects.get(key)?.owner === owner && objects.delete(key)
-		);
-	},
-});
 
 const fastdl: Stored = new Map();
 const launcher: Stored = new Map();
@@ -84,6 +59,8 @@ const set: Record<"fastdl" | "launcher" | "served", boolean> = {
 	launcher: true,
 	served: true,
 };
+/** Called while a step asks if its file is served: the job is in the middle. */
+let whileServing: (() => Promise<void>) | null = null;
 const uploads = new Map<string, Uint8Array<ArrayBuffer>>();
 const alerts: string[] = [];
 
@@ -182,14 +159,6 @@ async function states(
 	return Object.fromEntries(steps.map((step) => [step.id, step.state]));
 }
 
-const ALL_DONE = {
-	check: "done",
-	fastdl: "done",
-	launcher: "done",
-	servers: "done",
-	shop: "done",
-} as const;
-
 const itemOf = (id: string) => db.StoreItemModel.findById(id).lean();
 const listed = (path: string) =>
 	db.GameContentFileModel.findOne({ path }).lean();
@@ -228,7 +197,10 @@ beforeAll(async () => {
 		encode,
 		fastdl: () => (set.fastdl ? memoryBucket(fastdl) : null),
 		launcher: () => (set.launcher ? memoryBucket(launcher) : null),
-		served: () => Promise.resolve(set.served),
+		served: async () => {
+			await whileServing?.();
+			return set.served;
+		},
 	});
 }, 120_000);
 
@@ -236,6 +208,7 @@ beforeEach(async () => {
 	fastdl.clear();
 	launcher.clear();
 	alerts.length = 0;
+	whileServing = null;
 	Object.assign(set, { fastdl: true, launcher: true, served: true });
 	await db.WorkshopPublishModel.deleteMany({});
 	await resetPack();
@@ -263,6 +236,59 @@ describe("publishing an accepted sound (#679)", () => {
 		expect((await itemOf(itemId))?.price).toBe(PRICE);
 		expect(await view(id)).toMatchObject({ canRetry: false, running: false });
 		expect(await runJob()).toMatchObject({ finished: 0, open: 0 });
+	});
+
+	test("the step being worked on is running, for the page's spinner (#1756)", async () => {
+		const { id } = await soundSubmission();
+		await accept(id);
+		const seen: Record<string, WorkshopPublishState>[] = [];
+		whileServing = async () => {
+			seen.push(await states(id));
+		};
+		await runJob();
+		expect(seen).toEqual([
+			{
+				check: "done",
+				fastdl: "running",
+				launcher: "pending",
+				servers: "pending",
+				shop: "pending",
+			},
+			{ ...ALL_DONE, launcher: "running", shop: "pending" },
+		]);
+		expect(await states(id)).toEqual(ALL_DONE);
+	});
+
+	test("a step a crash left running is done again", async () => {
+		const { id } = await soundSubmission();
+		await accept(id);
+		await db.WorkshopPublishModel.updateOne(
+			{ submissionId: id },
+			{ $set: { "steps.check.state": "running" } }
+		);
+		await runJob();
+		expect(await states(id)).toEqual(ALL_DONE);
+	});
+
+	test("the price is a number beside the message, for old rows too (#1114)", async () => {
+		const { id } = await soundSubmission();
+		await accept(id);
+		await runJob();
+		const shop = async () =>
+			(await view(id)).steps.find((step) => step.id === "shop");
+		const forSale = {
+			message: "For sale",
+			price: { amount: PRICE, currency: "credits" },
+		};
+		expect(await shop()).toMatchObject(forSale);
+		await db.WorkshopPublishModel.updateOne(
+			{ submissionId: id },
+			{
+				$set: { "steps.shop.message": "For sale at 123.00 credits." },
+				$unset: { "steps.shop.price": 1 },
+			}
+		);
+		expect(await shop()).toMatchObject(forSale);
 	});
 
 	test("a missing setting waits, by name, and the item stays off sale", async () => {

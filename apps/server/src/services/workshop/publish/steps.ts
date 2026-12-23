@@ -48,12 +48,17 @@ export interface PublishRun {
 
 export interface StepResult {
 	message: string;
+	/** Credits in cents the item is for sale at now. */
+	price?: number;
 	state: "done" | "skipped";
 }
 export type PublishStep = (run: PublishRun) => Promise<StepResult>;
 
 export const done = (message = ""): StepResult => ({ message, state: "done" });
 const skipped = (message = ""): StepResult => ({ message, state: "skipped" });
+
+/** The shop step's message; the price goes beside it as a number (#1114). */
+export const FOR_SALE = "For sale";
 
 const PUBLISH_REASON = "Its Workshop files are published";
 const RESTORE_REASON = "Accepted in the Workshop again";
@@ -248,8 +253,6 @@ export const launcherStep = withFile(async (run) => {
 	return done("Launchers download it with their next update.");
 });
 
-const credits = (cents: number): string => (cents / 100).toFixed(2);
-
 export const shopStep: PublishStep = async (run) => {
 	const { row } = run;
 	const itemId = String(row.itemId);
@@ -281,6 +284,6 @@ export const shopStep: PublishStep = async (run) => {
 		return done("The item is retired, so it is not for sale.");
 	}
 	return item.price
-		? done(`For sale at ${credits(item.price)} credits.`)
+		? { ...done(FOR_SALE), price: item.price }
 		: done("Not for sale in the Shop: it has no price there.");
 };

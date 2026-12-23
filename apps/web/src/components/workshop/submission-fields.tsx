@@ -25,7 +25,7 @@ export function Field({
 	label: string;
 	htmlFor?: string;
 	children: ReactNode;
-	hint?: string;
+	hint?: ReactNode;
 }) {
 	return (
 		<div className="grid gap-2">

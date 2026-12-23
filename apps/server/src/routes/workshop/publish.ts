@@ -29,6 +29,12 @@ const publishResponse = z.object({
 			at: z.string().nullable(),
 			id: z.enum(WORKSHOP_PUBLISH_STEPS),
 			message: z.string(),
+			price: z
+				.object({
+					amount: z.number(),
+					currency: z.enum(["credits", "gems"]),
+				})
+				.nullable(),
 			state: z.enum(WORKSHOP_PUBLISH_STATES),
 		})
 	),
