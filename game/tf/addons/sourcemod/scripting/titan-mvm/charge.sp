@@ -96,6 +96,7 @@ void Charge_OnDisconnect(int client)
 		return;
 	}
 	Charge_Clear(client, false);
+	Look_ForgetViewer(client);
 	g_iChargePaid[client] = 0;
 	g_bChargeRolled[client] = false;
 }
@@ -364,6 +365,7 @@ public Action Timer_ChargeTick(Handle timer)
 		Trait_Tick(client, now);
 		Look_Refresh(client);
 	}
+	Look_SendFire(); // first: a fire put out below gets its second stop a second later
 	Look_ShareParticles();
 	return Plugin_Continue;
 }
