@@ -26238,6 +26238,7 @@
 															"quality": {"type":"string"},
 															"sale": {"type":"number"},
 															"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"soldThisWeek": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"type": {"type":"string"},
 															"typeExplanation": {"type":["string","null"]}
 														},
@@ -26532,6 +26533,7 @@
 															"quality": {"type":"string"},
 															"sale": {"type":"number"},
 															"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"soldThisWeek": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"type": {"type":"string"},
 															"typeExplanation": {"type":["string","null"]}
 														},
@@ -26821,6 +26823,7 @@
 															"quality": {"type":"string"},
 															"sale": {"type":"number"},
 															"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"soldThisWeek": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"type": {"type":"string"},
 															"typeExplanation": {"type":["string","null"]}
 														},
@@ -27070,6 +27073,7 @@
 															"quality": {"type":"string"},
 															"sale": {"type":"number"},
 															"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"soldThisWeek": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"type": {"type":"string"},
 															"typeExplanation": {"type":["string","null"]}
 														},
@@ -35730,6 +35734,7 @@
 													"quality": {"type":"string"},
 													"sale": {"type":"number"},
 													"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"soldThisWeek": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"type": {"type":"string"},
 													"typeExplanation": {"type":["string","null"]}
 												},
@@ -35834,6 +35839,7 @@
 													"quality": {"type":"string"},
 													"sale": {"type":"number"},
 													"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"soldThisWeek": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"type": {"type":"string"},
 													"typeExplanation": {"type":["string","null"]}
 												},
@@ -36043,6 +36049,7 @@
 																	"quality": {"type":"string"},
 																	"sale": {"type":"number"},
 																	"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"soldThisWeek": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"type": {"type":"string"},
 																	"typeExplanation": {"type":["string","null"]},
 																	"ownPicture": {"type":"boolean"},
@@ -36115,6 +36122,7 @@
 													"quality": {"type":"string"},
 													"sale": {"type":"number"},
 													"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"soldThisWeek": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"type": {"type":"string"},
 													"typeExplanation": {"type":["string","null"]},
 													"creator": {"type":["string","null"]}
@@ -36179,6 +36187,7 @@
 													"quality": {"type":"string"},
 													"sale": {"type":"number"},
 													"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"soldThisWeek": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"type": {"type":"string"},
 													"typeExplanation": {"type":["string","null"]}
 												},
@@ -36344,7 +36353,7 @@
 						"in": "query",
 						"name": "order",
 						"required": false,
-						"schema": {"default":1,"type":"integer","minimum":1,"maximum":8}
+						"schema": {"default":1,"type":"integer","minimum":1,"maximum":10}
 					},
 					{
 						"in": "query",
@@ -79168,7 +79177,7 @@
 						"schema": {
 							"default": "newest",
 							"type": "string",
-							"enum": ["newest","oldest","name","rarity","rarity-asc","price","price-asc"]
+							"enum": ["newest","oldest","sold-week","sold","name","rarity","rarity-asc","price","price-asc"]
 						}
 					},
 					{
@@ -79323,6 +79332,52 @@
 											],
 											"additionalProperties": false
 										},
+										"sales": {
+											"type": "object",
+											"properties": {
+												"market": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"lastPrice": {"type":"number"},
+																"lastSoldAt": {"type":"string"},
+																"sold": {"type":"number"}
+															},
+															"required": ["lastPrice","lastSoldAt","sold"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"shop": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"days": {
+																	"type": "array",
+																	"items": {
+																		"type": "object",
+																		"properties": {"day":{"type":"string"},"sold":{"type":"number"}},
+																		"required": ["day","sold"],
+																		"additionalProperties": false
+																	}
+																},
+																"since": {"type":"string"},
+																"total": {"type":"number"},
+																"week": {"type":"number"}
+															},
+															"required": ["days","since","total","week"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												}
+											},
+											"required": ["market","shop"],
+											"additionalProperties": false
+										},
 										"setItems": {
 											"type": "array",
 											"items": {
@@ -79339,7 +79394,6 @@
 												"additionalProperties": false
 											}
 										},
-										"sold": {"type":"number"},
 										"variants": {
 											"type": "array",
 											"items": {
@@ -79373,7 +79427,7 @@
 											}
 										}
 									},
-									"required": ["circulation","item","setItems","sold","variants","ways"],
+									"required": ["circulation","item","sales","setItems","variants","ways"],
 									"additionalProperties": false
 								}
 							}
@@ -79497,6 +79551,126 @@
 				],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			}
+		},
+		"/api/items/catalog/{ref}/numbers": {
+			"get": {
+				"operationId": "get_api_items_catalog_ref_numbers",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"circulation": {
+											"type": "object",
+											"properties": {"copies":{"type":"number"},"owners":{"type":"number"}},
+											"required": ["copies","owners"],
+											"additionalProperties": false
+										},
+										"sales": {
+											"type": "object",
+											"properties": {
+												"market": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"lastPrice": {"type":"number"},
+																"lastSoldAt": {"type":"string"},
+																"sold": {"type":"number"}
+															},
+															"required": ["lastPrice","lastSoldAt","sold"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"shop": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"days": {
+																	"type": "array",
+																	"items": {
+																		"type": "object",
+																		"properties": {"day":{"type":"string"},"sold":{"type":"number"}},
+																		"required": ["day","sold"],
+																		"additionalProperties": false
+																	}
+																},
+																"since": {"type":"string"},
+																"total": {"type":"number"},
+																"week": {"type":"number"}
+															},
+															"required": ["days","since","total","week"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												}
+											},
+											"required": ["market","shop"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["circulation","sales"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["items"],
+				"summary": "Copies of a catalog item sold, in circulation and owned",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "ref",
+						"required": true,
+						"schema": {"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,9})$"}
+					}
+				]
 			}
 		},
 		"/api/items/catalog/{ref}/owners": {
