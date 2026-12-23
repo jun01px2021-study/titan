@@ -365,7 +365,6 @@ export async function completeChallenge(
 		name: challenge.name,
 		rewards,
 		set: bonus,
-		setName: set.name,
 		userChallengeId: String(row._id),
 	});
 }

@@ -81,7 +81,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 		}
 		if (g_bProgress[client])
 		{
-			Titan_ContractLine(line, sizeof(line), "Team Contract", g_Objective[i].name, "", a, b, c);
+			Titan_ContractLine(line, sizeof(line), "Team Contract", g_Objective[i].name, a, b, c);
 			Titan_HintAdd(hint, sizeof(hint), line);
 		}
 		progressed = true;

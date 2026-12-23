@@ -154,7 +154,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 			Objective_Number(Contracts_TaskCurrent(client, i), current, sizeof(current));
 			Objective_Number(g_Tasks[client][i].goal, goal, sizeof(goal));
 		}
-		Titan_ContractLine(line, sizeof(line), label, g_Tasks[client][i].name, "", gained, current, goal);
+		Titan_ContractLine(line, sizeof(line), label, g_Tasks[client][i].name, gained, current, goal);
 		Titan_HintAdd(hint, sizeof(hint), line);
 	}
 	if (hint[0] == '\0')

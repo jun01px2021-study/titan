@@ -61,7 +61,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 			QL_Number(amount, added, sizeof(added));
 			QL_Number(g_Quest[index].progress, have, sizeof(have));
 			QL_Number(g_Quest[index].goal, goal, sizeof(goal));
-			Titan_ContractLine(line, sizeof(line), "Daily Contract", g_Quest[index].description, "", added, have, goal);
+			Titan_ContractLine(line, sizeof(line), "Daily Contract", g_Quest[index].description, added, have, goal);
 			Titan_HintAdd(hint, sizeof(hint), line);
 		}
 		if (g_Quest[index].progress >= g_Quest[index].goal)

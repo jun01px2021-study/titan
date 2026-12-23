@@ -67,7 +67,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	{
 		return;
 	}
-	char challengeHint[TITAN_HINT_ROOM], doneHint[TITAN_HINT_ROOM], line[256], campaign[128];
+	char challengeHint[TITAN_HINT_ROOM], doneHint[TITAN_HINT_ROOM], line[256];
 	bool ticked = false;
 	bool completed = false;
 	if (g_hSlots[client] != null)
@@ -98,8 +98,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 					slot.completing = true;
 					TitanAPI_FlushCounters(client, true);
 					Titan_GoalReached(client, slot.id, slot.name, SND_CHALLENGE_COMPLETE, "Campaign Contract complete: '%s'. Your rewards are on the way.", slot.name);
-					Cache_CatalogName(slot.setId, slot.setName, campaign, sizeof(campaign));
-					Titan_ContractText(line, sizeof(line), "Campaign Contract complete", slot.name, campaign, "");
+					Titan_ContractText(line, sizeof(line), "Campaign Contract complete", slot.name, "");
 					Titan_HintAdd(doneHint, sizeof(doneHint), line);
 					completed = true;
 				}
@@ -109,8 +108,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 					Objective_Number(amount, points, sizeof(points));
 					Objective_Number(current, progress, sizeof(progress));
 					Objective_Number(slot.goal, goal, sizeof(goal));
-					Cache_CatalogName(slot.setId, slot.setName, campaign, sizeof(campaign));
-					Titan_ContractLine(line, sizeof(line), "Campaign Contract", slot.name, campaign, points, progress, goal);
+					Titan_ContractLine(line, sizeof(line), "Campaign Contract", slot.name, points, progress, goal);
 					Titan_HintAdd(challengeHint, sizeof(challengeHint), line);
 					ticked = true;
 				}

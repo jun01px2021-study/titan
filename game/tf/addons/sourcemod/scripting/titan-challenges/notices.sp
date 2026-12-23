@@ -5,7 +5,7 @@
 // titan/common/complete.inc), so it only plays here when that did not happen.
 //
 // notice `challenges.completed`:
-//   { userChallengeId, name, setName, rewards[{label, quality, itemId?, many?, quantity?}],
+//   { userChallengeId, name, rewards[{label, quality, itemId?, many?, quantity?}],
 //     set: { name, rewards[] } | null }
 // The reward lines are in rewards.sp.
 
@@ -15,11 +15,9 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 	{
 		return;
 	}
-	char name[128], setName[128], who[TITAN_CHAT_NAME_BYTES];
+	char name[128], who[TITAN_CHAT_NAME_BYTES];
 	data.GetString("name", name, sizeof(name));
-	data.GetString("setName", setName, sizeof(setName));
 	TitanAPI_SanitizeRemoteText(name, sizeof(name));
-	TitanAPI_SanitizeRemoteText(setName, sizeof(setName));
 	Objective_ChatName(client, who, sizeof(who));
 
 	char id[32];
@@ -28,7 +26,7 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 	{
 		EmitSoundToClient(client, SND_CHALLENGE_COMPLETE);
 	}
-	Titan_PrintNamed(0, "%s completed the campaign contract '%s' from '%s'", who, name, setName);
+	Titan_PrintNamed(0, "%s completed the campaign contract '%s'", who, name);
 	Rewards_Add(client, data, "rewards", false);
 
 	if (data.HasKey("set") && !data.IsNull("set"))

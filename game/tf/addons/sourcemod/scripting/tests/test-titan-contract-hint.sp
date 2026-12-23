@@ -32,22 +32,20 @@ public void OnPluginStart()
 }
 
 /** The line as the player reads it. */
-void Line(char[] out, int maxlen, const char[] label, const char[] name, const char[] campaign, const char[] added, const char[] have, const char[] goal)
+void Line(char[] out, int maxlen, const char[] label, const char[] name, const char[] added, const char[] have, const char[] goal)
 {
-	Titan_ContractLine(out, maxlen, label, name, campaign, added, have, goal);
+	Titan_ContractLine(out, maxlen, label, name, added, have, goal);
 	Titan_HintFit(out, maxlen);
 }
 
 void Test_Words()
 {
 	char out[256];
-	Line(out, sizeof(out), "Daily Contract", "Get 10 kills", "", "1", "3", "10");
+	Line(out, sizeof(out), "Daily Contract", "Get 10 kills", "1", "3", "10");
 	AssertStrEq("daily", out, "Daily Contract: Get 10 kills +1 [3/10]");
-	Line(out, sizeof(out), "Campaign Contract", "Boss Hunter", "Machine Attacks", "1", "3", "10");
-	AssertStrEq("campaign", out, "Campaign Contract: Boss Hunter from Machine Attacks campaign +1 [3/10]");
-	Line(out, sizeof(out), "Campaign Contract", "Boss Hunter", "Winter Campaign", "1", "3", "10");
-	AssertStrEq("campaign is not said twice", out, "Campaign Contract: Boss Hunter from Winter Campaign +1 [3/10]");
-	Titan_ContractText(out, sizeof(out), "Side Contract complete", "Get 10 kills", "", "");
+	Line(out, sizeof(out), "Campaign Contract", "Boss Hunter", "1", "3", "10");
+	AssertStrEq("campaign", out, "Campaign Contract: Boss Hunter +1 [3/10]");
+	Titan_ContractText(out, sizeof(out), "Side Contract complete", "Get 10 kills", "");
 	Titan_HintFit(out, sizeof(out));
 	AssertStrEq("complete", out, "Side Contract complete: Get 10 kills");
 }
@@ -68,19 +66,9 @@ void CheckLine(const char[] what, const char[] out, const char[] label, const ch
 void Test_Long()
 {
 	char out[256];
-	Line(out, sizeof(out), "Market Contract", g_sLong, "", "1,000", "250,000", "1,000,000");
+	Line(out, sizeof(out), "Market Contract", g_sLong, "1,000", "250,000", "1,000,000");
 	CheckLine("long name", out, "Market Contract: Destroy", " +1,000 [250,000/1,000,000]");
 	AssertTrue("the name ends in dots", StrContains(out, "... +1,000") > 0);
-
-	Line(out, sizeof(out), "Campaign Contract", g_sLong, "Machine Attacks", "1", "3", "10");
-	CheckLine("long name, short campaign", out, "Campaign Contract: Destroy", "... from Machine Attacks campaign +1 [3/10]");
-
-	Line(out, sizeof(out), "Campaign Contract", g_sLong, g_sLong, "1,000", "250,000", "1,000,000");
-	CheckLine("both long", out, "Campaign Contract: Destroy", "... campaign +1,000 [250,000/1,000,000]");
-	AssertTrue("both are there", StrContains(out, "... from Destroy") > 0);
-
-	Line(out, sizeof(out), "Campaign Contract", "Boss Hunter", g_sLong, "1", "3", "10");
-	CheckLine("long campaign", out, "Campaign Contract: Boss Hunter from Destroy", "... campaign +1 [3/10]");
 }
 
 void Test_Utf8()
@@ -100,15 +88,15 @@ void Test_Several()
 {
 	char line[256];
 	char hint[TITAN_HINT_ROOM];
-	Titan_ContractLine(line, sizeof(line), "Campaign Contract", g_sLong, "Machine Attacks", "1", "3", "10");
+	Titan_ContractLine(line, sizeof(line), "Campaign Contract", g_sLong, "1", "3", "10");
 	AssertTrue("first", Titan_HintAdd(hint, sizeof(hint), line));
-	Titan_ContractLine(line, sizeof(line), "Daily Contract", g_sLong, "", "2", "4", "20");
+	Titan_ContractLine(line, sizeof(line), "Daily Contract", g_sLong, "2", "4", "20");
 	AssertTrue("second", Titan_HintAdd(hint, sizeof(hint), line));
-	Titan_ContractLine(line, sizeof(line), "Daily Contract", g_sLong, "", "3", "5", "30");
+	Titan_ContractLine(line, sizeof(line), "Daily Contract", g_sLong, "3", "5", "30");
 	AssertTrue("third", Titan_HintAdd(hint, sizeof(hint), line));
 	Titan_HintFit(hint, sizeof(hint));
 	AssertTrue("fits in one hint", strlen(hint) <= TITAN_LIMIT_HINT);
-	AssertTrue("the campaign stays", StrContains(hint, "... from Machine Attacks campaign +1 [3/10]\nDaily Contract: ") > 0);
+	AssertTrue("numbers of the first", StrContains(hint, "... +1 [3/10]\nDaily Contract: ") > 0);
 	AssertTrue("numbers of the second", StrContains(hint, "... +2 [4/20]\nDaily Contract: ") > 0);
 	AssertTrue("numbers of the third", StrContains(hint, "... +3 [5/30]") == strlen(hint) - 13);
 }
@@ -118,7 +106,7 @@ void Test_Many()
 	char line[256];
 	char hint[TITAN_HINT_ROOM];
 	int added = 0;
-	Titan_ContractLine(line, sizeof(line), "Campaign Contract", "Boss Hunter", "", "1,000", "250,000", "1,000,000");
+	Titan_ContractLine(line, sizeof(line), "Campaign Contract", "Boss Hunter", "1,000", "250,000", "1,000,000");
 	while (added < 12 && Titan_HintAdd(hint, sizeof(hint), line))
 	{
 		added++;
