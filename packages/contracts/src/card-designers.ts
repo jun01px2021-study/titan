@@ -19,7 +19,7 @@ export const CARD_DESIGNER_APPLICATIONS_OPEN: boolean = true;
 export const CARD_DESIGNER_POSITION = "card-designer";
 
 /** The form, as the banner and the /apply card link to it. */
-export const CARD_DESIGNER_APPLY_HREF = `/apply?position=${CARD_DESIGNER_POSITION}`;
+export const CARD_DESIGNER_APPLY_HREF = `/apply/${CARD_DESIGNER_POSITION}`;
 
 /** Title key (./title-keys.ts) of the title an accepted application gives. */
 export const CARD_DESIGNER_TITLE_KEY = "card-designer";

@@ -6,6 +6,8 @@ import { servedRoutes } from "@/lib/testing/app-routes";
 
 const routes = servedRoutes();
 
+const PLAYER = "5f0000000000000000000001";
+
 /** Where an old address leads; a page serves it, in one step. */
 function movedTo(address: string): string | null {
 	const { pathname, search } = new URL(address, "https://titan.tf");
@@ -34,6 +36,21 @@ describe("old account addresses (#1637)", () => {
 		["/bank?tab=exppacks", "/bank/exp-packs"],
 		["/bank?tab=overview", "/bank"],
 		["/bank?tab=toString", "/bank"],
+		[
+			"/bank/history?view=items&from=2026-01-01",
+			"/bank/history/items?from=2026-01-01",
+		],
+		["/bank/history?view=wallet&currency=gems", "/bank/history?currency=gems"],
+		[
+			`/admin/commerce/ledger/${PLAYER}?view=items`,
+			`/admin/commerce/ledger/${PLAYER}/items`,
+		],
+		["/apply?position=moderator", "/apply/moderator"],
+		[
+			"/apply?position=card-designer&preview=1&view=eligible",
+			"/apply/card-designer?preview=1&view=eligible",
+		],
+		["/apply?position=owner", "/apply"],
 		["/support/report?type=bug&server=3", "/support/report/bug?server=3"],
 		["/support/report?type=player", "/support/report/player"],
 		["/support/report?type=nope", "/support/report"],
@@ -58,6 +75,9 @@ describe("old account addresses (#1637)", () => {
 			"/bank",
 			"/bank?want=plus",
 			"/bank/trade?want=plus",
+			"/bank/history?currency=gems&kind=market",
+			"/apply/admin?preview=1&view=ineligible",
+			"/apply/candidates?position=hero",
 			"/contracts?kind=job,quest",
 			"/contracts?sort=ending",
 			"/contracts/daily?status=ready",

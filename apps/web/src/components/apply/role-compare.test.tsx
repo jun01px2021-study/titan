@@ -44,10 +44,10 @@ describe("AdminAfterModerator", () => {
 	test("links to the moderator application while it is open to them", () => {
 		const open = renderToStaticMarkup(<AdminAfterModerator canApply />);
 		expect(open).toContain("Admin comes after Moderator");
-		expect(open).toContain("/apply?position=moderator");
+		expect(open).toContain("/apply/moderator");
 		const waiting = renderToStaticMarkup(
 			<AdminAfterModerator canApply={false} />
 		);
-		expect(waiting).not.toContain("/apply?position=moderator");
+		expect(waiting).not.toContain("/apply/moderator");
 	});
 });

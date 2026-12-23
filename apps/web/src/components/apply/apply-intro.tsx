@@ -5,11 +5,11 @@ import {
 } from "@hype/contracts/staff-applications";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import type { Route } from "next";
 import Link from "next/link";
 
 import { CardArt } from "@/components/site/card-art";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { APPLY_PAGES, previewHref } from "@/config/apply-pages";
 
 import { AdminAfterModerator } from "./admin-after-moderator";
 import { ROLES, type RoleInfo } from "./staff-roles";
@@ -59,7 +59,7 @@ function PreviewLink({ role }: { role: RoleInfo }) {
 	return (
 		<Link
 			className={buttonVariants({ size: "sm", variant: "outline" })}
-			href={`/apply?position=${role.position}&preview=1` as Route}
+			href={previewHref(role.position, null)}
 		>
 			Preview the form
 		</Link>
@@ -84,7 +84,7 @@ function ApplyAction({
 	if (!state) {
 		return (
 			<SteamSignInButton
-				callbackURL={`/apply?position=${role.position}`}
+				callbackURL={APPLY_PAGES[role.position].path}
 				label="Sign in to apply"
 				size="default"
 			/>
@@ -105,7 +105,7 @@ function ApplyAction({
 			<div className="flex flex-wrap gap-2">
 				<Link
 					className={buttonVariants()}
-					href={`/apply?position=${role.position}` as Route}
+					href={APPLY_PAGES[role.position].path}
 				>
 					Apply for {role.title.toLowerCase()}
 				</Link>

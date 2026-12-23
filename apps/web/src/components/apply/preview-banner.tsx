@@ -2,18 +2,15 @@ import type { StaffPosition } from "@hype/contracts/staff-applications";
 import type { ViewAs } from "@hype/contracts/staff-eligibility";
 import { cn } from "@hype/ui/lib/utils";
 import { EyeIcon } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
+
+import { previewHref } from "@/config/apply-pages";
 
 const VIEWS: { label: string; view: ViewAs | null }[] = [
 	{ label: "My account", view: null },
 	{ label: "Eligible", view: "eligible" },
 	{ label: "Ineligible", view: "ineligible" },
 ];
-
-/** /apply?position=…&preview=1[&view=…]: links keep the view in the URL. */
-export const previewHref = (position: StaffPosition, view: ViewAs | null) =>
-	`/apply?position=${position}&preview=1${view ? `&view=${view}` : ""}` as Route;
 
 /**
  * Top of the apply form when a staff member previews it (#1360): what this

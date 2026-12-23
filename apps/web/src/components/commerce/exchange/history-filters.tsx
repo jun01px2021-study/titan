@@ -33,8 +33,6 @@ export interface HistoryParams {
 	from?: string;
 	kind?: string;
 	to?: string;
-	/** `items` for the item rows; anything else is the currencies. */
-	view?: string;
 }
 
 export interface HistoryFilters {

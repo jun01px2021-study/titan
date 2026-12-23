@@ -6,8 +6,9 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import type { Route } from "next";
 import Link from "next/link";
+
+import { APPLY_PAGE, APPLY_PAGES } from "@/config/apply-pages";
 
 import { CheckRow } from "./eligibility-checklist";
 import { PROGRESS_POSITION } from "./staff-progress";
@@ -51,9 +52,7 @@ export function StaffProgressCard({
 						variant: e.eligible ? "default" : "outline",
 					})}
 					href={
-						(e.eligible
-							? `/apply?position=${PROGRESS_POSITION}`
-							: "/apply") as Route
+						e.eligible ? APPLY_PAGES[PROGRESS_POSITION].path : APPLY_PAGE.path
 					}
 				>
 					{e.eligible ? "Apply for moderator" : "See the staff roles"}
