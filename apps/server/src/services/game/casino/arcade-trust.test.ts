@@ -6,7 +6,8 @@
 // straight into the database, which runs as community (no casino capability,
 // no private sections). Now: a casino server sends the player's own answer,
 // any other server sends the hidden body (the plugin hides the casino), and
-// a dev server keeps refusing players outside its dev list.
+// a dev server keeps refusing players outside its dev list. A server with only
+// one of `casino` and `value` also says whether chests open there (#1670).
 import {
 	beforeAll,
 	beforeEach,
@@ -166,14 +167,38 @@ describe("on a server that runs no casino", () => {
 		expect(revs[ADULT]).toHaveProperty("arcade");
 	});
 
-	test("an official server whose capabilities leave out casino: hidden", async () => {
+	test("an official server whose capabilities leave out casino: hidden, chests by the player's answer (#1670)", async () => {
 		await linked(ADULT, { ageBracket: "18plus" });
+		await linked(MINOR, { ageBracket: "under18" });
+		await linked(NO_ANSWER);
 		const sim = await createSimServer(app);
 		await rawSet(sim, {
 			capabilities: ["session", "progress", "settings", "social", "value"],
 		});
+		await join(sim, [ADULT, MINOR, NO_ANSWER]);
+		const bodies = await Promise.all(
+			[ADULT, MINOR, NO_ANSWER].map((id) => arcadeOnConnect(sim, id))
+		);
+		expect(bodies).toEqual([
+			{ ...ARCADE_OFF_SERVER, chests: "open" },
+			{ ...ARCADE_OFF_SERVER, chests: "under18" },
+			{ ...ARCADE_OFF_SERVER, chests: "confirm" },
+		]);
+	});
+
+	test("an official server with the casino but no value: chests are off (#1670)", async () => {
+		await linked(ADULT, { ageBracket: "18plus" });
+		const sim = await createSimServer(app);
+		await rawSet(sim, {
+			capabilities: ["session", "progress", "settings", "social", "casino"],
+		});
 		await join(sim, [ADULT]);
-		expect(await arcadeOnConnect(sim, ADULT)).toEqual(ARCADE_OFF_SERVER);
+		expect(await arcadeOnConnect(sim, ADULT)).toEqual({
+			adult: true,
+			answer: "18plus",
+			chests: "off",
+			enabled: true,
+		});
 	});
 
 	test("the hidden body never carries the answer, whatever the player", async () => {

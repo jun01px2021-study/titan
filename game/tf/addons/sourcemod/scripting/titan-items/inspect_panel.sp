@@ -329,6 +329,10 @@ static void Inspect_Use(int client)
 		g_Menu[client].useSince = startedAt;
 		g_Menu[client].useChest = chest;
 		strcopy(g_Menu[client].usedId, sizeof(g_Menu[].usedId), g_Selected[client].inventoryId);
+		if (chest)
+		{
+			ChestOffer_OnChestUsed(client, g_Selected[client].name);
+		}
 	}
 	if (chest)
 	{

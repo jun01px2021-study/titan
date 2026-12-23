@@ -5,23 +5,49 @@
 // fragment) shows, so it opens through the inventory's own inspect and Use;
 // No closes. After a No (or a prompt left to close) the same item is not
 // offered again for a minute, so the fragments of one supply drop ask once.
+// The question and the opening use one check (include/titan/chests.inc, #1670):
+// where the chest can't be opened, nothing is asked. A chest opened after Yes
+// on a level-up's question leaves one `[chest-offer]` server log line.
 
 /** Seconds the prompt stays up before it closes by itself. */
 #define CHEST_OFFER_SECONDS 20
 /** Seconds the same item is not offered again after the prompt closed without Yes. */
 #define CHEST_OFFER_QUIET 60.0
+/** Seconds after Yes on a level-up's question in which an opened chest counts as opened from it. */
+#define CHEST_OFFER_OPEN_SECONDS 300.0
 
 static bool g_bChestOfferShown[MAXPLAYERS + 1];
 static char g_sChestOfferName[MAXPLAYERS + 1][ITEM_NAME_LEN];
 static float g_flChestOfferClosedAt[MAXPLAYERS + 1];
+static bool g_bChestOfferLevelUp[MAXPLAYERS + 1];
+/** The last Yes on a level-up's question: when (0 = none, or its chest was opened) and for which chest. */
+static float g_flLevelUpYesAt[MAXPLAYERS + 1];
+static char g_sLevelUpYesName[MAXPLAYERS + 1][ITEM_NAME_LEN];
+/** The chest whose "Use" was pressed after that Yes, until its result. */
+static char g_sLevelUpUsedName[MAXPLAYERS + 1][ITEM_NAME_LEN];
 
 public any Native_OfferChest(Handle plugin, int numParams)
 {
 	int client = GetNativeCell(1);
 	char name[ITEM_NAME_LEN];
 	GetNativeString(2, name, sizeof(name));
-	ChestOffer_Show(client, name);
+	bool levelUp = numParams >= 3 && view_as<bool>(GetNativeCell(3)); // older callers pass two
+	ChestOffer_Show(client, name, levelUp);
 	return 0;
+}
+
+public any Native_CanOfferChest(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	char name[ITEM_NAME_LEN];
+	GetNativeString(2, name, sizeof(name));
+	return ChestOffer_CanOffer(client, name);
+}
+
+void ChestOffer_OnClientDisconnect(int client)
+{
+	g_flLevelUpYesAt[client] = 0.0;
+	g_sLevelUpUsedName[client][0] = '\0';
 }
 
 static bool ChestOffer_IsFragment(const char[] name)
@@ -29,9 +55,16 @@ static bool ChestOffer_IsFragment(const char[] name)
 	return StrContains(name, "fragment", false) != -1;
 }
 
-void ChestOffer_Show(int client, const char[] name)
+/** Whether Yes would open this chest, by the check ChestOffer_Open uses. */
+static bool ChestOffer_CanOffer(int client, const char[] name)
 {
-	if (!Items_IsHuman(client) || IsFakeClient(client) || name[0] == '\0' || g_bChestOfferShown[client])
+	return Items_IsHuman(client) && !IsFakeClient(client) && name[0] != '\0'
+		&& TitanChest_CanOffer(client, ChestOffer_IsFragment(name));
+}
+
+void ChestOffer_Show(int client, const char[] name, bool levelUp)
+{
+	if (!ChestOffer_CanOffer(client, name) || g_bChestOfferShown[client])
 	{
 		return;
 	}
@@ -42,6 +75,7 @@ void ChestOffer_Show(int client, const char[] name)
 	}
 	g_flChestOfferClosedAt[client] = 0.0;
 	strcopy(g_sChestOfferName[client], sizeof(g_sChestOfferName[]), name);
+	g_bChestOfferLevelUp[client] = levelUp;
 	Menu menu = new Menu(ChestOffer_Handler);
 	Titan_MenuTitle(menu, "Open your %s now?\n \n", name);
 	menu.AddItem("yes", "Yes, open it");
@@ -92,13 +126,43 @@ static void ChestOffer_Open(int client)
 	{
 		return;
 	}
-	if (ChestOffer_IsFragment(g_sChestOfferName[client]))
+	bool fragment = ChestOffer_IsFragment(g_sChestOfferName[client]);
+	if (g_bChestOfferLevelUp[client])
+	{
+		// Before the check: after the 18+ question the list opens through sm_chests.
+		g_flLevelUpYesAt[client] = GetEngineTime();
+		strcopy(g_sLevelUpYesName[client], sizeof(g_sLevelUpYesName[]), g_sChestOfferName[client]);
+	}
+	if (!TitanChest_CanOpen(client, fragment, "sm_chests"))
+	{
+		return;
+	}
+	if (fragment)
 	{
 		Backpack_Open(client, View_Search, g_sChestOfferName[client]);
 		return;
 	}
-	if (TitanArcade_CanPlay(client))
+	Backpack_Open(client, View_Chests, "");
+}
+
+/** "Use" was pressed on a chest in the inventory (Inspect_Use). */
+void ChestOffer_OnChestUsed(int client, const char[] name)
+{
+	g_sLevelUpUsedName[client][0] = '\0';
+	if (g_flLevelUpYesAt[client] > 0.0 && GetEngineTime() - g_flLevelUpYesAt[client] < CHEST_OFFER_OPEN_SECONDS)
 	{
-		Backpack_Open(client, View_Chests, "");
+		strcopy(g_sLevelUpUsedName[client], sizeof(g_sLevelUpUsedName[]), name);
 	}
+}
+
+/** The result of that chest (Actions_OnUseResult): opened after a level-up's Yes, logged once per Yes. */
+void ChestOffer_OnChestResult(int client, bool opened)
+{
+	if (opened && g_sLevelUpUsedName[client][0] != '\0')
+	{
+		LogMessage("[chest-offer] #%d opened a chest from the level-up question: offered %s, opened %s",
+			GetClientUserId(client), g_sLevelUpYesName[client], g_sLevelUpUsedName[client]);
+		g_flLevelUpYesAt[client] = 0.0;
+	}
+	g_sLevelUpUsedName[client][0] = '\0';
 }

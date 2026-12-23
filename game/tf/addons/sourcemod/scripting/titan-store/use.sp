@@ -217,7 +217,7 @@ bool Use_Start(int client, const char[] inventoryId, const char[] fn, const char
 		Titan_PrintPlain(client, "\x07FF4040Please wait for your previous item to finish opening.");
 		return false;
 	}
-	if (kind == Use_Chest && !TitanArcade_CanPlay(client))
+	if ((kind == Use_Chest || kind == Use_Fragment) && !TitanChest_CanOpen(client, kind == Use_Fragment))
 	{
 		return false;
 	}

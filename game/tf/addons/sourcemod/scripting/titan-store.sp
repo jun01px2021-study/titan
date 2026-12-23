@@ -35,6 +35,7 @@
 #include <titan/perf>
 #include <titan/events/store>
 #include <titan/arcade>
+#include <titan/chests>
 #undef REQUIRE_PLUGIN
 #include <titan/items>
 #define REQUIRE_PLUGIN

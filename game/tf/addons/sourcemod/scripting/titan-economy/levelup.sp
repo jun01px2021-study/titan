@@ -353,13 +353,20 @@ void LevelUp_OnReward(int client, JSONObject data)
 		Format(line, sizeof(line), " ⤷ Rebirth perk: %s", perk);
 		panel.DrawText(line);
 	}
+	char chestName[48];
+	Format(chestName, sizeof(chestName), "%s Chest", chest);
+	bool offer = chest[0] != '\0' && LevelUp_CanOfferChest(client, chestName);
+	if (chest[0] != '\0' && !offer)
+	{
+		panel.DrawText(" \nYour chest is in your inventory.\n \nOpen it at titan.tf/inventory"); // #1670
+	}
 	panel.DrawText(" ");
 	panel.DrawItem("Continue", ITEMDRAW_CONTROL);
-	if (chest[0] != '\0' && GetFeatureStatus(FeatureType_Native, "TitanItems_OfferChest") == FeatureStatus_Available)
+	if (offer)
 	{
 		// Named after Send: the panel it replaces is cancelled inside Send and clears the name.
 		panel.Send(client, LevelUp_PanelHandler, MENU_TIME_FOREVER);
-		Format(g_sLevelUpChest[client], sizeof(g_sLevelUpChest[]), "%s Chest", chest);
+		strcopy(g_sLevelUpChest[client], sizeof(g_sLevelUpChest[]), chestName);
 	}
 	else
 	{
@@ -388,13 +395,20 @@ static void LevelUp_PerkText(int perkCents, bool perkChest, char[] out, int maxl
 	}
 }
 
+/** Whether titan-items will ask to open this chest: only where it can be opened (#1670). */
+static bool LevelUp_CanOfferChest(int client, const char[] name)
+{
+	return GetFeatureStatus(FeatureType_Native, "TitanItems_CanOfferChest") == FeatureStatus_Available
+		&& TitanItems_CanOfferChest(client, name);
+}
+
 /** Continue: titan-items asks "Open your <rarity> Chest now?" (#141). */
 public int LevelUp_PanelHandler(Menu menu, MenuAction action, int client, int key)
 {
 	if (action == MenuAction_Select && g_sLevelUpChest[client][0] != '\0'
 		&& GetFeatureStatus(FeatureType_Native, "TitanItems_OfferChest") == FeatureStatus_Available)
 	{
-		TitanItems_OfferChest(client, g_sLevelUpChest[client]);
+		TitanItems_OfferChest(client, g_sLevelUpChest[client], true);
 	}
 	if (action == MenuAction_Select || action == MenuAction_Cancel)
 	{

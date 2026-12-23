@@ -20,6 +20,10 @@
 // asks nothing. Before (13 Dec 2026) such a server got no section at all and
 // the plugin, failing closed, told every player, adults included, to confirm
 // they are 18+. The body says nothing about the player.
+// Chests are behind the same 18+ rule, but open through `store.use` (class
+// `value`), not a casino event. A server with only one of the two capabilities
+// gets `chests` as well (#1670): before, a server with `value` and no `casino`
+// gave out chests and refused to open them.
 import {
 	isAdult,
 	isMinor,
@@ -58,7 +62,29 @@ export const ARCADE_OFF_SERVER: ArcadeSection = Object.freeze({
 export const arcadeFixedFor = (
 	server: GameServerCtx
 ): ArcadeSection | undefined =>
-	hasCapability(server, "casino") ? undefined : ARCADE_OFF_SERVER;
+	hasCapability(server, "casino") || hasCapability(server, "value")
+		? undefined
+		: ARCADE_OFF_SERVER;
+
+const CHESTS_BY_ANSWER = {
+	"18plus": "open",
+	none: "confirm",
+	under18: "under18",
+} as const satisfies Record<ArcadeSection["answer"], ArcadeSection["chests"]>;
+
+/** A player's section as `server` gets it: the casino hidden and `chests` added where they differ. */
+export function arcadeSectionFor(
+	server: GameServerCtx,
+	section: ArcadeSection
+): ArcadeSection {
+	const value = hasCapability(server, "value");
+	if (hasCapability(server, "casino")) {
+		return value ? section : { ...section, chests: "off" };
+	}
+	return value
+		? { ...ARCADE_OFF_SERVER, chests: CHESTS_BY_ANSWER[section.answer] }
+		: ARCADE_OFF_SERVER;
+}
 
 function answerOf(bracket: unknown): ArcadeSection["answer"] {
 	if (isAdult(bracket)) {
@@ -120,7 +146,8 @@ export async function applyAgeAnswer(
 export function registerArcadeGate(): void {
 	registerSnapshotSection("arcade", {
 		fixedFor: arcadeFixedFor,
-		load: ({ userId }) => arcadeSection(userId),
+		load: async ({ server, userId }) =>
+			arcadeSectionFor(server, await arcadeSection(userId)),
 		schema: ArcadeSectionSchema,
 	});
 	registerRevWatch({

@@ -232,6 +232,7 @@ static void Actions_OnUseResult(int client, bool applied)
 	if (g_Menu[client].useChest)
 	{
 		TitanPerf_Log("chestopen", "api", since); // "chest" is the chest list (invcache.sp)
+		ChestOffer_OnChestResult(client, applied);
 	}
 	if (applied && g_Menu[client].usedId[0] != '\0')
 	{

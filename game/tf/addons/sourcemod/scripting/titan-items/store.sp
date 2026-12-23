@@ -23,10 +23,10 @@ static const char g_StoreEntries[][] =
 	"casino|Casino|sm_casino|/casino"
 };
 
-/** Hub entries behind the 18+ casino gate (include/titan/arcade.inc). */
+/** Hub entries behind the 18+ casino gate (include/titan/arcade.inc); chests have their own check (chests.inc). */
 static bool Store_IsArcadeEntry(const char[] id)
 {
-	return StrEqual(id, "chests") || StrEqual(id, "lottery") || StrEqual(id, "giveaways") || StrEqual(id, "casino");
+	return StrEqual(id, "lottery") || StrEqual(id, "giveaways") || StrEqual(id, "casino");
 }
 
 void Store_Init()
@@ -112,7 +112,10 @@ public int Store_MenuHandler(Menu menu, MenuAction action, int client, int item)
 	}
 	else if (StrEqual(parts[0], "chests"))
 	{
-		Backpack_Open(client, View_Chests, "");
+		if (TitanChest_CanOpen(client))
+		{
+			Backpack_Open(client, View_Chests, "");
+		}
 	}
 	else if (StrEqual(parts[0], "trade"))
 	{
