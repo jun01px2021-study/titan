@@ -4,7 +4,7 @@
 // needs (GET /api/social/profiles/:steamId/levels), so both count the same.
 import type { CollectorSet } from "@hype/contracts/collector-levels";
 import { isMedalItemType } from "@hype/contracts/medal-items";
-import { CollectionSlotModel, type mongoose } from "@hype/db";
+import { CollectionSlotModel, ITEM_QUALITIES, type mongoose } from "@hype/db";
 
 import {
 	type ItemDefView,
@@ -75,23 +75,48 @@ export const COLLECTION_SECTIONS: readonly CollectionSectionDef[] = [
 	})),
 ];
 
-/**
- * Item ids per section for one copy of the catalogue. The catalogue copy is
- * replaced on reload (catalog-cache.ts), so a WeakMap keyed by it drops the
- * old membership with the old copy.
- */
-const membership = new WeakMap<Map<string, CatalogItem>, string[][]>();
+/** What the book shows of a definition. */
+export type BookDef = Pick<
+	ItemDefView,
+	"image" | "itemId" | "name" | "quality"
+>;
 
-function sectionMembers(catalog: Map<string, CatalogItem>): string[][] {
+const qualityRank = (quality: string): number => {
+	const i = (ITEM_QUALITIES as readonly string[]).indexOf(quality);
+	return i === -1 ? ITEM_QUALITIES.length : i;
+};
+
+/**
+ * The definitions of each section (by rarity, then by name) for one copy of
+ * the catalogue. The catalogue copy is replaced on reload (catalog-cache.ts),
+ * so a WeakMap keyed by it drops the old membership with the old copy.
+ * Reading, sorting and sectioning the whole catalogue on every book view held
+ * the API's one thread for about 90 ms each time (titan#1459).
+ */
+const membership = new WeakMap<Map<string, CatalogItem>, BookDef[][]>();
+
+export function sectionMembers(catalog: Map<string, CatalogItem>): BookDef[][] {
 	const hit = membership.get(catalog);
 	if (hit) {
 		return hit;
 	}
 	const defs = [...catalog.values()]
 		.filter(inCollectionBook)
-		.map(toItemDefView);
+		.map(toItemDefView)
+		.sort(
+			(a, b) =>
+				qualityRank(a.quality) - qualityRank(b.quality) ||
+				a.name.localeCompare(b.name)
+		);
 	const members = COLLECTION_SECTIONS.map((s) =>
-		defs.filter((d) => s.pick(d)).map((d) => d.itemId)
+		defs
+			.filter((d) => s.pick(d))
+			.map(({ image, itemId, name, quality }) => ({
+				image,
+				itemId,
+				name,
+				quality,
+			}))
 	);
 	membership.set(catalog, members);
 	return members;
@@ -108,8 +133,11 @@ export async function collectionSetCounts(userId: Id): Promise<CollectorSet[]> {
 		storeCatalog(),
 		ownedCounts(CollectionSlotModel, userId),
 	]);
-	return sectionMembers(catalog).map((ids) => ({
-		owned: ids.reduce((n, id) => n + ((slotted.get(id) ?? 0) > 0 ? 1 : 0), 0),
-		total: ids.length,
+	return sectionMembers(catalog).map((defs) => ({
+		owned: defs.reduce(
+			(n, d) => n + ((slotted.get(d.itemId) ?? 0) > 0 ? 1 : 0),
+			0
+		),
+		total: defs.length,
 	}));
 }
