@@ -110,6 +110,8 @@ export const gameSettingsSchema = z
 		buildingHats: z.boolean(),
 		// A busier server is offered to an AFK player (#181)
 		afkServerOffer: z.boolean(),
+		// AFK players move to a server that needs players (#1691)
+		autoSeed: z.boolean(),
 		// Teammates' voice commands in chat
 		voiceChat: z.boolean(),
 		// Center panel

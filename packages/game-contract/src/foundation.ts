@@ -30,6 +30,7 @@ const small = z.number().int().min(0).max(1000);
 export const GAME_SETTINGS_SHAPE = {
 	afkServerOffer: flag,
 	autoConvert: flag,
+	autoSeed: flag,
 	botChat: flag,
 	buildingHats: flag,
 	bunnyHop: flag,

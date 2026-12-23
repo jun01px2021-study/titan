@@ -281,20 +281,20 @@ export type ServerCommand = InferSchemaType<typeof serverCommandSchema>;
 
 /* -------------------------------------------------------------------------- */
 /* ServersConfig — new singleton: integration settings that legacy hardcoded  */
-/* (Discord webhooks, role ping, monthly cost goal, FastDL base URL).          */
+/* (Discord webhooks, role ping, FastDL base URL) and the Auto seed numbers.   */
 /* -------------------------------------------------------------------------- */
 export const SERVERS_CONFIG_KEY = "servers";
 
 const serversConfigSchema = new Schema(
 	{
+		autoSeed: { default: null, type: Schema.Types.Mixed }, // AutoSeedRules (#1691); null = the defaults
 		fastDlBaseUrl: { default: "https://zeus.titan.tf/tf/maps", type: String },
 		key: { default: SERVERS_CONFIG_KEY, type: String },
 		mapRequestWebhookUrl: { default: "", select: false, type: String },
 		// The next map rotation update the Maps page counts down to (#427).
 		nextMapUpdateAt: { default: null, type: Date },
 		nextMapUpdateNote: { default: "", maxlength: 140, type: String },
-		// monthlyGoal / monthlyGoalCurrency (the hand-typed S$200 cost goal) were
-		// removed: the goal is the real Azure cost now (titantf/titan#954).
+		// No monthly goal here: it is the real Azure cost now (titantf/titan#954).
 		patchWebhookUrl: { default: "", select: false, type: String },
 		seedRoleId: { default: "970646713448665128", type: String },
 		seedWebhookUrl: { default: "", select: false, type: String },

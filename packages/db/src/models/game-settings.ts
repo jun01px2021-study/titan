@@ -8,6 +8,7 @@ export const gameSettingsSchema = new Schema(
 	{
 		afkServerOffer: { type: Boolean }, // (new) a busier server is offered to an AFK player, on unless turned off (#181)
 		autoConvert: { default: false, type: Boolean }, // autoconvert
+		autoSeed: { type: Boolean }, // (new) move to a server that needs players while AFK, off unless turned on (#1691)
 		botChat: { default: true, type: Boolean }, // botchat
 		challengeNotifications: { default: true, type: Boolean }, // challengenotifications
 		bunnyHop: { default: true, type: Boolean }, // (new) bunny hopping on servers that have it (!bhop)

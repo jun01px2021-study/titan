@@ -7,6 +7,8 @@ export * from "./admin";
 export * from "./admin-xp";
 export * from "./advent";
 export * from "./auth.model";
+// Auto seed (#1691).
+export * from "./auto-seed";
 export * from "./ban-appeals";
 export * from "./ban-reviews";
 export * from "./birthday-gifts";

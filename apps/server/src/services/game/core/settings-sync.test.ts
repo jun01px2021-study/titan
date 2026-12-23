@@ -146,6 +146,7 @@ describe("settings from outside the game", () => {
 		const { profileId, settings, sim } = await connected();
 		const defaults = {
 			afkServerOffer: true,
+			autoSeed: false,
 			buildingHats: true,
 			footprints: 0,
 			killstreakAmount: 0,
@@ -167,6 +168,7 @@ describe("settings from outside the game", () => {
 		sim.emit("player.settings.set", A, {
 			patch: {
 				afkServerOffer: 0,
+				autoSeed: 1,
 				buildingHats: 0,
 				footprints: 18,
 				killstreakAmount: 67,
@@ -183,6 +185,7 @@ describe("settings from outside the game", () => {
 		await sim.flush();
 		expect(await settings()).toMatchObject({
 			afkServerOffer: false,
+			autoSeed: true,
 			buildingHats: false,
 			footprints: 18,
 			killstreakAmount: 67,

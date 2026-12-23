@@ -12,18 +12,21 @@
 // Every few minutes (`titan_hop_advert_minutes`) a chat line names the
 // busiest other server with free slots, and a hop tells everyone where the
 // player went (`titan_hop_broadcast`, as the old serverhop did). An AFK player
-// on a quiet server is offered a busier one (`titan_hop_afk_players`, #181).
+// on a quiet server is offered a busier one (`titan_hop_afk_players`, #181), or,
+// with Auto seed on (`!autoseed`, #1691), goes to a server that needs players.
 //
-// No SQL, no sockets: reads only through titan-api (TitanAPI_Get). Text from
+// No SQL, no sockets: only through titan-api (TitanAPI_Get, TitanAPI_Post). Text from
 // the website goes through TitanAPI_SanitizeRemoteText.
 //
 // Modules (titan-hop/*.sp): globals, nearest (region order per player), cache (shared hop list), favorites,
 // partners (partner rows and their panel), menu (menus and confirm panel),
-// join (redirect), advert, afk_pure and afk_offer (the offer to AFK players).
+// join (redirect), advert, auto_seed_pure and auto_seed (Auto seed), afk_pure and
+// afk_offer (the offer to AFK players).
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
+#include <sdktools>
 #include <ripext>
 #include <geoip>
 #include <titan/api>
@@ -31,10 +34,12 @@
 #include <titan/common/chat>
 #include <titan/common/loading>
 #include <titan/common/string>
+#include <titan/common/tf2>
 #undef REQUIRE_PLUGIN
 #define TITAN_AFK_WATCH
 #include <titan/afk>
 #include <titan/chat>
+#include <titan/hud>
 #define REQUIRE_PLUGIN
 
 #include "titan-hop/globals.sp"
@@ -45,6 +50,8 @@
 #include "titan-hop/partners.sp"
 #include "titan-hop/menu.sp"
 #include "titan-hop/advert.sp"
+#include "titan-hop/auto_seed_pure.sp"
+#include "titan-hop/auto_seed.sp"
 #include "titan-hop/afk_pure.sp"
 #include "titan-hop/afk_offer.sp"
 
@@ -63,6 +70,7 @@ public void OnPluginStart()
 	Cache_Init();
 	Menu_Init();
 	Advert_Init();
+	AutoSeed_Init();
 	AfkOffer_Init();
 	AutoExecConfig(true, "titan-hop");
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
@@ -95,5 +103,6 @@ public void OnClientDisconnect(int client)
 	Favorites_ResetClient(client);
 	Menu_ResetClient(client);
 	Nearest_ResetClient(client);
+	AutoSeed_ResetClient(client);
 	AfkOffer_ResetClient(client);
 }

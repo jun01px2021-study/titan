@@ -222,6 +222,7 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "mvmUpgradeOrder", "MvM Upgrade Order", 0, TitanSetting_Text, TitanAccess_Everyone, 0, false, 0, 480, 0, "", 0, 0, "mvmAutoUpgrade", 1 },
 	{ "buildingHats", "Building Hats", 0, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "afkServerOffer", "AFK Server Offers", 0, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
+	{ "autoSeed", "Auto Seed", 0, TitanSetting_Boolean, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "targetHud", "Target Hud", 1, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "targetHudSpawn", "Target Hud on Spawn", 1, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "levelHud", "Level Hud", 1, TitanSetting_Choice, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 6, "", 0 },

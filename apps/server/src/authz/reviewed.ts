@@ -27,6 +27,8 @@ export const KNOWN: Record<string, string> = {
 			"player not present on the server (403 NOT_PRESENT)",
 		])
 	),
+	"game POST /api/game/v1/players/:steamId64/auto-seed/stop":
+		"player not present on the server (403 NOT_PRESENT)",
 };
 
 /**

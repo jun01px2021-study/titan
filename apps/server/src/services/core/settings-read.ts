@@ -43,6 +43,16 @@ function runTimerOf(
 	};
 }
 
+/** What happens while AFK: offers on (#181), Auto seed off (#1691) until the player chooses. */
+function afkOf(
+	stored: Awaited<ReturnType<typeof loadSettings>>["gameSettings"]
+) {
+	return {
+		afkServerOffer: stored?.afkServerOffer ?? true,
+		autoSeed: stored?.autoSeed ?? false,
+	};
+}
+
 /**
  * The game settings as stored. MvM auto-upgrade has no database default: it is
  * on until the player turns it off (#1327), so a missing value reads as on.
@@ -52,12 +62,12 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 	return {
 		...stored,
 		...runTimerOf(stored),
+		...afkOf(stored),
 		mvmAutoUpgrade:
 			isFilledIn(profile, "mvmAutoUpgrade") || stored?.mvmAutoUpgrade !== false,
 		// Only a choice is stored for these, so a missing value reads as the
 		// default: the side panel on Auto (#1419), the choices of #1494 and #416, the
 		// upgrade order (#1327) and the pet (#419).
-		afkServerOffer: stored?.afkServerOffer ?? true,
 		buildingHats: stored?.buildingHats ?? true,
 		footprints: stored?.footprints ?? 0,
 		killstreakAmount: stored?.killstreakAmount ?? 0,

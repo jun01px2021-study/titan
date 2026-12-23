@@ -20,7 +20,10 @@
 // leftover of the old AFK share (before #799): it folds into `xpSec` once.
 import { GamePlayerStateModel, GamePresenceModel } from "@hype/db";
 import { LIMITS } from "@hype/game-contract";
+import { logEvent } from "../../../lib/request-log";
 import { isPlusActive } from "../../core/badges";
+import { seedXp } from "../../servers/auto-seed/rules";
+import { autoSeedXpRate } from "../../servers/auto-seed/xp";
 
 import type { EventCtx } from "../core/registry";
 import type { Reward } from "../core/rewards";
@@ -37,6 +40,8 @@ import { ADS_FRESH_MS } from "./progress";
 const WINDOW_SLACK_SECONDS = 10;
 
 export interface PlaytimeRewardSummary {
+	/** Extra XP of Auto seed on this flush (#1691), no boosts on top. */
+	autoSeedXp: number;
 	/** Seconds that earned rewards after the window and daily caps. */
 	creditedSeconds: number;
 	gems: number;
@@ -50,6 +55,8 @@ export interface PlaytimeRewardSummary {
 interface Accrual {
 	adsSeenAt?: number;
 	afkXpSec?: number;
+	/** Auto seed XP granted on `econDay` (#1691). */
+	autoSeedXpToday?: number;
 	econDay?: string;
 	econSeconds?: number;
 	gemSec?: number;
@@ -155,6 +162,28 @@ export async function gemsOfOneDrop(
 export const capSeconds = (seconds: number, budget: number): number =>
 	Math.max(0, Math.min(seconds, Math.floor(budget)));
 
+/** Extra XP of Auto seed (#1691) on top of `timeXp` of Time Played XP. */
+async function autoSeedXpOf(
+	ctx: EventCtx,
+	timeXp: number,
+	usedToday: number
+): Promise<number> {
+	if (!(ctx.userId && timeXp > 0)) {
+		return 0;
+	}
+	const rate = await autoSeedXpRate(ctx.userId, ctx.server._id, ctx.receivedAt);
+	const xp = rate ? seedXp(timeXp, rate.percent, usedToday, rate.rules) : 0;
+	if (rate && xp > 0) {
+		logEvent("info", {
+			action: "economy.auto_seed.xp",
+			percent: rate.percent,
+			server: String(ctx.server._id),
+			xp,
+		});
+	}
+	return xp;
+}
+
 /**
  * Convert the team seconds of one `playtime:*` flush of the event's player
  * into gems, lucky coins and boosted "Time Played" XP (AFK seconds count in
@@ -168,6 +197,7 @@ export async function applyPlaytimeRewards(
 	window: { from: Date; to: Date }
 ): Promise<PlaytimeRewardSummary> {
 	const summary: PlaytimeRewardSummary = {
+		autoSeedXp: 0,
 		creditedSeconds: 0,
 		gems: 0,
 		luckycoins: 0,
@@ -191,7 +221,8 @@ export async function applyPlaytimeRewards(
 	).lean<{ accrual?: Accrual }>();
 	const acc = state?.accrual ?? {};
 	const day = utcDayKey(ctx.receivedAt);
-	const usedToday = acc.econDay === day ? (acc.econSeconds ?? 0) : 0;
+	const today: Accrual = acc.econDay === day ? acc : {};
+	const usedToday = today.econSeconds ?? 0;
 	const credited = capSeconds(
 		seconds,
 		LIMITS.maxPlaytimeSecondsPerDay - usedToday
@@ -209,14 +240,17 @@ export async function applyPlaytimeRewards(
 	// Legacy `g_bIsDev()`: no XP on dev servers (gems and coins still drop).
 	const earnedXp =
 		ctx.server.trust === "dev" ? 0 : xp.drops * TIME_RATES.timeXpBase;
-	const xpUsedToday = acc.econDay === day ? (acc.timeXpToday ?? 0) : 0;
+	const xpUsedToday = today.timeXpToday ?? 0;
 	const grantedXp = timeXpAllowed(earnedXp, xpUsedToday);
 	summary.timeXpCapped = earnedXp - grantedXp;
+	const seedUsedToday = today.autoSeedXpToday ?? 0;
+	summary.autoSeedXp = await autoSeedXpOf(ctx, grantedXp, seedUsedToday);
 
 	await GamePlayerStateModel.updateOne(
 		{ steamId },
 		{
 			$set: {
+				"accrual.autoSeedXpToday": seedUsedToday + summary.autoSeedXp,
 				"accrual.econDay": day,
 				"accrual.econSeconds": usedToday + credited,
 				"accrual.gemSec": gem.rest,
@@ -248,6 +282,13 @@ export async function applyPlaytimeRewards(
 			baseMilliXp: timeMilli,
 			kind: "xp",
 			reason: "timePlayed",
+		});
+	}
+	if (summary.autoSeedXp > 0) {
+		rewards.push({
+			baseMilliXp: summary.autoSeedXp * 1000,
+			kind: "xp",
+			reason: "autoSeed",
 		});
 	}
 	if (rewards.length > 0) {

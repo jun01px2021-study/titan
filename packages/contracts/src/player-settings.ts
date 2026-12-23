@@ -119,6 +119,10 @@ export const PLAYER_SETTINGS = [
 			description:
 				"When you are AFK on a quiet server, offer you a busier one. In game: !hop lists them all.",
 		}),
+		flag("autoSeed", "Auto Seed", false, {
+			description:
+				"While you are AFK, move to the server that needs players most, for extra XP. You get a warning first and can cancel. In game: !autoseed.",
+		}),
 	]),
 	...rows("hud", GAME, [
 		flag("targetHud", "Target Hud", true),

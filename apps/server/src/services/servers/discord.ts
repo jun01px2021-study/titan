@@ -1,8 +1,10 @@
 // Minimal Discord webhook client (legacy DiscordClient). Webhook URLs live in
 // ServersConfig (admin-editable, never sent to browsers).
+import type { AutoSeedRules } from "@hype/contracts/auto-seed";
 import { SERVERS_CONFIG_KEY, ServersConfigModel } from "@hype/db";
 
 import { postJsonWebhook } from "../../lib/webhook";
+import { parseAutoSeedRules } from "./auto-seed/rules";
 
 export interface DiscordEmbed {
 	color?: number;
@@ -55,7 +57,9 @@ export async function getServersConfig() {
 	)
 		.select("+seedWebhookUrl +mapRequestWebhookUrl +patchWebhookUrl")
 		.lean();
+	const autoSeed: AutoSeedRules = parseAutoSeedRules(doc?.autoSeed);
 	return {
+		autoSeed,
 		fastDlBaseUrl: doc?.fastDlBaseUrl ?? "",
 		mapRequestWebhookUrl: doc?.mapRequestWebhookUrl ?? "",
 		patchWebhookUrl: doc?.patchWebhookUrl ?? "",

@@ -1,5 +1,6 @@
 "use client";
 
+import type { AutoSeedRules } from "@hype/contracts/auto-seed";
 import { Button } from "@hype/ui/components/button";
 import { Card, CardContent } from "@hype/ui/components/card";
 import {
@@ -15,6 +16,7 @@ import { useState } from "react";
 import { QueryError } from "@/components/site/query-state";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+import { AutoSeedForm } from "./auto-seed-form";
 
 interface Config {
 	fastDlBaseUrl: string;
@@ -24,6 +26,9 @@ interface Config {
 	seedWebhookUrl: string;
 	siteUrl: string;
 }
+
+/** The whole answer: the texts of this form and the Auto seed numbers. */
+type ConfigResponse = Config & { autoSeed: AutoSeedRules };
 
 const KEY = ["servers", "admin", "config"] as const;
 const WEBHOOKS = [
@@ -39,7 +44,7 @@ const WEBHOOKS = [
 export function ConfigPanel() {
 	const queryClient = useQueryClient();
 	const { data, error, refetch } = useQuery({
-		queryFn: () => api.get<Config>("/api/servers/admin/config"),
+		queryFn: () => api.get<ConfigResponse>("/api/servers/admin/config"),
 		queryKey: KEY,
 	});
 	const [patch, setPatch] = useState<Partial<Record<keyof Config, string>>>({});
@@ -77,39 +82,46 @@ export function ConfigPanel() {
 		</Field>
 	);
 	return (
-		<Card className="max-w-2xl">
-			<CardContent>
-				<form
-					onSubmit={(e) => {
-						e.preventDefault();
-						save.mutate();
-					}}
-				>
-					<FieldGroup>
-						{input("siteUrl", "Site URL", "Used in Discord links.")}
-						{input("fastDlBaseUrl", "FastDL base URL", "<base>/<map>.bsp.bz2")}
-						{input(
-							"seedRoleId",
-							"Seed role id",
-							"Discord role pinged on seed requests."
-						)}
-						{WEBHOOKS.map(([key, label]) =>
-							input(
-								key,
-								label,
-								"Stored server-side only; shown truncated. Paste a full URL to replace."
-							)
-						)}
-						<Button
-							busy={save.isPending}
-							disabled={Object.keys(patch).length === 0}
-							type="submit"
-						>
-							Save
-						</Button>
-					</FieldGroup>
-				</form>
-			</CardContent>
-		</Card>
+		<div className="grid gap-6">
+			<Card className="max-w-2xl">
+				<CardContent>
+					<form
+						onSubmit={(e) => {
+							e.preventDefault();
+							save.mutate();
+						}}
+					>
+						<FieldGroup>
+							{input("siteUrl", "Site URL", "Used in Discord links.")}
+							{input(
+								"fastDlBaseUrl",
+								"FastDL base URL",
+								"<base>/<map>.bsp.bz2"
+							)}
+							{input(
+								"seedRoleId",
+								"Seed role id",
+								"Discord role pinged on seed requests."
+							)}
+							{WEBHOOKS.map(([key, label]) =>
+								input(
+									key,
+									label,
+									"Stored server-side only; shown truncated. Paste a full URL to replace."
+								)
+							)}
+							<Button
+								busy={save.isPending}
+								disabled={Object.keys(patch).length === 0}
+								type="submit"
+							>
+								Save
+							</Button>
+						</FieldGroup>
+					</form>
+				</CardContent>
+			</Card>
+			<AutoSeedForm queryKey={KEY} rules={data.autoSeed} />
+		</div>
 	);
 }

@@ -64,8 +64,15 @@ export const SUPERCHARGE_TIERS = [
 	{ bonusPct: 125, seconds: 1800 },
 ] as const;
 
-/** XP rewards granted without boosts (legacy `bIgnoreBoost = true`). */
-export const UNBOOSTED_REASONS = new Set(["loot:xpVial", "loot:faucet"]);
+/**
+ * XP rewards granted without boosts (legacy `bIgnoreBoost = true`), and the
+ * Auto seed extra, which is a share of the base XP by itself (#1691).
+ */
+export const UNBOOSTED_REASONS = new Set([
+	"autoSeed",
+	"loot:xpVial",
+	"loot:faucet",
+]);
 
 /** Time-reward rates (legacy timers: gems 180 s, lucky coin 60 s, "Time Played" 85 XP / 300 s). */
 export const TIME_RATES = {

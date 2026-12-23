@@ -1,4 +1,5 @@
 // Request schemas and helpers shared by the /api/servers/admin/* modules.
+import { autoSeedRulesSchema } from "@hype/contracts/auto-seed";
 import { isoDateTimeSchema } from "@hype/contracts/dates";
 import { pingUrlSchema } from "@hype/contracts/servers";
 import { GAME_SERVER_REGIONS, SERVER_NEWS_MAX_LENGTH } from "@hype/db";
@@ -97,6 +98,8 @@ export const commandSchema = z.object({
 });
 
 export const configSchema = z.object({
+	/** Auto seed numbers (#1691), always sent whole. */
+	autoSeed: autoSeedRulesSchema.optional(),
 	fastDlBaseUrl: z
 		.union([z.url({ protocol: /^https?$/ }), z.literal("")])
 		.optional(),

@@ -100,6 +100,40 @@ you there. Press **7** to join or **0** to stay; **8** turns these offers off. T
 
 Every 10 minutes the chat also names the busiest other server with free slots.
 
+## Auto seed
+
+Going AFK? Auto seed takes you to the server that needs players most and pays extra XP for it.
+It is off until you turn it on: type **`!autoseed`** in game, or use **Auto Seed** in `!settings`
+or on the website.
+
+- **When it moves you:** only while you are AFK, after the round or wave ends, and only when the
+  server you are on has enough people without you (half its slots, AFK players not counted). A
+  server that still needs you keeps you.
+- **Where to:** servers near you where someone waits for players come first, then empty servers
+  that are usually busy at this hour. Full, locked and offline servers are left out, and so are
+  the Idle server and modes where AFK players sit out (Slender Fortress, Saxton Hale, Freak
+  Fortress, Deathrun, Dodgeball, Prop Hunt).
+- **You can always say no:** a panel counts down 10 seconds before the move. Press **0** to stay;
+  it does not ask again until the next time you go AFK. Press **8** to turn Auto seed off. The
+  move is also cancelled as soon as you are back.
+
+| Limit | Value |
+| --- | --- |
+| Shortest stay on a server before the next move | 20 minutes |
+| Moves an hour | 2 |
+| Auto seed players on one server | 6 |
+| Place kept for you while you connect | 3 minutes |
+| Extra XP on an empty server | +100% of the base "Time Played" XP |
+| Extra XP once half the slots play | none |
+| Extra XP a day (UTC) | 3,000 |
+
+The extra XP falls as the server fills up, comes on top of your other XP, and counts for one
+account on one server at a time. A new server starts a new visit, so the
+[session supercharge](/docs/getting-started/levels) starts again after a move. Your game must
+allow server moves (see above): players who joined from the **Internet** tab are not moved.
+
+Staff can change these numbers at any time.
+
 ## Bonuses
 
 | Bonus | When |

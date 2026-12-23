@@ -8,7 +8,9 @@
 //   (ETag/304);
 // - `GET /players/:steamId64/favorite-servers` returns the website favourites of a
 //   player present on the calling server (private read).
-// No events, no sections: nothing here writes.
+// - `POST /players/:steamId64/auto-seed` asks where an AFK player who turned Auto
+//   seed on should go (#1691), `/auto-seed/stop` ends it.
+// No events, no sections.
 import { z } from "zod";
 
 import { ObjectIdString } from "../common";
@@ -130,3 +132,51 @@ export const FavoriteServersResponse = z
 	.object({ serverIds: z.array(ObjectIdString) })
 	.strict();
 export type FavoriteServersResponse = z.infer<typeof FavoriteServersResponse>;
+
+/** The plugin asks for one player at most this often (seconds). */
+export const AUTO_SEED_ASK_SECONDS = 60;
+
+/** Body of `POST /players/:steamId64/auto-seed`. */
+export const AutoSeedAskBody = z
+	.object({
+		/** The game lets the server move this player (not after joining from the Internet tab). */
+		canMove: z.boolean(),
+		/** Region codes near the player (GeoIP), nearest first; the server's own is always allowed. */
+		regions: z.array(z.string().max(8)).max(10),
+		/** A wave or round is running, so the player is not moved now. */
+		roundRunning: z.boolean(),
+	})
+	.strict();
+export type AutoSeedAskBody = z.infer<typeof AutoSeedAskBody>;
+
+/**
+ * Answer of `POST /players/:steamId64/auto-seed`: the public Auto seed answer
+ * (`@hype/contracts/auto-seed`) in the plugin's words, plus the address.
+ */
+export const AutoSeedAskResponse = z
+	.object({
+		action: z.enum(["stay", "move", "none"]),
+		/** People playing on the server of the answer (AFK players left out). */
+		activePlayers: z.number().int().min(0),
+		/** `host[:port]` to go to for `move`, else "". */
+		address: z.string(),
+		/** Auto seed just brought the player here: put them in a team, or they help nobody. */
+		arrived: z.boolean(),
+		/** The extra XP ends when this many people play there; 0 without a boost. */
+		boostEndsAt: z.number().int().min(0),
+		/** Extra Time Played XP in percent; 0 = none now. */
+		boostPercent: z.number().int().min(0),
+		/** Boost XP the player can still get today (UTC). */
+		boostXpLeft: z.number().int().min(0),
+		/** Ask again in this many seconds. */
+		checkInSeconds: z.number().int().min(0),
+		/** Name of the server of the answer, "" for `none`. */
+		name: z.string().max(HOP_NAME_MAX),
+		reason: z.string(),
+	})
+	.strict();
+export type AutoSeedAskResponse = z.infer<typeof AutoSeedAskResponse>;
+
+/** Answer of `POST /players/:steamId64/auto-seed/stop`. */
+export const AutoSeedStopResponse = z.object({ ok: z.literal(true) }).strict();
+export type AutoSeedStopResponse = z.infer<typeof AutoSeedStopResponse>;

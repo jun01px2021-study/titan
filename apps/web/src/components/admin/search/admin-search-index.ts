@@ -19,7 +19,6 @@ import {
 	ReceiptIcon,
 	ScaleIcon,
 	ScrollTextIcon,
-	ServerCogIcon,
 	TagIcon,
 	TicketIcon,
 	ToggleRightIcon,
@@ -33,6 +32,10 @@ import {
 import { visibleAdminNavGroups } from "@/config/admin-nav";
 
 import type { LocalEntry } from "./admin-search-match";
+import {
+	type AdminSetting,
+	SERVERS_CONFIG_ENTRIES,
+} from "./admin-servers-config-entries";
 import { ADMIN_TAB_ENTRIES } from "./admin-tab-entries";
 
 export interface ConsoleEntry extends LocalEntry {
@@ -41,16 +44,6 @@ export interface ConsoleEntry extends LocalEntry {
 
 /** The id of a feature flag's row on /admin/flags. */
 export const flagAnchor = (key: string): string => `flag-${key}`;
-
-interface AdminSetting {
-	anchor: string;
-	icon: LucideIcon;
-	keywords: string;
-	minRole: Role;
-	page: string;
-	sub: string;
-	title: string;
-}
 
 /**
  * Pages with no row of their own in the menu: they are opened from another
@@ -284,60 +277,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		sub: "Strike rules · ban by itself at the limit",
 		title: "Strikes: automatic ban",
 	},
-	{
-		anchor: "cfg-siteUrl",
-		icon: ServerCogIcon,
-		keywords: "links address domain",
-		minRole: "root",
-		page: "/admin/servers/config",
-		sub: "Server config · used in Discord links",
-		title: "Site URL",
-	},
-	{
-		anchor: "cfg-fastDlBaseUrl",
-		icon: ServerCogIcon,
-		keywords: "map download fast bsp",
-		minRole: "root",
-		page: "/admin/servers/config",
-		sub: "Server config · where maps are downloaded from",
-		title: "FastDL base URL",
-	},
-	{
-		anchor: "cfg-seedRoleId",
-		icon: ServerCogIcon,
-		keywords: "discord ping role looking for players",
-		minRole: "root",
-		page: "/admin/servers/config",
-		sub: "Server config · Discord role pinged on seed requests",
-		title: "Seed role id",
-	},
-	{
-		anchor: "cfg-seedWebhookUrl",
-		icon: ServerCogIcon,
-		keywords: "discord looking for players",
-		minRole: "root",
-		page: "/admin/servers/config",
-		sub: "Server config · Discord channel for seed requests",
-		title: "Seed webhook",
-	},
-	{
-		anchor: "cfg-mapRequestWebhookUrl",
-		icon: ServerCogIcon,
-		keywords: "discord maps",
-		minRole: "root",
-		page: "/admin/servers/config",
-		sub: "Server config · Discord channel for map requests",
-		title: "Map request webhook",
-	},
-	{
-		anchor: "cfg-patchWebhookUrl",
-		icon: ServerCogIcon,
-		keywords: "discord server builds updates",
-		minRole: "root",
-		page: "/admin/servers/config",
-		sub: "Server config · Discord channel for new server builds",
-		title: "Patch announcement webhook",
-	},
+	...SERVERS_CONFIG_ENTRIES,
 	{
 		anchor: "v-required",
 		icon: TagIcon,

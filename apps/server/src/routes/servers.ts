@@ -7,11 +7,13 @@
 //   /api/servers/version/ci CI patch hook, Bearer CI_PATCH_SECRET (./servers/version)
 //   /api/servers/admin/*    staff tooling: RCON, news, versioning, registry (./servers/admin)
 //   /api/servers/favorites, PUT /api/servers/:id/favorite  favourites + seeding alerts (./servers/favorites)
+//   POST /api/servers/auto-seed/next, /stop  Auto seed (./servers/auto-seed)
 import { Hono } from "hono";
 
 import type { AppEnv } from "../lib/http";
 import { registerServersChatDirectory } from "../services/servers/chat-directory";
 import { adminRoutes } from "./servers/admin";
+import { autoSeedRoutes } from "./servers/auto-seed";
 import { favoritesRoutes } from "./servers/favorites";
 import { gameRoutes } from "./servers/game";
 import { publicRoutes } from "./servers/public";
@@ -26,5 +28,6 @@ export const serversRoutes = new Hono<AppEnv>()
 	.route("/version", versionRoutes)
 	// Before the public catch-all GET /:id.
 	.route("/", favoritesRoutes)
+	.route("/auto-seed", autoSeedRoutes)
 	// Public routes last: they end with the catch-all GET /:id.
 	.route("/", publicRoutes);

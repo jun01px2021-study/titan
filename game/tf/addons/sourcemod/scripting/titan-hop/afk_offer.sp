@@ -5,7 +5,8 @@
 // HOP_AFK_BACK_SECONDS after they come back. One offer per time AFK, never on an
 // idle server (`titan_idle`), where being AFK is the point, and never to one.
 // Off with the player setting `afkServerOffer` (!settings, website), or for the
-// whole server with `titan_hop_afk_players -1`.
+// whole server with `titan_hop_afk_players -1`. Never to a player with Auto seed on
+// (auto_seed.sp), who goes to a server that needs players instead.
 
 /** Seconds between looks for AFK players to make an offer to. */
 #define HOP_AFK_CHECK_SECONDS 60.0
@@ -44,6 +45,7 @@ void AfkOffer_ResetClient(int client)
 /** <titan/afk>: the player went AFK or came back, one frame ago. */
 void TitanAfk_OnChanged(int client, bool afk)
 {
+	AutoSeed_OnAfkChanged(client, afk);
 	if (afk)
 	{
 		return; // the next look finds them
@@ -63,10 +65,11 @@ static bool AfkOffer_IsServerQuiet(int &active)
 	return afk > 0 && AfkOffer_IsQuiet(active, s_cvAfkPlayers.IntValue) && (idle == null || !idle.BoolValue);
 }
 
-/** AFK, no offer yet, no menu open that the panel would close, and offers not turned off. */
+/** AFK, no offer yet, no menu open that the panel would close, no Auto seed, and offers not turned off. */
 static bool AfkOffer_Wants(int client)
 {
-	if (!Hop_IsHuman(client) || s_bOffered[client] || !TitanAfk_Is(client) || GetClientMenu(client) != MenuSource_None)
+	if (!Hop_IsHuman(client) || s_bOffered[client] || !TitanAfk_Is(client) || GetClientMenu(client) != MenuSource_None
+		|| AutoSeed_IsOn(client))
 	{
 		return false;
 	}

@@ -34,6 +34,13 @@ static void Nearest_Load(int client)
 	Nearest_ForPlace(country, continent, s_sNear[client], sizeof(s_sNear[]));
 }
 
+/** The player's regions nearest first, ";HK;SEA;AU;"; ";" when the place is not known. */
+void Nearest_List(int client, char[] out, int maxlen)
+{
+	Nearest_Load(client);
+	strcopy(out, maxlen, s_sNear[client]);
+}
+
 /** True when `code` is in a ";A;B;" list. */
 static bool Nearest_InList(const char[] list, const char[] code)
 {

@@ -1,0 +1,80 @@
+// The fields of /admin/servers/config, for the console search. The anchors are
+// the ids of the inputs (components/servers/admin).
+import type { Role } from "@hype/auth/role-rank";
+import { type LucideIcon, ServerCogIcon } from "lucide-react";
+
+export interface AdminSetting {
+	anchor: string;
+	icon: LucideIcon;
+	keywords: string;
+	minRole: Role;
+	page: string;
+	sub: string;
+	title: string;
+}
+
+export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
+	{
+		anchor: "cfg-siteUrl",
+		icon: ServerCogIcon,
+		keywords: "links address domain",
+		minRole: "root",
+		page: "/admin/servers/config",
+		sub: "Server config · used in Discord links",
+		title: "Site URL",
+	},
+	{
+		anchor: "cfg-fastDlBaseUrl",
+		icon: ServerCogIcon,
+		keywords: "map download fast bsp",
+		minRole: "root",
+		page: "/admin/servers/config",
+		sub: "Server config · where maps are downloaded from",
+		title: "FastDL base URL",
+	},
+	{
+		anchor: "cfg-seedRoleId",
+		icon: ServerCogIcon,
+		keywords: "discord ping role looking for players",
+		minRole: "root",
+		page: "/admin/servers/config",
+		sub: "Server config · Discord role pinged on seed requests",
+		title: "Seed role id",
+	},
+	{
+		anchor: "cfg-seedWebhookUrl",
+		icon: ServerCogIcon,
+		keywords: "discord looking for players",
+		minRole: "root",
+		page: "/admin/servers/config",
+		sub: "Server config · Discord channel for seed requests",
+		title: "Seed webhook",
+	},
+	{
+		anchor: "cfg-mapRequestWebhookUrl",
+		icon: ServerCogIcon,
+		keywords: "discord maps",
+		minRole: "root",
+		page: "/admin/servers/config",
+		sub: "Server config · Discord channel for map requests",
+		title: "Map request webhook",
+	},
+	{
+		anchor: "cfg-patchWebhookUrl",
+		icon: ServerCogIcon,
+		keywords: "discord server builds updates",
+		minRole: "root",
+		page: "/admin/servers/config",
+		sub: "Server config · Discord channel for new server builds",
+		title: "Patch announcement webhook",
+	},
+	{
+		anchor: "cfg-autoSeed-enabled",
+		icon: ServerCogIcon,
+		keywords: "afk seeding move xp boost limit ping moves hour",
+		minRole: "root",
+		page: "/admin/servers/config",
+		sub: "Server config · moves AFK players to servers that need players",
+		title: "Auto seed",
+	},
+];

@@ -84,6 +84,7 @@ char g_sTips[][] =
 	"{{cmd:sm_legends}}Vote Bounty or Rally for each awake Legend at `titan.tf/return-of-the-legends` within 24 hours of it waking.",
 	"{{MVM}}Long upgrade lists? Titan Launcher installs the Enhanced MvM Upgrade HUD, which has room for them. Type `/launcher` to get it.",
 	"Breaking a supply faucet pays XP to your whole team. Hold [RELOAD] on it: the bigger it is, the longer it takes and the more it pays.",
+	"{{cmd:sm_autoseed}}Going AFK? `/autoseed` takes you to a server that needs players, for extra XP.",
 	"{{cmd:sm_afk}}Taking a break? Type `/afk` to mark yourself AFK. Move or type to come back.",
 	"{{REG}}One hit on a supply drop counts for at most 100 damage, so get the whole server shooting.",
 	"Gems and XP badges vanish 30 seconds after they drop. Walk over them fast.",

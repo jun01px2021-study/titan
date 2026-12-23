@@ -104,6 +104,7 @@ describe("levels docs quote the boosts the server applies", () => {
 			expect(page).toContain(region);
 		}
 		expect([...UNBOOSTED_REASONS].sort()).toEqual([
+			"autoSeed",
 			"loot:faucet",
 			"loot:xpVial",
 		]);
