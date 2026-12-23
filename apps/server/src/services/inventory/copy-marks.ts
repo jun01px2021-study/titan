@@ -140,9 +140,9 @@ export async function copyMarks(
 		const wrap = wraps[i] ?? null;
 		const hidden = wrap !== null && !wrap.self;
 		return {
-			gift: gifts[i] ?? null,
-			head: heads[i] ?? null,
 			// A present hides what is inside, its paint and effect too.
+			gift: hidden ? null : (gifts[i] ?? null),
+			head: hidden ? null : (heads[i] ?? null),
 			paint: hidden ? null : paintView(row.paint),
 			serial: hidden ? null : (row.serial ?? null),
 			unusual: hidden ? null : unusualView(row.unusual),

@@ -66,7 +66,8 @@ export const salePrice = (price: number, sale: number | null | undefined) =>
 
 /* ------------------------------ item classes ------------------------------ */
 
-const GIFT = /gift/iu;
+/** Gift cards and passes. The Giftapult (#276) is an ordinary consumable. */
+const GIFT = /gift(?!apult)/iu;
 const EXP_PACK = /exppack/iu;
 const PLUS = /plus/iu;
 /** Cheat codes (`Item_CheatCode_<key>`, gems; contract CHEAT_CODES). */
@@ -187,7 +188,7 @@ export function serializeItem(item: StoreItemLean) {
 		salePrice: salePrice(price, sale),
 		type: item.type ?? "",
 		/** Shared text for the item's type (item-schema), shown once per type. */
-		typeExplanation: itemTypeExplanation(item.type),
+		typeExplanation: itemTypeExplanation(item.type, item.function),
 	};
 }
 export type SerializedItem = ReturnType<typeof serializeItem>;

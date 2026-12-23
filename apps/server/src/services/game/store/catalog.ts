@@ -190,6 +190,6 @@ export async function catalogItemDetail(ref: string) {
 	return {
 		description: cleanItemDescription(doc.description).slice(0, 1024),
 		item: toCatalogItem(doc, await parentRefsOf([doc])),
-		typeExplanation: itemTypeExplanation(doc.type) ?? "",
+		typeExplanation: itemTypeExplanation(doc.type, doc.function) ?? "",
 	};
 }

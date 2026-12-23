@@ -153,7 +153,7 @@ export function unknownFunctionReason(
 	return null;
 }
 
-const GIFT_OR_EXP = /^Item_(Gift|EXPPack)/i;
+const GIFT_OR_EXP = /^Item_(Gift(?!apult)|EXPPack)/i;
 const CHEST = /chest/i;
 const FRAGMENT = /fragment/i;
 const NAME_TAG = /Name Tag/;

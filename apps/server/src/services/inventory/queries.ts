@@ -33,6 +33,7 @@ import {
 import type { HistoryViewer } from "./history-players";
 import { keptLevel } from "./levels";
 import { type PageFilters, pageDefs, pageFacets } from "./page-filters";
+import { hidesItem, presentFilter, presentView } from "./present-view";
 import type { SortDir } from "./sort";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -363,7 +364,10 @@ export async function listInventory(
 	input: ListInventoryInput,
 	viewer: HistoryViewer | null = null
 ) {
-	const match: Record<string, unknown> = { userId: oid(userId) };
+	const match: Record<string, unknown> = {
+		...presentFilter(input, viewer),
+		userId: oid(userId),
+	};
 	// Quick sell / quick delete only show unfavourited items with a price.
 	const sellOrDelete = input.mode === "sell" || input.mode === "delete";
 	if (sellOrDelete) {
@@ -389,11 +393,13 @@ export async function listInventory(
 				});
 	const marks = await copyMarks(rows, viewer);
 	const items: InventoryRow[] = rows.map((row, index) => ({
-		...toItemDefView(row.item),
+		...presentView(toItemDefView(row.item), marks[index]?.wrap),
 		count: row.count,
 		favourite: row.favourite,
 		id: row.id,
-		...(row.level === undefined ? {} : { level: row.level }),
+		...(row.level === undefined || hidesItem(marks[index]?.wrap)
+			? {}
+			: { level: row.level }),
 		...shownMarks(marks[index]),
 		...newMark(row, userId, viewer),
 	}));
@@ -431,16 +437,17 @@ export async function inspectItem(
 	if (!item) {
 		return null;
 	}
-	const view = toItemDefView(item as StoreItemLike);
 	const [marks] = await copyMarks([row], viewer);
+	const hidden = hidesItem(marks?.wrap);
+	const view = presentView(toItemDefView(item as StoreItemLike), marks?.wrap);
 	return {
 		actions: {
 			equipSlots: slotsForType(view.type),
 			marketLocked: staysWithOwner(view),
 			preview: isPreviewableType(view.type),
-			primary: isGiftWrap(view) ? null : primaryAction(view),
-			sellable: isSellable(item),
-			sellPrice: sellPrice(item, row.paidPrice),
+			primary: hidden || isGiftWrap(view) ? null : primaryAction(view),
+			sellable: !hidden && isSellable(item),
+			sellPrice: hidden ? 0 : sellPrice(item, row.paidPrice),
 		},
 		item: {
 			...view,
@@ -449,7 +456,7 @@ export async function inspectItem(
 			gift: marks?.gift ?? null,
 			head: marks?.head ?? null,
 			id: String(row._id),
-			level: keptLevel(row.level) ?? null,
+			level: hidden ? null : (keptLevel(row.level) ?? null),
 			paint: marks?.paint ?? null,
 			serial: marks?.serial ?? null,
 			unusual: marks?.unusual ?? null,

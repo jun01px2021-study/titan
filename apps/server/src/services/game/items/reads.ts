@@ -6,6 +6,11 @@
 //
 // Text search uses escaped regexes only (the legacy SQL was injectable).
 
+import {
+	type ItemWrapView,
+	PRESENT_NAME,
+	presentFrom,
+} from "@hype/contracts/gift-wrap";
 import { giftMarkText } from "@hype/contracts/item-origin";
 import { paintLine } from "@hype/contracts/item-paint";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
@@ -34,6 +39,7 @@ import {
 	slotsForType,
 	withEffectFunctions,
 } from "../../inventory";
+import { wrapViews } from "../../inventory/copy-marks";
 import { giftViews, type OriginRead } from "../../inventory/item-gifts";
 import type { ObjectId } from "../core/types";
 import {
@@ -62,6 +68,22 @@ export async function playerOf(steamId: string) {
 		{ gameSettings: 1, steamId: 1, userId: 1 }
 	).lean();
 }
+
+/**
+ * A present someone else wrapped (#1351), as the game shows it: what is
+ * inside stays a surprise until its owner unwraps it on the website. Without
+ * an item reference it cannot be previewed or matched to a loadout slot.
+ */
+const PRESENT_FIELDS = {
+	function: "",
+	itemRef: "",
+	name: PRESENT_NAME,
+	quality: "Uncommon",
+	type: "Present",
+} as const;
+
+/** Copies whose item `userId` may see: plain, or wrapped by themselves. */
+const seenBy = (userId: ObjectId) => ({ "wrap.by": { $in: [null, userId] } });
 
 /** The catalog filter of a page; null when it shows every item. */
 function itemMatch(q: Query): Record<string, unknown> | null {
@@ -99,7 +121,8 @@ function itemMatch(q: Query): Record<string, unknown> | null {
  * Grouped backpack page (one row per item, first copy's id, legacy type/name
  * order). The filter picks catalog items first, and copies are grouped before
  * the item is joined: joining it to each copy took up to 14 s for a player with
- * 25,000 copies (#1467).
+ * 25,000 copies (#1467). Presents from other players are one row, first, and
+ * no filter finds what is inside (#1351).
  */
 export async function inventoryPage(
 	userId: ObjectId,
@@ -112,22 +135,32 @@ export async function inventoryPage(
 		: null;
 	const [result] = await InventoryItemModel.aggregate<{
 		items: {
-			_id: ObjectId;
+			_id: ObjectId | null;
 			count: number;
 			favourite: boolean;
 			firstId: ObjectId;
-			item: ItemDoc;
+			item?: ItemDoc;
 		}[];
 		total: { n: number }[];
 	}>([
 		{
 			$match: wanted
-				? { itemId: { $in: wanted.map((item) => item._id) }, userId }
+				? {
+						...seenBy(userId),
+						itemId: { $in: wanted.map((item) => item._id) },
+						userId,
+					}
 				: { userId },
 		},
 		{
 			$group: {
-				_id: "$itemId",
+				_id: {
+					$cond: [
+						{ $in: [{ $ifNull: ["$wrap.by", null] }, [null, userId]] },
+						"$itemId",
+						null,
+					],
+				},
 				count: { $sum: 1 },
 				favourite: { $max: "$favourite" },
 				firstId: { $min: "$_id" },
@@ -141,7 +174,8 @@ export async function inventoryPage(
 				localField: "_id",
 			},
 		},
-		{ $unwind: "$item" },
+		{ $unwind: { path: "$item", preserveNullAndEmptyArrays: true } },
+		{ $match: { $or: [{ _id: null }, { item: { $exists: true } }] } },
 		{ $sort: { "item.type": 1, "item.name": 1, _id: 1 } },
 		{
 			$facet: {
@@ -154,7 +188,7 @@ export async function inventoryPage(
 	const equipped = new Set(
 		(
 			await LoadoutSlotModel.find(
-				{ itemId: { $in: rows.map((r) => r._id) }, preset, userId },
+				{ itemId: { $in: rows.flatMap((r) => r._id ?? []) }, preset, userId },
 				{ itemId: 1 }
 			).lean()
 		).map((r) => String(r.itemId))
@@ -166,12 +200,40 @@ export async function inventoryPage(
 			equipped: equipped.has(String(r._id)),
 			favourite: Boolean(r.favourite),
 			inventoryId: String(r.firstId),
-			...itemFields(r.item),
+			...(r.item ? itemFields(r.item) : PRESENT_FIELDS),
 		})),
 		page: q.page,
 		pages: Math.max(1, Math.ceil(total / q.limit)),
 		preset,
 		total,
+	};
+}
+
+/** A present from another player: who it is from, nothing about the item. */
+async function presentDetail(
+	userId: ObjectId,
+	preset: number,
+	inventoryId: string,
+	wrap: ItemWrapView
+): Promise<z.input<typeof InventoryItemDetailSchema>> {
+	const count = await InventoryItemModel.countDocuments({
+		userId,
+		"wrap.by": { $nin: [null, userId] },
+	});
+	return {
+		count: Math.max(1, count),
+		description: `${presentFrom(wrap)}. Unwrap it in your inventory on the website to see what is inside.`,
+		equipSlots: [],
+		equippedSlots: [],
+		favourite: false,
+		inventoryId,
+		level: 0,
+		preset,
+		priceCents: 0,
+		sellable: false,
+		sellPriceCents: 0,
+		typeExplanation: "",
+		...PRESENT_FIELDS,
 	};
 }
 
@@ -191,8 +253,16 @@ export async function inventoryDetail(
 	if (!(row && item)) {
 		return null;
 	}
+	const [wrap] = await wrapViews([row], { id: String(userId) });
+	if (wrap && !wrap.self) {
+		return await presentDetail(userId, preset, String(row._id), wrap);
+	}
 	const [count, slots, [shown], [gift]] = await Promise.all([
-		InventoryItemModel.countDocuments({ itemId: row.itemId, userId }),
+		InventoryItemModel.countDocuments({
+			...seenBy(userId),
+			itemId: row.itemId,
+			userId,
+		}),
 		LoadoutSlotModel.find(
 			{ itemId: row.itemId, preset, userId },
 			{ slot: 1 }
@@ -226,9 +296,9 @@ export async function inventoryDetail(
 		level: keptLevel(row.level) ?? 0,
 		preset,
 		priceCents: Math.trunc(item.price ?? 0),
-		sellable: !row.favourite && isSellable(item),
+		sellable: !(row.favourite || wrap) && isSellable(item),
 		sellPriceCents: sellPrice(item, row.paidPrice),
-		typeExplanation: itemTypeExplanation(item.type) ?? "",
+		typeExplanation: itemTypeExplanation(item.type, item.function) ?? "",
 		...itemFields(shown ?? item),
 	};
 }

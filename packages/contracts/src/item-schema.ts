@@ -2,6 +2,7 @@
 // one explanation per item type (instead of a copy pasted into every item's
 // description) and item level ranges. The game servers get both through the
 // versioned shop catalog (`catalog` server section, GET /api/game/v1/catalog).
+import { GIFT_WRAP_FUNCTION } from "./gift-wrap";
 
 /**
  * What every item of a type does, written once. Item descriptions keep only
@@ -85,10 +86,24 @@ const EXPLANATION_KEYS_LONGEST_FIRST = Object.keys(ITEM_TYPE_EXPLANATIONS).sort(
 	(a, b) => b.length - a.length
 );
 
-/** The shared explanation of an item type, or null when the type has none. */
+/** Items that do not work like the rest of their type, by function. */
+const FUNCTION_EXPLANATIONS: Readonly<Record<string, string>> = {
+	// A Consumable of the shop, but never equipped or used in game (#1351).
+	[GIFT_WRAP_FUNCTION]:
+		"Used on the website, not in game. Each present spends one copy.",
+};
+
+/**
+ * The shared explanation of an item type, or null when the type has none. An
+ * item whose function works in its own way has its own.
+ */
 export function itemTypeExplanation(
-	type: string | null | undefined
+	type: string | null | undefined,
+	fn?: string | null
 ): string | null {
+	if (fn && Object.hasOwn(FUNCTION_EXPLANATIONS, fn)) {
+		return FUNCTION_EXPLANATIONS[fn] ?? null;
+	}
 	const t = (type ?? "").trim();
 	if (!t) {
 		return null;

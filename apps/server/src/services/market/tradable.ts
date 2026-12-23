@@ -21,8 +21,8 @@ export interface TradableDef {
 
 const FLAIR_FUNCTION_RE = /^flair:(.+)$/i;
 const FLAIR_TYPE_RE = /^flair$/i;
-/** Gift cards are credits and EXP packs are XP. */
-const CURRENCY_LIKE_RE = /gift|exppack/i;
+/** Gift cards are credits and EXP packs are XP; the Giftapult (#276) is a consumable. */
+const CURRENCY_LIKE_RE = /gift(?!apult)|exppack/i;
 
 /** The Flair catalogue id a store item stands for, if it is Flair. */
 export function flairIdOf(def: TradableDef): string | null {
@@ -55,7 +55,7 @@ export const isCurrencyLike = (def: TradableDef): boolean =>
  * (`Item_GiftPlus`), EXP packs (`Item_EXPPack<N>`, XP) and refund tickets
  * (`Item_Refund`, credits). Matched on StoreItem.function.
  */
-export const GIFT_BLOCKED_FUNCTION_RE = /gift|exppack|refund/i;
+export const GIFT_BLOCKED_FUNCTION_RE = /gift(?!apult)|exppack|refund/i;
 
 /**
  * Why a catalogue item can never go into a gift, or null when it can. The

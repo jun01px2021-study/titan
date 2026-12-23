@@ -45,7 +45,7 @@ import {
 type ObjectId = mongoose.Types.ObjectId;
 
 const COPY_SUFFIX = " (copy)";
-const GIFT_OR_EXP = /gift|exppack/i;
+const GIFT_OR_EXP = /gift(?!apult)|exppack/i;
 
 /** POST /items/:id/retire and /restore. */
 export async function setStaffItemRetired(

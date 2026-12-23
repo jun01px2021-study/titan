@@ -69,7 +69,7 @@ export const SELL_RATE = 0.6;
 /** Items priced above $5000 cannot be sold back (load_inventory_item.php). */
 export const SELL_MAX_PRICE = 500_000;
 
-const NON_SELLABLE_FUNCTION_RE = /gift|exppack|cheatcode/i;
+const NON_SELLABLE_FUNCTION_RE = /gift(?!apult)|exppack|cheatcode/i;
 
 /** Whether an item may be sold back to the shop (rules of the inspect modal, enforced server-side). */
 export const isSellable = (item: {
@@ -363,7 +363,7 @@ export function toItemDefView(item: StoreItemLike): ItemDefView {
 		quality: item.quality ?? "Common",
 		sale: item.sale ?? 0,
 		type,
-		typeExplanation: itemTypeExplanation(type),
+		typeExplanation: itemTypeExplanation(type, item.function),
 	};
 }
 
