@@ -118,14 +118,8 @@
 		--rule-a: #0bb2d4;
 		--rule-b: #b5f3ff;
 	}
-	/* Brushed metal. */
+	/* Its fade and the moving rule alone: no pattern over the picture (#1612). */
 	.item-frame[data-quality="titanium"] {
-		--frame-fx: repeating-linear-gradient(
-			115deg,
-			rgb(255 255 255 / 0%) 0 6%,
-			rgb(190 198 210 / 26%) 9%,
-			rgb(255 255 255 / 0%) 12% 18%
-		);
 		--rule-a: #eb4b4b;
 		--rule-b: #e4e8ee;
 	}
