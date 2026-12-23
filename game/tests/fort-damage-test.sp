@@ -169,8 +169,36 @@ void SwapForts()
 	g_iSqFortRef[SQ_TEAM_BLU] = ref;
 }
 
+public bool Trace_NoPlayer(int entity, int mask) { return entity == 0 || entity > MaxClients; }
+
+/** Names the bots that do not look at a fort: what they shoot proves nothing. */
+void CheckAim()
+{
+	float eye[3], angles[3];
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsClientInGame(client) || GetClientTeam(client) < SQ_TEAM_RED)
+		{
+			continue;
+		}
+		GetClientEyePosition(client, eye);
+		GetClientEyeAngles(client, angles);
+		TR_TraceRayFilter(eye, angles, MASK_SHOT, RayType_Infinite, Trace_NoPlayer);
+		int hit = TR_DidHit() ? TR_GetEntityIndex() : 0;
+		if (hit <= 0 || (hit != EntRefToEntIndex(g_iSqFortRef[SQ_TEAM_RED]) && hit != EntRefToEntIndex(g_iSqFortRef[SQ_TEAM_BLU])))
+		{
+			LogMessage("Fort test: phase %d, %N (class %d, team %d, alive %d) does not aim at a fort", g_iPhase, client,
+				TF2_GetPlayerClass(client), GetClientTeam(client), IsPlayerAlive(client));
+		}
+	}
+}
+
 public Action Timer_Phase(Handle timer)
 {
+	if (g_iPhase >= 0)
+	{
+		CheckAim();
+	}
 	g_iPhase++;
 	if (g_iPhase == 1 || g_iPhase == 2)
 	{
@@ -231,8 +259,8 @@ void Place(int client, int index)
 	int fort = EntRefToEntIndex(g_iPhase == 1 ? g_iSqFortRef[SideQuest_Enemy(team)] : g_iSqFortRef[team]);
 	TR_ClipRayToEntity(from, to, MASK_SHOT, RayType_EndPoint, fort);
 	TR_GetEndPosition(at);
-	at[0] += Cosine(turn) * 45.0;
-	at[1] += Sine(turn) * 45.0;
+	at[0] += Cosine(turn) * 40.0;
+	at[1] += Sine(turn) * 40.0;
 	at[2] = g_flSpot[team][2] + 2.0;
 	TeleportEntity(client, at, NULL_VECTOR, { 0.0, 0.0, 0.0 });
 	SetEntityMoveType(client, MOVETYPE_NONE);
@@ -248,20 +276,21 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	float eye[3], to[3];
 	GetClientEyePosition(client, eye);
 	to = g_flSpot[SideQuest_Enemy(GetClientTeam(client))];
-	to[2] += 40.0;
+	to[2] = eye[2] - 5.0; // the fort is 180 high: level, so a melee weapon reaches it
 	SubtractVectors(to, eye, to);
 	GetVectorAngles(to, angles);
+	TeleportEntity(client, NULL_VECTOR, angles, NULL_VECTOR); // a bot shoots where its own head looks, not where the command says
 	vel[0] = 0.0;
 	vel[1] = 0.0;
 	vel[2] = 0.0;
 	impulse = 0;
 	weapon = 0;
-	// Held for a second, then let go: a sticky launcher only shoots then, and its bombs go off with the second button.
-	float beat = GetGameTime() - RoundToFloor(GetGameTime() / 1.2) * 1.2;
-	buttons = beat < 1.0 ? IN_ATTACK : 0;
-	if (beat > 1.1 && TF2_GetPlayerClass(client) == TFClass_DemoMan)
+	buttons = IN_ATTACK;
+	if (g_iSlot == 1 && TF2_GetPlayerClass(client) == TFClass_DemoMan)
 	{
-		buttons = IN_ATTACK2;
+		// The sticky launcher shoots when the button is let go; its bombs go off with the second button.
+		float beat = GetGameTime() - RoundToFloor(GetGameTime() / 1.2) * 1.2;
+		buttons = beat < 0.3 ? IN_ATTACK : beat > 1.1 ? IN_ATTACK2 : 0;
 	}
 	return Plugin_Changed;
 }
