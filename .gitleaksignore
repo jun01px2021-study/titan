@@ -9,3 +9,6 @@ b46f266c8d67eca302da5f86b9ab900018c06997:apps/desktop/src/lib/write-guard.test.t
 edf96c3433ead60b3e76c5817c40f37156ba28a5:packages/contracts/src/featured-stat-list.ts:generic-api-key:337
 # A title key ("season.2026-s1.top1") in the item styles test, not a secret (#1678).
 171b9982673316cfac00d5ab2cba63457cbdd9ac:packages/contracts/src/item-styles.test.ts:generic-api-key:39
+# Two made-up keys (letters and digits in order) in the console cleaner test, not secrets (#1748).
+eee691889832712b1353bc7079d3522eec491b5a:apps/server/src/services/servers/console/clean.test.ts:generic-api-key:12
+eee691889832712b1353bc7079d3522eec491b5a:apps/server/src/services/servers/console/clean.test.ts:generic-api-key:13

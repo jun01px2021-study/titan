@@ -40286,14 +40286,14 @@
 							"schema": {
 								"type": "object",
 								"properties": {
-									"map": {"default":"","type":"string","maxLength":512},
+									"map": {"type":"string","maxLength":512},
 									"mapAge": {"anyOf":[{"type":"integer","minimum":0,"maximum":31536000},{"type":"null"}]},
 									"uploads": {
 										"maxItems": 100,
 										"type": "array",
 										"items": {
 											"type": "object",
-											"properties": {"error":{"default":"","type":"string","maxLength":800},"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"live":{"type":"boolean"},"version":{"anyOf":[{"type":"integer","minimum":1,"maximum":9007199254740991},{"type":"null"}]}},
+											"properties": {"error":{"type":"string","maxLength":800},"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"live":{"type":"boolean"},"version":{"anyOf":[{"type":"integer","minimum":1,"maximum":9007199254740991},{"type":"null"}]}},
 											"required": ["id","live","version"]
 										}
 									}

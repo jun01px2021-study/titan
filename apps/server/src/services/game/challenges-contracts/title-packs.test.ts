@@ -20,11 +20,8 @@ import {
 
 import { creditLegendHelpers } from "../../challenges/legend-credit";
 import { SPECIAL_ROBOT_MODULES } from "../../challenges/special-robots";
-import {
-	ensureTitlePacks,
-	legendStepKey,
-	SPECIAL_ROBOT_PACK,
-} from "../../challenges/title-packs";
+import { ensureTitlePacks, legendStepKey } from "../../challenges/title-packs";
+import { SPECIAL_ROBOT_PACK } from "../../challenges/title-packs-data";
 import { gameLegends } from "../../legends/game-read";
 import {
 	A,

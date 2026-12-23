@@ -63,7 +63,7 @@ export function CommandBox({
 	const [picked, setPicked] = useState("");
 	const [command, setCommand] = useState("");
 	const [fills, setFills] = useState(0);
-	const focusNext = useRef(false);
+	const focusNext = useRef<boolean>(false);
 	const target = servers.find((server) => server.id === picked) ?? servers[0];
 	const send = useSendCommand(() => setCommand(""));
 	const { ask, dialog } = useRconConfirm((line) =>

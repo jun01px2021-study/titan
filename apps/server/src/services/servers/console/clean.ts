@@ -19,9 +19,12 @@ const CONTROL_RE = /[\u0000-\u0008\u000a-\u001f\u007f-\u009f\u2028\u2029]/g;
 const SECRET_HINT_RE =
 	/passw|token|secret|webhook|key|steamaccount|authorization/i;
 
-/** `rcon_password x`, `"sv_password" changed to "x"`, `-authkey x`. */
+/**
+ * `rcon_password x`, `"sv_password" changed to "x"`, `-authkey x`. A value that
+ * is hidden already keeps the full stop after it.
+ */
 const SETTING_RE =
-	/(?<head>(?<![\w.])(?:[+-][\w.]{0,40}?|[\w.]{0,40}_|sm|sv|tv|rcon)(?:passw(?:or)?d|token|secret|webhook|key|steamaccount)\w{0,40}["']?\s+(?:(?:changed|set|now|value|is|was|to|=|:)\s+){0,4})(?:"[^"]*"?|\S+)/gi;
+	/(?<head>(?<![\w.])(?:[+-][\w.]{0,40}?|[\w.]{0,40}_|sm|sv|tv|rcon)(?:passw(?:or)?d|token|secret|webhook|key|steamaccount)\w{0,40}["']?\s+(?:(?:changed|set|now|value|is|was|to|=|:)\s+){0,4})(?:••••(?=\.?(?:\s|$))|"[^"]*"?|\S+)/gi;
 const NAMED_RE =
 	/(?<head>\b(?:api|auth|access|private|secret)[ -]?key["']?\s*[=:]\s*|\bauthorization\s*[=:]\s*)(?:(?:bearer|basic)\s+)?(?:"[^"]*"?|\S+)/gi;
 /** `connect host; password x`, `password "x"`, `"token" "x"`. */

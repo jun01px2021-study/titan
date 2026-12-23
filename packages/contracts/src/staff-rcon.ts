@@ -76,11 +76,9 @@ const segmentsOf = (line: string): string[] =>
 	(line.match(SEGMENT_RE) ?? []).map((part) => part.trim()).filter(Boolean);
 
 /** The server ends a command's name at a space, a quote or one of `{}()':`. */
-const NAME_RE = /^(?:"(?<quoted>[^"]*)"?|(?<bare>[^\s"{}()':]+))/;
-const firstWord = (segment: string) => {
-	const name = NAME_RE.exec(segment)?.groups;
-	return (name?.quoted ?? name?.bare ?? "").trim().toLowerCase();
-};
+const NAME_RE = /^(?:"[^"]*"?|[^\s"{}()':]+)/;
+const firstWord = (segment: string) =>
+	(NAME_RE.exec(segment)?.[0] ?? "").replaceAll('"', "").trim().toLowerCase();
 
 function redactSegment(segment: string): string {
 	if (SAY_RE.test(firstWord(segment))) {

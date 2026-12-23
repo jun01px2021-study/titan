@@ -8,7 +8,7 @@ import { AOT_STEPS } from "../../apps/server/src/services/challenges/aot-packs";
 import { COMMUNITY_GOALS } from "../../apps/server/src/services/challenges/community-pool";
 import { MVM_SETS } from "../../apps/server/src/services/challenges/mvm-packs";
 import type { SeasonPack } from "../../apps/server/src/services/challenges/season-pack";
-import { SPECIAL_ROBOT_PACK } from "../../apps/server/src/services/challenges/title-packs";
+import { SPECIAL_ROBOT_PACK } from "../../apps/server/src/services/challenges/title-packs-data";
 import { HALLOWEEN_JOBS } from "../../apps/server/src/services/game/challenges-contracts/halloween-contracts";
 import {
 	GUILD_JOBS,

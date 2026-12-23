@@ -69,8 +69,8 @@ describe("gameFit", () => {
 			v: 1 as const,
 		};
 		expect(gameFit(notMvm, "kill", MVM)).toBe("elsewhere");
-		// No mode rule, but a flag objective: MvM servers have no flags.
-		expect(gameFit(plain, "capture_flag", MVM)).toBe("elsewhere");
+		// No mode rule, but Bowling's own objective: MvM servers have no pins.
+		expect(gameFit(plain, "bowl_pin", MVM)).toBe("elsewhere");
 		const onJailbreak = serverModes(["Jailbreak"]);
 		expect(gameFit(aot, "win_wave", onJailbreak)).toBe("elsewhere");
 	});

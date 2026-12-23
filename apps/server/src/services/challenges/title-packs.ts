@@ -6,8 +6,8 @@
 //   the Legend wears in game, as a title item in its team's colour. A beaten
 //   Legend comes back as a rematch (services/legends/game-read.ts),
 //   so each contract can always be finished;
-// - "Special Robots": one contract per kind (./special-robots.ts), each with a
-//   title in that kind's colour, and one more title for all three.
+// - "Special Robots": one contract per kind (./title-packs-data.ts), each with
+//   a title in that kind's colour, and one more title for all three.
 //
 // The `challenges-ensure-title-packs` job makes what is missing. Names, texts
 // and goals are staff's after that, like the other packs. The titles are paid
@@ -35,39 +35,16 @@ import {
 import { ensureModeModules } from "./mode-modules";
 import { categoryId, fillCategoryBanner } from "./season-pack";
 import {
-	AUSTRALIUM,
-	CURSED,
-	OVERCLOCKED,
-	type SpecialRobot,
-} from "./special-robots";
+	SPECIAL_ROBOT_PACK,
+	type TitlePack,
+	type TitleStep,
+} from "./title-packs-data";
 
 type Id = mongoose.Types.ObjectId;
 
 const BANNER = "/servers/covers/mvm.webp";
 const LEGENDS_KEY = "legends-s";
 const LEGENDS_KEY_RE = /^legends-s\d+$/u;
-
-export interface TitleStep {
-	description: string;
-	goal: number;
-	/** `Challenge.stepKey`. */
-	key: string;
-	/** The code the game server reports (LawModule.code). */
-	module: string;
-	name: string;
-	title: TitleDefinitionInput;
-}
-
-export interface TitlePack {
-	/** The title for finishing every step; null: no set bonus. */
-	bonus: TitleDefinitionInput | null;
-	category: string;
-	description: string;
-	/** `ChallengeSet.seasonKey`. */
-	key: string;
-	name: string;
-	steps: TitleStep[];
-}
 
 const TEAM_COLOR = { blu: "#99CCFF", red: "#FF4040" } as const;
 
@@ -123,38 +100,6 @@ async function legendPack(now: Date): Promise<TitlePack | null> {
 		steps: bosses.map((boss) => legendStep(hunt.season, boss)),
 	};
 }
-
-const robotStep = (
-	robot: SpecialRobot,
-	goal: number,
-	key: string,
-	text: string
-): TitleStep => ({
-	description: `Destroy ${goal} ${robot.name} robots, or help to: an assist counts. In MvM and on the normal servers they visit.`,
-	goal,
-	key: `special-robots/${robot.module}`,
-	module: robot.module,
-	name: `Destroy ${goal} ${robot.name} robots`,
-	title: { color: robot.color, key, text },
-});
-
-export const SPECIAL_ROBOT_PACK: TitlePack = {
-	bonus: {
-		color: "#E7B53B",
-		key: "event.robot-collector",
-		text: "Robot Collector",
-	},
-	category: "Special Robots",
-	description:
-		"Overclocked, Australium and Cursed robots carry more health and hit harder. A title for each kind, and one more for all three.",
-	key: "special-robots",
-	name: "Special Robots",
-	steps: [
-		robotStep(OVERCLOCKED, 25, "event.robot-overclocked", "Circuit Breaker"),
-		robotStep(AUSTRALIUM, 10, "event.robot-australium", "Gold Digger"),
-		robotStep(CURSED, 5, "event.robot-cursed", "Curse Breaker"),
-	],
-};
 
 async function addSteps(
 	steps: readonly TitleStep[],

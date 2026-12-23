@@ -43,7 +43,9 @@ import {
 import { ITEM_QUALITIES } from "./items";
 
 const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
-const FLAIR_FILE_RE = /^\.\/flair-[a-z-]+$/;
+/** Flair files, the lists of what a player wears on the site (#1781) and own themes (#1783). */
+const FLAIR_FILE_RE =
+	/^\.\/(?:flair-[a-z-]+|site-items|site-look-kinds|theme-look)$/;
 
 /** Items on sale or earned by a goal: not a season or event item, a medal or a birthday hat. */
 const regular = (i: FlairItem) =>
@@ -349,7 +351,7 @@ describe("flair catalogue", () => {
 		}
 	});
 
-	test("the catalogue modules stay zod free (flair files, ./number-format and a type import of ./items only)", () => {
+	test("the catalogue modules stay zod free (flair files, the site item lists, own themes, ./number-format and a type import of ./items only)", () => {
 		const seen = new Set<string>();
 		const walk = (file: string) => {
 			if (seen.has(file)) {
@@ -385,6 +387,9 @@ describe("flair catalogue", () => {
 			"./flair-source.ts",
 			"./flair-themes.ts",
 			"./flair-titan-birthday.ts",
+			"./site-items.ts",
+			"./site-look-kinds.ts",
+			"./theme-look.ts",
 			"flair-catalog.ts",
 		]);
 	});

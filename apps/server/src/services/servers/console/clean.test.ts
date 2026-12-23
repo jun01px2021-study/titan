@@ -9,8 +9,11 @@ import { cleanConsoleLine } from "./clean";
 const HOOK = ["https://discord.com/api", "webhooks/123456789012345678"].join(
 	"/"
 );
-const LONG_KEY = "aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dF3gH5jK7mN9p";
-const HEX_KEY = "0123456789ABCDEF0123456789ABCDEF";
+// In parts, so the secret scan does not take them for real keys.
+const LONG_KEY = ["aB3dE5gH7jK9mN1p", "Q3sT5vW7yZ9bC1dF", "3gH5jK7mN9p"].join(
+	""
+);
+const HEX_KEY = "0123456789ABCDEF".repeat(2);
 
 describe("secrets are removed", () => {
 	const lines: [what: string, line: string, secret: string][] = [
