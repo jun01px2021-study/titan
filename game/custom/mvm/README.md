@@ -26,14 +26,15 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   screenshots): `mvm_refinery`, whose packed vscripts throw "wrong number of parameters" errors on every load (also
   reported on its Workshop page).
   30 community maps of the old servers have a newer version on TF2Maps or the Workshop (22 Dec, titantf/titan#703):
-  each new version follows its old one in `game/server/rotations/mvm.txt` (two were renamed by their authors:
+  they are in `game/server/rotations/mvm.txt` (two were renamed by their authors:
   `mvm_traumatic_b2a` is now `mvm_thunderstorm_rc13`, `mvm_zythe72hr_b4` is now `mvm_goldbend_b12`), with copies
   of the old version's missions under the new map name. `mvm_calico_rc2b` renamed the first tank path, so its
   copies start tanks on `tank_path_a_0`. Not copied: Chemical Ladybug (`mvm_autumnull_rc2`) and Advanced
   (`mvm_havana_b3`), which name a model or icon that only the old map file packs. FastDL has every new map and
   the 22 separate navigation meshes (the other 8 load the mesh packed in the map file), and all four MvM servers
-  have had them in their map list since 22 Dec. The old versions stay until the new ones have run; those the
-  Memes vs Machines missions (`potato-memes/`) are made for stay for good.
+  have had them in their map list since 22 Dec. 20 old versions left the rotation on 23 Dec, once bots had played
+  every mission of the new ones. The old versions that the Memes vs Machines missions (`potato-memes/`) are made
+  for stay, and so does `mvm_havana_b3` for its Advanced mission.
   Three left again on 22 Dec, when a load check on three servers found them broken (their missions are in
   `missions-pulled.txt`, the old versions stay): `mvm_estate_rc3` packs an empty navigation mesh, and the tank
   scripts of `mvm_akure_rc2a` and `mvm_autumnull_rc4a` fail on every load (the maps pack the tank extension
@@ -49,7 +50,7 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
     Blast Bevy by tabbyseraph, Spade Segregation by Fortune_Clover, and 2 more missions from potato.tf.
   - `mvm_new_zealand`: map by Fireshock and BigTrainWhistle ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3557330316)),
     Thunder Down Under by Fireshock.
-  - `mvm_paradigm_rc5`: map by "the abstract concept of love" and E-Arkham
+  - `mvm_paradigm_rc6`: map by "the abstract concept of love" and E-Arkham
     ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3531674073)), Dendritic Destruction by Freyja.
   - `mvm_rustvalley_rc7a`: map by Sntr ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3555346141)),
     2 missions and `robot_rustvalley.pop` from potato.tf.
@@ -59,7 +60,7 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
     Permafrost Panic and Alpine Assault by Gian, Shattered Iceshard by CreatorForce, Raid Resort by zombie.
     The map file is potato.tf's copy (`mvm_snowpine_rc4_fix1.bsp` from ArchiveAssets), not the
     Workshop's `mvm_snowpine_rc4.bsp`.
-  - `mvm_ventus_rc3`: map by "the abstract concept of love"
+  - `mvm_ventus_rc4a`: map by "the abstract concept of love"
     ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3556397782)), Beachside Blitz by Freyja.
   - `mvm_watermine_rc17`: map by Charlie, Andrew Xtreme, PDA Expert and Lumine
     ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2503856863)), Hydrophobia by A+drew.

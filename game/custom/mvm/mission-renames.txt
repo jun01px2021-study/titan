@@ -13,10 +13,14 @@
 // map: mvm_atomgrad
 // map: mvm_atomgrad_a6a
 // map: mvm_bloodlust_b6
+// map: mvm_boogge_rc3d
+// map: mvm_calico_b1a
 // map: mvm_canyon_rc1c
 // map: mvm_cinnabar_a9
 // map: mvm_crossingguard_a1
 // map: mvm_derelict_rc2
+// map: mvm_dockyard_rc7
+// map: mvm_doppler_b12
 // map: mvm_downpour_rc3
 // map: mvm_eldorado_a5
 // map: mvm_flatground_night
@@ -27,10 +31,14 @@
 // map: mvm_ma_ep7_3_v3
 // map: mvm_maelstrom_rc1
 // map: mvm_mannhatten
+// map: mvm_midtown_a3
 // map: mvm_newnormandy
 // map: mvm_nightport
 // map: mvm_oilrush
+// map: mvm_paradigm_rc5
 // map: mvm_pinnacle_a6
+// map: mvm_powerplant_rc1
+// map: mvm_rancher_b6
 // map: mvm_repel_a2
 // map: mvm_rocketfactory_a1
 // map: mvm_rooftop
@@ -44,14 +52,20 @@
 // map: mvm_sonoran_a1
 // map: mvm_strider_a7_fix10
 // map: mvm_sunrise_minecraft_a1
+// map: mvm_swirl_event_rc7a
+// map: mvm_swirl_rc5
+// map: mvm_tensai_rc3
 // map: mvm_terrorlict
 // map: mvm_terrorlict_final1
 // map: mvm_trainnco_final
+// map: mvm_traumatic_b2a
 // map: mvm_tropics_rc11
 // map: mvm_turbo
 // map: mvm_tutorial
+// map: mvm_ventus_rc3
 // map: mvm_watermine_v2
 // map: mvm_whitecliff_event_rc2
+// map: mvm_zythe72hr_b4
 mvm_2fort_b1_3	mvm_2fort_b1_3_int_default	// judged
 mvm_aeon_a16_janitor_aisle_5	mvm_aeon_a16_int_janitor_aisle_5	// judged
 mvm_aeon_a16_rottenburg_int	mvm_aeon_a16_int_rottenburg	// name
