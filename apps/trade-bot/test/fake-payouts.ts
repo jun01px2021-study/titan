@@ -6,7 +6,7 @@ import type {
 	PayoutOrder,
 } from "../src/payout-backend";
 import type { PayoutSteam, SentOffer } from "../src/steam-payouts";
-import { OfferState, TradeStatus } from "../src/validator";
+import { type OfferItem, OfferState, TradeStatus } from "../src/validator";
 import { metals, PARTNER } from "./fixtures";
 
 type State = "approved" | "returned" | "review" | "sending" | "sent" | "done";
@@ -29,6 +29,10 @@ export class FakePayoutBackend implements PayoutBackend {
 	sentRefusal: BackendError | null = null;
 	/** The server's switch, read right before an offer is made: empty is off. */
 	readyStates = new Set<State>(["sending"]);
+	/** Held for other withdrawals, as each answer lists them. */
+	reserved = { claim: [] as string[], open: [] as string[] };
+	/** Asset ids the bot reported as sent, by order. */
+	readonly sentAssets = new Map<string, string[]>();
 	now = () => Date.now();
 
 	add(over: Partial<Row> = {}): Row {
@@ -74,19 +78,23 @@ export class FakePayoutBackend implements PayoutBackend {
 	async claimPayout() {
 		await this.call("claim");
 		const row = this.rows.find((r) => r.state === "approved");
+		const reservedAssetIds = this.reserved.claim;
 		if (!row || this.rows.some((r) => r.state === "sending")) {
-			return null;
+			return { payout: null, reservedAssetIds };
 		}
 		row.state = "sending";
 		row.claimedAt = new Date(this.now()).toISOString();
-		return this.handOut(row);
+		return { payout: this.handOut(row), reservedAssetIds };
 	}
 
 	async openPayouts() {
 		await this.call("open");
-		return this.rows
-			.filter((r) => r.state === "sending" || r.state === "sent")
-			.map((r) => this.handOut(r));
+		return {
+			payouts: this.rows
+				.filter((r) => r.state === "sending" || r.state === "sent")
+				.map((r) => this.handOut(r)),
+			reservedAssetIds: this.reserved.open,
+		};
 	}
 
 	async payoutReady(input: { orderId: string }) {
@@ -100,6 +108,7 @@ export class FakePayoutBackend implements PayoutBackend {
 			r.offerIds
 				.filter((id) => id !== r.tradeOfferId)
 				.map((tradeOfferId) => ({
+					...(r.items ? { items: r.items } : {}),
 					message: r.message,
 					orderId: r.orderId,
 					refined: r.refined,
@@ -109,7 +118,11 @@ export class FakePayoutBackend implements PayoutBackend {
 		);
 	}
 
-	async payoutSent(input: { orderId: string; tradeOfferId: string }) {
+	async payoutSent(input: {
+		assetIds: string[];
+		orderId: string;
+		tradeOfferId: string;
+	}) {
 		await this.call("sent");
 		const row = this.find(input.orderId);
 		if (this.sentRefusal) {
@@ -124,6 +137,11 @@ export class FakePayoutBackend implements PayoutBackend {
 		if (row.state !== "sending") {
 			throw new BackendError(409, "PAYOUT_NOT_OPEN", "no");
 		}
+		const wanted = row.items?.map((i) => i.assetId).join();
+		if (wanted !== undefined && wanted !== input.assetIds.join()) {
+			throw new BackendError(409, "PAYOUT_MISMATCH", "no");
+		}
+		this.sentAssets.set(row.orderId, input.assetIds);
 		row.state = "sent";
 		row.tradeOfferId = input.tradeOfferId;
 	}
@@ -162,6 +180,8 @@ export class FakePayoutBackend implements PayoutBackend {
 
 export class FakePayoutSteam implements PayoutSteam {
 	metal = metals(10);
+	/** Everything else in the backpack. */
+	other: OfferItem[] = [];
 	offers = new Map<string, SentOffer>();
 	escrow = { me: 0, them: 0 };
 	sends = 0;
@@ -203,13 +223,13 @@ export class FakePayoutSteam implements PayoutSteam {
 		);
 	}
 
-	freeRefined() {
+	freeItems() {
 		return this.inventoryError
 			? Promise.reject(this.inventoryError)
-			: Promise.resolve(this.metal.map((i) => i.assetid));
+			: Promise.resolve([...this.metal, ...this.other]);
 	}
 
-	async sendRefined(input: Parameters<PayoutSteam["sendRefined"]>[0]) {
+	async sendItems(input: Parameters<PayoutSteam["sendItems"]>[0]) {
 		this.sends += 1;
 		await Promise.resolve();
 		if (this.sendMode === "failed") {
@@ -219,7 +239,9 @@ export class FakePayoutSteam implements PayoutSteam {
 		this.offers.set(id, {
 			createdAt: this.now(),
 			id,
-			itemsToGive: this.metal.filter((i) => input.assetIds.includes(i.assetid)),
+			itemsToGive: [...this.metal, ...this.other].filter((i) =>
+				input.assetIds.includes(i.assetid)
+			),
 			itemsToReceive: 0,
 			message: input.message,
 			partner: input.steamId,

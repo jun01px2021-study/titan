@@ -1,9 +1,11 @@
 // Signed client for the backend bot API (/api/tradebot/bot/*).
 import type {
+	ClaimedPayout,
 	LeftoverOffer,
-	OpenPayout,
+	OpenPayouts,
 	PayoutBackend,
-	PayoutOrder,
+	PayoutItem,
+	StockBackend,
 } from "./payout-backend";
 import { signedHeaders } from "./signing";
 import type { BotItem } from "./validator";
@@ -218,10 +220,19 @@ export interface BackendClientOptions {
 	token: string;
 }
 
+/** A server from before item withdrawals does not list reserved items. */
+type Answer<T extends { reservedAssetIds: string[] }> = Omit<
+	T,
+	"reservedAssetIds"
+> &
+	Partial<Pick<T, "reservedAssetIds">>;
+
 const PREFIX = "/api/tradebot/bot";
 const TRAILING_SLASHES = /\/+$/;
 
-export class BackendClient implements Backend, LeaseBackend, PayoutBackend {
+export class BackendClient
+	implements Backend, LeaseBackend, PayoutBackend, StockBackend
+{
 	private readonly baseUrl: string;
 	private readonly fetchImpl: typeof fetch;
 	private readonly now: () => number;
@@ -399,18 +410,24 @@ export class BackendClient implements Backend, LeaseBackend, PayoutBackend {
 
 	/* ----------------------------- withdrawals ----------------------------- */
 
-	async openPayouts(): Promise<OpenPayout[]> {
-		const res = await this.request<{ payouts: OpenPayout[] }>(
+	// `items` tells the server that this bot can send items, not only metal: it
+	// hands an item withdrawal to no other bot. An older server ignores it.
+
+	async openPayouts(): Promise<OpenPayouts> {
+		const res = await this.request<Answer<OpenPayouts>>(
 			"GET",
-			"/payouts/open"
+			"/payouts/open?items=1"
 		);
-		return res.payouts;
+		return {
+			payouts: res.payouts,
+			reservedAssetIds: res.reservedAssetIds ?? [],
+		};
 	}
 
 	async leftoverOffers(): Promise<LeftoverOffer[]> {
 		const res = await this.request<{ offers: LeftoverOffer[] }>(
 			"GET",
-			"/payouts/leftovers"
+			"/payouts/leftovers?items=1"
 		);
 		return res.offers;
 	}
@@ -424,12 +441,20 @@ export class BackendClient implements Backend, LeaseBackend, PayoutBackend {
 		return res.ready;
 	}
 
-	async claimPayout(): Promise<PayoutOrder | null> {
-		const res = await this.request<{ payout: PayoutOrder | null }>(
+	async claimPayout(): Promise<ClaimedPayout> {
+		const res = await this.request<Answer<ClaimedPayout>>(
 			"POST",
-			"/payouts/claim"
+			"/payouts/claim",
+			{ items: true }
 		);
-		return res.payout;
+		return {
+			payout: res.payout,
+			reservedAssetIds: res.reservedAssetIds ?? [],
+		};
+	}
+
+	async reportStock(items: PayoutItem[]): Promise<void> {
+		await this.request("POST", "/stock", { items });
 	}
 
 	async payoutSent(input: {

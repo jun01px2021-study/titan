@@ -10,17 +10,42 @@ import type { LeftoverOffer, PayoutBackend } from "./payout-backend";
 import type { AlertFn } from "./processor";
 import type { PayoutSteam, SentOffer } from "./steam-payouts";
 import { stateName } from "./trade-wait";
-import { isRefinedItem, OfferState } from "./validator";
+import {
+	isRefinedItem,
+	KEY_APPID,
+	KEY_CONTEXTID,
+	type OfferItem,
+	OfferState,
+} from "./validator";
 
 type LeftoverOrder = Omit<LeftoverOffer, "tradeOfferId">;
 
-/** Exactly the metal of this withdrawal, for its player, for nothing in return. */
+/** These very assets and no other; Steam may list them in another order. */
+function areItemsOf(
+	given: OfferItem[],
+	items: NonNullable<LeftoverOrder["items"]>
+): boolean {
+	const ids = new Set(
+		given
+			.filter((i) => i.appid === KEY_APPID && i.contextid === KEY_CONTEXTID)
+			.map((i) => i.assetid)
+	);
+	return (
+		given.length === items.length &&
+		ids.size === items.length &&
+		items.every((i) => ids.has(i.assetId))
+	);
+}
+
+/** Exactly what this withdrawal gives, for its player, for nothing in return. */
 export const isOfferOf = (offer: SentOffer, order: LeftoverOrder): boolean =>
 	offer.message === order.message &&
 	offer.partner === order.steamId &&
 	offer.itemsToReceive === 0 &&
-	offer.itemsToGive.length === order.refined &&
-	offer.itemsToGive.every(isRefinedItem);
+	(order.items?.length
+		? order.refined === 0 && areItemsOf(offer.itemsToGive, order.items)
+		: offer.itemsToGive.length === order.refined &&
+			offer.itemsToGive.every(isRefinedItem));
 
 interface Entry {
 	done: boolean;

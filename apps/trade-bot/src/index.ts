@@ -21,6 +21,7 @@ import { BotMonitor, LeaseHeldError } from "./monitor";
 import { PayoutSender } from "./payouts";
 import { OfferProcessor } from "./processor";
 import { SteamBot } from "./steam";
+import { STOCK_INTERVAL_MS, StockReporter } from "./stock";
 import { startTicketsChat } from "./tickets-chat";
 import { createTokenStore } from "./token-store";
 
@@ -126,7 +127,10 @@ async function main() {
 					logger.warn({ err }, "poll sweep failed");
 				});
 			},
-			onReady: reconcile,
+			onReady: () => {
+				reconcile();
+				stock.changed();
+			},
 			onSecret: (value) => scrubber.add(value),
 			onSecurityEvent: async (event) => {
 				if (await payouts?.owns(event.offerId)) {
@@ -181,6 +185,14 @@ async function main() {
 	life.onStop("steam", () => steam.shutdown());
 
 	const backend = new BackendClient(backendSettings(config));
+	const stock = new StockReporter({
+		backend,
+		enabled: config.PAYOUTS_ENABLED,
+		logger,
+		steam: steam.payouts,
+	});
+	steam.payouts.onOfferChange(() => stock.changed());
+	life.onStop("stock", () => stock.stop());
 	const orders = new OfferProcessor({
 		alert: (event, fields) => alert(event, fields),
 		backend,
@@ -194,6 +206,7 @@ async function main() {
 		backend,
 		enabled: config.PAYOUTS_ENABLED,
 		logger,
+		onOffer: () => stock.changed(),
 		onWork: () => seat?.work("withdrawal"),
 		steam: steam.payouts,
 	});
@@ -263,6 +276,9 @@ async function main() {
 			},
 			config.PAYOUTS_ENABLED ? PAYOUT_INTERVAL_MS : config.RECONCILE_INTERVAL_MS
 		),
+		setInterval(() => {
+			stock.report();
+		}, STOCK_INTERVAL_MS),
 		setInterval(() => {
 			monitor.tick();
 		}, HEARTBEAT_INTERVAL_MS)

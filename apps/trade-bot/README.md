@@ -58,7 +58,7 @@ can send them, but that is **off** and has four locks, all needed:
 | `botWithdrawals` switch | `/admin/flags` | on |
 
 **Do not switch it on before the Security review.** While the bot's switch is
-off, `SteamPayouts.sendRefined` throws before it creates an offer, and any offer
+off, `SteamPayouts.sendItems` throws before it creates an offer, and any offer
 sent from the account is a compromise signal (see the runbook).
 
 **To stop sending**, turn `botWithdrawals` off in `/admin/flags`. It works at
@@ -86,6 +86,18 @@ back. Everything unclear goes to staff (`review`): the bot never sends twice.
   `payout.leftover_in_escrow`).
 - **After a send** the bot keeps the offer id until the backend has it. Until
   then it sends nothing else.
+
+**Items the player chose** go the same way, behind the same locks:
+
+- The bot reports what it can send (`POST /bot/stock`, `src/stock.ts`) every 90
+  seconds and after an offer changed: every tradable item that is in none of its
+  open offers, by asset id and Steam name. Only while `PAYOUTS_ENABLED` is on. If
+  Steam does not answer it reports nothing, never an empty list.
+- An order has either `refined` or `items` (at most 50). The bot sends exactly
+  those assets. If one is missing, not tradable, promised in another offer or has
+  another name, it sends nothing and staff get the order (`ITEMS_GONE`).
+- `reservedAssetIds` of the backend are held for other orders: metal in that list
+  never pays a metal withdrawal.
 
 ### Tickets from Steam chat
 

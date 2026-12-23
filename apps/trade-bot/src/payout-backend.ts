@@ -1,7 +1,18 @@
 // What withdrawals need from the backend (faked in tests, served by ./backend).
 
-/** One approved gem withdrawal: this much Refined Metal, to this account. */
+/** One item of the bot: this asset and no look-alike. */
+export interface PayoutItem {
+	assetId: string;
+	/** Steam's market_hash_name, as the bot reported it (./stock). */
+	name: string;
+}
+
+/**
+ * One approved withdrawal to this account: this much Refined Metal, or (then
+ * `refined` is 0) exactly these items.
+ */
 export interface PayoutOrder {
+	items?: PayoutItem[];
 	/** Text of the offer; also how it is found again after a crash. */
 	message: string;
 	orderId: string;
@@ -23,15 +34,40 @@ export interface OpenPayout extends PayoutOrder {
 
 /** An offer that pays no withdrawal and must not stay open. */
 export interface LeftoverOffer
-	extends Pick<PayoutOrder, "message" | "orderId" | "refined" | "steamId"> {
+	extends Pick<
+		PayoutOrder,
+		"items" | "message" | "orderId" | "refined" | "steamId"
+	> {
 	tradeOfferId: string;
+}
+
+/** An offer that exists on Steam, until the backend has it. */
+export interface UnrecordedOffer {
+	assetIds: string[];
+	payout: PayoutOrder;
+	/** It waits for a confirmation on the phone: staff hear once it is recorded. */
+	pending: boolean;
+	tradeOfferId: string;
+}
+
+/** Items held for withdrawals that are not sent yet: never used as payment. */
+interface Reserved {
+	reservedAssetIds: string[];
+}
+
+export interface OpenPayouts extends Reserved {
+	payouts: OpenPayout[];
+}
+
+export interface ClaimedPayout extends Reserved {
+	payout: PayoutOrder | null;
 }
 
 /** Withdrawals the bot sends (nothing is handed out while the server's switch is off). */
 export interface PayoutBackend {
-	claimPayout: () => Promise<PayoutOrder | null>;
+	claimPayout: () => Promise<ClaimedPayout>;
 	leftoverOffers: () => Promise<LeftoverOffer[]>;
-	openPayouts: () => Promise<OpenPayout[]>;
+	openPayouts: () => Promise<OpenPayouts>;
 	payoutActive: (input: {
 		orderId: string;
 		tradeOfferId: string;
@@ -55,4 +91,9 @@ export interface PayoutBackend {
 			| { reason: string; result: "failed" }
 		)
 	) => Promise<void>;
+}
+
+/** Where the bot reports what it can send. */
+export interface StockBackend {
+	reportStock: (items: PayoutItem[]) => Promise<void>;
 }

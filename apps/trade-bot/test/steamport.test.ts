@@ -7,6 +7,7 @@ import { EventEmitter } from "node:events";
 
 import { loadConfig } from "../src/config";
 import { SteamBot, type SteamFactories } from "../src/steam";
+import { freeRefined } from "../src/steam-payouts";
 import { OfferState } from "../src/validator";
 import { captureLogger } from "./fixtures";
 
@@ -288,7 +289,7 @@ describe("sending items", () => {
 
 	test("off with no env value set: no offer is ever created", async () => {
 		const { bot, manager } = makeBot();
-		await expect(bot.payouts.sendRefined(withdrawal)).rejects.toThrow(
+		await expect(bot.payouts.sendItems(withdrawal)).rejects.toThrow(
 			"sending items is switched off"
 		);
 		expect(manager.created).toHaveLength(0);
@@ -296,7 +297,7 @@ describe("sending items", () => {
 
 	test("on: one offer with exactly the chosen metal, asking for nothing", async () => {
 		const { bot, manager } = makeBot({ PAYOUTS_ENABLED: "true" });
-		expect(await bot.payouts.sendRefined(withdrawal)).toEqual({
+		expect(await bot.payouts.sendItems(withdrawal)).toEqual({
 			offerId: "5001",
 			status: "pending",
 		});
@@ -307,12 +308,23 @@ describe("sending items", () => {
 		expect(offer?.send).toHaveBeenCalledTimes(1);
 	});
 
+	test("a changed offer is told, whoever sent it", () => {
+		const { bot, manager } = makeBot();
+		let changes = 0;
+		bot.payouts.onOfferChange(() => {
+			changes += 1;
+		});
+		manager.emit("sentOfferChanged", fakeOffer({ isOurOffer: true }));
+		manager.emit("receivedOfferChanged", fakeOffer());
+		expect(changes).toBe(2);
+	});
+
 	test("an item that is gone, or no item at all, is never sent", async () => {
 		const { bot, manager } = makeBot({ PAYOUTS_ENABLED: "true" });
 		for (const assetIds of [["1", "99"], []]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one case after the other
 			await expect(
-				bot.payouts.sendRefined({ ...withdrawal, assetIds })
+				bot.payouts.sendItems({ ...withdrawal, assetIds })
 			).rejects.toThrow("exactly the chosen items");
 		}
 		for (const offer of manager.created) {
@@ -320,7 +332,7 @@ describe("sending items", () => {
 		}
 	});
 
-	test("metal in an open offer is not free, keys are never offered", async () => {
+	test("an item in an open offer is not free; only metal that is not reserved pays metal", async () => {
 		const { bot, manager } = makeBot();
 		manager.sent = [
 			{
@@ -332,6 +344,10 @@ describe("sending items", () => {
 				state: OfferState.Declined,
 			},
 		];
-		expect(await bot.payouts.freeRefined()).toEqual(["1", "3"]);
+		manager.inventory.push({ ...KEY, assetid: "5", tradable: false });
+		const free = await bot.payouts.freeItems();
+		expect(free.map((i) => i.assetid)).toEqual(["1", "3", "4"]);
+		expect(freeRefined(free, [])).toEqual(["1", "3"]);
+		expect(freeRefined(free, ["3", "4", "77"])).toEqual(["1"]);
 	});
 });

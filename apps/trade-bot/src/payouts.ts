@@ -1,6 +1,6 @@
-// Gem withdrawals as Refined Metal. OFF unless PAYOUTS_ENABLED is set, and the
-// backend has a switch and a start date of its own; with either one off nothing
-// is claimed and no offer is ever created.
+// Withdrawals: Refined Metal, or items the player chose. OFF unless
+// PAYOUTS_ENABLED is set, and the backend has a switch and a start date of its
+// own; with either one off nothing is claimed and no offer is ever created.
 //
 //   claim (one approved withdrawal) ─► send ─► record the offer id
 //     ─► confirmed on the phone by staff ─► player told ─► accepted
@@ -17,12 +17,28 @@ import type { Logger } from "pino";
 import { BackendError, isRetryable } from "./backend";
 import { sleep as realSleep, retry } from "./backoff";
 import { audit } from "./logger";
-import type { OpenPayout, PayoutBackend, PayoutOrder } from "./payout-backend";
+import type {
+	OpenPayout,
+	PayoutBackend,
+	PayoutOrder,
+	UnrecordedOffer,
+} from "./payout-backend";
+import { choose, contents, givenAssets } from "./payout-choice";
 import { isOfferOf, LeftoverOffers } from "./payout-leftovers";
 import type { AlertFn } from "./processor";
 import type { PayoutSteam, SentOffer } from "./steam-payouts";
-import { FAILED_STATES, stateName, tradeStatusName } from "./trade-wait";
-import { OfferState, TRADE_ROLLED_BACK, TradeStatus } from "./validator";
+import {
+	FAILED_STATES,
+	RETURN_REASON,
+	stateName,
+	tradeStatusName,
+} from "./trade-wait";
+import {
+	type OfferItem,
+	OfferState,
+	TRADE_ROLLED_BACK,
+	TradeStatus,
+} from "./validator";
 
 /** An unrecorded offer not found on Steam after this long does not exist. */
 const UNCLEAR_AFTER_MS = 10 * 60_000;
@@ -31,31 +47,14 @@ const OFFER_MAX_AGE_MS = 3 * 24 * 60 * 60_000;
 /** Steam's clock and ours may differ by this much when looking for an offer. */
 const CLOCK_SLACK_MS = 10 * 60_000;
 
-/** Steam offer state → reason the backend keeps for a withdrawal that came back. */
-const FAILED_REASON: Record<number, string> = {
-	[OfferState.Canceled]: "CANCELED",
-	[OfferState.CanceledBySecondFactor]: "NOT_CONFIRMED",
-	[OfferState.Countered]: "COUNTERED",
-	[OfferState.Declined]: "DECLINED",
-	[OfferState.Expired]: "EXPIRED",
-	[OfferState.InvalidItems]: "ITEMS_GONE",
-};
-
-/** An offer that exists on Steam, until the backend has it. */
-interface UnrecordedOffer {
-	assetIds: string[];
-	payout: PayoutOrder;
-	/** It waits for a confirmation on the phone: staff hear once it is recorded. */
-	pending: boolean;
-	tradeOfferId: string;
-}
-
 export interface PayoutSenderOptions {
 	alert: AlertFn;
 	backend: PayoutBackend;
 	enabled: boolean;
 	logger: Logger;
 	now?: () => number;
+	/** Called after an offer was made: its items are not free any more. */
+	onOffer?: () => void;
 	/** Called before each withdrawal is sent (the idle seat leaves the game server, #1332). */
 	onWork?: () => void;
 	retryBaseMs?: number;
@@ -143,7 +142,9 @@ export class PayoutSender {
 			return true;
 		}
 		try {
-			const open = await this.withRetry(() => this.backend.openPayouts());
+			const { payouts: open } = await this.withRetry(() =>
+				this.backend.openPayouts()
+			);
 			if (open.some((p) => p.tradeOfferId === offerId)) {
 				this.known.add(offerId);
 				return true;
@@ -169,7 +170,8 @@ export class PayoutSender {
 	private async run(): Promise<void> {
 		await this.leftovers.run();
 		await this.recordWaiting();
-		const open = await this.backend.openPayouts();
+		const { payouts: open, reservedAssetIds } =
+			await this.backend.openPayouts();
 		for (const payout of open) {
 			if (this.isStopped()) {
 				return;
@@ -192,11 +194,13 @@ export class PayoutSender {
 		const busy =
 			this.unrecorded.size > 0 || open.some((p) => p.state === "sending");
 		if (this.options.enabled && !busy && !this.isStopped()) {
-			// Read the metal first: while Steam is down nothing is claimed.
-			const free = await this.steam.freeRefined();
-			const payout = await this.backend.claimPayout();
-			if (payout) {
-				await this.send(payout, free);
+			// Read the items first: while Steam is down nothing is claimed.
+			const free = await this.steam.freeItems();
+			const claimed = await this.backend.claimPayout();
+			if (claimed.payout) {
+				// An item can be reserved between the two answers: both lists count.
+				const reserved = [...reservedAssetIds, ...claimed.reservedAssetIds];
+				await this.send(claimed.payout, free, reserved);
 			}
 		}
 	}
@@ -249,8 +253,12 @@ export class PayoutSender {
 		}
 	}
 
-	private async send(payout: PayoutOrder, free: string[]): Promise<void> {
-		const { orderId, refined, steamId, token } = payout;
+	private async send(
+		payout: PayoutOrder,
+		free: OfferItem[],
+		reservedAssetIds: string[]
+	): Promise<void> {
+		const { orderId, steamId, token } = payout;
 		this.options.onWork?.();
 		let earlier: SentOffer[];
 		try {
@@ -277,18 +285,19 @@ export class PayoutSender {
 			await this.release(orderId, "NOT_PREPARED");
 			return;
 		}
-		const assetIds = free.slice(0, refined);
-		if (assetIds.length < refined) {
-			await this.release(orderId, "NO_METAL");
+		const chosen = choose(payout, free, reservedAssetIds);
+		if (!chosen.ok) {
+			await this.release(orderId, chosen.reason);
 			return;
 		}
+		const { assetIds } = chosen;
 		if (!(await this.isReady(orderId))) {
 			await this.release(orderId, "NOT_PREPARED");
 			return;
 		}
 		let sent: { offerId: string; status: "pending" | "sent" };
 		try {
-			sent = await this.steam.sendRefined({
+			sent = await this.steam.sendItems({
 				assetIds,
 				message: payout.message,
 				steamId,
@@ -301,10 +310,12 @@ export class PayoutSender {
 				orderId,
 			});
 			return;
+		} finally {
+			this.options.onOffer?.();
 		}
 		audit(this.log, "payout.sent", {
 			orderId,
-			refined,
+			...contents(payout),
 			status: sent.status,
 			tradeOfferId: sent.offerId,
 		});
@@ -358,10 +369,9 @@ export class PayoutSender {
 		const sent = this.unrecorded.get(tradeOfferId);
 		this.unrecorded.delete(tradeOfferId);
 		if (sent?.pending) {
-			const { orderId, refined } = sent.payout;
 			this.alarm("payout.needs_confirmation", {
-				orderId,
-				refined,
+				orderId: sent.payout.orderId,
+				...contents(sent.payout),
 				tradeOfferId,
 			});
 		}
@@ -394,7 +404,7 @@ export class PayoutSender {
 		const [offer] = found;
 		if (offer && found.length === 1 && isOfferOf(offer, payout)) {
 			await this.record({
-				assetIds: offer.itemsToGive.map((i) => i.assetid),
+				assetIds: givenAssets(payout, offer),
 				payout,
 				pending: false,
 				tradeOfferId: offer.id,
@@ -426,7 +436,7 @@ export class PayoutSender {
 			await this.settleTrade(orderId, tradeOfferId);
 			return;
 		}
-		const reason = FAILED_REASON[offer.state];
+		const reason = RETURN_REASON[offer.state];
 		if (reason) {
 			await this.backend.settlePayout({
 				orderId,
@@ -446,7 +456,7 @@ export class PayoutSender {
 			return;
 		}
 		if (offer.state === OfferState.InEscrow) {
-			return; // the metal is on its way, Steam holds it
+			return; // it is on its way, Steam holds it
 		}
 		if (
 			offer.createdAt !== null &&

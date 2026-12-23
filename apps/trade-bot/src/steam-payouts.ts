@@ -1,6 +1,7 @@
 // The Steam side of withdrawals (payouts.ts): the only place in the bot that can
-// create a trade offer. It offers Refined Metal and nothing else, asks for
-// nothing back, and refuses to run at all unless PAYOUTS_ENABLED is set.
+// create a trade offer. It offers exactly the assets of one withdrawal (Refined
+// Metal, or the items the player chose), asks for nothing back, and refuses to
+// run at all unless PAYOUTS_ENABLED is set.
 import { withTimeout } from "./steam-call";
 import { type EconItemLike, mapItem } from "./steam-mapping";
 import {
@@ -34,10 +35,10 @@ export interface PayoutSteam {
 	}) => Promise<{ me: number; them: number }>;
 	/** Offers sent since `since` (ms) that carry exactly this message. */
 	findSent: (message: string, since: number) => Promise<SentOffer[]>;
-	/** Asset ids of the refined that is in no open offer. */
-	freeRefined: () => Promise<string[]>;
+	/** Every tradable TF2 item of the bot that is in no open offer. */
+	freeItems: () => Promise<OfferItem[]>;
 	/** Create and send one offer. "pending" = it waits for a confirmation on the phone. */
-	sendRefined: (input: {
+	sendItems: (input: {
 		assetIds: string[];
 		message: string;
 		steamId: string;
@@ -48,6 +49,17 @@ export interface PayoutSteam {
 		offerId: string
 	) => Promise<{ status: number; tradeId: string }>;
 	sentOffer: (offerId: string) => Promise<SentOffer>;
+}
+
+/** Asset ids of the refined that is held for no other withdrawal. */
+export function freeRefined(
+	items: OfferItem[],
+	reservedAssetIds: Iterable<string>
+): string[] {
+	const reserved = new Set(reservedAssetIds);
+	return items
+		.filter((i) => isRefinedItem(i) && !reserved.has(i.assetid))
+		.map((i) => i.assetid);
 }
 
 type Done<T extends unknown[]> = (err: Error | null, ...values: T) => void;
@@ -92,6 +104,10 @@ export interface PayoutManager {
 		historicalCutoff: Date,
 		cb: Done<[sent: PayoutOffer[], received: PayoutOffer[]]>
 	) => void;
+	on: (
+		event: "receivedOfferChanged" | "sentOfferChanged",
+		listener: () => void
+	) => unknown;
 }
 
 /** EOfferFilter. */
@@ -128,6 +144,12 @@ export class SteamPayouts implements PayoutSteam {
 		this.enabled = options.enabled;
 		this.isStopped = options.isStopped;
 		this.manager = options.manager;
+	}
+
+	/** An offer came to another state: the bot may have more or fewer items. */
+	onOfferChange(listener: () => void): void {
+		this.manager.on("sentOfferChanged", listener);
+		this.manager.on("receivedOfferChanged", listener);
 	}
 
 	private sentOffers(filter: number, since: Date): Promise<PayoutOffer[]> {
@@ -203,7 +225,7 @@ export class SteamPayouts implements PayoutSteam {
 		);
 	}
 
-	async freeRefined(): Promise<string[]> {
+	async freeItems(): Promise<OfferItem[]> {
 		const [inventory, sent] = await Promise.all([
 			withTimeout<EconItemLike[]>("getInventoryContents", (resolve, reject) =>
 				this.manager.getInventoryContents(
@@ -222,11 +244,10 @@ export class SteamPayouts implements PayoutSteam {
 		);
 		return inventory
 			.map(mapItem)
-			.filter((i) => isRefinedItem(i) && !promised.has(i.assetid))
-			.map((i) => i.assetid);
+			.filter((i) => i.tradable !== false && !promised.has(i.assetid));
 	}
 
-	async sendRefined(input: {
+	async sendItems(input: {
 		assetIds: string[];
 		message: string;
 		steamId: string;

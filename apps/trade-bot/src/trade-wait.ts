@@ -166,3 +166,13 @@ export async function waitForTrade(
 		);
 	}
 }
+
+/** Steam offer state → reason the backend keeps for a withdrawal that came back. */
+export const RETURN_REASON: Record<number, string> = {
+	[OfferState.Canceled]: "CANCELED",
+	[OfferState.CanceledBySecondFactor]: "NOT_CONFIRMED",
+	[OfferState.Countered]: "COUNTERED",
+	[OfferState.Declined]: "DECLINED",
+	[OfferState.Expired]: "EXPIRED",
+	[OfferState.InvalidItems]: "ITEMS_GONE",
+};
