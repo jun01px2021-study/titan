@@ -233,13 +233,15 @@ describe("styles in game", () => {
 			"GET",
 			`/players/${ann.steamId}/inventory/${title}`
 		);
-		expect((await detail.json()).styles).toEqual([{ ...row, on: true }]);
+		const shown = (await detail.json()) as { styles?: unknown };
+		expect(shown.styles).toEqual([{ ...row, on: true }]);
 
 		const refused = await sim.request("POST", "/style", {
 			...body,
 			style: "quiet",
 		});
 		expect(refused.status).toBe(409);
-		expect((await refused.json()).error.code).toBe("NOT_OFFERED");
+		const { error } = (await refused.json()) as { error?: { code?: string } };
+		expect(error?.code).toBe("NOT_OFFERED");
 	});
 });

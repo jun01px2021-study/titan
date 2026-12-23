@@ -7,3 +7,5 @@ b96b2ffa589a5a469d1a3432a333c5632570517c:apps/desktop/src/lib/write-guard.test.t
 b46f266c8d67eca302da5f86b9ab900018c06997:apps/desktop/src/lib/write-guard.test.ts:generic-api-key:93
 # A stat key ("dodgeballS1Rating") in the featured stat list, not a secret.
 edf96c3433ead60b3e76c5817c40f37156ba28a5:packages/contracts/src/featured-stat-list.ts:generic-api-key:337
+# A title key ("season.2026-s1.top1") in the item styles test, not a secret (#1678).
+171b9982673316cfac00d5ab2cba63457cbdd9ac:packages/contracts/src/item-styles.test.ts:generic-api-key:39

@@ -1740,7 +1740,7 @@ is in brackets where it is not obvious.
   - endpoints: `GET /players/:id/inventory?q&type&rarity&kind&itemId&preset&page`,
     `GET /players/:id/inventory/:inventoryId`, `GET /players/:id/weapons` (private visibility), `GET /items/:itemRef` (public item definition, `/preview <id>`),
     `GET /outpost?kind&trader&here&width&limit&cursor` (open trade listings, newest or bumped first), `GET /outpost/:kind/:id` (one in full),
-    `POST /paint` `{steamId, itemId, canId, spec?}` [value] (one Paint Can on a name tag or title)
+    `POST /paint` `{steamId, itemId, canId, spec?}` [value] (one Paint Can on a name tag or title), `POST /style` `{steamId, itemId, style, on}` (one style of an owned item on or off: `level`, `still` or `quiet`; free, #1678)
 - **store**
   - events: `store.purchase {itemRef, quantity: 1|5|10, expectedUnitPriceCents?}` (imm),
     `store.cart.add`, `store.use {inventoryId}` (imm; chests, fragments, gifts, EXP packs,

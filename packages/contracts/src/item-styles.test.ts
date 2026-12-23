@@ -28,6 +28,7 @@ describe("item styles (#1678)", () => {
 		const without = FIXED_TITLE_KEYS.filter(
 			(titleKey) => styleLevelSource({ titleKey }) === null
 		);
+		const seasonTitle = "season.2026-s1.top1";
 		expect(without).toEqual([
 			"plus",
 			"event.host",
@@ -36,7 +37,7 @@ describe("item styles (#1678)", () => {
 			"sponsor",
 			"card-designer",
 		]);
-		expect(styleLevelSource({ titleKey: "season.2026-s1.top1" })).toBeNull();
+		expect(styleLevelSource({ titleKey: seasonTitle })).toBeNull();
 		expect(styleLevelSource({})).toBeNull();
 		// A colour in `function` is no medal.
 		expect(styleLevelSource({ function: "FF7A7A" })).toBeNull();
