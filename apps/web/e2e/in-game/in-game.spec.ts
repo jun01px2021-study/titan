@@ -275,8 +275,8 @@ test("Titan+ shows the subscriber's own status", async () => {
 
 test("an everyday action works in game", async () => {
 	const res = await context.request.get("/api/servers");
-	const { servers } = (await res.json()) as { servers: { id: string }[] };
-	const path = `/api/servers/${servers[0]?.id}/favorite`;
+	const { servers } = (await res.json()) as { servers: { serverId: string }[] };
+	const path = `/api/servers/${servers[0]?.serverId}/favorite`;
 	expect(await send("PUT", path, { favorited: true })).toEqual({
 		code: "",
 		status: 200,
