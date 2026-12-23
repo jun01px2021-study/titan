@@ -19,13 +19,13 @@ const SETTLE_MS = 6000;
 /** How many pages load at once: the 3D ones share the runner's processor. */
 const AT_ONCE = 3;
 
-const DOES_DRILL = /Doe's Drill/;
 const SPACES = /\s+/;
 
 /**
  * Per picture: the page, what to do before the shot (`steps`, with the page),
  * the part of the page to show (`from`, a selector whose top left corner is
- * the window's; `pad` px around it), and where the window stands (`place`).
+ * the window's; `pad` px around it; `top` is a selector further down whose top
+ * edge is taken instead), and where the window stands (`place`).
  */
 const SECTIONS = {
 	"studio-film": {
@@ -49,11 +49,10 @@ const SECTIONS = {
 	"studio-missions": {
 		from: "main .grid.gap-6",
 		path: "/studio/missions",
-		steps: async (page) => {
-			await page.getByRole("button", { exact: true, name: "New" }).click();
-			await page.getByRole("button", { name: DOES_DRILL }).click();
-			await page.waitForTimeout(6000);
-		},
+		// The mission a new visitor starts with: six waves, nothing to fix.
+		steps: (page) => page.waitForTimeout(6000),
+		// The waves, not the row of files and "Sign in to save" above them.
+		top: 'main button[aria-label="Undo"]',
 	},
 };
 
@@ -76,7 +75,7 @@ const browser = await chromium.launch({
 });
 
 /** The page's interface as a PNG, from `from` to the window's right and bottom. */
-async function shootPage(name, { from, pad = PAD, path, steps }) {
+async function shootPage(name, { from, pad = PAD, path, steps, top }) {
 	const context = await browser.newContext({
 		colorScheme: "dark",
 		deviceScaleFactor: 2,
@@ -94,6 +93,9 @@ async function shootPage(name, { from, pad = PAD, path, steps }) {
 		await page.waitForTimeout(SETTLE_MS);
 		await steps?.(page);
 		// The cards stay up all year: no snow caps and no garlands on them.
+		await page.evaluate(() => {
+			document.documentElement.removeAttribute("data-season");
+		});
 		await page.addStyleTag({
 			content: "[data-season-decor] { display: none !important; }",
 		});
@@ -101,8 +103,12 @@ async function shootPage(name, { from, pad = PAD, path, steps }) {
 		if (!box) {
 			throw new Error(`"${from}" is not on ${path}`);
 		}
+		const start = top ? await page.locator(top).first().boundingBox() : box;
+		if (!start) {
+			throw new Error(`"${top}" is not on ${path}`);
+		}
 		const x = Math.max(0, box.x - pad);
-		const y = Math.max(0, box.y + (await page.evaluate(() => scrollY)) - pad);
+		const y = Math.max(0, start.y + (await page.evaluate(() => scrollY)) - pad);
 		const width = Math.min(VIEW.width - x, box.width + 2 * pad);
 		// Taller than the card shows: the stage cuts it.
 		const shot = await page.screenshot({

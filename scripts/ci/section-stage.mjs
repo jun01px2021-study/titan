@@ -14,7 +14,7 @@ const WINDOW = {
 	leanZ: 2.5,
 	left: 600,
 	top: 92,
-	width: 900,
+	width: 1030,
 };
 
 /** `picture` is a data URI; `place` overrides parts of WINDOW. */
