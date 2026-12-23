@@ -4,7 +4,7 @@
 // The chance is one constant (contracts/unusual-effects.ts), so the odds and
 // the roll can never disagree. The copy keeps its effect id in `unusual`.
 import type { ChestUnusualOdds } from "@hype/contracts/chest-contents";
-import { UNUSUAL_EFFECTS } from "@hype/contracts/unusual-effect-list";
+import { UNUSUAL_ROLL_EFFECTS } from "@hype/contracts/unusual-effect-list";
 import {
 	canBeUnusual,
 	UNUSUAL_TITLE_CHANCE_PCT,
@@ -27,7 +27,7 @@ export function rollUnusual(item: {
 	) {
 		return;
 	}
-	return UNUSUAL_EFFECTS[randomInt(0, UNUSUAL_EFFECTS.length)]?.id;
+	return UNUSUAL_ROLL_EFFECTS[randomInt(0, UNUSUAL_ROLL_EFFECTS.length)]?.id;
 }
 
 /** The odds for a chest that draws from `pools`; null when nothing in them can be Unusual. */
@@ -38,7 +38,10 @@ export async function unusualOdds(
 		$and: [{ $or: pools }, { type: { $regex: UNUSUAL_TYPE_PATTERN } }],
 	});
 	return item
-		? { chancePct: UNUSUAL_TITLE_CHANCE_PCT, effects: UNUSUAL_EFFECTS.length }
+		? {
+				chancePct: UNUSUAL_TITLE_CHANCE_PCT,
+				effects: UNUSUAL_ROLL_EFFECTS.length,
+			}
 		: null;
 }
 

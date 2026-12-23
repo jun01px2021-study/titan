@@ -4,7 +4,7 @@
 // (scripts/game/gen-unusuals.ts) from the game's item schema. Do not edit by
 // hand: run it again after a TF2 update that adds unusual effects.
 
-/** "id|kind|particle system|name", newest first in each kind; a team-coloured effect once, by its red id. */
+/** "id|kind|particle system|name", newest first in each kind; a team-coloured effect once, by its red id. "|out" at the end: no chest gives it (#1725). */
 export const UNUSUAL_HAT_ROWS = [
 	"439|hat|unusual_gildedsnowflakes_parent_white|Blessed Snowflakes",
 	"437|hat|unusual_gildedsnowflakes_teamcolor_red|Gilded Snowflakes",

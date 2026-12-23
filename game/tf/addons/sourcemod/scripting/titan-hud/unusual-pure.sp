@@ -1,6 +1,6 @@
 // titan-hud: the pure rules of Unusual title effects (#1449, unusual.sp):
-// reading the effect the server sends, where it goes, and which effects one
-// player sees. Tested by tests/hud-unusual.sp.
+// reading the effect the server sends, where it goes (unusual_data.sp), and
+// which effects one player sees. Tested by tests/hud-unusual.sp.
 
 #define UNUSUAL_NONE   0
 #define UNUSUAL_HAT    1
@@ -8,7 +8,7 @@
 #define UNUSUAL_WEAPON 3
 
 #define UNUSUAL_SYSTEM_LEN 64
-/** A taunt effect stands on the ground and is about a player high: half of that lower, it is around the title. */
+/** For a taunt effect newer than unusual_data.sp: most stand on their point, about this far below their middle. */
 #define UNUSUAL_TAUNT_DROP 40.0
 /** The middle of the letters above their line, per unit of text size. */
 #define UNUSUAL_TEXT_MIDDLE 0.4
@@ -57,11 +57,32 @@ int Unusual_Parse(const char[] spec, char[] system, int maxlen)
 	return kind;
 }
 
-/** Where the effect's origin goes for a title whose line is at `height` with text size `size`. */
-float Unusual_Height(int kind, float height, float size)
+/**
+ * How far the point of an effect goes from the middle of what it plays around,
+ * so that the effect's own middle is there (#1725): below 0 for one that stands
+ * on its point, 0 for a flat one. In game units at every player size: a
+ * particle system does not grow with the player.
+ */
+float Unusual_Offset(int kind, const char[] system)
 {
-	float middle = height + UNUSUAL_TEXT_MIDDLE * size;
-	return kind == UNUSUAL_TAUNT ? middle - UNUSUAL_TAUNT_DROP : middle;
+	for (int i = 0; i < sizeof(g_sUnusualSystems); i++)
+	{
+		if (StrEqual(g_sUnusualSystems[i], system))
+		{
+			return g_flUnusualOffsets[i];
+		}
+	}
+	return kind == UNUSUAL_TAUNT ? -UNUSUAL_TAUNT_DROP : 0.0;
+}
+
+/**
+ * Where the point of an effect with this Unusual_Offset goes for a title whose
+ * line is at `height` with text size `size`. For anything else (an icon, a
+ * gravestone) `height` is its middle and `size` 0.0.
+ */
+float Unusual_Height(float offset, float height, float size)
+{
+	return height + UNUSUAL_TEXT_MIDDLE * size + offset;
 }
 
 /**

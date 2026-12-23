@@ -7,7 +7,8 @@
 // The effects are the game's own particle systems, which
 // every player has: nothing is downloaded.
 // - One info_particle_system per title, parented like the text, at the middle
-//   of its letters; it moves with the title at any player size.
+//   of its letters; it moves with the title at any player size. How far up or
+//   down it goes there is the effect's own (unusual_data.sp, #1725).
 // - It comes and goes with the title: hidden with a cloaked or disguised
 //   wearer, gone on death, not on a blueprint or a carried building.
 // - A gravestone has two: one at the stone, one around its message, which only
@@ -24,6 +25,7 @@
 
 static int s_iTitleKind[MAXPLAYERS + 1];
 static char s_sTitleSystem[MAXPLAYERS + 1][UNUSUAL_SYSTEM_LEN];
+static float s_flTitleOffset[MAXPLAYERS + 1];         // Unusual_Offset of it
 static int s_iBuildingKind[MAXPLAYERS + 1];
 static char s_sBuildingSystem[MAXPLAYERS + 1][UNUSUAL_SYSTEM_LEN];
 static int s_iGraveKind[MAXPLAYERS + 1];
@@ -59,6 +61,7 @@ void Unusual_LoadTitle(int client)
 {
 	if (Unusual_Read(client, "profile.title.unusual", s_iTitleKind[client], s_sTitleSystem[client], sizeof(s_sTitleSystem[])))
 	{
+		s_flTitleOffset[client] = Unusual_Offset(s_iTitleKind[client], s_sTitleSystem[client]);
 		Unusual_Remove(client);
 	}
 }
@@ -149,7 +152,7 @@ static void Unusual_Follow(int client)
 		Unusual_Remove(client);
 		return;
 	}
-	float height = Unusual_Height(s_iTitleKind[client], OverheadSize_Height(client), OverheadSize_Text(client));
+	float height = Unusual_Height(s_flTitleOffset[client], OverheadSize_Height(client), OverheadSize_Text(client));
 	int effect = EntRefToEntIndex(s_iEffect[client]);
 	if (effect <= MaxClients)
 	{
@@ -193,13 +196,31 @@ void Unusual_AddBuilding(int building, int owner, float height)
 			continue;
 		}
 		Unusual_Create(slot, building, s_sBuildingSystem[owner],
-			Unusual_Height(s_iBuildingKind[owner], height, BTITLE_SIZE));
+			Unusual_Height(Unusual_Offset(s_iBuildingKind[owner], s_sBuildingSystem[owner]), height, BTITLE_SIZE));
 		if (s_iEffect[slot] != INVALID_ENT_REFERENCE)
 		{
 			s_iBuilding[slot] = EntIndexToEntRef(building);
 			GetEntPropVector(building, Prop_Data, "m_vecAbsOrigin", s_vBuildingAt[slot]);
 		}
 		return;
+	}
+}
+
+/** BTitle_Sync, while the title stands: its effect again when it could not be made (every slot or entity taken). */
+void Unusual_KeepBuilding(int building, int owner, float height)
+{
+	if (s_iBuildingKind[owner] == UNUSUAL_NONE || !Titan_CanSpawnEntity())
+	{
+		return;
+	}
+	int slot = Unusual_BuildingSlot(building);
+	if (slot != 0 && EntRefToEntIndex(s_iEffect[slot]) > MaxClients)
+	{
+		return;
+	}
+	if (Titan_PrecacheParticle(s_sBuildingSystem[owner]) != INVALID_STRING_INDEX)
+	{
+		Unusual_AddBuilding(building, owner, height);
 	}
 }
 
@@ -221,6 +242,7 @@ void Unusual_AddStone(int stone, int entity, int owner, float middle, float mess
 	{
 		return;
 	}
+	float offset = Unusual_Offset(s_iGraveKind[owner], s_sGraveSystem[owner]);
 	for (int part = 0; part < 2; part++)
 	{
 		if (!Titan_CanSpawnEntity())
@@ -229,7 +251,7 @@ void Unusual_AddStone(int stone, int entity, int owner, float middle, float mess
 		}
 		int slot = Unusual_StoneSlot(UNUSUAL_STONES, stone, part == 1);
 		Unusual_Create(slot, entity, s_sGraveSystem[owner],
-			Unusual_Height(s_iGraveKind[owner], part == 1 ? message : middle, 0.0));
+			Unusual_Height(offset, part == 1 ? message : middle, 0.0));
 		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", s_vBuildingAt[slot]);
 	}
 }

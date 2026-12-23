@@ -21,11 +21,11 @@ import {
 	LOST_EXTRAS,
 	RESPAWN_DATA_PATH,
 	RESPAWN_EXTRAS,
-	renderEffectRows,
 	renderLostData,
 	renderUnusualLists,
 } from "./gen-unusuals";
 import { parseKeyValues } from "./keyvalues";
+import { renderEffectRows } from "./unusual-rows";
 
 const TRAILING_COMMA = /,$/u;
 const TAUNT_FROM_TABLE =
@@ -162,7 +162,7 @@ describe("buildLists", () => {
 
 describe("renderEffectRows", () => {
 	test("one row per effect; a team-coloured one once, by its red id", () => {
-		const rows = renderEffectRows(fixture().effects)
+		const rows = renderEffectRows(fixture().effects, new Map())
 			.flatMap(([, text]) => text.split("\n"))
 			.filter((line) => line.startsWith("\t"))
 			.map((line) => JSON.parse(line.trim().replace(TRAILING_COMMA, "")));

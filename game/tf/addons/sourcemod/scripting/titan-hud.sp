@@ -74,6 +74,7 @@
 #include "titan-hud/overhead-size.sp"
 #include "titan-hud/overhead-view.sp"
 #include "titan-hud/building-titles.sp"
+#include "titan-hud/unusual_data.sp"
 #include "titan-hud/unusual-pure.sp"
 #include "titan-hud/unusual.sp"
 #include "titan-hud/gravestones-pure.sp"

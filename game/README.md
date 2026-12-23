@@ -70,7 +70,10 @@ effect for the five particle points, the taunt effects for the "special" point),
 the Titan+ respawn effects (`titan-cosmetics/respawn_data.sp`: every unusual
 taunt effect) and the server's allow-lists
 (`packages/game-contract/src/domains/presentation-gamemodes/unusual-lists.ts`).
-Run it after a TF2 update that adds unusual effects, compile and commit.
+It also writes the effects of Unusual titles and where each one plays
+(`titan-hud/unusual_data.sp`), from the shapes in `scripts/game/unusual-shapes-*.txt`:
+`tools/tf-assets/unusual_fx.py --no-textures`, then `bun scripts/game/measure-unusuals.ts`,
+measures those from the game's particle files. Run it after a TF2 update that adds unusual effects, compile and commit.
 
 ## Useful Links
 

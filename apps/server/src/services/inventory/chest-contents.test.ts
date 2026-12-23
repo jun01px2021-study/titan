@@ -3,7 +3,7 @@
 // its chance, and every opened item is on the list.
 import { describe, expect, test } from "bun:test";
 
-import { UNUSUAL_EFFECTS } from "@hype/contracts/unusual-effect-list";
+import { UNUSUAL_ROLL_EFFECTS } from "@hype/contracts/unusual-effect-list";
 import { UNUSUAL_TITLE_CHANCE_PCT } from "@hype/contracts/unusual-effects";
 import { StoreItemModel } from "@hype/db";
 import { chestContents } from "./chest-contents";
@@ -102,7 +102,7 @@ describe("chest contents (#125)", () => {
 
 		const odds = {
 			chancePct: UNUSUAL_TITLE_CHANCE_PCT,
-			effects: UNUSUAL_EFFECTS.length,
+			effects: UNUSUAL_ROLL_EFFECTS.length,
 		};
 		// In the upgrade pool too.
 		const epic = await makeItem({

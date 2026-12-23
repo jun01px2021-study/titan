@@ -10,6 +10,8 @@ export type UnusualKind = "hat" | "taunt" | "weapon";
 
 export interface UnusualEffect extends UnusualEffectView {
 	kind: UnusualKind;
+	/** No chest gives it (#1725): it is far wider than a title, or plays at the feet. A copy with it keeps it. */
+	out: boolean;
 	/** The game's particle system. */
 	system: string;
 }
@@ -18,14 +20,19 @@ export const UNUSUAL_EFFECTS: readonly UnusualEffect[] = [
 	...UNUSUAL_HAT_ROWS,
 	...UNUSUAL_TAUNT_WEAPON_ROWS,
 ].map((row) => {
-	const [id, kind, system, name] = row.split("|") as [
+	const [id, kind, system, name, mark] = row.split("|") as [
 		string,
 		UnusualKind,
 		string,
 		string,
+		string | undefined,
 	];
-	return { id: Number(id), kind, name, system };
+	return { id: Number(id), kind, name, out: mark === "out", system };
 });
+
+/** The effects a chest can give: the roll and its odds take these. */
+export const UNUSUAL_ROLL_EFFECTS: readonly UnusualEffect[] =
+	UNUSUAL_EFFECTS.filter((effect) => !effect.out);
 
 const BY_ID = new Map(UNUSUAL_EFFECTS.map((effect) => [effect.id, effect]));
 

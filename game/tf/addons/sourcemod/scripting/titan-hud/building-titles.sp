@@ -143,8 +143,14 @@ void BTitle_Sync(int building)
 		BTitle_Remove(building);
 		text = -1;
 	}
-	if (!wanted || text > MaxClients)
+	if (!wanted)
 	{
+		return;
+	}
+	float height = BTitle_Height(classname);
+	if (text > MaxClients)
+	{
+		Unusual_KeepBuilding(building, owner, height);
 		return;
 	}
 	int color[4];
@@ -152,7 +158,6 @@ void BTitle_Sync(int building)
 	color[1] = g_iBTitleRgb[owner][1];
 	color[2] = g_iBTitleRgb[owner][2];
 	color[3] = 255;
-	float height = BTitle_Height(classname);
 	text = Titan_CreateWorldText(building, g_sBTitle[owner], height, BTITLE_SIZE, color);
 	if (text <= 0 || !Titan_EntSlot(text))
 	{

@@ -17,6 +17,7 @@
 #include <titan/common/utf8>
 #include "hud-pages.sp"
 #include "hud-auto.sp"
+#include "../titan-hud/unusual_data.sp"
 #include "../titan-hud/unusual-pure.sp"
 #include "hud-unusual.sp"
 #include "../titan-hud/target-pure.sp"
@@ -59,6 +60,7 @@ public void OnPluginStart()
 	Tests_Run("Titan_LetterLayout", Test_Letters);
 	Tests_Run("Target_Lines", Test_TargetLines);
 	Tests_Run("Unusual_Parse", Test_UnusualParse);
+	Tests_Run("Unusual_Offset", Test_UnusualOffset);
 	Tests_Run("Unusual_Height", Test_UnusualHeight);
 	Tests_Run("Unusual_Nearest", Test_UnusualNearest);
 	Tests_Run("Unusual_StoneSlot", Test_UnusualStones);

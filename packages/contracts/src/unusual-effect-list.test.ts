@@ -4,10 +4,12 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	UNUSUAL_EFFECTS,
+	UNUSUAL_ROLL_EFFECTS,
 	unusualByName,
 	unusualGameSpec,
 	unusualView,
 } from "./unusual-effect-list";
+
 import {
 	canBeUnusual,
 	unusualLine,
@@ -42,7 +44,48 @@ describe("Unusual effect list", () => {
 	});
 });
 
+describe("the chest roll (#1725)", () => {
+	test("leaves out the effects too wide for a title or at the feet", () => {
+		const out = UNUSUAL_EFFECTS.filter((effect) => effect.out);
+		expect(out.map((effect) => effect.name).sort()).toEqual([
+			"Electric Impulse",
+			"Heavy Rain",
+			"Lavender Sensation",
+			"Marigold Ritual",
+			"Pumpkin Patch",
+			"Snowy Spirit",
+			"Summer Wave",
+			"Verdant Phenomenon",
+			"Void Crawlers",
+			"Wildflower Meadows",
+		]);
+		expect(UNUSUAL_ROLL_EFFECTS.length).toBe(
+			UNUSUAL_EFFECTS.length - out.length
+		);
+	});
+
+	test("gives flat, tall and hat effects", () => {
+		const ids = UNUSUAL_ROLL_EFFECTS.map((effect) => effect.id);
+		// Luminous Shift, Dark Twilight, Burning Flames.
+		expect(ids).toEqual(expect.arrayContaining([3227, 3134, 13]));
+	});
+
+	test("a copy with one it leaves out keeps its name and effect", () => {
+		expect(unusualView(3201)).toEqual({ id: 3201, name: "Summer Wave" });
+		expect(unusualGameSpec(3201)).toBe("taunt utaunt_waterwave_parent");
+	});
+});
+
 describe("unusualGameSpec", () => {
+	test("the words of the plugin's table (titan-hud/unusual_data.sp)", () => {
+		expect(unusualGameSpec(3227)).toBe(
+			"taunt utaunt_luminousdrift_purple_parent"
+		);
+		expect(unusualGameSpec(3134)).toBe(
+			"taunt utaunt_constellations_purple_parent"
+		);
+	});
+
 	test("kind and system, short enough for the plugin", () => {
 		expect(unusualGameSpec(13)).toBe("hat superrare_burning1");
 		expect(unusualGameSpec(701)).toBe("weapon weapon_unusual_hot_scattergun");

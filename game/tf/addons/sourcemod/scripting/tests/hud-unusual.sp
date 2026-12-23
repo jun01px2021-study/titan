@@ -19,12 +19,31 @@ void Test_UnusualParse()
 	AssertEq("too long for the buffer", Unusual_Parse("hat superrare_burning1", small, sizeof(small)), UNUSUAL_NONE);
 }
 
+static bool Near(float value, float expected)
+{
+	return FloatAbs(value - expected) < 0.01;
+}
+
+void Test_UnusualOffset()
+{
+	AssertEq("one offset for each effect", sizeof(g_flUnusualOffsets), sizeof(g_sUnusualSystems));
+	// Luminous Shift lies flat; Dark Twilight stands about 120 units high on its point; Burning Flames burns up from it.
+	AssertTrue("a flat taunt effect", Near(Unusual_Offset(UNUSUAL_TAUNT, "utaunt_luminousdrift_purple_parent"), 0.0));
+	AssertTrue("a tall taunt effect", Near(Unusual_Offset(UNUSUAL_TAUNT, "utaunt_constellations_purple_parent"), -59.0));
+	AssertTrue("a hat effect", Near(Unusual_Offset(UNUSUAL_HAT, "superrare_burning1"), -11.0));
+	AssertTrue("a weapon effect", Near(Unusual_Offset(UNUSUAL_WEAPON, "weapon_unusual_hot_scattergun"), -6.0));
+	AssertTrue("a taunt effect newer than the table", Near(Unusual_Offset(UNUSUAL_TAUNT, "utaunt_new"), -UNUSUAL_TAUNT_DROP));
+	AssertTrue("a hat effect newer than the table", Near(Unusual_Offset(UNUSUAL_HAT, "unusual_new"), 0.0));
+	AssertTrue("no effect", Near(Unusual_Offset(UNUSUAL_NONE, ""), 0.0));
+}
+
 void Test_UnusualHeight()
 {
-	AssertTrue("a hat effect is at the middle of the letters",
-		FloatAbs(Unusual_Height(UNUSUAL_HAT, 92.0, 12.0) - 96.8) < 0.01);
-	AssertTrue("a taunt effect starts lower",
-		FloatAbs(Unusual_Height(UNUSUAL_TAUNT, 92.0, 12.0) - 56.8) < 0.01);
+	AssertTrue("a flat effect is at the middle of the letters", Near(Unusual_Height(0.0, 92.0, 12.0), 96.8));
+	AssertTrue("a tall one has its middle there", Near(Unusual_Height(-59.0, 92.0, 12.0), 37.8));
+	AssertTrue("a giant's title: as far below the letters", Near(Unusual_Height(-59.0, 460.0, 60.0), 425.0));
+	AssertTrue("a building's title", Near(Unusual_Height(-59.0, 36.0, 10.0), -19.0));
+	AssertTrue("a gravestone or an icon, by its middle", Near(Unusual_Height(-11.0, 24.0, 0.0), 13.0));
 }
 
 void Test_UnusualStones()
