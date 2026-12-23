@@ -58,7 +58,8 @@ campaign map (`TITAN_MAP_KEEP`, `mvm_ma_*`), and one may take the disk down to
 ## Banned weapons
 
 Machine Attacks maps take some weapons away because their upgrades crash the server or other players
-(titantf/titan#1201): the Hitman's Heatmaker, the Cow Mangler 5000 and the Machina. The list, with the
+(titantf/titan#1201): the Hitman's Heatmaker, the Cow Mangler 5000, the Machina and its reskin, the
+Shooting Star (30665, titantf/titan#1674). The list, with the
 reason for each, and the plugin `ma-weapon-bans` live in the public repo
 [titantf/Machine-Attacks](https://github.com/titantf/Machine-Attacks); change the list there. The map
 configs (`game/custom/mvm/map-cfg`) load it from `plugins/disabled/`, `setup-addons.sh` installs its first

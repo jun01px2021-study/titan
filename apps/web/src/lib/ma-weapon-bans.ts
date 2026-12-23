@@ -24,7 +24,7 @@ export const MA_WEAPON_BANS_REPO = "https://github.com/titantf/Machine-Attacks";
 
 const REVALIDATE_SECONDS = 600;
 
-/** The list as of 21 Dec 2026, shown when the repo file cannot be read. */
+/** The list as of 23 Dec 2026, shown when the repo file cannot be read. */
 export const MA_WEAPON_BANS_FALLBACK: readonly MaWeaponBan[] = [
 	{
 		id: 752,
@@ -49,6 +49,14 @@ export const MA_WEAPON_BANS_FALLBACK: readonly MaWeaponBan[] = [
 		reason:
 			"Banned on the old Machine Attacks servers together with the Heatmaker. No crash report is on file, so it stays banned until it is tested.",
 		source: "https://github.com/titantf/titan/issues/1201",
+	},
+	{
+		id: 30_665,
+		name: "Shooting Star",
+		playerClass: "Sniper",
+		reason:
+			"It is a reskin of the Machina and can crash the server the same way on Machine Attacks maps.",
+		source: "https://github.com/titantf/titan/issues/1674",
 	},
 ];
 
