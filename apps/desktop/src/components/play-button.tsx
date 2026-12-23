@@ -69,11 +69,7 @@ function StopButton({
 			data-tip-side={rail ? "right" : undefined}
 			disabled={play.stopping}
 			onClick={play.stop}
-			title={
-				play.idle && play.idle !== "plain"
-					? "Stops Idle mode"
-					: "Closes TF2, like its X"
-			}
+			title={play.idle ? "Stops Idle mode" : "Closes TF2, like its X"}
 			type="button"
 		>
 			<SquareIcon aria-hidden="true" className="size-3 fill-current" />
@@ -89,7 +85,6 @@ function StopButton({
 const DOT = {
 	none: "bg-brand",
 	noServer: "bg-warning",
-	plain: "bg-warning",
 	running: "bg-success",
 	starting: "bg-warning",
 	unknown: "bg-warning",

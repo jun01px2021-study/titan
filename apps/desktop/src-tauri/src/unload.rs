@@ -14,7 +14,7 @@
 //!
 //! When TF2 starts, the window goes to the tray as soon as the game takes the
 //! focus; a window the player opens during the match stays until it is
-//! hidden or minimized again. Idle mode's TF2 shows nothing, so the window
+//! hidden or minimized again. Idle mode's TF2 is minimized, so the window
 //! stays where it is, with the server and Stop on it (#1593).
 //!
 //! Windows only: macOS and Linux keep the window (and `rest`).

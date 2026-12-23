@@ -49,15 +49,11 @@ export const idleRows = (servers: readonly Server[]): IdleRow[] =>
 const DOUBTS = {
 	noServer: {
 		label: "Not on a server",
-		why: "TF2 opened in text mode but without the server to join, so you are not idling.",
-	},
-	plain: {
-		label: "Not in text mode",
-		why: "TF2 opened without text mode, so you are not idling.",
+		why: "TF2 opened without the server to join, so you are not idling.",
 	},
 	unknown: {
-		label: "Text mode not checked",
-		why: "TF2 is open, but the launcher can't see here whether it got text mode and your server.",
+		label: "Server not checked",
+		why: "TF2 is open, but the launcher can't see here whether it got your server.",
 	},
 } as const;
 

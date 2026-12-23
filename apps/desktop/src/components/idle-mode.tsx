@@ -12,7 +12,7 @@ import { Row } from "./settings-rows";
 
 /**
  * Settings → Game (#1211), the second way in beside PLAY's menu (#1505) and
- * on the same state: pick a titan server, Start runs TF2 text-only on it, and
+ * on the same state: pick a titan server, Start runs TF2 in the background on it, and
  * while that TF2 runs the row shows it with Stop.
  */
 export function IdleModeRow() {

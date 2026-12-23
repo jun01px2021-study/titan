@@ -101,29 +101,9 @@ for (const theme of THEMES) {
 	});
 }
 
-for (const theme of THEMES) {
-	test(`${theme}: TF2 without text mode is said so, never "Running"`, async ({
-		page,
-	}) => {
-		await useTheme(page, theme);
-		await open(page, "home", ["no-auto-update", "signed-in", "idle-plain"]);
-		await expect(idling(page)).toContainText("Not in text mode");
-		await idling(page).click();
-		const menu = playMenu(page);
-		await expect(
-			menu.getByText(/^TF2 opened without text mode/u)
-		).toBeVisible();
-		await expect(menu.getByText(/^Running/u)).toHaveCount(0);
-		await shot(page, `${theme}-idle-plain`);
-		expect(await seriousViolations(page, "[role=dialog]")).toEqual([]);
-		await menu.getByRole("button", { name: "Stop TF2" }).click();
-		await expect(play(page)).toBeVisible();
-	});
-}
-
 for (const [scenario, label, note] of [
 	["idle-no-server", "Not on a server", /without the server to join/u],
-	["idle-unknown", "Text mode not checked", /can't see here whether/u],
+	["idle-unknown", "Server not checked", /can't see here whether/u],
 ] as const) {
 	test(`${scenario}: the button, the menu and Settings say so`, async ({
 		page,
@@ -138,6 +118,7 @@ for (const [scenario, label, note] of [
 		await expect(menu.getByText(note)).toBeVisible();
 		await expect(menu.getByText(/^Running/u)).toHaveCount(0);
 		await shot(page, scenario);
+		expect(await seriousViolations(page, "[role=dialog]")).toEqual([]);
 		// Exact: the Play row above says "Stop Idle mode first".
 		await menu
 			.getByRole("button", { exact: true, name: "Stop Idle mode" })

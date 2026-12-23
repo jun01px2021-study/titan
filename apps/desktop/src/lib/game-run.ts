@@ -25,21 +25,15 @@ export interface GameRun {
 }
 
 /**
- * What Windows says about the TF2 that Idle mode started. `plain`: it has no
- * text mode; `noServer`: it has, but not the server to join; `unknown`: its
- * options can't be read here (idle.rs).
+ * What Windows says about the TF2 that Idle mode started. `noServer`: it
+ * got no server to join; `unknown`: its options can't be read here (idle.rs).
  */
-export type IdlePhase =
-	| "noServer"
-	| "plain"
-	| "running"
-	| "starting"
-	| "unknown";
+export type IdlePhase = "noServer" | "running" | "starting" | "unknown";
 
 /** Part of `Commands` in types.ts. */
 export interface GameCommands {
 	launch_tf2: { args: undefined; result: null };
-	/** Idle mode: TF2 in text mode joins this live server (src-tauri/src/idle.rs). */
+	/** Idle mode: TF2 in the background joins this live server (src-tauri/src/idle.rs). */
 	start_idle: { args: { serverId: string }; result: null };
 	/** Asks TF2 to close, the way its X does. */
 	stop_tf2: { args: undefined; result: null };

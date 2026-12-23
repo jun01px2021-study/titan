@@ -62,7 +62,7 @@ function MenuRow({
 
 /** What the Play row says under its name. */
 function playNote({ idle, launching, running, status }: Play): string {
-	if (idle && idle !== "plain") {
+	if (idle) {
 		return "Stop Idle mode first";
 	}
 	if (running) {
@@ -166,8 +166,7 @@ function IdleSection({ onDone, play }: { onDone: () => void; play: Play }) {
 	const idle = useIdleMode(play);
 	const { doubt } = idle;
 	const on = doubt !== null || play.idle === "running";
-	const stopName = play.idle === "plain" ? "Stop TF2" : "Stop Idle mode";
-	const stopLabel = play.stopping ? "Stopping…" : stopName;
+	const stopLabel = play.stopping ? "Stopping…" : "Stop Idle mode";
 	const where = idle.runningOn ? `Running on ${idle.runningOn}` : "Running";
 	return (
 		<section
@@ -179,8 +178,8 @@ function IdleSection({ onDone, play }: { onDone: () => void; play: Play }) {
 				Idle mode
 			</h3>
 			<p className="mt-1 text-muted-foreground text-xs">
-				Keeps you on a server without picture or sound, light on your PC. You
-				count as AFK, and Steam drops no items.
+				Keeps you on a server in the background, without sound, while you do
+				other things. You count as AFK.
 			</p>
 			{on ? (
 				<p className="mt-2.5 flex items-center gap-2 rounded-xl bg-muted/50 px-3 py-2.5 font-medium text-[13px]">

@@ -56,14 +56,13 @@ describe("Idle mode", () => {
 	});
 
 	test("says plainly what TF2 opened without", () => {
-		expect(idleDoubt("plain", true)).toEqual({
-			label: "Not in text mode",
-			note: "TF2 opened without text mode, so you are not idling. Stop it and start Idle mode again.",
-		});
-		expect(idleDoubt("noServer", false)).toEqual({
+		expect(idleDoubt("noServer", true)).toEqual({
 			label: "Not on a server",
-			note: "TF2 opened in text mode but without the server to join, so you are not idling. Close it and start Idle mode again.",
+			note: "TF2 opened without the server to join, so you are not idling. Stop it and start Idle mode again.",
 		});
+		expect(idleDoubt("noServer", false)?.note).toEndWith(
+			"Close it and start Idle mode again."
+		);
 		expect(idleDoubt("unknown", false)?.note).toEndWith(
 			"If a normal game opened, close it and start Idle mode again."
 		);

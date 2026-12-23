@@ -3,9 +3,8 @@
 // - `mac-no-tf2`: a Mac without any Wine bottle;
 // - `mac-bottles`: a Mac with TF2 in a CrossOver and in a Whisky bottle;
 // - `playing`: TF2 runs already (PLAY starts it in any scenario);
-// - `idle`: Idle mode's text-only TF2 runs on SEA #2 (Settings → Idle mode);
-// - `idle-plain`: Idle mode's TF2 opened without text mode;
-// - `idle-no-server`: it is in text mode, but got no server to join;
+// - `idle`: Idle mode's TF2 runs on SEA #2 (Settings → Idle mode);
+// - `idle-no-server`: Idle mode's TF2 opened, but got no server to join;
 // - `idle-unknown`: the options it got can't be read;
 // - `stop-refused`: TF2 runs as administrator, so Stop can't close it;
 // - `no-stop`: the system has no Stop (Linux).
@@ -20,7 +19,6 @@ const GAME_MS = 900;
 
 const DOUBTS: Record<string, IdlePhase> = {
 	"idle-no-server": "noServer",
-	"idle-plain": "plain",
 	"idle-unknown": "unknown",
 };
 

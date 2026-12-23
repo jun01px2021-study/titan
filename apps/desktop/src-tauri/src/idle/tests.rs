@@ -4,14 +4,13 @@ use super::*;
 fn options_are_valves_own_and_end_in_connect() {
     assert_eq!(
         idle_options("203.0.113.10:27015").expect("ok"),
-        "-textmode -novid -nosound -nojoy -nostartupsound -nobrowser +connect 203.0.113.10:27015"
+        "-low -novid -nosound -nojoy -nostartupsound -nobrowser +connect 203.0.113.10:27015"
     );
     assert_eq!(
         idle_options(" sea3.titan.tf:27015 ").expect("ok"),
-        "-textmode -novid -nosound -nojoy -nostartupsound -nobrowser +connect sea3.titan.tf:27015"
+        "-low -novid -nosound -nojoy -nostartupsound -nobrowser +connect sea3.titan.tf:27015"
     );
     assert!(idle_options("[2001:db8::1]:27015").is_ok());
-    assert!(!IDLE_OPTIONS.contains("insecure"));
 }
 
 #[test]
@@ -35,21 +34,25 @@ fn goes_through_steams_applaunch() {
     let ask = launcher::start(&idle_options("203.0.113.10:27015").expect("ok")).expect("start");
     assert_eq!(
         ask.steam_args().join(" "),
-        "-applaunch 440 -textmode -novid -nosound -nojoy -nostartupsound -nobrowser +connect 203.0.113.10:27015"
+        "-applaunch 440 -low -novid -nosound -nojoy -nostartupsound -nobrowser +connect 203.0.113.10:27015"
     );
 }
 
 #[test]
-fn says_which_option_is_missing() {
+fn nothing_vac_refuses_or_tf2_saves_as_the_players_own() {
+    for option in ["-insecure", "-textmode", "-w", "-h", "-windowed", "-fullscreen", "-dxlevel", "+fps_max"] {
+        assert!(!IDLE_OPTIONS.split(' ').any(|word| word == option), "{option}");
+    }
+}
+
+#[test]
+fn says_whether_the_server_arrived() {
     const AT: &str = "203.0.113.10:27015";
     let line = |options: &str| format!(r#""C:\Steam\steamapps\common\Team Fortress 2\tf_win64.exe" -steam {options}"#);
-    assert_eq!(check(&line(&format!("-windowed -w 1280 -console -textmode -novid +connect {AT}")), AT), Got::All);
-    assert_eq!(check(&line(&format!("-TextMode +connect \"{AT}\" -console")), AT), Got::All);
-    for options in ["-textmode", "-textmode +connect", "-textmode +connect 203.0.113.11:27015"] {
+    assert_eq!(check(&line(&format!("-windowed -w 1280 -console -low -novid +connect {AT}")), AT), Got::Server);
+    assert_eq!(check(&line(&format!("+Connect \"{AT}\" -console")), AT), Got::Server);
+    for options in ["", "-windowed -console", "-low +connect", "-low +connect 203.0.113.11:27015", AT] {
         assert_eq!(check(&line(options), AT), Got::NoServer, "{options}");
-    }
-    for options in ["", "-windowed -console", "-textmodex", "+connect 203.0.113.10:27015"] {
-        assert_eq!(check(&line(options), AT), Got::NoTextMode, "{options}");
     }
 }
 
@@ -74,25 +77,18 @@ fn every_live_unlocked_server_can_be_picked() {
 fn the_idle_client_is_known_until_it_closes() {
     let now = Instant::now();
     let start = Some(Phase::Starting(now, "203.0.113.10:27015".into()));
-    let idle = || Look::Line("tf_win64.exe -textmode +connect 203.0.113.10:27015".into());
-    let lost = || Look::Line("tf_win64.exe -textmode".into());
-    let plain = || Look::Line("tf_win64.exe -windowed -console".into());
+    let idle = || Look::Line("tf_win64.exe -low +connect 203.0.113.10:27015".into());
+    let lost = || Look::Line("tf_win64.exe -windowed -console".into());
     let never = || panic!("looked at without a start");
     // Waiting for Steam, then for the process, then running, then closed.
     assert_eq!(next(start.clone(), false, now + Duration::from_secs(5), never), start);
     assert_eq!(next(start.clone(), true, now, || Look::NotYet), start);
-    assert_eq!(next(start.clone(), true, now, idle), Some(Phase::Open(Got::All)));
-    // An option missing, or nothing to read: said so, never "running".
-    assert_eq!(next(start.clone(), true, now, plain), Some(Phase::Open(Got::NoTextMode)));
+    assert_eq!(next(start.clone(), true, now, idle), Some(Phase::Open(Got::Server)));
+    // No server, or nothing to read: said so, never "running".
     assert_eq!(next(start.clone(), true, now, lost), Some(Phase::Open(Got::NoServer)));
     assert_eq!(next(start.clone(), true, now, || Look::Unknown), Some(Phase::Open(Got::Unknown)));
     // Each stays so, without another look, until TF2 closes.
-    for (got, name) in [
-        (Got::All, "running"),
-        (Got::NoTextMode, "plain"),
-        (Got::NoServer, "noServer"),
-        (Got::Unknown, "unknown"),
-    ] {
+    for (got, name) in [(Got::Server, "running"), (Got::NoServer, "noServer"), (Got::Unknown, "unknown")] {
         let open = Some(Phase::Open(got));
         assert_eq!(next(open.clone(), true, now, never), open);
         assert_eq!(next(open.clone(), false, now, never), None);
