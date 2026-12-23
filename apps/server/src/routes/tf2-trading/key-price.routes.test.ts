@@ -1,5 +1,5 @@
 // What a key trades for over HTTP (GET /api/tf2/trading/key-price, #844).
-import { describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 
 import { specKey } from "@hype/contracts/tf2-trading/item-spec";
 import {
@@ -18,6 +18,11 @@ import {
 } from "./testing/kit";
 
 registerOutpostSuite();
+
+// The suite empties the database once; a test must not find another one's row.
+beforeEach(async () => {
+	await db.Tf2ItemPriceModel.deleteMany({});
+});
 
 const HOUR_MS = 3_600_000;
 const spec = { defindex: DEFINDEX.key, quality: "unique" } as const;
