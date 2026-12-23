@@ -9,6 +9,16 @@ declare module "@hype/site/components/flair/flair-owner" {
 	): string;
 }
 
+declare module "@hype/site/components/name-tags/tagged-name" {
+	import type { NameTag } from "@hype/contracts/name-tags";
+	import type { ComponentType } from "react";
+
+	export const NameTagText: ComponentType<{
+		className?: string;
+		tag: NameTag;
+	}>;
+}
+
 declare module "@hype/site/components/player/player-picture" {
 	import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 	import type { ComponentType, ReactNode } from "react";

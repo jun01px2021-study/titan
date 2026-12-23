@@ -77,6 +77,30 @@ describe("chat lines end in text, not a colour code", () => {
 		);
 	});
 
+	test("the API draws the names of a mention, and a late answer costs no line (#1568)", () => {
+		const mentions = read(join(SCRIPTING, "titan-chat/mentions.sp"));
+		const say = read(join(SCRIPTING, "titan-chat/say.sp"));
+		const ask = body(mentions, "bool Mentions_Ask(");
+		expect(ask).toContain(
+			"TitanAPI_Post(MENTIONS_ROUTE, body, Mentions_OnDrawn"
+		);
+		expect(ask).toContain("CreateTimer(MENTIONS_WAIT_SECONDS");
+		expect(body(mentions, "public void Mentions_OnDrawn(")).toContain(
+			"Chat_CleanStyled(styled);"
+		);
+		// The waiting line goes out before the player's next one and when they leave.
+		for (const [source, name] of [
+			[say, "void Say_Broadcast("],
+			[mentions, "void Mentions_OnDisconnect("],
+			[mentions, "public Action Timer_MentionsLate("],
+		] as const) {
+			expect(body(source, name)).toContain("Mentions_Finish(client);");
+		}
+		expect(body(mentions, "static void Mentions_Name(")).toContain(
+			"CHAT_AFK_TAG"
+		);
+	});
+
 	test("a !command line shows the styled name", () => {
 		// SourceMod still runs a public trigger when the say listener blocks the
 		// line (checked on the live server), so titan-chat shows it itself.

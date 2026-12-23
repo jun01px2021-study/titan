@@ -55,7 +55,7 @@ const HANDLE_MIN = 3;
 const DIGITS_RE = /^\d+$/u;
 
 /** Letters of every alphabet count, as in the plugin (any byte above 127). */
-const isWordChar = (char: string | undefined): boolean =>
+export const isWordChar = (char: string | undefined): boolean =>
 	char !== undefined && (char > "\u007f" || WORD_RE.test(char));
 
 const startsWithName = (text: string, name: string): boolean =>

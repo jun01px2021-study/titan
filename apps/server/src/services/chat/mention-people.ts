@@ -1,7 +1,8 @@
 // The players an @mention in chat can reach, and how each of them hears about
 // it (titantf/titan#1568): on their game server, or as a notification on the
 // website. The matching itself is in mentions.ts.
-import type { ChatMention } from "@hype/contracts/chat";
+import { CHAT_MENTION_MAX, type ChatMention } from "@hype/contracts/chat";
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { isSteamId64, mentionName } from "@hype/contracts/mentions";
 import { GameServerModel, type mongoose, ProfileModel } from "@hype/db";
 
@@ -9,13 +10,18 @@ import { hitMongo } from "../../lib/rate-limit";
 import { logEvent } from "../../lib/request-log";
 import { lookupMentions } from "../core/mention-links";
 import { webOnlineFilter } from "../core/presence";
-import { loadProfileCards } from "../core/user-cards";
+import {
+	loadProfileCards,
+	loadUserCards,
+	type UserCard,
+} from "../core/user-cards";
 import { stripGameMarkup } from "../game/players-chat/util";
 import { liveRows } from "../servers/live-state/read";
 import { LISTED_SERVERS } from "../servers/servers-live";
 import { blockersAmong } from "../social/block-checks";
 import { notify, type SocialNotification } from "../social/notify";
 import { cached } from "../stats/cache";
+import { badgeFor } from "./format";
 import type { ChatLiveRow } from "./live/hub";
 import {
 	findMentions,
@@ -37,11 +43,23 @@ const AUTHOR_MAX = 5;
 /** What the idle handler puts in front of a name (titan-chat CHAT_AFK_TAG). */
 const AFK_TAG = "AFK | ";
 
+/** Name colours the website draws, without "#" (as in authors.ts). */
+const HEX_COLOR_RE = /^[0-9a-f]{3,8}$/iu;
+
 type ObjectId = mongoose.Types.ObjectId;
+
+/** What a game server says about a player on it. */
+export interface LivePlayer {
+	name: string;
+	/** 2 RED, 3 BLU, else no team. */
+	team: number;
+}
 
 interface OnlinePeople {
 	/** Players on public servers and members on the website, not in private. */
 	everyone: MentionPerson[];
+	/** The players on every server, by SteamID64. */
+	live: ReadonlyMap<string, LivePlayer>;
 	/** The players of each server, by its address. */
 	onServer: ReadonlyMap<string, MentionPerson[]>;
 	/** The server each player is on, by SteamID64. */
@@ -62,10 +80,16 @@ const PROFILE_NAMES = {
 	username: 1,
 } as const;
 
-const inGameName = (name: string): string => {
-	const plain = stripGameMarkup(name, 64);
-	return plain.startsWith(AFK_TAG) ? plain.slice(AFK_TAG.length).trim() : plain;
-};
+/** A name without the idle handler's tag: "AFK" is never part of it. */
+export const withoutAfkTag = (name: string): string =>
+	name.startsWith(AFK_TAG) ? name.slice(AFK_TAG.length).trim() : name;
+
+const inGameName = (name: string): string =>
+	withoutAfkTag(stripGameMarkup(plainPlayerName(name), 64));
+
+/** A player's name as people read it: no idle tag, no colour codes. */
+const shownName = (name: string | undefined): string =>
+	mentionName(withoutAfkTag(plainPlayerName(name)));
 
 const namesOf = (
 	profile: ProfileNames | undefined,
@@ -105,6 +129,7 @@ const onlinePeople = (): Promise<OnlinePeople> =>
 							listed: isListed.has(String(row.serverId)),
 							name: p.name,
 							steamId: p.steamId,
+							team: p.team,
 						}))
 				: [];
 		});
@@ -119,11 +144,14 @@ const onlinePeople = (): Promise<OnlinePeople> =>
 		const onServer = new Map<string, MentionPerson[]>();
 		const playing = new Map<string, string>();
 		const everyone: MentionPerson[] = [];
-		for (const { address, listed: isPublic, name, steamId } of players) {
+		const inGame = new Map<string, LivePlayer>();
+		for (const player of players) {
+			const { address, listed: isPublic, name, steamId, team } = player;
 			const profile = profiles.get(steamId);
 			const person = { names: namesOf(profile, name), steamId };
 			onServer.set(address, [...(onServer.get(address) ?? []), person]);
 			playing.set(steamId, address);
+			inGame.set(steamId, { name, team });
 			// A hidden online status stays hidden: no name finds them elsewhere.
 			if (isPublic && !profile?.settings?.privateProfile) {
 				everyone.push(person);
@@ -137,8 +165,12 @@ const onlinePeople = (): Promise<OnlinePeople> =>
 				everyone.push({ names: namesOf(profile), steamId: profile.steamId });
 			}
 		}
-		return { everyone, onServer, playing };
+		return { everyone, live: inGame, onServer, playing };
 	});
+
+/** The players on every game server now, by SteamID64. */
+export const livePlayers = async (): Promise<ReadonlyMap<string, LivePlayer>> =>
+	(await onlinePeople()).live;
 
 /** A new public chat line, before it is stored. */
 export interface MentionLine {
@@ -253,7 +285,7 @@ async function decideNotices(
 			mention.notify = true;
 		} else if (recipientId) {
 			notices.push({
-				message: `${cards.get(line.steamId)?.name || "Someone"} has mentioned you in the chat.`,
+				message: `${shownName(cards.get(line.steamId)?.name) || "Someone"} has mentioned you in the chat.`,
 				payload: { href: `/chat?channel=${encodeURIComponent(line.channel)}` },
 				recipientId,
 				senderId: authorId ?? undefined,
@@ -265,28 +297,77 @@ async function decideNotices(
 	return notices;
 }
 
+/** The players a line can mean, and where each of them plays. */
+type MentionScope = Pick<
+	MentionLine,
+	"channel" | "global" | "message" | "picked" | "web"
+>;
+
 /**
- * Who a new public line mentions, and who is told how. Players of the line's
- * own server come first; the other servers and the website only for a line
- * that reaches them. Never call it for a team, party or private line.
+ * Who a line mentions. Players of the line's own server come first; the other
+ * servers and the website only for a line that reaches them.
+ */
+async function matchLine(line: MentionScope) {
+	const [online, directory, picked] = await Promise.all([
+		onlinePeople(),
+		lookupMentions([line.message]),
+		pickedPeople(line.picked ?? []),
+	]);
+	const mentions = findMentions(line.message, [
+		{ exact: true, people: picked },
+		{ people: online.onServer.get(line.channel) ?? [] },
+		{ people: line.global || line.web ? online.everyone : [] },
+		handleGroup(directory),
+	]);
+	return { mentions, playing: online.playing };
+}
+
+/** A line a game server is about to show, with the players it found itself. */
+export interface OwnLine {
+	channel: string;
+	/** Players of the server by the words that name them in the line. */
+	found: readonly MentionPerson[];
+	message: string;
+	teamOnly: boolean;
+}
+
+/**
+ * Who a line on a game server's own chat mentions, for drawing it there; tells
+ * nobody. What the server matched itself counts first: it knows its players to
+ * the second. A team line never means anyone outside the server.
+ */
+export async function ownLineMentions(line: OwnLine): Promise<StoredMention[]> {
+	const { channel, found, message, teamOnly } = line;
+	const own = findMentions(message, [{ exact: true, people: found }]);
+	if (teamOnly) {
+		return own;
+	}
+	const { mentions } = await matchLine({
+		channel,
+		global: true,
+		message,
+		web: false,
+	});
+	const taken = (m: StoredMention) =>
+		own.some(
+			(o) => o.start < m.start + m.length && m.start < o.start + o.length
+		);
+	return [...own, ...mentions.filter((m) => !taken(m))]
+		.sort((a, b) => a.start - b.start)
+		.slice(0, CHAT_MENTION_MAX);
+}
+
+/**
+ * Who a new public line mentions, and who is told how. Never call it for a
+ * team, party or private line.
  */
 export async function mentionsOf(line: MentionLine): Promise<LineMentions> {
 	if (!line.message.includes("@")) {
 		return { mentions: undefined, notices: [] };
 	}
 	try {
-		const [online, directory, picked] = await Promise.all([
-			onlinePeople(),
-			lookupMentions([line.message]),
-			pickedPeople(line.picked ?? []),
-		]);
-		const mentions = findMentions(line.message, [
-			{ exact: true, people: picked },
-			{ people: online.onServer.get(line.channel) ?? [] },
-			{ people: line.global || line.web ? online.everyone : [] },
-			handleGroup(directory),
-		]);
-		const notices = await decideNotices(line, mentions, online.playing);
+		const { mentions, playing } = await matchLine(line);
+		const notices = await decideNotices(line, mentions, playing);
 		return { mentions, notices };
 	} catch (error) {
 		// The line matters more than its links: it is stored without them.
@@ -307,15 +388,34 @@ export async function sendMentionNotices(
 }
 
 /** Stored mentions that still point at a player and at their place in the text. */
-const usable = (row: ChatLiveRow): StoredMention[] =>
+export const usable = (row: ChatLiveRow): StoredMention[] =>
 	(row.mentions ?? []).filter(
 		(m) =>
 			isSteamId64(m.steamId) && m.start + m.length <= (row.message ?? "").length
 	);
 
+/** How the website draws the name: only what the player has, nothing else. */
+function siteLook(card: UserCard | undefined): Partial<ChatMention> {
+	if (!card) {
+		return {};
+	}
+	const nameColor = card.nameColor.replace("#", "");
+	const badge = badgeFor({
+		plusUntil: card.plusUntil,
+		// Undercover staff (#1242) show no staff badge.
+		role: card.undercover ? null : card.roleRaw,
+		steamId: card.steamId,
+	});
+	return {
+		...(badge ? { badge } : {}),
+		...(HEX_COLOR_RE.test(nameColor) ? { nameColor } : {}),
+		...(card.tags ? { tags: card.tags } : {}),
+	};
+}
+
 /**
  * The mentions of the lines as clients show them, by message id, each with the
- * name the player has now. A line from before mentions were stored gets only
+ * name the player has now and its look. A line from before mentions were stored gets only
  * what is certain: a handle or SteamID64 typed in full.
  */
 export async function shownMentions(
@@ -339,7 +439,7 @@ export async function shownMentions(
 	if (found.size === 0) {
 		return new Map();
 	}
-	const cards = await loadProfileCards(
+	const cards = await loadUserCards(
 		[...found.values()].flat().map((m) => m.steamId),
 		{ by: "steamId" }
 	);
@@ -350,10 +450,11 @@ export async function shownMentions(
 			mentions.map(({ length, start, steamId }) => ({
 				length,
 				name:
-					mentionName(cards.get(steamId)?.name ?? "") ||
+					shownName(cards.get(steamId)?.name) ||
 					(textOf.get(id) ?? "").slice(start + 1, start + length),
 				start,
 				steamId,
+				...siteLook(cards.get(steamId)),
 			})),
 		])
 	);

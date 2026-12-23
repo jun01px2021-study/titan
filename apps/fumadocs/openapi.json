@@ -61195,6 +61195,75 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/chat/mentions": {
+			"post": {
+				"operationId": "post_api_game_v1_chat_mentions",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"mentions":{"type":"array","items":{"type":"string"}},"styled":{"type":"string"}},
+									"required": ["mentions","styled"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "A chat line with the players it mentions drawn by name",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"before": {"default":0,"type":"integer","minimum":0,"maximum":200},
+									"message": {"type":"string","minLength":1,"maxLength":255},
+									"players": {
+										"default": [],
+										"maxItems": 5,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {"steamId":{"type":"string"},"typed":{"type":"string","minLength":1,"maxLength":128}},
+											"required": ["steamId","typed"]
+										}
+									},
+									"styled": {"default":"","type":"string","maxLength":2048},
+									"teamOnly": {"default":false,"type":"boolean"}
+								},
+								"required": ["message"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/chat/messages": {
 			"get": {
 				"operationId": "get_api_game_v1_chat_messages",

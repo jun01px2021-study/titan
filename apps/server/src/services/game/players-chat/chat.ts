@@ -27,7 +27,11 @@
 //   about: it shows its own.
 // - A public line that mentions a player ("@kiwi") is stored with who that is
 //   (titantf/titan#1568, chat/mention-people.ts); the relayed line lists in
-//   `mentions` whom the plugin tells "X has mentioned you.".
+//   `mentions` whom the plugin tells "X has mentioned you.". In `styled` the
+//   full name of each mentioned player stands in place of what was typed, in
+//   the look of their loadout (chat/mention-look.ts); `drawOwnLine` does the
+//   same for a line on the sender's own server.
+import { byteLength } from "@hype/contracts/name-tags";
 import { ChatMessageModel, mongoose } from "@hype/db";
 import {
 	CHAT_RELAY_CURSOR_RE,
@@ -45,10 +49,13 @@ import {
 	memoOf,
 } from "../../chat/live/hub";
 import { type MapLineRow, mapLineText } from "../../chat/map-lines";
+import { chatName, drawLine } from "../../chat/mention-look";
 import {
 	mentionsOf,
 	noticedPlayers,
+	ownLineMentions,
 	sendMentionNotices,
+	usable,
 } from "../../chat/mention-people";
 import {
 	type PlayerLineRow,
@@ -133,10 +140,18 @@ export interface GameChatLine {
 	name: string;
 	serverName: string;
 	steamId: string;
-	/** The line as the sender's server drew it ("" for website lines; titantf/titan#813). */
+	/**
+	 * The line as the sender's server drew it (titantf/titan#813), the players
+	 * it mentions by name (#1568). "" for a website line without mentions.
+	 */
 	styled: string;
 	web: boolean;
 }
+
+/** White, the colour of plain chat text (after the grey server tag). */
+const WHITE = "\u0007FFFFFF";
+/** What titan-chat puts before a relayed line besides the server's name. */
+const SERVER_TAG_BYTES = byteLength(`\u0001${WHITE}() \u0001`);
 
 type Row = ChatLiveRow;
 
@@ -152,6 +167,56 @@ const relayFilter = (server: GameServerCtx) => ({
 const relays = (server: GameServerCtx, row: Row): boolean =>
 	row.channel === server.address ? row.web === true : row.global === true;
 
+/** A relayed line as the game prints it, "" for its plain look. */
+async function styledOf(
+	row: Row,
+	line: { message: string; name: string; tag: string }
+): Promise<string> {
+	const mentions = usable(row);
+	const drawn = row.global && !row.web ? (row.styled ?? "") : "";
+	if (!drawn && mentions.length === 0) {
+		return "";
+	}
+	// A line without a drawing of its own gets titan-chat's plain look.
+	const styled = await drawLine({
+		before: SERVER_TAG_BYTES + byteLength(line.tag),
+		mentions,
+		message: row.message ?? "",
+		styled: drawn || `${WHITE}${line.name} : ${line.message}`,
+	});
+	return cleanStyledText(styled, CHAT_STYLED_MAX);
+}
+
+/** A line on a game server's own chat, before the server prints it. */
+export interface OwnChatLine {
+	/** Bytes the server prints in front of `styled`. */
+	before: number;
+	message: string;
+	/** What the server matched itself: the words typed and who they name. */
+	players: readonly { steamId: string; typed: string }[];
+	styled: string;
+	teamOnly: boolean;
+}
+
+/** The line with its mentions drawn as names, for the sender's own server. */
+export async function drawOwnLine(
+	server: GameServerCtx,
+	line: OwnChatLine
+): Promise<{ mentions: string[]; styled: string }> {
+	const { before, message, players, styled, teamOnly } = line;
+	const mentions = await ownLineMentions({
+		channel: server.address,
+		found: players.map((p) => ({ names: [p.typed], steamId: p.steamId })),
+		message,
+		teamOnly,
+	});
+	const drawn = await drawLine({ before, mentions, message, styled });
+	return {
+		mentions: [...new Set(mentions.map((m) => m.steamId))],
+		styled: cleanStyledText(drawn, CHAT_STYLED_MAX),
+	};
+}
+
 async function toLines(rows: Row[]): Promise<GameChatLine[]> {
 	const [cards, names] = await Promise.all([
 		loadProfileCards(
@@ -160,29 +225,35 @@ async function toLines(rows: Row[]): Promise<GameChatLine[]> {
 		),
 		chatServerNames(),
 	]);
-	return rows.map((r) => ({
-		createdAt: Math.floor(r.createdAt.getTime() / 1000),
-		global: Boolean(r.global),
-		id: String(r._id),
-		map: stripGameMarkup(r.map ?? "", 64),
-		mentions: noticedPlayers(r),
-		message: stripGameMarkup(r.message ?? ""),
-		name: stripGameMarkup(cards.get(r.steamId)?.name || "Unknown", 64),
-		serverName: stripGameMarkup(
-			r.web && !r.global ? "Web" : gameServerTag(globalLineServer(names, r)),
-			64
-		),
-		steamId: r.steamId,
-		styled:
-			r.global && !r.web
-				? cleanStyledText(r.styled ?? "", CHAT_STYLED_MAX)
-				: "",
-		web: Boolean(r.web),
-	}));
+	return await Promise.all(
+		rows.map(async (r) => {
+			const message = stripGameMarkup(r.message ?? "");
+			const name = chatName(cards.get(r.steamId)?.name) || "Unknown";
+			const serverName = stripGameMarkup(
+				r.web && !r.global ? "Web" : gameServerTag(globalLineServer(names, r)),
+				64
+			);
+			return {
+				createdAt: Math.floor(r.createdAt.getTime() / 1000),
+				global: Boolean(r.global),
+				id: String(r._id),
+				map: stripGameMarkup(r.map ?? "", 64),
+				mentions: noticedPlayers(r),
+				message,
+				name,
+				serverName,
+				steamId: r.steamId,
+				styled: await styledOf(r, {
+					message,
+					name,
+					// The game shows every website line as "(Web)".
+					tag: r.web ? "Web" : serverName,
+				}),
+				web: Boolean(r.web),
+			};
+		})
+	);
 }
-
-/** White, the colour of plain chat text (after the grey server tag). */
-const WHITE = "\u0007FFFFFF";
 
 /** A line without a sender: a grey "(tag)", then white text. */
 const systemLine = (

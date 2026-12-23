@@ -209,7 +209,7 @@ async function marksByDef(
 }
 
 export async function loadLoadoutSection(
-	ctx: SectionLoadCtx
+	ctx: Pick<SectionLoadCtx, "profile" | "userId">
 ): Promise<LoadoutSection> {
 	if (!(ctx.userId && ctx.profile)) {
 		return { preset: 0, slots: {} };

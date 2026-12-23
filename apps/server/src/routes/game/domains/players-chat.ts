@@ -16,11 +16,16 @@
 //                                    their outdated content packs (#1442; private read)
 //   GET /events/upcoming
 //   GET /chat/messages               ?after&wait (long-poll ≤ 20 s)&limit
+//   POST /chat/mentions              a line of this server with the players it mentions drawn by
+//                                    name (#1568); stores and tells nothing
 //   GET /players/random-names        ?count
 //   GET /players/:id/trade-post      the player's top open trade post as phrases for `!wts` (read only)
 //   GET /players/:id/sponsor-line    the labelled sponsor line for this player, or null (#99; private read)
 //   GET /stats/online
+import { CHAT_MENTION_MAX } from "@hype/contracts/chat";
 import {
+	CHAT_MESSAGE_MAX,
+	CHAT_STYLED_MAX,
 	ChatMessagesQuery,
 	CouplesTopQuery,
 	CouplesTopResponse,
@@ -32,6 +37,7 @@ import {
 	PlayerSponsorLineResponse,
 	RandomNamesQuery,
 	SteamId64,
+	styledText,
 	TradePostBroadcastResponse,
 } from "@hype/game-contract";
 import { Hono } from "hono";
@@ -45,7 +51,10 @@ import {
 	mintMotdLink,
 	serverKeyHashOf,
 } from "../../../services/game/core/motd";
-import { pollGameChat } from "../../../services/game/players-chat/chat";
+import {
+	drawOwnLine,
+	pollGameChat,
+} from "../../../services/game/players-chat/chat";
 import {
 	playerCouple,
 	topCouples,
@@ -76,6 +85,24 @@ import { assertPrivateRead } from "../private-reads";
 const CHAT_LONG_POLLS_PER_SERVER = 4;
 
 const playerParam = validate("param", z.object({ steamId64: SteamId64 }));
+/** A line this server is about to print, and the players it matched itself. */
+const ChatMentionsBody = z.object({
+	/** Bytes the server prints in front of the line (the tag of a !gc line). */
+	before: z.number().int().min(0).max(200).default(0),
+	message: z.string().min(1).max(CHAT_MESSAGE_MAX),
+	players: z
+		.array(z.object({ steamId: SteamId64, typed: z.string().min(1).max(128) }))
+		.max(CHAT_MENTION_MAX)
+		.default([]),
+	styled: styledText(CHAT_STYLED_MAX),
+	teamOnly: z.boolean().default(false),
+});
+const ChatMentionsResponse = z.object({
+	/** SteamID64s of the mentioned players, in order. */
+	mentions: z.array(z.string()),
+	/** The line to print, colour codes only. */
+	styled: z.string(),
+});
 /** Chat shows "titan.tf/market/posts/…": the host without its scheme. */
 const SCHEME = /^https?:\/\//;
 
@@ -223,6 +250,19 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 					signal: c.req.raw.signal,
 				})
 			);
+		}
+	)
+	.post(
+		"/chat/mentions",
+		describe({
+			response: ChatMentionsResponse,
+			summary: "A chat line with the players it mentions drawn by name",
+		}),
+		perServerLimit("game.chatMentions", 240),
+		validate("json", ChatMentionsBody),
+		async (c) => {
+			c.header("cache-control", "no-store");
+			return c.json(await drawOwnLine(gameServer(c), c.req.valid("json")));
 		}
 	)
 	.get(

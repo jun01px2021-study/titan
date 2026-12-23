@@ -3,12 +3,15 @@
 // the website, and what the website shows.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
+import { byteLength } from "@hype/contracts/name-tags";
 import {
 	ChatMessageModel,
 	FeatureFlagModel,
+	InventoryItemModel,
 	NotificationModel,
 	ProfileModel,
 	RateLimitModel,
+	StoreItemModel,
 } from "@hype/db";
 
 import type { App } from "../../../app";
@@ -75,7 +78,12 @@ async function stored(message: string) {
 }
 
 interface Page {
-	items: { mentions: string[]; message: string }[];
+	items: {
+		mentions: string[];
+		message: string;
+		name: string;
+		styled: string;
+	}[];
 	nextCursor: string;
 }
 
@@ -95,6 +103,113 @@ async function twoServers(name = "Kiwi") {
 	await join(two, B, name);
 	return { one, two };
 }
+
+/** A line as titan-chat draws it: name, divider, the message in green. */
+const drawn = (message: string) =>
+	`\u0001\u0007FF0000Alpha\u0007FFFFFF : \u000700FF00${message}`;
+
+/** The line a game server gets back for its own chat. */
+async function ownLine(
+	sim: SimServer,
+	message: string,
+	extra: Record<string, unknown> = {}
+) {
+	const res = await sim.request("POST", "/chat/mentions", {
+		message,
+		styled: drawn(message),
+		...extra,
+	});
+	expect(res.status).toBe(200);
+	return (await res.json()) as { mentions: string[]; styled: string };
+}
+
+/** B wears a Titan+ title and the name tag "Sir". */
+async function dress(sim: SimServer) {
+	await ProfileModel.updateOne(
+		{ steamId: B },
+		{ $set: { customTitle: "Boss", customTitleColor: "ABCDEF" } }
+	);
+	const item = await StoreItemModel.create({
+		function: "e7b53b",
+		legacyId: 7999,
+		name: "Name Tag: Sir",
+		price: 0,
+		quality: "Rare",
+		type: "Name Tag",
+	});
+	const profile = await ProfileModel.findOne({ steamId: B }).lean();
+	const row = await InventoryItemModel.create({
+		itemId: item._id,
+		steamId: B,
+		userId: profile?.userId,
+	});
+	sim.emit("items.equip", B, { inventoryId: String(row._id), slot: "nametag" });
+	await sim.flush();
+}
+
+/** "Kiwi" with everything `dress` gave, then the message's own colour. */
+const DRESSED =
+	"\u0007ABCDEFBoss\u00A0\u0007E7B53BSir\u00A0\u0007FFFFFFKiwi\u000700FF00";
+
+describe("a mention shows the player's name and look in game (#1568)", () => {
+	test("on the sender's own server, for a player there and elsewhere", async () => {
+		const { one, two } = await twoServers();
+		await dress(two);
+		expect(await ownLine(one, "hi @kiwi!")).toEqual({
+			mentions: [B],
+			styled: drawn(`hi ${DRESSED}!`),
+		});
+		// The server knows its own players to the second: its answer counts.
+		await join(one, C, "Kiwi Bird");
+		const local = await ownLine(one, "hi @kiwi!", {
+			players: [{ steamId: C, typed: "kiwi" }],
+		});
+		expect(local.mentions).toEqual([C]);
+		expect(local.styled).toContain("Kiwi\u00A0Bird\u000700FF00!");
+	});
+
+	test("on the other server, in the relayed line", async () => {
+		const { one, two } = await twoServers();
+		await dress(two);
+		const { nextCursor } = await listen(two);
+		await say(one, A, "hi @kiwi!", { styled: drawn("hi @kiwi!") });
+		const page = await listen(two, nextCursor, 5);
+		expect(page.items).toMatchObject([
+			{ mentions: [B], name: "Alpha", styled: drawn(`hi ${DRESSED}!`) },
+		]);
+	});
+
+	test("the full name, spaces and symbols included, never AFK", async () => {
+		const { one } = await twoServers("AFK | big Kiwi ™");
+		const { mentions, styled } = await ownLine(one, "hi @kiwi and @kiwi");
+		expect(mentions).toEqual([B]);
+		expect(styled.split("big\u00A0Kiwi\u00A0™")).toHaveLength(3);
+		expect(styled).not.toContain("AFK");
+		expect(styled).not.toContain("@");
+	});
+
+	test("a team line names nobody on another server", async () => {
+		const { one } = await twoServers();
+		expect(await ownLine(one, "hi @kiwi!", { teamOnly: true })).toEqual({
+			mentions: [],
+			styled: drawn("hi @kiwi!"),
+		});
+	});
+
+	test("a long line drops the tags before it is split, never the name", async () => {
+		const { one, two } = await twoServers();
+		await dress(two);
+		const message = `@kiwi ${"x".repeat(190)}`;
+		const { styled } = await ownLine(one, message);
+		expect(byteLength(styled)).toBeLessThanOrEqual(252);
+		expect(styled).toContain("Kiwi");
+		expect(styled).not.toContain("Sir");
+		// The server tag of a !gc line counts too.
+		const tagged = await ownLine(one, message, { before: 30 });
+		expect(byteLength(tagged.styled)).toBeLessThanOrEqual(222);
+		expect(tagged.styled).toContain("Kiwi");
+	});
+});
 
 describe("@mentions across servers (#1568)", () => {
 	test("a player on another server is found and told once per window", async () => {

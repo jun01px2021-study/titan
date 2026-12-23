@@ -69,10 +69,28 @@ public Action Command_SendGlobalChat(int client, int args)
 	Say_FormatStyled(client, message, false, false, false, styled, sizeof(styled));
 	Say_Log(client, message, true, false, styled);
 
+	Mentions_Finish(client);
+	if (Mentions_Has(message))
+	{
+		char server[128], drawn[CHAT_MAX_FORMATTED];
+		Global_ServerLabel(server, sizeof(server));
+		Say_FormatStyled(client, message, false, false, true, drawn, sizeof(drawn));
+		if (Mentions_Ask(client, message, styled, drawn, -1, server))
+		{
+			return Plugin_Handled;
+		}
+		strcopy(styled, sizeof(styled), drawn);
+	}
+	Global_DeliverOwn(client, styled);
+	return Plugin_Handled;
+}
+
+/** Print a !gc line of `client` on this server; the others get it from the API. */
+void Global_DeliverOwn(int client, const char[] styled)
+{
 	char server[128];
 	Global_ServerLabel(server, sizeof(server));
 	Global_Deliver(client, server, styled);
-	return Plugin_Handled;
 }
 
 /** Open the listen call unless one is open. */
@@ -223,15 +241,16 @@ static void Global_Print(JSONObject line)
 	}
 	Cache_RefreshAllSettings();
 	Global_Deliver(0, server, styled);
-	Global_TellMentioned(line, name, server);
+	Global_TellMentioned(line, name, server, styled);
 }
 
 /**
  * "X has mentioned you. (server)" for the players here whom a line from
  * elsewhere mentions. The API decides who they are (`mentions`: SteamID64s);
  * names in the text are never matched here. Only players who got the line.
+ * `styled` already has their names, drawn by the API (mentions.sp).
  */
-static void Global_TellMentioned(JSONObject line, const char[] name, const char[] server)
+static void Global_TellMentioned(JSONObject line, const char[] name, const char[] server, const char[] styled)
 {
 	if (!line.HasKey("mentions"))
 	{
@@ -241,6 +260,10 @@ static void Global_TellMentioned(JSONObject line, const char[] name, const char[
 	if (mentions == null)
 	{
 		return;
+	}
+	if (mentions.Length > 0)
+	{
+		Mentions_Log(server, styled);
 	}
 	for (int i = 0; i < mentions.Length; i++)
 	{

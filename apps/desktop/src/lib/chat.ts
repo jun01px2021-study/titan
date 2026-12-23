@@ -24,12 +24,16 @@ const EMOTE_RE = /(?<emote>:[^:\s]*(?:::[^:\s]*)*:)/u;
 
 export type Part =
 	| { emote: string; text: string }
-	| { steamId: string; text: string }
+	| ({ steamId: string; text: string } & Pick<
+			ChatMention,
+			"badge" | "nameColor" | "tags"
+	  >)
 	| { text: string };
 
 /**
  * Splits a message into text, emote and player parts: a player it mentions
- * (`mentions`, from the API, titantf/titan#1568) is "@" and their name now.
+ * (`mentions`, from the API, titantf/titan#1568) is their name now with the
+ * look it has (role mark, colour, name tags; only what they wear).
  * The API's emote map is keyed by the lowercased name without colons
  * (`:Happy:` uses `happy`), as the website reads it. Unknown tokens, and
  * emotes whose image the launcher may not load (lib/images.ts), stay text.
@@ -41,11 +45,23 @@ export function messageParts(
 ): Part[] {
 	return splitMentions(message, mentions).flatMap(
 		({ mention, text }): Part[] =>
-			mention
-				? [{ steamId: mention.steamId, text: `@${mention.name}` }]
-				: emoteParts(text, emotes)
+			mention ? [mentionPart(mention)] : emoteParts(text, emotes)
 	);
 }
+
+const mentionPart = ({
+	badge,
+	name,
+	nameColor,
+	steamId,
+	tags,
+}: ChatMention): Part => ({
+	steamId,
+	text: name,
+	...(badge ? { badge } : {}),
+	...(nameColor ? { nameColor } : {}),
+	...(tags ? { tags } : {}),
+});
 
 function emoteParts(message: string, emotes: Record<string, string>): Part[] {
 	const parts: Part[] = [];

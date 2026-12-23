@@ -4,12 +4,13 @@ import type {
 	ChatMessage,
 	ChatPresence,
 } from "@hype/contracts/chat";
+import { NameTagText } from "@hype/site/components/name-tags/tagged-name";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "cn";
 import { Trash2Icon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 
-import type { BubblePosition, MessageGroup } from "../lib/chat";
+import type { BubblePosition, MessageGroup, Part } from "../lib/chat";
 import {
 	bubblePosition,
 	messageParts,
@@ -76,6 +77,54 @@ const CORNERS: Record<"own" | "other", Record<BubblePosition, string>> = {
 	},
 };
 
+/**
+ * A mentioned player (titantf/titan#1568), as the website's pill: role mark,
+ * name tags and the name in its colour. On the player's own bubble all of it
+ * takes the colour of the text.
+ */
+function MentionPill({
+	own,
+	part,
+}: {
+	own: boolean;
+	part: Extract<Part, { steamId: string }>;
+}) {
+	const { badge, nameColor, steamId, tags, text } = part;
+	const colored = Boolean(nameColor) && !own;
+	const tag = (worn: NonNullable<typeof tags>["front"]) =>
+		worn && (own ? worn.text : <NameTagText tag={worn} />);
+	return (
+		<button
+			className={cn(
+				"rounded-sm px-1 text-left font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
+				own
+					? "bg-brand-foreground/15 hover:bg-brand-foreground/25"
+					: "bg-brand/15 hover:bg-brand/25",
+				!(own || colored) && "text-brand-text"
+			)}
+			onClick={() => openProfile(steamId)}
+			title={`${text}'s profile`}
+			type="button"
+		>
+			{badge && !own ? (
+				<>
+					<RoleBadge badge={badge} />{" "}
+				</>
+			) : null}
+			{tags?.front ? <>{tag(tags.front)} </> : null}
+			<span
+				className={cn(colored && "ln-name")}
+				style={
+					colored ? ({ "--name": `#${nameColor}` } as CSSProperties) : undefined
+				}
+			>
+				{text}
+			</span>
+			{tags?.back ? <> {tag(tags.back)}</> : null}
+		</button>
+	);
+}
+
 function MessageText({
 	emotes,
 	mentions,
@@ -105,24 +154,8 @@ function MessageText({
 			);
 		}
 		if ("steamId" in part) {
-			// A mentioned player (titantf/titan#1568), as the website's pill.
-			return (
-				<button
-					className={cn(
-						"rounded-sm px-1 text-left font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
-						own
-							? "bg-brand-foreground/15 hover:bg-brand-foreground/25"
-							: "bg-brand/15 text-brand-text hover:bg-brand/25"
-					)}
-					// biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
-					key={i}
-					onClick={() => openProfile(part.steamId)}
-					title={`${part.text.slice(1)}'s profile`}
-					type="button"
-				>
-					{part.text}
-				</button>
-			);
+			// biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
+			return <MentionPill key={i} own={own} part={part} />;
 		}
 		// biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
 		return <span key={i}>{part.text}</span>;

@@ -185,9 +185,19 @@ describe("chat helpers", () => {
 			messageParts("hi @kiwi :happy:", { happy: HAPPY }, [mention])
 		).toEqual([
 			{ text: "hi " },
-			{ steamId: "1", text: "@Kiwi II" },
+			{ steamId: "1", text: "Kiwi II" },
 			{ text: " " },
 			{ emote: HAPPY, text: ":happy:" },
+		]);
+		// What the player wears comes with the name.
+		const look = {
+			badge: "plus" as const,
+			nameColor: "ff66aa",
+			tags: { front: { color: "e7b53b", text: "Sir" } },
+		};
+		expect(messageParts("hi @kiwi", {}, [{ ...mention, ...look }])).toEqual([
+			{ text: "hi " },
+			{ steamId: "1", text: "Kiwi II", ...look },
 		]);
 		// Without a place from the API an @name is only text.
 		expect(messageParts("hi @kiwi", {})).toEqual([{ text: "hi @kiwi" }]);

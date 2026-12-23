@@ -193,13 +193,19 @@ export interface ChannelList<D = string> {
 
 /** A player a line mentions, as the server found them (titantf/titan#1568). */
 export interface ChatMention {
+	/** Staff or Titan+ mark. Absent without one. */
+	badge?: ChatBadge;
 	/** Characters of `message` it takes, "@" included. */
 	length: number;
 	/** The name the player has now. */
 	name: string;
+	/** Their name colour, hex without "#". Absent without one. */
+	nameColor?: string;
 	/** Place of the "@" in `message`. */
 	start: number;
 	steamId: string;
+	/** Name tags they wear. Absent without any. */
+	tags?: NameTags | null;
 }
 
 export interface ChatMessage<D = string> {
