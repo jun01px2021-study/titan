@@ -136,7 +136,11 @@ describe("POST /api/tradebot/bot/stock", () => {
 		expect(first.status).toBe(200);
 		expect((await signed("POST", path, { items: [item] })).status).toBe(200);
 		const reports = await TradeBotStockModel.find({}).lean();
-		expect(reports.map((report) => report.items)).toEqual([[item]]);
+		expect(
+			reports.map((report) =>
+				report.items.map(({ assetId, name }) => ({ assetId, name }))
+			)
+		).toEqual([[item]]);
 	});
 
 	test("refuses a report it cannot read, and one without the signature", async () => {

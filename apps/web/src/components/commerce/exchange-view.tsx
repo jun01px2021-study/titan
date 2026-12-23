@@ -28,7 +28,7 @@ import { ExchangeDashboard } from "./exchange/dashboard";
 import { ExpPackGrid } from "./exp-pack-grid";
 import { useCommerceMeta } from "./hooks";
 import type { ExchangeOverview } from "./types";
-import { WithdrawTab } from "./withdraw/withdraw-tab";
+import { WithdrawTabLazy } from "./withdraw/withdraw-tab-lazy";
 
 /**
  * The Bank (/bank, was the Gems exchange): the dashboard (wallets, profit, send and gifts,
@@ -123,7 +123,7 @@ export function ExchangeView() {
 					<SellCard gems={gems} meta={meta} />
 				</TabsContent>
 				<TabsContent className="pt-4" value="withdraw">
-					<WithdrawTab data={data} meta={meta} />
+					<WithdrawTabLazy data={data} meta={meta} />
 				</TabsContent>
 				{minor ? null : (
 					<TabsContent className="pt-4" value="keys">

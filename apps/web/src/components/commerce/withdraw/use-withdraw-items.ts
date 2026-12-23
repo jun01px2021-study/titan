@@ -27,7 +27,7 @@ export function useWithdrawStock() {
 	return useQuery({
 		queryFn: () => api.get<WithdrawStock>("/api/commerce/exchange/items"),
 		queryKey: STOCK_KEY,
-		refetchInterval: STOCK_POLL_MS,
+		refetchInterval: livePoll(STOCK_POLL_MS),
 	});
 }
 

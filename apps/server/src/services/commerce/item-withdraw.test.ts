@@ -70,14 +70,17 @@ const gunKey = async () => (await rowNamed("Scattergun"))?.key ?? "";
 const buy = (
 	userId: Oid,
 	itemKey: string,
-	{ id = crypto.randomUUID(), quantity = 1, total = quantity * GUN_GEMS } = {}
-) =>
-	withdrawItems(
+	options: { id?: string; quantity?: number; total?: number } = {}
+) => {
+	const { id = crypto.randomUUID(), quantity = 1 } = options;
+	const total = options.total ?? quantity * GUN_GEMS;
+	return withdrawItems(
 		botConfig,
 		userId,
 		{ items: [{ key: itemKey, quantity }], total },
 		id
 	);
+};
 
 const gemsOf = async (userId: Oid) => (await profileOf(userId))?.gems;
 
@@ -223,7 +226,7 @@ describe("ordering", () => {
 		expect(await gemsOf(player)).toBe(3000);
 		await expect(
 			buy(player, itemKey, { id, quantity: 2 })
-		).rejects.toMatchObject({ status: 409 });
+		).rejects.toMatchObject({ code: "IDEMPOTENCY_KEY_REUSED", status: 422 });
 		expect(await ExchangeOrderModel.countDocuments({})).toBe(1);
 	});
 

@@ -33,6 +33,7 @@ const CONVERTED = [
 	"components/coinflip/jackpot-view.tsx",
 	"components/commerce/admin-orders.tsx",
 	"components/commerce/orders-view.tsx",
+	"components/commerce/withdraw/use-withdraw-items.ts",
 	"components/contracts-hub/contracts-hub-page.tsx",
 	"components/core/activity-feed.tsx",
 	"components/events/comments.tsx",
