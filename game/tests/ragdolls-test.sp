@@ -22,6 +22,7 @@ bool TitanCheats_GoldenBodies(int client) { return client < 0; }
 bool TitanAPI_GetString(int client, const char[] path, char[] value, int size) { return client < 0 && strcopy(value, size, path) > 0; }
 
 #include "titan-cosmetics/ragdolls.sp"
+#include "titan-cosmetics/bodies_off.sp"
 
 public Plugin myinfo = { name = "ragdoll test", author = "Titan", description = "", version = "1", url = "https://titan.tf" };
 
@@ -48,9 +49,11 @@ int g_iRound;
 public void OnPluginStart()
 {
 	Ragdolls_Init();
+	BodiesOff_Init();
 	HookEvent("player_death", Event_Death);
 	RegServerCmd("ragdoll_test", Command_Test);
 	RegServerCmd("ragdoll_parts", Command_Parts);
+	RegServerCmd("ragdoll_bodies_off", Command_BodiesOff);
 }
 
 public void OnMapStart()
@@ -63,7 +66,7 @@ public void OnMapStart()
 	}
 }
 
-public void OnClientPutInServer(int client) { Ragdolls_OnClient(client); }
+public void OnClientPutInServer(int client) { Ragdolls_OnClient(client); BodiesOff_OnClient(client); }
 public void OnClientDisconnect(int client) { Ragdolls_Reset(client); }
 
 void Model(int robot, char path[PLATFORM_MAX_PATH])
@@ -74,7 +77,35 @@ void Model(int robot, char path[PLATFORM_MAX_PATH])
 
 public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 {
-	Ragdolls_OnDeath(GetClientOfUserId(event.GetInt("userid")), GetClientOfUserId(event.GetInt("attacker")), (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER) != 0);
+	int victim = GetClientOfUserId(event.GetInt("userid"));
+	if (!BodiesOff_OnDeath(victim))
+	{
+		Ragdolls_OnDeath(victim, GetClientOfUserId(event.GetInt("attacker")), (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER) != 0);
+	}
+}
+
+/** From now on as on a Machine Attacks map (#1453). */
+public Action Command_BodiesOff(int args)
+{
+	BodiesOff_Set(true);
+	return Plugin_Handled;
+}
+
+/** Whole bodies on the server that are not on their way out (EFL_KILLME). */
+int WholeBodies()
+{
+	int count = 0, body = -1;
+	while ((body = FindEntityByClassname(body, "tf_ragdoll")) != -1)
+	{
+		count += GetEntProp(body, Prop_Send, "m_bGib") == 0 && (GetEntProp(body, Prop_Data, "m_iEFlags") & 1) == 0 ? 1 : 0;
+	}
+	return count;
+}
+
+public Action Timer_Bodies(Handle timer, int now)
+{
+	LogMessage("Whole bodies: %d at the deaths, %d after.", now, WholeBodies());
+	return Plugin_Stop;
 }
 
 /** What the plugin reads of every robot's model, and whether Seek works on a packed file. */
@@ -138,6 +169,7 @@ public Action Timer_Check(Handle timer)
 	}
 	ServerCommand("sm_ragdoll_check");
 	ServerExecute();
+	CreateTimer(0.25, Timer_Bodies, WholeBodies());
 	return Plugin_Stop;
 }
 

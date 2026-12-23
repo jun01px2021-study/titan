@@ -9,7 +9,7 @@
 //
 //   [Drop] [U:1:123] silent: entered=14s page=5s round=8s wave=-1s team=2
 //     class=1 alive=1 mat_queue_mode=2 mat_dxlevel=95 mat_hdr_level=2
-//     map=<map> players=3 robots=22 edicts=548 glows=0 top=tf_wearable:41,...
+//     cl_ragdoll_physics_enable=1 map=<map> players=3 robots=22 edicts=548 glows=0 top=tf_wearable:41,...
 //   [Drop] [U:1:123] back after 6s
 //   [Drop] [U:1:123] gone after 12s: timed out
 //
@@ -17,7 +17,8 @@
 // in it are already moved back to that packet. "back" means lag, "gone" with
 // "timed out" means the game closed or crashed. round = since the round (or the
 // mission) started, wave = since the wave began, page = since the welcome page
-// opened (join.sp), -1 = not yet.
+// opened (join.sp), -1 = not yet. cl_ragdoll_physics_enable=0 is the setting of
+// the game that crashed while it made a dead body (#1453).
 
 #define DROPWATCH_TICK 1.0
 // CNetChan::IsTimingOut: the engine's own limit for "connection problem".
@@ -25,7 +26,7 @@
 #define DROPWATCH_TOP 8
 #define DROPWATCH_CLASS 48
 
-static const char g_sDropCvars[][] = { "mat_queue_mode", "mat_dxlevel", "mat_hdr_level" };
+static const char g_sDropCvars[][] = { "mat_queue_mode", "mat_dxlevel", "mat_hdr_level", "cl_ragdoll_physics_enable" };
 
 static float s_fDropEntered[MAXPLAYERS + 1];
 static float s_fDropSilent[MAXPLAYERS + 1]; // time of the last packet, 0 = answers
@@ -152,7 +153,7 @@ public Action Event_DropWatchDisconnect(Event event, const char[] name, bool don
 
 static void DropWatch_LogSilent(int client, const char[] scene)
 {
-	char id[32], cvars[96];
+	char id[32], cvars[160];
 	DropWatch_Id(client, id, sizeof(id));
 	for (int i = 0; i < sizeof(g_sDropCvars); i++)
 	{

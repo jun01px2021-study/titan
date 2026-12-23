@@ -7,7 +7,8 @@
 #
 # ragdolls-test.sp runs titan-cosmetics/ragdolls.sp on bots dressed as small robots, giants, a Sentry Buster and a boss:
 # each kind dies with all looks, by its own slot, by a killer's and without damage. The first pass puts the old fault back
-# (the mark that hides the dead player's own model taken off): the check must see two bodies then.
+# (the mark that hides the dead player's own model taken off): the check must see two bodies then. The last pass is as on
+# a Machine Attacks map, where no whole body may be left (titan-cosmetics/bodies_off.sp, titantf/titan#1453).
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1
@@ -68,6 +69,7 @@ pass() { # name, passes done before
 	sleep 2
 	smlog | tail -n +$((before + 1)) | sed -n 's/^.*\(Death Ragdoll check: .* on .*\)$/\1/p' | grep -vE ' on player (scout|soldier|pyro|demo|engineer|medic|sniper|spy) ' >"$OUT/$1.txt" # other bots of the game
 	sed 's/.* on //; s/ (.*): / | /' "$OUT/$1.txt" | sort | uniq -c
+	smlog | tail -n +$((before + 1)) | grep -oE 'Whole bodies: .*' >"$OUT/$1-whole.txt" || true
 }
 send ragdoll_parts
 wait_for 20 'Ragdoll parts: end' 1 || die "the parts of the models were not read"
@@ -79,6 +81,8 @@ TWICE=$(grep -c ': 2 bodies' "$OUT/fault.txt" || true)
 cp /tmp/fixed.smx $SM/plugins/ragdolls-test.smx; chown tf2:tf2 $SM/plugins/ragdolls-test.smx
 send 'sm plugins reload ragdolls-test'; sleep 3
 pass fixed 2
+send ragdoll_bodies_off; sleep 1
+pass off 3
 cat $SM/logs/errors_*.log 2>/dev/null | cut -c1-200 | head -n 20 || true
 
 DEATHS=$(grep -c . "$OUT/fixed.txt" || true)
@@ -93,6 +97,13 @@ echo "normal death on purpose:"; echo "$NORMAL"
 ((LOOKS == KINDS * 10)) || die "not every look was tried on every kind"
 ((ONE == DEATHS)) || die "$((DEATHS - ONE)) deaths without exactly one body"
 ((MISSING == 0)) || die "$MISSING deaths without their look"
+echo "whole bodies, normal:"; sort "$OUT/fixed-whole.txt" | uniq -c
+echo "whole bodies, turned off:"; sort "$OUT/off-whole.txt" | uniq -c
+SEEN=$(grep -vc ', 0 after' "$OUT/fixed-whole.txt" || true)
+LEFT=$(grep -vc ', 0 after' "$OUT/off-whole.txt" || true)
+ATONCE=$(grep -c ': 0 at the deaths, 0 after' "$OUT/off-whole.txt" || true) # the 20 rounds with damage
+((SEEN >= 20)) || die "the count of whole bodies sees none when they are on"
+((LEFT == 0 && ATONCE >= 15)) || die "bodies turned off: $LEFT rounds left whole ones, only $ATONCE had none at once"
 
 say "PASSED"
 cat >>"$GITHUB_STEP_SUMMARY" <<END
@@ -103,6 +114,7 @@ cat >>"$GITHUB_STEP_SUMMARY" <<END
 | Deaths | $DEATHS, $ONE with exactly one body |
 | Kinds of robot, each with all 10 looks | $KINDS |
 | With the old fault put back | $TWICE deaths with two bodies |
+| Bodies turned off (Machine Attacks) | no whole body left, $ATONCE rounds with none in the frame of the deaths |
 
 Robots that keep their normal death, because their model cannot do the look:
 

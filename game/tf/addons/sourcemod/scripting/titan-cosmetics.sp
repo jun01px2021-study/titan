@@ -71,6 +71,7 @@
 #include "titan-cosmetics/skin_covers.sp"
 #include "titan-cosmetics/skin_weapons.sp"
 #include "titan-cosmetics/ragdolls.sp"
+#include "titan-cosmetics/bodies_off.sp"
 #include "titan-cosmetics/body.sp"
 #include "titan-cosmetics/respawn_data.sp"
 #include "titan-cosmetics/respawn.sp"
@@ -125,6 +126,7 @@ public void OnPluginStart()
 	SkinStatue_Init();
 	SkinWeapons_Init();
 	Ragdolls_Init();
+	BodiesOff_Init();
 	Body_Init();
 	Respawn_Init();
 	ThirdPerson_Init();
@@ -189,6 +191,7 @@ public void OnMapStart()
 	SkinStatue_OnMapStart();
 	SkinCast_OnMapStart();
 	SkinFitted_OnMapStart();
+	BodiesOff_OnMapStart();
 }
 
 public void OnMapEnd()
@@ -211,6 +214,7 @@ public void OnEntityDestroyed(int entity)
 public void OnClientPutInServer(int client)
 {
 	Ragdolls_OnClient(client);
+	BodiesOff_OnClient(client);
 	SkinWeapons_OnClient(client);
 }
 
@@ -321,7 +325,10 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 	// 32: TF_DEATHFLAG_DEADRINGER, a Dead Ringer's fake death.
 	bool feign = (event.GetInt("death_flags") & 32) != 0;
 	SkinApply_OnDeath(client, feign);
-	Ragdolls_OnDeath(client, GetClientOfUserId(event.GetInt("attacker")), feign);
+	if (!BodiesOff_OnDeath(client))
+	{
+		Ragdolls_OnDeath(client, GetClientOfUserId(event.GetInt("attacker")), feign);
+	}
 	if (Cosmetics_IsHuman(client))
 	{
 		Respawn_Remove(client);
