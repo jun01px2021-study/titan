@@ -96,6 +96,31 @@ export async function adoptHeldRows(
 	return rows.length;
 }
 
+/**
+ * Put `rarity` on the kept weapons of one definition that have none yet
+ * (#1656), held and in the bank. No owner change, create or delete, so no
+ * history entry.
+ */
+export async function rateKeptCopies(
+	itemId: ObjectId,
+	rarity: string
+): Promise<void> {
+	const rate = {
+		updateMany: {
+			filter: {
+				itemId,
+				"weapon.classType": { $exists: true },
+				"weapon.rarity": { $exists: false },
+			},
+			update: { $set: { "weapon.rarity": rarity } },
+		},
+	};
+	await Promise.all([
+		InventoryItemModel.bulkWrite([rate]),
+		BankItemModel.bulkWrite([rate]),
+	]);
+}
+
 interface ListingRow {
 	_id: ObjectId;
 	createdAt?: Date;

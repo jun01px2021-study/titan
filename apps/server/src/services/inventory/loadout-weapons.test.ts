@@ -53,9 +53,17 @@ async function keptWeapon(
 		durability?: number;
 		/** Another copy of this definition instead of a new one. */
 		itemId?: string;
+		rarity?: string;
+		robot?: {
+			attrs: { id: number; value: number }[];
+			health: number;
+			model: string;
+			scale: number;
+		};
 		scale?: number;
 		slot?: number;
 		source?: string;
+		tier?: string;
 	} = {}
 ): Promise<string> {
 	seq += 1;

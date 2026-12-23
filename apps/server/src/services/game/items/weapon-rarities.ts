@@ -5,6 +5,7 @@
 import { BankItemModel, InventoryItemModel, StoreItemModel } from "@hype/db";
 import { KEPT_WEAPON_ITEM_TYPE } from "@hype/game-contract";
 
+import { rateKeptCopies } from "../../inventory/item-gateway-adopt";
 import { invalidateItemCaches } from "../../inventory/staff-items/audit";
 import { weaponRarity } from "../../inventory/weapon-rarity";
 import type { ObjectId } from "../core/types";
@@ -74,12 +75,7 @@ export async function rateKeptWeapons(
 		def.quality = now;
 		def.weaponKey = key;
 		await def.save();
-		const unrated = { ...filter, "weapon.rarity": { $exists: false } };
-		const rate = { $set: { "weapon.rarity": now } };
-		await Promise.all([
-			InventoryItemModel.updateMany(unrated, rate),
-			BankItemModel.updateMany(unrated, rate),
-		]);
+		await rateKeptCopies(def._id, now);
 	}
 	if (write && rated.some((row) => row.left === null)) {
 		invalidateItemCaches();

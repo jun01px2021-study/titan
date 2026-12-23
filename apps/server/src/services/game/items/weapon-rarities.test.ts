@@ -37,7 +37,7 @@ async function kept(...damages: number[]) {
 				defindex: 15,
 				entityClass: "tf_weapon_minigun",
 				slot: 0,
-				source: "giant",
+				source: "giant" as const,
 				title: NAME,
 			},
 		}))
