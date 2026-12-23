@@ -69,6 +69,7 @@ export function ReceiptBar({ lines }: { lines: ReceiptLine[] }) {
 				"sticky bottom-20 z-10 rounded-xl px-4 py-2.5 text-sm shadow-lg lg:hidden",
 				problem ? "bg-warning/90 text-background" : "bg-card"
 			)}
+			data-bottom-bar=""
 		>
 			<div className="flex items-center justify-between gap-3">
 				<span>

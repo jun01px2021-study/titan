@@ -131,6 +131,7 @@ export function TradeActions({
 	return (
 		<div
 			className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4"
+			data-bottom-bar=""
 			data-team={you}
 		>
 			{notice && folded !== notice ? (

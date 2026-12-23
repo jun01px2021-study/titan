@@ -55,9 +55,9 @@ const PictureStrip = dynamic(
 	{ ssr: false }
 );
 
-/** The page's own composer is where "Post" links lead; a share's is not. */
-const anchorOf = (initialText: string) =>
-	initialText ? undefined : COMPOSER_ID;
+/** The page's own composer is where "Post" links lead; a dialog's is not. */
+const anchorOf = (initialText: string, inDialog: boolean) =>
+	initialText || inDialog ? undefined : COMPOSER_ID;
 
 /**
  * Activity post composer. About once a week it shows the posting rules before
@@ -65,19 +65,28 @@ const anchorOf = (initialText: string) =>
  * A member of a guild may post to it instead (the guild page's endpoint).
  * Pictures upload while the player writes and go out below the text; one
  * alone is a post too. `initialText` is what a "Share to feed" starts with
- * (#1429); nothing goes out before the player presses Post.
+ * (#1429); nothing goes out before the player presses Post. The plus button's
+ * dialog (#1552) follows the draft with `onText`.
  */
 export function Composer({
+	autoFocus,
 	className,
+	inDialog = false,
 	initialText = "",
 	onCancel,
 	onPosted,
+	onText,
 }: {
+	autoFocus?: boolean;
 	className?: string;
+	/** Opened over a page, which may have its own composer. */
+	inDialog?: boolean;
 	initialText?: string;
 	/** The player dropped the draft. */
 	onCancel?: () => void;
 	onPosted: (post: FeedPost) => void;
+	/** Each change of the draft's text. */
+	onText?: (text: string) => void;
 }) {
 	const me = useMe();
 	const invalidateMe = useInvalidateMe();
@@ -203,7 +212,7 @@ export function Composer({
 				className
 			)}
 			data-quiet-flat=""
-			id={anchorOf(initialText)}
+			id={anchorOf(initialText, inDialog)}
 			{...pictures.dropZone}
 		>
 			<AuthorAvatar
@@ -250,12 +259,16 @@ export function Composer({
 							</Button>
 						</>
 					}
+					autoFocus={autoFocus}
 					items
 					keepOpen={optionsOpen}
 					key={editorKey}
 					maxLength={POST_MAX_LENGTH - pictures.length}
 					minimal
-					onChange={setText}
+					onChange={(next) => {
+						setText(next);
+						onText?.(next);
+					}}
 					onPictures={pictures.add}
 					pictures={
 						pictures.has || linkCard.preview ? (
