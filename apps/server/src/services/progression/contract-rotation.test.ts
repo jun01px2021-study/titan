@@ -189,7 +189,7 @@ describe("tasks on hold", () => {
 		const [rare] = await makeContracts(1, "Rare", { chance: 99 }, "job");
 		const [open] = await makeContracts(1, "Open", {}, "job");
 		await ContractTaskModel.updateMany(
-			{ contractId: { $in: [held, rare] } },
+			{ contractId: { $in: [held ?? "", rare ?? ""] } },
 			{ $set: { filter: { gamemodes: { any: ["paused"] }, v: 1 } } }
 		);
 		await restock(midnight(0));
