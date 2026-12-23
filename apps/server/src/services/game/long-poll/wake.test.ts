@@ -24,6 +24,7 @@ const VERSION = {
 	commit: "a1baad9a",
 	major: 2,
 	minor: 4,
+	releasedAt: "2026-12-23T16:04:36.000Z",
 	required: false,
 	revision: 1,
 	version: "2.4.1.7",
