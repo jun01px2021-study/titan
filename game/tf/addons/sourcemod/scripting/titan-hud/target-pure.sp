@@ -10,7 +10,8 @@
 //   the status      two lines when there is room
 //   Badge: ...      without the word "Badge" when it would not fit with it
 //   AFK for ...     takes the badge's line when all are used
-// Never an empty line between them, and never more than TARGET_LINES: a fourth
+// One empty line stands before the badge, or before the AFK line without one, as
+// it always did. Never more than TARGET_LINES lines of text besides it: another
 // would touch the cloak and feign meter of HUDs that draw it near the middle.
 // The last line stands between the health and ammo numbers of such HUDs, so it
 // is shorter.
@@ -75,6 +76,15 @@ static void Target_Add(char[] out, int maxlen, const char[] text, int most, int 
 	left -= lines;
 }
 
+/** The empty line before the badge or the AFK line; the next Target_Add ends it. */
+static void Target_Gap(char[] out, int maxlen)
+{
+	if (out[0] != '\0')
+	{
+		StrCat(out, maxlen, "\n ");
+	}
+}
+
 static int Target_Least(int a, int b)
 {
 	return a < b ? a : b;
@@ -112,7 +122,12 @@ void Target_Lines(const char[] level, const char[] ranks, const char[] status, c
 		{
 			strcopy(line, sizeof(line), badge);
 		}
+		Target_Gap(out, maxlen);
 		Target_Add(out, maxlen, line, Target_Least(2, left - keep), left);
+	}
+	else if (keep > 0)
+	{
+		Target_Gap(out, maxlen);
 	}
 	Target_Add(out, maxlen, afk, 1, left);
 }

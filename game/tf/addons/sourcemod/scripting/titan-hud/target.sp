@@ -96,6 +96,6 @@ void Target_Draw(int client, int target)
 /** New map: one log line with the place and size limits of the aim text. */
 void Target_OnMapStart()
 {
-	LogMessage("Aim text: centred at height %.3f, or %.3f under a Hud Title at %.3f, at most %d lines of %d characters (%d on the last)",
+	LogMessage("Aim text: centred at height %.3f, or %.3f under a Hud Title at %.3f, at most %d lines of %d characters (%d on the last), an empty line before the badge",
 		TARGET_HUD_Y, TARGET_HUD_Y_LOW, TITLE_HUD_Y, TARGET_LINES, TARGET_WIDTH, TARGET_WIDTH_LAST);
 }
