@@ -308,6 +308,7 @@ Bot (`apps/trade-bot/.env`, see `.env.example`):
 | `IDLE_SERVER_ID` | unset | id of the game server to idle on between jobs, address from its live record (host only); see [Playing status](#playing-status) |
 | `IDLE_SERVER` | unset | fixed `ip:port` instead, or until the record is read (host only) |
 | `IDLE_SERVER_NAME`, `IDLE_RESUME_MS` | `titan.tf HK \| Idle`, `120000` | server name for the logs; back on the server this long after the last work |
+| `GAME_DETAILS_PUBLIC` | `false` | sets "Game details" of the bot's Steam profile to Public once (without it only friends see its game) and no other privacy setting; the log line `game details set to public` has all of them before and after. The file `game-details-public` in `DATA_DIR` keeps it from asking twice, also after a refusal |
 | `BOT_API_TOKEN`, `BOT_HMAC_SECRET` | – | required, ≥ 32 chars |
 | `BACKEND_URL` | – | required; https (http only for localhost/`server`; no `user:pass@`) |
 | `ALERT_WEBHOOK_URL` | – | https webhook for page-worthy events (`{ text }`) |

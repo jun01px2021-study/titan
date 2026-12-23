@@ -86,6 +86,11 @@ const envSchema = z
 		/** Directory for the refresh token + poll data (0700/0600). "none" disables persistence. */
 		DATA_DIR: z.string().min(1).default("./data"),
 		ESCROW_POLICY: z.enum(["decline", "hold"]).default("decline"),
+		/**
+		 * One time: sets "Game details" of the bot's own Steam profile to Public,
+		 * so everyone sees the game it plays. No other privacy setting changes.
+		 */
+		GAME_DETAILS_PUBLIC: bool.default(false),
 		/** Loopback by default; the Docker image sets 0.0.0.0 (container network is the boundary). */
 		HEALTH_HOST: z.string().default("127.0.0.1"),
 		HEALTH_PORT: z.coerce.number().int().min(0).max(65_535).default(8080),

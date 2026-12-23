@@ -19,6 +19,7 @@ import SteamCommunity from "steamcommunity";
 import { backoffDelay } from "./backoff";
 import { countKeysIn, holdsAssets, readBackpack } from "./backpack";
 import { type BotConfig, hasPasswordLogin, idles } from "./config";
+import { GameDetails, type PrivacyCommunity } from "./game-details";
 import type { HealthStatus } from "./health";
 import { idleServerGame } from "./idle-seat";
 import { PlayingStatus } from "./playing";
@@ -104,6 +105,7 @@ export class SteamBot implements SteamPort {
 	/** Asks players for items, never gives one; refuses while ORDER_OFFERS_ENABLED is off. */
 	readonly orderOffers: SteamOrderOffers;
 	private readonly config: BotConfig;
+	private readonly gameDetails: GameDetails;
 	private readonly log: Logger;
 	private readonly tokens: TokenStore;
 	private readonly handlers: SteamBotHandlers;
@@ -163,6 +165,11 @@ export class SteamBot implements SteamPort {
 			pollData: this.loadPollData(),
 			pollInterval: this.config.POLL_INTERVAL_MS,
 			steam: this.client,
+		});
+		this.gameDetails = new GameDetails({
+			community: this.community as unknown as PrivacyCommunity,
+			config: this.config,
+			log: this.log,
 		});
 		this.payouts = new SteamPayouts({
 			enabled: this.config.PAYOUTS_ENABLED,
@@ -427,6 +434,7 @@ export class SteamBot implements SteamPort {
 				this.status.webSessionAt = Date.now();
 				this.log.info("web session ready, trade offer polling active");
 				this.handlers.onReady();
+				this.gameDetails.apply();
 			});
 		});
 
