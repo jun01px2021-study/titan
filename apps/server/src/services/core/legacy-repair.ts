@@ -67,8 +67,11 @@ const VIDEO_THEN_TEXT_RE = new RegExp(
 	"gi"
 );
 
-/** The old editor wrote an item's name to the end of the line, not an id. */
-const ITEM_NAME_RE =
+/**
+ * The old editor wrote an item's name to the end of the line, not an id. A
+ * name the catalog knows became an id before this (core/legacy-items.ts).
+ */
+export const LEGACY_ITEM_NAME_RE =
 	/(^|[^\w])!item[ \t]+(?!(?:\d{1,10}|[0-9a-f]{24})(?![\w ]))([^\n]{1,80})/gi;
 const TIGHT_HEADING_RE = /^([ \t]{0,3}#{2,6})(?=[^\s#])/gm;
 const LOOSE_BOLD_RE =
@@ -135,7 +138,7 @@ const dropUnopenedBold = (text: string): string =>
 export function repairLegacyMarkup(text: string): string {
 	const out = repairVideos(repairImages(convertHtml(text)))
 		.replace(
-			ITEM_NAME_RE,
+			LEGACY_ITEM_NAME_RE,
 			(_m, lead: string, name: string) => `${lead}**${escapeMd(name.trim())}**`
 		)
 		.replace(TIGHT_HEADING_RE, "$1 ")

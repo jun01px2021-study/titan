@@ -49,6 +49,12 @@ import {
 	NO_ITEMS,
 } from "../core/item-links";
 import { replaceGoneEmotes } from "../core/legacy-emotes";
+import {
+	type LegacyItemNames,
+	lookupLegacyItemNames,
+	NO_LEGACY_ITEM_NAMES,
+	numberLegacyItems,
+} from "../core/legacy-items";
 import { normalizeLegacyMarkup } from "../core/legacy-markup";
 import {
 	type LegacyMentions,
@@ -68,6 +74,8 @@ type ContentDoc = LegacyTextDoc & { authorId?: unknown };
 
 /** Lookups a page of documents shares while rendering. */
 export interface ContentRenderContext {
+	/** The items old posts name in words (#1429). */
+	itemNames?: LegacyItemNames;
 	/** The items the texts name (#1429). */
 	items?: ItemDirectory;
 	mentions: LegacyMentions;
@@ -91,7 +99,14 @@ export async function loadContentRenderContext(
 		.filter((doc) => !isLegacyDoc(doc))
 		.map(legacyAwareText)
 		.filter((text) => text.includes("@"));
-	const withItems = docs.map(legacyAwareText).filter(mayNameItems);
+	const itemNames = await lookupLegacyItemNames(texts);
+	const withItems = docs
+		.map((doc) =>
+			isLegacyDoc(doc)
+				? numberLegacyItems(legacyAwareText(doc), itemNames)
+				: legacyAwareText(doc)
+		)
+		.filter(mayNameItems);
 	if (texts.length + fresh.length + withItems.length === 0) {
 		return EMPTY_CONTENT_CONTEXT;
 	}
@@ -101,7 +116,7 @@ export async function loadContentRenderContext(
 		lookupItems(withItems),
 		texts.length > 0 ? ensureEmoteCache() : undefined,
 	]);
-	return { items, mentions, players };
+	return { itemNames, items, mentions, players };
 }
 
 const profileHref = (steamId: string) => `/u/${steamId}`;
@@ -141,7 +156,13 @@ const legacySource = (
 ): string =>
 	linkLegacyMentions(
 		linkItems(
-			replaceGoneEmotes(normalizeLegacyMarkup(text, "rich"), hasEmoteImage),
+			replaceGoneEmotes(
+				normalizeLegacyMarkup(
+					numberLegacyItems(text, context.itemNames ?? NO_LEGACY_ITEM_NAMES),
+					"rich"
+				),
+				hasEmoteImage
+			),
 			context.items ?? NO_ITEMS,
 			authorId
 		),

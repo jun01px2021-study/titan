@@ -34,6 +34,12 @@ import {
 	NO_ITEMS,
 } from "../core/item-links";
 import { replaceGoneEmotes } from "../core/legacy-emotes";
+import {
+	type LegacyItemNames,
+	lookupLegacyItemNames,
+	NO_LEGACY_ITEM_NAMES,
+	numberLegacyItems,
+} from "../core/legacy-items";
 import { normalizeLegacyMarkup } from "../core/legacy-markup";
 import {
 	type LegacyMentions,
@@ -53,6 +59,8 @@ import { type EmoteLite, findEmotesByNames } from "./emotes";
 
 export interface RenderContext {
 	emotes: Map<string, EmoteLite>;
+	/** The items legacy text names in words (#1429). */
+	itemNames?: LegacyItemNames;
 	/** The items the texts name, drawn as cards (#1429). */
 	items?: ItemDirectory;
 	/** @mentions in legacy text, by mention text (names may hold spaces). */
@@ -147,15 +155,22 @@ export async function buildRenderContext(
 	// Legacy text links its mentions from `legacyMentions` alone.
 	const old = new Set(legacySources);
 	const current = sources.filter((s) => !old.has(s) && s.includes("@"));
+	const itemNames = await lookupLegacyItemNames(
+		legacySources.map(cleanLegacyText)
+	);
 	const [emotes, mentions, legacyMentions, items] = await Promise.all([
 		findEmotesByNames(emoteNames(joined)),
 		current.length > 0 ? lookupMentions(current) : NO_MENTIONS,
 		legacySources.length > 0
 			? resolveLegacyMentions(legacySources.map(cleanLegacyText))
 			: NO_LEGACY_MENTIONS,
-		lookupItems(sources),
+		lookupItems(
+			sources.map((s) =>
+				old.has(s) ? numberLegacyItems(cleanLegacyText(s), itemNames) : s
+			)
+		),
 	]);
-	return { emotes, items, legacyMentions, mentions };
+	return { emotes, itemNames, items, legacyMentions, mentions };
 }
 
 /** Legacy text in this renderer's dialect, its mentions linked. */
@@ -165,7 +180,13 @@ function legacyMarkup(
 	authorId: unknown
 ): string {
 	const text = replaceGoneEmotes(
-		normalizeLegacyMarkup(cleanLegacyText(md.replace(/\r/g, "")), "forum"),
+		normalizeLegacyMarkup(
+			numberLegacyItems(
+				cleanLegacyText(md.replace(/\r/g, "")),
+				ctx.itemNames ?? NO_LEGACY_ITEM_NAMES
+			),
+			"forum"
+		),
 		(name) => usableEmoteImage(ctx.emotes.get(name)?.image) !== null
 	);
 	return linkLegacyMentions(
