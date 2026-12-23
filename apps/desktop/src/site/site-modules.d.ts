@@ -9,6 +9,30 @@ declare module "@hype/site/components/flair/flair-owner" {
 	): string;
 }
 
+declare module "@hype/site/components/items/plain-tile" {
+	import type { ItemCopyView } from "@hype/contracts/item-copy";
+	import type { ComponentType } from "react";
+
+	/** ItemCardProps of packages/site/src/lib/item-slots.ts. */
+	export interface PlainTileItem extends ItemCopyView {
+		colouredName?: string;
+		count?: number;
+		fn: string;
+		href: string;
+		id: string;
+		image: string;
+		name: string;
+		quality: string;
+		type: string;
+	}
+
+	export const PlainTile: ComponentType<{
+		item: PlainTileItem;
+		picture?: boolean;
+		size: number;
+	}>;
+}
+
 declare module "@hype/site/components/name-tags/tagged-name" {
 	import type { NameTag } from "@hype/contracts/name-tags";
 	import type { ComponentType } from "react";
