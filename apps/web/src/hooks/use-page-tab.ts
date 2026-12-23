@@ -21,7 +21,7 @@ interface TabPage {
  */
 export function usePageTab<Tab extends string>(
 	pages: Readonly<Record<Tab, TabPage>>,
-	fallback: Tab,
+	fallback: NoInfer<Tab>,
 	area?: string
 ) {
 	const pathname = usePathname();

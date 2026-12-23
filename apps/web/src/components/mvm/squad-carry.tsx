@@ -54,8 +54,8 @@ export function useSendKeys(id: string) {
 
 const dropLook = (over: boolean) =>
 	cn(
-		"flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border px-3 text-sm tabular-nums",
-		over ? "border-brand bg-brand text-brand-foreground" : "bg-card"
+		"flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl px-3 text-sm tabular-nums",
+		over ? "bg-brand text-brand-foreground" : "bg-tint"
 	);
 
 /** The waves over the editing bar while a squad is held, always in reach. */

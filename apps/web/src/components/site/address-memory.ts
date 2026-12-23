@@ -36,6 +36,20 @@ export const addressList = (
 		{ linkedBy: [...linkedBy, ...POSITION_PARAMS] }
 	);
 
+/** Every choice of the list: `chosen`, and the default for the rest. */
+const withDefaults = (
+	{ defaults }: ListMemory<Texts>,
+	chosen: Partial<Texts> | null
+): Texts => {
+	const all: Texts = { ...defaults };
+	for (const [key, value] of Object.entries(chosen ?? {})) {
+		if (value !== undefined) {
+			all[key] = value;
+		}
+	}
+	return all;
+};
+
 /** The address of this page with some params changed (null drops one). */
 function hrefWith(changes: Readonly<Record<string, string | null>>) {
 	const query = new URLSearchParams(window.location.search);
@@ -69,7 +83,7 @@ export function useAddressMemory(
 	const pathname = usePathname();
 	const params = useSearchParams();
 	const link = list.fromLink(params);
-	const values: Texts = { ...list.defaults, ...link };
+	const values = withDefaults(list, link);
 	const now = JSON.stringify(values);
 	const linked = link !== null;
 	const isAway = at !== undefined && pathname !== at;
@@ -92,7 +106,7 @@ export function useAddressMemory(
 		const before = seen.current;
 		seen.current = now;
 		if (before === null) {
-			const saved = { ...list.defaults, ...list.read() };
+			const saved = withDefaults(list, list.read());
 			if (linked || list.isDefault(saved)) {
 				setState("ready");
 				return;
