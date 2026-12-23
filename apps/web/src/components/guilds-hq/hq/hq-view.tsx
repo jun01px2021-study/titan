@@ -1,14 +1,19 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 import { PageContainer } from "@/components/site/page-header";
 import { type GuildLinks, GuildsNav } from "../guilds-nav";
 import { guildVars } from "../parts";
 import { ContractRuleTiles, RuleTiles } from "../rules-drawn/rule-tiles";
 import type { GuildHq, HqActions } from "../types";
-import { ContractsSection } from "./contracts-section";
 import { HqHero } from "./hq-hero";
 import { HqPanels } from "./hq-panels";
+
+/* Only a guild with a running week draws it, so it is a chunk of its own. */
+const ContractsSection = dynamic(() =>
+	import("./contracts-section").then((m) => m.ContractsSection)
+);
 
 /**
  * The guild's own page: the banner and the week at the top, then the

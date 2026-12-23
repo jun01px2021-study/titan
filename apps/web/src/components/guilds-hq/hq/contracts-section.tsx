@@ -4,11 +4,8 @@ import { formatLeft } from "@hype/contracts/guilds-week";
 import { Button } from "@hype/ui/components/button";
 import type { GuildContract, GuildHq, HqActions, HqWeekClock } from "../types";
 import { ContractCard, METRIC_ICONS } from "./contract-card";
+import { canLead } from "./member-week";
 import { PickContractDialog } from "./pick-contract-dialog";
-
-/** May this rank pick and pin? Officers and the owner. */
-export const canLead = (rank: string | undefined): boolean =>
-	rank === "owner" || rank === "officer";
 
 /**
  * The empty third slot: the officers' choice is still open. The button is

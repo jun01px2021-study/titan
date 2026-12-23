@@ -1,20 +1,36 @@
 import { guildLevel } from "@hype/contracts/guilds-rules";
 import { weekEnd } from "@hype/contracts/guilds-week";
+import dynamic from "next/dynamic";
 import type { GuildHq, HqActions } from "../types";
 import { ActivityLog } from "./activity-log";
-import { canLead } from "./contracts-section";
 import {
 	activityBeside,
 	panelPlacement,
 	type ShownPanels,
 } from "./hq-placement";
-import { LevelCard } from "./level-card";
 import { MemberRoster } from "./member-roster";
-import { weekMembers } from "./member-week";
-import { MembersBoard } from "./members-board";
-import { OfficerTools } from "./officer-tools";
-import { RivalCard } from "./rival-card";
-import { TrophyShelf } from "./trophy-shelf";
+import { canLead, weekMembers } from "./member-week";
+
+/*
+ * Panels only some viewers get: the rival and the trophies as a member, the
+ * others once the guild's week runs. Each is a chunk of its own and still
+ * renders on the server.
+ */
+const LevelCard = dynamic(() =>
+	import("./level-card").then((m) => m.LevelCard)
+);
+const MembersBoard = dynamic(() =>
+	import("./members-board").then((m) => m.MembersBoard)
+);
+const OfficerTools = dynamic(() =>
+	import("./officer-tools").then((m) => m.OfficerTools)
+);
+const RivalCard = dynamic(() =>
+	import("./rival-card").then((m) => m.RivalCard)
+);
+const TrophyShelf = dynamic(() =>
+	import("./trophy-shelf").then((m) => m.TrophyShelf)
+);
 
 /**
  * The HQ's lower panels: the members, then the rival, the level, the
