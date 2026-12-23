@@ -60,6 +60,7 @@ export const WRITES_NEED_STEAM: readonly string[] = [
 	"POST /api/market/trades/:id/cancel",
 	"POST /api/market/trades/:id/decline",
 	"POST /api/market/trades/url/regenerate",
+	"POST /api/me/trade-ban/appeal",
 	"POST /api/player-contracts",
 	"POST /api/player-contracts/:id/cancel",
 	"DELETE /api/secret-santa/gift",

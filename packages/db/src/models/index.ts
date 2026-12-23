@@ -161,6 +161,7 @@ export * from "./tf2-item-prices";
 export * from "./tf2-trading";
 export * from "./title-grants";
 export * from "./titles";
+export * from "./trade-bans";
 export * from "./trade-posts";
 export * from "./tradebot";
 export * from "./two-step";

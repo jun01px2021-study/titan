@@ -48,6 +48,7 @@ import {
 import { UserTicketsPanel } from "./people/user-tickets-panel";
 import { RoleLevelsPanel } from "./role-levels-panel";
 import { StaffRoleDialog } from "./staff-role-dialog";
+import { TradeBanPanel } from "./trade-bans/trade-ban-panel";
 import { BalanceDialog } from "./user-actions";
 
 type Detail = AdminUserDetail;
@@ -436,6 +437,7 @@ export function UserDetail({
 				staff={hasRole(user.role, "mod")}
 				userId={id}
 			/>
+			<TradeBanPanel name={profile?.name || user.name} userId={id} />
 			<BanHistoryPanel data={data} />
 			<SessionsPanel data={data} />
 			<StaffActivityPanel data={data} />

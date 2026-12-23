@@ -8,6 +8,7 @@ import {
 	CalendarIcon,
 	CircleCheckIcon,
 	GavelIcon,
+	HandshakeIcon,
 	ImageIcon,
 	type LucideIcon,
 	MapIcon,
@@ -92,6 +93,14 @@ const QUEUES: Queue[] = [
 		waiting: (n) => (n === 1 ? "appeal to answer" : "appeals to answer"),
 	},
 	{
+		empty: "No appeals to answer",
+		href: "/admin/trade-bans" as Route,
+		icon: HandshakeIcon,
+		key: "tradeBanAppeals",
+		title: "Trade ban appeals",
+		waiting: (n) => (n === 1 ? "appeal to answer" : "appeals to answer"),
+	},
+	{
 		empty: "No votes waiting on you",
 		href: "/admin/ban-reviews",
 		icon: ScaleIcon,
@@ -111,6 +120,7 @@ const SAMPLE_QUEUES: StaffQueues = {
 	mapRequests: 4,
 	missionSubmissions: 0,
 	tickets: 12,
+	tradeBanAppeals: 0,
 };
 
 /**

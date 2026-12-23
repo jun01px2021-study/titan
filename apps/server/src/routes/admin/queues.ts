@@ -17,6 +17,7 @@ import { type AppEnv, currentUser, requireRole } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { countWaitingAppeals } from "../../services/admin/ban-appeals";
 import { countMyOpenReviews } from "../../services/admin/ban-review-views";
+import { countOpenTradeBanAppeals } from "../../services/admin/trade-ban-views";
 import { countPendingSubmissions } from "../../services/gallery/submissions-admin";
 import { countWaitingMissions } from "../../services/servers/mission-submissions/admin";
 import { bugCategories } from "../../services/support/bug-reports";
@@ -34,6 +35,7 @@ const queuesSchema = z.object({
 	mapRequests: z.number().int(),
 	missionSubmissions: z.number().int(),
 	tickets: z.number().int(),
+	tradeBanAppeals: z.number().int(),
 });
 
 /**
@@ -50,6 +52,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		mapRequests,
 		missionSubmissions,
 		tickets,
+		tradeBanAppeals,
 	] = await Promise.all([
 		countWaitingAppeals(),
 		countMyOpenReviews(viewerId),
@@ -69,6 +72,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 			},
 			status: { $in: [TICKET_STATUS.open, TICKET_STATUS.userReply] },
 		}),
+		countOpenTradeBanAppeals(),
 	]);
 	return {
 		banAppeals,
@@ -79,6 +83,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		mapRequests,
 		missionSubmissions,
 		tickets,
+		tradeBanAppeals,
 	};
 }
 

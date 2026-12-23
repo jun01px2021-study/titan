@@ -53,6 +53,7 @@ import { PLAYER_ECONOMY_NAV_ITEMS } from "@/components/admin/commerce/player-eco
 import { MISSION_SUBMISSIONS_NAV_ITEM } from "@/components/admin/mission-submissions/mission-submissions-nav";
 import { SPONSOR_LINES_NAV_ITEM } from "@/components/admin/sponsor-lines/sponsor-lines-nav";
 import { SPONSORSHIPS_NAV_ITEM } from "@/components/admin/sponsorships/sponsorships-nav";
+import { TRADE_BANS_NAV_ITEM } from "@/components/admin/trade-bans/trade-bans-nav";
 import { TRADE_CLOSES_NAV_ITEM } from "@/components/market/admin/trade-closes-nav";
 import { SETUP_NAV } from "@/components/servers/admin/configs/configs-nav";
 import { MISSION_POOLS_NAV_ITEM } from "@/components/servers/admin/mission-pools/mission-pools-nav";
@@ -120,6 +121,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				minRole: "mod",
 				title: "IP bans",
 			},
+			TRADE_BANS_NAV_ITEM,
 			{
 				description: "Who has Titan+ now, since when and until when",
 				href: "/admin/subscribers",

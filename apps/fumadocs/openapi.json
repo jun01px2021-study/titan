@@ -5722,9 +5722,10 @@
 										"helpArticles": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"mapRequests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"missionSubmissions": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"tickets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+										"tickets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"tradeBanAppeals": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
-									"required": ["banAppeals","banReviews","events","gallerySubmissions","helpArticles","mapRequests","missionSubmissions","tickets"],
+									"required": ["banAppeals","banReviews","events","gallerySubmissions","helpArticles","mapRequests","missionSubmissions","tickets","tradeBanAppeals"],
 									"additionalProperties": false
 								}
 							}
@@ -7548,6 +7549,178 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/admin/trade-bans": {
+			"get": {
+				"operationId": "get_api_admin_trade_bans",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"appeal": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"answer": {"type":["string","null"]},
+																	"decidedAt": {"type":["string","null"]},
+																	"message": {"type":"string"},
+																	"sentAt": {"type":"string"},
+																	"status": {"type":"string","enum":["open","accepted","declined"]},
+																	"decidedBy": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},
+																				"required": ["avatar","id","name","steamId"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
+																},
+																"required": ["answer","decidedAt","message","sentAt","status","decidedBy"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"createdAt": {"type":"string"},
+													"expiresAt": {"type":["string","null"]},
+													"id": {"type":"string"},
+													"reason": {"type":"string"},
+													"active": {"type":"boolean"},
+													"canDecide": {"type":"boolean"},
+													"givenBy": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},
+																"required": ["avatar","id","name","steamId"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"liftedAt": {"type":["string","null"]},
+													"liftedBy": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},
+																"required": ["avatar","id","name","steamId"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"liftReason": {"type":["string","null"]},
+													"player": {"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false}
+												},
+												"required": ["appeal","createdAt","expiresAt","id","reason","active","canDecide","givenBy","liftedAt","liftedBy","liftReason","player"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Trade bans: appeals to answer, in force or ended, newest first",
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"list","required":false,"schema":{"default":"appeals","type":"string","enum":["appeals","active","ended"]}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/trade-bans/{id}/appeal": {
+			"post": {
+				"operationId": "post_api_admin_trade_bans_id_appeal",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`TRADE_BAN_NOT_FOUND`",
+						"x-error-codes": ["TRADE_BAN_NOT_FOUND"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`NO_OPEN_APPEAL`; `TRADE_BAN_CHANGED`; `TRADE_BAN_ENDED`",
+						"x-error-codes": ["NO_OPEN_APPEAL","TRADE_BAN_CHANGED","TRADE_BAN_ENDED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Answer a trade ban appeal (accepting it lifts the ban)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"accept":{"type":"boolean"},"answer":{"type":"string","minLength":3,"maxLength":1000}},"required":["accept","answer"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/trade-bans/{id}/lift": {
+			"post": {
+				"operationId": "post_api_admin_trade_bans_id_lift",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`TRADE_BAN_NOT_FOUND`",
+						"x-error-codes": ["TRADE_BAN_NOT_FOUND"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`TRADE_BAN_CHANGED`; `TRADE_BAN_ENDED`",
+						"x-error-codes": ["TRADE_BAN_CHANGED","TRADE_BAN_ENDED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Lift a trade ban (an open appeal counts as accepted)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/admin/trade-closes": {
 			"get": {
 				"operationId": "get_api_admin_trade_closes",
@@ -8275,6 +8448,142 @@
 					"content": {
 						"application/json": {"schema":{"type":"object","properties":{"banMinutes":{"type":"integer","minimum":1,"maximum":43200},"evidence":{"type":"string","maxLength":1000},"reason":{"type":"string","minLength":3,"maxLength":300}},"required":["reason"]}}
 					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/users/{id}/trade-bans": {
+			"get": {
+				"operationId": "get_api_admin_users_id_trade_bans",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"canGive": {"type":"boolean"},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"appeal": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"answer": {"type":["string","null"]},
+																	"decidedAt": {"type":["string","null"]},
+																	"message": {"type":"string"},
+																	"sentAt": {"type":"string"},
+																	"status": {"type":"string","enum":["open","accepted","declined"]},
+																	"decidedBy": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},
+																				"required": ["avatar","id","name","steamId"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
+																},
+																"required": ["answer","decidedAt","message","sentAt","status","decidedBy"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"createdAt": {"type":"string"},
+													"expiresAt": {"type":["string","null"]},
+													"id": {"type":"string"},
+													"reason": {"type":"string"},
+													"active": {"type":"boolean"},
+													"canDecide": {"type":"boolean"},
+													"givenBy": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},
+																"required": ["avatar","id","name","steamId"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"liftedAt": {"type":["string","null"]},
+													"liftedBy": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},
+																"required": ["avatar","id","name","steamId"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"liftReason": {"type":["string","null"]}
+												},
+												"required": ["appeal","createdAt","expiresAt","id","reason","active","canDecide","givenBy","liftedAt","liftedBy","liftReason"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["canGive","items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "A player's trade bans, newest first",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_admin_users_id_trade_bans",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"ok":{"type":"boolean","const":true}},"required":["id","ok"],"additionalProperties":false}}},"description":"Success"},
+					"400": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`CANNOT_MODIFY_SELF`; `NO_STEAM_ID`",
+						"x-error-codes": ["CANNOT_MODIFY_SELF","NO_STEAM_ID"]
+					},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`ALREADY_TRADE_BANNED`",
+						"x-error-codes": ["ALREADY_TRADE_BANNED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Give a player a trade ban (they can still play)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {
+					"content": {"application/json":{"schema":{"type":"object","properties":{"days":{"anyOf":[{"type":"integer","minimum":1,"maximum":3650},{"type":"null"}]},"reason":{"type":"string","minLength":3,"maxLength":300}},"required":["days","reason"]}}},
 					"required": true
 				},
 				"security": [{"session":[]}],
@@ -51163,6 +51472,97 @@
 				"tags": ["me"],
 				"summary": "Your strikes",
 				"description": "Every strike on the account, newest first, with the count that is active and the number that makes a permanent ban.",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/me/trade-ban": {
+			"get": {
+				"operationId": "get_api_me_trade_ban",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ban": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"appeal": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"answer":{"type":["string","null"]},"decidedAt":{"type":["string","null"]},"message":{"type":"string"},"sentAt":{"type":"string"},"status":{"type":"string","enum":["open","accepted","declined"]}},
+																	"required": ["answer","decidedAt","message","sentAt","status"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"createdAt": {"type":"string"},
+														"expiresAt": {"type":["string","null"]},
+														"id": {"type":"string"},
+														"reason": {"type":"string"}
+													},
+													"required": ["appeal","createdAt","expiresAt","id","reason"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"canAppeal": {"type":"boolean"}
+									},
+									"required": ["ban","canAppeal"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": ["VALIDATION_ERROR"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["me"],
+				"summary": "Your trade ban",
+				"description": "The trade ban in force on the account with its reason, end date and appeal, or null.",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/me/trade-ban/appeal": {
+			"post": {
+				"operationId": "post_api_me_trade_ban_appeal",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`NO_TRADE_BAN`",
+						"x-error-codes": ["NO_TRADE_BAN"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`APPEAL_SENT`",
+						"x-error-codes": ["APPEAL_SENT"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["me"],
+				"summary": "Appeal your trade ban (once per ban)",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"message":{"type":"string","minLength":20,"maxLength":2000}},"required":["message"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

@@ -45,10 +45,13 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"PATCH /api/admin/users/:id/creator",
 	"POST /api/admin/strikes/:id/confirm",
 	"POST /api/admin/strikes/:id/remove",
+	"POST /api/admin/trade-bans/:id/appeal",
+	"POST /api/admin/trade-bans/:id/lift",
 	"POST /api/admin/users/:id/ban",
 	"POST /api/admin/users/:id/revoke-sessions",
 	"POST /api/admin/users/:id/season-excluded",
 	"POST /api/admin/users/:id/strikes",
+	"POST /api/admin/users/:id/trade-bans",
 	"POST /api/admin/users/:id/unban",
 	"POST /api/birthday-gifts/admin/gifts/:id/return",
 	// Recounting and checking: changes no balance.

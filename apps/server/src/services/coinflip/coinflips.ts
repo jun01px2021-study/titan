@@ -17,7 +17,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { formatCredits } from "@hype/db/lib/wallet";
 
-import { assertNotBanned } from "../core/bans";
+import { assertMayTrade, assertNotTradeBanned } from "../core/trade-bans";
 import type { Pot } from "../social/held-items";
 import { shareCoinflipWin } from "../social/moment-events";
 import { CoinflipError } from "./errors";
@@ -99,6 +99,7 @@ export async function createCoinflip(
 	const ids = validateItemIds(itemIds);
 	const userId = new mongoose.Types.ObjectId(String(actor.userId));
 	return await withTransaction(async (session) => {
+		await assertNotTradeBanned({ userId }, [], new Date(), session);
 		const _id = new mongoose.Types.ObjectId();
 		const items = await holdStakeItems(
 			userId,
@@ -299,8 +300,8 @@ export async function joinCoinflip(
 			throw new CoinflipError("OWN", "You cannot join your own coinflip.", 403);
 		}
 		// The stake of a banned host stays where it is: nobody joins after
-		// the ban (../core/bans.ts).
-		await assertNotBanned(
+		// the ban (../core/bans.ts, ../core/trade-bans.ts).
+		await assertMayTrade(
 			{ steamId: actor.steamId, userId },
 			[{ steamId: cf.hostSteamId, userId: cf.hostId }],
 			new Date(),

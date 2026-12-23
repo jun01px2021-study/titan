@@ -243,6 +243,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/me/news",
 	"GET /api/me/rebirth",
 	"GET /api/me/strikes",
+	"GET /api/me/trade-ban",
 	"GET /api/medals/players/:steamId",
 	"GET /api/medals/progress",
 	"GET /api/media/uploads/status",

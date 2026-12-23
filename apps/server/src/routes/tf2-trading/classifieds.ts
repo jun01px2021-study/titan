@@ -52,7 +52,7 @@ import {
 	presentAll,
 	presentOne,
 } from "../../services/tf2/trading/posts/present";
-import { assertNotBanned } from "../chat/context";
+import { assertMayPost } from "./may-post";
 import { addPostRoutes } from "./post-routes";
 import {
 	classifiedCreateLimit,
@@ -134,7 +134,7 @@ const routes = new Hono<AppEnv>()
 		idempotent(),
 		validate("json", classifiedInputSchema),
 		async (c) => {
-			assertNotBanned(c);
+			await assertMayPost(c);
 			// SECURITY PASS: the owner and their Steam id come from the session
 			const owner = steamActorOf(c);
 			const order = await createClassified(
@@ -185,7 +185,7 @@ const routes = new Hono<AppEnv>()
 		validate("param", idParam),
 		validate("json", classifiedUpdateSchema),
 		async (c) => {
-			assertNotBanned(c);
+			await assertMayPost(c);
 			const owner = steamActorOf(c);
 			const order = await loadOwnPost<Tf2ClassifiedDoc>(
 				"classified",

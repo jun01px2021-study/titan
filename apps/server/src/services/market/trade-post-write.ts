@@ -18,6 +18,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { assertNotTradeBanned } from "../core/trade-bans";
 import {
 	type Actor,
 	type Id,
@@ -216,6 +217,7 @@ export async function bumpPost(
 	postId: Id,
 	now = new Date()
 ): Promise<TradePost> {
+	await assertNotTradeBanned({ userId: actor.userId }, [], now);
 	const filter = { _id: toObjectId(postId), userId: toObjectId(actor.userId) };
 	const post = await TradePostModel.findOneAndUpdate(
 		{

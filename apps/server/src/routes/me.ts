@@ -11,6 +11,7 @@ import { newsRoutes } from "./me/news";
 import { profileSectionsRoutes } from "./me/profile-sections";
 import { rebirthRoutes } from "./me/rebirth";
 import { ownStrikeRoutes } from "./me/strikes";
+import { ownTradeBanRoutes } from "./me/trade-ban";
 
 export const meRoutes = new Hono<AppEnv>()
 	.route("/featured-badges", featuredBadgesRoutes)
@@ -20,4 +21,5 @@ export const meRoutes = new Hono<AppEnv>()
 	.route("/news", newsRoutes)
 	.route("/profile-sections", profileSectionsRoutes)
 	.route("/rebirth", rebirthRoutes)
-	.route("/strikes", ownStrikeRoutes);
+	.route("/strikes", ownStrikeRoutes)
+	.route("/trade-ban", ownTradeBanRoutes);

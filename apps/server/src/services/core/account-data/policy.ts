@@ -81,6 +81,7 @@ export const KEEP_COLLECTIONS = new Set<string>([
 	"ban_appeal_messages",
 	"secret_santa_bans",
 	"gallery_submit_bans",
+	"trade_bans",
 	// Append-only item histories; their hooks refuse deletes.
 	"item_changes",
 	"item_history",

@@ -37,7 +37,7 @@ import {
 	presentAll,
 	presentOne,
 } from "../../services/tf2/trading/posts/present";
-import { assertNotBanned } from "../chat/context";
+import { assertMayPost } from "./may-post";
 import { addPostRoutes } from "./post-routes";
 import {
 	idParam,
@@ -93,7 +93,7 @@ const routes = new Hono<AppEnv>()
 		idempotent(),
 		validate("json", listingInputSchema),
 		async (c) => {
-			assertNotBanned(c);
+			await assertMayPost(c);
 			// SECURITY PASS: the owner and their Steam id come from the session
 			const owner = steamActorOf(c);
 			const listing = await createListing(
@@ -117,7 +117,7 @@ const routes = new Hono<AppEnv>()
 		validate("param", idParam),
 		validate("json", listingUpdateSchema),
 		async (c) => {
-			assertNotBanned(c);
+			await assertMayPost(c);
 			const owner = steamActorOf(c);
 			const listing = await loadOwnPost<Tf2ListingDoc>(
 				"listing",

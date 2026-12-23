@@ -15,6 +15,7 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 import { formatCredits } from "@hype/db/lib/wallet";
+import { assertNotTradeBanned } from "../core/trade-bans";
 import { shareJackpotWin } from "../social/moment-events";
 import type { Actor } from "./coinflips";
 import { CoinflipError } from "./errors";
@@ -390,6 +391,7 @@ export async function depositToJackpot(
 	}
 	const userId = new mongoose.Types.ObjectId(String(actor.userId));
 	return await withTransaction(async (session) => {
+		await assertNotTradeBanned({ userId }, [], new Date(), session);
 		const jp = await JackpotModel.findOne({ round })
 			.select("_id ended participants")
 			.session(session)

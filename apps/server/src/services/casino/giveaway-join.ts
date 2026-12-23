@@ -3,7 +3,7 @@
 import { GiveawayEntryModel, GiveawayModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import { assertNotBanned } from "../core/bans";
+import { assertMayTrade } from "../core/trade-bans";
 import { CasinoError, isDuplicateKey } from "./errors";
 import { invalidateGiveawayList, resolveGiveaway } from "./giveaway";
 
@@ -32,8 +32,8 @@ export function joinGiveaway(
 			throw new CasinoError(403, "OWN", "You cannot join your own giveaway.");
 		}
 		// The prize of a banned host stays where it is: nobody enters after
-		// the ban (../core/bans.ts).
-		await assertNotBanned(
+		// the ban (../core/bans.ts, ../core/trade-bans.ts).
+		await assertMayTrade(
 			{ steamId: user.steamId, userId: user.id },
 			[{ steamId: g.hostSteamId, userId: g.hostId }],
 			new Date(),

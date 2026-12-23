@@ -21,6 +21,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
 import { renderContentMarkdown } from "../core/format";
+import { assertNotTradeBanned } from "../core/trade-bans";
 import { cached, clearCache } from "../stats/cache";
 import {
 	ACTIVITY_TYPES,
@@ -94,6 +95,7 @@ export async function createGiveaway(
 		);
 	}
 	return await withTransaction(async (session) => {
+		await assertNotTradeBanned({ userId: user.id }, [], new Date(), session);
 		const number = await nextRoundNumber("seq:giveaway", session);
 		const serverSeed = generateServerSeed();
 		const now = new Date();

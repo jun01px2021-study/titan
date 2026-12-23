@@ -6,12 +6,13 @@
 // A path names who takes part; this file holds the rules, so no path keeps a
 // list of its own:
 //   - nobody moves anything while either side has an active ban
-//     (../core/bans.ts).
+//     (../core/bans.ts) or a trade ban (../core/trade-bans.ts).
 import { type DomainError, isDomainError } from "@hype/contracts/errors";
 import type { Effect } from "effect";
 
 import { tryFromPromise } from "../../lib/effect/promise";
-import { assertNotBanned, type BanParty, bannedAmong } from "../core/bans";
+import { type BanParty, bannedAmong } from "../core/bans";
+import { assertMayTrade, tradeBannedAmong } from "../core/trade-bans";
 
 import type { Session } from "./common";
 
@@ -34,13 +35,14 @@ export interface TransferCheck {
 
 /**
  * Refuse the move unless every rule allows it. Throws a `DomainError` the
- * global `onError` renders: `403 BANNED`, `409 PARTNER_BANNED`.
+ * global `onError` renders: `403 BANNED`, `403 TRADE_BANNED`,
+ * `409 PARTNER_BANNED`.
  */
 export async function assertTransferAllowed(
 	check: TransferCheck
 ): Promise<void> {
 	const now = check.now ?? new Date();
-	await assertNotBanned(
+	await assertMayTrade(
 		check.actor,
 		[...(check.givers ?? []), ...(check.receivers ?? [])],
 		now,
@@ -54,11 +56,16 @@ export async function assertTransferAllowed(
  * counterparty (a sale into the best buy order) and has to pass over the
  * accounts nothing may reach: read in the same transaction, same clock.
  */
-export const transferBlocked = (
+export async function transferBlocked(
 	parties: BanParty[],
 	now: Date,
 	session?: Session | null
-): Promise<boolean[]> => bannedAmong(parties, now, session);
+): Promise<boolean[]> {
+	// One after the other: a transaction takes one read at a time.
+	const banned = await bannedAmong(parties, now, session);
+	const tradeBanned = await tradeBannedAmong(parties, now, session);
+	return parties.map((_, i) => Boolean(banned[i] || tradeBanned[i]));
+}
 
 /** `assertTransferAllowed` for Effect code: a refusal is a typed failure. */
 export const transferAllowedEffect = (

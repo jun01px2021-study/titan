@@ -27,6 +27,7 @@ import {
 import { tradingDeps } from "../../services/tf2/trading/live-deps";
 import { reportComment } from "../../services/tf2/trading/moderation/report-service";
 import { assertNotBanned } from "../chat/context";
+import { assertMayPost } from "./may-post";
 import { actorOf, idParam, reportLimit, writeLimit } from "./shared";
 
 export const commentRoutes = new Hono<AppEnv>()
@@ -47,7 +48,7 @@ export const commentRoutes = new Hono<AppEnv>()
 		validate("param", idParam),
 		validate("json", commentInputSchema),
 		async (c) => {
-			assertNotBanned(c);
+			await assertMayPost(c);
 			return c.json(
 				await editComment(
 					c.req.valid("param").id,

@@ -49,6 +49,12 @@ export function NeedsYou({
 			n: banAppeals,
 		},
 		{
+			href: "/admin/trade-bans" as Route,
+			key: "trade-ban-appeals",
+			label: "Trade ban appeals",
+			n: queue(data?.tradeBanAppeals),
+		},
+		{
 			href: "/admin/support/tickets",
 			key: "tickets",
 			label: "Tickets",

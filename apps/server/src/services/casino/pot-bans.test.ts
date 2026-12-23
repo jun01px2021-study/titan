@@ -1,11 +1,17 @@
 // Bans and the item games two players meet in: nobody enters the giveaway or
 // joins the coinflip of a banned host, so the host's items stay where they
-// are. (Local replica set, the shared server test database.)
+// are. A trade ban (#1695) closes the same games. (Local replica set, the shared server test database.)
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { BanModel, CoinflipModel, GiveawayModel } from "@hype/db";
+import {
+	BanModel,
+	CoinflipModel,
+	GiveawayModel,
+	TradeBanModel,
+} from "@hype/db";
 
 import { createCoinflip, joinCoinflip } from "../coinflip/coinflips";
+import { depositToJackpot } from "../coinflip/jackpot";
 import { clearInventory, makeStakeItems } from "../coinflip/stake-test-helpers";
 import { createGiveaway } from "./giveaway";
 import { joinGiveaway } from "./giveaway-join";
@@ -22,6 +28,7 @@ beforeEach(async () => {
 	await clearCollections();
 	await clearInventory();
 	await BanModel.deleteMany({});
+	await TradeBanModel.deleteMany({});
 });
 
 const banRow = (who: TestUser, until?: Date) =>
@@ -71,5 +78,67 @@ describe("a banned host", () => {
 		).toBe("BANNED");
 		const cf = await CoinflipModel.findOne({ number: created.number }).lean();
 		expect(cf?.participantId ?? null).toBeNull();
+	});
+});
+
+describe("a trade ban", () => {
+	const tradeBan = (who: TestUser) =>
+		TradeBanModel.create({
+			createdAt: new Date(),
+			expiresAt: null,
+			issuedById: who.userId,
+			reason: "Scamming",
+			steamId: who.steamId,
+			userId: who.userId,
+		});
+
+	test("closes the host's giveaway and coinflip, and lifting it opens them", async () => {
+		const host = await makeUser();
+		const other = await makeUser();
+		const g = await createGiveaway(host, {
+			durationSec: 3600,
+			itemIds: await makeStakeItems(host, [1000]),
+			maxEntries: 0,
+			message: "hello",
+			title: "Free stuff",
+		});
+		const [stake] = await makeStakeItems(host, [1000]);
+		const flip = await createCoinflip(host, 1, [stake as string]);
+		const [mine] = await makeStakeItems(other, [1000]);
+		const row = await tradeBan(host);
+		expect(await codeOf(joinGiveaway(other, g.id))).toBe("PARTNER_BANNED");
+		expect(
+			await codeOf(joinCoinflip(other, flip.number, [mine as string]))
+		).toBe("PARTNER_BANNED");
+		await TradeBanModel.updateOne(
+			{ _id: row._id },
+			{ $set: { liftedAt: new Date() } }
+		);
+		expect(await codeOf(joinGiveaway(other, g.id))).toBe("OK");
+	});
+
+	test("the player opens and joins no game for items", async () => {
+		const host = await makeUser();
+		const player = await makeUser();
+		const [stake] = await makeStakeItems(host, [1000]);
+		const flip = await createCoinflip(host, 1, [stake as string]);
+		const mine = await makeStakeItems(player, [1000]);
+		await tradeBan(player);
+		for (const attempt of [
+			() => joinCoinflip(player, flip.number, mine),
+			() => createCoinflip(player, 1, mine),
+			() =>
+				createGiveaway(player, {
+					durationSec: 3600,
+					itemIds: mine,
+					maxEntries: 0,
+					message: "hello",
+					title: "Free stuff",
+				}),
+			() => depositToJackpot(player, 1, mine),
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one refusal at a time
+			expect(await codeOf(attempt())).toBe("TRADE_BANNED");
+		}
 	});
 });

@@ -23,6 +23,8 @@ export interface StaffQueues {
 	missionSubmissions: number;
 	/** Support tickets that are new or have a player reply staff has not answered. */
 	tickets: number;
+	/** Appeals of trade bans that are still in force. */
+	tradeBanAppeals: number;
 }
 
 export type StaffQueueKey = keyof StaffQueues;

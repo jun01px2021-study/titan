@@ -64,6 +64,7 @@ import {
 	presentOne,
 } from "../../services/tf2/trading/posts/present";
 import { assertNotBanned } from "../chat/context";
+import { assertMayPost } from "./may-post";
 import {
 	actorOf,
 	bookmarkLimit,
@@ -179,7 +180,7 @@ export function addPostRoutes<T extends Tf2PostDoc, R>(
 		idempotent(),
 		validate("param", idParam),
 		async (c) => {
-			assertNotBanned(c);
+			await assertMayPost(c);
 			const actor = actorOf(c);
 			const deps = tradingDeps();
 			const post = await loadOwnPost<T>(kind, c.req.valid("param").id, actor);
@@ -278,7 +279,7 @@ export function addPostRoutes<T extends Tf2PostDoc, R>(
 		validate("param", idParam),
 		validate("json", commentInputSchema),
 		async (c) => {
-			assertNotBanned(c);
+			await assertMayPost(c);
 			const comment = await addComment(
 				kind,
 				c.req.valid("param").id,

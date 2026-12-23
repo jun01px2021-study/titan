@@ -150,6 +150,7 @@ describe("waiting counts", () => {
 			mapRequests: 4,
 			missionSubmissions: 0,
 			tickets: 5,
+			tradeBanAppeals: 0,
 		};
 		const support = tabs.filter((g) => g.title === "Support");
 		expect(waitingIn(support, queues)).toBe(8);
