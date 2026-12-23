@@ -864,6 +864,11 @@ void InitiateBossPackVote(int initiator)
 	{
 		g_BossPackVoteCompleted = false;
 	}
+	// The server console is client 0; NativeVotes stops on it before anyone sees the vote (#43).
+	if (initiator < 1)
+	{
+		initiator = NATIVEVOTES_SERVER_INDEX;
+	}
 	if (g_BossPackVoteStarted || g_BossPackVoteCompleted || NativeVotes_IsVoteInProgress())
 	{
 
