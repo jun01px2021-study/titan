@@ -3,15 +3,18 @@
 // The settings of a tank (#919, #1303, #1618): health, speed and paint first,
 // its path, its name and every other tank setting behind Advanced.
 
+import { spotsOf } from "@/lib/mvm/map-spots";
 import { newTank, type Tank } from "@/lib/mvm/mission";
 
 import { Advanced } from "./advanced";
 import {
 	ChoiceField,
 	type ChoiceOption,
+	Hint,
 	ROBOT_GRID,
 	TextField,
 } from "./fields";
+import { useMissionScene } from "./mission-scene";
 import { NumberField } from "./number-field";
 import { FieldLabel } from "./options/field-label";
 import { KeyFields } from "./options/key-fields";
@@ -48,9 +51,12 @@ const skinOptions = (skin: string): readonly ChoiceOption<string>[] =>
 const NEW = newTank();
 
 /** How many settings behind Advanced are not as a new tank has them. */
-const advancedCount = ({ extra, name, startNode }: Tank): number =>
+const advancedCount = (
+	{ extra, name, startNode }: Tank,
+	usual: string
+): number =>
 	(name && name !== NEW.name ? 1 : 0) +
-	(startNode && startNode !== NEW.startNode ? 1 : 0) +
+	(startNode && startNode !== usual ? 1 : 0) +
 	extra.length;
 
 export function TankFields({
@@ -60,9 +66,16 @@ export function TankFields({
 	onChange: (tank: Tank) => void;
 	tank: Tank;
 }) {
+	const { tanks } = spotsOf(useMissionScene().mission.map);
 	const set = (patch: Partial<Tank>) => onChange({ ...tank, ...patch });
 	return (
 		<div className="@container grid min-w-0 gap-6">
+			{tanks.length === 0 ? (
+				<Hint>
+					This map has no path for tanks, so this one has nowhere to go. Pick
+					another map or a robot.
+				</Hint>
+			) : null}
 			<div className={ROBOT_GRID}>
 				<NumberField
 					group="health"
@@ -91,13 +104,17 @@ export function TankFields({
 				options={skinOptions(tank.skin)}
 				value={tank.skin || DEFAULT}
 			/>
-			<Advanced count={advancedCount(tank)} kind="tank">
+			<Advanced
+				count={advancedCount(tank, tanks[0] ?? NEW.startNode)}
+				kind="tank"
+			>
 				<div className={ROBOT_GRID}>
 					<NameField
 						group="spawn"
 						hint="The point of the map's tank path it starts on."
 						kind="path"
 						label="Starting path point"
+						names={tanks}
 						onChange={(startNode) => set({ startNode })}
 						value={tank.startNode}
 					/>

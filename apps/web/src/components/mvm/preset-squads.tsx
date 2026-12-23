@@ -19,7 +19,7 @@ import { CopyPlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import type { KvNode } from "@/lib/mvm/keyvalues";
-import { placeSpawn } from "@/lib/mvm/map-spots";
+import { moveSpawn } from "@/lib/mvm/map-spots";
 import {
 	BOT_CLASSES,
 	type BotClass,
@@ -45,7 +45,8 @@ import { PresetTile, Section } from "./preset-tile";
 import { RobotIcon } from "./robot-face";
 import { TOUCH_ICON, TOUCH_ROW } from "./touch";
 
-type Pick = (source: PieceSource, spawn: WaveSpawn) => void;
+/** A robot file and the ready-made parts are for no map in particular. */
+type Pick = (source: PieceSource & { map?: string }, spawn: WaveSpawn) => void;
 
 /** Narrows the robots to one class, or none for all of them. */
 function ClassFilter({
@@ -185,7 +186,9 @@ function MissionPieces({ onPick, source }: { onPick: Pick; source: Mission }) {
 						faces={[face]}
 						key={key}
 						label={face.label}
-						onPick={() => onPick(source, squadOf(robot))}
+						onPick={() =>
+							onPick({ ...source, map: "" }, squadOf(robot, source.templates))
+						}
 					/>
 				))}
 			</Section>
@@ -216,7 +219,7 @@ export function AddPresetSquad({
 		const { id, mission } = addSquad(
 			target.mission,
 			source,
-			placeSpawn(spawn, map),
+			moveSpawn(spawn, source.map ?? "", map),
 			waveId
 		);
 		setOpen(false);

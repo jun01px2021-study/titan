@@ -16,6 +16,7 @@ import { readSpawner } from "../pop-import";
 import { templateBot } from "../robot-picks";
 import { faceOf, type RobotFace, robotLabel } from "../robots";
 import { membersOf, type Single } from "../squad";
+import { numbersFor } from "../squad-numbers";
 import type { RobotFile } from "./catalog";
 
 /** What a piece can need from the mission it is taken out of. */
@@ -131,18 +132,19 @@ export function addSquad(
 	return { id: copy.id, mission: { ...ready, waves } };
 }
 
-/** A squad of the picked robot; a tank comes alone and on its own path. */
-export const squadOf = (spawner: Single): WaveSpawn =>
-	spawner.kind === "tank"
-		? {
-				...newWaveSpawn(),
-				maxActive: "1",
-				spawnCount: "1",
-				spawner,
-				totalCount: "1",
-				where: [],
-			}
-		: { ...newWaveSpawn(), spawner };
+/** A squad of the picked robot; a giant comes alone, a tank on its own path. */
+export function squadOf(
+	spawner: Single,
+	templates: readonly KvNode[] = []
+): WaveSpawn {
+	const spawn = newWaveSpawn();
+	return {
+		...spawn,
+		...numbersFor(spawner, templates),
+		spawner,
+		where: spawner.kind === "tank" ? [] : spawn.where,
+	};
+}
 
 export interface PresetRobot {
 	face: RobotFace;

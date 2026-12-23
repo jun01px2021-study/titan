@@ -11,6 +11,13 @@ import {
 	withSettings,
 } from "@/lib/mvm/other-spawns";
 import { facesOf } from "@/lib/mvm/squad";
+import { withSpawner } from "@/lib/mvm/squad-numbers";
+import {
+	pickedWait,
+	type WaitKey,
+	waitFor,
+	waitPicks,
+} from "@/lib/mvm/squad-waits";
 
 import { Advanced } from "./advanced";
 import { CheckedField, CheckPlaceProvider } from "./check-notes";
@@ -83,58 +90,53 @@ type SetSquad = (patch: Partial<WaveSpawn>) => void;
 
 /** Which other squad has to come or die before this one starts. */
 function WaitFields({
-	set,
+	onWaveChange,
 	spawn,
 	wave,
 }: {
-	set: SetSquad;
+	onWaveChange: (wave: Wave) => void;
 	spawn: WaveSpawn;
 	wave: Wave;
 }) {
-	const others = wave.spawns
-		.filter((other) => other.id !== spawn.id)
-		.map((other) => other.name.trim());
 	const { templates } = useMissionScene();
-	const names = [
-		...new Set([...others, spawn.waitForAllSpawned, spawn.waitForAllDead]),
-	].filter((name) => name.trim());
-	if (names.length === 0) {
+	const picks = waitPicks(wave, spawn, templates);
+	if (picks.length === 0) {
 		return (
-			<Hint>
-				Give another squad of this wave a name, and this one can wait for it.
-			</Hint>
+			<Hint>Add another squad to this wave, and this one can wait for it.</Hint>
 		);
 	}
 	const options: readonly ChoiceOption<string>[] = [
 		{ group: "auto", label: "Nobody", value: NOBODY },
-		...names.map((name) => {
-			const other = wave.spawns.find((entry) => entry.name.trim() === name);
-			const [face] = other ? facesOf(other.spawner, templates) : [];
+		...picks.map(({ label, squad, value }) => {
+			const [face] = squad ? facesOf(squad.spawner, templates) : [];
 			return {
 				group: "other",
 				icon: face ? <RobotIcon face={face} size="sm" /> : undefined,
-				label: name,
-				tip: other ? undefined : "No squad of this wave has this name.",
-				value: name,
+				label,
+				tip: squad ? undefined : "No squad of this wave has this name.",
+				value,
 			};
 		}),
 	];
-	const written = (value: string) => (value === NOBODY ? "" : value);
+	const pick = (on: WaitKey) => (value: string) =>
+		onWaveChange(
+			waitFor(wave, spawn.id, on, value === NOBODY ? null : value, templates)
+		);
 	return (
 		<>
 			<ChoiceField
 				group="timer"
 				label="Starts once all have come"
-				onChange={(value) => set({ waitForAllSpawned: written(value) })}
+				onChange={pick("waitForAllSpawned")}
 				options={options}
-				value={spawn.waitForAllSpawned || NOBODY}
+				value={pickedWait(picks, spawn.waitForAllSpawned) ?? NOBODY}
 			/>
 			<ChoiceField
 				group="death"
 				label="Starts once all are dead"
-				onChange={(value) => set({ waitForAllDead: written(value) })}
+				onChange={pick("waitForAllDead")}
 				options={options}
-				value={spawn.waitForAllDead || NOBODY}
+				value={pickedWait(picks, spawn.waitForAllDead) ?? NOBODY}
 			/>
 		</>
 	);
@@ -142,13 +144,16 @@ function WaitFields({
 
 export function SquadFields({
 	onChange,
+	onWaveChange,
 	spawn,
 	wave,
 }: {
 	onChange: (spawn: WaveSpawn) => void;
+	onWaveChange: (wave: Wave) => void;
 	spawn: WaveSpawn;
 	wave: Wave;
 }) {
+	const { mission } = useMissionScene();
 	const set: SetSquad = (patch) => onChange({ ...spawn, ...patch });
 	return (
 		<CheckPlaceProvider value={{ spawnId: spawn.id, waveId: wave.id }}>
@@ -158,7 +163,9 @@ export function SquadFields({
 						allowTank
 						block="waveSpawn"
 						extra={spawn.extra}
-						onChange={set}
+						onChange={({ extra = spawn.extra, spawner = spawn.spawner }) =>
+							onChange(withSpawner({ ...spawn, extra }, spawner, mission))
+						}
 						spawner={spawn.spawner}
 					/>
 				</CheckedField>
@@ -252,12 +259,12 @@ export function SquadFields({
 					<div className={FIELD_GRID}>
 						<TextField
 							group="name"
-							hint="Other squads can wait for a squad with a name."
+							hint="Other squads wait for it by this name. It gets one by itself once you pick it there."
 							label="Name"
 							onChange={(name) => set({ name })}
 							value={spawn.name}
 						/>
-						<WaitFields set={set} spawn={spawn} wave={wave} />
+						<WaitFields onWaveChange={onWaveChange} spawn={spawn} wave={wave} />
 					</div>
 					<section className="grid gap-2">
 						<FieldLabel

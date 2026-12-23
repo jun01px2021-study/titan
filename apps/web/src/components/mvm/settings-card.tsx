@@ -13,6 +13,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 
 import { MapPicture } from "@/components/servers/map-picture";
+import { moveMission } from "@/lib/mvm/map-spots";
 import { type Mission, STOCK_BASES, STOCK_MVM_MAPS } from "@/lib/mvm/mission";
 
 import { CheckedField } from "./check-notes";
@@ -172,7 +173,10 @@ export function SettingsCard({
 					value={mission.name}
 				/>
 				<CheckedField field="map">
-					<MapField map={mission.map} onChange={(map) => set({ map })} />
+					<MapField
+						map={mission.map}
+						onChange={(map) => onChange(moveMission(mission, map))}
+					/>
 				</CheckedField>
 				<div className="grid gap-4 sm:grid-cols-2">
 					<NumberField

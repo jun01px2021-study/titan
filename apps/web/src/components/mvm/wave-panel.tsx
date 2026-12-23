@@ -13,6 +13,7 @@ import {
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
+import { placeSpawn } from "@/lib/mvm/map-spots";
 import { type Wave, type WaveSpawn, withNewIds } from "@/lib/mvm/mission";
 import { summarizeWave } from "@/lib/mvm/mission-checks";
 import { squadOf } from "@/lib/mvm/presets/pieces";
@@ -64,7 +65,7 @@ export function WavePanel({
 	onRemove: () => void;
 	wave: Wave;
 }) {
-	const { checks } = useMissionScene();
+	const { checks, mission } = useMissionScene();
 	const carry = useSquadCarryTools();
 	const selected = useSelected();
 	const [openId, setOpenId] = useState<string | null>(null);
@@ -139,6 +140,7 @@ export function WavePanel({
 										wave.spawns.filter((other) => other.id !== spawn.id)
 									)
 								}
+								onWaveChange={onChange}
 								open={openId === spawn.id}
 								spawn={spawn}
 								wave={wave}
@@ -210,7 +212,10 @@ export function WavePanel({
 			<RobotGridDialog
 				onOpenChange={onAdding}
 				onPick={(robot) => {
-					const squad = squadOf(robot);
+					const squad = placeSpawn(
+						squadOf(robot, mission.templates),
+						mission.map
+					);
 					setSpawns([...wave.spawns, squad]);
 					setOpenId(squad.id);
 				}}

@@ -16,7 +16,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import { placeWave } from "@/lib/mvm/map-spots";
+import { moveWave } from "@/lib/mvm/map-spots";
 import type { Mission, Wave } from "@/lib/mvm/mission";
 import { summarizeWave } from "@/lib/mvm/mission-checks";
 import { addWave, type PieceSource } from "@/lib/mvm/presets/pieces";
@@ -79,11 +79,11 @@ export function AddWave({
 		return null;
 	}
 	const { map } = target.mission;
-	const add = (source: PieceSource, wave: Wave) => {
+	const add = (source: PieceSource & { map?: string }, wave: Wave) => {
 		const { id, mission } = addWave(
 			target.mission,
 			source,
-			placeWave(wave, map)
+			moveWave(wave, source.map ?? "", map)
 		);
 		setOpen(false);
 		target.onChange(mission);

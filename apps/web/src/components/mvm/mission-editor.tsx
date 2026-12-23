@@ -8,6 +8,7 @@ import { withFix } from "@hype/contracts/mvm/check-fix";
 import { useMemo, useState } from "react";
 import { moveSpawns } from "@/lib/mvm/arrange";
 import { waveAfterStep } from "@/lib/mvm/history";
+import { placeWave } from "@/lib/mvm/map-spots";
 import {
 	type Mission,
 	newWave,
@@ -119,7 +120,7 @@ export function MissionEditor({
 		setSaid(`Moved to wave ${at + step + 1}.`);
 	};
 	const addWave = () => {
-		const next = newWave();
+		const next = placeWave(newWave(), mission.map);
 		add(next, waves.length - 1);
 		reveal({ id: next.id, kind: "wave" });
 	};

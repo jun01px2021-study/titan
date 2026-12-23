@@ -18,11 +18,11 @@ import { ChevronDownIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 
 import type { Wave, WaveSpawn } from "@/lib/mvm/mission";
-import { spawnLabel } from "@/lib/mvm/mission-checks";
-import { isOtherSpawn, otherInfo } from "@/lib/mvm/other-spawns";
+import { isOtherSpawn } from "@/lib/mvm/other-spawns";
 import { squadTraits } from "@/lib/mvm/robot-traits";
 import { CLASS_IDS, classOf } from "@/lib/mvm/robots";
-import { facesOf, groupLabel } from "@/lib/mvm/squad";
+import { facesOf } from "@/lib/mvm/squad";
+import { squadTitle } from "@/lib/mvm/squad-waits";
 
 import { CheckNotes, looseChecks } from "./check-notes";
 import { ItemPicture } from "./item-picture";
@@ -67,19 +67,7 @@ function SquadIcons({ spawn }: { spawn: WaveSpawn }) {
 /** What the squad is called: its own name, else its robots. */
 export function useSquadTitle(wave: Wave, spawn: WaveSpawn): string {
 	const { templates } = useMissionScene();
-	const { spawner } = spawn;
-	if (spawn.name.trim()) {
-		return spawnLabel(wave, spawn);
-	}
-	if (!spawner) {
-		const other = spawn.extra.find(isOtherSpawn);
-		const info = other && otherInfo("waveSpawn", other);
-		return info?.label ?? spawnLabel(wave, spawn);
-	}
-	if (spawner.kind === "raw") {
-		return groupLabel(spawner);
-	}
-	return facesOf(spawner, templates)[0]?.label ?? spawnLabel(wave, spawn);
+	return squadTitle(wave, spawn, templates);
 }
 
 function SquadItems({ spawn }: { spawn: WaveSpawn }) {
@@ -160,6 +148,7 @@ export function SquadCard({
 	onMove,
 	onOpenChange,
 	onRemove,
+	onWaveChange,
 	open,
 	spawn,
 	wave,
@@ -172,6 +161,8 @@ export function SquadCard({
 	onMove: (to: number) => void;
 	onOpenChange: (open: boolean) => void;
 	onRemove: () => void;
+	/** For a change that another squad of the wave is part of. */
+	onWaveChange: (wave: Wave) => void;
 	open: boolean;
 	spawn: WaveSpawn;
 	wave: Wave;
@@ -192,7 +183,14 @@ export function SquadCard({
 	);
 	const beside = phone ? null : actions;
 	const below = open && !phone;
-	const fields = <SquadFields onChange={onChange} spawn={spawn} wave={wave} />;
+	const fields = (
+		<SquadFields
+			onChange={onChange}
+			onWaveChange={onWaveChange}
+			spawn={spawn}
+			wave={wave}
+		/>
+	);
 	return (
 		<div
 			className="grid min-w-0 gap-2 rounded-xl bg-muted/50 p-2"

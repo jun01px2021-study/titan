@@ -251,7 +251,7 @@ export function BlankWave({ onPick }: { onPick: () => void }) {
 			<span className="grid gap-0.5">
 				<span className="font-semibold">Blank wave</span>
 				<span className="text-muted-foreground text-xs">
-					Add your own robots
+					One squad of Scouts to change
 				</span>
 			</span>
 		</button>
