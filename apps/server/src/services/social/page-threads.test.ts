@@ -7,6 +7,7 @@ import {
 	NotificationModel,
 	PostModel,
 	ReplyModel,
+	Tf2ListingModel,
 	Tf2TradePostModel,
 	VoteModel,
 	WITH_PAGE_THREADS,
@@ -50,11 +51,11 @@ const event = async (host: { id: string }, more: object = {}) =>
 const trade = async (owner: { id: string; steamId: string }) =>
 	String(
 		(
-			await Tf2TradePostModel.create({
+			await Tf2ListingModel.create({
 				bumpedAt: new Date(),
-				kind: "listing",
 				ownerId: oid(owner.id),
 				ownerSteamId: owner.steamId,
+				tradeOfferUrl: "https://steamcommunity.com/tradeoffer/new/",
 			})
 		)._id
 	);
