@@ -123,7 +123,12 @@ test("wallet: the labelled chip opens the leather wallet; tiles in the account s
 	await page.goto("/forum");
 	await settle(page);
 	await expect(page.getByTestId("balances")).toBeHidden();
-	await page.getByRole("button", { name: "Account" }).click();
+	// The avatar in the bar opens the drawer, its account row the sheet.
+	await page.getByRole("button", { name: /^Menu and account/ }).click();
+	await page
+		.getByRole("dialog", { name: "Sidebar" })
+		.getByRole("button", { name: /^Account / })
+		.click();
 	// The account sheet's head shows the wallet as three named tiles.
 	const list = page.getByTestId("balance-tiles");
 	await expect(list).toBeVisible();
@@ -176,7 +181,10 @@ test("phone width: the first profile tab is reachable (scroller starts left)", a
 	const { context, page } = await phoneSession(browser);
 	await page.goto(`/u/${steamId}`);
 	await settle(page);
-	const first = page.getByRole("tab", { name: "Activity" });
+	// The tabs are links: each has an address of its own.
+	const first = page
+		.getByRole("navigation", { name: "Profile" })
+		.getByRole("link", { exact: true, name: "Activity" });
 	await expect(first).toBeVisible();
 	const box = await first.boundingBox();
 	expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);

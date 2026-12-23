@@ -25,15 +25,27 @@ const order = (page: Page, name: "Explore" | "Menu" | "Sidebar" = "Sidebar") =>
 		all.map((row) => (row as HTMLElement).dataset.row ?? "")
 	);
 
-/** First-level links of the rail, top to bottom, Search left out. */
+/**
+ * First-level links of the rail, top to bottom, Search left out. So are the
+ * event rows above Home (Secret Santa, Advent): they come by date, a moment
+ * after the page starts, and are not part of the player's layout.
+ */
 const links = (page: Page) =>
 	rail(page)
 		.locator(".rail-scroll a[href^='/']")
-		.evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+		.evaluateAll((all) =>
+			all
+				.filter((a) => !a.closest("[data-festive-nav]"))
+				.map((a) => a.getAttribute("href"))
+		);
+
+/** The button of the account menu; the bell beside it opens a menu too. */
+const accountButton = (page: Page) =>
+	rail(page).locator("[data-rail-menu]:not([data-rail-bell])");
 
 async function customise(page: Page) {
 	await rail(page).hover();
-	await rail(page).locator("[data-rail-menu]").last().click();
+	await accountButton(page).click();
 	await page.getByRole("menuitem", { name: "Customise sidebar" }).click();
 	await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
 }
@@ -177,7 +189,7 @@ test("an item moves from the account menu to the sidebar and back", async ({
 	await page.reload();
 	expect(await links(page)).toContain("/studio/film");
 	await rail(page).hover();
-	await rail(page).locator("[data-rail-menu]").last().click();
+	await accountButton(page).click();
 	await expect(
 		page.getByRole("menuitem", { name: "Help centre" })
 	).toBeVisible();
@@ -280,7 +292,8 @@ test("signed in: the layout follows the account, a reset too", async ({
 				dialog.getByRole("button", { exact: true, name: "OK" }).click()
 		);
 	}
-	await one.page.goto("/forum");
+	// Not the forum: its row comes first, and the open page cannot be hidden.
+	await one.page.goto("/downloads");
 	const before = await links(one.page);
 	await customise(one.page);
 	const [first = ""] = await order(one.page);
@@ -291,7 +304,7 @@ test("signed in: the layout follows the account, a reset too", async ({
 		.click();
 	await put;
 
-	await two.page.goto("/forum");
+	await two.page.goto("/downloads");
 	await expect.poll(() => links(two.page)).not.toContain(hrefOf(first));
 
 	const reset = saved(one.page);
@@ -312,9 +325,11 @@ test("phone: Customise menu opens a sheet from the drawer and Back keeps the pag
 	await page.getByRole("button", { name: "Customise menu" }).click();
 	const sheet = page.getByRole("dialog", { name: "Customise menu" });
 	await expect(sheet).toBeVisible();
-	const [first = ""] = await order(page, "Menu");
+	// The first row is the open page, which cannot be hidden.
+	const [open = "", next = ""] = await order(page, "Menu");
+	expect(open).toBe("forum");
 	await sheet
-		.locator(`[data-row="${first}"]`)
+		.locator(`[data-row="${next}"]`)
 		.getByRole("button", { name: /^Hide/ })
 		.tap();
 
@@ -338,6 +353,6 @@ test("phone: Customise menu opens a sheet from the drawer and Back keeps the pag
 	await page.getByRole("button", { exact: true, name: "Menu" }).click();
 	const drawer = page.getByRole("dialog");
 	await expect(drawer.locator("a[href='/forum']")).toBeVisible();
-	await expect(drawer.locator(`a[href='${hrefOf(first)}']`)).toHaveCount(0);
+	await expect(drawer.locator(`a[href='${hrefOf(next)}']`)).toHaveCount(0);
 	await context.close();
 });

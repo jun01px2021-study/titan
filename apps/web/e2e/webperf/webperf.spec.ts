@@ -151,7 +151,7 @@ test("first data is server-rendered (shop, notifications, profile feed, inventor
 	// The tabs (and the activity feed in them) are in the shell, not in a
 	// streamed segment revealed later (`<div hidden id="S:…">`).
 	const profile = await html(signedOut, pathOf("/u/[steamId]"));
-	const tabs = profile.indexOf('role="tablist"');
+	const tabs = profile.indexOf('<nav aria-label="Profile"');
 	const firstDeferred = profile.indexOf('<div hidden id="S:');
 	expect(tabs).toBeGreaterThan(0);
 	if (firstDeferred !== -1) {
