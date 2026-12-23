@@ -15,6 +15,7 @@ import {
 import { NumberField } from "./number-field";
 import { FieldLabel } from "./options/field-label";
 import { KeyFields } from "./options/key-fields";
+import { NameField } from "./options/name-field";
 
 /** The tank settings that have a place above the search. */
 const OWN_KEYS: ReadonlySet<string> = new Set([
@@ -92,9 +93,10 @@ export function TankFields({
 			/>
 			<Advanced count={advancedCount(tank)} kind="tank">
 				<div className={ROBOT_GRID}>
-					<TextField
+					<NameField
 						group="spawn"
 						hint="The point of the map's tank path it starts on."
+						kind="path"
 						label="Starting path point"
 						onChange={(startNode) => set({ startNode })}
 						value={tank.startNode}

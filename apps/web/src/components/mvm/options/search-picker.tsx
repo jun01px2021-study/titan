@@ -65,23 +65,33 @@ export interface SearchPickerProps<T> {
 	description: string;
 	/** A way in for a name the list does not have. */
 	footer?: ReactNode;
+	/** A picture of its own for an entry, in place of its family's icon. */
+	iconOf?: (item: T) => ReactNode;
 	index: SearchIndex<T>;
+	/** Whether the list is still on its way. */
+	loading?: boolean;
 	onOpenChange: (open: boolean) => void;
 	onPick: (item: T) => void;
+	/** Takes what is typed as it is, for a name the list does not have. */
+	onType?: (name: string) => void;
 	open: boolean;
 	placeholder?: string;
 	rowOf: (item: T) => PickerRow;
 	title: string;
+	/** What a typed name that is not in the list means. */
+	typeHint?: string;
 }
 
 function Row({
 	active,
+	icon,
 	id,
 	onHover,
 	onPick,
 	row,
 }: {
 	active: boolean;
+	icon?: ReactNode;
 	id: string;
 	onHover: () => void;
 	onPick: () => void;
@@ -103,7 +113,7 @@ function Row({
 			onPointerMove={active ? undefined : onHover}
 			role="option"
 		>
-			<OptionIcon group={row.group} size="md" />
+			{icon ?? <OptionIcon group={row.group} size="md" />}
 			<span className="grid min-w-0 flex-1 gap-0.5">
 				<span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
 					<span className="font-medium text-sm">{row.label}</span>
@@ -159,6 +169,49 @@ function Chip({
 	);
 }
 
+/** After the list: that it is empty, and a way to use what is typed. */
+function ListEnd({
+	count,
+	hint,
+	loading,
+	onUse,
+	text,
+}: {
+	count: number;
+	hint?: string;
+	loading: boolean;
+	onUse?: () => void;
+	text: string;
+}) {
+	return (
+		<>
+			{count === 0 && !loading ? (
+				<p className="p-2 text-muted-foreground text-sm">
+					{text || !onUse
+						? "Nothing by that name. Try another word."
+						: "Nothing here yet. Type a name."}
+				</p>
+			) : null}
+			{onUse && text ? (
+				<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-2">
+					<Button
+						className={cn("min-w-0 max-w-full", TOUCH)}
+						onClick={onUse}
+						variant="outline"
+					>
+						<span className="truncate">Use “{text}”</span>
+					</Button>
+					{hint ? (
+						<span className="min-w-48 flex-1 text-muted-foreground text-xs">
+							{hint}
+						</span>
+					) : null}
+				</div>
+			) : null}
+		</>
+	);
+}
+
 const fits = (row: PickerRow, source: OptionSource, group: string | null) =>
 	(source === "all" || (source === "rafmod") === Boolean(row.rafmod)) &&
 	(group === null || row.group === group);
@@ -210,12 +263,16 @@ function PickerBody<T>({
 	boost,
 	description,
 	footer,
+	iconOf,
 	index,
+	loading = false,
 	onOpenChange,
 	onPick,
+	onType,
 	placeholder = "Search",
 	rowOf,
 	title,
+	typeHint,
 }: SearchPickerProps<T>) {
 	const listId = useId();
 	const hasRafmod = useMemo(
@@ -265,6 +322,17 @@ function PickerBody<T>({
 			onPick(entry.item);
 		}
 	};
+	const typed = q.trim();
+	const isListed = found.some(
+		({ row }) => row.name.toLowerCase() === typed.toLowerCase()
+	);
+	const takeTyped =
+		onType && !isListed
+			? () => {
+					onOpenChange(false);
+					onType(typed);
+				}
+			: undefined;
 	const onKeyDown = (event: KeyboardEvent) => {
 		const moves: Readonly<Record<string, number>> = {
 			ArrowDown: active + 1,
@@ -278,7 +346,11 @@ function PickerBody<T>({
 			go(to);
 		} else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
 			event.preventDefault();
-			pick(active);
+			if (found.length === 0 && typed) {
+				takeTyped?.();
+			} else {
+				pick(active);
+			}
 		}
 	};
 	return (
@@ -319,7 +391,7 @@ function PickerBody<T>({
 						className="ml-auto text-muted-foreground text-xs tabular-nums"
 						role="status"
 					>
-						{found.length} found
+						{loading ? "Loading…" : `${found.length} found`}
 					</span>
 				</div>
 				{groups.length > 1 && groups.length <= MAX_GROUPS ? (
@@ -342,9 +414,10 @@ function PickerBody<T>({
 			</DialogHeader>
 			<div className="-mx-1 grid content-start gap-2 px-1 sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:overscroll-contain">
 				<div aria-label={title} id={listId} role="listbox">
-					{found.slice(0, limit).map(({ row }, at) => (
+					{found.slice(0, limit).map(({ item, row }, at) => (
 						<Row
 							active={at === active}
+							icon={iconOf?.(item)}
 							id={rowId(at)}
 							key={`${row.name}:${row.group}`}
 							onHover={() => setActive(at)}
@@ -362,11 +435,13 @@ function PickerBody<T>({
 						Show more
 					</Button>
 				) : null}
-				{found.length === 0 ? (
-					<p className="p-2 text-muted-foreground text-sm">
-						Nothing by that name. Try another word.
-					</p>
-				) : null}
+				<ListEnd
+					count={found.length}
+					hint={typeHint}
+					loading={loading}
+					onUse={takeTyped}
+					text={typed}
+				/>
 				{footer}
 			</div>
 		</>

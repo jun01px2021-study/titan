@@ -205,6 +205,19 @@ python -I tools/tf-assets/trade_goods.py --out E:\party-tf\assets
 python -I tools/tf-assets/pipeline.py --models E:\party-tf\lists\models-all.txt --icons E:\party-tf\lists\icons-all.txt --icons E:\party-tf\lists\icons-goods.txt --out E:\party-tf\assets
 ```
 
+## Mission Maker names
+
+`mvm_names.py` writes the lists behind the Mission Maker's pickers to
+`apps/web/src/lib/mvm/names`: wave bar icons, sounds, particles, models, map
+objects and their orders, and each MvM map's spawn points and tank paths. It
+reads names only, from the installed game and the missions in this repo. Rerun
+it after a TF2 update or when missions are added, then format the files:
+
+```sh
+python -I tools/tf-assets/mvm_names.py --repo .
+bunx biome check --write apps/web/src/lib/mvm/names
+```
+
 ## Rebuilding the asset folder
 
 After the asset folder is lost, `items.py` is the step that brings back the

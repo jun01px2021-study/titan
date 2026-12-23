@@ -51,15 +51,33 @@ const CLASS_OF: ReadonlyMap<string, BotClass> = new Map(
 	)
 );
 
-/** The robot an icon shows. */
+/** The class an icon that is not TF2's own names first. */
+const CLASS_STARTS: readonly (readonly [string, BotClass])[] = [
+	["demo", "Demoman"],
+	["engineer", "Engineer"],
+	["heavy", "Heavyweapons"],
+	["medic", "Medic"],
+	["pyro", "Pyro"],
+	["scout", "Scout"],
+	["sniper", "Sniper"],
+	["soldier", "Soldier"],
+	["spy", "Spy"],
+];
+
+const classNamed = (icon: string) =>
+	CLASS_STARTS.find(([start]) => icon.startsWith(start))?.[1];
+
+/** The robot an icon shows, as far as its name says. */
 export function hudIconFace(icon: string): Pick<RobotFace, "giant" | "look"> {
-	const botClass = CLASS_OF.get(icon);
-	if (icon === "sentry_buster") {
+	const name = icon.toLowerCase();
+	if (name.startsWith("sentry_buster")) {
 		return { giant: true, look: "buster" };
 	}
+	const botClass = CLASS_OF.get(name) ?? classNamed(name);
+	const other = name.startsWith("tank") ? "tank" : "unknown";
 	return {
-		giant: icon.includes("giant"),
-		look: botClass ? CLASS_IDS[botClass] : "unknown",
+		giant: name.includes("giant"),
+		look: botClass ? CLASS_IDS[botClass] : other,
 	};
 }
 

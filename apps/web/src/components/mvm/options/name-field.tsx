@@ -1,17 +1,25 @@
 "use client";
 
-// A name that is typed or searched for (#1618): spawn points, templates and
-// every other list the mission or the map brings.
+// A name that is typed or searched for (#1618): icons, spawn points,
+// templates, map objects and every other list the game, the map or the
+// mission brings. The list loads when the search opens.
 
-import { searchIndex } from "@hype/contracts/mvm/catalog/search";
 import { Button } from "@hype/ui/components/button";
 import { SearchIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useState } from "react";
+
+import type { NameEntry } from "@/lib/mvm/names/entry";
+import type { NameKind } from "@/lib/mvm/names/own";
 
 import { TextField } from "../fields";
+import { RobotIcon } from "../robot-face";
 import { TOUCH_ICON } from "../touch";
 import type { FieldLook } from "./field-label";
+import { KIND_TEXT } from "./name-kinds";
 import { SearchPicker } from "./search-picker";
+import { InfoTip } from "./tip";
+import { useMissing, useNames } from "./use-names";
+import { useRecent } from "./use-option-prefs";
 
 /** The magnifier beside a box with a name. */
 export function PickButton({
@@ -34,43 +42,111 @@ export function PickButton({
 	);
 }
 
+const iconOf = ({ face }: NameEntry) =>
+	face ? <RobotIcon face={face} /> : undefined;
+
+/** What goes first: what suits, this mission's names, the last picks. */
+function lift(
+	entry: NameEntry,
+	suits: ((entry: NameEntry) => boolean) | undefined,
+	recent: readonly string[]
+): number {
+	return (
+		(suits?.(entry) ? 0.6 : 0) +
+		(entry.own ? 0.4 : 0) +
+		(recent.includes(entry.name) ? 0.25 : 0) +
+		(entry.used ? 0.15 : 0)
+	);
+}
+
+/** The search over one kind of name; a typed name can be used as it is. */
+export function NamePicker({
+	kind,
+	onOpenChange,
+	onPick,
+	open,
+	picked,
+	suits,
+}: {
+	kind: NameKind;
+	onOpenChange: (open: boolean) => void;
+	onPick: (name: string) => void;
+	open: boolean;
+	/** The names that are there already. */
+	picked: readonly string[];
+	/** What fits the place at hand goes first. */
+	suits?: (entry: NameEntry) => boolean;
+}) {
+	const { missing, placeholder, title } = KIND_TEXT[kind];
+	const { failed, index, loading } = useNames(kind, open);
+	const [recent, addRecent] = useRecent(`names-${kind}`);
+	const boost = useCallback(
+		(entry: NameEntry) => lift(entry, suits, recent),
+		[recent, suits]
+	);
+	const rowOf = useCallback(
+		(entry: NameEntry) =>
+			picked.includes(entry.name) ? { ...entry, added: true } : entry,
+		[picked]
+	);
+	const pick = (name: string) => {
+		addRecent(name);
+		onPick(name);
+	};
+	return (
+		<SearchPicker
+			boost={boost}
+			description={
+				failed
+					? "The list did not load. Type the name instead."
+					: "Search in plain words or by name. A name that is not here can be typed."
+			}
+			iconOf={iconOf}
+			index={index}
+			loading={loading}
+			onOpenChange={onOpenChange}
+			onPick={({ name }) => pick(name)}
+			onType={pick}
+			open={open}
+			placeholder={placeholder}
+			rowOf={rowOf}
+			title={title}
+			typeHint={loading ? undefined : missing}
+		/>
+	);
+}
+
 export function NameField({
-	names,
+	kind,
 	onChange,
+	suits,
 	value,
 	...look
 }: FieldLook & {
-	names: readonly string[];
+	kind: NameKind;
 	onChange: (value: string) => void;
+	suits?: (entry: NameEntry) => boolean;
 	value: string;
 }) {
 	const [open, setOpen] = useState(false);
-	const index = useMemo(
-		() =>
-			searchIndex(
-				[...new Set(names)].map((name) => ({ name })),
-				(entry) => entry
-			),
-		[names]
-	);
+	const missing = useMissing(kind, value);
 	return (
 		<TextField {...look} onChange={onChange} value={value}>
-			{names.length > 0 ? (
-				<PickButton label={look.label} onClick={() => setOpen(true)} />
+			{missing ? (
+				<InfoTip
+					className="mx-1 text-amber-700 dark:text-amber-300"
+					label={`${look.label}: ${value}`}
+					text={KIND_TEXT[kind].missing}
+				/>
 			) : null}
-			<SearchPicker
-				description="Search by name."
-				index={index}
+			<PickButton label={look.label} onClick={() => setOpen(true)} />
+			<NamePicker
+				kind={kind}
 				onOpenChange={setOpen}
-				onPick={({ name }) => onChange(name)}
+				onPick={onChange}
 				open={open}
-				rowOf={({ name }) => ({
-					added: name === value,
-					group: look.group ?? "other",
-					label: name,
-					name,
-				})}
-				title={look.label}
+				picked={[value]}
+				suits={suits}
 			/>
 		</TextField>
 	);

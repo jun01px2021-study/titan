@@ -8,7 +8,7 @@ import type { RafmodUse } from "@hype/contracts/mvm/rafmod-use";
 import { createContext, useContext, useMemo } from "react";
 
 import type { KvNode } from "@/lib/mvm/keyvalues";
-import type { Mission } from "@/lib/mvm/mission";
+import { type Mission, newMission } from "@/lib/mvm/mission";
 import { type Check, checkMission } from "@/lib/mvm/mission-checks";
 import { usesOf } from "@/lib/mvm/rafmod-need";
 
@@ -29,6 +29,7 @@ const USUAL_POINTS = [
 
 interface MissionScene {
 	checks: readonly Check[];
+	mission: Mission;
 	/** Every use of something only Rafmod reads, with its place. */
 	rafmod: readonly RafmodUse[];
 	spawnPoints: readonly string[];
@@ -37,6 +38,7 @@ interface MissionScene {
 
 const Scene = createContext<MissionScene>({
 	checks: [],
+	mission: newMission(),
 	rafmod: [],
 	spawnPoints: USUAL_POINTS,
 	templates: [],
@@ -54,6 +56,7 @@ export function useSceneOf(mission: Mission): MissionScene {
 		].flatMap(({ where }) => where);
 		return {
 			checks: checkMission(mission),
+			mission,
 			rafmod: usesOf(mission),
 			spawnPoints: [...new Set([...USUAL_POINTS, ...named])],
 			templates: mission.templates,

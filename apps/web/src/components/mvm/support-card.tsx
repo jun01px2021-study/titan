@@ -34,13 +34,13 @@ import {
 	CheckPlaceProvider,
 	looseChecks,
 } from "./check-notes";
-import { ChipField } from "./chip-field";
 import { ChoiceField, FIELD_GRID } from "./fields";
 import { Grip, ListActions } from "./list-actions";
 import { useMissionScene } from "./mission-scene";
 import { NumberField } from "./number-field";
 import { FieldLabel } from "./options/field-label";
 import { KeyFields } from "./options/key-fields";
+import { SpawnField } from "./options/spawn-field";
 import { RobotIcon } from "./robot-face";
 import { SortList, type SortTools } from "./sort-list";
 import { SpawnerFields } from "./spawner-fields";
@@ -125,7 +125,6 @@ function EntryFields({
 	entry: MissionEntry;
 	onChange: (entry: MissionEntry) => void;
 }) {
-	const { spawnPoints } = useMissionScene();
 	const set = (patch: Partial<MissionEntry>) =>
 		onChange({ ...entry, ...patch });
 	return (
@@ -186,14 +185,7 @@ function EntryFields({
 					value={entry.cooldownTime}
 				/>
 			</div>
-			<ChipField
-				addLabel="Another spawn point"
-				group="spawn"
-				label="Where they come from"
-				onChange={(where) => set({ where })}
-				options={spawnPoints}
-				value={entry.where}
-			/>
+			<SpawnField onChange={(where) => set({ where })} value={entry.where} />
 			<section className="grid gap-2">
 				<FieldLabel group="other" label="More settings" />
 				<KeyFields

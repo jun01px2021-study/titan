@@ -17,10 +17,13 @@ import { OptionIcon } from "./look";
 
 export function ConditionField({
 	onPick,
+	onType,
 	value,
 	...look
 }: FieldLook & {
 	onPick: (info: ConditionInfo) => void;
+	/** Takes a name or number the list does not have. */
+	onType?: (text: string) => void;
 	/** Its name or number. */
 	value: string;
 }) {
@@ -47,7 +50,12 @@ export function ConditionField({
 				) : null}
 				<SearchIcon className="text-muted-foreground" />
 			</Button>
-			<ConditionPicker onOpenChange={setOpen} onPick={onPick} open={open} />
+			<ConditionPicker
+				onOpenChange={setOpen}
+				onPick={onPick}
+				onType={onType}
+				open={open}
+			/>
 		</div>
 	);
 }

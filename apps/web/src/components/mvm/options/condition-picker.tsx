@@ -27,10 +27,13 @@ const rowOf = (info: ConditionInfo) => ({
 export function ConditionPicker({
 	onOpenChange,
 	onPick,
+	onType,
 	open,
 }: {
 	onOpenChange: (open: boolean) => void;
 	onPick: (info: ConditionInfo) => void;
+	/** Takes a name or number the list does not have. */
+	onType?: (text: string) => void;
 	open: boolean;
 }) {
 	const [recent, addRecent] = useRecent("conditions");
@@ -48,10 +51,12 @@ export function ConditionPicker({
 				addRecent(info.name);
 				onPick(info);
 			}}
+			onType={onType}
 			open={open}
 			placeholder="Crits, invisible, 57…"
 			rowOf={rowOf}
 			title="Pick a condition"
+			typeHint="Not a condition TF2 has. Only a changed server may know it."
 		/>
 	);
 }

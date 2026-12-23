@@ -1,7 +1,7 @@
 "use client";
 
 // The controls of keys that hold a small block of lines (#919, #1618): text
-// lines, pairs, a map event, attributes, and what only stands as typed keys.
+// lines, pairs, attributes, and what only stands as typed keys.
 
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -10,31 +10,53 @@ import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useId, useState } from "react";
 
-import {
-	nodeOf,
-	nodesOf,
-	replaceMatching,
-	textOf,
-	withText,
-} from "@/lib/mvm/key-nodes";
+import { nodesOf, replaceMatching, textOf } from "@/lib/mvm/key-nodes";
 import type { KvNode } from "@/lib/mvm/keyvalues";
 
 import { AttributeRows } from "../attribute-rows";
 import { KvField, TextField } from "../fields";
+import { AttributeItemDialog } from "../item-pick";
 import { TOUCH_ICON, TOUCH_ROW } from "../touch";
 import { FieldLabel, type FieldLook } from "./field-label";
 import type { KeyControlProps } from "./key-look";
+import { PickButton } from "./name-field";
+
+/** Finds an item and puts its name on a new line. */
+function AddItem({
+	label,
+	names,
+	onAdd,
+}: {
+	label: string;
+	names: readonly string[];
+	onAdd: (name: string) => void;
+}) {
+	const [open, setOpen] = useState(false);
+	return (
+		<>
+			<PickButton label={label} onClick={() => setOpen(true)} />
+			<AttributeItemDialog
+				cls={null}
+				names={names}
+				onOpenChange={setOpen}
+				onPick={onAdd}
+				open={open}
+			/>
+		</>
+	);
+}
 
 export function LinesControl({ info, look, node, onChange }: KeyControlProps) {
 	const id = useId();
-	const written = nodesOf(node).map(textOf).join("\n");
+	const nodes = nodesOf(node);
+	const names = nodes.map(textOf);
+	const key = nodes[0]?.key ?? info.line ?? "";
 	const [draft, setDraft] = useState<string | null>(null);
 	const commit = () => {
 		if (draft === null) {
 			return;
 		}
 		setDraft(null);
-		const key = nodesOf(node)[0]?.key ?? info.line ?? "";
 		onChange(
 			draft
 				.split("\n")
@@ -45,14 +67,24 @@ export function LinesControl({ info, look, node, onChange }: KeyControlProps) {
 	return (
 		<div className="grid min-w-0 gap-1.5">
 			<FieldLabel {...look} htmlFor={id} />
-			<Textarea
-				id={id}
-				onBlur={commit}
-				onChange={(event) => setDraft(event.target.value)}
-				placeholder="One on each line"
-				rows={3}
-				value={draft ?? written}
-			/>
+			<div className="flex min-w-0 items-start gap-1.5">
+				<Textarea
+					className="min-w-0 flex-1"
+					id={id}
+					onBlur={commit}
+					onChange={(event) => setDraft(event.target.value)}
+					placeholder="One on each line"
+					rows={3}
+					value={draft ?? names.join("\n")}
+				/>
+				{info.line?.toLowerCase() === "item" ? (
+					<AddItem
+						label={look.label}
+						names={names}
+						onAdd={(value) => onChange([...nodes, { key, value }])}
+					/>
+				) : null}
+			</div>
 		</div>
 	);
 }
@@ -106,39 +138,6 @@ export function PairsControl({ info, look, node, onChange }: KeyControlProps) {
 				<PlusIcon data-icon="inline-start" />
 				Add line
 			</Button>
-		</fieldset>
-	);
-}
-
-const OUTPUT_PARTS = [
-	{
-		hint: "The name of the map object that gets the order.",
-		key: "Target",
-		label: "Map object",
-	},
-	{ hint: "What it is told to do.", key: "Action", label: "Order" },
-	{ hint: "What comes with the order.", key: "Param", label: "Value" },
-	{ hint: "Seconds before it is sent.", key: "Delay", label: "Delay" },
-] as const;
-
-export function OutputControl({ look, node, onChange }: KeyControlProps) {
-	const nodes = nodesOf(node);
-	return (
-		<fieldset className="grid min-w-0 gap-2">
-			<legend className="mb-1.5">
-				<FieldLabel {...look} />
-			</legend>
-			<div className="grid gap-2 sm:grid-cols-2">
-				{OUTPUT_PARTS.map(({ hint, key, label }) => (
-					<TextField
-						hint={hint}
-						key={key}
-						label={label}
-						onChange={(value) => onChange(withText(nodes, key, value))}
-						value={textOf(nodeOf(nodes, key))}
-					/>
-				))}
-			</div>
 		</fieldset>
 	);
 }

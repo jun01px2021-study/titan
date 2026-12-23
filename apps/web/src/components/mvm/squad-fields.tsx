@@ -8,7 +8,6 @@ import type { SupportMode, Wave, WaveSpawn } from "@/lib/mvm/mission";
 
 import { Advanced } from "./advanced";
 import { CheckedField, CheckPlaceProvider } from "./check-notes";
-import { ChipField } from "./chip-field";
 import {
 	ChoiceField,
 	type ChoiceOption,
@@ -18,10 +17,10 @@ import {
 	TextField,
 	ToggleField,
 } from "./fields";
-import { useMissionScene } from "./mission-scene";
 import { NumberField } from "./number-field";
 import { FieldLabel } from "./options/field-label";
 import { KeyFields } from "./options/key-fields";
+import { SpawnField } from "./options/spawn-field";
 import { SpawnerFields } from "./spawner-fields";
 
 /** The squad settings that have a place above the search. */
@@ -131,7 +130,6 @@ export function SquadFields({
 	spawn: WaveSpawn;
 	wave: Wave;
 }) {
-	const { spawnPoints } = useMissionScene();
 	const set: SetSquad = (patch) => onChange({ ...spawn, ...patch });
 	return (
 		<CheckPlaceProvider value={{ spawnId: spawn.id, waveId: wave.id }}>
@@ -210,12 +208,8 @@ export function SquadFields({
 					</CheckedField>
 				</div>
 				<CheckedField field="where">
-					<ChipField
-						addLabel="Another spawn point"
-						group="spawn"
-						label="Where they come from"
+					<SpawnField
 						onChange={(where) => set({ where })}
-						options={spawnPoints}
 						value={spawn.where}
 					/>
 				</CheckedField>

@@ -26,6 +26,7 @@ import { useMissionScene } from "./mission-scene";
 import { NumberField } from "./number-field";
 import { FieldLabel } from "./options/field-label";
 import { KeyFields } from "./options/key-fields";
+import { NameField } from "./options/name-field";
 import { RobotUseProvider, robotUse } from "./options/robot-use";
 
 /** The robot settings that have a place above the search. */
@@ -148,9 +149,10 @@ export function BotFields({
 					</section>
 					<HudIconField bot={bot} set={set} />
 					<ClassField bot={bot} set={set} />
-					<TextField
+					<NameField
 						group="template"
 						hint="Set by the robot grid. A template from a file on the server can be named here."
+						kind="template"
 						label="Template"
 						onChange={(template) => set({ template })}
 						value={bot.template}

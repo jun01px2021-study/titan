@@ -8,7 +8,7 @@ import type { Bot } from "@/lib/mvm/mission";
 import { FLAG_GROUPS } from "@/lib/mvm/robot-flags";
 import { classOf } from "@/lib/mvm/robots";
 
-import { TypedName } from "./chip-field";
+import { SearchedName } from "./chip-field";
 import { useMissionScene } from "./mission-scene";
 import { FieldLabel } from "./options/field-label";
 import { OptionButton } from "./options/option-button";
@@ -90,9 +90,11 @@ export function HudIconField({ bot, set }: { bot: Bot; set: SetBot }) {
 						onClick={() => set({ classIcon: icon })}
 					/>
 				))}
-				<TypedName
+				<SearchedName
+					kind="icon"
 					label="Another icon"
 					onAdd={(classIcon) => set({ classIcon })}
+					picked={[bot.classIcon]}
 				/>
 			</div>
 		</fieldset>

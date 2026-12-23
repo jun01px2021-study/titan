@@ -15,7 +15,6 @@ import { classLabel } from "@/lib/mvm/robots";
 
 import { ChoiceField, PickField, TextField, ToggleField } from "../fields";
 import { AttributeItemDialog } from "../item-pick";
-import { useMissionScene } from "../mission-scene";
 import { NumberField } from "../number-field";
 import { TOUCH_ROW } from "../touch";
 import { AttributePicker } from "./attribute-picker";
@@ -24,12 +23,13 @@ import { FieldLabel } from "./field-label";
 import {
 	AttributesControl,
 	LinesControl,
-	OutputControl,
 	PairsControl,
 	RawControl,
 } from "./key-block-controls";
 import type { KeyControlProps } from "./key-look";
 import { NameField, PickButton } from "./name-field";
+import { nameKindOf } from "./name-kinds";
+import { OutputControl } from "./output-control";
 
 /** Choices up to this many stand side by side; more go in a menu. */
 const TILES = 6;
@@ -64,10 +64,6 @@ function optionsFor(options: readonly Option[], value: string): Option[] {
 		return same ? { ...option, value } : option;
 	});
 	return known ? own : [...own, { label: value, value }];
-}
-
-function TextControl({ look, node, onChange }: KeyControlProps) {
-	return <TextField {...look} onChange={onChange} value={textOf(node)} />;
 }
 
 function FlagControl({ look, node, onChange }: KeyControlProps) {
@@ -216,6 +212,7 @@ const ConditionControl = ({ look, node, onChange }: KeyControlProps) => (
 	<ConditionField
 		{...look}
 		onPick={(info) => onChange(`${info.number}`)}
+		onType={onChange}
 		value={textOf(node)}
 	/>
 );
@@ -223,6 +220,7 @@ const ConditionNameControl = ({ look, node, onChange }: KeyControlProps) => (
 	<ConditionField
 		{...look}
 		onPick={(info) => onChange(info.name)}
+		onType={onChange}
 		value={textOf(node)}
 	/>
 );
@@ -258,28 +256,28 @@ function ItemControl({ look, node, onChange }: KeyControlProps) {
 	);
 }
 
-function SpawnPointControl({ look, node, onChange }: KeyControlProps) {
-	const { spawnPoints } = useMissionScene();
+/** A name from one of the lists: icons, spawn points, map objects… */
+function NameControl({ info, look, node, onChange }: KeyControlProps) {
 	return (
 		<NameField
 			{...look}
-			names={spawnPoints}
+			kind={nameKindOf(info) ?? "entity"}
 			onChange={onChange}
 			value={textOf(node)}
 		/>
 	);
 }
 
-function TemplateControl({ look, node, onChange }: KeyControlProps) {
-	const { templates } = useMissionScene();
-	return (
-		<NameField
-			{...look}
-			names={templates.map(({ key }) => key)}
-			onChange={onChange}
-			value={textOf(node)}
-		/>
-	);
+/** Plain text, or a name when the key says it holds one. */
+function TextControl(props: KeyControlProps) {
+	const { info, look, node, onChange } = props;
+	if (nameKindOf(info)) {
+		return <NameControl {...props} />;
+	}
+	if (info.key.toLowerCase() === "item") {
+		return <ItemControl {...props} />;
+	}
+	return <TextField {...look} onChange={onChange} value={textOf(node)} />;
 }
 
 /** The control of every kind but the blocks, which ./key-fields draws. */
@@ -292,26 +290,26 @@ export const CONTROLS = {
 	color: ColorControl,
 	condition: ConditionControl,
 	conditionName: ConditionNameControl,
-	entity: TextControl,
+	entity: NameControl,
 	file: TextControl,
 	flag: FlagControl,
 	flag0: FlagControl,
-	icon: TextControl,
+	icon: NameControl,
 	item: ItemControl,
 	lines: LinesControl,
-	model: TextControl,
+	model: NameControl,
 	number: NumberControl,
 	output: OutputControl,
 	pairs: PairsControl,
 	particle: TextControl,
-	pointTemplate: TextControl,
+	pointTemplate: NameControl,
 	raw: RawControl,
-	robotPreset: TextControl,
+	robotPreset: NameControl,
 	slot: SlotControl,
 	sound: TextControl,
 	soundscript: TextControl,
-	spawnpoint: SpawnPointControl,
-	template: TemplateControl,
+	spawnpoint: NameControl,
+	template: NameControl,
 	text: TextControl,
 	vector: VectorControl,
 } as const satisfies Record<string, ComponentType<KeyControlProps>>;
