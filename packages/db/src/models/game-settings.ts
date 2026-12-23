@@ -81,6 +81,7 @@ export const gameSettingsSchema = new Schema(
 		snow: { default: true, type: Boolean }, // snow
 		spectators: { default: 1, type: Number }, // spectators
 		sprayRulesSeen: { type: Boolean }, // (new) accepted the spray rules in game; no row in the list
+		strangeHud: { type: Boolean }, // (new) rank and kills of the strange weapon in hand on the Idle server, on unless turned off (#1754)
 		supplyFaucets: { default: true, type: Boolean }, // supplyfaucets
 		syncNotifications: { default: true, type: Boolean }, // syncnotifications
 		tankNotifications: { default: true, type: Boolean }, // tanknotifications

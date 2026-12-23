@@ -192,6 +192,8 @@ export const gameSettingsSchema = z
 		skinWeapons: z.boolean(),
 		snow: z.boolean(),
 		spectators: zeroTo(2),
+		// Rank and kills of the strange weapon in hand, on the Idle server (#1754)
+		strangeHud: z.boolean(),
 		supplyFaucets: z.boolean(),
 		tankNotifications: z.boolean(),
 		targetHud: z.boolean(),

@@ -229,6 +229,7 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "levelHudAnimation", "Level Hud Animation", 1, TitanSetting_Choice, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 6, 4, "", 0 },
 	{ "levelHudPercent", "Level Hud Percent", 1, TitanSetting_Boolean, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "levelHudTitle", "Level Hud Title", 1, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
+	{ "strangeHud", "Strange Weapon Hud", 1, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "logo", "Logo", 1, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "dropXp", "XP", 2, TitanSetting_Choice, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 10, 4, "", 0 },
 	{ "dropGems", "Gems", 2, TitanSetting_Choice, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 14, 4, "", 0 },

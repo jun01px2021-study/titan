@@ -5,10 +5,11 @@
  *  - [TF2] Instant Achievement Mod 1.4.8.9 by Kuroiwa and WOLFA22 (hlmod.net resource 1015)
  *  - Strange Lvlr 1.2.7 by Mitchell (github.com/MitchDizzle/Strange-Lvlr)
  *
- * Commands (the only two):
+ * Commands:
  *   sm_giveall    Unlocks all achievements for the player who runs it.
  *   sm_giveitems  Unlocks the item achievements for the player who runs it.
  *   Both must be typed twice within 15 seconds: unlocked achievements cannot be locked again.
+ *   sm_strangehud Shows or hides the rank and kills of the strange weapon in hand (strange_hud.sp).
  *
  * Cvars (the only two):
  *   sm_mod_enabled  1 = on, 0 = off (both the commands and the idle teleport).
@@ -38,14 +39,18 @@
 #include <sdkhooks>
 #include <tf2>
 #include <tf2_stocks>
+#include <titan/common/number>
 #include <titan/common/tag>
 
 #undef REQUIRE_PLUGIN
+#undef REQUIRE_EXTENSIONS
+#include <tf2attributes> // the strange counts of a player's own weapon
+#include <titan/api>     // the setting strangeHud
 #define TITAN_AFK_WATCH // TitanAfk_OnChanged in achievement_strange/idle.sp
 #include <titan/afk>
 #include <titan/autoplay>
 
-#define PLUGIN_VERSION "1.0.0"
+#define PLUGIN_VERSION "1.1.0"
 #define CONFIG_PATH    "configs/strange_config.txt"
 #define PREFIX         TITAN_TAG
 
@@ -145,7 +150,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 public Plugin myinfo = {
 	name = "Instant Achievement + Strange Farming",
 	author = "Kuroiwa, WOLFA22, Mitchell",
-	description = "Idle server: !giveall and !giveitems unlock achievements for the player who runs them; AFK players are sent to the opposing spawn.",
+	description = "Idle server: !giveall and !giveitems unlock achievements for the player who runs them; AFK players are sent to the opposing spawn. A display shows the rank and kills of a strange weapon.",
 	version = PLUGIN_VERSION,
 	url = ""
 };
@@ -163,6 +168,7 @@ public void OnPluginStart()
 	HookEvent("player_death", Event_DeathPre, EventHookMode_Pre);
 
 	g_HudSync = CreateHudSynchronizer();
+	StrangeHud_Init();
 
 	for (int i = 1; i <= MaxClients; i++) {
 		ResetClient(i);
@@ -192,6 +198,7 @@ public void OnConfigsExecuted()
 	}
 	LogMessage("Achievements and strange farming: %s (idle server, %d passes, idle settings %d)",
 		g_cvEnabled.BoolValue ? "on" : "off (sm_mod_enabled)", REPEAT_COUNT, g_IdleConfig);
+	StrangeHud_Start();
 	// Loaded in the middle of a map: the players who are AFK already.
 	for (int i = 1; i <= MaxClients; i++) {
 		StartIdle(i);
@@ -216,6 +223,7 @@ bool IsOn()
 public void OnClientPutInServer(int client)
 {
 	ResetClient(client);
+	StrangeHud_Join(client);
 }
 
 void ResetClient(int client)
@@ -247,3 +255,4 @@ bool IsUnlocking(int client)
 
 #include "achievement_strange/achievements.sp"
 #include "achievement_strange/idle.sp"
+#include "achievement_strange/strange_hud.sp"

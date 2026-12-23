@@ -71,6 +71,7 @@
     "game:modes": "bun scripts/game/gen-modes.ts",
     "game:soak": "bun run --cwd apps/server game:soak",
     "game:soak:ci": "bun run --cwd apps/server game:soak:ci",
+    "game:strange": "bun scripts/game/gen-strange.ts",
     "game:taunts": "bun scripts/game/gen-taunts.ts",
     "game:test": "bun test scripts/game",
     "game:unusuals": "bun scripts/game/gen-unusuals.ts",

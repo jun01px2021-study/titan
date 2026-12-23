@@ -15,6 +15,7 @@ import {
 	Part,
 	Word,
 } from "./shapes";
+import { StrangeHud } from "./strange-drawing";
 
 /* ------------------------------------ hud ----------------------------------- */
 
@@ -448,6 +449,7 @@ export const HUD_DRAWINGS: Record<HudDrawing, ComponentType<DrawingProps>> = {
 	progress: Progress,
 	sidePanel: SidePanel,
 	sideRow: SideRow,
+	strangeHud: StrangeHud,
 	targetHud: TargetHud,
 	targetHudSpawn: TargetHudSpawn,
 };

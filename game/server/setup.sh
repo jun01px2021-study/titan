@@ -230,7 +230,7 @@ fi
 # Metamod loads SourceMod through this file; vendor.sh copies only the metamod binaries, not it.
 printf '"Metamod Plugin"\n{\n\t"alias"\t\t"sourcemod"\n\t"file"\t\t"addons/sourcemod/bin/sourcemod_mm"\n}\n' | tf2_write "$TF/addons/metamod/sourcemod.vdf" 644
 # Release downloads pinned by sha256 like lock.json (here and in setup-addons.sh). root downloads, tf2 installs.
-# TITAN_MODE=x1000: tf2attributes 1.7.5.1's gamedata; the plugin is built from game/server/plugins (#885).
+# TITAN_MODE=x1000 and TITAN_IDLE=1: tf2attributes 1.7.5.1's gamedata; the plugin is built from game/server/plugins (#885).
 pinned() { # url sha256 -> verified file in the vendor cache
 	local f; f=$VENDOR_CACHE/x1000/$(basename "$1")
 	mkdir -p "$VENDOR_CACHE/x1000"
@@ -241,7 +241,7 @@ pinned() { # url sha256 -> verified file in the vendor cache
 	fi
 	chmod -R a+rX "$VENDOR_CACHE/x1000"; echo "$f"
 }
-if [[ $TITAN_MODE == x1000 ]]; then
+if [[ $TITAN_MODE == x1000 || ${TITAN_IDLE:-0} == 1 ]]; then
 	u=https://github.com/FlaminSarge/tf2attributes/releases/download/v1.7.5.1
 	X_GD=$(pinned "$u/tf2.attributes.txt" be6c3c62b2bda83da2c33ecde00a111572591d3386fe51e59c7f2283078dda22) || exit 1
 fi
@@ -258,7 +258,7 @@ SPCOMP=$BUILD.new/sm/addons/sourcemod/scripting/spcomp64
 INC=$BUILD.new/sm/addons/sourcemod/scripting/include
 own=(titan-mapfetch titan-chattag); own+=(brofist); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-lock)
 [[ $TITAN_MODE == x1000 ]] && own+=(tf2x1000 tf2attributes)   # tf2attributes 1.7.5.1, unload fix (#885)
-[[ $TITAN_GAMEMODES != 0 ]] && own+=(titan-mapconfigs); [[ ${TITAN_IDLE:-0} == 1 ]] && own+=(achievement_strange)   # idle server only (IDLE-SERVER.md)
+[[ $TITAN_GAMEMODES != 0 ]] && own+=(titan-mapconfigs); [[ ${TITAN_IDLE:-0} == 1 ]] && own+=(achievement_strange tf2attributes)   # idle server only (IDLE-SERVER.md)
 # MvM (titantf/titan#603): the old titan MvM votes /voterestart, /wave <n> and /ready (+ !votespeed,
 # !voteskip, !voteready). They need NativeVotes, which the hub loop below installs.
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_restart_wave mvm_jumptowave mvm_speedmode)
@@ -316,9 +316,9 @@ for p in $TITAN_SM_STOCK; do
 	s=$BUILD/sm/addons/sourcemod/plugins/$p.smx
 	[[ -f $s ]] || s=$BUILD/sm/addons/sourcemod/plugins/disabled/$p.smx   # mapchooser, nominations, rockthevote ship here
 	[[ -f $s ]] && { tf2_install "$s" "$SM/plugins/"; want+="$p.smx "; } || say "stock plugin $p not in SourceMod: skipped"
-done
+done; [[ -n ${X_GD:-} ]] && tf2_install "$X_GD" "$SM/gamedata/"   # tf2attributes: x1000 and idle servers
 if [[ $TITAN_MODE == x1000 ]]; then
-	tf2_install "$X_GD" "$SM/gamedata/"; tf2_install "$G/tf/addons/sourcemod/configs/x1000.mvm.txt" "$SM/configs/"  # the MvM servers' list (#1517)
+	tf2_install "$G/tf/addons/sourcemod/configs/x1000.mvm.txt" "$SM/configs/"  # the MvM servers' list (#1517)
 	# weapon-config-pull.py (titan #60) keeps this file on the Weapon-Multipliers release: its copy wins over this one.
 	if [[ -f /var/lib/weapon-config-pull/installed.json && -f $SM/configs/x1000.default.txt ]]; then
 		say "x1000 weapon config: follows the Weapon-Multipliers release (weapon-config-pull), repo copy not installed"

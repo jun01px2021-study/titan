@@ -29,6 +29,13 @@ update never adds a plugin that a server does not have.
   so players can level strange weapons on them. Any key brings them back to their own spawn. Bots still leave
   them alone.
 - Kills pay nothing here, see What pays below. Strange weapons still level up.
+- While a player holds a strange weapon, a block on the left of the screen shows its rank and name, its count and
+  this session's, the next rank, and its strange parts when there is room (`strange_hud.sp`). `!strangehud` turns
+  it off and on, kept on the account. It needs `tf2attributes`, which `setup.sh` installs with `TITAN_IDLE=1`. It
+  only reads the counts Steam gives the server and never writes one: a kill of a player shows at once, and Steam's
+  count follows some seconds later. A custom name cannot be read, so the weapon's own name shows.
+  The names and ranks are in `strange_data.sp`; run `bun run game:strange <tf folder>` after a TF2 update that adds
+  weapons. The log shows `Strange display: on, tf2attributes is loaded` on every map start.
 
 `sm_mod_enabled 0` turns it off, `sm_mod_flag` limits the two commands to an admin flag, and
 `configs/strange_config.txt` has the rest. The log shows `Achievements and strange farming: on` on every map start.
@@ -91,8 +98,6 @@ minutes behind. Without an answer for 5 minutes it leaves. The log says `Idle bo
    TITAN_IDLE=1
    TITAN_HUB_PLUGINS="unrestricted_fov killstreak sheens pets_tf2 EdictLimiter votemute voicepitch spec list_disconnections adminsmite tf2spafixer workshopbrowserstrip dynamic_motd trails-chroma stuck idlesystem default-dance smugdance supersprayhandler preventnsfwsprays tf_tauntem"
    ```
-
-   No `footprints`: it needs tf2attributes, which only `TITAN_MODE=x1000` installs.
 
 3. `sudo cp /srv/titan/src/game/server/rotations/idle.txt /etc/titan/mapcycle.txt`
 4. x1000 weapon settings must not come back: `sudo systemctl disable --now weapon-config-pull.timer`. In the

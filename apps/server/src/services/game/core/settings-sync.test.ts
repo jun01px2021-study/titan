@@ -158,6 +158,7 @@ describe("settings from outside the game", () => {
 			seasonalMusic: true,
 			skinWeapons: true,
 			sprayRulesSeen: false,
+			strangeHud: true,
 			tradeAds: true,
 		};
 		expect(await settings()).toMatchObject(defaults);
@@ -179,6 +180,7 @@ describe("settings from outside the game", () => {
 				seasonalMusic: 0,
 				skinWeapons: 0,
 				sprayRulesSeen: 1,
+				strangeHud: 0,
 				tradeAds: 0,
 			},
 		});
@@ -197,6 +199,7 @@ describe("settings from outside the game", () => {
 			seasonalMusic: false,
 			skinWeapons: false,
 			sprayRulesSeen: true,
+			strangeHud: false,
 			tradeAds: false,
 		});
 	});

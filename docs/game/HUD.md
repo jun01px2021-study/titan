@@ -25,6 +25,8 @@ that element cannot: which Legend it is and its stage, your damage (titantf/tita
   plugin's hint stays 4 seconds first. The stars (`★★★★☆` and the last second they are kept), PR and WR are one block of
   the side panel, first of the wave and then of the mission, with the time left to beat each in brackets. A new plugin does not send
   a hint more often than it must: each one covers the clock.
+- **Strange display** (Idle server only, #1754): the left edge, 0.03 from the side and 0.2 from the top, up to 11
+  lines: under the level HUD and above the chat. Nothing else of ours goes there.
 - One line of HUD text is about 3.7% of the height. Count your lines before you pick a place.
 - Survival missions have no text of ours: TF2's wave panel shows them. Side objectives are on the side panel of
   `titan-hud`, at the edge of the screen.

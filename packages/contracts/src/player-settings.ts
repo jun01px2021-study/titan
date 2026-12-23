@@ -148,6 +148,10 @@ export const PLAYER_SETTINGS = [
 		flag("levelHudTitle", "Level Hud Title", true, {
 			description: "Show your rank title after your level.",
 		}),
+		flag("strangeHud", "Strange Weapon Hud", true, {
+			description:
+				"On the Idle server, shows the rank, the kills and the next rank of the strange weapon you hold. In game: !strangehud.",
+		}),
 		flag("logo", "Logo", true, {
 			description: "Shows the logo bottom-left 5 seconds after respawning.",
 		}),

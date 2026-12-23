@@ -85,6 +85,7 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		sidePanel: stored?.sidePanel ?? 1,
 		skinWeapons: stored?.skinWeapons ?? true,
 		sprayRulesSeen: stored?.sprayRulesSeen ?? false,
+		strangeHud: stored?.strangeHud ?? true,
 		tradeAds: stored?.tradeAds ?? true,
 	};
 }

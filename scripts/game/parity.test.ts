@@ -23,16 +23,20 @@ const ROOT = join(import.meta.dir, "..", "..");
 const SCRIPTING = join(ROOT, "game/tf/addons/sourcemod/scripting");
 const read = (rel: string) => readFileSync(join(SCRIPTING, rel), "utf8");
 
+/** The server's own plugins (game/server/plugins) that use the Titan API. */
+const SERVER_PLUGINS = join(ROOT, "game/server/plugins");
+const SERVER_API_PLUGINS = ["achievement_strange"];
+
 /** Sources of a plugin: `<name>.sp` plus every `.sp` of its module directory. */
 function pluginSource(name: string): string {
-	let text = existsSync(join(SCRIPTING, `${name}.sp`))
-		? read(`${name}.sp`)
-		: "";
-	const dir = join(SCRIPTING, name);
+	const root = SERVER_API_PLUGINS.includes(name) ? SERVER_PLUGINS : SCRIPTING;
+	const main = join(root, `${name}.sp`);
+	let text = existsSync(main) ? readFileSync(main, "utf8") : "";
+	const dir = join(root, name);
 	if (existsSync(dir) && statSync(dir).isDirectory()) {
 		for (const file of readdirSync(dir).sort()) {
 			if (file.endsWith(".sp")) {
-				text += `\n${read(join(name, file))}`;
+				text += `\n${readFileSync(join(dir, file), "utf8")}`;
 			}
 		}
 	}
@@ -84,7 +88,9 @@ describe("settings offered in game are read by a plugin", () => {
 			file: "include/titan/lowperf.inc",
 		},
 	};
-	const readers = PLUGINS.map((p) => [p, pluginSource(p)] as const);
+	const readers = [...PLUGINS, ...SERVER_API_PLUGINS].map(
+		(p) => [p, pluginSource(p)] as const
+	);
 
 	test("the menu draws the shared list and has no table of its own", () => {
 		expect(settings).toContain("g_TitanSettings[def].label");

@@ -39,6 +39,7 @@ export type HudDrawing =
 	| "progress"
 	| "sidePanel"
 	| "sideRow"
+	| "strangeHud"
 	| "targetHud"
 	| "targetHudSpawn";
 
@@ -132,6 +133,7 @@ export const SETTING_PREVIEWS: Readonly<Record<string, PreviewDrawing>> = {
 	levelHudPercent: "levelHudPercent",
 	levelHudTitle: "levelHudTitle",
 	logo: "logo",
+	strangeHud: "strangeHud",
 	targetHud: "targetHud",
 	targetHudSpawn: "targetHudSpawn",
 	// Game, Center Panel and Right Panel

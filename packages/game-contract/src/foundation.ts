@@ -101,6 +101,7 @@ export const GAME_SETTINGS_SHAPE = {
 	snow: flag,
 	spectators: small,
 	sprayRulesSeen: flag,
+	strangeHud: flag,
 	supplyFaucets: flag,
 	tankNotifications: flag,
 	targetHud: flag,

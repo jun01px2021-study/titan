@@ -1141,6 +1141,21 @@ Payload:
             }
           ]
         },
+        "strangeHud": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "supplyFaucets": {
           "anyOf": [
             {
@@ -2084,6 +2099,9 @@ Hot paths: none
     "sprayRulesSeen": {
       "type": "boolean"
     },
+    "strangeHud": {
+      "type": "boolean"
+    },
     "supplyFaucets": {
       "type": "boolean"
     },
@@ -2198,6 +2216,7 @@ Hot paths: none
     "snow",
     "spectators",
     "sprayRulesSeen",
+    "strangeHud",
     "supplyFaucets",
     "tankNotifications",
     "targetHud",
