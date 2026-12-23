@@ -34,6 +34,7 @@ const NO_CARD: Readonly<Record<string, string>> = {
 	"servers/sponsored/invoices/[number]/print": OWN,
 	"servers/sponsored/servers/[number]": OWN,
 	"tickets/[number]": OWN,
+	"u/[steamId]/staff": "for staff and the player themselves",
 	"votes/[id]/edit": EDITOR,
 	"workshop/[id]/edit": EDITOR,
 	"workshop/collections/[id]/edit": EDITOR,

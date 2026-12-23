@@ -5,7 +5,6 @@ import { Tabs, TabsContent } from "@hype/ui/components/tabs";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { useState } from "react";
 
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SubNav } from "@/components/site/sub-nav";
@@ -14,17 +13,24 @@ import {
 	RefreshingCircle,
 } from "@/components/social/pull-to-refresh";
 import type { FeedPage } from "@/components/social/types";
+import {
+	PROFILE_PAGES,
+	PROFILE_TABS_ID,
+	profileHref,
+	profileTabOf,
+	profileTitle,
+} from "@/config/profile-pages";
 import { useMe } from "@/hooks/use-me";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { roleOf } from "@/lib/staff-role";
 import { useBlockedProfile } from "./block-queries";
 import { ActivityFeedChunk } from "./feed-chunk";
 import { useOfferGuestbook } from "./guestbook-target";
 import { ProfileBlocked } from "./profile-blocked";
-import type { ProfileTab } from "./profile-tab";
 import { useTabRefresh } from "./use-tab-refresh";
 
 // Only the open tab mounts, so the other tabs load as their own chunks when
-// they are opened (a linked ?tab= still renders on the server).
+// they are opened (a linked tab still renders on the server).
 /** A tab's place while its chunk downloads. */
 function TabLoading() {
 	return (
@@ -63,31 +69,11 @@ const ProfileWall = dynamic(
 );
 
 /**
- * The profile's tabs in order; Chat is for staff only. The Guestbook keeps
- * its old `?tab=comments` (links in notifications).
- */
-const TAB_TITLES: [ProfileTab, string][] = [
-	["activity", "Activity"],
-	["replies", "Replies"],
-	["forum", "Forum"],
-	["achievements", "Achievements"],
-	["statistics", "Statistics"],
-	["analysis", "Analysis"],
-	["sessions", "Sessions"],
-	["trades", "Trades"],
-	["comments", "Guestbook"],
-	["chat", "Chat"],
-];
-
-/**
- * Profile tabs; the active tab lives in ?tab= so it can be linked
- * (notifications). The page passes the parsed tab (`initialTab`) instead of
- * this component reading `useSearchParams()`, which needs a Suspense boundary
- * that React reveals late (the sidebar below jumped down on phones). A tab
- * switch updates the URL in place (`history.replaceState`, no server round
- * trip); a navigation to another `?tab=` re-renders the page with a new
- * `initialTab`. The open tab pressed again loads its list again, as a pull
- * from the top of the page does on a phone.
+ * Profile tabs (config/profile-pages.ts); each has a page of its own below the
+ * profile (#1637). A tab switch changes the address in place (the History API,
+ * no server round trip), and the open tab follows the address, so Back and
+ * Forward walk the tabs too. The open tab pressed again loads its list again,
+ * as a pull from the top of the page does on a phone.
  */
 export function ProfileTabs({
 	steamId,
@@ -95,7 +81,6 @@ export function ProfileTabs({
 	initialBlocked,
 	achievements,
 	statistics,
-	initialTab,
 	initialFeed,
 }: {
 	steamId: string;
@@ -105,17 +90,12 @@ export function ProfileTabs({
 	/** The Achievements tab: years of service and the coins. */
 	achievements: ReactNode;
 	statistics: ReactNode;
-	initialTab: ProfileTab;
-	/** First page of the activity feed, rendered on the server. */
+	/** First page of the activity feed, when the page opened on that tab. */
 	initialFeed?: FeedPage;
 }) {
 	const me = useMe();
-	const [tab, setTab] = useState<ProfileTab>(initialTab);
-	const [seenInitial, setSeenInitial] = useState(initialTab);
-	if (seenInitial !== initialTab) {
-		setSeenInitial(initialTab);
-		setTab(initialTab);
-	}
+	const tab = profileTabOf(usePathname());
+	usePageTitle(profileTitle(name, tab));
 	const blocked = useBlockedProfile(steamId, initialBlocked);
 	const notice = blocked ? (
 		<ProfileBlocked name={name} steamId={steamId} />
@@ -123,33 +103,28 @@ export function ProfileTabs({
 	const staff = hasRole(roleOf(me.data), "mod");
 	const own = me.data?.profile?.steamId === steamId;
 	useOfferGuestbook(name, steamId, !(own || blocked));
-	const pathname = usePathname();
 	const refresh = useTabRefresh(steamId, tab);
-	const select = (next: ProfileTab) => {
-		if (next === tab) {
-			refresh.press();
-			return;
-		}
-		setTab(next);
-		const url = new URL(window.location.href);
-		url.searchParams.set("tab", next);
-		window.history.replaceState(window.history.state, "", url);
-	};
-	const shown = staff ? TAB_TITLES : TAB_TITLES.filter(([v]) => v !== "chat");
+	const shown = PROFILE_PAGES.filter(({ id }) => staff || id !== "chat");
 	return (
 		<Tabs
 			// The header's Message button links here (#profile-tabs).
 			className="scroll-mt-20"
-			id="profile-tabs"
+			id={PROFILE_TABS_ID}
 			value={tab}
 		>
 			<SubNav
-				items={shown.map(([value, title]) => ({
-					active: tab === value,
-					href: `${pathname}?tab=${value}`,
-					onSelect: () => select(value),
-					title,
-				}))}
+				items={shown.map(({ id, title }) => {
+					const href = profileHref(steamId, id);
+					return {
+						active: tab === id,
+						href,
+						onSelect: () =>
+							tab === id
+								? refresh.press()
+								: window.history.pushState(null, "", href),
+						title,
+					};
+				})}
 				label="Profile"
 				scroll={false}
 			/>

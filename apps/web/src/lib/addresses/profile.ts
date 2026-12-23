@@ -1,4 +1,5 @@
 import { LEADERBOARD_CHILDREN } from "@/config/leaderboard-pages";
+import { isProfileTab } from "@/config/profile-pages";
 
 import { type AddressRule, pageByKey } from "./rule";
 
@@ -12,7 +13,26 @@ const BOARDS = Object.fromEntries(
 	])
 );
 
+const PROFILE = /^\/u\/[^/]+$/;
+
+/** `?tab=<tab>` and `?view=staff` of a profile are pages below it. */
+const PROFILE_TABS: AddressRule = {
+	from: PROFILE,
+	keys: ["tab", "view"],
+	to: (query, pathname) => {
+		if (query.get("view") === "staff") {
+			return `${pathname}/staff`;
+		}
+		const tab = query.get("tab");
+		if (isProfileTab(tab) && tab !== "activity") {
+			return `${pathname}/${tab}`;
+		}
+		return query.has("tab") || query.has("view") ? pathname : null;
+	},
+};
+
 /** Old addresses (#1637) of profiles, the collection book, the home feed and the leaderboards. */
 export const PROFILE_ADDRESSES: readonly AddressRule[] = [
 	pageByKey(LEADERBOARDS, "tab", BOARDS),
+	PROFILE_TABS,
 ];

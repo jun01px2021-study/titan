@@ -20,7 +20,7 @@ export function GuestbookLine({
 			<NotebookPenIcon aria-hidden="true" className="size-3.5 shrink-0" />
 			<Link
 				className="min-w-0 truncate hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-				href={`/u/${guestbook.steamId}?tab=comments#profile-tabs` as Route}
+				href={`/u/${guestbook.steamId}/comments#profile-tabs` as Route}
 			>
 				In{" "}
 				<span className="font-semibold text-foreground">@{guestbook.name}</span>

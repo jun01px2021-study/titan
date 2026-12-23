@@ -58,6 +58,7 @@ import { ProfileEdit } from "./profile-edit";
 import { ProfileFollow } from "./profile-follow";
 import { steamProfileUrl } from "./profile-links";
 import { ProfileMoreMenu } from "./profile-more-menu";
+import { ProfileTabLink } from "./profile-tab-link";
 
 /**
  * The page's own fill, for rings cut out of the banner. The profile sits
@@ -170,8 +171,10 @@ function HeaderActions({
 					<Button
 						nativeButton={false}
 						render={
-							<Link
-								href={`/u/${steamId}?tab=comments#profile-tabs` as Route}
+							<ProfileTabLink
+								jump
+								steamId={steamId}
+								tab="comments"
 								title={`Write in ${name}'s guestbook`}
 							/>
 						}

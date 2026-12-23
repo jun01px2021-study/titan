@@ -180,7 +180,7 @@ test("on another player's profile it writes in their guestbook", async ({
 	const writer = await me(api);
 	const where = `Write in ${host.user.name}'s guestbook`;
 	const words = `Nice pipes ${runId()}`;
-	await page.goto(`/u/${host.profile.steamId}?tab=comments`);
+	await page.goto(`/u/${host.profile.steamId}/comments`);
 	await page.getByRole("button", { exact: true, name: where }).click();
 	const dialog = page.getByRole("dialog", { name: where });
 	await dialog.getByRole("textbox").first().click();
@@ -202,7 +202,7 @@ test("on another player's profile it writes in their guestbook", async ({
 		dialog.getByText(`${host.user.name}'s guestbook`, { exact: true })
 	).toBeVisible();
 	await publish(page, dialog);
-	await page.goto(`/u/${host.profile.steamId}?tab=comments`);
+	await page.goto(`/u/${host.profile.steamId}/comments`);
 	const entry = page.locator("#profile-tabs article", { hasText: words });
 	await expect(entry).toBeVisible();
 

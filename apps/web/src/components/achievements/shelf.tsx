@@ -2,10 +2,9 @@ import {
 	type FeaturedBadgeKind,
 	parseFeaturedBadge,
 } from "@hype/contracts/featured-badges";
-import type { Route } from "next";
-import Link from "next/link";
 import { FeaturedBadgesEdit } from "@/components/social/featured-badges-edit";
 import type { StaffLevels } from "@/components/social/profile-medals-staff";
+import { ProfileTabLink } from "@/components/social/profile-tab-link";
 import type { ProfileView } from "@/components/social/types";
 import {
 	type AchievementState,
@@ -81,20 +80,20 @@ export function BadgeShelf({
 	}
 	const more = struck.length - picks.filter((p) => p.state).length;
 	const who = profile.isOwner ? "You" : user.name;
-	const tab = `/u/${steamId}?tab=achievements` as Route;
 	return (
 		<div className="flex items-center gap-2">
 			{bare ? null : (
 				<div className="ach-shelf">
 					{service.kind === "recruit" ? null : (
-						<Link
+						<ProfileTabLink
 							aria-label={`Badges: ${coinCount(states)} coins struck. See all achievements`}
 							className="ach-shelf-item"
-							href={tab}
 							scroll={false}
+							steamId={steamId}
+							tab="achievements"
 						>
 							<ServicePatch service={service} size="sm" />
-						</Link>
+						</ProfileTabLink>
 					)}
 					{picks.map(({ key, kind, state }) => {
 						if (state) {
@@ -129,14 +128,15 @@ export function BadgeShelf({
 						);
 					})}
 					{more > 0 ? (
-						<Link
+						<ProfileTabLink
 							aria-label={`${more} more. See all achievements`}
 							className="ach-shelf-more"
-							href={tab}
 							scroll={false}
+							steamId={steamId}
+							tab="achievements"
 						>
 							+{more}
-						</Link>
+						</ProfileTabLink>
 					) : null}
 				</div>
 			)}

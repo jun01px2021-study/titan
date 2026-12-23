@@ -2,7 +2,7 @@
 // numbers, Team XP by week and by source, recent staff actions and time on
 // servers. Only staff (and the person) see it: GET /api/admin/staff-profile
 // (apps/server/src/routes/admin/staff-profile.ts) and the profile's
-// `?view=staff` (web components/staff-profile).
+// `/staff` page (web components/staff-profile).
 import type {
 	AdminXpSource,
 	AdminXpSourceTotal,

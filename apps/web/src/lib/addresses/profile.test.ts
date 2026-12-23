@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { LEADERBOARD_CHILDREN } from "@/config/leaderboard-pages";
+import { PROFILE_PAGES, profileHref } from "@/config/profile-pages";
 import { cleanAddress } from "@/lib/clean-addresses";
 
 /** Where an old address leads; it must be there in one step. */
@@ -32,5 +33,30 @@ describe("old leaderboard addresses", () => {
 		);
 		expect(movedTo("/leaderboards?region=eu")).toBeNull();
 		expect(movedTo("/leaderboards")).toBeNull();
+	});
+});
+
+describe("old profile addresses", () => {
+	const ID = "76561198000000001";
+
+	test("each tab has its own page; Activity is the profile", () => {
+		for (const { id } of PROFILE_PAGES) {
+			expect(movedTo(`/u/${ID}?tab=${id}`)).toBe(profileHref(ID, id));
+		}
+		expect(movedTo(`/u/${ID}?tab=comments&from=discord`)).toBe(
+			`/u/${ID}/comments?from=discord`
+		);
+		expect(movedTo(`/u/${ID}?tab=nope`)).toBe(`/u/${ID}`);
+	});
+
+	test("the Staff view", () => {
+		expect(movedTo(`/u/${ID}?view=staff`)).toBe(`/u/${ID}/staff`);
+		expect(movedTo(`/u/${ID}?tab=chat&view=staff`)).toBe(`/u/${ID}/staff`);
+		expect(movedTo(`/u/${ID}?view=player`)).toBe(`/u/${ID}`);
+	});
+
+	test("a profile with other parts in its query stays", () => {
+		expect(movedTo(`/u/${ID}`)).toBeNull();
+		expect(movedTo(`/u/${ID}?present=abc123`)).toBeNull();
 	});
 });

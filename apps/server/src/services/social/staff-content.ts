@@ -192,7 +192,7 @@ function toRow(
 		href = `/activity/${String(doc.postId)}`;
 	} else if (kind === "wall") {
 		const owner = people.get(String(doc.guestbookOfId))?.steamId;
-		href = owner ? `/u/${owner}?tab=comments` : "/profiles";
+		href = owner ? `/u/${owner}/comments` : "/profiles";
 	}
 	return {
 		...removalFields(doc, people, actor),

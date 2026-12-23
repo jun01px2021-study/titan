@@ -152,6 +152,7 @@ export async function collectSeedIds(s: Seeder): Promise<SeedIds> {
 			"servers/sponsored/servers/[number]": field(order, "number"),
 			"tickets/[number]": field(ticket, "number"),
 			"u/[steamId]": other.steamId,
+			"u/[steamId]/[tab]": "achievements",
 			"updates/[slug]": field(update, "slug"),
 			"votes/[id]": str(vote?._id),
 			"workshop/[id]": str(submission?._id),

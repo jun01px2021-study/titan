@@ -3,7 +3,7 @@
 import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import type { ProfileTab } from "./profile-tab";
+import type { ProfileTab } from "@/config/profile-pages";
 
 /**
  * The name of each tab's list in its query key, `["social", <name>, steamId]`.
