@@ -1,0 +1,59 @@
+name: Two-step server script
+
+# Staff two-step sign-in (#484): before the rule is switched on or off on the
+# live server, this runs the same script from the same image there
+# (dist/two-step.mjs in hype-server) on a throwaway database with made-up
+# accounts. It downloads the image the release run built and builds nothing.
+# GitHub-hosted, read-only token, no secrets.
+#   gh workflow run two-step-image.yml --ref main -f commit=<live commit>
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit id of the release, such as the live one
+        required: true
+        type: string
+
+run-name: Two-step server script ${{ inputs.commit }}
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: two-step-image-${{ inputs.commit }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: Two-step script in the release image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the release image
+        env:
+          COMMIT: ${{ inputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $COMMIT =~ ^[0-9a-f]{40}$ ]] || { echo "::error::give the full commit id"; exit 1; }
+          name=hype-server-${COMMIT::7}
+          # The newest one built on main of this repository, never a fork's.
+          found=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=100" --jq '
+            [.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "main"
+              and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+            | max_by(.created_at) | select(. != null) | "\(.workflow_run.id) \(.digest)"')
+          [ -n "$found" ] || { echo "::error::no image $name from a run on main"; exit 1; }
+          read -r run digest <<< "$found"
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "$name" --dir "$RUNNER_TEMP/image"
+          zstd -dc "$RUNNER_TEMP/image/hype-server.tar.zst" | docker load
+          test "$(docker image inspect -f '{{index .Config.Labels "hype.commit"}}' "hype-server:${COMMIT::7}")" = "${COMMIT::7}"
+          echo "IMAGE=hype-server:${COMMIT::7}" >> "$GITHUB_ENV"
+          echo "$name from run $run, artifact $digest" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: MongoDB replica set on a private network
+        run: scripts/ci/mongo-replset.sh --network hype
+      - name: Status, reset, on and off
+        run: bash scripts/ci/two-step-image.sh "$IMAGE"
