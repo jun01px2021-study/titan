@@ -3,6 +3,9 @@
 // them out. All fourteen files pass together or none does.
 //
 // - Every file has the shape its readers need (./data-files.ts).
+// - A few entries of a list that have not (one odd new item) are left out and
+//   named; the rest goes on (#1710). Many of them mean the game files were
+//   read wrong, and that is refused.
 // - Every list has at least 97 % of the entries it had, and at most 3 % of
 //   the known ids are gone: a half read game file never replaces good data.
 // - An id that is gone keeps its last known entry, so saved listings and
@@ -22,6 +25,10 @@ import {
 export const TF2_DATA_MIN_SHARE = 0.97;
 const MAX_ISSUES_PER_FILE = 3;
 const MAX_IDS_IN_REASON = 5;
+/** Entries of one list that may be left out. */
+export const TF2_DATA_MAX_LEFT_OUT = 10;
+const MAX_FILES_IN_REASON = 3;
+const CONTROL_CHARACTERS = /\p{Cc}+/gu;
 
 type Entries = Record<string, unknown>;
 
@@ -44,6 +51,8 @@ export type Tf2DataCheck =
 			counts: Record<string, number>;
 			files: Record<string, unknown>;
 			kept: Record<string, string[]>;
+			/** The entries that were left out, each with its problem. */
+			leftOut: string[];
 			ok: true;
 	  }
 	| { ok: false; refused: string[] };
@@ -56,6 +65,63 @@ function entriesOf(list: Tf2DataList, files: Tf2DataFiles): Entries {
 	const file = Object.hasOwn(files, list.file) ? files[list.file] : undefined;
 	const value = list.key === null || !isObject(file) ? file : file[list.key];
 	return isObject(value) ? value : {};
+}
+
+/** `31661 "Captain Kringle"`, or the id alone. */
+function labelOf(id: string, entry: unknown): string {
+	const named = isObject(entry) ? (entry.n ?? entry.name) : null;
+	return typeof named === "string" && named.trim()
+		? `${id} "${named.replace(CONTROL_CHARACTERS, " ").trim().slice(0, 60)}"`
+		: id;
+}
+
+/**
+ * The files without the few entries that have not the shape of their list. A
+ * list with more of them stays as it is, for the shape check to refuse.
+ */
+function withoutBroken(
+	files: Tf2DataFiles,
+	rules: Tf2DataRules
+): { files: Tf2DataFiles; leftOut: string[] } {
+	const clean: Record<string, unknown> = { ...files };
+	/** The files of each problem: most items are in several class lists. */
+	const problems = new Map<string, string[]>();
+	for (const list of rules.lists) {
+		const entries = entriesOf(list, clean);
+		const broken = new Map<string, string>();
+		for (const [id, entry] of Object.entries(entries)) {
+			const issue = list.entry.safeParse(entry).error?.issues[0];
+			if (issue) {
+				const where = issue.path.map(String).join(".").slice(0, 100);
+				broken.set(
+					id,
+					`${where ? `${where}: ` : ""}${issue.message.slice(0, 150)}`
+				);
+			}
+		}
+		if (broken.size === 0 || broken.size > TF2_DATA_MAX_LEFT_OUT) {
+			continue;
+		}
+		clean[list.file] = withEntries(
+			list,
+			clean[list.file],
+			Object.fromEntries(
+				Object.entries(entries).filter(([id]) => !broken.has(id))
+			)
+		);
+		for (const [id, problem] of broken) {
+			const key = `${labelOf(id, entries[id])}: ${problem}`;
+			problems.set(key, [...(problems.get(key) ?? []), list.id]);
+		}
+	}
+	return {
+		files: clean,
+		leftOut: [...problems].map(([problem, lists]) => {
+			const more = lists.length - MAX_FILES_IN_REASON;
+			const shown = lists.slice(0, MAX_FILES_IN_REASON).join(", ");
+			return `${problem} (${shown}${more > 0 ? ` and ${more} more` : ""})`;
+		}),
+	};
 }
 
 function nameReasons(files: Tf2DataFiles): string[] {
@@ -153,14 +219,15 @@ function withEntries(
 export function checkTf2Data(input: Tf2DataCheckInput): Tf2DataCheck {
 	const rules = tf2DataRules(input.pictureBase);
 	const broken = nameReasons(input.files);
+	const { files: sent, leftOut } = withoutBroken(input.files, rules);
 	if (broken.length === 0) {
-		broken.push(...shapeReasons(input.files, rules));
+		broken.push(...shapeReasons(sent, rules));
 	}
 	if (broken.length > 0) {
 		return { ok: false, refused: broken };
 	}
 
-	const { equipment, goods } = defindexes(input.files, rules);
+	const { equipment, goods } = defindexes(sent, rules);
 	const refused: string[] = [];
 	const both = [...goods].filter((id) => equipment.has(id));
 	if (both.length > 0) {
@@ -168,11 +235,11 @@ export function checkTf2Data(input: Tf2DataCheckInput): Tf2DataCheck {
 	}
 
 	const previous = input.previous ?? { files: {}, kept: {} };
-	const files: Record<string, unknown> = { ...input.files };
+	const files: Record<string, unknown> = { ...sent };
 	const counts: Record<string, number> = {};
 	const kept: Record<string, string[]> = {};
 	for (const list of rules.lists) {
-		const now = entriesOf(list, input.files);
+		const now = entriesOf(list, sent);
 		const before = entriesOf(list, previous.files);
 		const keptBefore = new Set(previous.kept[list.id] ?? []);
 		const missing = Object.keys(before).filter((id) => !Object.hasOwn(now, id));
@@ -204,8 +271,9 @@ export function checkTf2Data(input: Tf2DataCheckInput): Tf2DataCheck {
 		}
 	}
 	return refused.length > 0
-		? { ok: false, refused }
-		: { counts, files, kept, ok: true };
+		? // A list can be too small because of what was left out.
+			{ ok: false, refused: [...refused, ...leftOut] }
+		: { counts, files, kept, leftOut, ok: true };
 }
 
 const NONE: ReadonlySet<string> = new Set();

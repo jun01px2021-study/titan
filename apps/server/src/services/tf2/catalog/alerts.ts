@@ -1,5 +1,5 @@
 // What staff hear of the TF2 item data job (#1404): new data that was
-// refused, or a run that failed. The job runs every half hour, so the same
+// refused or taken without a few entries, or a run that failed. The job runs every half hour, so the same
 // trouble is told once in twelve hours, whichever replica saw it.
 
 import type { Tf2DataFailed } from "@hype/contracts/tf2-items/data-api";
@@ -53,6 +53,24 @@ export async function tellRefused(
 		`refused:${build ?? "none"}`,
 		"TF2 item data refused, the last good data stays",
 		`Build ${build ?? "unknown"}: ${refused.join("; ")}`
+	);
+}
+
+/** Entries one alert names. */
+const MAX_NAMED = 10;
+
+/** New item data is live, without the entries that were not as they must be. */
+export async function tellLeftOut(
+	build: number,
+	leftOut: readonly string[]
+): Promise<void> {
+	logEvent("warn", { action: "tf2_data.left_out", build, leftOut });
+	const more = leftOut.length - MAX_NAMED;
+	const named = leftOut.slice(0, MAX_NAMED).join("; ");
+	await tell(
+		`left-out:${build}`,
+		"TF2 item data updated, some items were left out",
+		`Build ${build}: ${named}${more > 0 ? ` and ${more} more` : ""}. Everything else is live. After the fix, run the TF2 item data job with force.`
 	);
 }
 

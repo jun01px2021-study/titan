@@ -229,6 +229,8 @@ def publish(args):
         for reason in json.loads(error.body).get("refused", [])[:20]:
             print(f"::error::refused: {reason}")
         return 1
+    for problem in answer.get("leftOut", [])[:20]:
+        print(f"::warning::left out: {problem}")
     print(f"published build {body['build']}: {answer.get('counts')}")
     return 0
 

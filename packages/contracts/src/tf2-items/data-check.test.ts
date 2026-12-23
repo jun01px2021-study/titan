@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	checkTf2Data,
+	TF2_DATA_MAX_LEFT_OUT,
 	type Tf2DataCheck,
 	type Tf2DataCheckInput,
 } from "./data-check";
@@ -36,6 +37,8 @@ function refused(result: Tf2DataCheck): string {
 	}
 	return result.refused.join("\n");
 }
+
+const leftOut = (result: Tf2DataCheck): string[] => passed(result).leftOut;
 
 /** The check of a fixture after `change`, held against an unchanged one. */
 const changed = (
@@ -97,16 +100,6 @@ describe("broken files", () => {
 		).toBe("taunts.json is missing\n1 files are not part of the item data");
 	});
 
-	test("a class item without a name is refused", () => {
-		const result = changed((files) => {
-			listOf(files, "items-scout.json", "items")["7"] = {
-				i: "item_7",
-				s: "cosmetic",
-			};
-		});
-		expect(refused(result)).toContain("items-scout.json: items.7.n");
-	});
-
 	const styled = (model: string) =>
 		changed((files) => {
 			Object.assign(listOf(files, "items-scout.json", "items")["7"] as object, {
@@ -120,11 +113,11 @@ describe("broken files", () => {
 	});
 
 	test.each(["../hat", "/hat", " ", "https://elsewhere.example/hat"])(
-		"the style model '%s' is refused",
+		"an item with the style model '%s' is left out",
 		(model) => {
-			expect(refused(styled(model))).toContain(
-				"items-scout.json: items.7.st.1.m: Not a path of the assets"
-			);
+			expect(leftOut(styled(model))).toEqual([
+				'7 "Item 7": st.1.m: Not a path of the assets (items-scout.json)',
+			]);
 		}
 	);
 
@@ -136,13 +129,15 @@ describe("broken files", () => {
 		"../../secret.png",
 		"/etc/passwd",
 		"javascript:alert(1)",
-	])("the picture %s is refused", (picture) => {
+	])("a taunt with the picture %s is left out", (picture) => {
 		const result = changed((files) => {
 			Object.assign(listOf(files, "taunts.json", "items")["30000"] as object, {
 				picture,
 			});
 		});
-		expect(refused(result)).toContain("taunts.json: items.30000.picture");
+		expect(leftOut(result)).toEqual([
+			'30000 "Taunt 30000": picture: Not a picture of ours (taunts.json)',
+		]);
 	});
 
 	test("a picture on our bucket passes, but not without a bucket", () => {
@@ -151,7 +146,7 @@ describe("broken files", () => {
 			picture: `${PICTURES}taunts/30000.webp`,
 		});
 		passed(check(files));
-		expect(refused(check(files, null, null))).toContain("30000.picture");
+		expect(leftOut(check(files, null, null))[0]).toContain("picture");
 	});
 
 	test("an item cannot be equipment and a trade good", () => {
@@ -160,6 +155,59 @@ describe("broken files", () => {
 			goods["5"] = goods["50000"];
 		});
 		expect(refused(result)).toBe("Both equipment and a trade good: 5");
+	});
+});
+
+describe("a few broken entries (#1710)", () => {
+	const breakItems = (files: FixtureFiles, file: string, count: number) => {
+		const items = listOf(files, file, "items");
+		for (const id of Object.keys(items).slice(0, count)) {
+			Object.assign(items[id] as object, { m: "../hat" });
+		}
+	};
+	const servedScout = (result: Tf2DataCheck) =>
+		listOf(passed(result).files as FixtureFiles, "items-scout.json", "items");
+
+	test("the item is left out and named once for all its classes", () => {
+		const result = changed((files) => {
+			for (const tf2Class of ["scout", "soldier", "pyro", "demoman"]) {
+				breakItems(files, `items-${tf2Class}.json`, 1);
+			}
+		});
+		expect(leftOut(result)).toEqual([
+			'1 "Item 1": m: Not a path of the assets (items-scout.json, items-soldier.json, items-pyro.json and 1 more)',
+		]);
+		expect(servedScout(result)["1"]).toBeUndefined();
+		expect(servedScout(result)["2"]).toBeDefined();
+	});
+
+	test("an item that was good before keeps its last entry", () => {
+		const result = changed(
+			(files) => breakItems(files, "items-scout.json", 1),
+			lastGood()
+		);
+		expect(leftOut(result)).toHaveLength(1);
+		expect(servedScout(result)["1"]).toEqual(
+			listOf(tf2DataFixture(), "items-scout.json", "items")["1"]
+		);
+	});
+
+	test("many broken entries refuse everything", () => {
+		const broken = (count: number) =>
+			changed((files) => breakItems(files, "items-scout.json", count));
+		expect(leftOut(broken(TF2_DATA_MAX_LEFT_OUT))).toHaveLength(
+			TF2_DATA_MAX_LEFT_OUT
+		);
+		expect(refused(broken(TF2_DATA_MAX_LEFT_OUT + 1))).toContain(
+			"items-scout.json: items.1.m: Not a path of the assets"
+		);
+	});
+
+	test("a list that is too small without them says which they are", () => {
+		const result = changed((files) => {
+			listOf(files, "unusuals.json", "weapon")["701"] = "";
+		});
+		expect(refused(result)).toContain("3 entries, at least 4 expected\n701: ");
 	});
 });
 

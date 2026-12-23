@@ -66,6 +66,8 @@ export type Tf2DataPublish = z.infer<typeof tf2DataPublishSchema>;
 /** POST /publish: 200. */
 export const tf2DataPublishedSchema = z.object({
 	counts: countsSchema,
+	/** Entries that are not as they must be: left out, each with its problem. */
+	leftOut: z.array(z.string()).optional(),
 	ok: z.literal(true),
 	/** This build was published before; nothing was changed. */
 	unchanged: z.literal(true).optional(),

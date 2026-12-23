@@ -176,6 +176,14 @@ function changed(change: (files: FixtureFiles) => void): FixtureFiles {
 	return files;
 }
 
+/** The items of a class file as served. */
+const served = async (file: string) =>
+	(
+		(await (await get(`/files/${file}`)).json()) as {
+			items: Record<string, { n: string } | undefined>;
+		}
+	).items;
+
 const scoutItems = (files: FixtureFiles) => listOf(files, SCOUT, "items");
 
 describe("reading", () => {
@@ -248,6 +256,16 @@ describe("publishing", () => {
 		expect(alerts).toHaveLength(1);
 	});
 
+	test("one broken item is left out and named to staff, the rest is live", async () => {
+		const files = tf2DataFixture();
+		Object.assign(scoutItems(files)["1"] as object, { m: "../hat" });
+		const { leftOut } = await published(publish(files));
+		expect(leftOut?.join()).toStartWith('1 "Item 1": m: Not a path');
+		const items = await served(SCOUT);
+		expect([items["1"], items["2"]?.n]).toEqual([undefined, "Item 2"]);
+		expect(alerts.map((a) => a.description).join()).toContain('1 "Item 1"');
+	});
+
 	test("a shrunken file is refused and the old data is still served", async () => {
 		await published(publish(tf2DataFixture()));
 		const smaller = changed((files) => {
@@ -265,10 +283,7 @@ describe("publishing", () => {
 			expect(reasons).toContain(SCOUT);
 		}
 		expect((await version()).build).toBe(BUILD);
-		const heavy = (await (await get("/files/items-heavy.json")).json()) as {
-			items: Record<string, { n: string } | undefined>;
-		};
-		expect(heavy.items["1"]?.n).toBe("Item 1");
+		expect((await served("items-heavy.json"))["1"]?.n).toBe("Item 1");
 		// Told once, not for every run that finds the same.
 		expect(alerts).toHaveLength(1);
 	});
@@ -283,11 +298,9 @@ describe("publishing", () => {
 				{ build: BUILD + 1 }
 			)
 		);
-		const scout = (await (await get(`/files/${SCOUT}`)).json()) as {
-			items: Record<string, { n: string } | undefined>;
-		};
-		expect(scout.items["1"]?.n).toBe("Item 1");
-		expect(Object.keys(scout.items)).toHaveLength(counts[SCOUT] ?? 0);
+		const items = await served(SCOUT);
+		expect(items["1"]?.n).toBe("Item 1");
+		expect(Object.keys(items)).toHaveLength(counts[SCOUT] ?? 0);
 	});
 
 	test("the same build changes nothing without force; an older one is refused", async () => {

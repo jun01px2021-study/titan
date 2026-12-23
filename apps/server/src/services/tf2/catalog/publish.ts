@@ -26,7 +26,7 @@ import { ENV } from "../../../env.server";
 import { HttpError } from "../../../lib/errors";
 import { logEvent } from "../../../lib/request-log";
 import { mediaBucket } from "../../media/storage";
-import { tellRefused } from "./alerts";
+import { tellLeftOut, tellRefused } from "./alerts";
 import { createTf2JsonSource } from "./json-source";
 import { publishedTf2Data } from "./published";
 import {
@@ -206,7 +206,7 @@ export async function publishTf2Data(
 	if (!checked.ok) {
 		return refuse(build, checked.refused);
 	}
-	const { counts, kept } = checked;
+	const { counts, kept, leftOut } = checked;
 	const saved = await saveVersion(
 		{ build, files: await pack(checked.files, counts), kept },
 		current
@@ -219,5 +219,9 @@ export async function publishTf2Data(
 		kept: Object.values(kept).reduce((sum, ids) => sum + ids.length, 0),
 		version: saved.version,
 	});
-	return { counts, ok: true };
+	if (leftOut.length === 0) {
+		return { counts, ok: true };
+	}
+	await tellLeftOut(build, leftOut);
+	return { counts, leftOut, ok: true };
 }

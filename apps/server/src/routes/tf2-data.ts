@@ -214,7 +214,7 @@ export const tf2DataRoutes = new Hono<AppEnv>()
 		"/publish",
 		describe({
 			description:
-				"Called by the item data workflow only, with the token GitHub signs for its run. Takes all fourteen files together, as gzipped JSON, or none. A file that does not have its shape, or a list that lost more than 3 % of its entries, is refused with 422 { refused: [reason] }: the last good data stays and staff are told. The build that is live already is answered with unchanged: true. force takes that build again, or an older one, and skips no other check.",
+				"Called by the item data workflow only, with the token GitHub signs for its run. Takes all fourteen files together, as gzipped JSON, or none. A file that does not have its shape, or a list that lost more than 3 % of its entries, is refused with 422 { refused: [reason] }: the last good data stays and staff are told. Up to 10 entries of a list that are not as they must be are left out instead: leftOut names them, and so does an alert to staff. The build that is live already is answered with unchanged: true. force takes that build again, or an older one, and skips no other check.",
 			errors: [
 				UNAUTHORIZED,
 				{ code: "CONFLICT", status: 409 },
