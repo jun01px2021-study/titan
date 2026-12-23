@@ -461,6 +461,12 @@ export function PlayerSettingRow({
 					</>
 				) : undefined
 			}
+			// A switch is small: on a phone it keeps its place at the right.
+			className={
+				setting.type === "boolean"
+					? "flex-row items-center justify-between gap-3"
+					: undefined
+			}
 			description={description ?? setting.description}
 			id={settingAnchor(setting.key)}
 			label={name}
