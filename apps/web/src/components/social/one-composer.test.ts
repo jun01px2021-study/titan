@@ -37,15 +37,18 @@ describe("comment boxes (#1365)", () => {
 		expect(own).toEqual(OWN_EDITOR);
 	});
 
-	test("trades, events, Workshop and profile walls use it", () => {
+	test("trades, events and Workshop use it", () => {
 		for (const path of [
 			"events/comments.tsx",
-			"social/profile-wall.tsx",
 			"tf2/outpost/trade-thread.tsx",
 			"workshop/client.tsx",
 		]) {
 			expect(read(path)).toContain("<CommentComposer");
 		}
+	});
+
+	test("a guestbook has the feed's composer (#1552)", () => {
+		expect(read("social/profile-wall.tsx")).toContain("<Composer");
 	});
 
 	test("a giveaway shows its feed post's thread", () => {

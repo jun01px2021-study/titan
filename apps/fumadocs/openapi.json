@@ -120165,7 +120165,15 @@
 						"application/json": {
 							"schema": {
 								"type": "object",
-								"properties": {"content":{"type":"string","minLength":1,"maxLength":2000}},
+								"properties": {
+									"content": {"type":"string","minLength":1,"maxLength":5000},
+									"approveReplies": {"type":"boolean"},
+									"replyAudience": {"type":"string","enum":["anyone","followers","following","mentioned"]},
+									"linkCard": {
+										"description": "false: the author removed the link preview before posting.",
+										"type": "boolean"
+									}
+								},
 								"required": ["content"]
 							}
 						}

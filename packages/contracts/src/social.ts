@@ -15,10 +15,9 @@ export {
 	LEVEL_TAGS_MAX,
 	PLAYER_CARDS_MAX,
 	POST_MAX_LENGTH,
-	PROFILE_COMMENT_MAX_LENGTH,
 } from "./social-limits";
 
-/** `{ content }` body of posts, comments and wall comments. */
+/** `{ content }` body of posts (also in a guestbook) and comments. */
 export const contentBodySchema = (max: number) =>
 	z.object({
 		content: z.string().trim().min(1, "You cannot post nothing!").max(max),
