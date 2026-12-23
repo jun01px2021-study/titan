@@ -118,7 +118,7 @@ static void SideQuestMenu_Goal(int client)
 	for (int i = 0; i < g_hPool.Length; i++)
 	{
 		g_hPool.GetArray(i, def);
-		if (Law_CodeFitsMap(def.code))
+		if (Run_FitsMap(def.code))
 		{
 			FormatEx(info, sizeof(info), "%s %s", CONTRACT_GOAL, def.key);
 			menu.AddItem(info, def.name);

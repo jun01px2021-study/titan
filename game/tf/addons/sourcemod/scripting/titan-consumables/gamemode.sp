@@ -2,15 +2,11 @@
 // (legacy titan/stock/gamemode.sp: `sm_servertype` + mod natives).
 
 // Optional natives of the game-mode plugins (declared here: their vendored
-// includes are old-style syntax).
+// includes are old-style syntax; Slender Fortress: <titan/slender>).
 native bool VSH_IsSaxtonHaleModeEnabled();
 native int VSH_GetRoundState();
 native bool FF2_IsFF2Enabled();
 native int FF2_GetRoundState();
-native bool SF2_IsRunning();
-native int SF2_GetRoundState();
-
-#define SF2_ROUND_ACTIVE 2   // SF2RoundState_Active
 
 static ConVar s_cvServerType;
 
@@ -20,8 +16,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("VSH_GetRoundState");
 	MarkNativeAsOptional("FF2_IsFF2Enabled");
 	MarkNativeAsOptional("FF2_GetRoundState");
-	MarkNativeAsOptional("SF2_IsRunning");
-	MarkNativeAsOptional("SF2_GetRoundState");
+	TitanSlender_MarkOptional();
 	MarkNativeAsOptional("RTD2_Force"); // the Grand Finale (finale.sp)
 	MarkNativeAsOptional("TitanMvm_RefundUpgrades"); // Change Class (classswap.sp)
 	MarkNativeAsOptional("TitanMvm_GiveCash"); // Cash Packs (cashpack.sp)
@@ -80,7 +75,7 @@ bool Gamemode_IsFF2()
 
 bool Gamemode_IsSF2()
 {
-	return Gamemode_TypeContains("Slender Fortress") && Gamemode_Native("SF2_IsRunning") && SF2_IsRunning();
+	return Gamemode_TypeContains("Slender Fortress") && TitanSlender_IsRunning();
 }
 
 bool Gamemode_IsDodgeball()
@@ -177,7 +172,7 @@ bool Gamemode_IsRoundActive()
 	{
 		return true;
 	}
-	if (Gamemode_IsSF2() && Gamemode_Native("SF2_GetRoundState") && SF2_GetRoundState() == SF2_ROUND_ACTIVE)
+	if (Gamemode_IsSF2() && TitanSlender_RoundRuns(TitanSlender_Round()))
 	{
 		return true;
 	}

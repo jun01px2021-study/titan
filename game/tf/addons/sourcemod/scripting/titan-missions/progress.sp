@@ -21,6 +21,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 		return;
 	}
 	bool red = team == view_as<int>(TFTeam_Red);
+	bool counts = SlenderGoal_Counts(client);
 	char hint[TITAN_HINT_ROOM];
 	char line[256];
 	char a[16];
@@ -34,6 +35,12 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 		{
 			continue;
 		}
+		SlenderGoal_Log(client, g_Objective[i].name, amount, counts);
+		if (!counts)
+		{
+			continue; // #1732: waiting, caught, ghost and proxy players count for nothing
+		}
+		g_bHelped[client] = true;
 		int contribution;
 		if (!g_bScoring)
 		{

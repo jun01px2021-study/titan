@@ -168,7 +168,12 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return Giant_Apply(client);
 	}
-	return Bridge_Apply(client, fn);
+	if (!Bridge_Apply(client, fn))
+	{
+		return false;
+	}
+	Slender_WatchTicket(client, fn, eventId); // #1731: refunded when the ticket did nothing
+	return true;
 }
 
 /** Consumables whose grants come from the server: they wait for the result (never refunded). */

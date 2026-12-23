@@ -123,6 +123,10 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		return Giftapult_CheckUsable(client); // #276: someone else must be here to catch it
 	}
+	if (StrEqual(fn, SLENDER_ENTRY) || StrEqual(fn, SLENDER_ESCAPE))
+	{
+		return Slender_CheckTicket(client, fn); // #1731: who waits may enter, who is in the round may escape
+	}
 	// Item_DudNuke: the shared nuke cooldown is checked above. Item_PartyPack and
 	// Item_ContractBooster are refused by the server (Results_ShowFailure).
 	return true;

@@ -58,6 +58,7 @@ void Run_Reset()
 	g_iStartedAt = 0;
 	g_sMissionKey[0] = '\0';
 	g_bContractForced = false;
+	SlenderGoal_Reset();
 	Hud_ClearAll();
 }
 
@@ -137,9 +138,9 @@ static int Run_Draw(int count, bool scoring)
 		{
 			continue;
 		}
-		if (!Law_CodeFitsMap(def.code))
+		if (!Run_FitsMap(def.code))
 		{
-			LogMessage("Goal contract \"%s\" (%s, %s) left out: this map has no such objective.", def.name, def.key, def.code);
+			LogMessage("Goal contract \"%s\" (%s, %s) left out: it can't be done on this map.", def.name, def.key, def.code);
 			continue;
 		}
 		candidates.Push(i);
@@ -252,6 +253,12 @@ static void Run_GoalText(char[] out, int maxlen)
 	}
 }
 
+/** Can this law code happen here? In Slender only what the players in the round can do (#1732). */
+bool Run_FitsMap(const char[] code)
+{
+	return Law_CodeFitsMap(code) && (!QL_IsSlender() || TitanSlender_GoalCode(code));
+}
+
 /** Legacy Server_CheckMissions. */
 void Run_Check()
 {
@@ -290,6 +297,12 @@ void Run_Check()
 	}
 }
 
+/** On the winning team. In Slender: in the round, or caught after helping (#1732). */
+static bool Run_Wins(int client, int team)
+{
+	return QL_IsSlender() ? g_bHelped[client] || SlenderGoal_Counts(client) : GetClientTeam(client) == team;
+}
+
 /**
  * Legacy Server_CompleteMission: the winners are the humans of `team`. The
  * server validates the run (pool objectives, duration, players, 30 min
@@ -311,7 +324,7 @@ void Run_Complete(int team)
 		{
 			continue;
 		}
-		if (GetClientTeam(client) == team)
+		if (Run_Wins(client, team))
 		{
 			Hud_Center(client, "C O N T R A C T   C O M P L E T E");
 			if (g_bMissions[client])
@@ -321,7 +334,7 @@ void Run_Complete(int team)
 			}
 			winners[count++] = client;
 		}
-		else if (GetClientTeam(client) > 1)
+		else if (GetClientTeam(client) > 1 && !QL_IsSlender())
 		{
 			Hud_Center(client, "C O N T R A C T   L O S T");
 		}

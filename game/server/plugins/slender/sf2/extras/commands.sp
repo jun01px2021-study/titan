@@ -1815,7 +1815,7 @@ static Action Command_ForceEscape(int client,int args)
 	for (int i = 0; i < target_count; i++)
 	{
 		int target = target_list[i];
-		if (!g_PlayerEliminated[i] && !DidClientEscape(i))
+		if (!g_PlayerEliminated[target] && !DidClientEscape(target))
 		{
 			ClientEscape(target);
 			TeleportClientToEscapePoint(target);

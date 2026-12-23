@@ -196,8 +196,8 @@ public Action Command_Consumable(int client, int args)
 		}
 		Format(line, sizeof(line), "%s %s", g_sSlotQuality[client][i], g_sSlotName[client][i]);
 		Titan_RemoveHexColors(line, sizeof(line));
-		bool reanimate = StrEqual(g_sSlotFunction[client][i], "Item_Reanimate");
-		panel.DrawItem(line, alive || reanimate ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+		bool dead = StrEqual(g_sSlotFunction[client][i], "Item_Reanimate") || Slender_WorksDead(g_sSlotFunction[client][i]);
+		panel.DrawItem(line, alive || dead ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	}
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	panel.DrawItem("Consumables: Cancel", ITEMDRAW_CONTROL);
@@ -292,7 +292,10 @@ static bool Slots_CheckUsable(int client, const char[] fn)
 	}
 	else if (!Slots_IsMvMItem(fn) && !Gamemode_IsDodgeball() && !Gamemode_IsRoundActive())
 	{
-		Cons_Refuse(client, fn, false, "round_not_running", "You cannot use consumables while a round is not running.");
+		if (!Slender_RefuseRound(client, fn))
+		{
+			Cons_Refuse(client, fn, false, "round_not_running", "You cannot use consumables while a round is not running.");
+		}
 	}
 	else if (Slots_BridgeMissing(fn))
 	{

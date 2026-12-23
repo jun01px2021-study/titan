@@ -1,0 +1,57 @@
+// Slender Fortress round states and natives in our own plugins (#1731, #1732)
+// match the mode's include. The rules are in tests/test-titan-slender.sp.
+// `bun run game:test`.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const GAME = join(import.meta.dir, "..", "..", "game");
+const read = (rel: string) =>
+	readFileSync(join(GAME, rel), "utf8").replaceAll("\r\n", "\n");
+
+const SCRIPTING = "tf/addons/sourcemod/scripting";
+const MODE = "server/plugins/slender";
+const ours = read(`${SCRIPTING}/include/titan/slender.inc`);
+const theirs = read(`${MODE}/include/sf2.inc`);
+
+const COMMENT = /\/\/.*$/gmu;
+const NATIVES = /^native bool (SF2_\w+)\(([^)]*)\);/gmu;
+
+/** Members of an enum with their numbers, the prefix taken off. */
+function members(source: string, name: string, prefix: string) {
+	const start = source.indexOf(`enum ${name}\n{`);
+	expect(start).toBeGreaterThan(-1);
+	const body = source
+		.slice(source.indexOf("{", start) + 1, source.indexOf("}", start))
+		.replace(COMMENT, "");
+	const out: Record<string, number> = {};
+	let next = 0;
+	for (const part of body.split(",")) {
+		const [key = "", value] = part.split("=").map((s) => s.trim());
+		if (key) {
+			next = value === undefined ? next : Number(value);
+			out[key.replace(prefix, "")] = next;
+			next += 1;
+		}
+	}
+	return out;
+}
+
+describe("Slender Fortress in our plugins", () => {
+	test("the round states are the mode's", () => {
+		const states = members(ours, "TitanSlenderRound", "TitanSlender_");
+		expect(states).toEqual(members(theirs, "SF2RoundState", "SF2RoundState_"));
+		expect(states.Active).toBe(3);
+	});
+
+	test("every native is the mode's and optional", () => {
+		const natives = [...ours.matchAll(NATIVES)];
+		expect(natives.length).toBeGreaterThan(3);
+		for (const [line, name] of natives) {
+			expect(theirs).toContain(line);
+			expect(ours).toContain(`MarkNativeAsOptional("${name}")`);
+		}
+		expect(theirs).toContain("native SF2RoundState SF2_GetRoundState();");
+		expect(ours).toContain('MarkNativeAsOptional("SF2_GetRoundState")');
+	});
+});

@@ -38,7 +38,7 @@ static void Run_ListPool(int client)
 	{
 		g_hPool.GetArray(i, def);
 		PrintToConsole(client, "  %s  %s (%s, goal %d)%s", def.key, def.name, def.code, def.points,
-			Law_CodeFitsMap(def.code) ? "" : " - not on this map");
+			Run_FitsMap(def.code) ? "" : " - not on this map");
 	}
 }
 
@@ -71,9 +71,9 @@ void Run_SetFor(int client, const char[] key)
 	}
 	MissionDef def;
 	g_hPool.GetArray(index, def);
-	if (!Law_CodeFitsMap(def.code))
+	if (!Run_FitsMap(def.code))
 	{
-		ReplyToCommand(client, "%s\"%s\" (%s) can't happen on this map: it has no such objective.", TITAN_TAG_PLAIN, def.name, def.code);
+		ReplyToCommand(client, "%s\"%s\" (%s) can't be done on this map.", TITAN_TAG_PLAIN, def.name, def.code);
 		return;
 	}
 	if (SideQuest_IsActive())

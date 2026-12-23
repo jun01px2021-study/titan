@@ -1,0 +1,102 @@
+// Slender Fortress for our own plugins: the round state by name and who is in
+// the round (#1731, #1732). The natives come from disabled/slender/sf2
+// (game/server/plugins/slender), whose own include pulls in the whole mode, so
+// the few we use are declared here. scripts/game/slender-include.test.ts
+// compares the round states with that include, so an update can't shift them.
+//
+// Every native is optional: call TitanSlender_MarkOptional() in AskPluginLoad2.
+#if defined _titan_slender_included
+ #endinput
+#endif
+#define _titan_slender_included
+
+/** SF2RoundState of sf2.inc. */
+enum TitanSlenderRound
+{
+	TitanSlender_Invalid = -1,
+	TitanSlender_Waiting = 0,     // waiting for players
+	TitanSlender_Intro = 1,       // the intro of the players in the round
+	TitanSlender_Grace = 2,       // the round runs, the boss is not out yet
+	TitanSlender_Active = 3,      // the round runs
+	TitanSlender_Escape = 4,      // the round runs, the exit is open
+	TitanSlender_Outro = 5        // a team won, the next round follows
+};
+
+native bool SF2_IsRunning();
+native int SF2_GetRoundState();
+native bool SF2_IsClientEliminated(int client);
+native bool SF2_IsClientInGhostMode(int client);
+native bool SF2_IsClientProxy(int client);
+native bool SF2_DidClientEscape(int client);
+
+stock void TitanSlender_MarkOptional()
+{
+	MarkNativeAsOptional("SF2_IsRunning");
+	MarkNativeAsOptional("SF2_GetRoundState");
+	MarkNativeAsOptional("SF2_IsClientEliminated");
+	MarkNativeAsOptional("SF2_IsClientInGhostMode");
+	MarkNativeAsOptional("SF2_IsClientProxy");
+	MarkNativeAsOptional("SF2_DidClientEscape");
+}
+
+/** The mode's plugin is loaded and runs this map. */
+stock bool TitanSlender_IsRunning()
+{
+	return GetFeatureStatus(FeatureType_Native, "SF2_IsRunning") == FeatureStatus_Available
+		&& GetFeatureStatus(FeatureType_Native, "SF2_DidClientEscape") == FeatureStatus_Available
+		&& SF2_IsRunning();
+}
+
+stock TitanSlenderRound TitanSlender_Round()
+{
+	return TitanSlender_IsRunning() ? view_as<TitanSlenderRound>(SF2_GetRoundState()) : TitanSlender_Invalid;
+}
+
+/** The players of the round are out there: items work and players can still join them. */
+stock bool TitanSlender_RoundRuns(TitanSlenderRound state)
+{
+	return state == TitanSlender_Grace || state == TitanSlender_Active || state == TitanSlender_Escape;
+}
+
+/** The round state for a log line. */
+stock void TitanSlender_RoundName(TitanSlenderRound state, char[] out, int maxlen)
+{
+	switch (state)
+	{
+		case TitanSlender_Waiting: strcopy(out, maxlen, "waiting");
+		case TitanSlender_Intro: strcopy(out, maxlen, "intro");
+		case TitanSlender_Grace: strcopy(out, maxlen, "grace");
+		case TitanSlender_Active: strcopy(out, maxlen, "active");
+		case TitanSlender_Escape: strcopy(out, maxlen, "escape");
+		case TitanSlender_Outro: strcopy(out, maxlen, "outro");
+		default: strcopy(out, maxlen, "invalid");
+	}
+}
+
+/**
+ * Does this player count for RED? In the round or already out through the exit
+ * (who escapes becomes a ghost on RED); never the waiting, caught, ghost and
+ * proxy players.
+ */
+stock bool TitanSlender_Counts(bool red, bool eliminated, bool ghost, bool proxy, bool escaped)
+{
+	return red && !eliminated && !proxy && (!ghost || escaped);
+}
+
+/** TitanSlender_Counts for a player in game. Without the mode's plugin: RED. */
+stock bool TitanSlender_InRound(int client)
+{
+	bool red = GetClientTeam(client) == 2;
+	if (!TitanSlender_IsRunning())
+	{
+		return red;
+	}
+	return TitanSlender_Counts(red, SF2_IsClientEliminated(client), SF2_IsClientInGhostMode(client),
+		SF2_IsClientProxy(client), SF2_DidClientEscape(client));
+}
+
+/** Law codes the players in a Slender round can do: pages, the exit, surviving. */
+stock bool TitanSlender_GoalCode(const char[] code)
+{
+	return StrEqual(code, "sf_finditem") || StrEqual(code, "sf_escape") || StrEqual(code, "win_round");
+}

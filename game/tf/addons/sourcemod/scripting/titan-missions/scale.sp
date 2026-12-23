@@ -6,13 +6,13 @@
 // never lower them. missions.complete reports the final goals and the humans
 // they are based on; the server checks them against its own session peak.
 
-/** Humans on RED or BLU: no bots, spectators, SourceTV, replay or unassigned. */
+/** Humans on RED or BLU (in Slender only those in the round): no bots, spectators, SourceTV, replay or unassigned. */
 int Scale_CountTeamHumans()
 {
 	int count = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!QL_IsHuman(client))
+		if (!QL_IsHuman(client) || !SlenderGoal_Counts(client))
 		{
 			continue;
 		}
@@ -60,14 +60,16 @@ static void Scale_Apply(int humans)
 static void Scale_LogGoal(const char[] change, int humans)
 {
 	int scaled = TitanMission_ScaleHumans(humans);
+	char where[16];
+	strcopy(where, sizeof(where), QL_IsSlender() ? "in the round" : "on RED/BLU");
 	if (g_bScoring)
 	{
-		LogMessage("Goal contract %s: playing to %d over %d objectives, for %d players on RED/BLU (scaled as %d).",
-			change, g_iPlayingTo, g_iObjectiveCount, humans, scaled);
+		LogMessage("Goal contract %s: playing to %d over %d objectives, for %d players %s (scaled as %d).",
+			change, g_iPlayingTo, g_iObjectiveCount, humans, where, scaled);
 		return;
 	}
-	LogMessage("Goal contract %s: goal %d (pool %d) for \"%s\" (%s), for %d players on RED/BLU (scaled as %d).",
-		change, g_Objective[0].points, g_Objective[0].basePoints, g_Objective[0].name, g_Objective[0].key, humans, scaled);
+	LogMessage("Goal contract %s: goal %d (pool %d) for \"%s\" (%s), for %d players %s (scaled as %d).",
+		change, g_Objective[0].points, g_Objective[0].basePoints, g_Objective[0].name, g_Objective[0].key, humans, where, scaled);
 }
 
 /** Mission start (after the draw): goals for the humans on the teams now. */

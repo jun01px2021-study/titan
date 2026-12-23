@@ -33,6 +33,8 @@
 // The Golden Key is server-side: the next chest rolls twice. Party Pack and
 // Contract Booster are API-only too: the plugin only calls them out on success
 // and shows the server's refusal otherwise (results.sp).
+// slender (#1731): when items work in a Slender Fortress round, the rules of the
+// Entry and Escape Ticket and the look whether a ticket did its job.
 // MvM items (#1074, #295): cashpack (MvM Cash Packs, credits once per wave after
 // the server confirms) and tourticket (MvM Tour Ticket, armed for the mission
 // and consumed for its bonus on mvm_mission_complete).
@@ -75,9 +77,11 @@
 #include <basecomm>
 #include <tf2attributes>
 #include <titan/afk>
+#include <titan/slender>
 
 #include "titan-consumables/globals.sp"
 #include "titan-consumables/gamemode.sp"
+#include "titan-consumables/slender.sp"
 #include "titan-consumables/slots.sp"
 #include "titan-consumables/slots_rules.sp"
 #include "titan-consumables/slots_emit.sp"

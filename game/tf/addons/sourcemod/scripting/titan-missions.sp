@@ -22,7 +22,8 @@
 // Modules (titan-missions/*.sp): globals, contract (what every contract
 // shares: run key, start and end events, reward text), pool (goal pool
 // fetch), run (goal contracts: start, draw, completion, expiry), scale (goals from the humans,
-// raises), progress (Titan_OnLaw), panel (the one side-panel block of every
+// raises), progress (Titan_OnLaw), slender (#1732: only the players in the round
+// play a goal contract in Slender Fortress), panel (the one side-panel block of every
 // contract, #1588), hud (start panel, centre text, the goal block), notices (rewards, results).
 //
 // The other entries (#865, #670; titan-missions/sidequest-*.sp, docs/game/SIDEQUESTS.md):
@@ -74,6 +75,7 @@
 #include <titan/lawextra>
 #include <titan/modes>
 #include <titan/spots>
+#include <titan/slender>
 
 #undef REQUIRE_PLUGIN
 #include <titan/hud>
@@ -83,6 +85,7 @@
 
 #include "titan-quests-law/shared.sp"
 #include "titan-missions/globals.sp"
+#include "titan-missions/slender.sp"
 #include "titan-missions/contract.sp"
 #include "titan-missions/pool.sp"
 #include "titan-missions/panel-pure.sp"
@@ -176,6 +179,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	CreateNative("TitanMissions_NoUpgradesRunning", Native_NoUpgradesRunning);
+	TitanSlender_MarkOptional();
 	return APLRes_Success;
 }
 
@@ -248,6 +252,7 @@ public void OnMapEnd()
 public void OnClientDisconnect(int client)
 {
 	Settings_Reset(client);
+	SlenderGoal_Forget(client);
 	Titan_GoalReset(client);
 	SideQuest_OnClientDisconnect(client);
 }

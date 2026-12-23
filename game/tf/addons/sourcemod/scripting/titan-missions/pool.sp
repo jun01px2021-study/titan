@@ -23,6 +23,10 @@ static void Pool_Category(char[] out, int maxlen)
 	{
 		strcopy(out, maxlen, "Boss");
 	}
+	else if (QL_IsSlender())
+	{
+		strcopy(out, maxlen, "Slender");
+	}
 	else if (QL_IsZombie())
 	{
 		strcopy(out, maxlen, "Zombie");
