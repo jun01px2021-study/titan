@@ -1,10 +1,8 @@
 // titan-mvm: Machine Attacks features on the other MvM maps (#307).
 //
 // Machine Attacks (mvm_ma_ maps) has features that need nothing of its maps, and features that
-// are the maps' own entities. titan_mvm_ma_vanilla (1) turns the first kind on for every mvm_ map:
-//   - Chaos mode (chaos.sp): the !chaos vote runs on every mission, not only on Machine Attacks
-//     maps and Nightmare missions.
-// Already map-independent, with their own settings:
+// are the maps' own entities. The first kind runs on the other maps too, with its own settings:
+//   - Chaos mode (chaos.sp): the !chaos vote runs in every MvM game (#1645), titan_mvm_chaos;
 //   - progress scaling (scale.sp, #139): titan_mvm_scale_progress 2 runs it on every mvm_ map;
 //   - the !upgrades menu (upgrade-menu.sp): any map that switches to a custom upgrade list;
 //   - mission challenges (titan-mvm-challenges): a configs/mvm-challenges/<map>.cfg per map.
@@ -20,12 +18,10 @@
 // as their one long wave spawns in big groups that a small team saw trickle in. Robot health and
 // damage still follow the defenders. titan_mvm_scale_ma_count 1 turns the cut back on there.
 
-static ConVar g_cvMaVanilla;
 static ConVar g_cvScaleMaCount;
 
 void MaVanilla_Init()
 {
-	g_cvMaVanilla = CreateConVar("titan_mvm_ma_vanilla", "1", "Machine Attacks features that need no Machine Attacks map also run on the other mvm_ maps: the Chaos mode vote on every mission (0 off: Machine Attacks maps and Nightmare missions only)", _, true, 0.0, true, 1.0);
 	g_cvScaleMaCount = CreateConVar("titan_mvm_scale_ma_count", "0", "Fewer robots per wave and alive at once below 6 defenders (titan_mvm_scale_count, titan_mvm_scale_alive) also on Machine Attacks maps (0 off: they keep every robot and the server's tf_mvm_max_invaders)", _, true, 0.0, true, 1.0);
 	g_cvScaleMaCount.AddChangeHook(Scale_OnCvarChanged);
 }
@@ -36,12 +32,6 @@ bool Scale_CountOn()
 	return (g_cvScaleMaCount != null && g_cvScaleMaCount.BoolValue) || !Mvm_MapContains("mvm_ma_");
 }
 
-/** The Machine Attacks features that need no Machine Attacks map run on this mvm_ map. */
-bool MaVanilla_On()
-{
-	return g_cvMaVanilla.BoolValue && Mvm_MapContains("mvm_");
-}
-
 void MaVanilla_OnConfigsExecuted()
 {
 	// The map's own configs may still be on their way: log once they ran.
@@ -50,22 +40,19 @@ void MaVanilla_OnConfigsExecuted()
 
 public Action Timer_MaVanillaLog(Handle timer)
 {
-	if (!Mvm_MapContains("mvm_"))
+	if (!Mvm_Playing())
 	{
 		return Plugin_Stop;
 	}
 	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
 	bool ma = Mvm_MapContains("mvm_ma_");
-	ConVar chaos = FindConVar("titan_mvm_chaos");
 	ConVar progress = FindConVar("titan_mvm_scale_progress");
-	char label[64], why[64];
-	bool chaosOn = chaos != null && chaos.BoolValue && Chaos_MissionAllowed(label, sizeof(label), why, sizeof(why));
 	int mode = progress == null ? 0 : progress.IntValue;
 	bool progressOn = mode == 2 || (mode == 1 && ma);
-	LogMessage("Machine Attacks features (#307) on %s (%s, titan_mvm_ma_vanilla %d): Chaos vote %s, progress scaling %s, !upgrades menu on, buff intel %s",
-		map, ma ? "Machine Attacks map" : "vanilla map", g_cvMaVanilla.IntValue,
-		chaosOn ? "on" : "off", progressOn ? "on" : "off", ma ? "on" : "off (needs the map's flags)");
+	LogMessage("Machine Attacks features (#307) on %s (%s): Chaos vote %s, progress scaling %s, !upgrades menu on, buff intel %s",
+		map, ma ? "Machine Attacks map" : "other map",
+		Chaos_Here() ? "on" : "off", progressOn ? "on" : "off", ma ? "on" : "off (needs the map's flags)");
 	if (ma)
 	{
 		ConVar invaders = FindConVar("tf_mvm_max_invaders");

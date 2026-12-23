@@ -1281,7 +1281,7 @@
 		"alias": "",
 		"category": "Mann vs. Machine",
 		"command": "!chaos",
-		"description": "Vote to turn Chaos mode on or off (MvM: Machine Attacks maps, Nightmare missions, other maps with titan_mvm_ma_vanilla)"
+		"description": "Vote to turn Chaos mode on or off (every MvM map and mission)"
 	},
 	{
 		"alias": "",

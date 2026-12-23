@@ -1,4 +1,4 @@
-// Tests of the pure rules of titan-mvm's Chaos mode (titan-mvm/chaos-pure.sp, #693): where it runs,
+// Tests of the pure rules of titan-mvm's Chaos mode (titan-mvm/chaos-pure.sp, #693):
 // the yes/no vote (not voting is a no, more than 60% needed), the effect pools, the repeatable
 // boost, healing and the timed pulses.
 #pragma semicolon 1
@@ -21,7 +21,6 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	Tests_Begin("titan-mvm-chaos");
-	Tests_Run("Chaos_AllowedOn", Test_AllowedOn);
 	Tests_Run("Chaos_YesVotes", Test_YesVotes);
 	Tests_Run("Chaos_VotePasses", Test_VotePasses);
 	Tests_Run("Chaos_PoolLeft", Test_PoolLeft);
@@ -32,24 +31,6 @@ public void OnPluginStart()
 	Tests_Run("Chaos_CycleDue", Test_CycleDue);
 	Tests_Run("Chaos names", Test_Names);
 	Tests_End();
-}
-
-void Test_AllowedOn()
-{
-	AssertTrue("Machine Attacks map", Chaos_AllowedOn("mvm_ma_ghost_town_rc3", "mvm_ma_ghost_town_rc3_normal"));
-	AssertTrue("any case", Chaos_AllowedOn("MVM_MA_Example", ""));
-	AssertTrue("Nightmare mission", Chaos_AllowedOn("mvm_ghost_town", "mvm_ghost_town_exp_the_true_nightmare"));
-	AssertTrue("Nightmare in caps", Chaos_AllowedOn("mvm_highrise", "mvm_highrise_exp_Nightmare"));
-	AssertFalse("normal mission", Chaos_AllowedOn("mvm_ghost_town", "mvm_ghost_town_adv_advanced"));
-	AssertFalse("ma_ not at the start", Chaos_AllowedOn("mvm_drama_b1", "mvm_drama_b1_int_one"));
-	AssertFalse("no popfile off Machine Attacks", Chaos_AllowedOn("mvm_decoy", ""));
-	// #1291: a 666 mission is a Nightmare one by its difficulty, not its file name.
-	AssertTrue("Ghost Town 666", Chaos_AllowedOn("mvm_ghost_town", "mvm_ghost_town_666", "666"));
-	AssertTrue("Caliginous Caper", Chaos_AllowedOn("mvm_ghost_town", "mvm_ghost_town", "666"));
-	AssertFalse("Expert is no Nightmare", Chaos_AllowedOn("mvm_coaltown", "mvm_coaltown_expert1", "Expert"));
-	AssertTrue("666 tier", Chaos_IsNightmare("mvm_x_666_hell", "666"));
-	AssertTrue("nightmare name, tier not known", Chaos_IsNightmare("mvm_x_exp_nightmare", ""));
-	AssertFalse("Advanced", Chaos_IsNightmare("mvm_x_adv_666_hell_overdrive", "Advanced"));
 }
 
 void Test_YesVotes()

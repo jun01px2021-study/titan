@@ -28,11 +28,11 @@
 // this server in the admin panel, and the files of those that do not ship with the servers (#1488).
 // ma-intel lets RED humans take the buff intel of the Machine Attacks maps,
 // which MvM itself never lets defenders pick up (#987).
-// chaos, chaos-pure and chaos-effects: Chaos mode on Machine Attacks maps and
-// Nightmare missions, voted on with !chaos, with an effect vote every minute (#693).
+// chaos, chaos-pure and chaos-effects: Chaos mode in every MvM game (#1645),
+// voted on with !chaos, with an effect vote every minute (#693).
 // chaos-mission: where Chaos may run, judged on the mission running now (#1291).
-// ma-vanilla: the Machine Attacks features that need no Machine Attacks map (Chaos) on
-// every mvm_ map (titan_mvm_ma_vanilla, #307), with a log line per map of what runs.
+// ma-vanilla: which Machine Attacks features run on the map, with a log line per map
+// (#307), and the robot cut that is off on Machine Attacks maps (#1345).
 // ready: AFK defenders are readied up between waves (#1154). fast: Fast mode,
 // 30,000 starting cash and waves that ready up on their own (titan_mvm_fast or
 // a !fastmode vote, #1150).

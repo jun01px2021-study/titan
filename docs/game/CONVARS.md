@@ -343,9 +343,8 @@ No config file: set these in `server.cfg`.
 | `titan_mvm_difficulty_advanced` | `1.3` | 0.5 … 10 | Health factor of robots, tanks and Legends in an advanced mission |
 | `titan_mvm_difficulty_expert` | `1.5` | 0.5 … 10 | Health factor of robots, tanks and Legends in an expert mission |
 | `titan_mvm_difficulty_666` | `2.0` | 0.5 … 10 | Health factor of robots, tanks and Legends in a 666 mission |
-| `titan_mvm_ma_vanilla` | `1` | 0 … 1 | Machine Attacks features that need no Machine Attacks map also run on the other mvm_ maps: the Chaos mode vote on every mission (0 off: Machine Attacks maps and Nightmare missions only) |
 | `titan_mvm_scale_ma_count` | `0` | 0 … 1 | Fewer robots per wave and alive at once below 6 defenders (titan_mvm_scale_count, titan_mvm_scale_alive) also on Machine Attacks maps (0 off: they keep every robot and the server's tf_mvm_max_invaders) |
-| `titan_mvm_chaos` | `1` | 0 … 1 | Players may vote Chaos mode on (sm_chaos) on Machine Attacks maps and Nightmare missions, and every mvm_ mission with titan_mvm_ma_vanilla 1 (0 off) |
+| `titan_mvm_chaos` | `1` | 0 … 1 | Players may vote Chaos mode on (sm_chaos) in every MvM game, on any map and mission (0 off) |
 | `titan_mvm_chaos_vote_percent` | `0.6` | 0 … 1 | Chaos mode turns on or off with more than this share of yes votes, of every defender who could vote |
 | `titan_mvm_chaos_vote_cooldown` | `60` | 0 … 600 | Seconds without a new Chaos vote after one that failed |
 | `titan_mvm_chaos_cycle` | `60` | 30 … 600 | Seconds of wave time between two rounds of Chaos effects |
