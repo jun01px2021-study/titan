@@ -346,5 +346,7 @@ def face_lightmap(bsp: Bsp, face: Face) -> np.ndarray | None:
         return None
     width, height = face.lm_size[0] + 1, face.lm_size[1] + 1
     count = width * height
+    if width < 1 or height < 1 or face.lightofs + count * 4 > len(bsp.lighting):
+        return None  # points past the end of the light data
     raw = np.frombuffer(bsp.lighting, dtype=np.uint8, count=count * 4, offset=face.lightofs)
     return _rgbe(raw.reshape(height, width, 4))

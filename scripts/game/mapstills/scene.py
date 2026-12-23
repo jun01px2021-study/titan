@@ -6,6 +6,7 @@
 import math
 import os
 import tempfile
+import zipfile
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -97,7 +98,8 @@ class Scene:
 
 
 def vector(text) -> np.ndarray:
-    values = [float(v) for v in str(text).split()[:3]]
+    values = [number(v, 0.0) for v in str(text).split()[:3]]
+    values = [v if math.isfinite(v) else 0.0 for v in values]
     return np.array(values + [0.0] * (3 - len(values)))
 
 
@@ -323,8 +325,13 @@ def add_props(raw, meta, fsys, library, sky, part) -> dict:
     """Static props with the light baked on their vertices (sp_hdr_<n>.vhv),
     and model entities lit where they stand."""
     packed = {n.lower(): n for n in meta.pakfile.namelist()} if meta.pakfile else {}
+    try:
+        props = list(meta.props)
+    except IndexError:  # leaves that point at faces that are not there: only the props' own list matters here
+        meta.visleafs = [None] * 65536
+        props = list(meta.props)
     static = [(p.model, p.skin, np.array(list(p.origin), dtype=np.float64), tuple(p.angles), p.scaling)
-              for p in meta.props]
+              for p in props]
     cache: dict[str, dict | None] = {}
     names_of: dict[tuple, list] = {}
     notes = {"props": 0, "baked": 0, "lost": 0}
@@ -349,7 +356,10 @@ def add_props(raw, meta, fsys, library, sky, part) -> dict:
         if index < len(static):
             for file in ((f"sp_hdr_{index}.vhv",) if raw.hdr else ()) + (f"sp_{index}.vhv",):
                 if file in packed:
-                    light = baked_light(model, meta.pakfile.read(packed[file]))
+                    try:
+                        light = baked_light(model, meta.pakfile.read(packed[file]))
+                    except zipfile.BadZipFile:
+                        continue
                     if light is not None:
                         break
             notes["baked"] += light is not None

@@ -81,6 +81,10 @@ def game_files(game_dir: str, textures_zip: str) -> list:
 def open_filesystem(systems: list, pak: zipfile.ZipFile | None) -> FileSystemChain:
     chain = FileSystemChain()
     if pak is not None:
+        for info in pak.infolist():  # some old packers wrote Windows paths
+            if "\\" in info.filename:
+                info.filename = info.filename.replace("\\", "/")
+                pak.NameToInfo[info.filename] = info
         chain.add_sys(ZipFileSystem("pakfile", pak))
     for system in systems:
         chain.add_sys(system)
@@ -144,7 +148,7 @@ class Library:
     def get(self, name: str) -> WebMaterial | None:
         """The material, None when the game does not draw it, or a grey
         stand-in marked `missing`."""
-        name = name.lower().replace("\\", "/").removesuffix(".vmt")
+        name = name.lower().replace("\\", "/").lstrip("/").removesuffix(".vmt")
         if name not in self.materials:
             self.materials[name] = self._load(name)
         return self.materials[name]
