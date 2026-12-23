@@ -1,6 +1,7 @@
 // The words of the guild pages: short, plain, and built from the data.
 
 import { GUILD_RANK_LABELS } from "@hype/contracts/guilds-limits";
+import { DAY_MS, weekNumber, weekStart } from "@hype/contracts/guilds-week";
 
 import { formatCompact, formatNumber } from "@/lib/format";
 
@@ -75,4 +76,10 @@ export function leadLine(ours: number, theirs: number): string {
 	return ours > theirs
 		? `You lead by ${formatNumber(ours - theirs)}`
 		: `Behind by ${formatNumber(theirs - ours)}`;
+}
+
+/** "Week 47 · 2026", as a trophy is engraved. The year is its Thursday's (ISO). */
+export function engravedWeek(ms: number): string {
+	const year = new Date(weekStart(ms) + 3 * DAY_MS).getUTCFullYear();
+	return `Week ${weekNumber(ms)} · ${year}`;
 }

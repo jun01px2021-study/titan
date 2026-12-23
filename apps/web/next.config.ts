@@ -47,18 +47,18 @@ const nextConfig: NextConfig = {
 				headers: [{ key: "Cache-Control", value: "no-cache" }],
 				source: "/sw.js",
 			},
-			// The 3D badge models (titan#450): a versioned folder whose files never
-			// change (a new model goes in a new folder), so browsers and Cloudflare
-			// keep them for a year.
-			{
+			// The 3D badge models (titan#450) and the trophies' stills (#1689):
+			// versioned folders whose files never change (a new model goes in a new
+			// folder), so browsers and Cloudflare keep them for a year.
+			...["/badges-3d/:path*", "/trophies-3d/:path*"].map((source) => ({
 				headers: [
 					{
 						key: "Cache-Control",
 						value: "public, max-age=31536000, immutable",
 					},
 				],
-				source: "/badges-3d/:path*",
-			},
+				source,
+			})),
 			// Country flags, the landing art (the join MOTD's hero, #1262), the
 			// group photo (#1471) and the profile themes (#1616): kept a day, then
 			// refreshed in the background, instead of a revalidation on every page

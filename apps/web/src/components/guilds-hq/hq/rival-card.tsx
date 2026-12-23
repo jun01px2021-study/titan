@@ -6,8 +6,8 @@ import { formatNumber } from "@/lib/format";
 import { GuildBanner } from "../banner/guild-banner";
 import { Panel, TagPlate } from "../parts";
 import type { GuildFlag, Rival } from "../types";
-import { leadLine } from "../words";
-import { TrophyArt } from "./trophy-art";
+import { engravedWeek, leadLine } from "../words";
+import { GuildTrophy } from "./guild-trophy";
 
 function Side({
 	flag,
@@ -151,7 +151,11 @@ export function RivalCard({
 				{leadLine(rival.ourScore, rival.theirScore)}
 			</p>
 			<div className="mt-4 flex items-center gap-3 rounded-xl bg-tint p-3">
-				<TrophyArt className="h-11 w-9" kind="rival-cup" />
+				<GuildTrophy
+					kind="rival-cup"
+					title="Rival Cup"
+					when={engravedWeek(nowMs)}
+				/>
 				<p className="text-sm">
 					<span className="font-semibold">The winner takes the Rival Cup</span>
 					<span className="block text-muted-foreground text-xs">

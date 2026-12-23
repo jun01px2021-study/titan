@@ -39,6 +39,9 @@ import {
 	paintNumber,
 	paintRing,
 } from "./badge-paint";
+import { type TrophyPlaque, trophyOf } from "./trophy-kit";
+import type { PlateSpec } from "./trophy-models";
+import { paintEmblem, paintPlaque } from "./trophy-paint";
 
 type Vec3 = [number, number, number];
 
@@ -46,6 +49,8 @@ type Vec3 = [number, number, number];
 interface BadgeExtras {
 	badge?: string;
 	clasp?: { at: Vec3; color: string; size: number } | null;
+	/** Where a trophy's guild emblem goes. */
+	emblem?: { at: Vec3; size: number };
 	face?: {
 		at: Vec3;
 		radius: number;
@@ -54,8 +59,14 @@ interface BadgeExtras {
 		unit: number;
 	};
 	number?: { at: Vec3; unit: number };
+	/** A trophy's plate, to engrave. */
+	plate?: PlateSpec;
 	ribbonMaterial?: string | null;
 	seasonMaterial?: string;
+	/** How much of the season colour to paint, 0 to 1 (all of it if unset). */
+	shade?: number;
+	/** Tipped toward the viewer by this much, radians. */
+	tilt?: number;
 }
 
 /** How one badge is dressed. */
@@ -69,6 +80,8 @@ export interface BadgeLook {
 	number?: string | null;
 	/** The number's outline. */
 	numberOutline?: string;
+	/** What is engraved on a trophy. */
+	plaque?: TrophyPlaque | null;
 	/** The season's colour (any CSS colour) for `season` and ribbon parts. */
 	seasonColor?: string | null;
 	url: string;
@@ -196,14 +209,33 @@ function claspDecal(extras: BadgeExtras, look: BadgeLook): Mesh[] {
 	return [decal(art.canvas, art.width * unit, art.height * unit, clasp.at)];
 }
 
+/** A guild trophy's engraved plate, and the emblem on the Rival Cup. */
+function trophyDecals({ emblem, plate }: BadgeExtras, look: BadgeLook): Mesh[] {
+	const { font, plaque } = look;
+	if (!(plaque && plate)) {
+		return [];
+	}
+	const { at, h, w } = plate;
+	const words = paintPlaque(plaque, plate, font);
+	const mark = emblem && plaque.emblem ? paintEmblem(plaque.emblem) : null;
+	return [
+		...(words ? [decal(words, w, h, at)] : []),
+		...(emblem && mark
+			? [decal(mark, emblem.size, emblem.size, emblem.at)]
+			: []),
+	];
+}
+
 /** One badge, dressed: a copy of its model plus its own decals and paint. */
 export class BadgeModel {
 	readonly pivot = new Group();
 	readonly size: Vector3;
+	readonly tilt: number;
 	private readonly owned: { dispose: () => void }[] = [];
 
 	constructor(template: Template, look: BadgeLook) {
 		this.size = template.size;
+		this.tilt = template.extras.tilt ?? 0;
 		const root = template.root.clone(true);
 		root.position.sub(template.center);
 		this.pivot.add(root);
@@ -221,6 +253,7 @@ export class BadgeModel {
 			return;
 		}
 		const color = new Color().setRGB(...rgb, SRGBColorSpace);
+		color.multiplyScalar(extras.shade ?? 1);
 		const names = new Set([extras.seasonMaterial ?? "season"]);
 		if (extras.ribbonMaterial) {
 			names.add(extras.ribbonMaterial);
@@ -243,6 +276,7 @@ export class BadgeModel {
 			...numberDecal(template.extras, look),
 			...faceDecals(template, look),
 			...claspDecal(template.extras, look),
+			...trophyDecals(template.extras, look),
 		];
 		for (const mesh of out) {
 			const material = mesh.material as MeshBasicMaterial;
@@ -298,39 +332,48 @@ export class BadgeStage {
 	}
 
 	private load(url: string): Promise<Template> {
-		let template = this.templates.get(url);
-		if (!template) {
-			template = this.loader.loadAsync(url).then((gltf) => {
-				const root = gltf.scene;
-				root.updateMatrixWorld(true);
-				let extras: BadgeExtras = {};
-				root.traverse((node) => {
-					if (!extras.badge && node.userData?.badge) {
-						extras = node.userData as BadgeExtras;
-					}
-				});
-				const box = new Box3().setFromObject(root);
-				const { face } = extras;
-				const r = face ? (face.ringTopRadius + face.ringBottomRadius) / 2 : 0;
-				return {
-					center: box.getCenter(new Vector3()),
-					extras,
-					ringZ: face
-						? frontZ(root, [
-								[face.at[0], face.at[1] - r],
-								[face.at[0] - r, face.at[1]],
-								[face.at[0] + r, face.at[1]],
-							])
-						: null,
-					root,
-					size: box.getSize(new Vector3()),
-				};
-			});
-			// A failed load may work next time (a flaky network): forget it.
-			template.catch(() => this.templates.delete(url));
-			this.templates.set(url, template);
+		const loaded = this.templates.get(url);
+		if (loaded) {
+			return loaded;
 		}
+		const trophy = trophyOf(url);
+		// A trophy is built in code: its own chunk, only where one shows.
+		const template: Promise<Template> = trophy
+			? import("./trophy-models").then((m) => m.buildTrophy(trophy))
+			: this.loadFile(url);
+		// A failed load may work next time (a flaky network): forget it.
+		template.catch(() => this.templates.delete(url));
+		this.templates.set(url, template);
 		return template;
+	}
+
+	private loadFile(url: string): Promise<Template> {
+		return this.loader.loadAsync(url).then((gltf) => {
+			const root = gltf.scene;
+			root.updateMatrixWorld(true);
+			let extras: BadgeExtras = {};
+			root.traverse((node) => {
+				if (!extras.badge && node.userData?.badge) {
+					extras = node.userData as BadgeExtras;
+				}
+			});
+			const box = new Box3().setFromObject(root);
+			const { face } = extras;
+			const r = face ? (face.ringTopRadius + face.ringBottomRadius) / 2 : 0;
+			return {
+				center: box.getCenter(new Vector3()),
+				extras,
+				ringZ: face
+					? frontZ(root, [
+							[face.at[0], face.at[1] - r],
+							[face.at[0] - r, face.at[1]],
+							[face.at[0] + r, face.at[1]],
+						])
+					: null,
+				root,
+				size: box.getSize(new Vector3()),
+			};
+		});
 	}
 
 	/** The badge `look` asks for, ready to draw. Rejects when it won't load. */
@@ -366,7 +409,7 @@ export class BadgeStage {
 		this.camera.near = distance / 20;
 		this.camera.far = distance * 4;
 		this.camera.updateProjectionMatrix();
-		model.pivot.rotation.set(pitch, yaw, 0);
+		model.pivot.rotation.set(pitch + model.tilt, yaw, 0);
 		this.scene.add(model.pivot);
 		this.renderer.setViewport(0, 0, w, h);
 		this.renderer.setScissor(0, 0, w, h);

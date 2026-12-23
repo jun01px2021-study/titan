@@ -5,6 +5,7 @@ import { REBIRTH_BADGES } from "@hype/contracts/rebirth";
 import { type CommunityRole, roleLevelStep } from "@hype/contracts/role-levels";
 
 import { kitMedal } from "@/components/badges-3d/medal-kit";
+import { trophyOf } from "@/components/badges-3d/trophy-kit";
 import {
 	adminLevelLook,
 	careerRank,
@@ -40,6 +41,8 @@ import { formatNumber } from "@/lib/format";
  *
  * The family medals of titan#769 (contributor, donor, years, smissmas,
  * secret-santa, challenges, contracts) take their keys from medal-kit.ts.
+ * The guild trophies (trophy:<kind>, #1689) have no file: they are built in
+ * code from trophy-kit.ts, so their key is also their address.
  */
 
 /** A model's key, as in its root node's `extras.badge`. */
@@ -287,6 +290,9 @@ export function badgeModelName(key: BadgeKey): string | null {
 
 /** The model's URL for a key, or null when no model has that key. */
 export function badgeModelUrl(key: BadgeKey | null | undefined): string | null {
+	if (key && trophyOf(key)) {
+		return key;
+	}
 	const name = key ? badgeModelName(key) : null;
 	return name ? `${BADGE_MODEL_BASE}/${name}.glb` : null;
 }

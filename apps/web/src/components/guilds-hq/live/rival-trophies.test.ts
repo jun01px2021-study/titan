@@ -30,6 +30,7 @@ const flag = {
 describe("trophies", () => {
 	test("each kind gets the week and a short note", () => {
 		expect(trophyFrom(trophy({ kind: "week-2", of: 12 }))).toEqual({
+			engraved: "Week 51 · 2026",
 			id: "t",
 			kind: "week-2",
 			label: "Week 51",

@@ -92,6 +92,7 @@ export function HqPanels({
 			{trophies ? (
 				<TrophyShelf
 					className={place.trophies}
+					flag={guild}
 					level={level}
 					trophies={trophies}
 				/>

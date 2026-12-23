@@ -20,6 +20,12 @@ import {
 	seasonRankMetal,
 } from "@/components/badges-3d/badge-keys";
 import { KIT_MEDALS, yearsKey } from "@/components/badges-3d/medal-kit";
+import {
+	TROPHY_KINDS,
+	trophyKey,
+	trophyOf,
+	trophyStill,
+} from "@/components/badges-3d/trophy-kit";
 
 const PRESTIGE_KEY = /^prestige:\d:\d$/;
 const MODELS = join(import.meta.dir, "../../../public", BADGE_MODEL_BASE);
@@ -135,5 +141,24 @@ describe("key builders", () => {
 		expect(
 			["7", "42", "812", "1,204", "11.7K", "123,456"].map(badgeNumberSize)
 		).toEqual([17, 17, 14, 11.5, 11.5, 9.5]);
+	});
+});
+
+describe("guild trophies", () => {
+	const PUBLIC = join(import.meta.dir, "../../../public");
+
+	test("every kind has a model key and a still picture", () => {
+		for (const kind of TROPHY_KINDS) {
+			const key = trophyKey(kind);
+			expect(trophyOf(key)).toBe(kind);
+			expect(badgeModelUrl(key)).toBe(key);
+			expect(statSync(join(PUBLIC, trophyStill(kind))).size).toBeGreaterThan(0);
+		}
+	});
+
+	test("other keys are no trophy", () => {
+		for (const key of ["trophy:", "trophy:week-4", "week-1", "career:1:1"]) {
+			expect(trophyOf(key)).toBeNull();
+		}
 	});
 });

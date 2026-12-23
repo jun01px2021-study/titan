@@ -1,10 +1,14 @@
+"use client";
+
 import { shelfSlots, UNLOCKS } from "@hype/contracts/guilds-rules";
 import { cn } from "@hype/ui/lib/utils";
 import { LockIcon } from "lucide-react";
+import { useState } from "react";
 import { LevelNum } from "@/components/core/num";
 import { Panel } from "../parts";
-import type { Trophy } from "../types";
-import { TROPHY_NAMES, TrophyArt } from "./trophy-art";
+import type { GuildFlag, Trophy } from "../types";
+import { TROPHY_NAMES } from "./trophy-names";
+import { TrophyButton, TrophyViewer } from "./trophy-viewer";
 
 const PLANK = "border-foreground/20 border-b-[5px]";
 
@@ -12,21 +16,26 @@ const PLANK = "border-foreground/20 border-b-[5px]";
 const OPEN_SHELF = 8;
 
 /**
- * What the guild has won, as objects standing on a shelf: weekly podium
- * stands, Rival Cups, gold contract medals, season wreaths. Looks only.
+ * What the guild has won, as 3D objects standing on a shelf: weekly podium
+ * trophies, Rival Cups, gold contracts, season wreaths. A click opens one big
+ * to turn it round. Looks only.
  * Empty places are dashed. With guild levels the shelf has `shelfSlots`
  * places and the next place a level unlocks is shown locked; without them
  * (`level` null) every trophy stands and the row is filled up with dashes.
  */
 export function TrophyShelf({
 	className,
+	flag,
 	level,
 	trophies,
 }: {
 	className?: string;
+	/** The guild, engraved on its trophies. */
+	flag: GuildFlag;
 	level: number | null;
 	trophies: Trophy[];
 }) {
+	const [open, setOpen] = useState<string | null>(null);
 	const slots =
 		level === null
 			? Math.ceil(Math.max(trophies.length, 1) / OPEN_SHELF) * OPEN_SHELF
@@ -53,7 +62,12 @@ export function TrophyShelf({
 				{shown.map((trophy) => (
 					<li className="min-w-0 text-center" key={trophy.id}>
 						<div className={cn("flex h-20 items-end justify-center", PLANK)}>
-							<TrophyArt className="h-[70px] w-[60px]" kind={trophy.kind} />
+							<TrophyButton
+								className="-mb-0.5 h-[77px] w-[66px]"
+								flag={flag}
+								onOpen={setOpen}
+								trophy={trophy}
+							/>
 						</div>
 						<p className="mt-1.5 text-balance px-0.5 font-semibold text-xs leading-tight">
 							<span className="sr-only">{TROPHY_NAMES[trophy.kind]}, </span>
@@ -99,6 +113,12 @@ export function TrophyShelf({
 					in the top three.
 				</p>
 			) : null}
+			<TrophyViewer
+				flag={flag}
+				onSelect={setOpen}
+				open={open}
+				trophies={shown}
+			/>
 		</Panel>
 	);
 }

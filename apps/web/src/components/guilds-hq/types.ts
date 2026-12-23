@@ -198,6 +198,8 @@ export type TrophyKind =
 	| "week-3";
 
 export interface Trophy {
+	/** On its plate: "Week 47 · 2026". Without it the label is. */
+	engraved?: string;
 	id: string;
 	kind: TrophyKind;
 	/** "Week 47", "Autumn Season". */

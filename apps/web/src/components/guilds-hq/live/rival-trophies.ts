@@ -9,7 +9,7 @@ import type {
 } from "@hype/contracts/guild-rivals";
 import { weekNumber } from "@hype/contracts/guilds-week";
 import type { HqWeekly, Rival, Trophy } from "../types";
-import { ordinal } from "../words";
+import { engravedWeek, ordinal } from "../words";
 
 const PLACES: Partial<Record<GuildTrophy["kind"], number>> = {
 	"week-1": 1,
@@ -38,6 +38,7 @@ function noteOf(dto: GuildTrophy): string {
 }
 
 export const trophyFrom = (dto: GuildTrophy): Trophy => ({
+	engraved: engravedWeek(new Date(dto.weekStart).getTime()),
 	id: dto.id,
 	kind: dto.kind,
 	label: `Week ${weekNumber(new Date(dto.weekStart).getTime())}`,

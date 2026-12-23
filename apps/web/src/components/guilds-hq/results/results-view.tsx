@@ -11,12 +11,12 @@ import { formatDayUtc } from "@/lib/format";
 import { GuildBanner } from "../banner/guild-banner";
 import { type GuildLinks, GuildsNav } from "../guilds-nav";
 import { MedalBar } from "../hq/medal-bar";
-import { TROPHY_NAMES, TrophyArt } from "../hq/trophy-art";
 import { ContractContributors } from "../live/picked-contracts";
 import { trophyFrom } from "../live/rival-trophies";
 import { guildVars, Moved, Panel } from "../parts";
 import type { GuildFlag } from "../types";
 import { amount, MEDAL_NAMES, ordinal } from "../words";
+import { NewTrophies } from "./new-trophies";
 import {
 	BestMemberTile,
 	ContractMedals,
@@ -33,38 +33,6 @@ function weekBefore(previous: GuildWeekStanding | null): string | null {
 		return "The week before: no points.";
 	}
 	return `The week before: ${ordinal(previous.place)} of ${previous.of} with ${amount(previous.score)} points.`;
-}
-
-/** What the week put on the shelf, standing on a plank under the place. */
-function NewTrophies({ results }: { results: GuildContractLastWeek }) {
-	if (results.trophies.length === 0) {
-		return null;
-	}
-	const trophies = results.trophies.map(trophyFrom);
-	return (
-		<>
-			<ul
-				aria-label="New on your shelf"
-				className="mx-auto mt-6 flex max-w-md justify-center border-foreground/20 border-b-[5px]"
-			>
-				{trophies.map((trophy) => (
-					<li
-						className="max-w-24 flex-1"
-						key={trophy.id}
-						title={`${TROPHY_NAMES[trophy.kind]}: ${trophy.note}`}
-					>
-						<TrophyArt className="mx-auto" kind={trophy.kind} />
-						<span className="sr-only">
-							{TROPHY_NAMES[trophy.kind]}: {trophy.note}
-						</span>
-					</li>
-				))}
-			</ul>
-			<p className="mt-2 text-muted-foreground text-xs">
-				{trophies.length} new on your shelf
-			</p>
-		</>
-	);
 }
 
 /** The top of the recap: the place in big type, the score, the move since the week before. */
@@ -120,7 +88,7 @@ function Placing({
 			) : (
 				<p className="mt-2 text-muted-foreground text-sm">{line}</p>
 			)}
-			<NewTrophies results={results} />
+			<NewTrophies flag={flag} trophies={results.trophies.map(trophyFrom)} />
 			<p className="mt-3 text-muted-foreground text-xs">
 				{formatDayUtc(start)} to {formatDayUtc(start + WEEK_MS - 1)} (UTC)
 				{before ? ` · ${before}` : ""}

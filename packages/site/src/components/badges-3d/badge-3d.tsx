@@ -9,9 +9,13 @@ import { prefersReducedMotion } from "@/lib/a11y";
 import { type BadgeKey, badgeModelUrl, badgeNumberText } from "./badge-keys";
 import { type BadgeFace, EMBLEM_BOX } from "./badge-paint";
 import { addLiveBadge, type LiveBadge } from "./badge-runtime";
+import type { TrophyPlaque } from "./trophy-kit";
 
 /** A rank medal's face, its emblem as SVG markup (see `emblemMarkup`). */
 export type Badge3DFace = Omit<BadgeFace, "emblem"> & { emblem?: string };
+
+/** What a trophy's plate says, the guild's emblem as SVG markup. */
+export type Badge3DPlaque = Omit<TrophyPlaque, "emblem"> & { emblem?: string };
 
 export interface Badge3DProps {
 	/** The model (`extras.badge`): build it with the helpers in badge-keys.ts. */
@@ -39,6 +43,8 @@ export interface Badge3DProps {
 	number?: number | string | null;
 	/** The number's outline colour. */
 	numberOutline?: string;
+	/** A guild trophy's engraving. */
+	plaque?: Badge3DPlaque | null;
 	/**
 	 * The season colour for the parts painted with it: any CSS colour, or a
 	 * custom property as `var(--level-season-a)` (read where the badge is).
@@ -118,6 +124,7 @@ export function Badge3D({
 	interactive = false,
 	number,
 	numberOutline,
+	plaque,
 	seasonColor,
 }: Badge3DProps) {
 	const boxRef = useRef<HTMLSpanElement>(null);
@@ -131,6 +138,7 @@ export function Badge3D({
 		typeof number === "number" ? badgeNumberText(number) : (number ?? null);
 	const claspText = clasp === null || clasp === undefined ? null : `${clasp}`;
 	const faceKey = face ? JSON.stringify(face) : "";
+	const plaqueKey = plaque ? JSON.stringify(plaque) : "";
 
 	useEffect(() => {
 		const box = boxRef.current;
@@ -139,6 +147,9 @@ export function Badge3D({
 			return;
 		}
 		const faceLook: Badge3DFace | null = faceKey ? JSON.parse(faceKey) : null;
+		const engraved: Badge3DPlaque | null = plaqueKey
+			? JSON.parse(plaqueKey)
+			: null;
 		let badge: LiveBadge | null = null;
 		let cancelled = false;
 		const observers: { disconnect: () => void }[] = [];
@@ -148,7 +159,8 @@ export function Badge3D({
 				styles.getPropertyValue("--font-display").trim() ||
 				"system-ui, sans-serif";
 			await document.fonts?.load(`800 20px ${family}`).catch(() => null);
-			const emblem = faceLook?.emblem ? await svgImage(faceLook.emblem) : null;
+			const drawn = faceLook?.emblem ?? engraved?.emblem;
+			const emblem = drawn ? await svgImage(drawn) : null;
 			const rect = box.getBoundingClientRect();
 			if (cancelled || rect.width === 0 || rect.height === 0) {
 				return;
@@ -163,6 +175,7 @@ export function Badge3D({
 					font: { family },
 					number: shown,
 					numberOutline,
+					plaque: engraved ? { ...engraved, emblem } : null,
 					seasonColor: resolveColor(seasonColor, box),
 					url,
 				},
@@ -210,6 +223,7 @@ export function Badge3D({
 		shown,
 		claspText,
 		faceKey,
+		plaqueKey,
 		fit,
 		numberOutline,
 		seasonColor,
