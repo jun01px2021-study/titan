@@ -10,6 +10,7 @@ import { adminRoutes } from "./admin";
 import { adventRoutes } from "./advent";
 import { birthdayGiftRoutes } from "./birthday-gifts";
 import { bountyHeadRoutes } from "./bounty-heads";
+import { bulkJobRoutes } from "./bulk-jobs";
 import { casinoRoutes } from "./casino";
 import { lotteryParticipantsRoutes } from "./casino-participants";
 import { challengesRoutes } from "./challenges";
@@ -140,6 +141,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/tf2/steam", tf2SteamRoutes)
 	.route("/birthday-gifts", birthdayGiftRoutes)
 	.route("/bounty-heads", bountyHeadRoutes)
+	.route("/bulk-jobs", bulkJobRoutes)
 	.route("/titles", titlesRoutes)
 	.route("/updates", updatesRoutes)
 	// Sitemap listings of the public pages (titan.tf/sitemap.xml reads these).

@@ -1,19 +1,30 @@
 "use client";
 
+import {
+	BULK_REEL_MAX,
+	bulkFailedCount,
+	type ChestJobRequest,
+	type ChestJobStart,
+} from "@hype/contracts/bulk-jobs";
 import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import {
 	isAdultGateClosed,
 	withAdultCheck,
 } from "@/components/age/adult-check";
 import { showPlayReward } from "@/components/arcade/play-reward";
+import { holdBulkJob, releaseBulkJob } from "@/components/bulk-jobs/bulk-store";
+import {
+	useBulkStart,
+	useMarkSeen,
+} from "@/components/bulk-jobs/use-bulk-jobs";
 import { toast } from "@/lib/toast";
 import type { OpeningSession } from "./chest-reel/opening-dialog";
 import { readSkipRoll, writeSkipRoll } from "./chest-reel/skip-roll";
 import { toastError, useInvalidateInventory } from "./hooks";
-import { type ChestOpening, openChests } from "./open-chests";
+import { type ChestOpening, pickSize, reelTiles } from "./open-chests";
 
 /* The reel loads with the first chest. */
 const OpeningDialog = dynamic(
@@ -23,9 +34,10 @@ const OpeningDialog = dynamic(
 
 /**
  * Opening chests, wherever it starts (the Chests view, an item's inspect
- * window): the 18+ question when it was not answered yet, the opening, the
- * reel with what came out, and the XP it paid. Render `layer` once, outside
- * any dialog that closes when the opening starts.
+ * window): the 18+ question when it was not answered yet, then one job on the
+ * server (#1721). A few chests come back at once and roll in the reel, with
+ * the XP they paid; more than that and the toast of bulk jobs takes over.
+ * Render `layer` once, outside any dialog that closes when the opening starts.
  */
 export function useChestOpening({
 	next,
@@ -33,34 +45,52 @@ export function useChestOpening({
 }: {
 	/** What "Open another" opens, given the chests just opened. */
 	next: (opened: ReadonlySet<string>) => ChestOpening | undefined;
-	/** Runs when the server answered, before the lists are refreshed. */
+	/** Runs when the chests opened, or a big opening started. */
 	onOpened?: () => void;
 }): { busy: boolean; layer: ReactNode; open: (what: ChestOpening) => void } {
 	const invalidate = useInvalidateInventory();
 	const [session, setSession] = useState<OpeningSession | null>(null);
 	const [skipRoll, setSkipRoll] = useState(readSkipRoll);
 
+	const start = useBulkStart<ChestJobRequest, ChestJobStart>(
+		"/api/inventory/chests/jobs"
+	);
+	const reel = useReelJob();
+
 	const opening = useMutation({
 		mutationFn: ({ pick, reelChestId }: ChestOpening) =>
-			withAdultCheck(
-				() => openChests(pick, skipRoll ? undefined : reelChestId),
-				"arcade"
-			),
+			withAdultCheck(async () => {
+				const rolls = !skipRoll && pickSize(pick) <= BULK_REEL_MAX;
+				const fillers =
+					rolls && reelChestId ? await reelTiles(reelChestId) : [];
+				return { fillers, ...(await start({ pick })) };
+			}, "arcade"),
 		onError: (error) => {
 			if (!isAdultGateClosed(error)) {
 				toastError(error);
 			}
 		},
-		onSuccess: ({ all, errors, fillers, play }) => {
-			if (all.length > 0) {
-				setSession({ fillers, results: all });
-				onOpened?.();
+		onSuccess: ({ fillers, job, results, started }) => {
+			if (!started) {
+				return; // another opening is still going on, and the player was told
 			}
-			showPlayReward(play);
-			if (errors.length) {
+			if (!results) {
+				onOpened?.();
+				return;
+			}
+			reel.show(job.id);
+			if (results.length > 0) {
+				setSession({ fillers, results });
+				onOpened?.();
+			} else {
+				reel.close(); // no reel: the message below is the whole result
+			}
+			showPlayReward(job.play);
+			const failed = bulkFailedCount(job);
+			if (failed > 0) {
 				toast.error(
-					`${errors.length} ${errors.length === 1 ? "chest" : "chests"} could not be opened`,
-					{ description: errors[0] }
+					`${failed} ${failed === 1 ? "chest" : "chests"} could not be opened`,
+					{ description: job.failed[0]?.message }
 				);
 			}
 			invalidate();
@@ -79,7 +109,10 @@ export function useChestOpening({
 			<OpeningDialog
 				busy={opening.isPending}
 				key={session.results[0]?.inventoryId}
-				onClose={() => setSession(null)}
+				onClose={() => {
+					setSession(null);
+					reel.close();
+				}}
 				onOpenAnother={another ? () => opening.mutate(another) : undefined}
 				onSkipRollChange={(value) => {
 					setSkipRoll(value);
@@ -90,5 +123,43 @@ export function useChestOpening({
 			/>
 		) : null,
 		open: (what) => opening.mutate(what),
+	};
+}
+
+/**
+ * The job whose chests are in the reel. The toast leaves it out while the reel
+ * shows it, and closing the reel counts as having seen it. A player who
+ * leaves the page mid-roll finds it in the toast.
+ */
+function useReelJob() {
+	const shown = useRef<string | null>(null);
+	const gone = useRef(false);
+	const markSeen = useMarkSeen();
+	useEffect(() => {
+		gone.current = false;
+		return () => {
+			gone.current = true;
+			if (shown.current) {
+				releaseBulkJob(shown.current);
+			}
+		};
+	}, []);
+
+	function close() {
+		if (shown.current && !gone.current) {
+			markSeen(shown.current);
+			shown.current = null;
+		}
+	}
+
+	return {
+		close,
+		show: (id: string) => {
+			close(); // "Open another": the one before was looked at
+			if (!gone.current) {
+				shown.current = id;
+				holdBulkJob(id);
+			}
+		},
 	};
 }

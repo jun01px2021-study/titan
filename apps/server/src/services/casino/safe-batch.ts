@@ -4,6 +4,7 @@
 // ledger entry, attempt row, bts_tried), at the same cost and odds. The batch
 // stops at the first winning code, when the safe explodes, or when the lucky
 // coins run out; an error rolls the whole batch back, so nothing is charged.
+// The answer is also kept as a finished bulk job (#1721).
 import {
 	SAFE_BATCH_MAX,
 	type SafeBatchResult,
@@ -17,6 +18,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { newJobId, recordFinished } from "../bulk-jobs/record";
 import {
 	affordableUnits,
 	batchCount,
@@ -271,6 +273,25 @@ async function addFails(safe: SafeDoc, fails: number, session: Session) {
 	return updated.pot;
 }
 
+/** Keeps the answer as a finished job, in the batch's own transaction. */
+async function keepResult(
+	user: Actor,
+	result: SafeBatchResult & { jobId: string },
+	session: Session
+): Promise<SafeBatchResult> {
+	await recordFinished(
+		{
+			detail: { kind: "safe", result },
+			done: result.codes.length,
+			jobId: result.jobId,
+			total: result.requested,
+			userId: user.id,
+		},
+		session
+	);
+	return result;
+}
+
 async function runBatch(
 	user: Actor,
 	input: BatchInput,
@@ -303,6 +324,7 @@ async function runBatch(
 		const pot = await addFails(safe, plan.fails, session);
 		const base = {
 			codes: plan.tried,
+			jobId: newJobId(),
 			luckycoins,
 			requested,
 			spent: plan.tried.length * SAFE_RULES.attemptCost,
@@ -310,31 +332,33 @@ async function runBatch(
 		};
 		if (plan.won) {
 			const { won, announce } = await unlockSafe(user, safe, session);
+			const unlocked = {
+				...base,
+				exploded: false,
+				message: batchMessage(plan, requested, won),
+				pot: won.pot,
+				result: "unlocked" as const,
+				safeNumber: won.number,
+				winningCode: safe.code,
+			};
 			return {
 				after: announce,
-				result: {
-					...base,
-					exploded: false,
-					message: batchMessage(plan, requested, won),
-					pot: won.pot,
-					result: "unlocked" as const,
-					safeNumber: won.number,
-					winningCode: safe.code,
-				},
+				result: await keepResult(user, unlocked, session),
 			};
 		}
 		const boom = plan.exploded ? await explodeSafe(safe._id, session) : null;
+		const failed = {
+			...base,
+			exploded: Boolean(boom),
+			message: batchMessage(plan, requested, null),
+			pot,
+			result: "failed" as const,
+			safeNumber: safe.number,
+			winningCode: null,
+		};
 		return {
 			after: boom ? () => announceExplosion(boom.exploded, boom.next) : null,
-			result: {
-				...base,
-				exploded: Boolean(boom),
-				message: batchMessage(plan, requested, null),
-				pot,
-				result: "failed" as const,
-				safeNumber: safe.number,
-				winningCode: null,
-			},
+			result: await keepResult(user, failed, session),
 		};
 	});
 	after?.();

@@ -1,102 +1,52 @@
 "use client";
 
-import {
-	CRAFT_BATCH_MAX,
-	type CraftBatchResult,
-} from "@hype/contracts/inventory";
+import type { CardsJobRequest } from "@hype/contracts/bulk-jobs";
 import { Button } from "@hype/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
 import { LayersIcon } from "lucide-react";
-import {
-	BatchResultSheet,
-	LastResultButton,
-	useBatchResult,
-} from "@/components/core/batch-result";
-import { api } from "@/lib/api-client";
-import { CraftBatchSummary } from "./craft-batch-result";
-import { toastError, useInvalidateInventory } from "./hooks";
+import { useBulkStart } from "@/components/bulk-jobs/use-bulk-jobs";
+import { formatNumber } from "@/lib/format";
+import { toastError } from "./hooks";
 import type { CardSeries } from "./types";
 
 /** Whole sets a series' cards make: the fewest copies of any one card. */
-export const setsOf = (s: CardSeries) =>
+const setsOf = (s: CardSeries) =>
 	s.cards.length > 0 ? Math.min(...s.cards.map((c) => c.count)) : 0;
 
 /**
- * Auto craft (#1223): one press crafts every set the player's cards make
- * (up to {@link CRAFT_BATCH_MAX}) in one server request.
+ * Auto craft (#1223): one press crafts every set the player's cards make. The
+ * server does it as a bulk job (#1721), so the page can be left; the toast
+ * shows how far it is and then the result.
  */
 export function useAutoCraft() {
-	const invalidate = useInvalidateInventory();
-	const state = useBatchResult<CraftBatchResult>();
-	const mutation = useMutation({
-		mutationFn: (seriesId: number) =>
-			api.post<CraftBatchResult>("/api/inventory/cards/craft-batch", {
-				series: seriesId,
-			}),
+	const start = useBulkStart<CardsJobRequest>("/api/inventory/cards/jobs");
+	return useMutation({
+		mutationFn: (series: number) => start({ series }),
 		onError: toastError,
-		onMutate: () => state.clear(),
-		onSuccess: (res) => {
-			state.show(res);
-			invalidate();
-		},
 	});
-	return { mutation, state };
 }
 
-export type AutoCraft = ReturnType<typeof useAutoCraft>;
-
-/** "Auto craft ×3" next to Craft, plus "Last result" once it has run. */
+/** "Auto craft ×3" next to Craft. */
 export function AutoCraftButton({
 	auto,
 	disabled,
 	series,
 }: {
-	auto: AutoCraft;
+	auto: ReturnType<typeof useAutoCraft>;
 	disabled: boolean;
 	series: CardSeries;
 }) {
-	const pending =
-		auto.mutation.isPending && auto.mutation.variables === series.id;
-	const sets = Math.min(setsOf(series), CRAFT_BATCH_MAX);
-	let label = "Auto craft";
-	if (pending) {
-		label = "Crafting…";
-	} else if (sets > 1) {
-		label = `Auto craft ×${sets}`;
-	}
+	const sets = setsOf(series);
 	return (
-		<>
-			<Button
-				busy={auto.mutation.isPending}
-				disabled={!series.craftable || disabled}
-				onClick={() => auto.mutation.mutate(series.id)}
-				title={`Craft every set your cards make, up to ${CRAFT_BATCH_MAX} at once`}
-				variant="outline"
-			>
-				<LayersIcon />
-				{label}
-			</Button>
-			{auto.state.result?.seriesId === series.id ? (
-				<LastResultButton state={auto.state} />
-			) : null}
-		</>
-	);
-}
-
-/** The last Auto craft's result, under the set it crafted. */
-export function AutoCraftResult({
-	auto,
-	series,
-}: {
-	auto: AutoCraft;
-	series: CardSeries;
-}) {
-	if (auto.state.result?.seriesId !== series.id) {
-		return null;
-	}
-	return (
-		<BatchResultSheet state={auto.state} title="Auto craft">
-			{(result) => <CraftBatchSummary result={result} />}
-		</BatchResultSheet>
+		<Button
+			busy={auto.isPending}
+			disabled={!series.craftable || disabled}
+			onClick={() => auto.mutate(series.id)}
+			title="Craft every set your cards make"
+			variant="outline"
+		>
+			<LayersIcon />
+			{sets > 1 ? `Auto craft ×${formatNumber(sets)}` : "Auto craft"}
+		</Button>
 	);
 }

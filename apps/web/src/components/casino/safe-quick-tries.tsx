@@ -7,10 +7,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DicesIcon } from "lucide-react";
 import { useState } from "react";
 import {
-	BatchResultSheet,
-	LastResultButton,
-	useBatchResult,
-} from "@/components/core/batch-result";
+	holdBulkJob,
+	openBulkResult,
+	releaseBulkJob,
+} from "@/components/bulk-jobs/bulk-store";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
@@ -18,7 +18,6 @@ import { SAFE_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 import { countLabel } from "./format";
 import { QuickAmounts } from "./quick-stake-bar";
-import { SafeBatchSummary } from "./safe-batch-result";
 
 const TRY_CHIPS = [1, 5, 10, 25];
 
@@ -26,7 +25,8 @@ const TRY_CHIPS = [1, 5, 10, 25];
  * Tries several random untried codes at once: 1, 5, 10 or 25, or 10%, 50% or
  * All of the tries the player can pay for (at most SAFE_BATCH_MAX). One
  * server call runs the whole batch (#1199) and answers with the code that
- * opened the safe or that none worked; phones show that in a bottom sheet.
+ * opened the safe or that none worked. The result window of bulk jobs
+ * (#1721) shows it once the dial has turned; the toast waits for that too.
  */
 export function QuickTries({
 	cost,
@@ -49,7 +49,6 @@ export function QuickTries({
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const [count, setCount] = useState(0);
-	const shown = useBatchResult<SafeBatchResult>();
 	const batch = useMutation({
 		mutationFn: (n: number) =>
 			api.post<SafeBatchResult>("/api/casino/safe/try-batch", {
@@ -63,14 +62,15 @@ export function QuickTries({
 					: error.message
 			);
 		},
-		onMutate: () => shown.clear(),
+		onMutate: () => holdBulkJob("safe"),
 		onSettled: () => {
+			releaseBulkJob("safe");
 			queryClient.invalidateQueries({ queryKey: SAFE_KEY });
 			invalidateMe();
 		},
 		onSuccess: async (res) => {
-			shown.show(res);
 			await onTried(res);
+			openBulkResult(res.jobId);
 		},
 	});
 	const affordable = cost > 0 ? Math.floor(luckycoins / cost) : 0;
@@ -110,11 +110,7 @@ export function QuickTries({
 					) : null}
 					{busy || tries > 0 ? null : "Try random codes"}
 				</Button>
-				<LastResultButton state={shown} />
 			</div>
-			<BatchResultSheet state={shown} title="Random tries">
-				{(result) => <SafeBatchSummary result={result} />}
-			</BatchResultSheet>
 		</div>
 	);
 }

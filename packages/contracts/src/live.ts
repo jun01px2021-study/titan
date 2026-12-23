@@ -65,6 +65,8 @@ export const LIVE_OWN_TOPICS = [
 	"key-order",
 	/** Birthday gifts the viewer sent or received (sent, opened, returned). */
 	"birthday-gifts",
+	/** The viewer's bulk jobs: progress, the end, seen (#1721). */
+	"bulk-jobs",
 	/**
 	 * A guild log got a line: the viewer's own guild card refetches. Sent to
 	 * every signed-in viewer without an id (some lines are for members only,

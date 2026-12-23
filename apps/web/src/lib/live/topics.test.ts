@@ -20,6 +20,7 @@ const SRC = new URL("../../", import.meta.url);
 /** Every poll of the audit (hype-live AUDIT.md section 1), now live. */
 const CONVERTED = [
 	"components/admin/activity-panel.tsx",
+	"components/bulk-jobs/use-bulk-jobs.ts",
 	"components/casino/giveaway-detail.tsx",
 	"components/casino/giveaways-lobby.tsx",
 	"components/casino/lottery-game.tsx",

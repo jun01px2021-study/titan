@@ -40,7 +40,7 @@ import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
-import { AutoCraftButton, AutoCraftResult, useAutoCraft } from "./auto-craft";
+import { AutoCraftButton, useAutoCraft } from "./auto-craft";
 import { CardArtTrigger, CardArtViewer } from "./card-art-viewer";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 
@@ -166,7 +166,7 @@ export function TradingCards({ query }: { query: string }) {
 						</CardDescription>
 						<CardAction className="flex flex-wrap justify-end gap-2">
 							<Button
-								busy={craft.isPending || auto.mutation.isPending}
+								busy={craft.isPending || auto.isPending}
 								disabled={!s.craftable}
 								onClick={() => craft.mutate(s.id)}
 							>
@@ -181,7 +181,6 @@ export function TradingCards({ query }: { query: string }) {
 						</CardAction>
 					</CardHeader>
 					<CardContent className="space-y-4">
-						<AutoCraftResult auto={auto} series={s} />
 						<Progress
 							aria-label="Cards collected"
 							value={s.total ? (s.owned / s.total) * 100 : 0}

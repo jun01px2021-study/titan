@@ -18,9 +18,18 @@ import type {
 } from "@hype/contracts/admin";
 import type { AdminSearchResult } from "@hype/contracts/admin-search";
 import type {
+	BulkDrop,
+	BulkJob,
+	BulkJobList,
+	BulkJobStart,
+	BulkJobView,
+	ChestJobStart,
+} from "@hype/contracts/bulk-jobs";
+import type {
 	CasinoOverview,
 	GiveawayDetail,
 	GiveawayOptions,
+	LotteryBatchResult,
 	LotteryView,
 	SafeBatchResult,
 	SafeView,
@@ -81,6 +90,7 @@ import type {
 	PartnerInventory,
 	TradeUrl,
 } from "@hype/contracts/market";
+import type { PageResult } from "@hype/contracts/pagination";
 import type {
 	DailiesState,
 	DailyClaimResponse,
@@ -177,11 +187,28 @@ export type ContractConformance = [
 	Expect<Check<Json<"/admin/alerts", "$get">, SiteAlerts>>,
 	Expect<Check<Json<"/admin/alerts/:key", "$put">, SiteAlert>>,
 	Expect<Check<Json<"/admin/promos/:key", "$put">, SitePromo>>,
+	// bulk jobs
+	Expect<Check<Json<"/bulk-jobs", "$get">, BulkJobList>>,
+	Expect<Check<Json<"/bulk-jobs/:id", "$get">, BulkJobView>>,
+	Expect<Check<Json<"/bulk-jobs/:id/drops", "$get">, PageResult<BulkDrop>>>,
+	Expect<Check<Json<"/bulk-jobs/:id/seen", "$post">, BulkJob>>,
+	Expect<Check<Json<"/bulk-jobs/:id/stop", "$post">, BulkJob>>,
+	Expect<Check<Json<"/inventory/cards/jobs", "$post">, BulkJobStart>>,
+	Expect<Check<Json<"/inventory/chests/jobs", "$post">, ChestJobStart>>,
+	Expect<
+		Check<Json<"/progression/hub/contracts/claim-jobs", "$post">, BulkJobStart>
+	>,
 	// casino
 	Expect<Check<Json<"/casino/overview", "$get">, CasinoOverview>>,
 	Expect<Check<Json<"/casino/giveaways/:id", "$get">, GiveawayDetail>>,
 	Expect<Check<Json<"/casino/giveaways/options", "$get">, GiveawayOptions>>,
 	Expect<Check<Json<"/casino/lottery", "$get">, LotteryView>>,
+	Expect<
+		Check<
+			Json<"/casino/lottery/:id/tickets/random", "$post">,
+			LotteryBatchResult
+		>
+	>,
 	Expect<Check<Json<"/casino/safe", "$get">, SafeView>>,
 	Expect<Check<Json<"/casino/safe/try", "$post">, TryCodeResult>>,
 	Expect<Check<Json<"/casino/safe/try-batch", "$post">, SafeBatchResult>>,

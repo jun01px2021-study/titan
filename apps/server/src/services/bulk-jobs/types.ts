@@ -1,0 +1,88 @@
+// Shapes shared by the bulk job engine (./engine.ts) and its handlers.
+import type { ArcadePlayReward } from "@hype/contracts/arcade-play";
+import type {
+	BulkDetail,
+	BulkDrop,
+	BulkFailure,
+	BulkKind,
+	BulkStatus,
+} from "@hype/contracts/bulk-jobs";
+import type { ChestResult, ItemDef } from "@hype/contracts/inventory";
+import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
+import type { mongoose } from "@hype/db";
+
+import type { Owner } from "../inventory/items";
+
+export type ObjectId = mongoose.Types.ObjectId;
+export type Session = mongoose.ClientSession;
+
+/** One `bulk_jobs` row as the services read it (lean). */
+export interface BulkJobRow {
+	_id: ObjectId;
+	best: BulkDrop | null;
+	createdAt: Date;
+	detail: BulkDetail | null;
+	done: number;
+	failed: BulkFailure[];
+	failedIds: ObjectId[];
+	finishedAt: Date | null;
+	key: string;
+	kind: BulkKind;
+	label: string | null;
+	lockedUntil: Date;
+	lockToken: string | null;
+	nextAt: Date;
+	pick?: { ids?: ObjectId[]; itemId?: ObjectId; series?: number };
+	play: ArcadePlayReward | null;
+	reel: boolean;
+	seen: boolean;
+	status: BulkStatus;
+	stopping: boolean;
+	total: number;
+	tries: number;
+	unpaid: number;
+	userId: ObjectId;
+}
+
+/** Something a step gave the player, before the same items are added up. */
+export interface BulkGain {
+	bonus?: boolean;
+	count?: number;
+	item: ItemDef;
+	level?: number | null;
+	unusual?: UnusualEffectView | null;
+}
+
+/** What one group did, saved in the group's own transaction. */
+export interface BulkStep {
+	/** The job's whole detail after this group (kinds that keep one). */
+	detail?: BulkDetail;
+	gains: BulkGain[];
+	/** The opened chests themselves, for an opening the page waits for. */
+	results?: ChestResult[];
+}
+
+/** The next things to work on, at most `want`; none when nothing is left. */
+export type BulkPicker = (job: BulkJobRow, want: number) => Promise<string[]>;
+
+/** How the engine works off one kind of job. */
+export interface BulkHandler {
+	/** How many share one transaction. */
+	groupSize: number;
+	/** Whether what was done counts as play and is paid XP (chests). */
+	paid: boolean;
+	/** A picker for one claim of the job; it may keep what it read. */
+	picker: (owner: Owner) => BulkPicker;
+	/**
+	 * The error refuses the thing itself (gone, not openable): it is skipped
+	 * with its reason. Any other error is trouble, and the group is retried.
+	 */
+	refused: (error: unknown) => error is Error & { code: string };
+	/** Do `units` inside `session`, each exactly as its single action does. */
+	work: (
+		job: BulkJobRow,
+		owner: Owner,
+		units: readonly string[],
+		session: Session
+	) => Promise<BulkStep>;
+}

@@ -40,7 +40,7 @@ export function setsPossible(
 }
 
 /** Copies the owner holds of each card (the rows a craft can use up). */
-async function cardCounts(
+export async function cardCounts(
 	owner: Owner,
 	cards: readonly StoreItemDoc[],
 	session: ClientSession

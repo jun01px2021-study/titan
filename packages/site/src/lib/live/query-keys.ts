@@ -119,6 +119,10 @@ export const KEY_ORDER_KEY = ["tradebot", "order"] as const;
 /** Every inventory query (lists, counts, found items): gifts move copies. */
 export const INVENTORY_QUERIES_KEY = ["inventory"] as const;
 
+// Bulk jobs (components/bulk-jobs).
+/** The running and unseen jobs, one job, its drops: every bulk job query. */
+export const BULK_JOBS_KEY = ["bulk-jobs"] as const;
+
 // Birthday gifts (components/birthday/gifts/use-birthday-gifts.ts).
 /** Every birthday gift query: a send or an unwrap refreshes them all. */
 export const BIRTHDAY_GIFTS_KEY = ["birthday-gifts"] as const;

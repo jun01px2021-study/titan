@@ -37,11 +37,7 @@ import { toast } from "@/lib/toast";
 import { Countdown } from "./countdown";
 import { countLabel, formatDateTime, padTicket } from "./format";
 import { ItemTile } from "./item-tile";
-import {
-	AutoBuyDialog,
-	LotteryBatchResultView,
-	useRandomTickets,
-} from "./lottery-auto-buy";
+import { AutoBuyDialog, useRandomTickets } from "./lottery-auto-buy";
 import { CONTRIBUTION, itemsLine } from "./pick-limit";
 import { QuickItemPick } from "./quick-stake-bar";
 import { StakePicker, useInvalidateStakeItems } from "./stake-picker";
@@ -226,7 +222,6 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 						</CardAction>
 					</CardHeader>
 					<CardContent className="space-y-4">
-						<LotteryBatchResultView random={random} />
 						<p className="flex items-center gap-3 font-mono font-semibold text-5xl tabular-nums">
 							<Coin3D size={44} />
 							<RollingNumber
@@ -368,9 +363,9 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 				maxBatch={view.rules.maxBatch}
 				onBuy={(start, amount) => buy.mutate({ amount, start })}
 				onOpenChange={setAutoOpen}
-				onRandom={(count) => random.mutation.mutate(count)}
+				onRandom={(count) => random.mutate(count)}
 				open={autoOpen}
-				pending={buy.isPending || random.mutation.isPending}
+				pending={buy.isPending || random.isPending}
 			/>
 		</div>
 	);

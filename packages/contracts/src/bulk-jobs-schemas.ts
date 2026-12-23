@@ -1,0 +1,129 @@
+/**
+ * Response schemas of the bulk jobs (#1721, zod). The plain types live in
+ * `./bulk-jobs` so client code can import them without pulling zod in; the
+ * server documents its routes with these, and a type test below keeps the two
+ * in step.
+ */
+import { z } from "zod";
+
+import { arcadePlayRewardSchema } from "./arcade-play";
+import {
+	BULK_KINDS,
+	BULK_STATUSES,
+	type BulkDetail,
+	type BulkDrop,
+	type BulkJob,
+	type BulkJobList,
+	type BulkJobStart,
+	type BulkJobView,
+	type ChestJobStart,
+} from "./bulk-jobs";
+import { lotteryBatchResultSchema, safeBatchResultSchema } from "./casino";
+import { HubRewardSchema } from "./contracts-hub";
+import type { ChestResult } from "./inventory";
+import { itemDefSchema } from "./inventory-schemas";
+import type { PageResult } from "./pagination";
+
+const unusualEffectSchema = z.object({ id: z.number(), name: z.string() });
+
+export const bulkDropSchema = z.object({
+	bonus: z.boolean(),
+	count: z.number().int(),
+	item: itemDefSchema,
+	key: z.string(),
+	level: z.number().nullable(),
+	unusual: unusualEffectSchema.nullable(),
+});
+
+export const bulkJobSchema = z.object({
+	best: bulkDropSchema.nullable(),
+	createdAt: z.string(),
+	done: z.number().int(),
+	failed: z.array(
+		z.object({
+			code: z.string(),
+			count: z.number().int(),
+			message: z.string(),
+		})
+	),
+	finishedAt: z.string().nullable(),
+	id: z.string(),
+	kind: z.enum(BULK_KINDS),
+	label: z.string().nullable(),
+	play: arcadePlayRewardSchema.nullable(),
+	reel: z.boolean(),
+	retrying: z.boolean(),
+	seen: z.boolean(),
+	status: z.enum(BULK_STATUSES),
+	stopping: z.boolean(),
+	total: z.number().int(),
+});
+
+/** `GET /api/bulk-jobs`. */
+export const bulkJobListSchema = z.object({ jobs: z.array(bulkJobSchema) });
+
+export const bulkDetailSchema = z.discriminatedUnion("kind", [
+	z.object({
+		kind: z.literal("cards"),
+		used: z.array(
+			z.object({ item: itemDefSchema, quantity: z.number().int() })
+		),
+	}),
+	z.object({
+		kind: z.literal("contracts"),
+		rewards: z.array(HubRewardSchema),
+	}),
+	z.object({ kind: z.literal("lottery"), result: lotteryBatchResultSchema }),
+	z.object({ kind: z.literal("safe"), result: safeBatchResultSchema }),
+]);
+
+/** `GET /api/bulk-jobs/:id`. */
+export const bulkJobViewSchema = z.object({
+	detail: bulkDetailSchema.nullable(),
+	job: bulkJobSchema,
+});
+
+/** `GET /api/bulk-jobs/:id/drops`. */
+export const bulkDropsPageSchema = z.object({
+	items: z.array(bulkDropSchema),
+	limit: z.number().int(),
+	page: z.number().int(),
+	pages: z.number().int(),
+	total: z.number().int(),
+});
+
+/** The start routes of cards and contracts. */
+export const bulkJobStartSchema = z.object({
+	job: bulkJobSchema,
+	started: z.boolean(),
+});
+
+const chestResultSchema = z.object({
+	chemistrySet: itemDefSchema.nullable().optional(),
+	chestId: z.string(),
+	goldenKey: z.object({ other: itemDefSchema }).nullable().optional(),
+	inventoryId: z.string(),
+	item: itemDefSchema,
+	level: z.number().nullable().optional(),
+	unusual: unusualEffectSchema.nullable().optional(),
+	upgraded: z.boolean(),
+});
+
+/** `POST /api/inventory/chests/jobs`. */
+export const chestJobStartSchema = bulkJobStartSchema.extend({
+	results: z.array(chestResultSchema).nullable(),
+});
+
+// Compile-time check: the schemas describe exactly the exported types.
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
+export const BULK_JOB_SCHEMAS_MATCH_TYPES: [
+	Same<z.infer<typeof bulkDropSchema>, BulkDrop>,
+	Same<z.infer<typeof bulkJobSchema>, BulkJob>,
+	Same<z.infer<typeof bulkJobListSchema>, BulkJobList>,
+	Same<z.infer<typeof bulkDetailSchema>, BulkDetail>,
+	Same<z.infer<typeof bulkJobViewSchema>, BulkJobView>,
+	Same<z.infer<typeof bulkDropsPageSchema>, PageResult<BulkDrop>>,
+	Same<z.infer<typeof bulkJobStartSchema>, BulkJobStart>,
+	Same<z.infer<typeof chestResultSchema>, ChestResult>,
+	Same<z.infer<typeof chestJobStartSchema>, ChestJobStart>,
+] = [true, true, true, true, true, true, true, true, true];

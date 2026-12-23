@@ -1,42 +1,13 @@
 /// <reference types="bun" />
 
 import { describe, expect, test } from "bun:test";
-import type { ChestOpenRequest } from "@hype/contracts/inventory";
 
-import { batches, CHESTS_PER_REQUEST, kindAmount } from "./open-chests";
+import { kindAmount, pickSize } from "./open-chests";
 
-describe("chest opening batches", () => {
-	test("picked ids go in batches the server accepts", () => {
-		const ids = Array.from({ length: CHESTS_PER_REQUEST + 5 }, (_, i) =>
-			String(i)
-		);
-		const sent = [...batches({ ids }, () => 0)];
-		expect(sent).toEqual([
-			{ ids: ids.slice(0, CHESTS_PER_REQUEST) },
-			{ ids: ids.slice(CHESTS_PER_REQUEST) },
-		]);
-	});
-
-	test("open N of one kind names the kind in every batch (#1077)", () => {
-		let failed = 0;
-		const sent: ChestOpenRequest[] = [];
-		for (const body of batches(
-			{ count: CHESTS_PER_REQUEST + 20, itemId: "chest-kind" },
-			() => failed
-		)) {
-			sent.push(body);
-			failed += 2;
-		}
-		expect(sent).toEqual([
-			{ count: CHESTS_PER_REQUEST, itemId: "chest-kind", skip: 0 },
-			{ count: 20, itemId: "chest-kind", skip: 2 },
-		]);
-	});
-
-	test("Unbox N without a kind sends no kind", () => {
-		expect([...batches({ count: 3 }, () => 0)]).toEqual([
-			{ count: 3, skip: 0 },
-		]);
+describe("what to open", () => {
+	test("a pick is as big as its ids or its count", () => {
+		expect(pickSize({ ids: ["a", "b"] })).toBe(2);
+		expect(pickSize({ count: 7000, itemId: "chest-kind" })).toBe(7000);
 	});
 
 	test("the amount of one kind: blank opens one, never more than owned", () => {

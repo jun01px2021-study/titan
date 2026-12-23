@@ -132,6 +132,8 @@ export const safeBatchResultSchema = z.object({
 	/** Codes tried, in order; a winning code is the last one. */
 	codes: z.array(z.number().int()),
 	exploded: z.boolean(),
+	/** The saved result of this batch (bulk-jobs.ts): `GET /api/bulk-jobs/:id`. */
+	jobId: z.string().nullable(),
 	/** Lucky coins left after the batch. */
 	luckycoins: z.number().int(),
 	/** One line for the player ("None of the 10 codes worked."). */
@@ -161,6 +163,8 @@ export const LOTTERY_BATCH_STOPS = ["balance", "tickets"] as const;
 
 /** POST /api/casino/lottery/:id/tickets/random (#1226): N random free tickets, each a normal ticket. */
 export const lotteryBatchResultSchema = z.object({
+	/** The saved result of this batch (bulk-jobs.ts): `GET /api/bulk-jobs/:id`. */
+	jobId: z.string().nullable(),
 	/** Lucky coins left after the batch. */
 	luckycoins: z.number().int(),
 	/** One line for the player ("Bought 50 random tickets for 50 lucky coins."). */

@@ -8,6 +8,7 @@
 //   PUT  /view                     remember the filters and sort of the page
 //   POST /contracts/:id/take       take a contract off the board (`contracts.accept`)
 //   POST /contracts/:id/claim      claim a finished run (`contracts.turnIn`)
+//   POST /contracts/claim-jobs     claim many finished runs as one saved job (#1721)
 //   POST /contracts/:id/drop       drop the running contract (`contracts.abandon`)
 //   PUT  /contracts/:id/pin        pin (track) or unpin an open contract run
 //   PUT  /quests/:id/pin           pin or unpin an active quest (`quests.pin`)
@@ -17,6 +18,7 @@
 //
 // The challenge pack actions are not behind the `challenges` flag: the packs
 // live on this page now, the flag only gates the old /challenges page.
+import { bulkJobStartSchema } from "@hype/contracts/bulk-jobs-schemas";
 import {
 	ContractsHubSchema,
 	HubClaimResultSchema,
@@ -45,6 +47,7 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { startContractsJob } from "../../services/bulk-jobs/start";
 import { buildHub } from "../../services/progression/hub/hub";
 import {
 	claimContract,
@@ -63,6 +66,9 @@ import {
 
 const TAGS = ["progression"];
 const idParam = z.object({ id: objectId });
+
+/** Most runs one "Claim all" takes; no player holds that many. */
+const CLAIM_ALL_MAX = 200;
 
 const errors = (...codes: [number, string, string][]) =>
 	codes.map(([status, code, description]) => ({ code, description, status }));
@@ -152,6 +158,27 @@ export const hubRoutes = new Hono<AppEnv>()
 			const result = await claimContract(user.id, c.req.valid("param").id);
 			return c.json({ ...result, hub: await buildHub(user.id) });
 		}
+	)
+	.post(
+		"/contracts/claim-jobs",
+		describe({
+			description:
+				"Claims finished runs one after the other as one saved job (`GET /api/bulk-jobs/:id`). A run that cannot be claimed is skipped with its reason. `key` is made once per press: the same key again, or a press while another claim runs, answers that job with `started: false`.",
+			response: bulkJobStartSchema,
+			summary: "Claim many finished contracts as one saved job",
+			tags: TAGS,
+		}),
+		requireUser,
+		rateLimit({ key: "progression.hub.claim", max: 20, windowMs: 60_000 }),
+		validate(
+			"json",
+			z.object({
+				ids: z.array(objectId).min(1).max(CLAIM_ALL_MAX),
+				key: z.string().trim().min(8).max(100),
+			})
+		),
+		async (c) =>
+			c.json(await startContractsJob(currentUser(c).id, c.req.valid("json")))
 	)
 	.post(
 		"/contracts/:id/drop",

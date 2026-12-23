@@ -44,6 +44,7 @@ export function ChestOpener({
 			const chest = items.find((row) => !opened.has(row.id));
 			return chest && { pick: { ids: [chest.id] }, reelChestId: chest.id };
 		},
+		onOpened: () => setAmount(""),
 	});
 
 	function unbox(event: FormEvent) {

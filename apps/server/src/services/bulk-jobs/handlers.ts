@@ -1,0 +1,18 @@
+// The kinds of bulk jobs the server works off in groups. Lottery and safe are
+// one transaction of their own route and only leave a finished job behind
+// (./record.ts).
+import type { BulkKind } from "@hype/contracts/bulk-jobs";
+
+import { cardsHandler } from "./cards";
+import { chestsHandler } from "./chests";
+import { contractsHandler } from "./contracts";
+import type { BulkHandler } from "./types";
+
+const HANDLERS: Partial<Record<BulkKind, BulkHandler>> = {
+	cards: cardsHandler,
+	chests: chestsHandler,
+	contracts: contractsHandler,
+};
+
+export const handlerOf = (kind: BulkKind): BulkHandler | undefined =>
+	HANDLERS[kind];

@@ -6,6 +6,7 @@ import { afterAll, beforeAll } from "bun:test";
 import {
 	ActivityModel,
 	BankItemModel,
+	BulkJobModel,
 	CasinoCounterModel,
 	CoinflipCounterModel,
 	CoinflipItemModel,
@@ -48,6 +49,7 @@ export type Oid = mongoose.Types.ObjectId;
 const MODELS = [
 	ActivityModel,
 	BankItemModel,
+	BulkJobModel,
 	CasinoCounterModel,
 	CoinflipCounterModel,
 	CoinflipItemModel,

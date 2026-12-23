@@ -22,6 +22,7 @@ import {
 	ADMIN_SEEDS_KEY,
 	adminGameSyncKey,
 	BIRTHDAY_GIFTS_KEY,
+	BULK_JOBS_KEY,
 	CHALLENGE_BOARD_KEY,
 	CHALLENGES_HUB_KEY,
 	COINFLIP_DETAIL_KEY,
@@ -103,6 +104,7 @@ export const LIVE_TOPIC_KEYS: Readonly<
 		{ key: BIRTHDAY_GIFTS_KEY },
 		{ key: INVENTORY_QUERIES_KEY },
 	],
+	"bulk-jobs": [{ key: BULK_JOBS_KEY }],
 	"challenge-boards": [{ byId: boardById, key: CHALLENGE_BOARD_KEY }],
 	challenges: [{ key: CHALLENGES_HUB_KEY }],
 	coinflips: [

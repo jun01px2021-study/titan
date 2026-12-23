@@ -10,6 +10,7 @@ import { Hono } from "hono";
 
 import type { AppEnv } from "../lib/http";
 import { inventoryAdminRoutes } from "./inventory/admin";
+import { inventoryBulkRoutes } from "./inventory/bulk";
 import { chestContentsRoutes } from "./inventory/chest-contents";
 import { collectionRoutes } from "./inventory/collection";
 import { foundRoutes } from "./inventory/found";
@@ -22,6 +23,7 @@ import { staffItemRoutes } from "./inventory/staff-items";
 
 export const inventoryRoutes = new Hono<AppEnv>()
 	.route("/", itemRoutes)
+	.route("/", inventoryBulkRoutes)
 	.route("/", itemTextRoutes)
 	.route("/", chestContentsRoutes)
 	.route("/", redPacketRoutes)

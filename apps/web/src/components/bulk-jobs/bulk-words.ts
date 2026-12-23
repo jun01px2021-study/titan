@@ -1,0 +1,138 @@
+// The sentences of the bulk job toast and result window (#1721), in one place
+// so they can be read and tested without a page.
+import type { ArcadePlayReward } from "@hype/contracts/arcade-play";
+import {
+	type BulkDrop,
+	type BulkJob,
+	type BulkKind,
+	bulkLeftCount,
+} from "@hype/contracts/bulk-jobs";
+import { plainText } from "@hype/contracts/colour-codes";
+import { unusualName } from "@hype/contracts/unusual-effects";
+import { formatNumber, formatNumberFull } from "@/lib/format";
+
+interface KindWords {
+	/** "Opening chests": while it runs. */
+	doing: string;
+	/** "opened": after it. */
+	done: string;
+	/** Under the result's title. */
+	note: string;
+	one: string;
+	other: string;
+}
+
+const WORDS: Record<BulkKind, KindWords> = {
+	cards: {
+		doing: "Crafting card sets",
+		done: "crafted",
+		note: "The items from the supply crates are in your inventory.",
+		one: "card set",
+		other: "card sets",
+	},
+	chests: {
+		doing: "Opening chests",
+		done: "opened",
+		note: "Everything is already in your inventory.",
+		one: "chest",
+		other: "chests",
+	},
+	contracts: {
+		doing: "Claiming contracts",
+		done: "claimed",
+		note: "The rewards are already on your account.",
+		one: "contract",
+		other: "contracts",
+	},
+	lottery: {
+		doing: "Buying tickets",
+		done: "bought",
+		note: "Random tickets for the lottery.",
+		one: "ticket",
+		other: "tickets",
+	},
+	safe: {
+		doing: "Trying codes",
+		done: "tried",
+		note: "Random tries on Break the Safe.",
+		one: "code",
+		other: "codes",
+	},
+};
+
+/** "1 chest", "7,000 chests". Exact, so a counter moves with every chest. */
+const amount = (kind: BulkKind, n: number): string =>
+	`${formatNumberFull(n)} ${n === 1 ? WORDS[kind].one : WORDS[kind].other}`;
+
+const capital = (text: string): string =>
+	`${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+export const kindNote = (job: Pick<BulkJob, "kind" | "label">): string =>
+	job.label ? `${job.label}. ${WORDS[job.kind].note}` : WORDS[job.kind].note;
+
+/** "Opening chests, 2,400 of 7,000", then "Opened 6,990 of 7,000 chests". */
+export function bulkTitle(
+	job: Pick<BulkJob, "done" | "kind" | "status" | "total">
+): string {
+	const { doing, done } = WORDS[job.kind];
+	if (job.status === "running") {
+		return `${doing}, ${formatNumberFull(job.done)} of ${formatNumberFull(job.total)}`;
+	}
+	return job.done === job.total
+		? `${capital(done)} ${amount(job.kind, job.done)}`
+		: `${capital(done)} ${formatNumberFull(job.done)} of ${amount(job.kind, job.total)}`;
+}
+
+/** "Unusual Fabled Team Captain". */
+export const dropName = (drop: Pick<BulkDrop, "item" | "unusual">): string =>
+	unusualName(
+		drop.unusual,
+		`${drop.item.quality} ${plainText(drop.item.name)}`.trim()
+	);
+
+/** The toast's second line: trouble first, else the best item. */
+export function bulkNote(job: BulkJob): string | null {
+	const running = job.status === "running";
+	if (running && job.stopping) {
+		return "Stopping after this group.";
+	}
+	if (running && job.retrying) {
+		return "The last group did not go through. Trying again.";
+	}
+	if (!job.best) {
+		return null;
+	}
+	return `${running ? "Best so far" : "Best"}: ${dropName(job.best)}`;
+}
+
+/** Why the rest did not go through, one line per reason. */
+export function missedLines(job: BulkJob): string[] {
+	const { done } = WORDS[job.kind];
+	const lines = job.failed.map(
+		({ count, message }) =>
+			`${amount(job.kind, count)} could not be ${done}: ${message}`
+	);
+	const left = bulkLeftCount(job);
+	if (left > 0 && job.status !== "running") {
+		const were = left === 1 ? "was" : "were";
+		lines.push(
+			job.stopping
+				? `${amount(job.kind, left)} ${were} not ${done} because you pressed Stop.`
+				: `${amount(job.kind, left)} ${were} not ${done}: there was nothing left to work on.`
+		);
+	}
+	return lines;
+}
+
+/** The highest level a job took the player to: "You reached level 42." */
+export function levelLine(
+	play: Pick<ArcadePlayReward, "levelUps"> | null
+): string | null {
+	return play && play.levelUps.length > 0
+		? `You reached level ${formatNumber(Math.max(...play.levelUps))}.`
+		: null;
+}
+
+/** A press while a job of the same kind still runs starts nothing new. */
+export const stillRunning = (kind: BulkKind): string =>
+	`${WORDS[kind].doing} is still going on. Try again when it is done.`;

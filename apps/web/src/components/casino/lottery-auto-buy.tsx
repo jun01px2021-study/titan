@@ -16,21 +16,19 @@ import {
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ShuffleIcon, TicketIcon } from "lucide-react";
 import { useState } from "react";
 import {
-	BatchResultSheet,
-	BatchSummary,
-	LastResultButton,
-	useBatchResult,
-} from "@/components/core/batch-result";
+	holdBulkJob,
+	openBulkResult,
+	releaseBulkJob,
+} from "@/components/bulk-jobs/bulk-store";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { LOTTERY_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
-import { countLabel, maxTicketPurchase, padTicket } from "./format";
+import { countLabel, maxTicketPurchase } from "./format";
 import { QuickAmounts } from "./quick-stake-bar";
 
 /** Ticket chips in "Auto buy" (1 lucky coin each). */
@@ -161,91 +159,30 @@ export function AutoBuyDialog({
 	);
 }
 
-/** The random auto buy request and its last answer. */
+/**
+ * The random auto buy request. Its result shows in the window every bulk job
+ * has (#1721); until that opens, the toast keeps quiet about it.
+ */
 export function useRandomTickets(
 	lotteryId: string | undefined,
 	done: () => void
 ) {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
-	const state = useBatchResult<LotteryBatchResult>();
-	const mutation = useMutation({
+	return useMutation({
 		mutationFn: (count: number) =>
 			api.post<LotteryBatchResult>(
 				`/api/casino/lottery/${lotteryId}/tickets/random`,
 				{ count }
 			),
 		onError: (error) => toast.error(error.message),
-		onMutate: () => state.clear(),
-		onSuccess: (res) => {
-			state.show(res);
+		onMutate: () => holdBulkJob("lottery"),
+		onSettled: () => releaseBulkJob("lottery"),
+		onSuccess: ({ jobId }) => {
 			done();
 			queryClient.invalidateQueries({ queryKey: LOTTERY_KEY });
 			invalidateMe();
+			openBulkResult(jobId);
 		},
 	});
-	return { mutation, state };
-}
-
-export type RandomTickets = ReturnType<typeof useRandomTickets>;
-
-const STOP_NOTE: Record<NonNullable<LotteryBatchResult["stop"]>, string> = {
-	balance: "Stopped early: out of lucky coins.",
-	tickets: "Stopped early: no free ticket numbers left.",
-};
-
-/** What one auto buy bought: the tickets, what they cost and the new odds. */
-export function LotteryBatchSummary({
-	result,
-}: {
-	result: LotteryBatchResult;
-}) {
-	const chance =
-		result.ticketCount > 0 ? (result.myTickets / result.ticketCount) * 100 : 0;
-	return (
-		<BatchSummary
-			headline={result.message}
-			icon={ShuffleIcon}
-			note={result.stop ? STOP_NOTE[result.stop] : undefined}
-			stats={[
-				`${countLabel(result.tickets.length, "ticket", "tickets")} of ${formatNumber(result.requested)} asked`,
-				<span key="spent">
-					<CurrencyAmount amount={result.spent} currency="luckycoins" /> spent
-				</span>,
-				<span key="left">
-					<CurrencyAmount amount={result.luckycoins} currency="luckycoins" />{" "}
-					left
-				</span>,
-				`${chance.toFixed(2)}% chance now`,
-			]}
-			success={result.tickets.length > 0}
-		>
-			<ul
-				aria-label="Tickets bought"
-				className="flex max-h-40 flex-wrap gap-1 overflow-y-auto"
-			>
-				{result.tickets.map((ticket) => (
-					<li
-						className="inline-flex items-center gap-1 rounded border border-success/50 bg-success/10 px-1.5 py-0.5 font-mono text-success text-xs tabular-nums"
-						key={ticket}
-					>
-						<TicketIcon aria-hidden className="size-3" />
-						{padTicket(ticket)}
-					</li>
-				))}
-			</ul>
-		</BatchSummary>
-	);
-}
-
-/** Where the last auto buy shows: inline on a computer, a bottom sheet on a phone. */
-export function LotteryBatchResultView({ random }: { random: RandomTickets }) {
-	return (
-		<>
-			<LastResultButton state={random.state} />
-			<BatchResultSheet state={random.state} title="Auto buy">
-				{(result) => <LotteryBatchSummary result={result} />}
-			</BatchResultSheet>
-		</>
-	);
 }

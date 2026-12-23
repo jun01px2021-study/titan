@@ -8,6 +8,7 @@ import { job as eventReport } from "./event-report";
 import { job as eventReportDaily } from "./event-report-daily";
 import { job as eventReportHourly } from "./event-report-hourly";
 import { adminJobs } from "./pkg-admin";
+import { bulkJobsJobs } from "./pkg-bulk-jobs";
 import { casinoJobs } from "./pkg-casino";
 import { challengesJobs } from "./pkg-challenges";
 import { chatJobs } from "./pkg-chat";
@@ -77,6 +78,7 @@ export const jobs: readonly Job[] = [
 	...fortuneJobs,
 	...updatesJobs,
 	...emailJobs,
+	...bulkJobsJobs,
 ];
 
 const jobsByName = new Map(jobs.map((j) => [j.name, j]));

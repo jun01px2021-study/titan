@@ -1,5 +1,5 @@
 // Event triggers: jobs that run because a row was inserted (a notification
-// to push, an activity to mirror, a seed request to announce) or because a
+// to push, an activity to mirror, a seed request, a bulk opening) or because a
 // heartbeat moved a server into the seeding state. A trigger does not run the
 // job itself: it asks the delayed job queue for a run within `delayMs`
 // (`triggerJobs`, one row per job), so a burst of events is one run, a run
@@ -9,6 +9,7 @@ import {
 	ActivityModel,
 	AdventCalendarModel,
 	BlogPostModel,
+	BulkJobModel,
 	CalendarPostModel,
 	EventModel,
 	GameServerModel,
@@ -25,6 +26,7 @@ import {
 import type { ChangeEvent } from "../../lib/change-stream";
 import { isSeedingAlertState } from "../../services/push/alerts";
 import { BRIDGED_ACTIVITY_TYPES } from "../../services/social/activity-bridge";
+import { bulkJobs } from "../pkg-bulk-jobs";
 import { pushDispatch, pushSeedingAlerts } from "../pkg-push";
 import { sendSeeds } from "../pkg-servers";
 import { activityBridgeJob, globalChatLinesJob } from "../pkg-social";
@@ -175,6 +177,21 @@ const workshopPublishes: TriggerRule = {
 	operations: ["insert", "update"],
 };
 
+/**
+ * Bulk jobs: a player started one. A small opening for the reel is left out:
+ * its own request works on it.
+ */
+const bulkStarts: TriggerRule = {
+	collection: collectionOf(BulkJobModel),
+	delayMs: 250,
+	job: bulkJobs,
+	match: { "fullDocument.reel": false, "fullDocument.status": "running" },
+	matches: (change) =>
+		change.fullDocument?.status === "running" &&
+		change.fullDocument.reel === false,
+	operations: ["insert"],
+};
+
 export const triggerRules: readonly TriggerRule[] = [
 	notifications,
 	activities,
@@ -183,6 +200,7 @@ export const triggerRules: readonly TriggerRule[] = [
 	seedingAlerts,
 	...updatesSources,
 	workshopPublishes,
+	bulkStarts,
 ];
 
 /** Ask for a run of the rule's job (now + `delayMs` at the latest). */

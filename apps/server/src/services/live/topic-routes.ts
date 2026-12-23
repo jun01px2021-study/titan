@@ -16,6 +16,7 @@
 import {
 	ActivityModel,
 	BirthdayGiftModel,
+	BulkJobModel,
 	CoinflipItemModel,
 	CoinflipModel,
 	CommunityChallengeWeekModel,
@@ -365,6 +366,14 @@ const ownRoutes: LiveRoute[] = [
 		],
 		name: "birthday-gifts",
 		needs: ["receiverId", "senderId"],
+		operations: ANY_CHANGE,
+	},
+	{
+		collection: nameOf(BulkJobModel),
+		fields: ["done", "failed", "seen", "status", "stopping", "tries"],
+		hints: (doc) => [{ topic: "bulk-jobs", users: [idOf(doc, "userId")] }],
+		name: "bulk-jobs",
+		needs: ["userId"],
 		operations: ANY_CHANGE,
 	},
 	{

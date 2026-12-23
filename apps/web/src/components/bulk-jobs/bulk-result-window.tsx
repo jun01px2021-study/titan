@@ -1,0 +1,253 @@
+"use client";
+
+import {
+	BULK_DROPS_PAGE,
+	type BulkDetail,
+	type BulkDrop,
+	type BulkJob,
+	type BulkJobView,
+	type BulkKind,
+} from "@hype/contracts/bulk-jobs";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
+import type { CraftBatchItem } from "@hype/contracts/inventory";
+import type { PageResult } from "@hype/contracts/pagination";
+import { Button } from "@hype/ui/components/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@hype/ui/components/dialog";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+
+import { playRewardText } from "@/components/arcade/play-reward";
+import { LotteryBatchSummary } from "@/components/casino/lottery-batch-result";
+import { SafeBatchSummary } from "@/components/casino/safe-batch-result";
+import { rewardsLine } from "@/components/contracts-hub/hub-words";
+import {
+	ItemGrid,
+	ItemGridSkeleton,
+	ItemTile,
+} from "@/components/inventory/item-tile";
+import { UnusualPill } from "@/components/items/unusual-mark";
+import { ColouredText } from "@/components/name-tags/coloured-text";
+import { InfiniteEnd, uniqueItems } from "@/components/site/infinite-list";
+import { QueryError } from "@/components/site/query-state";
+import { api } from "@/lib/api-client";
+import { qualityColor } from "@/lib/items";
+import { isRunning, sumRewards } from "./bulk-model";
+import { bulkTitle, kindNote, levelLine, missedLines } from "./bulk-words";
+import { bulkDropsKey, bulkJobKey, useMarkSeen } from "./use-bulk-jobs";
+
+/** Kinds that give items; the others are told by their `detail`. */
+const WITH_DROPS: ReadonlySet<BulkKind> = new Set([
+	"cards",
+	"chests",
+	"contracts",
+]);
+
+const tileItem = ({ item, level, unusual }: BulkDrop) => ({
+	...item,
+	level,
+	unusual,
+});
+
+/** The best item of the whole job, in front of the rest. */
+function BestDrop({ drop }: { drop: BulkDrop }) {
+	return (
+		<div className="flex items-center gap-3">
+			<ItemTile item={tileItem(drop)} size="lg" />
+			<div className="min-w-0 space-y-1">
+				<p className="text-muted-foreground text-xs">Best of them all</p>
+				<p
+					className="font-medium"
+					style={{ color: qualityColor(drop.item.quality) }}
+				>
+					<ColouredText text={shownName(drop.item)} />
+				</p>
+				{drop.unusual ? <UnusualPill unusual={drop.unusual} /> : null}
+			</div>
+		</div>
+	);
+}
+
+/** Everything the job gave, best first; more loads as the list is scrolled. */
+function Drops({ id }: { id: string }) {
+	const drops = useInfiniteQuery({
+		getNextPageParam: (last) =>
+			last.page < last.pages ? last.page + 1 : undefined,
+		initialPageParam: 1,
+		queryFn: ({ pageParam }) =>
+			api.get<PageResult<BulkDrop>>(`/api/bulk-jobs/${id}/drops`, {
+				limit: BULK_DROPS_PAGE,
+				page: pageParam,
+			}),
+		queryKey: bulkDropsKey(id),
+	});
+	if (drops.isPending) {
+		return <ItemGridSkeleton count={12} />;
+	}
+	if (!drops.data) {
+		return (
+			<QueryError
+				error={drops.error}
+				onRetry={() => drops.refetch()}
+				title="Couldn't load the items"
+			/>
+		);
+	}
+	const items = uniqueItems(drops.data.pages, (drop) => drop.key);
+	if (items.length === 0) {
+		return null;
+	}
+	return (
+		<div className="shrink-0 sm:max-h-[38vh] sm:overflow-y-auto">
+			<ItemGrid>
+				{items.map((drop) => (
+					<ItemTile
+						count={drop.count > 1 ? drop.count : undefined}
+						item={tileItem(drop)}
+						key={drop.key}
+						note={drop.bonus ? "Came on top of a normal item" : undefined}
+					/>
+				))}
+			</ItemGrid>
+			<InfiniteEnd inPanel query={drops} />
+		</div>
+	);
+}
+
+function UsedCards({ used }: { used: CraftBatchItem[] }) {
+	return (
+		<div className="space-y-1">
+			<p className="font-medium text-xs">Used</p>
+			<ul
+				aria-label="Cards used"
+				className="flex max-h-24 flex-wrap gap-1 overflow-y-auto"
+			>
+				{used.map((u) => (
+					<li
+						className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground text-xs tabular-nums"
+						key={u.item.itemId}
+					>
+						{plainText(u.item.name)} ×{u.quantity}
+					</li>
+				))}
+			</ul>
+		</div>
+	);
+}
+
+/** What the items do not say, drawn by each page's own summary. */
+function Detail({ detail }: { detail: BulkDetail }) {
+	switch (detail.kind) {
+		case "cards":
+			return detail.used.length > 0 ? <UsedCards used={detail.used} /> : null;
+		case "contracts":
+			return detail.rewards.length > 0 ? (
+				<p className="text-sm">
+					You received {rewardsLine(sumRewards(detail.rewards))}.
+				</p>
+			) : null;
+		case "lottery":
+			return <LotteryBatchSummary result={detail.result} />;
+		case "safe":
+			return <SafeBatchSummary result={detail.result} />;
+		default:
+			return null;
+	}
+}
+
+/** What did not go through and why, then the XP and level-ups. */
+function Lines({ job }: { job: BulkJob }) {
+	const missed = missedLines(job);
+	const paid = [
+		job.play ? playRewardText(job.play) : null,
+		levelLine(job.play),
+	].filter(Boolean);
+	return (
+		<>
+			{missed.length > 0 ? (
+				<ul
+					aria-label="What did not go through"
+					className="space-y-1 rounded-lg bg-muted p-3 text-sm"
+				>
+					{missed.map((line) => (
+						<li key={line}>{line}</li>
+					))}
+				</ul>
+			) : null}
+			{paid.length > 0 ? <p className="text-sm">{paid.join(" ")}</p> : null}
+		</>
+	);
+}
+
+function Result({ view: { detail, job } }: { view: BulkJobView }) {
+	const drops = WITH_DROPS.has(job.kind);
+	return (
+		<>
+			{/* A summary of the page's own says what was left out itself. */}
+			{drops ? <Lines job={job} /> : null}
+			{job.best ? <BestDrop drop={job.best} /> : null}
+			{detail ? <Detail detail={detail} /> : null}
+			{drops ? <Drops id={job.id} /> : null}
+		</>
+	);
+}
+
+/**
+ * The result of one bulk job (#1721), over whatever page the player is on;
+ * a drawer on a phone, like every dialog. Once it is on the screen the job
+ * counts as seen and leaves the toast.
+ */
+export function BulkResultWindow({
+	id,
+	onClose,
+	open,
+}: {
+	id: string;
+	onClose: () => void;
+	open: boolean;
+}) {
+	const view = useQuery({
+		enabled: open,
+		queryFn: () => api.get<BulkJobView>(`/api/bulk-jobs/${id}`),
+		queryKey: bulkJobKey(id),
+	});
+	const markSeen = useMarkSeen();
+	const job = view.data?.job;
+	const unseen = open && job !== undefined && !isRunning(job) && !job.seen;
+	useEffect(() => {
+		if (unseen) {
+			markSeen(id);
+		}
+	}, [id, markSeen, unseen]);
+
+	return (
+		<Dialog onOpenChange={(next) => (next ? null : onClose())} open={open}>
+			<DialogContent className="sm:max-w-2xl">
+				<DialogHeader>
+					<DialogTitle>{job ? bulkTitle(job) : "Your result"}</DialogTitle>
+					<DialogDescription>
+						{job ? kindNote(job) : "One moment."}
+					</DialogDescription>
+				</DialogHeader>
+				{view.isPending ? <ItemGridSkeleton count={12} /> : null}
+				{view.error && !view.data ? (
+					<QueryError
+						error={view.error}
+						onRetry={() => view.refetch()}
+						title="Couldn't load the result"
+					/>
+				) : null}
+				{view.data ? <Result view={view.data} /> : null}
+				<DialogFooter>
+					<Button onClick={onClose}>Done</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}

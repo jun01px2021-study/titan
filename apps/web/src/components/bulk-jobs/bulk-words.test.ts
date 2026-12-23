@@ -1,0 +1,118 @@
+/// <reference types="bun" />
+
+import { describe, expect, test } from "bun:test";
+import type { BulkDrop, BulkJob } from "@hype/contracts/bulk-jobs";
+
+import {
+	bulkNote,
+	bulkTitle,
+	levelLine,
+	missedLines,
+	stillRunning,
+} from "./bulk-words";
+
+const hat: BulkDrop = {
+	bonus: false,
+	count: 1,
+	item: {
+		description: "",
+		function: "",
+		image: "",
+		itemId: "hat",
+		legacyId: null,
+		limited: false,
+		name: "Team Captain",
+		price: 0,
+		quality: "Fabled",
+		sale: 0,
+		type: "hat",
+	},
+	key: "hat",
+	level: null,
+	unusual: null,
+};
+
+const job = (over: Partial<BulkJob>): BulkJob => ({
+	best: null,
+	createdAt: "2026-10-07T12:00:00.000Z",
+	done: 0,
+	failed: [],
+	finishedAt: null,
+	id: "job",
+	kind: "chests",
+	label: null,
+	play: null,
+	reel: false,
+	retrying: false,
+	seen: false,
+	status: "running",
+	stopping: false,
+	total: 7000,
+	...over,
+});
+
+describe("the words of a bulk job (#1721)", () => {
+	test("the title counts while it runs and sums up after", () => {
+		expect(bulkTitle(job({ done: 2400 }))).toBe(
+			"Opening chests, 2,400 of 7,000"
+		);
+		expect(bulkTitle(job({ done: 6990, status: "done" }))).toBe(
+			"Opened 6,990 of 7,000 chests"
+		);
+		expect(bulkTitle(job({ done: 7000, status: "done" }))).toBe(
+			"Opened 7,000 chests"
+		);
+		expect(
+			bulkTitle(job({ done: 1, kind: "contracts", status: "done", total: 1 }))
+		).toBe("Claimed 1 contract");
+	});
+
+	test("the second line tells trouble first, then the best item", () => {
+		expect(bulkNote(job({}))).toBeNull();
+		expect(bulkNote(job({ best: hat }))).toBe(
+			"Best so far: Fabled Team Captain"
+		);
+		expect(bulkNote(job({ best: hat, retrying: true }))).toBe(
+			"The last group did not go through. Trying again."
+		);
+		expect(bulkNote(job({ best: hat, retrying: true, stopping: true }))).toBe(
+			"Stopping after this group."
+		);
+		expect(
+			bulkNote(job({ best: hat, status: "stopped", stopping: true }))
+		).toBe("Best: Fabled Team Captain");
+	});
+
+	test("what did not open is counted per reason", () => {
+		const failed = [
+			{ code: "in_trade", count: 9, message: "It is in a trade." },
+			{ code: "empty", count: 1, message: "It is empty." },
+		];
+		expect(missedLines(job({ done: 6990, failed, status: "done" }))).toEqual([
+			"9 chests could not be opened: It is in a trade.",
+			"1 chest could not be opened: It is empty.",
+		]);
+	});
+
+	test("chests nobody got to are told apart from failed ones", () => {
+		expect(missedLines(job({ done: 5000 }))).toEqual([]);
+		expect(
+			missedLines(job({ done: 5000, status: "stopped", stopping: true }))
+		).toEqual(["2,000 chests were not opened because you pressed Stop."]);
+		expect(missedLines(job({ done: 6999, status: "stopped" }))).toEqual([
+			"1 chest was not opened: there was nothing left to work on.",
+		]);
+	});
+
+	test("the highest level a job reached", () => {
+		expect(levelLine({ levelUps: [41, 42] })).toBe("You reached level 42.");
+		expect(levelLine({ levelUps: [] })).toBeNull();
+		expect(levelLine(null)).toBeNull();
+	});
+
+	test("a second press while one runs", () => {
+		expect(stillRunning("cards")).toBe(
+			"Crafting card sets is still going on. Try again when it is done."
+		);
+	});
+});

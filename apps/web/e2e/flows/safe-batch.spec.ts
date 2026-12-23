@@ -1,6 +1,7 @@
 // Break the Safe random tries as one server call (#1199): a batch where no
-// code works and a batch that opens the safe, at desktop 1440 and phone 390
-// (bottom sheet), with the shots and the API answers attached to the report.
+// code works and a batch that opens the safe, at desktop 1440 and phone 390,
+// both in the result window of bulk jobs (#1721), with the shots and the API
+// answers attached to the report.
 // The seeded safe's code comes from the dev-only test-safe script; the batch
 // request is aimed at known codes so the win is certain, and the server runs
 // it as usual (charges, attempt rows, the new safe).
@@ -108,10 +109,8 @@ test("safe: random tries run as one batch, at 1440 and 390", async ({
 			body: JSON.stringify(none, null, 2),
 			contentType: "application/json",
 		});
-		if (size.phone) {
-			await page.keyboard.press("Escape");
-			await expect(noneText).toBeHidden();
-		}
+		await page.keyboard.press("Escape");
+		await expect(noneText).toBeHidden();
 
 		// A win: four untried codes, then the safe's code; the batch stops there.
 		const codes = [...safe.spare.slice(10, 14), safe.code];

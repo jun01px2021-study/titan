@@ -5,7 +5,8 @@
 // are the same. Numbers are drawn from the free numbers of the grid the page
 // shows (from the lowest gap), reaching past it only when it has too few. The
 // batch buys what the lucky coins pay for and stops there; an error rolls the
-// whole batch back, so nothing is charged.
+// whole batch back, so nothing is charged. The answer is also kept as a
+// finished bulk job (#1721).
 import {
 	LOTTERY_BATCH_MAX,
 	type LotteryBatchResult,
@@ -20,6 +21,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { debit, InsufficientFunds } from "@hype/db/lib/wallet";
 
+import { newJobId, recordFinished } from "../bulk-jobs/record";
 import {
 	affordableUnits,
 	batchCount,
@@ -168,7 +170,9 @@ async function buyRound(
 		if (short) {
 			stop = short === "supply" ? "tickets" : "balance";
 		}
-		return {
+		const jobId = newJobId();
+		const result: LotteryBatchResult = {
+			jobId,
 			luckycoins,
 			message: batchMessage(tickets.length, requested, stop),
 			myTickets,
@@ -178,6 +182,17 @@ async function buyRound(
 			ticketCount: counted.ticketCount,
 			tickets,
 		};
+		await recordFinished(
+			{
+				detail: { kind: "lottery", result },
+				done: tickets.length,
+				jobId,
+				total: requested,
+				userId: user.id,
+			},
+			session
+		);
+		return result;
 	});
 }
 

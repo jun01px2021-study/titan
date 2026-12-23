@@ -12,6 +12,8 @@ export * from "./auto-seed";
 export * from "./ban-appeals";
 export * from "./ban-reviews";
 export * from "./birthday-gifts";
+// Bulk actions as saved jobs (#1721).
+export * from "./bulk-jobs";
 export * from "./casino";
 export * from "./challenges";
 export * from "./chat";

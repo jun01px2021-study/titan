@@ -90,6 +90,11 @@ const PushSync = dynamic(
 	() => import("./core/push-sync").then((m) => m.PushSync),
 	{ ssr: false }
 );
+/** The progress and results of bulk jobs, on every page (#1721). */
+const BulkJobsHost = dynamic(
+	() => import("./bulk-jobs/bulk-jobs-host").then((m) => m.BulkJobsHost),
+	{ ssr: false }
+);
 /** Turns low performance mode on by itself on a slow device (#1646). */
 const LiteWatch = dynamic(
 	() => import("@/components/site/lite-watch").then((m) => m.LiteWatch),
@@ -279,6 +284,7 @@ export default function Providers({
 					<PlayerMenu />
 					<TwoStepHost />
 					<PushSync />
+					<BulkJobsHost />
 					<LiteWatch />
 					<Toaster />
 				</QueryClientProvider>

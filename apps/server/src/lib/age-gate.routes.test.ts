@@ -251,6 +251,7 @@ describe("18+ gate", () => {
 	test("covers every casino, crate and arcade play, open and buy", () => {
 		const keys = PLAYS.map((r) => `${r.method} ${r.path}`);
 		expect(keys).toContain("POST /api/casino/safe/try");
+		expect(keys).toContain("POST /api/inventory/chests/jobs");
 		expect(keys).toContain("POST /api/inventory/chests/open");
 		for (const prefix of ARCADE_PREFIXES) {
 			expect(PLAYS.some((r) => r.path.startsWith(prefix))).toBe(true);
