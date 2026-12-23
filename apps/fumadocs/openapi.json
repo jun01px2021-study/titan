@@ -13200,7 +13200,25 @@
 			"post": {
 				"operationId": "post_api_challenges_sets_id_unlock",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"activeCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"categoryId":{"type":"string"},"setId":{"type":"string"},"setName":{"type":"string"},"status":{"type":"string","enum":["accepted","reenabled","disabled","redeemed","unlocked"]}},"required":["activeCount","categoryId","setId","setName","status"],"additionalProperties":false}}},"description":"Success"},
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"activeCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"categoryId": {"type":"string"},
+										"setId": {"type":"string"},
+										"setName": {"type":"string"},
+										"status": {"type":"string","enum":["accepted","reenabled","disabled","redeemed","unlocked"]}
+									},
+									"required": ["activeCount","categoryId","setId","setName","status"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
 					"default": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "Error (`{ error: { code, message, details? } }`)"
