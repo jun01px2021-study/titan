@@ -82,7 +82,7 @@ void Prefix_Preview(int client)
 	{
 		strcopy(color, sizeof(color), C_WHITE);
 	}
-	PrintToChat(client, "\x01%s : %sYour chat messages will look like this. %s(%s)", name, color, C_GREY, label);
+	Titan_PrintNamed(client, "\x01%s : %sYour chat messages will look like this. %s(%s)", name, color, C_GREY, label);
 	Prefix_SpecialMessage(client);
 }
 

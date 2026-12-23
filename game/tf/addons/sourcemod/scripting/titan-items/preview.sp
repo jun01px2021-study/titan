@@ -249,9 +249,9 @@ static void Preview_NameTag(int client, const char[] tagName, const char[] tagCo
 		strcopy(blu, sizeof(blu), TEAM_BLU_HEX);
 	}
 	PrintToChat(client, "%s Team | Preview", C_WHITE);
-	PrintToChat(client, "%s   RED | \x07%s%s \x07%s%s", C_GREY, tagColor, tag, red, player);
-	PrintToChat(client, "%s   BLU | \x07%s%s \x07%s%s", C_GREY, tagColor, tag, blu, player);
-	PrintToChat(client, "%s SPEC | \x07%s%s %s%s", C_GREY, tagColor, tag, C_WHITE, player);
+	Titan_PrintNamed(client, "%s   RED | \x07%s%s \x07%s%s", C_GREY, tagColor, tag, red, player);
+	Titan_PrintNamed(client, "%s   BLU | \x07%s%s \x07%s%s", C_GREY, tagColor, tag, blu, player);
+	Titan_PrintNamed(client, "%s SPEC | \x07%s%s %s%s", C_GREY, tagColor, tag, C_WHITE, player);
 }
 
 /**
@@ -264,14 +264,14 @@ static bool Preview_StateTag(int client, bool dead, const char[] itemFn)
 	{
 		return false;
 	}
-	char color[8], state[96], line[256];
+	char color[8], state[96], line[TITAN_CHAT_LINE_BYTES * 2];
 	strcopy(color, 7, itemFn[1]);
 	Titan_ChatState(dead, !dead, false, itemFn[8], color, state, sizeof(state));
 	PrintToChat(client, "%sTeam | Preview", C_WHITE);
 	if (!dead)
 	{
 		Preview_TaggedName(client, "FFFFFF", "FFFFFF", line, sizeof(line));
-		PrintToChat(client, "%s SPEC | \x01%s%s", C_GREY, state, line);
+		Titan_PrintNamed(client, "%s SPEC | \x01%s%s", C_GREY, state, line);
 		return true;
 	}
 	char red[16], blu[16];
@@ -281,9 +281,9 @@ static bool Preview_StateTag(int client, bool dead, const char[] itemFn)
 		strcopy(blu, sizeof(blu), TEAM_BLU_HEX);
 	}
 	Preview_TaggedName(client, red, "FFFFFF", line, sizeof(line));
-	PrintToChat(client, "%s   RED | \x01%s%s", C_GREY, state, line);
+	Titan_PrintNamed(client, "%s   RED | \x01%s%s", C_GREY, state, line);
 	Preview_TaggedName(client, blu, "FFFFFF", line, sizeof(line));
-	PrintToChat(client, "%s   BLU | \x01%s%s", C_GREY, state, line);
+	Titan_PrintNamed(client, "%s   BLU | \x01%s%s", C_GREY, state, line);
 	return true;
 }
 
@@ -318,7 +318,7 @@ static void Preview_TaggedName(int client, const char[] nameColor, const char[] 
 void Preview_Item(int client, const char[] type, const char[] itemFn, const char[] name, const char[] description)
 {
 	char sound[PLATFORM_MAX_PATH];
-	char line[256];
+	char line[TITAN_CHAT_LINE_BYTES * 2];
 	if (StrContains(type, "Name Tag") != -1)
 	{
 		Preview_NameTag(client, name, itemFn);
@@ -334,9 +334,9 @@ void Preview_Item(int client, const char[] type, const char[] itemFn, const char
 		ExplodeString(itemFn, ",", parts, sizeof(parts), sizeof(parts[]));
 		PrintToChat(client, "%sTeam | Preview", C_WHITE);
 		Preview_TaggedName(client, parts[0], "", line, sizeof(line));
-		PrintToChat(client, "%s  RED | %s", C_GREY, line);
+		Titan_PrintNamed(client, "%s  RED | %s", C_GREY, line);
 		Preview_TaggedName(client, parts[1], "", line, sizeof(line));
-		PrintToChat(client, "%s  BLU | %s", C_GREY, line);
+		Titan_PrintNamed(client, "%s  BLU | %s", C_GREY, line);
 	}
 	else if (StrContains(type, "Chat Dye") != -1)
 	{
@@ -349,11 +349,11 @@ void Preview_Item(int client, const char[] type, const char[] itemFn, const char
 		}
 		PrintToChat(client, "%sTeam | Preview", C_WHITE);
 		Preview_TaggedName(client, red, itemFn, line, sizeof(line));
-		PrintToChat(client, "%s   RED | %s", C_GREY, line);
+		Titan_PrintNamed(client, "%s   RED | %s", C_GREY, line);
 		Preview_TaggedName(client, blu, itemFn, line, sizeof(line));
-		PrintToChat(client, "%s   BLU | %s", C_GREY, line);
+		Titan_PrintNamed(client, "%s   BLU | %s", C_GREY, line);
 		Preview_TaggedName(client, "FFFFFF", itemFn, line, sizeof(line));
-		PrintToChat(client, "%s SPEC | %s", C_GREY, line);
+		Titan_PrintNamed(client, "%s SPEC | %s", C_GREY, line);
 	}
 	else if (StrContains(type, "Battle Call") != -1 || StrContains(type, "Medic Cry") != -1)
 	{

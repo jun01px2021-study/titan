@@ -20,6 +20,10 @@ const STYLED_NAME =
 	/\b(TitanChat_StyledName|TitanChat_FormatName|Objective_ChatName|QL_FormatName|Casino_Name|Db_Name)\([^,;{]+,[^,;{]+,\s*(sizeof\([^)]*\)|[A-Z][A-Z0-9_]+|\d+)\s*[,)]/g;
 const SIZE_OF = /^sizeof\((\w+)/;
 const CHAR_LINE = /\bchar\b[^;]*;/g;
+// A raw chat print, and the team label that starts an item preview line.
+const RAW_PRINT = /\bPrintToChat(?:All)?\([^;]*;/g;
+const PREVIEW_TEAM = /\b(RED|BLU|SPEC) \|/;
+const PREVIEW_NAMED = /Titan_PrintNamed\(client,/g;
 const NAME_BYTES = 200;
 const SIZES: Record<string, number> = {
 	CHAT_MAX_FORMATTED: 512,
@@ -307,5 +311,18 @@ describe("every chat line that names a player uses the styled name (#747)", () =
 		]) {
 			expect(body(casino, helper)).toContain("Titan_PrintLine(");
 		}
+	});
+
+	test("the private preview lines are cut cleanly too (#1644)", () => {
+		const prefix = read(join(SCRIPTING, "titan-chat/prefix.sp"));
+		const own = body(prefix, "void Prefix_Preview(");
+		expect(own).toContain("Titan_PrintNamed(client,");
+		expect(own.match(RAW_PRINT)).toBeNull();
+		const preview = read(join(SCRIPTING, "titan-items/preview.sp"));
+		const raw = (preview.match(RAW_PRINT) ?? []).filter((call) =>
+			PREVIEW_TEAM.test(call)
+		);
+		expect(raw).toEqual([]);
+		expect(preview.match(PREVIEW_NAMED)?.length).toBe(11);
 	});
 });
