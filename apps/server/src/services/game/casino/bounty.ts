@@ -15,10 +15,11 @@ import type {
 
 import { giveBountyHead } from "../../bounty-heads/give";
 import { headVictims, type StoredHeadItem } from "../../bounty-heads/view";
+import { transferBlocked } from "../../market/transfer-guard";
 import { shareBountyHead } from "../../social/moment-events-more";
 import { causeServer } from "../core/item-cause";
 import type { EventCtx } from "../core/registry";
-import type { ClientSession } from "../core/types";
+import type { ClientSession, ObjectId } from "../core/types";
 import {
 	actor,
 	eventSettlement,
@@ -27,6 +28,7 @@ import {
 	newObjectId,
 	payCredits,
 	playerBySteamId,
+	requireMayTrade,
 	takeStake,
 	unix,
 } from "./common";
@@ -60,6 +62,7 @@ export async function applyBountyPlace(
 	if (p.targetSteamId === me.steamId) {
 		ctx.reject("CANNOT_TARGET_SELF", "You cannot place a bounty on yourself");
 	}
+	await requireMayTrade(ctx, me);
 	const target = await playerBySteamId(ctx, p.targetSteamId);
 	const bountyId = newObjectId();
 	const { credits } = await takeStake(
@@ -151,6 +154,36 @@ async function headCount(
 	return ids.length;
 }
 
+interface OpenBountyRow {
+	_id: ObjectId;
+	amountCents: number;
+	placerSteamId?: string | null;
+	placerUserId?: ObjectId | null;
+}
+
+/**
+ * The open bounties on a victim that can be paid out. One from a player who is
+ * banned or has a trade ban stays open until the ban ends.
+ */
+async function claimableBounties(
+	ctx: EventCtx,
+	victimSteamId: string
+): Promise<OpenBountyRow[]> {
+	const open = await GameBountyModel.find(
+		{ status: "open", targetSteamId: victimSteamId },
+		{ _id: 1, amountCents: 1, placerSteamId: 1, placerUserId: 1 },
+		{ session: ctx.session }
+	).lean<OpenBountyRow[]>();
+	const placers = open.flatMap((b) =>
+		b.placerUserId ? [{ steamId: b.placerSteamId, userId: b.placerUserId }] : []
+	);
+	const blocked = await transferBlocked(placers, ctx.receivedAt, ctx.session);
+	const held = new Set(
+		placers.filter((_, i) => blocked[i]).map((p) => String(p.userId))
+	);
+	return open.filter((b) => !held.has(String(b.placerUserId)));
+}
+
 export async function applyBountyClaim(
 	ctx: EventCtx,
 	p: BountyClaimPayload
@@ -159,11 +192,8 @@ export async function applyBountyClaim(
 	if (p.victimSteamId === me.steamId) {
 		ctx.reject("CANNOT_TARGET_SELF", "You cannot claim your own bounty");
 	}
-	const open = await GameBountyModel.find(
-		{ status: "open", targetSteamId: p.victimSteamId },
-		{ _id: 1, amountCents: 1 },
-		{ session: ctx.session }
-	).lean();
+	await requireMayTrade(ctx, me);
+	const open = await claimableBounties(ctx, p.victimSteamId);
 	if (open.length === 0) {
 		return ctx.reject("NO_BOUNTY", "There is no open bounty on this player");
 	}
@@ -229,7 +259,8 @@ export async function applyBountyClaim(
 		ctx.touch(me.steamId, "inventory");
 	}
 	ctx.budget("p2pTransfersCents", claimedCents);
-	ctx.hot(p.victimSteamId, "bounty.openCents", 0);
+	const left = await openBounty(p.victimSteamId, ctx.session);
+	ctx.hot(p.victimSteamId, "bounty.openCents", left.openCents);
 	ctx.touch(p.victimSteamId, "bounty");
 	ctx.audit({
 		claimedCents,

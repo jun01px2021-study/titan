@@ -10,6 +10,7 @@ import {
 	GiveawayItemModel,
 	GiveawayModel,
 	NotificationModel,
+	TradeBanModel,
 } from "@hype/db";
 import {
 	generateClientSeed,
@@ -21,7 +22,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
 import { renderContentMarkdown } from "../core/format";
-import { assertNotTradeBanned } from "../core/trade-bans";
+import { activeTradeBanFilter, assertNotTradeBanned } from "../core/trade-bans";
 import { cached, clearCache } from "../stats/cache";
 import {
 	ACTIVITY_TYPES,
@@ -159,6 +160,28 @@ export async function createGiveaway(
 	}).finally(invalidateGiveawayList);
 }
 
+/**
+ * Entries of players who got a trade ban after they entered leave the draw,
+ * so none of them wins. A host banned since still gives the prize: the
+ * players entered for it in good faith.
+ */
+async function dropTradeBannedEntries(
+	giveawayId: ObjectId,
+	now: Date,
+	session: Session
+): Promise<void> {
+	const banned = await TradeBanModel.distinct(
+		"userId",
+		activeTradeBanFilter(now)
+	).session(session);
+	if (banned.length > 0) {
+		await GiveawayEntryModel.deleteMany(
+			{ giveawayId, userId: { $in: banned } },
+			{ session }
+		);
+	}
+}
+
 /** Pick the winner (provably fair) and hand out the items. Inside a transaction. */
 export async function resolveGiveaway(
 	giveawayId: ObjectId,
@@ -184,6 +207,7 @@ export async function resolveGiveaway(
 		return null;
 	}
 	const ref = lockRefOf(g);
+	await dropTradeBannedEntries(g._id, now, session);
 	const entryCount = await GiveawayEntryModel.countDocuments(
 		{ giveawayId: g._id },
 		{ session }

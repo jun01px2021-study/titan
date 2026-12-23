@@ -34,6 +34,7 @@ import { sharePurchase } from "../social/moment-events-site";
 import { createCoupon, generateGiftCode } from "./coupons";
 import { CommerceError } from "./errors";
 import { alertPaidTf2Order, markTf2OrderPaid } from "./exchange-tf2";
+import { giftCardRecipient } from "./gift-card-recipient";
 import { getStoreItem } from "./items";
 import { grantPaid } from "./paid-items";
 import { alertFailedPayment, recordPaymentOutcome } from "./payment-outcome";
@@ -289,7 +290,7 @@ async function fulfilGiftCard(
 	);
 	// Optional recipient picked when the server created the checkout (never
 	// read from order metadata, which a third party could have set).
-	const recipientId = intent?.recipientId ? String(intent.recipientId) : null;
+	const recipientId = await giftCardRecipient(profile, intent, session);
 	const valid = Boolean(recipientId);
 	await notify(
 		{

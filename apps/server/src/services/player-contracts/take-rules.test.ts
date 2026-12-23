@@ -39,12 +39,14 @@ describe("takeBlockOf", () => {
 		]);
 	});
 
-	test("gates, then one run per player, then the author payout limit", () => {
+	test("gates, then the author's ban, then one run per player, then the author payout limit", () => {
 		const gated = { ...NO_FACTS, gates: ["Reach level 5."], taken: true };
 		expect(takeBlockOf(job, taker, gated)).toEqual({
 			code: "NOT_ELIGIBLE",
 			reasons: ["Reach level 5."],
 		});
+		const blocked = { ...NO_FACTS, authorBlocked: true, taken: true };
+		expect(takeBlockOf(job, taker, blocked).code).toBe("AUTHOR_BLOCKED");
 		const taken = { ...NO_FACTS, paid: 99, taken: true };
 		expect(takeBlockOf(job, taker, taken).code).toBe("ALREADY_TAKEN");
 		const capped = { ...NO_FACTS, paid: L.payoutsPerCompleterPerAuthor };

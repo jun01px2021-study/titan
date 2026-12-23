@@ -4,6 +4,7 @@
 // Loaded in a few queries for the whole board, not per card.
 import { ContractRunModel, type mongoose, PlayerContractModel } from "@hype/db";
 
+import { transferBlocked } from "../market/transfer-guard";
 import { recentPayouts } from "./game";
 import { completerReasons, standingOf } from "./gates";
 import {
@@ -24,6 +25,8 @@ interface JobRow {
 }
 
 interface Viewer {
+	/** Authors nothing may move from right now (user ids). */
+	blockedAuthors: ReadonlySet<string>;
 	gates: readonly string[];
 	paidBy: ReadonlyMap<string, number>;
 	player: { steamId: string; userId: Id };
@@ -35,20 +38,27 @@ async function viewerOf(
 	userId: Id,
 	now: Date
 ): Promise<Viewer> {
-	const authors = new Map(jobs.map((j) => [String(j.authorId), j.authorId]));
-	const keys = [...authors.keys()];
-	const paying = [...authors.values()].map((authorId) =>
-		recentPayouts(authorId, userId, now)
+	const authors = new Map(
+		jobs.map((j) => [
+			String(j.authorId),
+			{ steamId: j.authorSteamId, userId: j.authorId },
+		])
 	);
-	const [standing, taken, paid] = await Promise.all([
+	const keys = [...authors.keys()];
+	const paying = [...authors.values()].map((author) =>
+		recentPayouts(author.userId, userId, now)
+	);
+	const [standing, taken, paid, blocked] = await Promise.all([
 		standingOf(userId, now),
 		ContractRunModel.distinct("contractId", {
 			contractId: { $in: jobs.map((j) => j.contractId) },
 			userId,
 		}),
 		Promise.all(paying),
+		transferBlocked([...authors.values()], now),
 	]);
 	return {
+		blockedAuthors: new Set(keys.filter((_, i) => blocked[i])),
 		gates: standing ? completerReasons(standing) : [NO_PROFILE],
 		paidBy: new Map(keys.map((key, i) => [key, paid[i] ?? 0])),
 		player: { steamId: standing?.steamId ?? "", userId },
@@ -62,6 +72,7 @@ function lockFor(job: JobRow, viewer: Viewer | null): string | null {
 		return null;
 	}
 	const facts: TakeFacts = {
+		authorBlocked: viewer.blockedAuthors.has(String(job.authorId)),
 		gates: viewer.gates,
 		paid: viewer.paidBy.get(String(job.authorId)) ?? 0,
 		taken: viewer.taken.has(String(job.contractId)),

@@ -9,6 +9,7 @@ import { BanModel, type mongoose, ProfileModel, UserModel } from "@hype/db";
 import { allServersFilter } from "@hype/db/lib/server-scope";
 
 import { calculateLevel } from "../core/level";
+import { tradeBannedAmong } from "../core/trade-bans";
 
 type Id = mongoose.Types.ObjectId | string;
 type Session = mongoose.ClientSession | undefined;
@@ -22,6 +23,7 @@ export interface Standing {
 	level: number;
 	name: string;
 	steamId: string;
+	tradeBanned: boolean;
 	userId: string;
 }
 
@@ -64,6 +66,11 @@ export async function standingOf(
 					allServersFilter(),
 				],
 			}).session(session ?? null);
+	const [tradeBanned = false] = await tradeBannedAmong(
+		[{ steamId: profile.steamId, userId }],
+		now,
+		session
+	);
 	return {
 		accountDays: Math.floor((now.getTime() - oldest) / DAY_MS),
 		avatar: profile.avatar ?? "",
@@ -71,6 +78,7 @@ export async function standingOf(
 		level: calculateLevel(profile.score ?? 0),
 		name: profile.name || profile.username || "Player",
 		steamId: profile.steamId,
+		tradeBanned,
 		userId: String(userId),
 	};
 }
@@ -86,6 +94,9 @@ function reasonsFor(
 	const reasons: string[] = [];
 	if (s.banned) {
 		reasons.push(`Banned accounts cannot ${verb}.`);
+	}
+	if (s.tradeBanned) {
+		reasons.push(`Players with a trade ban cannot ${verb}.`);
 	}
 	if (s.level < minLevel) {
 		reasons.push(

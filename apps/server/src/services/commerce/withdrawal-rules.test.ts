@@ -375,7 +375,7 @@ describe("the daily limit", () => {
 		expect(await limitOf(high.userId)).toMatchObject({ have: 0, need: 50 });
 	});
 
-	test("grows with the reputation, and a bad one does not lower it", async () => {
+	test("grows with the reputation up to 10, and a bad one does not lower it", async () => {
 		const good = await player();
 		const bad = await player();
 		const best = await player();
@@ -384,7 +384,7 @@ describe("the daily limit", () => {
 		await rateTestPlayer(best.userId, 60, "positive");
 		expect(await limitOf(good.userId)).toMatchObject({ need: 13 });
 		expect(await limitOf(bad.userId)).toMatchObject({ need: 10 });
-		expect(await limitOf(best.userId)).toMatchObject({ need: 50 });
+		expect(await limitOf(best.userId)).toMatchObject({ need: 20 });
 		await withdrawGems(good.userId, 13, key());
 		await expect(withdrawGems(good.userId, 1, key())).rejects.toMatchObject({
 			code: "REQUIREMENTS_NOT_MET",

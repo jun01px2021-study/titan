@@ -17,6 +17,9 @@ export const WITHDRAWAL_DEFAULTS = {
 	minReputation: 0,
 } as const;
 
+/** Most refined that trade reputation adds to a daily limit, at any setting. */
+export const DAILY_REPUTATION_MAX = 10;
+
 export const WITHDRAWAL_REQUIREMENT_KEYS = [
 	"steam",
 	"level",

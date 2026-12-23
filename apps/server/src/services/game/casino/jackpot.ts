@@ -25,6 +25,7 @@ import {
 	eventSettlement,
 	namesOf,
 	payCredits,
+	requireMayTrade,
 	requireOpenStakes,
 	takeStake,
 } from "./common";
@@ -39,6 +40,9 @@ export async function applyJackpotDeposit(
 ): Promise<JackpotDepositResult> {
 	const me = actor(ctx);
 	requireOpenStakes(ctx, p.amountCents);
+	if (p.amountCents > 0) {
+		await requireMayTrade(ctx, me);
+	}
 	const { session } = ctx;
 	const serverId = ctx.server._id;
 	const other = await GameJackpotRoundModel.findOne(

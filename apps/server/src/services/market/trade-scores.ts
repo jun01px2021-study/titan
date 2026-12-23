@@ -7,6 +7,8 @@ import {
 } from "@hype/contracts/trade-reputation-limits";
 import { type mongoose, TradeRatingModel } from "@hype/db";
 
+import { transferBlocked } from "./transfer-guard";
+
 type ObjectId = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
 
@@ -16,10 +18,26 @@ interface RatingSum {
 	points: number;
 }
 
-/** Ratings that count, by player and value. */
-export const ratingSums = (userIds: ObjectId[], session?: Session) =>
-	TradeRatingModel.aggregate<RatingSum>([
-		{ $match: { counted: true, ratedId: { $in: userIds } } },
+/**
+ * Ratings that count, by player and value. Those of a player who is banned or
+ * has a trade ban count again when the ban ends.
+ */
+export async function ratingSums(
+	userIds: ObjectId[],
+	session?: Session
+): Promise<RatingSum[]> {
+	const match = { counted: true, ratedId: { $in: userIds } };
+	const raters = await TradeRatingModel.distinct("raterId", match).session(
+		session ?? null
+	);
+	const blocked = await transferBlocked(
+		raters.map((userId) => ({ userId })),
+		new Date(),
+		session
+	);
+	const left = raters.filter((_, i) => blocked[i]);
+	return await TradeRatingModel.aggregate<RatingSum>([
+		{ $match: { ...match, raterId: { $nin: left } } },
 		{
 			$group: {
 				_id: { ratedId: "$ratedId", value: "$value" },
@@ -28,6 +46,7 @@ export const ratingSums = (userIds: ObjectId[], session?: Session) =>
 			},
 		},
 	]).session(session ?? null);
+}
 
 /** The score by user id; a player nobody rated is not in it and has 0. */
 export function scoresOf(sums: RatingSum[]): Map<string, number> {

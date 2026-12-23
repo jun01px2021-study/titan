@@ -23,6 +23,7 @@ import {
 	PlayerContractModel,
 	PlayerContractPayoutModel,
 	ProfileModel,
+	TradeBanModel,
 } from "@hype/db";
 import {
 	ContractOffersSchema,
@@ -31,6 +32,7 @@ import {
 } from "@hype/game-contract";
 
 import type { App } from "../../app";
+import { giveTestTradeBan } from "../commerce/testing/trade-standing";
 import { contractOffers } from "../game/challenges-contracts/contract-offers";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import { createSimServer, type SimServer } from "../game/testing/sim";
@@ -319,6 +321,44 @@ describe("player contracts in game", () => {
 			{ $set: { endsAt: new Date(Date.now() - 1000) } }
 		);
 		expect(await cardOf(bId)).toBeUndefined();
+	});
+
+	test("an author with a trade ban: nobody takes the job, a run held before is paid", async () => {
+		const { authorId, bId, cId, pc } = await liveJob();
+		const { runId } = await completeJob(C, pc.contractId);
+		await giveTestTradeBan(authorId, AUTHOR);
+		expect((await acceptJob(B, pc.contractId)).result?.code).toBe(
+			"AUTHOR_BLOCKED"
+		);
+		const board = await boardContracts({ level: 5, userId: bId }, new Date());
+		expect(
+			board.cards.find((c) => c.id === String(pc.contractId))
+		).toMatchObject({
+			lockedReason: "The author of this contract cannot trade right now.",
+			status: "locked",
+		});
+		const turnIn = await emit("contracts.turnIn", C, { runId });
+		expect(turnIn.result?.status).toBe("applied");
+		expect(await creditsOf(cId)).toBe(2000);
+		await expectBalanced(pc._id);
+	});
+
+	test("a player with a trade ban takes no job, and is paid for a finished one after it", async () => {
+		const { bId, cId, pc } = await liveJob();
+		const { runId } = await completeJob(C, pc.contractId);
+		await giveTestTradeBan(bId, B);
+		await giveTestTradeBan(cId, C);
+		expect((await acceptJob(B, pc.contractId)).result?.code).toBe(
+			"NOT_ELIGIBLE"
+		);
+		const early = await emit("contracts.turnIn", C, { runId });
+		expect(early.result?.code).toBe("TRADE_BANNED");
+		expect(await creditsOf(cId)).toBe(0);
+		await TradeBanModel.deleteMany({});
+		const after = await emit("contracts.turnIn", C, { runId });
+		expect(after.result?.status).toBe("applied");
+		expect(await creditsOf(cId)).toBe(2000);
+		await expectBalanced(pc._id);
 	});
 
 	test("alts under the level or account age are refused", async () => {

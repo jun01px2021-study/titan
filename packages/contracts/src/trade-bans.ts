@@ -1,11 +1,15 @@
 // Trade bans (#1695): a player who may play and chat, but not trade. Apart
 // from a server ban: it has its own reason, end date and one appeal. While it
 // lasts nothing moves between the player and anyone else (trades, Marketplace,
-// buy orders, gifts, giveaways, coinflips) and they can not post on the Trade
-// Outpost. What they own stays theirs, and they can always take back what they
-// put up. Shared by the API (/api/admin/users/:id/trade-bans,
-// /api/admin/trade-bans, /api/me/trade-ban), the staff console and the
-// player's own page.
+// buy orders, gifts, giveaways, coinflips, bounties, duels and jackpots for
+// credits, workshop contracts, the lottery pot) and they can not post on the
+// Trade Outpost. What they own stays theirs, and they can always take back what
+// they put up. From before the ban: their giveaway entries leave the draw, a
+// Secret Santa parcel for them stays closed and goes back to its giver in the
+// end, and a bounty they placed waits until the ban is over.
+//
+// Shared by the API (/api/admin/users/:id/trade-bans, /api/admin/trade-bans,
+// /api/me/trade-ban), the staff console and the player's own page.
 import { z } from "zod";
 
 /** The player's own page: why, until when, and the appeal. */

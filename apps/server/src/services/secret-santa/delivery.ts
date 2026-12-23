@@ -6,6 +6,7 @@ import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import { SecretSantaEventModel, SecretSantaParcelModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { assertNotTradeBanned, tradeBannedAmong } from "../core/trade-bans";
 import { loadProfileCards } from "../core/user-cards";
 import { storeCatalog } from "../inventory/catalog-cache";
 import { itemRefOf } from "../social/held-items";
@@ -109,7 +110,8 @@ async function deliver(
 
 /**
  * The recipient opens their parcel, from `opensAt`. Once: a second call (a
- * double click, a retry) finds no wrapped parcel and changes nothing.
+ * double click, a retry) finds no wrapped parcel and changes nothing. With a
+ * trade ban it stays wrapped until the ban ends or the sweep below.
  */
 export function openParcel(actor: SantaActor, now: Date): Promise<void> {
 	return withTransaction(async (session) => {
@@ -122,6 +124,7 @@ export function openParcel(actor: SantaActor, now: Date): Promise<void> {
 				"Parcels cannot be opened yet."
 			);
 		}
+		await assertNotTradeBanned(actor, [], now, session);
 		const filter = { eventId: event._id, recipientId: actor.userId };
 		if (await deliver(filter, now, false, session)) {
 			return;
@@ -134,6 +137,49 @@ export function openParcel(actor: SantaActor, now: Date): Promise<void> {
 			throw new SantaError(404, "NO_PARCEL", "There is no parcel for you.");
 		}
 	});
+}
+
+/**
+ * One parcel of the sweep: to its recipient, or back to its giver when the
+ * recipient has a trade ban. A giver banned since still gives: the recipient
+ * did nothing. True when it was delivered.
+ */
+async function deliverOrReturn(
+	parcelId: ObjectId,
+	now: Date,
+	session: Session
+): Promise<boolean> {
+	const parcel = await SecretSantaParcelModel.findOne(
+		{ _id: parcelId, state: "wrapped" },
+		{ recipientId: 1, santaId: 1 },
+		{ session }
+	).lean<Pick<ParcelDoc, "recipientId" | "santaId">>();
+	if (!parcel?.recipientId) {
+		return false;
+	}
+	const [banned] = await tradeBannedAmong(
+		[{ userId: parcel.recipientId }],
+		now,
+		session
+	);
+	if (!banned) {
+		return Boolean(await deliver({ _id: parcelId }, now, true, session));
+	}
+	if (await returnParcel(parcelId, "refused", now, session)) {
+		await santaNotify(
+			[
+				{
+					message:
+						"Your Secret Santa gift could not be delivered, so its items are back in your inventory.",
+					recipientId: parcel.santaId,
+					title: "Secret Santa: your gift came back",
+					type: "santa.refused",
+				},
+			],
+			session
+		);
+	}
+	return false;
 }
 
 /**
@@ -191,7 +237,7 @@ export async function autoDeliver(
 			try {
 				// biome-ignore lint/performance/noAwaitInLoops: one small transaction per parcel keeps the sweep idempotent
 				const done = await withTransaction((session) =>
-					deliver({ _id }, now, true, session)
+					deliverOrReturn(_id, now, session)
 				);
 				delivered += done ? 1 : 0;
 			} catch {

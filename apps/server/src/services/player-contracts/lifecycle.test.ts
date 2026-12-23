@@ -25,6 +25,7 @@ import {
 	ServerLogModel,
 } from "@hype/db";
 
+import { giveTestTradeBan } from "../commerce/testing/trade-standing";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import {
 	purgeDisabledRuns,
@@ -116,6 +117,19 @@ describe("player contract lifecycle", () => {
 		expect(pc.feeCents).toBe(600);
 		expect(await creditsOf(job.author.userId)).toBe(START - 6600);
 		expect(await ContractOfferModel.countDocuments()).toBe(0);
+	});
+
+	test("a player with a trade ban cannot post one", async () => {
+		const author = await makeProfile({ credits: START });
+		await giveTestTradeBan(author.userId, author.steamId);
+		await expect(
+			createPlayerContract(String(author.userId), design())
+		).rejects.toMatchObject({
+			code: "PLAYER_CONTRACT_NOT_ELIGIBLE",
+			message: "Players with a trade ban cannot post a workshop contract.",
+			status: 403,
+		});
+		expect(await creditsOf(author.userId)).toBe(START);
 	});
 
 	test("72 hours without review: rejected with a full refund, once", async () => {

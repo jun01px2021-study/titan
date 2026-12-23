@@ -10,6 +10,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { debit, InsufficientFunds } from "@hype/db/lib/wallet";
 
+import { assertNotTradeBanned } from "../core/trade-bans";
 import { ACTIVITY_TYPES, recordActivity } from "./common";
 import { CasinoError, isDuplicateKey } from "./errors";
 import { lockRefOf } from "./lottery";
@@ -186,6 +187,7 @@ export async function contributeItems(
 		);
 	}
 	const result = await withTransaction(async (session) => {
+		await assertNotTradeBanned({ userId: user.id }, [], new Date(), session);
 		const lottery = await LotteryModel.findOne(
 			{ _id: input.lotteryId, status: "open" },
 			{ _id: 1, number: 1 },

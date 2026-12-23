@@ -18,9 +18,10 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import type { RewardView } from "@hype/game-contract";
 
 import { logEvent } from "../../lib/request-log";
-import { meterP2pPair } from "../game/casino/common";
+import { meterP2pPair, requireMayTrade } from "../game/casino/common";
 import type { ContractInfo } from "../game/challenges-contracts/contract-info";
 import type { EventCtx } from "../game/core/registry";
+import { transferBlocked } from "../market/transfer-guard";
 import { completerReasons, standingOf } from "./gates";
 import { copiesOf, linesOf, payItems } from "./items";
 import { payFromEscrow } from "./money";
@@ -75,13 +76,21 @@ export async function takeBlockers(
 	if (gates.length > 0) {
 		return takeBlockOf(pc, player, { ...NO_FACTS, gates });
 	}
+	const [authorBlocked = false] = await transferBlocked(
+		[{ steamId: pc.authorSteamId, userId: pc.authorId }],
+		now,
+		session
+	);
+	if (authorBlocked) {
+		return takeBlockOf(pc, player, { ...NO_FACTS, authorBlocked });
+	}
 	const runs = { contractId: pc.contractId, userId: player.userId };
 	const taken = await ContractRunModel.exists(runs).session(session ?? null);
 	if (taken) {
 		return takeBlockOf(pc, player, { ...NO_FACTS, taken: true });
 	}
 	const paid = await recentPayouts(pc.authorId, player.userId, now, session);
-	return takeBlockOf(pc, player, { gates, paid, taken: false });
+	return takeBlockOf(pc, player, { ...NO_FACTS, paid });
 }
 
 /** `contracts.accept` of a player contract: gates, then hold the job (rev bump). */
@@ -145,6 +154,10 @@ export async function payPlayerTurnIn(
 	if (!pc) {
 		throw new Error(`player contract of ${String(info.id)} missing`);
 	}
+	const steamId = ctx.steamId as string;
+	// The finished run stays: it can be turned in when the trade ban ends. An
+	// author banned after the accept still pays for the work, from the escrow.
+	await requireMayTrade(ctx, { steamId, userId: run.userId });
 	if (!completedInTime(run, pc.runLimitHours)) {
 		return await unpaid(
 			ctx,
@@ -165,7 +178,6 @@ export async function payPlayerTurnIn(
 		// Read and written in this transaction, so two late runs cannot both pass.
 		return await unpaid(ctx, pc._id, "Every slot is paid out: not paid.");
 	}
-	const steamId = ctx.steamId as string;
 	const paid = await payFromEscrow(
 		pc._id,
 		run.userId,

@@ -91,11 +91,12 @@ export async function putRows(
 
 /**
  * Give a wrapped parcel back to its giver (unwrap, replace, cancel, nobody
- * to give to). False when it was not wrapped any more: nothing moves.
+ * to give to, a recipient who may not receive it). False when it was not
+ * wrapped any more: nothing moves.
  */
 export async function returnParcel(
 	parcelId: ObjectId,
-	reason: "unwrapped" | "replaced" | "cancelled" | "solo",
+	reason: "unwrapped" | "replaced" | "cancelled" | "solo" | "refused",
 	now: Date,
 	session: Session
 ): Promise<boolean> {

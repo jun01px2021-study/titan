@@ -18,7 +18,7 @@ export default async function WithdrawalSettingsPage() {
 	return (
 		<PageContainer>
 			<PageHeader
-				description="What a player needs before they can withdraw metal in the Bank. A linked Steam account, no active ban on Titan and no Steam trade ban are always required."
+				description="What a player needs before they can withdraw in the Bank. A linked Steam account, no ban or trade ban on Titan, no Steam trade ban and gems that were bought or earned by playing are always required."
 				title="Withdrawals"
 			/>
 			<AdminSettingsSearch>

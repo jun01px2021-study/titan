@@ -32,6 +32,7 @@ import {
 	type Player,
 	payCredits,
 	playerBySteamId,
+	requireMayTrade,
 	requireOpenStakes,
 	takeStake,
 	unix,
@@ -80,6 +81,9 @@ export async function applyDuelCreate(
 ): Promise<DuelCreateResult> {
 	const me = actor(ctx);
 	requireOpenStakes(ctx, p.stakeCents);
+	if (p.stakeCents > 0) {
+		await requireMayTrade(ctx, me);
+	}
 	if (p.opponentSteamId === me.steamId) {
 		ctx.reject("CANNOT_TARGET_SELF", "You cannot duel yourself");
 	}
@@ -221,6 +225,11 @@ export async function applyDuelAccept(
 ): Promise<DuelAcceptResult> {
 	const me = actor(ctx);
 	const duel = await loadAcceptableDuel(ctx, me, p);
+	if (duel.stakeCents > 0) {
+		await requireMayTrade(ctx, me, [
+			{ steamId: duel.challengerSteamId, userId: duel.challengerUserId },
+		]);
+	}
 	const challengerChoice = duel.challengerChoice as DuelChoice;
 	const s = eventSettlement(ctx, { duelId: p.duelId, game: duel.game });
 	await takeStake(s, me, duel.stakeCents);

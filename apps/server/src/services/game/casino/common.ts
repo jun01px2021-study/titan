@@ -2,11 +2,14 @@
 // moves (always with `ref` + `reason`, inside the caller's transaction) and
 // the provably-fair primitives.
 import { STAKES_CLOSED } from "@hype/contracts/casino-stakes";
+import { TRADE_BANNED_CODE } from "@hype/contracts/trade-bans";
 import { mongoose, ProfileModel } from "@hype/db";
 import { generateServerSeed, hashSeed } from "@hype/db/lib/fair";
 import { applyDeltas, type WalletRef } from "@hype/db/lib/wallet";
 
 import { valueStakesOpen } from "../../../lib/value-stakes";
+import { PARTNER_BANNED } from "../../core/bans";
+import { tradeBannedAmong } from "../../core/trade-bans";
 import { loadProfileCards } from "../../core/user-cards";
 import { bumpWindowCount, DAY_MS, windowStart } from "../core/rate-windows";
 import type { EventCtx } from "../core/registry";
@@ -102,6 +105,29 @@ export async function payCredits(
 export function requireOpenStakes(ctx: EventCtx, cents: number): void {
 	if (cents > 0 && !valueStakesOpen()) {
 		ctx.reject(STAKES_CLOSED, "Bets with credits are closed");
+	}
+}
+
+/**
+ * Refuse a move of credits between players while one of them has a trade ban
+ * (#1695, ../../core/trade-bans.ts). What was put in before the ban is settled
+ * or refunded as ever.
+ */
+export async function requireMayTrade(
+	ctx: EventCtx,
+	me: Player,
+	others: Player[] = []
+): Promise<void> {
+	const [own, ...rest] = await tradeBannedAmong(
+		[me, ...others],
+		ctx.receivedAt,
+		ctx.session
+	);
+	if (own) {
+		ctx.reject(TRADE_BANNED_CODE, "You have a trade ban");
+	}
+	if (rest.some(Boolean)) {
+		ctx.reject(PARTNER_BANNED, "The other player cannot trade right now");
 	}
 }
 

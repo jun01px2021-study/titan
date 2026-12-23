@@ -13,6 +13,7 @@ import {
 	NotificationModel,
 } from "@hype/db";
 
+import { giveTestTradeBan } from "../commerce/testing/trade-standing";
 import {
 	createGiveaway,
 	drawExpiredGiveaways,
@@ -121,6 +122,38 @@ describe("giveaways", () => {
 		expect(notes).toHaveLength(1);
 		expect(notes[0]?.message).toContain("inventory");
 		expect(notes[0]?.message).not.toContain("bank");
+	});
+
+	test("a trade ban after the entry takes it out of the draw", async () => {
+		const host = await makeUser();
+		const [banned, other] = await Promise.all([makeUser(), makeUser()]);
+		const draw = async (entrants: (typeof host)[]) => {
+			const itemIds = await makeStakeItems(host, [300]);
+			const g = await createGiveaway(host, input(itemIds));
+			for (const entrant of entrants) {
+				// biome-ignore lint/performance/noAwaitInLoops: one entry after the other
+				await joinGiveaway(entrant, g.id);
+			}
+			return g.id;
+		};
+		const both = await draw([banned, other]);
+		const alone = await draw([banned]);
+		await giveTestTradeBan(banned.userId, banned.steamId);
+		await GiveawayModel.updateMany(
+			{},
+			{ $set: { endsAt: new Date(Date.now() - 1000) } }
+		);
+		await drawExpiredGiveaways();
+		expect(await GiveawayModel.findById(both).lean()).toMatchObject({
+			entryCount: 1,
+			winnerId: other.userId,
+		});
+		expect(await GiveawayModel.findById(alone).lean()).toMatchObject({
+			returnedToHost: true,
+			winnerId: host.userId,
+		});
+		expect(await inventoryOf(banned.userId)).toHaveLength(0);
+		expect(await inventoryOf(host.userId)).toHaveLength(1);
 	});
 
 	test("after a legacy import new giveaways number past the imported ones", async () => {

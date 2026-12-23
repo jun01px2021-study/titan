@@ -5,6 +5,7 @@
 // the reputation. Staff set the numbers (./withdrawal-settings). One place
 // decides, for the Bank page and for the order itself.
 import {
+	DAILY_REPUTATION_MAX,
 	type WithdrawalRequirementState,
 	withdrawalRequirementText,
 } from "@hype/contracts/withdrawal-limits";
@@ -190,7 +191,10 @@ const dailyLimitAt = (
 		settings.dailyMax,
 		settings.dailyRefined +
 			settings.dailyPerLevel * Math.max(0, level - settings.minLevel) +
-			settings.dailyPerReputation * Math.max(0, reputation)
+			Math.min(
+				DAILY_REPUTATION_MAX,
+				settings.dailyPerReputation * Math.max(0, reputation)
+			)
 	);
 
 /**

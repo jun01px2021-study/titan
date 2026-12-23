@@ -1,22 +1,30 @@
 // Bans and the Secret Santa gift: a giver with a site ban, or a Secret Santa
 // ban from an earlier year, puts nothing in (the site ban through the shared
 // transfer check, ../market/transfer-guard.ts). The recipient's state never
-// blocks a giver: the recipient was drawn, not chosen.
+// blocks a giver: the recipient was drawn, not chosen. A recipient with a trade
+// ban gets nothing out: the parcel stays closed and goes back in the end.
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import {
 	BanModel,
+	mongoose,
+	NotificationModel,
 	SecretSantaBanModel,
 	SecretSantaParcelModel,
+	TradeBanModel,
 } from "@hype/db";
 
+import { giveTestTradeBan } from "../commerce/testing/trade-standing";
 import type { SantaActor } from "./common";
+import { autoDeliver, openParcel } from "./delivery";
+import { finalMatch } from "./matching";
 import { wrapGift } from "./parcels";
 import {
 	dec,
 	give,
 	inCycleOrder,
 	inventoryOf,
+	loadEvent,
 	makeItem,
 	matchedEvent,
 	openEvent,
@@ -28,6 +36,7 @@ setupSantaDb();
 beforeEach(async () => {
 	await wipe();
 	await BanModel.deleteMany({});
+	await TradeBanModel.deleteMany({});
 });
 
 const banRow = (who: SantaActor) =>
@@ -57,6 +66,39 @@ describe("the gift and site bans", () => {
 		await banRow(b);
 		await wrapGift(a, gift, dec(15));
 		expect(await SecretSantaParcelModel.countDocuments({ live: true })).toBe(1);
+	});
+
+	test("a recipient with a trade ban: the parcel stays closed, then goes back to its giver", async () => {
+		const { event, players } = await matchedEvent(3);
+		const [a, b, c] = (await inCycleOrder(players)) as [
+			SantaActor,
+			SantaActor,
+			SantaActor,
+		];
+		await finalMatch(event._id, dec(24, 23));
+		await giveTestTradeBan(new mongoose.Types.ObjectId(b.userId), b.steamId);
+		await expect(openParcel(b, dec(25))).rejects.toMatchObject({
+			code: "TRADE_BANNED",
+			status: 403,
+		});
+		// `b` gives to `c`, who did nothing and gets the gift.
+		await openParcel(c, dec(25));
+		expect(await inventoryOf(c)).toHaveLength(1);
+		const after = new Date(Date.UTC(2027, 0, 24));
+		expect(await autoDeliver(event._id, after)).toEqual({
+			delivered: 1,
+			failed: 0,
+		});
+		expect(await inventoryOf(b)).toHaveLength(0);
+		// Their own gift is back, next to the one they were given.
+		expect(await inventoryOf(a)).toHaveLength(2);
+		expect((await loadEvent()).deliveredAt).toEqual(after);
+		expect(
+			await NotificationModel.countDocuments({
+				recipientId: a.userId,
+				type: "santa.refused",
+			})
+		).toBe(1);
 	});
 
 	test("an active Secret Santa ban from an earlier year blocks joining; a lifted or expired one does not", async () => {

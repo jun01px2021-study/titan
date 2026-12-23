@@ -105,8 +105,35 @@ interface RatingRow {
 	value: TradeRatingValue;
 }
 
+/** A rater with a private inventory, to everyone else: their trades are hidden. */
+const HIDDEN_RATER = { avatar: "", name: "A player", steamId: "" };
+
+/**
+ * Which of `raterIds` this viewer may not see: a rating tells that the two
+ * players traded. The rated player knows it, and staff may look.
+ */
+async function hiddenRaters(
+	raterIds: ObjectId[],
+	ratedId: ObjectId,
+	viewer: Viewer | null
+): Promise<Set<string>> {
+	if (viewer?.id === String(ratedId)) {
+		return new Set();
+	}
+	const rows = await ProfileModel.find(
+		{ "settings.privateInventory": true, userId: { $in: raterIds } },
+		{ "settings.privateInventory": 1, userId: 1 }
+	).lean<Parameters<typeof canViewTrades>[0][]>();
+	return new Set(
+		rows
+			.filter((row) => !canViewTrades(row, viewer))
+			.map((row) => String(row.userId))
+	);
+}
+
 async function ratingPage(
 	userId: ObjectId,
+	viewer: Viewer | null,
 	cursor: string | undefined
 ): Promise<{ items: TradeRating[]; nextCursor: string | null }> {
 	const rows = await TradeRatingModel.find({
@@ -122,7 +149,11 @@ async function ratingPage(
 		id: row._id,
 		v: row.createdAt,
 	}));
-	const raters = await loadUserSummaries(page.items.map((r) => r.raterId));
+	const raterIds = page.items.map((r) => r.raterId);
+	const [raters, hidden] = await Promise.all([
+		loadUserSummaries(raterIds),
+		hiddenRaters(raterIds, userId, viewer),
+	]);
 	return {
 		items: page.items.map((row) => {
 			const rater = raters.get(String(row.raterId)) ?? unknownUser(row.raterId);
@@ -131,11 +162,13 @@ async function ratingPage(
 				counted: row.counted,
 				createdAt: row.createdAt.toISOString(),
 				id: String(row._id),
-				rater: {
-					avatar: rater.avatar,
-					name: rater.name,
-					steamId: rater.steamId,
-				},
+				rater: hidden.has(String(row.raterId))
+					? HIDDEN_RATER
+					: {
+							avatar: rater.avatar,
+							name: rater.name,
+							steamId: rater.steamId,
+						},
 				value: row.value,
 			};
 		}),
@@ -164,7 +197,9 @@ export async function playerReputation(
 	const own = viewer?.id === String(userId);
 	const [byUser, page] = await Promise.all([
 		reputationsOf([userId]),
-		visible ? ratingPage(userId, cursor) : { items: [], nextCursor: null },
+		visible
+			? ratingPage(userId, viewer, cursor)
+			: { items: [], nextCursor: null },
 	]);
 	return {
 		...page,

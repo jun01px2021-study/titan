@@ -10,6 +10,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { apiGetOrNull } from "@/lib/api";
 
 import { OfferBuilder } from "../offer-builder/offer-builder";
@@ -117,6 +118,7 @@ export async function PostOfferEntry({ postId }: { postId: string }) {
 	return (
 		<PageContainer>
 			<PageHeader
+				badge={<TradeScore always steamId={context.partner.steamId} />}
 				description={`You are making an offer on ${context.partner.name}'s trade post. Their side starts with the items of the post, and you can only ask for those. Add what you give and send it. Nothing is held until they accept.`}
 				title={`Offer to ${context.partner.name}`}
 			/>

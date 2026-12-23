@@ -24,6 +24,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { logEvent } from "../../lib/request-log";
 import { logStaffAction } from "../admin/logs";
+import { assertNotTradeBanned } from "../core/trade-bans";
 import { toSummaries } from "./dto";
 import { contractInvalid, PlayerContractError } from "./errors";
 import { authorReasons, standingOf } from "./gates";
@@ -94,6 +95,13 @@ export async function createPlayerContract(
 	const authorId = new mongoose.Types.ObjectId(userId);
 	const authorName = authorDisplayName(standing.name);
 	const created = await withTransaction(async (session) => {
+		// Again inside the transaction: the ban may have come after the gates.
+		await assertNotTradeBanned(
+			{ steamId: standing.steamId, userId: authorId },
+			[],
+			now,
+			session
+		);
 		await PlayerContractAuthorModel.updateOne(
 			{ userId: authorId },
 			{ $inc: { rev: 1 } },

@@ -68,7 +68,7 @@ const FIELDS: {
 		max: 100,
 	},
 	{
-		hint: "More refined per 24 hours for each point of trade reputation above 0.",
+		hint: "More refined per 24 hours for each point of trade reputation above 0, at most 10 in all.",
 		key: "dailyPerReputation",
 		label: "Extra per reputation point (refined)",
 		max: 100,

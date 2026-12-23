@@ -11,6 +11,8 @@ export interface TakeBlock {
 }
 
 export interface TakeFacts {
+	/** The author is banned or has a trade ban: nothing they offer moves. */
+	authorBlocked: boolean;
 	/** Why the player's standing keeps them out (no profile: one reason). */
 	gates: readonly string[];
 	/** Payouts from the job's author to the player in the rolling window. */
@@ -23,7 +25,12 @@ export interface TakeFacts {
 export const NO_PROFILE = "Profile not found.";
 
 /** Facts that block nothing: the own-job check needs none. */
-export const NO_FACTS: TakeFacts = { gates: [], paid: 0, taken: false };
+export const NO_FACTS: TakeFacts = {
+	authorBlocked: false,
+	gates: [],
+	paid: 0,
+	taken: false,
+};
 
 /** The author, by user id or by steam id (an alt on the same account). */
 export const isOwnJob = (
@@ -59,6 +66,12 @@ export function takeBlockOf(
 	}
 	if (facts.gates.length > 0) {
 		return { code: "NOT_ELIGIBLE", reasons: [...facts.gates] };
+	}
+	if (facts.authorBlocked) {
+		return {
+			code: "AUTHOR_BLOCKED",
+			reasons: ["The author of this contract cannot trade right now."],
+		};
 	}
 	if (facts.taken) {
 		return {

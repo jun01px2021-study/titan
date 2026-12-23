@@ -12,6 +12,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { giveTestTradeBan } from "../commerce/testing/trade-standing";
 import { CasinoError } from "./errors";
 import {
 	drawDueLotteries,
@@ -127,6 +128,19 @@ describe("contributions", () => {
 		const held = await heldRowsOf(lottery._id);
 		expect(held).toHaveLength(1);
 		expect(String(held[0]?.userId)).toBe(user.id);
+	});
+
+	test("a player with a trade ban puts nothing in", async () => {
+		const user = await makeUser();
+		const itemIds = await makeStakeItems(user, [1234]);
+		const lottery = await ensureOpenLottery();
+		await giveTestTradeBan(user.userId, user.steamId);
+		expect(
+			await codeOf(
+				contributeItems(user, { itemIds, lotteryId: String(lottery._id) })
+			)
+		).toBe("TRADE_BANNED");
+		expect(await inventoryOf(user.userId)).toHaveLength(1);
 	});
 
 	test("poolItemIntoLottery only moves an item still held by the source", async () => {

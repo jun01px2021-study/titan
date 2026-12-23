@@ -42,7 +42,10 @@ const SIGN: Record<TradeRatingValue, number> = {
 /** UTC month of a date, "2026-12". */
 const monthOf = (date: Date) => date.toISOString().slice(0, 7);
 
-/** A new account counts a quarter; so does one with no known start. */
+/**
+ * A new account counts a quarter; so does one with no known start. The oldest
+ * imported accounts have the stand-in date of 1 January 1970: they count in full.
+ */
 async function weightOf(
 	raterId: ObjectId,
 	now: Date,

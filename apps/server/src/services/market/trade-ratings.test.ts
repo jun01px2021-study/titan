@@ -9,11 +9,13 @@ import {
 	NotificationModel,
 	ProfileModel,
 	ServerLogModel,
+	TradeBanModel,
 	TradeOfferModel,
 	TradeRatingModel,
 } from "@hype/db";
 
 import { giveTradeBan } from "../admin/trade-bans";
+import { giveTestTradeBan } from "../commerce/testing/trade-standing";
 import type { Actor } from "./common";
 import { makeTrader, offerInput, setupMarketDatabase } from "./market.fixtures";
 import { getOrCreateSecret } from "./trade-partner";
@@ -246,6 +248,38 @@ describe("the score", () => {
 			status: 404,
 		});
 		expect(await ServerLogModel.exists({ message: REMOVED })).not.toBeNull();
+	});
+
+	test("a rating of a player with a trade ban counts again after it", async () => {
+		await rate(alice, await finished(alice, bob));
+		await giveTestTradeBan(
+			new mongoose.Types.ObjectId(String(alice.userId)),
+			alice.steamId ?? ""
+		);
+		expect(await scoreOf(bob)).toMatchObject({ positive: 0, score: 0 });
+		await TradeBanModel.deleteMany({ userId: alice.userId });
+		expect(await scoreOf(bob)).toMatchObject({ positive: 1, score: 1 });
+	});
+
+	test("a rater with a private inventory is named to the rated player and staff only", async () => {
+		await rate(alice, await finished(alice, bob));
+		await ProfileModel.updateOne(
+			{ userId: alice.userId },
+			{ $set: { "settings.privateInventory": true } }
+		);
+		const raterFor = async (who: Actor | null, role = "user") => {
+			const viewer = who && { id: String(who.userId), name: who.name, role };
+			const { items } = await playerReputation(bob.steamId ?? "", viewer);
+			return items[0]?.rater;
+		};
+		const carol = await oldTrader("carol");
+		const hidden = { avatar: "", name: "A player", steamId: "" };
+		expect(await raterFor(null)).toEqual(hidden);
+		expect(await raterFor(carol)).toEqual(hidden);
+		const seen = { steamId: alice.steamId ?? "" };
+		expect(await raterFor(bob)).toMatchObject(seen);
+		expect(await raterFor(alice)).toMatchObject(seen);
+		expect(await raterFor(carol, "mod")).toMatchObject(seen);
 	});
 
 	test("staff do not remove a rating about themselves", async () => {
