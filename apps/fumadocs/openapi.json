@@ -46133,6 +46133,35 @@
 																"description": {"type":"string"},
 																"endsAt": {"type":["string","null"]},
 																"id": {"type":"string"},
+																"itemRewards": {
+																	"type": "array",
+																	"items": {
+																		"type": "object",
+																		"properties": {
+																			"description": {"type":"string"},
+																			"image": {"type":"string"},
+																			"itemId": {"type":"string"},
+																			"label": {"type":"string"},
+																			"legacyItemId": {"type":["number","null"]},
+																			"name": {"type":"string"},
+																			"quality": {"type":"string"},
+																			"quantity": {"type":"number"},
+																			"type": {"type":"string"}
+																		},
+																		"required": [
+																			"description",
+																			"image",
+																			"itemId",
+																			"label",
+																			"legacyItemId",
+																			"name",
+																			"quality",
+																			"quantity",
+																			"type"
+																		],
+																		"additionalProperties": false
+																	}
+																},
 																"name": {"type":"string"},
 																"rewardCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"runLimitHours": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -46195,6 +46224,7 @@
 																"description",
 																"endsAt",
 																"id",
+																"itemRewards",
 																"name",
 																"rewardCents",
 																"runLimitHours",
@@ -90145,6 +90175,35 @@
 													"description": {"type":"string"},
 													"endsAt": {"type":["string","null"]},
 													"id": {"type":"string"},
+													"itemRewards": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"description": {"type":"string"},
+																"image": {"type":"string"},
+																"itemId": {"type":"string"},
+																"label": {"type":"string"},
+																"legacyItemId": {"type":["number","null"]},
+																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"quantity": {"type":"number"},
+																"type": {"type":"string"}
+															},
+															"required": [
+																"description",
+																"image",
+																"itemId",
+																"label",
+																"legacyItemId",
+																"name",
+																"quality",
+																"quantity",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													},
 													"name": {"type":"string"},
 													"rewardCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"runLimitHours": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -90204,6 +90263,7 @@
 													"description",
 													"endsAt",
 													"id",
+													"itemRewards",
 													"name",
 													"rewardCents",
 													"runLimitHours",
@@ -90364,6 +90424,35 @@
 												"description": {"type":"string"},
 												"endsAt": {"type":["string","null"]},
 												"id": {"type":"string"},
+												"itemRewards": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"description": {"type":"string"},
+															"image": {"type":"string"},
+															"itemId": {"type":"string"},
+															"label": {"type":"string"},
+															"legacyItemId": {"type":["number","null"]},
+															"name": {"type":"string"},
+															"quality": {"type":"string"},
+															"quantity": {"type":"number"},
+															"type": {"type":"string"}
+														},
+														"required": [
+															"description",
+															"image",
+															"itemId",
+															"label",
+															"legacyItemId",
+															"name",
+															"quality",
+															"quantity",
+															"type"
+														],
+														"additionalProperties": false
+													}
+												},
 												"name": {"type":"string"},
 												"rewardCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"runLimitHours": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -90423,6 +90512,7 @@
 												"description",
 												"endsAt",
 												"id",
+												"itemRewards",
 												"name",
 												"rewardCents",
 												"runLimitHours",
@@ -90514,8 +90604,13 @@
 								}
 							}
 						},
-						"description": "`PLAYER_CONTRACT_OPEN_LIMIT`; `PLAYER_CONTRACT_DAILY_LIMIT`",
-						"x-error-codes": ["PLAYER_CONTRACT_OPEN_LIMIT","PLAYER_CONTRACT_DAILY_LIMIT"]
+						"description": "`PLAYER_CONTRACT_OPEN_LIMIT`; `PLAYER_CONTRACT_DAILY_LIMIT`; `REWARD_ITEM_NOT_TRADABLE`; `REWARD_ITEMS_SHORT`",
+						"x-error-codes": [
+							"PLAYER_CONTRACT_OPEN_LIMIT",
+							"PLAYER_CONTRACT_DAILY_LIMIT",
+							"REWARD_ITEM_NOT_TRADABLE",
+							"REWARD_ITEMS_SHORT"
+						]
 					},
 					"default": {
 						"content": {
@@ -90555,8 +90650,20 @@
 								"properties": {
 									"description": {"default":"","type":"string","maxLength":600},
 									"durationDays": {"type":"integer","minimum":1,"maximum":14},
+									"itemRewards": {
+										"maxItems": 5,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"itemId": {"type":"string","pattern":"^[a-f\\d]{24}$"},
+												"quantity": {"type":"integer","minimum":1,"maximum":100}
+											},
+											"required": ["itemId","quantity"]
+										}
+									},
 									"name": {"type":"string","maxLength":120},
-									"rewardCents": {"type":"integer","minimum":100,"maximum":100000,"multipleOf":100},
+									"rewardCents": {"type":"integer","minimum":0,"maximum":100000,"multipleOf":100},
 									"runLimitHours": {"type":"integer","minimum":1,"maximum":72},
 									"slots": {"type":"integer","minimum":1,"maximum":25},
 									"tasks": {
@@ -90793,6 +90900,35 @@
 										"description": {"type":"string"},
 										"endsAt": {"type":["string","null"]},
 										"id": {"type":"string"},
+										"itemRewards": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"description": {"type":"string"},
+													"image": {"type":"string"},
+													"itemId": {"type":"string"},
+													"label": {"type":"string"},
+													"legacyItemId": {"type":["number","null"]},
+													"name": {"type":"string"},
+													"quality": {"type":"string"},
+													"quantity": {"type":"number"},
+													"type": {"type":"string"}
+												},
+												"required": [
+													"description",
+													"image",
+													"itemId",
+													"label",
+													"legacyItemId",
+													"name",
+													"quality",
+													"quantity",
+													"type"
+												],
+												"additionalProperties": false
+											}
+										},
 										"name": {"type":"string"},
 										"rewardCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"runLimitHours": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -90852,11 +90988,40 @@
 												"type": "object",
 												"properties": {
 													"cents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"itemRewards": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"description": {"type":"string"},
+																"image": {"type":"string"},
+																"itemId": {"type":"string"},
+																"label": {"type":"string"},
+																"legacyItemId": {"type":["number","null"]},
+																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"quantity": {"type":"number"},
+																"type": {"type":"string"}
+															},
+															"required": [
+																"description",
+																"image",
+																"itemId",
+																"label",
+																"legacyItemId",
+																"name",
+																"quality",
+																"quantity",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													},
 													"name": {"type":"string"},
 													"paidAt": {"type":"string"},
 													"steamId": {"type":"string"}
 												},
-												"required": ["cents","name","paidAt","steamId"],
+												"required": ["cents","itemRewards","name","paidAt","steamId"],
 												"additionalProperties": false
 											}
 										},
@@ -90879,11 +91044,23 @@
 													"properties": {
 														"escrowCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 														"feeCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"itemsHeld": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"itemsPaid": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"itemsReturned": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 														"paidCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 														"poolCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 														"refundedCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 													},
-													"required": ["escrowCents","feeCents","paidCents","poolCents","refundedCents"],
+													"required": [
+														"escrowCents",
+														"feeCents",
+														"itemsHeld",
+														"itemsPaid",
+														"itemsReturned",
+														"paidCents",
+														"poolCents",
+														"refundedCents"
+													],
 													"additionalProperties": false
 												},
 												{"type":"null"}
@@ -90908,6 +91085,7 @@
 										"description",
 										"endsAt",
 										"id",
+										"itemRewards",
 										"name",
 										"rewardCents",
 										"runLimitHours",
@@ -90998,6 +91176,35 @@
 												"description": {"type":"string"},
 												"endsAt": {"type":["string","null"]},
 												"id": {"type":"string"},
+												"itemRewards": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"description": {"type":"string"},
+															"image": {"type":"string"},
+															"itemId": {"type":"string"},
+															"label": {"type":"string"},
+															"legacyItemId": {"type":["number","null"]},
+															"name": {"type":"string"},
+															"quality": {"type":"string"},
+															"quantity": {"type":"number"},
+															"type": {"type":"string"}
+														},
+														"required": [
+															"description",
+															"image",
+															"itemId",
+															"label",
+															"legacyItemId",
+															"name",
+															"quality",
+															"quantity",
+															"type"
+														],
+														"additionalProperties": false
+													}
+												},
 												"name": {"type":"string"},
 												"rewardCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"runLimitHours": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -91057,6 +91264,7 @@
 												"description",
 												"endsAt",
 												"id",
+												"itemRewards",
 												"name",
 												"rewardCents",
 												"runLimitHours",
@@ -91067,9 +91275,10 @@
 											],
 											"additionalProperties": false
 										},
-										"refundedCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+										"refundedCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"returnedItems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
-									"required": ["contract","refundedCents"],
+									"required": ["contract","refundedCents","returnedItems"],
 									"additionalProperties": false
 								}
 							}
@@ -91153,7 +91362,7 @@
 					}
 				},
 				"tags": ["player-contracts"],
-				"summary": "Cancel my contract (refunds the unpaid escrow, the fee is kept)",
+				"summary": "Cancel my contract (unpaid credits and items come back, the fee is kept)",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
 					{
@@ -91192,6 +91401,35 @@
 												"description": {"type":"string"},
 												"endsAt": {"type":["string","null"]},
 												"id": {"type":"string"},
+												"itemRewards": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"description": {"type":"string"},
+															"image": {"type":"string"},
+															"itemId": {"type":"string"},
+															"label": {"type":"string"},
+															"legacyItemId": {"type":["number","null"]},
+															"name": {"type":"string"},
+															"quality": {"type":"string"},
+															"quantity": {"type":"number"},
+															"type": {"type":"string"}
+														},
+														"required": [
+															"description",
+															"image",
+															"itemId",
+															"label",
+															"legacyItemId",
+															"name",
+															"quality",
+															"quantity",
+															"type"
+														],
+														"additionalProperties": false
+													}
+												},
 												"name": {"type":"string"},
 												"rewardCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"runLimitHours": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -91251,6 +91489,7 @@
 												"description",
 												"endsAt",
 												"id",
+												"itemRewards",
 												"name",
 												"rewardCents",
 												"runLimitHours",
@@ -91261,9 +91500,10 @@
 											],
 											"additionalProperties": false
 										},
-										"refundedCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+										"refundedCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"returnedItems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
-									"required": ["contract","refundedCents"],
+									"required": ["contract","refundedCents","returnedItems"],
 									"additionalProperties": false
 								}
 							}
@@ -91379,6 +91619,35 @@
 												"description": {"type":"string"},
 												"endsAt": {"type":["string","null"]},
 												"id": {"type":"string"},
+												"itemRewards": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"description": {"type":"string"},
+															"image": {"type":"string"},
+															"itemId": {"type":"string"},
+															"label": {"type":"string"},
+															"legacyItemId": {"type":["number","null"]},
+															"name": {"type":"string"},
+															"quality": {"type":"string"},
+															"quantity": {"type":"number"},
+															"type": {"type":"string"}
+														},
+														"required": [
+															"description",
+															"image",
+															"itemId",
+															"label",
+															"legacyItemId",
+															"name",
+															"quality",
+															"quantity",
+															"type"
+														],
+														"additionalProperties": false
+													}
+												},
 												"name": {"type":"string"},
 												"rewardCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"runLimitHours": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -91438,6 +91707,7 @@
 												"description",
 												"endsAt",
 												"id",
+												"itemRewards",
 												"name",
 												"rewardCents",
 												"runLimitHours",
@@ -91448,9 +91718,10 @@
 											],
 											"additionalProperties": false
 										},
-										"refundedCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+										"refundedCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"returnedItems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
-									"required": ["contract","refundedCents"],
+									"required": ["contract","refundedCents","returnedItems"],
 									"additionalProperties": false
 								}
 							}
@@ -91566,6 +91837,35 @@
 												"description": {"type":"string"},
 												"endsAt": {"type":["string","null"]},
 												"id": {"type":"string"},
+												"itemRewards": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"description": {"type":"string"},
+															"image": {"type":"string"},
+															"itemId": {"type":"string"},
+															"label": {"type":"string"},
+															"legacyItemId": {"type":["number","null"]},
+															"name": {"type":"string"},
+															"quality": {"type":"string"},
+															"quantity": {"type":"number"},
+															"type": {"type":"string"}
+														},
+														"required": [
+															"description",
+															"image",
+															"itemId",
+															"label",
+															"legacyItemId",
+															"name",
+															"quality",
+															"quantity",
+															"type"
+														],
+														"additionalProperties": false
+													}
+												},
 												"name": {"type":"string"},
 												"rewardCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"runLimitHours": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -91625,6 +91925,7 @@
 												"description",
 												"endsAt",
 												"id",
+												"itemRewards",
 												"name",
 												"rewardCents",
 												"runLimitHours",
@@ -91635,9 +91936,10 @@
 											],
 											"additionalProperties": false
 										},
-										"refundedCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+										"refundedCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"returnedItems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
-									"required": ["contract","refundedCents"],
+									"required": ["contract","refundedCents","returnedItems"],
 									"additionalProperties": false
 								}
 							}
@@ -91761,6 +92063,35 @@
 													"description": {"type":"string"},
 													"endsAt": {"type":["string","null"]},
 													"id": {"type":"string"},
+													"itemRewards": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"description": {"type":"string"},
+																"image": {"type":"string"},
+																"itemId": {"type":"string"},
+																"label": {"type":"string"},
+																"legacyItemId": {"type":["number","null"]},
+																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"quantity": {"type":"number"},
+																"type": {"type":"string"}
+															},
+															"required": [
+																"description",
+																"image",
+																"itemId",
+																"label",
+																"legacyItemId",
+																"name",
+																"quality",
+																"quantity",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													},
 													"name": {"type":"string"},
 													"rewardCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"runLimitHours": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -91817,11 +92148,23 @@
 														"properties": {
 															"escrowCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"feeCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"itemsHeld": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"itemsPaid": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"itemsReturned": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"paidCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"poolCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"refundedCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 														},
-														"required": ["escrowCents","feeCents","paidCents","poolCents","refundedCents"],
+														"required": [
+															"escrowCents",
+															"feeCents",
+															"itemsHeld",
+															"itemsPaid",
+															"itemsReturned",
+															"paidCents",
+															"poolCents",
+															"refundedCents"
+														],
 														"additionalProperties": false
 													},
 													"reports": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -91848,6 +92191,7 @@
 													"description",
 													"endsAt",
 													"id",
+													"itemRewards",
 													"name",
 													"rewardCents",
 													"runLimitHours",
@@ -91965,6 +92309,35 @@
 													"description": {"type":"string"},
 													"endsAt": {"type":["string","null"]},
 													"id": {"type":"string"},
+													"itemRewards": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"description": {"type":"string"},
+																"image": {"type":"string"},
+																"itemId": {"type":"string"},
+																"label": {"type":"string"},
+																"legacyItemId": {"type":["number","null"]},
+																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"quantity": {"type":"number"},
+																"type": {"type":"string"}
+															},
+															"required": [
+																"description",
+																"image",
+																"itemId",
+																"label",
+																"legacyItemId",
+																"name",
+																"quality",
+																"quantity",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													},
 													"name": {"type":"string"},
 													"rewardCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"runLimitHours": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -92021,11 +92394,23 @@
 														"properties": {
 															"escrowCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"feeCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"itemsHeld": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"itemsPaid": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"itemsReturned": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"paidCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"poolCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"refundedCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 														},
-														"required": ["escrowCents","feeCents","paidCents","poolCents","refundedCents"],
+														"required": [
+															"escrowCents",
+															"feeCents",
+															"itemsHeld",
+															"itemsPaid",
+															"itemsReturned",
+															"paidCents",
+															"poolCents",
+															"refundedCents"
+														],
 														"additionalProperties": false
 													}
 												},
@@ -92036,6 +92421,7 @@
 													"description",
 													"endsAt",
 													"id",
+													"itemRewards",
 													"name",
 													"rewardCents",
 													"runLimitHours",
@@ -92197,6 +92583,79 @@
 				"tags": ["player-contracts"],
 				"summary": "Contract Designer options: law modules, maps, gamemodes, gates"
 			}
+		},
+		"/api/player-contracts/reward-items": {
+			"operationId": "get_api_player_contracts_reward_items",
+			"responses": {
+				"200": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"items": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"available": {
+													"anyOf": [
+														{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														{"type":"null"}
+													]
+												},
+												"id": {"type":"string"},
+												"image": {"type":"string"},
+												"legacyItemId": {"type":["number","null"]},
+												"name": {"type":"string"},
+												"quality": {"type":"string"},
+												"type": {"type":"string"}
+											},
+											"required": ["available","id","image","legacyItemId","name","quality","type"],
+											"additionalProperties": false
+										}
+									},
+									"maxQuantity": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+									"source": {"type":"string","enum":["catalogue","inventory"]}
+								},
+								"required": ["items","maxQuantity","source"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"description": "Success"
+				},
+				"default": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"error": {
+										"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+										"required": ["code","message"],
+										"type": "object"
+									}
+								},
+								"required": ["error"],
+								"type": "object"
+							}
+						}
+					},
+					"description": "Error (`{ error: { code, message, details? } }`)"
+				}
+			},
+			"tags": ["player-contracts"],
+			"summary": "Items I can offer as a contract reward (staff: the reward catalogue)",
+			"parameters": [
+				{
+					"in": "query",
+					"name": "q",
+					"required": false,
+					"schema": {"default":"","type":"string","maxLength":100}
+				}
+			],
+			"security": [{"session":[]}],
+			"x-required-role": "user"
 		},
 		"/api/progression/admin/campaigns": {
 			"post": {
