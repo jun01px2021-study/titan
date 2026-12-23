@@ -373,7 +373,7 @@ CI runs `bun run audit:deps` (job "Dependency audit", `scripts/supply/audit-gate
 
 Remaining advisories:
 
-- **Trade-bot runtime** (`apps/trade-bot`): `image-size` (via `steamcommunity`, ICNS parser loop) only sizes our own avatar uploads.
+- **Trade-bot runtime** (`apps/trade-bot`): `image-size` (via `steamcommunity`, ICNS parser loop) only sizes our own avatar uploads; `domutils` 3 (via `cheerio`, no fixed 3.x release) parses only Steam's own pages.
 - **Build/dev tooling** (not shipped): `braces` via `micromatch`, `postcss-selector-parser` via `shadcn` / `@tailwindcss/typography`, `@expo/cli`'s own `zod@3.25.76`.
 
 `packages/migrate` pins `mysql2` 3.24.5 (≥3.23.1 fixes GHSA-3f6p-5ww8-9rcr, the auth-plugin downgrade to `mysql_clear_password`, and GHSA-rgwj-5xj2-c3m3; `test/deps.test.ts` guards it). Use `LEGACY_MYSQL_SSL=true` for any non-local legacy connection.
