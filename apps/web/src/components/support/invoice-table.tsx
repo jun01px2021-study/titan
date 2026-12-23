@@ -9,8 +9,9 @@ import {
 } from "@hype/ui/components/table";
 import type { Route } from "next";
 import Link from "next/link";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { Highlight } from "@/components/site/highlight";
-import { formatDate, usd } from "./format";
+import { usd } from "./format";
 import { StaffPersonLine } from "./person-chip";
 import { InvoiceStateBadge, InvoiceStatusBadge } from "./status-badge";
 
@@ -49,7 +50,7 @@ export function InvoiceTable({
 				<TableBody>
 					{items.map((i) => (
 						<TableRow key={i.id}>
-							<TableCell className="font-mono text-xs">
+							<TableCell className="text-xs tabular-nums">
 								<Link
 									className="hover:underline"
 									href={hrefFor(i.number) as Route}
@@ -68,12 +69,12 @@ export function InvoiceTable({
 								</TableCell>
 							) : null}
 							<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
-								{formatDate(i.issuedAt)}
+								<ViewerDate at={i.issuedAt} />
 							</TableCell>
 							<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
-								{i.paidAt ? formatDate(i.paidAt) : "—"}
+								{i.paidAt ? <ViewerDate at={i.paidAt} /> : "—"}
 							</TableCell>
-							<TableCell className="text-right font-mono text-xs">
+							<TableCell className="text-right text-xs tabular-nums">
 								{usd(i.priceCents)}
 							</TableCell>
 							<TableCell className="text-right">

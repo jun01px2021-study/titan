@@ -196,7 +196,7 @@ function AllPlaylists({
 							Pick what you play. PLAY then joins its best server for you.
 						</DialogDescription>
 					</DialogHeader>
-					<ul className="grid gap-2">
+					<ul className="grid grid-cols-1 gap-2">
 						{playlists.map((p) => (
 							<li key={p.key}>
 								<button

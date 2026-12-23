@@ -7,8 +7,9 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { LogoMark } from "@/components/site/logo";
-import { formatDate, formatDateTime, usd } from "./format";
+import { usd } from "./format";
 
 /** Invoice body shared by the invoice page and its print view. */
 export function InvoiceDocument({ view }: { view: InvoiceView }) {
@@ -26,9 +27,9 @@ export function InvoiceDocument({ view }: { view: InvoiceView }) {
 					</div>
 				</div>
 				<div className="text-right text-sm">
-					<div className="font-mono">Invoice #{invoice.number}</div>
+					<div className="tabular-nums">Invoice #{invoice.number}</div>
 					<div className="text-muted-foreground">
-						Issued {formatDate(invoice.issuedAt)}
+						Issued <ViewerDate at={invoice.issuedAt} />
 					</div>
 				</div>
 			</div>
@@ -51,15 +52,15 @@ export function InvoiceDocument({ view }: { view: InvoiceView }) {
 					</TableHeader>
 					<TableBody>
 						<TableRow>
-							<TableCell className="font-mono text-xs">
+							<TableCell className="text-xs tabular-nums">
 								{invoice.itemId}
 							</TableCell>
 							<TableCell>{invoice.description}</TableCell>
-							<TableCell className="text-right font-mono">
+							<TableCell className="text-right tabular-nums">
 								{usd(invoice.priceCents)}
 							</TableCell>
 							<TableCell className="text-right">{invoice.qty}</TableCell>
-							<TableCell className="text-right font-mono">
+							<TableCell className="text-right tabular-nums">
 								{usd(invoice.totals.subtotalCents)}
 							</TableCell>
 						</TableRow>
@@ -68,15 +69,19 @@ export function InvoiceDocument({ view }: { view: InvoiceView }) {
 			</div>
 			<dl className="ml-auto grid w-full max-w-xs grid-cols-2 gap-y-1 text-sm">
 				<dt className="text-muted-foreground">Subtotal</dt>
-				<dd className="text-right font-mono">
+				<dd className="text-right tabular-nums">
 					{usd(invoice.totals.subtotalCents)}
 				</dd>
 				<dt className="text-muted-foreground">Processing fee</dt>
-				<dd className="text-right font-mono">{usd(invoice.totals.feeCents)}</dd>
+				<dd className="text-right tabular-nums">
+					{usd(invoice.totals.feeCents)}
+				</dd>
 				<dt className="text-muted-foreground">Tax</dt>
-				<dd className="text-right font-mono">{usd(invoice.totals.taxCents)}</dd>
+				<dd className="text-right tabular-nums">
+					{usd(invoice.totals.taxCents)}
+				</dd>
 				<dt className="border-t pt-1 font-medium">Grand total</dt>
-				<dd className="border-t pt-1 text-right font-medium font-mono">
+				<dd className="border-t pt-1 text-right font-medium tabular-nums">
 					{usd(invoice.totals.totalCents)}
 				</dd>
 			</dl>
@@ -95,8 +100,10 @@ export function InvoiceDocument({ view }: { view: InvoiceView }) {
 							</TableHeader>
 							<TableBody>
 								<TableRow>
-									<TableCell>{formatDateTime(transaction.date)}</TableCell>
-									<TableCell className="font-mono text-xs">
+									<TableCell>
+										<ViewerDate at={transaction.date} format="time" />
+									</TableCell>
+									<TableCell className="text-xs tabular-nums">
 										{transaction.id}
 									</TableCell>
 									<TableCell>{transaction.gateway}</TableCell>
