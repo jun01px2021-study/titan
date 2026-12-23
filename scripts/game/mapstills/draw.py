@@ -31,7 +31,7 @@ FRAGMENT_SHADER = """
 uniform sampler2D picture; uniform sampler2D second; uniform sampler2D baked;
 uniform int mode; uniform int alpha_mode; uniform bool two; uniform bool glow; uniform bool additive; uniform bool water;
 uniform bool missing; uniform bool in_sky; uniform vec3 tint; uniform float exposure;
-uniform vec3 fog_color; uniform vec3 fog; uniform vec3 horizon; uniform int show;
+uniform float least; uniform vec3 fog_color; uniform vec3 fog; uniform vec3 horizon; uniform int show;
 in vec2 v_uv; in vec2 v_uv_light; in vec3 v_light; in float v_blend; in vec3 v_from;
 out vec4 color;
 void main() {
@@ -43,6 +43,7 @@ void main() {
   vec3 lit = vec3(1.0); float gain = 1.0;
   if (mode == 0) { lit = texture(baked, v_uv_light).rgb; gain = exposure; }
   if (mode == 1) { lit = v_light; gain = exposure; }
+  if (mode != 2) lit = max(lit, vec3(least));
   if (glow) lit = mix(lit, vec3(1.0), texel.a);
   vec3 seen = texel.rgb * tint * lit;
   if (show == 2) { color = vec4(seen, mode == 2 ? 0.0 : 1.0); return; }
@@ -122,6 +123,7 @@ def view_matrix(camera: Camera, aspect: float, eye: np.ndarray) -> np.ndarray:
 class Drawing:
     def __init__(self, scene: Scene):
         self.scene = scene
+        self.least = 0.0  # light every surface gets at least
         self.ctx = moderngl.create_context(standalone=True, backend="egl")
         self.program = self.ctx.program(vertex_shader=VERTEX_SHADER, fragment_shader=FRAGMENT_SHADER)
         self.sky_program = self.ctx.program(vertex_shader=VERTEX_SHADER, fragment_shader=SKY_FRAGMENT)
@@ -201,7 +203,7 @@ class Drawing:
             array.render()
         ctx.enable(moderngl.DEPTH_TEST)
         self._set(self.program, view=matrix, eye=tuple(eye), show=show, exposure=exposure, picture=0, second=1,
-                  baked=2, horizon=tuple(self.horizon))
+                  baked=2, horizon=tuple(self.horizon), least=self.least)
         self.baked.use(2)
         for in_sky in (True, False):
             fog = self.scene.sky_fog if in_sky else self.scene.fog

@@ -14,7 +14,7 @@ GOOD = 2.3
 ENOUGH = 2
 
 
-def study(drawing: Drawing, camera: Camera) -> dict | None:
+def study(drawing: Drawing, camera: Camera, close: float = 0.25) -> dict | None:
     """What a view shows, and None for one that is no picture of the map:
     inside a wall, up against one, dark, empty, or missing its textures."""
     if drawing.scene.solid(camera.origin):
@@ -28,7 +28,7 @@ def study(drawing: Drawing, camera: Camera) -> dict | None:
         return None  # surfaces without a picture, or walls seen from behind
     far = what[..., 3][ground] / SCALE
     near = float((far < 150).mean() * ground.mean())
-    if near > 0.25:
+    if near > close:
         return None
     picture = to_srgb(drawing.frame(camera, LOOK, exposure=drawing.meter(camera))[..., :3])
     grey = picture @ np.array([0.2126, 0.7152, 0.0722])
@@ -64,17 +64,25 @@ def choose(drawing: Drawing, count: int) -> list:
         drawing.scene.exposure = (low, high * longer)
         if chosen := best_of(drawing, count):
             return chosen
+    # Still nothing: a map of small rooms, or one nearly without light.
+    drawing.scene.exposure = (low, high)
+    for close, least in ((0.5, 0.0), (0.25, 0.3), (0.5, 0.3)):
+        drawing.least = least
+        if chosen := best_of(drawing, count, close):
+            return chosen
     return []
 
 
-def best_of(drawing: Drawing, count: int) -> list:
+def best_of(drawing: Drawing, count: int, close: float = 0.25) -> list:
     """The best `count` views, best first: the map's own cameras, then, for a
     map with fewer than ENOUGH good ones, views of ours, then what is left."""
     chosen: list[dict] = []
-    look_at = lambda cameras: [s for s in (study(drawing, camera) for camera in cameras) if s]  # noqa: E731
+    look_at = lambda cameras: [s for s in (study(drawing, camera, close) for camera in cameras) if s]  # noqa: E731
     own = look_at(drawing.scene.cameras)
     good = [view for view in own if view["score"] >= GOOD]
     made = look_at(drawing.scene.made) if len(good) < ENOUGH else []
+    if len(good) + sum(view["score"] >= GOOD for view in made) < ENOUGH:
+        made += look_at(drawing.scene.roomy)
     good_made = [view for view in made if view["score"] >= GOOD]
     rest = [view for view in own + made if view["score"] < GOOD]
     for left, most in ((good, count), (good_made, ENOUGH), (rest, ENOUGH)):

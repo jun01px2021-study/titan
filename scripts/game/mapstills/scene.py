@@ -9,7 +9,7 @@ import tempfile
 from dataclasses import dataclass, field
 
 import numpy as np
-from srctools.bsp import BSP
+from srctools.bsp import BSP, BSP_LUMPS
 from srctools.vmf import Output
 
 from .bsp import area_at, area_faces, leaf_at, read_bsp
@@ -91,6 +91,7 @@ class Scene:
     exposure: tuple
     cameras: list
     made: list  # cameras of our own, for maps whose own ones do not do
+    roomy: list  # more of our own, in the map's widest open places
     solid: object  # whether a point is inside a wall
     notes: dict
 
@@ -161,6 +162,8 @@ def fog_of(ent, scale=1.0) -> dict | None:
         return None
     start = number(ent["fogstart", "500"], 500.0) * scale * SCALE
     end = number(ent["fogend", "4000"], 4000.0) * scale * SCALE
+    if not (math.isfinite(start) and math.isfinite(end)):
+        return None
     return {"color": vector(ent["fogcolor", "128 128 128"]) / 255, "start": start, "end": max(end, start + 1),
             "most": min(1.0, max(0.0, number(ent["fogmaxdensity", "1"], 1.0)))}
 
@@ -217,7 +220,8 @@ def made_cameras(ents, inside) -> list:
                        "item_ammopack_full", "item_ammopack_small"), 8)
     out = []
     for index, spot in enumerate(spots + kits):
-        lifts = [z for z in (220, 150, 90) if not inside(spot + [0, 0, z])]
+        free = next((z for z in range(40, 224, 4) if inside(spot + [0, 0, z])), 224)  # up to the ceiling
+        lifts = [z for z in (220, 150, 90, 64) if z < free]
         if not lifts:
             continue
         stand = spot + [0, 0, lifts[0]]
@@ -228,6 +232,30 @@ def made_cameras(ents, inside) -> list:
             turn = math.radians(yaw)
             out.append(look(stand, stand + [600 * math.cos(turn), 600 * math.sin(turn), -80], f"made-{index}-{yaw}"))
     return [camera for camera in out if camera is not None]
+
+
+def roomy_cameras(raw, sky, most: int = 20) -> list:
+    """Views from the middle of the widest open places, for maps with little
+    to go by: no objectives, or spawns in small rooms."""
+    low, high = raw.leaf_boxes[:, 0], raw.leaf_boxes[:, 1]
+    size = high - low
+    fits = ~raw.leaf_solid & (raw.leaf_areas > 0) & (size[:, :2].min(axis=1) >= 256) & (size[:, 2] >= 128)
+    if sky:
+        fits &= raw.leaf_areas != sky["area"]
+    room = np.minimum(size[:, 0], 3000) * np.minimum(size[:, 1], 3000) * np.minimum(size[:, 2], 600)
+    out, stands = [], []
+    for leaf in sorted(np.flatnonzero(fits), key=lambda n: -room[n])[:400]:
+        stand = (low[leaf] + high[leaf]) / 2
+        stand[2] = low[leaf][2] + min(size[leaf][2] * 0.6, 220)
+        if leaf_at(raw, stand) != leaf or any(np.linalg.norm(stand - s) < 500 for s in stands):
+            continue
+        stands.append(stand)
+        for yaw in (45, 135, 225, 315):
+            turn = math.radians(yaw)
+            out.append(look(stand, stand + [600 * math.cos(turn), 600 * math.sin(turn), -110], f"roomy-{len(stands)}-{yaw}"))
+        if len(stands) >= most:
+            break
+    return out
 
 
 def load(path: str, systems: list, texture_size: int) -> Scene:
@@ -245,6 +273,8 @@ def load(path: str, systems: list, texture_size: int) -> Scene:
 def _load(name: str, path: str, systems: list, texture_size: int) -> Scene:
     raw = read_bsp(path)
     meta = BSP(path)
+    listed = meta.lumps[BSP_LUMPS.ENTITIES]
+    listed.data = listed.data.rstrip(b"\0") + b"\0"  # some tools leave the old list's room behind it
     ents = meta.ents
     fsys = open_filesystem(systems, meta.pakfile)
     library = Library(fsys, texture_size)
@@ -286,7 +316,7 @@ def _load(name: str, path: str, systems: list, texture_size: int) -> Scene:
             pictures[side] = material.image
     fogs = [f for f in (fog_of(ent) for ent in ents.by_class["env_fog_controller"]) if f]
     return Scene(name, parts, atlas, pictures, fogs[0] if fogs else None, sky["fog"] if sky else None,
-                 exposure(ents), map_cameras(ents), made_cameras(ents, inside), inside, notes)
+                 exposure(ents), map_cameras(ents), made_cameras(ents, inside), roomy_cameras(raw, sky), inside, notes)
 
 
 def add_props(raw, meta, fsys, library, sky, part) -> dict:
