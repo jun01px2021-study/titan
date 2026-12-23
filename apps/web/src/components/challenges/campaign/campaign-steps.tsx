@@ -26,9 +26,9 @@ import {
 	type CampaignStep,
 	hasBonus,
 	plusWords,
-	rewardWords,
 	stepSentence,
 } from "./campaign-model";
+import { RewardAmount } from "./reward-amount";
 import { PlusTile, RewardWords, StepReward, TrophyMark } from "./step-reward";
 import { RuleChips, stepRuleNotes } from "./step-rules";
 
@@ -234,7 +234,9 @@ function BonusRow({ campaign }: { campaign: Campaign }) {
 				{rewards.map((r) => (
 					<li className={BONUS_REWARD} key={`${r.itemId}:${r.quantity}`}>
 						<RewardTile reward={r} size={44} />
-						<span className="text-xs leading-4">{rewardWords(r)}</span>
+						<span className="text-xs leading-4">
+							<RewardAmount reward={r} />
+						</span>
 					</li>
 				))}
 				{plusMonths > 0 ? (

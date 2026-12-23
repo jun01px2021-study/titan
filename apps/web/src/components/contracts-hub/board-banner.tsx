@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { BoardHandler } from "@/components/merchants/merchants";
 
 import { tabVars } from "./board-tabs";
@@ -74,7 +75,7 @@ export function BoardBanner({
 					className="line-clamp-3 min-h-15 text-muted-foreground text-sm sm:line-clamp-2 sm:min-h-10"
 					role="status"
 				>
-					{said}
+					<CurrencyText>{said}</CurrencyText>
 				</p>
 			</div>
 			<div className="h-36 w-24 shrink-0 self-end sm:h-40 sm:w-36">

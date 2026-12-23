@@ -8,7 +8,7 @@ import { PlusCrest } from "@/components/commerce/plus-crest";
 
 import { RewardTile } from "../reward-tile";
 import type { RewardView } from "../types";
-import { rewardWords } from "./campaign-model";
+import { RewardAmount } from "./reward-amount";
 
 /** The small green check of a reward that was paid. */
 function Paid() {
@@ -68,7 +68,7 @@ export function StepReward({
 				{paid ? <Paid /> : null}
 			</span>
 			<span className="line-clamp-2 text-xs leading-4">
-				{rewardWords(first)}
+				<RewardAmount reward={first} />
 				{more > 0 ? (
 					<span className="text-muted-foreground"> +{more}</span>
 				) : null}
@@ -90,7 +90,9 @@ export function RewardWords({ rewards }: { rewards: RewardView[] }) {
 					key={`${r.itemId}:${r.quantity}`}
 				>
 					<RewardTile reward={r} size={56} />
-					<span className="font-medium">{rewardWords(r)}</span>
+					<span className="font-medium">
+						<RewardAmount reward={r} />
+					</span>
 				</li>
 			))}
 		</ul>
