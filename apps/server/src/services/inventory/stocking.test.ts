@@ -14,9 +14,11 @@ import {
 	setupInventoryDatabase,
 } from "./inventory.fixtures";
 import {
+	fixUnusableTexts,
 	openableStocking,
 	STOCKING_FUNCTION,
 	STOCKING_LEGACY_ID,
+	UNUSABLE_TEXTS,
 } from "./stocking";
 import { grantItems } from "./testing";
 
@@ -138,5 +140,36 @@ describe("Gift Stuffed Stocking (#1766)", () => {
 		);
 		expect(await openableStocking()).toBe(0);
 		expect(await functionOf(stocking._id)).toBe("Chest_Winter2017_Nice");
+	});
+
+	test("items nothing uses say so; the stocking that opens keeps its text", async () => {
+		const textOf = async (id: unknown) =>
+			(await StoreItemModel.findById(id, { description: 1 }).lean())
+				?.description;
+		const old = await Promise.all(
+			UNUSABLE_TEXTS.flatMap(({ from, legacyIds, to }) =>
+				legacyIds.map(async (legacyId) => ({
+					item: await makeItem({ description: from, legacyId, price: 0 }),
+					to,
+				}))
+			)
+		);
+		const uses = UNUSABLE_TEXTS[0]?.from;
+		const common = await makeStocking({ description: uses });
+		expect(await fixUnusableTexts()).toBe(old.length);
+		for (const { item, to } of old) {
+			// biome-ignore lint/performance/noAwaitInLoops: four small reads
+			expect(await textOf(item._id)).toBe(to);
+		}
+		expect(await textOf(common._id)).toBe(uses);
+
+		// Once only, and a text staff wrote stays.
+		expect(await fixUnusableTexts()).toBe(0);
+		await StoreItemModel.updateOne(
+			{ _id: old[0]?.item._id },
+			{ $set: { description: "Staff wrote this." } }
+		);
+		expect(await fixUnusableTexts()).toBe(0);
+		expect(await textOf(old[0]?.item._id)).toBe("Staff wrote this.");
 	});
 });

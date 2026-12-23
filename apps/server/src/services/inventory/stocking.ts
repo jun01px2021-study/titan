@@ -33,3 +33,50 @@ export async function openableStocking(): Promise<number> {
 	}
 	return modifiedCount;
 }
+
+/**
+ * Items whose text said they can be used while nothing uses them (#1766): the
+ * collectable stocking, the Bank Note and both Strangifiers. The text says so
+ * now. `from` is the exact old text, so a staff edit stays.
+ */
+export const UNUSABLE_TEXTS: readonly {
+	from: string;
+	legacyIds: readonly number[];
+	to: string;
+}[] = [
+	{
+		from: "Contains an assortment of goodies for\ngood little Mercenaries.\n\nThis is a limited use item. Uses: 1",
+		legacyIds: [3683],
+		to: "Contains an assortment of goodies for\ngood little Mercenaries.\n\nA collectable: it can't be opened.",
+	},
+	{
+		from: "This item can be redeemed by using.",
+		legacyIds: [2305],
+		to: "A collectable: it can't be redeemed.",
+	},
+	{
+		from: "Used to add strange qualities\nto specific items.",
+		legacyIds: [2297, 3682],
+		to: "Made to add strange qualities\nto specific items.\n\nA collectable: it can't be used.",
+	},
+];
+
+/** Sets the texts of UNUSABLE_TEXTS. Returns how many items changed. */
+export async function fixUnusableTexts(): Promise<number> {
+	const changed = await Promise.all(
+		UNUSABLE_TEXTS.map(({ from, legacyIds, to }) =>
+			StoreItemModel.updateMany(
+				{ description: from, legacyId: { $in: legacyIds } },
+				{ $set: { description: to } }
+			)
+		)
+	);
+	const total = changed.reduce(
+		(sum, { modifiedCount }) => sum + modifiedCount,
+		0
+	);
+	if (total > 0) {
+		invalidateStoreCatalog();
+	}
+	return total;
+}

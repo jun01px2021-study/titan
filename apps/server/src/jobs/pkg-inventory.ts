@@ -36,7 +36,10 @@ import {
 } from "../services/inventory/site-unlocks";
 import { ensureSpellItems } from "../services/inventory/spell-items";
 import { switchItemsOnOnce } from "../services/inventory/staff-items/switch-items-on";
-import { openableStocking } from "../services/inventory/stocking";
+import {
+	fixUnusableTexts,
+	openableStocking,
+} from "../services/inventory/stocking";
 import { ensureTauntItems } from "../services/inventory/taunt-items";
 import {
 	ensureTextItemStock,
@@ -102,7 +105,7 @@ export const ensureCardSeriesJob = defineJob({
  * AFK Sprites (#1435, two of them with a Supply Store offer) are added at once,
  * and so are the website looks (#933), the text items and the shop titles
  * (#932). Every music item gets its song's cover once (#1736), and the Gift
- * Stuffed Stocking opens like a chest (#1766).
+ * Stuffed Stocking opens like a chest; what nothing uses says so (#1766).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -170,6 +173,10 @@ export const ensureReleasedItemsJob = defineJob({
 				stockings,
 			});
 		}
+		const unusable = await fixUnusableTexts();
+		if (unusable > 0) {
+			ctx.log("set the texts of items nothing uses", { unusable });
+		}
 		return {
 			added,
 			cashNames,
@@ -181,6 +188,7 @@ export const ensureReleasedItemsJob = defineJob({
 			renamed,
 			spectatorTags,
 			stockings,
+			unusable,
 		};
 	},
 	schedule: "*/10 * * * *",
