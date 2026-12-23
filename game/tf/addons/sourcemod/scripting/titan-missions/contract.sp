@@ -104,6 +104,10 @@ void Contract_SendEnd(const char[] entry, const char[] runKey, const char[] team
 	}
 	Notices_Expect(won && count > 0, runKey, entry);
 	TitanAPI_Emit(0, TITAN_EV_TEAMCONTRACTS_COMPLETE, payload, TITAN_EV_TEAMCONTRACTS_COMPLETE_FLAGS);
+	if (won && count > 0)
+	{
+		TitanAPI_RequestFlush(); // players wait for these rewards: not with the next 5 s batch (#1516)
+	}
 	delete ids;
 	delete payload;
 }
