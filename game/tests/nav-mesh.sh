@@ -181,9 +181,13 @@ for line in open(sys.argv[1], errors="replace"):
 print(worst)
 END
 )
+LATE=$(awk -v from="$(date -d "-$((FIGHT / 2)) seconds" +%H:%M:%S)" '$4 >= from' <<<"$KILLS" | grep -c . || true)
+echo "kills in the last $((FIGHT / 2)) seconds: $LATE; flags brought home: $(grep -acE '<BOT><.*"flagevent" \(event "captured"' /tmp/play.log || true)"
 echo "bots that spawned again: $AGAIN; longest time stuck: $LONGEST seconds"
 keep
 [[ $DUMMY == 0 ]] || die "bots killed the AFK dummies $DUMMY times"
+! cat $SM/logs/errors_*.log 2>/dev/null | grep -aqE 'Idle bots: .*detour is missing' || die "a detour is missing"
+((LATE >= 5)) || die "the bots stopped fighting: $LATE kills in the last $((FIGHT / 2)) seconds"
 ((LONGEST <= 45)) || die "a bot was stuck for $LONGEST seconds"
 ((RED >= 5 && BLU >= 5)) || die "too few kills: the bots do not reach each other"
 

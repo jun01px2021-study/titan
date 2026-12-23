@@ -52,6 +52,15 @@
 				}
 			}
 
+			// titan-server (#1530): the idle server's bots fight instead of running the flag.
+			"CTFBot::GetFlagToFetch"
+			{
+				"signature"	"CTFBot::GetFlagToFetch"
+				"callconv"	"thiscall"
+				"return"	"cbaseentity"
+				"this"		"entity"
+			}
+
 			// titan-server (#1530): a bot's sentry does not aim at an AFK player.
 			"CObjectSentrygun::ValidTargetPlayer"
 			{
@@ -238,6 +247,13 @@
 				"library"	"server"
 				"linux"		"@_ZNK12CTFBotVision9IsIgnoredEP11CBaseEntity"
 				"linux64"	"@_ZNK12CTFBotVision9IsIgnoredEP11CBaseEntity"
+			}
+
+			"CTFBot::GetFlagToFetch"
+			{
+				"library"	"server"
+				"linux"		"@_ZNK6CTFBot14GetFlagToFetchEv"
+				"linux64"	"@_ZNK6CTFBot14GetFlagToFetchEv"
 			}
 
 			"CObjectSentrygun::ValidTargetPlayer"

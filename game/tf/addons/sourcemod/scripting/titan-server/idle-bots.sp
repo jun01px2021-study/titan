@@ -4,6 +4,8 @@
 //   - they leave AFK players alone: a bot does not see one as an enemy (a detour on CTFBotVision::IsIgnored),
 //     a bot's sentry does not aim at one (CObjectSentrygun::ValidTargetPlayer), and a stray hit does nothing.
 //     Players can still fight AFK players. A player who comes back is an enemy again at once.
+//   - they fight: a map with flags made them carry the flag all day and leave each other alone, so a bot is told
+//     there is none to fetch (CTFBot::GetFlagToFetch). Players can still take the flag;
 //   - they get out of a closed spawn room: on achievement_engineer the only way out is a teleport at the
 //     spawn point, which a navigation mesh cannot show, so a new bot goes through it by itself;
 //   - they do not stay stuck: a mesh is made as if every door is open, so a bot can run into the door of a room
@@ -25,6 +27,7 @@
 
 static DynamicDetour s_hBotIgnores;
 static DynamicDetour s_hSentryTarget;
+static DynamicDetour s_hBotFlag;
 static Handle s_hBotsCount;
 static bool s_bIdleBotsOn;
 static int s_IdleBotsSeen;   // the last count in the log, packed
@@ -66,6 +69,10 @@ void IdleBots_Set(bool on)
 	// Only on an idle server: other servers ask both questions thousands of times a second.
 	bool done = IdleBots_Detour(s_hBotIgnores, IdleBots_IsIgnored, on);
 	done = IdleBots_Detour(s_hSentryTarget, IdleBots_ValidTargetPlayer, on) && done;
+	if (!IdleBots_Detour(s_hBotFlag, IdleBots_GetFlagToFetch, on))
+	{
+		LogError("Idle bots: the flag detour is missing (gamedata tf2.titan.txt): bots carry the flag instead of fighting (#1530)");
+	}
 	if (!done)
 	{
 		LogError("Idle bots: a detour is missing (gamedata tf2.titan.txt): bots still cannot hurt AFK players, but they aim at them (#1530)");
@@ -98,7 +105,7 @@ void IdleBots_OnClientPutInServer(int client)
 
 static void IdleBots_LoadDetours()
 {
-	if (s_hBotIgnores != null && s_hSentryTarget != null)
+	if (s_hBotIgnores != null && s_hSentryTarget != null && s_hBotFlag != null)
 	{
 		return;
 	}
@@ -114,6 +121,10 @@ static void IdleBots_LoadDetours()
 	if (s_hSentryTarget == null)
 	{
 		s_hSentryTarget = DynamicDetour.FromConf(conf, "CObjectSentrygun::ValidTargetPlayer");
+	}
+	if (s_hBotFlag == null)
+	{
+		s_hBotFlag = DynamicDetour.FromConf(conf, "CTFBot::GetFlagToFetch");
 	}
 	delete conf;
 }
@@ -166,6 +177,17 @@ public MRESReturn IdleBots_ValidTargetPlayer(int sentry, DHookReturn ret, DHookP
 		return MRES_Ignored;
 	}
 	ret.Value = false;
+	return MRES_Supercede;
+}
+
+/** With no flag to fetch a bot looks for enemies. One that walked into a flag still brings it home. */
+public MRESReturn IdleBots_GetFlagToFetch(int bot, DHookReturn ret)
+{
+	if (GetEntPropEnt(bot, Prop_Send, "m_hItem") != -1)
+	{
+		return MRES_Ignored;
+	}
+	ret.Value = -1;
 	return MRES_Supercede;
 }
 
