@@ -8,7 +8,8 @@
 //                      see-through WebM
 //   review/dark.png    every still on the site's dark and light card
 //   review/light.png
-//   review/<file>.png  a moving item's moments, to choose STILL_AT from
+//   review/<file>.png  the moments of a moving item or an effect, to choose
+//                      STILL_AT from
 //
 // It fails when a figure runs into the edge of the canvas, so no hand, foot or
 // flame is ever cut off; the pictures still come out, to look at. A new item needs its animation in
@@ -49,7 +50,10 @@ const FILMED: Record<string, { fade?: number; seconds: number }> = {
 const STILL_AT: Record<string, number> = {
 	"avatar-laugh": 2,
 	"taunt-kazotsky": 1.6,
+	"unusual-burning-flames": 1,
 };
+/** An effect with no moving picture is filmed this long for the review. */
+const EFFECT_SECONDS = 5;
 const CARDS = { dark: "#1c1c20", light: "#f1f1f3" };
 const CELL = 260;
 
@@ -278,6 +282,11 @@ async function moving(item: WardrobeItem, file: string) {
 	console.log(
 		`${file}-loop: ${first.width}x${first.height}, ${frames.length} of ${all.length} frames, ${Math.round(size / 1024)} KB`
 	);
+	await moments(all, file);
+}
+
+/** The review sheet of a filmed item: five moments of each second. */
+async function moments(all: Frame[], file: string) {
 	const every = Math.max(1, Math.round(FPS / 5));
 	await sheet(
 		all.filter((_, i) => i % every === 0),
@@ -311,6 +320,9 @@ try {
 			stills.push(await still(item, file));
 			if (item.clip) {
 				await moving(item, file);
+			} else if (item.id.startsWith("unusual-")) {
+				const cuts = await film(item.id, EFFECT_SECONDS * FPS);
+				await moments(await framed(cuts, LOOP), file);
 			}
 		} catch (e) {
 			// The others still come out, for review.

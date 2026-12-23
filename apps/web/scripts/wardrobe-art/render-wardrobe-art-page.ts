@@ -29,6 +29,9 @@ const YAW = -0.25;
 const HEAD_ZOOM = 1 / 3;
 /** Fainter than this does not count as part of the figure (of 255). */
 const FAINT = 6;
+/** An effect's haze: this much cover (of 255) goes, and the rest rises to
+ * full. Thin smoke is lost on a dark card and a grey smudge on a light one. */
+const HAZE = 36;
 
 const page = window as unknown as ArtPage;
 const canvas = document.querySelector("canvas") as HTMLCanvasElement;
@@ -90,7 +93,8 @@ function glowPixel(from: Uint8Array, at: number, to: Uint8ClampedArray) {
 	for (let c = 0; c < 3; c += 1) {
 		to[c] = most > 0 ? encode((light[c] ?? 0) / most) * 255 : 0;
 	}
-	to[3] = (cover + (1 - cover) * encode(most - cover)) * 255;
+	const seen = (cover + (1 - cover) * encode(most - cover)) * 255;
+	to[3] = (Math.max(0, seen - HAZE) * 255) / (255 - HAZE);
 }
 
 /** Reads the canvas back, cut to what is drawn on it. */
