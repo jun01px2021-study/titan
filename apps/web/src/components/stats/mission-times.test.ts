@@ -4,8 +4,10 @@ import type { MissionTimeRow } from "@hype/contracts/mission-times";
 
 import {
 	bestTime,
+	isNamed,
 	joinedMidway,
 	missionMapHref,
+	missionTime,
 	missionTimesHref,
 	runColumns,
 	teamLabel,
@@ -48,6 +50,17 @@ describe("labels", () => {
 	test("one player is solo", () => {
 		expect(teamLabel(1)).toBe("Solo");
 		expect(teamLabel(4)).toBe("4 players");
+	});
+
+	test("a time just under a minute rounds up to the next one", () => {
+		expect(missionTime(599.852)).toBe("10:00");
+		expect(missionTime(3599.7)).toBe("01:00:00");
+		expect(missionTime(528.931)).toBe("08:49");
+	});
+
+	test("a Steam ID with its last digit cut off names nobody", () => {
+		expect(isNamed({ player: null, steamId: "76561190000000001" })).toBe(true);
+		expect(isNamed({ player: null, steamId: "7656119000000000" })).toBe(false);
 	});
 
 	test("the best time says when it is an x1000 one", () => {

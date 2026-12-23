@@ -15,7 +15,12 @@ import { countLabel } from "@/lib/format";
 
 import { type Column, DataTable } from "./data-table";
 import { rank, useMySteamId } from "./leaderboard-tables";
-import { joinedMidway, missionTime, runColumns } from "./mission-times";
+import {
+	isNamed,
+	joinedMidway,
+	missionTime,
+	runColumns,
+} from "./mission-times";
 import { PlayerCell, SteamName } from "./player-cell";
 
 const DATE = "text-muted-foreground";
@@ -38,9 +43,11 @@ function Team({
 	/** Waves of the run; left out for a single wave. */
 	waves?: number;
 }) {
+	const named = players.filter(isNamed);
+	const nameless = players.length - named.length;
 	return (
 		<ul className="flex flex-wrap gap-x-4 gap-y-1 max-sm:flex-col">
-			{players.map((member) => {
+			{named.map((member) => {
 				const { player, steamId } = member;
 				const midway = joinedMidway(member, waves);
 				return (
@@ -67,6 +74,11 @@ function Team({
 					</li>
 				);
 			})}
+			{nameless > 0 ? (
+				<li className="text-muted-foreground">
+					{countLabel(nameless, "unknown player")}
+				</li>
+			) : null}
 		</ul>
 	);
 }

@@ -59,6 +59,15 @@ export function bestTime({
 		: `${missionTime(x1000BestSeconds)} (x1000)`;
 }
 
+const STEAM_ID64 = /^\d{17}$/;
+
+/**
+ * Whether a player can be named. Runs of the first years were saved with the
+ * last digit of the Steam ID cut off, which leads to nobody.
+ */
+export const isNamed = ({ player, steamId }: MissionTimePlayer): boolean =>
+	Boolean(player) || STEAM_ID64.test(steamId);
+
 /** "Joined midway, 7 of 10 waves"; `null` for a player of the whole run. */
 export function joinedMidway(
 	{ wavesPlayed }: MissionTimePlayer,

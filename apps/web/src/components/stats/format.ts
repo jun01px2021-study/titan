@@ -30,11 +30,12 @@ const pad = (n: number, width: number) => String(n).padStart(width, "0");
 
 /**
  * Legacy SecondsToTime($seconds, $decimal): [HH:]MM:SS(.fff) — hours only
- * when >= 1 h; `decimals` 0-3.
+ * when >= 1 h; `decimals` 0-3. Rounded before it is split, so 599.9 s is
+ * "10:00" and never "09:60".
  */
 export function formatRaceTime(totalSeconds: number, decimals = 3): string {
 	const negative = totalSeconds < 0;
-	const abs = Math.abs(totalSeconds);
+	const abs = Number(Math.abs(totalSeconds).toFixed(decimals));
 	const hours = Math.floor(abs / 3600);
 	const minutes = Math.floor((abs - hours * 3600) / 60);
 	const seconds = abs - hours * 3600 - minutes * 60;
