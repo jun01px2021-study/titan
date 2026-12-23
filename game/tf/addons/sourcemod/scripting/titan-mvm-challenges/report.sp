@@ -61,6 +61,7 @@ void Report_Complete(Challenge c)
 		payload.SetString("map", g_sMap);
 		payload.Set("players", players);
 		TitanAPI_Emit(0, TITAN_EV_MVM_CHALLENGE_COMPLETE, payload, TITAN_EV_MVM_CHALLENGE_COMPLETE_FLAGS);
+		TitanAPI_RequestFlush(); // players wait for this reward: not with the next 5 s batch (#1516)
 		delete payload;
 	}
 	delete players;

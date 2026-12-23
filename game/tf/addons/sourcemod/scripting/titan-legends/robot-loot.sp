@@ -123,6 +123,7 @@ static void RobotLoot_SendOne(int q)
 		LogMessage("Legend egg loot: legend.loot sent for legend %s life %s, %d hitters", s_sLootLegend[q], s_sLootLife[q], count);
 	}
 	TitanAPI_EmitWithCallback(0, TITAN_EV_LEGEND_LOOT, payload, TITAN_EV_LEGEND_LOOT_FLAGS, RobotLoot_OnResult, s_bLootEgg[q]);
+	TitanAPI_RequestFlush(); // players wait to see their drops: not with the next 5 s batch (#1516)
 	delete payload;
 }
 

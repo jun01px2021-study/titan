@@ -385,6 +385,7 @@ void Qc_EndRound(int client)
 		payload.SetString("challengeKey", g_sQcKey);
 		payload.SetInt("kind", g_iQcForced > 0 ? g_iQcForced : g_iQcType);
 		TitanAPI_Emit(client, TITAN_EV_CHALLENGES_QUICK_WIN, payload, TITAN_EV_CHALLENGES_QUICK_WIN_FLAGS);
+		TitanAPI_RequestFlush(); // the winner waits for the reward: not with the next 5 s batch (#1516)
 		delete payload;
 	}
 	char banner[128], player[MAX_NAME_LENGTH];
