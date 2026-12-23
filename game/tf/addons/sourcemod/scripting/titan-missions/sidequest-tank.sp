@@ -20,7 +20,6 @@
 #define SQ_TANK_TURN 9.0    // most degrees it turns in a step
 #define SQ_TANK_PUSH 420.0  // a player in its way is shoved aside this fast
 #define SQ_TANK_NEAR 600.0  // a robot killed this close to it helps
-#define SQ_TANK_MERGE 0x201 // EF_BONEMERGE | EF_PARENT_ANIMATES: the tracks follow the body
 
 static int s_iSqTankRef = INVALID_ENT_REFERENCE;
 static int s_iSqTankTracks[2] = { INVALID_ENT_REFERENCE, INVALID_ENT_REFERENCE };
@@ -132,18 +131,46 @@ static int SideQuestTank_Prop(const char[] model, const float pos[3], const floa
 	return prop;
 }
 
-/** The tracks ride on the body (bone merged, so they take its scale too). */
-static void SideQuestTank_AddTrack(int tank, int slot, const char[] model, const float pos[3], const float ang[3])
+/** A track held to the body (SideQuestTank_Hold); false when the server has no room for it. */
+static bool SideQuestTank_AddTrack(int tank, int slot, const char[] model, const float pos[3], const float ang[3])
 {
 	int track = SideQuestTank_Prop(model, pos, ang, false);
 	if (track == -1)
 	{
-		return;
+		return false;
 	}
-	SetVariantString("!activator");
-	AcceptEntityInput(track, "SetParent", tank, track);
-	SetEntProp(track, Prop_Send, "m_fEffects", GetEntProp(track, Prop_Send, "m_fEffects") | SQ_TANK_MERGE);
 	s_iSqTankTracks[slot] = EntIndexToEntRef(track);
+	SideQuestTank_Hold(tank, track);
+	return true;
+}
+
+/** How many of its two tracks are held to its body, for the log. */
+static int SideQuestTank_TracksHeld()
+{
+	int held = 0;
+	int tank = EntRefToEntIndex(s_iSqTankRef);
+	for (int slot = 0; slot < 2; slot++)
+	{
+		int track = EntRefToEntIndex(s_iSqTankTracks[slot]);
+		if (tank > MaxClients && track > MaxClients && SideQuestTank_Held(tank, track))
+		{
+			held++;
+		}
+	}
+	return held;
+}
+
+/** Both tracks turn as fast as the ground passes under them (`speed` units and `turn` degrees a second). */
+static void SideQuestTank_Roll(float speed, float turn)
+{
+	for (int slot = 0; slot < 2; slot++)
+	{
+		int track = EntRefToEntIndex(s_iSqTankTracks[slot]);
+		if (track > MaxClients)
+		{
+			SetEntPropFloat(track, Prop_Send, "m_flPlaybackRate", SideQuestTank_TrackRate(speed, turn, SQ_TANK_SCALE, slot == 0));
+		}
+	}
 }
 
 /** The Tank at the route's start, facing along it, with its box, its damage hook and its tracks. */
@@ -180,8 +207,10 @@ static bool SideQuestTank_Spawn()
 	SDKHook(tank, SDKHook_OnTakeDamage, SideQuestTank_OnHurt);
 	TeleportEntity(tank, pos, ang, NULL_VECTOR);
 	s_iSqTankRef = EntIndexToEntRef(tank);
-	SideQuestTank_AddTrack(tank, 0, SQ_TANK_TRACK_L, pos, ang);
-	SideQuestTank_AddTrack(tank, 1, SQ_TANK_TRACK_R, pos, ang);
+	if (!SideQuestTank_AddTrack(tank, 0, SQ_TANK_TRACK_L, pos, ang) || !SideQuestTank_AddTrack(tank, 1, SQ_TANK_TRACK_R, pos, ang))
+	{
+		return false; // no Tank without its tracks: SideQuestTank_End removes what was made
+	}
 	SideQuestTank_Shove(pos); // nobody starts stuck inside it
 	return true;
 }
@@ -221,7 +250,8 @@ bool SideQuestTank_Setup(char[] why, int maxlen)
 	g_flSqProgress = 0.0;
 	strcopy(g_sSqGoal, SQ_GOAL_LEN, "Destroy the rogue Tank before it reaches the supply cache");
 	s_hSqTankTimer = CreateTimer(SQ_TANK_STEP, SideQuestTank_StepTimer, _, TIMER_REPEAT);
-	LogMessage("Team contract tank: %d HP, %.0f units to drive at %.0f u/s", s_iSqTankMost, s_flSqTankDrive, s_flSqTankSpeed);
+	LogMessage("Team contract tank: spawned with %d of 2 tracks attached to its body, %d HP, %.0f units to drive at %.0f u/s",
+		SideQuestTank_TracksHeld(), s_iSqTankMost, s_flSqTankDrive, s_flSqTankSpeed);
 	return true;
 }
 
@@ -333,6 +363,7 @@ public Action SideQuestTank_StepTimer(Handle timer)
 	if (s_bSqTankArrived || GetGameTime() < s_flSqTankGoAt)
 	{
 		TeleportEntity(tank, NULL_VECTOR, NULL_VECTOR, zero);
+		SideQuestTank_Roll(0.0, 0.0);
 		return Plugin_Continue;
 	}
 	s_flSqTankDone += s_flSqTankSpeed * SQ_TANK_STEP;
@@ -348,12 +379,15 @@ public Action SideQuestTank_StepTimer(Handle timer)
 	GetVectorAngles(dir, ang);
 	float pitch = ang[0] > 180.0 ? ang[0] - 360.0 : ang[0];
 	ang[0] = pitch > 20.0 ? 20.0 : (pitch < -20.0 ? -20.0 : pitch);
-	s_flSqTankYaw = SideQuestTank_Turn(s_flSqTankYaw, ang[1], SQ_TANK_TURN);
+	float before = s_flSqTankYaw;
+	s_flSqTankYaw = SideQuestTank_Turn(before, ang[1], SQ_TANK_TURN);
 	ang[1] = s_flSqTankYaw;
 	ang[2] = 0.0;
 	NormalizeVector(dir, dir);
 	ScaleVector(dir, s_bSqTankArrived ? 0.0 : s_flSqTankSpeed);
 	TeleportEntity(tank, pos, ang, dir);
+	// Turn(0, x, 180) is x the short way round.
+	SideQuestTank_Roll(s_flSqTankSpeed, SideQuestTank_Turn(0.0, s_flSqTankYaw - before, 180.0) / SQ_TANK_STEP);
 	SideQuestTank_Shove(pos);
 	return Plugin_Continue;
 }

@@ -1,11 +1,13 @@
 // Tests of the rogue Tank side quest's rules (titan-missions/sidequest-tank-rules.sp,
 // #1182): its health, the route it may take, its speed, where it is on its
-// route, how it turns, a hit, its hit box, who is in its way and the result.
+// route, how it turns, how its tracks are held to its body (#1671) and how fast
+// they turn, a hit, its hit box, who is in its way and the result.
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
+#include <sdktools>
 
 #include "harness.sp"
 #include "../titan-missions/sidequest-rules.sp"
@@ -29,6 +31,8 @@ public void OnPluginStart()
 	Tests_Run("SideQuestTank_Speed", Test_Speed);
 	Tests_Run("SideQuestTank_Segment", Test_Segment);
 	Tests_Run("SideQuestTank_Turn", Test_Turn);
+	Tests_Run("SideQuestTank_Hold", Test_Hold);
+	Tests_Run("SideQuestTank_TrackRate", Test_TrackRate);
 	Tests_Run("SideQuestTank_Hit", Test_Hit);
 	Tests_Run("SideQuestTank_Box", Test_Box);
 	Tests_Run("SideQuestTank_InWay", Test_InWay);
@@ -97,6 +101,63 @@ void Test_Turn()
 	AssertEq("short way over 180", RoundToNearest(SideQuestTank_Turn(170.0, -170.0, 9.0)), 179);
 	AssertEq("wraps past 180", RoundToNearest(SideQuestTank_Turn(175.0, -175.0, 15.0)), -175);
 	AssertEq("short way under -180", RoundToNearest(SideQuestTank_Turn(-170.0, 170.0, 9.0)), -179);
+}
+
+/** A real prop, spawned as the Tank's parts are; -1 when it could not be made. */
+int Tank_Part(const char[] model)
+{
+	PrecacheModel(model, true);
+	int prop = CreateEntityByName("prop_dynamic_override");
+	if (prop <= MaxClients)
+	{
+		return -1;
+	}
+	DispatchKeyValue(prop, "model", model);
+	DispatchKeyValue(prop, "solid", "0");
+	DispatchSpawn(prop);
+	return prop;
+}
+
+void Test_Hold()
+{
+	int tank = Tank_Part("models/bots/boss_bot/boss_tank.mdl");
+	int track = Tank_Part("models/bots/boss_bot/tank_track_L.mdl");
+	AssertTrue("body made", tank != -1);
+	AssertTrue("track made", track != -1);
+	// #1671: parented and bone merged only, it keeps the prop's own move type and players' PCs merge nothing.
+	SetVariantString("!activator");
+	AcceptEntityInput(track, "SetParent", tank, track);
+	SetEntProp(track, Prop_Send, "m_fEffects", SQ_TANK_MERGE);
+	bool loose = SideQuestTank_Held(tank, track);
+	SideQuestTank_Hold(tank, track);
+	bool held = SideQuestTank_Held(tank, track);
+	int parent = GetEntPropEnt(track, Prop_Send, "moveparent");
+	MoveType move = GetEntityMoveType(track);
+	int sequence = GetEntProp(track, Prop_Send, "m_nSequence");
+	float rate = GetEntPropFloat(track, Prop_Send, "m_flPlaybackRate");
+	float at[3];
+	GetEntPropVector(track, Prop_Send, "m_vecOrigin", at);
+	RemoveEntity(track);
+	RemoveEntity(tank);
+	AssertFalse("parented only: loose", loose);
+	AssertTrue("held", held);
+	AssertEq("on the body", parent, tank);
+	AssertEq("no movement of its own", view_as<int>(move), view_as<int>(MOVETYPE_NONE));
+	AssertTrue("its turning sequence", sequence > 0);
+	AssertEq("stands still at first", RoundToNearest(rate * 100.0), 0);
+	AssertEq("at the body's origin", RoundToNearest(GetVectorLength(at)), 0);
+}
+
+void Test_TrackRate()
+{
+	AssertEq("standing", RoundToNearest(SideQuestTank_TrackRate(0.0, 0.0, 1.0, true) * 100.0), 0);
+	AssertEq("a wave Tank's speed", RoundToNearest(SideQuestTank_TrackRate(80.0, 0.0, 1.0, true) * 100.0), 100);
+	AssertEq("half of it", RoundToNearest(SideQuestTank_TrackRate(40.0, 0.0, 1.0, false) * 100.0), 50);
+	AssertEq("a small Tank's turn faster", RoundToNearest(SideQuestTank_TrackRate(48.0, 0.0, 0.6, false) * 100.0), 100);
+	AssertEq("bend to the left: left", RoundToNearest(SideQuestTank_TrackRate(80.0, 45.0, 1.0, true) * 100.0), 45);
+	AssertEq("bend to the left: right", RoundToNearest(SideQuestTank_TrackRate(80.0, 45.0, 1.0, false) * 100.0), 155);
+	AssertEq("bend to the right: left", RoundToNearest(SideQuestTank_TrackRate(80.0, -45.0, 1.0, true) * 100.0), 155);
+	AssertEq("bend to the right: right", RoundToNearest(SideQuestTank_TrackRate(80.0, -45.0, 1.0, false) * 100.0), 45);
 }
 
 void Test_Hit()

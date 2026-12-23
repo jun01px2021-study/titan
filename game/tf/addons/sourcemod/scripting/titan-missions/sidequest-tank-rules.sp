@@ -1,7 +1,8 @@
 // titan-missions: the rogue Tank's rules (#1182, Renown's renowntf/renown#281
 // item 3) with no game state: its health, the route it may take, its speed,
-// where it is on its route, how it turns, its hit box, who it shoves aside
-// and the result. Tested alone by tests/test-titan-missions-sq-tank.sp; the
+// where it is on its route, how it turns, how its tracks are held to its body
+// and how fast they turn, its hit box, who it shoves aside and the result.
+// Tested alone by tests/test-titan-missions-sq-tank.sp; the
 // kind is sidequest-tank.sp. Everything here is `stock`.
 
 #define SQ_TANK_HEALTH_BASE 4000   // health with one defender
@@ -14,6 +15,10 @@
 #define SQ_TANK_SPEED_MIN 30.0
 #define SQ_TANK_SPEED_MAX 90.0     // a wave Tank drives 75
 #define SQ_TANK_BOX_DEFAULT 80.0   // half the hit box's side when the model has no bounds
+#define SQ_TANK_MERGE 0x201        // EF_BONEMERGE | EF_PARENT_ANIMATES
+#define SQ_TANK_TRACK_ANIM "forward"   // the turning sequence of TF2's track models
+#define SQ_TANK_TRACK_SPEED 80.0   // TF2's own Tank plays it at normal rate at this speed
+#define SQ_TANK_TRACK_SIDE 56.221  // and has its tracks this far left and right of its middle
 
 /** The Tank's health: SQ_TANK_HEALTH_BASE and SQ_TANK_HEALTH_PER for every defender past the first, at most SQ_TANK_HEALTH_MOST. */
 stock int SideQuestTank_Health(int defenders)
@@ -112,6 +117,48 @@ stock float SideQuestTank_Turn(float yaw, float want, float most)
 		turned += 360.0;
 	}
 	return turned;
+}
+
+/**
+ * Holds `track` to the body `tank` as TF2's own Tank does (the engine's
+ * FollowEntity): parented, no movement of its own, bone merged. Players' PCs
+ * merge an entity's bones only while its move type is NONE. A spawned
+ * prop_dynamic has PUSH and the SetParent input leaves it, so without this
+ * both tracks stand full size in the middle of the body (#1671). Merged they
+ * sit on the body's own track bones, at its scale. They stand still until
+ * SideQuestTank_TrackRate sets their rate.
+ */
+stock void SideQuestTank_Hold(int tank, int track)
+{
+	float zero[3];
+	SetVariantString("!activator");
+	AcceptEntityInput(track, "SetParent", tank, track);
+	SetEntityMoveType(track, MOVETYPE_NONE);
+	SetEntProp(track, Prop_Send, "m_fEffects", GetEntProp(track, Prop_Send, "m_fEffects") | SQ_TANK_MERGE);
+	TeleportEntity(track, zero, zero, NULL_VECTOR);
+	SetVariantString(SQ_TANK_TRACK_ANIM);
+	AcceptEntityInput(track, "SetAnimation");
+	SetEntPropFloat(track, Prop_Send, "m_flPlaybackRate", 0.0);
+}
+
+/** Is `track` held to `tank`: all that players' PCs need to draw it on the body's bones? */
+stock bool SideQuestTank_Held(int tank, int track)
+{
+	return GetEntPropEnt(track, Prop_Send, "moveparent") == tank && GetEntityMoveType(track) == MOVETYPE_NONE
+		&& (GetEntProp(track, Prop_Send, "m_fEffects") & SQ_TANK_MERGE) == SQ_TANK_MERGE;
+}
+
+/**
+ * The playback rate of its `left` or right track while it drives `speed`
+ * units and turns `turn` degrees (left is positive) a second, at `scale`: as
+ * TF2's own Tank, from the ground that passes under that track, so the outer
+ * one turns faster in a bend.
+ */
+stock float SideQuestTank_TrackRate(float speed, float turn, float scale, bool left)
+{
+	float side = DegToRad(turn) * SQ_TANK_TRACK_SIDE * scale;
+	float ground = left ? speed - side : speed + side;
+	return FloatAbs(ground) / (SQ_TANK_TRACK_SPEED * scale);
 }
 
 /** Health left after a hit of `damage` (rounded up, nothing below 0). */
