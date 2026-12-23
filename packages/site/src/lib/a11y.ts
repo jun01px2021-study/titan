@@ -18,17 +18,25 @@ export function isLite(): boolean {
 }
 
 /**
+ * True when the viewer asked the OS for reduced motion. Only for a one-off
+ * opening that low performance mode still plays, marked `data-lite-plays`
+ * (lite.css in packages/ui); everything else asks `prefersReducedMotion`.
+ */
+export function asksForReducedMotion(): boolean {
+	return (
+		typeof window !== "undefined" &&
+		typeof window.matchMedia === "function" &&
+		window.matchMedia(REDUCED_MOTION).matches
+	);
+}
+
+/**
  * True when nothing may move: the viewer asked the OS for reduced motion, or
  * low performance mode is on. Every effect asks this, never the media query
  * itself (lib/lite-guard.test.ts in apps/web).
  */
 export function prefersReducedMotion(): boolean {
-	return (
-		isLite() ||
-		(typeof window !== "undefined" &&
-			typeof window.matchMedia === "function" &&
-			window.matchMedia(REDUCED_MOTION).matches)
-	);
+	return isLite() || asksForReducedMotion();
 }
 
 /** Calls `listener` when low performance mode goes on or off. */

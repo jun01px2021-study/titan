@@ -31,7 +31,8 @@ const BOX = { d: 60, h: 80, w: 112, x: 112, y: 206 } as const;
  * ribbon lets go, the lid lifts and falls against the box, light comes up
  * inside, and the first reward rises out of it as its 3D model (#1261). Same
  * paper as in the room. The drawn present stands shut while 3D gets ready, so
- * the unwrap plays once, and unwraps itself when 3D is late or missing.
+ * the unwrap plays once, and unwraps itself when 3D is late or missing (or
+ * in low performance mode: `data-lite-plays`).
  */
 function UnwrapStage({
 	day,
@@ -90,6 +91,7 @@ function DrawnUnwrap({
 				"adv-stage relative aspect-[300/220] w-full",
 				hold && "adv-hold"
 			)}
+			data-lite-plays=""
 		>
 			<svg
 				aria-hidden="true"

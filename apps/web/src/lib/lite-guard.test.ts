@@ -145,6 +145,23 @@ describe("low performance mode", () => {
 		}
 	);
 
+	// Secret Santa's gift went straight to the summary: nobody saw it open.
+	test("a gift the player opens still plays", () => {
+		const lite = readFileSync(
+			join(ROOT, "packages/ui/src/styles/lite.css"),
+			"utf8"
+		);
+		expect(lite).toContain(":not(:where([data-lite-plays]");
+		for (const file of [
+			"components/secret-santa/opening-stage.tsx",
+			"components/xmas/advent/reveal.tsx",
+		]) {
+			const text = code.get(`apps/web/src/${file}`);
+			expect(text).toContain("data-lite-plays=");
+			expect(text).not.toContain("prefersReducedMotion");
+		}
+	});
+
 	test("the lists above name files that exist", () => {
 		const gone = [...Object.keys(DECIDED_IN), ...ON_PURPOSE].filter(
 			(file) => !existsSync(join(ROOT, file))

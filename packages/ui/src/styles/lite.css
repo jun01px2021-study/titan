@@ -1,9 +1,11 @@
 /* Low performance mode (`<html data-lite>`, lib/a11y.ts in packages/site):
- * what prefers-reduced-motion does in globals.css, whatever the device says, and nothing follows the scroll. */
+ * what prefers-reduced-motion does in globals.css, whatever the device says, and nothing follows the scroll.
+ * `data-lite-plays`: a gift the player opens once. It keeps its drawn, short
+ * animation, or the present would be open before they saw it. */
 :root[data-lite],
-:root[data-lite] *,
-:root[data-lite] *::before,
-:root[data-lite] *::after {
+:root[data-lite] :not(:where([data-lite-plays], [data-lite-plays] *)),
+:root[data-lite] :not(:where([data-lite-plays], [data-lite-plays] *))::before,
+:root[data-lite] :not(:where([data-lite-plays], [data-lite-plays] *))::after {
 	animation-duration: 0.01ms !important;
 	animation-iteration-count: 1 !important;
 	animation-timeline: auto !important;

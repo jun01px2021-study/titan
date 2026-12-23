@@ -77,9 +77,7 @@ export function Countdown({
 			<span aria-hidden="true" className={left === null ? "invisible" : ""}>
 				{formatCountdown(left ?? 0)}
 			</span>
-			<span className="sr-only">
-				{left === null ? "" : `in ${spoken(left)}`}
-			</span>
+			<span className="sr-only">{left === null ? "" : spoken(left)}</span>
 		</span>
 	);
 }

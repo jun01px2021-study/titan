@@ -8,7 +8,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { RotateCcwIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { announce, prefersReducedMotion } from "@/lib/a11y";
+import { announce, asksForReducedMotion } from "@/lib/a11y";
 import { playSfx, revealSfxFor } from "@/lib/sfx";
 import {
 	BEAT_MS,
@@ -28,9 +28,12 @@ import {
 } from "./opening-parts";
 import { SantaGift3D } from "./santa-gift-3d";
 
-/** Reduced motion, or the site's Quiet look: no sequence, a plain fade. */
+/**
+ * Reduced motion, or the site's Quiet look: no sequence, a plain fade. Low
+ * performance mode plays it with the drawn parcel (`data-lite-plays`).
+ */
 function prefersCalm(): boolean {
-	return prefersReducedMotion() || "quiet" in document.documentElement.dataset;
+	return asksForReducedMotion() || "quiet" in document.documentElement.dataset;
 }
 
 /** The sound and the screen reader line as a beat starts. */
@@ -231,9 +234,13 @@ export function OpeningStage({
 		onOpen
 	);
 	const done = beat.kind === "summary" && gift;
+	const playing = beat.kind !== "ready" && !done;
 	return (
 		<section aria-label={label} className="space-y-4">
-			<div className="sd-desk sd-stage overflow-hidden rounded-2xl">
+			<div
+				className="sd-desk sd-stage overflow-hidden rounded-2xl"
+				data-lite-plays={playing ? "" : undefined}
+			>
 				{done ? (
 					<GiftSummary gift={gift} year={year} />
 				) : (
