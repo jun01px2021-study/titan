@@ -39,6 +39,8 @@ export const CARD_CACHE = {
 	inventory: 3600,
 	item: 24 * 3600,
 	map: 6 * 3600,
+	/** A mission's records: its fastest time. */
+	mission: 3600,
 	/** An activity post or a reply: its likes and replies. */
 	post: 1800,
 	profile: 6 * 3600,

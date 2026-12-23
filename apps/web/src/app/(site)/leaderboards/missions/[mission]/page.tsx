@@ -44,6 +44,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 	const { mission } = await loadBoard(props);
 	return pageMetadata({
 		description: `The fastest teams on ${mission.name} (${prettyMap(mission.map)}) on Titan, and the best time of each wave.`,
+		// opengraph-image.tsx next to this page draws the mission's card.
+		image: null,
 		path: missionTimesHref(mission.id),
 		title: `${mission.name}: MvM records`,
 	});
