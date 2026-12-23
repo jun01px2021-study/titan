@@ -388,7 +388,7 @@ bool Times_BestHolder(int wave, char[] name, int maxlen)
 	return name[0] != '\0';
 }
 
-/** "5 stars until 36:00" for a run at `seconds`. False while the star times are not known. */
+/** "★★★★★ 36:00" for a run at `seconds`. False while the star times are not known. */
 bool Rating_Next(int seconds, char[] out, int maxlen)
 {
 	out[0] = '\0';
@@ -410,7 +410,7 @@ bool Rating_Times(char[] out, int maxlen)
 	return s_bLimits;
 }
 
-/** "4 stars" for a time of a wave. False while its star times are not known. */
+/** "★★★★☆" for a time of a wave. False while its star times are not known. */
 bool Rating_WaveStars(int wave, int seconds, char[] out, int maxlen)
 {
 	int limits[RATING_TIMES];
@@ -424,12 +424,12 @@ bool Rating_WaveStars(int wave, int seconds, char[] out, int maxlen)
 }
 
 /**
- * A wave in the !times menu: "Wave 3: 2:41, 4 stars (your best 2:41, best of all 2:31)"; one that is
+ * A wave in the !times menu: "Wave 3: 2:41, ★★★★☆ (your best 2:41, best of all 2:31)"; one that is
  * still to win (`seconds` 0) has its 5-star time. False when nothing is known of it.
  */
 bool Rating_WaveLine(int client, int wave, int seconds, char[] out, int maxlen)
 {
-	char text[128], stars[16], clock[16];
+	char text[128], stars[RATING_STARS_LEN], clock[16];
 	int limits[RATING_TIMES];
 	Rating_WaveLimits(wave, limits);
 	bool more = Rating_WaveText(seconds > 0 ? 0 : limits[0], Times_WaveBest(client, wave), Times_WaveBest(0, wave), "", text, sizeof(text));

@@ -7,6 +7,9 @@
 /** Star times of a mission: the slowest seconds that still get 5, 4, 3 and 2 stars. */
 #define RATING_TIMES 4
 
+/** Bytes of five stars of 3 bytes each, and the end mark. */
+#define RATING_STARS_LEN 16
+
 /**
  * The grade for the credits picked up, with the limits of TF2's own end-of-wave screen
  * (RatingScoreUpdate in tf_hud_mann_vs_machine_status.cpp). False when nothing dropped.
@@ -67,34 +70,44 @@ int Rating_Stars(int seconds, const int times[RATING_TIMES])
 	return 1;
 }
 
-/** "5 stars until 36:00" for a run that is at `seconds`; "1 star" once every star time is over. */
+/** "★★★★☆" for 4 stars (#1764). `out` holds RATING_STARS_LEN bytes. */
+void Rating_StarText(int stars, char[] out, int maxlen)
+{
+	out[0] = '\0';
+	for (int i = 0; i < 5; i++)
+	{
+		StrCat(out, maxlen, i < stars ? "★" : "☆");
+	}
+}
+
+/** "★★★★★ 36:00" for a run that is at `seconds`: its stars and the last second it keeps them. One star has no limit. */
 void Rating_NextText(int seconds, const int times[RATING_TIMES], char[] out, int maxlen)
 {
 	int stars = Rating_Stars(seconds, times);
-	if (stars == 1)
+	Rating_StarText(stars, out, maxlen);
+	if (stars > 1)
 	{
-		strcopy(out, maxlen, "1 star");
-		return;
+		char clock[16];
+		Times_Clock(times[5 - stars], clock, sizeof(clock));
+		Format(out, maxlen, "%s %s", out, clock);
 	}
-	char clock[16];
-	Times_Clock(times[5 - stars], clock, sizeof(clock));
-	FormatEx(out, maxlen, "%d stars until %s", stars, clock);
 }
 
-/** "5 stars 36:00, 4 stars 45:00, 3 stars 54:00, 2 stars 1:12:00". */
+/** "★★★★★ 36:00, ★★★★☆ 45:00, ★★★☆☆ 54:00, ★★☆☆☆ 1:12:00". */
 void Rating_TimesText(const int times[RATING_TIMES], char[] out, int maxlen)
 {
 	out[0] = '\0';
-	char clock[16];
+	char clock[16], stars[RATING_STARS_LEN];
 	for (int i = 0; i < RATING_TIMES; i++)
 	{
 		Times_Clock(times[i], clock, sizeof(clock));
-		Format(out, maxlen, "%s%s%d stars %s", out, i == 0 ? "" : ", ", 5 - i, clock);
+		Rating_StarText(5 - i, stars, sizeof(stars));
+		Format(out, maxlen, "%s%s%s %s", out, i == 0 ? "" : ", ", stars, clock);
 	}
 }
 
 /**
- * What a player should know before a wave: "5 stars until 2:35, your best 2:50, best of all 2:31 by
+ * What a player should know before a wave: "★★★★★ 2:35, your best 2:50, best of all 2:31 by
  * Name". Seconds of 0 are not known; false when there is nothing to say.
  */
 bool Rating_WaveText(int limit, int own, int best, const char[] holder, char[] out, int maxlen)
@@ -104,7 +117,7 @@ bool Rating_WaveText(int limit, int own, int best, const char[] holder, char[] o
 	if (limit > 0)
 	{
 		Times_Clock(limit, clock, sizeof(clock));
-		FormatEx(out, maxlen, "5 stars until %s", clock);
+		FormatEx(out, maxlen, "★★★★★ %s", clock);
 	}
 	if (own > 0)
 	{
@@ -117,10 +130,4 @@ bool Rating_WaveText(int limit, int own, int best, const char[] holder, char[] o
 		Format(out, maxlen, "%s%sbest of all %s%s%s", out, out[0] == '\0' ? "" : ", ", clock, holder[0] == '\0' ? "" : " by ", holder);
 	}
 	return out[0] != '\0';
-}
-
-/** "4 stars", "1 star". */
-void Rating_StarText(int stars, char[] out, int maxlen)
-{
-	FormatEx(out, maxlen, "%d star%s", stars, stars == 1 ? "" : "s");
 }

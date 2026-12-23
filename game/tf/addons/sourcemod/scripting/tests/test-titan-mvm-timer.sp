@@ -1,5 +1,5 @@
-// Tests of the run timer's texts (titan-mvm/timer-pure.sp, #1653): a running, won and lost wave, the
-// end of the run, no record yet, and every setting.
+// Tests of the run timer's texts (titan-mvm/timer-pure.sp, #1653, #1764): wave 1, later waves, a
+// break, a won and lost wave, the end of the run, no record yet, one star, not ranked, every setting.
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -28,24 +28,26 @@ public void OnPluginStart()
 {
 	Tests_Begin("titan-mvm-timer");
 	Tests_Run("Timer_CenterText: running", Test_Running);
+	Tests_Run("Timer_CenterText: break", Test_Setup);
 	Tests_Run("Timer_CenterText: won", Test_Won);
 	Tests_Run("Timer_CenterText: finished", Test_Finished);
 	Tests_Run("Timer_CenterText: lost", Test_Lost);
 	Tests_Run("Timer_PanelText: records", Test_Panel);
 	Tests_Run("Timer_PanelText: nothing known", Test_PanelNew);
 	Tests_Run("Timer_PanelText: settings", Test_PanelSettings);
+	Tests_Run("Timer_PanelText: room", Test_PanelRoom);
 	Tests_Run("Timer_Holder", Test_Holder);
 	Tests_End();
 }
 
-/** Wave 3 at 1:05 of a run at 12:31. */
-static void Center_Is(const char[] label, int state, int clock, int waveBest, int runBest, const char[] want)
+/** `wave` at 1:05 of a run at `run` seconds. */
+static void Clock_Is(const char[] label, int state, int wave, int run, int clock, int waveBest, int runBest, const char[] want)
 {
 	TimerView view;
 	view.state = state;
-	view.wave = 3;
-	view.waveSeconds = 65;
-	view.runSeconds = 751;
+	view.wave = wave;
+	view.waveSeconds = state == TIMER_SETUP ? 0 : 65;
+	view.runSeconds = run;
 	view.waveBest = waveBest;
 	view.runBest = runBest;
 	char out[160];
@@ -53,68 +55,94 @@ static void Center_Is(const char[] label, int state, int clock, int waveBest, in
 	AssertStrEq(label, out, want);
 }
 
+/** Wave 5 at 1:05 of a run at 12:34. */
+static void Center_Is(const char[] label, int state, int clock, int waveBest, int runBest, const char[] want)
+{
+	Clock_Is(label, state, 5, 754, clock, waveBest, runBest, want);
+}
+
 void Test_Running()
 {
-	Center_Is("both", TIMER_RUNNING, TIMER_CLOCK_BOTH, 69, 0, "Wave 3   1:05\n \nRun   12:31");
-	Center_Is("wave only", TIMER_RUNNING, TIMER_CLOCK_WAVE, 69, 0, "Wave 3   1:05");
-	Center_Is("run only", TIMER_RUNNING, TIMER_CLOCK_RUN, 69, 0, "Run   12:31");
+	Center_Is("both", TIMER_RUNNING, TIMER_CLOCK_BOTH, 69, 0, "12:34 (+1:05)\n[Wave 5]");
+	Center_Is("wave only", TIMER_RUNNING, TIMER_CLOCK_WAVE, 69, 0, "1:05\n[Wave 5]");
+	Center_Is("run only", TIMER_RUNNING, TIMER_CLOCK_RUN, 69, 0, "12:34\n[Wave 5]");
+	Clock_Is("wave 1 has the same shape", TIMER_RUNNING, 1, 65, TIMER_CLOCK_BOTH, 0, 0, "1:05 (+1:05)\n[Wave 1]");
+	Clock_Is("over an hour", TIMER_RUNNING, 10, 3725, TIMER_CLOCK_BOTH, 0, 0, "1:02:05 (+1:05)\n[Wave 10]");
+}
+
+void Test_Setup()
+{
+	Center_Is("both", TIMER_SETUP, TIMER_CLOCK_BOTH, 69, 0, "12:34\n[Setup]");
+	Center_Is("wave only", TIMER_SETUP, TIMER_CLOCK_WAVE, 69, 0, "0:00\n[Setup]");
+	Center_Is("run only", TIMER_SETUP, TIMER_CLOCK_RUN, 69, 0, "12:34\n[Setup]");
+	Clock_Is("before wave 1", TIMER_SETUP, 1, 0, TIMER_CLOCK_BOTH, 0, 0, "0:00\n[Setup]");
 }
 
 void Test_Won()
 {
-	Center_Is("faster", TIMER_WON, TIMER_CLOCK_BOTH, 69, 0, "Wave 3 done   1:05\n0:04 faster than your best\n \nRun   12:31");
-	Center_Is("slower", TIMER_WON, TIMER_CLOCK_WAVE, 60, 0, "Wave 3 done   1:05\n0:05 slower than your best");
-	Center_Is("equal", TIMER_WON, TIMER_CLOCK_WAVE, 65, 0, "Wave 3 done   1:05\nas fast as your best");
-	Center_Is("no time before", TIMER_WON, TIMER_CLOCK_WAVE, 0, 0, "Wave 3 done   1:05\nyour first time");
-	Center_Is("run only", TIMER_WON, TIMER_CLOCK_RUN, 69, 0, "Run   12:31");
+	Center_Is("faster", TIMER_WON, TIMER_CLOCK_BOTH, 69, 0, "12:34 (+1:05)\n[Wave 5 done, 0:04 faster]");
+	Center_Is("slower", TIMER_WON, TIMER_CLOCK_WAVE, 60, 0, "1:05\n[Wave 5 done, 0:05 slower]");
+	Center_Is("equal", TIMER_WON, TIMER_CLOCK_BOTH, 65, 0, "12:34 (+1:05)\n[Wave 5 done, same time]");
+	Center_Is("no time before", TIMER_WON, TIMER_CLOCK_BOTH, 0, 0, "12:34 (+1:05)\n[Wave 5 done, first time]");
+	Center_Is("run only", TIMER_WON, TIMER_CLOCK_RUN, 69, 0, "12:34\n[Wave 5 done, 0:04 faster]");
 }
 
 void Test_Finished()
 {
-	Center_Is("both", TIMER_FINISHED, TIMER_CLOCK_BOTH, 0, 761,
-		"Wave 3 done   1:05\nyour first time\n \nRun done   12:31\n0:10 faster than your best");
-	Center_Is("run only", TIMER_FINISHED, TIMER_CLOCK_RUN, 0, 0, "Run done   12:31\nyour first time");
+	Center_Is("both", TIMER_FINISHED, TIMER_CLOCK_BOTH, 69, 764, "12:34 (+1:05)\n[Mission done, 0:10 faster]");
+	Center_Is("run only", TIMER_FINISHED, TIMER_CLOCK_RUN, 0, 0, "12:34\n[Mission done, first time]");
+	Center_Is("wave only", TIMER_FINISHED, TIMER_CLOCK_WAVE, 69, 764, "1:05\n[Wave 5 done, 0:04 faster]");
 }
 
 void Test_Lost()
 {
-	Center_Is("both", TIMER_LOST, TIMER_CLOCK_BOTH, 69, 0, "Wave 3 lost\n \nRun   12:31");
-	Center_Is("wave only", TIMER_LOST, TIMER_CLOCK_WAVE, 69, 0, "Wave 3 lost");
-	Center_Is("run only", TIMER_LOST, TIMER_CLOCK_RUN, 69, 0, "Run   12:31");
+	Center_Is("both", TIMER_LOST, TIMER_CLOCK_BOTH, 69, 0, "12:34 (+1:05)\n[Wave 5 lost]");
+	Center_Is("wave only", TIMER_LOST, TIMER_CLOCK_WAVE, 69, 0, "1:05\n[Wave 5 lost]");
+	Center_Is("run only", TIMER_LOST, TIMER_CLOCK_RUN, 69, 0, "12:34\n[Wave 5 lost]");
 }
 
-static void Panel_Is(const char[] label, int show, int best, int record, int seconds, bool known, bool ranked, const char[] want)
+static void Panel_Is(const char[] label, int show, int best, int record, int seconds, bool counting, bool known, bool ranked, const char[] want)
 {
 	char out[256];
-	Timer_PanelText("Wave 3", show, best, record, "Medic", seconds, known, s_iLimits, ranked, out, sizeof(out));
+	Timer_PanelText("Wave 5", show, best, record, "Medic", seconds, counting, known, s_iLimits, ranked, out, sizeof(out));
 	AssertStrEq(label, out, want);
 }
 
 void Test_Panel()
 {
-	Panel_Is("5 stars", SHOW_ALL, 65, 58, 12, true, true,
-		"Wave 3\n  \nPR   1:05\nWR   0:58   Medic\n  \n5 stars until 1:10\n \n");
-	Panel_Is("the next limit", SHOW_ALL, 65, 58, 71, true, true,
-		"Wave 3\n  \nPR   1:05\nWR   0:58   Medic\n  \n4 stars until 1:30\n \n");
-	Panel_Is("every limit is over", SHOW_ALL, 65, 58, 141, true, true,
-		"Wave 3\n  \nPR   1:05\nWR   0:58   Medic\n  \n1 star\n \n");
-	Panel_Is("not ranked", SHOW_ALL, 65, 58, 12, true, false,
-		"Wave 3\n  \nPR   1:05\nWR   0:58   Medic\n  \n5 stars until 1:10\n  \nThis run is not ranked\n \n");
+	Panel_Is("5 stars", SHOW_ALL, 151, 125, 65, true, true, true, "Wave 5  ★★★★★ 1:10\nPR  2:31 (-1:26)\nWR  2:05 (-1:00)  Medic\n");
+	Panel_Is("the next limit", SHOW_ALL, 151, 125, 71, true, true, true, "Wave 5  ★★★★☆ 1:30\nPR  2:31 (-1:20)\nWR  2:05 (-0:54)  Medic\n");
+	Panel_Is("one star has no time", SHOW_ALL, 151, 125, 141, true, true, true, "Wave 5  ★☆☆☆☆\nPR  2:31 (-0:10)\nWR  2:05 (+0:16)  Medic\n");
+	Panel_Is("a break counts nothing down", SHOW_ALL, 151, 125, 0, false, true, true, "Wave 5  ★★★★★ 1:10\nPR  2:31\nWR  2:05  Medic\n");
+	Panel_Is("not ranked", SHOW_ALL, 151, 125, 65, true, true, false,
+		"Wave 5 (unranked)  ★★★★★ 1:10\nPR  2:31 (-1:26)\nWR  2:05 (-1:00)  Medic\n");
 }
 
 void Test_PanelNew()
 {
-	Panel_Is("no times", SHOW_ALL, 0, 0, 0, false, true, "Wave 3\n  \nPR   N/A\nWR   N/A\n \n");
-	Panel_Is("no time of the player", SHOW_ALL, 0, 58, 0, false, true, "Wave 3\n  \nPR   N/A\nWR   0:58   Medic\n \n");
+	Panel_Is("no times", SHOW_ALL, 0, 0, 0, true, false, true, "Wave 5\nPR  N/A\nWR  N/A\n");
+	Panel_Is("no time of the player", SHOW_ALL, 0, 125, 65, true, false, true, "Wave 5\nPR  N/A\nWR  2:05 (-1:00)  Medic\n");
 }
 
 void Test_PanelSettings()
 {
-	Panel_Is("PR", TIMER_SHOW_PR, 65, 58, 12, true, true, "Wave 3\n  \nPR   1:05\n \n");
-	Panel_Is("WR", TIMER_SHOW_WR, 65, 58, 12, true, true, "Wave 3\n  \nWR   0:58   Medic\n \n");
-	Panel_Is("stars", TIMER_SHOW_STARS, 65, 58, 12, true, true, "Wave 3\n  \n5 stars until 1:10\n \n");
-	Panel_Is("all off", 0, 65, 58, 12, true, true, "");
-	Panel_Is("only stars, not known", TIMER_SHOW_STARS, 65, 58, 12, false, false, "");
+	Panel_Is("PR", TIMER_SHOW_PR, 151, 125, 65, true, true, true, "Wave 5\nPR  2:31 (-1:26)\n");
+	Panel_Is("WR", TIMER_SHOW_WR, 151, 125, 65, true, true, true, "Wave 5\nWR  2:05 (-1:00)  Medic\n");
+	Panel_Is("stars", TIMER_SHOW_STARS, 151, 125, 65, true, true, true, "Wave 5  ★★★★★ 1:10\n");
+	Panel_Is("all off", 0, 151, 125, 65, true, true, true, "");
+	Panel_Is("only stars, not known", TIMER_SHOW_STARS, 151, 125, 65, true, false, false, "");
+}
+
+/** The longest the wave and the mission get stays well below titan-hud's 254 bytes. */
+void Test_PanelRoom()
+{
+	int limits[RATING_TIMES] = { 40000, 41000, 42000, 43000 };
+	char wave[256], mission[256];
+	Timer_PanelText("Wave 10", SHOW_ALL, 43100, 43100, "1234567890", 36000, true, true, limits, true, wave, sizeof(wave));
+	AssertStrEq("a holder that fits", wave, "Wave 10  ★★★★★ 11:06:40\nPR  11:58:20 (-1:58:20)\nWR  11:58:20 (-1:58:20)  1234567890\n");
+	Timer_PanelText("Mission", SHOW_ALL, 43100, 43100, "12345678901234567890", 36000, true, true, limits, false, mission, sizeof(mission));
+	AssertStrEq("a holder that does not fit", mission, "Mission (unranked)  ★★★★★ 11:06:40\nPR  11:58:20 (-1:58:20)\nWR  11:58:20 (-1:58:20)\n");
+	AssertTrue("both fit", strlen(wave) + strlen(mission) < 220);
 }
 
 static void Holder_Is(const char[] name, const char[] want)

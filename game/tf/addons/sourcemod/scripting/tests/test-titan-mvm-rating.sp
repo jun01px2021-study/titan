@@ -86,40 +86,42 @@ void Test_NextText()
 {
 	char out[48];
 	Rating_NextText(0, s_iTimes, out, sizeof(out));
-	AssertStrEq("start", out, "5 stars until 36:00");
+	AssertStrEq("start", out, "★★★★★ 36:00");
 	Rating_NextText(2161, s_iTimes, out, sizeof(out));
-	AssertStrEq("after the first", out, "4 stars until 45:00");
+	AssertStrEq("after the first", out, "★★★★☆ 45:00");
 	Rating_NextText(4000, s_iTimes, out, sizeof(out));
-	AssertStrEq("the last", out, "2 stars until 1:12:00");
+	AssertStrEq("the last", out, "★★☆☆☆ 1:12:00");
 	Rating_NextText(5000, s_iTimes, out, sizeof(out));
-	AssertStrEq("all over", out, "1 star");
+	AssertStrEq("all over", out, "★☆☆☆☆");
 }
 
 void Test_TimesText()
 {
 	char out[128];
 	Rating_TimesText(s_iTimes, out, sizeof(out));
-	AssertStrEq("all four", out, "5 stars 36:00, 4 stars 45:00, 3 stars 54:00, 2 stars 1:12:00");
+	AssertStrEq("all four", out, "★★★★★ 36:00, ★★★★☆ 45:00, ★★★☆☆ 54:00, ★★☆☆☆ 1:12:00");
 }
 
 void Test_WaveText()
 {
 	char out[128];
 	AssertTrue("all known", Rating_WaveText(155, 170, 151, "Name +2", out, sizeof(out)));
-	AssertStrEq("all known", out, "5 stars until 2:35, your best 2:50, best of all 2:31 by Name +2");
+	AssertStrEq("all known", out, "★★★★★ 2:35, your best 2:50, best of all 2:31 by Name +2");
 	Rating_WaveText(0, 0, 151, "", out, sizeof(out));
 	AssertStrEq("only a best time", out, "best of all 2:31");
 	Rating_WaveText(155, 0, 0, "", out, sizeof(out));
-	AssertStrEq("only the star time", out, "5 stars until 2:35");
+	AssertStrEq("only the star time", out, "★★★★★ 2:35");
 	AssertFalse("nothing known", Rating_WaveText(0, 0, 0, "", out, sizeof(out)));
 	AssertStrEq("nothing known", out, "");
 }
 
 void Test_StarText()
 {
-	char out[16];
+	char out[RATING_STARS_LEN];
 	Rating_StarText(1, out, sizeof(out));
-	AssertStrEq("one", out, "1 star");
+	AssertStrEq("one", out, "★☆☆☆☆");
 	Rating_StarText(4, out, sizeof(out));
-	AssertStrEq("more", out, "4 stars");
+	AssertStrEq("more", out, "★★★★☆");
+	Rating_StarText(5, out, sizeof(out));
+	AssertStrEq("all", out, "★★★★★");
 }

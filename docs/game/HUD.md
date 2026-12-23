@@ -20,8 +20,10 @@ that element cannot: which Legend it is and its stage, your damage (titantf/tita
 | 0.76 | `TITAN_HUD_WEAPON_LONG_Y` | the same for a name of more than 48 characters, above the health and the ammo |
 | 0.38 | `TITAN_HUD_WEAPON_GOAL_Y` | the same name on every other map: flags, control points and the cart are at the bottom there |
 
-- **Run timer** (MvM, #1653): in the game's hint panel, as `Wave 3   1:05` and `Run   12:31`, without its sound; another
-  plugin's hint stays 4 seconds first. The best times and stars are blocks of the side panel. A new plugin does not send
+- **Run timer** (MvM, #1653, #1764): in the game's hint panel during the whole mission, always two lines: the run's time
+  with the wave's in brackets, `12:34 (+1:05)`, over `[Wave 5]`, or `[Setup]` in a break. It has no sound; another
+  plugin's hint stays 4 seconds first. The stars (`★★★★☆` and the last second they are kept), PR and WR are one block of
+  the side panel, first of the wave and then of the mission, with the time left to beat each in brackets. A new plugin does not send
   a hint more often than it must: each one covers the clock.
 - One line of HUD text is about 3.7% of the height. Count your lines before you pick a place.
 - Survival missions have no text of ours: TF2's wave panel shows them. Side objectives are on the side panel of

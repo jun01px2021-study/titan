@@ -251,17 +251,18 @@ public void Rating_OnAnswer(TitanEventStatus status, const char[] eventId, const
 	}
 	int seconds = view_as<int>(data) & 0xFFFF;
 	int stars = result.GetInt("stars");
-	char grade[8], clock[16];
+	char grade[8], clock[16], starText[RATING_STARS_LEN];
 	if (!result.HasKey("creditGrade") || result.IsNull("creditGrade") || !result.GetString("creditGrade", grade, sizeof(grade)))
 	{
 		strcopy(grade, sizeof(grade), "none");
 	}
 	Times_Clock(seconds, clock, sizeof(clock));
+	Rating_StarText(stars, starText, sizeof(starText));
 	bool late = GetEngineTime() - s_flRatingSent > RATING_ANSWER_MAX;
 	if (!late)
 	{
-		Titan_PrintToChatAll("Mission rating: %s%d of 5 stars%s for %s, credit grade %s%s%s.",
-			TITAN_COLOR_GOLD, stars, TITAN_COLOR_DEFAULT, clock, TITAN_COLOR_GOLD, grade, TITAN_COLOR_DEFAULT);
+		Titan_PrintToChatAll("Mission rating: %s%s%s for %s, credit grade %s%s%s.",
+			TITAN_COLOR_GOLD, starText, TITAN_COLOR_DEFAULT, clock, TITAN_COLOR_GOLD, grade, TITAN_COLOR_DEFAULT);
 	}
 	int bonus[MAXPLAYERS + 1];
 	int paid, total;
