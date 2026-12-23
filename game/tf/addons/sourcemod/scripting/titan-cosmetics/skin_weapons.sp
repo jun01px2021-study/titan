@@ -472,7 +472,7 @@ bool SkinWeapons_Shows(int client, int kind, char[] text, int size)
 	}
 	else if (kind == STATUE_GOLD && look == -1)
 	{
-		strcopy(over, sizeof(over), own ? ", gold of its own" : SkinWeapons_Fits(weapon) ? ", TF2 has no gold of it" : ", no metal on moving parts");
+		strcopy(over, sizeof(over), own ? ", gold of its own" : SkinWeapons_Fits(weapon) ? (g_bAttrib ? ", TF2 has no gold of it" : ", no TF2 gold without tf2attributes") : ", no metal on moving parts");
 	}
 	FormatEx(text, size, "%s %s%s%s", name, tinted ? (own ? "untinted" : "tinted") : "NOT tinted", over, first ? ", in first person too" : "");
 	return tinted && color[3] == 255 && gold == (look != -1);

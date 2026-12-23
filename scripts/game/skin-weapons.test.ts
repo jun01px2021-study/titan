@@ -159,6 +159,11 @@ describe("TF2's own gold on weapons (#1659)", () => {
 		);
 	});
 
+	test("a server without tf2attributes shows the tint, not the wrench metal", () => {
+		expect(body(STOCK, "bool SkinStock_On(")).not.toContain("g_bAttrib");
+		expect(body(STOCK, "int SkinStock_Item(")).toContain("if (!g_bAttrib ||");
+	});
+
 	test("the copy is the Australium item in its gold style; the real weapon keeps its item", () => {
 		expect(body(COPY, "int SkinCopy_Make(")).toContain(
 			"TF2Attrib_SetByDefIndex(copy, SKIN_ATTRIB_STYLE, SKIN_STOCK_STYLE)"

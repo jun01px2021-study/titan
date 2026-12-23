@@ -63,10 +63,10 @@ void SkinStock_Init()
 	s_cvStock.AddChangeHook(SkinStock_OnChange);
 }
 
-/** The style is an attribute, so not without tf2attributes. */
+/** No wrench metal: TF2's own gold where there is one, the tint elsewhere. */
 bool SkinStock_On()
 {
-	return s_cvStock.BoolValue && g_bAttrib;
+	return s_cvStock.BoolValue;
 }
 
 public void SkinStock_OnChange(ConVar convar, const char[] before, const char[] after)
@@ -78,11 +78,14 @@ public void SkinStock_OnChange(ConVar convar, const char[] before, const char[] 
 	}
 }
 
-/** The item a copy of `entity`, which shows the model of index `model`, is made as to be gold; 0 when TF2 has no gold of it. */
+/**
+ * The item a copy of `entity`, which shows the model of index `model`, is made as to be gold; 0 when TF2 has no gold of it.
+ * The style is an attribute, so 0 without tf2attributes too: a 64-bit server (HK Idle) has none and shows the tint alone.
+ */
 int SkinStock_Item(int entity, int model)
 {
 	char path[PLATFORM_MAX_PATH];
-	if (!SkinCast_Path(entity, model, path, sizeof(path)))
+	if (!g_bAttrib || !SkinCast_Path(entity, model, path, sizeof(path)))
 	{
 		return 0;
 	}
