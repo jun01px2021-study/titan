@@ -72,7 +72,7 @@ export function TodayBar({
 				</span>
 			</p>
 			{canOpen ? (
-				<Button disabled={pending} onClick={onOpen} size="sm">
+				<Button busy={pending} onClick={onOpen} size="sm">
 					Open
 				</Button>
 			) : (

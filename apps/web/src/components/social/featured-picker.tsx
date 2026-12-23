@@ -259,7 +259,8 @@ export function FeaturedPicker({
 			</span>
 			<span className="flex gap-2">
 				<Button
-					disabled={busy || saved.length === 0}
+					busy={busy}
+					disabled={saved.length === 0}
 					onClick={() => onSave([])}
 					title="Let the site choose"
 					variant="ghost"
@@ -267,7 +268,8 @@ export function FeaturedPicker({
 					Use automatic
 				</Button>
 				<Button
-					disabled={busy || ids.length === 0 || same(ids, saved)}
+					busy={busy}
+					disabled={ids.length === 0 || same(ids, saved)}
 					onClick={() => onSave(ids)}
 				>
 					Save

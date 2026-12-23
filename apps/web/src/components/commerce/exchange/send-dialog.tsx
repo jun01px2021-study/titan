@@ -350,7 +350,7 @@ export function SendDialog({
 						>
 							Cancel
 						</Button>
-						<Button disabled={send.isPending} type="submit">
+						<Button busy={send.isPending} type="submit">
 							{send.isPending
 								? "Sending"
 								: `Send offer${recipient ? ` to ${recipient.name}` : ""}`}

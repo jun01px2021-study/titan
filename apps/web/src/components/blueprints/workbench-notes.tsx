@@ -139,10 +139,15 @@ export function WorkbenchActions({
 }) {
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			<Button disabled={pending} onClick={onFill} variant="secondary">
+			<Button busy={pending} onClick={onFill} variant="secondary">
 				{replace ? "Replace for me" : "Fill for me"}
 			</Button>
-			<Button disabled={pending || !canClear} onClick={onClear} variant="ghost">
+			<Button
+				busy={pending}
+				disabled={!canClear}
+				onClick={onClear}
+				variant="ghost"
+			>
 				Clear
 			</Button>
 			<p
@@ -153,8 +158,9 @@ export function WorkbenchActions({
 				{hint}
 			</p>
 			<Button
+				busy={pending}
 				className="max-sm:w-full"
-				disabled={!canCraft || pending}
+				disabled={!canCraft}
 				onClick={onCraft}
 				size="lg"
 			>

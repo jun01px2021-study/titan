@@ -81,7 +81,7 @@ function NewSetButton() {
 							Cancel
 						</Button>
 						<Button
-							disabled={roll.isPending}
+							busy={roll.isPending}
 							onClick={() =>
 								roll.mutate(undefined, { onSuccess: () => setOpen(false) })
 							}
@@ -240,7 +240,7 @@ function Plans({ view }: { view: DailySalesAdmin }) {
 								</Button>
 								<Button
 									aria-label={`Clear ${dateLabel(plan.day)}`}
-									disabled={save.isPending}
+									busy={save.isPending}
 									onClick={() =>
 										save.mutate({ day: plan.day, pins: [], skips: [] })
 									}

@@ -246,7 +246,7 @@ export function ListButton({
 	const text = pending ? "Listing…" : label;
 	return (
 		<DialogFooter>
-			<Button disabled={pending} type="submit">
+			<Button busy={pending} type="submit">
 				{text}
 			</Button>
 		</DialogFooter>

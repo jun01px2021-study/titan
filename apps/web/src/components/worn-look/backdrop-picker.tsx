@@ -290,7 +290,8 @@ export function BackdropPicker({
 	const isWorn = picked === wearing;
 	let action = (
 		<Button
-			disabled={!mine.data || equip.isPending || isWorn || locked}
+			busy={equip.isPending}
+			disabled={!mine.data || isWorn || locked}
 			onClick={() => wear(picked)}
 		>
 			{isWorn ? <CheckIcon aria-hidden="true" /> : null}
@@ -314,7 +315,7 @@ export function BackdropPicker({
 	} else if (isWorn && wearing) {
 		action = (
 			<Button
-				disabled={equip.isPending}
+				busy={equip.isPending}
 				onClick={() => wear(null)}
 				variant="outline"
 			>

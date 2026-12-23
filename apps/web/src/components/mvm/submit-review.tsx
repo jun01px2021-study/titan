@@ -137,8 +137,8 @@ export function ReviewBox({
 			<div className="flex flex-wrap items-center gap-2">
 				{canSend(submission) ? (
 					<Button
+						busy={busy !== null}
 						className="w-full sm:w-auto"
-						disabled={busy !== null}
 						onClick={onSend}
 						size="sm"
 						variant="outline"
@@ -160,10 +160,10 @@ export function ReviewBox({
 				) : null}
 				{canTakeBack(submission) ? (
 					<ConfirmButton
+						busy={busy !== null}
 						className="w-full sm:w-auto"
 						confirmLabel="Take it back"
 						description="Staff no longer review it. Its Workshop page, votes and comments stay, and you can send in a new version."
-						disabled={busy !== null}
 						onConfirm={onTakeBack}
 						title="Take this mission back?"
 						variant="ghost"

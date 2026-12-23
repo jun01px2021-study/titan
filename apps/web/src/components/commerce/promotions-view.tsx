@@ -104,7 +104,7 @@ export function PromotionsView() {
 						value={code}
 						{...form.invalid(CODE_ID)}
 					/>
-					<Button className="h-11" disabled={redeem.isPending} type="submit">
+					<Button busy={redeem.isPending} className="h-11" type="submit">
 						<TicketIcon />
 						{redeem.isPending ? "Redeeming" : "Redeem code"}
 					</Button>

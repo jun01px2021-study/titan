@@ -393,7 +393,7 @@ export function EventForm({
 				<Button onClick={() => router.back()} type="button" variant="ghost">
 					Cancel
 				</Button>
-				<Button disabled={save.isPending || !hydrated} type="submit">
+				<Button busy={save.isPending} disabled={!hydrated} type="submit">
 					{eventId ? "Save" : "Create"}
 				</Button>
 			</div>

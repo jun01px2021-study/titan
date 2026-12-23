@@ -54,7 +54,8 @@ export function BumpButton({ post }: { post: TradePost }) {
 	);
 	return (
 		<Button
-			disabled={wait !== 0 || bump.isPending}
+			busy={bump.isPending}
+			disabled={wait !== 0}
 			onClick={() => bump.mutate(undefined)}
 			size="sm"
 		>
@@ -89,7 +90,7 @@ export function OwnerActions({ post }: { post: TradePost }) {
 					Edit
 				</Link>
 				<Button
-					disabled={close.isPending}
+					busy={close.isPending}
 					onClick={() => setClosing(true)}
 					size="sm"
 					variant="secondary"
@@ -216,7 +217,7 @@ export function StaffClose({ post }: { post: TradePost }) {
 			onConfirm={(reason) => close.mutate(reason)}
 			title="Close this trade post as staff?"
 			trigger={
-				<Button disabled={close.isPending} size="sm" variant="destructive" />
+				<Button busy={close.isPending} size="sm" variant="destructive" />
 			}
 		>
 			<ShieldXIcon data-icon="inline-start" />

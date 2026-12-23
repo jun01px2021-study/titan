@@ -104,7 +104,8 @@ function ContributeDialog({
 				) : null}
 				<DialogFooter className="sm:items-center">
 					<Button
-						disabled={selected.length === 0 || tooMany || contribute.isPending}
+						busy={contribute.isPending}
+						disabled={selected.length === 0 || tooMany}
 						onClick={() => contribute.mutate()}
 					>
 						{selected.length > 0

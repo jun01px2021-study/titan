@@ -174,13 +174,8 @@ function ItemTextEditor({
 			</p>
 			<div className="flex gap-2">
 				<Button
-					disabled={
-						needsPlus ||
-						Boolean(problem) ||
-						text === "" ||
-						unchanged ||
-						save.isPending
-					}
+					busy={save.isPending}
+					disabled={needsPlus || Boolean(problem) || text === "" || unchanged}
 					size="sm"
 					type="submit"
 				>
@@ -188,7 +183,7 @@ function ItemTextEditor({
 				</Button>
 				{saved ? (
 					<Button
-						disabled={save.isPending}
+						busy={save.isPending}
 						onClick={() => save.mutate(null)}
 						size="sm"
 						type="button"

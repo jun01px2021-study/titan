@@ -178,8 +178,8 @@ function OwnerControls({
 					Change backdrop
 				</Button>
 				<Button
+					busy={hide.isPending}
 					className="flex-1"
-					disabled={hide.isPending}
 					onClick={() => hide.mutate(!hidden)}
 					size="sm"
 					variant="outline"

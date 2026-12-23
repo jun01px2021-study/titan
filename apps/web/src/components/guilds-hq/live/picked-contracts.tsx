@@ -54,12 +54,12 @@ function PinMark({
 			<Button
 				aria-label={`${contract.pinned ? "Unpin" : "Pin"} ${contract.name}`}
 				aria-pressed={contract.pinned}
+				busy={busy}
 				className={cn(
 					contract.pinned
 						? "bg-tint-strong text-foreground"
 						: "text-muted-foreground"
 				)}
-				disabled={busy}
 				onClick={() => onPin(contract.contractId, !contract.pinned)}
 				size="icon-sm"
 				title={
@@ -253,7 +253,7 @@ function PickSlot({
 						: "Every pick adds another shared goal for this week."}
 				</p>
 			</div>
-			<Button disabled={busy} onClick={onPick} size="lg">
+			<Button busy={busy} onClick={onPick} size="lg">
 				<PlusIcon aria-hidden="true" />
 				Pick a contract
 			</Button>

@@ -122,7 +122,7 @@ export function CalendarForm({
 				</div>
 			</div>
 			<div className="flex justify-end">
-				<Button disabled={save.isPending} type="submit">
+				<Button busy={save.isPending} type="submit">
 					{postId ? "Update" : "Post"}
 				</Button>
 			</div>

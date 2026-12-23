@@ -262,11 +262,12 @@ export function Composer({
 					{showSend ? (
 						<Button
 							aria-label="Send message"
+							busy={send.isPending}
 							className={cn(
 								"m-1 shrink-0 rounded-full bg-brand text-brand-foreground hover:bg-brand/85",
 								s.send
 							)}
-							disabled={disabled || send.isPending}
+							disabled={disabled}
 							size="icon"
 							type="submit"
 						>

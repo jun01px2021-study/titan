@@ -391,7 +391,7 @@ export function VoteForm({
 			</FormSection>
 			<div className="flex flex-wrap items-center justify-between gap-2 pt-4">
 				{v && !v.deleted ? <DeleteVoteButton vote={v} /> : <span />}
-				<Button disabled={save.isPending || !hydrated} type="submit">
+				<Button busy={save.isPending} disabled={!hydrated} type="submit">
 					{editing ? "Save" : `Create (1 / ${ticketCount} tickets)`}
 				</Button>
 			</div>

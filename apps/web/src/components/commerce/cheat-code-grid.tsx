@@ -81,8 +81,9 @@ export function CheatCodeGrid() {
 							<ItemCard
 								footer={
 									<Button
+										busy={buy.isPending}
 										className="w-full"
-										disabled={!me || gems < item.price || buy.isPending}
+										disabled={!me || gems < item.price}
 										onClick={() => buy.mutate(item.id)}
 										size="sm"
 										variant="secondary"

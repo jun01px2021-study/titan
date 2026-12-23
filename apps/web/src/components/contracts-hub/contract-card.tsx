@@ -148,8 +148,8 @@ function MainAction({
 	if (state === "ready") {
 		return (
 			<Button
+				busy={pending}
 				className="w-full"
-				disabled={pending}
 				onClick={() => actions.onClaim([contract.id])}
 				size="lg"
 			>

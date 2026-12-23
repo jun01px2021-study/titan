@@ -77,7 +77,8 @@ export function SteamTradeUrlForm({ saved }: { saved: string }) {
 					value={tradeUrl}
 				/>
 				<Button
-					disabled={!valid || tradeUrl === saved || save.isPending}
+					busy={save.isPending}
+					disabled={!valid || tradeUrl === saved}
 					type="submit"
 				>
 					Save

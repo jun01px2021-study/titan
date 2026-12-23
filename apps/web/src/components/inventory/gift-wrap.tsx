@@ -133,7 +133,7 @@ function PresentActions({
 					</>
 				) : (
 					<Button
-						disabled={unwrap.isPending}
+						busy={unwrap.isPending}
 						onClick={() => unwrap.mutate()}
 						size="sm"
 					>

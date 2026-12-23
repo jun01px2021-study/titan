@@ -148,8 +148,8 @@ export function ConfirmForm({
 				<div className="space-y-3">
 					<Button
 						autoFocus
+						busy={pending}
 						className="h-11 w-full"
-						disabled={pending}
 						onClick={() => check.mutate({ kind: "passkey" })}
 					>
 						<KeyRoundIcon />
@@ -182,8 +182,8 @@ export function ConfirmForm({
 					.filter((choice) => choice !== mode)
 					.map((choice) => (
 						<Button
+							busy={pending}
 							className="h-auto px-0 py-0 text-muted-foreground text-sm underline"
-							disabled={pending}
 							key={choice}
 							onClick={() => {
 								setPicked(choice);

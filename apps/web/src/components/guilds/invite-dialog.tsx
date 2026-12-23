@@ -70,7 +70,7 @@ function CandidateRow({
 			{player.status === "free" ? (
 				<Button
 					aria-label={`Invite ${player.name}`}
-					disabled={invite.isPending}
+					busy={invite.isPending}
 					onClick={() => invite.mutate(player)}
 					size="sm"
 					variant="secondary"

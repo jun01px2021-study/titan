@@ -88,7 +88,7 @@ export function PlusDiscordRow({
 					) : null}
 					{line.actions.includes("link") ? (
 						<Button
-							disabled={link.isPending}
+							busy={link.isPending}
 							onClick={() => link.mutate()}
 							size="sm"
 						>
@@ -112,7 +112,7 @@ export function PlusDiscordRow({
 					) : null}
 					{line.actions.includes("check") ? (
 						<Button
-							disabled={check.isPending}
+							busy={check.isPending}
 							onClick={() => check.mutate()}
 							size="sm"
 							variant="outline"

@@ -117,8 +117,8 @@ function HeroCartButton({ itemId }: { itemId: string }) {
 	}
 	return (
 		<Button
+			busy={addToCart.isPending}
 			className="max-md:h-11"
-			disabled={addToCart.isPending}
 			onClick={() => addToCart.mutate(itemId)}
 		>
 			<ShoppingBasketIcon />

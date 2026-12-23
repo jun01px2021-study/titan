@@ -266,8 +266,9 @@ export function Composer({
 
 	const send = (
 		<Button
+			busy={create.isPending}
 			className={SEND_LOOK}
-			disabled={!(content && pictures.ready) || create.isPending}
+			disabled={!(content && pictures.ready)}
 			onClick={submit}
 		>
 			Post

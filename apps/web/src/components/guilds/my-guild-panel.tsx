@@ -54,12 +54,12 @@ function PendingRow({ row }: { row: MyGuildPending }) {
 			</div>
 			<div className="flex gap-2">
 				{row.kind === "invite" ? (
-					<Button disabled={busy} onClick={() => accept.mutate()} size="sm">
+					<Button busy={busy} onClick={() => accept.mutate()} size="sm">
 						Accept
 					</Button>
 				) : null}
 				<Button
-					disabled={busy}
+					busy={busy}
 					onClick={() => drop.mutate()}
 					size="sm"
 					variant="secondary"

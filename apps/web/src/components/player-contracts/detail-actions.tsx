@@ -68,7 +68,7 @@ export function CancelJobButton({
 				<DialogFooter>
 					<DialogClose render={<Button variant="ghost" />}>Keep it</DialogClose>
 					<Button
-						disabled={cancel.isPending}
+						busy={cancel.isPending}
 						onClick={() => cancel.mutate()}
 						variant="destructive"
 					>

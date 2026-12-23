@@ -115,8 +115,9 @@ export function EquipPanel({
 				data-drawer-footer={framed ? undefined : ""}
 			>
 				<Button
+					busy={loadout.isPending}
 					className="h-10 w-full sm:h-9"
-					disabled={loadout.isPending || picked.length === 0 || already}
+					disabled={picked.length === 0 || already}
 					onClick={equip}
 				>
 					{equipLabel({ already, picked, preset })}

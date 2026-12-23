@@ -283,7 +283,7 @@ function LandedActions({
 				</Button>
 			)}
 			{onOpenAnother ? (
-				<Button disabled={busy} onClick={onOpenAnother} variant="secondary">
+				<Button busy={busy} onClick={onOpenAnother} variant="secondary">
 					<PackageOpenIcon />
 					Open another
 				</Button>

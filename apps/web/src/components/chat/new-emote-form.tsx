@@ -146,7 +146,8 @@ export function NewEmoteForm({
 							</FieldDescription>
 						</Field>
 						<Button
-							disabled={full || create.isPending}
+							busy={create.isPending}
+							disabled={full}
 							type="submit"
 							variant={full ? "destructive" : "default"}
 						>

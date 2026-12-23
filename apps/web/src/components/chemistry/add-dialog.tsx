@@ -144,7 +144,8 @@ function AddCopiesForm({
 			</div>
 			<DialogFooter>
 				<Button
-					disabled={value < 1 || add.isPending}
+					busy={add.isPending}
+					disabled={value < 1}
 					onClick={() =>
 						add.mutate({ count: value, id: run.id, includeProtected })
 					}

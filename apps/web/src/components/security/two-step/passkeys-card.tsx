@@ -49,7 +49,7 @@ function AddPasskey({
 					value={name}
 				/>
 			</div>
-			<Button disabled={pending} type="submit" variant="outline">
+			<Button busy={pending} type="submit" variant="outline">
 				{pending ? "Waiting for your device…" : "Add a passkey"}
 			</Button>
 		</form>
@@ -101,6 +101,7 @@ export function PasskeysCard({
 					label={<span className="break-words">{passkey.name}</span>}
 				>
 					<ConfirmButton
+						busy={busy}
 						confirmLabel="Remove"
 						description={
 							last
@@ -108,7 +109,6 @@ export function PasskeysCard({
 								: "You can no longer confirm with it. Delete it in your browser or password manager too."
 						}
 						destructive
-						disabled={busy}
 						label={`Remove the passkey ${passkey.name}`}
 						onConfirm={() => onRemove(passkey.id)}
 						title={`Remove ${passkey.name}?`}

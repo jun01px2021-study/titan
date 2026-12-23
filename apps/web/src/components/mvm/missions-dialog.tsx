@@ -92,10 +92,10 @@ function MissionRow({
 				</Button>
 				{mine ? (
 					<ConfirmButton
+						busy={remove.isPending}
 						confirmLabel="Delete mission"
 						description="It goes from your account and its link stops working. Drafts in this browser stay."
 						destructive
-						disabled={remove.isPending}
 						label={`Delete ${mission.name}`}
 						onConfirm={() => remove.mutate()}
 						size="icon-sm"

@@ -111,7 +111,7 @@ export function TestDialog({
 						>
 							Cancel
 						</Button>
-						<Button disabled={test.isPending} type="submit">
+						<Button busy={test.isPending} type="submit">
 							{test.isPending ? <Spinner /> : null}
 							Save for a test
 						</Button>

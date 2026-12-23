@@ -22,8 +22,8 @@ export function UnblockButton({
 	return (
 		<Button
 			aria-label={`Unblock ${name}`}
+			busy={setBlock.isPending}
 			className="min-w-24"
-			disabled={setBlock.isPending}
 			onClick={() => setBlock.mutate(false)}
 			size="sm"
 			title={`You blocked ${name}`}

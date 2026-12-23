@@ -106,7 +106,7 @@ function SendAgain({
 		);
 	}
 	return fresh ? (
-		<Button disabled={pending} onClick={onSend} size="sm" variant="outline">
+		<Button busy={pending} onClick={onSend} size="sm" variant="outline">
 			{pending ? "Sending…" : "Send a new code"}
 		</Button>
 	) : (
@@ -158,8 +158,8 @@ function EmailStage({
 				title="Confirm your email"
 			>
 				<Button
+					busy={send.isPending}
 					className="h-11 w-full sm:w-auto"
-					disabled={send.isPending}
 					onClick={ask}
 				>
 					<MailIcon />
@@ -255,18 +255,14 @@ export function FirstMethod({
 			title="Choose your second step"
 		>
 			<div className="flex flex-col gap-2 sm:flex-row">
-				<Button
-					className="h-11"
-					disabled={method.busy}
-					onClick={method.startApp}
-				>
+				<Button busy={method.busy} className="h-11" onClick={method.startApp}>
 					<SmartphoneIcon />
 					Use an authenticator app
 				</Button>
 				{passkeysSupported() ? (
 					<Button
+						busy={method.busy}
 						className="h-11"
-						disabled={method.busy}
 						onClick={() => method.addPasskey()}
 						variant="outline"
 					>

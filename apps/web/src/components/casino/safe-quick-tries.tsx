@@ -93,7 +93,8 @@ export function QuickTries({
 			/>
 			<div className="flex flex-wrap items-center gap-2">
 				<Button
-					disabled={!ready || busy || tries === 0}
+					busy={busy}
+					disabled={!ready || tries === 0}
 					onClick={() => batch.mutate(tries)}
 					type="button"
 				>

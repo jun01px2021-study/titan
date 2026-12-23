@@ -25,7 +25,7 @@ export function SendOfferButton({
 		<div className="space-y-1">
 			<Button
 				aria-describedby={shown ? "send-offer-error" : undefined}
-				disabled={pending}
+				busy={pending}
 				onClick={() => {
 					if (blocker) {
 						setError(blocker);

@@ -212,7 +212,8 @@ export function TradeForItDialog({
 								</section>
 								<DialogFooter>
 									<Button
-										disabled={pending || !complete || !data.canFulfil}
+										busy={pending}
+										disabled={!(complete && data.canFulfil)}
 										onClick={() => {
 											if (listing) {
 												onConfirm(listing, give);

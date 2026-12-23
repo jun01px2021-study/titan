@@ -91,13 +91,13 @@ export function AddShelves({
 					used={usage.used}
 				/>
 			}
+			busy={pending}
 			confirmLabel={`Use it, +${shelfCount(add)}`}
 			description={expanderConfirmText(
 				usage,
 				pick.item.quality,
 				expanders.length
 			)}
-			disabled={pending}
 			onConfirm={() => onUseExpander(pick)}
 			size={size}
 			title="Use a Shelf Expander?"

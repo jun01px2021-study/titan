@@ -245,7 +245,7 @@ export function AddToCollectionDialog({
 									value={name}
 									{...form.invalid(nameId)}
 								/>
-								<Button disabled={create.isPending} type="submit">
+								<Button busy={create.isPending} type="submit">
 									{create.isPending ? "Creating" : "Create and add"}
 								</Button>
 							</div>

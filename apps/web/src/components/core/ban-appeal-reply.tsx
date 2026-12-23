@@ -52,7 +52,7 @@ export function BanAppealReply({
 			/>
 			{form.error("ban-appeal-reply")}
 			<div className="flex justify-end">
-				<Button disabled={reply.isPending} size="sm" type="submit">
+				<Button busy={reply.isPending} size="sm" type="submit">
 					{reply.isPending ? "Sending…" : "Send reply"}
 				</Button>
 			</div>

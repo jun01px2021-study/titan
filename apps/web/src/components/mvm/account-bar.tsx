@@ -176,7 +176,7 @@ export function AccountBar({
 							options={VISIBILITY_OPTIONS}
 							value={visibility}
 						/>
-						<Button disabled={save.isPending} onClick={press} size="sm">
+						<Button busy={save.isPending} onClick={press} size="sm">
 							{save.isPending ? <Spinner /> : <SaveIcon aria-hidden />}
 							{words.label}
 						</Button>

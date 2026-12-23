@@ -168,10 +168,8 @@ export function BlogEditor({
 							Cancel
 						</Button>
 						<Button
-							disabled={
-								!(values.title.trim() && values.content.trim()) ||
-								save.isPending
-							}
+							busy={save.isPending}
+							disabled={!(values.title.trim() && values.content.trim())}
 							onClick={() => save.mutate()}
 						>
 							{id ? "Update" : "Post"}

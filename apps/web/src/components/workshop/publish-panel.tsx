@@ -68,7 +68,7 @@ export function PublishPanel({
 				</h2>
 				{view.canRetry ? (
 					<Button
-						disabled={retry.isPending}
+						busy={retry.isPending}
 						onClick={() => retry.mutate()}
 						size="sm"
 						type="button"

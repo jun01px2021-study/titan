@@ -305,7 +305,7 @@ export function TradeUrlCard() {
 						variant="outline"
 					/>
 					<Button
-						disabled={regenerate.isPending}
+						busy={regenerate.isPending}
 						onClick={() => regenerate.mutate(null)}
 						variant="outline"
 					>

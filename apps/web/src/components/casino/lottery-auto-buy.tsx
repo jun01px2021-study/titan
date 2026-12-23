@@ -140,7 +140,8 @@ export function AutoBuyDialog({
 				/>
 				<DialogFooter>
 					<Button
-						disabled={!valid || pending}
+						busy={pending}
+						disabled={!valid}
 						onClick={() =>
 							random ? onRandom(amountValue) : onBuy(startValue, amountValue)
 						}

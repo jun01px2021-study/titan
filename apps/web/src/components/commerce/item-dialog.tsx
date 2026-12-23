@@ -421,14 +421,19 @@ function ItemActions({
 		<div className="flex gap-2">
 			<Button
 				aria-label="Add to cart"
-				disabled={addPending}
+				busy={addPending}
 				onClick={onAdd}
 				size="sm"
 				variant="outline"
 			>
 				<ShoppingBasketIcon />
 			</Button>
-			<Button disabled={!affordable || buyPending} onClick={onBuy} size="sm">
+			<Button
+				busy={buyPending}
+				disabled={!affordable}
+				onClick={onBuy}
+				size="sm"
+			>
 				<ShoppingCartIcon />
 				{affordable ? "Buy now" : "Not enough credits"} ·
 				<CreditsIcon className="size-3.5" />

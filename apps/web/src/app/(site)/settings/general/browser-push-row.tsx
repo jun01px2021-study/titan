@@ -75,7 +75,7 @@ export function BrowserPushRow() {
 		>
 			{now === "off" ? (
 				<Button
-					disabled={change.isPending}
+					busy={change.isPending}
 					onClick={() => change.mutate(true)}
 					size="sm"
 					variant="outline"

@@ -180,7 +180,7 @@ export function RecoveryCodeForm({
 				<FieldError id={`${id}-server`}>{error}</FieldError>
 			) : null}
 			<p className="text-muted-foreground text-xs">{hint}</p>
-			<Button className="w-full" disabled={pending} type="submit">
+			<Button busy={pending} className="w-full" type="submit">
 				{buttonText}
 			</Button>
 		</form>

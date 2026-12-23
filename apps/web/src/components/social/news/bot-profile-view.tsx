@@ -61,7 +61,7 @@ function MuteButton({
 	return (
 		<Button
 			aria-pressed={profile.muted}
-			disabled={pending}
+			busy={pending}
 			onClick={() => onMuteChange(!profile.muted)}
 			variant={profile.muted ? "outline" : "default"}
 		>

@@ -121,7 +121,7 @@ export function EmailCard() {
 				>
 					{data.verified ? null : (
 						<Button
-							disabled={sendCode.isPending}
+							busy={sendCode.isPending}
 							onClick={() => sendCode.mutate()}
 							size="sm"
 							variant={data.codePending ? "ghost" : "outline"}
@@ -160,7 +160,8 @@ export function EmailCard() {
 							value={code}
 						/>
 						<Button
-							disabled={code.length !== 6 || confirm.isPending}
+							busy={confirm.isPending}
+							disabled={code.length !== 6}
 							size="sm"
 							type="submit"
 						>

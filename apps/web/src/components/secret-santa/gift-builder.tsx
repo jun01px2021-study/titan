@@ -170,6 +170,7 @@ export function GiftBuilder({
 					</Button>
 				) : (
 					<ConfirmButton
+						busy={actions.wrap.isPending}
 						confirmLabel={inParcel.length > 0 ? "Save gift" : "Put gift in"}
 						description={confirmText({
 							changing: inParcel.length > 0,
@@ -177,7 +178,6 @@ export function GiftBuilder({
 							count: picked.length,
 							locked: Boolean(outgoing && !outgoing.canUnwrap),
 						})}
-						disabled={actions.wrap.isPending}
 						onConfirm={wrap}
 						size="default"
 						title={

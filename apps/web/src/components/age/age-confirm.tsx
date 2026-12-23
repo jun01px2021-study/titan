@@ -82,10 +82,10 @@ function NeedsFullSignIn({ onBack }: { onBack: () => void }) {
 				</CardDescription>
 			</CardHeader>
 			<CardFooter className="flex-wrap gap-2">
-				<Button disabled={pending} onClick={signIn}>
+				<Button busy={pending} onClick={signIn}>
 					{FULL_SIGN_IN_LABEL}
 				</Button>
-				<Button disabled={pending} onClick={onBack} variant="outline">
+				<Button busy={pending} onClick={onBack} variant="outline">
 					Back
 				</Button>
 			</CardFooter>
@@ -166,11 +166,11 @@ export function AgeConfirm({
 				) : null}
 			</CardContent>
 			<CardFooter className="flex-wrap gap-2">
-				<Button disabled={pending} onClick={() => answer("16plus")}>
+				<Button busy={pending} onClick={() => answer("16plus")}>
 					Confirm I'm 16 or older
 				</Button>
 				<Button
-					disabled={pending}
+					busy={pending}
 					onClick={() => answer("under16")}
 					variant="outline"
 				>

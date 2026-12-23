@@ -169,6 +169,7 @@ export function OfferCard({
 					{pending && offer.role === "partner" ? (
 						<>
 							<ConfirmButton
+								busy={action.isPending}
 								confirmLabel="Accept trade"
 								description={
 									<>
@@ -181,7 +182,6 @@ export function OfferCard({
 									</>
 								}
 								destructive={summary.oneSided}
-								disabled={action.isPending}
 								onConfirm={() => action.mutate("accept")}
 								size="xs"
 								title={`Accept the trade from ${theirs.user.name}?`}
@@ -190,7 +190,7 @@ export function OfferCard({
 								Accept
 							</ConfirmButton>
 							<Button
-								disabled={action.isPending}
+								busy={action.isPending}
 								onClick={() => action.mutate("decline")}
 								size="xs"
 								variant="outline"
@@ -201,7 +201,7 @@ export function OfferCard({
 					) : null}
 					{pending && offer.role === "sender" ? (
 						<Button
-							disabled={action.isPending}
+							busy={action.isPending}
 							onClick={() => action.mutate("cancel")}
 							size="xs"
 							variant="outline"

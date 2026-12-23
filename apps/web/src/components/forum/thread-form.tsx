@@ -345,7 +345,7 @@ export function ThreadForm({
 				<Button onClick={() => router.back()} type="button" variant="ghost">
 					Cancel
 				</Button>
-				<Button disabled={mutation.isPending} type="submit">
+				<Button busy={mutation.isPending} type="submit">
 					{buttonLabel}
 				</Button>
 			</div>

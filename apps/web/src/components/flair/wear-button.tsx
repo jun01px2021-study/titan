@@ -51,7 +51,7 @@ export function WearButton({
 }) {
 	const { pending, wear, worn } = useWearFlair(id);
 	return (
-		<Button disabled={worn || pending} onClick={wear} {...look}>
+		<Button busy={pending} disabled={worn} onClick={wear} {...look}>
 			<WearIcon pending={pending} worn={worn} />
 			{worn ? "Wearing it" : "Wear it"}
 		</Button>

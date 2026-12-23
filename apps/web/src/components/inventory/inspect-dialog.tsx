@@ -303,7 +303,7 @@ function PrimaryAction({
 }) {
 	if (primary === "open") {
 		return onOpenChest ? (
-			<Button disabled={pending} onClick={onOpenChest} size="sm">
+			<Button busy={pending} onClick={onOpenChest} size="sm">
 				<PackageOpenIcon />
 				Open chest
 			</Button>
@@ -311,7 +311,7 @@ function PrimaryAction({
 	}
 	if (primary === "open-fragment") {
 		return (
-			<Button disabled={pending} onClick={() => run("open-fragment")} size="sm">
+			<Button busy={pending} onClick={() => run("open-fragment")} size="sm">
 				<PackageOpenIcon />
 				Open fragment
 			</Button>
@@ -319,7 +319,7 @@ function PrimaryAction({
 	}
 	if (primary === "use") {
 		return (
-			<Button disabled={pending} onClick={() => run("use")} size="sm">
+			<Button busy={pending} onClick={() => run("use")} size="sm">
 				<WandIcon />
 				Use item
 			</Button>
@@ -430,7 +430,7 @@ function ActionBar({
 				<CopyCommandButton command={previewCommand(item)} />
 			) : null}
 			<Button
-				disabled={action.isPending}
+				busy={action.isPending}
 				onClick={() => action.mutate("favourite")}
 				size="icon-sm"
 				title={item.favourite ? "Unfavourite item" : "Favourite item"}
@@ -440,7 +440,7 @@ function ActionBar({
 			</Button>
 			{protectedItem || isKeepsakeItemType(item.type) ? null : (
 				<Button
-					disabled={action.isPending}
+					busy={action.isPending}
 					onClick={() => setConfirmDelete(true)}
 					size="icon-sm"
 					title="Delete item"

@@ -31,7 +31,7 @@ export function RefreshStatisticsButton() {
 	}
 	return (
 		<Button
-			disabled={mutation.isPending}
+			busy={mutation.isPending}
 			onClick={() => mutation.mutate()}
 			size="sm"
 			variant="outline"

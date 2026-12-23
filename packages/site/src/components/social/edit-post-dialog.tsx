@@ -155,11 +155,10 @@ function EditForm({
 						</Button>
 					)}
 					<Button
+						busy={busy}
 						className={SEND_LOOK}
 						disabled={
-							!(content && pictures.ready) ||
-							content.length > POST_MAX_LENGTH ||
-							busy
+							!(content && pictures.ready) || content.length > POST_MAX_LENGTH
 						}
 						onClick={() => (dirty ? save.mutate() : onSaved())}
 					>

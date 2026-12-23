@@ -67,7 +67,8 @@ export function AutoCraftButton({
 	return (
 		<>
 			<Button
-				disabled={!series.craftable || disabled || auto.mutation.isPending}
+				busy={auto.mutation.isPending}
+				disabled={!series.craftable || disabled}
 				onClick={() => auto.mutation.mutate(series.id)}
 				title={`Craft every set your cards make, up to ${CRAFT_BATCH_MAX} at once`}
 				variant="outline"

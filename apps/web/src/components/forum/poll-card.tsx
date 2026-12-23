@@ -145,8 +145,9 @@ export function PollCard({
 						))}
 					</fieldset>
 					<Button
+						busy={vote.isPending}
 						className={TAP_AREA}
-						disabled={!choice || vote.isPending}
+						disabled={!choice}
 						size="sm"
 						type="submit"
 					>

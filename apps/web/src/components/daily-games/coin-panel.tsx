@@ -151,8 +151,8 @@ export function CoinPanel({
 					<>
 						{status.kind === "claim" ? (
 							<Button
+								busy={pending}
 								className="bg-brand text-brand-foreground hover:bg-brand/85"
-								disabled={pending}
 								onClick={onClaim}
 								size="lg"
 							>

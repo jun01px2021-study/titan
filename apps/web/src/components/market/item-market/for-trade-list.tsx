@@ -131,7 +131,8 @@ export function ForTradeList({
 										</span>
 										{viewer ? (
 											<Button
-												disabled={own || pending || !listing.viewerCanFulfil}
+												busy={pending}
+												disabled={own || !listing.viewerCanFulfil}
 												onClick={() => onTrade(listing)}
 												size="sm"
 											>

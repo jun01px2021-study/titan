@@ -69,7 +69,7 @@ export function ChestOpener({
 						placeholder="Amount"
 						value={amount}
 					/>
-					<Button disabled={busy || total === 0} type="submit">
+					<Button busy={busy} disabled={total === 0} type="submit">
 						<PackageOpenIcon />
 						Unbox
 					</Button>

@@ -38,7 +38,8 @@ export function UnopenedSets({ sets }: { sets: ChemistrySetView[] }) {
 						<p className="text-muted-foreground text-xs">{setNote(s)}</p>
 					</div>
 					<Button
-						disabled={Boolean(s.blocked) || start.isPending}
+						busy={start.isPending}
+						disabled={Boolean(s.blocked)}
 						onClick={() => start.mutate(s.inventoryId)}
 						size="sm"
 					>

@@ -140,10 +140,10 @@ export function WaitingOrder({ desk }: { desk: MetalDesk }) {
 					</Button>
 				) : null}
 				<ConfirmButton
+					busy={cancel.isPending}
 					confirmLabel="Cancel order"
 					description="The order is closed and nothing is credited. If you already sent the metal, do not cancel: open a support ticket instead."
 					destructive
-					disabled={cancel.isPending}
 					onConfirm={() => cancel.mutate(order.id)}
 					size="default"
 					title="Cancel this metal order?"
@@ -224,7 +224,8 @@ function BuyGemsCard({ desk, place }: { desk: MetalDesk; place: Place }) {
 			</CardContent>
 			<CardFooter>
 				<Button
-					disabled={!amount.valid || Boolean(order) || place.isPending}
+					busy={place.isPending}
+					disabled={!amount.valid || Boolean(order)}
 					onClick={() =>
 						place.mutate(
 							{ refined: amount.n, want: "gems" },
@@ -288,8 +289,9 @@ function Packs({ desk, place }: { desk: MetalDesk; place: Place }) {
 						</div>
 					</div>
 					<Button
+						busy={place.isPending}
 						className="mt-auto"
-						disabled={Boolean(order) || place.isPending}
+						disabled={Boolean(order)}
 						onClick={() =>
 							place.mutate({ refined: pack.refined, want: pack.want })
 						}

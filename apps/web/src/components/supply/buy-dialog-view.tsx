@@ -351,12 +351,8 @@ export function BuyDialogView({
 					</Button>
 					{me ? (
 						<Button
-							disabled={
-								!affordable ||
-								buy.isPending ||
-								refusal.stopped ||
-								(gift && !recipient)
-							}
+							busy={buy.isPending}
+							disabled={!affordable || refusal.stopped || (gift && !recipient)}
 							onClick={() =>
 								pay({ offFeed: gift && offFeed, offer, recipient: to })
 							}

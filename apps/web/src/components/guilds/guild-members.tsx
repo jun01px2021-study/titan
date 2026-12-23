@@ -265,14 +265,14 @@ function PendingRows({
 						{row.kind === "request" ? (
 							<div className="flex gap-2">
 								<Button
-									disabled={busy}
+									busy={busy}
 									onClick={() => accept.mutate(row.player.userId)}
 									size="sm"
 								>
 									Accept
 								</Button>
 								<Button
-									disabled={busy}
+									busy={busy}
 									onClick={() => decline.mutate(row.player.userId)}
 									size="sm"
 									variant="outline"
@@ -282,7 +282,7 @@ function PendingRows({
 							</div>
 						) : (
 							<Button
-								disabled={busy}
+								busy={busy}
 								onClick={() => revoke.mutate(row.player.userId)}
 								size="sm"
 								variant="outline"

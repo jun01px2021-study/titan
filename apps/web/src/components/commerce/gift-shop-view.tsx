@@ -24,7 +24,6 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { Spinner } from "@hype/ui/components/spinner";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CreditCardIcon, GiftIcon } from "lucide-react";
 import { useRef, useState } from "react";
@@ -156,11 +155,11 @@ export function GiftShopView({
 								</CardHeader>
 								<CardContent>
 									<Button
-										disabled={checkout.pending}
+										busy={checkout.pending}
 										onClick={() => checkout.start("exp-pack")}
 										variant="outline"
 									>
-										{checkout.pending ? <Spinner /> : <CreditCardIcon />}
+										<CreditCardIcon />
 										Buy with card
 									</Button>
 								</CardContent>
@@ -281,7 +280,8 @@ function GiftBuyButton({
 }) {
 	return (
 		<Button
-			disabled={!affordable || busy}
+			busy={busy}
+			disabled={!affordable}
 			onClick={(e) => onBuy(e.currentTarget)}
 		>
 			{affordable ? (
@@ -486,10 +486,11 @@ function RealMoneyGiftCard() {
 					<div />
 				)}
 				<Button
-					disabled={pending || !me}
+					busy={pending}
+					disabled={!me}
 					onClick={() => start("giftcard", { recipientId: recipient?.id })}
 				>
-					{pending ? <Spinner /> : <CreditCardIcon />}
+					<CreditCardIcon />
 					{me ? "Buy gift card" : "Sign in to buy"}
 				</Button>
 			</CardContent>

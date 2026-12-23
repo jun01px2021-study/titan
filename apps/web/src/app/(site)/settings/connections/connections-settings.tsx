@@ -286,10 +286,10 @@ function LinkedAccountRow({
 						Show on profile
 					</label>
 					<ConfirmButton
+						busy={unlink.isPending}
 						confirmLabel="Disconnect"
 						description={UNLINK_NOTES[provider]}
 						destructive
-						disabled={unlink.isPending}
 						onConfirm={() => unlink.mutate()}
 						title={`Disconnect ${name}?`}
 					>
@@ -298,7 +298,7 @@ function LinkedAccountRow({
 				</>
 			) : (
 				<Button
-					disabled={link.isPending}
+					busy={link.isPending}
 					onClick={() => link.mutate()}
 					size="sm"
 					variant="outline"

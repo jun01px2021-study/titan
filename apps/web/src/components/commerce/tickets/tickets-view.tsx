@@ -145,7 +145,7 @@ function RedeemCard({ summary }: { summary: RewardTicketSummary }) {
 					onConfirm={() => redeem.mutate()}
 					title={`Redeem ${tickets(cost)} for ${days(redeemDays)} of Titan+?`}
 					trigger={
-						<Button disabled={lifetime || short > 0 || redeem.isPending} />
+						<Button busy={redeem.isPending} disabled={lifetime || short > 0} />
 					}
 				>
 					{redeem.isPending ? "Redeeming…" : `Redeem ${tickets(cost)}`}

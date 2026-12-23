@@ -59,7 +59,7 @@ function HeldActions({
 				<>
 					<Button
 						aria-label={`Approve ${plainPlayerName(comment.author.name)}'s reply`}
-						disabled={busy}
+						busy={busy}
 						onClick={() => approve.mutate()}
 						size="xs"
 						variant="ghost"
@@ -69,8 +69,8 @@ function HeldActions({
 					</Button>
 					<Button
 						aria-label={`Decline ${plainPlayerName(comment.author.name)}'s reply`}
+						busy={busy}
 						className="text-muted-foreground"
-						disabled={busy}
 						onClick={() => drop.mutate()}
 						size="xs"
 						variant="ghost"
@@ -81,8 +81,8 @@ function HeldActions({
 				</>
 			) : (
 				<Button
+					busy={busy}
 					className="text-muted-foreground"
-					disabled={busy}
 					onClick={() => drop.mutate()}
 					size="xs"
 					variant="ghost"

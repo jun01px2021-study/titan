@@ -76,7 +76,7 @@ export function UnsubscribeForm({ token }: { token: string }) {
 			) : null}
 			<div className="flex gap-2">
 				<Button
-					disabled={unsubscribe.isPending}
+					busy={unsubscribe.isPending}
 					onClick={() => unsubscribe.mutate()}
 				>
 					Unsubscribe

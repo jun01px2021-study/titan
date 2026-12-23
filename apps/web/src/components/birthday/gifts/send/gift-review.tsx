@@ -119,10 +119,15 @@ export function GiftReview({
 				</p>
 			) : null}
 			<div className="flex flex-wrap gap-2">
-				<Button disabled={send.isPending} onClick={onBack} variant="outline">
+				<Button busy={send.isPending} onClick={onBack} variant="outline">
 					Back
 				</Button>
-				<Button disabled={!input || send.isPending} onClick={submit} size="lg">
+				<Button
+					busy={send.isPending}
+					disabled={!input}
+					onClick={submit}
+					size="lg"
+				>
 					{send.isPending ? "Sending…" : "Send gift"}
 				</Button>
 			</div>

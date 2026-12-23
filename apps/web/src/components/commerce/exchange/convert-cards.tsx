@@ -158,7 +158,8 @@ export function SellCard({ gems, meta }: { gems: number; meta: CommerceMeta }) {
 			</CardContent>
 			<CardFooter>
 				<Button
-					disabled={!amount.valid || sell.isPending}
+					busy={sell.isPending}
+					disabled={!amount.valid}
 					onClick={() => sell.mutate()}
 				>
 					{gems < 1 ? "Not enough gems" : "Convert"}
@@ -248,7 +249,8 @@ export function WithdrawCard({
 			</CardContent>
 			<CardFooter className="gap-2">
 				<Button
-					disabled={!(amount.valid && data.hasTradeUrl) || withdraw.isPending}
+					busy={withdraw.isPending}
+					disabled={!(amount.valid && data.hasTradeUrl)}
 					onClick={() => setConfirming(true)}
 				>
 					{data.wallets.gems < per ? "Not enough gems" : "Withdraw"}
@@ -354,13 +356,9 @@ export function Tf2Card({
 			</CardContent>
 			<CardFooter>
 				<Button
+					busy={checkout.isPending}
 					disabled={
-						!(
-							enabled &&
-							amount.valid &&
-							data.hasTradeUrl &&
-							stock.priceCents
-						) || checkout.isPending
+						!(enabled && amount.valid && data.hasTradeUrl && stock.priceCents)
 					}
 					onClick={() => checkout.mutate()}
 				>

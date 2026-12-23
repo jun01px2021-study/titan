@@ -166,7 +166,7 @@ export function MyStall({
 							) : (
 								<Button
 									aria-label="Remove listing"
-									disabled={expander.pending}
+									busy={expander.pending}
 									onClick={() => onRemoveListing(entry.listing)}
 									size="icon-xs"
 									title="Remove listing"

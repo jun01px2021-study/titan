@@ -99,8 +99,8 @@ export function RsvpButtons({
 		return (
 			<div className="space-y-2">
 				<Button
+					busy={busy}
 					className="h-11 w-full text-base"
-					disabled={busy}
 					onClick={() => mutation.mutate("yes")}
 					variant="plus"
 				>
@@ -109,7 +109,7 @@ export function RsvpButtons({
 				<div className="grid grid-cols-2 gap-2">
 					{(["maybe", "no"] as const).map((value) => (
 						<Button
-							disabled={busy}
+							busy={busy}
 							key={value}
 							onClick={() => mutation.mutate(value)}
 							size="sm"
@@ -144,7 +144,7 @@ export function RsvpButtons({
 			<div className="flex flex-wrap gap-2">
 				{ORDER.filter((v) => v !== current).map((value) => (
 					<Button
-						disabled={busy}
+						busy={busy}
 						key={value}
 						onClick={() => mutation.mutate(value)}
 						size="sm"
@@ -154,7 +154,7 @@ export function RsvpButtons({
 					</Button>
 				))}
 				<Button
-					disabled={busy}
+					busy={busy}
 					onClick={() => mutation.mutate(null)}
 					size="sm"
 					variant="ghost"

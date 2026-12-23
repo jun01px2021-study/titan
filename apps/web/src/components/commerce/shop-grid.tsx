@@ -79,8 +79,9 @@ function TileFooter({
 				onEquip={onEquip}
 			/>
 			<Button
+				busy={addToCart.isPending}
 				className="w-full"
-				disabled={me.balances.credits < item.salePrice || addToCart.isPending}
+				disabled={me.balances.credits < item.salePrice}
 				onClick={() => addToCart.mutate(item.id)}
 				size="sm"
 				variant="secondary"

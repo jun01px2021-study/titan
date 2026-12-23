@@ -92,7 +92,7 @@ function RenameForm({
 			/>
 			<Button
 				aria-label="Save the name"
-				disabled={pending}
+				busy={pending}
 				size="icon-sm"
 				title="Save the name"
 				type="submit"
@@ -188,11 +188,11 @@ export function MyLoadoutCard({ row }: { row: LoadoutSummary }) {
 				</Button>
 				<SaveCount count={row.saveCount} />
 				<ConfirmButton
+					busy={remove.isPending}
 					className="ml-auto"
 					confirmLabel="Delete"
 					description="Its link stops opening for everyone who has it."
 					destructive
-					disabled={remove.isPending}
 					label={`Delete ${name}`}
 					onConfirm={() => remove.mutate()}
 					size="icon-sm"

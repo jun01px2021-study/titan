@@ -257,10 +257,9 @@ function GiveawayBody({ g }: { g: GiveawayDetail }) {
 									Ends in <Countdown to={g.endsAt} />
 								</p>
 								<Button
+									busy={join.isPending}
 									className="w-full"
-									disabled={
-										!me.data || g.isHost || g.entered || full || join.isPending
-									}
+									disabled={!me.data || g.isHost || g.entered || full}
 									onClick={() => join.mutate()}
 								>
 									{joinLabel}

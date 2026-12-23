@@ -109,7 +109,7 @@ export function PickContractList({
 							</div>
 							<Button
 								aria-label={`Pick ${contract.name}`}
-								disabled={busyId !== null}
+								busy={busyId !== null}
 								onClick={() => onPick(contract.contractId)}
 								size="sm"
 							>

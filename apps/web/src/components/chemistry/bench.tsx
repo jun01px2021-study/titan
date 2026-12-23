@@ -84,7 +84,7 @@ export function Bench({
 								<div className="flex flex-wrap gap-2 sm:justify-center">
 									{full ? (
 										<Button
-											disabled={complete.isPending}
+											busy={complete.isPending}
 											onClick={() => complete.mutate(run.id)}
 										>
 											Complete

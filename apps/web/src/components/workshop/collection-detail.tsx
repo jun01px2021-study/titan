@@ -121,6 +121,7 @@ function ManageActions({
 						Edit
 					</Link>
 					<ConfirmButton
+						busy={remove.isPending}
 						confirmLabel="Delete collection"
 						description={`The list is removed for everyone${
 							collection.favouriteCount > 0
@@ -128,7 +129,6 @@ function ManageActions({
 								: ""
 						}. The submissions in it stay in the workshop. This cannot be undone.`}
 						destructive
-						disabled={remove.isPending}
 						onConfirm={() => remove.mutate()}
 						title={`Delete "${collection.title}"?`}
 						variant="destructive"
@@ -140,7 +140,7 @@ function ManageActions({
 			) : null}
 			{permissions.canFeature ? (
 				<Button
-					disabled={feature.isPending}
+					busy={feature.isPending}
 					onClick={() => feature.mutate(!collection.featured)}
 					size="sm"
 					variant="outline"

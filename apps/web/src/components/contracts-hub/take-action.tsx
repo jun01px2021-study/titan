@@ -70,8 +70,8 @@ export function TakeAction({
 	return (
 		<div className="space-y-2">
 			<Button
+				busy={pending}
 				className="w-full"
-				disabled={pending}
 				onClick={() => {
 					setError(null);
 					setOpen(true);

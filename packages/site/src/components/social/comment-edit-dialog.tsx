@@ -113,7 +113,8 @@ function EditorForm({
 					Cancel
 				</Button>
 				<Button
-					disabled={!ready || save.isPending}
+					busy={save.isPending}
+					disabled={!ready}
 					onClick={() => save.mutate()}
 				>
 					{save.isPending ? "Saving…" : "Save"}

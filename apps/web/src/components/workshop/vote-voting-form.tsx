@@ -131,7 +131,8 @@ export function VotingForm({
 					</Label>
 				) : null}
 				<Button
-					disabled={cast.isPending || selected.length === 0}
+					busy={cast.isPending}
+					disabled={selected.length === 0}
 					type="submit"
 				>
 					{responded || useTicket ? "Use ticket" : "Vote"}

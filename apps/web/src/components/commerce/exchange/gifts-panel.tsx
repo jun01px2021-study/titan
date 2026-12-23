@@ -109,6 +109,7 @@ function GiftRow({ offer }: { offer: TradeOffer }) {
 				{received ? (
 					<>
 						<ConfirmButton
+							busy={action.isPending}
 							confirmLabel="Accept gift"
 							description={
 								<>
@@ -117,7 +118,6 @@ function GiftRow({ offer }: { offer: TradeOffer }) {
 									from here.
 								</>
 							}
-							disabled={action.isPending}
 							onConfirm={() => action.mutate("accept")}
 							title={`Accept the gift from ${other.user.name}?`}
 							variant="default"
@@ -125,7 +125,7 @@ function GiftRow({ offer }: { offer: TradeOffer }) {
 							Accept
 						</ConfirmButton>
 						<Button
-							disabled={action.isPending}
+							busy={action.isPending}
 							onClick={() => action.mutate("decline")}
 							size="sm"
 							variant="outline"
@@ -135,7 +135,7 @@ function GiftRow({ offer }: { offer: TradeOffer }) {
 					</>
 				) : (
 					<Button
-						disabled={action.isPending}
+						busy={action.isPending}
 						onClick={() => action.mutate("cancel")}
 						size="sm"
 						variant="outline"

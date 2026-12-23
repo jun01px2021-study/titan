@@ -116,6 +116,7 @@ export function ItemHero({
 						) : null}
 						{sellNow && onSellNow ? (
 							<ConfirmButton
+								busy={pending}
 								className="max-sm:flex-1"
 								confirmLabel="Sell now"
 								description={
@@ -127,7 +128,6 @@ export function ItemHero({
 										added to your balance right away. {feeWords}.
 									</>
 								}
-								disabled={pending}
 								onConfirm={onSellNow}
 								size="default"
 								title={`Sell your ${name} for ${formatCredits(sellNow)}?`}

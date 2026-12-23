@@ -141,10 +141,10 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 					<SteamSignInButton limited />
 				) : (
 					<ConfirmButton
+						busy={regenerate.isPending}
 						confirmLabel="Regenerate"
 						description="Your current Titan trade URL will stop working immediately. This cannot be undone."
 						destructive
-						disabled={regenerate.isPending}
 						onConfirm={() => regenerate.mutate()}
 						title="Regenerate trade URL?"
 					>

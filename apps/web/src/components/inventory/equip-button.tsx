@@ -55,7 +55,7 @@ function ButtonBody({ worn }: { worn: string | null }) {
 function SiteLookEquip({ id, ...look }: Look & { id: string }) {
 	const { pending, wear, worn } = useWearFlair(id);
 	return (
-		<Button disabled={worn || pending} onClick={wear} {...look}>
+		<Button busy={pending} disabled={worn} onClick={wear} {...look}>
 			<ButtonBody worn={worn ? "Equipped" : null} />
 		</Button>
 	);

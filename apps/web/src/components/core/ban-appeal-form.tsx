@@ -62,7 +62,7 @@ export function BanAppealForm({ token }: { token?: string }) {
 				A staff vote decides every appeal. The staff member who banned you can't
 				vote on it.
 			</p>
-			<Button disabled={appeal.isPending} size="sm" type="submit">
+			<Button busy={appeal.isPending} size="sm" type="submit">
 				{appeal.isPending ? "Sending…" : "Send appeal"}
 			</Button>
 		</form>

@@ -68,10 +68,10 @@ export function AuctionActions({
 	if (state === "seller") {
 		return auction.bidCount === 0 ? (
 			<ConfirmButton
+				busy={pending}
 				confirmLabel="Cancel auction"
 				description="The item goes back to your inventory and its shelf is free again. No fee."
 				destructive
-				disabled={pending}
 				onConfirm={onCancel}
 				size="default"
 				title={`Cancel the auction of ${name}?`}
@@ -141,8 +141,9 @@ function BidderActions({
 		<>
 			{onlyBuyout ? null : (
 				<Button
+					busy={pending}
 					className="max-sm:flex-1"
-					disabled={short > 0 || pending}
+					disabled={short > 0}
 					onClick={onBid}
 					variant={leading ? "outline" : "default"}
 				>
@@ -155,6 +156,7 @@ function BidderActions({
 			)}
 			{buyout === null ? null : (
 				<ConfirmButton
+					busy={pending}
 					className="max-sm:flex-1"
 					confirmLabel="Buy now"
 					description={
@@ -166,7 +168,7 @@ function BidderActions({
 							The auction ends and the item is yours.
 						</>
 					}
-					disabled={buyoutCost > viewer.credits || pending}
+					disabled={buyoutCost > viewer.credits}
 					onConfirm={onBuyout}
 					size="default"
 					title={`Buy ${name} now for ${formatCredits(buyout)}?`}

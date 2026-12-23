@@ -108,10 +108,11 @@ export function SessionsSettings() {
 		<SettingsCard
 			action={
 				<ConfirmButton
+					busy={revokeOthers.isPending}
 					confirmLabel="Sign out others"
 					description="Every device except this one will be signed out."
 					destructive
-					disabled={items.length <= 1 || revokeOthers.isPending}
+					disabled={items.length <= 1}
 					onConfirm={() => revokeOthers.mutate()}
 					title="Clear sessions?"
 				>
@@ -193,7 +194,7 @@ function SessionRow({
 						/>
 						<Button
 							aria-label="Save"
-							disabled={rename.isPending}
+							busy={rename.isPending}
 							size="icon-sm"
 							type="submit"
 							variant="ghost"

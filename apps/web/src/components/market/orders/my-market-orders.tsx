@@ -252,6 +252,7 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 					</dl>
 					{order.status === "open" ? (
 						<ConfirmButton
+							busy={cancel.isPending}
 							confirmLabel="Cancel order"
 							description={
 								<>
@@ -260,7 +261,6 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 								</>
 							}
 							destructive
-							disabled={cancel.isPending}
 							onConfirm={() => cancel.mutate(order.id)}
 							title="Cancel this buy order?"
 						>

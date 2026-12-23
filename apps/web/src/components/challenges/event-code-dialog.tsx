@@ -49,7 +49,7 @@ export function EventCodeDialog({
 						placeholder="CODE"
 						value={code}
 					/>
-					<Button disabled={pending} type="submit">
+					<Button busy={pending} type="submit">
 						<TicketIcon /> Redeem
 					</Button>
 				</form>

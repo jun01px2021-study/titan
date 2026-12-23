@@ -158,8 +158,9 @@ export function SaveLoadout({
 				value={visibility}
 			/>
 			<Button
+				busy={save.isPending}
 				className="flex-1 sm:flex-none"
-				disabled={!catalog || save.isPending}
+				disabled={!catalog}
 				onClick={press}
 			>
 				{save.isPending ? <Spinner /> : <SaveIcon aria-hidden />}

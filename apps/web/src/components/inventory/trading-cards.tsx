@@ -162,9 +162,8 @@ export function TradingCards({ query }: { query: string }) {
 						</CardDescription>
 						<CardAction className="flex flex-wrap justify-end gap-2">
 							<Button
-								disabled={
-									!s.craftable || craft.isPending || auto.mutation.isPending
-								}
+								busy={craft.isPending || auto.mutation.isPending}
+								disabled={!s.craftable}
 								onClick={() => craft.mutate(s.id)}
 							>
 								<HammerIcon />

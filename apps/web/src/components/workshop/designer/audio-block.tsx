@@ -170,7 +170,7 @@ export function AudioBlock({
 							title="Remove this sound?"
 							trigger={
 								<Button
-									disabled={remove.isPending}
+									busy={remove.isPending}
 									size="sm"
 									type="button"
 									variant="ghost"

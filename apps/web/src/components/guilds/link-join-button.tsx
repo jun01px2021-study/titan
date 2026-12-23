@@ -24,7 +24,8 @@ export function LinkJoinButton({ code, tag }: { code: string; tag: string }) {
 	);
 	return (
 		<Button
-			disabled={join.isPending || join.isSuccess}
+			busy={join.isPending}
+			disabled={join.isSuccess}
 			onClick={() => join.mutate()}
 			size="lg"
 		>

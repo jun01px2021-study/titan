@@ -227,14 +227,16 @@ export function ProfileSectionsEditor({
 	const footer = (
 		<>
 			<Button
-				disabled={save.isPending || isDefaultSections(order)}
+				busy={save.isPending}
+				disabled={isDefaultSections(order)}
 				onClick={() => setDraft([...PROFILE_SECTIONS])}
 				variant="ghost"
 			>
 				Reset to default
 			</Button>
 			<Button
-				disabled={save.isPending || order.every((id, i) => id === saved[i])}
+				busy={save.isPending}
+				disabled={order.every((id, i) => id === saved[i])}
 				onClick={() => save.mutate()}
 			>
 				Save

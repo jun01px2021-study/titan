@@ -97,7 +97,8 @@ export function ReportDialog({
 				/>
 				<DialogFooter>
 					<Button
-						disabled={reason === null || send.isPending}
+						busy={send.isPending}
+						disabled={reason === null}
 						onClick={() =>
 							reason &&
 							send.mutate({ reason, ...(words ? { details: words } : {}) })

@@ -54,11 +54,12 @@ function AppCard({
 				}
 				label={app ? `On since ${formatDate(app.enabledAt)}` : "Not set up"}
 			>
-				<Button disabled={busy} onClick={onStart} size="sm" variant="outline">
+				<Button busy={busy} onClick={onStart} size="sm" variant="outline">
 					{app ? "Move to a new phone" : "Set up"}
 				</Button>
 				{app ? (
 					<ConfirmButton
+						busy={busy}
 						confirmLabel="Remove"
 						description={
 							last
@@ -66,7 +67,6 @@ function AppCard({
 								: "You can no longer confirm with codes from the app. Delete titan.tf in the app too."
 						}
 						destructive
-						disabled={busy}
 						label="Remove the authenticator app"
 						onConfirm={onRemove}
 						title="Remove the authenticator app?"
@@ -105,9 +105,9 @@ function RecoveryCard({
 				}
 			>
 				<ConfirmButton
+					busy={busy}
 					confirmLabel="Make new codes"
 					description="You get 10 new codes. The old ones stop working at once."
-					disabled={busy}
 					onConfirm={onNew}
 					title="Make new recovery codes?"
 				>

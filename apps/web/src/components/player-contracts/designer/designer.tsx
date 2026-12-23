@@ -163,8 +163,9 @@ export function ContractDesigner({
 				</ul>
 			) : null}
 			<Button
+				busy={create.isPending}
 				className="w-full"
-				disabled={blocked || create.isPending || create.isSuccess}
+				disabled={blocked || create.isSuccess}
 				onClick={() => create.mutate()}
 				size="lg"
 			>

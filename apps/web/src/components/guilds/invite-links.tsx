@@ -83,7 +83,7 @@ function LinkRow({ link, tag }: { link: GuildLink; tag: string }) {
 					{copied ? "Copied" : "Copy"}
 				</Button>
 				<Button
-					disabled={cancel.isPending}
+					busy={cancel.isPending}
 					onClick={() => cancel.mutate()}
 					size="sm"
 					variant="outline"
@@ -143,7 +143,7 @@ export function InviteLinks({ tag }: { tag: string }) {
 						value={uses}
 					/>
 				</Field>
-				<Button disabled={create.isPending || atCap} type="submit">
+				<Button busy={create.isPending} disabled={atCap} type="submit">
 					Make a link
 				</Button>
 			</form>

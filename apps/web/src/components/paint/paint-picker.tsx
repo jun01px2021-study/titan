@@ -268,7 +268,8 @@ export function PaintPicker({
 						Cancel
 					</Button>
 					<Button
-						disabled={!(target && spec) || paint.isPending}
+						busy={paint.isPending}
+						disabled={!(target && spec)}
 						onClick={() => (target ? paint.mutate(target) : undefined)}
 					>
 						<PaintbrushIcon />

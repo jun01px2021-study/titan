@@ -463,7 +463,7 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 			{editId ? <ChangelogSection form={form} set={set} /> : null}
 			<div className="flex flex-col items-end gap-2 pt-4">
 				{errors.summary()}
-				<Button disabled={save.isPending} type="submit">
+				<Button busy={save.isPending} type="submit">
 					{editId ? (
 						"Save changes"
 					) : (

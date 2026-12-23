@@ -46,7 +46,8 @@ export function PartyInviteDialog({ party }: { party: LfgParty }) {
 				<RecipientPicker onChange={setPlayer} value={player} />
 				<DialogFooter>
 					<Button
-						disabled={!player || invite.isPending}
+						busy={invite.isPending}
+						disabled={!player}
 						onClick={() => {
 							if (player) {
 								invite.mutate({ name: player.name, steamId: player.steamId });

@@ -129,14 +129,19 @@ export function ProfileForm({
 			</div>
 			<div className="flex justify-end gap-2">
 				<Button
-					disabled={!dirty || save.isPending}
+					busy={save.isPending}
+					disabled={!dirty}
 					onClick={() => onDraft(null)}
 					type="button"
 					variant="ghost"
 				>
 					Reset
 				</Button>
-				<Button disabled={!dirty || bioTooLong || save.isPending} type="submit">
+				<Button
+					busy={save.isPending}
+					disabled={!dirty || bioTooLong}
+					type="submit"
+				>
 					Save profile
 				</Button>
 			</div>

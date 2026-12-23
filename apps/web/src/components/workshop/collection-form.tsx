@@ -180,7 +180,7 @@ export function CollectionForm({ initial }: { initial?: CollectionDetail }) {
 			</fieldset>
 			{form.summary()}
 			<div className="flex flex-wrap gap-2">
-				<Button disabled={save.isPending} type="submit">
+				<Button busy={save.isPending} type="submit">
 					{editing ? "Save changes" : "Create collection"}
 				</Button>
 				<Link className={cn(buttonVariants({ variant: "ghost" }))} href={back}>

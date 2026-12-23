@@ -48,13 +48,13 @@ export function SellNowOffer({
 				{feeWords}.
 			</p>
 			<div className="flex flex-wrap gap-2">
-				<Button disabled={pending} onClick={onSellNow} size="sm" type="button">
+				<Button busy={pending} onClick={onSellNow} size="sm" type="button">
 					Sell now for
 					<CreditsIcon className="size-3.5 scale-100" />
 					<Credits cents={waiting} />
 				</Button>
 				<Button
-					disabled={pending}
+					busy={pending}
 					onClick={onListAnyway}
 					size="sm"
 					type="button"

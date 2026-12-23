@@ -102,7 +102,7 @@ function NoteDialog({
 						>
 							Cancel
 						</Button>
-						<Button disabled={!ok || pending} type="submit">
+						<Button busy={pending} disabled={!ok} type="submit">
 							{confirm}
 						</Button>
 					</DialogFooter>
@@ -127,7 +127,7 @@ function CurrentVote({
 	vote: "support" | "concern";
 }) {
 	const withdrawButton = (
-		<Button disabled={pending} onClick={onWithdraw} size="sm" variant="ghost">
+		<Button busy={pending} onClick={onWithdraw} size="sm" variant="ghost">
 			<UndoIcon /> Withdraw
 		</Button>
 	);

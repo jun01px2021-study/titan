@@ -225,7 +225,8 @@ export function BuyOrderDialog({
 							</p>
 							<div className="flex flex-wrap gap-2">
 								<Button
-									disabled={pending || credits < crossing.price}
+									busy={pending}
+									disabled={credits < crossing.price}
 									onClick={() => {
 										onBuyNow(crossing);
 										onOpenChange(false);
@@ -240,7 +241,7 @@ export function BuyOrderDialog({
 									</span>
 								</Button>
 								<Button
-									disabled={pending}
+									busy={pending}
 									size="sm"
 									type="submit"
 									variant="outline"
@@ -251,7 +252,7 @@ export function BuyOrderDialog({
 						</div>
 					) : (
 						<DialogFooter>
-							<Button disabled={pending} type="submit">
+							<Button busy={pending} type="submit">
 								{pending ? "Placing…" : "Place buy order"}
 							</Button>
 						</DialogFooter>

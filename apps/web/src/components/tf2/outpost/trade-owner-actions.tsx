@@ -59,7 +59,8 @@ export function TradeOwnerActions({ listing }: { listing: Listing }) {
 		<>
 			{listing.hidden ? null : (
 				<Button
-					disabled={!ready || bump.isPending}
+					busy={bump.isPending}
+					disabled={!ready}
 					onClick={() => bump.mutate()}
 					size="sm"
 					title={ready ? undefined : "A trade can be bumped every 30 minutes"}
@@ -68,7 +69,7 @@ export function TradeOwnerActions({ listing }: { listing: Listing }) {
 				</Button>
 			)}
 			<Button
-				disabled={close.isPending}
+				busy={close.isPending}
 				onClick={() => setClosing(true)}
 				size="sm"
 				variant="secondary"

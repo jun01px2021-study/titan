@@ -17,7 +17,7 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { Separator } from "@hype/ui/components/separator";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { MinusIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -38,10 +38,10 @@ import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
+import type { CartOp } from "./cart-change";
 import { SAMPLE_CART } from "./commerce-sample";
 import { toEquipItem } from "./equip-item";
 import {
-	CART_KEY,
 	cartAttempt,
 	useAttemptKeys,
 	useCart,
@@ -50,14 +50,14 @@ import {
 import { ItemImage, QualityTag } from "./item-visuals";
 import { RecipientPicker } from "./recipient-picker";
 import { PictureOrBlock } from "./sample-art";
-import type { Cart, CartLine, PurchaseResult, Recipient } from "./types";
+import type { CartLine, PurchaseResult, Recipient } from "./types";
 import { toastError } from "./use-api-error";
+import { useChangeCart } from "./use-change-cart";
 
 /** cart.php + load_user_cart.php + increment/decrement/remove/checkout_cart.php. */
 export function CartView() {
 	const { data: me } = useMe();
 	const { data: cart, error, isPending, refetch } = useCart();
-	const queryClient = useQueryClient();
 	const invalidate = useInvalidateCommerce();
 	const [recipient, setRecipient] = useState<Recipient | null>(null);
 	const [offFeed, setOffFeed] = useState(false);
@@ -70,30 +70,7 @@ export function CartView() {
 	const moment = usePurchaseMoment();
 	const checkoutButton = useRef<HTMLElement | null>(null);
 
-	const change = useMutation({
-		mutationFn: ({
-			itemId,
-			op,
-		}: {
-			itemId: string;
-			op: "inc" | "dec" | "remove";
-		}) => {
-			if (op === "inc") {
-				return api.post<{ cart: Cart }>("/api/commerce/cart/items", { itemId });
-			}
-			if (op === "dec") {
-				return api.post<{ cart: Cart }>(
-					`/api/commerce/cart/items/${itemId}/decrement`
-				);
-			}
-			return api.delete<{ cart: Cart }>(`/api/commerce/cart/items/${itemId}`);
-		},
-		onError: (e) => toastError(e),
-		onSuccess: (res) => {
-			queryClient.setQueryData(CART_KEY, res.cart);
-			attempts.done("cart");
-		},
-	});
+	const change = useChangeCart(() => attempts.done("cart"));
 
 	// One attempt = this recipient, the feed switch *and* these cart lines:
 	// the request body names no items (`{ expectedTotal, offFeed,
@@ -228,7 +205,6 @@ export function CartView() {
 									key={line.item.id}
 									line={line}
 									onChange={(op) => change.mutate({ itemId: line.item.id, op })}
-									pending={change.isPending}
 								/>
 							))}
 						</div>
@@ -270,8 +246,9 @@ export function CartView() {
 									</span>
 								</div>
 								<Button
+									busy={checkout.isPending}
 									className="w-full"
-									disabled={checkout.isPending || credits < shown.total}
+									disabled={change.isPending || credits < shown.total}
 									onClick={(e) => {
 										checkoutButton.current = e.currentTarget;
 										checkout.mutate();
@@ -301,12 +278,10 @@ export function CartView() {
 
 function CartLineRow({
 	line,
-	pending,
 	onChange,
 }: {
 	line: CartLine;
-	pending: boolean;
-	onChange: (op: "inc" | "dec" | "remove") => void;
+	onChange: (op: CartOp) => void;
 }) {
 	return (
 		<div className="flex items-center gap-3 p-3">
@@ -329,7 +304,6 @@ function CartLineRow({
 			<div className="flex items-center gap-1">
 				<Button
 					aria-label="Remove one"
-					disabled={pending}
 					onClick={() => onChange("dec")}
 					size="icon-sm"
 					variant="outline"
@@ -341,7 +315,6 @@ function CartLineRow({
 				</span>
 				<Button
 					aria-label="Add one"
-					disabled={pending}
 					onClick={() => onChange("inc")}
 					size="icon-sm"
 					variant="outline"
@@ -361,7 +334,6 @@ function CartLineRow({
 			</div>
 			<Button
 				aria-label="Remove from cart"
-				disabled={pending}
 				onClick={() => onChange("remove")}
 				size="icon-sm"
 				variant="ghost"

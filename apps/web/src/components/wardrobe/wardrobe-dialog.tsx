@@ -52,8 +52,8 @@ function WearAction({
 	return (
 		<div className="space-y-2">
 			<Button
+				busy={pending}
 				className={className}
-				disabled={pending}
 				onClick={() => onWear(!worn)}
 				variant={worn ? "secondary" : "default"}
 			>

@@ -77,7 +77,7 @@ export function AdultGateBody({
 				</p>
 				<div className="flex flex-wrap gap-2">
 					<Button
-						disabled={pending}
+						busy={pending}
 						onClick={() => {
 							setPending(true);
 							continueWithSteam();
@@ -86,7 +86,7 @@ export function AdultGateBody({
 						{FULL_SIGN_IN_LABEL}
 					</Button>
 					<Button
-						disabled={pending}
+						busy={pending}
 						onClick={() => setNeedsSignIn(false)}
 						variant="outline"
 					>
@@ -124,11 +124,11 @@ export function AdultGateBody({
 				</p>
 			) : null}
 			<div className="flex flex-wrap gap-2">
-				<Button disabled={pending} onClick={() => answer("18plus")}>
+				<Button busy={pending} onClick={() => answer("18plus")}>
 					Confirm I'm 18 or older
 				</Button>
 				<Button
-					disabled={pending}
+					busy={pending}
 					onClick={() => answer("under18")}
 					variant="outline"
 				>

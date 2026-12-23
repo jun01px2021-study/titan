@@ -221,7 +221,7 @@ function SteamCard({ data }: { data: SettingsResponse }) {
 		<SettingsCard
 			action={
 				<Button
-					disabled={refresh.isPending}
+					busy={refresh.isPending}
 					onClick={() => refresh.mutate()}
 					size="sm"
 					variant="outline"

@@ -250,8 +250,8 @@ function ActionSlot({
 		return (
 			<Button
 				aria-label={`Reroll ${title}`}
+				busy={busy}
 				className="ct-reroll"
-				disabled={busy}
 				onClick={run}
 				size="xs"
 				variant="ghost"
@@ -266,8 +266,8 @@ function ActionSlot({
 		return (
 			<Button
 				aria-label={label}
+				busy={busy}
 				className="ct-action"
-				disabled={busy}
 				onClick={() => onAction(contract)}
 				size="xs"
 				variant={variant}

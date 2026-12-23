@@ -171,7 +171,7 @@ function PostStrip({
 			<span className="ml-auto flex items-center gap-1">
 				{post.canPin ? (
 					<Button
-						disabled={pending}
+						busy={pending}
 						onClick={() => onPin(!isPinned)}
 						size="xs"
 						variant="ghost"
@@ -181,12 +181,7 @@ function PostStrip({
 					</Button>
 				) : null}
 				{post.canRemove ? (
-					<Button
-						disabled={pending}
-						onClick={onRemove}
-						size="xs"
-						variant="ghost"
-					>
+					<Button busy={pending} onClick={onRemove} size="xs" variant="ghost">
 						<ShieldMinusIcon /> Remove
 					</Button>
 				) : null}

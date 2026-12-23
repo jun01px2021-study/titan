@@ -175,7 +175,7 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 			<div className="flex justify-end gap-2 py-3">
 				{saved.month ? (
 					<Button
-						disabled={busy}
+						busy={busy}
 						onClick={() => remove.mutate()}
 						type="button"
 						variant="ghost"
@@ -184,7 +184,8 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 					</Button>
 				) : null}
 				<Button
-					disabled={locked || busy || !complete || !changed}
+					busy={busy}
+					disabled={locked || !complete || !changed}
 					onClick={() => save.mutate()}
 					type="button"
 				>

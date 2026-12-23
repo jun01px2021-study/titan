@@ -87,7 +87,7 @@ export function NewsSettingsRows({
 								</Link>
 								<Button
 									aria-label={`Unmute ${bot.name}`}
-									disabled={pending}
+									busy={pending}
 									onClick={() => onUnmute(bot)}
 									size="sm"
 									variant="outline"

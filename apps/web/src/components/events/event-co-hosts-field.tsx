@@ -97,7 +97,8 @@ function TakeMeOff({ initial, meId }: { initial: EventForEdit; meId: string }) {
 						Stay
 					</Button>
 					<Button
-						disabled={leave.isPending || leave.isSuccess}
+						busy={leave.isPending}
+						disabled={leave.isSuccess}
 						onClick={() => leave.mutate()}
 						type="button"
 						variant="destructive"

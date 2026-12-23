@@ -112,7 +112,7 @@ export function GuildPostStrip({
 				{post.canPin ? (
 					<Button
 						aria-label={`${pinWord} in the guild`}
-						disabled={pending}
+						busy={pending}
 						onClick={togglePin}
 						size="xs"
 						variant="ghost"
@@ -124,7 +124,7 @@ export function GuildPostStrip({
 				{post.canRemove ? (
 					<Button
 						aria-label="Remove from the guild"
-						disabled={pending}
+						busy={pending}
 						onClick={() => setAsking(true)}
 						size="xs"
 						variant="ghost"

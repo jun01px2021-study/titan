@@ -123,13 +123,13 @@ export function RebirthConfirm({
 				</div>
 				<DialogFooter className="max-sm:flex-row max-sm:*:flex-1">
 					<Button
-						disabled={pending}
+						busy={pending}
 						onClick={() => onOpenChange(false)}
 						variant="outline"
 					>
 						Cancel
 					</Button>
-					<Button aria-busy={pending} disabled={pending} onClick={onConfirm}>
+					<Button busy={pending} onClick={onConfirm}>
 						{pending ? <Spinner /> : null}
 						{steps === 1 ? "Rebirth" : `Rebirth to R${plan.to}`}
 					</Button>

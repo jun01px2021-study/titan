@@ -104,8 +104,8 @@ export function QuickItemPick({
 			<fieldset aria-label="Random pick by value" className="flex gap-1">
 				{QUICK_SHARES.map(({ label, share }) => (
 					<Button
+						busy={pick.isPending}
 						className="min-w-11"
-						disabled={pick.isPending}
 						key={label}
 						onClick={() => pick.mutate(share)}
 						size="sm"

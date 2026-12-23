@@ -87,8 +87,9 @@ export function ExpPackGrid() {
 						<ItemCard
 							footer={
 								<Button
+									busy={buy.isPending}
 									className="w-full"
-									disabled={!me || gems < item.salePrice || buy.isPending}
+									disabled={!me || gems < item.salePrice}
 									onClick={(e) => {
 										buyButton.current = e.currentTarget;
 										buy.mutate(item.id);

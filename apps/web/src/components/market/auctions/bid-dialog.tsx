@@ -269,7 +269,7 @@ export function BidDialog({
 						</p>
 					)}
 					<DialogFooter>
-						<Button disabled={pending} type="submit">
+						<Button busy={pending} type="submit">
 							{submitLabel(charged, buysOut)}
 						</Button>
 					</DialogFooter>

@@ -34,11 +34,11 @@ function Answer({ onAnswered, tag }: { onAnswered: () => void; tag: string }) {
 	return (
 		// Above the row's own full-size link.
 		<div className="pointer-events-auto relative z-10 mt-2 flex w-fit gap-2">
-			<Button disabled={busy} onClick={() => accept.mutate()} size="sm">
+			<Button busy={busy} onClick={() => accept.mutate()} size="sm">
 				Accept
 			</Button>
 			<Button
-				disabled={busy}
+				busy={busy}
 				onClick={() => decline.mutate()}
 				size="sm"
 				variant="outline"

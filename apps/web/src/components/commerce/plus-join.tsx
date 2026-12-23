@@ -72,7 +72,8 @@ export function SubscribeCard({
 			<CardFooter className="gap-2">
 				{me && !minor ? (
 					<Button
-						disabled={!available || checkout.pending}
+						busy={checkout.pending}
+						disabled={!available}
 						onClick={() => checkout.start("titan-plus")}
 						variant="plus"
 					>
@@ -214,7 +215,8 @@ export function TrialCard({
 				</Button>
 				{me ? (
 					<Button
-						disabled={claimed || claim.isPending}
+						busy={claim.isPending}
+						disabled={claimed}
 						onClick={(e) => {
 							claimButton.current = e.currentTarget;
 							claim.mutate();

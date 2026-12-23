@@ -408,7 +408,8 @@ export function FeaturedStatsPicker({
 			</span>
 			<span className="flex gap-2">
 				<Button
-					disabled={busy || (data?.stats.length ?? 0) === 0}
+					busy={busy}
+					disabled={(data?.stats.length ?? 0) === 0}
 					onClick={() => save.mutate([])}
 					title="Show the default set"
 					variant="ghost"
@@ -416,7 +417,8 @@ export function FeaturedStatsPicker({
 					Use default
 				</Button>
 				<Button
-					disabled={busy || !changed || keys.length === 0}
+					busy={busy}
+					disabled={!changed || keys.length === 0}
 					onClick={() => save.mutate(keys)}
 				>
 					Save

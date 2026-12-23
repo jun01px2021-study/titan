@@ -64,6 +64,7 @@ export function FollowButton({
 		<Button
 			aria-label={state.following ? `${label}. Unfollow` : label}
 			aria-pressed={state.following}
+			busy={setFollow.isPending}
 			className={cn(
 				"min-w-24",
 				state.following &&
@@ -71,7 +72,7 @@ export function FollowButton({
 				className
 			)}
 			// Held until the first answer, so the header does not jump.
-			disabled={!link.data || setFollow.isPending}
+			disabled={!link.data}
 			onClick={() => setFollow.mutate(!state.following)}
 			size="sm"
 			title={

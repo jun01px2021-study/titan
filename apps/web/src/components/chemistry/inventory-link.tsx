@@ -51,7 +51,7 @@ function StartSet({ item, onDone }: { item: Item; onDone: () => void }) {
 				</Button>
 			) : (
 				<Button
-					disabled={start.isPending}
+					busy={start.isPending}
 					onClick={() => start.mutate(item.id)}
 					size="sm"
 				>

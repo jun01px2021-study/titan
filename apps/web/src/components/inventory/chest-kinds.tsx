@@ -69,7 +69,7 @@ function KindAmount({
 					</Button>
 				</>
 			) : null}
-			<Button disabled={busy} size="sm" type="submit" variant="secondary">
+			<Button busy={busy} size="sm" type="submit" variant="secondary">
 				<PackageOpenIcon />
 				Open
 			</Button>
