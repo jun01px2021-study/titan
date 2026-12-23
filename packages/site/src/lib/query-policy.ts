@@ -6,8 +6,8 @@
 import { LIVE_SAFETY_POLL_MS } from "@hype/contracts/live";
 import type { QueryKey } from "@tanstack/react-query";
 
-import { isLite } from "@/lib/a11y";
 import { ApiError, isUnauthorized, outcomeUncertain } from "@/lib/api-client";
+import { calmer } from "@/lib/calm-poll";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import { getLiveState } from "@/lib/live/status-store";
 import { liveCoversKey } from "@/lib/live/topics";
@@ -97,15 +97,6 @@ export function pollInterval(
 	);
 	return Math.max(backoff, retryAfterOf(state.error) ?? 0);
 }
-
-/**
- * In low performance mode (#1646) counters and lists ask a third as often.
- * Faster polls stay: they follow a game that is running right now.
- */
-const LITE_POLL_FACTOR = 3;
-const LITE_SLOWS_FROM_MS = 10_000;
-const calmer = (ms: number) =>
-	ms >= LITE_SLOWS_FROM_MS && isLite() ? ms * LITE_POLL_FACTOR : ms;
 
 /** What TanStack passes to a `refetchInterval` function (the parts read here). */
 export interface PolledQuery<TData> {

@@ -5,6 +5,7 @@ import { Button } from "@hype/ui/components/button";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { useState } from "react";
 
+import { useLiteMode } from "../lib/lite";
 import { SEASONS, type SeasonId, seasonOn } from "../lib/season";
 import { previewSeason, useSeasonalEffects } from "../lib/season-effects";
 
@@ -12,7 +13,11 @@ const OPTIONS = SEASONS.map(({ id, label }) => ({ label, value: id }));
 
 /** The switch's description: the season now, or why nothing falls. */
 export function SeasonNote() {
+	const { on } = useLiteMode();
 	const { reducedMotion } = useSeasonalEffects();
+	if (on) {
+		return "Nothing falls in low performance mode.";
+	}
 	if (reducedMotion) {
 		return "Nothing falls while your system asks for reduced motion.";
 	}

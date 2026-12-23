@@ -3,6 +3,9 @@
 @import "./site-feed.css";
 /* The website's nav rail rows, which the sidebar draws too (#1137). */
 @import "../../web/src/rail.css";
+/* Low performance mode, after the looks it calms (#1646). */
+@import "../../web/src/lite.css";
+@import "./lite.css";
 @source "./**/*.{ts,tsx}";
 /* The website's components the launcher draws (the Feed, #677). */
 @source "../../../packages/site/src/**/*.{ts,tsx}";

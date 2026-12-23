@@ -29,6 +29,7 @@ import {
 import { useSettingsSearch } from "../components/settings-search";
 import { ThemePill } from "../components/theme-choice";
 import { keepOnPc } from "../lib/account-settings";
+import { setLite, useLiteMode } from "../lib/lite";
 import { setCustomising } from "../lib/nav-layout-store";
 import {
 	type NoticeSettings,
@@ -262,6 +263,8 @@ export function SettingsPage() {
 						<ThemePill id="theme" labelledBy={rowIds("theme").label} />
 					</Row>
 					<Separator />
+					<LiteRow />
+					<Separator />
 					<Row id="close-to-tray" setting="close-to-tray">
 						<Switch
 							aria-labelledby={rowIds("close-to-tray").label}
@@ -346,6 +349,35 @@ export function SettingsPage() {
 				</section>
 			</PageBody>
 		</>
+	);
+}
+
+const LITE_OPTIONS = [
+	{ label: "Auto", value: "auto" },
+	{ label: "On", value: "on" },
+	{ label: "Off", value: "off" },
+] as const;
+
+/** Auto, On or Off, and what Auto chose for this PC. */
+function LiteRow() {
+	const { mode, on } = useLiteMode();
+	const now = on ? "On now, because this PC looks slow." : "Off now.";
+	return (
+		<Row
+			description={
+				mode === "auto" ? `${SETTINGS.lite.description} ${now}` : undefined
+			}
+			id="lite"
+			setting="lite"
+		>
+			<OptionSelect
+				className="w-32"
+				id="lite"
+				onValueChange={setLite}
+				options={LITE_OPTIONS}
+				value={mode}
+			/>
+		</Row>
 	);
 }
 

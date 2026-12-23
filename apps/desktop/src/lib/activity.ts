@@ -7,6 +7,7 @@
 // Hidden and minimised come from the page's own visibility: Rust tells
 // WebView2 when the window rests (src-tauri/src/rest.rs). Focus comes from the
 // window, TF2 running from Steam's note (game-run.ts).
+import { calmer } from "@hype/site/lib/calm-poll";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
@@ -33,15 +34,16 @@ export function activityOf({ focused, hidden, playing }: Looking): Activity {
 }
 
 /**
- * A query's `refetchInterval` for `activity`: `base` in front; `quiet` (at
- * least `base`) or `false` (no polling) while out of sight behind TF2; none
- * while hidden.
+ * A query's `refetchInterval` for `activity`: `often` in front; `quiet` (at
+ * least that) or `false` (no polling) while out of sight behind TF2; none
+ * while hidden. In low performance mode the base is longer (`calmer`).
  */
 export function pollEvery(
 	activity: Activity,
-	base: number,
+	often: number,
 	quiet: number | false
 ): number | false {
+	const base = calmer(often);
 	if (activity === "hidden") {
 		return false;
 	}

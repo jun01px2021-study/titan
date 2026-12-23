@@ -12,6 +12,7 @@ import {
 import { ErrorBoundary, reportClientError } from "./components/error-boundary";
 import { SeasonParticles } from "./components/season-particles";
 import { TitleTooltips } from "./components/title-tooltips";
+import { startLite } from "./lib/lite";
 import { startOthersFlair } from "./lib/others-flair";
 import { initTheme, useTheme } from "./lib/theme";
 import { startViewRestore } from "./lib/view-restore";
@@ -41,6 +42,7 @@ function ThemedToaster() {
 blockNativeMenu();
 initTheme();
 startOthersFlair();
+startLite();
 // Before anything renders: the website's parts are on every page (#1604).
 installLauncherPlatform();
 // The window was rebuilt from the tray (#1101): open where it was.

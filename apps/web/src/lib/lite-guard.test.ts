@@ -29,10 +29,11 @@ function readAll(dirs: string[], wanted: (file: string) => boolean) {
 	);
 }
 const code = readAll(
-	["apps/web/src", "packages/site/src"],
+	["apps/desktop/src", "apps/web/src", "packages/site/src"],
 	(file) => CODE.test(file) && !NOT_CODE.test(file)
 );
-const styles = readAll(["apps/web/src"], (file) => file.endsWith(".css"));
+const stylesOf = (app: string) =>
+	readAll([`${app}/src`], (file) => file.endsWith(".css"));
 
 const ASKS_THE_BROWSER = /prefers-reduced-motion/;
 const STARTS_3D =
@@ -67,7 +68,7 @@ const ON_PURPOSE = [
 	// The view itself; every file that shows it is checked.
 	"apps/web/src/components/tf2/merc-stage-view.tsx",
 	// Asks for the name of the graphics card.
-	"packages/site/src/components/site/lite-watch.tsx",
+	"packages/site/src/lib/watch-speed.ts",
 ];
 
 const REDUCED = /@media \(prefers-reduced-motion: reduce\)\s*\{/g;
@@ -134,13 +135,14 @@ describe("low performance mode", () => {
 		expect(gone).toEqual([]);
 	});
 
-	test("what reduced motion hides, lite.css hides", () => {
-		const lite = (styles.get("apps/web/src/lite.css") ?? "").replace(
-			SPACE,
-			" "
-		);
+	test.each([
+		["apps/web", ".confetti"],
+		["apps/desktop", ".ln-season"],
+	])("what reduced motion hides in %s, its lite.css hides", (app, one) => {
+		const styles = stylesOf(app);
+		const lite = (styles.get(`${app}/src/lite.css`) ?? "").replace(SPACE, " ");
 		const hidden = [...styles.values()].flatMap(hiddenIn);
-		expect(hidden).toContain(".confetti");
+		expect(hidden).toContain(one);
 		expect(
 			hidden.filter(
 				(selector) => !lite.includes(`:root[data-lite] ${selector}`)

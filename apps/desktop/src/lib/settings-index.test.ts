@@ -50,6 +50,12 @@ describe("settings search", () => {
 		}
 	});
 
+	test("low performance mode is found by what a player notices", () => {
+		for (const query of ["slow", "lag", "fps", "performance"]) {
+			expect(keysOf(query)).toContain("lite");
+		}
+	});
+
 	test("the Windows notifications are found, also by a kind", () => {
 		const [group, ...others] = searchSettings("notifications");
 		expect(others).toEqual([]);

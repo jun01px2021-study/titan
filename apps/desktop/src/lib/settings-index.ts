@@ -91,6 +91,13 @@ export const SETTINGS = {
 		label: "Theme",
 		words: "appearance mode colour color",
 	},
+	lite: {
+		description:
+			"For a slow PC: no moving effects, no blur, instant menus, and lists ask the server less often. Auto turns it on by itself when this PC is slow.",
+		group: "App",
+		label: "Low performance mode",
+		words: "lag fps speed animations graphics",
+	},
 	"close-to-tray": {
 		description: "Closing the window keeps Titan Launcher in the system tray.",
 		group: "App",

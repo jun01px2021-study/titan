@@ -2,13 +2,17 @@
 // bar shows (components/season-particles.tsx). Kept in this window's storage,
 // like the theme (lib/theme.ts): it is a look, not a backend setting. A
 // Preview shows one season for a few seconds whatever the date or the switch.
-// Nothing falls when the system asks for reduced motion.
+// Nothing falls when the system asks for reduced motion or in low performance
+// mode (lib/lite.ts).
+import {
+	prefersReducedMotion,
+	subscribeReducedMotion,
+} from "@hype/site/lib/a11y";
 import { useSyncExternalStore } from "react";
 
 import { type Season, type SeasonId, seasonById, seasonOn } from "./season";
 
 const STORAGE_KEY = "seasonal-effects";
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 export const PREVIEW_MS = 5000;
 
 function readEnabled(): boolean {
@@ -57,20 +61,18 @@ export function previewSeason(id: SeasonId) {
 
 function subscribe(fn: () => void) {
 	subscribers.add(fn);
-	const media = window.matchMedia(REDUCED_MOTION);
-	media.addEventListener("change", fn);
+	const stop = subscribeReducedMotion(fn);
 	return () => {
 		subscribers.delete(fn);
-		media.removeEventListener("change", fn);
+		stop();
 	};
 }
 
-const snapshot = () =>
-	`${enabled}:${preview ?? ""}:${window.matchMedia(REDUCED_MOTION).matches}`;
+const snapshot = () => `${enabled}:${preview ?? ""}:${prefersReducedMotion()}`;
 
 /**
- * The switch, the season being previewed, whether the system asks for
- * reduced motion, and the season to show now (null: nothing falls).
+ * The switch, the season being previewed, whether nothing may move (reduced
+ * motion or low performance mode), and the season to show now (null: nothing falls).
  */
 export function useSeasonalEffects() {
 	const [on, previewing, reduced] = useSyncExternalStore(

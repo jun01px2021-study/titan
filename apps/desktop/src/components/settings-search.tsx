@@ -4,6 +4,7 @@
 // scrolls to its row and lights it up. `/` jumps to the box, Escape clears it,
 // Enter opens the first result. The query is kept in the page's history entry,
 // so Back and Forward bring the results back.
+import { scrollBehavior } from "@hype/site/lib/a11y";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -87,9 +88,8 @@ function reveal(key: SettingKey) {
 			}
 			return;
 		}
-		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		row.scrollIntoView({
-			behavior: still ? "auto" : "smooth",
+			behavior: scrollBehavior(),
 			block: "center",
 		});
 		row.classList.add(...FLASH);

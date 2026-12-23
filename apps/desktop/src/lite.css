@@ -1,0 +1,20 @@
+/*
+ * Low performance mode in the launcher (lib/lite.ts, #1646): the launcher's
+ * own parts, on top of @hype/ui globals.css (instant animations, solid
+ * colours for glass, no large shadows) and the website's lite.css.
+ */
+:root[data-lite] .ln-season,
+:root[data-lite] .ln-page-veil::before,
+:root[data-lite] .ln-page-veil::after {
+	display: none;
+}
+:root[data-lite] .ln-live-accent::before,
+:root[data-lite] .ctx-menu[data-placed] {
+	animation: none !important;
+}
+/* A bar without a known length stands full and pale instead of running. */
+:root[data-lite] .dl-bar [data-slot="progress-indicator"][data-indeterminate] {
+	width: 100%;
+	opacity: 0.5;
+	animation: none !important;
+}
