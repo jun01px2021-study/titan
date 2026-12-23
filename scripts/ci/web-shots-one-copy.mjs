@@ -9,7 +9,9 @@
 // - /market/mine: '#my-listings [data-item-hover]',
 // - any page: the bell ('click:[data-rail-bell]', on a phone
 //   'click:button[aria-label^="Notifications"]'),
-// - /collection/me: press the title, "Select item to slot" lists its copies.
+// - /collection/me: press the title, "Select item to slot" lists its copies,
+// - /loadout: the title is worn; press it for the same three copies. The
+//   minigun is the Heavy's primary (?class=heavy).
 // A trade: on /inventory/me open the present, "Send in a trade", type
 // TRADE_URL, "Continue"; the title is on the table then.
 
@@ -210,6 +212,43 @@ const SLOT_COPIES = [
 	row("one-copy-old", { ...TITLE, ...PLAIN, level: null, serial: 900_004 }),
 ];
 
+/** The Loadout: the title and the gun are worn in every preset. */
+const PRESETS = Array.from({ length: 8 }, (_, preset) => preset);
+const TITLE_SLOT = {
+	category: TITLE.type,
+	favourite: false,
+	group: "Name",
+	item: SLOT_COPIES[0],
+	label: "Title",
+	poolSize: null,
+	random: false,
+	rolled: null,
+	slot: 77,
+};
+const loadout = () => ({
+	activePreset: 0,
+	presets: PRESETS.map((preset) => ({ preset, slots: [TITLE_SLOT] })),
+});
+const weapons = () => ({
+	copies: [
+		{
+			...GUN,
+			attrs: [],
+			classType: 6,
+			defindex: 15,
+			icon: GUN.image,
+			inventoryId: "one-copy-gun",
+			slot: 0,
+			source: "giant",
+			tier: "mythic",
+		},
+	],
+	presets: PRESETS.map((preset) => ({
+		picks: [{ classType: 6, inventoryId: "one-copy-gun", slot: 0 }],
+		preset,
+	})),
+});
+
 /** The collection book with that title in it, not slotted yet. */
 const book = (_live, query) => ({
 	count: 0,
@@ -262,6 +301,9 @@ export const oneCopy = (viewer, inventory, chestOpen) => () => {
 				items: SLOT_COPIES,
 			}),
 			"/api/inventory/collection/me": book,
+			"/api/inventory/loadout": loadout,
+			"/api/inventory/loadout/options": () => ({ items: SLOT_COPIES }),
+			"/api/inventory/loadout/weapons": weapons,
 			"/api/items/history/900001/details": () => ({
 				details: details(TITLE, {
 					paint: "Titan Teal",
