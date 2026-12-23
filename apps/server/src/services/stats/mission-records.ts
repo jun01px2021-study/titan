@@ -30,10 +30,14 @@ const RECORDS_CACHE_MS = 60_000;
 const CATALOGUE_CACHE_MS = 5 * 60_000;
 const OLDER_CACHE_MS = 10 * 60_000;
 
-/** A ranked row with a real time: not unknown (-1), not cut to the limit. */
+/**
+ * A ranked row with a real time: not unknown (-1), not cut to the limit. The
+ * game is an expression, which no index serves: the plan could else read the
+ * index of the games, with the unranked rows, and not the mission's own.
+ */
 export const RANKED = {
+	$expr: { $eq: [{ $type: "$sessionId" }, "objectId"] },
 	extendedUpgrades: { $ne: true },
-	sessionId: { $type: "objectId" },
 	time: { $gt: 0, $lt: MAX_SECONDS },
 	unranked: "",
 	x1000: { $type: "bool" },
@@ -41,8 +45,8 @@ export const RANKED = {
 
 /** A row with a real time from before the rules. It has no rank. */
 export const OLDER = {
+	$expr: RANKED.$expr,
 	extendedUpgrades: RANKED.extendedUpgrades,
-	sessionId: RANKED.sessionId,
 	time: RANKED.time,
 	unranked: { $exists: false },
 } as const;
