@@ -11,21 +11,23 @@ import { FrontTile } from "./front-tile";
 import { HeroTile } from "./hero-tile";
 
 /**
- * A sideways row on phones; from tablets up its tiles join the grid. `relative`
+ * A sideways row on phones and wherever the shelf is narrow, such as a tablet
+ * with the sidebar open (#1632); once four columns fit its tiles join the
+ * grid. The shelf's section is the container that is measured. `relative`
  * keeps the hidden price words inside the row: without it they widen the page.
  */
 export const SWIPE_ROW =
-	"page-bleed relative flex snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] gap-2.5 overflow-x-auto pb-2 md:contents";
+	"page-bleed relative flex snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] gap-2.5 overflow-x-auto pb-2 @2xl:contents";
 
 const TABLET: Record<TileSize, string> = {
-	L: "md:col-span-2 md:row-span-2",
-	S: "md:col-span-1",
-	W: "md:col-span-2",
+	L: "@2xl:col-span-2 @2xl:row-span-2",
+	S: "@2xl:col-span-1",
+	W: "@2xl:col-span-2",
 };
 const DESKTOP: Record<TileSize, string> = {
-	L: "lg:col-span-2 lg:row-span-2",
-	S: "lg:col-span-1",
-	W: "lg:col-span-2",
+	L: "@4xl:col-span-2 @4xl:row-span-2",
+	S: "@4xl:col-span-1",
+	W: "@4xl:col-span-2",
 };
 
 /** Today's deals with one countdown, on the server's clock. */
@@ -47,7 +49,7 @@ export function DealsShelf({
 	const rest = hero ? items.slice(1) : items;
 	const offset = hero ? 1 : 0;
 	return (
-		<section aria-labelledby="shop-deals" className="space-y-3">
+		<section aria-labelledby="shop-deals" className="@container space-y-3">
 			<div className="flex flex-col gap-1 md:flex-row md:items-end md:justify-between">
 				<SectionTitle id="shop-deals" title="Today's deals" />
 				<p className="text-muted-foreground text-sm">
@@ -63,7 +65,7 @@ export function DealsShelf({
 					/>
 				</p>
 			</div>
-			<div className="space-y-2.5 md:grid md:auto-rows-[minmax(228px,auto)] md:grid-cols-4 md:gap-3 md:space-y-0 lg:grid-cols-5">
+			<div className="@2xl:grid @2xl:auto-rows-[minmax(228px,auto)] @2xl:grid-cols-4 @4xl:grid-cols-5 @2xl:gap-3 space-y-2.5 @2xl:space-y-0">
 				{hero ? (
 					<HeroTile
 						className={cn(TABLET.L, DESKTOP.L)}
@@ -79,12 +81,10 @@ export function DealsShelf({
 						return (
 							<FrontTile
 								className={cn(
-									"w-39 shrink-0 snap-start md:w-auto",
+									"@2xl:w-auto w-39 shrink-0 snap-start",
 									TABLET[tablet],
 									DESKTOP[desktop],
-									drawnLast("tablet", count, at) &&
-										"md:order-last lg:order-none",
-									drawnLast("desktop", count, at) && "lg:order-last"
+									drawnLast(count, at) && "@4xl:order-last"
 								)}
 								item={item}
 								key={item.id}

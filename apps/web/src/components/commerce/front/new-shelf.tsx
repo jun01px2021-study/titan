@@ -11,12 +11,12 @@ import { newFirst } from "@/hooks/use-news";
 import { SWIPE_ROW } from "./deals-shelf";
 import { FrontTile } from "./front-tile";
 
-/** How many fit one row: four on tablets, six on desktop, all on phones. */
+/** How many fit one row: four, then six on a wide shelf, all where they swipe. */
 function shownAt(index: number) {
 	if (index < 4) {
 		return "";
 	}
-	return index < 6 ? "md:hidden lg:flex" : "md:hidden";
+	return index < 6 ? "@2xl:hidden @4xl:flex" : "@2xl:hidden";
 }
 
 /** The newest items. */
@@ -31,7 +31,7 @@ export function NewShelf({
 	onInspect: (itemId: string) => void;
 }) {
 	return (
-		<section aria-labelledby="shop-new" className="space-y-3">
+		<section aria-labelledby="shop-new" className="@container space-y-3">
 			<div className="flex items-end justify-between gap-3">
 				<SectionTitle id="shop-new" title="New" />
 				<Link
@@ -42,12 +42,12 @@ export function NewShelf({
 					<ArrowRightIcon aria-hidden className="size-3.5" />
 				</Link>
 			</div>
-			<div className="md:grid md:grid-cols-4 md:gap-3 lg:grid-cols-6">
+			<div className="@2xl:grid @2xl:grid-cols-4 @4xl:grid-cols-6 @2xl:gap-3">
 				<div className={SWIPE_ROW}>
 					{newFirst(items, (item) => newIds.has(item.id)).map((item, index) => (
 						<FrontTile
 							className={cn(
-								"w-39 shrink-0 snap-start md:w-auto",
+								"@2xl:w-auto w-39 shrink-0 snap-start",
 								shownAt(index)
 							)}
 							creator={item.creator}

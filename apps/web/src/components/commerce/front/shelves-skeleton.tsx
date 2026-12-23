@@ -30,7 +30,7 @@ function SmallTile({ className }: { className?: string }) {
 	return (
 		<div
 			className={cn(
-				"w-39 shrink-0 overflow-hidden rounded-xl bg-card md:w-auto",
+				"w-39 shrink-0 overflow-hidden @2xl:w-auto rounded-xl bg-card",
 				className
 			)}
 		>
@@ -51,33 +51,38 @@ export function ShelvesSkeleton() {
 			aria-hidden
 			className="space-y-8 motion-safe:animate-pulse md:space-y-9"
 		>
-			<div className="space-y-3">
+			<div className="@container space-y-3">
 				<Title />
-				<div className="space-y-2.5 md:grid md:auto-rows-[minmax(228px,auto)] md:grid-cols-4 md:gap-3 md:space-y-0 lg:grid-cols-5">
-					<div className="flex min-h-[372px] flex-col overflow-hidden rounded-xl bg-card md:col-span-2 md:row-span-2">
+				<div className="@2xl:grid @2xl:auto-rows-[minmax(228px,auto)] @2xl:grid-cols-4 @4xl:grid-cols-5 @2xl:gap-3 space-y-2.5 @2xl:space-y-0">
+					<div className="@2xl:col-span-2 @2xl:row-span-2 flex min-h-[372px] flex-col overflow-hidden rounded-xl bg-card">
 						<div className="flex-1 bg-tint" />
 						<Lines large />
 					</div>
 					<div className={SWIPE_ROW}>
-						<div className="w-39 shrink-0 overflow-hidden rounded-xl bg-card md:order-last md:col-span-2 md:flex md:w-auto lg:order-none">
-							<div className="h-36 bg-tint md:h-auto md:w-[45%]" />
-							<div className="md:flex-1">
+						<div className="@2xl:col-span-2 @2xl:flex @2xl:w-auto w-39 shrink-0 overflow-hidden rounded-xl bg-card">
+							<div className="@2xl:h-auto h-36 @2xl:w-[45%] bg-tint" />
+							<div className="@2xl:flex-1">
 								<Lines large />
 							</div>
 						</div>
-						{SMALL.map((key) => (
-							<SmallTile key={key} />
+						{SMALL.map((key, index) => (
+							<SmallTile
+								className={
+									index < 2 ? "@2xl:col-span-2 @4xl:col-span-1" : undefined
+								}
+								key={key}
+							/>
 						))}
 					</div>
 				</div>
 			</div>
-			<div className="space-y-3">
+			<div className="@container space-y-3">
 				<Title />
-				<div className="md:grid md:grid-cols-4 md:gap-3 lg:grid-cols-6">
+				<div className="@2xl:grid @2xl:grid-cols-4 @4xl:grid-cols-6 @2xl:gap-3">
 					<div className={SWIPE_ROW}>
 						{NEW.map((key, index) => (
 							<SmallTile
-								className={index < 4 ? undefined : "md:hidden lg:block"}
+								className={index < 4 ? undefined : "@2xl:hidden @4xl:block"}
 								key={key}
 							/>
 						))}

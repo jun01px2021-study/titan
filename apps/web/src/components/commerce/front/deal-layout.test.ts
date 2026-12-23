@@ -65,13 +65,20 @@ describe("tile sizes", () => {
 	});
 	test("five deals: the two biggest discounts are wide, the second closes", () => {
 		expect(row("desktop", 5)).toBe("LWWSS");
-		expect(drawnLast("desktop", 5, 2)).toBe(true);
-		expect(drawnLast("desktop", 5, 1)).toBe(false);
+		expect(drawnLast(5, 2)).toBe(true);
+		expect(drawnLast(5, 1)).toBe(false);
 		expect(row("tablet", 5)).toBe("LSSSS");
 	});
-	test("six deals on a tablet: the biggest discount is the wide last row", () => {
-		expect(row("tablet", 6)).toBe("LWSSSS");
-		expect(drawnLast("tablet", 6, 1)).toBe(true);
-		expect(drawnLast("desktop", 6, 1)).toBe(false);
+	test("four to six deals leave no hole in a tablet's four columns", () => {
+		const cells = { L: 4, S: 1, W: 2 };
+		for (const count of [4, 5, 6]) {
+			const total = Array.from(
+				{ length: count },
+				(_, i) => cells[tileSize("tablet", count, i)]
+			).reduce((sum, n) => sum + n, 0);
+			expect(total % 4).toBe(0);
+		}
+		expect(row("tablet", 6)).toBe("LWWWSS");
+		expect(drawnLast(6, 1)).toBe(false);
 	});
 });

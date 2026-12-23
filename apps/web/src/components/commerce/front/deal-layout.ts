@@ -28,18 +28,15 @@ export function orderDeals(items: readonly Deal[]): Deal[] {
 
 /**
  * The sizes of up to six deals, biggest discount first after the large one:
- * five columns on desktop, four on tablets. The wide tiles go to the biggest
+ * five columns on a wide shelf ("desktop"), four on a narrower one ("tablet"). The wide tiles go to the biggest
  * discounts.
  */
 const LAYOUTS: Record<"desktop" | "tablet", readonly string[]> = {
 	desktop: ["", "W", "WW", "WWS", "WSSS", "LWWSS", "LWSSSS"],
-	tablet: ["", "W", "WW", "WSS", "SSSS", "LSSSS", "LWSSSS"],
+	tablet: ["", "W", "WW", "WSS", "SSSS", "LSSSS", "LWWWSS"],
 };
-/** The wide tile that is drawn after the small ones, by number of deals. */
-const WIDE_LAST: Record<keyof typeof LAYOUTS, Record<number, number>> = {
-	desktop: { 5: 2 },
-	tablet: { 6: 1 },
-};
+/** Five deals on desktop: the second wide tile is drawn after the small ones. */
+const WIDE_LAST = { count: 5, index: 2 };
 
 /** The size of tile `index` of `count`; past six deals they are small. */
 export function tileSize(
@@ -51,9 +48,6 @@ export function tileSize(
 	return (layout[index] ?? "S") as TileSize;
 }
 
-/** Whether tile `index` of `count` closes the shelf instead of keeping its place. */
-export const drawnLast = (
-	screen: keyof typeof LAYOUTS,
-	count: number,
-	index: number
-): boolean => WIDE_LAST[screen][count] === index;
+/** Whether tile `index` of `count` closes the desktop shelf instead of keeping its place. */
+export const drawnLast = (count: number, index: number): boolean =>
+	count === WIDE_LAST.count && index === WIDE_LAST.index;

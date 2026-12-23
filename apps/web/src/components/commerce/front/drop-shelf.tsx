@@ -86,7 +86,7 @@ function DropTile({
 			)}
 		>
 			<div
-				className="shop-art relative flex min-h-44 @md:w-48 w-29 shrink-0 items-center justify-center overflow-hidden p-3 md:w-33"
+				className="shop-art relative flex min-h-44 @md:w-48 @xs:w-33 w-29 shrink-0 items-center justify-center overflow-hidden p-3"
 				{...itemFrame(main?.quality)}
 			>
 				<ItemImg
@@ -153,7 +153,7 @@ export function DropShelf({
 	onOrder: (offer: SupplyOffer) => void;
 }) {
 	return (
-		<section aria-labelledby="shop-drop" className="space-y-3">
+		<section aria-labelledby="shop-drop" className="@container space-y-3">
 			<div className="flex items-end justify-between gap-3">
 				<SectionTitle id="shop-drop" title="Daily drop" />
 				<Link
@@ -164,12 +164,12 @@ export function DropShelf({
 					<ArrowRightIcon aria-hidden className="size-3.5" />
 				</Link>
 			</div>
-			<div className="md:grid md:grid-cols-2 md:gap-3">
+			<div className="@2xl:grid @2xl:grid-cols-2 @2xl:gap-3">
 				<div className={SWIPE_ROW}>
 					{offers.map((offer) => (
 						<DropTile
 							className={cn(
-								"shrink-0 snap-start md:w-auto",
+								"@2xl:w-auto shrink-0 snap-start",
 								offers.length === 1 ? "w-full" : "w-75"
 							)}
 							key={offer.id}
