@@ -12,6 +12,7 @@ import { CARD_ITEM, chestItem, contractItem } from "./web-shots-item-card.mjs";
 import { notifications } from "./web-shots-notifications.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
+import { styles } from "./web-shots-styles.mjs";
 import { wornAvatar } from "./web-shots-worn-avatar.mjs";
 
 const TF2_ICONS = "/assets/tf/icons/backpack";
@@ -398,11 +399,11 @@ const countBy = (items, key) => {
 };
 
 /** Your own items (/inventory/me): the search works, each opens with every action. */
-const inventory = () => ({
+const inventory = (owned = OWNED) => ({
 	reads: {
 		"/api/inventory/users/me/items": (_live, query) => {
 			const search = (query.get("search") ?? "").toLowerCase();
-			const found = OWNED.filter(({ name }) =>
+			const found = owned.filter(({ name }) =>
 				name.toLowerCase().includes(search)
 			);
 			const category = query.get("category") ?? "Any";
@@ -422,12 +423,12 @@ const inventory = () => ({
 				owner: OWNER,
 				page: 1,
 				pages: 1,
-				summary: { held: 0, total: OWNED.length },
+				summary: { held: 0, total: owned.length },
 				total: items.length,
 			};
 		},
 		...Object.fromEntries(
-			OWNED.map((item) => [
+			owned.map((item) => [
 				`/api/inventory/items/${item.id}`,
 				() => ({
 					actions: {
@@ -456,7 +457,7 @@ export const FIXTURES = {
 	"chest-open": chestOpen,
 	"contract-item": contractItem,
 	equip: equip(TEST_VIEWER),
-	inventory,
+	inventory: () => inventory(),
 	"market-buy": marketBuy,
 	notifications: notifications(TEST_VIEWER),
 	"post-edit": postEdit(TEST_VIEWER),
@@ -466,6 +467,7 @@ export const FIXTURES = {
 	"santa-opened": santa(["unusual", "strange", "card"], true),
 	"santa-tag": santa(["tag"], true),
 	"shop-buy": shopBuy,
+	styles: styles(TEST_VIEWER, inventory),
 	wallet: wallet(TEST_VIEWER),
 	"worn-avatar": wornAvatar(TEST_VIEWER),
 };
