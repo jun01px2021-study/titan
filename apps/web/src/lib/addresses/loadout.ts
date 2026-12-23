@@ -1,6 +1,7 @@
+import { INVENTORY_PAGES } from "@/config/inventory-pages";
 import { LOADOUT_PAGES } from "@/config/loadout-pages";
 
-import type { AddressRule } from "./rule";
+import { type AddressRule, pageByKey } from "./rule";
 
 const HOME = LOADOUT_PAGES.titan.path;
 
@@ -18,11 +19,17 @@ function partOf(query: URLSearchParams): string {
 		.path;
 }
 
-/** Old addresses (#1637) of the Loadout and its TF2 builder. */
+/** Old addresses (#1637) of the Loadout, its TF2 builder and the inventory. */
 export const LOADOUT_ADDRESSES: readonly AddressRule[] = [
 	{
 		from: HOME,
 		keys: ["tab", "view"],
 		to: (query) => (query.has("tab") ? partOf(query) : null),
 	},
+	pageByKey(INVENTORY_PAGES.inspect.path, "mode", {
+		delete: INVENTORY_PAGES.delete.path,
+		favourite: INVENTORY_PAGES.favourite.path,
+		group: INVENTORY_PAGES.group.path,
+		sell: INVENTORY_PAGES.sell.path,
+	}),
 ];

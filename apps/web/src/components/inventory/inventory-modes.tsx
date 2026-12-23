@@ -18,41 +18,39 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { creditsToastIcon } from "@/components/core/credits-toast";
+import { INVENTORY_PAGES } from "@/config/inventory-pages";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { ANY, withCategory } from "./category-url";
 import { toastError, useInvalidateInventory } from "./hooks";
 import type { InventoryMode, InventoryRow } from "./types";
 
 const MODES: {
 	mode: InventoryMode;
-	label: string;
 	hint: string;
 	icon: typeof HeartIcon;
 }[] = [
 	{
 		hint: "Quicksell mode: click on an item to instantly sell it back to the shop",
 		icon: ShoppingCartIcon,
-		label: "Quicksell",
 		mode: "sell",
 	},
 	{
 		hint: "Quick delete mode: click on an item to instantly and permanently delete it. Badges, medals and bounty heads can't be deleted",
 		icon: Trash2Icon,
-		label: "Quick delete",
 		mode: "delete",
 	},
 	{
 		hint: "Quick favourite mode: click on an item to instantly (un)favourite it",
 		icon: HeartIcon,
-		label: "Quick favourite",
 		mode: "favourite",
 	},
 	{
 		hint: "Speed favourite mode: similar items are grouped together; click to (un)favourite every copy",
 		icon: ZapIcon,
-		label: "Speed favourite",
 		mode: "group",
 	},
 ];
@@ -96,23 +94,32 @@ export function useQuickAction(mode: InventoryMode) {
 	});
 }
 
+/** Where a mode is, with the search and filters in use now; the category starts over. */
+function useModeHref() {
+	const query = withCategory(useSearchParams().toString(), ANY);
+	return (mode: InventoryMode) =>
+		`${INVENTORY_PAGES[mode].path}${query}` as Route;
+}
+
 /** Says which quick mode is on, with the way out. */
 export function ModeAlert({ mode }: { mode: InventoryMode }) {
+	const hrefOf = useModeHref();
 	const activeMode = MODES.find((m) => m.mode === mode);
+	const { title } = INVENTORY_PAGES[mode];
 	return activeMode ? (
 		<Alert className="mb-4">
 			<activeMode.icon />
-			<AlertTitle>{activeMode.label}</AlertTitle>
+			<AlertTitle>{title}</AlertTitle>
 			<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
 				{activeMode.hint}
 				<Button
 					nativeButton={false}
-					render={<Link href="/inventory" />}
+					render={<Link href={hrefOf("inspect")} />}
 					size="sm"
 					variant="outline"
 				>
 					<XIcon />
-					Exit {activeMode.label.toLowerCase()}
+					Exit {title.toLowerCase()}
 				</Button>
 			</AlertDescription>
 		</Alert>
@@ -121,6 +128,7 @@ export function ModeAlert({ mode }: { mode: InventoryMode }) {
 
 /** The buttons that switch a quick mode on and off. */
 export function ModeToggles({ mode }: { mode: InventoryMode }) {
+	const hrefOf = useModeHref();
 	return (
 		<div className="flex items-center gap-1">
 			{MODES.map((m) => (
@@ -128,16 +136,10 @@ export function ModeToggles({ mode }: { mode: InventoryMode }) {
 					<TooltipTrigger
 						render={
 							<Button
-								aria-label={m.label}
+								aria-label={INVENTORY_PAGES[m.mode].title}
 								nativeButton={false}
 								render={
-									<Link
-										href={
-											(mode === m.mode
-												? "/inventory"
-												: `/inventory?mode=${m.mode}`) as Route
-										}
-									/>
+									<Link href={hrefOf(mode === m.mode ? "inspect" : m.mode)} />
 								}
 								size="icon-sm"
 								variant={mode === m.mode ? "default" : "outline"}

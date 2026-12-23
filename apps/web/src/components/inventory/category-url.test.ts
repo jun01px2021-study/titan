@@ -66,10 +66,10 @@ describe("the inventory's category in the address", () => {
 
 	test("setting a category keeps the rest of the address", () => {
 		expect(withCategory("", "Chest")).toBe("?category=Chest");
-		expect(withCategory("mode=sell", "Name Tag")).toBe(
-			"?mode=sell&category=Name+Tag"
+		expect(withCategory("card=7", "Name Tag")).toBe(
+			"?card=7&category=Name+Tag"
 		);
-		expect(withCategory("category=Chest&mode=sell", "Any")).toBe("?mode=sell");
+		expect(withCategory("category=Chest&card=7", "Any")).toBe("?card=7");
 		expect(withCategory("category=Chest", "Any")).toBe("");
 	});
 });
@@ -103,10 +103,10 @@ describe("the inventory's search and filters in the address", () => {
 		expect(withFilters("", { ...DEFAULTS, search: "  " })).toBe("");
 	});
 
-	test("the category and the mode stay", () => {
+	test("the category and the rest stay", () => {
 		expect(
-			withFilters("category=Trail&mode=sell", { ...DEFAULTS, search: "hat" })
-		).toBe("?category=Trail&mode=sell&q=hat");
+			withFilters("category=Trail&card=7", { ...DEFAULTS, search: "hat" })
+		).toBe("?category=Trail&card=7&q=hat");
 		expect(withCategory("q=hat&sort=3", "Trail")).toBe(
 			"?q=hat&sort=3&category=Trail"
 		);
