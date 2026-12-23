@@ -97,61 +97,60 @@ void Hud_ShowStartPanel()
 	delete panel;
 }
 
-/** Side-panel block for one client (legacy titan/panel.sp, missionStats). */
-static void Hud_PanelText(int client, char[] text, int maxlen)
+/** Progress of both teams ("RED 120 / BLU 95"), or of the only team against its goal ("RED 120/500"). */
+static void Hud_Progress(int red, int blue, const char[] goal, char[] out, int maxlen)
 {
-	int left = MISSION_TIME - RoundToFloor(GetEngineTime() - g_flStartEngine);
-	char clock[16];
-	char reward[48];
-	SideQuest_FormatClock(left, clock, sizeof(clock));
-	Contract_RewardText(CONTRACT_GOAL, reward, sizeof(reward));
-	Format(text, maxlen, TEAM_CONTRACTS_HEADER ... "%s left\nReward: %s\n \n", clock, reward);
-	int team = GetClientTeam(client);
-	int singleTeam = QL_SingleTeam();
 	char a[16];
 	char b[16];
-	char goal[16];
-	char players[24];
-	Scale_PlayersLabel(g_iGoalHumans, players, sizeof(players));
-	if (g_bScoring)
+	int singleTeam = QL_SingleTeam();
+	QL_Number(red, a, sizeof(a));
+	QL_Number(blue, b, sizeof(b));
+	if (singleTeam == -1)
 	{
-		QL_Number(g_iPlayingTo, goal, sizeof(goal));
-		if (singleTeam == -1)
-		{
-			bool red = team == view_as<int>(TFTeam_Red);
-			QL_Number(red ? g_iRedScore : g_iBlueScore, a, sizeof(a));
-			QL_Number(red ? g_iBlueScore : g_iRedScore, b, sizeof(b));
-			Format(text, maxlen, "%sPlaying to %s (%s)\n%s / %s\n \n", text, goal, players, a, b);
-		}
-		else
-		{
-			QL_Number(singleTeam == view_as<int>(TFTeam_Blue) ? g_iBlueScore : g_iRedScore, a, sizeof(a));
-			Format(text, maxlen, "%sTeam Score\n%s/%s (%s)\n \n", text, a, goal, players);
-		}
-		for (int i = 0; i < g_iObjectiveCount; i++)
-		{
-			Format(text, maxlen, "%s%s +%d\n", text, g_Objective[i].name, g_Objective[i].score);
-		}
+		FormatEx(out, maxlen, "RED %s / BLU %s", a, b);
+	}
+	else if (singleTeam == view_as<int>(TFTeam_Blue))
+	{
+		FormatEx(out, maxlen, "BLU %s/%s", b, goal);
 	}
 	else
 	{
-		QL_Number(g_Objective[0].points, goal, sizeof(goal));
-		if (singleTeam == -1)
-		{
-			bool red = team == view_as<int>(TFTeam_Red);
-			QL_Number(red ? g_Objective[0].redPoints : g_Objective[0].bluePoints, a, sizeof(a));
-			QL_Number(red ? g_Objective[0].bluePoints : g_Objective[0].redPoints, b, sizeof(b));
-			Format(text, maxlen, "%s%s\nGoal %s (%s)\n%s / %s\n", text, g_Objective[0].name, goal, players, a, b);
-		}
-		else
-		{
-			QL_Number(singleTeam == view_as<int>(TFTeam_Blue) ? g_Objective[0].bluePoints : g_Objective[0].redPoints, a, sizeof(a));
-			Format(text, maxlen, "%s%s\nGoal %s (%s)\n%s/%s\n", text, g_Objective[0].name, goal, players, a, goal);
-		}
+		FormatEx(out, maxlen, "RED %s/%s", a, goal);
 	}
-	// Blank spacer line like every other side-panel block, so the contract
-	// and quest blocks drawn after it don't run into the progress line (#889).
-	StrCat(text, maxlen, " \n");
+}
+
+/** The goal contract's side-panel block, the same for every player (panel.sp). */
+static void Hud_PanelText(char[] text, int maxlen)
+{
+	char clock[16];
+	char when[24];
+	char number[16];
+	char players[24];
+	char objective[256];
+	char goal[64];
+	char progress[48];
+	SideQuest_FormatClock(MISSION_TIME - RoundToFloor(GetEngineTime() - g_flStartEngine), clock, sizeof(clock));
+	FormatEx(when, sizeof(when), "%s left", clock);
+	Scale_PlayersLabel(g_iGoalHumans, players, sizeof(players));
+	if (g_bScoring)
+	{
+		objective[0] = '\0';
+		for (int i = 0; i < g_iObjectiveCount; i++)
+		{
+			Format(objective, sizeof(objective), "%s%s%s +%d", objective, i > 0 ? "\n" : "", g_Objective[i].name, g_Objective[i].score);
+		}
+		QL_Number(g_iPlayingTo, number, sizeof(number));
+		FormatEx(goal, sizeof(goal), "Playing to %s (%s)", number, players);
+		Hud_Progress(g_iRedScore, g_iBlueScore, number, progress, sizeof(progress));
+	}
+	else
+	{
+		strcopy(objective, sizeof(objective), g_Objective[0].name);
+		QL_Number(g_Objective[0].points, number, sizeof(number));
+		FormatEx(goal, sizeof(goal), "Goal %s (%s)", number, players);
+		Hud_Progress(g_Objective[0].redPoints, g_Objective[0].bluePoints, number, progress, sizeof(progress));
+	}
+	TeamPanel_Build(text, maxlen, when, CONTRACT_GOAL, objective, goal, progress);
 }
 
 /** Refresh every side panel (1 s tick while a mission runs). */
@@ -162,6 +161,10 @@ void Hud_Tick()
 		return;
 	}
 	char text[512];
+	if (Mission_IsActive())
+	{
+		Hud_PanelText(text, sizeof(text));
+	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!QL_IsHuman(client))
@@ -171,7 +174,6 @@ void Hud_Tick()
 		int rank = Mission_IsActive() && g_bStats[client] ? TitanTracking_Rank(client, "team", "team", -1) : -1;
 		if (rank >= 0)
 		{
-			Hud_PanelText(client, text, sizeof(text));
 			// A changed place leaves the old line behind: clear first.
 			TitanHud_ClearPanel(client, MISSION_HUD_OWNER);
 			TitanHud_SetPanelLine(client, MISSION_HUD_OWNER, TITAN_TRACK_ORDER(rank), text);

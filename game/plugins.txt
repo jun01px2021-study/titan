@@ -24,7 +24,6 @@ titan-challenges.sp
 titan-contracts.sp
 titan-casino.sp
 titan-bounty.sp
-titan-minigames.sp
 titan-server.sp
 titan-hop.sp
 titan-admin.sp

@@ -107,14 +107,6 @@ The `sm_` commands of the titan plugins in the live server's `sm plugins list`, 
 | `sm_rate` |  | player |  | Rate the current map (1 to 5 stars) |
 | `sm_rating` |  | player |  | Show the current map's rating |
 
-## Titan Minigames
-
-| Command | Aliases | Type | Flag | Description |
-| --- | --- | --- | --- | --- |
-| `sm_te` |  | admin | `z` | Start a target elimination round |
-| `sm_trivia` |  | admin | `z` | Start a trivia battle: sm_trivia [mode: 1 normal, 2 flash] |
-| `sm_triviac` |  | admin | `z` | Load trivia questions of an OpenTDB category: sm_triviac <id> |
-
 ## Titan Modes
 
 | Command | Aliases | Type | Flag | Description |

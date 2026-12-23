@@ -1,15 +1,15 @@
 // titan-missions: what players see of a side quest (#865). A side quest is a
-// team contract (#1251): the side panel (#748) shows it in the contract block
-// style with a [Team] badge, next to the player's own contract, and has no
+// team contract (#1251): the side panel (#748) shows it in the goal contract's
+// layout (panel.sp, #1588), next to the player's own contract, and has no
 // separate on-screen text (owner add-on to #1251). Every panel and
 // marker text is key hint safe (#1307). Markers are TF2 annotations over the Civilian,
 // the Engineers, the zone and the targets, and chat lines name the
 // contributors with their styled names (#747). The objective's health is also
 // on TF2's boss bar (sidequest-bossbar.sp, #1092). On MvM the last robots of a
-// wave get a marker for RED (#1094). titan_sidequests_markers 0 turns every
-// marker off; a player with mission progress off sees none. A race (#941)
-// shows both teams' scores ("RED 12 s / BLU 7 s") in gold instead of one
-// team's colour.
+// wave get a marker for RED (sidequest-last-robots.sp, #1094). titan_sidequests_markers 0 turns every
+// marker off; a player with mission progress off sees none. A contract both
+// teams play for says so in its objective and shows both teams' scores ("RED
+// 12 s / BLU 7 s"), with its name in gold instead of one team's colour.
 
 #include <titan/common/utf8>
 
@@ -19,6 +19,7 @@
 #define SQ_ANNOTATION_TARGETS 8
 #define SQ_ANNOTATION_ROBOTS 30
 #define SQ_LAST_ROBOTS_MAX 8
+#define SQ_HUD_OBJECTIVE_LEN 128  // "Both teams: " and the goal
 #define SQ_MVM_CLASS_NORMAL 1     // TF2's wave icon flag of robots the wave needs killed
 
 ConVar g_cvSqHudMarkers;
@@ -47,12 +48,12 @@ bool SideQuestHud_MarkersOn()
 	return g_cvSqHudMarkers == null || g_cvSqHudMarkers.BoolValue;
 }
 
-/** "RED TEAM CONTRACT" in the team colour, for chat (#1251); "CONTRACT RACE" in gold for a race. */
+/** "RED TEAM CONTRACT" in the team colour, for chat (#1251); "TEAM CONTRACT" in gold when both teams play for it (#1588). */
 void SideQuestHud_Tag(char[] out, int maxlen)
 {
 	if (g_bSqRace)
 	{
-		FormatEx(out, maxlen, "%sCONTRACT RACE\x01", QL_COLOR_MYTHIC);
+		FormatEx(out, maxlen, "%sTEAM CONTRACT\x01", QL_COLOR_MYTHIC);
 		return;
 	}
 	char color[16];
@@ -73,21 +74,48 @@ void SideQuestHud_Sound(const char[] sound)
 	}
 }
 
+/** The objective; when both teams play for it, it says so ("Both teams: capture the marked control point first; ..."). */
+static void SideQuestHud_Objective(char[] out, int maxlen)
+{
+	int from = strncmp(g_sSqGoal, "Race: ", 6) == 0 ? 6 : 0;
+	if (!g_bSqRace)
+	{
+		strcopy(out, maxlen, g_sSqGoal);
+	}
+	else if (strncmp(g_sSqGoal[from], "both teams", 10, false) == 0)
+	{
+		strcopy(out, maxlen, g_sSqGoal[from]);
+		out[0] = CharToUpper(out[0]);
+	}
+	else
+	{
+		FormatEx(out, maxlen, "Both teams: %s", g_sSqGoal[from]);
+	}
+}
+
+/** The running kind puts a marker on something. */
+static bool SideQuestHud_HasMarker()
+{
+	return g_iSqKind != SQ_KIND_CRITS && g_iSqKind != SQ_KIND_WAGER && !SideQuest_IsAskKind(g_iSqKind);
+}
+
 /** The start call-out: chat for everyone, the sound for players with mission announcements on. */
 void SideQuestHud_Announce()
 {
 	char tag[48];
 	char clock[16];
+	char goal[SQ_HUD_OBJECTIVE_LEN];
 	SideQuestHud_Tag(tag, sizeof(tag));
+	SideQuestHud_Objective(goal, sizeof(goal));
 	if (g_iSqKind == SQ_KIND_NOUPGRADES)
 	{
-		Titan_PrintPlainAll("%s: %s%s\x01. Lasts one wave. A refund or respec is fine.", tag, QL_COLOR_MYTHIC, g_sSqGoal);
+		Titan_PrintPlainAll("%s: %s%s\x01. Lasts one wave. A refund or respec is fine.", tag, QL_COLOR_MYTHIC, goal);
 		SideQuestHud_Sound(SQ_SOUND_START);
 		return;
 	}
 	SideQuest_FormatClock(g_iSqSeconds, clock, sizeof(clock));
-	Titan_PrintPlainAll("%s: %s%s\x01. %s on the clock. %s", tag, QL_COLOR_MYTHIC, g_sSqGoal, clock,
-		g_iSqKind == SQ_KIND_CRITS || g_iSqKind == SQ_KIND_WAGER ? "Go!" : (SideQuestHud_MarkersOn() ? "Follow the marker." : ""));
+	Titan_PrintPlainAll("%s: %s%s\x01. %s on the clock. %s", tag, QL_COLOR_MYTHIC, goal, clock,
+		!SideQuestHud_HasMarker() ? "Go!" : (SideQuestHud_MarkersOn() ? "Follow the marker." : ""));
 	SideQuestHud_Sound(SQ_SOUND_START);
 }
 
@@ -122,7 +150,7 @@ void SideQuestHud_AnnounceEnd(bool won, const char[] why, const int[] contributo
 	{
 		char color[16];
 		char label[8];
-		char score[40];
+		char score[SQ_KILLS_RESULT_LEN];
 		SideQuest_TeamColor(g_iSqTeam, color, sizeof(color));
 		SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
 		SideQuestRace_Score(score, sizeof(score));
@@ -190,12 +218,12 @@ void SideQuestHud_RunningTitle(char[] out, int maxlen)
 
 /**
  * Every tick: the team contract's block in the side panel for everyone with
- * mission stats on, in the contract block style, one item per line (#1251):
- * name and [Team] badge, team or race, the objective wrapped to two short
- * lines, a blank line, then time left, progress and reward. There is no separate on-screen text: the
- * side panel is the only place it shows (owner, #1251), so without titan-hud
- * players get the chat lines and markers only. Buffers start empty and every
- * text is key hint safe: no "%" and whole UTF-8 characters only (#1307).
+ * mission stats on, in the goal contract's layout (TeamPanel_Build, #1588):
+ * time left and reward, then the objective on short lines, the goal with the
+ * player count and the progress. A contract both teams play for shows both
+ * scores ("RED 12 s / BLU 7 s", in `status`). There is no separate on-screen
+ * text: the side panel is the only place it shows (owner, #1251), so without
+ * titan-hud players get the chat lines and markers only.
  */
 void SideQuestHud_Tick(const char[] status)
 {
@@ -205,11 +233,11 @@ void SideQuestHud_Tick(const char[] status)
 	}
 	char clock[16] = "";
 	char when[24] = "";
-	char label[8] = "";
-	char title[48] = "";
-	char goal[96] = "";
-	char block[352] = "";
-	char reward[48] = "";
+	char players[24] = "";
+	char objective[SQ_HUD_OBJECTIVE_LEN] = "";
+	char lines[SQ_HUD_OBJECTIVE_LEN + 8] = "";
+	char goal[64] = "";
+	char block[512] = "";
 	if (g_iSqKind == SQ_KIND_NOUPGRADES)
 	{
 		strcopy(when, sizeof(when), "This wave"); // not on a clock
@@ -219,21 +247,11 @@ void SideQuestHud_Tick(const char[] status)
 		SideQuest_FormatClock(SideQuest_Left(), clock, sizeof(clock));
 		FormatEx(when, sizeof(when), "%s left", clock);
 	}
-	SideQuestHud_Title(g_iSqKind, title, sizeof(title));
-	Contract_RewardText(g_sSqKindIds[g_iSqKind], reward, sizeof(reward));
-	SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
-	// The objective on its own short lines, like a contract's objective (#1251).
-	Titan_Wrap(g_sSqGoal, goal, sizeof(goal), 34, 2);
-	if (g_bSqRace)
-	{
-		// Both scores are in `status` ("RED 12 s / BLU 7 s").
-		FormatEx(block, sizeof(block), "%s [Team]\nRED vs BLU race\n%s\n \n%s\n%s\nReward: %s\n \n", title, goal, when, status, reward);
-	}
-	else
-	{
-		FormatEx(block, sizeof(block), "%s [Team]\n%s team contract\n%s\n \n%s\n%s\nReward: %s\n \n", title, label, goal, when, status, reward);
-	}
-	Titan_HintSafe(block, sizeof(block));
+	SideQuestHud_Objective(objective, sizeof(objective));
+	Titan_Wrap(objective, lines, sizeof(lines), 34, 4);
+	Scale_PlayersLabel(g_bSqRace || g_bSqCoop ? SideQuest_CountPlaying() : SideQuest_CountTeam(g_iSqTeam), players, sizeof(players));
+	SideQuest_GoalLine(g_iSqKind, g_flSqGoal, g_bSqRace, players, goal, sizeof(goal));
+	TeamPanel_Build(block, sizeof(block), when, g_sSqKindIds[g_iSqKind], lines, goal, status);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!QL_IsHuman(client))
@@ -368,6 +386,15 @@ void SideQuestHud_Mark(int id, int follow, const float pos[3], const char[] text
 	}
 }
 
+/** A marker for `team` only, whatever its text says (target elimination shows each team its own). */
+void SideQuestHud_MarkFor(int id, int follow, const float pos[3], const char[] text, int team)
+{
+	if (SideQuestHud_MarkersOn())
+	{
+		SideQuestHud_Annotate(id, follow, pos, text, team);
+	}
+}
+
 void SideQuestHud_Hide(int id)
 {
 	Event event = CreateEvent("hide_annotation");
@@ -377,104 +404,4 @@ void SideQuestHud_Hide(int id)
 	}
 	event.SetInt("id", id);
 	event.Fire();
-}
-
-/** Robots of one wave icon array that the wave still needs killed (support robots do not count). */
-static int SideQuestHud_WaveCount(int resource, const char[] counts, const char[] flags)
-{
-	if (!HasEntProp(resource, Prop_Send, counts) || !HasEntProp(resource, Prop_Send, flags))
-	{
-		return 0;
-	}
-	int size = GetEntPropArraySize(resource, Prop_Send, counts);
-	int flagSize = GetEntPropArraySize(resource, Prop_Send, flags);
-	int left = 0;
-	for (int index = 0; index < size && index < flagSize; index++)
-	{
-		if ((GetEntProp(resource, Prop_Send, flags, _, index) & SQ_MVM_CLASS_NORMAL) != 0)
-		{
-			left += GetEntProp(resource, Prop_Send, counts, _, index);
-		}
-	}
-	return left;
-}
-
-/** An MvM wave runs and it has `limit` or fewer robots left to kill (TF2's wave icons; without them, any running wave). */
-static bool SideQuestHud_WaveEnding(int limit)
-{
-	if (GameRules_GetRoundState() != RoundState_RoundRunning)
-	{
-		return false;
-	}
-	int resource = FindEntityByClassname(-1, "tf_objective_resource");
-	if (resource == -1 || !HasEntProp(resource, Prop_Send, "m_bMannVsMachineBetweenWaves"))
-	{
-		return true;
-	}
-	if (GetEntProp(resource, Prop_Send, "m_bMannVsMachineBetweenWaves") != 0)
-	{
-		return false;
-	}
-	return SideQuestHud_WaveCount(resource, "m_nMannVsMachineWaveClassCounts", "m_nMannVsMachineWaveClassFlags")
-		+ SideQuestHud_WaveCount(resource, "m_nMannVsMachineWaveClassCounts2", "m_nMannVsMachineWaveClassFlags2") <= limit;
-}
-
-/**
- * The living robots out of their spawn room into `robots`; 0 when more than
- * `limit` robots are alive (those still in the spawn room count too).
- */
-static int SideQuestHud_LastRobots(int[] robots, int limit)
-{
-	int alive = 0;
-	int count = 0;
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (!IsClientInGame(client) || !IsPlayerAlive(client) || g_bSqBot[client] || GetClientTeam(client) != view_as<int>(TFTeam_Blue))
-		{
-			continue;
-		}
-		alive++;
-		if (alive > limit)
-		{
-			return 0;
-		}
-		// TF2 hides robots in their spawn room behind this condition.
-		if (!TF2_IsPlayerInCondition(client, TFCond_UberchargedHidden))
-		{
-			robots[count++] = client;
-		}
-	}
-	return count;
-}
-
-/** Every 2 s on MvM: a "Last robot" marker for RED over each robot when the wave is nearly done. */
-public Action SideQuestHud_RobotsTimer(Handle timer)
-{
-	int limit = g_cvSqHudLastRobots != null ? g_cvSqHudLastRobots.IntValue : 0;
-	limit = limit > SQ_LAST_ROBOTS_MAX ? SQ_LAST_ROBOTS_MAX : limit;
-	int robots[SQ_LAST_ROBOTS_MAX];
-	int count = 0;
-	if (limit > 0 && g_cvSqEnabled.BoolValue && SideQuestHud_MarkersOn() && QL_IsMvM() && SideQuestHud_WaveEnding(limit))
-	{
-		count = SideQuestHud_LastRobots(robots, limit);
-	}
-	float none[3];
-	for (int index = 0; index < count; index++)
-	{
-		SideQuestHud_Annotate(SQ_ANNOTATION_ID + SQ_ANNOTATION_ROBOTS + index, robots[index], none, "Last robot", view_as<int>(TFTeam_Red));
-	}
-	for (int index = count; index < g_iSqHudRobots; index++)
-	{
-		SideQuestHud_Hide(SQ_ANNOTATION_ID + SQ_ANNOTATION_ROBOTS + index);
-	}
-	if (count > 0 && g_iSqHudRobots == 0)
-	{
-		LogMessage("MvM: marking the last %d robots of the wave", count);
-	}
-	else if (count == 0 && g_iSqHudRobots > 0)
-	{
-		LogMessage("MvM: last robot markers cleared");
-	}
-	g_iSqHudRobots = count;
-	return Plugin_Continue;
 }

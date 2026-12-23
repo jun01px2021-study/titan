@@ -140,6 +140,8 @@ describe("contract events are emitted by their declared emitters", () => {
 		"missions.complete titan-missions", // #1251: teamcontracts.complete
 		"sidequests.start titan-missions", // #1251: teamcontracts.start
 		"sidequests.complete titan-missions", // #1251: teamcontracts.complete
+		"minigames.target.win titan-minigames", // #1588: teamcontracts.complete
+		"challenges.quick.win titan-challenges", // #1370: teamcontracts.complete
 	]);
 
 	test("planned emitter plugins are not in the tree yet", () => {

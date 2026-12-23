@@ -22,8 +22,8 @@
 // Modules (titan-missions/*.sp): globals, contract (what every contract
 // shares: run key, start and end events, reward text), pool (goal pool
 // fetch), run (goal contracts: start, draw, completion, expiry), scale (goals from the humans,
-// raises), progress (Titan_OnLaw), hud (start panel, centre text, side-panel
-// lines), notices (rewards, results).
+// raises), progress (Titan_OnLaw), panel (the one side-panel block of every
+// contract, #1588), hud (start panel, centre text, the goal block), notices (rewards, results).
 //
 // The other entries (#865, #670; titan-missions/sidequest-*.sp, docs/game/SIDEQUESTS.md):
 // short team contracts ported from Renown (escort the Civilian, protect the
@@ -32,17 +32,20 @@
 // magnet and Sentry Buster, #1086 to #1088, revive the Medic #1184, the MvM
 // robot nest #1181, and the RED and BLU races of #941: hot zone, crate drop,
 // wanted, King's guard, Merasmus' wager, pumpkin harvest, gold rush, duck
-// hunt, intel heist and cart race), at random
-// (titan_sidequests_random) or by staff with sm_forcecontract. On PvP every
+// hunt, intel heist and cart race), target elimination and the quiz (#1588)
+// and the thirteen quick kinds (#1370), at random, each with its own weight,
+// (titan_sidequests_weights, titan_sidequests_random) or by staff with sm_forcecontract. On PvP every
 // one-team kind is a RED and BLU race too and boss quests are co-op (#1274).
 // Modules: sidequest-rules (pure, tested; -rules-race for the races,
-// -rules-duel for the PvP races of #1274), -state (settings), -zones (spots, ring),
+// -rules-duel for the PvP races of #1274, -quick-rules for the quiz and the
+// quick kinds), -weights, -state (settings), -zones (spots, ring),
 // -npc (fake clients), -escort (nav path walk), -extract (trip spot), -line
-// (the line, crossings), -hud, -bossbar (objective health on TF2's boss bar),
+// (the line, crossings), -hud, -last-robots, -bossbar (objective health on TF2's boss bar),
 // -crits, -noupgrades, -mvm (robots, waves), -mvm-credits (credit packs),
 // -medic (revive marker via titan-revives), -nest and -nest-giant (MvM teleporter), -race
 // (two-team races), -duel (#1274 PvP races of the one-team kinds), -hotzone, -crate, -kills (kill races: -kills-pure,
-// -wanted, -king, -wager, -pumpkin), -pickups (shared by the pickup and cart
+// -wanted, -king, -wager, -pumpkin, -target, -quiz, -quick with -quick-types
+// and -quick-words, and -ask, the answer menu), -pickups (shared by the pickup and cart
 // races: -goldrush, -ducks, -heist, -cart), -api (events),
 // -kinds (feasibility, setup), -kinds-tick (ticks, markers, kills), -director
 // (draws, MvM reactions, command), -lifecycle (start, end, round hooks).
@@ -80,12 +83,14 @@
 #include "titan-missions/globals.sp"
 #include "titan-missions/contract.sp"
 #include "titan-missions/pool.sp"
+#include "titan-missions/panel.sp"
 #include "titan-missions/hud.sp"
 #include "titan-missions/run.sp"
 #include "titan-missions/scale.sp"
 #include "titan-missions/progress.sp"
 #include "titan-missions/notices.sp"
 #include "titan-missions/sidequest-rules.sp"
+#include "titan-missions/sidequest-weights.sp"
 #include "titan-missions/sidequest-defuse-rules.sp"
 #include "titan-missions/sidequest-tank-rules.sp"
 #include "titan-missions/sidequest-sniper-rules.sp"
@@ -94,6 +99,7 @@
 #include "titan-missions/sidequest-fort-rules.sp"
 #include "titan-missions/sidequest-rules-race.sp"
 #include "titan-missions/sidequest-rules-duel.sp"
+#include "titan-missions/sidequest-quick-rules.sp"
 #include "titan-missions/sidequest-capture-rules.sp"
 #include "titan-missions/sidequest-point-sound-rules.sp"
 #include "titan-missions/sidequest-kills-pure.sp"
@@ -105,6 +111,7 @@
 #include "titan-missions/sidequest-extract.sp"
 #include "titan-missions/sidequest-line.sp"
 #include "titan-missions/sidequest-hud.sp"
+#include "titan-missions/sidequest-last-robots.sp"
 #include "titan-missions/sidequest-bossbar.sp"
 #include "titan-missions/sidequest-crits.sp"
 #include "titan-missions/sidequest-noupgrades.sp"
@@ -131,6 +138,12 @@
 #include "titan-missions/sidequest-king.sp"
 #include "titan-missions/sidequest-wager.sp"
 #include "titan-missions/sidequest-pumpkin.sp"
+#include "titan-missions/sidequest-ask.sp"
+#include "titan-missions/sidequest-target.sp"
+#include "titan-missions/sidequest-quiz.sp"
+#include "titan-missions/sidequest-quick.sp"
+#include "titan-missions/sidequest-quick-words.sp"
+#include "titan-missions/sidequest-quick-types.sp"
 #include "titan-missions/sidequest-pickups.sp"
 #include "titan-missions/sidequest-goldrush.sp"
 #include "titan-missions/sidequest-ducks.sp"
@@ -251,6 +264,20 @@ public void OnEntityDestroyed(int entity)
 {
 	SideQuestMvM_OnEntityDestroyed(entity);
 	SideQuestPumpkin_OnEntityDestroyed(entity); // a harvested pumpkin scores (#1306)
+}
+
+/** A typed answer (sidequest-quick.sp); the line still shows in chat. */
+public void OnClientSayCommand_Post(int client, const char[] command, const char[] sArgs)
+{
+	SideQuestQuick_OnSay(client, sArgs);
+}
+
+public void TF2_OnConditionAdded(int client, TFCond condition)
+{
+	if (condition == TFCond_Taunting)
+	{
+		SideQuestQuick_OnTaunt(client);
+	}
 }
 
 public void TitanAPI_OnReady()

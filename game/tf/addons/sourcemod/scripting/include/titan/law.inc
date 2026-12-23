@@ -1,7 +1,7 @@
 // titan-law interface (docs/game/ARCHITECTURE.md §10.3). FROZEN: implemented by
 // titan-law; consumed by titan-quests, titan-challenges, titan-contracts, titan-missions
 // (required) and titan-economy, titan-supply, titan-seasonal, titan-bounty,
-// titan-minigames, goomba (optional, Law_Progress).
+// goomba (optional, Law_Progress).
 //
 // Filters are the server-normalised `LawFilter` (packages/game-contract/src/law/filter-schema.ts),
 // read from the snapshot (`TitanAPI_GetJSON(client, "quests.items.0.filter")`).

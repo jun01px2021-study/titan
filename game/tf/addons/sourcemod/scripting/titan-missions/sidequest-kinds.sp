@@ -24,6 +24,9 @@
 //   ducks    RED and BLU race: catch more bonus ducks (sidequest-ducks.sp)
 //   heist    RED and BLU race: bring the briefcase to the own spawn exit (sidequest-heist.sp)
 //   cart     RED and BLU race: push the cart to the own goal (sidequest-cart.sp)
+//   target   RED and BLU race: kill the other team's target first (sidequest-target.sp, #1588)
+//   quiz     first right answer to a trivia question (sidequest-quiz.sp, #1588)
+//   typeword to reverse  the thirteen quick kinds, first player to do it (sidequest-quick.sp, #1370)
 // Batch 2 of Renown's side objectives (renowntf/renown#281), one file each:
 //   defuse     hold the zone until the bomb is defused (sidequest-defuse.sp, #1180)
 //   tank       MvM: destroy the rogue Tank before the cache (sidequest-tank.sp, #1182)
@@ -47,70 +50,76 @@ static int SideQuestKinds_Health(int base, int perHuman, int most)
 	return health > most ? most : health;
 }
 
-/** Which kinds could start now (one bit a kind), before looking for spots. */
-int SideQuestKinds_Feasible()
+/** Which kinds could start now into `set`, before looking for spots. */
+void SideQuestKinds_Feasible(bool set[SQ_KIND_COUNT])
 {
-	int bits = (1 << SQ_KIND_DEFEND) | (1 << SQ_KIND_CAPTURE) | (1 << SQ_KIND_EXTRACT);
+	set[SQ_KIND_DEFEND] = true;
+	set[SQ_KIND_CAPTURE] = true;
+	set[SQ_KIND_EXTRACT] = true;
 	if (g_bSqCivilianReady && SideQuestKinds_HasSlots(1))
 	{
-		bits |= 1 << SQ_KIND_ESCORT;
+		set[SQ_KIND_ESCORT] = true;
 	}
 	if (SideQuestKinds_HasSlots(SQ_MAX_NPCS))
 	{
-		bits |= 1 << SQ_KIND_PROTECT;
+		set[SQ_KIND_PROTECT] = true;
 	}
 	if (SideQuestKinds_TargetClass() != 0)
 	{
-		bits |= (1 << SQ_KIND_DESTROY) | (1 << SQ_KIND_LINE) | (1 << SQ_KIND_CRITS);
+		set[SQ_KIND_DESTROY] = true;
+		set[SQ_KIND_LINE] = true;
+		set[SQ_KIND_CRITS] = true;
 	}
 	if (SideQuestNoUpgrades_CanStart())
 	{
-		bits |= 1 << SQ_KIND_NOUPGRADES;
+		set[SQ_KIND_NOUPGRADES] = true;
 	}
 	if (QL_IsMvM())
 	{
 		if (SideQuestMvM_WaveRunning())
 		{
-			bits |= (1 << SQ_KIND_GIANT) | (1 << SQ_KIND_MONEY);
+			set[SQ_KIND_GIANT] = true;
+			set[SQ_KIND_MONEY] = true;
 		}
 		if (SideQuestMvM_FindBuster(view_as<int>(TFTeam_Red)) != 0)
 		{
-			bits |= 1 << SQ_KIND_BUSTER;
+			set[SQ_KIND_BUSTER] = true;
 		}
 	}
 	if (SideQuestDefuse_CanStart())
 	{
-		bits |= 1 << SQ_KIND_DEFUSE;
+		set[SQ_KIND_DEFUSE] = true;
 	}
 	if (SideQuestTank_CanStart())
 	{
-		bits |= 1 << SQ_KIND_TANK;
+		set[SQ_KIND_TANK] = true;
 	}
 	if (SideQuestSniper_CanStart())
 	{
-		bits |= 1 << SQ_KIND_SNIPER;
+		set[SQ_KIND_SNIPER] = true;
 	}
 	if (SideQuestSupply_CanStart())
 	{
-		bits |= 1 << SQ_KIND_SUPPLY;
+		set[SQ_KIND_SUPPLY] = true;
 	}
 	if (SideQuestLastStand_CanStart())
 	{
-		bits |= 1 << SQ_KIND_LASTSTAND;
+		set[SQ_KIND_LASTSTAND] = true;
 	}
 	if (SideQuestFort_CanStart())
 	{
-		bits |= 1 << SQ_KIND_FORT;
+		set[SQ_KIND_FORT] = true;
 	}
 	if (SideQuestMedic_CanStart())
 	{
-		bits |= 1 << SQ_KIND_MEDIC;
+		set[SQ_KIND_MEDIC] = true;
 	}
 	if (SideQuestNest_CanStart())
 	{
-		bits |= 1 << SQ_KIND_NEST;
+		set[SQ_KIND_NEST] = true;
 	}
-	return bits | SideQuestRace_Feasible() | SideQuestKills_Feasible();
+	SideQuestRace_Feasible(set);
+	SideQuestKills_Feasible(set);
 }
 
 /** The enemy team's most played class (robots and bots count), 0 without enemies. */
@@ -379,7 +388,9 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 		{
 			return SideQuestRace_Setup(why, maxlen);
 		}
-		case SQ_KIND_WANTED, SQ_KIND_KING, SQ_KIND_WAGER, SQ_KIND_PUMPKIN:
+		case SQ_KIND_WANTED, SQ_KIND_KING, SQ_KIND_WAGER, SQ_KIND_PUMPKIN, SQ_KIND_TARGET, SQ_KIND_QUIZ,
+			SQ_KIND_TYPEWORD, SQ_KIND_MATH, SQ_KIND_MATHLONG, SQ_KIND_CLASS, SQ_KIND_TAUNT, SQ_KIND_BUILD, SQ_KIND_KILLTYPE,
+			SQ_KIND_PACK, SQ_KIND_MEMORY, SQ_KIND_SEEN, SQ_KIND_UNSEEN, SQ_KIND_SENTENCE, SQ_KIND_REVERSE:
 		{
 			return SideQuestKills_Setup(why, maxlen);
 		}
@@ -404,6 +415,7 @@ void SideQuestKinds_Init()
 	SideQuestSupply_Init();
 	SideQuestLastStand_Init();
 	SideQuestFort_Init();
+	SideQuestQuick_Init();
 }
 
 /** Map start of the batch 2 kinds: precache and forget the last map's entities. */
@@ -416,6 +428,7 @@ void SideQuestKinds_OnMapStart()
 	SideQuestSupply_OnMapStart();
 	SideQuestLastStand_OnMapStart();
 	SideQuestFort_OnMapStart();
+	SideQuestQuiz_Ready(); // asks OpenTDB for the first questions
 }
 
 /** The quest ended or its setup failed: the zone's look, the races, medic, nest and each batch 2 kind remove what they made (each returns at once when it made nothing). */

@@ -70,10 +70,26 @@ bool SideQuest_MapBlocked()
 	return SideQuest_IsBlocked(blocked, g_sServerType, map);
 }
 
+/** The weight of every kind in the random draw (titan_sidequests_weights over the defaults). */
+static void SideQuest_Weights(int weights[SQ_KIND_COUNT])
+{
+	char list[512];
+	g_cvSqWeights.GetString(list, sizeof(list));
+	SideQuest_ParseWeights(list, weights);
+}
+
+/** `kind` may start by itself: its weight is not 0. */
+static bool SideQuest_KindOn(int kind)
+{
+	int weights[SQ_KIND_COUNT];
+	SideQuest_Weights(weights);
+	return weights[kind] > 0;
+}
+
 /**
  * May an MvM moment (a new robot, a won wave) start `kind` now? The checks
  * of a random draw: on, nothing running, not the last kind, the draw
- * interval passed, `kind` on titan_sidequests_kinds, then the chance.
+ * interval passed, `kind` not off in titan_sidequests_weights, then the chance.
  */
 static bool SideQuest_CanReact(int kind)
 {
@@ -81,9 +97,7 @@ static bool SideQuest_CanReact(int kind)
 	{
 		return false;
 	}
-	char kinds[256];
-	g_cvSqKinds.GetString(kinds, sizeof(kinds));
-	if ((SideQuest_ParseKinds(kinds) & (1 << kind)) == 0 || !SideQuest_CanHost())
+	if (!SideQuest_KindOn(kind) || !SideQuest_CanHost())
 	{
 		return false;
 	}
@@ -130,8 +144,8 @@ void SideQuest_ReactGiant(int client)
 }
 
 /**
- * Setup began (sidequest-fort.sp, #1290): Defend the Fort, when it is on
- * titan_sidequests_kinds, nothing runs and the chance hits. A race on PvP,
+ * Setup began (sidequest-fort.sp, #1290): Defend the Fort, when it is not off
+ * in titan_sidequests_weights, nothing runs and the chance hits. A race on PvP,
  * co-op for RED on MvM (SideQuest_Begin picks the mode).
  */
 void SideQuest_ReactSetup()
@@ -140,9 +154,7 @@ void SideQuest_ReactSetup()
 	{
 		return;
 	}
-	char kinds[256];
-	g_cvSqKinds.GetString(kinds, sizeof(kinds));
-	if ((SideQuest_ParseKinds(kinds) & (1 << SQ_KIND_FORT)) == 0 || !SideQuest_CanHost()
+	if (!SideQuest_KindOn(SQ_KIND_FORT) || !SideQuest_CanHost()
 		|| !SideQuest_ChanceHits(g_cvSqChance.IntValue, GetRandomInt(0, 99)))
 	{
 		return;
@@ -154,8 +166,8 @@ void SideQuest_ReactSetup()
 	}
 }
 
-/** A random kind of `allowed` (one bit a kind) for `team`, tried until one can start. */
-static bool SideQuest_BeginRandom(int allowed, int team, char[] why, int maxlen)
+/** A random kind for `team` by its weight, tried until one can start. */
+static bool SideQuest_BeginRandom(int team, char[] why, int maxlen)
 {
 	if (Contract_IsRunning())
 	{
@@ -163,15 +175,21 @@ static bool SideQuest_BeginRandom(int allowed, int team, char[] why, int maxlen)
 		return false;
 	}
 	g_iSqTeam = team;
-	int feasible = SideQuestKinds_Feasible() & allowed;
+	int weights[SQ_KIND_COUNT];
+	SideQuest_Weights(weights);
+	bool feasible[SQ_KIND_COUNT];
+	SideQuestKinds_Feasible(feasible);
 	if (SideQuestNoUpgrades_CanStart())
 	{
-		feasible &= 1 << SQ_KIND_NOUPGRADES; // between waves nothing else starts
+		for (int kind = 0; kind < SQ_KIND_COUNT; kind++)
+		{
+			feasible[kind] = feasible[kind] && kind == SQ_KIND_NOUPGRADES; // between waves nothing else starts
+		}
 	}
 	strcopy(why, maxlen, "no team contract fits this map and server now");
 	for (int tries = 0; tries < SQ_KIND_COUNT; tries++)
 	{
-		int kind = SideQuest_PickKind(feasible, g_iSqLastKind, GetRandomInt(0, 99));
+		int kind = SideQuest_PickKind(feasible, weights, g_iSqLastKind, GetURandomInt());
 		if (kind == SQ_KIND_NONE)
 		{
 			return false;
@@ -180,7 +198,7 @@ static bool SideQuest_BeginRandom(int allowed, int team, char[] why, int maxlen)
 		{
 			return true;
 		}
-		feasible &= ~(1 << kind);
+		feasible[kind] = false;
 	}
 	return false;
 }
@@ -221,10 +239,8 @@ public Action SideQuest_DrawTimer(Handle timer)
 	{
 		return Plugin_Continue;
 	}
-	char list[256];
 	char why[96];
-	g_cvSqKinds.GetString(list, sizeof(list));
-	if (!SideQuest_BeginRandom(SideQuest_ParseKinds(list), SideQuest_NextTeam(), why, sizeof(why)))
+	if (!SideQuest_BeginRandom(SideQuest_NextTeam(), why, sizeof(why)))
 	{
 		LogMessage("Team contract draw skipped: %s", why);
 	}
@@ -243,12 +259,11 @@ public Action Command_ForceContract(int client, int args)
 	GetCmdArg(1, arg, sizeof(arg));
 	if (args < 1)
 	{
-		char list[384];
-		SideQuest_KindList(list, sizeof(list));
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_forcecontract <id|random|stop> [red|blue], sm_forcecontract goal [pool key], or sm_forcecontract goto (player). Ids: %s.", list);
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_forcecontract <id|random|stop> [red|blue], sm_forcecontract goal [pool key], or sm_forcecontract goto (player).");
+		SideQuest_ReplyIds(client);
 		if (SideQuest_IsActive())
 		{
-			ReplyToCommand(client, TITAN_TAG_PLAIN ... "Running: %s for team %d, %d s left. Kinds possible now: %d (bits).", g_sSqKindIds[g_iSqKind], g_iSqTeam, SideQuest_Left(), SideQuestKinds_Feasible());
+			ReplyToCommand(client, TITAN_TAG_PLAIN ... "Running: %s for team %d, %d s left.", g_sSqKindIds[g_iSqKind], g_iSqTeam, SideQuest_Left());
 		}
 		if (Mission_IsActive())
 		{
@@ -316,9 +331,8 @@ public Action Command_ForceContract(int client, int args)
 	bool pickRandom = StrEqual(arg, "random", false);
 	if (kind == SQ_KIND_NONE && !pickRandom)
 	{
-		char list[384];
-		SideQuest_KindList(list, sizeof(list));
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Unknown team contract \"%s\". Ids: %s, goal, random, stop.", arg, list);
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Unknown team contract \"%s\". Also: goal, random, stop.", arg);
+		SideQuest_ReplyIds(client);
 		return Plugin_Handled;
 	}
 	int team = SideQuest_NextTeam();
@@ -336,7 +350,7 @@ public Action Command_ForceContract(int client, int args)
 	g_bSqForcedTeam = QL_SingleTeam() == -1 && (StrEqual(side, "red", false) || StrEqual(side, "blue", false) || StrEqual(side, "blu", false));
 	char why[96];
 	bool started = pickRandom
-		? SideQuest_BeginRandom((1 << SQ_KIND_COUNT) - 1, team, why, sizeof(why))
+		? SideQuest_BeginRandom(team, why, sizeof(why))
 		: SideQuest_Begin(kind, team, why, sizeof(why));
 	g_bSqForcedTeam = false;
 	if (!started)
@@ -347,8 +361,8 @@ public Action Command_ForceContract(int client, int args)
 	}
 	if (g_bSqRace)
 	{
-		LogAction(client, -1, "\"%L\" forced team contract race \"%s\" for RED and BLU (run %s)", client, g_sSqKindIds[g_iSqKind], g_sSqRunKey);
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Team contract race \"%s\" started for RED and BLU: %s.", g_sSqKindIds[g_iSqKind], g_sSqGoal);
+		LogAction(client, -1, "\"%L\" forced team contract \"%s\" for RED and BLU (run %s)", client, g_sSqKindIds[g_iSqKind], g_sSqRunKey);
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Team contract \"%s\" started for RED and BLU: %s.", g_sSqKindIds[g_iSqKind], g_sSqGoal);
 		return Plugin_Handled;
 	}
 	LogAction(client, -1, "\"%L\" forced team contract \"%s\" for team %d (run %s)", client, g_sSqKindIds[g_iSqKind], g_iSqTeam, g_sSqRunKey);
@@ -356,13 +370,18 @@ public Action Command_ForceContract(int client, int args)
 	return Plugin_Handled;
 }
 
-/** Every kind id, comma-separated, for the command's replies. */
-static void SideQuest_KindList(char[] out, int maxlen)
+/** Every kind id, for the command's replies: short lines, chat cuts a long one. */
+static void SideQuest_ReplyIds(int client)
 {
-	out[0] = '\0';
+	char line[160] = "";
 	for (int kind = 0; kind < SQ_KIND_COUNT; kind++)
 	{
-		Format(out, maxlen, "%s%s%s", out, kind == 0 ? "" : ", ", g_sSqKindIds[kind]);
+		Format(line, sizeof(line), "%s%s%s", line, line[0] == '\0' ? "" : ", ", g_sSqKindIds[kind]);
+		if (strlen(line) > 100 || kind == SQ_KIND_COUNT - 1)
+		{
+			ReplyToCommand(client, TITAN_TAG_PLAIN ... "Ids: %s", line);
+			line[0] = '\0';
+		}
 	}
 }
 

@@ -28,6 +28,10 @@ stock int SideQuest_PlayMode(int kind, bool twoTeams, bool forcedTeam)
 	{
 		return SQ_MODE_RACE;
 	}
+	if (SideQuest_IsAskKind(kind))
+	{
+		return twoTeams ? SQ_MODE_RACE : SQ_MODE_TEAM; // both teams get the same question
+	}
 	if (!twoTeams || SideQuest_MvMOnly(kind))
 	{
 		return SQ_MODE_TEAM;

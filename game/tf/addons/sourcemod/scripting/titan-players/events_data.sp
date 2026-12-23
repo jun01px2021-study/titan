@@ -26,12 +26,9 @@ char g_sEventDetailKeys[][] =
 	"Lucky Monday",
 	"Boss Spawns",
 	"Team Contracts",
-	"Quick Challenges",
-	"Target Elimination",
 	"Item Drops",
 	"Supply Spawns",
-	"Oddity Spawns",
-	"Trivia"
+	"Oddity Spawns"
 };
 char g_sEventDetailWhen[][] =
 {
@@ -56,13 +53,10 @@ char g_sEventDetailWhen[][] =
 	"Titan Plus Subscription",
 	"Every Monday",
 	"Every 30-60 mins",
-	"Every 40 mins",
-	"Every 5-10 mins",
-	"Every 6-13 mins",
+	"Every 10-20 mins",
 	"Every 1-3 mins",
 	"Every 20-50 mins",
-	"Every 30-40 seconds",
-	"Every 11-20 mins"
+	"Every 30-40 seconds"
 };
 char g_sEventDetailType[][] =
 {
@@ -87,13 +81,10 @@ char g_sEventDetailType[][] =
 	"Gems Multiplier (2X)",
 	"Lucky Coin Multiplier (2X)",
 	"Recurring (cp_orange maps only)",
-	"Consumables, Items, XP",
-	"Credits",
-	"Credits",
+	"XP, Items",
 	"Items",
 	"Items",
-	"-",
-	"Gold"
+	"-"
 };
 char g_sEventDetailDescription[][] =
 {
@@ -118,13 +109,10 @@ char g_sEventDetailDescription[][] =
 	"Thank you for supporting us. If you\nhave a lifetime subscription, this\nis not available for you.",
 	"A quick start to increasing your lucky\ncoins after the weekly reset.",
 	"Defeat the Halloween boss for a load\nof experience points.",
+	"One goal for your team, or a race\nbetween RED and BLU: objectives,\ntarget elimination, quizzes and quick\ntasks. Help win it for the reward.",
 	"A quick start to increasing your lucky\ncoins after the weekly reset.",
 	"A quick start to increasing your lucky\ncoins after the weekly reset.",
-	"A quick start to increasing your lucky\ncoins after the weekly reset.",
-	"A quick start to increasing your lucky\ncoins after the weekly reset.",
-	"A quick start to increasing your lucky\ncoins after the weekly reset.",
-	"Collect them to complete contracts.",
-	"Answer a random question and receive\ngold in return."
+	"Collect them to complete contracts."
 };
 char g_sEventDetailChanges[][] =
 {
@@ -149,11 +137,8 @@ char g_sEventDetailChanges[][] =
 	"Changes\nIncreased amount of gems earned.",
 	"Changes\nIncreased amount of lucky coins found.",
 	"Requirements\n5 connected human players",
+	"Requirements\n2 connected human players",
 	"Requirements\n6 connected human players",
 	"Requirements\n6 connected human players",
-	"Requirements\n10 connected human players",
-	"Requirements\n6 connected human players",
-	"Requirements\n6 connected human players",
-	"Requirements\n-",
-	"Requirements\n5 connected human players"
+	"Requirements\n-"
 };

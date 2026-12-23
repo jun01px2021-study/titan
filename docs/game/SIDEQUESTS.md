@@ -1,12 +1,13 @@
-# Team Contracts (#865, #670, #941, #1084, #1085, #1086, #1087, #1088, #1089, #1090, #1091, #1092, #1094, #1180, #1181, #1182, #1183, #1184, #1185, #1186, #1187, #1290, #1251)
+# Team Contracts (#865, #670, #941, #1084, #1085, #1086, #1087, #1088, #1089, #1090, #1091, #1092, #1094, #1180, #1181, #1182, #1183, #1184, #1185, #1186, #1187, #1290, #1251, #1588, #1370)
 
 One system of team goals, run by the `titan-missions` plugin (#1251). A contract is either a
 **goal contract** (id `goal`, `titan-missions/run.sp`: the first team to reach a goal from the
 law pool wins, formerly a team mission) or one of the kinds below (`titan-missions/sidequest-*.sp`,
 ported from Renown's `sidequest_*.inc` and formerly called side quests; the file, convar and table
 names still say so, and this page calls one run of a kind a quest). One contract runs at a time on
-a server. They share the draw, the run key, the API events, the reward table, the history and the
-chat, HUD and panel texts. A failed contract only costs the reward: it never changes the round or
+a server. They share the draw, the run key, the API events, the reward table, the history, the
+chat texts and the side panel (`panel.sp`). Races, target elimination, the quiz and the quick tasks
+are kinds too (#1588, #1370): no other random event has its own start, prize or text. A failed contract only costs the reward: it never changes the round or
 the match.
 
 ## Kinds
@@ -43,6 +44,19 @@ the match.
 | `supply` | Carry the briefcase to the drop zone (#1185; never on CTF maps; MvM: only during a wave) | a quest team player carries it into the drop zone | it lies on the ground 20 s after a drop, or the clock runs out (90 s) |
 | `laststand` | Keep the marked teammate alive (#1187) | the clock runs out (60 s), or on MvM the wave is won, with them alive | they die, or no teammate is left to mark |
 | `fort` | Defend the Fort (#1290): keep your fort, a power core, standing. Starts at the start of setup (a round's, or between MvM waves); no damage and no clock until setup ends | the clock runs out (300 s after setup) or the round is won, or on MvM the wave is won, with it standing | it falls, or on MvM the wave is lost |
+| `target` | Kill the other team's target (#1588; 180 s clock) | an enemy kills it: that team wins | the clock runs out, or a team has nobody left to be the target |
+| `quiz` | Answer a question from OpenTDB in the menu (#1588; 45 s clock) | the first right answer wins it for that player's team | the clock runs out, or everybody answered and nobody was right |
+| `typeword` | Type the five words in chat (#1370; every quick kind has a 60 s clock) | the first player to do it wins it for their team | the clock runs out |
+| `math`, `mathlong` | Answer a sum of two or three numbers in chat | the same | the same |
+| `reverse` | Type the word backwards in chat (#180) | the same | the same |
+| `class` | Switch to the named class | the same | the same |
+| `taunt` | Taunt | the same | the same |
+| `build` | Build a building (any, or the named one) | the same | the same |
+| `killtype` | Get a kill of the called type | the same | the same |
+| `pack` | Pick up a health or ammo pack | the same | the same |
+| `memory` | Remember the order of four classes, then pick it in the menu | the first right answer | the clock runs out, or everybody answered and nobody was right |
+| `seen`, `unseen` | Remember seven words, then pick the one that was (or was not) there | the same | the same |
+| `sentence` | Pick the sentence with the word in it | the same | the same |
 
 - Extract (#1084): the point is a free nav spot about 1100 units from the team (of 10 candidates,
   the one whose nearest teammate is closest to that trip), like Renown's extraction. Only living
@@ -58,8 +72,9 @@ the match.
   window, again after a respawn inside it: the crit canteen glow (full crits) on MvM, the Buff
   Banner's mini-crits on PvP (`titan_sidequests_crits_cond`). Kills of any enemy (bots and
   robots too) by the team count. The boost is taken back at the window's end, on round end
-  and on map change. It is left out of the default `titan_sidequests_kinds`: full or mini
-  crits on one team tilt a PvP fight, so a server turns it on by listing `crits`.
+  and on map change. It has weight 0 by default: full or mini
+  crits on one team tilt a PvP fight, so a server turns it on with `crits=100` in
+  `titan_sidequests_weights`.
 - No upgrades round (#1090): MvM only, and it starts only between waves, before the next wave,
   so nobody is caught mid-purchase (on PvP `sm_forcecontract noupgrades` answers "MvM only" and
   the server log has the skip). A purchase is a defender's credits going down after the
@@ -217,6 +232,23 @@ one-team quest.
 - The ring is red or blue for the team holding it alone, white while contested, gold while
   empty.
 
+## Target elimination, the quiz and the quick tasks (#1588, #1370)
+
+These were events of their own (`titan-minigames`, now retired, and the quick challenges of
+`titan-challenges`), with their own commands, texts and prizes. They are kinds like any other now.
+
+- Target elimination (`sidequest-target.sp`): one random human a team is the target, with an
+  outline and a marker. The killer and the assister are paid. A suicide or a fall changes nothing;
+  a target who leaves or changes team is replaced by a teammate. It needs humans on both teams.
+- Quiz (`sidequest-quiz.sp`): questions come from OpenTDB, ten at a time, and it starts only when
+  one is ready. 5 s to get ready, then a menu for everyone on RED and BLU (`sidequest-ask.sp`).
+- Quick tasks (`sidequest-quick.sp`): 5 s to get ready, for the memory kinds 10 s to remember, then
+  the task. The words are in `sidequest-quick-words.sp`, the draw of a task in
+  `sidequest-quick-types.sp`.
+- The quiz and the quick tasks also run with humans on one team only.
+- The old events `minigames.target.win` and `challenges.quick.win` are sent by no plugin any more,
+  so nothing is paid twice. The API still takes them from a server with an older plugin.
+
 ## PvP: every quest is a race (#1274)
 
 On PvP with humans on both teams the one-team kinds run as a RED vs BLU race too
@@ -239,8 +271,8 @@ co-op and pay every helper of both teams; the MvM-only kinds and MvM itself are 
 - laststand: one marked player per team; the team whose player dies first loses.
 - fort: each team defends its own fort on its side of the map and attacks the other one; the
   first fort to fall loses, else the one with more health left when the clock runs out wins.
-- The HUD and chat say `CONTRACT RACE`, markers carry the team name, and the boss bar shows
-  the leading team's progress.
+- The goal starts with `Both teams:`, the progress shows both scores, markers carry the team
+  name, and the boss bar shows the leading team's progress.
 - `sm_forcecontract <kind>` with no team starts the race; naming `red` or `blue` on PvP keeps
   the old one-team quest for that team.
 - Protect, escort and medic races need two free player slots and NPC slots (one NPC a team);
@@ -273,10 +305,11 @@ team's contributors are paid.
 | `titan_missions_chance` | `40` | Percent chance that a draw takes the goal contract once one is due; else a kind below. |
 | `titan_missions_min_players` | `6` | Humans on the server needed for a goal contract. |
 | `titan_sidequests_min_players` | `2` | Humans on RED or BLU needed for a random quest. |
-| `titan_sidequests_kinds` | all but `crits` | Kinds the random draws pick from (comma-separated). The MvM kinds never start off MvM. |
+| `titan_sidequests_weights` | empty | How often each kind is drawn, as `quiz=200,math=0` (0 to 1000; 0 turns a kind off). A kind not named keeps its default: 100, each quick task 25, `crits` 0. The MvM kinds never start off MvM. Replaces `titan_sidequests_kinds` (#1588). |
 | `titan_sidequests_blocked` | fun modes | Mode names (a part of the name) and map prefixes (ending in `_`) where the kinds below never run. |
 | `titan_sidequests_seconds` | `240` | The quest clock (30 to 1800). |
-| `titan_sidequests_<kind>_seconds` | `0` (`extract` 90, `line` 60, `crits` 30, `noupgrades` 1800, `giant` 120, `money` 90, `buster` 45, `medic` 90, `nest` 90, `hotzone` 90, `crate` 120, `wanted` 120, `king` 180, `wager` 120, `pumpkin` 120, `goldrush` 60, `ducks` 90, `heist` 120, `cart` 150, `defuse` 60, `tank` 90, `sniper` 60, `supply` 90, `laststand` 60, `fort` 300) | A kind's own clock; 0 uses `titan_sidequests_seconds`. One for each kind. |
+| `titan_sidequests_<kind>_seconds` | `0` (`extract` 90, `line` 60, `crits` 30, `noupgrades` 1800, `giant` 120, `money` 90, `buster` 45, `medic` 90, `nest` 90, `hotzone` 90, `crate` 120, `wanted` 120, `king` 180, `wager` 120, `pumpkin` 120, `goldrush` 60, `ducks` 90, `heist` 120, `cart` 150, `defuse` 60, `tank` 90, `sniper` 60, `supply` 90, `laststand` 60, `fort` 300, `target` 180, `quiz` 45) | A kind's own clock; 0 uses `titan_sidequests_seconds`. One for each kind but the quick tasks. |
+| `titan_sidequests_quick_seconds` | `60` | The clock of every quick task. |
 | `titan_sidequests_line_crossings` | `0` | Enemy crossings that fail hold the line; 0 means 3, and 1 on MvM. |
 | `titan_sidequests_crits_cond` | `0` | The crit window's boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits on PvP. |
 | `titan_sidequests_npc_damage_cap` | `12` | Most damage the Civilian or an Engineer takes in one second, in percent of its max health (at least 20 HP); 0 turns the cap off (#1091). |
@@ -294,7 +327,7 @@ start the no upgrades round.
 
 ## Command
 
-`sm_forcecontract <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|goal|random|stop> [red|blue]` (staff, `b`; #1251).
+`sm_forcecontract <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop> [red|blue]` (staff, `b`; #1251).
 `sm_sidequest` is its old name and takes the same arguments. `goal [pool key]` starts a goal
 contract and `stop` ends one, both only for staff who may use `sm_startmission`;
 `sm_startmission` and `sm_setmission` stay. A forced start and a stop are written to the SourceMod admin log (`LogAction`); a win
@@ -314,32 +347,38 @@ reach a zone fast.
 ## What players see
 
 - Chat at the start: `RED TEAM CONTRACT: <goal>. 4:00 on the clock. Follow the marker.` with a
-  sound, to every player who has mission notices on.
-- Center HUD line under the top bar: `RED TEAM CONTRACT: DEFEND THE SPOT  3:12` and the status
-  (`Spot 84%, under attack`, `Civilian 820/1100 HP, 40% of the way`, `Engineers 2/2, lowest
-  310/500 HP`, `Capturing 45 percent, 2 on the point`, `2/4 Heavies destroyed`, `3/5 at the extraction point`, `Line held, 0/3
-  crossed`, `Crit window: 4/8 kills`, `No upgrades bought, wave 3 running`), for every player of
-  both teams who shows mission progress.
+  sound, to every player who has mission notices on. When both teams play for it the name is
+  `TEAM CONTRACT` in gold and the goal starts with `Both teams:`.
+- Side panel (for players with the stats panel on): one layout for every contract, the goal
+  contract's (`panel.sp`, #1588). There is no text in the centre of the screen (#1251). The
+  progress is the status (`Spot 84 percent, under attack`, `Engineers 2/2, lowest 310/500 HP`,
+  `2/4 Heavies destroyed`, `RED 12 s / BLU 7 s, RED holds it`); no upgrades round says
+  `This wave` for the time:
+
+  ```
+  Team Contracts
+  1:12 left
+  Reward: 500 XP + item chance
+
+  Both teams: hold the hot zone
+  longer than the other team
+  Goal: hold it longest (18 players)
+  RED 12 s / BLU 7 s, RED holds it
+  ```
 - Boss bar (#1092): while the quest has something with health (the Civilian, the lowest
   Engineer, the defended spot, the marked giant or Sentry Buster) or a control point being
   captured (it fills up, with no low warning; #1277), every player of both teams sees it on TF2's own boss health bar
   at the top of the screen (the map's `monster_resource`, or one made when the map has none,
   server side only). TF2 has one bar: while a Tank, MONOCULUS, Horsemann or Merasmus is alive,
   or a Titan legend (#1082) shows its health there, the quest leaves the bar alone and keeps its
-  text line. At 25% the quest team gets one chat warning with a sound. The bar goes away when
+  panel lines. At 25% the quest team gets one chat warning with a sound. The bar goes away when
   the quest ends, on round end and on map change.
-- Side panel block (for players with the stats panel on): the title with `[Team]`, `RED team
-  contract` or `RED vs BLU race`, the goal, the clock, the status and `Reward: 1,000 XP + item
-  chance`.
-- Races: chat and HUD say `CONTRACT RACE` (gold) instead of the team, the HUD line is
-  `CONTRACT RACE: HOLD THE HOT ZONE  1:12` and the status shows both scores and who holds the
-  zone (`RED 12 s / BLU 7 s, RED holds it`, `..., contested`); pickup races count items
+- Contracts both teams play for: the progress shows both scores; pickup races count items
   (`RED 5 / BLU 3, 4 bars out`) and the cart race percent of the way to a goal
   (`RED 40 percent / BLU 0 percent`: never a `%` sign, which TF2 reads as a key bind, #1283).
-  The side panel block is
-  `Team Contract (RED vs BLU)` and the zone's marker shows both scores. At the end:
-  `RED wins the CONTRACT RACE (RED 12 s / BLU 7 s)! <styled name> earns the reward.` or
-  `CONTRACT RACE failed: it ended in a tie, RED 9 s / BLU 9 s. No reward this time.`
+  The zone's marker shows both scores. At the end:
+  `RED wins the TEAM CONTRACT (RED 12 s / BLU 7 s)! <styled name> earns the reward.` or
+  `TEAM CONTRACT failed: it ended in a tie, RED 9 s / BLU 9 s. No reward this time.`
 - Markers: TF2 annotations over the Civilian, each Engineer, the zone, the extraction point,
   the line, the targets and (no upgrades round) the upgrade stations, with their health or
   progress; a beam ring on the zone and the
@@ -415,85 +454,13 @@ credit packs and events; off MvM they answer "MvM only" and the draws leave them
   its own (`mvm_sentrybuster_detonate`, or its own death) fails.
 
 How they start with `titan_sidequests_random 1` (same checks as a draw: the interval passed,
-the kind on `titan_sidequests_kinds`, not the last kind, the chance):
+a weight above 0, not the last kind, the chance):
 
 - a Sentry Buster spawns while a defender's sentry stands: `buster`;
 - a giant robot spawns during a wave: `giant`;
 - the normal draws can pick `giant` and `money` during a wave (between waves only `noupgrades`).
 
-## Adding a kind (batch 2, #941)
+## Adding a kind
 
-Batch 2 so far: `crits` (#1089, `sidequest-crits.sp`), `noupgrades` (#1090,
-`sidequest-noupgrades.sp`), `giant`, `money`, `buster` (#1086 to #1088, `sidequest-mvm.sp`
-and `sidequest-mvm-credits.sp`), `medic` (#1184, `sidequest-medic.sp`, with the
-`titan-revives` natives in `include/titan/revives.inc`), `nest` (#1181, `sidequest-nest.sp`
-and `sidequest-nest-giant.sp`), the races `hotzone` and `crate` (`sidequest-hotzone.sp`,
-`sidequest-crate.sp`, shared race code in `sidequest-race.sp`, pure race rules in
-`sidequest-rules-race.sp`), the kill races `wanted`, `king`, `wager` and `pumpkin`
-(`sidequest-wanted.sp`, `-king.sp`, `-wager.sp`, `-pumpkin.sp`; shared kill race code in
-`sidequest-kills.sp`, pure rules in `sidequest-kills-pure.sp`) and the pickup and cart races
-`goldrush`, `ducks`, `heist` and `cart` (`sidequest-goldrush.sp`, `-ducks.sp`, `-heist.sp`,
-`-cart.sp`, shared parts in `sidequest-pickups.sp`). Their `case`s in `sidequest-kinds.sp` and
-`sidequest-kinds-tick.sp` call into those files. The ids are 0 to 23; 24 to 28 are held for
-Engineer 4's next kinds (`SQ_KIND_COUNT` stays at most 31, one bit a kind).
-
-A race kind also goes in `SideQuest_IsRaceKind` (`sidequest-rules-race.sp`, races are the
-ids from `hotzone` to `cart`), and its `case`s in `SideQuestRace_Setup`, `SideQuestRace_Tick`
-and `SideQuestRace_Markers`; a score that is not seconds also goes in
-`SideQuest_RaceScoreUnit`. A kill race also goes in `SideQuest_IsKillRace` and the switches
-of `sidequest-kills.sp`; the director sends it every `player_death`. The pure rules are tested
-by `tests/test-titan-missions-sidequests.sp`, `-kills.sp` and `-pickups.sp`.
-
-Renown side objectives batch 2 (renown#281): `defuse` (#1180), `tank` (#1182), `sniper` (#1183),
-`supply` (#1185) and `laststand` (#1187), ids 24 to 28 (12 to 23 are kept for the medic, nest
-and PvP kinds of #941 and #1186; their ids stay empty until those land). Each lives in its own
-`sidequest-<kind>.sp` with its pure rules in `sidequest-<kind>-rules.sp` and a test in
-`tests/test-titan-missions-sq-<kind>.sp`. Each file has the same entry points
-(`SideQuest<Kind>_Init`, `_OnMapStart`, `_CanStart`, `_Setup`, `_Tick`, `_Markers`, `_OnDeath`,
-`_BarHealth`, `_End`), which `SideQuestKinds_Init`, `_OnMapStart` and `_End` in
-`sidequest-kinds.sp` fan out to.
-
-Defend the Fort (`fort`, #1290, `sidequest-fort.sp`, rules in `sidequest-fort-rules.sp`) replaces the
-MvM Defend the Fort run of #1142, which titan-mvm no longer has. It is not drawn on the interval:
-2 s after a round starts (setup) or an MvM wave is won, `titan_sidequests_chance` decides whether a
-fort starts (same checks as a draw, `fort` must be in `titan_sidequests_kinds`). On PvP each team
-gets a fort on its own side (#1274); on MvM and one-team modes RED gets one by the bomb hatch, on
-the robots' side. Only the other team's players, buildings and projectiles hurt a fort: friendly
-damage, the world and the quest NPCs never do, and nothing does during setup. Its health is
-`min(2500 + 500 x defenders, 8000) x factor` (`titan_sidequests_fort_damage`, 11 on x1000), so 12
-defenders on x1000 get 88000 HP; one hit takes at most 2 percent (1760) and one second at most 5
-percent. It grows when defenders join. On MvM the robots near it wear it down and a Sentry Buster
-blowing up next to it takes a fifth. Markers go to the fort's team only (#1275) and say "percent".
-
-1. `sidequest-rules.sp`: a new `SQ_KIND_*` (before `SQ_KIND_COUNT`), its id and title.
-2. `sidequest-kinds.sp`: a `case` in `Feasible` and `Setup`; `sidequest-kinds-tick.sp`: one in
-   `Tick`, `Markers` (and `OnDeath` if kills count); and literal
-   `titan_sidequests_<kind>_seconds` convar in `sidequest-state.sp` (the docs
-   generator needs a literal name).
-3. The contract's `SIDEQUEST_KINDS`, `SIDE_QUEST_KINDS` and `SIDE_QUEST_NAMES` in
-   `packages/contracts/src/sidequests.ts`, the model's `kind` enum and the docs (gen).
-
-## Open items
-
-- **Civilian model** (decided 19 Dec 2026, #865): the Titan content pack's Civilian, offered
-  as a download with its skins. A server without the model file skips escort.
-- The fake clients' movement (`OnPlayerRunCmd`) and the NPCs on MvM are untested on a live
-  server.
-- `giant`, `money` and `buster` are untested on a live server: the order of the Sentry
-  Buster's detonate and kill events, whether a pack goes away in the same tick as its pickup,
-  whether TF2 collects packs at a wave's end, and `teamplay_round_win` on a lost wave.
-- `defuse`, `tank`, `sniper`, `supply`, `laststand` (#1180 to #1187) and `fort` (#1290) are untested on a live
-  server: the Tank prop's damage (flames, crits) and tracks, holding the nest Sniper and its
-  health bonus, the carried briefcase's attachment and the robots' `DelayedThreatNotice`.
-- `medic` is untested on a live server: TF2 not respawning the downed Medic while its desired
-  class is cleared (`m_iDesiredPlayerClass`), and the `titan-revives` marker added for a fake
-  client through `TitanRevives_AddMarker`.
-- `nest` is untested on a live server: a teleporter and sentry with no builder (`obj_teleporter`,
-  `obj_sentrygun` made by the plugin), a plain fake client on the robots' team in MvM (the
-  lethal hit kicks it; `titan-mvm`'s wave scaling also sees it as a robot), and a live TFBot
-  turned into a giant.
-- The races (#941, #1186) are untested on a live server: the props, pickups and outlines, the
-  pumpkin bomb kill credit, and the cart moving along nav paths.
-- The kinds default (`titan_sidequests_kinds`) lists every kind but `crits`, as batch 2 does
-  for its own kinds: a new kind is on by default, and a server leaves one out by listing the
-  others.
+The files, ids and steps for a new kind, and what is still untested on a live server:
+[SIDEQUESTS-KINDS.md](SIDEQUESTS-KINDS.md).

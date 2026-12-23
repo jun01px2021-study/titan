@@ -1362,11 +1362,10 @@ implements the UI):
 | `titan-quests` | quests-law | `titan/quest/*` |
 | `titan-battlepass` | quests-law | `titan/item/battlepass/*` |
 | `titan-missions` | quests-law | `titan/mission/*` |
-| `titan-challenges` | challenges-contracts | `titan/challenge/**` (incl. community, quick) |
+| `titan-challenges` | challenges-contracts | `titan/challenge/**` (incl. community) |
 | `titan-contracts` | challenges-contracts | `titan/contract/*` |
 | `titan-casino` | casino | `titan/casino/*` (map-end refunds from `core.sp:1196,1205` / `titan-core.sp:1163,1172` become `casino.mapEnd`) |
 | `titan-bounty` | casino | `titan/bounty/*` |
-| `titan-minigames` | casino | `titan/target/*`, `titan/champion/minigame/*` (trivia, bread) |
 | `titan-server` | server-admin | `titan/heartbeat.sp`, `titan/rcon.sp`, `titan/update.sp`, `titan/seed.sp`, `titan/news.sp`, `titan/welcome.sp`, `titan/command/*` **except `plus.sp`**, `titan/precache.sp`, `titan/download.sp`, `titan/sponsored/*`, `titan/restart.sp`, `titan/fix/*`, `titan/global.sp`, cvar enforcement from `core.sp`/`titan-core.sp`, the `core.sp` team auto-assign + class panel and empty-server map change (`join.sp`; cvars `titan_join_autoteam`, `titan_empty_reload`), stock broadcast suppression and the buyback/canteen/autobalance/disconnect lines of `titan/function/block.sp` + `broadcast.sp` (`gameevents.sp`; cvar `titan_custom_broadcasts`) |
 | `titan-admin` | server-admin | `role.sp`, `titan/admin/*`, `titan/event.sp` (`OnLogAction`, ban message, `SBPP_OnBanPlayer` mirror during transition), `OnClientPreAdminCheck` role gating, Plus expiry reminders |
 | `titan-hud` | presentation-gamemodes | `titan/hud.sp`, `titan/panel.sp` (the supply faucet / April Fools bomb lines come from titan-supply, the reanimator lines from titan-consumables, through `TitanHud_SetPanelLine`) |
@@ -1433,8 +1432,8 @@ foundation (one small PR), which avoids every domain copying the stocks.
 ```
 titan-api      ◄─ every plugin (required)
 titan-law      ◄─ titan-quests, titan-challenges, titan-contracts, titan-missions   (required: they consume Titan_OnLaw)
-               ◄─ titan-economy, titan-supply, titan-seasonal, titan-bounty, titan-minigames, titan-modes (optional: call Law_Progress)
-titan-economy  ◄─ titan-supply, titan-seasonal, titan-minigames                    (optional: TitanEconomy_AwardXP)
+               ◄─ titan-economy, titan-supply, titan-seasonal, titan-bounty, titan-modes (optional: call Law_Progress)
+titan-economy  ◄─ titan-supply, titan-seasonal                    (optional: TitanEconomy_AwardXP)
 titan-hud      ◄─ titan-economy, titan-supply, titan-challenges, titan-contracts, titan-missions (optional: panel lines; economy also pushes level HUD XP gains)
 titan-chat     ◄─ titan-plus, titan-players, titan-server, titan-economy             (optional: TitanChat_CaptureInput, TitanChat_FormatName)
 ```
@@ -1768,7 +1767,8 @@ is in brackets where it is not obvious.
   - endpoints: `GET /law/modules`, `GET /missions/pool?gamemode=`, `GET /battlepass/:campaign`
   - exported services for other domains: `alterQuest(ctx, userId)` (used by `store.use`)
 - **challenges-contracts**
-  - events: `challenges.pin`, `challenges.quick.win {challengeKey}` [value] (server pays
+  - events: `challenges.pin`, `challenges.quick.win {challengeKey}` [value] (older plugins
+    only, quick tasks are team contracts since #1370; server pays
     $10–30 through the kernel; capped), `contracts.accept` (imm), `contracts.abandon` (imm),
     `contracts.turnIn` (imm) [value]
   - counters: `challenge:*`, `community:*`, `contract:*`
@@ -1785,7 +1785,7 @@ is in brackets where it is not obvious.
   - events: `casino.jackpot.deposit`, `casino.jackpot.draw`,
     `casino.duel.create|accept|cancel {game: coinflip|rps, …}`,
     `casino.towers.start|step|cashout`, `casino.bounty.place`, `casino.bounty.claim`, `casino.age.answer {answer: 18plus|under18}` (the in-game 18+ question, #1447),
-    `minigames.target.win {winners[]}`, and the non-imm server-scoped `casino.mapEnd {map}`
+    `minigames.target.win {winners[]}` (older plugins only, #1588), and the non-imm server-scoped `casino.mapEnd {map}`
     (emitted at `OnMapEnd`): refunds every open jackpot deposit of the round on this server,
     **refunds the stake** of unfinished tower runs (legacy parity with `core.sp:1196,1205`),
     and cancels open duels with refunds
@@ -1835,7 +1835,7 @@ is in brackets where it is not obvious.
 **Cross-domain emitters (allowed):**
 - `titan-store` emits `items.equip` (offer to equip after a purchase).
 - `titan-chat` and `titan-players` call `TitanAPI_SetSetting`.
-- `titan-seasonal` (SF2/event glue) and `titan-minigames` call `TitanEconomy_AwardXP`.
+- `titan-seasonal` (SF2/event glue) calls `TitanEconomy_AwardXP`.
   Quest, mission, contract and boss rewards are server-side.
 - `titan-consumables` emits `store.consume` and `store.consume.undelivered` (same domain).
 - `titan-admin` emits `admin.ban` for the SBPP mirror (same domain).
@@ -2042,7 +2042,7 @@ They are listed in the structured output that accompanies this doc and summarise
 | store | titan-store, titan-consumables | catalog, purchase, cart, item use (unboxing etc.), consume with grants and undelivered refunds |
 | quests-law | titan-law, titan-quests, titan-battlepass, titan-missions | quest counters/server-side drops/replace, battle pass section, missions, law module catalog |
 | challenges-contracts | titan-challenges, titan-contracts | challenge/community/contract counters, completion rewards, contract lifecycle, overdue job |
-| casino | titan-casino, titan-bounty, titan-minigames | escrowed duels, jackpot, towers, bounties, target elimination, map-end/disconnect refunds |
+| casino | titan-casino, titan-bounty | escrowed duels, jackpot, towers, bounties, map-end/disconnect refunds |
 | server-admin | titan-server, titan-admin | roles/bans sections, admin log/ban events, PreAdminCheck gating, SBPP mirror, welcome/commands/content/sponsor/version sections, heartbeat/rcon v1 |
 | presentation-gamemodes | titan-hud, titan-plus, titan-cosmetics, titan-mvm, titan-dodgeball, titan-seasonal | cosmetics/plus sections and events, dodgeball Elo, Novus MvM ingestion, seasonal boss rewards |
 

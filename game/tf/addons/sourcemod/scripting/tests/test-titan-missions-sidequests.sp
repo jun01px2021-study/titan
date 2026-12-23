@@ -1,5 +1,5 @@
 // Tests of the side quest rules (titan-missions/sidequest-rules.sp, #865):
-// kinds, the director's pick, scaling, capture and defend steps, the class
+// kinds, their weights and the director's pick (#1588), scaling, capture and defend steps, the class
 // pick, the clock, the mode block-list and the extract and line rules
 // (#1084, #1085), the crit window (#1089), the no upgrades round (#1090),
 // the boss bar (#1092), the MvM giant hunt, money magnet and Sentry Buster
@@ -14,6 +14,7 @@
 #include "harness.sp"
 #include "../titan-missions/sidequest-rules.sp"
 #include "../titan-missions/sidequest-rules-race.sp"
+#include "../titan-missions/sidequest-weights.sp"
 
 public Plugin myinfo =
 {
@@ -28,7 +29,8 @@ public void OnPluginStart()
 {
 	Tests_Begin("titan-missions-sidequests");
 	Tests_Run("SideQuest_KindFromId", Test_KindFromId);
-	Tests_Run("SideQuest_ParseKinds", Test_ParseKinds);
+	Tests_Run("SideQuest_DefaultWeight", Test_DefaultWeight);
+	Tests_Run("SideQuest_ParseWeights", Test_ParseWeights);
 	Tests_Run("SideQuest_PickKind", Test_PickKind);
 	Tests_Run("SideQuest_ScaledCount", Test_ScaledCount);
 	Tests_Run("SideQuest_CaptureStep", Test_CaptureStep);
@@ -88,32 +90,59 @@ void Test_KindFromId()
 	AssertEq("laststand", SideQuest_KindFromId("LastStand"), SQ_KIND_LASTSTAND);
 	AssertEq("defuse", SideQuest_KindFromId("defuse"), SQ_KIND_DEFUSE);
 	AssertEq("fort", SideQuest_KindFromId("fort"), SQ_KIND_FORT);
+	AssertEq("target", SideQuest_KindFromId("Target"), SQ_KIND_TARGET);
+	AssertEq("quiz", SideQuest_KindFromId("quiz"), SQ_KIND_QUIZ);
+	AssertEq("typeword", SideQuest_KindFromId("typeword"), SQ_KIND_TYPEWORD);
+	AssertEq("reverse", SideQuest_KindFromId("reverse"), SQ_KIND_REVERSE);
+	AssertEq("the server's number of target", SQ_KIND_TARGET, 30);
+	AssertEq("the server's number of reverse", SQ_KIND_REVERSE, 44);
+	AssertEq("45 kinds", SQ_KIND_COUNT, 45);
 }
 
-void Test_ParseKinds()
+void Test_DefaultWeight()
 {
-	AssertEq("two", SideQuest_ParseKinds("escort, defend"), (1 << SQ_KIND_ESCORT) | (1 << SQ_KIND_DEFEND));
-	AssertEq("unknown left out", SideQuest_ParseKinds("nope,destroy"), 1 << SQ_KIND_DESTROY);
-	AssertEq("empty", SideQuest_ParseKinds(""), 0);
-	AssertEq("first nine", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades"), (1 << 9) - 1);
-	AssertEq("MvM kinds", SideQuest_ParseKinds("giant,money,buster,noupgrades"),
-		(1 << SQ_KIND_GIANT) | (1 << SQ_KIND_MONEY) | (1 << SQ_KIND_BUSTER) | (1 << SQ_KIND_NOUPGRADES));
-	AssertEq("all", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades,giant,money,buster,medic,nest,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,tank,sniper,supply,laststand,fort"),
-		(1 << SQ_KIND_COUNT) - 1);
-	AssertEq("all twelve", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades,giant,money,buster"),
-		(1 << 12) - 1);
-	AssertEq("batch 2", SideQuest_ParseKinds("defuse,tank,sniper,supply,laststand"),
-		(1 << SQ_KIND_DEFUSE) | (1 << SQ_KIND_TANK) | (1 << SQ_KIND_SNIPER) | (1 << SQ_KIND_SUPPLY) | (1 << SQ_KIND_LASTSTAND));
-	AssertEq("commas only", SideQuest_ParseKinds(","), 0);
+	AssertEq("a normal kind", SideQuest_DefaultWeight(SQ_KIND_ESCORT), SQ_WEIGHT_NORMAL);
+	AssertEq("target elimination", SideQuest_DefaultWeight(SQ_KIND_TARGET), SQ_WEIGHT_NORMAL);
+	AssertEq("the quiz", SideQuest_DefaultWeight(SQ_KIND_QUIZ), SQ_WEIGHT_NORMAL);
+	AssertEq("first quick kind", SideQuest_DefaultWeight(SQ_KIND_TYPEWORD), SQ_WEIGHT_QUICK);
+	AssertEq("last quick kind", SideQuest_DefaultWeight(SQ_KIND_REVERSE), SQ_WEIGHT_QUICK);
+	AssertEq("crits are a staff start", SideQuest_DefaultWeight(SQ_KIND_CRITS), 0);
+}
+
+void Test_ParseWeights()
+{
+	int weights[SQ_KIND_COUNT];
+	SideQuest_ParseWeights("", weights);
+	AssertEq("empty: the default", weights[SQ_KIND_ESCORT], SQ_WEIGHT_NORMAL);
+	AssertEq("empty: quick", weights[SQ_KIND_MATH], SQ_WEIGHT_QUICK);
+	SideQuest_ParseWeights("quiz=200, Math = 0,crits=50,escort=-4,fort=99999,nope=5,defend", weights);
+	AssertEq("set", weights[SQ_KIND_QUIZ], 200);
+	AssertEq("off", weights[SQ_KIND_MATH], 0);
+	AssertEq("crits on", weights[SQ_KIND_CRITS], 50);
+	AssertEq("never below 0", weights[SQ_KIND_ESCORT], 0);
+	AssertEq("capped", weights[SQ_KIND_FORT], SQ_WEIGHT_MOST);
+	AssertEq("no number: the default", weights[SQ_KIND_DEFEND], SQ_WEIGHT_NORMAL);
+	AssertEq("not named: the default", weights[SQ_KIND_TARGET], SQ_WEIGHT_NORMAL);
 }
 
 void Test_PickKind()
 {
-	AssertEq("none", SideQuest_PickKind(0, SQ_KIND_NONE, 3), SQ_KIND_NONE);
-	AssertEq("only the last one", SideQuest_PickKind(1 << SQ_KIND_DEFEND, SQ_KIND_DEFEND, 0), SQ_KIND_NONE);
-	AssertEq("never twice", SideQuest_PickKind((1 << SQ_KIND_DEFEND) | (1 << SQ_KIND_CAPTURE), SQ_KIND_DEFEND, 7), SQ_KIND_CAPTURE);
-	AssertEq("roll picks", SideQuest_PickKind(31, SQ_KIND_NONE, 1), SQ_KIND_PROTECT);
-	AssertEq("negative roll", SideQuest_PickKind(31, SQ_KIND_NONE, -2), SQ_KIND_DEFEND);
+	bool feasible[SQ_KIND_COUNT];
+	int weights[SQ_KIND_COUNT];
+	SideQuest_ParseWeights("", weights);
+	AssertEq("none", SideQuest_PickKind(feasible, weights, SQ_KIND_NONE, 3), SQ_KIND_NONE);
+	feasible[SQ_KIND_DEFEND] = true;
+	AssertEq("only the last one", SideQuest_PickKind(feasible, weights, SQ_KIND_DEFEND, 0), SQ_KIND_NONE);
+	feasible[SQ_KIND_CAPTURE] = true;
+	AssertEq("never twice", SideQuest_PickKind(feasible, weights, SQ_KIND_DEFEND, 7), SQ_KIND_CAPTURE);
+	AssertEq("first part of the roll", SideQuest_PickKind(feasible, weights, SQ_KIND_NONE, 99), SQ_KIND_DEFEND);
+	AssertEq("second part of the roll", SideQuest_PickKind(feasible, weights, SQ_KIND_NONE, 100), SQ_KIND_CAPTURE);
+	AssertEq("the roll wraps", SideQuest_PickKind(feasible, weights, SQ_KIND_NONE, 200), SQ_KIND_DEFEND);
+	AssertEq("negative roll", SideQuest_PickKind(feasible, weights, SQ_KIND_NONE, -2), SQ_KIND_DEFEND);
+	weights[SQ_KIND_DEFEND] = 0;
+	AssertEq("weight 0 never", SideQuest_PickKind(feasible, weights, SQ_KIND_NONE, 0), SQ_KIND_CAPTURE);
+	feasible[SQ_KIND_REVERSE] = true;
+	AssertEq("a kind past the 32nd", SideQuest_PickKind(feasible, weights, SQ_KIND_CAPTURE, 5), SQ_KIND_REVERSE);
 }
 
 void Test_ScaledCount()
@@ -320,6 +349,11 @@ void Test_IsRaceKind()
 	AssertTrue("hot zone", SideQuest_IsRaceKind(SQ_KIND_HOTZONE));
 	AssertTrue("crate", SideQuest_IsRaceKind(SQ_KIND_CRATE));
 	AssertTrue("cart", SideQuest_IsRaceKind(SQ_KIND_CART));
+	AssertTrue("target elimination", SideQuest_IsRaceKind(SQ_KIND_TARGET));
+	AssertFalse("the quiz also runs for one team", SideQuest_IsRaceKind(SQ_KIND_QUIZ));
+	AssertTrue("the quiz asks", SideQuest_IsAskKind(SQ_KIND_QUIZ));
+	AssertTrue("the last quick kind asks", SideQuest_IsAskKind(SQ_KIND_REVERSE));
+	AssertFalse("target does not ask", SideQuest_IsAskKind(SQ_KIND_TARGET));
 	AssertFalse("capture is one team's", SideQuest_IsRaceKind(SQ_KIND_CAPTURE));
 	AssertFalse("nest is RED's", SideQuest_IsRaceKind(SQ_KIND_NEST));
 	AssertFalse("none", SideQuest_IsRaceKind(SQ_KIND_NONE));

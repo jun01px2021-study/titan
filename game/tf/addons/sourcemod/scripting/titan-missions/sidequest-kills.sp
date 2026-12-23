@@ -1,14 +1,14 @@
-// titan-missions: the kill races (#941 items 2, 8, 9, 10), RED and BLU races
-// decided by kills instead of a zone (sidequest-race.sp has the shared race
-// rules). Kinds: wanted (sidequest-wanted.sp), king (sidequest-king.sp),
-// wager (sidequest-wager.sp) and pumpkin (sidequest-pumpkin.sp); their pure
-// rules are in sidequest-kills-pure.sp. This file sends each call of the
-// director and the kinds to the running kind, keeps the outline we put on
-// players (TF2's own m_bGlowEnabled) and the end line ("the BLU King fell").
-// Every end (won, failed, round end, map end, stop, unload) goes through
-// SideQuestKills_End: outlines off, pumpkins gone, state reset.
-
-#define SQ_KILLS_RESULT_LEN 64
+// titan-missions: the kill races (#941 items 2, 8, 9, 10) and every kind one
+// player wins for the team (sidequest-race.sp has the shared race rules).
+// Kinds: wanted (sidequest-wanted.sp), king (sidequest-king.sp), wager
+// (sidequest-wager.sp), pumpkin (sidequest-pumpkin.sp), target
+// (sidequest-target.sp, #1588), quiz (sidequest-quiz.sp, #1588) and the quick
+// kinds (sidequest-quick.sp, #1370); the pure rules are in
+// sidequest-kills-pure.sp and sidequest-quick-rules.sp. This file sends each
+// call of the director and the kinds to the running kind, keeps the outline we
+// put on players (TF2's own m_bGlowEnabled) and the end line ("the BLU King
+// fell"). Every end (won, failed, round end, map end, stop, unload) goes
+// through SideQuestKills_End: outlines off, pumpkins gone, state reset.
 
 int g_iSqKillsWinner;                        // the team that has won it, 0 while it runs
 char g_sSqKillsResult[SQ_KILLS_RESULT_LEN];  // "the BLU King fell", for the end line
@@ -25,15 +25,35 @@ void SideQuestKills_OnMapStart()
 	SideQuestPumpkin_OnMapStart();
 }
 
-/** The kill races that could start now (one bit a kind): two teams with humans, as any race. */
-int SideQuestKills_Feasible()
+/**
+ * Adds the kinds of this file that could start now to `set`: the kill races
+ * need two teams with humans, as any race; the quiz and the quick kinds only a
+ * map where team contracts may run.
+ */
+void SideQuestKills_Feasible(bool set[SQ_KIND_COUNT])
 {
+	if (!SideQuest_MapBlocked())
+	{
+		for (int kind = SQ_KIND_TYPEWORD; kind <= SQ_KIND_REVERSE; kind++)
+		{
+			set[kind] = true;
+		}
+		set[SQ_KIND_QUIZ] = SideQuestQuiz_Ready();
+		if (QL_IsMvM())
+		{
+			set[SQ_KIND_CLASS] = false; // a class change costs the upgrades there
+		}
+	}
 	char why[8];
 	if (!SideQuestRace_Allowed(why, sizeof(why)))
 	{
-		return 0;
+		return;
 	}
-	return (1 << SQ_KIND_WANTED) | (1 << SQ_KIND_KING) | (1 << SQ_KIND_WAGER) | (1 << SQ_KIND_PUMPKIN);
+	set[SQ_KIND_WANTED] = true;
+	set[SQ_KIND_KING] = true;
+	set[SQ_KIND_WAGER] = true;
+	set[SQ_KIND_PUMPKIN] = true;
+	set[SQ_KIND_TARGET] = true;
 }
 
 bool SideQuestKills_Setup(char[] why, int maxlen)
@@ -42,7 +62,7 @@ bool SideQuestKills_Setup(char[] why, int maxlen)
 	g_flSqRaceScore[SQ_TEAM_BLU] = 0.0;
 	g_iSqKillsWinner = 0;
 	g_sSqKillsResult[0] = '\0';
-	if (!SideQuestRace_Allowed(why, maxlen))
+	if (!SideQuest_IsAskKind(g_iSqKind) && !SideQuestRace_Allowed(why, maxlen))
 	{
 		return false;
 	}
@@ -64,9 +84,16 @@ bool SideQuestKills_Setup(char[] why, int maxlen)
 		{
 			return SideQuestPumpkin_Setup(why, maxlen);
 		}
+		case SQ_KIND_TARGET:
+		{
+			return SideQuestTarget_Setup(why, maxlen);
+		}
+		case SQ_KIND_QUIZ:
+		{
+			return SideQuestQuiz_Setup(why, maxlen);
+		}
 	}
-	strcopy(why, maxlen, "this kind is not on this server yet");
-	return false;
+	return SideQuestQuick_Setup(why, maxlen);
 }
 
 int SideQuestKills_Tick(bool timeUp, char[] status, int maxlen, char[] why, int whyLen)
@@ -89,8 +116,16 @@ int SideQuestKills_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		{
 			return SideQuestPumpkin_Tick(timeUp, status, maxlen, why, whyLen);
 		}
+		case SQ_KIND_TARGET:
+		{
+			return SideQuestTarget_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_QUIZ:
+		{
+			return SideQuestQuiz_Tick(timeUp, status, maxlen, why, whyLen);
+		}
 	}
-	return 0;
+	return SideQuestQuick_Tick(timeUp, status, maxlen, why, whyLen);
 }
 
 void SideQuestKills_Markers()
@@ -109,7 +144,11 @@ void SideQuestKills_Markers()
 		{
 			SideQuestPumpkin_Markers();
 		}
-		// The wager has nothing to mark: any enemy is fair game.
+		case SQ_KIND_TARGET:
+		{
+			SideQuestTarget_Markers();
+		}
+		// The wager, the quiz and the quick kinds have nothing to mark.
 	}
 }
 
@@ -144,6 +183,14 @@ void SideQuestKills_OnDeath(Event event)
 		case SQ_KIND_PUMPKIN:
 		{
 			SideQuestPumpkin_OnDeath(victim, attacker, event.GetInt("customkill"), event.GetInt("inflictor_entindex"));
+		}
+		case SQ_KIND_TARGET:
+		{
+			SideQuestTarget_OnDeath(victim, attacker, assister);
+		}
+		case SQ_KIND_KILLTYPE:
+		{
+			SideQuestQuick_OnDeath(victim, attacker, event.GetInt("customkill"), event.GetInt("inflictor_entindex"), event.GetInt("damagebits"));
 		}
 	}
 }
@@ -204,6 +251,35 @@ void SideQuestKills_Win(int team, const char[] result)
 	}
 }
 
+/**
+ * `client` was the first to answer or do it (the quiz and the quick kinds):
+ * their team wins and they are paid. A teammate who is right before the next
+ * tick is paid too. Bots and, with one team playing, the other team do not count.
+ */
+void SideQuestKills_First(int client)
+{
+	int team = SideQuestKills_Team(client);
+	if (team == 0 || !QL_IsHuman(client) || (!g_bSqRace && team != g_iSqTeam))
+	{
+		return;
+	}
+	if (g_iSqKillsWinner != 0)
+	{
+		if (team == g_iSqKillsWinner)
+		{
+			SideQuestKills_Credit(client);
+		}
+		return;
+	}
+	SideQuestKills_Credit(client);
+	g_flSqRaceScore[team] = 1.0;
+	char name[MAX_NAME_LENGTH];
+	char result[SQ_KILLS_RESULT_LEN];
+	Titan_CleanClientName(client, name, sizeof(name));
+	FormatEx(result, sizeof(result), "%s was first", name);
+	SideQuestKills_Win(team, result);
+}
+
 /** TF2's outline (through walls) on a player, or off. Only an outline we put on is taken off. */
 void SideQuestKills_Glow(int client, bool on)
 {
@@ -254,9 +330,17 @@ void SideQuestKills_Score(char[] out, int maxlen)
 		{
 			SideQuestWager_Score(out, maxlen);
 		}
-		default:
+		case SQ_KIND_PUMPKIN:
 		{
 			SideQuestPumpkin_Score(out, maxlen);
+		}
+		case SQ_KIND_TARGET:
+		{
+			SideQuestTarget_Score(out, maxlen);
+		}
+		default:
+		{
+			strcopy(out, maxlen, "RED 0 / BLU 0"); // the first answer ends it
 		}
 	}
 }
@@ -274,6 +358,9 @@ void SideQuestKills_End()
 	SideQuestWanted_Reset();
 	SideQuestKing_Reset();
 	SideQuestPumpkin_Remove();
+	SideQuestTarget_Reset();
+	SideQuestQuiz_Reset();
+	SideQuestQuick_Reset();
 	g_iSqKillsWinner = 0;
 	g_sSqKillsResult[0] = '\0';
 }

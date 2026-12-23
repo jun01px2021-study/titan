@@ -1,6 +1,6 @@
 // titan-economy interface (docs/game/ARCHITECTURE.md §10.3). FROZEN: implemented
-// by titan-economy; used optionally by titan-supply, titan-seasonal and
-// titan-minigames. The SERVER computes every real value (§1.7): these natives
+// by titan-economy; used optionally by titan-supply and
+// titan-seasonal. The SERVER computes every real value (§1.7): these natives
 // only add base amounts to counters and return display estimates.
 #if defined _titan_economy_included
  #endinput

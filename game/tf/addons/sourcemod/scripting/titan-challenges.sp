@@ -1,4 +1,4 @@
-// titan-challenges — challenges, weekly community challenge and quick challenges
+// titan-challenges — challenges and the weekly community challenge
 // (docs/game/ARCHITECTURE.md §10.1 "titan-challenges", §13 "challenges-contracts").
 //
 // Replaces the legacy titan/challenge/** (function, menu, pin, local, action,
@@ -9,12 +9,11 @@
 // player's contribution from the `community` section. Progress is reported as
 // debounced hot counters (`challenge:<id>`, `community:<weekId>`); completion,
 // rewards and the set bonus are server-side (notice `challenges.completed`).
-// Pins are `challenges.pin`; a quick challenge win is `challenges.quick.win`
-// (the server rolls and pays the prize).
+// Pins are `challenges.pin`. The quick challenges are team contract kinds now
+// (titan-missions/sidequest-quick.sp, #1370).
 //
 // Modules (titan-challenges/*.sp): globals, cache (snapshot → objectives),
-// community, progress (Titan_OnLaw), rewards (reward lines), notices, menus, panel (titan-hud lines),
-// quick_words, quick (quick challenge rounds), quick_types (kinds + memorise menus).
+// community, progress (Titan_OnLaw), rewards (reward lines), notices, menus, panel (titan-hud lines).
 #pragma semicolon 1
 #pragma newdecls required
 #pragma dynamic 65536
@@ -60,15 +59,12 @@
 #include "titan-challenges/notices.sp"
 #include "titan-challenges/menus.sp"
 #include "titan-challenges/panel.sp"
-#include "titan-challenges/quick_words.sp"
-#include "titan-challenges/quick.sp"
-#include "titan-challenges/quick_types.sp"
 
 public Plugin myinfo =
 {
 	name = "Titan Challenges",
 	author = "Titan",
-	description = "Challenges, community challenges and quick challenges (server-authoritative)",
+	description = "Challenges and community challenges (server-authoritative)",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
@@ -84,7 +80,6 @@ public void OnPluginStart()
 	Globals_Init();
 	Progress_Init();
 	Menus_Init();
-	Quick_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bHud = LibraryExists("titan-hud");
@@ -140,17 +135,11 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Globals_OnMapStart();
-	Quick_OnMapStart();
 }
 
 public void OnConfigsExecuted()
 {
 	Globals_OnConfigsExecuted();
-}
-
-public void OnMapEnd()
-{
-	Quick_OnMapEnd();
 }
 
 public void OnClientDisconnect(int client)
@@ -207,11 +196,7 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, const char[] steamId64,
                                    TitanEventStatus status, const char[] code, JSONObject result)
 {
-	if (StrEqual(type, TITAN_EV_CHALLENGES_QUICK_WIN))
-	{
-		Quick_OnWinResult(steamId64, status, result);
-	}
-	else if (StrEqual(type, TITAN_EV_CHALLENGES_PIN) && status == TitanEvent_Rejected)
+	if (StrEqual(type, TITAN_EV_CHALLENGES_PIN) && status == TitanEvent_Rejected)
 	{
 		int client = TitanAPI_FindClientBySteamId64(steamId64);
 		if (client > 0)

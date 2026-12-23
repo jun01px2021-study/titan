@@ -35,7 +35,7 @@ Bots need a navigation mesh, `maps/<map>.nav`; without one the map has no bots, 
    `/etc/plugin-pull` next to it.
 2. Change these lines of `/etc/titan/server.env`. Leave out the x1000 and MvM plugins
    (`titan-mvm titan-mvm-challenges titan-revives titan-robotweapons titan-legends`) and the ones that need
-   fights (`titan-bounty titan-missions titan-minigames`) from `TITAN_PLUGINS`:
+   fights (`titan-bounty titan-missions`) from `TITAN_PLUGINS`:
 
    ```bash
    TITAN_HOSTNAME="titan.tf HK | Idle"
