@@ -5,8 +5,6 @@
 // when one of those changed.
 
 #define EMOTE_LAYOUT_TICK 0.2
-#define EMOTE_ICON_UNITS 12.8          // a 128 px emote at EMOTE_SCALE
-#define EMOTE_AFK_ICON_UNITS 15.36     // the 256 px AFK sprite at EMOTE_AFK_SCALE
 #define EMOTE_CHILDREN_MAX 64          // entities on a player looked through for a title
 
 static int s_iSprite[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
@@ -38,13 +36,10 @@ static bool EmoteLayout_HasText(int client)
 /** Put the sprite and its anchor (parented to the player) at the place and size last read. */
 static void EmoteLayout_Apply(int client, int anchor, int sprite)
 {
-	bool afk = g_bEmoteAfkDrawn[client];
 	float pos[3];
-	pos[2] = Titan_OverheadIconHeight(s_flScale[client], s_bDucked[client], s_bTitled[client],
-		afk ? EMOTE_AFK_ICON_UNITS : EMOTE_ICON_UNITS);
+	pos[2] = Titan_OverheadIconHeight(s_flScale[client], s_bDucked[client], s_bTitled[client]);
 	TeleportEntity(anchor, pos, NULL_VECTOR, NULL_VECTOR); // parented: in the player's space
-	SetVariantFloat((afk ? EMOTE_AFK_SCALE : EMOTE_SCALE) * Titan_OverheadFactor(s_flScale[client]));
-	AcceptEntityInput(sprite, "SetScale");
+	Titan_OverheadSetIcon(sprite, Titan_OverheadIconSize(s_flScale[client]));
 }
 
 /** A new sprite on `client`; its anchor is parented and g_bEmoteAfkDrawn is set. */

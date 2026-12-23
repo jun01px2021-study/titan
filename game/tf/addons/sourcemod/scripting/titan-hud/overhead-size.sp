@@ -7,7 +7,6 @@
 // and for what titan-effects puts above it.
 
 #define OVERHEAD_LOG_SIZES 16      // sizes logged per map at most
-#define OVERHEAD_LOG_ICON  12.8    // an emote at normal size (titan-effects/afk_sprite.sp)
 
 static float s_flScale[MAXPLAYERS + 1];    // the wearer's scale the title was last laid out for
 static bool s_bDucked[MAXPLAYERS + 1];
@@ -36,10 +35,9 @@ static void OverheadSize_Log(float scale)
 		return;
 	}
 	s_iLogged[s_iLoggedCount++] = size;
-	LogMessage("Overhead: player size %.2f puts the title at %.1f units (%.1f crouched) with text size %.1f, an emote at %.1f alone and %.1f above a title",
+	LogMessage("Overhead: player size %.2f puts the title at %.1f units (%.1f crouched) with text size %.1f, an emote %.1f units big at %.1f alone and %.1f above a title",
 		scale, Titan_OverheadTextHeight(scale, false), Titan_OverheadTextHeight(scale, true), Titan_OverheadTextSize(scale),
-		Titan_OverheadIconHeight(scale, false, false, OVERHEAD_LOG_ICON),
-		Titan_OverheadIconHeight(scale, false, true, OVERHEAD_LOG_ICON));
+		Titan_OverheadIconSize(scale), Titan_OverheadIconHeight(scale, false, false), Titan_OverheadIconHeight(scale, false, true));
 }
 
 /** Read `client`'s size and crouch for a title about to be made. */
