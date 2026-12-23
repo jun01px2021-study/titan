@@ -38,7 +38,8 @@ export interface FoundGroup {
 
 export interface SearchViewer {
 	role?: string | null;
-	steamId: string;
+	/** Null without a profile: then no page of their own is listed. */
+	steamId: string | null;
 }
 
 /** The viewer's own pages, which the menu's catalog cannot name. */
@@ -90,14 +91,15 @@ function pageItems(
 	viewer: SearchViewer | null,
 	flags: NavFlags | undefined
 ): FoundItem[] {
-	const own = viewer
+	const steamId = viewer?.steamId;
+	const own = steamId
 		? rankByName(
 				OWN_PAGES,
 				query,
 				(page) => ownNames.get(page) ?? foldName(page.title)
 			).map(({ row, score }) => ({
 				external: false,
-				href: profileHref(viewer.steamId, row.place),
+				href: profileHref(steamId, row.place),
 				icon: row.icon,
 				id: row.place,
 				score,
@@ -157,7 +159,9 @@ export function localGroups(
 			? [
 					{ items: settingItems(query), key: "settings", title: "Settings" },
 					{
-						items: achievementItems(query, viewer.steamId),
+						items: viewer.steamId
+							? achievementItems(query, viewer.steamId)
+							: [],
 						key: "achievements",
 						title: "Achievements",
 					},
