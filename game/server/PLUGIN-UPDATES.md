@@ -110,6 +110,28 @@ attested release is refused only by a server that recorded a newer one. A plugin
 keep 2FA and branch protection on the repos, keep the delay, and pin the repos that rarely change.
 Tests: `python3 game/server/plugin_github_test.py` and `python3 game/server/plugin_load_test.py`.
 
+## Plugins admins upload in the portal (#1749)
+
+Admins upload a plugin at `/admin/servers/plugins/uploads` and pick servers, server templates or game modes. The same
+service brings it to the server: `plugin_uploads.py` runs first in `plugin-pull@<instance>.service`, as the game user.
+
+- Every minute it reads the server's own list, `GET /api/game/v1/plugins/uploads`, with the key in
+  `configs/titan/api.cfg`. No key, or a site without that route: it does nothing.
+- It downloads and checks every file first, then swaps them in. They load at the next map change; an empty server
+  changes to its own map at once and players get one chat line per map, as with an update above.
+- It writes only in `plugins`, `gamedata`, `translations`, `configs` and `data`, and never a plugin or config that
+  Titan's releases manage. A file that was there before goes to `plugin-uploads/originals/` and comes back when the
+  upload leaves the server.
+- It tells the site what is installed. With the plugin report of the server the site knows whether it loaded. If not,
+  the list goes back to the last version that worked there, and the staff log says so.
+- `setup.sh` moves plugins it does not know to `plugins/disabled` when a server starts: the next run puts an uploaded
+  one back within a minute, for the next map.
+- `updates off` in the sources file does not stop uploads. Stop them by removing the upload in the portal, or with the
+  timer.
+- Turn it on: run `plugin-pull-install.sh` again on the host with the same arguments. The timer stays as it was.
+- Look: `journalctl -u plugin-pull@<instance> -n 50` and `<sm>/plugin-uploads/installed.json`.
+- Tests: `python3 game/server/plugin_uploads_test.py`.
+
 ## x1000 weapon config from Weapon-Multipliers (Titan #60)
 
 The x1000 servers keep `configs/x1000.default.txt` on the `plugins-stable` release of `titantf/Weapon-Multipliers`:

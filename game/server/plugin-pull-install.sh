@@ -13,6 +13,8 @@
 # Run once:  sudo systemctl start plugin-pull@<instance>.service; journalctl -u plugin-pull@<instance> -n 30
 # Roll back: sudo plugin-pull-rollback <instance>   (the last pull; that release is not taken again; next map change)
 # Turn off:  sudo systemctl disable --now plugin-pull@<instance>.timer
+# Each run also installs the plugins admins uploaded for this server in the staff portal (plugin_uploads.py, #1749), with
+# the server's own key from configs/titan/api.cfg; without a key it does nothing. Files load at the next map change.
 # After each run root checks for staged files that have not loaded yet (plugin_load.py, #1170): with no human player on
 # (public server query on PLUGIN_GAME_PORT, default 27015) it changes to the same map so they load now; with players on
 # it warns in chat once per map. Both go through the console pipe (PLUGIN_CONSOLE in the .env, default the Alchemy
@@ -36,11 +38,13 @@ here=$(cd "$(dirname "$0")" && pwd)
 
 install -d -m 755 /usr/local/lib/plugin-pull /etc/plugin-pull
 install -m 755 "$here/plugin-pull.py" /usr/local/lib/plugin-pull/plugin-pull.py
-install -m 644 "$here/plugin_github.py" "$here/plugin_load.py" "$here/players.py" /usr/local/lib/plugin-pull/
+install -m 644 "$here/plugin_github.py" "$here/plugin_load.py" "$here/plugin_uploads.py" "$here/players.py" /usr/local/lib/plugin-pull/
 install -d -m 700 /var/lib/plugin-pull
 backup=$(realpath -m "$dir/../plugin-pull-backup")
 sm=$(realpath -m "$dir/..")
 install -d -m 755 -o "$user" -g "$user" "$backup"
+# Plugins admins upload in the staff portal (plugin_uploads.py, #1749): its records and the files from before.
+install -d -m 755 -o "$user" -g "$user" "$sm/plugin-uploads"
 console=$(sed -n 's/^PLUGIN_CONSOLE=//p' /etc/plugin-pull/"$inst".env 2>/dev/null || true)
 port=$(sed -n 's/^PLUGIN_GAME_PORT=//p' /etc/plugin-pull/"$inst".env 2>/dev/null || true)
 
@@ -90,6 +94,7 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 EnvironmentFile=/etc/plugin-pull/%i.env
+ExecStartPre=-/usr/bin/python3 /usr/local/lib/plugin-pull/plugin_uploads.py --plugins-dir ${PLUGINS_DIR}
 ExecStart=/usr/bin/python3 /usr/local/lib/plugin-pull/plugin-pull.py --target ${PLUGIN_TARGET} --plugins-dir ${PLUGINS_DIR}
 ExecStartPost=-+/usr/bin/python3 /usr/local/lib/plugin-pull/plugin-pull.py --target ${PLUGIN_TARGET} --plugins-dir ${PLUGINS_DIR} --say ${PLUGIN_CONSOLE}
 SuccessExitStatus=75
@@ -118,7 +123,7 @@ install -d -m 755 /etc/systemd/system/plugin-pull@"$inst".service.d
 cat > /etc/systemd/system/plugin-pull@"$inst".service.d/local.conf <<EOF
 [Service]
 User=$user
-ReadWritePaths=$dir -$sm/gamedata -$sm/translations -$sm/configs/mvm-challenges $backup
+ReadWritePaths=$dir -$sm/gamedata -$sm/translations -$sm/configs -$sm/data $backup $sm/plugin-uploads
 EOF
 
 systemctl daemon-reload

@@ -5,6 +5,7 @@ import type { mongoose } from "@hype/db";
 import type { ConfigsCurrentResponse } from "@hype/game-contract";
 
 import { configFor } from "../configs";
+import { withModePlugins } from "../plugin-uploads/manifest";
 import { templateOfServer, templateRef } from "./lookup";
 import { currentConfigs } from "./resolve";
 
@@ -17,5 +18,10 @@ export async function configsForServer(
 ): Promise<ConfigsCurrentResponse> {
 	const template = await templateOfServer(serverId);
 	const resolved = await configFor(serverId, map, template);
-	return currentConfigs(resolved, template ? templateRef(template) : null);
+	// Plugins admins uploaded for this map's game mode load with it (#1749).
+	return withModePlugins(
+		serverId,
+		map,
+		currentConfigs(resolved, template ? templateRef(template) : null)
+	);
 }

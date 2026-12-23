@@ -4,63 +4,30 @@ import type {
 	ServerPlugin,
 	ServerPluginList,
 } from "@hype/contracts/staff-server-plugins";
-import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeftIcon, PuzzleIcon, SearchXIcon } from "lucide-react";
+import { PuzzleIcon } from "lucide-react";
 import Link from "next/link";
 
 import {
-	FilterBar,
-	FilterChips,
-	SearchField,
-} from "@/components/admin/kit/controls";
+	ListTools,
+	NoListMatch,
+	useListTools,
+} from "@/components/admin/kit/list-tools";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel, StaffPage } from "@/components/admin/kit/surface";
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { Flag } from "@/components/core/flag";
 import { countLabel } from "@/lib/format";
 
 import { placeFlag, placeLine } from "../server-place";
-import {
-	LoadError,
-	SkeletonRows,
-	useDialogTarget,
-	useUrlSearch,
-} from "../staff-list-parts";
+import { LoadError, SkeletonRows, useDialogTarget } from "../staff-list-parts";
 import { templateHref } from "../templates/template-queries";
 import { PluginDetails } from "./plugin-details";
-import {
-	isPluginFilter,
-	LONG_LIST,
-	pluginFilterOptions,
-	pluginMatches,
-} from "./plugin-model";
-import {
-	PLUGINS_HREF,
-	serverPluginsQuery,
-	useSwitchPlugin,
-} from "./plugin-queries";
+import { PLUGIN_FILTERS, PLUGIN_SORTS, pluginText } from "./plugin-model";
+import { serverPluginsQuery, useSwitchPlugin } from "./plugin-queries";
 import { PluginTable } from "./plugin-table";
+import { AllServersButton } from "./plugins-buttons";
 import { serverPluginState } from "./plugins-view";
-
-const DEFAULTS = { q: "", show: "all" } as const satisfies Record<
-	string,
-	string
->;
-
-function BackToPlugins() {
-	return (
-		<Button
-			nativeButton={false}
-			render={<Link href={PLUGINS_HREF} />}
-			variant="outline"
-		>
-			<ArrowLeftIcon data-icon="inline-start" />
-			All servers
-		</Button>
-	);
-}
 
 /** When the server last reported and read its switches, and when they apply. */
 function Summary({ data }: { data: ServerPluginList }) {
@@ -109,10 +76,9 @@ function Summary({ data }: { data: ServerPluginList }) {
 				</div>
 			</dl>
 			<p className="text-muted-foreground">
-				A switch applies at the server&apos;s next map change: it moves the file
-				to plugins/disabled/ then, and back when switched on. Core plugins
-				(titan-api, titan-server) are always on. A plugin the server&apos;s
-				template has off is switched in the template.
+				A switch applies at the server&apos;s next map change. Core plugins are
+				always on. A plugin the server&apos;s template has off is switched in
+				the template.
 			</p>
 		</Panel>
 	);
@@ -127,8 +93,6 @@ function PluginList({
 	data: ServerPluginList;
 	id: string;
 }) {
-	const [filters, setFilters] = useUrlFilters(DEFAULTS);
-	const [search, setSearch] = useUrlSearch(filters.q, (q) => setFilters({ q }));
 	const details = useDialogTarget<ServerPlugin>();
 	const flip = useSwitchPlugin(id);
 	// The switch shows what was picked while it saves.
@@ -139,11 +103,12 @@ function PluginList({
 					: p
 			)
 		: data.plugins;
-	const long = plugins.length >= LONG_LIST;
-	const show = long && isPluginFilter(filters.show) ? filters.show : "all";
-	const shown = long
-		? plugins.filter((p) => pluginMatches(p, show, search))
-		: plugins;
+	const { shown, tools } = useListTools({
+		filters: PLUGIN_FILTERS,
+		rows: plugins,
+		sorts: PLUGIN_SORTS,
+		textOf: pluginText,
+	});
 	const onSwitch = (plugin: ServerPlugin, on: boolean) =>
 		flip.mutate({ file: plugin.file, on });
 	const busyFile = flip.isPending ? (flip.variables?.file ?? null) : null;
@@ -153,21 +118,11 @@ function PluginList({
 		: null;
 	return (
 		<>
-			{long ? (
-				<FilterBar>
-					<SearchField
-						onChange={setSearch}
-						placeholder="Search by file or name"
-						value={search}
-					/>
-					<FilterChips
-						label="Show"
-						onChange={(value) => setFilters({ show: value })}
-						options={pluginFilterOptions(plugins)}
-						value={show}
-					/>
-				</FilterBar>
-			) : null}
+			<ListTools
+				label="Search plugins"
+				placeholder="Name or file"
+				tools={tools}
+			/>
 			{shown.length > 0 ? (
 				<Panel aria-label="Plugins" flush>
 					<PluginTable
@@ -179,21 +134,7 @@ function PluginList({
 					/>
 				</Panel>
 			) : (
-				<EmptyState
-					action={
-						<Button
-							onClick={() => {
-								setSearch("");
-								setFilters({ q: "", show: "all" });
-							}}
-							variant="outline"
-						>
-							Show all
-						</Button>
-					}
-					icon={SearchXIcon}
-					title="No plugin matches"
-				/>
+				<NoListMatch noun="plugins" tools={tools} />
 			)}
 			{canAdmin ? null : (
 				<p className="text-muted-foreground text-sm">
@@ -208,6 +149,7 @@ function PluginList({
 				onSwitch={onSwitch}
 				open={details.open}
 				plugin={open}
+				serverId={id}
 			/>
 		</>
 	);
@@ -225,7 +167,7 @@ export function PluginPage({
 	const { data } = query;
 	if (!data) {
 		return (
-			<StaffPage actions={<BackToPlugins />} title="Plugins">
+			<StaffPage actions={<AllServersButton />} title="Plugins">
 				{query.error ? (
 					<LoadError
 						error={query.error}
@@ -241,7 +183,7 @@ export function PluginPage({
 	const state = serverPluginState(data.server);
 	return (
 		<StaffPage
-			actions={<BackToPlugins />}
+			actions={<AllServersButton />}
 			badge={
 				<StatusPill dot tone={state.tone}>
 					{state.label}
@@ -260,7 +202,7 @@ export function PluginPage({
 				<PluginList canAdmin={canAdmin} data={data} id={id} />
 			) : (
 				<EmptyState
-					hint="A server sends the list of its plugins at every map start, once its titan-server plugin has this feature. Until then there is nothing here to switch."
+					hint="A server sends the list of its plugins at every map start. Change its map, or check that it is running, then look again."
 					icon={PuzzleIcon}
 					title="This server has not reported its plugins yet"
 				/>

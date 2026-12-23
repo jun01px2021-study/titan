@@ -21,6 +21,48 @@
 				"additionalProperties": false
 			},
 			"OwnTheme": {"type":"object","properties":{"id":{"type":"string"},"look":{"$ref":"#/components/schemas/ThemeLook"}},"required":["id","look"],"additionalProperties":false},
+			"PluginUploadServer": {
+				"type": "object",
+				"properties": {
+					"address": {"type":"string"},
+					"countryId": {"type":"string"},
+					"flagId": {"type":"string"},
+					"name": {"type":"string"},
+					"region": {"type":"string"},
+					"id": {"type":"string"},
+					"message": {"type":"string"},
+					"modeOnly": {"type":"boolean"},
+					"runs": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+					"seenAt": {"type":["string","null"]},
+					"state": {"type":"string","enum":["waiting","loaded","failed","off","removing"]},
+					"wants": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+					"wentBack": {"type":"boolean"}
+				},
+				"required": ["address","countryId","flagId","name","region","id","message","modeOnly","runs","seenAt","state","wants","wentBack"],
+				"additionalProperties": false
+			},
+			"PluginUploadVersion": {
+				"type": "object",
+				"properties": {
+					"at": {"type":"string"},
+					"author": {"type":"string"},
+					"files": {"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"size":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["path","size"],"additionalProperties":false}},
+					"name": {"type":"string"},
+					"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+					"plugins": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {"author":{"type":"string"},"description":{"type":"string"},"file":{"type":"string"},"name":{"type":"string"},"version":{"type":"string"}},
+							"required": ["author","description","file","name","version"],
+							"additionalProperties": false
+						}
+					},
+					"version": {"type":"string"}
+				},
+				"required": ["at","author","files","name","number","plugins","version"],
+				"additionalProperties": false
+			},
 			"ThemeLook": {
 				"type": "object",
 				"properties": {
@@ -28906,7 +28948,11 @@
 																				"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
 																				"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 																				"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
-																				"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"]},
+																				"pace": {
+																					"type": "object",
+																					"properties": {"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},
+																					"required": ["count","within"]
+																				},
 																				"servers": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
 																				"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
 																				"weaponGroups": {
@@ -29223,7 +29269,11 @@
 																				"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
 																				"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 																				"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
-																				"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"]},
+																				"pace": {
+																					"type": "object",
+																					"properties": {"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},
+																					"required": ["count","within"]
+																				},
 																				"servers": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
 																				"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
 																				"weaponGroups": {
@@ -30114,7 +30164,12 @@
 																			"maps": {"type":"array","items":{"type":"string"}},
 																			"mapTypes": {"type":"array","items":{"type":"string"}},
 																			"name": {"type":"string"},
-																			"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+																			"pace": {
+																				"type": "object",
+																				"properties": {"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},
+																				"required": ["count","within"],
+																				"additionalProperties": false
+																			},
 																			"serverNames": {"type":"array","items":{"type":"string"}},
 																			"servers": {"type":"array","items":{"type":"string"}},
 																			"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -40136,6 +40191,114 @@
 									"template": {"anyOf":[{"type":"object","properties":{"id":{"type":"string","maxLength":64},"revision":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["id","revision"]},{"type":"null"}]}
 								},
 								"required": ["plugins"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/plugins/uploads": {
+			"get": {
+				"operationId": "get_api_game_v1_plugins_uploads",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"uploads": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"files": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {"path":{"type":"string"},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"size":{"type":"integer","minimum":0,"maximum":9007199254740991}},
+															"required": ["path","sha256","size"],
+															"additionalProperties": false
+														}
+													},
+													"id": {"type":"string","pattern":"^[a-f0-9]{24}$"},
+													"name": {"type":"string"},
+													"version": {"type":"integer","minimum":1,"maximum":9007199254740991}
+												},
+												"required": ["files","id","name","version"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["uploads"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "Files of the plugins admins uploaded for the calling server (ETag/304)",
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/plugins/uploads/files/{sha}": {
+			"get": {
+				"operationId": "get_api_game_v1_plugins_uploads_files_sha",
+				"responses": {
+					"200": {"content":{"application/octet-stream":{"schema":{"type":"string"}}},"description":"Success"},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "One uploaded file of the calling server, by its sha256",
+				"parameters": [{"in":"path","name":"sha","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{64}$"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/plugins/uploads/state": {
+			"post": {
+				"operationId": "post_api_game_v1_plugins_uploads_state",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "Report which uploaded plugins the calling server installed",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"map": {"default":"","type":"string","maxLength":512},
+									"mapAge": {"anyOf":[{"type":"integer","minimum":0,"maximum":31536000},{"type":"null"}]},
+									"uploads": {
+										"maxItems": 100,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {"error":{"default":"","type":"string","maxLength":800},"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"live":{"type":"boolean"},"version":{"anyOf":[{"type":"integer","minimum":1,"maximum":9007199254740991},{"type":"null"}]}},
+											"required": ["id","live","version"]
+										}
+									}
+								},
+								"required": ["mapAge","uploads"]
 							}
 						}
 					},
@@ -64875,7 +65038,12 @@
 																"maps": {"type":"array","items":{"type":"string"}},
 																"mapTypes": {"type":"array","items":{"type":"string"}},
 																"name": {"type":"string"},
-																"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+																"pace": {
+																	"type": "object",
+																	"properties": {"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},
+																	"required": ["count","within"],
+																	"additionalProperties": false
+																},
 																"serverNames": {"type":"array","items":{"type":"string"}},
 																"servers": {"type":"array","items":{"type":"string"}},
 																"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -65035,7 +65203,12 @@
 															"maps": {"type":"array","items":{"type":"string"}},
 															"mapTypes": {"type":"array","items":{"type":"string"}},
 															"name": {"type":"string"},
-															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+															"pace": {
+																"type": "object",
+																"properties": {"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},
+																"required": ["count","within"],
+																"additionalProperties": false
+															},
 															"serverNames": {"type":"array","items":{"type":"string"}},
 															"servers": {"type":"array","items":{"type":"string"}},
 															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -65166,7 +65339,11 @@
 												"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
 												"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
 												"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
-												"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"]},
+												"pace": {
+													"type": "object",
+													"properties": {"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},
+													"required": ["count","within"]
+												},
 												"servers": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
 												"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
 												"weaponGroups": {
@@ -65324,7 +65501,12 @@
 													"maps": {"type":"array","items":{"type":"string"}},
 													"mapTypes": {"type":"array","items":{"type":"string"}},
 													"name": {"type":"string"},
-													"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+													"pace": {
+														"type": "object",
+														"properties": {"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},
+														"required": ["count","within"],
+														"additionalProperties": false
+													},
 													"serverNames": {"type":"array","items":{"type":"string"}},
 													"servers": {"type":"array","items":{"type":"string"}},
 													"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -65498,7 +65680,12 @@
 															"maps": {"type":"array","items":{"type":"string"}},
 															"mapTypes": {"type":"array","items":{"type":"string"}},
 															"name": {"type":"string"},
-															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+															"pace": {
+																"type": "object",
+																"properties": {"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},
+																"required": ["count","within"],
+																"additionalProperties": false
+															},
 															"serverNames": {"type":"array","items":{"type":"string"}},
 															"servers": {"type":"array","items":{"type":"string"}},
 															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -65613,7 +65800,12 @@
 															"maps": {"type":"array","items":{"type":"string"}},
 															"mapTypes": {"type":"array","items":{"type":"string"}},
 															"name": {"type":"string"},
-															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+															"pace": {
+																"type": "object",
+																"properties": {"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},
+																"required": ["count","within"],
+																"additionalProperties": false
+															},
 															"serverNames": {"type":"array","items":{"type":"string"}},
 															"servers": {"type":"array","items":{"type":"string"}},
 															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -65724,7 +65916,12 @@
 															"maps": {"type":"array","items":{"type":"string"}},
 															"mapTypes": {"type":"array","items":{"type":"string"}},
 															"name": {"type":"string"},
-															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+															"pace": {
+																"type": "object",
+																"properties": {"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},
+																"required": ["count","within"],
+																"additionalProperties": false
+															},
 															"serverNames": {"type":"array","items":{"type":"string"}},
 															"servers": {"type":"array","items":{"type":"string"}},
 															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -65835,7 +66032,12 @@
 															"maps": {"type":"array","items":{"type":"string"}},
 															"mapTypes": {"type":"array","items":{"type":"string"}},
 															"name": {"type":"string"},
-															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+															"pace": {
+																"type": "object",
+																"properties": {"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},
+																"required": ["count","within"],
+																"additionalProperties": false
+															},
 															"serverNames": {"type":"array","items":{"type":"string"}},
 															"servers": {"type":"array","items":{"type":"string"}},
 															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -65954,7 +66156,12 @@
 																"maps": {"type":"array","items":{"type":"string"}},
 																"mapTypes": {"type":"array","items":{"type":"string"}},
 																"name": {"type":"string"},
-																"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+																"pace": {
+																	"type": "object",
+																	"properties": {"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},
+																	"required": ["count","within"],
+																	"additionalProperties": false
+																},
 																"serverNames": {"type":"array","items":{"type":"string"}},
 																"servers": {"type":"array","items":{"type":"string"}},
 																"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -66089,7 +66296,12 @@
 																"maps": {"type":"array","items":{"type":"string"}},
 																"mapTypes": {"type":"array","items":{"type":"string"}},
 																"name": {"type":"string"},
-																"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+																"pace": {
+																	"type": "object",
+																	"properties": {"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},
+																	"required": ["count","within"],
+																	"additionalProperties": false
+																},
 																"serverNames": {"type":"array","items":{"type":"string"}},
 																"servers": {"type":"array","items":{"type":"string"}},
 																"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
@@ -78962,6 +79174,647 @@
 				],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/plugin-uploads": {
+			"get": {
+				"operationId": "get_api_servers_admin_plugin_uploads",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"author": {"type":"string"},
+													"counts": {
+														"type": "object",
+														"propertyNames": {"type":"string","enum":["waiting","loaded","failed","off","removing"]},
+														"additionalProperties": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"required": ["waiting","loaded","failed","off","removing"]
+													},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"plugins": {"type":"array","items":{"type":"string"}},
+													"removed": {"type":"boolean"},
+													"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"targets": {
+														"type": "object",
+														"properties": {"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},
+														"required": ["packIds","serverIds","templateIds"],
+														"additionalProperties": false
+													},
+													"updatedAt": {"type":"string"},
+													"version": {"type":"string"}
+												},
+												"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version"],
+												"additionalProperties": false
+											}
+										},
+										"options": {
+											"type": "object",
+											"properties": {
+												"packs": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"serverIds":{"type":"array","items":{"type":"string"}}},"required":["id","name","serverIds"],"additionalProperties":false}},
+												"servers": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {"address":{"type":"string"},"countryId":{"type":"string"},"flagId":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"},"id":{"type":"string"}},
+														"required": ["address","countryId","flagId","name","region","id"],
+														"additionalProperties": false
+													}
+												},
+												"templates": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"serverIds":{"type":"array","items":{"type":"string"}}},"required":["id","name","serverIds"],"additionalProperties":false}}
+											},
+											"required": ["packs","servers","templates"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["items","options"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Uploaded plugins, and the servers, templates and modes to pick",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_servers_admin_plugin_uploads",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"author": {"type":"string"},
+										"counts": {
+											"type": "object",
+											"propertyNames": {"type":"string","enum":["waiting","loaded","failed","off","removing"]},
+											"additionalProperties": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+											"required": ["waiting","loaded","failed","off","removing"]
+										},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"plugins": {"type":"array","items":{"type":"string"}},
+										"removed": {"type":"boolean"},
+										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"targets": {
+											"type": "object",
+											"properties": {"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},
+											"required": ["packIds","serverIds","templateIds"],
+											"additionalProperties": false
+										},
+										"updatedAt": {"type":"string"},
+										"version": {"type":"string"},
+										"servers": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadServer"}},
+										"versions": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadVersion"}}
+									},
+									"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version","servers","versions"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`PLUGIN_UPLOAD_CHANGED`: Somebody changed this upload after it was read; `PLUGIN_UPLOAD_TAKEN`: Another upload has one of these files",
+						"x-error-codes": ["PLUGIN_UPLOAD_CHANGED","PLUGIN_UPLOAD_TAKEN"]
+					},
+					"422": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`PLUGIN_UPLOAD_REFUSED`: A file is locked, in a wrong place, of a wrong type or not readable; `details` has the full check",
+						"x-error-codes": ["PLUGIN_UPLOAD_REFUSED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Save an uploaded plugin, or its next version (loads at the next map change)",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"files": {"type":"string","description":"The files (multipart/form-data, one part per file)"},
+									"keep": {"description":"`0` drops the current version's other files; else the new version keeps them","type":"string"},
+									"paths": {"description":"JSON list with one path per file, in order (`set/gamedata/rocket.txt`); without it the file names count","type":"string"},
+									"seen": {"description":"JSON `{id, revision}` of the upload this is a new version of, from the check; left out for a new plugin","type":"string"},
+									"targets": {"type":"string","description":"JSON `{serverIds, templateIds, packIds}`"}
+								},
+								"required": ["files","targets"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/plugin-uploads/{id}": {
+			"get": {
+				"operationId": "get_api_servers_admin_plugin_uploads_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"author": {"type":"string"},
+										"counts": {
+											"type": "object",
+											"propertyNames": {"type":"string","enum":["waiting","loaded","failed","off","removing"]},
+											"additionalProperties": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+											"required": ["waiting","loaded","failed","off","removing"]
+										},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"plugins": {"type":"array","items":{"type":"string"}},
+										"removed": {"type":"boolean"},
+										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"targets": {
+											"type": "object",
+											"properties": {"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},
+											"required": ["packIds","serverIds","templateIds"],
+											"additionalProperties": false
+										},
+										"updatedAt": {"type":"string"},
+										"version": {"type":"string"},
+										"servers": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadServer"}},
+										"versions": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadVersion"}}
+									},
+									"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version","servers","versions"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "An uploaded plugin with its versions and every server's result",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/plugin-uploads/{id}/remove": {
+			"post": {
+				"operationId": "post_api_servers_admin_plugin_uploads_id_remove",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"author": {"type":"string"},
+										"counts": {
+											"type": "object",
+											"propertyNames": {"type":"string","enum":["waiting","loaded","failed","off","removing"]},
+											"additionalProperties": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+											"required": ["waiting","loaded","failed","off","removing"]
+										},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"plugins": {"type":"array","items":{"type":"string"}},
+										"removed": {"type":"boolean"},
+										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"targets": {
+											"type": "object",
+											"properties": {"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},
+											"required": ["packIds","serverIds","templateIds"],
+											"additionalProperties": false
+										},
+										"updatedAt": {"type":"string"},
+										"version": {"type":"string"},
+										"servers": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadServer"}},
+										"versions": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadVersion"}}
+									},
+									"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version","servers","versions"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`PLUGIN_UPLOAD_CHANGED`: Somebody changed this upload after it was read",
+						"x-error-codes": ["PLUGIN_UPLOAD_CHANGED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Take an uploaded plugin off every server (versions are kept)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"revision":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["revision"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/plugin-uploads/{id}/restore": {
+			"post": {
+				"operationId": "post_api_servers_admin_plugin_uploads_id_restore",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"author": {"type":"string"},
+										"counts": {
+											"type": "object",
+											"propertyNames": {"type":"string","enum":["waiting","loaded","failed","off","removing"]},
+											"additionalProperties": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+											"required": ["waiting","loaded","failed","off","removing"]
+										},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"plugins": {"type":"array","items":{"type":"string"}},
+										"removed": {"type":"boolean"},
+										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"targets": {
+											"type": "object",
+											"properties": {"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},
+											"required": ["packIds","serverIds","templateIds"],
+											"additionalProperties": false
+										},
+										"updatedAt": {"type":"string"},
+										"version": {"type":"string"},
+										"servers": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadServer"}},
+										"versions": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadVersion"}}
+									},
+									"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version","servers","versions"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`PLUGIN_UPLOAD_CHANGED`: Somebody changed this upload after it was read; `PLUGIN_UPLOAD_TAKEN`: Another upload has one of these files",
+						"x-error-codes": ["PLUGIN_UPLOAD_CHANGED","PLUGIN_UPLOAD_TAKEN"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Put a removed plugin back with its version and servers",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"revision":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["revision"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/plugin-uploads/{id}/retry": {
+			"post": {
+				"operationId": "post_api_servers_admin_plugin_uploads_id_retry",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"author": {"type":"string"},
+										"counts": {
+											"type": "object",
+											"propertyNames": {"type":"string","enum":["waiting","loaded","failed","off","removing"]},
+											"additionalProperties": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+											"required": ["waiting","loaded","failed","off","removing"]
+										},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"plugins": {"type":"array","items":{"type":"string"}},
+										"removed": {"type":"boolean"},
+										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"targets": {
+											"type": "object",
+											"properties": {"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},
+											"required": ["packIds","serverIds","templateIds"],
+											"additionalProperties": false
+										},
+										"updatedAt": {"type":"string"},
+										"version": {"type":"string"},
+										"servers": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadServer"}},
+										"versions": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadVersion"}}
+									},
+									"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version","servers","versions"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Try a failed version again on one server",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"serverId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["serverId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/plugin-uploads/{id}/return": {
+			"post": {
+				"operationId": "post_api_servers_admin_plugin_uploads_id_return",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"author": {"type":"string"},
+										"counts": {
+											"type": "object",
+											"propertyNames": {"type":"string","enum":["waiting","loaded","failed","off","removing"]},
+											"additionalProperties": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+											"required": ["waiting","loaded","failed","off","removing"]
+										},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"plugins": {"type":"array","items":{"type":"string"}},
+										"removed": {"type":"boolean"},
+										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"targets": {
+											"type": "object",
+											"properties": {"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},
+											"required": ["packIds","serverIds","templateIds"],
+											"additionalProperties": false
+										},
+										"updatedAt": {"type":"string"},
+										"version": {"type":"string"},
+										"servers": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadServer"}},
+										"versions": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadVersion"}}
+									},
+									"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version","servers","versions"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`PLUGIN_UPLOAD_CHANGED`: Somebody changed this upload after it was read",
+						"x-error-codes": ["PLUGIN_UPLOAD_CHANGED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Put an uploaded plugin on another kept version",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {
+					"content": {"application/json":{"schema":{"type":"object","properties":{"revision":{"type":"integer","minimum":1,"maximum":9007199254740991},"version":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["revision","version"]}}},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/plugin-uploads/{id}/targets": {
+			"put": {
+				"operationId": "put_api_servers_admin_plugin_uploads_id_targets",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"author": {"type":"string"},
+										"counts": {
+											"type": "object",
+											"propertyNames": {"type":"string","enum":["waiting","loaded","failed","off","removing"]},
+											"additionalProperties": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+											"required": ["waiting","loaded","failed","off","removing"]
+										},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"plugins": {"type":"array","items":{"type":"string"}},
+										"removed": {"type":"boolean"},
+										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"targets": {
+											"type": "object",
+											"properties": {"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},
+											"required": ["packIds","serverIds","templateIds"],
+											"additionalProperties": false
+										},
+										"updatedAt": {"type":"string"},
+										"version": {"type":"string"},
+										"servers": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadServer"}},
+										"versions": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadVersion"}}
+									},
+									"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version","servers","versions"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`PLUGIN_UPLOAD_CHANGED`: Somebody changed this upload after it was read",
+						"x-error-codes": ["PLUGIN_UPLOAD_CHANGED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Choose the servers, templates and modes of an uploaded plugin",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"revision": {"type":"integer","minimum":1,"maximum":9007199254740991},
+									"targets": {
+										"type": "object",
+										"properties": {
+											"packIds": {"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+											"serverIds": {"maxItems":500,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+											"templateIds": {"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+										},
+										"required": ["packIds","serverIds","templateIds"]
+									}
+								},
+								"required": ["revision","targets"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/plugin-uploads/check": {
+			"post": {
+				"operationId": "post_api_servers_admin_plugin_uploads_check",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"author": {"type":"string"},
+										"existing": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {"type":"string"},
+														"name": {"type":"string"},
+														"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"targets": {
+															"type": "object",
+															"properties": {
+																"packIds": {"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+																"serverIds": {"maxItems":500,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+																"templateIds": {"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+															},
+															"required": ["packIds","serverIds","templateIds"],
+															"additionalProperties": false
+														},
+														"version": {"type":"string"}
+													},
+													"required": ["id","name","number","revision","targets","version"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"files": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"name":{"type":"string"},"path":{"type":["string","null"]},"problem":{"type":["string","null"]},"size":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"skipped":{"type":["string","null"]}},
+												"required": ["name","path","problem","size","skipped"],
+												"additionalProperties": false
+											}
+										},
+										"kept": {"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"size":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["path","size"],"additionalProperties":false}},
+										"missing": {
+											"type": "array",
+											"items": {"type":"object","properties":{"kind":{"type":"string","enum":["extension","gamedata","library","phrases"]},"name":{"type":"string"},"text":{"type":"string"}},"required":["kind","name","text"],"additionalProperties":false}
+										},
+										"name": {"type":"string"},
+										"ok": {"type":"boolean"},
+										"plugins": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"author":{"type":"string"},"description":{"type":"string"},"file":{"type":"string"},"name":{"type":"string"},"version":{"type":"string"}},
+												"required": ["author","description","file","name","version"],
+												"additionalProperties": false
+											}
+										},
+										"problems": {"type":"array","items":{"type":"string"}},
+										"replaces": {"type":"array","items":{"type":"string"}},
+										"version": {"type":"string"}
+									},
+									"required": ["author","existing","files","kept","missing","name","ok","plugins","problems","replaces","version"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Check the files of a plugin upload: name, version, what it replaces, what is missing (stores nothing)",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"files": {"type":"string","description":"The files (multipart/form-data, one part per file)"},
+									"keep": {"description":"`0` drops the current version's other files; else the new version keeps them","type":"string"},
+									"paths": {"description":"JSON list with one path per file, in order (`set/gamedata/rocket.txt`); without it the file names count","type":"string"}
+								},
+								"required": ["files"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
 			}
 		},
 		"/api/servers/admin/plugins": {

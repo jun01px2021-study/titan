@@ -6,15 +6,27 @@
 //   POST /plugins/report   at every map start: what SourceMod loaded
 //   GET  /plugins/wanted   the plugins staff switched off (ETag/304), with the
 //                          server's template (services/servers/templates)
+//   GET  /plugins/uploads, /plugins/uploads/files/:sha, POST /plugins/uploads/state
+//                          plugins admins upload (titantf/titan#1749, contract
+//                          domains/plugin-uploads.ts), for the host's updater
 import {
 	PluginReportBody,
 	PluginReportResponse,
+	PluginUploadFileParams,
+	PluginUploadManifest,
+	PluginUploadStateBody,
+	PluginUploadStateResponse,
 	PluginWantedResponse,
 } from "@hype/game-contract";
 import { Hono } from "hono";
 
-import { validate } from "../../../lib/http";
+import { notFound, validate } from "../../../lib/http";
 import { describe } from "../../../lib/route-meta";
+import {
+	manifestFile,
+	manifestFor,
+} from "../../../services/servers/plugin-uploads/manifest";
+import { recordUploadState } from "../../../services/servers/plugin-uploads/state";
 import {
 	recordPluginReport,
 	wantedPlugins,
@@ -51,4 +63,56 @@ export const serverPluginsGameRoutes = new Hono<GameEnv>()
 				c,
 				PluginWantedResponse.parse(await wantedPlugins(gameServer(c)._id))
 			)
+	)
+	.get(
+		"/plugins/uploads",
+		describe({
+			response: PluginUploadManifest,
+			summary:
+				"Files of the plugins admins uploaded for the calling server (ETag/304)",
+			tags: ["game"],
+		}),
+		perServerLimit("game.plugins.uploads", 30),
+		async (c) =>
+			jsonWithEtag(
+				c,
+				PluginUploadManifest.parse(await manifestFor(gameServer(c)._id))
+			)
+	)
+	.get(
+		"/plugins/uploads/files/:sha",
+		describe({
+			contentType: "application/octet-stream",
+			summary: "One uploaded file of the calling server, by its sha256",
+			tags: ["game"],
+		}),
+		perServerLimit("game.plugins.uploads.files", 300),
+		validate("param", PluginUploadFileParams),
+		async (c) => {
+			const { sha } = c.req.valid("param");
+			const bytes = await manifestFile(gameServer(c)._id, sha);
+			if (!bytes) {
+				throw notFound("This server has no such file");
+			}
+			return new Response(bytes, {
+				headers: {
+					"Cache-Control": "private, no-store",
+					"Content-Type": "application/octet-stream",
+				},
+			});
+		}
+	)
+	.post(
+		"/plugins/uploads/state",
+		describe({
+			response: PluginUploadStateResponse,
+			summary: "Report which uploaded plugins the calling server installed",
+			tags: ["game"],
+		}),
+		perServerLimit("game.plugins.uploads.state", 30),
+		validate("json", PluginUploadStateBody),
+		async (c) => {
+			await recordUploadState(gameServer(c)._id, c.req.valid("json"));
+			return c.json(PluginUploadStateResponse.parse({ ok: true }));
+		}
 	);

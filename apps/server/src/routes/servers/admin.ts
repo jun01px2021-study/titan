@@ -8,7 +8,7 @@
 // the plugin build each server reports (./admin/builds); map pools: rotation
 // and missions per server (./admin/map-pools); mode packs and server configs
 // (./admin/configs); the plugins of each server, switched on and off
-// (./admin/plugins); the sponsor of a registry server (./admin/sponsors);
+// (./admin/plugins); plugins admins upload (./admin/plugin-uploads); the sponsor of a registry server (./admin/sponsors);
 // server templates: pool, plugins, settings and packs (./admin/templates);
 // mission pools: which MvM missions the servers play (./admin/mission-pools);
 // missions players sent in for them (./admin/mission-submissions); the weapon
@@ -29,6 +29,7 @@ import { logsRoutes } from "./admin/logs";
 import { mapPoolRoutes } from "./admin/map-pools";
 import { missionPoolRoutes } from "./admin/mission-pools";
 import { missionSubmissionRoutes } from "./admin/mission-submissions";
+import { pluginUploadRoutes } from "./admin/plugin-uploads";
 import { pluginRoutes } from "./admin/plugins";
 import { rconRoutes } from "./admin/rcon";
 import { rconSuggestionRoutes } from "./admin/rcon-suggestions";
@@ -49,6 +50,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", configRoutes)
 	.route("/", templateRoutes)
 	.route("/", pluginRoutes)
+	.route("/", pluginUploadRoutes)
 	.route("/", balanceSuggestionRoutes)
 	.route("/", balanceRoutes)
 	.route("/", hostRoutes)

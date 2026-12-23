@@ -1,5 +1,6 @@
 "use client";
 
+import { serversOfTargets } from "@hype/contracts/staff-plugin-uploads";
 import type { ServerPlugin } from "@hype/contracts/staff-server-plugins";
 import {
 	Dialog,
@@ -8,10 +9,13 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
 
+import { uploadHref, uploadsQuery } from "../plugin-uploads/upload-queries";
 import { pendingNote, pluginState, pluginTitle } from "./plugin-model";
 import { PluginSwitch } from "./plugin-switch";
 
@@ -22,6 +26,28 @@ function Row({ children, label }: { children: ReactNode; label: string }) {
 			<dd className="min-w-0 break-words">{children}</dd>
 		</div>
 	);
+}
+
+/** The upload this plugin came from on this server, with a way to it. */
+function UploadRow({ file, serverId }: { file: string; serverId: string }) {
+	const { data } = useQuery(uploadsQuery);
+	const base = file.slice(file.lastIndexOf("/") + 1).toLowerCase();
+	const upload = data?.items.find(
+		({ plugins, removed, targets }) =>
+			!removed &&
+			plugins.some((name) => name.toLowerCase() === base) &&
+			serversOfTargets(targets, data.options).includes(serverId)
+	);
+	return upload ? (
+		<Row label="Uploaded">
+			<Link
+				className="underline-offset-4 hover:underline"
+				href={uploadHref(upload.id)}
+			>
+				Versions and servers of {upload.name}
+			</Link>
+		</Row>
+	) : null;
 }
 
 function switchText(plugin: ServerPlugin): string {
@@ -45,6 +71,7 @@ export function PluginDetails({
 	onSwitch,
 	open,
 	plugin,
+	serverId,
 }: {
 	busy: boolean;
 	canSwitch: boolean;
@@ -52,6 +79,7 @@ export function PluginDetails({
 	onSwitch: (plugin: ServerPlugin, on: boolean) => void;
 	open: boolean;
 	plugin: ServerPlugin | null;
+	serverId: string;
 }) {
 	const state = plugin ? pluginState(plugin) : null;
 	const pending = plugin ? pendingNote(plugin) : null;
@@ -93,6 +121,7 @@ export function PluginDetails({
 									</code>
 								</Row>
 							) : null}
+							<UploadRow file={plugin.file} serverId={serverId} />
 							<Row label="Switch">
 								<div className="space-y-2">
 									<p>{switchText(plugin)}</p>

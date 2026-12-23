@@ -1,6 +1,7 @@
 "use client";
 
 import type { PluginServerSummary } from "@hype/contracts/staff-server-plugins";
+import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRightIcon, ServerIcon } from "lucide-react";
 import Link from "next/link";
@@ -143,7 +144,16 @@ export function PluginsView() {
 	if (data.items.length === 0) {
 		return (
 			<EmptyState
-				hint="Add a game server under Game servers first."
+				action={
+					<Button
+						nativeButton={false}
+						render={<Link href="/admin/servers" />}
+						variant="outline"
+					>
+						Open game servers
+					</Button>
+				}
+				hint="Add a game server first; its plugins show here after its next map start."
 				icon={ServerIcon}
 				title="No game servers are registered"
 			/>

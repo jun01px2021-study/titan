@@ -1,14 +1,17 @@
-// The plugins page: which plugins a chip and a search keep, the chip counts,
+// The plugins page: which plugins a chip and a search keep, the order,
 // and the words for a switch the server has not applied yet.
 import { describe, expect, test } from "bun:test";
 
 import type { ServerPlugin } from "@hype/contracts/staff-server-plugins";
 
+import { applyListTools } from "@/components/admin/kit/list-tools-rows";
+
 import {
+	PLUGIN_FILTERS,
+	PLUGIN_SORTS,
 	pendingNote,
-	pluginFilterOptions,
-	pluginMatches,
 	pluginState,
+	pluginText,
 	pluginTitle,
 } from "./plugin-model";
 
@@ -36,19 +39,23 @@ const PLUGINS = [
 	plugin("gone.smx", { status: null, wantedOff: true }),
 ];
 
-const keep = (filter: Parameters<typeof pluginMatches>[1], search = "") =>
-	PLUGINS.filter((p) => pluginMatches(p, filter, search)).map((p) => p.file);
+const keep = (show: string, q = "", sort = "name") =>
+	applyListTools(
+		PLUGINS,
+		{ q, show, sort },
+		{ filters: PLUGIN_FILTERS, sorts: PLUGIN_SORTS, textOf: pluginText }
+	).map((p) => p.file);
 
-describe("filters", () => {
+describe("the list", () => {
 	test("each chip keeps its plugins", () => {
 		expect(keep("all")).toHaveLength(PLUGINS.length);
-		expect(keep("running")).toEqual([
-			"titan-api.smx",
+		expect(keep("running").sort()).toEqual([
 			"funcommands.smx",
 			"rtd.smx",
+			"titan-api.smx",
 		]);
 		expect(keep("failed")).toEqual(["broken.smx"]);
-		expect(keep("off")).toEqual(["rtd.smx", "old.smx", "gone.smx"]);
+		expect(keep("off").sort()).toEqual(["gone.smx", "old.smx", "rtd.smx"]);
 		expect(keep("waiting")).toEqual(["rtd.smx"]);
 	});
 
@@ -58,11 +65,11 @@ describe("filters", () => {
 		expect(keep("failed", "fun")).toEqual([]);
 	});
 
-	test("chips count their plugins and leave out the empty ones", () => {
-		const options = pluginFilterOptions([plugin("a.smx"), plugin("b.smx")]);
-		expect(options.map((o) => [o.value, o.count])).toEqual([
-			["all", 2],
-			["running", 2],
+	test("failed plugins come first, then the waiting ones", () => {
+		expect(PLUGIN_SORTS[0]?.value).toBe("trouble");
+		expect(keep("all", "", "trouble").slice(0, 2)).toEqual([
+			"broken.smx",
+			"rtd.smx",
 		]);
 	});
 });

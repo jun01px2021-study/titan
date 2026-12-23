@@ -83,6 +83,30 @@ Which MvM missions a server plays (Servers > Mission pools). The website side is
   `Plugins: the report did not arrive (...)`,
   `Plugins: <file> is off`, `Plugins: <file> is on again`.
 
+## Uploaded plugins (#1749)
+
+Admins upload a plugin, alone or with its gamedata, phrases, configs and data
+files, at `/admin/servers/plugins/uploads` (staff API
+`/api/servers/admin/plugin-uploads`), and pick servers, server templates or game
+modes. Every upload of the same plugin is a new version; 50 are kept.
+
+- `GET /plugins/uploads` is the server's own list (path under
+  `addons/sourcemod/`, sha256, size), `GET /plugins/uploads/files/:sha` one of
+  its files, and `POST /plugins/uploads/state` says what the host installed.
+  `game/server/plugin_uploads.py` uses them every minute on the host
+  (`game/server/PLUGIN-UPDATES.md`); the game server plugins do not.
+- Files load at the next map change. A plugin that is switched off, or that a
+  server has only for a game mode, goes to `plugins/disabled/`; for a game mode
+  `GET /configs/current` loads it on that mode's maps.
+- Loaded or failed comes from the plugin report above. A version that fails goes
+  back to the last one that worked on that server, or off when there is none,
+  and the staff log says why. So does one after which the server stays silent
+  for 10 minutes.
+- Refused: Titan's own plugins and files (`titan*`, the core plugins, everything
+  the release repos manage), files with keys, other file types, any path outside
+  `plugins`, `gamedata`, `translations`, `configs` and `data`, over 8 MB
+  together, over 100 files.
+
 ## Server templates
 
 A server template is a map pool, a plugin pack (plugin files on or off),

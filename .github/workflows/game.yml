@@ -59,6 +59,8 @@ jobs:
         run: python3 game/scripts/release_version_test.py
       - name: Staged plugin updates (plugin_load.py, plugin-pull.py --say)
         run: python3 game/server/plugin_load_test.py
+      - name: Plugins uploaded in the portal (plugin_uploads.py)
+        run: python3 game/server/plugin_uploads_test.py
       - name: Old mission archive on the servers (mission_archive.py)
         run: python3 game/server/mission_archive_test.py && bash -n game/server/setup-mission-renames.sh
       - name: Weapon config updater (weapon-config-pull.py)

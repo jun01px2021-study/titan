@@ -31,6 +31,7 @@ export * from "./domains/mvm-missions";
 export * from "./domains/outpost";
 export * from "./domains/players-chat";
 export * from "./domains/players-chat-couples";
+export * from "./domains/plugin-uploads";
 export * from "./domains/presentation-gamemodes";
 export * from "./domains/quests-law";
 export * from "./domains/server-admin";

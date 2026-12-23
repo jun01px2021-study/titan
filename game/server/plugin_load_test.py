@@ -65,6 +65,26 @@ class LoadTest(unittest.TestCase):
         self.assertIn("titan-plugin-pull: loaded 2 staged plugin updates on an empty server (plugins-v3.1.0.3, map cp_test)", out)
         self.assertNotIn("titan-plugin-pull: loaded", self.say(None, 0)[0])  # once
 
+    def upload(self, t, files, name):
+        """A run of plugin_uploads.py that changed files: <sm>/plugin-uploads/<UTC time>/pull.json."""
+        run = os.path.join(self.root, "sourcemod", "plugin-uploads", time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(t)))
+        os.makedirs(run)
+        with open(os.path.join(run, "pull.json"), "w") as f:
+            json.dump({"staged": files, "version": name}, f)
+
+    def test_uploaded_plugins_load_like_an_update(self):
+        self.upload(self.now, ["plugins/rocket.smx"], "Rocket")
+        out, wrote = self.say(None, 5)
+        self.assertEqual(wrote, WARN % b"Rocket", out)
+        self.assertEqual(self.say(None, 5)[1], b"")  # once per map
+        self.assertIn("staged, not loaded yet: 1 plugin files", load.status(self.a))
+        out, wrote = self.say(None, 0)
+        self.assertEqual(wrote, b"changelevel cp_test\n", out)
+
+    def test_an_uploaded_name_cannot_reach_the_console(self):
+        self.upload(self.now, ["plugins/rocket.smx"], "x\nquit")
+        self.assertEqual(self.say(None, 5)[1], WARN % b"new")
+
     def test_workshop_map_reloads_by_its_full_name(self):
         self.mapchange(self.now - 300, "workshop/gg_deadlock_v18.ugc3238254048")
         self.stage(self.now, ["a.smx"])

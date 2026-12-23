@@ -9,6 +9,7 @@ a server with no human players, and a server with players gets at most one chat 
   `titan-plugin-pull: loaded N staged plugin updates on an empty server (...)`.
 - Staged with players on (or the server does not answer): one `sm_say` warning per map, naming the newest staged update.
   Nothing reloads while humans are on.
+- Plugins admins upload in the portal (plugin_uploads.py, #1749) count the same: <sm>/plugin-uploads/<UTC time>/.
 - No map start in the log: as before #1170, one warning per pull that staged something, no reload.
 State (root's own): <state-dir>/say-<hash of the plugins folder>.json. Files the tf2 user writes are read without
 following symlinks and only for a count, a time and a map name that has to match MAP_RE.
@@ -21,6 +22,7 @@ LOG_RE = re.compile(r"^L\d{8}\.log$")
 MAPCHANGE_RE = re.compile(rb"^L (\d\d/\d\d/\d{4} - \d\d:\d\d:\d\d): -------- Mapchange to (.*) --------\r?$")
 MAP_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}(/[A-Za-z0-9_][A-Za-z0-9_.-]{0,95})?$")  # also workshop/<name>.ugc<id>
 SETTLE = 60  # seconds: a map younger than this may still be loading, no reload yet
+LABEL_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._+-]{0,47}")  # an uploaded plugin's name, for the chat
 GAP = 300  # seconds: at most one reload per 5 minutes; a reload that changed no map is given up after this
 TAIL = 1 << 20  # bytes read from the end of each log file
 
@@ -99,6 +101,17 @@ def staged_since(backup_dir, since):
     return len(files), pulls
 
 
+def uploads_since(plugins_dir, since):
+    """The same for plugins admins uploaded in the portal (plugin_uploads.py): (files, runs, name of the newest)."""
+    folder = os.path.join(os.path.dirname(plugins_dir), "plugin-uploads")
+    files, runs = staged_since(folder, since)
+    if not runs:
+        return 0, 0, None
+    newest = max(d for d in os.listdir(folder) if STAMP_RE.match(d))
+    name = read_small(os.path.join(folder, newest, "pull.json")).get("version")
+    return files, runs, name if isinstance(name, str) and LABEL_RE.fullmatch(name) else "new"
+
+
 def humans(port):
     """Human players on this server (players.py next to this file), None when unknown."""
     try:
@@ -136,6 +149,8 @@ def status(a):
     if not cur:
         return "loaded or not: unknown (no map start in the SourceMod logs)"
     files, pulls = staged_since(a.backup_dir, cur[0])
+    more, runs, _ = uploads_since(a.plugins_dir, cur[0])
+    files, pulls = files + more, pulls + runs
     since = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(cur[0]))
     if pulls:
         return f"staged, not loaded yet: {files} plugin files from {pulls} pulls since the map {cur[1]} started at {since}"
@@ -167,6 +182,10 @@ def after_pull(a, fresh, count_humans):
         log(f"waiting for the reload of {reload.get('map')} to start")
     else:
         files, pulls = staged_since(a.backup_dir, cur[0])
+        more, runs, name = uploads_since(a.plugins_dir, cur[0])
+        if runs and not pulls:
+            version = name
+        files, pulls = files + more, pulls + runs
         n = count_humans() if pulls else None
         if not pulls:
             pass

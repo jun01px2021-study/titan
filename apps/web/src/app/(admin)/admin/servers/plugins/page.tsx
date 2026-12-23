@@ -1,18 +1,29 @@
+import { hasRole } from "@hype/auth/role-rank";
 import type { Metadata } from "next";
 
-import { AdminShell } from "@/components/servers/admin/admin-shell";
+import { StaffPage } from "@/components/admin/kit/surface";
+import { requireAdminRole } from "@/components/admin/require-role";
+import { UploadPluginButton } from "@/components/servers/admin/plugin-uploads/uploads-view";
+import { UploadedPluginsButton } from "@/components/servers/admin/plugins/plugins-buttons";
 import { PluginsView } from "@/components/servers/admin/plugins/plugins-view";
 
 export const metadata: Metadata = { title: "Plugins · Servers admin" };
 
-export default function Page() {
+/** Every server's plugins, and the way to the ones admins uploaded. */
+export default async function Page() {
+	const me = await requireAdminRole("mod", "/admin/servers/plugins");
 	return (
-		<AdminShell
-			description="What each game server has loaded at its last map start, and a switch per plugin."
-			minRole="mod"
+		<StaffPage
+			actions={
+				<>
+					<UploadedPluginsButton />
+					{hasRole(me.user.role, "admin") ? <UploadPluginButton /> : null}
+				</>
+			}
+			description="What each game server loaded at its last map start. Open a server to switch a plugin on or off."
 			title="Plugins"
 		>
 			<PluginsView />
-		</AdminShell>
+		</StaffPage>
 	);
 }

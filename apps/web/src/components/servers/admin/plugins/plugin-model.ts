@@ -1,68 +1,58 @@
 // What the plugins page shows for each plugin: its state, the note on a
-// switch the server has not applied yet, and the search and filter chips.
+// switch the server has not applied yet, and the search, filters and sorts.
 import {
 	SERVER_PLUGIN_STATUS_LABELS,
 	type ServerPlugin,
 } from "@hype/contracts/staff-server-plugins";
 
+import type {
+	ListFilter,
+	ListSort,
+} from "@/components/admin/kit/list-tools-rows";
 import type { Tone } from "@/components/admin/kit/status-pill";
 
-export const PLUGIN_FILTERS = [
-	"all",
-	"running",
-	"failed",
-	"off",
-	"waiting",
-] as const;
-export type PluginFilter = (typeof PLUGIN_FILTERS)[number];
+/** The title of a plugin: its own name, else its file. */
+export const pluginTitle = (plugin: ServerPlugin): string =>
+	plugin.name || plugin.file;
 
-const FILTER_LABELS: Record<PluginFilter, string> = {
-	all: "All",
-	failed: "Failed",
-	off: "Off",
-	running: "Running",
-	waiting: "Waiting for map change",
-};
+const byTitle = (a: ServerPlugin, b: ServerPlugin): number =>
+	pluginTitle(a).localeCompare(pluginTitle(b));
 
-/** Search and chips show from this many plugins up. */
-export const LONG_LIST = 9;
+/** The chips above the list. */
+export const PLUGIN_FILTERS: readonly ListFilter<ServerPlugin>[] = [
+	{ label: "Failed", match: (p) => p.status === "failed", value: "failed" },
+	{
+		label: "Waiting for map change",
+		match: (p) => p.pending,
+		value: "waiting",
+	},
+	{ label: "Running", match: (p) => p.status === "running", value: "running" },
+	{
+		label: "Off",
+		match: (p) => p.wantedOff || p.status === "disabled",
+		value: "off",
+	},
+];
 
-export const isPluginFilter = (value: string): value is PluginFilter =>
-	(PLUGIN_FILTERS as readonly string[]).includes(value);
-
-const FILTER_TEST: Record<PluginFilter, (plugin: ServerPlugin) => boolean> = {
-	all: () => true,
-	failed: (p) => p.status === "failed",
-	off: (p) => p.wantedOff || p.status === "disabled",
-	running: (p) => p.status === "running",
-	waiting: (p) => p.pending,
-};
-
-/** Does the plugin pass the chip and the search (file or name, any case)? */
-export function pluginMatches(
-	plugin: ServerPlugin,
-	filter: PluginFilter,
-	search: string
-): boolean {
-	if (!FILTER_TEST[filter](plugin)) {
-		return false;
+/** Failed first, then the ones a map change still has to apply. */
+const trouble = (p: ServerPlugin): number => {
+	if (p.status === "failed") {
+		return 0;
 	}
-	const needle = search.trim().toLowerCase();
-	return (
-		needle === "" ||
-		plugin.file.toLowerCase().includes(needle) ||
-		plugin.name.toLowerCase().includes(needle)
-	);
-}
+	return p.pending ? 1 : 2;
+};
 
-/** The chips with their counts; the empty ones (but All) are left out. */
-export function pluginFilterOptions(plugins: readonly ServerPlugin[]) {
-	return PLUGIN_FILTERS.map((value) => ({
-		count: plugins.filter(FILTER_TEST[value]).length,
-		label: FILTER_LABELS[value],
-		value,
-	})).filter((option) => option.value === "all" || option.count > 0);
-}
+export const PLUGIN_SORTS: readonly ListSort<ServerPlugin>[] = [
+	{
+		compare: (a, b) => trouble(a) - trouble(b) || byTitle(a, b),
+		label: "Problems first",
+		value: "trouble",
+	},
+	{ compare: byTitle, label: "Name", value: "name" },
+];
+
+/** What the search reads. */
+export const pluginText = (p: ServerPlugin): string => `${p.name} ${p.file}`;
 
 /** The status pill of a plugin as of the server's last report. */
 export function pluginState(plugin: ServerPlugin): {
@@ -90,7 +80,3 @@ export function pendingNote(plugin: ServerPlugin): string | null {
 		? "Goes off at the next map change"
 		: "Comes back on at the next map change";
 }
-
-/** The title of a plugin: its own name, else its file. */
-export const pluginTitle = (plugin: ServerPlugin): string =>
-	plugin.name || plugin.file;

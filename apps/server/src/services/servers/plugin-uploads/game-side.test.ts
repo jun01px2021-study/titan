@@ -1,0 +1,232 @@
+// The game server's side of plugin uploads (titantf/titan#1749): its own file
+// list and files only, what it says it installed, and the way back when a
+// version does not load.
+import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { emptyTargets } from "@hype/contracts/staff-plugin-uploads";
+import {
+	mongoose,
+	PluginUploadServerModel,
+	ServerConfigModel,
+	ServerLogModel,
+} from "@hype/db";
+import {
+	ConfigsCurrentResponse,
+	PluginUploadManifest,
+} from "@hype/game-contract";
+
+import type { App } from "../../../app";
+import { clearGameDb, setupGameTests } from "../../game/testing/setup";
+import { createSimServer, type SimServer } from "../../game/testing/sim";
+import { recordPluginReport, switchPlugin } from "../plugins";
+import { readUpload } from "./read";
+import { fakeSmx } from "./smx-fixture.testing";
+import { sha256Of } from "./storage";
+import { saveUpload } from "./write";
+
+let app: App;
+const UPLOADS = "/plugins/uploads";
+const noLog = () => Promise.resolve();
+const anyServer = () => Promise.resolve();
+
+beforeAll(async () => {
+	app = await setupGameTests();
+}, 120_000);
+
+beforeEach(clearGameDb);
+
+const smx = (version: string) => fakeSmx({ name: "Rocket", version });
+
+async function upload(
+	version: string,
+	targets: Partial<ReturnType<typeof emptyTargets>>,
+	before: string | null = null
+) {
+	const seen = before
+		? { id: before, revision: (await readUpload(before)).revision }
+		: null;
+	return saveUpload(
+		{
+			files: [
+				{ bytes: smx(version), name: "plugins/rocket.smx" },
+				{
+					bytes: new TextEncoder().encode('"Games" {}'),
+					name: "gamedata/rocket.txt",
+				},
+			],
+			keep: true,
+			seen,
+			targets: { ...emptyTargets(), ...targets },
+		},
+		noLog,
+		anyServer
+	);
+}
+
+async function manifest(sim: SimServer) {
+	const res = await sim.request("GET", UPLOADS);
+	expect(res.status).toBe(200);
+	return PluginUploadManifest.parse(await res.json()).uploads;
+}
+
+const report = (
+	sim: SimServer,
+	status: "failed" | "running",
+	file = "rocket.smx"
+) =>
+	recordPluginReport(new mongoose.Types.ObjectId(sim.serverId), [
+		{
+			error: status === "failed" ? "Native Foo was not found" : "",
+			file,
+			name: file,
+			status,
+			version: "1.0",
+		},
+	]);
+
+async function say(sim: SimServer, id: string, version: number | null) {
+	const res = await sim.request("POST", `${UPLOADS}/state`, {
+		map: "cp_dustbowl",
+		mapAge: 60,
+		uploads: [{ error: "", id, live: version !== null, version }],
+	});
+	expect(res.status).toBe(200);
+}
+
+const wentBackRows = async () =>
+	(await ServerLogModel.find({}).lean())
+		.map(({ message }) => message)
+		.filter((message) => message?.includes("failed on"));
+
+describe("what a server gets", () => {
+	test("nothing without its own key", async () => {
+		for (const path of [UPLOADS, `${UPLOADS}/files/${"a".repeat(64)}`]) {
+			// biome-ignore lint/performance/noAwaitInLoops: two requests, in order
+			expect((await app.request(`/api/game/v1${path}`)).status).toBe(401);
+		}
+		const state = await app.request(`/api/game/v1${UPLOADS}/state`, {
+			body: JSON.stringify({ map: "", mapAge: null, uploads: [] }),
+			headers: { "content-type": "application/json" },
+			method: "POST",
+		});
+		expect(state.status).toBe(401);
+	});
+
+	test("its own files, and never another server's", async () => {
+		const sim = await createSimServer(app);
+		const other = await createSimServer(app);
+		await upload("1.0", { serverIds: [sim.serverId] });
+		const [mine] = await manifest(sim);
+		expect(mine).toMatchObject({ name: "Rocket", version: 1 });
+		expect(mine?.files.map(({ path }) => path).sort()).toEqual([
+			"gamedata/rocket.txt",
+			"plugins/rocket.smx",
+		]);
+		expect(await manifest(other)).toEqual([]);
+
+		const sha = sha256Of(smx("1.0"));
+		const res = await sim.request("GET", `${UPLOADS}/files/${sha}`);
+		expect(res.status).toBe(200);
+		expect(sha256Of(new Uint8Array(await res.arrayBuffer()))).toBe(sha);
+		const theirs = await other.request("GET", `${UPLOADS}/files/${sha}`);
+		expect(theirs.status).toBe(404);
+	});
+
+	test("a plugin staff switched off goes to the disabled folder", async () => {
+		const sim = await createSimServer(app);
+		await upload("1.0", { serverIds: [sim.serverId] });
+		await report(sim, "running");
+		await switchPlugin(sim.serverId, "rocket.smx", false, noLog);
+		const [mine] = await manifest(sim);
+		expect(mine?.files.map(({ path }) => path)).toContain(
+			"plugins/disabled/rocket.smx"
+		);
+	});
+
+	test("a plugin of a game mode loads on that mode's maps only", async () => {
+		const sim = await createSimServer(app);
+		const pack = await ServerConfigModel.create({
+			key: `pack-${new mongoose.Types.ObjectId()}`,
+			kind: "pack",
+			matches: ["mge_*"],
+			name: "MGE",
+			serverIds: [sim.serverId],
+		});
+		await upload("1.0", { packIds: [String(pack._id)] });
+		const [mine] = await manifest(sim);
+		expect(mine?.files.map(({ path }) => path)).toContain(
+			"plugins/disabled/rocket.smx"
+		);
+		const on = async (map: string) => {
+			const res = await sim.request("GET", `/configs/current?map=${map}`);
+			expect(res.status).toBe(200);
+			return ConfigsCurrentResponse.parse(await res.json()).plugins;
+		};
+		expect(await on("mge_training_v8")).toEqual([
+			{ name: "disabled/rocket", on: true },
+		]);
+		expect(await on("cp_dustbowl")).toEqual([]);
+	});
+});
+
+describe("the result", () => {
+	test("loaded when the server reports it running after the map start", async () => {
+		const sim = await createSimServer(app);
+		const id = await upload("1.0", { serverIds: [sim.serverId] });
+		expect((await readUpload(id)).servers[0]?.state).toBe("waiting");
+		await report(sim, "running");
+		await say(sim, id, 1);
+		expect((await readUpload(id)).servers[0]).toMatchObject({
+			runs: 1,
+			state: "loaded",
+		});
+	});
+
+	test("a version that fails goes back to the last good one, once in the log", async () => {
+		const sim = await createSimServer(app);
+		const targets = { serverIds: [sim.serverId] };
+		const id = await upload("1.0", targets);
+		await report(sim, "running");
+		await say(sim, id, 1);
+		await upload("2.0", targets, id);
+		expect((await manifest(sim))[0]?.version).toBe(2);
+		await report(sim, "failed");
+		await say(sim, id, 2);
+		await say(sim, id, 2);
+
+		expect((await manifest(sim))[0]?.version).toBe(1);
+		expect((await readUpload(id)).servers[0]).toMatchObject({
+			state: "failed",
+			wants: 1,
+			wentBack: true,
+		});
+		const rows = await wentBackRows();
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toContain("Native Foo was not found");
+		expect(rows[0]).toContain("went back to version 1");
+	});
+
+	test("a first version that fails is taken off", async () => {
+		const sim = await createSimServer(app);
+		const id = await upload("1.0", { serverIds: [sim.serverId] });
+		await report(sim, "failed");
+		await say(sim, id, 1);
+		expect(await manifest(sim)).toEqual([]);
+		expect((await readUpload(id)).servers[0]).toMatchObject({
+			state: "failed",
+			wants: null,
+			wentBack: false,
+		});
+	});
+
+	test("a server that no longer has it leaves the page once its files are gone", async () => {
+		const sim = await createSimServer(app);
+		const id = await upload("1.0", { serverIds: [sim.serverId] });
+		await report(sim, "running");
+		await say(sim, id, 1);
+		await upload("2.0", {}, id);
+		expect((await readUpload(id)).servers[0]?.state).toBe("removing");
+		await say(sim, id, null);
+		expect((await readUpload(id)).servers).toEqual([]);
+		expect(await PluginUploadServerModel.countDocuments({})).toBe(0);
+	});
+});
