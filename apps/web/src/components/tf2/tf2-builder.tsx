@@ -44,6 +44,7 @@ import { loadoutHref, OpenedBy, SaveLoadout } from "./loadouts/save-loadout";
 import { useOpenedLoadout } from "./loadouts/use-opened-loadout";
 import { MercPoster } from "./merc-poster";
 import { PaintRow } from "./paint-row";
+import { LoadoutRandomizer } from "./randomize/loadout-randomizer";
 import { rememberLoadout } from "./recent-loadouts";
 import { FetchLoadout } from "./steam-loadout/fetch-loadout";
 import { useSteamLoadout } from "./steam-loadout/use-steam-loadout";
@@ -143,6 +144,14 @@ export function Tf2Builder() {
 								nameField.current?.focus();
 							}}
 							opened={opened}
+						/>
+						<LoadoutRandomizer
+							backTo={loadoutHref(loadout, opened.detail?.slug)}
+							catalog={catalog}
+							className="flex-1 sm:flex-none"
+							kit={kit}
+							loadout={loadout}
+							open={open}
 						/>
 						<Button
 							className="flex-1 sm:flex-none"

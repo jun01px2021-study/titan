@@ -21,7 +21,7 @@ import {
 	LockOpenIcon,
 	Undo2Icon,
 } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Tip } from "@/components/mvm/options/tip";
 import { TOUCH_ICON, TOUCH_ROW } from "@/components/mvm/touch";
@@ -46,8 +46,12 @@ export interface RandomizeProps {
 	compact?: boolean;
 	/** While what it rolls with is still loading. */
 	disabled?: boolean;
-	/** Rolls these parts and says what it did; null when it could not. */
-	onRoll: (parts: readonly string[]) => string | null;
+	/** Rolls these parts and says what it did; null when it could not. A tool
+	 * that has to load something first answers later. */
+	onRoll: (
+		parts: readonly string[],
+		locked: readonly string[]
+	) => string | null | Promise<string | null>;
 	onUndo: () => void;
 	/** The tool has its own Ctrl+Z. */
 	ownUndoKey?: boolean;
@@ -78,13 +82,16 @@ export function RandomizeButton({
 	children,
 	className,
 	compact,
-	disabled,
+	disabled: off,
 	onRoll,
 	onUndo,
 	ownUndoKey,
 	parts,
 	tool,
 }: RandomizeProps) {
+	// While a roll that has to load something is under way.
+	const [rolling, setRolling] = useState(false);
+	const disabled = off || rolling;
 	const { isLocked, toggle } = useLocks(tool, parts);
 	const free = parts.filter(({ id }) => !isLocked(id)).map(({ id }) => id);
 	const toastId = `randomize-${tool}`;
@@ -102,6 +109,14 @@ export function RandomizeButton({
 		};
 	}, [canUndo, toastId]);
 
+	const tell = (said: string | null) => {
+		if (said) {
+			toast.success(said, {
+				action: { label: "Undo", onClick: () => undo.current() },
+				id: toastId,
+			});
+		}
+	};
 	const roll = (ids: readonly string[]) => {
 		if (disabled) {
 			return;
@@ -112,12 +127,15 @@ export function RandomizeButton({
 			});
 			return;
 		}
-		const said = onRoll(ids);
-		if (said) {
-			toast.success(said, {
-				action: { label: "Undo", onClick: () => undo.current() },
-				id: toastId,
-			});
+		const locked = parts.filter(({ id }) => isLocked(id)).map(({ id }) => id);
+		const answer = onRoll(ids, locked);
+		if (answer instanceof Promise) {
+			setRolling(true);
+			answer
+				.then(tell, () => toast.error("That didn't work. Roll again."))
+				.finally(() => setRolling(false));
+		} else {
+			tell(answer);
 		}
 	};
 	const rollFree = () => roll(free);
