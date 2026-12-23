@@ -61,6 +61,7 @@ function Balances({ balances }: Pick<AdminUserDetail, "balances">) {
 		<div className="grid grid-cols-2 gap-3 md:grid-cols-3">
 			{Object.entries(balances).map(([currency, amount]) => (
 				<StatTile
+					className="max-md:first:col-span-2"
 					key={currency}
 					label={currencyLabel(currency)}
 					value={formatBalance(currency, amount)}
