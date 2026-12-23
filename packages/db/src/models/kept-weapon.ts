@@ -3,8 +3,12 @@
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 import { Schema } from "mongoose";
 
-/** Where a kept weapon came from (`KEPT_WEAPON_SOURCES`, @hype/game-contract items-weapons). */
-const KEPT_WEAPON_SOURCES = ["robot", "giant", "legend"] as const;
+/**
+ * Where a kept weapon came from (`KEPT_WEAPON_SOURCES`, @hype/game-contract
+ * items-weapons), or `titan`: one of Titan's own weapons (#1650, apps/server
+ * services/inventory/titan-weapons), which no game server sends.
+ */
+const KEPT_WEAPON_SOURCES = ["robot", "giant", "legend", "titan"] as const;
 
 const keptWeaponAttrSchema = new Schema(
 	{
@@ -76,7 +80,7 @@ export const keptWeaponSchema = new Schema(
 		classType: { max: 9, min: 1, required: true, type: Number },
 		/** TF2 item definition index. */
 		defindex: { max: 65_535, min: 0, required: true, type: Number },
-		/** Durability left (#1599), absent = full; only goes down (`items.weapon.wear`). Never set on a Legend's weapon. */
+		/** Durability left (#1599), absent = full; only goes down (`items.weapon.wear`). Never set on a Legend's or a Titan weapon. */
 		durability: { min: 0, type: Number },
 		/** Weapon entity class for `classType` ("tf_weapon_minigun"). */
 		entityClass: { required: true, type: String },

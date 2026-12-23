@@ -12,6 +12,7 @@ import {
 
 import type { InventoryRowLean } from "./item-gateway";
 import { type PastStep, recordAdoptions } from "./item-history";
+import type { TitanWeapon } from "./titan-weapons";
 
 type ObjectId = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
@@ -119,6 +120,28 @@ export async function rateKeptCopies(
 		InventoryItemModel.bulkWrite([rate]),
 		BankItemModel.bulkWrite([rate]),
 	]);
+}
+
+/**
+ * Give the copies of one definition that have no weapon yet `weapon` (#1650),
+ * held and in the bank: how many. The row, its serial and its owner stay, so
+ * no history entry.
+ */
+export async function armCopies(
+	itemId: ObjectId,
+	weapon: TitanWeapon
+): Promise<number> {
+	const arm = {
+		updateMany: {
+			filter: { itemId, "weapon.classType": { $exists: false } },
+			update: { $set: { weapon } },
+		},
+	};
+	const [held, banked] = await Promise.all([
+		InventoryItemModel.bulkWrite([arm]),
+		BankItemModel.bulkWrite([arm]),
+	]);
+	return held.modifiedCount + banked.modifiedCount;
 }
 
 interface ListingRow {

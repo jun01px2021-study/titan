@@ -45,6 +45,7 @@ export const WEAPON_SOURCES: Record<string, string> = {
 	giant: "From a giant robot",
 	legend: "From a Legend",
 	robot: "From a robot",
+	titan: "From Titan",
 };
 
 /** TF2's blue and red, dark enough to read on the light site. */

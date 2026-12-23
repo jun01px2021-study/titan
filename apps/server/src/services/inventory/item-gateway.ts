@@ -36,6 +36,7 @@ import {
 } from "./item-history";
 import { originOfCause, type StoredItemOrigin } from "./item-origin";
 import { levelDefsOf, missingLevels, rollItemLevel } from "./levels";
+import { titanWeaponOf } from "./titan-weapons";
 
 export type { InventoryRowLean, ItemOwner } from "./item-gateway-rows";
 
@@ -101,7 +102,9 @@ export async function createCopies(
 	const origin = originOfCause(cause, at);
 	const docs = grants.flatMap((g) =>
 		Array.from({ length: g.quantity }, () => {
-			const level = rollItemLevel(levelDefs.get(String(g.itemId)));
+			const def = levelDefs.get(String(g.itemId));
+			const level = rollItemLevel(def);
+			const weapon = g.weapon ?? titanWeaponOf(def?.weaponKey);
 			return {
 				...(g.bountyHead ? { bountyHead: g.bountyHead } : {}),
 				itemId: g.itemId,
@@ -114,7 +117,7 @@ export async function createCopies(
 				unseen: true,
 				...(g.unusual === undefined ? {} : { unusual: g.unusual }),
 				userId: g.owner.userId,
-				...(g.weapon ? { weapon: g.weapon } : {}),
+				...(weapon ? { weapon } : {}),
 			};
 		})
 	);

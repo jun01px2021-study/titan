@@ -13,6 +13,8 @@ import type { ClientSession, Id } from "./items";
 export interface LevelDef {
 	maxLevel?: number | null;
 	minLevel?: number | null;
+	/** Which custom weapon it is (./titan-weapons.ts); only levelDefsOf reads it. */
+	weaponKey?: string | null;
 }
 
 /** One level in the range (crypto RNG, both ends included). */
@@ -52,7 +54,7 @@ export async function levelDefsOf(
 	const ids = [...new Set(itemIds.map(String))];
 	const defs = await StoreItemModel.find(
 		{ _id: { $in: ids } },
-		{ maxLevel: 1, minLevel: 1 },
+		{ maxLevel: 1, minLevel: 1, weaponKey: 1 },
 		{ session }
 	).lean<(LevelDef & { _id: unknown })[]>();
 	return new Map(defs.map((def) => [String(def._id), def]));

@@ -112,6 +112,8 @@ describe("the Weapons part", () => {
 		const html = render({ copies: [], presets: [] });
 		expect(html).toContain("You have no kept weapons yet.");
 		expect(html).toContain("press your pickup key");
+		expect(html).toContain('href="/servers"');
+		expect(html).toContain('href="/market?type=Weapon"');
 		expect(html).toContain("/art/classes/scout-red.webp");
 		expect(html).toContain('aria-label="Primary: Your TF2 weapon');
 	});

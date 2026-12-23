@@ -11,10 +11,12 @@ import {
 	WEAPON_CLASSES,
 	type WeaponClass,
 	type WeaponCopy,
+	weaponSlotLabel,
 } from "@hype/contracts/weapon-loadout";
 import { cn } from "@hype/ui/lib/utils";
 import { SwordsIcon } from "lucide-react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ItemImg, itemFrame } from "@/components/items/item-image";
@@ -178,6 +180,30 @@ function usePeek() {
 	};
 }
 
+/** An empty slot says where a weapon for it comes from. */
+function WhereToFind({
+	className,
+	slotName,
+}: {
+	className: string;
+	slotName: string;
+}) {
+	const link = "font-medium text-foreground underline underline-offset-4";
+	return (
+		<p className="text-muted-foreground text-sm">
+			No kept weapon for {className}'s {slotName} slot. Take one from a robot in{" "}
+			<Link className={link} href="/servers">
+				Mann vs. Machine
+			</Link>{" "}
+			or get one on the{" "}
+			<Link className={link} href="/market?type=Weapon">
+				market
+			</Link>
+			.
+		</p>
+	);
+}
+
 /** The player in 3D, and next to them their class, its three weapon slots
  * and the kept weapons of the chosen slot. */
 function ClassWeapons({
@@ -272,7 +298,12 @@ function ClassWeapons({
 						}}
 						slot={slot}
 					/>
-				) : null}
+				) : (
+					<WhereToFind
+						className={cls.name}
+						slotName={weaponSlotLabel(slot).toLowerCase()}
+					/>
+				)}
 				{copies.length === 0 ? (
 					<div className="space-y-1 text-sm">
 						<p className="font-medium">You have no kept weapons yet.</p>
