@@ -34,6 +34,14 @@ on:
         type: string
         default: ""
 
+# As in ci.yml: a started run finishes and only the newest waiting push runs next.
+# Nothing is lost: each run builds every plugin of its commit, and its number and
+# notes count from the last release tag. A hand-started run (a rollback, or the job
+# `again`) has its own group: it never waits and no push replaces it (#991).
+concurrency:
+  group: plugin-release-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
