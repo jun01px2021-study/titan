@@ -1,0 +1,57 @@
+// What one copy of an item has besides its definition (#1621): its Unusual
+// effect, level, paint, wear, serial, gift, styles, whose head it is and its
+// Gift Wrap. Every place that shows a copy sends these fields next to the
+// item's own, under the same names, so the one tile and the one preview card
+// draw the same copy the same way everywhere. The server builds them in
+// apps/server/src/services/inventory/copy-marks.ts.
+import { z } from "zod";
+
+import { bountyHeadSchema } from "./bounty-head";
+import type { ItemWrapView } from "./gift-wrap";
+import { itemGiftSchema } from "./item-history";
+import type { ItemPaintView } from "./item-paint";
+import { ITEM_STYLES, type ItemStylesView } from "./item-styles";
+import { unusualEffectSchema } from "./unusual-schemas";
+import { weaponWearSchema } from "./weapon-wear";
+
+const paintSchema = z.object({
+	at: z.string(),
+	key: z.string(),
+	spec: z.string(),
+}) satisfies z.ZodType<ItemPaintView>;
+
+const stylesSchema = z.object({
+	level: z.number().nullable(),
+	offered: z.array(z.enum(ITEM_STYLES)),
+	picked: z.array(z.enum(ITEM_STYLES)),
+}) satisfies z.ZodType<ItemStylesView>;
+
+const wrapSchema = z.object({
+	at: z.string(),
+	by: itemGiftSchema.shape.giver,
+	self: z.boolean(),
+}) satisfies z.ZodType<ItemWrapView>;
+
+export const itemCopySchema = z.object({
+	/** How this copy was given (#1053). */
+	gift: itemGiftSchema.nullable().optional(),
+	/** Whose head a Bounty Head is (#52). */
+	head: bountyHeadSchema.nullable().optional(),
+	/** The level this copy rolled (#851). */
+	level: z.number().int().nullable().optional(),
+	/** A Paint Can's colour on a name tag or title (#1357). */
+	paint: paintSchema.nullable().optional(),
+	/** Its history page, `/item/<serial>` (#1402). */
+	serial: z.number().int().nullable().optional(),
+	/** The styles it offers its owner and the ones that are on (#1678). */
+	styles: stylesSchema.nullable().optional(),
+	/** The registry key of a role or result title, for its gradient (#1678). */
+	titleKey: z.string().optional(),
+	/** The effect of an Unusual title (#1449). */
+	unusual: unusualEffectSchema.nullable().optional(),
+	/** Wear of a kept robot or giant weapon (#1599). */
+	wear: weaponWearSchema.nullable().optional(),
+	/** A Gift Wrap present (#1351). */
+	wrap: wrapSchema.nullable().optional(),
+});
+export type ItemCopyView = z.infer<typeof itemCopySchema>;

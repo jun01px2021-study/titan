@@ -15,6 +15,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon, StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { ItemGrid, ItemTile } from "@/components/items/item-tile";
 import {
 	ownershipParts,
 	ownershipText,
@@ -22,7 +23,6 @@ import {
 import { formatNumber } from "@/lib/format";
 
 import { completionPercent, formatPercent, percentTone } from "./constants";
-import { ItemGrid, ItemTile } from "./item-tile";
 import type { CollectionItem, CollectionSection } from "./types";
 
 /** Brings the tile a link asked for into view, once. */

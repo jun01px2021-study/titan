@@ -22,12 +22,12 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { PackageSearchIcon } from "lucide-react";
 import { useState } from "react";
+import { ItemPicture } from "@/components/items/item-picture";
 import { ItemHover } from "@/components/items/preview/item-hover";
 import { fromItemDef } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
 import { qualityColor } from "./constants";
-import { ItemImage } from "./item-tile";
 
 /** Chests whose contents the server can list ("Chest", "Chest_<season>"). */
 const CHEST_FN_RE = /^Chest(_|$)/;
@@ -84,11 +84,10 @@ function PoolList({ pool }: { pool: ChestContentsPool }) {
 									<span className="flex min-w-0 flex-1 items-center gap-2">
 										{/* A tag or a title is drawn from its name. */}
 										<span aria-hidden="true" className="block size-8 shrink-0">
-											<ItemImage
+											<ItemPicture
 												alt={plainText(item.name)}
 												item={item}
 												preview={false}
-												src={item.image}
 											/>
 										</span>
 										<span className="min-w-0 truncate">

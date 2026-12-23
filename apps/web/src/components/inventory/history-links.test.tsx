@@ -8,13 +8,13 @@ import { Dialog } from "@hype/ui/components/dialog";
 
 import { asPresent } from "@/components/items/present";
 import { ItemPreviewCard } from "@/components/items/preview/item-preview-card";
+import { shownItem } from "@/components/items/preview/preview-from";
 import {
 	allSwitches,
 	renderWithSwitches,
 } from "@/lib/testing/render-with-switches";
 
 import { InspectBody } from "./inspect-dialog";
-import { tilePreview } from "./item-tile";
 import type { InspectResult, InventoryRow } from "./types";
 
 const HREF = 'href="/item/12045"';
@@ -65,7 +65,7 @@ const inspect = (
 
 const card = (item: InventoryRow) =>
 	renderWithSwitches(
-		<ItemPreviewCard item={tilePreview(item)} />,
+		<ItemPreviewCard item={shownItem(item)} />,
 		allSwitches(true)
 	);
 

@@ -10,7 +10,7 @@ import {
 	oneIn,
 } from "@hype/contracts/chemistry-rules";
 import { Button } from "@hype/ui/components/button";
-import { ItemTile } from "@/components/inventory/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { formatNumber } from "@/lib/format";
 import { qualityColor } from "@/lib/items";

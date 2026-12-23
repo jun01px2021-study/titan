@@ -34,7 +34,6 @@ import {
 import { type CopyRow, classCopies, copyRows, type PageRow } from "./copy-rows";
 import type { HistoryViewer } from "./history-players";
 import { type DetailsCopy, itemDetails } from "./item-details";
-import { keptLevel } from "./levels";
 import { oid } from "./owned-counts";
 import { type PageFilters, pageDefs, pageFacets } from "./page-filters";
 import {
@@ -363,9 +362,6 @@ export async function listInventory(
 		...(ownBook?.collected.has(row.item.id) && !hidesItem(marks[index]?.wrap)
 			? { inBook: true }
 			: {}),
-		...(row.level === undefined || hidesItem(marks[index]?.wrap)
-			? {}
-			: { level: row.level }),
 		...shownMarks(marks[index]),
 		...newMark(row, userId, viewer),
 	}));
@@ -432,7 +428,7 @@ export async function inspectItem(
 			head: marks?.head ?? null,
 			id: String(row._id),
 			...(inBook ? { inBook } : {}),
-			level: hidden ? null : (keptLevel(row.level) ?? null),
+			level: marks?.level ?? null,
 			paint: marks?.paint ?? null,
 			serial: marks?.serial ?? null,
 			styles: marks?.styles ?? null,

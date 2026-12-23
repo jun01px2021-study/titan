@@ -13,6 +13,7 @@ import {
 import { ChevronRightIcon } from "lucide-react";
 import { useEffect } from "react";
 
+import { ItemGridSkeleton, ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState } from "@/components/site/query-state";
@@ -20,7 +21,6 @@ import { formatNumber } from "@/lib/format";
 import { qualityColor } from "./constants";
 import { copyFacts } from "./copy-facts";
 import { copiesView, type GridView } from "./grid-view";
-import { ItemGridSkeleton, ItemTile } from "./item-tile";
 import type { InventoryRow } from "./types";
 import { useItemPages } from "./use-item-pages";
 

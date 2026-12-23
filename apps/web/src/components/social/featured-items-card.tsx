@@ -15,8 +15,7 @@ import { PencilIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
-
-import { ItemTile } from "@/components/inventory/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 
 /** Loaded on first open: other players never need it. */
 const FeaturedItemsPicker = dynamic(

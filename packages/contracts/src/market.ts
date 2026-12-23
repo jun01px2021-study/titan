@@ -5,6 +5,7 @@
 // dollar amounts as typed in the UI (`12.5` or `"12.50"`), gems are integers.
 import { z } from "zod";
 
+import { itemCopySchema } from "./item-copy";
 import { historyBriefSchema } from "./item-history";
 import {
 	LISTING_WANT_MAX_KINDS,
@@ -15,7 +16,6 @@ import {
 	MYSTERYBOX_NAME_MAX,
 	TRADE_MESSAGE_MAX,
 } from "./market-limits";
-import { unusualEffectSchema } from "./unusual-schemas";
 
 export {
 	LISTING_PRICE_MULTIPLIER,
@@ -102,6 +102,8 @@ export type OfferBox = (typeof OFFER_BOXES)[number];
 /* -------------------------------- responses ------------------------------- */
 
 export const marketItemSchema = z.object({
+	/** One copy shows its own marks too (#1621); a catalogue item has none. */
+	...itemCopySchema.shape,
 	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
 	colouredName: z.string().optional(),
 	description: z.string(),
@@ -115,8 +117,6 @@ export const marketItemSchema = z.object({
 	price: z.number(),
 	quality: z.string(),
 	type: z.string(),
-	/** The effect of an Unusual title (#1449): set on that one copy only. */
-	unusual: unusualEffectSchema.nullable().optional(),
 });
 export type MarketItem = z.infer<typeof marketItemSchema>;
 

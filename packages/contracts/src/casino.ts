@@ -10,6 +10,8 @@
  */
 import { z } from "zod";
 
+import { itemCopySchema } from "./item-copy";
+
 export interface CasinoUser {
 	avatar: string;
 	id: string;
@@ -19,7 +21,12 @@ export interface CasinoUser {
 }
 
 export const casinoItemSchema = z.object({
+	/** What the staked copy shows of itself (#1621). */
+	...itemCopySchema.shape,
+	colouredName: z.string().optional(),
 	description: z.string(),
+	/** A text item's own text and colour, as on `MarketItem`. */
+	effect: z.string().nullable().optional(),
 	id: z.string(),
 	image: z.string(),
 	/** The item itself (`id` is the staked copy), for its preview card. */

@@ -4,15 +4,16 @@
 import { describe, expect, test } from "bun:test";
 import { Dialog } from "@hype/ui/components/dialog";
 
+import { ItemTile } from "@/components/items/item-tile";
 import { asPresent } from "@/components/items/present";
 import { ItemPreviewCard } from "@/components/items/preview/item-preview-card";
+import { shownItem } from "@/components/items/preview/preview-from";
 import {
 	allSwitches,
 	renderWithSwitches,
 } from "@/lib/testing/render-with-switches";
 
 import { InspectBody } from "./inspect-dialog";
-import { ItemTile, tilePreview } from "./item-tile";
 import type { InventoryRow } from "./types";
 
 const SHOWN = "Architect Lv 5";
@@ -49,7 +50,7 @@ const HIDDEN: InventoryRow = {
 
 const PLACES = {
 	card: (item: InventoryRow) => (
-		<ItemPreviewCard item={tilePreview(asPresent(item))} />
+		<ItemPreviewCard item={shownItem(asPresent(item))} />
 	),
 	inspect: (item: InventoryRow) => (
 		<Dialog open>

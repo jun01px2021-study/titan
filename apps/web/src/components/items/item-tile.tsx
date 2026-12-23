@@ -1,0 +1,402 @@
+"use client";
+
+import { plainText } from "@hype/contracts/colour-codes";
+import { styledName } from "@hype/contracts/item-styles";
+import {
+	type UnusualEffectView,
+	unusualLine,
+} from "@hype/contracts/unusual-effects";
+import { cn } from "@hype/ui/lib/utils";
+import { BookCheckIcon, HeartIcon } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { headLabel } from "@/components/bounty-heads/head-text";
+import { PopIcon } from "@/components/core/micro/pop-icon";
+import { UnusualMark } from "@/components/items/unusual-mark";
+import { WearBar, wearText } from "@/components/items/weapon-wear";
+import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
+import { formatNumber } from "@/lib/format";
+
+import { GiftBadge } from "./gift-badge";
+import { giftLabel } from "./gift-line";
+import { itemFrame } from "./item-image";
+import { ItemPicture } from "./item-picture";
+import { asPresent } from "./present";
+import type { SiteItem } from "./preview/preview-from";
+
+/** An item of any API answer, with what your own backpack says about it. */
+export interface TileItem extends SiteItem {
+	/** The item is in your collection book (#1619): draws the book mark. */
+	inBook?: boolean;
+	/** Arrived since you last looked (#226): draws the "New" mark. */
+	unseen?: boolean;
+}
+
+/** A named size, the side in CSS pixels, or as wide as the place it is in. */
+type TileSize = "sm" | "md" | "lg" | "fill" | number;
+
+const SIDE = { fill: 128, lg: 112, md: 80, sm: 56 } as const;
+const SIZE_CLASS = {
+	fill: "aspect-square w-full",
+	lg: "size-28",
+	md: "size-20",
+	sm: "size-14",
+} as const;
+/** Below this side only the Unusual mark and the count fit on the picture. */
+const SMALL = 48;
+
+/** A deleted item: the empty box, without a card. */
+const GONE: TileItem = { itemId: null, name: "Item" };
+
+/** What a screen reader says for a tile. */
+const tileLabel = (item: TileItem, note?: string, count?: number): string =>
+	[
+		[item.quality, styledName(plainText(item.name), item.styles)]
+			.filter(Boolean)
+			.join(" "),
+		count ? `${formatNumber(count)} copies` : null,
+		item.head ? headLabel(item.head) : null,
+		item.unusual ? unusualLine(item.unusual) : null,
+		item.wear ? wearText(item.wear) : null,
+		item.gift ? giftLabel(item.gift) : null,
+		item.inBook ? "in your book" : null,
+		item.unseen ? "new" : null,
+		note,
+	]
+		.filter(Boolean)
+		.join(", ");
+
+/** Top left corner: "New" until it was opened, "Ltd", the Unusual mark. */
+function CornerWords({
+	limited,
+	unseen,
+	unusual,
+}: {
+	limited: boolean;
+	unseen: boolean;
+	unusual?: UnusualEffectView | null;
+}) {
+	if (!(limited || unseen || unusual)) {
+		return null;
+	}
+	return (
+		<span className="absolute top-0.5 left-0.5 flex items-center gap-0.5">
+			{unseen ? (
+				<span className="inline-flex h-4 items-center rounded-full bg-brand px-1.5 font-bold text-[10px] text-brand-foreground leading-none">
+					New
+				</span>
+			) : null}
+			{limited ? (
+				<span className="rounded bg-foreground px-1 font-mono text-[9px] text-background uppercase">
+					Ltd
+				</span>
+			) : null}
+			{unusual ? <UnusualMark unusual={unusual} /> : null}
+		</span>
+	);
+}
+
+/** Never had: dashed and grey. Had before (#1666): dimmed in its own frame. */
+const unownedLook = (missing = false, past = false): string => {
+	if (missing) {
+		return "border-dashed opacity-40 grayscale";
+	}
+	return past ? "opacity-60" : "";
+};
+
+/** Top right: the item is in your collection book. */
+function InBookMark() {
+	return (
+		<span
+			className="absolute top-0.5 right-0.5 rounded bg-background/90 p-0.5 text-success"
+			title="In your book"
+		>
+			<BookCheckIcon aria-hidden className="size-3" />
+		</span>
+	);
+}
+
+/** The marks of a tile with room for them, over its picture. */
+function TileMarks({
+	copy,
+	favourite,
+	item,
+	many,
+}: {
+	/** The copy as sent; `item` is what is shown of it. */
+	copy: TileItem;
+	favourite: boolean;
+	item: TileItem;
+	/** The count, when it is above 1. */
+	many?: number;
+}) {
+	return (
+		<>
+			<CornerWords
+				limited={Boolean(item.limited)}
+				unseen={Boolean(copy.unseen)}
+				unusual={item.unusual}
+			/>
+			{/* Pops in when favourited from the grid (quick favourite). */}
+			<PopIcon
+				className={cn(
+					"absolute bottom-1 size-3.5 text-[rgb(235_75_75)]",
+					// The count has the corner; a counted tile has no gift badge.
+					many ? "left-1" : "right-1"
+				)}
+				on={favourite}
+			>
+				{favourite ? <HeartIcon className="size-full fill-current" /> : null}
+			</PopIcon>
+			{item.gift ? <GiftBadge gift={item.gift} /> : null}
+			{copy.wrap?.self ? (
+				<span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 rounded bg-background/90 px-1 font-mono text-[9px] uppercase">
+					Wrapped
+				</span>
+			) : null}
+			{/* Over the picture, between the gift badge and the heart. */}
+			{item.wear && !copy.wrap ? (
+				<span className="absolute inset-x-5 bottom-1 rounded-full bg-background/90 p-0.5 text-foreground">
+					<WearBar wear={item.wear} />
+				</span>
+			) : null}
+			{many ? (
+				<span className="absolute right-0.5 bottom-0.5 rounded bg-background/90 px-1 font-semibold text-[11px] tabular-nums leading-4">
+					x{formatNumber(many)}
+				</span>
+			) : null}
+			{item.inBook ? <InBookMark /> : null}
+		</>
+	);
+}
+
+/** The marks of a tile in a line of text or a row: the effect and the count. */
+function SmallMarks({ item, many }: { item: TileItem; many?: number }) {
+	return (
+		<>
+			{item.unusual ? (
+				<UnusualMark
+					className="absolute top-0 left-0 size-3 [&>svg]:size-2"
+					unusual={item.unusual}
+				/>
+			) : null}
+			{many ? (
+				<span className="absolute top-0 right-0 rounded bg-background/90 px-0.5 font-mono text-[9px] text-foreground tabular-nums leading-tight">
+					x{formatNumber(many)}
+				</span>
+			) : null}
+		</>
+	);
+}
+
+/** The side of a tile in CSS pixels, and how it is set. */
+function tileBox(size: TileSize) {
+	if (typeof size !== "number") {
+		return { className: SIZE_CLASS[size], side: SIDE[size], style: {} };
+	}
+	return {
+		className: "shrink-0",
+		side: size,
+		style: { height: size, width: size },
+	};
+}
+
+/**
+ * The one item tile of the site (#1621): the picture in the item frame, with
+ * the marks of the copy it shows (Unusual effect, gift, wear, wrap, count,
+ * heart, collection book). Its picture opens the one preview card with the
+ * same copy's details. Pass the item as the API sent it.
+ *
+ * Alone it is a button, so the card opens on focus. Inside a link or a button
+ * pass `tooltip={false}`: it is a picture there, and the card opens on the
+ * focus of what it sits in.
+ */
+export function ItemTile({
+	badge,
+	className,
+	copyId,
+	count,
+	disabled,
+	extra,
+	favourite,
+	item: given,
+	label,
+	missing,
+	note,
+	onClick,
+	past,
+	preview = true,
+	priority,
+	selected,
+	size = "md",
+	sizes,
+	tooltip = true,
+}: {
+	/** What the place adds on the tile itself (a price, a tick). */
+	badge?: ReactNode;
+	className?: string;
+	/** Inventory id of your own copy: its card can add it to your book. */
+	copyId?: string;
+	count?: number;
+	disabled?: boolean;
+	/** What the place adds under the item in the preview card (a price). */
+	extra?: ReactNode;
+	favourite?: boolean;
+	/** Null: the item was deleted. */
+	item: TileItem | null;
+	/** Said instead of the item's own words. */
+	label?: string;
+	missing?: boolean;
+	/** A line for the screen reader and the preview card. */
+	note?: string;
+	onClick?: () => void;
+	/** Had before, not now (#1666): dimmed in its own frame, unlike `missing`. */
+	past?: boolean;
+	/** Off where the item is already shown in full next to the tile. */
+	preview?: boolean;
+	/** First-row tile: eager, high-priority image. */
+	priority?: boolean;
+	selected?: boolean;
+	size?: TileSize;
+	/** With `fill`: how wide the tile is drawn, as an <img> `sizes` value. */
+	sizes?: string;
+	tooltip?: boolean;
+}) {
+	const copy = given ?? GONE;
+	const item = asPresent(copy);
+	// A present someone else wrapped hides what is inside, its card too.
+	const hidden = item !== copy;
+	// A tile without an action and without a tooltip (e.g. inside a link, or a
+	// missing card) is a picture, not a button: no no-op Tab stop, no
+	// interactive content nested in an <a>.
+	const interactive = Boolean(onClick) || (tooltip && given !== null);
+	const Tag = interactive ? "button" : "span";
+	const many = count !== undefined && count > 1 ? count : undefined;
+	const box = tileBox(size);
+	const small = box.side < SMALL;
+	const frame = itemFrame(missing ? null : item.quality);
+	return (
+		<Tag
+			aria-label={label ?? tileLabel(item, note, many)}
+			className={cn(
+				"item-frame group relative flex items-center justify-center overflow-hidden disabled:cursor-not-allowed disabled:opacity-50",
+				box.className,
+				unownedLook(missing, past),
+				selected &&
+					"ring-2 ring-foreground ring-offset-2 ring-offset-background",
+				!onClick && "cursor-default",
+				className
+			)}
+			{...(interactive
+				? { disabled, onClick, type: "button" as const }
+				: { role: "img" })}
+			{...frame}
+			style={{
+				...frame.style,
+				...box.style,
+				// A percentage would be taken from the row's width, not the tile's.
+				padding: size === "fill" ? "7%" : Math.round(box.side * 0.075),
+			}}
+		>
+			<ItemPicture
+				copyId={copyId}
+				count={many}
+				extra={extra ?? note}
+				item={item}
+				preview={preview && given !== null && !hidden}
+				priority={priority}
+				size={Math.max(box.side, SMALL)}
+				sizes={sizes}
+			/>
+			{small ? (
+				<SmallMarks item={item} many={many} />
+			) : (
+				<TileMarks
+					copy={copy}
+					favourite={Boolean(favourite)}
+					item={item}
+					many={many}
+				/>
+			)}
+			{badge}
+		</Tag>
+	);
+}
+
+/** A row of tiles with "+3" for the ones that are not drawn. */
+export function ItemStrip<T extends TileItem>({
+	extraOf,
+	items,
+	max = 8,
+	size = 32,
+	tooltip,
+}: {
+	/** What the place adds to an item's preview card (its price). */
+	extraOf?: (item: T) => ReactNode;
+	items: readonly T[];
+	max?: number;
+	size?: TileSize;
+	/** False inside a link or a button (see ItemTile). */
+	tooltip?: boolean;
+}) {
+	const rest = items.length - max;
+	return (
+		<div className="flex flex-wrap items-center gap-1">
+			{items.slice(0, max).map((item) => (
+				<ItemTile
+					extra={extraOf?.(item)}
+					item={item}
+					key={item.id ?? item.itemId ?? item.name}
+					size={size}
+					tooltip={tooltip}
+				/>
+			))}
+			{rest > 0 ? (
+				<span className="px-1 text-muted-foreground text-xs tabular-nums">
+					+{formatNumber(rest)}
+				</span>
+			) : null}
+		</div>
+	);
+}
+
+export function ItemGrid({
+	children,
+	className,
+}: {
+	children: ReactNode;
+	className?: string;
+}) {
+	return (
+		// The tighter gap on a phone fits a fourth tile in a 390 px wide row.
+		<div
+			className={cn("flex flex-wrap gap-1.5 sm:gap-2", className)}
+			data-long-list="tiles"
+		>
+			{children}
+		</div>
+	);
+}
+
+export function ItemGridSkeleton({
+	count = 24,
+	label = "Loading items",
+}: {
+	count?: number;
+	label?: string;
+}) {
+	return (
+		<LoadingPart label={label} loading>
+			<ItemGrid>
+				{Array.from({ length: count }, (_, i) => (
+					<div
+						className="size-20 rounded-md"
+						// biome-ignore lint/suspicious/noArrayIndexKey: static skeleton
+						key={i}
+						{...SKULLET_BLOCK}
+					/>
+				))}
+			</ItemGrid>
+		</LoadingPart>
+	);
+}

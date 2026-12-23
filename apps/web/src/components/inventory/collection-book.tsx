@@ -32,6 +32,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Num } from "@/components/core/num";
+import {
+	ItemGrid,
+	ItemGridSkeleton,
+	ItemTile,
+} from "@/components/items/item-tile";
 import { CollectorPanel } from "@/components/progression/collector-panel";
 import { PageHeader } from "@/components/site/page-header";
 import { QueryError, QueryState } from "@/components/site/query-state";
@@ -43,7 +48,6 @@ import { SectionPanel, WeaponsPanel } from "./collection-panels";
 import { formatPercent, percentTone, visibleSections } from "./constants";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 
-import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
 import type { CollectionItem, CollectionResponse, InventoryRow } from "./types";
 
 /** Slotted of all, and why another player's copies are not told (#1666). */

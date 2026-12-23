@@ -4,8 +4,8 @@ import { plainText } from "@hype/contracts/colour-codes";
 import type { CraftBatchResult } from "@hype/contracts/inventory";
 import { HammerIcon } from "lucide-react";
 import { BatchSummary } from "@/components/core/batch-result";
+import { ItemGrid, ItemTile } from "@/components/items/item-tile";
 import { countLabel } from "@/lib/format";
-import { ItemGrid, ItemTile } from "./item-tile";
 
 /**
  * The answer to one auto craft (#1223): how many sets were crafted, the

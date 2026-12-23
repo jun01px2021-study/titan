@@ -21,7 +21,7 @@ import { adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { TrophyShelfSlot } from "@/components/bounty-heads/trophy-shelf-slot";
 import { isAway, PresenceDot } from "@/components/core/presence-dot";
 import { wornId } from "@/components/flair/flair-model";
-import { ItemTile } from "@/components/inventory/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { contributorLevelOf } from "@/components/social/contributor-level-chip";
 import { donorLevelOf } from "@/components/social/donor-level-chip";

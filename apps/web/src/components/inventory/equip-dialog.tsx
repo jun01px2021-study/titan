@@ -12,11 +12,12 @@ import {
 import { ArrowLeftIcon } from "lucide-react";
 import { useState } from "react";
 import { itemFrame } from "@/components/items/item-image";
+import { ItemPicture } from "@/components/items/item-picture";
+import { ItemGridSkeleton } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { QueryError } from "@/components/site/query-state";
 import { EquipButton, type EquipItem } from "./equip-button";
 import { EquipPanel } from "./equip-panel";
-import { ItemGridSkeleton, ItemImage } from "./item-tile";
 import { useLoadout, useOwnedWearables } from "./use-loadout";
 
 /** The loadout and slot of one item, once both are known. */
@@ -59,7 +60,7 @@ function EquipRow({
 				className="item-frame flex size-12 shrink-0 items-center justify-center overflow-hidden p-1"
 				{...itemFrame(item.quality)}
 			>
-				<ItemImage alt="" item={item} preview={null} src={item.image} />
+				<ItemPicture alt="" item={item} preview={false} />
 			</div>
 			<p className="min-w-0 flex-1 truncate font-medium text-sm">
 				<ColouredText text={shownName(item)} />

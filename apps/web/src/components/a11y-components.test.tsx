@@ -13,7 +13,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { markButtons, SiteAlertCard } from "@/components/admin/site-alert-deck";
 import { MessageList, messageEntry } from "@/components/chat/message-list";
 import { coinResultText } from "@/components/coinflip/coinflip-view";
-import { ItemTile } from "@/components/inventory/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 import { bellLabel } from "@/components/site/notifications-bell";
 import {
 	AreaChart,

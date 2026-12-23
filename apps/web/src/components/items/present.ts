@@ -1,36 +1,28 @@
 // A Gift Wrap present (#1351) as tiles and the inspect view show it: until
 // it is unwrapped, a player who did not wrap it sees the present, not the
 // item inside (its name, picture, quality, level, gift mark, Unusual effect,
-// styles, wear and the serial of its history page stay hidden).
+// paint, styles, wear and the serial of its history page stay hidden).
 // The player who wrapped it still sees the item.
 import {
-	type ItemWrapView,
 	PRESENT_IMAGE,
 	PRESENT_NAME,
 	presentFrom,
 } from "@hype/contracts/gift-wrap";
-import type { ItemGiftView } from "@hype/contracts/item-origin";
-import type { ItemStylesView } from "@hype/contracts/item-styles";
-import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
-import type { WeaponWear } from "@hype/contracts/weapon-wear";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
+import type { ItemPaint } from "@hype/contracts/item-paint";
 
-interface PresentLike {
-	description?: string;
+interface PresentLike extends Omit<ItemCopyView, "paint"> {
+	colouredName?: string;
+	description?: string | null;
 	function?: string | null;
-	gift?: ItemGiftView | null;
-	image: string;
+	image?: string | null;
 	itemId?: string | null;
-	level?: number | null;
-	limited?: boolean;
+	limited?: boolean | null;
 	name: string;
-	quality: string;
-	serial?: number | null;
-	styles?: ItemStylesView | null;
+	paint?: ItemPaint | null;
+	quality?: string | null;
 	type?: string | null;
 	typeExplanation?: string | null;
-	unusual?: UnusualEffectView | null;
-	wear?: WeaponWear | null;
-	wrap?: ItemWrapView | null;
 }
 
 /** The copy as shown: the present in place of a hidden item, else itself. */
@@ -41,17 +33,21 @@ export function asPresent<T extends PresentLike>(item: T): T {
 	// Same fields, other values: the cast only widens the literal back to T.
 	return {
 		...item,
+		colouredName: undefined,
 		description: `${presentFrom(item.wrap)}. Unwrap it to see what is inside.`,
 		function: "",
 		gift: null,
+		head: null,
 		image: PRESENT_IMAGE,
 		itemId: "",
 		level: null,
 		limited: false,
 		name: PRESENT_NAME,
+		paint: null,
 		quality: "Uncommon",
 		serial: null,
 		styles: null,
+		titleKey: undefined,
 		type: "Present",
 		typeExplanation: null,
 		unusual: null,

@@ -3,7 +3,7 @@
 import { InventoryItemModel, type mongoose } from "@hype/db";
 
 import type { CatalogItem } from "./catalog-cache";
-import type { MarkRead } from "./copy-marks";
+import { MARK_FIELDS, type MarkRead } from "./copy-marks";
 import { keptLevel } from "./levels";
 import { oid } from "./owned-counts";
 import type { SortDir } from "./sort";
@@ -14,7 +14,6 @@ export interface CopyRow extends MarkRead {
 	_id: ObjectId;
 	favourite?: boolean;
 	itemId: ObjectId;
-	level?: number | null;
 	unseen?: boolean;
 }
 
@@ -34,21 +33,10 @@ export function classCopies(
 				: { $in: itemIds.map(oid) };
 	}
 	let query = InventoryItemModel.find(filter, {
-		_id: 1,
-		bountyHead: 1,
+		...MARK_FIELDS,
 		favourite: 1,
 		itemId: 1,
-		level: 1,
-		origin: 1,
-		paint: 1,
-		serial: 1,
-		styles: 1,
 		unseen: 1,
-		unusual: 1,
-		"weapon.durability": 1,
-		"weapon.maxDurability": 1,
-		"weapon.source": 1,
-		wrap: 1,
 	})
 		.sort({ _id: dir })
 		.limit(limit);
@@ -64,7 +52,6 @@ export interface PageRow extends MarkRead {
 	favourite: boolean;
 	id: string;
 	item: CatalogItem;
-	level?: number | null;
 	unseen?: boolean;
 }
 

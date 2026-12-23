@@ -4,7 +4,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { HeadStage } from "@/components/bounty-heads/head-art";
 import { headLabel } from "@/components/bounty-heads/head-text";
 import { itemFrame } from "@/components/items/item-image";
-import { ItemImage } from "./item-tile";
+import { ItemPicture } from "@/components/items/item-picture";
 import type { InventoryRow } from "./types";
 
 /** The item's picture in its quality frame; a bounty head turns in 3D (#52). */
@@ -20,12 +20,11 @@ export function InspectPicture({ item }: { item: InventoryRow }) {
 			{item.head ? (
 				<HeadStage label={headLabel(item.head)} look={item.head} />
 			) : (
-				<ItemImage
+				<ItemPicture
 					alt={styledName(plainText(item.name), item.styles)}
 					item={item}
 					// The dialog already shows this item in full: no preview card.
-					preview={null}
-					src={item.image}
+					preview={false}
 				/>
 			)}
 		</div>

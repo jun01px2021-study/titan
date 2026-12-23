@@ -7,22 +7,21 @@
 // and its styles (#1678, ./style-view.ts). Read side only; wrapping and
 // unwrapping are in ./gift-wrap.ts, painting in ./paint.ts, picking a style in
 // ./item-styles.ts.
-import type { BountyHead } from "@hype/contracts/bounty-head";
 import {
 	GIFT_WRAP_FUNCTION,
 	type ItemWrapView,
 } from "@hype/contracts/gift-wrap";
-import type { ItemGiftView } from "@hype/contracts/item-origin";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
 import type { ItemPaintView } from "@hype/contracts/item-paint";
 import type { ItemStylesView } from "@hype/contracts/item-styles";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
-import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
-import { type WeaponWear, weaponWear } from "@hype/contracts/weapon-wear";
+import { weaponWear } from "@hype/contracts/weapon-wear";
 import type { mongoose } from "@hype/db";
 
 import { bountyHeadViews, type StoredBountyHead } from "../bounty-heads/view";
 import type { HistoryViewer } from "./history-players";
 import { giftViews, type OriginRead } from "./item-gifts";
+import { keptLevel } from "./levels";
 import { copyStyles, type StyledItem } from "./style-view";
 
 type Id = string | mongoose.Types.ObjectId;
@@ -50,6 +49,7 @@ export interface WeaponRead {
 /** The per-copy fields a mark is read from. */
 export interface MarkRead {
 	bountyHead?: StoredBountyHead | null;
+	level?: number | null;
 	origin?: OriginRead | null;
 	paint?: PaintRead | null;
 	serial?: number | null;
@@ -62,27 +62,23 @@ export interface MarkRead {
 	wrap?: WrapRead | null;
 }
 
+/** The stored fields a mark is read from, as a query's projection. */
+export const MARK_FIELDS = {
+	bountyHead: 1,
+	level: 1,
+	origin: 1,
+	paint: 1,
+	serial: 1,
+	styles: 1,
+	unusual: 1,
+	"weapon.durability": 1,
+	"weapon.maxDurability": 1,
+	"weapon.source": 1,
+	wrap: 1,
+} as const;
+
 /** The marks of one copy as the API sends them. */
-export interface CopyMarks {
-	/** How this copy was given (#1053). */
-	gift?: ItemGiftView | null;
-	/** Whose head a Bounty Head is (#52). */
-	head?: BountyHead | null;
-	/** A Paint Can's colour on a name tag or title (#1357). */
-	paint?: ItemPaintView | null;
-	/** Its history page, `/item/<serial>` (#1402). */
-	serial?: number | null;
-	/** The styles it offers its owner and the ones that are on (#1678). */
-	styles?: ItemStylesView | null;
-	/** The registry key of a role or result title, for its gradient (#1678). */
-	titleKey?: string;
-	/** The effect of an Unusual title (#1449). */
-	unusual?: UnusualEffectView | null;
-	/** Wear of a kept robot or giant weapon (#1599). */
-	wear?: WeaponWear | null;
-	/** A Gift Wrap present (#1351). */
-	wrap?: ItemWrapView | null;
-}
+export type CopyMarks = ItemCopyView;
 
 /**
  * The API view of each copy's wrap, in order (null where it is no present).
@@ -132,7 +128,8 @@ export const paintView = (
 export interface StyledRows {
 	/** The definition of each row, in the order of the rows. */
 	items: readonly StyledItem[];
-	ownerId: Id;
+	/** The owner of all rows, or of each row. */
+	ownerId: Id | readonly Id[];
 }
 
 /** The styles of each copy; a wrapped present has none until it is opened. */
@@ -141,15 +138,35 @@ async function rowStyles(
 	styled: StyledRows,
 	viewer: HistoryViewer | null
 ): Promise<(ItemStylesView | null)[]> {
-	const ownerId = String(styled.ownerId);
-	return await copyStyles(
-		rows.map((copy, i) => ({
-			copy: copy.wrap ? {} : copy,
-			item: copy.wrap ? {} : (styled.items[i] ?? {}),
-		})),
-		ownerId,
-		viewer !== null && String(viewer.id) === ownerId
+	const { ownerId } = styled;
+	// A list may hold the copies of several players (a market page).
+	const byOwner = new Map<string, number[]>();
+	rows.forEach((_, i) => {
+		const owner = String(Array.isArray(ownerId) ? ownerId[i] : ownerId);
+		const places = byOwner.get(owner) ?? [];
+		places.push(i);
+		byOwner.set(owner, places);
+	});
+	const views: (ItemStylesView | null)[] = rows.map(() => null);
+	await Promise.all(
+		[...byOwner].map(async ([owner, places]) => {
+			const styles = await copyStyles(
+				places.map((i) => {
+					const copy = rows[i] ?? {};
+					return {
+						copy: copy.wrap ? {} : copy,
+						item: copy.wrap ? {} : (styled.items[i] ?? {}),
+					};
+				}),
+				owner,
+				viewer !== null && String(viewer.id) === owner
+			);
+			places.forEach((place, i) => {
+				views[place] = styles[i] ?? null;
+			});
+		})
 	);
+	return views;
 }
 
 /** The styles of a copy, and the key of the title it is a copy of. */
@@ -161,9 +178,20 @@ const styleMarks = (
 	...(item?.titleKey ? { titleKey: item.titleKey } : {}),
 });
 
+/** A present hides what is inside, its paint and effect too. */
+const HIDDEN = {
+	gift: null,
+	head: null,
+	level: null,
+	paint: null,
+	serial: null,
+	unusual: null,
+	wear: null,
+} satisfies CopyMarks;
+
 /**
- * Gift origin, paint, serial, styles, Unusual effect, weapon wear and Gift
- * Wrap of each copy, in order, as `viewer` sees them. A present someone else
+ * Gift origin, level, paint, serial, styles, Unusual effect, weapon wear and
+ * Gift Wrap of each copy, in order, as `viewer` sees them. A present someone else
  * wrapped has no serial: its history page names the item inside. `styled` is
  * left out when a row stands for several copies: styles are of one copy.
  */
@@ -183,16 +211,18 @@ export async function copyMarks(
 	]);
 	return rows.map((row, i) => {
 		const wrap = wraps[i] ?? null;
-		const hidden = wrap !== null && !wrap.self;
+		if (wrap !== null && !wrap.self) {
+			return { ...HIDDEN, ...styleMarks(undefined, styles[i]), wrap };
+		}
 		return {
-			// A present hides what is inside, its paint and effect too.
-			gift: hidden ? null : (gifts[i] ?? null),
-			head: hidden ? null : (heads[i] ?? null),
-			paint: hidden ? null : paintView(row.paint),
-			serial: hidden ? null : (row.serial ?? null),
-			...styleMarks(hidden ? undefined : styled?.items[i], styles[i]),
-			unusual: hidden ? null : unusualView(row.unusual),
-			wear: hidden || !row.weapon ? null : weaponWear(row.weapon),
+			gift: gifts[i] ?? null,
+			head: heads[i] ?? null,
+			level: keptLevel(row.level) ?? null,
+			paint: paintView(row.paint),
+			serial: row.serial ?? null,
+			...styleMarks(styled?.items[i], styles[i]),
+			unusual: unusualView(row.unusual),
+			wear: row.weapon ? weaponWear(row.weapon) : null,
 			wrap,
 		};
 	});
@@ -202,6 +232,7 @@ export async function copyMarks(
 export const shownMarks = (marks: CopyMarks | undefined): CopyMarks => ({
 	...(marks?.gift ? { gift: marks.gift } : {}),
 	...(marks?.head ? { head: marks.head } : {}),
+	...(marks?.level ? { level: marks.level } : {}),
 	...(marks?.paint ? { paint: marks.paint } : {}),
 	...(marks?.serial ? { serial: marks.serial } : {}),
 	...(marks?.styles ? { styles: marks.styles } : {}),

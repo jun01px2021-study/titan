@@ -10,9 +10,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon, ShuffleIcon, TriangleAlertIcon } from "lucide-react";
 
 import { itemFrame } from "@/components/items/item-image";
-import { fromItemDef } from "@/components/items/preview/preview-from";
+import { ItemPicture } from "@/components/items/item-picture";
 
-import { ItemImage } from "./item-tile";
 import type { LoadoutSlotView } from "./types";
 
 /** Shown wherever random slots have no favourite to pick from. */
@@ -76,12 +75,7 @@ export function SlotBody({
 	const shown = slot.random ? slot.rolled : slot.item;
 	if (shown) {
 		return (
-			<ItemImage
-				alt={plainText(shown.name)}
-				item={shown}
-				preview={preview ? fromItemDef(shown) : null}
-				src={shown.image}
-			/>
+			<ItemPicture alt={plainText(shown.name)} item={shown} preview={preview} />
 		);
 	}
 	if (isEmptyRandom(slot)) {

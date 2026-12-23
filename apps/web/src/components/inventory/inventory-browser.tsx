@@ -18,6 +18,11 @@ import { type ReactNode, useEffect, useState } from "react";
 import { ArcadeAgeGate } from "@/components/age/arcade-age-gate";
 import { PlayRewardPop } from "@/components/arcade/play-reward";
 import { BackpackCosmetics } from "@/components/flair/backpack-cosmetics";
+import {
+	ItemGrid,
+	ItemGridSkeleton,
+	ItemTile,
+} from "@/components/items/item-tile";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryState } from "@/components/site/query-state";
 import { useFlags } from "@/hooks/use-flags";
@@ -39,7 +44,6 @@ import { type GridView, isNarrowed } from "./grid-view";
 import { useGroupItems } from "./group-items";
 import { useDebounced } from "./hooks";
 import { ModeAlert, ModeToggles, useQuickAction } from "./inventory-modes";
-import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
 import { ItemWindows, openItem, useCopiesWindow } from "./item-windows";
 import { LoadMoreItems } from "./load-more-items";
 import { NewItemsBar, useNewItems } from "./new-items";

@@ -11,11 +11,11 @@ import { cn } from "@hype/ui/lib/utils";
 import { PackageOpenIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Num } from "@/components/core/num";
+import { ItemPicture } from "@/components/items/item-picture";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { qualityColor } from "./constants";
-import { ItemImage, tilePreview } from "./item-tile";
 import { kindAmount } from "./open-chests";
 import { useChestList } from "./use-chest-list";
 
@@ -99,11 +99,10 @@ export function ChestKinds({
 						key={kind.itemId}
 					>
 						<div className="size-10 shrink-0">
-							<ItemImage
+							<ItemPicture
 								alt={plainText(kind.name)}
+								count={kind.count}
 								item={kind}
-								preview={tilePreview(kind, kind.count)}
-								src={kind.image}
 							/>
 						</div>
 						<div className="min-w-0 flex-1">

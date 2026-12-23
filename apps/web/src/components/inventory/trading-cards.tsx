@@ -29,6 +29,11 @@ import { Progress } from "@hype/ui/components/progress";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { GiftIcon, HammerIcon } from "lucide-react";
 import { useState } from "react";
+import {
+	ItemGrid,
+	ItemGridSkeleton,
+	ItemTile,
+} from "@/components/items/item-tile";
 import { CollectorPanel } from "@/components/progression/collector-panel";
 import { Highlight } from "@/components/site/highlight";
 import { ListSearch } from "@/components/site/list-search";
@@ -39,7 +44,6 @@ import { AutoCraftButton, AutoCraftResult, useAutoCraft } from "./auto-craft";
 import { CardArtTrigger, CardArtViewer } from "./card-art-viewer";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 
-import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
 import type { CardBaseView, CardSeries, CraftReward } from "./types";
 
 /** What a card set search reads: the set's title and its cards' names. */

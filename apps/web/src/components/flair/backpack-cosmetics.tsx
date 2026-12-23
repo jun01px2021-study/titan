@@ -26,8 +26,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SITE_SHELF_HREF } from "@/components/commerce/shop-filters";
-import { ItemGridSkeleton } from "@/components/inventory/item-tile";
 import { itemFrame } from "@/components/items/item-image";
+import { ItemGridSkeleton } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
 import { Swatch } from "./flair-preview";
