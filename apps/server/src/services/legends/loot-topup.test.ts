@@ -15,6 +15,7 @@ import {
 import { legendLootCredits } from "@hype/contracts/legends-loot";
 import {
 	InventoryItemModel,
+	ItemDropModel,
 	LegendBossModel,
 	LegendDamageModel,
 	LegendHuntModel,
@@ -22,6 +23,7 @@ import {
 	LegendLootRunModel,
 	mongoose,
 	NotificationModel,
+	PostModel,
 	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
@@ -182,6 +184,10 @@ describe("topUpDefeatLootOnce", () => {
 		]);
 		expect(rest?.drops.map((drop) => drop.amount)).toContain(owed);
 		expect(await creditsOf(last)).toBe(owed);
+		// The card everyone gets is on the drops feed, and no feed post (#1796).
+		const { userId } = last;
+		expect(await ItemDropModel.countDocuments({ userId })).toBe(1);
+		expect(await PostModel.countDocuments({ authorId: userId })).toBe(0);
 		expect(
 			await InventoryItemModel.countDocuments({ userId: first.userId })
 		).toBeGreaterThanOrEqual(2);

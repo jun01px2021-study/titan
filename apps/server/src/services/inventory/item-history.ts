@@ -51,6 +51,12 @@ export interface ItemCause {
 	feed?: boolean;
 	/** How a gift (`origin: "gift"`) was given; a shop gift when absent (#1106). */
 	giftVia?: ItemGiftVia;
+	/**
+	 * False for a copy that everyone who took part gets: it is on the drops
+	 * feed, but no news for the activity feed, the guild's log or the chat
+	 * line on all servers (#1796).
+	 */
+	news?: boolean;
 	origin: ItemHistoryOrigin;
 	/** The order, game event, chest row… that caused it. */
 	ref?: ItemRef;

@@ -90,7 +90,8 @@ const saidOn = ({ activity, origin, server }: ItemCause): ObjectId | null =>
  * One feed row per grant (player, item, quantity) when the cause is a drop,
  * an unbox, a craft or a reward. Purchases, trades, market sales and refunds
  * write nothing; gifts and staff grants are written by `recordGiftDrops`.
- * A rare find also gets a line in the finder's guild log and a feed post.
+ * A rare find also gets a line in the finder's guild log and a feed post,
+ * unless everyone got one (`cause.news`).
  */
 export async function recordDrops(
 	drops: readonly DropInput[],
@@ -129,6 +130,9 @@ export async function recordDrops(
 		})),
 		{ session }
 	);
+	if (cause.news === false) {
+		return drops.length;
+	}
 	const finds = drops.map((drop) => ({ ...drop, quality: quality(drop) }));
 	await logMemberDrops(how, finds, session);
 	await shareFinds(how, finds, { saidOn: saidOn(cause), session });

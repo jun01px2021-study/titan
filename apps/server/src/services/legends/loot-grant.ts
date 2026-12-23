@@ -99,6 +99,8 @@ export async function giveDrops(
 			const [id] = await grantItems(owner, drop.itemId, 1, session, {
 				cause: {
 					activity: "legend",
+					// Everyone in the payout gets the legend's card (#1796).
+					news: drop.kind !== "card",
 					origin: "event",
 					ref: { id: bossId, type: "LegendBoss" },
 				},
