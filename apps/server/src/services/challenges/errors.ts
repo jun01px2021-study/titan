@@ -17,10 +17,12 @@ export type ChallengeErrorCode =
 	| "CODE_NOT_UNLOCKED"
 	| "CODE_TAKEN"
 	| "FORBIDDEN"
+	| "GEMS_NEEDED"
 	| "INVALID_INPUT"
 	| "LIMIT_EXCEEDED"
 	| "NOT_ACCEPTED"
 	| "NOT_FOUND"
+	| "PRICE_CHANGED"
 	| "REQUIREMENTS_UNMET"
 	| "SET_UNAVAILABLE";
 
@@ -36,10 +38,12 @@ const STATUS: Record<ChallengeErrorCode, 400 | 403 | 404 | 409> = {
 	CODE_NOT_UNLOCKED: 409,
 	CODE_TAKEN: 409,
 	FORBIDDEN: 403,
+	GEMS_NEEDED: 403,
 	INVALID_INPUT: 400,
 	LIMIT_EXCEEDED: 409,
 	NOT_ACCEPTED: 409,
 	NOT_FOUND: 404,
+	PRICE_CHANGED: 409,
 	REQUIREMENTS_UNMET: 403,
 	SET_UNAVAILABLE: 404,
 };
@@ -58,11 +62,14 @@ const MESSAGES: Record<ChallengeErrorCode, string> = {
 	CODE_NOT_UNLOCKED: "This event code has not unlocked yet.",
 	CODE_TAKEN: "That event code is already in use.",
 	FORBIDDEN: "You are not allowed to do that.",
+	GEMS_NEEDED: "Unlock this campaign contract with gems first.",
 	INVALID_INPUT: "Invalid input.",
 	LIMIT_EXCEEDED:
 		"When you accept this campaign contract, you will exceed the number of active goals limit. Please disable any unused campaign contracts before accepting this one.",
 	NOT_ACCEPTED: "You do not have this campaign contract accepted.",
 	NOT_FOUND: "Not found.",
+	PRICE_CHANGED:
+		"The price of this campaign contract has changed. Nothing was taken: look at the new price and try again.",
 	REQUIREMENTS_UNMET:
 		"You have one or more campaign contracts to complete before unlocking this.",
 	SET_UNAVAILABLE:

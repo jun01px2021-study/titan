@@ -12,6 +12,7 @@ import { ensureCommunityPool } from "../services/challenges/community-pool";
 import { ensureModeModules } from "../services/challenges/mode-modules";
 import { carryOverMvmChallenges } from "../services/challenges/mvm-carry-over";
 import { ensureMvmPacks } from "../services/challenges/mvm-packs";
+import { priceBattlePassOnce } from "../services/challenges/price-battle-pass";
 import { SANTA_HAT_PACK } from "../services/challenges/santa-hat-pack";
 import { ensureSeasonContracts } from "../services/challenges/season-contracts";
 import {
@@ -288,6 +289,24 @@ const unlockPastPacksJob = defineJob({
 });
 
 /**
+ * The Tour of Destruction packs are unlocked with gems (#190, #751): a
+ * one-time step at the first deploy (services/challenges/price-battle-pass.ts),
+ * a single marker read after that. Who has a pack keeps it.
+ */
+const priceBattlePassJob = defineJob({
+	name: "challenges-price-battle-pass",
+	async run(ctx) {
+		const priced = await priceBattlePassOnce(new Date());
+		if (priced) {
+			ctx.log("battle pass packs priced", { priced });
+		}
+		return priced;
+	},
+	runOnStart: true,
+	schedule: "27 * * * *",
+});
+
+/**
  * The side panel is on Auto for everyone who did not pick Manual by hand
  * (#1419). A one-time step at the first deploy
  * (services/game/challenges-contracts/side-panel-backfill.ts), a single marker
@@ -319,6 +338,7 @@ export const challengesJobs: Job[] = [
 	ensureModeModulesJob,
 	syncTurnInGoalsJob,
 	unlockPastPacksJob,
+	priceBattlePassJob,
 	autoSidePanelsJob,
 	autoStartJob,
 ];

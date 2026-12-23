@@ -6,6 +6,7 @@
 // GET    /hub                               challenges hub for the signed-in user (load_challenges.php)
 // POST   /sets/:id/accept                   accept or re-enable a set (accept_challenge.php, disable.php)
 // POST   /sets/:id/disable                  disable a set, progress kept (disable_challenge.php)
+// POST   /sets/:id/unlock { gems }         unlock a set for the gems shown on the page (#190)
 // POST   /redeem { code }                   redeem an event code (challenges.php ?code=)
 // GET    /leaderboards/challenge/:id        the players who completed a challenge (?page=)
 // GET    /leaderboards/set/:id              per-set progress of every player (load_challenge_leaderboards.php)
@@ -46,6 +47,7 @@ import {
 	communityChests,
 	recentCommunityWeeks,
 } from "../services/challenges/community-history";
+import { MAX_GEM_PRICE, unlockSet } from "../services/challenges/gem-unlock";
 import { buildHub } from "../services/challenges/hub";
 import {
 	CHALLENGE_BOARD_PAGE,
@@ -57,6 +59,15 @@ import { factoryRoutes } from "./challenges/factory";
 
 const TAGS = ["challenges"];
 const idParam = z.object({ id: objectId });
+
+/** `ActivationResult` (@hype/contracts/challenges). */
+const activationResponse = z.object({
+	activeCount: z.number().int(),
+	categoryId: z.string(),
+	setId: z.string(),
+	setName: z.string(),
+	status: z.enum(["accepted", "reenabled", "disabled", "redeemed", "unlocked"]),
+});
 
 function actorOf(c: AppContext) {
 	const profile = currentProfile(c);
@@ -101,6 +112,27 @@ export const challengesRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { id } = c.req.valid("param");
 			return c.json(await disableSet(actorOf(c), id));
+		}
+	)
+	.post(
+		"/sets/:id/unlock",
+		describe({
+			response: activationResponse,
+			summary: "Unlock a campaign contract with gems",
+			tags: TAGS,
+		}),
+		requireUser,
+		rateLimit({ key: "challenges.unlock", max: 10, windowMs: 60_000 }),
+		idempotent(),
+		validate("param", idParam),
+		validate(
+			"json",
+			z.object({ gems: z.number().int().min(1).max(MAX_GEM_PRICE) })
+		),
+		async (c) => {
+			const { id } = c.req.valid("param");
+			const { gems } = c.req.valid("json");
+			return c.json(await unlockSet(actorOf(c), id, gems));
 		}
 	)
 	.post(

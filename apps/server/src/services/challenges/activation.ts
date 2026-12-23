@@ -20,7 +20,13 @@ import {
 	unmetRequirements,
 } from "./eligibility";
 import { ChallengeError } from "./errors";
-import { isEventSet, isExpired, isUnlocked } from "./rules";
+import {
+	type GemGate,
+	isEventSet,
+	isExpired,
+	isUnlocked,
+	needsGems,
+} from "./rules";
 
 type Id = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
@@ -106,7 +112,12 @@ async function reenableRows(
 
 async function acceptNew(
 	actor: Actor,
-	set: { _id: Id; code: string; eventId?: Id | null; expiresAt?: Date | null },
+	set: GemGate & {
+		_id: Id;
+		code: string;
+		eventId?: Id | null;
+		expiresAt?: Date | null;
+	},
 	owned: boolean,
 	now: Date,
 	session: ClientSession
@@ -116,6 +127,9 @@ async function acceptNew(
 	}
 	if (isExpired(set, now) || isEventSet(set)) {
 		throw new ChallengeError("SET_UNAVAILABLE");
+	}
+	if (needsGems(set, now)) {
+		throw new ChallengeError("GEMS_NEEDED");
 	}
 	const challenges = await ChallengeModel.find({ setId: set._id }, { _id: 1 })
 		.sort({ _id: 1 })

@@ -4,6 +4,7 @@ import type {
 	HubSet,
 	RewardView,
 } from "@hype/contracts/challenges";
+import { fullNumber } from "@hype/contracts/number-format";
 
 import { startsAt, waitsForEvent } from "@/components/challenges/hub-search";
 
@@ -62,7 +63,8 @@ function rewardLines(rewards: RewardView[]): ContractRewardLine[] {
 
 /**
  * Accept and re-accept go to the Campaign tab for now (Engineering's action
- * route comes later); a set with unmet prerequisites says what to finish.
+ * route comes later); a set with unmet prerequisites says what to finish,
+ * and one to unlock with gems its price.
  */
 function actionFor(set: HubSet, status: ContractStatus): ContractAction {
 	if (status === "available") {
@@ -74,6 +76,12 @@ function actionFor(set: HubSet, status: ContractStatus): ContractAction {
 		}
 		if (set.lockedBy.length > 0) {
 			return { kind: null, label: `Finish ${set.lockedBy.join(", ")} first` };
+		}
+		if (set.gemPrice) {
+			return {
+				kind: null,
+				label: `Unlock for ${fullNumber(set.gemPrice)} gems`,
+			};
 		}
 		return {
 			kind: "accept",

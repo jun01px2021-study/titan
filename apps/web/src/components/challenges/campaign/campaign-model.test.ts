@@ -9,9 +9,11 @@ import {
 	isWaiting,
 	laneOf,
 	pickCampaign,
+	priceWords,
 	segmentsOf,
 	showOf,
 	startWords,
+	unlockPrice,
 	waitWords,
 } from "./campaign-model";
 
@@ -168,4 +170,39 @@ test("no quick filter: every campaign, each drawn as its own kind", () => {
 	expect(laneOf(ended, "all")).toBe("expired");
 	expect(laneOf(live, "all")).toBe("live");
 	expect(laneOf(live, "completed")).toBe("completed");
+});
+
+describe("a campaign to unlock with gems (#190, #751)", () => {
+	const NOW = Date.parse("2026-12-24T12:00:00.000Z");
+	const priced = set("week-12", {
+		buckets: ["available"],
+		challenges: [challenge("House Call"), challenge("Self Care")],
+		freeAt: "2026-12-31T00:00:00.000Z",
+		gemPrice: 500,
+	});
+
+	test("is locked and asks for its price", () => {
+		expect(isWaiting(priced)).toBe(true);
+		expect(unlockPrice(priced)).toBe(500);
+		expect(waitWords(priced)).toBe("");
+		expect(statesOf(priced)).toEqual(["locked", "locked"]);
+		expect(priceWords(priced, 500, NOW)).toBe("500 gems, free in 6 d");
+	});
+
+	test("one that never gets free says the price only", () => {
+		const act = set("act-1", { freeAt: null, gemPrice: 2000 });
+		expect(priceWords(act, 2000, NOW)).toBe("2,000 gems");
+	});
+
+	test("the campaigns to finish first come before the price", () => {
+		const act = set("act-2", { gemPrice: 2000, lockedBy: ["Act I"] });
+		expect(unlockPrice(act)).toBeNull();
+		expect(waitWords(act)).toBe("Opens when you finish Act I");
+	});
+
+	test("with no price it is open", () => {
+		const mine = set("mine", { challenges: [challenge("House Call")] });
+		expect(unlockPrice(mine)).toBeNull();
+		expect(isWaiting(mine)).toBe(false);
+	});
 });

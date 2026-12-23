@@ -23,9 +23,11 @@ import {
 	segmentsOf,
 	startWords,
 	timeLeft,
+	unlockPrice,
 	waitWords,
 } from "./campaign-model";
 import { SegmentBar } from "./segment-bar";
+import { UnlockBar } from "./unlock-bar";
 
 /** "Ends in 9 d", or "Ended" once past. */
 function endWords(at: string, nowMs: number): string {
@@ -110,7 +112,8 @@ function Glance({ campaign }: { campaign: Campaign }) {
 
 /**
  * The open campaign's head: its art with the group, name and line on it,
- * when it starts and ends, who hosts it, its leaderboard, and its progress at a glance.
+ * when it starts and ends, who hosts it, its leaderboard, what unlocks it, and
+ * its progress at a glance.
  */
 export function CampaignHeader({
 	campaign,
@@ -124,6 +127,7 @@ export function CampaignHeader({
 	const { category, set } = campaign;
 	const art = artOf(category, set);
 	const start = startsAt(set);
+	const price = campaign.locked ? unlockPrice(set) : null;
 	const wait = campaign.locked ? waitWords(set) : "";
 	return (
 		<header className="space-y-4">
@@ -178,6 +182,7 @@ export function CampaignHeader({
 					Leaderboard
 				</Button>
 			</div>
+			{price ? <UnlockBar nowMs={nowMs} price={price} set={set} /> : null}
 			{wait ? (
 				<p className="flex items-center gap-1.5 text-destructive text-sm">
 					<LockIcon aria-hidden="true" className="size-3.5 shrink-0" />

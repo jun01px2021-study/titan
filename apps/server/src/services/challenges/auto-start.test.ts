@@ -72,6 +72,14 @@ describe("startsOnItsOwn", () => {
 		expect(startsOnItsOwn({ ...live, unlockAt: null }, NOW)).toBe(false);
 		expect(startsOnItsOwn({ ...live, expiresAt: NOW }, NOW)).toBe(false);
 	});
+
+	test("a pack with a gem price waits, until its free day (#190, #751)", () => {
+		const priced = { ...live, gemPrice: 500 };
+		expect(startsOnItsOwn(priced, NOW)).toBe(false);
+		expect(startsOnItsOwn({ ...priced, freeAt: later(HOUR) }, NOW)).toBe(false);
+		expect(startsOnItsOwn({ ...priced, freeAt: NOW }, NOW)).toBe(true);
+		expect(startsOnItsOwn({ ...live, gemPrice: 0 }, NOW)).toBe(true);
+	});
 });
 
 describe("planPlayerStart", () => {
@@ -106,6 +114,16 @@ describe("planPlayerStart", () => {
 		).toEqual([]);
 		expect(
 			planPlayerStart([a], bySet, [
+				{ challengeId: "a1", setId: "A", status: "completed" },
+			])
+		).toEqual([{ missing: ["a2"], reenable: false, setId: "A" }]);
+	});
+
+	test("a pack to unlock with gems is only for players who have it", () => {
+		const paid = { ...a, ownersOnly: true };
+		expect(planPlayerStart([paid], bySet, [])).toEqual([]);
+		expect(
+			planPlayerStart([paid], bySet, [
 				{ challengeId: "a1", setId: "A", status: "completed" },
 			])
 		).toEqual([{ missing: ["a2"], reenable: false, setId: "A" }]);

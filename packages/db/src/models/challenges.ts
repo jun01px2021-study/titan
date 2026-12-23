@@ -83,6 +83,13 @@ const challengeSetSchema = new Schema(
 		eventId: { default: null, ref: "Event", type: ObjectId },
 		/** null = never expires. */
 		expiresAt: { default: null, type: Date }, // set_date + set_unlock + set_expires
+		/** When a pack with a `gemPrice` becomes free. null: never. */
+		freeAt: { default: null, type: Date },
+		/**
+		 * Gems to unlock the pack before `freeAt` (#190, #751): it starts for the
+		 * players who paid only. 0: free for everyone.
+		 */
+		gemPrice: { default: 0, min: 0, type: Number },
 		/** Its own picture (https). "": the banner of its category. */
 		image: { default: "", type: String },
 		name: { required: true, trim: true, type: String }, // set_name

@@ -41,7 +41,7 @@ export interface ActivationResult {
 	categoryId: string;
 	setId: string;
 	setName: string;
-	status: "accepted" | "reenabled" | "disabled" | "redeemed";
+	status: "accepted" | "reenabled" | "disabled" | "redeemed" | "unlocked";
 }
 
 /** A player who completed the step (#1740). */
@@ -271,6 +271,13 @@ export interface HubSet {
 	event?: { id: string; title: string } | null;
 	expired: boolean;
 	expiresAt: string | null;
+	/** When a pack with a `gemPrice` becomes free. null: never. */
+	freeAt?: string | null;
+	/**
+	 * Gems the viewer pays to unlock it (#190). Absent: free, or theirs
+	 * already.
+	 */
+	gemPrice?: number;
 	hasCode: boolean;
 	host: UserView | null;
 	id: string;

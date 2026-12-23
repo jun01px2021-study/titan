@@ -5,8 +5,9 @@
 // gives each player on a game server a row per challenge of those sets (once
 // the sets they need first are done) and brings back the sets a player had
 // disabled. Event sets (an event code) are never touched: a player starts
-// one by redeeming its code (event-codes.ts). A run with nothing new writes
-// nothing.
+// one by redeeming its code (event-codes.ts). A set players unlock with gems
+// (gem-unlock.ts) goes on for those who have it only. A run with nothing new
+// writes nothing.
 import {
 	ChallengeCategoryModel,
 	ChallengeModel,
@@ -20,7 +21,7 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { syncRunningCampaigns } from "../events/campaign-dates";
-import { isLive, startsOnItsOwn } from "./rules";
+import { isEventSet, isLive, needsGems, startsOnItsOwn } from "./rules";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -28,6 +29,8 @@ export interface StartableSet {
 	/** Its challenges, in id order. */
 	challengeIds: string[];
 	id: string;
+	/** Unlocked with gems (#190): only for players who have challenges of it. */
+	ownersOnly?: boolean;
 	/** Sets to finish first (challenge_requirements). */
 	requiredSetIds: string[];
 	/** The campaign of an event: only for players on this server (#1495). */
@@ -68,8 +71,12 @@ export function planPlayerStart(
 	);
 	const done = (setId: string) =>
 		(challengesBySet.get(setId) ?? []).every((id) => completed.has(id));
+	const started = new Set(rows.map((r) => r.setId));
 	const out: SetStart[] = [];
 	for (const set of sets) {
+		if (set.ownersOnly && !started.has(set.id)) {
+			continue;
+		}
 		if (!set.requiredSetIds.every(done)) {
 			continue;
 		}
@@ -130,13 +137,18 @@ async function liveSets(now: Date): Promise<LiveSets | null> {
 			enabled: 1,
 			eventId: 1,
 			expiresAt: 1,
+			freeAt: 1,
+			gemPrice: 1,
 			name: 1,
 			serverId: 1,
 			unlockAt: 1,
 		}
 	).lean();
 	const live = docs.filter(
-		(s) => startsOnItsOwn(s, now) || (s.eventId && s.serverId && isLive(s, now))
+		(s) =>
+			startsOnItsOwn(s, now) ||
+			(!isEventSet(s) && needsGems(s, now)) ||
+			(s.eventId && s.serverId && isLive(s, now))
 	);
 	if (live.length === 0) {
 		return null;
@@ -171,6 +183,7 @@ async function liveSets(now: Date): Promise<LiveSets | null> {
 					{
 						challengeIds,
 						id: String(s._id),
+						ownersOnly: !s.eventId && needsGems(s, now),
 						requiredSetIds: requirements
 							.filter((r) => String(r.setId) === String(s._id))
 							.map((r) => String(r.requiredSetId)),

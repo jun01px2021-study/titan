@@ -85,6 +85,8 @@ const ALLOWED: Record<string, string> = {
 	"POST /api/challenges/sets/{id}/accept":
 		"published challenge set: own acceptance",
 	"POST /api/challenges/sets/{id}/disable": "own acceptance of a set",
+	"POST /api/challenges/sets/{id}/unlock":
+		"published challenge set: own purchase",
 	"POST /api/chat/emotes/{id}/favourite": "public emote: own favourite",
 	"DELETE /api/chat/emotes/{id}/favourite": "public emote: own favourite",
 	"POST /api/events/{id}/comments": "public event: comment",

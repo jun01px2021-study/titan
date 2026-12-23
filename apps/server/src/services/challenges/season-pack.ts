@@ -3,17 +3,15 @@
 // it is done (the set bonus: game/challenges-contracts); the Slender Fortress
 // (#361), Ghost Town MvM (#363) and Halloween spell (#364, spell-packs.ts)
 // packs stay for good; New Year 2027 (#1684, new-year-pack.ts) runs for three
-// days. The `challenges-ensure-season-pack` job creates
-// each one once; after that staff own it (edits in the Challenge Factory stay).
+// days; the weekly packs from Week 11 on (#751, weekly-packs.ts) stay for good.
+// The `challenges-ensure-season-pack` job creates each one once; after that
+// staff own it (edits in the Challenge Factory stay).
 import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
 import {
 	ChallengeCategoryModel,
 	ChallengeModel,
 	ChallengeSetModel,
-	ChallengeSetRewardModel,
 	LawModuleModel,
-	type mongoose,
-	StoreItemModel,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -21,12 +19,16 @@ import type { LawFilter } from "@hype/game-contract";
 
 import { coverFor, mapCovers } from "../maps/covers";
 import { NEW_YEAR_2027 } from "./new-year-pack";
+import { packRewards, writePackRewards } from "./pack-rewards";
 import { ROAD_TO_A_ROBOTIC_WIZARD, ROAD_TO_A_WIZARD } from "./spell-packs";
+import { WEEK_11, WEEK_12, WEEK_13, WEEK_14 } from "./weekly-packs";
 
 // The season challenge check (scripts/game/season-challenges.test.ts) reads
 // every pack this module exports.
 export { NEW_YEAR_2027 } from "./new-year-pack";
+export { rewardItems } from "./pack-rewards";
 export { ROAD_TO_A_ROBOTIC_WIZARD, ROAD_TO_A_WIZARD } from "./spell-packs";
+export { WEEK_11, WEEK_12, WEEK_13, WEEK_14 } from "./weekly-packs";
 
 export interface SeasonChallenge {
 	description: string;
@@ -37,9 +39,11 @@ export interface SeasonChallenge {
 	name: string;
 	/** The goal, in the module's unit. */
 	points: number;
+	/** What this challenge pays on its own, on top of the set bonus. */
+	rewards?: SeasonReward[];
 }
 
-/** A set bonus item, by its store item legacy id. */
+/** A reward item, by its store item legacy id. */
 export interface SeasonReward {
 	itemLegacyId: number;
 	quantity: number;
@@ -62,6 +66,10 @@ export interface SeasonPack {
 	enabled?: boolean;
 	/** null: never ends. */
 	expiresAt: Date | null;
+	/** With `gemPrice`: free for everyone from then on. Unset: never. */
+	freeAt?: Date;
+	/** Gems to unlock it (gem-unlock.ts). Unset: free. */
+	gemPrice?: number;
 	/** Its own picture (a site path or https URL). Unset: the category's banner. */
 	image?: string;
 	/**
@@ -273,6 +281,10 @@ export const SEASON_PACKS: readonly SeasonPack[] = [
 	ROAD_TO_A_WIZARD,
 	ROAD_TO_A_ROBOTIC_WIZARD,
 	NEW_YEAR_2027,
+	WEEK_11,
+	WEEK_12,
+	WEEK_13,
+	WEEK_14,
 ];
 
 export type EnsurePackResult =
@@ -336,35 +348,6 @@ export async function categoryId(name: string, banner = "") {
 	return made._id;
 }
 
-/** Store item ids of the set bonus, or the legacy ids that are missing. */
-export async function rewardItems(
-	rewards: SeasonReward[]
-): Promise<
-	| { items: { itemId?: mongoose.Types.ObjectId; quantity: number }[] }
-	| { missing: string[] }
-> {
-	if (rewards.length === 0) {
-		return { items: [] };
-	}
-	const found = await StoreItemModel.find(
-		{ legacyId: { $in: rewards.map((r) => r.itemLegacyId) } },
-		{ _id: 1, legacyId: 1 }
-	).lean();
-	const ids = new Map(found.map((i) => [Number(i.legacyId), i._id]));
-	const missing = rewards
-		.filter((r) => !ids.has(r.itemLegacyId))
-		.map((r) => String(r.itemLegacyId));
-	if (missing.length > 0) {
-		return { missing };
-	}
-	return {
-		items: rewards.map((r) => ({
-			itemId: ids.get(r.itemLegacyId),
-			quantity: r.quantity,
-		})),
-	};
-}
-
 /**
  * Make the pack when it is missing and its season has not ended. The set
  * and its challenges go in one transaction, so a player never sees half a
@@ -409,12 +392,12 @@ export async function ensureSeasonPack(
 			reason: "missing-modules",
 		};
 	}
-	const rewardIds = await rewardItems(pack.rewards ?? []);
-	if ("missing" in rewardIds) {
+	const rewards = await packRewards(pack);
+	if ("missing" in rewards) {
 		return {
 			created: false,
 			key: pack.key,
-			missing: rewardIds.missing,
+			missing: rewards.missing,
 			reason: "missing-items",
 		};
 	}
@@ -433,6 +416,8 @@ export async function ensureSeasonPack(
 						description: pack.description,
 						enabled: pack.enabled ?? true,
 						expiresAt: pack.expiresAt,
+						freeAt: pack.freeAt ?? null,
+						gemPrice: pack.gemPrice ?? 0,
 						...(pack.image ? { image: pack.image } : {}),
 						name: pack.name,
 						plusMonths: pack.plusMonths,
@@ -447,7 +432,7 @@ export async function ensureSeasonPack(
 			if (!set) {
 				throw new Error("insert failed");
 			}
-			await ChallengeModel.insertMany(
+			const challenges = await ChallengeModel.insertMany(
 				pack.challenges.map((c) => ({
 					authorId: null,
 					description: c.description,
@@ -461,12 +446,12 @@ export async function ensureSeasonPack(
 				})),
 				{ session }
 			);
-			if (rewardIds.items.length > 0) {
-				await ChallengeSetRewardModel.insertMany(
-					rewardIds.items.map((r) => ({ ...r, setId: set._id })),
-					{ session }
-				);
-			}
+			await writePackRewards(
+				rewards,
+				set._id,
+				challenges.map((c) => c._id),
+				session
+			);
 			return String(set._id);
 		});
 		return { created: true, key: pack.key, setId };

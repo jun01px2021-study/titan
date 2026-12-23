@@ -2,9 +2,10 @@
 // tasks are its challenges. The same read as the challenges hub
 // (services/challenges/hub.ts), so both pages agree on progress, rewards and
 // what is open. Live packs start on their own (event packs once their code is
-// redeemed, the campaign of an event once the player is on its server), so a
-// pack is running until its end date, locked behind the packs to finish first
-// or the event to join, or paid out (the game pays each challenge and the set
+// redeemed, the campaign of an event once the player is on its server, a pack
+// with a price once it is unlocked with gems), so a pack is running until its
+// end date, locked behind the packs to finish first, the event to join or its
+// price, or paid out (the game pays each challenge and the set
 // bonus when it completes). Nothing here starts or drops a pack.
 
 import {
@@ -211,15 +212,19 @@ function statusOf(set: HubSet): PackStatus | null {
 		return "active";
 	}
 	if (set.buckets.includes("available") || set.buckets.includes("disabled")) {
-		return set.lockedBy.length > 0 ? "locked" : "active";
+		return set.lockedBy.length > 0 || set.gemPrice ? "locked" : "active";
 	}
 	return set.event ? "locked" : null;
 }
 
-const lockedReason = (set: HubSet) =>
-	set.event
-		? "Join the event server to unlock"
-		: `Finish ${set.lockedBy.join(", ")} first`;
+function lockedReason(set: HubSet): string {
+	if (set.event) {
+		return "Join the event server to unlock";
+	}
+	return set.lockedBy.length > 0
+		? `Finish ${set.lockedBy.join(", ")} first`
+		: `Unlock it for ${(set.gemPrice ?? 0).toLocaleString("en-US")} gems on the Campaign tab`;
+}
 
 interface PackInfo {
 	after: string[];

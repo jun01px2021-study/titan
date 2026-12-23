@@ -27,6 +27,7 @@ import { countActiveChallenges } from "./activation";
 import { packArt } from "./mvm-pack-art";
 import {
 	isExpired,
+	needsGems,
 	percent,
 	setBonus,
 	setBuckets,
@@ -221,6 +222,9 @@ interface SetDoc {
 	/** The event it is the campaign of (#1495). */
 	eventId?: Id | null;
 	expiresAt?: Date | null;
+	/** Unlocked with gems until then (#190). */
+	freeAt?: Date | null;
+	gemPrice?: number | null;
 	image?: string | null;
 	name: string;
 	plusMonths?: number | null;
@@ -258,6 +262,8 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 	// still shows its bonus row.
 	const bonusRewards = rewards.length + (plusMonths > 0 ? 1 : 0);
 	const completed = statuses.filter((s) => s === "completed").length;
+	// A player who has the pack never sees a price.
+	const price = statuses.length === 0 && needsGems(set, ctx.now);
 	return {
 		bonusAvailable: setBonus(
 			set.rewardRequirement,
@@ -280,6 +286,9 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 			: null,
 		expired: isExpired(set, ctx.now),
 		expiresAt: set.expiresAt ? set.expiresAt.toISOString() : null,
+		...(price
+			? { freeAt: isoOrNull(set.freeAt), gemPrice: set.gemPrice ?? 0 }
+			: {}),
 		hasCode: set.code !== "",
 		host: set.authorId ? (ctx.hosts.get(String(set.authorId)) ?? null) : null,
 		id,

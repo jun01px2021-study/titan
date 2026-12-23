@@ -20,6 +20,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"POST /api/challenges/redeem",
 	"POST /api/challenges/sets/:id/accept",
 	"POST /api/challenges/sets/:id/disable",
+	"POST /api/challenges/sets/:id/unlock",
 	"POST /api/chat/emotes",
 	"DELETE /api/chat/emotes/:id",
 	"DELETE /api/chat/emotes/:id/favourite",

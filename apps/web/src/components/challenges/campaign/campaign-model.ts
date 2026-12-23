@@ -2,6 +2,7 @@
 // one that is open, its steps in order with their states, the bonus and the
 // segments of its bar. Pure, so the list, the header and the steps agree.
 import { plainText } from "@hype/contracts/colour-codes";
+import { fullNumber } from "@hype/contracts/number-format";
 import { compareStepNames, readsInOrder } from "@hype/contracts/step-order";
 
 import { type StepState, stepStates } from "@/components/steps/step-model";
@@ -94,11 +95,26 @@ export interface Campaign {
 	steps: CampaignStep[];
 }
 
-/** Not open yet: its start, `lockedBy` first, or the event's server. */
+/** Not open yet: its start, `lockedBy` first, the event's server, or its gems. */
 export const isWaiting = (set: HubSet): boolean =>
-	set.lockedBy.length > 0 || waitsForEvent(set) || startsAt(set) !== null;
+	set.lockedBy.length > 0 ||
+	waitsForEvent(set) ||
+	startsAt(set) !== null ||
+	unlockPrice(set) !== null;
 
-/** What the player has to do to open it; "" when it is open or has a date. */
+/**
+ * Gems that open it right now (#190), or null: it is free, the player has it,
+ * or something else comes first.
+ */
+export const unlockPrice = (set: HubSet): number | null =>
+	set.gemPrice &&
+	set.lockedBy.length === 0 &&
+	!waitsForEvent(set) &&
+	startsAt(set) === null
+		? set.gemPrice
+		: null;
+
+/** What the player has to do to open it; "" when it is open, or has a date or a price. */
 export function waitWords(set: HubSet): string {
 	if (waitsForEvent(set)) {
 		return "Join the event server to unlock";
@@ -258,6 +274,22 @@ export function timeLeft(iso: string, nowMs: number): string | null {
 export function startWords(iso: string, nowMs: number): string {
 	const left = timeLeft(iso, nowMs);
 	return left ? `Starts in ${left}` : "Starts now";
+}
+
+/** "Free in 6 d", for a pack with gems before its free day; "" for the others. */
+export function freeWords(set: HubSet, nowMs: number): string {
+	if (!set.freeAt) {
+		return "";
+	}
+	const left = timeLeft(set.freeAt, nowMs);
+	return left ? `Free in ${left}` : "Free now";
+}
+
+/** "500 gems, free in 6 d": what a campaign to unlock with gems asks. */
+export function priceWords(set: HubSet, price: number, nowMs: number): string {
+	const free = freeWords(set, nowMs);
+	const gems = `${fullNumber(price)} gems`;
+	return free ? `${gems}, ${free.toLowerCase()}` : gems;
 }
 
 /** Ends within 3 days: the list shows the time left in red. */

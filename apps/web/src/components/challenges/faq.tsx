@@ -9,7 +9,7 @@ import Link from "next/link";
 
 const FAQ = [
 	{
-		a: "No. Every live campaign starts on its own and counts while you play on our servers. Event campaigns start once you redeem their event code.",
+		a: "No. Every live campaign starts on its own and counts while you play on our servers. A few packs are unlocked with gems first: the battle pass packs, and the newest weekly packs until their free day. Event campaigns start once you redeem their event code.",
 		q: "Do I need to start a campaign?",
 	},
 	{

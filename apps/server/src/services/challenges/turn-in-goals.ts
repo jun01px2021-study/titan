@@ -92,6 +92,8 @@ async function liveGoals(now: Date, session?: Session): Promise<TurnInGoal[]> {
 				enabled: 1,
 				eventId: 1,
 				expiresAt: 1,
+				freeAt: 1,
+				gemPrice: 1,
 				name: 1,
 				unlockAt: 1,
 			},

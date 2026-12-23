@@ -4,6 +4,7 @@ import { compareStepNames } from "@hype/contracts/step-order";
 import { ChallengeCategoryModel, ChallengeSetModel } from "@hype/db";
 import type { ChallengeCatalog } from "@hype/game-contract";
 
+import { type GemGate, needsGems } from "../../challenges/rules";
 import { opensSoon } from "../../challenges/season-preview";
 
 let catalogCache: { at: number; body: ChallengeCatalog } | null = null;
@@ -11,6 +12,16 @@ const CATALOG_TTL_MS = 60_000;
 
 export function clearCatalogCache(): void {
 	catalogCache = null;
+}
+
+/** The words of a set, with its price while it is unlocked with gems (#190). */
+function setWords(set: GemGate & { description?: string | null }, now: Date) {
+	const words = contractWords(set.description ?? "");
+	if (!needsGems(set, now)) {
+		return words;
+	}
+	const price = `Unlock it on titan.tf for ${(set.gemPrice ?? 0).toLocaleString("en-US")} gems.`;
+	return words ? `${words} ${price}` : price;
 }
 
 /** Enabled categories and sets (legacy menu.sp category/set queries). */
@@ -26,7 +37,15 @@ export async function challengeCatalog(): Promise<ChallengeCatalog> {
 		).lean(),
 		ChallengeSetModel.find(
 			{ enabled: true },
-			{ categoryId: 1, description: 1, name: 1, seasonKey: 1, unlockAt: 1 }
+			{
+				categoryId: 1,
+				description: 1,
+				freeAt: 1,
+				gemPrice: 1,
+				name: 1,
+				seasonKey: 1,
+				unlockAt: 1,
+			}
 		).lean(),
 	]);
 	const byName = <T extends { _id: unknown; name: string }>(a: T, b: T) =>
@@ -43,7 +62,7 @@ export async function challengeCatalog(): Promise<ChallengeCatalog> {
 		// "Ep 2" before "Ep 10".
 		sets: sets.sort(byReading).map((s) => ({
 			categoryId: String(s.categoryId),
-			description: contractWords(s.description ?? ""),
+			description: setWords(s, now),
 			id: String(s._id),
 			name: s.name,
 			...(s.unlockAt && opensSoon(s, now)

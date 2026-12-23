@@ -17,11 +17,13 @@ import {
 	endsSoon,
 	isWaiting,
 	laneOf,
+	priceWords,
 	type Show,
 	type ShowChoice,
 	segmentsOf,
 	startWords,
 	timeLeft,
+	unlockPrice,
 } from "./campaign-model";
 import { SegmentBar } from "./segment-bar";
 
@@ -71,8 +73,12 @@ function lockWords(set: HubSet, nowMs: number): string {
 	if (start) {
 		return startWords(start, nowMs);
 	}
-	return waitsForEvent(set)
-		? "Join the event server"
+	if (waitsForEvent(set)) {
+		return "Join the event server";
+	}
+	const price = unlockPrice(set);
+	return price
+		? priceWords(set, price, nowMs)
 		: `After ${set.lockedBy.join(" and ")}`;
 }
 

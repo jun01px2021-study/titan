@@ -8,7 +8,11 @@ export const progression1Articles: HelpPackArticle[] = [
 
 ## Campaign contracts start on their own
 
-There is nothing to accept. Every live contract counts while you play, from the moment it opens until it ends. Event contracts start once you redeem their event code. Your progress is kept with the contract.
+There is nothing to accept. Every live contract that is free counts while you play, from the moment it opens until it ends. Event contracts start once you redeem their event code. Your progress is kept with the contract.
+
+## Unlock a pack with gems
+
+The newest weekly packs cost 500 gems until their free day, and the battle pass packs cost 10,000 gems (Destruction) or 2,000 gems (each Act). Open the pack on the [Campaign tab](/contracts/campaign) and press **Unlock for**. You pay once and the pack stays yours. If you already had goals of a pack before it got a price, you keep it and pay nothing.
 
 ## Goals and rules
 

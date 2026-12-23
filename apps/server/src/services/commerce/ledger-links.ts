@@ -77,6 +77,7 @@ const OWN_REASONS: readonly (readonly [string, string])[] = [
 
 /** Pages anyone can open, by the start of the reason. */
 const PUBLIC_REASONS: readonly (readonly [string, string])[] = [
+	["challenges.unlock", "/contracts/campaign"],
 	["game:challenges.", "/challenges"],
 	["site:challenges.", "/challenges"],
 	["chemistry.purchase", "/chemistry"],

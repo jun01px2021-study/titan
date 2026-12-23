@@ -222,6 +222,7 @@ export type ContractConformance = [
 	Expect<
 		Check<Json<"/challenges/sets/:id/disable", "$post">, ActivationResult>
 	>,
+	Expect<Check<Json<"/challenges/sets/:id/unlock", "$post">, ActivationResult>>,
 	// chat
 	Expect<Check<Json<"/chat/channels", "$get">, ChannelList>>,
 	Expect<Check<Json<"/chat/messages", "$get">, MessagesResponse>>,
