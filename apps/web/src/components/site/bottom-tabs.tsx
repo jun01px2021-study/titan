@@ -14,16 +14,20 @@ import type { Route } from "next";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 
-import { ClassSilhouette } from "@/components/core/class-avatar";
+import { countWords, RowCount } from "@/components/site/nav-row";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { MAIN_TABS } from "@/config/main-tabs";
 import { isActivePath, isNavVisible, navGroups, PLAY_HREF } from "@/config/nav";
-import type { NavItem } from "@/config/nav-types";
+import type { NavEntry, NavItem } from "@/config/nav-types";
 import { useFlags } from "@/hooks/use-flags";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
-import { usePrimaryNav } from "@/hooks/use-primary-nav";
-import { smallAvatar } from "@/lib/avatar";
+import { useNavMarks } from "@/hooks/use-nav-marks";
+import { useNavPlaces } from "@/hooks/use-nav-places";
+import { FESTIVE_NAV, festiveNavAt } from "@/lib/festive-nav";
 import { navId } from "@/lib/nav-layout";
 import type { NewBadgeId } from "@/lib/new-badges/registry";
+import { viewerOf } from "@/lib/staff-role";
 import { IntentLink } from "./intent-link";
 import { NewBadge } from "./new-badge";
 import {
@@ -56,25 +60,19 @@ const NEW_ROWS: (NavItem & { newBadge: NewBadgeId })[] = navGroups.flatMap(
 		)
 );
 
-/** The signed-in player's picture, or their class silhouette without one. */
-function AccountPicture({
-	avatar,
-	name,
-}: {
-	avatar: string | undefined;
-	name: string;
-}) {
-	if (!avatar) {
-		return <ClassSilhouette className="size-8" seed={name} />;
+// The signed-in player's picture with hat, frame, backdrop and streak (#1604):
+// loaded only when signed in, so signed-out visitors never download flair art.
+const PhoneAccountPicture = dynamic(
+	() => import("./phone-account-picture").then((m) => m.PhoneAccountPicture),
+	{
+		loading: () => (
+			<span
+				aria-hidden="true"
+				className="block size-8 rounded-full bg-foreground/10"
+			/>
+		),
 	}
-	return (
-		<span
-			aria-hidden="true"
-			className="block size-8 rounded-full bg-brand bg-center bg-cover"
-			style={{ backgroundImage: `url("${avatar}")` }}
-		/>
-	);
-}
+);
 
 /**
  * The signed-out second slot on the right, where the avatar sits once signed
@@ -143,15 +141,25 @@ export function BottomTabs() {
 	const { data: me, isPending } = useMe();
 	const { openMobile, setOpenMobile } = useSidebar();
 	const unread = me?.unreadNotifications ?? 0;
-	const avatar = smallAvatar(me?.user.image);
 	const serversActive = !openMobile && isActivePath(pathname, PLAY_HREF);
 	const flags = useFlags();
-	const { hidden } = usePrimaryNav();
-	const newRows = NEW_ROWS.filter(
-		(item) =>
-			isNavVisible(item, me?.user ?? null, flags) &&
-			!hidden.includes(navId(item.href))
-	);
+	const { isHidden } = useNavPlaces();
+	const inMenu = (item: NavEntry) =>
+		isNavVisible(item, viewerOf(me), flags) && !isHidden(navId(item.href));
+	// Everything new or to claim in the menu, as one number (#1559); the "New"
+	// dot of a section only shows while there is none.
+	const hydrated = useHydrated();
+	const festive = hydrated
+		? festiveNavAt(Date.now()).map((id) => FESTIVE_NAV[id])
+		: [];
+	const { claim, count } = useNavMarks()([
+		...festive,
+		...MAIN_TABS,
+		...navGroups.flatMap((group) => group.items).filter(inMenu),
+	]);
+	const marked = claim || count > 0;
+	const newRows = marked ? [] : NEW_ROWS.filter(inMenu);
+	const menuName = me ? "Menu and account" : "Menu";
 
 	const renderTab = (tab: Tab) => {
 		const active = !openMobile && isActivePath(pathname, tab.href);
@@ -189,17 +197,27 @@ export function BottomTabs() {
 				) : null}
 				<button
 					aria-expanded={openMobile}
-					aria-label={me ? "Menu and account" : "Menu"}
+					aria-label={
+						marked ? `${menuName}, ${countWords(count, claim)}` : menuName
+					}
 					className={ITEM}
 					onClick={() => setOpenMobile(true)}
 					type="button"
 				>
 					<PhoneBarFace active={openMobile}>
 						{me ? (
-							<AccountPicture avatar={avatar} name={me.user.name} />
+							<PhoneAccountPicture me={me} />
 						) : (
 							<PhoneBarIcon active={openMobile} icon={MenuIcon} />
 						)}
+						<RowCount
+							claim={claim}
+							className={cn(
+								"absolute -top-1.5 -right-2 ring-2",
+								openMobile ? "ring-background" : "ring-muted"
+							)}
+							count={count}
+						/>
 						{/* A row of the menu is new: the dot of the bell, in the same
 						    place. One per badge, stacked, so it goes once all are opened. */}
 						{newRows.map((item) => (
