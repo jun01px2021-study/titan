@@ -12,6 +12,8 @@
 #define CT_TIMEOUT 40.0
 
 static bool s_bOwns[MAXPLAYERS + 1][CT_MAX];
+/** The Unusual effect of the player's copy (#1727), the game's id of it; 0 without one. */
+static int s_iEffect[MAXPLAYERS + 1][CT_MAX];
 static bool s_bKnown[MAXPLAYERS + 1];
 static bool s_bReading[MAXPLAYERS + 1];
 /** The number changed during a read: read once more after it. */
@@ -34,6 +36,7 @@ static void TauntOwned_Clear(int client)
 	for (int i = 0; i < CT_MAX; i++)
 	{
 		s_bOwns[client][i] = false;
+		s_iEffect[client][i] = 0;
 	}
 }
 
@@ -46,6 +49,12 @@ bool TauntOwned_Known(int client)
 bool TauntOwned_Has(int client, int taunt)
 {
 	return s_bOwns[client][taunt];
+}
+
+/** The effect id of the player's Unusual copy of the taunt, or 0. */
+int TauntOwned_Effect(int client, int taunt)
+{
+	return s_iEffect[client][taunt];
 }
 
 /** The account was loaded or changed: read the list when the number of taunts is new. */
@@ -136,6 +145,8 @@ public void TauntOwned_OnList(int httpStatus, JSON body, const char[] error, any
 			if (taunt != -1)
 			{
 				s_bOwns[client][taunt] = true;
+				// Only an Unusual copy has the field.
+				s_iEffect[client][taunt] = item.HasKey("tauntEffect") ? item.GetInt("tauntEffect") : 0;
 			}
 		}
 		delete item;

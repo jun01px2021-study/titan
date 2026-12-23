@@ -1,0 +1,56 @@
+// The Unusual effect of a custom taunt's copy in the backpack list the game
+// reads (#1727): titan-cosmetics gives its id to the game when the taunt starts.
+//   cd apps/server && bun src/scripts/test-run.ts bun test --isolate src/services/game/items/taunt-effect.test.ts
+import { expect, test } from "bun:test";
+
+import { UNUSUAL_EFFECTS } from "@hype/contracts/unusual-effect-list";
+import { InventoryItemModel, ProfileModel, StoreItemModel } from "@hype/db";
+import { InventoryPageSchema } from "@hype/game-contract";
+
+import { setupGameTests } from "../testing/setup";
+import { createSimServer } from "../testing/sim";
+
+const A = "76561198000004655";
+
+test("an Unusual copy of a taunt says its effect; another kind of effect does not", async () => {
+	const app = await setupGameTests([]);
+	const sim = await createSimServer(app);
+	sim.connect(A);
+	await sim.flush();
+	const taunt = await StoreItemModel.create({
+		function: "floss",
+		legacyId: 7601,
+		name: "Taunt: Floss",
+		price: 0,
+		quality: "Mythical",
+		type: "Taunt",
+	});
+	const player = await ProfileModel.findOne({ steamId: A }).lean();
+	const give = async (unusual?: number) =>
+		await InventoryItemModel.create({
+			itemId: taunt._id,
+			steamId: A,
+			unusual,
+			userId: player?.userId,
+		});
+	const list = async () => {
+		const res = await sim.request("GET", `/players/${A}/inventory?type=Taunt`);
+		return InventoryPageSchema.parse(await res.json()).items;
+	};
+	const effect = (kind: string) =>
+		UNUSUAL_EFFECTS.find((row) => row.kind === kind)?.id;
+
+	await give();
+	expect((await list())[0]).not.toHaveProperty("tauntEffect");
+	const hat = await give(effect("hat"));
+	expect((await list())[0]).not.toHaveProperty("tauntEffect");
+	await InventoryItemModel.deleteOne({ _id: hat._id });
+	await give(effect("taunt"));
+	const items = await list();
+	expect(items).toHaveLength(1);
+	expect(items[0]).toMatchObject({
+		count: 2,
+		function: "floss",
+		tauntEffect: effect("taunt"),
+	});
+}, 120_000);

@@ -312,6 +312,8 @@ export const InventoryRowSchema = z.object({
 	favourite: z.boolean(),
 	/** First copy (grouped per item like the legacy backpack). */
 	inventoryId: ObjectIdString,
+	/** TF2's id of the Unusual taunt effect on one of the copies (#1727); absent without one. */
+	tauntEffect: z.number().int().positive().optional(),
 	...ItemDefFields,
 });
 

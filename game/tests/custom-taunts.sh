@@ -114,6 +114,13 @@ send "store_sells 1"; send "taunt_own 1"; sleep 1
 expect "owned: yes" "taunt_try scout sm_floss" 'custom taunts: played: .* floss \(owned\)'
 sleep 1
 state "during, owned" "$DURING"
+! smlog | grep -q "on a dancer: utaunt_" || die "a normal copy shows an Unusual effect"
+send "taunt_end scout"; sleep 3
+send "taunt_effect 3252"; sleep 1
+expect "an Unusual copy: the game sends its effect with the dancer" "taunt_try scout sm_floss" 'effect [0-9]+ on a dancer: utaunt_winterwisp_purple_parent'
+smlog | grep -q 'custom taunts: played: .* floss (owned, Unusual effect 3252)' || die "the log line does not name the effect"
+state "during, with the effect" "$DURING"
+send "taunt_effect 0"
 send "taunt_kill scout"; sleep 2
 state "a death ends it, and the next life looks as always" "$BEFORE"
 sleep 3
@@ -128,7 +135,7 @@ smlog | sed -n 's/^.*Taunt look: //p' >"$OUT/poses.txt"
 poses() { awk -v n="$1" '$1 == n { p[$2] = p[$2] $3 } END { for (i in p) if (!(p[i] in s)) { s[p[i]] = 1; c++ } print c + 0 }' "$OUT/poses.txt"; }
 echo "different poses in 24 looks: standing $(poses standing), Floss $(poses floss), Kazotsky Kick $(poses kazotsky)"
 for i in 0 2 4 6; do echo "Floss, look $i:"; awk -v i=$i '$1 == "floss" && $2 == i { print "  " $3 }' "$OUT/poses.txt"; done
-smlog | grep -E 'custom taunts: |Taunt test: (state|told)' | cut -c1-250 >"$OUT/log.txt" || true
+smlog | grep -E 'custom taunts: |Taunt test: (state|told|effect)' | cut -c1-250 >"$OUT/log.txt" || true
 cat $SM/logs/errors_*.log 2>/dev/null | cut -c1-200 | tee "$OUT/errors.txt" | head -n 20 || true
 [[ ! -s $OUT/errors.txt ]] || die "the plugin had errors"
 

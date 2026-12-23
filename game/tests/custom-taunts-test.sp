@@ -30,6 +30,10 @@ int g_iLooks;
 /** The test says so: the bots own every taunt. */
 bool g_bOwned;
 
+/** The Unusual effect of the bots' copies, and the effects the game sent out while a bot danced. */
+int g_iEffect;
+int g_iEffectsSent;
+
 bool Cosmetics_IsHuman(int client) { return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsClientSourceTV(client); }
 void Cosmetics_Reply(int client, const char[] format, any ...)
 {
@@ -66,6 +70,7 @@ void TF2Attrib_SetByName(int client, const char[] name, float value) { LogMessag
 void TauntOwned_Reset(int client) { g_eSkinMode[client] = SkinMode_None; }
 bool TauntOwned_Known(int client) { return Cosmetics_IsHuman(client); }
 bool TauntOwned_Has(int client, int taunt) { return g_bOwned && client > 0 && taunt >= 0; }
+int TauntOwned_Effect(int client, int taunt) { return TauntOwned_Has(client, taunt) ? g_iEffect : 0; }
 void TauntOwned_Refresh(int client) { LogMessage("Taunt test: reads the taunts of %N again", client); }
 
 #include "titan-cosmetics/taunt_data.sp"
@@ -95,7 +100,10 @@ public void OnPluginStart()
 	RegServerCmd("taunt_try", Command_Try);
 	RegServerCmd("taunt_stock", Command_Stock);
 	RegServerCmd("taunt_own", Command_Own);
+	RegServerCmd("taunt_effect", Command_Effect);
 	RegServerCmd("taunt_state", Command_State);
+	AddTempEntHook("EffectDispatch", Effect_Sent);
+	AddTempEntHook("TFParticleEffect", Particle_Sent);
 	RegServerCmd("taunt_end", Command_End);
 	RegServerCmd("taunt_kill", Command_Kill);
 	RegServerCmd("taunt_look", Command_Look);
@@ -165,6 +173,37 @@ public Action Command_Own(int args)
 {
 	g_bOwned = GetCmdArgInt(1) != 0;
 	return Plugin_Handled;
+}
+
+/** taunt_effect 3252: the bots' copies are Unusual with this effect; 0: they are not. */
+public Action Command_Effect(int args)
+{
+	g_iEffect = GetCmdArgInt(1);
+	return Plugin_Handled;
+}
+
+public Action Effect_Sent(const char[] name, const int[] players, int count, float delay)
+{
+	Effect_Log(TE_ReadNum("m_nHitBox"), TE_ReadNum("entindex"));
+	return Plugin_Continue;
+}
+
+public Action Particle_Sent(const char[] name, const int[] players, int count, float delay)
+{
+	Effect_Log(TE_ReadNum("m_iParticleSystemIndex"), TE_ReadNum("entindex"));
+	return Plugin_Continue;
+}
+
+/** One line for an effect the game puts on a dancing bot. */
+void Effect_Log(int particle, int entity)
+{
+	if (entity < 1 || entity > MaxClients || !TauntDance_Active(entity))
+	{
+		return;
+	}
+	char system[128];
+	ReadStringTable(FindStringTable("ParticleEffectNames"), particle, system, sizeof(system));
+	LogMessage("Taunt test: effect %d on a dancer: %s", ++g_iEffectsSent, system);
 }
 
 public Action Command_End(int args)

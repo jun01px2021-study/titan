@@ -50,12 +50,12 @@ static void TauntDance_Mark(int client, bool dancing)
 	}
 }
 
-/** Starts the dance; false when the game does not let the player taunt now. */
-bool TauntDance_Start(int client, const char[] model)
+/** Starts the dance, with an Unusual taunt effect or 0; false when the game does not let the player taunt now. */
+bool TauntDance_Start(int client, const char[] model, int effect)
 {
 	// Before the taunt: its music message goes out while it starts.
 	TauntDance_Mark(client, true);
-	Taunt_Execute(client, CT_BASE_TAUNT);
+	Taunt_Execute(client, CT_BASE_TAUNT, effect);
 	if (!TF2_IsPlayerInCondition(client, TFCond_Taunting))
 	{
 		TauntDance_Mark(client, false);

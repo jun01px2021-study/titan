@@ -15,7 +15,10 @@ import { giftMarkText } from "@hype/contracts/item-origin";
 import { paintLine } from "@hype/contracts/item-paint";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { titleSizeLine } from "@hype/contracts/title-size";
-import { unusualView } from "@hype/contracts/unusual-effect-list";
+import {
+	unusualEffect,
+	unusualView,
+} from "@hype/contracts/unusual-effect-list";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import {
 	InventoryItemModel,
@@ -84,6 +87,12 @@ const PRESENT_FIELDS = {
 	type: "Present",
 } as const;
 
+/** The Unusual effect of a taunt's copies as the game wants it: TF2's id (#1727). */
+function tauntEffectOf(id: unknown): { tauntEffect?: number } {
+	const effect = unusualEffect(id);
+	return effect?.kind === "taunt" ? { tauntEffect: effect.id } : {};
+}
+
 /** Copies whose item `userId` may see: plain, or wrapped by themselves. */
 const seenBy = (userId: ObjectId) => ({ "wrap.by": { $in: [null, userId] } });
 
@@ -142,6 +151,7 @@ export async function inventoryPage(
 			favourite: boolean;
 			firstId: ObjectId;
 			item?: ItemDoc;
+			unusual: number | null;
 		}[];
 		total: { n: number }[];
 	}>([
@@ -166,6 +176,7 @@ export async function inventoryPage(
 				count: { $sum: 1 },
 				favourite: { $max: "$favourite" },
 				firstId: { $min: "$_id" },
+				unusual: { $max: "$unusual" },
 			},
 		},
 		{
@@ -202,7 +213,9 @@ export async function inventoryPage(
 			equipped: equipped.has(String(r._id)),
 			favourite: Boolean(r.favourite),
 			inventoryId: String(r.firstId),
-			...(r.item ? itemFields(r.item) : PRESENT_FIELDS),
+			...(r.item
+				? { ...itemFields(r.item), ...tauntEffectOf(r.unusual) }
+				: PRESENT_FIELDS),
 		})),
 		page: q.page,
 		pages: Math.max(1, Math.ceil(total / q.limit)),

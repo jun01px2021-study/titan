@@ -149,12 +149,18 @@ static void CustomTaunts_Try(int client, int taunt)
 		CustomTaunts_LogRefused(client, taunt, "hidden or another model");
 		return;
 	}
-	if (!TauntDance_Start(client, g_sCtModel[taunt]))
+	int effect = TauntOwned_Effect(client, taunt);
+	if (!TauntDance_Start(client, g_sCtModel[taunt], effect))
 	{
 		CustomTaunts_LogRefused(client, taunt, "the game said no");
 		return;
 	}
-	LogMessage("custom taunts: played: \"%L\" %s (%s)", client, g_sCtSlug[taunt], free ? "not in the shop yet" : "owned");
+	char unusual[24];
+	if (effect > 0)
+	{
+		FormatEx(unusual, sizeof(unusual), ", Unusual effect %d", effect);
+	}
+	LogMessage("custom taunts: played: \"%L\" %s (%s%s)", client, g_sCtSlug[taunt], free ? "not in the shop yet" : "owned", unusual);
 }
 
 /** Owns it, or the shop does not sell it yet (`free`). Tells the player what it costs. */
