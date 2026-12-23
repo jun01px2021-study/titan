@@ -23,11 +23,14 @@ const SHOTS =
 	process.env.E2E_PROOF_SHOTS === "1";
 
 const VIEWS = [
-	{ size: { height: 900, width: 1440 }, theme: "light" },
-	{ size: { height: 900, width: 1440 }, theme: "dark" },
-	{ size: { height: 844, width: 390 }, theme: "light" },
-	{ size: { height: 844, width: 390 }, theme: "dark" },
+	{ proof: false, size: { height: 900, width: 1440 }, theme: "light" },
+	{ proof: true, size: { height: 900, width: 1440 }, theme: "dark" },
+	{ proof: true, size: { height: 844, width: 390 }, theme: "light" },
+	{ proof: false, size: { height: 844, width: 390 }, theme: "dark" },
 ] as const;
+
+/** Long enough for a page to answer a press; some requests here never end. */
+const SETTLE_MS = 2000;
 
 const MARKET = /\/contracts\/market(\?|$)/u;
 const SIDE = /\/contracts\/side(\?|$)/u;
@@ -46,7 +49,7 @@ async function look(page: Page, info: TestInfo, what: string) {
 	if (!SHOTS) {
 		return;
 	}
-	await quietNetwork(page, 5000);
+	await quietNetwork(page, SETTLE_MS);
 	await info.attach(`${what}.png`, {
 		body: await page.screenshot({ fullPage: true }),
 		contentType: "image/png",
@@ -137,90 +140,95 @@ async function giveUp(
 	await expect(question).toBeHidden();
 }
 
-test("contracts are taken, pinned, given up and claimed (#1667)", async ({
-	browser,
-}, info) => {
-	test.setTimeout(420_000);
-	const { user } = ROLE_USERS;
-	for (const { size, theme } of VIEWS) {
+// One player, so one view after the other. A run for proof has all four.
+test.describe("the board", () => {
+	test.describe.configure({ mode: "serial" });
+	for (const { size, theme } of VIEWS.filter((v) => SHOTS || !v.proof)) {
 		const at = `${size.width}-${theme}`;
-		const touch = size.width < 768;
-		const id = `${runId()} ${at}`;
-		const [first, second] = [`Give up ${id}`, `Finish ${id}`];
-		const { api, context, page } = await openSession(browser, "user", {
-			touch,
-		});
-		const press = (target: Locator) => (touch ? target.tap() : target.click());
-		const open = async () => {
-			await clearRewards(api);
-			await page.goto("/contracts/market");
-			await quietNetwork(page, 5000);
-		};
-		await page.setViewportSize(size);
-		await forceTheme(page, theme);
+		test(`contracts are taken, pinned, given up and claimed, ${at} (#1667)`, async ({
+			browser,
+		}, info) => {
+			test.setTimeout(240_000);
+			const { user } = ROLE_USERS;
+			const touch = size.width < 768;
+			const id = `${runId()} ${at}`;
+			const [first, second] = [`Give up ${id}`, `Finish ${id}`];
+			const { api, context, page } = await openSession(browser, "user", {
+				touch,
+			});
+			const press = (target: Locator) =>
+				touch ? target.tap() : target.click();
+			const open = async () => {
+				await clearRewards(api);
+				await page.goto("/contracts/market");
+				await quietNetwork(page, SETTLE_MS);
+			};
+			await page.setViewportSize(size);
+			await forceTheme(page, theme);
 
-		// Nothing taken, then take one: it moves from the Market to the top.
-		testContract("--user", user, "--name", first);
-		await open();
-		await expect(page.getByText(EMPTY)).toBeVisible();
-		await look(page, info, `1-nothing-taken-${at}`);
-		await take(page, press, first, "Take contract");
-		const running = heldIn(page, "Active Contract", first);
-		await backAndForward(page, press, async () => {
-			await expect(running).toBeVisible();
-			await expect(page.getByText(EMPTY)).toHaveCount(0);
-		});
-		await look(page, info, `2-active-${at}`);
-
-		// Pin: the other way round, and back. A new contract may start pinned.
-		const pin = running.getByRole("button", {
-			name: new RegExp(`^(Track|Untrack) ${first}$`, "u"),
-		});
-		const before = await pin.getAttribute("aria-pressed");
-		const after = before === "true" ? "false" : "true";
-		for (const pressed of [after, String(before)]) {
-			const pinned = answerOf(page, "pin");
-			await press(pin);
-			expect((await pinned).status()).toBe(200);
-			await backAndForward(page, press, () =>
-				expect(pin).toHaveAttribute("aria-pressed", pressed)
-			);
+			// Nothing taken, then take one: it moves from the Market to the top.
+			testContract("--user", user, "--name", first);
 			await open();
-			await expect(pin).toHaveAttribute("aria-pressed", pressed);
-		}
-
-		// Give up: gone from the top, and it does not come back.
-		await giveUp(page, press, first, () =>
-			look(page, info, `3-giving-up-${at}`)
-		);
-		await backAndForward(page, press, async () => {
 			await expect(page.getByText(EMPTY)).toBeVisible();
-			await expect(running).toHaveCount(0);
-		});
+			await look(page, info, `1-nothing-taken-${at}`);
+			await take(page, press, first, "Take contract");
+			const running = heldIn(page, "Active Contract", first);
+			await backAndForward(page, press, async () => {
+				await expect(running).toBeVisible();
+				await expect(page.getByText(EMPTY)).toHaveCount(0);
+			});
+			await look(page, info, `2-active-${at}`);
 
-		// Claim: finished on a game server, paid once, then under Completed.
-		testContract("--user", user, "--name", second);
-		await open();
-		await take(page, press, second, "Take contract");
-		testContract("--user", user, "--finish");
-		await open();
-		const ready = heldIn(page, "Ready to Claim (1)", second);
-		await backAndForward(page, press, () => expect(ready).toBeVisible());
-		await look(page, info, `4-ready-to-claim-${at}`);
-		const claimed = answerOf(page, "claim");
-		await press(page.getByRole("button", { name: "Claim Reward" }));
-		expect((await claimed).status()).toBe(200);
-		await expect(page.getByText(`${second} claimed`).first()).toBeVisible();
-		await backAndForward(page, press, async () => {
-			await expect(page.getByText(EMPTY)).toBeVisible();
-			await expect(ready).toHaveCount(0);
+			// Pin: the other way round, and back. A new contract may start pinned.
+			const pin = running.getByRole("button", {
+				name: new RegExp(`^(Track|Untrack) ${first}$`, "u"),
+			});
+			const before = await pin.getAttribute("aria-pressed");
+			const after = before === "true" ? "false" : "true";
+			for (const pressed of [after, String(before)]) {
+				const pinned = answerOf(page, "pin");
+				await press(pin);
+				expect((await pinned).status()).toBe(200);
+				await backAndForward(page, press, () =>
+					expect(pin).toHaveAttribute("aria-pressed", pressed)
+				);
+				await open();
+				await expect(pin).toHaveAttribute("aria-pressed", pressed);
+			}
+
+			// Give up: gone from the top, and it does not come back.
+			await giveUp(page, press, first, () =>
+				look(page, info, `3-giving-up-${at}`)
+			);
+			await backAndForward(page, press, async () => {
+				await expect(page.getByText(EMPTY)).toBeVisible();
+				await expect(running).toHaveCount(0);
+			});
+
+			// Claim: finished on a game server, paid once, then under Completed.
+			testContract("--user", user, "--name", second);
+			await open();
+			await take(page, press, second, "Take contract");
+			testContract("--user", user, "--finish");
+			await open();
+			const ready = heldIn(page, "Ready to Claim (1)", second);
+			await backAndForward(page, press, () => expect(ready).toBeVisible());
+			await look(page, info, `4-ready-to-claim-${at}`);
+			const claimed = answerOf(page, "claim");
+			await press(page.getByRole("button", { name: "Claim Reward" }));
+			expect((await claimed).status()).toBe(200);
+			await expect(page.getByText(`${second} claimed`).first()).toBeVisible();
+			await backAndForward(page, press, async () => {
+				await expect(page.getByText(EMPTY)).toBeVisible();
+				await expect(ready).toHaveCount(0);
+			});
+			await expect(heldIn(page, "Completed", second)).toBeVisible();
+			await look(page, info, `5-claimed-${at}`);
+			await press(boardTab(page, "Elite Class"));
+			await expect(page).toHaveURL(/\/contracts\/elite(\?|$)/u);
+			await look(page, info, `6-elite-class-${at}`);
+			await context.close();
 		});
-		await expect(heldIn(page, "Completed", second)).toBeVisible();
-		await look(page, info, `5-claimed-${at}`);
-		await press(boardTab(page, "Elite Class"));
-		await expect(page).toHaveURL(/\/contracts\/elite(\?|$)/u);
-		await look(page, info, `6-elite-class-${at}`);
-		await context.close();
 	}
 });
 
@@ -238,7 +246,7 @@ test("a side contract is taken from Side Hustle and dropped (#1667)", async ({
 	await forceTheme(page, "light");
 	await clearRewards(api);
 	await page.goto("/contracts/side");
-	await quietNetwork(page, 5000);
+	await quietNetwork(page, SETTLE_MS);
 	await look(page, info, "7-side-hustle-390");
 	await take(page, press, name, "Take side contract");
 	await press(boardTab(page, "Market"));
