@@ -35,6 +35,7 @@ import {
 	gravestoneRare,
 	gravestoneUncommon,
 } from "./gravestone-scene.js";
+import { halloweenSpells } from "./halloween-spell-scene.js";
 import { hotPotato } from "./hot-potato-scene.js";
 import { composeItem, renderItem } from "./item-art-stage.js";
 import { itemStills } from "./item-art-stills";
@@ -168,6 +169,7 @@ const items: Record<string, ItemArt> = {
 	"upgrade-music-lost-tune": upgradeMusicLostTune,
 	"weather-machine": weatherMachine,
 	"zombie-horde-egg": zombieHordeEgg,
+	...halloweenSpells,
 };
 /**
  * The props of the text items (titan#1497), without their words: these belong
