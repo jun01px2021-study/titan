@@ -10,7 +10,7 @@ import { Label } from "@hype/ui/components/label";
 import { useId, useState } from "react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { isSubmitEnter } from "@/lib/keys";
-import { ItemThumb, itemName } from "./item-thumb";
+import { ItemLine, itemName } from "./item-line";
 import { pinBlock } from "./rotation-format";
 import { useDropItemSearch } from "./use-rotation";
 
@@ -83,7 +83,7 @@ export function PlanSearch({
 								className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tint p-2"
 								key={item.id}
 							>
-								<ItemThumb item={item}>
+								<ItemLine item={item}>
 									<p
 										className={
 											block
@@ -93,7 +93,7 @@ export function PlanSearch({
 									>
 										{block ?? "Pins to the drop"}
 									</p>
-								</ItemThumb>
+								</ItemLine>
 								<div className="ml-auto flex gap-1.5">
 									{block === null ? (
 										<Button

@@ -13,7 +13,7 @@ import { type ReactNode, useId, useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { api } from "@/lib/api-client";
 import { isSubmitEnter } from "@/lib/keys";
-import { ItemThumb, itemName } from "./item-thumb";
+import { ItemLine, itemName } from "./item-line";
 import { dayLabel } from "./rotation-format";
 import { ROTATION_API, useRotationWrite } from "./use-rotation";
 
@@ -80,7 +80,7 @@ export function PoolRow({
 	return (
 		<li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-tint p-2">
 			<div className="min-w-48 flex-1">
-				<ItemThumb item={entry}>
+				<ItemLine item={entry}>
 					<p
 						className={
 							entry.blocked
@@ -90,7 +90,7 @@ export function PoolRow({
 					>
 						{entry.blocked ?? "Can be picked"}
 					</p>
-				</ItemThumb>
+				</ItemLine>
 			</div>
 			<dl className="grid grid-cols-3 gap-x-4 text-xs">
 				<Stat

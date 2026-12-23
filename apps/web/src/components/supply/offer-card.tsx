@@ -7,9 +7,9 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { OwnedChip } from "@/components/commerce/owned-count";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { QualityTag } from "@/components/items/item-image";
 import { NAME_WRAP } from "@/components/items/item-name";
-import { fromBasic } from "@/components/items/preview/preview-from";
+import { ItemTile } from "@/components/items/item-tile";
 import { NewMark } from "@/components/site/new-mark";
 import { RelativeTime } from "@/components/site/relative-time";
 import { formatNumber } from "@/lib/format";
@@ -44,21 +44,18 @@ function OfferArt({
 }) {
 	const [main, ...rest] = offer.items;
 	return (
-		<div
-			className={cn(
-				"item-frame relative flex items-center justify-center bg-tint",
-				compact ? "aspect-[4/3]" : "aspect-[16/10]"
-			)}
-			{...itemFrame(main?.quality)}
-		>
-			<ItemImg
-				alt={plainText(main?.name) || offer.title}
-				className={cn(compact ? "p-3" : "p-5", quiet && "opacity-50 grayscale")}
-				image={main?.image}
-				preview={main ? fromBasic(main) : false}
+		<div className="relative">
+			<ItemTile
+				className={cn(
+					"bg-tint",
+					compact ? "aspect-[4/3]" : "aspect-[16/10]",
+					quiet && "[&>*]:opacity-50 [&>*]:grayscale"
+				)}
+				item={main ?? null}
+				label={main ? undefined : offer.title}
 				priority={priority}
-				quality={main?.quality}
-				size={compact ? 128 : 192}
+				size="fill"
+				sizes={compact ? "256px" : "384px"}
 			/>
 			{main && main.quantity > 1 ? (
 				<span className="absolute top-2 left-2 rounded-full bg-background px-2 py-0.5 font-semibold text-xs tabular-nums">
@@ -73,18 +70,13 @@ function OfferArt({
 				<ul className="absolute right-2 bottom-2 flex gap-1">
 					{rest.slice(0, 3).map((line) => (
 						<li
-							className="item-frame flex size-9 items-center justify-center bg-background"
 							key={line.id}
 							title={`${line.quantity} × ${plainText(line.name)}`}
-							{...itemFrame(line.quality)}
 						>
-							<ItemImg
-								alt={`${line.quantity} × ${plainText(line.name)}`}
-								className="p-1"
-								iconClassName="size-4"
-								image={line.image}
-								preview={fromBasic(line)}
-								quality={line.quality}
+							<ItemTile
+								className="bg-background"
+								item={line}
+								label={`${line.quantity} × ${plainText(line.name)}`}
 								size={36}
 							/>
 						</li>

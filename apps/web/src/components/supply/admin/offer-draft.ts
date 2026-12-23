@@ -18,6 +18,7 @@ export interface OfferLine {
 	name: string;
 	quality: string;
 	quantity: number;
+	type?: string | null;
 }
 
 export interface OfferDraft {

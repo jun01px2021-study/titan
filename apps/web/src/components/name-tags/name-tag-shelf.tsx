@@ -3,7 +3,7 @@
 // For a player with no name tag (#1525): the Shop's name tags with their
 // prices, right in the picker that asks for one.
 import { formatFlairCredits } from "@hype/contracts/flair-catalog";
-import { tagFromItem, tagPaint } from "@hype/contracts/name-tags";
+import { tagFromItem } from "@hype/contracts/name-tags";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
@@ -16,8 +16,7 @@ import {
 } from "@/components/commerce/shop-filters";
 import type { Paged, ShopItem } from "@/components/commerce/types";
 import { ChoiceTile } from "@/components/flair/look-tiles";
-import { ItemImg } from "@/components/items/item-image";
-import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { ItemPicture } from "@/components/items/item-picture";
 import { api } from "@/lib/api-client";
 
 const CATEGORY = "Name Tag";
@@ -55,13 +54,7 @@ export function SaleTile({
 			onClick={() => onOpen(item.id)}
 			quality={item.quality}
 		>
-			<ItemImg
-				alt={item.name}
-				color={tagPaint(item) ?? item.effect}
-				image={item.image}
-				preview={fromMarketItem(item)}
-				quality={item.quality}
-			/>
+			<ItemPicture item={item} />
 		</ChoiceTile>
 	);
 }

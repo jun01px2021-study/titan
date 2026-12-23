@@ -1,7 +1,6 @@
 "use client";
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
-import { tagPaint } from "@hype/contracts/name-tags";
 import { SITE_THEME_TYPE } from "@hype/contracts/site-items";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
@@ -32,6 +31,7 @@ import {
 } from "@/components/inventory/equip-button";
 import { ItemName } from "@/components/items/item-name";
 import { ItemNumberLines } from "@/components/items/item-numbers";
+import { ItemTile } from "@/components/items/item-tile";
 import {
 	itemKindLabel,
 	TypeExplanation,
@@ -42,7 +42,7 @@ import {
 	CopyCommandButton,
 	PreviewToggle,
 } from "@/components/items/preview/preview-actions";
-import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { shownItem } from "@/components/items/preview/preview-from";
 import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
@@ -60,7 +60,7 @@ import { SAMPLE_ITEM_DETAIL } from "./commerce-sample";
 import { toEquipItem } from "./equip-item";
 import { FavouriteButton } from "./favourites";
 import { useAddToCart, useAttemptKeys, useInvalidateCommerce } from "./hooks";
-import { ItemImage, QualityTag } from "./item-visuals";
+import { QualityTag } from "./item-visuals";
 import { OwnedCount } from "./owned-count";
 import { changedPrice, withNewPrice } from "./price-changed";
 import { PictureOrBlock } from "./sample-art";
@@ -135,15 +135,7 @@ export function ItemDialog({
 							variant="default"
 						/>
 					),
-					item: {
-						function: loaded.effect,
-						image: loaded.image,
-						level,
-						levelRange: loaded.levelRange ?? null,
-						name: loaded.name,
-						quality: loaded.quality,
-						type: loaded.type,
-					},
+					item: { ...loaded, level },
 					line: rolled
 						? `${rolled} It is in your inventory.`
 						: "It is in your inventory.",
@@ -231,7 +223,7 @@ function ItemBody({
 	equip: ReactNode;
 	onSelect?: (itemId: string) => void;
 }) {
-	const preview = useItemPreview(fromMarketItem(item));
+	const preview = useItemPreview(shownItem(item));
 	const [previewing, setPreviewing] = useState(false);
 	const shown = previewing && preview.kind !== "none";
 	return (
@@ -258,16 +250,14 @@ function ItemBody({
 				<LazyItemPreview item={preview.item} />
 			) : (
 				<PictureOrBlock className="mx-auto aspect-square w-48 rounded-md">
-					<ItemImage
-						className="mx-auto w-48"
-						color={tagPaint(item)}
-						effect={item.effect}
-						image={item.image}
-						name={plainText(item.name)}
+					<ItemTile
+						className="mx-auto"
+						item={item}
 						// The dialog already shows this item in full: no preview card.
-						preview={null}
-						quality={item.quality}
-						type={item.type}
+						preview={false}
+						size={192}
+						sizes="192px"
+						tooltip={false}
 					/>
 				</PictureOrBlock>
 			)}

@@ -1,16 +1,15 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
 import type { SupplyOffer, SupplyPage } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon, PackageIcon } from "lucide-react";
 import Link from "next/link";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { QualityTag } from "@/components/items/item-image";
 import { NAME_WRAP } from "@/components/items/item-name";
-import { fromBasic } from "@/components/items/preview/preview-from";
+import { ItemPicture } from "@/components/items/item-picture";
 import { atLimit, linesLabel } from "@/components/supply/format";
 import { StockBar } from "@/components/supply/offer-card";
 import { SectionTitle } from "@/components/supply/section-title";
@@ -18,6 +17,7 @@ import { TimeLeft } from "@/components/supply/time-left";
 
 import { SWIPE_ROW } from "./deals-shelf";
 import { artRounding } from "./front-tile";
+import { shopArt } from "./shop-art";
 import { OwnedBadge } from "./tile-parts";
 
 /** The tile's button, or why there is none. */
@@ -87,20 +87,25 @@ function DropTile({
 		>
 			<div
 				className="shop-art relative flex min-h-44 @md:w-48 @xs:w-33 w-29 shrink-0 items-center justify-center overflow-hidden p-3"
-				{...itemFrame(main?.quality)}
+				{...shopArt(main?.quality)}
 			>
-				<ItemImg
-					alt={plainText(main?.name) || offer.title}
-					className={cn(
-						"@md:max-h-44 max-h-36",
-						artRounding(main?.type ?? ""),
-						offer.state === "sold_out" && "opacity-50 grayscale"
-					)}
-					image={main?.image}
-					preview={main ? fromBasic(main) : false}
-					quality={main?.quality}
-					size={176}
-				/>
+				{main ? (
+					<ItemPicture
+						className={cn(
+							"@md:max-h-44 max-h-36",
+							artRounding(main.type),
+							offer.state === "sold_out" && "opacity-50 grayscale"
+						)}
+						item={main}
+						size={176}
+					/>
+				) : (
+					<PackageIcon
+						aria-label={offer.title}
+						className="size-1/3 text-muted-foreground"
+						role="img"
+					/>
+				)}
 				{/* An offer of several items says it per item in the order window. */}
 				{main && rest.length === 0 ? <OwnedBadge itemId={main.id} /> : null}
 			</div>

@@ -21,7 +21,7 @@ import { XIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { api } from "@/lib/api-client";
 
-import { itemName } from "./item-thumb";
+import { itemName } from "./item-line";
 import { PlanSearch } from "./plan-search";
 import { dateLabel, longDayLabel, planOf } from "./rotation-format";
 import { ROTATION_API, useRotationWrite } from "./use-rotation";

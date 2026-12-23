@@ -1,20 +1,20 @@
 "use client";
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
-import { tagPaint } from "@hype/contracts/name-tags";
 import { cn } from "@hype/ui/lib/utils";
 
-import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { QualityTag } from "@/components/items/item-image";
 import { ItemName } from "@/components/items/item-name";
 import { SoldThisWeek } from "@/components/items/item-numbers";
+import { ItemPicture } from "@/components/items/item-picture";
 import { ItemSoundChip } from "@/components/items/preview/item-sound";
-import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { NewMark } from "@/components/site/new-mark";
 import { itemDescriptionLine } from "@/lib/item-description";
 import { isSoundItemType } from "@/lib/item-sounds";
 
 import type { ShopItem } from "../types";
 import { DealCartButton } from "./deal-cart-button";
+import { shopArt } from "./shop-art";
 import { OffBadge, OwnedBadge, TilePrice } from "./tile-parts";
 
 /** Trail pictures are full squares. */
@@ -70,7 +70,7 @@ export function FrontTile({
 						"shop-art relative h-36 shrink-0",
 						wide && "@xs:h-auto @xs:w-[45%]"
 					)}
-					{...itemFrame(item.quality)}
+					{...shopArt(item.quality)}
 				>
 					<button
 						aria-label={`Open ${name}`}
@@ -79,18 +79,13 @@ export function FrontTile({
 						tabIndex={-1}
 						type="button"
 					>
-						<ItemImg
-							alt={name}
+						<ItemPicture
 							className={cn(
 								"max-h-32",
 								wide && "@xs:max-h-52",
 								artRounding(item.type)
 							)}
-							color={tagPaint(item)}
-							effect={{ fn: item.effect, type: item.type }}
-							image={item.image}
-							preview={fromMarketItem(item)}
-							quality={item.quality}
+							item={item}
 							size={wide ? 208 : 128}
 						/>
 					</button>

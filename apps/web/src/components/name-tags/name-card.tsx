@@ -1,12 +1,11 @@
 "use client";
 
-import { tagPaint } from "@hype/contracts/name-tags";
 import { PlusIcon, ShuffleIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { SlotTile } from "@/components/flair/look-tiles";
 import { PRESETS } from "@/components/inventory/constants";
-import { ItemImg } from "@/components/items/item-image";
+import { ItemPicture } from "@/components/items/item-picture";
 import {
 	isTagItem,
 	tagFromItem,
@@ -33,21 +32,7 @@ export function TagPicture({ value }: { value: SlotValue }) {
 	if (value === "random") {
 		return <ShuffleIcon className="size-6 text-muted-foreground" />;
 	}
-	return (
-		<ItemImg
-			alt={value.name}
-			color={tagPaint(value) ?? value.function}
-			image={value.image}
-			preview={{
-				function: value.function,
-				image: value.image,
-				itemId: value.itemId,
-				name: value.name,
-				quality: value.quality,
-			}}
-			quality={value.quality}
-		/>
-	);
+	return <ItemPicture item={value} />;
 }
 
 function describe(label: string, value: SlotValue): string {

@@ -1,7 +1,6 @@
 "use client";
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
-import { tagPaint } from "@hype/contracts/name-tags";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -29,8 +28,8 @@ import {
 	EquipBought,
 	type EquipItem,
 } from "@/components/inventory/equip-button";
+import { ItemTile } from "@/components/items/item-tile";
 import { OffFeedSwitch } from "@/components/items/off-feed-switch";
-import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
@@ -48,7 +47,7 @@ import {
 	useCart,
 	useInvalidateCommerce,
 } from "./hooks";
-import { ItemImage, QualityTag } from "./item-visuals";
+import { QualityTag } from "./item-visuals";
 import { RecipientPicker } from "./recipient-picker";
 import { PictureOrBlock } from "./sample-art";
 import type { CartLine, PurchaseResult, Recipient } from "./types";
@@ -287,15 +286,7 @@ function CartLineRow({
 	return (
 		<div className="flex items-center gap-3 p-3">
 			<PictureOrBlock className="aspect-square size-14 shrink-0 rounded-md">
-				<ItemImage
-					className="size-14 shrink-0"
-					color={tagPaint(line.item)}
-					image={line.item.image}
-					name={plainText(line.item.name)}
-					preview={fromMarketItem(line.item)}
-					quality={line.item.quality}
-					sizes="56px"
-				/>
+				<ItemTile className="shrink-0" item={line.item} size="sm" />
 			</PictureOrBlock>
 			<div className="min-w-0 flex-1">
 				<p className="truncate font-medium text-sm">

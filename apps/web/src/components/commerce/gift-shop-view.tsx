@@ -1,6 +1,6 @@
 "use client";
 
-import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { shownName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -34,6 +34,7 @@ import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
 import { BrandCard } from "@/components/items/brand-cards/brand-card";
 import { useBrandReveal } from "@/components/items/brand-cards/brand-card-reveal";
 import { brandCardOf, giftSpec } from "@/components/items/brand-cards/spec";
+import { ItemTile } from "@/components/items/item-tile";
 import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { giftOf } from "@/components/items/share/shared-item";
@@ -53,7 +54,7 @@ import {
 } from "./hooks";
 import { ItemCard } from "./item-card";
 import { ITEM_TILES } from "./item-tiles";
-import { ItemImage, QualityTag } from "./item-visuals";
+import { QualityTag } from "./item-visuals";
 import { OwnedCount } from "./owned-count";
 import { useCheckout } from "./polar-checkout";
 import { RecipientPicker } from "./recipient-picker";
@@ -407,14 +408,12 @@ function GiftDialog({
 						</DialogDescription>
 					</DialogHeader>
 					<div className="flex gap-3">
-						<ItemImage
-							className="size-24 shrink-0"
-							image={item.image}
-							name={plainText(item.name)}
+						<ItemTile
+							item={item}
 							// The dialog already shows this item in full: no preview card.
-							preview={null}
-							quality={item.quality}
-							sizes="96px"
+							preview={false}
+							size={96}
+							tooltip={false}
 						/>
 						<p className="whitespace-pre-line text-muted-foreground text-sm">
 							{item.description}

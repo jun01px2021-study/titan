@@ -13,12 +13,11 @@ import { useQuery } from "@tanstack/react-query";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
-import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 import {
 	ItemPickerDialog,
 	type PickerItem,
 } from "@/components/items/picker/item-picker";
-import { fromBasic } from "@/components/items/preview/preview-from";
 import { api } from "@/lib/api-client";
 
 import type { OfferLine } from "./offer-draft";
@@ -46,20 +45,7 @@ function LineRow({
 	const qtyId = useId();
 	return (
 		<li className="flex items-center gap-2 rounded-lg bg-tint p-1.5">
-			<span
-				className="item-frame flex size-9 shrink-0 items-center justify-center bg-background"
-				{...itemFrame(line.quality)}
-			>
-				<ItemImg
-					alt=""
-					className="p-1"
-					iconClassName="size-4"
-					image={line.image}
-					preview={fromBasic(line)}
-					quality={line.quality}
-					size={36}
-				/>
-			</span>
+			<ItemTile className="bg-background" item={line} size={36} />
 			<span className="min-w-0 flex-1 truncate text-sm">
 				{line.name}
 				<span className="text-muted-foreground"> {line.quality}</span>
@@ -111,7 +97,13 @@ function pickerItems(lines: OfferLine[], found: StoreItem[]): PickerItem[] {
 	const ids = new Set(found.map((item) => item.id));
 	const picked = lines
 		.filter((line) => !ids.has(line.id))
-		.map(({ id, image, name, quality }) => ({ id, image, name, quality }));
+		.map(({ id, image, name, quality, type }) => ({
+			id,
+			image,
+			name,
+			quality,
+			type,
+		}));
 	return [...picked, ...found];
 }
 
@@ -157,8 +149,8 @@ export function OfferItems({
 		} else if (lines.length >= maxLines) {
 			setHint(`An offer holds at most ${maxLines} different items.`);
 		} else {
-			const { id, image, name, quality } = item;
-			onChange([...lines, { id, image, name, quality, quantity: 1 }]);
+			const { id, image, name, quality, type } = item;
+			onChange([...lines, { id, image, name, quality, quantity: 1, type }]);
 		}
 	};
 	const note = searchNote(q, found);

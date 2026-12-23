@@ -3,6 +3,7 @@
 // the loadout editor holds while the player picks. Display only: the rules
 // live in name-fit.ts.
 import type { ItemDef } from "@hype/contracts/inventory";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
 
 export {
 	NAME_TAG_SLOT,
@@ -31,11 +32,19 @@ const SLOT_SHORT_LABEL: Record<NameSlot, string> = {
 export const slotShortLabel = (slot: NameSlot, hasBackSlot = true): string =>
 	hasBackSlot ? SLOT_SHORT_LABEL[slot] : "Name Tag";
 
-/** A name tag item in a slot (`inventoryId` is known when picked from the backpack). */
-export type TagItem = Pick<
+type TagDef = Pick<
 	ItemDef,
 	"colouredName" | "function" | "image" | "itemId" | "name" | "quality"
-> & { inventoryId?: string };
+>;
+
+/**
+ * A name tag item in a slot. Picked from the backpack it is that copy, with
+ * its `inventoryId` and its own details (paint, serial, gift).
+ */
+export interface TagItem extends ItemCopyView, TagDef {
+	inventoryId?: string;
+	type?: string;
+}
 
 /** A slot holds a tag, "random" (a favourite tag each time you connect) or nothing. */
 export type SlotValue = TagItem | "random" | null;

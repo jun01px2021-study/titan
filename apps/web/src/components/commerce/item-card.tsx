@@ -1,22 +1,24 @@
 import { plainText, shownName } from "@hype/contracts/colour-codes";
-import { tagPaint } from "@hype/contracts/name-tags";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 import { itemFrame } from "@/components/items/item-image";
 import { ItemName } from "@/components/items/item-name";
 import { SoldThisWeek } from "@/components/items/item-numbers";
+import { ItemPicture } from "@/components/items/item-picture";
 import { MvmOnlyBadge } from "@/components/items/mvm-only";
 import { ItemSoundChip } from "@/components/items/preview/item-sound";
-import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { canLookOf } from "@/components/paint/paint-look";
 import { PaintSwatch } from "@/components/paint/paint-swatch";
 import { NewMark } from "@/components/site/new-mark";
 import { isSoundItemType } from "@/lib/item-sounds";
 
-import { ItemImage, QualityTag } from "./item-visuals";
+import { QualityTag } from "./item-visuals";
 import { OwnedChip } from "./owned-count";
 import type { ShopItem } from "./types";
+
+/** A grid tile's art: under half the phone screen, about 200px from sm up. */
+const TILE_SIZES = "(min-width: 640px) 208px, 45vw";
 
 /** Grid tile for a store item. `footer` holds the price / action. */
 export function ItemCard({
@@ -63,18 +65,16 @@ export function ItemCard({
 				onClick={onInspect}
 				type="button"
 			>
-				<ItemImage
-					className="bg-transparent"
-					color={tagPaint(item)}
-					effect={item.effect}
-					framed={false}
-					image={item.image}
-					name={plainText(item.name)}
-					preview={fromMarketItem(item)}
-					priority={priority}
-					quality={item.quality}
-					type={item.type}
-				/>
+				<div className="flex aspect-square items-center justify-center overflow-hidden rounded-md">
+					<ItemPicture
+						className="p-2"
+						iconClassName="size-8"
+						item={item}
+						priority={priority}
+						size={128}
+						sizes={TILE_SIZES}
+					/>
+				</div>
 				<div className="min-w-0 space-y-0.5 px-0.5">
 					<ItemName
 						className="font-medium text-sm"

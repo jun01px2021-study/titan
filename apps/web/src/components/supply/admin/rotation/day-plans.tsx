@@ -11,7 +11,7 @@ import { Button } from "@hype/ui/components/button";
 import { useState } from "react";
 import { api } from "@/lib/api-client";
 
-import { itemName } from "./item-thumb";
+import { itemName } from "./item-line";
 import { PlanDialog } from "./plan-dialog";
 import { dateLabel, daysFrom, longDayLabel } from "./rotation-format";
 import { ROTATION_API, useRotationWrite } from "./use-rotation";

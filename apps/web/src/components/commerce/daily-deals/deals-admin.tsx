@@ -21,9 +21,9 @@ import { useState } from "react";
 import { Credits } from "@/components/core/num";
 import { QueryError } from "@/components/site/query-state";
 import {
-	ItemThumb,
+	ItemLine,
 	itemName,
-} from "@/components/supply/admin/rotation/item-thumb";
+} from "@/components/supply/admin/rotation/item-line";
 import {
 	dateLabel,
 	dayLabel,
@@ -159,13 +159,13 @@ function Today({
 				<ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
 					{items.map((item) => (
 						<li className="rounded-lg bg-tint p-2" key={item.id}>
-							<ItemThumb item={item}>
+							<ItemLine item={item}>
 								<p className="text-xs tabular-nums">
 									<Credits cents={item.salePrice} /> credits,{" "}
 									{Math.round(item.sale * 100)}% off
 									{pinned.has(item.id) ? ", pinned" : ""}
 								</p>
-							</ItemThumb>
+							</ItemLine>
 						</li>
 					))}
 				</ul>

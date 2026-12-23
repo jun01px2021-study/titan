@@ -1,21 +1,22 @@
 "use client";
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
-import { tagPaint } from "@hype/contracts/name-tags";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { PlayIcon, SquareIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { QualityTag } from "@/components/items/item-image";
 import { ItemName } from "@/components/items/item-name";
+import { ItemPicture } from "@/components/items/item-picture";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
-import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { shownItem } from "@/components/items/preview/preview-from";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { prefersReducedMotion } from "@/lib/a11y";
 import type { ShopItem } from "../types";
 import { DealCartButton } from "./deal-cart-button";
 import { artRounding } from "./front-tile";
+import { shopArt } from "./shop-art";
 import { OffBadge, OwnedBadge, TilePrice } from "./tile-parts";
 
 const HOVER_DELAY_MS = 250;
@@ -25,7 +26,7 @@ const HOVER_DELAY_MS = 250;
  * hover or from the Preview chip. Nothing of the preview loads before that.
  */
 function HeroArt({ item, onOpen }: { item: ShopItem; onOpen: () => void }) {
-	const preview = useItemPreview(fromMarketItem(item));
+	const preview = useItemPreview(shownItem(item));
 	const [playing, setPlaying] = useState(false);
 	const timer = useRef<number | undefined>(undefined);
 	const name = plainText(item.name);
@@ -50,7 +51,7 @@ function HeroArt({ item, onOpen }: { item: ShopItem; onOpen: () => void }) {
 					setPlaying(false);
 				}
 			}}
-			{...itemFrame(item.quality)}
+			{...shopArt(item.quality)}
 		>
 			<span aria-hidden className="shop-rays" />
 			{shown ? (
@@ -65,15 +66,11 @@ function HeroArt({ item, onOpen }: { item: ShopItem; onOpen: () => void }) {
 					tabIndex={-1}
 					type="button"
 				>
-					<ItemImg
-						alt={name}
+					<ItemPicture
 						className={cn("max-h-64", artRounding(item.type))}
-						color={tagPaint(item)}
-						effect={{ fn: item.effect, type: item.type }}
-						image={item.image}
+						item={item}
 						preview={false}
 						priority
-						quality={item.quality}
 						size={256}
 					/>
 				</button>

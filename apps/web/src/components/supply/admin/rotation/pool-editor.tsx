@@ -11,7 +11,7 @@ import { Label } from "@hype/ui/components/label";
 import { useId, useState } from "react";
 import { formatNumber } from "@/lib/format";
 
-import { itemName } from "./item-thumb";
+import { itemName } from "./item-line";
 import { PoolAddDialog } from "./pool-add-dialog";
 import { PoolRow } from "./pool-row";
 

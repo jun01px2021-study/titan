@@ -1,11 +1,10 @@
-import { plainText } from "@hype/contracts/colour-codes";
 import "./supply.css";
 
 import type { SupplyOrder } from "@hype/contracts/supply";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 
-import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 
 import { travelled } from "./format";
 
@@ -54,20 +53,13 @@ export function DeliveryTrack({
 					className={cn("size-full", moving && "supply-crate")}
 					style={{ transform: `translateX(${progress * 100}%)`, ...timing }}
 				>
-					<span
-						className="item-frame flex size-11 items-center justify-center bg-background"
-						{...itemFrame(first?.quality)}
-					>
-						<ItemImg
-							alt={plainText(first?.name ?? "")}
-							className="p-1.5"
-							iconClassName="size-5"
-							image={first?.image}
-							preview={false}
-							quality={first?.quality}
-							size={44}
-						/>
-					</span>
+					<ItemTile
+						className="bg-background"
+						item={first ?? null}
+						preview={false}
+						size={44}
+						tooltip={false}
+					/>
 				</div>
 			</div>
 		</div>

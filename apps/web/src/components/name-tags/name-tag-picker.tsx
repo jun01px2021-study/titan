@@ -50,15 +50,8 @@ const WHERE: Record<NameSlot, string> = {
 	front: "before your name",
 };
 
-const toTag = (row: InventoryRow): TagItem => ({
-	colouredName: row.colouredName,
-	function: row.function,
-	image: row.image,
-	inventoryId: row.id,
-	itemId: row.itemId,
-	name: row.name,
-	quality: row.quality,
-});
+/** The copy as sent, so its picture and card show its own paint. */
+const toTag = (row: InventoryRow): TagItem => ({ ...row, inventoryId: row.id });
 
 /** Tags made for this side first (a starred tag was made for after the name). */
 function sortFor(slot: NameSlot, rows: InventoryRow[]): InventoryRow[] {

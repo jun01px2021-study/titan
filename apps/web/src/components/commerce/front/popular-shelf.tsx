@@ -1,17 +1,17 @@
 "use client";
 
-import { plainText, shownName } from "@hype/contracts/colour-codes";
-import { tagPaint } from "@hype/contracts/name-tags";
+import { shownName } from "@hype/contracts/colour-codes";
 
-import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { QualityTag } from "@/components/items/item-image";
 import { ItemName } from "@/components/items/item-name";
 import { SoldThisWeek } from "@/components/items/item-numbers";
-import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { ItemPicture } from "@/components/items/item-picture";
 import { SectionTitle } from "@/components/supply/section-title";
 
 import { OwnedCount } from "../owned-count";
 import type { ShopItem } from "../types";
 import { artRounding } from "./front-tile";
+import { shopArt } from "./shop-art";
 import { TilePrice } from "./tile-parts";
 
 /** What players bought most this week: most buyers first. */
@@ -39,16 +39,11 @@ export function PopularShelf({
 							</span>
 							<span
 								className="shop-art flex size-18 shrink-0 items-center justify-center overflow-hidden rounded-lg p-1.5"
-								{...itemFrame(item.quality)}
+								{...shopArt(item.quality)}
 							>
-								<ItemImg
-									alt={plainText(item.name)}
+								<ItemPicture
 									className={artRounding(item.type)}
-									color={tagPaint(item)}
-									effect={{ fn: item.effect, type: item.type }}
-									image={item.image}
-									preview={fromMarketItem(item)}
-									quality={item.quality}
+									item={item}
 									size={72}
 								/>
 							</span>

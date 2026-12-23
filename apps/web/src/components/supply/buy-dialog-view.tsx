@@ -17,10 +17,9 @@ import { OwnedCount } from "@/components/commerce/owned-count";
 import { RecipientPicker } from "@/components/commerce/recipient-picker";
 import type { Recipient } from "@/components/commerce/types";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { NAME_WRAP } from "@/components/items/item-name";
+import { ItemTile } from "@/components/items/item-tile";
 import { OffFeedSwitch } from "@/components/items/off-feed-switch";
-import { fromBasic } from "@/components/items/preview/preview-from";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useMe } from "@/hooks/use-me";
@@ -108,20 +107,7 @@ function OrderLines({ offer }: { offer: SupplyOffer }) {
 		<ul className="space-y-1.5">
 			{offer.items.map((line) => (
 				<li className="flex items-center gap-3" key={line.id}>
-					<span
-						className="item-frame flex size-12 shrink-0 items-center justify-center bg-tint"
-						{...itemFrame(line.quality)}
-					>
-						<ItemImg
-							alt=""
-							className="p-1.5"
-							iconClassName="size-5"
-							image={line.image}
-							preview={fromBasic(line)}
-							quality={line.quality}
-							size={48}
-						/>
-					</span>
+					<ItemTile className="bg-tint" item={line} size={48} />
 					<span className="min-w-0">
 						<span className="block truncate font-medium text-sm">
 							{line.quantity} × <ColouredText text={line.name} />

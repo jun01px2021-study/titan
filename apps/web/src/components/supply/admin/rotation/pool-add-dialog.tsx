@@ -15,7 +15,7 @@ import { useId, useState } from "react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 
-import { ItemThumb, itemName } from "./item-thumb";
+import { ItemLine, itemName } from "./item-line";
 import {
 	ROTATION_API,
 	useDropItemSearch,
@@ -99,11 +99,11 @@ export function PoolAddDialog({
 								className="flex items-center justify-between gap-3 rounded-lg bg-tint p-2"
 								key={item.id}
 							>
-								<ItemThumb item={item}>
+								<ItemLine item={item}>
 									{item.blocked ? (
 										<p className="text-warning text-xs">{item.blocked}</p>
 									) : null}
-								</ItemThumb>
+								</ItemLine>
 								{item.inPool ? (
 									<span className="shrink-0 text-muted-foreground text-xs">
 										In the pool

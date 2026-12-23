@@ -23,9 +23,9 @@ import { XIcon } from "lucide-react";
 import { useId, useState } from "react";
 
 import {
-	ItemThumb,
+	ItemLine,
 	itemName,
-} from "@/components/supply/admin/rotation/item-thumb";
+} from "@/components/supply/admin/rotation/item-line";
 import {
 	dateLabel,
 	longDayLabel,
@@ -163,11 +163,11 @@ function PlanSearch({
 							className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tint p-2"
 							key={item.id}
 						>
-							<ItemThumb item={item}>
+							<ItemLine item={item}>
 								{item.blocked === null ? null : (
 									<p className="text-warning text-xs">{item.blocked}</p>
 								)}
-							</ItemThumb>
+							</ItemLine>
 							<div className="ml-auto flex gap-1.5">
 								{item.blocked === null ? (
 									<>

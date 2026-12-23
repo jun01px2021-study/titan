@@ -7,7 +7,7 @@ import { formatNumber } from "@/lib/format";
 
 import { hoursLabel } from "../../format";
 import type { OrdersOfferFilter } from "../orders-queue";
-import { ItemThumb, itemName } from "./item-thumb";
+import { ItemLine, itemName } from "./item-line";
 
 /** Shop price struck through, the deal price and the percent off. */
 export function PickPrice({ pick }: { pick: SupplyDropPick }) {
@@ -53,7 +53,7 @@ export function PickList({
 					className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg bg-tint p-2"
 					key={pick.offerId}
 				>
-					<ItemThumb item={pick} />
+					<ItemLine item={pick} />
 					<div className="ml-auto flex items-center gap-3">
 						<div className="text-right text-sm">
 							<PickPrice pick={pick} />
