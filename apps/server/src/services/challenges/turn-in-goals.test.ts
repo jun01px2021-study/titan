@@ -20,6 +20,7 @@ import {
 	UserChallengeModel,
 } from "@hype/db";
 
+import { CODE_PACKS, challengesJobs } from "../../jobs/pkg-challenges";
 import { clearTestDatabase } from "../../testing/db";
 import { makeUser, profileOf, setupTestDb } from "../commerce/test-helpers";
 import { ensureSiteItems } from "../inventory/site-items";
@@ -102,6 +103,13 @@ const news = (p: Player) =>
 	});
 
 describe("the Santa Hat campaign", () => {
+	test("is made and kept up to date by the jobs", () => {
+		expect(CODE_PACKS).toContain(SANTA_HAT_PACK);
+		const names = challengesJobs.map((entry) => entry.name);
+		expect(names).toContain("challenges-ensure-season-pack");
+		expect(names).toContain("challenges-sync-turn-in-goals");
+	});
+
 	test("runs from the season's first day to its last", async () => {
 		const set = await ChallengeSetModel.findOne({
 			seasonKey: SANTA_HAT_PACK.key,
