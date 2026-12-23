@@ -71,6 +71,9 @@ function assertLockPin(viewer: Viewer, input: Partial<ThreadInput>) {
 	}
 }
 
+/** Threads a player posts at the same moment all update one feed post. */
+const THREAD_TX = { maxRetries: 30 };
+
 export async function createThread(
 	viewer: Viewer & { steamId: string },
 	input: ThreadInput
@@ -153,7 +156,7 @@ export async function createThread(
 		const about = { id: String(threadId), name: input.title };
 		await shareThings("thread_new", userId, [about], { session });
 		return { id: String(threadId), reward };
-	});
+	}, THREAD_TX);
 	const authorName = authorOf(await loadAuthors([userId]), userId).name;
 	postThreadToDiscord({
 		authorName,
