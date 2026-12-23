@@ -4,16 +4,13 @@
 // picks of their active preset come from GET /players/:steamId64/weapons when
 // their account loads, and again when the loadout or the inventory changes on
 // the site. A spawn and a resupply give them (regive.sp) in place of the
-// player's own weapon of that slot. They wear like any robot weapon and leave
-// the inventory when they break (copies.sp, #1599); a Legend's never wears.
+// player's own weapon of that slot. They wear like any robot weapon and stay
+// Broken in the inventory when they break (copies.sp, #1599, #1658); a Legend's never wears.
 // There is only ever one of a copy: while it lies on the ground or somebody
 // holds it as a robot weapon (hold.sp), the loadout does not give it. The drop
 // key does nothing with them. One with the stats of an x1000 server is given on
 // those only. TF2's own dropped copy of one is removed (hold.sp).
 // titan_robotweapons_loadout: 0 off, 1 MvM maps, 2 every map.
-
-/** Weapon slots a class picks for: primary, secondary, melee. */
-#define ROBOTLOADOUT_SLOTS 3
 
 /* The loadout weapon a player has in each slot now (client * ROBOTLOADOUT_SLOTS + slot). */
 RobotWeaponItem g_Given[(MAXPLAYERS + 1) * ROBOTLOADOUT_SLOTS];

@@ -1,6 +1,9 @@
 // titan-robotweapons: one weapon of the site's answer (GET /players/:id/weapons,
 // loadout.sp) as the weapon the player gets.
 
+/** Weapon slots a class picks for: primary, secondary, melee. */
+#define ROBOTLOADOUT_SLOTS 3
+
 /** One weapon of the answer; false for one that can not be given. */
 bool Loadout_Parse(int client, JSONObject weapon, RobotWeaponItem item)
 {
