@@ -53,6 +53,8 @@ export interface ItemPickerProps<T extends PickerItem> {
 	onToggle: (item: T) => void;
 	/** Ids picked so far. */
 	picked: readonly string[];
+	/** Keep the sort and filters under this name (see `ItemPickerOptions`). */
+	remember?: string;
 	/** The feature's own controls under the search (tabs, "Add all"). */
 	toolbar?: ReactNode;
 }
@@ -179,6 +181,7 @@ export function ItemPicker<T extends PickerItem>({
 	const picker = useItemPicker(props.items ?? NONE, props.picked, {
 		defaultSort: props.defaultSort,
 		onSearch: props.onSearch,
+		remember: props.remember,
 	});
 	return (
 		<div className={cn("flex shrink-0 flex-col gap-2", className)}>
@@ -253,6 +256,7 @@ function DialogBody<T extends PickerItem>({
 	const picker = useItemPicker(props.items ?? NONE, props.picked, {
 		defaultSort: props.defaultSort,
 		onSearch: props.onSearch,
+		remember: props.remember,
 	});
 	return (
 		<>

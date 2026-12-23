@@ -30,6 +30,12 @@ import {
 } from "./constants";
 import { CommerceError, isDuplicateKey } from "./errors";
 import { alertExchangeOrder } from "./exchange-alert";
+import {
+	isItemOrder,
+	itemDelivery,
+	type OrderItemLean,
+	serializeOrderItems,
+} from "./item-order";
 import { orderWordsFilter } from "./order-search";
 import { sortBy } from "./sort";
 import type { ObjectId } from "./types";
@@ -46,6 +52,8 @@ export interface ExchangeOrderLean {
 	gemsSpent?: number;
 	/** Staff member who closed it (deliver / fail / refund). */
 	handledById?: ObjectId | null;
+	/** The picked TF2 items of a withdrawal (./item-withdraw). */
+	items?: OrderItemLean[] | null;
 	legacyId?: unknown;
 	/** Metal orders (./metal-orders): refined metal the player stated. */
 	metalRefined?: number;
@@ -54,6 +62,8 @@ export interface ExchangeOrderLean {
 	paymentOrderId?: ObjectId | null;
 	/** Set once staff handed the withdrawal to the trade bot. */
 	payout?: {
+		/** When the bot confirmed its offer: from then on the player sees it. */
+		activeAt?: Date | null;
 		offerIds?: string[] | null;
 		reason?: string | null;
 		state: ExchangePayoutState;
@@ -107,9 +117,13 @@ export const serializeOrder = (o: ExchangeOrderLean) => ({
 	/** The player may cancel it now (POST /exchange/orders/:id/cancel). */
 	cancellable: isCancellable(o),
 	date: orderDate(o).toISOString(),
+	/** Withdrawals of picked TF2 items only: how far the delivery is. */
+	delivery: itemDelivery(o),
 	gemsSpent: o.gemsSpent ?? 0,
 	id: String(o._id),
 	invoice: typeof o.legacyId === "number" ? o.legacyId : null,
+	/** The picked TF2 items; empty on every other order. */
+	items: serializeOrderItems(o),
 	/** Metal orders only: the refined metal stated, and why a closed one was closed. */
 	metalRefined: o.metalRefined ?? 0,
 	note: o.metalRefined ? (o.note ?? "") : "",
@@ -258,7 +272,9 @@ export function withdrawGems(
 		{
 			key: idempotencyKey,
 			matches: (o) =>
-				o.type === "Withdraw Gems" && o.amount === refined * SCRAP_PER_REFINED,
+				o.type === "Withdraw Gems" &&
+				!isItemOrder(o) &&
+				o.amount === refined * SCRAP_PER_REFINED,
 		},
 		async () => {
 			assertAmount(refined);

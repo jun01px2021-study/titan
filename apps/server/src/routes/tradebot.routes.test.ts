@@ -23,9 +23,8 @@ process.env.TRADEBOT_BOT_STEAMID = "76561198000000001";
 process.env.TRADEBOT_TRADE_URL =
 	"https://steamcommunity.com/tradeoffer/new/?partner=39734273&token=abcdEFGH";
 
-const { KeyPaymentModel, mongoose, TradeBotNonceModel } = await import(
-	"@hype/db"
-);
+const { KeyPaymentModel, mongoose, TradeBotNonceModel, TradeBotStockModel } =
+	await import("@hype/db");
 const { createApp } = await import("../app");
 const { canonicalRequest, signCanonical } = await import(
 	"../services/tradebot/signing"
@@ -126,13 +125,46 @@ describe("/api/tradebot/bot request schemas", () => {
 	});
 });
 
+describe("POST /api/tradebot/bot/stock", () => {
+	const path = "/api/tradebot/bot/stock";
+	const item = { assetId: "123", name: "Mann Co. Supply Crate Key" };
+
+	test("keeps the bot's last report", async () => {
+		const first = await signed("POST", path, {
+			items: [item, { assetId: "124", name: "Refined Metal" }],
+		});
+		expect(first.status).toBe(200);
+		expect((await signed("POST", path, { items: [item] })).status).toBe(200);
+		const reports = await TradeBotStockModel.find({}).lean();
+		expect(reports.map((report) => report.items)).toEqual([[item]]);
+	});
+
+	test("refuses a report it cannot read, and one without the signature", async () => {
+		const bad = await signed("POST", path, {
+			items: [{ assetId: "abc", name: "Refined Metal" }],
+		});
+		expect(bad.status).toBe(400);
+		const unsigned = await app.request(path, {
+			body: JSON.stringify({ items: [] }),
+			headers: { "content-type": "application/json" },
+			method: "POST",
+		});
+		expect([401, 403]).toContain(unsigned.status);
+	});
+});
+
 describe("/api/tradebot/bot/payouts (switched off)", () => {
 	test("hands nothing out and lists nothing", async () => {
 		const claim = await signed("POST", "/api/tradebot/bot/payouts/claim", {});
 		expect(claim.status).toBe(200);
-		expect(await claim.json()).toEqual({ payout: null });
+		expect(await claim.json()).toEqual({
+			payout: null,
+			reservedAssetIds: [],
+		});
 		const open = await signed("GET", "/api/tradebot/bot/payouts/open");
-		expect(await open.json()).toEqual({ payouts: [] });
+		expect(await open.json()).toEqual({ payouts: [], reservedAssetIds: [] });
+		const items = await signed("GET", "/api/tradebot/bot/payouts/open?items=1");
+		expect(await items.json()).toEqual({ payouts: [], reservedAssetIds: [] });
 	});
 
 	test("only a complete trade counts as delivered (400)", async () => {

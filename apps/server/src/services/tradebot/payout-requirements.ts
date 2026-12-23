@@ -17,19 +17,28 @@ import {
 import type { ClientSession } from "../commerce/types";
 import { checkOf } from "../commerce/withdrawal-delivery";
 import { checkWithdrawals, notMet } from "../commerce/withdrawal-rules";
-import { conflict, type PayoutOrderLean, WITHDRAWAL } from "./payout-order";
+import {
+	conflict,
+	kindFilter,
+	type PayoutOrderLean,
+	WITHDRAWAL,
+} from "./payout-order";
 
 /** Metal is about to leave: a Steam answer from the order page is too old. */
 const SEND_MAX_AGE_MS = 60_000;
 
 type SteamBans = ReadonlyMap<string, SteamBanState>;
 
-/** The approved withdrawal that is next in line. */
+/**
+ * The approved withdrawal that is next in line. Only a bot that asks for
+ * `items` is given one of picked items; others are passed over for it.
+ */
 export const nextApproved = (
+	items: boolean,
 	session?: ClientSession
 ): Promise<PayoutOrderLean | null> =>
 	ExchangeOrderModel.findOne(
-		{ ...WITHDRAWAL, "payout.state": "approved" },
+		{ ...WITHDRAWAL, ...kindFilter(items), "payout.state": "approved" },
 		null,
 		session ? { session } : {}
 	)

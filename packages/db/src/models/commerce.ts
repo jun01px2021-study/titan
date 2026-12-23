@@ -9,6 +9,11 @@ import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
+import {
+	EXCHANGE_ORDER_STATUSES,
+	EXCHANGE_ORDER_TYPES,
+	exchangeItemSchema,
+} from "./commerce-exchange";
 import { exchangePayoutSchema } from "./commerce-payout";
 
 const { ObjectId, Mixed } = Schema.Types;
@@ -30,29 +35,6 @@ export const PLUS_MONTH_MS = 2_678_400_000;
 export const PLUS_TRIAL_MS = 604_800_000;
 /** Legacy `role.expire = 0` (lifetime Titan+) is stored as this sentinel. */
 export const PLUS_LIFETIME = new Date("9999-12-31T00:00:00.000Z");
-
-/** Legacy `orders.status` (0..3). */
-export const EXCHANGE_ORDER_STATUSES = [
-	"awaiting_payment", // new: real-money (Polar) order not yet paid
-	"awaiting_trade", // new: metal order (Buy Gems / Buy Credits) waiting for staff to confirm the Steam trade
-	"pending", // 0
-	"delivered", // 1
-	"failed", // 2
-	"refunded", // 3 (and anything else)
-	"cancelled", // new: the player took back a gem withdrawal nobody had started on
-] as const;
-export type ExchangeOrderStatus = (typeof EXCHANGE_ORDER_STATUSES)[number];
-
-/** Legacy `orders.type` values (+ new real-money TF2 item orders replacing PayPal). */
-export const EXCHANGE_ORDER_TYPES = [
-	"Buy Gems", // amount = gems credited
-	"Sell Gems", // amount = gems sold (credited amount × 30 cents)
-	"Withdraw Gems", // amount = refined metal in SCRAP (refined × 9)
-	"Buy Credits", // amount = credits in CENTS (legacy dollars × 100)
-	"Buy Keys", // new: amount = keys (paid via Polar, replaces paypal.me)
-	"Buy Refined", // new: amount = refined metal (paid via Polar, replaces paypal.me)
-] as const;
-export type ExchangeOrderType = (typeof EXCHANGE_ORDER_TYPES)[number];
 
 export const COUPON_REWARD_TYPES = ["gems", "credits", "plus"] as const;
 export type CouponRewardType = (typeof COUPON_REWARD_TYPES)[number];
@@ -208,6 +190,8 @@ const exchangeOrderSchema = new Schema(
 		handledById: { ref: "User", type: ObjectId }, // new: admin who delivered/failed it
 		/** Per-user idempotency key (double-click protection). */
 		idempotencyKey: { type: String },
+		/** Withdrawals of picked TF2 items. Missing on every other order. */
+		items: { default: undefined, type: [exchangeItemSchema] },
 		/** Metal orders: refined metal the player said they are sending by Steam trade. */
 		metalRefined: { default: 0, min: 0, type: Number },
 		note: { default: "", type: String },
@@ -265,6 +249,21 @@ exchangeOrderSchema.index(
 	{ "payout.state": 1 },
 	{ partialFilterExpression: { "payout.state": "sending" }, unique: true }
 );
+// One copy of an item is held for one open order: two players never get the same.
+exchangeOrderSchema.index(
+	{ "items.assetId": 1 },
+	{
+		partialFilterExpression: {
+			"items.assetId": { $gt: "" },
+			status: "pending",
+		},
+		unique: true,
+	}
+);
+// The stock read looks up which copies are held or already sent.
+exchangeOrderSchema.index(keys(["items.assetId", 1], ["status", 1]), {
+	partialFilterExpression: { "items.assetId": { $gt: "" } },
+});
 
 export const ExchangeOrderModel = defineModel(
 	"ExchangeOrder",

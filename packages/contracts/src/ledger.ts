@@ -115,7 +115,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	},
 	"exchange.withdraw": {
 		group: "exchange",
-		text: "Withdrew gems as Refined Metal",
+		text: "Withdrew gems",
 	},
 	"farm.harvest": { group: "rewards", text: "Farm harvest" },
 	"farm.seed_buy": { group: "shop", text: "Bought farm seeds" },

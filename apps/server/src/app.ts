@@ -98,6 +98,7 @@ export const BODY_LIMITS: [prefix: string, bytes: number][] = [
 	["/api/servers/game", 1024 * 1024],
 	["/api/game", 1024 * 1024],
 	["/api/tf2-data/pictures", 1024 * 1024],
+	["/api/tradebot/bot/stock", 1024 * 1024],
 ];
 /**
  * File uploads: a limit of their own for exactly one path each (also quoted

@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { BOT_ITEMS } from "./bot-exchange-limits";
 import { METAL_ORDER_MAX_REFINED } from "./exchange-hub";
+import { exchangeOrderItemSchema } from "./item-withdrawals";
 import { withdrawalRequirementSchema } from "./withdrawal-requirements";
 
 export {
@@ -99,12 +100,40 @@ export const BOT_PAYOUT_RETRY_REASONS = [
 	"REQUIREMENTS",
 ] as const;
 
-/** What the bot must send: this much Refined Metal, to this account, nothing else. */
+/** One exact copy: the bot sends it only while Steam still calls it `name`. */
+export const botPayoutItemSchema = z.object({
+	assetId: z.string(),
+	/** Steam's market_hash_name, as the bot reported it. */
+	name: z.string(),
+});
+export type BotPayoutItem = z.infer<typeof botPayoutItemSchema>;
+
+/** The most items one stock report may hold (a full TF2 backpack is smaller). */
+export const MAX_BOT_STOCK = 5000;
+
+/** Every item the bot can offer now. No report while Steam does not answer. */
+export const botStockReportSchema = z.object({
+	items: z
+		.array(
+			z.object({
+				assetId: z.string().regex(/^\d{1,20}$/, "Not an asset id"),
+				name: z.string().trim().min(1).max(200),
+			})
+		)
+		.max(MAX_BOT_STOCK),
+});
+export type BotStockReport = z.infer<typeof botStockReportSchema>;
+
+/**
+ * What the bot must send, to this account, nothing else: this much Refined
+ * Metal, or, with `items`, exactly those copies (then `refined` is 0).
+ */
 export const botPayoutOrderSchema = z.object({
+	items: z.array(botPayoutItemSchema).optional(),
 	/** Text of the Steam offer; also how the bot finds it again after a crash. */
 	message: z.string(),
 	orderId: z.string(),
-	refined: z.number().int().positive(),
+	refined: z.number().int().min(0),
 	/** When the player ordered it: no offer for it can be older. */
 	since: z.iso.datetime(),
 	steamId: z.string(),
@@ -124,7 +153,13 @@ export type BotPayoutOpen = z.infer<typeof botPayoutOpenSchema>;
 
 /** An offer that must not stay open: it is not the one its withdrawal is paid with. */
 export const botPayoutLeftoverSchema = botPayoutOrderSchema
-	.pick({ message: true, orderId: true, refined: true, steamId: true })
+	.pick({
+		items: true,
+		message: true,
+		orderId: true,
+		refined: true,
+		steamId: true,
+	})
 	.extend({ tradeOfferId: z.string() });
 export type BotPayoutLeftover = z.infer<typeof botPayoutLeftoverSchema>;
 
@@ -137,6 +172,8 @@ export const botPayoutRowSchema = z.object({
 	canApprove: z.boolean(),
 	date: z.iso.datetime(),
 	id: z.string(),
+	/** The picked TF2 items; empty for a metal withdrawal. */
+	items: z.array(exchangeOrderItemSchema),
 	/** Withdrawal requirements not met or not checked now (open orders only). */
 	missing: z.array(withdrawalRequirementSchema),
 	name: z.string(),
@@ -149,7 +186,8 @@ export const botPayoutRowSchema = z.object({
 		gems: z.number().int(),
 	}),
 	reason: z.string().nullable(),
-	refined: z.number().int(),
+	/** What it is worth in refined: whole for metal, with a part for items. */
+	refined: z.number(),
 	/** null = not handed to the bot (staff deliver it by hand). */
 	state: z.enum(BOT_PAYOUT_STATES).nullable(),
 	/** Staff must look at the bot's offers on Steam before they close it. */

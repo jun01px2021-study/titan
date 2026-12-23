@@ -41,7 +41,8 @@ export interface BotAuthSecrets {
 }
 
 export interface BotAuthOptions {
-	maxBodyBytes?: number;
+	/** Most bytes a request to this path may send; 64 KiB when left out. */
+	maxBodyBytes?: (path: string) => number;
 	maxSkewMs?: number;
 	nonces: NonceStore;
 	now?: () => number;
@@ -138,7 +139,7 @@ async function checkSignature(
 
 export function botAuth(options: BotAuthOptions): MiddlewareHandler {
 	const maxSkew = options.maxSkewMs ?? MAX_SKEW_MS;
-	const maxBody = options.maxBodyBytes ?? 64 * 1024;
+	const maxBodyOf = options.maxBodyBytes ?? (() => 64 * 1024);
 	const now = options.now ?? Date.now;
 	return async (c, next) => {
 		const reject = ({ code, status }: Rejection) => {
@@ -159,7 +160,12 @@ export function botAuth(options: BotAuthOptions): MiddlewareHandler {
 		if ("code" in parts) {
 			return reject(parts);
 		}
-		const bad = await checkSignature(c, secrets.hmacSecrets, parts, maxBody);
+		const bad = await checkSignature(
+			c,
+			secrets.hmacSecrets,
+			parts,
+			maxBodyOf(c.req.path)
+		);
 		if (bad) {
 			return reject(bad);
 		}

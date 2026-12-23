@@ -1,6 +1,10 @@
 // Response shapes of /api/commerce/* (see apps/server/src/routes/commerce/*).
 // Request/response contracts shared with native live in @hype/contracts/commerce.
 import type { ItemNumbers } from "@hype/contracts/item-sales";
+import type {
+	ExchangeOrderItem,
+	ItemOrderDelivery,
+} from "@hype/contracts/item-withdrawals";
 import type { PageResult } from "@hype/contracts/pagination";
 import type { WithdrawalRequirementFacts } from "@hype/contracts/withdrawal-limits";
 
@@ -194,9 +198,13 @@ export interface ExchangeOrder {
 	/** The player may still cancel it (a gem withdrawal nobody started on). */
 	cancellable?: boolean;
 	date: string;
+	/** Withdrawals of picked TF2 items: how far the delivery is (#524). */
+	delivery?: ItemOrderDelivery | null;
 	gemsSpent: number;
 	id: string;
 	invoice: number | null;
+	/** The picked TF2 items; empty on every other order. */
+	items?: ExchangeOrderItem[];
 	/** Metal orders: Refined Metal the player stated (0 for every other order). */
 	metalRefined?: number;
 	/** Metal orders: why a closed order was closed. */
@@ -212,6 +220,8 @@ export interface QueueRow {
 	amount: number;
 	count: number;
 	date: string;
+	/** The picked TF2 items in them; `amount` is the metal beside these. */
+	items?: ExchangeOrderItem[];
 	status: OrderStatus;
 	/** When Steam last answered about bans of the account (withdrawals only). */
 	steamCheckedAt: string | null;

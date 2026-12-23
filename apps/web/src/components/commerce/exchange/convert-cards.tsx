@@ -31,11 +31,7 @@ import { formatUsd } from "../format";
 import { useAttemptKeys, useInvalidateCommerce } from "../hooks";
 import type { CommerceMeta, ExchangeOrder, ExchangeOverview } from "../types";
 import { toastError } from "../use-api-error";
-import {
-	dailyLeft,
-	useWithdrawRequirements,
-	WithdrawRequirements,
-} from "./withdraw-requirements";
+import { dailyLeft, useWithdrawRequirements } from "./withdraw-requirements";
 
 const MAX = 1_000_000;
 
@@ -230,7 +226,6 @@ export function WithdrawCard({
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-3">
-				<WithdrawRequirements query={requirements} />
 				<ConvertRow
 					get={`${formatNumber(amount.n)} Refined`}
 					give={<CurrencyAmount amount={amount.n * per} currency="gems" />}

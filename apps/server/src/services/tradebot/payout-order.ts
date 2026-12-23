@@ -2,6 +2,7 @@
 // bot to send. Shared by the bot's side (./payouts) and the staff's side
 // (./payouts-admin).
 import type {
+	BotPayoutItem,
 	BotPayoutOrder,
 	BotPayoutState,
 } from "@hype/contracts/bot-exchange";
@@ -11,6 +12,7 @@ import { tryToSteamId64 } from "@hype/db/lib/steamid";
 
 import { SCRAP_PER_REFINED } from "../commerce/constants";
 import { type ExchangeOrderLean, orderDate } from "../commerce/exchange";
+import { isItemOrder, orderItems } from "../commerce/item-order";
 import type { ClientSession, ObjectId } from "../commerce/types";
 import { isFlagEnabledFresh } from "../core/flags";
 import { payoutsOpen, type TradebotConfig } from "./config";
@@ -42,6 +44,40 @@ export type PayoutOrderLean = Omit<ExchangeOrderLean, "payout"> & {
 
 /** A withdrawal nobody has finished yet. */
 export const WITHDRAWAL = { status: "pending", type: "Withdraw Gems" } as const;
+
+/**
+ * Withdrawals of picked items go only to a bot that asks for them: one that
+ * does not know them yet would read them as metal.
+ */
+export const kindFilter = (items: boolean): Record<string, unknown> =>
+	items ? {} : { "items.assetId": { $exists: false } };
+
+/** What an order is worth in refined; a part of one for picked items. */
+export const orderValue = (order: Pick<PayoutOrderLean, "amount">): number =>
+	order.amount / SCRAP_PER_REFINED;
+
+/** The bot's words for an order: whole refined, or the exact copies. */
+export function payoutContent(
+	order: PayoutOrderLean
+): Pick<BotPayoutOrder, "items" | "refined"> {
+	return isItemOrder(order)
+		? { items: orderItems(order).map(botItem), refined: 0 }
+		: { refined: orderValue(order) };
+}
+
+const botItem = (item: {
+	assetId: string;
+	marketName?: string;
+}): BotPayoutItem => ({ assetId: item.assetId, name: item.marketName ?? "" });
+
+/** Copies held for open item withdrawals: metal is never paid with them. */
+export async function reservedAssetIds(): Promise<string[]> {
+	const orders = await ExchangeOrderModel.find(
+		{ "items.assetId": { $gt: "" }, status: { $in: ["pending", "failed"] } },
+		{ "items.assetId": 1 }
+	).lean<{ items: { assetId: string }[] }[]>();
+	return orders.flatMap((order) => order.items.map((item) => item.assetId));
+}
 
 export const conflict = (code: string, message: string) =>
 	new TradebotError(409, code, message);
@@ -76,15 +112,17 @@ export async function assertOpen(
 
 /**
  * What the order allows the bot to send, checked again at approval and at the
- * claim: whole refined, under the limit, to the account that asked for it.
+ * claim: whole refined or the picked copies, under the limit, to the account
+ * that asked for it.
  */
 export async function payoutTarget(
 	order: PayoutOrderLean,
 	config: TradebotConfig,
 	session: ClientSession
 ): Promise<BotPayoutOrder> {
-	const refined = order.amount / SCRAP_PER_REFINED;
-	if (!Number.isSafeInteger(refined) || refined < 1) {
+	const refined = orderValue(order);
+	const wholeRefined = Number.isSafeInteger(refined) && refined >= 1;
+	if (!(isItemOrder(order) || wholeRefined)) {
 		throw conflict("PAYOUT_AMOUNT", "This is not a whole number of refined");
 	}
 	if (refined > config.payouts.maxRefined) {
@@ -114,9 +152,9 @@ export async function payoutTarget(
 	}
 	const orderId = String(order._id);
 	return {
+		...payoutContent(order),
 		message: payoutMessage(orderId),
 		orderId,
-		refined,
 		since: orderDate(order).toISOString(),
 		steamId,
 		token,

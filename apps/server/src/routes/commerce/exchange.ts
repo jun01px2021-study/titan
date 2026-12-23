@@ -11,10 +11,17 @@ import {
 	hubIdSchema,
 	withdrawalCancelResultSchema,
 } from "@hype/contracts/exchange-hub";
+import {
+	exchangeOrderItemSchema,
+	itemOrderDeliverySchema,
+	withdrawItemsRequestSchema,
+	withdrawStockSchema,
+} from "@hype/contracts/item-withdrawals";
 import { withdrawalRequirementsResponse } from "@hype/contracts/withdrawal-requirements";
 import { Hono } from "hono";
 import { z } from "zod";
 
+import { ENV } from "../../env.server";
 import {
 	type AppEnv,
 	cacheFor,
@@ -36,7 +43,10 @@ import {
 } from "../../services/commerce/exchange";
 import { cancelWithdrawal } from "../../services/commerce/exchange-cancel";
 import { createTf2Order } from "../../services/commerce/exchange-tf2";
+import { withdrawStock } from "../../services/commerce/item-stock";
+import { withdrawItems } from "../../services/commerce/item-withdraw";
 import { withdrawalRequirements } from "../../services/commerce/withdrawal-rules";
+import { tradebotConfigFromEnv } from "../../services/tradebot/config";
 import { purchaseLimit, requestKey } from "./common";
 import { createPolarCheckout, polarProductIds } from "./integrations";
 
@@ -48,6 +58,16 @@ const requirementsLimit = rateLimit({
 	windowMs: 60_000,
 });
 
+/** Reading the items may ask Steam and reads a price for each. */
+const itemsLimit = rateLimit({
+	key: "commerce.items.read",
+	max: 60,
+	store: "memory",
+	windowMs: 60_000,
+});
+
+const tradebot = tradebotConfigFromEnv(ENV);
+
 export const exchangeRoutes = new Hono<AppEnv>()
 	/** GET /exchange → dashboard (wallets, stats, recent 4, stock, queue). */
 	.get("/exchange", requireUser, async (c) =>
@@ -58,6 +78,17 @@ export const exchangeRoutes = new Hono<AppEnv>()
 		cacheFor(c, 15);
 		return c.json(await getStock());
 	})
+	/** GET /exchange/items (public: the TF2 items the bot has, with prices in gems). */
+	.get(
+		"/exchange/items",
+		describe({
+			response: withdrawStockSchema,
+			summary: "TF2 items that can be withdrawn for gems, and their prices",
+			tags: ["commerce"],
+		}),
+		itemsLimit,
+		async (c) => c.json(await withdrawStock(tradebot))
+	)
 	/**
 	 * GET /exchange/orders?view=history|pending|all&q&page&limit. `q` keeps
 	 * the orders of the view whose type, status or number holds every word.
@@ -121,6 +152,49 @@ export const exchangeRoutes = new Hono<AppEnv>()
 				await withdrawGems(
 					currentUser(c).id,
 					c.req.valid("json").refined,
+					requestKey(c)
+				)
+			)
+	)
+	/**
+	 * POST /exchange/withdraw-items { items: [{ key, quantity }], total } (#524):
+	 * hold these TF2 items and take their gems, once. `total` is what the
+	 * player saw; a higher price now is refused.
+	 */
+	.post(
+		"/exchange/withdraw-items",
+		describe({
+			errors: [
+				{ code: "TRADE_URL_REQUIRED", status: 400 },
+				{ code: "ORDER_TOO_LARGE", status: 400 },
+				{ code: "REQUIREMENTS_NOT_MET", status: 403 },
+				{ code: "ITEMS_TAKEN", status: 409 },
+				{ code: "PRICE_CHANGED", status: 409 },
+				{ code: "ITEM_DELIVERY_CLOSED", status: 503 },
+				{ code: "STOCK_UNAVAILABLE", status: 503 },
+			],
+			response: z.object({
+				gems: z.number().int().nullable(),
+				order: z.looseObject({
+					delivery: itemOrderDeliverySchema.nullable(),
+					id: z.string(),
+					items: z.array(exchangeOrderItemSchema),
+				}),
+				replayed: z.boolean(),
+			}),
+			summary: "Withdraw gems as picked TF2 items",
+			tags: ["commerce"],
+		}),
+		requireUser,
+		purchaseLimit,
+		idempotent(),
+		validate("json", withdrawItemsRequestSchema),
+		async (c) =>
+			c.json(
+				await withdrawItems(
+					tradebot,
+					currentUser(c).id,
+					c.req.valid("json"),
 					requestKey(c)
 				)
 			)

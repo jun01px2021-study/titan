@@ -24,10 +24,9 @@ import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { staffActorOf } from "../lib/staff-audit";
 import type { TradebotConfig } from "../services/tradebot/config";
+import { reservedAssetIds } from "../services/tradebot/payout-order";
 import {
 	claimPayout,
-	listLeftoverOffers,
-	listOpenPayouts,
 	payoutReady,
 	recordPayoutActive,
 	recordPayoutSent,
@@ -39,6 +38,10 @@ import {
 	approvePayout,
 	takeBackPayout,
 } from "../services/tradebot/payouts-admin";
+import {
+	listLeftoverOffers,
+	listOpenPayouts,
+} from "../services/tradebot/payouts-open";
 
 const digits = /^\d{1,20}$/;
 const offerId = z.string().regex(digits, "Invalid trade offer id");
@@ -47,6 +50,14 @@ const tradeId = z.string().regex(digits, "Invalid trade id");
 const reason = z.string().regex(/^[A-Z_]{2,40}$/, "Invalid reason");
 const idParam = z.object({ id: objectId });
 const tags = ["tradebot"];
+/** `?items=1`: this bot can send picked items, so it is told about them too. */
+const itemsQuery = validate(
+	"query",
+	z.object({ items: z.literal("1").optional() })
+);
+const claimBody = z.object({ items: z.boolean().default(false) });
+/** Copies the bot must not pay a metal withdrawal with. */
+const reserved = z.array(z.string());
 
 /* ------------------------------ bot (signed) ------------------------------ */
 
@@ -56,11 +67,21 @@ export function botPayoutRoutes(config: TradebotConfig) {
 	routes.get(
 		"/open",
 		describe({
-			response: z.object({ payouts: z.array(botPayoutOpenSchema) }),
-			summary: "Withdrawals the bot has to finish",
+			response: z.object({
+				payouts: z.array(botPayoutOpenSchema),
+				reservedAssetIds: reserved,
+			}),
+			summary: "Withdrawals the bot has to finish, and the items they hold",
 			tags,
 		}),
-		async (c) => c.json({ payouts: await listOpenPayouts() })
+		itemsQuery,
+		async (c) => {
+			const [payouts, held] = await Promise.all([
+				listOpenPayouts(c.req.valid("query").items === "1"),
+				reservedAssetIds(),
+			]);
+			return c.json({ payouts, reservedAssetIds: held });
+		}
 	);
 
 	routes.get(
@@ -70,7 +91,14 @@ export function botPayoutRoutes(config: TradebotConfig) {
 			summary: "Offers that pay no withdrawal and must not stay open",
 			tags,
 		}),
-		async (c) => c.json({ offers: await listLeftoverOffers() })
+		itemsQuery,
+		async (c) =>
+			c.json({
+				offers: await listLeftoverOffers(
+					new Date(),
+					c.req.valid("query").items === "1"
+				),
+			})
 	);
 
 	routes.post(
@@ -83,22 +111,32 @@ export function botPayoutRoutes(config: TradebotConfig) {
 					status: 409,
 				},
 			],
-			response: z.object({ payout: botPayoutOrderSchema.nullable() }),
+			response: z.object({
+				payout: botPayoutOrderSchema.nullable(),
+				reservedAssetIds: reserved,
+			}),
 			summary: "Take the next approved withdrawal (null while switched off)",
 			tags,
 		}),
 		async (c) => {
-			const payout = await claimPayout(config);
+			// A bot from before picked items sends no body at all.
+			const body = claimBody.safeParse(await c.req.json().catch(() => ({})));
+			const payout = await claimPayout(
+				config,
+				new Date(),
+				body.data?.items === true
+			);
 			if (payout) {
 				c.get("log").set({
 					tradebot: {
 						action: "bot.payout.claim",
+						items: payout.items?.length ?? 0,
 						orderId: payout.orderId,
 						refined: payout.refined,
 					},
 				});
 			}
-			return c.json({ payout });
+			return c.json({ payout, reservedAssetIds: await reservedAssetIds() });
 		}
 	);
 

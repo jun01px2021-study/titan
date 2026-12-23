@@ -30,6 +30,8 @@ const ALERT_COLOR = 0xff_9d_00;
 export interface ExchangeAlertOrder {
 	amount: number;
 	id: string;
+	/** The picked TF2 items of a withdrawal: only how many are shown. */
+	items?: readonly unknown[];
 	metalRefined?: number | null;
 	type: ExchangeOrderType;
 }
@@ -37,12 +39,20 @@ export interface ExchangeAlertOrder {
 const refined = (n: number) =>
 	`${Number(n.toFixed(2)).toLocaleString("en-US")} Refined Metal`;
 
+/** "2 TF2 items worth 45.56 Refined Metal", or just the metal. */
+function withdrawnText({ amount, items = [] }: ExchangeAlertOrder): string {
+	const value = refined(amount / SCRAP_PER_REFINED);
+	return items.length > 0
+		? `${items.length} TF2 ${items.length === 1 ? "item" : "items"} worth ${value}`
+		: value;
+}
+
 /** "3 Refined Metal", "6,000 gems for 2 Refined Metal", … */
 export function exchangeAmountText(order: ExchangeAlertOrder): string {
 	const metal = refined(order.metalRefined ?? 0);
 	switch (order.type) {
 		case "Withdraw Gems":
-			return refined(order.amount / SCRAP_PER_REFINED);
+			return withdrawnText(order);
 		case "Buy Gems":
 			return `${order.amount.toLocaleString("en-US")} gems for ${metal}`;
 		case "Buy Credits":

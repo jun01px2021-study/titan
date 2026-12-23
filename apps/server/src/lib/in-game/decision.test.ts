@@ -141,6 +141,7 @@ const NEED_STEAM: Record<string, string[]> = {
 		"POST /api/commerce/checkout",
 		"POST /api/commerce/exchange/tf2",
 		"POST /api/commerce/exchange/withdraw",
+		"POST /api/commerce/exchange/withdraw-items",
 		"POST /api/support/startups/orders",
 		"POST /api/tradebot/orders",
 	],

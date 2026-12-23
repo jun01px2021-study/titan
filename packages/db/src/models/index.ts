@@ -21,6 +21,7 @@ export * from "./climb";
 export * from "./coinflip";
 export * from "./commerce";
 export * from "./commerce-banned-charges";
+export * from "./commerce-exchange";
 export * from "./commerce-payout";
 export * from "./commerce-renewal-stops";
 export * from "./commerce-sales";

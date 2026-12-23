@@ -15,6 +15,7 @@ export const WRITES_NEED_STEAM: readonly string[] = [
 	"POST /api/commerce/exchange/sell",
 	"POST /api/commerce/exchange/tf2",
 	"POST /api/commerce/exchange/withdraw",
+	"POST /api/commerce/exchange/withdraw-items",
 	"PUT /api/commerce/gift-setting",
 	"POST /api/commerce/gifts/giftcard",
 	"POST /api/commerce/gifts/plus",

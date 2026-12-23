@@ -8,9 +8,11 @@ import { unmetRequirementsText } from "@hype/contracts/withdrawal-limits";
 import { Badge } from "@hype/ui/components/badge";
 import { TableCell, TableRow } from "@hype/ui/components/table";
 import type { ReactNode } from "react";
+import { ItemNames } from "@/components/commerce/withdraw/item-strip";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { RelativeTime } from "@/components/site/relative-time";
+import { countLabel } from "@/lib/format";
 
 import { itemsLabel } from "../panel/view";
 import { PlayerName } from "./admin-cells";
@@ -107,7 +109,13 @@ function BotState({ row }: { row: BotPayoutRow }) {
 	);
 }
 
-/** What staff should know about the player before the bot sends the metal. */
+/** "5 Refined Metal", or "3 TF2 items" the player picked (#524). */
+const goodsLabel = (row: BotPayoutRow): string =>
+	row.items.length > 0
+		? countLabel(row.items.length, "TF2 item")
+		: itemsLabel("refined", row.refined);
+
+/** What staff should know about the player before the bot sends the goods. */
 function approveText(row: BotPayoutRow): ReactNode {
 	const owed = owedAmounts(row.owed);
 	const missing = missingText(row);
@@ -118,8 +126,8 @@ function approveText(row: BotPayoutRow): ReactNode {
 				? `Not met: ${missing}. ${onlyUnchecked(row) ? "The bot asks Steam again and waits until it answers. " : "The bot will not send it and it comes back to staff. "}`
 				: null}
 			{owed ? <>This player owes {owed}. </> : null}
-			The bot sends this metal to the player's trade link. Staff still confirm
-			the offer in the Steam app.
+			The bot sends {row.items.length > 0 ? "these items" : "this metal"} to the
+			player's trade link. Staff still confirm the offer in the Steam app.
 		</>
 	);
 }
@@ -147,7 +155,8 @@ export function PayoutRow({
 				<PlayerFlags row={row} />
 			</TableCell>
 			<TableCell className="tabular-nums">
-				{itemsLabel("refined", row.refined)}
+				{goodsLabel(row)}
+				<ItemNames items={row.items} />
 			</TableCell>
 			<TableCell>
 				<BotState row={row} />
@@ -164,7 +173,7 @@ export function PayoutRow({
 						confirmLabel="Let the bot send it"
 						description={approveText(row)}
 						onConfirm={onApprove}
-						title={`Send ${itemsLabel("refined", row.refined)} to ${row.name || row.steamId}?`}
+						title={`Send ${goodsLabel(row)} to ${row.name || row.steamId}?`}
 					>
 						Approve
 					</ConfirmButton>

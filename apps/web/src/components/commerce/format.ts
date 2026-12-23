@@ -1,4 +1,4 @@
-import { formatMoney, formatNumber } from "@/lib/format";
+import { countLabel, formatMoney, formatNumber } from "@/lib/format";
 
 import type {
 	BillingHistory,
@@ -104,6 +104,19 @@ export function describeOrder(o: ExchangeOrder): {
 } {
 	switch (o.type) {
 		case "Withdraw Gems": {
+			if (o.items?.length) {
+				const [first, ...rest] = o.items;
+				return {
+					get: {
+						label:
+							first && rest.length === 0
+								? first.name
+								: countLabel(o.items.length, "TF2 item"),
+						sign: "+",
+					},
+					give: { amount: o.gemsSpent, currency: "gems", sign: "-" },
+				};
+			}
 			const refined = o.amount / SCRAP_PER_REFINED;
 			return {
 				get: { label: `${formatRefined(refined)} Refined Metal`, sign: "+" },

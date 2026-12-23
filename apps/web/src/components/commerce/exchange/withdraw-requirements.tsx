@@ -24,13 +24,16 @@ export function useWithdrawRequirements() {
 	});
 }
 
-/** Refined the player may still withdraw today; 0 until it is known. */
-export function dailyLeft(
-	data: WithdrawalRequirementsResponse | undefined
-): number {
-	const limit = data?.requirements.find((r) => r.key === "dailyLimit");
-	return Math.max(0, Math.floor((limit?.need ?? 0) - (limit?.have ?? 0)));
+/** Refined the player may still withdraw today, to the last scrap. */
+export function dailyRoom(data: WithdrawalRequirementsResponse): number {
+	const limit = data.requirements.find((r) => r.key === "dailyLimit");
+	return Math.max(0, (limit?.need ?? 0) - (limit?.have ?? 0));
 }
+
+/** The same in whole refined; 0 until it is known. */
+export const dailyLeft = (
+	data: WithdrawalRequirementsResponse | undefined
+): number => (data ? Math.floor(dailyRoom(data)) : 0);
 
 function RequirementRow({
 	requirement,
@@ -73,9 +76,7 @@ export function WithdrawRequirements({
 			className="space-y-3 rounded-lg bg-tint p-3 text-sm"
 		>
 			<h3 className="font-semibold" id="withdraw-requirements">
-				{data?.allowed
-					? "You can withdraw metal"
-					: "What you need to withdraw metal"}
+				{data?.allowed ? "You can withdraw" : "What you need to withdraw"}
 			</h3>
 			<QueryState
 				empty={null}

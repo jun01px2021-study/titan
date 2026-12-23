@@ -1,5 +1,6 @@
 // Exchange staff tools: delivery queue (orders.php / update_order.php /
 // external/admin/_order_update.php) and stock. Grants: ./exchange-grants.
+import type { ExchangeOrderItem } from "@hype/contracts/item-withdrawals";
 import type { SeenRequirements } from "@hype/contracts/withdrawal-requirements";
 import {
 	ExchangeOrderModel,
@@ -21,6 +22,7 @@ import {
 } from "../tradebot/payout-review";
 import { CommerceError } from "./errors";
 import { type ExchangeOrderLean, getStock, serializeOrder } from "./exchange";
+import { isItemOrder, serializeOrderItems } from "./item-order";
 import {
 	type AdminOrderAction,
 	refundGemsOf,
@@ -80,6 +82,27 @@ const NOT_WITH_BOT = {
 	"payout.state": { $nin: ["approved", "sending", "sent"] },
 } as const;
 
+/** The picked TF2 items a player waits for, and what those are worth in scrap. */
+interface QueuedItems {
+	items: ExchangeOrderItem[];
+	scrap: number;
+}
+
+function itemsByPlayer(
+	orders: readonly ExchangeOrderLean[]
+): Map<string, QueuedItems> {
+	const byPlayer = new Map<string, QueuedItems>();
+	for (const order of orders.filter(isItemOrder)) {
+		const id = String(order.userId);
+		const known = byPlayer.get(id);
+		byPlayer.set(id, {
+			items: [...(known?.items ?? []), ...serializeOrderItems(order)],
+			scrap: (known?.scrap ?? 0) + order.amount,
+		});
+	}
+	return byPlayer;
+}
+
 /**
  * orders.php default view: pending/failed delivery orders grouped per user
  * (SUM(amount)), pending first then largest amount.
@@ -124,18 +147,24 @@ export async function adminQueue() {
 		type: "Withdraw Gems",
 		userId: { $in: withdrawing.map((r) => r._id.userId) },
 	};
-	const checks = await unmetByPlayer(
-		await ExchangeOrderModel.find(withdrawals).lean<ExchangeOrderLean[]>(),
-		new Date()
-	);
+	const open =
+		await ExchangeOrderModel.find(withdrawals).lean<ExchangeOrderLean[]>();
+	const checks = await unmetByPlayer(open, new Date());
+	const queued = itemsByPlayer(open);
 	return rows
 		.map((r) => {
 			const p = byUser.get(String(r._id.userId));
 			const isWithdrawalRow = r._id.type === "Withdraw Gems";
+			const picked = isWithdrawalRow
+				? queued.get(String(r._id.userId))
+				: undefined;
 			return {
-				amount: r.amount,
+				/** Metal or keys only: picked items are in `items`. */
+				amount: Math.max(0, r.amount - (picked?.scrap ?? 0)),
 				count: r.count,
 				date: r.date.toISOString(),
+				/** The picked TF2 items this player waits for. */
+				items: picked?.items ?? [],
 				status: r.status,
 				/** When Steam last answered about bans of the account (withdrawals). */
 				steamCheckedAt: isWithdrawalRow
@@ -157,8 +186,9 @@ export async function adminQueue() {
 			};
 		})
 		.sort((a, b) => {
+			// The rows come largest first, and the sort keeps that.
 			if (a.status === b.status) {
-				return b.amount - a.amount;
+				return 0;
 			}
 			return a.status === "pending" ? -1 : 1;
 		});

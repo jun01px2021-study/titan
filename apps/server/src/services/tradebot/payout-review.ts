@@ -19,6 +19,7 @@ interface ReviewLean {
  */
 const NO_OFFER_REASONS = new Set<string>([
 	...BOT_PAYOUT_RETRY_REASONS,
+	"ITEMS_GONE",
 	"PAYOUT_AMOUNT",
 	"PAYOUT_TOO_LARGE",
 	"PAYOUT_TRADE_URL",

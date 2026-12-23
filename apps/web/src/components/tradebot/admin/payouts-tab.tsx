@@ -90,7 +90,7 @@ export function PayoutsTab() {
 			) : (
 				<Alert>
 					<PauseCircleIcon />
-					<AlertTitle>The bot does not send metal yet</AlertTitle>
+					<AlertTitle>The bot does not send anything yet</AlertTitle>
 					<AlertDescription>
 						Sending is switched off and cannot start before{" "}
 						{formatDateTime(data.notBefore)}. Deliver withdrawals by hand from

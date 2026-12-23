@@ -5,10 +5,11 @@ import { describe, expect, test } from "bun:test";
 import {
 	billingAction,
 	cardPrice,
+	describeOrder,
 	goalSummary,
 	subscriptionText,
 } from "./format";
-import type { BillingHistory } from "./types";
+import type { BillingHistory, ExchangeOrder } from "./types";
 
 describe("goalSummary", () => {
 	test("shows the goal in its own currency, other currencies apart", () => {
@@ -104,5 +105,46 @@ describe("subscriptionText", () => {
 		expect(subscriptionText({ ...sub, status: "past_due" })).toContain(
 			"did not go through"
 		);
+	});
+});
+
+describe("describeOrder", () => {
+	const item = (name: string) => ({
+		assetId: name,
+		classes: [],
+		gems: 500,
+		iconUrl: "",
+		name,
+		quality: 6,
+	});
+	const withdrawal = (names: string[]): ExchangeOrder => ({
+		amount: 9,
+		date: "2026-12-23T10:00:00Z",
+		gemsSpent: 1000,
+		id: "o1",
+		invoice: null,
+		items: names.map(item),
+		priceCents: 0,
+		status: "pending",
+		txHash: "",
+		type: "Withdraw Gems",
+	});
+
+	test("names a picked TF2 item, or counts them, and the gems paid", () => {
+		expect(describeOrder(withdrawal(["Holy Mackerel"]))).toEqual({
+			get: { label: "Holy Mackerel", sign: "+" },
+			give: { amount: 1000, currency: "gems", sign: "-" },
+		});
+		expect(describeOrder(withdrawal(["Hat", "Hat"])).get).toEqual({
+			label: "2 TF2 items",
+			sign: "+",
+		});
+	});
+
+	test("a withdrawal of metal states its refined", () => {
+		expect(describeOrder(withdrawal([])).get).toEqual({
+			label: "1 Refined Metal",
+			sign: "+",
+		});
 	});
 });

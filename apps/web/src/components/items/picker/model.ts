@@ -88,6 +88,55 @@ export const EMPTY_QUERY: PickerQuery = {
 	type: "",
 };
 
+/** The parts of a query a page keeps for the player's next visit. */
+export type KeptQuery = Pick<
+	PickerQuery,
+	"cls" | "quality" | "sort" | "tradableOnly" | "type"
+>;
+
+export const keptQuery = ({
+	cls,
+	quality,
+	sort,
+	tradableOnly,
+	type,
+}: PickerQuery): KeptQuery => ({ cls, quality, sort, tradableOnly, type });
+
+const isSort = (value: unknown): value is PickerSort =>
+	typeof value === "string" && Object.hasOwn(SORT_LABELS, value);
+
+/** What the browser kept, field by field; null when it kept nothing usable. */
+export function parseKeptQuery(
+	stored: string | null
+): Partial<KeptQuery> | null {
+	if (!stored) {
+		return null;
+	}
+	try {
+		const value: unknown = JSON.parse(stored);
+		if (typeof value !== "object" || value === null) {
+			return null;
+		}
+		const kept: Partial<Record<keyof KeptQuery, unknown>> = value;
+		const query: Partial<KeptQuery> = {};
+		for (const field of ["cls", "quality", "type"] as const) {
+			const text = kept[field];
+			if (typeof text === "string") {
+				query[field] = text;
+			}
+		}
+		if (isSort(kept.sort)) {
+			query.sort = kept.sort;
+		}
+		if (typeof kept.tradableOnly === "boolean") {
+			query.tradableOnly = kept.tradableOnly;
+		}
+		return query;
+	} catch {
+		return null;
+	}
+}
+
 const SPACES = /\s+/;
 
 /**

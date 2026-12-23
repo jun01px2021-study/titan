@@ -3,6 +3,11 @@ import { describe, expect, test } from "bun:test";
 import { numberHolds } from "../core/list-search-number";
 import { orderWordsFilter } from "./order-search";
 
+/** Any word may also be part of an item's name. */
+const itemNamed = (word: string) => ({
+	"items.name": { $options: "i", $regex: word },
+});
+
 describe("orderWordsFilter", () => {
 	test("no words, no filter", () => {
 		expect(orderWordsFilter([])).toEqual({});
@@ -13,6 +18,7 @@ describe("orderWordsFilter", () => {
 			$and: [
 				{
 					$or: [
+						itemNamed("refined"),
 						{
 							type: { $in: ["Buy Gems", "Buy Refined", "Withdraw Gems"] },
 						},
@@ -21,7 +27,11 @@ describe("orderWordsFilter", () => {
 			],
 		});
 		expect(orderWordsFilter(["pay"])).toEqual({
-			$and: [{ $or: [{ status: { $in: ["awaiting_payment"] } }] }],
+			$and: [
+				{
+					$or: [itemNamed("pay"), { status: { $in: ["awaiting_payment"] } }],
+				},
+			],
 		});
 	});
 
@@ -30,6 +40,7 @@ describe("orderWordsFilter", () => {
 			$and: [
 				{
 					$or: [
+						itemNamed("ed"),
 						{
 							type: {
 								$in: [
@@ -54,21 +65,22 @@ describe("orderWordsFilter", () => {
 
 	test("a number word matches the order number", () => {
 		expect(orderWordsFilter(["#1042"])).toEqual({
-			$and: [{ $or: [numberHolds("legacyId", "1042")] }],
+			$and: [{ $or: [itemNamed("#1042"), numberHolds("legacyId", "1042")] }],
 		});
 	});
 
-	test("a word nothing holds matches no order", () => {
+	test("a word no type or status holds only finds item names", () => {
 		expect(orderWordsFilter(["gems", ".*"])).toEqual({
 			$and: [
 				{
 					$or: [
+						itemNamed("gems"),
 						{
 							type: { $in: ["Buy Gems", "Sell Gems", "Withdraw Gems"] },
 						},
 					],
 				},
-				{ _id: { $exists: false } },
+				{ $or: [itemNamed("\\.\\*")] },
 			],
 		});
 	});

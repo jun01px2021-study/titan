@@ -14,6 +14,8 @@ import { CancelWithdrawalButton } from "./cancel-withdrawal";
 import { describeOrder, type OrderLine } from "./format";
 import { OrderStatusBadge } from "./item-visuals";
 import type { ExchangeOrder } from "./types";
+import { ItemStrip } from "./withdraw/item-strip";
+import { TradeOfferLink } from "./withdraw/order-status";
 
 const monthKey = (iso: string) =>
 	new Date(iso).toLocaleDateString("en-US", { month: "long", year: "numeric" });
@@ -107,6 +109,15 @@ function OrderRow({
 				{order.note ? (
 					<p className="text-muted-foreground text-xs">{order.note}</p>
 				) : null}
+				{order.delivery?.reason ? (
+					<p className="text-muted-foreground text-xs">
+						{order.delivery.reason}
+					</p>
+				) : null}
+				{order.items?.length ? (
+					<ItemStrip className="mt-1.5" items={order.items} />
+				) : null}
+				<TradeOfferLink className="mt-1.5" order={order} size="xs" />
 			</div>
 			<div className="text-right">
 				<p className="font-medium text-sm tabular-nums">

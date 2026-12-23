@@ -1,10 +1,11 @@
 // Search inside a player's exchange orders (Orders page). A row shows its
 // type ("Withdraw Gems"), what was got and given ("Refined Metal", "gems"),
-// its status ("Awaiting payment") and its number ("#1042"). Types and statuses
+// its status ("Awaiting payment"), its number ("#1042") and the TF2 items in it. Types and statuses
 // are small fixed sets, so each word is matched against their text here and
 // becomes an `$in` on the stored value; a word of digits also matches the
-// order number. Every word has to match something on the row.
+// order number, and any word the name of an item. Every word has to match something on the row.
 import type { ExchangeOrderStatus, ExchangeOrderType } from "@hype/db";
+import { escapeRegex } from "@hype/db/lib/text";
 
 import { hasAllWords } from "../core/list-search";
 import { numberHolds, numberWord } from "../core/list-search-number";
@@ -48,13 +49,14 @@ export function orderWordsFilter(
 			const types = keysWhere(TYPE_TEXT, word);
 			const statuses = keysWhere(STATUS_TEXT, word);
 			const digits = numberWord(word);
-			const or = [
-				...(types.length > 0 ? [{ type: { $in: types } }] : []),
-				...(statuses.length > 0 ? [{ status: { $in: statuses } }] : []),
-				...(digits ? [numberHolds("legacyId", digits)] : []),
-			];
-			// Mongo refuses an empty $or: a word nothing can hold matches no row.
-			return or.length > 0 ? { $or: or } : { _id: { $exists: false } };
+			return {
+				$or: [
+					{ "items.name": { $options: "i", $regex: escapeRegex(word) } },
+					...(types.length > 0 ? [{ type: { $in: types } }] : []),
+					...(statuses.length > 0 ? [{ status: { $in: statuses } }] : []),
+					...(digits ? [numberHolds("legacyId", digits)] : []),
+				],
+			};
 		}),
 	};
 }

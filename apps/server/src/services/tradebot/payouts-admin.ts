@@ -6,14 +6,15 @@ import { isoOrNull } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
-import { SCRAP_PER_REFINED } from "../commerce/constants";
 import { orderDate } from "../commerce/exchange";
+import { isItemOrder, serializeOrderItems } from "../commerce/item-order";
 import { PAYOUTS_NOT_BEFORE, type TradebotConfig } from "./config";
 import { TradebotError } from "./errors";
 import {
 	assertOpen,
 	conflict,
 	findOrder,
+	orderValue,
 	PAYOUT_SENDING_MAX_MS,
 	type PayoutOrderLean,
 	payoutTarget,
@@ -58,7 +59,12 @@ export async function approvePayout(
 		if (order.payout?.state === "approved") {
 			return { approved: true };
 		}
-		const { refined, steamId } = await payoutTarget(order, config, session);
+		const { items, refined, steamId } = await payoutTarget(
+			order,
+			config,
+			session
+		);
+		const content = items ? `${items.length} items` : `${refined} refined`;
 		const { modifiedCount } = await ExchangeOrderModel.updateOne(
 			{ _id: order._id, ...WITHDRAWAL, ...APPROVABLE },
 			{
@@ -84,7 +90,7 @@ export async function approvePayout(
 		}
 		await logStaffAction(
 			actor,
-			`approved withdrawal ${orderId} for the trade bot (${refined} refined to ${steamId})`,
+			`approved withdrawal ${orderId} for the trade bot (${content} to ${steamId})`,
 			{ session }
 		);
 		return { approved: true };
@@ -166,10 +172,13 @@ export async function adminListPayouts(
 				r.status === "pending" && isApprovable(r.payout) && !isOwn(r, viewerId),
 			date: orderDate(r).toISOString(),
 			id: String(r._id),
+			items: serializeOrderItems(r),
 			...missingOf(r._id),
 			offerIds: payoutOfferIds(r.payout),
 			reason: r.payout?.reason ?? null,
-			refined: Math.floor(r.amount / SCRAP_PER_REFINED),
+			refined: isItemOrder(r)
+				? Math.round(orderValue(r) * 100) / 100
+				: Math.floor(orderValue(r)),
 			state: r.payout?.state ?? null,
 			steamCheck: r.payout?.state === "review" && needsSteamCheck(r.payout),
 			steamId: r.steamId ?? "",

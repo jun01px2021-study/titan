@@ -23,11 +23,12 @@ import { BANK_PAGES, type BankTab } from "@/config/bank-pages";
 import { usePageTab } from "@/hooks/use-page-tab";
 import { api } from "@/lib/api-client";
 
-import { SellCard, Tf2Card, WithdrawCard } from "./exchange/convert-cards";
+import { SellCard, Tf2Card } from "./exchange/convert-cards";
 import { ExchangeDashboard } from "./exchange/dashboard";
 import { ExpPackGrid } from "./exp-pack-grid";
 import { useCommerceMeta } from "./hooks";
 import type { ExchangeOverview } from "./types";
+import { WithdrawTab } from "./withdraw/withdraw-tab";
 
 /**
  * The Bank (/bank, was the Gems exchange): the dashboard (wallets, profit, send and gifts,
@@ -104,7 +105,7 @@ export function ExchangeView() {
 						<TabsTrigger value="trade">Pay by trade</TabsTrigger>
 					) : null}
 					<TabsTrigger value="convert">Convert gems</TabsTrigger>
-					<TabsTrigger value="withdraw">Withdraw metal</TabsTrigger>
+					<TabsTrigger value="withdraw">Withdraw</TabsTrigger>
 					{minor ? null : (
 						<TabsTrigger value="keys">Buy keys &amp; refined</TabsTrigger>
 					)}
@@ -122,7 +123,7 @@ export function ExchangeView() {
 					<SellCard gems={gems} meta={meta} />
 				</TabsContent>
 				<TabsContent className="pt-4" value="withdraw">
-					<WithdrawCard data={data} meta={meta} />
+					<WithdrawTab data={data} meta={meta} />
 				</TabsContent>
 				{minor ? null : (
 					<TabsContent className="pt-4" value="keys">

@@ -12,7 +12,7 @@ import {
 
 import type { PickerItem } from "@/components/items/picker/item-picker";
 
-const KIND_NAMES: Readonly<Record<CatalogKind, string>> = {
+export const KIND_NAMES: Readonly<Record<CatalogKind, string>> = {
 	cosmetic: "Cosmetic",
 	crate: "Crate",
 	key: "Key",
@@ -24,7 +24,7 @@ const KIND_NAMES: Readonly<Record<CatalogKind, string>> = {
 };
 
 /** "scout" to "Scout": every TF2 class name is its id, capitalised. */
-const classNames = (classes: readonly string[]): string[] =>
+export const classNames = (classes: readonly string[]): string[] =>
 	classes.map((id) => id.charAt(0).toUpperCase() + id.slice(1));
 
 export interface BackpackPickerItem extends PickerItem {

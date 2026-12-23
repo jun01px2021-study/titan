@@ -33,9 +33,9 @@ export const BANK_PAGES = {
 		title: "Pay by trade",
 	},
 	withdraw: {
-		description: "Withdraw your gems as Refined Metal.",
+		description: "Withdraw your gems as TF2 items or Refined Metal.",
 		path: "/bank/withdraw",
-		title: "Withdraw metal",
+		title: "Withdraw",
 	},
 } as const;
 

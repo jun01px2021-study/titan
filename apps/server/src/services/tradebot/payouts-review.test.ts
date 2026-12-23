@@ -26,8 +26,6 @@ import {
 import { PAYOUT_SENDING_MAX_MS } from "./payout-order";
 import {
 	claimPayout,
-	listLeftoverOffers,
-	listOpenPayouts,
 	payoutReady,
 	recordPayoutSent,
 	releasePayout,
@@ -38,6 +36,7 @@ import {
 	approvePayout,
 	takeBackPayout,
 } from "./payouts-admin";
+import { listLeftoverOffers, listOpenPayouts } from "./payouts-open";
 
 setupTestDb("payouts-review");
 beforeAll(openWithdrawals);

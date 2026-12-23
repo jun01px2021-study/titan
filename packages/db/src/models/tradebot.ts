@@ -316,6 +316,33 @@ export const TradeBotHeartbeatModel = defineModel(
 export type TradeBotHeartbeat = InferSchemaType<typeof tradeBotHeartbeatSchema>;
 
 /* -------------------------------------------------------------------------- */
+/* TradeBotStock — what the bot can offer, as it last read it (_id "bot").      */
+/* -------------------------------------------------------------------------- */
+const tradeBotStockSchema = new Schema(
+	{
+		_id: { type: String },
+		at: { required: true, type: Date },
+		/** Every tradable item of the bot, under Steam's own name (market_hash_name). */
+		items: [
+			new Schema(
+				{
+					assetId: { required: true, type: String },
+					name: { required: true, type: String },
+				},
+				{ _id: false }
+			),
+		],
+	},
+	{ collection: "tradebot_stock", versionKey: false }
+);
+
+export const TradeBotStockModel = defineModel(
+	"TradeBotStock",
+	tradeBotStockSchema
+);
+export type TradeBotStock = InferSchemaType<typeof tradeBotStockSchema>;
+
+/* -------------------------------------------------------------------------- */
 /* TradeBotNonce — signed bot request nonces, expire after the skew window.    */
 /* -------------------------------------------------------------------------- */
 const tradeBotNonceSchema = new Schema(

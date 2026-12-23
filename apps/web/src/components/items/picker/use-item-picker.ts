@@ -2,12 +2,16 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
+import { useStoredValue } from "@/hooks/use-stored-value";
+
 import {
 	EMPTY_QUERY,
 	hasTradableChoice,
+	keptQuery,
 	type PickerItem,
 	type PickerQuery,
 	type PickerSort,
+	parseKeptQuery,
 	pickerFacets,
 	pickerResults,
 	pickerSorts,
@@ -25,6 +29,11 @@ export interface ItemPickerOptions {
 	 * name itself. Filters and sort still run over the items handed back.
 	 */
 	onSearch?: (search: string) => void;
+	/**
+	 * Keep the sort and filters in the browser under this name, one per page,
+	 * so they are there on the next visit.
+	 */
+	remember?: string;
 }
 
 /** Wait after the last key before a server search. */
@@ -39,11 +48,22 @@ export function useItemPicker<T extends PickerItem>(
 	picked: readonly string[],
 	options: ItemPickerOptions = {}
 ) {
-	const { defaultSort, onSearch } = options;
-	const [query, setQuery] = useState<PickerQuery>(() => ({
+	const { defaultSort, onSearch, remember } = options;
+	const [typed, setTyped] = useState<PickerQuery>(() => ({
 		...EMPTY_QUERY,
 		sort: defaultSort ?? EMPTY_QUERY.sort,
 	}));
+	const [stored, setStored] = useStoredValue(`titan.picker.${remember ?? ""}`);
+	const query = useMemo<PickerQuery>(
+		() => (remember ? { ...typed, ...parseKeptQuery(stored) } : typed),
+		[remember, stored, typed]
+	);
+	const setQuery = (next: PickerQuery) => {
+		setTyped(next);
+		if (remember) {
+			setStored(JSON.stringify(keptQuery(next)));
+		}
+	};
 	const given = defaultSort === "given";
 	const sorts = useMemo(() => pickerSorts(items, given), [items, given]);
 	const sort = sorts.includes(query.sort) ? query.sort : (sorts[0] ?? "name");
@@ -88,9 +108,9 @@ export function useItemPicker<T extends PickerItem>(
 		pickedSet,
 		query: { ...query, sort },
 		/** Clear the search and filters (the sort stays). */
-		reset: () => setQuery((q) => ({ ...EMPTY_QUERY, sort: q.sort })),
+		reset: () => setQuery({ ...EMPTY_QUERY, sort: query.sort }),
 		results,
-		set: (patch: Partial<PickerQuery>) => setQuery((q) => ({ ...q, ...patch })),
+		set: (patch: Partial<PickerQuery>) => setQuery({ ...query, ...patch }),
 		sorts,
 		total: items.length,
 		tradableChoice,

@@ -46,8 +46,25 @@ import {
 } from "./order-filter-bar";
 import { filterOrders } from "./order-filters";
 import type { ExchangeOrder, QueueRow } from "./types";
+import { ItemNames } from "./withdraw/item-strip";
 
 export type { QueueRow } from "./types";
+
+/** The metal or keys of a row, and the TF2 items the player picked (#524). */
+function OrderedGoods({
+	amount,
+	count = 1,
+	items = [],
+	type,
+}: Pick<QueueRow, "amount" | "items" | "type"> & { count?: number }) {
+	return (
+		<>
+			{amount > 0 || items.length === 0 ? amountLabel(type, amount) : null}
+			<ItemNames items={items} />
+			{count > 1 ? <div>{count} orders</div> : null}
+		</>
+	);
+}
 
 /** A withdrawal's requirements by the last answers. The list never asks Steam. */
 function RequirementNotes({ row }: { row: QueueRow }) {
@@ -69,7 +86,7 @@ function RequirementNotes({ row }: { row: QueueRow }) {
 				) : (
 					"Steam bans not checked."
 				)}{" "}
-				Open "Mark delivered" before you send the metal: it checks again.
+				Open "Mark delivered" before you send anything: it checks again.
 			</div>
 		</div>
 	);
@@ -192,8 +209,12 @@ export function AdminOrdersQueue() {
 											</TableCell>
 											<TableCell>{r.type}</TableCell>
 											<TableCell className="font-mono text-xs">
-												{amountLabel(r.type, r.amount)}
-												{r.count > 1 ? ` · ${r.count} orders` : ""}
+												<OrderedGoods
+													amount={r.amount}
+													count={r.count}
+													items={r.items}
+													type={r.type}
+												/>
 											</TableCell>
 											<TableCell>
 												<OrderStatusBadge status={r.status} />
@@ -315,7 +336,11 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 											<TableCell>{formatViewerDateTime(o.date)}</TableCell>
 											<TableCell>{o.type}</TableCell>
 											<TableCell className="font-mono text-xs">
-												{amountLabel(o.type, o.amount)}
+												<OrderedGoods
+													amount={o.items?.length ? 0 : o.amount}
+													items={o.items}
+													type={o.type}
+												/>
 											</TableCell>
 											<TableCell>
 												<OrderStatusBadge status={o.status} />

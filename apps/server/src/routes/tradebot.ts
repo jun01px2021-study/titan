@@ -17,6 +17,7 @@
 //          GET  /bot/orders/unfulfilled
 //          POST /bot/heartbeat          { instanceId, healthy, paused, inventoryKeys } (single-instance lease)
 //          POST /bot/heartbeat/release  { instanceId }
+//          POST /bot/stock              { items: [{ assetId, name }] } everything the bot can offer now
 //          /bot/donations/*, /bot/payouts/*, /admin/payouts/* (./tradebot-donations.ts, ./tradebot-payouts.ts)
 //          GET  /bot/payments/verify    payments and donations due for a trade-status re-check
 //          POST /bot/payments/verify    { tradeOfferId, tradeStatus, offerState? } (rollback or reversed offer → reversal)
@@ -90,6 +91,7 @@ import {
 import { adminOrdersQuery, adminPaymentsQuery } from "./tradebot-admin-queries";
 import { adminDonationRoutes, botDonationRoutes } from "./tradebot-donations";
 import { adminPayoutRoutes, botPayoutRoutes } from "./tradebot-payouts";
+import { botStockRoutes } from "./tradebot-stock";
 import {
 	adminTradeRoutes,
 	botTradeRoutes,
@@ -194,6 +196,8 @@ bot.use(
 	"*",
 	documentAuth({ role: "tradebot", schemes: ["bearer"] }),
 	botAuth({
+		maxBodyBytes: (path) =>
+			path.endsWith("/bot/stock") ? 1024 * 1024 : 64 * 1024,
 		nonces: mongoNonceStore,
 		onReject: (c, code) => {
 			c.get("log")?.set({
@@ -394,6 +398,7 @@ bot.post(
 
 bot.route("/donations", botDonationRoutes);
 bot.route("/payouts", botPayoutRoutes(config));
+bot.route("/stock", botStockRoutes);
 bot.route("/trades", botTradeRoutes);
 tradebotRoutes.route("/bot", bot);
 

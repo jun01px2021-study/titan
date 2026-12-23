@@ -5,7 +5,9 @@ import { describe, expect, test } from "bun:test";
 import {
 	EMPTY_QUERY,
 	hasTradableChoice,
+	keptQuery,
 	type PickerItem,
+	parseKeptQuery,
 	pickerFacets,
 	pickerResults,
 	pickerSorts,
@@ -183,5 +185,34 @@ describe("item picker", () => {
 		expect(
 			pickerResults(many, { ...EMPTY_QUERY, type: "Trail" }, new Set())
 		).toHaveLength(750);
+	});
+});
+
+describe("the filters and sort a page keeps", () => {
+	test("come back as they were, without the search and the picks", () => {
+		const query = {
+			...EMPTY_QUERY,
+			cls: "Scout",
+			pickedOnly: true,
+			search: "hat",
+			sort: "value-asc" as const,
+			type: "Cosmetic",
+		};
+		expect(parseKeptQuery(JSON.stringify(keptQuery(query)))).toEqual({
+			cls: "Scout",
+			quality: "",
+			sort: "value-asc",
+			tradableOnly: false,
+			type: "Cosmetic",
+		});
+	});
+
+	test("anything else in the browser's storage is left out", () => {
+		expect(parseKeptQuery(null)).toBeNull();
+		expect(parseKeptQuery("not json")).toBeNull();
+		expect(parseKeptQuery("3")).toBeNull();
+		expect(parseKeptQuery('{"sort":"cheapest","type":4,"cls":"Spy"}')).toEqual({
+			cls: "Spy",
+		});
 	});
 });
