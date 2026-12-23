@@ -2,23 +2,25 @@
 // titan-hud.sp before item-cards.sp and target.sp, and by
 // tests/test-titan-hud.sp. Needs <titan/common/utf8> first.
 //
-// The block stands right of the crosshair and just below it, as wide as fits
-// between a character in third person and the side panel at 16:9, 16:10 and 4:3.
-// Line by line:
-//   the Hud Title   drawn by item-cards.sp in its own colour, at the same place:
-//                   the block leaves its first line empty for it
-//   Level ...
-//   the worn title  left out while it floats over the head for this viewer
-//   the status      one or two lines
-//   Badge: ...      one or two lines
-//   AFK for ...
-// Never an empty line between them, and never more than TARGET_LINES, so the
-// block ends above the ammo and the meters.
+// The block is centred under the crosshair (every line on its own). A Hud Title
+// (item-cards.sp) stands above it with about one empty line between, and moves
+// the block a little down, so the title is clear of the crosshair. Line by line:
+//   Level ... and the worn title, which is left out while it floats over the
+//   head for this viewer; on a line of its own when both are too long for one
+//   the status      two lines when there is room
+//   Badge: ...      without the word "Badge" when it would not fit with it
+//   AFK for ...     takes the badge's line when all are used
+// Never an empty line between them, and never more than TARGET_LINES: a fourth
+// would touch the cloak and feign meter of HUDs that draw it near the middle.
+// The last line stands between the health and ammo numbers of such HUDs, so it
+// is shorter.
 
-#define TARGET_HUD_X 0.57
-#define TARGET_HUD_Y 0.55
-#define TARGET_WIDTH 24       // characters per line
-#define TARGET_LINES 6
+#define TITLE_HUD_Y 0.525     // the Hud Title
+#define TARGET_HUD_Y 0.57     // the block without a Hud Title
+#define TARGET_HUD_Y_LOW 0.595 // the block under a Hud Title
+#define TARGET_WIDTH 36       // characters per line
+#define TARGET_WIDTH_LAST 30  // characters on the last line
+#define TARGET_LINES 3
 #define TARGET_GREY 215       // the lines under the title are a little quieter than white
 #define TARGET_TEXT_LEN 320
 
@@ -39,6 +41,12 @@ static int Target_CountLines(const char[] text)
 	return lines;
 }
 
+/** The characters that fit on the next line when `left` lines are free. */
+static int Target_Width(int left)
+{
+	return left <= 1 ? TARGET_WIDTH_LAST : TARGET_WIDTH;
+}
+
 /** Adds `text`, wrapped to at most `most` lines, on a new line of `out`; takes its lines off `left`. */
 static void Target_Add(char[] out, int maxlen, const char[] text, int most, int &left)
 {
@@ -47,7 +55,12 @@ static void Target_Add(char[] out, int maxlen, const char[] text, int most, int 
 	{
 		return;
 	}
-	Titan_Wrap(text, wrapped, sizeof(wrapped), TARGET_WIDTH, most);
+	int width = Target_Width(left);
+	if (most > 1 && strlen(text) > width)
+	{
+		width = TARGET_WIDTH_LAST; // its second line can be the last one
+	}
+	Titan_Wrap(text, wrapped, sizeof(wrapped), width, most);
 	Titan_Utf8Clean(wrapped);
 	int lines = Target_CountLines(wrapped);
 	if (lines == 0)
@@ -67,27 +80,38 @@ static int Target_Least(int a, int b)
 	return a < b ? a : b;
 }
 
-/** The aim text of a player; an empty text has no line. `titled`: their Hud Title takes the first line. */
-void Target_Lines(bool titled, const char[] level, const char[] ranks, const char[] status, const char[] badge,
-	const char[] afk, char[] out, int maxlen)
+/** The aim text of a player; an empty text has no line. */
+void Target_Lines(const char[] level, const char[] ranks, const char[] status, const char[] badge, const char[] afk,
+	char[] out, int maxlen)
 {
 	int left = TARGET_LINES;
 	out[0] = '\0';
-	if (titled)
-	{
-		strcopy(out, maxlen, " ");
-		left--;
-	}
 	char line[128];
 	FormatEx(line, sizeof(line), "Level %s", level);
+	bool joined = ranks[0] != '\0' && strlen(line) + 1 + strlen(ranks) <= TARGET_WIDTH;
+	if (joined)
+	{
+		Format(line, sizeof(line), "%s %s", line, ranks);
+	}
 	Target_Add(out, maxlen, line, 1, left);
-	Target_Add(out, maxlen, ranks, 1, left);
+	if (!joined)
+	{
+		Target_Add(out, maxlen, ranks, 1, left);
+	}
 	int keep = afk[0] != '\0' ? 1 : 0; // the AFK line is last and always fits
-	int badgeKeep = badge[0] != '\0' ? 1 : 0;
-	Target_Add(out, maxlen, status, Target_Least(2, left - keep - badgeKeep), left);
-	if (badge[0] != '\0')
+	int most = Target_Least(2, left - keep);
+	if (badge[0] != '\0' && most > 1)
+	{
+		most--;
+	}
+	Target_Add(out, maxlen, status, most, left);
+	if (badge[0] != '\0' && left > keep)
 	{
 		FormatEx(line, sizeof(line), "Badge: %s", badge);
+		if (strlen(line) > Target_Width(left))
+		{
+			strcopy(line, sizeof(line), badge);
+		}
 		Target_Add(out, maxlen, line, Target_Least(2, left - keep), left);
 	}
 	Target_Add(out, maxlen, afk, 1, left);

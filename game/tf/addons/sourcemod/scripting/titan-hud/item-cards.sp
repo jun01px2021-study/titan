@@ -1,10 +1,9 @@
 // titan-hud: Hud Title and Death Card items (owner seq 2119,
 // include/titan/item-effects.inc).
-// - Hud Title: the first line of the aim text (target.sp) of a teammate who
-//   aims at (or spectates) its owner, on its own HUD channel so the title
-//   keeps its colour. Both start at the same height and the aim text leaves
-//   its first line empty for it, so the spacing is the same on every screen
-//   (#1615).
+// - Hud Title: drawn in its colour above the aim text (target.sp) of a teammate
+//   who aims at (or spectates) its owner, on its own HUD channel so the title
+//   keeps its colour. It is centred like the aim text, which stands about one
+//   empty line below it (places in target-pure.sp, #1615).
 // - Death Card: when its owner is killed by another human player, the killer
 //   sees the quote as a small card for TITAN_FX_DEATH_CARD_SECONDS; a killer
 //   with the target HUD off gets it as one chat line instead. Never for bots
@@ -81,7 +80,7 @@ void Cards_DrawTitle(int client, int target)
 	}
 	g_bTitleUp[client] = true;
 	int color = g_iTitleColor[target];
-	SetHudTextParams(TARGET_HUD_X, TARGET_HUD_Y, 3.1, (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, 255);
+	SetHudTextParams(-1.0, TITLE_HUD_Y, 3.1, (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, 255);
 	ShowSyncHudText(client, g_hTitleHud[client], "%s", g_sTitle[target]);
 }
 

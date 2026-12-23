@@ -1,5 +1,5 @@
-// titan-hud: the target HUD right of the crosshair, clear of the character and
-// of the meters below it (#1615; the lines are in target-pure.sp) (legacy titan/hud.sp
+// titan-hud: the target HUD, centred under the crosshair and above the meters
+// (#1615; places and lines are in target-pure.sp) (legacy titan/hud.sp
 // Client_PostThink, second half). Shows level and season level, ranks, the
 // admin XP rank of staff (with the level when the viewer is staff, admin flag
 // `b` / override `sm_adminlevel`, #1164), status, badge and AFK time of the
@@ -68,7 +68,7 @@ public Action Timer_TargetHud(Handle timer)
 	return Plugin_Continue;
 }
 
-/** The aim text (#1615): one block beside the crosshair, its lines built by Target_Lines. */
+/** The aim text (#1615): one centred block, lower when a Hud Title stands above it. */
 void Target_Draw(int client, int target)
 {
 	bool titled = Cards_HasTitle(client, target);
@@ -79,14 +79,15 @@ void Target_Draw(int client, int target)
 		strcopy(ranks, sizeof(ranks), g_Cache[target].ranks);
 	}
 	Hud_FormatAfk(target, afk, sizeof(afk));
-	Target_Lines(titled, level, ranks, g_Cache[target].status, g_Cache[target].badge, afk, lines, sizeof(lines));
+	Target_Lines(level, ranks, g_Cache[target].status, g_Cache[target].badge, afk, lines, sizeof(lines));
+	float y = titled ? TARGET_HUD_Y_LOW : TARGET_HUD_Y;
 	if (g_Cache[target].plus && g_Cache[target].hudColor)
 	{
-		SetHudTextParams(TARGET_HUD_X, TARGET_HUD_Y, 3.1, g_Cache[target].hudR, g_Cache[target].hudG, g_Cache[target].hudB, g_Cache[target].hudA);
+		SetHudTextParams(-1.0, y, 3.1, g_Cache[target].hudR, g_Cache[target].hudG, g_Cache[target].hudB, g_Cache[target].hudA);
 	}
 	else
 	{
-		SetHudTextParams(TARGET_HUD_X, TARGET_HUD_Y, 3.1, TARGET_GREY, TARGET_GREY, TARGET_GREY, 255);
+		SetHudTextParams(-1.0, y, 3.1, TARGET_GREY, TARGET_GREY, TARGET_GREY, 255);
 	}
 	ShowSyncHudText(client, g_hTargetHud[client], "%s", lines);
 	Cards_DrawTitle(client, target);
@@ -95,6 +96,6 @@ void Target_Draw(int client, int target)
 /** New map: one log line with the place and size limits of the aim text. */
 void Target_OnMapStart()
 {
-	LogMessage("Aim text: beside the crosshair at %.2f, %.2f of the screen, at most %d lines of %d characters",
-		TARGET_HUD_X, TARGET_HUD_Y, TARGET_LINES, TARGET_WIDTH);
+	LogMessage("Aim text: centred at height %.3f, or %.3f under a Hud Title at %.3f, at most %d lines of %d characters (%d on the last)",
+		TARGET_HUD_Y, TARGET_HUD_Y_LOW, TITLE_HUD_Y, TARGET_LINES, TARGET_WIDTH, TARGET_WIDTH_LAST);
 }
