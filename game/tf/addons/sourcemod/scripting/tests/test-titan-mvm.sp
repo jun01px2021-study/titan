@@ -33,6 +33,7 @@ public void OnPluginStart()
 	Tests_Run("Scale_SpawnCountOf", Test_SpawnCountOf);
 	Tests_Run("Scale_Extra and Scale_TierDamage (#1464)", Test_Extra);
 	Tests_Run("Scale_TankHealth and Scale_KeepShare (#1464)", Test_TankHealth);
+	Tests_Run("Scale_TankLimit and Scale_TankRate (#1698)", Test_TankLimit);
 	Tests_Run("Titan_TierOfWord and Titan_TierName (#1464)", Test_TierOfWord);
 	Tests_Run("Titan_MissionTier (#1464)", Test_MissionTier);
 	Tests_Run("Titan_TierFactor without titan-mvm (#1464)", Test_TierFactor);
@@ -209,6 +210,20 @@ void Test_TankHealth()
 	AssertEq("down too", Scale_KeepShare(300000, 400000, 200000), 150000);
 	AssertEq("never dead by it", Scale_KeepShare(1, 400000, 1000), 1);
 	AssertEq("no old maximum: full", Scale_KeepShare(5, 0, 1000), 1000);
+}
+
+void Test_TankLimit()
+{
+	AssertEq("8 defenders, nothing known", Scale_TankLimit(8, 0.0, 278.0, 0.0), 15000000);
+	AssertEq("one defender", Scale_TankLimit(1, 0.0, 278.0, 0.0), 1875000);
+	AssertEq("nobody counts as one", Scale_TankLimit(0, 0.0, 0.0, 0.0), 1875000);
+	AssertEq("a strong team: still 15,000,000", Scale_TankLimit(8, 1000000.0, 278.0, 0.0), 15000000);
+	AssertEq("a weaker team: what it can do", Scale_TankLimit(8, 10000.0, 100.0, 0.0), 600000);
+	AssertEq("less the other tanks", Scale_TankLimit(8, 10000.0, 100.0, 200000.0), 400000);
+	AssertEq("never under a fifth", Scale_TankLimit(8, 10000.0, 100.0, 900000.0), 120000);
+	AssertEq("way not known: the fixed limit", Scale_TankLimit(8, 10000.0, 0.0, 0.0), 15000000);
+	AssertEq("13,000,000 in 130 s", RoundToNearest(Scale_TankRate(13000000.0, 130)), 100000);
+	AssertEq("a short fight counts as 10 s", RoundToNearest(Scale_TankRate(1000000.0, 2)), 100000);
 }
 
 void Test_TierOfWord()

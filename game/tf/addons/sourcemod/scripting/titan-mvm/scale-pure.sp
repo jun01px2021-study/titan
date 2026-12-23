@@ -9,6 +9,10 @@
 #define SCALE_MIN 0.25
 /** Most health a scaled tank gets. */
 #define SCALE_TANK_MAX 100000000.0
+/** Most health of a Machine Attacks tank per defender (#1698): 15,000,000 for 8. */
+#define SCALE_TANK_EACH 1875000.0
+/** Share of a tank's way in which the team shoots it (#1698). */
+#define SCALE_TANK_SHARE 0.6
 
 // Flags of a wave bar entry (tf_objective_resource m_nMannVsMachineWaveClassFlags).
 #define MVM_CLASS_FLAG_NORMAL (1 << 0)
@@ -50,6 +54,36 @@ int Scale_TankHealth(float base, float multiplier, float tank)
 		return 1;
 	}
 	return health > SCALE_TANK_MAX ? RoundToNearest(SCALE_TANK_MAX) : RoundToNearest(health);
+}
+
+/** Damage per second on tanks from `damage` in `seconds`; a shorter fight counts as 10 seconds. */
+float Scale_TankRate(float damage, int seconds)
+{
+	return damage / float(seconds < 10 ? 10 : seconds);
+}
+
+/**
+ * Most health of a Machine Attacks tank (#1698): SCALE_TANK_EACH per defender, and no more than a
+ * team that does `rate` damage per second takes off in SCALE_TANK_SHARE of the `seconds` on its way
+ * next to `others` health of other tanks (always a fifth of it). A `rate` or `seconds` of 0 is not known.
+ */
+int Scale_TankLimit(int defenders, float rate, float seconds, float others)
+{
+	float limit = SCALE_TANK_EACH * float(defenders < 1 ? 1 : defenders);
+	if (rate > 0.0 && seconds > 0.0)
+	{
+		float team = rate * seconds * SCALE_TANK_SHARE;
+		float left = team - others;
+		if (left < team / 5.0)
+		{
+			left = team / 5.0;
+		}
+		if (left < limit)
+		{
+			limit = left;
+		}
+	}
+	return limit < 1.0 ? 1 : RoundToNearest(limit);
 }
 
 /** `health` of `oldMax` as the same share of `newMax`, at least 1. */

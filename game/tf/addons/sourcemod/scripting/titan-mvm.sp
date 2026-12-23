@@ -112,6 +112,7 @@
 #include "titan-mvm/scale-pure.sp"
 #include "titan-mvm/scale.sp"
 #include "titan-mvm/scale-x1000.sp"
+#include "titan-mvm/scale-tank.sp"
 #include "titan-mvm/scale-wave.sp"
 #include "titan-mvm/ma-intel.sp"
 #include "titan-mvm/ma-intel-near.sp"
@@ -213,6 +214,7 @@ public void OnPluginStart()
 	Scale_Init();
 	MaIntel_Init();
 	MaVanilla_Init();
+	ScaleTank_Init();
 	Chaos_Init();
 	Fast_Init();
 	Ready_Init();
@@ -272,6 +274,7 @@ public void OnMapStart()
 	Pool_OnMapStart(); // before anything reads the map's missions
 	Mission_LoadRandom();
 	MissionFiles_OnMapStart();
+	ScaleTank_Reset();
 	Scale_Reset();
 	Scale_Update();
 	MaIntel_OnMapStart();
@@ -427,4 +430,5 @@ public void OnEntityDestroyed(int entity)
 {
 	MaIntel_OnDestroyed(entity);
 	ScaleX1000_OnDestroyed(entity);
+	ScaleTank_OnDestroyed(entity);
 }
