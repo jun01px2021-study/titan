@@ -15,7 +15,7 @@
 //
 // Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_menu, skin_apply, skin_statue, skin_cast_data,
 // skin_cast, skin_stock, skin_copy, skin_covers, skin_weapons, ragdolls, body, respawn_data, respawn, thirdperson, taunt_data,
-// taunt, pose, zombie,
+// taunt, custom_taunts_data, custom_taunts_owned, custom_taunts_dance, custom_taunts, pose, zombie,
 // speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets.
 //
 // Footprints, killstreaks, sheens, building hats, say sounds, the spray rules and the pet used
@@ -49,6 +49,7 @@
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
 #include <titan/cheats>
+#include <titan/store>
 #define REQUIRE_PLUGIN
 // TF2Items is not part of the pinned runtime (game/vendor/lock.json): an
 // optional extension, so the plugin loads without it and only the features
@@ -82,6 +83,10 @@
 #include "titan-cosmetics/thirdperson.sp"
 #include "titan-cosmetics/taunt_data.sp"
 #include "titan-cosmetics/taunt.sp"
+#include "titan-cosmetics/custom_taunts_data.sp"
+#include "titan-cosmetics/custom_taunts_owned.sp"
+#include "titan-cosmetics/custom_taunts_dance.sp"
+#include "titan-cosmetics/custom_taunts.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-cosmetics/livetest.sp"
@@ -136,6 +141,7 @@ public void OnPluginStart()
 	Respawn_Init();
 	ThirdPerson_Init();
 	Taunt_Init();
+	CustomTaunts_Init();
 #if defined TITAN_LIVETEST
 	LiveTest_Init();
 	SkinLiveTest_Init();
@@ -162,8 +168,14 @@ public void OnPluginStart()
 		if (g_bApi && Cosmetics_IsHuman(client) && TitanAPI_IsPlayerLoaded(client))
 		{
 			Cosmetics_Load(client);
+			TauntOwned_Check(client);
 		}
 	}
+}
+
+public void OnPluginEnd()
+{
+	CustomTaunts_StopAll();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -197,6 +209,7 @@ public void OnMapStart()
 	SkinCast_OnMapStart();
 	SkinFitted_OnMapStart();
 	BodiesOff_OnMapStart();
+	CustomTaunts_OnMapStart();
 }
 
 public void OnMapEnd()
@@ -226,6 +239,7 @@ public void OnClientPutInServer(int client)
 public void OnClientDisconnect(int client)
 {
 	Ragdolls_Reset(client);
+	CustomTaunts_OnDisconnect(client);
 	Respawn_Remove(client);
 	Zombie_OnDisconnect(client);
 	Speak_OnDisconnect(client);
@@ -241,6 +255,7 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cosmetics_Load(client);
 	Choices_Update(client);
+	TauntOwned_Check(client);
 }
 
 public void OnClientCookiesCached(int client)
@@ -268,6 +283,10 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 		Choices_Update(client);
 		Footprints_Update(client);
 		Killstreak_Update(client);
+	}
+	else if (StrEqual(section, "inventory"))
+	{
+		TauntOwned_Check(client);
 	}
 }
 
@@ -302,6 +321,7 @@ public void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast
 	{
 		return;
 	}
+	TauntDance_End(client);
 	ThirdPerson_OnSpawn(client);
 	Respawn_OnSpawn(client);
 	Zombie_OnSpawn(client);
@@ -329,6 +349,8 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 	}
 	// 32: TF_DEATHFLAG_DEADRINGER, a Dead Ringer's fake death.
 	bool feign = (event.GetInt("death_flags") & 32) != 0;
+	// First: the body must look like the player, not like the taunt's model.
+	TauntDance_Stop(client, false);
 	SkinApply_OnDeath(client, feign);
 	if (!BodiesOff_OnDeath(client))
 	{
@@ -346,6 +368,7 @@ public void Event_PlayerTeam(Event event, const char[] name, bool dontBroadcast)
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (Cosmetics_IsHuman(client))
 	{
+		TauntDance_End(client);
 		Respawn_Remove(client);
 	}
 }
@@ -357,6 +380,7 @@ public void Event_Inventory(Event event, const char[] name, bool dontBroadcast)
 	{
 		return;
 	}
+	TauntDance_End(client);
 	Skin_OnInventory(client);
 	Zombie_OnInventory(client);
 	RequestFrame(Frame_InventoryChoices, GetClientUserId(client));
@@ -376,6 +400,7 @@ public void Event_PlayerClass(Event event, const char[] name, bool dontBroadcast
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (Cosmetics_IsHuman(client))
 	{
+		TauntDance_End(client);
 		Zombie_OnClass(client);
 	}
 }
@@ -400,6 +425,10 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
 {
+	if (condition == TFCond_Taunting)
+	{
+		TauntDance_Stop(client, true);
+	}
 	SkinApply_OnCondition(client, condition, false);
 	if (!Cosmetics_IsHuman(client) || !IsPlayerAlive(client))
 	{

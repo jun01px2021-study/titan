@@ -134,6 +134,7 @@ void Taunt_Menu(int client, int position)
 	Menu menu = new Menu(Menu_Taunts);
 	Titan_MenuTitle(menu, "Taunts\n \n");
 	menu.AddItem("Poses", "» Poses");
+	CustomTaunts_AddToMenu(menu, view_as<TFClassType>(cls));
 	char id[12];
 	for (int i = 0; i < sizeof(g_iTauntIds); i++)
 	{
@@ -167,7 +168,7 @@ public int Menu_Taunts(Menu menu, MenuAction action, int client, int item)
 		{
 			Pose_Menu(client, 0);
 		}
-		else
+		else if (!CustomTaunts_OnMenu(client, info))
 		{
 			Taunt_Execute(client, StringToInt(info));
 			Taunt_Menu(client, menu.Selection);

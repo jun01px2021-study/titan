@@ -390,7 +390,7 @@ tf2_install "$G"/custom/mvm/population-community/*.pop "$TF/scripts/population/"
 tf2_install "$G"/custom/mvm/scripts/ma_pu/*.txt "$TF/scripts/ma_pu/"
 tf2_install "$G"/custom/mvm/scripts/soundscapes_*.txt "$TF/scripts/"; . "$G/server/setup-ma-latest.sh"   # #791: older MA versions go
 [[ $TITAN_GAMEMODES == 1 || $TITAN_GAMEMODES == mvm ]] && . "$G/server/setup-amplifier.sh"   # #1345: the Amplifier model where Amplifier runs
-. "$G/server/setup-golden.sh"   # #1346: the Golden skin's statue class models (titan-cosmetics)
+. "$G/server/setup-golden.sh"; . "$G/server/setup-taunts.sh"   # #1346: the Golden skin's statue class models; #1696: the custom taunts (titan-cosmetics)
 
 # ------------------------------------------------------------------ 5. config, secrets, admins
 S=$R/secrets; mkdir -p "$S" "$R/admins" "$R/state"; chmod 700 "$S"

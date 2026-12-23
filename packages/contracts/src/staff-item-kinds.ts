@@ -22,12 +22,14 @@
 import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
 import { DEATH_RAGDOLL_FUNCTION_FORMAT } from "./death-ragdolls";
 import { TITLE_ITEM_TYPE } from "./player-titles";
+import { CURRENCY_ITEM_KINDS } from "./staff-item-kind-currency";
 import { MUSIC_ITEM_KINDS } from "./staff-item-kind-music";
 import {
 	PAINT_CAN_ITEM_KIND,
 	PAINT_FUNCTION_FORMAT,
 } from "./staff-item-kind-paint";
 import { DEATH_RAGDOLL_ITEM_KIND } from "./staff-item-kind-ragdoll";
+import { TAUNT_ITEM_KIND } from "./staff-item-kind-taunt";
 import {
 	BUILDING_TITLE_ITEM_KIND,
 	TITLE_ITEM_KIND,
@@ -60,6 +62,7 @@ export const ITEM_KIND_IDS = [
 	"buildingTitle",
 	"deathRagdoll",
 	"paintCan",
+	"taunt",
 	"trail",
 	"emote",
 	"battleCall",
@@ -144,6 +147,7 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 	BUILDING_TITLE_ITEM_KIND,
 	DEATH_RAGDOLL_ITEM_KIND,
 	PAINT_CAN_ITEM_KIND,
+	TAUNT_ITEM_KIND,
 	{
 		group: "cosmetic",
 		hint: "The sprite material drawn behind the player.",
@@ -240,22 +244,7 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 		label: "Chest",
 		types: ["Chest"],
 	},
-	{
-		group: "currency",
-		hint: "Adds this many dollars of credits to the wallet when used.",
-		id: "giftCard",
-		input: "giftCard",
-		label: "Gift card",
-		types: ["Miscellaneous"],
-	},
-	{
-		group: "currency",
-		hint: "Adds this much EXP when used. EXP packs are priced in gems.",
-		id: "expPack",
-		input: "expPack",
-		label: "EXP pack",
-		types: ["Miscellaneous"],
-	},
+	...CURRENCY_ITEM_KINDS,
 	{
 		group: "other",
 		hint: "No effect of its own, or one of the special site items.",
@@ -369,6 +358,7 @@ const COSMETIC_TYPES: readonly string[] = [
 	BUILDING_TITLE_ITEM_TYPE,
 	...DEATH_RAGDOLL_ITEM_KIND.types,
 	...PAINT_CAN_ITEM_KIND.types,
+	...TAUNT_ITEM_KIND.types,
 ];
 
 /** Item types counted as sounds and as cosmetics by the list's kind filter. */

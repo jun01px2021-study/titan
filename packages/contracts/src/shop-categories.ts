@@ -30,6 +30,8 @@ export const SHOP_CATEGORIES = [
 	"Upgrade Station Music",
 	// Played by typing its word in the game chat (./say-sounds, #1697).
 	"Say Sound",
+	// A dance played with its command or !taunt (./taunts, #1696).
+	"Taunt",
 	"Weapon",
 	"Trading Card",
 	"Chest",

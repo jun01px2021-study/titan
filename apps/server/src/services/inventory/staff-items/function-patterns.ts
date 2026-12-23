@@ -81,6 +81,10 @@ const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 		example: "xmas_jingle_bells,77.14",
 		source: "titan-effects/spawnmusic.sp",
 	},
+	taunt: {
+		example: "floss",
+		source: "titan-cosmetics/custom_taunts_data.sp",
+	},
 	tauntReaction: { example: "1650", source: "titan-effects/reactions.sp" },
 	title: { example: "E7B53B", source: "services/titles/grants.ts" },
 	trail: {

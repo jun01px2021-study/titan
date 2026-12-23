@@ -14,7 +14,7 @@ import { SITE_ITEM_TYPE, SITE_THEME_TYPE } from "./site-items";
 
 /**
  * The types of the live catalogue on 23 Dec 2026 (`GET /api/items/catalog`), and
- * the Say Sounds added after it (#1697).
+ * the Say Sounds (#1697) and Taunts (#1696) added after it.
  */
 const LIVE_TYPES = [
 	"Badge",
@@ -54,6 +54,7 @@ const LIVE_TYPES = [
 	"Site Look",
 	"Spawn Music",
 	"Spectator Tag",
+	"Taunt",
 	"Taunt Reaction",
 	"Trading Card",
 	"Trail",

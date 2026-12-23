@@ -30,6 +30,7 @@ import {
 	itemiseFlairUnlocks,
 	itemiseWardrobeUnlocks,
 } from "../services/inventory/site-unlocks";
+import { ensureTauntItems } from "../services/inventory/taunt-items";
 import {
 	ensureTextItemStock,
 	fixSpectatorTagText,
@@ -87,9 +88,9 @@ export const ensureCardSeriesJob = defineJob({
  * and the music items (#305) are added once their files are on FastDL. The
  * Lunar New Year red packet (#187) is added at once: it is never sold, only
  * given during the festival. The building titles (#1346), the Gravestone
- * Messages (#255), the Death Ragdolls (#1485), the Paint Cans (#1357) and the
- * Say Sounds (#1697) are added at once, and so are the website looks (#933), the
- * text items and the shop titles (#932).
+ * Messages (#255), the Death Ragdolls (#1485), the Paint Cans (#1357), the Say
+ * Sounds (#1697) and the custom Taunts (#1696) are added at once, and so are the
+ * website looks (#933), the text items and the shop titles (#932).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -105,6 +106,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureRagdollItems()) +
 			(await ensurePaintCanItems()) +
 			(await ensureSaySoundItems()) +
+			(await ensureTauntItems()) +
 			(await ensureSiteItems()) +
 			(await ensureTextItemStock()) +
 			(await ensureShopTitleItems());

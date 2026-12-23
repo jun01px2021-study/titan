@@ -286,6 +286,34 @@ Related: [Inventory docs](https://titan.tf/docs/economy/inventory), [Inventory](
 	},
 	{
 		category: "store",
+		content: `A **Taunt** item is a dance that TF2 itself does not have. Buy them in the [Shop](/shop).
+
+## Dancing
+
+1. Buy a Taunt. Its description tells you its command and its class.
+2. On a Titan server, play that class and stand on the ground.
+3. Type the command, for example \`!floss\`, or type \`!taunt\` and pick the dance at the top of the list. Everyone on the server sees it.
+4. Press your taunt key to stop.
+
+You do not have to equip it.
+
+## Why a taunt does not start
+
+- You play another class. The Floss is for the Scout.
+- You are in the air, invisible, or look like someone else.
+- You bought it a moment ago. Wait 30 seconds and try again.
+
+Related: [Inventory docs](https://titan.tf/docs/economy/inventory), [Inventory](/inventory). Need help? Open a ticket at [/tickets/new](/tickets/new).
+`,
+		featured: false,
+		legacy: false,
+		number: 222,
+		revised: "2026-12-23T18:00:00.000Z",
+		slug: "store-taunts",
+		title: "How do Taunt items work?",
+	},
+	{
+		category: "store",
 		content: `The [Shop](/shop) sells items for credits. Buy one with **Buy now**, or add several to your [Cart](/cart) and pay for them together.
 
 ## Finding items

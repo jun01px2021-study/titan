@@ -1,0 +1,206 @@
+// titan-cosmetics: custom taunts (titantf/titan#1696), dances made by the
+// community and sold in the shop as "Taunt" items. A player types the taunt's
+// command (`!floss`) or picks it in `!taunt`. The rows are in
+// custom_taunts_data.sp, the look of the dance in custom_taunts_dance.sp.
+//
+// A player must own the item from the moment the shop sells it. Until then
+// everyone can play the taunt, so there is no switch to set on the servers.
+//
+// The models are not in git: game/server/setup-taunts.sh puts them on the server
+// and players get them from the FastDL. A taunt whose model is missing is off.
+// One log line per played and per refused taunt, with the player and the reason.
+
+/** Seconds after a map start until the status line: the shop list has loaded by then. */
+#define CT_STATUS_DELAY 30.0
+/** Start of a custom taunt's entry in the !taunt menu, before its row. */
+#define CT_MENU_PREFIX "ct_"
+#define CT_MENU_PREFIX_LEN 3
+
+static bool s_bReady[CT_MAX];
+/** The shop sold it at least once since the plugin started: owning it is needed from then on. */
+static bool s_bSold[CT_MAX];
+
+void CustomTaunts_Init()
+{
+	CustomTaunts_ReadRows();
+	TauntDance_Init();
+	RegConsoleCmd("sm_floss", Command_CustomTaunt, "Scout: dance the Floss (a shop item)");
+	AddCommandListener(Command_InterceptTaunt, "sm_floss");
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		TauntOwned_Reset(client);
+	}
+}
+
+void CustomTaunts_OnMapStart()
+{
+	for (int i = 0; i < g_iCustomTaunts; i++)
+	{
+		s_bReady[i] = FileExists(g_sCtModel[i], true) && PrecacheModel(g_sCtModel[i], true) > 0;
+		if (s_bReady[i])
+		{
+			AddFileToDownloadsTable(g_sCtModel[i]);
+		}
+	}
+	CreateTimer(CT_STATUS_DELAY, Timer_CustomTauntStatus, _, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+/** One line for the server log: what can be played, and what can be bought. */
+public Action Timer_CustomTauntStatus(Handle timer)
+{
+	int ready = 0;
+	int sold = 0;
+	int price;
+	for (int i = 0; i < g_iCustomTaunts; i++)
+	{
+		ready += s_bReady[i] ? 1 : 0;
+		sold += CustomTaunts_FindItem(i, price) ? 1 : 0;
+	}
+	LogMessage("custom taunts: %d of %d ready, %d in the shop", ready, g_iCustomTaunts, sold);
+	return Plugin_Stop;
+}
+
+void CustomTaunts_OnDisconnect(int client)
+{
+	TauntDance_Forget(client);
+	TauntOwned_Reset(client);
+}
+
+/** The plugin stops: nobody keeps a taunt's model. */
+void CustomTaunts_StopAll()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client))
+		{
+			TauntDance_End(client);
+		}
+	}
+}
+
+public Action Command_CustomTaunt(int client, int args)
+{
+	char command[CT_SLUG_LEN + 4];
+	GetCmdArg(0, command, sizeof(command));
+	int taunt = CustomTaunts_BySlug(command[StrContains(command, "sm_", false) == 0 ? 3 : 0]);
+	if (taunt != -1 && Cosmetics_IsHuman(client))
+	{
+		CustomTaunts_Try(client, taunt);
+	}
+	return Plugin_Handled;
+}
+
+/** The taunts of the player's class, at the top of !taunt. */
+void CustomTaunts_AddToMenu(Menu menu, TFClassType class)
+{
+	char info[12], label[CT_NAME_LEN + 16];
+	for (int i = 0; i < g_iCustomTaunts; i++)
+	{
+		if (s_bReady[i] && g_eCtClass[i] == class)
+		{
+			FormatEx(info, sizeof(info), CT_MENU_PREFIX ... "%d", i);
+			FormatEx(label, sizeof(label), "%s (titan.tf)", g_sCtName[i]);
+			menu.AddItem(info, label);
+		}
+	}
+}
+
+/** A pick in !taunt; false when it is not a custom taunt. */
+bool CustomTaunts_OnMenu(int client, const char[] info)
+{
+	if (StrContains(info, CT_MENU_PREFIX) != 0)
+	{
+		return false;
+	}
+	int taunt = StringToInt(info[CT_MENU_PREFIX_LEN]);
+	if (taunt >= 0 && taunt < g_iCustomTaunts)
+	{
+		CustomTaunts_Try(client, taunt);
+	}
+	return true;
+}
+
+static void CustomTaunts_Try(int client, int taunt)
+{
+	if (!IsPlayerAlive(client) || TF2_IsPlayerInCondition(client, TFCond_Taunting))
+	{
+		return;
+	}
+	if (!s_bReady[taunt])
+	{
+		Cosmetics_Reply(client, "The %s taunt is not on this server yet.", g_sCtName[taunt]);
+		CustomTaunts_LogRefused(client, taunt, "no model");
+		return;
+	}
+	if (TF2_GetPlayerClass(client) != g_eCtClass[taunt])
+	{
+		Cosmetics_Reply(client, "The %s taunt is for the %s.", g_sCtName[taunt], g_sClassNames[g_eCtClass[taunt]]);
+		CustomTaunts_LogRefused(client, taunt, "other class");
+		return;
+	}
+	bool free;
+	if (!CustomTaunts_MayUse(client, taunt, free))
+	{
+		return;
+	}
+	if (Titan_IsHidden(client) || SkinApply_ForeignModel(client))
+	{
+		Cosmetics_Reply(client, "You can't dance the %s while you look like someone else or are invisible.", g_sCtName[taunt]);
+		CustomTaunts_LogRefused(client, taunt, "hidden or another model");
+		return;
+	}
+	if (!TauntDance_Start(client, g_sCtModel[taunt]))
+	{
+		CustomTaunts_LogRefused(client, taunt, "the game said no");
+		return;
+	}
+	LogMessage("custom taunts: played: \"%L\" %s (%s)", client, g_sCtSlug[taunt], free ? "not in the shop yet" : "owned");
+}
+
+/** Owns it, or the shop does not sell it yet (`free`). Tells the player what it costs. */
+static bool CustomTaunts_MayUse(int client, int taunt, bool &free)
+{
+	int price;
+	bool inShop = CustomTaunts_FindItem(taunt, price);
+	free = !inShop && !s_bSold[taunt];
+	if (free || (TauntOwned_Known(client) && TauntOwned_Has(client, taunt)))
+	{
+		return true;
+	}
+	if (!TauntOwned_Known(client))
+	{
+		Cosmetics_Reply(client, "Your taunts are still loading. Try again in a moment.");
+		CustomTaunts_LogRefused(client, taunt, "items not loaded");
+	}
+	else if (inShop)
+	{
+		Cosmetics_Reply(client, "You don't own the %s taunt. It costs $%d.%02d: type !shop to buy it.",
+			g_sCtName[taunt], price / 100, price % 100);
+		CustomTaunts_LogRefused(client, taunt, "not owned");
+	}
+	else
+	{
+		Cosmetics_Reply(client, "You don't own the %s taunt, and the shop does not have it right now.", g_sCtName[taunt]);
+		CustomTaunts_LogRefused(client, taunt, "not owned");
+	}
+	TauntOwned_Refresh(client);
+	return false;
+}
+
+/** The shop sells it now: its price in cents. */
+static bool CustomTaunts_FindItem(int taunt, int &price)
+{
+	char itemRef[32];
+	if (GetFeatureStatus(FeatureType_Native, "TitanStore_FindItem") != FeatureStatus_Available
+		|| !TitanStore_FindItem(CT_ITEM_TYPE, g_sCtSlug[taunt], itemRef, sizeof(itemRef), price))
+	{
+		return false;
+	}
+	s_bSold[taunt] = true;
+	return true;
+}
+
+static void CustomTaunts_LogRefused(int client, int taunt, const char[] reason)
+{
+	LogMessage("custom taunts: refused: \"%L\" %s (%s)", client, g_sCtSlug[taunt], reason);
+}
