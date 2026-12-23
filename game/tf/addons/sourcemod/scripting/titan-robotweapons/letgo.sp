@@ -2,8 +2,8 @@
 // their hands a player presses TF2's own drop key (`dropitem`, L by default) or
 // types !dropweapon: it lies at their feet as it is (stats, size, durability
 // left; drop.sp) and they have their own weapon again. While they carry the
-// intelligence the key drops that first. Standing at another robot weapon of
-// their class, they pick that one up right after: that is how to swap.
+// intelligence the key drops that first. To swap, they press the pickup key at
+// another weapon (pickup.sp).
 // titan-legends answers the same key and command for the Legends' weapons
 // (weapon-letgo.sp).
 

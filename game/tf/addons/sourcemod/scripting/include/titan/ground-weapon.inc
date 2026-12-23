@@ -5,7 +5,9 @@
 //
 // The plugin says for every player, on each of its ticks, whether they can take
 // drop `i` (TitanGround_See). So a new class or team, a respawn, or a weapon
-// taken or lost shows or hides both at once.
+// taken or lost shows or hides both at once. It also says which drop the
+// player's pickup key takes now (TitanGround_Near, #1348): its label names the
+// key.
 //
 // The glow is a tf_glow, which the game sends to every client. Its SetTransmit
 // hook keeps it from the others; the game only asks the hook while the
@@ -32,6 +34,8 @@ enum struct TitanGroundMark
 	float expires;
 	char text[64];
 	bool sees[MAXPLAYERS + 1];
+	/** In reach: the player's pickup key takes this one. */
+	bool near[MAXPLAYERS + 1];
 }
 
 static TitanGroundMark s_Ground[TITAN_GROUND_MAX];
@@ -48,6 +52,7 @@ stock void TitanGround_Open(int i, int prop, const char[] target, const char[] c
 	for (int client = 0; client <= MaxClients; client++)
 	{
 		s_Ground[i].sees[client] = false;
+		s_Ground[i].near[client] = false;
 	}
 	int glow = CreateEntityByName("tf_glow");
 	if (glow <= MaxClients || !IsValidEntity(glow))
@@ -72,6 +77,7 @@ stock void TitanGround_See(int i, int client, bool sees)
 		return;
 	}
 	s_Ground[i].sees[client] = sees;
+	s_Ground[i].near[client] = false;
 	if (!IsClientInGame(client) || IsFakeClient(client))
 	{
 		return;
@@ -83,6 +89,20 @@ stock void TitanGround_See(int i, int client, bool sees)
 	else
 	{
 		TitanGround_Unlabel(i, client);
+	}
+}
+
+/** The player's pickup key takes drop `i` now, or not any more: the label names the key while it does. */
+stock void TitanGround_Near(int i, int client, bool near)
+{
+	if (!s_Ground[i].sees[client] || s_Ground[i].near[client] == near)
+	{
+		return;
+	}
+	s_Ground[i].near[client] = near;
+	if (IsClientInGame(client) && !IsFakeClient(client))
+	{
+		TitanGround_Label(i, client);
 	}
 }
 
@@ -145,7 +165,7 @@ static void TitanGround_AskHook(int glow)
 	}
 }
 
-/** The label over the weapon with the distance, for this player only. */
+/** The label over the weapon with the distance, for this player only. In reach it stays and names their pickup key. */
 static void TitanGround_Label(int i, int client)
 {
 	int prop = EntRefToEntIndex(s_Ground[i].prop);
@@ -166,10 +186,18 @@ static void TitanGround_Label(int i, int client)
 	event.SetFloat("worldPosZ", pos[2] + 24.0);
 	event.SetInt("id", s_Ground[i].id);
 	event.SetInt("follow_entindex", prop);
-	event.SetFloat("lifetime", left < s_Ground[i].label ? left : s_Ground[i].label);
+	bool near = s_Ground[i].near[client];
+	event.SetFloat("lifetime", near || left < s_Ground[i].label ? left : s_Ground[i].label);
 	event.SetInt("visibilityBitfield", 1 << (client & 31));
 	event.SetBool("show_distance", true);
-	event.SetString("text", s_Ground[i].text);
+	char text[128];
+	strcopy(text, sizeof(text), s_Ground[i].text);
+	if (near)
+	{
+		// The client puts the player's own key (H by default) in place of the command.
+		Format(text, sizeof(text), "Press %%use_action_slot_item%% to pick up: %s", s_Ground[i].text);
+	}
+	event.SetString("text", text);
 	event.SetString("play_sound", "misc/null.wav");
 	event.FireToClient(client);
 	event.Cancel();

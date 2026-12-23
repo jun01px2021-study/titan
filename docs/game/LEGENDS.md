@@ -440,10 +440,10 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   `weapon-pure.sp`): when the legend robot dies it drops its signature weapon where it fell,
   the first weapon of its loadout a player can hold (no shield, builder, sapper or PDA); The
   Larper drops the launcher it fought with. The stock world model turns and glows, with a
-  marker and a chat line. The first human of the legend's class (either team) who walks over
-  it gets it in place of their own, active, with normal item attributes: +50% damage, 20%
-  faster fire (50% for an `arrowVolley` legend), +50% clip, 30% faster reload, a medigun +50%
-  heal and uber rate, plus a killstreak sheen. They keep it until they die, change class or
+  marker and a chat line. The first human of the legend's class (either team) who presses
+  TF2's pickup key at it (#1348, `weapon-pickup.sp`) gets it in place of their own, active,
+  with the exact stats it had on the legend (`stats.sp`) and a killstreak sheen, and once in
+  their titan inventory (`items.weapon.keep`). They keep it until they die, change class or
   the round or wave ends; a resupply gives it back. TF2's own dropped copies are removed, so
   the stats never pass on. A drop nobody takes vanishes after 60 s. It keeps the size it had
   on the legend (#1422, `include/titan/giant-hands.inc`): on the ground, and while it is out
