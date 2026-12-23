@@ -6,8 +6,9 @@
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
-use crate::api::{self, Keep};
+use crate::api;
 use crate::error::AppResult;
+use crate::offline::Keep;
 use crate::state::AppState;
 
 /// Relative to /api.
