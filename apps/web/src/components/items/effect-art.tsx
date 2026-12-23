@@ -42,9 +42,12 @@ export function effectItemOf(item: EffectItem): ParsedEffectItem | null {
 	return { color: parsed.value.color, spec, text: parsed.value.text };
 }
 
-/** What a text shows on the picture: templates read with the player as "You". */
-function shownText(effect: ParsedEffectItem): string {
-	return effect.text.replaceAll("{name}", "You").replaceAll("{team}", "BLU");
+/**
+ * What a text shows on the picture. A template reads with a name in it, as in
+ * the game: "Heavy is here" ("You is here" is not English).
+ */
+export function shownText(text: string): string {
+	return text.replaceAll("{name}", "Heavy").replaceAll("{team}", "BLU");
 }
 
 /** A text item's own picture in a 128 unit frame, or null for other items. */
@@ -66,7 +69,7 @@ export function EffectItemArt({
 			color={effect.color}
 			label={effect.text || `${effect.spec.label}, your own text`}
 			prop={prop}
-			text={shownText(effect)}
+			text={shownText(effect.text)}
 		/>
 	);
 }

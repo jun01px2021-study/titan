@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { ITEM_EFFECTS } from "@hype/contracts/item-effects";
 
 import { bubbleLines } from "./bubble-art";
-import { effectItemOf, namedEffectArt } from "./effect-art";
+import { effectItemOf, namedEffectArt, shownText } from "./effect-art";
 import { readable, textPropOf } from "./text-prop-art";
 
 describe("effectItemOf", () => {
@@ -31,6 +31,14 @@ describe("effectItemOf", () => {
 		expect(effectItemOf({ fn: "Chest", type: "Chest" })).toBeNull();
 		expect(effectItemOf({ fn: "#123456|gg", type: "Chat Bubble" })).toBeNull();
 		expect(effectItemOf({ fn: null, type: "Hud Title" })).toBeNull();
+	});
+});
+
+describe("shownText", () => {
+	test("a message reads with a player's name and a team in it", () => {
+		expect(shownText("{name} is here")).toBe("Heavy is here");
+		expect(shownText("{name} is on {team} now")).toBe("Heavy is on BLU now");
+		expect(shownText("I was typing")).toBe("I was typing");
 	});
 });
 
