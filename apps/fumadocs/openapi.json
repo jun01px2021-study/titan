@@ -116923,7 +116923,6 @@
 													"cents": {"type":"number"},
 													"claimedAt": {"type":"string","description":"ISO time of the kill"},
 													"head": {
-														"description": "The head the hunter took; null for a claim without one",
 														"anyOf": [
 															{
 																"type": "object",
@@ -116974,7 +116973,8 @@
 																"additionalProperties": false
 															},
 															{"type":"null"}
-														]
+														],
+														"description": "The head the hunter took; null for a claim without one"
 													},
 													"hunter": {
 														"type": "object",
