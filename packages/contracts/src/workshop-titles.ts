@@ -39,7 +39,8 @@ export const titleItemName = (kind: DesignerKind, words: string): string =>
 
 export type TitleLook =
 	| { color: string; gradient: string; problem: null }
-	| { problem: "dark" | "missing" };
+	| { problem: "dark" }
+	| { problem: "missing" };
 
 /**
  * The colour part of a title as a design keeps it: one colour (6 lower-case

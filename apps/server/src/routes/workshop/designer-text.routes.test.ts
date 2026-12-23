@@ -6,6 +6,7 @@
 // design. Also: the default item types list.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
+import { TITLE_ITEM_TYPE } from "@hype/contracts/player-titles";
 import { DESIGNER_KINDS } from "@hype/contracts/workshop-designer";
 
 import { clearTestDatabase } from "../../testing/db";
@@ -221,13 +222,13 @@ describe("titles", () => {
 			{
 				designer: { color: "4bdeff", kind: "title", tagText: " Rocket Man " },
 				fn: "4BDEFF",
-				itemType: "Title",
+				itemType: TITLE_ITEM_TYPE,
 				name: "Title: Rocket Man",
 			},
 			{
 				designer: { gradient: GRADIENT, kind: "title", tagText: "Rocket Man" },
 				fn: GRADIENT,
-				itemType: "Title",
+				itemType: TITLE_ITEM_TYPE,
 				name: "Title: Rocket Man",
 			},
 			{
@@ -292,7 +293,7 @@ describe("titles", () => {
 	test("the normal form cannot save one", async () => {
 		const res = await submit({
 			itemName: "Title: Typed",
-			itemType: "Title",
+			itemType: TITLE_ITEM_TYPE,
 			title: "Typed in the normal form",
 			type: "Item",
 		});

@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 
+import { TITLE_ITEM_TYPE } from "@hype/contracts/player-titles";
 import type {
 	StaffItemDraft,
 	StaffSubmissionPick,
@@ -153,7 +154,7 @@ describe("POST /items/from-submission/:submissionId", () => {
 		const title = await submission({
 			itemFunction: "sweep 7 9EFFEF D1FFD6",
 			itemName: "Title: Workshop Sky",
-			itemType: "Title",
+			itemType: TITLE_ITEM_TYPE,
 		});
 		const titled = (await (await draftOf(title)).json()) as StaffItemDraft;
 		expect(titled.values.function).toBe("sweep 7 9EFFEF D1FFD6");

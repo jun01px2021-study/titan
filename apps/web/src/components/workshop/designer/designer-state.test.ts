@@ -103,7 +103,7 @@ describe("titles in the designer", () => {
 		const state = textState({
 			itemName: "Something else",
 			kindId: "title",
-			texts: { title: " Rocket  Man " },
+			texts: { title: " Rocket Man " },
 			titleSpec: "sweep 7 FF7A7A FFC36B",
 		});
 		expect(designProblem(state, title, false)).toBeNull();

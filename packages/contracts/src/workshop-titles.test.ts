@@ -2,6 +2,7 @@
 // text rules, and the colour is one that reads or a gradient of such colours.
 import { describe, expect, test } from "bun:test";
 
+import { TITLE_ITEM_TYPE } from "./player-titles";
 import { itemFunctionFormat, itemKindOf } from "./staff-item-kinds";
 import { designerKind, designFunction } from "./workshop-designer";
 import {
@@ -63,7 +64,9 @@ describe("the colour of a title", () => {
 	test("the item's function is one the staff item editor reads", () => {
 		for (const values of [{ color: "4bdeff" }, { gradient: GRADIENT }]) {
 			const fn = designFunction(title, values);
-			expect(itemFunctionFormat(itemKindOf("Title", fn))?.test(fn)).toBe(true);
+			expect(
+				itemFunctionFormat(itemKindOf(TITLE_ITEM_TYPE, fn))?.test(fn)
+			).toBe(true);
 		}
 		const fn = designFunction(building, { color: "ffd700" });
 		expect(itemFunctionFormat(itemKindOf("Building Title", fn))?.test(fn)).toBe(

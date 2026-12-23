@@ -4,6 +4,7 @@
 // accepted ones left out are listed by a job (#1330).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
+import { TITLE_ITEM_TYPE } from "@hype/contracts/player-titles";
 import type { StaffItemDraft } from "@hype/contracts/staff-items";
 
 import {
@@ -134,7 +135,7 @@ describe("accepting an item submission lists it in the shop (#646)", () => {
 		const id = await submission({
 			itemFunction: "sweep 7 9EFFEF D1FFD6",
 			itemName: "Title: Quokka Whisperer",
-			itemType: "Title",
+			itemType: TITLE_ITEM_TYPE,
 		});
 		const res = await accept(id);
 		expect(res.status).toBe(200);
@@ -143,7 +144,7 @@ describe("accepting an item submission lists it in the shop (#646)", () => {
 		expect(item).toMatchObject({
 			function: "sweep 7 9EFFEF D1FFD6",
 			name: "Title: Quokka Whisperer",
-			type: "Title",
+			type: TITLE_ITEM_TYPE,
 		});
 		expect(await inShop(String(itemId))).toBe(1);
 	});
@@ -320,10 +321,10 @@ describe("listingOf and listingFunction", () => {
 	});
 
 	test("a title keeps its gradient, a chat bubble its line (#1630)", () => {
-		expect(listingFunction("Title", "sweep 7 9effef d1ffd6")).toBe(
+		expect(listingFunction(TITLE_ITEM_TYPE, "sweep 7 9effef d1ffd6")).toBe(
 			"sweep 7 9EFFEF D1FFD6"
 		);
-		expect(listingFunction("Title", "4bdeff")).toBe("4BDEFF");
+		expect(listingFunction(TITLE_ITEM_TYPE, "4bdeff")).toBe("4BDEFF");
 		// A building title is one colour in the game.
 		expect(listingFunction("Building Title", "sweep 7 9EFFEF D1FFD6")).toBe("");
 		expect(listingFunction("Chat Bubble", "#FFFFFF|need a dispenser")).toBe(
