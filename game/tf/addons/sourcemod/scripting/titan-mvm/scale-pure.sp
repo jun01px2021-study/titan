@@ -5,8 +5,8 @@
 
 /** Defenders a mission is made for: fewer cut the robots, more add health. */
 #define SCALE_BASE 6
-/** No cut goes under a quarter. */
-#define SCALE_MIN 0.25
+/** No cut goes under a tenth. Only titan_mvm_scale_x1000_cut can take more than three quarters (#1517). */
+#define SCALE_MIN 0.1
 /** Most health a scaled tank gets. */
 #define SCALE_TANK_MAX 100000000.0
 /** Most health of a Machine Attacks tank per defender (#1698): 15,000,000 for 8. */
@@ -22,7 +22,7 @@
 #define MVM_CLASS_FLAG_ALWAYSCRIT (1 << 4)
 #define MVM_CLASS_FLAG_SUPPORT_LIMITED (1 << 5)
 
-/** 1 minus `percent` for each defender below 6, never under 0.25; 1.0 at 6 or more and with nobody. */
+/** 1 minus `percent` for each defender below 6, never under 0.1; 1.0 at 6 or more and with nobody. */
 float Scale_Cut(int defenders, float percent)
 {
 	if (defenders <= 0 || defenders >= SCALE_BASE)

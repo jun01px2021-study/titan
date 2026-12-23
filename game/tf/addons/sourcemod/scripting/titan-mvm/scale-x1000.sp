@@ -35,7 +35,7 @@ static float s_fTankSpawn[SCALE_TANKS]; // game time
 void ScaleX1000_Init()
 {
 	s_cvHealth = CreateConVar("titan_mvm_scale_x1000_health", "20", "Robot and tank health factor on top of the defender scaling while TF2x1000 is on", _, true, 1.0, true, 200.0);
-	s_cvCut = CreateConVar("titan_mvm_scale_x1000_cut", "14", "Percent robot and tank health taken off per defender below 6 while TF2x1000 is on, in place of titan_mvm_scale_health", _, true, 0.0, true, 15.0);
+	s_cvCut = CreateConVar("titan_mvm_scale_x1000_cut", "14", "Percent robot and tank health taken off per defender below 6 while TF2x1000 is on, in place of titan_mvm_scale_health", _, true, 0.0, true, 18.0);
 	s_cvDamage = CreateConVar("titan_mvm_scale_x1000_damage", "1.75", "Robot damage factor on top of the defender scaling while TF2x1000 is on", _, true, 1.0, true, 20.0);
 	s_cvExtraDamage = CreateConVar("titan_mvm_scale_extra_damage", "5", "Percent robot damage added per defender above 6 while TF2x1000 is on", _, true, 0.0, true, 50.0);
 	s_cvTank = CreateConVar("titan_mvm_scale_x1000_tank", "1.5", "Tank health factor on top of titan_mvm_scale_x1000_health while TF2x1000 is on", _, true, 1.0, true, 20.0);

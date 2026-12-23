@@ -343,7 +343,7 @@ No config file: set these in `server.cfg`.
 | `titan_mvm_scale_progress_wave` | `0` | 0 … 50 | Percent robot and tank health added per wave after the first |
 | `titan_mvm_scale_progress_cap` | `2` | 1 … 10 | Most the progress factor reaches (2 = double health) |
 | `titan_mvm_scale_x1000_health` | `20` | 1 … 200 | Robot and tank health factor on top of the defender scaling while TF2x1000 is on |
-| `titan_mvm_scale_x1000_cut` | `14` | 0 … 15 | Percent robot and tank health taken off per defender below 6 while TF2x1000 is on, in place of titan_mvm_scale_health |
+| `titan_mvm_scale_x1000_cut` | `14` | 0 … 18 | Percent robot and tank health taken off per defender below 6 while TF2x1000 is on, in place of titan_mvm_scale_health |
 | `titan_mvm_scale_x1000_damage` | `1.75` | 1 … 20 | Robot damage factor on top of the defender scaling while TF2x1000 is on |
 | `titan_mvm_scale_extra_damage` | `5` | 0 … 50 | Percent robot damage added per defender above 6 while TF2x1000 is on |
 | `titan_mvm_scale_x1000_tank` | `1.5` | 1 … 20 | Tank health factor on top of titan_mvm_scale_x1000_health while TF2x1000 is on |

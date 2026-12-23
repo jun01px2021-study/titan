@@ -1711,7 +1711,7 @@
 		{
 			"default": "14",
 			"description": "Percent robot and tank health taken off per defender below 6 while TF2x1000 is on, in place of titan_mvm_scale_health",
-			"max": "15",
+			"max": "18",
 			"min": "0",
 			"name": "titan_mvm_scale_x1000_cut",
 			"plugin": "titan-mvm"

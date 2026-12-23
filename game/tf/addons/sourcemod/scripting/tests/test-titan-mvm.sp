@@ -55,7 +55,9 @@ void Test_Cut()
 	AssertEq("nobody: no cut", Hundredths(Scale_Cut(0, 10.0)), 100);
 	AssertEq("x1000, 1 defender: 30%", Hundredths(Scale_Cut(1, 14.0)), 30);
 	AssertEq("x1000, 3 defenders: 58%", Hundredths(Scale_Cut(3, 14.0)), 58);
-	AssertEq("never under a quarter", Hundredths(Scale_Cut(1, 15.0)), 25);
+	AssertEq("x1000 MvM servers, 1 defender: 15%", Hundredths(Scale_Cut(1, 17.0)), 15);
+	AssertEq("x1000 MvM servers, 2 defenders: 32%", Hundredths(Scale_Cut(2, 17.0)), 32);
+	AssertEq("never under a tenth", Hundredths(Scale_Cut(1, 20.0)), 10);
 	AssertEq("0 percent: no cut", Hundredths(Scale_Cut(2, 0.0)), 100);
 }
 
