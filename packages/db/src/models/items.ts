@@ -14,6 +14,7 @@ import { type InferSchemaType, Schema } from "mongoose";
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
 import { itemBountyHeadSchema } from "./item-bounty-head";
+import { keptWeaponSchema } from "./kept-weapon";
 
 const { ObjectId } = Schema.Types;
 
@@ -173,50 +174,6 @@ export const itemOriginSchema = new Schema(
 		giverId: { ref: "User", type: ObjectId },
 		kind: { enum: ITEM_GIFT_KINDS, required: true, type: String },
 		via: { enum: ITEM_GIFT_VIAS, type: String },
-	},
-	{ _id: false }
-);
-
-/** Where a kept weapon came from (`KEPT_WEAPON_SOURCES`, @hype/game-contract items-weapons). */
-const KEPT_WEAPON_SOURCES = ["robot", "giant", "legend"] as const;
-
-const keptWeaponAttrSchema = new Schema(
-	{
-		/** TF2 attribute definition index. */
-		id: { max: 65_535, min: 1, required: true, type: Number },
-		value: { required: true, type: Number },
-	},
-	{ _id: false }
-);
-
-/**
- * A weapon kept from an MvM robot, giant robot or Legend (#1348), exactly as
- * it dropped: the shape of `KeptWeapon` (@hype/game-contract items-weapons).
- * Per-copy data, carried like the serial (ITEM_COPY_FIELDS, BANK_COPY_FIELDS,
- * parcels), so two copies of one kept weapon name keep their own stats. The
- * game server builds the weapon from it. Absent on every other copy.
- */
-export const keptWeaponSchema = new Schema(
-	{
-		/** Every item attribute of the dropped weapon with its exact value. */
-		attrs: { default: [], type: [keptWeaponAttrSchema] },
-		/** TF2 class (TFClassType 1..9). */
-		classType: { max: 9, min: 1, required: true, type: Number },
-		/** TF2 item definition index. */
-		defindex: { max: 65_535, min: 0, required: true, type: Number },
-		/** Durability left (#1599), absent = full; only goes down (`items.weapon.wear`). Never set on a Legend's weapon. */
-		durability: { min: 0, type: Number },
-		/** Weapon entity class for `classType` ("tf_weapon_minigun"). */
-		entityClass: { required: true, type: String },
-		/** Durability when fresh; absent = its source's (@hype/contracts/weapon-wear). */
-		maxDurability: { min: 1, type: Number },
-		/** Size it is drawn at (a giant's weapon is bigger); absent = 1. */
-		scale: { max: 3, min: 1, type: Number },
-		/** Weapon slot it replaces: 0 primary, 1 secondary, 2 melee. */
-		slot: { max: 2, min: 0, required: true, type: Number },
-		source: { enum: KEPT_WEAPON_SOURCES, required: true, type: String },
-		/** Plain-text name ("Giant Heavy's Minigun"), the definition's name. */
-		title: { required: true, type: String },
 	},
 	{ _id: false }
 );

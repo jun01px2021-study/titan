@@ -142,6 +142,39 @@ describe("items.weapon.keep", () => {
 		expect(await stored(worn)).toEqual(worn);
 	});
 
+	test("a copy keeps its tier, rarity and robot", async () => {
+		const exotic: KeptWeapon = {
+			...MINIGUN,
+			rarity: "Exotic",
+			robot: {
+				attrs: [
+					{ id: 107, value: 0.5 },
+					{ id: 252, value: 0.3 },
+				],
+				health: 5000,
+				model: "models/bots/heavy_boss/bot_heavy_boss.mdl",
+				scale: 1.75,
+			},
+			tier: "exotic",
+		};
+		expect(await stored(exotic)).toEqual(exotic);
+	});
+
+	test("a robot without attributes of its own is kept too", async () => {
+		const mythic: KeptWeapon = {
+			...MINIGUN,
+			robot: {
+				attrs: [],
+				health: 125,
+				model: "models/bots/scout/bot_scout.mdl",
+				scale: 1,
+			},
+			source: "robot",
+			tier: "mythic",
+		};
+		expect(await stored(mythic)).toEqual(mythic);
+	});
+
 	test("wear is held to the source's maximum, and never 0", async () => {
 		expect(
 			await stored({ ...MINIGUN, durability: 5000, maxDurability: 5000 })

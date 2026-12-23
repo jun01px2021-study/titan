@@ -730,6 +730,74 @@ Payload:
       "minimum": 0,
       "maximum": 9007199254740991
     },
+    "rarity": {
+      "type": "string",
+      "enum": [
+        "Common",
+        "Uncommon",
+        "Rare",
+        "Epic",
+        "Legendary",
+        "Mythic",
+        "Holy",
+        "Divine",
+        "Grand",
+        "Sacred",
+        "Exotic",
+        "Corrupted",
+        "Lost",
+        "Titanium"
+      ]
+    },
+    "robot": {
+      "type": "object",
+      "properties": {
+        "attrs": {
+          "maxItems": 32,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65535
+              },
+              "value": {
+                "type": "number",
+                "minimum": -1000000,
+                "maximum": 1000000
+              }
+            },
+            "required": [
+              "id",
+              "value"
+            ]
+          }
+        },
+        "health": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "attrs",
+        "health",
+        "model",
+        "scale"
+      ]
+    },
     "scale": {
       "type": "number",
       "minimum": 1,
@@ -746,6 +814,14 @@ Payload:
         "robot",
         "giant",
         "legend"
+      ]
+    },
+    "tier": {
+      "type": "string",
+      "enum": [
+        "base",
+        "mythic",
+        "exotic"
       ]
     },
     "title": {

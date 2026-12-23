@@ -7,7 +7,8 @@
 // - the copy carries the weapon exactly as it dropped as its per-copy
 //   `weapon` (KeptWeapon), so two copies of one name keep their own stats;
 //   a robot's or giant's weapon also keeps how worn it was (#1599; wear after
-//   that is ./weapon-wear.ts), a Legend's weapon never wears;
+//   that is ./weapon-wear.ts), a Legend's weapon never wears; its tier and
+//   the robot that dropped it (#1656) can only be saved here;
 // - it is a game drop: item history and drops feed with origin `drop`, and
 //   one found-items entry (method `drop`) in the event transaction, seen in
 //   game when the player is here (the plugin prints the chat line from the
@@ -171,9 +172,24 @@ const storedWeapon = (weapon: KeptWeapon): KeptWeapon => ({
 	classType: weapon.classType,
 	defindex: weapon.defindex,
 	entityClass: weapon.entityClass,
+	...(weapon.rarity === undefined ? {} : { rarity: weapon.rarity }),
+	...(weapon.robot === undefined
+		? {}
+		: {
+				robot: {
+					attrs: weapon.robot.attrs.map((attr) => ({
+						id: attr.id,
+						value: attr.value,
+					})),
+					health: weapon.robot.health,
+					model: weapon.robot.model,
+					scale: weapon.robot.scale,
+				},
+			}),
 	...(weapon.scale === undefined ? {} : { scale: weapon.scale }),
 	slot: weapon.slot,
 	source: weapon.source,
+	...(weapon.tier === undefined ? {} : { tier: weapon.tier }),
 	title: weapon.title,
 	...storedWear(weapon),
 });
