@@ -11,7 +11,7 @@ char g_GroupName[GROUP_COUNT][] = { "Free", "Titan+", "Staff" };
 
 #define PLUS_FLAGS (ADMFLAG_CUSTOM4 | ADMFLAG_CUSTOM6) // the flags a plain Titan+ player gets
 
-static bool g_Api;                   // titan-api is loaded
+bool g_Api;                          // titan-api is loaded (lowperf.sp reads it too)
 static bool g_Plus[MAXPLAYERS + 1];  // has Titan+, as last read
 static bool g_Known[MAXPLAYERS + 1]; // g_Plus is the real status, not a guess while the account loads
 static int g_Flags[MAXPLAYERS + 1];  // admin flags, as last read
