@@ -34,7 +34,7 @@ for a in metamod sourcemod; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF;
 rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
 cp /tmp/custom-taunts-test.smx /tmp/custom-taunts-store-test.smx $SM/plugins/
 cp "$ROOT/game/tf/addons/sourcemod/gamedata/tf2.titan.txt" $SM/gamedata/
-mkdir -p $SM/logs; chown -R tf2:tf2 $TF/addons
+mkdir -p $SM/logs $TF/cfg/sourcemod; chown -R tf2:tf2 $TF/addons $TF/cfg # SourceMod's own plugins write their settings to cfg
 
 say "the models, as setup.sh installs them"
 gold_blob() { git hash-object --no-filters "$1"; }
