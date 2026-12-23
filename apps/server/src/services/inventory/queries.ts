@@ -31,7 +31,7 @@ import {
 	isGiftWrap,
 	shownMarks,
 } from "./copy-marks";
-import { classCopies, copyRows, type PageRow } from "./copy-rows";
+import { type CopyRow, classCopies, copyRows, type PageRow } from "./copy-rows";
 import type { HistoryViewer } from "./history-players";
 import { type DetailsCopy, itemDetails } from "./item-details";
 import { keptLevel } from "./levels";

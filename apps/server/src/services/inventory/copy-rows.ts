@@ -10,7 +10,7 @@ import type { SortDir } from "./sort";
 
 type ObjectId = mongoose.Types.ObjectId;
 
-interface CopyRow extends MarkRead {
+export interface CopyRow extends MarkRead {
 	_id: ObjectId;
 	favourite?: boolean;
 	itemId: ObjectId;
