@@ -1344,6 +1344,12 @@
 		"description": "The times of this MvM run's waves, the best ones, and the run timer on your screen"
 	},
 	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!hint",
+		"description": "Show what to do next on a Machine Attacks map (!hint off and !hint on for the automatic hints)"
+	},
+	{
 		"alias": "!machallenges",
 		"category": "Mann vs. Machine",
 		"command": "!mvmc",

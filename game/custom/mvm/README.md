@@ -125,6 +125,8 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
 - `ma-talk/` (with `TITAN_GAMEMODES=mvm`): shorter waits between the story lines, applied by
   `game/server/plugins/titan-matalk.sp` when a map loads (titantf/titan#715). See
   [ma-talk/README.md](ma-talk/README.md).
+- `guide/` (with `TITAN_GAMEMODES=mvm`): what to do next on each Machine Attacks map, shown by titan-mvm to a
+  team that is stuck and with `!hint` (titantf/titan#1603). See [guide/README.md](guide/README.md).
 - The maps (`mvm_ma_ep1_3_v4` to `mvm_ma_ep16b_3_v6`) and their nav meshes are on the FastDL
   (`https://zeus.titan.tf/tf/maps/`) and come down on demand; `game/server/rotations/mvm.txt` is the
   ready MvM rotation. Episode 11's `healthbar11.nut` is inside the map, so it is not here.
