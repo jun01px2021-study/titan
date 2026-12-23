@@ -116,6 +116,7 @@ public void OnPluginStart()
 	Events_Init();
 	Today_Init();
 	Help_Init();
+	HelpGuide_Init();
 	Ads_Init();
 	Connect_Init();
 	Plus_Init();

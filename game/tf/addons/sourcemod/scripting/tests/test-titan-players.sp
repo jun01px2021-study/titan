@@ -1,6 +1,6 @@
 // Tests of titan-players' look report logic (titan-players/look_pure.sp): class
 // names, model paths, attribute ranges, order and fingerprint of a look; and the
-// x10 / x1000 mod credit and the key commands of !help (titan-players/help_pure.sp). Run by
+// x10 / x1000 mod credit and the command pages of !help (titan-players/help_pure.sp). Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -29,7 +29,7 @@ public void OnPluginStart()
 	Tests_Run("LookEntry.Attribute", Test_Attribute);
 	Tests_Run("Look_Fingerprint", Test_Fingerprint);
 	Tests_Run("Help_ModCredit", Test_ModCredit);
-	Tests_Run("Help_KeyLine", Test_KeyLine);
+	Tests_Run("Help_ItemAt", Test_HelpItems);
 	Tests_End();
 }
 
@@ -60,22 +60,41 @@ void Test_ModCredit()
 	}
 }
 
-void Test_KeyLine()
+void Test_HelpItems()
 {
-	char line[128], name[HELP_KEY_LEN];
-	Help_KeyLine("sm_today", "Open the today menu", line, sizeof(line));
-	AssertStrEq("chat name and description", line, "!today: Open the today menu");
-	Help_KeyLine("sm_contract", "Open the ConTracker: take contracts for rewards.", line, sizeof(line));
-	AssertStrEq("closing period dropped", line, "!contract: Open the ConTracker: take contracts for rewards");
-	Help_KeyLine("sm_rank", "", line, sizeof(line));
-	AssertStrEq("bare name without a description", line, "!rank");
-	Help_ChatName("bc", name, sizeof(name));
-	AssertStrEq("console names stay", name, "bc");
-	AssertEq("fits one page", Help_KeyCount() >= 1 && Help_KeyCount() <= 7, true);
-	Help_KeyAt(0, name, sizeof(name));
-	AssertStrEq("today first", name, "sm_today");
-	AssertEq("index of a key, any case", Help_KeyIndex("SM_SHOP") >= 0, true);
-	AssertEq("not a key", Help_KeyIndex("sm_help"), -1);
+	char action[64], label[HELP_LABEL_LEN], command[HELP_KEY_LEN], chat[HELP_KEY_LEN], name[32];
+	Help_SectionName(HELP_SECTION_INTRO, name, sizeof(name));
+	AssertStrEq("introduction first", name, "Introduction");
+	Help_SectionName(HELP_SECTION_ALL, name, sizeof(name));
+	AssertStrEq("full list last", name, "Full Command List");
+	AssertEq("seven pages: keys 1-7 of the hub", HELP_SECTIONS, 7);
+
+	Help_ItemCommand("cmd:sm_shop", command, sizeof(command));
+	AssertStrEq("command of a cmd: action", command, "sm_shop");
+	Help_ItemCommand("run:sm_rtv", command, sizeof(command));
+	AssertStrEq("command of a run: action", command, "sm_rtv");
+
+	int keys = 0;
+	bool wellFormed = true, named = true, onCommandPage = true;
+	for (int i = 0; i < Help_ItemCount(); i++)
+	{
+		int section = Help_ItemAt(i, action, sizeof(action), label, sizeof(label));
+		if (section == HELP_SECTION_KEY)
+		{
+			keys++;
+		}
+		onCommandPage = onCommandPage && section >= HELP_SECTION_KEY && section <= HELP_SECTION_PLUS;
+		wellFormed = wellFormed && (strncmp(action, "cmd:sm_", 7) == 0 || strncmp(action, "run:sm_", 7) == 0);
+		Help_ItemCommand(action, command, sizeof(command));
+		Format(chat, sizeof(chat), "!%s", command[3]);
+		named = named && (StrContains(label, chat) == 0 || (StrContains(label, " / ") != -1 && StrContains(label, chat) != -1));
+	}
+	AssertEq("every entry is on a command page", onCommandPage, true);
+	AssertEq("every action runs an sm_ command", wellFormed, true);
+	AssertEq("every line names its command as typed in chat", named, true);
+	AssertEq("key commands fit one page", keys, 7);
+	Help_ItemAt(0, action, sizeof(action), label, sizeof(label));
+	AssertStrEq("server hop first", action, "cmd:sm_hop");
 }
 
 void Test_ClassName()

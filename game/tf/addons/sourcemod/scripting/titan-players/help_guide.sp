@@ -1,104 +1,142 @@
 // titan-players: !help, the new-player guide (#1192) on the shared menu look
 // (include/titan/menu.inc, #906). !help (and the welcome panel's Get Help)
-// opens a hub of five one-screen pages, What this is, Key commands, Game
-// modes, Titan+ and Links, plus More help (help.sp: gems, voting, rank, maps,
-// FAQ...). Each page has 8 Back to the hub, 9 Next and 0 Exit.
+// opens a hub of seven pages on keys 1-7: Introduction, Discord, Key
+// Commands, Fun Commands, Server Commands, Plus+ Commands and Full Command
+// List. 8 is always Back (the hub's Back opens !today, a later page of a
+// section goes to the page before it), 9 Next and 0 Exit.
 //
-// Key commands lists Help_KeyAt (help_pure.sp) with the description each
-// command registered: the text the docs' command list is generated from
-// (scripts/game/docs-gen.ts), so the menu and /docs/commands say the same.
-// A command no loaded plugin registers is left out (no dead entries).
+// The command pages list the entries of help_pure.sp in order, seven to a
+// page; an entry whose command no loaded plugin registers is left out (no dead
+// entries), so a page count follows what the server runs. Picking an entry
+// runs its command. More help (help.sp: gems, voting, rank, maps, FAQ) is
+// reached from the Full Command List page.
 //
-// A player's first ever join (the Discord invite timer, discord.sp) also gets
-// one chat line pointing to !help.
+// Every `titan_help_ad_interval` seconds (180 by default, 0 = off) one chat
+// line points everyone to !help. A player's first ever join (the Discord
+// invite timer, discord.sp) also gets one chat line pointing to !help.
 
 #include <titan/menu>
 
-#define HELP_PAGES 5
 #define HELP_ACTION_LEN 64
+#define HELP_HUB -1
+#define HELP_MAX_ITEMS 64
 
-static const char g_sHelpPages[HELP_PAGES][] = { "What this is", "Key commands", "Game modes", "Titan+", "Links" };
-
+static int s_HelpSection[MAXPLAYERS + 1];
 static int s_HelpPage[MAXPLAYERS + 1];
-/** What keys 1-7 of the page on screen do: "cmd:<command>", "run:<command>" (runs it, keeps the page), "site:<path>", "url:<url>" or "credit". */
+/** What keys 1-7 of the page on screen do: "cmd:<command>", "run:<command>" (runs it, keeps the page), "site:<path>", "docs:<path>", "url:<url>", "more" or "section:<n>". */
 static char s_HelpAction[MAXPLAYERS + 1][TITAN_MENU_PAGE_ITEMS][HELP_ACTION_LEN];
 static int s_HelpActions[MAXPLAYERS + 1];
 
-/** The hub: one entry per page, then More help. Back opens !today. */
+static ConVar g_cvHelpAdInterval;
+static Handle g_hHelpAdTimer;
+
+void HelpGuide_Init()
+{
+	g_cvHelpAdInterval = CreateConVar("titan_help_ad_interval", "180", "Seconds between the chat lines that point everyone to !help (0 = off)", _, true, 0.0);
+	g_cvHelpAdInterval.AddChangeHook(HelpGuide_OnAdIntervalChanged);
+	HelpGuide_StartAdTimer();
+}
+
+public void HelpGuide_OnAdIntervalChanged(ConVar convar, const char[] oldValue, const char[] newValue)
+{
+	HelpGuide_StartAdTimer();
+}
+
+static void HelpGuide_StartAdTimer()
+{
+	if (g_hHelpAdTimer != null)
+	{
+		KillTimer(g_hHelpAdTimer);
+		g_hHelpAdTimer = null;
+	}
+	float interval = g_cvHelpAdInterval.FloatValue;
+	if (interval > 0.0)
+	{
+		g_hHelpAdTimer = CreateTimer(interval, Timer_HelpAd, _, TIMER_REPEAT);
+	}
+}
+
+public Action Timer_HelpAd(Handle timer)
+{
+	PrintToChatAll("%s Confused? Type %s!help%s for a list of available commands. We have a wide range of plugins for you to enjoy!", CHAT_TAG, C_BLUE, C_WHITE);
+	return Plugin_Continue;
+}
+
+/** The hub: keys 1-7 open the pages, 8 Back opens !today. */
 void Help_Show(int client)
 {
 	if (!Players_IsHuman(client))
 	{
 		return;
 	}
-	Menu menu = new Menu(Menu_HelpHub, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	TitanMenu_SetTitle(menu, "Help");
-	char info[4];
-	for (int i = 0; i < HELP_PAGES; i++)
+	Panel panel = TitanMenu_Page("Help");
+	s_HelpSection[client] = HELP_HUB;
+	s_HelpPage[client] = 0;
+	s_HelpActions[client] = 0;
+	panel.DrawText("Welcome! Pick a page with your number keys.");
+	panel.DrawText(" ");
+	char name[32], action[HELP_ACTION_LEN];
+	for (int i = 0; i < HELP_SECTIONS; i++)
 	{
-		IntToString(i, info, sizeof(info));
-		menu.AddItem(info, g_sHelpPages[i]);
+		Help_SectionName(i, name, sizeof(name));
+		Format(action, sizeof(action), "section:%d", i);
+		HelpGuide_Item(client, panel, name, action);
 	}
-	menu.AddItem("more", "More help");
-	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	TitanMenu_PageEnd(panel, true, false);
+	panel.Send(client, Panel_HelpGuide, MENU_TIME_FOREVER);
+	delete panel;
 }
 
-public int Menu_HelpHub(Menu menu, MenuAction action, int client, int item)
+/** Page `page` (0-based) of section `section` (HELP_SECTION_*). */
+void HelpGuide_Page(int client, int section, int page = 0)
 {
-	switch (action)
-	{
-		case MenuAction_Select:
-		{
-			char info[8];
-			menu.GetItem(item, info, sizeof(info));
-			if (StrEqual(info, "more"))
-			{
-				Help_ShowMore(client);
-			}
-			else
-			{
-				HelpGuide_Page(client, StringToInt(info));
-			}
-		}
-		case MenuAction_Cancel:
-		{
-			if (item == MenuCancel_ExitBack)
-			{
-				Today_Show(client);
-			}
-		}
-		case MenuAction_End:
-		{
-			delete menu;
-		}
-	}
-	return 0;
-}
-
-/** Page `page` (0 .. HELP_PAGES - 1) of the guide. */
-void HelpGuide_Page(int client, int page)
-{
-	if (!Players_IsHuman(client) || page < 0 || page >= HELP_PAGES)
+	if (!Players_IsHuman(client) || section < 0 || section >= HELP_SECTIONS)
 	{
 		return;
 	}
-	char path[48];
-	Format(path, sizeof(path), "Help -> %s", g_sHelpPages[page]);
-	Panel panel = TitanMenu_Page(path, page + 1, HELP_PAGES);
+	int items[HELP_MAX_ITEMS];
+	int count = HelpGuide_SectionItems(section, items);
+	int pages = count > 0 ? (count + TITAN_MENU_PAGE_ITEMS - 1) / TITAN_MENU_PAGE_ITEMS : 1;
+	if (page < 0 || page >= pages)
+	{
+		page = 0;
+	}
+	char name[32];
+	Help_SectionName(section, name, sizeof(name));
+	Panel panel = TitanMenu_Page(name, page + 1, pages);
+	s_HelpSection[client] = section;
 	s_HelpPage[client] = page;
 	s_HelpActions[client] = 0;
-	switch (page)
+	switch (section)
 	{
-		case 0: HelpGuide_About(client, panel);
-		case 1: HelpGuide_Commands(client, panel);
-		case 2: HelpGuide_Modes(client, panel);
-		case 3: HelpGuide_Plus(client, panel);
-		case 4: HelpGuide_Links(client, panel);
+		case HELP_SECTION_INTRO: HelpGuide_Intro(client, panel);
+		case HELP_SECTION_DISCORD: HelpGuide_Discord(client, panel);
+		case HELP_SECTION_ALL: HelpGuide_All(client, panel);
+		default: HelpGuide_Commands(client, panel, section, items, count, page);
 	}
-	TitanMenu_PageEnd(panel, true, page + 1 < HELP_PAGES);
+	TitanMenu_PageEnd(panel, true, page + 1 < pages);
 	panel.Send(client, Panel_HelpGuide, MENU_TIME_FOREVER);
 	delete panel;
+}
+
+/** The entries of `section` whose command a loaded plugin registers, in menu order. */
+static int HelpGuide_SectionItems(int section, int items[HELP_MAX_ITEMS])
+{
+	int count = 0;
+	char action[HELP_ACTION_LEN], label[HELP_LABEL_LEN], command[HELP_KEY_LEN];
+	for (int i = 0; i < Help_ItemCount() && count < HELP_MAX_ITEMS; i++)
+	{
+		if (Help_ItemAt(i, action, sizeof(action), label, sizeof(label)) != section)
+		{
+			continue;
+		}
+		Help_ItemCommand(action, command, sizeof(command));
+		if (CommandExists(command))
+		{
+			items[count++] = i;
+		}
+	}
+	return count;
 }
 
 /** Draw item `label` (the next key, 1-7) that runs `action` when picked. */
@@ -114,119 +152,94 @@ static void HelpGuide_Item(int client, Panel panel, const char[] label, const ch
 	panel.DrawItem(label);
 }
 
-static void HelpGuide_About(int client, Panel panel)
+/** The website's address as players type it: "titan.tf". */
+static void HelpGuide_SiteName(const char[] path, char[] out, int maxlen)
 {
-	panel.DrawText("titan.tf is a network of Team Fortress 2");
-	panel.DrawText("community servers, running since 2015.");
-	panel.DrawText(" ");
-	panel.DrawText("Play to earn XP, levels, credits and items.");
-	panel.DrawText("Your settings, loadout and credits are saved");
-	panel.DrawText("to your Steam account, on every Titan server.");
-	panel.DrawText(" ");
-	panel.DrawText("titan.tf is not affiliated with Valve.");
-	panel.DrawText(" ");
-	HelpGuide_Item(client, panel, "Read the rules", "site:/rules");
+	Motd_SiteUrl(path, out, maxlen);
+	ReplaceString(out, maxlen, "https://", "");
+	ReplaceString(out, maxlen, "http://", "");
 }
 
-static void HelpGuide_Commands(int client, Panel panel)
+static void HelpGuide_Intro(int client, Panel panel)
 {
-	panel.DrawText("Type one in chat, or pick it here.");
+	char site[96], line[128];
+	HelpGuide_SiteName("/", site, sizeof(site));
+	panel.DrawText("Titan is a chain of Team Fortress 2");
+	panel.DrawText("servers with custom gamemodes,");
+	panel.DrawText("running since 2015.");
 	panel.DrawText(" ");
-	// One pass over every command the plugins registered: the description of each key command.
-	char descriptions[TITAN_MENU_PAGE_ITEMS][96];
-	bool found[TITAN_MENU_PAGE_ITEMS];
-	char name[64];
-	CommandIterator it = new CommandIterator();
-	while (it.Next())
-	{
-		it.GetName(name, sizeof(name));
-		int index = Help_KeyIndex(name);
-		if (index >= 0 && index < TITAN_MENU_PAGE_ITEMS && !found[index])
-		{
-			it.GetDescription(descriptions[index], sizeof(descriptions[]));
-			found[index] = true;
-		}
-	}
-	delete it;
-	char line[128], action[HELP_ACTION_LEN];
-	for (int i = 0; i < Help_KeyCount() && i < TITAN_MENU_PAGE_ITEMS; i++)
-	{
-		if (!found[i])
-		{
-			continue;
-		}
-		Help_KeyAt(i, name, sizeof(name));
-		Help_KeyLine(name, descriptions[i], line, sizeof(line));
-		Format(action, sizeof(action), "cmd:%s", name);
-		HelpGuide_Item(client, panel, line, action);
-	}
-}
-
-static void HelpGuide_Modes(int client, Panel panel)
-{
-	char type[64], line[96];
-	ConVar cv = FindConVar("sm_servertype");
-	if (cv != null)
-	{
-		cv.GetString(type, sizeof(type));
-	}
-	if (type[0] != '\0')
-	{
-		Format(line, sizeof(line), "This server: %s", type);
-		panel.DrawText(line);
-		panel.DrawText(" ");
-	}
-	panel.DrawText("Mann vs. Machine: team up against waves");
-	panel.DrawText("of robots and stop the bomb.");
-	panel.DrawText("Machine Attacks: Titan's MvM campaign.");
-	panel.DrawText("Attack on Teufort: MvM on TF2's normal maps.");
-	panel.DrawText("x1000: every weapon's stats times 1000.");
+	panel.DrawText("Play x1000, Freak Fortress 2,");
+	panel.DrawText("Achievement Idle and Trade, MvM,");
+	panel.DrawText("Machine Attacks and more.");
+	panel.DrawText("Type !servers to hop between them.");
 	panel.DrawText(" ");
+	panel.DrawText("Your items, levels and stats follow");
+	panel.DrawText("you on every Titan server and on");
+	Format(line, sizeof(line), "%s.", site);
+	panel.DrawText(line);
+	panel.DrawText(" ");
+	panel.DrawText("Make yourself at home!");
+	panel.DrawText(" ");
+	Format(line, sizeof(line), "Open %s", site);
+	HelpGuide_Item(client, panel, line, "site:/");
 	if (CommandExists("sm_hop"))
 	{
-		HelpGuide_Item(client, panel, "Other servers and modes (!hop)", "cmd:sm_hop");
-	}
-	char mode[HELP_MOD_LEN];
-	if (Help_ActiveMod(mode, sizeof(mode)))
-	{
-		Format(line, sizeof(line), "About %s", mode);
-		HelpGuide_Item(client, panel, line, "credit");
+		HelpGuide_Item(client, panel, "Browse our servers (!servers)", "cmd:sm_hop");
 	}
 }
 
-static void HelpGuide_Plus(int client, Panel panel)
+static void HelpGuide_Discord(int client, Panel panel)
 {
-	if (g_Player[client].plus)
-	{
-		panel.DrawText("You have Titan+. Thank you!");
-		panel.DrawText(" ");
-	}
-	panel.DrawText("Titan+ is a subscription with cosmetic");
-	panel.DrawText("perks only: no advantage in game. Perks:");
-	panel.DrawText("- A pink heart chat tag, Titan+ on your HUD");
-	panel.DrawText("- +1 gem on every gem drop (2x gems)");
-	panel.DrawText("- Your own chat tag (!tag) and trails");
-	panel.DrawText("- Player skins, pets and respawn effects");
-	panel.DrawText("Pay on the website or with TF2 keys.");
-	panel.DrawText(" ");
-	HelpGuide_Item(client, panel, g_Player[client].plus ? "Your Titan+ page" : "Get Titan+", "site:/plus");
-}
-
-static void HelpGuide_Links(int client, Panel panel)
-{
-	panel.DrawText("Pages open in the in-game browser.");
-	panel.DrawText(" ");
-	HelpGuide_Item(client, panel, "titan.tf", "site:/");
 	char url[HELP_ACTION_LEN - 4], action[HELP_ACTION_LEN];
 	Discord_GetUrl(url, sizeof(url));
+	panel.DrawText("Chat with the community, get news");
+	panel.DrawText("and event alerts first, join");
+	panel.DrawText("giveaways and talk to staff.");
+	panel.DrawText(" ");
+	panel.DrawText("Join the Discord now!");
 	if (url[0] != '\0')
 	{
+		panel.DrawText(url);
+		panel.DrawText(" ");
 		Format(action, sizeof(action), "url:%s", url);
-		HelpGuide_Item(client, panel, "Discord", action);
+		HelpGuide_Item(client, panel, "Open the Discord invite", action);
 	}
-	HelpGuide_Item(client, panel, "All commands (docs)", "docs:/docs/commands");
-	HelpGuide_Item(client, panel, "Rules", "site:/rules");
-	HelpGuide_Item(client, panel, "Support", "site:/support");
+}
+
+static void HelpGuide_Commands(int client, Panel panel, int section, const int[] items, int count, int page)
+{
+	if (section == HELP_SECTION_SERVER)
+	{
+		panel.DrawText("Linked to your Titan account.");
+		panel.DrawText(" ");
+	}
+	else if (section == HELP_SECTION_PLUS)
+	{
+		panel.DrawText(g_Player[client].plus ? "You have Titan+. Thank you!" : "Extras for Titan+ members.");
+		panel.DrawText(" ");
+	}
+	char action[HELP_ACTION_LEN], label[HELP_LABEL_LEN];
+	for (int i = page * TITAN_MENU_PAGE_ITEMS; i < count && i < (page + 1) * TITAN_MENU_PAGE_ITEMS; i++)
+	{
+		Help_ItemAt(items[i], action, sizeof(action), label, sizeof(label));
+		HelpGuide_Item(client, panel, label, action);
+	}
+	if (count == 0)
+	{
+		panel.DrawText("None of these run on this server.");
+	}
+}
+
+static void HelpGuide_All(int client, Panel panel)
+{
+	char site[96];
+	HelpGuide_SiteName("/docs/commands", site, sizeof(site));
+	panel.DrawText("Every command, with what it does,");
+	panel.DrawText("is on our website:");
+	panel.DrawText(site);
+	panel.DrawText(" ");
+	HelpGuide_Item(client, panel, "Open the full list", "docs:/docs/commands");
+	HelpGuide_Item(client, panel, "More help (gems, voting, rank, maps, FAQ)", "more");
 }
 
 public int Panel_HelpGuide(Menu menu, MenuAction action, int client, int key)
@@ -235,33 +248,47 @@ public int Panel_HelpGuide(Menu menu, MenuAction action, int client, int key)
 	{
 		return 0;
 	}
+	int section = s_HelpSection[client];
 	int page = s_HelpPage[client];
 	if (key == TITAN_MENU_KEY_BACK)
 	{
-		Help_Show(client);
+		if (section == HELP_HUB) Today_Show(client);
+		else if (page > 0) HelpGuide_Page(client, section, page - 1);
+		else Help_Show(client);
 		return 0;
 	}
 	if (key == TITAN_MENU_KEY_NEXT)
 	{
-		HelpGuide_Page(client, page + 1);
+		HelpGuide_Page(client, section, page + 1);
 		return 0;
 	}
 	if (key < 1 || key > s_HelpActions[client])
 	{
 		return 0; // 0 Exit
 	}
-	HelpGuide_Run(client, s_HelpAction[client][key - 1], page);
+	HelpGuide_Run(client, s_HelpAction[client][key - 1], section, page);
 	return 0;
 }
 
-/** Run a page item. Commands open their own menu; links and the credit keep the page on screen. */
-static void HelpGuide_Run(int client, const char[] action, int page)
+/** Run a page item. Commands open their own menu; "run:" commands and links keep the page on screen. */
+static void HelpGuide_Run(int client, const char[] action, int section, int page)
 {
+	if (strncmp(action, "section:", 8) == 0)
+	{
+		HelpGuide_Page(client, StringToInt(action[8]));
+		return;
+	}
+	if (StrEqual(action, "more"))
+	{
+		Help_ShowMore(client);
+		return;
+	}
 	if (strncmp(action, "cmd:", 4) == 0)
 	{
 		FakeClientCommand(client, action[4]);
 		return;
 	}
+	char url[256];
 	if (strncmp(action, "run:", 4) == 0)
 	{
 		FakeClientCommand(client, action[4]); // answers in chat; the page stays on screen
@@ -269,26 +296,21 @@ static void HelpGuide_Run(int client, const char[] action, int page)
 	else if (strncmp(action, "site:", 5) == 0)
 	{
 		Motd_OpenSite(client, action[5]);
+		Motd_SiteUrl(action[5], url, sizeof(url));
+		PrintToChat(client, "%s %s%s", CHAT_TAG, C_BLUE, url); // for players with the HTML MOTD off
 	}
 	else if (strncmp(action, "docs:", 5) == 0)
 	{
-		char url[256];
 		Motd_SiteUrl(action[5], url, sizeof(url));
 		Motd_OpenUrl(client, url);
+		PrintToChat(client, "%s %s%s", CHAT_TAG, C_BLUE, url);
 	}
 	else if (strncmp(action, "url:", 4) == 0)
 	{
 		Motd_OpenUrl(client, action[4]);
+		PrintToChat(client, "%s %s%s", CHAT_TAG, C_BLUE, action[4]);
 	}
-	else if (StrEqual(action, "credit"))
-	{
-		char mode[HELP_MOD_LEN], line[HELP_CREDIT_LEN];
-		if (Help_ActiveMod(mode, sizeof(mode)) && Help_ModCredit(mode, line, sizeof(line)))
-		{
-			PrintToChat(client, "\x01%s%s", C_WHITE, line);
-		}
-	}
-	HelpGuide_Page(client, page);
+	HelpGuide_Page(client, section, page);
 }
 
 /** The first-join chat line (discord.sp calls it once, on a player's first ever join). */

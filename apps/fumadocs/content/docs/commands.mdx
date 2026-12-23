@@ -21,19 +21,23 @@ commands: type them in the developer console.
 
 ## New players
 
-`!help` opens a short guide in game, one screen per page: what titan.tf is, the key
-commands, the game modes, Titan+ and links. Its **Key commands** page lists these
-commands with the same descriptions as the [full list](#all-commands):
+`!help` opens the help menu in game. Its hub has seven pages on keys 1-7: Introduction,
+Discord, Key Commands, Fun Commands, Server Commands, Plus+ Commands and Full Command
+List. Key 8 is always Back, 9 Next and 0 Exit. Picking a command in the menu runs it,
+and a page leaves out the commands this server does not run. The **Key Commands** page
+lists these:
 
 | Command | Description |
 | --- | --- |
-| `!today` | Open the today menu |
-| `!contract` | Open the ConTracker: take contracts for rewards |
-| `!shop` | Open the item shop |
-| `!settings` | Open the settings menu |
-| `!rank` | Show your rank |
-| `!hop` | Open the server hop menu: join another Titan server |
-| `!commands` | Open the command reference, or search it: !commands \<words\> |
+| `!servers` / `!hop` | Hop to another server |
+| `!motd` | Show the server message |
+| `!rtv` | Vote to change the map |
+| `!nominate` | Pick the next map |
+| `!settings` | Your settings |
+| `!report` | Report a bug |
+| `!tp` / `!fp` | Third / first person |
+
+Every 3 minutes a chat line also points everyone to `!help`.
 
 New players also get a chat line pointing to `!help` the first time they join.
 
@@ -117,7 +121,7 @@ text, for example `\#FF0000Hello` for a red "Hello". `\##` followed by 8 hex dig
 
 {/* generated:commands:start — bun run docs:gen (scripts/game/docs-gen.ts); do not edit by hand */}
 
-Every command the titan.tf server plugins register for players: 176 commands, 463 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
+Every command the titan.tf server plugins register for players: 176 commands, 464 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
 
 ### Profile, settings and stats
 
@@ -297,7 +301,7 @@ Every command the titan.tf server plugins register for players: 176 commands, 46
 | `!version` | `!v` | Show the running Titan build. |
 | `!seed` | `!seeds` | Ask for more players to join this server. |
 | `!news` | `!new`, `!newspaper`, `!change` | Show the latest news. |
-| `!welcome` | `!menu`, `!wel`, `!welc` | Open the welcome panel. |
+| `!welcome` | `!menu`, `!wel`, `!welc`, `!motd` | Open the welcome panel. |
 | `!cmd` | `!cmds`, `!command` | Open the command reference. |
 | `!commands <words>` |  | Open the command reference, or search it: !commands \<words\>. |
 | `!ds` | `!disc`, `!discord` | Join our Discord. |
