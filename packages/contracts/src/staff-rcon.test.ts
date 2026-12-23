@@ -4,6 +4,7 @@ import {
 	isDisruptiveRcon,
 	isSecretRcon,
 	isSecretRconName,
+	isStopRcon,
 	RCON_HIDDEN,
 	rconWarning,
 	redactRcon,
@@ -109,6 +110,26 @@ describe("commands that ask first", () => {
 		"mp_timelimit 30",
 	])("%p just runs", (line) => {
 		expect(rconWarning(line)).toBeNull();
+	});
+
+	test.each([
+		"quit",
+		"exit 1",
+		"say hi; quit",
+		'sm_rcon "say hi; quit"',
+		'"sm_rcon" quit',
+		'sm_rcon"quit"',
+		"rcon sm_rcon _restart",
+		'"quit"',
+		'quit"now"',
+	])("%p stops the server", (line) => {
+		expect(isStopRcon(line)).toBe(true);
+		expect(rconWarning(line)).not.toBeNull();
+	});
+
+	test("words in chat stop nothing", () => {
+		expect(isStopRcon('say "brb; quit"')).toBe(false);
+		expect(isStopRcon("sm_say do not quit")).toBe(false);
 	});
 
 	test("the list marks them by name", () => {

@@ -23,6 +23,7 @@ import {
 import { recordTitan3Activity } from "@hype/db/lib/member-numbers";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 
+import { showRconAnswer } from "./console/answer";
 import { applyLiveChange } from "./live-state/store";
 import type { SnapshotInput, Stamp } from "./live-state/types";
 
@@ -343,7 +344,11 @@ export async function ackRconCommand(
 		{ _id: commandId, issued: true, response: UNANSWERED, serverId },
 		{ $set: { response: redactRconOutput(response) } }
 	);
-	return res.matchedCount === 1;
+	const answered = res.matchedCount === 1;
+	if (answered) {
+		await showRconAnswer(serverId, commandId, response);
+	}
+	return answered;
 }
 
 /** Queue a command (staff or automated job). */

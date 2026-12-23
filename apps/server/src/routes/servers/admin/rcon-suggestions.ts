@@ -1,5 +1,6 @@
 // What the RCON box and a machine's Console tab suggest while staff type
-// (titantf/titan#1477). Same role and server limit as running a command.
+// (titantf/titan#1477). Same server limit as running a command; moderators need
+// the right to send in the live console (titantf/titan#1748).
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -13,6 +14,7 @@ import {
 import { describe } from "../../../lib/route-meta";
 import { staffActorOf } from "../../../lib/staff-audit";
 import { assertServersWithinScope } from "../../../services/admin/server-scope";
+import { assertConsole } from "../../../services/servers/console/access";
 import {
 	rconCatalog,
 	rconContext,
@@ -46,10 +48,11 @@ export const rconSuggestionRoutes = new Hono<AppEnv>()
 			response: catalogResponse,
 			summary: "Console commands, settings and maps for one server",
 		}),
-		requireRole("admin"),
+		requireRole("mod"),
 		validate("query", serverQuery),
 		async (c) => {
 			const { serverId } = c.req.valid("query");
+			await assertConsole(c, "send");
 			await assertServersWithinScope(staffActorOf(c), [serverId]);
 			return c.json(await rconCatalog(serverId));
 		}
@@ -60,10 +63,11 @@ export const rconSuggestionRoutes = new Hono<AppEnv>()
 			response: contextResponse,
 			summary: "Players on one server and your own last console commands",
 		}),
-		requireRole("admin"),
+		requireRole("mod"),
 		validate("query", serverQuery),
 		async (c) => {
 			const { serverId } = c.req.valid("query");
+			await assertConsole(c, "send");
 			await assertServersWithinScope(staffActorOf(c), [serverId]);
 			return c.json(await rconContext(serverId, String(currentUser(c).id)));
 		}

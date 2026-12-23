@@ -42,8 +42,10 @@ import {
 	PencilIcon,
 	PlusIcon,
 	ShieldOffIcon,
+	TerminalIcon,
 	Trash2Icon,
 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import {
 	ListTools,
@@ -57,6 +59,7 @@ import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
 import { ListState } from "../list-state";
+import { consoleHref } from "./console/console-queries";
 import { REGIONS } from "./regions";
 import {
 	REGISTRY_FILTERS,
@@ -297,6 +300,15 @@ export function RegistryPanel({ role }: { role: string }) {
 									</TableCell>
 									<TableCell className="pr-4">
 										<div className="flex justify-end gap-1">
+											<Button
+												aria-label="Live console"
+												nativeButton={false}
+												render={<Link href={consoleHref(s)} />}
+												size="icon-xs"
+												variant="ghost"
+											>
+												<TerminalIcon />
+											</Button>
 											<Button
 												aria-label="Edit"
 												onClick={() => {

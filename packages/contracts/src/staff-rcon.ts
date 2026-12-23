@@ -75,8 +75,12 @@ export const isSecretRconName = (name: string): boolean => SECRET_RE.test(name);
 const segmentsOf = (line: string): string[] =>
 	(line.match(SEGMENT_RE) ?? []).map((part) => part.trim()).filter(Boolean);
 
-const firstWord = (segment: string) =>
-	(segment.split(SPACE_RE)[0] ?? "").replaceAll('"', "").toLowerCase();
+/** The server ends a command's name at a space, a quote or one of `{}()':`. */
+const NAME_RE = /^(?:"(?<quoted>[^"]*)"?|(?<bare>[^\s"{}()':]+))/;
+const firstWord = (segment: string) => {
+	const name = NAME_RE.exec(segment)?.groups;
+	return (name?.quoted ?? name?.bare ?? "").trim().toLowerCase();
+};
 
 function redactSegment(segment: string): string {
 	if (SAY_RE.test(firstWord(segment))) {
@@ -110,7 +114,7 @@ const ROUND_RE =
 const UNLOAD_RE =
 	/^(?:sm\s+plugins\s+(?:unload|unload_all|reload|refresh)|sm\s+exts\s+(?:unload|reload)|meta\s+(?:unload|clear|force_unload))\b/i;
 /** Commands that only pass on the command after them. */
-const WRAPPER_RE = /^(?:sm_rcon|sm_sc|rcon)\s+/i;
+const WRAPPER_RE = /^"?(?:sm_rcon|sm_sc|rcon)(?:"\s*|\s+|(?="))/i;
 const PUNISH_RE =
 	/^sm_(?:ban|beacon|blind|burn|drug|firebomb|freeze|freezebomb|gag|kick|move|mute|rename|resize|respawn|setclass|silence|slap|slay|smite|timebomb|warn)$/;
 const GROUP_RE = /(?:^|\s)"?@(?!me\b|aim\b)!?\w+/i;
@@ -125,12 +129,23 @@ const WARNINGS = {
 	stop: "This stops the server and disconnects everyone on it.",
 };
 
-function segmentWarning(raw: string): string | null {
-	let segment = raw;
-	while (WRAPPER_RE.test(segment)) {
-		segment = segment.replace(WRAPPER_RE, "").replaceAll('"', "");
-	}
-	const name = firstWord(segment);
+/**
+ * Every command a line runs, with its name. A wrapper gives the commands in
+ * it: `sm_rcon "say hi; quit"` runs `say hi` and `quit`.
+ */
+export function rconSegments(line: string): { name: string; text: string }[] {
+	return segmentsOf(line).flatMap((text) =>
+		WRAPPER_RE.test(text)
+			? rconSegments(text.replace(WRAPPER_RE, "").replaceAll('"', ""))
+			: [{ name: firstWord(text), text }]
+	);
+}
+
+/** Whether a command of the line stops the server. */
+export const isStopRcon = (line: string): boolean =>
+	rconSegments(line).some(({ name }) => STOP_RE.test(name));
+
+function segmentWarning(name: string, segment: string): string | null {
 	const hasArgs = SPACE_RE.test(segment);
 	if (STOP_RE.test(name)) {
 		return WARNINGS.stop;
@@ -161,8 +176,8 @@ function segmentWarning(raw: string): string | null {
  * Every command of the line counts: `say hi; quit` stops the server too.
  */
 export function rconWarning(line: string): string | null {
-	for (const segment of segmentsOf(line)) {
-		const warning = segmentWarning(segment);
+	for (const { name, text } of rconSegments(line)) {
+		const warning = segmentWarning(name, text);
 		if (warning) {
 			return warning;
 		}

@@ -25,7 +25,7 @@ itself up on first boot (log: `/var/log/titan-setup.log`, then `/srv/titan/setup
 | Admins | `/srv/titan/admins/titan-admins.list` | one SteamID64 per line, kept only on the VM; written as group `titan-admins` (every flag but root, `a`-`t`, immunity 90; nobody gets `z`, #1312) |
 | MvM missions | `tf/scripts/population` | the Machine Attacks popfiles from `game/custom/mvm/population` ([MvM x1000 server](#mvm-x1000-server)) |
 | Map helper | `/srv/titan/bin/mapfetch.py`, `titan-mapfetch.service` | maps on demand, below |
-| systemd | `titan-tf2`, `titan-mapfetch`, `titan-stac-watch`, `titan-tf2-update.timer` | plus a daily log and map clean-up (`/etc/cron.d/titan-tf2-clean`) |
+| systemd | `titan-tf2`, `titan-mapfetch`, `titan-stac-watch`, `titan-console-feed` ([live console](LIVE-CONSOLE.md)), `titan-tf2-update.timer` | plus a daily log and map clean-up (`/etc/cron.d/titan-tf2-clean`) |
 
 The firewall is the cloud's (Azure NSG): UDP only on the game port (never TCP: RCON listens on
 TCP there), and SSH only from admin addresses. The script opens no ports. Any daily on/off

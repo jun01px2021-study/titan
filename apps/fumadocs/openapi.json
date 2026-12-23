@@ -40292,6 +40292,42 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/server/console": {
+			"post": {
+				"operationId": "post_api_game_v1_server_console",
+				"responses": {
+					"200": {
+						"content": {"application/json":{"schema":{"type":"object","properties":{"nextMs":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"ok":{"type":"boolean","const":true}},"required":["nextMs","ok"],"additionalProperties":false}}},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "Add console lines of the calling server (cleaned, then stored)",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"batchId": {"type":"string","pattern":"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"},
+									"dropped": {"default":0,"type":"integer","minimum":0,"maximum":1000000000},
+									"lines": {"maxItems":200,"type":"array","items":{"type":"object","properties":{"s":{"type":"string","maxLength":1000},"t":{"type":"integer","minimum":0,"maximum":4102444800000}},"required":["s","t"],"additionalProperties":false}}
+								},
+								"required": ["batchId","lines"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/server/content": {
 			"get": {
 				"operationId": "get_api_game_v1_server_content",
@@ -75505,6 +75541,272 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/servers/admin/console/{id}/webhook": {
+			"put": {
+				"operationId": "put_api_servers_admin_console_id_webhook",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"400": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`WEBHOOK_REFUSED`; `WEBHOOK_MISSING`",
+						"x-error-codes": ["WEBHOOK_REFUSED","WEBHOOK_MISSING"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Set, change or remove the Discord webhook of a console",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"address":{"anyOf":[{"type":"string","maxLength":300},{"type":"null"}]},"kinds":{"default":[],"maxItems":7,"type":"array","items":{"type":"string","enum":["chat","joins","kills","plugins","errors","commands","other"]}}}
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/console/access": {
+			"put": {
+				"operationId": "put_api_servers_admin_console_access",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Set what moderators may do in the live console",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"mods":{"type":"string","enum":["none","read","send"]}},"required":["mods"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			}
+		},
+		"/api/servers/admin/console/command": {
+			"post": {
+				"operationId": "post_api_servers_admin_console_command",
+				"responses": {
+					"201": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"}},"required":["id"],"additionalProperties":false}}},"description":"Success"},
+					"400": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`COMMAND_REFUSED`",
+						"x-error-codes": ["COMMAND_REFUSED"]
+					},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`CONSOLE_NOT_ALLOWED`; `COMMAND_NOT_ALLOWED`",
+						"x-error-codes": ["CONSOLE_NOT_ALLOWED","COMMAND_NOT_ALLOWED"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`CONFIRM_NEEDED`",
+						"x-error-codes": ["CONFIRM_NEEDED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Send a command to a server's console",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {"type":"object","properties":{"command":{"type":"string","minLength":1,"maxLength":500},"confirmed":{"default":false,"type":"boolean"},"serverId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["command","serverId"]}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/console/history": {
+			"get": {
+				"operationId": "get_api_servers_admin_console_history",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"before": {"type":["number","null"]},
+										"lines": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"by":{"type":"string"},"kind":{"type":"string","enum":["chat","joins","kills","plugins","errors","commands","other"]},"seq":{"type":"number"},"t":{"type":"number"},"text":{"type":"string"}},
+												"required": ["kind","seq","t","text"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["before","lines"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`CONSOLE_NOT_ALLOWED`",
+						"x-error-codes": ["CONSOLE_NOT_ALLOWED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Older console lines of one server, filtered",
+				"parameters": [
+					{"in":"query","name":"before","required":false,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},
+					{"in":"query","name":"kinds","required":false,"schema":{"type":"string","maxLength":1000}},
+					{"in":"query","name":"q","required":false,"schema":{"default":"","type":"string","maxLength":100}},
+					{"in":"query","name":"server","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/console/lines": {
+			"get": {
+				"operationId": "get_api_servers_admin_console_lines",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"servers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"cursor": {"type":"number"},
+													"gap": {"type":"boolean"},
+													"lines": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {"by":{"type":"string"},"kind":{"type":"string","enum":["chat","joins","kills","plugins","errors","commands","other"]},"seq":{"type":"number"},"t":{"type":"number"},"text":{"type":"string"}},
+															"required": ["kind","seq","t","text"],
+															"additionalProperties": false
+														}
+													},
+													"seenAt": {"type":["string","null"]},
+													"serverId": {"type":"string"}
+												},
+												"required": ["cursor","gap","lines","seenAt","serverId"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["servers"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`CONSOLE_NOT_ALLOWED`",
+						"x-error-codes": ["CONSOLE_NOT_ALLOWED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "New console lines of up to eight servers",
+				"parameters": [{"in":"query","name":"after","required":false,"schema":{"type":"string","maxLength":1000}},{"in":"query","name":"servers","required":true,"schema":{"type":"string","maxLength":1000}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/console/servers": {
+			"get": {
+				"operationId": "get_api_servers_admin_console_servers",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"access": {"type":"object","properties":{"commands":{"type":"string","enum":["all","jobs","none"]},"mods":{"type":"string","enum":["none","read","send"]}},"required":["commands","mods"],"additionalProperties":false},
+										"servers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"address": {"type":"string"},
+													"countryId": {"type":"string"},
+													"id": {"type":"string"},
+													"label": {"type":"string"},
+													"map": {"type":"string"},
+													"name": {"type":"string"},
+													"online": {"type":"boolean"},
+													"seenAt": {"type":["string","null"]},
+													"webhook": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"failing":{"type":"boolean"},"kinds":{"type":"array","items":{"type":"string","enum":["chat","joins","kills","plugins","errors","commands","other"]}},"set":{"type":"boolean"}},
+																"required": ["failing","kinds","set"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													}
+												},
+												"required": ["address","countryId","id","label","map","name","online","seenAt","webhook"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["access","servers"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`CONSOLE_NOT_ALLOWED`",
+						"x-error-codes": ["CONSOLE_NOT_ALLOWED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Servers with a live console, and what the caller may do",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/servers/admin/hosts": {
 			"get": {
 				"operationId": "get_api_servers_admin_hosts",
@@ -78967,7 +79269,7 @@
 				"summary": "Console commands, settings and maps for one server",
 				"parameters": [{"in":"query","name":"serverId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
 				"security": [{"session":[]}],
-				"x-required-role": "admin"
+				"x-required-role": "mod"
 			}
 		},
 		"/api/servers/admin/rcon/context": {
@@ -78996,7 +79298,7 @@
 				"summary": "Players on one server and your own last console commands",
 				"parameters": [{"in":"query","name":"serverId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
 				"security": [{"session":[]}],
-				"x-required-role": "admin"
+				"x-required-role": "mod"
 			}
 		},
 		"/api/servers/admin/registry": {

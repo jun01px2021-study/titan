@@ -12,6 +12,7 @@ import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, StaffPage } from "@/components/admin/kit/surface";
 import { Flag } from "@/components/core/flag";
 
+import { ConsoleLink } from "../console/console-link";
 import { placeFlag, placeLine } from "../server-place";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { HostBackups } from "./host-backups";
@@ -130,7 +131,12 @@ export function HostPage({
 	const state = hostState(host);
 	return (
 		<StaffPage
-			actions={<BackToHosts />}
+			actions={
+				<>
+					<ConsoleLink id={id} />
+					<BackToHosts />
+				</>
+			}
 			badge={
 				<StatusPill dot tone={state.tone}>
 					{state.label}

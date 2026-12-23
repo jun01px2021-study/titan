@@ -122,6 +122,7 @@ export * from "./servers";
 export * from "./servers/map-adds";
 // What each server said about its MvM missions (#1488).
 export * from "./servers/mission-loads";
+export * from "./servers/server-console";
 export * from "./servers/server-plugins";
 // Server templates: pool, plugin pack and settings for many servers (#690).
 export * from "./servers/server-templates";
