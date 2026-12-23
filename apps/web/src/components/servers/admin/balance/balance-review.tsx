@@ -21,6 +21,7 @@ import { Input } from "@hype/ui/components/input";
 import { useId, useState } from "react";
 
 import { AttributeChanges } from "@/components/balance/attribute-changes";
+import { WeaponTile } from "@/components/balance/weapon-tile";
 import { countLabel } from "@/lib/format";
 
 import { useSaveBalance } from "./balance-queries";
@@ -66,8 +67,11 @@ export function BalanceReview({
 				<ul className="grid gap-3">
 					{edits.map((edit) => (
 						<li className="rounded-lg bg-tint p-3" key={edit.id}>
-							<h3 className="font-medium text-sm">
-								{baseWeapon(list, edit.id)?.name ?? edit.id}
+							<h3 className="mb-1 flex items-center gap-2 font-medium text-sm">
+								<WeaponTile className="size-9" id={edit.id} />
+								<span className="min-w-0 break-words">
+									{baseWeapon(list, edit.id)?.name ?? edit.id}
+								</span>
 							</h3>
 							<AttributeChanges
 								after={edit.attributes}

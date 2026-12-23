@@ -33,6 +33,7 @@ import { useMemo, useState } from "react";
 import { AttributeChanges } from "@/components/balance/attribute-changes";
 import { BalanceListSelect } from "@/components/balance/list-select";
 import { WeaponEditor } from "@/components/balance/weapon-editor";
+import { WeaponTile } from "@/components/balance/weapon-tile";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -55,6 +56,10 @@ const rowOf = ({ attributes, id, name }: BalanceWeapon) => ({
 	means: attributes.map((row) => row.name).join(", "),
 	name: id,
 });
+
+const iconOf = ({ id }: BalanceWeapon) => (
+	<WeaponTile className="size-10" id={id} />
+);
 
 /** What waits for votes or staff on this weapon. */
 function useOthers(list: BalanceListId, weapon: string) {
@@ -160,7 +165,10 @@ function Suggestion({
 		<>
 			<section className="space-y-4 rounded-xl bg-card p-4">
 				<div className="flex flex-wrap items-center justify-between gap-3">
-					<h2 className="min-w-0 break-words font-semibold">{weapon.name}</h2>
+					<div className="flex min-w-0 items-center gap-3">
+						<WeaponTile id={weapon.id} />
+						<h2 className="min-w-0 break-words font-semibold">{weapon.name}</h2>
+					</div>
 					<Button onClick={onEdit} variant="outline">
 						Change attributes
 					</Button>
@@ -282,6 +290,7 @@ export function SuggestForm({
 			{picking ? (
 				<SearchPicker
 					description="Search by the weapon's name or by what it does."
+					iconOf={iconOf}
 					index={index}
 					onOpenChange={setPicking}
 					onPick={({ id }) => {

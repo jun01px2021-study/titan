@@ -27,6 +27,7 @@ import type {
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel } from "@/components/admin/kit/surface";
 import { AttributeChanges } from "@/components/balance/attribute-changes";
+import { WeaponTile } from "@/components/balance/weapon-tile";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { countLabel } from "@/lib/format";
 
@@ -83,8 +84,9 @@ function Weapon({
 }) {
 	return (
 		<li className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-4">
-			<div className="flex items-start justify-between gap-3">
-				<div className="flex min-w-0 flex-wrap items-center gap-2">
+			<div className="flex items-center justify-between gap-3">
+				<WeaponTile id={row.id} />
+				<div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
 					<h3 className="min-w-0 break-words font-medium">{row.name}</h3>
 					{row.changed ? <StatusPill tone="accent">Changed</StatusPill> : null}
 					{row.draft ? <StatusPill tone="wait">Not saved</StatusPill> : null}

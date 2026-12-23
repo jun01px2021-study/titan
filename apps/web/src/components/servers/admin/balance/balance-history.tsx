@@ -13,6 +13,7 @@ import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel } from "@/components/admin/kit/surface";
 import { AttributeChanges } from "@/components/balance/attribute-changes";
+import { WeaponTile } from "@/components/balance/weapon-tile";
 import { ConfirmButton } from "@/components/core/confirm-button";
 
 import { LoadError, SkeletonRows } from "../staff-list-parts";
@@ -92,7 +93,10 @@ function Version({
 				<ul className="grid items-start gap-3 md:grid-cols-2">
 					{version.diffs.map((diff) => (
 						<li className="min-w-0 rounded-lg bg-tint p-3" key={diff.id}>
-							<h3 className="break-words font-medium text-sm">{diff.name}</h3>
+							<h3 className="mb-1 flex items-center gap-2 font-medium text-sm">
+								<WeaponTile className="size-9" id={diff.id} />
+								<span className="min-w-0 break-words">{diff.name}</span>
+							</h3>
 							<AttributeChanges after={diff.after} before={diff.before} />
 						</li>
 					))}

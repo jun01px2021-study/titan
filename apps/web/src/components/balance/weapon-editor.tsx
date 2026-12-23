@@ -38,6 +38,7 @@ import { Input } from "@hype/ui/components/input";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
+import { WeaponTile } from "@/components/balance/weapon-tile";
 import { SearchPicker } from "@/components/mvm/options/search-picker";
 import { attributeStart } from "@/lib/mvm/attribute-names";
 
@@ -198,7 +199,10 @@ export function WeaponEditor({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-xl">
 				<DialogHeader>
-					<DialogTitle>{weapon.name}</DialogTitle>
+					<DialogTitle className="flex items-center gap-3">
+						<WeaponTile id={weapon.id} />
+						<span className="min-w-0 break-words">{weapon.name}</span>
+					</DialogTitle>
 					<DialogDescription>
 						{rows.length === 0
 							? "No attributes: the weapon plays as in normal TF2."

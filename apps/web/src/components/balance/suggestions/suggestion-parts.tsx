@@ -3,6 +3,7 @@ import { Badge } from "@hype/ui/components/badge";
 import type { ReactNode } from "react";
 
 import { AttributeChanges } from "@/components/balance/attribute-changes";
+import { WeaponTile } from "@/components/balance/weapon-tile";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { VoteControl } from "@/components/workshop/vote-control";
@@ -116,9 +117,12 @@ export function SuggestionCard({
 	return (
 		<li className="flex min-w-0 flex-col gap-3 rounded-xl bg-card p-4">
 			<div className="flex items-start justify-between gap-3">
-				<div className="flex min-w-0 flex-wrap items-center gap-2">
-					<h2 className="min-w-0 break-words font-medium">{title}</h2>
-					<SuggestionStatus status={suggestion.status} />
+				<div className="flex min-w-0 items-center gap-3">
+					<WeaponTile id={suggestion.weapon.id} />
+					<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+						<h2 className="min-w-0 break-words font-medium">{title}</h2>
+						<SuggestionStatus status={suggestion.status} />
+					</div>
 				</div>
 				<SuggestionVotes suggestion={suggestion} viewerId={viewerId} />
 			</div>

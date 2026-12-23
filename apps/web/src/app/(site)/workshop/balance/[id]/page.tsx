@@ -19,6 +19,7 @@ import {
 	SuggestionVotes,
 } from "@/components/balance/suggestions/suggestion-parts";
 import { votesHref } from "@/components/balance/suggestions/vote-links";
+import { WeaponTile } from "@/components/balance/weapon-tile";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -94,7 +95,12 @@ export default async function SuggestionPage({ params }: Props) {
 			<PageHeader
 				badge={<SuggestionStatus status={status} />}
 				description={reason}
-				title={weapon.name}
+				title={
+					<span className="flex items-center gap-3">
+						<WeaponTile className="size-14" id={weapon.id} />
+						<span className="min-w-0 break-words">{weapon.name}</span>
+					</span>
+				}
 			/>
 			<div className="space-y-4">
 				<section className="space-y-4 rounded-xl bg-card p-4">
