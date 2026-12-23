@@ -2,7 +2,10 @@
 // quest slots read from the `quests` snapshot section, their compiled law
 // filters and stateful law counters, and the quest timers.
 
-#define QUESTS_MAX 5
+// Slots kept per player: the Titan+ limit (#1548). Ones held when Titan+ ends stay.
+#define QUESTS_MAX 8
+// The limit while the API does not send `quests.max`.
+#define QUESTS_LIMIT_DEFAULT 5
 #define QUESTS_MILESTONE 6
 #define QUESTS_DROP_SECONDS 10800
 #define QUEST_ID_LEN 25
@@ -38,6 +41,7 @@ LawState g_QuestState[(MAXPLAYERS + 1) * QUESTS_MAX];
 
 bool g_bLoaded[MAXPLAYERS + 1];
 int g_iQuestCount[MAXPLAYERS + 1];
+int g_iQuestLimit[MAXPLAYERS + 1];        // `quests.max`: new ones drop below it
 int g_iNextDropAt[MAXPLAYERS + 1];        // 0 = at the next check
 int g_iReplaceAvailableAt[MAXPLAYERS + 1]; // 0 = now
 int g_iCompleted[MAXPLAYERS + 1];

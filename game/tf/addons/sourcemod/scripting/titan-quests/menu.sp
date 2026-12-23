@@ -38,6 +38,21 @@ static void Menu_MilestoneTrack(int client, char[] out, int maxlen)
 	}
 }
 
+/** "6 of 8 slots"; "7 held (5 slots)" when Titan+ ended with more (#1548). */
+static void Menu_Slots(int client, char[] out, int maxlen)
+{
+	int held = g_iQuestCount[client];
+	int limit = g_iQuestLimit[client];
+	if (held > limit)
+	{
+		FormatEx(out, maxlen, "%d held (%d slots)", held, limit);
+	}
+	else
+	{
+		FormatEx(out, maxlen, "%d of %d slots", held, limit);
+	}
+}
+
 static void Menu_Reward(int index, char[] out, int maxlen)
 {
 	char xp[16];
@@ -86,10 +101,11 @@ void Menu_ShowQuests(int client)
 		Titan_PrintToChat(client, "Your daily contracts are still loading. Try again in a moment.");
 		return;
 	}
-	char track[64], done[16], subtitle[96];
+	char track[64], slots[32], done[16], subtitle[128];
 	Menu_MilestoneTrack(client, track, sizeof(track));
+	Menu_Slots(client, slots, sizeof(slots));
 	QL_Number(g_iCompleted[client], done, sizeof(done));
-	FormatEx(subtitle, sizeof(subtitle), "%s · %s done", track, done);
+	FormatEx(subtitle, sizeof(subtitle), "%s\n%s · %s done", track, slots, done);
 
 	Menu menu = new Menu(Menu_QuestsHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
 	TitanMenu_SetTitle(menu, MENU_PATH, subtitle);
@@ -113,7 +129,7 @@ void Menu_ShowQuests(int client)
 	}
 
 	// Empty slots: one more contract every 3 hours.
-	if (g_iQuestCount[client] < QUESTS_MAX)
+	if (g_iQuestCount[client] < g_iQuestLimit[client])
 	{
 		char left[32];
 		QL_Remaining(g_iNextDropAt[client] - Quest_Now(), left, sizeof(left));

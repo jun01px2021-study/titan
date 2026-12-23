@@ -7,6 +7,7 @@ void Cache_Reset(int client)
 {
 	g_bLoaded[client] = false;
 	g_iQuestCount[client] = 0;
+	g_iQuestLimit[client] = QUESTS_LIMIT_DEFAULT;
 	g_iNextDropAt[client] = 0;
 	g_iReplaceAvailableAt[client] = 0;
 	g_iCompleted[client] = 0;
@@ -178,6 +179,7 @@ void Cache_Load(int client)
 	g_iQuestCount[client] = count;
 
 	int value;
+	g_iQuestLimit[client] = TitanAPI_GetInt(client, "quests.max", value) && value > 0 ? value : QUESTS_LIMIT_DEFAULT;
 	g_iNextDropAt[client] = TitanAPI_GetInt(client, "quests.nextDropAt", value) ? value : 0;
 	g_iReplaceAvailableAt[client] = TitanAPI_GetInt(client, "quests.replaceAvailableAt", value) ? value : 0;
 	g_iMilestone[client] = TitanAPI_GetInt(client, "quests.milestone", value) ? value : 0;

@@ -1,7 +1,8 @@
 // titan-quests — quests in game (docs/game/ARCHITECTURE.md §10.1 "titan-quests",
 // §13 "quests-law").
 //
-// Up to five quests per player, read from the `quests` snapshot section. The
+// Up to five quests per player, eight with Titan+ (#1548), read from the
+// `quests` snapshot section; `quests.max` is the player's own limit. The
 // law engine (Titan_OnLaw) progresses them locally against the compiled
 // LawFilter; progress goes to the server as `quest:<playerQuestId>` hot
 // counters. The SERVER completes quests, grants the rewards (XP, gems,
@@ -73,6 +74,7 @@ public void OnPluginStart()
 	Menu_Init();
 	Actions_Init();
 	Timer_Init();
+	LogMessage("titan-quests: reads up to %d daily contracts (#1548)", QUESTS_MAX);
 
 	g_bHud = LibraryExists("titan-hud");
 	for (int client = 1; client <= MaxClients; client++)
