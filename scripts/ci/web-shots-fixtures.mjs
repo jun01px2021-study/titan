@@ -15,6 +15,7 @@ import { oneCopy } from "./web-shots-one-copy.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
 import { styles } from "./web-shots-styles.mjs";
+import { unusualTypes } from "./web-shots-unusual.mjs";
 import { wornAvatar } from "./web-shots-worn-avatar.mjs";
 
 const TF2_ICONS = "/assets/tf/icons/backpack";
@@ -475,6 +476,7 @@ export const FIXTURES = {
 	"santa-tag": santa(["tag"], true),
 	"shop-buy": shopBuy,
 	styles: styles(TEST_VIEWER, inventory),
+	"unusual-types": unusualTypes(TEST_VIEWER, inventory),
 	"unusual-gravestone": unusualGravestone(TEST_VIEWER, inventory),
 	wallet: wallet(TEST_VIEWER),
 	"worn-avatar": wornAvatar(TEST_VIEWER),
