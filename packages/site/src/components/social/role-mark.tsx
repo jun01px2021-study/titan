@@ -1,6 +1,7 @@
 "use client";
 
 import {
+	PLUS_HEART,
 	ROLE_MARKS,
 	type RoleMarkKind,
 	type RoleMarkShape,
@@ -11,12 +12,11 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
-import { DiamondIcon, HeartIcon, StarIcon } from "lucide-react";
+import { DiamondIcon, StarIcon } from "lucide-react";
 import {
 	type MouseEvent,
 	type PointerEvent,
 	useEffect,
-	useId,
 	useRef,
 	useState,
 } from "react";
@@ -24,34 +24,27 @@ import {
 /** How long a tapped mark keeps its tooltip open on a touch screen (ms). */
 const TAP_TIP_MS = 2500;
 
-function Glyph({
-	gradient,
-	shape,
-}: {
-	gradient?: readonly [string, string];
-	shape: RoleMarkShape;
-}) {
-	// An SVG id: React's ids hold characters a url(#…) reference may not.
-	const gradientId = `role-mark-${useId().replace(/[^\w-]/g, "")}`;
+function Glyph({ shape }: { shape: RoleMarkShape }) {
 	if (shape === "heart") {
-		const paint = gradient ? `url(#${gradientId})` : "currentColor";
+		// A character, in a font of its own (heart.css) that fills this box as
+		// the icons fill theirs: the same height and baseline on every device.
 		return (
-			<HeartIcon
+			<svg
 				aria-hidden="true"
-				className="size-full"
-				fill={paint}
-				stroke={paint}
-				strokeWidth={1.5}
+				className="size-full select-none overflow-visible"
+				viewBox="0 0 24 24"
 			>
-				{gradient ? (
-					<defs>
-						<linearGradient id={gradientId} x1="0" x2="0.35" y1="0" y2="1">
-							<stop offset="0%" stopColor={gradient[0]} />
-							<stop offset="100%" stopColor={gradient[1]} />
-						</linearGradient>
-					</defs>
-				) : null}
-			</HeartIcon>
+				<text
+					className="font-normal not-italic tracking-normal [font-family:Titan_Heart,sans-serif] [font-variant-emoji:text]"
+					fill="currentColor"
+					fontSize="24"
+					textAnchor="middle"
+					x="12"
+					y="21.75"
+				>
+					{PLUS_HEART}
+				</text>
+			</svg>
 		);
 	}
 	if (shape === "diamond") {
@@ -76,7 +69,7 @@ function Glyph({
 
 /**
  * One role mark (#766, #767, #1342): the coloured symbol of a staff role,
- * Titan+ (a pink gradient heart) or Contributor (a teal diamond) next to a
+ * Titan+ (a pink text heart) or Contributor (a teal diamond) next to a
  * player's name, the same marks game chat draws.
  * The role's name is only in the tooltip: on hover with a mouse, on a tap on
  * a touch screen (the tap opens the tooltip instead of following a link the
@@ -168,7 +161,7 @@ export function RoleMark({
 					/>
 				}
 			>
-				<Glyph gradient={look.gradient} shape={look.shape} />
+				<Glyph shape={look.shape} />
 			</TooltipTrigger>
 			<TooltipContent>{text}</TooltipContent>
 		</Tooltip>

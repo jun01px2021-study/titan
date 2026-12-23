@@ -97,7 +97,7 @@ export function SiteAlertFloat({ initial }: { initial?: SiteAlerts | null }) {
 	};
 	return (
 		<div
-			className="corner-float corner-pill pointer-events-none fixed right-[calc(0.75rem+var(--corner-shift,0rem))] z-30 flex max-w-[calc(100vw-1.5rem-var(--corner-shift,0rem))] flex-col items-end gap-2 md:right-[calc(max(1rem,var(--rail-pad))+var(--corner-shift,0rem))] xl:group-has-data-announcement-rail/shell:hidden print:hidden"
+			className="corner-float corner-pill pointer-events-none fixed right-[calc(0.75rem+var(--corner-shift,0rem))] z-30 flex max-w-[calc(100vw-1.5rem-var(--corner-shift,0rem))] flex-col items-end gap-2 md:right-[calc(1rem+var(--corner-shift,0rem))] xl:group-has-data-announcement-rail/shell:hidden print:hidden"
 			data-announcement-float
 		>
 			{open ? (

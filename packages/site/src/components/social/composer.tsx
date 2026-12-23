@@ -2,6 +2,7 @@
 
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { BookOpenIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { COMPOSER_ID } from "@/components/site/anchors";
@@ -49,6 +50,24 @@ const anchorOf = (initialText: string, elsewhere: boolean) =>
 const guestbookPath = (guestbook: GuestbookTarget) =>
 	`/api/social/profiles/${guestbook.steamId}/comments`;
 
+/** The reply settings a post is sent with: only the changed ones (#788). */
+const changedOptions = (settings: ReplySettings) => ({
+	...(settings.approveReplies ? { approveReplies: true } : {}),
+	...(settings.replyAudience === "anyone"
+		? {}
+		: { replyAudience: settings.replyAudience }),
+});
+
+/** Whose guestbook the window writes in, over the text (#1552). */
+function InGuestbook({ of }: { of?: GuestbookTarget | null }) {
+	return of ? (
+		<p className="flex min-w-0 items-center gap-1.5 pt-0.5 font-semibold text-muted-foreground text-sm">
+			<BookOpenIcon aria-hidden="true" className="size-4 shrink-0" />
+			<span className="truncate">{of.name}'s guestbook</span>
+		</p>
+	) : null;
+}
+
 /**
  * Activity post composer. About once a week it shows the posting rules before
  * a post goes out: one "Agree and post" button, remembered in this browser.
@@ -56,30 +75,30 @@ const guestbookPath = (guestbook: GuestbookTarget) =>
  * Pictures upload while the player writes and go out below the text; one
  * alone is a post too. `initialText` is what a "Share to feed" starts with
  * (#1429); nothing goes out before the player presses Post. The plus button's
- * dialog (#1552) follows the draft with `onText`. With `guestbook` the post
+ * window (#1552) follows the draft with `onText`. With `guestbook` the post
  * goes into that player's guestbook, for everyone to read.
  */
 export function Composer({
 	autoFocus,
 	className,
 	guestbook,
-	inDialog = false,
 	initialText = "",
 	onCancel,
 	onPosted,
 	onText,
+	stage = false,
 }: {
 	autoFocus?: boolean;
 	className?: string;
 	guestbook?: GuestbookTarget | null;
-	/** Opened over a page, which may have its own composer. */
-	inDialog?: boolean;
 	initialText?: string;
 	/** The player dropped the draft. */
 	onCancel?: () => void;
 	onPosted: (post: FeedPost) => void;
 	/** Each change of the draft's text. */
 	onText?: (text: string) => void;
+	/** The whole of a window (new-post-dialog.tsx), not a card on a page. */
+	stage?: boolean;
 }) {
 	const me = useMe();
 	const invalidateMe = useInvalidateMe();
@@ -108,21 +127,13 @@ export function Composer({
 		DEFAULT_REPLY_SETTINGS
 	);
 	const [optionsOpen, setOptionsOpen] = useState(false);
-	const replyOptions = {
-		...(settings.approveReplies ? { approveReplies: true } : {}),
-		...(settings.replyAudience === "anyone"
-			? {}
-			: { replyAudience: settings.replyAudience }),
+	const replyOptions = changedOptions(settings);
+	const body = {
+		content,
+		...(audience === "public" ? {} : { guildOnly: audience === "guild" }),
+		...replyOptions,
+		...linkCard.choice,
 	};
-	const body =
-		audience === "public"
-			? { content, ...replyOptions, ...linkCard.choice }
-			: {
-					content,
-					guildOnly: audience === "guild",
-					...replyOptions,
-					...linkCard.choice,
-				};
 	const audienceChoice: AudienceChoice<PostAudience> | null = guild
 		? {
 				onChange: setAudience,
@@ -196,47 +207,66 @@ export function Composer({
 		}
 	};
 
+	const options = (
+		<PostOptionsButton
+			audience={audienceChoice}
+			inText={stage}
+			onChange={setSettings}
+			onOpenChange={setOptionsOpen}
+			value={settings}
+		/>
+	);
+
+	const send = (
+		<Button
+			className={SEND_LOOK}
+			disabled={!(content && pictures.ready) || create.isPending}
+			onClick={submit}
+		>
+			Post
+		</Button>
+	);
+	const cancel =
+		(text || pictures.has) && !create.isPending ? (
+			<Button
+				onClick={() => {
+					pictures.store.clear();
+					draft.empty();
+					onCancel?.();
+				}}
+				size="sm"
+				variant="ghost"
+			>
+				Cancel
+			</Button>
+		) : null;
+
 	return (
 		<ComposerCard
+			// A window has its cross instead of Cancel.
 			actions={
-				<>
-					<PostOptionsButton
-						audience={audienceChoice}
-						onChange={setSettings}
-						onOpenChange={setOptionsOpen}
-						value={settings}
-					/>
-					{(text || pictures.has) && !create.isPending ? (
-						<Button
-							onClick={() => {
-								pictures.store.clear();
-								draft.empty();
-								onCancel?.();
-							}}
-							size="sm"
-							variant="ghost"
-						>
-							Cancel
-						</Button>
-					) : null}
-					<Button
-						className={SEND_LOOK}
-						disabled={!(content && pictures.ready) || create.isPending}
-						onClick={submit}
-					>
-						Post
-					</Button>
-				</>
+				stage ? (
+					send
+				) : (
+					<>
+						{options}
+						{cancel}
+						{send}
+					</>
+				)
 			}
 			autoFocus={autoFocus}
 			className={className}
 			draft={draft}
-			id={anchorOf(initialText, inDialog || Boolean(guestbook))}
+			id={anchorOf(initialText, stage || Boolean(guestbook))}
 			keepOpen={optionsOpen}
 			locked={create.isPending}
 			onText={onText}
 			placeholder={
 				guestbook ? `Write in ${guestbook.name}'s guestbook` : undefined
+			}
+			stage={
+				stage ? { above: <InGuestbook of={guestbook} />, options } : undefined
 			}
 		>
 			{rulesMounted ? (

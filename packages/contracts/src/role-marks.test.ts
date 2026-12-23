@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	PLUS_HEART,
 	ROLE_MARKS,
 	type RoleMarkKind,
 	roleMarkChatColor,
@@ -75,6 +76,12 @@ describe("role marks", () => {
 			expect(roleMarkChatColor(kind)).toMatch(SIX_DIGIT_HEX);
 		}
 		expect(roleMarkChatColor("plus")).toBe("EF4293");
+	});
+
+	test("the Titan+ heart is the text heart, never the emoji (#1502)", () => {
+		expect([...PLUS_HEART].map((c) => c.codePointAt(0))).toEqual([
+			0x26_65, 0xfe_0e,
+		]);
 	});
 
 	test("the Contributor mark is no star, so it never reads as staff (#1342)", () => {

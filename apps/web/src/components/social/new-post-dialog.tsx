@@ -1,12 +1,15 @@
 "use client";
 
+import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
+	DialogClose,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { useQueryClient } from "@tanstack/react-query";
+import { XIcon } from "lucide-react";
 import { useRef } from "react";
 
 import { Composer, type GuestbookTarget } from "@/components/social/composer";
@@ -35,19 +38,35 @@ export function NewPostDialog({
 	};
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="sm:max-w-[560px]">
-				<DialogHeader>
-					<DialogTitle>
+			{/* No padding of its own: the composer brings it. The text scrolls
+			    between the header and the bottom row (on a phone the drawer
+			    does, and both stay pinned). */}
+			<DialogContent
+				className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-[560px]"
+				showCloseButton={false}
+			>
+				<DialogHeader className="z-10 flex-row items-center px-4 sm:pt-3">
+					<DialogClose
+						render={
+							<Button
+								aria-label="Close"
+								// The cross stands over the picture's left edge.
+								className="-ml-1.5"
+								size="icon-sm"
+								variant="ghost"
+							/>
+						}
+					>
+						<XIcon />
+					</DialogClose>
+					<DialogTitle className="sr-only">
 						{guestbook ? `Write in ${guestbook.name}'s guestbook` : "New post"}
 					</DialogTitle>
 				</DialogHeader>
 				<Composer
 					autoFocus
-					className="mx-0 my-0"
 					guestbook={guestbook}
-					inDialog
 					initialText={drafts.current.get(place)}
-					onCancel={close}
 					onPosted={() => {
 						close();
 						queryClient.invalidateQueries({ queryKey: ["social", "feed"] });
@@ -55,6 +74,7 @@ export function NewPostDialog({
 					onText={(text) => {
 						drafts.current.set(place, text);
 					}}
+					stage
 				/>
 			</DialogContent>
 		</Dialog>

@@ -44,7 +44,7 @@ export function NewPostButton() {
 				aria-expanded={open}
 				aria-haspopup="dialog"
 				aria-label={label}
-				className="corner-float fixed right-4 z-30 flex size-12 items-center justify-center rounded-full bg-[color-mix(in_oklch,var(--brand),black_40%)] text-white shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] outline-none transition-[background-color,scale] duration-200 hover:bg-[color-mix(in_oklch,var(--brand),black_48%)] focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4 active:scale-90 md:right-[max(1rem,var(--rail-pad))] print:hidden"
+				className="corner-float fixed right-4 z-30 flex size-12 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] outline-none transition-[background-color,scale] duration-200 hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4 active:scale-90 print:hidden"
 				data-post-button=""
 				onClick={() => {
 					setMounted(true);

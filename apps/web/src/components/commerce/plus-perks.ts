@@ -3,6 +3,8 @@
 // that uses them, website perks apply on their own. The list is pinned against
 // the plugins and economy/titan-plus.mdx by scripts/game/docs-gen.test.ts.
 
+import { PLUS_HEART } from "@hype/contracts/role-marks";
+
 export type PerkRarity = "rare" | "epic" | "legendary" | "mythic";
 
 export interface Perk {
@@ -18,8 +20,7 @@ export interface Perk {
 export const GAME_PERKS: Perk[] = [
 	{
 		art: "/art/tf2/name-tag.webp",
-		description:
-			"Show off your Plus status with the exclusive pink ❤ displayed in front of your name in chat.",
+		description: `Show off your Plus status with the exclusive pink ${PLUS_HEART} displayed in front of your name in chat.`,
 		rarity: "rare",
 		title: "Exclusive tag",
 	},

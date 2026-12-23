@@ -7,6 +7,7 @@
  * popped-out chat stand left of them), `--corner-lift` the height (back to top
  * stands above them). Both are unset where no button shows.
  *
+ * The corner's gap is 1rem from the right edge and, from `md`, the bottom.
  * `.corner-float` is the bottom offset all of them share: above the phone's
  * bar, and above a bar the page keeps at the end of its column (the reply bar
  * of posts and threads, or a page's own marked `data-bottom-bar`) on windows

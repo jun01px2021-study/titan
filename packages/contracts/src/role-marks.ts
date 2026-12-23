@@ -10,13 +10,11 @@
  * |-------------|----------------|----------------------------------------|
  * | Admin       | filled star    | the in-game Admin purple               |
  * | Mod         | filled star    | the in-game Mod green, darkened        |
- * | Titan+      | filled heart   | the Titan+ pink, a pink gradient on the site |
+ * | Titan+      | filled heart   | the Titan+ pink                        |
  * | Contributor | filled diamond | teal, so it reads as no staff star     |
  *
  * Every colour keeps at least 3:1 contrast on both the light and the dark
- * page, so one value serves both themes (WCAG 1.4.11 for graphics). The
- * gradient's middle is the solid colour; game chat, one colour a letter,
- * draws the solid colour.
+ * page, so one value serves both themes (WCAG 1.4.11 for graphics).
  *
  * The owner ("root") wears the Admin mark and is called "Admin" everywhere.
  * Only the label is shared: the owner-only rights stay with the root role
@@ -35,8 +33,6 @@ export interface RoleMarkLook {
 	color: string;
 	/** The symbol as one character, as game chat draws it. */
 	glyph: string;
-	/** A top-to-bottom gradient for the site's symbol, `color` in its middle. */
-	gradient?: readonly [string, string];
 	label: string;
 	shape: RoleMarkShape;
 }
@@ -53,11 +49,16 @@ export const ROLE_MARKS: Record<RoleMarkKind, RoleMarkLook> = {
 	plus: {
 		color: "#ef4293",
 		glyph: "❤",
-		gradient: ["#ff8ac6", "#d6246f"],
 		label: "Titan+",
 		shape: "heart",
 	},
 };
+
+/**
+ * The Titan+ heart as the website and the launcher write it (#1502): the text
+ * heart, with the sign that keeps a phone from drawing its emoji.
+ */
+export const PLUS_HEART = "\u2665\uFE0E";
 
 /** A mark's colour as game chat writes it: "RRGGBB", no "#". */
 export function roleMarkChatColor(kind: RoleMarkKind): string {

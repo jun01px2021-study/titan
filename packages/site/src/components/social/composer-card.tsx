@@ -7,6 +7,7 @@ import { useMe } from "@/hooks/use-me";
 import { usePictureAttachments } from "@/hooks/use-picture-attachments";
 import { withPictures } from "@/lib/picture-attachments";
 import { AuthorAvatar } from "./author";
+import type { EditorStageParts } from "./editor-stage";
 import { useDraftLinkCard } from "./link-card";
 import { MarkdownEditor } from "./markdown-editor";
 import type { PostOptionsButton as PostOptionsButtonType } from "./post-options";
@@ -86,6 +87,7 @@ export function ComposerCard({
 	locked,
 	onText,
 	placeholder = "What's happening? Type @ to mention a player",
+	stage,
 }: {
 	actions: ReactNode;
 	autoFocus?: boolean;
@@ -101,11 +103,74 @@ export function ComposerCard({
 	/** Each change of the draft's text. */
 	onText?: (text: string) => void;
 	placeholder?: string;
+	/**
+	 * The whole of a window (#1552) instead of a card: `above` stands over the
+	 * text, `options` over the bottom row.
+	 */
+	stage?: Omit<EditorStageParts, "lead">;
 }) {
 	const me = useMe();
 	const { linkCard, pictures } = draft;
 	if (!me.data) {
 		return null;
+	}
+	const avatar = (
+		<AuthorAvatar
+			author={{
+				avatar: me.data.profile?.avatar || me.data.user.image || "",
+				flair: me.data.flair,
+				name: me.data.user.name,
+				plus: false,
+				steamId: me.data.user.steamId ?? undefined,
+			}}
+			size="lg"
+		/>
+	);
+	const editor = (
+		<MarkdownEditor
+			actions={actions}
+			autoFocus={autoFocus}
+			items
+			keepOpen={keepOpen}
+			key={draft.editorKey}
+			maxLength={POST_MAX_LENGTH - pictures.length}
+			minimal
+			onChange={(next) => {
+				draft.setText(next);
+				onText?.(next);
+			}}
+			onPictures={pictures.add}
+			pictures={
+				pictures.has || linkCard.preview ? (
+					<>
+						{pictures.has ? (
+							<PictureStrip
+								className="pt-1"
+								locked={locked}
+								pictures={pictures}
+							/>
+						) : null}
+						{linkCard.preview}
+					</>
+				) : null
+			}
+			placeholder={placeholder}
+			rows={1}
+			stage={stage && { ...stage, lead: avatar }}
+			value={draft.text}
+		/>
+	);
+	if (stage) {
+		return (
+			<div
+				className={cn("flex flex-col max-sm:shrink-0 sm:min-h-0", className)}
+				id={id}
+				{...pictures.dropZone}
+			>
+				{editor}
+				{children}
+			</div>
+		);
 	}
 	return (
 		<div
@@ -119,49 +184,8 @@ export function ComposerCard({
 			id={id}
 			{...pictures.dropZone}
 		>
-			<AuthorAvatar
-				author={{
-					avatar: me.data.profile?.avatar || me.data.user.image || "",
-					flair: me.data.flair,
-					name: me.data.user.name,
-					plus: false,
-					steamId: me.data.user.steamId ?? undefined,
-				}}
-				size="lg"
-			/>
-			<div className="min-w-0 flex-1">
-				<MarkdownEditor
-					actions={actions}
-					autoFocus={autoFocus}
-					items
-					keepOpen={keepOpen}
-					key={draft.editorKey}
-					maxLength={POST_MAX_LENGTH - pictures.length}
-					minimal
-					onChange={(next) => {
-						draft.setText(next);
-						onText?.(next);
-					}}
-					onPictures={pictures.add}
-					pictures={
-						pictures.has || linkCard.preview ? (
-							<>
-								{pictures.has ? (
-									<PictureStrip
-										className="pt-1"
-										locked={locked}
-										pictures={pictures}
-									/>
-								) : null}
-								{linkCard.preview}
-							</>
-						) : null
-					}
-					placeholder={placeholder}
-					rows={1}
-					value={draft.text}
-				/>
-			</div>
+			{avatar}
+			<div className="min-w-0 flex-1">{editor}</div>
 			{children}
 		</div>
 	);
