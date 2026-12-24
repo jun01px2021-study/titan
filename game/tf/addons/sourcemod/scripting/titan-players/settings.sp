@@ -183,9 +183,9 @@ static bool Settings_IsServed(int client, int def)
 	}
 	static const char keys[][] = {
 		"sidePanel", "buildingHats", "footprints", "killstreakAmount", "killstreakSheen", "killstreakEffect", "saySounds", "saySoundsChat",
-		"skinWeapons", "glow", "bodySize", "headSize", "torsoSize", "handSize", "tradeAds", "seasonalMusic", "entranceThemes", "roundStartMusic", "music",
+		"skinWeapons", "glow", "bodySize", "headSize", "torsoSize", "handSize", "tradeAds", "seasonalMusic", "entranceThemes", "roundStartMusic", "music", "tradeChat", "zombieSkin", "voicePitch",
 		"afkAutoplay", "afkServerOffer", "autoSeed", "lowPerformance", "strangeHud", "contractSummary", "levelHudX", "levelHudY",
-		"mvmTimer", "mvmTimerClock", "mvmTimes", "mvmTimesPr", "mvmTimesWr", "mvmTimesStars"
+		"mvmTimer", "mvmTimerClock", "mvmTimes", "mvmTimesPr", "mvmTimesWr", "mvmTimesStars", "maHints", "engineerPads", "amplifier"
 	};
 	for (int i = 0; i < sizeof(keys); i++)
 	{
@@ -350,9 +350,9 @@ static bool Settings_OpenChoice(int client, const char[] key)
 	{
 		strcopy(command, sizeof(command), "sm_torso");
 	}
-	else if (StrEqual(key, "handSize"))
+	else if (StrEqual(key, "handSize") || StrEqual(key, "voicePitch"))
 	{
-		strcopy(command, sizeof(command), "sm_hands");
+		strcopy(command, sizeof(command), StrEqual(key, "handSize") ? "sm_hands" : "sm_pitch");
 	}
 	if (command[0] == '\0' || !CommandExists(command))
 	{

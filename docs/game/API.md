@@ -362,6 +362,21 @@ Payload:
             }
           ]
         },
+        "amplifier": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "autoConvert": {
           "anyOf": [
             {
@@ -520,6 +535,21 @@ Payload:
           "type": "integer",
           "minimum": 0,
           "maximum": 1000
+        },
+        "engineerPads": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
         },
         "entranceThemes": {
           "anyOf": [
@@ -847,6 +877,21 @@ Payload:
           ]
         },
         "lowPerformance": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "maHints": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1408,6 +1453,21 @@ Payload:
             }
           ]
         },
+        "tradeChat": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "unreadNotifications": {
           "anyOf": [
             {
@@ -1438,12 +1498,32 @@ Payload:
             }
           ]
         },
+        "voicePitch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 255
+        },
         "volume": {
           "type": "integer",
           "minimum": 0,
           "maximum": 100
         },
         "waveNotifications": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "zombieSkin": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1990,6 +2070,9 @@ Hot paths: none
     "afkServerOffer": {
       "type": "boolean"
     },
+    "amplifier": {
+      "type": "boolean"
+    },
     "autoConvert": {
       "type": "boolean"
     },
@@ -2040,6 +2123,9 @@ Hot paths: none
       "type": "integer",
       "minimum": 0,
       "maximum": 1000
+    },
+    "engineerPads": {
+      "type": "boolean"
     },
     "entranceThemes": {
       "type": "boolean"
@@ -2163,6 +2249,9 @@ Hot paths: none
       "type": "boolean"
     },
     "lowPerformance": {
+      "type": "boolean"
+    },
+    "maHints": {
       "type": "boolean"
     },
     "missionProgress": {
@@ -2328,11 +2417,19 @@ Hot paths: none
     "tradeAds": {
       "type": "boolean"
     },
+    "tradeChat": {
+      "type": "boolean"
+    },
     "unreadNotifications": {
       "type": "boolean"
     },
     "voiceChat": {
       "type": "boolean"
+    },
+    "voicePitch": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 255
     },
     "volume": {
       "type": "integer",
@@ -2341,11 +2438,15 @@ Hot paths: none
     },
     "waveNotifications": {
       "type": "boolean"
+    },
+    "zombieSkin": {
+      "type": "boolean"
     }
   },
   "required": [
     "afkAutoplay",
     "afkServerOffer",
+    "amplifier",
     "autoConvert",
     "autoSeed",
     "bodySize",
@@ -2360,6 +2461,7 @@ Hot paths: none
     "dropGems",
     "dropLucky",
     "dropXp",
+    "engineerPads",
     "entranceThemes",
     "footprints",
     "fov",
@@ -2392,6 +2494,7 @@ Hot paths: none
     "logo",
     "lootSounds",
     "lowPerformance",
+    "maHints",
     "missionProgress",
     "missionStats",
     "missions",
@@ -2438,10 +2541,13 @@ Hot paths: none
     "tips",
     "torsoSize",
     "tradeAds",
+    "tradeChat",
     "unreadNotifications",
     "voiceChat",
+    "voicePitch",
     "volume",
-    "waveNotifications"
+    "waveNotifications",
+    "zombieSkin"
   ]
 }
 ```

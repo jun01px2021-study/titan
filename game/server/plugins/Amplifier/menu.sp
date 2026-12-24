@@ -51,11 +51,13 @@ public int Panel_Choice(Menu menu, MenuAction action, int client, int item)
 		case 1:
 		{
 			g_bWants[client] = false;
+			Account_Save(client);
 			PrintToChat(client, "%sYou build a Dispenser again. One you have now stays as it is.", TITAN_TAG);
 		}
 		case 2:
 		{
 			g_bWants[client] = true;
+			Account_Save(client);
 			PrintToChat(client, "%sYour next Dispenser is an Amplifier. !amp to change it back.", TITAN_TAG);
 		}
 		case 3:

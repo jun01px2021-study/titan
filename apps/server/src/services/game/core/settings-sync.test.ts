@@ -254,6 +254,59 @@ describe("settings from outside the game", () => {
 		).toMatchObject(normal);
 	});
 
+	test("the choices of the servers' own plugins follow the account (#1828)", async () => {
+		const { profileId, settings, sim } = await connected();
+		const start = {
+			amplifier: false,
+			engineerPads: false,
+			maHints: true,
+			tradeChat: true,
+			voicePitch: 100,
+			zombieSkin: false,
+		};
+		// Always sent: titan-cosmetics only keeps what the API knows.
+		expect(await settings()).toMatchObject(start);
+		const stored = await ProfileModel.findById(profileId).lean();
+		for (const key of Object.keys(start)) {
+			expect(stored?.gameSettings ?? {}).not.toHaveProperty(key);
+		}
+		sim.emit("player.settings.set", A, {
+			patch: { amplifier: 1, voicePitch: 130, zombieSkin: 1 },
+		});
+		await sim.flush();
+		const chosen = {
+			...start,
+			amplifier: true,
+			voicePitch: 130,
+			zombieSkin: true,
+		};
+		expect(await settings()).toMatchObject(chosen);
+		// The choices of an old server come with their time: they count when the
+		// account has none yet, and lose to one made on the account since.
+		const now = Math.floor(Date.now() / 1000);
+		await savePlayerSettings(
+			profileId,
+			{ tradeChat: true },
+			new Date((now - 1000) * 1000)
+		);
+		for (const patch of [
+			{ maHints: 0 },
+			{ engineerPads: 1 },
+			{ tradeChat: 0 },
+		]) {
+			sim.emit("player.settings.set", A, { at: now - 5000, patch });
+		}
+		await sim.flush();
+		expect(await settings()).toMatchObject({
+			...chosen,
+			engineerPads: true,
+			maHints: false,
+		});
+		expect(
+			settingsBody({ gameSettings: { maHints: "no", voicePitch: 900 } })
+		).toMatchObject(start);
+	});
+
 	test("the level HUD position follows the account and stays on screen (#120)", async () => {
 		const { profileId, settings, sim } = await connected();
 		const top = { levelHudX: 3, levelHudY: 3 };

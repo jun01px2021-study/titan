@@ -223,6 +223,13 @@ export const gameSettingsSchema = z
 		unreadNotifications: z.boolean(),
 		volume: z.number().int().min(0).max(100).multipleOf(10),
 		waveNotifications: z.boolean(),
+		// Choices the servers' own plugins kept before (#1828); the pitch in percent
+		amplifier: z.boolean(),
+		engineerPads: z.boolean(),
+		maHints: z.boolean(),
+		tradeChat: z.boolean(),
+		voicePitch: z.number().int().min(1).max(255),
+		zombieSkin: z.boolean(),
 	})
 	.partial();
 

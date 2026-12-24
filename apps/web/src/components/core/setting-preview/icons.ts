@@ -113,6 +113,7 @@ export const ICONS: Readonly<Record<string, LucideIcon>> = {
 	tankNotifications: TruckIcon,
 	tips: LightbulbIcon,
 	tradeAds: ArrowLeftRightIcon,
+	tradeChat: ArrowLeftRightIcon,
 	unreadNotifications: MailIcon,
 	voiceChat: MegaphoneIcon,
 	waveNotifications: BotIcon,

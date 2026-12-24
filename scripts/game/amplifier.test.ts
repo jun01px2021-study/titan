@@ -5,23 +5,17 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const source = readFileSync(
-	join(
-		import.meta.dir,
-		"..",
-		"..",
-		"game",
-		"server",
-		"plugins",
-		"Amplifier.sp"
-	),
-	"utf8"
-).replaceAll("\r\n", "\n");
+const PLUGINS = join(import.meta.dir, "..", "..", "game", "server", "plugins");
+const read = (...path: string[]) =>
+	readFileSync(join(PLUGINS, ...path), "utf8").replaceAll("\r\n", "\n");
+const source = read("Amplifier.sp");
+const menu = read("Amplifier", "menu.sp");
+const account = read("Amplifier", "account.sp");
 
-const body = (start: string) => {
-	const from = source.indexOf(start);
+const body = (start: string, text = source) => {
+	const from = text.indexOf(start);
 	expect(from).toBeGreaterThan(-1);
-	return source.slice(from, source.indexOf("\n}\n", from));
+	return text.slice(from, text.indexOf("\n}\n", from));
 };
 
 describe("Amplifier", () => {
@@ -39,5 +33,22 @@ describe("Amplifier", () => {
 		expect(level).toContain('"m_iHighestUpgradeLevel", 1)');
 		expect(body("public Action Timer_Finish(")).toContain("LevelOne(ent);");
 		expect(body("void KeepAmp(")).toContain("LevelOne(amp);");
+	});
+
+	test("the choice of !amp follows the account (#1828)", () => {
+		expect(account).toContain('#define AMP_SETTING "amplifier"');
+		const pick = body("public int Panel_Choice(", menu);
+		expect(pick.split("Account_Save(client);")).toHaveLength(3);
+		// Loaded by a map config after the players joined, and at a load or change.
+		expect(body("public void OnPluginStart(")).toContain("Account_Read(c);");
+		for (const forward of ["OnPlayerLoaded", "OnPlayerSectionUpdated"]) {
+			expect(body(`public void TitanAPI_${forward}(`, account)).toContain(
+				"Account_Read(client);"
+			);
+		}
+		// Without titan-api the plugin still loads.
+		expect(source.indexOf("#undef REQUIRE_EXTENSIONS")).toBeLessThan(
+			source.indexOf("#include <titan/api>")
+		);
 	});
 });

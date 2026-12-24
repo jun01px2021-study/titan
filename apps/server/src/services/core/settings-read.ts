@@ -79,6 +79,20 @@ function sizesOf(
 	};
 }
 
+/** The choices the servers' own plugins kept before (#1828): theirs until the player chooses. */
+function serverChoicesOf(
+	stored: Awaited<ReturnType<typeof loadSettings>>["gameSettings"]
+) {
+	return {
+		amplifier: stored?.amplifier ?? false,
+		engineerPads: stored?.engineerPads ?? false,
+		maHints: stored?.maHints ?? true,
+		tradeChat: stored?.tradeChat ?? true,
+		voicePitch: stored?.voicePitch ?? 100,
+		zombieSkin: stored?.zombieSkin ?? false,
+	};
+}
+
 /** What the player hears of the servers: all of it until they turn it off. */
 function soundsOf(
 	stored: Awaited<ReturnType<typeof loadSettings>>["gameSettings"]
@@ -106,7 +120,7 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		...sizesOf(stored),
 		...soundsOf(stored),
 		...petOf(stored),
-		...soundsOf(stored),
+		...serverChoicesOf(stored),
 		mvmAutoUpgrade:
 			isFilledIn(profile, "mvmAutoUpgrade") || stored?.mvmAutoUpgrade !== false,
 		// Only a choice is stored for these, so a missing value reads as the

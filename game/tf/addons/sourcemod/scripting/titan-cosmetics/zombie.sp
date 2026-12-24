@@ -1,7 +1,7 @@
 // titan-cosmetics: the zombie skin (legacy titan/misc/zombie.sp, `!zombie`):
 // forced zombie skin, the class's voodoo-cursed soul wearable and Halloween
-// voice. A per-session toggle (never saved, as before); not offered on zombie
-// servers or for prop hunt.
+// voice. The setting `zombieSkin` of the account (#1828), off until chosen; not on
+// zombie servers, in prop hunt or on a boss.
 
 static const int g_iVoodooItems[10] = { 0, 5617, 5625, 5618, 5620, 5622, 5619, 5624, 5623, 5621 };
 
@@ -16,6 +16,8 @@ void Zombie_Init()
 	RegConsoleCmd("sm_zombie", Command_Zombie, "Toggle the zombie skin");
 }
 
+#define ZOMBIE_KEY "zombieSkin"
+
 public Action Command_Zombie(int client, int args)
 {
 	if (!Cosmetics_IsHuman(client))
@@ -27,19 +29,45 @@ public Action Command_Zombie(int client, int args)
 		Cosmetics_Reply(client, "This command is not available in this gamemode.");
 		return Plugin_Handled;
 	}
-	if (g_bZombie[client])
+	bool on = !g_bZombie[client];
+	// First, so that the change of the setting does not do it a second time.
+	Zombie_Set(client, on);
+	if (Choices_TakesOver(client, ZOMBIE_KEY))
 	{
-		Zombie_Unzombify(client);
-		g_bZombie[client] = false;
-		Cosmetics_Reply(client, "You are no longer in a zombie skin.");
+		TitanAPI_SetSetting(client, ZOMBIE_KEY, on ? 1 : 0);
 	}
-	else
+	Cosmetics_Reply(client, on ? "You are now using a zombie skin." : "You are no longer in a zombie skin.");
+	return Plugin_Handled;
+}
+
+static void Zombie_Set(int client, bool on)
+{
+	if (on)
 	{
 		g_bZombie[client] = true;
 		Zombie_Zombify(client);
-		Cosmetics_Reply(client, "You are now using a zombie skin.");
 	}
-	return Plugin_Handled;
+	else
+	{
+		Zombie_Unzombify(client);
+		g_bZombie[client] = false;
+	}
+}
+
+/** The account's choice on the player, after a load or a change (Choices_Update). */
+void Zombie_Sync(int client)
+{
+	int on;
+	if (!Cosmetics_ZombieMode() && Choices_Get(client, ZOMBIE_KEY, on) && (on != 0) != g_bZombie[client])
+	{
+		Zombie_Set(client, on != 0);
+	}
+}
+
+/** Prop hunt, and a boss, which keeps its own model. */
+static bool Zombie_NotHere(int client)
+{
+	return Cosmetics_IsPropHunt() || (Cosmetics_BossMode() && GetClientTeam(client) == view_as<int>(TFTeam_Blue));
 }
 
 void Zombie_OnSpawn(int client)
@@ -73,7 +101,7 @@ void Zombie_OnDisconnect(int client)
 
 void Zombie_Zombify(int client)
 {
-	if (!IsPlayerAlive(client) || Cosmetics_IsPropHunt())
+	if (!IsPlayerAlive(client) || Zombie_NotHere(client))
 	{
 		return;
 	}
@@ -123,7 +151,7 @@ public Action Timer_ZombieWearable(Handle timer, int userid)
 
 void Zombie_GiveWearable(int client)
 {
-	if (!Cosmetics_IsHuman(client) || !IsPlayerAlive(client) || Cosmetics_IsPropHunt() || g_hSDKEquipWearable == null
+	if (!Cosmetics_IsHuman(client) || !IsPlayerAlive(client) || Zombie_NotHere(client) || g_hSDKEquipWearable == null
 		|| !Titan_CanSpawnEntity())
 	{
 		return;

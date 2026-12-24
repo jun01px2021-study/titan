@@ -19,13 +19,18 @@
 #include <tf2>
 #include <tf2_stocks>
 #include <titan/common/tag>
+#undef REQUIRE_PLUGIN
+#undef REQUIRE_EXTENSIONS
+#include <titan/api> // optional: the setting amplifier
+#define REQUIRE_PLUGIN
+#define REQUIRE_EXTENSIONS
 
 #define MODEL_MDL  "models/buildables/amplifier_test/amplifier.mdl"
 #define MODEL      "models/buildables/amplifier_test/amplifier"
 #define GIBS       "models/buildables/amplifier_test/gibs/amp_gib"
 #define MATERIALS  "materials/models/buildables/amplifier_test/amplifier"
 #define MAX_EDICTS 2048
-#define AMP_VERSION "2.7"
+#define AMP_VERSION "2.8"
 #define DEADRINGER 32
 
 public Plugin myinfo =
@@ -68,6 +73,7 @@ int g_iBuffAmp[MAXPLAYERS + 1];     // reference of the Amplifier that buffed th
 int g_iBuffTick[MAXPLAYERS + 1];
 int g_iParticle[MAXPLAYERS + 1];
 
+#include "Amplifier/account.sp"
 #include "Amplifier/menu.sp"
 #include "Amplifier/content.sp"
 
@@ -91,6 +97,11 @@ public void OnPluginStart()
 	for (int c = 1; c <= MaxClients; c++)
 	{
 		ResetClient(c);
+		// A map config loads this plugin after the players joined.
+		if (IsClientInGame(c) && !IsFakeClient(c))
+		{
+			Account_Read(c);
+		}
 	}
 	CreateTimer(1.0, Timer_Amps, _, TIMER_REPEAT);
 }

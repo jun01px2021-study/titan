@@ -8,6 +8,8 @@ export const gameSettingsSchema = new Schema(
 	{
 		afkAutoplay: { type: Boolean }, // (new) a bot plays for the AFK player on servers that have it, on unless turned off (#1417)
 		afkServerOffer: { type: Boolean }, // (new) a busier server is offered to an AFK player, on unless turned off (#181)
+		// No default for the choices of #1828 (amplifier, engineerPads, maHints, tradeChat, voicePitch, zombieSkin) either.
+		amplifier: { type: Boolean }, // (new) an Engineer builds an Amplifier in place of a Dispenser, off unless turned on
 		autoConvert: { default: false, type: Boolean }, // autoconvert
 		autoSeed: { type: Boolean }, // (new) move to a server that needs players while AFK, off unless turned on (#1691)
 		// Sizes and glow (#1376) have no default, so only a choice is stored.
@@ -24,6 +26,7 @@ export const gameSettingsSchema = new Schema(
 		dropGems: { default: 1, type: Number }, // dropgems
 		dropLucky: { default: 1, type: Number }, // droplucky
 		dropXp: { default: 1, type: Number }, // dropxp
+		engineerPads: { type: Boolean }, // (new) an Engineer builds pads in place of a teleporter, off unless turned on
 		entranceThemes: { type: Boolean }, // (new) themes of players who join, on unless turned off (#303)
 		footprints: { max: 18, min: 0, type: Number }, // (new) footprints, 0 off, 18 random
 		fov: { default: 0, max: 130, min: 0, type: Number }, // (new) field of view on every server, 0 = the game's own
@@ -56,6 +59,7 @@ export const gameSettingsSchema = new Schema(
 		logo: { default: true, type: Boolean }, // logo
 		lootSounds: { default: true, type: Boolean }, // (new) loot sounds heard
 		lowPerformance: { type: Boolean }, // (new) heavy effects hidden on the game servers, off unless turned on (#1646)
+		maHints: { type: Boolean }, // (new) automatic hints on Machine Attacks maps, on unless turned off
 		missionProgress: { default: true, type: Boolean }, // missionprogress
 		missionStats: { default: true, type: Boolean }, // missionstats
 		missions: { default: true, type: Boolean }, // missions
@@ -104,10 +108,13 @@ export const gameSettingsSchema = new Schema(
 		tips: { default: true, type: Boolean }, // tips
 		torsoSize: { max: 4, min: 0, type: Number }, // (new) Titan+ torso size, 0 normal
 		tradeAds: { type: Boolean }, // (new) Titan+ trade ads in chat, on unless turned off
+		tradeChat: { type: Boolean }, // (new) trade chat shown, on unless turned off
 		unreadNotifications: { default: true, type: Boolean }, // unreadnotifications
 		voiceChat: { default: true, type: Boolean }, // (new) teammates' voice commands in chat
+		voicePitch: { max: 255, min: 1, type: Number }, // (new) pitch of the player's voice lines in percent, 100 normal
 		volume: { default: 100, max: 100, min: 0, type: Number }, // volume (legacy DECIMAL 0.0–1.0 → integer percent 0–100)
 		waveNotifications: { default: true, type: Boolean }, // wavenotifications
+		zombieSkin: { type: Boolean }, // (new) the zombie skin of !zombie, off unless turned on
 	},
 	{ _id: false }
 );

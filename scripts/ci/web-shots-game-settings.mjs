@@ -18,20 +18,20 @@ feedMedals feedMissions feedPacks feedPlaytime feedPurchases feedRebirths
 feedReputation feedSanta feedScreenshots feedSeasons feedThreads feedTitles
 feedTrades feedUnusuals feedWeapons feedWeddings feedWorkshop globalChat
 gravestones helpMenu itemNotifications jobProgress jobStats levelHudTitle
-levelUpSounds logo lootSounds missionProgress missionStats missions
+levelUpSounds logo lootSounds maHints missionProgress missionStats missions
 mvmAutoUpgrade mvmTimer mvmTimes mvmTimesPr mvmTimesStars mvmTimesWr
 othersFlair questNotifications roundNotifications
 roundStartMusic saySounds saySoundsChat
 seasonalMusic siteMusic siteSnow siteSounds skinWeapons snow strangeHud
 supplyFaucets tankNotifications targetHud targetHudSpawn tips tradeAds
-unreadNotifications voiceChat waveNotifications`;
+tradeChat unreadNotifications voiceChat waveNotifications`;
 
-const OFF = `autoConvert autoSeed chatRainbowMessage chatRainbowName
-chatRainbowTag fullWidth glow hideAdminLevel hideChat
+const OFF = `amplifier autoConvert autoSeed chatRainbowMessage chatRainbowName
+chatRainbowTag engineerPads fullWidth glow hideAdminLevel hideChat
 hideContributorLevel hideEffects hideRoleIcons hideSprays levelHudPercent
 lowPerformance mute navDock navbarInverse privateInventory privateProfile
 pyroVision quietLook reloadConsumable respawnEffectUntilDeath
-shortChatPrefix skipChestRoll thirdPerson undercover`;
+shortChatPrefix skipChestRoll thirdPerson undercover zombieSkin`;
 
 const VALUES = {
 	...all(ON, true),
@@ -84,6 +84,7 @@ const VALUES = {
 	tradeOffersTitan: "unlisted",
 	trailColor: "",
 	trailType: 0,
+	voicePitch: 100,
 	volume: 100,
 	walletLeather: 0,
 };

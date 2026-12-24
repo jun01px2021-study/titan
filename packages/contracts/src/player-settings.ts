@@ -28,6 +28,7 @@ import {
 	TRADE_OFFER_SETTINGS,
 } from "./player-setting-types";
 import { PLUS_CHAT_SETTINGS } from "./plus-chat-settings";
+import { SERVER_CHOICE_SETTINGS } from "./server-choice-settings";
 import { SITE_CHOICE_SETTINGS } from "./site-choice-settings";
 import { SOUND_SETTINGS } from "./sound-settings";
 
@@ -324,6 +325,7 @@ export const PLAYER_SETTINGS = [
 		],
 		"plus"
 	),
+	...SERVER_CHOICE_SETTINGS,
 	...rows(
 		"look",
 		["launcher", "site"],

@@ -168,6 +168,7 @@ export const SETTING_PREVIEWS: Readonly<Record<string, PreviewDrawing>> = {
 	shortChatPrefix: "shortPrefix",
 	tips: "chatLine",
 	tradeAds: "chatLine",
+	tradeChat: "chatLine",
 	voiceChat: "chatLine",
 	// Game, Notifications
 	connectNotifications: "notice",
@@ -280,10 +281,12 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	// Game
 	afkAutoplay: PLAY,
 	afkServerOffer: PLAY,
+	amplifier: PLAY,
 	autoConvert: PLAY,
 	autoSeed: PLAY,
 	bodySize: IN_GAME,
 	bunnyHop: PLAY,
+	engineerPads: PLAY,
 	entranceThemes: SOUND,
 	glow: IN_GAME,
 	handSize: IN_GAME,
@@ -291,6 +294,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	levelUpSounds: SOUND,
 	loadoutPreset: "Picks a loadout; the Loadout page draws what is in it.",
 	lootSounds: SOUND,
+	maHints: MESSAGES,
 	music: SOUND,
 	mute: SOUND,
 	mvmAutoUpgrade: PLAY,
@@ -301,7 +305,9 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	saySounds: SOUND,
 	seasonalMusic: SOUND,
 	torsoSize: IN_GAME,
+	voicePitch: SOUND,
 	volume: SOUND,
+	zombieSkin: IN_GAME,
 	// Launcher
 	autoUpdateContent: "Works in the background: nothing to see.",
 	launchOptions: TYPED,

@@ -30,6 +30,7 @@ const small = z.number().int().min(0).max(1000);
 export const GAME_SETTINGS_SHAPE = {
 	afkAutoplay: flag,
 	afkServerOffer: flag,
+	amplifier: flag,
 	autoConvert: flag,
 	autoSeed: flag,
 	bodySize: z.number().int().min(0).max(4),
@@ -44,6 +45,7 @@ export const GAME_SETTINGS_SHAPE = {
 	dropGems: small,
 	dropLucky: small,
 	dropXp: small,
+	engineerPads: flag,
 	entranceThemes: flag,
 	footprints: z.number().int().min(0).max(18),
 	fov: z.number().int().min(0).max(130),
@@ -76,6 +78,7 @@ export const GAME_SETTINGS_SHAPE = {
 	logo: flag,
 	lootSounds: flag,
 	lowPerformance: flag,
+	maHints: flag,
 	missionProgress: flag,
 	missionStats: flag,
 	missions: flag,
@@ -122,10 +125,13 @@ export const GAME_SETTINGS_SHAPE = {
 	tips: flag,
 	torsoSize: z.number().int().min(0).max(4),
 	tradeAds: flag,
+	tradeChat: flag,
 	unreadNotifications: flag,
 	voiceChat: flag,
+	voicePitch: z.number().int().min(1).max(255),
 	volume: z.number().int().min(0).max(100),
 	waveNotifications: flag,
+	zombieSkin: flag,
 } as const;
 
 export type GameSettingKey = keyof typeof GAME_SETTINGS_SHAPE;

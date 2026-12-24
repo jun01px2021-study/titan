@@ -1,8 +1,7 @@
 // titan-cosmetics: player cosmetics and fun menus (docs/game/ARCHITECTURE.md §10.1, §16 rows 1–15).
 // No SQL: skins, body colour and the respawn effect come from the public snapshot section `cosmetics`
 // and are written with `cosmetics.set` (allow-listed and Titan+-checked server-side, last write wins).
-// Third person, "hide effects" and the choices of choices.sp, pets.sp, resize.sp and glow.sp are
-// `Profile.gameSettings` keys written with TitanAPI_SetSetting. Each module says at its top what it does.
+// The choices of choices.sp, server_choices.sp, pets.sp, resize.sp and glow.sp are `Profile.gameSettings` keys.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -103,6 +102,7 @@
 #include "titan-cosmetics/radio.sp"
 #include "titan-cosmetics/pyrovision.sp"
 #include "titan-cosmetics/choices.sp"
+#include "titan-cosmetics/server_choices.sp"
 #include "titan-cosmetics/footprints.sp"
 #include "titan-cosmetics/killstreak.sp"
 #include "titan-cosmetics/pets.sp"
