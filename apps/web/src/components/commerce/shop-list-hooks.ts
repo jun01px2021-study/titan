@@ -30,7 +30,7 @@ const LEADING_QUESTION = /^\?/;
 export interface ShopGridView extends ShopFilters {
 	/** The category was picked (in the URL or a chip): a search keeps it. */
 	chosen: boolean;
-	/** The kind of Site Look shown, null for all. */
+	/** The kind of the category shown, null for all. */
 	kind: string | null;
 }
 
@@ -132,7 +132,7 @@ export function useShopList({
 }: {
 	category: string;
 	initialData: Paged<ShopItem> | undefined;
-	/** The kind of Site Look shown, null for all. */
+	/** The kind of the category shown, null for all. */
 	kind: string | null;
 	order: ShopFilters["order"];
 	page: number;

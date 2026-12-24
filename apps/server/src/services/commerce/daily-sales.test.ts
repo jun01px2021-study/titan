@@ -229,6 +229,19 @@ describe("staff controls", () => {
 		).rejects.toMatchObject({ code: "UNKNOWN_CATEGORY" });
 		expect((await getDailySalesAdmin()).settings).toEqual(DAILY_SALE_DEFAULTS);
 	});
+
+	test("leaving out Consumable leaves out its tools and Paint Cans too (#1829)", async () => {
+		await makeItem({ price: 999, type: "Paint Can" });
+		await makeItem({ price: 999, type: "Strangifier" });
+		const trail = await makeItem({ price: 999, type: "Trail" });
+		await updateDailySaleSettings(actor, {
+			...DAILY_SALE_DEFAULTS,
+			excludedTypes: ["Consumable"],
+		});
+		await ensureDailySales({ now: DAY });
+		const { today } = await getDailySalesAdmin(DAY);
+		expect(today.items.map((item) => item.id)).toEqual([trail]);
+	});
 });
 
 describe("day plans", () => {

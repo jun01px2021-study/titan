@@ -446,6 +446,36 @@ describe("catalogue", () => {
 		expect(await find("umamus rare")).toBe(0);
 	});
 
+	test("Consumable lists tools and Paint Cans, and each kind alone (#1829)", async () => {
+		await makeItem({ name: "Kindprobe Drink" });
+		await makeItem({ name: "Kindprobe Counter", type: "Strangifier" });
+		await makeItem({ name: "Kindprobe Colour", type: "Paint Can" });
+		await makeItem({ name: "Kindprobe Trail", type: "Trail" });
+		type Kind = Parameters<typeof listCatalog>[0]["kind"];
+		const find = async (category: string, kind?: Kind) =>
+			(
+				await listCatalog({
+					category,
+					kind,
+					limit: 10,
+					order: 1,
+					page: 1,
+					search: "Kindprobe",
+				})
+			).items
+				.map((item) => item.name.replace("Kindprobe ", ""))
+				.sort();
+		expect(await find("Consumable")).toEqual(["Colour", "Counter", "Drink"]);
+		expect(await find("Consumable", "tool")).toEqual(["Counter"]);
+		expect(await find("Consumable", "paint")).toEqual(["Colour"]);
+		// The old name of one still works, as its kind.
+		expect(await find("Naming Tag")).toEqual(["Counter"]);
+		expect(await find("Paint Can")).toEqual(["Colour"]);
+		// A kind of another category changes nothing.
+		expect(await find("Consumable", "hat")).toHaveLength(3);
+		expect(await find("Trail", "tool")).toEqual(["Trail"]);
+	});
+
 	test("pages without a search are cached per category, order, page and limit; a search reads fresh", async () => {
 		clearCache(CATALOG_CACHE_PREFIX);
 		const q = { category: "Any", limit: 100, order: 3, page: 1, search: "" };

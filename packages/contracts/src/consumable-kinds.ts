@@ -53,7 +53,20 @@ const KIND_OF_TYPE: ReadonlyMap<string, ConsumableKind> = new Map(
 	)
 );
 
+/** The stored types Consumable lists: all of them, or those of one kind. */
+export const consumableTypes = (
+	kind?: string | null
+): readonly (ConsumableKindType | typeof CONSUMABLE_TYPE)[] =>
+	CONSUMABLE_KINDS.find(({ id }) => id === kind)?.types ?? [
+		CONSUMABLE_TYPE,
+		...CONSUMABLE_KIND_TYPES,
+	];
+
 /** The sub-category of a stored type; null for every other type. */
 export const consumableKindOf = (
 	type: string | null | undefined
 ): ConsumableKind | null => KIND_OF_TYPE.get(type ?? "") ?? null;
+
+/** The shop category an item of this stored type is in: "Consumable" for a tool. */
+export const shopCategoryOf = (type: string | null | undefined): string =>
+	consumableKindOf(type) ? CONSUMABLE_TYPE : (type ?? "");

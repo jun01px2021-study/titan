@@ -1,6 +1,6 @@
 "use client";
 
-import { itemTypeName } from "@hype/contracts/item-type-names";
+import { itemTypeStaffName } from "@hype/contracts/item-type-names";
 import { ITEM_KIND_BY_ID } from "@hype/contracts/staff-item-kinds";
 import {
 	canEditStaffItemField,
@@ -64,13 +64,13 @@ export function IdentityGroup({ form, isRoot, meta }: GroupProps) {
 						disabled
 						id={fieldId("type")}
 						readOnly
-						value={itemTypeName(values.type)}
+						value={itemTypeStaffName(values.type)}
 					/>
 				) : (
 					<SimpleSelect
 						id={fieldId("type")}
 						onChange={(next) => form.set("type", next)}
-						options={options(types, values.type, itemTypeName)}
+						options={options(types, values.type, itemTypeStaffName)}
 						value={values.type}
 					/>
 				)}

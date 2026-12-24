@@ -8,6 +8,7 @@ import { DEATH_RAGDOLL_ITEM_TYPE } from "./death-ragdolls";
 import { INVENTORY_ITEM_TYPES } from "./inventory-types";
 import { ITEM_TYPE_EXPLANATIONS } from "./item-schema";
 import { itemFilterType, itemTypeName } from "./item-type-names";
+import { SHOP_ITEM_TYPES } from "./item-types";
 import { MEDAL_ITEM_TYPE } from "./medal-items";
 import { TITLE_ITEM_TYPE } from "./player-titles";
 import { SHOP_ITEM_CATEGORIES } from "./shop-categories";
@@ -76,7 +77,7 @@ describe("every item type has an inventory filter (#1547)", () => {
 	});
 
 	test("everything the shop sells", () => {
-		expect(missing(SHOP_ITEM_CATEGORIES)).toEqual([]);
+		expect(missing(SHOP_ITEM_TYPES)).toEqual([]);
 	});
 
 	test("every type with an explanation", () => {

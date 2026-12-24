@@ -1,6 +1,6 @@
 // The names the in-game shop and a chest's list get (#1744): without colour
 // codes, so a multi-colour name tag is not cut in its last word and the shop's
-// search finds it.
+// search finds it. And the category an item is listed under (#1829).
 import {
 	beforeAll,
 	beforeEach,
@@ -9,6 +9,7 @@ import {
 	test,
 } from "bun:test";
 
+import { CONSUMABLE_KIND_TYPES } from "@hype/contracts/consumable-kinds";
 import type { CatalogPage, ChestContentsPage } from "@hype/game-contract";
 
 import type { App } from "../../../app";
@@ -57,4 +58,39 @@ test("a multi-colour name goes to the game plain and whole", async () => {
 		`/catalog/chests/${CHEST_REF}/contents`
 	);
 	expect(chest.items.map((item) => item.n)).toContain("Name Tag: Black Knight");
+});
+
+test("tools and Paint Cans are under Consumable in the in-game shop (#1829)", async () => {
+	await seedItems([
+		{ legacyId: 7201, name: "Counter", price: 500, type: "Strangifier" },
+		{ legacyId: 7202, name: "Colour", price: 500, type: "Paint Can" },
+		{ legacyId: 7203, name: "Path", price: 500, type: "Trail" },
+	]);
+	const sim = await createSimServer(app);
+	const read = async (query: string) =>
+		(await (
+			await sim.request("GET", `/catalog?${query}`)
+		).json()) as CatalogPage;
+
+	const shop = await read("limit=5");
+	expect(new Map(shop.items.map((item) => [item.n, item.t]))).toEqual(
+		new Map([
+			["Counter", "Consumable"],
+			["Colour", "Consumable"],
+			["Path", "Trail"],
+		])
+	);
+	expect(shop.categories).toContain("Consumable");
+	const nested = new Set<string>(CONSUMABLE_KIND_TYPES);
+	expect((shop.categories ?? []).filter((name) => nested.has(name))).toEqual(
+		[]
+	);
+
+	// A server that is up still has the old category: every update moves them.
+	const later = Math.floor(Date.now() / 1000) + 3600;
+	const update = await read(`limit=5&since=${later}`);
+	expect(update.items.map((item) => item.n).sort()).toEqual([
+		"Colour",
+		"Counter",
+	]);
 });

@@ -16809,18 +16809,18 @@
 								"Building Title",
 								"Death Ragdoll",
 								"AFK Sprite",
-								"Paint Can",
-								"Title Resizer",
+								"Site Look",
+								"Profile Theme",
 								"Naming Tag",
 								"Description Tag",
 								"Strangifier",
 								"Strange Count Transfer Tool",
-								"Site Look",
-								"Profile Theme"
+								"Title Resizer",
+								"Paint Can"
 							]
 						}
 					},
-					{"in":"query","name":"kind","required":false,"schema":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","stance","taunt","avatar","unusual"]}},
+					{"in":"query","name":"kind","required":false,"schema":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","stance","taunt","avatar","unusual","tool","paint"]}},
 					{"in":"query","name":"limit","required":false,"schema":{"default":60,"type":"integer","minimum":1,"maximum":100}},
 					{"in":"query","name":"order","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10}},
 					{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},

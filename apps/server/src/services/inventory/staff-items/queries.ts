@@ -1,6 +1,11 @@
 // Read side of the staff Items manager: the filtered, sorted list with the
 // counts for its chips and tiles, one item with its facts and history, and
 // the lists the editor needs.
+import {
+	CONSUMABLE_TYPE,
+	consumableTypes,
+} from "@hype/contracts/consumable-kinds";
+import { filterBaseType, kindOfFilter } from "@hype/contracts/item-type-filter";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 import {
 	ITEM_EXP_MAX,
@@ -142,6 +147,12 @@ async function noSourceFilter(): Promise<Filter> {
 	return { _id: { $in: ids.map((id) => new mongoose.Types.ObjectId(id)) } };
 }
 
+/** Consumable lists its tools and Paint Cans too, or one of those kinds (#1829). */
+const typeFilter = (type: string): Filter =>
+	filterBaseType(type) === CONSUMABLE_TYPE
+		? { type: { $in: [...consumableTypes(kindOfFilter(type)?.id)] } }
+		: { type };
+
 async function filtersOf(query: StaffItemListQuery): Promise<{
 	all: Filter;
 	withoutQuality: Filter;
@@ -151,7 +162,7 @@ async function filtersOf(query: StaffItemListQuery): Promise<{
 		and.push(searchFilter(query.q));
 	}
 	if (query.type) {
-		and.push({ type: query.type });
+		and.push(typeFilter(query.type));
 	}
 	if (query.slot !== undefined) {
 		and.push({ loadoutSlot: query.slot });

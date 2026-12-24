@@ -3,6 +3,8 @@
 // sends it to titan-store's Browse Shop, #1322) all read. Each entry is a
 // stored item type; an item is in a category when its type is that entry,
 // and players read the entry through `itemTypeName` (./item-type-names).
+// Tools and Paint Cans are not here: they are in Consumable, as the
+// sub-categories of ./consumable-kinds (#1829), and a new tool goes there.
 // A new category is one new entry here: the site's chips, the API filter and
 // the game menu pick it up on their own.
 
@@ -58,16 +60,6 @@ export const SHOP_CATEGORIES = [
 	"Death Ragdoll",
 	// Shown over the owner's head while they are AFK (./afk-sprites, #1435).
 	"AFK Sprite",
-	// Used on a name tag or title to recolour it (./item-paint, #1357).
-	"Paint Can",
-	// Used on a title to change its size above the head (./title-size, #1676).
-	"Title Resizer",
-	// Used on an item to write your own name or line on it (./item-tags, #1358).
-	"Naming Tag",
-	"Description Tag",
-	// Used on an item to count kills on it, and to move them (./strange-tools).
-	"Strangifier",
-	"Strange Count Transfer Tool",
 	// Looks worn on the website: Flair and Wardrobe items (./site-items, #933).
 	"Site Look",
 	// A whole profile look in one item (./flair-themes, #1616).

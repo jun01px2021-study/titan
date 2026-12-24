@@ -3,6 +3,10 @@
 // (rows 25, 63, 66–70): the plugin caches the pages and filters/sorts locally
 // (sale, hot, newest, categories, search) with no SQL at all.
 import {
+	CONSUMABLE_KIND_TYPES,
+	shopCategoryOf,
+} from "@hype/contracts/consumable-kinds";
+import {
 	itemLevelRange,
 	itemTypeExplanation,
 } from "@hype/contracts/item-schema";
@@ -100,7 +104,8 @@ export function toCatalogItem(
 		q: doc.quality ?? "Common",
 		s: Math.min(1, Math.max(0, doc.sale ?? 0)),
 		sold: Math.trunc(doc.sold ?? 0),
-		t: (doc.type ?? "").slice(0, TYPE_MAX),
+		// The plugin lists an item under the category of this name (#1829).
+		t: shopCategoryOf(doc.type).slice(0, TYPE_MAX),
 	};
 	if (!isShopItem(doc)) {
 		item.gone = true;
@@ -146,7 +151,8 @@ export function clearCatalogCache(): void {
  * at or after that second, including items no longer sold (`gone: true`), so
  * the plugin can patch its cache (re-sending an unchanged item is harmless).
  * The items no shop sells any more (#1770) go with every delta: they did not
- * change themselves, and a server that is up still has them on its shelf.
+ * change themselves, and a server that is up still has them on its shelf. So do
+ * tools and Paint Cans, which moved to Consumable (#1829).
  */
 export async function catalogPage(query: {
 	limit: number;
@@ -160,6 +166,7 @@ export async function catalogPage(query: {
 					$or: [
 						{ updatedAt: { $gte: new Date(query.since * 1000) } },
 						{ function: RANDOM_ITEM_FUNCTION, price: { $gt: 0 } },
+						{ price: { $gt: 0 }, type: { $in: [...CONSUMABLE_KIND_TYPES] } },
 					],
 				};
 	const [total, docs, section] = await Promise.all([

@@ -6,6 +6,7 @@ import {
 	itemTypeName,
 	itemTypePlural,
 	itemTypeSearchTexts,
+	itemTypeStaffName,
 	storedItemType,
 } from "./item-type-names";
 
@@ -25,6 +26,17 @@ describe("item type names (#846)", () => {
 		expect(itemTypePlural("Player Title", "Player Titles")).toBe("Titles");
 		expect(storedItemType("title")).toBe("Player Title");
 		expect(itemTypeName("Hud Title")).toBe("Hud Title");
+	});
+
+	test("a tool or Paint Can is a Consumable, never a type of its own (#1829)", () => {
+		expect(itemTypeName("Strangifier")).toBe("Consumable: Tool");
+		expect(itemTypeName("Naming Tag")).toBe("Consumable: Tool");
+		expect(itemTypeName("Paint Can")).toBe("Consumable: Paint Can");
+		expect(itemTypeName("Consumable")).toBe("Consumable");
+		expect(itemTypeName("Name Tag")).toBe("Name Tag");
+		// Staff pick the stored type, so they see which one it is.
+		expect(itemTypeStaffName("Strangifier")).toBe("Consumable: Strangifier");
+		expect(itemTypeStaffName("Battle Call")).toBe("Battle Cry");
 	});
 
 	test("other types keep their name", () => {

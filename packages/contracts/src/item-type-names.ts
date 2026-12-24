@@ -3,7 +3,11 @@
 // URL params, plugin keys) keeps the old one so existing items, loadouts and
 // links keep working. Everything players read goes through `itemTypeName`,
 // and searches and filters accept both names.
-import { CONSUMABLE_KIND_TYPES, CONSUMABLE_TYPE } from "./consumable-kinds";
+import {
+	CONSUMABLE_KIND_TYPES,
+	CONSUMABLE_TYPE,
+	consumableKindOf,
+} from "./consumable-kinds";
 
 /** Stored type -> the name players see. Types not listed keep their name. */
 export const ITEM_TYPE_NAMES: Readonly<Record<string, string>> = {
@@ -37,12 +41,24 @@ const STORED_BY_NAME: ReadonlyMap<string, string> = new Map(
 	])
 );
 
-/** "Battle Call" -> "Battle Cry"; any other type comes back as it is. */
+/**
+ * "Battle Call" -> "Battle Cry", and a tool or Paint Can by its sub-category:
+ * "Strangifier" -> "Consumable: Tool" (#1829). Any other type comes back as it
+ * is.
+ */
 export function itemTypeName(type: string): string {
+	const kind = consumableKindOf(type);
+	if (kind) {
+		return `${CONSUMABLE_TYPE}: ${kind.label}`;
+	}
 	return Object.hasOwn(ITEM_TYPE_NAMES, type)
 		? (ITEM_TYPE_NAMES[type] ?? type)
 		: type;
 }
+
+/** For staff, who pick the stored type: "Consumable: Strangifier". */
+export const itemTypeStaffName = (type: string): string =>
+	consumableKindOf(type) ? `${CONSUMABLE_TYPE}: ${type}` : itemTypeName(type);
 
 /** Plural name for a list heading: "Battle Cries", else `fallback`. */
 export function itemTypePlural(type: string, fallback: string): string {

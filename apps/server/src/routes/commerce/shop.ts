@@ -11,6 +11,10 @@ import {
 	purchaseResultSchema,
 	shopBuyRequestSchema,
 } from "@hype/contracts/commerce";
+import {
+	CONSUMABLE_KIND_IDS,
+	CONSUMABLE_KIND_TYPES,
+} from "@hype/contracts/consumable-kinds";
 import { dailySalesSchema } from "@hype/contracts/daily-sales";
 import {
 	bundleSlugSchema,
@@ -104,8 +108,11 @@ export const shopRoutes = new Hono<AppEnv>()
 		validate(
 			"query",
 			z.object({
-				category: z.enum(SHOP_CATEGORIES).default("Any"),
-				kind: z.enum(SITE_ITEM_KINDS).optional(),
+				// The old names of tools and Paint Cans still work (#1829).
+				category: z
+					.enum([...SHOP_CATEGORIES, ...CONSUMABLE_KIND_TYPES])
+					.default("Any"),
+				kind: z.enum([...SITE_ITEM_KINDS, ...CONSUMABLE_KIND_IDS]).optional(),
 				limit: z.coerce.number().int().min(1).max(100).default(60),
 				order: z.coerce.number().int().min(1).max(10).default(1),
 				page: z.coerce.number().int().min(1).max(10_000).default(1),

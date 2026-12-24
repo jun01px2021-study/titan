@@ -15,6 +15,7 @@
 // ./daily-sales-admin, the schedule jobs/shop-daily-sales.
 import { randomInt } from "node:crypto";
 
+import { shopCategoryOf } from "@hype/contracts/consumable-kinds";
 import {
 	DAILY_SALE_DEFAULTS,
 	DAILY_SALE_LIMITS,
@@ -222,7 +223,7 @@ async function choosePicks(
 	const pinned = new Set(plan.pins);
 	const leftOut = (item: StoreItemLean) =>
 		(settings.excludedQualities as string[]).includes(item.quality ?? "") ||
-		settings.excludedTypes.includes(item.type ?? "");
+		settings.excludedTypes.includes(shopCategoryOf(item.type));
 	const candidates = items.filter((item) => {
 		const id = String(item._id);
 		return (
@@ -236,7 +237,7 @@ async function choosePicks(
 		candidates.map((c) => ({
 			id: String(c._id),
 			quality: c.quality ?? "",
-			type: c.type ?? "",
+			type: shopCategoryOf(c.type),
 		})),
 		settings,
 		random,

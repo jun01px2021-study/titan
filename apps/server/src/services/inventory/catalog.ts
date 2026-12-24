@@ -7,8 +7,8 @@ import {
 	itemLevelRange,
 	itemTypeExplanation,
 } from "@hype/contracts/item-schema";
+import { SHOP_ITEM_TYPES } from "@hype/contracts/item-types";
 import { itemImageUrl as resolveItemImage } from "@hype/contracts/items";
-import { SHOP_ITEM_CATEGORIES } from "@hype/contracts/shop-categories";
 import { cleanItemName } from "@hype/db";
 import { FRAGMENT_ROLLS } from "@hype/game-contract";
 
@@ -18,7 +18,7 @@ import { FRAGMENT_ROLLS } from "@hype/game-contract";
  * Item types that can be sold, and that staff can make. The inventory's own
  * filter has more: INVENTORY_ITEM_TYPES (@hype/contracts/inventory-types).
  */
-export const ITEM_CATEGORIES: readonly string[] = SHOP_ITEM_CATEGORIES;
+export const ITEM_CATEGORIES: readonly string[] = SHOP_ITEM_TYPES;
 
 /** Inventory sort orders (load_inventory_items.php `order`). */
 export const INVENTORY_ORDERS = {

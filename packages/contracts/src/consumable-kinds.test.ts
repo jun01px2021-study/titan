@@ -4,9 +4,13 @@ import {
 	CONSUMABLE_KIND_TYPES,
 	CONSUMABLE_TYPE,
 	consumableKindOf,
+	consumableTypes,
+	shopCategoryOf,
 } from "./consumable-kinds";
 import { PAINT_CAN_TYPE } from "./item-paint";
+import { ITEM_TYPE_EXPLANATIONS } from "./item-schema";
 import { ITEM_TAG_KINDS, ITEM_TAGS } from "./item-tags";
+import { SHOP_CATEGORIES } from "./shop-categories";
 import { STRANGE_TOOL_KINDS, STRANGE_TOOLS } from "./strange-tools";
 import { TITLE_RESIZER_TYPE } from "./title-size";
 
@@ -39,5 +43,34 @@ describe("the sub-categories of Consumable (#1829)", () => {
 		]) {
 			expect(consumableKindOf(type)).toBeNull();
 		}
+	});
+
+	test("the shop has none of them as a category of its own", () => {
+		const nested = new Set<string>(CONSUMABLE_KIND_TYPES);
+		expect(SHOP_CATEGORIES.filter((type) => nested.has(type))).toEqual([]);
+		// The explanation of an item that is used on another item says "Use it".
+		// Such a type is a tool: list it in TOOL_TYPES (./consumable-kinds).
+		const usedOnItems = Object.keys(ITEM_TYPE_EXPLANATIONS).filter((type) =>
+			ITEM_TYPE_EXPLANATIONS[type]?.startsWith("Use it ")
+		);
+		expect(usedOnItems.sort()).toEqual([...CONSUMABLE_KIND_TYPES].sort());
+	});
+
+	test("Consumable lists all of them, a sub-category only its own", () => {
+		expect(consumableTypes()).toEqual([
+			CONSUMABLE_TYPE,
+			...CONSUMABLE_KIND_TYPES,
+		]);
+		expect(consumableTypes("hat")).toEqual(consumableTypes());
+		expect(consumableTypes("paint")).toEqual([PAINT_CAN_TYPE]);
+		expect(consumableTypes("tool")).toHaveLength(TOOL_TYPES.length);
+	});
+
+	test("each is in the shop's Consumable category", () => {
+		for (const type of [CONSUMABLE_TYPE, ...CONSUMABLE_KIND_TYPES]) {
+			expect(shopCategoryOf(type)).toBe(CONSUMABLE_TYPE);
+		}
+		expect(shopCategoryOf("Name Tag")).toBe("Name Tag");
+		expect(shopCategoryOf(null)).toBe("");
 	});
 });

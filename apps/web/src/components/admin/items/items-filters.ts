@@ -1,5 +1,15 @@
 // Filters, sorts and views of the staff Items list, kept in the address bar.
-import { itemTypeName } from "@hype/contracts/item-type-names";
+import {
+	CONSUMABLE_KIND_TYPES,
+	CONSUMABLE_TYPE,
+	consumableKindOf,
+} from "@hype/contracts/consumable-kinds";
+import {
+	kindFilter,
+	kindsOfType,
+	typeFilterName,
+	typeFilterOf,
+} from "@hype/contracts/item-type-filter";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 import {
 	ITEM_KIND_GROUP_LABEL,
@@ -71,6 +81,18 @@ export const qualityFacets = (
 		(quality) => ({ count: counts?.[quality], value: quality })
 	);
 
+/** The types to filter by: tools and Paint Cans under Consumable (#1829). */
+export const typeFilters = (types: readonly string[]): string[] => {
+	const nested = new Set<string>(CONSUMABLE_KIND_TYPES);
+	return types
+		.filter((type) => !nested.has(type))
+		.flatMap((type) =>
+			type === CONSUMABLE_TYPE
+				? [type, ...kindsOfType(type).map(({ id }) => kindFilter(id, type))]
+				: [type]
+		);
+};
+
 /** The filters of the list as `ListBar` takes them. */
 export const itemFilters = (
 	filters: ItemFilters,
@@ -80,11 +102,14 @@ export const itemFilters = (
 ): ListFilter[] => [
 	{
 		anyLabel: "All types",
-		display: itemTypeName,
-		facets: types.map(facet),
+		display: typeFilterName,
+		facets: typeFilters(types).map(facet),
 		label: "Type",
 		onChange: (type) => set({ type }),
-		value: filters.type,
+		// An old link can name a tool itself: that is its sub-category now.
+		value: consumableKindOf(filters.type)
+			? typeFilterOf(filters.type)
+			: filters.type,
 	},
 	{
 		anyLabel: "All rarities",

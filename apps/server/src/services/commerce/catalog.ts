@@ -1,6 +1,13 @@
 // Shop catalogue (load_shop_items.php / load_shop_item.php) and the gift shop
 // listing (gifts.php). Read-only.
 import {
+	CONSUMABLE_TYPE,
+	type ConsumableKindId,
+	consumableKindOf,
+	consumableTypes,
+} from "@hype/contracts/consumable-kinds";
+import {
+	SITE_ITEM_KINDS,
 	SITE_ITEM_TYPE,
 	SITE_LOOK_TYPES,
 	type SiteItemKind,
@@ -109,8 +116,8 @@ function sortStage(order: number): FacetStage[] {
 
 export interface CatalogQuery {
 	category: string;
-	/** One kind of the Site Look category (hats, taunts…), ignored elsewhere. */
-	kind?: SiteItemKind;
+	/** One kind of Site Look (hats…) or Consumable (tools…), ignored elsewhere. */
+	kind?: ConsumableKindId | SiteItemKind;
 	limit: number;
 	order: number;
 	page: number;
@@ -135,17 +142,33 @@ export function listCatalog(q: CatalogQuery) {
 	);
 }
 
-async function loadCatalog(q: CatalogQuery, search: string) {
-	const match: Record<string, unknown> = { ...shopCatalogFilter };
-	if (q.category === SITE_ITEM_TYPE) {
+/** What a category lists, of one kind of it when it has the one asked for. */
+function categoryMatch({
+	category,
+	kind,
+}: Pick<CatalogQuery, "category" | "kind">): Record<string, unknown> {
+	if (category === "Any") {
+		return {};
+	}
+	if (category === SITE_ITEM_TYPE) {
 		// One category for everything worn on the website (#1781).
-		match.type = { $in: [...SITE_LOOK_TYPES] };
-	} else if (q.category !== "Any") {
-		match.type = q.category;
+		const worn = SITE_ITEM_KINDS.find((k) => k === kind);
+		return {
+			type: { $in: [...SITE_LOOK_TYPES] },
+			...(worn ? { function: { $in: siteItemFunctionsOfKind(worn) } } : {}),
+		};
 	}
-	if (q.kind && q.category === SITE_ITEM_TYPE) {
-		match.function = { $in: siteItemFunctionsOfKind(q.kind) };
+	// Tools and Paint Cans are in Consumable; an old name of one ("Strangifier")
+	// is its sub-category (#1829).
+	const old = consumableKindOf(category);
+	if (old || category === CONSUMABLE_TYPE) {
+		return { type: { $in: [...consumableTypes(old?.id ?? kind)] } };
 	}
+	return { type: category };
+}
+
+async function loadCatalog(q: CatalogQuery, search: string) {
+	const match = { ...shopCatalogFilter, ...categoryMatch(q) };
 	const pipeline: PipelineStage[] = [{ $match: match }];
 	if (search) {
 		pipeline.push({ $match: itemSearchFilter(search) });

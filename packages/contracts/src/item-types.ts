@@ -1,11 +1,16 @@
-// Every item type of the shop (./shop-categories) and who makes it (#1630):
-// the one list behind the Item Designer's type picker. The record needs an
-// entry for every shop category, so a new type does not compile until someone
-// says whether players can make it, in which group of the picker it sits and
-// with which designer (./workshop-designer-kinds), or why only staff make it.
+// Every item type of the shop (./shop-categories, and the tools and Paint Cans
+// of ./consumable-kinds) and who makes it (#1630): the one list behind the Item
+// Designer's type picker. The record needs an entry for every one, so a new
+// type does not compile until someone says whether players can make it, in which
+// group of the picker it sits and with which designer
+// (./workshop-designer-kinds), or why only staff make it.
 // `./item-types.test.ts` checks the other direction: every designer is here.
 //
 // Pure data: web and the server import this file.
+import {
+	CONSUMABLE_KIND_TYPES,
+	type ConsumableKindType,
+} from "./consumable-kinds";
 import { SHOP_ITEM_CATEGORIES, type ShopCategory } from "./shop-categories";
 import {
 	DESIGNER_KINDS,
@@ -13,7 +18,14 @@ import {
 	type DesignerKindId,
 } from "./workshop-designer-kinds";
 
-export type ShopItemType = Exclude<ShopCategory, "Any">;
+/** A stored type of what the shop sells. */
+export type ShopItemType = Exclude<ShopCategory, "Any"> | ConsumableKindType;
+
+/** Every one of them: the shop's categories, then what Consumable lists. */
+export const SHOP_ITEM_TYPES: readonly ShopItemType[] = [
+	...(SHOP_ITEM_CATEGORIES as readonly Exclude<ShopCategory, "Any">[]),
+	...CONSUMABLE_KIND_TYPES,
+];
 
 /** The groups of the Item Designer's type picker, in its order. */
 export const ITEM_TYPE_GROUPS = [
@@ -108,12 +120,11 @@ export const isPlayerMadeType = (
 ): entry is PlayerMadeType => "group" in entry;
 
 /** Types players will make whose designer is not built yet. */
-export const ITEM_TYPES_WITHOUT_DESIGNER: readonly ShopItemType[] = (
-	SHOP_ITEM_CATEGORIES as readonly ShopItemType[]
-).filter((type) => {
-	const entry = ITEM_TYPES[type];
-	return isPlayerMadeType(entry) && entry.designer === null;
-});
+export const ITEM_TYPES_WITHOUT_DESIGNER: readonly ShopItemType[] =
+	SHOP_ITEM_TYPES.filter((type) => {
+		const entry = ITEM_TYPES[type];
+		return isPlayerMadeType(entry) && entry.designer === null;
+	});
 
 /** The designer kinds of one group, in the designer's own order. */
 export const designerKindsInGroup = (group: ItemTypeGroupId): DesignerKind[] =>

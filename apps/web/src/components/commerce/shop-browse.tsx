@@ -1,5 +1,6 @@
 "use client";
 
+import { kindsOfType } from "@hype/contracts/item-type-filter";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { type ComponentProps, type ReactNode, useState } from "react";
@@ -15,6 +16,7 @@ import { useShopFavourites } from "./favourites";
 import { ShopChips, shopSummary } from "./shop-chips";
 import {
 	DEFAULT_SHOP_FILTERS,
+	kindOfCategory,
 	PLUS_KIND,
 	SHOP_ORDERS,
 	SITE_LOOK_CATEGORY,
@@ -27,8 +29,8 @@ import type { Paged, ShopItem } from "./types";
 
 const SORTS = sortList(SHOP_ORDERS);
 
-// The Site Look category's kind chips, and the Titan+ perks listed with it:
-// chunks of their own, loaded there or by a search that finds a perk.
+// The kind chips of Site Look and Consumable, and the Titan+ perks listed with
+// Site Look: chunks of their own, loaded there or by a search that finds a perk.
 const SiteKindChips = dynamic(() =>
 	import("./site-shop-shelf").then((m) => m.SiteKindChips)
 );
@@ -65,6 +67,26 @@ function BrowseSection({
 	);
 }
 
+/** The kind chips of a category (#933, #1829); none while favourites are shown. */
+function kindChips(
+	category: string,
+	kind: string | null,
+	favouritesOnly: boolean
+): Pick<ReturnType<typeof pickSiteShopGroup>, "group" | "groups"> {
+	if (favouritesOnly) {
+		return { group: null, groups: [] };
+	}
+	return category === SITE_LOOK_CATEGORY
+		? pickSiteShopGroup(SITE_SHOP_ITEMS, kind)
+		: {
+				group: kind,
+				groups: kindsOfType(category).map(({ id, plural }) => ({
+					id,
+					label: plural,
+				})),
+			};
+}
+
 /** The whole catalogue: the category chips, the sort and the grid. */
 export function ShopBrowse({
 	view,
@@ -92,14 +114,9 @@ export function ShopBrowse({
 	const [favouritesOnly, setFavouritesOnly] = useState(false);
 	const favourites = useShopFavourites();
 
-	// The kind chips (#933), in the Site Look category only.
 	const siteLooks = category === SITE_LOOK_CATEGORY && !favouritesOnly;
-	const shownKind = category === SITE_LOOK_CATEGORY ? kind : null;
-	const { group, groups } = pickSiteShopGroup(
-		SITE_SHOP_ITEMS,
-		shownKind,
-		siteLooks
-	);
+	const shownKind = kindOfCategory(category, kind);
+	const { group, groups } = kindChips(category, shownKind, favouritesOnly);
 	const { data, lastPage, list } = useShopList({
 		category,
 		initialData,
@@ -163,6 +180,7 @@ export function ShopBrowse({
 					onChange({
 						category: DEFAULT_SHOP_FILTERS.category,
 						chosen: false,
+						kind: null,
 						page: 1,
 					});
 					setFavouritesOnly(false);

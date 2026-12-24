@@ -1,11 +1,20 @@
 // Shop catalogue filters <-> URL search params (shared by the server page and
 // the client view, so filtered views can be shared and survive Back).
-import { storedItemType } from "@hype/contracts/item-type-names";
+import {
+	CONSUMABLE_KIND_IDS,
+	CONSUMABLE_TYPE,
+	type ConsumableKindId,
+} from "@hype/contracts/consumable-kinds";
+import {
+	filterBaseType,
+	kindOfFilter,
+	kindsOfType,
+	typeFilterOf,
+} from "@hype/contracts/item-type-filter";
 import { SHOP_CATEGORIES } from "@hype/contracts/shop-categories";
 import {
 	SITE_ITEM_KINDS,
 	SITE_ITEM_TYPE,
-	SITE_THEME_TYPE,
 	type SiteItemKind,
 	siteItemLegacyId,
 	siteItemOfLegacyId,
@@ -33,28 +42,35 @@ export const SITE_LOOK_CATEGORY: string = SITE_ITEM_TYPE;
 /** The kind chip of whole profile looks. */
 export const THEME_KIND: SiteItemKind = "theme";
 
-/** Themes had a category of their own (#1616): its links open their chip. */
-const isThemeCategory = (raw: string | undefined): boolean =>
-	raw?.trim().toLowerCase() === SITE_THEME_TYPE.toLowerCase();
-
 /** The kind chip of the Titan+ perks, which are not sold one by one. */
 export const PLUS_KIND = "plus";
 
 const isCategory = (c: string | undefined): c is string =>
 	SHOP_CATEGORIES.some((s) => s === c);
 
+/** The kind, when it is one of this category's own; null otherwise. */
+export function kindOfCategory(
+	category: string,
+	kind: string | null
+): string | null {
+	const known =
+		kindsOfType(category).some(({ id }) => id === kind) ||
+		(category === SITE_LOOK_CATEGORY && kind === PLUS_KIND);
+	return known ? kind : null;
+}
+
 /**
- * The shop category a URL names; "Site look" is the name before #1335, and
- * "Profile Theme" was a category of its own until #1781.
+ * The shop category a URL names; "Site look" is the name before #1335.
+ * "Profile Theme" was a category of its own until #1781, and each tool and
+ * "Paint Can" until #1829: they open the category they are a kind of.
  */
 function categoryParam(raw: string | undefined): string | undefined {
 	if (raw === undefined) {
 		return raw;
 	}
-	const look =
-		isThemeCategory(raw) ||
-		raw.toLowerCase() === SITE_LOOK_CATEGORY.toLowerCase();
-	return look ? SITE_LOOK_CATEGORY : storedItemType(raw);
+	return raw.toLowerCase() === SITE_LOOK_CATEGORY.toLowerCase()
+		? SITE_LOOK_CATEGORY
+		: filterBaseType(typeFilterOf(raw));
 }
 
 /**
@@ -100,7 +116,7 @@ export interface ShopFilters {
 }
 
 export const DEFAULT_SHOP_FILTERS: ShopFilters = {
-	category: "Consumable",
+	category: CONSUMABLE_TYPE,
 	order: "1",
 	page: 1,
 	search: "",
@@ -128,12 +144,17 @@ export function lookItemId(look: string | null): string | null {
 	return legacyId === null ? null : String(legacyId);
 }
 
-/** The kind of Site Look shown (`?kind=hat`, #933), or null for all. */
+/**
+ * The kind shown (`?kind=hat`, #933; `?kind=tool`, #1829), or null for all. The
+ * old link of a category that is a kind now names it too.
+ */
 export function kindParam(params: SearchParams): string | null {
 	const kind =
 		first(params.kind) ??
-		(isThemeCategory(first(params.category)) ? THEME_KIND : undefined);
-	const known = kind === PLUS_KIND || SITE_ITEM_KINDS.some((k) => k === kind);
+		kindOfFilter(typeFilterOf(first(params.category) ?? ""))?.id;
+	const known = [PLUS_KIND, ...SITE_ITEM_KINDS, ...CONSUMABLE_KIND_IDS].some(
+		(k) => k === kind
+	);
 	return kind && known ? kind : null;
 }
 
@@ -194,8 +215,8 @@ export function impliedCategory(search: string): string {
 
 /**
  * Query string for `filters`, leaving defaults out ("" when all default),
- * the open site look item (`look`) when there is one, and the kind of Site
- * Look shown (`kind`, only in that category). A `chosen` category is always
+ * the open site look item (`look`) when there is one, and the kind shown
+ * (`kind`, only in the category it is one of). A `chosen` category is always
  * written: plain /shop is the front page, so the default one needs its name.
  */
 export function shopFiltersQuery(
@@ -220,8 +241,9 @@ export function shopFiltersQuery(
 	if (look) {
 		qs.set("look", look);
 	}
-	if (kind && filters.category === SITE_LOOK_CATEGORY) {
-		qs.set("kind", kind);
+	const shown = kindOfCategory(filters.category, kind);
+	if (shown) {
+		qs.set("kind", shown);
 	}
 	return qs.toString();
 }
@@ -237,13 +259,14 @@ export const SHOP_PAGE_SIZE = 48;
 export const shopItemsQuery = (
 	filters: ShopFilters,
 	kind: string | null = null
-) => ({
-	category: filters.category,
-	...(kind && filters.category === SITE_LOOK_CATEGORY
-		? { kind: kind as SiteItemKind }
-		: {}),
-	limit: SHOP_PAGE_SIZE,
-	order: filters.order,
-	page: filters.page,
-	search: filters.search,
-});
+) => {
+	const shown = kindOfCategory(filters.category, kind);
+	return {
+		category: filters.category,
+		...(shown ? { kind: shown as ConsumableKindId | SiteItemKind } : {}),
+		limit: SHOP_PAGE_SIZE,
+		order: filters.order,
+		page: filters.page,
+		search: filters.search,
+	};
+};

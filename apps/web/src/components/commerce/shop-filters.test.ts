@@ -155,6 +155,33 @@ describe("the Site Look category (#1140, #1335)", () => {
 		);
 		expect(lookItemId("flair:theme-titan")).not.toBeNull();
 	});
+	test("tools and Paint Cans are kinds of Consumable, also by their old links (#1829)", () => {
+		for (const [category, kind] of [
+			["Strangifier", "tool"],
+			["naming tag", "tool"],
+			["Paint Can", "paint"],
+		] as const) {
+			const old = { category };
+			const filters = parseShopFilters(old);
+			expect(filters.category).toBe("Consumable");
+			expect(namesCategory(old)).toBe(true);
+			expect(kindParam(old)).toBe(kind);
+			expect(shopItemsQuery(filters, kindParam(old))).toMatchObject({
+				category: "Consumable",
+				kind,
+			});
+		}
+		const qs = shopFiltersQuery(DEFAULT_SHOP_FILTERS, null, "tool", true);
+		const back = Object.fromEntries(new URLSearchParams(qs));
+		expect(back).toEqual({ category: "Consumable", kind: "tool" });
+		expect(kindParam(back)).toBe("tool");
+		// A kind of another category is not sent or written.
+		const looks = parseShopFilters({ category: SITE_LOOK_CATEGORY });
+		expect(shopItemsQuery(looks, "tool")).not.toHaveProperty("kind");
+		expect(
+			shopItemsQuery({ ...looks, category: "Any" }, "tool")
+		).not.toHaveProperty("kind");
+	});
 	test("the link of a shop item opens that item (#1781)", () => {
 		const legacyId = Number(lookItemId("flair:theme-titan"));
 		expect(shopItemHref({ id: "a1", legacyId })).toBe(

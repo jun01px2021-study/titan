@@ -11,18 +11,16 @@ import {
 	ITEM_TYPES,
 	ITEM_TYPES_WITHOUT_DESIGNER,
 	isPlayerMadeType,
+	SHOP_ITEM_TYPES,
 } from "./item-types";
-import { SHOP_ITEM_CATEGORIES } from "./shop-categories";
 import { itemKindOf } from "./staff-item-kinds";
 import { DESIGNER_KINDS, designerKind } from "./workshop-designer";
 import { isWorkshopItemCategory } from "./workshop-destinations";
 import { workshopItemImage } from "./workshop-item-image";
 
 describe("the list of item types", () => {
-	test("every shop category is in it, once, and nothing else is", () => {
-		expect(Object.keys(ITEM_TYPES).sort()).toEqual(
-			[...SHOP_ITEM_CATEGORIES].sort()
-		);
+	test("everything the shop sells is in it, once, and nothing else is", () => {
+		expect(Object.keys(ITEM_TYPES).sort()).toEqual([...SHOP_ITEM_TYPES].sort());
 	});
 
 	test("a type players make has a group and its own designer; staff's a reason", () => {

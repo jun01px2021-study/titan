@@ -3,8 +3,8 @@
 // it can be sold), or not taken from players, and why. The form's list and its
 // help, the API's checks and the accept all read this one record.
 //
-// SHOP_DECISIONS needs an entry for every shop category, so a new one does not
-// compile until someone decides. workshop-item-types.test.ts asks the same of
+// SHOP_DECISIONS needs an entry for every type the shop sells, so a new one does
+// not compile until someone decides. workshop-item-types.test.ts asks the same of
 // the types that are never sold.
 //
 // Site Themes (#1784) are not here yet. They would be one entry in
@@ -12,8 +12,7 @@
 // below, next to "Profile Theme".
 //
 // Pure data: web and the server import this file.
-import type { ShopItemType } from "./item-types";
-import { SHOP_ITEM_CATEGORIES } from "./shop-categories";
+import { SHOP_ITEM_TYPES, type ShopItemType } from "./item-types";
 
 /** Made in the Item Designer (./workshop-designer), never typed in the form. */
 interface DesignerDecision {
@@ -226,7 +225,7 @@ export function openItemTypes(
 	upcoming: readonly UpcomingCategory[] = UPCOMING_CATEGORIES
 ): string[] {
 	const types = new Set<string>([
-		...SHOP_ITEM_CATEGORIES,
+		...SHOP_ITEM_TYPES,
 		...upcoming.map((c) => c.name),
 	]);
 	return [...types].filter((type) => {

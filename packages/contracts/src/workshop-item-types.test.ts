@@ -4,8 +4,7 @@ import { describe, expect, test } from "bun:test";
 
 import { KEPT_WEAPON_ITEM_TYPE } from "../../game-contract/src/domains/items-weapons";
 import { INVENTORY_ITEM_TYPES } from "./inventory-types";
-import { ITEM_TYPES, isPlayerMadeType } from "./item-types";
-import { SHOP_ITEM_CATEGORIES } from "./shop-categories";
+import { ITEM_TYPES, isPlayerMadeType, SHOP_ITEM_TYPES } from "./item-types";
 import {
 	isWorkshopItemCategory,
 	WORKSHOP_ITEM_CATEGORIES,
@@ -29,7 +28,7 @@ const SENTENCE = /^[A-Z].{8,}\.$/u;
 
 const ALL_TYPES = [
 	...new Set([
-		...SHOP_ITEM_CATEGORIES,
+		...SHOP_ITEM_TYPES,
 		...INVENTORY_ITEM_TYPES,
 		KEPT_WEAPON_ITEM_TYPE,
 	]),
@@ -94,7 +93,7 @@ describe("the Workshop's decision for each item type", () => {
 		// Money, luck, rewards and things built into the game. Think twice
 		// before a type is added here: its reason is shown to players.
 		expect(
-			SHOP_ITEM_CATEGORIES.filter((type) => !isWorkshopItemCategory(type))
+			SHOP_ITEM_TYPES.filter((type) => !isWorkshopItemCategory(type))
 				.map(String)
 				.sort()
 		).toEqual([
