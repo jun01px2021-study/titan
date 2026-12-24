@@ -128,6 +128,13 @@ export const COMING_THEMES: readonly FlairItem[] = [
 	),
 	flairItem(
 		"theme",
+		"theme-badwater-sundown",
+		"Badwater at Sundown",
+		"The sun goes down behind the old mining town, and the shadows grow long. Now and then someone still pushes the cart up the hill, and the lights come on behind it.",
+		{ animated: true, event: COMING, quality: "Legendary" }
+	),
+	flairItem(
+		"theme",
 		"theme-egypt-sandstorm",
 		"Egypt Sandstorm",
 		"A wall of sand waits behind the pyramids. When it comes there is nothing left but two eyes in the dust, and then it gives everything back.",

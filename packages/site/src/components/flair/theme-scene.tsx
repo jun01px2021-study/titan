@@ -58,6 +58,7 @@ export const THEME_LAYERS: Readonly<
 		"cloud",
 		"cloud-lit"
 	),
+	"badwater-sundown": same("sky", "sun", "mesa", "hill", "shade", "lamp-a"),
 	"egypt-sandstorm": same(
 		"sky",
 		"far",

@@ -1,0 +1,205 @@
+/* Badwater at Sundown: its colours, its art, the shadows that stretch out when
+ * it opens and its small pictures. What the numbers are for is in
+ * flair-themes.css, how a small picture moves in flair-theme-living.css. */
+[data-profile-theme="badwater-sundown"] {
+	--pt-h: 48;
+	--pt-c: 0.016;
+	--pt-primary: oklch(0.47 0.135 32);
+	--pt-brand: oklch(0.74 0.15 45);
+}
+.flair-name--theme-badwater-sundown {
+	--pt-name-1: oklch(0.32 0.085 28);
+	--pt-name-2: oklch(0.45 0.14 32);
+}
+.flair-plate--theme-badwater-sundown {
+	--pt-paper: oklch(0.93 0.04 60);
+	--cart: url("/themes/badwater-sundown/cart-day.webp");
+	--day: url("/themes/badwater-sundown/plate-day.webp");
+	--night: url("/themes/badwater-sundown/plate-night.webp");
+}
+.dark [data-profile-theme="badwater-sundown"] {
+	--pt-h: 310;
+	--pt-c: 0.022;
+	--pt-primary: oklch(0.83 0.1 42);
+	--pt-brand: oklch(0.76 0.15 40);
+}
+.dark .flair-name--theme-badwater-sundown {
+	--pt-name-1: oklch(0.96 0.025 75);
+	--pt-name-2: oklch(0.77 0.135 36);
+}
+.dark .flair-plate--theme-badwater-sundown {
+	--pt-paper: oklch(0.18 0.035 300);
+	--cart: url("/themes/badwater-sundown/cart-night.webp");
+}
+.flair-frame--theme-badwater-sundown {
+	--day: url("/themes/badwater-sundown/frame.webp");
+}
+.flair-backdrop--theme-badwater-sundown {
+	--day: url("/themes/badwater-sundown/backdrop-day.webp");
+	--night: url("/themes/badwater-sundown/backdrop-night.webp");
+}
+.flair-banner--theme-badwater-sundown {
+	--day: url("/themes/badwater-sundown/banner-day.webp");
+	--night: url("/themes/badwater-sundown/banner-night.webp");
+}
+.theme-thumb--badwater-sundown {
+	--day: url("/themes/badwater-sundown/thumb-day.webp");
+	--night: url("/themes/badwater-sundown/thumb-night.webp");
+}
+
+/* The act sinks the sun and lights the town; until then its lamps are out. */
+.living-stage--badwater-sundown .theme-layer--sun {
+	will-change: transform;
+}
+.living-stage--badwater-sundown .theme-layer--lamp-a {
+	opacity: 0;
+	will-change: opacity;
+}
+
+.flair-frame--theme-badwater-sundown::before,
+.flair-plate--theme-badwater-sundown::before,
+:is(
+	.theme-thumb--badwater-sundown,
+	.flair-banner--theme-badwater-sundown
+)::before,
+:is(
+	.theme-thumb--badwater-sundown,
+	.flair-banner--theme-badwater-sundown
+)::after {
+	content: "";
+}
+/* The last light comes and goes on the boards, on the wood alone. */
+.flair-frame--theme-badwater-sundown::before {
+	background: linear-gradient(
+		200deg,
+		transparent 25%,
+		oklch(0.86 0.13 62 / 0.8) 52%,
+		transparent 75%
+	);
+	mix-blend-mode: soft-light;
+	mask: var(--day) center / contain no-repeat;
+}
+/* The lamps of the town. */
+:is(
+	.theme-thumb--badwater-sundown,
+	.flair-banner--theme-badwater-sundown
+)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+}
+.theme-thumb--badwater-sundown {
+	--glow: url("/themes/badwater-sundown/card-glow-day.webp");
+	--weed: url("/themes/badwater-sundown/weed-day.webp");
+}
+.dark .theme-thumb--badwater-sundown {
+	--glow: url("/themes/badwater-sundown/card-glow-night.webp");
+	--weed: url("/themes/badwater-sundown/weed-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-badwater-sundown {
+	--across: -3100%;
+	--glow: url("/themes/badwater-sundown/banner-lamp-a-day.webp");
+	--weed: url("/themes/badwater-sundown/weed-day.webp");
+}
+.dark .flair-banner--theme-badwater-sundown {
+	--glow: url("/themes/badwater-sundown/banner-lamp-a-night.webp");
+	--weed: url("/themes/badwater-sundown/weed-night.webp");
+}
+.flair-banner--theme-badwater-sundown::before {
+	inset: -4%;
+}
+/* A tumbleweed, outside until it moves. */
+:is(
+	.theme-thumb--badwater-sundown,
+	.flair-banner--theme-badwater-sundown
+)::after {
+	position: absolute;
+	bottom: -4%;
+	left: 100%;
+	height: 13%;
+	aspect-ratio: 1;
+	background: var(--weed) center / contain no-repeat;
+}
+/* The name stands on the left of a plate: the cart rolls on the right. */
+.flair-plate--theme-badwater-sundown::before {
+	position: absolute;
+	top: 16%;
+	right: 18%;
+	height: 34%;
+	aspect-ratio: 1.2;
+	background: var(--cart) center / contain no-repeat;
+	transform: scaleX(-1) rotate(-10deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	/* The shadows start at the foot of the rocks and reach their full length. */
+	.living-stage--badwater-sundown .theme-layer--shade {
+		mask: linear-gradient(#000 50%, transparent 66%) 0 0 / 100% 260% no-repeat;
+	}
+	.living[data-ready] .living-stage--badwater-sundown .theme-layer--shade {
+		animation: badwater-stretch 2.4s 300ms cubic-bezier(0.3, 0.1, 0.2, 1) both;
+	}
+	.flair-frame--theme-badwater-sundown::before {
+		animation: living-lights 6.4s ease-in-out infinite;
+	}
+	.flair-plate--theme-badwater-sundown::before {
+		animation: badwater-ride 9s linear infinite;
+	}
+	:is(
+		.theme-thumb--badwater-sundown,
+		.flair-banner--theme-badwater-sundown
+	)::before {
+		animation: living-lights 6.4s ease-in-out infinite;
+	}
+	:is(
+		.theme-thumb--badwater-sundown,
+		.flair-banner--theme-badwater-sundown
+	)::after {
+		animation: badwater-tumble 9s linear infinite;
+	}
+}
+@keyframes badwater-stretch {
+	from {
+		mask-position: 0 100%;
+	}
+	to {
+		mask-position: 0 0;
+	}
+}
+/* Uphill past the sun, a rest at each end where nobody sees it. */
+@keyframes badwater-ride {
+	0%,
+	4% {
+		opacity: 0;
+		transform: translate(160%, 35%) scaleX(-1) rotate(-10deg);
+	}
+	12% {
+		opacity: 1;
+	}
+	62% {
+		opacity: 1;
+	}
+	70%,
+	to {
+		opacity: 0;
+		transform: translate(-160%, -35%) scaleX(-1) rotate(-10deg);
+	}
+}
+/* It rolls in from the right, stops, thinks about it and goes on. */
+@keyframes badwater-tumble {
+	0%,
+	6% {
+		transform: translateX(0) rotate(0deg);
+		animation-timing-function: ease-out;
+	}
+	38%,
+	50% {
+		transform: translateX(-420%) rotate(-480deg);
+		animation-timing-function: ease-in;
+	}
+	94%,
+	to {
+		transform: translateX(var(--across, -1500%)) rotate(-1720deg);
+	}
+}
