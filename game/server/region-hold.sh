@@ -2,22 +2,29 @@
 # titan game server copied to another Azure region (titantf/titan#1190): keep the copy out of play until its
 # cutover. Runs as root on the copy; region-move.sh sends it over ssh (`sudo bash -s <cmd>`), so the copy needs no
 # newer repo checkout than its disk had.
-#   hold      stop and disable the server's own units (titan-*, alchemy-*, weapon-config-pull), listing them in
+#   hold      stop and disable the server's own units (titan-*, alchemy-*, weapon-config-pull, plugin-pull@), listing them in
 #             $D/held-units first. A copy boots from the source's disk with them enabled; the cloud firewall
 #             (region-move.sh) keeps it off the internet until this has run.
+#             `hold <unit>...` (region-move.sh sync): the units the source has on now are what release starts.
 #   selftest  start srcds once on the held copy, with sv_lan 1 and no internet, and check that the map loads and
 #             SourceMod loads the plugins; stops it after. Writes logs and map state, so a sync must follow.
 #   release   pin the place in the name, then enable and start the held units: the copy is the live server. Only
 #             after a sync (region-move.sh sync) that came after the last selftest.
+#   units     the server's own enabled units, one per line; run on the source, changes nothing.
 #   status    held units, last sync, what runs.
 set -euo pipefail
 D=/srv/titan/region-move; ENV=/etc/titan/server.env; TF=/srv/tf2/server/tf
-UNITS='^(titan-|alchemy-|weapon-config-pull|sf2-)'   # every unit region-move.sh sync copies
+UNITS='^(titan-|alchemy-|weapon-config-pull|sf2-|plugin-pull@.)'   # every unit region-move.sh sync copies
 say(){ echo "region-hold: $*"; }
 [[ $(id -u) == 0 ]] || { say "run as root"; exit 2; }
-mkdir -p "$D"; chmod 700 "$D"
+[[ ${1:-} == units ]] || { mkdir -p "$D"; chmod 700 "$D"; }
 
-enabled_units(){ systemctl list-unit-files --state=enabled --no-legend --no-pager | awk '{print $1}' | grep -E "$UNITS" || true; }
+# list-unit-files names only the template of an enabled instance (plugin-pull@.timer, "indirect"), so instances such
+# as plugin-pull@mvm.timer come from the .wants links.
+enabled_units(){
+	{ systemctl list-unit-files --state=enabled --no-legend --no-pager | awk '{print $1}'
+		find /etc/systemd/system -path '*.wants/*@?*' -printf '%f\n'; } | grep -E "$UNITS" | grep -v '@\.' | sort -u || true
+}
 
 # The place in the server name (titan_place, #1138) stays what the source showed ("HK"): setup.sh would otherwise
 # look the new region up in places.tsv, and the server names stay as they are (#1190 decision).
@@ -31,16 +38,18 @@ pin_place(){
 hold(){
 	# The first hold keeps the list: a later one finds the units already disabled.
 	# Units held before stay on the list (they are disabled now); a sync can bring newly enabled ones.
-	{ cat "$D/held-units" 2>/dev/null || true; enabled_units; } | sort -u > "$D/held-units.new"
-	mv "$D/held-units.new" "$D/held-units"
-	local u; mapfile -t u < "$D/held-units"
+	# With the source's units given, those are the list: a unit the source turned off since stays off after release.
+	local u; mapfile -t u < <({ cat "$D/held-units" 2>/dev/null || true; enabled_units; printf '%s\n' "$@"; } | grep . | sort -u)
 	((${#u[@]})) || { say "no units to hold"; return 0; }
+	if (($#)); then printf '%s\n' "$@"; else printf '%s\n' "${u[@]}"; fi | sort -u > "$D/held-units.new"
+	mv "$D/held-units.new" "$D/held-units"
 	systemctl disable --now "${u[@]}" 2>&1 | grep -v '^Removed' || true
 	# A transient unit a teammate left (systemd-run) is gone after the copy's first boot; stop any that came back.
-	systemctl stop titan-tf2 2>/dev/null || true
+	systemctl stop titan-tf2 'plugin-pull@*' 2>/dev/null || true
 	rm -f "$D/synced-at"; date -u +%FT%TZ > "$D/held-at"
 	pin_place
 	say "held: ${u[*]}"
+	say "release will start: $(tr '\n' ' ' < "$D/held-units")"
 }
 
 selftest(){
@@ -87,9 +96,10 @@ status(){
 }
 
 case ${1:-} in
-	hold) hold ;;
+	hold) shift; hold "$@" ;;
+	units) enabled_units ;;
 	selftest) selftest ;;
 	release) release "${2:-}" ;;
 	status) status ;;
-	*) echo "usage: region-hold.sh hold|selftest|release [--force]|status"; exit 2 ;;
+	*) echo "usage: region-hold.sh hold [unit...]|units|selftest|release [--force]|status"; exit 2 ;;
 esac

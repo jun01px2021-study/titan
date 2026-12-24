@@ -11,7 +11,8 @@
 #   selftest  region-hold.sh selftest: srcds starts once with sv_lan 1, the map loads, SourceMod lists the plugins.
 #   sync      the source's live state onto the held copy, straight from the source over ssh (rsync, only the
 #             changes since the snapshot): /srv/tf2, /srv/titan (secrets included, never printed), /etc/titan,
-#             the titan units and cron files, Alchemy's agent. Then holds again. Stop the source's server first for
+#             the titan units with their drop-ins and cron files, Alchemy's agent, the plugin updater
+#             (plugin-pull: program, sources, state, timer). Then holds again. Stop the source's server first for
 #             a final sync (cutover), or sync while it runs to warm the copy up.
 #   release   cutover of one server, after a final sync: NSG hold rules off, region-hold.sh release on the copy.
 #   hold-net  put the NSG hold rules back (rollback before the DNS change).
@@ -34,12 +35,15 @@ AZ=${AZ:-az}; RG=${RG:-ryu-gameserver-sea}; LOC=${LOC:-malaysiawest}; SUF=${SUFF
 HERE=$(cd "$(dirname "$0")" && pwd)
 SSH=(ssh -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new)
 say(){ echo "region-move: $*" >&2; }
-az_(){ "$AZ" "$@" --only-show-errors; }
+# On Windows az is a .cmd, and cmd.exe takes | and ( in a --query for its own: call the Python behind it instead.
+AZC=("$AZ"); [[ $AZ != */bin/az.cmd || ! -f ${AZ%/bin/az.cmd}/python.exe ]] || AZC=("${AZ%/bin/az.cmd}/python.exe" -IBm azure.cli)
+az_(){ "${AZC[@]}" "$@" --only-show-errors; }
 ip_of(){ az_ network public-ip show -g "$RG" -n "$1" --query ipAddress -o tsv | tr -d '\r'; }
 src_ip(){ az_ vm list-ip-addresses -g "$RG" -n "$1" --query "[0].virtualMachine.network.publicIpAddresses[0].ipAddress" -o tsv | tr -d '\r'; }
 copy_ip(){ ip_of "$1-ip$SUF"; }
 on_copy(){ local vm=$1; shift; "${SSH[@]}" "$U@$(copy_ip "$vm")" "$@"; }
 hold_cmd(){ local vm=$1; shift; on_copy "$vm" sudo -n bash -s -- "$@" < "$HERE/region-hold.sh"; }
+wait_ssh(){ local i; for i in $(seq 30); do on_copy "$1" true 2>/dev/null && return; sleep 10; done; say "$1$SUF: no ssh after 5 min"; exit 1; }
 
 nsg_hold(){
 	local n=$1-nsg$SUF
@@ -59,7 +63,7 @@ up(){
 	local vm=$1 copy=$1$SUF disk=$1$SUF-osdisk size gb sku st
 	st=$(az_ vm get-instance-view -g "$RG" -n "$copy" --query "instanceView.statuses[?starts_with(code,'PowerState')].code|[0]" -o tsv 2>/dev/null | tr -d '\r' || true)
 	if [[ -n $st ]]; then
-		[[ $st == PowerState/running ]] || { say "$copy: $st, starting"; az_ vm start -g "$RG" -n "$copy" -o none; }
+		[[ $st == PowerState/running ]] || { say "$copy: $st, starting"; az_ vm start -g "$RG" -n "$copy" -o none; wait_ssh "$vm"; }
 		hold_cmd "$vm" hold; return
 	fi
 	size=$(az_ vm show -g "$RG" -n "$vm" --query hardwareProfile.vmSize -o tsv | tr -d '\r')
@@ -76,19 +80,21 @@ up(){
 		--nics "$vm-nic$SUF" --security-type Standard \
 		--tags owner=infra purpose=region-move-kl issue=titantf-titan-1190 copy-of="$vm" schedule=held-until-cutover -o none
 	say "$copy up in $LOC ($size), waiting for ssh"
-	local i; for i in $(seq 30); do on_copy "$vm" true 2>/dev/null && break; sleep 10; done
+	wait_ssh "$vm"
 	hold_cmd "$vm" hold
 }
 
 # The source pushes to the copy as root with a key made for this move (root's /root/.ssh/region-move on the source,
 # a forced sudo rsync on the copy); the copy's NSG lets only the source's address in on ssh while it syncs.
 sync_(){
-	local vm=$1 sip cip pub
+	local vm=$1 sip cip pub units
 	sip=$(src_ip "$vm"); cip=$(copy_ip "$vm")
 	pub=$("${SSH[@]}" "$U@$sip" 'sudo -n sh -c "test -s /root/.ssh/region-move || ssh-keygen -q -t ed25519 -N \"\" -C region-move -f /root/.ssh/region-move; cat /root/.ssh/region-move.pub"')
 	on_copy "$vm" "grep -qF '$pub' ~/.ssh/authorized_keys || echo '$pub' >> ~/.ssh/authorized_keys"
 	az_ network nsg rule create -g "$RG" --nsg-name "$vm-nsg$SUF" -n sync-ssh-in --priority 990 --direction Inbound \
 		--access Allow --protocol Tcp --source-address-prefixes "$sip" --destination-port-ranges 22 -o none
+	read -ra units <<< "$("${SSH[@]}" "$U@$sip" sudo -n bash -s -- units < "$HERE/region-hold.sh" | tr '\r\n' '  ')"
+	[[ " ${units[*]} " == *' titan-tf2.service '* ]] || { say "$vm: titan-tf2 is not among the source's enabled units, stopped"; exit 1; }
 	say "$vm: rsync to the copy"
 	# --delete only inside the trees that are the server's own; system folders get files added or updated.
 	"${SSH[@]}" "$U@$sip" sudo -n bash -s -- "$cip" "$U" <<-'EOF'
@@ -100,13 +106,16 @@ sync_(){
 		# a teammate left for a test) stays an empty folder on the copy.
 		rs --delete --exclude=/titan/region-move --exclude='*.log.1' --exclude=/tf2/server/tf/core /srv/tf2 /srv/titan "$cip:/srv/"
 		rs --delete /etc/titan "$cip:/etc/"
-		for d in /etc/alchemy-agent /opt/alchemy-agent; do [[ ! -d $d ]] || rs --delete "$d" "$cip:$(dirname "$d")/"; done
-		rs --include='titan*' --include='alchemy*' --include='weapon-config*' --include='sf2-*' --include='*/' \
-			--exclude='*' /etc/systemd/system/ "$cip:/etc/systemd/system/"
+		for d in /etc/alchemy-agent /opt/alchemy-agent /var/lib/alchemy-agent /usr/local/lib/alchemy-console \
+			/etc/plugin-pull /usr/local/lib/plugin-pull /var/lib/plugin-pull /var/lib/weapon-config-pull; do [[ ! -d $d ]] || rs --delete "$d" "$cip:$(dirname "$d")/"; done
+		[[ ! -e /usr/local/sbin/plugin-pull-rollback ]] || rs /usr/local/sbin/plugin-pull-rollback "$cip:/usr/local/sbin/"
+		# A drop-in (titan-tf2.service.d/crash-capture.conf) does not carry its unit's name: each .d folder goes whole.
+		F=(); for n in titan alchemy weapon-config sf2- plugin-pull; do F+=(--include="$n*" --include="/$n*.d/**"); done
+		rs "${F[@]}" --include='*/' --exclude='*' /etc/systemd/system/ "$cip:/etc/systemd/system/"
 		rs /etc/cron.d/ "$cip:/etc/cron.d/"
 	EOF
 	az_ network nsg rule delete -g "$RG" --nsg-name "$vm-nsg$SUF" -n sync-ssh-in
-	hold_cmd "$vm" hold
+	hold_cmd "$vm" hold "${units[@]}"
 	on_copy "$vm" "sudo -n sh -c 'systemctl daemon-reload; date -u +%FT%TZ > /srv/titan/region-move/synced-at'"
 	say "$vm: synced"
 }
