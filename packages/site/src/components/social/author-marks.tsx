@@ -12,16 +12,27 @@ import { HeartIcon } from "lucide-react";
 
 import { PlayerPicture } from "@/components/player/player-picture";
 
-import type { AuthorSummary } from "./types";
+import type { AuthorSummary, FeedComment } from "./types";
 
-/** Beside the name on a comment written by the author of the post. */
-export function PostAuthorBadge() {
+/**
+ * Beside the name on a comment by whoever the page is about: "Host" for an
+ * event's host and co-hosts (#400), "Author" for who wrote the post, the vote
+ * or the Workshop item. The server says which.
+ */
+export function CommentAuthorTag({
+	comment,
+}: {
+	comment: Pick<FeedComment, "byHost" | "byPostAuthor">;
+}) {
+	if (!(comment.byHost || comment.byPostAuthor)) {
+		return null;
+	}
 	return (
 		<Badge
 			className="h-4 shrink-0 bg-brand/15 px-1.5 font-bold text-[10px] text-brand-text"
 			variant="secondary"
 		>
-			Author
+			{comment.byHost ? "Host" : "Author"}
 		</Badge>
 	);
 }

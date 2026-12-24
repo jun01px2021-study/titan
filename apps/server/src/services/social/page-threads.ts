@@ -15,7 +15,7 @@ import {
 	EventModel,
 	JackpotModel,
 	LotteryModel,
-	type mongoose,
+	mongoose,
 	PlayerContractModel,
 	StoreItemModel,
 	Tf2TradePostModel,
@@ -31,6 +31,7 @@ import { mapKey } from "../maps/keys";
 import { assertAllowedText } from "../tf2/trading/errors";
 import { isObjectIdString } from "./ids";
 
+const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
 
 /** The fields of a row that name its page. */
@@ -320,6 +321,42 @@ export async function loadPageLinks(
 		})
 	);
 	return new Map(links.flat());
+}
+
+/**
+ * Who hosts the events among `posts` now, co-hosts too, by row id (#400). A
+ * row itself only keeps the host of the day it was made.
+ */
+export async function loadEventHosts(
+	posts: readonly (PageScope & { _id: ObjectIdT })[]
+): Promise<Map<string, ReadonlySet<string>>> {
+	const eventIds = new Map(
+		posts.flatMap((post) =>
+			post.pageType === "event" && post.pageId
+				? [[String(post._id), post.pageId] as const]
+				: []
+		)
+	);
+	if (eventIds.size === 0) {
+		return new Map();
+	}
+	const ids = [...eventIds.values()].map((id) => new ObjectId(id));
+	const events = await EventModel.find(
+		{ _id: { $in: ids } },
+		"coHostIds hostId"
+	).lean();
+	const hosts = new Map(
+		events.map((event) => [
+			String(event._id),
+			new Set(only(event.hostId, ...(event.coHostIds ?? [])).map(String)),
+		])
+	);
+	return new Map(
+		[...eventIds].map(([rowId, eventId]) => [
+			rowId,
+			hosts.get(eventId) ?? new Set<string>(),
+		])
+	);
 }
 
 export const canReadPage = (

@@ -13,7 +13,7 @@ import { PlayerLink } from "@/components/social/profile-hover";
 import { useReportedFold } from "@/components/support/reported-fold";
 import { AuthorAvatar, AuthorLine } from "./author";
 import type { ShowLevel } from "./author-level";
-import { AnswerBadge, AuthorLiked, PostAuthorBadge } from "./author-marks";
+import { AnswerBadge, AuthorLiked, CommentAuthorTag } from "./author-marks";
 import { useCommentGestures } from "./comment-gestures";
 import { type CommentsLayout, ROW_LOOK } from "./comment-layout";
 import { CommentMenuButton } from "./comment-menu-button";
@@ -320,7 +320,7 @@ function PostedComment({
 								showLevel={showLevel}
 								stacked
 							/>
-							{comment.byPostAuthor ? <PostAuthorBadge /> : null}
+							<CommentAuthorTag comment={comment} />
 							{answer ? <AnswerBadge /> : null}
 						</span>
 					}

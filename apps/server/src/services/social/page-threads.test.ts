@@ -6,6 +6,7 @@ import {
 	mongoose,
 	NotificationModel,
 	PostModel,
+	ProfileModel,
 	ReplyModel,
 	Tf2ListingModel,
 	Tf2TradePostModel,
@@ -174,6 +175,99 @@ describe("comments on a page", () => {
 				href: `/activity/reply/${answer.id}#comment-${answer.id}`,
 				message: 'Bob replied to you: "welcome"',
 			},
+		]);
+	});
+});
+
+describe("the Host and Author tags (#400)", () => {
+	const tags = async (type: "event" | "vote", id: string) =>
+		(await listPageComments(type, id, null)).items.map((c) => [
+			c.message,
+			c.byHost,
+			c.byPostAuthor,
+		]);
+
+	test("an event's host and co-hosts are its hosts, in answers too", async () => {
+		const host = await viewer("Host");
+		const second = await viewer("Second");
+		const ann = await viewer("Ann");
+		const id = await event(host, { coHostIds: [oid(second.id)] });
+		const { comment } = await addPageComment(ann, "event", id, "count me in");
+		const { comment: answer } = await addPageComment(
+			second,
+			"event",
+			id,
+			"see you there",
+			comment.id
+		);
+		const { comment: own } = await addPageComment(host, "event", id, "welcome");
+		// The answer to the writer has it at once.
+		expect([comment.byHost, answer.byHost, own.byHost]).toEqual([
+			false,
+			true,
+			true,
+		]);
+		expect(await tags("event", id)).toEqual([
+			["count me in", false, false],
+			["see you there", true, false],
+			["welcome", true, true],
+		]);
+		const page = await readReplyThread(answer.id, null);
+		expect(page.comment.byHost).toBe(true);
+		expect(page.ancestors[0]?.comment?.byHost).toBe(false);
+	});
+
+	test("the tag follows the hosts the event has now", async () => {
+		const host = await viewer("Host");
+		const next = await viewer("Next");
+		const id = await event(host);
+		await addPageComment(host, "event", id, "mine");
+		await addPageComment(next, "event", id, "soon mine");
+		await EventModel.updateOne(
+			{ _id: oid(id) },
+			{ $set: { hostId: oid(next.id) } }
+		);
+		expect(await tags("event", id)).toEqual([
+			["mine", false, false],
+			["soon mine", true, false],
+		]);
+	});
+
+	test("an event by the site itself, from before co-hosts, has none", async () => {
+		const ann = await viewer("Ann");
+		const id = await event(ann);
+		await EventModel.collection.updateOne(
+			{ _id: oid(id) },
+			{ $unset: { coHostIds: "", hostId: "" } }
+		);
+		await addPageComment(ann, "event", id, "who runs this?");
+		expect(await tags("event", id)).toEqual([["who runs this?", false, false]]);
+	});
+
+	test("who made a vote is its author, not a host", async () => {
+		const ann = await viewer("Ann");
+		const bob = await viewer("Bob");
+		const vote = await VoteModel.create({
+			title: "More maps?",
+			userId: oid(ann.id),
+		});
+		const id = String(vote._id);
+		await addPageComment(ann, "vote", id, "tell me why");
+		await addPageComment(bob, "vote", id, "yes please");
+		expect(await tags("vote", id)).toEqual([
+			["tell me why", false, true],
+			["yes please", false, false],
+		]);
+	});
+
+	test("a host without an account any more keeps the tag, not the name", async () => {
+		const host = await viewer("Host");
+		const id = await event(host);
+		await addPageComment(host, "event", id, "bye");
+		await ProfileModel.deleteOne({ userId: oid(host.id) });
+		const { items } = await listPageComments("event", id, null);
+		expect(items).toMatchObject([
+			{ author: { name: "Unknown", steamId: "" }, byHost: true },
 		]);
 	});
 });

@@ -16,6 +16,7 @@ import {
 	loadContentRenderContext,
 	renderContentHtml,
 } from "./content-text";
+import { loadEventHosts } from "./page-threads";
 import { isModerator, type Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
@@ -28,6 +29,8 @@ export interface FeedComment {
 	 * see it, and its id is the held reply's.
 	 */
 	awaitingApproval?: boolean;
+	/** On an event: written by its host or a co-host, as they are now (#400). */
+	byHost: boolean;
 	/** Written by the author of the post it is under. */
 	byPostAuthor: boolean;
 	canDelete: boolean;
@@ -70,14 +73,15 @@ export interface CommentLean {
 }
 
 /**
- * For each comment: who wrote the post it is under, and whether that author
- * liked the comment. Posts without a player as author (news) have neither.
+ * For each comment: whether the author of the post it is under wrote or liked
+ * it, and on an event's page whether a host wrote it (#400). Posts without a
+ * player as author (news) have none of these.
  */
 async function postAuthorMarks(comments: CommentLean[]) {
 	const postIds = new Map(comments.map((c) => [String(c.postId), c.postId]));
 	const posts = await PostModel.find(
 		{ _id: { $in: [...postIds.values()] } },
-		"authorId",
+		"authorId pageId pageType",
 		{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK, ...WITH_PAGE_THREADS }
 	).lean();
 	const authorOf = new Map<string, string>();
@@ -86,9 +90,10 @@ async function postAuthorMarks(comments: CommentLean[]) {
 			authorOf.set(String(post._id), String(post.authorId));
 		}
 	}
-	const likes =
+	const [hostsOf, likes] = await Promise.all([
+		loadEventHosts(posts),
 		authorOf.size > 0
-			? await PostLikeModel.find({
+			? PostLikeModel.find({
 					postId: { $in: comments.map((c) => c._id) },
 					userId: {
 						$in: [...new Set(authorOf.values())].map((id) => new ObjectId(id)),
@@ -96,17 +101,22 @@ async function postAuthorMarks(comments: CommentLean[]) {
 				})
 					.select("postId userId")
 					.lean()
-			: [];
+			: Promise.resolve([]),
+	]);
 	const liked = new Set(likes.map((l) => `${l.postId}:${l.userId}`));
 	return (c: CommentLean) => {
 		const postAuthor = authorOf.get(String(c.postId));
-		const byPostAuthor =
-			postAuthor !== undefined && postAuthor === String(c.authorId);
+		const authorId = String(c.authorId);
+		const isPostAuthor = postAuthor === authorId;
+		const hosts = hostsOf.get(String(c.postId));
+		const byHost = hosts?.has(authorId) ?? false;
 		return {
-			byPostAuthor,
+			byHost,
+			// Whoever gave the event to another host is no longer its author.
+			byPostAuthor: isPostAuthor && (byHost || !hosts),
 			likedByPostAuthor:
 				postAuthor !== undefined &&
-				!byPostAuthor &&
+				!isPostAuthor &&
 				liked.has(`${c._id}:${postAuthor}`),
 		};
 	};

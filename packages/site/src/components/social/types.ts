@@ -163,6 +163,8 @@ export interface FeedComment {
 	 * the author see it, and its id is the held reply's, not a comment's.
 	 */
 	awaitingApproval?: boolean;
+	/** On an event: written by its host or a co-host (#400). */
+	byHost?: boolean;
 	/** Written by the author of the post it is under. */
 	byPostAuthor: boolean;
 	canDelete: boolean;
