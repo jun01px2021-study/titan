@@ -3,6 +3,7 @@ import {
 	CloverIcon,
 	ClubIcon,
 	CoinsIcon,
+	FishIcon,
 	Grid3x3Icon,
 	LoaderPinwheelIcon,
 	MountainIcon,
@@ -20,8 +21,8 @@ import type { NavChild } from "./nav-types";
 /**
  * The games of the Arcade, in the order of the menu (nav-groups-economy.ts).
  * Games of chance are 18+: hidden for under-18 players. Titan Farm, The
- * Climb and the Australium Mine are open to everyone, and so is the Arcade page
- * (#1753).
+ * Climb, the Australium Mine and The Old Pond are open to everyone, and so is
+ * the Arcade page (#1753).
  */
 export const ARCADE_CHILDREN: NavChild[] = [
 	{
@@ -42,6 +43,13 @@ export const ARCADE_CHILDREN: NavChild[] = [
 		icon: PickaxeIcon,
 		keywords: ["mine", "ore", "gold", "clicker", "idle game"],
 		title: "Australium Mine",
+	},
+	{
+		flag: "fishing",
+		href: "/arcade/fishing",
+		icon: FishIcon,
+		keywords: ["fishing", "fish", "pond", "catch"],
+		title: "The Old Pond",
 	},
 	{
 		adultOnly: true,

@@ -1,0 +1,270 @@
+/* The panel beside the pond: a tackle box by day, the same box by night. */
+.op-panel {
+	gap: 0;
+	min-width: 0;
+	min-height: 0;
+	color: var(--op-ink);
+	background: linear-gradient(180deg, var(--op-paper), var(--op-paper-low));
+	box-shadow: 0 0 1.75rem rgb(6 18 18 / 0.55);
+}
+.op-tabs {
+	flex: none;
+	width: 100%;
+	height: 3.25rem;
+	padding: 0.3rem;
+	background: #1d4643;
+	border-radius: 0;
+}
+.op-tab {
+	z-index: 1;
+	font-size: 0.9375rem;
+	font-weight: 700;
+	color: #d3e2d6;
+}
+.op-tab:hover {
+	color: #fff;
+}
+.op-tabs [data-slot="tabs-indicator"],
+.op-tab[data-active] {
+	color: #2b1a06;
+	background: linear-gradient(180deg, #ffe08d, #eba92d);
+}
+.op-count {
+	min-width: 1.35rem;
+	padding: 0 0.35rem;
+	font-size: 0.8125rem;
+	color: #fff8ea;
+	background: #a92a2a;
+	border-radius: 1rem;
+}
+.op-panel-body {
+	min-height: 0;
+	padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+.op-panel-body:focus-visible {
+	box-shadow: inset 0 0 0 0.2rem var(--op-accent);
+}
+.op-soft {
+	font-size: 0.8125rem;
+	line-height: 1.35;
+	color: var(--op-soft);
+}
+.op-panel .op-meter {
+	background: var(--op-line);
+	box-shadow: inset 0 0.1rem 0.2rem rgb(6 18 18 / 0.25);
+}
+
+/* Rows of the basket and the book. */
+.op-list-head {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	gap: 0.75rem;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0.6rem 0.9rem;
+	font-weight: 700;
+	background: var(--op-paper);
+}
+.op-item,
+.op-page {
+	display: grid;
+	gap: 0.6rem;
+	align-items: center;
+	padding: 0.4rem 0.9rem;
+}
+.op-item {
+	grid-template-columns: 3.25rem minmax(0, 1fr) auto auto;
+}
+.op-page {
+	grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+}
+:is(.op-item, .op-page):nth-child(odd) {
+	background: var(--op-line);
+}
+.op-item-art {
+	display: grid;
+	place-items: center;
+	width: 3.25rem;
+	height: 3.25rem;
+	background: radial-gradient(
+		closest-side,
+		color-mix(in srgb, var(--op-kind, transparent) 38%, transparent),
+		transparent
+	);
+}
+.op-item-art img {
+	width: 3rem;
+	height: 3rem;
+	filter: drop-shadow(0 0.2rem 0.2rem rgb(6 18 18 / 0.45));
+}
+.op-item-name {
+	font-weight: 700;
+	line-height: 1.2;
+}
+.op-panel [data-rarity="uncommon"] {
+	--op-kind: var(--op-uncommon);
+}
+.op-panel [data-rarity="rare"] {
+	--op-kind: var(--op-rare);
+}
+.op-panel [data-rarity="legendary"] {
+	--op-kind: var(--op-legendary);
+}
+.op-panel .op-rarity {
+	color: var(--op-kind, var(--op-soft));
+}
+.op-sell {
+	min-width: 4.5rem;
+	height: auto;
+	min-height: 2.75rem;
+	font-weight: 700;
+	color: #2b1a06;
+	background: linear-gradient(180deg, #ffe08d, #eba92d);
+	border: 0;
+	box-shadow: inset 0 -0.2rem 0 #ad6c12;
+}
+.op-sell:hover {
+	background: linear-gradient(180deg, #ffeaae, #f5ba45);
+}
+.op-sell-all {
+	gap: 0.3rem;
+	padding: 0 1rem;
+}
+.op-back {
+	width: 2.75rem;
+	height: 2.75rem;
+	color: var(--op-soft);
+}
+.op-back:hover {
+	color: var(--op-ink);
+	background: var(--op-line);
+}
+:is(.op-sell, .op-back, .op-tab):focus-visible {
+	outline: 0.2rem solid var(--op-accent);
+	outline-offset: 0.1rem;
+}
+.op-note {
+	padding: 0.6rem 0.9rem;
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: #2b1a06;
+	background: #ffd263;
+}
+
+/* Book: what you have not found yet is only its shape. */
+.op-page:not([data-found]) .op-item-art img {
+	filter: brightness(0) opacity(0.55);
+}
+.dark .op-page:not([data-found]) .op-item-art img {
+	filter: brightness(0) invert(0.75) opacity(0.35);
+}
+.op-book-head {
+	display: grid;
+	gap: 0.4rem;
+	padding: 0.8rem 0.9rem;
+	font-size: 1.125rem;
+}
+.op-best {
+	display: grid;
+	font-size: 0.8125rem;
+	color: var(--op-soft);
+	text-align: right;
+}
+.op-best b {
+	font-size: 0.9375rem;
+	color: var(--op-ink);
+}
+.op-bites {
+	padding: 0.05rem 0.4rem;
+	margin-left: 0.4rem;
+	font-weight: 700;
+	color: #2b1a06;
+	white-space: nowrap;
+	background: #ffd263;
+	border-radius: 0.4rem;
+}
+
+/* The week's heaviest, the week's pay, and an empty basket. */
+.op-board {
+	display: grid;
+	gap: 0.75rem;
+	padding: 0.9rem;
+}
+.op-row[data-mine] > td {
+	background: color-mix(in srgb, var(--op-gold) 32%, transparent);
+}
+.op-row-catch {
+	display: flex;
+	gap: 0.4rem;
+	align-items: center;
+	justify-content: flex-end;
+}
+.op-row-catch > span {
+	display: grid;
+}
+.op-empty {
+	display: grid;
+	gap: 0.7rem;
+	justify-items: start;
+	padding: 1.1rem 0.9rem;
+}
+.op-empty-title {
+	font-size: 1.25rem;
+	line-height: 1.05;
+}
+.op-empty ol {
+	display: grid;
+	gap: 0.3rem;
+	padding-left: 1.25rem;
+	font-size: 0.9375rem;
+	list-style: decimal;
+}
+.op-week {
+	display: grid;
+	gap: 0.4rem;
+	padding: 0.9rem;
+}
+.op-week > p:first-child {
+	display: flex;
+	gap: 1rem;
+	justify-content: space-between;
+	font-size: 0.875rem;
+	font-weight: 700;
+}
+
+/* Signed out: what the game is, and the way in. */
+.op-gate {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	align-items: flex-start;
+	justify-content: safe center;
+	padding: 1.5rem;
+	overflow-y: auto;
+	font-size: 0.9375rem;
+}
+.op-gate-title {
+	font-size: clamp(1.6rem, 7cqw, 2.25rem);
+	line-height: 0.98;
+	color: var(--op-accent);
+}
+.op-gate-catches {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.9rem 0.5rem;
+	width: 100%;
+	margin-top: 0.5rem;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	text-align: center;
+}
+.op-gate-catches img {
+	width: 100%;
+	height: 3.75rem;
+	margin-bottom: 0.35rem;
+	filter: drop-shadow(0 0.25rem 0.25rem rgb(6 18 18 / 0.4));
+}

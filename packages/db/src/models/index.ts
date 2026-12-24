@@ -68,6 +68,8 @@ export * from "./factions";
 export * from "./family-photo";
 export * from "./farm";
 export * from "./farm-defence";
+// The Old Pond (#160): each player's line, basket and book, the sales, the week's heaviest.
+export * from "./fishing";
 export * from "./flair";
 export * from "./fortune";
 export * from "./forum";

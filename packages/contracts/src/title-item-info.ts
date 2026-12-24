@@ -38,6 +38,7 @@ const RANK_PREFIX = "role.rank.";
 const FIXED_QUALITY: Partial<Record<FixedTitleKey, ItemQuality>> = {
 	"card-designer": "Epic",
 	contributor: "Rare",
+	"event.fishing": "Epic",
 	"event.hellburg": "Legendary",
 	"event.host": "Rare",
 	"event.hunt": "Legendary",
@@ -128,6 +129,10 @@ const FIXED_DESCRIPTION: Partial<Record<FixedTitleKey, string>> = {
 	contributor: lines(
 		"Title of the players who helped build Titan.",
 		"have a commit in a public titantf repository on GitHub, or an issue completed there, and link your GitHub account."
+	),
+	"event.fishing": lines(
+		"Title of the best anglers at The Old Pond.",
+		"land everything that lives in the pond at least once."
 	),
 	"event.hellburg": lines(
 		"Title of the Hellburg campaign.",

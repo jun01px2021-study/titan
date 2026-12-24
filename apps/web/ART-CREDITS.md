@@ -164,6 +164,52 @@ the Australium coin of Fort Fortune, the blast is its explosion sheet
 the farm's; their sources are in `public/arcade/fortune/ART-CREDITS.md` and
 above. The sounds are the site's TF2 sounds, named in `src/lib/tf2-sounds.ts`.
 
+## The Old Pond (`/arcade/fishing`, its card on `/arcade`)
+
+All files sit in `public/arcade/fishing/tf2/`. They are Team Fortress 2's own
+models from `tf/tf2_misc_dir.vpk` with their textures and skies from
+`tf/tf2_textures_dir.vpk`, read from disk and rendered with our own software
+renderer; the game was never run. There is no AI-generated art in the pond.
+
+| File | What it is | Source in the TF2 game files |
+| --- | --- | --- |
+| `pond-day-1280.webp`, `pond-day-1920.webp` | The pond by day | sky `materials/skybox/sky_goldrush_01rt`; trees, rocks and reeds below; ripples from `materials/dev/tfwater_normal` |
+| `pond-night-1280.webp`, `pond-night-1920.webp` | The same pond by night | sky `materials/skybox/sky_night_01rt`, the rest as by day |
+| Trees and rocks in the pond pictures | Pines, swamp trees, rocks | `models/props_foliage/tree_pine01_8cluster.mdl`, `tree_pine01_4cluster.mdl`, `models/props_swamp/buttress_tree_ref.mdl`, `tree_swamp_cluster6_02_skybox.mdl`, `tree_swamp_cluster4_01_skybox.mdl`, `rock001_swamp.mdl`, `rock003_swamp.mdl` |
+| `dock.webp` | The dock | `models/props_swamp/jetti_ref.mdl` |
+| `boat.webp` | The rowing boat | `models/props_swamp/row_boat_ref.mdl` |
+| `float.webp` | The float, a buoy | `models/props_swamp/buoy_ref.mdl` |
+| `lilypad.webp`, `lilypad-2.webp` | Lily pads | `models/props_swamp/lilypad_large.mdl`, `lilypad.mdl` |
+| `reeds.webp`, `cattails.webp` | Reeds and cattails | `models/props_swamp/reeds.mdl`, `cattails_ref01.mdl` |
+| `catch-boot.webp` | Lost Boot | `models/player/gibs/gibs_boot.mdl` |
+| `catch-can.webp` | Spinach Can | `models/player/gibs/gibs_can.mdl` |
+| `catch-bottle.webp` | Empty Bottle | `models/props_gameplay/bottle001.mdl` |
+| `catch-fishbones.webp` | Fish Bones | `models/player/gibs/gibs_fish.mdl` |
+| `catch-frog.webp` | Pond Frog | `models/props_2fort/frog.mdl` |
+| `catch-horseshoe.webp` | Rusty Horseshoe | `models/props_2fort/horseshoe001.mdl` |
+| `catch-bucket.webp` | Old Bucket | `models/props_2fort/metalbucket001.mdl` |
+| `catch-wheel.webp` | Unicycle Wheel | `models/player/gibs/gibs_tire.mdl` |
+| `catch-mackerel.webp` | Holy Mackerel | `models/workshop/weapons/c_models/c_holymackerel/c_holymackerel.mdl` |
+| `catch-bass.webp` | Mounted Bass | `models/props_swamp/trophy_bass.mdl` |
+| `catch-duck.webp` | Rubber Duck | `models/player/gibs/gibs_duck.mdl` |
+| `catch-sandvich.webp` | Soggy Sandvich | `models/weapons/c_models/c_sandwich/c_sandwich.mdl` |
+| `catch-teeth.webp` | Joke Teeth | `models/player/gibs/gibs_teeth.mdl` |
+| `catch-plate.webp` | Wyoming Plate | `models/player/gibs/gibs_licenseplate.mdl` |
+| `catch-scrumpy.webp` | Bottle of Scrumpy | `models/weapons/c_models/c_bottle/c_bottle.mdl` |
+| `catch-clock.webp` | Alarm Clock | `models/player/gibs/gibs_clock.mdl` |
+| `catch-fishhead.webp` | Fish Head | `models/passtime/fishheads/fishheads.mdl` |
+| `catch-anchor.webp` | Small Anchor | `models/props_swamp/anchor_small.mdl` |
+| `catch-spycrab.webp` | Spycrab | `models/workshop/player/items/spy/spycrab/spycrab.mdl` |
+| `catch-bread.webp` | Bread Specimen | `models/weapons/c_models/c_breadmonster/c_breadmonster.mdl` |
+| `catch-watch.webp` | Pocket Watch | `models/weapons/c_models/c_pocket_watch/parts/c_pocket_watch.mdl` |
+| `catch-intel.webp` | The Intelligence | `models/flag/briefcase.mdl` |
+| `catch-gator.webp` | Old Gator | `models/props_swamp/gator_ref.mdl` |
+| `catch-ingot.webp` | Sunken Australium Bar | `models/props_mining/ingot001.mdl` |
+
+The rod, the line, the rings on the water, the mist and the fireflies are drawn
+in SVG and CSS. The sounds are the site's TF2 sounds, named in
+`src/lib/tf2-sounds.ts`.
+
 ## Festive lights (the Christmas trims, the season garland, the Fairy Lights frame)
 
 Every string of festive lights on the site follows the lights the Festivizer

@@ -45,6 +45,11 @@ export const FEATURE_FLAGS = {
 		description:
 			"Australium Mine on /arcade/mine: hit the rock for ore, buy helpers with it and smelt it for credits inside the weekly cap of the arcade games. Off hides the page and refuses digging, buying and smelting; every player's ore and helpers stay as they are.",
 	},
+	fishing: {
+		default: false,
+		description:
+			"The Old Pond on /arcade/fishing: cast a line, strike when the float dips, reel things in and sell them for credits inside the weekly cap of the arcade games. Off hides the page and refuses casting, reeling and selling; every player's basket and catch book stay as they are.",
+	},
 	auctions: {
 		default: false,
 		description:

@@ -1,6 +1,6 @@
 // Games of chance and chests are 18+ on the web: for a player who said they
 // are under 18 (useFlags reads `minor` from useIsMinor) the menu shows the
-// Arcade with only Titan Farm, The Climb and the Australium Mine (#1753), without
+// Arcade with only Titan Farm, The Climb, the Australium Mine and The Old Pond (#1753), without
 // Giveaways, and the landing leaves out its "Risk it" chapter. The pages of each game of
 // chance 404 through ChanceGames in the layout of its folder.
 import { describe, expect, test } from "bun:test";
@@ -19,7 +19,7 @@ const arcadeEntry = entry("/arcade");
 const giveawaysEntry = entry("/arcade/giveaways");
 const ARCADE_PAGES = join(import.meta.dir, "../../app/(site)/arcade");
 /** Neither a stake nor a draw: open to every player. */
-const OPEN_GAMES = ["climb", "farm", "mine"];
+const OPEN_GAMES = ["climb", "farm", "fishing", "mine"];
 const isGated = (folder: string) => {
 	const layout = join(ARCADE_PAGES, folder, "layout.tsx");
 	return (
@@ -30,12 +30,13 @@ const isGated = (folder: string) => {
 describe("arcade 18+ rule on the web", () => {
 	test("minors see the games without a stake in the Arcade, no game of chance", () => {
 		// Bingo (#220), roulette, blackjack, poker (#848), crash (#155), Hold the
-		// Beat (#210) and the mine have their own switches, off at first.
+		// Beat (#210), the mine and the pond have their own switches, off at first.
 		const adult = {
 			...defaultFeatureFlags(),
 			bingo: true,
 			blackjack: true,
 			crash: true,
+			fishing: true,
 			mine: true,
 			minor: false,
 			poker: true,
@@ -52,7 +53,12 @@ describe("arcade 18+ rule on the web", () => {
 				games
 					.filter((game) => isNavVisible(game, viewer, minor))
 					.map((game) => game.href)
-			).toEqual(["/arcade/farm", "/arcade/climb", "/arcade/mine"]);
+			).toEqual([
+				"/arcade/farm",
+				"/arcade/climb",
+				"/arcade/mine",
+				"/arcade/fishing",
+			]);
 		}
 		expect(games.every((game) => isNavVisible(game, null, adult))).toBe(true);
 	});

@@ -36,6 +36,7 @@ import { eventsRoutes } from "./events";
 import { factionsRoutes } from "./factions";
 import { farmRoutes } from "./farm";
 import { farmDefenceRoutes } from "./farm-defence";
+import { fishingRoutes } from "./fishing";
 import { flairRoutes } from "./flair";
 import { fortuneRoutes } from "./fortune";
 import { forumRoutes } from "./forum";
@@ -97,7 +98,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/admin", adminRoutes)
 	// Games of chance and chests: the stored 18+ answer for every play, open and
 	// buy (lib/age-gate.ts). Real-money card checkouts need the 18+ answer too.
-	// Titan Farm, The Climb and the Australium Mine are open to every player
+	// Titan Farm, The Climb, the Australium Mine and The Old Pond are open to every player
 	// (#1753).
 	.use("/inventory/chests", arcadeGate)
 	.use("/inventory/chests/*", arcadeGate)
@@ -164,6 +165,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/farm", farmRoutes)
 	.route("/farm/defence", farmDefenceRoutes)
 	.route("/mine", mineRoutes)
+	.route("/fishing", fishingRoutes)
 	.use("/fortune/*", arcadeGate)
 	.route("/fortune", fortuneRoutes)
 	.route("/guilds", guildsRoutes)

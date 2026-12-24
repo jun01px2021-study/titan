@@ -1,6 +1,6 @@
 // Age checks on the server (contracts/age.ts; CEO, 7 Dec 2026): the site is
 // for 16 and over; games of chance, chests and card checkouts are for 18 and
-// over. Titan+ with its perks, Titan Farm, The Climb and the Australium Mine are
+// over. Titan+ with its perks, Titan Farm, The Climb, the Australium Mine and The Old Pond are
 // open from 16 (#1753). Three middlewares, one rule each:
 // - `ageGate` (app.ts, every /api/* request after the session loads): a
 //   signed-in user who has not confirmed 16 or older gets 403

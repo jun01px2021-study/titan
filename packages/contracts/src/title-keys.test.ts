@@ -69,6 +69,7 @@ describe("title key registry", () => {
 		"leaderboard.kills.2026-12.top10",
 		"event.legend.1.7",
 		"event.robot-cursed",
+		"event.fishing",
 		"event.hellburg",
 		"event.hunt",
 		"event.mode.dodgeball",

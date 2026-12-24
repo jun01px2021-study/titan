@@ -10,6 +10,7 @@ describe("arcade back link", () => {
 			"climb",
 			"farm",
 			"mine",
+			"fishing",
 			"coinflips",
 			"jackpot",
 			"lottery",

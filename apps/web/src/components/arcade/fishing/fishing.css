@@ -1,0 +1,345 @@
+/*
+ * The Old Pond: the scene. Water and trees far off, plants and the boat before
+ * them, the dock you sit on closest. Beside it on a wide screen, under it on a
+ * narrow one, the panel (fishing-panel.css). Rod, float, words and the button
+ * are in fishing-round.css.
+ *
+ * The horizon stands at 41.7% of the pictures and of the scene, whatever its
+ * shape, so everything on the water is placed in percent of the scene.
+ */
+.op-scene {
+	--op-cream: #fbf3dc;
+	--op-gold: #f3b93f;
+	--op-paper: #f1e8d0;
+	--op-paper-low: #dfd2b1;
+	--op-ink: #20312e;
+	--op-soft: #4c5d56;
+	--op-line: rgb(32 49 46 / 0.08);
+	--op-accent: #1d6a5e;
+	--op-uncommon: #1d6a3f;
+	--op-rare: #275a9e;
+	--op-legendary: #8a4b00;
+	position: relative;
+	width: 100%;
+	height: calc(100svh - var(--shell-chrome, 0rem) - var(--op-above, 0rem));
+	min-height: 36rem;
+	container: op-scene / inline-size;
+	overflow: hidden;
+	color: var(--op-ink);
+	background: #1d3a3c;
+	isolation: isolate;
+}
+.dark .op-scene {
+	--op-paper: #1b3937;
+	--op-paper-low: #112523;
+	--op-ink: #f1f2e2;
+	--op-soft: #b4c8bd;
+	--op-line: rgb(241 242 226 / 0.06);
+	--op-accent: #7fd6c2;
+	--op-uncommon: #8fdc9f;
+	--op-rare: #9cc4ff;
+	--op-legendary: #ffcf5c;
+}
+.op-grid {
+	display: grid;
+	grid-template: minmax(0, 1.2fr) minmax(0, 1fr) / minmax(0, 1fr);
+	height: 100%;
+}
+@container op-scene (min-width: 54rem) {
+	.op-grid {
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(22rem, 30cqw, 26rem);
+	}
+}
+.op-stage {
+	position: relative;
+	min-width: 0;
+	container: op-stage / size;
+	overflow: hidden;
+	isolation: isolate;
+}
+.op-land,
+.op-shore,
+.op-tint,
+.op-mist,
+.op-glints,
+.op-flies {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.op-water {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% 41.7%;
+}
+
+/* What stands in the pond. The water carries it, so it never lies still. */
+.op-prop {
+	position: absolute;
+	width: auto;
+	max-width: none;
+}
+.op-boat {
+	top: 52%;
+	left: 67%;
+	height: 11cqh;
+	filter: drop-shadow(0 0.35rem 0.3rem rgb(8 24 26 / 0.45));
+	animation: op-float 6.5s ease-in-out infinite;
+}
+.op-pad-a,
+.op-pad-b {
+	height: 4.4cqh;
+	filter: drop-shadow(0 0.2rem 0.15rem rgb(8 24 26 / 0.4));
+	animation: op-float 5s ease-in-out infinite;
+}
+.op-pad-a {
+	top: 61%;
+	left: 27%;
+}
+.op-pad-b {
+	top: 57%;
+	left: 34%;
+	height: 3cqh;
+	animation-delay: -2.2s;
+}
+.op-dock {
+	bottom: -1cqh;
+	left: 41%;
+	height: 29cqh;
+	filter: drop-shadow(0 0.5rem 0.6rem rgb(6 18 18 / 0.55));
+	translate: -58% 0;
+}
+.op-reeds {
+	bottom: -2cqh;
+	left: -3%;
+	height: 34cqh;
+	transform-origin: 50% 100%;
+	animation: op-sway 7s ease-in-out infinite;
+}
+.op-cattails {
+	right: -3%;
+	bottom: -3cqh;
+	height: 39cqh;
+	transform-origin: 60% 100%;
+	animation: op-sway 8.5s ease-in-out -3s infinite;
+}
+/* A narrow scene: the plants give the water its middle back. */
+@container op-stage (max-width: 38rem) {
+	.op-reeds {
+		left: -16%;
+		height: 27cqh;
+	}
+	.op-cattails {
+		right: -14%;
+		height: 31cqh;
+	}
+	.op-dock {
+		height: 25cqh;
+	}
+	.op-boat {
+		left: 70%;
+		height: 9cqh;
+	}
+	.op-pad-a {
+		left: 12%;
+	}
+	.op-pad-b {
+		left: 26%;
+	}
+}
+
+/* Light on the water, and its own colour for each time of the day. */
+.op-glints {
+	top: 44%;
+	overflow: hidden;
+}
+.op-glints i {
+	position: absolute;
+	width: 26%;
+	height: 0.6cqh;
+	background: radial-gradient(
+		closest-side,
+		rgb(255 252 226 / 0.75),
+		transparent
+	);
+	opacity: 0;
+	animation: op-glint 5.5s ease-in-out infinite;
+}
+.op-glints i:nth-child(1) {
+	top: 12%;
+	left: 40%;
+}
+.op-glints i:nth-child(2) {
+	top: 24%;
+	left: 18%;
+	animation-delay: -1.3s;
+}
+.op-glints i:nth-child(3) {
+	top: 33%;
+	left: 58%;
+	animation-delay: -2.4s;
+}
+.op-glints i:nth-child(4) {
+	top: 49%;
+	left: 47%;
+	animation-delay: -3.2s;
+}
+.op-glints i:nth-child(5) {
+	top: 66%;
+	left: 62%;
+	animation-delay: -4.3s;
+}
+.op-mist {
+	top: 34%;
+	right: -20%;
+	bottom: 46%;
+	left: -20%;
+	background:
+		radial-gradient(
+			ellipse 34% 60% at 30% 50%,
+			rgb(236 244 238 / 0.42),
+			transparent
+		),
+		radial-gradient(
+			ellipse 38% 48% at 72% 56%,
+			rgb(236 244 238 / 0.34),
+			transparent
+		);
+	opacity: 0.35;
+	animation: op-drift 26s ease-in-out infinite alternate;
+}
+[data-light="dawn"] .op-mist {
+	opacity: 1;
+}
+[data-light="night"] .op-mist {
+	opacity: 0.22;
+}
+.op-tint {
+	background: linear-gradient(
+		180deg,
+		rgb(20 44 52 / 0.35),
+		transparent 26%,
+		transparent 62%,
+		rgb(10 30 32 / 0.5)
+	);
+}
+[data-light="dawn"] .op-tint {
+	background: linear-gradient(
+		180deg,
+		rgb(120 92 140 / 0.45),
+		rgb(255 178 122 / 0.42) 41%,
+		rgb(255 196 150 / 0.2) 60%,
+		rgb(20 40 60 / 0.5)
+	);
+}
+[data-light="dusk"] .op-tint {
+	background: linear-gradient(
+		180deg,
+		rgb(84 40 92 / 0.5),
+		rgb(255 128 52 / 0.48) 41%,
+		rgb(240 120 50 / 0.26) 62%,
+		rgb(24 20 44 / 0.6)
+	);
+}
+[data-light="night"] :is(.op-boat, .op-pad-a, .op-pad-b),
+.op-shore[data-light="night"] .op-prop {
+	filter: brightness(0.5) saturate(0.75) hue-rotate(12deg);
+}
+.op-shore[data-light="dusk"] .op-prop {
+	filter: brightness(0.78) sepia(0.25);
+}
+.op-shore[data-light="dawn"] .op-prop {
+	filter: brightness(0.88) sepia(0.12);
+}
+.op-flies i {
+	position: absolute;
+	width: 0.35rem;
+	height: 0.35rem;
+	background: #eaff9a;
+	border-radius: 50%;
+	box-shadow: 0 0 0.7rem 0.25rem rgb(206 255 92 / 0.65);
+	animation: op-fly 9s ease-in-out infinite;
+}
+.op-flies i:nth-child(1) {
+	top: 58%;
+	left: 9%;
+}
+.op-flies i:nth-child(2) {
+	top: 49%;
+	left: 22%;
+	animation-delay: -2s;
+}
+.op-flies i:nth-child(3) {
+	top: 66%;
+	left: 74%;
+	animation-delay: -3.4s;
+}
+.op-flies i:nth-child(4) {
+	top: 47%;
+	left: 86%;
+	animation-delay: -5s;
+}
+.op-flies i:nth-child(5) {
+	top: 72%;
+	left: 90%;
+	animation-delay: -6.1s;
+}
+.op-flies i:nth-child(6) {
+	top: 75%;
+	left: 17%;
+	animation-delay: -7.3s;
+}
+.op-flies i:nth-child(7) {
+	top: 53%;
+	left: 60%;
+	animation-delay: -8s;
+}
+
+@keyframes op-float {
+	50% {
+		transform: translateY(0.45cqh) rotate(0.8deg);
+	}
+}
+@keyframes op-sway {
+	50% {
+		transform: rotate(1.8deg) skewX(-1.2deg);
+	}
+}
+@keyframes op-glint {
+	50% {
+		opacity: 1;
+		transform: translateX(6%) scaleX(1.25);
+	}
+}
+@keyframes op-drift {
+	to {
+		transform: translateX(12%);
+	}
+}
+@keyframes op-fly {
+	0%,
+	100% {
+		opacity: 0.15;
+	}
+	30% {
+		opacity: 1;
+		transform: translate(1.6rem, -1.2rem);
+	}
+	65% {
+		opacity: 0.4;
+		transform: translate(-1rem, -2.1rem);
+	}
+}
+
+/* A phone on its side: pond and panel beside each other. */
+@media (max-height: 34rem) and (min-width: 40rem) {
+	.op-scene {
+		min-height: 20rem;
+	}
+	.op-grid {
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(19rem, 42%);
+	}
+}

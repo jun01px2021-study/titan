@@ -2,8 +2,8 @@
 // routes/core/age.ts): a signed-in player without the 16+ answer, such as an
 // account a game server created, reaches only the confirmation; "under 16"
 // signs them out and flags the account; every play of a game of chance, every
-// chest and every card checkout needs the 18+ answer; Titan Farm, The Climb and
-// the Australium Mine are open to every player from 16 (#1753).
+// chest and every card checkout needs the 18+ answer; Titan Farm, The Climb,
+// the Australium Mine and The Old Pond are open to every player from 16 (#1753).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { clearTestDatabase, resetTestDatabase } from "../testing/db";
@@ -30,6 +30,7 @@ beforeAll(async () => {
 	await resetTestDatabase();
 	// Off by default: its routes would answer 404 before they ask who plays.
 	await setFlag("mine", true, new mongoose.Types.ObjectId());
+	await setFlag("fishing", true, new mongoose.Types.ObjectId());
 }, 60_000);
 
 afterAll(async () => {
@@ -83,7 +84,12 @@ const ARCADE_PREFIXES = [
 	"/api/inventory/chests",
 ];
 /** No stake and no draw: open to every player from 16. */
-const OPEN_PREFIXES = ["/api/farm/", "/api/climb/", "/api/mine/"];
+const OPEN_PREFIXES = [
+	"/api/farm/",
+	"/api/climb/",
+	"/api/mine/",
+	"/api/fishing/",
+];
 const CHECKOUTS = ["/api/commerce/checkout", "/api/commerce/exchange/tf2"];
 
 /** Every route of the app (handlers, not middleware) under `prefixes`. */

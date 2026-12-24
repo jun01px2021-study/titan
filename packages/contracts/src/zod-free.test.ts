@@ -46,6 +46,8 @@ describe("zod-free contract entry points", () => {
 		"donor-levels.ts",
 		"feed-kinds.ts",
 		"feed-settings.ts",
+		"fishing-catches.ts",
+		"fishing-reel.ts",
 		"maps-limits.ts",
 		"item-text-rules.ts",
 		"legend-health.ts",
@@ -255,6 +257,17 @@ describe("zod-free contract entry points", () => {
 			"./held-maps",
 			"./staff-map-pools",
 			"./staff-mission-pools",
+		]);
+	});
+
+	test("fishing-rules.ts imports only ./fishing-catches and ./fishing-reel", () => {
+		const source = readFileSync(
+			new URL("fishing-rules.ts", import.meta.url),
+			"utf8"
+		);
+		expect([...source.matchAll(IMPORT_RE)].map((m) => m[1])).toEqual([
+			"./fishing-catches",
+			"./fishing-reel",
 		]);
 	});
 
