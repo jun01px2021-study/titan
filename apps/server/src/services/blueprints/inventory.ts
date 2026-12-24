@@ -1,8 +1,10 @@
-// The items a player can craft with (#1658): their custom weapons, from robots,
-// giants and Legends or with random stats (#1838), each with what keeps it out.
+// The items a player can craft with (#1658): their blueprints (#1895) and their
+// custom weapons, from robots, giants and Legends or with random stats (#1838),
+// each with what keeps it out.
 // Equipped, favourite and traded ones are in the list with that reason, so the
 // page can say why. Broken ones and presents are left out: nothing makes them
 // fit. An item listed on the Marketplace has left the inventory.
+import { BLUEPRINT_ITEM_TYPE } from "@hype/contracts/blueprint-items";
 import type { OwnedItem } from "@hype/contracts/blueprints";
 import { weaponWear } from "@hype/contracts/weapon-wear";
 import { InventoryItemModel, type mongoose } from "@hype/db";
@@ -23,7 +25,7 @@ import { craftItemDef } from "./recipes";
 type Session = mongoose.ClientSession | null;
 
 /** Where a craftable weapon was kept from; Titan's own swords are not one. */
-const SOURCES: KeptWeaponSource[] = [
+export const CRAFT_SOURCES: KeptWeaponSource[] = [
 	"chest",
 	"find",
 	"giant",
@@ -39,14 +41,37 @@ export interface CraftCopy {
 	item: OwnedItem;
 }
 
+/** The definitions of the blueprints, by id. */
+async function blueprintIds(): Promise<string[]> {
+	const items = [...(await storeCatalog()).values()];
+	return items.flatMap(({ id, type }) =>
+		type === BLUEPRINT_ITEM_TYPE ? [id] : []
+	);
+}
+
+type CraftWeapon = Parameters<typeof weaponRarity>[0] &
+	Parameters<typeof weaponStats>[0] &
+	Parameters<typeof weaponWear>[0];
+
+/** What only a weapon has. A blueprint has none of it, so equal ones stack. */
+const weaponFields = (weapon: CraftWeapon) => ({
+	byHand: weapon.source === "legend" || BY_HAND.has(weaponRarity(weapon)),
+	single: true,
+	stats: weaponStats(weapon),
+	wear: weaponWear(weapon),
+});
+
 export async function craftCopies(
 	userId: Id,
 	session: Session = null
 ): Promise<CraftCopy[]> {
 	const rows = await InventoryItemModel.find(
 		{
+			$or: [
+				{ "weapon.source": { $in: CRAFT_SOURCES } },
+				{ itemId: { $in: await blueprintIds() } },
+			],
 			userId,
-			"weapon.source": { $in: SOURCES },
 			...NOT_BROKEN,
 			...NOT_WRAPPED,
 		},
@@ -68,28 +93,25 @@ export async function craftCopies(
 	return rows.flatMap((row) => {
 		const def = catalog.get(String(row.itemId));
 		const { weapon } = row;
-		if (!(def && weapon)) {
+		if (!def) {
 			return [];
 		}
 		const id = String(row._id);
-		// A weapon staff made untradable can not become a kit that can be traded.
+		// An item staff made untradable can not become a kit that can be traded.
 		const tradable = moveBlockReason(def, "trade") === null;
 		const itemDef = craftItemDef(def);
 		const item: OwnedItem = {
 			...itemDef,
+			...(weapon ? weaponFields(weapon) : {}),
 			acquiredAt: row._id.getTimestamp().toISOString(),
-			byHand: weapon.source === "legend" || BY_HAND.has(weaponRarity(weapon)),
 			equipped: worn.has(id),
 			favourite: Boolean(row.favourite),
 			id,
 			inTrade: traded.has(id),
 			listed: false,
-			name: rolledName(weapon) ?? itemDef.name,
-			single: true,
-			stats: weaponStats(weapon),
+			name: (weapon ? rolledName(weapon) : null) ?? itemDef.name,
 			tradable,
 			uncraftable: !tradable,
-			wear: weaponWear(weapon),
 		};
 		return [{ heldUntil: row.heldUntil, item }];
 	});

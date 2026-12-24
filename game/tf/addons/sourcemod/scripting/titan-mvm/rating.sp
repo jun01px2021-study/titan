@@ -18,6 +18,11 @@
 //   rating: wave <n> of <map> (<popfile>) credits <a> of <d>, <grade>
 //   rating: mission <map> (<popfile>) credits <a> of <d>, <grade>
 //   rating: mission <map> (<popfile>) won in <time>, <n> stars | no star times, credits <grade>, <xp> XP paid to <n> players
+//   rating: mission <map> (<popfile>) gave <SteamID64> a blueprint: <name>
+
+#undef REQUIRE_PLUGIN
+#include <titan/items>
+#define REQUIRE_PLUGIN
 
 #define RATING_POLLS_MIN 2      // seconds before the money of the last robots lies around
 #define RATING_POLLS 10         // seconds to wait for the money at most
@@ -306,6 +311,7 @@ public void Rating_OnAnswer(TitanEventStatus status, const char[] eventId, const
 		delete rows;
 	}
 	LogMessage("rating: mission %s won in %s, %s, credits %s, %d XP paid to %d players", s_sRatingDone, clock, starLog, grade, total, paid);
+	Rating_Blueprints(result, late);
 	if (late)
 	{
 		return;
@@ -317,6 +323,35 @@ public void Rating_OnAnswer(TitanEventStatus status, const char[] eventId, const
 			Rating_Show(client, clock, stars, grade, bonus[client]);
 		}
 	}
+}
+
+/** The blueprints the mission dropped on top of the bonus (#1895), one line in chat each. */
+static void Rating_Blueprints(JSONObject result, bool late)
+{
+	if (!result.HasKey("blueprints"))
+	{
+		return; // a website from before they drop
+	}
+	JSONArray rows = view_as<JSONArray>(result.Get("blueprints"));
+	char steamId[24], name[128], quality[32], color[16];
+	for (int i = 0; i < rows.Length; i++)
+	{
+		JSONObject row = view_as<JSONObject>(rows.Get(i));
+		row.GetString("steamId", steamId, sizeof(steamId));
+		row.GetString("name", name, sizeof(name));
+		row.GetString("quality", quality, sizeof(quality));
+		delete row;
+		TitanAPI_SanitizeRemoteText(name, sizeof(name));
+		TitanAPI_SanitizeRemoteText(quality, sizeof(quality));
+		LogMessage("rating: mission %s gave %s a blueprint: %s", s_sRatingDone, steamId, name);
+		int client = late ? 0 : Rating_ClientOf(steamId);
+		if (client > 0)
+		{
+			TitanItems_RarityColor(quality, color, sizeof(color));
+			Titan_PrintToChatAll("%N has found: \x07%s%s", client, color, name);
+		}
+	}
+	delete rows;
 }
 
 int Rating_ClientOf(const char[] steamId)

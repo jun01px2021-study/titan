@@ -22,6 +22,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Battle Call":
 		"Replaces your Battle Cry voice lines. Equip it to a battle cry slot, then pick it in game from the Battle Cry voice command or by typing bc in the console.",
 	"Battle Pass": "Unlocks the battle pass track for the season it belongs to.",
+	Blueprint:
+		"Makes what is on it on the Blueprints page, together with the parts it asks for. One craft uses it up.",
 	"Bounty Head":
 		"A trophy from a bounty you collected. It stays with you: it cannot be sold, traded, staked or given.",
 	"Building Title":

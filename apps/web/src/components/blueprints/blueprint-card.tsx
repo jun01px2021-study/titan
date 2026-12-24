@@ -1,7 +1,7 @@
 "use client";
 
 import type { Blueprint } from "@hype/contracts/blueprints";
-import { CheckIcon, LockIcon } from "lucide-react";
+import { CheckIcon, LockIcon, ScrollTextIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { ResetClock } from "@/components/core/reset-clock";
@@ -11,6 +11,7 @@ import { countLabel } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
 import { qualityTextColor } from "@/lib/name-color";
 
+import { BlueprintSource } from "./blueprint-source";
 import { enoughByHand, type InputNeed } from "./fill";
 import { recipeText, sheetRows } from "./group";
 import {
@@ -21,12 +22,15 @@ import {
 	outputQuality,
 	sheetNumber,
 } from "./labels";
+import { blueprintItemOf } from "./owned";
 
 /** What the list knows about one blueprint for the signed-in player. */
 export interface BlueprintStatus {
 	/** Crafts left today, or null without a limit. */
 	limit: number | null;
 	needs: InputNeed[];
+	/** How many of its blueprint the player has, or null when it takes none. */
+	owned: number | null;
 	/** How many times it can be crafted right now. */
 	times: number;
 }
@@ -69,12 +73,8 @@ function StatusLine({ status }: { status: BlueprintStatus }) {
 	);
 }
 
-/**
- * One blueprint in the list: its inputs as small outlines, an arrow, the
- * output, and whether the player can craft it now. The whole card opens the
- * workbench. `status` is null when signed out.
- */
-export function BlueprintCard({
+/** The card itself, a button that opens the workbench. */
+function CardButton({
 	blueprint,
 	status,
 	onOpen,
@@ -87,7 +87,7 @@ export function BlueprintCard({
 	const ready = Boolean(status && status.times > 0);
 	return (
 		<button
-			className="flex h-full w-full flex-col rounded-2xl bg-card p-4 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+			className="flex w-full flex-1 flex-col rounded-2xl p-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring"
 			onClick={onOpen}
 			type="button"
 		>
@@ -162,9 +162,39 @@ export function BlueprintCard({
 			</span>
 			{status ? (
 				<span className="mt-auto block pt-3 text-muted-foreground text-xs">
+					{status.owned ? (
+						<span className="mb-1 flex items-center gap-1.5">
+							<ScrollTextIcon aria-hidden="true" className="size-3.5" />
+							You have {countLabel(status.owned, "blueprint")}
+						</span>
+					) : null}
 					<StatusLine status={status} />
 				</span>
 			) : null}
 		</button>
+	);
+}
+
+/**
+ * One recipe in the list: its inputs as small outlines, an arrow, the output,
+ * and whether the player can craft it now. The whole card opens the workbench;
+ * without the blueprint, a line under it says where it drops. `status` is null
+ * when signed out.
+ */
+export function BlueprintCard({
+	blueprint,
+	status,
+	onOpen,
+}: {
+	blueprint: Blueprint;
+	status: BlueprintStatus | null;
+	onOpen: () => void;
+}) {
+	const wanted = status?.owned ? undefined : blueprintItemOf(blueprint);
+	return (
+		<div className="flex h-full flex-col rounded-2xl bg-card transition-colors hover:bg-muted">
+			<CardButton blueprint={blueprint} onOpen={onOpen} status={status} />
+			{wanted ? <BlueprintSource className="px-4 pb-4" item={wanted} /> : null}
+		</div>
 	);
 }

@@ -11,7 +11,7 @@ export const WEAPON_KIT_KINDS = ["repair", "reinforce"] as const;
 export type WeaponKitKind = (typeof WEAPON_KIT_KINDS)[number];
 
 export interface WeaponKitDef {
-	/** How many custom weapons are crafted into one kit. */
+	/** How many custom weapons are crafted into one kit, with its blueprint (./blueprint-items). */
 	craftedFrom: number;
 	/** `StoreItem.function` of the kit. */
 	function: string;

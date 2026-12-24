@@ -30,8 +30,8 @@ const OUT: Art = {
 const IN_COUNT = repair.craftedFrom;
 
 /** The caption under the figure, and what a screen reader hears for it. */
-export const PRESS_CAPTION = `Example: ${IN_COUNT} ${IN.name} go in, 1 ${OUT.name} comes out.`;
-const PRESS_LABEL = `A crafting press. Your items, ${IN_COUNT} ${IN.name}, wait in the tray. The press destroys what goes in. The new item, 1 ${OUT.name}, comes out signed by you.`;
+export const PRESS_CAPTION = `Example: the blueprint and ${IN_COUNT} ${IN.name} go in, 1 ${OUT.name} comes out.`;
+const PRESS_LABEL = `A crafting press. Your items, the blueprint and ${IN_COUNT} ${IN.name}, wait in the tray. The press destroys what goes in. The new item, 1 ${OUT.name}, comes out signed by you.`;
 
 /** An item in the site's item frame: a quality tint and a quality rule. */
 function Frame({

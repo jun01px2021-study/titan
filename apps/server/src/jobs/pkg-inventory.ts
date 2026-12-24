@@ -66,6 +66,7 @@ import {
 	fixWeaponKitPictures,
 } from "../services/inventory/weapon-kit-items";
 import { fixWeatherMachineText } from "../services/inventory/weather-machine-text";
+import { starterBlueprintsJob } from "./starter-blueprints";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -475,6 +476,7 @@ export const inventoryJobs: Job[] = [
 	fixItemSearchNamesJob,
 	switchItemsOnJob,
 	playtimeLooksJob,
+	starterBlueprintsJob,
 	starredNameTagsJob,
 	themeSetsJob,
 ];

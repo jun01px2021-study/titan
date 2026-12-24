@@ -1,7 +1,12 @@
-// The Blueprints recipes (#1658). THE list: the page draws what is here and a
-// craft follows it. The numbers of a kit are in @hype/contracts/weapon-kits. A
-// recipe is on the page once the catalog has its result, so it never offers
-// something that can not be made yet.
+// The Blueprints recipes (#1658). THE list is BLUEPRINT_ITEMS in
+// @hype/contracts/blueprint-items: the page draws what is there and a craft
+// follows it. Each recipe takes its blueprint, an item, and custom weapons
+// (#1895). A recipe is on the page once the catalog has its blueprint and its
+// result, so it never offers something that can not be made yet.
+import {
+	BLUEPRINT_ITEMS,
+	type BlueprintItemDef,
+} from "@hype/contracts/blueprint-items";
 import type { Blueprint, CraftItemDef } from "@hype/contracts/blueprints";
 import { WEAPON_KITS, type WeaponKitKind } from "@hype/contracts/weapon-kits";
 import { KEPT_WEAPON_ITEM_TYPE } from "@hype/game-contract";
@@ -9,46 +14,50 @@ import { KEPT_WEAPON_ITEM_TYPE } from "@hype/game-contract";
 import { type StoreItemLike, toItemDefView } from "../inventory/catalog";
 import { storeCatalog } from "../inventory/catalog-cache";
 
-interface Recipe extends Omit<Blueprint, "output"> {
-	/** `legacyId` of the one item it makes. */
-	makes: number;
-}
+/** What one kit does. */
+const KIT_DOES: Readonly<Record<WeaponKitKind, string>> = {
+	reinforce: "gives a weapon more durability than a new one has",
+	repair: "repairs a worn weapon",
+};
 
-/** A kit made from any custom weapons; `purpose` ends "Turn 3 spare ... into". */
-function kitRecipe(
-	kind: WeaponKitKind,
+const describe = ({ kit, kits, weapons }: BlueprintItemDef): string =>
+	kits === 1
+		? `Turn ${weapons} spare custom weapons into a kit that ${KIT_DOES[kit]}.`
+		: `Turn ${weapons} spare custom weapons into ${kits} kits for the price of two. Each one ${KIT_DOES[kit]}.`;
+
+function recipeOf(
+	def: BlueprintItemDef,
 	number: number,
-	id: string,
-	purpose: string
-): Recipe {
-	const { craftedFrom, legacyId, type } = WEAPON_KITS[kind];
+	items: { blueprint: StoreItemLike; kit: StoreItemLike }
+): Blueprint {
+	const blueprint = craftItemDef(items.blueprint);
 	return {
 		category: "tools",
 		dailyLimit: null,
-		description: `Turn ${craftedFrom} spare custom weapons into ${purpose}`,
-		id,
+		description: describe(def),
+		id: def.id,
 		inputs: [
 			{
-				count: craftedFrom,
+				count: 1,
+				id: "blueprint",
+				item: blueprint,
+				match: { itemId: blueprint.itemId },
+			},
+			{
+				count: def.weapons,
 				id: "weapon",
 				match: { type: KEPT_WEAPON_ITEM_TYPE },
 			},
 		],
-		makes: legacyId,
-		name: type,
+		name: def.recipe,
 		number,
+		output: {
+			item: craftItemDef(items.kit),
+			kind: "fixed",
+			quantity: def.kits,
+		},
 	};
 }
-
-const RECIPES: readonly Recipe[] = [
-	kitRecipe("repair", 1, "weapon-repair-kit", "a kit that repairs a worn one."),
-	kitRecipe(
-		"reinforce",
-		2,
-		"weapon-reinforcement-kit",
-		"a kit that gives one more durability than a new one has."
-	),
-];
 
 /** As much of an item definition as crafting shows. */
 export function craftItemDef(item: StoreItemLike): CraftItemDef {
@@ -62,23 +71,13 @@ export async function listBlueprints(): Promise<Blueprint[]> {
 	const byLegacyId = new Map(
 		[...(await storeCatalog()).values()].map((item) => [item.legacyId, item])
 	);
-	return RECIPES.flatMap(({ makes, ...recipe }) => {
-		const item = byLegacyId.get(makes);
-		return item
-			? [
-					{
-						...recipe,
-						output: {
-							item: craftItemDef(item),
-							kind: "fixed" as const,
-							quantity: 1,
-						},
-					},
-				]
-			: [];
+	return BLUEPRINT_ITEMS.flatMap((def, at) => {
+		const blueprint = byLegacyId.get(def.legacyId);
+		const kit = byLegacyId.get(WEAPON_KITS[def.kit].legacyId);
+		return blueprint && kit ? [recipeOf(def, at + 1, { blueprint, kit })] : [];
 	});
 }
 
 /** The name of a recipe, for a craft made with it. */
 export const recipeName = (id: string): string | undefined =>
-	RECIPES.find((recipe) => recipe.id === id)?.name;
+	BLUEPRINT_ITEMS.find((item) => item.id === id)?.recipe;

@@ -1,6 +1,10 @@
 // What a player can do with one copy and what this copy is (#1651): the
 // details block of the item page, the item window and the hover card. Every
 // yes and no asks the rule the action itself asks, so the two never differ.
+import {
+	blueprintMakes,
+	blueprintOfItem,
+} from "@hype/contracts/blueprint-items";
 import { CHEMISTRY_RULES } from "@hype/contracts/chemistry-rules";
 import type {
 	ItemDetails,
@@ -120,7 +124,11 @@ function craftNote(def: StoreItemLike): string | null {
 	// Kept weapons only: Titan's own swords are in the old catalog.
 	if (def.type === KEPT_WEAPON_ITEM_TYPE && typeof def.legacyId !== "number") {
 		const { reinforce, repair } = WEAPON_KITS;
-		return `${repair.craftedFrom} custom weapons make a ${repair.type}, ${reinforce.craftedFrom} a ${reinforce.type}.`;
+		return `With its blueprint, ${repair.craftedFrom} custom weapons make a ${repair.type}, ${reinforce.craftedFrom} a ${reinforce.type}.`;
+	}
+	const blueprint = blueprintOfItem(def.legacyId);
+	if (blueprint) {
+		return `With ${blueprint.weapons} custom weapons it makes ${blueprintMakes(blueprint)}.`;
 	}
 	return isAllowedTarget(def)
 		? `${CHEMISTRY_RULES.copiesNeeded.Holy} copies in a Chemistry Set make a crafted one.`

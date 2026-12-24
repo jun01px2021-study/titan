@@ -32,6 +32,7 @@ import {
 	WandIcon,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { BlueprintCraftLink } from "@/components/blueprints/craft-link";
 import { HeadFacts } from "@/components/bounty-heads/head-facts";
 import { ChemistryInventoryLink } from "@/components/chemistry/inventory-link";
 import { creditsToastIcon } from "@/components/core/credits-toast";
@@ -246,6 +247,7 @@ function ItemBody({
 			/>
 			<ShareInventoryButton item={item} />
 			{actions ? <ChemistryInventoryLink item={item} onDone={onDone} /> : null}
+			{actions ? <BlueprintCraftLink item={item} /> : null}
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />
 			<ToolPanels item={item} onDone={onDone} owned={Boolean(actions)} />
 			<StylePicker item={item} owned={Boolean(actions)} />

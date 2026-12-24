@@ -32,11 +32,12 @@ import { CraftHistory } from "./craft-history";
 import { CraftingRules } from "./crafting-rules";
 import { craftableTimes, needsOf } from "./fill";
 import { CATEGORY_LABEL, outputQuality, takesWeapons } from "./labels";
+import { blueprintItemOf, ownedBlueprints, ownedFirst } from "./owned";
 
 const ON =
 	"bg-tint aria-pressed:bg-brand aria-pressed:text-brand-foreground aria-pressed:hover:bg-brand";
 
-/** The big number of the header: sheets, and how many are ready. */
+/** The big number of the header: recipes, and how many are ready. */
 function Stat({ value, label }: { value: number; label: string }) {
 	return (
 		<div>
@@ -146,7 +147,7 @@ function FilterBar({
 }: {
 	filters: FilterProps;
 	onClear: () => void;
-	/** How many blueprints the filters leave. */
+	/** How many recipes the filters leave. */
 	shown: number;
 }) {
 	const { category, onlyReady, quality } = filters;
@@ -160,9 +161,7 @@ function FilterBar({
 				<PhoneFilters
 					active={active.filter(Boolean).length}
 					onClear={onClear}
-					showLabel={
-						shown === 1 ? "Show 1 blueprint" : `Show ${shown} blueprints`
-					}
+					showLabel={shown === 1 ? "Show 1 recipe" : `Show ${shown} recipes`}
 				>
 					<BlueprintFilters {...filters} stack />
 				</PhoneFilters>
@@ -171,7 +170,7 @@ function FilterBar({
 	);
 }
 
-/** No blueprint passes the filters. `noneReady`: the player can craft none. */
+/** No recipe passes the filters. `noneReady`: the player can craft none. */
 function NothingShown({
 	noneReady,
 	onReset,
@@ -186,17 +185,17 @@ function NothingShown({
 		<Empty className="bg-card">
 			<EmptyHeader>
 				<EmptyTitle>
-					{noneReady ? "You cannot craft anything yet" : "No blueprint matches"}
+					{noneReady ? "You cannot craft anything yet" : "No recipe matches"}
 				</EmptyTitle>
 				<EmptyDescription>
 					{noneReady
-						? `Every blueprint says what you are missing. ${source}`
+						? `Every recipe says what you are missing. ${source}`
 						: "Try another category or output quality."}
 				</EmptyDescription>
 			</EmptyHeader>
 			<EmptyContent>
 				<Button onClick={onReset} variant="secondary">
-					Show all blueprints
+					Show all recipes
 				</Button>
 			</EmptyContent>
 		</Empty>
@@ -204,10 +203,10 @@ function NothingShown({
 }
 
 /**
- * The Blueprints page: every blueprint as a card (inputs, arrow, output, and
- * how many times the player could craft it now), filters, the last crafts
- * and the rules. `state` is null when signed out: the blueprints are public,
- * the counts are not there. On a phone the filters open from a Filters
+ * The Blueprints page: every recipe as a card (inputs, arrow, output, and
+ * how many times the player could craft it now), the ones they have a
+ * blueprint for first, filters, the last crafts and the rules. `state` is null
+ * when signed out: the recipes are public, the counts are not there. On a phone the filters open from a Filters
  * button in the shared sheet from the bottom.
  */
 export function BlueprintsView({
@@ -231,6 +230,7 @@ export function BlueprintsView({
 			map.set(blueprint.id, {
 				limit,
 				needs: needsOf(blueprint, inventory),
+				owned: ownedBlueprints(blueprint, inventory),
 				times: craftableTimes(blueprint, inventory, limit ?? undefined),
 			});
 		}
@@ -243,7 +243,7 @@ export function BlueprintsView({
 	const qualities = ITEM_QUALITIES.filter((q) =>
 		blueprints.some((b) => outputQuality(b.output) === q)
 	);
-	const shown = blueprints.filter(
+	const shown = ownedFirst(blueprints, state?.inventory ?? []).filter(
 		(b) =>
 			(category === "all" || b.category === category) &&
 			(quality === "all" || outputQuality(b.output) === quality) &&
@@ -282,12 +282,12 @@ export function BlueprintsView({
 						Blueprints
 					</h1>
 					<p className="max-w-prose text-[15px] text-muted-foreground">
-						Put items in, get an item out. What you put in is destroyed, so
-						every blueprint shows the full list before you confirm.
+						Put a blueprint and its parts in, get an item out. What you put in
+						is destroyed, so you see the full list before you confirm.
 					</p>
 				</div>
 				<div className="relative flex gap-8">
-					<Stat label="Blueprints" value={blueprints.length} />
+					<Stat label="Recipes" value={blueprints.length} />
 					{state ? <Stat label="You can craft now" value={readyCount} /> : null}
 				</div>
 			</header>
@@ -299,8 +299,8 @@ export function BlueprintsView({
 							Sign in to see what you can craft.
 						</span>{" "}
 						<span className="text-muted-foreground">
-							Each blueprint then shows how many times your items allow it, or
-							what you are missing.
+							Each recipe then shows how many times your items allow it, or what
+							you are missing.
 						</span>
 					</p>
 					<SteamSignInButton size="default" />
@@ -323,7 +323,7 @@ export function BlueprintsView({
 								You cannot craft anything yet.
 							</span>{" "}
 							<span className="text-muted-foreground">
-								Each blueprint says what you are missing. {source}
+								Each recipe says what you are missing. {source}
 							</span>
 						</p>
 					) : null}
@@ -348,7 +348,7 @@ export function BlueprintsView({
 					)}
 					{filtered && shown.length > 0 ? (
 						<p className="text-muted-foreground text-xs">
-							Showing {shown.length} of {blueprints.length} blueprints.{" "}
+							Showing {shown.length} of {blueprints.length} recipes.{" "}
 							<button
 								className="underline underline-offset-2 hover:text-foreground"
 								onClick={reset}
@@ -363,6 +363,7 @@ export function BlueprintsView({
 					{state ? <CraftHistory history={state.history} /> : null}
 					<CraftingRules
 						daily={blueprints.some((b) => b.dailyLimit !== null)}
+						usesUp={blueprints.some((b) => blueprintItemOf(b))}
 						weapons={weapons}
 					/>
 				</aside>

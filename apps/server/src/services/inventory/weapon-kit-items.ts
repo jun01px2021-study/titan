@@ -1,8 +1,15 @@
 // The Weapon Repair Kit (#1658) and the Weapon Reinforcement Kit (#1844): crafted
-// from custom weapons on the Blueprints page and used on the website
+// from custom weapons on the Blueprints page, with the blueprints that takes
+// (#1895, the list is @hype/contracts/blueprint-items), and used on the website
 // (./weapon-kit-use.ts). No shop sells them (price 0), and like the tags they
 // wait for no game contract function: the ensure-released-items job adds them
 // with the API deploy that can use them.
+import {
+	BLUEPRINT_ITEM_TYPE,
+	BLUEPRINT_ITEMS,
+	BLUEPRINT_SOURCE,
+	blueprintMakes,
+} from "@hype/contracts/blueprint-items";
 import { WEAPON_KITS } from "@hype/contracts/weapon-kits";
 import { StoreItemModel } from "@hype/db";
 
@@ -36,9 +43,22 @@ export const WEAPON_KIT_ITEMS: readonly CatalogItemDef[] = [
 	},
 ];
 
-/** Adds the kits to the catalog when they are missing (how many were added). */
+/** One definition per line of the list. */
+export const BLUEPRINT_CATALOG_ITEMS: readonly CatalogItemDef[] =
+	BLUEPRINT_ITEMS.map((item) => ({
+		description: `Makes ${blueprintMakes(item)} out of ${item.weapons} custom weapons on the Blueprints page. One craft uses the blueprint and the weapons up. It drops ${BLUEPRINT_SOURCE}.`,
+		function: "blueprint",
+		image: `art/items/${item.picture}.webp`,
+		legacyId: item.legacyId,
+		name: item.name,
+		price: 0,
+		quality: item.quality,
+		type: BLUEPRINT_ITEM_TYPE,
+	}));
+
+/** Adds the kits and the blueprints to the catalog when they are missing (how many were added). */
 export const ensureWeaponKitItems = (): Promise<number> =>
-	ensureReleasedItems([...WEAPON_KIT_ITEMS]);
+	ensureReleasedItems([...WEAPON_KIT_ITEMS, ...BLUEPRINT_CATALOG_ITEMS]);
 
 /**
  * The kits already in the catalog get their rendered picture (#1896) instead

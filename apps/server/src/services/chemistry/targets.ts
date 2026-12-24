@@ -31,6 +31,7 @@ import { EARNED_LOOKS, staysWithOwner } from "../medals/locked";
 /** Item types a set can never name. */
 export const EXCLUDED_TARGET_TYPES = [
 	"Battle Pass",
+	"Blueprint",
 	BOUNTY_HEAD_ITEM_TYPE,
 	"Chest",
 	CHEMISTRY_SET_TYPE,

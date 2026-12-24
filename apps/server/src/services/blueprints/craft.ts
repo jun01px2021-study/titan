@@ -186,9 +186,13 @@ export async function craftBlueprint(
 	if (!record) {
 		throw new Error(`blueprint ${blueprintId}: its result has no definition`);
 	}
+	const { quantity, result } = record;
 	return {
 		inventoryId: String(inventoryId),
-		message: `You crafted a ${record.result.name}.`,
+		message:
+			quantity === 1
+				? `You crafted a ${result.name}.`
+				: `You crafted ${quantity} ${result.name}s.`,
 		record,
 	};
 }

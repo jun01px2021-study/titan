@@ -6,6 +6,7 @@
 // { itemId, userId, quantity } index. The "Most owned" order of the list
 // cannot sort on a live count, so it reads a copy of the per-item totals kept
 // in this process for OWNED_TOTALS_TTL_MS.
+import { blueprintOfItem } from "@hype/contracts/blueprint-items";
 import type {
 	StaffItemFacts,
 	StaffItemRewardUse,
@@ -269,6 +270,9 @@ export function fixedRewards(doc: StaffItemDoc): StaffItemRewardUse[] {
 	}
 	if (Object.values(WEAPON_KITS).some((kit) => kit.legacyId === id)) {
 		out.push(use("craft", "Blueprint", "crafting"));
+	}
+	if (blueprintOfItem(id)) {
+		out.push(use("pool", "Blueprint drops (play time and MvM missions)"));
 	}
 	if (id === COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID) {
 		out.push(use("fixed", "Community goal reward"));

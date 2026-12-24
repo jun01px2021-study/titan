@@ -11,6 +11,7 @@ import { SHOP_ITEM_CATEGORIES } from "./shop-categories";
 
 /** Types that are earned, crafted or granted, never sold. */
 const UNSOLD_TYPES = [
+	"Blueprint",
 	"Chemistry Set",
 	"Crafting Material",
 	"Display",

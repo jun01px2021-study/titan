@@ -26,6 +26,7 @@ const LIVE_TYPES = [
 	"AFK Sprite",
 	"Badge",
 	"Battle Call",
+	"Blueprint",
 	"Building Title",
 	"Chat Bubble",
 	"Chat Dye",

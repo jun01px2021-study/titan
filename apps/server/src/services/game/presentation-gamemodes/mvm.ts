@@ -26,6 +26,7 @@ import { shareMissionDone } from "../../social/moment-events-more";
 import { missionNamed } from "../../stats/mission-records";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
+import { dropMissionBlueprints } from "../economy/blueprint-drops";
 import { judged } from "./mvm-invalid";
 import { payRating, rateMission } from "./mvm-rating";
 import { rateWave } from "./mvm-star-times";
@@ -245,6 +246,7 @@ export async function applyMvmMissionComplete(
 		sessionId,
 		waves: share.waves,
 	});
+	const blueprints = await dropMissionBlueprints(ctx, paid.keys());
 	const firstTimers = await newToMission(ctx, p, players);
 	await NovusMissionCompletionModel.insertMany(
 		players.map((steamId) => ({
@@ -274,6 +276,7 @@ export async function applyMvmMissionComplete(
 	);
 	await shareFirstFinish(ctx, p, firstTimers);
 	ctx.audit({
+		...(blueprints.length > 0 ? { blueprints } : {}),
 		creditGrade: rating.grade,
 		invalid: counts.invalid,
 		map: p.map,
@@ -284,6 +287,7 @@ export async function applyMvmMissionComplete(
 	});
 	return {
 		...toldBest(best),
+		blueprints,
 		bonus: [...paid].map(([steamId, xp]) => ({ steamId, xp })),
 		creditGrade: rating.grade,
 		record: isRecord({ seconds, unranked: p.unranked }, best),

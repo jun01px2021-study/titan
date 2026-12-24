@@ -914,6 +914,28 @@ Result:
     "record": {
       "type": "boolean"
     },
+    "blueprints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "quality": {
+            "type": "string"
+          },
+          "steamId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "quality",
+          "steamId"
+        ]
+      }
+    },
     "bonus": {
       "type": "array",
       "items": {
@@ -984,6 +1006,7 @@ Result:
     "best",
     "bestMs",
     "record",
+    "blueprints",
     "bonus",
     "creditGrade",
     "rows",

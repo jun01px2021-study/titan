@@ -32,6 +32,7 @@ type Id = mongoose.Types.ObjectId;
 /** Item types that are never a "titan item" drop (they have their own rows or never drop). */
 const NOT_ITEMS = [
 	"Battle Pass",
+	"Blueprint",
 	"Chemistry Set",
 	"Chest",
 	"Display",

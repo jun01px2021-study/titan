@@ -1,4 +1,5 @@
-// Blueprints (#1658): items a player crafts out of other items they own. The
+// Blueprints (#1658): items a player crafts out of other items they own. A
+// recipe takes its blueprint, an item too (#1895, ./blueprint-items). The
 // recipes come from the server (apps/server services/blueprints/recipes.ts),
 // the rules both sides check are in ./blueprint-rules, and one craft is one
 // transaction: everything goes in and the result comes out, or nothing changes.

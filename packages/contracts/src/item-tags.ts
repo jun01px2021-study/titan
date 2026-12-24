@@ -70,6 +70,7 @@ export const realNameLine = (name: string): string =>
  */
 const NOT_TAGGABLE: ReadonlySet<string> = new Set([
 	"Battle Pass",
+	"Blueprint",
 	"Consumable",
 	"Event Coin",
 	"Miscellaneous",

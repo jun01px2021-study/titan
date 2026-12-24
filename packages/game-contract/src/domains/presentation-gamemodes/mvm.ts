@@ -259,6 +259,10 @@ export const mvmMissionComplete = defineEvent({
 	referencedPlayers: (p) => p.players,
 	result: z.object({
 		...TimeResult,
+		/** The blueprint of each player who got one, on top of the bonus (#1895). */
+		blueprints: z.array(
+			z.object({ name: z.string(), quality: z.string(), steamId: SteamId64 })
+		),
 		/** The bonus XP of each player who got some, boosts included. */
 		bonus: z.array(z.object({ steamId: SteamId64, xp: z.number() })),
 		/** Null without credit totals (older plugins) or when nothing dropped. */

@@ -8,6 +8,7 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { countLabel } from "@/lib/format";
 
+import { BlueprintSource } from "./blueprint-source";
 import { enoughByHand, freeableFor, needsOf } from "./fill";
 import { LockedRows, type OnFree } from "./free-lock";
 import {
@@ -16,6 +17,7 @@ import {
 	type GoneReason,
 	missingText,
 } from "./labels";
+import { blueprintItemOf, ownedBlueprints } from "./owned";
 
 /** A quiet note under the sheet: why crafting is not possible right now. */
 function Note({ title, children }: { title: string; children: ReactNode }) {
@@ -124,10 +126,15 @@ export function WorkbenchNotes({
 			</Note>
 		);
 	}
+	const wanted =
+		ownedBlueprints(blueprint, inventory) === 0
+			? blueprintItemOf(blueprint)
+			: undefined;
 	return (
 		<Note title="You cannot craft this yet">
 			You are missing {missingText(needs)}.
 			{needs.some((need) => need.byHand > 0) ? ` ${BY_HAND_TEXT}` : null}
+			{wanted ? <BlueprintSource className="mt-1.5" item={wanted} /> : null}
 			{locked.length > 0 ? <WouldFit items={locked} onFree={onFree} /> : null}
 		</Note>
 	);

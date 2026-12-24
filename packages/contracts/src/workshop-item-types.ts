@@ -206,6 +206,7 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 
 /** The types players own but no shop sells (./inventory-types). */
 const UNSOLD_DECISIONS: Readonly<Record<string, ClosedDecision>> = {
+	Blueprint: closed("The game drops it, for crafting."),
 	"Bounty Head": closed("It is earned by winning a bounty."),
 	"Chemistry Set": closed("The game drops it, with a recipe of its own."),
 	"Crafting Material": closed("The game drops it, for crafting."),

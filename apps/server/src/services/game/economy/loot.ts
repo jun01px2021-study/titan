@@ -19,6 +19,7 @@ import {
 import type { EventCtx } from "../core/registry";
 import type { Reward } from "../core/rewards";
 import type { ObjectId } from "../core/types";
+import { rollTimerBlueprint } from "./blueprint-drops";
 import { isWeekend, localTime } from "./clock";
 import { CONTAINERS, containerLoot } from "./loot-containers";
 import {
@@ -219,23 +220,39 @@ async function faucetLoot(
 }
 
 /** Legacy `Timer_DropItems` (see TIMER_ODDS) and item drop boxes. */
+/** What the play timer rolled: an item, a trading card or nothing. */
+async function timerLoot(
+	ctx: EventCtx,
+	roll: TimerRoll,
+	rewards: Reward[],
+	granted: Granted
+): Promise<string | undefined> {
+	if (!roll) {
+		return "NO_DROP";
+	}
+	const item =
+		roll === "card" ? await rollTimerCard(ctx) : await rollRandomItem(ctx);
+	return giveItem(item, rewards, granted);
+}
+
 async function itemLoot(
 	ctx: EventCtx,
 	payload: LootPayload,
 	rewards: Reward[],
 	granted: Granted
 ): Promise<string | undefined> {
-	let roll: TimerRoll = "item";
-	if (payload.source === "timer") {
-		const local = localTime(ctx.occurredAt, ctx.server.region);
-		roll = timerRoll(isWeekend(local));
-		if (!roll) {
-			return "NO_DROP";
-		}
+	if (payload.source !== "timer") {
+		return giveItem(await rollRandomItem(ctx), rewards, granted);
 	}
-	const item =
-		roll === "card" ? await rollTimerCard(ctx) : await rollRandomItem(ctx);
-	return giveItem(item, rewards, granted);
+	const weekend = isWeekend(localTime(ctx.occurredAt, ctx.server.region));
+	const skipped = await timerLoot(ctx, timerRoll(weekend), rewards, granted);
+	// On top of that, a roll of its own (#1895).
+	const blueprint = await rollTimerBlueprint(ctx, weekend);
+	if (!blueprint) {
+		return skipped;
+	}
+	ctx.audit({ blueprint: blueprint.name });
+	return giveItem(blueprint, rewards, granted);
 }
 
 /** Supply drop / supply chest fragments: a catalog item plus a little (boosted) XP. */

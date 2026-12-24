@@ -1,9 +1,10 @@
 // Test data of the Blueprints page and the weapon kits (#1658, #1844) for the
 // Web shots workflow, the set "weapon-kits" of web-shots-fixtures.mjs: a
-// made-up player with custom weapons and a kit of each. "refetch" first, then on
+// made-up player with custom weapons, a kit of each and the blueprints of both
+// (#1895), none of the bulk ones. "refetch" first, then on
 // - /blueprints/weapon-repair-kit (or weapon-reinforcement-kit): "Fill for me",
-//   "Craft" and the red button. The weapons are gone then and the player has
-//   the new kit,
+//   "Craft" and the red button. The weapons and the blueprint are gone then and
+//   the player has the new kit,
 // - /inventory/me: open a kit, use it on a weapon.
 // The answers are as the server's would be; nothing is sent to it.
 
@@ -91,13 +92,17 @@ const WEAPONS = [
 	weapon(7, "Soldier's Escape Plan", "Common", PICKAXE, wearOf(350, 400), [
 		stat("+10% faster firing speed"),
 	]),
+	// Reinforced once: the window of a Reinforcement Kit shows the part over 100%.
+	weapon(8, "Soldier's Escape Plan", "Common", PICKAXE, wearOf(520, 400), [
+		stat("+25% damage bonus"),
+	]),
 ];
 
 const REPAIR_KIT = {
 	description:
 		"Use it on a worn custom weapon you own to give it durability back.",
 	function: "weapon-repair",
-	image: "art/items/weapon-repair-kit.svg",
+	image: "art/items/weapon-repair-kit.webp",
 	itemId: "test-item-weapon-repair-kit",
 	name: "Weapon Repair Kit",
 	quality: "Rare",
@@ -107,7 +112,7 @@ const REINFORCE_KIT = {
 	description:
 		"Use it on a custom weapon at full durability to put 50% more on top.",
 	function: "weapon-reinforce",
-	image: "art/items/weapon-reinforcement-kit.svg",
+	image: "art/items/weapon-reinforcement-kit.webp",
 	itemId: "test-item-weapon-reinforcement-kit",
 	name: "Weapon Reinforcement Kit",
 	quality: "Epic",
@@ -118,6 +123,33 @@ const MAKES = {
 	"weapon-reinforcement-kit": REINFORCE_KIT,
 	"weapon-repair-kit": REPAIR_KIT,
 };
+/** The item id of a recipe's blueprint here, in place of the live one. */
+const planId = (id) => `test-item-${id}-blueprint`;
+const plan = (number, id, legacyId, quality) =>
+	copy(number, {
+		description: "One craft on the Blueprints page uses it up.",
+		image: `art/items/${id}-blueprint.webp`,
+		itemId: planId(id),
+		legacyId,
+		name: `${MAKES[id].name} Blueprint`,
+		quality,
+		type: "Blueprint",
+	});
+/** The live recipes, each asking for this player's kind of blueprint. */
+const withPlans = (live) => ({
+	...live,
+	blueprints: live.blueprints.map((recipe) => ({
+		...recipe,
+		inputs: recipe.inputs.map((input) => {
+			const itemId = planId(recipe.id);
+			return input.item?.type === "Blueprint"
+				? { ...input, item: { ...input.item, itemId }, match: { itemId } }
+				: input;
+		}),
+	})),
+});
+const craftable = ({ single, type }) => single || type === "Blueprint";
+
 const defOf = ({ description, image, itemId, name, quality, type }) => ({
 	description,
 	image,
@@ -135,7 +167,12 @@ const REPAIR = /^\/api\/inventory\/items\/([0-9a-f]{24})\/repair$/;
 export const weaponKits = (viewer, inventory) => () => {
 	const kits = [copy(100, REPAIR_KIT), copy(101, REINFORCE_KIT)];
 	const made = copy(102, REPAIR_KIT);
-	let owned = [...kits, ...WEAPONS];
+	const plans = [
+		plan(110, "weapon-repair-kit", 6100, "Common"),
+		plan(111, "weapon-repair-kit", 6100, "Common"),
+		plan(112, "weapon-reinforcement-kit", 6101, "Uncommon"),
+	];
+	let owned = [...kits, ...plans, ...WEAPONS];
 	const history = [];
 
 	const craft = ([, blueprintId], { inputs }) => {
@@ -198,11 +235,12 @@ export const weaponKits = (viewer, inventory) => () => {
 
 	return {
 		reads: {
-			...inventory([...kits, made]).reads,
+			...inventory([...kits, ...plans, made]).reads,
+			"/api/blueprints": withPlans,
 			"/api/blueprints/me": () => ({
 				craftedToday: {},
 				history,
-				inventory: owned.filter(({ single }) => single),
+				inventory: owned.filter(craftable),
 				viewer: { name: viewer.user.name, userId: viewer.user.id },
 			}),
 			"/api/core/viewer": () => viewer,

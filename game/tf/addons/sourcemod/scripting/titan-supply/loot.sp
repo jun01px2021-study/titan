@@ -286,6 +286,28 @@ static void Loot_AnnounceItem(int client, const char[] verb, const char[] qualit
 	}
 }
 
+/** The items after the first: the play timer can give a blueprint on top of its item (#1895). */
+static void Loot_AnnounceMore(int client, JSONObject granted)
+{
+	JSONArray items = view_as<JSONArray>(granted.Get("items"));
+	if (items == null)
+	{
+		return;
+	}
+	char name[128], quality[32];
+	for (int i = 1; i < items.Length; i++)
+	{
+		JSONObject item = view_as<JSONObject>(items.Get(i));
+		item.GetString("name", name, sizeof(name));
+		item.GetString("quality", quality, sizeof(quality));
+		delete item;
+		TitanAPI_SanitizeRemoteText(name, sizeof(name));
+		TitanAPI_SanitizeRemoteText(quality, sizeof(quality));
+		Loot_AnnounceItem(client, "found", quality, name);
+	}
+	delete items;
+}
+
 public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, const char[] steamId64,
 	TitanEventStatus status, const char[] code, JSONObject result)
 {
@@ -333,6 +355,7 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	int gems = granted.GetInt("gems"), luckyCoins = granted.GetInt("luckycoins");
 	char name[128], quality[32], amount[24];
 	Loot_FirstItem(granted, name, sizeof(name), quality, sizeof(quality));
+	Loot_AnnounceMore(client, granted);
 	delete granted;
 	Titan_FormatNumber(xp, amount, sizeof(amount));
 	Loot_PushLevelXp(client, xp);

@@ -3,6 +3,10 @@
 // the site hands out by key (titles, medals, kept weapons, Site Looks). The
 // rules are the ones those features use. No database: ./reward-ways,
 // ./stock-ways, ./container-ways and ./history-ways read the rest.
+import {
+	BLUEPRINT_DROPS,
+	blueprintOfItem,
+} from "@hype/contracts/blueprint-items";
 import { BOUNTY_HEAD_LEGACY_ID } from "@hype/contracts/bounty-head-item";
 import {
 	CHEMISTRY_RULES,
@@ -221,8 +225,20 @@ function fixedWays(doc: CatalogDoc): CatalogWay[] {
 	if (kit) {
 		ways.push(
 			makeWay("craft", "Blueprints", {
-				detail: `Made from ${kit.craftedFrom} custom weapons`,
+				detail: `Made from its blueprint and ${kit.craftedFrom} custom weapons`,
 				href: "/blueprints",
+			})
+		);
+	}
+	if (blueprintOfItem(id)) {
+		ways.push(
+			makeWay("drop", "Found while playing", {
+				detail: `A blueprint 1 time in ${BLUEPRINT_DROPS.timer.weekday} every 20 minutes, 1 in ${BLUEPRINT_DROPS.timer.weekend} on weekends`,
+				href: "/drops",
+			}),
+			makeWay("drop", "Finished MvM missions", {
+				detail: `A blueprint 1 time in ${BLUEPRINT_DROPS.mission} with the bonus XP`,
+				href: "/drops",
 			})
 		);
 	}

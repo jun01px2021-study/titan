@@ -5,6 +5,7 @@ import {
 	CoinsIcon,
 	HandIcon,
 	HeartCrackIcon,
+	ScrollTextIcon,
 	ShirtIcon,
 	StarIcon,
 	TagIcon,
@@ -49,6 +50,10 @@ const FREE: ExplainerFact = {
 	icon: CoinsIcon,
 	text: "Free: no credits, no gems",
 };
+const USED_UP: ExplainerFact = {
+	icon: ScrollTextIcon,
+	text: "Each craft uses up one blueprint",
+};
 const DAILY: ExplainerFact = {
 	icon: ClockIcon,
 	text: "A few have a daily limit, reset 00:00 UTC",
@@ -74,10 +79,13 @@ const BROKEN: ExplainerFact = { icon: HeartCrackIcon, text: "Broken weapons" };
  */
 export function CraftingRules({
 	daily,
+	usesUp,
 	weapons,
 }: {
 	/** One of the blueprints has a daily limit. */
 	daily: boolean;
+	/** One of the recipes takes its blueprint, an item (#1895). */
+	usesUp: boolean;
 	/** One of the blueprints takes custom weapons. */
 	weapons: boolean;
 }) {
@@ -88,7 +96,13 @@ export function CraftingRules({
 					<CraftingPress />
 				</ExplainerFigure>
 				<ExplainerSteps steps={STEPS} />
-				<ExplainerFacts facts={daily ? [FREE, DAILY] : [FREE]} />
+				<ExplainerFacts
+					facts={[
+						...(usesUp ? [USED_UP] : []),
+						FREE,
+						...(daily ? [DAILY] : []),
+					]}
+				/>
 				{weapons ? (
 					<ExplainerFacts facts={BY_HAND} label="Only when you pick them" />
 				) : null}
