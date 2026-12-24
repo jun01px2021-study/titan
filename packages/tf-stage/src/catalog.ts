@@ -16,6 +16,14 @@ export interface CatalogEntry {
 	a?: string;
 	/** Body groups this item sets on the class model: { hat: 1 }. */
 	b?: Record<string, number>;
+	/** How many classes can use it, when it is not all nine. */
+	c?: number;
+	/** A crate or case can hold it. */
+	d?: 1;
+	/** The season it came out for: "halloween", "smissmas" or "summer". */
+	e?: string;
+	/** A weapon that can be Festive. */
+	f?: 1;
 	/** Drawn gold: set for a pick (entryFor), never in the file. */
 	gold?: true;
 	/** The holiday a cosmetic can only be worn on (items_game's
@@ -23,6 +31,9 @@ export interface CatalogEntry {
 	h?: string;
 	/** Backpack icon, under materials/ and without .vtf. */
 	i?: string;
+	/** A stock weapon, or one that plays as another does; an unlock says
+	 * nothing. */
+	k?: "stock" | "reskin";
 	/** Model, under models/ and without .mdl. */
 	m?: string;
 	/** Name, as TF2 shows it. */
@@ -43,6 +54,8 @@ export interface CatalogEntry {
 	/** A second model that comes with it (a sheath, a quiver, a banner's
 	 * backpack): items_game's extra_wearable. */
 	x?: string;
+	/** It has styles to choose from. */
+	y?: 1;
 }
 
 export interface ClassCatalog {

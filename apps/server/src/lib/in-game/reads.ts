@@ -419,6 +419,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/tf2/creations/loadouts/active/presets/:preset",
 	"GET /api/tf2/creations/loadouts/mine",
 	"GET /api/tf2/creations/loadouts/saved",
+	"GET /api/tf2/creations/loadouts/worn",
 	"GET /api/tf2/creations/missions",
 	"GET /api/tf2/creations/missions/:slug",
 	"GET /api/tf2/creations/missions/:slug/submission",

@@ -12,6 +12,10 @@
 //   PUT    /active/presets/:preset   user  one class's items: saved and worn
 //
 // Each answers the whole list, so the page needs no second read.
+//
+// And for the item picker's "Most worn" order (#1910):
+//
+//   GET    /worn             public  how many players wear each TF2 item
 
 import { loadoutPresetSchema } from "@hype/contracts/loadout-presets";
 import {
@@ -20,6 +24,7 @@ import {
 	type PresetLoadouts,
 	presetLoadoutsSchema,
 	useLoadoutSchema,
+	wornItemsSchema,
 } from "@hype/contracts/tf2-creations/active";
 import { tfClassSchema } from "@hype/contracts/tf2-creations/common";
 import { loadoutContract } from "@hype/contracts/tf2-creations/loadout";
@@ -28,6 +33,7 @@ import { z } from "zod";
 
 import {
 	type AppEnv,
+	cacheFor,
 	currentProfile,
 	currentUser,
 	rateLimit,
@@ -47,6 +53,10 @@ import {
 	savePresetLoadout,
 } from "../../services/tf2/creations/preset-loadouts";
 import type { CreationService } from "../../services/tf2/creations/service";
+import {
+	WORN_ITEMS_TTL_MS,
+	wornItems,
+} from "../../services/tf2/creations/worn-items";
 import { assertNotBanned } from "../chat/context";
 import { creationRateLimits } from "./limits";
 
@@ -82,6 +92,19 @@ export function activeLoadoutRoutes(service: () => CreationService) {
 	const writeLimit = rateLimit(limits.write);
 
 	return new Hono<AppEnv>()
+		.get(
+			"/worn",
+			describe({
+				response: wornItemsSchema,
+				summary: "How many players wear each TF2 item",
+				tags,
+			}),
+			rateLimit(limits.read),
+			async (c) => {
+				cacheFor(c, WORN_ITEMS_TTL_MS / 1000);
+				return c.json(await wornItems());
+			}
+		)
 		.get(
 			"/active",
 			describe({

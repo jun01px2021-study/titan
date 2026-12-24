@@ -3,6 +3,7 @@
 // screen reads and writes through these calls and nothing else; the bodies
 // and answers are the shared contract's, so the server checks them again.
 
+import type { WornItems } from "@hype/contracts/tf2-creations/active";
 import {
 	type ActiveLoadouts,
 	type BrowseSort,
@@ -46,6 +47,11 @@ export function myLoadouts(cursor?: string): Promise<Loadout["Page"]> {
 /** Other players' loadouts the signed-in player saved, last saved first. */
 export function savedLoadouts(cursor?: string): Promise<Loadout["Page"]> {
 	return api.get<Loadout["Page"]>(`${LOADOUTS_API_PATH}/saved`, { cursor });
+}
+
+/** How many players wear each TF2 item in a loadout, most worn first. */
+export function wornItems(): Promise<WornItems> {
+	return api.get<WornItems>(`${LOADOUTS_API_PATH}/worn`);
 }
 
 /** One loadout by its share slug; a private one answers 404 to others. */

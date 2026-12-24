@@ -6,10 +6,13 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import type {
 	ActiveLoadouts,
 	PresetLoadouts,
+	WornItems,
 } from "@hype/contracts/tf2-creations/active";
 import type { Loadout } from "@hype/contracts/tf2-creations/loadout";
 
 import { clearFlagsCache, setFlag } from "../../services/core/flags";
+import { clearCache } from "../../services/stats/cache";
+import { WORN_ITEMS_KEY } from "../../services/tf2/creations/worn-items";
 import {
 	ban,
 	call,
@@ -267,4 +270,24 @@ describe("what a preset wears", () => {
 		expect((await put(0, BAT_ONLY, ann)).status).toBe(403);
 		expect(await db.Tf2ActiveLoadoutModel.countDocuments({})).toBe(0);
 	});
+});
+
+test("how many players wear an item: each counts once, no name", async () => {
+	const ann = await makeUser();
+	const bob = await makeUser();
+	await pick(ann, 0, STOCK_SCOUT_PAYLOAD);
+	await pick(ann, 1, STOCK_SCOUT_PAYLOAD);
+	await pick(bob, 0, {
+		...STOCK_SCOUT_PAYLOAD,
+		items: [{ defindex: 13, slot: "primary" }],
+	});
+	clearCache(WORN_ITEMS_KEY);
+	expect(await ok<WornItems>(await call("GET", "/worn"))).toEqual({
+		items: [
+			{ defindex: 13, players: 2 },
+			{ defindex: 0, players: 1 },
+			{ defindex: 23, players: 1 },
+		],
+	});
+	clearCache(WORN_ITEMS_KEY);
 });

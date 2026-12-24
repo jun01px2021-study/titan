@@ -53261,6 +53261,7 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/tf2/creations/loadouts/worn": {"get":{"operationId":"get_api_tf2_creations_loadouts_worn","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"defindex":{"type":"integer","minimum":0,"maximum":9007199254740991},"players":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["defindex","players"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["tf2-creations"],"summary":"How many players wear each TF2 item"}},
 		"/api/tf2/creations/missions": {
 			"get": {
 				"operationId": "get_api_tf2_creations_missions",

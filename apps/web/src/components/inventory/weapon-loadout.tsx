@@ -56,6 +56,7 @@ import {
 } from "./loadout-filter";
 import { keptStandIn, ownStandIn } from "./loadout-stand-ins";
 import { positionOf, useOwnTf2Weapons } from "./own-tf2-weapons";
+import { PlayingClass } from "./playing-class";
 import { useSetWeapon, useWeaponLoadout } from "./use-weapon-loadout";
 import { WeaponMerc } from "./weapon-merc";
 import { ownCosmetics } from "./weapon-merc-spec";
@@ -288,6 +289,7 @@ function ClassItems({
 					filled={filledClasses(data, worn.data, preset)}
 					onPick={onCls}
 				/>
+				<PlayingClass at={cls.id} onPick={onCls} />
 				<WhenLoaded worn={worn}>
 					<LoadoutSlots
 						at={open ? slot : at.slot}

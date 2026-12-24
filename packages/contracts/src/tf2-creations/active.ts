@@ -43,5 +43,20 @@ export const presetLoadoutsSchema = z.object({
 });
 export type PresetLoadouts = z.infer<typeof presetLoadoutsSchema>;
 
+/**
+ * `GET …/worn` answers this: how many players wear each TF2 item in a loadout,
+ * most worn first, for the order of the item picker (#1910). No player is
+ * named.
+ */
+export const wornItemsSchema = z.object({
+	items: z.array(
+		z.object({
+			defindex: z.number().int().min(0),
+			players: z.number().int().min(1),
+		})
+	),
+});
+export type WornItems = z.infer<typeof wornItemsSchema>;
+
 /** The loadout to wear, one of the player's own; its class comes with it. */
 export const useLoadoutSchema = z.object({ slug: slugSchema }).strict();

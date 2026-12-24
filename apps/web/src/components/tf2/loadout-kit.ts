@@ -28,6 +28,7 @@ import {
 	type MercSpec,
 	outfitFor,
 	type TeamId,
+	TF_CLASSES,
 	type TfClass,
 	UNUSUAL_BY_TF_ID,
 	type UnusualEffectId,
@@ -279,9 +280,14 @@ export function withTaunts(
 ): ClassCatalog {
 	const taunts = Object.entries(items)
 		.filter(([, taunt]) => taunt.classes.includes(cls))
-		.map(([defindex, { name, picture }]): [string, CatalogEntry] => [
+		.map(([defindex, { classes, name, picture }]): [string, CatalogEntry] => [
 			defindex,
-			{ n: name, s: "taunt", ...(picture ? { i: picture } : {}) },
+			{
+				n: name,
+				s: "taunt",
+				...(classes.length < TF_CLASSES.length ? { c: classes.length } : {}),
+				...(picture ? { i: picture } : {}),
+			},
 		]);
 	return {
 		...catalog,

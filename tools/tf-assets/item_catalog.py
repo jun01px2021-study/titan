@@ -2,8 +2,10 @@
 cosmetic a class can equip, by its definition index (the number Steam and
 the game use), with its name, slot, model, backpack icon, the body groups
 it hides and, for a weapon, the stand pose it is held in, for a cosmetic
-where it sits on the body, if it takes paint and which holiday it needs. One file per class (items-<class>.json), so a loadout screen loads
-one class; the format is CatalogEntry in packages/tf-stage/src/catalog.ts.
+where it sits on the body, if it takes paint and which holiday it needs, and
+what the item picker filters by (item_facts.py). One file per class
+(items-<class>.json), so a loadout screen loads one class; the format is
+CatalogEntry in packages/tf-stage/src/catalog.ts.
 
   build(schema, tokens) -> Catalog
 
@@ -16,6 +18,7 @@ here is made up. items.py writes the files.
 import math
 import re
 
+from item_facts import Facts
 from trade_goods import resolve
 
 # Class ids as the site spells them, and as model file names spell them.
@@ -324,6 +327,7 @@ def build(schema, tokens, resolved=None):
     conflicts = child(schema, "equip_conflicts") or {}
     resolved = {} if resolved is None else resolved
     catalog = Catalog()
+    users = {}
     for defindex, raw in numbered_items(schema):
         item = resolved[defindex] = resolve(raw, prefabs)
         localized = localize(tokens, text(item, "item_name"))
@@ -342,5 +346,11 @@ def build(schema, tokens, resolved=None):
                 catalog.classes[class_id][defindex] = entry
                 classes.append(class_id)
         if classes:
+            users[defindex] = classes
             catalog.by_name.setdefault(name.lower(), []).append((defindex, classes))
+    facts = Facts(schema, resolved)
+    for defindex, classes in users.items():
+        found = facts.of(defindex, resolved[defindex], len(classes))
+        for class_id in classes:
+            catalog.classes[class_id][defindex].update(found)
     return catalog
