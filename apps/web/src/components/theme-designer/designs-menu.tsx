@@ -15,11 +15,10 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { ThemeThumb } from "@/components/flair/theme-scene";
 
-import { sameLook } from "./design-model";
+import { ownedThemes, sameLook } from "./design-model";
 import { DesignRow } from "./design-row";
 import { draftLine } from "./draft-line";
 import { PickTile } from "./pick-tile";
-import { ownedThemes } from "./scene-tab";
 import { type Designer, type Working, workingOf } from "./use-designer";
 
 /** The member's designs with the one on the page as it is now. */

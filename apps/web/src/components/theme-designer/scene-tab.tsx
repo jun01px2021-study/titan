@@ -1,7 +1,6 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import { type FlairItem, THEME_FLAIR } from "@hype/contracts/flair-catalog";
 import {
 	plainScene,
 	readyScenePath,
@@ -21,7 +20,7 @@ import { ThemeThumb } from "@/components/flair/theme-scene";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { seasonAt } from "@/lib/seasonal-theme";
 
-import { readyScenes } from "./design-model";
+import { ownedThemes, readyScenes } from "./design-model";
 import { PickTile } from "./pick-tile";
 import type { PictureScene } from "./picture-crop";
 import { PicturePart } from "./picture-part";
@@ -122,10 +121,6 @@ function BlendPart({
 		</div>
 	);
 }
-
-/** The shop themes in `owned`. */
-export const ownedThemes = (owned: ReadonlySet<string>): FlairItem[] =>
-	THEME_FLAIR.filter(({ id }) => owned.has(id));
 
 function ThemesPart({
 	onPick,

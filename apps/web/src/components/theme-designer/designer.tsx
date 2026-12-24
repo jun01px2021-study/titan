@@ -12,23 +12,39 @@ import { useMediaQuery } from "@hype/ui/hooks/use-media-query";
 import { ShuffleIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { useHydrated } from "@/hooks/use-hydrated";
 
-import { Preview } from "./preview";
 import type { PreviewPlayer } from "./preview-profile";
-import { SceneTab } from "./scene-tab";
 import { TopBar } from "./top-bar";
 import { type Designer, useDesigner, type Working } from "./use-designer";
 import { useSurprise } from "./use-surprise";
 
+/** As tall as the window under the site's own bar; only the panel scrolls. */
+const WIDE_PAGE =
+	"lg:flex lg:h-[calc(100dvh-var(--shell-chrome,0rem)-var(--page-top,0rem))] lg:min-h-0 lg:flex-col lg:gap-3 lg:overflow-y-clip lg:pb-3";
+const COLUMNS = "lg:flex lg:min-h-0 lg:flex-1 lg:gap-4";
+const STAGE =
+	"h-(--stage) max-lg:-mx-(--page-side) lg:h-auto lg:min-w-0 lg:flex-1 lg:rounded-2xl";
+const PANEL = "lg:w-[340px] lg:shrink-0 xl:w-[400px]";
+
 const TabLoading = () => <Skeleton className="h-64 rounded-xl" />;
 
 /*
- * The page opens on Scene. The other tabs open on a click, so they stay out of
- * its first load (scripts/webperf/bundle-budget.ts).
+ * All of it draws after the member's designs came in, so none of it is in the
+ * page's first load (scripts/webperf/bundle-budget.ts). The preview (a whole
+ * profile) and Scene are fetched next to the designs, the other tabs on a
+ * click.
  */
+const Preview = dynamic(() => import("./preview").then((m) => m.Preview), {
+	loading: () => <Skeleton className={`rounded-none ${STAGE}`} />,
+	ssr: false,
+});
+const SceneTab = dynamic(() => import("./scene-tab").then((m) => m.SceneTab), {
+	loading: TabLoading,
+	ssr: false,
+});
 const ColorsTab = dynamic(
 	() => import("./colors-tab").then((m) => m.ColorsTab),
 	{ loading: TabLoading, ssr: false }
@@ -42,13 +58,15 @@ const MotionTab = dynamic(
 	{ loading: TabLoading, ssr: false }
 );
 
-/** As tall as the window under the site's own bar; only the panel scrolls. */
-const WIDE_PAGE =
-	"lg:flex lg:h-[calc(100dvh-var(--shell-chrome,0rem)-var(--page-top,0rem))] lg:min-h-0 lg:flex-col lg:gap-3 lg:overflow-y-clip lg:pb-3";
-const COLUMNS = "lg:flex lg:min-h-0 lg:flex-1 lg:gap-4";
-const STAGE =
-	"h-(--stage) max-lg:-mx-(--page-side) lg:h-auto lg:min-w-0 lg:flex-1 lg:rounded-2xl";
-const PANEL = "lg:w-[340px] lg:shrink-0 xl:w-[400px]";
+/** Fetches what shows first while the designs are on their way. */
+function useFirstParts() {
+	useEffect(() => {
+		for (const part of [import("./preview"), import("./scene-tab")]) {
+			// What failed here is fetched again when it is drawn.
+			part.catch(() => undefined);
+		}
+	}, []);
+}
 
 /** Someone to show the page with before they signed in. */
 const VISITOR: PreviewPlayer = {
@@ -162,6 +180,7 @@ export function ThemeDesigner() {
 	const { resolvedTheme } = useTheme();
 	const [picked, setPicked] = useState<boolean | null>(null);
 	const designer = useDesigner();
+	useFirstParts();
 	const { pending, surprise } = useSurprise(designer);
 	const { working } = designer;
 

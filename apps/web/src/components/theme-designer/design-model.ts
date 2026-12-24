@@ -6,6 +6,7 @@ import {
 	flairOfKind,
 	isKnownPiece,
 	shownFlair,
+	THEME_FLAIR,
 } from "@hype/contracts/flair-catalog";
 import {
 	THEME_COVERS,
@@ -174,6 +175,10 @@ export function readyScenes(christmas: boolean): ReadyScene[] {
 			]
 		: [...READY_SCENES];
 }
+
+/** The shop themes in `owned`. */
+export const ownedThemes = (owned: ReadonlySet<string>): FlairItem[] =>
+	THEME_FLAIR.filter(({ id }) => owned.has(id));
 
 /** How a corrected color differs from the one picked. */
 export const correctedTo = (
