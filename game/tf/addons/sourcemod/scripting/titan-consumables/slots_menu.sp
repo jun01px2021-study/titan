@@ -28,7 +28,7 @@ void SlotsMenu_Show(int client)
 	}
 	else
 	{
-		Titan_PrintToChat(client, "You have no consumable equipped. Equip one with !loadout.");
+		Titan_PrintToChat(client, "You have no consumable equipped. Equip one with !loadout. Guide: titan.tf/docs/economy/inventory#consumables");
 	}
 	delete panel;
 }

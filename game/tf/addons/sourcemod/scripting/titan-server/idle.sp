@@ -111,7 +111,7 @@ void Idle_OnWelcome(int client)
 {
 	if (TitanNoPay_Is())
 	{
-		Titan_PrintPlain(client, "\x0799CCFFIdle server:\x01 kills, objectives and round wins pay nothing here. Time played still pays, and strange weapons still level up.");
+		Titan_PrintPlain(client, "\x0799CCFFIdle server:\x01 kills, objectives and round wins pay nothing here. Time played still pays, and strange weapons still level up. Guide: titan.tf/docs/servers#the-idle-server");
 	}
 }
 

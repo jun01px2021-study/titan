@@ -6,8 +6,6 @@ description: How experience points turn into levels, and the ways to earn XP fas
 Your level comes from the **total amount of experience points (XP)** you have earned so
 far. Many things you do on the servers grant XP, from just playing to killing players and
 winning a round.
-Levels are derived from the **total amount of experience points (XP)** you have earned so
-far. A wide range of activities, from just playing to winning a round, grants you XP.
 The first 3,000+ levels each give you a unique level badge tag in front of your name.
 
 ## Level formula
@@ -143,23 +141,30 @@ money your team picked up. Both pay bonus XP on top of the 2,000 XP for the miss
 | A+ | all of it | **+25%** | 500 |
 | A | 90% or more | **+15%** | 300 |
 | B | 80% or more | **+5%** | 100 |
-| C, D, F | less | none | 0 |
+| C | 70% or more | none | 0 |
+| D | 60% or more | none | 0 |
+| F | less | none | 0 |
 
 - The star times come from finished runs of the same mission with the same number of players.
-  Until there are 10 of them, the times depend on the number of waves and are easy to beat.
+  Until there are 10 of them, the times also come from the robots of the mission: how much health
+  they have and how long they take to come. Each finished run makes that part smaller.
+- When the game can't read at least half of a mission's waves, the mission has no star times before
+  its 10th finished run.
 - Star times change once a day and only get harder in small steps. Stars you have earned stay.
 - The star times are in chat before the first wave and in `!times`. After each wave, chat shows
   the next star time you can still make.
 - Only the robots' money counts for the grade. Cash Packs and other extra credits don't raise it.
 - You get the bonus if you played in at least half of the waves, for up to **8 missions a day**
-  (UTC). Your [boosts](#boosts) count for it. Unranked runs get
-  stars and a grade, but no bonus. [Invalid](/docs/community/leaderboards) runs get only a grade.
+  (UTC). Your [boosts](#boosts) count for it.
+- [Unranked runs](/docs/community/leaderboards#ranked-unranked-and-invalid-runs) get stars and a
+  grade, but no bonus. Invalid runs get only a grade.
 - Each bonus also comes with a 1 in 4 chance of a [blueprint](/docs/economy/inventory#blueprints).
 
 ## MvM record rewards
 
-A [ranked](/docs/community/leaderboards) run pays more on top of the 2,000 XP for the mission and its
-rating. The page of a mission lists its rewards and the stars you still miss.
+A [ranked](/docs/community/leaderboards#ranked-unranked-and-invalid-runs) run pays more
+on top of the 2,000 XP for the mission and its rating. The page of a mission lists its rewards and
+the stars you still miss.
 
 | What you did | You get |
 | --- | --- |
@@ -176,8 +181,8 @@ rating. The page of a mission lists its rewards and the stars you still miss.
 - The first time on an empty board is a PR, not a WR.
 - When a mission ends, chat says what you got and why. It stays on the page of the run and in the
   runs on your profile.
-- Whoever holds a WR also has the title [Record Holder](/docs/community/titles) for as long as the
-  time stands.
+- Whoever holds a WR also has the title [Record Holder](/docs/community/titles#record-holder) for
+  as long as the time stands.
 
 **Every week**, the best 10 places of each board with at least 5 players that week pay too:
 
@@ -282,8 +287,9 @@ while you are AFK. Shooting or leaving the spawn room ends it at once.
 ## Level HUD
 
 In [in-game settings](/docs/getting-started/in-game-settings) you can choose how your
-level is shown on the top left of your screen (level + XP bar, XP only, level only…), pick
-an animation (static, basic, inverse, matrix) and toggle the progress percentage.
+level is shown on the top left of your screen (level and XP bar, level and XP, XP bar, XP
+or level), pick an animation (static, basic, inverse, matrix) and turn the progress
+percentage on or off.
 
 ## Your year on your profile
 
@@ -303,6 +309,3 @@ from the day this graph was added, so older days only show hours.
 
 Point at a square, tap it, or move with the arrow keys to read that day. Days are **UTC** days.
 On a private profile only you can see the graph.
-level is shown on the top left of your screen (level and XP bar, level and XP, XP bar, XP
-or level), pick an animation (static, basic, inverse, matrix) and turn the progress
-percentage on or off.

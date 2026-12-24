@@ -13,7 +13,7 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@hype/ui/components/alert-dialog";
-import { Button } from "@hype/ui/components/button";
+import { Button, buttonVariants } from "@hype/ui/components/button";
 import {
 	Dialog,
 	DialogContent,
@@ -25,6 +25,7 @@ import {
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation } from "@tanstack/react-query";
 import {
+	BookOpenIcon,
 	HeartIcon,
 	HeartOffIcon,
 	PackageOpenIcon,
@@ -32,11 +33,14 @@ import {
 	Trash2Icon,
 	WandIcon,
 } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { BlueprintCraftLink } from "@/components/blueprints/craft-link";
 import { HeadFacts } from "@/components/bounty-heads/head-facts";
 import { ChemistryInventoryLink } from "@/components/chemistry/inventory-link";
 import { creditsToastIcon } from "@/components/core/credits-toast";
+import { docsUrl } from "@/components/core/docs-link";
 import { HoldButton } from "@/components/core/micro/hold-button";
 import { Credits } from "@/components/core/num";
 import {
@@ -333,9 +337,13 @@ function PrimaryAction({
 	}
 	if (primary === "in-game") {
 		return (
-			<Button disabled size="sm" variant="secondary">
+			<Link
+				className={buttonVariants({ size: "sm", variant: "secondary" })}
+				href={docsUrl("economy/inventory#using-items") as Route}
+			>
+				<BookOpenIcon />
 				Only usable in-game
-			</Button>
+			</Link>
 		);
 	}
 	return null;

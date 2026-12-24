@@ -21,6 +21,7 @@ import type { ReactNode } from "react";
 
 import { SaleRuleBadges } from "@/components/commerce/sale-rules";
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { docsUrl } from "@/components/core/docs-link";
 import { Num } from "@/components/core/num";
 import { QualityChip } from "@/components/items/history/history-parts";
 import { QualityDot } from "@/components/items/item-image";
@@ -326,6 +327,12 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 						How to get it
 					</h2>
 					<HowToGetList name={name} status={item.status} ways={ways} />
+					<Link
+						className="mt-3 inline-block text-muted-foreground text-xs underline underline-offset-2 hover:text-foreground"
+						href={docsUrl("economy/where-to-get-it") as Route}
+					>
+						Drop rates of every kind of item
+					</Link>
 				</section>
 
 				<FactsPanel circulation={circulation} item={item} sales={sales} />
