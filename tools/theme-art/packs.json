@@ -1,0 +1,23 @@
+{
+  "maps": {
+    "koth_lakeside_event": {},
+    "mvm_coaltown": {},
+    "pl_barnblitz": {}
+  },
+  "casts": {
+    "skull-island": {
+      "ghost": { "model": "models/props_halloween/ghost_no_hat.mdl" },
+      "page": { "model": "models/props_halloween/hwn_spellbook_page.mdl" },
+      "bat": { "model": "models/props_halloween/smlprop_bat.mdl" },
+      "bombinomicon": { "model": "models/props_halloween/bombonomicon.mdl" }
+    },
+    "carrier-down": {
+      "carrier": { "model": "models/bots/boss_bot/carrier.mdl" },
+      "parts": { "model": "models/bots/boss_bot/carrier_parts.mdl" }
+    },
+    "smissmas-eve": {
+      "gift": { "model": "models/items/gift_festive.mdl" },
+      "present": { "model": "models/items/tf_gift.mdl" }
+    }
+  }
+}

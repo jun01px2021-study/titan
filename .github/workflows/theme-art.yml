@@ -1,0 +1,173 @@
+# Pictures of the animated profile themes (titan#1836): renders one scene of
+# tools/theme-art in Blender on GitHub-hosted runners, mixes its light into the
+# theme's pictures and uploads them as artifacts. It never pushes: download,
+# look, commit the WebP. The packs with the game's maps and models come from a
+# draft release only people with push rights see, so the token may write
+# (GitHub hides drafts from a token that only reads).
+#   gh workflow run theme-art.yml -f scene=skull-island -f step=look
+#   gh run download <run id> -n theme-art
+name: Theme art
+
+on:
+  workflow_dispatch:
+    inputs:
+      scene:
+        description: "Scene name, e.g. skull-island"
+        required: true
+      step:
+        description: "look: small quick views; full: every picture; art: pictures from the passes of an earlier run"
+        type: choice
+        options: [look, full, art]
+        default: look
+      views:
+        description: "Optional views split by commas (empty is all of the scene's)"
+        required: false
+        default: ""
+      passes:
+        description: "For art: the run id that rendered the passes"
+        required: false
+        default: ""
+      files:
+        description: "Optional scene files to use instead of the pushed ones: base64 of a .tar.gz of tools/theme-art"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  PIP_BREAK_SYSTEM_PACKAGES: "1"
+
+concurrency:
+  group: theme-art-${{ inputs.scene }}-${{ inputs.step }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    if: inputs.step != 'art'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      views: ${{ steps.views.outputs.views }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/theme-art
+      - name: List the views
+        id: views
+        env:
+          FILES: ${{ inputs.files }}
+          SCENE: ${{ inputs.scene }}
+          VIEWS: ${{ inputs.views }}
+        working-directory: tools/theme-art
+        run: |
+          pip install --quiet numpy==2.5.5
+          [ -z "$FILES" ] || printf %s "$FILES" | base64 -d | tar -xz
+          echo "views=$(python3 -c 'import json, os, scenes; asked = [v for v in os.environ["VIEWS"].split(",") if v]; print(json.dumps(asked or list(scenes.load(os.environ["SCENE"]).VIEWS)))')" >> "$GITHUB_OUTPUT"
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      # Only to read the draft release.
+      contents: write
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        view: ${{ fromJSON(needs.plan.outputs.views) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/theme-art
+            tools/tf-assets
+      - name: Use the sent scene files
+        if: inputs.files != ''
+        env:
+          FILES: ${{ inputs.files }}
+        working-directory: tools/theme-art
+        run: printf %s "$FILES" | base64 -d | tar -xz
+      - name: Get the scene's packs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCENE: ${{ inputs.scene }}
+        working-directory: tools/theme-art
+        run: |
+          mkdir -p "$RUNNER_TEMP/packs"
+          for pack in $(python3 -c 'import os, scenes; print(*scenes.packs(os.environ["SCENE"]))'); do
+            gh release download theme-art-packs -R "$GITHUB_REPOSITORY" -p "$pack.zip" -D "$RUNNER_TEMP/packs"
+          done
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/uv
+          key: theme-art-bpy-4.5.18
+      - name: Install Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libsm6 libxi6 libxkbcommon0 libxrender1 libxxf86vm1 libxfixes3 > /dev/null
+          pip install --quiet uv==0.14.0
+          uv venv --quiet --python 3.11 "$RUNNER_TEMP/blender"
+          uv pip install --quiet --python "$RUNNER_TEMP/blender" --extra-index-url https://download.blender.org/pypi/ bpy==4.5.18 OpenEXR==3.5.5 pillow==13.0.0
+      - name: Render
+        env:
+          QUICK: ${{ inputs.step == 'look' && '--quick' || '' }}
+          SCENE: ${{ inputs.scene }}
+          THEME_PACKS: ${{ runner.temp }}/packs
+          VIEW: ${{ matrix.view }}
+        working-directory: tools/theme-art
+        run: |
+          "$RUNNER_TEMP/blender/bin/python" render.py "$SCENE" --views "$VIEW" --out "$RUNNER_TEMP/passes" $QUICK 2>&1 | grep -v '^Fra:'
+          test "${PIPESTATUS[0]}" -eq 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: passes-${{ matrix.view }}
+          path: ${{ runner.temp }}/passes/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  art:
+    needs: render
+    if: ${{ !cancelled() && (inputs.step == 'art' || needs.render.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/theme-art
+      - name: Use the sent scene files
+        if: inputs.files != ''
+        env:
+          FILES: ${{ inputs.files }}
+        working-directory: tools/theme-art
+        run: printf %s "$FILES" | base64 -d | tar -xz
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/passes
+          pattern: passes-*
+          run-id: ${{ inputs.passes || github.run_id }}
+      - name: Mix the pictures
+        env:
+          LOOK: ${{ inputs.step == 'look' && '--look' || '' }}
+          SCENE: ${{ inputs.scene }}
+        working-directory: tools/theme-art
+        run: |
+          pip install --quiet pillow==13.0.0 scipy==1.18.1
+          python3 pictures.py "$SCENE" --passes "$RUNNER_TEMP/passes" --out "$RUNNER_TEMP/theme-art" $LOOK
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: theme-art
+          path: ${{ runner.temp }}/theme-art/
+          if-no-files-found: error
+          retention-days: 14
