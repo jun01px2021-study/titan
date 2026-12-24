@@ -152,7 +152,9 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 /**
  * Ends the running side quest: `result` > 0 won, SQ_RESULT_OFF called off
  * (#1957: a team is all AFK, #1960: only bots took part; nobody is paid and nobody lost), else failed (`why`).
- * `silent` skips the chat (map end). The API gets the end either way.
+ * `silent` skips the chat (map end). The API gets the end either way. A win
+ * faster than the site pays waits for that second first (#1990): it is settled
+ * here and a later tick ends it, so nobody reads of a reward that never comes.
  */
 void SideQuest_Finish(int result, const char[] why, bool silent)
 {
@@ -163,6 +165,11 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 	if (result > 0 && SideQuestBots_Alone())
 	{
 		SideQuest_Finish(SQ_RESULT_OFF, "no active player took part", silent); // #1960: bots win nothing alone
+		return;
+	}
+	if (result > 0 && !silent && GetTime() - g_iSqStartedAt < SideQuest_LeastSeconds(g_iSqKind))
+	{
+		SideQuestMvM_Settle(result, why);
 		return;
 	}
 	bool won = result > 0;

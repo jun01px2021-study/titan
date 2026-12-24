@@ -323,6 +323,27 @@ describe("team contracts, one system (#1251)", () => {
 		expect(await ContractRunModel.countDocuments({})).toBe(2);
 	});
 
+	test("a giant or Sentry Buster killed in a second is paid, a win sent with its start is not (#1990)", async () => {
+		const sim = await createSimServer(app);
+		await joined(sim, PLAYERS);
+		const wonAfter = async (entry: string, seconds: number) => {
+			const res = await complete(sim, {
+				entry,
+				runKey: `tc-${entry}-${seconds}`,
+				startedAt: sim.now() - seconds,
+			});
+			return res?.status === "applied" ? "applied" : res?.code;
+		};
+		expect(await wonAfter("giant", 1)).toBe("applied");
+		expect(await wonAfter("giant", 0)).toBe("EXPIRED");
+		expect(await wonAfter("buster", 1)).toBe("applied");
+		expect(await wonAfter("buster", 0)).toBe("EXPIRED");
+		expect(await wonAfter("escort", 2)).toBe("EXPIRED");
+		expect(await wonAfter("escort", 3)).toBe("applied");
+		// Two contributors for each of the three paid wins, none for the refused ones.
+		expect(await ContractRunModel.countDocuments({})).toBe(6);
+	});
+
 	test("the hourly cap counts old and new wins together, goal contracts apart", async () => {
 		const sim = await createSimServer(app);
 		await joined(sim, PLAYERS);

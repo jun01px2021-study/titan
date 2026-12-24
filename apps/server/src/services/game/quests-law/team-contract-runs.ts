@@ -101,7 +101,7 @@ async function payOne(
 /** Refuse a win that cannot be real, by the rules of its kind. */
 async function checkWin(ctx: EventCtx, p: TeamContractCompletePayload) {
 	if (!p.objectives) {
-		checkWonBounds(ctx, p.startedAt);
+		checkWonBounds(ctx, p.startedAt, p.entry);
 		return;
 	}
 	await checkGoalStart(ctx, p.startedAt);

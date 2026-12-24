@@ -337,13 +337,13 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 				strcopy(why, maxlen, "no bomb hatch on this map");
 				return false;
 			}
-			int giant = g_iSqPick > 0 && SideQuestMvM_IsGiant(g_iSqPick, g_iSqTeam) ? g_iSqPick : SideQuestMvM_FindGiant(g_iSqTeam);
+			int giant = g_iSqPick > 0 && SideQuestMvM_IsFreshGiant(g_iSqPick, g_iSqTeam) ? g_iSqPick : SideQuestMvM_FindGiant(g_iSqTeam);
 			if (giant == 0)
 			{
 				if (g_iSqPick == 0)
 				{
 					SideQuestMvM_WaitForGiant(g_iSqTeam);
-					strcopy(why, maxlen, "no giant robot alive; waiting up to 30 s for the next one");
+					strcopy(why, maxlen, "no giant robot with most of its health; waiting up to 30 s for the next one");
 				}
 				else
 				{

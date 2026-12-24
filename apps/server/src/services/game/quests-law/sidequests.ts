@@ -11,6 +11,7 @@ import {
 	SIDEQUESTS,
 	type SideQuestCompletePayload,
 	type SideQuestStartPayload,
+	sideQuestMinSeconds,
 	TEAM_CONTRACT_GOAL,
 	type TeamContractEntry,
 } from "@hype/game-contract";
@@ -77,15 +78,19 @@ export async function rejectEnded(
 	}
 }
 
-/** A won run must have lasted `minSeconds` to `maxSeconds` (plus clock slack). */
-export function checkWonBounds(ctx: EventCtx, startedAt: number): void {
+/** A won run must have lasted its kind's shortest time to `maxSeconds` (plus clock slack). */
+export function checkWonBounds(
+	ctx: EventCtx,
+	startedAt: number,
+	kind: TeamContractEntry
+): void {
 	const occurred = Math.floor(ctx.occurredAt.getTime() / MS);
 	if (startedAt > occurred + START_SLACK_SECONDS) {
 		ctx.reject("INVALID_PAYLOAD", "Contract starts after its end");
 	}
 	const seconds = occurred - startedAt;
 	if (
-		seconds < SIDEQUESTS.minSeconds ||
+		seconds < sideQuestMinSeconds(kind) ||
 		seconds > SIDEQUESTS.maxSeconds + START_SLACK_SECONDS
 	) {
 		ctx.reject("EXPIRED", "Contract run outside its time bounds");
@@ -220,7 +225,7 @@ export async function completeSideQuest(
 	await rejectEnded(ctx, p.runKey);
 	const won = p.outcome === "won";
 	if (won) {
-		checkWonBounds(ctx, p.startedAt);
+		checkWonBounds(ctx, p.startedAt, p.kind);
 	}
 	const xp = won ? Math.min(Math.max(0, p.xp), SIDEQUESTS.maxXp) : 0;
 	const paid = xp > 0 ? await payContributors(ctx, p.contributors, xp) : [];

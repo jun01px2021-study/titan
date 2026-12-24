@@ -130,7 +130,7 @@ void SideQuest_ReactBuster(int client)
 	g_iSqPick = 0;
 }
 
-/** A giant robot spawned on MvM (#1086): the giant hunt that waits for one, else a chance at a new one. */
+/** A giant robot spawned on MvM (#1086) and still has most of its health (#1990): the giant hunt that waits for one, else a chance at a new one. */
 void SideQuest_ReactGiant(int client)
 {
 	int team = view_as<int>(TFTeam_Red);

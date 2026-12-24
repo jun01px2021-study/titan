@@ -38,6 +38,8 @@ public void OnPluginStart()
 	Tests_Run("SideQuest_MostCommonClass", Test_MostCommonClass);
 	Tests_Run("SideQuest_FormatClock", Test_FormatClock);
 	Tests_Run("SideQuest_ChanceHits", Test_ChanceHits);
+	Tests_Run("SideQuest_LeastSeconds", Test_LeastSeconds);
+	Tests_Run("SideQuest_GiantFresh", Test_GiantFresh);
 	Tests_Run("SideQuest_Percent", Test_Percent);
 	Tests_Run("SideQuest_IsBlocked", Test_IsBlocked);
 	Tests_Run("SideQuest_EscortMoves", Test_EscortMoves);
@@ -199,6 +201,25 @@ void Test_ChanceHits()
 	AssertFalse("99 at 99", SideQuest_ChanceHits(99, 99));
 	AssertFalse("never at 0", SideQuest_ChanceHits(0, 0));
 	AssertTrue("always at 100", SideQuest_ChanceHits(100, 99));
+}
+
+// The numbers of sideQuestMinSeconds in packages/game-contract (#1990).
+void Test_LeastSeconds()
+{
+	AssertEq("giant", SideQuest_LeastSeconds(SQ_KIND_GIANT), 1);
+	AssertEq("buster", SideQuest_LeastSeconds(SQ_KIND_BUSTER), 1);
+	AssertEq("escort", SideQuest_LeastSeconds(SQ_KIND_ESCORT), 3);
+	AssertEq("quiz", SideQuest_LeastSeconds(SQ_KIND_QUIZ), 3);
+}
+
+void Test_GiantFresh()
+{
+	AssertFalse("the giant of #1990", SideQuest_GiantFresh(6627, 31878));
+	AssertFalse("just under", SideQuest_GiantFresh(749, 1000));
+	AssertTrue("three quarters", SideQuest_GiantFresh(750, 1000));
+	AssertTrue("full", SideQuest_GiantFresh(31878, 31878));
+	AssertTrue("overhealed", SideQuest_GiantFresh(1500, 1000));
+	AssertFalse("dead", SideQuest_GiantFresh(0, 0));
 }
 
 void Test_Percent()

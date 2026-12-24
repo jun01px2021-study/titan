@@ -449,7 +449,7 @@ reach a zone fast.
   Team tab of the website's contracts page. A race is sent with team `both` (the page shows "RED vs BLU").
 - `teamcontracts.complete` (value, server-scoped, #1251): closes it; on `won` pays the contributors and
   sends the notice `teamcontracts.rewarded`. A won race is sent with the winning team; a failed
-  one with `both`.
+  one with `both`. Paid from 3 s after the start, `giant` and `buster` 1 s; the plugin holds a faster win until then (#1990).
 - `sidequests.start`, `sidequests.complete` and `missions.complete` are the old events: still
   accepted from a server with an older plugin.
 - `GET /api/progression/team-contracts` (public): the runs not ended yet, with the server name,
@@ -475,8 +475,8 @@ The MvM kinds `giant`, `money` and `buster` (#1086, #1087, #1088) use only TF2's
 credit packs and events; off MvM they answer "MvM only" and the draws leave them out.
 
 - `giant`: the marked robot is the giant (`m_bIsMiniBoss`, not a Sentry Buster) with the most
-  health that is still more than 900 units from the hatch. With no giant alive `sm_forcecontract
-  giant` (or a draw) waits up to 30 s and starts on the next giant that spawns. The HUD shows
+  health that has at least 75% of its max health (#1990) and is over 900 units from the hatch. With
+  none, `sm_forcecontract giant` (or a draw) waits up to 30 s for the next one to spawn. The HUD shows
   its health and how far it got to the hatch; its health is on the boss bar.
 - `money`: counts the credit packs (`item_currencypack_*`) robots drop while it runs. A pack
   that disappears without a pickup (`mvm_pickup_currency`) is lost, except red packs (already

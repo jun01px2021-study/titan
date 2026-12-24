@@ -158,7 +158,7 @@ describe("team contracts in the contract history (#1251)", () => {
 		expect([await scoreOf(A), await scoreOf(B)]).toEqual(scores);
 	});
 
-	test("a win within seconds is paid, one sent with its start is not", async () => {
+	test("a giant killed in a second is paid, a win sent with its start is not", async () => {
 		const sim = await createSimServer(app);
 		await joined(sim, A);
 		const quick = await complete(sim, {
@@ -166,7 +166,7 @@ describe("team contracts in the contract history (#1251)", () => {
 			kind: "giant",
 			outcome: "won",
 			runKey: "sq-quick",
-			startedAt: sim.now() - 7,
+			startedAt: sim.now() - 1,
 			xp: 100,
 		});
 		expect(quick?.status).toBe("applied");

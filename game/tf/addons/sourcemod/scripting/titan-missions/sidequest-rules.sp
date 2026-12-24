@@ -55,6 +55,8 @@
 #define SQ_KIND_REVERSE 44 // #1370, quick race, #180
 #define SQ_KIND_COUNT 45
 
+#define SQ_GIANT_FRESH 0.75  // giant hunt: a giant is marked with at least this much of its max health (#1990)
+
 // The crit window's boost (#1089): TF2's crit canteen glow or the Buff Banner's mini-crits.
 #define SQ_CRITS_FULL 1
 #define SQ_CRITS_MINI 2
@@ -162,6 +164,22 @@ stock void SideQuest_FormatClock(int seconds, char[] buffer, int maxlen)
 stock bool SideQuest_ChanceHits(int chance, int roll)
 {
 	return roll < chance;
+}
+
+/**
+ * Seconds a run of `kind` lasts at least before its win is announced and sent:
+ * the site pays nothing shorter (sideQuestMinSeconds in packages/game-contract,
+ * keep both the same). One kill wins the giant hunt and the Sentry Buster (#1990).
+ */
+stock int SideQuest_LeastSeconds(int kind)
+{
+	return kind == SQ_KIND_GIANT || kind == SQ_KIND_BUSTER ? 1 : 3;
+}
+
+/** May a giant with `health` of `most` be marked? Not one that is nearly dead already (#1990). */
+stock bool SideQuest_GiantFresh(int health, int most)
+{
+	return health > 0 && float(health) >= float(most) * SQ_GIANT_FRESH;
 }
 
 /** Percent (0 to 100) of `value` out of `most`. */

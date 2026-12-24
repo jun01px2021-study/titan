@@ -197,6 +197,25 @@ bool SideQuestMvM_IsGiant(int client, int team)
 		&& GetEntProp(client, Prop_Send, "m_bIsMiniBoss") != 0 && !SideQuestMvM_IsBusterModel(client);
 }
 
+/** A robot's max health: the most of TF2's player resource and its health now. */
+static int SideQuestMvM_MaxHealth(int client)
+{
+	int most = GetClientHealth(client);
+	int resource = GetPlayerResourceEntity();
+	if (resource != -1 && HasEntProp(resource, Prop_Send, "m_iMaxHealth"))
+	{
+		int max = GetEntProp(resource, Prop_Send, "m_iMaxHealth", _, client);
+		most = max > most ? max : most;
+	}
+	return most;
+}
+
+/** A living giant against `team` with enough health left to be marked (#1990). */
+bool SideQuestMvM_IsFreshGiant(int client, int team)
+{
+	return SideQuestMvM_IsGiant(client, team) && SideQuest_GiantFresh(GetClientHealth(client), SideQuestMvM_MaxHealth(client));
+}
+
 /** The first living Sentry Buster against `team`, 0 when none. */
 int SideQuestMvM_FindBuster(int team)
 {
@@ -210,14 +229,14 @@ int SideQuestMvM_FindBuster(int team)
 	return 0;
 }
 
-/** The living giant against `team` with the most health that is not at the hatch yet, 0 when none. */
+/** The living giant against `team` with the most health that is not nearly dead (#1990) nor at the hatch yet, 0 when none. */
 int SideQuestMvM_FindGiant(int team)
 {
 	int best = 0;
 	float at[3];
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!SideQuestMvM_IsGiant(client, team))
+		if (!SideQuestMvM_IsFreshGiant(client, team))
 		{
 			continue;
 		}
@@ -271,13 +290,7 @@ int SideQuestMvM_TargetMost()
 	{
 		return g_iSqTargetMost > 0 ? g_iSqTargetMost : 1;
 	}
-	int most = SideQuestMvM_TargetHealth();
-	int resource = GetPlayerResourceEntity();
-	if (resource != -1 && HasEntProp(resource, Prop_Send, "m_iMaxHealth"))
-	{
-		int max = GetEntProp(resource, Prop_Send, "m_iMaxHealth", _, target);
-		most = max > most ? max : most;
-	}
+	int most = SideQuestMvM_MaxHealth(target);
 	g_iSqTargetMost = most > g_iSqTargetMost ? most : g_iSqTargetMost;
 	return g_iSqTargetMost > 0 ? g_iSqTargetMost : 1;
 }
@@ -338,7 +351,7 @@ public Action SideQuestMvM_RobotReady(Handle timer, int userid)
 	{
 		SideQuest_ReactBuster(client);
 	}
-	else if (SideQuestMvM_IsGiant(client, team))
+	else if (SideQuestMvM_IsFreshGiant(client, team))
 	{
 		SideQuest_ReactGiant(client);
 	}

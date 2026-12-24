@@ -24,11 +24,13 @@ export const SIDEQUESTS = {
 	/** Highest base XP per contributor (`titan_sidequests_xp` and the per-kind `_xp` are clamped to it). */
 	maxXp: 2000,
 	/**
-	 * Shortest run that can be rewarded. Real wins take as little as 7 s (a
-	 * giant killed at once, a supply run won in 9 s), so this only stops a win
-	 * sent with the start.
+	 * Shortest run that can be rewarded, so a win can't be sent with its start.
+	 * The plugin holds a faster win until then (`SideQuest_LeastSeconds` in
+	 * titan-missions/sidequest-rules.sp has the same numbers).
 	 */
 	minSeconds: 3,
+	/** The same for a kind one kill wins: an x1000 server fells a giant in a second (#1990). */
+	minSecondsOneKill: 1,
 	/** Rewarded side quests per player per hour (more are recorded, not paid). */
 	perPlayerPerHour: 4,
 } as const;
@@ -82,6 +84,19 @@ export const SIDEQUEST_KINDS = [
 ] as const;
 export const SideQuestKind = z.enum(SIDEQUEST_KINDS);
 export type SideQuestKind = z.infer<typeof SideQuestKind>;
+
+/** The kinds the kill of one marked robot wins. */
+const ONE_KILL_KINDS: ReadonlySet<string> = new Set<SideQuestKind>([
+	"giant",
+	"buster",
+]);
+
+/** Shortest run of `kind` (a side quest or team contract entry) that is paid, in seconds. */
+export function sideQuestMinSeconds(kind: string): number {
+	return ONE_KILL_KINDS.has(kind)
+		? SIDEQUESTS.minSecondsOneKill
+		: SIDEQUESTS.minSeconds;
+}
 
 /**
  * The quest's team. "both" is a race (#941): RED and BLU each try to win it;
