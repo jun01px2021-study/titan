@@ -1,6 +1,7 @@
 /// <reference types="bun" />
 // A blocked tile takes no tap; its action is a button of its own (#1525).
 import { describe, expect, test } from "bun:test";
+import { weaponWear } from "@hype/contracts/weapon-wear";
 
 import { renderWithSwitches } from "@/lib/testing/render-with-switches";
 
@@ -32,6 +33,17 @@ test("an Unusual copy has the border and its effect's name (#1724)", () => {
 	expect(html).toContain('data-unusual=""');
 	expect(html).toContain(">Burning Flames</span>");
 	expect(render([item("four", null)])).not.toContain("data-unusual");
+});
+
+test("a weapon that wears has the durability bar, a wrapped one never (#1898)", () => {
+	const wear = weaponWear({ durability: 212, source: "robot" });
+	const weapon = { ...item("five", null), wear };
+	expect(render([weapon])).toContain(
+		'aria-valuetext="Field-Tested, 212 of 400"'
+	);
+	const wrap = { at: "2026-12-20T00:00:00.000Z", by: null, self: false };
+	expect(render([{ ...weapon, wrap }])).not.toContain('role="meter"');
+	expect(render([item("six", null)])).not.toContain('role="meter"');
 });
 
 describe("picking several copies of one item", () => {

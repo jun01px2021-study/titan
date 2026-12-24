@@ -14,7 +14,7 @@ import {
 	type PickerItem,
 } from "@/components/items/picker/item-picker";
 import { PickerGrid } from "@/components/items/picker/picker-grid";
-import { WeaponWearLine } from "@/components/items/weapon-wear";
+import { wearText } from "@/components/items/weapon-wear";
 import { StatLines } from "@/components/tf2/stat-lines";
 
 import { weaponImage } from "./use-weapon-loadout";
@@ -33,7 +33,9 @@ export function WeaponFacts({ copy }: { copy: WeaponCopy }) {
 	return (
 		<div className="flex flex-col gap-1 text-[11px] leading-tight">
 			<QualityTag quality={copy.quality} />
-			<WeaponWearLine className="text-foreground" wear={copy.wear} />
+			{copy.wear ? (
+				<span className="text-foreground">{wearText(copy.wear)}</span>
+			) : null}
 			<span>{WEAPON_SOURCES[copy.source] ?? "From MvM"}</span>
 			<StatLines className={SMALL} max={LINES} stats={copy.stats ?? []} />
 			{held.length > 0 ? (

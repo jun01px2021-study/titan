@@ -48,6 +48,7 @@ export type PickerSort =
 	| "newest"
 	| "oldest"
 	| "level"
+	| "worn"
 	| "value-desc"
 	| "value-asc"
 	| "name"
@@ -63,6 +64,7 @@ export const SORT_LABELS: Record<PickerSort, string> = {
 	rarity: "Rarest first",
 	"value-asc": "Lowest value",
 	"value-desc": "Highest value",
+	worn: "Most worn first",
 };
 
 export interface PickerQuery {
@@ -184,6 +186,13 @@ export function itemSearch(search: string): (item: PickerItem) => boolean {
 
 const NAMES = new Intl.Collator("en", { sensitivity: "base" });
 
+/** Behind every weapon that wears: at most 2, a reinforced one's 200%. */
+const NEVER_WEARS = 3;
+
+/** How much of its full durability a weapon has left (#1898). */
+const durability = ({ wear }: PickerItem): number =>
+	wear ? wear.left / wear.max : NEVER_WEARS;
+
 const time = (item: PickerItem): number =>
 	item.addedAt ? Date.parse(item.addedAt) || 0 : 0;
 
@@ -203,6 +212,7 @@ const SORT_KEY: Record<PickerSort, ((item: PickerItem) => number) | null> = {
 	rarity: (item) => -rarityRank(item.quality),
 	"value-asc": (item) => item.valueCents ?? 0,
 	"value-desc": (item) => -(item.valueCents ?? 0),
+	worn: durability,
 };
 
 /** Popular: past the staples, the most valuable first, then by name. */
@@ -329,12 +339,14 @@ export function pickerSorts(
 ): PickerSort[] {
 	const hasTime = items.some((i) => i.addedAt);
 	const hasLevel = items.some((i) => asKnown(i).level);
+	const hasWear = items.some((i) => asKnown(i).wear);
 	const hasValue = items.some((i) => (i.valueCents ?? 0) > 0);
 	return [
 		...(given ? (["given"] as const) : []),
 		"popular",
 		...(hasTime ? (["newest", "oldest"] as const) : []),
 		...(hasLevel ? (["level"] as const) : []),
+		...(hasWear ? (["worn"] as const) : []),
 		...(hasValue ? (["value-desc", "value-asc"] as const) : []),
 		"rarity",
 		"name",

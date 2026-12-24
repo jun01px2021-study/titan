@@ -93,3 +93,7 @@ export const wearWords = (wear: WeaponWear): string =>
 	isReinforced(wear)
 		? `${wear.name} · ${wear.percent}%`
 		: `${wear.name}, ${wear.left} of ${wear.max}`;
+
+/** The wear in short, for a picker's tile: "53% left" or "Reinforced · 150%". */
+export const wearShort = (wear: WeaponWear): string =>
+	isReinforced(wear) ? wearWords(wear) : `${wear.percent}% left`;

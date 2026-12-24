@@ -1,6 +1,7 @@
 /// <reference types="bun" />
 
 import { describe, expect, test } from "bun:test";
+import { weaponWear } from "@hype/contracts/weapon-wear";
 
 import {
 	EMPTY_QUERY,
@@ -236,6 +237,29 @@ describe("what a copy has", () => {
 		]);
 		expect(pickerSorts(list)).toContain("level");
 		expect(pickerSorts([item("none")])).not.toContain("level");
+	});
+
+	test("sorts the most worn first, offered only when a weapon wears (#1898)", () => {
+		const wear = (left: number) => ({
+			wear: weaponWear({ durability: left, source: "robot" }),
+		});
+		const weapons = [
+			item("never"),
+			item("reinforced", wear(600)),
+			item("worn", wear(60)),
+			item("full", wear(400)),
+			item("used", wear(61)),
+		];
+		const query = { ...EMPTY_QUERY, sort: "worn" as const };
+		expect(ids(pickerResults(weapons, query, new Set()))).toEqual([
+			"worn",
+			"used",
+			"full",
+			"reinforced",
+			"never",
+		]);
+		expect(pickerSorts(weapons)).toContain("worn");
+		expect(pickerSorts(list)).not.toContain("worn");
 	});
 
 	test("Painted only, offered when some are painted and some are not", () => {

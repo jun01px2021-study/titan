@@ -11,7 +11,7 @@ import type { CSSProperties } from "react";
 
 import { severalOf } from "@/components/items/item-words";
 import { UnusualMark } from "@/components/items/unusual-mark";
-import { WearBar } from "@/components/items/weapon-wear";
+import { WearMark } from "@/components/items/weapon-wear";
 import { shineRef } from "@/lib/item-shine";
 import type { ItemCardProps } from "@/lib/item-slots";
 import { platform } from "@/lib/platform";
@@ -37,11 +37,7 @@ function PlainMarks({ item }: { item: ItemCardProps }) {
 					<GiftIcon aria-hidden className="size-3" />
 				</span>
 			) : null}
-			{item.wear ? (
-				<span className="absolute inset-x-5 bottom-1 rounded-full bg-background/90 p-0.5 text-foreground">
-					<WearBar wear={item.wear} />
-				</span>
-			) : null}
+			{item.wear ? <WearMark wear={item.wear} /> : null}
 		</>
 	);
 }

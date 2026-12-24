@@ -17,7 +17,7 @@ import { PopIcon } from "@/components/core/micro/pop-icon";
 import { PictureLabel } from "@/components/core/picture-label";
 import { UnusualBehind } from "@/components/items/unusual-look";
 import { UnusualMark } from "@/components/items/unusual-mark";
-import { WearBar, wearText } from "@/components/items/weapon-wear";
+import { WearMark, wearText } from "@/components/items/weapon-wear";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { formatNumber } from "@/lib/format";
 
@@ -173,11 +173,7 @@ function TileMarks({
 			</PopIcon>
 			{item.gift ? <GiftBadge gift={item.gift} /> : null}
 			{/* Over the picture, between the gift badge and the heart. */}
-			{item.wear && !copy.wrap ? (
-				<span className="absolute inset-x-5 bottom-1 rounded-full bg-background/90 p-0.5 text-foreground">
-					<WearBar wear={item.wear} />
-				</span>
-			) : null}
+			{item.wear && !copy.wrap ? <WearMark wear={item.wear} /> : null}
 			{many ? (
 				<span
 					className={cn(

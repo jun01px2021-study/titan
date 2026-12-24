@@ -2,7 +2,7 @@
 
 import type { InventoryRow } from "@hype/contracts/inventory";
 import { WEAPON_KITS, type WeaponKitKind } from "@hype/contracts/weapon-kits";
-import type { WeaponWear } from "@hype/contracts/weapon-wear";
+import { type WeaponWear, wearShort } from "@hype/contracts/weapon-wear";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -45,6 +45,10 @@ export interface KitPickerProps {
  */
 const showNumbers = (node: HTMLElement | null) =>
 	node?.scrollIntoView({ block: "start" });
+
+/** "53% left, level 12" under a tile, so two weapons of one name differ. */
+const tileFacts = ({ level, wear }: WearingWeapon): string =>
+	level ? `${wearShort(wear)}, level ${level}` : wearShort(wear);
 
 /** The weapon with its durability, now or after the kit. */
 export function WeaponLine({
@@ -196,15 +200,17 @@ export function WeaponKitPicker<T extends KitAnswer>({
 						)}
 						<ItemPicker
 							className="h-80"
-							defaultSort="newest"
+							defaultSort="worn"
 							empty={<p className="text-muted-foreground text-sm">{empty}</p>}
 							error={weapons.error}
 							items={weapons.data}
 							loading={weapons.isPending}
+							meta={tileFacts}
 							onRetry={() => weapons.refetch()}
 							onSearch={setSearch}
 							onToggle={setTarget}
 							picked={target ? [target.id] : []}
+							remember={`weapon-${kind}`}
 						/>
 					</>
 				)}

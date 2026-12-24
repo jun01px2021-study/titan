@@ -59,6 +59,15 @@ export function WearBar({
 	);
 }
 
+/** The bar over an item's picture: the same on every tile and in every picker (#1898). */
+export function WearMark({ wear }: { wear: WeaponWear }) {
+	return (
+		<span className="absolute inset-x-5 bottom-1 rounded-full bg-background/90 p-0.5 text-foreground">
+			<WearBar wear={wear} />
+		</span>
+	);
+}
+
 /** The text with the bar under it, or nothing for an item without wear. */
 export function WeaponWearLine({
 	className,
