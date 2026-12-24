@@ -1,7 +1,13 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
+import {
+	createContext,
+	type KeyboardEvent,
+	type MouseEvent,
+	type ReactNode,
+	useContext,
+} from "react";
 
 import {
 	type BadgeWindowRequest,
@@ -15,6 +21,17 @@ const FAMILY_WORDS = {
 	rebirth: "rebirth",
 	season: "season level",
 } as const;
+
+const StillContext = createContext(false);
+
+/**
+ * Badges in here are only a picture: a press goes to what they sit in. For a
+ * row that picks a player (a gift, a mention, #1778), where on a phone the
+ * badge covers much of the row and opened its window instead.
+ */
+export function StillBadges({ children }: { children: ReactNode }) {
+	return <StillContext.Provider value>{children}</StillContext.Provider>;
+}
 
 /** What a press on the badge does, for screen readers. */
 function hintOf(request: BadgeWindowRequest): string {
@@ -34,7 +51,7 @@ function hintOf(request: BadgeWindowRequest): string {
  * it brings itself (#1430). It is a span with the button role, not a
  * <button>: level chips sit inside links and picker buttons, where a nested
  * button is not allowed. A press here opens the window and nothing else (the
- * row's link does not follow).
+ * row's link does not follow), except inside `StillBadges`.
  */
 export function BadgeTrigger({
 	children,
@@ -48,6 +65,14 @@ export function BadgeTrigger({
 	/** Hover text, when the row around it has none. */
 	title?: string;
 }) {
+	const still = useContext(StillContext);
+	if (still) {
+		return (
+			<span className={className} title={title}>
+				{children}
+			</span>
+		);
+	}
 	const open = (event: MouseEvent | KeyboardEvent) => {
 		if (openBadgeWindow(request)) {
 			event.preventDefault();

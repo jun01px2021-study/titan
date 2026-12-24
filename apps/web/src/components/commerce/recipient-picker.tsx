@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { StillBadges } from "@/components/badges/badge-trigger";
 import { OnlineDot } from "@/components/core/presence-dot";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
@@ -143,7 +144,9 @@ function RecipientRow({
 			<span className="flex w-0 min-w-0 flex-1 flex-col">
 				<span className="flex min-w-0 items-center gap-2">
 					<span className="truncate">{r.name}</span>
-					<PlayerLevel steamId={r.steamId} />
+					<StillBadges>
+						<PlayerLevel steamId={r.steamId} />
+					</StillBadges>
 					{r.online ? <OnlineDot away={r.away} /> : null}
 				</span>
 				{/* Why they are suggested ("Traded with you", #1056), else their SteamID. */}

@@ -8,6 +8,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 
 import { PickerShell } from "@/components/admin/pickers/picker-shell";
+import { StillBadges } from "@/components/badges/badge-trigger";
 import type { MentionCandidate } from "@/components/core/mention-picker/use-mention-search";
 import { OnlineDot } from "@/components/core/presence-dot";
 import { PlayerName } from "@/components/flair/player-name";
@@ -61,11 +62,13 @@ function PlayerRow({
 					>
 						{hit.name}
 					</PlayerName>
-					<PlayerLevel
-						level={hit.level ?? null}
-						rebirths={hit.rebirths ?? null}
-						steamId={hit.steamId}
-					/>
+					<StillBadges>
+						<PlayerLevel
+							level={hit.level ?? null}
+							rebirths={hit.rebirths ?? null}
+							steamId={hit.steamId}
+						/>
+					</StillBadges>
 					{hit.online ? <OnlineDot away={hit.away} /> : null}
 				</span>
 				{hit.reason ? (

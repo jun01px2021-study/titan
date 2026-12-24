@@ -10,6 +10,7 @@ import {
 import dynamic from "next/dynamic";
 import { useRef } from "react";
 
+import { StillBadges } from "@/components/badges/badge-trigger";
 import { OnlineDot } from "@/components/core/presence-dot";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerLevel } from "@/components/player/player-level";
@@ -165,11 +166,13 @@ export function MentionRow({
 					>
 						{player.name}
 					</PlayerName>
-					<PlayerLevel
-						level={player.level}
-						rebirths={player.rebirths}
-						steamId={player.steamId}
-					/>
+					<StillBadges>
+						<PlayerLevel
+							level={player.level}
+							rebirths={player.rebirths}
+							steamId={player.steamId}
+						/>
+					</StillBadges>
 					{player.online ? <OnlineDot away={player.away} /> : null}
 				</span>
 				<RowHint player={player} />
