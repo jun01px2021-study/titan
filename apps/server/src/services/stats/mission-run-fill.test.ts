@@ -52,6 +52,9 @@ const saveRun = async (
 			...extra,
 		}))
 	);
+	if (waves.length === 0) {
+		return;
+	}
 	await NovusWaveModel.collection.insertMany(
 		waves.map((row, index) => ({
 			playedAt: ago(HOUR),
