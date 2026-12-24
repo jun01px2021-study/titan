@@ -4,18 +4,14 @@
 
 /** Sounds played this round by Steam account, so leaving and joining again keeps the count. */
 static StringMap s_Played;
-/** Who was told on this map that they do not own a sound: "<player>:<sound>" (#1972). */
-static StringMap s_Told;
 static float s_fLast[MAXPLAYERS + 1];
 static float s_fLastAny;
 static bool s_bToldLimit[MAXPLAYERS + 1];
 static bool s_bToldBan[MAXPLAYERS + 1];
-static bool s_bToldLoading[MAXPLAYERS + 1];
 
 void Play_Init()
 {
 	s_Played = new StringMap();
-	s_Told = new StringMap();
 	s_fLastAny = -600.0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -28,7 +24,6 @@ void Play_ResetClient(int client)
 	s_fLast[client] = -600.0;
 	s_bToldLimit[client] = false;
 	s_bToldBan[client] = false;
-	s_bToldLoading[client] = false;
 }
 
 /** A new round or map, or staff reset everyone. */
@@ -39,12 +34,6 @@ void Play_ResetCounts()
 	{
 		s_bToldLimit[client] = false;
 	}
-}
-
-/** A new map: "you do not own it" may be told again. */
-void Play_ResetTold()
-{
-	s_Told.Clear();
 }
 
 /** Staff gave one player their sounds back. */
@@ -74,7 +63,7 @@ bool Play_MayUse(int client, int sound)
 	return !g_cvMustOwn.BoolValue || (Owned_Known(client) && Owned_Has(client, sound));
 }
 
-/** `picked`: they chose it in !sounds, so they always get an answer. */
+/** `picked`: they chose it in !sounds, so they get an answer when they do not own it. */
 void Play_Try(int client, int sound, bool picked = false)
 {
 	if (GetFeatureStatus(FeatureType_Native, "BaseComm_IsClientGagged") == FeatureStatus_Available
@@ -172,46 +161,21 @@ static bool Play_SettingOn(int client, const char[] key)
 	return true;
 }
 
+/** A typed word is just chat (#1972): only a player who asked for the sound gets an answer. */
 static void Play_RefuseUnowned(int client, int sound, bool picked)
 {
-	if (!Owned_Known(client))
+	bool known = Owned_Known(client);
+	if (picked && !known)
 	{
-		if (picked || !s_bToldLoading[client])
-		{
-			s_bToldLoading[client] = true;
-			Titan_PrintToChat(client, "Your say sounds are still loading. Try again in a moment.");
-		}
-		Play_LogRefused(client, sound, "items not loaded");
-		Owned_Refresh(client);
-		return;
+		Titan_PrintToChat(client, "Your say sounds are still loading. Try again in a moment.");
 	}
-	char player[16], key[32];
-	Play_Key(client, player, sizeof(player));
-	FormatEx(key, sizeof(key), "%s:%d", player, sound);
-	// Only the first time on this map: a word like "no" is also just chat.
-	bool first = s_Told.SetValue(key, true, false);
-	if (!first && !picked)
+	else if (picked)
 	{
-		Play_LogRefused(client, sound, "not owned");
-		Owned_Refresh(client);
-		return;
-	}
-	char itemRef[32], cost[24];
-	int price;
-	if (Say_FindItem(sound, itemRef, sizeof(itemRef), price))
-	{
-		Titan_FormatCredits(price, cost, sizeof(cost));
-		Titan_PrintToChat(client, "You don't own the say sound %s%s%s. It costs %s in credits. Type %s!sounds %s%s to buy it.",
-			TITAN_COLOR_GOLD, g_sName[sound], TITAN_COLOR_DEFAULT, cost,
-			TITAN_COLOR_GOLD, g_sWord[sound], TITAN_COLOR_DEFAULT);
-		Play_LogRefused(client, sound, "not owned, told the price and !sounds");
-	}
-	else
-	{
+		// Menu_Pick opens the shop page of a sound that is for sale.
 		Titan_PrintToChat(client, "You don't own the say sound %s%s%s, and the shop does not have it right now.",
 			TITAN_COLOR_GOLD, g_sName[sound], TITAN_COLOR_DEFAULT);
-		Play_LogRefused(client, sound, "not owned, not in the shop");
 	}
+	Play_LogRefused(client, sound, known ? "not owned" : "items not loaded");
 	Owned_Refresh(client);
 }
 

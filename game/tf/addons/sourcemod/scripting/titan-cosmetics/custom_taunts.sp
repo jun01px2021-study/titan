@@ -5,14 +5,12 @@
 //
 // A player must own the item from the moment the shop sells it. Until then
 // everyone can play the taunt, so there is no switch to set on the servers.
-// `!floss` without the item says what it costs; `!taunt floss` and a pick in
-// `!taunt` open its shop page (#1972).
+// `!floss` without the item only says that they don't own it; `!taunt floss` and a
+// pick in `!taunt` open its shop page (#1972).
 //
 // The models are not in git: game/server/setup-taunts.sh puts them on the server and players get them from the FastDL.
 // Whoever can't be shown dancing, as a file is missing here or in their own game, does TF2's Kazotsky Kick instead
 // (#1907). One log line per played, plain and refused taunt, with the player and the reason.
-
-#include <titan/common/format>
 
 /** Seconds after a map start until the status line: the shop list has loaded by then. */
 #define CT_STATUS_DELAY 30.0
@@ -239,10 +237,10 @@ static void CustomTaunts_Try(int client, int taunt)
 	}
 }
 
-/** Owns it, or the shop does not sell it yet (`free`). Tells the player what it costs. */
+/** Owns it, or the shop does not sell it yet (`free`). */
 static bool CustomTaunts_MayUse(int client, int taunt, bool &free)
 {
-	char itemRef[32], cost[24];
+	char itemRef[32];
 	int price;
 	bool inShop = CustomTaunts_FindItem(taunt, itemRef, sizeof(itemRef), price);
 	free = !inShop && !s_bSold[taunt];
@@ -255,16 +253,9 @@ static bool CustomTaunts_MayUse(int client, int taunt, bool &free)
 		Cosmetics_Reply(client, "Your taunts are still loading. Try again in a moment.");
 		CustomTaunts_LogRefused(client, taunt, "items not loaded");
 	}
-	else if (inShop)
-	{
-		Titan_FormatCredits(price, cost, sizeof(cost));
-		Cosmetics_Reply(client, "You don't own the %s taunt. It costs %s in credits. Type !taunt %s to buy it.",
-			g_sCtName[taunt], cost, g_sCtSlug[taunt]);
-		CustomTaunts_LogRefused(client, taunt, "not owned");
-	}
 	else
 	{
-		Cosmetics_Reply(client, "You don't own the %s taunt, and the shop does not have it right now.", g_sCtName[taunt]);
+		Cosmetics_Reply(client, "You don't own the %s taunt.", g_sCtName[taunt]);
 		CustomTaunts_LogRefused(client, taunt, "not owned");
 	}
 	TauntOwned_Refresh(client);

@@ -3,9 +3,9 @@
 //
 // Every sound is a "Say Sound" shop item (packages/contracts/src/say-sounds.ts).
 // With titan_saysounds_must_own 1 a player must own the item to play the sound;
-// a word they do not own tells them, and only them, what it costs and that
-// `!sounds <word>` opens its shop page (once per sound per map). It is 0 until
-// the sounds are on sale, and then everyone can play every sound.
+// a word they do not own is just chat and gets no answer, and `!sounds <word>` or
+// a pick in `!sounds` opens its shop page (#1972). It is 0 until the sounds are
+// on sale, and then everyone can play every sound.
 //
 // It replaces the third-party saysounds.smx. While that plugin still runs on a
 // server, this one stays silent, so a word never plays twice (Say_OldPluginRuns).
@@ -122,7 +122,6 @@ public void OnMapStart()
 {
 	Sounds_Precache();
 	Play_ResetCounts();
-	Play_ResetTold();
 	CreateTimer(SAY_STATUS_DELAY, Timer_SayStatus, _, TIMER_FLAG_NO_MAPCHANGE);
 }
 

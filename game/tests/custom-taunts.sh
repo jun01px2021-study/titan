@@ -111,7 +111,7 @@ say "who may start it"
 expect "a Soldier can't" "taunt_try soldier sm_floss" 'custom taunts: refused: .* floss \(other class\)'
 send "store_sells 1"; sleep 1
 expect "sold and not owned: no" "taunt_try scout sm_floss" 'custom taunts: refused: .* floss \(not owned\)'
-smlog | grep -q "You don't own the Floss taunt. It costs \$149.99" || die "the price is not in the answer"
+smlog | grep -q "You don't own the Floss taunt\.$" || die "the answer is not the plain line"
 state "a refused taunt changes nothing" "$BEFORE"
 send "store_sells 0"; sleep 3 # the spam protection (sm_taunt_primary 2) drops a taunt command for up to 3 s after the last
 expect "out of the shop again and not owned: still no" "taunt_try scout sm_floss" 'custom taunts: refused: .* floss \(not owned\)'

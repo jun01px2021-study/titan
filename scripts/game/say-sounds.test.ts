@@ -11,6 +11,7 @@ import {
 } from "../../packages/contracts/src/say-sounds";
 
 const OLD_PLUGIN = /TITAN_HUB_PLUGINS="[^"]*\bsaysounds\b/;
+const NOT_PLAIN = /[^a-z0-9]/g;
 
 const GAME = join(import.meta.dir, "..", "..", "game");
 const read = (rel: string) =>
@@ -62,6 +63,20 @@ describe("say sounds in the plugin", () => {
 	test("asks for the item type of the shop, and only when it is switched on", () => {
 		expect(main).toContain(`#define SAY_ITEM_TYPE "${SAY_SOUND_ITEM_TYPE}"`);
 		expect(main).toContain('CreateConVar("titan_saysounds_must_own", "0"');
+	});
+
+	test("every word opens one sound with !sounds <word>", () => {
+		const plain = (text: string) => text.toLowerCase().replace(NOT_PLAIN, "");
+		const words = SAY_SOUNDS.map(({ word }) => plain(word));
+		expect(new Set(words).size).toBe(words.length);
+		expect(words).not.toContain("");
+	});
+
+	test("a typed word never brings a line that sells the sound", () => {
+		const play = plugin("titan-saysounds/play.sp");
+		expect(play).not.toContain("It costs");
+		expect(play).not.toContain("to buy it.");
+		expect(play).not.toContain("!shop");
 	});
 
 	test("the third-party plugin is not installed next to it", () => {

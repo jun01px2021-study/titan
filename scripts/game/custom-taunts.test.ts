@@ -39,6 +39,12 @@ describe("custom taunts in the plugin", () => {
 		}
 	});
 
+	test("without the item, no line sells the taunt", () => {
+		expect(main).not.toContain("It costs");
+		expect(main).not.toContain("to buy it.");
+		expect(main).not.toContain("!shop");
+	});
+
 	test("asks for the item type of the shop", () => {
 		expect(plugin("custom_taunts_owned.sp")).toContain(
 			`#define CT_ITEM_TYPE "${TAUNT_ITEM_TYPE}"`
