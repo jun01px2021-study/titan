@@ -1957,9 +1957,7 @@ and services, `lib/http.ts`, the server entry/shutdown/OpenAPI files and
   (warnings are errors), runs `scripts/game/lint.sh` and uploads the `.smx`
   files as the `titan-plugins` artifact.
 - **backend**: MongoDB 8 replica set; `bun run game:test`; `packages/game-contract` `check`,
-  `docs:check`, `sp:check` and its tests; `bun test --isolate
-  src/services/game src/services/servers src/routes/game` from `apps/server` (the authz harness
-  included); `apps/server` `check-types`.
+  `docs:check`, `sp:check` and its tests. The server's game suites and type check run in `ci.yml`, not here.
 - **soak**: MongoDB 8 replica set; `bun run game:soak:ci` (report uploaded as
   `game-soak-report`).
 
