@@ -83,7 +83,9 @@ function useFiltersInAddress({
 	const params = useSearchParams().toString();
 	useEffect(() => {
 		const written = filtersFromParams(new URLSearchParams(params));
-		const query = withFilters(params, {
+		// The address itself: `show` may just have been taken out of it (#1778).
+		const now = window.location.search;
+		const query = withFilters(now, {
 			book,
 			fresh,
 			item,
@@ -95,7 +97,7 @@ function useFiltersInAddress({
 		});
 		if (
 			window.location.pathname === pathname &&
-			query !== withFilters(params, written)
+			query !== withFilters(now, written)
 		) {
 			window.history.replaceState(null, "", `${pathname}${query}`);
 		}
