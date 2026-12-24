@@ -3,8 +3,8 @@
 //
 // The website `Ban` is authoritative. An in-game ban writes a `Ban` row (full
 // history), mirrors the effective ban onto `User.banned/banReason/banExpires`
-// (what the Better Auth admin plugin enforces on sign-in), revokes the
-// target's web sessions, asks for the target's card subscriptions to end at
+// (what the Better Auth admin plugin enforces on sign-in; a signed-in player
+// is locked out, ../../admin/ban-sessions.ts), asks for the target's card subscriptions to end at
 // the period end (services/commerce/renewal-stops; a job tells Polar later),
 // appends a staff `ServerLog` and notifies the actor.
 // The target's pending trade offers are cancelled (../../market/ban-cleanup.ts).
@@ -13,7 +13,6 @@ import {
 	BanModel,
 	GamePresenceModel,
 	type mongoose,
-	SessionModel,
 	UserModel,
 } from "@hype/db";
 import { activeBanFilter, raiseUserBan } from "@hype/db/lib/bans";
@@ -30,6 +29,7 @@ import {
 } from "@hype/game-contract";
 import type { z } from "zod";
 
+import { signOutBannedStaff } from "../../admin/ban-sessions";
 import { logStaffAction } from "../../admin/logs";
 import { gameBanXp, gameUnbanXp } from "../../admin-xp/hooks-bans";
 import { requestRenewalStop } from "../../commerce/renewal-stops";
@@ -149,7 +149,7 @@ function lengthText(minutes: number): string {
 
 /**
  * Mirror the effective ban onto the Better Auth user (never shortens a longer
- * one), end the target's website sessions and cancel their pending trade
+ * one), sign a banned staff member out and cancel their pending trade
  * offers. Returns the banned user id and the audit note of what was closed
  * (null and "" for a SteamID that has no website account yet: the ban is
  * mirrored at their first sign-in).
@@ -168,8 +168,7 @@ export async function mirrorUserBan(
 		return { note: "", userId: null };
 	}
 	await raiseUserBan(user._id, ban, new Date(), session);
-	// Banned players lose their website sessions (Better Auth `banUser` does the same).
-	await SessionModel.deleteMany({ userId: user._id }, { session });
+	await signOutBannedStaff(user._id, session);
 	const closed = await closeTradingOnBan({
 		now,
 		// In-game bans are always timed: listings stay up, nobody can take them.

@@ -53,7 +53,7 @@ const staffed = (name?: string) => staffedServer(app, name);
 const ban = banPayload;
 
 describe("admin.ban", () => {
-	test("bans once: Ban + User mirror + sessions revoked + log + actor notified; duplicate answers", async () => {
+	test("bans once: Ban + User mirror + session kept (locked out, #835) + log + actor notified; duplicate answers", async () => {
 		const sim = await staffed();
 		const targetId = await userIdOf(PLAYER);
 		await SessionModel.create({
@@ -78,7 +78,7 @@ describe("admin.ban", () => {
 		expect(user?.banned).toBe(true);
 		expect(user?.banReason).toBe("Cheating");
 		expect(user?.banExpires).toBeInstanceOf(Date);
-		expect(await SessionModel.countDocuments({ userId: targetId })).toBe(0);
+		expect(await SessionModel.countDocuments({ userId: targetId })).toBe(1);
 		const logs = await ServerLogModel.find({
 			message: { $not: ADMIN_XP_LINE },
 			steamId: MOD,

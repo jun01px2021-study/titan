@@ -14,7 +14,7 @@ const SKIP_LABELS: Record<string, string> = {
 	"staff-test": "Left out: a staff test.",
 };
 
-function statusText(g: TicketGithub): string {
+function statusText(g: TicketGithub, open: boolean): string {
 	if (g.issue) {
 		return g.duplicateOf
 			? `Same bug as ticket #${g.duplicateOf}: added as a comment to its issue.`
@@ -25,6 +25,9 @@ function statusText(g: TicketGithub): string {
 	}
 	if (!g.enabled) {
 		return "GitHub filing is off on this server.";
+	}
+	if (!open) {
+		return "Not filed: the ticket is closed.";
 	}
 	return g.error
 		? `Filing failed, tried again for about a day: ${g.error}`
@@ -38,9 +41,12 @@ function statusText(g: TicketGithub): string {
 export function TicketGithubPanel({
 	github,
 	number,
+	open,
 }: {
 	github: TicketGithub;
 	number: number;
+	/** A closed ticket is never filed by itself. */
+	open: boolean;
 }) {
 	const [state, setState] = useState(github);
 	const set = useSubmit(
@@ -77,7 +83,7 @@ export function TicketGithubPanel({
 						</Badge>
 					)}
 				</div>
-				<p className="text-muted-foreground">{statusText(state)}</p>
+				<p className="text-muted-foreground">{statusText(state, open)}</p>
 			</div>
 			{state.issue ? null : (
 				<div className="flex gap-2">

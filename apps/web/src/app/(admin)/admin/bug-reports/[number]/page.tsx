@@ -26,7 +26,11 @@ function Conversation({ thread }: { thread: TicketThread }) {
 		<>
 			<ReportReviewPanel number={ticket.number} owner={ticket.owner.name} />
 			{ticket.github ? (
-				<TicketGithubPanel github={ticket.github} number={ticket.number} />
+				<TicketGithubPanel
+					github={ticket.github}
+					number={ticket.number}
+					open={ticket.status !== 0}
+				/>
 			) : null}
 			<TicketThreadView thread={thread} />
 			<TicketReplyBox

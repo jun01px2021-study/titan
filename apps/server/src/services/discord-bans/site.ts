@@ -1,14 +1,15 @@
 // The site side of the Discord ban sync (#1361): a Discord ban becomes a
 // site ban for every server, and a Discord unban lifts it. A site ban made
 // from Discord does what a website ban does (./../admin/bans.ts): the user
-// mirror, sign-out, renewal stop, trading closed, a staff vote (it is
+// mirror, the lockout, renewal stop, trading closed, a staff vote (it is
 // permanent), the game servers told and the player emailed. It is marked
 // `origin: "discord"` so it is never sent back to Discord.
-import { BanModel, type mongoose, SessionModel, UserModel } from "@hype/db";
+import { BanModel, type mongoose, UserModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { mirrorActiveBan, resyncBans } from "../admin/ban-lift";
 import { reviewNewBan } from "../admin/ban-review-cases";
+import { signOutBannedStaff } from "../admin/ban-sessions";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { requestRenewalStop } from "../commerce/renewal-stops";
 import { emailBanNotice } from "../email/triggers";
@@ -90,7 +91,7 @@ export async function banOnSite(
 		const id = String(ban?._id ?? "");
 		await mirrorActiveBan(link.userId, link.steamId, now, session);
 		await requestRenewalStop({ banId: id, userId: link.userId }, session, now);
-		await SessionModel.deleteMany({ userId: link.userId }, { session });
+		await signOutBannedStaff(link.userId, session);
 		closed = await closeTradingOnBan({
 			now,
 			permanent: true,

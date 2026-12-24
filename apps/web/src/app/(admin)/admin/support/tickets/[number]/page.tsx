@@ -109,7 +109,11 @@ function TicketPanels({ thread }: { thread: TicketThread }) {
 				</>
 			)}
 			{ticket.github ? (
-				<TicketGithubPanel github={ticket.github} number={ticket.number} />
+				<TicketGithubPanel
+					github={ticket.github}
+					number={ticket.number}
+					open={ticket.status !== 0}
+				/>
 			) : null}
 		</>
 	);

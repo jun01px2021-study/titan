@@ -32,7 +32,7 @@ Your appeal stays on the ban page under **Your appeal**, with its status and wha
 
 - Staff vote to keep your ban or to lift it, each with a reason. The staff member who banned you can't vote.
 - A side wins when enough staff agree: 30% of the staff who can vote, and at least 2 of them.
-- The result is posted on your appeal, and you get an email. If the ban is lifted, you can sign in again.
+- The result is posted on your appeal, and you get an email. If the ban is lifted, the site opens again.
 - If staff decide it was a false ban, the staff member who gave it gets a strike.
 
 ## Good to know
@@ -148,13 +148,13 @@ Related: [What happens when I am banned?](/help) · [Bans docs](https://titan.tf
 	},
 	{
 		category: "bans",
-		content: `When you are banned, you are signed out of titan.tf, you cannot sign in again, and you are kicked from our game servers until the ban ends.
+		content: `When you are banned, titan.tf and Titan Desktop only show you your ban, and you are kicked from our game servers until the ban ends.
 
 ## On the website
 
-- You are signed out on every device.
-- **Sign in with Steam** is refused with the message **This account is banned.**
-- The **Details and appeal** link opens a page titled **You Are Banned From this Website**. It shows the reason, the ban ID, and either **Permanent Ban** or the date the ban expires.
+- Every page opens a page titled **You Are Banned From this Website**. It shows the reason, the ban ID, and either **Permanent Ban** or the date the ban expires.
+- You can still read the [rules](/rules), send an appeal and sign out.
+- If you are not signed in, **Sign in with Steam** is refused with the message **This account is banned.** The **Details and appeal** link opens the same page.
 - Only you and the staff can see the reason.
 
 ## On the game servers
@@ -169,7 +169,7 @@ If you pay for Titan+ by card subscription and the ban is permanent, or is still
 
 ## When does it end?
 
-- A **timed** ban ends on its own at the expiry time. Sign in with Steam again after that.
+- A **timed** ban ends on its own at the expiry time. The site then opens again without a new sign-in.
 - A **permanent** ban stays until staff lift it. Your third [strike](/help/article/220) is a permanent ban.
 
 ## Rules while banned

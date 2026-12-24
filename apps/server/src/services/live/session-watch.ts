@@ -3,7 +3,7 @@
 // check would no longer come out the same, so the client opens a new stream
 // and is checked again:
 // - at once, from the hint feed's change stream: the session row is deleted
-//   (sign-out, "sign out everywhere", a ban) or the user's role or ban flag
+//   (sign-out, "sign out everywhere") or the user's role or ban flag
 //   changes;
 // - within LIVE_SESSION_RECHECK_MS, from a sweep that reads the session rows
 //   and staff roles of the open streams in one query each (covers a session

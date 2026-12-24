@@ -42,6 +42,7 @@ function call(
 	}
 	if (method !== "GET") {
 		headers["content-type"] = "application/json";
+		headers["idempotency-key"] = crypto.randomUUID();
 	}
 	return Promise.resolve(
 		app.request(path, {
@@ -190,6 +191,50 @@ describe("ban lockout", () => {
 			await call(player.cookie, "GET", "/api/core/me")
 		).json()) as { ban: unknown };
 		expect(me.ban).toBeNull();
+	});
+
+	test("a ban by staff keeps the player's session, and lifting it opens it again", async () => {
+		const mod = await makeUser("mod");
+		const player = await makeUser("user");
+		const ban = await call(
+			mod.cookie,
+			"POST",
+			`/api/admin/users/${player.id}/ban`,
+			{ expiresInDays: 3, reason: "Wallhack" }
+		);
+		expect(ban.status).toBe(200);
+		forgetBanLockouts(player.steamId);
+		expect(await lockedRoutes(player.cookie)).toEqual([]);
+		const me = (await (
+			await call(player.cookie, "GET", "/api/core/me")
+		).json()) as { ban: { reason: string } | null };
+		expect(me.ban?.reason).toBe("Wallhack");
+
+		const lift = await call(
+			mod.cookie,
+			"POST",
+			`/api/admin/users/${player.id}/unban`,
+			{ reason: "Mistake" }
+		);
+		expect(lift.status).toBe(200);
+		expect(await lift.json()).toMatchObject({ pending: false });
+		forgetBanLockouts(player.steamId);
+		const res = await call(player.cookie, "GET", "/api/core/sessions");
+		expect(res.status).toBe(200);
+	});
+
+	test("a banned staff member is signed out", async () => {
+		const admin = await makeUser("admin");
+		const mod = await makeUser("mod");
+		const ban = await call(
+			admin.cookie,
+			"POST",
+			`/api/admin/users/${mod.id}/ban`,
+			{ expiresInDays: 3, reason: "Abuse" }
+		);
+		expect(ban.status).toBe(200);
+		const res = await call(mod.cookie, "GET", "/api/core/sessions");
+		expect(res.status).toBe(401);
 	});
 
 	test("only the ban screen's own routes are open", () => {

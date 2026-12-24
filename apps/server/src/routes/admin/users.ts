@@ -139,7 +139,7 @@ export const usersRoutes = new Hono<AppEnv>()
 	)
 	/**
 	 * POST /api/admin/users/:id/ban { reason, expiresInDays?, expiresInMinutes?, servers? }
-	 * — mod+. Every server (default) also revokes sessions; a ban limited to
+	 * — mod+. Every server (default) also locks the website; a ban limited to
 	 * some servers is game-only. Online servers it covers recheck their players.
 	 */
 	.post(
@@ -155,7 +155,7 @@ export const usersRoutes = new Hono<AppEnv>()
 				c.req.valid("json");
 			const target = await loadTarget(id);
 			assertCanModerate(c, target);
-			// Ban row (history) + User mirror + sessions revoked, one transaction;
+			// Ban row (history) + User mirror, one transaction;
 			// a long ban also opens a staff vote (services/admin/ban-reviews.ts).
 			const { banId, refreshed, reviewId } = await banFromWebsite(actorOf(c), {
 				expiresInDays: expiresInDays || undefined,

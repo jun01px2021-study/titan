@@ -9,8 +9,9 @@
 //   get-session to a locked account (`banAllowsAuth`).
 // - `/api/core/me` and `/viewer` carry the ban (`ban`), so the web and the
 //   launcher show the ban screen in place of every page.
-// Sessions are not ended: lifting or expiring the ban gives access back on
-// the next request without signing in again. Answers are cached for 10
+// Sessions are not ended (staff's are, services/admin/ban-sessions.ts):
+// lifting or expiring the ban gives access back on the next request without
+// signing in again. Answers are cached for 10
 // seconds per SteamID (per API process), so a new ban or a lift takes hold
 // within 10 seconds; an expiry inside that window is never cached.
 import { hasRole } from "@hype/auth";

@@ -187,7 +187,7 @@ export function BanDialog({ count, onConfirm, onOpenChange, open }: Props) {
 						{count > 1 ? `Ban ${count} authors` : "Ban the author"}
 					</DialogTitle>
 					<DialogDescription>
-						Banned players are signed out everywhere and cannot sign in or post
+						Banned players only see their ban and the appeal, and cannot post
 						until the ban ends. Their content stays as it is.
 					</DialogDescription>
 				</DialogHeader>

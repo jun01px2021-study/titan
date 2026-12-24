@@ -26,7 +26,7 @@
 // and a scope must name servers and modes that exist (./ban-scope.ts).
 // A ban without an issuer (`actor.id` null) is the site's own: the strike
 // limit reached by a false ban (./strike-ban.ts). It has no grant to check.
-import { BanModel, type mongoose, SessionModel, UserModel } from "@hype/db";
+import { BanModel, type mongoose, UserModel } from "@hype/db";
 import { isAllServers, normalizeServers } from "@hype/db/lib/server-scope";
 import { withTransaction } from "@hype/db/lib/tx";
 import { adminXpBansLifted, adminXpForBan } from "../admin-xp/hooks-bans";
@@ -46,6 +46,7 @@ import {
 import { liftActiveBanRows, mirrorActiveBan, resyncBans } from "./ban-lift";
 import { reviewNewBan, voidOpenReview } from "./ban-review-cases";
 import { assertBanWithinScope, assertScopeExists } from "./ban-scope";
+import { signOutBannedStaff } from "./ban-sessions";
 import { AdminError } from "./errors";
 import { type LogActor, logStaffAction, type StaffActor } from "./logs";
 import { scopeLabel } from "./server-choices";
@@ -144,7 +145,7 @@ async function writeBan(w: BanWrite, session: mongoose.ClientSession) {
 	return ban ? String(ban._id) : null;
 }
 
-/** Website side of a site-wide ban: renewal stop, sign-out, trading closed. */
+/** Website side of a site-wide ban: renewal stop, staff signed out, trading closed. */
 async function endWebsiteAccess(
 	w: BanWrite,
 	banId: string | null,
@@ -152,7 +153,7 @@ async function endWebsiteAccess(
 ): Promise<BanCleanup> {
 	const { target } = w;
 	await requestRenewalStop({ banId, userId: target.id }, session, w.now);
-	await SessionModel.deleteMany({ userId: target.id }, { session });
+	await signOutBannedStaff(target.id, session);
 	return await closeTradingOnBan({
 		now: w.now,
 		permanent: w.lengthSeconds === 0,
@@ -163,8 +164,8 @@ async function endWebsiteAccess(
 }
 
 /**
- * Ban from the website: Ban row + user mirror + renewal stop + sessions
- * revoked, audited. A ban limited to some servers writes the Ban row only.
+ * Ban from the website: Ban row + user mirror + renewal stop, audited. The
+ * player stays signed in and is locked out (./ban-sessions.ts). A ban limited to some servers writes the Ban row only.
  */
 export async function banFromWebsite(
 	actor: LogActor,

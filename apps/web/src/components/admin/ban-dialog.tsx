@@ -69,9 +69,7 @@ export function BanDialog({
 		onError: (e) => toast.error(errorMessage(e)),
 		onSuccess: () => {
 			toast.success(
-				allServers
-					? "Player banned and signed out"
-					: "Player banned on the chosen servers"
+				allServers ? "Player banned" : "Player banned on the chosen servers"
 			);
 			setReason("");
 			onOpenChange(false);
@@ -167,7 +165,7 @@ export function BanDialog({
 						<FieldLabel id={SCOPE}>Servers</FieldLabel>
 						<ServerScopePicker
 							all={allServers}
-							allHint="Every game server, and the player is signed out of the website and cannot trade."
+							allHint="Every game server, and the player is locked out of the website and cannot trade."
 							error={form.error(SCOPE)}
 							idPrefix={`${id}-scope`}
 							onAllChange={(all) => {

@@ -20,7 +20,7 @@ on:
         description: Suite to run
         required: true
         type: choice
-        options: [native, docs, journeys, two-step, trade-trust, auto-slot, in-game, desktop]
+        options: [native, docs, journeys, two-step, trade-trust, auto-slot, ban, in-game, desktop]
       grep:
         description: Only tests whose title matches (Playwright --grep)
         required: false
@@ -65,7 +65,7 @@ jobs:
           ref: ${{ inputs.commit || github.sha }}
       # The site is the older commit's, the walk is the newest one.
       - name: Take the walk from main
-        if: ${{ inputs.commit != '' && contains(fromJSON('["two-step", "trade-trust", "auto-slot"]'), inputs.suite) }}
+        if: ${{ inputs.commit != '' && contains(fromJSON('["two-step", "trade-trust", "auto-slot", "ban"]'), inputs.suite) }}
         env:
           SUITE: ${{ inputs.suite }}
         run: |
@@ -115,6 +115,8 @@ jobs:
               E2E_TRADE_TRUST=1 bun run test:e2e -- --project trade-trust "${args[@]}" ;;
             auto-slot)
               E2E_AUTO_SLOT=1 bun run test:e2e -- --project auto-slot "${args[@]}" ;;
+            ban)
+              E2E_BAN=1 bun run test:e2e -- --project ban "${args[@]}" ;;
             in-game)
               bun run test:e2e -- --project in-game "${args[@]}" ;;
           esac
@@ -134,6 +136,7 @@ jobs:
             apps/web/e2e/__screenshots__/two-step
             apps/web/e2e/__screenshots__/trade-trust
             apps/web/e2e/__screenshots__/auto-slot
+            apps/web/e2e/__screenshots__/ban
             apps/web/e2e/__screenshots__/in-game
             apps/web/e2e/.results/crawl-results.json
             apps/desktop/live-shots

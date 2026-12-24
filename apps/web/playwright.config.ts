@@ -82,6 +82,18 @@ const autoSlotProjects = process.env.E2E_AUTO_SLOT
 		]
 	: [];
 
+// The ban lockout (e2e/ban, #835) bans two demo players and lifts it again:
+// only when asked for, alone.
+const banProjects = process.env.E2E_BAN
+	? [
+			{
+				name: "ban",
+				testMatch: /e2e\/ban\/[^/]+\.spec\.ts$/,
+				use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS["1440"] },
+			},
+		]
+	: [];
+
 // Titan+ by card (e2e/polar) talks to Polar's sandbox: only when asked for, in
 // .github/workflows/polar-sandbox.yml.
 const polarProjects = process.env.E2E_POLAR
@@ -104,6 +116,7 @@ export default defineConfig({
 		...twoStepProjects,
 		...tradeTrustProjects,
 		...autoSlotProjects,
+		...banProjects,
 		...polarProjects,
 		{
 			// A player signed in from the game (e2e/in-game, #1561), at the
