@@ -11,7 +11,9 @@
 // - post (activity streak): gems = activityStreak * 10 computed BEFORE the
 //   increment, then streak = streak + 1, wrapping 7 → 1. A streak of 0 yields 0
 //   gems (legacy quirk, kept); missed days do not reset the streak. The post
-//   that pays day 7 also gives an Uncommon chest (#152, ./streak-chest.ts).
+//   that pays day 7 also gives an Uncommon chest (#152, ./streak-chest.ts);
+// - steamGroup (#154): members of our Steam group, once per UTC day (not 24h),
+//   more with Titan+; amounts in ./steam-group-reward.ts.
 //
 // Security fixes vs legacy:
 // - the claim is one atomic conditional update (no check-then-update race);
@@ -19,11 +21,19 @@
 // - non-visit tasks require proof that the action happened: either the owning
 //   package calls `awardDailyTask` server-side when the action succeeds, or the
 //   REST claim finds a matching `Activity` by the user since the last claim.
-import { DomainError } from "@hype/contracts/errors";
+import { DomainError, type ErrorStatus } from "@hype/contracts/errors";
+import type { SteamGroupState } from "@hype/contracts/progression";
+import { DAY_MS, nextUtcDay } from "@hype/contracts/utc-day";
 import { ActivityModel, type mongoose, ProfileModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
+import { steamGroupState } from "../commerce/steam-group";
+import {
+	STEAM_GROUP_GEMS,
+	STEAM_GROUP_REFUSALS,
+	steamGroupGems,
+} from "./steam-group-reward";
 import { grantStreakChest, STREAK_CHEST } from "./streak-chest";
 
 export const DAILY_COOLDOWN_MS = 86_400 * 1000;
@@ -32,6 +42,7 @@ export const STREAK_GEMS_PER_DAY = 10;
 
 export const DAILY_TASKS = [
 	"visit",
+	"steamGroup",
 	"comment",
 	"like",
 	"post",
@@ -112,6 +123,14 @@ export const DAILY_TASK_DEFS: Record<DailyTask, DailyTaskDefinition> = {
 		scope: "site",
 		title: "Make a Post",
 	},
+	steamGroup: {
+		gems: STEAM_GROUP_GEMS.member,
+		hint: `Members of our Steam group get ${STEAM_GROUP_GEMS.member} gems a day, ${STEAM_GROUP_GEMS.plus} with Titan+`,
+		href: "/dailies",
+		manual: true,
+		scope: "site",
+		title: "Steam Group",
+	},
 	visit: {
 		gems: 10,
 		hint: "Claim 10 gems for visiting the website",
@@ -128,7 +147,7 @@ export const DAILY_TASK_DEFS: Record<DailyTask, DailyTaskDefinition> = {
  * use one of these types — or, better, call `awardDailyTask` directly.
  */
 export const DAILY_ACTIVITY_TYPES: Record<
-	Exclude<DailyTask, "visit">,
+	Exclude<DailyTask, "steamGroup" | "visit">,
 	readonly string[]
 > = {
 	// Paid only by the play itself (awardDailyTask), never by a REST claim.
@@ -180,6 +199,8 @@ export function streakPearls(streak: number): StreakPearl[] {
 export interface DailyProfileLike {
 	activityStreak?: number | null;
 	daily?: Partial<Record<DailyTask, Date | string | null>> | null;
+	/** Titan+ gets more for the Steam group. */
+	plusUntil?: Date | null;
 }
 
 export interface DailyTaskStatus {
@@ -195,8 +216,30 @@ const lastOf = (profile: DailyProfileLike, task: DailyTask): Date | null => {
 	return raw ? new Date(raw) : null;
 };
 
-export const isClaimable = (last: Date | null, now: Date): boolean =>
-	!last || now.getTime() - last.getTime() > DAILY_COOLDOWN_MS;
+/** A claim before this moment no longer blocks the next one. */
+const claimCutoff = (task: DailyTask, now: Date): Date =>
+	task === "steamGroup"
+		? new Date(nextUtcDay(now).getTime() - DAY_MS)
+		: new Date(now.getTime() - DAILY_COOLDOWN_MS);
+
+/** When a task collected at `last` opens again. */
+const opensAt = (task: DailyTask, last: Date): Date =>
+	task === "steamGroup"
+		? nextUtcDay(last)
+		: new Date(last.getTime() + DAILY_COOLDOWN_MS);
+
+const isClaimable = (task: DailyTask, last: Date | null, now: Date): boolean =>
+	!last || last < claimCutoff(task, now);
+
+/** What a task pays this profile now; `null` for the streak task. */
+const taskGems = (
+	task: DailyTask,
+	profile: DailyProfileLike,
+	now: Date
+): number | null =>
+	task === "steamGroup"
+		? steamGroupGems(profile.plusUntil, now)
+		: DAILY_TASK_DEFS[task].gems;
 
 /** Status of every daily task for a profile (`gems` = what a claim pays now). */
 export function dailyStatus(
@@ -206,26 +249,32 @@ export function dailyStatus(
 	const streak = profile.activityStreak ?? 0;
 	return DAILY_TASKS.map((key) => {
 		const last = lastOf(profile, key);
-		const available = isClaimable(last, now);
+		const available = isClaimable(key, last, now);
 		return {
 			available,
-			gems: DAILY_TASK_DEFS[key].gems ?? streakGems(streak),
+			gems: taskGems(key, profile, now) ?? streakGems(streak),
 			key,
 			lastClaimedAt: last ? last.toISOString() : null,
-			resetsAt:
-				last && !available
-					? new Date(last.getTime() + DAILY_COOLDOWN_MS).toISOString()
-					: null,
+			resetsAt: last && !available ? opensAt(key, last).toISOString() : null,
 		};
 	});
 }
 
+const ERROR_STATUS = {
+	NOT_COMPLETED: 409,
+	NOT_IN_GROUP: 403,
+	ON_COOLDOWN: 409,
+	PROFILE_NOT_FOUND: 404,
+	STEAM_GROUPS_HIDDEN: 403,
+	STEAM_UNAVAILABLE: 503,
+} as const satisfies Record<string, ErrorStatus>;
+
 export class DailyError extends DomainError {
-	declare readonly code: "ON_COOLDOWN" | "NOT_COMPLETED" | "PROFILE_NOT_FOUND";
+	declare readonly code: keyof typeof ERROR_STATUS;
 	readonly resetsAt?: Date;
 	constructor(code: DailyError["code"], message: string, resetsAt?: Date) {
 		super(
-			code === "PROFILE_NOT_FOUND" ? 404 : 409,
+			ERROR_STATUS[code],
 			code,
 			message,
 			resetsAt ? { resetsAt } : undefined
@@ -244,10 +293,14 @@ export interface DailyClaimResult {
 
 type UserId = string | mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
+type GroupStateReader = (
+	steamId: string | null | undefined
+) => Promise<SteamGroupState>;
 
 /**
  * Atomically claim a daily task and credit its gems. Throws `DailyError`
- * ("ON_COOLDOWN") when it was claimed less than 24h ago. Safe under
+ * ("ON_COOLDOWN") when it was claimed less than 24h ago (`steamGroup`: this
+ * UTC day; the caller checks the membership, see claimDailyTask). Safe under
  * concurrency: the cooldown gate and the timestamp write are one conditional
  * update, so at most one of N parallel claims succeeds.
  *
@@ -260,7 +313,7 @@ export function awardDailyTask(
 	options: { now?: Date; session?: ClientSession | null } = {}
 ): Promise<DailyClaimResult> {
 	const now = options.now ?? new Date();
-	const cutoff = new Date(now.getTime() - DAILY_COOLDOWN_MS);
+	const cutoff = claimCutoff(task, now);
 	const field = `daily.${task}`;
 	return withTransaction(
 		async (session) => {
@@ -317,12 +370,12 @@ export function awardDailyTask(
 				const updated = await ProfileModel.findOneAndUpdate(
 					gate,
 					{ $set: { [field]: now } },
-					{ projection: { _id: 1 }, session }
-				).lean();
+					{ projection: { plusUntil: 1 }, session }
+				).lean<DailyProfileLike>();
 				if (!updated) {
 					throw await cooldownError(userId, task, session);
 				}
-				gems = DAILY_TASK_DEFS[task].gems ?? 0;
+				gems = taskGems(task, updated, now) ?? 0;
 			}
 			if (gems > 0) {
 				await credit(userId, "gems", gems, {
@@ -340,6 +393,13 @@ export function awardDailyTask(
 	);
 }
 
+const onCooldown = (task: DailyTask, last: Date | null): DailyError =>
+	new DailyError(
+		"ON_COOLDOWN",
+		"You already collected this reward today",
+		last ? opensAt(task, last) : undefined
+	);
+
 async function cooldownError(
 	userId: UserId,
 	task: DailyTask,
@@ -353,25 +413,47 @@ async function cooldownError(
 	if (!profile) {
 		return new DailyError("PROFILE_NOT_FOUND", "Profile not found");
 	}
-	const last = lastOf(profile, task);
-	return new DailyError(
-		"ON_COOLDOWN",
-		"You already collected this reward today",
-		last ? new Date(last.getTime() + DAILY_COOLDOWN_MS) : undefined
-	);
+	return onCooldown(task, lastOf(profile, task));
+}
+
+/** Throws unless the group reward is open today and Steam says "member". */
+async function requireSteamGroup(
+	userId: UserId,
+	now: Date,
+	groupState: GroupStateReader
+): Promise<void> {
+	const profile = await ProfileModel.findOne(
+		{ userId },
+		{ daily: 1, steamId: 1 }
+	).lean<DailyProfileLike & { steamId?: string }>();
+	if (!profile) {
+		throw new DailyError("PROFILE_NOT_FOUND", "Profile not found");
+	}
+	const last = lastOf(profile, "steamGroup");
+	if (!isClaimable("steamGroup", last, now)) {
+		throw onCooldown("steamGroup", last);
+	}
+	const state = await groupState(profile.steamId);
+	if (state !== "member") {
+		const { code, message } = STEAM_GROUP_REFUSALS[state];
+		throw new DailyError(code, message);
+	}
 }
 
 /**
- * REST claim: `visit` is claimable directly; other tasks only when an Activity
- * proving the action exists since the last claim (and within 24h).
+ * REST claim: `visit` is claimable directly, `steamGroup` by members of our
+ * Steam group; other tasks only when an Activity proving the action exists
+ * since the last claim (and within 24h).
  */
 export async function claimDailyTask(
 	userId: UserId,
 	task: DailyTask,
-	options: { now?: Date } = {}
+	options: { groupState?: GroupStateReader; now?: Date } = {}
 ): Promise<DailyClaimResult> {
 	const now = options.now ?? new Date();
-	if (task !== "visit") {
+	if (task === "steamGroup") {
+		await requireSteamGroup(userId, now, options.groupState ?? steamGroupState);
+	} else if (task !== "visit") {
 		const profile = await ProfileModel.findOne(
 			{ userId },
 			{ daily: 1 }
@@ -389,12 +471,8 @@ export async function claimDailyTask(
 		});
 		if (!proof) {
 			// Report a cooldown first if that is the reason.
-			if (!isClaimable(last, now)) {
-				throw new DailyError(
-					"ON_COOLDOWN",
-					"You already collected this reward today",
-					last ? new Date(last.getTime() + DAILY_COOLDOWN_MS) : undefined
-				);
+			if (!isClaimable(task, last, now)) {
+				throw onCooldown(task, last);
 			}
 			throw new DailyError(
 				"NOT_COMPLETED",

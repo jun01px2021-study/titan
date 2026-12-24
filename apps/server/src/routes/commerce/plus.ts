@@ -31,14 +31,11 @@ import {
 	plusStatus,
 	topSubscribers,
 } from "../../services/commerce/plus";
+import { isSteamGroupMember } from "../../services/commerce/steam-group";
 import { plusDiscord } from "../../services/discord-bot/plus-role";
 import { checkRolesOfUserNow } from "../../services/discord-bot/role-nudge";
 import { purchaseLimit } from "./common";
-import {
-	createPolarCheckout,
-	isSteamGroupMember,
-	polarProductIds,
-} from "./integrations";
+import { createPolarCheckout, polarProductIds } from "./integrations";
 
 /** The success page asks every few seconds while a payment is on its way. */
 const checkoutStatusLimit = rateLimit({

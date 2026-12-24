@@ -155,10 +155,10 @@ test("dailies: Claim only on manual tasks; weekly rows say In progress / Collect
 			rows.nth(i).getByRole("button", { name: "Claim" })
 		).toHaveCount(0);
 	}
-	// "Visit Website" is the only manual daily.
+	// "Visit Website" and "Steam Group" are the only manual dailies.
 	expect(
 		await page.getByRole("button", { name: "Claim" }).count()
-	).toBeLessThanOrEqual(1);
+	).toBeLessThanOrEqual(2);
 	await expect(page.getByText(/^Open$/)).toHaveCount(0);
 	await context.close();
 });

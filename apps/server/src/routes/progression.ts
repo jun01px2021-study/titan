@@ -10,6 +10,7 @@
 //   /hub/*                             contracts hub: read, claim, drop, quest pin and report
 //   GET  /team-contracts               team contracts running on the game servers
 //   GET  /dailies                      signed in: daily tasks, streak, weekly flags
+//   GET  /dailies/steam-group          signed in: am I in our Steam group?
 //   POST /dailies/:task/claim          signed in: claim a daily reward
 //   GET  /battlepass                   enabled campaigns
 //   GET  /battlepass/:slug             campaign track (+ my level/swords)

@@ -4,12 +4,17 @@
 // distinct keys pay at most once per cooldown window. Contract templates
 // and ranks are in progression-contracts-admin.test.ts; the shared harness in
 // progression-routes.fixtures.ts.
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 
 import { IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts/idempotency";
-import type { DailyClaimResponse } from "@hype/contracts/progression";
+import type {
+	DailiesState,
+	DailyClaimResponse,
+} from "@hype/contracts/progression";
 import { LawModuleModel, LedgerEntryModel, QuestModel } from "@hype/db";
 
+import { STEAM_GROUP_GID } from "../../services/commerce/constants";
+import { setSteamGroupReader } from "../../services/commerce/steam-group";
 import {
 	codeOf,
 	gemsOf,
@@ -79,6 +84,62 @@ describe("POST /dailies/:task/claim", () => {
 		};
 		expect(body.error.code).toBe("ON_COOLDOWN");
 		expect(typeof body.error.details?.resetsAt).toBe("string");
+	});
+});
+
+describe("Steam group reward (#154)", () => {
+	const STATE = "/dailies/steam-group";
+	const CLAIM = "/dailies/steamGroup/claim";
+	const steamSays = (gid: string) =>
+		setSteamGroupReader(() =>
+			Promise.resolve({ response: { groups: [{ gid }], success: true } })
+		);
+
+	afterEach(() => setSteamGroupReader(null));
+
+	test("a member claims it; a replay pays nothing more", async () => {
+		steamSays(STEAM_GROUP_GID);
+		const user = await makeUser({
+			plusUntil: new Date(Date.now() + 86_400_000),
+		});
+		const state = await send("GET", STATE, user, null);
+		expect(await state.json()).toEqual({ state: "member" });
+		const page = await send("GET", "/dailies", user, null);
+		const { tasks } = (await page.json()) as DailiesState;
+		const shown = tasks.find((t) => t.key === "steamGroup")?.gems;
+		const key = crypto.randomUUID();
+		const first = await send("POST", CLAIM, user, {}, { key });
+		expect(first.status).toBe(200);
+		const { gems } = (await first.json()) as DailyClaimResponse;
+		expect(gems).toBe(shown ?? 0);
+		const again = await send("POST", CLAIM, user, {}, { key });
+		expect(again.headers.get(IDEMPOTENT_REPLAY_HEADER)).toBe("true");
+		expect((await send("POST", CLAIM, user, {})).status).toBe(409);
+		expect(await gemsOf(user)).toBe(gems);
+	});
+
+	test("not in the group: told so, no reward", async () => {
+		steamSays("1");
+		const user = await makeUser();
+		const state = await send("GET", STATE, user, null);
+		expect(await state.json()).toEqual({ state: "not-member" });
+		const res = await send("POST", CLAIM, user, {});
+		expect(res.status).toBe(403);
+		expect(await codeOf(res)).toBe("NOT_IN_GROUP");
+		expect(await gemsOf(user)).toBe(0);
+	});
+
+	test("Steam down: the page still loads, the claim pays nothing", async () => {
+		setSteamGroupReader(() => Promise.reject(new Error("down")));
+		const user = await makeUser();
+		const state = await send("GET", STATE, user, null);
+		expect(state.status).toBe(200);
+		expect(await state.json()).toEqual({ state: "unavailable" });
+		expect((await send("GET", "/dailies", user, null)).status).toBe(200);
+		const res = await send("POST", CLAIM, user, {});
+		expect(res.status).toBe(503);
+		expect(await codeOf(res)).toBe("STEAM_UNAVAILABLE");
+		expect(await gemsOf(user)).toBe(0);
 	});
 });
 

@@ -281,6 +281,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/progression/contracts",
 	"GET /api/progression/contracts/mine",
 	"GET /api/progression/dailies",
+	"GET /api/progression/dailies/steam-group",
 	"GET /api/progression/hub",
 	"GET /api/progression/quests",
 	"GET /api/progression/seasons/:number/around",

@@ -2,6 +2,7 @@
 import type {
 	DailiesState,
 	DailyClaimResponse,
+	SteamGroupStatus,
 	WeeklyClaimResponse,
 } from "@hype/contracts/progression";
 import { ProfileModel } from "@hype/db";
@@ -19,6 +20,7 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { steamGroupState } from "../../services/commerce/steam-group";
 import { secondsSince } from "../../services/game/players-chat/playtime";
 import { hoursOf } from "../../services/game/players-chat/util";
 import { claimWeeklyOnSite } from "../../services/game/players-chat/weekly-claim";
@@ -68,13 +70,24 @@ const weeklyClaimSchema = z.object({
 	weeklyHours: z.number(),
 });
 
+const steamGroupSchema = z.object({
+	state: z.enum(["member", "not-member", "private", "unavailable"]),
+});
+
 const WEEKLY_TIER_KEYS = WEEKLY_REWARD_TIERS.map((t) => t.key);
 
 /** Typed against the client contract so the server cannot drift from it. */
 async function loadState(userId: string): Promise<DailiesState> {
 	const profile = await ProfileModel.findOne(
 		{ userId },
-		{ activityStreak: 1, daily: 1, gems: 1, steamId: 1, weekly: 1 }
+		{
+			activityStreak: 1,
+			daily: 1,
+			gems: 1,
+			plusUntil: 1,
+			steamId: 1,
+			weekly: 1,
+		}
 	).lean<DailyProfile & { gems?: number; steamId?: string }>();
 	if (!profile) {
 		throw new HttpError(404, "PROFILE_NOT_FOUND", "Profile not found");
@@ -93,6 +106,8 @@ async function loadState(userId: string): Promise<DailiesState> {
 		tasks: dailyStatus(profile).map((s) => ({
 			...s,
 			...DAILY_TASK_DEFS[s.key],
+			// What it pays this player (Titan+ gets more for the Steam group).
+			gems: DAILY_TASK_DEFS[s.key].gems === null ? null : s.gems,
 		})),
 		// Granted in game when reached, or claimed here (#1206); reset every Monday.
 		weekly: WEEKLY_REWARD_TIERS.map((tier) => {
@@ -116,6 +131,27 @@ export const dailiesRoutes = new Hono<AppEnv>()
 		describe({ summary: "Daily tasks, streak and weekly flags", tags: TAGS }),
 		requireUser,
 		async (c) => c.json(await loadState(currentUser(c).id))
+	)
+	// Apart from the state above, so the page never waits for Steam.
+	.get(
+		"/steam-group",
+		describe({
+			response: steamGroupSchema,
+			summary: "Whether the viewer is in our Steam group (cached)",
+			tags: TAGS,
+		}),
+		requireUser,
+		rateLimit({ key: "progression.steam-group", max: 10, windowMs: 60_000 }),
+		async (c) => {
+			const profile = await ProfileModel.findOne(
+				{ userId: currentUser(c).id },
+				{ steamId: 1 }
+			).lean<{ steamId?: string }>();
+			const body: SteamGroupStatus = {
+				state: await steamGroupState(profile?.steamId),
+			};
+			return c.json(body);
+		}
 	)
 	.post(
 		"/:task/claim",

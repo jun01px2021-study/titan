@@ -238,7 +238,8 @@ export async function seedProgression(s: Seeder): Promise<void> {
 	}>(s.user("u06"), "GET", "/progression/dailies");
 	const tasks = (dailies.items ?? dailies.tasks ?? [])
 		.map((t) => t.key ?? t.task ?? t.id)
-		.filter((t): t is string => Boolean(t));
+		// Not the Steam group's: it asks Steam, and these accounts are made up.
+		.filter((t): t is string => Boolean(t) && t !== "steamGroup");
 	for (const u of s.players.slice(0, 10)) {
 		for (const task of tasks) {
 			await s.request(u, "POST", `/progression/dailies/${task}/claim`);

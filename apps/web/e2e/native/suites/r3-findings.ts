@@ -49,9 +49,11 @@ export function r3Findings() {
 		await signIn(context, "u20");
 		await visit(page, "/progress");
 		await expect(seen(page, /^daily rewards$/i)).toBeVisible();
-		// The visit is the only task a player claims by hand.
+		// The visit and the Steam group are the only tasks claimed by hand.
 		await expect(
-			page.getByRole("button", { name: /^Claim .+ for (?!Visit Website$)/ })
+			page.getByRole("button", {
+				name: /^Claim .+ for (?!(?:Visit Website|Steam Group)$)/,
+			})
 		).toHaveCount(0);
 		await expect(
 			page.getByRole("button", { name: /^Go to .+ gems\)$/ }).first()

@@ -1,10 +1,9 @@
-// External integrations of the commerce package: Polar (every checkout is
-// created server-side) and the Steam Web API (free-trial group check).
+// External integration of the commerce package: Polar (every checkout is
+// created server-side).
 import { ENV } from "../../env.server";
 import type { CreatePolarCheckout } from "../../services/commerce/checkout";
 import { checkoutReturnUrl } from "../../services/commerce/checkout-return";
-import { STEAM_GROUP_GID } from "../../services/commerce/constants";
-import { CommerceError, wrapError } from "../../services/commerce/errors";
+import { wrapError } from "../../services/commerce/errors";
 import { polarClient } from "../../services/commerce/polar-client";
 
 // Kept with the Polar client, where the jobs read them too.
@@ -42,41 +41,3 @@ export const createPolarCheckout: CreatePolarCheckout = async ({
 		);
 	}
 };
-
-interface GroupListResponse {
-	response?: { groups?: { gid: string }[]; success?: boolean };
-}
-
-/** ISteamUser/GetUserGroupList — is the player in the titan.tf Steam group? */
-export async function isSteamGroupMember(steamId64: string): Promise<boolean> {
-	if (!ENV.STEAM_API_KEY) {
-		throw new CommerceError(
-			503,
-			"NOT_CONFIGURED",
-			"Steam group verification is unavailable right now"
-		);
-	}
-	const url = new URL(
-		"https://api.steampowered.com/ISteamUser/GetUserGroupList/v1/"
-	);
-	url.searchParams.set("key", ENV.STEAM_API_KEY);
-	url.searchParams.set("steamid", steamId64);
-	try {
-		const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-		if (!res.ok) {
-			// 403 = private profile → group list hidden.
-			return false;
-		}
-		const body = (await res.json()) as GroupListResponse;
-		return (body.response?.groups ?? []).some(
-			(g) => String(g.gid) === STEAM_GROUP_GID
-		);
-	} catch (error) {
-		throw wrapError(
-			error,
-			503,
-			"STEAM_UNAVAILABLE",
-			"Could not reach Steam, please try again"
-		);
-	}
-}

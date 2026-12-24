@@ -95,6 +95,7 @@ import type {
 	DailiesState,
 	DailyClaimResponse,
 	QuestsResponse,
+	SteamGroupStatus,
 } from "@hype/contracts/progression";
 import type {
 	LevelTags,
@@ -315,6 +316,9 @@ export type ContractConformance = [
 	Expect<Check<Json<"/maps/:name", "$get">, MapDetail>>,
 	// progression
 	Expect<Check<Json<"/progression/dailies", "$get">, DailiesState>>,
+	Expect<
+		Check<Json<"/progression/dailies/steam-group", "$get">, SteamGroupStatus>
+	>,
 	Expect<
 		Check<Json<"/progression/dailies/:task/claim", "$post">, DailyClaimResponse>
 	>,

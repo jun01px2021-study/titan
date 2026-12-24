@@ -61,6 +61,7 @@ const dailySchema = new Schema(
 		lastDaily: { type: Date }, // daily
 		like: { type: Date }, // dailylike
 		post: { type: Date }, // dailypost
+		steamGroup: { type: Date }, // new (#154): Steam group reward, per UTC day
 		visit: { type: Date }, // dailyvisit
 	},
 	{ _id: false }

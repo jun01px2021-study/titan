@@ -81,6 +81,7 @@ export interface MyContract {
 
 export type DailyTaskKey =
 	| "arcade"
+	| "steamGroup"
 	| "visit"
 	| "comment"
 	| "like"
@@ -104,6 +105,20 @@ export interface DailyTask {
 	resetsAt: string | null;
 	scope: "site" | "forum";
 	title: string;
+}
+
+/**
+ * What Steam says about the viewer and our group (#154). "private": the
+ * profile hides its groups. "unavailable": Steam gave no answer.
+ */
+export type SteamGroupState =
+	| "member"
+	| "not-member"
+	| "private"
+	| "unavailable";
+
+export interface SteamGroupStatus {
+	state: SteamGroupState;
 }
 
 export interface DailiesState {

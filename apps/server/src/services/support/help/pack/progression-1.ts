@@ -380,13 +380,14 @@ Related: [What is the progression system?](/help/article/23), [Levels and boosts
 	},
 	{
 		category: "progression",
-		content: `Dailies are small website tasks that pay gems. Each one can be collected once, then resets 24 hours after you collect it. You can see them all on the [Dailies](/dailies) page.
+		content: `Dailies are small website tasks that pay gems. Each one can be collected once, then resets 24 hours after you collect it. The Steam group reward resets at 00:00 UTC instead. You can see them all on the [Dailies](/dailies) page.
 
 ## The daily tasks
 
 | Task | Reward |
 | --- | --- |
 | Visit the website | 10 gems |
+| Be in our [Steam group](https://steamcommunity.com/groups/titantf) | 5 gems, or 10 gems with Titan+ |
 | Create a forum thread | 20 gems |
 | Comment on a post | 3 gems |
 | Comment on a forum thread | 3 gems |
@@ -394,7 +395,7 @@ Related: [What is the progression system?](/help/article/23), [Levels and boosts
 | Like a post | 1 gem |
 | Make a post | Streak reward (see below) |
 
-Only the visit task has a **Claim** button. The others pay out on their own when you do them on the [Activity](/activity) feed or the [Forum](/forum).
+Only the visit and Steam group tasks have a **Claim** button. For the Steam group reward your Steam profile must be public, so we can see that you are in the group. The others pay out on their own when you do them on the [Activity](/activity) feed or the [Forum](/forum).
 
 ## The post streak
 
@@ -421,7 +422,7 @@ Related: [Dailies docs](https://titan.tf/docs/progression/dailies), [What is the
 		featured: false,
 		legacy: false,
 		number: 128,
-		revised: "2026-12-21T22:00:00.000Z",
+		revised: "2026-12-24T12:00:00.000Z",
 		slug: "progression-what-are-dailies",
 		title: "What are dailies and how do I collect them?",
 	},

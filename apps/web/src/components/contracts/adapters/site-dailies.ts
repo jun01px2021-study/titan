@@ -26,7 +26,8 @@ function gemRewards(gems: number | null): UnifiedContract["rewards"] {
  * A gem daily (visit, comment, post...). Open until collected, then done
  * until it resets. Manual ones are claimed on /dailies for now (until the
  * feed's action route); the rest are collected by doing the thing, so Go
- * links to it.
+ * links to it. The Steam group's links to /dailies too, which checks the
+ * membership and has the Join button.
  */
 export function fromDailyTask(task: DailyTask, streakDay = 1): UnifiedContract {
 	const done = !task.available;
@@ -36,7 +37,7 @@ export function fromDailyTask(task: DailyTask, streakDay = 1): UnifiedContract {
 			: task.title;
 	let action = NO_ACTION;
 	let detailHref: string | null = task.href || DAILIES_HREF;
-	if (!done && task.manual) {
+	if (!done && task.manual && task.key !== "steamGroup") {
 		action = { kind: "claim", label: "Claim" };
 		detailHref = DAILIES_HREF;
 	} else if (!done) {

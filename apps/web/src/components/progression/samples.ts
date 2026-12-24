@@ -46,6 +46,14 @@ export const SAMPLE_DAILIES: DailiesState = {
 			true
 		),
 		task(
+			"steamGroup",
+			"site",
+			"Steam Group",
+			"Members of our Steam group get 5 gems a day, 10 with Titan+",
+			5,
+			true
+		),
+		task(
 			"comment",
 			"site",
 			"Leave a Comment",

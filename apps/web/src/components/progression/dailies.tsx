@@ -26,6 +26,7 @@ import { NEWS_KEY } from "@/lib/live/query-keys";
 import { qualityTextColor } from "@/lib/name-color";
 import { toast } from "@/lib/toast";
 import { Section } from "./section";
+import { type TaskBlock, useSteamGroupTask } from "./steam-group-task";
 import { taskDoneToast } from "./task-toast";
 import type {
 	DailiesState,
@@ -78,11 +79,14 @@ function StreakPearls({ state }: { state: DailiesState }) {
 }
 
 function TaskRow({
+	blocked,
 	task,
 	streakDay,
 	onClaim,
 	claiming,
 }: {
+	/** Shown in place of the hint and the button while it cannot be collected. */
+	blocked?: TaskBlock | null;
 	task: DailyTask;
 	streakDay: number;
 	onClaim: (key: DailyTaskKey) => void;
@@ -104,7 +108,7 @@ function TaskRow({
 				<RelativeTime date={task.resetsAt} prefix="Resets" />
 			);
 	} else {
-		status = <CurrencyText>{task.hint}</CurrencyText>;
+		status = <CurrencyText>{blocked?.text ?? task.hint}</CurrencyText>;
 	}
 	return (
 		<li className="flex items-center gap-3 px-3 py-2.5">
@@ -135,6 +139,9 @@ function TaskRow({
 					/>
 				</p>
 				<p className="text-muted-foreground text-xs">{status}</p>
+				{blocked ? (
+					<div className="mt-2 flex flex-wrap gap-2">{blocked.actions}</div>
+				) : null}
 			</div>
 			{task.gems === null ? (
 				<Badge variant="outline">Streak reward</Badge>
@@ -145,7 +152,7 @@ function TaskRow({
 					<span className="sr-only">gems</span>
 				</Badge>
 			)}
-			{task.available ? (
+			{task.available && !blocked ? (
 				<div className="flex shrink-0 gap-1">
 					{/* Automatic tasks are collected by the action itself (posting,
 					    commenting…): only manual ones have a Claim button. */}
@@ -277,9 +284,15 @@ export function Dailies({
 
 	const site = data.tasks.filter((t) => t.scope === "site");
 	const forum = data.tasks.filter((t) => t.scope === "forum");
+	const groupTask = data.tasks.find((t) => t.key === "steamGroup");
+	const steamGroup = useSteamGroupTask(
+		groupTask?.available ?? false,
+		groupTask?.hint ?? ""
+	);
 	const row = (t: DailyTask) => (
 		<TaskRow
-			claiming={claim.isPending}
+			blocked={t === groupTask ? steamGroup.blocked : null}
+			claiming={claim.isPending || (t === groupTask && steamGroup.checking)}
 			key={t.key}
 			onClaim={(k) => claim.mutate(k)}
 			streakDay={data.streak.day}
@@ -291,7 +304,7 @@ export function Dailies({
 		<div className="grid gap-4 lg:grid-cols-2">
 			<div className="space-y-4">
 				<Section
-					description="Each task resets 24 hours after you collect it."
+					description="Each task resets 24 hours after you collect it. The Steam group reward resets at 00:00 UTC."
 					title="Daily tasks"
 				>
 					<ul className="divide-y">{site.map(row)}</ul>
