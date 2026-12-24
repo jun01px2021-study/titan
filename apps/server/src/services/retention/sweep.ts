@@ -5,7 +5,10 @@
 // database. "count" only reads. "delete" walks each rule's rows oldest first
 // in batches, re-checks every row against the rule when deleting it (or, for
 // a "close" rule, closing it), and stops at the per-run cap. Holds are read
-// again before each rule.
+// again before each rule. A rule that fails is logged with its name and does
+// not stop the others; the run then ends with a RetentionRunError, so the job
+// is reported as failed.
+import { logEvent } from "../../lib/request-log";
 import { type Holds, loadHolds } from "./holds";
 import { dropProfileLastIp, type LastIpOutcome } from "./last-ip";
 import { retentionCutoff } from "./periods";
@@ -60,6 +63,45 @@ export interface RetentionReport {
 	holds: Omit<Holds, "names" | "steamIds" | "userIds"> & { players: number };
 	lastIp: LastIpOutcome;
 	mode: RetentionMode;
+}
+
+/** What a run with a failed step still did; a step that failed is missing. */
+export interface PartialRetentionReport {
+	collections: RuleOutcome[];
+	holds: RetentionReport["holds"] | undefined;
+	lastIp: LastIpOutcome | undefined;
+	mode: RetentionMode;
+}
+
+export interface RetentionFailure {
+	error: unknown;
+	/** The rule's name, "profiles.lastIp" or "holds". */
+	rule: string;
+}
+
+const messageOf = (error: unknown): string =>
+	error instanceof Error ? error.message : String(error);
+
+/** Steps of a run failed. The others still ran: `report` is what they did. */
+export class RetentionRunError extends Error {
+	readonly failures: readonly RetentionFailure[];
+	readonly report: PartialRetentionReport;
+	constructor(
+		failures: readonly RetentionFailure[],
+		report: PartialRetentionReport
+	) {
+		const names = failures.map(({ rule }) => rule).join(", ");
+		const reasons = failures.map(
+			({ error, rule }) => `${rule}: ${messageOf(error)}`
+		);
+		super(
+			`retention ${report.mode}: failed: ${names}. The rest of the run went on. ${reasons.join("; ")}`,
+			{ cause: failures[0]?.error }
+		);
+		this.name = "RetentionRunError";
+		this.failures = failures;
+		this.report = report;
+	}
 }
 
 export interface RetentionOptions {
@@ -255,7 +297,9 @@ async function applyRule(
 /**
  * Run the sweep. Throws before touching the database when a rule deletes from
  * or writes to a collection off the allow-list or a protected one, or a cutoff
- * is younger than its period.
+ * is younger than its period. After that every rule runs on its own: one that
+ * fails is logged and the next one runs, and the run ends with a
+ * RetentionRunError that names what failed.
  */
 export async function runRetention(
 	options: RetentionOptions
@@ -272,27 +316,52 @@ export async function runRetention(
 	}
 	const limits = retentionLimits(options.limits);
 	const collections: RuleOutcome[] = [];
-	let holds: Holds | undefined;
+	const failures: RetentionFailure[] = [];
+	/** One step on its own: undefined when it failed, which is logged and kept. */
+	const step = async <T>(
+		name: string,
+		run: () => Promise<T>
+	): Promise<T | undefined> => {
+		try {
+			return await run();
+		} catch (error) {
+			failures.push({ error, rule: name });
+			logEvent(
+				"error",
+				{ action: "retention.rule_failed", mode, rule: name },
+				error
+			);
+			return undefined;
+		}
+	};
+	let held: Holds | undefined;
 	for (const [i, rule] of rules.entries()) {
 		const cutoff = cutoffs[i] as Date;
 		// biome-ignore lint/performance/noAwaitInLoops: one collection at a time keeps the load low
-		const applied = await applyRule(rule, cutoff, { ...options, mode }, limits);
-		const { outcome } = applied;
-		({ holds } = applied);
-		collections.push(outcome);
-		options.log?.(`retention ${mode} ${outcome.rule}`, { ...outcome });
+		const applied = await step(ruleName(rule), () =>
+			applyRule(rule, cutoff, { ...options, mode }, limits)
+		);
+		if (applied) {
+			const { outcome } = applied;
+			held = applied.holds;
+			collections.push(outcome);
+			options.log?.(`retention ${mode} ${outcome.rule}`, { ...outcome });
+		}
 	}
-	const lastIp = await dropProfileLastIp(mode, limits, options.signal);
-	options.log?.(`retention ${mode} profiles.lastIp`, { ...lastIp });
-	const held = holds ?? (await loadHolds(new Date()));
-	return {
-		collections,
-		holds: {
-			activeBans: held.activeBans,
-			openTickets: held.openTickets,
-			players: held.userIds.size,
-		},
-		lastIp,
-		mode,
+	const lastIp = await step("profiles.lastIp", () =>
+		dropProfileLastIp(mode, limits, options.signal)
+	);
+	if (lastIp) {
+		options.log?.(`retention ${mode} profiles.lastIp`, { ...lastIp });
+	}
+	held ??= await step("holds", () => loadHolds(new Date()));
+	const holds = held && {
+		activeBans: held.activeBans,
+		openTickets: held.openTickets,
+		players: held.userIds.size,
 	};
+	if (failures.length > 0 || !(holds && lastIp)) {
+		throw new RetentionRunError(failures, { collections, holds, lastIp, mode });
+	}
+	return { collections, holds, lastIp, mode };
 }

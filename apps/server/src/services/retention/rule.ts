@@ -100,9 +100,14 @@ export const PROTECTED_COLLECTIONS: ReadonlySet<string> = new Set([
  * The only collections a retention rule may delete from or write to
  * (allow-list). A rule, a dependent it deletes with its rows, or a collection
  * it writes, on any other collection is refused before the run reads
- * anything.
+ * anything. No rule deletes from `ban_reviews` or `role_levels`: a deleted
+ * appeal is taken out of its staff vote (./appeal-rule), and a deleted Hero
+ * application leaves the player's level behind (./application-rule).
  */
 export const SWEPT_COLLECTIONS: ReadonlySet<string> = new Set([
+	"ban_appeal_messages",
+	"ban_appeals",
+	"ban_reviews",
 	"bug_report_messages",
 	"bug_reports",
 	"chat_messages",
@@ -110,6 +115,7 @@ export const SWEPT_COLLECTIONS: ReadonlySet<string> = new Set([
 	"notifications",
 	"player_report_messages",
 	"player_reports",
+	"role_levels",
 	"server_connects",
 	"server_disconnects",
 	"staff_application_votes",

@@ -2,28 +2,36 @@
 // votes and the support ticket each one points at (and that ticket's replies
 // and report rows).
 //
-// An application has no decision field and no decided-at date: staff accept
-// or reject one by closing its ticket, and nothing records which. So
-// "decided" is "its ticket is closed", and the decision is dated like any
-// close (./ticket-parts): no earlier than the ticket's last write
-// (`updatedAt`, the last status change or later), its last reply and its
-// `_id`. The application's own `_id` must be older than the cutoff too.
+// An application has no date for its decision, and older ones have no
+// `status` either. So "decided" is "its ticket is closed", and the decision
+// is dated like any close (./ticket-parts): no earlier than the ticket's last
+// write (`updatedAt`, the last status change or later), its last reply and
+// its `_id`. The application's own `_id` must be older than the cutoff too.
+//
+// An accepted Hero application is what gives the player the Hero level and
+// title (../titles/role-levels.ts). Before it goes, the level is written to
+// `role_levels`, where levels set by hand are kept, so the player keeps both
+// and nothing of the application itself has to stay.
 //
 // Never deleted, whatever their age: undecided applications (ticket still
 // open), applications whose ticket is missing (nothing says they were
 // decided), applications of held players, applications whose ticket names a
 // held player, and applications whose ticket a payment or a sponsorship
 // request also points at.
+import { countedRoleLevel } from "@hype/contracts/role-levels";
 import {
 	mongoose,
+	RoleLevelModel,
 	SponsorshipRequestModel,
 	StaffApplicationModel,
 	StaffApplicationVoteModel,
 	StartupOrderModel,
 	SupportTicketModel,
+	UserModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { SITE_AUTHOR_ID } from "../support/people";
 import { notHeldPlayer } from "./hold-filters";
 import { DECIDED_APPLICATION_RETENTION_DAYS } from "./periods";
 import type {
@@ -48,11 +56,20 @@ type Id = mongoose.Types.ObjectId;
 
 interface ApplicationRow {
 	_id: Id;
+	position?: unknown;
+	status?: unknown;
 	ticketId?: unknown;
+	userId?: unknown;
 }
 
+/** Why the player has the level, for staff (/admin, role levels). */
+export const KEPT_HERO_REASON =
+	"Accepted Hero application, deleted after 12 months";
+
 const applications = StaffApplicationModel.collection;
+const roleLevels = RoleLevelModel.collection;
 const tickets = SupportTicketModel.collection;
+const users = UserModel.collection;
 const votes = StaffApplicationVoteModel.collection;
 
 const isId = (value: unknown): value is Id =>
@@ -125,9 +142,47 @@ async function countDependents(ids: Id[]) {
 }
 
 /**
+ * Keep the level the accepted Hero applications in `doomed` give. A level
+ * staff already set for the player stays as it is (it is never below this
+ * one), and a deleted account gets no row: nothing would delete it again.
+ */
+async function keepHeroLevels(
+	doomed: readonly ApplicationRow[],
+	{ now }: RuleContext,
+	session: mongoose.mongo.ClientSession
+): Promise<void> {
+	const heroes = doomed
+		.filter((row) => row.position === "hero" && row.status === "accepted")
+		.map((row) => row.userId)
+		.filter(isId);
+	if (heroes.length === 0) {
+		return;
+	}
+	const accounts = await users
+		.find({ _id: { $in: heroes } }, { projection: { _id: 1 }, session })
+		.toArray();
+	for (const { _id: userId } of accounts) {
+		// biome-ignore lint/performance/noAwaitInLoops: writes of one transaction run one at a time
+		await roleLevels.updateOne(
+			{ role: "hero", userId },
+			{
+				$setOnInsert: {
+					level: countedRoleLevel("hero", 1),
+					reason: KEPT_HERO_REASON,
+					setAt: now,
+					setBy: SITE_AUTHOR_ID,
+				},
+			},
+			{ session, upsert: true }
+		);
+	}
+}
+
+/**
  * One transaction: re-read which of `ids` still match and whose ticket is
- * still decided before the cutoff (a reply reopens it), then delete their
- * votes, the applications, and their tickets with replies and report rows.
+ * still decided before the cutoff (a reply reopens it), then keep the Hero
+ * levels they give and delete their votes, the applications, and their
+ * tickets with replies and report rows.
  */
 async function removeApplications(
 	ids: Id[],
@@ -139,7 +194,10 @@ async function removeApplications(
 		const rows = (await applications
 			.find(
 				{ $and: [{ _id: { $in: ids } }, filter] },
-				{ projection: { ticketId: 1 }, session }
+				{
+					projection: { position: 1, status: 1, ticketId: 1, userId: 1 },
+					session,
+				}
 			)
 			.toArray()) as ApplicationRow[];
 		const still = await tickets
@@ -153,6 +211,7 @@ async function removeApplications(
 		if (doomed.length === 0) {
 			return { deleted: 0, dependents: {} };
 		}
+		await keepHeroLevels(doomed, ctx, session);
 		const applicationIds = doomed.map((row) => row._id);
 		const deletedVotes = await votes.deleteMany(
 			{ applicationId: { $in: applicationIds } },
@@ -192,4 +251,5 @@ export const decidedApplicationRule: RetentionRule = {
 	notHeld: notHeldApplicant,
 	projection: { ticketId: 1 },
 	remove: removeApplications,
+	writes: ["role_levels"],
 };

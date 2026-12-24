@@ -15,7 +15,11 @@ export const JOIN_HISTORY_RETENTION_DAYS = 366;
 export const DEVICE_SESSION_RETENTION_DAYS = 90;
 /** Notifications: 6 months. */
 export const NOTIFICATION_RETENTION_DAYS = 184;
-/** Support tickets, with their replies and report rows: 2 years after they were closed. */
+/**
+ * Support tickets, bug and player reports, with their replies and report rows:
+ * 2 years after they were closed. Ban appeals, with their messages: 2 years
+ * after they were decided (the privacy page gives them one period).
+ */
 export const CLOSED_TICKET_RETENTION_DAYS = 731;
 /**
  * Staff applications (staff_applications), with their player votes and the

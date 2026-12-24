@@ -1,9 +1,10 @@
 // Work package: retention. Deletes what is past its retention period (device
-// list, closed tickets, decided staff applications; chat, joins and leaves
-// and notifications are kept as the stats source), closes open tickets with no reply for 12 months, and clears
-// the imported profiles.lastIp, in the mode RETENTION_MODE sets: off by
-// default, "count" to only count, "delete" to delete and close
-// (services/retention).
+// list, closed tickets and reports, decided ban appeals and staff
+// applications; chat, joins and leaves and notifications are kept as the stats
+// source), closes open tickets with no reply for 12 months, and clears the
+// imported profiles.lastIp, in the mode RETENTION_MODE sets: off by default,
+// "count" to only count, "delete" to delete and close (services/retention).
+// When a rule fails, the others still run and the job is reported as failed.
 import { ENV } from "../env.server";
 import { runRetention } from "../services/retention/sweep";
 import { parseRetentionMode } from "../services/retention/switch";
@@ -18,7 +19,7 @@ export const retentionSweep = defineJob({
 			signal: ctx.signal,
 		}),
 	schedule: "41 3 * * *",
-	// Four rules at up to 100 batches each, with a pause between batches.
+	// Every rule at up to 100 batches each, with a pause between batches.
 	timeoutMs: 60 * 60_000,
 });
 

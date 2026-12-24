@@ -46,8 +46,11 @@ const modelCollections = () =>
 	].sort();
 
 describe("allow-list", () => {
-	test("it is the collections the periods cover, plus staff applications and their votes", () => {
+	test("it is the collections the periods cover, plus the two a rule only updates", () => {
 		expect([...SWEPT_COLLECTIONS].sort()).toEqual([
+			"ban_appeal_messages",
+			"ban_appeals",
+			"ban_reviews",
 			"bug_report_messages",
 			"bug_reports",
 			"chat_messages",
@@ -55,6 +58,7 @@ describe("allow-list", () => {
 			"notifications",
 			"player_report_messages",
 			"player_reports",
+			"role_levels",
 			"server_connects",
 			"server_disconnects",
 			"staff_application_votes",
@@ -75,6 +79,14 @@ describe("allow-list", () => {
 	test("the idle-ticket rule writes only allow-listed collections", () => {
 		expect(idleTicketRule.writes).toEqual(["notifications", "support_replies"]);
 		expect(() => assertRuleSafe(idleTicketRule)).not.toThrow();
+	});
+
+	test("no rule deletes from the staff votes or the role levels", () => {
+		for (const rule of RETENTION_RULES) {
+			const deletesFrom = [ruleCollection(rule), ...(rule.dependents ?? [])];
+			expect(deletesFrom).not.toContain("ban_reviews");
+			expect(deletesFrom).not.toContain("role_levels");
+		}
 	});
 
 	test("a rule on any other collection, or deleting from or writing to one, throws", async () => {

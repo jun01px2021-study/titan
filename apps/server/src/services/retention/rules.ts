@@ -1,12 +1,13 @@
 // The retention rules by age: chat, joins and leaves, device list entries and
 // notifications. Chat, joins and leaves and notifications are the source of
 // the stats and the profile history, so they are kept and not run (see
-// STATS_SOURCE_RULES). Closed tickets: ./ticket-rule; decided staff applications:
-// ./application-rule; open tickets with no reply for 12 months, which are
-// closed, not deleted: ./idle-ticket-rule. Every deleting rule skips held
-// players (./holds); the device rule also skips entries of sign-in sessions
-// that are still valid. Chat lines are deleted quietly: viewers get no live
-// delete event for them (services/chat/live/quiet-delete.ts).
+// STATS_SOURCE_RULES). Closed tickets: ./ticket-rule; decided ban appeals:
+// ./appeal-rule; decided staff applications: ./application-rule; open tickets
+// with no reply for 12 months, which are closed, not deleted:
+// ./idle-ticket-rule. Every deleting rule skips held players (./holds); the
+// device rule also skips entries of sign-in sessions that are still valid.
+// Chat lines are deleted quietly: viewers get no live delete event for them
+// (services/chat/live/quiet-delete.ts).
 import {
 	ChatMessageModel,
 	DeviceSessionModel,
@@ -17,6 +18,7 @@ import {
 } from "@hype/db";
 
 import { deleteChatLinesQuietly } from "../chat/live/quiet-delete";
+import { decidedAppealRule } from "./appeal-rule";
 import { decidedApplicationRule } from "./application-rule";
 import { notHeldPlayer } from "./hold-filters";
 import { idleReportRules, idleTicketRule } from "./idle-ticket-rule";
@@ -118,14 +120,16 @@ export const STATS_SOURCE_RULES: readonly RetentionRule[] = [
 /**
  * Every rule a run applies, in order: the device list, closed bug and player
  * reports, closed tickets (the old copies of those reports with them), decided
- * applications and idle reports and tickets. Those close last, so the holds
- * they still make apply to every deleting rule of the same run. The
- * stats source collections are not here (STATS_SOURCE_RULES).
+ * ban appeals, decided applications and idle reports and tickets. Those close
+ * last, so the holds they still make apply to every deleting rule of the same
+ * run. A rule that fails does not stop the ones after it (./sweep). The stats
+ * source collections are not here (STATS_SOURCE_RULES).
  */
 export const RETENTION_RULES: readonly RetentionRule[] = [
 	deviceSessionRule,
 	...closedReportRules,
 	closedTicketRule,
+	decidedAppealRule,
 	decidedApplicationRule,
 	...idleReportRules,
 	idleTicketRule,

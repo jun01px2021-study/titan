@@ -1,5 +1,6 @@
 // A whole retention run, against the local replica set: the job in "count"
-// mode changes nothing and reports exact counts, the stats sources it keeps,
+// mode changes nothing and reports exact counts, the switch (off or counting,
+// no rule deletes, closes or writes anything), the stats sources it keeps,
 // the cap per run, an older cutoff, protected collections, profiles.lastIp
 // and a stopped job.
 import {
@@ -13,36 +14,49 @@ import {
 
 import { SERVER_TEST_DB_URL } from "../../testing/db";
 import { setTestEnv } from "../../testing/test-env";
+import type { RetentionReport } from "./sweep";
 
 setTestEnv({ RETENTION_MODE: "count" });
 
 const {
 	BanModel,
+	BanReviewModel,
+	BugReportModel,
 	ChatMessageModel,
 	DeviceSessionModel,
 	LedgerEntryModel,
 	mongoose,
 	NotificationModel,
 	PaymentOrderModel,
+	PlayerReportModel,
 	ProfileModel,
+	RoleLevelModel,
 	ServerConnectModel,
 	ServerDisconnectModel,
 	SessionModel,
 	SupportReportModel,
+	TICKET_STATUS,
 	UserModel,
 } = await import("@hype/db");
 const { retentionSweep } = await import("../../jobs/pkg-retention");
 const { runRetention } = await import("./sweep");
+const { ruleName } = await import("./rule");
 const { chatMessageRule, RETENTION_RULES, STATS_SOURCE_RULES } = await import(
 	"./rules"
 );
+const { parseRetentionMode } = await import("./switch");
 const fixtures = await import("./test-helpers");
 const {
 	closeRetentionDb,
 	daysAgo,
 	emptyCollections,
+	idAt,
+	insertAppeal,
+	insertAppealMessage,
+	insertApplication,
 	insertBan,
 	insertChat,
+	insertOpenTicket,
 	insertReply,
 	insertRow,
 	insertTicket,
@@ -83,6 +97,72 @@ const insertProfile = (lastIp?: string) =>
 		})
 		.then((r) => r.insertedId);
 
+/** Run the scheduled job itself; this file sets RETENTION_MODE to "count". */
+const runSweepJob = () =>
+	retentionSweep.run({
+		alert: () => Promise.resolve(),
+		log: () => undefined,
+		name: retentionSweep.name,
+		signal: new AbortController().signal,
+		startedAt: new Date(),
+		trigger: "manual",
+	});
+
+/** One row past its period for every rule of a run, and a profile's lastIp. */
+async function seedEveryRule() {
+	const player = await insertUser();
+	const waiting = await insertUser();
+	await insertRow(DeviceSessionModel, daysAgo(100), { ip: "203.0.113.3" });
+	const madeAt = daysAgo(1200);
+	const cases = [BugReportModel, PlayerReportModel].flatMap((model) => [
+		{ model, owner: player, status: TICKET_STATUS.closed },
+		{ model, owner: waiting, status: TICKET_STATUS.open },
+	]);
+	await Promise.all(
+		cases.map(({ model, owner, status }, i) =>
+			model.collection.insertOne({
+				_id: idAt(madeAt),
+				category: "General",
+				createdAt: madeAt,
+				message: "message",
+				number: 900_000 + i,
+				status,
+				steamId: owner.steamId,
+				subject: "subject",
+				updatedAt: madeAt,
+				userId: owner.id,
+			})
+		)
+	);
+	await insertReply(await insertTicket(player), player);
+	await insertOpenTicket(waiting, 1200);
+	const appeal = await insertAppeal(player);
+	await insertAppealMessage(appeal.id, player);
+	await BanReviewModel.collection.insertOne({
+		kind: "appeal",
+		requestReason: "please unban me",
+		status: "decided",
+		ticketNumber: appeal.number,
+		userId: player.id,
+	});
+	await insertApplication(
+		player,
+		await insertTicket(player, { ref: { id: "hero", type: "application" } }),
+		1200,
+		{ position: "hero", status: "accepted" }
+	);
+	await insertProfile("198.51.100.9");
+}
+
+/** Per rule, the rows it deleted or closed, or would. */
+const rowsByRule = (report: Report | unknown) =>
+	Object.fromEntries(
+		(report as RetentionReport).collections.map((c) => [
+			c.rule,
+			c.deleted ?? c.closed ?? c.wouldDelete ?? c.wouldClose,
+		])
+	);
+
 const quick = { pauseMs: 0 };
 /** The chat rule is kept but not run (./rules); these tests use it on purpose. */
 const chatOnly = [chatMessageRule];
@@ -118,14 +198,7 @@ describe("count mode", () => {
 		await insertProfile("198.51.100.7");
 		await insertProfile("198.51.100.8");
 		const before = await snapshot();
-		const report = await retentionSweep.run({
-			alert: () => Promise.resolve(),
-			log: () => undefined,
-			name: retentionSweep.name,
-			signal: new AbortController().signal,
-			startedAt: new Date(),
-			trigger: "manual",
-		});
+		const report = await runSweepJob();
 		expect(await snapshot()).toEqual(before);
 		expect(report).toMatchObject({
 			holds: { activeBans: 1, openTickets: 0 },
@@ -142,6 +215,39 @@ describe("count mode", () => {
 			dependents: { support_replies: 2, support_reports: 1 },
 			wouldDelete: 1,
 		});
+	});
+});
+
+describe("the switch", () => {
+	const onePerRule = Object.fromEntries(
+		RETENTION_RULES.map((rule) => [ruleName(rule), 1])
+	);
+
+	test("off, unset or misspelt: with a row due for every rule, nothing changes", async () => {
+		await seedEveryRule();
+		const before = await snapshot();
+		for (const value of [undefined, "", "off", "true", "DELETE", " delete"]) {
+			const mode = parseRetentionMode(value);
+			// biome-ignore lint/performance/noAwaitInLoops: one run at a time, each compared
+			expect(await runRetention({ limits: quick, mode })).toEqual({
+				mode: "off",
+			});
+			expect(await snapshot()).toEqual(before);
+		}
+	});
+
+	test("only counting: every rule finds its row and nothing changes; deleting takes the same rows", async () => {
+		await seedEveryRule();
+		const before = await snapshot();
+		const counted = await runSweepJob();
+		expect(rowsByRule(counted)).toEqual(onePerRule);
+		expect(counted).toMatchObject({ lastIp: { remaining: 1 }, mode: "count" });
+		expect(await snapshot()).toEqual(before);
+		expect(await RoleLevelModel.collection.countDocuments()).toBe(0);
+		// The same rows with the switch on, so the checks above prove something.
+		const deleted = await runRetention({ limits: quick, mode: "delete" });
+		expect(rowsByRule(deleted)).toEqual(onePerRule);
+		expect(await snapshot()).not.toEqual(before);
 	});
 });
 

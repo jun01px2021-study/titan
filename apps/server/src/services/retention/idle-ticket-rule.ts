@@ -82,10 +82,9 @@ interface IdleTicket {
 /**
  * Tell the author of each ticket the run just closed. This runs after the
  * commit, so the closes stand whatever happens here and nothing may throw: a
- * throw would fail the rule, leave the rest of the batch untold and stop the
- * steps of the run that come after the rules. A ticket without an author is
- * skipped; a notification that fails is logged, and the next author is still
- * told.
+ * throw would fail the rule and with it the job, leave the rest of the batch
+ * untold and the later batches open. A ticket without an author is skipped; a
+ * notification that fails is logged, and the next author is still told.
  */
 async function notifyAuthors(
 	store: CaseStore,

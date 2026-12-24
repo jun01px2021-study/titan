@@ -2,6 +2,8 @@
 // a test sets exactly the dates, ids and missing fields it needs, as imported
 // legacy rows have them.
 import {
+	BanAppealMessageModel,
+	BanAppealModel,
 	BanModel,
 	ChatMessageModel,
 	mongoose,
@@ -174,7 +176,8 @@ export async function insertReply(
 export async function insertApplication(
 	applicant: Player,
 	ticketId: Id,
-	days = 1200
+	days = 1200,
+	fields: Doc = {}
 ): Promise<Id> {
 	const createdAt = daysAgo(days);
 	const _id = idAt(createdAt);
@@ -188,6 +191,7 @@ export async function insertApplication(
 		ticketId,
 		type: "Moderator Application",
 		userId: applicant.id,
+		...fields,
 	});
 	return _id;
 }
@@ -206,6 +210,53 @@ export async function insertVote(
 		kind,
 		note: kind === "concern" ? "private reason" : "",
 		userId: voter.id,
+	});
+	return _id;
+}
+
+/** A ban appeal sent and denied `days` ago (its `_id` and every date too). */
+export async function insertAppeal(
+	player: Player,
+	days = 1200,
+	fields: Doc = {}
+): Promise<{ id: Id; number: number }> {
+	const createdAt = daysAgo(days);
+	const id = idAt(createdAt);
+	ticketNumber += 1;
+	await BanAppealModel.collection.insertOne({
+		_id: id,
+		ban: null,
+		createdAt,
+		decidedAt: createdAt,
+		lastMessageAt: createdAt,
+		message: "please unban me",
+		number: ticketNumber,
+		status: "denied",
+		steamId: player.steamId,
+		updatedAt: createdAt,
+		userId: player.id,
+		...fields,
+	});
+	return { id, number: ticketNumber };
+}
+
+/** A message in the conversation of an appeal. */
+export async function insertAppealMessage(
+	appealId: Id,
+	author: Player,
+	message = "reply"
+): Promise<Id> {
+	const createdAt = daysAgo(1200);
+	const _id = idAt(createdAt);
+	await BanAppealMessageModel.collection.insertOne({
+		_id,
+		appealId,
+		createdAt,
+		message,
+		staff: false,
+		steamId: author.steamId,
+		updatedAt: createdAt,
+		userId: author.id,
 	});
 	return _id;
 }

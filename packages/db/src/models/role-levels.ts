@@ -1,8 +1,11 @@
 // Role levels staff set by hand (#1431), one row per player and role with
 // levels (@hype/contracts/role-levels): the least level the player has there,
 // whatever the automatic count says. The count itself is never stored. Written
-// only by apps/server/src/services/titles/role-levels-admin.ts, which also
-// writes the staff log; taking the level away deletes the row.
+// by apps/server/src/services/titles/role-levels-admin.ts, which also writes
+// the staff log; taking the level away deletes the row. One other writer: when
+// the retention sweep deletes an old accepted Hero application, it keeps the
+// level that application gave here, set by the site's own author id
+// (apps/server/src/services/retention/application-rule.ts).
 import { LEVEL_ROLES, ROLE_LEVEL_MAX } from "@hype/contracts/role-levels";
 import { type InferSchemaType, Schema } from "mongoose";
 
