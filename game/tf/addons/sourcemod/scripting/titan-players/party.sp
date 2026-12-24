@@ -1,8 +1,8 @@
 // titan-players: party invites (#494). A leader on the website's party board
 // invites a player; the server queues the `party.invite` notice for the game
 // server that player is on ({ from, title }). It is printed to that player
-// only. The invite also sits in their website notifications (!inbox), where
-// they join it.
+// only. The invite also sits in their notifications (!inbox); its page on the
+// website, a key there, is where they join it.
 
 void Party_OnInvite(int client, JSONObject data)
 {

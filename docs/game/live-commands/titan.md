@@ -123,7 +123,7 @@ The `sm_` commands of the titan plugins in the live server's `sm plugins list`, 
 | `sm_h` | `sm_help`, `sm_helpmenu` | player |  | Open the help menu |
 | `sm_ex` | `sm_exc`, `sm_exchange`, `sm_free`, `sm_freehat`, `sm_freehats`, `sm_freeitem`, `sm_freeitems`, `sm_freeunu`, `sm_freeunusual`, `sm_freeunusuals`, `sm_ge`, `sm_gem`, `sm_gems`, `sm_gemsexchange`, `sm_givemeall` | player |  | Gems and exchange information |
 | `sm_afk` |  | player |  | Mark yourself AFK, or back again. |
-| `sm_inbox` | `sm_mail`, `sm_noti`, `sm_notification`, `sm_notifications` | player |  | Open your website notifications |
+| `sm_inbox` | `sm_mail`, `sm_noti`, `sm_notification`, `sm_notifications` | player |  | Read your notifications, or search them: sm_inbox [words] |
 | `sm_clearmotd` |  | player |  | Close the MOTD panel |
 | `sm_toptime` | `sm_toptimes`, `sm_topplaytime`, `sm_mostactive` | player |  | Show the players with the most time played |
 | `sm_p` | `sm_pro`, `sm_prof`, `sm_profile`, `sm_profiles` | player |  | View player profiles |

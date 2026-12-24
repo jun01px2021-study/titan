@@ -296,8 +296,8 @@
 	{
 		"alias": "!mail, !noti, !notification, !notifications",
 		"category": "Profile, settings and stats",
-		"command": "!inbox",
-		"description": "Open your website notifications."
+		"command": "!inbox [words]",
+		"description": "Read your notifications, or search them: sm_inbox [words]"
 	},
 	{
 		"alias": "!rule, !tos",

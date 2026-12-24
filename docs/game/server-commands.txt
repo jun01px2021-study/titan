@@ -43,7 +43,7 @@
 !weaponvote|!weaponvotes|Vote on weapon changes, or suggest one.|Profile, settings and stats
 !referral|!referrals|Invite friends to Titan with your own link.|Profile, settings and stats
 !achievements|!achievement|See your achievements and what comes next.|Profile, settings and stats
-!inbox|!mail, !noti, !notification, !notifications|Open your website notifications.|Profile, settings and stats
+!inbox [words]|!mail, !noti, !notification, !notifications|Read your notifications, or search them: sm_inbox [words]|Profile, settings and stats
 !rules|!rule, !tos|Open the rules.|Profile, settings and stats
 !support|!sup|Contact staff, or see your tickets.|Profile, settings and stats
 !downloads|!dl, !download, !launcher, !pu, !premium|Open the downloads: Titan Launcher and more.|Profile, settings and stats

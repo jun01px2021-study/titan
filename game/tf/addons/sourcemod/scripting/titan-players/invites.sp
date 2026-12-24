@@ -2,8 +2,8 @@
 // arrives or is open on join, and one when it lapses or is answered or
 // withdrawn elsewhere, for players with the `unreadNotifications` setting.
 // `!invites` lists the open ones and answers them: nothing opens by itself, so
-// nothing covers a fight. Party invites (party.sp) are in the same menu; they
-// are joined on the website.
+// nothing covers a fight. Party invites (party.sp) are a row of the same menu:
+// it opens the inbox (inbox.sp), and they are joined on the website.
 //
 // `social.guildInvites` (kept fresh by a change-stream rev watch) says when to
 // read GET /players/:id/guild-invites again; there is no polling.
@@ -333,7 +333,7 @@ public int Menu_Invites(Menu menu, MenuAction action, int client, int item)
 		menu.GetItem(item, info, sizeof(info));
 		if (StrEqual(info, INVITES_INBOX))
 		{
-			Motd_OpenSite(client, "/notifications");
+			Inbox_Show(client);
 		}
 		else
 		{

@@ -2,7 +2,7 @@
 // chat commands, address, name and group, in one table. The commands and the
 // "Website pages" menu (!pages, and rows of !today and !settings) come from it.
 // A new page is one row of g_SitePages. A row without commands is a page whose
-// commands open an in-game menu of another plugin: it is in this menu only.
+// commands open an in-game menu of their own: it is in this menu only.
 //
 // Pages open signed in (motd.sp, which also says the address in chat to a
 // player who turned web pages off in TF2).
@@ -74,7 +74,7 @@ static SitePage g_SitePages[] =
 	{ "sm_weaponvote sm_weaponvotes", "/workshop/balance", "Weapon votes", "Vote on weapon changes, or suggest one.", PageGroup_People, 0, 0 },
 	{ "sm_referral sm_referrals", "/referrals", "Invite friends", "Invite friends to Titan with your own link.", PageGroup_People, 0, 0 },
 	{ "sm_achievements sm_achievement", "/u/<you>/achievements", "Achievements", "See your achievements and what comes next.", PageGroup_People, 0, 0 },
-	{ "sm_inbox sm_mail sm_noti sm_notification sm_notifications", "/notifications", "Your inbox", "Open your website notifications.", PageGroup_People, 0, 0 },
+	{ "", "/notifications", "Your inbox", "", PageGroup_People, 0, 0 },
 
 	{ "sm_rules sm_rule sm_tos", "/rules", "Rules", "Open the rules.", PageGroup_Help, 0, 0 },
 	{ "", "/commands", "All commands", "", PageGroup_Help, 0, 0 },
