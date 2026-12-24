@@ -107,7 +107,7 @@ describe("zod-free contract entry points", () => {
 		expect(importsOf("item-tags.ts")).toEqual(["./colour-codes"]);
 	});
 
-	test("player-settings.ts imports only ./feed-settings, ./player-setting-types and ./site-choice-settings (all import free)", () => {
+	test("player-settings.ts imports only ./feed-settings, ./player-setting-types, ./plus-chat-settings and ./site-choice-settings (none imports zod)", () => {
 		const source = readFileSync(
 			new URL("player-settings.ts", import.meta.url),
 			"utf8"
@@ -116,6 +116,7 @@ describe("zod-free contract entry points", () => {
 		expect([...sources]).toEqual([
 			"./feed-settings",
 			"./player-setting-types",
+			"./plus-chat-settings",
 			"./site-choice-settings",
 		]);
 	});

@@ -79,8 +79,10 @@ const payBatch = (codeId: ObjectId, now: Date): Promise<Payout> =>
 			paidCents += pay;
 			return {
 				updateOne: {
-					filter: { _id: row._id, status: "waiting" },
-					update: { $set: { paidAt: now, paidCents: pay, status: "paid" } },
+					filter: { _id: row._id, status: "waiting" as const },
+					update: {
+						$set: { paidAt: now, paidCents: pay, status: "paid" as const },
+					},
 				},
 			};
 		});

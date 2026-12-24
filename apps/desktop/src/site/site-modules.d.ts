@@ -276,6 +276,7 @@ declare module "@hype/site/lib/platform" {
 		art: (path: string) => string;
 		failedPicture: "hide" | "retry";
 		fetch: SiteFetch;
+		gifs?: boolean;
 		openVideo: ((url: string) => void) | null;
 		origin: () => string;
 		pushUrl: (href: string) => void;

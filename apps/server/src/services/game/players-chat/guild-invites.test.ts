@@ -74,7 +74,7 @@ async function makeGuild(tag: string, name: string, extra = {}) {
 	});
 }
 
-async function invite(guildId: unknown, expiresIn = DAY_MS) {
+async function invite(guildId: mongoose.Types.ObjectId, expiresIn = DAY_MS) {
 	return await GuildPendingModel.create({
 		byId: await userOf(B),
 		expiresAt: new Date(Date.now() + expiresIn),

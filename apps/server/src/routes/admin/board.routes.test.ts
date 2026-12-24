@@ -193,7 +193,7 @@ describe("what is on the board", () => {
 	test("a failed Discord answer is a card until a newer one is sent", async () => {
 		const number = await record(SupportTicketModel);
 		const relay = {
-			channel: "discord",
+			channel: "discord" as const,
 			target: DISCORD_ID,
 			text: "Secret answer",
 			ticketId: new mongoose.Types.ObjectId(),
@@ -216,11 +216,11 @@ describe("what is on the board", () => {
 
 	test("failed feed posts are one card per feed", async () => {
 		const post = (key: string) => ({
-			feed: "casino",
+			feed: "casino" as const,
 			key,
 			lastStatus: 404,
 			staleAt: new Date(),
-			state: "failed",
+			state: "failed" as const,
 		});
 		await DiscordFeedPostModel.create([post("a"), post("b")]);
 		expect(await cardOf("feed:casino:failed")).toMatchObject({
@@ -277,7 +277,7 @@ describe("moving a card", () => {
 		expect((await go("waiting"))?.status).toBe(supportReply);
 		expect((await go("done"))?.status).toBe(closed);
 		expect(
-			await NotificationModel.countDocuments({ userId: player.id })
+			await NotificationModel.countDocuments({ recipientId: player.id })
 		).toBeGreaterThan(0);
 		// Already there: fine, and nothing happens twice.
 		await go("done");

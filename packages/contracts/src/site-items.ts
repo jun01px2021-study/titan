@@ -255,6 +255,10 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	...themePieces("titan"),
 	...themePieces("midnight"),
 	...themePieces("doomsday"),
+	// The first two site themes (#1784); the next one goes at the end.
+	"site-mann-co",
+	"site-drawing-board",
+	// Drawn banners, name styles and effects (#1837, #1819).
 	"banner-2fort",
 	"banner-dustbowl",
 	"banner-scout",
@@ -318,9 +322,6 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	"effect-saucer",
 	"effect-2fort",
 	"effect-crate",
-	// Site themes (#1784); one more goes here when it is launched.
-	"site-mann-co",
-	"site-drawing-board",
 ];
 
 /** Every Wardrobe cosmetic, under the same rule. */

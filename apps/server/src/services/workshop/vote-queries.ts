@@ -136,7 +136,9 @@ async function respondedVoteIds(
 /* --------------------------------- board ---------------------------------- */
 
 /** Votes of one category; those from before the field (#399) have none stored. */
-export const categoryFilter = (category?: VoteCategory) =>
+export const categoryFilter = (
+	category?: VoteCategory
+): Record<string, unknown> =>
 	category
 		? { category: category === "none" ? { $in: ["none", null] } : category }
 		: {};

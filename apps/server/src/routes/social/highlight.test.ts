@@ -19,6 +19,7 @@ import {
 	db,
 	getJson,
 	logged,
+	makeUser,
 	newId,
 	oid,
 	setUpCast,
@@ -63,8 +64,12 @@ const gemsOf = async (user: TestUser) =>
 const read = async (id: string, user: TestUser | null) =>
 	(await getJson<{ post: Post }>(`/api/social/posts/${id}`, user)).post;
 
-/** A post of alice's, who can pay for three highlights. */
+/**
+ * A post of alice's, who can pay for three highlights. She is a new player each
+ * time: one player may ask for only ten highlights a minute.
+ */
 async function postAndGems() {
+	alice = await makeUser();
 	await setGems(alice, POST_HIGHLIGHT_GEMS * 3);
 	return makePost(alice);
 }

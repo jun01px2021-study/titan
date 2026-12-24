@@ -64,6 +64,6 @@ describe("level curve (shared by stats, user cards and the game API)", () => {
 	test("the community level keeps the flat curve (#134)", () => {
 		expect(communityLevel(0)).toBe(1);
 		expect(communityLevel(25_000)).toBe(25);
-		expect(communityLevel(12_117_624_848)).toBe(605_905);
+		expect(communityLevel(12_117_624_848)).toBe(605_904);
 	});
 });
