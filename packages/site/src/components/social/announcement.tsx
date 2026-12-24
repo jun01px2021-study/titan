@@ -205,7 +205,11 @@ export function AnnouncementBanner({
 					</p>
 				) : null}
 				<p className="ann-title">
-					<Link className="ann-link" href={event.href as Route}>
+					<Link
+						className="ann-link"
+						href={event.href as Route}
+						prefetch={false}
+					>
 						<HeadlineText kind={post.kind}>{big}</HeadlineText>
 					</Link>
 				</p>

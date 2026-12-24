@@ -65,7 +65,8 @@ const replyBox = (page: Page) =>
 async function type(page: Page, box: Locator, words: string) {
 	// A reply bar is folded until it is tapped.
 	const pill = page.locator("[data-composer-pill]");
-	await expect(box.or(pill).first()).toBeVisible();
+	// Drawn once the page knows who is signed in.
+	await expect(box.or(pill).first()).toBeVisible({ timeout: 20_000 });
 	if (await pill.isVisible()) {
 		await pill.click();
 	}

@@ -164,6 +164,7 @@ function CardBody({ card, sample }: { card: ShownPage; sample: boolean }) {
 		<Link
 			className="flex max-w-xl overflow-hidden rounded-2xl bg-tint text-left outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
 			href={card.href as Route}
+			prefetch={false}
 		>
 			<CardPicture card={card} sample={sample} />
 			<div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3 py-2">

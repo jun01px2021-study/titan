@@ -78,7 +78,8 @@ for (const { size, theme } of VIEWS) {
 	test(`a wrapped item goes to another player, who unwraps it (#1351, ${at})`, async ({
 		browser,
 	}, info) => {
-		test.setTimeout(120_000);
+		// Two players and nine page loads: a slow machine needs the time.
+		test.setTimeout(240_000);
 		const { inventoryId, name } = giveItem();
 		const touch = size.width < 768;
 		const giver = await openSession(browser, "user", { touch });

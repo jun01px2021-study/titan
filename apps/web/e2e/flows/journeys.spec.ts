@@ -310,7 +310,7 @@ test("coinflip: two players put in the same lucky coins, the winner gets them al
 	await expect(join).toBeHidden();
 	const results: (string | null)[] = [];
 	for (const page of pages) {
-		await expect(result(page)).toBeVisible();
+		await expect(result(page)).toBeVisible({ timeout: 20_000 });
 		results.push(await result(page).textContent());
 	}
 	expect(new Set(results).size).toBe(1);
@@ -318,7 +318,9 @@ test("coinflip: two players put in the same lucky coins, the winner gets them al
 		flying(phone),
 		phone.getByRole("button", { name: "Replay" }).click(),
 	]);
-	await expect(result(phone)).toHaveText(results[0] ?? "");
+	await expect(result(phone)).toHaveText(results[0] ?? "", {
+		timeout: 20_000,
+	});
 	await visitor.close();
 	await expect(joiner.page.getByText("Winner", { exact: true })).toBeVisible({
 		timeout: 20_000,

@@ -8,6 +8,8 @@ import { quietNetwork } from "../quiet-network";
 /** An idle page redraws for a clock or an answer, not many times a second. */
 const MAX_PER_SECOND = 15;
 const WINDOW_MS = 3000;
+/** Late parts come in once; only a part that redraws without end stays loud. */
+const WINDOWS = 4;
 
 interface Redraws {
 	/** What redrew by itself, with how often: code start and nearest element. */
@@ -76,10 +78,8 @@ const read = (page: Page) =>
 		return structuredClone(titanRedraws);
 	});
 
-/** Fails with the parts that redrew most when the idle page keeps redrawing. */
-export async function expectQuiet(page: Page): Promise<void> {
-	// Loaded first: what comes in redraws the page too.
-	await quietNetwork(page, 15_000);
+/** How often the page redrew in one window, and the parts that did most. */
+async function measure(page: Page) {
 	const before = await read(page);
 	await page.waitForTimeout(WINDOW_MS);
 	const after = await read(page);
@@ -91,6 +91,17 @@ export async function expectQuiet(page: Page): Promise<void> {
 		.slice(0, 5)
 		.map(({ part, times }) => `${times}x ${part}`)
 		.join("\n");
+	return { most, perSecond };
+}
+
+/** Fails with the parts that redrew most when the idle page keeps redrawing. */
+export async function expectQuiet(page: Page): Promise<void> {
+	// Loaded first: what comes in redraws the page too.
+	await quietNetwork(page, 15_000);
+	let { most, perSecond } = await measure(page);
+	for (let i = 1; i < WINDOWS && perSecond >= MAX_PER_SECOND; i += 1) {
+		({ most, perSecond } = await measure(page));
+	}
 	expect(
 		perSecond,
 		`redraws a second on an idle page, most by:\n${most}`

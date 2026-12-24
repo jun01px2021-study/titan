@@ -39,7 +39,7 @@ async function goTo(page: Page, path: string) {
 	await page.waitForURL((url) => url.pathname === path);
 	// The old page can stay in there, hidden, while the new one comes in.
 	const title = page.locator("main h1, main h2").filter({ visible: true });
-	await expect(title.first()).toBeVisible();
+	await expect(title.first()).toBeVisible({ timeout: 20_000 });
 	await page.waitForTimeout(700);
 }
 

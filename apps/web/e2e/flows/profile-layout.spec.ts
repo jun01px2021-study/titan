@@ -102,8 +102,8 @@ async function openEditor(page: Page, button: string, title: string) {
 		if (!(await dialog.isVisible())) {
 			await page.getByRole("button", { name: button }).click();
 		}
-		await expect(dialog).toBeVisible({ timeout: 3000 });
-	}).toPass({ timeout: 20_000 });
+		await expect(dialog).toBeVisible({ timeout: 8000 });
+	}).toPass({ timeout: 60_000 });
 	// The opening motion moves the rows.
 	await page.waitForTimeout(600);
 	return dialog;

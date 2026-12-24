@@ -105,6 +105,12 @@ async function gone(page: Page, name: string) {
 	await expect(offerOf(page, name)).toHaveCount(0);
 }
 
+/** The tab is drawn: while it loads there are no contracts, taken or not. */
+async function onTab(page: Page, url: RegExp) {
+	await expect(page).toHaveURL(url, TAB_CHANGE);
+	await expect(boardTab(page, "Market")).toBeVisible(TAB_CHANGE);
+}
+
 /** `here` on the Market and `there` on Side Hustle, also by Back and Forward. */
 async function backAndForward(
 	page: Page,
@@ -114,16 +120,16 @@ async function backAndForward(
 ) {
 	await here();
 	await press(boardTab(page, "Side Hustle"));
-	await expect(page).toHaveURL(SIDE, TAB_CHANGE);
+	await onTab(page, SIDE);
 	await there();
 	await page.goBack();
-	await expect(page).toHaveURL(MARKET, TAB_CHANGE);
+	await onTab(page, MARKET);
 	await here();
 	await page.goForward();
-	await expect(page).toHaveURL(SIDE, TAB_CHANGE);
+	await onTab(page, SIDE);
 	await there();
 	await page.goBack();
-	await expect(page).toHaveURL(MARKET, TAB_CHANGE);
+	await onTab(page, MARKET);
 	await here();
 }
 
@@ -262,7 +268,7 @@ test.describe("the board", () => {
 			).toBeVisible();
 			await look(page, info, `5-claimed-${at}`);
 			await press(boardTab(page, "Elite"));
-			await expect(page).toHaveURL(ELITE, TAB_CHANGE);
+			await onTab(page, ELITE);
 			await look(page, info, `6-elite-${at}`);
 			await context.close();
 		});
@@ -417,10 +423,10 @@ test.describe("the moderator", () => {
 		await look(page, info, "7-side-hustle-390");
 		await take(page, press, name, "Take side contract");
 		await press(boardTab(page, "Market"));
-		await expect(page).toHaveURL(MARKET, TAB_CHANGE);
+		await onTab(page, MARKET);
 		await runs(page, name);
 		await page.goBack();
-		await expect(page).toHaveURL(SIDE, TAB_CHANGE);
+		await onTab(page, SIDE);
 		await runs(page, name);
 		await giveUp(page, press, name, () => Promise.resolve());
 		await gone(page, name);
