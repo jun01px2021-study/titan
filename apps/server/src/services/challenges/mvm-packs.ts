@@ -111,6 +111,7 @@ async function makeSet(
 						description: set.description,
 						enabled: at.live,
 						expiresAt: null,
+						image: set.image ?? "",
 						name: set.name,
 						parkedAt: at.live ? null : at.now,
 						publishedAt: at.now,
@@ -164,8 +165,19 @@ export interface EnsureMvmResult {
 interface SetRow {
 	_id: Id;
 	enabled: boolean;
+	image?: string | null;
 	parkedAt?: Date | null;
 	seasonKey?: string | null;
+}
+
+/** Gives a set that was made before its picture that picture. Staff's stays. */
+async function fillImage(row: SetRow, set: MvmSet) {
+	if (set.image && !row.image) {
+		await ChallengeSetModel.updateOne(
+			{ _id: row._id, image: { $in: [null, ""] } },
+			{ $set: { image: set.image } }
+		);
+	}
 }
 
 /** Hides or shows a set with its mission. A set staff switched off stays off. */
@@ -255,7 +267,7 @@ export async function ensureMvmPacks(
 	const keys = MVM_SETS.map((s) => s.key);
 	const rows = await ChallengeSetModel.find(
 		{ seasonKey: { $in: keys } },
-		{ enabled: 1, parkedAt: 1, seasonKey: 1 }
+		{ enabled: 1, image: 1, parkedAt: 1, seasonKey: 1 }
 	).lean<SetRow[]>();
 	const byKey = new Map(rows.map((r) => [r.seasonKey, r]));
 	const have = new Set(
@@ -278,6 +290,7 @@ export async function ensureMvmPacks(
 			);
 			out.addedSteps += added.length;
 		}
+		await fillImage(row, set);
 		await park(row, set.key, live, now, out);
 	}
 	out.renewedTexts = await renewTexts();

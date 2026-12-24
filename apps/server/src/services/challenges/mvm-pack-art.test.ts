@@ -1,5 +1,5 @@
 // #1557: an episode's pack and its Hard pack show two different pictures of
-// their own map. #1856: the Hellburg pack shows its map's cover.
+// their own map.
 import { describe, expect, test } from "bun:test";
 
 import { pickPackArt } from "./mvm-pack-art";
@@ -47,22 +47,6 @@ describe("pickPackArt", () => {
 			NO_COVERS
 		);
 		expect(art.get("ma-ep9-hard")).toBe("https://media.test/v4-b.webp");
-	});
-
-	test("the Hellburg pack shows its map's cover, else the newest picture", () => {
-		const shots = [
-			shot("new", "mvm_hellburg"),
-			shot("cover", "mvm_hellburg"),
-			shot("other", "mvm_ma_ep1_3_v4"),
-		];
-		const key = "hellburg-nor_default";
-		expect(pickPackArt(shots, new Set(["cover"])).get(key)).toBe(
-			"https://media.test/cover.webp"
-		);
-		expect(pickPackArt(shots, NO_COVERS).get(key)).toBe(
-			"https://media.test/new.webp"
-		);
-		expect(pickPackArt(shots.slice(2), NO_COVERS).has(key)).toBe(false);
 	});
 
 	test("one picture, or the same one twice, leaves the Hard pack without", () => {

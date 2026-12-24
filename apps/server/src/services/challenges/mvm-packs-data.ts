@@ -34,8 +34,9 @@ export const HELLBURG_BONUS = {
 } as const satisfies MvmSetBonus;
 
 const EPISODE_ART = "/servers/covers/machineattacks.webp";
-/** 30 Waves, and Hellburg while its map has no cover. */
+/** 30 Waves. */
 const MVM_ART = "/servers/covers/mvm.webp";
+const HELLBURG_ART = "/art/challenges/hellburg.webp";
 
 export interface MvmStep {
 	description: string;
@@ -54,12 +55,12 @@ export interface MvmSetBonus {
 
 export interface MvmSet {
 	banner: string;
-	/** The map whose cover is the category's banner before `banner`. */
-	bannerMap?: string;
 	/** Paid with the last step; null: no set bonus. */
 	bonus: MvmSetBonus | null;
 	category: string;
 	description: string;
+	/** The pack's own picture, set while staff chose none. */
+	image?: string;
 	/** `ChallengeSet.seasonKey`. */
 	key: string;
 	mission: MvmChallengeMission;
@@ -142,11 +143,11 @@ const wave30Set = (id: string, mission: MvmChallengeMission): MvmSet => ({
 });
 
 const hellburgSet = (id: string, mission: MvmChallengeMission): MvmSet => ({
-	banner: MVM_ART,
-	bannerMap: "mvm_hellburg",
+	banner: HELLBURG_ART,
 	bonus: HELLBURG_BONUS,
 	category: "Hellburg",
 	description: `Goals for Hellburg, an MvM mission of one long wave. Everything here is worth ${bonusText(HELLBURG_BONUS)} on top, and the title ${HELLBURG_BONUS.title.text}.`,
+	image: HELLBURG_ART,
 	key: `hellburg-${id}`,
 	mission,
 	name: mission.name,

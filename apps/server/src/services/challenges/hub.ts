@@ -229,7 +229,7 @@ interface HubContext {
 	/** LAW module codes by module id. */
 	modules: Map<string, string>;
 	now: Date;
-	/** Picture of a Machine Attacks or Hellburg pack, by season key (#1557). */
+	/** Picture of a Machine Attacks pack, by season key (#1557). */
 	packArt: Map<string, string>;
 	rewardMap: Map<string, RewardView[]>;
 	rowByChallenge: Map<string, RowDoc>;

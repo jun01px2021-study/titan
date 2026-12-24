@@ -1,9 +1,8 @@
 // The pictures of the Machine Attacks packs (#1557): each episode's pack shows
 // a real in-game picture of its own map, and its Hard pack a different one of
-// the same map. The Hellburg pack (#1856) shows its map's cover. Read from the
-// map database, so a new picture of a map shows here too. The menu pictures of
-// the map library are no source: a pack whose map has no picture left keeps its
-// group's.
+// the same map. Read from the map database, so a new picture of a map shows
+// here too. The menu pictures of the map library are no source: a pack whose map
+// has no picture left keeps its group's.
 
 import { MapEntryModel, MapShotModel } from "@hype/db";
 import {
@@ -16,7 +15,7 @@ import { mapKey } from "../maps/keys";
 import { cached } from "../stats/cache";
 
 /** Every map of these packs starts with one of them. */
-const PACK_MAPS = /^mvm_(?:ma_|hellburg)/i;
+const PACK_MAPS = /^mvm_ma_/i;
 const ART_TTL_MS = 60_000;
 
 export interface PackShot {
@@ -67,14 +66,6 @@ export function pickPackArt(
 		}
 		if (hard) {
 			out.set(`ma-${id}-hard`, hard);
-		}
-	}
-	for (const [id, mission] of Object.entries(
-		MVM_CHALLENGE_PACKS.hellburg.missions
-	)) {
-		const [cover] = twoPictures(ownShots(shots, mission), covers);
-		if (cover) {
-			out.set(`hellburg-${id}`, cover);
 		}
 	}
 	return out;

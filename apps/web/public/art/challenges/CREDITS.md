@@ -17,6 +17,7 @@
 | `aot/medic.webp` | TF2's menu character art (`hud/tf2/characters`) in front of titan.tf's own in-game picture of `koth_lakeside_final` | map blurred and darkened, 1280x720 webp |
 | `aot/sniper.webp` | TF2's menu character art (`hud/tf2/characters`) in front of titan.tf's own in-game picture of `cp_badlands` | map blurred and darkened, 1280x720 webp |
 | `aot/spy.webp` | TF2's menu character art (`hud/tf2/characters`) in front of titan.tf's own in-game picture of `koth_king` | map blurred and darkened, 1280x720 webp |
+| `hellburg.webp` | titan.tf's own 3D render of TF2 game models: robots, the bomb tank and the Headless Horseless Horsemann in a burning Coal Town | 1280x720 webp |
 | `weekly/week-11.webp` | TF2's menu character art (`hud/tf2/characters`: Heavy, Engineer, Pyro) in front of titan.tf's own server cover (`servers/covers/mvm.webp`) | cover blurred, darkened and tinted, 1280x720 webp |
 | `weekly/week-12.webp` | TF2's menu character art (`hud/tf2/characters`: Scout, Medic, Soldier) in front of titan.tf's own server cover (`servers/covers/classic.webp`) | cover blurred, darkened and tinted, 1280x720 webp |
 | `weekly/week-13.webp` | TF2's menu character art (`hud/tf2/characters`: Sniper, Spy, Pyro) in front of titan.tf's own server cover (`servers/covers/slender.webp`) | cover blurred, darkened and tinted, 1280x720 webp |
