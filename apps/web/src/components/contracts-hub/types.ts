@@ -1,6 +1,8 @@
 // Data shapes of the contracts hub. The wire types live in
 // `@hype/contracts/contracts-hub` (the API returns them); the page-only
 // shapes (actions) are here; filters: `@hype/contracts/contracts-hub-view`.
+import type { EntryFee } from "@hype/contracts/contract-entry-fee";
+
 export type {
 	ClassTier,
 	Compare,
@@ -30,9 +32,9 @@ export interface HubActions {
 	onReport: (id: string, body: { message: string; reason: string }) => void;
 	/**
 	 * Take a job, side or class contract off the board (`id`: the board
-	 * card's). Resolves to the refusal in plain words, or null once taken.
+	 * card's, `fee`: the entry fee the player confirmed). Resolves to the refusal in plain words, or null once taken.
 	 */
-	onTake: (id: string) => Promise<string | null>;
+	onTake: (id: string, fee?: EntryFee) => Promise<string | null>;
 	/** Ids with a request in flight. */
 	pending: string[];
 }

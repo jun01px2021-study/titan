@@ -15,11 +15,7 @@ import {
 	type mongoose,
 } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
-import {
-	contractHasFees,
-	contractOverdueFeeCents,
-	type RewardView,
-} from "@hype/game-contract";
+import type { RewardView } from "@hype/game-contract";
 
 import {
 	contractsConfig,
@@ -46,6 +42,7 @@ import {
 import { SIDE_CONTRACT_AUTHOR } from "../../game/challenges-contracts/side-contracts-data";
 import { type GuildPick, guildPicksOf } from "../../guilds/guild-picks";
 import { boardJobLocks } from "../../player-contracts/board";
+import { dropFeesOf, entryFeeParts, lateFeeOf } from "./hub-fees";
 import { hubRewardsOf, itemImages } from "./hub-parts";
 import { hubTaskOf, type TaskRules, taskRules } from "./hub-tasks";
 
@@ -184,31 +181,13 @@ function fromInfo(
 	};
 }
 
-/** What dropping it will cost: at the start, and once the time limit is over. */
-function dropFeesOf(info: ContractInfo): HubContract["dropFees"] {
-	if (!contractHasFees(info.category)) {
-		return;
-	}
-	const taken = new Date(0);
-	const { deadline } = runClock(taken, info);
-	return {
-		overdueCents: dropFeeCents(
-			taken,
-			info,
-			new Date(deadline.getTime() + 1000)
-		),
-		startCents: dropFeeCents(taken, info, taken),
-	};
-}
-
-const lateFeeOf = (info: ContractInfo) =>
-	contractHasFees(info.category) ? contractOverdueFeeCents(info.level) : 0;
-
 interface RunRow {
 	_id: Id;
 	acceptedAt?: Date | null;
 	completedAt?: Date | null;
 	contractId: Id;
+	/** The entry fee paid for it (#214). */
+	entryFee?: { refundedAt?: Date | null } | null;
 	lastProgressAt?: Date | null;
 	pinned?: boolean | null;
 	playedSeconds?: number | null;
@@ -254,6 +233,7 @@ function runCard(
 		completedAt: isoOrNull(run.completedAt),
 		deadline: isoOrNull(clock.deadline),
 		dropFeeCents: active ? dropFeeCents(run.acceptedAt, info, now) : null,
+		...entryFeeParts(run.entryFee),
 		graceEndsAt: active ? isoOrNull(clock.graceEndsAt) : null,
 		id: String(run._id),
 		lastProgressAt: isoOrNull(run.lastProgressAt),
@@ -291,6 +271,7 @@ const runsOf = (userId: Id, statuses: readonly RunStatus[], limit?: number) => {
 			acceptedAt: 1,
 			completedAt: 1,
 			contractId: 1,
+			entryFee: 1,
 			lastProgressAt: 1,
 			pinned: 1,
 			playedSeconds: 1,
@@ -479,6 +460,7 @@ export async function boardContracts(
 				deadline: null,
 				dropFeeCents: null,
 				dropFees: dropFeesOf(info),
+				...entryFeeParts(info.entryFee),
 				graceEndsAt: null,
 				id: String(info.id),
 				lastProgressAt: null,

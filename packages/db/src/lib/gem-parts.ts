@@ -32,6 +32,7 @@ const REFUNDS: ReadonlySet<string> = new Set([
 	"event.refund",
 	"exchange.cancel",
 	"exchange.refund",
+	"game:contracts.entryFeeReturn",
 	"hire.refund",
 	...SUPPLY_REFUNDS,
 ]);

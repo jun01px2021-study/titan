@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { placesFull, placesTaken } from "./contract-places";
 import { take } from "./sample-actions";
 import { sampleHub } from "./sample-hub";
-import { takesFromBoard, takeWords } from "./take-words";
+import { entryFeeLine, takesFromBoard, takeWords } from "./take-words";
 import type { HubContract } from "./types";
 
 const NOW = Date.UTC(2026, 10, 30);
@@ -51,6 +51,34 @@ describe("taking a contract", () => {
 		for (const text of Object.values(words)) {
 			expect(text).not.toContain("—");
 		}
+	});
+
+	test("an entry fee is named in full before it is paid (#214)", () => {
+		const job: HubContract = { ...sample("job-night"), status: "offered" };
+		expect(takeWords(job).confirm).toBe("Take contract");
+		expect(entryFeeLine(job)).toBeNull();
+		const paid: HubContract = {
+			...job,
+			entryFee: { amount: 1_250_000, currency: "credits" },
+		};
+		const words = takeWords(paid);
+		expect(words.button).toBe("Take contract");
+		expect(words.confirm).toBe("Pay $12,500.00 credits and take it");
+		expect(words.description).toStartWith(
+			"The entry fee of $12,500.00 credits is taken now. You do not get it back if you drop the contract."
+		);
+		expect(entryFeeLine(paid)).toBe("Entry fee: $12,500.00 credits");
+		expect(entryFeeLine({ ...paid, status: "active" })).toBe(
+			"Entry fee paid: $12,500.00 credits"
+		);
+		const side = takeWords({
+			...job,
+			entryFee: { amount: 50, currency: "gems" },
+			kind: "side",
+			lateFeeCents: 0,
+		});
+		expect(side.confirm).toBe("Pay 50 gems and take it");
+		expect(side.description).not.toContain("Dropping it is free.");
 	});
 
 	test("the preview takes offered cards while a place is free", () => {

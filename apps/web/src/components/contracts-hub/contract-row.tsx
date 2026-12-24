@@ -15,7 +15,7 @@ import { KindTab, kindVars, Stars } from "./kind-meta";
 import { PlusLink } from "./plus-link";
 import { RewardRow } from "./reward-row";
 import { TakeAction } from "./take-action";
-import { takesFromBoard } from "./take-words";
+import { entryFeeLine, takesFromBoard } from "./take-words";
 import { FillBar } from "./task-bar";
 import type { HubActions, HubContract } from "./types";
 
@@ -46,6 +46,16 @@ function RowProgress({ contract }: { contract: HubContract }) {
 			{...progressOf(contract)}
 		/>
 	);
+}
+
+/** The entry fee of a contract that has one (#214). */
+function EntryFeeNote({ contract }: { contract: HubContract }) {
+	const fee = entryFeeLine(contract);
+	return fee ? (
+		<span>
+			<CurrencyText>{fee}</CurrencyText>
+		</span>
+	) : null;
 }
 
 /**
@@ -140,6 +150,7 @@ export function ContractRow({
 					)}
 				>
 					<CurrencyText>{clockLine(contract, nowMs)}</CurrencyText>
+					<EntryFeeNote contract={contract} />
 				</p>
 				{running ? (
 					<div className="mt-2">

@@ -10,6 +10,10 @@ import { ContractModel, GameContractMetaModel, mongoose } from "@hype/db";
 import { DEFAULT_CONTRACT_TIME_LIMIT_SECONDS } from "@hype/game-contract";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import {
+	entryFeeOf,
+	entryFeeText,
+} from "../game/challenges-contracts/contract-entry-fee";
 import { categoryOf } from "../game/challenges-contracts/contract-info";
 
 async function contractLabel(contractId: string): Promise<string> {
@@ -31,6 +35,7 @@ export async function contractMeta(contractId: string): Promise<ContractMeta> {
 	return {
 		author: meta?.author ?? "",
 		category,
+		entryFee: entryFeeOf(meta?.entryFee) ?? null,
 		level: meta?.level ?? 1,
 		minLevel: meta?.minLevel ?? 0,
 		scoreGoal: meta?.scoreGoal ?? 0,
@@ -46,7 +51,7 @@ export async function contractMeta(contractId: string): Promise<ContractMeta> {
 }
 
 const describeMeta = (m: ContractMeta) =>
-	`${m.category}${m.tier ? ` ${m.tier}` : ""}, level ${m.level}, min level ${m.minLevel}, ${m.timeLimitSeconds} s, score goal ${m.scoreGoal}, giver "${m.author}"`;
+	`${m.category}${m.tier ? ` ${m.tier}` : ""}, level ${m.level}, min level ${m.minLevel}, ${m.timeLimitSeconds} s, score goal ${m.scoreGoal}, giver "${m.author}", entry fee ${m.entryFee ? entryFeeText(m.entryFee) : "none"}`;
 
 export async function updateContractMeta(
 	contractId: string,
@@ -61,9 +66,10 @@ export async function updateContractMeta(
 		{ $set: { ...next } },
 		{ upsert: true }
 	);
+	const after = await contractMeta(contractId);
 	await logStaffAction(
 		actor,
-		`changed contract ${label}: ${describeMeta(before)} to ${describeMeta(next)} (${reason})`
+		`changed contract ${label}: ${describeMeta(before)} to ${describeMeta(after)} (${reason})`
 	);
-	return await contractMeta(contractId);
+	return after;
 }

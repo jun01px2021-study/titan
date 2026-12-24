@@ -92,8 +92,8 @@ static void Offers_RetryDetail(int client, any data)
 	Offers_Detail(client);
 }
 
-/** Ask one contract's detail in the background unless it is fresh or already asked. */
-void Offers_FetchDetail(const char[] contractId)
+/** Ask one contract's detail in the background unless it is fresh or already asked. live: skip every cache. */
+void Offers_FetchDetail(const char[] contractId, bool live = false)
 {
 	if (!g_bApi || contractId[0] == '\0')
 	{
@@ -108,7 +108,7 @@ void Offers_FetchDetail(const char[] contractId)
 	if (s_Details.GetArray(contractId, entry, sizeof(entry)))
 	{
 		if ((entry.asked > 0.0 && now - entry.asked < CONTRACT_REQUEST_TIMEOUT)
-			|| (entry.at > 0.0 && now - entry.at < float(CONTRACT_OFFERS_FRESH)))
+			|| (!live && entry.at > 0.0 && now - entry.at < float(CONTRACT_OFFERS_FRESH)))
 		{
 			return;
 		}
@@ -129,7 +129,7 @@ void Offers_FetchDetail(const char[] contractId)
 	pack.WriteString(contractId);
 	char path[64];
 	Format(path, sizeof(path), "/contracts/offers/%s", contractId);
-	TitanAPI_Get(path, null, Offers_OnDetail, pack, CONTRACT_OFFERS_CACHE, 0, CONTRACT_OFFERS_FRESH);
+	TitanAPI_Get(path, null, Offers_OnDetail, pack, CONTRACT_OFFERS_CACHE, 0, live ? 0 : CONTRACT_OFFERS_FRESH);
 }
 
 public void Offers_OnDetail(int httpStatus, JSON body, const char[] error, any data)
@@ -337,6 +337,14 @@ static void Offers_DrawDetail(int client, JSONObject detail, bool quiet)
 	StrCat(title, sizeof(title), rankBlock);
 	Format(line, sizeof(line), "\nDifficulty %s\nExpires in %s", stars, expires);
 	StrCat(title, sizeof(title), line);
+	char currency[8], fee[40];
+	int amount = Format_ReadFee(detail, currency, sizeof(currency));
+	if (amount > 0)
+	{
+		Format_Fee(amount, currency, fee, sizeof(fee));
+		Format(line, sizeof(line), "\nEntry fee %s", fee);
+		StrCat(title, sizeof(title), line);
+	}
 	char full[192];
 	bool holds = Places_Holds(client, g_sDetailContract[client]);
 	bool busy = Places_Full(client, full, sizeof(full)) || holds;
@@ -361,7 +369,7 @@ static void Offers_DrawDetail(int client, JSONObject detail, bool quiet)
 	menu.AddItem("", objectives, ITEMDRAW_DISABLED);
 	menu.AddItem("", rewards, ITEMDRAW_DISABLED);
 	char info[72];
-	Format(info, sizeof(info), "%s|%s", g_sDetailContract[client], offerId);
+	Format(info, sizeof(info), "%s|%s|%d|%s", g_sDetailContract[client], offerId, amount, currency);
 	menu.AddItem(info, busy ? (holds ? "Take it (you have it)" : "Take it (no free place)") : "Take this contract", busy ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	menu.ExitBackButton = true;
 	Titan_FitMenu(menu, "contract offer");
@@ -403,19 +411,22 @@ void Offers_Confirm(int client, const char[] info)
 {
 	Menu menu = new Menu(Offers_ConfirmHandler);
 	EmitSoundToClient(client, SND_CYOA_OPEN);
+	char parts[4][32], fee[128];
+	ExplodeString(info, "|", parts, sizeof(parts), sizeof(parts[]));
+	bool enough = Format_FeeNotice(client, StringToInt(parts[2]), parts[3], fee, sizeof(fee));
 	if (g_bSideList[client])
 	{
 		// Side contracts have no late or cancel fee.
-		TitanMenu_SetTitle(menu, "Take this contract?");
+		TitanMenu_SetTitle(menu, "Take this contract?", fee);
 	}
 	else
 	{
-		char about[160], charge[24];
+		char about[288], charge[24];
 		Titan_FormatCredits(RoundFloat(CONTRACT_OVERDUE_CHARGE * 100.0), charge, sizeof(charge));
-		Format(about, sizeof(about), "Late turn-ins pay less.\nCancelling costs a fee.\n%s+ fee 2 days after due.", charge);
+		Format(about, sizeof(about), "%sLate turn-ins pay less.\nCancelling costs a fee.\n%s+ fee 2 days after due.", fee, charge);
 		TitanMenu_SetTitle(menu, "Take this contract?", about);
 	}
-	menu.AddItem(info, "Yes, take it");
+	menu.AddItem(info, "Yes, take it", enough ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	menu.AddItem("Cancel", "No, go back");
 	menu.ExitBackButton = false;
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -429,9 +440,9 @@ public int Offers_ConfirmHandler(Menu menu, MenuAction action, int client, int p
 		menu.GetItem(param, info, sizeof(info));
 		if (param == 0)
 		{
-			char parts[2][32];
+			char parts[4][32];
 			ExplodeString(info, "|", parts, sizeof(parts), sizeof(parts[]));
-			Actions_Accept(client, parts[0], parts[1]);
+			Actions_Accept(client, parts[0], parts[1], StringToInt(parts[2]), parts[3]);
 		}
 		else
 		{

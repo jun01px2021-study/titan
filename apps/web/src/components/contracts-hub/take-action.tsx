@@ -48,7 +48,7 @@ const LOOK = {
 
 /**
  * Take a job, side or class contract off the board. The confirm (a drawer on
- * a phone) says the time limit and what dropping costs first. A refusal is
+ * a phone) says the entry fee, the time limit and what dropping costs first. A refusal is
  * shown under the card's button in the server's words; the hub that comes
  * back with it may lock the card, whose reason is then on its clock strip.
  * `compact` is the small button of a row in the list view (#990).
@@ -94,7 +94,7 @@ export function TakeAction({
 	const word = compact ? "Take" : words.button;
 	const label = pending ? "Taking…" : word;
 	const take = async () => {
-		setError(await onTake(contract.id));
+		setError(await onTake(contract.id, contract.entryFee));
 	};
 	return (
 		<div className={look.box}>
@@ -113,7 +113,7 @@ export function TakeAction({
 			</Button>
 			{refusal}
 			<ConfirmDialog
-				confirmLabel={words.button}
+				confirmLabel={words.confirm}
 				description={words.description}
 				onConfirm={take}
 				onOpenChange={setOpen}

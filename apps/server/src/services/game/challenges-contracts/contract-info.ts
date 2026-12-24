@@ -3,6 +3,7 @@
 // category, rank, level gate), task templates / run tasks, rewards, the open
 // runs of a player and the run clock (deadline, grace end: the shared
 // `contractClock`, so the game, the sweep and the site agree).
+import type { EntryFee } from "@hype/contracts/contract-entry-fee";
 import {
 	type ClassTier,
 	rankTimeLimitSeconds,
@@ -29,6 +30,7 @@ import {
 
 import { playerRewardViews } from "../../player-contracts/rewards";
 import type { EventCtx } from "../core/registry";
+import { entryFeeOf } from "./contract-entry-fee";
 import { rankRules } from "./ranks";
 import { type ResolvedReward, resolveRewards } from "./rewards";
 
@@ -48,6 +50,8 @@ export interface ContractInfo {
 	campaignSetId?: Id;
 	category: ContractCategory;
 	description: string;
+	/** Taken once when a player takes it (#214); unset when it is free. */
+	entryFee?: EntryFee;
 	/** Only guilds can pick it (`Contract.origin` "guild"), else unset. */
 	guildOnly?: true;
 	id: Id;
@@ -70,6 +74,15 @@ export const categoryOf = (value: unknown): ContractCategory =>
 	typeof value === "string" && CATEGORIES.has(value)
 		? (value as ContractCategory)
 		: "job";
+
+/** A player job is paid by its author and never costs an entry fee. */
+function entryFeeField(
+	kind: unknown,
+	stored: unknown
+): { entryFee?: EntryFee } {
+	const entryFee = kind === "player" ? undefined : entryFeeOf(stored);
+	return entryFee ? { entryFee } : {};
+}
 
 /** Contract definitions + their game meta (defaults when no meta row). */
 export async function contractInfos(
@@ -99,6 +112,7 @@ export async function contractInfos(
 				author: 1,
 				category: 1,
 				contractId: 1,
+				entryFee: 1,
 				level: 1,
 				minLevel: 1,
 				scoreGoal: 1,
@@ -132,6 +146,7 @@ export async function contractInfos(
 					...(c.campaignSetId ? { campaignSetId: c.campaignSetId } : {}),
 					category,
 					description: contractWords(c.description ?? ""),
+					...entryFeeField(c.kind, meta?.entryFee),
 					...(c.origin === "guild" ? { guildOnly: true as const } : {}),
 					id: c._id,
 					level: meta?.level ?? 1,

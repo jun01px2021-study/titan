@@ -228,6 +228,59 @@ void Format_Clip(const char[] text, char[] out, int maxlen, int limit)
 	StrCat(out, maxlen, "...");
 }
 
+/** The entry fee of an offer (#214): cents or gems and its currency. 0: none. */
+int Format_ReadFee(JSONObject offer, char[] currency, int maxlen)
+{
+	currency[0] = '\0';
+	if (!offer.HasKey("entryFee") || offer.IsNull("entryFee"))
+	{
+		return 0;
+	}
+	JSONObject fee = view_as<JSONObject>(offer.Get("entryFee"));
+	int amount = fee.GetInt("amount");
+	fee.GetString("currency", currency, maxlen);
+	delete fee;
+	return amount;
+}
+
+/** "$5.00 credits", "50 gems": the exact price, as on the site. */
+void Format_Fee(int amount, const char[] currency, char[] out, int maxlen)
+{
+	char number[24];
+	if (StrEqual(currency, "gems"))
+	{
+		Titan_FormatNumber(amount, number, sizeof(number));
+		FormatEx(out, maxlen, "%s %s", number, amount == 1 ? "gem" : "gems");
+		return;
+	}
+	Titan_FormatCredits(amount, number, sizeof(number));
+	FormatEx(out, maxlen, "%s credits", number);
+}
+
+/**
+ * What the confirm says about the fee ("" when there is none). False only when
+ * the balance is known to be too low; an unknown one is left to the server.
+ */
+bool Format_FeeNotice(int client, int amount, const char[] currency, char[] out, int maxlen)
+{
+	out[0] = '\0';
+	if (amount <= 0)
+	{
+		return true;
+	}
+	char price[40], key[24];
+	int balance;
+	Format_Fee(amount, currency, price, sizeof(price));
+	FormatEx(key, sizeof(key), "wallet.%s", currency);
+	bool enough = !g_bApi || !TitanAPI_GetInt(client, key, balance) || balance < 0 || balance >= amount;
+	FormatEx(out, maxlen, "Entry fee: %s\nTaken now, once.\nNot returned if you cancel.\n", price);
+	if (!enough)
+	{
+		Format(out, maxlen, "%sNot enough %s.\n", out, currency);
+	}
+	return enough;
+}
+
 /** "★★ [S] Rocket Rumble x2": one list line of TITAN_MENU_WIDTH. */
 void Format_OfferLine(JSONObject row, char[] out, int maxlen)
 {

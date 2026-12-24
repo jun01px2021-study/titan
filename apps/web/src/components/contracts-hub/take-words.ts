@@ -1,7 +1,12 @@
 // The words of taking a contract off the board: the button, the sign-in link
 // for visitors and what the confirm says before anything happens.
+import type { EntryFee } from "@hype/contracts/contract-entry-fee";
 import { formatSpan } from "@hype/contracts/contract-time";
-import { formatCredits } from "@/lib/format";
+import {
+	formatCredits,
+	formatCreditsFull,
+	formatNumberFull,
+} from "@/lib/format";
 import type { HubContract } from "./types";
 
 const NOUN: Partial<Record<HubContract["kind"], string>> = {
@@ -14,8 +19,25 @@ const NOUN: Partial<Record<HubContract["kind"], string>> = {
 export const takesFromBoard = (c: HubContract): boolean =>
 	NOUN[c.kind] !== undefined;
 
+/** The exact price, never shortened: "$12,500.00 credits", "50 gems". */
+export const entryFeeText = ({ amount, currency }: EntryFee): string =>
+	currency === "credits"
+		? formatCreditsFull(amount, { unit: true })
+		: `${formatNumberFull(amount)} ${amount === 1 ? "gem" : "gems"}`;
+
+/** The entry fee on a card or row (#214), or null: it costs nothing to take. */
+export function entryFeeLine(c: HubContract): string | null {
+	if (!c.entryFee) {
+		return null;
+	}
+	const waiting = c.status === "offered" || c.status === "locked";
+	return `${waiting ? "Entry fee" : "Entry fee paid"}: ${entryFeeText(c.entryFee)}`;
+}
+
 export interface TakeWords {
 	button: string;
+	/** The confirm's own button: it names the entry fee, if there is one. */
+	confirm: string;
 	description: string;
 	signIn: string;
 	title: string;
@@ -27,21 +49,28 @@ export function takeWords(c: HubContract): TakeWords {
 		c.timeLimitSeconds === null
 			? null
 			: `The time limit of ${formatSpan(c.timeLimitSeconds * 1000)} starts now.`;
+	const price = c.entryFee ? entryFeeText(c.entryFee) : null;
+	const freeDrop = price
+		? "Dropping it costs nothing more."
+		: "Dropping it is free.";
 	let fees: string;
 	if (c.kind === "side") {
-		fees =
-			"Dropping it is free. It counts toward today's side contracts even if you drop it.";
+		fees = `${freeDrop} It counts toward today's side contracts even if you drop it.`;
 	} else if (c.lateFeeCents > 0) {
 		const drop = c.dropFees
 			? `Dropping it costs ${formatCredits(c.dropFees.startCents, { unit: true })} at the start, less as the timer runs down, and ${formatCredits(c.dropFees.overdueCents, { unit: true })} once the time is up.`
 			: "Dropping it costs credits, less as the timer runs down.";
 		fees = `${drop} Finishing after the time limit costs a late fee of ${formatCredits(c.lateFeeCents, { unit: true })}.`;
 	} else {
-		fees = "Dropping it is free.";
+		fees = freeDrop;
 	}
 	return {
 		button: `Take ${noun}`,
+		confirm: price ? `Pay ${price} and take it` : `Take ${noun}`,
 		description: [
+			price
+				? `The entry fee of ${price} is taken now. You do not get it back if you drop the contract.`
+				: null,
 			limit,
 			"Its tasks count while you play on a Titan server. It takes one of your contract places until it is done.",
 			fees,

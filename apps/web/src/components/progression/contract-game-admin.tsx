@@ -9,6 +9,11 @@ import {
 	COMMUNITY_MULTIPLIER_STEP,
 } from "@hype/contracts/community-rewards";
 import {
+	ENTRY_FEE_CURRENCIES,
+	ENTRY_FEE_MAX,
+	type EntryFee,
+} from "@hype/contracts/contract-entry-fee";
+import {
 	CLASS_TIERS,
 	CONTRACT_CATEGORIES,
 } from "@hype/contracts/contract-time";
@@ -42,6 +47,7 @@ const BASE = "/api/progression/admin/contracts";
 const SAMPLE_META: ContractMeta = {
 	author: "The Administrator",
 	category: "job",
+	entryFee: null,
 	level: 3,
 	minLevel: 0,
 	scoreGoal: 0,
@@ -195,6 +201,63 @@ export function ContractsConfigCard() {
 	);
 }
 
+const CURRENCY_LABEL: Record<EntryFee["currency"], string> = {
+	credits: "Credits",
+	gems: "Gems",
+};
+
+/**
+ * The entry fee (#214): a price and its currency, 0 for none. Credits are
+ * typed in whole credits and kept in cents. Players who took the contract
+ * already are not touched by a change.
+ */
+function EntryFeeFields({
+	fee,
+	onChange,
+}: {
+	fee: EntryFee | null;
+	onChange: (fee: EntryFee | null) => void;
+}) {
+	const [currency, setCurrency] = useState(fee?.currency ?? "credits");
+	const [amount, setAmount] = useState(
+		String(fee?.currency === "credits" ? fee.amount / 100 : (fee?.amount ?? 0))
+	);
+	const change = (nextAmount: string, nextCurrency: EntryFee["currency"]) => {
+		setAmount(nextAmount);
+		setCurrency(nextCurrency);
+		const units = Math.round(
+			Number(nextAmount) * (nextCurrency === "credits" ? 100 : 1)
+		);
+		onChange(units > 0 ? { amount: units, currency: nextCurrency } : null);
+	};
+	return (
+		<>
+			<Field id="meta-fee" label="Entry fee (0: none)">
+				<Input
+					id="meta-fee"
+					max={currency === "credits" ? ENTRY_FEE_MAX / 100 : ENTRY_FEE_MAX}
+					min={0}
+					onChange={(e) => change(e.target.value, currency)}
+					step={currency === "credits" ? 0.01 : 1}
+					type="number"
+					value={amount}
+				/>
+			</Field>
+			<Field id="meta-fee-currency" label="Entry fee currency">
+				<OptionSelect
+					id="meta-fee-currency"
+					onValueChange={(next) => change(amount, next as EntryFee["currency"])}
+					options={ENTRY_FEE_CURRENCIES.map((c) => ({
+						label: CURRENCY_LABEL[c],
+						value: c,
+					}))}
+					value={currency}
+				/>
+			</Field>
+		</>
+	);
+}
+
 function MetaForm({
 	contractId,
 	initial,
@@ -311,6 +374,10 @@ function MetaForm({
 					value={meta.scoreGoal}
 				/>
 			</Field>
+			<EntryFeeFields
+				fee={meta.entryFee ?? null}
+				onChange={(entryFee) => set({ entryFee })}
+			/>
 			<Field id="meta-reason" label="Reason">
 				<Input
 					id="meta-reason"

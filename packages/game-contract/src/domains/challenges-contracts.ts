@@ -209,6 +209,12 @@ export const challengesQuickWin = defineEvent({
 	type: "challenges.quick.win",
 });
 
+/** An entry fee (#214): `amount` is cents for credits, a count for gems. */
+export const ContractEntryFeeSchema = z.object({
+	amount: z.number().int().min(1).max(100_000_000),
+	currency: z.enum(["credits", "gems"]),
+});
+
 export const ContractAcceptResult = z.object({
 	/** The contract's accept voice line (#328); absent = the generic accept sound. */
 	acceptSound: z.string().optional(),
@@ -223,13 +229,15 @@ export const ContractAcceptResult = z.object({
 export const contractsAccept = defineEvent({
 	class: "progress",
 	description:
-		"Accept an offered contract (first come, first served). One transaction: the offer is consumed (another live offer of `contractId` is taken when that one is gone), the run and its tasks are created. A player runs as many as they have places, more with Titan+ (`ALREADY_ACTIVE` when all are taken; a finished one takes no place), and the same contract only once (`ALREADY_HELD`); class contracts need the player level (`LEVEL_REQUIRED`) and, when ranked (S Class to 100 Year Quest), their rank's level and finished contracts of the rank below (`RANK_LOCKED`, message says which); side contracts count against the daily cap (`SIDE_LIMIT`). Player contracts (paid jobs, level 0, author = the player who posted it) also reject `OWN_CONTRACT`, `NOT_ELIGIBLE` (level 5 and a 7 day old account), `ALREADY_TAKEN` (one run per player per job) and `AUTHOR_PAYOUT_LIMIT` (3 payouts per author per 7 days).",
+		"Accept an offered contract (first come, first served). One transaction: the offer is consumed (another live offer of `contractId` is taken when that one is gone), the run and its tasks are created. A player runs as many as they have places, more with Titan+ (`ALREADY_ACTIVE` when all are taken; a finished one takes no place), and the same contract only once (`ALREADY_HELD`); class contracts need the player level (`LEVEL_REQUIRED`) and, when ranked (S Class to 100 Year Quest), their rank's level and finished contracts of the rank below (`RANK_LOCKED`, message says which); side contracts count against the daily cap (`SIDE_LIMIT`). Player contracts (paid jobs, level 0, author = the player who posted it) also reject `OWN_CONTRACT`, `NOT_ELIGIBLE` (level 5 and a 7 day old account), `ALREADY_TAKEN` (one run per player per job) and `AUTHOR_PAYOUT_LIMIT` (3 payouts per author per 7 days). A contract with an entry fee takes it in the same transaction, once: `fee` is the price the player confirmed, so none sent is `FEE_UNCONFIRMED`, another one `FEE_CHANGED`, too low a balance `INSUFFICIENT_FUNDS`, and a server without the `value` capability `FEE_NOT_HERE`; nothing starts and nothing is charged then.",
 	domain: "challenges-contracts",
 	emitters: ["titan-contracts"],
 	immediate: true,
 	limits: { perPlayerPerMinute: 10 },
 	payload: z.object({
 		contractId: ObjectIdString.optional(),
+		/** The entry fee the player confirmed; absent on a contract without one. */
+		fee: ContractEntryFeeSchema.optional(),
 		offerId: ObjectIdString,
 	}),
 	result: ContractAcceptResult,
@@ -447,6 +455,7 @@ export const ContractOfferSummarySchema = z.object({
 	category: ContractCategorySchema,
 	contractId: z.string(),
 	description: z.string(),
+	entryFee: ContractEntryFeeSchema.optional(),
 	/** Unix seconds the soonest offer expires. */
 	expiresAt: UnixSeconds,
 	goal: z.number().int().min(0),

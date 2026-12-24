@@ -3,12 +3,14 @@
 // `contracts.abandon`, `quests.pin`, `quests.report`) through `runSiteAction`:
 // one transaction, the
 // server decides everything from its own data, nothing from the request but
-// the id. Taking a contract deletes one live offer (first come, first served)
+// the id and the entry fee the player confirmed (#214), which has to match
+// the contract's own. Taking a contract deletes one live offer (first come, first served)
 // and opens the run, behind the game's gates (contract places, level,
 // rank, the side contract cap). Claiming pays exactly once (the run moves
 // `complete` to `rewarded` with a conditional update); dropping charges the
 // fee once (`active` to `abandoned`); both only ever match a run of the
 // signed-in player.
+import type { EntryFee } from "@hype/contracts/contract-entry-fee";
 import {
 	QUEST_REPORT_LABELS,
 	QUEST_REPORT_MAX,
@@ -42,6 +44,10 @@ const oid = (id: string) => new mongoose.Types.ObjectId(id);
  */
 const TAKE_REFUSALS: Record<string, string> = {
 	CONTRACT_DISABLED: "This contract is no longer on the Contract market.",
+	FEE_CHANGED:
+		"The entry fee of this contract has changed. Nothing was charged. Look at the new price and take it again.",
+	FEE_UNCONFIRMED:
+		"This contract has an entry fee now. Nothing was charged. Reload the page to see the price.",
 	NO_TASKS: "This contract has no tasks yet, so it cannot be taken.",
 	OFFER_GONE:
 		"Every copy of this contract has been taken. The Contract market restocks at 00:00 UTC.",
@@ -53,11 +59,13 @@ const TAKE_REFUSALS: Record<string, string> = {
 
 /**
  * Take a contract off the board: the soonest live offer of `contractId`, or
- * another one when someone took it first. Answers the run that started.
+ * another one when someone took it first. `fee` is the entry fee the player
+ * confirmed, charged in the same transaction. Answers the run that started.
  */
 export async function takeContract(
 	userId: string,
 	contractId: string,
+	fee?: EntryFee,
 	now = new Date()
 ): Promise<{ deadline: Date; name: string; runId: string }> {
 	try {
@@ -80,6 +88,7 @@ export async function takeContract(
 			async (ctx) => {
 				const run = await applyAccept(ctx, {
 					contractId,
+					...(fee ? { fee } : {}),
 					// The event needs an id; a guild pick never reads it.
 					offerId: String(group?.offerId ?? contractId),
 				});
@@ -94,6 +103,15 @@ export async function takeContract(
 			runId: result.runId,
 		};
 	} catch (error) {
+		if (error instanceof InsufficientFunds) {
+			throw new DomainError(
+				409,
+				error.code,
+				`You do not have enough ${error.currency} for the entry fee of this contract.`,
+				{ currency: error.currency, required: error.required },
+				{ cause: error }
+			);
+		}
 		const words =
 			error instanceof SiteActionError ? TAKE_REFUSALS[error.code] : undefined;
 		if (error instanceof SiteActionError && words) {

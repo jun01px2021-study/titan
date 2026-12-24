@@ -1,6 +1,7 @@
 "use client";
 
 import type { ContractsJobRequest } from "@hype/contracts/bulk-jobs";
+import type { EntryFee } from "@hype/contracts/contract-entry-fee";
 import type {
 	ContractsHub,
 	HubClaimResult,
@@ -20,6 +21,7 @@ import { CONTRACTS_HUB_KEY, NEWS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
 import { rewardsLine } from "./hub-words";
+import { entryFeeText } from "./take-words";
 import type { HubActions } from "./types";
 
 export const HUB = "/api/progression/hub";
@@ -99,17 +101,22 @@ export function useHubActions(hub: ContractsHub): HubActions {
 	/**
 	 * Take a contract off the board. The answer is the hub with the run on the
 	 * clock. A refusal refetches the hub (the card may be gone or locked now)
-	 * and is said on the card; when the card left the board, in a toast.
+	 * and is said on the card; when the card left the board, in a toast. `fee`
+	 * is the entry fee the player confirmed: the server charges that or nothing.
 	 */
-	async function take(id: string): Promise<string | null> {
+	async function take(id: string, fee?: EntryFee): Promise<string | null> {
 		setPending((list) => [...list, id]);
 		try {
 			const result = await api.post<HubTakeResult>(
-				`${HUB}/contracts/${id}/take`
+				`${HUB}/contracts/${id}/take`,
+				fee ? { fee } : undefined
 			);
 			queryClient.setQueryData(QUERY_KEY, result.hub);
+			if (fee) {
+				invalidateMe();
+			}
 			toast.success(`${result.name} taken`, {
-				description: "It is on the clock. Its tasks count while you play.",
+				description: `${fee ? `You paid ${entryFeeText(fee)}. ` : ""}It is on the clock. Its tasks count while you play.`,
 			});
 			return null;
 		} catch (error) {

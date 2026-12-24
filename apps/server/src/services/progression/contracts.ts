@@ -26,6 +26,10 @@ import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import { activeHolidays } from "@hype/game-contract";
 
+import {
+	type PaidRun,
+	returnEntryFee,
+} from "../game/challenges-contracts/contract-entry-fee";
 import { BROADCAST_JOB, expireStaleBroadcasts } from "../servers/game";
 import { contractsOfTheDay } from "./contract-rotation";
 
@@ -200,9 +204,9 @@ export async function purgeOffers(now = new Date()): Promise<number> {
  * (atomically). Player contract runs are their payout history: never purged.
  * Nor are runs of an ended theme's or event's job (#1495) or of a campaign
  * pack out of play (#1627): players finish the one they hold and keep the
- * finished ones.
+ * finished ones. An open run gets its entry fee back (#214).
  */
-export async function purgeDisabledRuns(): Promise<{
+export async function purgeDisabledRuns(now = new Date()): Promise<{
 	purgedRuns: number;
 	purgedTasks: number;
 }> {
@@ -229,6 +233,25 @@ export async function purgeDisabledRuns(): Promise<{
 			.then((rows) => rows.map((r) => r._id));
 		if (runIds.length === 0) {
 			return { purgedRuns: 0, purgedTasks: 0 };
+		}
+		const paid = await ContractRunModel.find(
+			{
+				_id: { $in: runIds },
+				"entryFee.amount": { $gt: 0 },
+				"entryFee.refundedAt": null,
+				status: { $in: ["active", "complete"] },
+			},
+			{ entryFee: 1, userId: 1 },
+			{ session }
+		).lean<PaidRun[]>();
+		for (const run of paid) {
+			// biome-ignore lint/performance/noAwaitInLoops: one transaction, one write at a time
+			await returnEntryFee(
+				run,
+				"The contract is no longer available.",
+				now,
+				session
+			);
 		}
 		const tasks = await ContractTaskModel.deleteMany(
 			{ runId: { $in: runIds } },

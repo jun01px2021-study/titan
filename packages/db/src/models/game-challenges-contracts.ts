@@ -57,6 +57,22 @@ const gameContractMetaSchema = new Schema(
 			type: String,
 		},
 		contractId: { ref: "Contract", required: true, type: ObjectId },
+		/** Taken once, when a player takes the contract (#214). Null: free. */
+		entryFee: {
+			default: null,
+			type: new Schema(
+				{
+					/** Credits in cents, or a number of gems. */
+					amount: { min: 1, required: true, type: Number },
+					currency: {
+						enum: ["credits", "gems"],
+						required: true,
+						type: String,
+					},
+				},
+				{ _id: false }
+			),
+		},
 		/** Difficulty stars 1–5 (legacy `job.level`). */
 		level: { default: 1, max: 5, min: 0, type: Number },
 		/** Player level needed to accept (0: none). */

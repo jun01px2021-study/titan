@@ -27,6 +27,7 @@ import { shareThings } from "../../social/moment-events-site";
 import type { EventCtx } from "../core/registry";
 import { unix } from "./caps";
 import { contractPlaces } from "./config";
+import { chargeEntryFee, checkEntryFee } from "./contract-entry-fee";
 import { dropFeeCents } from "./contract-fees";
 import { checkAcceptGates } from "./contract-gates";
 import {
@@ -102,12 +103,15 @@ export async function applyAccept(
 	if (templates.length === 0) {
 		ctx.reject("NO_TASKS", "Failed to fetch tasks for this contract.");
 	}
+	const { entryFee } = info;
+	checkEntryFee(ctx, entryFee, payload.fee);
 	const [run] = await ContractRunModel.create(
 		[
 			{
 				acceptedAt: ctx.occurredAt,
 				category: info.category,
 				contractId,
+				...(entryFee ? { entryFee } : {}),
 				offerId: offer?._id,
 				playedSeconds: 0,
 				score: 0,
@@ -120,6 +124,9 @@ export async function applyAccept(
 	);
 	if (!run) {
 		throw new Error("contracts.accept: run insert failed");
+	}
+	if (entryFee) {
+		await chargeEntryFee(ctx, run._id, entryFee);
 	}
 	await ContractTaskModel.insertMany(
 		templates.map((t) => ({

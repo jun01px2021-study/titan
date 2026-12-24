@@ -5,7 +5,8 @@
 //   overdue fee (as much as the balance covers);
 // - an unfinished side run becomes `expired` at its deadline, at no cost;
 // - a FINISHED run (`complete`, not claimed) is never touched: it waits for
-//   its claim and never pays a late fee.
+//   its claim and never pays a late fee;
+// - an entry fee (#214) comes back when nothing of the run was ever counted.
 // Each run is claimed with a conditional update in its own transaction, so a
 // concurrent or repeated sweep never charges twice.
 import { CONTRACT_GRACE_SECONDS } from "@hype/contracts/contract-time";
@@ -18,6 +19,7 @@ import {
 } from "@hype/game-contract";
 
 import { releasePlayerSlots } from "../../player-contracts/slots";
+import { isUntouched, returnEntryFee } from "./contract-entry-fee";
 import {
 	type ContractInfo,
 	categoryOf,
@@ -40,6 +42,7 @@ interface Candidate {
 	acceptedAt?: Date | null;
 	category?: string | null;
 	contractId: Id;
+	entryFee?: unknown;
 	userId?: Id | null;
 }
 
@@ -51,6 +54,27 @@ async function infosOf(candidates: Candidate[]) {
 	]);
 }
 
+/**
+ * Close one active run; null when another sweep, a drop or a claim was first.
+ * The caller learns from it whether the entry fee goes back.
+ */
+async function closeRun(
+	runId: Id,
+	status: "expired" | "overdue",
+	session: mongoose.ClientSession
+) {
+	return await ContractRunModel.findOneAndUpdate(
+		{ _id: runId, status: "active" },
+		{ $set: { status } },
+		{
+			projection: { entryFee: 1, lastProgressAt: 1, score: 1, userId: 1 },
+			session,
+		}
+	).lean();
+}
+
+const NEVER_STARTED = "The time ran out before you made any progress.";
+
 /** Charge one overdue run (its own transaction); null when another sweep took it. */
 async function chargeOverdue(
 	run: Candidate & { userId: Id },
@@ -58,12 +82,8 @@ async function chargeOverdue(
 	now: Date
 ): Promise<number | null> {
 	return await withTransaction(async (session) => {
-		const claimed = await ContractRunModel.updateOne(
-			{ _id: run._id, status: "active" },
-			{ $set: { status: "overdue" } },
-			{ session }
-		);
-		if (claimed.modifiedCount !== 1) {
+		const claimed = await closeRun(run._id, "overdue", session);
+		if (!claimed) {
 			return null;
 		}
 		// A player contract frees its slot for the next completer.
@@ -103,6 +123,10 @@ async function chargeOverdue(
 			],
 			{ session }
 		);
+		// After the late fee, so the returned money cannot raise that fee.
+		if (isUntouched(claimed)) {
+			await returnEntryFee(claimed, NEVER_STARTED, now, session);
+		}
 		return fee;
 	});
 }
@@ -151,11 +175,22 @@ async function sweepLate(now: Date, limit: number, result: OverdueResult) {
 	}
 }
 
+/** Expire one side run that cost an entry fee; false when it was closed already. */
+async function expirePaidSide(runId: Id, now: Date): Promise<boolean> {
+	return await withTransaction(async (session) => {
+		const run = await closeRun(runId, "expired", session);
+		if (run && isUntouched(run)) {
+			await returnEntryFee(run, NEVER_STARTED, now, session);
+		}
+		return run !== null;
+	});
+}
+
 /** Unfinished side runs past their deadline: expired, nothing charged. */
 async function sweepSide(now: Date, limit: number, result: OverdueResult) {
 	const candidates = await ContractRunModel.find(
 		{ acceptedAt: { $lt: now }, category: "side", status: "active" },
-		{ acceptedAt: 1, contractId: 1 }
+		{ acceptedAt: 1, contractId: 1, entryFee: 1 }
 	)
 		.sort({ acceptedAt: 1, _id: 1 })
 		.limit(limit)
@@ -174,14 +209,20 @@ async function sweepSide(now: Date, limit: number, result: OverdueResult) {
 				}).deadline.getTime()
 		);
 	});
-	if (due.length === 0) {
-		return;
+	const free = due.filter((run) => !run.entryFee);
+	if (free.length > 0) {
+		const res = await ContractRunModel.updateMany(
+			{ _id: { $in: free.map((r) => r._id) }, status: "active" },
+			{ $set: { status: "expired" } }
+		);
+		result.expired += res.modifiedCount;
 	}
-	const res = await ContractRunModel.updateMany(
-		{ _id: { $in: due.map((r) => r._id) }, status: "active" },
-		{ $set: { status: "expired" } }
-	);
-	result.expired += res.modifiedCount;
+	for (const run of due.filter((r) => r.entryFee)) {
+		// biome-ignore lint/performance/noAwaitInLoops: one transaction per run
+		if (await expirePaidSide(run._id, now)) {
+			result.expired += 1;
+		}
+	}
 }
 
 export async function sweepOverdueContracts(

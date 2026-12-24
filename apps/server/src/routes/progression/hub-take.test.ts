@@ -24,6 +24,7 @@ import {
 	LawModuleModel,
 	LedgerEntryModel,
 	mongoose,
+	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
 import { player, seedContract } from "../../testing/contracts-hub-fixtures";
@@ -60,8 +61,11 @@ afterAll(async () => {
 	await mongoose.disconnect();
 });
 
-const take = (contractId: unknown, user: mongoose.Types.ObjectId | null) =>
-	send("POST", `/hub/contracts/${String(contractId)}/take`, user);
+const take = (
+	contractId: unknown,
+	user: mongoose.Types.ObjectId | null,
+	body: Record<string, unknown> = {}
+) => send("POST", `/hub/contracts/${String(contractId)}/take`, user, body);
 
 const errorOf = async (res: Response) =>
 	((await res.json()) as { error: { code: string; message: string } }).error;
@@ -338,6 +342,63 @@ describe("POST /hub/contracts/:id/take", () => {
 				"You have used all of today's side contracts. The count starts again at 00:00 UTC.",
 		});
 		expect(await ContractOfferModel.countDocuments()).toBe(1);
+	});
+});
+
+describe("taking a contract with an entry fee (#214)", () => {
+	const fee = { amount: 500, currency: "credits" };
+	const credits = async (userId: mongoose.Types.ObjectId) =>
+		(await ProfileModel.findOne({ userId }).lean())?.credits;
+
+	test("the price is on the card and charged once, also on a double press", async () => {
+		const me = await player(2000);
+		const job = await seedContract("Bank Job", { entryFee: fee }, 3);
+		const hub = await hubOf(await send("GET", "/hub", me.userId));
+		expect(card(hub.contracts, String(job.contractId))?.entryFee).toEqual({
+			amount: 500,
+			currency: "credits",
+		});
+		const [a, b] = await Promise.all([
+			take(job.contractId, me.userId, { fee }),
+			take(job.contractId, me.userId, { fee }),
+		]);
+		expect([a.status, b.status].sort()).toEqual([200, 409]);
+		expect(await codeOf(a.status === 409 ? a : b)).toBe("ALREADY_HELD");
+		const ok = a.status === 200 ? a : b;
+		const body = HubTakeResultSchema.parse(await ok.json());
+		expect(card(body.hub.contracts, body.runId)?.entryFee).toEqual({
+			amount: 500,
+			currency: "credits",
+		});
+		expect(await credits(me.userId)).toBe(1500);
+		expect(
+			await LedgerEntryModel.countDocuments({
+				reason: "site:contracts.entryFee",
+			})
+		).toBe(1);
+	});
+
+	test("an unconfirmed or old price, and too few credits, start nothing", async () => {
+		const me = await player(499);
+		const job = await seedContract("Bank Job", { entryFee: fee });
+		const code = async (body: Record<string, unknown>) => {
+			const res = await take(job.contractId, me.userId, body);
+			expect(res.status).toBe(409);
+			return (await errorOf(res)).code;
+		};
+		expect(await code({})).toBe("FEE_UNCONFIRMED");
+		expect(await code({ fee: { ...fee, amount: 100 } })).toBe("FEE_CHANGED");
+		const poor = await take(job.contractId, me.userId, { fee });
+		expect(poor.status).toBe(409);
+		expect(await errorOf(poor)).toMatchObject({
+			code: "INSUFFICIENT_FUNDS",
+			message:
+				"You do not have enough credits for the entry fee of this contract.",
+		});
+		expect(await credits(me.userId)).toBe(499);
+		expect(await ContractRunModel.countDocuments()).toBe(0);
+		expect(await ContractOfferModel.countDocuments()).toBe(1);
+		expect(await LedgerEntryModel.countDocuments()).toBe(0);
 	});
 });
 

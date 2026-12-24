@@ -4,6 +4,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { PinIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { ChallengeContractButton } from "@/components/servers/challenge-now/challenge-button";
 import { NewMark } from "@/components/site/new-mark";
@@ -17,7 +18,7 @@ import { PlusLink } from "./plus-link";
 import { RewardRow } from "./reward-row";
 import { RuleDetails } from "./rule-details";
 import { TakeAction } from "./take-action";
-import { takesFromBoard } from "./take-words";
+import { entryFeeLine, takesFromBoard } from "./take-words";
 import { Count, FillBar, TaskBar } from "./task-bar";
 import { TimeStrip } from "./time-strip";
 import type { ContractsHub, HubActions, HubContract } from "./types";
@@ -226,6 +227,7 @@ export function ContractCard({
 	const title = contractTitle(contract);
 	const pending = actions.pending.includes(contract.id);
 	const art = contract.pack ?? contract.campaign;
+	const fee = entryFeeLine(contract);
 	let body: ReactNode;
 	if (contract.mode === "score") {
 		body = <ScoreBody contract={contract} />;
@@ -291,7 +293,14 @@ export function ContractCard({
 					) : null}
 				</div>
 				{body}
-				<RewardRow className="mt-auto pt-1" rewards={contract.rewards} />
+				<div className="mt-auto space-y-2 pt-1 empty:hidden">
+					<RewardRow rewards={contract.rewards} />
+					{fee ? (
+						<p className="text-sm tabular-nums">
+							<CurrencyText>{fee}</CurrencyText>
+						</p>
+					) : null}
+				</div>
 				<MainAction
 					actions={actions}
 					contract={contract}

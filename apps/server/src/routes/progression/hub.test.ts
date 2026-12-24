@@ -359,6 +359,7 @@ describe("admin", () => {
 		const meta = {
 			author: "Titan Guild",
 			category: "class",
+			entryFee: { amount: 500, currency: "credits" },
 			level: 5,
 			minLevel: 25,
 			scoreGoal: 0,

@@ -182,6 +182,22 @@ const contractRunSchema = new Schema(
 		category: { enum: ["job", "side", "class", "team"], type: String },
 		completedAt: { type: Date },
 		contractId: { ref: "Contract", required: true, type: ObjectId }, // job_id
+		/** The entry fee paid for this run (#214); unset when it was free. */
+		entryFee: {
+			type: new Schema(
+				{
+					amount: { min: 1, required: true, type: Number },
+					currency: {
+						enum: ["credits", "gems"],
+						required: true,
+						type: String,
+					},
+					/** Set by the write that gives it back, so that happens once. */
+					refundedAt: { type: Date },
+				},
+				{ _id: false }
+			),
+		},
 		/** Last time progress from the game reached this run (the hub's pace). */
 		lastProgressAt: { type: Date },
 		/** Game API: the offer the run was accepted from. */

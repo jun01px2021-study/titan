@@ -42,7 +42,8 @@ bool Actions_OtherWaits(int client, const char[] runId = "")
 
 /* ---------------------------------- accept --------------------------------- */
 
-void Actions_Accept(int client, const char[] contractId, const char[] offerId)
+/** feeAmount, feeCurrency: the entry fee the player just confirmed (#214), 0 for none. */
+void Actions_Accept(int client, const char[] contractId, const char[] offerId, int feeAmount, const char[] feeCurrency)
 {
 	if (Actions_OtherWaits(client))
 	{
@@ -69,6 +70,15 @@ void Actions_Accept(int client, const char[] contractId, const char[] offerId)
 	JSONObject payload = new JSONObject();
 	payload.SetString("offerId", offerId);
 	payload.SetString("contractId", contractId);
+	if (feeAmount > 0)
+	{
+		// The server charges exactly this, in the accept itself, or nothing.
+		JSONObject fee = new JSONObject();
+		fee.SetInt("amount", feeAmount);
+		fee.SetString("currency", feeCurrency);
+		payload.Set("fee", fee);
+		delete fee;
+	}
 	if (TitanAPI_Emit(client, TITAN_EV_CONTRACTS_ACCEPT, payload, TITAN_EV_CONTRACTS_ACCEPT_FLAGS))
 	{
 		Contracts_ActionStart(client);
@@ -102,6 +112,20 @@ static void Actions_AcceptRefused(int client, const char[] code)
 	else if (StrEqual(code, "SIDE_LIMIT"))
 	{
 		Titan_PrintToChat(client, "You have used all of today's side contracts. The count starts again at %s.", reset);
+	}
+	else if (StrEqual(code, "INSUFFICIENT_FUNDS"))
+	{
+		Titan_PrintToChat(client, "You do not have enough for the entry fee of this contract. Nothing was charged.");
+	}
+	else if (StrEqual(code, "FEE_CHANGED") || StrEqual(code, "FEE_UNCONFIRMED"))
+	{
+		// The price in memory is old: ask for the new one, past every cache.
+		Titan_PrintToChat(client, "The entry fee of this contract has changed. Nothing was charged. Open it again to see the new price.");
+		Offers_FetchDetail(g_sDetailContract[client], true);
+	}
+	else if (StrEqual(code, "FEE_NOT_HERE"))
+	{
+		Titan_PrintToChat(client, "This contract has an entry fee. Take it on titan.tf or on an official Titan server.");
 	}
 	else if (StrEqual(code, "OWN_CONTRACT"))
 	{

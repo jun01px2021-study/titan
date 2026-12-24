@@ -19,6 +19,7 @@
 // The challenge pack actions are not behind the `challenges` flag: the packs
 // live on this page now, the flag only gates the old /challenges page.
 import { bulkJobStartSchema } from "@hype/contracts/bulk-jobs-schemas";
+import { HubTakeBodySchema } from "@hype/contracts/contract-entry-fee";
 import {
 	ContractsHubSchema,
 	HubClaimResultSchema,
@@ -105,7 +106,7 @@ export const hubRoutes = new Hono<AppEnv>()
 		"/contracts/:id/take",
 		describe({
 			description:
-				"Take a market contract, side contract or class contract off the market (`:id` is the contract id of an offered card), with the gates of the in-game accept: one open contract at a time, level, rank and the side contract cap. First come, first served: each copy on the market goes to one player.",
+				"Take a market contract, side contract or class contract off the market (`:id` is the contract id of an offered card), with the gates of the in-game accept: one open contract at a time, level, rank and the side contract cap. First come, first served: each copy on the market goes to one player. A contract with an entry fee (`entryFee` on its card) needs that same fee as `fee` in the body: it is charged once, with the take, and nothing is charged or taken when it differs from the price now.",
 			errors: errors(
 				[409, "ALREADY_ACTIVE", "All of your contract places are taken"],
 				[409, "ALREADY_HELD", "You already have this contract"],
@@ -115,6 +116,9 @@ export const hubRoutes = new Hono<AppEnv>()
 				[409, "RANK_LOCKED", "The class rank is not unlocked yet"],
 				[409, "SIDE_LIMIT", "The side contracts of today are used up"],
 				[409, "NO_TASKS", "The contract has no tasks"],
+				[409, "FEE_UNCONFIRMED", "It has an entry fee and none was sent"],
+				[409, "FEE_CHANGED", "The entry fee sent is not the fee now"],
+				[409, "INSUFFICIENT_FUNDS", "Too few credits or gems for the fee"],
 				[404, "PROFILE_NOT_FOUND", "No game profile"]
 			),
 			response: HubTakeResultSchema,
@@ -125,9 +129,14 @@ export const hubRoutes = new Hono<AppEnv>()
 		rateLimit({ key: "progression.hub.take", max: 10, windowMs: 60_000 }),
 		idempotent(),
 		validate("param", idParam),
+		validate("json", HubTakeBodySchema),
 		async (c) => {
 			const user = currentUser(c);
-			const result = await takeContract(user.id, c.req.valid("param").id);
+			const result = await takeContract(
+				user.id,
+				c.req.valid("param").id,
+				c.req.valid("json").fee
+			);
 			return c.json({
 				deadline: result.deadline.toISOString(),
 				hub: await buildHub(user.id),

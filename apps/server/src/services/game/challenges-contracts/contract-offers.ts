@@ -104,6 +104,7 @@ function summary(g: OfferGroup, info: ContractInfo, taskGoal: number) {
 		category: info.category,
 		contractId: String(info.id),
 		description: info.description,
+		...(info.entryFee ? { entryFee: info.entryFee } : {}),
 		expiresAt: unix(g.expiresAt),
 		goal: kind === "score" ? info.scoreGoal : taskGoal,
 		kind,

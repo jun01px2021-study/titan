@@ -5,6 +5,7 @@ import {
 	COMMUNITY_MULTIPLIER_LIMIT,
 	COMMUNITY_MULTIPLIER_STEP,
 } from "./community-rewards";
+import { EntryFeeSchema } from "./contract-entry-fee";
 import { ClassTierSchema, ContractCategorySchema } from "./contracts-hub";
 
 /**
@@ -16,6 +17,8 @@ export const contractMetaSchema = z
 		/** NPC giver shown in the ConTracker. */
 		author: z.string().trim().max(64),
 		category: ContractCategorySchema,
+		/** Taken once when a player takes it. Null: free. Left out: unchanged. */
+		entryFee: EntryFeeSchema.nullable().optional(),
 		/** Difficulty stars, 0 to 5. */
 		level: z.number().int().min(0).max(5),
 		/** Player level needed to accept, 0 for none. */
