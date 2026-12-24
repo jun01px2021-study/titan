@@ -413,6 +413,7 @@ describe("flair catalogue", () => {
 			"./site-look-kinds.ts",
 			"./theme-lettering.ts",
 			"./theme-look.ts",
+			"./theme-parts.ts",
 			"./theme-scenery.ts",
 			"flair-catalog.ts",
 		]);
