@@ -23627,6 +23627,21 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/servers/hop/{id}/players": {
+			"get": {
+				"operationId": "get_api_game_v1_servers_hop_id_players",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"bots":{"type":"integer","minimum":0,"maximum":9007199254740991},"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"people":{"type":"array","items":{"type":"object","properties":{"away":{"type":"boolean"},"level":{"type":"integer","minimum":0,"maximum":9007199254740991},"name":{"type":"string"}},"required":["away","level","name"],"additionalProperties":false}},"players":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["bots","id","people","players"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SERVER_NOT_FOUND`","x-error-codes":["SERVER_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "Who plays on a listed server, highest level first",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/stats/online": {"get":{"operationId":"get_api_game_v1_stats_online","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["game"],"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
 		"/api/game/v1/storms": {
 			"get": {

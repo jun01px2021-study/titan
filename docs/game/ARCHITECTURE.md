@@ -1805,7 +1805,7 @@ is in brackets where it is not obvious.
     heartbeat/rcon/seed/news/version through §8, plugins `POST /plugins/report` + `GET /plugins/wanted`, its other files `POST /plugins/files` (#1076), plugins uploaded in the portal `GET /plugins/uploads`, `GET /plugins/uploads/files/:sha` and `POST /plugins/uploads/state` (the host's script, #1749), server templates `GET /configs/current?map=` (docs/game/MAP-POOL-AND-PLUGINS.md), the theme of its map `POST /themes/report` (#330), the theme presets of staff `GET /themes/presets`, `POST /themes/presets/save`, `POST /themes/presets/delete` and `POST /themes/every` (#1857)
   - server hop (`titan-hop`): `GET /servers/hop` (every enabled server from the live server
     views with a per-request "you are here" flag, regions and modes online and the advert
-    pick, ETag/304) and `GET /players/:steamId64/favorite-servers` (website favourites of a
+    pick, ETag/304), `GET /servers/hop/:id/players` (names, levels and Away marks as the website lists them, cached 5 s, #1978) and `GET /players/:steamId64/favorite-servers` (website favourites of a
     present player, private read), `POST /players/:steamId64/auto-seed` and
     `POST /players/:steamId64/auto-seed/stop` (#1691, `services/servers/auto-seed`). The hop list also carries `partners` (`server-admin/hop-partners.ts`;
     today Renown for MvM, its open server read from Renown's public activity feed, 2 s timeout, cached

@@ -6,7 +6,8 @@
 //   GET /server/commands   ?category&page              categories, or one category's commands
 //   GET /server/content    ?page                       download/precache list (paged)
 //   POST /server/staff-alert   the host's own scripts tell staff on Discord (official servers)
-//   GET /servers/hop, GET /players/:steamId64/favorite-servers   server hop (./server-hop.ts)
+//   GET /servers/hop, GET /servers/hop/:id/players,
+//   GET /players/:steamId64/favorite-servers   server hop (./server-hop.ts)
 //
 // heartbeat, rcon, seed, news and version are the foundation's v1 aliases of
 // /api/servers/game/* (../aliases.ts); the plugin's write path for heartbeat,

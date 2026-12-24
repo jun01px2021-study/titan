@@ -8,7 +8,7 @@
 // By mode, Favourites (the player's website favourites) and partner rows
 // (Renown for Mann vs. Machine, served by the website). `!hop <text>` finds
 // servers by name, map, mode or region (#1915). Picking a server
-// shows a confirm panel, then the client is redirected (see join.sp for why
+// shows a confirm panel with who plays there (#1978), then the client is redirected (see join.sp for why
 // `redirect` plus a printed `connect` line and not the askconnect box).
 // Every few minutes (`titan_hop_advert_minutes`) a chat line names the
 // busiest other server with free slots, and a hop tells everyone where the
@@ -21,7 +21,7 @@
 //
 // Modules (titan-hop/*.sp): globals, nearest (region order per player), cache (shared hop list), favorites,
 // partners (partner rows and their panel), menu (menus and the server search), confirm (join panel),
-// join (redirect), advert, auto_seed_pure and auto_seed (Auto seed), afk_pure and
+// roster_pure and roster (the player names on that panel), join (redirect), advert, auto_seed_pure and auto_seed (Auto seed), afk_pure and
 // afk_offer (the offer to AFK players).
 #pragma semicolon 1
 #pragma newdecls required
@@ -53,6 +53,8 @@
 #include "titan-hop/join.sp"
 #include "titan-hop/partners.sp"
 #include "titan-hop/menu.sp"
+#include "titan-hop/roster_pure.sp"
+#include "titan-hop/roster.sp"
 #include "titan-hop/confirm.sp"
 #include "titan-hop/advert.sp"
 #include "titan-hop/auto_seed_pure.sp"
@@ -101,6 +103,7 @@ public void OnMapStart()
 {
 	Advert_OnMapStart();
 	AfkOffer_OnMapStart();
+	Roster_OnMapStart();
 }
 
 public void OnClientDisconnect(int client)

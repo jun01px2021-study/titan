@@ -127,12 +127,12 @@ static void Cache_ReadString(JSONObject row, const char[] key, char[] out, int m
 	Cache_Clean(out, maxlen);
 }
 
-static int Cache_ReadInt(JSONObject row, const char[] key)
+int Cache_ReadInt(JSONObject row, const char[] key)
 {
 	return row.HasKey(key) && !row.IsNull(key) ? row.GetInt(key) : 0;
 }
 
-static bool Cache_ReadBool(JSONObject row, const char[] key)
+bool Cache_ReadBool(JSONObject row, const char[] key)
 {
 	return row.HasKey(key) && !row.IsNull(key) && row.GetBool(key);
 }

@@ -167,7 +167,7 @@ export const serverLabel = (s: Pick<ServerNode, "_id" | "legacyId">) =>
 		: String(s.legacyId);
 
 /** Listed players with a known profile (legacy joined user ON steamid). */
-async function loadPlayers(pings: PingDoc[], now = Date.now()) {
+export async function loadPlayers(pings: PingDoc[], now = Date.now()) {
 	const rows = pings.flatMap((ping) =>
 		ping.playerList
 			.filter((p) => p.steamId !== "")

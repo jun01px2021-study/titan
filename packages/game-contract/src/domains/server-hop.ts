@@ -6,6 +6,7 @@
 //   per-request "you are here" flag for the calling server, the regions and
 //   modes that have servers online and the server the advert should name
 //   (ETag/304);
+// - `GET /servers/hop/:id/players` names the people on one of those servers (#1978);
 // - `GET /players/:steamId64/favorite-servers` returns the website favourites of a
 //   player present on the calling server (private read).
 // - `POST /players/:steamId64/auto-seed` asks where an AFK player who turned Auto
@@ -126,6 +127,35 @@ export const ServerHopResponse = z
 	})
 	.strict();
 export type ServerHopResponse = z.infer<typeof ServerHopResponse>;
+
+/** A person on a server of the hop list, as the website's server list shows them. */
+export const HopPlayer = z
+	.object({
+		/** AFK in the game right now. */
+		away: z.boolean(),
+		level: z.number().int().min(0),
+		name: z.string(),
+	})
+	.strict();
+export type HopPlayer = z.infer<typeof HopPlayer>;
+
+/**
+ * Body of `GET /servers/hop/:id/players`: who plays there, for the "Join this
+ * server?" screen (#1978). `people` can be shorter than `players`: like the
+ * website it only names players with a Titan account.
+ */
+export const HopPlayersResponse = z
+	.object({
+		bots: z.number().int().min(0),
+		/** The GameServer id asked for. */
+		id: ObjectIdString,
+		/** Highest level first, then by name; no bots. */
+		people: z.array(HopPlayer),
+		/** Human players. */
+		players: z.number().int().min(0),
+	})
+	.strict();
+export type HopPlayersResponse = z.infer<typeof HopPlayersResponse>;
 
 /** Body of `GET /players/:steamId64/favorite-servers` with enabled favourite servers, newest first. */
 export const FavoriteServersResponse = z

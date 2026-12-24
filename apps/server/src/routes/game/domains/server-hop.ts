@@ -2,6 +2,7 @@
 // §15.2), mounted by ./server-admin.ts behind the Bearer server-token middleware.
 //
 //   GET /servers/hop                               hop list for the calling server (ETag/304)
+//   GET /servers/hop/:id/players                   who plays on one of those servers (#1978)
 //   GET /players/:steamId64/favorite-servers       website favourites of a present player
 //   POST /players/:steamId64/auto-seed             where an AFK player should go (#1691)
 //   POST /players/:steamId64/auto-seed/stop        the player is back or said no
@@ -16,6 +17,8 @@ import {
 	AutoSeedStopBody,
 	AutoSeedStopResponse,
 	FavoriteServersResponse,
+	HopPlayersResponse,
+	ObjectIdString,
 	ServerHopResponse,
 	SteamId64,
 } from "@hype/game-contract";
@@ -32,6 +35,7 @@ import {
 	favoriteServerIds,
 	serverHopList,
 } from "../../../services/game/server-admin/hop";
+import { hopPlayers } from "../../../services/game/server-admin/hop-players";
 import {
 	type NextAutoSeed,
 	nextAutoSeed,
@@ -107,6 +111,27 @@ export const serverHopGameRoutes = new Hono<GameEnv>()
 				c,
 				ServerHopResponse.parse(await serverHopList(String(gameServer(c)._id)))
 			)
+	)
+	.get(
+		"/servers/hop/:id/players",
+		describe({
+			errors: [{ code: "SERVER_NOT_FOUND", status: 404 }],
+			response: HopPlayersResponse,
+			summary: "Who plays on a listed server, highest level first",
+		}),
+		perServerLimit("game.server.hopPlayers", 240),
+		validate("param", z.object({ id: ObjectIdString })),
+		async (c) => {
+			const answer = await hopPlayers(c.req.valid("param").id);
+			if (!answer) {
+				throw new HttpError(
+					404,
+					"SERVER_NOT_FOUND",
+					"This server is not listed or not up"
+				);
+			}
+			return c.json(HopPlayersResponse.parse(answer));
+		}
 	)
 	.get(
 		"/players/:steamId64/favorite-servers",
