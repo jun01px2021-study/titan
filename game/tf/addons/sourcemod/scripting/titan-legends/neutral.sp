@@ -17,14 +17,14 @@
 //   bullets, melee, projectiles, flames, afterburn, bleed and sentries of both
 //   teams land on it and nothing else changes. Friendly fire goes back to
 //   what it was when the last neutral legend leaves.
-// - It hunts both teams: each second it takes the side opposite the nearest
-//   player it can see (Legends_NeutralSide: at most every 4 s; seeing nobody,
-//   it changes sides every 20 s), each legend on its own. The side change is a
+// - It hunts players of both teams (neutral-hunt.sp, #1960): each second it takes
+//   the side opposite its target (Legends_NeutralSide: at most every 4 s; with
+//   nobody, it changes sides every 20 s), each legend on its own. The side change is a
 //   real, silent team change (#1079), so its own sentries go with it.
 // - It cannot capture, carry or return the intelligence, block a capture,
 //   resupply or be healed (attributes in spawn.sp); its side never wins by it.
 // - It does not camp: standing still for 20 s, or 10 s near a spawn point, it
-//   moves to another objective. It leaves at the round end, at a map change
+//   moves to another place. It leaves at the round end, at a map change
 //   and when the plugin unloads; its bot is kicked and the bot quota put back
 //   when no legend bot is left.
 
@@ -300,8 +300,8 @@ static void Neutral_Check()
 
 /**
  * Bring a neutral legend: add its bot (promoted when it spawns). `usePoint`:
- * it appears at `point` (an admin's or egg user's aim), else near an
- * objective. `origin`: what its fight reports (LEGENDS_ORIGIN_*, admin.sp).
+ * it appears at `point` (an admin's or egg user's aim), else near a
+ * player to hunt. `origin`: what its fight reports (LEGENDS_ORIGIN_*, admin.sp).
  * False with the reason when it cannot (the cap of titan_legends_max_active
  * counts the legends out and the bots coming).
  */

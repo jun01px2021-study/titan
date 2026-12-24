@@ -14,14 +14,6 @@
 #define NEUTRAL_CAMP_UNITS      768.0
 #define NEUTRAL_CAMP_TICKS      10
 #define NEUTRAL_SPOT_PICKS      8      // spot finder picks tried for a giant
-#define NEUTRAL_OBJECTIVE_CLEAR 160.0  // around an objective, not on it
-
-/** Spots tried around an objective (x, y), nearest first. */
-static const float s_fNeutralOffsets[][] =
-{
-	{ 192.0, 0.0 }, { -192.0, 0.0 }, { 0.0, 192.0 }, { 0.0, -192.0 },
-	{ 320.0, 320.0 }, { -320.0, 320.0 }, { 320.0, -320.0 }, { -320.0, -320.0 }
-};
 
 /** Entities a neutral legend may not touch: captures, the intelligence, resupply (a robot server's legend: all but resupply, mvm-boss.sp #1294). */
 static const char s_sNeutralBlocked[][] =
@@ -51,6 +43,7 @@ void Neutral_ResetMoves(int client)
 	GetClientAbsOrigin(client, s_fNeutralStillPos[slot]);
 	s_iNeutralStillTicks[slot] = 0;
 	s_iNeutralCampTicks[slot] = 0;
+	Hunt_Start(client);
 }
 
 /* --------------------------- who hurts whom ---------------------------- */
@@ -221,7 +214,7 @@ void Neutral_Tick(int client)
 		return;
 	}
 	int team = GetClientTeam(client);
-	int side = Legends_NeutralSide(team, Neutral_NearestTeamSeen(client), GetEngineTime() - s_fNeutralSideAt[slot],
+	int side = Legends_NeutralSide(team, Neutral_WantedTeam(client), GetEngineTime() - s_fNeutralSideAt[slot],
 		NEUTRAL_SIDE_MIN_GAP, NEUTRAL_SIDE_MAX);
 	if (side != team)
 	{
@@ -261,6 +254,12 @@ public bool Neutral_TraceWorld(int entity, int contentsMask, any data)
 public bool Neutral_TraceNotSelf(int entity, int contentsMask, any data)
 {
 	return entity != data;
+}
+
+/** The team this neutral bot turns on: that of the player it hunts (neutral-hunt.sp), else of the nearest one it sees. */
+int Neutral_WantedTeam(int client)
+{
+	return Hunt_IsOn(client) ? Hunt_TargetTeam(client) : Neutral_NearestTeamSeen(client);
 }
 
 /** Team of the nearest living player in a team the bot can see (not a legend or a guest robot), 0 when none. */
@@ -314,10 +313,10 @@ bool Neutral_NearSpawn(const float pos[3])
 }
 
 /**
- * A place for the legend with room for a giant and away from the spawns, from
- * the shared spot finder (titan/spots, #948): first a spot around a random
- * objective (control point, flag, cart) so it comes where the fight is, then
- * any spot the finder picks (nav mesh, near a player, near a pack). Every one
+ * A place for the legend with room for a giant and away from the spawns and
+ * the objectives, from the shared spot finder (titan/spots, #948): of the spots
+ * it picks (nav mesh, near a player, near a pack) the one nearest to a player to
+ * hunt, as a neutral robot wants players and no objective (#1960). Every one
  * gets the finder's checks (ground, water, spawn rooms, hurt triggers, players,
  * fair to both teams), a giant's hull and the nav check of TitanSpots_PointOk
  * (#1265: no spawn-room nav, reachable), with one log line per search.
@@ -326,31 +325,50 @@ bool Neutral_FindSpot(int client, float out[3])
 {
 	TitanSpotOptions opt;
 	opt.Init();
-	opt.objectiveClear = NEUTRAL_OBJECTIVE_CLEAR;
-	opt.remember = false;
-	TitanSpots_ClearRejects();
-	if (Neutral_ObjectiveSpot(client, opt, out))
-	{
-		Neutral_LogSpot(1, 1);
-		return true;
-	}
-	opt.Init();
 	opt.count = NEUTRAL_SPOT_PICKS;
 	opt.minSpacing = 128.0;
+	opt.playerClear = 256.0;
 	opt.remember = false;
-	float spots[NEUTRAL_SPOT_PICKS][3];
+	float spots[NEUTRAL_SPOT_PICKS][3], away[NEUTRAL_SPOT_PICKS];
 	TitanSpotSource sources[NEUTRAL_SPOT_PICKS];
 	int found = TitanSpots_Find(spots, sources, opt);
 	for (int i = 0; i < found; i++)
 	{
-		if (Neutral_SpotOk(client, spots[i], out))
+		away[i] = Neutral_PlayerDistance(spots[i]);
+	}
+	for (int n = 0; n < found; n++)
+	{
+		int next = 0;
+		for (int i = 1; i < found; i++)
+		{
+			next = away[i] < away[next] ? i : next;
+		}
+		if (Neutral_SpotOk(client, spots[next], out))
 		{
 			Neutral_LogSpot(1, found);
 			return true;
 		}
+		away[next] = 999999.0;
 	}
 	Neutral_LogSpot(0, found);
 	return false;
+}
+
+/** How far the nearest player to hunt is from `spot`: a neutral robot comes in where players are. */
+static float Neutral_PlayerDistance(const float spot[3])
+{
+	float best = 99999.0, at[3];
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!Hunt_Open(client))
+		{
+			continue;
+		}
+		GetClientAbsOrigin(client, at);
+		float distance = GetVectorDistance(spot, at);
+		best = distance < best ? distance : best;
+	}
+	return best;
 }
 
 /** A giant fits at the finder's floor point and the place passes TitanSpots_PointOk (spawn rooms and unreachable nav, #1265). */
@@ -367,67 +385,6 @@ static void Neutral_LogSpot(int picked, int found)
 	char line[256];
 	TitanSpots_Summary("legend-teleport", picked, found, none, line, sizeof(line));
 	LogMessage("%s", line);
-}
-
-/** A spot around a random objective that passes the finder's checks and fits a giant. */
-static bool Neutral_ObjectiveSpot(int client, const TitanSpotOptions opt, float out[3])
-{
-	int candidates[64];
-	int count = Neutral_AddCandidates("team_control_point", candidates, 0);
-	count = Neutral_AddCandidates("item_teamflag", candidates, count);
-	count = Neutral_AddCandidates("mapobj_cart_dispenser", candidates, count);
-	if (count == 0)
-	{
-		return false;
-	}
-	TitanSpots_ReadMap();
-	float none[1][3], at[3], ground[3], spot[3];
-	int first = GetURandomInt() % count;
-	for (int n = 0; n < count; n++)
-	{
-		float base[3];
-		GetEntPropVector(candidates[(first + n) % count], Prop_Data, "m_vecAbsOrigin", base);
-		for (int k = 0; k < sizeof(s_fNeutralOffsets); k++)
-		{
-			at[0] = base[0] + s_fNeutralOffsets[k][0];
-			at[1] = base[1] + s_fNeutralOffsets[k][1];
-			at[2] = base[2];
-			if (Neutral_Floor(client, at, ground) && TitanSpots_Check(ground, opt, none, 0, spot) && Neutral_SpotOk(client, spot, out))
-			{
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
-static int Neutral_AddCandidates(const char[] classname, int[] candidates, int count)
-{
-	int entity = -1;
-	while (count < 64 && (entity = FindEntityByClassname(entity, classname)) != -1)
-	{
-		candidates[count++] = entity;
-	}
-	return count;
-}
-
-/** The floor under an objective offset (an objective's origin may float above it). */
-static bool Neutral_Floor(int client, const float at[3], float ground[3])
-{
-	float start[3], end[3];
-	start[0] = at[0];
-	start[1] = at[1];
-	start[2] = at[2] + 64.0;
-	end[0] = at[0];
-	end[1] = at[1];
-	end[2] = at[2] - 512.0;
-	TR_TraceRayFilter(start, end, MASK_PLAYERSOLID, RayType_EndPoint, Neutral_TraceWorld, client);
-	if (!TR_DidHit() || TR_StartSolid())
-	{
-		return false;
-	}
-	TR_GetEndPosition(ground);
-	return true;
 }
 
 /** A giant's hull fits a step above the floor point `spot`, out of the spawn camp radius; `out` is where it goes. */

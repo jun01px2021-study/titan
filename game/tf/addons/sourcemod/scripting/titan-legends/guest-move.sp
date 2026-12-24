@@ -17,9 +17,10 @@ void Guest_StartMoving(int i, int client, bool alone)
 	GetClientAbsOrigin(client, s_fGuestStillPos[i]);
 	s_iGuestStillTicks[i] = 0;
 	s_iGuestCampTicks[i] = 0;
+	Hunt_Start(client);
 }
 
-/** Every guest takes the side against the nearest player the first one with someone in sight sees. */
+/** Every guest takes the side against the player the first one with a target hunts (neutral-hunt.sp). */
 void Guest_PickSide(int first, float now)
 {
 	int seen = 0;
@@ -27,7 +28,7 @@ void Guest_PickSide(int first, float now)
 	{
 		if (Guest_IsOut(client) && IsClientInGame(client) && IsPlayerAlive(client))
 		{
-			seen = Neutral_NearestTeamSeen(client);
+			seen = Neutral_WantedTeam(client);
 		}
 	}
 	int team = GetClientTeam(first);
@@ -69,7 +70,7 @@ static void Guest_SetBuildingTeam(int client, const char[] classname, int team)
 	}
 }
 
-/** A guest that stands still or camps a spawn moves to another objective, like a neutral legend. */
+/** A guest that stands still or camps a spawn moves to another place, like a neutral legend. */
 void Guest_KeepMoving(int i, int client)
 {
 	float pos[3];

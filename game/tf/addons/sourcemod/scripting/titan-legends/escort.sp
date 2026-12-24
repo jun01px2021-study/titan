@@ -319,7 +319,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 {
 	if (!s_bIsEscort[client])
 	{
-		return Plugin_Continue;
+		return Hunt_RunCmd(client, buttons, vel, angles); // a neutral robot hunts players (#1960)
 	}
 	int slot = Escort_SlotOf(client);
 	if (slot == -1)

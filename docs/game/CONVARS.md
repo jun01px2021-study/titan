@@ -529,6 +529,7 @@ No config file: set these in `server.cfg`.
 | `titan_legends_normal_interval` | `900` | 0 … ∞ | Seconds between neutral legends on a normal (non-MvM) server, shorter with more humans (0 = none unless an admin spawns one) |
 | `titan_legends_normal_min_humans` | `6` | 0 … ∞ | Fewest humans on RED and BLU together for a neutral legend to come on a normal server |
 | `titan_legends_normal_modes` | `x1000 class-wars randomizer halloween winter` |  | titan-modes ids (space separated) where the neutral legend also comes; with no mode it always may |
+| `titan_legends_hunt` | `0` | 0 … 1 | Neutral legends and special robots of a normal server hunt players (#1960): 1 on, 0 off (TF2's own bot brain walks them, to objectives too) |
 | `titan_legends_eggs` | `1` | 0 … 1 | Legend Eggs (#1075) can hatch a legend on this server: 1 on, 0 off (refused, the egg is not spent) |
 | `titan_legends_egg_cooldown` | `600` | 0 … ∞ | Seconds after a player's Legend Egg hatched before that player's next egg can hatch |
 | `titan_legends_egg_blocked_maps` | `gg_ dr_ deathrun_ vsh_ ff2_ tf2ware warioware mg_ minigame tfdb_ ph_ jb_ slender_ szf_ zf_ boss_ trade_ jump_ surf_ bhop_ mge_` |  | Map prefixes (space separated, any case) where a Legend Egg never hatches, whatever the game mode (#1125) |

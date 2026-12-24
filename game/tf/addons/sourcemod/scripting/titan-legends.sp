@@ -60,7 +60,7 @@
 // spawn-items, fight, fight-log, fight-rules, larper, powers, signature, signature-skills, weapon-pure,
 // weapon-hold, weapon-give, weapon-copies, weapon-drop, weapon-pickup, weapon-letgo, weapon-names,
 // robot-loot, target-pure, target, scale,
-// neutral-place, neutral-player, neutral-bots, neutral, neutral-fight, neutral-board, guest, guest-move, neutral-log, admin, egg-pure, egg, playerlook,
+// neutral-place, neutral-player, neutral-bots, neutral, neutral-fight, neutral-board, guest, guest-move, neutral-hunt, neutral-log, admin, egg-pure, egg, playerlook,
 // stats, spawn-options, bossbar, killfeed, unstick, mvm-boss, mvm-support, escort, raids.
 #pragma semicolon 1
 #pragma newdecls required
@@ -79,6 +79,7 @@
 #include <titan/common/chat>
 #include <titan/version>
 #include <titan/nopay>
+#include <titan/botwalk>
 #include <titan/common/entity>
 #include <titan/common/fit>
 #include <titan/common/hudplace>
@@ -139,6 +140,7 @@
 #include "titan-legends/neutral-fight.sp"
 #include "titan-legends/guest.sp"
 #include "titan-legends/guest-move.sp"
+#include "titan-legends/neutral-hunt.sp"
 #include "titan-legends/neutral-log.sp"
 #include "titan-legends/admin.sp"
 #include "titan-legends/egg.sp"
@@ -212,6 +214,7 @@ public void OnPluginStart()
 	NeutralLog_Init();
 	LogMessage("legends: the screen text is the name, the health now and in total, and your damage, with no stage (#1839)");
 	Guest_Init(); // the special robots other plugins bring to normal servers (#1589)
+	Hunt_Init(); // neutral robots hunt players, not objectives (#1960)
 	Admin_Register();
 	Egg_Init();
 	Escort_Init(); // the healer escort: a Medic robot by the legend on robot servers (#1002)
@@ -273,6 +276,7 @@ public void OnMapStart()
 	Target_OnMapStart();
 	Neutral_OnMapStart();
 	Guest_OnMapStart();
+	Hunt_OnMapStart();
 	Unstick_OnMapStart(); // the spot finder's spawn room self check (#1265)
 	Raids_OnMapStart();
 	g_iLastSlot = -1;
@@ -333,6 +337,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 public void OnClientDisconnect(int client)
 {
 	Fight_OnDisconnect(client);
+	Hunt_Stop(client);
 	Neutral_OnDisconnect(client);
 	NeutralPlayer_Clear(client);
 	Guest_OnDisconnect(client);
@@ -358,4 +363,5 @@ public void OnPluginEnd()
 	NeutralPlayer_Shutdown();
 	Neutral_Shutdown();
 	TitanSpots_Cleanup();
+	BotWalk_Cleanup();
 }

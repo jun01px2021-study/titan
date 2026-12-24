@@ -248,24 +248,31 @@ What a fallen legend and a killed robot pay, the odds, the caps and the plugin c
   least `titan_legends_normal_min_humans` (6) humans, every `titan_legends_normal_interval`
   (900 s, shorter with more humans) after the last one left or the map started, the plugin adds
   one TFBot (`tf_bot_add`, on the team with fewer players; a `fill` or `match` bot quota is held
-  while it is out) and makes it an awake legend near a control point, flag or cart, away from
+  while it is out) and makes it an awake legend near a player, away from the objectives and
   the spawns. The cadence brings one neutral legend at a time (admins and eggs may add more, see
   "Several legends at once"); not in a titan-modes mode unless its id is in
   `titan_legends_normal_modes`. Both teams fight it: while it is out the server turns
   `mp_friendlyfire` on quietly and blocks every hit between two players or buildings of one
   team that does not involve the legend, so bullets, melee, projectiles, flames, afterburn,
   bleed and sentries of both teams land on it and teammates still cannot hurt each other. It
-  hunts both teams: it takes the side opposite the nearest player it can see (at most every
-  4 s; seeing nobody, it changes sides every 20 s), through ChangeClientTeam (the silent
+  hunts both teams: it takes the side opposite its target (at most every
+  4 s; with nobody, it changes sides every 20 s), through ChangeClientTeam (the silent
   path of #1079, never a team prop on the bot), so it never respawns and its sentries follow.
   With several neutral legends out each picks its own side. A fatal hit from its side of the moment moves it across
   first, so TF2 credits a normal kill and assists, and its damage scores on the pool for both
   teams like MvM. It cannot capture, carry or return the intelligence, block a capture, use a
   resupply locker or be healed, and its side never wins through it. Standing still for 20 s,
-  or 10 s within 768 units of a spawn point, it moves to another objective. It leaves at the
+  or 10 s within 768 units of a spawn point, it moves to another place. It leaves at the
   round end, the map change and plugin unload; its bot is kicked and the bot quota and
   friendly fire go back as they were. Side effect while it is out: projectiles of one team
   collide with teammates (they deal no damage). On the scoreboard it is under no team and in no team's player number (#1745, `neutral-board.sp`).
+- How neutral robots move (#1960, `titan-legends/neutral-hunt.sp`, `include/titan/botwalk.inc`; cvar
+  `titan_legends_hunt`): TF2's own bot brain walks every bot to the point, cart or flag, so for neutral legends and
+  guest robots the plugin replaces the walking keys and leaves aiming and shooting to that brain. Target: who hurt it in
+  the last 8 s, else the nearest player, one in sight first; never cloaked players or players in or by a spawn. The team
+  hunted less so far counts as nearer. With nobody to hunt it walks to random places away from objectives. Ways come from
+  TF2's nav mesh, one path search a tick for all robots together. Not on robot servers or without a nav mesh. The server
+  log has a `Neutral hunt:` line for each target, and a summary with the cost of the path searches when a robot is done.
 - Guest robots (#1589, `titan-legends/guest.sp`): titan-mvm asks for a plain robot on a normal server with
   `TitanLegends_AddGuest(class, tag, reason)`, `TitanLegends_OnGuestSpawned` says when it stands there, and
   titan-mvm makes it an Overclocked, Australium or Cursed robot (`titan-mvm/charge-guest.sp`, cvars
