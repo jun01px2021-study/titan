@@ -85,7 +85,7 @@
 			0 2px 6px rgb(0 0 0 / 0.5);
 	}
 
-	/* Titanium's brushed metal (item-frame.css), behind the picture only. */
+	/* Titanium's smooth steel (item-frame.css), behind the picture only. */
 	.item-tip[data-quality="titanium"] {
 		--shine-wait: 0.5s !important;
 		background:
@@ -93,7 +93,6 @@
 				color-mix(in srgb, var(--tip-bg) 40%, transparent) 70px,
 				var(--tip-bg) 190px
 			),
-			var(--metal-grain),
 			radial-gradient(
 				70% 130px at 34% 10px,
 				rgb(255 255 255 / 20%),

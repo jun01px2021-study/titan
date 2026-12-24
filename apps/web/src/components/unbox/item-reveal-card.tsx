@@ -124,7 +124,7 @@ function useRolledLevel(
  * down with the Titan mark on its back, turns over to the item on ink lit in
  * its rarity colour, and the level rolls through the item's range before
  * landing on the copy's own. The rarity is the band at its foot; Sacred and
- * up wear the drifting 2026 foil, Titanium its brushed steel. `calm` (Quiet
+ * up wear the drifting 2026 foil, Titanium its smooth steel. `calm` (Quiet
  * look, reduced motion) fades the face in with the level already there.
  * Styles: unbox-reveal.css.
  */

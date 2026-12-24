@@ -48,7 +48,7 @@ function playFlipSound(quality: string) {
  * A face-down card that turns over to show an item. The back is the Titan
  * mark on dark card stock; the face is lit in the item's rarity colour, and
  * Sacred and up wear the drifting 2026 foil around the edge, Titanium its
- * brushed steel (item-frame.css). It plays its
+ * smooth steel (item-frame.css). It plays its
  * reveal sound when it turns (not when it mounts already turned). Styles:
  * `.unbox-card` in unbox.css; reduced motion / Quiet cross-fade instead.
  */

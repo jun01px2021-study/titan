@@ -281,7 +281,7 @@
 	.dark .unbox-card[data-tier="2"] .unbox-card-face::after {
 		opacity: 0.22;
 	}
-	/* Titanium: brushed steel and its slow light instead (item-frame.css). */
+	/* Titanium: smooth steel and its slow light instead (item-frame.css). */
 	.unbox-card[data-quality="titanium"] {
 		--metal-edge: linear-gradient(
 			168deg,
@@ -293,7 +293,6 @@
 	}
 	.unbox-card[data-quality="titanium"] .unbox-card-face {
 		background:
-			var(--metal-grain),
 			radial-gradient(
 				95% 70% at 30% 16%,
 				rgb(255 255 255 / var(--shine-still)),
