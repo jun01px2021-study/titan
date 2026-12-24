@@ -50,6 +50,7 @@ export const PREVIEWABLE_TYPES = new Set([
 /** Rarity order high → low (sort 7); reversed for sort 8. */
 export const QUALITY_ORDER_DESC = [
 	"Titanium",
+	"Iconic",
 	"Lost",
 	"Corrupted",
 	"Exotic",

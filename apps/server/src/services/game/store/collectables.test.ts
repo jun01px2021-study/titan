@@ -253,7 +253,7 @@ describe("the rule", () => {
 		const crafted = { parentId: "x", quality: "Sacred" };
 		expect(isCollectableTier(crafted)).toBe(true);
 		expect(isCollectableTier({ quality: "Sacred" })).toBe(false);
-		for (const quality of ["Common", "Mythic", "Corrupted", "Lost"]) {
+		for (const quality of ["Common", "Mythic", "Corrupted", "Lost", "Iconic"]) {
 			expect(isCollectableTier({ quality })).toBe(false);
 		}
 	});

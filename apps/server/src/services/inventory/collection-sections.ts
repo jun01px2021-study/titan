@@ -3,6 +3,7 @@
 // (./collection-book.ts) and the light per-section counts the collector level
 // needs (GET /api/social/profiles/:steamId/levels), so both count the same.
 import type { CollectorSet } from "@hype/contracts/collector-levels";
+import { NEVER_DROPPED_QUALITIES } from "@hype/contracts/items";
 import { isPetType } from "@hype/contracts/pets";
 import { CollectionSlotModel, ITEM_QUALITIES, type mongoose } from "@hype/db";
 
@@ -71,7 +72,9 @@ export const COLLECTION_SECTIONS: readonly CollectionSectionDef[] = [
 		key: "supply",
 		pick: (d) =>
 			(d.legacyId !== null && d.legacyId >= suLo && d.legacyId <= suHi) ||
-			(d.type === "Consumable" && d.price === 0 && d.quality !== "Titanium"),
+			(d.type === "Consumable" &&
+				d.price === 0 &&
+				!(NEVER_DROPPED_QUALITIES as readonly string[]).includes(d.quality)),
 		subtitle: "Only in Supply Drops and Supply Crates",
 		title: "Exclusive Items",
 	},

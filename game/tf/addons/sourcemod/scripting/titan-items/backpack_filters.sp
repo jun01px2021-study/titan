@@ -3,7 +3,7 @@
 
 static const char g_Rarities[][] =
 {
-	"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Holy", "Divine", "Grand", "Sacred", "Exotic", "Corrupted", "Lost", "Titanium"
+	"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Holy", "Divine", "Grand", "Sacred", "Exotic", "Corrupted", "Lost", "Iconic", "Titanium"
 };
 
 void Backpack_TypePicker(int client)

@@ -5,6 +5,7 @@ import {
 	itemLevelRange,
 	itemTypeExplanation,
 } from "@hype/contracts/item-schema";
+import { MOMENT_QUALITIES, STAFF_QUALITIES } from "@hype/contracts/items";
 import { tagColourCode } from "@hype/contracts/name-tags";
 import { titleColourCode } from "@hype/contracts/player-titles";
 import { LOOKALIKE_IDS } from "@hype/contracts/pose-lookalikes";
@@ -103,9 +104,14 @@ const LOOKALIKE = new RegExp(
 
 const fn = (item: Pick<StoreItemLean, "function">) => item.function ?? "";
 
-/** For sale at all: priced and not retired by staff (StoreItem.retiredAt). */
+/**
+ * For sale at all: priced, not retired by staff (StoreItem.retiredAt) and not
+ * Iconic, which no shop sells whatever price it has (#299).
+ */
 const forSale = (item: StoreItemLean): boolean =>
-	(item.price ?? 0) > 0 && !item.retiredAt;
+	(item.price ?? 0) > 0 &&
+	!item.retiredAt &&
+	!(MOMENT_QUALITIES as readonly string[]).includes(item.quality ?? "");
 
 /**
  * Shop catalogue / cart / buy-now: credits-priced, not a gift, EXP pack, cheat
@@ -148,6 +154,8 @@ export const shopCatalogFilter = {
 		{ function: TF2_LOOK },
 		{ function: LOOKALIKE },
 		{ function: RANDOM_ITEM_FUNCTION },
+		// In here, not as `quality`: lists that filter by rarity set that key.
+		{ quality: { $in: [...MOMENT_QUALITIES] } },
 	],
 	price: { $gt: 0 },
 	retiredAt: null,
@@ -155,23 +163,25 @@ export const shopCatalogFilter = {
 export const giftCardFilter = {
 	$and: [{ function: GIFT }, { function: { $not: PLUS } }],
 	price: { $gt: 0 },
-	quality: { $ne: "Titanium" },
+	quality: { $nin: [...STAFF_QUALITIES, ...MOMENT_QUALITIES] },
 	retiredAt: null,
 };
 export const plusGiftFilter = {
 	function: PLUS,
 	price: { $gt: 0 },
-	quality: { $ne: "Titanium" },
+	quality: { $nin: [...STAFF_QUALITIES, ...MOMENT_QUALITIES] },
 	retiredAt: null,
 };
 export const expPackFilter = {
 	function: EXP_PACK,
 	price: { $gt: 0 },
+	quality: { $nin: [...MOMENT_QUALITIES] },
 	retiredAt: null,
 };
 export const cheatCodeFilter = {
 	function: CHEAT_CODE,
 	price: { $gt: 0 },
+	quality: { $nin: [...MOMENT_QUALITIES] },
 	retiredAt: null,
 	type: "Miscellaneous",
 };

@@ -72,6 +72,14 @@ describe("which items give a random item", () => {
 		}
 	});
 
+	test("an Iconic item is never on sale, whatever its price (#299)", () => {
+		const iconic = { ...priced(""), quality: "Iconic" };
+		expect(isShopItem(iconic)).toBe(false);
+		expect(shopCatalogFilter.$nor).toContainEqual({
+			quality: { $in: ["Iconic"] },
+		});
+	});
+
 	test("a released item whose text promises a chest or loot is one of them", () => {
 		const missed = RELEASED_ITEMS.filter(
 			(item) =>

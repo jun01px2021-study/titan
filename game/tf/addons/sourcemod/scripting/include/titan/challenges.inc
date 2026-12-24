@@ -276,8 +276,8 @@ stock void Objective_ChatName(int client, char[] out, int maxlen)
 /** Rarity hex color (legacy GetRarityColor). */
 stock void Objective_RarityColor(const char[] rarity, char[] out, int maxlen)
 {
-	static const char names[][] = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Holy", "Divine", "Grand", "Sacred", "Exotic", "Corrupted", "Lost", "Titanium" };
-	static const char colors[][] = { "7E7E7E", "00AA4C", "008EC1", "ac00e6", "DB9E1C", "FFD700", "1AA691", "6C70E8", "E66E32", "c887ec", "921B54", "7A1515", "0BB2D4", "EB4B4B" };
+	static const char names[][] = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Holy", "Divine", "Grand", "Sacred", "Exotic", "Corrupted", "Lost", "Iconic", "Titanium" };
+	static const char colors[][] = { "7E7E7E", "00AA4C", "008EC1", "ac00e6", "DB9E1C", "FFD700", "1AA691", "6C70E8", "E66E32", "c887ec", "921B54", "7A1515", "0BB2D4", "FF4F9A", "EB4B4B" };
 	strcopy(out, maxlen, "7E7E7E");
 	for (int i = 0; i < sizeof(names); i++)
 	{

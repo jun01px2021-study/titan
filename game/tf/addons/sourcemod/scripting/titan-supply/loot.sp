@@ -246,7 +246,7 @@ static void Loot_FirstItem(JSONObject granted, char[] name, int nameLen, char[] 
 	TitanAPI_SanitizeRemoteText(quality, qualityLen);
 }
 
-/** Hex colour of a rarity: the shared table of all 14 qualities (#821). */
+/** Hex colour of a rarity: the shared table of all 15 qualities (#821). */
 static void Loot_RarityColor(const char[] rarity, char[] out, int maxlen)
 {
 	TitanItems_RarityColor(rarity, out, maxlen);
@@ -255,7 +255,7 @@ static void Loot_RarityColor(const char[] rarity, char[] out, int maxlen)
 /** Rare or rarer (ITEM_RARITY_ORDER from Rare up); unknown rarities are not. */
 static bool Loot_IsRareOrAbove(const char[] rarity)
 {
-	static const char rare[][] = { "Rare", "Epic", "Legendary", "Mythic", "Holy", "Divine", "Grand", "Sacred", "Exotic", "Corrupted", "Lost", "Titanium" };
+	static const char rare[][] = { "Rare", "Epic", "Legendary", "Mythic", "Holy", "Divine", "Grand", "Sacred", "Exotic", "Corrupted", "Lost", "Iconic", "Titanium" };
 	for (int i = 0; i < sizeof(rare); i++)
 	{
 		if (StrEqual(rarity, rare[i]))

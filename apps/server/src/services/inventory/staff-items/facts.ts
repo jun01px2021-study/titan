@@ -7,6 +7,7 @@
 // cannot sort on a live count, so it reads a copy of the per-item totals kept
 // in this process for OWNED_TOTALS_TTL_MS.
 import { blueprintOfItem } from "@hype/contracts/blueprint-items";
+import { NEVER_DROPPED_QUALITIES } from "@hype/contracts/items";
 import type {
 	StaffItemFacts,
 	StaffItemRewardUse,
@@ -299,7 +300,7 @@ export function poolRewards(doc: StaffItemDoc): StaffItemRewardUse[] {
 	const price = typeof doc.price === "number" ? doc.price : 0;
 	if (
 		doc.retiredAt ||
-		quality === "Titanium" ||
+		(NEVER_DROPPED_QUALITIES as readonly string[]).includes(quality) ||
 		DROP_EXCLUDED_FUNCTION_RE.test(fn)
 	) {
 		return [];

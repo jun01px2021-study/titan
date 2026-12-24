@@ -50,6 +50,7 @@ export const ITEM_RARITY_ORDER = [
 	"Exotic",
 	"Corrupted",
 	"Lost",
+	"Iconic",
 	"Titanium",
 ] as const;
 

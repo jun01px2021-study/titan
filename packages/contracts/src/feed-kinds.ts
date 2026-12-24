@@ -177,6 +177,7 @@ export const FEED_RARITIES = [
 	"exotic",
 	"corrupted",
 	"lost",
+	"iconic",
 	"titanium",
 ] as const;
 export type FeedRarity = (typeof FEED_RARITIES)[number];

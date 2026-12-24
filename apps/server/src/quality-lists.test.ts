@@ -37,6 +37,7 @@ const PLUGIN_TABLES = [
 const STRING_RE = /"([^"]*)"/g;
 const NAMES_RE = /(?:names\[\]\[\] = \{|g_Rarities\[\]\[\] =\s*\{)([^}]*)\}/;
 const COLORS_RE = /colors\[\]\[\] = \{([^}]*)\}/;
+const RARE_RE = /rare\[\]\[\] = \{([^}]*)\}/;
 const RGB_RE = /^rgb\(\d+ \d+ \d+\)$/;
 const HEX_RE = /^[0-9A-F]{6}$/;
 const strings = (line: string) =>
@@ -59,6 +60,11 @@ describe("quality lists", () => {
 			expect(qualityHex(quality)).toMatch(HEX_RE);
 		}
 		expect(qualityHex("Holy")).toBe("1AA691");
+		expect(qualityHex("Iconic")).toBe("FF4F9A");
+	});
+
+	test("Iconic sits between Lost and Titanium (#299)", () => {
+		expect(ITEM_QUALITIES.slice(-3)).toEqual(["Lost", "Iconic", "Titanium"]);
 	});
 
 	test("crafted rarities sit just below Sacred, least to most rare", () => {
@@ -96,6 +102,15 @@ describe("quality lists", () => {
 		}
 	});
 
+	test("the plugins treat Iconic as rare (#299)", () => {
+		const reveal = read(join(SCRIPTING, "titan-store/reveal.sp"));
+		expect(reveal).toContain('StrEqual(rarity, "Iconic")');
+		const loot = read(join(SCRIPTING, "titan-supply/loot.sp"));
+		expect(strings(loot.match(RARE_RE)?.[1] ?? "")).toEqual(
+			ITEM_QUALITIES.slice(ITEM_QUALITIES.indexOf("Rare"))
+		);
+	});
+
 	test("the player docs list every quality", () => {
 		const docs = read(
 			join(REPO, "apps/fumadocs/content/docs/economy/index.mdx")
@@ -108,11 +123,12 @@ describe("quality lists", () => {
 
 describe("never dropped", () => {
 	const base = { parentId: null, quality: "Sacred", type: "Trail" };
-	test("crafted variants, crafted-only qualities, Titanium and sets", () => {
+	test("crafted variants, crafted-only qualities, Titanium, Iconic and sets", () => {
 		expect(isNeverDropped(base)).toBe(false);
 		expect(isNeverDropped({ ...base, parentId: "x" })).toBe(true);
 		expect(isNeverDropped({ ...base, quality: "Holy" })).toBe(true);
 		expect(isNeverDropped({ ...base, quality: "Titanium" })).toBe(true);
+		expect(isNeverDropped({ ...base, quality: "Iconic" })).toBe(true);
 		expect(isNeverDropped({ ...base, type: "Chemistry Set" })).toBe(true);
 		expect(isNeverDropped({ ...base, type: "Blueprint" })).toBe(true);
 		for (const type of ["Pet", "Pet Egg", "Pet Food"]) {
@@ -126,7 +142,7 @@ describe("never dropped", () => {
 	test("the Mongo filter excludes the same definitions", () => {
 		const nor = droppableFilter().$nor as Record<string, unknown>[];
 		expect(nor).toContainEqual({
-			quality: { $in: ["Titanium", "Holy", "Divine", "Grand"] },
+			quality: { $in: ["Titanium", "Iconic", "Holy", "Divine", "Grand"] },
 		});
 		expect(nor).toContainEqual({ type: "Chemistry Set" });
 		expect(nor).toContainEqual({ type: "Blueprint" });

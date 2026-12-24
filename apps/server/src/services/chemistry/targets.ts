@@ -1,6 +1,6 @@
 // Which items a Chemistry Set may name, and how a dropped set picks one.
-// Allowed: base items (no parent) of a quality that is neither crafted nor
-// staff-only, that are not chests, sets, medals, robot heads, pets (their eggs and food too), trash or battle
+// Allowed: base items (no parent) of a quality that is neither crafted,
+// staff-only nor Iconic (one moment, #299), that are not chests, sets, medals, robot heads, pets (their eggs and food too), trash or battle
 // passes, do not
 // stay with the player who earned them (a look, #438), are not a title the
 // site hands out (`titleKey`: a set would use it up, #843), are not
@@ -9,7 +9,11 @@
 // path accepts: a crafted rarity is a collectable, #821).
 import { BOUNTY_HEAD_ITEM_TYPE } from "@hype/contracts/bounty-head-item";
 import { CHEMISTRY_SET_TYPE } from "@hype/contracts/chemistry-rules";
-import { CRAFTED_QUALITIES, STAFF_QUALITIES } from "@hype/contracts/items";
+import {
+	CRAFTED_QUALITIES,
+	MOMENT_QUALITIES,
+	STAFF_QUALITIES,
+} from "@hype/contracts/items";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
 import { PET_ITEM_TYPES } from "@hype/contracts/pets";
 import {
@@ -56,6 +60,7 @@ export const CURRENCY_LIKE_NAMES = ["Dust"] as const;
 
 const NOT_TARGET_QUALITIES: readonly string[] = [
 	...CRAFTED_QUALITIES,
+	...MOMENT_QUALITIES,
 	...STAFF_QUALITIES,
 ];
 

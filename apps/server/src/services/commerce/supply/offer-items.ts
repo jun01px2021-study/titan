@@ -4,9 +4,10 @@
 // The rule follows the Campaigns page's (docs/staff-roles.md): admins
 // offer ordinary items, at most 5 copies of one item per order. Gift cards,
 // Titan+ passes and EXP packs turn into credits, Titan+ time and XP when
-// used, so an offer holding one is root only. Titanium items and items that
-// give a random item (../random-items, #1770) are never sold.
+// used, so an offer holding one is root only. Titanium and Iconic items and items
+// that give a random item (../random-items, #1770) are never sold.
 // An offer takes as long to arrive as its slowest item (./delivery-times).
+import { MOMENT_QUALITIES, STAFF_QUALITIES } from "@hype/contracts/items";
 import {
 	SUPPLY_NON_ROOT_LINE_QUANTITY,
 	type SupplyItemSearch,
@@ -23,7 +24,10 @@ import type { BundleItem } from "./delivery-times";
 
 /** The shop's own classes of value items (gift cards, Titan+ passes, EXP packs). */
 const SHOP_VALUE_FUNCTION_RE = /gift|exppack|plus/i;
-const EXCLUDED_QUALITY = "Titanium";
+const EXCLUDED_QUALITIES: readonly string[] = [
+	...STAFF_QUALITIES,
+	...MOMENT_QUALITIES,
+];
 
 export const isValueItem = (item: Pick<StoreItemLean, "function">): boolean => {
 	const fn = item.function ?? "";
@@ -89,11 +93,14 @@ export async function assertOfferItems(
 			"One or more items do not exist"
 		);
 	}
-	if (items.some((i) => i.quality === EXCLUDED_QUALITY)) {
+	const unsold = items.find((i) =>
+		EXCLUDED_QUALITIES.includes(i.quality ?? "")
+	);
+	if (unsold) {
 		throw new CommerceError(
 			400,
 			"INVALID_ITEMS",
-			"Titanium items cannot be sold in the Supply Store"
+			`${unsold.quality} items cannot be sold in the Supply Store`
 		);
 	}
 	const random = items.find(givesRandomItem);
@@ -143,7 +150,7 @@ export async function searchOfferItems(
 	const rows = await StoreItemModel.find(
 		{
 			...itemSearchFilter(q),
-			quality: { $ne: EXCLUDED_QUALITY },
+			quality: { $nin: [...EXCLUDED_QUALITIES] },
 		},
 		"name quality image type function"
 	)

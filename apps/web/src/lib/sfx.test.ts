@@ -55,7 +55,14 @@ describe("rarityTier", () => {
 		}
 	});
 	test("top tier: Sacred to Titanium", () => {
-		for (const q of ["Sacred", "Exotic", "Corrupted", "Lost", "Titanium"]) {
+		for (const q of [
+			"Sacred",
+			"Exotic",
+			"Corrupted",
+			"Lost",
+			"Iconic",
+			"Titanium",
+		]) {
 			expect(rarityTier(q)).toBe(2);
 		}
 	});

@@ -60,7 +60,14 @@ describe("allowed targets", () => {
 	test("ordinary base items only", () => {
 		expect(isAllowedTarget(ok)).toBe(true);
 		expect(isAllowedTarget({ ...ok, parentId: "x" })).toBe(false);
-		for (const quality of ["Holy", "Divine", "Grand", "Sacred", "Titanium"]) {
+		for (const quality of [
+			"Holy",
+			"Divine",
+			"Grand",
+			"Sacred",
+			"Iconic",
+			"Titanium",
+		]) {
 			expect(isAllowedTarget({ ...ok, quality })).toBe(false);
 		}
 		for (const type of [

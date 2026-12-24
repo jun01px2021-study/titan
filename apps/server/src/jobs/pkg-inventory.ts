@@ -2,7 +2,6 @@
 import { ensureBountyHeadItem } from "../services/bounty-heads/item";
 import { countItemOwners } from "../services/chemistry/targets";
 import { ensureThemeBundles } from "../services/commerce/theme-bundles";
-import { givePlaytimeLooksOnce } from "../services/flair/playtime-looks";
 import { fillKeptWeaponPictures } from "../services/game/items/weapon-pictures";
 import { returnBankedItems } from "../services/inventory";
 import { ensureAfkSpriteItems } from "../services/inventory/afk-sprite-items";
@@ -32,7 +31,6 @@ import { fixMegaHulkText } from "../services/inventory/mega-hulk-text";
 import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
 import { setMusicCovers } from "../services/inventory/music-covers";
 import { ensureMusicItems } from "../services/inventory/music-items";
-import { moveStarredTagsOnce } from "../services/inventory/name-tag-release";
 import { ensurePaintCanItems } from "../services/inventory/paint-items";
 import { ensurePetItems } from "../services/inventory/pet-items";
 import { fixPinataText } from "../services/inventory/pinata-text";
@@ -50,7 +48,6 @@ import {
 import { ensureSpellItems } from "../services/inventory/spell-items";
 import { invalidateItemCaches } from "../services/inventory/staff-items/audit";
 import { retireDuplicateTagOnce } from "../services/inventory/staff-items/retire-duplicate";
-import { switchItemsOnOnce } from "../services/inventory/staff-items/switch-items-on";
 import {
 	fixUnusableTexts,
 	openableStocking,
@@ -70,6 +67,12 @@ import {
 	fixWeaponKitPictures,
 } from "../services/inventory/weapon-kit-items";
 import { fixWeatherMachineText } from "../services/inventory/weather-machine-text";
+import { dropRanksJob } from "./drop-ranks";
+import {
+	playtimeLooksJob,
+	starredNameTagsJob,
+	switchItemsOnJob,
+} from "./inventory-once";
 import { starterBlueprintsJob } from "./starter-blueprints";
 import { defineJob, type Job } from "./types";
 
@@ -396,67 +399,6 @@ export const fixItemSearchNamesJob = defineJob({
 });
 
 /**
- * Eight shop items made with every trade switch off by the old default get
- * them on (#530), each with its item history row. Runs until it finishes once
- * (a marker in `data_migrations`), so a switch the owner turns off later stays
- * off; after that every run is a single read.
- */
-export const switchItemsOnJob = defineJob({
-	name: "switch-items-on",
-	async run(ctx) {
-		const report = await switchItemsOnOnce();
-		if (report) {
-			ctx.log("turned on the trade switches of shop items", { ...report });
-		}
-		return report ?? { done: true };
-	},
-	runOnStart: true,
-	schedule: "37 * * * *", // hourly until it has run once
-});
-
-/**
- * Looks that hours on Titan servers gave, sold in the Shop since #438: every
- * player who had the hours by then keeps them. Runs until it finishes once (a
- * marker in `data_migrations`); after that every run is a single read.
- */
-export const playtimeLooksJob = defineJob({
-	name: "playtime-looks",
-	async run(ctx) {
-		const report = await givePlaytimeLooksOnce();
-		if (report) {
-			ctx.log("gave the play time looks to players who had the hours", {
-				...report,
-			});
-		}
-		return report ?? { done: true };
-	},
-	runOnStart: true,
-	schedule: "43 * * * *", // hourly until it has run once
-});
-
-/**
- * Name tags made for after the name (a "*" in the item name) that are still
- * worn before it move to the slot after the name (#231), when that slot of the
- * preset is empty. Runs until it finishes once (a marker in `data_migrations`),
- * so a tag a player puts back in front stays there; after that every run is a
- * single read.
- */
-export const starredNameTagsJob = defineJob({
-	name: "starred-name-tags",
-	async run(ctx) {
-		const result = await moveStarredTagsOnce({ signal: ctx.signal });
-		if (result) {
-			ctx.log("moved starred name tags to the slot after the name", {
-				...result,
-			});
-		}
-		return result ?? { done: true };
-	},
-	runOnStart: true,
-	schedule: "31 * * * *", // hourly until it has run once
-});
-
-/**
  * Themes as sets (#1850): the pieces of a theme became items of their own. At
  * a deploy and every 5 minutes (UTC), whoever holds a theme copy from before
  * gets its five pieces, once per copy; a copy that was listed or offered then
@@ -489,6 +431,7 @@ export const inventoryJobs: Job[] = [
 	backfillItemOriginsJob,
 	backfillGiftDropsJob,
 	backfillBasketGiftsJob,
+	dropRanksJob,
 	countItemOwnersJob,
 	fixItemSearchNamesJob,
 	switchItemsOnJob,

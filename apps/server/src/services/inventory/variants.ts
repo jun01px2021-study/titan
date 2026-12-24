@@ -51,8 +51,8 @@ export const isCraftedVariant = (def: VariantLike): boolean =>
 	Boolean(def.parentId) && isCraftedQuality(def.quality);
 
 /**
- * Definitions no drop pool or reward pool may hold: staff and
- * crafted-only qualities, crafted variants (a Sacred variant included;
+ * Definitions no drop pool or reward pool may hold: staff,
+ * Iconic and crafted-only qualities, crafted variants (a Sacred variant included;
  * standalone Sacred items keep dropping), Chemistry Sets (they come only
  * from their own drop roll, the gem shop and staff grants), blueprints (a drop
  * roll of their own too, #1895), pets, their eggs

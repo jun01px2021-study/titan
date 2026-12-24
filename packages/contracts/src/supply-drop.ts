@@ -50,7 +50,7 @@ export const SUPPLY_DROP_NO_REPEAT_DAYS = 7;
 /** Marketplace sales an item needs in the last 30 days to be priced from them. */
 export const SUPPLY_DROP_MIN_SALES = 3;
 
-/** Rarities a drop can hold (Common is not rare; Titanium is staff only). */
+/** Rarities a drop can hold (Common is not rare; Iconic and Titanium are never sold). */
 export const SUPPLY_DROP_QUALITIES = [
 	"Uncommon",
 	"Rare",

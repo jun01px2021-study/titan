@@ -69,6 +69,7 @@
 		[data-quality="exotic"],
 		[data-quality="corrupted"],
 		[data-quality="lost"],
+		[data-quality="iconic"],
 		[data-quality="titanium"]
 	) {
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--q) 40%, transparent);
@@ -151,6 +152,24 @@
 			);
 		--rule-a: #0bb2d4;
 		--rule-b: #b5f3ff;
+	}
+	/* The flash of one moment (#299): a warm light behind the picture. */
+	.item-frame[data-quality="iconic"] {
+		--frame-fx:
+			radial-gradient(
+				42% 40% at 50% 44%,
+				rgb(255 214 170 / 46%),
+				rgb(255 170 190 / 16%) 55%,
+				transparent
+			),
+			radial-gradient(
+				80% 74% at 50% 48%,
+				rgb(255 79 154 / 44%),
+				rgb(255 79 154 / 14%) 58%,
+				transparent
+			);
+		--rule-a: #ff4f9a;
+		--rule-b: #ffd6e6;
 	}
 	/*
 	 * Smooth steel (#1612): plain metal without lines or grain, cool above and

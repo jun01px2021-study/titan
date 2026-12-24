@@ -98,6 +98,7 @@ export const ITEM_QUALITIES = [
 	"Exotic",
 	"Corrupted",
 	"Lost",
+	"Iconic",
 	"Titanium",
 ] as const;
 export type ItemQuality = (typeof ITEM_QUALITIES)[number];
@@ -117,9 +118,18 @@ export const CRAFTED_ONLY_QUALITIES = ["Holy", "Divine", "Grand"] as const;
 /** Staff-granted variant quality (titanium.php): never sold, never dropped. */
 export const STAFF_QUALITIES = ["Titanium"] as const;
 
+/**
+ * Items tied to one moment that will not come back (#299), such as the prize
+ * of a hunt or a finished art piece: never sold, never dropped. Only a feature
+ * of the site or staff can give one. Its owner can trade it like any other
+ * item, unless the item itself says no.
+ */
+export const MOMENT_QUALITIES = ["Iconic"] as const;
+
 /** Qualities no drop pool or shop listing may ever hold (by quality alone). */
 export const NEVER_DROPPED_QUALITIES = [
 	...STAFF_QUALITIES,
+	...MOMENT_QUALITIES,
 	...CRAFTED_ONLY_QUALITIES,
 ] as const;
 
@@ -132,6 +142,7 @@ export const QUALITY_RGB: Record<ItemQuality, string> = {
 	Exotic: "rgb(146 27 84)",
 	Grand: "rgb(230 110 50)",
 	Holy: "rgb(26 166 145)",
+	Iconic: "rgb(255 79 154)",
 	Legendary: "rgb(219 158 28)",
 	Lost: "rgb(11 178 212)",
 	Mythic: "rgb(255 215 0)",
