@@ -1297,7 +1297,7 @@ implements the UI):
 - the steamId must have an open session on the **calling** server whose `lastSeenAt` is
   < 2 min old;
 - a user with `role ≥ mod` gets a player's session: staff routes refuse it on every request (#1507);
-- at most one token per steamId per 30 s; TTL 60 s; single use (a repeat in the 60 s opens the page, no session); bound to the steamId;
+- at most one token per steamId per 30 s; TTL 60 s; single use (a repeat in the 60 s opens the page, no session; an older link opens the welcome page while the browser is still signed in, else the sign-in page); bound to the steamId;
 - the minted Better Auth session is **scoped**: `session.scope = "game-motd"`, lifetime 2 h,
   not refreshable: the exchange also sets Better Auth's signed `dont_remember` cookie, a
   `databaseHooks.session.update` guard keeps a scoped session's expiry, `sessionMiddleware`

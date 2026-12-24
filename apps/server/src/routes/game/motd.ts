@@ -105,6 +105,38 @@ async function openMotdSession(claimed: MotdLink): Promise<string | null> {
 	return session.token;
 }
 
+/** The session this browser already holds, or null. */
+async function heldSession(headers: Headers) {
+	if (!headers.get("cookie")) {
+		return null;
+	}
+	const held = await auth.api
+		.getSession({ headers, query: { disableRefresh: true } })
+		.catch(() => null);
+	if (!held) {
+		return null;
+	}
+	const { scope } = held.session as { scope?: string | null };
+	return {
+		inGame: scope === MOTD_SCOPE,
+		token: held.session.token,
+		userId: held.user.id,
+	};
+}
+
+/**
+ * Where an old link goes (#1989). TF2's browser loads the last page again long
+ * after its link ran out: a player who is still signed in gets a page, not the
+ * sign-in error. It gives no cookie and no session.
+ */
+async function oldLinkPage(headers: Headers): Promise<string> {
+	const held = await heldSession(headers);
+	if (!held) {
+		return "/login?error=motd_expired";
+	}
+	return held.inGame ? "/welcome?ingame=1" : "/";
+}
+
 /** Public: GET /public/motd/:token → scoped session cookie → redirect. */
 export const motdPublicRoutes = new Hono<AppEnv>().get(
 	"/motd/:token",
@@ -132,7 +164,7 @@ export const motdPublicRoutes = new Hono<AppEnv>().get(
 		const link = claimed ?? (await usedMotdToken(token));
 		if (!link) {
 			logMotdRefusal("unknown_or_used");
-			return c.redirect(expired, 302);
+			return c.redirect(`${base}${await oldLinkPage(c.req.raw.headers)}`, 302);
 		}
 		const { refusal, staff } = await checkLink(link);
 		if (refusal) {
@@ -154,27 +186,18 @@ export const motdPublicRoutes = new Hono<AppEnv>().get(
 		}
 		const ctx = await auth.$context;
 		// Replace (never stack) the scoped session the in-game browser holds.
-		if (c.req.header("cookie")) {
-			const previous = await auth.api
-				.getSession({
-					headers: c.req.raw.headers,
-					query: { disableRefresh: true },
-				})
-				.catch(() => null);
-			const scope = (previous?.session as { scope?: string | null } | undefined)
-				?.scope;
-			if (previous && scope === MOTD_SCOPE) {
-				await ctx.internalAdapter.deleteSession(previous.session.token);
-			} else if (previous) {
-				// A full web session is never replaced (login CSRF: a player could
-				// send their own link to someone else and sign them out). The token
-				// is burnt; a different user only lands on the home page.
-				const sameUser = previous.user.id === String(claimed.userId);
-				return c.redirect(
-					`${base}${sameUser ? claimed.redirect || "/" : "/"}`,
-					302
-				);
-			}
+		const previous = await heldSession(c.req.raw.headers);
+		if (previous?.inGame) {
+			await ctx.internalAdapter.deleteSession(previous.token);
+		} else if (previous) {
+			// A full web session is never replaced (login CSRF: a player could
+			// send their own link to someone else and sign them out). The token
+			// is burnt; a different user only lands on the home page.
+			const sameUser = previous.userId === String(claimed.userId);
+			return c.redirect(
+				`${base}${sameUser ? claimed.redirect || "/" : "/"}`,
+				302
+			);
 		}
 		const sessionToken = await openMotdSession(claimed);
 		if (!sessionToken) {

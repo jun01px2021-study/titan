@@ -9,6 +9,10 @@
 // closes, the server sets the bit for a moment and clears it again, so the
 // client gets a fresh value. A bit the server already has set (Hide Health in
 // !settings, or a repair still running) is left alone.
+//
+// Empty page after a close (#1989): TF2 keeps the last page of a closed window
+// and loads it again at team changes and deaths. When a window this plugin
+// opened closes, the panel gets an empty page, still hidden.
 #if defined _titan_common_motd_included
  #endinput
 #endif
@@ -19,6 +23,7 @@
 #define TITAN_MOTD_PULSE_SECONDS 0.5            // long enough for one acknowledged snapshot
 #define TITAN_MOTD_WATCH_STEP 0.5
 #define TITAN_MOTD_WATCH_SECONDS 900.0
+#define TITAN_MOTD_SHOWN_SECONDS 3.0            // input this soon after opening can be from before the window came up
 #define TITAN_MOTD_INPUT (IN_ATTACK | IN_ATTACK2 | IN_JUMP | IN_DUCK | IN_FORWARD | IN_BACK | IN_MOVELEFT | IN_MOVERIGHT)
 
 stock int g_iTitanMotdWatchUser[MAXPLAYERS + 1];      // userid while a window this plugin opened may be up
@@ -45,8 +50,8 @@ stock void Titan_ShowMOTD(int client, const char[] title, const char[] url, bool
 	Titan_WatchMOTD(client);
 }
 
-/** Close the client's MOTD panel. */
-stock void Titan_CloseMOTD(int client)
+/** Put an empty page in the MOTD panel and hide it. */
+stock void Titan_BlankMOTD(int client)
 {
 	KeyValues kv = new KeyValues("data");
 	kv.SetString("title", "");
@@ -54,6 +59,12 @@ stock void Titan_CloseMOTD(int client)
 	kv.SetString("msg", "about:blank");
 	ShowVGUIPanel(client, "info", kv, false);
 	delete kv;
+}
+
+/** Close the client's MOTD panel. */
+stock void Titan_CloseMOTD(int client)
+{
+	Titan_BlankMOTD(client);
 	Titan_EndMOTDWatch(client);
 }
 
@@ -142,12 +153,12 @@ stock void Titan_WatchMOTD(int client)
 	}
 }
 
-/** Stop watching; repair the HUD when a window this plugin opened was being watched. */
-stock void Titan_EndMOTDWatch(int client)
+/** Stop watching; repair the HUD and return true when a window this plugin opened was being watched. */
+stock bool Titan_EndMOTDWatch(int client)
 {
 	if (client <= 0 || client > MaxClients || g_iTitanMotdWatchUser[client] == 0)
 	{
-		return;
+		return false;
 	}
 	bool same = IsClientInGame(client) && GetClientUserId(client) == g_iTitanMotdWatchUser[client];
 	g_iTitanMotdWatchUser[client] = 0;
@@ -155,12 +166,16 @@ stock void Titan_EndMOTDWatch(int client)
 	{
 		Titan_ResendHideHud(client);
 	}
+	return same;
 }
 
 /** The Close button sends "closed_htmlpage" (cmd 5 above). Every plugin's listener sees it. */
 stock Action Titan_MotdClosedListener(int client, const char[] command, int argc)
 {
-	Titan_EndMOTDWatch(client);
+	if (Titan_EndMOTDWatch(client))
+	{
+		Titan_BlankMOTD(client);
+	}
 	return Plugin_Continue;
 }
 
@@ -188,6 +203,10 @@ stock Action Titan_MotdWatchTimer(Handle timer, int client)
 		return Plugin_Continue;
 	}
 	g_bTitanMotdWatchTicking[client] = false;
-	Titan_EndMOTDWatch(client);
+	bool shown = GetEngineTime() - (g_fTitanMotdWatchUntil[client] - TITAN_MOTD_WATCH_SECONDS) >= TITAN_MOTD_SHOWN_SECONDS;
+	if (Titan_EndMOTDWatch(client) && shown)
+	{
+		Titan_BlankMOTD(client);
+	}
 	return Plugin_Stop;
 }

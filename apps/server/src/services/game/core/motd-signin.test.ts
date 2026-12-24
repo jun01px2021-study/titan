@@ -218,6 +218,27 @@ describe("ticket rules", () => {
 		expect(again.headers.get("set-cookie")).toBeNull();
 	});
 
+	test("an old link opens a page while the browser is signed in, without a new session", async () => {
+		const sim = await present();
+		const path = await mintPath(sim, "/shop");
+		const cookie = (await land(path)).headers
+			.getSetCookie()
+			.map((line) => line.split(";")[0])
+			.join("; ");
+		await GameMotdTokenModel.deleteMany({});
+		const again = await land(path, { cookie });
+		expect(again.headers.get("location")).toBe(
+			"http://localhost:3001/welcome?ingame=1"
+		);
+		expect(again.headers.get("set-cookie")).toBeNull();
+		expect(await motdSessions()).toBe(1);
+
+		await SessionModel.deleteMany({});
+		const signedOut = await land(path, { cookie });
+		expect(signedOut.headers.get("location")).toContain("error=motd_expired");
+		expect(signedOut.headers.get("set-cookie")).toBeNull();
+	});
+
 	test("a used link is refused when the account was closed after it", async () => {
 		const sim = await present();
 		const path = await mintPath(sim);
