@@ -43,6 +43,16 @@ export const threadTitleStep = (title: string): TextStep =>
 		[Number.POSITIVE_INFINITY, 46, 4],
 	]);
 
+/** The widest word of a section title that 76px still fits: "Community". */
+const WIDE_WORD = 11;
+
+/** Section title: a thread title's size, but a long word ("Leaderboards") gets 64px so it is not cut. */
+export function sectionTitleStep(title: string): TextStep {
+	const { size } = threadTitleStep(title);
+	const long = title.split(" ").some((word) => length(word) > WIDE_WORD);
+	return { lines: 3, size: long ? Math.min(size, 64) : size };
+}
+
 /** Server name: 108px up to 6 characters, 76px up to 12, 54px on two lines beyond. */
 export const serverNameStep = (name: string): TextStep =>
 	stepFor(name, [

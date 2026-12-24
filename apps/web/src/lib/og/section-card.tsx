@@ -7,7 +7,7 @@
 import { Backdrop, body, type Drawable, Heading } from "./card-parts";
 import { Frame, PanelMark, StageFrame } from "./frame";
 import { picture } from "./images";
-import { threadTitleStep } from "./layout";
+import { sectionTitleStep } from "./layout";
 import { type SectionCard, sectionCard } from "./sections";
 import { clampText } from "./text";
 import { COLORS, OG_SIZE } from "./theme";
@@ -49,7 +49,7 @@ function Words({
 			{title ? (
 				<Heading
 					lineHeight={1.06}
-					step={{ ...threadTitleStep(title), lines: 3 }}
+					step={sectionTitleStep(title)}
 					text={title}
 					width={width}
 				/>

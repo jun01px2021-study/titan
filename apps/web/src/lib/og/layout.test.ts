@@ -8,6 +8,7 @@ import {
 	isLight,
 	itemNameStep,
 	qualityFill,
+	sectionTitleStep,
 	serverNameStep,
 	threadTitleStep,
 	tooSmall,
@@ -30,6 +31,11 @@ describe("text size steps (mockup notes)", () => {
 		});
 		expect(threadTitleStep("x".repeat(48)).size).toBe(60);
 		expect(threadTitleStep("x".repeat(49))).toEqual({ lines: 4, size: 46 });
+	});
+
+	test("section title: smaller when one word is too wide for the card", () => {
+		expect(sectionTitleStep("Community feed").size).toBe(76);
+		expect(sectionTitleStep("Leaderboards")).toEqual({ lines: 3, size: 64 });
 	});
 
 	test("server name: 108 up to 6, 76 up to 12, 54 on two lines", () => {
