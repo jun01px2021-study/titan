@@ -14,6 +14,8 @@ import type { ClientSession, Id } from "./items";
 export interface LevelDef {
 	maxLevel?: number | null;
 	minLevel?: number | null;
+	/** Set on a title the site hands out (#945); only levelDefsOf reads it. */
+	titleKey?: string | null;
 	/** Its stored type: a site look has no level (#1781). */
 	type?: string | null;
 	/** Which custom weapon it is (./titan-weapons.ts); only levelDefsOf reads it. */
@@ -57,7 +59,7 @@ export async function levelDefsOf(
 	const ids = [...new Set(itemIds.map(String))];
 	const defs = await StoreItemModel.find(
 		{ _id: { $in: ids } },
-		{ maxLevel: 1, minLevel: 1, type: 1, weaponKey: 1 },
+		{ maxLevel: 1, minLevel: 1, titleKey: 1, type: 1, weaponKey: 1 },
 		{ session }
 	).lean<(LevelDef & { _id: unknown })[]>();
 	return new Map(defs.map((def) => [String(def._id), def]));

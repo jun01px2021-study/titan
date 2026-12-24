@@ -44,8 +44,9 @@ async function holderOf(key: string): Promise<Held> {
 		text: `Test ${key}`,
 	});
 	const grant = await ensureGrant({
+		actorId: player.userId,
 		key,
-		source: "titles-board",
+		source: "staff",
 		userId: player.userId,
 	});
 	const row = await InventoryItemModel.findOne({
@@ -100,38 +101,39 @@ const REFUSED: [string, string, (held: Held) => Promise<unknown>][] = [
 	],
 ];
 
-describe.each(["leaderboard.daily.gift-giver", "leaderboard.region.eu"])(
-	"the item of %s",
-	(key) => {
-		beforeEach(async () => {
-			await ensureGiftWrapItem();
-		});
+describe.each([
+	"leaderboard.daily.gift-giver",
+	"leaderboard.region.eu",
+	"community.map-designer",
+])("the item of %s", (key) => {
+	beforeEach(async () => {
+		await ensureGiftWrapItem();
+	});
 
-		test.each(REFUSED)("cannot be %s", async (_way, code, attempt) => {
-			const held = await holderOf(key);
-			await expect(attempt(held)).rejects.toMatchObject({ code });
-			expect(await InventoryItemModel.exists({ _id: held.id })).not.toBeNull();
-			expect(await eventsOf(held.serial)).toEqual(["created"]);
-		});
+	test.each(REFUSED)("cannot be %s", async (_way, code, attempt) => {
+		const held = await holderOf(key);
+		await expect(attempt(held)).rejects.toMatchObject({ code });
+		expect(await InventoryItemModel.exists({ _id: held.id })).not.toBeNull();
+		expect(await eventsOf(held.serial)).toEqual(["created"]);
+	});
 
-		test("cannot be crafted with, by blueprint or in a Chemistry Set", async () => {
-			const held = await holderOf(key);
-			expect(await craftCopies(held.player.userId)).toEqual([]);
-			expect(await loadAllowedTarget(held.itemId)).toBeNull();
-		});
+	test("cannot be crafted with, by blueprint or in a Chemistry Set", async () => {
+		const held = await holderOf(key);
+		expect(await craftCopies(held.player.userId)).toEqual([]);
+		expect(await loadAllowedTarget(held.itemId)).toBeNull();
+	});
 
-		test("is worn only when its holder picks it, and can be taken off", async () => {
-			const { id, player } = await holderOf(key);
-			const worn = () =>
-				LoadoutSlotModel.countDocuments({
-					slot: TITLE_SLOT_ID,
-					userId: player.userId,
-				});
-			expect(await worn()).toBe(0);
-			await equipItem(player, id, 0, TITLE_SLOT_ID);
-			expect(await worn()).toBe(1);
-			await unequipSlot(player, 0, TITLE_SLOT_ID);
-			expect(await worn()).toBe(0);
-		});
-	}
-);
+	test("is worn only when its holder picks it, and can be taken off", async () => {
+		const { id, player } = await holderOf(key);
+		const worn = () =>
+			LoadoutSlotModel.countDocuments({
+				slot: TITLE_SLOT_ID,
+				userId: player.userId,
+			});
+		expect(await worn()).toBe(0);
+		await equipItem(player, id, 0, TITLE_SLOT_ID);
+		expect(await worn()).toBe(1);
+		await unequipSlot(player, 0, TITLE_SLOT_ID);
+		expect(await worn()).toBe(0);
+	});
+});

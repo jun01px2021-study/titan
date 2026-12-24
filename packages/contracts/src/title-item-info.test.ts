@@ -42,6 +42,7 @@ describe("title item quality (#1281)", () => {
 		expect(titleItemQuality("event.hellburg")).toBe("Legendary");
 		expect(titleItemQuality("event.legend-slayer")).toBe("Epic");
 		expect(titleItemQuality("event.legend.1.4")).toBe("Epic");
+		expect(titleItemQuality("community.map-designer")).toBe("Epic");
 		expect(titleItemQuality("event.robot-overclocked")).toBe("Rare");
 		expect(titleItemQuality("sponsor")).toBe("Epic");
 		expect(titleItemQuality("contributor")).toBe("Rare");
@@ -90,6 +91,7 @@ describe("title item description (#1281)", () => {
 		"donor.3",
 		"season.2026-s1.top1",
 		"leaderboard.weekly.top1",
+		"community.map-designer",
 		null,
 	];
 

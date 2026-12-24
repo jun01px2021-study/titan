@@ -79,6 +79,7 @@ export const TITLE_KEY_FAMILIES = [
 	"twitch",
 	"season",
 	"leaderboard",
+	"community",
 ] as const;
 export type TitleKeyFamily = (typeof TITLE_KEY_FAMILIES)[number];
 
@@ -103,9 +104,21 @@ export const modeCampaignOf = (key: string) =>
 		? modeCampaign(key.slice(MODE_PREFIX.length))
 		: null;
 
+const COMMUNITY_PREFIX = "community.";
+/** The part of a community title's key after "community.": "map-designer". */
+export const COMMUNITY_TITLE_SLUG = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
+
 const FIXED: ReadonlySet<string> = new Set(FIXED_TITLE_KEYS);
 const ROLES: ReadonlySet<string> = new Set(ROLE_TITLE_KEYS);
 const ROLE_MARKED: ReadonlySet<string> = new Set(ROLE_MARK_TITLE_KEYS);
+
+/**
+ * Whether `key` is a community title (#192): "community.<name>", a label the
+ * owners give by hand. It never gives a role or a right.
+ */
+export const isCommunityTitleKey = (key: string): boolean =>
+	key.startsWith(COMMUNITY_PREFIX) &&
+	COMMUNITY_TITLE_SLUG.test(key.slice(COMMUNITY_PREFIX.length));
 
 /** Whether `key` is a title key of the registry. */
 export function isTitleKey(key: string): boolean {
@@ -117,7 +130,8 @@ export function isTitleKey(key: string): boolean {
 		LEVEL_KEY.test(key) ||
 		EARNED_KEY.test(key) ||
 		LEGEND_KEY.test(key) ||
-		modeCampaignOf(key) !== null
+		modeCampaignOf(key) !== null ||
+		isCommunityTitleKey(key)
 	);
 }
 
@@ -194,6 +208,18 @@ export const modeTitleKey = (id: ModeCampaignId): string =>
 export const isLegendTitleKey = (key: string): boolean => LEGEND_KEY.test(key);
 
 /**
+ * The key of the community title `name`: `communityTitleKey("Map Designer")`
+ * is "community.map-designer". It stays when the title is renamed.
+ */
+export function communityTitleKey(name: string): string {
+	const slug = name
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-|-$/g, "");
+	return assertTitleKey(`${COMMUNITY_PREFIX}${slug}`);
+}
+
+/**
  * The key of a title earned on a board: `earnedTitleKey("season", "2026-s1",
  * "top1")` is "season.2026-s1.top1". One to three parts.
  */
@@ -259,6 +285,9 @@ export function titleKeyLabel(key: string): string | null {
 	}
 	if (family === "contributor") {
 		return `Contributor level ${rest}`;
+	}
+	if (family === "community") {
+		return `Community title (${rest.replaceAll("-", " ")})`;
 	}
 	return family === "season" ? `Season ${rest}` : `Leaderboard ${rest}`;
 }

@@ -35,6 +35,7 @@ const KEYS = [
 	"season.2026-s1.top1",
 	"leaderboard.region.eu",
 	"leaderboard.daily.most-kills",
+	"community.map-designer",
 ];
 
 const define = (key: string) =>
@@ -43,7 +44,12 @@ const define = (key: string) =>
 /** `player` is given the title of `key`; returns their copy. */
 async function hold(player: Player, key: string) {
 	const def = await define(key);
-	await ensureGrant({ key, source: "test", userId: player.userId });
+	await ensureGrant({
+		actorId: player.userId,
+		key,
+		source: "staff",
+		userId: player.userId,
+	});
 	const row = await copyOf(player, def._id);
 	if (!row) {
 		throw new Error(`no copy of ${key}`);

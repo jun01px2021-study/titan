@@ -47,6 +47,8 @@
 //   /users/:id/move/*                    root    move a player to another Steam account (#246), see ./admin/account-moves.ts
 //   GET    /users/:id/creator            mod     creator tag (YouTuber / Twitch Streamer chat prefix)
 //   PATCH  /users/:id/creator            admin   set handles; DELETE /users/:id/creator/:platform clears one (staff log)
+//   GET    /users/:id/community-titles   mod     community titles (#192), see ./admin/community-titles.ts
+//   PUT|DELETE /users/:id/community-titles/:title, POST /community-titles  root  give, take away, add one
 //   GET    /staff, PUT|DELETE /staff/:id root    staff roles (manage.php → core RoleGrant)
 //   GET    /staff/activity       root    what each staff member did in 7 or 30 days (#242)
 //   /feeds/*                      admin   news feeds (RSS bots), see ./admin/feeds.ts
@@ -77,6 +79,7 @@ import { applicationAdminRoutes } from "./admin/applications";
 import { banAppealAdminRoutes } from "./admin/ban-appeals";
 import { banReviewRoutes } from "./admin/ban-reviews";
 import { boardRoutes } from "./admin/board";
+import { communityTitleRoutes } from "./admin/community-titles";
 import { communityVoteRoutes } from "./admin/community-votes";
 import { contentRoutes } from "./admin/content";
 import { creatorRoutes } from "./admin/creator";
@@ -177,6 +180,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", ipBanRoutes)
 	.route("/", creatorRoutes)
 	.route("/", roleLevelRoutes)
+	.route("/", communityTitleRoutes)
 	.route("/", helperAdminRoutes)
 	.route("/", sponsorshipAdminRoutes)
 	.route("/", applicationAdminRoutes)

@@ -11,6 +11,7 @@ import { isUsableItem, logCollectableRefused } from "./collectables";
 import { InventoryError } from "./errors";
 import { recordFound } from "./found";
 import { grantItems, type Id, type Owner, type StoreItemDoc } from "./items";
+import { isManagedTitle } from "./staff-items/title-guard";
 import { findOrCreateVariant, loadBase } from "./variants";
 
 /**
@@ -39,6 +40,15 @@ export function grantTitanium(
 				400,
 				"USABLE_ITEM",
 				`${base.name} is meant to be used, so it has no Titanium copy: Titanium only goes on items that are kept, worn or shown.`
+			);
+		}
+		// A title the site hands out has one copy, for its holder: a Titanium one
+		// would give the words of a staff or community title to anyone (#192).
+		if (isManagedTitle(base)) {
+			throw new InventoryError(
+				400,
+				"ITEM_TITLE_MANAGED",
+				`${base.name} is handed out by the site, so it has no Titanium copy.`
 			);
 		}
 		// The shared variant helper: one Titanium definition per base

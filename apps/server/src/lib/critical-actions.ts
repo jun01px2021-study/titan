@@ -218,12 +218,15 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 	],
 	"giving or removing items, credits and titles": [
 		"* /api/inventory/admin/*",
+		"DELETE /api/admin/users/:id/community-titles/:title",
 		"DELETE /api/admin/users/:id/levels/:role",
+		"POST /api/admin/community-titles",
 		"POST /api/admin/users/:id/balance",
 		"POST /api/admin/users/:id/move",
 		"POST /api/admin/users/:id/move/resume",
 		"POST /api/chemistry/admin/grants",
 		"POST /api/titles/admin/:id/revoke",
+		"PUT /api/admin/users/:id/community-titles/:title",
 		"PUT /api/admin/users/:id/levels/:role",
 	],
 	"keys, mailboxes and webhooks": [

@@ -34,12 +34,6 @@
 // `eventhosts` server section, services/game/server-admin/event-hosts.ts).
 import { highestRole, staffRoleQuery } from "@hype/auth";
 import {
-	CONTRIBUTOR_NAME,
-	CONTRIBUTOR_TAG_COLOR,
-} from "@hype/contracts/linked-accounts";
-import { ROLE_MARKS } from "@hype/contracts/role-marks";
-import { TITLE_TONE_HEX } from "@hype/contracts/titles-catalog";
-import {
 	AccountModel,
 	mongoose,
 	ProfileModel,
@@ -50,35 +44,25 @@ import {
 import { logEvent } from "../../lib/request-log";
 import {
 	ADMIN_RANK_TITLE_BACKFILL_ID,
-	ADMIN_RANK_TITLE_DEFINITIONS,
 	ADMIN_RANK_TITLE_KEYS,
 	adminRankHolders,
 } from "./admin-rank-titles";
 import { type BoardTitleSyncResult, runBoardTitleSync } from "./board-items";
 import {
 	CONTRIBUTOR_LEVEL_TITLE_BACKFILL_ID,
-	CONTRIBUTOR_LEVEL_TITLE_DEFINITIONS,
 	CONTRIBUTOR_LEVEL_TITLE_KEYS,
 	contributorLevelHolders,
 } from "./contributor-level-titles";
 import {
 	DONOR_LEVEL_TITLE_BACKFILL_ID,
-	DONOR_LEVEL_TITLE_DEFINITIONS,
 	DONOR_LEVEL_TITLE_KEYS,
 	donorLevelHolders,
 } from "./donor-level-titles";
-import {
-	ensureGrant,
-	ensureTitleDefinition,
-	type TitleDefinitionInput,
-} from "./grants";
+import { ensureGrant, ensureTitleDefinition } from "./grants";
 import { takeTitleBack } from "./level-swap";
-import {
-	TITLE_LEVEL_DEFINITIONS,
-	TITLE_LEVEL_ROLES,
-	titleRoleHolders,
-} from "./role-levels";
+import { TITLE_LEVEL_ROLES, titleRoleHolders } from "./role-levels";
 import { sponsorIds } from "./role-sources";
+import { ROLE_TITLE_DEFINITIONS } from "./role-title-definitions";
 import { hasMarker, writeMarker } from "./title-markers";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -117,29 +101,6 @@ const OWN_SOURCES: readonly string[] = [ROLE_SYNC_SOURCE, BACKFILL_SOURCE];
 
 /** `data_migrations` marker written when the backfill has run in full. */
 export const ROLE_TITLE_BACKFILL_ID = "titles-role-backfill";
-
-/**
- * The title items of the site's fixed keys, named and coloured as the site
- * already shows them: the role marks next to a name (contracts/role-marks.ts)
- * and the Contributor chat tag worn in game (contracts/linked-accounts.ts).
- * Sponsor has no look yet: a title tone. The admin ranks, donor levels, Hero,
- * YouTube and Twitch take their badge's colour. No Event host item (#836).
- */
-export const ROLE_TITLE_DEFINITIONS: readonly TitleDefinitionInput[] = [
-	{
-		color: ROLE_MARKS.admin.color,
-		key: "role.admin",
-		text: ROLE_MARKS.admin.label,
-	},
-	{ color: ROLE_MARKS.mod.color, key: "role.mod", text: ROLE_MARKS.mod.label },
-	{ color: ROLE_MARKS.plus.color, key: "plus", text: ROLE_MARKS.plus.label },
-	{ color: CONTRIBUTOR_TAG_COLOR, key: "contributor", text: CONTRIBUTOR_NAME },
-	{ color: TITLE_TONE_HEX.red, key: "sponsor", text: "Sponsor" },
-	...ADMIN_RANK_TITLE_DEFINITIONS,
-	...CONTRIBUTOR_LEVEL_TITLE_DEFINITIONS,
-	...DONOR_LEVEL_TITLE_DEFINITIONS,
-	...TITLE_LEVEL_DEFINITIONS,
-];
 
 /** Make the title items of ROLE_TITLE_DEFINITIONS that do not exist yet. */
 export async function ensureRoleTitleDefinitions(): Promise<void> {

@@ -112,7 +112,7 @@ export function titleItemQuality(
 	if (family === "donor" || family === "contributor") {
 		return "Rare";
 	}
-	if (isLegendTitleKey(key) || modeCampaignOf(key)) {
+	if (isLegendTitleKey(key) || modeCampaignOf(key) || family === "community") {
 		return "Epic";
 	}
 	return FIXED_QUALITY[key as FixedTitleKey] ?? "Common";
@@ -317,6 +317,12 @@ function keyedDescription(key: string): string | null {
 	}
 	if (family === "leaderboard") {
 		return lines(`Leaderboard title (${rest}).`, "top that leaderboard.");
+	}
+	if (family === "community") {
+		return lines(
+			"Title of a player who looks after a part of the Titan community. It is a label and gives no rights.",
+			"the owners of Titan give it to whoever does this work."
+		);
 	}
 	return null;
 }

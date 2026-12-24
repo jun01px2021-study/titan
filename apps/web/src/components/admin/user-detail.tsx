@@ -22,6 +22,7 @@ import {
 import { usePageTab } from "@/hooks/use-page-tab";
 import { api } from "@/lib/api-client";
 
+import { CommunityTitlesPanel } from "./community-titles-panel";
 import { CreatorTagCard } from "./creator-tag-card";
 import { EmptyState, StatTile } from "./kit/surface";
 import { AccountMoveNotice } from "./people/account-move-notice";
@@ -97,6 +98,11 @@ function StaffTab({ data, name, viewer }: TabProps) {
 			)}
 			<StaffRolePanel data={data} />
 			<RoleLevelsPanel
+				canEdit={hasRole(viewer.role, "root") && viewer.id !== user.id}
+				userId={user.id}
+				userName={name}
+			/>
+			<CommunityTitlesPanel
 				canEdit={hasRole(viewer.role, "root") && viewer.id !== user.id}
 				userId={user.id}
 				userName={name}

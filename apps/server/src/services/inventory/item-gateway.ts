@@ -24,6 +24,7 @@ import type { KeptWeapon } from "@hype/game-contract";
 import { assertCopiesMayLeave } from "../market/item-hold";
 import { handOverMove } from "../market/tradable";
 import { NOT_BROKEN } from "./broken";
+import { assertTitleCopiesGranted } from "./community-title-copies";
 import {
 	type DropInput,
 	dropsOf,
@@ -98,11 +99,12 @@ export async function createCopies(
 	if (total === 0) {
 		return grants.map(() => []);
 	}
-	const serials = await reserveSerials(total);
 	const levelDefs = await levelDefsOf(
 		grants.map((g) => g.itemId),
 		session
 	);
+	assertTitleCopiesGranted(levelDefs.values(), cause);
+	const serials = await reserveSerials(total);
 	const at = new Date();
 	// A shop gift or a staff grant is marked on the copy (#1053).
 	const origin = originOfCause(cause, at);

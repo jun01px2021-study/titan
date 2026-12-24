@@ -33,13 +33,13 @@ const { extendPlus } = await import("../commerce/plus");
 const { activeTitleKeys, ensureGrant } = await import("./grants");
 const {
 	ensureRoleTitleDefinitions,
-	ROLE_TITLE_DEFINITIONS,
 	roleTitlesBackfilled,
 	runRoleTitleSync,
 	staffTitleKey,
 	syncRoleTitlesOf,
 } = await import("./role-sync");
 const { roleTitleSyncsSettled } = await import("./role-sync-soon");
+const { ROLE_TITLE_DEFINITIONS } = await import("./role-title-definitions");
 const { makePlayer } = await import("./testing");
 
 type Player = Awaited<ReturnType<typeof makePlayer>>;
@@ -114,6 +114,12 @@ describe("definitions", () => {
 		expect(byKey.get("sponsor")).toMatchObject({
 			function: "F2695C",
 			name: "Title: Sponsor",
+		});
+		// The list of community titles starts with six (#192).
+		expect(byKey.get("community.map-designer")).toMatchObject({
+			function: "9BDD5C",
+			name: "Title: Map Designer",
+			price: 0,
 		});
 	});
 

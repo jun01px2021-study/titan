@@ -69,6 +69,22 @@ describe("managed titles", () => {
 		).toBeNull();
 	});
 
+	test("only root renames or recolours a community title (#192)", () => {
+		const community = { titleKey: "community.map-designer" };
+		const rename = [change("name", "Title: Admin")];
+		expect(codeOf(() => assertManagedTitleEdit(community, rename))).toBe(
+			"ITEM_TITLE_ROOT"
+		);
+		expect(
+			codeOf(() => assertManagedTitleEdit(community, rename, true))
+		).toBeNull();
+		expect(
+			codeOf(() =>
+				assertManagedTitleEdit(community, [change("isTradable", true)], true)
+			)
+		).toBe("ITEM_TITLE_MANAGED");
+	});
+
 	test("a bulk retire skips managed titles", () => {
 		const item = { retired: false, values: STAFF_ITEM_DEFAULTS };
 		expect(bulkPlan({ action: "retire" }, { ...item, managed: true })).toEqual({

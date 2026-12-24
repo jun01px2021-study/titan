@@ -18,6 +18,7 @@ actions.
 | Sign a user out everywhere | admin | admin | needs a reason |
 | Adjust balances, Titan+ / gem / credit payments recorded by hand, promo codes | master | root | money; the recipient is confirmed by name first |
 | Staff roles (`/admin/staff`) | master | root | removing a role needs a reason |
+| Community titles (on the player's admin page): Community Manager, Discord Manager, Stats Rebalancer, Workshop Manager, Map Designer, SFM Artist and any the owners add | (new) | root (moderators can look) | a label on the profile and in chat, not a staff role: it opens no tool in this table and gives no rights in game; giving, taking away and adding one need a reason and go in the staff audit log; nobody gives one to themselves, and it cannot be traded, sold or made another way |
 | Staff activity (`/admin/staff/activity`): actions by type, last action, hours on the servers and open follow-ups of everyone on the team | (new) | root | it compares people; read only |
 | Staff email (`/admin/email`): an @titan.tf address forwarded by Cloudflare Email Routing | – | admin (own) / root (everyone's) | admins set, check and remove only their own; rules set up by hand in Cloudflare are shown to owners only and deleted only when an owner types the handle; every change is in the audit log with the destination masked |
 | Give Titanium items (`/admin/titanium`) | mod | admin | a grant to oneself or an alt could be sold on the market; **self-grants are refused** (another admin grants it) |

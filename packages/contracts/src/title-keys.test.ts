@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { ADMIN_RANK_NAMES, ADMIN_RANKS } from "./admin-xp";
 import {
+	communityTitleKey,
 	contributorTitleKey,
 	donorTitleKey,
 	earnedTitleKey,
 	FIXED_TITLE_KEYS,
+	isCommunityTitleKey,
 	isRoleMarkTitleKey,
 	isRoleTitleKey,
 	isTitleKey,
@@ -74,6 +76,7 @@ describe("title key registry", () => {
 		"event.hunt",
 		"event.mode.dodgeball",
 		"event.mode.battle-royale",
+		"community.map-designer",
 	])("accepts %s", (key) => {
 		expect(isTitleKey(key)).toBe(true);
 	});
@@ -102,6 +105,11 @@ describe("title key registry", () => {
 		"Plus",
 		"plus.1",
 		"custom.title",
+		"community",
+		"community.",
+		"community.Map-Designer",
+		"community.map-designer.2",
+		"community.map-",
 		`season.${"a".repeat(TITLE_KEY_MAX_LENGTH)}`,
 	])("refuses %p", (key) => {
 		expect(isTitleKey(key)).toBe(false);
@@ -122,7 +130,25 @@ describe("title key registry", () => {
 		expect(() => earnedTitleKey("leaderboard")).toThrow();
 	});
 
+	test("community titles are a family of their own, no staff title (#192)", () => {
+		const key = communityTitleKey(" Map Designer ");
+		expect(key).toBe("community.map-designer");
+		expect(titleKeyFamily(key)).toBe("community");
+		expect(isCommunityTitleKey(key)).toBe(true);
+		expect(isRoleTitleKey(key)).toBe(false);
+		expect(isRoleMarkTitleKey(key)).toBe(false);
+		// The role titles stay out of reach, whatever a title is called.
+		expect(communityTitleKey("role.admin")).toBe("community.role-admin");
+		for (const other of ["role.admin", "role.mod", "hero", "donor.3"]) {
+			expect(isCommunityTitleKey(other)).toBe(false);
+		}
+		expect(() => communityTitleKey("&")).toThrow();
+	});
+
 	test("labels say what brings the title", () => {
+		expect(titleKeyLabel("community.map-designer")).toBe(
+			"Community title (map designer)"
+		);
 		expect(titleKeyLabel("role.admin")).toBe("Admin role");
 		expect(titleKeyLabel("donor.3")).toBe("Donor 3");
 		expect(titleKeyLabel("event.mode.dodgeball")).toBe(

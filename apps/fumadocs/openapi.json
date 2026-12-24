@@ -1119,6 +1119,18 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/admin/community-titles": {
+			"post": {
+				"operationId": "post_api_admin_community_titles",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"type":"string"},"look":{"type":"string"},"name":{"type":"string"},"title":{"type":"string"}},"required":["itemId","look","name","title"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["admin"],
+				"summary": "Add a community title to the list (root)",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"color":{"type":"string","pattern":"^#?[0-9A-Fa-f]{6}$"},"name":{"type":"string","minLength":2,"maxLength":32,"pattern":"^[A-Za-z0-9][A-Za-z0-9 &'.-]*$"}},"required":["reason","color","name"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			}
+		},
 		"/api/admin/community-votes": {
 			"get": {
 				"operationId": "get_api_admin_community_votes",
@@ -4327,6 +4339,39 @@
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"expiresInDays":{"type":"integer","minimum":0,"maximum":3650},"expiresInMinutes":{"type":"integer","minimum":1,"maximum":5256000},"reason":{"type":"string","minLength":1,"maxLength":500},"servers":{"minItems":1,"maxItems":100,"type":"array","items":{"type":"string","pattern":"^(?:\\*|[a-f0-9]{24}|tag:[a-z0-9_-]{1,32})$"}}},"required":["reason"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/users/{id}/community-titles": {
+			"get": {
+				"operationId": "get_api_admin_users_id_community_titles",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"titles":{"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string"},"look":{"type":"string"},"name":{"type":"string"},"title":{"type":"string"},"since":{"type":["string","null"]}},"required":["itemId","look","name","title","since"],"additionalProperties":false}}},"required":["titles"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["admin"],
+				"summary": "Community titles, and which ones a user holds",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/users/{id}/community-titles/{title}": {
+			"delete": {
+				"operationId": "delete_api_admin_users_id_community_titles_title",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"titles":{"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string"},"look":{"type":"string"},"name":{"type":"string"},"title":{"type":"string"},"since":{"type":["string","null"]}},"required":["itemId","look","name","title","since"],"additionalProperties":false}}},"required":["titles"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["admin"],
+				"summary": "Take a community title back from a user (root)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"path","name":"title","required":true,"schema":{"type":"string","pattern":"^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			},
+			"put": {
+				"operationId": "put_api_admin_users_id_community_titles_title",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"titles":{"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string"},"look":{"type":"string"},"name":{"type":"string"},"title":{"type":"string"},"since":{"type":["string","null"]}},"required":["itemId","look","name","title","since"],"additionalProperties":false}}},"required":["titles"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["admin"],
+				"summary": "Give a user a community title (root)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"path","name":"title","required":true,"schema":{"type":"string","pattern":"^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "root"
 			}
 		},
 		"/api/admin/users/{id}/creator": {

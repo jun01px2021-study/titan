@@ -21,7 +21,7 @@ import {
 	titleItemDescription,
 	titleItemQuality,
 } from "@hype/contracts/title-item-info";
-import { isTitleKey } from "@hype/contracts/title-keys";
+import { isCommunityTitleKey, isTitleKey } from "@hype/contracts/title-keys";
 import {
 	cleanItemName,
 	InventoryItemModel,
@@ -82,7 +82,8 @@ export interface EnsureGrantInput {
 
 /**
  * `granted`: a copy was made now. `held`: the player already had an open
- * grant; nothing changed. `missing`: no store item has this key yet.
+ * grant; nothing changed. `missing`: no store item has this key yet, or it is
+ * a community title that no staff member gives (#192).
  */
 export type EnsureGrantResult =
 	| { serial: number | null; status: "granted" }
@@ -259,6 +260,13 @@ async function grantIn(
 }
 
 /**
+ * A community title (#192) is only ever given by hand: a contract, a campaign
+ * or a job that names one gives nothing.
+ */
+const notByHand = ({ actorId, key, source }: EnsureGrantInput): boolean =>
+	isCommunityTitleKey(key) && !(actorId && source === "staff");
+
+/**
  * Give `userId` the title of `key` unless they hold it. One copy, one open
  * grant and one notification, in one transaction; a second call (or a
  * racing one) changes nothing and answers `held`.
@@ -267,7 +275,7 @@ export async function ensureGrant(
 	input: EnsureGrantInput
 ): Promise<EnsureGrantResult> {
 	const def = await findTitleDefinition(input.key, input.session);
-	if (!def) {
+	if (!def || notByHand(input)) {
 		return { status: "missing" };
 	}
 	try {
@@ -346,11 +354,13 @@ export function revokeGrant(input: RevokeGrantInput): Promise<boolean> {
  * the colour as its function, the name tag as its picture, the quality and
  * description of its key (#1281, contracts/title-item-info.ts). An existing
  * one is returned as it is (staff own its name and colour from then on).
+ * In `session` a racing title of the same key is the caller's to handle.
  */
 export async function ensureTitleDefinition(
-	input: TitleDefinitionInput
+	input: TitleDefinitionInput,
+	session?: ClientSession
 ): Promise<TitleDefinition> {
-	const existing = await findTitleDefinition(input.key);
+	const existing = await findTitleDefinition(input.key, session);
 	if (existing) {
 		return existing;
 	}
@@ -370,7 +380,7 @@ export async function ensureTitleDefinition(
 		type: TITLE_ITEM_TYPE,
 	};
 	try {
-		const doc = await StoreItemModel.create({
+		const doc = new StoreItemModel({
 			...def,
 			description: titleItemDescription(input.key),
 			image: TITLE_ITEM_IMAGE,
@@ -380,12 +390,14 @@ export async function ensureTitleDefinition(
 			price: 0,
 			quality: input.quality ?? titleItemQuality(input.key),
 		});
+		await doc.save({ session });
 		invalidateItemCaches();
 		return { _id: doc._id, ...def };
 	} catch (error) {
-		const raced = isDuplicateKeyError(error)
-			? await findTitleDefinition(input.key)
-			: null;
+		const raced =
+			isDuplicateKeyError(error) && !session
+				? await findTitleDefinition(input.key)
+				: null;
 		if (!raced) {
 			throw error;
 		}

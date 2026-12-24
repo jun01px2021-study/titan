@@ -38,7 +38,7 @@ import {
 	StaffItemError,
 	staffItemNotFound,
 } from "./rules";
-import { assertManagedTitleEdit } from "./title-guard";
+import { assertManagedTitleEdit, assertNotCommunityWords } from "./title-guard";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -139,7 +139,12 @@ async function applyEdit(
 			return { changes, doc: doc.toObject() };
 		}
 		assertSpecKind(input.spec, after);
-		assertManagedTitleEdit(doc, changes);
+		assertManagedTitleEdit(doc, changes, actor.isRoot);
+		await assertNotCommunityWords(
+			{ ...after, titleKey: doc.titleKey },
+			changes,
+			session
+		);
 		const verdict = checkEdit({
 			after,
 			before,
@@ -275,6 +280,7 @@ export async function createStaffItem(
 ): Promise<SavedItem> {
 	const { after, changes, reason } = checkNewStaffItem(actor, input);
 	const create = async (session: Session) => {
+		await assertNotCommunityWords(after, changes, session);
 		const doc = new StoreItemModel(after);
 		await doc.save({ session });
 		await recordChange(session, actor, {
