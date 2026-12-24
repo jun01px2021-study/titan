@@ -31,7 +31,7 @@ test("the overview has every weapon with its live stats and votes", () => {
 		fits: ["scout melee"],
 		name: "Bat",
 		open: ["vote"],
-		stats: ["+50% damage"],
+		stats: [{ text: "+50% damage bonus", tone: "good" }],
 		voted: true,
 	});
 	expect(
@@ -52,5 +52,9 @@ test("a subtitle shows its live text in one row", () => {
 		changes: [{ attributes: [{ name: "text", value: "One\nTwo" }], id }],
 	});
 	expect(rows).toHaveLength(balanceBase("ma-subtitles").length);
-	expect(rows[0]).toMatchObject({ id, name: first?.name, stats: ["One Two"] });
+	expect(rows[0]).toMatchObject({
+		id,
+		name: first?.name,
+		stats: [{ text: "One Two", tone: "plain" }],
+	});
 });

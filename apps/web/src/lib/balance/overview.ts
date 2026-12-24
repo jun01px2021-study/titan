@@ -4,8 +4,9 @@
 import { balanceWeapons } from "@hype/contracts/balance/changes";
 import type { BalanceListId } from "@hype/contracts/balance/lists";
 import type { BalanceLive } from "@hype/contracts/balance/suggestions";
+import type { ItemStat } from "@hype/contracts/item-details";
 
-import { statWords } from "./stat-words";
+import { statLines } from "./stat-words";
 import classes from "./weapon-classes.json";
 
 const FITS: Readonly<Record<string, readonly string[]>> = classes;
@@ -19,8 +20,8 @@ export interface OverviewWeapon {
 	open: string[];
 	/** What the search looks at besides the name and the stats. */
 	search: string;
-	/** What it does now, in words. */
-	stats: string[];
+	/** What it does now, in TF2's words. */
+	stats: ItemStat[];
 	/** Whether its live stats come from a vote. */
 	voted: boolean;
 }
@@ -45,7 +46,7 @@ export function balanceOverview(
 			name,
 			open: open.filter(({ weapon }) => weapon === id).map((vote) => vote.id),
 			search: [...keys, ...attributes.map((row) => row.name)].join(" "),
-			stats: [...new Set(attributes.map(statWords))],
+			stats: statLines(attributes),
 			voted: byVote.has(id),
 		})
 	);

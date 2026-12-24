@@ -5,6 +5,7 @@
 // the results with the arrow keys, Enter picks. The list draws a part at a
 // time, so it stays quick with every attribute in it.
 
+import type { ItemStat } from "@hype/contracts/item-details";
 import { type SearchIndex, search } from "@hype/contracts/mvm/catalog/search";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -26,6 +27,7 @@ import {
 	useState,
 } from "react";
 
+import { StatLines } from "@/components/tf2/stat-lines";
 import { isSubmitEnter } from "@/lib/keys";
 
 import { lookOf, OptionIcon } from "./look";
@@ -38,6 +40,8 @@ import {
 
 const PAGE = 40;
 const MAX_GROUPS = 40;
+/** Stats of a weapon in its row; the rest is counted. */
+const MAX_STATS = 4;
 const TOUCH = "max-sm:h-11 pointer-coarse:h-11";
 
 /** How one entry of the list looks. */
@@ -53,6 +57,8 @@ export interface PickerRow {
 	/** The name a mission file writes. */
 	name: string;
 	rafmod?: boolean;
+	/** What it does, as TF2 lists it. */
+	stats?: readonly ItemStat[];
 }
 
 const SOURCES: readonly { label: string; value: OptionSource }[] = [
@@ -129,6 +135,14 @@ function Row({
 						<span className="min-w-0 truncate opacity-80">{row.name}</span>
 					)}
 				</span>
+				{row.stats ? (
+					<StatLines
+						className="mt-0.5 justify-self-start px-2 py-1 text-xs"
+						label="What it does"
+						max={MAX_STATS}
+						stats={row.stats}
+					/>
+				) : null}
 			</span>
 			{row.badges?.length ? (
 				<span className="hidden max-w-40 flex-wrap justify-end gap-1 sm:flex">

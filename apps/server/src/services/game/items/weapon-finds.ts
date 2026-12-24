@@ -11,6 +11,7 @@
 //   up. Idle servers find nothing (#1728).
 // - The weapon is rolled by the one roller (../../inventory/random-weapons) and
 //   saved as a normal kept weapon, the way a robot's is (./weapons).
+import { tf2Stat } from "@hype/contracts/stats/item-stats";
 import { RandomWeaponFindModel } from "@hype/db";
 import {
 	itemsWeaponFind,
@@ -21,7 +22,6 @@ import {
 
 import { itemRefs } from "../../inventory/found";
 import { createCopies } from "../../inventory/item-gateway";
-import { statLine } from "../../inventory/item-stats";
 import {
 	ensureKeptWeaponDef,
 	keptWeaponKey,
@@ -64,7 +64,7 @@ export function findStats({
 	return rolls
 		.flatMap(({ good, id }) => {
 			const value = attrs.find((attr) => attr.id === id)?.value;
-			const line = value === undefined ? null : statLine(id, value);
+			const line = value === undefined ? null : tf2Stat(id, value);
 			return line ? [{ good, text: line.text }] : [];
 		})
 		.sort((a, b) => Number(b.good) - Number(a.good))

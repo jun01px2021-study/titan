@@ -22,7 +22,6 @@ import {
 	ATTRIBUTES,
 	type AttributeInfo,
 	attributeInfo,
-	attributeSays,
 } from "@hype/contracts/mvm/catalog/attributes";
 import { searchIndex } from "@hype/contracts/mvm/catalog/search";
 import { Button } from "@hype/ui/components/button";
@@ -40,6 +39,8 @@ import { useId, useMemo, useState } from "react";
 
 import { WeaponTile } from "@/components/balance/weapon-tile";
 import { SearchPicker } from "@/components/mvm/options/search-picker";
+import { StatLines } from "@/components/tf2/stat-lines";
+import { statLine } from "@/lib/balance/stat-words";
 import { attributeStart } from "@/lib/mvm/attribute-names";
 
 const keyOf = (name: string) => name.trim().toLowerCase();
@@ -74,7 +75,7 @@ function AttributeField({
 	const limit = balanceLimit(list, name);
 	const problem = attributeProblem(list, attribute, current);
 	const old = current.find((row) => keyOf(row.name) === keyOf(name));
-	const says = info ? attributeSays(info, value) : "";
+	const isNumber = value !== "" && Number.isFinite(Number(value));
 	return (
 		<li className="flex min-w-0 items-start gap-2 rounded-lg bg-tint p-2.5">
 			<div className="grid min-w-0 flex-1 gap-1.5">
@@ -96,7 +97,13 @@ function AttributeField({
 						onChange={(event) => onChange(event.target.value.trim())}
 						value={value}
 					/>
-					{says ? <span className="text-sm">{says}</span> : null}
+					{info && isNumber ? (
+						<StatLines
+							className="px-2 py-1"
+							label="What it does"
+							stats={[statLine(attribute)]}
+						/>
+					) : null}
 				</div>
 				<p
 					className={

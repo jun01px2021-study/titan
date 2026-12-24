@@ -9,8 +9,8 @@ import {
 	type RandomWeaponSettings,
 	type RandomWeaponTierShares,
 } from "@hype/contracts/random-weapons";
+import { tf2StatRange } from "@hype/contracts/stats/item-stats";
 
-import { statRange } from "../item-stats";
 import { WEAPON_POOL } from "./pool";
 import { rangeOf } from "./roll";
 import { ROLL_STATS, type RollStat } from "./stats";
@@ -76,7 +76,7 @@ export function chestWeaponOdds(
 		chancePct: weapons.chancePct,
 		stats: ROLL_STATS.flatMap((stat) => {
 			const { best, worst } = widest(stat, settings.ranges);
-			const line = statRange(stat.id, worst, best);
+			const line = tf2StatRange(stat.id, worst, best);
 			return line
 				? [
 						{

@@ -9,7 +9,7 @@ import { Input } from "@hype/ui/components/input";
 import { Slider } from "@hype/ui/components/slider";
 import { cn } from "@hype/ui/lib/utils";
 import { MinusIcon, PlusIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import {
 	clamp,
@@ -109,8 +109,8 @@ export function NumberField({
 	blank?: string;
 	onChange: (value: string) => void;
 	range?: NumberRange;
-	/** The value in words, beside the label: "+50% damage". */
-	says?: (value: string) => string;
+	/** The value in words, beside the label: "+50% damage bonus". */
+	says?: (value: string) => ReactNode;
 	/** The usual values: a slider goes over them. */
 	slider?: Required<NumberRange>;
 	start?: number;

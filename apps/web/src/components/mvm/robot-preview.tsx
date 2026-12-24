@@ -8,6 +8,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
+import { StatLines } from "@/components/tf2/stat-lines";
 import type { Bot, Tank } from "@/lib/mvm/mission";
 import { clamp, numberOf, numberText } from "@/lib/mvm/numbers";
 import {
@@ -15,6 +16,7 @@ import {
 	carriedBy,
 	previewOf,
 	type RobotPreview,
+	rowStats,
 } from "@/lib/mvm/robot-preview";
 import { traitsOf } from "@/lib/mvm/robot-traits";
 import { faceOf } from "@/lib/mvm/robots";
@@ -109,28 +111,22 @@ function Fact({
 
 function CarriedItem({
 	cls,
-	item: { changed, name, used },
+	item: { name, stats, used },
 }: {
 	cls: RobotPreview["cls"];
 	item: Carried;
 }) {
 	const look = useItemLook(name, cls);
-	const tip = [
-		look.name,
-		changed > 0 ? `${changed} changed` : "",
-		used ? "" : "not used",
-	]
-		.filter(Boolean)
-		.join(", ");
+	const tip = used ? look.name : `${look.name}, not used`;
 	return (
 		<li>
 			<Tip text={tip}>
 				<span className={cn("inline-flex", used ? "" : "opacity-35")}>
-					{/* No name: the tip says it, with what is changed. */}
+					{/* No name: the tip says it. */}
 					<Tf2ItemTile
 						className={cn(
 							"size-10 shrink-0 p-0.5",
-							changed > 0 && "ring-2 ring-brand"
+							stats.length > 0 && "ring-2 ring-brand"
 						)}
 						icon={look.icon}
 						src={look.src}
@@ -140,6 +136,41 @@ function CarriedItem({
 			</Tip>
 		</li>
 	);
+}
+
+/** Stats of one weapon; the editor beside it has them all. */
+const MAX_STATS = 5;
+
+/** The stats of one weapon under its name, as in the game's tooltip. */
+function CarriedStats({
+	cls,
+	item: { name, stats },
+}: {
+	cls: RobotPreview["cls"];
+	item: Carried;
+}) {
+	const look = useItemLook(name, cls);
+	return <NamedStats name={look.name} stats={stats} />;
+}
+
+function NamedStats({
+	name,
+	stats,
+}: {
+	name: string;
+	stats: Carried["stats"];
+}) {
+	return stats.length > 0 ? (
+		<div className="grid min-w-0 gap-1">
+			<span className="truncate font-medium text-xs">{name}</span>
+			<StatLines
+				className="text-xs"
+				label={`Stats of ${name}`}
+				max={MAX_STATS}
+				stats={stats}
+			/>
+		</div>
+	) : null;
 }
 
 /** The picture, the facts and what stands under them. */
@@ -210,6 +241,10 @@ export function BotPreview({ action, bot }: { action: ReactNode; bot: Bot }) {
 					))}
 				</ul>
 			) : null}
+			<NamedStats name="The robot" stats={rowStats(full.characterAttributes)} />
+			{carried.map((item) => (
+				<CarriedStats cls={cls} item={item} key={item.name} />
+			))}
 			{outside ? <Hint>Its template's own settings are not shown.</Hint> : null}
 		</PreviewCard>
 	);

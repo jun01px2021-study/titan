@@ -9,7 +9,6 @@ import type {
 	ItemDetails,
 	ItemDetailsResponse,
 	ItemRoll,
-	ItemStat,
 	ItemUseKind,
 	ItemWeapon,
 	WeaponTier,
@@ -24,6 +23,7 @@ import { CheckIcon, ClockIcon, XIcon } from "lucide-react";
 
 import { INVENTORY_KEY } from "@/components/inventory/hooks";
 import { WeaponWearLine } from "@/components/items/weapon-wear";
+import { type StatLine, StatLines } from "@/components/tf2/stat-lines";
 import { api } from "@/lib/api-client";
 
 /** Where the block is shown. */
@@ -54,20 +54,6 @@ export const WEAPON_SOURCES: Record<string, string> = {
 	titan: "From Titan",
 };
 
-/** TF2's blue and red, dark enough to read on the light site. */
-export const STAT_TONES: Record<ItemStat["tone"], string> = {
-	bad: "text-red-700 dark:text-red-400",
-	good: "text-sky-700 dark:text-sky-300",
-	plain: "text-foreground",
-};
-
-/** The hover card is TF2's own dark panel, with the game's exact colours. */
-const TIP_TONES: Record<ItemStat["tone"], string> = {
-	bad: "text-[#ff4040]",
-	good: "text-[#99ccff]",
-	plain: "",
-};
-
 /** The tiers that give the player something while the weapon is in their hands. */
 const HELD_TIERS: Partial<Record<WeaponTier, string>> = {
 	exotic: "Exotic",
@@ -80,72 +66,11 @@ export const heldTitle = (tier: WeaponTier | undefined): string => {
 	return name ? `While held (${name})` : "While held";
 };
 
-function StatList({
-	label,
-	stats,
-	tones,
-}: {
-	label: string;
-	stats: readonly ItemStat[];
-	tones: Record<ItemStat["tone"], string>;
-}) {
-	return (
-		<ul aria-label={label} className="grid gap-0.5">
-			{stats.map((stat) => (
-				<li
-					className={cn("text-balance", tones[stat.tone])}
-					data-tone={stat.tone}
-					key={stat.text}
-				>
-					{stat.text}
-				</li>
-			))}
-		</ul>
-	);
-}
-
 /** "72% roll, +5% to +20%", or what a stat without a range is. */
 export const rollNote = ({ quality, range, special }: ItemRoll): string => {
 	const roll = range ? `${Math.round(quality * 100)}% roll, ${range}` : "";
 	return [special ? "Special" : "", roll].filter(Boolean).join(", ");
 };
-
-/** The rolled stats (#1838), each with how good it is in its range. */
-function RollList({
-	rolls,
-	tip,
-}: {
-	rolls: readonly ItemRoll[];
-	tip: boolean;
-}) {
-	const tones = tip ? TIP_TONES : STAT_TONES;
-	return (
-		<ul aria-label="Rolled stats" className="grid gap-1">
-			{rolls.map((roll) => {
-				const note = rollNote(roll);
-				return (
-					<li
-						className={cn("text-balance", tones[roll.tone])}
-						data-tone={roll.tone}
-						key={roll.text}
-					>
-						{roll.text}
-						{note ? (
-							<span
-								className={cn(
-									"block text-xs tabular-nums",
-									tip ? "text-[#a49a8a]" : "text-muted-foreground"
-								)}
-							>
-								{note}
-							</span>
-						) : null}
-					</li>
-				);
-			})}
-		</ul>
-	);
-}
 
 /**
  * What this weapon does, in TF2's words, right under its name, and
@@ -164,29 +89,39 @@ export function WeaponStats({
 		return null;
 	}
 	const tip = place === "popover";
-	const tones = tip ? TIP_TONES : STAT_TONES;
+	const size = tip ? "text-[13px]" : undefined;
 	const held = weapon.held ?? [];
 	const rolls = weapon.rolls ?? [];
 	const rolled = new Set(rolls.map(({ text }) => text));
-	// What the TF2 weapon itself has goes under the rolled ones.
-	const stats = weapon.stats.filter(({ text }) => !rolled.has(text));
+	// The rolled stats (#1838) first, each with how good it is in its range;
+	// what the TF2 weapon itself has goes under them.
+	const stats: StatLine[] = [
+		...rolls.map((roll) => ({
+			note: rollNote(roll),
+			text: roll.text,
+			tone: roll.tone,
+		})),
+		...weapon.stats.filter(({ text }) => !rolled.has(text)),
+	];
 	return (
 		<div
 			className={cn(
-				tip ? "mt-2 text-[13px] leading-snug" : "text-sm leading-snug",
+				tip ? "mt-2 text-[13px] leading-snug" : "max-w-md text-sm leading-snug",
 				className
 			)}
 		>
-			{rolls.length > 0 ? <RollList rolls={rolls} tip={tip} /> : null}
 			{stats.length > 0 ? (
-				<div className={rolls.length > 0 ? "mt-1.5" : undefined}>
-					<StatList label="Weapon stats" stats={stats} tones={tones} />
-				</div>
+				<StatLines className={size} onPanel={tip} stats={stats} />
 			) : null}
 			{held.length > 0 ? (
 				<div className="mt-2">
 					<p className="mb-0.5 font-semibold">{heldTitle(weapon.tier)}</p>
-					<StatList label={heldTitle(weapon.tier)} stats={held} tones={tones} />
+					<StatLines
+						className={size}
+						label={heldTitle(weapon.tier)}
+						onPanel={tip}
+						stats={held}
+					/>
 				</div>
 			) : null}
 			<p

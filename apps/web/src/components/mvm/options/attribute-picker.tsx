@@ -9,6 +9,7 @@ import {
 	attributeFit,
 } from "@hype/contracts/mvm/catalog/attributes";
 import { searchIndex } from "@hype/contracts/mvm/catalog/search";
+import { namedStatShape } from "@hype/contracts/stats/named-stats";
 import { useCallback } from "react";
 
 import { TypedName } from "../chip-field";
@@ -39,14 +40,18 @@ export function AttributePicker({
 		[recent, use]
 	);
 	const rowOf = useCallback(
-		(info: AttributeInfo) => ({
-			added: names.some((name) => keyOf(name) === keyOf(info.name)),
-			badges: info.for,
-			group: info.group,
-			label: info.means,
-			name: info.name,
-			rafmod: info.rafmod,
-		}),
+		(info: AttributeInfo) => {
+			const shape = namedStatShape(info.name);
+			return {
+				added: names.some((name) => keyOf(name) === keyOf(info.name)),
+				badges: info.for,
+				group: info.group,
+				label: info.means,
+				name: info.name,
+				rafmod: info.rafmod,
+				stats: shape ? [shape] : undefined,
+			};
+		},
 		[names]
 	);
 	const pick = (name: string) => {

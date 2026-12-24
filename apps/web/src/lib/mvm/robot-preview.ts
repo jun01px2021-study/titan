@@ -2,7 +2,11 @@
 // beside a player, its health and the weapons it ends up with, its class's
 // stock ones included. Only for showing: nothing here is written to the .pop.
 
+import type { BalanceAttribute } from "@hype/contracts/balance/lists";
+import type { ItemStat } from "@hype/contracts/item-details";
 import type { TfClass } from "@hype/contracts/tf2-creations/common";
+
+import { statLines } from "@/lib/balance/stat-words";
 
 import { isKey, type KvNode } from "./keyvalues";
 import type { Bot } from "./mission";
@@ -142,11 +146,15 @@ export function previewOf(
 	};
 }
 
+/** What attribute rows do, in TF2's words; a row still being typed is not one yet. */
+export const rowStats = (rows: readonly BalanceAttribute[]): ItemStat[] =>
+	statLines(rows.filter(({ value }) => value.trim() !== ""));
+
 export interface Carried {
-	/** How many attributes are changed on it. */
-	changed: number;
 	hat: boolean;
 	name: string;
+	/** What the mission changes on it, in TF2's words. */
+	stats: ItemStat[];
 	/** False for a weapon its weapon limit keeps it from using. */
 	used: boolean;
 }
@@ -192,11 +200,13 @@ export function carriedBy(
 	const carried = all.map(({ name, slot }) => {
 		const hat = slot === "cosmetic";
 		return {
-			changed: full.itemAttributes
-				.filter((entry) => nameKey(entry.item) === nameKey(name))
-				.reduce((sum, entry) => sum + entry.attributes.length, 0),
 			hat,
 			name,
+			stats: rowStats(
+				full.itemAttributes
+					.filter((entry) => nameKey(entry.item) === nameKey(name))
+					.flatMap((entry) => entry.attributes)
+			),
 			used: !limit || hat || slot === null || slot === limit,
 		};
 	});

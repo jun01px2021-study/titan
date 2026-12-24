@@ -4,9 +4,10 @@
 // and weapon-body-rules.inc); this is the same list with the same limits, and
 // weapon-held.test.ts compares the two. Pure: no database.
 import type { ItemStat, WeaponTier } from "@hype/contracts/item-details";
+import { itemStats, type StatValue } from "@hype/contracts/stats/item-stats";
 import { weaponClassOf } from "@hype/contracts/weapon-loadout";
 
-import { itemStats, type StatValue, setStats } from "./item-stats";
+import { setStats } from "./item-stats";
 
 /** `times`: 1 is normal. `add`: 0 is normal. `on`: the holder has it or not. */
 type Counts = "add" | "on" | "times";

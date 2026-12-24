@@ -5,16 +5,16 @@
 // words. A switch for on and off, a slider for a multiplier, a colour, a
 // condition, steps for a plain number.
 
-import {
-	attributeInfo,
-	attributeSays,
-} from "@hype/contracts/mvm/catalog/attributes";
+import { attributeInfo } from "@hype/contracts/mvm/catalog/attributes";
+import { namedStat } from "@hype/contracts/stats/named-stats";
 import { Button } from "@hype/ui/components/button";
 import { ColorPicker } from "@hype/ui/components/color-picker";
 import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
+import { StatLines } from "@/components/tf2/stat-lines";
+import { statLine } from "@/lib/balance/stat-words";
 import {
 	type AttributeInput,
 	attributeInput,
@@ -46,6 +46,17 @@ function rowLook(name: string): FieldLook {
 		: { group: "other", label: capital(name) };
 }
 
+/** What a value does, in TF2's words and colour. */
+function Says({ name, value }: { name: string; value: string }) {
+	return value.trim() === "" || Number.isNaN(Number(value)) ? null : (
+		<StatLines
+			className="px-2 py-1 text-xs"
+			label="What it does"
+			stats={[statLine({ name, value })]}
+		/>
+	);
+}
+
 interface ValueProps<K extends AttributeInput["kind"]> {
 	input: Extract<AttributeInput, { kind: K }>;
 	look: FieldLook;
@@ -65,7 +76,9 @@ function NumberValue({
 			{...look}
 			onChange={onChange}
 			range={{ max: kind === "times" ? undefined : max, min, step }}
-			says={info ? (value) => attributeSays(info, value) : undefined}
+			says={
+				info ? (value) => <Says name={row.name} value={value} /> : undefined
+			}
 			slider={max === undefined ? undefined : { max, min, step }}
 			start={start}
 			value={row.value}
@@ -110,11 +123,17 @@ function ValueField({
 			);
 		case "switch":
 			return (
-				<ToggleField
-					{...look}
-					checked={row.value.trim() === input.on}
-					onChange={(on) => onChange(on ? input.on : input.off)}
-				/>
+				<div className="grid gap-1.5">
+					<ToggleField
+						{...look}
+						checked={row.value.trim() === input.on}
+						onChange={(on) => onChange(on ? input.on : input.off)}
+					/>
+					{/* The label says what the ones TF2 has no words for do. */}
+					{namedStat(row.name, row.value) ? (
+						<Says name={row.name} value={row.value} />
+					) : null}
+				</div>
 			);
 		case "text":
 			return <TextField {...look} onChange={onChange} value={row.value} />;

@@ -7,7 +7,7 @@ import {
 	LINE_TEXT,
 } from "@hype/contracts/balance/lists";
 
-import { changeLine, statWords } from "./stat-words";
+import { changeLine, statLine, statLines, statWords } from "./stat-words";
 
 test("every stat of every list has words, not the game's own name", () => {
 	const lists = BALANCE_LIST_IDS.filter((list) => !isTextList(list));
@@ -22,10 +22,38 @@ test("every stat of every list has words, not the game's own name", () => {
 });
 
 test("a stat says its value the way TF2 does", () => {
-	expect(statWords({ name: "damage bonus", value: "1.5" })).toBe("+50% damage");
+	expect(statWords({ name: "damage bonus", value: "1.5" })).toBe(
+		"+50% damage bonus"
+	);
 	expect(statWords({ name: "Unknown stat", value: "2" })).toBe(
 		"Unknown stat: 2"
 	);
+});
+
+test("good and bad are the game's, also of what TF2 hides", () => {
+	const tone = (name: string, value: string) => statLine({ name, value }).tone;
+	expect(tone("Reload time decreased", "0.8")).toBe("good");
+	expect(tone("damage penalty", "0.8")).toBe("bad");
+	expect(tone("damage bonus HIDDEN", "1.5")).toBe("good");
+	expect(tone("damage bonus HIDDEN", "1")).toBe("plain");
+	expect(tone("Unknown stat", "2")).toBe("plain");
+	expect(statLine(BAN).tone).toBe("plain");
+});
+
+test("a number TF2 leaves out of its sentence is still said", () => {
+	expect(statLine({ name: "air dash count", value: "10" })).toEqual({
+		text: "10 extra air jumps",
+		tone: "good",
+	});
+});
+
+test("a weapon's stats are good, then bad, then neutral", () => {
+	const lines = statLines([
+		{ name: "Unknown stat", value: "2" },
+		{ name: "damage penalty", value: "0.8" },
+		{ name: "fire rate bonus", value: "0.5" },
+	]);
+	expect(lines.map(({ tone }) => tone)).toEqual(["good", "bad", "plain"]);
 });
 
 test("a ban is a word, not a number", () => {

@@ -34,7 +34,10 @@ import type {
 } from "@/components/admin/kit/list-tools-rows";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel } from "@/components/admin/kit/surface";
-import { AttributeChanges } from "@/components/balance/attribute-changes-lazy";
+import {
+	AttributeChanges,
+	WeaponStats,
+} from "@/components/balance/attribute-changes-lazy";
 import { WeaponTile } from "@/components/balance/weapon-tile";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { countLabel } from "@/lib/format";
@@ -131,16 +134,7 @@ function WeaponNow({
 			</p>
 		);
 	}
-	return (
-		<dl className="grid gap-y-1 text-sm">
-			{attributes.map(({ name, value }) => (
-				<div className="flex justify-between gap-3" key={name}>
-					<dt className="min-w-0 break-words text-muted-foreground">{name}</dt>
-					<dd className="tabular-nums">{value}</dd>
-				</div>
-			))}
-		</dl>
-	);
+	return <WeaponStats attributes={attributes} />;
 }
 
 function editLabel(

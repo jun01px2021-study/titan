@@ -1,7 +1,7 @@
 // The stats a random weapon can have (#1838): the approved list, with the kinds
 // of weapon each one works on and the range it is rolled in.
 //
-// - Only TF2's own attributes with a wording in ../tf2-attributes.json, so the
+// - Only TF2's own attributes with a wording in @hype/contracts/stats, so the
 //   game and the website show the same line.
 // - A range stays inside what a weapon may do against players (#1648,
 //   titan-robotweapons/pvp-rules.sp), so a rolled number is the real one in

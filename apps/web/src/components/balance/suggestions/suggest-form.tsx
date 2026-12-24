@@ -40,7 +40,7 @@ import { BalanceEditor } from "@/components/balance/balance-editor";
 import { BalanceListSelect } from "@/components/balance/list-select";
 import { WeaponTile } from "@/components/balance/weapon-tile";
 import { api, errorMessage } from "@/lib/api-client";
-import { statWords } from "@/lib/balance/stat-words";
+import { statLines, statWords } from "@/lib/balance/stat-words";
 import { toast } from "@/lib/toast";
 
 import { SuggestionStatus } from "./suggestion-parts";
@@ -57,12 +57,16 @@ const SearchPicker = dynamic(
 const suggestionHref = (id: string) => `/workshop/balance/${id}` as Route;
 
 /** Without the item number: the search finds it, players do not need it. */
-const rowOf = ({ attributes, name }: BalanceWeapon) => ({
-	group: "",
-	label: name,
-	means: attributes.map(statWords).join(" · "),
-	name,
-});
+const rowOf = (list: BalanceListId) => {
+	const isPlain = isBanList(list) || isTextList(list);
+	return ({ attributes, name }: BalanceWeapon) => ({
+		group: "",
+		label: name,
+		means: isPlain ? attributes.map(statWords).join(" · ") : undefined,
+		name,
+		stats: isPlain ? undefined : statLines(attributes),
+	});
+};
 
 const iconOf = ({ id }: BalanceWeapon) => (
 	<WeaponTile className="size-10" id={id} />
@@ -290,6 +294,7 @@ export function SuggestForm({
 			})),
 		[weapons]
 	);
+	const toRow = useMemo(() => rowOf(list), [list]);
 	const weapon = weapons.find(({ id }) => id === picked);
 	const now = weapon?.attributes ?? [];
 	const after = bans ? flipBan(now) : (edited ?? now);
@@ -349,7 +354,7 @@ export function SuggestForm({
 						}
 					}}
 					open
-					rowOf={rowOf}
+					rowOf={toRow}
 					title={title}
 				/>
 			) : null}

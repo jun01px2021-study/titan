@@ -19,7 +19,8 @@ import { OverviewCard } from "./weapon-overview";
 
 const PAGE = 48;
 
-const textOf = ({ name, stats }: OverviewWeapon) => [name, ...stats].join(" ");
+const textOf = ({ name, stats }: OverviewWeapon) =>
+	[name, ...stats.map(({ text }) => text)].join(" ");
 
 export function LineOverview({
 	episode,

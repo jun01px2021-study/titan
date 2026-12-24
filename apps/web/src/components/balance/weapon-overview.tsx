@@ -5,6 +5,7 @@
 import {
 	type BalanceListId,
 	isBanList,
+	isTextList,
 	listItemName,
 } from "@hype/contracts/balance/lists";
 import { filterByWords } from "@hype/contracts/search-words";
@@ -22,6 +23,7 @@ import { useDeferredValue, useId, useState } from "react";
 
 import { SearchField } from "@/components/admin/kit/controls";
 import { CLASSES } from "@/components/tf2/classes";
+import { StatLines } from "@/components/tf2/stat-lines";
 import type { OverviewWeapon } from "@/lib/balance/overview";
 import { countLabel } from "@/lib/format";
 
@@ -57,7 +59,7 @@ const OVERVIEW_LIST = defineList("balance-weapons", {
 });
 
 const textOf = ({ name, search, stats }: OverviewWeapon) =>
-	[name, ...stats, search].join(" ");
+	[name, ...stats.map(({ text }) => text), search].join(" ");
 
 /** Whether it is a weapon of the class in that slot. */
 const fitsIn = (weapon: OverviewWeapon, cls: string, slot: string) =>
@@ -68,6 +70,25 @@ const fitsIn = (weapon: OverviewWeapon, cls: string, slot: string) =>
 		);
 	});
 
+/** What a weapon does now; of a ban or a subtitle one plain sentence. */
+function Now({
+	list,
+	stats,
+}: {
+	list: BalanceListId;
+	stats: OverviewWeapon["stats"];
+}) {
+	if (stats.length > 0 && !(isBanList(list) || isTextList(list))) {
+		return <StatLines stats={stats} />;
+	}
+	const none = isBanList(list) ? "Allowed" : "Same as in normal TF2";
+	return (
+		<p className="break-words text-muted-foreground text-sm">
+			{stats.map(({ text }) => text).join(" · ") || none}
+		</p>
+	);
+}
+
 /** One weapon or subtitle as it is now, with the ways to its votes. */
 export function OverviewCard({
 	list,
@@ -76,18 +97,16 @@ export function OverviewCard({
 	list: BalanceListId;
 	weapon: OverviewWeapon;
 }) {
-	const none = isBanList(list) ? "Allowed" : "Same as in normal TF2";
-	const text = stats.length > 0 ? stats.join(" · ") : none;
 	return (
 		<li className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-3">
 			<div className="flex min-w-0 gap-3">
 				<WeaponTile id={id} />
-				<div className="min-w-0 flex-1">
+				<div className="grid min-w-0 flex-1 content-start gap-1.5">
 					<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
 						<h3 className="min-w-0 break-words font-medium text-sm">{name}</h3>
 						{voted ? <Badge variant="secondary">Changed by votes</Badge> : null}
 					</div>
-					<p className="break-words text-muted-foreground text-sm">{text}</p>
+					<Now list={list} stats={stats} />
 				</div>
 			</div>
 			<div className="mt-auto flex flex-wrap justify-end gap-2">

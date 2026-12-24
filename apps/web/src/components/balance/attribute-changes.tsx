@@ -6,16 +6,41 @@ import {
 	LINE_TEXT,
 	lineText,
 } from "@hype/contracts/balance/lists";
+import type { ItemStat } from "@hype/contracts/item-details";
 import { cn } from "@hype/ui/lib/utils";
+import { ArrowRightIcon } from "lucide-react";
 
-import { statChange } from "@/lib/balance/stat-words";
+import { STAT_PANEL, StatText } from "@/components/tf2/stat-lines";
+import { type StatChange, statChange } from "@/lib/balance/stat-words";
 import { countLabel } from "@/lib/format";
 
-function Value({ missing, value }: { missing: string; value: string | null }) {
-	return value === null ? (
-		<span className="text-muted-foreground">{missing}</span>
+/** One value of a stat, or that there is none. */
+function Value({ missing, stat }: { missing: string; stat: ItemStat | null }) {
+	return stat ? (
+		<StatText className="min-w-0 break-words" stat={stat} />
 	) : (
-		<span className="tabular-nums">{value}</span>
+		<span className="opacity-75">{missing}</span>
+	);
+}
+
+/** One changed stat on its own line: what it is about, old and new. */
+function ChangeLine({ after, before, label }: StatChange) {
+	return (
+		<li className="min-w-0">
+			<span className="block break-words text-xs opacity-75">{label}</span>
+			<span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+				<span className="sr-only">Old:</span>
+				<Value missing="Not set" stat={before} />
+				<ArrowRightIcon
+					aria-hidden
+					className="size-3.5 shrink-0 self-center opacity-75"
+				/>
+				<span className="sr-only">New:</span>
+				<strong className="min-w-0 font-semibold">
+					<Value missing="Removed" stat={after} />
+				</strong>
+			</span>
+		</li>
 	);
 }
 
@@ -43,7 +68,7 @@ function TextChange({
 	);
 }
 
-/** Old and new values of a weapon side by side; what stays is only counted. */
+/** Old and new values of a weapon, a line per changed stat; what stays is only counted. */
 export function AttributeChanges({
 	after,
 	before,
@@ -77,30 +102,14 @@ export function AttributeChanges({
 	}
 	return (
 		<div className={cn("min-w-0 text-sm", className)}>
-			<table className="w-full table-fixed text-left">
-				<thead className="text-muted-foreground text-xs">
-					<tr>
-						<th className="w-2/5 py-1 pr-2 font-normal">Stat</th>
-						<th className="py-1 pr-2 font-normal">Old</th>
-						<th className="py-1 font-normal">New</th>
-					</tr>
-				</thead>
-				<tbody>
-					{stats.map(({ after: next, before: old, label, name }) => (
-						<tr key={name}>
-							<th className="break-words py-1 pr-2 align-top font-normal">
-								{label}
-							</th>
-							<td className="break-words py-1 pr-2 align-top">
-								<Value missing="Not set" value={old} />
-							</td>
-							<td className="break-words py-1 align-top font-medium">
-								<Value missing="Removed" value={next} />
-							</td>
-						</tr>
-					))}
-				</tbody>
-			</table>
+			<ul
+				aria-label="Changed stats"
+				className={cn(STAT_PANEL, "grid gap-1.5 px-2.5 py-2 leading-snug")}
+			>
+				{stats.map((stat) => (
+					<ChangeLine key={stat.name} {...stat} />
+				))}
+			</ul>
 			{same > 0 ? (
 				<p className="mt-1 text-muted-foreground text-xs">
 					{countLabel(same, "other stat")} {same === 1 ? "stays" : "stay"} the

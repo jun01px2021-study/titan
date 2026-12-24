@@ -7,11 +7,7 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { SwordsIcon } from "lucide-react";
 
-import {
-	heldTitle,
-	STAT_TONES,
-	WEAPON_SOURCES,
-} from "@/components/items/item-details";
+import { heldTitle, WEAPON_SOURCES } from "@/components/items/item-details";
 import { QualityTag } from "@/components/items/item-image";
 import {
 	ItemPicker,
@@ -19,6 +15,7 @@ import {
 } from "@/components/items/picker/item-picker";
 import { PickerGrid } from "@/components/items/picker/picker-grid";
 import { WeaponWearLine } from "@/components/items/weapon-wear";
+import { StatLines } from "@/components/tf2/stat-lines";
 
 import { weaponImage } from "./use-weapon-loadout";
 
@@ -28,40 +25,31 @@ interface WeaponItem extends PickerItem {
 
 /** Stat lines under a weapon; the rest is a count (all are in its hover card). */
 const LINES = 3;
+const SMALL = "px-1.5 py-1 text-[11px] leading-tight";
 
 /** Rarity, wear, where it came from and what it does, in TF2's blue and red. */
 export function WeaponFacts({ copy }: { copy: WeaponCopy }) {
-	const stats = copy.stats ?? [];
 	const held = copy.held ?? [];
-	const shown = stats.slice(0, LINES);
-	const heldShown = held.slice(0, LINES);
-	const rest = stats.length + held.length - shown.length - heldShown.length;
 	return (
-		<span className="flex flex-col gap-1 text-[11px] leading-tight">
+		<div className="flex flex-col gap-1 text-[11px] leading-tight">
 			<QualityTag quality={copy.quality} />
 			<WeaponWearLine className="text-foreground" wear={copy.wear} />
 			<span>{WEAPON_SOURCES[copy.source] ?? "From MvM"}</span>
-			{shown.map((line) => (
-				<span className={STAT_TONES[line.tone]} key={line.text}>
-					{line.text}
-				</span>
-			))}
-			{heldShown.length > 0 ? (
-				<span className="font-semibold text-foreground">
-					{heldTitle(copy.tier)}
-				</span>
+			<StatLines className={SMALL} max={LINES} stats={copy.stats ?? []} />
+			{held.length > 0 ? (
+				<>
+					<span className="font-semibold text-foreground">
+						{heldTitle(copy.tier)}
+					</span>
+					<StatLines
+						className={SMALL}
+						label={heldTitle(copy.tier)}
+						max={LINES}
+						stats={held}
+					/>
+				</>
 			) : null}
-			{heldShown.map((line) => (
-				<span className={STAT_TONES[line.tone]} key={line.text}>
-					{line.text}
-				</span>
-			))}
-			{rest > 0 ? (
-				<span>
-					+{rest} more {rest === 1 ? "stat" : "stats"}
-				</span>
-			) : null}
-		</span>
+		</div>
 	);
 }
 

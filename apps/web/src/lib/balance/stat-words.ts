@@ -1,6 +1,7 @@
-// What the stats of a balance list's weapon do, in the words TF2 uses
-// (#1785): "+50% damage", not "damage bonus 1.5". The words are those of the
-// attribute catalogue; this adds what the lists need on top of it.
+// What the stats of a weapon do, in TF2's words and with its good and bad
+// (#1785, #1818): "+50% damage bonus" in blue, not "damage bonus 1.5". For the
+// balance lists and the Mission Maker. What TF2 hides has the words of the
+// attribute catalogue; this adds what the lists need on top of both.
 // The catalogue is large: a page's client part loads this lazily.
 import {
 	type AttributeDiff,
@@ -12,11 +13,14 @@ import {
 	type BalanceAttribute,
 	LINE_TEXT,
 } from "@hype/contracts/balance/lists";
+import type { ItemStat } from "@hype/contracts/item-details";
 import {
 	type AttributeInfo,
 	attributeInfo,
 	attributeSays,
 } from "@hype/contracts/mvm/catalog/attributes";
+import { sortedStats } from "@hype/contracts/stats/item-stats";
+import { hiddenTone, namedStat } from "@hype/contracts/stats/named-stats";
 
 /** Its number picks a mode of the game: what it does says more than "2". */
 const MODE =
@@ -57,17 +61,8 @@ function inRange({ kind, says }: AttributeInfo, value: string): string {
 		: value;
 }
 
-/**
- * What one stat does: "+50% damage", "You cannot be set on fire". Of a
- * subtitle: its text in one row.
- */
-export function statWords({ name, value }: BalanceAttribute): string {
-	if (name === BAN.name) {
-		return "Banned";
-	}
-	if (name === LINE_TEXT) {
-		return value.replaceAll(SPACES, " ");
-	}
+/** A stat in the catalogue's words: "+50% damage", "You cannot be set on fire". */
+function catalogWords({ name, value }: BalanceAttribute): string {
 	const info = attributeInfo(name);
 	if (!info) {
 		return `${name}: ${value}`;
@@ -88,25 +83,74 @@ export function statWords({ name, value }: BalanceAttribute): string {
 	return attributeSays(info, inRange(info, value)).replace(MINUS, "−");
 }
 
+/** Numbers that only pick a step or a mode, so TF2's sentence says enough. */
+const PICKS = /\b(?:level|levels|tier|condition)\b/;
+const DIGIT = /\d/;
+
+/** Whether the catalogue counts what TF2 only names: "10 extra air jumps". */
+function saysMore(info: AttributeInfo, text: string): boolean {
+	return (
+		info.kind === "number" &&
+		info.says.includes("#") &&
+		!(isSwitch(info) || PICKS.test(info.says) || DIGIT.test(text))
+	);
+}
+
+/** The value of an attribute that leaves the game as it is. */
+const normalOf = (info: AttributeInfo | null) =>
+	info?.kind === "times" ? 1 : 0;
+
+/**
+ * One stat as TF2 writes it, and whether it is good. A ban is "Banned", a
+ * subtitle its text in one row; both are neutral.
+ */
+export function statLine(attribute: BalanceAttribute): ItemStat {
+	const { name, value } = attribute;
+	if (name === BAN.name) {
+		return { text: "Banned", tone: "plain" };
+	}
+	if (name === LINE_TEXT) {
+		return { text: value.replaceAll(SPACES, " "), tone: "plain" };
+	}
+	const info = attributeInfo(name);
+	const shown = namedStat(name, value);
+	if (shown && !(info && saysMore(info, shown.text))) {
+		return shown;
+	}
+	return {
+		text: catalogWords(attribute),
+		tone: shown?.tone ?? hiddenTone(name, Number(value), normalOf(info)),
+	};
+}
+
+/** Its words alone, for a search or a sentence. */
+export const statWords = (attribute: BalanceAttribute): string =>
+	statLine(attribute).text;
+
+/** Every stat of a weapon once: good, then bad, then neutral. */
+export const statLines = (attributes: readonly BalanceAttribute[]) =>
+	sortedStats(attributes.map(statLine));
+
 export interface StatChange {
 	/** null: the weapon does not have it any more. */
-	after: string | null;
+	after: ItemStat | null;
 	/** null: the weapon did not have it. */
-	before: string | null;
+	before: ItemStat | null;
 	/** What the stat is about: "Shoots faster". */
 	label: string;
 	name: string;
 }
 
 /** One value beside its label: "On", or what it does. */
-function besideLabel(attribute: BalanceAttribute): string {
+function besideLabel(attribute: BalanceAttribute): ItemStat {
 	const info = attributeInfo(attribute.name);
+	const line = statLine(attribute);
 	if (!info) {
-		return attribute.value;
+		return { ...line, text: attribute.value };
 	}
 	return isSwitch(info) && !VALUES[info.name.toLowerCase()]
-		? onOff(attribute.value)
-		: statWords(attribute);
+		? { ...line, text: onOff(attribute.value) }
+		: line;
 }
 
 const onOff = (value: string) => (Number(value) === 0 ? "Off" : "On");
@@ -118,16 +162,18 @@ export function statChange(diff: AttributeDiff): StatChange {
 		value === null ? null : besideLabel({ name, value });
 	const was = words(before);
 	const next = words(after);
-	const isAlike = was !== null && was === next && isChanged(diff);
+	const isAlike = was !== null && was.text === next?.text && isChanged(diff);
+	const exact = (stat: ItemStat | null, value: string | null) =>
+		stat && isAlike ? { ...stat, text: `${stat.text} (${value})` } : stat;
 	return {
-		after: isAlike ? `${next} (${after})` : next,
-		before: isAlike ? `${was} (${before})` : was,
+		after: exact(next, after),
+		before: exact(was, before),
 		label: attributeInfo(name)?.means ?? name,
 		name,
 	};
 }
 
-/** The change in one line: "Shoots faster: −60% time between shots to −50% …". */
+/** The change in one line: "Shoots faster: +60% faster firing speed to +50% …". */
 export function changeLine(diff: AttributeDiff): string {
 	if (diff.name === BAN.name || diff.name === LINE_TEXT) {
 		return diffText(diff);
@@ -137,6 +183,6 @@ export function changeLine(diff: AttributeDiff): string {
 		return `${label}: removed`;
 	}
 	return before === null
-		? `${label}: ${after}`
-		: `${label}: ${before} to ${after}`;
+		? `${label}: ${after.text}`
+		: `${label}: ${before.text} to ${after.text}`;
 }

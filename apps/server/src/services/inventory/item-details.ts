@@ -12,6 +12,7 @@ import type {
 import type { ItemHold } from "@hype/contracts/item-hold";
 import { paintName } from "@hype/contracts/item-paint";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
+import { tf2Stat, tf2StatRange } from "@hype/contracts/stats/item-stats";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
 import { weaponClassOf, weaponSlotLabel } from "@hype/contracts/weapon-loadout";
 import { weaponWear } from "@hype/contracts/weapon-wear";
@@ -47,7 +48,7 @@ import {
 	type WeaponRead,
 } from "./copy-marks";
 import type { HistoryViewer } from "./history-players";
-import { statLine, statRange, weaponStats } from "./item-stats";
+import { weaponStats } from "./item-stats";
 import { shownLevel } from "./levels";
 import { type HeldWeapon, heldStats } from "./weapon-held";
 
@@ -168,13 +169,13 @@ function rollsOf({ attrs, rolls }: StoredWeapon): ItemRoll[] {
 		(attrs ?? []).map((attr) => [Number(attr.id), Number(attr.value)])
 	);
 	return (rolls ?? []).flatMap(({ best, id, quality, special, worst }) => {
-		const line = statLine(id, values.get(id) ?? Number.NaN);
+		const line = tf2Stat(id, values.get(id) ?? Number.NaN);
 		return line
 			? [
 					{
 						...line,
 						quality,
-						range: statRange(id, worst, best)?.numbers ?? null,
+						range: tf2StatRange(id, worst, best)?.numbers ?? null,
 						special: special === true,
 					},
 				]

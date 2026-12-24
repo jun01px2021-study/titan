@@ -46,10 +46,15 @@ describe("the robot preview", () => {
 			weaponRestrictions: "MeleeOnly",
 		});
 		expect(carried(bot)).toEqual([
-			{ changed: 0, hat: false, name: "TF_WEAPON_MINIGUN", used: false },
-			{ changed: 0, hat: false, name: "TF_WEAPON_SHOTGUN_HWG", used: false },
-			{ changed: 1, hat: false, name: "Fists of Steel", used: true },
-			{ changed: 0, hat: true, name: "Pyrovision", used: true },
+			{ hat: false, name: "TF_WEAPON_MINIGUN", stats: [], used: false },
+			{ hat: false, name: "TF_WEAPON_SHOTGUN_HWG", stats: [], used: false },
+			{
+				hat: false,
+				name: "Fists of Steel",
+				stats: [{ text: "+100% damage bonus", tone: "good" }],
+				used: true,
+			},
+			{ hat: true, name: "Pyrovision", stats: [], used: true },
 		]);
 	});
 

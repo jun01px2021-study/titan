@@ -8,9 +8,9 @@ import {
 	type RandomWeaponSettings,
 	type RandomWeaponTier,
 } from "@hype/contracts/random-weapons";
+import { tf2Stat, tf2StatRange } from "@hype/contracts/stats/item-stats";
 import { KeptWeapon } from "@hype/game-contract";
 
-import { statLine, statRange } from "../item-stats";
 import { WEAPON_POOL } from "./pool";
 import { chance, rangeOf, rollBase, rollRandomWeapon, rollTier } from "./roll";
 import { mergeRandomWeaponSettings } from "./settings";
@@ -68,7 +68,7 @@ describe("every weapon in every tier", () => {
 					const high = Math.max(roll.best, roll.worst);
 					expect(value).toBeGreaterThanOrEqual(low);
 					expect(value).toBeLessThanOrEqual(high);
-					expect(statLine(roll.id, value ?? 0)?.tone).toBe(
+					expect(tf2Stat(roll.id, value ?? 0)?.tone).toBe(
 						roll.good ? "good" : "bad"
 					);
 				}
@@ -91,7 +91,7 @@ describe("the approved list", () => {
 			expect(STAT_GROUPS[stat.group]).toContain(stat.id);
 			for (const kind of stat.kinds) {
 				const { best, worst } = rangeOf(stat, { kind }, {});
-				expect(statRange(stat.id, worst, best)?.tone).toBe(
+				expect(tf2StatRange(stat.id, worst, best)?.tone).toBe(
 					stat.good ? "good" : "bad"
 				);
 			}
