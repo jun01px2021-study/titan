@@ -25,7 +25,7 @@ bool Results_IsKnownFunction(const char[] fn)
 		"Item_MagicCircle", "Item_MapBallot",
 		"Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, CASHPACK_LARGE_FUNCTION,
 		CASHPACK_HUGE_FUNCTION, CASHPACK_JACKPOT_FUNCTION, TOURTICKET_FUNCTION, RTDALL_NECRO, "Item_Nuke", "Item_PandorasCamp", "Item_PartyPack",
-		"Item_PartyPopper", "Item_Pinata", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", WARP_FUNCTION, "Item_Reanimate",
+		"Item_PartyPopper", SHIELD_FUNCTION, LAUNCHPAD_FUNCTION, SENTRYCALL_FUNCTION, RISE_FUNCTION, "Item_Pinata", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", WARP_FUNCTION, "Item_Reanimate",
 		RTDALL_SAME, "Item_Saxxy", "Item_SkeletonHordeEgg", "Item_Slender_SpecialRound", "Item_SpaceWarp", "Item_SSfSS",
 		"Item_StackOfChests", "Item_TheDesigner", "Item_ThanosSnap", "Item_WeatherMachine", GIFTAPULT_FUNCTION
 	};
@@ -129,6 +129,10 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return Party_Apply(client);
 	}
+	if (Field_Is(fn))
+	{
+		return Field_Apply(client, fn, pending.choice);
+	}
 	if (StrEqual(fn, "Item_Deflator"))
 	{
 		return Deflator_Apply(client);
@@ -199,7 +203,7 @@ bool Results_IsServerSide(const char[] fn)
 /** Consumes that wait for the server's result: server-side ones, and the Cash Packs, spells and luck.sp items (refundable). */
 bool Results_WaitsForResult(const char[] fn)
 {
-	return Luck_Is(fn) || Results_IsServerSide(fn) || CashPack_Size(fn) != -1 || TitanSpell_Index(fn) != -1;
+	return Luck_Is(fn) || Results_IsServerSide(fn) || CashPack_Size(fn) != -1 || TitanSpell_Index(fn) != -1 || Field_Is(fn);
 }
 
 /**

@@ -51,6 +51,11 @@
 // player at once, once per map, on the rtdall path and cooldown.
 // spells and spells_paint (#1681): TF2's cosmetic Halloween spells, on until the
 // player has left our servers for ten minutes (player section `spells`).
+// fieldgear (#289): the Shield (TF2's projectile shield in front of the user), plus
+// the shared gate and clean-up of the next three.
+// launchpad (#277): a pad that throws players up without fall damage.
+// nextdeath (#268, #284): Call of Sentry and Rise from the Dead, armed first and
+// consumed at the user's next real death in a running round.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -103,6 +108,9 @@
 #include "titan-consumables/ballot.sp"
 #include "titan-consumables/horsemann.sp"
 #include "titan-consumables/party.sp"
+#include "titan-consumables/fieldgear.sp"
+#include "titan-consumables/launchpad.sp"
+#include "titan-consumables/nextdeath.sp"
 #include "titan-consumables/deflator.sp"
 #include "titan-consumables/dud.sp"
 #include "titan-consumables/weather.sp"
@@ -155,6 +163,7 @@ public void OnPluginStart()
 	TourTicket_Init();
 	Luck_Init();
 	Giant_Init();
+	Field_Init();
 	Spells_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
@@ -184,6 +193,7 @@ public void OnPluginEnd()
 	TitanSpots_Cleanup(); // the Horsemann Egg's nav script entity
 	Luck_RemoveAll();
 	Giant_RemoveAll();
+	Field_RemoveAll();
 	Spells_RemoveAll();
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -258,6 +268,7 @@ public void OnMapEnd()
 	TourTicket_OnMapEnd();
 	Luck_OnMapEnd();
 	Giant_OnMapEnd();
+	Field_OnMapEnd();
 }
 
 public void OnConfigsExecuted()
@@ -274,6 +285,7 @@ public void OnClientDisconnect(int client)
 	TourTicket_ResetClient(client);
 	Luck_ResetClient(client);
 	Giant_ResetClient(client);
+	Field_ResetClient(client);
 	Spells_ResetClient(client);
 	Slots_ResetClient(client);
 }

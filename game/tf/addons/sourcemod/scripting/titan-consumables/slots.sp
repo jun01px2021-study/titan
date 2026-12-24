@@ -225,7 +225,7 @@ bool Slots_Spawns(const char[] fn)
 {
 	return Slots_IsAoe(fn) || StrEqual(fn, "Item_MerasmusEgg") || StrEqual(fn, "Item_MonoculusEgg")
 		|| StrEqual(fn, "Item_SkeletonHordeEgg") || StrEqual(fn, "Item_HorsemannEgg") || StrEqual(fn, "Item_Pinata")
-		|| StrEqual(fn, "Item_MedalShower") || StrEqual(fn, "Item_GlowingDust") || LegendEgg_Slot(fn) != 0;
+		|| StrEqual(fn, "Item_MedalShower") || StrEqual(fn, "Item_GlowingDust") || LegendEgg_Slot(fn) != 0 || Field_Spawns(fn);
 }
 
 /**

@@ -10,6 +10,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { CONSUMABLE_FUNCTIONS } from "@hype/game-contract";
 
 import { BIG_CASH_PACKS, cashPackText } from "./cash-packs";
+import { FIELD_ITEMS } from "./field-items";
 import { LUCK_ITEMS } from "./luck-items";
 import {
 	CHAOS_RTD,
@@ -399,6 +400,7 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	HORSEMANN_EGG,
 	GOLDEN_KEY,
 	PARTY_POPPER,
+	...FIELD_ITEMS,
 	DEFLATOR,
 	DUD_NUKE,
 	WEATHER_MACHINE,

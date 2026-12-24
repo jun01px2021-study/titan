@@ -27,6 +27,10 @@
 #define RTDALL_SAME "Item_SameRTD"
 #define RTDALL_NECRO "Item_NecroSmashAll"
 #define GIANT_FUNCTION "Item_GiantYourself"
+#define SHIELD_FUNCTION "Item_Shield" // #289, fieldgear.sp
+#define LAUNCHPAD_FUNCTION "Item_Launchpad" // #277, launchpad.sp
+#define SENTRYCALL_FUNCTION "Item_CallOfSentry" // #268, nextdeath.sp
+#define RISE_FUNCTION "Item_RiseFromTheDead" // #284, nextdeath.sp
 #define LIGHTNING_FUNCTION "Item_StruckByLightning" // #292, luck.sp with the next three
 #define TEAMCRITS_FUNCTION "Item_TeamCriticals" // #293
 #define LUCKYRTD_FUNCTION "Item_LuckyRTD" // #278
@@ -112,6 +116,7 @@ void Globals_OnMapStart()
 	Bridge_Precache();
 	Horsemann_Precache();
 	Party_Precache();
+	Field_Precache();
 	Giftapult_Precache();
 	Dud_Precache();
 	Medal_Precache();

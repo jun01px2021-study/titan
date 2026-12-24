@@ -72,6 +72,10 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		return Party_CheckUsable(client);
 	}
+	if (Field_Is(fn))
+	{
+		return Field_CheckUsable(client, fn);
+	}
 	if (StrEqual(fn, "Item_Deflator"))
 	{
 		return Deflator_CheckUsable(client);
@@ -158,6 +162,10 @@ bool Slots_OpenChoice(int client, int slot, const char[] fn)
 	{
 		Ballot_Choose(client, slot);
 	}
+	else if (NextDeath_Kind(fn) != -1)
+	{
+		NextDeath_Arm(client, slot, NextDeath_Kind(fn)); // #268, #284: consumed at the next death
+	}
 	else if (StrEqual(fn, CLASSSWAP_FUNCTION))
 	{
 		ClassSwap_Choose(client, slot); // #271: the class first, then the consume
@@ -209,6 +217,10 @@ bool Slots_ModeAllows(const char[] fn)
 	if (LegendEgg_Slot(fn) != 0)
 	{
 		return true; // #1075, #1125: LegendEgg_CheckUsable refuses other modes with the mode's name in chat
+	}
+	if (Field_Is(fn))
+	{
+		return Field_ModeAllows(fn); // #289, #277, #268, #284
 	}
 	if (StrEqual(fn, "Item_MapBallot") || StrEqual(fn, "Item_HorsemannEgg") || StrEqual(fn, "Item_PartyPopper")
 		|| StrEqual(fn, "Item_Deflator") || StrEqual(fn, "Item_DudNuke") || StrEqual(fn, "Item_WeatherMachine")
