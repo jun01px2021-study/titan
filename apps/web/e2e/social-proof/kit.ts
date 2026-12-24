@@ -80,7 +80,10 @@ export async function pressToOpen(
 	}).toPass({ timeout: 45_000 });
 }
 
-/** The site Dialog: a drawer along the bottom on a phone, else mid-screen. */
+/**
+ * The site Dialog: a drawer along the bottom on a phone, else mid-screen. The
+ * drawer floats 8px off the edges, and the test browser's scrollbar takes 15px.
+ */
 export async function expectPlace(
 	dialog: Locator,
 	width: Width
@@ -92,8 +95,8 @@ export async function expectPlace(
 			if (!box) {
 				return "nowhere";
 			}
-			const atBottom = box.y + box.height >= size.height - 2;
-			const wide = box.width >= size.width * 0.95;
+			const atBottom = box.y + box.height >= size.height - 12;
+			const wide = box.width >= size.width * 0.9;
 			return atBottom && wide ? "phone" : `desktop ${atBottom}`;
 		})
 		.toBe(width === "phone" ? "phone" : "desktop false");

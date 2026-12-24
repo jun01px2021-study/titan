@@ -184,7 +184,8 @@ test("a reply to a reply to a reply has its own page (#224)", async ({
 		expect(
 			list.body.items[0]?.replies.map((r) => [r.id, r.inReplyTo, r.parentId])
 		).toEqual([
-			[second, first, first],
+			// An answer to the top reply itself says so by its parent alone.
+			[second, null, first],
 			[third, second, first],
 			[fourth, third, first],
 		]);
