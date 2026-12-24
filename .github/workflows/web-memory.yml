@@ -1,0 +1,66 @@
+# Memory and processor time of a tab with live titan.tf, signed out
+# (scripts/ci/web-memory.mjs, #1819), as tables in the run's summary: each page
+# in its own tab, one tab through many page changes, and one tab left alone.
+# Started by hand, so no measuring runs on anyone's own computer. Reads the
+# public site only: no secrets.
+#   gh workflow run web-memory.yml
+#   gh workflow run web-memory.yml -f plans='["pages"]' -f pages="/ /maps" -f lite=on
+name: Web memory
+
+on:
+  workflow_dispatch:
+    inputs:
+      plans:
+        description: 'JSON list of "pages", "changes" and "idle"'
+        required: true
+        default: '["pages", "changes", "idle"]'
+      pages:
+        description: "Paths on titan.tf, split by spaces; {top} is the top player"
+        required: true
+        default: "/ /chat /u/{top} /inventory/{top} /collection/{top} /market /items /leaderboards /events /servers /maps /outpost /studio/missions /arcade"
+      lite:
+        description: "Low performance mode: off or on"
+        required: true
+        default: "off"
+      changes:
+        description: "Page changes in one tab"
+        required: true
+        default: "40"
+      minutes:
+        description: "Minutes a tab is left alone"
+        required: true
+        default: "30"
+
+permissions:
+  contents: read
+
+jobs:
+  memory:
+    name: Memory (${{ matrix.plan }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        plan: ${{ fromJSON(inputs.plans) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            scripts/ci/web-memory.mjs
+            scripts/ci/web-memory-page.mjs
+          sparse-checkout-cone-mode: false
+      - name: Measure
+        env:
+          MEMORY_CHANGES: ${{ inputs.changes }}
+          MEMORY_LITE: ${{ inputs.lite }}
+          MEMORY_MINUTES: ${{ inputs.minutes }}
+          MEMORY_PAGES: ${{ inputs.pages }}
+          MEMORY_PLAN: ${{ matrix.plan }}
+        run: |
+          mkdir -p /tmp/memory-run && cd /tmp/memory-run
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright-core@1.65.2 > /dev/null
+          cp "$GITHUB_WORKSPACE"/scripts/ci/web-memory*.mjs .
+          HOME=/root node web-memory.mjs
