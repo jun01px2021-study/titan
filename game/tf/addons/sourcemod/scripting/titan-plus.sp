@@ -16,7 +16,8 @@
 // TitanChat_CaptureInput (optional dependency, §10.2).
 //
 // Modules (titan-plus/*.sp): globals, effects, tag, hudcolor, trail,
-// lost_data, lost, lost_menu, disguise, fakeitem.
+// lost_data, lost_pure, lost, lost_menu, disguise, fakeitem. The lost trails are free for
+// everyone in part (#1817): the unusual hat effects.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -32,6 +33,7 @@
 #include <titan/common/entity>
 #include <titan/common/tag>
 #include <titan/hidden>
+#include <titan/rolemenu>
 #include <titan/disguise>
 #include <titan/events/presentation-gamemodes>
 #undef REQUIRE_PLUGIN
@@ -45,6 +47,7 @@
 #include "titan-plus/hudcolor.sp"
 #include "titan-plus/trail.sp"
 #include "titan-plus/lost_data.sp"
+#include "titan-plus/lost_pure.sp"
 #include "titan-plus/lost.sp"
 #include "titan-plus/lost_menu.sp"
 #include "titan-plus/disguise.sp"
@@ -79,6 +82,7 @@ public void OnPluginStart()
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Plus_ResetClient(client);
+		Lost_Reset(client);
 		if (g_bApi && Plus_IsHuman(client) && TitanAPI_IsPlayerLoaded(client))
 		{
 			Plus_Load(client);
@@ -102,6 +106,16 @@ public void OnPluginEnd()
 public void OnMapStart()
 {
 	Trail_Precache();
+}
+
+public void OnConfigsExecuted()
+{
+	Lost_LogStart();
+}
+
+public void OnMapEnd()
+{
+	Lost_LogMap();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -143,6 +157,7 @@ public void OnClientDisconnect(int client)
 	Lost_Remove(client);
 	Tag_CancelCapture(client);
 	Plus_ResetClient(client);
+	Lost_Reset(client);
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)

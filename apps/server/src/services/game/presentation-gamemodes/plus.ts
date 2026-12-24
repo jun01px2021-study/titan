@@ -1,6 +1,7 @@
 // Titan+ customisation (legacy titan/plus/**, titan/hud.sp target HUD colour,
 // §16 rows 165–172, 211–212): `plus.set`, `plus.lostTrails.copy` and the
-// public `plus` snapshot section. Every write needs an active Titan+ and is
+// public `plus` snapshot section. A write needs an active Titan+, except for the
+// lost trails that are free for everyone (`lostTrailNeedsPlus`, #1817), and is
 // per-key last-write-wins against `Profile.plusUpdatedAt` (Profile fields) or
 // `GameCosmetics.updatedAt` (lost trails).
 //
@@ -20,6 +21,7 @@ import {
 	LOST_TRAIL_POINTS,
 	LOST_TRAIL_SPECIAL,
 	type LostTrailPoint,
+	lostTrailNeedsPlus,
 	PLUS_TAG_MAX,
 	type PlusSection,
 	PlusSectionSchema,
@@ -34,6 +36,7 @@ import {
 	isNewest,
 	type Player,
 	playerBySteamId,
+	plusActive,
 	requirePlus,
 	stampOf,
 } from "./common";
@@ -165,15 +168,18 @@ export async function applyPlusSet(
 	p: PlusSetPayload
 ): Promise<{ applied: string[]; ignored: string[] }> {
 	const player = actor(ctx);
-	await requirePlus(ctx, player);
 	if (p.field === "lostTrail") {
 		const points = p.point === "all" ? LOST_TRAIL_PARTICLE_POINTS : [p.point];
 		for (const point of points) {
 			checkLostTrail(ctx, point, p.value);
 		}
+		if (lostTrailNeedsPlus(p.point, p.value)) {
+			await requirePlus(ctx, player);
+		}
 		const values = Object.fromEntries(points.map((pt) => [pt, p.value]));
 		return await setLostTrails(ctx, player, points, values);
 	}
+	await requirePlus(ctx, player);
 	const { key } = PROFILE_FIELDS[p.field];
 	const value = p.field === "tag" ? p.value.slice(0, TAG_MAX).trim() : p.value;
 	const ok = await setProfileField(ctx, player, p.field, value);
@@ -188,7 +194,6 @@ export async function applyLostTrailsCopy(
 	if (p.fromSteamId === player.steamId) {
 		ctx.reject("INVALID_TARGET", "Cannot copy your own lost trails");
 	}
-	await requirePlus(ctx, player);
 	await playerBySteamId(ctx, p.fromSteamId);
 	const source = await GameCosmeticsModel.findOne(
 		{ steamId: p.fromSteamId },
@@ -201,12 +206,15 @@ export async function applyLostTrailsCopy(
 			sanitizeTrail(pt, source?.lostTrails?.[pt]),
 		])
 	);
-	const { applied } = await setLostTrails(
-		ctx,
-		player,
-		LOST_TRAIL_PARTICLE_POINTS,
-		values
+	// Without Titan+ a point with a taunt effect is not copied: the player's own stays.
+	const plus = await plusActive(ctx, player.userId, ctx.occurredAt);
+	const points = LOST_TRAIL_PARTICLE_POINTS.filter(
+		(pt) => plus || !lostTrailNeedsPlus(pt, values[pt] ?? "")
 	);
+	if (points.length === 0) {
+		await requirePlus(ctx, player);
+	}
+	const { applied } = await setLostTrails(ctx, player, points, values);
 	const after = await GameCosmeticsModel.findOne(
 		{ steamId: player.steamId },
 		{ lostTrails: 1 },

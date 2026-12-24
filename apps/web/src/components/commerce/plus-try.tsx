@@ -333,7 +333,7 @@ export function PlusTry({
 				/>
 			);
 			caption =
-				"Each point carries its effect as everyone on the server sees it.";
+				"These hat effects are free for everyone. Titan+ adds the unusual taunt effects and the special effects, which this preview does not show yet.";
 			break;
 		case "Respawn effects":
 			scene = (

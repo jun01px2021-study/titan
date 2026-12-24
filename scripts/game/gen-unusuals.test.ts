@@ -10,6 +10,7 @@ import { UNUSUAL_EFFECTS } from "../../packages/contracts/src/unusual-effect-lis
 import {
 	LOST_TRAIL_PARTICLES,
 	LOST_TRAIL_SPECIAL,
+	LOST_TRAIL_TAUNT_FROM,
 	RESPAWN_EFFECTS_FREE,
 	RESPAWN_EFFECTS_PLUS,
 } from "../../packages/game-contract/src/domains/presentation-gamemodes/unusual-lists";
@@ -157,6 +158,9 @@ describe("buildLists", () => {
 		expect(renderUnusualLists(lists)).toContain(
 			'export const LOST_TRAIL_SPECIAL = [\n\t"3253",\n\t"3001",\n] as const;'
 		);
+		expect(renderUnusualLists(lists)).toContain(
+			`export const LOST_TRAIL_TAUNT_FROM = ${lists.lostTauntFrom};\n`
+		);
 	});
 });
 
@@ -249,6 +253,7 @@ describe("committed lists", () => {
 	test("hat effects come before g_iLostTauntFrom, taunt effects after", () => {
 		expect(tauntFrom).toBeGreaterThan(0);
 		expect(tauntFrom).toBeLessThan(particles.length);
+		expect(LOST_TRAIL_TAUNT_FROM).toBe(tauntFrom);
 		expect(
 			particles.slice(tauntFrom).every((value) => value.startsWith("utaunt_"))
 		).toBe(true);

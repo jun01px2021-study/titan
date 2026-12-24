@@ -66,11 +66,11 @@ static const int g_iHelpItemSection[] =
 	HELP_SECTION_KEY, HELP_SECTION_KEY, HELP_SECTION_KEY, HELP_SECTION_KEY, HELP_SECTION_KEY, HELP_SECTION_KEY, HELP_SECTION_KEY,
 	HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN,
 	HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN,
-	HELP_SECTION_FUN,
+	HELP_SECTION_FUN, HELP_SECTION_FUN,
 	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
 	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
 	HELP_SECTION_SERVER,
-	HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS
+	HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS
 };
 
 static const char g_sHelpItemActions[][] =
@@ -79,13 +79,13 @@ static const char g_sHelpItemActions[][] =
 	"cmd:sm_hop", "cmd:sm_motd", "run:sm_rtv", "cmd:sm_nominate", "cmd:sm_settings", "cmd:sm_report", "run:sm_tp",
 	// Fun
 	"cmd:sm_taunt", "cmd:sm_pose", "cmd:sm_skin", "cmd:sm_voice", "cmd:sm_pitch", "cmd:sm_pets", "cmd:sm_trail",
-	"run:sm_robot", "run:sm_zombie", "run:sm_smug", "cmd:sm_buildinghats", "cmd:sm_footprints", "cmd:sm_glow", "cmd:sm_sheen",
+	"cmd:sm_lost", "run:sm_robot", "run:sm_zombie", "run:sm_smug", "cmd:sm_buildinghats", "cmd:sm_footprints", "cmd:sm_glow", "cmd:sm_sheen",
 	"cmd:sm_ks",
 	// Server
 	"cmd:sm_today", "cmd:sm_loadout", "cmd:sm_shop", "cmd:sm_inv", "run:sm_search", "cmd:sm_chest", "cmd:sm_consumables",
 	"run:sm_xp", "cmd:sm_levels", "cmd:sm_arcade", "cmd:sm_contracts", "cmd:sm_quests", "cmd:sm_missions",
 	// Titan+
-	"run:sm_tag", "run:sm_tcolor", "cmd:sm_ctrail", "cmd:sm_lost", "run:sm_resizeme", "cmd:sm_ragdoll", "cmd:sm_plus"
+	"run:sm_tag", "run:sm_tcolor", "cmd:sm_ctrail", "run:sm_resizeme", "cmd:sm_ragdoll", "cmd:sm_plus"
 };
 
 static const char g_sHelpItemLabels[][] =
@@ -95,7 +95,8 @@ static const char g_sHelpItemLabels[][] =
 	"!nominate: Suggest the next map", "!settings: Your settings", "!report: Report a bug", "!tp / !fp: Third / first person",
 	// Fun
 	"!taunt: Taunt menu", "!pose: Freeze a taunt pose", "!skin: Change your model", "!voice: Voice line menu",
-	"!pitch: Change your voice pitch", "!pets: Get a pet", "!trail: Pick a trail", "!robot: Become a robot",
+	"!pitch: Change your voice pitch", "!pets: Get a pet", "!trail: Pick a trail",
+	"!lost: Unusual effects on you", "!robot: Become a robot",
 	"!zombie: Zombie skin", "!smug: Smug dance", "!buildinghats: Hats on buildings", "!footprints: Footprint effects",
 	"!glow: Glow outline", "!sheen: Weapon sheen", "!ks: Killstreak effect",
 	// Server
@@ -104,7 +105,7 @@ static const char g_sHelpItemLabels[][] =
 	"!xp: Your rank and level", "!levels: Level rewards table", "!arcade: Casino and minigames",
 	"!contracts: Goals with rewards", "!quests: Your daily contracts", "!missions: MvM missions",
 	// Titan+
-	"!tag: Custom chat tag", "!tcolor: Chat tag colour", "!ctrail: Custom trail", "!lost: Lost trails",
+	"!tag: Custom chat tag", "!tcolor: Chat tag colour", "!ctrail: Custom trail",
 	"!resizeme: Resize yourself", "!ragdoll: How your kills fall", "!plus: Get Titan+"
 };
 

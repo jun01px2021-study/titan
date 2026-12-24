@@ -162,7 +162,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !th|!targethud, !hudcolor|Set your Titan+ target HUD colour (hex)|Titan+
 !ctrail||Pick your Titan+ custom trail|Titan+
 !ctc||Set your Titan+ custom trail colour (hex)|Titan+
-!losttrails|!lt, !lost, !losttrail|Titan+ lost trails menu|Titan+
+!losttrails|!lt, !lost, !losttrail|Lost trails: hat effects for everyone, taunt and special effects with Titan+|Titan+
 !eff|!effects|Hide or show particle effects|Cosmetics
 !skins|!mm, !model, !models, !skin, !char, !character, !characters|Open the skin changer|Cosmetics
 !bodycolor <red 0-255> <green 0-255> <blue 0-255>|!colorme, !bodyc, !colorb, !colorbody|Set your body colour: <red 0-255> <green 0-255> <blue 0-255>|Cosmetics

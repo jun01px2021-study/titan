@@ -33,6 +33,8 @@ PlusState g_Plus[MAXPLAYERS + 1];
 char g_sLost[MAXPLAYERS + 1][LOST_POINTS][LOST_VALUE_MAX];
 /** The last pick of a "Random" point (lost.sp), for a Spy who copies this player (disguise.sp). */
 char g_sLostPicked[MAXPLAYERS + 1][LOST_POINTS][LOST_VALUE_MAX];
+/** Lost trail points that titan_lost_points_max left out at the last spawn: a disguise does not copy them. */
+bool g_bLostOver[MAXPLAYERS + 1][LOST_POINTS];
 
 /** Contract keys of the points (`plus.lostTrails.<key>`, `plus.set {point}`). */
 char g_sLostKeys[LOST_POINTS][] = { "lFoot", "rFoot", "lHand", "rHand", "back", "special" };
@@ -47,6 +49,7 @@ void Plus_ResetClient(int client)
 	{
 		g_sLost[client][i][0] = '\0';
 		g_sLostPicked[client][i][0] = '\0';
+		g_bLostOver[client][i] = false;
 	}
 }
 
@@ -95,14 +98,16 @@ void Plus_Load(int client)
 			g_sLost[client][i][0] = '\0';
 		}
 	}
-	if (!g_Plus[client].loaded)
+	bool first = !g_Plus[client].loaded;
+	if (first)
 	{
 		Effects_LoadSettings(client);
 	}
 	g_Plus[client].loaded = true;
+	Lost_CheckStatus(client, first);
 }
 
-/** Titan+ gate of every command (the server checks again: PLUS_REQUIRED). */
+/** Titan+ gate of every command but !lt, which is free in part (lost_menu.sp) (the server checks again: PLUS_REQUIRED). */
 bool Plus_Require(int client)
 {
 	if (client == 0)

@@ -1563,6 +1563,14 @@
 			"plugin": "titan-admin"
 		},
 		{
+			"default": "100",
+			"description": "Lost trail particles that all players without Titan+ share: with more wearers each shows fewer of their five points, at least one (0 = no limit)",
+			"max": null,
+			"min": "0",
+			"name": "titan_lost_points_max",
+			"plugin": "titan-plus"
+		},
+		{
 			"default": "0",
 			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
 			"max": "1",

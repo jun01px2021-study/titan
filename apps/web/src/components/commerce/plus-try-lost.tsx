@@ -1,7 +1,8 @@
 // Lost trails on /plus (titan-plus/lost.sp, !lt): your class in 3D with the
 // game's own particle effects on the points you pick, each on the class
 // model's attachment the plugin parents it to (engine-effects.ts). Loaded
-// only when the perk is picked, with its list of 405 effects.
+// only when the perk is picked, with its list of 405 effects: all unusual hat
+// effects, which are free for everyone in game (#1817).
 "use client";
 
 import { Label } from "@hype/ui/components/label";

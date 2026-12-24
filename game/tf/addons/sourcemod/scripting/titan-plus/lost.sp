@@ -1,5 +1,8 @@
-// titan-plus: Titan+ lost trails (legacy titan/plus/trail/lost.sp, §16 rows
-// 171–172). Six points: five particle systems parented to attachments (left
+// titan-plus: the lost trails (legacy titan/plus/trail/lost.sp, §16 rows
+// 171–172). The unusual hat effects are free for everyone, the taunt effects
+// and the special point need Titan+ (#1817, lost_pure.sp): checked when one is
+// picked and again at every spawn. A saved choice is never cleared: without
+// Titan+ it only does not show. Six points: five particle systems parented to attachments (left
 // / right foot, left / right hand, back) and a "special" unusual effect
 // applied with the `attach particle effect` attribute (changes on respawn).
 // Values are a particle name / effect index, "Random" (a new pick on every
@@ -17,6 +20,12 @@
 
 stock const char g_sLostAttachments[LOST_POINTS - 1][] = { "foot_L", "foot_R", "weapon_bone_L", "weapon_bone", "flag" };
 
+ConVar g_cvLostMax;
+StringMap g_LostIndex;                  // particle -> its place in g_sLostParticles
+bool g_bLostPlus[MAXPLAYERS + 1];       // Titan+ status the trails were last shown with
+bool g_bLostSpecial[MAXPLAYERS + 1];    // the special attribute on the player is ours
+bool g_bLostTold[MAXPLAYERS + 1];       // was told that the limit left points out
+int g_iLostPeak[2];                     // most particles at once this map, and their wearers
 int g_iLostEntity[MAXPLAYERS + 1][LOST_POINTS - 1];
 int g_iLostMenuPoint[MAXPLAYERS + 1];   // 0..5 = point, 6 = Apply To All
 int g_iLostMenuGroup[MAXPLAYERS + 1];   // LOST_GROUP_HATS / LOST_GROUP_TAUNTS
@@ -36,10 +45,135 @@ void Lost_Init()
 			g_iLostEntity[client][i] = INVALID_ENT_REFERENCE;
 		}
 	}
-	RegConsoleCmd("sm_lt", Command_LostTrails, "Titan+ lost trails menu");
-	RegConsoleCmd("sm_lost", Command_LostTrails, "Titan+ lost trails menu");
-	RegConsoleCmd("sm_losttrail", Command_LostTrails, "Titan+ lost trails menu");
-	RegConsoleCmd("sm_losttrails", Command_LostTrails, "Titan+ lost trails menu");
+	g_LostIndex = new StringMap();
+	for (int i = 0; i < sizeof(g_sLostParticles); i++)
+	{
+		g_LostIndex.SetValue(g_sLostParticles[i], i, false);
+	}
+	RegConsoleCmd("sm_lt", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+");
+	RegConsoleCmd("sm_lost", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+");
+	RegConsoleCmd("sm_losttrail", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+");
+	RegConsoleCmd("sm_losttrails", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+");
+	g_cvLostMax = CreateConVar("titan_lost_points_max", "100", "Lost trail particles that all players without Titan+ share: with more wearers each shows fewer of their five points, at least one (0 = no limit)", _, true, 0.0);
+	CreateTimer(60.0, Timer_LostStatus, _, TIMER_REPEAT);
+}
+
+/** A new connection: nothing is known or shown yet. */
+void Lost_Reset(int client)
+{
+	g_bLostPlus[client] = false;
+	g_bLostSpecial[client] = false;
+	g_bLostTold[client] = false;
+}
+
+/* ---------------------------------- Titan+ --------------------------------- */
+
+/**
+ * The player's account has Titan+ now. An account that is not loaded (the API is down) has not: the paid
+ * effects stay locked. `active` is as old as the last load, so a passed end date ends it too.
+ */
+bool Lost_HasPlus(int client)
+{
+	if (!g_bApi || !g_Plus[client].loaded || !g_Plus[client].plus)
+	{
+		return false;
+	}
+	int expires = 0;
+	return !TitanAPI_GetInt(client, "profile.plus.expiresAt", expires) || expires <= 0 || expires > TitanAPI_Now();
+}
+
+/** The player may wear `value` at `point` (LOST_ALL: at the particle points). */
+bool Lost_MayWear(int client, int point, const char[] value)
+{
+	int index = -1;
+	g_LostIndex.GetValue(value, index);
+	return !Lost_ValueNeedsPlus(point == LOST_POINTS - 1, value, index, LOST_TAUNT_FROM) || Lost_HasPlus(client);
+}
+
+/** A random particle the player may wear: its place in g_sLostParticles. */
+int Lost_Roll(int client)
+{
+	return GetRandomInt(0, Lost_RollSize(Lost_HasPlus(client), LOST_TAUNT_FROM, sizeof(g_sLostParticles)) - 1);
+}
+
+/** Players without Titan+ who are on a team with a hat effect: they share titan_lost_points_max. */
+int Lost_FreeWearers()
+{
+	int wearers = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!Plus_IsHuman(client) || GetClientTeam(client) <= view_as<int>(TFTeam_Spectator) || Lost_HasPlus(client))
+		{
+			continue;
+		}
+		for (int i = 0; i < LOST_PARTICLE_POINTS; i++)
+		{
+			if (g_sLost[client][i][0] != '\0' && Lost_MayWear(client, i, g_sLost[client][i]))
+			{
+				wearers++;
+				break;
+			}
+		}
+	}
+	return wearers;
+}
+
+/**
+ * Titan+ started or ended while the player is alive: show the trails they may wear now. `first`: the
+ * account was just loaded, maybe after the spawn.
+ */
+void Lost_CheckStatus(int client, bool first)
+{
+	bool plus = Lost_HasPlus(client);
+	bool changed = plus != g_bLostPlus[client];
+	g_bLostPlus[client] = plus;
+	if ((changed || first) && Lost_HasAny(client) && IsPlayerAlive(client))
+	{
+		Lost_OnSpawn(client);
+	}
+}
+
+/** Titan+ can end between two loads of the account; also notes the most particles at once, for the log. */
+public Action Timer_LostStatus(Handle timer)
+{
+	int particles = 0, wearers = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!Plus_IsHuman(client) || !g_Plus[client].loaded)
+		{
+			continue;
+		}
+		Lost_CheckStatus(client, false);
+		int own = 0;
+		for (int i = 0; i < LOST_PARTICLE_POINTS; i++)
+		{
+			own += EntRefToEntIndex(g_iLostEntity[client][i]) > MaxClients ? 1 : 0;
+		}
+		particles += own;
+		wearers += own > 0 ? 1 : 0;
+	}
+	if (particles > g_iLostPeak[0])
+	{
+		g_iLostPeak[0] = particles;
+		g_iLostPeak[1] = wearers;
+	}
+	return Plugin_Continue;
+}
+
+void Lost_LogStart()
+{
+	LogMessage("lost trails: %d hat effects free for everyone, %d taunt effects and %d special effects need Titan+, titan_lost_points_max %d",
+		LOST_TAUNT_FROM, sizeof(g_sLostParticles) - LOST_TAUNT_FROM, sizeof(g_sLostSpecial), g_cvLostMax.IntValue);
+}
+
+void Lost_LogMap()
+{
+	if (g_iLostPeak[0] > 0)
+	{
+		LogMessage("lost trails: at most %d particles on %d players at once this map", g_iLostPeak[0], g_iLostPeak[1]);
+	}
+	g_iLostPeak[0] = 0;
+	g_iLostPeak[1] = 0;
 }
 
 bool Lost_HasAny(int client)
@@ -118,26 +252,41 @@ public Action Timer_LostTrail(Handle timer, int userid)
 
 void Lost_Spawn(int client)
 {
-	if (!Plus_IsHuman(client) || !IsPlayerAlive(client) || !g_Plus[client].plus)
+	if (!Plus_IsHuman(client) || !IsPlayerAlive(client))
 	{
 		return;
 	}
 	Lost_Remove(client);
-	if (Titan_IsHidden(client)) // they come back when the player shows again (#1446)
+	bool plus = Lost_HasPlus(client);
+	g_bLostPlus[client] = plus;
+	if (Titan_IsHidden(client) || !Lost_HasAny(client)) // hidden: they come back when the player shows again (#1446)
 	{
 		return;
 	}
+	int share = plus ? LOST_PARTICLE_POINTS : Lost_PointShare(g_cvLostMax.IntValue, Lost_FreeWearers());
+	int shown = 0;
 	char particle[LOST_VALUE_MAX];
 	for (int i = 0; i < LOST_POINTS - 1; i++)
 	{
+		g_bLostOver[client][i] = false;
 		// A custom player model (skin) may lack the attachment: SetParentAttachment would fail.
 		if (g_sLost[client][i][0] == '\0' || LookupEntityAttachment(client, g_sLostAttachments[i]) == 0)
 		{
 			continue;
 		}
+		if (!Lost_MayWear(client, i, g_sLost[client][i])) // stays saved, shows again with Titan+
+		{
+			continue;
+		}
+		if (shown >= share)
+		{
+			g_bLostOver[client][i] = true;
+			Lost_TellShare(client, share);
+			continue;
+		}
 		if (StrEqual(g_sLost[client][i], "Random"))
 		{
-			strcopy(particle, sizeof(particle), g_sLostParticles[GetRandomInt(0, sizeof(g_sLostParticles) - 1)]);
+			strcopy(particle, sizeof(particle), g_sLostParticles[Lost_Roll(client)]);
 			strcopy(g_sLostPicked[client][i], LOST_VALUE_MAX, particle);
 		}
 		else
@@ -154,10 +303,11 @@ void Lost_Spawn(int client)
 		g_iLostEntity[client][i] = EntIndexToEntRef(entity);
 		Effects_SetFlags(entity);
 		SDKHook(entity, SDKHook_SetTransmit, Hook_EffectTransmit);
+		shown++;
 	}
 	char special[LOST_VALUE_MAX];
 	strcopy(special, sizeof(special), g_sLost[client][LOST_POINTS - 1]);
-	if (special[0] != '\0' && g_bAttrib)
+	if (special[0] != '\0' && g_bAttrib && Lost_MayWear(client, LOST_POINTS - 1, special))
 	{
 		if (StrEqual(special, "Random"))
 		{
@@ -167,8 +317,19 @@ void Lost_Spawn(int client)
 		if (attrib == Address_Null || TF2Attrib_GetValue(attrib) < 1.0)
 		{
 			TF2Attrib_SetByName(client, "attach particle effect", StringToFloat(special));
+			g_bLostSpecial[client] = true;
 			strcopy(g_sLostPicked[client][LOST_POINTS - 1], LOST_VALUE_MAX, special);
 		}
+	}
+}
+
+/** Once per connection: why some points do not show. */
+void Lost_TellShare(int client, int share)
+{
+	if (!g_bLostTold[client])
+	{
+		g_bLostTold[client] = true;
+		Plus_Reply(client, "Many players wear lost trails right now, so %d of yours can show. Titan+ members always show all five.", share);
 	}
 }
 
@@ -213,8 +374,9 @@ void Lost_Remove(int client)
 		}
 		g_iLostEntity[client][i] = INVALID_ENT_REFERENCE;
 	}
-	if (g_bAttrib && IsClientInGame(client) && g_sLost[client][LOST_POINTS - 1][0] != '\0')
+	if (g_bLostSpecial[client] && g_bAttrib && IsClientInGame(client))
 	{
 		TF2Attrib_RemoveByName(client, "attach particle effect");
 	}
+	g_bLostSpecial[client] = false;
 }

@@ -79,7 +79,8 @@ public void Disguise_Copy(int spy, int target, bool first)
 static void Disguise_Particle(int target, int point, int team, char[] particle, int maxlen)
 {
 	particle[0] = '\0';
-	if (!g_Plus[target].plus)
+	// The hat effects are free (#1817): the copy shows what the target may wear and shows.
+	if (g_bLostOver[target][point] || !Lost_MayWear(target, point, g_sLost[target][point]))
 	{
 		return;
 	}

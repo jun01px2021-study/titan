@@ -3,7 +3,7 @@
  * (or set `TF2_DIR`). Reads the game's item schema and English names and
  * writes every list of TF2 unusual effects that titan offers:
  *
- * - `titan-plus/lost_data.sp`: Titan+ lost trails (`!lt`). The five particle
+ * - `titan-plus/lost_data.sp`: lost trails (`!lt`). The five particle
  *   points list every unusual hat effect and every unusual taunt effect; the
  *   "special" point lists the unusual taunt effects by index.
  * - `titan-cosmetics/respawn_data.sp`: respawn effects (`!re`). The Titan+
@@ -350,6 +350,9 @@ ${tsArray(
 	"Lost-trail particles for the five attachment points: every unusual hat and taunt effect.",
 	lists.lost.map(([value]) => value)
 )}
+
+/** Index of the first unusual taunt effect in LOST_TRAIL_PARTICLES. The hat effects before it are free for everyone, the taunt effects need Titan+ (#1817). */
+export const LOST_TRAIL_TAUNT_FROM = ${lists.lostTauntFrom};
 
 ${tsArray(
 	"LOST_TRAIL_SPECIAL",

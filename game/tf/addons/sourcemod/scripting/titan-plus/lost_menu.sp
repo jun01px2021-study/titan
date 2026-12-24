@@ -2,20 +2,54 @@
 // sm_losttrails): pick a point, then a hat or taunt effect group and a
 // particle, or copy another player's trails. The trails themselves (spawn,
 // remove, the values) are in lost.sp.
+//
+// The menu is for everyone (#1817). What needs Titan+ (the taunt effects and
+// the special point) is in it with "(Titan+)" behind the name, as in !pets
+// and !skins (titan/rolemenu.inc); picking it says how to get it.
+
+/** The menu needs the account: the saved trails, and to know who has Titan+. */
+bool Lost_Ready(int client)
+{
+	if (client == 0)
+	{
+		return false;
+	}
+	if (!g_bApi || !g_Plus[client].loaded)
+	{
+		Plus_Reply(client, "Your account is still loading. Try again in a moment.");
+		return false;
+	}
+	return true;
+}
+
+/** True, with the answer in chat, when the player may not wear `value` at `point`. */
+bool Lost_Refuse(int client, int point, const char[] value, const char[] name)
+{
+	if (Lost_MayWear(client, point, value))
+	{
+		return false;
+	}
+	RoleMenu_Refuse(client, name, point == LOST_POINTS - 1 ? "special effect" : "taunt effect", GROUP_PLUS, true);
+	return true;
+}
 
 public Action Command_LostTrails(int client, int args)
 {
-	if (!Plus_Require(client))
+	if (!Lost_Ready(client))
 	{
 		return Plugin_Handled;
 	}
 	Menu menu = new Menu(Menu_LostTrails);
 	Titan_MenuTitle(menu, "Lost Trails\n \n");
-	char label[128], name[96], id[4];
+	char label[160], name[96], text[128], id[4];
+	bool plus = Lost_HasPlus(client);
 	for (int i = 0; i < LOST_POINTS; i++)
 	{
 		Lost_EffectName(i, g_sLost[client][i], name, sizeof(name));
-		Format(label, sizeof(label), "%s (%s)", g_sLostLabels[i], name);
+		Format(text, sizeof(text), "%s (%s)", g_sLostLabels[i], name);
+		// A saved taunt effect that does not show without Titan+ is marked too.
+		bool open = plus || (i < LOST_POINTS - 1 && Lost_MayWear(client, i, g_sLost[client][i]));
+		RoleMenu_Label(label, sizeof(label), text, GROUP_PLUS, open);
 		IntToString(i, id, sizeof(id));
 		menu.AddItem(id, label);
 	}
@@ -73,14 +107,12 @@ void Lost_MenuCurrent(int client, char[] out, int maxlen)
 /** Group of a particle value (LOST_GROUP_*), or -1 when it is not in the list. */
 int Lost_ParticleGroup(const char[] value)
 {
-	for (int i = 0; i < sizeof(g_sLostParticles); i++)
+	int index;
+	if (!g_LostIndex.GetValue(value, index))
 	{
-		if (StrEqual(value, g_sLostParticles[i]))
-		{
-			return i < LOST_TAUNT_FROM ? LOST_GROUP_HATS : LOST_GROUP_TAUNTS;
-		}
+		return -1;
 	}
-	return -1;
+	return index < LOST_TAUNT_FROM ? LOST_GROUP_HATS : LOST_GROUP_TAUNTS;
 }
 
 /**
@@ -89,26 +121,30 @@ int Lost_ParticleGroup(const char[] value)
  */
 void Lost_EffectsMenu(int client, int position)
 {
-	if (!Plus_Require(client))
+	if (!Lost_Ready(client))
 	{
 		return;
 	}
 	int point = g_iLostMenuPoint[client];
 	Menu menu = new Menu(Menu_LostEffects);
 	Titan_MenuTitle(menu, "Lost Trails -> %s\n \n", point == LOST_ALL ? "Apply To All" : g_sLostLabels[point]);
-	char current[LOST_VALUE_MAX], label[128], info[96];
+	char current[LOST_VALUE_MAX], label[160], info[96];
+	bool plus = Lost_HasPlus(client);
+	bool open = plus || point != LOST_POINTS - 1; // the special point is Titan+ but for "Off"
 	Lost_MenuCurrent(client, current, sizeof(current));
 	menu.AddItem(":", current[0] == '\0' ? "Off ✓" : "Off", current[0] == '\0' ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	bool random = StrEqual(current, "Random");
-	menu.AddItem("Random:Random (each spawn)", random ? "Random (each spawn) ✓" : "Random (each spawn)", random ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
-	menu.AddItem("#once", "Random (once)");
+	RoleMenu_Label(label, sizeof(label), "Random (each spawn)", GROUP_PLUS, open, random);
+	menu.AddItem("Random:Random (each spawn)", label, random ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
+	RoleMenu_Label(label, sizeof(label), "Random (once)", GROUP_PLUS, open);
+	menu.AddItem("#once", label);
 	if (point == LOST_POINTS - 1)
 	{
 		for (int i = 0; i < sizeof(g_sLostSpecial); i++)
 		{
 			bool selected = StrEqual(current, g_sLostSpecial[i]);
 			Format(info, sizeof(info), "%s:%s", g_sLostSpecial[i], g_sLostSpecialNames[i]);
-			Format(label, sizeof(label), selected ? "%s ✓" : "%s", g_sLostSpecialNames[i]);
+			RoleMenu_Label(label, sizeof(label), g_sLostSpecialNames[i], GROUP_PLUS, plus, selected);
 			menu.AddItem(info, label, selected ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 		}
 	}
@@ -117,7 +153,8 @@ void Lost_EffectsMenu(int client, int position)
 		int group = Lost_ParticleGroup(current);
 		Format(label, sizeof(label), group == LOST_GROUP_HATS ? "Unusual Hat Effects (%d) ✓" : "Unusual Hat Effects (%d)", LOST_TAUNT_FROM);
 		menu.AddItem("#hats", label);
-		Format(label, sizeof(label), group == LOST_GROUP_TAUNTS ? "Unusual Taunt Effects (%d) ✓" : "Unusual Taunt Effects (%d)", sizeof(g_sLostParticles) - LOST_TAUNT_FROM);
+		Format(info, sizeof(info), "Unusual Taunt Effects (%d)", sizeof(g_sLostParticles) - LOST_TAUNT_FROM);
+		RoleMenu_Label(label, sizeof(label), info, GROUP_PLUS, plus, group == LOST_GROUP_TAUNTS);
 		menu.AddItem("#taunts", label);
 	}
 	menu.ExitBackButton = true;
@@ -170,7 +207,7 @@ public int Menu_LostEffects(Menu menu, MenuAction action, int client, int item)
 /** The particles of the chosen group (hat effects or taunt effects). */
 void Lost_ParticlesMenu(int client, int position)
 {
-	if (!Plus_Require(client))
+	if (!Lost_Ready(client))
 	{
 		return;
 	}
@@ -178,7 +215,8 @@ void Lost_ParticlesMenu(int client, int position)
 	bool hats = g_iLostMenuGroup[client] == LOST_GROUP_HATS;
 	Menu menu = new Menu(Menu_LostParticles);
 	Titan_MenuTitle(menu, "Lost Trails -> %s -> %s\n \n", point == LOST_ALL ? "Apply To All" : g_sLostLabels[point], hats ? "Unusual Hat Effects" : "Unusual Taunt Effects");
-	char current[LOST_VALUE_MAX], label[128], info[96];
+	char current[LOST_VALUE_MAX], label[160], info[96];
+	bool open = hats || Lost_HasPlus(client);
 	Lost_MenuCurrent(client, current, sizeof(current));
 	int from = hats ? 0 : LOST_TAUNT_FROM;
 	int to = hats ? LOST_TAUNT_FROM : sizeof(g_sLostParticles);
@@ -186,7 +224,7 @@ void Lost_ParticlesMenu(int client, int position)
 	{
 		bool selected = StrEqual(current, g_sLostParticles[i]);
 		Format(info, sizeof(info), "%s:%s", g_sLostParticles[i], g_sLostNames[i]);
-		Format(label, sizeof(label), selected ? "%s ✓" : "%s", g_sLostNames[i]);
+		RoleMenu_Label(label, sizeof(label), g_sLostNames[i], GROUP_PLUS, open, selected);
 		menu.AddItem(info, label, selected ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
 	menu.ExitBackButton = true;
@@ -228,6 +266,10 @@ void Lost_Select(int client, const char[] value, const char[] name)
 {
 	int point = g_iLostMenuPoint[client];
 	bool all = point == LOST_ALL;
+	if (Lost_Refuse(client, point, value, name))
+	{
+		return;
+	}
 	if (!Plus_SetLostTrail(client, all ? "all" : g_sLostKeys[point], value))
 	{
 		Plus_Reply(client, "Your lost trail could not be saved right now.");
@@ -271,27 +313,31 @@ void Lost_Select(int client, const char[] value, const char[] name)
 /**
  * Random (once): one random effect is picked now and saved as the player's
  * choice, so it stays until they change it. Apply To All rolls each of the
- * five particle points on its own.
+ * five particle points on its own. Without Titan+ only hat effects are rolled.
  */
 void Lost_SelectRandomOnce(int client)
 {
 	int point = g_iLostMenuPoint[client];
 	if (point == LOST_POINTS - 1)
 	{
+		if (Lost_Refuse(client, point, "Random", "Random (once)"))
+		{
+			return;
+		}
 		int pick = GetRandomInt(0, sizeof(g_sLostSpecial) - 1);
 		Lost_Select(client, g_sLostSpecial[pick], g_sLostSpecialNames[pick]);
 		return;
 	}
 	if (point != LOST_ALL)
 	{
-		int pick = GetRandomInt(0, sizeof(g_sLostParticles) - 1);
+		int pick = Lost_Roll(client);
 		Lost_Select(client, g_sLostParticles[pick], g_sLostNames[pick]);
 		return;
 	}
 	int saved = 0;
 	for (int i = 0; i < LOST_POINTS - 1; i++)
 	{
-		int pick = GetRandomInt(0, sizeof(g_sLostParticles) - 1);
+		int pick = Lost_Roll(client);
 		if (!Plus_SetLostTrail(client, g_sLostKeys[i], g_sLostParticles[pick]))
 		{
 			Plus_Reply(client, "Your lost trail could not be saved right now.");
@@ -366,8 +412,20 @@ public int Menu_LostCopy(Menu menu, MenuAction action, int client, int item)
 	return 0;
 }
 
+/** Without Titan+ only the points with a hat effect, Random or nothing are taken; the server does the same. */
 void Lost_Copy(int client, int target)
 {
+	int left = 0;
+	for (int i = 0; i < LOST_PARTICLE_POINTS; i++)
+	{
+		left += Lost_MayWear(client, i, g_sLost[target][i]) ? 0 : 1;
+	}
+	if (left == LOST_PARTICLE_POINTS)
+	{
+		Plus_Reply(client, "%N wears only unusual taunt effects, which need Titan+. Get it at titan.tf/plus or type /plus.", target);
+		Command_LostTrails(client, 0);
+		return;
+	}
 	char steamId[24];
 	if (!TitanAPI_GetSteamId64(target, steamId, sizeof(steamId)))
 	{
@@ -386,8 +444,12 @@ void Lost_Copy(int client, int target)
 	}
 	// Optimistic: the target's cached trails (the server copies its stored ones).
 	JSONObject patch = new JSONObject();
-	for (int i = 0; i < LOST_POINTS - 1; i++)
+	for (int i = 0; i < LOST_PARTICLE_POINTS; i++)
 	{
+		if (!Lost_MayWear(client, i, g_sLost[target][i]))
+		{
+			continue;
+		}
 		strcopy(g_sLost[client][i], LOST_VALUE_MAX, g_sLost[target][i]);
 		patch.SetString(g_sLostKeys[i], g_sLost[target][i]);
 	}
@@ -395,5 +457,9 @@ void Lost_Copy(int client, int target)
 	delete patch;
 	Lost_Spawn(client);
 	PrintHintText(client, "Copied %N's lost trails.", target);
+	if (left > 0)
+	{
+		Plus_Reply(client, "The unusual taunt effects of %N were left out: they need Titan+.", target);
+	}
 	Command_LostTrails(client, 0);
 }

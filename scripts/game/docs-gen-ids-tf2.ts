@@ -280,7 +280,7 @@ export function particlePages(): Page[] {
 		"g_sRespawnPlus",
 		"g_sRespawnPlusNames"
 	);
-	const lostIntro = `Particle system names that the five lost-trail points of Titan+ accept (\`!lt\`, the \`plus.set\` event: left and right foot, left and right hand, back). The API allow-lists the same names (\`LOST_TRAIL_PARTICLES\` of the game contract). The special point takes ${idLink("unusual effect IDs", "effects")} instead.`;
+	const lostIntro = `Particle system names that the five lost-trail points accept (\`!lt\`, the \`plus.set\` event: left and right foot, left and right hand, back). The API allow-lists the same names (\`LOST_TRAIL_PARTICLES\` of the game contract). The special point takes ${idLink("unusual effect IDs", "effects")} instead.`;
 	return [
 		{
 			body: [
@@ -289,7 +289,7 @@ export function particlePages(): Page[] {
 				particleTable("lost-trail hat particles", hat),
 			],
 			description:
-				"Particle systems of the Titan+ lost trails: every unusual hat effect.",
+				"Particle systems of the lost trails: every unusual hat effect, free for everyone.",
 			slug: "particles",
 			title: "Particles: lost trails",
 		},
@@ -300,7 +300,7 @@ export function particlePages(): Page[] {
 				particleTable("lost-trail taunt particles", taunt),
 			],
 			description:
-				"Particle systems of the Titan+ lost trails: every unusual taunt effect.",
+				"Particle systems of the lost trails: every unusual taunt effect, for Titan+.",
 			slug: "particles-taunt",
 			title: "Particles: taunt effects",
 		},

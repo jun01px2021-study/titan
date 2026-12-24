@@ -13,6 +13,7 @@ import { ProfileModel } from "@hype/db";
 import {
 	LOST_TRAIL_PARTICLES,
 	LOST_TRAIL_SPECIAL,
+	LOST_TRAIL_TAUNT_FROM,
 	PlusSectionSchema,
 } from "@hype/game-contract";
 
@@ -41,8 +42,19 @@ beforeAll(async () => {
 
 beforeEach(clearGameDb);
 
+const [HAT] = LOST_TRAIL_PARTICLES;
+const HAT_LAST = LOST_TRAIL_PARTICLES[LOST_TRAIL_TAUNT_FROM - 1];
+const TAUNT = LOST_TRAIL_PARTICLES[LOST_TRAIL_TAUNT_FROM];
+
+/** `plus.set` of one lost trail. */
+const trail = (point: string, value: string | undefined) => ({
+	field: "lostTrail",
+	point,
+	value,
+});
+
 describe("plus.set and plus.lostTrails.copy", () => {
-	test("every field needs Titan+", async () => {
+	test("every field but the lost trails needs Titan+", async () => {
 		const sim = await createSimServer(app);
 		await join(sim, [A]);
 		rejected(
@@ -144,6 +156,73 @@ describe("plus.set and plus.lostTrails.copy", () => {
 			rFoot: LOST_TRAIL_PARTICLES[3],
 			rHand: LOST_TRAIL_PARTICLES[3],
 			special: LOST_TRAIL_SPECIAL[0],
+		});
+	});
+
+	test("without Titan+: hat effects, Random and off are saved, the rest is not (#1817)", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A]);
+		ok(await run(sim, "plus.set", A, trail("all", HAT)));
+		ok(await run(sim, "plus.set", A, trail("lFoot", HAT_LAST)));
+		ok(await run(sim, "plus.set", A, trail("back", "Random")));
+		ok(await run(sim, "plus.set", A, trail("rHand", "")));
+		ok(await run(sim, "plus.set", A, trail("special", "")));
+		const refused = async (locked: ReturnType<typeof trail>) =>
+			rejected(await run(sim, "plus.set", A, locked), "PLUS_REQUIRED");
+		await refused(trail("lFoot", TAUNT));
+		await refused(trail("all", TAUNT));
+		await refused(trail("special", LOST_TRAIL_SPECIAL[0]));
+		await refused(trail("special", "Random"));
+		const body = PlusSectionSchema.parse(await section(sim, A, "plus"));
+		expect(body.lostTrails).toEqual({
+			back: "Random",
+			lFoot: HAT_LAST,
+			lHand: HAT,
+			rFoot: HAT,
+			rHand: "",
+			special: "",
+		});
+	});
+
+	test("the saved choice stays when Titan+ ends (#1817)", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A]);
+		await givePlus(A);
+		ok(await run(sim, "plus.set", A, trail("all", TAUNT)));
+		ok(await run(sim, "plus.set", A, trail("special", LOST_TRAIL_SPECIAL[0])));
+		await givePlus(A, -1);
+		ok(await run(sim, "plus.set", A, trail("lFoot", HAT)));
+		const body = PlusSectionSchema.parse(await section(sim, A, "plus"));
+		expect(body.lostTrails).toMatchObject({
+			lFoot: HAT,
+			rFoot: TAUNT,
+			special: LOST_TRAIL_SPECIAL[0],
+		});
+	});
+
+	test("copy without Titan+ leaves the taunt effects out (#1817)", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A, B]);
+		await givePlus(B);
+		ok(await run(sim, "plus.set", B, trail("all", TAUNT)));
+		rejected(
+			await run(sim, "plus.lostTrails.copy", A, { fromSteamId: B }),
+			"PLUS_REQUIRED"
+		);
+		ok(await run(sim, "plus.set", A, trail("lFoot", HAT_LAST)));
+		ok(await run(sim, "plus.set", B, trail("rFoot", HAT)));
+		ok(await run(sim, "plus.set", B, trail("back", "Random")));
+		const r = ok<{ applied: string[]; lostTrails: Record<string, string> }>(
+			await run(sim, "plus.lostTrails.copy", A, { fromSteamId: B })
+		);
+		expect(r.applied).toEqual(["lostTrails.rFoot", "lostTrails.back"]);
+		expect(r.lostTrails).toEqual({
+			back: "Random",
+			lFoot: HAT_LAST,
+			lHand: "",
+			rFoot: HAT,
+			rHand: "",
+			special: "",
 		});
 	});
 

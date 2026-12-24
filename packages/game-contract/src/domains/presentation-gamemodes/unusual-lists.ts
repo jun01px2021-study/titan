@@ -679,6 +679,9 @@ export const LOST_TRAIL_PARTICLES = [
 	"utaunt_firework_teamcolor_red",
 ] as const;
 
+/** Index of the first unusual taunt effect in LOST_TRAIL_PARTICLES. The hat effects before it are free for everyone, the taunt effects need Titan+ (#1817). */
+export const LOST_TRAIL_TAUNT_FROM = 418;
+
 /** "Special" lost trail: unusual taunt effect indexes (`attach particle effect` attribute). */
 export const LOST_TRAIL_SPECIAL = [
 	"3253",

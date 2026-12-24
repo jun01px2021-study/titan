@@ -81,7 +81,7 @@ export type PlusSetPayload = z.infer<typeof PlusSetPayload>;
 export const plusSet = defineEvent({
 	class: "settings",
 	description:
-		"Set one Titan+ customisation (tag, tag colour, chat prefix colour, custom trail type/colour, target HUD colour, a lost trail). Requires an active Titan+ (`PLUS_REQUIRED`); text is cleaned, colours are hex, particles allow-listed. Per-key last-write-wins against `Profile.plusUpdatedAt`.",
+		"Set one customisation (tag, tag colour, chat prefix colour, custom trail type/colour, target HUD colour, a lost trail). Requires an active Titan+ (`PLUS_REQUIRED`), except for a lost trail that is an unusual hat effect, `Random` on a particle point or off; text is cleaned, colours are hex, particles allow-listed. Per-key last-write-wins against `Profile.plusUpdatedAt`.",
 	domain: "presentation-gamemodes",
 	emitters: ["titan-plus"],
 	limits: { perPlayerPerMinute: 30 },
@@ -96,7 +96,7 @@ export const plusSet = defineEvent({
 export const plusLostTrailsCopy = defineEvent({
 	class: "settings",
 	description:
-		"Copy the five particle lost trails of another player present on the same server (legacy menu `Copy`). Requires Titan+.",
+		"Copy the five particle lost trails of another player present on the same server (legacy menu `Copy`). Without Titan+ the points with an unusual taunt effect are left as they are; `PLUS_REQUIRED` when that is all five.",
 	domain: "presentation-gamemodes",
 	emitters: ["titan-plus"],
 	limits: { perPlayerPerMinute: 6 },

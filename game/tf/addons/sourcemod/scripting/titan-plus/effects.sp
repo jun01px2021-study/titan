@@ -1,9 +1,12 @@
 // titan-plus: who sees the lost-trail particles (legacy titan/effect.sp
 // Hook_Effects). Hidden from viewers with `hideEffects`, from their owner in
 // first person, and while the owner is dead or hidden (titan/hidden.inc). The viewer's
-// settings are cached (no getter on the SetTransmit hot path).
+// settings are cached (no getter on the SetTransmit hot path), and so is the owner's
+// state for one tick: a full server asks for up to 32 x 5 points x 32 viewers (#1817).
 
 bool g_bHideEffects[MAXPLAYERS + 1];
+static int g_iOwnerTick[MAXPLAYERS + 1] = { -1, ... };
+static bool g_bOwnerShown[MAXPLAYERS + 1];
 
 void Effects_LoadSettings(int client)
 {
@@ -38,22 +41,29 @@ bool Effects_InThirdPerson(int client)
 	return GetEntProp(client, Prop_Send, "m_nForceTauntCam") != 0 || TF2_IsPlayerInCondition(client, TFCond_Taunting);
 }
 
+/** The owner is in game, alive and not hidden: read once per tick for all points and viewers. */
+static bool Effects_OwnerShown(int owner)
+{
+	int tick = GetGameTickCount();
+	if (g_iOwnerTick[owner] != tick)
+	{
+		g_iOwnerTick[owner] = tick;
+		g_bOwnerShown[owner] = IsClientInGame(owner) && !IsFakeClient(owner) && IsPlayerAlive(owner) && !Titan_IsHidden(owner);
+	}
+	return g_bOwnerShown[owner];
+}
+
 public Action Hook_EffectTransmit(int entity, int viewer)
 {
 	Effects_SetFlags(entity);
-	if (viewer <= 0 || viewer > MaxClients || !IsClientInGame(viewer) || IsFakeClient(viewer))
+	if (viewer <= 0 || viewer > MaxClients || g_bHideEffects[viewer] || !IsClientInGame(viewer) || IsFakeClient(viewer))
 	{
 		return Plugin_Handled;
 	}
 	int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
-	if (owner <= 0 || owner > MaxClients || !IsClientInGame(owner) || IsFakeClient(owner) || !IsPlayerAlive(owner)
-		|| Titan_IsHidden(owner))
+	if (owner <= 0 || owner > MaxClients || !Effects_OwnerShown(owner))
 	{
 		return Plugin_Handled;
 	}
-	if (owner == viewer && !Effects_InThirdPerson(viewer))
-	{
-		return Plugin_Handled;
-	}
-	return g_bHideEffects[viewer] ? Plugin_Handled : Plugin_Continue;
+	return (owner == viewer && !Effects_InThirdPerson(viewer)) ? Plugin_Handled : Plugin_Continue;
 }
