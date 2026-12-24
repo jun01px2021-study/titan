@@ -20,6 +20,7 @@ import { idParam, itemActionLimit, me } from "./shared";
 import { strangeRoutes } from "./strange";
 import { styleRoutes } from "./style";
 import { titleSizeRoutes } from "./title-size";
+import { upgradeRoutes } from "./upgrade";
 import { weaponRepairRoutes } from "./weapon-repair";
 
 const TEXT_ERRORS = [
@@ -55,6 +56,9 @@ export const itemTextRoutes = new Hono<AppEnv>()
 	.route("/", strangeRoutes)
 	// The weapon kits: POST /items/:id/repair (#1658) and /reinforce (#1844).
 	.route("/", weaponRepairRoutes)
+	// Item upgrades: GET /items/:id/upgrades, POST /items/:id/enchant (#298) and
+	// /items/:id/combine (#265).
+	.route("/", upgradeRoutes)
 	.get(
 		"/items/:id/text",
 		describe({

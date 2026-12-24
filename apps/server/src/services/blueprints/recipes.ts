@@ -1,18 +1,21 @@
 // The Blueprints recipes (#1658). THE list is BLUEPRINT_ITEMS in
-// @hype/contracts/blueprint-items: the page draws what is there and a craft
-// follows it. Each recipe takes its blueprint, an item, and custom weapons
+// @hype/contracts/blueprint-items, then the trade-ups (./trade-up.ts, #342): the
+// page draws what is there and a craft follows it. Each blueprint takes its blueprint, an item, and custom weapons
 // (#1895). A recipe is on the page once the catalog has its blueprint and its
 // result, so it never offers something that can not be made yet.
 import {
 	BLUEPRINT_ITEMS,
 	type BlueprintItemDef,
 } from "@hype/contracts/blueprint-items";
-import type { Blueprint, CraftItemDef } from "@hype/contracts/blueprints";
+import type { Blueprint } from "@hype/contracts/blueprints";
+import { TRADE_UP_STEPS, tradeUpName } from "@hype/contracts/item-upgrades";
 import { WEAPON_KITS, type WeaponKitKind } from "@hype/contracts/weapon-kits";
 import { KEPT_WEAPON_ITEM_TYPE } from "@hype/game-contract";
 
-import { type StoreItemLike, toItemDefView } from "../inventory/catalog";
+import type { StoreItemLike } from "../inventory/catalog";
 import { storeCatalog } from "../inventory/catalog-cache";
+import { craftItemDef } from "./item-def";
+import { tradeUps } from "./trade-up";
 
 /** What one kit does. */
 const KIT_DOES: Readonly<Record<WeaponKitKind, string>> = {
@@ -59,25 +62,29 @@ function recipeOf(
 	};
 }
 
-/** As much of an item definition as crafting shows. */
-export function craftItemDef(item: StoreItemLike): CraftItemDef {
-	const { description, image, itemId, name, quality, type } =
-		toItemDefView(item);
-	return { description, image, itemId, name, quality, type };
-}
-
 /** Every recipe that can be crafted now. */
 export async function listBlueprints(): Promise<Blueprint[]> {
 	const byLegacyId = new Map(
 		[...(await storeCatalog()).values()].map((item) => [item.legacyId, item])
 	);
-	return BLUEPRINT_ITEMS.flatMap((def, at) => {
+	const kits = BLUEPRINT_ITEMS.flatMap((def, at) => {
 		const blueprint = byLegacyId.get(def.legacyId);
 		const kit = byLegacyId.get(WEAPON_KITS[def.kit].legacyId);
 		return blueprint && kit ? [recipeOf(def, at + 1, { blueprint, kit })] : [];
 	});
+	return [
+		...kits,
+		...(await tradeUps()).map((recipe, at) => ({
+			...recipe,
+			number: BLUEPRINT_ITEMS.length + at + 1,
+		})),
+	];
 }
 
 /** The name of a recipe, for a craft made with it. */
-export const recipeName = (id: string): string | undefined =>
-	BLUEPRINT_ITEMS.find((item) => item.id === id)?.recipe;
+export function recipeName(id: string): string | undefined {
+	const step = TRADE_UP_STEPS.find((tradeUp) => tradeUp.id === id);
+	return step
+		? tradeUpName(step)
+		: BLUEPRINT_ITEMS.find((item) => item.id === id)?.recipe;
+}

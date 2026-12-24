@@ -142,6 +142,9 @@ describe("item history wording", () => {
 		expect(text({ event: "destroyed", from, via: "shop-sell" })).toBe(
 			"Sold back to the shop by Dana"
 		);
+		expect(text({ event: "used", from, via: "combine" })).toBe(
+			"Combined into another copy by Dana"
+		);
 		expect(text({ event: "destroyed", from, via: "deleted" })).toBe(
 			"Deleted by Dana"
 		);
@@ -156,6 +159,16 @@ describe("item history wording", () => {
 		);
 		expect(text({ event: "revoked", from, via: "title" })).toBe(
 			"Taken back from Dana by the site"
+		);
+	});
+
+	test("upgrades: the same copy with its owner", () => {
+		const from = player("Dana");
+		expect(text({ event: "enchanted", from })).toBe(
+			"Enchanted to the next rarity by Dana"
+		);
+		expect(text({ event: "combined", from })).toBe(
+			"Combined with duplicates by Dana"
 		);
 	});
 

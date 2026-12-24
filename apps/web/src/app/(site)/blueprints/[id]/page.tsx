@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BlueprintsPage } from "@/components/blueprints/blueprints-page";
+import { lightPools } from "@/components/blueprints/pool";
 import { apiGet } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
 
@@ -24,11 +25,19 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 	return pageMetadata({
 		description: blueprint.description,
 		path: `/blueprints/${blueprint.id}`,
-		title: `${blueprint.name} blueprint`,
+		title:
+			blueprint.output.kind === "pool"
+				? blueprint.name
+				: `${blueprint.name} blueprint`,
 	});
 }
 
 export default async function Page(props: Props) {
 	const { blueprint, blueprints } = await load(props);
-	return <BlueprintsPage blueprints={blueprints} open={blueprint.id} />;
+	return (
+		<BlueprintsPage
+			blueprints={lightPools(blueprints, blueprint.id)}
+			open={blueprint.id}
+		/>
+	);
 }

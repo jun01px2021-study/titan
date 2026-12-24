@@ -1,6 +1,7 @@
 // Pool outputs: the chance of every entry, and the pool that is left when
 // the item that went in may not come back out.
 import type {
+	Blueprint,
 	BlueprintOutput,
 	CraftItemDef,
 	PoolEntry,
@@ -35,6 +36,30 @@ export function poolChanceTenths(weights: readonly number[]): number[] {
 	}
 	return shares;
 }
+
+/** From this many results on, "1 in 240" says more than "0.4%". */
+const ONE_IN_FROM = 100;
+
+/** "1 in 240" for a long list where every result has the same chance, or null. */
+export function evenChance(entries: readonly PoolEntry[]): string | null {
+	const first = entries[0]?.weight ?? 0;
+	return entries.length >= ONE_IN_FROM &&
+		first > 0 &&
+		entries.every(({ weight }) => weight === first)
+		? `1 in ${entries.length}`
+		: null;
+}
+
+/** The recipes without their results, except of `open`: a list needs none. */
+export const lightPools = (
+	blueprints: readonly Blueprint[],
+	open?: string
+): Blueprint[] =>
+	blueprints.map((blueprint) =>
+		blueprint.output.kind === "pool" && blueprint.id !== open
+			? { ...blueprint, output: { ...blueprint.output, entries: [] } }
+			: blueprint
+	);
 
 /** 125 → "12.5%", 250 → "25%". */
 export const formatChance = (tenths: number): string =>

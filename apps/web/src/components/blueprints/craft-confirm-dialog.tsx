@@ -1,6 +1,6 @@
 "use client";
 
-import { resultTradable } from "@hype/contracts/blueprint-rules";
+import { craftFee, resultTradable } from "@hype/contracts/blueprint-rules";
 import type { Blueprint, OwnedItem } from "@hype/contracts/blueprints";
 import {
 	AlertDialog,
@@ -13,6 +13,7 @@ import {
 	AlertDialogTitle,
 } from "@hype/ui/components/alert-dialog";
 
+import { Credits } from "@/components/core/num";
 import { QualityDot } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
 import { wearText } from "@/components/items/weapon-wear";
@@ -55,6 +56,7 @@ export function CraftConfirmDialog({
 	onConfirm: () => void;
 }) {
 	const tradable = resultTradable(items);
+	const fee = craftFee(blueprint, items);
 	const bound = items.find((item) => !item.tradable);
 	return (
 		<AlertDialog onOpenChange={onOpenChange} open={open}>
@@ -108,7 +110,9 @@ export function CraftConfirmDialog({
 						</div>
 						<div className="flex justify-between gap-4">
 							<dt className="text-muted-foreground">Cost</dt>
-							<dd className="text-right font-medium">No credits, no gems</dd>
+							<dd className="text-right font-medium">
+								{fee > 0 ? <Credits cents={fee} /> : "No credits, no gems"}
+							</dd>
 						</div>
 					</dl>
 					{tradable || !bound ? null : (

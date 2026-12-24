@@ -54,6 +54,8 @@ export const ownedItemSchema = craftItemDefSchema.extend({
 	uncraftable: z.boolean(),
 	/** How worn a custom weapon is; null when it never wears. */
 	wear: weaponWearSchema.nullable().optional(),
+	/** Credits (cents) it counts for in a trade-up (#342). */
+	worth: z.number().int().optional(),
 });
 export type OwnedItem = z.infer<typeof ownedItemSchema>;
 
@@ -96,6 +98,8 @@ export const blueprintOutputSchema = z.discriminatedUnion("kind", [
 		quantity: z.number().int().min(1),
 	}),
 	z.object({
+		/** Average shop price of a result, in credits (cents): see `tradeUpFee`. */
+		average: z.number().int(),
 		entries: z.array(poolEntrySchema),
 		kind: z.literal("pool"),
 		/** The result is never the item that was put in (a re-roll). */
@@ -175,6 +179,8 @@ export const CRAFT_SLOTS_MAX = 50;
 
 /** POST /api/blueprints/:id/craft: the picked inventory row ids, by slot key (`slotsOf`). */
 export const craftBodySchema = z.object({
+	/** Credits (cents) the player agreed to pay; none for a recipe without a fee. */
+	fee: z.number().int().min(0).optional(),
 	inputs: z
 		.record(z.string().max(64), z.string().regex(/^[a-f\d]{24}$/i))
 		.refine((inputs) => Object.keys(inputs).length <= CRAFT_SLOTS_MAX),
@@ -192,6 +198,9 @@ export const craftResponseSchema = z.object({
 	record: craftRecordSchema,
 });
 export type CraftResponse = z.infer<typeof craftResponseSchema>;
+
+/** Refused: the fee went up since the page was loaded. Nothing was crafted. */
+export const CRAFT_FEE_CHANGED = "CRAFT_FEE_CHANGED";
 
 /** Refused: a picked item was used, sold or locked meanwhile. Nothing was crafted. */
 export const CRAFT_INPUTS_CHANGED = "CRAFT_INPUTS_CHANGED";

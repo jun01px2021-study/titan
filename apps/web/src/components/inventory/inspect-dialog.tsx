@@ -36,7 +36,6 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
-import { BlueprintCraftLink } from "@/components/blueprints/craft-link";
 import { HeadFacts } from "@/components/bounty-heads/head-facts";
 import { ChemistryInventoryLink } from "@/components/chemistry/inventory-link";
 import { creditsToastIcon } from "@/components/core/credits-toast";
@@ -85,6 +84,7 @@ import { PresentBody } from "./present-body";
 import { redeemReveal } from "./redeem-reveal";
 import { SiteLookButton } from "./site-look-link";
 import type { InspectResult, InventoryRow } from "./types";
+import { CraftPanels } from "./upgrade-panel";
 import { useInspect } from "./use-inspect";
 import { useKindOpening } from "./use-kind-opening";
 import { ITEM_TITLE, type PresentControls, usePresent } from "./use-present";
@@ -255,7 +255,7 @@ function ItemBody({
 			/>
 			<ShareInventoryButton item={item} />
 			{actions ? <ChemistryInventoryLink item={item} onDone={onDone} /> : null}
-			{actions ? <BlueprintCraftLink item={item} /> : null}
+			{actions ? <CraftPanels item={item} /> : null}
 			{actions ? <ArtPieceLink item={item} /> : null}
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />
 			<ToolPanels item={item} onDone={onDone} owned={Boolean(actions)} />

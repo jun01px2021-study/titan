@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	chanceRows,
+	evenChance,
 	formatChance,
+	lightPools,
 	poolChanceTenths,
 	poolFor,
 	rollPool,
@@ -50,6 +52,33 @@ describe("pool chances", () => {
 			expect(pool.entries.every((e) => e.item.quality === pool.quality)).toBe(
 				true
 			);
+		}
+	});
+
+	test("a long list of equal chances says 1 in how many", () => {
+		const entry = { item: ITEMS.cookies, weight: 1 };
+		expect(evenChance(new Array(240).fill(entry))).toBe("1 in 240");
+		expect(evenChance(new Array(12).fill(entry))).toBeNull();
+		expect(
+			evenChance([...new Array(240).fill(entry), { ...entry, weight: 2 }])
+		).toBeNull();
+		expect(evenChance([])).toBeNull();
+	});
+
+	test("a list of recipes goes without results, except of the open one", () => {
+		const open = SAMPLE_BLUEPRINTS.find((b) => b.output.kind === "pool")?.id;
+		const light = lightPools(SAMPLE_BLUEPRINTS, open);
+		expect(light.map(({ id }) => id)).toEqual(
+			SAMPLE_BLUEPRINTS.map(({ id }) => id)
+		);
+		for (const [at, { id, output }] of light.entries()) {
+			const full = SAMPLE_BLUEPRINTS[at]?.output;
+			if (output.kind === "pool" && id !== open) {
+				expect(output.entries).toEqual([]);
+				expect(full).toMatchObject({ quality: output.quality });
+			} else {
+				expect(output).toEqual(full as typeof output);
+			}
 		}
 	});
 

@@ -51,6 +51,8 @@ export {
  * `wrapped` / `unwrapped`: a Gift Wrap made the copy a present, and its
  * owner opened it (#1351); the copy stays in the same inventory row.
  * `broken`: a kept weapon wore out (#1599); it stays in the inventory for good.
+ * `enchanted`: the copy went up a rarity (#298), `itemId` is the new item.
+ * `combined`: duplicates went into it for XP (#265).
  */
 export const ITEM_EVENTS = [
 	"created",
@@ -69,6 +71,8 @@ export const ITEM_EVENTS = [
 	"wrapped",
 	"unwrapped",
 	"broken",
+	"enchanted",
+	"combined",
 ] as const;
 export type ItemEvent = (typeof ITEM_EVENTS)[number];
 

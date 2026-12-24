@@ -95,7 +95,12 @@ const DRAFTS: Draft[] = [
 		id: "combine-duplicates",
 		inputs: [any("in", 3, "Common", { same: true })],
 		name: "Combine Duplicates",
-		output: { entries: pool(UNCOMMON), kind: "pool", quality: "Uncommon" },
+		output: {
+			average: 0,
+			entries: pool(UNCOMMON),
+			kind: "pool",
+			quality: "Uncommon",
+		},
 	},
 	{
 		category: "upgrade",
@@ -104,6 +109,7 @@ const DRAFTS: Draft[] = [
 		inputs: [any("in", 4, "Uncommon")],
 		name: "Combine Uncommons",
 		output: {
+			average: 0,
 			entries: pool(RARE, [22, 22, 18, 18, 10, 6, 4]),
 			kind: "pool",
 			quality: "Rare",
@@ -116,6 +122,7 @@ const DRAFTS: Draft[] = [
 		inputs: [any("in", 5, "Rare"), exact(I.refined, 1)],
 		name: "Combine Rares",
 		output: {
+			average: 0,
 			entries: pool(EPIC, [25, 25, 20, 15, 10, 5]),
 			kind: "pool",
 			quality: "Epic",
@@ -130,6 +137,7 @@ const DRAFTS: Draft[] = [
 		inputs: [any("in", 5, "Epic"), exact(I.refined, 3)],
 		name: "Legendary Forge",
 		output: {
+			average: 0,
 			entries: pool(LEGENDARY, [30, 25, 20, 15, 10]),
 			kind: "pool",
 			quality: "Legendary",
@@ -146,6 +154,7 @@ const DRAFTS: Draft[] = [
 		],
 		name: "Re-roll a Rare Trail",
 		output: {
+			average: 0,
 			entries: pool(RARE_TRAILS),
 			kind: "pool",
 			noRepeat: true,
@@ -161,6 +170,7 @@ const DRAFTS: Draft[] = [
 		inputs: [any("in", 1, "Epic"), exact(I.refined, 1)],
 		name: "Re-roll an Epic",
 		output: {
+			average: 0,
 			entries: pool(EPIC),
 			kind: "pool",
 			noRepeat: true,

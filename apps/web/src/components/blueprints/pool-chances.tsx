@@ -1,12 +1,20 @@
+"use client";
+
 import type { BlueprintOutput, CraftItemDef } from "@hype/contracts/blueprints";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { Button } from "@hype/ui/components/button";
+import { useState } from "react";
+
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { countLabel } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
 
 import { Panel } from "./panel";
-import { chanceRows, formatChance, poolFor } from "./pool";
+import { chanceRows, evenChance, formatChance, poolFor } from "./pool";
+
+/** Results shown before "Show all": a trade-up can have hundreds. */
+const SHOWN = 20;
 
 function ItemRow({
 	item,
@@ -54,6 +62,7 @@ export function PoolChances({
 	/** The picked items, to take a re-rolled item out of its pool. */
 	inputs: readonly CraftItemDef[];
 }) {
+	const [all, setAll] = useState(false);
 	if (output.kind === "fixed") {
 		return (
 			<Panel aside="always the same" id="bp-pool" title="What comes out">
@@ -75,6 +84,14 @@ export function PoolChances({
 	}
 	const live = poolFor(output, inputs);
 	const rows = chanceRows(live);
+	const even = evenChance(live);
+	// What came out goes first, so it is never behind "Show all".
+	const shown = all
+		? rows
+		: [
+				...rows.filter(({ item }) => item.itemId === got),
+				...rows.filter(({ item }) => item.itemId !== got),
+			].slice(0, SHOWN);
 	const out = output.entries.filter((entry) => !live.includes(entry));
 	const top = rows[0]?.tenths ?? 1;
 	return (
@@ -84,7 +101,7 @@ export function PoolChances({
 			title="What can come out"
 		>
 			<ul className="py-2">
-				{rows.map((row) => (
+				{shown.map((row) => (
 					<ItemRow
 						item={row.item}
 						key={row.item.itemId}
@@ -102,8 +119,8 @@ export function PoolChances({
 								}}
 							/>
 						</span>
-						<span className="w-14 text-right font-semibold text-sm tabular-nums">
-							{formatChance(row.tenths)}
+						<span className="min-w-14 text-right font-semibold text-sm tabular-nums">
+							{even ?? formatChance(row.tenths)}
 						</span>
 					</ItemRow>
 				))}
@@ -120,6 +137,13 @@ export function PoolChances({
 					</ItemRow>
 				))}
 			</ul>
+			{shown.length < rows.length ? (
+				<div className="px-4 pb-3">
+					<Button onClick={() => setAll(true)} size="sm" variant="secondary">
+						Show all {rows.length}
+					</Button>
+				</div>
+			) : null}
 			<p className="px-4 pb-3 text-muted-foreground text-xs">
 				The chances add up to 100%. The server rolls the result when you
 				confirm.

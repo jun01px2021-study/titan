@@ -48,7 +48,11 @@ const STEPS: ExplainerStep[] = [
 
 const FREE: ExplainerFact = {
 	icon: CoinsIcon,
-	text: "Free: no credits, no gems",
+	text: "Blueprints are free: no credits, no gems",
+};
+const PAID: ExplainerFact = {
+	icon: CoinsIcon,
+	text: "A trade-up costs credits when your items are worth less than the result",
 };
 const USED_UP: ExplainerFact = {
 	icon: ScrollTextIcon,
@@ -79,11 +83,17 @@ const BROKEN: ExplainerFact = { icon: HeartCrackIcon, text: "Broken weapons" };
  */
 export function CraftingRules({
 	daily,
+	free = true,
+	paid,
 	usesUp,
 	weapons,
 }: {
 	/** One of the blueprints has a daily limit. */
 	daily: boolean;
+	/** One of the recipes costs nothing. */
+	free?: boolean;
+	/** One of the recipes is a trade-up (#342). */
+	paid: boolean;
 	/** One of the recipes takes its blueprint, an item (#1895). */
 	usesUp: boolean;
 	/** One of the blueprints takes custom weapons. */
@@ -99,7 +109,8 @@ export function CraftingRules({
 				<ExplainerFacts
 					facts={[
 						...(usesUp ? [USED_UP] : []),
-						FREE,
+						...(free ? [FREE] : []),
+						...(paid ? [PAID] : []),
 						...(daily ? [DAILY] : []),
 					]}
 				/>

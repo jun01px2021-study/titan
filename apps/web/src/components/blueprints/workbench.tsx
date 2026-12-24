@@ -1,6 +1,7 @@
 "use client";
 
 import {
+	craftFee,
 	type FreeableLock,
 	freed,
 	lockOf,
@@ -21,6 +22,7 @@ import { ArrowLeftIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { PageContainer } from "@/components/site/page-header";
+import { formatCredits } from "@/lib/format";
 
 import { BlueprintSheet } from "./blueprint-sheet";
 import { CraftConfirmDialog } from "./craft-confirm-dialog";
@@ -113,7 +115,11 @@ export function Workbench({
 	const isOpen = (slot: Slot) => Boolean(check.issues[slot.key]);
 	const active =
 		slots.find((s) => s.key === activeKey && isOpen(s)) ?? slots.find(isOpen);
-	const items = slots.flatMap((s) => picks[s.key] ?? []);
+	// As they are in the inventory now: what one counts for can change.
+	const items = slots.flatMap(({ key }) => {
+		const pick = picks[key];
+		return pick ? [inventory.find(({ id }) => id === pick.id) ?? pick] : [];
+	});
 	const times = craftableTimes(blueprint, inventory, limit ?? undefined);
 	// With what is picked by hand it can work where "Fill for me" alone can not.
 	const fillable = autoFill(blueprint, inventory, picks).complete;
@@ -121,15 +127,17 @@ export function Workbench({
 	const stuck = inventory.filter(
 		(row) => lockOf(row) && items.some((item) => item.id === row.id)
 	);
-	const hint = pending
-		? "Crafting…"
-		: craftHint({
-				empty: slots.length - items.length,
-				limit,
-				lost: lost.length,
-				ok: check.ok,
-				slots: slots.length,
-			});
+	const fee = check.ok ? craftFee(blueprint, items) : 0;
+	const todo = craftHint({
+		empty: slots.length - items.length,
+		limit,
+		lost: lost.length,
+		ok: check.ok,
+		slots: slots.length,
+	});
+	const price =
+		fee > 0 ? ` It costs ${formatCredits(fee, { unit: true })}.` : "";
+	const hint = pending ? "Crafting…" : `${todo}${price}`;
 
 	const onSlot = (slot: Slot) => {
 		setActiveKey(slot.key);
@@ -163,6 +171,7 @@ export function Workbench({
 		onCraft(
 			{
 				blueprintId: blueprint.id,
+				fee,
 				inputs: Object.fromEntries(
 					Object.entries(picks).map(([key, item]) => [key, item.id])
 				),
@@ -260,6 +269,8 @@ export function Workbench({
 					<div className="max-lg:order-last">
 						<CraftingRules
 							daily={blueprint.dailyLimit !== null}
+							free={blueprint.output.kind === "fixed"}
+							paid={blueprint.output.kind === "pool"}
 							usesUp={Boolean(blueprintItemOf(blueprint))}
 							weapons={takesWeapons(blueprint)}
 						/>

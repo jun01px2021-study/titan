@@ -20,7 +20,7 @@ import { weaponRarity } from "../inventory/weapon-rarity";
 import { wornCopyIds } from "../inventory/worn-now";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 import { moveBlockReason } from "../market/tradable";
-import { craftItemDef } from "./recipes";
+import { craftItemDef } from "./item-def";
 
 type Session = mongoose.ClientSession | null;
 

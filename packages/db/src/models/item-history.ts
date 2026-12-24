@@ -35,6 +35,10 @@ export const ITEM_HISTORY_EVENTS = [
 	"unwrapped",
 	// A kept weapon broke and stays in the inventory as Broken (#1599).
 	"broken",
+	// The copy went up a rarity (#298): the entry has its new item.
+	"enchanted",
+	// Duplicates went into the copy and gave it XP (#265).
+	"combined",
 ] as const;
 export type ItemHistoryEvent = (typeof ITEM_HISTORY_EVENTS)[number];
 

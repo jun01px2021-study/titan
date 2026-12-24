@@ -47,6 +47,7 @@ import {
 } from "./web-shots-tickets.mjs";
 import { unusualTypes } from "./web-shots-unusual.mjs";
 import { unusualPairs } from "./web-shots-unusual-pairs.mjs";
+import { upgrades } from "./web-shots-upgrades.mjs";
 import { wardrobeLooks, wornLooks } from "./web-shots-wardrobe.mjs";
 import { workshopAdmin } from "./web-shots-workshop.mjs";
 import { wornAvatar, wornUnusuals } from "./web-shots-worn-avatar.mjs";
@@ -457,6 +458,7 @@ export const FIXTURES = {
 	"unusual-types": unusualTypes(TEST_VIEWER, inventory),
 	"unusual-gravestone": unusualGravestone(TEST_VIEWER, inventory),
 	"unusual-pairs": unusualPairs(TEST_VIEWER, inventory),
+	upgrades: upgrades(TEST_VIEWER, inventory),
 	wallet: wallet(TEST_VIEWER),
 	"wardrobe-looks": wardrobeLooks(TEST_VIEWER),
 	"wardrobe-old": wardrobeLooks(TEST_VIEWER, { old: true }),

@@ -36,6 +36,8 @@ export const VARIANT_COPY_FIELDS = [
 ] as const;
 
 interface VariantLike {
+	/** Made by enchanting (#298). */
+	enchanted?: boolean | null;
 	parentId?: unknown;
 	/** Titan+ only, dated and limited shop items (commerce/sale-rules.ts). */
 	plusOnly?: boolean | null;
@@ -59,7 +61,7 @@ export const isCraftedVariant = (def: VariantLike): boolean =>
  * from their own drop roll, the gem shop and staff grants), blueprints (a drop
  * roll of their own too, #1895), art pieces and finished artworks (#301), the cards of The Hunt (#387), pets, their eggs
  * and their food (#1608), items staff retired (owned copies keep working;
- * nothing new is handed out) and items the shop sells to Titan+ players only,
+ * nothing new is handed out), variants enchanting made (#298) and items the shop sells to Titan+ players only,
  * between two dates or in a limited number (#1811, #312: a chest would hand
  * out more).
  */
@@ -72,6 +74,7 @@ export const isNeverDropped = (def: VariantLike): boolean =>
 	def.type === HUNT_CARD_TYPE ||
 	(PET_ITEM_TYPES as readonly string[]).includes(def.type ?? "") ||
 	Boolean(def.retiredAt) ||
+	Boolean(def.enchanted) ||
 	Boolean(def.plusOnly) ||
 	(def.saleEndsAt ?? 0) > 0 ||
 	(def.saleStartsAt ?? 0) > 0 ||
@@ -90,6 +93,7 @@ export const neverDroppedClauses = (): Record<string, unknown>[] => [
 	{ type: HUNT_CARD_TYPE },
 	{ type: { $in: [...PET_ITEM_TYPES] } },
 	{ retiredAt: { $type: "date" } },
+	{ enchanted: true },
 	{ plusOnly: true },
 	{ saleEndsAt: { $gt: 0 } },
 	{ saleStartsAt: { $gt: 0 } },
@@ -162,6 +166,8 @@ export interface VariantOptions {
 	 * second one.
 	 */
 	adoptUnlinkedByName?: boolean;
+	/** A new definition is made by enchanting (#298). */
+	enchanted?: boolean;
 }
 
 /**
@@ -173,7 +179,7 @@ export async function findOrCreateVariant(
 	base: StoreItemDoc,
 	quality: string,
 	session: ClientSession,
-	{ adoptUnlinkedByName = false }: VariantOptions = {}
+	{ adoptUnlinkedByName = false, enchanted = false }: VariantOptions = {}
 ): Promise<{ created: boolean; variant: StoreItemDoc }> {
 	if (base.parentId) {
 		throw new Error("findOrCreateVariant needs a base item, not a variant");
@@ -196,6 +202,7 @@ export async function findOrCreateVariant(
 		}
 	}
 	const copy: Record<string, unknown> = {
+		...(enchanted ? { enchanted } : {}),
 		parentId: base._id,
 		price: 0,
 		quality,

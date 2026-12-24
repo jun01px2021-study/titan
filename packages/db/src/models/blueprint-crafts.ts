@@ -12,8 +12,15 @@ const blueprintCraftSchema = new Schema(
 		blueprintId: { required: true, type: String },
 		/** The definition of every item that went in, one entry per copy. */
 		destroyed: { default: [], type: [{ ref: "StoreItem", type: ObjectId }] },
+		/** Credits (cents) it cost; absent on a recipe without a fee. */
+		fee: { min: 0, type: Number },
 		/** The definition of what came out. */
 		itemId: { ref: "StoreItem", required: true, type: ObjectId },
+		/** The roll of a trade-up (#342): `roll` in [0, 1) over `size` equal results. */
+		pool: {
+			default: undefined,
+			type: new Schema({ roll: Number, size: Number }, { _id: false }),
+		},
 		quantity: { default: 1, min: 1, required: true, type: Number },
 		userId: { ref: "User", required: true, type: ObjectId },
 	},

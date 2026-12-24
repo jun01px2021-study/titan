@@ -3,21 +3,24 @@
 // The calls of the Blueprints pages (#1658): what the player can craft with,
 // the craft itself, and taking the heart or the loadout off an item.
 import { type FreeableLock, freed } from "@hype/contracts/blueprint-rules";
-import type {
-	CraftingState,
-	CraftRequest,
-	CraftResponse,
-	OwnedItem,
+import {
+	CRAFT_FEE_CHANGED,
+	type CraftingState,
+	type CraftRequest,
+	type CraftResponse,
+	type OwnedItem,
 } from "@hype/contracts/blueprints";
+import type { OwnedWearablesResponse } from "@hype/contracts/inventory";
 import type { WeaponLoadout } from "@hype/contracts/weapon-loadout";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
 import {
 	INVENTORY_KEY,
 	toastError,
 	useInvalidateInventory,
 } from "@/components/inventory/hooks";
-import { api } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
@@ -42,17 +45,24 @@ export const useCrafting = (signedIn: boolean) =>
 export function useCraft(onDone: (result: CraftResponse) => void) {
 	const invalidate = useInvalidateInventory();
 	const attempt = useAttemptKey();
+	const router = useRouter();
 	return useMutation({
-		mutationFn: (request: CraftRequest) =>
-			api.post<CraftResponse>(
-				`/api/blueprints/${encodeURIComponent(request.blueprintId)}/craft`,
-				{ inputs: request.inputs },
+		mutationFn: (request: CraftRequest) => {
+			const { blueprintId, ...body } = request;
+			return api.post<CraftResponse>(
+				`/api/blueprints/${encodeURIComponent(blueprintId)}/craft`,
+				body,
 				{ idempotencyKey: attempt.keyFor(request) }
-			),
+			);
+		},
 		onError: (error) => {
 			attempt.settle(error);
 			toastError(error);
 			invalidate();
+			if (error instanceof ApiError && error.code === CRAFT_FEE_CHANGED) {
+				// The recipe itself, with its average, comes with the page.
+				router.refresh();
+			}
 		},
 		onSuccess: (result) => {
 			attempt.reset();
@@ -67,8 +77,8 @@ interface Freeing {
 	lock: FreeableLock;
 }
 
-/** Take the copy out of every class and preset that uses it. */
-async function unequip(inventoryId: string): Promise<void> {
+/** Take a weapon out of every class and preset that uses it. */
+async function unequipWeapon(inventoryId: string): Promise<void> {
 	const { presets } = await api.get<WeaponLoadout>(
 		"/api/inventory/loadout/weapons"
 	);
@@ -85,6 +95,21 @@ async function unequip(inventoryId: string): Promise<void> {
 	}
 }
 
+/** Take any other item off, in every preset. */
+async function unequipItem(itemId: string): Promise<void> {
+	const { items } = await api.get<OwnedWearablesResponse>(
+		"/api/inventory/loadout/owned"
+	);
+	const worn = items.find((item) => item.itemId === itemId)?.worn ?? [];
+	for (const { preset, slot } of worn) {
+		// biome-ignore lint/performance/noAwaitInLoops: one slot after the other, they change the same loadout
+		await api.delete(`/api/inventory/loadout/${preset}/${slot}`);
+	}
+}
+
+const unequip = ({ id, itemId, single }: OwnedItem): Promise<void> =>
+	single ? unequipWeapon(id) : unequipItem(itemId);
+
 const free = ({ item, lock }: Freeing): Promise<unknown> =>
 	lock === "favourite"
 		? api.post(
@@ -93,7 +118,7 @@ const free = ({ item, lock }: Freeing): Promise<unknown> =>
 					favourite: false,
 				}
 			)
-		: unequip(item.id);
+		: unequip(item);
 
 const FREE_VIEWS = [
 	instantView<CraftingState, Freeing>({

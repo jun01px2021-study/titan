@@ -50,6 +50,8 @@ const storeItemSchema = new Schema(
 				typeof value === "string" ? normalizeItemDescription(value) : value,
 			type: String,
 		},
+		/** A rarity variant enchanting made (#298): never in a drop pool or the shop. Absent on every other item. */
+		enchanted: { type: Boolean },
 		failChance: { default: 0, max: 100, min: 0, type: Number }, // percent of uses that fail (contracts/item-fail-chance, #310)
 		featured: { default: false, type: Boolean }, // featured
 		function: { default: "", type: String }, // item_function (Chest, Item_Gift<N>, ...)

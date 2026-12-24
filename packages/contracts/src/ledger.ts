@@ -238,7 +238,9 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "rewards",
 		text: "Put an item in the collection book",
 	},
+	"inventory.enchant": { group: "shop", text: "Tried to enchant an item" },
 	"inventory.sell": { group: "shop", text: "Sold an item back to the shop" },
+	"inventory.trade-up": { group: "shop", text: "Paid for a trade-up" },
 	"inventory.use.exppack": { group: "rewards", text: "Used an EXP pack" },
 	"inventory.use.giftcard": { group: "gifts", text: "Used a gift card" },
 	"inventory.use.redpacket": {

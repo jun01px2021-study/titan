@@ -270,7 +270,7 @@ export function BlueprintsView({
 	// Where the items come from, for a player who has too few.
 	const weapons = blueprints.some(takesWeapons);
 	const source = weapons
-		? "Custom weapons drop from robots in Mann vs. Machine. You also find them while playing and in chests."
+		? "Items drop while you play, and custom weapons from robots in Mann vs. Machine. Both are in chests too."
 		: "Items drop in game, from chests and from the shop.";
 
 	return (
@@ -282,8 +282,9 @@ export function BlueprintsView({
 						Blueprints
 					</h1>
 					<p className="max-w-prose text-[15px] text-muted-foreground">
-						Put a blueprint and its parts in, get an item out. What you put in
-						is destroyed, so you see the full list before you confirm.
+						Craft parts into an item, or trade 10 items up for one of a better
+						rarity. What you put in is destroyed, so you see the full list
+						before you confirm.
 					</p>
 				</div>
 				<div className="relative flex gap-8">
@@ -363,6 +364,7 @@ export function BlueprintsView({
 					{state ? <CraftHistory history={state.history} /> : null}
 					<CraftingRules
 						daily={blueprints.some((b) => b.dailyLimit !== null)}
+						paid={blueprints.some((b) => b.output.kind === "pool")}
 						usesUp={blueprints.some((b) => blueprintItemOf(b))}
 						weapons={weapons}
 					/>

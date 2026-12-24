@@ -10,6 +10,7 @@ import type {
 	CraftLock,
 	OwnedItem,
 } from "./blueprints";
+import { tradeUpFee } from "./item-upgrades";
 import { ITEM_QUALITIES, normalizeQuality } from "./items";
 
 /**
@@ -66,6 +67,8 @@ export const SPECIAL_TYPES: ReadonlySet<string> = new Set([
 	"Battle Pass",
 	"Badge",
 	"Event Coin",
+	"Custom Weapon",
+	"Blueprint",
 ]);
 
 export const qualityRank = (quality: string | null | undefined): number => {
@@ -212,6 +215,12 @@ export function slotFor(
 	});
 	return open.find((slot) => slot.key === prefer) ?? open[0];
 }
+
+/** Credits (cents) the craft costs with these items; 0 for a fixed result. */
+export const craftFee = (
+	{ output }: Pick<Blueprint, "output">,
+	items: readonly Pick<OwnedItem, "worth">[]
+): number => (output.kind === "pool" ? tradeUpFee(output.average, items) : 0);
 
 /** The result is tradable only if every item that went in was tradable. */
 export const resultTradable = (items: readonly { tradable: boolean }[]) =>

@@ -6,6 +6,7 @@
 //   POST /:id/craft    signed in  craft one from the picked copies
 import {
 	blueprintsSchema,
+	CRAFT_FEE_CHANGED,
 	CRAFT_INPUTS_CHANGED,
 	craftBodySchema,
 	craftingStateSchema,
@@ -59,10 +60,12 @@ export const blueprintRoutes = new Hono<AppEnv>()
 		"/:id/craft",
 		describe({
 			description:
-				"Crafts one blueprint. `inputs` has the inventory id of one of your copies for every slot, by slot key (`<input id>:<position>`, the first is 0). The copies are used up and the result is given in one step: when one of them was sold, equipped, made a favourite or put in a trade meanwhile, nothing changes.",
+				"Crafts one blueprint. `inputs` has the inventory id of one of your copies for every slot, by slot key (`<input id>:<position>`, the first is 0). The copies are used up and the result is given in one step: when one of them was sold, equipped, made a favourite or put in a trade meanwhile, nothing changes. A trade-up (`trade-up-common` and up) rolls one item of the recipe's list and can cost credits: `fee` is what you agree to pay, the average shop price of a result minus the `worth` of the items. When it is more by then, nothing changes.",
 			errors: [
 				{ code: "BLUEPRINT_NOT_FOUND", status: 404 },
+				{ code: CRAFT_FEE_CHANGED, status: 409 },
 				{ code: CRAFT_INPUTS_CHANGED, status: 409 },
+				{ code: "INSUFFICIENT_FUNDS", status: 400 },
 			],
 			response: craftResponseSchema,
 			summary: "Craft a blueprint",
@@ -77,7 +80,7 @@ export const blueprintRoutes = new Hono<AppEnv>()
 			c.json(
 				await craftBlueprint(me(c), {
 					blueprintId: c.req.valid("param").id,
-					inputs: c.req.valid("json").inputs,
+					...c.req.valid("json"),
 				})
 			)
 	);

@@ -20,6 +20,7 @@ import {
 	GiftIcon,
 	HammerIcon,
 	LandmarkIcon,
+	LayersIcon,
 	LockIcon,
 	LockOpenIcon,
 	type LucideIcon,
@@ -28,6 +29,7 @@ import {
 	RotateCcwIcon,
 	ShieldIcon,
 	ShoppingBagIcon,
+	SparklesIcon,
 	TagIcon,
 	Trash2Icon,
 	TrophyIcon,
@@ -151,6 +153,10 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 	"broken:restored": quiet(RotateCcwIcon, "Put back", (e) =>
 		say("Put back in the inventory as a broken weapon", by(e.actor))
 	),
+	// #265: duplicates of the item went into this copy.
+	combined: quiet(LayersIcon, "Combined", (e) =>
+		say("Combined with duplicates", by(e.actor ?? e.from))
+	),
 	"created:chest": found(PackageOpenIcon, "Unboxed", (e) =>
 		say("Unboxed", outOf(e), by(e.to))
 	),
@@ -213,6 +219,13 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 		"Worn out",
 		"Worn out in Mann vs. Machine"
 	),
+	// #298: the same copy, one rarity higher.
+	enchanted: {
+		icon: SparklesIcon,
+		label: "Enchanted",
+		text: (e) => say("Enchanted to the next rarity", by(e.actor ?? e.from)),
+		tone: "win",
+	},
 	listed: quiet(TagIcon, "Listed", (e) =>
 		say("Listed on the market", price(e), by(e.from))
 	),
@@ -307,6 +320,7 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 		"Collected",
 		"Placed in the collection book"
 	),
+	"used:combine": ended(LayersIcon, "Combined", "Combined into another copy"),
 	"used:craft": ended(FlameIcon, "Crafted away", "Used up in a craft"),
 	"used:in-game": ended(WandIcon, "Used", "Used in game"),
 	"used:opened": ended(PackageOpenIcon, "Opened", "Opened"),
