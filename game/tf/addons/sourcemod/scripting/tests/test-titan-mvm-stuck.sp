@@ -23,6 +23,7 @@ public void OnPluginStart()
 	Tests_Begin("titan-mvm-stuck");
 	Tests_Run("Stuck_Wait", Test_Wait);
 	Tests_Run("Stuck_Decide", Test_Decide);
+	Tests_Run("Stuck_BossDecide", Test_BossDecide);
 	Tests_End();
 }
 
@@ -31,6 +32,15 @@ void Test_Wait()
 	AssertEq("a walking robot", Stuck_Wait(false, false), 10);
 	AssertEq("a Sniper, Engineer, Spy or Medic", Stuck_Wait(true, false), 20);
 	AssertEq("a door or defender in the way", Stuck_Wait(false, true), 30);
+}
+
+void Test_BossDecide()
+{
+	AssertEq("a plain robot stuck in a boss fight", Stuck_BossDecide(20, false, false), STUCK_REMOVE);
+	AssertEq("not yet", Stuck_BossDecide(19, false, false), STUCK_LEAVE);
+	AssertEq("a door or defender in the way", Stuck_BossDecide(29, false, true), STUCK_LEAVE);
+	AssertEq("a door that stays shut", Stuck_BossDecide(30, false, true), STUCK_REMOVE);
+	AssertEq("a boss or a story helper", Stuck_BossDecide(600, true, false), STUCK_LEAVE);
 }
 
 void Test_Decide()

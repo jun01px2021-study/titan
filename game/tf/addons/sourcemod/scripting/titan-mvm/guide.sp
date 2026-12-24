@@ -347,6 +347,13 @@ static bool Guide_Current(GuideStep step)
 	return Guide_Where(step) == GuideWhere_Open;
 }
 
+/** The team is at a boss fight, its story scene included (stuck.sp asks). */
+bool Guide_BossFight()
+{
+	GuideStep step;
+	return Guide_Where(step) >= GuideWhere_Soon && s_bGuideStarted && step.boss;
+}
+
 /** Where the team is, and the step from GuideWhere_Soon on. */
 GuideWhere Guide_Where(GuideStep step)
 {

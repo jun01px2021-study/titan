@@ -8,6 +8,7 @@
 #define STUCK_PATIENT_AFTER 30 // a door or a defender is in the way: both may go on their own
 #define STUCK_REPORTS 3        // seconds in a row its own bot says it is stuck
 #define STUCK_MOVES 2          // moves before it is removed
+#define STUCK_KEEP_HEALTH 100000 // Machine Attacks: hidden helpers that keep a wave open have far more
 
 #define STUCK_LEAVE 0
 #define STUCK_MOVE 1
@@ -35,4 +36,13 @@ stock int Stuck_Decide(int still, int reports, int moves, bool worker, bool pati
 		return STUCK_LEAVE;
 	}
 	return moves < STUCK_MOVES ? STUCK_MOVE : STUCK_REMOVE;
+}
+
+/**
+ * The same in a boss fight of a Machine Attacks map (#1873), where a robot is never moved. `seconds`:
+ * how long its own bot says it is stuck. `keep`: a boss, a giant or a helper of the map's story.
+ */
+stock int Stuck_BossDecide(int seconds, bool keep, bool patient)
+{
+	return !keep && seconds >= Stuck_Wait(true, patient) ? STUCK_REMOVE : STUCK_LEAVE;
 }

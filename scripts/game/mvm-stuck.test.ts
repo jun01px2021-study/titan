@@ -25,6 +25,7 @@ const stuck = read("titan-mvm/stuck.sp");
 const charge = read("titan-mvm/charge.sp");
 const chargePure = read("titan-mvm/charge-pure.sp");
 const navfix = read("titan-mvm/navfix.sp");
+const guide = read("titan-mvm/guide.sp");
 
 const LEAVE = 0;
 const MOVE = 1;
@@ -38,15 +39,19 @@ type Decide = (
 	patient: boolean
 ) => number;
 
+type BossDecide = (seconds: number, keep: boolean, patient: boolean) => number;
+
 /** stuck-pure.sp as JavaScript: its defines and its plain int and bool functions. */
-function loadDecide(): Decide {
+function loadRules(): { boss: BossDecide; decide: Decide } {
 	const code = pure
 		.replace(/^#define (\w+) (\d+).*$/gm, "const $1 = $2;")
 		.replace(/^stock int (\w+)\(([^)]*)\)/gm, (_all, name, args) => {
 			const names = String(args).replace(/\b(?:int|bool) /g, "");
 			return `function ${name}(${names})`;
 		});
-	return new Function(`${code}\nreturn Stuck_Decide;`)() as Decide;
+	return new Function(
+		`${code}\nreturn { boss: Stuck_BossDecide, decide: Stuck_Decide };`
+	)() as { boss: BossDecide; decide: Decide };
 }
 
 /** The body of the function whose head is `head`, up to its closing brace. */
@@ -57,7 +62,7 @@ function body(source: string, head: string) {
 }
 
 describe("stuck MvM robots (#1543)", () => {
-	const decide = loadDecide();
+	const { boss, decide } = loadRules();
 
 	test("a robot that walks and gets nowhere for 10 s is moved, twice, then removed", () => {
 		expect(decide(9, 7, 0, false, false)).toBe(LEAVE);
@@ -79,6 +84,21 @@ describe("stuck MvM robots (#1543)", () => {
 		expect(decide(20, 15, 0, true, false)).toBe(MOVE);
 		expect(decide(29, 25, 0, false, true)).toBe(LEAVE);
 		expect(decide(30, 25, 0, false, true)).toBe(MOVE);
+	});
+
+	test("in a Machine Attacks boss fight a stuck plain robot goes, bosses and story helpers stay (#1873)", () => {
+		expect(boss(19, false, false)).toBe(LEAVE);
+		expect(boss(20, false, false)).toBe(REMOVE);
+		expect(boss(29, false, true)).toBe(LEAVE);
+		expect(boss(30, false, true)).toBe(REMOVE);
+		expect(boss(600, true, false)).toBe(LEAVE);
+		const check = body(stuck, "static void Stuck_CheckBoss(");
+		expect(check).toContain('"m_bIsMiniBoss"');
+		expect(check).toContain("STUCK_KEEP_HEALTH");
+		expect(body(stuck, "public Action Timer_Stuck(")).toContain(
+			"Guide_BossFight()"
+		);
+		expect(body(guide, "bool Guide_BossFight()")).toContain("step.boss");
 	});
 
 	test("legends, taunts, stuns and the bomb at the hatch are left out", () => {

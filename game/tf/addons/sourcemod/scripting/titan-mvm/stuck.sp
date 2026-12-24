@@ -12,6 +12,10 @@
 // Left alone: robots that do not try to walk, taunt, are stunned or frozen or deploy the bomb,
 // tanks (not players), and titan-legends' legends (titan-legends/unstick.sp).
 //
+// Machine Attacks maps script their own robots, so nothing is moved there. But they count a boss
+// as beaten only once no robot is left in its arena, so a plain robot stuck in there hangs the
+// mission (#1873). In a boss step of the guide such a robot is removed (Stuck_BossDecide).
+//
 // titan-mvm.sp calls Stuck_Init, Stuck_OnMapStart and Stuck_OnDisconnect.
 
 #define STUCK_STILL_UNITS 48.0
@@ -78,6 +82,10 @@ void Stuck_OnMapStart()
 	{
 		LogMessage("titan-mvm: stuck robot watch loaded: moved after %d s, removed after %d moves (#1543)", STUCK_AFTER, STUCK_MOVES);
 	}
+	else if (Mvm_MapContains("mvm_ma_"))
+	{
+		LogMessage("titan-mvm: stuck robot watch loaded: in boss fights a plain robot stuck for %d s is removed (#1873)", STUCK_WORKER_AFTER);
+	}
 }
 
 void Stuck_OnDisconnect(int client)
@@ -98,8 +106,14 @@ static void Stuck_Forget(int client)
 public Action Timer_Stuck(Handle timer)
 {
 	bool watch = Walls_Watch();
+	bool boss = !watch && Walls_Running() && Mvm_MapContains("mvm_ma_") && Guide_BossFight();
 	for (int client = 1; client <= MaxClients; client++)
 	{
+		if (boss && Walls_IsRobot(client) && IsPlayerAlive(client))
+		{
+			Stuck_CheckBoss(client);
+			continue;
+		}
 		if (!watch || !Walls_IsRobot(client) || !IsPlayerAlive(client))
 		{
 			Stuck_Forget(client);
@@ -108,6 +122,30 @@ public Action Timer_Stuck(Handle timer)
 		Stuck_Check(client);
 	}
 	return Plugin_Continue;
+}
+
+/** A boss fight of a Machine Attacks map: a plain robot that is stuck goes, so the map can count the boss (#1873). */
+static void Stuck_CheckBoss(int client)
+{
+	float at[3], botSeconds;
+	GetClientAbsOrigin(client, at);
+	bool keep = GetEntProp(client, Prop_Send, "m_bIsMiniBoss") != 0 || GetEntProp(client, Prop_Data, "m_iMaxHealth") >= STUCK_KEEP_HEALTH;
+	if (keep || Stuck_OnPurpose(client, at) || !TitanSpots_BotStuck(client, botSeconds))
+	{
+		return;
+	}
+	int seconds = RoundToFloor(botSeconds);
+	if (Stuck_BossDecide(seconds, keep, false) == STUCK_LEAVE)
+	{
+		return;
+	}
+	char blocker[64];
+	bool patient = Stuck_Blocker(client, at, blocker, sizeof(blocker));
+	if (Stuck_BossDecide(seconds, keep, patient) == STUCK_REMOVE)
+	{
+		g_iStuckStill[client] = seconds;
+		Stuck_Remove(client, at, blocker);
+	}
 }
 
 static void Stuck_Check(int client)
