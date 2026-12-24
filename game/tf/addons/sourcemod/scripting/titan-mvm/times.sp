@@ -4,7 +4,8 @@
 // star times next to them are rating.sp's (#1483).
 //
 //   mission time   the won waves added up: no breaks and no lost tries. A wave that was lost before
-//                  counts with its winning try. Each new start of wave 1 is a new run.
+//                  counts with its winning try. Each new start of wave 1 is a new run, but until a wave
+//                  is won it keeps its lost tries: the website has them in one game (its session key).
 //
 // Times are in milliseconds (#1832), counted in game ticks (times-pure.sp). What sees a cheat is in
 // times-cheats.sp.
@@ -168,7 +169,9 @@ bool Times_OnWaveStart(int wave)
 	bool skip = Times_IsSkip(wave, s_iTimesWon, seen);
 	if (wave <= 1 || !seen)
 	{
+		int lost = fresh ? 0 : s_iTimesLost;
 		Times_Clear();
+		s_iTimesLost = lost;
 		s_bTimesRun = true;
 		s_iTimesWon = wave <= 1 ? 0 : wave - 1;
 		s_iTimesWhy = wave <= 1 ? s_iTimesCarry : TIMES_RANKED;
