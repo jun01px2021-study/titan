@@ -2080,6 +2080,66 @@ Dodgeball world record (season 2 top speed), for the `has broke the world record
 }
 ```
 
+### Server section `eventEffects`
+
+Timed event effects of this server, running now or starting within 7 days: more supplies, all crits, a nuke each, boss fights, and the weekend's item boxes.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "list": {
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "endsAt": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "supply",
+              "allCrits",
+              "armageddon",
+              "bossFight",
+              "itemBoxes"
+            ]
+          },
+          "percent": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 500
+          },
+          "startsAt": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "endsAt",
+          "kind",
+          "percent",
+          "startsAt",
+          "title"
+        ]
+      }
+    }
+  },
+  "required": [
+    "list"
+  ]
+}
+```
+
 ### Server section `seasonal`
 
 Holiday calendar in force (UTC day): which seasonal events are active, and the boss XP shown in game.
