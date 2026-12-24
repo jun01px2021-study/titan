@@ -250,7 +250,10 @@ public Action Hook_TauntStand(int entity, int viewer)
 	return client > 0 && client <= MaxClients && TauntStand_For(client, viewer) ? Plugin_Continue : Plugin_Handled;
 }
 
-/** A dancer who is pushed or carried takes the stand-in along. One that is gone is made again. */
+/**
+ * A dancer who is pushed or carried takes the stand-in along. One that is gone is made again. SourceMod tells of the
+ * end of a taunt only while the dancer is sent to somebody, and the stand-in's viewers do not get them: looked at here.
+ */
 public Action Timer_TauntStands(Handle timer)
 {
 	bool any = false;
@@ -259,6 +262,11 @@ public Action Timer_TauntStands(Handle timer)
 	{
 		if (s_iStand[client] == INVALID_ENT_REFERENCE || !IsClientInGame(client))
 		{
+			continue;
+		}
+		if (!TF2_IsPlayerInCondition(client, TFCond_Taunting))
+		{
+			TauntDance_Stop(client, true);
 			continue;
 		}
 		any = true;
