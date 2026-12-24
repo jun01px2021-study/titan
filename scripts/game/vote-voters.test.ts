@@ -83,6 +83,17 @@ describe("bots in votes (#1733)", () => {
 		expect(body(include, "NativeVotes_DisplayToAll")).toMatch(NO_BOTS);
 	});
 
+	test("a vote from the server console has the server as its initiator (#1576)", () => {
+		const include = `${PLUGINS}/include/nativevotes.inc`;
+		const show = body(include, "NativeVotes_DisplayToAll");
+		const fix = show.indexOf("NativeVotes_ServerInitiator(vote);");
+		expect(fix).toBeGreaterThan(0);
+		expect(fix).toBeLessThan(show.indexOf("NativeVotes_Display(vote"));
+		expect(body(include, "NativeVotes_ServerInitiator")).toContain(
+			"NativeVotes_SetInitiator(vote, NATIVEVOTES_SERVER_INDEX);"
+		);
+	});
+
 	test("Slender: no special round vote without voters, and Nightmare asks people only", () => {
 		const vote = body(`${SLENDER}/sf2/specialround.sp`, "SpecialCreateVote");
 		expect(vote.indexOf("if (total == 0)")).toBeGreaterThan(0);

@@ -1,0 +1,39 @@
+// A press on a tile with a preview card (#1806). The card opens a moment after
+// the pointer arrives, so a quick click opened the tile's window first and the
+// card then came up on top of it. Base UI's Tooltip closes on a press, its
+// PreviewCard does not.
+
+/** Marks a button that does nothing but offer its card: a press keeps it. */
+export const CARD_ONLY = "data-card-only";
+
+/**
+ * Calls `close` when the mouse presses `host` (the button or link a picture
+ * sits in): the card goes, and one that waits to open does not open. A finger
+ * has its own long press (item-hover.tsx). Returns the clean-up.
+ */
+export function closeOnMousePress(
+	host: HTMLElement,
+	close: () => void
+): () => void {
+	const onPointerDown = (event: PointerEvent) => {
+		if (
+			event.pointerType !== "touch" &&
+			event.button === 0 &&
+			!host.hasAttribute(CARD_ONLY)
+		) {
+			close();
+		}
+	};
+	host.addEventListener("pointerdown", onPointerDown);
+	return () => host.removeEventListener("pointerdown", onPointerDown);
+}
+
+/**
+ * Whether an open window covers `el`. A modal window puts both marks on the
+ * page behind it; a menu puts only the second one there, and a decorative
+ * picture has the first one of its own.
+ */
+export const isUnderWindow = (el: Element | undefined): boolean =>
+	Boolean(
+		el?.closest('[aria-hidden="true"]') && el.closest("[data-base-ui-inert]")
+	);

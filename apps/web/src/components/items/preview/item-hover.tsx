@@ -4,8 +4,9 @@
 // page (a hover card handle; each picture passes its item as the payload).
 // Opens on mouse hover, on keyboard focus (of the picture, or of the button
 // or link the picture sits in) and on a long press on touch screens. Escape,
-// moving away, a tap outside or losing focus close it. The focused element
-// points at the card with aria-describedby while it is open.
+// moving away, a tap outside or losing focus close it, and so does a click on
+// the button or link the picture sits in. The focused element points at the
+// card with aria-describedby while it is open.
 import { plainText } from "@hype/contracts/colour-codes";
 import { HoverCardPrimitive } from "@hype/ui/components/hover-card";
 import {
@@ -21,6 +22,7 @@ import {
 } from "react";
 
 import { itemPreviewHandle as handle, ITEM_PREVIEW_ID } from "./handle";
+import { closeOnMousePress } from "./hover-press";
 import type { ShownItem } from "./preview-data";
 
 /**
@@ -126,7 +128,10 @@ export function ItemHover({
 		};
 		host.addEventListener("focus", onFocus);
 		host.addEventListener("blur", onBlur);
+		// Closing also drops an open that is still waiting for its delay.
+		const stopPress = closeOnMousePress(host, () => handle.close());
 		return () => {
+			stopPress();
 			host.removeEventListener("focus", onFocus);
 			host.removeEventListener("blur", onBlur);
 			removeDescribedBy(host);

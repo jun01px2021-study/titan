@@ -6,6 +6,8 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { ItemTile } from "@/components/items/item-tile";
+import { CARD_ONLY } from "@/components/items/preview/hover-press";
 import { renderWithSwitches } from "@/lib/testing/render-with-switches";
 
 import {
@@ -93,6 +95,18 @@ test("a Chat Bubble slot is a tile with the phrase on it (#1735)", () => {
 	expect(html).toContain('aria-label="Bubble 1: Unique Push now!"');
 	expect(html).toContain("/art/drawn/chat-bubble.webp");
 	expect(html).toContain("item-frame");
+});
+
+test("a click on a slot closes its preview card, a plain tile keeps it (#1806)", () => {
+	const filled = renderWithSwitches(
+		<SlotTile onClick={() => undefined} slot={slot({ item: trailItem })} />,
+		null
+	);
+	expect(filled).toContain("data-item-hover");
+	expect(filled).not.toContain(CARD_ONLY);
+	const plain = renderWithSwitches(<ItemTile item={trailItem} />, null);
+	expect(plain).toContain("data-item-hover");
+	expect(plain).toContain(CARD_ONLY);
 });
 
 describe("random slot with a pool", () => {

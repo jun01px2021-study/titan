@@ -24,6 +24,7 @@ import { InsideMark, insideName, PresentMark } from "./inside-row";
 import { itemFrame } from "./item-image";
 import { ItemPicture } from "./item-picture";
 import { asPresent, insideOf } from "./present";
+import { CARD_ONLY } from "./preview/hover-press";
 import type { SiteItem } from "./preview/preview-from";
 
 /** An item of any API answer, with what your own backpack says about it. */
@@ -236,6 +237,23 @@ function tileBox(size: TileSize) {
 	};
 }
 
+/** A tile with an action or a card is a button, any other a picture. */
+function tileRole(
+	interactive: boolean,
+	onClick: (() => void) | undefined,
+	disabled: boolean | undefined
+) {
+	if (!interactive) {
+		return { role: "img" };
+	}
+	return {
+		[CARD_ONLY]: onClick ? undefined : "",
+		disabled,
+		onClick,
+		type: "button" as const,
+	};
+}
+
 /**
  * The one item tile of the site (#1621): the picture in the item frame, with
  * the marks of the copy it shows (Unusual effect, gift, wear, count, heart,
@@ -330,9 +348,7 @@ export function ItemTile({
 				!onClick && tooltip && "cursor-default",
 				className
 			)}
-			{...(interactive
-				? { disabled, onClick, type: "button" as const }
-				: { role: "img" })}
+			{...tileRole(interactive, onClick, disabled)}
 			data-selected={selected ? "" : undefined}
 			{...frame}
 			style={{

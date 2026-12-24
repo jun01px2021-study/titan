@@ -116,6 +116,48 @@ test("a kept weapon shows its wear and goes in a class slot (#1349, #1599)", asy
 	}
 });
 
+// A click on a slot opens its picker, and the preview card of the item in the
+// slot stays out of the way: it used to open on top of the picker (#1806).
+test("the preview card of a slot does not open over its picker (#1806)", async ({
+	browser,
+}) => {
+	const { api, context, page } = await openSession(browser, "user2");
+	await page.setViewportSize({ height: 900, width: 1440 });
+	await clearRewards(api);
+	await page.goto("/loadout");
+	const slot = page
+		.getByRole("button", { name: /^Bubble \d: / })
+		.filter({ has: page.locator("[data-item-hover]") })
+		.first();
+	const card = page.locator("#item-preview-card");
+	const picker = page
+		.getByRole("dialog")
+		.filter({ hasText: "Select item to equip" });
+	// The card opens after 250 ms: a second without it means it stays away.
+	const soon = { state: "visible", timeout: 1000 } as const;
+
+	// A card that is open closes on the click.
+	await expect(async () => {
+		await page.mouse.move(0, 0);
+		await slot.hover();
+		await expect(card).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 30_000 });
+	await slot.click();
+	await expect(picker).toBeVisible();
+	await expect(card).toBeHidden();
+	await expect(card.waitFor(soon)).rejects.toThrow();
+
+	// Pressed at once, the card that was about to open does not open.
+	await picker.getByRole("button", { name: "Close" }).first().click();
+	await expect(picker).toBeHidden();
+	await page.mouse.move(0, 0);
+	await expect(card).toBeHidden();
+	await slot.click();
+	await expect(picker).toBeVisible();
+	await expect(card.waitFor(soon)).rejects.toThrow();
+	await context.close();
+});
+
 // The player in 3D (#1642). The test site has neither TF2's models nor a Steam
 // backpack: the models come from the live site, what the player has equipped
 // in TF2 from here.

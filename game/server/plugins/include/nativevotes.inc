@@ -935,6 +935,19 @@ native int NativeVotes_GetInitiator(Handle vote);
 native bool NativeVotes_Display(Handle vote, int[] clients, int numClients, int time, int flags=0);
 
 /**
+ * Titan change (titantf/titan#1576): a command typed in the server console passes client 0 as the initiator.
+ * The plugin takes every index up to MaxClients for a player, so its Display throws after the panel is out:
+ * the vote never starts, never ends, and no other vote can run until the next map. 0 means the server here.
+ */
+stock void NativeVotes_ServerInitiator(Handle vote)
+{
+	if (NativeVotes_GetInitiator(vote) == 0)
+	{
+		NativeVotes_SetInitiator(vote, NATIVEVOTES_SERVER_INDEX);
+	}
+}
+
+/**
  * Sends a vote menu to all clients.  See NativeVotes_Display() for more information.
  *
  * @param vote				Vote Handle.
@@ -955,6 +968,7 @@ stock bool NativeVotes_DisplayToAll(Handle vote, int time)
 		players[total++] = i;
 	}
 	
+	NativeVotes_ServerInitiator(vote);
 	return NativeVotes_Display(vote, players, total, time);
 }
 
@@ -983,6 +997,7 @@ stock bool NativeVotes_DisplayToTeam(Handle vote, int team, int time)
 		players[total++] = i;
 	}
 	
+	NativeVotes_ServerInitiator(vote);
 	return NativeVotes_Display(vote, players, total, time);
 }
 
@@ -1008,6 +1023,7 @@ stock bool NativeVotes_DisplayToAllNonSpectators(Handle vote, int time)
 		players[total++] = i;
 	}
 	
+	NativeVotes_ServerInitiator(vote);
 	return NativeVotes_Display(vote, players, total, time);
 }
 

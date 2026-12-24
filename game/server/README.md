@@ -270,8 +270,8 @@ there once setup writes them.
   and `mvm_speedmode` (`/ready`, `/votespeed`, `/voteskip`, `/voteready`: a passed vote readies everyone up
   at once, until that wave is won or, with `/ready map`, for the whole map). They use NativeVotes: setup loads `nativevotes` from `plugins/disabled/hub/`
   without it being in `TITAN_HUB_PLUGINS`, only when its sha256 matches `game/vendor/plugins.json`.
-  `plugins/include/nativevotes.inc` is NativeVotes 1.1's include (Powerlord, GPL-3.0); two `return`s
-  of void calls are dropped for the 1.12 compiler. A hub plugin of the same name as one built here
+  `plugins/include/nativevotes.inc` is NativeVotes 1.1's include (Powerlord, GPL-3.0) without two `return`s of
+  void calls (1.12 compiler); a console vote has the server as initiator (titantf/titan#1576). A hub plugin of the same name as one built here
   (these three, `titan-mapconfigs`) is not copied over the build.
 - Attack on Teufort 1.4.1 (titantf/titan#612, [AttackonTeufort/AOT](https://github.com/AttackonTeufort/AOT),
   pinned release): Mann vs. Machine on TF2's normal maps. `aot.smx` is always loaded; a `cp_`, `pl_`,

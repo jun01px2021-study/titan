@@ -8,12 +8,21 @@ import { FLOATING_LAYER } from "@hype/ui/lib/layers";
 
 import { AddToBookHost } from "../places/add-to-book";
 import { ITEM_PREVIEW_ID, itemPreviewHandle } from "./handle";
+import { isUnderWindow } from "./hover-press";
 import { ItemPreviewCard } from "./item-preview-card";
 
 export function ItemPreviewHost() {
 	return (
 		<>
-			<HoverCardPrimitive.Root handle={itemPreviewHandle}>
+			<HoverCardPrimitive.Root
+				handle={itemPreviewHandle}
+				onOpenChange={(open, details) => {
+					// It is above every window: not for a tile behind one (#1806).
+					if (open && isUnderWindow(details.trigger)) {
+						details.cancel();
+					}
+				}}
+			>
 				{({ payload }) => (
 					<HoverCardPrimitive.Portal>
 						<HoverCardPrimitive.Positioner
