@@ -8,7 +8,7 @@
 // legend alive is `legend.wave.lost` (once per wave). Everything else a
 // player does (a Titan Law code of the damage table, on any server) is
 // `legend:do:<code>`: it hits the legend at the front (Fight_OnLaw). The HUD
-// shows the legend's phase and each player's own damage on this robot.
+// shows the legend's health and each player's own damage on this robot.
 // On a normal server the legend is neutral (#862, neutral.sp): a hit from
 // either team scores the same way, and a fatal hit from its own side of the
 // moment moves it across first so TF2 credits a normal kill and assists.
@@ -391,10 +391,11 @@ static int Fight_HudSlot(int client)
 }
 
 /**
- * The legend's name, stage and "Your damage" on every human's HUD, once a second (the
+ * The legend's name, its health and "Your damage" on every human's HUD, once a second (the
  * power tick of the first legend out calls it): each human sees the legend they hit last,
- * else the one with the lowest health share, and how many are out. Its health is on TF2's
- * boss bar; the text has it only while that bar shows another boss or legend (#1649).
+ * else the one with the lowest health share, and how many are out. The health is always
+ * there, as the points it has now and in total in this fight (#1839). Three lines: the
+ * texts under it start at TITAN_HUD_NEWS_Y.
  */
 void Fight_ShowHud(int ticking)
 {
@@ -414,7 +415,7 @@ void Fight_ShowHud(int ticking)
 	{
 		return;
 	}
-	char title[128], health[24], phase[40], yours[16], more[40];
+	char title[128], health[16], total[16], yours[16], more[40];
 	more[0] = '\0';
 	if (alive > 1)
 	{
@@ -432,17 +433,9 @@ void Fight_ShowHud(int ticking)
 			continue;
 		}
 		Legends_Title(g_Boss[slot], title, sizeof(title));
-		health[0] = '\0';
-		if (!BossBar_Shows(g_iBoss[slot]))
-		{
-			FormatEx(health, sizeof(health), " · %d%% health", BossBar_Percent(g_iBoss[slot]));
-		}
+		Titan_FormatNumber(GetClientHealth(g_iBoss[slot]), health, sizeof(health));
+		Titan_FormatNumber(g_iBossRobotHealth[slot], total, sizeof(total));
 		Titan_FormatNumber(g_iBossDealt[slot][client], yours, sizeof(yours));
-		phase[0] = '\0';
-		if (g_Boss[slot].phaseLabel[0] != '\0')
-		{
-			FormatEx(phase, sizeof(phase), " · %s", g_Boss[slot].phaseLabel);
-		}
 		if (g_Boss[slot].blu)
 		{
 			SetHudTextParams(-1.0, TITAN_HUD_TOP_Y, 1.1, 153, 204, 255, 255, 0, 0.0, 0.0, 0.0);
@@ -451,7 +444,7 @@ void Fight_ShowHud(int ticking)
 		{
 			SetHudTextParams(-1.0, TITAN_HUD_TOP_Y, 1.1, 255, 64, 64, 255, 0, 0.0, 0.0, 0.0);
 		}
-		ShowSyncHudText(client, g_hHud, "%s%s%s\nYour damage: %s%s", title, phase, health, yours, more);
+		ShowSyncHudText(client, g_hHud, "%s\n%s / %s HP\nYour damage: %s%s", title, health, total, yours, more);
 	}
 }
 

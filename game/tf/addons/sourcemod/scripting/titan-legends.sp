@@ -202,7 +202,7 @@ public void OnPluginStart()
 	Scale_Init();
 	Neutral_Init();
 	NeutralLog_Init();
-	LogMessage("legends: the screen text is name, stage and your damage under TF2's own bars, the health stays on the boss bar (#1649)");
+	LogMessage("legends: the screen text is the name, the health now and in total, and your damage, with no stage (#1839)");
 	Guest_Init(); // the special robots other plugins bring to normal servers (#1589)
 	Admin_Register();
 	Egg_Init();

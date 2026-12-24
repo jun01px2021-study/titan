@@ -281,8 +281,6 @@ static bool Poll_ReadLegend(JSONObject row, Legend legend)
 	legend.health = Poll_Int(row, "health");
 	legend.maxHealth = Poll_Int(row, "maxHealth");
 	Poll_String(row, "phase", legend.phase, sizeof(legend.phase));
-	Poll_String(row, "phaseLabel", legend.phaseLabel, sizeof(legend.phaseLabel));
-	TitanAPI_SanitizeRemoteText(legend.phaseLabel, sizeof(legend.phaseLabel));
 	legend.weaponCount = Poll_ReadItems(row, "weapons", legend.weapons, LEGENDS_ITEMS_MAX);
 	Poll_ReadCosmetics(row, legend);
 	return true;
@@ -432,7 +430,6 @@ static void Poll_CheckBoss()
 		current.health = g_Legends[index].health;
 		current.maxHealth = g_Legends[index].maxHealth;
 		strcopy(current.phase, sizeof(current.phase), g_Legends[index].phase);
-		strcopy(current.phaseLabel, sizeof(current.phaseLabel), g_Legends[index].phaseLabel);
 		g_Boss[slot] = current;
 	}
 }

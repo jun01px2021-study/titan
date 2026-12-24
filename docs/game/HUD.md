@@ -2,20 +2,23 @@
 
 The one rule: **no plugin text for what TF2's own HUD already shows.** TF2 has the clocks, the wave number, the
 robot icons, the credits, the boss or Tank bar and the players' health. A text next to one of them says only what
-that element cannot: which Legend it is and its stage, your damage (titantf/titan#1649).
+that element cannot: which Legend it is, your damage (titantf/titan#1649). A Legend's health is the
+one exception, below.
 
 - **Clocks**: never as text. Attack on Teufort's own clock text is off (`aot_clock_hud 0`,
   `game/custom/mvm/cfg/aot.cfg`).
-- **Boss health**: on TF2's boss bar. A Legend's text has its health, in percent, only while the bar shows
-  another boss, a Tank or another Legend.
+- **Boss health**: on TF2's boss bar, which has no numbers. A Legend's text always has them, also while the bar shows
+  that Legend: the health it has now and its total in this fight, `84,200 / 120,000 HP` (titantf/titan#1839). No
+  percent and no stage of the fight. Line 1 is its name, line 2 its health, line 3 your damage and, with more than
+  one out, how many Legends there are. It is the same for every Legend on every server.
 - **Places**: the top of the screen is TF2's. The wave panel, its icons and the boss or Tank bar end at about 17%
   of the height, on the stock HUD and on custom ones. Centred text near the top uses the heights in
   `include/titan/common/hudplace.inc`, never a number of its own:
 
 | Height | Name | For |
 | --- | --- | --- |
-| 0.18 | `TITAN_HUD_TOP_Y` | what stays while you play, two lines: the Legend. After a mission: its rating |
-| 0.26 | `TITAN_HUD_NEWS_Y` | a few seconds of news: level-ups, Team Contract, a wait for the server, a REM, the New Year countdown |
+| 0.18 | `TITAN_HUD_TOP_Y` | what stays while you play, three lines: the Legend. After a mission: its rating |
+| 0.30 | `TITAN_HUD_NEWS_Y` | a few seconds of news, two lines: level-ups, Team Contract, a wait for the server, a REM, the New Year countdown |
 | 0.88 | `TITAN_HUD_WEAPON_Y` | Mann vs. Machine, 2.5 seconds after a switch to a custom weapon: its name in the color of its rarity (#1661), between the health and the ammo. TF2's own label there says the stock weapon's name, and a server cannot change it |
 | 0.76 | `TITAN_HUD_WEAPON_LONG_Y` | the same for a name of more than 48 characters, above the health and the ammo |
 | 0.38 | `TITAN_HUD_WEAPON_GOAL_Y` | the same name on every other map: flags, control points and the cart are at the bottom there |

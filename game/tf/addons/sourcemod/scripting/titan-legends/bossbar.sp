@@ -68,20 +68,6 @@ static void BossBar_Show(int client)
 	BossBar_Write(resource, BossBar_Byte(GetClientHealth(client), BossBar_MaxHealth(client)));
 }
 
-/** The bar on the screen is the legend `client`'s now, so no text needs its health (fight.sp, #1649). */
-bool BossBar_Shows(int client)
-{
-	return client != 0 && client == GetClientOfUserId(s_iShownUserId) && !BossBar_ValveBossAlive() && BossBar_Resource(false) != -1;
-}
-
-/** Health of the legend `client` in percent of its robot health, 1..100. */
-int BossBar_Percent(int client)
-{
-	int byteValue = BossBar_Byte(GetClientHealth(client), BossBar_MaxHealth(client));
-	int percent = RoundToNearest(float(byteValue) * 100.0 / 255.0);
-	return percent < 1 ? 1 : percent;
-}
-
 /** The bar's byte (0..255) for `health` of `maxHealth`: at least 1 while it stands, full when over its max. */
 static int BossBar_Byte(int health, int maxHealth)
 {

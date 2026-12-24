@@ -34,9 +34,8 @@ enum struct Legend
 	int robotHealth;
 	int health;
 	int maxHealth;
-	/** Phase of the fight (`armour`, `weakPoint`, `lastStand`) and its label. */
+	/** Phase of the fight (`armour`, `weakPoint`, `lastStand`); no text names it (#1839). */
 	char phase[16];
-	char phaseLabel[24];
 	int weapons[LEGENDS_ITEMS_MAX];
 	int weaponCount;
 	int cosmetics[LEGENDS_ITEMS_MAX];

@@ -6,10 +6,10 @@
 #endif
 #define _titan_common_hudplace_included
 
-/** What stays up while you play: the Legend you fight. Two lines. After a mission: its rating. */
+/** What stays up while you play: the Legend you fight, three lines (#1839). After a mission: its rating. */
 #define TITAN_HUD_TOP_Y 0.18
-/** News for a few seconds under that: level-ups, the Team Contract, a wait for the server, a REM. */
-#define TITAN_HUD_NEWS_Y 0.26
+/** News for a few seconds under that, two lines: level-ups, the Team Contract, a wait for the server, a REM. */
+#define TITAN_HUD_NEWS_Y 0.30
 /**
  * The name of the custom weapon a player switches to (titan/weapon-name). In Mann vs. Machine between the health and
  * the ammo, a long one above them. Other maps have their flags, control points or cart there, from 67% of the height

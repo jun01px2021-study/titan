@@ -301,8 +301,8 @@ What a fallen legend and a killed robot pay, the odds, the caps and the plugin c
   and the Horsemann (`monster_resource`, `m_iBossHealthPercentageByte`; one is created when the
   map has none) shows the legend's health over its robot health on its spawn, on every hit and
   every 0.5 s, and empties when it dies or leaves. While a MONOCULUS, Horsemann, Merasmus or MvM tank is alive the bar is theirs. With several legends the bar shows the one with the lowest health share and moves to the next when it dies (#1080).
-  The text under it (`Fight_ShowHud`, #1649) is only what the bar cannot show: name, stage, "Your damage" and how
-  many legends are out. It has the health in percent only while the bar shows another boss or legend ([HUD.md](HUD.md)).
+  The text under it (`Fight_ShowHud`) is what the bar cannot show: the name, the health now and in total
+  (`84,200 / 120,000 HP`, always, #1839), "Your damage" and how many legends are out ([HUD.md](HUD.md)). No stage.
 - Legend Eggs (#1075, `titan-legends/egg.sp`, pure logic in `egg-pure.sp`, natives in
   `include/titan/legends.inc`): seven consumables, "Legend Egg I" to "Legend Egg VII" (Exotic,
   the Horsemann Egg's price), each hatches the legend in that roster slot through the same
