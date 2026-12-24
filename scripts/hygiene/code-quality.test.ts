@@ -140,6 +140,10 @@ describe("one implementation of shared server rules", () => {
 			"apps/server/src/services/game/testing/setup.ts",
 			"apps/server/src/services/casino/test-helpers.ts",
 			"apps/server/src/testing/test-env.ts",
+			// Shared by test files only: each points the server at the test database.
+			"apps/server/src/observability.fixtures.ts",
+			"apps/server/src/services/push/push.fixtures.ts",
+			"apps/server/src/services/tradebot/tradebot.fixtures.ts",
 		]);
 		const offenders = SERVER_FILES.map(rel).filter(
 			(p) =>

@@ -61,7 +61,7 @@ fn backup_and_restore_roundtrip_keeps_titan_packs() {
 
     let zip = dir.path().join("b.zip");
     let n = write_zip(&tf2, &zip, false, |_, _| {}).expect("zip");
-    assert_eq!(n, 2, "titan packs are skipped");
+    assert_eq!(n, 2, "Titan packs are skipped");
 
     std::fs::write(tf2.custom_dir.join("hud/resource/a.res"), "CHANGED").expect("write");
     std::fs::create_dir_all(tf2.disabled_dir().join("titan-maps")).expect("mkdir");
