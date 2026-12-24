@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { ROOT, renderGameModes } from "./gen-modes";
-import { parseMode, parseSets, readGameModes } from "./modes-ini";
+import { MODES_DIR, parseMode, parseSets, readGameModes } from "./modes-ini";
 
 const all = readGameModes(ROOT);
 
@@ -108,6 +108,22 @@ describe("mode files", () => {
 			parseMode("x", mode("logic_relay.OnTrigger")).objectives[0]?.sources
 		).toEqual([{ kind: "output", name: "logic_relay.OnTrigger" }]);
 		expect(() => parseMode("x", mode("logic_relay"))).toThrow("<Output>");
+	});
+
+	test("a finish counts once a map for each course (#1977)", () => {
+		const mode = (once: string) =>
+			`name = X\n[objective x_a]\nlabel = A\ndescription = B\nevent = controlpoint_starttouch who=client:player ${once}\n`;
+		expect(
+			parseMode("x", mode("once=area")).objectives[0]?.sources
+		).toHaveLength(1);
+		expect(() => parseMode("x", mode("once="))).toThrow("once=");
+		// Whoever stands at the end of a course would collect it for ever.
+		for (const id of ["jump", "bunny-hop", "slide", "combat-surf"]) {
+			const text = readFileSync(join(ROOT, MODES_DIR, `${id}.ini`), "utf8");
+			const sources = text.match(/^(?:event|output) = .+$/gm) ?? [];
+			expect(sources.length).toBeGreaterThan(0);
+			expect(sources.filter((line) => !line.includes(" once="))).toEqual([]);
+		}
 	});
 
 	test("a bad line is refused", () => {

@@ -101,7 +101,7 @@ function parseSource(at: string, kind: SourceKind, value: string) {
 		const rest = token.slice(equals + 1);
 		const ok =
 			((key === "who" || key === "target") && WHO_RE.test(rest)) ||
-			(key === "amount" && rest !== "") ||
+			((key === "amount" || key === "once") && rest !== "") ||
 			(key === "if" && CONDITION_RE.test(rest));
 		if (!ok) {
 			throw new Error(`${at}: cannot read "${token}"`);

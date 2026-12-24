@@ -63,6 +63,7 @@ enum struct ModeSource
 	WhoSpec who;
 	WhoSpec target;
 	char amount[MODE_FIELD_LEN];  // number or field, "" = 1
+	char once[MODE_FIELD_LEN];    // a player gets it once a map for each value of this field, "" = every time
 	int condFirst;                // range in g_hConditions
 	int condCount;
 }

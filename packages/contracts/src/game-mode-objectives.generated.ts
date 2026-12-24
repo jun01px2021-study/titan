@@ -3,6 +3,12 @@
 
 /** Objectives of one mode alone that players may use in their own jobs. */
 export const GAME_MODE_PLAYER_LAW = {
+	bhop_finish: {
+		class: "count",
+		description: "Ends of a Bunny Hop course reached, each one once a map.",
+		label: "Bunny Hop courses finished",
+		mode: "bunny-hop",
+	},
 	boss_win: {
 		class: "count",
 		description: "Boss fight maps won, dead or alive.",
@@ -38,6 +44,30 @@ export const GAME_MODE_PLAYER_LAW = {
 		description: "Players killed while you are the boss.",
 		label: "Kills as the boss",
 		mode: "freakfortress",
+	},
+	jump_finish: {
+		class: "count",
+		description: "Ends of a Jump course reached, each one once a map.",
+		label: "Jump courses finished",
+		mode: "jump",
+	},
+	kart_lap: {
+		class: "count",
+		description: "Laps finished in a kart race.",
+		label: "Kart laps",
+		mode: "kart-racing",
+	},
+	slide_finish: {
+		class: "count",
+		description: "Ends of a slide reached, once a map.",
+		label: "Slides finished",
+		mode: "slide",
+	},
+	surf_finish: {
+		class: "count",
+		description: "Ends of a surf course reached, each one once a map.",
+		label: "Surf courses finished",
+		mode: "combat-surf",
 	},
 	ware_win_boss: {
 		class: "count",

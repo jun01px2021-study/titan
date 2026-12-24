@@ -216,7 +216,7 @@ static void Parse_ObjectiveKey(int objective, const char[] key, const char[] val
 	}
 }
 
-/** "<name> who=... [target=...] [amount=...] [if=...]..." */
+/** "<name> who=... [target=...] [amount=...] [once=...] [if=...]..." */
 static void Parse_Source(SourceType type, int objective, const char[] value)
 {
 	ModeSource source;
@@ -240,6 +240,10 @@ static void Parse_Source(SourceType type, int objective, const char[] value)
 		else if (strncmp(token, "amount=", 7) == 0)
 		{
 			strcopy(source.amount, sizeof(source.amount), token[7]);
+		}
+		else if (strncmp(token, "once=", 5) == 0)
+		{
+			ok = strcopy(source.once, sizeof(source.once), token[5]) > 0;
 		}
 		else if (strncmp(token, "if=", 3) == 0)
 		{

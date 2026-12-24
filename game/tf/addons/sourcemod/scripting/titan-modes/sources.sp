@@ -1,6 +1,7 @@
 // Hooks the events, commands and map outputs of the running mode and turns them
 // into objectives. Values are read by field name: an event's own fields, arg1 to
-// arg9 of a forward or command, or "name" and "activator" of an output.
+// arg9 of a forward or command, or "name", "activator", "target" and "filter" of
+// an output.
 
 #define ARGS_MAX 9
 
@@ -8,13 +9,21 @@ static ArrayList s_hEvents;      // events hooked now
 static ArrayList s_hCommands;    // commands listened to now
 static ArrayList s_hOutputs;     // "<classname>.<Output>" hooked now
 static Event s_evCurrent;        // null for a forward or command
-static char s_sArgs[ARGS_MAX][MODE_VALUE_LEN];   // of an output: the entity's name, the activator
+static char s_sArgs[ARGS_MAX][MODE_VALUE_LEN];   // of an output: see Sources_OnOutput
+static StringMap s_hOnce;        // what once= players got on this map: "<account> <code> <field value>"
 
 void Sources_Init()
 {
 	s_hEvents = new ArrayList(ByteCountToCells(MODE_VALUE_LEN));
 	s_hCommands = new ArrayList(ByteCountToCells(MODE_VALUE_LEN));
 	s_hOutputs = new ArrayList(ByteCountToCells(MODE_VALUE_LEN));
+	s_hOnce = new StringMap();
+}
+
+/** A new map: every course can be finished again. */
+void Sources_OnMapStart()
+{
+	s_hOnce.Clear();
 }
 
 // Forwards of mode plugins an ini file can name. SourceMod only calls a forward
@@ -189,7 +198,17 @@ public void Sources_OnOutput(const char[] output, int caller, int activator, flo
 	Format(name, sizeof(name), "%s.%s", name, output);
 	GetEntPropString(caller, Prop_Data, "m_iName", s_sArgs[0], sizeof(s_sArgs[]));
 	IntToString(activator, s_sArgs[1], sizeof(s_sArgs[]));
+	Sources_EntityField(caller, "m_target", s_sArgs[2], sizeof(s_sArgs[]));        // where a teleport leads
+	Sources_EntityField(caller, "m_iFilterName", s_sArgs[3], sizeof(s_sArgs[]));   // who a trigger lets through
 	Sources_Run(Source_Output, name, null);
+}
+
+static void Sources_EntityField(int entity, const char[] prop, char[] value, int maxlen)
+{
+	if (HasEntProp(entity, Prop_Data, prop))
+	{
+		GetEntPropString(entity, Prop_Data, prop, value, maxlen);
+	}
 }
 
 /** The mode runs this command for other plugins and none of them is here. */
@@ -244,6 +263,14 @@ static void Sources_Field(const char[] field, char[] value, int maxlen)
 	{
 		arg = 2;
 	}
+	else if (StrEqual(field, "target"))
+	{
+		arg = 3;
+	}
+	else if (StrEqual(field, "filter"))
+	{
+		arg = 4;
+	}
 	if (arg >= 1 && arg <= ARGS_MAX)
 	{
 		strcopy(value, maxlen, s_sArgs[arg - 1]);
@@ -265,12 +292,28 @@ static void Sources_Count(ModeSource source)
 	Sources_Players(source.who, players);
 	int amount = Sources_Amount(source);
 	int passed = 0, counted = 0;
+	char once[MODE_VALUE_LEN * 3];
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (players[client] && client != target && Sources_Passes(source, client, target))
+		if (!players[client] || client == target || !Sources_Passes(source, client, target))
 		{
-			passed++;
-			counted += Report_Objective(client, source.objective, amount, target) ? 1 : 0;
+			continue;
+		}
+		Sources_OnceKey(source, client, once, sizeof(once));
+		if (once[0] != '\0' && s_hOnce.ContainsKey(once))
+		{
+			continue;
+		}
+		passed++;
+		if (!Report_Objective(client, source.objective, amount, target))
+		{
+			continue;
+		}
+		counted++;
+		if (once[0] != '\0')
+		{
+			s_hOnce.SetValue(once, true);
+			LogMessage("%s: %N, counted once on this map.", once, client);
 		}
 	}
 	// The end of a map for everybody: rare, and the one proof that it counts.
@@ -280,6 +323,21 @@ static void Sources_Count(ModeSource source)
 		g_hObjectives.GetArray(source.objective, entry);
 		LogMessage("%s: %s of \"%s\", counted for %d of %d players.", entry.code, source.name, s_sArgs[0], counted, passed);
 	}
+}
+
+/** "<account> <code> <field value>" of a once= source, else "". */
+static void Sources_OnceKey(ModeSource source, int client, char[] key, int maxlen)
+{
+	key[0] = '\0';
+	if (source.once[0] == '\0')
+	{
+		return;
+	}
+	ModeObjective entry;
+	g_hObjectives.GetArray(source.objective, entry);
+	char value[MODE_VALUE_LEN];
+	Sources_Field(source.once, value, sizeof(value));
+	FormatEx(key, maxlen, "%d %s %s", GetSteamAccountID(client), entry.code, value);
 }
 
 static int Sources_Amount(ModeSource source)

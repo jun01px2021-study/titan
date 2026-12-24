@@ -5,10 +5,12 @@
 //
 // The names and the ids of the title keys are in @hype/contracts/mode-titles.
 import { type ModePack, modePack } from "./mode-pack-steps";
+import { MOVE_MODE_PACKS } from "./mode-packs-moves";
 import { ROUND_MODE_PACKS } from "./mode-packs-rounds";
 
 export const MODE_PACKS: readonly ModePack[] = [
 	...ROUND_MODE_PACKS,
+	...MOVE_MODE_PACKS,
 	modePack({
 		about: "Work through every weapon of Gun Game, one kill at a time.",
 		goals: [

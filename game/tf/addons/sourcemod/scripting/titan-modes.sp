@@ -61,6 +61,7 @@ public void OnPluginStart()
 
 public void OnMapStart()
 {
+	Sources_OnMapStart();
 	Detect_OnMapStart();
 }
 
