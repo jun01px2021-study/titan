@@ -99,6 +99,47 @@ void PackWarn_Names(const char[] first, int count, char[] buffer, int maxlen)
 	strcopy(buffer, maxlen, first);
 }
 
+/** No live launcher, or no recent report: nothing is known about the player's packs. */
+#define PACKS_NO_REPORT -1
+
+/** What an answer about a player's content packs asks for (packwarn.sp, #1442). */
+enum PackStep
+{
+	PackStep_None,    // nothing is known, or the player was told already
+	PackStep_Current, // up to date: only the log hears of it
+	PackStep_Warn,    // custom content off, and the chat line
+	PackStep_On       // custom content on again
+};
+
+/** `outdated`: packs this map uses that are outdated, or PACKS_NO_REPORT. */
+PackStep PackWarn_Step(int outdated, bool off, bool warned)
+{
+	if (outdated > 0)
+	{
+		return warned ? PackStep_None : PackStep_Warn;
+	}
+	if (off)
+	{
+		return PackStep_On;
+	}
+	return outdated == 0 ? PackStep_Current : PackStep_None;
+}
+
+/**
+ * The file of a sound as the download list names it (contentoff.sp, #1442):
+ * without the characters in front that tell the engine how to play it.
+ */
+void ContentOff_SoundPath(const char[] sample, char[] buffer, int maxlen)
+{
+	int start = 0;
+	while (sample[start] != '\0' && FindCharInString("*#@><^)(}$!?&~+%", sample[start]) != -1)
+	{
+		start++;
+	}
+	FormatEx(buffer, maxlen, "sound/%s", sample[start]);
+	ReplaceString(buffer, maxlen, "\\", "/");
+}
+
 /** What a plugin update on disk may do now (staged.sp, #1527). */
 enum StagedStep
 {

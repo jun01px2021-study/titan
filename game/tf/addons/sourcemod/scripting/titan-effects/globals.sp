@@ -32,6 +32,7 @@ enum struct ViewerSettings
 	bool itemNotifications;
 	bool hideSprays;
 	bool lowPerformance;      // sees no trails (titan/lowperf.inc)
+	bool contentOff;          // sees no emotes: outdated content (#1442)
 	bool seasonalMusic;       // TF2's holiday music in spawn rooms (#162)
 	float volume;
 }

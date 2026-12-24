@@ -41,7 +41,7 @@ public Action Command_ToggleEffects(int client, int args)
 	}
 	if (g_bApi && Titan_IsLowPerformance(client))
 	{
-		Cosmetics_Reply(client, TITAN_LOWPERF_TEXT);
+		Cosmetics_Reply(client, Titan_IsContentOff(client) ? TITAN_CONTENTOFF_TEXT : TITAN_LOWPERF_TEXT);
 		return Plugin_Handled;
 	}
 	g_bHideEffects[client] = !g_bHideEffects[client];

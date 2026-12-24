@@ -353,6 +353,12 @@ export const socialSection = defineSection({
 
 export const RankResponse = SocialSection.shape.rank;
 
+export const PlayerLauncherQuery = z.object({
+	/** The server's map: only packs it uses are named (#1442). "" names all. */
+	map: z.string().max(128).default(""),
+});
+export type PlayerLauncherQuery = z.infer<typeof PlayerLauncherQuery>;
+
 /**
  * `GET /players/:id/launcher` (#45): true when the account has a live Titan
  * launcher sign-in. False says nothing about a launcher that is signed out.
@@ -360,8 +366,8 @@ export const RankResponse = SocialSection.shape.rank;
 export const PlayerLauncherResponse = z.object({
 	launcher: z.boolean(),
 	/**
-	 * Names of the Titan content packs the player should update (#1442), []
-	 * when all are current. Null when the launcher has not reported any.
+	 * Names of the Titan content packs the player should update (#1442) and
+	 * the map in the query uses, [] when all are current. Null when the launcher has not reported any.
 	 */
 	outdatedPacks: z.array(z.string()).nullable(),
 });

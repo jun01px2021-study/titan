@@ -34,6 +34,7 @@
 #include "titan-api/pure.sp"
 #include "titan-api/autoplay_pure.sp"
 #include "titan-api/globals.sp"
+#include "titan-api/content_off.sp"
 #include "titan-api/util.sp"
 #include "titan-api/sha256.sp"
 #include "titan-api/config.sp"
@@ -75,6 +76,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Natives_Register();
 	Revs_RegisterNatives();
 	LoadState_RegisterNatives();
+	ContentOff_RegisterNatives();
 	RegPluginLibrary(TITAN_API_LIBRARY);
 	return APLRes_Success;
 }

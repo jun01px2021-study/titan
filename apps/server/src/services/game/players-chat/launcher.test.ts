@@ -1,6 +1,7 @@
 // GET /players/:id/launcher (#45): a live launcher sign-in is a yes, a browser,
 // an expired or a staff session is a no, and only the player's server may ask.
-// With a launcher it names the outdated content packs of its last report (#1442).
+// With a launcher it names the outdated content packs of its last report (#1442),
+// only those the map in the question uses.
 import { beforeAll, beforeEach, expect, test } from "bun:test";
 
 import {
@@ -145,6 +146,86 @@ test("names the packs of the last report that titan.tf has a newer version of", 
 	expect(await read()).toBeNull();
 	await LauncherPacksModel.deleteMany({});
 	expect(await read()).toBeNull();
+});
+
+test("names only the outdated packs that the server's map uses", async () => {
+	const sim = await createSimServer(app);
+	sim.connect(A, "Alpha");
+	await sim.heartbeat();
+	await sim.flush();
+	await signIn("launcher", "TitanDesktop/1.0.0");
+	const user = await UserModel.findOne({ steamId: A }).lean();
+	if (!user) {
+		throw new Error("the test user is missing");
+	}
+	const published = (
+		key: string,
+		name: string,
+		sort: number,
+		map?: string
+	) => ({
+		files: map
+			? [
+					{
+						path: `maps/${map}.bsp`,
+						sha256: "d".repeat(64),
+						size: 1,
+						url: `https://cdn.example.test/maps/${map}.bsp`,
+					},
+				]
+			: [],
+		key,
+		name,
+		sort,
+		treeHash: "a".repeat(64),
+		version: "2026.12.20-aaaaaaaa",
+	});
+	await ContentPackModel.create([
+		published("core", "Titan Core", 1),
+		published("mode-mvm", "Mann vs Machine", 2),
+		published("maps-ma", "Machine Attacks Maps", 3, "mvm_ma_titan_rc1"),
+		published("maps-koth", "KOTH Maps", 4, "koth_titan_v2"),
+	]);
+	const old = "2026.12.01-00000000";
+	const report = (keys: string[]) =>
+		LauncherPacksModel.updateOne(
+			{ userId: user._id },
+			{
+				$set: {
+					packs: keys.map((key) => ({ key, version: old })),
+					reportedAt: new Date(),
+				},
+			},
+			{ upsert: true }
+		);
+	const read = async (query: string) => {
+		const res = await getJson<PlayerLauncherResponse>(
+			sim,
+			`/players/${A}/launcher${query}`
+		);
+		expect(res.status).toBe(200);
+		return res.body.outdatedPacks;
+	};
+
+	await report(["mode-mvm", "maps-ma", "maps-koth"]);
+	expect(await read("?map=pl_upward")).toEqual([]);
+	expect(await read("?map=koth_titan_v2")).toEqual(["KOTH Maps"]);
+	expect(await read("?map=mvm_decoy")).toEqual(["Mann vs Machine"]);
+	expect(await read("?map=mvm_ma_titan_rc1")).toEqual([
+		"Mann vs Machine",
+		"Machine Attacks Maps",
+	]);
+	// A server that does not send its map hears of every outdated pack.
+	expect(await read("")).toHaveLength(3);
+	// The core pack is used on every map.
+	await report(["core", "maps-koth"]);
+	expect(await read("?map=pl_upward")).toEqual(["Titan Core"]);
+	// The launcher reports the new version: nothing is outdated any more.
+	await LauncherPacksModel.updateOne(
+		{ userId: user._id },
+		{ $set: { "packs.$[].version": "2026.12.20-aaaaaaaa" } }
+	);
+	expect(await read("?map=koth_titan_v2")).toEqual([]);
 });
 
 test("a server cannot ask about a player who is not on it", async () => {

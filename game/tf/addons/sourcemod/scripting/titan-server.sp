@@ -21,7 +21,8 @@
 // !setspawn spots out of the enemy spawn (#63); teamguard.sp keeps team player
 // lists free of dead entries that crash the server (#1124); launcherlog.sp logs
 // whether a joining player has the Titan launcher (#45), and packwarn.sp tells
-// one with outdated content packs how to update them (#1442). joinhelp.sp tells a
+// one with outdated content packs how to update them and keeps custom content off for
+// them until then (#1442, contentoff.sp). joinhelp.sp tells a
 // player whose game has no copy of the map what to do (#1584). idle.sp makes this
 // an idle server (#1530) and idle-bots.sp keeps its bots off AFK players;
 // idle-name.sp gives one of them the name of the titan Steam bot while that is idle (#1332). dropwatch.sp
@@ -92,6 +93,7 @@
 #include "titan-server/broadcast.sp"
 #include "titan-server/sponsor.sp"
 #include "titan-server/join.sp"
+#include "titan-server/contentoff.sp"
 #include "titan-server/packwarn.sp"
 #include "titan-server/joinhelp.sp"
 #include "titan-server/launcherlog.sp"
@@ -129,6 +131,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("TitanAPI_HasLiveVersion");
 	// Newer than some titan-api builds: plugins.sp checks it before the call.
 	MarkNativeAsOptional("TitanAPI_Post");
+	// Newer than some titan-api builds: contentoff.sp checks it before the call.
+	MarkNativeAsOptional("TitanAPI_SetContentOff");
 	return APLRes_Success;
 }
 
@@ -151,6 +155,7 @@ public void OnPluginStart()
 	Fixes_Init();
 	Broadcast_Init();
 	Join_Init();
+	ContentOff_Init();
 	PackWarn_Init();
 	JoinHelp_Init();
 	LauncherLog_Init();
@@ -173,6 +178,7 @@ public void OnPluginEnd()
 {
 	Cvars_OnPluginEnd();
 	Edicts_OnPluginEnd();
+	ContentOff_OnPluginEnd();
 	BotQuota_OnPluginEnd();
 	NetLimits_RestoreEyes();
 }
@@ -307,6 +313,8 @@ public void OnClientDisconnect(int client)
 	TeamGuard_OnClientDisconnect(client);
 	AfkVotes_OnClientDisconnect(client);
 	NetLimits_OnClientDisconnect(client);
+	PackWarn_OnClientDisconnect(client);
+	ContentOff_OnClientDisconnect(client);
 }
 
 public void TitanAPI_OnBootstrap()

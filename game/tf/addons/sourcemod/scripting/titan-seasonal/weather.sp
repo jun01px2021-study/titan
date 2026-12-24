@@ -374,7 +374,7 @@ public Action Command_SnowFog(int client, int args)
 	}
 	if (g_bLowPerformance[client])
 	{
-		Seasonal_Reply(client, TITAN_LOWPERF_TEXT);
+		Seasonal_Reply(client, g_bApi && Titan_IsContentOff(client) ? TITAN_CONTENTOFF_TEXT : TITAN_LOWPERF_TEXT);
 		return Plugin_Handled;
 	}
 	g_bSnowSetting[client] = !g_bSnowSetting[client];

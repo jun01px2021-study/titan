@@ -2,6 +2,9 @@
 // a slow PC is not sent Titan's heavy effects: pets, trails, robot and title effects, fireworks,
 // snow. Theirs alone; everyone else sees them. titan-api answers `hideEffects` and `snow` as
 // hidden for such a player, so whatever reads those two needs nothing else.
+//
+// A player whose Titan content is outdated is not sent them either, until Titan Launcher has
+// updated it (titantf/titan#1442): the setting `contentOff`, which titan-api answers itself.
 #if defined _titan_lowperf_included
  #endinput
 #endif
@@ -12,11 +15,21 @@
 /** What a command says that would show one of those effects again. */
 #define TITAN_LOWPERF_TEXT "Low Performance Mode hides this. Turn it off in !settings, General."
 
-/** Whether the player has it on. Only with titan-api loaded; cache it for a SetTransmit hook. */
+/** The same, for a player whose content is outdated. */
+#define TITAN_CONTENTOFF_TEXT "Custom content is off for you until Titan Launcher has updated it. Type /launcher for its page."
+
+/** Whether the player is not sent the heavy effects. Only with titan-api loaded; cache it for a SetTransmit hook. */
 stock bool Titan_IsLowPerformance(int client)
 {
 	int on;
-	return TitanAPI_GetSetting(client, "lowPerformance", on) && on != 0;
+	return Titan_IsContentOff(client) || (TitanAPI_GetSetting(client, "lowPerformance", on) && on != 0);
+}
+
+/** Whether custom content is off for the player: theirs is outdated. Only with titan-api loaded; cache it too. */
+stock bool Titan_IsContentOff(int client)
+{
+	int off;
+	return TitanAPI_GetSetting(client, "contentOff", off) && off != 0;
 }
 
 /** For a SetTransmit hook: without this flag the hook decides, else the game always sends it. */

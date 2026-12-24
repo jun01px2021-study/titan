@@ -102,6 +102,12 @@ native bool TitanAPI_GetSetting(int client, const char[] key, int &value);   // 
 native bool TitanAPI_GetSettingString(int client, const char[] key, char[] buffer, int maxlen);
 native void TitanAPI_SetSetting(int client, const char[] key, int value);
 native void TitanAPI_SetSettingString(int client, const char[] key, const char[] value);
+// Custom content off for one player, until the map ends or it is turned on again (#1442). Never saved.
+// TitanAPI_GetSetting then answers `contentOff` 1, `hideEffects` 1 and `snow` 0 (titan/lowperf.inc), and
+// TitanAPI_OnPlayerSectionUpdated(client, "settings") fires on a change. titan-server owns it. False for
+// a client titan-api does not know. Newer than some titan-api builds: check GetFeatureStatus(FeatureType_Native,
+// "TitanAPI_SetContentOff") before the call.
+native bool TitanAPI_SetContentOff(int client, bool off);
 // ---- events ----------------------------------------------------------------
 // payload is serialized immediately; the caller still owns and must delete it.
 native bool TitanAPI_Emit(int client, const char[] type, JSONObject payload, TitanEmitFlags flags = TitanEmit_Default);
@@ -212,6 +218,7 @@ public void __pl_titan_api_SetNTVOptional()
 	MarkNativeAsOptional("TitanAPI_GetSettingString");
 	MarkNativeAsOptional("TitanAPI_SetSetting");
 	MarkNativeAsOptional("TitanAPI_SetSettingString");
+	MarkNativeAsOptional("TitanAPI_SetContentOff");
 	MarkNativeAsOptional("TitanAPI_Emit");
 	MarkNativeAsOptional("TitanAPI_EmitEx");
 	MarkNativeAsOptional("TitanAPI_EmitWithCallback");

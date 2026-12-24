@@ -15,8 +15,8 @@
 //   GET /leaderboards/nations
 //   GET /couples/top                 ?page&size: the `!couples` menu (#764, board order)
 //   GET /players/:id/couple          the player's couple and open proposals (#764)
-//   GET /players/:id/launcher        has a live Titan launcher sign-in (#45), and the names of
-//                                    their outdated content packs (#1442; private read)
+//   GET /players/:id/launcher        ?map: has a live Titan launcher sign-in (#45), and the names of
+//                                    their outdated content packs that map uses (#1442; private read)
 //   GET /events/upcoming
 //   GET /votes/open                  open community votes, featured first (#401)
 //   GET /chat/throwback              one random old line of the global chat for `!throwback` (#124)
@@ -41,6 +41,7 @@ import {
 	ObjectIdString,
 	OpenVotesResponse,
 	PlayerCoupleResponse,
+	PlayerLauncherQuery,
 	PlayerLauncherResponse,
 	PlayerNewsLikeBody,
 	PlayerNewsLikeResponse,
@@ -260,11 +261,15 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 		}),
 		perServerLimit("game.launcher", 240),
 		playerParam,
+		validate("query", PlayerLauncherQuery),
 		async (c) => {
 			const { steamId64 } = c.req.valid("param");
 			await assertPrivateRead(c, steamId64);
 			c.header("cache-control", "no-store");
-			const body: PlayerLauncherResponse = await playerLauncher(steamId64);
+			const body: PlayerLauncherResponse = await playerLauncher(
+				steamId64,
+				c.req.valid("query").map
+			);
 			return c.json(body);
 		}
 	)

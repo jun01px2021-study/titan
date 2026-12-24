@@ -396,7 +396,7 @@ static void Settings_Select(int client, const char[] key)
 	}
 	if ((StrEqual(key, "hideEffects") || StrEqual(key, "snow")) && g_bApi && Titan_IsLowPerformance(client))
 	{
-		Players_Reply(client, TITAN_LOWPERF_TEXT);
+		Players_Reply(client, Titan_IsContentOff(client) ? TITAN_CONTENTOFF_TEXT : TITAN_LOWPERF_TEXT);
 		return;
 	}
 	g_bChanged[client] = true;

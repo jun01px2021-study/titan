@@ -1,6 +1,7 @@
 // The content packs a player's launcher last reported (LauncherPacks, #1442).
 import { LauncherPacksModel, mongoose } from "@hype/db";
 
+import { packsUsedOn } from "../content/pack-use";
 import { listPacks } from "../content/store";
 
 /**
@@ -41,10 +42,12 @@ export async function saveLauncherPacks(
  * Names of the player's packs that titan.tf has a newer version of, in the
  * order of the pack list; [] when all are current. Null when there is nothing
  * to compare: no report, an old one, or no pack turned on. A pack titan.tf no
- * longer offers can't be updated, so it is left out.
+ * longer offers can't be updated, so it is left out. With `map`, so is a pack
+ * that a server on that map does not use (content/pack-use.ts).
  */
 export async function outdatedPacksOf(
 	userId: mongoose.Types.ObjectId,
+	map = "",
 	now = new Date()
 ): Promise<string[] | null> {
 	const report = await LauncherPacksModel.findOne({
@@ -59,17 +62,23 @@ export async function outdatedPacksOf(
 		versions.set(key, version);
 	}
 	const offered = await listPacks();
-	return offered
-		.filter((pack) => {
-			const version = versions.get(pack.key);
-			// The launcher goes by the files: the same ones under a new version
-			// number are no update.
-			const sameFiles = `-${pack.treeHash.slice(0, VERSION_HASH_LENGTH)}`;
-			return (
-				version !== undefined &&
-				version !== pack.version &&
-				!version.endsWith(sameFiles)
-			);
-		})
-		.map((pack) => pack.name);
+	const outdated = offered.filter((pack) => {
+		const version = versions.get(pack.key);
+		// The launcher goes by the files: the same ones under a new version
+		// number are no update.
+		const sameFiles = `-${pack.treeHash.slice(0, VERSION_HASH_LENGTH)}`;
+		return (
+			version !== undefined &&
+			version !== pack.version &&
+			!version.endsWith(sameFiles)
+		);
+	});
+	if (map === "" || outdated.length === 0) {
+		return outdated.map((pack) => pack.name);
+	}
+	const used = await packsUsedOn(
+		map,
+		outdated.map((pack) => pack.key)
+	);
+	return outdated.filter((pack) => used.has(pack.key)).map((pack) => pack.name);
 }

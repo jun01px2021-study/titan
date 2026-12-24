@@ -97,8 +97,10 @@ public void Event_ContentPack(Event event, const char[] name, bool dontBroadcast
 		{
 			continue;
 		}
-		int installed, mute;
-		if (!TitanAPI_GetSetting(client, "installed", installed) || installed == 0)
+		// Outdated content: titan-server told them what to do (packwarn.sp, titantf/titan#1442).
+		int installed, mute, off;
+		if (!TitanAPI_GetSetting(client, "installed", installed) || installed == 0
+			|| (TitanAPI_GetSetting(client, "contentOff", off) && off != 0))
 		{
 			continue;
 		}

@@ -50,6 +50,7 @@ void Players_Free(int client)
 	delete g_Sections[client];
 	delete g_SettingsPatch[client];
 	Counters_Free(client);
+	ContentOff_Reset(client);
 	g_sSteamId[client][0] = '\0';
 	g_sSessionId[client][0] = '\0';
 	g_sDisconnectReason[client][0] = '\0';

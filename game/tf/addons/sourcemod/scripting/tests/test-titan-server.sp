@@ -1,7 +1,7 @@
 // Tests of titan-server's pure decisions (titan-server/pure.sp): when the
 // welcome window opens on join, and which weapons nobody holds; the server
 // name and sv_tags (titan-server/names.sp, #982); why a joining player was
-// dropped and what they are told (#1584). Run by
+// dropped and what they are told (#1584); what outdated content does (#1442). Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -33,6 +33,9 @@ public void OnPluginStart()
 	Tests_Run("Fixes_IsOrphanWeapon held or a disguise", Test_OrphanWeaponNot);
 	Tests_Run("TeamGuard_NeedsRestore Gun Game kill flip and unknown lists", Test_TeamGuard);
 	Tests_Run("PackWarn_Names one pack, more packs", Test_PackWarnNames);
+	Tests_Run("PackWarn_Step an outdated join: warned once, off until updated", Test_PackWarnOutdated);
+	Tests_Run("PackWarn_Step current, no launcher or no recent report: nothing", Test_PackWarnQuiet);
+	Tests_Run("ContentOff_SoundPath the file of a sound", Test_ContentOffSoundPath);
 	Tests_Run("Names_Format one format, the server's region", Test_NamesFormat);
 	Tests_Run("Names_Split region and mode", Test_NamesSplit);
 	Tests_Run("Names_CleanTags glued, repeated and sandbox tags", Test_NamesTags);
@@ -238,6 +241,33 @@ void Test_PackWarnNames()
 	AssertStrEq("one pack", names, "Titan Maps");
 	PackWarn_Names("Titan Maps", 3, names, sizeof(names));
 	AssertStrEq("three packs", names, "Titan Maps and 2 more");
+}
+
+void Test_PackWarnOutdated()
+{
+	AssertTrue("outdated, content still on", PackWarn_Step(1, false, false) == PackStep_Warn);
+	AssertTrue("outdated, content off since the first answer", PackWarn_Step(3, true, false) == PackStep_Warn);
+	AssertTrue("told already", PackWarn_Step(3, true, true) == PackStep_None);
+	AssertTrue("updated: on again", PackWarn_Step(0, true, true) == PackStep_On);
+	AssertTrue("updated before the line", PackWarn_Step(0, true, false) == PackStep_On);
+	AssertTrue("launcher signed out: on again", PackWarn_Step(PACKS_NO_REPORT, true, true) == PackStep_On);
+}
+
+void Test_PackWarnQuiet()
+{
+	AssertTrue("up to date", PackWarn_Step(0, false, false) == PackStep_Current);
+	AssertTrue("no launcher or no recent report", PackWarn_Step(PACKS_NO_REPORT, false, false) == PackStep_None);
+}
+
+void Test_ContentOffSoundPath()
+{
+	char path[PLATFORM_MAX_PATH];
+	ContentOff_SoundPath("Titan2.1/Content/horn.mp3", path, sizeof(path));
+	AssertStrEq("plain", path, "sound/Titan2.1/Content/horn.mp3");
+	ContentOff_SoundPath("*#mstr/horn.mp3", path, sizeof(path));
+	AssertStrEq("play flags in front", path, "sound/mstr/horn.mp3");
+	ContentOff_SoundPath(")mstr\\horn.mp3", path, sizeof(path));
+	AssertStrEq("backslash", path, "sound/mstr/horn.mp3");
 }
 
 void Test_NamesFormat()

@@ -18,7 +18,7 @@
 // (also a launcher that is signed out), unknown = no answer from titan.tf.
 // A setting is "?" while the player's game has not told us its value.
 //
-// The same answer names the player's outdated content packs: packwarn.sp.
+// The same answer names the outdated content packs that this map uses: packwarn.sp.
 //
 // The API only answers once titan-api's session.start is applied, so the
 // question is repeated for some seconds. A player who is gone by then has both
@@ -182,7 +182,12 @@ public Action Timer_LauncherLogAsk(Handle timer, DataPack pack)
 	if (g_bApi)
 	{
 		Format(path, sizeof(path), "/players/%s/launcher", steam64);
-		TitanAPI_Get(path, null, OnLauncherLogAnswer, pack);
+		char map[PLATFORM_MAX_PATH];
+		Server_GetMapName(map, sizeof(map));
+		StringMap query = new StringMap();
+		query.SetString("map", map);
+		TitanAPI_Get(path, query, OnLauncherLogAnswer, pack);
+		delete query;
 	}
 	else
 	{
@@ -200,14 +205,13 @@ public void OnLauncherLogAnswer(int httpStatus, JSON body, const char[] error, a
 		if (answer.HasKey("launcher"))
 		{
 			strcopy(launcher, sizeof(launcher), answer.GetBool("launcher") ? "yes" : "no");
-			char steam64[32], id[32];
+			char steam64[32];
 			DataPack pack = view_as<DataPack>(data);
 			pack.Reset();
 			int userid = pack.ReadCell();
 			pack.ReadCell();
 			pack.ReadString(steam64, sizeof(steam64));
-			pack.ReadString(id, sizeof(id));
-			PackWarn_OnAnswer(userid, id, answer);
+			PackWarn_OnAnswer(userid, steam64, answer);
 		}
 	}
 	LauncherLog_Answer(view_as<DataPack>(data), launcher);
