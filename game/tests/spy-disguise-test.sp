@@ -109,6 +109,7 @@ public void OnClientDisconnect(int client)
 		if (g_iBot[who] == client)
 		{
 			g_iBot[who] = 0;
+			g_bSnap[who] = false; // taken before they left: nobody to read it for
 		}
 	}
 }
