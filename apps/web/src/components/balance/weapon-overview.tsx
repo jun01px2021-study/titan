@@ -13,7 +13,6 @@ import { Switch } from "@hype/ui/components/switch";
 import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { defineList, flag, oneOf } from "@hype/ui/lib/list-memory";
 import { cn } from "@hype/ui/lib/utils";
-import type { Route } from "next";
 import Link from "next/link";
 import { useDeferredValue, useId, useState } from "react";
 
@@ -22,7 +21,7 @@ import { CLASSES } from "@/components/tf2/classes";
 import type { OverviewWeapon } from "@/lib/balance/overview";
 import { countLabel } from "@/lib/format";
 
-import { suggestHref, votesHref } from "./suggestions/vote-links";
+import { openVotesHref, suggestHref } from "./suggestions/vote-links";
 import { WeaponTile } from "./weapon-tile";
 
 const PAGE = 48;
@@ -72,12 +71,6 @@ function Weapon({
 	list: BalanceListId;
 	weapon: OverviewWeapon;
 }) {
-	const [vote] = open;
-	// Typed here: worked out inside the Link, TypeScript gives up on it (TS2590).
-	const openHref: Route =
-		open.length > 1
-			? votesHref(list, id)
-			: (`/workshop/balance/${vote}` as Route);
 	const none = isBanList(list) ? "Allowed" : "Same as in normal TF2";
 	const text = stats.length > 0 ? stats.join(" · ") : none;
 	return (
@@ -93,13 +86,13 @@ function Weapon({
 				</div>
 			</div>
 			<div className="mt-auto flex flex-wrap justify-end gap-2">
-				{vote ? (
+				{open.length > 0 ? (
 					<Link
 						className={cn(
 							buttonVariants({ size: "sm", variant: "secondary" }),
 							TOUCH
 						)}
-						href={openHref}
+						href={openVotesHref(list, id, open)}
 						prefetch={false}
 					>
 						{open.length > 1

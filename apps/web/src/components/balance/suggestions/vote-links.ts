@@ -29,3 +29,19 @@ export const votesHref = (list: BalanceListId, weapon?: string) =>
 	withParams("/workshop/balance", list, weapon);
 export const suggestHref = (list: BalanceListId, weapon?: string) =>
 	withParams("/workshop/balance/new", list, weapon);
+
+/**
+ * The open votes about a weapon: the vote itself when there is one, else the
+ * list. A plain function: a choice between two typed links in one expression
+ * is too much for TypeScript (TS2590).
+ */
+export function openVotesHref(
+	list: BalanceListId,
+	weapon: string,
+	open: readonly string[]
+): Route {
+	if (open.length === 1) {
+		return `/workshop/balance/${open[0]}` as Route;
+	}
+	return votesHref(list, weapon);
+}
