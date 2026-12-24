@@ -2,7 +2,8 @@
 // `budgetWarning` alert per server, field and UTC hour, in plain words
 // (budget-text.ts, #1134), for the server's admin page. A breach pages nobody
 // (#1948): the server keeps running and held events apply by themselves. Only
-// unusual spending pages the admins (#1902). The token stays live (#825).
+// unusual amounts page the admins (`BUDGET_UNUSUAL`: store spending #1902,
+// credits given out #1945). The token stays live (#825).
 import { GameAlertModel } from "@hype/db";
 import {
 	BUDGET_DAILY_HOURS,

@@ -5,9 +5,12 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 import {
+	GameAlertModel,
 	GameEventModel,
 	GameServerBudgetModel,
 	GameServerModel,
+	NotificationModel,
+	UserModel,
 } from "@hype/db";
 import { DEFAULT_BUDGETS } from "@hype/game-contract";
 
@@ -88,6 +91,41 @@ describe("the credit limit of a busy x1000 hour (#1945)", () => {
 		expect(await replayHeldEvents(later)).toEqual({ applied: 1 });
 		expect(await replayHeldEvents(later)).toEqual({});
 		expect(await credits(A)).toBe(1_000_600);
+	});
+
+	test("staff get one message when an hour goes over $40,000, none at $39,999, and nothing is stopped", async () => {
+		const sim = await createSimServer(app);
+		sim.connect(A);
+		await sim.flush();
+		await UserModel.updateOne({ steamId: A }, { $set: { role: "admin" } });
+		const admin = await UserModel.findOne({ steamId: A }).lean();
+		const pages = () =>
+			NotificationModel.find({
+				recipientId: admin?._id,
+				type: "game.server.budgetWarning",
+			}).lean<{ title: string }[]>();
+		const give = async (cents: number) => {
+			const { seq } = sim.emit("debug.testGrant", A, { cents });
+			const { results } = await sim.flush();
+			expect(results.get(sim.eventId(seq))?.status).toBe("applied");
+		};
+
+		await givenOut(sim, 3_000_000);
+		await give(999_900);
+		expect(await pages()).toHaveLength(0);
+		await give(200);
+		expect((await pages()).map((p) => p.title)).toEqual([
+			expect.stringContaining("Unusual amount of credits given out on "),
+		]);
+		await give(200);
+		expect(await pages()).toHaveLength(1);
+		expect(
+			await GameAlertModel.countDocuments({
+				"data.field": "creditsOutCents",
+				kind: "budgetWarning",
+				serverId: sim.serverId,
+			})
+		).toBe(1);
 	});
 
 	test("a reward held under the old limit is paid once under the new one, in the same hour", async () => {

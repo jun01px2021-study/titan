@@ -106,7 +106,7 @@ export function budgetWarningText(
 }
 
 /**
- * Spending that is unusual but far from the limit (`BUDGET_UNUSUAL`, #1902):
+ * A flow that is unusual but below the limit (`BUDGET_UNUSUAL`, #1902, #1945):
  * notification title and message, and the admin link.
  */
 export function budgetUnusualText(
@@ -121,7 +121,10 @@ export function budgetUnusualText(
 	return {
 		href: serverAdminHref(server._id),
 		message: `${who}, ${budgetFieldLabel(field)}: ${fmt(used)} ${usedWords(window)}, more than a normal busy ${window} (${fmt(usual)}). Nothing was stopped. If players did not do this themselves, suspend the server's token on its page.`,
-		title: `Unusual spending on ${who}`,
+		title:
+			field === "creditsOutCents"
+				? `Unusual amount of credits given out on ${who}`
+				: `Unusual spending on ${who}`,
 	};
 }
 

@@ -130,9 +130,13 @@ export const BUDGET_WARN_FRACTION = 0.8;
  * day: `BUDGET_DAILY_HOURS` times this). Going over one pages the admins and
  * stops nothing. Store orders need a limit far above normal use (one order can
  * cost `DEAREST_ORDER_CENTS`), so a leaked server key is noticed here: above
- * the busiest real hour on any server ($1,700,472.91, 22 Dec 2026).
+ * the busiest real hour on any server ($1,700,472.91, 22 Dec 2026). Credits
+ * given out: $40,000, twice the busiest real hour ($19,999.04, 24 Dec 2026,
+ * #1945). A level at or above `BUDGET_WARN_FRACTION` of a server's own limit
+ * is not used: that server gets the normal warning, which pages nobody.
  */
 export const BUDGET_UNUSUAL: Readonly<Partial<ServerBudgets>> = {
+	creditsOutCents: 4_000_000,
 	storeSpentCents: 200_000_000,
 };
 

@@ -93,6 +93,22 @@ describe("budget alert text", () => {
 		});
 	});
 
+	test("unusual credits given out are not called spending (#1945)", () => {
+		const { message, title } = budgetUnusualText(
+			HK,
+			"creditsOutCents",
+			"hour",
+			4_000_100,
+			4_000_000
+		);
+		expect(title).toBe(
+			"Unusual amount of credits given out on titan.tf HK | x1000"
+		);
+		expect(message).toContain(
+			"$40,001.00 this hour, more than a normal busy hour ($40,000.00). Nothing was stopped."
+		);
+	});
+
 	test("warning, held message and an unknown breach", () => {
 		expect(budgetWarningText(HK, "xpOut", "hour", 8000, 10_000, 80)).toBe(
 			"titan.tf HK | x1000, XP given to players: over 80% of the limit, 8,000 this hour of 10,000."
