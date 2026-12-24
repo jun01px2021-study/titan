@@ -1,6 +1,7 @@
 # TF2's item schema: tf/scripts/items/items_game.txt, block "attributes", as of SteamDatabase/GameTracking-TF2 1d60ce22 (16 Dec 2026)
 # Written by: bun scripts/game/docs-gen-ids.ts --attributes <items_game.txt> "<source>"
 # Read by scripts/game/docs-gen-ids.ts for the item attributes page: the attributes the plugins use. Columns: id, name (trimmed).
+2	damage bonus
 6	fire rate bonus
 26	max health additive bonus
 69	health from healers reduced
@@ -13,6 +14,7 @@
 201	gesture speed increase
 252	damage force reduction
 261	set item tint RGB 2
+264	melee range multiplier
 329	airblast vulnerability multiplier
 400	cannot pick up intelligence
 406	vision opt in flags

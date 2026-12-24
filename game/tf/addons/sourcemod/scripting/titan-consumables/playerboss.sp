@@ -30,9 +30,9 @@ static const char s_sRowName[][] = { "the Horseless Headless Horsemann", "Merasm
 static const TFClassType s_RowClass[] = { TFClass_DemoMan, TFClass_Soldier, TFClass_Unknown };
 static const int s_iRowHealth[] = { 1000, 1200, 1000 };
 static const int s_iRowPerEnemy[] = { 400, 450, 400 };
-const float g_flPBossScale[] = { 1.0, 1.0, 1.35 };
-const float g_flPBossSpeed[] = { 1.1, 1.3, 1.0 };  // attribute 107, on top of the class's own speed
-const int g_iPBossMelee[] = { 266, 6, 0 };         // Headtaker, Shovel (not shown); 0 = the legend's weapons
+stock const float g_flPBossScale[] = { 1.0, 1.0, 1.35 };
+stock const float g_flPBossSpeed[] = { 1.1, 1.3, 1.0 };  // attribute 107, on top of the class's own speed
+stock const int g_iPBossMelee[] = { 266, 6, 0 };         // Headtaker, Shovel (not shown); 0 = the legend's weapons
 
 // The one player boss of the server (g_: playerboss_body.sp reads it too).
 int g_iPBossUser;     // userid, 0 = none
