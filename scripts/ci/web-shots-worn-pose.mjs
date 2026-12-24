@@ -6,8 +6,10 @@
 // take it off; they own one of each kind. "worn-pose-steam" starts from a Steam
 // picture, so the page asks first. "worn-pose-crowd" gives /activity 50 posts of
 // 50 players with that avatar, each a file of its own; "worn-still-crowd" is the
-// same without the film, as avatars were before.
+// same without the film, as avatars were before. The first line of the mini
+// chat is theirs too (its steps: web-shots-chat.mjs).
 
+import { chat } from "./web-shots-chat.mjs";
 import { copyOf } from "./web-shots-kept-pictures.mjs";
 import { wardrobeLooks } from "./web-shots-wardrobe.mjs";
 import { testPost } from "./web-shots-worn-avatar.mjs";
@@ -19,6 +21,8 @@ const POSES = ["stance", "taunt", "avatar"];
 const CROWD = 50;
 /** Ids no titan.tf player has. */
 const CROWD_STEAM_ID = "765611999999999";
+/** The lines of the global chat. */
+const CHAT = "/api/chat/channels/global";
 const CHOICE = /^\/api\/core\/avatar$/;
 
 /** The address of a drawn picture, as packages/contracts/src/avatar-look.ts
@@ -63,6 +67,13 @@ export const wornPose =
 			const { author, ...rest } = testPost(item, viewer, "Test post", {});
 			return { ...rest, author: { ...author, avatar: picture() } };
 		};
+		const { [VIEWER]: _viewer, ...chatReads } = chat(viewer)().reads;
+		const chatLines = () => {
+			const { items, ...rest } = chatReads[CHAT]();
+			const [first, ...others] = items;
+			const author = { ...first.author, avatar: picture() };
+			return { ...rest, items: [{ ...first, author }, ...others] };
+		};
 		const crowdPost = (item, index) => {
 			const look = crowd === "still" ? { ...saved, motion: null } : saved;
 			const { author, ...rest } = post(item);
@@ -82,6 +93,8 @@ export const wornPose =
 			keepsPictures: true,
 			reads: {
 				...base.reads,
+				...chatReads,
+				[CHAT]: chatLines,
 				"/api/core/avatar": choice,
 				[VIEWER]: () => {
 					const me = base.reads[VIEWER]();
