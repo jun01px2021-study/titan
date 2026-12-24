@@ -3,6 +3,7 @@
 import { hasRole } from "@hype/auth/role-rank";
 import type { AccountBlocker } from "@hype/contracts/account-data";
 import {
+	CasinoTableSeatModel,
 	CoinflipModel,
 	FactionModel,
 	GiveawayModel,
@@ -55,6 +56,7 @@ export async function getBlockers(
 			$or: [{ sellerId: userId }, { leaderId: userId }],
 			status: "active",
 		}),
+		CasinoTableSeatModel.countDocuments({ status: "open", userId }),
 	]);
 	const [
 		listings,
@@ -69,6 +71,7 @@ export async function getBlockers(
 		giveaways,
 		hireJobs,
 		auctions,
+		roulette,
 	] = counts;
 	const found: AccountBlocker[] = [];
 	const push = (code: AccountBlocker["code"], count = 0) => {
@@ -87,6 +90,7 @@ export async function getBlockers(
 	push("faction-owner", factions);
 	push("coinflips", coinflips);
 	push("jackpots", jackpots);
+	push("roulette", roulette);
 	push("giveaways", giveaways);
 	push("hire-jobs", hireJobs);
 	return found;

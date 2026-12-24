@@ -40,6 +40,7 @@ export const ACCOUNT_DELETE_BLOCKERS = [
 	"faction-owner",
 	"coinflips",
 	"jackpots",
+	"roulette",
 	"giveaways",
 	"hire-jobs",
 ] as const;
@@ -58,6 +59,7 @@ export const BLOCKER_TEXT: Record<AccountDeleteBlocker, string> = {
 	jackpots: "Wait for the jackpot round you joined to end.",
 	"market-listings": "Remove your market listings.",
 	"mystery-boxes": "Remove your bundles from sale.",
+	roulette: "Wait for the roulette round you bet on to end.",
 	"staff-role":
 		"Staff accounts cannot be deleted here. Ask a root admin to remove your staff role first.",
 	"titan-plus":

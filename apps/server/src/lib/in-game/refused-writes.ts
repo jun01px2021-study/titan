@@ -118,6 +118,7 @@ export const WRITES_NEED_STEAM: readonly string[] = [
 export const WRITES_UNDECIDED: readonly string[] = [
 	"POST /api/casino/giveaways",
 	"POST /api/casino/lottery/:id/contribute",
+	"POST /api/casino/roulette/bets",
 	"POST /api/coinflip/coinflips",
 	"POST /api/coinflip/coinflips/:number/cancel",
 	"POST /api/coinflip/coinflips/:number/join",

@@ -1,6 +1,6 @@
-// What coinflips and the super jackpot hold while they wait: Lucky Coins,
-// taken from the wallet with the entry and paid out with the result (#1770).
-// Both games took inventory items before that; what such a game still holds
+// What coinflips, the super jackpot and roulette hold while they wait: Lucky
+// Coins, taken from the wallet with the entry and paid out with the result
+// (#1770). The first two took inventory items before that; what such a game still holds
 // is handed out or given back here (../inventory/holds.ts).
 import type { mongoose } from "@hype/db";
 import { credit, debit, InsufficientFunds } from "@hype/db/lib/wallet";
@@ -18,7 +18,7 @@ type Session = mongoose.ClientSession;
 
 export interface GameRef {
 	refId: Id;
-	refType: "Coinflip" | "Jackpot";
+	refType: "Coinflip" | "Jackpot" | "Roulette";
 }
 
 /** The ledger reasons of each game (texts in @hype/contracts/ledger). */
@@ -32,6 +32,11 @@ const REASONS = {
 		returned: "casino.jackpot.returned",
 		stake: "casino.jackpot.stake",
 		won: "casino.jackpot.won",
+	},
+	Roulette: {
+		returned: "casino.roulette.returned",
+		stake: "casino.roulette.stake",
+		won: "casino.roulette.won",
 	},
 } as const;
 

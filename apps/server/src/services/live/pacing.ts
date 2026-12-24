@@ -46,6 +46,7 @@ export const LIVE_TOPIC_GAP_MS: Readonly<Record<LiveTopic, number>> = {
 	// Every like on a comment reaches every signed-in stream; a client asks
 	// only for the comments on its screen, in one request.
 	"reply-counts": 3 * SECOND,
+	roulette: SECOND,
 	safe: SECOND,
 	servers: 3 * SECOND,
 	social: 2 * SECOND,

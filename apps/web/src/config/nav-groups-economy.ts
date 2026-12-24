@@ -19,6 +19,7 @@ import {
 	LandmarkIcon,
 	LibraryBigIcon,
 	LibraryIcon,
+	LoaderPinwheelIcon,
 	MedalIcon,
 	MountainIcon,
 	PackageIcon,
@@ -139,6 +140,14 @@ export const economyNavGroup: NavGroup = {
 					href: "/arcade/breakthesafe",
 					icon: VaultIcon,
 					title: "Break the Safe",
+				},
+				{
+					adultOnly: true,
+					flag: "roulette",
+					href: "/arcade/roulette",
+					icon: LoaderPinwheelIcon,
+					keywords: ["roulette wheel", "table games"],
+					title: "Roulette",
 				},
 			],
 			// Giveaways is below this address, but a row of its own (#1523).

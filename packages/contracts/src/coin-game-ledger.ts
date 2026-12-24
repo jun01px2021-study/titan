@@ -20,4 +20,10 @@ export const COIN_GAME_LEDGER_REASONS = {
 		text: "Lucky Coins put into the Super Jackpot",
 	},
 	"casino.jackpot.won": { group: "casino", text: "Won the Super Jackpot" },
+	"casino.roulette.returned": {
+		group: "casino",
+		text: "Lucky Coins back from a roulette round",
+	},
+	"casino.roulette.stake": { group: "casino", text: "Bet on roulette" },
+	"casino.roulette.won": { group: "casino", text: "Won at roulette" },
 } as const;

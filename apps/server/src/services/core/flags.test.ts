@@ -41,6 +41,7 @@ const DEFAULTS = {
 	auctions: false,
 	botWithdrawals: true,
 	crossServerChat: true,
+	roulette: false,
 	wearLoadouts: true,
 };
 
@@ -84,6 +85,7 @@ describe("flag reads", () => {
 			"botWithdrawals",
 			"wearLoadouts",
 			"auctions",
+			"roulette",
 		]);
 	});
 });

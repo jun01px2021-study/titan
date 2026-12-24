@@ -38,6 +38,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SectionCount, TodoMark } from "@/components/site/section-count";
 import { NewHere, SectionVisit } from "@/components/site/section-visit";
 import { apiGet, apiGetPublic } from "@/lib/api";
+import { getFeatureFlags } from "@/lib/feature-flags";
 import { formatNumber } from "@/lib/format";
 import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
@@ -157,13 +158,14 @@ export default async function ArcadePage() {
 			</PageContainer>
 		);
 	}
-	const [overview, leaderboard] = await Promise.all([
+	const [overview, leaderboard, flags] = await Promise.all([
 		apiGet<CasinoOverview>("/api/casino/overview"),
 		apiGetPublic<{ items: CasinoLeaderboardRow[] }>(
 			"/api/casino/leaderboard",
 			{},
 			{ revalidate: 60 }
 		),
+		getFeatureFlags(),
 	]);
 	return (
 		<PageContainer className="space-y-6">
@@ -219,6 +221,14 @@ export default async function ArcadePage() {
 						href="/arcade/jackpot"
 						title="Super Jackpot"
 					/>
+					{flags.roulette ? (
+						<GameCard
+							art="/art/site/roulette.svg"
+							description="Put lucky coins on the board. One wheel spins for the whole table."
+							href="/arcade/roulette"
+							title="Roulette"
+						/>
+					) : null}
 					<OpenGameCards />
 					<GameCard
 						art="/arcade/fortune/crate.webp"

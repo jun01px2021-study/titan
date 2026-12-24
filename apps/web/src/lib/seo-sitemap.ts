@@ -89,6 +89,7 @@ export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
 	"/arcade/coinflips": ["/arcade/coinflips/fair"],
 	"/arcade/jackpot": ["/arcade/jackpot/fair"],
 	"/arcade/lottery": ["/arcade/lottery/fair"],
+	"/arcade/roulette": ["/arcade/roulette/fair"],
 	"/events": [EVENTS_PAGES.past.path],
 	"/forum": LISTED_FEED_PATHS,
 	"/leaderboards": ["/leaderboards/bounties"],

@@ -1,0 +1,187 @@
+/*
+ * Roulette (#848): the colours of the board and the wheel, and the spin.
+ * The red, the green and the black are the same in the light and the dark
+ * look, with white numbers on them. The spin takes 5.2 s, as in
+ * use-roulette.ts. With reduced motion, low performance mode (lite.css) or the
+ * quiet look the wheel shows its number at once.
+ */
+@layer components {
+	.roulette-board,
+	.roulette-tone,
+	.roulette-wheel {
+		--roulette-red: #b8383b;
+		--roulette-green: #3a7a4d;
+		--roulette-black: oklch(0.3 0.01 245);
+		--roulette-ink: #fff;
+	}
+
+	[data-roulette="red"] {
+		--tone: var(--roulette-red);
+	}
+	[data-roulette="green"] {
+		--tone: var(--roulette-green);
+	}
+	[data-roulette="black"] {
+		--tone: var(--roulette-black);
+	}
+
+	.roulette-tone {
+		color: var(--roulette-ink);
+		background-color: var(--tone);
+	}
+
+	/* The board. */
+	.roulette-board {
+		--row: 2.5rem;
+		position: relative;
+		min-width: 0;
+		height: calc(var(--row) * 14);
+	}
+	.roulette-board[data-between] {
+		--row: 3rem;
+	}
+	/* Fields touch, so no tap falls between two; the gap is only painted. */
+	.roulette-field {
+		position: absolute;
+		display: flex;
+		flex-direction: column;
+		gap: 0.1875rem;
+		align-items: center;
+		justify-content: center;
+		padding: 1px;
+		font-size: 0.8125rem;
+		font-weight: 500;
+		line-height: 1.1;
+		text-align: center;
+		cursor: pointer;
+		background-color: var(--tint);
+		background-clip: content-box;
+		border-radius: 0.375rem;
+	}
+	.roulette-field[data-straight] {
+		flex-direction: row;
+		font-size: 0.9375rem;
+		font-weight: 600;
+	}
+	.roulette-field[data-roulette] {
+		color: var(--roulette-ink);
+		background-color: var(--tone);
+	}
+	.roulette-field:hover:not([aria-disabled="true"]) {
+		filter: brightness(1.15);
+	}
+	.roulette-field:focus-visible,
+	.roulette-between:focus-visible {
+		z-index: 2;
+		outline: 3px solid var(--ring);
+	}
+	.roulette-field[data-won] {
+		box-shadow: inset 0 0 0 3px var(--roulette-ink);
+	}
+	.roulette-field[aria-disabled="true"],
+	.roulette-between[aria-disabled="true"] {
+		cursor: default;
+	}
+	.roulette-chip {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 1.375rem;
+		height: 1.375rem;
+		padding: 0 0.25rem;
+		font-size: 0.6875rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		border-radius: 9999px;
+	}
+
+	/* The bets between numbers: a dot on the line, a chip once there is a bet. */
+	.roulette-between {
+		position: absolute;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 1.5rem;
+		height: 1.5rem;
+		cursor: pointer;
+		border-radius: 9999px;
+		translate: -50% -50%;
+	}
+	.roulette-dot {
+		width: 0.5rem;
+		height: 0.5rem;
+		background-color: var(--foreground);
+		border: 1px solid var(--background);
+		border-radius: 9999px;
+	}
+
+	/* The wheel. */
+	.roulette-rim {
+		fill: #5d3a22;
+	}
+	.roulette-track {
+		fill: #3b2415;
+		stroke: #c99a45;
+		stroke-width: 1;
+	}
+	.roulette-wedge {
+		fill: var(--tone);
+		stroke: #c99a45;
+		stroke-width: 0.6;
+	}
+	.roulette-number {
+		font-size: 8.5px;
+		font-weight: 700;
+		fill: var(--roulette-ink);
+	}
+	.roulette-hub {
+		fill: var(--card);
+		stroke: #c99a45;
+		stroke-width: 1.5;
+	}
+	.roulette-ball {
+		fill: #f4f1ea;
+		stroke: rgb(0 0 0 / 0.45);
+		stroke-width: 0.6;
+	}
+	[data-turning] .roulette-turn {
+		transition: transform 5.2s cubic-bezier(0.12, 0.62, 0.08, 1);
+	}
+	/* The ball runs along the rim and drops into its pocket at the end. */
+	[data-turning] .roulette-ball {
+		animation: roulette-drop 5.2s linear;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		[data-turning] .roulette-turn {
+			transition: none;
+		}
+		[data-turning] .roulette-ball {
+			animation: none;
+		}
+	}
+	[data-quiet] [data-turning] .roulette-turn {
+		transition: none;
+	}
+	[data-quiet] [data-turning] .roulette-ball {
+		animation: none;
+	}
+}
+
+@keyframes roulette-drop {
+	0%,
+	55% {
+		transform: translateY(-26.5px);
+	}
+	70% {
+		transform: translateY(0);
+	}
+	78% {
+		transform: translateY(-5px);
+	}
+	86%,
+	100% {
+		transform: translateY(0);
+	}
+}

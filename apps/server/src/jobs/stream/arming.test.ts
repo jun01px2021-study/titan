@@ -287,6 +287,7 @@ describe("coverage", () => {
 		"commerce-stop-banned-renewals",
 		"news-game-chat",
 		"market-close-auctions",
+		"casino-roulette-spin",
 	];
 	const triggered = [
 		"push-dispatch",

@@ -1,0 +1,67 @@
+---
+title: Roulette
+description: A wheel with one zero and one shared spin for everybody at the table. The three tables, every bet and what it pays, the house edge and the provably fair result.
+---
+
+**Roulette** is one wheel with the numbers 0 to 36, spun for everybody at the table at the same
+time. Play on the <SiteLink href="/arcade/roulette">Roulette</SiteLink> page with
+[lucky coins](/docs/economy#lucky-coins).
+
+## How to play
+
+1. Pick a table by its stakes.
+2. Pick a chip and put it on the board. The spots between two numbers are for the bets that cover
+   two, three, four or six numbers.
+3. Press **Place bets**. A bet that is placed stays placed.
+4. The first bet of a round starts a clock of **30 seconds**. Other players can join until it runs
+   out, then the wheel spins and the winning bets are paid at once.
+
+You can add more bets while the clock runs. Everybody at the board is a real player, there are no
+bots.
+
+| Table | Smallest bet on a spot | Largest bet on a spot | Most in one round |
+| --- | --- | --- | --- |
+| Scrap | 1 | 50 | 500 |
+| Reclaimed | 10 | 500 | 5,000 |
+| Refined | 100 | 5,000 | 50,000 |
+
+Up to 100 players fit in one round.
+
+## Bets and what they pay
+
+A bet that wins pays the coins below for each coin you put in, and gives that coin back too.
+
+| Bet | Covers | Pays |
+| --- | --- | --- |
+| Number | One number, 0 included | 35 to 1 |
+| Split | Two numbers next to each other | 17 to 1 |
+| Street | Three numbers in a row, or 0 with 1, 2 or with 2, 3 | 11 to 1 |
+| Corner | Four numbers that meet, or 0 to 3 | 8 to 1 |
+| Six line | Two rows, six numbers | 5 to 1 |
+| Dozen | 1 to 12, 13 to 24 or 25 to 36 | 2 to 1 |
+| Column | Twelve numbers in one column | 2 to 1 |
+| Red or black, even or odd, 1 to 18 or 19 to 36 | Eighteen numbers | 1 to 1 |
+
+When the ball lands on **0**, only bets that cover the 0 win.
+
+## House edge
+
+The wheel has 37 numbers and the bets pay as if it had 36. So over many rounds the table keeps
+1 of every 37 coins, **2.7%**, on every bet of the board. Nothing else is taken.
+
+## If something goes wrong
+
+The server runs the round, so closing the page changes nothing: your bets stay in the round and
+the coins are paid without you. When the servers restart during a round, the wheel spins as soon
+as they are back, and every bet is paid once.
+
+A round that is still open at the weekly lucky coin reset is given back in full.
+
+## Fairness
+
+The winning number of a round is drawn before the first bet, and its
+[provably fair](/docs/casino/provably-fair) hash is on the page straight away. After the spin the
+server seed comes out, so anyone can check on the
+<SiteLink href="/arcade/roulette/fair">fairness page</SiteLink> that the number was not changed. The
+<SiteLink href="/arcade/roulette/history">history</SiteLink> lists your own bets and every past round
+of each table.

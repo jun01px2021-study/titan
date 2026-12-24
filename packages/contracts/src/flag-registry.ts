@@ -33,6 +33,11 @@ export const FEATURE_FLAGS = {
 		description:
 			"Auction house on /market/auctions: players put their own items up for auction and bid credits, which are held until they are outbid. Off hides the pages and refuses new auctions and bids; auctions that already run still end on time and pay out.",
 	},
+	roulette: {
+		default: false,
+		description:
+			"Roulette on /arcade/roulette (18+): three tables with one shared round each, played with Lucky Coins. Off hides the pages and refuses new bets; a round with bets in it is still spun and paid.",
+	},
 } as const satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;

@@ -4,6 +4,7 @@
 // strict `$lt` cut-off is passed too. A record that closed (drawn, joined,
 // paid, deleted) cancels its row.
 import {
+	CasinoTableRoundModel,
 	CoinflipModel,
 	CommunityChallengeWeekModel,
 	ContractRunModel,
@@ -52,6 +53,7 @@ import { expireTradeOffersJob } from "../pkg-market";
 import { pushEventReminders } from "../pkg-push";
 import { newsGameChat } from "../pkg-servers";
 import { expireKeyOrders } from "../pkg-tradebot";
+import { spinRouletteJob } from "../roulette-spin";
 import { type ArmRule, dateOf, dueEach, plus } from "./arming";
 
 const collectionOf = (model: { collection: { collectionName: string } }) =>
@@ -75,6 +77,16 @@ const auctions: ArmRule = {
 	jobs: [closeAuctionsJob],
 	open: () => ({ status: "active" }),
 	projection: { endsAt: 1, status: 1 },
+};
+
+/** Roulette: spun at closesAt, which the first bet of a round sets. */
+const roulette: ArmRule = {
+	collection: collectionOf(CasinoTableRoundModel),
+	due: dueEach((doc) => [doc.status === "open" ? dateOf(doc.closesAt) : null]),
+	fields: ["closesAt", "status"],
+	jobs: [spinRouletteJob],
+	open: () => ({ closesAt: { $type: "date" }, status: "open" }),
+	projection: { closesAt: 1, status: 1 },
 };
 
 /**
@@ -305,6 +317,7 @@ export const armRules: readonly ArmRule[] = [
 	giveaways,
 	auctions,
 	jackpots,
+	roulette,
 	events,
 	communityWeeks,
 	keyOrders,

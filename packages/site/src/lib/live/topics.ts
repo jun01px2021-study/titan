@@ -50,6 +50,7 @@ import {
 	POST_COUNTS_KEY,
 	postCountsKey,
 	REPLY_COUNTS_KEY,
+	ROULETTE_KEY,
 	SAFE_KEY,
 	SERVER_BROWSER_KEY,
 	SERVER_DETAIL_KEY,
@@ -136,6 +137,7 @@ export const LIVE_TOPIC_KEYS: Readonly<
 	"post-counts": [{ byId: postCountsKey, key: POST_COUNTS_KEY }],
 	// Also a new comment on a page that is no post: its list is read again.
 	"reply-counts": [{ key: REPLY_COUNTS_KEY }, { key: PAGE_COMMENTS_KEY }],
+	roulette: [{ key: ROULETTE_KEY }],
 	safe: [{ key: SAFE_KEY }],
 	servers: [
 		{ key: SERVER_BROWSER_KEY },

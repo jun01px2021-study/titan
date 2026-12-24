@@ -17,6 +17,7 @@ import {
 	ActivityModel,
 	BirthdayGiftModel,
 	BulkJobModel,
+	CasinoTableRoundModel,
 	CoinflipItemModel,
 	CoinflipModel,
 	CommunityChallengeWeekModel,
@@ -157,6 +158,12 @@ const publicRoutes: LiveRoute[] = [
 		hints: () => [{ topic: "jackpot" }],
 		name: "jackpot:items",
 		operations: ADDED_OR_REMOVED,
+	},
+	{
+		collection: nameOf(CasinoTableRoundModel),
+		hints: () => [{ topic: "roulette" }],
+		name: "roulette",
+		operations: ANY_CHANGE,
 	},
 	{
 		collection: nameOf(GiveawayModel),

@@ -10,6 +10,7 @@ Hand-written SVG illustrations made for titan.tf (December 2026), in the palette
 - `jackpot.svg`
 - `lottery.svg`
 - `report.svg`
+- `roulette.svg`
 - `safe.svg`
 - `server.svg`
 - `staff.svg`
