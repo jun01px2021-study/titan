@@ -38,6 +38,7 @@
 #include <titan/common/loading>
 #include <titan/common/zone>
 #include <titan/hidden>
+#include <titan/botname>
 #include <titan/events/players-chat>
 
 #undef REQUIRE_PLUGIN

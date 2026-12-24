@@ -2,7 +2,8 @@
 // Server_GetRandomNames, row 213). Outside bot game modes (MvM, tower defense,
 // bowling) bots take random real player names (GET /players/random-names,
 // cached per map by titan-api), the dodgeball bot is the "Dodgeball Coach",
-// and VSH / FF2 bosses take their boss name. The disabled bot chatter of the
+// VSH / FF2 bosses take their boss name, and the bot that stands in for the
+// titan Steam bot keeps its own (#1864). The disabled bot chatter of the
 // legacy file (random chat lines and voice spam, rows 214–216) is dropped.
 
 static char g_sRandomNames[MAXPLAYERS + 1][MAX_NAME_LENGTH];
@@ -18,6 +19,7 @@ native bool FF2_IsFF2Enabled();
 
 void Bots_MarkOptionalNatives()
 {
+	TitanBotName_MarkOptional();
 	MarkNativeAsOptional("VSH_GetSaxtonHaleUserId");
 	MarkNativeAsOptional("VSH_GetSpecialRoundIndex");
 	MarkNativeAsOptional("VSH_IsSaxtonHaleModeEnabled");
@@ -74,7 +76,8 @@ public void OnRandomNames(int status, JSON body, const char[] error, any data)
 public void Event_BotSpawn(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (client > 0 && IsClientInGame(client) && IsFakeClient(client) && !IsClientSourceTV(client) && Chat_IsNotBotMode())
+	if (client > 0 && IsClientInGame(client) && IsFakeClient(client) && !IsClientSourceTV(client) && Chat_IsNotBotMode()
+		&& !TitanBotName_Keeps(client))
 	{
 		Bots_UpdateName(client);
 	}

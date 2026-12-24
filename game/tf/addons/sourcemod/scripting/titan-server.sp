@@ -40,6 +40,7 @@
 #include <titan/chat>
 #define TITAN_AFK_WATCH
 #include <titan/afk>
+#include <titan/botname>
 #define REQUIRE_PLUGIN
 #include <sdktools>
 #include <sdkhooks>
@@ -122,6 +123,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	MarkNativeAsOptional("SteamWorks_SetGameDescription");
 	AfkVotes_MarkOptional();
+	IdleName_RegisterNatives();
 	// Newer than some titan-api builds: version.sp checks it before the call.
 	MarkNativeAsOptional("TitanAPI_HasLiveVersion");
 	// Newer than some titan-api builds: plugins.sp checks it before the call.
@@ -281,6 +283,7 @@ public void OnClientPutInServer(int client)
 	PackWarn_OnClientPutInServer(client);
 	NetLimits_OnClientPutInServer(client);
 	IdleBots_OnClientPutInServer(client);
+	IdleName_OnClientPutInServer(client);
 }
 
 public void OnClientPostAdminCheck(int client)

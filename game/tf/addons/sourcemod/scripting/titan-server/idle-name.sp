@@ -6,6 +6,8 @@
 //     Which account it is comes from the website (/api/tradebot/config). Only public data: no key, no login;
 //   - it is a normal TF2 bot: BOT in the player list, no account, counted as a bot everywhere, earns nothing.
 //     It counts toward the 8 of the match, so it takes the place of a nameless bot;
+//   - it is known by its user id: another plugin can rename it, and a bot that was looked for by name was then
+//     added again every 30 seconds until the server was full (#1864). titan-chat leaves its name alone;
 //   - it is there while at least one player is on, also with 8 or more of them, and never takes the last slots.
 // idle-bots.sp calls IdleName_Tick every 5 seconds, on an idle server only.
 
@@ -28,9 +30,46 @@ static int s_iNameAccount;      // Steam account number of the trade bot, 0 = no
 static int s_iNameAsked;        // when the last question went out
 static int s_iNameAnswered;     // when Steam last answered
 static int s_iNameAdded;        // when the bot was last added
+static int s_iNameBot;          // user id of our bot, 0 = none
+static bool s_bNameJoining;     // the next bot that joins is ours
 static bool s_bNameIdle;        // the last answer: the account shows TF2
 static char s_sNameSteam[MAX_NAME_LENGTH] = IDLE_NAME_DEFAULT;   // its name on Steam
 static char s_sNameBot[MAX_NAME_LENGTH] = IDLE_NAME_DEFAULT;     // the name our bot joined with
+
+void IdleName_RegisterNatives()
+{
+	CreateNative("Titan_BotKeepsName", Native_BotKeepsName);
+}
+
+public any Native_BotKeepsName(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	return s_iNameBot != 0 && client > 0 && GetClientOfUserId(s_iNameBot) == client;
+}
+
+/** Runs inside `tf_bot_add`, before the bot spawns and before anyone can rename it. */
+void IdleName_OnClientPutInServer(int client)
+{
+	if (s_bNameJoining && IsFakeClient(client))
+	{
+		s_bNameJoining = false;
+		s_iNameBot = GetClientUserId(client);
+	}
+}
+
+/** Our bot, 0 when it is not here. */
+static int IdleName_Bot()
+{
+	int client = s_iNameBot != 0 ? GetClientOfUserId(s_iNameBot) : 0;
+	if (client != 0 && IsClientInGame(client) && !IsClientInKickQueue(client))
+	{
+		return client;
+	}
+	// After a reload of this plugin only the name is left to go by.
+	client = IdleName_Find(s_sNameBot);
+	s_iNameBot = client != 0 ? GetClientUserId(client) : 0;
+	return client;
+}
 
 /** `players`: people on the server. */
 void IdleName_Tick(int players)
@@ -41,7 +80,7 @@ void IdleName_Tick(int players)
 		s_iNameAsked = now;
 		IdleName_Ask();
 	}
-	int bot = IdleName_Find(s_sNameBot);
+	int bot = IdleName_Bot();
 	int left = MaxClients - GetClientCount(false);
 	if (!IdleName_Wanted(now) || players == 0 || left < IDLE_NAME_SLOTS_LEAVE)
 	{
@@ -60,7 +99,16 @@ void IdleName_Tick(int players)
 	s_iNameAdded = now;
 	strcopy(s_sNameBot, sizeof(s_sNameBot), s_sNameSteam);
 	// noquota: the bot manager does not send this one away when players join.
+	// ServerExecute: it joins now, so the bot that joins until then is ours.
 	ServerCommand("tf_bot_add 1 heavyweapons noquota \"%s\"", s_sNameBot);
+	s_bNameJoining = true;
+	ServerExecute();
+	s_bNameJoining = false;
+	if (s_iNameBot == 0)
+	{
+		LogMessage("Idle bots: %s did not join", s_sNameBot);
+		return;
+	}
 	LogMessage("Idle bots: %s joins, the Steam bot is idle on this server", s_sNameBot);
 }
 
