@@ -105,7 +105,11 @@ static int Rainbow_JoinedBytes(const char[] text, int i)
 	{
 		return b >= 0x80 && b <= (a == 0xCC ? 0xBF : 0xAF) ? 2 : 0;
 	}
-	int c = b != '\0' ? text[i + 2] : '\0';
+	int c = 0;
+	if (b != 0)
+	{
+		c = text[i + 2];
+	}
 	if (a == 0xEF)
 	{
 		return b == 0xB8 && (c == 0x8E || c == 0x8F) ? 3 : 0;
@@ -118,7 +122,11 @@ static int Rainbow_JoinedBytes(const char[] text, int i)
 		}
 		return Rainbow_BlankBytes(text, i + 3) > 0 ? 3 : 3 + Rainbow_CharBytes(text, i + 3);
 	}
-	int d = c != '\0' ? text[i + 3] : '\0';
+	int d = 0;
+	if (c != 0)
+	{
+		d = text[i + 3];
+	}
 	return b == 0x9F && c == 0x8F && d >= 0xBB && d <= 0xBF ? 4 : 0;
 }
 
