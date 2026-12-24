@@ -79,9 +79,10 @@ describe("a client that does not read", () => {
 			hub.hint({ id: String(i), topic: i % 2 ? "coinflips" : "giveaways" });
 			hub.hint({ topic: "jackpot" });
 		}
+		// Before any wait: on a slow machine the stall limit may pass during it.
+		expect(connection.stats()).toEqual({ pendingTopics: 3, writing: true });
 		await sleep(60);
 		expect(writes).toBe(written);
-		expect(connection.stats()).toEqual({ pendingTopics: 3, writing: true });
 		expect(await connection.closed).toBe("stalled");
 		expect(writes).toBe(written);
 		expect(connection.stats().pendingTopics).toBe(0);
