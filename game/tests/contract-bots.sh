@@ -30,14 +30,14 @@ plugins() { # out dir, plugins
 	bash "$ROOT/game/scripts/compile.sh" --out "$@" >/tmp/compile.log 2>&1 || { tail -n 60 /tmp/compile.log; die "the plugins do not compile"; }
 }
 build() { (cd /tmp && $SPCOMP "$1" -i"$SCRIPTING" -i$SM_INCLUDE -i"$SCRIPTING/include" -o"/tmp/bots/$(basename "$1" .sp).smx") || die "$(basename "$1") does not compile"; }
-plugins /tmp/bots titan-api.sp titan-missions.sp
+plugins /tmp/bots titan-api.sp titan-law.sp titan-missions.sp # titan-missions needs titan-law
 build "$ROOT/game/server/plugins/tf2attributes.sp"
 build "$ROOT/game/tests/contract-bots-test.sp"
 
 tf2_server
 for a in metamod sourcemod ripext; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
 rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
-cp /tmp/bots/{titan-api,titan-missions,tf2attributes,contract-bots-test}.smx $SM/plugins/
+cp /tmp/bots/{titan-api,titan-law,titan-missions,tf2attributes,contract-bots-test}.smx $SM/plugins/
 cp -r "$ROOT"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
 mkdir -p $SM/logs $SM/data; chown -R tf2:tf2 $TF/addons
 
@@ -98,7 +98,7 @@ cd $SRV
 setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin ./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 +ip 0.0.0.0 +sv_lan 1 +maxplayers 32 +map $FIRST" /dev/null <$FIFO >>$LOG 2>&1 &
 for _ in {1..30}; do pgrep -x srcds_linux >/dev/null && break; sleep 1; done
 wait_new 300 'CB loaded' || die "the test plugin did not load"
-smlog | grep -E 'bots can help' || die "titan-missions did not load"
+wait_new 30 'bots can help' || { cat $SM/logs/errors_*.log; die "titan-missions did not load"; }
 sleep 15; send 'tf_bot_add 10 red noquota'; send 'tf_bot_add 10 blue noquota'; sleep 25; running
 
 say "half of the bots help"
