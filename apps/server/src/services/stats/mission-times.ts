@@ -9,6 +9,7 @@ import {
 	type MissionInvalidRun,
 	type MissionOlderRun,
 	type MissionPlayedOn,
+	type MissionRunWave,
 	type MissionTimeRow,
 	type MissionTimesBoard,
 	type MissionWaveBest,
