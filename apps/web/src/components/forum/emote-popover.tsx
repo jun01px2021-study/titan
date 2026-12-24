@@ -58,11 +58,14 @@ function useEmotes(enabled = true) {
 function Section({
 	title,
 	emotes,
+	onBroken,
 	onPick,
 	roomy,
 }: {
 	title: string;
 	emotes: EmoteLite[];
+	/** The emote's picture doesn't load. */
+	onBroken: (id: string) => void;
 	onPick: (emote: EmoteLite) => void;
 	/** Finger-sized (40px) buttons, in the phone's sheet. */
 	roomy?: boolean;
@@ -96,11 +99,13 @@ function Section({
 					>
 						{!sample &&
 							(e.image ? (
+								// biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError is a load event (hides broken art), not a user interaction
 								// biome-ignore lint/performance/noImgElement: user-provided emote URLs (arbitrary hosts)
 								<img
 									alt={`:${e.name}:`}
 									className="size-6 object-contain"
 									height={24}
+									onError={() => onBroken(e.id)}
 									src={e.image}
 									width={24}
 								/>
@@ -131,8 +136,11 @@ export function EmotePopover({
 	const [managing, setManaging] = useState(false);
 	const dialog = useOpenedOnce(managing);
 	const { data, error, refetch } = useEmotes(open);
+	// Old emotes can point at a picture that is gone: nothing to react with.
+	const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
+	const markBroken = (id: string) => setBroken((ids) => new Set(ids).add(id));
 	const filter = (list: EmoteLite[] = []) =>
-		exclude ? list.filter((e) => !exclude.has(e.id)) : list;
+		list.filter((e) => !(exclude?.has(e.id) || broken.has(e.id)));
 	const pick = (e: EmoteLite) => {
 		onPick(e);
 		setOpen(false);
@@ -157,18 +165,21 @@ export function EmotePopover({
 						<div className="space-y-3">
 							<Section
 								emotes={filter(picker.mine)}
+								onBroken={markBroken}
 								onPick={pick}
 								roomy={phone}
 								title="My Emotes"
 							/>
 							<Section
 								emotes={filter(picker.favourites)}
+								onBroken={markBroken}
 								onPick={pick}
 								roomy={phone}
 								title="My Favourites"
 							/>
 							<Section
 								emotes={filter(picker.all)}
+								onBroken={markBroken}
 								onPick={pick}
 								roomy={phone}
 								title="All Emotes"
