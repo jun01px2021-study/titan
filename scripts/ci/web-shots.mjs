@@ -10,6 +10,7 @@
 // shown at a size is skipped. The other steps:
 //   click:<selector>     click and go on at once (to shoot a moving scene)
 //   hold:<selector>      a finger's long press (opens the item or player card on a phone)
+//   press:<selector>     Enter on it (also a button that says it is disabled)
 //   hover:<selector>     the mouse over it (opens the item card on a desktop)
 //   wait:<ms>            wait
 //   wait-for:<selector>  wait until it shows (30 s at most)
@@ -313,6 +314,8 @@ const STEPS = {
 		});
 	},
 	picture,
+	press: (page, _name, target) =>
+		page.locator(target).first().press("Enter", { timeout: 10_000 }),
 	refetch: async (page, _name, _target, loadedAt) => {
 		const left = loadedAt + STALE_MS - Date.now();
 		await page.waitForTimeout(Math.max(0, left));
@@ -362,7 +365,7 @@ const STEPS = {
 	},
 };
 const NAMED_STEP =
-	/^(away|back|click|double|drag|hold|hover|measure|net|picture|refetch|reload|scroll|shot|store|theme|tune|type|wait|wait-for|wide)(?::(.+))?$/;
+	/^(away|back|click|double|drag|hold|hover|measure|net|picture|press|refetch|reload|scroll|shot|store|theme|tune|type|wait|wait-for|wide)(?::(.+))?$/;
 
 async function takeStep(page, name, step, loadedAt) {
 	const named = NAMED_STEP.exec(step);
