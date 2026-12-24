@@ -7,10 +7,11 @@ import type { FlairEquipResult, FlairMine } from "@hype/contracts/flair";
 import { SITE_THEMES, siteThemeItemId } from "@hype/contracts/site-themes";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { MY_FLAIR_QUERY_KEY } from "@/components/flair/flair-key";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
-import { ME_QUERY_KEY, MY_FLAIR_QUERY_KEY } from "@/lib/live/query-keys";
+import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import type { Me } from "@/lib/types";
 
 /** The viewer with another site theme on: LookSync puts it on the page. */

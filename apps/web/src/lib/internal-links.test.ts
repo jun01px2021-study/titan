@@ -61,6 +61,10 @@ const MAY_PICK: ReadonlyMap<string, string> = new Map([
 		"src/components/apply/staff-application-form.tsx",
 		"an API call: whose view of the form staff try",
 	],
+	[
+		"src/components/balance/suggestions/vote-links.ts",
+		"a filter: the decided votes about one weapon",
+	],
 	["src/components/contracts-hub/contracts-hub-preview.tsx", PREVIEW],
 	[
 		"src/components/inventory/tf2-slot-picker.tsx",

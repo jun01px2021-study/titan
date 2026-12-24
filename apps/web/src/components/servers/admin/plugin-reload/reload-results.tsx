@@ -49,35 +49,37 @@ export function ReloadResults({
 	const open = ids.length > 0 && !allAnswered(data?.items);
 	return (
 		<div className="space-y-3">
-			<ul aria-live="polite" className="space-y-4">
-				{sent.servers.map((server) => {
-					const { lines, pill } = serverResult(
-						server.commandIds,
-						sent.commands,
-						items
-					);
-					return (
-						<li className="space-y-2" key={server.id}>
-							<div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-								<ServerPlaceName
-									className="min-w-0 flex-1 basis-52 text-sm"
-									place={server}
-								/>
-								<StatusPill dot tone={pill.tone}>
-									{pill.label}
-								</StatusPill>
-							</div>
-							{lines.length > 0 ? (
-								<ul className="space-y-2">
-									{lines.map((line) => (
-										<AnswerLine key={line.id} line={line} />
-									))}
-								</ul>
-							) : null}
-						</li>
-					);
-				})}
-			</ul>
+			<div aria-live="polite" role="status">
+				<ul className="space-y-4">
+					{sent.servers.map((server) => {
+						const { lines, pill } = serverResult(
+							server.commandIds,
+							sent.commands,
+							items
+						);
+						return (
+							<li className="space-y-2" key={server.id}>
+								<div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+									<ServerPlaceName
+										className="min-w-0 flex-1 basis-52 text-sm"
+										place={server}
+									/>
+									<StatusPill dot tone={pill.tone}>
+										{pill.label}
+									</StatusPill>
+								</div>
+								{lines.length > 0 ? (
+									<ul className="space-y-2">
+										{lines.map((line) => (
+											<AnswerLine key={line.id} line={line} />
+										))}
+									</ul>
+								) : null}
+							</li>
+						);
+					})}
+				</ul>
+			</div>
 			{error ? (
 				<p className="text-destructive text-sm" role="alert">
 					{errorMessage(error, "Could not read the answers")}

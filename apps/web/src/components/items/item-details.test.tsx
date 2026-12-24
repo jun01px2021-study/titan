@@ -7,6 +7,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { ItemDetailsBlock, WeaponStats } from "./item-details";
 
+/** A stat's line, with the mark (#1870) in front of its text. */
+const GOOD_LINE =
+	/data-tone="good"><svg(?:(?!data-tone).)*>\+50% damage bonus</;
+const BAD_LINE =
+	/data-tone="bad"><svg(?:(?!data-tone).)*>20% slower firing speed</;
+
 const WEAPON: ItemWeapon = {
 	classType: 6,
 	defindex: 15,
@@ -44,8 +50,8 @@ for (const place of ["page", "popover", "window"] as const) {
 			const html = renderToStaticMarkup(
 				<WeaponStats place={place} weapon={DETAILS.weapon} />
 			);
-			expect(html).toContain('data-tone="good">+50% damage bonus');
-			expect(html).toContain('data-tone="bad">20% slower firing speed');
+			expect(html).toMatch(GOOD_LINE);
+			expect(html).toMatch(BAD_LINE);
 			expect(html).toContain("Heavy primary. From a giant robot.");
 		});
 

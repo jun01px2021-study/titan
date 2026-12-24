@@ -10,11 +10,12 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
+import { MY_FLAIR_QUERY_KEY } from "@/components/flair/flair-key";
 import { setReadFlair } from "@/components/player/player-levels";
 import { showWornSiteTheme } from "@/components/site-themes/use-wear-site-theme";
 import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
-import { ME_QUERY_KEY, MY_FLAIR_QUERY_KEY } from "@/lib/live/query-keys";
+import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import type { Me } from "@/lib/types";
 
 export const FLAIR_QUERY_KEY = MY_FLAIR_QUERY_KEY;
