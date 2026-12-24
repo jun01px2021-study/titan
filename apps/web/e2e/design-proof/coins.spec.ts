@@ -92,6 +92,23 @@ async function expectTurning(coin: Locator) {
 	await expect.poll(drawn, SLOW).not.toBe(before);
 }
 
+/** Off every tile, and off the side menu: that opens under the mouse. */
+const leave = (page: Page) => page.mouse.move(700, 4);
+
+/**
+ * The mouse on the coin of a page that stands still: when the side menu closes,
+ * the whole page moves over, and the coin away from under the mouse.
+ */
+async function pointAt(page: Page, coin: Locator) {
+	await leave(page);
+	await expect(async () => {
+		const before = await coin.boundingBox();
+		await page.waitForTimeout(1000);
+		expect(await coin.boundingBox()).toEqual(before);
+	}).toPass(SLOW);
+	await coin.hover();
+}
+
 /** Opens a list until the item is in it. */
 async function openList(page: Page, path: string, name: string) {
 	const coin = coinOf(page.getByRole("main"), name);
@@ -107,11 +124,11 @@ async function walkList(page: Page, path: string, name: string, shot: string) {
 	const coin = await openList(page, path, name);
 	await expectStill(coin);
 	await shoot(page, shot, coin);
-	await coin.hover();
+	await pointAt(page, coin);
 	await expectTurning(coin);
 	mkdirSync(SHOTS, { recursive: true });
 	await page.screenshot({ path: join(SHOTS, `${shot}-hover.png`) });
-	await page.mouse.move(0, 0);
+	await leave(page);
 	await expectStill(coin);
 }
 
@@ -156,7 +173,7 @@ test("coins turn under the mouse and in the item's window", async ({
 
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	const coin = await openList(page, `/inventory/me?${list}`, credits.name);
-	await coin.hover();
+	await pointAt(page, coin);
 	// Longer than a coin needs to start; it has loaded its code before.
 	await page.waitForTimeout(5000);
 	await expectStill(coin);
