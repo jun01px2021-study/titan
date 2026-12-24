@@ -98,7 +98,7 @@ describe("admin phone bar", () => {
 
 	test("a moderator's Servers section opens the first page they may see", () => {
 		const servers = adminBar("mod").more.find((g) => g.title === "Servers");
-		expect(servers && sectionHref(servers)).toBe("/admin/servers/maps");
+		expect(servers && sectionHref(servers)).toBe("/admin/servers/templates");
 		const adminServers = adminBar("admin").more.find(
 			(g) => g.title === "Servers"
 		);

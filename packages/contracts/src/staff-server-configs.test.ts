@@ -243,11 +243,11 @@ describe("configProblem", () => {
 
 	test("says what is wrong", () => {
 		const problems: [Partial<ConfigContent>, string][] = [
-			[{ matches: ["vsh_*", "VSH_*"] }, "VSH_* is in the pack twice"],
+			[{ matches: ["vsh_*", "VSH_*"] }, "VSH_* is in the game mode twice"],
 			[{ matches: ["../x"] }, "is not a map"],
 			[
 				{ maps: [{ map: "cp_dustbowl", ...part }] },
-				"cp_dustbowl is not one of this pack's maps",
+				"cp_dustbowl is not one of this game mode's maps",
 			],
 			[
 				{

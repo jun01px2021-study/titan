@@ -108,7 +108,7 @@ try {
 		{
 			$setOnInsert: { name: title, quality: rarity, type: "Custom Weapon" },
 		},
-		{ new: true, upsert: true }
+		{ returnDocument: "after", upsert: true }
 	);
 	const [inventoryId] = await grantItems(
 		{ steamId, userId },
