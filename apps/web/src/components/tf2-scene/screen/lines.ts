@@ -152,6 +152,17 @@ export function hudColor(plus: boolean, color: string | null | undefined) {
 	return (plus && hexOf(color)) || WHITE;
 }
 
+/** target-pure.sp TARGET_GREY (215): a little quieter than white. */
+const TARGET_GREY = "#D7D7D7";
+
+/** target.sp: the Titan+ HUD colour, or grey without Titan+ or a colour. */
+export function targetHudColor(
+	plus: boolean,
+	color: string | null | undefined
+) {
+	return (plus && hexOf(color)) || TARGET_GREY;
+}
+
 /**
  * target.sp: what a teammate sees when aiming at you, in your Target HUD
  * colour. The empty badge and AFK lines are left out.

@@ -18,6 +18,7 @@ import {
 	SHOWN_PREFIXES,
 	sayLineRuns,
 	type Team,
+	targetHudColor,
 	targetHudLines,
 	teamTag,
 } from "@/components/tf2-scene/screen/lines";
@@ -149,7 +150,11 @@ export function InGamePreview({
 					chat={join.length > 0 ? [join, chat] : [chat]}
 					label="In-game preview: your chat lines, level HUD and target HUD"
 					levelHud={{ color, lines: level }}
-					targetHud={{ color, lines: target, opacity }}
+					targetHud={{
+						color: targetHudColor(player.plus, rgb),
+						lines: target,
+						opacity,
+					}}
 				/>
 			) : (
 				<LazyMercScene

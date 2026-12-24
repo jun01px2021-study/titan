@@ -18,10 +18,10 @@ import {
 } from "@/components/tf2-scene/merc/trail";
 import {
 	fakeItemRuns,
-	hudColor,
 	ITEM_QUALITIES,
 	sayLineRuns,
 	type Team,
+	targetHudColor,
 	targetHudLines,
 } from "@/components/tf2-scene/screen/lines";
 import { TeamToggle } from "@/components/tf2-scene/screen/team-toggle";
@@ -172,7 +172,7 @@ export function PlusTry({
 		ITEM_QUALITIES.find((entry) => entry.label === look.fakeQuality) ??
 		ITEM_QUALITIES[0];
 
-	const hud = hudColor(true, perk === "Target HUD" ? look.hudColor : "");
+	const hud = targetHudColor(true, perk === "Target HUD" ? look.hudColor : "");
 	const target = targetHudLines({ level, plus: true, status: "" });
 
 	let scene: ReactNode = null;

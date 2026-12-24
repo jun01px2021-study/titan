@@ -13,11 +13,8 @@ import {
 } from "@hype/tf-stage";
 import type * as Three from "three";
 
-import {
-	gameTextureSize,
-	loadMovingSprite,
-	type MovingSprite,
-} from "./moving-sprite";
+import { loadMovingSprite, type MovingSprite } from "./moving-sprite";
+import { overheadIconSides, overheadIconUp } from "./overhead-icon";
 import {
 	cameraAt,
 	groundAngles,
@@ -52,13 +49,6 @@ const LONGEST_STEP = 0.1;
 /** The still frame's steps through the trail's lifetime. */
 const STILL_STEP = 1 / 60;
 const FOV = 40;
-/**
- * titan-effects/emote.sp: an env_sprite at scale 0.1 (its texture's size
- * times 0.1 units) and render mode 1, set 100 units over the player's
- * origin and then kept there on his head attachment. The material faces
- * the camera ($spriteorientation vp_parallel), as a three.js sprite does.
- */
-const EMOTE = { rise: 100, scale: 0.1 } as const;
 
 export interface MercPick {
 	cls: TfClass;
@@ -144,6 +134,7 @@ export async function createMercWorld(
 	let emoteToken = 0;
 	let spec: TrailSpec = PLUS_TRAIL;
 	const rise = hammerToMetres(TRAIL.rise);
+	const iconUp = hammerToMetres(overheadIconUp());
 
 	function texture(url: string): Promise<Three.Texture> {
 		let loading = textures.get(url);
@@ -173,7 +164,7 @@ export async function createMercWorld(
 		stage.camera.position.set(...view.position);
 		stage.camera.lookAt(...view.target);
 		moving?.show(now);
-		emote?.position.set(pose.x, ground + hammerToMetres(EMOTE.rise), pose.z);
+		emote?.position.set(pose.x, ground + iconUp, pose.z);
 		const head = [pose.x, ground + rise, pose.z] as const;
 		stepTrail(trail, head, now, spec);
 		ribbon?.update(trail.points, head, now, stage.camera.position);
@@ -270,11 +261,8 @@ export async function createMercWorld(
 		emote.material.map = map;
 		emote.material.needsUpdate = true;
 		const { height, width } = map.image as { height: number; width: number };
-		emote.scale.set(
-			hammerToMetres(gameTextureSize(width) * EMOTE.scale),
-			hammerToMetres(gameTextureSize(height) * EMOTE.scale),
-			1
-		);
+		const [wide, high] = overheadIconSides(width, height);
+		emote.scale.set(hammerToMetres(wide), hammerToMetres(high), 1);
 		place();
 	}
 

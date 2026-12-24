@@ -10,6 +10,7 @@ import {
 	levelHudLines,
 	progression,
 	sayLineRuns,
+	targetHudColor,
 	targetHudLines,
 	teamTag,
 } from "./lines";
@@ -138,6 +139,11 @@ describe("HUD", () => {
 		expect(hudColor(true, "00ff00")).toBe("#00FF00");
 		expect(hudColor(true, "")).toBe("#FFFFFF");
 		expect(hudColor(false, "00ff00")).toBe("#FFFFFF");
+	});
+	test("the target HUD is grey without a colour", () => {
+		expect(targetHudColor(true, "00ff00")).toBe("#00FF00");
+		expect(targetHudColor(true, "")).toBe("#D7D7D7");
+		expect(targetHudColor(false, "00ff00")).toBe("#D7D7D7");
 	});
 	test("progression (TitanLevel_Progress)", () => {
 		expect(progression(4200)).toEqual({ current: 200, span: 1000 });
