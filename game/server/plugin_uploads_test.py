@@ -105,7 +105,9 @@ class UploadsTest(unittest.TestCase):
         self.run_once()
         runs = [d for d in os.listdir(os.path.join(self.sm, "plugin-uploads")) if up.load.STAMP_RE.match(d)]
         self.assertEqual(len(runs), 1)
-        self.assertEqual(up.load.uploads_since(os.path.join(self.sm, "plugins"), 0), (1, 1, "Rocket quit"))
+        *found, newest = up.load.uploads_since(os.path.join(self.sm, "plugins"), 0)
+        self.assertEqual(found, [1, 1, "Rocket quit"])
+        self.assertEqual(time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(newest)), runs[0])  # the time of that run
 
     def test_removing_puts_the_old_files_back(self):
         self.put("plugins/rocket.smx", "stock")
