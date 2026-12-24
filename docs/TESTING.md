@@ -191,7 +191,7 @@ Layout (`apps/web/e2e`):
   phone, with the code by email and a moderation button on a post, and its
   screenshots. It switches the rule on for the whole site, so it
   runs alone and is no part of a full run.
-- `polar/polar.spec.ts` (CI only, `polar-sandbox.yml`): Titan+ by card on Polar's sandbox. `push-proof.yml` (by hand): real notifications (#1532). `trade-trust/trade-trust.spec.ts` (`e2e-one.yml`, suite `trade-trust`): trade ratings, reports and trade bans as two players and staff, with screenshots.
+- `polar/polar.spec.ts` (CI only, `polar-sandbox.yml`): Titan+ by card on Polar's sandbox. `push-proof.yml` (by hand): real notifications (#1532). `trade-trust/trade-trust.spec.ts` (`e2e-one.yml`, suite `trade-trust`): trade ratings, reports and trade bans as two players and staff, with screenshots. `auto-slot/auto-slot.spec.ts` (`e2e-one.yml`, suite `auto-slot`): the collection book's Auto slot from the choices to the result after a reload, on a desktop and a phone, with screenshots.
 - `in-game/in-game.spec.ts` (project and `e2e-one.yml` suite `in-game`): a player
   signed in from the game opens every menu page, takes an everyday action, and
   gets "Continue with Steam" where it is needed, with screenshots. A new page

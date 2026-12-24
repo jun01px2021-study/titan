@@ -11,6 +11,7 @@ run-name: E2E ${{ inputs.suite }} ${{ inputs.commit || 'main' }}
 #   gh workflow run e2e-one.yml --ref main -f suite=two-step -f commit=<live commit>
 #   gh workflow run e2e-one.yml --ref main -f suite=in-game    (with screenshots)
 #   gh workflow run e2e-one.yml --ref main -f suite=trade-trust -f commit=<live commit>
+#   gh workflow run e2e-one.yml --ref main -f suite=auto-slot -f commit=<live commit>
 #   gh workflow run e2e-one.yml --ref main -f suite=desktop -f grep="hat"
 on:
   workflow_dispatch:
@@ -19,7 +20,7 @@ on:
         description: Suite to run
         required: true
         type: choice
-        options: [native, docs, journeys, two-step, trade-trust, in-game, desktop]
+        options: [native, docs, journeys, two-step, trade-trust, auto-slot, in-game, desktop]
       grep:
         description: Only tests whose title matches (Playwright --grep)
         required: false
@@ -64,7 +65,7 @@ jobs:
           ref: ${{ inputs.commit || github.sha }}
       # The site is the older commit's, the walk is the newest one.
       - name: Take the walk from main
-        if: ${{ inputs.commit != '' && (inputs.suite == 'two-step' || inputs.suite == 'trade-trust') }}
+        if: ${{ inputs.commit != '' && contains(fromJSON('["two-step", "trade-trust", "auto-slot"]'), inputs.suite) }}
         env:
           SUITE: ${{ inputs.suite }}
         run: |
@@ -112,6 +113,8 @@ jobs:
               E2E_TWO_STEP=1 bun run test:e2e -- --project two-step "${args[@]}" ;;
             trade-trust)
               E2E_TRADE_TRUST=1 bun run test:e2e -- --project trade-trust "${args[@]}" ;;
+            auto-slot)
+              E2E_AUTO_SLOT=1 bun run test:e2e -- --project auto-slot "${args[@]}" ;;
             in-game)
               bun run test:e2e -- --project in-game "${args[@]}" ;;
           esac
@@ -130,6 +133,7 @@ jobs:
             apps/web/e2e/.output
             apps/web/e2e/__screenshots__/two-step
             apps/web/e2e/__screenshots__/trade-trust
+            apps/web/e2e/__screenshots__/auto-slot
             apps/web/e2e/__screenshots__/in-game
             apps/web/e2e/.results/crawl-results.json
             apps/desktop/live-shots

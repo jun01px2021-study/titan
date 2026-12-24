@@ -70,6 +70,18 @@ const tradeTrustProjects = process.env.E2E_TRADE_TRUST
 		]
 	: [];
 
+// The collection book's Auto slot (e2e/auto-slot, #1772) uses up copies of two
+// demo players: only when asked for, alone.
+const autoSlotProjects = process.env.E2E_AUTO_SLOT
+	? [
+			{
+				name: "auto-slot",
+				testMatch: /e2e\/auto-slot\/[^/]+\.spec\.ts$/,
+				use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS["1440"] },
+			},
+		]
+	: [];
+
 // Titan+ by card (e2e/polar) talks to Polar's sandbox: only when asked for, in
 // .github/workflows/polar-sandbox.yml.
 const polarProjects = process.env.E2E_POLAR
@@ -91,6 +103,7 @@ export default defineConfig({
 		...crawlProjects,
 		...twoStepProjects,
 		...tradeTrustProjects,
+		...autoSlotProjects,
 		...polarProjects,
 		{
 			// A player signed in from the game (e2e/in-game, #1561), at the
