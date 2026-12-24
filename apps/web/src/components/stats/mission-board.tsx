@@ -107,7 +107,8 @@ function VersionSelect({
 /**
  * Mission, difficulty, team size and season. Every choice is an address, so
  * a board can be shared; the other choices stay. The difficulty the page
- * opens with is left out of it. Only difficulties with a time are offered.
+ * opens with is left out of it. Only difficulties with a time are offered,
+ * and all of them with "Show invalid runs".
  */
 function Choices({ board }: { board: MissionTimesBoard }) {
 	const { mission, missions, season, seasons, team, teams, version } = board;
@@ -129,6 +130,7 @@ function Choices({ board }: { board: MissionTimesBoard }) {
 	};
 	const groups = MISSION_TIME_GROUPS.filter(
 		(group) =>
+			invalid || // a run that does not count can be on a difficulty without a time
 			group.best === "bestSeconds" ||
 			group === shown ||
 			typeof mission[group.best] === "number"
