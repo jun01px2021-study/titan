@@ -52,11 +52,11 @@ static void FarmTarget_Read()
 /** Is it the trade bot's account? Also while the website has not said which one that is, as its trades come first. */
 bool FarmTarget_Trades()
 {
+	int trader = IdleName_Account();
 #if defined TITAN_LIVETEST
-	return true;
-#else
-	return IdleName_Account() == 0 || IdleName_Account() == s_iTargetAccount;
+	trader = 0; // the stand-in is on the trade bot's account
 #endif
+	return trader == 0 || trader == s_iTargetAccount;
 }
 
 public any Native_IsFarmTarget(Handle plugin, int params)
