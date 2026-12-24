@@ -72,7 +72,11 @@ export function PopoverSheet({
 					label
 				)}
 				<BottomSheet
-					className={fit ? "max-h-fit" : undefined}
+					// The body counts with its own height; as `flex-1` it counts as
+					// nothing, and the drawer cuts its text off.
+					className={
+						fit ? "max-h-fit [&>[data-sheet-body]]:flex-auto" : undefined
+					}
 					onOpenChange={change}
 					open={open}
 					title={title}
