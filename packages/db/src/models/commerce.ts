@@ -68,6 +68,8 @@ export type CartItem = InferSchemaType<typeof cartItemSchema>;
 const couponSchema = new Schema(
 	{
 		...legacyField, // id
+		/** Comeback code: the player must have been away this many days; 0 = everyone. */
+		awayDays: { default: 0, min: 0, type: Number },
 		/** Case-sensitive like legacy (`code = '...'`). Legacy allowed duplicates. */
 		code: { required: true, trim: true, type: String }, // code
 		/**
@@ -125,6 +127,8 @@ const couponClaimSchema = new Schema(
 	{
 		...legacyField, // id
 		claimedAt: { default: Date.now, type: Date }, // date
+		/** Redeemed as a returning player: one of these per return. */
+		comeback: { type: Boolean },
 		couponId: { ref: "Coupon", required: true, type: ObjectId }, // coupon
 		steamId: { type: String }, // steamid
 		userId: { ref: "User", required: true, type: ObjectId }, // steamid → user

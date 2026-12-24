@@ -49,6 +49,7 @@ export interface CollectionPlan {
 export const PAYMENT_COLLECTIONS = [
 	"checkout_intents",
 	"coupon_claims",
+	"creator_code_sales",
 	"donations",
 	"exchange_orders",
 	"key_payment_orders",

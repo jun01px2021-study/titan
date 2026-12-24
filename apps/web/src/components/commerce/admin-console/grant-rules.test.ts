@@ -61,6 +61,8 @@ describe("grants for one player", () => {
 
 describe("promo codes", () => {
 	const base = {
+		audience: "everyone" as const,
+		awayDays: "",
 		code: "WINTER-26",
 		comments: "  Xmas stream ",
 		rewardAmount: "400",
@@ -72,6 +74,7 @@ describe("promo codes", () => {
 	test("a structured reward, seconds from the duration, trimmed note", () => {
 		expect(buildPromo(base, NOW)).toEqual({
 			body: {
+				awayDays: 0,
 				code: "WINTER-26",
 				comments: "Xmas stream",
 				reward: { amount: 400, type: "gems" },
@@ -102,6 +105,23 @@ describe("promo codes", () => {
 				validSeconds: 0,
 			},
 			what: "WINTER-26: $10.00 credits, unlimited uses",
+		});
+	});
+
+	test("a comeback code needs the days away, within the limits", () => {
+		const comeback = { ...base, audience: "returning" as const };
+		expect(buildPromo({ ...comeback, awayDays: "60" }, NOW)).toMatchObject({
+			body: { awayDays: 60 },
+			what: "WINTER-26: 400 gems, 100 uses, for players away 60 days or more",
+		});
+		for (const awayDays of ["", "0", "29", "3651", "soon"]) {
+			expect(buildPromo({ ...comeback, awayDays }, NOW)).toHaveProperty(
+				"invalid"
+			);
+		}
+		// A number left in the box does not limit a code for everyone.
+		expect(buildPromo({ ...base, awayDays: "60" }, NOW)).toMatchObject({
+			body: { awayDays: 0 },
 		});
 	});
 

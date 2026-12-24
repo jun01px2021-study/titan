@@ -23,6 +23,7 @@ import type { ObjectId } from "./types";
 
 interface CouponRow {
 	_id: ObjectId;
+	awayDays?: number;
 	code: string;
 	comments?: string;
 	createdAt?: Date;
@@ -73,6 +74,7 @@ function stateFilter(state: CouponState, now: Date): Record<string, unknown> {
 }
 
 export const toAdminCoupon = (c: CouponRow, now: Date): AdminCoupon => ({
+	awayDays: c.awayDays ?? 0,
 	code: c.code,
 	comments: c.comments ?? "",
 	createdAt: isoOrNull(c.createdAt),

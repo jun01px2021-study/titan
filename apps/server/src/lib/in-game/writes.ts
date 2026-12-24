@@ -48,6 +48,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"PUT /api/commerce/cart/items/:id",
 	"POST /api/commerce/cart/items/:id/decrement",
 	"POST /api/commerce/cheatcodes/buy",
+	"PUT /api/commerce/creator-code",
 	"POST /api/commerce/exppacks/buy",
 	"POST /api/commerce/plus/discord/check",
 	"POST /api/commerce/plus/trial",

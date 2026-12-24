@@ -2,11 +2,8 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@hype/ui/components/popover";
+import { PopoverSheet } from "@hype/ui/components/popover-sheet";
+import { SheetBody } from "@hype/ui/components/sheet-parts";
 import { XIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -52,26 +49,32 @@ function ItemFilter({
 			</span>
 		);
 	}
+	const search = (
+		<ItemSearch
+			label={`${label} this item`}
+			onPick={(item) => {
+				onChange({
+					id: item.id,
+					label: `${item.quality} ${plainText(item.name)}`,
+				});
+				setOpen(false);
+			}}
+		/>
+	);
 	return (
-		<Popover onOpenChange={setOpen} open={open}>
-			<PopoverTrigger
-				render={<Button size="sm" type="button" variant="secondary" />}
-			>
-				{label} an item
-			</PopoverTrigger>
-			<PopoverContent align="start" className="w-72">
-				<ItemSearch
-					label={`${label} this item`}
-					onPick={(item) => {
-						onChange({
-							id: item.id,
-							label: `${item.quality} ${plainText(item.name)}`,
-						});
-						setOpen(false);
-					}}
-				/>
-			</PopoverContent>
-		</Popover>
+		<PopoverSheet
+			align="start"
+			className="w-72"
+			label={`${label} an item`}
+			onOpenChange={setOpen}
+			open={open}
+			title={`${label} an item`}
+			trigger={<Button size="sm" type="button" variant="secondary" />}
+		>
+			{(sheet) =>
+				sheet ? <SheetBody className="px-4 pb-4">{search}</SheetBody> : search
+			}
+		</PopoverSheet>
 	);
 }
 

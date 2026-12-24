@@ -82,6 +82,7 @@ const SORT_OPTIONS: { label: string; value: CouponSort }[] = [
 /** Layout only, never shown: a usual first page of codes. */
 const SAMPLE_PAGE: PageResult<AdminCoupon> = {
 	items: Array.from({ length: 8 }, (_, n) => ({
+		awayDays: 0,
 		code: "SPRING2026",
 		comments: n % 2 === 0 ? "Spring sale" : "",
 		createdAt: "2026-01-01T00:00:00.000Z",
@@ -100,6 +101,13 @@ const SAMPLE_PAGE: PageResult<AdminCoupon> = {
 	pages: 1,
 	total: 8,
 };
+
+function kindLabel(c: AdminCoupon): string {
+	if (c.awayDays > 0) {
+		return `Comeback, away ${c.awayDays} days`;
+	}
+	return c.kind === "giftcard" ? "Gift card" : "Promo";
+}
 
 function usesLabel(c: AdminCoupon): string {
 	return c.uses === 0 ? "Unlimited" : `${c.usesRemaining} of ${c.uses}`;
@@ -269,7 +277,7 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 														/>
 													</div>
 													<span className="block text-muted-foreground text-xs">
-														{c.kind === "giftcard" ? "Gift card" : "Promo"}
+														{kindLabel(c)}
 														{c.comments ? `. ${c.comments}` : ""}
 													</span>
 												</TableCell>

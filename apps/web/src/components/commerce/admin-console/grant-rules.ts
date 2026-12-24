@@ -2,6 +2,10 @@
 // (pure; unit-tested in grant-rules.test.ts). Amounts are picked from
 // presets or typed; money travels as integer cents.
 import {
+	COMEBACK_MAX_DAYS,
+	COMEBACK_MIN_DAYS,
+} from "@hype/contracts/comeback-codes";
+import {
 	type DurationChoice,
 	durationSeconds,
 } from "@/components/admin/pickers/duration";
@@ -176,7 +180,19 @@ export const USES_PRESETS: readonly Preset[] = [
 
 export const CODE_PATTERN = /^[\w-]{3,64}$/;
 
+/** Who can redeem a new code. */
+export const PROMO_AUDIENCES = ["everyone", "returning"] as const;
+export type PromoAudience = (typeof PROMO_AUDIENCES)[number];
+
+export const AUDIENCE_LABEL: Record<PromoAudience, string> = {
+	everyone: "Everyone",
+	returning: "Returning players",
+};
+
 export interface PromoInput {
+	audience: PromoAudience;
+	/** Returning players only: how many days they were away, as typed. */
+	awayDays: string;
 	code: string;
 	comments: string;
 	rewardAmount: string;
@@ -216,8 +232,20 @@ export function buildPromo(input: PromoInput, now: Date): Built {
 	if (uses === undefined) {
 		return { invalid: "Pick how many times it can be used" };
 	}
+	const awayDays =
+		input.audience === "returning" ? parseWhole(input.awayDays) : 0;
+	if (
+		awayDays === undefined ||
+		(input.audience === "returning" &&
+			(awayDays < COMEBACK_MIN_DAYS || awayDays > COMEBACK_MAX_DAYS))
+	) {
+		return {
+			invalid: `Type how many days they must have been away, ${COMEBACK_MIN_DAYS} to ${COMEBACK_MAX_DAYS}`,
+		};
+	}
 	return {
 		body: {
+			awayDays,
 			code,
 			comments: input.comments.trim(),
 			reward: { amount, type: input.rewardType },
@@ -225,7 +253,7 @@ export function buildPromo(input: PromoInput, now: Date): Built {
 			validSeconds,
 		},
 		change: {},
-		what: `${code}: ${rewardWords(input.rewardType, amount)}, ${uses === 0 ? "unlimited uses" : plural(uses, "use")}`,
+		what: `${code}: ${rewardWords(input.rewardType, amount)}, ${uses === 0 ? "unlimited uses" : plural(uses, "use")}${awayDays > 0 ? `, for players away ${awayDays} days or more` : ""}`,
 	};
 }
 

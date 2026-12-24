@@ -32,6 +32,7 @@ import {
 } from "../../services/commerce/coupons-admin";
 
 const couponResponse = z.object({
+	awayDays: z.number().int(),
 	code: z.string(),
 	comments: z.string(),
 	createdAt: z.string().nullable(),

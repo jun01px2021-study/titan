@@ -3,6 +3,10 @@
 // Money-creating grants are root-only (legacy "master"); the order queue is admin.
 
 import {
+	COMEBACK_MAX_DAYS,
+	COMEBACK_MIN_DAYS,
+} from "@hype/contracts/comeback-codes";
+import {
 	adminCreditsRequestSchema,
 	centsSchema,
 } from "@hype/contracts/commerce";
@@ -176,7 +180,7 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 	.route("/", couponAdminRoutes)
 	.route("/", metalAdminRoutes)
 	/**
-	 * POST /admin/coupons { code, validSeconds, reward | rewardText, uses, comments }
+	 * POST /admin/coupons { code, validSeconds, reward | rewardText, uses, comments, awayDays }
 	 * — Add Promo Code (reward as legacy text "400 Gems" / "$1000" / "3 Month(s) Titan Plus"
 	 * or structured).
 	 */
@@ -188,6 +192,13 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 		validate(
 			"json",
 			z.object({
+				/** Comeback code: only for players away this many days (0 = everyone). */
+				awayDays: z
+					.union([
+						z.literal(0),
+						z.number().int().min(COMEBACK_MIN_DAYS).max(COMEBACK_MAX_DAYS),
+					])
+					.default(0),
 				code: z
 					.string()
 					.trim()
@@ -219,6 +230,7 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 			}
 			try {
 				const doc = await createCoupon({
+					awayDays: b.awayDays,
 					code: b.code,
 					comments: b.comments,
 					createdById: currentUser(c).id,
@@ -228,7 +240,7 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 				});
 				await logStaffAction(
 					staffActorOf(c),
-					`created coupon "${b.code}" (${reward.type} ${reward.amount}, ${b.uses === 0 ? "unlimited" : b.uses} uses)`
+					`created coupon "${b.code}" (${reward.type} ${reward.amount}, ${b.uses === 0 ? "unlimited" : b.uses} uses${b.awayDays ? `, only for players away ${b.awayDays} days` : ""})`
 				);
 				return c.json({ id: String(doc?._id) }, 201);
 			} catch (error) {

@@ -12,23 +12,19 @@
 // is rejected instead of replaying someone else's result.
 import { createHash } from "node:crypto";
 import { BLOCKED_TEXT } from "@hype/contracts/blocks";
-import {
-	mongoose,
-	ProfileModel,
-	ShopPurchaseModel,
-	StoreItemModel,
-} from "@hype/db";
+import { mongoose, ProfileModel, ShopPurchaseModel } from "@hype/db";
 import { ambientSession, withTransaction } from "@hype/db/lib/tx";
 import { type Currency, debit } from "@hype/db/lib/wallet";
-import { logEvent } from "../../lib/request-log";
 import { emailGift } from "../email/triggers";
 import { copyLevelsOf, grantItems, type ItemCause } from "../inventory";
 import { type FoundNotice, recordFound } from "../inventory/found";
 import { gemHoldUntil } from "../market/item-hold";
 import { assertTransferAllowed } from "../market/transfer-guard";
 import { eitherBlocked } from "../social/block-checks";
+import { recordCreatorSale } from "./creator-sales";
 import { CommerceError, isDuplicateKey } from "./errors";
 import { cleanItemName, type StoreItemLean } from "./items";
+import { bumpSold, bumpSoldAfterCommit } from "./sold-counter";
 import type { ClientSession, ObjectId } from "./types";
 import type { CommerceProfile } from "./users";
 
@@ -321,44 +317,6 @@ async function recordGift(
 	);
 }
 
-function soldCounts(lines: PurchaseLine[]): Map<string, number> {
-	const counts = new Map<string, number>();
-	for (const l of lines) {
-		const key = String(l.item._id);
-		counts.set(key, (counts.get(key) ?? 0) + 1);
-	}
-	return counts;
-}
-
-function bumpSold(lines: PurchaseLine[], session?: ClientSession) {
-	const counts = soldCounts(lines);
-	if (!counts.size) {
-		return Promise.resolve();
-	}
-	return StoreItemModel.bulkWrite(
-		[...counts].map(([id, n]) => ({
-			updateOne: { filter: { _id: id }, update: { $inc: { sold: n } } },
-		})),
-		{ ordered: false, ...(session ? { session } : {}) }
-	).then(() => undefined);
-}
-
-/**
- * The popularity counter (`StoreItem.sold`) is bumped after the money
- * transaction commits, outside it: every buyer of one item would otherwise
- * write the same StoreItem document inside a snapshot transaction, and
- * concurrent purchases of a popular item failed with WriteConflict. The
- * counter is best-effort (a crash between commit and bump loses one bump).
- */
-async function bumpSoldAfterCommit(lines: PurchaseLine[]): Promise<void> {
-	try {
-		await bumpSold(lines);
-	} catch (error) {
-		// The purchase itself succeeded: a warning on its wide event.
-		logEvent("warn", { action: "shop.sold_counter_failed" }, error);
-	}
-}
-
 /** Who gives credits away with a gift: the buyer who pays with them (#1716). */
 const creditGivers = (
 	buyer: CommerceProfile,
@@ -477,6 +435,16 @@ export async function executePurchase(
 				throw new Error("purchase log insert failed");
 			}
 			await spec.onDone?.(session, total, inventoryIds);
+			await recordCreatorSale(
+				{
+					buyerId: buyer.userId,
+					currency: spec.currency,
+					kind: spec.kind,
+					purchaseId,
+					total,
+				},
+				session
+			);
 			const recipient = spec.recipient
 				? { id: String(spec.recipient.userId), name: spec.recipient.name ?? "" }
 				: null;

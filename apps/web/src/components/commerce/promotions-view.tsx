@@ -16,6 +16,7 @@ import { api } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
+import { CreatorCodeCard } from "./creator-code-card";
 import { useInvalidateCommerce } from "./hooks";
 import type { RedeemHistoryItem } from "./types";
 import { toastError } from "./use-api-error";
@@ -112,6 +113,7 @@ export function PromotionsView() {
 				</div>
 				{form.error(CODE_ID)}
 			</form>
+			<CreatorCodeCard />
 			<section aria-labelledby="your-codes-heading" className="space-y-2">
 				<h2
 					className="font-display font-extrabold text-xl uppercase"

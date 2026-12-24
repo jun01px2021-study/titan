@@ -6,11 +6,8 @@
 
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@hype/ui/components/popover";
+import { PopoverSheet } from "@hype/ui/components/popover-sheet";
+import { SheetBody } from "@hype/ui/components/sheet-parts";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowDownIcon } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
@@ -167,19 +164,34 @@ function FlipButton({
 	const [turns, setTurns] = useState(0);
 	const flip = flipPair(pair, offered);
 	if (!flip.pair) {
+		const why = (
+			<>
+				<p>{flip.reason}</p>
+				{isItemsForGems(pair.get, pair.pay) ? <ItemsLink /> : null}
+			</>
+		);
 		return (
-			<Popover>
-				<PopoverTrigger
-					aria-label="Why this exchange doesn't turn around"
-					className={cn(ROUND, "text-muted-foreground/60")}
-				>
-					<ArrowDownIcon aria-hidden="true" className="size-5" />
-				</PopoverTrigger>
-				<PopoverContent className="w-64 items-start p-3 text-sm">
-					<p>{flip.reason}</p>
-					{isItemsForGems(pair.get, pair.pay) ? <ItemsLink /> : null}
-				</PopoverContent>
-			</Popover>
+			<PopoverSheet
+				className="w-64 items-start p-3 text-sm"
+				fit
+				label={<ArrowDownIcon aria-hidden="true" className="size-5" />}
+				title="This exchange only goes one way"
+				trigger={
+					<button
+						aria-label="Why this exchange doesn't turn around"
+						className={cn(ROUND, "text-muted-foreground/60")}
+						type="button"
+					/>
+				}
+			>
+				{(sheet) =>
+					sheet ? (
+						<SheetBody className="space-y-3 px-4 pb-4 text-sm">{why}</SheetBody>
+					) : (
+						why
+					)
+				}
+			</PopoverSheet>
 		);
 	}
 	const { pair: next } = flip;

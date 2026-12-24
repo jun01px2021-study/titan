@@ -78,6 +78,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/coinflip/jackpot/rounds/:round/result",
 	"GET /api/commerce/cart",
 	"GET /api/commerce/cart/count",
+	"GET /api/commerce/creator-code",
 	"GET /api/commerce/exchange",
 	"GET /api/commerce/exchange/items",
 	"GET /api/commerce/exchange/metal",

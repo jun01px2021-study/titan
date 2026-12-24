@@ -89,6 +89,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"chemistry.purchase": { group: "shop", text: "Bought a Chemistry Set" },
 	"community.reward": { group: "rewards", text: "Community contract reward" },
 	"coupon.redeem": { group: "rewards", text: "Redeemed a promo code" },
+	"creator.code": { group: "rewards", text: "Sales with your creator code" },
 	"discord.activity": { group: "rewards", text: "Active on Discord" },
 	"exchange.bot-credits": {
 		group: "exchange",

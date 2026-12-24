@@ -13,6 +13,7 @@ import {
 	SheetTitle,
 } from "@hype/ui/components/sheet";
 import { Skeleton } from "@hype/ui/components/skeleton";
+import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
@@ -179,7 +180,7 @@ export function SiteLink({ href }: { href: string }) {
 }
 
 /**
- * Detail panel from the right (full width on a phone). The body scrolls;
+ * Detail panel from the right, on a phone from the bottom. The body scrolls;
  * `footer` stays at the bottom for the actions.
  */
 export function DetailSheet({
@@ -197,11 +198,12 @@ export function DetailSheet({
 	children: ReactNode;
 	footer?: ReactNode;
 }) {
+	const phone = useIsMobile();
 	return (
 		<Sheet onOpenChange={onOpenChange} open={open}>
 			<SheetContent
 				className="w-[calc(100%-2*var(--sheet-gap))] gap-0 data-[side=right]:w-[calc(100%-2*var(--sheet-gap))] data-[side=right]:sm:max-w-lg"
-				side="right"
+				side={phone ? "bottom" : "right"}
 			>
 				<SheetHeader className="pr-12">
 					<SheetTitle className="font-display font-extrabold text-xl">

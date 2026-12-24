@@ -21,6 +21,10 @@ import {
 import { createPolarFulfilment } from "../services/commerce/polar";
 import { commerceAdminRoutes } from "./commerce/admin";
 import { bundlesAdminRoutes } from "./commerce/bundles-admin";
+import {
+	creatorCodeRoutes,
+	creatorCodesAdminRoutes,
+} from "./commerce/creator-codes";
 import { dailySalesAdminRoutes } from "./commerce/daily-sales-admin";
 import { exchangeRoutes } from "./commerce/exchange";
 import { favouriteRoutes } from "./commerce/favourites";
@@ -67,7 +71,9 @@ export const commerceRoutes = new Hono<AppEnv>()
 	.route("/", hubRoutes)
 	.route("/", supplyRoutes)
 	.route("/", ticketRoutes)
+	.route("/", creatorCodeRoutes)
 	.route("/admin/bundles", bundlesAdminRoutes)
+	.route("/admin/creator-codes", creatorCodesAdminRoutes)
 	.route("/admin/daily-sales", dailySalesAdminRoutes)
 	.route("/admin/supply", supplyAdminRoutes)
 	/** GET /billing → payment history (payments.php). */

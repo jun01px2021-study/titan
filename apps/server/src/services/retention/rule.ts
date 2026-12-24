@@ -76,6 +76,7 @@ export const PROTECTED_COLLECTIONS: ReadonlySet<string> = new Set([
 	"bans",
 	"checkout_intents",
 	"coupon_claims",
+	"creator_code_sales",
 	"donations",
 	"exchange_orders",
 	"key_payment_orders",

@@ -8,6 +8,7 @@ import {
 import { randomHex } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import { applyDeltas } from "@hype/db/lib/wallet";
+import { comebackBreak, usedComeback } from "./comeback";
 import { CommerceError, isDuplicateKey } from "./errors";
 import { extendPlus, notifyPlusRenewed } from "./plus";
 import type { ClientSession, ObjectId } from "./types";
@@ -62,6 +63,8 @@ export function rewardText(reward: CouponReward): string {
 
 interface CouponDoc {
 	_id: ObjectId;
+	/** Comeback code: the days the player must have been away (0 = everyone). */
+	awayDays?: number;
 	code: string;
 	comments?: string;
 	disabledAt?: Date | null;
@@ -78,7 +81,9 @@ export type RedeemErrorCode =
 	| "EXPIRED"
 	| "ALREADY_USED"
 	| "NO_USES_LEFT"
-	| "DISABLED";
+	| "DISABLED"
+	| "NOT_AWAY"
+	| "COMEBACK_USED";
 
 const REDEEM_ERRORS: Record<
 	RedeemErrorCode,
@@ -88,13 +93,48 @@ const REDEEM_ERRORS: Record<
 		message: "You have already used this promo code.",
 		status: 409,
 	},
+	COMEBACK_USED: {
+		message: "You already used a comeback code since your last break.",
+		status: 409,
+	},
 	DISABLED: { message: "This promo code is switched off.", status: 400 },
 	EXPIRED: { message: "This promo code has expired.", status: 400 },
+	NOT_AWAY: {
+		message: "This code is only for players coming back after a long break.",
+		status: 400,
+	},
 	NO_USES_LEFT: {
 		message: "This promo code has no uses remaining.",
 		status: 400,
 	},
 };
+
+const isRedeemError = (code: string): code is RedeemErrorCode =>
+	Object.hasOwn(REDEEM_ERRORS, code);
+
+/** Stops a redeem inside its transaction; `tryRedeem` reports the code. */
+const refuse = (code: RedeemErrorCode) =>
+	new CommerceError(
+		REDEEM_ERRORS[code].status,
+		code,
+		REDEEM_ERRORS[code].message
+	);
+
+/** A comeback code needs a break that long, and works once per return. */
+async function assertComeback(
+	coupon: CouponDoc,
+	userId: Id,
+	now: Date,
+	session: ClientSession
+): Promise<void> {
+	const away = await comebackBreak(userId, coupon.awayDays ?? 0, now, session);
+	if (!away) {
+		throw refuse("NOT_AWAY");
+	}
+	if (await usedComeback(userId, coupon._id, away, session)) {
+		throw refuse("COMEBACK_USED");
+	}
+}
 
 /** Apply the reward to the user's wallet / Titan+ inside `session`. */
 export async function applyCouponReward(
@@ -135,12 +175,24 @@ async function tryRedeem(
 	if (coupon.expiresAt && now >= coupon.expiresAt) {
 		return { error: "EXPIRED" as const };
 	}
+	const comeback = (coupon.awayDays ?? 0) > 0;
 	try {
 		return await withTransaction(async (session) => {
 			await CouponClaimModel.create(
-				[{ claimedAt: now, couponId: coupon._id, steamId, userId }],
+				[
+					{
+						claimedAt: now,
+						...(comeback ? { comeback } : {}),
+						couponId: coupon._id,
+						steamId,
+						userId,
+					},
+				],
 				{ session }
 			);
+			if (comeback) {
+				await assertComeback(coupon, userId, now, session);
+			}
 			// Staff may have switched the code off or moved its expiry since it
 			// was read: the row as it is inside this transaction decides.
 			const live = await CouponModel.findOne(
@@ -149,10 +201,10 @@ async function tryRedeem(
 				{ session }
 			).lean<Pick<CouponDoc, "disabledAt" | "expiresAt">>();
 			if (!live || live.disabledAt) {
-				throw new CommerceError(400, "DISABLED", "disabled");
+				throw refuse("DISABLED");
 			}
 			if (live.expiresAt && now >= live.expiresAt) {
-				throw new CommerceError(400, "EXPIRED", "expired");
+				throw refuse("EXPIRED");
 			}
 			if (coupon.uses > 0) {
 				const left = await CouponModel.findOneAndUpdate(
@@ -161,7 +213,7 @@ async function tryRedeem(
 					{ session }
 				);
 				if (!left) {
-					throw new CommerceError(400, "NO_USES_LEFT", "no uses left");
+					throw refuse("NO_USES_LEFT");
 				}
 			}
 			const result = await applyCouponReward(
@@ -182,13 +234,8 @@ async function tryRedeem(
 		if (isDuplicateKey(error)) {
 			return { error: "ALREADY_USED" as const };
 		}
-		if (
-			error instanceof CommerceError &&
-			(error.code === "NO_USES_LEFT" ||
-				error.code === "DISABLED" ||
-				error.code === "EXPIRED")
-		) {
-			return { error: error.code as RedeemErrorCode };
+		if (error instanceof CommerceError && isRedeemError(error.code)) {
+			return { error: error.code };
 		}
 		throw error;
 	}
@@ -224,8 +271,7 @@ export async function redeemCoupon(userId: Id, code: string, now = new Date()) {
 		}
 		last = result.error;
 	}
-	const e = REDEEM_ERRORS[last];
-	throw new CommerceError(e.status, last, e.message);
+	throw refuse(last);
 }
 
 /** Redeem history: claims joined with coupons, newest first. */
@@ -262,6 +308,8 @@ export async function redeemHistory(userId: Id, limit = 100) {
 }
 
 export interface CreateCouponInput {
+	/** Comeback code: the days the player must have been away (0 = everyone). */
+	awayDays?: number;
 	code: string;
 	comments: string;
 	createdById?: Id;
@@ -288,6 +336,7 @@ export async function createCoupon(
 	const [doc] = await CouponModel.create(
 		[
 			{
+				awayDays: input.awayDays ?? 0,
 				code,
 				codeKey: code,
 				comments: input.comments,

@@ -29,6 +29,8 @@ export * from "./coinflip";
 export * from "./commerce";
 export * from "./commerce-banned-charges";
 export * from "./commerce-bundles";
+// Creator codes (#538): the codes, who uses which, and the sales that counted.
+export * from "./commerce-creator-codes";
 export * from "./commerce-exchange";
 export * from "./commerce-payout";
 export * from "./commerce-renewal-stops";

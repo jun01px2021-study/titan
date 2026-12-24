@@ -43,6 +43,7 @@ import { toast } from "@/lib/toast";
 
 import { CART_LIMIT, cartWithDrafts } from "./cart-change";
 import { SAMPLE_CART } from "./commerce-sample";
+import { SupportingCreator } from "./creator-code-card";
 import { toEquipItem } from "./equip-item";
 import {
 	cartAttempt,
@@ -258,6 +259,7 @@ export function CartView() {
 										save on their own in a moment. Nothing was bought.
 									</p>
 								) : null}
+								<SupportingCreator />
 								<div className="flex justify-between text-sm">
 									<span className="text-muted-foreground">Your credits</span>
 									<span className="inline-flex items-center gap-1 tabular-nums">

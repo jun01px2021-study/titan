@@ -1,5 +1,10 @@
 "use client";
 
+import {
+	COMEBACK_MAX_DAYS,
+	COMEBACK_MIN_DAYS,
+	COMEBACK_RETURN_DAYS,
+} from "@hype/contracts/comeback-codes";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -29,7 +34,10 @@ import { toast } from "@/lib/toast";
 import { COUPONS_KEY } from "../admin-coupons";
 import { toastError } from "../use-api-error";
 import {
+	AUDIENCE_LABEL,
 	buildPromo,
+	PROMO_AUDIENCES,
+	type PromoAudience,
 	type PromoInput,
 	REWARD_LABEL,
 	REWARD_PRESETS,
@@ -40,6 +48,8 @@ import {
 } from "./grant-rules";
 
 const EMPTY: PromoInput = {
+	audience: "everyone",
+	awayDays: "",
 	code: "",
 	comments: "",
 	rewardAmount: "",
@@ -52,6 +62,58 @@ interface Pending {
 	body: Record<string, unknown>;
 	validity: DurationChoice;
 	what: string;
+}
+
+/** Everyone, or (a comeback code) only players who were away for some time. */
+function AudienceFields({
+	audience,
+	awayDays,
+	onAudience,
+	onAwayDays,
+}: {
+	audience: PromoAudience;
+	awayDays: string;
+	onAudience: (value: PromoAudience) => void;
+	onAwayDays: (value: string) => void;
+}) {
+	return (
+		<div className="grid gap-5 md:grid-cols-2">
+			<fieldset className="space-y-1.5">
+				<legend className="mb-1.5 font-medium text-sm">Who can use it</legend>
+				<FilterChips
+					label="Who can use it"
+					onChange={onAudience}
+					options={PROMO_AUDIENCES.map((value) => ({
+						label: AUDIENCE_LABEL[value],
+						value,
+					}))}
+					value={audience}
+				/>
+			</fieldset>
+			{audience === "returning" ? (
+				<LabeledField label="Days away">
+					{(id) => (
+						<div className="space-y-1.5">
+							<Input
+								autoComplete="off"
+								className="max-w-32 tabular-nums"
+								id={id}
+								inputMode="numeric"
+								maxLength={4}
+								onChange={(e) => onAwayDays(e.target.value)}
+								value={awayDays}
+							/>
+							<p className="text-muted-foreground text-xs">
+								{COMEBACK_MIN_DAYS} to {COMEBACK_MAX_DAYS}. They can redeem it
+								before their first game back or in the {COMEBACK_RETURN_DAYS}{" "}
+								days after it, one comeback code per return.
+							</p>
+						</div>
+					)}
+				</LabeledField>
+			) : null}
+		</div>
+	);
 }
 
 /**
@@ -183,6 +245,12 @@ export function PromoCodeCard() {
 							)}
 						</LabeledField>
 					</div>
+					<AudienceFields
+						audience={input.audience}
+						awayDays={input.awayDays}
+						onAudience={(value) => set("audience", value)}
+						onAwayDays={(value) => set("awayDays", value)}
+					/>
 				</CardContent>
 				<CardFooter>
 					<Button busy={mutation.isPending} type="submit">
@@ -204,7 +272,11 @@ export function PromoCodeCard() {
 					) : null
 				}
 				confirmLabel="Add promo code"
-				description="Anyone with the code can redeem it until it ends or runs out."
+				description={
+					input.audience === "returning"
+						? "Returning players with the code can redeem it until it ends or runs out."
+						: "Anyone with the code can redeem it until it ends or runs out."
+				}
 				onConfirm={() => {
 					if (pending) {
 						mutation.mutate(pending);

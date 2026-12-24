@@ -143,6 +143,8 @@ export const couponEditSchema = z
 export type CouponEditInput = z.input<typeof couponEditSchema>;
 
 export interface AdminCoupon {
+	/** Comeback code: only for players who were away this many days (0 = everyone). */
+	awayDays: number;
 	code: string;
 	comments: string;
 	createdAt: string | null;

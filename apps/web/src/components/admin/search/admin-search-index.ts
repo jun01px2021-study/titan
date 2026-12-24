@@ -393,6 +393,15 @@ const FORM_SETTINGS: AdminSetting[] = [
 		sub: "Commerce · every code, with search",
 		title: "Promo codes",
 	},
+	{
+		anchor: "commerce-creators",
+		icon: CoinsIcon,
+		keywords: "creator code streamer youtuber support percent payout",
+		minRole: "admin",
+		page: "/admin/commerce",
+		sub: "Commerce · who earns from sales with their code",
+		title: "Creator codes",
+	},
 ];
 
 const CLAUSE_END = /[:.]/u;

@@ -4,6 +4,7 @@ import {
 	countOpenBannedCharges,
 	openBannedCharges,
 } from "../services/commerce/banned-charges";
+import { payCreatorCredits } from "../services/commerce/creator-credits";
 import { takeEconomySnapshot } from "../services/commerce/economy";
 import { expireUnpaidOrders } from "../services/commerce/exchange-tf2";
 import { runLedgerCheck } from "../services/commerce/ledger-check";
@@ -208,6 +209,27 @@ export const plusChests = defineJob({
 	schedule: "11 * * * *", // hourly
 });
 
+/**
+ * Credits for creators whose code players named (#538,
+ * services/commerce/creator-credits.ts). Safe to run again: a sale and its
+ * credits are one transaction.
+ */
+export const creatorCredits = defineJob({
+	name: "commerce-creator-credits",
+	async run(ctx) {
+		const { errors, ...run } = await payCreatorCredits(new Date(), ctx.signal);
+		ctx.log("paid creators for the sales with their code", { ...run });
+		if (errors.length > 0) {
+			await ctx.alert(
+				"creator-credits-failing",
+				`${errors.length} creator code(s) could not be paid (${errors[0]}). The next run tries again.`
+			);
+		}
+		return { ...run, failed: errors.length };
+	},
+	schedule: "19 4 * * *", // daily
+});
+
 export const commerceJobs: Job[] = [
 	expireCheckouts,
 	expireMetal,
@@ -222,4 +244,5 @@ export const commerceJobs: Job[] = [
 	moveTicketHistory,
 	itemSalesCount,
 	plusChests,
+	creatorCredits,
 ];
