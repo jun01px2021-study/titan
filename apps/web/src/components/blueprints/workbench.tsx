@@ -31,6 +31,7 @@ import { autoFill, craftableTimes } from "./fill";
 import type { OnFree } from "./free-lock";
 import { craftHint, type GoneReason, takesWeapons } from "./labels";
 import type { SheetPhase } from "./output-drawing";
+import { blueprintItemOf } from "./owned";
 import { PoolChances } from "./pool-chances";
 import { SlotItems } from "./slot-items";
 import {
@@ -259,6 +260,7 @@ export function Workbench({
 					<div className="max-lg:order-last">
 						<CraftingRules
 							daily={blueprint.dailyLimit !== null}
+							usesUp={Boolean(blueprintItemOf(blueprint))}
 							weapons={takesWeapons(blueprint)}
 						/>
 					</div>
