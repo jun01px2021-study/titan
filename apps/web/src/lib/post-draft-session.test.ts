@@ -166,6 +166,7 @@ describe("a draft of a post", () => {
 		session.write(says("Hello"));
 		session.leave();
 		session.leave();
+		await until(() => !session.unsaved());
 		await settle(20);
 		expect(calls).toEqual(["save Hello"]);
 	});
@@ -179,7 +180,7 @@ describe("a draft of a post", () => {
 		expect(session.unsaved()).toBe(true);
 		server.down = false;
 		session.write(says("Hello!"));
-		await settle(20);
+		await until(() => !session.unsaved());
 		expect(account.get("one")?.text).toBe("Hello!");
 		expect(session.problem()).toBeNull();
 	});
@@ -216,7 +217,7 @@ describe("a draft of a post", () => {
 		session.sending(true);
 		expect(session.taken()).toBe(true);
 		session.sending(false);
-		await settle(20);
+		await until(() => !session.unsaved());
 		expect(account.get("one")?.text).toBe("Hello");
 	});
 
@@ -235,7 +236,7 @@ describe("a draft of a post", () => {
 		const { calls, deleted, pick, session, uploads } = setup();
 		pick();
 		uploads[0]?.(A);
-		await settle(20);
+		await until(() => !session.unsaved());
 		session.release();
 		await settle(20);
 		expect(calls).toEqual(["save "]);
@@ -253,7 +254,7 @@ describe("a draft of a post", () => {
 		stop();
 		session.edit({ text: "Hello!" });
 		expect(heard).toBe(2);
-		await settle(20);
+		await until(() => !session.unsaved());
 		expect(account.get("one")).toMatchObject({
 			box: "home",
 			kind: "post",
@@ -276,7 +277,7 @@ describe("a draft of a post", () => {
 		await settle(20);
 		expect(calls).toEqual([]);
 		session.edit({ text: `${name}yes` });
-		await settle(20);
+		await until(() => !session.unsaved());
 		expect(calls).toEqual([`save ${name}yes`]);
 	});
 });
@@ -302,7 +303,7 @@ describe("what this browser remembers", () => {
 		session.write(says("One two"));
 		session.leave();
 		expect(here.get("one")).toMatchObject({ text: "One two" });
-		await settle(30);
+		await until(() => here.size === 0 && !session.unsaved());
 		expect(here.size).toBe(0);
 		expect(session.unsaved()).toBe(false);
 	});
@@ -310,7 +311,7 @@ describe("what this browser remembers", () => {
 	test("a copy from here is sent to the account by itself", async () => {
 		const { account, session } = setup({ saved: null, text: "Hello" });
 		expect(session.unsaved()).toBe(true);
-		await settle(20);
+		await until(() => !session.unsaved());
 		expect(account.get("one")?.text).toBe("Hello");
 	});
 
