@@ -9,7 +9,12 @@
 //          `html[data-shots-farm=ready]` shows and the next wave waits
 //   pace   how fast the clock runs from there (1). A browser with no graphics
 //          card draws a few frames a second: film slowly, speed the film up.
+//   beat   how much of the fight one drawn frame of the scene shows, in ms, in
+//          place of `pace`: a film of it has no gaps, however slow the browser
+//   rest   ms the page has to itself between two frames of the scene (0). With
+//          no graphics card pictures and clicks wait for ever without it.
 //   still  1: nothing more is planted in the scene
+// The log has a line for every wave, and for every frame that took seconds.
 
 import { moduleOf } from "./web-shots-signed-in.mjs";
 
@@ -72,9 +77,59 @@ function playFarm(plan) {
 		rate = next;
 	};
 	performance.now = clock;
-	window.requestAnimationFrame = (draw) => frame(() => draw(clock()));
-	window.setTimeout = (run, ms = 0, ...rest) =>
-		later(run, ms >= 500 && rate > 0 ? ms / rate : ms, ...rest);
+	const beat = Number(asked.get("beat") ?? 0);
+	const rest = Number(asked.get("rest") ?? 0);
+	let phase = "before";
+	let waiting = new Map();
+	let drawing = waiting;
+	let asks = 0;
+	/** Draws all that waits for a frame, then lets the page rest. */
+	const drawAll = () => {
+		drawing = waiting;
+		waiting = new Map();
+		if (phase === "scene") {
+			at += beat;
+		}
+		for (const draw of drawing.values()) {
+			// One that throws does not hold the others.
+			try {
+				draw(clock());
+			} catch (error) {
+				reportError(error);
+			}
+		}
+		later(() => frame(drawAll), phase === "scene" ? rest : 0);
+	};
+	frame(drawAll);
+	window.requestAnimationFrame = (draw) => {
+		asks += 1;
+		waiting.set(asks, draw);
+		return asks;
+	};
+	window.cancelAnimationFrame = (ask) => {
+		waiting.delete(ask);
+		drawing.delete(ask);
+	};
+	/** A line in the workflow's log, which has the page's errors. */
+	const say = (text) =>
+		later(() => {
+			throw new Error(`farm: ${text}`);
+		});
+	new PerformanceObserver((list) => {
+		for (const { duration, scripts, startTime } of list.getEntries()) {
+			if (duration > 2000) {
+				const [most] = [...scripts].sort((a, b) => b.duration - a.duration);
+				const what = most
+					? `${most.invoker} ${most.sourceFunctionName} ${most.sourceURL.split("/").at(-1)}:${most.sourceCharPosition} ${Math.round(most.duration)} ms`
+					: "no script";
+				say(
+					`${phase}, a frame of ${Math.round(duration)} ms at ${Math.round(startTime)}: ${what}`
+				);
+			}
+		}
+	}).observe({ type: "long-animation-frame" });
+	window.setTimeout = (run, ms = 0, ...args) =>
+		later(run, ms >= 500 && rate > 0 ? ms / rate : ms, ...args);
 
 	const one = (selector) => document.querySelector(selector);
 	const labelOf = (tile) =>
@@ -83,7 +138,6 @@ function playFarm(plan) {
 		Number(labelOf(tile).split(", level ")[1]?.[0] ?? 0);
 	let done = 0;
 	let sent = null;
-	let phase = "before";
 	let nextMove = 0;
 
 	/** Plants the next crop of the plan; false when there is no scrap for it. */
@@ -129,11 +183,13 @@ function playFarm(plan) {
 		if (Number(one(".fd-hud dd").textContent) > until) {
 			phase = "scene";
 			showField(true);
-			setRate(pace);
+			setRate(beat > 0 ? 0 : pace);
+			say(`the scene opens at ${Math.round(real())}, ${done} moves done`);
 			document.documentElement.dataset.shotsFarm = "ready";
 		} else if (start.ariaDisabled === "true" || start.disabled) {
 			at += 100;
 		} else {
+			say(`${start.textContent} at ${Math.round(real())}, ${done} moves done`);
 			start.click();
 		}
 	};
