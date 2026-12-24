@@ -131,6 +131,8 @@ export async function createMercStage(
 	/** The jump he is in, and how high the camera stands without it. */
 	let jumping: MercJump | null = null;
 	let eye = 0;
+	/** The canvas shows an older picture than the scene. */
+	let dirty = true;
 	let current: {
 		built: BuiltMerc;
 		cls: TfClass;
@@ -168,6 +170,7 @@ export async function createMercStage(
 			return;
 		}
 		renderer.setSize(clientWidth, clientHeight, false);
+		dirty = true;
 		camera.aspect = clientWidth / clientHeight;
 		const scale = turntable.scale.x;
 		if (current?.head) {
@@ -203,13 +206,22 @@ export async function createMercStage(
 		camera.updateProjectionMatrix();
 	}
 
-	const resizeObserver = new ResizeObserver(frame);
+	// A new size empties the canvas after the frame's own draw, so he is drawn
+	// again at once, or he would blink.
+	const resizeObserver = new ResizeObserver(() => {
+		frame();
+		renderer.render(scene, camera);
+	});
 	resizeObserver.observe(canvas);
 	let visible = true;
 	const intersection = new IntersectionObserver(([entry]) => {
 		visible = Boolean(entry?.isIntersecting);
 	});
 	intersection.observe(canvas);
+	const onRestored = () => {
+		dirty = true;
+	};
+	canvas.addEventListener("webglcontextrestored", onRestored);
 
 	/** Moves a jump on. The camera goes half of the way up with him, so a
 	 * tall hat stays in view; grounded, his feet leave the edge he stands on
@@ -267,7 +279,12 @@ export async function createMercStage(
 		if (!visible || document.hidden) {
 			return;
 		}
-		turntable.rotation.y = turner.step(delta);
+		const yaw = turner.step(delta);
+		// Holding still, the same picture is not drawn over and over.
+		if (reducedMotion && !dirty && yaw === turntable.rotation.y) {
+			return;
+		}
+		turntable.rotation.y = yaw;
 		if (current) {
 			if (jumping) {
 				jumpOn(delta);
@@ -276,6 +293,7 @@ export async function createMercStage(
 			}
 			current.halo?.update(reducedMotion ? 0 : clock.elapsedTime, camera);
 		}
+		dirty = false;
 		renderer.render(scene, camera);
 	});
 
@@ -373,6 +391,7 @@ export async function createMercStage(
 			token += 1;
 			resizeObserver.disconnect();
 			intersection.disconnect();
+			canvas.removeEventListener("webglcontextrestored", onRestored);
 			turner.dispose();
 			if (current) {
 				release(current);
@@ -382,7 +401,10 @@ export async function createMercStage(
 			core.dispose();
 		},
 		jump,
-		setLight: core.lighting.set,
+		setLight(light) {
+			core.lighting.set(light);
+			dirty = true;
+		},
 		setMerc,
 		setPose(pose) {
 			if (current && !current.head) {

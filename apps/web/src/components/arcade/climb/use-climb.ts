@@ -2,6 +2,7 @@
 
 import { type Run, type Side, ZONES } from "@hype/contracts/climb-engine";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { prefersReducedMotion } from "@/lib/a11y";
 import { reportModelFailure } from "@/lib/model-failure";
 import type { Look } from "./climber";
 import {
@@ -114,6 +115,10 @@ export function useClimb(opts: {
 			return;
 		}
 		const { zone } = stepGame(g, side);
+		if (prefersReducedMotion()) {
+			// A wrong step does not jolt the camera.
+			g.shake = 0;
+		}
 		if (zone !== null) {
 			latest.current.onBanner(ZONES[zone]?.name ?? "");
 		}

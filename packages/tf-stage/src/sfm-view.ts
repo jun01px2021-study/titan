@@ -70,6 +70,8 @@ export function createSceneView(
 	const { THREE } = kit;
 	let dirty = true;
 	let exporting = false;
+	/** The second last drawn; null until the first draw. */
+	let drawn: number | null = null;
 	let view: ViewId = "shot";
 	/** Where the shot camera looks, for the work camera to start round. */
 	let target: Vec3 = [0, 1, 0];
@@ -131,11 +133,29 @@ export function createSceneView(
 		render(t, camera, aspect);
 	}
 
+	/** Second `t` as the editor sees it: the shot, or the work camera. */
+	function drawView(t: number) {
+		drawn = t;
+		if (!free.active) {
+			drawAt(t);
+			return;
+		}
+		const aspect = aspectNow();
+		free.camera.aspect = aspect;
+		free.camera.updateProjectionMatrix();
+		render(t, free.camera, aspect);
+	}
+
 	function fit() {
 		const { clientHeight, clientWidth } = canvas;
 		if (clientWidth && clientHeight && !exporting) {
 			renderer.setSize(clientWidth, clientHeight, false);
 			dirty = true;
+			// A new size empties the canvas: the same second again, at once, or
+			// the film would blink.
+			if (drawn !== null) {
+				drawView(drawn);
+			}
 		}
 	}
 	const resizeObserver = new ResizeObserver(fit);
@@ -198,14 +218,7 @@ export function createSceneView(
 		},
 		draw(t) {
 			dirty = false;
-			if (!free.active) {
-				drawAt(t);
-				return;
-			}
-			const aspect = aspectNow();
-			free.camera.aspect = aspect;
-			free.camera.updateProjectionMatrix();
-			render(t, free.camera, aspect);
+			drawView(t);
 		},
 		move(move, t) {
 			if (!free.active) {

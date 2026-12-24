@@ -1,9 +1,12 @@
-// Turning a merc by hand: drag to turn it, let go and it coasts; a click
-// (a press that barely moved) spins it once around, or does what the stage
-// asks for.
+// Turning a merc by hand: drag to turn it, let go and it coasts (under
+// reduced motion it stays where it was let go); a click (a press that barely
+// moved) spins it once around, or does what the stage asks for.
 
 const DRAG_SPEED = 0.012;
 const COAST = 0.92;
+/** How fast a drag forgets its speed while the pointer rests, so a merc
+ * held still and let go stays as he was put. */
+const REST = 0.7;
 const SPIN_SPEED = 9;
 /** A press that moved less than this, in pixels, is a click. */
 const CLICK_SLOP = 4;
@@ -54,20 +57,23 @@ export function createTurner(
 		velocity = dx * DRAG_SPEED;
 		yaw += velocity;
 	};
+	const letGo = () => {
+		dragging = false;
+		if (reducedMotion) {
+			velocity = 0;
+		}
+	};
 	const onUp = () => {
 		if (dragging && moved < CLICK_SLOP) {
 			(onClick ?? spin)();
 		}
-		dragging = false;
-	};
-	const onCancel = () => {
-		dragging = false;
+		letGo();
 	};
 	if (interactive) {
 		canvas.addEventListener("pointerdown", onDown);
 		canvas.addEventListener("pointermove", onMove);
 		canvas.addEventListener("pointerup", onUp);
-		canvas.addEventListener("pointercancel", onCancel);
+		canvas.addEventListener("pointercancel", letGo);
 	}
 
 	return {
@@ -75,7 +81,7 @@ export function createTurner(
 			canvas.removeEventListener("pointerdown", onDown);
 			canvas.removeEventListener("pointermove", onMove);
 			canvas.removeEventListener("pointerup", onUp);
-			canvas.removeEventListener("pointercancel", onCancel);
+			canvas.removeEventListener("pointercancel", letGo);
 		},
 		setYaw(next) {
 			yaw = next;
@@ -85,6 +91,7 @@ export function createTurner(
 		spin,
 		step(delta) {
 			if (dragging) {
+				velocity *= REST;
 				return yaw;
 			}
 			if (spinLeft > 0) {

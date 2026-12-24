@@ -165,6 +165,8 @@ export async function createFarmWorld(
 	let ready = false;
 	let running = false;
 	let distance = 6;
+	/** The canvas's size and sharpness as last set. */
+	let sized = "";
 	// Seconds the farm has been drawn, and when the last frame was.
 	let elapsed = 0;
 	let last = performance.now();
@@ -239,8 +241,14 @@ export async function createFarmWorld(
 		}
 		distance = away;
 		const sharp = size.width < PHONE_WIDTH ? SHARP.phone : SHARP.desk;
-		renderer.setPixelRatio(Math.min(window.devicePixelRatio, sharp));
-		renderer.setSize(size.width, size.height, false);
+		const ratio = Math.min(window.devicePixelRatio, sharp);
+		const next = `${size.width}x${size.height}@${ratio}`;
+		// Setting the size empties the canvas, so only when it is another one.
+		if (next !== sized) {
+			sized = next;
+			renderer.setPixelRatio(ratio);
+			renderer.setSize(size.width, size.height, false);
+		}
 		camera.aspect = size.width / size.height;
 		const cx = plot.x + plot.width / 2;
 		const cy = plot.y + plot.height * view.plotY;
@@ -253,9 +261,8 @@ export async function createFarmWorld(
 			size.height
 		);
 		camera.updateProjectionMatrix();
-		if (!running) {
-			draw(0);
-		}
+		// At once: the loop may wait a while, and the farm would blink out.
+		draw(0);
 	}
 
 	function aim(t: number) {

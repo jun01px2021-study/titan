@@ -132,7 +132,8 @@ export function useMercWorld(options: {
 		[world]
 	);
 
-	// Fit the drawing to the frame; a still scene is drawn again.
+	// Fit the drawing to the frame. A new size empties the canvas, so the
+	// scene is drawn again at once, or it would blink.
 	useEffect(() => {
 		const element = canvas.current;
 		if (!(world && element)) {
@@ -142,6 +143,8 @@ export function useMercWorld(options: {
 			world.resize(element.clientWidth, element.clientHeight);
 			if (still.current) {
 				world.layStill();
+			} else {
+				world.draw(0);
 			}
 		});
 		observer.observe(element);

@@ -135,6 +135,12 @@
 		display: block;
 		width: 100%;
 		height: 100%;
+		/* A sideways swipe turns him; an up or down swipe scrolls the page. */
+		touch-action: pan-y;
+		cursor: grab;
+	}
+	.podium-merc-canvas:active {
+		cursor: grabbing;
 	}
 	.podium-merc-wait {
 		position: absolute;

@@ -6,7 +6,8 @@
  * tab is hidden) does not wait for the dial.
  *
  * It only draws while the canvas is on screen and the tab is visible, and
- * never more than twice the screen's pixel density.
+ * never more than twice the screen's pixel density. Under reduced motion it
+ * draws only while something is still to change.
  */
 
 import {
@@ -191,6 +192,10 @@ export function createStage(
 		flush();
 		pose(now);
 		renderer.render(scene, camera);
+		if (reduced && !pending && !timeline.busy(now)) {
+			// Nothing sways: the picture stays until the next wake().
+			return;
+		}
 		frame = requestAnimationFrame(loop);
 	};
 	const wake = () => {
@@ -221,8 +226,9 @@ export function createStage(
 	seen.observe(host);
 	const onVisibility = () => wake();
 	document.addEventListener("visibilitychange", onVisibility);
+	renderer.domElement.addEventListener("webglcontextrestored", onVisibility);
 	const onPointer = (e: PointerEvent) => {
-		if (reduced || e.pointerType !== "mouse") {
+		if (reduced || !onScreen || e.pointerType !== "mouse") {
 			return;
 		}
 		const r = host.getBoundingClientRect();
@@ -253,6 +259,7 @@ export function createStage(
 		arrive() {
 			if (!pending && now >= spinEnd) {
 				timeline.add(respawnClips(now));
+				wake();
 			}
 		},
 		dispose() {
@@ -264,7 +271,13 @@ export function createStage(
 			host.removeEventListener("pointerleave", onLeave);
 			settle?.(undefined);
 			safe.dispose();
+			renderer.domElement.removeEventListener(
+				"webglcontextrestored",
+				onVisibility
+			);
 			renderer.dispose();
+			// Browsers allow only a few contexts: give this one back now.
+			renderer.forceContextLoss();
 			renderer.domElement.remove();
 		},
 		react(outcome) {

@@ -4,6 +4,7 @@ import {
 	explodedClips,
 	lockedClips,
 	REST,
+	respawnClips,
 	STEP,
 	spinClips,
 	TAU,
@@ -137,5 +138,15 @@ describe("safe timeline", () => {
 		expect(pose.flash).toBe(0);
 		expect(pose.smoke).toBe(0);
 		expect(pose.ledRed).toBe(1);
+	});
+
+	// The stage stops drawing once the timeline is not busy (stage.ts).
+	test("reduced motion is at rest once a new safe stands", () => {
+		const timeline = new Timeline(true);
+		expect(timeline.busy(0)).toBe(false);
+		timeline.add(respawnClips(0));
+		expect(timeline.busy(0.1)).toBe(true);
+		expect(timeline.update(0.4)).toEqual({ ...REST });
+		expect(timeline.busy(0.4)).toBe(false);
 	});
 });
