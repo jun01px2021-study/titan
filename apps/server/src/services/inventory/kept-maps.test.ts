@@ -17,6 +17,7 @@ setupInventoryDatabase();
 
 const COAL = "mvm_coaltown";
 const MILL = "mvm_old_mill_b3";
+const SERVER = new mongoose.Types.ObjectId();
 
 let ids: { coal: string[]; mill: string; plain: string };
 let gun: Awaited<ReturnType<typeof makeItem>>;
@@ -36,7 +37,7 @@ async function give(
 			classType: 6,
 			defindex: 15,
 			entityClass: "tf_weapon_minigun",
-			...(map ? { from: { map, serverId: "s1", serverName: "MvM #1" } } : {}),
+			...(map ? { from: { map, serverId: SERVER, serverName: "MvM #1" } } : {}),
 			slot: 0,
 			source: "giant",
 			title: "Giant Minigun",

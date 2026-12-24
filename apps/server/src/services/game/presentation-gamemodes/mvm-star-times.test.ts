@@ -9,7 +9,10 @@ import {
 	test,
 } from "bun:test";
 
-import type { MissionStars } from "@hype/contracts/mission-stars";
+import type {
+	MissionStars,
+	MissionStarTimes,
+} from "@hype/contracts/mission-stars";
 import {
 	NovusMissionCompletionModel,
 	NovusStarTimesModel,
@@ -286,7 +289,7 @@ describe("the star times of any mission, for the in-game records", () => {
 
 	test("are those of the mission and its waves, per team size", async () => {
 		const sim = await server();
-		const wave = [135, 170, 220, 300];
+		const wave: MissionStarTimes = [135, 170, 220, 300];
 		await sim.request("POST", "/mvm/star-times", { ...FIELD, load: LOAD });
 		clearCache();
 		const res = await sim.request("GET", PATH);

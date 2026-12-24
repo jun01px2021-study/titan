@@ -123,7 +123,7 @@ describe("details of a copy", () => {
 					carrier: "Giant Heavy",
 					map: "mvm_coaltown",
 					mission: "mvm_coaltown_advanced",
-					serverId: "s1",
+					serverId: "64b000000000000000000001",
 					serverName: "MvM #1",
 					wave: 4,
 				},
