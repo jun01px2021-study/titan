@@ -132,7 +132,11 @@ describe("an upload", () => {
 		const list = (await (await send(mod, "GET", ADDS)).json()) as MapAddList;
 		expect(list).toMatchObject({ storageReady: true, uploadsReady: true });
 		expect(list.items.map((item) => item.id)).toEqual([id]);
-		expect(await logMessages()).toEqual([
+		// The parts and the start leave general entries here; the add has one of its own.
+		const adds = (await logMessages()).filter((line) =>
+			line.includes(" adds ")
+		);
+		expect(adds).toEqual([
 			`"Staff <${STAFF_STEAM}><>" adds map ${MAP} (${FILE}) to 0 pools and 0 servers`,
 		]);
 	});
