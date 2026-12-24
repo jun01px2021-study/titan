@@ -4,13 +4,15 @@
 //! packages/contracts/src/play-live.ts). Each part is null while its event is
 //! not running, so its card hides. A part the launcher cannot read is left out
 //! on its own; a failed read fails the call, so Home keeps the last good row
-//! (or shows none before the first).
+//! (or shows none before the first). A signed-in player's own points in the
+//! goal come from GET /api/play/live/me (#1113).
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::State;
 
 use crate::api;
+use crate::auth;
 use crate::error::AppResult;
 use crate::state::AppState;
 
@@ -24,6 +26,8 @@ use goal::goal_of;
 
 /// The feed, relative to /api.
 const FEED: &str = "/play/live";
+/// The signed-in player's own part in it.
+const OWN_PART: &str = "/play/live/me";
 /// The feed is a few KB (a legend with its orders, the goal's top ten).
 const MAX_BYTES: u64 = 1024 * 1024;
 
@@ -123,6 +127,13 @@ struct RaidWire {
     servers: Option<u64>,
 }
 
+/// GET /api/play/live/me, the part Home shows.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct OwnPartWire {
+    goal_points: Option<f64>,
+}
+
 fn filled(text: Option<String>) -> Option<String> {
     text.map(|t| t.trim().to_owned()).filter(|t| !t.is_empty())
 }
@@ -201,13 +212,40 @@ fn events_of(feed: FeedWire, origin: &str) -> LiveEvents {
     }
 }
 
+/// The player's points in the goal; none before the first ones.
+fn points_of(own: OwnPartWire) -> Option<f64> {
+    own.goal_points.filter(|points| points.is_finite() && *points > 0.0)
+}
+
+/// The signed-in player's points in the goal. Without a session there are
+/// none, and a failed read only leaves them out of the card.
+async fn own_points(state: &AppState) -> Option<f64> {
+    if !auth::has_session_for_site(state).await {
+        return None;
+    }
+    match api::get_json_limited::<OwnPartWire>(state, OWN_PART, MAX_BYTES).await {
+        Ok(own) => points_of(own),
+        Err(error) => {
+            log::debug!("live events: own points left out: {error}");
+            None
+        }
+    }
+}
+
 /// Today's legend (and the next), raid and community goal; each is null when
 /// nothing of its kind runs.
 #[tauri::command]
 pub async fn live_events(state: State<'_, AppState>) -> AppResult<LiveEvents> {
-    let feed = api::get_json_limited::<FeedWire>(&state, FEED, MAX_BYTES).await?;
+    let (feed, points) = tokio::join!(
+        api::get_json_limited::<FeedWire>(&state, FEED, MAX_BYTES),
+        own_points(&state)
+    );
     let origin = state.settings.read().await.site_origin();
-    Ok(events_of(feed, &origin))
+    let mut events = events_of(feed?, &origin);
+    if let Some(goal) = events.goal.as_mut() {
+        goal.your_points = points;
+    }
+    Ok(events)
 }
 
 #[cfg(test)]
@@ -286,6 +324,7 @@ mod tests {
                 reward_item: None,
                 reward_top: None,
                 overtime: None,
+                your_points: None,
                 avatars: vec![
                     "https://avatars.steamstatic.com/a.jpg".into(),
                     "https://avatars.steamstatic.com/d.jpg".into(),
@@ -293,6 +332,14 @@ mod tests {
                 ],
             })
         );
+    }
+
+    #[test]
+    fn own_points_only_when_there_are_some() {
+        let points = |json: &str| points_of(serde_json::from_str(json).expect("valid part"));
+        assert_eq!(points(r#"{"goalPoints":18206,"goalRank":4,"legendDamage":0}"#), Some(18_206.0));
+        assert_eq!(points(r#"{"goalPoints":0,"goalRank":null}"#), None);
+        assert_eq!(points("{}"), None);
     }
 
     #[test]

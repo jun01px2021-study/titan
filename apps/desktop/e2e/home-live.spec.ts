@@ -113,10 +113,11 @@ test.describe("home live row", () => {
 		).toHaveAttribute("aria-valuetext", "20.6% done");
 		await expect(week.getByText("20,561,862 of 100,000,000")).toBeVisible();
 		await expect(week.getByText("20.6%", { exact: true })).toBeVisible();
-		await expect(
-			week.getByText("Legendary chest", { exact: true })
-		).toBeVisible();
+		await expect(week.getByText("Chest", { exact: true })).toBeVisible();
+		await expect(week.getByText("Legendary", { exact: true })).toBeVisible();
 		await expect(week.getByText("for everyone who helps")).toBeVisible();
+		await expect(week.getByText("18,206", { exact: true })).toBeVisible();
+		await expect(week.getByText("your points", { exact: true })).toBeVisible();
 		const players = week.getByText("57 players", { exact: true });
 		const ends = week.getByText(/^ends in 3 d 14 h$/u);
 		await expect(players).toBeVisible();
@@ -127,6 +128,25 @@ test.describe("home live row", () => {
 		// Nothing says "soon".
 		await expect(row(page).getByText(/soon/iu)).toHaveCount(0);
 		expect(problems).toEqual([]);
+	});
+
+	test("the reward opens its item card on hover, a click and Enter (#1113)", async ({
+		page,
+	}) => {
+		await openHome(page);
+		const reward = goal(page).getByRole("button", { name: /^Chest/u });
+		const card = page.getByRole("dialog", { name: "Chest" });
+		await reward.hover();
+		await expect(card).toBeVisible();
+		await expect(
+			card.getByText("Open this chest to obtain a random item from the game.")
+		).toBeVisible();
+		await page.mouse.move(0, 0);
+		await expect(card).toHaveCount(0);
+		await reward.press("Enter");
+		await expect(card).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(card).toHaveCount(0);
 	});
 
 	test("Join connects to the best legend server, as Quick connect does", async ({

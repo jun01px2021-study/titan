@@ -26,6 +26,8 @@ pub struct LiveGoal {
     pub reward_top: Option<String>,
     /// The stages after the goal, while the week is in Overtime (#1970).
     pub overtime: Option<LiveOvertime>,
+    /// The signed-in player's own points this week; none without any (#1113).
+    pub your_points: Option<f64>,
     /// The top contributors' Steam pictures (https only), at most three.
     pub avatars: Vec<String>,
 }
@@ -148,6 +150,7 @@ pub(super) fn goal_of(goal: GoalWire, origin: &str) -> Option<LiveGoal> {
             .and_then(|item| reward_item_of(item, origin)),
         reward_top: filled(goal.reward_top),
         overtime,
+        your_points: None,
         avatars,
     })
 }

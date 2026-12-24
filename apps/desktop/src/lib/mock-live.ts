@@ -26,8 +26,15 @@ export const mockLiveEvents: LiveEvents = {
 		percent: 20.56,
 		progress: 20_561_862,
 		reward: "Legendary chest",
+		rewardItem: {
+			description: "Open this chest to obtain a random item from the game.",
+			image: null,
+			name: "Chest",
+			quality: "Legendary",
+		},
 		rewardTop:
 			"Places 1 to 100 get more when the week ends, up to 3 Legendary chests and 1,000 gems.",
+		yourPoints: 18_206,
 	},
 	legend: {
 		art: null,

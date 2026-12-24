@@ -441,8 +441,13 @@ function GoalCard({
 				<b className="text-foreground">{shown}%</b>
 			</p>
 			{goal.overtime ? <LiveOvertime overtime={goal.overtime} /> : null}
-			{reward && !goal.overtime ? (
-				<LiveReward className="mt-3" item={goal.rewardItem} name={reward} />
+			{reward ? (
+				<LiveReward
+					className="mt-3"
+					item={goal.rewardItem}
+					name={reward}
+					points={goal.yourPoints}
+				/>
 			) : null}
 			{goal.rewardTop ? (
 				<p className="mt-2 text-muted-foreground text-xs">

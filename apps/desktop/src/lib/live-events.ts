@@ -59,6 +59,8 @@ export interface LiveGoal {
 	rewardItem?: LiveRewardItem | null;
 	/** What the better places get on top when the week ends (#1406). */
 	rewardTop?: string | null;
+	/** The signed-in player's own points this week; null without any. */
+	yourPoints?: number | null;
 }
 
 /** The goal's reward item, as `live_events` reads it from the feed. */
