@@ -69,7 +69,8 @@ describe("site_api answers as a Response", () => {
 // it must say what the real files say.
 const MEMBER = /^\s*(\w+)\??:/gmu;
 const FEED_PROPS = /export function ActivityFeed\(\{([^}]*)\}/u;
-const PROP = /(\w+)(?:\s*=[^,]*)?,/gu;
+// `composer: Box = Composer` (a renamed prop) counts as `composer`.
+const PROP = /(\w+)(?::\s*\w+)?(?:\s*=[^,]*)?,/gu;
 const DECLARED_PROPS = /ActivityFeed: ComponentType<\{([^}]*)\}/u;
 const MARK_PROPS = /export function RoleMark\(\{([^}]*)\}/u;
 const DECLARED_MARK = /RoleMark: ComponentType<\{([^}]*)\}/u;

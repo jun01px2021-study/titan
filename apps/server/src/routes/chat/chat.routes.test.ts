@@ -328,15 +328,13 @@ describe("chat create paths", () => {
 		expect((await call("POST", `${yes}/approve`, { user: owner })).status).toBe(
 			403
 		);
-		expect((await call("POST", `${yes}/approve`, { user: mod })).status).toBe(
-			200
-		);
-		expect(
-			(await call("POST", `${no}/reject`, { body: {}, user: mod })).status
-		).toBe(400);
-		const reject = { body: { reason: "Not a clear picture" }, user: mod };
-		expect((await call("POST", `${no}/reject`, reject)).status).toBe(200);
-		const again = await call("POST", `${no}/reject`, reject);
+		const decide = (path: string, body?: unknown) =>
+			call("POST", path, { body, key: randomUUID(), user: mod });
+		expect((await decide(`${yes}/approve`)).status).toBe(200);
+		expect((await decide(`${no}/reject`, {})).status).toBe(400);
+		const reason = { reason: "Not a clear picture" };
+		expect((await decide(`${no}/reject`, reason)).status).toBe(200);
+		const again = await decide(`${no}/reject`, reason);
 		expect(again.status).toBe(409);
 		expect(await errorCode(again)).toBe("EMOTE_DECIDED");
 		expect(await list(owner)).toBe(0);

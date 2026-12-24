@@ -137,7 +137,7 @@ export const emoteRoutes = new Hono<AppEnv>()
 			tags,
 		}),
 		requireRole("mod"),
-		idempotent({ required: false }),
+		idempotent(),
 		validate("param", idParam),
 		async (c) => {
 			await approveEmote(staffActorOf(c), c.req.valid("param").id);
@@ -153,7 +153,7 @@ export const emoteRoutes = new Hono<AppEnv>()
 			tags,
 		}),
 		requireRole("mod"),
-		idempotent({ required: false }),
+		idempotent(),
 		validate("param", idParam),
 		validate("json", staffReasonSchema),
 		async (c) => {

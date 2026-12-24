@@ -83,6 +83,7 @@ declare module "@hype/site/components/social/feed" {
 
 	export const ActivityFeed: ComponentType<{
 		author?: string;
+		composer?: ComponentType;
 		initialFilter?: string;
 		initialScope?: string;
 		savedFilter?: FeedChoice;
