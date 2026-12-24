@@ -108,6 +108,8 @@ export interface PreviewItem {
 export type ShownItem = PreviewItem & { itemId: string | null };
 
 export interface Tf2PreviewItem {
+	/** The colour of its TF2 quality; the yellow of a Unique when left out. */
+	color?: string;
 	/** Backpack icon, as the catalog names it. */
 	icon: string;
 	/** The paint on it, as 0xRRGGBB, and the paint can's name. */
@@ -168,9 +170,10 @@ export function previewDescription(item: PreviewItem): string | null {
 	return own && said.includes(own) ? null : text;
 }
 
-/** Name colour: the quality colour, or TF2's Unique yellow for TF2 items. */
+/** Name colour: the quality colour; of a TF2 item TF2's own, its Unique
+ * yellow unless the place says another. */
 export const previewNameColor = (item: PreviewItem): string =>
-	item.tf2 ? TF2_UNIQUE : qualityColor(item.quality);
+	item.tf2 ? (item.tf2.color ?? TF2_UNIQUE) : qualityColor(item.quality);
 
 /**
  * The name as the card shows it: the quality in front, as TF2 writes

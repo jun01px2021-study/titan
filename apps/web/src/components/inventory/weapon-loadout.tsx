@@ -26,6 +26,7 @@ import { QueryError } from "@/components/site/query-state";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { ClassPicker } from "@/components/tf2/class-picker";
 import { kitEntry } from "@/components/tf2/gold-items";
+import { wornName } from "@/components/tf2/item-quality";
 import {
 	COSMETIC_SLOTS,
 	isWeaponSlot,
@@ -114,7 +115,9 @@ function handsOf(
 		return copy.name;
 	}
 	const picked = pick && catalog ? kitEntry(catalog, pick) : undefined;
-	return picked?.n ?? own?.name ?? "the stock weapon";
+	return pick && picked
+		? wornName(pick, picked.n)
+		: (own?.name ?? "the stock weapon");
 }
 
 /** When a pick is worn, in words. */

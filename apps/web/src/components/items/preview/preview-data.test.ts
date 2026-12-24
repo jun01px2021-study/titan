@@ -97,6 +97,9 @@ describe("title and name colour", () => {
 			tf2: { icon: "x", slot: "Primary" },
 		};
 		expect(previewNameColor(item)).toBe(TF2_UNIQUE);
+		expect(
+			previewNameColor({ ...item, tf2: { ...item.tf2, color: "#cf6a32" } })
+		).toBe("#cf6a32");
 		expect(previewTitle(item)).toBe("Rocket Launcher");
 		expect(previewKindLine(item)).toBe("Primary weapon");
 	});

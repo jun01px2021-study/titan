@@ -11,8 +11,6 @@ import type { ReactNode } from "react";
 import { PictureLabel } from "@/components/core/picture-label";
 
 import {
-	TF2_UNIQUE,
-	TF2_UNUSUAL,
 	Tf2EmptyTile,
 	Tf2ItemTile,
 	Tf2NameTile,
@@ -20,6 +18,7 @@ import {
 
 import { kitEntry } from "./gold-items";
 import { useItemLook } from "./item-look/use-item-look";
+import { wornName, wornTone } from "./item-quality";
 import { type Kit, type KitItem, type SlotId, slotKind } from "./loadout-kit";
 
 /** Two rows on a phone, one from there up, by how many slots there are. */
@@ -90,8 +89,9 @@ export function LoadoutSlots({
 	);
 }
 
-/** An item as its slot shows it: a skinned weapon by its skin, "Night Owl
- * Scattergun", with the skin's picture when there is one. */
+/** An item as its slot shows it: a skinned weapon by its skin and a picked
+ * quality in front, "Strange Night Owl Scattergun", with the skin's picture
+ * when there is one. */
 function useSlotItem(
 	catalog: ClassCatalog | null,
 	slot: SlotId,
@@ -109,9 +109,16 @@ function useSlotItem(
 	const skin = skins.find(({ id }) => id === pick.skin);
 	return {
 		icon: skin?.picture ?? item.i,
-		name: skin ? `${skin.name} ${item.n}` : item.n,
+		name: wornName(pick, item.n, skin?.name),
 	};
 }
+
+/** A picked quality's colour on the item's name, mixed with the page's text
+ * colour so it reads in every theme; the text colour itself without one. */
+const nameColor = (pick: KitItem | undefined) =>
+	pick?.quality && {
+		color: `color-mix(in oklab, ${wornTone(pick)} 60%, var(--foreground))`,
+	};
 
 function SlotButton({
 	catalog,
@@ -163,7 +170,10 @@ function SlotButton({
 					<span className="block truncate font-medium text-[11px] text-muted-foreground uppercase tracking-wide group-aria-pressed/slot:text-brand-text">
 						{name}
 					</span>
-					<span className="block truncate font-medium text-sm">
+					<span
+						className="block truncate font-medium text-sm"
+						style={standIn ? undefined : nameColor(pick)}
+					>
 						{standIn?.name ?? picked ?? "Your own"}
 					</span>
 					{standIn?.note}
@@ -192,7 +202,7 @@ function SlotTile({
 				paint={pick?.paint}
 				slot={slotName}
 				team={team}
-				tone={pick?.unusual === undefined ? TF2_UNIQUE : TF2_UNUSUAL}
+				tone={pick && wornTone(pick)}
 			/>
 		);
 	}

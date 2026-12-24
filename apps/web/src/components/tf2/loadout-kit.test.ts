@@ -4,6 +4,7 @@ import type { ClassCatalog } from "@hype/tf-stage";
 import {
 	crownedKit,
 	type Kit,
+	type KitItem,
 	kitPicks,
 	lookOf,
 	mercSpec,
@@ -259,12 +260,19 @@ describe("loadout kit", () => {
 		expect(withLook(item, {})).toEqual(bare);
 	});
 
-	test("a new hat keeps paint and effect; a new weapon starts plain", () => {
-		const hat = { defindex: 378, paint: 1, style: 1, unusual: 13 };
+	test("a new hat keeps paint, quality, effect; a new weapon is plain", () => {
+		const hat: KitItem = {
+			defindex: 378,
+			paint: 1,
+			quality: "strange",
+			style: 1,
+			unusual: 13,
+		};
 		expect(nextItem("cosmetic1", { defindex: 378 }, hat)).toBe(hat);
 		expect(nextItem("cosmetic1", { defindex: 999 }, hat)).toEqual({
 			defindex: 999,
 			paint: 1,
+			quality: "strange",
 			unusual: 13,
 		});
 		const gun = { defindex: 18, killstreak: 2, skin: 3, wear: 1 } as const;

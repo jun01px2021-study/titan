@@ -1,8 +1,9 @@
 "use client";
 
 // What the item in a slot can have, under the backpack of the TF2 builder and
-// of the loadout page (#1726): its skin, wear and effect, a weapon's gold,
-// lights and killstreak, its spells, its style and the paint of a cosmetic.
+// of the loadout page (#1726): its quality, its skin, wear and effect, a
+// weapon's gold, lights and killstreak, its spells, its style and the paint of
+// a cosmetic.
 
 import { goldWeapon } from "@hype/contracts/tf2-items/gold";
 import { onlyOnTitan } from "@hype/contracts/tf2-items/look";
@@ -31,6 +32,7 @@ import {
 	withLook,
 } from "./loadout-kit";
 import { PaintRow } from "./paint-row";
+import { QualityField } from "./quality-field";
 import { SpellFields } from "./spell-fields";
 
 /* Only a picked weapon has a killstreak. */
@@ -60,14 +62,22 @@ export function PickDetails({
 	slot: SlotId;
 	team: TeamId;
 }) {
-	// A watch comes one way only.
-	if (!pick || slot === "pda2") {
+	if (!pick) {
 		return null;
+	}
+	// Of a watch only the quality can be picked.
+	if (slot === "pda2") {
+		return <QualityField onChange={onChange} pick={pick} />;
 	}
 	const kind = slotKind(slot);
 	const entry = catalogItem(catalog, pick.defindex);
 	return (
 		<>
+			<QualityField
+				counts={isWeaponSlot(slot)}
+				onChange={onChange}
+				pick={pick}
+			/>
 			<ItemLookFields
 				anyEffect
 				item={{ defindex: pick.defindex, kind }}

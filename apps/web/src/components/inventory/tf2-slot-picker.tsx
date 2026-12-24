@@ -3,8 +3,8 @@
 // The picker of a TF2 slot on the loadout page (#1726): the backpack of the
 // TF2 builder with everything TF2 has, and for a weapon slot the weapons the
 // player kept in MvM. A pick is saved at once; the picker stays open for its
-// skin, effect, paint and the rest. A chunk of its own, loaded on the first
-// press of a slot; on a phone it is a drawer.
+// quality, skin, effect, paint and the rest. A chunk of its own, loaded on the
+// first press of a slot; on a phone it is a drawer.
 
 import type { WeaponClass, WeaponCopy } from "@hype/contracts/weapon-loadout";
 import type { ClassCatalog } from "@hype/tf-stage";
@@ -24,7 +24,6 @@ import {
 	TabsList,
 	TabsTrigger,
 } from "@hype/ui/components/tabs";
-import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
@@ -56,11 +55,13 @@ const KeptWeapons = dynamic(
 
 /** What an item of each kind can have, for the place its choices go. */
 const HINTS = {
-	cosmetic: "Pick a hat to set its Unusual effect, paint, style and spells.",
-	taunt: "Pick a taunt to set its Unusual effect.",
+	cosmetic:
+		"Pick a hat to set its quality, Unusual effect, paint, style and spells.",
+	taunt: "Pick a taunt to set its quality and Unusual effect.",
 	weapon:
-		"Pick a weapon to set its skin, killstreak, Australium, Festive and spells.",
+		"Pick a weapon to set its quality, skin, killstreak, Australium, Festive and spells.",
 } as const;
+const WATCH_HINT = "Pick a watch to set its quality.";
 
 interface PickerProps {
 	/** Null while the class's item list loads. */
@@ -161,7 +162,6 @@ function ItemList({
 	slot,
 }: PickerProps) {
 	const saved = kit[slot];
-	const split = slot !== "pda2";
 	return (
 		<div className="space-y-3">
 			{keptInUse ? (
@@ -184,12 +184,7 @@ function ItemList({
 					// A kept weapon goes first: nothing in this list is in use then.
 					const pick = isSample || keptInUse ? undefined : saved;
 					return (
-						<div
-							className={cn(
-								"grid gap-5",
-								split && "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
-							)}
-						>
+						<div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 							<Backpack
 								catalog={items}
 								// The search stays when a cosmetic moves to another slot.
@@ -206,7 +201,7 @@ function ItemList({
 								slot={slot}
 								team="red"
 							/>
-							{split && pick ? (
+							{pick ? (
 								<div className="min-w-0 space-y-5">
 									<PickDetails
 										catalog={items}
@@ -217,12 +212,11 @@ function ItemList({
 										team="red"
 									/>
 								</div>
-							) : null}
-							{split && !pick ? (
+							) : (
 								<p className="hidden self-center text-pretty text-center text-muted-foreground text-sm lg:block">
-									{HINTS[slotKind(slot)]}
+									{slot === "pda2" ? WATCH_HINT : HINTS[slotKind(slot)]}
 								</p>
-							) : null}
+							)}
 						</div>
 					);
 				}}

@@ -3,8 +3,9 @@
 // Items go by TF2 definition index, with paint (p, the can's RED colour),
 // style (s), skin (k), wear (w), unusual effect (u, TF2's id), killstreak
 // tier (t), sheen (h, TF2's id), killstreaker (e, TF2's id), Halloween spells
-// (x, one letter each), and a weapon's Australium (a1) and Festive (f1); the
-// team the merc is shown in rides along when it is BLU.
+// (x, one letter each), a weapon's Australium (a1) and Festive (f1), and a
+// picked quality (q, TF2's id); the team the merc is shown in rides along when
+// it is BLU.
 //
 //   /loadout/tf2?c=soldier&primary=18-k3-w2&cosmetic1=378-pb8383b-u13&team=blu
 
@@ -15,6 +16,7 @@ import {
 	spellProblem,
 } from "@hype/contracts/tf2-creations/spells";
 import { WEARS } from "@hype/contracts/tf2-items/skin";
+import { QUALITY_IDS } from "@hype/contracts/tf2-trading/item-spec";
 import {
 	isTeamId,
 	isTfClass,
@@ -24,6 +26,7 @@ import {
 	type UnusualEffectId,
 } from "@hype/tf-stage";
 
+import { qualityById } from "./item-quality";
 import {
 	COSMETIC_SLOTS,
 	crownedKit,
@@ -57,7 +60,7 @@ export const MAX_LOADOUT_NAME = 60;
 export const DEFAULT_CLASS: TfClass = "soldier";
 
 const PICK =
-	/^(\d{1,7})(?:-p([0-9a-f]{6}))?(?:-s(\d{1,2}))?(?:-k(\d{1,6}))?(?:-w(\d))?(?:-u([1-9]\d{0,4}))?(?:-t([1-3]))?(?:-h([1-7]))?(?:-e(\d{4}))?(?:-x([a-z]{1,3}))?(-a1)?(-f1)?$/;
+	/^(\d{1,7})(?:-p([0-9a-f]{6}))?(?:-s(\d{1,2}))?(?:-k(\d{1,6}))?(?:-w(\d))?(?:-u([1-9]\d{0,4}))?(?:-t([1-3]))?(?:-h([1-7]))?(?:-e(\d{4}))?(?:-x([a-z]{1,3}))?(-a1)?(-f1)?(?:-q(\d{1,2}))?$/;
 /** Every key a loadout writes; anything else in the address is not ours. */
 const KEYS = [
 	"c",
@@ -88,6 +91,7 @@ function writePick(pick: KitItem): string {
 		),
 		part("a", pick.australium ? 1 : undefined),
 		part("f", pick.festive ? 1 : undefined),
+		part("q", pick.quality && QUALITY_IDS[pick.quality]),
 	].join("");
 }
 
@@ -145,8 +149,10 @@ function readPick(
 		spells,
 		gold,
 		lights,
+		qualityId,
 	] = match;
 	const wear = WEARS.find((step) => String(step) === wearText);
+	const quality = qualityById(Number(qualityId));
 	return {
 		defindex: Number(defindex),
 		...(paint ? { paint: canColor(Number.parseInt(paint, 16)) } : {}),
@@ -158,6 +164,7 @@ function readPick(
 		...readSpells(cls, slot, spells),
 		...(gold && isWeaponSlot(slot) ? { australium: true } : {}),
 		...(lights && isWeaponSlot(slot) ? { festive: true } : {}),
+		...(quality ? { quality } : {}),
 	};
 }
 

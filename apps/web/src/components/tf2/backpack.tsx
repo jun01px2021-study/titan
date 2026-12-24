@@ -20,6 +20,7 @@ import {
 import { countLabel, formatNumber } from "@/lib/format";
 
 import { sameItem } from "./gold-items";
+import { wornName, wornTone } from "./item-quality";
 import {
 	isWeaponSlot,
 	type KitItem,
@@ -125,11 +126,14 @@ export function Backpack({
 				{list.items.map((item) => {
 					const { australium, defindex, entry } = item;
 					const isStock = defindex === stock && !australium;
-					const picked = pick !== undefined && sameItem(pick, item);
+					// The picked one stands there as it is worn: painted, and in its
+					// quality.
+					const worn = pick && sameItem(pick, item) ? pick : undefined;
+					const name = worn ? wornName(worn, entry.n) : entry.n;
 					return (
 						<button
-							aria-label={isStock ? `${entry.n} (stock)` : entry.n}
-							aria-pressed={picked}
+							aria-label={isStock ? `${name} (stock)` : name}
+							aria-pressed={worn !== undefined}
 							className={TILE}
 							key={itemKey(item)}
 							onClick={() => {
@@ -141,13 +145,14 @@ export function Backpack({
 							{entry.i ? (
 								<Tf2ItemTile
 									icon={entry.i}
-									name={entry.n}
-									paint={picked ? pick?.paint : undefined}
+									name={name}
+									paint={worn?.paint}
 									slot={slotName}
 									team={team}
+									tone={worn && wornTone(worn)}
 								/>
 							) : (
-								<Tf2NameTile name={entry.n} />
+								<Tf2NameTile name={name} />
 							)}
 						</button>
 					);

@@ -99,6 +99,7 @@ export function Tf2ItemTile({
 						itemId: null,
 						name,
 						tf2: {
+							color: tone === TF2_UNIQUE ? undefined : tone,
 							icon,
 							paint:
 								worn === undefined

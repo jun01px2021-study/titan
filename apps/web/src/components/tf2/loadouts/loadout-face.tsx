@@ -23,6 +23,7 @@ import {
 import { useLite } from "@/hooks/use-lite";
 import { classTitle } from "../classes";
 import { kitEntry } from "../gold-items";
+import { wornTone } from "../item-quality";
 import { BACKDROP } from "../merc-poster";
 import { useKitCatalog } from "../use-catalog";
 import { type LoadoutPayload, openHref, payloadMerc } from "./loadout-payload";
@@ -146,6 +147,7 @@ function LoadoutItems({
 								className={cn("p-0.5", tileClassName)}
 								icon={icon}
 								key={item.defindex}
+								tone={wornTone(item)}
 							/>
 						) : (
 							// Measured while the icons are read: a block per tile.

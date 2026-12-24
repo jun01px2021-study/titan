@@ -64,6 +64,24 @@ describe("loadout payload", () => {
 		);
 	});
 
+	test("keeps the quality of a weapon, a hat, a watch and a taunt", () => {
+		const kit: LoadoutLink["kit"] = {
+			cosmetic1: { defindex: 378, quality: "vintage", unusual: 13 },
+			pda2: { defindex: 30, quality: "genuine" },
+			secondary: { defindex: 24, quality: "strange" },
+			taunt: { defindex: 1118, quality: "collectors" },
+		};
+		const loadout: LoadoutLink = { ...SOLDIER, cls: "spy", kit };
+		const payload = loadoutPayload(loadout, NO_CATALOG);
+		expect(payload.items.map((item) => item.quality)).toEqual([
+			"strange",
+			"genuine",
+			"vintage",
+			"collectors",
+		]);
+		expect(payloadLoadout(payload, "Pan man")).toEqual(loadout);
+	});
+
 	test("comes back to the builder as the same loadout", () => {
 		const payload = loadoutPayload(SOLDIER, NO_CATALOG);
 		const back = payloadLoadout(payload, "Pan man");

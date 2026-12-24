@@ -19,6 +19,7 @@ import type {
 	TauntsFile,
 	Wear,
 } from "@hype/contracts/tf2-items/skin";
+import type { Quality } from "@hype/contracts/tf2-trading/item-spec";
 import {
 	type CatalogEntry,
 	type ClassCatalog,
@@ -92,11 +93,13 @@ export const SLOT_IDS: readonly SlotId[] = SLOTS.map((slot) => slot.id);
 
 /** A picked item: what the stage puts on, and the skin, wear, unusual effect
  * (TF2's id), killstreak (1 to 3), sheen, killstreaker (TF2's ids) and
- * Halloween spells it has. A weapon can be Festive too. */
+ * Halloween spells it has. A weapon can be Festive too. No `quality` is none
+ * picked: a Unique, or an Unusual with an effect (item-quality.ts). */
 export interface KitItem extends ItemPick {
 	festive?: boolean;
 	killstreak?: number;
 	killstreaker?: number;
+	quality?: Quality;
 	sheen?: number;
 	skin?: number;
 	spells?: SpellId[];
@@ -248,9 +251,9 @@ export function clash(a: CatalogEntry, b: CatalogEntry): boolean {
 	);
 }
 
-/** The item that takes a slot from `before`: a cosmetic keeps the paint and
- * effect of the one it replaces, and a weapon its look when it turns gold or
- * back. */
+/** The item that takes a slot from `before`: a cosmetic keeps the paint,
+ * quality and effect of the one it replaces, and a weapon its look when it
+ * turns gold or back. */
 export function nextItem(
 	slot: SlotId,
 	{ australium = false, defindex }: ItemPick,
@@ -268,6 +271,7 @@ export function nextItem(
 	return {
 		defindex,
 		...(before?.paint === undefined ? {} : { paint: before.paint }),
+		...(before?.quality === undefined ? {} : { quality: before.quality }),
 		...(before?.unusual === undefined ? {} : { unusual: before.unusual }),
 	};
 }
