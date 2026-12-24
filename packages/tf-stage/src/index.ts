@@ -114,7 +114,6 @@ export {
 } from "./maps";
 export { cloneSurface, halfLambert, tfSurface } from "./materials";
 export type { MercPose } from "./merc-build";
-export { type FilmOptions, filmMerc, type MercFilm } from "./merc-film";
 export type { MercFigure, MercRobot, MercSpec } from "./merc-spec";
 export {
 	createMercStage,
@@ -130,7 +129,13 @@ export {
 	type PlayPlace,
 	type PlayStage,
 } from "./play-stage";
-export { createPoseStage, type PoseStage, type PoseTake } from "./pose-stage";
+export {
+	createRobotKit,
+	type RobotKit,
+	type RobotMould,
+	type RobotSpec,
+	type StageRobot,
+} from "./robot-kit";
 export {
 	addMerc,
 	frontMarks,

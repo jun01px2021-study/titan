@@ -7,7 +7,7 @@ import {
 } from "@hype/contracts/farm-defence-game";
 import { DEFENCE, type DefenceTwist } from "@hype/contracts/farm-defence-rules";
 import { Button } from "@hype/ui/components/button";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useStoredValue } from "@/hooks/use-stored-value";
 import { formatNumber } from "@/lib/format";
@@ -22,10 +22,14 @@ import {
 	refusalText,
 	tallyRobots,
 } from "./defence-text";
+import { useDefence3d } from "./use-defence-3d";
+import { useDefenceMoments } from "./use-defence-moments";
 
 const TOOL_KEY = "titan-arcade:farm-defence:tool";
 /** How long "End run" waits for the second press. */
 const ASK_MS = 4000;
+/** How long the tiles stay lit after a tool is picked or used. */
+const LIT_MS = 4000;
 
 /** The crop picked last time, unless today does not sell it. */
 function useTool(twist: DefenceTwist) {
@@ -33,6 +37,19 @@ function useTool(twist: DefenceTwist) {
 	const tool: DefenceTool =
 		isTool(stored) && stored !== twist.ban ? stored : "squash";
 	return { pick: (next: DefenceTool) => setStored(next), tool };
+}
+
+/** The tiles light up while the player places or digs, not all the time. */
+function useLit() {
+	const [lit, setLit] = useState(false);
+	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+	const light = useCallback(() => {
+		clearTimeout(timer.current);
+		setLit(true);
+		timer.current = setTimeout(() => setLit(false), LIT_MS);
+	}, []);
+	useEffect(() => () => clearTimeout(timer.current), []);
+	return { light, lit };
 }
 
 /** Ends the run on the second press, so one slip costs no run. */
@@ -86,18 +103,31 @@ function WaveLine({ view }: { view: DefenceView }) {
 export function DefenceFight({
 	act,
 	onEnd,
+	pause,
 	view,
 }: {
 	/** Does a move, or says why it is not possible. */
 	act: (move: DefenceMove) => Refusal | null;
 	onEnd: () => void;
+	/** Holds the clock while the field loads. */
+	pause: (on: boolean) => void;
 	view: DefenceView;
 }) {
 	const { pick, tool } = useTool(view.twist);
 	const [note, setNote] = useState<string | null>(null);
+	const { light, lit } = useLit();
+	const field = useDefence3d(view);
+	const banner = useDefenceMoments(view);
 	const resting = view.phase === "break";
+	const loading = field.mode === "loading";
+
+	useEffect(() => {
+		pause(loading);
+		return () => pause(false);
+	}, [loading, pause]);
 
 	const onTile = (lane: number, tile: number) => {
+		light();
 		const refusal = act(
 			tool === "dig"
 				? { act: "dig", lane, tile }
@@ -107,6 +137,7 @@ export function DefenceFight({
 	};
 	const onPick = (next: DefenceTool) => {
 		setNote(null);
+		light();
 		pick(next);
 	};
 
@@ -132,10 +163,18 @@ export function DefenceFight({
 				</div>
 			</dl>
 			<WaveLine view={view} />
-			<DefenceField onTile={onTile} tool={tool} view={view} />
+			<DefenceField
+				banner={banner}
+				field={field}
+				lit={lit || view.crops.length === 0}
+				onTile={onTile}
+				tool={tool}
+				view={view}
+			/>
 			<DefenceBelt
 				note={note}
 				onPick={onPick}
+				pictures={field.pictures}
 				scrap={view.scrap}
 				tool={tool}
 				twist={view.twist}
@@ -143,7 +182,7 @@ export function DefenceFight({
 			<div className="fd-actions">
 				<Button
 					className="fd-button fd-button-main"
-					disabled={!resting || view.breakLeft === 0}
+					disabled={!resting || loading || view.breakLeft === 0}
 					onClick={() => act({ act: "ready" })}
 					size="lg"
 				>

@@ -23,6 +23,9 @@ import {
 import type { Refusal } from "./defence-text";
 import type { FinishedDefence } from "./use-defence-save";
 
+/** How long the field still shows once the barn is lost. */
+const OVER_MS = 2200;
+
 const finishedOf = ({ game, orders }: DefenceRun): FinishedDefence => ({
 	barn: game.barn,
 	body: { orders: [...orders], ticks: game.tick },
@@ -33,7 +36,7 @@ const finishedOf = ({ game, orders }: DefenceRun): FinishedDefence => ({
 /**
  * The fight in this browser: it plays the shared engine ten ticks a second and
  * notes every order with its tick, which is all the server is sent. The frames
- * stop while the tab is hidden, and the fight with them.
+ * stop while the tab is hidden, and the fight with them; `pause` holds it too.
  */
 export function useDefence({
 	onLeave,
@@ -45,6 +48,8 @@ export function useDefence({
 }) {
 	const run = useRef<DefenceRun | null>(null);
 	const calls = useRef({ onLeave, onOver });
+	const paused = useRef(false);
+	const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const [view, setView] = useState<DefenceView | null>(null);
 	const [playing, setPlaying] = useState(false);
 
@@ -52,15 +57,21 @@ export function useDefence({
 		calls.current = { onLeave, onOver };
 	}, [onLeave, onOver]);
 
-	const finish = useCallback(() => {
+	/** Hands in the run; the last picture of the field stays. */
+	const handIn = useCallback(() => {
 		const done = run.current;
 		run.current = null;
 		setPlaying(false);
-		setView(null);
 		if (done) {
 			calls.current.onOver(finishedOf(done));
 		}
 	}, []);
+
+	const finish = useCallback(() => {
+		clearTimeout(closing.current);
+		handIn();
+		setView(null);
+	}, [handIn]);
 
 	useEffect(() => {
 		if (!playing) {
@@ -73,21 +84,25 @@ export function useDefence({
 			if (!fight) {
 				return;
 			}
+			if (paused.current) {
+				last = now;
+			}
 			const { ticks, usedMs } = ticksDue(now - last);
 			if (ticks > 0) {
 				last += usedMs;
 				playTicks(fight, ticks);
+				setView(viewOf(fight));
 				if (fight.game.phase === "over") {
-					finish();
+					handIn();
+					closing.current = setTimeout(() => setView(null), OVER_MS);
 					return;
 				}
-				setView(viewOf(fight));
 			}
 			frame = requestAnimationFrame(draw);
 		};
 		frame = requestAnimationFrame(draw);
 		return () => cancelAnimationFrame(frame);
-	}, [finish, playing]);
+	}, [handIn, playing]);
 
 	/** A closed tab or another page in the middle of a run: the waves held so
 	 * far still count. */
@@ -103,6 +118,7 @@ export function useDefence({
 			window.removeEventListener("pagehide", leave);
 			leave();
 			run.current = null;
+			clearTimeout(closing.current);
 		};
 	}, []);
 
@@ -112,6 +128,7 @@ export function useDefence({
 			game: newDefence(seed, defenceTwist(day)),
 			orders: [],
 		};
+		clearTimeout(closing.current);
 		run.current = fight;
 		setView(viewOf(fight));
 		setPlaying(true);
@@ -136,5 +153,10 @@ export function useDefence({
 		return null;
 	}, []);
 
-	return { act, begin, end: finish, view };
+	/** Holds the clock (while the field loads), or lets it go on. */
+	const pause = useCallback((on: boolean) => {
+		paused.current = on;
+	}, []);
+
+	return { act, begin, end: finish, pause, view };
 }

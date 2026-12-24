@@ -3,6 +3,7 @@
 /**
  * What the player chooses from in a fight: the five crops with their price in
  * scrap, and the shovel to dig one up. Under it stands what the choice does.
+ * The pictures are taken of the 3D field's own models once it is up.
  */
 import {
 	DEFENCE_CROP_IDS,
@@ -13,6 +14,7 @@ import { type ReactNode, useId } from "react";
 
 import { formatNumber } from "@/lib/format";
 import { Tf2ItemArt } from "../farm-art-tf2";
+import type { CropPictures } from "./defence-3d-pictures";
 import { DefenceCropArt } from "./defence-art";
 import { cropFacts, type DefenceTool } from "./defence-text";
 
@@ -24,7 +26,7 @@ function Tool({
 	onPick,
 	picked,
 	price,
-	short = false,
+	short = 0,
 	value,
 }: {
 	children: ReactNode;
@@ -35,12 +37,12 @@ function Tool({
 	picked: boolean;
 	/** What stands under the name. */
 	price: string;
-	/** More than the player has. */
-	short?: boolean;
+	/** The scrap the player is short of it. */
+	short?: number;
 	value: DefenceTool;
 }) {
 	return (
-		<label className="fd-tool" data-short={short ? "" : undefined}>
+		<label className="fd-tool" data-short={short > 0 ? "" : undefined}>
 			<input
 				checked={picked}
 				className="sr-only"
@@ -50,7 +52,14 @@ function Tool({
 				type="radio"
 				value={value}
 			/>
-			{children}
+			<span className="fd-tool-picture">
+				{children}
+				{short > 0 ? (
+					<span className="fd-tool-short tabular-nums">
+						{formatNumber(short)} short
+					</span>
+				) : null}
+			</span>
 			<span className="fd-tool-name">{label}</span>
 			<span className="fd-tool-price tabular-nums">{price}</span>
 		</label>
@@ -60,6 +69,7 @@ function Tool({
 export function DefenceBelt({
 	note,
 	onPick,
+	pictures,
 	scrap,
 	tool,
 	twist,
@@ -67,6 +77,8 @@ export function DefenceBelt({
 	/** Why the last move was not possible, or null. */
 	note: string | null;
 	onPick: (tool: DefenceTool) => void;
+	/** The crops as they look in 3D; without one the flat art shows. */
+	pictures: CropPictures;
 	scrap: number;
 	tool: DefenceTool;
 	twist: DefenceTwist;
@@ -79,6 +91,7 @@ export function DefenceBelt({
 				{DEFENCE_CROP_IDS.map((id) => {
 					const { name, price } = DEFENCE_CROPS[id];
 					const banned = twist.ban === id;
+					const picture = pictures[id];
 					return (
 						<Tool
 							disabled={banned}
@@ -88,10 +101,21 @@ export function DefenceBelt({
 							onPick={onPick}
 							picked={tool === id}
 							price={banned ? "Sold out" : formatNumber(price)}
-							short={!banned && scrap < price}
+							short={banned ? 0 : Math.max(0, price - scrap)}
 							value={id}
 						>
-							<DefenceCropArt className="fd-tool-art" id={id} />
+							{picture ? (
+								// biome-ignore lint/performance/noImgElement: a picture made in this browser, with nothing for next/image to do.
+								<img
+									alt=""
+									className="fd-tool-art"
+									height={224}
+									src={picture}
+									width={224}
+								/>
+							) : (
+								<DefenceCropArt className="fd-tool-art" id={id} />
+							)}
 						</Tool>
 					);
 				})}

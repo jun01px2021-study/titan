@@ -45,6 +45,8 @@ const GATE = /\buse(?:Still3d|Lite)\(|\bisLite\(|\bprefersReducedMotion\(/;
 
 /** Files that draw 3D for the one file that decides whether it may start. */
 const DECIDED_IN: Record<string, string> = {
+	"apps/web/src/components/arcade/farm/defence/defence-3d-world.ts":
+		"apps/web/src/components/arcade/farm/defence/use-defence-3d.ts",
 	"apps/web/src/components/arcade/farm/farm-3d-world.ts":
 		"apps/web/src/components/arcade/farm/farm-3d.tsx",
 	"apps/web/src/components/casino/safe-3d/stage.ts":

@@ -19,6 +19,7 @@ import { coinflipSettles } from "./web-shots-coinflip.mjs";
 import { contractsEmpty } from "./web-shots-contracts.mjs";
 import { equip } from "./web-shots-equip.mjs";
 import { eventHost } from "./web-shots-event-host.mjs";
+import { farmDefence } from "./web-shots-farm-defence.mjs";
 import { gameSettings } from "./web-shots-game-settings.mjs";
 import { unusualGravestone } from "./web-shots-gravestone.mjs";
 import { CARD_ITEM, contractItem } from "./web-shots-item-card.mjs";
@@ -412,6 +413,7 @@ export const FIXTURES = {
 	"contracts-empty": contractsEmpty(TEST_VIEWER),
 	equip: equip(TEST_VIEWER),
 	"event-host": eventHost,
+	"farm-defence": farmDefence(TEST_VIEWER),
 	"game-settings": gameSettings(TEST_VIEWER),
 	inventory: () => inventory(),
 	"items-found": foundSteps(TEST_VIEWER),

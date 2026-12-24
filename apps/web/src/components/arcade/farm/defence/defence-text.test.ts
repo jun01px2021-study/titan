@@ -11,6 +11,7 @@ import {
 	tallyRobots,
 	tileByKey,
 	tileText,
+	toolFits,
 } from "./defence-text";
 
 describe("the clock of a fight", () => {
@@ -47,6 +48,16 @@ describe("places on the field", () => {
 });
 
 describe("what the page says", () => {
+	test("only the tiles a tool works on light up", () => {
+		const squash = { kind: "squash", level: 1 } as const;
+		expect(toolFits("vine", undefined)).toBe("plant");
+		expect(toolFits("vine", squash)).toBeNull();
+		expect(toolFits("squash", squash)).toBe("plant");
+		expect(toolFits("squash", { ...squash, level: 3 })).toBeNull();
+		expect(toolFits("dig", squash)).toBe("dig");
+		expect(toolFits("dig", undefined)).toBeNull();
+	});
+
 	test("a tile names its crop and what a click does", () => {
 		const squash = { hp: 75, kind: "squash", level: 1, maxHp: 150 } as const;
 		expect(tileText(0, 1, undefined, "vine")).toBe(

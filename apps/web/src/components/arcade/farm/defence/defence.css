@@ -182,7 +182,7 @@
 	gap: 0.35rem;
 	min-inline-size: 0;
 	width: 100%;
-	max-width: 40rem;
+	max-width: 46rem;
 	padding: 0;
 	margin: 0 auto;
 	border: 0;
@@ -214,12 +214,38 @@
 	cursor: not-allowed;
 	opacity: 0.5;
 }
-.fd-tool-art {
-	width: 2.4rem;
-	height: 2.4rem;
+.fd-tool-picture {
+	position: relative;
+	display: grid;
+	justify-items: center;
+	width: 100%;
 }
+.fd-tool-art {
+	width: 100%;
+	max-width: 3.2rem;
+	height: auto;
+	aspect-ratio: 1;
+}
+/* Too dear for now: grey, with the scrap that is missing. */
 .fd-tool[data-short] .fd-tool-art {
 	opacity: 0.45;
+	filter: grayscale(1);
+}
+.fd-tool[data-short] .fd-tool-name,
+.fd-tool[data-short] .fd-tool-price {
+	opacity: 0.65;
+}
+.fd-tool-short {
+	position: absolute;
+	bottom: 0;
+	padding: 0.1rem 0.3rem;
+	font-size: 0.7rem;
+	font-weight: 800;
+	line-height: 1.15;
+	color: #ffd9d0;
+	white-space: nowrap;
+	background: rgb(94 22 20 / 0.94);
+	border-radius: 0.25rem;
 }
 .fd-tool-name {
 	align-self: center;
@@ -249,7 +275,13 @@
 	.fd {
 		padding: 1rem;
 	}
+	.fd-tool-art {
+		max-width: 4.5rem;
+	}
 	.fd-tool-name {
+		font-size: 0.8rem;
+	}
+	.fd-tool-short {
 		font-size: 0.8rem;
 	}
 	.fd-note {

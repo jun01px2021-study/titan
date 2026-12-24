@@ -118,6 +118,27 @@ list is `farmModels()` in `farm-3d-spec.ts`.
 | --- | --- | --- |
 | `soil.webp` | The soil in the 3D bed's tray | `materials/nature/dirtground004.vtf`, graded and saved as WebP |
 
+### Farm defence in 3D (`/arcade/farm/defence`)
+
+The fight is drawn with TF2's own models on the ground of Harvest, the same map
+files as the farm. Nothing of it is in this repo: the models are served from
+the TF2 asset host as `/assets/tf/models/<path>.glb` and `/assets/tf/robots/`,
+converted as the farm's are, and the list is `defenceModels()` in
+`src/components/arcade/farm/defence/defence-3d-spec.ts`. The pictures in the
+crop bar are taken of the same models in the player's browser.
+
+| What | Source in the TF2 game files |
+| --- | --- |
+| Robots | `models/bots/<class>/bot_<class>.mdl`, the giants' `models/bots/<class>_boss/`, their weapons from `models/weapons/c_models/`, and the pieces they break into from `models/bots/gibs/` |
+| Sentry Squash | `models/buildables/sentry1.mdl`, `sentry2.mdl` and `sentry3.mdl`, with `models/props_foliage/island_plant_detailmodel04.mdl` and `models/harvest/pumpkin/pumpkin_small.mdl` |
+| Jarate Cabbage | `models/weapons/c_models/urinejar.mdl`, `models/props_island/island_plant01_large.mdl` |
+| Rocket Peppers | `models/weapons/w_models/w_rocket.mdl`, `models/buildables/sentry3_rockets.mdl`, `models/props_foliage/spikeplant01.mdl` |
+| Payload Pumpkin | `models/props_halloween/pumpkin_explode.mdl` and its pieces, `models/props_trainyard/cart_bomb_separate.mdl` |
+| Sapper Vine | `models/buildables/sapper_placed.mdl`, the vines above |
+| Barn, gate and yard | `models/props_skybox/farm_barn.mdl`, `models/props_farm/gate_sign001.mdl`, `haypile001.mdl`, `wood_pile.mdl`, `wooden_barrel.mdl` |
+| Scrap and grenades | `models/items/currencypack_medium.mdl`, `models/weapons/w_models/w_grenade_grenadelauncher.mdl` |
+| Sounds | Named one by one in `src/lib/tf2-sounds.ts` |
+
 ## Festive lights (the Christmas trims, the season garland, the Fairy Lights frame)
 
 Every string of festive lights on the site follows the lights the Festivizer

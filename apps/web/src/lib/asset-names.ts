@@ -1,6 +1,6 @@
 // Every asset file the web app names in its own code (not through an index):
 // the stage's class files and indexes under /assets/tf, the Climb's props and
-// maps, Titan Farm's models, the lobby's stock class models, the test
+// maps, Titan Farm's and Farm defence's models, the lobby's stock class models, the test
 // conversion's looks, and the Titan+ skin models, the robot heads, and the lost
 // trail and respawn effects under /assets/tf2. asset-names.test.ts holds them
 // against the asset tool's served manifest
@@ -18,6 +18,7 @@ import {
 } from "@hype/tf-stage";
 
 import { CLIMB_MODELS } from "@/components/arcade/climb/models";
+import { defenceModels } from "@/components/arcade/farm/defence/defence-3d-spec";
 import { farmModels } from "@/components/arcade/farm/farm-3d-spec";
 import { LOST_FX_BASE } from "@/components/commerce/plus-lost";
 import { LOST_EFFECTS } from "@/components/commerce/plus-lost-effects";
@@ -36,7 +37,7 @@ const TEAMS = ["red", "blu"] as const;
 /** Titan Farm's models in the folders the served manifest lists; the weapon
  * models (the rocket, the Sandvich, the cornbread) sit in models/weapons/,
  * which only the item index names. */
-const FARM_MANIFEST_MODELS = farmModels().filter(
+const FARM_MANIFEST_MODELS = [...farmModels(), ...defenceModels()].filter(
 	(model) => !model.startsWith("weapons/")
 );
 

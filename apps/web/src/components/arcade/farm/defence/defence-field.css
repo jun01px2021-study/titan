@@ -1,12 +1,18 @@
 /*
- * Farm defence: the field and what happens on it. It keeps its shape (0.6 tile
- * of barn and 8 tiles, 5 lanes) and what stands on it is placed in percent of
- * it, so it fits every screen. The colours are in defence.css.
+ * Farm defence: the field and what happens on it. It keeps its shape, so it
+ * fits every screen. In 3D the canvas fills it and the tiles are laid on the
+ * ground (defence-3d-view.ts). Flat, it is 0.6 tile of barn and 8 tiles by 5
+ * lanes, with what stands on it placed in percent. The colours are in
+ * defence.css.
  */
 .fd-field {
+	--fd-shape: 1.72;
 	position: relative;
-	width: max(min(100%, 20rem), min(100%, calc((100svh - 22rem) * 1.72)));
-	aspect-ratio: 8.6 / 5;
+	width: max(
+		min(100%, 20rem),
+		min(100%, calc((100svh - 23rem) * var(--fd-shape)))
+	);
+	aspect-ratio: var(--fd-shape);
 	margin-inline: auto;
 	overflow: hidden;
 	touch-action: manipulation;
@@ -14,6 +20,31 @@
 	background: #6b4a2f url("/arcade/farm/tf2/soil.webp") center / 25% auto;
 	border-radius: 0.55rem;
 }
+.fd-field:not([data-field="flat"]) {
+	--fd-shape: 1.9;
+}
+.fd-canvas {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+}
+.fd-field[data-field="up"] > .fd-canvas {
+	opacity: 1;
+	transition: opacity 0.4s ease-out;
+}
+@media (max-width: 639px) {
+	/* The robots need every pixel of a phone: from edge to edge. */
+	.fd-field:not([data-field="flat"]) {
+		--fd-shape: 1.3;
+		width: calc(100% + 1.5rem);
+		margin-inline: -0.75rem;
+		border-radius: 0;
+	}
+}
+
 /* The barn: red planks along the left side, 0.6 of a tile wide. */
 .fd-barn {
 	position: absolute;
@@ -38,19 +69,43 @@
 	margin: 0;
 	border: 0;
 }
+.fd-field[data-field="up"] > .fd-tiles {
+	inset: 0 auto auto 0;
+	transform-origin: 0 0;
+}
+.fd-field[data-field="loading"] > .fd-tiles {
+	visibility: hidden;
+}
 .fd-tile {
 	position: relative;
 	min-width: 0;
 	min-height: 0;
 	cursor: pointer;
-	background: rgb(255 226 170 / 0.1);
+	border-radius: 0.3rem;
+	transition:
+		background-color 0.2s,
+		box-shadow 0.2s;
 }
-.fd-tile[data-odd] {
-	background: rgb(20 10 4 / 0.16);
+/* A crop stands up from its tile: a press on it is a press on the tile. */
+.fd-field[data-field="up"] .fd-tile[data-crop]::before {
+	position: absolute;
+	inset: -36% 14% 0;
+	content: "";
+}
+.fd-field[data-field="flat"] .fd-tile {
+	box-shadow: inset 0 0 0 1px rgb(20 10 4 / 0.2);
+}
+.fd-field .fd-tiles[data-lit] > .fd-tile[data-fits="plant"] {
+	background: rgb(255 240 190 / 0.16);
+	box-shadow: inset 0 0 0 2px rgb(255 240 190 / 0.5);
+}
+.fd-field .fd-tiles[data-lit] > .fd-tile[data-fits="dig"] {
+	background: rgb(255 90 70 / 0.24);
+	box-shadow: inset 0 0 0 3px rgb(255 120 100 / 0.85);
 }
 @media (hover: hover) {
-	.fd-tile:hover {
-		background: rgb(255 236 200 / 0.32);
+	.fd-field .fd-tiles > .fd-tile:hover {
+		background: rgb(255 240 200 / 0.34);
 	}
 }
 .fd-tile:focus-visible {
@@ -107,6 +162,56 @@
 	width: calc(var(--left) * 100%);
 	content: "";
 	background: var(--fd-green);
+}
+
+.fd-loading {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	gap: 0.5rem;
+	align-items: center;
+	justify-content: center;
+	font-size: 0.875rem;
+	font-weight: 700;
+	background: rgb(42 26 18 / 0.45);
+}
+.fd-loading > svg {
+	width: 1.1rem;
+	height: 1.1rem;
+}
+/* The start and the end of a wave, over the field. */
+.fd-banner {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	height: fit-content;
+	padding: 0.35rem 1rem 0.45rem;
+	margin-block: auto;
+	font-family: var(--font-display);
+	font-size: clamp(1.4rem, 5vw, 2.4rem);
+	font-weight: 800;
+	line-height: 1.15;
+	text-align: center;
+	pointer-events: none;
+	background: linear-gradient(
+		90deg,
+		transparent,
+		rgb(42 26 18 / 0.86) 22% 78%,
+		transparent
+	);
+	animation: fd-banner 0.3s ease-out;
+}
+.fd-banner[data-tone="held"] {
+	color: #c9efad;
+}
+.fd-banner[data-tone="lost"] {
+	color: #ffb4a6;
+}
+@keyframes fd-banner {
+	from {
+		opacity: 0;
+		transform: scale(1.12);
+	}
 }
 
 /* Robots, shots and blasts: 1cqw and 1cqh are a percent of the field. */
@@ -253,8 +358,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.fd-robot {
+	.fd-canvas,
+	.fd-robot,
+	.fd-tile {
 		transition: none;
+	}
+	.fd-banner {
+		animation: none;
 	}
 	.fd-shot {
 		display: none;

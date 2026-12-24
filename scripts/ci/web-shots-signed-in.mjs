@@ -11,7 +11,7 @@ const CARD = /I\[\d+,(\[[^\]]*\]),\\"SignInRequired\\"\]/;
 const MODULE = /(\d+),\(?\w+(?:,\w+)*\)?=>\{/g;
 
 /** The number of the module that exports this component; new in each build. */
-async function moduleOf(html, component) {
+export async function moduleOf(html, component) {
 	const scripts = await Promise.all(
 		[...new Set(html.match(SCRIPT))].map(async (path) => {
 			const answer = await fetch(`${SITE}${path}`);

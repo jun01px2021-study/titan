@@ -36,7 +36,10 @@ export function DefenceGame({ today }: { today: number }) {
 		},
 		[close]
 	);
-	const { act, begin, end, view } = useDefence({ onLeave: leave, onOver });
+	const { act, begin, end, pause, view } = useDefence({
+		onLeave: leave,
+		onOver,
+	});
 
 	const day = board.data?.day ?? today;
 	const start = async (mode: DefenceMode) => {
@@ -55,7 +58,7 @@ export function DefenceGame({ today }: { today: number }) {
 	return (
 		<section aria-label="Farm defence" className="fd max-sm:-mx-4">
 			{view ? (
-				<DefenceFight act={act} onEnd={end} view={view} />
+				<DefenceFight act={act} onEnd={end} pause={pause} view={view} />
 			) : (
 				<>
 					{last ? <DefenceResult finished={last} status={save.status} /> : null}

@@ -44,6 +44,8 @@ export interface DefenceRun {
 export interface DefenceView {
 	barn: number;
 	breakLeft: number;
+	/** Robots of this wave that are not on the field yet. */
+	coming: number;
 	crops: FieldCrop[];
 	destroyed: number;
 	effects: FieldEffect[];
@@ -52,6 +54,7 @@ export interface DefenceView {
 	robots: FieldRobot[];
 	scrap: number;
 	seed: number;
+	tick: number;
 	twist: DefenceTwist;
 	wave: number;
 }
@@ -73,6 +76,7 @@ export function playTicks(run: DefenceRun, ticks: number) {
 export const viewOf = ({ effects, game }: DefenceRun): DefenceView => ({
 	barn: game.barn,
 	breakLeft: game.breakLeft,
+	coming: game.coming.length,
 	crops: game.crops.map((crop) => ({ ...crop })),
 	destroyed: game.destroyed,
 	effects: effects.map(({ effect }) => effect),
@@ -81,6 +85,7 @@ export const viewOf = ({ effects, game }: DefenceRun): DefenceView => ({
 	robots: game.robots.map((robot) => ({ ...robot })),
 	scrap: game.scrap,
 	seed: game.seed,
+	tick: game.tick,
 	twist: game.twist,
 	wave: game.wave,
 });

@@ -41,6 +41,19 @@ const REFUSALS: Readonly<Record<Refusal, string>> = {
 
 export const refusalText = (refusal: Refusal): string => REFUSALS[refusal];
 
+/** What the tool can do on a tile: plant (or raise) there, dig there, or
+ * nothing. The scrap for it is not looked at. */
+export function toolFits(
+	tool: DefenceTool,
+	crop: Pick<FieldCrop, "kind" | "level"> | undefined
+): "dig" | "plant" | null {
+	if (tool === "dig") {
+		return crop ? "dig" : null;
+	}
+	const fits = !crop || (crop.kind === tool && crop.level < DEFENCE.maxLevel);
+	return fits ? "plant" : null;
+}
+
 /** A tile and what a click on it does, for a screen reader. */
 export function tileText(
 	lane: number,
