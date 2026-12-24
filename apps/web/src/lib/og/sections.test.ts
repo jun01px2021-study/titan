@@ -35,6 +35,8 @@ describe("section share cards", () => {
 		expect(sectionOf("/arcade/jackpot")).toBe("arcade");
 		expect(sectionOf("/leaderboards?region=eu")).toBe("leaderboards");
 		expect(sectionOf("/market/posts?page=2")).toBe("market/posts");
+		expect(sectionOf("/workshop/balance")).toBe("workshop/balance");
+		expect(sectionOf("/loadout/tf2")).toBe("loadout");
 		expect(sectionOf("/studio/hud")).toBe("studio/hud");
 		expect(sectionOf("/studio/missions?m=abc")).toBe("studio/missions");
 	});
@@ -48,10 +50,10 @@ describe("section share cards", () => {
 	});
 
 	test("the image points at the card route at 1200x630", () => {
-		expect(sectionImage("arcade/giveaways")).toEqual({
-			alt: SECTION_CARDS["arcade/giveaways"].alt,
+		expect(sectionImage("secret-santa")).toEqual({
+			alt: SECTION_CARDS["secret-santa"].alt,
 			height: 630,
-			url: "/section-card/arcade/giveaways",
+			url: "/section-card/secret-santa",
 			width: 1200,
 		});
 	});
