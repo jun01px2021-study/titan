@@ -1,4 +1,4 @@
-// The `drag:` and `picture:` steps of web-shots.mjs: what a hand does with
+// The `double:`, `drag:` and `picture:` steps of web-shots.mjs: what a hand does with
 // the pictures of a post. Same moves as apps/web/e2e/flows/edit-post.spec.ts.
 import { ADDED } from "./web-shots-post-edit.mjs";
 
@@ -13,6 +13,10 @@ async function middle(node) {
 	}
 	return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
+
+/** A double click in the middle of it. */
+export const double = (page, _name, target) =>
+	page.locator(target).first().dblclick({ timeout: 10_000 });
 
 /** `<selector> -> <selector>`: drags one past the other, by mouse or, on a phone, by finger after a hold. */
 export async function drag(page, name, target) {
