@@ -53,7 +53,7 @@ MRESReturn Transmit_Post(DHookParam params)
 			g_bLast = g_bWas[who];
 			g_iSwitch = GetGameTickCount();
 		}
-		g_bEdge[who] = GetGameTickCount() - g_iSwitch <= EDGE;
+		g_iSince[who] = GetGameTickCount() - g_iSwitch;
 		break;
 	}
 	return MRES_Ignored;
@@ -166,14 +166,14 @@ void Read(int who)
 		}
 		else if (part.kind == Kind_Own)
 		{
-			if (g_bWas[who] && !Edge(who))
+			if (g_bWas[who] && !Edge(who, name))
 			{
 				Bad("the Spy's own %s is sent to %s in the disguise", name, g_sWho[who]);
 			}
 		}
 		else if (!g_bWas[who])
 		{
-			if (!Edge(who))
+			if (!Edge(who, name))
 			{
 				Bad("the copied %s is sent to %s without a disguise", name, g_sWho[who]);
 			}
@@ -196,13 +196,20 @@ void Read(int who)
  * The game changes the condition and tells the plugins a moment later, so the snapshot in between still has the look
  * from before. Those are counted, not wrong; a look that stays for more than EDGE ticks is.
  */
-bool Edge(int who)
+bool Edge(int who, const char[] name)
 {
-	if (g_bEdge[who])
+	if (g_iSince[who] > EDGE)
 	{
-		g_iEdges++;
+		return false;
 	}
-	return g_bEdge[who];
+	g_iEdges++;
+	char text[96];
+	FormatEx(text, sizeof(text), "edge %s %s", name, g_sWho[who]);
+	if (g_hTold.SetValue(text, 1, false))
+	{
+		LogMessage("DSG info %s still sent to %s, %d ticks after the switch %s a disguise", name, g_sWho[who], g_iSince[who], g_bWas[who] ? "to" : "from");
+	}
+	return true;
 }
 
 /** A light that is off, or an entity that no client draws. */

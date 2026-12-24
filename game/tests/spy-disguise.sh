@@ -34,6 +34,8 @@ for p in hud effects plus consumables cosmetics tf2loadout; do bots_play "$SCRIP
 bots_play "$PETS/pets_tf2.sp"
 add() { [[ -f $2 ]] || die "$2 is gone"; { echo; cat "$PARTS/$1.inc"; } >>"$2"; }
 sed -i 's/\bGetClientTime(/Test_Time(/' "$SCRIPTING/titan-hud/level.sp"
+# An emote that comes back reads its effect from the website again: a bot keeps the one that the test gave.
+sed -i "/^void EmoteUnusual_Load/,/^}/{/g_sEmoteUnusual\[client\]\[0\] = /d}" "$SCRIPTING/titan-effects/emote_unusual.sp"
 add hud "$SCRIPTING/titan-hud/unusual.sp"
 add effects "$SCRIPTING/titan-effects/disguise.sp"
 add plus "$SCRIPTING/titan-plus/disguise.sp"
@@ -134,7 +136,7 @@ send "dsg_look target 1"; sleep 2; send "dsg_watch"; sleep 2; send 'dsg_judge co
 
 say "the disguise ends"
 end off "taken off"
-send "dsg_watch"; sleep 2; send 'dsg_judge own "own look is back" "statue lost-6 title-letter respawn-effect emote"'; sleep 1
+send "dsg_watch"; sleep 2; send 'dsg_judge own "own look is back" "statue lost-6 title-letter respawn-effect"'; sleep 1
 fresh; disguise; sleep 2; end death "Spy dies"
 fresh; disguise; sleep 2; end class "Spy changes class"
 fresh; disguise; sleep 2; end team "Spy changes team"

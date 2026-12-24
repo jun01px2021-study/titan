@@ -56,8 +56,9 @@ bool g_bSnap[Who_Count], g_bWas[Who_Count];   // a snapshot since the last frame
 int g_iSnaps[Who_Count];
 int g_iSent[Who_Count][3][PLUGINS][7];        // snapshots with this part, since dsg_watch
 int g_iBad;
-bool g_bLast, g_bEdge[Who_Count];             // disguised in the newest snapshot; the snapshot was right after a switch
-int g_iSwitch, g_iEdges;                      // the tick of that switch; parts that were let through for it
+bool g_bLast;                                 // disguised in the newest snapshot
+int g_iSwitch, g_iSince[Who_Count];           // the tick of the last switch, and how long before each snapshot that was
+int g_iEdges;                                 // parts that were let through for it
 bool g_bNothing;                              // no part may be sent at all (cloaked)
 int g_iChanged;                               // the tick the disguise came on or went off
 DynamicHook g_hTransmit;
