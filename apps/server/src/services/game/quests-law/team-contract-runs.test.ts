@@ -297,7 +297,8 @@ describe("team contracts, one system (#1251)", () => {
 			});
 			expect(res?.status === "applied" ? "applied" : res?.code).toBe(code);
 		}
-		expect(await ContractRunModel.countDocuments({})).toBe(1);
+		// Only the last one counts: a row for each of its two contributors.
+		expect(await ContractRunModel.countDocuments({})).toBe(2);
 	});
 
 	test("a contract ends once; a failed one pays and records nothing", async () => {
