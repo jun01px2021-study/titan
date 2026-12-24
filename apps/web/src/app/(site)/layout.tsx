@@ -27,7 +27,7 @@ import { SkipLink } from "@/components/site/skip-link";
 import { SkulletShell } from "@/components/site/skullet-shell";
 import { SiteThemeTry } from "@/components/site-themes/site-theme-try";
 import { NewPostButton } from "@/components/social/new-post-button";
-import { PageBackgroundLayer } from "@/components/tf2/backdrop/page-background";
+import { PageBackgroundLayer } from "@/components/tf2/backdrop/page-background-lazy";
 import { apiGetPublicOrNull } from "@/lib/api";
 import { inLauncher } from "@/lib/launcher-shell";
 import { NAV_COOKIE, parseNav, RAIL_OPEN_COOKIE } from "@/lib/nav-layout";

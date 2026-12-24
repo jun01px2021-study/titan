@@ -3,6 +3,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronRightIcon } from "lucide-react";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import {
 	type FocusEvent,
@@ -17,10 +18,19 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { preloadChunk } from "@/components/core/lazy-dialog";
 import { FOCUS } from "@/components/site/nav-row";
 import type { NavChild } from "@/config/nav";
 import { FLYOUT_CLOSE_MS, FLYOUT_OPEN_MS, rowStep } from "./nav-flyout-model";
-import { FlyoutPanel, type FlyoutRoot } from "./nav-flyout-panel";
+import type { FlyoutRoot } from "./nav-flyout-panel";
+
+/* The flyout loads when the pointer or the focus first reaches a row, not
+   with every page (scripts/webperf/bundle-budget.ts). */
+const loadPanel = () => import("./nav-flyout-panel");
+const FlyoutPanel = dynamic(() => loadPanel().then((m) => m.FlyoutPanel), {
+	ssr: false,
+});
+const preloadPanel = preloadChunk(loadPanel);
 
 /** How the flyout was opened: a resting pointer, the keyboard, or a tap on
  *  the chevron of the closed rail (which keeps it open until a tap outside). */
@@ -188,6 +198,7 @@ export function NavFlyout({
 	};
 
 	const onPointerEnter = (event: PointerEvent) => {
+		preloadPanel();
 		if (event.pointerType !== "mouse") {
 			return;
 		}
@@ -267,6 +278,7 @@ export function NavFlyout({
 			className="relative w-fit max-w-full"
 			data-popup-open={open || undefined}
 			onBlur={onBlur}
+			onFocus={preloadPanel}
 			onKeyDown={onKeyDown}
 			onPointerEnter={onPointerEnter}
 			onPointerLeave={onPointerLeave}
