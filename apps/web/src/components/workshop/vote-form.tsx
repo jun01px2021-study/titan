@@ -13,7 +13,7 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { Switch } from "@hype/ui/components/switch";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TicketIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -213,6 +213,7 @@ export function VoteForm({
 		title: title.trim(),
 	});
 
+	const queryClient = useQueryClient();
 	const save = useMutation({
 		mutationFn: () =>
 			editing && v
@@ -226,6 +227,8 @@ export function VoteForm({
 				editing ? "Vote updated." : "Vote was successfully created."
 			);
 			invalidateMe();
+			// The page would show the copy it kept from before the edit.
+			queryClient.removeQueries({ queryKey: ["workshop", "vote", data.id] });
 			router.push(`/votes/${data.id}`);
 			router.refresh();
 		},

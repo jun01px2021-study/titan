@@ -10,7 +10,7 @@ import {
 import { Label } from "@hype/ui/components/label";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { Switch } from "@hype/ui/components/switch";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GemIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -319,6 +319,7 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 	const elsewhere = placed && isMadeInDesigner(form.itemType);
 
 	const errors = useFormErrors();
+	const queryClient = useQueryClient();
 	const save = useMutation({
 		mutationFn: () =>
 			editId
@@ -336,6 +337,10 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: (data) => {
 			toast.success(editId ? "Submission updated." : "Submission created.");
+			// The page would show the copy it kept from before the edit.
+			queryClient.removeQueries({
+				queryKey: ["workshop", "submission", data.id],
+			});
 			router.push(`/workshop/${data.id}`);
 			router.refresh();
 		},
