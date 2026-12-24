@@ -159,6 +159,19 @@ export function WardrobeChoices({
 	} else if (catalog.isError) {
 		status = `TF2's own ${many} did not load.`;
 	}
+	const emptySlot = (
+		<ChoiceTile
+			disabled={pending}
+			name="Empty slot"
+			onClick={() => onPick(null)}
+			selected={worn === undefined}
+		>
+			<CircleSlashIcon className="size-6 text-muted-foreground" />
+		</ChoiceTile>
+	);
+	// Beside the owned ones it takes no row of its own: on a phone the drawer
+	// is half the screen, and the poses are what it is opened for.
+	const alone = sections[0]?.id !== "yours";
 	return (
 		<div className="flex min-w-0 flex-col gap-2" {...memory.pending}>
 			<ListBar
@@ -226,14 +239,7 @@ export function WardrobeChoices({
 			/>
 			{/* On a phone the drawer scrolls, not a box inside it. */}
 			<div className="flex flex-wrap gap-2 pt-1 md:max-h-[46vh] md:overflow-y-auto">
-				<ChoiceTile
-					disabled={pending}
-					name="Empty slot"
-					onClick={() => onPick(null)}
-					selected={worn === undefined}
-				>
-					<CircleSlashIcon className="size-6 text-muted-foreground" />
-				</ChoiceTile>
+				{alone ? emptySlot : null}
 				{sections.map((section) => (
 					<Fragment key={section.id ?? "all"}>
 						{section.id ? (
@@ -241,6 +247,7 @@ export function WardrobeChoices({
 								<CurrencyText>{SECTION_TITLES[section.id]}</CurrencyText>
 							</h3>
 						) : null}
+						{section.id === "yours" ? emptySlot : null}
 						{section.items.map((item) => {
 							const mine = owned.has(item.id);
 							const note = tileNote(mine, item);
