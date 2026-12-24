@@ -427,7 +427,7 @@ Action AutoUpgrade_Tick(Handle timer)
 			s_iAutoCash[client] = -1;
 			continue;
 		}
-		if (carrying[client] || !IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red)
+		if (carrying[client] || !IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red || AutoUpgrade_BowComes(client))
 		{
 			continue;
 		}

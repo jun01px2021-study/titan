@@ -17,6 +17,7 @@
 // Robots need none of this: nobody sees their first person view.
 
 #include <titan/letgo>
+#include <titan/skin-hint>
 
 /** What a new bow goes out as: the Golden Wrench brings its metal along. */
 #define SKIN_BOW_GOLD_ITEM TITAN_SKIN_COPY_ITEM
@@ -41,6 +42,7 @@ static float s_fMade[MAXPLAYERS + 1];
 
 void SkinBow_Init()
 {
+	TitanSkinHint_Init();
 	CreateTimer(SKIN_BOW_LOOK_SECONDS, Timer_SkinBowLook, _, TIMER_REPEAT);
 }
 

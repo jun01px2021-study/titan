@@ -155,6 +155,18 @@ int AutoUpgrade_SkinCopies(int client, int &upgrades)
 	return copies;
 }
 
+/**
+ * A new bow under the Golden skin is a Golden Wrench for a quarter of a second (titan-cosmetics/skin_bow.sp).
+ * Bought in that moment, its upgrades would be looked up for the wrong weapon: the next look, a second later, buys them.
+ */
+bool AutoUpgrade_BowComes(int client)
+{
+	int weapon = GetPlayerWeaponSlot(client, 0);
+	char classname[32];
+	return weapon != -1 && GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex") == TITAN_SKIN_COPY_ITEM
+		&& GetEntityClassname(weapon, classname, sizeof(classname)) && StrEqual(classname, "tf_weapon_compound_bow");
+}
+
 /** Changes when a weapon of the player does (a loadout change in the spawn room is no respawn). */
 int AutoUpgrade_Items(int client)
 {
