@@ -2,7 +2,7 @@
 // A finished challenge or contract says so at the goal, and its rewards come
 // with the server's answer (#1516). Source pins: there is no SourcePawn VM in CI.
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const DIR = join(import.meta.dir, "../../game/tf/addons/sourcemod/scripting");
@@ -94,6 +94,60 @@ describe("when the server has answered", () => {
 		expect(fn(contract, "Progress_CheckGoal")).toContain(
 			"!Progress_Pending(client, n)"
 		);
+	});
+
+	test("points the server holds are neither refused nor dropped (#1945)", () => {
+		// titan-api keeps them pending until the server says how they ended.
+		expect(fn(read("titan-api/results.sp"), "Results_Dispatch")).toMatch(
+			/"counters\.delta"\) && !\(status == TitanEvent_Rejected && StrEqual\(code, "BUDGET_HELD"\)\)\)\s*\{[\s\S]*?Counters_SettleInFlight\(/u
+		);
+		expect(fn(notices, "Notices_Dispatch")).toMatch(
+			/"counters\.settled"\)\)\s*\{\s*Notices_CountersSettled\(eventId, steamid, data\);\s*delete data;\s*continue;/u
+		);
+		expect(fn(notices, "Notices_CountersSettled")).toContain(
+			'Results_Dispatch(eventId, "counters.delta", steamid,'
+		);
+		expect(goal).toContain('#define TITAN_GOAL_HELD_CODE "BUDGET_HELD"');
+		expect(fn(goal, "Titan_GoalHeld")).toContain("it finishes by itself");
+		expect(fn(goal, "Timer_TitanGoalSlow")).toContain(
+			"since != TITAN_GOAL_HELD"
+		);
+	});
+
+	test("every kind of contract waits for held points instead of refusing them (#1945)", () => {
+		const held = /TITAN_GOAL_HELD_CODE\)\)\s*\{([\s\S]*?)return;/u;
+		const branch = (path: string, name: string) =>
+			held.exec(fn(read(path), name))?.[1] ?? "";
+		const campaign = branch("titan-challenges.sp", "TitanAPI_OnEventResult");
+		expect(campaign).toContain("Progress_HoldGoals(client);");
+		expect(campaign).toContain("Cards_HoldGoals(client);");
+		expect(branch("titan-contracts.sp", "TitanAPI_OnEventResult")).toContain(
+			"Progress_HoldGoals(client);"
+		);
+		const team = branch("titan-missions/notices.sp", "Notices_OnResult");
+		expect(team).toContain('Titan_GoalHeld(client, g_sWonKey, "");');
+		expect(team).not.toContain("Notices_Forget(");
+		for (const source of [
+			fn(progress, "Progress_HoldGoals"),
+			fn(read("titan-challenges/cards.sp"), "Cards_HoldGoals"),
+			fn(contract, "Progress_HoldGoals"),
+		]) {
+			expect(source).toContain("Titan_GoalHeld(client, ");
+			expect(source).toMatch(/Pending(Counter)?\(client/u);
+		}
+	});
+
+	test("the line about too few points is only said by the plugins above", () => {
+		const said = readdirSync(DIR, { encoding: "utf8", recursive: true })
+			.filter((path) => path.endsWith(".sp") || path.endsWith(".inc"))
+			.filter((path) => read(path).includes("The server counted fewer points"))
+			.map((path) => path.replaceAll("\\", "/"))
+			.sort();
+		expect(said).toEqual([
+			"titan-challenges/cards.sp",
+			"titan-challenges/progress.sp",
+			"titan-contracts/progress.sp",
+		]);
 	});
 
 	test("a player who left reads it on the next join", () => {

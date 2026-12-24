@@ -42,7 +42,8 @@ export const ERROR_CODES = [
 	"RATE_LIMITED",
 	"BUDGET_EXCEEDED",
 	// A value-flow event over its server's budget, stored and applied later
-	// when there is room (not lost; `rejected` to the plugin, #1134).
+	// when there is room (not lost; `rejected` to the plugin, #1134). The final
+	// result of a held `counters.delta` comes as a `counters.settled` notice.
 	"BUDGET_HELD",
 	"SUSPENDED",
 	// install

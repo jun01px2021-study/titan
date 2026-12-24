@@ -79,8 +79,9 @@ export const RevsResponseSchema = z.object({
 	 */
 	hot: z.record(SteamId64, FlatValues).optional(),
 	/**
-	 * Notices a website action raised for a listed player on this server
-	 * (`economy.rebirth`), shaped like a batch answer's notices. Each is in
+	 * Notices a website action (`economy.rebirth`) or a held event applied
+	 * later (its own notices, then `counters.settled`) raised for a listed
+	 * player on this server, shaped like a batch answer's notices. Each is in
 	 * one answer only; show it once per eventId + kind like a batch notice.
 	 * Absent when there are none.
 	 */

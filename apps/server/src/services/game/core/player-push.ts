@@ -6,6 +6,9 @@
 // them once (`hot`, `notices`). The rev the action moves wakes that held call,
 // so they arrive within seconds and without a map change. A player who is on
 // no server gets nothing queued: their next join snapshot has the new values.
+//
+// A held event that is applied later (budget-hold.ts) has no batch answer
+// either: its notices take the same way, under the id of the event (#1945).
 import { GamePlayerPushModel, GamePresenceModel, mongoose } from "@hype/db";
 import type { FlatValues, Notice } from "@hype/game-contract";
 
@@ -19,9 +22,13 @@ export const PLAYER_PUSH_TTL_MS = 2 * 60_000;
 const MAX_PUSHES_PER_ANSWER = 50;
 
 export interface PlayerPush {
+	/** The game event that raised the notice (default: an id of its own). */
+	eventId?: string;
 	hot: readonly (readonly [string, HotValue])[];
 	notice: { data: unknown; kind: string };
 	steamId: string;
+	/** Default `PLAYER_PUSH_TTL_MS`. */
+	ttlMs?: number;
 }
 
 interface StoredPush {
@@ -38,7 +45,7 @@ interface StoredPush {
  */
 export async function queuePlayerPush(
 	push: PlayerPush,
-	session: ClientSession,
+	session: ClientSession | null,
 	now = new Date()
 ): Promise<boolean> {
 	for (const [path] of push.hot) {
@@ -59,8 +66,8 @@ export async function queuePlayerPush(
 			{
 				_id,
 				createdAt: now,
-				eventId: `site:${String(_id)}`,
-				expiresAt: new Date(now.getTime() + PLAYER_PUSH_TTL_MS),
+				eventId: push.eventId ?? `site:${String(_id)}`,
+				expiresAt: new Date(now.getTime() + (push.ttlMs ?? PLAYER_PUSH_TTL_MS)),
 				hot: push.hot.map(([path, value]) => ({
 					path,
 					value: flatValue(value),
@@ -69,7 +76,7 @@ export async function queuePlayerPush(
 				steamId: push.steamId,
 			},
 		],
-		{ session }
+		session ? { session } : {}
 	);
 	return true;
 }

@@ -22,12 +22,22 @@
 // - an unexpected error: tried again next run, given up after
 //   `MAX_REPLAY_ATTEMPTS`;
 // - held longer than `BUDGET_HOLD_HOURS`: given up as `BUDGET_EXCEEDED`.
+//
+// The batch answer is long gone by then, so what it would have told the
+// plugin goes out with the player's next revs answer (player-push.ts): the
+// notices of the event ("contract complete"), then `counters.settled` with
+// the final result of a counter batch. Without them the game took the held
+// points for refused ones and told the player to keep going (#1945).
 import { GameEventModel, GameServerModel } from "@hype/db";
-import type {
-	EventEnvelope,
-	EventResult,
-	GameEventDef,
-	Retention,
+import {
+	COUNTERS_SETTLED_NOTICE,
+	type CountersSettled,
+	countersDelta,
+	type EventEnvelope,
+	type EventResult,
+	type GameEventDef,
+	type Notice,
+	type Retention,
 } from "@hype/game-contract";
 
 import { runAfterCommit } from "./after-commit";
@@ -43,17 +53,25 @@ import {
 	newAttemptState,
 } from "./event-ctx";
 import { storeTerminal } from "./event-rows";
+import { queuePlayerPush } from "./player-push";
 import { findGameProfile } from "./players";
 import { getEventHandler, storedPayload } from "./registry";
 import { type GameServerDoc, toServerCtx } from "./trust";
 import { runEventTransaction } from "./tx";
-import type { BudgetField, GameServerCtx, ObjectId } from "./types";
+import type {
+	BudgetField,
+	ClientSession,
+	GameServerCtx,
+	ObjectId,
+} from "./types";
 
 export const HELD_CODE = "BUDGET_HELD";
 /** Unexpected replay errors before a held event is given up (`INTERNAL`). */
 export const MAX_REPLAY_ATTEMPTS = 10;
 /** Held rows one replay run looks at. */
 const REPLAY_BATCH = 500;
+/** Long enough for a map change: the plugin asks again once it is back. */
+const PUSH_TTL_MS = 10 * 60_000;
 
 /** What `extra.held` of a held row carries. */
 export interface HeldRecord {
@@ -116,14 +134,46 @@ export type ReplayOutcome =
 /** Thrown inside the transaction when the row is no longer held (replayed elsewhere). */
 class NoLongerHeld extends Error {}
 
+/**
+ * Queue what a batch answer would have told the plugin: the notices of the
+ * event, then the result of a counter batch. In this order, so the game knows
+ * what was completed before it looks at the goals that still wait.
+ */
+async function tellPlugin(
+	env: EventEnvelope,
+	notices: readonly Notice[],
+	settled: CountersSettled,
+	session: ClientSession | null
+): Promise<void> {
+	const out = notices.map(({ data, kind, steamId }) => ({
+		notice: { data, kind },
+		steamId,
+	}));
+	if (env.type === countersDelta.type) {
+		out.push({
+			notice: { data: settled, kind: COUNTERS_SETTLED_NOTICE },
+			steamId: env.steamId,
+		});
+	}
+	for (const { notice, steamId } of out) {
+		if (steamId) {
+			// biome-ignore lint/performance/noAwaitInLoops: in order, one transaction
+			await queuePlayerPush(
+				{ eventId: env.id, hot: [], notice, steamId, ttlMs: PUSH_TTL_MS },
+				session
+			);
+		}
+	}
+}
+
 /** Give a held row up for good: a final rejection with this code. */
 async function finish(
-	row: Pick<HeldRow, "_id">,
+	row: Pick<HeldRow, "_id" | "extra">,
 	code: string,
 	message: string,
 	now: Date
 ): Promise<void> {
-	await GameEventModel.updateOne(
+	const ended = await GameEventModel.updateOne(
 		{ _id: row._id, code: HELD_CODE, status: "rejected" },
 		{
 			$set: {
@@ -134,6 +184,10 @@ async function finish(
 			},
 		}
 	);
+	const env = row.extra?.held?.env;
+	if (env && ended.modifiedCount === 1) {
+		await tellPlugin(env, [], { code, status: "rejected" }, null);
+	}
 }
 
 /** A hand-built batch state for one replayed event. */
@@ -319,6 +373,12 @@ export async function replayHeld(
 					},
 				},
 				{ session }
+			);
+			await tellPlugin(
+				env,
+				attempt.notices,
+				{ code: "", status: "applied" },
+				session
 			);
 			return checked.data;
 		});

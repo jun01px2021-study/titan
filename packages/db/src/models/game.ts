@@ -423,7 +423,10 @@ const gamePlayerPushSchema = new Schema(
 		/** Server whose revs answer carried it. */
 		claimedBy: { default: null, ref: "GameServer", type: ObjectId },
 		createdAt: { default: Date.now, type: Date },
-		/** Id of the notice (`site:<id>`): the plugin shows it once per id and kind. */
+		/**
+		 * Id of the notice: `site:<id>`, or the game event that raised it (a held
+		 * event applied later). The plugin shows it once per id and kind.
+		 */
 		eventId: { required: true, type: String },
 		expiresAt: { required: true, type: Date },
 		/** Hot values: dot path and flat string value (`profile.level`, "1"). */

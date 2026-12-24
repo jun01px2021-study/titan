@@ -245,6 +245,19 @@ export const countersDelta = defineEvent({
 	type: "counters.delta",
 });
 
+/**
+ * Notice of a revs answer: a `counters.delta` answered `BUDGET_HELD` has its
+ * final result now (`eventId` is that event). It comes after the notices the
+ * event itself raised. titan-api keeps the points pending until then and
+ * passes the result on as TitanAPI_OnEventResult (#1945).
+ */
+export const COUNTERS_SETTLED_NOTICE = "counters.settled";
+export interface CountersSettled {
+	/** Why nothing was applied; "" when it was. */
+	code: string;
+	status: "applied" | "rejected";
+}
+
 export const debugEcho = defineEvent({
 	class: "debug",
 	description:

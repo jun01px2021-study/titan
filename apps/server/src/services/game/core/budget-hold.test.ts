@@ -115,5 +115,9 @@ describe("held budget events (#1134)", () => {
 		const row = await rowOf(sim, over.seq);
 		expect(row).toMatchObject({ code: "BUDGET_EXCEEDED", status: "rejected" });
 		expect(await credits(A)).toBe(600);
+		// Only counters wait for a result in the game: nothing to tell it here.
+		expect(((await sim.revs([A])) as { notices?: unknown }).notices).toBe(
+			undefined
+		);
 	});
 });

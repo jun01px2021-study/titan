@@ -3,8 +3,9 @@
 //
 //   POST /players:revs?wait&since   answers when a listed player's rev or the
 //                                   published build changed since `since`, or
-//                                   a website action queued hot values and a
-//                                   notice for a listed player (player-push.ts)
+//                                   a website action or a held event queued
+//                                   something for a listed player
+//                                   (player-push.ts)
 //   GET  /rcon?wait                 answers when a console command is queued
 //
 // A call is answered at once when there is something to say, otherwise it is
