@@ -2,6 +2,7 @@
 // names, and staff the ones on a player's page and in the list with the
 // appeals to answer.
 import { hasRole, outranks, type Role } from "@hype/auth/lib/roles";
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import {
 	type OwnTradeBan,
 	type OwnTradeBanResponse,
@@ -95,7 +96,7 @@ const personOf = (people: People, id: ObjectId) => {
 	return {
 		avatar: p.avatar || null,
 		id: p.id,
-		name: p.name,
+		name: plainPlayerName(p.name) || "Unknown",
 		steamId: p.steamId,
 	};
 };

@@ -8,6 +8,7 @@ import {
 	outranks,
 	type Role,
 } from "@hype/auth/lib/roles";
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type {
 	OwnStrike,
 	OwnStrikesResponse,
@@ -49,7 +50,7 @@ const personOf = (
 	return {
 		avatar: p?.avatar || null,
 		id: String(id),
-		name: p?.name ?? "Unknown",
+		name: plainPlayerName(p?.name) || "Unknown",
 		steamId: p?.steamId || null,
 	};
 };

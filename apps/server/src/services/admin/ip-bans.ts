@@ -4,6 +4,7 @@
 // (../game/server-admin/ip-bans.ts). Audit texts name the row id, never the
 // address: the staff log is kept longer than the address itself.
 import { hasRole } from "@hype/auth/lib/roles";
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import {
 	IP_BAN_LIMITS,
 	type IpBanInput,
@@ -73,7 +74,7 @@ const personOf = (
 	return {
 		avatar: p?.avatar || null,
 		id: String(id),
-		name: p?.name ?? "Unknown",
+		name: plainPlayerName(p?.name) || "Unknown",
 	};
 };
 

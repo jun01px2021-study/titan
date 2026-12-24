@@ -7,6 +7,7 @@ import type {
 } from "@hype/contracts/admin-ban-appeals";
 import { isOpenBanAppeal } from "@hype/contracts/ban-appeal";
 import type { BanReviewChoice } from "@hype/contracts/ban-reviews";
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { mongoose } from "@hype/db";
 
 import type { AppealBanSnapshot, AppealRow } from "../support/ban-appeal-store";
@@ -18,13 +19,15 @@ import { scopeLabel } from "./server-choices";
 type Id = string | mongoose.Types.ObjectId;
 type ObjectId = mongoose.Types.ObjectId;
 
+/** A name as text: without the chat colour tags some players keep in it. */
+export const nameOf = (people: Map<string, PersonSummary>, id: Id): string =>
+	plainPlayerName(people.get(String(id))?.name) || "Unknown";
+
 export const staffRef = (
 	people: Map<string, PersonSummary>,
 	id: Id | null | undefined
 ): AppealBan["bannedBy"] =>
-	id
-		? { id: String(id), name: people.get(String(id))?.name ?? "Unknown" }
-		: null;
+	id ? { id: String(id), name: nameOf(people, id) } : null;
 
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
 
@@ -110,7 +113,10 @@ export function rowView(
 		player: {
 			avatar: p?.avatar || null,
 			id: String(appeal.userId),
-			name: p && p.name !== "Unknown" ? p.name : appeal.playerName || "Unknown",
+			name:
+				plainPlayerName(
+					p && p.name !== "Unknown" ? p.name : appeal.playerName
+				) || "Unknown",
 			role: p?.role ?? "user",
 			steamId: p?.steamId ?? appeal.steamId ?? null,
 		},
@@ -143,6 +149,6 @@ export const voteView = (
 		choice: v.choice,
 		createdAt: v.createdAt.toISOString(),
 		reason: v.reason,
-		voter: people.get(String(v.voterId))?.name ?? "Unknown",
+		voter: nameOf(people, v.voterId),
 	})),
 });

@@ -45,6 +45,7 @@ import { type AppealViewer, appealPowers } from "./ban-appeal-powers";
 import {
 	type BanFields,
 	banView,
+	nameOf,
 	rowFields,
 	rowView,
 	scopeWords,
@@ -308,7 +309,7 @@ export async function getBanAppeal(
 		message: appeal.message,
 		messages: appealConversation(appeal, messages, people),
 		notes: (appeal.notes ?? []).map((n) => ({
-			author: people.get(String(n.authorId))?.name ?? "Unknown",
+			author: nameOf(people, n.authorId),
 			createdAt: n.createdAt.toISOString(),
 			id: String(n._id),
 			text: n.text,

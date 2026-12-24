@@ -11,6 +11,7 @@ import type {
 	BanReviewStatus,
 	BanReviewSummary,
 } from "@hype/contracts/ban-reviews";
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { BanReviewModel, type mongoose, ProfileModel } from "@hype/db";
 import { escapeRegex } from "@hype/db/lib/text";
 
@@ -94,7 +95,9 @@ const personOf = (
 	return {
 		avatar: p?.avatar || null,
 		id: String(id),
-		name: p && p.name !== "Unknown" ? p.name : fallback,
+		name:
+			plainPlayerName(p && p.name !== "Unknown" ? p.name : fallback) ||
+			"Unknown",
 		steamId: p?.steamId || null,
 	};
 };
