@@ -17,6 +17,7 @@ import { autoArchiveThreads } from "./archive";
 import { createComment } from "./comments";
 import { getThreadDetail } from "./detail";
 import { listThreads } from "./feeds";
+import { forumSettingsView, saveForumSettings } from "./settings";
 import type { Viewer } from "./shared";
 import { staffUpdateThread } from "./staff-actions";
 import { createThread, editThread } from "./threads";
@@ -132,5 +133,42 @@ describe("forum archive", () => {
 		expect((await autoArchiveThreads(undefined, new Date(), 90)).archived).toBe(
 			0
 		);
+	});
+
+	test("the age is what staff set, and a thread they bring back stays", async () => {
+		const author = await makeUser();
+		const admin = await makeUser("admin");
+		const actor = {
+			id: admin.id,
+			name: admin.name,
+			role: "admin",
+			steamId: admin.steamId,
+		} as const;
+		const { id } = await createThread(author, {
+			message: "m",
+			tagIds: [],
+			title: "forty days quiet",
+		});
+		await ForumThreadModel.updateOne(
+			{ _id: id },
+			{ $set: { lastActivityAt: new Date(Date.now() - 40 * 86_400_000) } }
+		);
+		const archived = async () =>
+			Boolean((await ForumThreadModel.findById(id).lean())?.archivedAt);
+
+		expect((await forumSettingsView()).archiveDays).toBe(90);
+		await autoArchiveThreads();
+		expect(await archived()).toBe(false);
+
+		await saveForumSettings(actor, { archiveDays: 0, reason: "off" });
+		expect((await autoArchiveThreads()).cutoff).toBeNull();
+
+		await saveForumSettings(actor, { archiveDays: 30, reason: "shorter" });
+		await autoArchiveThreads();
+		expect(await archived()).toBe(true);
+
+		await staffUpdateThread(actor, id, { archived: false });
+		await autoArchiveThreads();
+		expect(await archived()).toBe(false);
 	});
 });

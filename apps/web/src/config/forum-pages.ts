@@ -27,7 +27,7 @@ interface ForumFeedPage {
 export const FORUM_FEEDS: Readonly<Record<NavFeed, ForumFeedPage>> = {
 	archive: {
 		description:
-			"Older threads of the titan.tf forum that had no reply for 90 days: guides, stories and answers from the Titan Team Fortress 2 community, still there to read.",
+			"Older threads of the titan.tf forum that went quiet: guides, stories and answers from the Titan Team Fortress 2 community, still there to read.",
 		label: "Archive",
 		listed: true,
 		slug: "archive",

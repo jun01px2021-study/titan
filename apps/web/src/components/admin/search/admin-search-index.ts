@@ -2,7 +2,7 @@
 // staff page the viewer may open (config/admin-nav.ts) and the admin
 // settings, each with the #anchor of its row so the search can jump
 // straight to it and light it up (lib/reveal-anchor.ts).
-import { hasRole, type Role } from "@hype/auth/role-rank";
+import { hasRole } from "@hype/auth/role-rank";
 import {
 	FEATURE_FLAG_KEYS,
 	FEATURE_FLAGS,
@@ -14,30 +14,23 @@ import {
 	CoinsIcon,
 	type LucideIcon,
 	MegaphoneIcon,
+	MessagesSquareIcon,
 	PackageCheckIcon,
-	PackagePlusIcon,
-	PuzzleIcon,
-	ReceiptIcon,
 	ScaleIcon,
-	ScrollTextIcon,
 	TagIcon,
 	TicketIcon,
 	ToggleRightIcon,
 	TruckIcon,
 } from "lucide-react";
 
-import {
-	ITEM_PAGE_ROLES,
-	NEW_ITEM_HREF,
-} from "@/components/admin/items/item-pages";
 import { visibleAdminNavGroups } from "@/config/admin-nav";
 
+import { EXTRA_PAGES } from "./admin-extra-pages";
 import type { LocalEntry } from "./admin-search-match";
 import {
 	type AdminSetting,
 	SERVERS_CONFIG_ENTRIES,
 } from "./admin-servers-config-entries";
-import { ADMIN_TAB_ENTRIES } from "./admin-tab-entries";
 
 export interface ConsoleEntry extends LocalEntry {
 	icon: LucideIcon;
@@ -45,54 +38,6 @@ export interface ConsoleEntry extends LocalEntry {
 
 /** The id of a feature flag's row on /admin/flags. */
 export const flagAnchor = (key: string): string => `flag-${key}`;
-
-/**
- * Pages with no row of their own in the menu: they are opened from another
- * page. admin-search-index.test.ts fails when a page is in neither list.
- */
-const EXTRA_PAGES: (ConsoleEntry & { minRole: Role })[] = [
-	{
-		href: NEW_ITEM_HREF,
-		icon: PackagePlusIcon,
-		keywords: "page create add store",
-		minRole: ITEM_PAGE_ROLES.create,
-		sub: "Economy · add an item to the store",
-		title: "New item",
-	},
-	{
-		href: "/admin/commerce/economy/ledger",
-		icon: ScrollTextIcon,
-		keywords: "page all players entries money",
-		minRole: "admin",
-		sub: "Economy · every player's ledger entries in one list",
-		title: "Economy ledger",
-	},
-	{
-		href: "/admin/support/invoices/new",
-		icon: ReceiptIcon,
-		keywords: "page create add bill sponsored server",
-		minRole: "root",
-		sub: "Support · bill a sponsored server",
-		title: "New invoice",
-	},
-	{
-		href: "/admin/servers/plugins/uploads",
-		icon: PuzzleIcon,
-		keywords: "page smx sourcemod added by hand versions",
-		minRole: "mod",
-		sub: "Servers · plugins added by hand and where each one runs",
-		title: "Uploaded plugins",
-	},
-	{
-		href: "/admin/servers/plugins/uploads/new",
-		icon: PuzzleIcon,
-		keywords: "page create add smx sourcemod file",
-		minRole: "admin",
-		sub: "Servers · add a plugin or its next version",
-		title: "Upload a plugin",
-	},
-	...ADMIN_TAB_ENTRIES,
-];
 
 /** Settings drawn by their own forms, with the id of the field to land on. */
 const FORM_SETTINGS: AdminSetting[] = [
@@ -266,6 +211,15 @@ const FORM_SETTINGS: AdminSetting[] = [
 		page: "/admin/commerce/withdrawals",
 		sub: "Withdrawals · the most per player per day",
 		title: "Withdrawals: highest daily limit",
+	},
+	{
+		anchor: "forum-archive-days",
+		icon: MessagesSquareIcon,
+		keywords: "old quiet threads automatic age days",
+		minRole: "admin",
+		page: "/admin/forum?state=archived",
+		sub: "Forum · days without a reply",
+		title: "Forum archive age",
 	},
 	{
 		anchor: "ban-reviews-percent",

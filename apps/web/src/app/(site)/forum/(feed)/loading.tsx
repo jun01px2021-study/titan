@@ -36,8 +36,8 @@ export default function ForumLoading() {
 					title="Community Forum"
 				/>
 				<ForumMobileNav activeCategory={null} categories={SAMPLE_CATEGORIES} />
-				<div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
-					<aside className="hidden md:block md:self-start">
+				<div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
+					<aside className="hidden lg:block lg:self-start">
 						<ForumNav
 							activeCategory={null}
 							activeFeed="overview"

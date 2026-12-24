@@ -26438,6 +26438,32 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/forum/staff/settings": {
+			"get": {
+				"operationId": "get_api_forum_staff_settings",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"archiveDays":{"type":"integer","minimum":0,"maximum":3650},"updatedAt":{"type":["string","null"]}},"required":["archiveDays","updatedAt"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["forum"],
+				"summary": "After how many days a quiet forum thread is archived (mod)",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"put": {
+				"operationId": "put_api_forum_staff_settings",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"archiveDays":{"type":"integer","minimum":0,"maximum":3650},"updatedAt":{"type":["string","null"]}},"required":["archiveDays","updatedAt"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["forum"],
+				"summary": "Change when quiet forum threads are archived (admin)",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"archiveDays":{"type":"integer","minimum":0,"maximum":3650},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["archiveDays","reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/forum/staff/threads": {
 			"get": {
 				"operationId": "get_api_forum_staff_threads",

@@ -50,6 +50,7 @@ import {
 import { EmptyState, Panel } from "../kit/surface";
 import { IN_PLACE, useUrlFilters } from "../kit/use-url-filters";
 import { SimpleSelect } from "../simple-select";
+import { ArchiveAge } from "./archive-age";
 import {
 	ForumBulkDialog,
 	type ForumBulkRequest,
@@ -76,7 +77,7 @@ const ALL_CATEGORIES = "all";
 const EMPTY: Record<StaffThreadStateFilter, { hint: string; title: string }> = {
 	all: { hint: "Nobody has started a thread yet.", title: "No threads" },
 	archived: {
-		hint: "Threads with no replies for 90 days, or archived from their menu, show up here.",
+		hint: "Quiet threads, and those archived from their menu, show up here.",
 		title: "No archived threads",
 	},
 	locked: {
@@ -127,7 +128,14 @@ function emptyWords(input: {
 
 /** Threads of all players: find, read, pin, lock, re-categorise, remove, restore. */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one view holding its filters, paging and row actions; splitting it is follow-up work
-export function ThreadsView({ viewerId }: { viewerId: string }) {
+export function ThreadsView({
+	canEditArchive,
+	viewerId,
+}: {
+	/** Admin and up: change when quiet threads are archived (#451). */
+	canEditArchive: boolean;
+	viewerId: string;
+}) {
 	const [filters, setFilters] = useUrlFilters(FORUM_FILTERS, IN_PLACE);
 	const [text, setText] = useSearchText(filters.q, (q) => setFilters({ q }));
 	const state = stateOf(filters.state);
@@ -278,6 +286,7 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 					value={sort}
 				/>
 			</FilterBar>
+			{state === "archived" ? <ArchiveAge canEdit={canEditArchive} /> : null}
 			{isPending ? <ListSkeleton /> : null}
 			{error && !data ? (
 				<ListError

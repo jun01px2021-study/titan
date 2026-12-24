@@ -1,15 +1,13 @@
 // Forum archive (#451): staff archive a thread by hand, and a nightly rule
-// archives threads nobody has replied to for FORUM_AUTO_ARCHIVE_DAYS. An
-// archived thread is read-only (no replies, reactions, likes, votes or author
+// archives threads nobody has replied to for the days staff set (./settings).
+// An archived thread is read-only (no replies, reactions, likes, votes or author
 // edits), leaves the main feeds, is listed under the Archive tab and is still
 // found by search. Staff can bring it back.
 import { FORUM_DELETED, ForumThreadModel } from "@hype/db";
 
 import { ForumError } from "./errors";
 import type { ObjectId } from "./mongo";
-
-/** Days without a reply before a thread is archived on its own (0 turns it off). */
-export const FORUM_AUTO_ARCHIVE_DAYS = 90;
+import { forumArchiveDays } from "./settings";
 
 /** Mongo filter for threads that are not archived. */
 export const NOT_ARCHIVED = { archivedAt: { $exists: false } } as const;
@@ -43,14 +41,16 @@ export async function assertThreadNotArchived(
 }
 
 /**
- * Archives visible, unpinned threads whose last activity is older than `days`.
- * Pinned threads stay. Idempotent: archived threads are skipped.
+ * Archives visible, unpinned threads whose last activity is older than `days`
+ * (what staff set). Pinned threads stay, and so does one staff brought back
+ * less than `days` ago. Idempotent: archived threads are skipped.
  */
 export async function autoArchiveThreads(
 	log: (message: string) => void = () => undefined,
 	now = new Date(),
-	days = FORUM_AUTO_ARCHIVE_DAYS
+	age?: number
 ): Promise<{ archived: number; cutoff: string | null }> {
+	const days = age ?? (await forumArchiveDays());
 	if (days <= 0) {
 		log("forum auto-archive is off (0 days)");
 		return { archived: 0, cutoff: null };
@@ -62,6 +62,8 @@ export async function autoArchiveThreads(
 			deleted: FORUM_DELETED.none,
 			lastActivityAt: { $lt: cutoff },
 			pinned: { $ne: true },
+			// Also true for a thread that was never archived.
+			unarchivedAt: { $not: { $gte: cutoff } },
 		},
 		{ $set: { archivedAt: now } }
 	);

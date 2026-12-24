@@ -20,7 +20,7 @@ const forumReindex = defineJob({
 });
 
 /**
- * Archives threads with no activity for FORUM_AUTO_ARCHIVE_DAYS (#451): they
+ * Archives threads with no activity for the days staff set (#451): they
  * move to the Archive tab and become read-only. Pinned threads stay.
  */
 const forumAutoArchive = defineJob({

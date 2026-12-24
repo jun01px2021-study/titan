@@ -230,6 +230,7 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"PUT /api/admin/alerts/:key",
 		"PUT /api/admin/flags/:key",
 		"PUT /api/admin/promos/:key",
+		"PUT /api/forum/staff/settings",
 	],
 };
 

@@ -180,6 +180,8 @@ const forumThreadSchema = new Schema(
 		/** Cache of ForumTag rows (max FORUM_MAX_TAGS). */
 		tagIds: { default: [], type: [{ ref: "ForumCategory", type: ObjectId }] },
 		title: { required: true, trim: true, type: String }, // title
+		/** When staff brought it back; the age rule counts from here (#451). */
+		unarchivedAt: { type: Date },
 		viewCount: { default: 0, min: 0, type: Number }, // cache of ForumView rows
 	},
 	{ collection: "forum_threads", versionKey: false }

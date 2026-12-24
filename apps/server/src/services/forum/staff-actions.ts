@@ -172,6 +172,7 @@ export async function staffUpdateThread(
 			set.archivedAt = new Date();
 			set.archivedById = String(actor.id);
 		} else {
+			set.unarchivedAt = new Date();
 			unset.archivedAt = 1;
 			unset.archivedById = 1;
 		}

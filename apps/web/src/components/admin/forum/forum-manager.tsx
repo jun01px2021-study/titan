@@ -42,7 +42,7 @@ export function ForumManager({
 	canManageCategories,
 }: {
 	viewerId: string;
-	/** Admin and up: add, edit, delete and reorder categories. */
+	/** Admin and up: edit the categories and the archive age. */
 	canManageCategories: boolean;
 }) {
 	const author = useSearchParams().get("author") ?? "";
@@ -55,7 +55,9 @@ export function ForumManager({
 				options={VIEWS}
 				value={view}
 			/>
-			{view === "threads" ? <ThreadsView viewerId={viewerId} /> : null}
+			{view === "threads" ? (
+				<ThreadsView canEditArchive={canManageCategories} viewerId={viewerId} />
+			) : null}
 			{view === "replies" ? <RepliesView viewerId={viewerId} /> : null}
 			{view === "categories" ? (
 				<CategoriesView canManage={canManageCategories} />

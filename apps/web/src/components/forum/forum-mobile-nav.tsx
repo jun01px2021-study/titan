@@ -15,7 +15,7 @@ import type { Category } from "./types";
 
 const ALL = "all";
 
-/** The forum's feeds below `md`: the site's SubNav, above the title. */
+/** The forum's feeds below `lg`: the site's SubNav, above the title. */
 export function ForumFeedSubNav({
 	activeFeed,
 	activeCategory,
@@ -25,7 +25,7 @@ export function ForumFeedSubNav({
 }) {
 	return (
 		<SubNav
-			className="md:hidden"
+			className="lg:hidden"
 			items={FEED_ITEMS.map(({ feed }) => ({
 				active: activeFeed === feed,
 				href: feedHref(feed, activeCategory),
@@ -37,7 +37,7 @@ export function ForumFeedSubNav({
 }
 
 /**
- * The rest of the forum navigation below `md`: a tag select and a New
+ * The rest of the forum navigation below `lg`: a tag select and a New
  * Thread button, so threads are visible without scrolling past the full nav.
  */
 export function ForumMobileNav({
@@ -53,7 +53,7 @@ export function ForumMobileNav({
 		...categories.map((c) => ({ label: c.name, value: c.id })),
 	];
 	return (
-		<nav aria-label="Forum tags" className="flex gap-2 md:hidden">
+		<nav aria-label="Forum tags" className="flex gap-2 lg:hidden">
 			<div className="min-w-0 flex-1">
 				<OptionSelect
 					aria-label="Tag"

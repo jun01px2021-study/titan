@@ -11,6 +11,8 @@
 // POST   /replies/:id/restore        { reason }
 // GET    /categories                 categories with their thread counts
 // POST   /categories/reorder         admin: { ids } in the wanted order
+// GET    /settings                   when quiet threads are archived (./staff-settings.ts)
+// PUT    /settings                   admin: { archiveDays, reason }
 // POST   /bulk                       one action on many threads or replies (./staff-bulk.ts)
 import {
 	STAFF_CONTENT_STATES,
@@ -61,6 +63,7 @@ import {
 	threadRowSchema,
 } from "../staff-content-schemas";
 import { forumStaffBulkRoutes } from "./staff-bulk";
+import { forumStaffSettingsRoutes } from "./staff-settings";
 
 const TAGS = ["forum"];
 const idParam = z.object({ id: objectId });
@@ -112,6 +115,7 @@ export const forumStaffRoutes = new Hono<AppEnv>()
 	.use(requireRole("mod"))
 	/* --------------------------- bulk (#1214) --------------------------- */
 	.route("/", forumStaffBulkRoutes)
+	.route("/", forumStaffSettingsRoutes)
 	/* -------------------------------- threads ------------------------------- */
 	.get(
 		"/threads",

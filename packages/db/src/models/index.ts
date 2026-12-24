@@ -43,6 +43,7 @@ export * from "./flair";
 export * from "./fortune";
 export * from "./forum";
 export * from "./forum-insights";
+export * from "./forum-settings";
 // Picture walls (titan.tf/weare, /history).
 export * from "./gallery";
 export * from "./gallery-submissions";

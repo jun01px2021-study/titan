@@ -120,8 +120,8 @@ function ArchiveNote({ feed }: { feed: Feed }) {
 	}
 	return (
 		<p className="text-muted-foreground text-sm">
-			Threads with no replies for 90 days move here. They stay readable and
-			searchable, but are read-only.
+			Threads nobody has replied to for a long time move here. They stay
+			readable and searchable, but are read-only.
 		</p>
 	);
 }
@@ -190,8 +190,8 @@ export async function ForumListPage({
 				title={<HeaderTitle category={category} />}
 			/>
 			<ForumMobileNav activeCategory={activeCategory} categories={categories} />
-			<div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
-				<aside className="hidden md:sticky md:top-16 md:block md:self-start">
+			<div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
+				<aside className="hidden lg:sticky lg:top-16 lg:block lg:self-start">
 					<ForumNav
 						activeCategory={activeCategory}
 						activeFeed={activeFeed}
