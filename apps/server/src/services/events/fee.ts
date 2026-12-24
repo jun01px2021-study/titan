@@ -91,7 +91,7 @@ export async function chargeEventFee(
 	shown: number | undefined,
 	eventId: ObjectIdT,
 	session: Session
-): Promise<Pick<EventLean, "feeGems" | "feePaidBy">> {
+): Promise<{ feeGems?: number; feePaidBy?: ObjectIdT }> {
 	if (isStaff(actor)) {
 		return {};
 	}

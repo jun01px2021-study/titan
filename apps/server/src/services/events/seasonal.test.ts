@@ -155,7 +155,7 @@ describe("the seed", () => {
 
 	test("Smissmas gets the link to its campaign once (#1892)", async () => {
 		await seedSeasonalEventsOnce();
-		const saved = { kind: "smissmas" };
+		const saved = { kind: "smissmas" } as const;
 		const links = async () =>
 			(await SeasonalEventModel.findOne(saved).lean())?.links.map(
 				({ href }) => href

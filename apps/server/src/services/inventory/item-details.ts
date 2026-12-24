@@ -126,7 +126,8 @@ function craftNote(def: StoreItemLike): string | null {
 		const { reinforce, repair } = WEAPON_KITS;
 		return `With its blueprint, ${repair.craftedFrom} custom weapons make a ${repair.type}, ${reinforce.craftedFrom} a ${reinforce.type}.`;
 	}
-	const blueprint = blueprintOfItem(def.legacyId);
+	const blueprint =
+		typeof def.legacyId === "number" ? blueprintOfItem(def.legacyId) : null;
 	if (blueprint) {
 		return `With ${blueprint.weapons} custom weapons it makes ${blueprintMakes(blueprint)}.`;
 	}

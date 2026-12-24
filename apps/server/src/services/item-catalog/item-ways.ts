@@ -230,7 +230,7 @@ function fixedWays(doc: CatalogDoc): CatalogWay[] {
 			})
 		);
 	}
-	if (blueprintOfItem(id)) {
+	if (typeof id === "number" && blueprintOfItem(id)) {
 		ways.push(
 			makeWay("drop", "Found while playing", {
 				detail: `A blueprint 1 time in ${BLUEPRINT_DROPS.timer.weekday} every 20 minutes, 1 in ${BLUEPRINT_DROPS.timer.weekend} on weekends`,

@@ -40,7 +40,7 @@ const END = new Date(NOW.getTime() - HOUR);
 const DURING = new Date(NOW.getTime() - 2 * HOUR);
 
 let seq = 0;
-async function person(role = "user"): Promise<Actor> {
+async function person(role = "user") {
 	seq += 1;
 	const actor = {
 		name: `${role}-${seq}`,
