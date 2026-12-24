@@ -54,6 +54,7 @@ import { expireTradeOffersJob } from "../pkg-market";
 import { pushEventReminders } from "../pkg-push";
 import { newsGameChat } from "../pkg-servers";
 import { expireKeyOrders } from "../pkg-tradebot";
+import { playPokerJob } from "../poker-play";
 import { spinRouletteJob } from "../roulette-spin";
 import { type ArmRule, dateOf, dueEach, plus } from "./arming";
 
@@ -80,19 +81,23 @@ const auctions: ArmRule = {
 	projection: { endsAt: 1, status: 1 },
 };
 
+/** The games of the casino tables, in the order of their jobs. */
+const TABLE_GAMES = ["roulette", "blackjack", "poker"] as const;
+
 /**
- * Casino tables: closesAt is set by the first bet of a round. A roulette round
- * is spun then. A blackjack round is dealt then, and gets the end of the next
- * turn as its new closesAt, so its row is armed again.
+ * Casino tables: closesAt is set by the first bet of a round, in poker by the
+ * second player. A roulette round is spun then. A round of cards is dealt then,
+ * and gets the end of the next turn as its new closesAt, so its row is armed
+ * again.
  */
 const casinoTables: ArmRule = {
 	collection: collectionOf(CasinoTableRoundModel),
 	due: dueEach((doc) => {
 		const at = doc.status === "open" ? dateOf(doc.closesAt) : null;
-		return doc.game === "blackjack" ? [null, at] : [at, null];
+		return TABLE_GAMES.map((game) => (doc.game === game ? at : null));
 	}),
 	fields: ["closesAt", "status"],
-	jobs: [spinRouletteJob, playBlackjackJob],
+	jobs: [spinRouletteJob, playBlackjackJob, playPokerJob],
 	open: () => ({ closesAt: { $type: "date" }, status: "open" }),
 	projection: { closesAt: 1, game: 1, status: 1 },
 };

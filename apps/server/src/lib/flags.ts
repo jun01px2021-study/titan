@@ -23,3 +23,16 @@ export const requireFlag = (key: FeatureFlagKey): MiddlewareHandler<AppEnv> =>
 		},
 		{ kind: "flag", listed: FEATURE_FLAGS[key].default }
 	);
+
+/**
+ * For a route of the feature that answers in either case, like the way out of
+ * a poker table: it stays out of the API reference as its neighbours do, and
+ * is never closed. Goes in front of the route, on `/<route>/*`.
+ */
+export const documentFlag = (key: FeatureFlagKey): MiddlewareHandler<AppEnv> =>
+	tagRoute<MiddlewareHandler<AppEnv>>(
+		async (_c, next) => {
+			await next();
+		},
+		{ kind: "flag", listed: FEATURE_FLAGS[key].default }
+	);

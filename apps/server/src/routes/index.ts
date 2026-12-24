@@ -16,6 +16,7 @@ import { bulkJobRoutes } from "./bulk-jobs";
 import { casinoRoutes } from "./casino";
 import { casinoBlackjackRoutes } from "./casino-blackjack";
 import { lotteryParticipantsRoutes } from "./casino-participants";
+import { casinoPokerRoutes } from "./casino-poker";
 import { casinoRouletteRoutes } from "./casino-roulette";
 import { challengeCardsRoutes } from "./challenge-cards";
 import { challengesRoutes } from "./challenges";
@@ -102,6 +103,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.use("/casino/*", arcadeGate)
 	.route("/casino/roulette", casinoRouletteRoutes)
 	.route("/casino/blackjack", casinoBlackjackRoutes)
+	.route("/casino/poker", casinoPokerRoutes)
 	.route("/casino", casinoRoutes)
 	.route("/casino", lotteryParticipantsRoutes)
 	.route("/social", socialRoutes)

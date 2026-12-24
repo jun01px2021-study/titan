@@ -20,7 +20,7 @@ export * from "./blueprint-crafts";
 // Bulk actions as saved jobs (#1721).
 export * from "./bulk-jobs";
 export * from "./casino";
-// The casino tables: roulette and blackjack (#848).
+// The casino tables: roulette, blackjack and poker (#848).
 export * from "./casino-tables";
 // Challenge cards (#111): challenges players make in the game.
 export * from "./challenge-cards";

@@ -1,6 +1,6 @@
 // The casino tables (#848): a round of a table game and the seats in it. Made
 // for roulette and shared by the games that follow; the rules of each game are
-// in @hype/contracts (roulette-rules.ts, blackjack-rules.ts).
+// in @hype/contracts (roulette-rules.ts, blackjack-rules.ts, poker-rules.ts).
 //
 // A table is a stake level, not a row. An open round holds exactly the coins
 // of its open seats: they left each balance with the bet and are paid, lost or
@@ -9,13 +9,17 @@
 // A round with turns (blackjack) stays open until its last turn. `closesAt` is
 // always the moment it goes on by itself: the end of betting, then of the turn
 // that is running. `step` counts the decisions, so one is never made twice.
+//
+// A poker player keeps coins on the table between the rounds: a row of
+// CasinoTableStack. Its `coins` and the `coins` of the player's open seat are
+// together what they have at the table.
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 
 const { ObjectId } = Schema.Types;
 
-export const CASINO_TABLE_GAMES = ["roulette", "blackjack"] as const;
+export const CASINO_TABLE_GAMES = ["roulette", "blackjack", "poker"] as const;
 export type CasinoTableGame = (typeof CASINO_TABLE_GAMES)[number];
 
 export const CASINO_ROUND_STATUSES = ["open", "settled", "refunded"] as const;
@@ -28,8 +32,27 @@ export type CasinoRoundPhase = (typeof CASINO_ROUND_PHASES)[number];
 /* -------------------------------------------------------------------------- */
 /* CasinoTableRound: one round at one table.                                   */
 /* -------------------------------------------------------------------------- */
+/** Where a poker hand stands (PokerHand in poker-rules.ts). */
+const casinoPokerHandSchema = new Schema(
+	{
+		aggressor: { min: 0, type: Number },
+		/** The places of the button and the blinds; the next hand starts there. */
+		big: { min: 0, required: true, type: Number },
+		button: { min: 0, required: true, type: Number },
+		high: { default: 0, min: 0, required: true, type: Number },
+		raise: { default: 0, min: 0, required: true, type: Number },
+		small: { min: 0, required: true, type: Number },
+		turn: { min: 0, type: Number },
+	},
+	{ _id: false }
+);
+
 const casinoTableRoundSchema = new Schema(
 	{
+		/** Cards that lie open for everybody at a poker table. */
+		board: { default: undefined, type: [String] },
+		/** Goes up when a poker player sits down, leaves or changes a stack. */
+		changes: { min: 0, type: Number },
 		/** When betting ends; set by the first bet. With turns: when one ends. */
 		closesAt: { type: Date },
 		/** Lucky Coins bet, everybody's. */
@@ -40,8 +63,13 @@ const casinoTableRoundSchema = new Schema(
 		/** Cards taken from the top of the deck so far. */
 		drawn: { min: 0, type: Number },
 		game: { enum: CASINO_TABLE_GAMES, required: true, type: String },
-		/** sha256(`${serverSeed}-${publicSeed}-${number}-${result}`). */
+		/**
+		 * sha256(`${serverSeed}-${publicSeed}-${number}-${result}`); of the hashes
+		 * of the single cards in poker (services/casino/poker-fair.ts).
+		 */
 		hash: { required: true, type: String },
+		/** Poker: the hand that runs, or the places of the one before it. */
+		hand: { default: undefined, type: casinoPokerHandSchema },
 		/** Counts the rounds of a game over all its tables. */
 		number: { min: 1, required: true, type: Number },
 		/** The result, once the round is settled (`result` is secret till then). */
@@ -121,21 +149,41 @@ const casinoTableHandSchema = new Schema(
 	{ _id: false }
 );
 
+/** What a poker player did in a hand (PokerSeatState in poker-rules.ts). */
+const casinoPokerSeatSchema = new Schema(
+	{
+		acted: { default: false, required: true, type: Boolean },
+		/** Put in in this betting round. */
+		bet: { default: 0, min: 0, required: true, type: Number },
+		folded: { default: false, required: true, type: Boolean },
+		/** The last turn ran out; unset while there was none. */
+		missed: { type: Boolean },
+		/** What the player had left when the hand was over. */
+		stack: { min: 0, type: Number },
+	},
+	{ _id: false }
+);
+
 const casinoTableSeatSchema = new Schema(
 	{
 		bets: { default: [], type: [casinoTableBetSchema] },
+		/** A poker hand that was shown at the end; hidden cards are in `hole`. */
+		cards: { default: undefined, type: [String] },
 		/** The sum of the bets. */
 		coins: { default: 0, min: 0, required: true, type: Number },
 		createdAt: { required: true, type: Date },
 		game: { enum: CASINO_TABLE_GAMES, required: true, type: String },
 		/** What the seat was dealt; none in a game without cards. */
 		hands: { default: undefined, type: [casinoTableHandSchema] },
+		/** The two cards of a poker player: for that player alone. */
+		hole: { default: undefined, select: false, type: [String] },
 		/** Coins on insurance; 0 when turned down, unset while not answered. */
 		insurance: { min: 0, type: Number },
 		number: { min: 1, required: true, type: Number },
 		outcome: { type: String },
 		/** The sum of the bets' payouts: one ledger entry pays it. */
 		payout: { default: 0, min: 0, required: true, type: Number },
+		poker: { default: undefined, type: casinoPokerSeatSchema },
 		/** The place at the table where that counts, 0 first. */
 		position: { min: 0, type: Number },
 		roundId: { ref: "CasinoTableRound", required: true, type: ObjectId },
@@ -162,3 +210,43 @@ export const CasinoTableSeatModel = defineModel(
 	casinoTableSeatSchema
 );
 export type CasinoTableSeat = InferSchemaType<typeof casinoTableSeatSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* CasinoTableStack: a player at a poker table, with the coins on it.          */
+/* -------------------------------------------------------------------------- */
+const casinoTableStackSchema = new Schema(
+	{
+		/** Coins in front of the player, without those in the pots. */
+		coins: { default: 0, min: 0, required: true, type: Number },
+		createdAt: { required: true, type: Date },
+		game: { enum: CASINO_TABLE_GAMES, required: true, type: String },
+		/** Left the table; what the hand still gives them is paid with it. */
+		leaving: { default: false, required: true, type: Boolean },
+		/** Hands in a row in which the player let the time run out. */
+		misses: { default: 0, min: 0, required: true, type: Number },
+		/** Since when the player sits out; unset while they play. */
+		outSince: { type: Date },
+		/** Came in between two hands: pays a big blind for the first one. */
+		owes: { default: false, required: true, type: Boolean },
+		position: { min: 0, required: true, type: Number },
+		table: { required: true, type: String },
+		userId: { ref: "User", required: true, type: ObjectId },
+	},
+	{ collection: "casino_table_stacks", versionKey: false }
+);
+// One player on a chair, and one chair for a player.
+casinoTableStackSchema.index(
+	{ game: 1, table: 1, position: 1 },
+	{ unique: true }
+);
+casinoTableStackSchema.index(
+	{ game: 1, table: 1, userId: 1 },
+	{ unique: true }
+);
+casinoTableStackSchema.index({ userId: 1 });
+
+export const CasinoTableStackModel = defineModel(
+	"CasinoTableStack",
+	casinoTableStackSchema
+);
+export type CasinoTableStack = InferSchemaType<typeof casinoTableStackSchema>;

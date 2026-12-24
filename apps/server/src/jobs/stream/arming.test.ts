@@ -289,6 +289,7 @@ describe("coverage", () => {
 		"market-close-auctions",
 		"casino-roulette-spin",
 		"casino-blackjack-play",
+		"casino-poker-play",
 	];
 	const triggered = [
 		"push-dispatch",

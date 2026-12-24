@@ -1,7 +1,7 @@
 // Every player route has an in-game decision (#1561): the walk reads the whole
 // app from its router and API description, so a new route a player can call
 // fails here until it is added to one list of lib/in-game (reads.ts, writes.ts,
-// refused-writes.ts). Unsure? WRITES_UNDECIDED or READS_NEED_STEAM.
+// refused-reads.ts, refused-writes.ts). Unsure? WRITES_UNDECIDED or READS_NEED_STEAM.
 import { describe, expect, test } from "bun:test";
 
 import { loadTestApp } from "../../testing/test-app";

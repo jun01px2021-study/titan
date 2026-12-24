@@ -61,6 +61,7 @@ export const liveTopics: LiveTopicTable<LiveTarget> = {
 	messages: null,
 	news: null,
 	orders: null,
+	poker: null,
 	"post-counts": null,
 	"reply-counts": null,
 	roulette: null,

@@ -57,6 +57,8 @@ describe("zod-free contract entry points", () => {
 		"oauth-apps-limits.ts",
 		"page-mentions.ts",
 		"player-setting-types.ts",
+		"poker-ranks.ts",
+		"poker-rules.ts",
 		"profile-insight-limits.ts",
 		"rebirth.ts",
 		"request-id.ts",
@@ -108,6 +110,17 @@ describe("zod-free contract entry points", () => {
 			].map((m) => m[1]);
 		expect(importsOf("item-styles.ts")).toEqual(["./item-tags"]);
 		expect(importsOf("item-tags.ts")).toEqual(["./colour-codes"]);
+	});
+
+	test("poker-pots.ts imports only ./poker-ranks and ./poker-rules (both import free)", () => {
+		const source = readFileSync(
+			new URL("poker-pots.ts", import.meta.url),
+			"utf8"
+		);
+		expect([...source.matchAll(IMPORT_RE)].map((m) => m[1])).toEqual([
+			"./poker-ranks",
+			"./poker-rules",
+		]);
 	});
 
 	test("player-settings.ts imports only ./feed-settings, ./player-setting-types, ./plus-chat-settings and ./site-choice-settings (none imports zod)", () => {

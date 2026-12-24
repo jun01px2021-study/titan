@@ -36,6 +36,7 @@ export const liveTopics: LiveTopicTable<QueryKey> = {
 	messages: { targets: () => [keys.news] },
 	news: { targets: () => [keys.news] },
 	orders: null,
+	poker: null,
 	"post-counts": null,
 	"reply-counts": null,
 	roulette: null,

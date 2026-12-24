@@ -17,6 +17,7 @@ import {
 	ActivityModel,
 	BirthdayGiftModel,
 	BulkJobModel,
+	CASINO_TABLE_GAMES,
 	CasinoTableRoundModel,
 	CoinflipItemModel,
 	CoinflipModel,
@@ -164,8 +165,10 @@ const publicRoutes: LiveRoute[] = [
 		// Which game, nothing else: never a card and never a result.
 		hints: (doc) =>
 			doc
-				? [{ topic: doc.game === "blackjack" ? "blackjack" : "roulette" }]
-				: [{ topic: "blackjack" }, { topic: "roulette" }],
+				? CASINO_TABLE_GAMES.filter((game) => game === doc.game).map(
+						(topic) => ({ topic })
+					)
+				: CASINO_TABLE_GAMES.map((topic) => ({ topic })),
 		name: "casino:tables",
 		needs: ["game"],
 		operations: ANY_CHANGE,

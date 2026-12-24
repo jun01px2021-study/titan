@@ -4,6 +4,7 @@ import { hasRole } from "@hype/auth/role-rank";
 import type { AccountBlocker } from "@hype/contracts/account-data";
 import {
 	CasinoTableSeatModel,
+	CasinoTableStackModel,
 	CoinflipModel,
 	FactionModel,
 	GiveawayModel,
@@ -22,6 +23,19 @@ import {
 export interface BlockerSubject {
 	role: string | null | undefined;
 	userId: string;
+}
+
+/** Poker tables with coins of the player, on the table or in the pots. */
+async function pokerTables(userId: mongoose.Types.ObjectId): Promise<number> {
+	const [stacks, hands] = await Promise.all([
+		CasinoTableStackModel.countDocuments({ userId }),
+		CasinoTableSeatModel.countDocuments({
+			game: "poker",
+			status: "open",
+			userId,
+		}),
+	]);
+	return Math.max(stacks, hands);
 }
 
 /** Each blocker with how many open things cause it; empty when none. */
@@ -66,6 +80,7 @@ export async function getBlockers(
 			status: "open",
 			userId,
 		}),
+		pokerTables(userId),
 	]);
 	const [
 		listings,
@@ -82,6 +97,7 @@ export async function getBlockers(
 		auctions,
 		roulette,
 		blackjack,
+		poker,
 	] = counts;
 	const found: AccountBlocker[] = [];
 	const push = (code: AccountBlocker["code"], count = 0) => {
@@ -102,6 +118,7 @@ export async function getBlockers(
 	push("jackpots", jackpots);
 	push("roulette", roulette);
 	push("blackjack", blackjack);
+	push("poker", poker);
 	push("giveaways", giveaways);
 	push("hire-jobs", hireJobs);
 	return found;

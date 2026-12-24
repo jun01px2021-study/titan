@@ -34,6 +34,8 @@ export const LIVE_PUBLIC_TOPICS = [
 	"roulette",
 	/** The blackjack tables. */
 	"blackjack",
+	/** The poker tables. */
+	"poker",
 	/** Site activity feed. */
 	"activity",
 	/** Social feed posts. */

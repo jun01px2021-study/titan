@@ -44,6 +44,8 @@ export const LIVE_TOPIC_GAP_MS: Readonly<Record<LiveTopic, number>> = {
 	messages: SECOND,
 	news: SECOND,
 	orders: SECOND,
+	// A move is seen at once, like at blackjack.
+	poker: SECOND / 2,
 	"post-counts": 2 * SECOND,
 	// Every like on a comment reaches every signed-in stream; a client asks
 	// only for the comments on its screen, in one request.

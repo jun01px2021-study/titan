@@ -3,19 +3,14 @@
 // other, and no deal between two accounts of the same person.
 import type { HireKind } from "@hype/contracts/hire-rules";
 import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contracts";
-import { type mongoose, SessionModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
 
+import { sharesAddress } from "../core/shared-address";
 import { standingOf } from "../player-contracts/gates";
 import { eitherBlocked } from "../social/block-checks";
 import { hireError } from "./errors";
 
 type Id = mongoose.Types.ObjectId | string;
-
-const DAY_MS = 86_400_000;
-/** Sign-ins this recent are compared. */
-const ADDRESS_DAYS = 30;
-/** Never tell two players apart. */
-const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1", "unknown"]);
 
 const RULES = {
 	hirer: {
@@ -73,29 +68,6 @@ export async function assertMayHire(
 	}
 }
 
-/** Both signed in from one address lately. */
-async function shareAddress(a: Id, b: Id, now: Date): Promise<boolean> {
-	const rows = await SessionModel.find(
-		{
-			createdAt: { $gte: new Date(now.getTime() - ADDRESS_DAYS * DAY_MS) },
-			userId: { $in: [a, b] },
-		},
-		{ ipAddress: 1, userId: 1 }
-	)
-		.sort({ createdAt: -1 })
-		.limit(200)
-		.lean<{ ipAddress?: string | null; userId: Id }[]>();
-	const seen = new Map<string, string>();
-	return rows.some(({ ipAddress, userId }) => {
-		if (!ipAddress || LOOPBACK.has(ipAddress)) {
-			return false;
-		}
-		const other = seen.get(ipAddress);
-		seen.set(ipAddress, String(userId));
-		return other !== undefined && other !== String(userId);
-	});
-}
-
 /**
  * The two may deal with each other. `sameAddress` is what the game server
  * sees: both play from one internet connection.
@@ -112,7 +84,7 @@ export async function assertMayDeal(
 	if (await eitherBlocked(a, b)) {
 		throw hireError("notAllowed", "You two cannot hire each other.");
 	}
-	if (sameAddress || (await shareAddress(a, b, now))) {
+	if (sameAddress || (await sharesAddress(a, [b], now))) {
 		throw hireError(
 			"notAllowed",
 			"You two cannot hire each other. Deals between accounts of one person are not allowed."

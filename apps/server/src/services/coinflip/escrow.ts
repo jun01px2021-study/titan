@@ -18,7 +18,7 @@ type Session = mongoose.ClientSession;
 
 export interface GameRef {
 	refId: Id;
-	refType: "Blackjack" | "Coinflip" | "Jackpot" | "Roulette";
+	refType: "Blackjack" | "Coinflip" | "Jackpot" | "Poker" | "Roulette";
 }
 
 /** The ledger reasons of each game (texts in @hype/contracts/ledger). */
@@ -37,6 +37,11 @@ const REASONS = {
 		returned: "casino.jackpot.returned",
 		stake: "casino.jackpot.stake",
 		won: "casino.jackpot.won",
+	},
+	Poker: {
+		returned: "casino.poker.returned",
+		stake: "casino.poker.stake",
+		won: "casino.poker.won",
 	},
 	Roulette: {
 		returned: "casino.roulette.returned",

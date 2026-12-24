@@ -7,7 +7,8 @@
 // router writes it ("GET /api/guilds/:tag"). ./decision.test.ts walks the whole
 // app and fails for a player route without an entry, so a new route has to
 // choose. Until it does, a route is refused in game: no entry means no.
-import { READS_ALLOWED, READS_NEED_STEAM, STAFF_READS } from "./reads";
+import { READS_ALLOWED } from "./reads";
+import { READS_NEED_STEAM, STAFF_READS } from "./refused-reads";
 import { WRITES_NEED_STEAM, WRITES_UNDECIDED } from "./refused-writes";
 import { WRITES_ALLOWED } from "./writes";
 

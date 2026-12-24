@@ -42,6 +42,7 @@ const DEFAULTS = {
 	blackjack: false,
 	botWithdrawals: true,
 	crossServerChat: true,
+	poker: false,
 	roulette: false,
 	wearLoadouts: true,
 };
@@ -88,6 +89,7 @@ describe("flag reads", () => {
 			"auctions",
 			"roulette",
 			"blackjack",
+			"poker",
 		]);
 	});
 });
