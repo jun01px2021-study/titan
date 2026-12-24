@@ -1374,6 +1374,14 @@
 		},
 		{
 			"default": "0",
+			"description": "PvP: percent of each team's bots that help with the running team contract, the rest plays the map objective (0: none, #1960).",
+			"max": "100",
+			"min": "0",
+			"name": "titan_sidequests_bots",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "0",
 			"description": "Log every objective a game mode reports.",
 			"max": "1",
 			"min": "0",

@@ -217,19 +217,6 @@ static int Hunt_SharedTeam(int client)
 	return 0;
 }
 
-static bool Hunt_Sees(int client, int other)
-{
-	float eyes[3], at[3];
-	GetClientEyePosition(client, eyes);
-	GetClientEyePosition(other, at);
-	if (GetVectorDistance(eyes, at) > NEUTRAL_SIGHT_RANGE)
-	{
-		return false;
-	}
-	TR_TraceRayFilter(eyes, at, MASK_VISIBLE, RayType_EndPoint, Neutral_TraceWorld, client);
-	return !TR_DidHit();
-}
-
 /** The nearest player it may hunt, one in sight first; 0 when there is none. */
 static int Hunt_Nearest(int client, const float origin[3], int team, float now, bool &visible)
 {
@@ -265,7 +252,7 @@ static int Hunt_Nearest(int client, const float origin[3], int team, float now, 
 	}
 	for (int i = 0; i < count; i++)
 	{
-		if (Hunt_Sees(client, near[i]))
+		if (BotAim_Sees(client, near[i], NEUTRAL_SIGHT_RANGE))
 		{
 			visible = true;
 			return near[i];
@@ -286,7 +273,7 @@ static void Hunt_Think(int client, float now)
 	{
 		target = 0;
 	}
-	s_Hunt[client].visible = target != 0 && Hunt_Sees(client, target);
+	s_Hunt[client].visible = target != 0 && BotAim_Sees(client, target, NEUTRAL_SIGHT_RANGE);
 	if (s_Hunt[client].visible)
 	{
 		s_Hunt[client].seenAt = now;
@@ -301,7 +288,7 @@ static void Hunt_Think(int client, float now)
 	int attacker = now - s_Hunt[client].attackedAt < HUNT_ATTACKED ? GetClientOfUserId(s_Hunt[client].attacker) : 0;
 	if (attacker != 0 && attacker != target && !held && Hunt_May(client, attacker, team, now))
 	{
-		Hunt_Take(client, attacker, origin, Hunt_Sees(client, attacker), "attacker", now);
+		Hunt_Take(client, attacker, origin, BotAim_Sees(client, attacker, NEUTRAL_SIGHT_RANGE), "attacker", now);
 	}
 	else if (target == 0 || (!s_Hunt[client].visible && now - s_Hunt[client].seenAt > HUNT_UNSEEN))
 	{
@@ -412,25 +399,6 @@ static void Hunt_Count(int client, const float origin[3])
 
 /* ------------------------------- where to ------------------------------- */
 
-/** How near a robot goes to a target in sight. */
-static float Hunt_Range(int client)
-{
-	int melee = GetPlayerWeaponSlot(client, 2);
-	if (melee > MaxClients && GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") == melee)
-	{
-		return 40.0;
-	}
-	switch (TF2_GetPlayerClass(client))
-	{
-		case TFClass_Pyro, TFClass_Spy: return 120.0;
-		case TFClass_Scout: return 200.0;
-		case TFClass_Engineer: return 300.0;
-		case TFClass_Medic: return 350.0;
-		case TFClass_Sniper: return 2500.0;
-	}
-	return 500.0;
-}
-
 /** OnPlayerRunCmd (escort.sp) of every bot that is no escort: the walking keys of a robot that hunts. */
 Action Hunt_RunCmd(int client, int &buttons, float vel[3], float angles[3])
 {
@@ -450,14 +418,14 @@ Action Hunt_RunCmd(int client, int &buttons, float vel[3], float angles[3])
 		Hunt_Think(client, now);
 	}
 
-	float origin[3], goal[3], step[3], want[3];
+	float origin[3], goal[3], step[3];
 	GetClientAbsOrigin(client, origin);
 	int target = Hunt_Target(client), how;
 	bool walking, fight = target != 0 && s_Hunt[client].visible;
 	if (target != 0)
 	{
 		GetClientAbsOrigin(target, goal);
-		walking = BotWalk_Step(client, origin, goal, fight ? Hunt_Range(client) : 40.0, step, how);
+		walking = BotWalk_Step(client, origin, goal, fight ? BotAim_Range(client) : 40.0, step, how);
 	}
 	else if (s_Hunt[client].roaming)
 	{
@@ -466,25 +434,9 @@ Action Hunt_RunCmd(int client, int &buttons, float vel[3], float angles[3])
 		s_Hunt[client].roaming = walking || GetVectorDistance(origin, goal) > 100.0;
 	}
 
-	if ((buttons & IN_ATTACK) == 0 && (fight || walking)) // while it shoots, its brain has the view
+	if (fight || walking)
 	{
-		float eyes[3], at[3], dir[3];
-		GetClientEyePosition(client, eyes);
-		if (fight)
-		{
-			GetClientEyePosition(target, at);
-		}
-		else
-		{
-			at = step;
-			at[2] = eyes[2];
-		}
-		MakeVectorFromPoints(eyes, at, dir);
-		GetVectorAngles(dir, want);
-		if (!fight || FloatAbs(Titan_AngleDiff(want[1], angles[1])) > 35.0)
-		{
-			Titan_TurnTo(angles, want, 9.0);
-		}
+		BotAim_Face(client, fight ? target : 0, step, buttons, angles);
 	}
 	bool strafe = fight && TF2_GetPlayerClass(client) != TFClass_Sniper;
 	if (!BotWalk_Move(client, origin, walking, step, how, strafe, angles[1], buttons, vel))

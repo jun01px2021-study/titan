@@ -25,6 +25,7 @@ void SideQuest_Init()
 	SideQuestMvM_Init();
 	SideQuestRole_Init();
 	SideQuestKinds_Init();
+	SideQuestBots_Init();
 	LogMessage("Team contract questions: either team can answer, in the menu or in chat, and the menu comes back after another one (#1588)");
 }
 
@@ -48,6 +49,7 @@ void SideQuest_OnMapStart()
 	SideQuestMvM_OnMapStart();
 	SideQuestRole_OnMapStart();
 	SideQuestKinds_OnMapStart();
+	SideQuestBots_OnMapStart();
 	CreateTimer(SQ_DRAW_CHECK, SideQuest_DrawTimer, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
 
@@ -73,6 +75,7 @@ void SideQuest_OnPluginEnd()
 	}
 	SideQuestKinds_End();
 	SideQuestNpc_OnPluginEnd();
+	SideQuestBots_OnPluginEnd();
 	TitanSpots_Cleanup();
 }
 
@@ -81,6 +84,7 @@ void SideQuest_OnClientDisconnect(int client)
 	SideQuestHeist_OnClientDisconnect(client); // a leaving carrier drops the briefcase first
 	SideQuestAsk_OnClientDisconnect(client);
 	SideQuestRole_OnClientDisconnect(client);
+	SideQuestBots_OnClientDisconnect(client);
 	g_bSqContributor[client] = false;
 	g_bSqCritGiven[client] = false;
 	g_bSqBot[client] = false;
@@ -147,13 +151,18 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 
 /**
  * Ends the running side quest: `result` > 0 won, SQ_RESULT_OFF called off
- * (#1957: a team is all AFK; nobody is paid and nobody lost), else failed (`why`).
+ * (#1957: a team is all AFK, #1960: only bots took part; nobody is paid and nobody lost), else failed (`why`).
  * `silent` skips the chat (map end). The API gets the end either way.
  */
 void SideQuest_Finish(int result, const char[] why, bool silent)
 {
 	if (!SideQuest_IsActive())
 	{
+		return;
+	}
+	if (result > 0 && SideQuestBots_Alone())
+	{
+		SideQuest_Finish(SQ_RESULT_OFF, "no active player took part", silent); // #1960: bots win nothing alone
 		return;
 	}
 	bool won = result > 0;
@@ -180,6 +189,7 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 		SideQuestHud_AnnounceEnd(won, why, contributors, count);
 	}
 	SideQuestApi_Complete(won, contributors, count);
+	SideQuestBots_End();
 	SideQuestHud_Clear();
 	SideQuestCrits_End();
 	SideQuestNpc_RemoveAll();
@@ -233,6 +243,7 @@ public Action SideQuest_TickTimer(Handle timer)
 		SideQuest_Finish(result, why, false);
 		return Plugin_Continue;
 	}
+	SideQuestBots_Tick();
 	SideQuestHud_Tick(status);
 	SideQuestBar_Tick();
 	if (GetGameTime() >= g_flSqNextLabel)

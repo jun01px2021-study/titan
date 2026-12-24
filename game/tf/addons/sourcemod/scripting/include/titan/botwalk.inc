@@ -1,5 +1,5 @@
 // Walks a TF2 bot (tf_bot) where a plugin wants it (titantf/titan#1960): TF2's own bot brain keeps aiming,
-// shooting and choosing its weapon, the plugin picks where it goes. Used by the neutral robots (titan-legends).
+// shooting and choosing its weapon, the plugin picks where it goes. Used by neutral robots and contract bots.
 //
 // - The way: TF2's own nav mesh through its VScript NavMesh API, like titan-autoplay/nav.sp. A hidden logic_script
 //   runs GetNavAreasFromBuildPath; the answer comes back in the `text` of a game event that is blocked here, so no
@@ -17,7 +17,7 @@
 #include <sdktools>
 #include <profiler>
 #include <titan/common/entity>
-#include <titan/common/turn>
+#include <titan/botaim>
 
 #define BOTWALK_POINTS 32        // points kept of one way; the rest is asked for on the way
 #define BOTWALK_REACHED 42.0     // this near (2D) a point counts as reached

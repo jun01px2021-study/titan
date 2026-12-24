@@ -49,7 +49,7 @@
 // and -quick-words, and -ask, the answer menu), -pickups (shared by the pickup and cart
 // races: -goldrush, -ducks, -heist, -cart), -api (events),
 // -kinds (feasibility, setup), -kinds-tick (ticks, markers, kills), -director
-// (draws, MvM reactions, command), -lifecycle (start, end, round hooks).
+// (draws, MvM reactions, command), -bots (#1960: TF2's bots help on PvP), -lifecycle (start, end, round hooks).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -66,6 +66,7 @@
 #include <titan/common/chat>
 #include <titan/common/complete>
 #include <titan/common/entity>
+#include <titan/botwalk>
 #include <titan/common/hudplace>
 #include <titan/common/model>
 #include <titan/common/particle>
@@ -84,6 +85,7 @@
 #include <titan/chat>
 #include <titan/stafftest>
 #include <titan/afk>
+#include <titan/legends>
 
 #include "titan-quests-law/shared.sp"
 #include "titan-missions/globals.sp"
@@ -169,6 +171,7 @@
 #include "titan-missions/sidequest-capture.sp"
 #include "titan-missions/sidequest-director.sp"
 #include "titan-missions/sidequest-menu.sp"
+#include "titan-missions/sidequest-bots.sp"
 #include "titan-missions/sidequest-lifecycle.sp"
 
 public Plugin myinfo =
@@ -261,12 +264,12 @@ public void OnClientDisconnect(int client)
 	SideQuest_OnClientDisconnect(client);
 }
 
-/** The escorted Civilian walks through its own commands (sidequest-escort.sp). */
+/** The escorted Civilian walks through its own commands (sidequest-escort.sp), and bots that help a contract too (sidequest-bots.sp). */
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
 {
 	if (!g_bSqBot[client])
 	{
-		return Plugin_Continue;
+		return SideQuestBots_RunCmd(client, buttons, vel, angles);
 	}
 	return SideQuestEscort_RunCmd(client, buttons, vel, angles);
 }
