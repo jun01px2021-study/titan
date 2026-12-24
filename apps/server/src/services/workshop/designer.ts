@@ -67,6 +67,7 @@ import {
 	recordOf,
 	valuesOf,
 } from "./design-record";
+import { assertItemType } from "./item-type-rules";
 import { attachUpload, findAttachableUpload, type UploadDoc } from "./uploads";
 
 const invalid = (code: string, message: string) =>
@@ -195,12 +196,18 @@ function designedRecord(kind: DesignerKind, input: DesignInput): DesignRecord {
 }
 
 /**
- * Some kinds exist only as designs (`needsDesign`): saving one without its
- * design (the normal form, an old client) would skip their rules.
+ * An item sent in without a design (the normal form, an old client): its type
+ * must be open, with its picture and file (./item-type-rules). A type of the
+ * Item Designer is refused: without its design it has no text, colour or
+ * sound, so it could never be accepted.
  */
-function requireDesignFor(source: DesignSource): void {
+function requireUndesigned(source: DesignSource): void {
+	if (source.type !== "Item") {
+		return;
+	}
+	assertItemType(source);
 	const kind = designerKindForItemType(source.itemType);
-	if (source.type === "Item" && kind && needsDesign(kind)) {
+	if (kind) {
 		throw invalid(
 			"DESIGN_REQUIRED",
 			`Make a ${kind.label} in the Item Designer`
@@ -295,11 +302,12 @@ export async function planNewDesign(
 ): Promise<DesignPlan | null> {
 	const input = source.designer;
 	if (!input) {
-		requireDesignFor(source);
 		const record = legacyRecord(source);
-		return record
-			? { fields: {}, keepItemFunction: false, record, uploadId: null }
-			: null;
+		if (record) {
+			return { fields: {}, keepItemFunction: false, record, uploadId: null };
+		}
+		requireUndesigned(source);
+		return null;
 	}
 	if (source.type !== "Item") {
 		throw invalid(
@@ -344,8 +352,8 @@ export async function planNewDesign(
  * tag text, colours, sound and `function` come from the stored design,
  * whatever the form sent. Without a design, the old colour fields still
  * work; a form that sends none of them leaves the stored `function` alone.
- * An item cannot be turned into a kind that needs a design here, but one that
- * was stored as such before its designer existed stays editable.
+ * An item cannot be turned into a type here that it could not be sent in as,
+ * but one that was stored as such before that rule stays editable.
  */
 export async function planEditedDesign(
 	workshopId: ObjectId,
@@ -379,9 +387,12 @@ export async function planEditedDesign(
 	}
 	const before = await WorkshopSubmissionModel.findById(workshopId, {
 		itemType: 1,
+		type: 1,
 	}).lean();
-	if (before?.itemType !== source.itemType) {
-		requireDesignFor(source);
+	const sameType =
+		before?.type === source.type && (before.itemType ?? "") === source.itemType;
+	if (!(sameType || legacy)) {
+		requireUndesigned(source);
 	}
 	if (legacy) {
 		return {

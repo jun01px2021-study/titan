@@ -71,6 +71,7 @@ export function Choice({
 	placeholder,
 	disabled,
 	label = (o) => o,
+	required,
 }: {
 	id: string;
 	value: string;
@@ -80,6 +81,7 @@ export function Choice({
 	disabled?: boolean;
 	/** What an option reads as (an item type's player-facing name). */
 	label?: (option: string) => string;
+	required?: boolean;
 }) {
 	return (
 		<OptionSelect
@@ -88,6 +90,7 @@ export function Choice({
 			onValueChange={onChange}
 			options={options.map((o) => ({ label: label(o), value: o }))}
 			placeholder={placeholder}
+			required={required}
 			value={value}
 		/>
 	);

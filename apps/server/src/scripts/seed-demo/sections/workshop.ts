@@ -32,6 +32,7 @@ export async function seedWorkshop(s: Seeder): Promise<void> {
 		};
 		if (type === "Item") {
 			Object.assign(body, {
+				file: s.asset("items/trail.svg"),
 				itemDescription: "Leaves a glowing neon streak behind you.",
 				itemImage: s.asset("items/trail.svg"),
 				itemName: title,

@@ -13,6 +13,8 @@ import type { ObjectId } from "./common";
 export interface DesignSource {
 	chatdyeColor?: string;
 	designer?: DesignInput;
+	file: string;
+	itemImage: string;
 	itemName: string;
 	itemType: string;
 	namedyeBlu?: string;

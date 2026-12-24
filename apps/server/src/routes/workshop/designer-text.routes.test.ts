@@ -198,8 +198,10 @@ describe("text kinds", () => {
 		});
 		expect([res.status, res.code]).toEqual([422, "DESIGN_REQUIRED"]);
 		const plain = await submit({
+			file: "https://files.example/trail.zip",
+			itemImage: "https://img.example/trail.png",
 			itemName: "A trail",
-			itemType: "Others",
+			itemType: "Trail",
 			title: "Still fine",
 			type: "Item",
 		});
@@ -211,6 +213,55 @@ describe("text kinds", () => {
 			formEdit({ itemType: "Hud Title" })
 		);
 		expect(changed.code).toBe("DESIGN_REQUIRED");
+		const closed = await call(
+			"PATCH",
+			`/submissions/${plain.body.id}`,
+			author,
+			formEdit({ itemType: "Chest" })
+		);
+		expect([closed.status, closed.code]).toEqual([422, "ITEM_TYPE_CLOSED"]);
+	});
+
+	test("the normal form takes the open types, with their files (#1344)", async () => {
+		const item = {
+			itemImage: "https://img.example/item.png",
+			itemName: "An item",
+			title: "Sent with the normal form",
+			type: "Item",
+		};
+		const cases: [Record<string, unknown>, string][] = [
+			[{}, "ITEM_TYPE_REQUIRED"],
+			[{ itemType: "Others" }, "ITEM_TYPE_UNKNOWN"],
+			[{ itemType: "Custom Weapon" }, "ITEM_TYPE_UNKNOWN"],
+			[{ itemType: "Miscellaneous" }, "ITEM_TYPE_CLOSED"],
+			// A sound without its upload could never be accepted.
+			[{ itemType: "Medic Cry" }, "DESIGN_REQUIRED"],
+			[{ itemType: "Trail" }, "ITEM_FILE_REQUIRED"],
+			[{ itemImage: "", itemType: "Badge" }, "ITEM_IMAGE_REQUIRED"],
+			[{ itemType: "Badge" }, ""],
+		];
+		for (const [fields, code] of cases) {
+			// biome-ignore lint/performance/noAwaitInLoops: one author, sequential submissions
+			const res = await submit({ ...item, ...fields });
+			expect([fields, res.code]).toEqual([fields, code]);
+		}
+	});
+
+	test("an old item of a type that is not open can still be edited", async () => {
+		const doc = await db.WorkshopSubmissionModel.create({
+			itemName: "Old item",
+			itemType: "Others",
+			title: "Imported",
+			type: "Item",
+			userId: author.id,
+		});
+		const edited = await call(
+			"PATCH",
+			`/submissions/${doc._id}`,
+			author,
+			formEdit({ itemType: "Others" })
+		);
+		expect(edited.status).toBe(200);
 	});
 });
 

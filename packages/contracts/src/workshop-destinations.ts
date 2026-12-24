@@ -1,43 +1,18 @@
 // Workshop items: the categories they can be submitted in (#1344) and where
 // an accepted one goes, at what price (#1352). zod-free, for client bundles.
 //
-// Categories are the shop's own list (./shop-categories: the site shop, the
-// shop API and the game's Browse Shop read it), so a new shop category is a
-// Workshop category the moment it exists. Upcoming ones wait, hidden, below.
+// Which item types are open, and what each one needs, is decided in
+// ./workshop-item-types: a new shop category does not compile without it.
 //
 // Destinations are served live by `GET /api/workshop/destinations` (the
 // Shop, each chest's drop pool, the Supply Store, each battle pass season):
 // a new chest or season shows up there on its own. The creator picks one at
 // creation and sets the price in that destination's currency; moderators
 // can change both before accepting, and the accept puts the item there.
-import { SHOP_ITEM_CATEGORIES } from "./shop-categories";
+import { openItemTypes } from "./workshop-item-types";
 
-export interface UpcomingCategory {
-	/** Shown in the Workshop once true. */
-	launched: boolean;
-	/** The stored item type, as in SHOP_CATEGORIES. */
-	name: string;
-}
-
-/**
- * Categories that are on their way, hidden from the Workshop until launch.
- * To launch one: add it to SHOP_CATEGORIES (./shop-categories) and set
- * `launched: true` in the same commit, so the site shop, the game's Browse
- * Shop and the Workshop show it together.
- */
-export const UPCOMING_CATEGORIES: readonly UpcomingCategory[] = [
-	{ launched: false, name: "Custom Weapon" },
-];
-
-const SHOP_TYPES: readonly string[] = SHOP_ITEM_CATEGORIES;
-
-/** The categories an item can be submitted in: every shop category, then each launched upcoming one. */
-export const WORKSHOP_ITEM_CATEGORIES: readonly string[] = [
-	...SHOP_TYPES,
-	...UPCOMING_CATEGORIES.filter(
-		(c) => c.launched && !SHOP_TYPES.includes(c.name)
-	).map((c) => c.name),
-];
+/** The categories an item can be submitted in now. */
+export const WORKSHOP_ITEM_CATEGORIES: readonly string[] = openItemTypes();
 
 export const isWorkshopItemCategory = (type: string): boolean =>
 	WORKSHOP_ITEM_CATEGORIES.includes(type);

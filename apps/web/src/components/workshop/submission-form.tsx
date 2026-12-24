@@ -1,27 +1,17 @@
 "use client";
 
-import { itemTypeName } from "@hype/contracts/item-type-names";
-import {
-	designerKindForItemType,
-	isSoundKind,
-	isTextKind,
-	isTitleKind,
-} from "@hype/contracts/workshop-designer";
-import { Button, buttonVariants } from "@hype/ui/components/button";
+import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { Switch } from "@hype/ui/components/switch";
-import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { GemIcon } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
@@ -37,26 +27,25 @@ import {
 	destinationsQuery,
 	type PlacementDraft,
 } from "./destination-picker";
-import { SubmittedItemCard } from "./item-preview";
+import {
+	formDecisionOf,
+	isMadeInDesigner,
+	itemTypeOptions,
+} from "./item-type-help";
 import { FormSection } from "./shared";
 import {
-	Choice,
 	Field,
 	MultiCheck,
 	RowsEditor,
 	type SectionProps,
 	TextField,
 } from "./submission-fields";
-import {
-	initialState,
-	priceCents,
-	type SetField,
-	toBody,
-} from "./submission-form-state";
+import { initialState, type SetField, toBody } from "./submission-form-state";
+import { ItemSections } from "./submission-item";
 import { MissionNote, MissionPicker, TypeField } from "./submission-mission";
 import { PlacementSection, placementBody } from "./submission-placement";
 import { WeaponSections } from "./submission-weapon";
-import { RARITIES, type WorkshopDetail, type WorkshopFilters } from "./types";
+import type { WorkshopDetail, WorkshopFilters } from "./types";
 
 const GEMS_REQUIRED = 10;
 
@@ -134,139 +123,6 @@ function DetailsSections({
 	);
 }
 
-/**
- * Name tags, dyes, chat lines and sounds are made in the Item Designer
- * (/workshop/designer): this form links there, and says so when editing one.
- */
-function DesignerSection({
-	designed,
-	itemType,
-}: {
-	designed: boolean;
-	itemType: string;
-}) {
-	const kind = designerKindForItemType(itemType);
-	if (designed) {
-		return (
-			<FormSection step={5} title="Item Designer">
-				<p className="text-sm">
-					This item was made in the Item Designer. Its design (text, colours,
-					sound) stays as it is: this form changes everything around it.
-				</p>
-			</FormSection>
-		);
-	}
-	if (!kind) {
-		return null;
-	}
-	return (
-		<FormSection step={5} title="Item Designer">
-			<p className="text-sm">
-				A {kind.label} is made in the Item Designer, with a live preview
-				{isSoundKind(kind) ? " and the song cut to length for you" : ""}.
-				{isTextKind(kind) || isTitleKind(kind)
-					? " It cannot be submitted from this form."
-					: ""}
-			</p>
-			<Link
-				className={cn(buttonVariants({ variant: "outline" }), "w-fit")}
-				href={`/workshop/designer?kind=${kind.id}`}
-			>
-				Open the Item Designer
-			</Link>
-		</FormSection>
-	);
-}
-
-function ItemSections({
-	form,
-	set,
-	itemTypes,
-	designed,
-	placed,
-}: SectionProps & {
-	designed: boolean;
-	itemTypes: string[];
-	/** A new item: its price is set under Where it goes (#1352). */
-	placed: boolean;
-}) {
-	return (
-		<>
-			<FormSection step={4} title="Item Details">
-				<div className="grid gap-4 md:grid-cols-[1fr_auto]">
-					<div className="grid gap-3">
-						<div className="grid grid-cols-2 gap-3">
-							<Field htmlFor="ws-itype" label="Item Type">
-								<Choice
-									disabled={designed}
-									id="ws-itype"
-									label={itemTypeName}
-									onChange={(v) => set("itemType", v)}
-									options={itemTypes}
-									placeholder="Select…"
-									value={form.itemType}
-								/>
-							</Field>
-							<Field htmlFor="ws-irarity" label="Rarity">
-								<Choice
-									id="ws-irarity"
-									onChange={(v) => set("itemRarity", v)}
-									options={RARITIES}
-									value={form.itemRarity}
-								/>
-							</Field>
-						</div>
-						<Field htmlFor="ws-iname" label="Name">
-							<TextField
-								id="ws-iname"
-								onChange={(v) => set("itemName", v)}
-								value={form.itemName}
-							/>
-						</Field>
-						{placed ? null : (
-							<Field htmlFor="ws-iprice" label="Suggested Price ($)">
-								<Input
-									id="ws-iprice"
-									max="999999999.99"
-									min="0"
-									onChange={(e) => set("itemPrice", e.target.value)}
-									step="0.01"
-									type="number"
-									value={form.itemPrice}
-								/>
-							</Field>
-						)}
-						<Field htmlFor="ws-iimage" label="Image">
-							<PictureField
-								id="ws-iimage"
-								onChange={(v) => set("itemImage", v)}
-								preview={false}
-								value={form.itemImage}
-							/>
-						</Field>
-						<Field htmlFor="ws-idesc" label="Description">
-							<TextField
-								id="ws-idesc"
-								onChange={(v) => set("itemDescription", v)}
-								value={form.itemDescription}
-							/>
-						</Field>
-					</div>
-					<SubmittedItemCard
-						caption={itemTypeName(form.itemType)}
-						description={form.itemDescription}
-						image={form.itemImage}
-						name={form.itemName}
-						price={placed ? undefined : priceCents(form.itemPrice)}
-						rarity={form.itemRarity}
-					/>
-				</div>
-			</FormSection>
-			<DesignerSection designed={designed} itemType={form.itemType} />
-		</>
-	);
-}
-
 const names = (rows: { name: string }[] | undefined) =>
 	(rows ?? []).map((r) => r.name);
 
@@ -277,11 +133,14 @@ function TypeSections({
 	designed,
 	missionSlug,
 	placed,
+	storedType,
 }: SectionProps & {
 	designed: boolean;
 	filters: WorkshopFilters | undefined;
 	missionSlug: string | null;
 	placed: boolean;
+	/** The item type of the submission being edited. */
+	storedType: string | undefined;
 }) {
 	switch (form.type) {
 		case "Weapon":
@@ -291,7 +150,7 @@ function TypeSections({
 				<ItemSections
 					designed={designed}
 					form={form}
-					itemTypes={names(filters?.item)}
+					itemTypes={itemTypeOptions(names(filters?.item), storedType)}
 					placed={placed}
 					set={set}
 				/>
@@ -316,7 +175,13 @@ function TypeSections({
 	}
 }
 
-function FilesSection({ form, set }: SectionProps) {
+function FilesSection({
+	form,
+	set,
+	placed,
+}: SectionProps & { placed: boolean }) {
+	const needs = form.type === "Item" ? formDecisionOf(form.itemType) : null;
+	const required = placed && needs?.file?.required === true;
 	return (
 		<FormSection title="Files">
 			<Field htmlFor="ws-source" label="Source (original URL)">
@@ -328,10 +193,15 @@ function FilesSection({ form, set }: SectionProps) {
 				/>
 			</Field>
 			{form.type === "Map" ? null : (
-				<Field hint="e.g. an .mp3 or .vpk" htmlFor="ws-file" label="File URL">
+				<Field
+					hint={needs?.file?.help ?? "e.g. an .mp3 or .vpk"}
+					htmlFor="ws-file"
+					label={required ? "File URL *" : "File URL"}
+				>
 					<TextField
 						id="ws-file"
 						onChange={(v) => set("file", v)}
+						required={required}
 						type="url"
 						value={form.file}
 					/>
@@ -389,6 +259,8 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 	);
 	const destinations = useQuery(destinationsQuery).data?.destinations;
 	const placed = !editId && form.type === "Item";
+	// The form ends at the link to the Item Designer: nothing to send here.
+	const elsewhere = placed && isMadeInDesigner(form.itemType);
 
 	const errors = useFormErrors();
 	const save = useMutation({
@@ -458,25 +330,30 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 				missionSlug={initial?.mission?.slug ?? null}
 				placed={placed}
 				set={set}
+				storedType={initial?.submission.itemType}
 			/>
-			{placed ? (
+			{placed && !elsewhere ? (
 				<PlacementSection onChange={setPlacement} value={placement} />
 			) : null}
-			{form.type === "Mission" ? null : <FilesSection form={form} set={set} />}
+			{form.type === "Mission" || elsewhere ? null : (
+				<FilesSection form={form} placed={placed} set={set} />
+			)}
 			{editId ? <ChangelogSection form={form} set={set} /> : null}
-			<div className="flex flex-col items-end gap-2 pt-4">
-				{errors.summary()}
-				<Button busy={save.isPending} type="submit">
-					{editId ? (
-						"Save changes"
-					) : (
-						<>
-							Submit <CurrencyAmount amount={GEMS_REQUIRED} currency="gems" /> /{" "}
-							<CurrencyAmount amount={gems} currency="gems" />
-						</>
-					)}
-				</Button>
-			</div>
+			{elsewhere ? null : (
+				<div className="flex flex-col items-end gap-2 pt-4">
+					{errors.summary()}
+					<Button busy={save.isPending} type="submit">
+						{editId ? (
+							"Save changes"
+						) : (
+							<>
+								Submit <CurrencyAmount amount={GEMS_REQUIRED} currency="gems" />{" "}
+								/ <CurrencyAmount amount={gems} currency="gems" />
+							</>
+						)}
+					</Button>
+				</div>
+			)}
 		</form>
 	);
 }

@@ -30,6 +30,7 @@ import {
 	WORKSHOP_DEFAULT_PRICE,
 } from "@hype/contracts/workshop-destinations";
 import { workshopItemImage } from "@hype/contracts/workshop-item-image";
+import { workshopDecisionOf } from "@hype/contracts/workshop-item-types";
 import {
 	type mongoose,
 	ProfileModel,
@@ -361,20 +362,23 @@ const notListable = (problem: string): WorkshopListing => ({
 /**
  * The store item an item submission is listed as: its own name, text,
  * picture, rarity, type, function and price, 420.00 credits when it has none
- * (pure). A type must be one of the shop's categories, or the item would be
- * in no category on the site or in game. Otherwise `problem` says why it
- * cannot be sold as it is: not an item, not a shop category, or a kind whose
- * function is missing or unreadable.
+ * (pure). A type must be one the Workshop takes (#1344), all of them shop
+ * categories, or the item would be in no category on the site or in game.
+ * Otherwise `problem` says why it cannot be sold as it is: not an item, not
+ * such a type, a type staff have work on first, or a kind whose function is
+ * missing or unreadable.
  */
 export function workshopListing(doc: SubmissionDoc): WorkshopListing {
 	const wantedType = (doc.itemType ?? "").trim();
 	if (doc.type !== "Item") {
 		return notListable("It is not an item.");
 	}
-	// The shop's categories, the ones the Workshop offers (#1344).
+	const decision = workshopDecisionOf(wantedType);
 	if (!isWorkshopItemCategory(wantedType)) {
 		return notListable(
-			`Its type "${wantedType || "none"}" is not a shop category.`
+			decision?.how === "closed"
+				? `Its type "${wantedType}" is not taken from players. ${decision.reason}`
+				: `Its type "${wantedType || "none"}" is not a shop category.`
 		);
 	}
 	const { values } = draftValues(doc);
@@ -389,6 +393,9 @@ export function workshopListing(doc: SubmissionDoc): WorkshopListing {
 		return notListable(picture.problem);
 	}
 	const fn = listingFunction(values.type, doc.itemFunction ?? "");
+	if (fn === "" && decision?.how === "form" && decision.staffStep) {
+		return notListable(decision.staffStep);
+	}
 	const { input } = ITEM_KIND_BY_ID[itemKindOf(values.type, fn)];
 	if (fn === "" && (NEEDS_FUNCTION.has(input) || itemEffectOf(values.type))) {
 		return notListable(

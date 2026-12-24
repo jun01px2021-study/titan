@@ -22,6 +22,7 @@ import {
 	staffItemSalePrice,
 } from "@hype/contracts/staff-item-registry";
 import type { StaffItemFunctionSpec } from "@hype/contracts/staff-items";
+import { WORKSHOP_ITEM_CATEGORIES } from "@hype/contracts/workshop-destinations";
 
 import { ITEM_CATEGORIES, LOADOUT_SLOT_BY_ID, slotsForType } from "../catalog";
 import { COLLECTABLE_QUALITIES, isUsableItem } from "../collectables";
@@ -43,11 +44,17 @@ export class StaffItemError extends DomainError {
 export const staffItemNotFound = () =>
 	new StaffItemError(404, "ITEM_NOT_FOUND", "This item does not exist.");
 
-/** Item types the editor offers: the inventory categories plus "Display". */
-export const STAFF_ITEM_TYPES: readonly string[] = [
-	...ITEM_CATEGORIES,
-	"Display",
+/**
+ * Item types the editor offers: the inventory categories, "Display", and any
+ * other type open in the Workshop (#1344), so what players send in can be made.
+ */
+export const staffItemTypes = (workshopTypes: readonly string[]): string[] => [
+	...new Set<string>([...ITEM_CATEGORIES, "Display", ...workshopTypes]),
 ];
+
+export const STAFF_ITEM_TYPES: readonly string[] = staffItemTypes(
+	WORKSHOP_ITEM_CATEGORIES
+);
 
 export const MIN_REASON_LENGTH = 3;
 

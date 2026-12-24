@@ -191,6 +191,32 @@ describe("accepting an item submission lists it in the shop (#646)", () => {
 		expect(listed).toBe(0);
 	});
 
+	test("a type with work for staff first says so, and is not accepted (#1344)", async () => {
+		const problemOf = async (itemType: string) => {
+			const id = await submission({ itemFunction: "", itemType });
+			const res = await accept(id);
+			const body = (await res.json()) as { error?: { message?: string } };
+			return [res.status, body.error?.message ?? ""] as const;
+		};
+		const [weapon, weaponText] = await problemOf("Weapon");
+		expect(weapon).toBe(409);
+		expect(weaponText).toContain("Its model goes into the game files first");
+		const [chest, chestText] = await problemOf("Chest");
+		expect(chest).toBe(409);
+		expect(chestText).toContain('"Chest" is not taken from players');
+	});
+
+	test("a badge is its picture alone and is listed right away (#1344)", async () => {
+		const id = await submission({ itemFunction: "", itemType: "Badge" });
+		const res = await accept(id);
+		expect(res.status).toBe(200);
+		const { itemId } = (await res.json()) as { itemId: string | null };
+		expect(await db.StoreItemModel.findById(itemId).lean()).toMatchObject({
+			image: "https://img.example/tag.png",
+			type: "Badge",
+		});
+	});
+
 	test("a submission that is not an item is only accepted", async () => {
 		const res = await accept(await submission({ type: "Map" }));
 		expect(res.status).toBe(200);

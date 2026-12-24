@@ -46,6 +46,9 @@ const PlacementPanel = dynamic(() =>
 const PublishPanel = dynamic(() =>
 	import("./publish-panel").then((m) => m.PublishPanel)
 );
+const StaffStepNote = dynamic(() =>
+	import("./staff-step-note").then((m) => m.StaffStepNote)
+);
 
 /* Only a mission page loads what it says about waves and servers (#1531). */
 const MissionSections = dynamic(() =>
@@ -245,6 +248,15 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 					{/* Where it goes when accepted, and its price there (#1352). */}
 					{s.type === "Item" ? (
 						<PlacementPanel result={s.result} submissionId={id} />
+					) : null}
+					{/* Moderators: what a type needs before it can be sold (#1344). */}
+					{s.type === "Item" && hasRole(roleOf(me), "mod") ? (
+						<StaffStepNote
+							canMakeItem={hasRole(roleOf(me), "root")}
+							itemType={s.itemType}
+							result={s.result}
+							submissionId={id}
+						/>
 					) : null}
 					{/* Moderators: how far the accepted item is on its way to players (#679). */}
 					{s.type === "Item" && hasRole(roleOf(me), "mod") ? (

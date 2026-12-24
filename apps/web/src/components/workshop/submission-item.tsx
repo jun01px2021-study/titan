@@ -1,0 +1,171 @@
+"use client";
+
+import { itemTypeName } from "@hype/contracts/item-type-names";
+import {
+	designerKindForItemType,
+	isSoundKind,
+} from "@hype/contracts/workshop-designer";
+import { buttonVariants } from "@hype/ui/components/button";
+import { Input } from "@hype/ui/components/input";
+import { cn } from "@hype/ui/lib/utils";
+import Link from "next/link";
+import { PictureField } from "@/components/core/picture-field";
+import { SubmittedItemCard } from "./item-preview";
+import { formDecisionOf } from "./item-type-help";
+import { FormSection } from "./shared";
+import {
+	Choice,
+	Field,
+	type SectionProps,
+	TextField,
+} from "./submission-fields";
+import { priceCents } from "./submission-form-state";
+import { RARITIES } from "./types";
+
+/**
+ * Name tags, dyes, chat lines and sounds are made in the Item Designer
+ * (/workshop/designer): this form links there, and says so when editing one.
+ */
+function DesignerSection({
+	designed,
+	itemType,
+	placed,
+}: {
+	designed: boolean;
+	itemType: string;
+	placed: boolean;
+}) {
+	const kind = designerKindForItemType(itemType);
+	if (designed) {
+		return (
+			<FormSection step={5} title="Item Designer">
+				<p className="text-sm">
+					This item was made in the Item Designer. Its design (text, colours,
+					sound) stays as it is: this form changes everything around it.
+				</p>
+			</FormSection>
+		);
+	}
+	if (!kind) {
+		return null;
+	}
+	return (
+		<FormSection step={5} title="Item Designer">
+			<p className="text-sm">
+				A {kind.label} is made in the Item Designer, with a live preview
+				{isSoundKind(kind) ? " and the song cut to length for you" : ""}.
+				{placed ? " It cannot be submitted from this form." : ""}
+			</p>
+			<Link
+				className={cn(buttonVariants({ variant: "outline" }), "w-fit")}
+				href={`/workshop/designer?kind=${kind.id}`}
+			>
+				Open the Item Designer
+			</Link>
+		</FormSection>
+	);
+}
+
+/** The item's own fields, and the way to the Item Designer (#1344). */
+export function ItemSections({
+	form,
+	set,
+	itemTypes,
+	designed,
+	placed,
+}: SectionProps & {
+	designed: boolean;
+	itemTypes: string[];
+	/** A new item: its price is set under Where it goes (#1352). */
+	placed: boolean;
+}) {
+	const needs = designed ? null : formDecisionOf(form.itemType);
+	return (
+		<>
+			<FormSection step={4} title="Item Details">
+				<div className="grid gap-4 md:grid-cols-[1fr_auto]">
+					<div className="grid gap-3">
+						<div className="grid grid-cols-2 gap-3">
+							<Field
+								htmlFor="ws-itype"
+								label={placed ? "Item Type *" : "Item Type"}
+							>
+								<Choice
+									disabled={designed}
+									id="ws-itype"
+									label={itemTypeName}
+									onChange={(v) => set("itemType", v)}
+									options={itemTypes}
+									placeholder="Select…"
+									required={placed}
+									value={form.itemType}
+								/>
+							</Field>
+							<Field htmlFor="ws-irarity" label="Rarity">
+								<Choice
+									id="ws-irarity"
+									onChange={(v) => set("itemRarity", v)}
+									options={RARITIES}
+									value={form.itemRarity}
+								/>
+							</Field>
+						</div>
+						<Field htmlFor="ws-iname" label="Name">
+							<TextField
+								id="ws-iname"
+								onChange={(v) => set("itemName", v)}
+								value={form.itemName}
+							/>
+						</Field>
+						{placed ? null : (
+							<Field htmlFor="ws-iprice" label="Suggested Price ($)">
+								<Input
+									id="ws-iprice"
+									max="999999999.99"
+									min="0"
+									onChange={(e) => set("itemPrice", e.target.value)}
+									step="0.01"
+									type="number"
+									value={form.itemPrice}
+								/>
+							</Field>
+						)}
+						<Field
+							hint={needs?.picture}
+							htmlFor="ws-iimage"
+							label={placed && needs ? "Image *" : "Image"}
+						>
+							<PictureField
+								id="ws-iimage"
+								onChange={(v) => set("itemImage", v)}
+								preview={false}
+								required={placed && needs !== null}
+								value={form.itemImage}
+							/>
+						</Field>
+						<Field htmlFor="ws-idesc" label="Description">
+							<TextField
+								id="ws-idesc"
+								onChange={(v) => set("itemDescription", v)}
+								value={form.itemDescription}
+							/>
+						</Field>
+					</div>
+					<SubmittedItemCard
+						caption={itemTypeName(form.itemType)}
+						description={form.itemDescription}
+						image={form.itemImage}
+						name={form.itemName}
+						price={placed ? undefined : priceCents(form.itemPrice)}
+						rarity={form.itemRarity}
+					/>
+				</div>
+			</FormSection>
+			<DesignerSection
+				designed={designed}
+				itemType={form.itemType}
+				placed={placed}
+			/>
+		</>
+	);
+}

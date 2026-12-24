@@ -1,8 +1,7 @@
 // Workshop lookup filters (item / map / mission types; legacy workshop_filter).
-// Item types are the shop's own categories (#1344): the one shared list the
-// site shop and the game's Browse Shop read, so every live category can be
-// submitted and a new one shows up here on its own. Missions have the
-// difficulties of the mission pools (#1531). Map types are staff-made rows.
+// Item types are the shop categories open for submissions (#1344, decided per
+// type in @hype/contracts/workshop-item-types). Missions have the difficulties
+// of the mission pools (#1531). Map types are staff-made rows.
 import {
 	MISSION_TIER_LABELS,
 	MISSION_TIERS,
