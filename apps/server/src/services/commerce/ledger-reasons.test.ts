@@ -45,6 +45,11 @@ const NOT_LEDGER = new Set<string>([
 	"redeem.plus",
 	"staff.grant",
 	"staff.remove",
+	// What a staff log line is about (admin/log-undo.ts, forum/staff-actions.ts):
+	// the `target` after a line that ends in "reason: ...".
+	"flag:",
+	"reply:",
+	"thread:",
 ]);
 
 /** Files outside services/game that pay through the game reward kernel. */
@@ -135,7 +140,7 @@ function ledgerReasonOf(found: Found): string | null {
 	if (found.prefix) {
 		// `progression.daily.${task}` → check the family with a sample tail.
 		// A sentence such as `Rejected: ${why}` is no reason name.
-		if (!PREFIX_HEAD.test(reason)) {
+		if (!PREFIX_HEAD.test(reason) || NOT_LEDGER.has(reason)) {
 			return null;
 		}
 		const head =

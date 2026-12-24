@@ -11,7 +11,7 @@ export interface TestUser {
 }
 
 export async function routeHarness() {
-	const { mongoose, ProfileModel } = await import("@hype/db");
+	const { mongoose, ProfileModel, UserModel } = await import("@hype/db");
 	const { createApp } = await import("../app");
 	const { auth } = await import("../services");
 	const { ENV } = await import("../env.server");
@@ -36,6 +36,11 @@ export async function routeHarness() {
 				steamId,
 			},
 			{ method: "admin" }
+		);
+		// The items of a new account are on hold (#483).
+		await UserModel.updateOne(
+			{ _id: user.id },
+			{ $set: { createdAt: new Date("2020-01-01") } }
 		);
 		await ProfileModel.collection.insertOne({
 			activityStreak: 0,

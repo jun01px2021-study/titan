@@ -12,6 +12,7 @@ import {
 	LoadoutSlotModel,
 	mongoose,
 	ProfileModel,
+	UserModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import type { KeptWeapon } from "@hype/game-contract";
@@ -238,6 +239,11 @@ describe("items.weapon.wear", () => {
 		if (!copy) {
 			throw new Error("the broken weapon is gone");
 		}
+		// The items of a new account are on hold (#483).
+		await UserModel.updateOne(
+			{ _id: copy.userId },
+			{ $set: { createdAt: new Date("2020-01-01") } }
+		);
 		const owner = { steamId: A, userId: copy.userId };
 		const other = new mongoose.Types.ObjectId();
 		const ref = { id: other, type: "Test" };

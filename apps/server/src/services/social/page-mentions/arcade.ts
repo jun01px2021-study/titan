@@ -1,7 +1,11 @@
 // Coinflips, the jackpot and Return of the Legends in a text (#1757). The
 // first two are 18+ (./index.ts closes them before this is asked). The jackpot
 // and the hunt have one page each: their cards show the round on now.
-import type { CoinflipSummary, JackpotCurrent } from "@hype/contracts/coinflip";
+import {
+	type CoinflipSummary,
+	coinsText,
+	type JackpotCurrent,
+} from "@hype/contracts/coinflip";
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { PageItem } from "@hype/contracts/page-mentions";
 
@@ -55,11 +59,15 @@ function topItem({ hostItems: [top] }: CoinflipSummary): PageItem | null {
 		: null;
 }
 
-const worth = (cents: number) => ({
-	cents,
-	label: "Worth",
-	value: plainCredits(cents),
-});
+/** What a game is about: Lucky Coins, or cents in one played with items. */
+const amount = (label: string, coins: number, cents: number) =>
+	coins > 0 || cents === 0
+		? { label, value: coinsText(coins) }
+		: { cents, label, value: plainCredits(cents) };
+
+/** Both sides of one that ended, else what its host put in. */
+const worth = ({ coins, ended, hostSum, total }: CoinflipSummary) =>
+	ended ? amount("Worth", coins * 2, total) : amount("Worth", coins, hostSum);
 
 function coinflipBody(flip: CoinflipSummary, viewer: PageViewer): PageBody {
 	const host = plainPlayerName(flip.host?.name);
@@ -72,23 +80,21 @@ function coinflipBody(flip: CoinflipSummary, viewer: PageViewer): PageBody {
 			facts: [
 				{ label: "Status", value: "Ended" },
 				...by,
-				worth(flip.total),
+				worth(flip),
 				...(winner ? [{ label: "Winner", value: winner }] : []),
 			],
 		});
 	}
-	const { max, min } = flip.joinRange;
 	const own = viewer.userId !== null && flip.host?.userId === viewer.userId;
 	return cardOf({
 		...shared,
 		action: own ? "View" : "Join",
 		facts: [
 			...by,
-			worth(flip.hostSum),
-			{
-				label: "Join with",
-				value: `${plainCredits(min)} to ${plainCredits(max)}`,
-			},
+			worth(flip),
+			...(flip.coins > 0
+				? [{ label: "Join with", value: coinsText(flip.coins) }]
+				: []),
 		],
 	});
 }
@@ -101,9 +107,8 @@ const findCoinflips = nameSearch({
 		return [...open, ...recent].map((flip) => {
 			const host = plainPlayerName(flip.host?.name);
 			const item = topItem(flip);
-			const sum = flip.ended
-				? `Ended · ${plainCredits(flip.total)}`
-				: plainCredits(flip.hostSum);
+			const { value } = worth(flip);
+			const sum = flip.ended ? `Ended · ${value}` : value;
 			return {
 				description: [host, sum].filter(Boolean).join(" · "),
 				href: `/arcade/coinflips/${flip.number}`,
@@ -151,12 +156,8 @@ function jackpotBody({ round, viewer }: JackpotCurrent): PageBody {
 		action: entered ? "View" : "Enter",
 		facts: [
 			...(entered ? [{ label: "Status", value: "You are in" }] : []),
-			{ cents: round.sum, label: "Pot", value: plainCredits(round.sum) },
+			amount("Pot", round.coins, round.sum),
 			{ label: "Players", value: count(players.size) },
-			{
-				label: "Items",
-				value: `${count(round.itemCount)} of ${count(round.maxItems)}`,
-			},
 		],
 		time: round.drawAt ? { at: round.drawAt, label: "Ends" } : null,
 		title: JACKPOT,

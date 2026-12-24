@@ -11,7 +11,11 @@ import {
 import { STRANGEABLE_TYPES } from "@hype/contracts/strange-tools";
 import type { MapKillRow } from "@hype/game-contract";
 
-import { clearTestDatabase, SERVER_TEST_DB_URL } from "../../../testing/db";
+import {
+	clearTestDatabase,
+	resetTestDatabase,
+	SERVER_TEST_DB_URL,
+} from "../../../testing/db";
 
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
@@ -86,7 +90,8 @@ const killsOf = async (id: Id) =>
 	(await InventoryItemModel.findById(id).lean())?.strange?.kills ?? null;
 
 beforeAll(async () => {
-	await mongoose.connection.asPromise();
+	await mongoose.connect(SERVER_TEST_DB_URL);
+	await resetTestDatabase();
 }, 60_000);
 beforeEach(async () => {
 	await clearTestDatabase();

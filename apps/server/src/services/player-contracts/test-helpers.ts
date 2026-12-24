@@ -11,6 +11,7 @@ import {
 	PlayerContractModel,
 	PlayerContractPayoutModel,
 	ProfileModel,
+	UserModel,
 } from "@hype/db";
 
 import type { StaffActor } from "../admin/logs";
@@ -89,6 +90,11 @@ export async function qualify(
 	if (!profile) {
 		throw new Error("qualify: no profile");
 	}
+	// The items of a new account are on hold (#483).
+	await UserModel.updateOne(
+		{ _id: profile.userId },
+		{ $set: { createdAt: new Date("2020-01-01") } }
+	);
 	return profile.userId as Id;
 }
 

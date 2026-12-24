@@ -10,7 +10,7 @@ import {
 } from "@hype/game-contract";
 import type { Owner } from "../../inventory";
 import type { EventCtx } from "../core/registry";
-import type { GameProfile, ObjectId } from "../core/types";
+import type { ObjectId } from "../core/types";
 
 const LEGACY_ID_RE = /^\d{1,12}$/;
 
@@ -87,7 +87,7 @@ export const slotKeyOfId = (id: number): string | null =>
 
 /** Active preset of a profile (0–7). */
 export function activePreset(
-	profile: Pick<GameProfile, "gameSettings"> | null | undefined
+	profile: { gameSettings?: unknown } | null | undefined
 ): number {
 	const raw = (profile?.gameSettings as { loadoutPreset?: unknown } | undefined)
 		?.loadoutPreset;

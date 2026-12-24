@@ -229,6 +229,10 @@ test("coinflips and the jackpot are closed without the 18+ answer", async () => 
 	const viewer = { adult: true, userId: String(await makeUser()) };
 	expect(await one("jackpot", "now", viewer)).toMatchObject({
 		action: "Enter",
+		facts: [
+			{ label: "Pot", value: "0 Lucky Coins" },
+			{ label: "Players", value: "0" },
+		],
 		href: "/arcade/jackpot",
 		title: "Super Jackpot",
 	});

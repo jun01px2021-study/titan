@@ -60,7 +60,9 @@ export function shopStateOf(doc: StaffItemDoc): StaffItemShopState {
 		return "retired";
 	}
 	const priced = typeof doc.price === "number" && doc.price > 0;
-	return priced && !givesRandomItem(doc) ? "shop" : "hidden";
+	return priced && !givesRandomItem({ function: doc.function })
+		? "shop"
+		: "hidden";
 }
 
 const legacyIdOf = (doc: StaffItemDoc): number | null =>

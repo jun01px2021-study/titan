@@ -389,7 +389,7 @@ export async function inventoryDetail(
 	// <player> · <date>". A copy its owner named (#1358) says its real name first.
 	const unusual = unusualView(row.unusual);
 	const description = [
-		row.customName ? realNameLine(item.name) : "",
+		row.customName ? realNameLine(item.name ?? "") : "",
 		row.customText ? quoted(row.customText.text) : "",
 		cleanDescription(item.description),
 		row.strange ? strangeLine(row.strange) : "",
