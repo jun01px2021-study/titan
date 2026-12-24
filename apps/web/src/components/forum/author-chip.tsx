@@ -94,10 +94,10 @@ export function AuthorChip({
 		return chip;
 	}
 	// The Contributor mark and the guild tag (#766) sit after the chip, not in
-	// it: the guild tag is a link of its own. In a narrow column they go to the
-	// next line instead of covering the name.
+	// it: the guild tag is a link of its own. On a phone they keep one line with the
+	// name, which is cut; in another narrow column they go to the next line.
 	return (
-		<span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5">
+		<span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 max-sm:flex-nowrap">
 			{chip}
 			<PlayerMarks player={author} />
 		</span>
