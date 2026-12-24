@@ -1,13 +1,19 @@
 // Creator sponsorships on the staff console (/admin/sponsorships, #1363): who
-// may list, add, edit and delete them, the cursor and filter checks, and the
-// ticket-to-sponsorship mapping the old ticket links redirect with.
+// may list, add, edit and delete them, the cursor and filter checks, and what
+// the old ticket links lead to. Its conversation is a record of its own
+// (#1629); one that was not copied out of the tickets yet still works.
 import { describe, expect, test } from "bun:test";
 import type {
 	SponsorshipDetail,
 	SponsorshipListResponse,
 } from "@hype/contracts/admin-sponsorships";
 import type { SponsorshipReview } from "@hype/contracts/creator";
-import { ServerLogModel } from "@hype/db";
+import type { TicketThread } from "@hype/contracts/support";
+import {
+	ServerLogModel,
+	SponsorshipThreadModel,
+	SupportTicketModel,
+} from "@hype/db";
 
 import type { SessionUser } from "../../testing/session-users";
 import { loadParityAdminSuite } from "./parity-admin.fixtures";
@@ -170,5 +176,47 @@ describe("old ticket links", () => {
 			})
 		);
 		expect(tickets.items.map((t) => t.number)).not.toContain(row.ticketNumber);
+	});
+});
+
+describe("the conversation (#1629)", () => {
+	test("is kept outside the tickets, and works before and after its old ticket is copied", async () => {
+		const sponsor = await makeUser("user");
+		const row = await json<SponsorshipDetail>(await add(sponsor));
+		const number = row.ticketNumber;
+		expect(await SupportTicketModel.exists({ number })).toBeNull();
+		const kept = await SponsorshipThreadModel.collection.findOne({ number });
+		if (!kept) {
+			throw new Error("no conversation");
+		}
+		const works = async () => {
+			const asStaff = await json<TicketThread>(
+				await call("GET", `/api/support/admin/tickets/${number}`, {
+					user: staff.mod,
+				})
+			);
+			expect(asStaff.ticket.section).toBe(`/admin/sponsorships/${row.id}`);
+			const opened = await call("GET", `/api/support/tickets/${number}`, {
+				user: sponsor,
+			});
+			expect(opened.status).toBe(200);
+			const own = await json<{ items: { number: number }[] }>(
+				await call("GET", "/api/support/tickets", { user: sponsor })
+			);
+			expect(own.items.map((t) => t.number)).toEqual([number ?? 0]);
+			const detail = await json<SponsorshipDetail>(
+				await call("GET", `/api/admin/sponsorships/${row.id}`, {
+					user: staff.mod,
+				})
+			);
+			expect(detail.ticketNumber).toBe(number);
+		};
+		await works();
+		// As it was before the copy: the conversation is a support ticket.
+		await SupportTicketModel.collection.insertOne(kept);
+		await SponsorshipThreadModel.collection.deleteOne({ number });
+		await works();
+		await SponsorshipThreadModel.collection.insertOne(kept);
+		await works();
 	});
 });

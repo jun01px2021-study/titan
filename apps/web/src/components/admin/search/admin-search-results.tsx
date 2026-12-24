@@ -18,9 +18,11 @@ import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
 	BugIcon,
+	ClipboardListIcon,
 	FileTextIcon,
 	FlagIcon,
 	GavelIcon,
+	HandshakeIcon,
 	LifeBuoyIcon,
 	type LucideIcon,
 	PackageIcon,
@@ -43,6 +45,7 @@ import { matchEntries } from "./admin-search-match";
 
 const KIND_ICONS: Record<AdminSearchKind, LucideIcon> = {
 	appeals: GavelIcon,
+	applications: ClipboardListIcon,
 	invoices: FileTextIcon,
 	issues: BugIcon,
 	items: PackageIcon,
@@ -51,6 +54,7 @@ const KIND_ICONS: Record<AdminSearchKind, LucideIcon> = {
 	reports: FlagIcon,
 	reviews: ScaleIcon,
 	servers: ServerIcon,
+	sponsorships: HandshakeIcon,
 	tickets: LifeBuoyIcon,
 };
 

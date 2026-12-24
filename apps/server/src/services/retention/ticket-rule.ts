@@ -91,6 +91,6 @@ export const closedTicketRule: RetentionRule = {
 	}),
 };
 
-/** Bug reports and player reports; run before the tickets (./rules.ts). */
+/** Every kind that left the tickets; run before the tickets (./rules.ts). */
 export const closedReportRules: readonly RetentionRule[] =
 	MOVED_STORES.map(closedCaseRule);

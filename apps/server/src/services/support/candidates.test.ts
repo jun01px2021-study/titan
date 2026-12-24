@@ -11,12 +11,12 @@ import {
 } from "bun:test";
 import { SUPPORT_RULES } from "@hype/contracts/staff-applications";
 import {
+	ApplicationThreadModel,
 	mongoose,
 	ProfileModel,
 	ServerPlaytimeModel,
 	StaffApplicationModel,
 	StaffApplicationVoteModel,
-	SupportTicketModel,
 	TICKET_STATUS,
 } from "@hype/db";
 
@@ -109,7 +109,7 @@ beforeAll(async () => {
 			ProfileModel,
 			StaffApplicationModel,
 			StaffApplicationVoteModel,
-			SupportTicketModel,
+			ApplicationThreadModel,
 		].map((m) => m.createIndexes())
 	);
 }, 120_000);
@@ -242,7 +242,7 @@ describe("player support", () => {
 		);
 		expect((await withdrawVote(fan, id)).supporters).toBe(1);
 		const row = await StaffApplicationModel.findById(id).lean();
-		await SupportTicketModel.updateOne(
+		await ApplicationThreadModel.updateOne(
 			{ _id: row?.ticketId },
 			{ $set: { status: TICKET_STATUS.closed } }
 		);

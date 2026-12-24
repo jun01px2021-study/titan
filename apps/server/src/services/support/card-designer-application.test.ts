@@ -18,11 +18,11 @@ import {
 } from "@hype/contracts/card-designers";
 import { questionsOf } from "@hype/contracts/staff-application-questions";
 import {
+	ApplicationMessageModel,
+	ApplicationThreadModel,
 	mongoose,
 	ProfileModel,
 	StaffApplicationModel,
-	SupportReplyModel,
-	SupportTicketModel,
 	TICKET_STATUS,
 	TitleGrantModel,
 } from "@hype/db";
@@ -89,8 +89,8 @@ beforeAll(async () => {
 		[
 			ProfileModel,
 			StaffApplicationModel,
-			SupportReplyModel,
-			SupportTicketModel,
+			ApplicationMessageModel,
+			ApplicationThreadModel,
 			TitleGrantModel,
 		].map((m) => m.createIndexes())
 	);
@@ -120,7 +120,7 @@ describe("a card designer application", () => {
 			designerInput()
 		);
 		expect(res.candidateId).toBeNull();
-		const ticket = await SupportTicketModel.findOne({
+		const ticket = await ApplicationThreadModel.findOne({
 			number: res.number,
 		}).lean();
 		expect(ticket?.category).toBe("Card designer Application");
@@ -173,8 +173,8 @@ describe("accepting a card designer", () => {
 			CARD_DESIGNER_TITLE_KEY
 		);
 
-		const ticket = await SupportTicketModel.findOne({ number }).lean();
-		const replies = await SupportReplyModel.find({
+		const ticket = await ApplicationThreadModel.findOne({ number }).lean();
+		const replies = await ApplicationMessageModel.find({
 			ticketId: ticket?._id,
 		}).lean();
 		const brief = replies.find((r) => r.staff)?.message ?? "";

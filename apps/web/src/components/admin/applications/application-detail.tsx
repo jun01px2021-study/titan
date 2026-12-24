@@ -2,18 +2,16 @@
 
 // One staff application (/admin/applications/:id, #1363): who applied for
 // what, their eligibility as a pass or fail checklist (#500), the answers to
-// each question, the public pitch, the card designer accept panel, its
-// conversation, edit and delete.
+// each question, the public pitch, the card designer accept panel, edit and
+// delete. The page shows its conversation below (#1629).
 import {
 	APPLICATION_STATUS_TEXT,
 	type ApplicantEligibility,
 	type ApplicationDetail as Detail,
 } from "@hype/contracts/admin-applications";
 import { CARD_DESIGNER_POSITION } from "@hype/contracts/card-designers";
-import { Button, buttonVariants } from "@hype/ui/components/button";
+import { Button } from "@hype/ui/components/button";
 import { CheckCircle2Icon, XCircleIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -41,13 +39,13 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 function DeleteButton({ application }: { application: Detail }) {
 	const router = useRouter();
 	const remove = useDeleteApplication(application.id, () => {
-		toast.success("Application deleted. Its ticket is closed.");
+		toast.success("Application deleted. Its conversation is closed.");
 		router.replace("/admin/applications");
 	});
 	return (
 		<ReasonDialog
 			confirmLabel="Delete application"
-			description="The application and its player support go, and its ticket closes; the conversation stays. Logged in the staff log."
+			description="The application and its player support go. Its conversation closes but stays under Tickets for the applicant. Logged in the staff log."
 			destructive
 			onConfirm={(reason) => remove.mutate({ reason })}
 			title="Delete this application?"
@@ -102,9 +100,7 @@ function Answers({ sections }: { sections: Detail["answers"] }) {
 		<Panel className="grid gap-4">
 			<PanelTitle title="Answers" />
 			{sections.length === 0 ? (
-				<p className="text-muted-foreground text-sm">
-					No answers on its ticket.
-				</p>
+				<p className="text-muted-foreground text-sm">No answers were found.</p>
 			) : (
 				sections.map((section, i) => (
 					// biome-ignore lint/suspicious/noArrayIndexKey: sections are fixed, in the order of the form
@@ -175,7 +171,9 @@ export function ApplicationDetailView({
 					<Fact label="Status">
 						{APPLICATION_STATUS_TEXT[a.status]}
 						<span className="text-muted-foreground">
-							{a.statusSet ? " · set by staff" : " · read from its ticket"}
+							{a.statusSet
+								? " · set by staff"
+								: " · read from its conversation"}
 						</span>
 					</Fact>
 					<Fact label="Site role now">
@@ -207,24 +205,6 @@ export function ApplicationDetailView({
 				/>
 			) : null}
 			<Answers sections={a.answers} />
-			<Panel className="flex flex-wrap items-center justify-between gap-3">
-				<PanelTitle
-					hint={
-						a.ticketNumber === null
-							? "Its ticket is gone."
-							: `Ticket #${a.ticketNumber}${a.ticketStatus === 0 ? ", closed" : ""}. Replies reach the applicant.`
-					}
-					title="Conversation"
-				/>
-				{a.ticketNumber === null ? null : (
-					<Link
-						className={buttonVariants({ variant: "secondary" })}
-						href={`/admin/support/tickets/${a.ticketNumber}?thread=1` as Route}
-					>
-						Open conversation
-					</Link>
-				)}
-			</Panel>
 		</div>
 	);
 }

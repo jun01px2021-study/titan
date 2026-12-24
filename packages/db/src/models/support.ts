@@ -1,9 +1,10 @@
 // Work package: support
 //
 // Sponsored servers (startups/invoices) and support tickets (their shape is in
-// ./support-case, shared with the bug reports in ./support-bugs and the player
-// reports in ./support-player-reports). Report index rows and
-// sponsorship requests (thin indexes over tickets) live in
+// ./support-case, shared with the bug reports in ./support-bugs, the player
+// reports in ./support-player-reports and the conversations of applications and
+// sponsorship requests in ./support-applications and ./support-sponsorships).
+// Report index rows and sponsorship requests (thin indexes over those) live in
 // ./support-submissions, staff applications in ./staff-applications
 // (re-exported below), the help center in ./support-help.
 //
@@ -24,10 +25,12 @@ import { defineModel } from "../lib/model";
 import { supportCaseMessageSchema, supportCaseSchema } from "./support-case";
 
 export * from "./staff-applications";
+export * from "./support-applications";
 export * from "./support-bugs";
 export * from "./support-case";
 export * from "./support-player-reports";
 export * from "./support-relays";
+export * from "./support-sponsorships";
 
 const { ObjectId } = Schema.Types;
 

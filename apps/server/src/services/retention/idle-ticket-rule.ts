@@ -192,6 +192,6 @@ export const idleTicketRule: RetentionRule = {
 	}),
 };
 
-/** Bug reports and player reports. */
+/** Every kind that left the tickets. */
 export const idleReportRules: readonly RetentionRule[] =
 	MOVED_STORES.map(idleCaseRule);

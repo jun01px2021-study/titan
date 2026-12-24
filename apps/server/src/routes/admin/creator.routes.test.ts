@@ -21,7 +21,7 @@ const {
 	ProfileModel,
 	ServerLogModel,
 	SponsorshipRequestModel,
-	SupportTicketModel,
+	SponsorshipThreadModel,
 	UserModel,
 } = await import("@hype/db");
 const { createApp } = await import("../../app");
@@ -112,7 +112,7 @@ beforeAll(async () => {
 			IdempotencyRecordModel,
 			GamePlayerSocialModel,
 			SponsorshipRequestModel,
-			SupportTicketModel,
+			SponsorshipThreadModel,
 		].map((m) => m.init())
 	);
 	mod = await makeUser("mod");

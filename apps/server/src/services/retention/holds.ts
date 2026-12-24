@@ -128,7 +128,7 @@ async function addOpenTickets(seeds: Seeds, now: Date): Promise<number> {
 	});
 	for (const store of MOVED_STORES) {
 		// biome-ignore lint/performance/noAwaitInLoops: one kind at a time keeps the load flat
-		open += await addOpenCases(seeds, store, {});
+		open += await addOpenCases(seeds, store, { _id: { $nin: settled } });
 	}
 	return open;
 }

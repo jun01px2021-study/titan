@@ -48,6 +48,8 @@ const modelCollections = () =>
 describe("allow-list", () => {
 	test("it is the collections the periods cover, plus the two a rule only updates", () => {
 		expect([...SWEPT_COLLECTIONS].sort()).toEqual([
+			"application_messages",
+			"application_threads",
 			"ban_appeal_messages",
 			"ban_appeals",
 			"ban_reviews",
@@ -61,6 +63,8 @@ describe("allow-list", () => {
 			"role_levels",
 			"server_connects",
 			"server_disconnects",
+			"sponsorship_messages",
+			"sponsorship_threads",
 			"staff_application_votes",
 			"staff_applications",
 			"support_replies",

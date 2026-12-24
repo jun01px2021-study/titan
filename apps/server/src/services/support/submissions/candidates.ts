@@ -23,11 +23,11 @@ import {
 	StaffApplicationModel,
 	type StaffApplicationVoteKind,
 	StaffApplicationVoteModel,
-	SupportTicketModel,
 	TICKET_STATUS,
 } from "@hype/db";
 
 import { joinDateOrNull } from "../../core/join-date";
+import { casesById } from "../cases";
 import { supportConflict, supportForbidden, supportNotFound } from "../errors";
 import { loadPeople, type PersonSummary, personOrUnknown } from "../people";
 import { type Actor, isStaffRole } from "../tickets";
@@ -60,13 +60,14 @@ const toPerson = (p: PersonSummary): CandidatePerson => ({
 	steamId: p.steamId,
 });
 
-/** Ticket ids (as strings) of the given tickets that are not closed. */
-async function openTickets(ids: Oid[]): Promise<Map<string, number>> {
-	const rows = await SupportTicketModel.find(
-		{ _id: { $in: ids }, status: { $ne: TICKET_STATUS.closed } },
-		{ number: 1 }
-	).lean();
-	return new Map(rows.map((t) => [String(t._id), t.number as number]));
+/** Numbers of the applications' conversations that are not closed, by id. */
+async function openThreads(ids: Oid[]): Promise<Map<string, number>> {
+	const threads = await casesById(ids);
+	return new Map(
+		[...threads]
+			.filter(([, t]) => t.status !== TICKET_STATUS.closed)
+			.map(([id, t]) => [id, t.number])
+	);
 }
 
 /** Hours on titan servers per Steam id (server playtime counter, seconds). */
@@ -120,7 +121,7 @@ async function supportBlock(actor: Actor): Promise<string | null> {
 	return null;
 }
 
-/** Open candidates the actor currently backs (window open, ticket open). */
+/** Open candidates the actor currently backs (window open, application open). */
 async function activeSupportCount(userId: string): Promise<number> {
 	const votes = await StaffApplicationVoteModel.find(
 		{ kind: "support", userId },
@@ -136,7 +137,7 @@ async function activeSupportCount(userId: string): Promise<number> {
 		},
 		{ ticketId: 1 }
 	).lean();
-	const open = await openTickets(apps.map((a) => a.ticketId));
+	const open = await openThreads(apps.map((a) => a.ticketId));
 	return apps.filter((a) => open.has(String(a.ticketId))).length;
 }
 
@@ -205,7 +206,7 @@ async function summaries(
 	});
 }
 
-/** Open candidacies, most supported first. Decided ones (ticket closed) drop off. */
+/** Open candidacies, most supported first. Decided ones (closed) drop off. */
 export async function listCandidates(
 	viewer: Actor | null,
 	position?: StaffPosition
@@ -218,7 +219,7 @@ export async function listCandidates(
 		.sort({ supportClosesAt: -1 })
 		.limit(BOARD_LIMIT)
 		.lean()) as CandidateRow[];
-	const open = await openTickets(rows.map((r) => r.ticketId));
+	const open = await openThreads(rows.map((r) => r.ticketId));
 	const live = rows.filter((r) => open.has(String(r.ticketId)));
 	const [items, state] = await Promise.all([
 		summaries(live, viewer),
@@ -251,7 +252,7 @@ export async function getCandidate(
 ): Promise<CandidateDetail> {
 	const row = await findCandidate(id);
 	const staff = isStaffRole(viewer?.role);
-	const open = await openTickets([row.ticketId]);
+	const open = await openThreads([row.ticketId]);
 	const ticketNumber = open.get(String(row.ticketId)) ?? null;
 	if (ticketNumber === null && !staff) {
 		throw supportNotFound("This application has been decided");
@@ -302,13 +303,13 @@ async function recount(applicationId: Oid) {
 	return supporters;
 }
 
-/** Shared gate: listed, not your own, ticket still open, you're eligible. */
+/** Shared gate: listed, not your own, still open, you're eligible. */
 async function voteGate(actor: Actor, id: string, needWindow: boolean) {
 	const row = await findCandidate(id);
 	if (String(row.userId) === actor.userId) {
 		throw supportForbidden("You can't back or flag your own application.");
 	}
-	const open = await openTickets([row.ticketId]);
+	const open = await openThreads([row.ticketId]);
 	const windowOpen = (row.supportClosesAt?.getTime() ?? 0) > Date.now();
 	if (!open.has(String(row.ticketId)) || (needWindow && !windowOpen)) {
 		throw supportConflict(
@@ -378,12 +379,12 @@ export async function raiseConcern(actor: Actor, id: string, reason: string) {
 }
 
 /**
- * Remove the actor's support or concern while the ticket is open. Support is
+ * Remove the actor's support or concern while the application is open. Support is
  * frozen once the window closes, so the count staff review can't drop.
  */
 export async function withdrawVote(actor: Actor, id: string) {
 	const row = await findCandidate(id);
-	const open = await openTickets([row.ticketId]);
+	const open = await openThreads([row.ticketId]);
 	if (!open.has(String(row.ticketId))) {
 		throw supportConflict("SUPPORT_CLOSED", "This application was decided.");
 	}

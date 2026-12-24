@@ -1,7 +1,9 @@
 // Staff applications, 366 days after the decision, against the local replica
-// set: what dates a decision (the application's own, else the ticket's
-// close), what goes with an application (votes, ticket, replies, report rows) and which applications
-// stay whatever their age.
+// set: what dates a decision (the application's own, else the close of its
+// conversation), what goes with an application (votes, conversation, replies,
+// report rows) and which applications stay whatever their age. The
+// conversations here are the support tickets they were before #1629; those with
+// a record of their own are in ./sweep-application-threads.test.ts.
 import {
 	afterAll,
 	beforeAll,
@@ -24,8 +26,12 @@ import {
 import { SERVER_TEST_DB_URL } from "../../testing/db";
 import { DECISIONS_DATED_SINCE, decisionBefore } from "./application-decision";
 import { decidedApplicationRule } from "./application-rule";
+import {
+	decidedApplication,
+	sweepApplications,
+} from "./application-test-helpers";
 import { type Holds, loadHolds } from "./holds";
-import { type RuleOutcome, runRetention } from "./sweep";
+import { runRetention } from "./sweep";
 import {
 	closeRetentionDb,
 	daysAgo,
@@ -38,7 +44,6 @@ import {
 	insertUser,
 	insertVote,
 	openRetentionDb,
-	type Player,
 	remaining,
 	SETUP_TIMEOUT_MS,
 	stillThere,
@@ -51,33 +56,6 @@ const NO_HOLDS: Holds = {
 	steamIds: new Set(),
 	userIds: new Set(),
 };
-
-/** Run only the application rule; its outcome. */
-async function sweepApplications(
-	mode: "count" | "delete" = "delete"
-): Promise<RuleOutcome | undefined> {
-	const report = await runRetention({
-		limits: { pauseMs: 0 },
-		mode,
-		rules: [decidedApplicationRule],
-	});
-	return "collections" in report ? report.collections[0] : undefined;
-}
-
-/** An application whose ticket was closed (decided) `decidedDays` ago. */
-async function decidedApplication(
-	applicant: Player,
-	decidedDays: number,
-	ticket: Record<string, unknown> = {}
-) {
-	const ticketId = await insertTicket(applicant, {
-		ref: { id: "moderator", type: "application" },
-		updatedAt: daysAgo(decidedDays),
-		...ticket,
-	});
-	const applicationId = await insertApplication(applicant, ticketId);
-	return { applicationId, ticketId };
-}
 
 beforeAll(() => openRetentionDb(SERVER_TEST_DB_URL), SETUP_TIMEOUT_MS);
 afterAll(closeRetentionDb);

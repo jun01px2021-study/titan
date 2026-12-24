@@ -154,7 +154,9 @@ export function AddApplicationButton() {
 		setOpen(false);
 		setDraft(EMPTY);
 		setPlayer(null);
-		toast.success("Application added. The applicant has a ticket for it.");
+		toast.success(
+			"Application added. The applicant can follow it under Tickets."
+		);
 		router.push(`/admin/applications/${created.id}` as Route);
 	});
 	return (
@@ -187,7 +189,7 @@ export function AddApplicationButton() {
 					/>
 					{missing ? <FieldError>Choose the applicant.</FieldError> : null}
 					<FieldDescription>
-						It opens a ticket for them, as if they had applied.
+						They can follow it under Tickets, as if they had applied.
 					</FieldDescription>
 				</Field>
 				<Choice
@@ -240,6 +242,7 @@ export function EditApplicationButton({
 	application: ApplicationDetail;
 }) {
 	const id = useId();
+	const router = useRouter();
 	const [open, setOpen] = useState(false);
 	const [draft, setDraft] = useState(() => draftOf(application));
 	const set = (patch: Partial<EditDraft>) =>
@@ -247,6 +250,8 @@ export function EditApplicationButton({
 	const update = useUpdateApplication(application.id, () => {
 		setOpen(false);
 		toast.success("Application saved.");
+		// The conversation below it can close, reopen or change category.
+		router.refresh();
 	});
 	const candidacy = isCandidatePosition(draft.position);
 	return (
@@ -282,7 +287,7 @@ export function EditApplicationButton({
 					value={draft.status}
 				/>
 				<Choice
-					hint="Moves its ticket too."
+					hint="Changes the category of its conversation too."
 					label="Role"
 					onChange={(position) => set({ position })}
 					options={POSITION_OPTIONS}

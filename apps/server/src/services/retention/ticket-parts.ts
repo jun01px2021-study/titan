@@ -1,7 +1,7 @@
 // What the ticket rules share: closed support tickets (./ticket-rule), idle
 // open tickets to close (./idle-ticket-rule) and decided staff applications,
-// whose tickets go with them (./application-rule). Bug reports and player
-// reports follow the ticket rules in their own collections (#1629), so the
+// whose conversations go with them (./application-rule). The records that left
+// the tickets follow the ticket rules in their own collections (#1629), so the
 // parts take the store they work on (support/cases.ts).
 //
 // Tickets have no close date. A closed ticket was closed at or before its
@@ -136,6 +136,9 @@ const KEPT_REF_TYPES = ["application", "sponsorship", "startup_order"];
 /**
  * Tickets no other record points at: no sponsored-server order (a payment),
  * staff application or sponsorship request, and no ticket of those kinds.
+ * A record has the same id and `ref` in every collection, so this holds for
+ * the conversations of applications and sponsorship requests too: they stay as
+ * long as the row that points at them, and longer when staff deleted that.
  * The check every ticket rule shares (deleting closed tickets, closing idle
  * ones); with `scope`, read again inside the caller's transaction.
  */

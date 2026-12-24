@@ -1,28 +1,41 @@
 // The kinds of support record and where each one is kept (#1629). Support
-// tickets, bug reports and player reports have the same shape (packages/db
+// tickets, bug reports, player reports and the conversations of staff
+// applications and sponsorship requests have the same shape (packages/db
 // support-case.ts) in collections of their own; which one a new record goes to
 // follows from its category (./categories.ts), which one a number names is
 // looked up here. The services that open, answer, close and list them
 // (./tickets.ts and the files around it) work on the store they get from here.
+import { SPONSORSHIP_TICKET_CATEGORY } from "@hype/contracts/admin-sponsorships";
 import {
+	ApplicationMessageModel,
+	ApplicationThreadModel,
 	BugReportMessageModel,
 	BugReportModel,
 	PlayerReportMessageModel,
 	PlayerReportModel,
+	SponsorshipMessageModel,
+	SponsorshipThreadModel,
 	SupportReplyModel,
 	SupportTicketModel,
 } from "@hype/db";
 
 import {
+	APPLICATION_CATEGORIES,
 	BAN_APPEAL_CATEGORY,
 	BUG_GROUPS,
 	categoryGroup,
 	membersOf,
 	REPORT_GROUP,
+	SECTION_CATEGORIES,
 } from "./categories";
 import type { ClientSession, ObjectIdType } from "./mongo";
 
-export type CaseKind = "bug" | "report" | "ticket";
+export type CaseKind =
+	| "application"
+	| "bug"
+	| "report"
+	| "sponsorship"
+	| "ticket";
 
 export interface CaseStore {
 	kind: CaseKind;
@@ -33,6 +46,12 @@ export interface CaseStore {
 }
 
 export const CASE_STORES: Record<CaseKind, CaseStore> = {
+	application: {
+		kind: "application",
+		messages: ApplicationMessageModel,
+		name: "Application",
+		records: ApplicationThreadModel,
+	},
 	bug: {
 		kind: "bug",
 		messages: BugReportMessageModel,
@@ -44,6 +63,12 @@ export const CASE_STORES: Record<CaseKind, CaseStore> = {
 		messages: PlayerReportMessageModel,
 		name: "Report",
 		records: PlayerReportModel,
+	},
+	sponsorship: {
+		kind: "sponsorship",
+		messages: SponsorshipMessageModel,
+		name: "Sponsorship request",
+		records: SponsorshipThreadModel,
 	},
 	ticket: {
 		kind: "ticket",
@@ -57,12 +82,15 @@ export const CASE_STORES: Record<CaseKind, CaseStore> = {
 export const MOVED_STORES: readonly CaseStore[] = [
 	CASE_STORES.bug,
 	CASE_STORES.report,
+	CASE_STORES.application,
+	CASE_STORES.sponsorship,
 ];
 
 /** Categories whose records left `support_tickets` for their own collection. */
 export const MOVED_CATEGORIES: readonly string[] = [
 	BAN_APPEAL_CATEGORY,
 	...membersOf([...BUG_GROUPS, REPORT_GROUP]).names,
+	...SECTION_CATEGORIES,
 ];
 
 /** Tickets that still are tickets: the old copies of moved records are left out. */
@@ -72,6 +100,12 @@ export const REAL_TICKET = {
 
 /** Where a record of this category is kept. */
 export function storeOf(category: string): CaseStore {
+	if (APPLICATION_CATEGORIES.includes(category)) {
+		return CASE_STORES.application;
+	}
+	if (category === SPONSORSHIP_TICKET_CATEGORY) {
+		return CASE_STORES.sponsorship;
+	}
 	const group = categoryGroup(category);
 	if (group === REPORT_GROUP) {
 		return CASE_STORES.report;
@@ -79,21 +113,71 @@ export function storeOf(category: string): CaseStore {
 	return BUG_GROUPS.includes(group) ? CASE_STORES.bug : CASE_STORES.ticket;
 }
 
-/**
- * Where the record with this number is kept. A ticket when nothing else has
- * it, so a number nobody uses is "not found" there.
- */
-export async function storeOfNumber(
-	number: number,
+async function storeWith(
+	record: { _id: ObjectIdType } | { number: number },
 	session?: ClientSession
 ): Promise<CaseStore> {
 	for (const store of MOVED_STORES) {
 		// biome-ignore lint/performance/noAwaitInLoops: reads of one transaction may not run in parallel
-		if (await store.records.exists({ number }).session(session ?? null)) {
+		if (await store.records.exists(record).session(session ?? null)) {
 			return store;
 		}
 	}
 	return CASE_STORES.ticket;
+}
+
+/**
+ * Where the record with this number is kept. A ticket when nothing else has
+ * it, so a number nobody uses is "not found" there.
+ */
+export const storeOfNumber = (number: number, session?: ClientSession) =>
+	storeWith({ number }, session);
+
+/** Same, by the id an application or sponsorship request points at. */
+export const storeOfId = (_id: ObjectIdType, session?: ClientSession) =>
+	storeWith({ _id }, session);
+
+/** Id of the record with this number, or null. */
+export async function caseIdOfNumber(
+	number: number,
+	session?: ClientSession
+): Promise<ObjectIdType | null> {
+	const { records } = await storeOfNumber(number, session);
+	const row = await records
+		.findOne({ number }, { _id: 1 })
+		.session(session ?? null)
+		.lean<{ _id: ObjectIdType }>();
+	return row?._id ?? null;
+}
+
+export interface CaseSummary {
+	_id: ObjectIdType;
+	/** Its first text; only when asked for. */
+	message?: string;
+	number: number;
+	status: number;
+}
+
+/**
+ * Number and status by record id, for the tables that point at one (reports,
+ * applications, sponsorship requests). A record that left the tickets has the
+ * id of the ticket it was, so those are read last and win.
+ */
+export async function casesById(
+	ids: ObjectIdType[],
+	opts: { message?: boolean } = {}
+): Promise<Map<string, CaseSummary>> {
+	const fields = {
+		number: 1,
+		status: 1,
+		...(opts.message ? { message: 1 } : {}),
+	};
+	const rows = await Promise.all(
+		[CASE_STORES.ticket, ...MOVED_STORES].map(({ records }) =>
+			records.find({ _id: { $in: ids } }, fields).lean<CaseSummary[]>()
+		)
+	);
+	return new Map(rows.flat().map((r) => [String(r._id), r]));
 }
 
 /**
@@ -118,10 +202,14 @@ export async function everyCase<T>(
 /**
  * Old tickets that were copied to a collection of their own, by id (a copy
  * keeps it). The set only shrinks: no ticket of a moved category is made any
- * more. The retention rules leave these to the record's own rule.
+ * more. The retention rules leave these to the record's own rule. `scope`
+ * keeps it to the tickets of one player.
  */
-export async function copiedTicketIds(): Promise<ObjectIdType[]> {
+export async function copiedTicketIds(
+	scope: { userId?: string } = {}
+): Promise<ObjectIdType[]> {
 	const old = await CASE_STORES.ticket.records.distinct("_id", {
+		...scope,
 		category: { $in: [...MOVED_CATEGORIES] },
 	});
 	const kept = await Promise.all(

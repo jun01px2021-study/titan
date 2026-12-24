@@ -17,13 +17,13 @@ import { questionsOf } from "@hype/contracts/staff-application-questions";
 import { ELIGIBILITY_RULES } from "@hype/contracts/staff-eligibility";
 import {
 	AdminXpEventModel,
+	ApplicationThreadModel,
 	BanModel,
 	mongoose,
 	ProfileModel,
 	RoleGrantModel,
 	ServerConnectModel,
 	StaffApplicationModel,
-	SupportTicketModel,
 	UserModel,
 } from "@hype/db";
 
@@ -113,7 +113,7 @@ const code = async (p: Promise<unknown>) => {
 
 const stored = async (userId: string) => ({
 	applications: await StaffApplicationModel.countDocuments({ userId }),
-	tickets: await SupportTicketModel.countDocuments({}),
+	tickets: await ApplicationThreadModel.countDocuments({}),
 });
 
 beforeAll(async () => {
@@ -124,7 +124,7 @@ beforeAll(async () => {
 		[
 			ProfileModel,
 			StaffApplicationModel,
-			SupportTicketModel,
+			ApplicationThreadModel,
 			UserModel,
 			ServerConnectModel,
 			BanModel,

@@ -6,7 +6,7 @@
 //
 //   GET    /applications?role&status&applicant&date&eligibility&cursor  mod  newest first
 //   POST   /applications                    mod    add one on an applicant's behalf (staff log)
-//   GET    /applications/by-ticket/:number  mod    the application of a ticket (old links)
+//   GET    /applications/by-ticket/:number  mod    the application of a conversation number (old links)
 //   GET    /applications/:id                mod    one, with eligibility and answers
 //   PATCH  /applications/:id                mod    edit (staff log)
 //   DELETE /applications/:id                admin  delete, with a reason (staff log)
@@ -77,7 +77,7 @@ export const applicationAdminRoutes = new Hono<AppEnv>()
 			response: applicationDetailSchema,
 			status: 201,
 			summary:
-				"Add a staff application on an applicant's behalf; opens their ticket (logged)",
+				"Add a staff application on an applicant's behalf; opens their conversation (logged)",
 		}),
 		requireRole("mod"),
 		idempotent(),
@@ -90,7 +90,8 @@ export const applicationAdminRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [NOT_FOUND],
 			response: applicationByTicketSchema,
-			summary: "The staff application of a ticket (old ticket links)",
+			summary:
+				"The staff application of a conversation number (old ticket links)",
 		}),
 		requireRole("mod"),
 		validate("param", ticketParam),
@@ -132,7 +133,8 @@ export const applicationAdminRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [NOT_FOUND],
 			response: z.object({ ok: z.literal(true) }),
-			summary: "Delete a staff application; its ticket stays, closed (logged)",
+			summary:
+				"Delete a staff application; its conversation stays, closed (logged)",
 		}),
 		requireRole("admin"),
 		idempotent(),

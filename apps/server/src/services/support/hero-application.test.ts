@@ -12,12 +12,12 @@ import {
 } from "bun:test";
 import { questionsOf } from "@hype/contracts/staff-application-questions";
 import {
+	ApplicationThreadModel,
 	mongoose,
 	ProfileModel,
 	ServerPlaytimeModel,
 	StaffApplicationModel,
 	StaffApplicationVoteModel,
-	SupportTicketModel,
 	TICKET_STATUS,
 } from "@hype/db";
 
@@ -93,7 +93,7 @@ beforeAll(async () => {
 			ProfileModel,
 			StaffApplicationModel,
 			StaffApplicationVoteModel,
-			SupportTicketModel,
+			ApplicationThreadModel,
 		].map((m) => m.createIndexes())
 	);
 }, 120_000);
@@ -151,7 +151,7 @@ describe("a Hero application", () => {
 	test("opens a Hero ticket in the applications group", async () => {
 		const user = await player();
 		const res = await submitStaffApplication(user, "hero", heroInput());
-		const ticket = await SupportTicketModel.findOne({
+		const ticket = await ApplicationThreadModel.findOne({
 			number: res.number,
 		}).lean();
 		expect(ticket?.category).toBe("Hero Application");
@@ -200,7 +200,7 @@ describe("a Hero application", () => {
 		expect(asStaff.concerns[0]?.reason).toBe("Abused a map exploit last week.");
 		expect(asStaff.ticketNumber).not.toBeNull();
 		const row = await StaffApplicationModel.findById(id).lean();
-		await SupportTicketModel.updateOne(
+		await ApplicationThreadModel.updateOne(
 			{ _id: row?.ticketId },
 			{ $set: { status: TICKET_STATUS.closed } }
 		);

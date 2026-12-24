@@ -5,6 +5,7 @@
 // A suite awaits `loadParityAdminSuite()` at its top level (it adds hooks).
 import { afterAll, beforeAll } from "bun:test";
 import {
+	ApplicationThreadModel,
 	BanModel,
 	BugReportModel,
 	ChallengeSetModel,
@@ -14,6 +15,7 @@ import {
 	mongoose,
 	PlayerReportModel,
 	ProfileModel,
+	SponsorshipThreadModel,
 	SupportTicketModel,
 	UserModel,
 } from "@hype/db";
@@ -46,6 +48,8 @@ const INDEXED_MODELS = [
 	LedgerEntryModel,
 	BugReportModel,
 	PlayerReportModel,
+	ApplicationThreadModel,
+	SponsorshipThreadModel,
 	SupportTicketModel,
 	ExchangeOrderModel,
 	ChallengeSetModel,

@@ -1,5 +1,5 @@
 // Staff writes on staff applications (/admin/applications, #1363): add one
-// on an applicant's behalf (it opens their ticket like the apply form would),
+// on an applicant's behalf (it opens the conversation like the apply form would),
 // edit it (status, position, public pitch, listing), delete it. Every write
 // is in the staff log. Accepting a card designer stays the review action
 // (./card-designer-review.ts): it gives the title. A status here records the
@@ -19,7 +19,6 @@ import {
 import {
 	StaffApplicationModel,
 	StaffApplicationVoteModel,
-	SupportTicketModel,
 	TICKET_STATUS,
 	UserModel,
 } from "@hype/db";
@@ -27,6 +26,7 @@ import { tryToSteamId64 } from "@hype/db/lib/steamid";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../../admin/logs";
+import { storeOfId } from "../cases";
 import { SupportError, supportNotFound } from "../errors";
 import type { ObjectIdType } from "../mongo";
 import { openTicket } from "../tickets";
@@ -37,7 +37,7 @@ import {
 	positionOf,
 } from "./application-list";
 
-/** The role at the start of an application ticket's subject. */
+/** The role at the start of an application's subject. */
 const SUBJECT_ROLE = /^.*? Application \(/;
 
 const MONTH_YEAR = new Intl.DateTimeFormat("en-US", {
@@ -50,7 +50,7 @@ const MONTH_YEAR = new Intl.DateTimeFormat("en-US", {
 const typeOf = (position: StaffPosition, at: Date) =>
 	`${STAFF_POSITION_TITLES[position]} Application (${MONTH_YEAR.format(at)})`;
 
-/** The ticket of an application added by staff: who added it, and the text. */
+/** The text of an application added by staff: who added it, and the answers. */
 export const addedMessage = (staff: string, text: string) =>
 	`#### Added by staff\n\n**Added by**: ${staff}, on the applicant's behalf\n\n**Application**\n\n${text}`;
 
@@ -181,24 +181,24 @@ export async function updateApplication(
 				{ session }
 			);
 			if (moved) {
-				// The ticket follows: its category, ref and subject name the position.
-				const ticket = await SupportTicketModel.findById(current.ticketId, {
-					subject: 1,
-				})
+				// Its conversation follows: category, ref and subject name the position.
+				const { records } = await storeOfId(current.ticketId, session);
+				const thread = await records
+					.findById(current.ticketId, { subject: 1 })
 					.session(session)
 					.lean<{ subject?: string }>()
 					.exec();
 				const title = STAFF_POSITION_TITLES[moved];
-				await SupportTicketModel.updateOne(
+				await records.updateOne(
 					{ _id: current.ticketId },
 					{
 						$set: {
 							category: applicationCategory(moved),
 							"ref.id": moved,
 							"ref.type": "application",
-							...(ticket?.subject
+							...(thread?.subject
 								? {
-										subject: ticket.subject.replace(
+										subject: thread.subject.replace(
 											SUBJECT_ROLE,
 											`${title} Application (`
 										),
@@ -224,7 +224,7 @@ export async function updateApplication(
 
 /**
  * DELETE /api/admin/applications/:id: the application and its player
- * support go; its ticket stays as the conversation, closed.
+ * support go; its conversation stays, closed.
  */
 export async function deleteApplication(
 	id: string,
@@ -239,7 +239,8 @@ export async function deleteApplication(
 			{ applicationId: current._id },
 			{ session }
 		);
-		await SupportTicketModel.updateOne(
+		const { records } = await storeOfId(current.ticketId, session);
+		await records.updateOne(
 			{ _id: current.ticketId, status: { $ne: TICKET_STATUS.closed } },
 			{ $set: { status: TICKET_STATUS.closed } },
 			{ session }

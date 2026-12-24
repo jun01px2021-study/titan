@@ -31,8 +31,10 @@ export type TicketGroupId = (typeof TICKET_GROUP_IDS)[number];
 
 /**
  * Groups that left the ticket queues for their own admin section (#1363,
- * #1629), with its path: the queues leave them out, and an old ticket or filter link goes
- * to the section instead.
+ * #1629), with its path: the queues leave them out, and an old ticket or filter
+ * link goes to the section instead. Applications and sponsorship requests
+ * share a group and have a page by id, not by number, so the server finds
+ * theirs (services/support/ticket-section.ts).
  */
 export const TICKET_GROUP_SECTIONS: Partial<Record<TicketGroupId, string>> = {
 	bans: "/admin/ban-appeals",

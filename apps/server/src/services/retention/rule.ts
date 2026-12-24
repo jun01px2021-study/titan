@@ -105,6 +105,8 @@ export const PROTECTED_COLLECTIONS: ReadonlySet<string> = new Set([
  * application leaves the player's level behind (./application-rule).
  */
 export const SWEPT_COLLECTIONS: ReadonlySet<string> = new Set([
+	"application_messages",
+	"application_threads",
 	"ban_appeal_messages",
 	"ban_appeals",
 	"ban_reviews",
@@ -118,6 +120,8 @@ export const SWEPT_COLLECTIONS: ReadonlySet<string> = new Set([
 	"role_levels",
 	"server_connects",
 	"server_disconnects",
+	"sponsorship_messages",
+	"sponsorship_threads",
 	"staff_application_votes",
 	"staff_applications",
 	"support_replies",

@@ -1,5 +1,5 @@
 // Staff writes on creator sponsorships (/admin/sponsorships, #1363): add one
-// on a sponsor's behalf (it opens the sponsor's ticket like their own request
+// on a sponsor's behalf (it opens the conversation like their own request
 // would), edit it, delete it. Every write is in the staff log. Approving
 // stays the review action (./sponsorship-review.ts): it gives the creator tag.
 import {
@@ -8,17 +8,13 @@ import {
 	type SponsorshipDetail,
 	type SponsorshipUpdateInput,
 } from "@hype/contracts/admin-sponsorships";
-import {
-	SponsorshipRequestModel,
-	SupportTicketModel,
-	TICKET_STATUS,
-	UserModel,
-} from "@hype/db";
+import { SponsorshipRequestModel, TICKET_STATUS, UserModel } from "@hype/db";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../../admin/logs";
 import { parseCreatorHandle } from "../../game/players-chat/creator";
+import { storeOfId } from "../cases";
 import { SupportError, supportConflict, supportNotFound } from "../errors";
 import type { ObjectIdType } from "../mongo";
 import { openTicket } from "../tickets";
@@ -196,8 +192,8 @@ export async function updateSponsorship(
 }
 
 /**
- * DELETE /api/admin/sponsorships/:id: the sponsorship goes; its ticket stays
- * as the conversation, closed. A creator tag it gave stays (the player's
+ * DELETE /api/admin/sponsorships/:id: the sponsorship goes; its conversation
+ * stays, closed. A creator tag it gave stays (the player's
  * page edits that).
  */
 export async function deleteSponsorship(
@@ -208,7 +204,8 @@ export async function deleteSponsorship(
 	const current = await loadRequest(id);
 	await withTransaction(async (session) => {
 		await SponsorshipRequestModel.deleteOne({ _id: current._id }, { session });
-		await SupportTicketModel.updateOne(
+		const { records } = await storeOfId(current.ticketId, session);
+		await records.updateOne(
 			{ _id: current.ticketId, status: { $ne: TICKET_STATUS.closed } },
 			{ $set: { status: TICKET_STATUS.closed } },
 			{ session }

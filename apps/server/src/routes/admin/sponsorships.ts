@@ -5,7 +5,7 @@
 //
 //   GET    /sponsorships?status&amount&period&server&sponsor&cursor  mod  newest first
 //   POST   /sponsorships          mod    add one on a sponsor's behalf (staff log)
-//   GET    /sponsorships/:id      mod    one, with its ticket (and the sponsor's servers: root)
+//   GET    /sponsorships/:id      mod    one, with its conversation (and the sponsor's servers: root)
 //   PATCH  /sponsorships/:id      mod    edit (staff log)
 //   DELETE /sponsorships/:id      admin  delete, with a reason (staff log)
 import { staffReasonSchema } from "@hype/contracts/admin";
@@ -72,7 +72,7 @@ export const sponsorshipAdminRoutes = new Hono<AppEnv>()
 			response: sponsorshipDetailSchema,
 			status: 201,
 			summary:
-				"Add a creator sponsorship on a sponsor's behalf; opens their ticket (logged)",
+				"Add a creator sponsorship on a sponsor's behalf; opens their conversation (logged)",
 		}),
 		requireRole("mod"),
 		idempotent(),
@@ -85,7 +85,7 @@ export const sponsorshipAdminRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [NOT_FOUND],
 			response: sponsorshipDetailSchema,
-			summary: "One creator sponsorship with its ticket",
+			summary: "One creator sponsorship with its conversation",
 		}),
 		requireRole("mod"),
 		validate("param", idParam),
@@ -124,7 +124,7 @@ export const sponsorshipAdminRoutes = new Hono<AppEnv>()
 			errors: [NOT_FOUND],
 			response: z.object({ ok: z.literal(true) }),
 			summary:
-				"Delete a creator sponsorship; its ticket stays, closed (logged)",
+				"Delete a creator sponsorship; its conversation stays, closed (logged)",
 		}),
 		requireRole("admin"),
 		idempotent(),

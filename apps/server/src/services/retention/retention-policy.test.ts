@@ -34,13 +34,17 @@ describe("periods", () => {
 		const days = (rules: readonly RetentionRule[]) =>
 			Object.fromEntries(rules.map((rule) => [ruleName(rule), rule.days]));
 		expect(days(RETENTION_RULES)).toEqual({
+			application_threads: 731,
 			ban_appeals: 731,
 			bug_reports: 731,
 			device_sessions: 90,
+			idle_application_threads: 366,
 			idle_bug_reports: 366,
 			idle_player_reports: 366,
+			idle_sponsorship_threads: 366,
 			idle_support_tickets: 366,
 			player_reports: 731,
+			sponsorship_threads: 731,
 			staff_applications: 366,
 			support_tickets: 731,
 		});

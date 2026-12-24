@@ -1,20 +1,21 @@
 "use client";
 
 // One creator sponsorship (/admin/sponsorships/:id, #1363): its facts, the
-// approve panel (it gives the YouTuber tag), its conversation, the sponsor's
-// sponsored servers (owner only, their own pages), edit and delete.
+// approve panel (it gives the YouTuber tag), the sponsor's sponsored servers
+// (owner only, their own pages), edit and delete. The page shows its
+// conversation below (#1629).
 import {
 	type SponsorshipDetail as Detail,
 	SPONSORSHIP_STATUS_TEXT,
 } from "@hype/contracts/admin-sponsorships";
-import { Button, buttonVariants } from "@hype/ui/components/button";
+import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { Person } from "@/components/admin/kit/person";
 import { StatusPill } from "@/components/admin/kit/status-pill";
-import { Panel, PanelTitle } from "@/components/admin/kit/surface";
+import { Panel } from "@/components/admin/kit/surface";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -41,13 +42,13 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 function DeleteButton({ sponsorship }: { sponsorship: Detail }) {
 	const router = useRouter();
 	const remove = useDeleteSponsorship(sponsorship.id, () => {
-		toast.success("Sponsorship deleted. Its ticket is closed.");
+		toast.success("Sponsorship deleted. Its conversation is closed.");
 		router.replace("/admin/sponsorships");
 	});
 	return (
 		<ReasonDialog
 			confirmLabel="Delete sponsorship"
-			description="The sponsorship goes and its ticket closes; the conversation stays. A YouTuber tag it gave stays too (change it on the player's page). Logged in the staff log."
+			description="The sponsorship goes. Its conversation closes but stays under Tickets for the sponsor. A YouTuber tag it gave stays too (change it on the player's page). Logged in the staff log."
 			destructive
 			onConfirm={(reason) => remove.mutate({ reason })}
 			title="Delete this sponsorship?"
@@ -166,24 +167,6 @@ export function SponsorshipDetailView({
 					owner={s.sponsor.name}
 				/>
 			)}
-			<Panel className="flex flex-wrap items-center justify-between gap-3">
-				<PanelTitle
-					hint={
-						s.ticketNumber === null
-							? "Its ticket is gone."
-							: `Ticket #${s.ticketNumber}${s.ticketStatus === 0 ? ", closed" : ""}. Replies reach the sponsor.`
-					}
-					title="Conversation"
-				/>
-				{s.ticketNumber === null ? null : (
-					<Link
-						className={buttonVariants({ variant: "secondary" })}
-						href={`/admin/support/tickets/${s.ticketNumber}?thread=1` as Route}
-					>
-						Open conversation
-					</Link>
-				)}
-			</Panel>
 		</div>
 	);
 }

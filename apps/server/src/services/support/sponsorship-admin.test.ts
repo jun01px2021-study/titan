@@ -16,7 +16,7 @@ import {
 	mongoose,
 	ServerLogModel,
 	SponsorshipRequestModel,
-	SupportTicketModel,
+	SponsorshipThreadModel,
 	TICKET_STATUS,
 	UserModel,
 } from "@hype/db";
@@ -110,7 +110,7 @@ beforeAll(async () => {
 	await mongoose.connect(DB_URL);
 	await resetTestDatabase();
 	await Promise.all(
-		[SponsorshipRequestModel, SupportTicketModel, UserModel].map((m) =>
+		[SponsorshipRequestModel, SponsorshipThreadModel, UserModel].map((m) =>
 			m.createIndexes()
 		)
 	);
@@ -253,7 +253,7 @@ describe("staff add, edit, delete", () => {
 			youtubeHandle: "TitanClips",
 		});
 		expect(added.ticketStatus).not.toBe(TICKET_STATUS.closed);
-		const ticket = await SupportTicketModel.findOne({
+		const ticket = await SponsorshipThreadModel.findOne({
 			number: added.ticketNumber,
 		}).lean();
 		expect(ticket).toMatchObject({
@@ -310,7 +310,7 @@ describe("staff add, edit, delete", () => {
 		const added = await add(await sponsorUser("Gone"));
 		await deleteSponsorship(added.id, mod, "Duplicate of another video");
 		expect(await SponsorshipRequestModel.exists({ _id: added.id })).toBeNull();
-		const ticket = await SupportTicketModel.findOne({
+		const ticket = await SponsorshipThreadModel.findOne({
 			number: added.ticketNumber,
 		}).lean();
 		expect(ticket?.status).toBe(TICKET_STATUS.closed);

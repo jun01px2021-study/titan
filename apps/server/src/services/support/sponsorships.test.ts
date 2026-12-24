@@ -15,7 +15,7 @@ import {
 	mongoose,
 	ServerLogModel,
 	SponsorshipRequestModel,
-	SupportTicketModel,
+	SponsorshipThreadModel,
 	TICKET_STATUS,
 } from "@hype/db";
 
@@ -76,9 +76,11 @@ beforeAll(async () => {
 	await mongoose.connect(DB_URL);
 	await resetTestDatabase();
 	await Promise.all(
-		[SponsorshipRequestModel, SupportTicketModel, GamePlayerSocialModel].map(
-			(m) => m.createIndexes()
-		)
+		[
+			SponsorshipRequestModel,
+			SponsorshipThreadModel,
+			GamePlayerSocialModel,
+		].map((m) => m.createIndexes())
 	);
 }, 120_000);
 
@@ -122,7 +124,7 @@ describe("sponsorship form", () => {
 	test("stores the YouTube handle (leading @ stripped) and rejects a bad one", async () => {
 		const me = player();
 		const { number } = await submit(me, "  @TitanClips ");
-		const ticket = await SupportTicketModel.findOne({ number }).lean();
+		const ticket = await SponsorshipThreadModel.findOne({ number }).lean();
 		const request = await SponsorshipRequestModel.findOne({
 			ticketId: ticket?._id,
 		}).lean();
@@ -212,9 +214,9 @@ describe("approve sponsorship", () => {
 			asStaff: true,
 			close: true,
 		});
-		expect((await SupportTicketModel.findOne({ number }).lean())?.status).toBe(
-			TICKET_STATUS.closed
-		);
+		expect(
+			(await SponsorshipThreadModel.findOne({ number }).lean())?.status
+		).toBe(TICKET_STATUS.closed);
 		await replyToTicket(number, me, "It is 7 minutes, please check again.");
 		await closeTicket(number, staff(), { asStaff: true });
 		expect((await getSponsorshipReview(number)).status).toBe("pending");

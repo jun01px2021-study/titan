@@ -2,8 +2,9 @@
 import { TICKET_STATUS } from "@hype/db";
 import { cursorPage } from "@hype/db/lib/pagination";
 
+import { casesById } from "../cases";
 import type { ObjectIdType } from "../mongo";
-import { statusLabel, ticketStatusMap } from "../tickets";
+import { statusLabel } from "../ticket-list";
 
 /* --------------------------------- shared --------------------------------- */
 
@@ -23,7 +24,7 @@ export async function withTicketStatus(docs: IndexRow[], limit: number) {
 		id: d._id,
 		v: String(d._id),
 	}));
-	const tickets = await ticketStatusMap(rows.map((r) => r.ticketId));
+	const tickets = await casesById(rows.map((r) => r.ticketId));
 	const items = rows.map((r) => {
 		const t = tickets.get(String(r.ticketId));
 		const status = t?.status ?? TICKET_STATUS.closed;

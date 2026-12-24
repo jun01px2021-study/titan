@@ -1,6 +1,7 @@
 // The staff console's one search (#1126, GET /api/admin/search): one query
 // over players, their orders, items, game servers, support tickets, reports,
-// bug reports, ban appeals, ban reviews and invoices. The player lookup is the
+// bug reports, staff applications, sponsorship requests, ban appeals, ban
+// reviews and invoices. The player lookup is the
 // staff player search (names, every SteamID format, Steam profile links), and
 // its players also find their own tickets, reviews and orders. Each group runs
 // only for a role that may open its pages, so a moderator never gets an
@@ -17,6 +18,7 @@ import {
 	adminServerAnchor,
 	recordNumberOf,
 } from "@hype/contracts/admin-search";
+import { SPONSORSHIP_TICKET_CATEGORY } from "@hype/contracts/admin-sponsorships";
 import { BAN_APPEAL_STATUS_TEXT } from "@hype/contracts/ban-appeal";
 import { BUG_REPORTS_PATH } from "@hype/contracts/bug-reports";
 import { cleanServerName } from "@hype/contracts/server-name";
@@ -38,7 +40,8 @@ import { SEARCH_MAX_TIME_MS } from "../core/text-search";
 import { serverRegion } from "../servers/format";
 import { liveRows } from "../servers/live-state/read";
 import { adminAppealHref } from "../support/ban-appeal-store";
-import { CASE_STORES, REAL_TICKET } from "../support/cases";
+import { CASE_STORES, type CaseStore, REAL_TICKET } from "../support/cases";
+import { APPLICATION_CATEGORIES } from "../support/categories";
 import { searchUsers, type UserRow } from "./users";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -46,6 +49,7 @@ type ObjectId = mongoose.Types.ObjectId;
 /** The lowest role that sees each group (the role its pages need). */
 export const ADMIN_SEARCH_ROLES: Record<AdminSearchKind, Role> = {
 	appeals: "mod",
+	applications: "mod",
 	invoices: "root",
 	issues: "mod",
 	items: "admin",
@@ -54,6 +58,7 @@ export const ADMIN_SEARCH_ROLES: Record<AdminSearchKind, Role> = {
 	reports: "mod",
 	reviews: "mod",
 	servers: "admin",
+	sponsorships: "mod",
 	tickets: "mod",
 };
 
@@ -139,31 +144,56 @@ async function searchServers(q: string): Promise<AdminSearchHit[]> {
 		}));
 }
 
+const TICKETS_PATH = "/admin/support/tickets/";
+
+interface CaseSlice {
+	href: string;
+	/** Categories still found in the old tickets when they have no copy yet. */
+	old?: readonly string[];
+	store: CaseStore;
+	where: Record<string, unknown>;
+}
+
 /**
  * Records with a number, a subject and a conversation: player and content
- * reports, bug reports and support tickets, each from their own collection
- * (#1629). The old ticket copies of records that moved out are not found.
+ * reports, bug reports, applications, sponsorship requests and support
+ * tickets, each from their own collection (#1629). The old ticket copies of
+ * records that moved out are not found. An application or a sponsorship
+ * request has no number in its address, so its hit goes through the ticket
+ * page, which sends staff on (../support/ticket-section.ts).
  */
 const CASE_SLICES = {
+	applications: {
+		href: TICKETS_PATH,
+		old: APPLICATION_CATEGORIES,
+		store: CASE_STORES.application,
+		where: {},
+	},
 	issues: { href: `${BUG_REPORTS_PATH}/`, store: CASE_STORES.bug, where: {} },
 	reports: { href: `${REPORTS_PATH}/`, store: CASE_STORES.report, where: {} },
+	sponsorships: {
+		href: TICKETS_PATH,
+		old: [SPONSORSHIP_TICKET_CATEGORY],
+		store: CASE_STORES.sponsorship,
+		where: {},
+	},
 	tickets: {
-		href: "/admin/support/tickets/",
+		href: TICKETS_PATH,
 		store: CASE_STORES.ticket,
 		where: REAL_TICKET,
 	},
-};
+} satisfies Record<string, CaseSlice>;
 
 const ticketStatus = (status: number): string =>
 	TICKET_STATUS_LABELS[status as TicketStatus] ?? "Ticket";
 
-/** Tickets, reports or bugs by number, by subject, or of the players found. */
+/** Records of one kind by number, by subject, or of the players found. */
 async function searchCases(
 	slice: keyof typeof CASE_SLICES,
 	q: string,
 	userIds: ObjectId[]
 ): Promise<AdminSearchHit[]> {
-	const { href, store, where } = CASE_SLICES[slice];
+	const { href, old, store, where }: CaseSlice = CASE_SLICES[slice];
 	const n = recordNumberOf(q);
 	const numbers: Record<string, number>[] = [];
 	if (n !== null) {
@@ -172,33 +202,43 @@ async function searchCases(
 			numbers.push({ "github.issue": n });
 		}
 	}
-	const rows = await store.records
-		.find({
-			...where,
-			$or: [
-				...numbers,
-				{ subject: contains(q) },
-				...(userIds.length > 0 ? [{ userId: { $in: userIds } }] : []),
-			],
-		})
-		.sort({ number: -1 })
-		.select({
-			category: 1,
-			"github.issue": 1,
-			number: 1,
-			status: 1,
-			subject: 1,
-		})
-		.limit(LIMIT)
-		.maxTimeMS(SEARCH_MAX_TIME_MS)
-		.lean();
-	return rows.map((t) => ({
+	const read = ({ records }: CaseStore, own: Record<string, unknown>) =>
+		records
+			.find({
+				...own,
+				$or: [
+					...numbers,
+					{ subject: contains(q) },
+					...(userIds.length > 0 ? [{ userId: { $in: userIds } }] : []),
+				],
+			})
+			.sort({ number: -1 })
+			.select({
+				category: 1,
+				"github.issue": 1,
+				number: 1,
+				status: 1,
+				subject: 1,
+			})
+			.limit(LIMIT)
+			.maxTimeMS(SEARCH_MAX_TIME_MS)
+			.lean();
+	const [rows, oldRows] = await Promise.all([
+		read(store, where),
+		old ? read(CASE_STORES.ticket, { category: { $in: [...old] } }) : [],
+	]);
+	// A copy keeps the number of its ticket and wins over it.
+	const byNumber = new Map([...oldRows, ...rows].map((t) => [t.number, t]));
+	const found = [...byNumber.values()]
+		.sort((a, b) => b.number - a.number)
+		.slice(0, LIMIT);
+	return found.map((t) => ({
 		href: `${href}${t.number}`,
 		id: String(t._id),
 		sub: [
 			`#${t.number}`,
 			t.github?.issue ? `GitHub #${t.github.issue}` : null,
-			slice === "tickets" ? null : t.category,
+			slice === "issues" || slice === "reports" ? t.category : null,
 			ticketStatus(t.status),
 		]
 			.filter(Boolean)
@@ -303,6 +343,7 @@ export async function adminSearch(
 	const userIds = players.map((p) => new mongoose.Types.ObjectId(p.id));
 	const runs: Record<AdminSearchKind, () => Promise<AdminSearchHit[]>> = {
 		appeals: () => searchAppeals(q, userIds),
+		applications: () => searchCases("applications", q, userIds),
 		invoices: () => searchInvoices(q, userIds),
 		issues: () => searchCases("issues", q, userIds),
 		items: () => searchItems(q),
@@ -311,6 +352,7 @@ export async function adminSearch(
 		reports: () => searchCases("reports", q, userIds),
 		reviews: () => searchReviews(q, userIds),
 		servers: () => searchServers(q),
+		sponsorships: () => searchCases("sponsorships", q, userIds),
 		tickets: () => searchCases("tickets", q, userIds),
 	};
 	const kinds = ADMIN_SEARCH_KINDS.filter(may);

@@ -10,11 +10,15 @@ import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { SponsorshipDetailView } from "@/components/admin/sponsorships/sponsorship-detail";
 import { load } from "@/components/support/server-api";
+import { StaffConversation } from "@/components/support/staff-conversation";
 import { StaffDenied } from "@/components/support/staff-denied";
 
 export const metadata: Metadata = { title: "Sponsorship" };
 
-/** One creator sponsorship (mod+; delete: admin; sponsored servers: owner). */
+/**
+ * One creator sponsorship (mod+; delete: admin; sponsored servers: owner) and
+ * its conversation.
+ */
 export default async function SponsorshipPage({
 	params,
 }: {
@@ -41,12 +45,15 @@ export default async function SponsorshipPage({
 				<ArrowLeftIcon /> Sponsorships
 			</Link>
 			{res.ok ? (
-				<SponsorshipDetailView
-					canDelete={hasRole(me.user.role, "admin")}
-					id={id}
-					initial={res.data}
-					isOwner={hasRole(me.user.role, "root")}
-				/>
+				<>
+					<SponsorshipDetailView
+						canDelete={hasRole(me.user.role, "admin")}
+						id={id}
+						initial={res.data}
+						isOwner={hasRole(me.user.role, "root")}
+					/>
+					<StaffConversation number={res.data.ticketNumber} />
+				</>
 			) : (
 				<StaffDenied status={res.status} />
 			)}

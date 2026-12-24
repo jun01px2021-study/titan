@@ -10,11 +10,12 @@ import { ApplicationDetailView } from "@/components/admin/applications/applicati
 import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { load } from "@/components/support/server-api";
+import { StaffConversation } from "@/components/support/staff-conversation";
 import { StaffDenied } from "@/components/support/staff-denied";
 
 export const metadata: Metadata = { title: "Application" };
 
-/** One staff application (mod+; delete: admin). */
+/** One staff application (mod+; delete: admin) and its conversation. */
 export default async function ApplicationPage({
 	params,
 }: {
@@ -43,11 +44,14 @@ export default async function ApplicationPage({
 				<ArrowLeftIcon /> Applications
 			</Link>
 			{res.ok ? (
-				<ApplicationDetailView
-					canDelete={hasRole(me.user.role, "admin")}
-					id={id}
-					initial={res.data}
-				/>
+				<>
+					<ApplicationDetailView
+						canDelete={hasRole(me.user.role, "admin")}
+						id={id}
+						initial={res.data}
+					/>
+					<StaffConversation number={res.data.ticketNumber} />
+				</>
 			) : (
 				<StaffDenied status={res.status} />
 			)}

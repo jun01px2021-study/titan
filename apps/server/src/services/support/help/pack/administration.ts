@@ -48,7 +48,7 @@ To back a candidate, your account must be at least 30 days old with 10 hours on 
 
 ## After you apply
 
-- Your application opens a ticket on your [Tickets](/tickets) page. Follow up on the outcome there.
+- Your application is on your [Tickets](/tickets) page, with what staff reply. Follow up on the outcome there.
 - You can have one application under review at a time.
 - Your past applications are listed under **My applications**.
 
@@ -94,7 +94,7 @@ The view count when you submit sets your reward, and each video is paid once.
 4. **Description**: say briefly what the video is about.
 5. Choose **Submit request**.
 
-Your request opens a ticket you can follow on [Tickets](/tickets), and it is listed under **My sponsorships**.
+You can follow your request on [Tickets](/tickets), and it is listed under **My sponsorships**.
 
 ## Creator tags
 
@@ -249,7 +249,7 @@ Related: [Who is responsible for the moderation team?](/help) · [Staff roles do
 
 ## How people join
 
-New moderators, admins and Heroes come through the [applications page](/apply). Each application opens a ticket, and staff make the final decision. Players can back candidates they trust on the [candidates board](/apply/candidates), which helps staff see who the community trusts but does not decide the outcome on its own.
+New moderators, admins and Heroes come through the [applications page](/apply). Applicants follow their application on [Tickets](/tickets), and staff make the final decision. Players can back candidates they trust on the [candidates board](/apply/candidates), which helps staff see who the community trusts but does not decide the outcome on its own.
 
 ## Keeping staff accountable
 

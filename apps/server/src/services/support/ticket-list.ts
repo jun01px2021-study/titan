@@ -14,7 +14,13 @@ import {
 	searchWords,
 	underSearchCap,
 } from "../core/list-search";
-import { CASE_STORES, MOVED_STORES, REAL_TICKET } from "./cases";
+import {
+	CASE_STORES,
+	copiedTicketIds,
+	MOVED_STORES,
+	REAL_TICKET,
+} from "./cases";
+import { SECTION_CATEGORIES } from "./categories";
 import type { ObjectIdType } from "./mongo";
 
 export const statusLabel = (status: number): string =>
@@ -58,15 +64,28 @@ export const toListItem = (t: TicketListDoc) => ({
 	subject: t.subject,
 });
 
+/**
+ * Tickets, and the applications and sponsorship requests still kept as one
+ * (`copied`: the ids that have a record of their own by now). The old copies of
+ * the other moved records are not tickets any more.
+ */
+const ownTickets = (copied: ObjectIdType[]) => ({
+	$or: [
+		REAL_TICKET,
+		{ _id: { $nin: copied }, category: { $in: [...SECTION_CATEGORIES] } },
+	],
+});
+
 /** Fields of a ticket a search looks in (plus its number). */
 const SEARCH_FIELDS = ["subject", "category"] as const;
 
 /**
  * Own tickets, ORDER BY status DESC, id DESC (legacy). `q` keeps the tickets
  * whose subject, category or number holds every word; the user's own tickets
- * bound the scan. Bug and player reports are in the list too, from their own
- * collections (#1629): each kind gives its first rows and the page is cut from
- * them all.
+ * bound the scan. The records that left the tickets (#1629: reports,
+ * applications, sponsorship requests) are in the list too, from their own
+ * collections: each kind gives its first rows and the page is cut from them
+ * all.
  */
 export async function listUserTickets(
 	userId: string,
@@ -88,9 +107,9 @@ export async function listUserTickets(
 	} else if (query.status === "closed") {
 		filter.status = TICKET_STATUS.closed;
 	}
+	const copied = await copiedTicketIds({ userId });
 	const kinds = [
-		// The old copies of moved records are not tickets any more.
-		{ match: { $and: [REAL_TICKET, filter] }, ...CASE_STORES.ticket },
+		{ match: { $and: [ownTickets(copied), filter] }, ...CASE_STORES.ticket },
 		...MOVED_STORES.map((store) => ({ match: filter, ...store })),
 	];
 	const [rows, totals] = await underSearchCap(words, () =>

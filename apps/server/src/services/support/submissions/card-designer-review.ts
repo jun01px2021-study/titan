@@ -1,10 +1,10 @@
 // Staff review of a card designer application (#897): the application behind
-// a "Card designer Application" ticket and the explicit "Accept as card
+// a "Card designer Application" number and the explicit "Accept as card
 // designer" action. Accepting marks the application accepted, gives the
 // applicant the Card Designer title (titles/grants.ts, the way the site hands
-// out every title a role brings) and posts the brief as the staff reply on
-// the ticket, which notifies them. The ticket stays open: the designer sends
-// their art as a reply to it. Closing or rejecting the ticket sets nothing.
+// out every title a role brings) and posts the brief as the staff reply in its
+// conversation, which notifies them. That stays open: the designer sends their
+// art as a reply. Closing it sets nothing.
 import {
 	CARD_DESIGNER_POSITION,
 	CARD_DESIGNER_TITLE_KEY,
@@ -13,15 +13,11 @@ import {
 	cardDesignerBriefMarkdown,
 } from "@hype/contracts/card-designers";
 import { TITLE_TONE_HEX } from "@hype/contracts/titles-catalog";
-import {
-	type mongoose,
-	StaffApplicationModel,
-	SupportTicketModel,
-	UserModel,
-} from "@hype/db";
+import { type mongoose, StaffApplicationModel, UserModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { ensureGrant, ensureTitleDefinition } from "../../titles/grants";
+import { caseIdOfNumber } from "../cases";
 import { supportConflict, supportForbidden, supportNotFound } from "../errors";
 import { type Actor, replyToTicket } from "../tickets";
 
@@ -50,15 +46,13 @@ async function applicationOfTicket(
 	number: number,
 	session?: ClientSession
 ): Promise<ApplicationRow> {
-	const ticket = await SupportTicketModel.findOne({ number }, { _id: 1 })
-		.session(session ?? null)
-		.lean<{ _id: mongoose.Types.ObjectId }>();
-	if (!ticket) {
+	const ticketId = await caseIdOfNumber(number, session);
+	if (!ticketId) {
 		throw supportNotFound("This ticket does not exist.");
 	}
 	const row = await StaffApplicationModel.findOne({
 		position: CARD_DESIGNER_POSITION,
-		ticketId: ticket._id,
+		ticketId,
 	})
 		.session(session ?? null)
 		.lean<ApplicationRow>();
@@ -94,7 +88,7 @@ const alreadyAccepted = () =>
 /**
  * "Accept as card designer": mark the application accepted and give the
  * applicant the Card Designer title in one transaction, then post the brief
- * as the staff reply on the ticket (which tells the applicant).
+ * as the staff reply in its conversation (which tells the applicant).
  */
 export async function acceptCardDesigner(
 	number: number,

@@ -1,11 +1,11 @@
 // Staff applications, 366 days after they were decided, with their player
-// votes and the support ticket each one points at (and that ticket's replies
-// and report rows).
+// votes and the conversation each one points at (its replies and report rows,
+// and the support ticket it was before #1629: ./application-threads).
 //
-// What a decision is, and its date: ./application-decision. The ticket goes
-// with the application, so it must have been quiet as long: its last write
-// (`updatedAt`), its last reply and its `_id` are older than the cutoff, and
-// so is the application's own `_id`. An open ticket does not keep an
+// What a decision is, and its date: ./application-decision. The conversation
+// goes with the application, so it must have been quiet as long: its last
+// write (`updatedAt`), its last reply and its `_id` are older than the cutoff,
+// and so is the application's own `_id`. An open conversation does not keep an
 // application whose decision is on record.
 //
 // An accepted Hero application is what gives the player the Hero level and
@@ -14,10 +14,10 @@
 // and nothing of the application itself has to stay.
 //
 // Never deleted, whatever their age: undecided applications (new or
-// reviewing, or no status and a ticket that is still open), applications
-// whose ticket is missing, applications of held players, applications whose
-// ticket names a held player, and applications whose ticket a payment or a
-// sponsorship request also points at.
+// reviewing, or no status and a conversation that is still open), applications
+// whose conversation is missing, applications of held players, applications
+// whose conversation names a held player, and applications whose conversation a
+// payment or a sponsorship request also points at.
 import { countedRoleLevel } from "@hype/contracts/role-levels";
 import {
 	mongoose,
@@ -26,7 +26,6 @@ import {
 	StaffApplicationModel,
 	StaffApplicationVoteModel,
 	StartupOrderModel,
-	SupportTicketModel,
 	TICKET_STATUS,
 	UserModel,
 } from "@hype/db";
@@ -39,6 +38,7 @@ import {
 	type DecisionRow,
 	decisionBefore,
 } from "./application-decision";
+import { APPLICATION_STORES, matchingThreads } from "./application-threads";
 import { notHeldPlayer } from "./hold-filters";
 import { DECIDED_APPLICATION_RETENTION_DAYS } from "./periods";
 import type {
@@ -53,8 +53,6 @@ import {
 	deleteTicketsWithDependents,
 	idBefore,
 	quietBefore,
-	TICKET_TEXT_PROJECTION,
-	type TicketRow,
 	ticketsNamingHeld,
 	ticketsPointedAtBy,
 } from "./ticket-parts";
@@ -78,7 +76,6 @@ export const KEPT_HERO_REASON =
 
 const applications = StaffApplicationModel.collection;
 const roleLevels = RoleLevelModel.collection;
-const tickets = SupportTicketModel.collection;
 const users = UserModel.collection;
 const votes = StaffApplicationVoteModel.collection;
 
@@ -92,11 +89,11 @@ const notHeldApplicant = ({ holds }: RuleContext): Filter =>
 	notHeldPlayer(holds, { steamId: "steamId", users: ["userId"] });
 
 /**
- * Tickets that may go with their application now: quiet since before the
- * cutoff, not a held player's, and pointed at by no payment or sponsorship
- * request.
+ * Conversations that may go with their application now: quiet since before
+ * the cutoff, not a held player's, and pointed at by no payment or
+ * sponsorship request.
  */
-async function freeTicketFilter(ctx: RuleContext): Promise<Filter> {
+async function freeThreadFilter(ctx: RuleContext): Promise<Filter> {
 	const pointedAt = await ticketsPointedAtBy([
 		StartupOrderModel,
 		SponsorshipRequestModel,
@@ -110,31 +107,29 @@ async function freeTicketFilter(ctx: RuleContext): Promise<Filter> {
 	};
 }
 
-/** Whether an application was decided, given the status of its free ticket. */
-const isDecided = (decision: Decision, ticketStatus: unknown): boolean =>
+/** Whether an application was decided, given its free conversation's status. */
+const isDecided = (decision: Decision, threadStatus: unknown): boolean =>
 	decision === "decided" ||
-	(decision === "ticket" && ticketStatus === TICKET_STATUS.closed);
+	(decision === "ticket" && threadStatus === TICKET_STATUS.closed);
 
 /** Ids of the applications in a batch that are undecided or not free to go. */
 async function keepUndecided(rows: Row[], ctx: RuleContext) {
 	const batch = rows as unknown as DecisionRow[];
-	const found = (await tickets
-		.find(
-			{
-				$and: [
-					{ _id: { $in: ticketIdsOf(batch) } },
-					await freeTicketFilter(ctx),
-				],
-			},
-			{ projection: { ...TICKET_TEXT_PROJECTION, status: 1 } }
-		)
-		.toArray()) as unknown as (TicketRow & { status?: number })[];
-	const naming = await ticketsNamingHeld(found, ctx);
-	const free = new Map(
-		found
-			.filter((t) => !naming.has(String(t._id)))
-			.map((t) => [String(t._id), t.status])
+	const threads = await matchingThreads(
+		ticketIdsOf(batch),
+		await freeThreadFilter(ctx)
 	);
+	const free = new Map<string, unknown>();
+	for (const { rows: found, store } of threads) {
+		// biome-ignore lint/performance/noAwaitInLoops: one store at a time keeps the load flat
+		const naming = await ticketsNamingHeld(found, ctx, store);
+		for (const thread of found) {
+			const id = String(thread._id);
+			if (!naming.has(id)) {
+				free.set(id, thread.status);
+			}
+		}
+	}
 	return new Set(
 		batch
 			.filter((row) => {
@@ -153,16 +148,19 @@ async function countDependents(ids: Id[]) {
 		.find({ _id: { $in: ids } }, { projection: { ticketId: 1 } })
 		.toArray()) as DecisionRow[];
 	const ticketIds = ticketIdsOf(rows);
-	const [voteCount, ticketCount, ticketDependents] = await Promise.all([
+	const [voteCount, ...threads] = await Promise.all([
 		votes.countDocuments({ applicationId: { $in: ids } }),
-		tickets.countDocuments({ _id: { $in: ticketIds } }),
-		countTicketDependents(ticketIds),
+		...APPLICATION_STORES.map(async (store) => {
+			const { collection } = store.records;
+			return {
+				[collection.collectionName]: await collection.countDocuments({
+					_id: { $in: ticketIds },
+				}),
+				...(await countTicketDependents(ticketIds, store)),
+			};
+		}),
 	]);
-	return {
-		staff_application_votes: voteCount,
-		support_tickets: ticketCount,
-		...ticketDependents,
-	};
+	return Object.assign({ staff_application_votes: voteCount }, ...threads);
 }
 
 /**
@@ -204,17 +202,17 @@ async function keepHeroLevels(
 
 /**
  * One transaction: re-read which of `ids` still match, are still decided
- * before the cutoff and whose ticket is still quiet (staff may undo a
- * decision, a reply reopens the ticket), then keep the Hero levels they
- * give and delete their votes, the applications, and their tickets with
- * replies and report rows.
+ * before the cutoff and whose conversation is still quiet (staff may undo a
+ * decision, a reply reopens the conversation), then keep the Hero levels they
+ * give and delete their votes, the applications, and their conversations with
+ * replies and report rows, the old tickets included.
  */
 async function removeApplications(
 	ids: Id[],
 	filter: Filter,
 	ctx: RuleContext
 ): Promise<RemoveResult> {
-	const ticketFilter = await freeTicketFilter(ctx);
+	const threadFilter = await freeThreadFilter(ctx);
 	return withTransaction(async (session): Promise<RemoveResult> => {
 		const rows = (await applications
 			.find(
@@ -222,13 +220,16 @@ async function removeApplications(
 				{ projection: APPLICATION_PROJECTION, session }
 			)
 			.toArray()) as ApplicationRow[];
-		const still = await tickets
-			.find(
-				{ $and: [{ _id: { $in: ticketIdsOf(rows) } }, ticketFilter] },
-				{ projection: { status: 1 }, session }
+		const still = await matchingThreads(
+			ticketIdsOf(rows),
+			threadFilter,
+			session
+		);
+		const free = new Map(
+			still.flatMap((s) =>
+				s.rows.map((t) => [String(t._id), t.status] as const)
 			)
-			.toArray();
-		const free = new Map(still.map((t) => [String(t._id), t.status]));
+		);
 		const doomed = rows.filter((row) => {
 			const ticketId = String(row.ticketId);
 			return (
@@ -249,17 +250,21 @@ async function removeApplications(
 			{ _id: { $in: applicationIds } },
 			{ session }
 		);
-		const ticketCounts = await deleteTicketsWithDependents(
-			ticketIdsOf(doomed),
-			session
-		);
-		return {
-			deleted: deleted.deletedCount,
-			dependents: {
-				staff_application_votes: deletedVotes.deletedCount,
-				...ticketCounts,
-			},
+		const dependents: Record<string, number> = {
+			staff_application_votes: deletedVotes.deletedCount,
 		};
+		for (const store of APPLICATION_STORES) {
+			// biome-ignore lint/performance/noAwaitInLoops: writes of one transaction may not run in parallel
+			const counts = await deleteTicketsWithDependents(
+				ticketIdsOf(doomed),
+				session,
+				store
+			);
+			for (const [name, count] of Object.entries(counts)) {
+				dependents[name] = (dependents[name] ?? 0) + count;
+			}
+		}
+		return { deleted: deleted.deletedCount, dependents };
 	});
 }
 
@@ -267,6 +272,8 @@ export const decidedApplicationRule: RetentionRule = {
 	ageField: "_id",
 	countDependents,
 	dependents: [
+		"application_messages",
+		"application_threads",
 		"staff_application_votes",
 		"support_replies",
 		"support_reports",

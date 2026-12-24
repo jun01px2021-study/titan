@@ -1,7 +1,7 @@
 // Support tickets (legacy support.php, tickets.php, external/accounts ticket(s).php,
-// external/admin ticket(s).php, rss_tickets.php). Bug reports and player reports are
-// opened, answered and closed by the same functions, in their own collections
-// (./cases.ts, #1629).
+// external/admin ticket(s).php, rss_tickets.php). Bug reports, player reports and
+// the conversations of applications and sponsorship requests are opened, answered
+// and closed by the same functions, in their own collections (./cases.ts, #1629).
 
 import { hasRole } from "@hype/auth";
 import {
@@ -18,12 +18,8 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { adminXpForReport } from "../admin-xp/hooks-site";
 import { emailTicketReply } from "../email/triggers";
-import { CASE_STORES, MOVED_STORES, storeOf, storeOfNumber } from "./cases";
-import {
-	BAN_APPEAL_CATEGORY,
-	bugAreaOf,
-	ticketSectionHref,
-} from "./categories";
+import { storeOf, storeOfNumber } from "./cases";
+import { BAN_APPEAL_CATEGORY, bugAreaOf } from "./categories";
 import { renderTicketMarkdown } from "./content";
 import { alertStaff, DISCORD_COLORS } from "./discord";
 import { supportForbidden, supportNotFound } from "./errors";
@@ -47,6 +43,7 @@ import {
 	ticketClosedNotification,
 	writeTicketReply,
 } from "./ticket-replies";
+import { ticketSectionHref } from "./ticket-section";
 
 export { statusLabel } from "./ticket-list";
 export { adminTicketHref, ticketHref } from "./ticket-replies";
@@ -77,7 +74,7 @@ export interface OpenTicketInput {
 	subject: string;
 }
 
-/** Insert a ticket, bug report or report (status 1 Open), next ticket number. */
+/** Insert a record of the kind its category names (status 1 Open), next ticket number. */
 export async function openTicket(input: OpenTicketInput) {
 	const { records } = storeOf(input.category);
 	const area = bugAreaOf(input.category);
@@ -194,9 +191,9 @@ export async function getTicketThread(
 		.find({ ticketId: ticket._id })
 		.sort({ createdAt: 1, _id: 1 })
 		.lean();
-	const people = await loadPeople([
-		ticket.userId,
-		...replies.map((r) => r.userId),
+	const [people, section] = await Promise.all([
+		loadPeople([ticket.userId, ...replies.map((r) => r.userId)]),
+		asStaff ? ticketSectionHref(ticket) : null,
 	]);
 	return {
 		replies: replies.map((r) => ({
@@ -220,7 +217,7 @@ export async function getTicketThread(
 			ref: ticket.ref?.type
 				? { id: ticket.ref.id ?? null, type: ticket.ref.type }
 				: null,
-			...(asStaff ? { section: ticketSectionHref(ticket) } : {}),
+			...(asStaff ? { section } : {}),
 			source: ticket.source ?? "site",
 			status: ticket.status,
 			statusLabel: statusLabel(ticket.status),
@@ -380,22 +377,4 @@ export async function closeTicket(
 		status: TICKET_STATUS.closed,
 		statusLabel: statusLabel(TICKET_STATUS.closed),
 	};
-}
-
-/**
- * Status by record id for the reports / applications / sponsorships tables. A
- * record that left the tickets has the id of the ticket it was, so those are
- * read last and win.
- */
-export async function ticketStatusMap(ids: ObjectIdType[]) {
-	const rows = await Promise.all(
-		[CASE_STORES.ticket, ...MOVED_STORES].map(({ records }) =>
-			records.find({ _id: { $in: ids } }, { number: 1, status: 1 }).lean()
-		)
-	);
-	return new Map(
-		rows
-			.flat()
-			.map((d) => [String(d._id), { number: d.number, status: d.status }])
-	);
 }

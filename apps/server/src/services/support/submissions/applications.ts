@@ -1,12 +1,12 @@
 // Staff applications (apply.php). Moderator is open to players; admin comes
 // after it, for current moderators with a moderator's record (#1509); Hero (a community title, not a staff role: accepting
-// one grants nothing, staff answer and close the ticket) is open to any player
+// one grants nothing, staff answer and close it) is open to any player
 // who is not staff. Card designer (#897) is open to any signed-in player while
 // CARD_DESIGNER_APPLICATIONS_OPEN is true; staff accept one with the action in
 // ./card-designer-review.ts, which gives the title and sends the brief. Each
-// application opens a support ticket and, when the applicant opts in (not for
-// card designers), a public candidacy that players can support
-// (./candidates.ts).
+// application opens a conversation with staff (its own record, ../cases.ts,
+// #1629) and, when the applicant opts in (not for card designers), a public
+// candidacy that players can support (./candidates.ts).
 import { CARD_DESIGNER_APPLICATIONS_OPEN } from "@hype/contracts/card-designers";
 import {
 	APPLICATION_QUESTIONS,
@@ -21,14 +21,10 @@ import {
 	SUPPORT_RULES,
 } from "@hype/contracts/staff-applications";
 import type { DryRunResult, ViewAs } from "@hype/contracts/staff-eligibility";
-import {
-	mongoose,
-	StaffApplicationModel,
-	SupportTicketModel,
-	TICKET_STATUS,
-} from "@hype/db";
+import { mongoose, StaffApplicationModel, TICKET_STATUS } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { casesById } from "../cases";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { supportConflict, supportForbidden } from "../errors";
 import { type Actor, isStaffRole, openTicket } from "../tickets";
@@ -64,7 +60,7 @@ export interface StaffApplicationInput {
 /** Inline answers ("**Label**: value") vs. block answers ("**Label**\n\nvalue"). */
 const isInline = (q: Question) => q.kind !== "text";
 
-/** Compile the answers into the legacy ticket markdown layout. */
+/** Compile the answers into the legacy markdown layout. */
 export function staffApplicationMarkdown(
 	position: StaffPosition,
 	input: StaffApplicationInput,
@@ -119,7 +115,7 @@ const MONTH_YEAR = new Intl.DateTimeFormat("en-US", {
 	year: "numeric",
 });
 
-/** True when the user has any application whose ticket is still open. */
+/** True when the user has any application that is still open. */
 async function hasOpenApplication(userId: string) {
 	const apps = await StaffApplicationModel.find(
 		{ userId },
@@ -128,12 +124,8 @@ async function hasOpenApplication(userId: string) {
 	if (apps.length === 0) {
 		return false;
 	}
-	return Boolean(
-		await SupportTicketModel.exists({
-			_id: { $in: apps.map((a) => a.ticketId) },
-			status: { $ne: TICKET_STATUS.closed },
-		})
-	);
+	const threads = await casesById(apps.map((a) => a.ticketId));
+	return [...threads.values()].some((t) => t.status !== TICKET_STATUS.closed);
 }
 
 /** Why `actor` can't apply for `position`, or null when they can. */

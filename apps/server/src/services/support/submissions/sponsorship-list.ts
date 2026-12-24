@@ -1,8 +1,7 @@
 // Staff list and detail of creator sponsorships (/admin/sponsorships, #1363):
 // the sponsorship requests with their own filters (sponsor, server, amount,
-// period, status), newest first in cursor pages. Their tickets stay the
-// conversation and are out of the Support tickets queues
-// (../categories.ts SECTION_CATEGORIES).
+// period, status), newest first in cursor pages. The conversation of each is a
+// record of its own (../cases.ts, #1629), out of the Support tickets queues.
 import { hasRole } from "@hype/auth";
 import {
 	SPONSORSHIP_PERIOD_RE,
@@ -15,7 +14,6 @@ import type { SponsorshipStatus } from "@hype/contracts/creator-limits";
 import {
 	SponsorshipRequestModel,
 	StartupOrderModel,
-	SupportTicketModel,
 	UserModel,
 } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
@@ -23,6 +21,7 @@ import { escapeRegex } from "@hype/db/lib/text";
 
 import { searchWords } from "../../core/list-search";
 import { peopleOfRows } from "../../core/list-search-rows";
+import { type CaseSummary, casesById } from "../cases";
 import { supportNotFound } from "../errors";
 import type { ObjectIdType } from "../mongo";
 import { loadPeople, personOrUnknown } from "../people";
@@ -109,12 +108,6 @@ export interface RequestDoc {
 	youtubeHandle?: string | null;
 }
 
-interface TicketDoc {
-	_id: ObjectIdType;
-	number: number;
-	status: number;
-}
-
 async function namesOf(ids: (ObjectIdType | null | undefined)[]) {
 	const wanted = [...new Set(ids.filter(Boolean).map(String))];
 	if (wanted.length === 0) {
@@ -136,21 +129,15 @@ function staffRef(
 	return { id: String(id), name: names.get(String(id)) ?? "Unknown" };
 }
 
-/** Rows of request docs: sponsor card, approver name, ticket number. */
+/** Rows of request docs: sponsor card, approver name, number. */
 export async function toRows(
 	docs: RequestDoc[]
-): Promise<{ rows: SponsorshipRow[]; tickets: Map<string, TicketDoc> }> {
+): Promise<{ rows: SponsorshipRow[]; tickets: Map<string, CaseSummary> }> {
 	const [people, names, tickets] = await Promise.all([
 		loadPeople(docs.map((d) => d.userId)),
 		namesOf(docs.map((d) => d.approvedBy)),
-		SupportTicketModel.find(
-			{ _id: { $in: docs.map((d) => d.ticketId) } },
-			{ number: 1, status: 1 }
-		)
-			.lean<TicketDoc[]>()
-			.exec(),
+		casesById(docs.map((d) => d.ticketId)),
 	]);
-	const byId = new Map(tickets.map((t) => [String(t._id), t]));
 	const rows = docs.map((d): SponsorshipRow => {
 		const sponsor = personOrUnknown(people, d.userId);
 		const createdAt = d.createdAt ?? d._id.getTimestamp();
@@ -170,11 +157,11 @@ export async function toRows(
 				steamId: d.steamId || sponsor.steamId,
 			},
 			status: readStatus(d.status),
-			ticketNumber: byId.get(String(d.ticketId))?.number ?? null,
+			ticketNumber: tickets.get(String(d.ticketId))?.number ?? null,
 			youtubeHandle: d.youtubeHandle ?? "",
 		};
 	});
-	return { rows, tickets: byId };
+	return { rows, tickets };
 }
 
 /** GET /api/admin/sponsorships: newest first, cursor pages. */

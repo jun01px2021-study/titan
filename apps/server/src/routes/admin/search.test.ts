@@ -1,5 +1,6 @@
 // GET /api/admin/search (#1126): who may ask, which groups each role gets,
-// and that reports, issues and other tickets each land in one group.
+// and that reports, issues, applications, sponsorship requests and other
+// tickets each land in one group.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { AdminSearchResult } from "@hype/contracts/admin-search";
 
@@ -45,6 +46,17 @@ beforeAll(async () => {
 		ticket(9101, "General", "Wobbly question"),
 		// The old ticket of report 9102, kept by the copy (#1629): not found twice.
 		ticket(9102, "Player Report", "Wobbly aimbot"),
+		// An application with a copy, and one that has none yet.
+		ticket(9106, "Hero Application", "Hero Application (Zippy)"),
+		ticket(9107, "Admin Application", "Admin Application (Zippy)"),
+	]);
+	await db.ApplicationThreadModel.create([
+		ticket(9106, "Hero Application", "Hero Application (Zippy)", {
+			status: 0,
+		}),
+	]);
+	await db.SponsorshipThreadModel.create([
+		ticket(9108, "Sponsorship Request", "YouTube Sponsorship (zippy.tv)"),
 	]);
 	await db.PlayerReportModel.create([
 		ticket(9102, "Player Report", "Wobbly aimbot"),
@@ -87,6 +99,20 @@ describe("GET /api/admin/search", () => {
 		expect(hrefs("issues")).toEqual([
 			"/admin/bug-reports/9105",
 			"/admin/bug-reports/9103",
+		]);
+	});
+
+	test("an application is found once, copied or not, and so is a sponsorship", async () => {
+		const found = await search("zippy", cast.mod);
+		expect(kinds(found)).toEqual(["applications", "sponsorships"]);
+		expect(
+			group(found, "applications").map(({ href, sub }) => ({ href, sub }))
+		).toEqual([
+			{ href: "/admin/support/tickets/9107", sub: "#9107 · Open" },
+			{ href: "/admin/support/tickets/9106", sub: "#9106 · Closed" },
+		]);
+		expect(group(found, "sponsorships").map((s) => s.href)).toEqual([
+			"/admin/support/tickets/9108",
 		]);
 	});
 

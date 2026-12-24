@@ -3,6 +3,7 @@
 // (legacy support.php). Every category the site, the game plugins or the
 // legacy import writes is listed here; a category that is not (a typo, a
 // retired legacy name) falls into General, so no ticket is ever lost.
+import { SPONSORSHIP_TICKET_CATEGORY } from "@hype/contracts/admin-sponsorships";
 import type { BugArea } from "@hype/contracts/bug-reports";
 import {
 	applicationCategory,
@@ -34,13 +35,17 @@ export const TICKET_GROUPS: Record<TicketGroupId, GroupDef> = {
 	reports: { label: "Player & content reports", queue: "support" },
 };
 
+/** The conversations of staff applications (#1629, ./cases.ts). */
+export const APPLICATION_CATEGORIES: readonly string[] =
+	STAFF_POSITIONS.map(applicationCategory);
+
 /**
- * Categories whose records have their own staff section (#1363). Their
- * tickets stay the conversation, but no ticket queue lists or counts them.
+ * Categories whose records have their own staff section (#1363) and their
+ * conversation in it (#1629): no ticket queue lists or counts them.
  */
 export const SECTION_CATEGORIES: readonly string[] = [
-	"Sponsorship Request", // /admin/sponsorships
-	...STAFF_POSITIONS.map(applicationCategory), // /admin/applications
+	SPONSORSHIP_TICKET_CATEGORY, // /admin/sponsorships
+	...APPLICATION_CATEGORIES, // /admin/applications
 ];
 
 /**
@@ -182,7 +187,7 @@ const CATEGORIES: readonly CategoryDef[] = [
 			name: applicationCategory(p),
 		})
 	),
-	{ group: "applications", name: "Sponsorship Request" },
+	{ group: "applications", name: SPONSORSHIP_TICKET_CATEGORY },
 	{ group: "payments", name: "Sponsor Order" },
 	// Old tickets only: appeals are in /admin/ban-appeals now.
 	{ group: "bans", name: BAN_APPEAL_CATEGORY },
@@ -225,15 +230,6 @@ export const groupLabel = (group: TicketGroupId): string =>
 /** A group with its own admin section (#1363), out of the ticket queues. */
 export const hasSection = (group: TicketGroupId): boolean =>
 	Boolean(TICKET_GROUP_SECTIONS[group]);
-
-/** Admin page of a ticket whose group has its own section, else null. */
-export function ticketSectionHref(ticket: {
-	category: string;
-	number: number;
-}): string | null {
-	const section = TICKET_GROUP_SECTIONS[categoryGroup(ticket.category)];
-	return section ? `${section}/${ticket.number}` : null;
-}
 
 /** Groups of a queue, in display order (sections left out). */
 export const queueGroups = (queue: TicketQueue): TicketGroupId[] =>

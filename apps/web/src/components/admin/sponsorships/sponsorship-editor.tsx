@@ -220,7 +220,9 @@ export function AddSponsorshipButton() {
 		setOpen(false);
 		setDraft(EMPTY);
 		setPlayer(null);
-		toast.success("Sponsorship added. The sponsor has a ticket for it.");
+		toast.success(
+			"Sponsorship added. The sponsor can follow it under Tickets."
+		);
 		router.push(`/admin/sponsorships/${created.id}` as Route);
 	});
 	return (
@@ -260,7 +262,7 @@ export function AddSponsorshipButton() {
 					/>
 					{missing ? <FieldError>Choose the sponsor.</FieldError> : null}
 					<FieldDescription>
-						The request opens a ticket for them, as if they had sent it.
+						They can follow it under Tickets, as if they had sent it.
 					</FieldDescription>
 				</Field>
 				<Fields

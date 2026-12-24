@@ -1,13 +1,22 @@
 // Staff applications on the staff console (/admin/applications, #1363): who
-// may list, add, edit and delete them, the cursor and filter checks, and the
-// ticket-to-application mapping the old ticket links redirect with.
+// may list, add, edit and delete them, the cursor and filter checks, and what
+// the old ticket links lead to. Its conversation is a record of its own
+// (#1629); one that was not copied out of the tickets yet still works.
 import { describe, expect, test } from "bun:test";
 import type {
 	ApplicationDetail,
 	ApplicationListResponse,
 } from "@hype/contracts/admin-applications";
 import type { StaffPosition } from "@hype/contracts/staff-applications";
-import { ServerLogModel } from "@hype/db";
+import type { TicketThread } from "@hype/contracts/support";
+import {
+	ApplicationMessageModel,
+	ApplicationThreadModel,
+	ServerLogModel,
+	SupportReplyModel,
+	SupportTicketModel,
+	TICKET_STATUS,
+} from "@hype/db";
 
 import type { SessionUser } from "../../testing/session-users";
 import { loadParityAdminSuite } from "./parity-admin.fixtures";
@@ -212,5 +221,108 @@ describe("old ticket links", () => {
 		// the Applications group of the tickets page counts none of them.
 		const group = tickets.facets.groups.find((g) => g.key === "applications");
 		expect(group?.count ?? 0).toBe(0);
+	});
+});
+
+describe("the conversation (#1629)", () => {
+	const thread = async (user: SessionUser, number: number | null) =>
+		await json<TicketThread>(
+			await call(
+				"GET",
+				`/api/support${user === staff.mod ? "/admin" : ""}/tickets/${number}`,
+				{ user }
+			)
+		);
+	const ownNumbers = async (user: SessionUser) =>
+		(
+			await json<{ items: { number: number }[] }>(
+				await call("GET", "/api/support/tickets", { user })
+			)
+		).items.map((t) => t.number);
+	const reply = async (user: SessionUser, number: number | null) =>
+		(
+			await call(
+				"POST",
+				`/api/support${user === staff.mod ? "/admin" : ""}/tickets/${number}/replies`,
+				{ body: { message: "One more thing" }, user }
+			)
+		).status;
+
+	test("is kept outside the tickets; the player follows it there, staff go to the application", async () => {
+		const applicant = await makeUser("user");
+		const row = await json<ApplicationDetail>(await add(applicant));
+		const number = row.ticketNumber;
+		const kept = await ApplicationThreadModel.findOne({ number }).lean();
+		expect(kept?.category).toBe("Moderator Application");
+		expect(await SupportTicketModel.exists({ number })).toBeNull();
+
+		expect((await thread(staff.mod, number)).ticket.section).toBe(
+			`/admin/applications/${row.id}`
+		);
+		expect((await thread(applicant, number)).ticket.number).toBe(number ?? 0);
+		expect(await ownNumbers(applicant)).toEqual([number ?? 0]);
+
+		expect(await reply(staff.mod, number)).toBeLessThan(300);
+		const messages = { ticketId: kept?._id };
+		expect(await ApplicationMessageModel.countDocuments(messages)).toBe(1);
+		expect(await SupportReplyModel.countDocuments(messages)).toBe(0);
+	});
+
+	test("an old application shows, opens and takes replies before its ticket is copied, and is listed once after", async () => {
+		const applicant = await makeUser("user", "Old Applicant");
+		const row = await json<ApplicationDetail>(await add(applicant));
+		const number = row.ticketNumber;
+		// As it was before the copy: the conversation is a support ticket.
+		const old = await ApplicationThreadModel.collection.findOne({ number });
+		if (!old) {
+			throw new Error("no conversation");
+		}
+		await SupportTicketModel.collection.insertOne(old);
+		await ApplicationThreadModel.collection.deleteOne({ number });
+
+		const [listed] = (await list(`applicant=${applicant.steamId}`)).items;
+		expect(listed?.id).toBe(row.id);
+		const detail = await json<ApplicationDetail>(
+			await call("GET", `/api/admin/applications/${row.id}`, {
+				user: staff.mod,
+			})
+		);
+		expect(detail.ticketNumber).toBe(number);
+		expect(detail.answers).toEqual(row.answers);
+		expect((await thread(staff.mod, number)).ticket.section).toBe(
+			`/admin/applications/${row.id}`
+		);
+		expect(await ownNumbers(applicant)).toEqual([number ?? 0]);
+		expect(await reply(applicant, number)).toBeLessThan(300);
+		expect((await thread(applicant, number)).replies).toHaveLength(1);
+
+		// Copied and then closed: the copy speaks, its old ticket is left alone.
+		await ApplicationThreadModel.collection.insertOne(old);
+		expect(await ownNumbers(applicant)).toEqual([number ?? 0]);
+		const closed = await call(
+			"POST",
+			`/api/support/admin/tickets/${number}/close`,
+			{ user: staff.mod }
+		);
+		expect(closed.status).toBeLessThan(300);
+		expect((await thread(applicant, number)).ticket.status).toBe(
+			TICKET_STATUS.closed
+		);
+		const ticket = await SupportTicketModel.findOne({ number }).lean();
+		expect(ticket?.status).not.toBe(TICKET_STATUS.closed);
+	});
+
+	test("one whose application was deleted stays with the player, and staff read it on the ticket page", async () => {
+		const applicant = await makeUser("user");
+		const row = await json<ApplicationDetail>(await add(applicant));
+		const res = await call("DELETE", `/api/admin/applications/${row.id}`, {
+			body: { reason: "Sent twice" },
+			user: staff.admin,
+		});
+		expect(res.status).toBe(200);
+		const { ticket } = await thread(staff.mod, row.ticketNumber);
+		expect(ticket.section).toBeNull();
+		expect(ticket.status).toBe(TICKET_STATUS.closed);
+		expect(await ownNumbers(applicant)).toEqual([row.ticketNumber ?? 0]);
 	});
 });

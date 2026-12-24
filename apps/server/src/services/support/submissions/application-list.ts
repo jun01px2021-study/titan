@@ -2,8 +2,8 @@
 // moderator, admin, Hero and card designer applications with their own
 // filters (role, status, applicant, date, eligibility), newest first in
 // cursor pages, each with the applicant's eligibility (#500) and answers.
-// Their tickets stay the conversation and are out of the Support tickets
-// queues (../categories.ts SECTION_CATEGORIES).
+// The conversation of each is a record of its own (../cases.ts, #1629), out of
+// the Support tickets queues.
 import { hasRole } from "@hype/auth";
 import {
 	APPLICATION_DATE_DAYS,
@@ -21,16 +21,12 @@ import {
 	isStaffPosition,
 	type StaffPosition,
 } from "@hype/contracts/staff-applications";
-import {
-	StaffApplicationModel,
-	SupportTicketModel,
-	TICKET_STATUS,
-	UserModel,
-} from "@hype/db";
+import { StaffApplicationModel, TICKET_STATUS, UserModel } from "@hype/db";
 import { cursorFilter, encodeCursor } from "@hype/db/lib/pagination";
 
 import { searchWords } from "../../core/list-search";
 import { peopleOfRows } from "../../core/list-search-rows";
+import { type CaseSummary, caseIdOfNumber, casesById } from "../cases";
 import { supportNotFound } from "../errors";
 import type { ObjectIdType } from "../mongo";
 import { loadPeople, personOrUnknown } from "../people";
@@ -72,13 +68,6 @@ export interface ApplicationDoc {
 	userId: ObjectIdType;
 }
 
-interface TicketDoc {
-	_id: ObjectIdType;
-	message?: string;
-	number: number;
-	status: number;
-}
-
 /** Rows written before positions existed are moderator applications. */
 export const positionOf = (doc: Pick<ApplicationDoc, "position">) =>
 	isStaffPosition(doc.position) ? doc.position : "moderator";
@@ -87,7 +76,7 @@ const isStatus = (s: unknown): s is ApplicationStatus =>
 	APPLICATION_STATUSES.includes(s as ApplicationStatus);
 
 /**
- * Staff's decision when they set one. Otherwise from the ticket: open is
+ * Staff's decision when they set one. Otherwise from the conversation: open is
  * new, answered is reviewing; once closed, a moderator or admin application
  * reads as accepted when the applicant holds that role now, every other one
  * as rejected (a card designer's accept action records acceptedAt).
@@ -152,7 +141,7 @@ function sectionAnswers(body: string): ApplicationSection["answers"] {
 }
 
 /**
- * The answers of an application's ticket message, by form section: the
+ * The answers of an application's first message, by form section: the
  * layout of ./applications.ts `staffApplicationMarkdown` ("#### Section",
  * "**Label**: value" or "**Label**" then the text, sections split by "---").
  * The public pitch is left out (the detail has it). Text in no known layout
@@ -226,29 +215,24 @@ export function staffRef(
 	return { id: String(id), name: names.get(String(id)) ?? "Unknown" };
 }
 
-/** Rows of application docs: applicant card, status, eligibility, ticket. */
+/** Rows of application docs: applicant card, status, eligibility, number. */
 export async function toRows(
 	docs: ApplicationDoc[],
 	withMessage = false
-): Promise<{ rows: ApplicationRow[]; tickets: Map<string, TicketDoc> }> {
+): Promise<{ rows: ApplicationRow[]; tickets: Map<string, CaseSummary> }> {
 	const [people, facts, tickets] = await Promise.all([
 		loadPeople(docs.map((d) => d.userId)),
 		loadApplicantFacts(docs),
-		SupportTicketModel.find(
-			{ _id: { $in: docs.map((d) => d.ticketId) } },
-			withMessage
-				? { message: 1, number: 1, status: 1 }
-				: { number: 1, status: 1 }
-		)
-			.lean<TicketDoc[]>()
-			.exec(),
+		casesById(
+			docs.map((d) => d.ticketId),
+			{ message: withMessage }
+		),
 	]);
-	const byId = new Map(tickets.map((t) => [String(t._id), t]));
 	const rows = docs.map((d): ApplicationRow => {
 		const person = personOrUnknown(people, d.userId);
 		const fact: ApplicantFacts = facts.get(String(d.userId)) ?? NO_FACTS;
 		const createdAt = d.createdAt ?? d._id.getTimestamp();
-		const ticket = byId.get(String(d.ticketId));
+		const ticket = tickets.get(String(d.ticketId));
 		const position: StaffPosition = positionOf(d);
 		const status = applicationStatus(d, ticket?.status ?? null, fact.role);
 		return {
@@ -267,7 +251,7 @@ export async function toRows(
 			ticketNumber: ticket?.number ?? null,
 		};
 	});
-	return { rows, tickets: byId };
+	return { rows, tickets };
 }
 
 /** Rows read per round when status or eligibility filter in code. */
@@ -375,17 +359,16 @@ export async function getApplication(id: string): Promise<ApplicationDetail> {
 }
 
 /**
- * GET /api/admin/applications/by-ticket/:number: the application of a
- * ticket, so an old ticket link opens its page in /admin/applications.
+ * GET /api/admin/applications/by-ticket/:number: the application a
+ * number belongs to, so an old ticket link opens its page in
+ * /admin/applications.
  */
 export async function applicationOfTicket(
 	number: number
 ): Promise<{ id: string }> {
-	const ticket = await SupportTicketModel.findOne({ number }, { _id: 1 })
-		.lean<{ _id: ObjectIdType }>()
-		.exec();
-	const doc = ticket
-		? await StaffApplicationModel.findOne({ ticketId: ticket._id }, { _id: 1 })
+	const ticketId = await caseIdOfNumber(number);
+	const doc = ticketId
+		? await StaffApplicationModel.findOne({ ticketId }, { _id: 1 })
 				.sort({ _id: -1 })
 				.lean<{ _id: ObjectIdType }>()
 				.exec()

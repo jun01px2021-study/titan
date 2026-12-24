@@ -1,6 +1,8 @@
 // The shape every support record shares: a support ticket (./support.ts), a
-// bug report (./support-bugs.ts) and a player or content report
-// (./support-player-reports.ts, #1629). Each kind has its own collections,
+// bug report (./support-bugs.ts), a player or content report
+// (./support-player-reports.ts) and the conversation of a staff application
+// (./support-applications.ts) or a sponsorship request
+// (./support-sponsorships.ts, #1629). Each kind has its own collections,
 // for the records and for their messages, made from the two schemas here, so
 // one set of services (the server's services/support/cases.ts) opens, answers
 // and closes all of them. Numbers come from one counter ("ticket"), so a

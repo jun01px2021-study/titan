@@ -1,15 +1,10 @@
-// Staff review of a "Sponsorship Request" ticket: the request behind the
-// ticket and the explicit "Approve sponsorship" action, which marks the
+// Staff review of a sponsorship request, by the number of its conversation: the
+// request and the explicit "Approve sponsorship" action, which marks the
 // request approved and gives the requester the YouTuber creator tag through
 // the one creator write path (players-chat `setCreator`). Closing, rejecting
-// or reopening the ticket sets nothing.
+// or reopening the conversation sets nothing.
 import type { SponsorshipReview } from "@hype/contracts/creator";
-import {
-	type mongoose,
-	SponsorshipRequestModel,
-	SupportTicketModel,
-	UserModel,
-} from "@hype/db";
+import { type mongoose, SponsorshipRequestModel, UserModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import {
@@ -17,6 +12,7 @@ import {
 	parseCreatorHandle,
 	setCreator,
 } from "../../game/players-chat/creator";
+import { caseIdOfNumber } from "../cases";
 import {
 	SupportError,
 	supportConflict,
@@ -44,15 +40,11 @@ async function requestOfTicket(
 	number: number,
 	session?: ClientSession
 ): Promise<RequestRow> {
-	const ticket = await SupportTicketModel.findOne({ number }, { _id: 1 })
-		.session(session ?? null)
-		.lean<{ _id: mongoose.Types.ObjectId }>();
-	if (!ticket) {
+	const ticketId = await caseIdOfNumber(number, session);
+	if (!ticketId) {
 		throw supportNotFound("This ticket does not exist.");
 	}
-	const request = await SponsorshipRequestModel.findOne({
-		ticketId: ticket._id,
-	})
+	const request = await SponsorshipRequestModel.findOne({ ticketId })
 		.session(session ?? null)
 		.lean<RequestRow>();
 	if (!request) {
