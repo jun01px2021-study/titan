@@ -33,7 +33,7 @@ static const char g_LoadoutGroups[LoadoutGroup_Count][] =
  * "body" finds the ragdolls, "song" the music. The old names of renamed types
  * ("Name Dye", "Battle Call") are here too.
  */
-static const char g_LoadoutWords[][][] =
+stock const char g_LoadoutWords[][][] =
 {
 	{ "weapons", "0", "guns|melee|primary|secondary" },
 	{ "badge", "0", "pin|icon" },
