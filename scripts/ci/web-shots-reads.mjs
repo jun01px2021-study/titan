@@ -19,6 +19,31 @@ export async function readAsPlayer(route, name, pathname) {
 	console.log(`${name}: GET ${pathname} needs a real player, answered 404`);
 }
 
+/** The test answer of a path: its own, or the one of its group ("/api/x/*"). */
+export function readFor(reads, pathname) {
+	if (Object.hasOwn(reads, pathname)) {
+		return reads[pathname];
+	}
+	const group = Object.keys(reads).find(
+		(path) => path.endsWith("/*") && pathname.startsWith(path.slice(0, -1))
+	);
+	return group ? reads[group] : null;
+}
+
+/** The live page with the changes of the sets made in its HTML. */
+export async function changePage(route, pages) {
+	const response = await route.fetch().catch(() => null);
+	if (!response) {
+		await route.abort().catch(() => undefined);
+		return;
+	}
+	const html = await response.text();
+	await route.fulfill({
+		body: pages.reduce((text, change) => change(text), html),
+		response,
+	});
+}
+
 /** The JSON a write sent; null for a file. */
 export function sentBy(request) {
 	try {

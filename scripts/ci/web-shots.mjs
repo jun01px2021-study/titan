@@ -52,7 +52,13 @@ import { chromium } from "playwright-core";
 
 import { fixturesFor } from "./web-shots-fixtures.mjs";
 import { double, drag, picture } from "./web-shots-hands.mjs";
-import { liveJson, readAsPlayer, sentBy } from "./web-shots-reads.mjs";
+import {
+	changePage,
+	liveJson,
+	readAsPlayer,
+	readFor,
+	sentBy,
+} from "./web-shots-reads.mjs";
 import { wearSiteTheme } from "./web-shots-site-theme.mjs";
 import { testTune } from "./web-shots-tune.mjs";
 import { findWide } from "./web-shots-wide.mjs";
@@ -155,7 +161,7 @@ const VIEWER = "/api/core/viewer";
 
 /** Answers with test data, blocks every other write, lets reads through. */
 async function answerInBrowser(context, name) {
-	const { reads, writes } = fixturesFor(fixtureNames);
+	const { pages, reads, writes } = fixturesFor(fixtureNames);
 	const signedIn = Object.hasOwn(reads, VIEWER);
 	await context.routeWebSocket(ANY_SOCKET, () => {
 		// Never connected: the page sees an open socket with nothing on it.
@@ -165,9 +171,12 @@ async function answerInBrowser(context, name) {
 		const method = request.method();
 		const { hostname, pathname, searchParams } = new URL(request.url());
 		const own = hostname === "titan.tf";
+		if (own && pages.length > 0 && request.resourceType() === "document") {
+			await changePage(route, pages);
+			return;
+		}
 		if (method === "GET" || method === "HEAD") {
-			const read =
-				own && Object.hasOwn(reads, pathname) ? reads[pathname] : null;
+			const read = own ? readFor(reads, pathname) : null;
 			if (!read) {
 				// A live stream (EventSource) never ends, so it goes straight on.
 				const stream = request.resourceType() === "eventsource";
@@ -185,7 +194,7 @@ async function answerInBrowser(context, name) {
 				await route.abort().catch(() => undefined);
 				return;
 			}
-			const answer = await read(live, searchParams);
+			const answer = await read(live, searchParams, pathname);
 			await route.fulfill({ json: answer }).catch(() => undefined);
 			console.log(`${name}: ${method} ${pathname} answered with test data`);
 			return;

@@ -1,0 +1,180 @@
+// Test data of the Loadout's effects, taunts and stances (#1888) for the Web
+// shots workflow. "wardrobe-looks", with "refetch" first on /loadout/site: a
+// made-up player who owns and wears one of each, and can buy and wear any
+// other. "worn-effect", "worn-taunt" and "worn-stance" put one on every
+// figure of a page (/leaderboards, a profile); "worn-each" gives the players
+// of a podium one of each. Nothing of it reaches titan.tf.
+
+const WORN = {
+	stance: "stance-winner",
+	taunt: "taunt-1118",
+	unusual: "unusual-33",
+};
+const ICONS = "https://media.titan.tf/tf2/icons/backpack/player/items";
+
+/** The three looks the player starts with, as the full list has them. */
+const FIRST = [
+	{
+		group: "hat",
+		id: WORN.unusual,
+		image: "/site-look/unusual-33",
+		kind: "unusual",
+		name: "Orbiting Fire",
+	},
+	{
+		id: WORN.taunt,
+		image: `${ICONS}/all_class/taunt_conga.webp`,
+		kind: "taunt",
+		name: "Conga",
+	},
+	{
+		id: WORN.stance,
+		image: "/site-look/stance-winner",
+		kind: "stance",
+		name: "Winner Pose",
+	},
+];
+
+const HOURS = { avatar: 25, stance: 3, taunt: 10, unusual: 60 };
+const CREDITS_PER_HOUR = 600;
+const priceOf = ({ kind }) => HOURS[kind] * CREDITS_PER_HOUR;
+const dto = (item) => ({
+	...item,
+	blurb: "Test data.",
+	clip: null,
+	hours: HOURS[item.kind],
+	priceCents: priceOf(item),
+});
+
+const MINE = {
+	badgeYear: null,
+	credits: 0,
+	equipped: {},
+	items: [],
+	owned: [],
+	progress: {
+		battlepassLevel: 0,
+		contracts: 0,
+		playtimeHours: 0,
+		stats: {
+			assists: 0,
+			deaths: 0,
+			kills: 0,
+			level: 1,
+			questsCompleted: 0,
+			roundsWon: 0,
+		},
+	},
+};
+
+const profileOf = ({ user }) => ({
+	activityStreak: 0,
+	avatar: "",
+	createdAt: null,
+	daily: {},
+	id: "test-profile",
+	legacyId: null,
+	name: user.name,
+	nameColor: "",
+	plusUntil: null,
+	score: 0,
+	steamId: "0",
+	username: null,
+});
+
+const UNLOCK = /^\/api\/wardrobe\/([^/]+)\/unlock$/;
+const EQUIP = /^\/api\/wardrobe\/equip$/;
+
+/** The set for one signed-in test player. */
+export const wardrobeLooks = (viewer) => () => {
+	let { credits } = viewer.balances;
+	let equipped = WORN;
+	let catalog = FIRST;
+	const owned = new Set(Object.values(WORN));
+	return {
+		reads: {
+			"/api/core/viewer": () => ({
+				...viewer,
+				balances: { ...viewer.balances, credits },
+				profile: profileOf(viewer),
+			}),
+			"/api/flair/mine": () => MINE,
+			"/api/wardrobe": (live) => ({
+				...live,
+				equipped,
+				items: [
+					...live.items,
+					...catalog
+						.filter(({ id }) => owned.has(id))
+						.filter(({ id }) => !live.items.some((item) => item.id === id))
+						.map(dto),
+				],
+				owned: [...owned],
+			}),
+			"/api/wardrobe/catalog": (live) => {
+				catalog = live.items;
+				return live;
+			},
+		},
+		writes: [
+			{
+				answer: ([, itemId]) => {
+					const priceCents = priceOf(catalog.find(({ id }) => id === itemId));
+					owned.add(itemId);
+					credits -= priceCents;
+					return {
+						credits,
+						itemId,
+						priceCents,
+						replayed: false,
+						unlockId: `test-unlock-${itemId}`,
+					};
+				},
+				method: "POST",
+				path: UNLOCK,
+			},
+			{
+				answer: (_match, { itemId, kind }) => {
+					const { [kind]: _off, ...rest } = equipped;
+					equipped = itemId ? { ...rest, [kind]: itemId } : rest;
+					return { equipped };
+				},
+				method: "PUT",
+				path: EQUIP,
+			},
+		],
+	};
+};
+
+/** How a profile's own HTML starts the looks its figure is drawn from. */
+const LOOKS = '\\"hidden\\":false,\\"looks\\":';
+
+/** The set for a visitor: the players of a page wear these kinds in turn. */
+export const wornLooks =
+	(...kinds) =>
+	() => {
+		const seen = [];
+		const nextOf = (player) => {
+			if (!seen.includes(player)) {
+				seen.push(player);
+			}
+			const kind = kinds[seen.indexOf(player) % kinds.length];
+			return { [kind]: WORN[kind] };
+		};
+		return {
+			pages: [
+				(html) => {
+					const [kind] = kinds;
+					const wardrobe = `\\"wardrobe\\":{\\"${kind}\\":\\"${WORN[kind]}\\"}`;
+					return html.replaceAll(LOOKS, `${wardrobe},${LOOKS}`);
+				},
+			],
+			reads: {
+				"/api/worn-look/players/*": (live, _query, path) => ({
+					...live,
+					wardrobe: nextOf(path),
+				}),
+			},
+			writes: [],
+		};
+	};

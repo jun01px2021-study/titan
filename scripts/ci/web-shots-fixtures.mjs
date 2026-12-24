@@ -4,6 +4,7 @@
 // session or inventory. Each set is a function, so every size and theme
 // starts fresh. `reads` answers a GET path, given titan.tf's own signed-out
 // answer and the query (URLSearchParams); `writes` answers a write, given the path match and the body sent.
+// A path that ends in "/*" stands for all under it, and `pages` changes the page's own HTML.
 // Any other write is blocked by the script.
 
 import { age } from "./web-shots-age.mjs";
@@ -40,6 +41,7 @@ import {
 	ticketsReady,
 } from "./web-shots-tickets.mjs";
 import { unusualTypes } from "./web-shots-unusual.mjs";
+import { wardrobeLooks, wornLooks } from "./web-shots-wardrobe.mjs";
 import { workshopAdmin } from "./web-shots-workshop.mjs";
 import { wornAvatar } from "./web-shots-worn-avatar.mjs";
 
@@ -438,9 +440,14 @@ export const FIXTURES = {
 	"unusual-types": unusualTypes(TEST_VIEWER, inventory),
 	"unusual-gravestone": unusualGravestone(TEST_VIEWER, inventory),
 	wallet: wallet(TEST_VIEWER),
+	"wardrobe-looks": wardrobeLooks(TEST_VIEWER),
 	"weapon-kits": weaponKits(TEST_VIEWER, inventory),
 	"workshop-admin": workshopAdmin(TEST_VIEWER),
 	"worn-avatar": wornAvatar(TEST_VIEWER),
+	"worn-each": wornLooks("unusual", "taunt", "stance"),
+	"worn-effect": wornLooks("unusual"),
+	"worn-stance": wornLooks("stance"),
+	"worn-taunt": wornLooks("taunt"),
 };
 
 /** The named sets ("advent-token santa") as one; an unknown name throws. */
@@ -454,6 +461,7 @@ export function fixturesFor(names) {
 		return FIXTURES[name]();
 	});
 	return {
+		pages: sets.flatMap((set) => set.pages ?? []),
 		reads: Object.assign({}, ...sets.map((set) => set.reads)),
 		writes: sets.flatMap((set) => set.writes),
 	};
