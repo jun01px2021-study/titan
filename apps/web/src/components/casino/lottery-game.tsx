@@ -234,8 +234,7 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 						</p>
 						{view.items.length === 0 ? (
 							<p className="text-muted-foreground text-sm">
-								No items in the pot yet. Contribute some, or wait for coinflip
-								house cuts to roll in.
+								No items in the pot yet. Be the first to contribute some.
 							</p>
 						) : (
 							<div className="flex flex-wrap gap-1.5">

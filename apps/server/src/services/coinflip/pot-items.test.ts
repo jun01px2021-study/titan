@@ -1,6 +1,6 @@
-// What coinflips, the Super Jackpot and their picker say of each staked copy
-// (#1621): its own level and effect, and nothing about the item inside a
-// present.
+// What a coinflip and a jackpot round from before Lucky Coins say of each
+// staked copy (#1621): its own level and effect, and nothing about the item
+// inside a present. And which copies a search in an item picker goes through.
 import { beforeEach, describe, expect, test } from "bun:test";
 import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import { InventoryItemModel } from "@hype/db";
@@ -13,11 +13,14 @@ import {
 } from "../casino/test-helpers";
 import { searchedStakeableRows } from "../inventory";
 import { getCoinflip, getLobby } from "./coinflip-queries";
-import { createCoinflip } from "./coinflips";
-import { listStakeItems } from "./escrow";
-import { depositToJackpot, ensureCurrentRound } from "./jackpot";
+import { ensureCurrentRound } from "./jackpot";
 import { getCurrentRound, getRoundUpdates } from "./jackpot-queries";
-import { clearInventory, makeStakeItems } from "./stake-test-helpers";
+import {
+	clearInventory,
+	enterRoundWithItems,
+	makeStakeItems,
+	openItemFlip,
+} from "./stake-test-helpers";
 
 setupTestDb("pot-items");
 beforeEach(async () => {
@@ -61,19 +64,19 @@ function expectCopies(items: readonly { itemId?: string }[] | undefined) {
 describe("staked copies", () => {
 	test("coinflip: the lobby and the flip", async () => {
 		const host = await makeUser();
-		const { number } = await createCoinflip(host, 1, await makeCopies(host));
+		const number = await openItemFlip(host, 1, await makeCopies(host));
 		expectCopies((await getLobby()).open[0]?.hostItems);
 		expectCopies((await getCoinflip(number))?.hostItems);
 	});
 
-	test("jackpot: the round and its new deposits", async () => {
+	test("jackpot: the running round and the round by its number", async () => {
 		const player = await makeUser();
-		const { round } = await ensureCurrentRound();
-		await depositToJackpot(player, round, await makeCopies(player));
+		const { _id, round } = await ensureCurrentRound();
+		await enterRoundWithItems(player, _id, await makeCopies(player));
 		const current = await getCurrentRound(null);
 		expectCopies(current.round.participants[0]?.items);
-		const updates = await getRoundUpdates(round, undefined, null);
-		expectCopies(updates?.items.toSorted((a, b) => b.price - a.price));
+		const updates = await getRoundUpdates(round, null);
+		expectCopies(updates?.round.participants[0]?.items);
 	});
 
 	test("picker: a search also finds copies older than the newest ones it lists", async () => {
@@ -85,15 +88,5 @@ describe("staked copies", () => {
 			);
 		expect(await idsFor()).toEqual([newest]);
 		expect(await idsFor("item 0")).toEqual([newest, old]);
-	});
-
-	test("picker: a search finds a present by what it shows, not by what is inside", async () => {
-		const player = await makeUser();
-		const [, present = ""] = await makeCopies(player);
-		const all = await listStakeItems(player.id);
-		expectCopies(all.toSorted((a, b) => b.price - a.price));
-		expect(await listStakeItems(player.id, { search: "Item 1" })).toEqual([]);
-		const found = await listStakeItems(player.id, { search: "wrapped" });
-		expect(found.map((item) => item.id)).toEqual([present]);
 	});
 });

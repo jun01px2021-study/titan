@@ -20,7 +20,7 @@ import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { pageCommentCounts } from "../social/page-counts";
-import { joinRange, SIDE_NAMES } from "./coinflips";
+import { SIDE_NAMES } from "./coinflips";
 import { coinflipHash } from "./fair";
 import { type PotItemRow, potItemViews } from "./pot-items";
 import { sharedRead } from "./read-cache";
@@ -30,6 +30,8 @@ export const RECENT_CLOSED = 5;
 
 interface CoinflipRow {
 	_id: mongoose.Types.ObjectId;
+	/** Missing on a flip played with items. */
+	coins?: number;
 	createdAt: Date;
 	ended: boolean;
 	endedAt?: Date | null;
@@ -38,7 +40,6 @@ interface CoinflipRow {
 	hostSide: CoinflipSide;
 	hostSteamId: string;
 	hostSum: number;
-	houseCut?: { price: number } | null;
 	number: number;
 	participantId?: mongoose.Types.ObjectId | null;
 	participantSide: CoinflipSide;
@@ -82,6 +83,7 @@ async function summarize(
 				.filter((i) => i.userId.equals(userId))
 				.flatMap((i) => views.get(String(i._id)) ?? []);
 		return {
+			coins: r.coins ?? 0,
 			commentCount: comments.get(String(r.number)) ?? 0,
 			createdAt: createdIsoOf(r),
 			ended: r.ended,
@@ -92,7 +94,6 @@ async function summarize(
 			hostSide: r.hostSide,
 			hostSum: r.hostSum,
 			id: String(r._id),
-			joinRange: joinRange(r.hostSum),
 			number: r.number,
 			participant: cardFor(cards, r.participantId, r.participantSteamId ?? ""),
 			participantItems: r.participantId ? stakedBy(r.participantId) : [],
@@ -239,6 +240,7 @@ export async function verifyCoinflip(
 	const cards = await playerCards([row.winnerId]);
 	const computedHash = coinflipHash(row.serverSeed, row.win, row.publicSeed);
 	return {
+		coins: row.coins ?? 0,
 		computedHash,
 		createdAt: createdIsoOf(row),
 		endedAt: row.endedAt ? row.endedAt.toISOString() : null,

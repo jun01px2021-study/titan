@@ -21,8 +21,6 @@ import casinoDark from "../../../../fumadocs/public/figures/casino.dark.svg";
 import casinoLight from "../../../../fumadocs/public/figures/casino.light.svg";
 import challengeSetStatesDark from "../../../../fumadocs/public/figures/challenge-set-states.dark.svg";
 import challengeSetStatesLight from "../../../../fumadocs/public/figures/challenge-set-states.light.svg";
-import coinflipRoundDark from "../../../../fumadocs/public/figures/coinflip-round.dark.svg";
-import coinflipRoundLight from "../../../../fumadocs/public/figures/coinflip-round.light.svg";
 import commitRevealDark from "../../../../fumadocs/public/figures/commit-reveal.dark.svg";
 import commitRevealLight from "../../../../fumadocs/public/figures/commit-reveal.light.svg";
 import communityDark from "../../../../fumadocs/public/figures/community.dark.svg";
@@ -39,10 +37,6 @@ import gettingStartedDark from "../../../../fumadocs/public/figures/getting-star
 import gettingStartedLight from "../../../../fumadocs/public/figures/getting-started.light.svg";
 import helpDark from "../../../../fumadocs/public/figures/help.dark.svg";
 import helpLight from "../../../../fumadocs/public/figures/help.light.svg";
-import houseCutDark from "../../../../fumadocs/public/figures/house-cut.dark.svg";
-import houseCutLight from "../../../../fumadocs/public/figures/house-cut.light.svg";
-import jackpotRoundEndDark from "../../../../fumadocs/public/figures/jackpot-round-end.dark.svg";
-import jackpotRoundEndLight from "../../../../fumadocs/public/figures/jackpot-round-end.light.svg";
 import legalDark from "../../../../fumadocs/public/figures/legal.dark.svg";
 import legalLight from "../../../../fumadocs/public/figures/legal.light.svg";
 import levelCurveDark from "../../../../fumadocs/public/figures/level-curve.dark.svg";
@@ -106,7 +100,6 @@ export const figureFiles: Record<FigureName, FigureFiles> = {
 		dark: challengeSetStatesDark,
 		light: challengeSetStatesLight,
 	},
-	"coinflip-round": { dark: coinflipRoundDark, light: coinflipRoundLight },
 	"commit-reveal": { dark: commitRevealDark, light: commitRevealLight },
 	community: { dark: communityDark, light: communityLight },
 	"currencies-map": { dark: currenciesMapDark, light: currenciesMapLight },
@@ -118,11 +111,6 @@ export const figureFiles: Record<FigureName, FigureFiles> = {
 	},
 	"getting-started": { dark: gettingStartedDark, light: gettingStartedLight },
 	help: { dark: helpDark, light: helpLight },
-	"house-cut": { dark: houseCutDark, light: houseCutLight },
-	"jackpot-round-end": {
-		dark: jackpotRoundEndDark,
-		light: jackpotRoundEndLight,
-	},
 	legal: { dark: legalDark, light: legalLight },
 	"level-curve": { dark: levelCurveDark, light: levelCurveLight },
 	"lottery-week": { dark: lotteryWeekDark, light: lotteryWeekLight },

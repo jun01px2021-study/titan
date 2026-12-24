@@ -1,8 +1,9 @@
 // Work package: coinflip
 //
-// Coinflips (1v1, provably fair) and the Super Jackpot (value-weighted pot,
-// provably fair). Wagers are BankItems (held copies, see ./items.ts); prices are
-// integer cents, snapshotted at deposit time.
+// Coinflips (1v1, provably fair) and the Super Jackpot (weighted pot, provably
+// fair). Played with Lucky Coins since #1770: `coins`, whole numbers. Older
+// games (`coins` 0) were played with BankItems (held copies, see ./items.ts),
+// their prices in integer cents, snapshotted at deposit time.
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
@@ -44,6 +45,8 @@ const houseCutSchema = new Schema(
 const coinflipSchema = new Schema(
 	{
 		...legacyField, // id
+		/** Lucky Coins each side puts in (new). */
+		coins: { default: 0, min: 0, type: Number },
 		createdAt: { default: Date.now, type: Date }, // date
 		ended: { default: false, type: Boolean }, // ended (0/1)
 		endedAt: { type: Date }, // end
@@ -109,6 +112,7 @@ export type CoinflipItem = InferSchemaType<typeof coinflipItemSchema>;
 /* -------------------------------------------------------------------------- */
 const jackpotParticipantSchema = new Schema(
 	{
+		coins: { default: 0, min: 0, type: Number }, // (new) Lucky Coins put in
 		deposit: { default: 0, type: Number }, // SUM(item_price) of the user's items (cents)
 		firstDepositAt: { default: Date.now, type: Date }, // MIN(jackpot_item.date) — ticket order
 		itemCount: { default: 0, type: Number },
@@ -121,6 +125,8 @@ const jackpotParticipantSchema = new Schema(
 const jackpotSchema = new Schema(
 	{
 		...legacyField, // id
+		/** Lucky Coins in the pot: the sum of the participants' (new). */
+		coins: { default: 0, min: 0, type: Number },
 		createdAt: { default: Date.now, type: Date }, // date
 		/** When the round is drawn: next half hour + 60s after the 2nd player joined. */
 		drawAt: { type: Date }, // (new; legacy cron + client countdown)
@@ -143,7 +149,7 @@ const jackpotSchema = new Schema(
 		winnerSteamId: { type: String }, // winner (SteamID64)
 		/** Exact decimal string that was hashed. Secret until the round ends. */
 		winningFactor: { required: true, select: false, type: String }, // winning_factor
-		winningTicket: { type: Number }, // (new) trunc(sum * winning_factor), cents
+		winningTicket: { type: Number }, // (new) the drawn ticket (services/coinflip/fair.ts)
 	},
 	{ collection: "jackpots", timestamps: { createdAt: false, updatedAt: true } }
 );

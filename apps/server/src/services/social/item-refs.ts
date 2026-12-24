@@ -81,17 +81,3 @@ export const mergeFinds = (finds: readonly FoundItem[]): FoundItem[] =>
 		}))
 		.sort((a, b) => qualityRankOf(b.quality) - qualityRankOf(a.quality))
 		.slice(0, POST_ITEMS_KEPT);
-
-/** The items of a win with those of the wins its post already tells of. */
-export const joinItems = (
-	won: PostItemsPayload | null,
-	previous: Partial<PostItemsPayload>
-): Partial<PostItemsPayload> => {
-	const itemRefs = [...(won?.itemRefs ?? []), ...(previous.itemRefs ?? [])];
-	return itemRefs.length > 0
-		? {
-				itemRefs: itemRefs.slice(0, POST_ITEMS_KEPT),
-				itemTotal: (won?.itemTotal ?? 0) + (previous.itemTotal ?? 0),
-			}
-		: {};
-};

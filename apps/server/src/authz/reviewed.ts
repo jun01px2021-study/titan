@@ -62,8 +62,6 @@ export const KNOWN: Record<string, string> = {
 export const REVIEWED_UNLIMITED: Record<string, string> = {
 	"DELETE /api/chat/emotes/:id":
 		"owner/staff delete of own emote (creation is limited)",
-	"POST /api/coinflip/stake-items/quote":
-		"read-only price quote of the caller's own inventory items",
 	"POST /api/core/notifications/read": "own rows only, bounded (200 ids)",
 	"POST /api/core/notifications/viewed": "own rows only",
 	"DELETE /api/core/sessions/:id": "own sessions only",

@@ -47,49 +47,47 @@ Related: [Lottery](/arcade/lottery), [Break the Safe docs](https://titan.tf/docs
 	},
 	{
 		category: "arcade",
-		content: `A coinflip is a 50/50 game between two players. [Coinflips](/arcade/coinflips) are closed while they change to lucky coins: you can't bet items any more, and items in an open coinflip go back to their owner's inventory.
-
-The rules below are those of the finished item coinflips in the history.
+		content: `A coinflip is a 50/50 game between two players. Both put in the same number of lucky coins and the winner gets all of them. Play on the [Coinflips](/arcade/coinflips) page.
 
 ## Creating a coinflip
 
-1. Open [Coinflips](/arcade/coinflips) and pick items from your inventory as your wager. The total value shows as you pick.
-2. Press **Create as Red** or **Create as Blue** to choose your side.
-3. Your items leave your inventory and your coinflip appears in the lobby.
+1. Open [Coinflips](/arcade/coinflips) and choose how many lucky coins to play for.
+2. Choose your side, **Red** or **Blue**, and create the coinflip.
+3. The coins leave your balance and your coinflip appears in the lobby.
 
 ## Joining a coinflip
 
-1. Pick an open coinflip in the lobby.
-2. Choose items worth within **±3%** of the host's wager. For a $100.00 wager, that is $97.00 to $103.00.
-3. Press **Deposit & flip**. You take the other side and the coin flips at once.
+1. Pick an open coinflip in the lobby. It shows how many lucky coins joining costs.
+2. Join it. You take the other side and the coin flips at once.
 
 | Rule | Value |
 | --- | --- |
-| Items per side | 1 to 100 |
-| Wager value | More than $0 |
+| Lucky coins per side | 1 to 1,000,000, the same for both players |
 | Players | The host and one challenger |
-| Item values | The item's shop price at the time you deposit |
+| Fee | None |
 
-You can't join your own coinflip. Favourited items can't be used.
+You can't join your own coinflip.
 
 ## Cancelling
 
-Until someone joins, the host can press **Cancel & return items** on the coinflip's page. If nobody joins within **7 days**, it is cancelled for you and the items go back to your inventory. Once a challenger joins, it can't be cancelled.
+Until someone joins, the host can press **Cancel & return coins** on the coinflip's page. If nobody joins within **7 days**, it is cancelled for you and the coins go back to your balance. Once a challenger joins, it can't be cancelled.
+
+Lucky coins reset after the weekly lottery draw. A coinflip that is still open then is cancelled, and its coins are reset like all others.
 
 ## Winning
 
-The winner gets the items from both sides in their inventory. If one item in the pot is worth 10% of the pot or less, the most valuable such item is taken as the house cut and added to the lottery prize. Both players get a notification with the result.
+The winner gets the lucky coins of both players. Both get a notification with the result.
 
 ## Checking it was fair
 
-The winning side is fixed when the coinflip is created. Its hash shows on the coinflip's page before anyone joins. After the flip, you can check it on the [verify page](/arcade/coinflips/fair). Past flips are in the [history](/arcade/coinflips/history).
+The winning side is fixed when the coinflip is created. Its hash shows on the coinflip's page before anyone joins. After the flip, you can check it on the [verify page](/arcade/coinflips/fair). Past flips are in the [history](/arcade/coinflips/history). Older ones were played with items.
 
-Related: [Super Jackpot](/arcade/jackpot), [House cut docs](https://titan.tf/docs/casino), [Coinflips docs](https://titan.tf/docs/casino/coinflips). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Super Jackpot](/arcade/jackpot), [Coinflips docs](https://titan.tf/docs/casino/coinflips). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 163,
-		revised: "2026-12-23T22:45:00.000Z",
+		revised: "2026-12-24T01:00:00.000Z",
 		slug: "arcade-coinflips",
 		title: "How do coinflips work?",
 	},
@@ -143,43 +141,28 @@ Related: [Provably fair docs](https://titan.tf/docs/casino/provably-fair), [Give
 	},
 	{
 		category: "arcade",
-		content: `No game takes a fee or a house cut right now. Coinflips and Super Jackpot rounds played with items took at most one item, worth up to 10% of the pot, for the lottery prize. Both are closed while they change to lucky coins.
+		content: `No. No game in the arcade takes a fee or a house cut, and neither do the games on our servers.
 
-## How the cut worked
-
-When a coinflip or Super Jackpot round ended:
-
-1. Titan worked out 10% of the total pot value.
-2. It picked the single most valuable item in the pot worth no more than that amount.
-3. That item went into the [lottery](/arcade/lottery) prize pot. Every other item went to the winner.
-
-If no item was cheap enough, no cut was taken and the winner got everything.
-
-**Example:** a pot holds items worth $60, $30, $8 and $2, so the total is $100 and 10% is $10. The most valuable item worth $10 or less is the $8 item, so it goes to the lottery. The winner gets $92 in items.
-
-## Games with no cut
-
-| Game | Cut |
+| Game | What the winner gets |
 | --- | --- |
-| [Lottery](/arcade/lottery) | None. The winner gets the whole pot |
-| [Break the Safe](/arcade/breakthesafe) | None. The winner gets the whole pot as credits |
-| [Giveaways](/arcade/giveaways) | None. The winner gets every item |
-| [Titan Farm](/arcade/farm) and [The Climb](/arcade/climb) | Nothing is staked |
+| [Coinflips](/arcade/coinflips) | The lucky coins of both players |
+| [Super Jackpot](/arcade/jackpot) | Every lucky coin in the pot |
+| [Lottery](/arcade/lottery) | Every item in the pot |
+| [Break the Safe](/arcade/breakthesafe) | The whole pot as credits |
+| [Giveaways](/arcade/giveaways) | Every item |
 
-## In-game casino
+Nothing is staked in [Titan Farm](/arcade/farm) and [The Climb](/arcade/climb).
 
-No cut is taken in the games on our servers.
+## Older games
 
-## The cut goes back to players
-
-Titan did not keep the house cut. Every item taken went into the lottery pot, and one lottery ticket holder wins it.
+Coinflips and Super Jackpot rounds were once played with items. At most one item, worth up to 10% of the pot, then went into the lottery pot. That ended when these games changed to lucky coins.
 
 Related: [Coinflips](/arcade/coinflips), [Super Jackpot](/arcade/jackpot), [Arcade docs](https://titan.tf/docs/casino). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 165,
-		revised: "2026-12-23T22:45:00.000Z",
+		revised: "2026-12-24T01:00:00.000Z",
 		slug: "arcade-house-cut",
 		title: "Does the arcade take a fee or house cut?",
 	},
@@ -225,7 +208,7 @@ Related: [Arcade](/arcade), [In-game casino docs](https://titan.tf/docs/casino/i
 	},
 	{
 		category: "arcade",
-		content: `When you put items into a game, they leave your inventory and are held by that game until it ends. They are safe, and they either come back to you or go to the winner. No game takes items as a bet: [Coinflips](/arcade/coinflips) and the [Super Jackpot](/arcade/jackpot) are closed while they change to lucky coins.
+		content: `When you put items into a game, they leave your inventory and are held by that game until it ends. They are safe, and they either come back to you or go to the winner. No game takes items as a bet: [Coinflips](/arcade/coinflips) and the [Super Jackpot](/arcade/jackpot) are played with lucky coins.
 
 ## What holds items
 
@@ -247,7 +230,7 @@ At the top of your [inventory](/inventory), the count shows how many of your ite
 
 | What happens | Where your items go |
 | --- | --- |
-| Your coinflip or jackpot round was still open when they closed | Back to your inventory |
+| Your old coinflip or jackpot round with items was never finished | Back to your inventory |
 | Nobody enters your giveaway | Back to your inventory |
 | You **Withdraw** an unsold bundle | Back to your inventory |
 | You win | The prize goes straight to your inventory |
@@ -260,50 +243,48 @@ Related: [Arcade](/arcade), [Inventory](/inventory). Still stuck? Open a ticket 
 		featured: false,
 		legacy: false,
 		number: 167,
-		revised: "2026-12-23T23:30:00.000Z",
+		revised: "2026-12-24T01:00:00.000Z",
 		slug: "arcade-items-in-games",
 		title: "Where are my items while they are in a game?",
 	},
 	{
 		category: "arcade",
-		content: `The Super Jackpot is a shared pot with one winner. The [Super Jackpot](/arcade/jackpot) is closed while it changes to lucky coins: you can't put items in any more, and a deposit nobody else joined goes back to its owner's inventory.
-
-The rules below are those of the finished item rounds in the history.
+		content: `The Super Jackpot is a shared pot of lucky coins with one winner. Play on the [Super Jackpot](/arcade/jackpot) page.
 
 ## Joining a round
 
 1. Open [Super Jackpot](/arcade/jackpot).
-2. Pick 1 to 50 items from your inventory. Only items with a shop price can go in, and favourited items are never offered.
-3. Press **Join jackpot**. Your items leave your inventory until the round ends.
+2. Choose how many lucky coins to put in, from 1 to 1,000,000.
+3. Press **Join jackpot**. The coins leave your balance.
 
-You can deposit once per round.
+You can join once per round.
 
 ## Your chance
 
-Your chance is your deposit value divided by the total pot value. A $10 deposit in a $100 pot is a 10% chance. Behind the scenes, every $0.01 of value is one ticket. Item values are their shop price when you deposit.
+Your chance is what you put in divided by the whole pot. 100 coins in a pot of 1,000 is a 10% chance. Behind the scenes, every lucky coin is one ticket.
 
 ## When the round is drawn
 
 | What happens | Result |
 | --- | --- |
-| A second player deposits | The draw is set for the next half-hour mark (:00 or :30) plus one minute. A countdown shows on the page |
-| The pot reaches 500 items | The round is drawn at once |
-| Nobody else joins within 24 hours | The round is cancelled and your items go back to your inventory |
+| A second player joins | The draw is set for the next half-hour mark (:00 or :30) plus one minute. A countdown shows on the page |
+| Nobody else joins within 24 hours | You get your coins back and the round starts over |
+| Lucky coins reset after the weekly lottery draw | An open round ends without a winner, and its coins are reset like all others |
 
 ## Winning
 
-The winner gets every item in the pot, minus the house cut. If an item in the pot is worth 10% of the pot or less, the most valuable such item goes to the lottery prize. If no item qualifies, nothing is taken. Everyone in the round is told who won, and a new round starts at once.
+The winner gets every lucky coin in the pot. There is no fee. Everyone in the round is told who won, and a new round starts at once.
 
 ## Checking it was fair
 
-Each round's hash shows before the draw. After the round, paste the hash into the [verify page](/arcade/jackpot/fair) to check the result. Past rounds, with every player's items, are in the [history](/arcade/jackpot/history).
+Each round's hash shows before the draw. After the round, paste the hash into the [verify page](/arcade/jackpot/fair) to check the result. Past rounds are in the [history](/arcade/jackpot/history). Older ones were played with items.
 
 Related: [Coinflips](/arcade/coinflips), [Jackpot docs](https://titan.tf/docs/casino/jackpot). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 168,
-		revised: "2026-12-23T22:45:00.000Z",
+		revised: "2026-12-24T01:00:00.000Z",
 		slug: "arcade-jackpot",
 		title: "How does the Super Jackpot work?",
 	},
@@ -369,10 +350,7 @@ Your chance is your tickets divided by all tickets sold. Every ticket is an equa
 
 ## The prize pot
 
-The pot is made of items. It grows from:
-
-- the house cut of every coinflip and Super Jackpot round played with items, and
-- items players give with **Contribute**.
+The pot is made of items that players give with **Contribute**.
 
 Contributing is a gift to the winner. It does not raise your chance. Only tickets count.
 
@@ -387,7 +365,7 @@ A new lottery starts right after the draw.
 
 ## Lucky coins reset after the draw
 
-When the lottery is drawn, **everyone's lucky coins reset to 0**. Spend them on tickets or [Break the Safe](/arcade/breakthesafe) before the countdown ends.
+When the lottery is drawn, **everyone's lucky coins reset to 0**. Spend them on tickets or another [arcade](/arcade) game before the countdown ends. Coins that wait in an open coinflip or Super Jackpot round are reset too.
 
 ## Checking it was fair
 
@@ -398,13 +376,13 @@ Related: [Break the Safe](/arcade/breakthesafe), [Gems history](/bank/history), 
 		featured: false,
 		legacy: false,
 		number: 170,
-		revised: "2026-12-23T22:45:00.000Z",
+		revised: "2026-12-24T01:00:00.000Z",
 		slug: "arcade-lottery",
 		title: "How does the lottery work?",
 	},
 	{
 		category: "arcade",
-		content: `Lucky coins are a free currency you earn by playing on Titan servers. You spend them on lottery tickets and Break the Safe guesses. They reset to 0 after every lottery draw, so spend them each week.
+		content: `Lucky coins are a free currency you earn by playing on Titan servers. You spend them on games in the [Arcade](/arcade). They reset to 0 after every lottery draw, so spend them each week.
 
 ## How to earn them
 
@@ -424,6 +402,8 @@ There is no cap on how many you can hold. Your balance shows in the site header,
 | --- | --- |
 | [Lottery](/arcade/lottery) | 1 lucky coin per ticket |
 | [Break the Safe](/arcade/breakthesafe) | 5 lucky coins per guess |
+| [Coinflips](/arcade/coinflips) | You choose, 1 or more. The winner gets both sides |
+| [Super Jackpot](/arcade/jackpot) | You choose, 1 or more. One player wins the pot |
 
 Lucky coins can't be added to trade offers. Only items, credits and gems can.
 
@@ -436,7 +416,7 @@ Related: [Lottery](/arcade/lottery), [Break the Safe](/arcade/breakthesafe), [Ec
 		featured: false,
 		legacy: false,
 		number: 171,
-		revised: "2026-12-23T22:45:00.000Z",
+		revised: "2026-12-24T01:00:00.000Z",
 		slug: "arcade-lucky-coins",
 		title: "What are lucky coins and how do I get them?",
 	},

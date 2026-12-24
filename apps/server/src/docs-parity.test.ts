@@ -8,7 +8,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { JACKPOT_MAX_DEPOSIT_ITEMS } from "@hype/contracts/coinflip";
+import { COIN_STAKE_MAX } from "@hype/contracts/coinflip";
 import { MAX_STORE_FAVOURITES } from "@hype/contracts/commerce";
 import {
 	COMMUNITY_REWARD_TIERS,
@@ -74,14 +74,8 @@ import {
 import { BODY_LIMITS, DEFAULT_BODY_LIMIT } from "./app";
 import { commandSchema, lines } from "./routes/servers/admin/shared";
 import { nextSunday } from "./services/casino/common";
-import {
-	COINFLIP_EXPIRY_MS,
-	MAX_ITEMS_PER_DEPOSIT,
-} from "./services/coinflip/coinflips";
-import {
-	JACKPOT_LONE_REFUND_MS,
-	JACKPOT_MAX_ITEMS,
-} from "./services/coinflip/jackpot";
+import { COINFLIP_EXPIRY_MS } from "./services/coinflip/coinflips";
+import { JACKPOT_LONE_REFUND_MS } from "./services/coinflip/jackpot";
 import {
 	P2P_DAILY_LOSS_CENTS,
 	P2P_PAIR_DUELS_PER_DAY,
@@ -103,21 +97,21 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
 describe("casino docs quote the server's limits", () => {
-	test("coinflips: 1–100 items per side, auto-cancel after 7 days", () => {
+	test("coinflips: stake limits, auto-cancel after 7 days", () => {
 		const page = doc("casino/coinflips.mdx");
-		expect(MAX_ITEMS_PER_DEPOSIT).toBe(100);
-		expect(page).toContain(`**1 to ${MAX_ITEMS_PER_DEPOSIT} items**`);
+		expect(page).toContain(
+			`**1 to ${COIN_STAKE_MAX.toLocaleString("en-US")}**`
+		);
 		expect(COINFLIP_EXPIRY_MS).toBe(7 * DAY);
 		expect(page).toContain("within **7 days** is cancelled");
-		expect(page).toContain("Cancel & return items");
+		expect(page).toContain("Cancel & return coins");
 	});
 
-	test("jackpot: deposit size, item cap, lone-player refund after 24 hours", () => {
+	test("jackpot: stake limits, lone-player refund after 24 hours", () => {
 		const page = doc("casino/jackpot.mdx");
 		expect(page).toContain(
-			`between **1 and ${JACKPOT_MAX_DEPOSIT_ITEMS} items**`
+			`**1 to ${COIN_STAKE_MAX.toLocaleString("en-US")} Lucky Coins**`
 		);
-		expect(page).toContain(`**The pot reaches ${JACKPOT_MAX_ITEMS} items**`);
 		expect(JACKPOT_LONE_REFUND_MS).toBe(24 * HOUR);
 		expect(page).toContain("**Nobody else joins within 24 hours**");
 	});

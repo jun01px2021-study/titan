@@ -6,8 +6,6 @@ import { FLAIR } from "@hype/contracts/flair-catalog";
 import { titleDef } from "@hype/contracts/titles-catalog";
 import type { mongoose } from "@hype/db";
 
-import { type Pot, potItems } from "./held-items";
-import { joinItems } from "./item-refs";
 import { type MomentOptions, shareMoment } from "./moment-posts";
 import type { SystemPayloads } from "./system-posts";
 
@@ -141,30 +139,33 @@ export function shareGuildMoment(
 
 /* --------------------------------- casino --------------------------------- */
 
-/** Pots worth less than this ($50) are not news. */
-export const BIG_WIN_CENTS = 5000;
+/** Pots of fewer Lucky Coins than this are not news. */
+export const BIG_WIN_COINS = 1000;
+
+/**
+ * The new win with those its post already tells of. A post of a win from
+ * before Lucky Coins (no `coins`) starts over: its dollars do not add up here.
+ */
+const withEarlier = <T extends { coins: number }>(
+	win: T,
+	previous: { coins?: number; wins?: number }
+): T & { wins: number } => ({
+	...win,
+	coins: (previous.coins ?? 0) + win.coins,
+	wins: (previous.coins ? (previous.wins ?? 0) : 0) + 1,
+});
 
 export async function shareCoinflipWin(
 	userId: Id,
-	{
-		number,
-		pot,
-		valueCents,
-	}: { number: number; pot?: Pot; valueCents: number },
+	win: { coins: number; number: number },
 	opts: MomentOptions
 ): Promise<void> {
-	if (valueCents >= BIG_WIN_CENTS) {
-		const won = pot ? await potItems(pot, opts.session) : null;
+	if (win.coins >= BIG_WIN_COINS) {
 		await shareMoment(
 			"coinflip_win",
 			userId,
-			{ number, valueCents, wins: 1, ...won },
-			(previous) => ({
-				number,
-				valueCents: (previous.valueCents ?? 0) + valueCents,
-				wins: (previous.wins ?? 0) + 1,
-				...joinItems(won, previous),
-			}),
+			{ ...win, wins: 1 },
+			(previous) => withEarlier(win, previous),
 			opts
 		);
 	}
@@ -172,24 +173,15 @@ export async function shareCoinflipWin(
 
 export async function shareJackpotWin(
 	userId: Id,
-	{
-		pot,
-		...win
-	}: { chance: number; pot?: Pot; round: number; valueCents: number },
+	win: { chance: number; coins: number; round: number },
 	opts: MomentOptions
 ): Promise<void> {
-	if (win.valueCents >= BIG_WIN_CENTS) {
-		const won = pot ? await potItems(pot, opts.session) : null;
+	if (win.coins >= BIG_WIN_COINS) {
 		await shareMoment(
 			"jackpot_win",
 			userId,
-			{ ...win, wins: 1, ...won },
-			(previous) => ({
-				...win,
-				valueCents: (previous.valueCents ?? 0) + win.valueCents,
-				wins: (previous.wins ?? 0) + 1,
-				...joinItems(won, previous),
-			}),
+			{ ...win, wins: 1 },
+			(previous) => withEarlier(win, previous),
 			opts
 		);
 	}

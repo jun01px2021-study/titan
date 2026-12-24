@@ -1,34 +1,28 @@
 ---
 title: Super Jackpot
-description: The pooled item jackpot. Depositing, win chances, tickets, round timing and payouts. The 500-item draw, 24-hour cancellation, house cut and provably fair rolls.
+description: The pooled Lucky Coins jackpot. Joining, win chances, tickets, round timing and payouts. The half-hour draw, 24-hour cancellation and provably fair rolls.
 ---
 
 The <SiteLink href="/arcade/jackpot">Super Jackpot</SiteLink> is a pooled game: everyone
-deposits items into one pot and one player wins it all. The more value you put in, the
-higher your chance.
+puts [Lucky Coins](/docs/economy#lucky-coins) into one pot and one player wins it all. The more
+you put in, the higher your chance.
 
-<Callout type="info" title="Closed for now">
-  The Super Jackpot is changing from items to Lucky Coins and takes no deposits until that
-  is done. A deposit nobody has joined goes back to its owner. The rules below are those of the
-  finished item rounds in the history.
-</Callout>
+## Joining
 
-## Depositing
-
-- Deposit items from your [inventory](/docs/economy/inventory#items-in-games), between **1 and 50 items** per deposit. Only items with a shop value can be deposited.
-- You can deposit **once per round**. After that the join button is disabled.
-- Your items leave your inventory until the round ends.
+- Put in from **1 to 1,000,000 Lucky Coins**.
+- You can join **once per round**. After that the join button is disabled.
+- The coins leave your balance as soon as you join.
 
 ## Win chance
 
-Your chance of winning is the value you deposited divided by the total pot value:
+Your chance of winning is what you put in divided by the pot:
 
 ```text
-chance = your deposit value ÷ total pot value × 100%
+chance = your coins ÷ coins in the pot × 100%
 ```
 
-Behind the scenes every **$0.01** of item value is one ticket, and tickets are assigned in
-deposit order. The winning ticket is chosen with the round's
+Behind the scenes every **Lucky Coin** is one ticket, and tickets are handed out in the order
+players joined. The winning ticket is chosen with the round's
 [provably fair](/docs/casino/provably-fair) roll. A chart on the page shows everyone's
 share and refreshes every few seconds.
 
@@ -36,12 +30,10 @@ share and refreshes every few seconds.
 
 | Trigger | What happens |
 | --- | --- |
-| **The pot reaches 500 items** | The round is drawn immediately. |
-| **A second player deposits** | The draw is set for the next half-hour mark plus one minute, and the page shows the countdown. |
-| Only one player has deposited | There is no countdown yet; the page shows "waiting for 2 players". |
-| **Nobody else joins within 24 hours** of the last deposit | The round is cancelled: the lone player's items go back to their [inventory](/docs/economy/inventory#items-in-games) and they get a notification ("Nobody else joined the jackpot, so your items were returned to your inventory."). |
-
-<Figure name="jackpot-round-end" />
+| **A second player joins** | The draw is set for the next half-hour mark plus one minute, and the page shows the countdown. |
+| Only one player has joined | There is no countdown yet; the page shows "waiting for 2 players". |
+| **Nobody else joins within 24 hours** | The round starts over: the lone player gets their coins back and a notification. |
+| **The weekly reset** | Lucky Coins [reset to 0](/docs/economy#lucky-coins) after the weekly lottery draw. A round that is still open then ends without a winner, and its coins are reset like all others. |
 
 When the round is drawn, the players' avatars slide past a pointer on the page, each as
 wide as their chance, and the strip stops on the winner. It only shows the result: the
@@ -50,10 +42,9 @@ on the [provably fair](/docs/casino/provably-fair) page.
 
 ## Payout
 
-The winner receives every item in the pot in their inventory, minus the
-[house cut](/docs/casino#the-house-cut) (up to 10%, one item that goes to the lottery).
-The winner is notified with "You have won $X with a Y% chance of winning", and everyone
+The winner receives **every Lucky Coin** in the pot. Nothing is taken from it.
+The winner is notified with "You have won … with a Y% chance of winning", and everyone
 else in the round is told who won. A new round starts immediately with a new hash.
 
-The **history** view lists every past round with its winner, total value, every
-participant's items and the verification data.
+The **history** view lists every past round with its winner, pot, players and the verification
+data. Older rounds were played with items; the history still shows them.

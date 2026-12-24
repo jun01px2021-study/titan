@@ -1,5 +1,5 @@
 import type { GiveawayDetail } from "@hype/contracts/casino";
-import type { CoinflipDetail } from "@hype/contracts/coinflip";
+import { type CoinflipDetail, coinsText } from "@hype/contracts/coinflip";
 import { plainText } from "@hype/contracts/colour-codes";
 import type { MapDetail } from "@hype/contracts/maps";
 import { fullCents } from "@hype/contracts/number-format";
@@ -337,15 +337,19 @@ export function tradePostDescription(post: TradePost): string {
 
 /* --------------------------------- arcade --------------------------------- */
 
-/** "Coinflip #12 on titan.tf: Heavy against Scout for $12.34 credits of items, won by Heavy." */
+/** "Coinflip #12 on titan.tf: Heavy against Scout for 50 Lucky Coins, won by Heavy." An old game names its items. */
 export function coinflipDescription(cf: CoinflipDetail): string {
 	const host = cf.host?.name ?? "A player";
 	const against = cf.participant
 		? ` against ${cf.participant.name}`
 		: ", waiting for a second player";
 	const items = cf.hostItems.length + cf.participantItems.length;
+	const pot =
+		cf.coins > 0
+			? coinsText(cf.coins * (cf.participant ? 2 : 1))
+			: `${credits(cf.total)} in ${plural(items, "item")}`;
 	return sentences(
-		`Coinflip #${cf.number} on titan.tf: ${host}${against} for ${credits(cf.total)} in ${plural(items, "item")}${cf.ended && cf.winner ? `, won by ${cf.winner.name}` : ""}.`
+		`Coinflip #${cf.number} on titan.tf: ${host}${against} for ${pot}${cf.ended && cf.winner ? `, won by ${cf.winner.name}` : ""}.`
 	);
 }
 

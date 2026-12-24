@@ -78,8 +78,8 @@ export function newJackpotSeeds(round: number): {
 
 const DECIMAL = /^(\d+)(?:\.(\d+))?$/;
 
-/** trunc(sumCents × factor) computed exactly from the decimal string (legacy bcdiv(…, 1, 2)). */
-export function winningTicket(sumCents: number, winningFactor: string): number {
+/** trunc(total × factor) computed exactly from the decimal string (legacy bcdiv(…, 1, 2)). */
+function truncatedShare(total: number, winningFactor: string): number {
 	const match = DECIMAL.exec(winningFactor.trim());
 	if (!match) {
 		throw new RangeError(`Invalid winning factor: ${winningFactor}`);
@@ -87,26 +87,64 @@ export function winningTicket(sumCents: number, winningFactor: string): number {
 	const frac = match[2] ?? "";
 	const numerator = BigInt(`${match[1]}${frac}`);
 	const denominator = 10n ** BigInt(frac.length);
-	return Number((BigInt(sumCents) * numerator) / denominator);
+	return Number((BigInt(total) * numerator) / denominator);
 }
 
 export interface TicketHolder {
 	deposit: number;
 }
 
+/** The tickets of a round: who holds how many, in deposit order. */
+export interface RoundTickets {
+	/** The number of the first ticket. */
+	first: 0 | 1;
+	holders: TicketHolder[];
+	total: number;
+}
+
 /**
- * Ticket ranges in deposit order: the first participant holds [0, d1], each
- * next one [prev + 1, prev + d] (1 ticket per cent). Returns the index of the
- * holder of `ticket`, or -1.
+ * One ticket for each Lucky Coin, numbered 1 to `coins`, so everyone's chance
+ * is exactly their share of the pot. A round played with items (before #1770)
+ * keeps the rule it was drawn with: one ticket per cent, numbered from 0.
+ */
+export function roundTickets(round: {
+	coins?: number | null;
+	participants: readonly { coins?: number | null; deposit?: number | null }[];
+	sum: number;
+}): RoundTickets {
+	const coins = round.coins ?? 0;
+	return coins > 0
+		? {
+				first: 1,
+				holders: round.participants.map((p) => ({ deposit: p.coins ?? 0 })),
+				total: coins,
+			}
+		: {
+				first: 0,
+				holders: round.participants.map((p) => ({ deposit: p.deposit ?? 0 })),
+				total: round.sum,
+			};
+}
+
+/** The winning ticket: the first number + trunc(tickets × factor). */
+export const winningTicket = (
+	{ first, total }: Pick<RoundTickets, "first" | "total">,
+	winningFactor: string
+): number => first + truncatedShare(total, winningFactor);
+
+/**
+ * Ticket ranges in deposit order: the first participant holds [first, d1],
+ * each next one [prev + 1, prev + d]. Returns the index of the holder of
+ * `ticket`, or -1.
  */
 export function findTicketHolder(
-	participants: readonly TicketHolder[],
+	{ first, holders }: Pick<RoundTickets, "first" | "holders">,
 	ticket: number
 ): number {
 	let previous = 0;
-	for (let i = 0; i < participants.length; i += 1) {
-		const deposit = participants[i]?.deposit ?? 0;
-		const low = i === 0 ? previous : previous + 1;
+	for (let i = 0; i < holders.length; i += 1) {
+		const deposit = holders[i]?.deposit ?? 0;
+		const low = i === 0 ? first : previous + 1;
 		const high = previous + deposit;
 		if (ticket >= low && ticket <= high) {
 			return i;
@@ -117,13 +155,14 @@ export function findTicketHolder(
 }
 
 /** Ticket ranges for display. */
-export function ticketRanges(
-	participants: readonly TicketHolder[]
-): { from: number; to: number }[] {
+export function ticketRanges({
+	first,
+	holders,
+}: Pick<RoundTickets, "first" | "holders">): { from: number; to: number }[] {
 	let previous = 0;
-	return participants.map((p, i) => {
+	return holders.map((p, i) => {
 		const range = {
-			from: i === 0 ? previous : previous + 1,
+			from: i === 0 ? first : previous + 1,
 			to: previous + p.deposit,
 		};
 		previous += p.deposit;

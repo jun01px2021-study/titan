@@ -1,6 +1,6 @@
 "use client";
 
-import { shadeAt, sliceTitle } from "./jackpot-lib";
+import { partOf, shadeAt, sliceTitle } from "./jackpot-lib";
 import type { JackpotParticipant } from "./types";
 
 const R = 42;
@@ -14,15 +14,14 @@ const MARK_R = 49.2;
  */
 export function PotDonut({
 	participants,
-	sum,
 	viewerId,
 	className = "size-40",
 }: {
 	participants: JackpotParticipant[];
-	sum: number;
 	viewerId: string | null;
 	className?: string;
 }) {
+	const sum = participants.reduce((total, p) => total + partOf(p), 0);
 	let offset = 0;
 	return (
 		<svg
@@ -42,7 +41,7 @@ export function PotDonut({
 			<g>
 				{sum > 0
 					? participants.map((p, i) => {
-							const len = (p.deposit / sum) * C;
+							const len = (partOf(p) / sum) * C;
 							const mine = viewerId !== null && p.player?.userId === viewerId;
 							const el = (
 								<g key={p.player?.userId ?? i}>

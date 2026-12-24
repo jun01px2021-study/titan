@@ -1,4 +1,5 @@
 // Pure helpers of the Super Jackpot view (unit-tested).
+import { coinsText } from "@hype/contracts/coinflip";
 import { formatClock, formatCredits } from "@/lib/format";
 
 import type { JackpotParticipant } from "./types";
@@ -29,9 +30,13 @@ export function countdownState(target: string, now: number | null) {
 	return { done: ms === 0, label: formatClock(ms) };
 }
 
+/** A player's part of the pot: Lucky Coins, or cents in a round of items. */
+export const partOf = (p: JackpotParticipant) =>
+	p.coins > 0 ? p.coins : p.deposit;
+
 /** One text node: a <title> with several children breaks hydration. */
 export const sliceTitle = (p: JackpotParticipant) =>
-	`${p.player?.name ?? "Player"}: ${formatCredits(p.deposit)} (${p.chance.toFixed(2)}%)`;
+	`${p.player?.name ?? "Player"}: ${p.coins > 0 ? coinsText(p.coins) : formatCredits(p.deposit)} (${p.chance.toFixed(2)}%)`;
 
 /** Strip length of one whole pot (px), and how wide one avatar is in it. */
 const LAP_MIN_PX = 960;
@@ -71,7 +76,7 @@ export function drawStrip(
 	winnerId: string | undefined,
 	round: number
 ): DrawStrip | null {
-	const sum = participants.reduce((total, p) => total + p.deposit, 0);
+	const sum = participants.reduce((total, p) => total + partOf(p), 0);
 	if (sum <= 0) {
 		return null;
 	}
@@ -84,7 +89,7 @@ export function drawStrip(
 	let before = 0;
 	let stopPx: number | null = null;
 	for (const participant of participants) {
-		const widthPx = (participant.deposit / sum) * lapPx;
+		const widthPx = (partOf(participant) / sum) * lapPx;
 		if (winnerId && participant.player?.userId === winnerId) {
 			// Between 20% and 80% of the way through the slot.
 			const within = 0.2 + (((round * 37) % 61) / 60) * 0.6;

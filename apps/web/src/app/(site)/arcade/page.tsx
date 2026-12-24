@@ -189,13 +189,13 @@ export default async function ArcadePage() {
 					/>
 					<GameCard
 						art="/art/site/coinflip.svg"
-						description="A 50/50 flip between two players. Closed while it changes to lucky coins."
+						description="A 50/50 flip between two players for lucky coins."
 						href="/arcade/coinflips"
 						title="Coinflips"
 					/>
 					<GameCard
 						art="/art/site/jackpot.svg"
-						description="One pot, one winner. Closed while it changes to lucky coins."
+						description="One pot of lucky coins, one winner."
 						href="/arcade/jackpot"
 						title="Super Jackpot"
 					/>

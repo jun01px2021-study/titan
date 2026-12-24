@@ -233,9 +233,8 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		{
 			href: "/casino/coinflips",
 			icon: "donate",
-			items: items(4),
 			subtitle: "Coinflip #4,812.",
-			title: "Lucky Lou won a $182.40 coinflip",
+			title: "Lucky Lou won 1,800 Lucky Coins in a coinflip",
 		},
 		"Lucky Lou"
 	),
@@ -245,9 +244,8 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		{
 			href: "/casino/jackpot/history",
 			icon: "donate",
-			items: items(31, 2),
 			subtitle: "Round #1,207. The chance to win was 8.31%.",
-			title: "High Roller won the $640 jackpot",
+			title: "High Roller won the jackpot of 6,400 Lucky Coins",
 		},
 		"High Roller"
 	),

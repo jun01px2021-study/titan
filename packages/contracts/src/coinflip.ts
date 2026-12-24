@@ -2,8 +2,12 @@
  * Coinflip + Super Jackpot wire contracts (`/api/coinflip/*`), shared by the
  * API server and the web client.
  *
- * Money is integer cents. Every mutation (create, join, cancel, deposit) is
- * idempotent through the `Idempotency-Key` header (see ./idempotency).
+ * Both games are played with Lucky Coins only (#1770): `coins`. A game from
+ * before that was played with items: its `coins` are 0, and the item lists and
+ * the sums in integer cents tell what it was about.
+ *
+ * Every mutation (create, join, cancel, deposit) is idempotent through the
+ * `Idempotency-Key` header (see ./idempotency).
  * Histories use cursor pagination (`CursorPage`, see ./pagination).
  */
 import { z } from "zod";
@@ -12,36 +16,31 @@ import { itemCopySchema } from "./item-copy";
 
 /* -------------------------------- requests -------------------------------- */
 
-/** Max items per coinflip side. */
-export const COINFLIP_MAX_ITEMS = 100;
-/** Max items per jackpot deposit (legacy "max"). */
-export const JACKPOT_MAX_DEPOSIT_ITEMS = 50;
+/** The most Lucky Coins one player puts into a coinflip or a jackpot round. */
+export const COIN_STAKE_MAX = 1_000_000;
 
-/** An inventory row of the player (the server takes it out of the inventory while the game holds it). */
-const stakeItemId = z.string().regex(/^[a-f0-9]{24}$/iu, "Invalid id");
+export const coinStakeSchema = z.number().int().min(1).max(COIN_STAKE_MAX);
+
+/** "1 Lucky Coin", "12,000 Lucky Coins". */
+export const coinsText = (coins: number): string =>
+	`${coins.toLocaleString("en-US")} Lucky ${coins === 1 ? "Coin" : "Coins"}`;
 
 export const coinflipSideSchema = z.union([z.literal(1), z.literal(2)]);
 export type Side = z.infer<typeof coinflipSideSchema>;
 
-export const createCoinflipSchema = z.object({
-	items: z.array(stakeItemId).min(1).max(COINFLIP_MAX_ITEMS),
+/** Strict: a request that still sends items is refused, not played for coins. */
+export const createCoinflipSchema = z.strictObject({
+	coins: coinStakeSchema,
 	side: coinflipSideSchema,
 });
 export type CreateCoinflipInput = z.infer<typeof createCoinflipSchema>;
 
-export const joinCoinflipSchema = z.object({
-	items: z.array(stakeItemId).min(1).max(COINFLIP_MAX_ITEMS),
-});
+/** `coins` is what the player was shown; the server refuses any other amount. */
+export const joinCoinflipSchema = z.strictObject({ coins: coinStakeSchema });
 export type JoinCoinflipInput = z.infer<typeof joinCoinflipSchema>;
 
-export const jackpotDepositSchema = z.object({
-	items: z.array(stakeItemId).min(1).max(JACKPOT_MAX_DEPOSIT_ITEMS),
-});
+export const jackpotDepositSchema = z.strictObject({ coins: coinStakeSchema });
 export type JackpotDepositInput = z.infer<typeof jackpotDepositSchema>;
-
-export const quoteStakeItemsSchema = z.object({
-	ids: z.array(stakeItemId).min(1).max(200),
-});
 
 /* -------------------------------- responses ------------------------------- */
 
@@ -73,6 +72,8 @@ export const itemViewSchema = z.object({
 export type ItemView = z.infer<typeof itemViewSchema>;
 
 export interface CoinflipSummary {
+	/** Lucky Coins each side puts in; the winner gets both. 0: played with items. */
+	coins: number;
 	/** Comments on its page (#1636). */
 	commentCount: number;
 	createdAt: string;
@@ -82,9 +83,9 @@ export interface CoinflipSummary {
 	host: PlayerCard | null;
 	hostItems: ItemView[];
 	hostSide: Side;
+	/** Cents, in a game played with items. */
 	hostSum: number;
 	id: string;
-	joinRange: { min: number; max: number };
 	number: number;
 	participant: PlayerCard | null;
 	participantSide: Side;
@@ -116,6 +117,8 @@ export interface CoinflipStatus {
 }
 
 export interface CoinflipVerification {
+	/** Lucky Coins each side put in; 0: played with items (`total`). */
+	coins: number;
 	computedHash: string;
 	createdAt: string;
 	endedAt: string | null;
@@ -131,14 +134,15 @@ export interface CoinflipVerification {
 }
 
 export interface CreateCoinflipResult {
-	hostSum: number;
+	coins: number;
 	id: string;
 	number: number;
 }
 
 export interface JoinResult {
+	/** Lucky Coins the player put in. */
+	coins: number;
 	number: number;
-	participantSum: number;
 	serverSeed: string;
 	win: Side;
 	winnerId: string;
@@ -146,26 +150,17 @@ export interface JoinResult {
 }
 
 export interface CancelCoinflipResult {
+	/** Lucky Coins given back to the host. */
+	coins: number;
+	/** Items given back to the host (a game from before Lucky Coins). */
+	items: number;
 	number: number;
-	/** Items returned to the host's inventory. */
-	returned: number;
 }
-
-/** An inventory item the player can put into a game. */
-export type StakeItemOption = ItemView;
-
-/** `GET /api/coinflip/stake-items`: what the stake picker offers. */
-export const stakeItemsSchema = z.object({ items: z.array(itemViewSchema) });
-
-/** `POST /api/coinflip/stake-items/quote`: the rows still there and their value in cents. */
-export const quoteResultSchema = z.object({
-	available: z.array(z.string()),
-	total: z.number(),
-});
-export type QuoteResult = z.infer<typeof quoteResultSchema>;
 
 export interface JackpotParticipant {
 	chance: number;
+	coins: number;
+	/** Cents, in a round played with items. */
 	deposit: number;
 	firstDepositAt: string;
 	items: ItemView[];
@@ -174,6 +169,8 @@ export interface JackpotParticipant {
 }
 
 export interface JackpotRound {
+	/** Lucky Coins in the pot; the winner gets all of them. */
+	coins: number;
 	createdAt: string;
 	/** When the round will be drawn (null until 2 players joined). */
 	drawAt: string | null;
@@ -181,8 +178,6 @@ export interface JackpotRound {
 	endedAt: string | null;
 	hash: string;
 	itemCount: number;
-	latestItemId: string | null;
-	maxItems: number;
 	/** Legacy countdown target (next half hour + 60 s) when drawAt is not set yet. */
 	nextDrawAt: string;
 	/** Newest deposit first. */
@@ -197,7 +192,7 @@ export interface JackpotRound {
 
 export interface JackpotViewer {
 	chance: number;
-	deposit: number;
+	coins: number;
 	entered: boolean;
 }
 
@@ -207,13 +202,13 @@ export interface JackpotCurrent {
 }
 
 export interface JackpotRoundUpdates {
-	items: (ItemView & { player: PlayerCard | null; createdAt: string })[];
 	round: JackpotRound;
 	viewer: JackpotViewer | null;
 }
 
 export interface JackpotResult {
 	chance: number;
+	coins: number;
 	ended: boolean;
 	message: string | null;
 	round: number;
@@ -224,18 +219,20 @@ export interface JackpotResult {
 
 export interface JackpotDrawResult {
 	chance: number;
+	coins: number;
 	round: number;
 	sum: number;
 	winnerId: string;
 }
 
 export interface JackpotDepositResult {
-	deposit: number;
-	resolved: JackpotDrawResult | null;
+	coins: number;
 	round: number;
 }
 
 export interface JackpotVerification {
+	/** Lucky Coins in the pot; 0: played with items (`sum`). */
+	coins: number;
 	computedHash: string;
 	createdAt: string;
 	endedAt: string | null;

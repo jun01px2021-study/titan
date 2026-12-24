@@ -1,6 +1,5 @@
-// Bans and the item games two players meet in: nobody enters the giveaway or
-// joins the coinflip of a banned host, so the host's items stay where they
-// are. A trade ban (#1695) closes the same games. (Local replica set, the shared server test database.)
+// Bans and the games two players meet in: nobody enters the giveaway or joins
+// the coinflip of a banned host, so the host's stake stays where it is. A trade ban (#1695) closes the same games. (Local replica set, the shared server test database.)
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import {
@@ -62,20 +61,18 @@ describe("a banned host", () => {
 	});
 
 	test("nobody joins their coinflip, and a banned player joins none", async () => {
-		const host = await makeUser();
-		const joiner = await makeUser();
-		const [stake] = await makeStakeItems(host, [1000]);
-		const created = await createCoinflip(host, 1, [stake as string]);
-		const [mine] = await makeStakeItems(joiner, [1000]);
+		const host = await makeUser({ luckycoins: 100 });
+		const joiner = await makeUser({ luckycoins: 100 });
+		const created = await createCoinflip(host, 1, 100);
 		const hostBan = await banRow(host);
-		expect(
-			await codeOf(joinCoinflip(joiner, created.number, [mine as string]))
-		).toBe("PARTNER_BANNED");
+		expect(await codeOf(joinCoinflip(joiner, created.number, 100))).toBe(
+			"PARTNER_BANNED"
+		);
 		await BanModel.deleteOne({ _id: hostBan._id });
 		await banRow(joiner);
-		expect(
-			await codeOf(joinCoinflip(joiner, created.number, [mine as string]))
-		).toBe("BANNED");
+		expect(await codeOf(joinCoinflip(joiner, created.number, 100))).toBe(
+			"BANNED"
+		);
 		const cf = await CoinflipModel.findOne({ number: created.number }).lean();
 		expect(cf?.participantId ?? null).toBeNull();
 	});
@@ -93,8 +90,8 @@ describe("a trade ban", () => {
 		});
 
 	test("closes the host's giveaway and coinflip, and lifting it opens them", async () => {
-		const host = await makeUser();
-		const other = await makeUser();
+		const host = await makeUser({ luckycoins: 100 });
+		const other = await makeUser({ luckycoins: 100 });
 		const g = await createGiveaway(host, {
 			durationSec: 3600,
 			itemIds: await makeStakeItems(host, [1000]),
@@ -102,14 +99,12 @@ describe("a trade ban", () => {
 			message: "hello",
 			title: "Free stuff",
 		});
-		const [stake] = await makeStakeItems(host, [1000]);
-		const flip = await createCoinflip(host, 1, [stake as string]);
-		const [mine] = await makeStakeItems(other, [1000]);
+		const flip = await createCoinflip(host, 1, 100);
 		const row = await tradeBan(host);
 		expect(await codeOf(joinGiveaway(other, g.id))).toBe("PARTNER_BANNED");
-		expect(
-			await codeOf(joinCoinflip(other, flip.number, [mine as string]))
-		).toBe("PARTNER_BANNED");
+		expect(await codeOf(joinCoinflip(other, flip.number, 100))).toBe(
+			"PARTNER_BANNED"
+		);
 		await TradeBanModel.updateOne(
 			{ _id: row._id },
 			{ $set: { liftedAt: new Date() } }
@@ -117,16 +112,15 @@ describe("a trade ban", () => {
 		expect(await codeOf(joinGiveaway(other, g.id))).toBe("OK");
 	});
 
-	test("the player opens and joins no game for items", async () => {
-		const host = await makeUser();
-		const player = await makeUser();
-		const [stake] = await makeStakeItems(host, [1000]);
-		const flip = await createCoinflip(host, 1, [stake as string]);
+	test("the player opens and joins no game", async () => {
+		const host = await makeUser({ luckycoins: 100 });
+		const player = await makeUser({ luckycoins: 100 });
+		const flip = await createCoinflip(host, 1, 100);
 		const mine = await makeStakeItems(player, [1000]);
 		await tradeBan(player);
 		for (const attempt of [
-			() => joinCoinflip(player, flip.number, mine),
-			() => createCoinflip(player, 1, mine),
+			() => joinCoinflip(player, flip.number, 100),
+			() => createCoinflip(player, 1, 100),
 			() =>
 				createGiveaway(player, {
 					durationSec: 3600,
@@ -135,7 +129,7 @@ describe("a trade ban", () => {
 					message: "hello",
 					title: "Free stuff",
 				}),
-			() => depositToJackpot(player, 1, mine),
+			() => depositToJackpot(player, 1, 100),
 		]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one refusal at a time
 			expect(await codeOf(attempt())).toBe("TRADE_BANNED");

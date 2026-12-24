@@ -1,10 +1,9 @@
 "use client";
 
-import { VALUE_STAKES_OPEN } from "@hype/contracts/casino-stakes";
+import { coinsText } from "@hype/contracts/coinflip";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { Card, CardContent } from "@hype/ui/components/card";
-import { FieldError } from "@hype/ui/components/field";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShieldCheckIcon } from "lucide-react";
@@ -12,21 +11,20 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useInvalidateStakeItems } from "@/components/casino/stake-picker";
-import { CurrencyText } from "@/components/core/currency-amount";
-import { Credits } from "@/components/core/num";
+import {
+	CurrencyAmount,
+	CurrencyText,
+} from "@/components/core/currency-amount";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
-import { useMe } from "@/hooks/use-me";
+import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
-import { formatCredits } from "@/lib/format";
 import { coinflipDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { Mono, SideDot } from "./bits";
+import { CoinStakeDialog } from "./coin-stake-dialog";
 import { SIDE_LABEL } from "./lib";
-import { StakeItemDialog } from "./stake-item-dialog";
-import { StakesClosedNote } from "./stakes-closed-note";
 import type {
 	CancelCoinflipResult,
 	CoinflipDetail,
@@ -67,7 +65,14 @@ function LobbyHeader({ cf }: { cf: CoinflipDetail }) {
 	);
 }
 
+/** What a cancelled flip gave back to its host. */
+const returnedText = ({ coins, items }: CancelCoinflipResult): string =>
+	coins > 0
+		? `${coinsText(coins)} returned to your balance.`
+		: `${items} item${items === 1 ? "" : "s"} returned to your inventory.`;
+
 function JoinBar({
+	coins,
 	isHost,
 	signedIn,
 	side,
@@ -75,6 +80,8 @@ function JoinBar({
 	onCancel,
 	cancelling,
 }: {
+	/** What each side puts in; 0: an open game from when items were played. */
+	coins: number;
 	isHost: boolean;
 	signedIn: boolean;
 	side: Side;
@@ -84,9 +91,9 @@ function JoinBar({
 }) {
 	if (isHost) {
 		return (
-			<div className="flex items-center justify-end gap-3">
+			<div className="flex flex-wrap items-center justify-end gap-3">
 				<p className="text-muted-foreground text-sm">
-					{VALUE_STAKES_OPEN
+					{coins > 0
 						? "Waiting for someone to join your coinflip…"
 						: "Nobody can join any more. Take your items back."}
 				</p>
@@ -96,20 +103,27 @@ function JoinBar({
 					size="sm"
 					variant="outline"
 				>
-					{cancelling ? "Cancelling…" : "Cancel & return items"}
+					{cancelling
+						? "Cancelling…"
+						: `Cancel & return ${coins > 0 ? "coins" : "items"}`}
 				</Button>
 			</div>
 		);
 	}
-	if (!VALUE_STAKES_OPEN) {
-		return <StakesClosedNote />;
+	if (coins === 0) {
+		return (
+			<p className="text-muted-foreground text-sm">
+				Nobody can join any more: coinflips are played with lucky coins now.
+			</p>
+		);
 	}
 	return (
 		<div className="flex justify-end gap-2">
 			{signedIn ? (
 				<Button onClick={onJoin}>
 					<SideDot side={side} />
-					Join as {SIDE_LABEL[side]}
+					Join as {SIDE_LABEL[side]} for
+					<CurrencyAmount amount={coins} currency="luckycoins" />
 				</Button>
 			) : (
 				<Button
@@ -134,10 +148,9 @@ export function CoinflipView({
 	const me = useMe();
 	const router = useRouter();
 	const queryClient = useQueryClient();
-	const invalidateStakeItems = useInvalidateStakeItems();
+	const invalidateMe = useInvalidateMe();
 	const [joining, setJoining] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
-	const [joinError, setJoinError] = useState<string | null>(null);
 	// Every settled flip is tossed once as the page shows it, and its result
 	// (also the joiner's toast) waits for the coin to land. `live`: the lobby
 	// was open while this page was up, so a win is news (confetti).
@@ -174,12 +187,10 @@ export function CoinflipView({
 		onSettled: () =>
 			Promise.all([
 				queryClient.invalidateQueries({ queryKey: ["coinflip"] }),
-				invalidateStakeItems(),
+				invalidateMe(),
 			]),
 		onSuccess: (res) => {
-			toast.success(
-				`Coinflip #${res.number} cancelled. ${res.returned} item${res.returned === 1 ? "" : "s"} returned to your inventory.`
-			);
+			toast.success(`Coinflip #${res.number} cancelled. ${returnedText(res)}`);
 			router.push("/arcade/coinflips");
 		},
 	});
@@ -215,14 +226,13 @@ export function CoinflipView({
 	const viewerId = me.data?.user.id;
 	const isHost = viewerId !== undefined && cf.host?.userId === viewerId;
 
-	const join = async (ids: string[], reset: () => void) => {
+	const join = async (coins: number) => {
 		setSubmitting(true);
 		try {
 			const res = await api.post<JoinResult>(
 				`/api/coinflip/coinflips/${number}/join`,
-				{ items: ids }
+				{ coins }
 			);
-			reset();
 			setJoining(false);
 			pendingToast.current = res.won;
 		} catch (error) {
@@ -230,7 +240,7 @@ export function CoinflipView({
 		} finally {
 			setSubmitting(false);
 			queryClient.invalidateQueries({ queryKey: ["coinflip"] });
-			invalidateStakeItems();
+			invalidateMe();
 		}
 	};
 
@@ -262,6 +272,7 @@ export function CoinflipView({
 					{cf.ended ? null : (
 						<JoinBar
 							cancelling={cancel.isPending}
+							coins={cf.coins}
 							isHost={isHost}
 							onCancel={() => cancel.mutate()}
 							onJoin={() => setJoining(true)}
@@ -272,58 +283,29 @@ export function CoinflipView({
 				</CardContent>
 			</Card>
 
-			<StakeItemDialog
-				actions={({ ids, total }, reset) => {
-					const inRange =
-						total >= cf.joinRange.min && total <= cf.joinRange.max;
-					// Stays enabled (useFormErrors convention): says what is missing.
-					let problem: string | null = null;
-					if (ids.length === 0) {
-						problem = "Pick at least one item to deposit.";
-					} else if (!inRange) {
-						problem = `Deposit between ${formatCredits(cf.joinRange.min, { unit: true })} and ${formatCredits(cf.joinRange.max, { unit: true })}.`;
-					}
-					return (
-						<div className="flex flex-col items-end gap-1">
-							<Button
-								aria-describedby={joinError ? "coinflip-join-error" : undefined}
-								disabled={submitting}
-								onClick={() => {
-									if (problem) {
-										setJoinError(problem);
-										return;
-									}
-									setJoinError(null);
-									join(ids, reset);
-								}}
-							>
-								<SideDot side={cf.participantSide} />
-								{submitting ? "Joining…" : "Deposit & flip"}
-							</Button>
-							{joinError && problem ? (
-								<FieldError id="coinflip-join-error">
-									<CurrencyText>{problem}</CurrencyText>
-								</FieldError>
-							) : null}
-						</div>
-					);
-				}}
+			<CoinStakeDialog
+				actions={(coins) => (
+					<Button
+						busy={submitting}
+						disabled={coins === null}
+						onClick={() => {
+							if (coins !== null) {
+								join(coins);
+							}
+						}}
+					>
+						<SideDot decorative side={cf.participantSide} />
+						Put in & flip
+					</Button>
+				)}
 				description={
-					<>
-						Deposit between{" "}
-						<span className="font-mono">
-							<Credits cents={cf.joinRange.min} /> –{" "}
-							<Credits cents={cf.joinRange.max} />
-						</span>{" "}
-						to match <Credits cents={cf.hostSum} />. You play{" "}
-						{SIDE_LABEL[cf.participantSide].toLowerCase()}.
-					</>
+					<CurrencyText>
+						{`You play ${SIDE_LABEL[cf.participantSide].toLowerCase()}. The winner gets all ${coinsText(cf.coins * 2)}.`}
+					</CurrencyText>
 				}
-				maxItems={100}
-				maxValue={cf.joinRange.max}
+				fixed={cf.coins}
 				onOpenChange={setJoining}
 				open={joining}
-				purpose="coinflip"
 				title={`Join coinflip #${cf.number}`}
 			/>
 		</div>

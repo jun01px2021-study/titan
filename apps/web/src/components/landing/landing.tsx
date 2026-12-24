@@ -186,8 +186,8 @@ function Earn({ chapters }: { chapters: Chapters }) {
 /* ------------------------------------------------------------------ */
 
 const GAMES = [
-	["Coinflips", "A 50/50 flip between two players. Changing to lucky coins."],
-	["Super Jackpot", "One pot, one winner. Changing to lucky coins."],
+	["Coinflips", "A 50/50 flip between two players for lucky coins."],
+	["Super Jackpot", "One pot of lucky coins, one winner."],
 	["Lottery", "Tickets for lucky coins. One is drawn every week."],
 	["Break the Safe", "First player to guess the 4-digit PIN takes the pot."],
 	["Giveaways", "Free to enter. One random entrant wins."],

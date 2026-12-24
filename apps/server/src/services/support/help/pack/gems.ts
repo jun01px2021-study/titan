@@ -37,13 +37,13 @@ Related: [Ledger](/bank/history), [Gems docs](https://titan.tf/docs/economy/gems
 	},
 	{
 		category: "gems",
-		content: `Titan has three currencies. Credits are what you spend in the shop, gems are what you earn by playing, and lucky coins are a smaller reward you spend on lottery tickets. All three show on the **Overview** tab of [Bank](/bank).
+		content: `Titan has three currencies. Credits are what you spend in the shop, gems are what you earn by playing, and lucky coins are a smaller reward you spend on arcade games. All three show on the **Overview** tab of [Bank](/bank).
 
 | Currency | How you get it | What it is for |
 | --- | --- | --- |
 | **Credits** | Converting gems, selling items back, gift cards, promo codes, credit packs paid with Refined Metal | Buying items in the [Shop](/shop), gift cards and other site purchases |
 | **Gems** | Gem drops while you play on Titan servers, referrals, promo codes, buying them with Refined Metal | Converting to credits, EXP packs, Titan+ gift passes |
-| **Lucky coins** | Playing on Titan servers | Tickets for the [Lottery](/arcade/lottery). They reset every Saturday at 16:00 UTC |
+| **Lucky coins** | Playing on Titan servers | Games in the [Arcade](/arcade), such as [Lottery](/arcade/lottery) tickets and [Coinflips](/arcade/coinflips). They reset after the weekly lottery draw, Sunday at 00:00 UTC |
 
 Credits are shown as dollars, for example $0.30, but they are not real money.
 
@@ -64,7 +64,7 @@ Related: [What are gems?](/help/article/7), [Gems docs](https://titan.tf/docs/ec
 		featured: false,
 		legacy: false,
 		number: 132,
-		revised: "2026-12-19T12:00:00.000Z",
+		revised: "2026-12-24T01:00:00.000Z",
 		slug: "gems-currencies-explained",
 		title: "What is the difference between credits, gems and lucky coins?",
 	},

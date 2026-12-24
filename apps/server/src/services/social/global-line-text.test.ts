@@ -101,6 +101,11 @@ describe("one short sentence", () => {
 		["big_purchase", { count: 1, what: "giftcard" }, "Ana bought a gift card"],
 		[
 			"coinflip_win",
+			{ coins: 6400, number: 7, wins: 1 },
+			"Ana won 6,400 Lucky Coins in a coinflip",
+		],
+		[
+			"coinflip_win",
 			{ number: 7, valueCents: 64_000, wins: 1 },
 			"Ana won a $640 coinflip",
 		],
@@ -111,8 +116,8 @@ describe("one short sentence", () => {
 		],
 		[
 			"jackpot_win",
-			{ chance: 5, round: 3, valueCents: 64_000, wins: 1 },
-			"Ana won the $640 jackpot",
+			{ chance: 5, coins: 6400, round: 3, wins: 1 },
+			"Ana won the jackpot of 6,400 Lucky Coins",
 		],
 		["legend_defeated", { legend: "Jun", winnerName: "Bo" }, "Bo defeated Jun"],
 		["legend_defeated", { legend: "Jun" }, "Jun has fallen"],

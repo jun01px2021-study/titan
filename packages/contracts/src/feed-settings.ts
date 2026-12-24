@@ -105,12 +105,12 @@ export const FEED_SETTINGS = [
 	post(
 		"feedCoinflips",
 		"Big Coinflip Wins",
-		"Post when you win a coinflip worth $50 or more."
+		"Post when you win 1,000 Lucky Coins or more in a coinflip."
 	),
 	post(
 		"feedJackpots",
 		"Big Jackpot Wins",
-		"Post when you win a jackpot worth $50 or more."
+		"Post when you win a jackpot of 1,000 Lucky Coins or more."
 	),
 	post(
 		"feedUnusuals",

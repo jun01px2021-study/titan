@@ -108,7 +108,6 @@ export const WRITES_UNDECIDED: readonly string[] = [
 	"POST /api/coinflip/coinflips/:number/cancel",
 	"POST /api/coinflip/coinflips/:number/join",
 	"POST /api/coinflip/jackpot/rounds/:round/deposit",
-	"POST /api/coinflip/stake-items/quote",
 	"POST /api/events",
 	"PATCH /api/events/:id",
 	"POST /api/events/:id/delete",

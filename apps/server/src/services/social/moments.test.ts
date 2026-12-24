@@ -150,9 +150,9 @@ describe("small events join one post", () => {
 		// Past the goal already: nothing new.
 		await shareAchievements(user, { kills: first.goal + 1 }, { kills: 1 }, {});
 		await shareAchievements(user, { kills: second.goal }, { kills: 1 }, {});
-		await shareCoinflipWin(user, { number: 1, valueCents: 4999 }, {});
-		await shareCoinflipWin(user, { number: 2, valueCents: 5000 }, {});
-		await shareCoinflipWin(user, { number: 3, valueCents: 7050 }, {});
+		await shareCoinflipWin(user, { coins: 999, number: 1 }, {});
+		await shareCoinflipWin(user, { coins: 1000, number: 2 }, {});
+		await shareCoinflipWin(user, { coins: 1410, number: 3 }, {});
 		const posts = new Map(
 			(await visible(user)).map(({ kind, payload }) => [kind, payload])
 		);
@@ -166,8 +166,8 @@ describe("small events join one post", () => {
 		expect(goals[0]?.goal).toBe(first.goal);
 		expect(goals.at(-1)?.goal).toBe(second.goal);
 		expect(posts.get("coinflip_win")).toEqual({
+			coins: 2410,
 			number: 3,
-			valueCents: 12_050,
 			wins: 2,
 		});
 	});
@@ -219,6 +219,15 @@ describe("headlines", () => {
 			"/guilds/TANK",
 		]);
 		expect(read("guild_owner", guild)[0]).toBe("Ana now leads a guild");
+		expect(read("coinflip_win", { coins: 1800, number: 7, wins: 1 })).toEqual([
+			"Ana won 1,800 Lucky Coins in a coinflip",
+			"Coinflip #7.",
+			"/casino/coinflips/7",
+		]);
+		expect(
+			read("jackpot_win", { chance: 8, coins: 6400, round: 9, wins: 1 })[0]
+		).toBe("Ana won the jackpot of 6,400 Lucky Coins");
+		// Wins from before Lucky Coins keep their dollars.
 		expect(
 			read("coinflip_win", { number: 7, valueCents: 18_240, wins: 1 })
 		).toEqual([

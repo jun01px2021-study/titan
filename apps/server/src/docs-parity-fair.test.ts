@@ -27,6 +27,7 @@ import {
 	jackpotHash,
 	newCoinflipRoll,
 	newJackpotSeeds,
+	roundTickets,
 	winningTicket,
 } from "./services/coinflip/fair";
 import { doc } from "./testing/docs";
@@ -132,14 +133,16 @@ describe("provably-fair docs: the verifier snippets match the server", () => {
 					hash,
 					deposits
 				);
-				const ticket = winningTicket(pot, factor);
+				const tickets = roundTickets({
+					coins: pot,
+					participants: deposits.map((coins) => ({ coins })),
+					sum: 0,
+				});
+				const ticket = winningTicket(tickets, factor);
 				expect(result).toEqual({
 					hashOk: true,
 					ticket,
-					winner: findTicketHolder(
-						deposits.map((deposit) => ({ deposit })),
-						ticket
-					),
+					winner: findTicketHolder(tickets, ticket),
 				});
 			}
 		}

@@ -7,7 +7,8 @@
 // transaction, so a second run finds nothing due.
 // The delayed job queue runs it at the round's drawAt, or at the lone
 // deposit + 24 h (jobs/stream/arm-rules.ts); the hourly schedule is the backstop.
-import { drawDueRounds, refundStaleRounds } from "../services/coinflip/jackpot";
+import { drawDueRounds } from "../services/coinflip/jackpot";
+import { refundStaleRounds } from "../services/coinflip/jackpot-refund";
 import { defineJob } from "./types";
 
 export const job = defineJob({
@@ -17,13 +18,14 @@ export const job = defineJob({
 		for (const r of results) {
 			ctx.log("jackpot drawn", {
 				chance: r.chance,
+				coins: r.coins,
 				round: r.round,
 				sum: r.sum,
 				winnerId: r.winnerId,
 			});
 		}
 		// A lone participant waiting longer than JACKPOT_LONE_REFUND_MS gets
-		// their items back (new; legacy kept them locked until a 2nd player).
+		// their Lucky Coins back (new; legacy kept them locked until a 2nd player).
 		const refunded = await refundStaleRounds(new Date());
 		if (refunded > 0) {
 			ctx.log("lone jackpot participants refunded", { refunded });

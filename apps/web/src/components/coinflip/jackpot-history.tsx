@@ -10,12 +10,12 @@ import type { Route } from "next";
 import Link from "next/link";
 import { CursorList, useCursorList } from "@/components/casino/cursor-list";
 import { priceLine } from "@/components/casino/stake-price";
-import { Credits } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PageThread } from "@/components/social/page-thread";
 
 import { Mono, PlayerChip } from "./bits";
+import { StakeAmount } from "./stake-amount";
 import type { CursorPage, JackpotRound } from "./types";
 
 /** Ended Super Jackpot rounds (legacy load_superjackpot_history.php), cursor-paginated. */
@@ -53,9 +53,11 @@ export function JackpotHistory({
 									<CheckIcon className="size-4 text-success" />
 									<span className="font-medium">Super Jackpot #{r.round}</span>
 								</CollapsibleTrigger>
-								<span className="inline-flex items-center gap-1 font-mono tabular-nums sm:w-28">
-									<Credits cents={r.sum} />
-								</span>
+								<StakeAmount
+									cents={r.sum}
+									className="sm:w-28"
+									coins={r.coins}
+								/>
 								<Link
 									className="min-w-0 flex-1 truncate text-muted-foreground hover:underline"
 									href={`/arcade/jackpot/fair?hash=${r.hash}` as Route}
@@ -95,7 +97,8 @@ export function JackpotHistory({
 												))}
 											</div>
 											<span className="font-mono text-xs tabular-nums">
-												<Credits cents={p.deposit} /> · {p.chance.toFixed(2)}%
+												<StakeAmount cents={p.deposit} coins={p.coins} /> ·{" "}
+												{p.chance.toFixed(2)}%
 											</span>
 										</li>
 									))}

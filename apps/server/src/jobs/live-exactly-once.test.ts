@@ -1,7 +1,7 @@
 // Money and item jobs the delayed job queue now runs at the exact due time:
 // when the queued run, the backstop cron tick and a lock-less run fire at
-// the same moment, the items move exactly once (local replica set). A stake
-// leaves the inventory; a win or a return puts it back in one inventory.
+// the same moment, items and Lucky Coins move exactly once (local replica
+// set). A stake leaves its player; a win or a return pays it out to one.
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import {
@@ -10,7 +10,6 @@ import {
 	DelayedJobModel,
 	GiveawayModel,
 	InventoryItemModel,
-	JackpotItemModel,
 	JackpotModel,
 	mongoose,
 	NotificationModel,
@@ -21,8 +20,8 @@ import {
 	clearCollections,
 	makeStakeItems,
 	makeUser,
+	profileOf,
 	setupTestDb,
-	type TestUser,
 } from "../services/casino/test-helpers";
 import {
 	COINFLIP_EXPIRY_MS,
@@ -52,8 +51,6 @@ beforeEach(async () => {
 
 const MINUTE = 60_000;
 const oid = (id: string) => new mongoose.Types.ObjectId(id);
-const item = async (user: TestUser, price: number) =>
-	(await makeStakeItems(user, [price]))[0] as string;
 /** The store items behind staked inventory rows (each test item has its own). */
 const defsOf = async (ids: string[]) =>
 	(
@@ -145,12 +142,9 @@ describe("draw-giveaways", () => {
 describe("draw-jackpot", () => {
 	test("armed at drawAt after the 2nd deposit; drawn and paid once", async () => {
 		const round = await ensureCurrentRound();
-		const a = await makeUser();
-		const b = await makeUser();
-		const aItems = [await item(a, 600), await item(a, 400)];
-		const bItems = [await item(b, 1000)];
-		const defs = await defsOf([...aItems, ...bItems]);
-		await depositToJackpot(a, round.round, aItems);
+		const a = await makeUser({ luckycoins: 100 });
+		const b = await makeUser({ luckycoins: 100 });
+		await depositToJackpot(a, round.round, 40);
 		const rule = armRuleFor(
 			drawJackpot,
 			JackpotModel.collection.collectionName
@@ -165,7 +159,7 @@ describe("draw-jackpot", () => {
 		);
 
 		// Second player: re-armed for the draw.
-		await depositToJackpot(b, round.round, bItems);
+		await depositToJackpot(b, round.round, 60);
 		await armRecords(rule, [round._id]);
 		const two = await JackpotModel.findById(round._id).lean();
 		const drawAt = two?.drawAt ?? new Date(Number.NaN);
@@ -185,33 +179,19 @@ describe("draw-jackpot", () => {
 		expect(await JackpotModel.countDocuments({ ended: true })).toBe(1);
 		const winner = String(ended?.winnerId);
 		expect([a.id, b.id]).toContain(winner);
-		// Every deposited item went to the winner's inventory except the house
-		// cut, which the lottery now holds.
-		const toWinner = await InventoryItemModel.find({
-			itemId: { $in: defs },
-			userId: winner,
-		}).lean();
-		const cut = await BankItemModel.find({
-			deleted: false,
-			itemId: { $in: defs },
-			locked: true,
-			"lockRef.refType": "Lottery",
-		}).lean();
-		expect(
-			await InventoryItemModel.countDocuments({ itemId: { $in: defs } })
-		).toBe(toWinner.length);
-		expect(toWinner.length + cut.length).toBe(3);
-		expect(cut.length).toBeLessThanOrEqual(1);
+		// The winner has the whole pot, once.
+		const [won, lost] = winner === a.id ? [a, b] : [b, a];
+		const kept = winner === a.id ? 60 : 40;
+		expect((await profileOf(won.id))?.luckycoins).toBe(kept + 100);
+		expect((await profileOf(lost.id))?.luckycoins).toBe(100 - kept);
 		// The next round exists once.
 		expect(await JackpotModel.countDocuments({ ended: false })).toBe(1);
 	});
 
 	test("a lone deposit is refunded once at deposit + 24 h", async () => {
 		const round = await ensureCurrentRound();
-		const u = await makeUser();
-		const items = [await item(u, 400), await item(u, 600)];
-		const defs = await defsOf(items);
-		await depositToJackpot(u, round.round, items);
+		const u = await makeUser({ luckycoins: 100 });
+		await depositToJackpot(u, round.round, 70);
 		await JackpotModel.updateOne(
 			{ _id: round._id },
 			{
@@ -228,20 +208,15 @@ describe("draw-jackpot", () => {
 		const jp = await JackpotModel.findById(round._id).lean();
 		expect(jp?.ended).toBe(false);
 		expect(jp?.participants).toHaveLength(0);
-		expect(jp?.sum).toBe(0);
-		expect(
-			await JackpotItemModel.countDocuments({ jackpotId: round._id })
-		).toBe(0);
-		expect(await owners(defs)).toEqual([u.id, u.id]);
+		expect(jp?.coins).toBe(0);
+		expect((await profileOf(u.id))?.luckycoins).toBe(100);
 	});
 });
 
 describe("coinflip-expire-open", () => {
-	test("armed at creation + expiry; the host gets the items back once", async () => {
-		const host = await makeUser();
-		const items = [await item(host, 100), await item(host, 200)];
-		const defs = await defsOf(items);
-		const flip = await createCoinflip(host, 1, items);
+	test("armed at creation + expiry; the host gets the coins back once", async () => {
+		const host = await makeUser({ luckycoins: 100 });
+		const flip = await createCoinflip(host, 1, 80);
 		const doc = await CoinflipModel.findOne({ number: flip.number }).lean();
 		const createdAt = doc?.createdAt ?? new Date(Number.NaN);
 		const rule = armRuleFor(
@@ -261,7 +236,6 @@ describe("coinflip-expire-open", () => {
 		await armRecords(rule, [doc?._id]);
 		await fireTogether(expireCoinflips);
 		expect(await CoinflipModel.exists({ _id: doc?._id })).toBeNull();
-		expect(await owners(defs)).toEqual([host.id, host.id]);
-		expect(await BankItemModel.countDocuments({ locked: true })).toBe(0);
+		expect((await profileOf(host.id))?.luckycoins).toBe(100);
 	});
 });

@@ -3,27 +3,28 @@ import { beforeEach, describe, expect, test } from "bun:test";
 
 import {
 	BankItemModel,
+	CoinflipModel,
 	FoundEntryModel,
+	JackpotModel,
 	LedgerEntryModel,
 	LotteryItemModel,
 	LotteryModel,
 	LotteryTicketModel,
 	mongoose,
 } from "@hype/db";
-import { withTransaction } from "@hype/db/lib/tx";
 
+import { createCoinflip } from "../coinflip/coinflips";
+import { depositToJackpot, ensureCurrentRound } from "../coinflip/jackpot";
 import { giveTestTradeBan } from "../commerce/testing/trade-standing";
 import { CasinoError } from "./errors";
 import {
 	drawDueLotteries,
 	ensureOpenLottery,
 	lotteryWinningIndex,
-	poolItemIntoLottery,
 	resetLuckyCoins,
 } from "./lottery";
 import { buyTickets, contributeItems } from "./lottery-play";
 import { lotteryHistory, lowestGap } from "./lottery-reads";
-import { holdItems } from "./round-holds";
 import {
 	clearCollections,
 	codeOf,
@@ -141,40 +142,6 @@ describe("contributions", () => {
 			)
 		).toBe("TRADE_BANNED");
 		expect(await inventoryOf(user.userId)).toHaveLength(1);
-	});
-
-	test("poolItemIntoLottery only moves an item still held by the source", async () => {
-		const user = await makeUser();
-		const [item] = await makeStakeItems(user, [400]);
-		const from = { refId: new mongoose.Types.ObjectId(), refType: "Coinflip" };
-		// An inventory row, not held → ITEM_UNAVAILABLE and nothing pooled.
-		expect(
-			await codeOf(
-				withTransaction((session) =>
-					poolItemIntoLottery(
-						{ bankItemId: item as string, from, price: 400 },
-						session
-					)
-				)
-			)
-		).toBe("ITEM_UNAVAILABLE");
-		expect(await LotteryItemModel.countDocuments({})).toBe(0);
-		const [held] = await withTransaction((session) =>
-			holdItems(user.id, [item as string], from, session)
-		);
-		const heldId = held?.id as string;
-		// No open lottery yet → one is opened for the cut.
-		const lotteryId = await withTransaction((session) =>
-			poolItemIntoLottery(
-				{ bankItemId: heldId, from, price: 400, userId: user.id },
-				session
-			)
-		);
-		const lottery = await LotteryModel.findById(lotteryId).lean();
-		expect(lottery?.status).toBe("open");
-		expect(lottery?.pot).toBe(400);
-		const copy = await BankItemModel.findById(heldId).lean();
-		expect(String(copy?.lockRef?.refId)).toBe(String(lotteryId));
 	});
 });
 
@@ -319,5 +286,19 @@ describe("draw", () => {
 				.reduce((acc, r) => acc + r.delta, 0);
 			expect(sum).toBe(-50);
 		}
+	});
+
+	test("the reset takes the coins that wait in a coinflip and the jackpot too", async () => {
+		const host = await makeUser({ luckycoins: 100 });
+		const player = await makeUser({ luckycoins: 100 });
+		await createCoinflip(host, 1, 60);
+		const { round } = await ensureCurrentRound();
+		await depositToJackpot(player, round, 100);
+		const reset = await resetLuckyCoins(new mongoose.Types.ObjectId());
+		expect(reset.failed).toBe(0);
+		expect((await profileOf(host.id))?.luckycoins).toBe(0);
+		expect((await profileOf(player.id))?.luckycoins).toBe(0);
+		expect(await CoinflipModel.countDocuments({ ended: false })).toBe(0);
+		expect((await JackpotModel.findOne({ round }).lean())?.coins).toBe(0);
 	});
 });

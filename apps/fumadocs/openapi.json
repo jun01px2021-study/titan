@@ -10934,7 +10934,7 @@
 				"tags": ["coinflip"],
 				"summary": "Create a coinflip",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"minItems":1,"maxItems":100,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"side":{"anyOf":[{"type":"number","const":1},{"type":"number","const":2}]}},"required":["items","side"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"coins":{"type":"integer","minimum":1,"maximum":1000000},"side":{"anyOf":[{"type":"number","const":1},{"type":"number","const":2}]}},"required":["coins","side"],"additionalProperties":false}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -10965,7 +10965,7 @@
 				"tags": ["coinflip"],
 				"summary": "Join a coinflip",
 				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"minItems":1,"maxItems":100,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["items"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"coins":{"type":"integer","minimum":1,"maximum":1000000}},"required":["coins"],"additionalProperties":false}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -11037,7 +11037,7 @@
 				"operationId": "get_api_coinflip_jackpot_rounds_round",
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["coinflip"],
-				"parameters": [{"in":"path","name":"round","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},{"in":"query","name":"after","required":false,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}]
+				"parameters": [{"in":"path","name":"round","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}]
 			}
 		},
 		"/api/coinflip/jackpot/rounds/{round}/deposit": {
@@ -11045,9 +11045,9 @@
 				"operationId": "post_api_coinflip_jackpot_rounds_round_deposit",
 				"responses": {"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["coinflip"],
-				"summary": "Deposit items into the Super Jackpot",
+				"summary": "Put Lucky Coins into the Super Jackpot",
 				"parameters": [{"in":"path","name":"round","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"minItems":1,"maxItems":50,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["items"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"coins":{"type":"integer","minimum":1,"maximum":1000000}},"required":["coins"],"additionalProperties":false}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -11058,136 +11058,6 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["coinflip"],
 				"parameters": [{"in":"path","name":"round","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}]
-			}
-		},
-		"/api/coinflip/stake-items": {
-			"get": {
-				"operationId": "get_api_coinflip_stake_items",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"gift": {
-														"anyOf": [
-															{
-																"type": "object",
-																"properties": {
-																	"at": {"type":"string"},
-																	"giver": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},
-																	"kind": {"type":"string","enum":["gift","giveaway","staff-grant"]},
-																	"via": {"anyOf":[{"type":"string","enum":["shop","secret-santa","birthday","giveaway","staff","supply","basket-of-eggs","stack-of-chests","gift_wrap","giftapult","trade"]},{"type":"null"}]}
-																},
-																"required": ["at","giver","kind","via"],
-																"additionalProperties": false
-															},
-															{"type":"null"}
-														]
-													},
-													"head": {
-														"anyOf": [
-															{
-																"type": "object",
-																"properties": {
-																	"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
-																	"items": {
-																		"type": "array",
-																		"items": {
-																			"type": "object",
-																			"properties": {
-																				"def": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																				"effect": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
-																				"model": {"type":["string","null"]},
-																				"paint": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
-																				"quality": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
-																				"style": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
-																			},
-																			"required": ["def","effect","model","paint","quality","style"],
-																			"additionalProperties": false
-																		}
-																	},
-																	"team": {"type":"string","enum":["red","blu"]},
-																	"amountCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																	"claimedAt": {"type":"string"},
-																	"server": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
-																	"victim": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false}
-																},
-																"required": ["class","items","team","amountCents","claimedAt","server","victim"],
-																"additionalProperties": false
-															},
-															{"type":"null"}
-														]
-													},
-													"level": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
-													"paint": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},{"type":"null"}]},
-													"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
-													"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
-													"titleKey": {"type":"string"},
-													"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
-													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
-													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
-													"wrap": {
-														"anyOf": [
-															{
-																"type": "object",
-																"properties": {"at":{"type":"string"},"by":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},"self":{"type":"boolean"}},
-																"required": ["at","by","self"],
-																"additionalProperties": false
-															},
-															{"type":"null"}
-														]
-													},
-													"colouredName": {"type":"string"},
-													"description": {"type":"string"},
-													"effect": {"type":["string","null"]},
-													"id": {"type":"string"},
-													"image": {"type":"string"},
-													"itemId": {"type":"string"},
-													"name": {"type":"string"},
-													"price": {"type":"number"},
-													"quality": {"type":"string"},
-													"type": {"type":"string"}
-												},
-												"required": ["description","id","image","name","price","quality"],
-												"additionalProperties": false
-											}
-										}
-									},
-									"required": ["items"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["coinflip"],
-				"summary": "Inventory items for a coinflip or the Super Jackpot",
-				"parameters": [{"in":"query","name":"for","required":false,"schema":{"default":"coinflip","type":"string","enum":["coinflip","jackpot"]}},{"in":"query","name":"search","required":false,"schema":{"type":"string","maxLength":100}}],
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/coinflip/stake-items/quote": {
-			"post": {
-				"operationId": "post_api_coinflip_stake_items_quote",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"available":{"type":"array","items":{"type":"string"}},"total":{"type":"number"}},"required":["available","total"],"additionalProperties":false}}},"description":"Success"},
-					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["coinflip"],
-				"summary": "Value of the picked inventory items",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"ids":{"minItems":1,"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["ids"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "user"
 			}
 		},
 		"/api/commerce/admin/coupons": {
@@ -17332,8 +17202,8 @@
 												"feedGuildFounded": {"type":"boolean","description":"Founding a Guild. Post when you found a guild. Used by: site."},
 												"feedGuildJoins": {"type":"boolean","description":"Joining a Guild. Post when you join a guild. Used by: site."},
 												"feedGuildOwner": {"type":"boolean","description":"Taking Over a Guild. Post when a guild is handed over to you. Used by: site."},
-												"feedCoinflips": {"type":"boolean","description":"Big Coinflip Wins. Post when you win a coinflip worth $50 or more. Used by: site."},
-												"feedJackpots": {"type":"boolean","description":"Big Jackpot Wins. Post when you win a jackpot worth $50 or more. Used by: site."},
+												"feedCoinflips": {"type":"boolean","description":"Big Coinflip Wins. Post when you win 1,000 Lucky Coins or more in a coinflip. Used by: site."},
+												"feedJackpots": {"type":"boolean","description":"Big Jackpot Wins. Post when you win a jackpot of 1,000 Lucky Coins or more. Used by: site."},
 												"feedUnusuals": {"type":"boolean","description":"Unusual Finds. Post when you find or unbox an Unusual item. A private inventory never posts these. Used by: site."},
 												"feedWeapons": {"type":"boolean","description":"Kept Weapons. Post when you keep a weapon of a giant robot or a Legend. A private inventory never posts these. Used by: site."},
 												"feedSeasons": {"type":"boolean","description":"Season Winners. Post when you finish a season in the top 3. Used by: site."},
@@ -17665,8 +17535,8 @@
 												"feedGuildFounded": {"type":"boolean","description":"Founding a Guild. Post when you found a guild. Used by: site."},
 												"feedGuildJoins": {"type":"boolean","description":"Joining a Guild. Post when you join a guild. Used by: site."},
 												"feedGuildOwner": {"type":"boolean","description":"Taking Over a Guild. Post when a guild is handed over to you. Used by: site."},
-												"feedCoinflips": {"type":"boolean","description":"Big Coinflip Wins. Post when you win a coinflip worth $50 or more. Used by: site."},
-												"feedJackpots": {"type":"boolean","description":"Big Jackpot Wins. Post when you win a jackpot worth $50 or more. Used by: site."},
+												"feedCoinflips": {"type":"boolean","description":"Big Coinflip Wins. Post when you win 1,000 Lucky Coins or more in a coinflip. Used by: site."},
+												"feedJackpots": {"type":"boolean","description":"Big Jackpot Wins. Post when you win a jackpot of 1,000 Lucky Coins or more. Used by: site."},
 												"feedUnusuals": {"type":"boolean","description":"Unusual Finds. Post when you find or unbox an Unusual item. A private inventory never posts these. Used by: site."},
 												"feedWeapons": {"type":"boolean","description":"Kept Weapons. Post when you keep a weapon of a giant robot or a Legend. A private inventory never posts these. Used by: site."},
 												"feedSeasons": {"type":"boolean","description":"Season Winners. Post when you finish a season in the top 3. Used by: site."},
@@ -17981,8 +17851,8 @@
 									"feedGuildFounded": {"type":"boolean","description":"Founding a Guild. Post when you found a guild. Used by: site."},
 									"feedGuildJoins": {"type":"boolean","description":"Joining a Guild. Post when you join a guild. Used by: site."},
 									"feedGuildOwner": {"type":"boolean","description":"Taking Over a Guild. Post when a guild is handed over to you. Used by: site."},
-									"feedCoinflips": {"type":"boolean","description":"Big Coinflip Wins. Post when you win a coinflip worth $50 or more. Used by: site."},
-									"feedJackpots": {"type":"boolean","description":"Big Jackpot Wins. Post when you win a jackpot worth $50 or more. Used by: site."},
+									"feedCoinflips": {"type":"boolean","description":"Big Coinflip Wins. Post when you win 1,000 Lucky Coins or more in a coinflip. Used by: site."},
+									"feedJackpots": {"type":"boolean","description":"Big Jackpot Wins. Post when you win a jackpot of 1,000 Lucky Coins or more. Used by: site."},
 									"feedUnusuals": {"type":"boolean","description":"Unusual Finds. Post when you find or unbox an Unusual item. A private inventory never posts these. Used by: site."},
 									"feedWeapons": {"type":"boolean","description":"Kept Weapons. Post when you keep a weapon of a giant robot or a Legend. A private inventory never posts these. Used by: site."},
 									"feedSeasons": {"type":"boolean","description":"Season Winners. Post when you finish a season in the top 3. Used by: site."},

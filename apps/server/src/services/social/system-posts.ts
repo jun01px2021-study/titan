@@ -70,10 +70,14 @@ export interface SystemPayloads {
 	card_set_done: NamedThings;
 	/** The best floor of the Climb the player ever reached. */
 	climb_best: { floor: number };
-	/** `valueCents` is the whole pot, summed over `wins`; `number` the last one. */
+	/**
+	 * `coins` is the whole pot in Lucky Coins, summed over `wins`; `number` the
+	 * last one. A post from before Lucky Coins has `valueCents` instead.
+	 */
 	coinflip_win: {
+		coins?: number;
 		number: number;
-		valueCents: number;
+		valueCents?: number;
 		wins: number;
 	} & Partial<PostItemsPayload>;
 	collection_done: NamedThings;
@@ -118,8 +122,9 @@ export interface SystemPayloads {
 	/** As `coinflip_win`, with the winner's chance in the last round. */
 	jackpot_win: {
 		chance: number;
+		coins?: number;
 		round: number;
-		valueCents: number;
+		valueCents?: number;
 		wins: number;
 	} & Partial<PostItemsPayload>;
 	/** The winner is left out when their profile is private. */

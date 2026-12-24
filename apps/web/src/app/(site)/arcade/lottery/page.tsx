@@ -13,7 +13,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"The weekly Titan lottery: one lucky coin per ticket, a pot of items from players and coinflip house cuts, drawn every Sunday. See the pot, items and countdown.",
+		"The weekly Titan lottery: one lucky coin per ticket, a pot of items from players, drawn every Sunday. See the pot, items and countdown.",
 	path: "/arcade/lottery",
 	title: "Lottery",
 });

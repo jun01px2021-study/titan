@@ -1,13 +1,12 @@
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
-import { ScaleIcon } from "lucide-react";
 import { priceLine } from "@/components/casino/stake-price";
-import { Credits } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerAvatar, PlayerName, SideDot } from "./bits";
 import { CoinToss } from "./coin-toss";
 import { SIDE_LABEL } from "./lib";
+import { StakeAmount } from "./stake-amount";
 import type { CoinflipDetail, ItemView, PlayerCard, Side } from "./types";
 
 /** What the coin announces once it lands (host and spectators learn the result by polling). */
@@ -25,19 +24,21 @@ function SideColumn({
 	label,
 	player,
 	side,
-	value,
+	coins,
+	cents,
 	items,
 	outcome,
-	waitingRange,
 }: {
 	label: string;
 	player: PlayerCard | null;
 	side: Side;
-	value: number | null;
+	/** Lucky Coins of this side; while nobody joined, what it takes. */
+	coins: number;
+	/** The items' value, in a game played with items. */
+	cents: number;
 	items: ItemView[];
 	/** Set once the coin has landed. */
 	outcome: "win" | "lose" | null;
-	waitingRange?: { min: number; max: number };
 }) {
 	return (
 		<div
@@ -66,17 +67,13 @@ function SideColumn({
 					<span className="text-muted-foreground">Waiting…</span>
 				)}
 			</div>
-			{value === null && waitingRange ? (
-				<p className="inline-flex items-center gap-1 font-mono text-muted-foreground text-sm tabular-nums">
-					<ScaleIcon className="size-3.5" />
-					<Credits cents={waitingRange.min} /> –{" "}
-					<Credits cents={waitingRange.max} />
-				</p>
-			) : (
-				<p className="inline-flex items-center gap-1 font-mono font-semibold tabular-nums">
-					<Credits cents={value ?? 0} />
-				</p>
-			)}
+			{coins > 0 || cents > 0 ? (
+				<StakeAmount
+					cents={cents}
+					className={player ? "font-semibold" : "text-muted-foreground text-sm"}
+					coins={coins}
+				/>
+			) : null}
 			<div className="flex flex-wrap justify-center gap-1">
 				{items.map((item) => (
 					<ItemTile
@@ -141,12 +138,13 @@ export function Versus({
 				)}
 			>
 				<SideColumn
+					cents={cf.hostSum}
+					coins={cf.coins}
 					items={cf.hostItems}
 					label="Host"
 					outcome={outcomeOf(cf, cf.host, settled)}
 					player={cf.host}
 					side={cf.hostSide}
-					value={cf.hostSum}
 				/>
 				{coin ? (
 					<div className="flex min-w-0 items-center justify-center">
@@ -168,13 +166,13 @@ export function Versus({
 					</div>
 				) : null}
 				<SideColumn
+					cents={cf.participantSum}
+					coins={cf.coins}
 					items={cf.participantItems}
 					label="Participant"
 					outcome={outcomeOf(cf, cf.participant, settled)}
 					player={cf.participant}
 					side={cf.participantSide}
-					value={cf.participant ? cf.participantSum : null}
-					waitingRange={cf.joinRange}
 				/>
 			</div>
 		</div>

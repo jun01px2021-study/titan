@@ -1,13 +1,8 @@
 // Coinflips, Super Jackpot, lottery, Break the Safe and giveaways in every
 // state. Games are played through the API; draws that normally wait for the
 // clock run through the same services the cron jobs call, with `now` moved
-// past their deadline. Players stake items straight from their inventory.
-import {
-	BankItemModel,
-	CoinflipModel,
-	InventoryItemModel,
-	LotteryModel,
-} from "@hype/db";
+// past their deadline. Coinflips and the jackpot are played with lucky coins.
+import { CoinflipModel, LotteryModel } from "@hype/db";
 
 import {
 	drawExpiredGiveaways,
@@ -25,7 +20,7 @@ import {
 import { stakeableRows } from "../../../services/inventory/stakeable";
 import { daysFromNow, rng, type Seeder, type SeedUser } from "../context";
 
-/** `n` inventory rows of `u` a game can take (the rows the stake picker offers). */
+/** `n` inventory rows of `u` the lottery can take (the rows the stake picker offers). */
 async function stakeOf(u: SeedUser, n: number): Promise<string[]> {
 	const rows = await stakeableRows(u.id);
 	return rows.slice(0, n).map((row) => String(row._id));
@@ -40,88 +35,6 @@ export async function seedCasino(s: Seeder): Promise<void> {
 		}
 		return u;
 	};
-
-	// Coinflips: 10 hosted; 5 joined (settled), 1 cancelled, 4 open.
-	for (let i = 0; i < 10; i += 1) {
-		const host = p(i);
-		const items = await stakeOf(host, 1);
-		if (items.length === 0) {
-			continue;
-		}
-		await s.attempt(host, "POST", "/coinflip/coinflips", {
-			items,
-			side: (i % 2) + 1,
-		});
-		const flip = await CoinflipModel.findOne({ hostId: host.id, ended: false })
-			.sort({ number: -1 })
-			.lean();
-		if (!flip) {
-			continue;
-		}
-		if (i < 5) {
-			// A joiner whose stake matches the host's (±3%): the same item from
-			// their inventory. The host's copy is held by the coinflip.
-			const hostItem = await BankItemModel.findOne({
-				locked: true,
-				"lockRef.refId": flip._id,
-			}).lean();
-			const match = hostItem
-				? await InventoryItemModel.findOne({
-						itemId: hostItem.itemId,
-						quantity: { $not: { $lt: 1 } },
-						userId: { $in: s.players.slice(10).map((u) => u.id) },
-					}).lean()
-				: null;
-			const joiner = s.players.find((u) => u.id === String(match?.userId));
-			if (match && joiner) {
-				await s.attempt(
-					joiner,
-					"POST",
-					`/coinflip/coinflips/${flip.number}/join`,
-					{
-						items: [String(match._id)],
-					}
-				);
-			}
-		} else if (i === 5) {
-			await s.attempt(
-				host,
-				"POST",
-				`/coinflip/coinflips/${flip.number}/cancel`
-			);
-		}
-	}
-
-	// Super Jackpot: one drawn round, then a live pot.
-	const first = await ensureCurrentRound();
-	for (const i of [15, 16, 17]) {
-		const items = await stakeOf(p(i), 1 + (i % 2));
-		if (items.length > 0) {
-			await s.attempt(
-				p(i),
-				"POST",
-				`/coinflip/jackpot/rounds/${first.round}/deposit`,
-				{
-					items,
-				}
-			);
-		}
-	}
-	await drawDueRounds(daysFromNow(1));
-	const live = await ensureCurrentRound();
-	for (const i of [18, 19]) {
-		const items = await stakeOf(p(i), 1);
-		if (items.length > 0) {
-			await s.attempt(
-				p(i),
-				"POST",
-				`/coinflip/jackpot/rounds/${live.round}/deposit`,
-				{
-					items,
-				}
-			);
-		}
-	}
 
 	// Lottery: a drawn week, then the current one with tickets + pooled items.
 	for (const round of [0, 1]) {
@@ -148,7 +61,7 @@ export async function seedCasino(s: Seeder): Promise<void> {
 				new Date((open?.drawAt ?? new Date()).getTime() + 1000)
 			);
 			// The draw resets lucky coins; top players back up for the live week.
-			for (let i = 0; i < 12; i += 1) {
+			for (let i = 0; i < 20; i += 1) {
 				await s.call(
 					s.user("root"),
 					"POST",
@@ -162,6 +75,50 @@ export async function seedCasino(s: Seeder): Promise<void> {
 				);
 			}
 		}
+	}
+
+	// Coinflips: 10 hosted; 5 joined (settled), 1 cancelled, 4 open. After the
+	// lottery draw: it resets lucky coins and ends every open game.
+	for (let i = 0; i < 10; i += 1) {
+		const host = p(i);
+		const coins = 5 + i;
+		await s.attempt(host, "POST", "/coinflip/coinflips", {
+			coins,
+			side: (i % 2) + 1,
+		});
+		const flip = await CoinflipModel.findOne({ hostId: host.id, ended: false })
+			.sort({ number: -1 })
+			.lean();
+		if (!flip) {
+			continue;
+		}
+		const path = `/coinflip/coinflips/${flip.number}`;
+		if (i < 5) {
+			await s.attempt(p(10 + i), "POST", `${path}/join`, { coins });
+		} else if (i === 5) {
+			await s.attempt(host, "POST", `${path}/cancel`);
+		}
+	}
+
+	// Super Jackpot: one drawn round, then a live pot.
+	const first = await ensureCurrentRound();
+	for (const i of [15, 16, 17]) {
+		await s.attempt(
+			p(i),
+			"POST",
+			`/coinflip/jackpot/rounds/${first.round}/deposit`,
+			{ coins: i }
+		);
+	}
+	await drawDueRounds(daysFromNow(1));
+	const live = await ensureCurrentRound();
+	for (const i of [18, 19]) {
+		await s.attempt(
+			p(i),
+			"POST",
+			`/coinflip/jackpot/rounds/${live.round}/deposit`,
+			{ coins: i }
+		);
 	}
 
 	// Break the Safe: a few wrong guesses.

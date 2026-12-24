@@ -218,6 +218,7 @@ describe("trade posts", () => {
 describe("arcade", () => {
 	test("coinflip", () => {
 		const cf = {
+			coins: 0,
 			ended: true,
 			host: { name: "Heavy" },
 			hostItems: [{ name: "A" }],
@@ -229,6 +230,17 @@ describe("arcade", () => {
 		} as unknown as CoinflipDetail;
 		expect(schema.coinflipDescription(cf)).toBe(
 			"Coinflip #12 on titan.tf: Heavy against Scout for $12.34 credits in 3 items, won by Scout."
+		);
+		expect(
+			schema.coinflipDescription({
+				...cf,
+				coins: 25,
+				hostItems: [],
+				participantItems: [],
+				total: 0,
+			})
+		).toBe(
+			"Coinflip #12 on titan.tf: Heavy against Scout for 50 Lucky Coins, won by Scout."
 		);
 	});
 

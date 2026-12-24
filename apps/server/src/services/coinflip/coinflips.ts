@@ -1,9 +1,10 @@
 // Coinflip game logic (legacy new_coinflip.php, join_coinflip.php) plus the
-// host cancel (new). Read models live in coinflip-queries.ts.
+// host cancel (new). Both players put in the same number of Lucky Coins and
+// the winner gets all of them (#1770). Read models live in coinflip-queries.ts.
 import {
 	type CancelCoinflipResult,
-	COINFLIP_MAX_ITEMS,
 	type CreateCoinflipResult,
+	coinsText,
 	type JoinResult,
 } from "@hype/contracts/coinflip";
 import {
@@ -15,27 +16,21 @@ import {
 	NotificationModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import { formatCredits } from "@hype/db/lib/wallet";
 
 import { assertMayTrade, assertNotTradeBanned } from "../core/trade-bans";
-import type { Pot } from "../social/held-items";
 import { shareCoinflipWin } from "../social/moment-events";
 import { CoinflipError } from "./errors";
 import {
-	awardStake,
-	holdStakeItems,
-	moveHouseCutToLottery,
+	awardCoins,
+	type GameRef,
+	returnCoins,
 	returnStake,
-	type StakeItem,
+	stakeCoins,
 } from "./escrow";
 import { newCoinflipRoll } from "./fair";
 import { invalidateCoinflipReads } from "./read-cache";
 import { nextNumber } from "./sequence";
 import { playerCards } from "./users";
-
-/** Join window: the joiner's value must be within ±3% of the host's. */
-export const JOIN_TOLERANCE_PERCENT = 3;
-export const MAX_ITEMS_PER_DEPOSIT = COINFLIP_MAX_ITEMS;
 
 export const SIDE_NAMES: Record<CoinflipSide, string> = { 1: "Red", 2: "Blue" };
 
@@ -45,72 +40,23 @@ export interface Actor {
 	userId: string | mongoose.Types.ObjectId;
 }
 
-export const joinRange = (hostSum: number) => ({
-	max: Math.floor((hostSum * (100 + JOIN_TOLERANCE_PERCENT)) / 100),
-	min: Math.ceil((hostSum * (100 - JOIN_TOLERANCE_PERCENT)) / 100),
+const gameRef = (refId: mongoose.Types.ObjectId): GameRef => ({
+	refId,
+	refType: "Coinflip",
 });
-
-/** Exact integer check of hostSum*0.97 <= total <= hostSum*1.03. */
-export const isWithinJoinRange = (hostSum: number, total: number): boolean =>
-	total * 100 >= hostSum * (100 - JOIN_TOLERANCE_PERCENT) &&
-	total * 100 <= hostSum * (100 + JOIN_TOLERANCE_PERCENT);
-
-const toItemDocs = (
-	items: StakeItem[],
-	coinflipId: mongoose.Types.ObjectId,
-	now: Date
-) =>
-	items.map((i) => ({
-		// The held copy (stored name).
-		bankItemId: i.id,
-		coinflipId,
-		createdAt: now,
-		description: i.description,
-		image: i.image,
-		name: i.name,
-		price: i.price,
-		quality: i.quality,
-		steamId: i.steamId,
-		storeItemId: i.storeItemId,
-		userId: i.userId,
-	}));
-
-function validateItemIds(itemIds: string[]): string[] {
-	const unique = [...new Set(itemIds)];
-	if (unique.length === 0) {
-		throw new CoinflipError("MIN", "Select at least one item.");
-	}
-	if (unique.length > MAX_ITEMS_PER_DEPOSIT) {
-		throw new CoinflipError(
-			"MAX",
-			`You can deposit at most ${MAX_ITEMS_PER_DEPOSIT} items.`
-		);
-	}
-	return unique;
-}
 
 /* --------------------------------- create --------------------------------- */
 
 export async function createCoinflip(
 	actor: Actor,
 	side: CoinflipSide,
-	itemIds: string[]
+	coins: number
 ): Promise<CreateCoinflipResult> {
-	const ids = validateItemIds(itemIds);
 	const userId = new mongoose.Types.ObjectId(String(actor.userId));
 	return await withTransaction(async (session) => {
 		await assertNotTradeBanned({ userId }, [], new Date(), session);
 		const _id = new mongoose.Types.ObjectId();
-		const items = await holdStakeItems(
-			userId,
-			ids,
-			{ refId: _id, refType: "Coinflip" },
-			session
-		);
-		const hostSum = items.reduce((s, i) => s + i.price, 0);
-		if (hostSum <= 0) {
-			throw new CoinflipError("MIN", "Your deposit must have a value.");
-		}
+		await stakeCoins(gameRef(_id), userId, coins, session);
 		const number = await nextNumber("coinflip", session);
 		const roll = newCoinflipRoll();
 		const now = new Date();
@@ -118,12 +64,12 @@ export async function createCoinflip(
 			[
 				{
 					_id,
+					coins,
 					createdAt: now,
 					hash: roll.hash,
 					hostId: userId,
 					hostSide: side,
 					hostSteamId: actor.steamId,
-					hostSum,
 					number,
 					participantSide: side === 1 ? 2 : 1,
 					publicSeed: roll.publicSeed,
@@ -133,10 +79,7 @@ export async function createCoinflip(
 			],
 			{ session }
 		);
-		await CoinflipItemModel.insertMany(toItemDocs(items, _id, now), {
-			session,
-		});
-		return { hostSum, id: String(_id), number };
+		return { coins, id: String(_id), number };
 	}).finally(invalidateCoinflipReads);
 }
 
@@ -144,14 +87,14 @@ export async function createCoinflip(
 
 interface CoinflipSecretRow {
 	_id: mongoose.Types.ObjectId;
+	/** Missing on a flip played with items. */
+	coins?: number;
 	ended: boolean;
 	hostId: mongoose.Types.ObjectId;
 	hostSide: CoinflipSide;
 	hostSteamId: string;
-	hostSum: number;
 	number: number;
 	participantId: mongoose.Types.ObjectId | null;
-	participantSum?: number | null;
 	serverSeed: string;
 	win: CoinflipSide;
 	winnerId?: mongoose.Types.ObjectId | null;
@@ -162,49 +105,12 @@ interface Party {
 	userId: mongoose.Types.ObjectId;
 }
 
-/** House cut → lottery (attributed to the joiner), everything else → winner. */
-async function settlePot(
-	cf: CoinflipSecretRow,
-	total: number,
-	joiner: Party,
-	winner: Party,
-	session: mongoose.ClientSession
-): Promise<Pot> {
-	const potItems = await CoinflipItemModel.find({ coinflipId: cf._id })
-		.select("bankItemId price")
-		.session(session)
-		.lean<{ bankItemId: mongoose.Types.ObjectId; price: number }[]>();
-	const houseCut = await moveHouseCutToLottery(
-		potItems,
-		total + cf.hostSum,
-		{ refId: cf._id, refType: "Coinflip" },
-		joiner,
-		session
-	);
-	// The loser's items reach the winner's found-items inbox. A joiner who won
-	// watches the flip on the website (seen there); a host who won is told by
-	// the result notification (announceResult), so no second notice.
-	await awardStake({ refId: cf._id, refType: "Coinflip" }, winner, session, {
-		method: "reward",
-		seenOn: winner.userId.equals(joiner.userId) ? "web" : null,
-		silent: true,
-	});
-	if (houseCut) {
-		await CoinflipModel.updateOne(
-			{ _id: cf._id },
-			{ $set: { houseCut } },
-			{ session }
-		);
-	}
-	return { houseCut, rows: potItems };
-}
-
-/** Notifications (legacy wording and amounts) + activity feed entry. */
+/** Notifications (legacy wording) + activity feed entry. */
 async function announceResult(
 	cf: CoinflipSecretRow,
-	joiner: Party & { name: string; total: number },
+	joiner: Party & { name: string },
+	coins: number,
 	hostWins: boolean,
-	pot: Pot,
 	now: Date,
 	session: mongoose.ClientSession
 ): Promise<void> {
@@ -216,7 +122,7 @@ async function announceResult(
 		payload: { coinflip: cf.number, href: `/casino/coinflips/${cf.number}` },
 		title: `Coinflip #${cf.number}`,
 	};
-	const amount = `$${formatCredits(hostWins ? joiner.total : cf.hostSum)}`;
+	const amount = coinsText(coins);
 	const winnerId = hostWins ? cf.hostId : joiner.userId;
 	const loserId = hostWins ? joiner.userId : cf.hostId;
 	await NotificationModel.insertMany(
@@ -244,9 +150,9 @@ async function announceResult(
 				actorId: winnerId,
 				createdAt: now,
 				payload: {
+					coins: coins * 2,
 					loserId: String(loserId),
 					number: cf.number,
-					value: joiner.total + cf.hostSum,
 				},
 				refId: String(cf._id),
 				refType: "Coinflip",
@@ -257,7 +163,7 @@ async function announceResult(
 	);
 	await shareCoinflipWin(
 		winnerId,
-		{ number: cf.number, pot, valueCents: joiner.total + cf.hostSum },
+		{ coins: coins * 2, number: cf.number },
 		{ now, refId: String(cf._id), refType: "Coinflip", session }
 	);
 }
@@ -265,9 +171,8 @@ async function announceResult(
 export async function joinCoinflip(
 	actor: Actor,
 	number: number,
-	itemIds: string[]
+	coins: number
 ): Promise<JoinResult> {
-	const ids = validateItemIds(itemIds);
 	const userId = new mongoose.Types.ObjectId(String(actor.userId));
 	return await withTransaction(async (session) => {
 		const cf = await CoinflipModel.findOne({ number })
@@ -281,8 +186,8 @@ export async function joinCoinflip(
 			// The caller's own earlier join (a retry whose first response was
 			// lost): report that result instead of "someone else joined".
 			return {
+				coins: cf.coins ?? 0,
 				number: cf.number,
-				participantSum: cf.participantSum ?? 0,
 				serverSeed: cf.serverSeed,
 				win: cf.win,
 				winnerId: String(cf.winnerId),
@@ -299,6 +204,21 @@ export async function joinCoinflip(
 		if (cf.hostId.equals(userId)) {
 			throw new CoinflipError("OWN", "You cannot join your own coinflip.", 403);
 		}
+		if (!cf.coins) {
+			throw new CoinflipError(
+				"CLOSED",
+				"This coinflip was made with items and can't be joined any more. The host gets the items back.",
+				409
+			);
+		}
+		if (cf.coins !== coins) {
+			// The page showed something else: take nothing.
+			throw new CoinflipError(
+				"STAKE_CHANGED",
+				`Joining this coinflip costs ${coinsText(cf.coins)}. Reload the page and try again.`,
+				409
+			);
+		}
 		// The stake of a banned host stays where it is: nobody joins after
 		// the ban (../core/bans.ts, ../core/trade-bans.ts).
 		await assertMayTrade(
@@ -307,21 +227,7 @@ export async function joinCoinflip(
 			new Date(),
 			session
 		);
-		const items = await holdStakeItems(
-			userId,
-			ids,
-			{ refId: cf._id, refType: "Coinflip" },
-			session
-		);
-		const total = items.reduce((s, i) => s + i.price, 0);
-		if (!isWithinJoinRange(cf.hostSum, total)) {
-			const range = joinRange(cf.hostSum);
-			throw new CoinflipError(
-				"RANGE",
-				`Your deposit must be between $${formatCredits(range.min)} and $${formatCredits(range.max)}.`,
-				400
-			);
-		}
+		await stakeCoins(gameRef(cf._id), userId, coins, session);
 		const hostWins = cf.hostSide === cf.win;
 		const winner = hostWins
 			? { steamId: cf.hostSteamId, userId: cf.hostId }
@@ -336,7 +242,6 @@ export async function joinCoinflip(
 					endedAt: now,
 					participantId: userId,
 					participantSteamId: actor.steamId,
-					participantSum: total,
 					winnerId: winner.userId,
 					winnerSteamId: winner.steamId,
 				},
@@ -350,28 +255,18 @@ export async function joinCoinflip(
 				409
 			);
 		}
-		await CoinflipItemModel.insertMany(toItemDocs(items, cf._id, now), {
-			session,
-		});
-
-		const pot = await settlePot(
-			cf,
-			total,
-			{ steamId: actor.steamId, userId },
-			winner,
-			session
-		);
+		await awardCoins(gameRef(cf._id), winner.userId, coins * 2, session);
 		await announceResult(
 			cf,
-			{ name: actor.name, steamId: actor.steamId, total, userId },
+			{ name: actor.name, steamId: actor.steamId, userId },
+			coins,
 			hostWins,
-			pot,
 			now,
 			session
 		);
 		return {
+			coins,
 			number: cf.number,
-			participantSum: total,
 			serverSeed: cf.serverSeed,
 			win: cf.win,
 			winnerId: String(winner.userId),
@@ -386,8 +281,8 @@ export async function joinCoinflip(
  * Host-only cancel of an unjoined coinflip (new; legacy locked the items
  * forever). The flip is removed only while it is still open and unjoined
  * (single conditional delete), so a racing join either commits first (cancel
- * → 409 ENDED) or finds no flip (join → 404). Its items return to the host's
- * inventory. `onReturned` runs in the same transaction, once per cancelled flip.
+ * → 409 ENDED) or finds no flip (join → 404). Its Lucky Coins return to the
+ * host, as do the items of a flip from before. `onReturned` runs in the same transaction, once per cancelled flip.
  */
 export async function cancelCoinflip(
 	actor: Actor,
@@ -397,10 +292,11 @@ export async function cancelCoinflip(
 	const userId = new mongoose.Types.ObjectId(String(actor.userId));
 	return await withTransaction(async (session) => {
 		const cf = await CoinflipModel.findOne({ number })
-			.select("_id hostId ended participantId")
+			.select("_id coins hostId ended participantId")
 			.session(session)
 			.lean<{
 				_id: mongoose.Types.ObjectId;
+				coins?: number;
 				ended: boolean;
 				hostId: mongoose.Types.ObjectId;
 				participantId: mongoose.Types.ObjectId | null;
@@ -426,30 +322,52 @@ export async function cancelCoinflip(
 				409
 			);
 		}
-		const returned = await returnStake(
-			{ refId: cf._id, refType: "Coinflip" },
-			session
-		);
-		await CoinflipItemModel.deleteMany({ coinflipId: cf._id }, { session });
+		const coins = cf.coins ?? 0;
+		let items = 0;
+		if (coins > 0) {
+			await returnCoins(gameRef(cf._id), userId, coins, session);
+		} else {
+			items = await returnStake(gameRef(cf._id), session);
+			await CoinflipItemModel.deleteMany({ coinflipId: cf._id }, { session });
+		}
 		await onReturned?.(session);
-		return { number, returned };
+		return { coins, items, number };
 	}).finally(invalidateCoinflipReads);
 }
 
 /** Open coinflips older than this are cancelled by the expiry job. */
 export const COINFLIP_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Job body: cancel every open coinflip nobody joined within the expiry window. */
-export async function expireOpenCoinflips(
-	now = new Date()
-): Promise<{ expired: number }> {
-	const stale = await CoinflipModel.find({
-		createdAt: { $lte: new Date(now.getTime() - COINFLIP_EXPIRY_MS) },
-		ended: false,
-		participantId: null,
-	})
-		.select("number hostId hostSteamId")
-		.limit(500)
+/** The most flips one call of `cancelOpenFlips` goes through. */
+const CANCEL_LIMIT = 500;
+
+interface CancelledFlip {
+	hostId: string;
+	items: number;
+	number: number;
+}
+
+/**
+ * Cancel the open flips that match, one transaction each, and tell each host
+ * why when there is a `message`. A flip that was joined or cancelled meanwhile
+ * is left alone. Returns how many it cancelled.
+ */
+export async function cancelOpenFlips(
+	filter: Record<string, unknown>,
+	{
+		message,
+		now = new Date(),
+		onCancelled,
+	}: {
+		message?: string;
+		now?: Date;
+		onCancelled?: (flip: CancelledFlip) => void;
+	} = {}
+): Promise<number> {
+	const flips = await CoinflipModel.find(filter)
+		.select("hostId hostSteamId number")
+		.sort({ number: 1 })
+		.limit(CANCEL_LIMIT)
 		.lean<
 			{
 				hostId: mongoose.Types.ObjectId;
@@ -457,21 +375,51 @@ export async function expireOpenCoinflips(
 				number: number;
 			}[]
 		>();
-	let expired = 0;
-	for (const cf of stale) {
+	let cancelled = 0;
+	for (const { hostId, hostSteamId, number } of flips) {
+		const tellHost = (session: mongoose.ClientSession) =>
+			message
+				? NotificationModel.create(
+						[
+							{
+								category: "casino",
+								createdAt: now,
+								message,
+								payload: { coinflip: number, href: "/casino/coinflips" },
+								recipientId: hostId,
+								title: `Coinflip #${number}`,
+								type: "coinflip.returned",
+							},
+						],
+						{ session }
+					)
+				: Promise.resolve();
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: one transaction per flip
-			await cancelCoinflip(
-				{ name: "", steamId: cf.hostSteamId, userId: cf.hostId },
-				cf.number
+			const { items } = await cancelCoinflip(
+				{ name: "", steamId: hostSteamId, userId: hostId },
+				number,
+				tellHost
 			);
-			expired += 1;
+			cancelled += 1;
+			onCancelled?.({ hostId: String(hostId), items, number });
 		} catch (error) {
-			// Joined meanwhile → nothing to expire.
 			if (!(error instanceof CoinflipError)) {
 				throw error;
 			}
 		}
 	}
+	return cancelled;
+}
+
+/** Job body: cancel every open coinflip nobody joined within the expiry window. */
+export async function expireOpenCoinflips(
+	now = new Date()
+): Promise<{ expired: number }> {
+	const expired = await cancelOpenFlips({
+		createdAt: { $lte: new Date(now.getTime() - COINFLIP_EXPIRY_MS) },
+		ended: false,
+		participantId: null,
+	});
 	return { expired };
 }

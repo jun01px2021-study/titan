@@ -1,7 +1,6 @@
 "use client";
 
-import { VALUE_STAKES_OPEN } from "@hype/contracts/casino-stakes";
-import { Badge } from "@hype/ui/components/badge";
+import { coinsText, type JackpotDepositResult } from "@hype/contracts/coinflip";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -15,36 +14,32 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { Progress } from "@hype/ui/components/progress";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useInvalidateStakeItems } from "@/components/casino/stake-picker";
 import { priceLine } from "@/components/casino/stake-price";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { SfxToggle } from "@/components/core/micro/sfx-toggle";
-import { Credits } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
 import { QueryError } from "@/components/site/query-state";
 import { PageThread } from "@/components/social/page-thread";
-import { useMe } from "@/hooks/use-me";
+import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
-import { formatCredits, formatCreditsFull } from "@/lib/format";
 import { useHoldWindows } from "@/lib/hold-windows";
 import { JACKPOT_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { tellHere } from "@/lib/told-here";
 import { Mono, PlayerChip } from "./bits";
+import { CoinStakeDialog } from "./coin-stake-dialog";
 import { type DrawnRound, JackpotDraw } from "./jackpot-draw";
 import { countdownState, shadeAt } from "./jackpot-lib";
 import { PotDonut } from "./jackpot-wheel";
-import { StakeItemDialog } from "./stake-item-dialog";
-import { StakesClosedNote } from "./stakes-closed-note";
+import { StakeAmount } from "./stake-amount";
 import type {
 	JackpotCurrent,
 	JackpotParticipant,
@@ -121,8 +116,8 @@ function ParticipantRow({
 				))}
 			</div>
 			<div className="text-right sm:w-36">
-				<p className="flex items-center justify-end gap-1 font-mono tabular-nums">
-					<Credits cents={p.deposit} />
+				<p>
+					<StakeAmount cents={p.deposit} coins={p.coins} />
 				</p>
 				<p
 					className="font-mono text-muted-foreground text-xs tabular-nums"
@@ -135,21 +130,18 @@ function ParticipantRow({
 	);
 }
 
-/** The viewer's chance, or how to enter while deposits are open. */
+/** The viewer's chance, or how to enter. */
 function JackpotStatus({ viewer }: { viewer: JackpotCurrent["viewer"] }) {
-	if (!(viewer?.entered || VALUE_STAKES_OPEN)) {
-		return null;
-	}
 	return (
 		<p className="text-muted-foreground text-xs">
 			{viewer?.entered
 				? `You have a ${viewer.chance.toFixed(2)}% chance of winning`
-				: "Deposit items to join this jackpot"}
+				: "Put in lucky coins to join this jackpot"}
 		</p>
 	);
 }
 
-/** Deposit for a signed-in player, a way to sign in for everyone else. */
+/** The way in for a signed-in player, a way to sign in for everyone else. */
 function PlayButton({
 	entered,
 	onDeposit,
@@ -168,10 +160,10 @@ function PlayButton({
 				title={
 					entered
 						? "You are already entered into this jackpot"
-						: "Join this Super Jackpot by depositing items"
+						: "Join this Super Jackpot with lucky coins"
 				}
 			>
-				{entered ? "Entered" : "Deposit"}
+				{entered ? "Entered" : "Join jackpot"}
 			</Button>
 		);
 	}
@@ -190,7 +182,7 @@ function PlayButton({
 /** The strip tells who won; a corner notice would give it away. */
 const TOLD_BY_THE_STRIP = ["jackpot.won", "jackpot.lost"];
 
-/** The winner is on screen this long before the window with the items opens. */
+/** The winner is on screen this long before the window with the prize opens. */
 const ENJOY_MS = 3000;
 const LET_GO_MS = 500;
 
@@ -218,7 +210,7 @@ function useDraw(round: JackpotRound | undefined, first: JackpotRound | null) {
 				participants: same ? drawn.participants : [],
 				round: previous,
 			};
-			// A pot of one is never drawn: those items went back.
+			// A pot of one is never drawn: those coins went back.
 			setDraw(pot.participants.length > 1 ? { ...pot, result: null } : null);
 			api
 				.get<JackpotResult>(`/api/coinflip/jackpot/rounds/${previous}/result`)
@@ -241,7 +233,7 @@ function useDraw(round: JackpotRound | undefined, first: JackpotRound | null) {
 export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 	const me = useMe();
 	const queryClient = useQueryClient();
-	const invalidateStakeItems = useInvalidateStakeItems();
+	const invalidateMe = useInvalidateMe();
 	const [depositing, setDepositing] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
 	const [enjoyed, setEnjoyed] = useState<number | null>(null);
@@ -288,27 +280,26 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 
 	const viewer = data?.viewer ?? null;
 	const viewerId = me.data?.user.id ?? null;
-	const deposit = async (ids: string[], reset: () => void) => {
+	const deposit = async (coins: number) => {
 		setSubmitting(true);
 		try {
-			await api.post(`/api/coinflip/jackpot/rounds/${round.round}/deposit`, {
-				items: ids,
-			});
-			toast.success("Deposited into the Super Jackpot");
-			reset();
+			const res = await api.post<JackpotDepositResult>(
+				`/api/coinflip/jackpot/rounds/${round.round}/deposit`,
+				{ coins }
+			);
+			toast.success(`${coinsText(res.coins)} put into the Super Jackpot`);
 			setDepositing(false);
 		} catch (error) {
-			toast.error(error instanceof ApiError ? error.message : "Deposit failed");
+			toast.error(error instanceof ApiError ? error.message : "Could not join");
 		} finally {
 			setSubmitting(false);
 			queryClient.invalidateQueries({ queryKey: ["coinflip"] });
-			invalidateStakeItems();
+			invalidateMe();
 		}
 	};
 
 	return (
 		<div className="space-y-4">
-			{VALUE_STAKES_OPEN ? null : <StakesClosedNote />}
 			{shown ? (
 				<JackpotDraw
 					draw={shown}
@@ -328,36 +319,21 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 				<Card>
 					<CardContent className="flex flex-col items-center gap-3 text-center">
 						<p className="flex items-center gap-2.5 font-mono font-semibold text-3xl tabular-nums">
-							<Coin3D size={30} />
-							<RollingNumber
-								format={formatCredits}
-								full={formatCreditsFull}
-								value={round.sum}
-							/>
-							<span className="sr-only"> credits</span>
+							<Coin3D currency="luckycoins" size={30} />
+							<RollingNumber value={round.coins} />
+							<span className="sr-only"> lucky coins</span>
 						</p>
-						<div
-							className="w-full space-y-1"
-							title={`This pot ends at the next half hour (if at least 2 players) or when it reaches ${round.maxItems} items`}
+						<p
+							className="font-mono text-muted-foreground text-xs tabular-nums"
+							title="The pot is drawn at the next half hour, once at least 2 players are in"
 						>
-							<Progress
-								aria-label="Pot items"
-								value={(round.itemCount / round.maxItems) * 100}
+							<DrawStatus
+								done={countdown.done}
+								label={countdown.label}
+								twoPlayers={twoPlayers}
 							/>
-							<p className="flex items-center justify-center gap-1 font-mono text-muted-foreground text-xs tabular-nums">
-								{round.itemCount}/{round.maxItems} items ·{" "}
-								<DrawStatus
-									done={countdown.done}
-									label={countdown.label}
-									twoPlayers={twoPlayers}
-								/>
-							</p>
-						</div>
-						<PotDonut
-							participants={round.participants}
-							sum={round.sum}
-							viewerId={viewerId}
-						/>
+						</p>
+						<PotDonut participants={round.participants} viewerId={viewerId} />
 						<div
 							className="w-full space-y-1 text-left text-muted-foreground text-xs"
 							title="Generated at the start of every round to verify its integrity"
@@ -382,25 +358,21 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 						</div>
 						<div className="flex items-center gap-2">
 							<SfxToggle />
-							{VALUE_STAKES_OPEN ? (
-								<PlayButton
-									entered={viewer?.entered === true}
-									onDeposit={() => setDepositing(true)}
-									signedIn={Boolean(me.data)}
-								/>
-							) : null}
+							<PlayButton
+								entered={viewer?.entered === true}
+								onDeposit={() => setDepositing(true)}
+								signedIn={Boolean(me.data)}
+							/>
 						</div>
 					</CardHeader>
 					<CardContent className="px-0">
 						{round.participants.length === 0 ? (
 							<Empty className="py-10">
 								<EmptyHeader>
-									<EmptyTitle>No deposits yet</EmptyTitle>
-									{VALUE_STAKES_OPEN ? (
-										<EmptyDescription>
-											Be the first to put items in the pot.
-										</EmptyDescription>
-									) : null}
+									<EmptyTitle>Nobody joined yet</EmptyTitle>
+									<EmptyDescription>
+										Be the first to put lucky coins in the pot.
+									</EmptyDescription>
 								</EmptyHeader>
 							</Empty>
 						) : (
@@ -420,28 +392,35 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 			</div>
 
 			<p className="text-muted-foreground text-xs">
-				One deposit per player per round, up to 50 items. Win chance is your
-				deposit value divided by the pot.{" "}
-				<Badge variant="outline">10% house cut item → lottery</Badge>
+				You can join once per round. Your chance is your share of the pot, and
+				the winner gets all of it.
 			</p>
 
 			<PageThread id={round.round} type="jackpot" />
 
-			<StakeItemDialog
-				actions={({ ids }, reset) => (
+			<CoinStakeDialog
+				actions={(coins) => (
 					<Button
-						disabled={ids.length === 0 || submitting}
-						onClick={() => deposit(ids, reset)}
+						busy={submitting}
+						disabled={coins === null}
+						onClick={() => {
+							if (coins !== null) {
+								deposit(coins);
+							}
+						}}
 					>
-						{submitting ? "Depositing…" : "Join jackpot"}
+						Join jackpot
 					</Button>
 				)}
-				description="Only items with a value can be deposited. You can deposit once per round."
-				maxItems={50}
+				description="Pick how many lucky coins to put in. You can join once per round, and the winner gets the whole pot."
+				hint={(coins) => (
+					<p className="text-muted-foreground text-sm">
+						{`Your chance now: ${((coins / (round.coins + coins)) * 100).toFixed(2)}%. It drops as others join.`}
+					</p>
+				)}
 				onOpenChange={setDepositing}
 				open={depositing}
-				purpose="jackpot"
-				title="Deposit items"
+				title="Join the Super Jackpot"
 			/>
 		</div>
 	);

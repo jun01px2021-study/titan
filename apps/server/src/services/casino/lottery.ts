@@ -1,13 +1,11 @@
 // Weekly lottery lifecycle (legacy draw_lottery.php, lottery_report.php):
-// opening rounds, pooling items from other games, the weekly draw and the
-// lucky-coin reset. Ticket purchases / contributions live in lottery-play.ts,
+// opening rounds, the weekly draw and the lucky-coin reset. Ticket purchases / contributions live in lottery-play.ts,
 // read models in lottery-reads.ts.
 import {
 	type Lottery,
 	LotteryItemModel,
 	LotteryModel,
 	LotteryTicketModel,
-	mongoose,
 	NotificationModel,
 	ProfileModel,
 } from "@hype/db";
@@ -21,6 +19,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { formatUtcDateTime } from "@hype/db/lib/utc-week";
 import { applyDeltas } from "@hype/db/lib/wallet";
 
+import { returnHeldCoins } from "../coinflip/return-held-coins";
 import {
 	ACTIVITY_TYPES,
 	announce,
@@ -30,7 +29,7 @@ import {
 	recordActivity,
 	siteUrl,
 } from "./common";
-import { CasinoError, isDuplicateKey } from "./errors";
+import { isDuplicateKey } from "./errors";
 import { awardRoundItems, reholdItems } from "./round-holds";
 import type { ObjectId, Session } from "./types";
 
@@ -90,61 +89,6 @@ export async function ensureOpenLottery(): Promise<LotteryDoc> {
 		}
 		throw error;
 	}
-}
-
-/**
- * Pool one held item into the open lottery from another game (the coinflip
- * house cut in join_coinflip.php). `bankItemId` is the held copy the caller's
- * round holds; this re-points the hold to the lottery. Use inside the
- * caller's transaction.
- */
-export async function poolItemIntoLottery(
-	input: {
-		bankItemId: ObjectId | string;
-		price: number;
-		from: { refId: ObjectId; refType: string };
-		userId?: ObjectId | string | null;
-		steamId?: string | null;
-		source?: "coinflip" | "contribution";
-	},
-	session: Session
-) {
-	let lottery = await LotteryModel.findOne(
-		{ status: "open" },
-		{ _id: 1 },
-		{ session }
-	).lean();
-	if (!lottery) {
-		lottery = await createLottery(session);
-	}
-	const moved = await reholdItems(
-		[new mongoose.Types.ObjectId(String(input.bankItemId))],
-		input.from,
-		lockRefOf(lottery),
-		session
-	);
-	if (moved !== 1) {
-		throw new CasinoError(409, "ITEM_UNAVAILABLE", "Item is not held.");
-	}
-	await LotteryItemModel.create(
-		[
-			{
-				bankItemId: input.bankItemId,
-				lotteryId: lottery._id,
-				price: input.price,
-				source: input.source ?? "coinflip",
-				steamId: input.steamId ?? undefined,
-				userId: input.userId ?? undefined,
-			},
-		],
-		{ session }
-	);
-	await LotteryModel.updateOne(
-		{ _id: lottery._id },
-		{ $inc: { itemCount: 1, pot: input.price } },
-		{ session }
-	);
-	return lottery._id;
 }
 
 /* ---------------------------------- draw ---------------------------------- */
@@ -346,15 +290,8 @@ export interface LuckyCoinReset {
 	reset: number;
 }
 
-/**
- * Reset every player's lucky coins after a draw (legacy UPDATE user SET
- * luckycoins = 0), one ledgered transaction per profile. The lottery is marked
- * `luckyCoinsResetAt` only when every profile was reset; otherwise the next
- * job run retries the remaining ones.
- */
-export async function resetLuckyCoins(
-	lotteryId: ObjectId
-): Promise<LuckyCoinReset> {
+/** Empty every wallet of lucky coins, one ledgered transaction per profile. */
+async function emptyWallets(lotteryId: ObjectId): Promise<LuckyCoinReset> {
 	let reset = 0;
 	let failed = 0;
 	let lastId: ObjectId | null = null;
@@ -383,6 +320,26 @@ export async function resetLuckyCoins(
 				reset += 1;
 			}
 		}
+	}
+	return { failed, reset };
+}
+
+/**
+ * Reset every player's lucky coins after a draw (legacy UPDATE user SET
+ * luckycoins = 0). Coins that wait in a coinflip or the super jackpot go back
+ * to their players first; a second round catches a game that was started while
+ * the wallets were being emptied. The lottery is marked `luckyCoinsResetAt`
+ * only when every profile was reset; otherwise the next job run retries.
+ */
+export async function resetLuckyCoins(
+	lotteryId: ObjectId
+): Promise<LuckyCoinReset> {
+	await returnHeldCoins();
+	let { failed, reset } = await emptyWallets(lotteryId);
+	if ((await returnHeldCoins()) > 0) {
+		const again = await emptyWallets(lotteryId);
+		failed += again.failed;
+		reset += again.reset;
 	}
 	if (failed === 0) {
 		await LotteryModel.updateOne(

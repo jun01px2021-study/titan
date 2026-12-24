@@ -12,7 +12,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Titan's 1v1 coinflips on red or blue, provably fair. Closed while they change to lucky coins; finished flips stay in the history with their fairness check.",
+		"Titan's 1v1 coinflips for lucky coins, on red or blue. Both players put in the same, the winner gets it all, and every flip can be checked for fairness.",
 	path: "/arcade/coinflips",
 	title: "Coinflips",
 });
@@ -48,7 +48,7 @@ export default async function CoinflipsPage({
 				])}
 			/>
 			<PageHeader
-				description="A 50/50 flip between two players, on red or blue. Provably fair."
+				description="A 50/50 flip between two players for lucky coins, on red or blue. Provably fair."
 				title="Coinflips"
 			/>
 			<CasinoSubNav links={COINFLIP_LINKS} />

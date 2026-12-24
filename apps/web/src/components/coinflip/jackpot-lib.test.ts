@@ -41,6 +41,17 @@ describe("sliceTitle", () => {
 	test("is a single string (one text node inside the SVG <title>)", () => {
 		const p = {
 			chance: 12.345,
+			coins: 12_345,
+			deposit: 0,
+			player: { name: "Zepheniah" },
+		} as unknown as JackpotParticipant;
+		expect(sliceTitle(p)).toBe("Zepheniah: 12,345 Lucky Coins (12.35%)");
+	});
+
+	test("a round from when items were played shows their value", () => {
+		const p = {
+			chance: 12.345,
+			coins: 0,
 			deposit: 12_345,
 			player: { name: "Zepheniah" },
 		} as unknown as JackpotParticipant;
@@ -50,10 +61,11 @@ describe("sliceTitle", () => {
 	test("falls back to 'Player' for unknown participants", () => {
 		const p = {
 			chance: 50,
-			deposit: 100,
+			coins: 1,
+			deposit: 0,
 			player: null,
 		} as unknown as JackpotParticipant;
-		expect(sliceTitle(p)).toBe("Player: $1.00 (50.00%)");
+		expect(sliceTitle(p)).toBe("Player: 1 Lucky Coin (50.00%)");
 	});
 });
 
@@ -65,8 +77,8 @@ describe("shadeAt", () => {
 });
 
 describe("drawStrip", () => {
-	const entry = (userId: string, deposit: number) =>
-		({ deposit, player: { userId } }) as JackpotParticipant;
+	const entry = (userId: string, coins: number) =>
+		({ coins, deposit: 0, player: { userId } }) as JackpotParticipant;
 	const pot = [entry("a", 100), entry("b", 300), entry("c", 600)];
 	const strip = (winner: string | undefined, round = 1) => {
 		const made = drawStrip(pot, winner, round);
@@ -81,6 +93,17 @@ describe("drawStrip", () => {
 		expect(slots.map((s) => Math.round((s.widthPx / lapPx) * 100))).toEqual([
 			10, 30, 60,
 		]);
+	});
+
+	test("a round of items is drawn by their value", () => {
+		const items = [1, 3].map(
+			(deposit) =>
+				({ coins: 0, deposit, player: { userId: "a" } }) as JackpotParticipant
+		);
+		const made = drawStrip(items, undefined, 1);
+		expect(
+			made?.slots.map((s) => Math.round((s.widthPx / made.lapPx) * 100))
+		).toEqual([25, 75]);
 	});
 
 	test("stops inside the winner's slot, for every round", () => {

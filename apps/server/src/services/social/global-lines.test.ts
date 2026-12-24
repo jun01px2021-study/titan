@@ -54,7 +54,7 @@ const sentLines = async () =>
 describe("the waiting list", () => {
 	test("the rarest goes first, one every half minute", async () => {
 		const [ana, bo] = [await makeUser(), await makeUser()];
-		await shareCoinflipWin(ana, { number: 7, valueCents: 64_000 }, {});
+		await shareCoinflipWin(ana, { coins: 64_000, number: 7 }, {});
 		await shareRebirth(bo, REBORN, {});
 		const now = new Date();
 		const next = new Date(now.getTime() + LINE_GAP_MS);
@@ -75,11 +75,11 @@ describe("the waiting list", () => {
 	test("repeats of one player join one line, and wait after one was sent", async () => {
 		const ana = await makeUser();
 		const win = (number: number) =>
-			shareCoinflipWin(ana, { number, valueCents: 10_000 }, {});
+			shareCoinflipWin(ana, { coins: 10_000, number }, {});
 		await win(1);
 		await win(2);
 		expect(await GlobalLineModel.find().lean()).toMatchObject([
-			{ payload: { valueCents: 20_000, wins: 2 } },
+			{ payload: { coins: 20_000, wins: 2 } },
 		]);
 		const now = new Date();
 		expect((await sendGlobalLine(now)).sent).toBe("coinflip_win");

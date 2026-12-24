@@ -1,27 +1,24 @@
-// Coinflip tests (local replica set, the shared server test database). Uses
-// the real casino lottery models for the house cut. A stake starts as
-// inventory rows; a game holds it as locked BankItem rows.
+// Coinflip tests (local replica set, the shared server test database). Both
+// sides put in the same number of Lucky Coins and the winner gets all of
+// them; every test checks that no coin is made or lost.
 import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { createHash } from "node:crypto";
 
 import {
-	BankItemModel,
-	CoinflipItemModel,
 	CoinflipModel,
 	FoundEntryModel,
 	InventoryItemModel,
-	LotteryItemModel,
+	LedgerEntryModel,
 	LotteryModel,
 	NotificationModel,
 	PostModel,
 } from "@hype/db";
 
-import { ensureOpenLottery } from "../casino/lottery";
 import {
 	clearCollections,
 	codeOf,
 	makeUser,
-	type Oid,
+	profileOf,
 	setupTestDb,
 	type TestUser,
 } from "../casino/test-helpers";
@@ -31,20 +28,21 @@ import {
 	cancelCoinflip,
 	createCoinflip,
 	expireOpenCoinflips,
-	isWithinJoinRange,
 	joinCoinflip,
 } from "./coinflips";
-import { pickHouseCut } from "./escrow";
 import {
 	coinflipHash,
 	findTicketHolder,
 	nextDrawTime,
+	roundTickets,
+	ticketRanges,
 	winningTicket,
 } from "./fair";
 import {
 	clearInventory,
 	inventoryOf,
 	makeStakeItems,
+	openItemFlip,
 } from "./stake-test-helpers";
 
 setupTestDb("coinflip");
@@ -53,14 +51,16 @@ beforeEach(async () => {
 	await clearInventory();
 });
 
-const item = async (user: TestUser, price: number) =>
-	(await makeStakeItems(user, [price]))[0] as string;
+const player = (luckycoins = 1000, name?: string) =>
+	makeUser({ luckycoins }, name);
 
-/** The held copy a coinflip pot row of that price points at. */
-async function heldOfPrice(coinflipId: Oid | undefined, price: number) {
-	const row = await CoinflipItemModel.findOne({ coinflipId, price }).lean();
-	return row ? BankItemModel.findById(row.bankItemId).lean() : null;
-}
+const coinsOf = async (user: TestUser) =>
+	(await profileOf(user.id))?.luckycoins;
+
+const reasonsOf = async (user: TestUser) =>
+	(
+		await LedgerEntryModel.find({ userId: user.userId }).sort({ _id: 1 }).lean()
+	).map(({ delta, reason }) => [reason, delta]);
 
 describe("fair helpers", () => {
 	test("coinflip hash uses the legacy format", () => {
@@ -71,209 +71,164 @@ describe("fair helpers", () => {
 		expect(h).toBe(expected);
 	});
 
-	test("winning ticket is exact truncation in cents", () => {
-		expect(winningTicket(153_814, "0.53639019466937")).toBe(
-			Math.floor((153_814 * 53_639_019_466_937) / 1e14)
-		);
-		expect(winningTicket(100, "0.9999999999999999")).toBe(99);
-		expect(winningTicket(100, "0")).toBe(0);
+	test("one ticket for each coin: the chance is exactly the share", () => {
+		const round = {
+			coins: 4,
+			participants: [{ coins: 1 }, { coins: 3 }],
+			sum: 0,
+		};
+		const tickets = roundTickets(round);
+		expect(ticketRanges(tickets)).toEqual([
+			{ from: 1, to: 1 },
+			{ from: 2, to: 4 },
+		]);
+		const winners = ["0", "0.2499999999999999", "0.25", "0.9999999999999999"];
+		expect(winners.map((f) => winningTicket(tickets, f))).toEqual([1, 1, 2, 4]);
+		expect([1, 2, 4, 5].map((t) => findTicketHolder(tickets, t))).toEqual([
+			0, 1, 1, -1,
+		]);
 	});
 
-	test("ticket ranges follow deposit order", () => {
-		const ps = [{ deposit: 100 }, { deposit: 50 }, { deposit: 25 }];
-		expect(findTicketHolder(ps, 0)).toBe(0);
-		expect(findTicketHolder(ps, 100)).toBe(0);
-		expect(findTicketHolder(ps, 101)).toBe(1);
-		expect(findTicketHolder(ps, 150)).toBe(1);
-		expect(findTicketHolder(ps, 151)).toBe(2);
-		expect(findTicketHolder(ps, 176)).toBe(-1);
-	});
-
-	test("join range is ±3%", () => {
-		expect(isWithinJoinRange(1000, 970)).toBe(true);
-		expect(isWithinJoinRange(1000, 1030)).toBe(true);
-		expect(isWithinJoinRange(1000, 969)).toBe(false);
-		expect(isWithinJoinRange(1000, 1031)).toBe(false);
+	test("a round of items from before keeps its cents, numbered from 0", () => {
+		const round = {
+			participants: [{ deposit: 100 }, { deposit: 50 }, { deposit: 25 }],
+			sum: 175,
+		};
+		const tickets = roundTickets(round);
+		expect(winningTicket(tickets, "0")).toBe(0);
+		expect(
+			[0, 100, 101, 150, 151, 176].map((t) => findTicketHolder(tickets, t))
+		).toEqual([0, 0, 1, 1, 2, -1]);
+		expect(
+			winningTicket({ first: 0, total: 153_814 }, "0.53639019466937")
+		).toBe(Math.floor((153_814 * 53_639_019_466_937) / 1e14));
 	});
 
 	test("next draw = next half hour + 60s", () => {
 		const t = new Date("2026-01-01T10:12:00Z");
 		expect(nextDrawTime(t).toISOString()).toBe("2026-01-01T10:31:00.000Z");
 	});
-
-	test("house cut = most expensive item worth ≤ 10% of the pot", () => {
-		const items = [
-			{ price: 50 },
-			{ price: 200 },
-			{ price: 201 },
-			{ price: 1500 },
-		];
-		expect(pickHouseCut(items, 2000)?.price).toBe(200);
-		expect(pickHouseCut([{ price: 500 }], 1000)).toBeNull();
-	});
 });
 
 describe("coinflip", () => {
-	test("create → join pays the winner and pools the house cut into the lottery", async () => {
-		const lottery = await ensureOpenLottery();
-		const host = await makeUser({}, "Host");
-		const joiner = await makeUser({}, "Joiner");
-		const h1 = await item(host, 800);
-		const h2 = await item(host, 200);
-		const j1 = await item(joiner, 1000);
+	test("create, join: the winner gets both stakes and the house nothing", async () => {
+		const host = await player(1000, "Host");
+		const joiner = await player(1000, "Joiner");
+		const created = await createCoinflip(host, 1, 400);
+		expect(created.coins).toBe(400);
+		expect(await coinsOf(host)).toBe(600);
 
-		const created = await createCoinflip(host, 1, [h1, h2, h1]);
-		expect(created.hostSum).toBe(1000);
-		// The stake left the inventory and is held by the flip.
+		const result = await joinCoinflip(joiner, created.number, 400);
+		const [winner, loser] = result.won ? [joiner, host] : [host, joiner];
+		expect(await coinsOf(winner)).toBe(1400);
+		expect(await coinsOf(loser)).toBe(600);
+		expect(await reasonsOf(winner)).toEqual([
+			["casino.coinflip.stake", -400],
+			["casino.coinflip.won", 800],
+		]);
+		expect(await reasonsOf(loser)).toEqual([["casino.coinflip.stake", -400]]);
+		// Nothing but Lucky Coins moved: no credits, items or lottery pot.
 		expect(
-			await InventoryItemModel.countDocuments({ _id: { $in: [h1, h2] } })
+			await LedgerEntryModel.countDocuments({
+				currency: { $ne: "luckycoins" },
+			})
 		).toBe(0);
-		const held = await BankItemModel.find({
-			deleted: false,
-			locked: true,
-			"lockRef.refType": "Coinflip",
-		}).lean();
-		expect(held).toHaveLength(2);
-		expect(held.every((b) => String(b.userId) === host.id)).toBe(true);
+		expect(await InventoryItemModel.countDocuments({})).toBe(0);
+		expect(await FoundEntryModel.countDocuments({})).toBe(0);
+		expect(await LotteryModel.countDocuments({})).toBe(0);
 
-		const result = await joinCoinflip(joiner, created.number, [j1]);
-		const winner = result.won ? joiner : host;
-		const loser = result.won ? host : joiner;
-		const cf = await CoinflipModel.findOne({ number: created.number })
-			.select("+win")
-			.lean();
+		const cf = await CoinflipModel.findOne({ number: created.number }).lean();
 		expect(cf?.ended).toBe(true);
-		expect(String(cf?.winnerId)).toBe(String(winner.userId));
-		expect(cf?.houseCut?.price).toBe(200);
-		expect(String(cf?.houseCut?.lotteryId)).toBe(String(lottery._id));
-
-		// The whole pot but the house cut is in the winner's inventory.
-		const pot = await CoinflipItemModel.find({ coinflipId: cf?._id }).lean();
-		expect(pot).toHaveLength(3);
-		const paid = pot.filter((p) => p.price !== 200);
-		const won = await inventoryOf(winner);
-		expect(won.map((r) => String(r.itemId)).sort()).toEqual(
-			paid.map((p) => String(p.storeItemId)).sort()
-		);
-		expect(await inventoryOf(loser)).toHaveLength(0);
-		const closed = await BankItemModel.find({
-			_id: { $in: paid.map((p) => p.bankItemId) },
-		}).lean();
-		expect(closed.every((b) => b.deleted && !b.locked)).toBe(true);
-		// The loser's item reached the winner's found-items inbox; their own did not.
-		expect(
-			await FoundEntryModel.countDocuments({ userId: winner.userId })
-		).toBe(1);
-
-		const cut = await heldOfPrice(cf?._id, 200);
-		expect(cut?.locked).toBe(true);
-		expect(cut?.lockRef?.refType).toBe("Lottery");
-		expect((await LotteryModel.findById(lottery._id).lean())?.pot).toBe(200);
-		const pooled = await LotteryItemModel.findOne({
-			bankItemId: cut?._id,
-		}).lean();
-		expect(pooled?.source).toBe("coinflip");
-		expect(String(pooled?.userId)).toBe(joiner.id);
-
+		expect(String(cf?.winnerId)).toBe(winner.id);
 		const notes = await NotificationModel.find({
 			title: `Coinflip #${created.number}`,
 		}).lean();
-		expect(notes).toHaveLength(2);
+		expect(notes.map((n) => n.message).sort()).toEqual(
+			[
+				`You lost 400 Lucky Coins to ${winner.name}.`,
+				`You won 400 Lucky Coins from ${loser.name}.`,
+			].sort()
+		);
 		expect((await verifyCoinflip(cf?.hash ?? ""))?.matches).toBe(true);
 		const history = await getHistory(undefined, 10);
-		expect(history.items.map((h) => h.number)).toEqual([created.number]);
+		expect(history.items.map((h) => [h.number, h.coins])).toEqual([
+			[created.number, 400],
+		]);
 		expect(history.nextCursor).toBeNull();
 	});
 
-	test("house cut opens a lottery when none is running (winner never gets the house share)", async () => {
-		const host = await makeUser();
-		const joiner = await makeUser();
-		const created = await createCoinflip(host, 2, [
-			await item(host, 900),
-			await item(host, 100),
-		]);
-		await joinCoinflip(joiner, created.number, [await item(joiner, 1000)]);
-		const open = await LotteryModel.findOne({ status: "open" }).lean();
-		expect(open?.pot).toBe(100);
-		const cf = await CoinflipModel.findOne({ number: created.number }).lean();
-		expect((await heldOfPrice(cf?._id, 100))?.lockRef?.refType).toBe("Lottery");
-	});
-
-	test("a joiner's retry gets its own result, not ENDED (chaos-01)", async () => {
-		await ensureOpenLottery();
-		const host = await makeUser({}, "Host");
-		const joiner = await makeUser({}, "Joiner");
-		const other = await makeUser({}, "Other");
-		const created = await createCoinflip(host, 1, [await item(host, 1000)]);
-		const j1 = await item(joiner, 1000);
-		const first = await joinCoinflip(joiner, created.number, [j1]);
-		const again = await joinCoinflip(joiner, created.number, [j1]);
-		expect(again).toEqual(first);
-		expect(
-			await codeOf(
-				joinCoinflip(other, created.number, [await item(other, 1000)])
-			)
-		).toBe("ENDED");
-	});
-
-	test("rejects out-of-range, own and foreign joins", async () => {
-		const host = await makeUser();
-		const other = await makeUser();
-		const created = await createCoinflip(host, 2, [await item(host, 1000)]);
-		const tooMuch = await item(other, 1031);
-		expect(await codeOf(joinCoinflip(other, created.number, [tooMuch]))).toBe(
-			"RANGE"
-		);
-		// A refused join leaves the stake in the inventory.
-		expect(await InventoryItemModel.exists({ _id: tooMuch })).not.toBeNull();
-		expect(
-			await codeOf(joinCoinflip(host, created.number, [await item(host, 1000)]))
-		).toBe("OWN");
-		expect(await codeOf(joinCoinflip(other, created.number, []))).toBe("MIN");
-		const notMine = await item(host, 1000);
-		expect(await codeOf(joinCoinflip(other, created.number, [notMine]))).toBe(
-			"ITEM_UNAVAILABLE"
+	test("a joiner's retry gets its own result and pays once (chaos-01)", async () => {
+		const host = await player();
+		const joiner = await player();
+		const { number } = await createCoinflip(host, 1, 100);
+		const first = await joinCoinflip(joiner, number, 100);
+		const after = await coinsOf(joiner);
+		expect(await joinCoinflip(joiner, number, 100)).toEqual(first);
+		expect(await coinsOf(joiner)).toBe(after);
+		expect(await codeOf(joinCoinflip(await player(), number, 100))).toBe(
+			"ENDED"
 		);
 	});
 
-	test("concurrent joins: exactly one succeeds", async () => {
-		const host = await makeUser();
-		const created = await createCoinflip(host, 1, [await item(host, 500)]);
+	test("a refused create or join takes nothing", async () => {
+		const host = await player();
+		const poor = await player(99);
+		expect(await codeOf(createCoinflip(poor, 1, 100))).toBe("INSUFFICIENT");
+		expect(await CoinflipModel.countDocuments({})).toBe(0);
+		const { number } = await createCoinflip(host, 2, 100);
+		expect(await codeOf(joinCoinflip(poor, number, 100))).toBe("INSUFFICIENT");
+		// Another amount than the host's, whatever the page showed.
+		expect(await codeOf(joinCoinflip(poor, number, 99))).toBe("STAKE_CHANGED");
+		expect(await codeOf(joinCoinflip(host, number, 100))).toBe("OWN");
+		expect(await codeOf(joinCoinflip(poor, number + 1, 99))).toBe("NOT_FOUND");
+		expect(await coinsOf(poor)).toBe(99);
+		expect(await coinsOf(host)).toBe(900);
+		expect((await getLobby()).open.map((f) => f.number)).toEqual([number]);
+	});
+
+	test("a flip made with items takes no joiner", async () => {
+		const host = await player();
+		const joiner = await player();
+		const number = await openItemFlip(
+			host,
+			1,
+			await makeStakeItems(host, [500])
+		);
+		expect(await codeOf(joinCoinflip(joiner, number, 500))).toBe("CLOSED");
+		expect(await coinsOf(joiner)).toBe(1000);
+	});
+
+	test("concurrent joins: exactly one pays and one flip is won", async () => {
+		const host = await player();
+		const { number } = await createCoinflip(host, 1, 500);
 		const joiners = await Promise.all(
-			Array.from({ length: 8 }, () => makeUser())
+			Array.from({ length: 8 }, () => player())
 		);
-		const items = await Promise.all(joiners.map((j) => item(j, 500)));
 		const results = await Promise.all(
-			joiners.map((j, i) =>
-				codeOf(joinCoinflip(j, created.number, [items[i] as string]))
-			)
+			joiners.map((j) => codeOf(joinCoinflip(j, number, 500)))
 		);
 		expect(results.filter((r) => r === "OK")).toHaveLength(1);
-		expect(results.filter((r) => r !== "OK").every((r) => r === "ENDED")).toBe(
-			true
-		);
-		expect(await BankItemModel.countDocuments({ locked: true })).toBe(0);
-		// The joiners who lost the race keep their items in the inventory.
-		const refused = items.filter((_, i) => results[i] !== "OK");
-		expect(
-			await InventoryItemModel.countDocuments({ _id: { $in: refused } })
-		).toBe(refused.length);
+		expect(results.filter((r) => r === "ENDED")).toHaveLength(7);
+		const balances = await Promise.all([host, ...joiners].map(coinsOf));
+		expect(balances.reduce<number>((n, c) => n + (c ?? 0), 0)).toBe(9000);
+		expect(balances.filter((c) => c !== 1000).sort()).toEqual([1500, 500]);
 	});
 
-	test("concurrent creates with the same item: exactly one succeeds", async () => {
-		const host = await makeUser();
-		const shared = await item(host, 300);
+	test("concurrent creates with coins for one: exactly one succeeds", async () => {
+		const host = await player(300);
 		const results = await Promise.all(
 			Array.from({ length: 6 }, (_, i) =>
-				codeOf(createCoinflip(host, i % 2 === 0 ? 1 : 2, [shared]))
+				codeOf(createCoinflip(host, i % 2 === 0 ? 1 : 2, 300))
 			)
 		);
 		expect(results.filter((r) => r === "OK")).toHaveLength(1);
+		expect(results.filter((r) => r === "INSUFFICIENT")).toHaveLength(5);
 		expect(await CoinflipModel.countDocuments({ hostId: host.userId })).toBe(1);
+		expect(await coinsOf(host)).toBe(0);
 	});
 
 	test("numbers continue after imported legacy flips", async () => {
-		const host = await makeUser();
+		const host = await player();
 		await CoinflipModel.create({
 			ended: true,
 			hash: "h",
@@ -286,92 +241,71 @@ describe("coinflip", () => {
 			serverSeed: "s",
 			win: 1,
 		});
-		const created = await createCoinflip(host, 1, [await item(host, 10)]);
-		expect(created.number).toBe(901);
+		expect((await createCoinflip(host, 1, 10)).number).toBe(901);
 	});
 });
 
 describe("cancel + expiry", () => {
-	test("host cancels an unjoined flip: items return, flip disappears", async () => {
-		const host = await makeUser();
-		const items = await makeStakeItems(host, [300, 200]);
-		const created = await createCoinflip(host, 1, items);
-		const other = await makeUser();
-		expect(await codeOf(cancelCoinflip(other, created.number))).toBe(
+	test("the host gets the coins back once and the flip disappears", async () => {
+		const host = await player();
+		const { number } = await createCoinflip(host, 1, 300);
+		expect(await codeOf(cancelCoinflip(await player(), number))).toBe(
 			"NOT_HOST"
 		);
-		const res = await cancelCoinflip(host, created.number);
-		expect(res.returned).toBe(2);
-		// Back in the host's inventory, under the rows they had before.
-		const back = await InventoryItemModel.find({ _id: { $in: items } }).lean();
-		expect(back).toHaveLength(2);
-		expect(back.every((r) => String(r.userId) === host.id)).toBe(true);
-		expect(
-			await BankItemModel.countDocuments({ deleted: false, locked: true })
-		).toBe(0);
-		expect(await CoinflipModel.countDocuments({ number: created.number })).toBe(
-			0
-		);
-		expect(await CoinflipItemModel.countDocuments({})).toBe(0);
-		expect(await codeOf(cancelCoinflip(host, created.number))).toBe(
-			"NOT_FOUND"
-		);
+		const [one, two] = await Promise.all([
+			codeOf(cancelCoinflip(host, number)),
+			codeOf(cancelCoinflip(host, number)),
+		]);
+		expect([one, two].filter((r) => r === "OK")).toHaveLength(1);
+		expect(await coinsOf(host)).toBe(1000);
+		expect(await reasonsOf(host)).toEqual([
+			["casino.coinflip.stake", -300],
+			["casino.coinflip.returned", 300],
+		]);
+		expect(await CoinflipModel.countDocuments({ number })).toBe(0);
+		expect(await codeOf(cancelCoinflip(host, number))).toBe("NOT_FOUND");
 	});
 
-	test("cancel vs join race: exactly one wins and no item is lost", async () => {
-		const host = await makeUser();
-		const hostItem = await item(host, 500);
-		const created = await createCoinflip(host, 1, [hostItem]);
-		const joiner = await makeUser();
-		const joinItem = await item(joiner, 500);
+	test("cancel vs join race: exactly one wins and no coin is lost", async () => {
+		const host = await player();
+		const joiner = await player();
+		const { number } = await createCoinflip(host, 1, 500);
 		const [cancel, join] = await Promise.all([
-			codeOf(cancelCoinflip(host, created.number)),
-			codeOf(joinCoinflip(joiner, created.number, [joinItem])),
+			codeOf(cancelCoinflip(host, number)),
+			codeOf(joinCoinflip(joiner, number, 500)),
 		]);
 		expect([cancel, join].filter((r) => r === "OK")).toHaveLength(1);
-		expect(
-			await BankItemModel.countDocuments({ deleted: false, locked: true })
-		).toBe(0);
+		const balances = [await coinsOf(host), await coinsOf(joiner)].sort();
 		if (cancel === "OK") {
 			expect(join).toBe("NOT_FOUND");
-			const back = await InventoryItemModel.find({
-				_id: { $in: [hostItem, joinItem] },
-			}).lean();
-			expect(back.map((r) => String(r.userId)).sort()).toEqual(
-				[host.id, joiner.id].sort()
-			);
+			expect(balances).toEqual([1000, 1000]);
 		} else {
 			expect(cancel).toBe("ENDED");
-			// Both items are in the winner's inventory now.
-			const both = [
-				...(await inventoryOf(host)),
-				...(await inventoryOf(joiner)),
-			];
-			expect(both).toHaveLength(2);
+			expect(balances).toEqual([1500, 500]);
 		}
 	});
 
-	test("expiry job cancels flips older than the window only", async () => {
-		const host = await makeUser();
-		const old = await createCoinflip(host, 1, [await item(host, 100)]);
-		const fresh = await createCoinflip(host, 2, [await item(host, 100)]);
-		await CoinflipModel.updateOne(
-			{ number: old.number },
+	test("the expiry job cancels flips older than the window only", async () => {
+		const host = await player();
+		const old = await createCoinflip(host, 1, 100);
+		const fresh = await createCoinflip(host, 2, 200);
+		const items = await makeStakeItems(host, [500]);
+		const withItems = await openItemFlip(host, 1, items);
+		await CoinflipModel.updateMany(
+			{ number: { $in: [old.number, withItems] } },
 			{ $set: { createdAt: new Date(Date.now() - COINFLIP_EXPIRY_MS - 1000) } }
 		);
-		expect(await expireOpenCoinflips()).toEqual({ expired: 1 });
-		expect(await CoinflipModel.exists({ number: old.number })).toBeNull();
-		expect(await CoinflipModel.exists({ number: fresh.number })).not.toBeNull();
-		expect(
-			await BankItemModel.countDocuments({ deleted: false, locked: true })
-		).toBe(1);
-		expect(await inventoryOf(host)).toHaveLength(1);
+		expect(await expireOpenCoinflips()).toEqual({ expired: 2 });
+		const left = await CoinflipModel.find({}).lean();
+		expect(left.map((f) => f.number)).toEqual([fresh.number]);
+		expect(await coinsOf(host)).toBe(800);
+		expect((await inventoryOf(host)).map((r) => String(r._id))).toEqual(items);
 	});
 });
 
 test("the lobby says how many comments a flip's page has", async () => {
-	const host = await makeUser({}, "Host");
-	const talked = await createCoinflip(host, 1, [await item(host, 1000)]);
+	const host = await player();
+	const talked = await createCoinflip(host, 1, 100);
 	await PostModel.create({
 		authorId: host.userId,
 		commentCount: 3,
@@ -379,19 +313,19 @@ test("the lobby says how many comments a flip's page has", async () => {
 		pageId: String(talked.number),
 		pageType: "coinflip",
 	});
-	const quiet = await createCoinflip(host, 2, [await item(host, 2000)]);
+	const quiet = await createCoinflip(host, 2, 200);
 	expect(
-		(await getLobby()).open.map((f) => [f.number, f.commentCount])
+		(await getLobby()).open.map((f) => [f.number, f.coins, f.commentCount])
 	).toEqual([
-		[quiet.number, 0],
-		[talked.number, 3],
+		[quiet.number, 200, 0],
+		[talked.number, 100, 3],
 	]);
 });
 
 describe("lobby micro-cache", () => {
 	test("concurrent polls share one computation; writes invalidate it", async () => {
-		const host = await makeUser({}, "Host");
-		const first = await createCoinflip(host, 1, [await item(host, 1000)]);
+		const host = await player();
+		const first = await createCoinflip(host, 1, 100);
 
 		// Viewer-independent payload: the same object for parallel pollers.
 		const [a, b] = await Promise.all([getLobby(), getLobby()]);
@@ -405,7 +339,7 @@ describe("lobby micro-cache", () => {
 		spy.mockRestore();
 
 		// …but every service write drops the cache: the creator sees their flip.
-		const second = await createCoinflip(host, 2, [await item(host, 2000)]);
+		const second = await createCoinflip(host, 2, 200);
 		const after = await getLobby();
 		expect(after).not.toBe(a);
 		expect(after.open.map((f) => f.number)).toEqual([

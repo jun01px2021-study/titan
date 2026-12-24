@@ -44,11 +44,6 @@ export const figures = {
 		height: 348,
 		width: 656,
 	},
-	"coinflip-round": {
-		alt: "Flow chart: a coinflip from creation to cancellation or payout.",
-		height: 462,
-		width: 601,
-	},
 	"commit-reveal": {
 		alt: "Sequence diagram: the hash is published before you play and the seed after, so you can check the result was fixed in advance.",
 		height: 622,
@@ -88,16 +83,6 @@ export const figures = {
 		alt: "A front desk set on a workbench. A call bell stands at the front with a player waiting before it: ring it to open a ticket and talk to the staff. Beside it a ticket spike holds five paper slips, the most tickets you can open in ten minutes. A blank form on a clipboard has three boxes: category, subject and message. At the back a sorter has nine pigeonholes, one for each group of ticket categories, and each hole holds one card per category in its group. Next to it stand three stacked trays, one for each ticket status: open, support reply and closed.",
 		height: 460,
 		width: 720,
-	},
-	"house-cut": {
-		alt: "Flow chart: how the house cut picks at most one item from the pot.",
-		height: 461,
-		width: 591,
-	},
-	"jackpot-round-end": {
-		alt: "Flow chart: when a Super Jackpot round is drawn, waits for a second player or is cancelled.",
-		height: 658,
-		width: 725,
 	},
 	legal: {
 		alt: "A notary's seal press on a workbench. Its lever is down and the round die on the end of the ram presses a fan of three documents, one for each legal page: the community rules, the terms of service and the privacy policy. The top sheet is the terms, with fifteen ruled lines for its fifteen sections. The two sheets under it show seven lines each, for the seven sections of the rules and of the privacy policy. A closed padlock stands on the privacy sheet. A fountain pen lies on its rest in front of the press, next to an ink bottle.",

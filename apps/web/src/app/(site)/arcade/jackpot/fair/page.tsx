@@ -10,8 +10,8 @@ import { CasinoSubNav } from "@/components/casino/casino-nav";
 import { Mono, PlayerChip } from "@/components/coinflip/bits";
 import { FairRow, Glossary, VerifyHashForm } from "@/components/coinflip/fair";
 import { JACKPOT_LINKS } from "@/components/coinflip/nav";
+import { StakeAmount } from "@/components/coinflip/stake-amount";
 import type { JackpotVerification } from "@/components/coinflip/types";
-import { Credits } from "@/components/core/num";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -20,7 +20,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Verify a Super Jackpot round: paste its hash to reveal the seeds and winning factor, and see how deposited item value becomes tickets and picks the winner.",
+		"Verify a Super Jackpot round: paste its hash to reveal the seeds and winning factor, and see how the lucky coins in the pot become tickets and pick the winner.",
 	path: "/arcade/jackpot/fair",
 	title: "Super Jackpot fairness",
 });
@@ -38,8 +38,8 @@ const hash = createHash("sha256")
   .update(\`\${serverSeed}-\${publicSeed}-\${round}-\${winningFactor}\`)
   .digest("hex");
 
-const sum = 1538.14; // total pot in $
-const winningTicket = Math.floor(sum * 100 * Number(winningFactor)) / 100;
+const coins = 1538; // lucky coins in the pot
+const winningTicket = 1 + Math.floor(coins * Number(winningFactor));
 
 console.log(\`The winning ticket for round #\${round} is \${winningTicket} with the hash of \${hash}\`);`;
 
@@ -115,10 +115,12 @@ export default async function JackpotFairPage({
 									<Mono>{result.computedHash}</Mono>
 								</FairRow>
 								<FairRow label="Total">
-									<Credits cents={result.sum} />
+									<StakeAmount cents={result.sum} coins={result.coins} />
 								</FairRow>
 								<FairRow label="Winning ticket">
-									{(result.winningTicket / 100).toFixed(2)}
+									{result.coins > 0
+										? result.winningTicket.toLocaleString("en-US")
+										: (result.winningTicket / 100).toFixed(2)}
 								</FairRow>
 								<FairRow label="Winner">
 									<PlayerChip player={result.winner} />
@@ -139,10 +141,14 @@ export default async function JackpotFairPage({
 						players deposit.
 					</p>
 					<p>
-						Deposited items are assigned tickets in the order they were
-						deposited: for every $0.01 of item value the player receives 0.01
-						tickets. The winning ticket is the pot total multiplied by the
-						winning factor.
+						Every lucky coin in the pot is one ticket, numbered from 1 in the
+						order the players joined. The winning ticket is 1 plus the coins in
+						the pot multiplied by the winning factor, rounded down.
+					</p>
+					<p>
+						Rounds from before lucky coins were played with items: there every
+						$0.01 of item value was 0.01 tickets, and the winning ticket is the
+						pot&apos;s value multiplied by the winning factor.
 					</p>
 					<section
 						aria-label="Verification code"
@@ -165,8 +171,8 @@ export default async function JackpotFairPage({
 								"A number in [0, 1) used to pick the winning ticket",
 							],
 							["hash", "Everything above combined together generates the hash"],
-							["sum", "The total value of the jackpot"],
-							["winningTicket", "sum × winningFactor, truncated to the cent"],
+							["coins", "The lucky coins in the pot"],
+							["winningTicket", "1 + coins × winningFactor, rounded down"],
 						]}
 					/>
 				</CardContent>

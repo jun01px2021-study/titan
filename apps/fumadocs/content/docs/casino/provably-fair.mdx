@@ -65,13 +65,13 @@ function verifyCoinflip(serverSeed, publicSeed, win, hash) {
 
 ### Super Jackpot
 
-The winning factor picks the winning **ticket**: every $0.01 (one cent) deposited is one
-ticket, handed out in deposit order. The first player holds tickets `0` to `d₁`, every
-next player `previous + 1` to `previous + d` (where `d` is their deposit in cents and
-`previous` is the total deposited before them).
+The winning factor picks the winning **ticket**: every Lucky Coin is one ticket, handed out in
+the order players joined. The first player holds tickets `1` to `d₁`, every
+next player `previous + 1` to `previous + d` (where `d` is the number of coins they put in and
+`previous` is the total put in before them).
 
 ```text
-winning ticket = floor(pot in cents × winningFactor)
+winning ticket = 1 + floor(coins in the pot × winningFactor)
 ```
 
 The multiplication is exact (decimal, not floating point), so this snippet does it with
@@ -80,8 +80,8 @@ integers:
 ```js
 import { createHash } from "node:crypto";
 
-// deposits: each player's deposit in cents, in deposit order.
-// Returns the winner's position in that list (0 = first depositor).
+// deposits: the Lucky Coins of each player, in the order they joined.
+// Returns the winner's position in that list (0 = joined first).
 function verifyJackpot(serverSeed, publicSeed, round, winningFactor, hash, deposits) {
   const hashOk =
     createHash("sha256")
@@ -89,14 +89,15 @@ function verifyJackpot(serverSeed, publicSeed, round, winningFactor, hash, depos
       .digest("hex") === hash;
   const pot = deposits.reduce((sum, d) => sum + d, 0);
   const [whole, decimals = ""] = winningFactor.split(".");
-  const ticket = Number(
-    (BigInt(pot) * BigInt(whole + decimals)) / 10n ** BigInt(decimals.length)
-  );
+  const ticket =
+    1 +
+    Number(
+      (BigInt(pot) * BigInt(whole + decimals)) / 10n ** BigInt(decimals.length)
+    );
   let previous = 0;
   let winner = -1;
   deposits.forEach((d, i) => {
-    const low = i === 0 ? previous : previous + 1;
-    if (winner === -1 && ticket >= low && ticket <= previous + d) {
+    if (winner === -1 && ticket > previous && ticket <= previous + d) {
       winner = i;
     }
     previous += d;
@@ -104,6 +105,12 @@ function verifyJackpot(serverSeed, publicSeed, round, winningFactor, hash, depos
   return { hashOk, ticket, winner };
 }
 ```
+
+<Callout type="info" title="Older rounds played with items">
+  Before Lucky Coins, every $0.01 of item value was one ticket and the numbers started at `0`:
+  `winning ticket = floor(pot in cents × winningFactor)`. The first player held tickets `0` to
+  `d₁`.
+</Callout>
 
 ### Break the Safe
 

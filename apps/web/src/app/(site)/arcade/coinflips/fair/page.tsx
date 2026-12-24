@@ -10,8 +10,8 @@ import { CasinoSubNav } from "@/components/casino/casino-nav";
 import { Mono, PlayerChip } from "@/components/coinflip/bits";
 import { FairRow, Glossary, VerifyHashForm } from "@/components/coinflip/fair";
 import { COINFLIP_LINKS } from "@/components/coinflip/nav";
+import { StakeAmount } from "@/components/coinflip/stake-amount";
 import type { CoinflipVerification } from "@/components/coinflip/types";
-import { Credits } from "@/components/core/num";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -114,7 +114,7 @@ export default async function CoinflipFairPage({
 									<Mono>{result.computedHash}</Mono>
 								</FairRow>
 								<FairRow label="Total">
-									<Credits cents={result.total} />
+									<StakeAmount cents={result.total} coins={result.coins * 2} />
 								</FairRow>
 								<FairRow label="Winner">
 									<PlayerChip player={result.winner} />

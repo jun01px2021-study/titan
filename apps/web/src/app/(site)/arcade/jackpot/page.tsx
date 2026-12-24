@@ -11,7 +11,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Titan's Super Jackpot: one pot, one winner, provably fair. Closed while it changes to lucky coins; past rounds stay in the history with their fairness check.",
+		"Titan's Super Jackpot: put lucky coins in one pot and one player wins them all. The more you put in, the higher your chance. Provably fair, every half hour.",
 	path: "/arcade/jackpot",
 	title: "Super Jackpot",
 });
@@ -43,7 +43,7 @@ export default async function JackpotPage({
 				])}
 			/>
 			<PageHeader
-				description="One pot, one winner. The more you put in, the higher your chance. Provably fair."
+				description="One pot of lucky coins, one winner. The more you put in, the higher your chance. Provably fair."
 				title="Super Jackpot"
 			/>
 			<CasinoSubNav links={JACKPOT_LINKS} />

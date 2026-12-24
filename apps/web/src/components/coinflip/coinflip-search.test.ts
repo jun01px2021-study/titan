@@ -20,6 +20,7 @@ const flip = (
 	items: string[],
 	participant: PlayerCard | null = null
 ): CoinflipSummary => ({
+	coins: 0,
 	commentCount: 0,
 	createdAt: "2026-01-01T00:00:00.000Z",
 	ended: false,
@@ -37,7 +38,6 @@ const flip = (
 	hostSide: 1,
 	hostSum: 100,
 	id: String(number),
-	joinRange: { max: 103, min: 97 },
 	number,
 	participant,
 	participantSide: 2,

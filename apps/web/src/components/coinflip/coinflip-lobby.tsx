@@ -1,6 +1,6 @@
 "use client";
 
-import { VALUE_STAKES_OPEN } from "@hype/contracts/casino-stakes";
+import { type CreateCoinflipResult, coinsText } from "@hype/contracts/coinflip";
 import { filterByWords, searchWords } from "@hype/contracts/search-words";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
@@ -18,30 +18,30 @@ import {
 } from "@hype/ui/components/empty";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { EyeIcon, PlusIcon, ScaleIcon } from "lucide-react";
+import { EyeIcon, PlusIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useInvalidateStakeItems } from "@/components/casino/stake-picker";
 import { priceLine } from "@/components/casino/stake-price";
-import { Credits } from "@/components/core/num";
 import { ItemStrip } from "@/components/items/item-tile";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { QueryError } from "@/components/site/query-state";
 import { CommentCount } from "@/components/social/comment-count";
-import { useMe } from "@/hooks/use-me";
+import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { COINFLIP_LOBBY_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { PlayerChip, SideDot } from "./bits";
+import { CoinStakeDialog } from "./coin-stake-dialog";
 import { coinflipSearchText } from "./coinflip-search";
 import { SIDE_LABEL } from "./lib";
-import { StakeItemDialog } from "./stake-item-dialog";
-import { StakesClosedNote } from "./stakes-closed-note";
+import { StakeAmount } from "./stake-amount";
 import type { CoinflipLobby, CoinflipSummary, Side } from "./types";
+
+const SIDES: readonly Side[] = [1, 2];
 
 function CoinflipRow({
 	cf,
@@ -54,8 +54,8 @@ function CoinflipRow({
 }) {
 	const href = `/arcade/coinflips/${cf.number}` as Route;
 	const joinable =
-		VALUE_STAKES_OPEN &&
 		!cf.ended &&
+		cf.coins > 0 &&
 		viewerId !== null &&
 		cf.host?.userId !== viewerId;
 	return (
@@ -75,19 +75,16 @@ function CoinflipRow({
 					size={36}
 				/>
 			</div>
-			<div
-				className="text-right sm:w-40"
-				title="Participants must deposit items in this price range"
+			<p
+				className="text-right font-semibold sm:w-40"
+				title={
+					cf.coins > 0
+						? `Both players put in ${coinsText(cf.coins)}`
+						: "Played with items"
+				}
 			>
-				<p className="flex items-center justify-end gap-1 font-mono font-semibold tabular-nums">
-					<Credits cents={cf.hostSum} />
-				</p>
-				<p className="inline-flex items-center gap-1 font-mono text-muted-foreground text-xs tabular-nums">
-					<ScaleIcon className="size-3" />
-					<Credits cents={cf.joinRange.min} /> –{" "}
-					<Credits cents={cf.joinRange.max} />
-				</p>
-			</div>
+				<StakeAmount cents={cf.hostSum} coins={cf.coins} />
+			</p>
 			<div className="flex items-center justify-end gap-2 sm:w-40">
 				<CommentCount value={cf.commentCount} />
 				{cf.ended ? (
@@ -129,66 +126,55 @@ function NewCoinflipDialog({
 }) {
 	const router = useRouter();
 	const queryClient = useQueryClient();
-	const invalidateStakeItems = useInvalidateStakeItems();
+	const invalidateMe = useInvalidateMe();
 	const [pending, setPending] = useState<Side | null>(null);
 
-	const create = async (side: Side, ids: string[], reset: () => void) => {
+	const create = async (side: Side, coins: number) => {
 		setPending(side);
 		try {
-			const res = await api.post<{ number: number }>(
+			const res = await api.post<CreateCoinflipResult>(
 				"/api/coinflip/coinflips",
-				{
-					items: ids,
-					side,
-				}
+				{ coins, side }
 			);
-			toast.success(`Coinflip #${res.number} created`);
-			reset();
+			toast.success(
+				`Coinflip #${res.number} created for ${coinsText(res.coins)}`
+			);
 			onOpenChange(false);
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: ["coinflip"] }),
-				invalidateStakeItems(),
-			]);
+			await queryClient.invalidateQueries({ queryKey: ["coinflip"] });
 			router.push(`/arcade/coinflips/${res.number}` as Route);
 		} catch (error) {
 			toast.error(
 				error instanceof ApiError ? error.message : "Could not create coinflip"
 			);
-			invalidateStakeItems();
 		} finally {
 			setPending(null);
+			invalidateMe();
 		}
 	};
 
 	return (
-		<StakeItemDialog
-			actions={({ ids, total }, reset) => (
-				<>
+		<CoinStakeDialog
+			actions={(coins) =>
+				SIDES.map((side) => (
 					<Button
-						busy={pending !== null}
-						disabled={ids.length === 0 || total <= 0}
-						onClick={() => create(1, ids, reset)}
+						busy={pending === side}
+						disabled={coins === null || pending !== null}
+						key={side}
+						onClick={() => {
+							if (coins !== null) {
+								create(side, coins);
+							}
+						}}
 						variant="outline"
 					>
-						<SideDot decorative side={1} />
-						{pending === 1 ? "Creating…" : "Create as Red"}
+						<SideDot decorative side={side} />
+						Create as {SIDE_LABEL[side]}
 					</Button>
-					<Button
-						busy={pending !== null}
-						disabled={ids.length === 0 || total <= 0}
-						onClick={() => create(2, ids, reset)}
-						variant="outline"
-					>
-						<SideDot decorative side={2} />
-						{pending === 2 ? "Creating…" : "Create as Blue"}
-					</Button>
-				</>
-			)}
-			description="Pick the items to wager and a side. Anyone joining must match your value within ±3%."
-			maxItems={100}
+				))
+			}
+			description="Pick how many lucky coins to play for, then a side. Whoever joins puts in the same, and the winner gets it all."
 			onOpenChange={onOpenChange}
 			open={open}
-			purpose="coinflip"
 			title="New coinflip"
 		/>
 	);
@@ -306,11 +292,9 @@ function LobbyState({
 				<Empty className="py-10">
 					<EmptyHeader>
 						<EmptyTitle>No coinflips yet</EmptyTitle>
-						{VALUE_STAKES_OPEN ? (
-							<EmptyDescription>
-								Start one by wagering items from your inventory.
-							</EmptyDescription>
-						) : null}
+						<EmptyDescription>
+							Start one with your lucky coins.
+						</EmptyDescription>
 					</EmptyHeader>
 				</Empty>
 			) : null}
@@ -356,21 +340,17 @@ export function CoinflipLobbyView({
 
 	return (
 		<div className="space-y-4">
-			{VALUE_STAKES_OPEN ? (
-				<div className="flex flex-wrap items-center gap-2">
-					<PlayButton
-						onCreate={() => setCreating(true)}
-						signedIn={Boolean(me.data)}
-					/>
-				</div>
-			) : (
-				<StakesClosedNote />
-			)}
+			<div className="flex flex-wrap items-center gap-2">
+				<PlayButton
+					onCreate={() => setCreating(true)}
+					signedIn={Boolean(me.data)}
+				/>
+			</div>
 
 			<div className="max-w-xl space-y-2">
 				<ListSearch
 					label="Search coinflips"
-					placeholder="Search by player, SteamID, item or #number"
+					placeholder="Search by player, SteamID or #number"
 				/>
 				<SearchSummary
 					clearHref="/arcade/coinflips"

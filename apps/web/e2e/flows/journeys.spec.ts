@@ -232,25 +232,66 @@ test("forum: create a thread and reply to it", async ({ browser }) => {
 	await expect(page.getByText("First reply from the e2e suite.")).toBeVisible();
 });
 
-test("coinflips and the jackpot take no items: the page says so, the API refuses", async ({
+test("coinflip: two players put in the same lucky coins, the winner gets them all", async ({
 	browser,
 }) => {
-	const { api, page } = await openSession(browser, "user");
-	for (const path of ["/arcade/coinflips", "/arcade/jackpot"]) {
-		await page.goto(path);
-		await expect(
-			page.getByText("Closed while the stakes change to Lucky Coins")
-		).toBeVisible();
-		await expect(
-			page.getByRole("button", { name: /New coinflip|Deposit/ })
-		).toHaveCount(0);
-	}
-	const refused = await api.send("POST", "/api/coinflip/coinflips", {
+	const host = await openSession(browser, "user");
+	const joiner = await openSession(browser, "user2");
+	const coinsOf = async ({ api }: typeof host) =>
+		(await me(api)).balances.luckycoins;
+	const before = [await coinsOf(host), await coinsOf(joiner)] as const;
+
+	// Items are no stake any more: such a request is refused.
+	const items = await host.api.send("POST", "/api/coinflip/coinflips", {
 		items: ["0123456789abcdef01234567"],
 		side: 1,
 	});
-	expect(refused.status).toBe(409);
-	expect(refused.body).toMatchObject({ error: { code: "STAKES_CLOSED" } });
+	expect(items.status).toBe(400);
+
+	await host.page.goto("/arcade/coinflips");
+	await host.page.getByRole("button", { name: "New coinflip" }).click();
+	const create = host.page.getByRole("dialog", { name: "New coinflip" });
+	const red = create.getByRole("button", { name: "Create as Red" });
+	await expect(red).toBeDisabled();
+	await create.getByRole("textbox", { name: "Lucky coins" }).fill("3");
+	await red.click();
+	await host.page.waitForURL(/\/arcade\/coinflips\/\d+$/);
+	await expect(
+		host.page.getByRole("button", { name: "Cancel & return coins" })
+	).toBeVisible();
+	expect(await coinsOf(host)).toBe(before[0] - 3);
+
+	await joiner.page.goto(host.page.url());
+	await joiner.page.getByRole("button", { name: /Join as Blue/ }).click();
+	const join = joiner.page.getByRole("dialog", { name: /Join coinflip/ });
+	await join.getByRole("button", { name: /Put in/ }).click();
+	await expect(join).toBeHidden();
+	await expect(joiner.page.getByText("Winner", { exact: true })).toBeVisible({
+		timeout: 20_000,
+	});
+
+	const after = [await coinsOf(host), await coinsOf(joiner)] as const;
+	expect(Math.abs(after[0] - before[0])).toBe(3);
+	expect(after[0] + after[1]).toBe(before[0] + before[1]);
+	await host.context.close();
+	await joiner.context.close();
+});
+
+test("jackpot: a player joins with lucky coins, once per round", async ({
+	browser,
+}) => {
+	const { api, context, page } = await openSession(browser, "user");
+	const before = (await me(api)).balances.luckycoins;
+	await page.goto("/arcade/jackpot");
+	await page.getByRole("button", { name: "Join jackpot" }).click();
+	const dialog = page.getByRole("dialog", { name: "Join the Super Jackpot" });
+	await dialog.getByRole("textbox", { name: "Lucky coins" }).fill("2");
+	await expect(dialog.getByText(/Your chance now/)).toBeVisible();
+	await dialog.getByRole("button", { name: "Join jackpot" }).click();
+	await expect(dialog).toBeHidden();
+	await expect(page.getByRole("button", { name: "Entered" })).toBeDisabled();
+	expect((await me(api)).balances.luckycoins).toBe(before - 2);
+	await context.close();
 });
 
 test("support: open a ticket, staff replies, owner answers", async ({

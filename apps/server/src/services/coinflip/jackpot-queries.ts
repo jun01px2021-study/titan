@@ -1,5 +1,4 @@
 // Super Jackpot read models (legacy load_superjackpot*.php,
-// load_new_superjackpot_items.php, get_latest_superjackpot_itemid.php,
 // find_superjackpot_winner.php, load_superjackpot_fair.php).
 
 import type {
@@ -11,24 +10,28 @@ import type {
 	JackpotViewer,
 } from "@hype/contracts/coinflip";
 import type { CursorPage } from "@hype/contracts/pagination";
-import { JackpotItemModel, JackpotModel, mongoose } from "@hype/db";
+import { JackpotItemModel, JackpotModel, type mongoose } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
-import { formatCredits } from "@hype/db/lib/wallet";
 
-import { jackpotHash, nextDrawTime, ticketRanges, winningTicket } from "./fair";
+import {
+	jackpotHash,
+	nextDrawTime,
+	roundTickets,
+	ticketRanges,
+	winningTicket,
+} from "./fair";
 import {
 	chanceOf,
 	ensureCurrentRound,
-	JACKPOT_MAX_ITEMS,
 	type JackpotRow,
+	potText,
 } from "./jackpot";
 import { type PotItemRow, potItemViews } from "./pot-items";
 import { sharedRead } from "./read-cache";
 import { cardFor, playerCards } from "./users";
 
 interface JackpotItemRow extends PotItemRow {
-	createdAt: Date;
 	jackpotId: mongoose.Types.ObjectId;
 	userId: mongoose.Types.ObjectId;
 }
@@ -51,10 +54,12 @@ async function roundViews(rows: JackpotRow[]): Promise<JackpotRound[]> {
 	const now = new Date();
 	return rows.map((r) => {
 		const roundItems = items.filter((i) => i.jackpotId.equals(r._id));
-		const ranges = ticketRanges(r.participants);
+		const tickets = roundTickets(r);
+		const ranges = ticketRanges(tickets);
 		const participants = r.participants
 			.map((p, idx) => ({
-				chance: chanceOf(p.deposit, r.sum),
+				chance: chanceOf(tickets, idx),
+				coins: p.coins ?? 0,
 				deposit: p.deposit,
 				firstDepositAt: p.firstDepositAt.toISOString(),
 				items: roundItems
@@ -64,19 +69,14 @@ async function roundViews(rows: JackpotRow[]): Promise<JackpotRound[]> {
 				tickets: ranges[idx] ?? { from: 0, to: 0 },
 			}))
 			.reverse();
-		const latest = roundItems.reduce<string | null>((max, i) => {
-			const id = String(i._id);
-			return !max || id > max ? id : max;
-		}, null);
 		return {
+			coins: r.coins ?? 0,
 			createdAt: createdIsoOf(r),
 			drawAt: r.drawAt ? r.drawAt.toISOString() : null,
 			ended: r.ended,
 			endedAt: r.endedAt ? r.endedAt.toISOString() : null,
 			hash: r.hash,
 			itemCount: r.itemCount,
-			latestItemId: latest,
-			maxItems: JACKPOT_MAX_ITEMS,
 			nextDrawAt: (r.drawAt ?? nextDrawTime(now)).toISOString(),
 			participants,
 			publicSeed: r.publicSeed,
@@ -99,7 +99,7 @@ const viewerState = (
 	const mine = view.participants.find((p) => p.player?.userId === viewerId);
 	return {
 		chance: mine?.chance ?? 0,
-		deposit: mine?.deposit ?? 0,
+		coins: mine?.coins ?? 0,
 		entered: Boolean(mine),
 	};
 };
@@ -121,14 +121,9 @@ export async function getCurrentRound(
 	return { round: view, viewer: viewerState(view, viewerId) };
 }
 
-/**
- * Poll a round (legacy load_new_superjackpot_items.php + get_latest_superjackpot_itemid.php):
- * deposits after `after` (item id) plus the round summary. `ended` rounds
- * include the result so the client can show the winner.
- */
+/** One round by its number; an ended one includes the result. */
 export async function getRoundUpdates(
 	round: number,
-	after: string | undefined,
 	viewerId: string | null
 ): Promise<JackpotRoundUpdates | null> {
 	const row = await JackpotModel.findOne({ round }).lean<JackpotRow>();
@@ -139,33 +134,7 @@ export async function getRoundUpdates(
 	if (!view) {
 		return null;
 	}
-	const newItems = await JackpotItemModel.find({
-		jackpotId: row._id,
-		...(after && mongoose.Types.ObjectId.isValid(after)
-			? { _id: { $gt: new mongoose.Types.ObjectId(after) } }
-			: {}),
-	})
-		.sort({ _id: 1 })
-		.limit(JACKPOT_MAX_ITEMS)
-		.lean<JackpotItemRow[]>();
-	const [cards, views] = await Promise.all([
-		playerCards(newItems.map((i) => i.userId)),
-		potItemViews(newItems),
-	]);
-	return {
-		items: newItems.flatMap((i) => {
-			const item = views.get(String(i._id));
-			return item
-				? {
-						...item,
-						createdAt: createdIsoOf(i),
-						player: cardFor(cards, i.userId),
-					}
-				: [];
-		}),
-		round: view,
-		viewer: viewerState(view, viewerId),
-	};
+	return { round: view, viewer: viewerState(view, viewerId) };
 }
 
 /** Winner announcement (legacy find_superjackpot_winner.php). */
@@ -180,6 +149,7 @@ export async function getRoundResult(
 	if (!(row.ended && row.winnerId)) {
 		return {
 			chance: 0,
+			coins: row.coins ?? 0,
 			ended: false,
 			message: null,
 			round: row.round,
@@ -190,19 +160,19 @@ export async function getRoundResult(
 	}
 	const cards = await playerCards([row.winnerId]);
 	const winner = cardFor(cards, row.winnerId, row.winnerSteamId ?? "");
-	const youWon = viewerId !== null && String(row.winnerId) === viewerId;
+	const winnerId = String(row.winnerId);
+	const youWon = winnerId === viewerId;
 	const chance =
 		row.winnerChance ??
 		chanceOf(
-			row.participants.find((p) =>
-				p.userId.equals(row.winnerId as mongoose.Types.ObjectId)
-			)?.deposit ?? 0,
-			row.sum
+			roundTickets(row),
+			row.participants.findIndex((p) => String(p.userId) === winnerId)
 		);
 	return {
 		chance,
+		coins: row.coins ?? 0,
 		ended: true,
-		message: `${youWon ? "YOU" : (winner?.name ?? "Someone")} ${youWon ? "have" : "has"} won the $${formatCredits(row.sum)} jackpot with a ${chance.toFixed(2)}% chance of winning!`,
+		message: `${youWon ? "YOU" : (winner?.name ?? "Someone")} ${youWon ? "have" : "has"} won the ${potText(row)} jackpot with a ${chance.toFixed(2)}% chance of winning!`,
 		round: row.round,
 		sum: row.sum,
 		winner,
@@ -247,6 +217,7 @@ export async function verifyJackpot(
 		row.winningFactor
 	);
 	return {
+		coins: row.coins ?? 0,
 		computedHash,
 		createdAt: createdIsoOf(row),
 		endedAt: row.endedAt ? row.endedAt.toISOString() : null,
@@ -258,6 +229,6 @@ export async function verifyJackpot(
 		sum: row.sum,
 		winner: cardFor(cards, row.winnerId, row.winnerSteamId ?? ""),
 		winningFactor: row.winningFactor,
-		winningTicket: winningTicket(row.sum, row.winningFactor),
+		winningTicket: winningTicket(roundTickets(row), row.winningFactor),
 	};
 }

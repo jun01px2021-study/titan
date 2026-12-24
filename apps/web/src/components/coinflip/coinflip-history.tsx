@@ -5,11 +5,11 @@ import { CheckIcon, EyeIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { CursorList, useCursorList } from "@/components/casino/cursor-list";
-import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { CommentCount } from "@/components/social/comment-count";
 
 import { Mono, PlayerChip, SideDot } from "./bits";
+import { StakeAmount } from "./stake-amount";
 import type { CoinflipSummary, CursorPage } from "./types";
 
 /** Ended coinflips (legacy load_coinflips_history.php), cursor-paginated. */
@@ -42,9 +42,11 @@ export function CoinflipHistory({
 								<span className="font-medium">Coinflip #{cf.number}</span>
 								<CommentCount value={cf.commentCount} />
 							</div>
-							<span className="inline-flex items-center gap-1 font-mono tabular-nums sm:w-28">
-								<Credits cents={cf.total} />
-							</span>
+							<StakeAmount
+								cents={cf.total}
+								className="sm:w-28"
+								coins={cf.coins * 2}
+							/>
 							<Link
 								className="min-w-0 truncate text-muted-foreground hover:underline sm:max-w-[16ch]"
 								href={`/arcade/coinflips/fair?hash=${cf.hash}` as Route}

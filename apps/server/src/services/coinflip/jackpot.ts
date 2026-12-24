@@ -1,13 +1,14 @@
-// Super Jackpot game logic (legacy deposit_items.php, draw_jackpot.php) plus
-// the lone-participant refund (new). Read models live in jackpot-queries.ts.
+// Super Jackpot game logic (legacy deposit_items.php, draw_jackpot.php).
+// Players put in Lucky Coins and the winner gets the whole pot (#1770); a round
+// that still holds items is only drawn or returned. Refunds live in
+// jackpot-refund.ts, read models in jackpot-queries.ts.
 import {
-	JACKPOT_MAX_DEPOSIT_ITEMS,
+	coinsText,
 	type JackpotDepositResult,
 	type JackpotDrawResult,
 } from "@hype/contracts/coinflip";
 import {
 	ActivityModel,
-	JackpotItemModel,
 	JackpotModel,
 	mongoose,
 	NotificationModel,
@@ -15,34 +16,32 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 import { formatCredits } from "@hype/db/lib/wallet";
+
 import { assertNotTradeBanned } from "../core/trade-bans";
 import { shareJackpotWin } from "../social/moment-events";
 import type { Actor } from "./coinflips";
 import { CoinflipError } from "./errors";
-import {
-	awardStake,
-	holdStakeItems,
-	moveHouseCutToLottery,
-	returnStake,
-} from "./escrow";
+import { awardCoins, awardStake, type GameRef, stakeCoins } from "./escrow";
 import {
 	findTicketHolder,
 	newJackpotSeeds,
 	nextDrawTime,
+	type RoundTickets,
+	roundTickets,
 	winningTicket,
 } from "./fair";
 import { invalidateCoinflipReads } from "./read-cache";
 import { nextNumber } from "./sequence";
 import { playerCards } from "./users";
 
-/** A round ends immediately once the pot holds this many items. */
-export const JACKPOT_MAX_ITEMS = 500;
 /** Players needed before the half-hourly draw happens. */
 export const JACKPOT_MIN_PLAYERS = 2;
 /** A lone participant is refunded after waiting this long for an opponent. */
 export const JACKPOT_LONE_REFUND_MS = 24 * 60 * 60 * 1000;
 
 export interface ParticipantRow {
+	/** Missing in a round played with items. */
+	coins?: number;
 	deposit: number;
 	firstDepositAt: Date;
 	itemCount: number;
@@ -52,12 +51,13 @@ export interface ParticipantRow {
 
 export interface JackpotRow {
 	_id: mongoose.Types.ObjectId;
+	/** The pot; missing in a round played with items. */
+	coins?: number;
 	createdAt: Date;
 	drawAt?: Date | null;
 	ended: boolean;
 	endedAt?: Date | null;
 	hash: string;
-	houseCut?: { price: number } | null;
 	itemCount: number;
 	lastDepositAt?: Date | null;
 	participants: ParticipantRow[];
@@ -72,8 +72,23 @@ export interface JackpotRow {
 	winningTicket?: number | null;
 }
 
-export const chanceOf = (deposit: number, total: number) =>
-	total > 0 ? Math.round((deposit / total) * 10_000) / 100 : 0;
+export const gameRef = (refId: mongoose.Types.ObjectId): GameRef => ({
+	refId,
+	refType: "Jackpot",
+});
+
+/** The chance in percent of the player at `index`. */
+export const chanceOf = (
+	{ holders, total }: RoundTickets,
+	index: number
+): number =>
+	total > 0
+		? Math.round(((holders[index]?.deposit ?? 0) / total) * 10_000) / 100
+		: 0;
+
+/** What a pot is worth in words: Lucky Coins, or dollars of items (before). */
+export const potText = (round: Pick<JackpotRow, "coins" | "sum">): string =>
+	round.coins ? coinsText(round.coins) : `$${formatCredits(round.sum)}`;
 
 /* ------------------------------ round lifecycle ---------------------------- */
 
@@ -129,9 +144,9 @@ export async function ensureCurrentRound(): Promise<JackpotRow> {
 export type RoundResult = JackpotDrawResult;
 
 /**
- * Draw a round inside `session`: winning ticket = trunc(sum × winning_factor),
- * tickets assigned in deposit order. Pays out (minus the house cut), notifies
- * everyone and opens the next round. Returns null when already drawn.
+ * Draw a round inside `session`: winning ticket = 1 + trunc(coins ×
+ * winning_factor), tickets assigned in deposit order (./fair). Pays out the
+ * whole pot, notifies everyone and opens the next round. Returns null when already drawn.
  */
 export async function resolveRound(
 	jackpotId: mongoose.Types.ObjectId,
@@ -144,14 +159,15 @@ export async function resolveRound(
 	if (!(jp?.winningFactor && jp.participants.length > 0)) {
 		return null;
 	}
-	const ticket = winningTicket(jp.sum, jp.winningFactor);
-	const index = findTicketHolder(jp.participants, ticket);
-	const winner =
-		jp.participants[index >= 0 ? index : jp.participants.length - 1];
+	const tickets = roundTickets(jp);
+	const ticket = winningTicket(tickets, jp.winningFactor);
+	const holder = findTicketHolder(tickets, ticket);
+	const index = holder >= 0 ? holder : jp.participants.length - 1;
+	const winner = jp.participants[index];
 	if (!winner) {
 		return null;
 	}
-	const chance = chanceOf(winner.deposit, jp.sum);
+	const chance = chanceOf(tickets, index);
 	const now = new Date();
 	const closed = await JackpotModel.findOneAndUpdate(
 		{ _id: jp._id, ended: false },
@@ -172,36 +188,23 @@ export async function resolveRound(
 	}
 	await createRound(session);
 
-	const potItems = await JackpotItemModel.find({ jackpotId: jp._id })
-		.select("bankItemId price")
-		.session(session)
-		.lean<{ bankItemId: mongoose.Types.ObjectId; price: number }[]>();
-	const houseCut = await moveHouseCutToLottery(
-		potItems,
-		jp.sum,
-		{ refId: jp._id, refType: "Jackpot" },
-		{ steamId: winner.steamId, userId: winner.userId },
-		session
-	);
-	// The other players' stakes reach the winner's found-items inbox; the
-	// "You have won" notification below is the notice.
-	await awardStake(
-		{ refId: jp._id, refType: "Jackpot" },
-		{ steamId: winner.steamId, userId: winner.userId },
-		session,
-		{ method: "reward", silent: true }
-	);
-	if (houseCut) {
-		await JackpotModel.updateOne(
-			{ _id: jp._id },
-			{ $set: { houseCut } },
-			{ session }
+	const coins = jp.coins ?? 0;
+	if (coins > 0) {
+		await awardCoins(gameRef(jp._id), winner.userId, coins, session);
+	} else {
+		// The other players' items reach the winner's found-items inbox; the
+		// "You have won" notification below is the notice.
+		await awardStake(
+			gameRef(jp._id),
+			{ steamId: winner.steamId, userId: winner.userId },
+			session,
+			{ method: "reward", silent: true }
 		);
 	}
 
 	const cards = await playerCards([winner.userId]);
 	const winnerName = cards.get(String(winner.userId))?.name || "Someone";
-	const amount = `$${formatCredits(jp.sum)}`;
+	const amount = potText(jp);
 	const chanceText = `${chance.toFixed(2)}%`;
 	const base = {
 		category: "casino" as const,
@@ -236,7 +239,11 @@ export async function resolveRound(
 			{
 				actorId: winner.userId,
 				createdAt: now,
-				payload: { chance, round: jp.round, value: jp.sum },
+				payload: {
+					chance,
+					round: jp.round,
+					...(coins > 0 ? { coins } : { value: jp.sum }),
+				},
 				refId: String(jp._id),
 				refType: "Jackpot",
 				type: "jackpot.won",
@@ -244,106 +251,20 @@ export async function resolveRound(
 		],
 		{ session }
 	);
-	await shareJackpotWin(
-		winner.userId,
-		{
-			chance,
-			pot: { houseCut, rows: potItems },
-			round: jp.round,
-			valueCents: jp.sum,
-		},
-		{ now, refId: String(jp._id), refType: "Jackpot", session }
-	);
+	if (coins > 0) {
+		await shareJackpotWin(
+			winner.userId,
+			{ chance, coins, round: jp.round },
+			{ now, refId: String(jp._id), refType: "Jackpot", session }
+		);
+	}
 	return {
 		chance,
+		coins,
 		round: jp.round,
 		sum: jp.sum,
 		winnerId: String(winner.userId),
 	};
-}
-
-/**
- * Refund a round's only participant (new; legacy kept the items locked until
- * a second player showed up). Conditional on the round still being open with
- * exactly that one participant, so a concurrent second deposit wins the race.
- */
-export function refundLoneParticipant(
-	jackpotId: mongoose.Types.ObjectId,
-	now = new Date(),
-	message = "Nobody else joined the jackpot, so your items were returned to your inventory."
-): Promise<{ returned: number; userId: string } | null> {
-	return withTransaction(async (session) => {
-		const jp = await JackpotModel.findOne({
-			_id: jackpotId,
-			ended: false,
-			participants: { $size: 1 },
-		})
-			.select("_id round participants")
-			.session(session)
-			.lean<JackpotRow>();
-		const lone = jp?.participants[0];
-		if (!(jp && lone)) {
-			return null;
-		}
-		const reset = await JackpotModel.updateOne(
-			{
-				_id: jp._id,
-				ended: false,
-				participants: { $size: 1 },
-				"participants.0.userId": lone.userId,
-			},
-			{
-				$set: { itemCount: 0, participants: [], sum: 0 },
-				$unset: { drawAt: 1, lastDepositAt: 1 },
-			},
-			{ session }
-		);
-		if (reset.modifiedCount !== 1) {
-			return null;
-		}
-		const returned = await returnStake(
-			{ refId: jp._id, refType: "Jackpot" },
-			session
-		);
-		await JackpotItemModel.deleteMany({ jackpotId: jp._id }, { session });
-		await NotificationModel.create(
-			[
-				{
-					category: "casino",
-					createdAt: now,
-					message,
-					payload: { href: "/casino/jackpot", round: jp.round },
-					recipientId: lone.userId,
-					title: `Super Jackpot #${jp.round}`,
-					type: "jackpot.refunded",
-				},
-			],
-			{ session }
-		);
-		return { returned, userId: String(lone.userId) };
-	});
-}
-
-/** Job body: refund lone participants that waited longer than JACKPOT_LONE_REFUND_MS. */
-export async function refundStaleRounds(now = new Date()): Promise<number> {
-	const stale = await JackpotModel.find({
-		ended: false,
-		lastDepositAt: { $lte: new Date(now.getTime() - JACKPOT_LONE_REFUND_MS) },
-		participants: { $size: 1 },
-	})
-		.select("_id")
-		.lean<{ _id: mongoose.Types.ObjectId }[]>();
-	let refunded = 0;
-	for (const { _id } of stale) {
-		// biome-ignore lint/performance/noAwaitInLoops: one transaction per round
-		if (await refundLoneParticipant(_id, now)) {
-			refunded += 1;
-		}
-	}
-	if (refunded > 0) {
-		invalidateCoinflipReads();
-	}
-	return refunded;
 }
 
 /** Cron: draw every running round whose draw time has passed (≥ 2 players). */
@@ -377,23 +298,13 @@ export async function drawDueRounds(now = new Date()): Promise<RoundResult[]> {
 export async function depositToJackpot(
 	actor: Actor,
 	round: number,
-	itemIds: string[]
+	coins: number
 ): Promise<JackpotDepositResult> {
-	const ids = [...new Set(itemIds)];
-	if (ids.length === 0) {
-		throw new CoinflipError("MIN", "Select at least one item.");
-	}
-	if (ids.length > JACKPOT_MAX_DEPOSIT_ITEMS) {
-		throw new CoinflipError(
-			"MAX",
-			`You can deposit at most ${JACKPOT_MAX_DEPOSIT_ITEMS} items.`
-		);
-	}
 	const userId = new mongoose.Types.ObjectId(String(actor.userId));
 	return await withTransaction(async (session) => {
 		await assertNotTradeBanned({ userId }, [], new Date(), session);
 		const jp = await JackpotModel.findOne({ round })
-			.select("_id ended participants")
+			.select("_id ended itemCount participants")
 			.session(session)
 			.lean<JackpotRow>();
 		if (!jp || jp.ended) {
@@ -406,25 +317,31 @@ export async function depositToJackpot(
 				409
 			);
 		}
-		const items = await holdStakeItems(
-			userId,
-			ids,
-			{ refId: jp._id, refType: "Jackpot" },
-			session,
-			{ requirePositivePrice: true }
-		);
-		const deposit = items.reduce((s, i) => s + i.price, 0);
+		if (jp.itemCount > 0) {
+			throw new CoinflipError(
+				"CLOSED",
+				"This round was started with items. It ends soon, and the next one takes Lucky Coins.",
+				409
+			);
+		}
+		await stakeCoins(gameRef(jp._id), userId, coins, session);
 		const now = new Date();
 		// Atomic guard: one deposit per user per running round.
 		const updated = await JackpotModel.findOneAndUpdate(
-			{ _id: jp._id, ended: false, "participants.userId": { $ne: userId } },
 			{
-				$inc: { itemCount: items.length, sum: deposit },
+				_id: jp._id,
+				ended: false,
+				itemCount: 0,
+				"participants.userId": { $ne: userId },
+			},
+			{
+				$inc: { coins },
 				$push: {
 					participants: {
-						deposit,
+						coins,
+						deposit: 0,
 						firstDepositAt: now,
-						itemCount: items.length,
+						itemCount: 0,
 						steamId: actor.steamId,
 						userId,
 					},
@@ -432,7 +349,7 @@ export async function depositToJackpot(
 				$set: { lastDepositAt: now },
 			},
 			{
-				projection: { drawAt: 1, itemCount: 1, participants: 1 },
+				projection: { drawAt: 1, participants: 1 },
 				returnDocument: "after",
 				session,
 			}
@@ -451,27 +368,6 @@ export async function depositToJackpot(
 				{ session }
 			);
 		}
-		await JackpotItemModel.insertMany(
-			items.map((i) => ({
-				// The held copy (stored name).
-				bankItemId: i.id,
-				createdAt: now,
-				description: i.description,
-				image: i.image,
-				jackpotId: jp._id,
-				name: i.name,
-				price: i.price,
-				quality: i.quality,
-				steamId: actor.steamId,
-				storeItemId: i.storeItemId,
-				userId,
-			})),
-			{ session }
-		);
-		const resolved =
-			updated.itemCount >= JACKPOT_MAX_ITEMS
-				? await resolveRound(jp._id, session)
-				: null;
-		return { deposit, resolved, round };
+		return { coins, round };
 	}).finally(invalidateCoinflipReads);
 }

@@ -7,10 +7,6 @@ import {
 	createCoinflipSchema,
 	jackpotDepositSchema,
 	joinCoinflipSchema,
-	type QuoteResult,
-	quoteResultSchema,
-	quoteStakeItemsSchema,
-	stakeItemsSchema,
 } from "@hype/contracts/coinflip";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
@@ -22,7 +18,6 @@ import {
 	currentProfile,
 	currentUser,
 	notFound,
-	objectId,
 	rateLimit,
 	requireUser,
 	validate,
@@ -44,8 +39,6 @@ import {
 	createCoinflip,
 	joinCoinflip,
 } from "../services/coinflip/coinflips";
-import { assertItemStakesOpen } from "../services/coinflip/errors";
-import { listStakeItems, quoteStakeItems } from "../services/coinflip/escrow";
 import { depositToJackpot } from "../services/coinflip/jackpot";
 import {
 	getCurrentRound,
@@ -84,62 +77,6 @@ const spendLimit = (key: string) =>
 	rateLimit({ key, max: 20, windowMs: 60_000 });
 
 export const coinflipRoutes = new Hono<AppEnv>()
-	/* ------------------------------- stake items ----------------------------- */
-	/**
-	 * GET /stake-items?search=&for=coinflip|jackpot: the viewer's inventory
-	 * items a game can take (legacy load_inventory_items_for_coinflip /
-	 * _join_coinflip / _superjackpot). `id` is the inventory row. Jackpot only
-	 * lists items with a price above 0.
-	 */
-	.get(
-		"/stake-items",
-		describe({
-			response: stakeItemsSchema,
-			summary: "Inventory items for a coinflip or the Super Jackpot",
-		}),
-		requireUser,
-		validate(
-			"query",
-			z.object({
-				for: z.enum(["coinflip", "jackpot"]).default("coinflip"),
-				search: z.string().trim().max(100).optional(),
-			})
-		),
-		async (c) => {
-			const user = currentUser(c);
-			const q = c.req.valid("query");
-			const items = await listStakeItems(user.id, {
-				minPrice: q.for === "jackpot" ? 1 : 0,
-				search: q.search,
-			});
-			return c.json({ items });
-		}
-	)
-	/**
-	 * POST /stake-items/quote { ids } -> { available, total } (legacy
-	 * update_new_coinflip_total; read-only). Prices only the given inventory
-	 * rows the viewer still owns; `available` lists them.
-	 */
-	.post(
-		"/stake-items/quote",
-		describe({
-			response: quoteResultSchema,
-			summary: "Value of the picked inventory items",
-		}),
-		requireUser,
-		validate("json", quoteStakeItemsSchema),
-		async (c) => {
-			const user = currentUser(c);
-			const { ids } = c.req.valid("json");
-			const { items, total } = await quoteStakeItems(user.id, ids);
-			const result: QuoteResult = {
-				available: items.map((i) => String(i.id)),
-				total,
-			};
-			return c.json(result);
-		}
-	)
-
 	/* -------------------------------- coinflips ------------------------------ */
 	/** GET /coinflips — lobby: open flips + 5 most recent closed (legacy load_coinflips.php). */
 	.get("/coinflips", async (c) => c.json(await getLobby()))
@@ -198,7 +135,7 @@ export const coinflipRoutes = new Hono<AppEnv>()
 		}
 		return c.json(cf);
 	})
-	/** POST /coinflips { side: 1|2, items: inventory row ids } (legacy new_coinflip.php). */
+	/** POST /coinflips { side: 1|2, coins } (legacy new_coinflip.php). */
 	.post(
 		"/coinflips",
 		describe({ status: 201, summary: "Create a coinflip" }),
@@ -207,12 +144,11 @@ export const coinflipRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("json", createCoinflipSchema),
 		async (c) => {
-			assertItemStakesOpen();
-			const { items, side } = c.req.valid("json");
-			return c.json(await createCoinflip(actorOf(c), side, items), 201);
+			const { coins, side } = c.req.valid("json");
+			return c.json(await createCoinflip(actorOf(c), side, coins), 201);
 		}
 	)
-	/** POST /coinflips/:number/join { items } (legacy join_coinflip.php). */
+	/** POST /coinflips/:number/join { coins } (legacy join_coinflip.php). */
 	.post(
 		"/coinflips/:number/join",
 		describe({ summary: "Join a coinflip" }),
@@ -223,9 +159,8 @@ export const coinflipRoutes = new Hono<AppEnv>()
 		validate("json", joinCoinflipSchema),
 		async (c) => {
 			const { number } = c.req.valid("param");
-			assertItemStakesOpen();
-			const { items } = c.req.valid("json");
-			return c.json(await joinCoinflip(actorOf(c), number, items));
+			const { coins } = c.req.valid("json");
+			return c.json(await joinCoinflip(actorOf(c), number, coins));
 		}
 	)
 	/** POST /coinflips/:number/cancel — host only, while nobody joined (new). */
@@ -259,23 +194,17 @@ export const coinflipRoutes = new Hono<AppEnv>()
 		cacheFor(c, 300);
 		return c.json(result);
 	})
-	/** GET /jackpot/rounds/:round?after=<itemId> (legacy load_new_superjackpot_items.php + get_latest_superjackpot_itemid.php). */
-	.get(
-		"/jackpot/rounds/:round",
-		validate("param", roundParam),
-		validate("query", z.object({ after: objectId.optional() })),
-		async (c) => {
-			const result = await getRoundUpdates(
-				c.req.valid("param").round,
-				c.req.valid("query").after,
-				viewerId(c)
-			);
-			if (!result) {
-				throw notFound("Round not found.");
-			}
-			return c.json(result);
+	/** GET /jackpot/rounds/:round. */
+	.get("/jackpot/rounds/:round", validate("param", roundParam), async (c) => {
+		const result = await getRoundUpdates(
+			c.req.valid("param").round,
+			viewerId(c)
+		);
+		if (!result) {
+			throw notFound("Round not found.");
 		}
-	)
+		return c.json(result);
+	})
 	/** GET /jackpot/rounds/:round/result (legacy find_superjackpot_winner.php). */
 	.get(
 		"/jackpot/rounds/:round/result",
@@ -291,10 +220,13 @@ export const coinflipRoutes = new Hono<AppEnv>()
 			return c.json(result);
 		}
 	)
-	/** POST /jackpot/rounds/:round/deposit { items } (legacy deposit_items.php). */
+	/** POST /jackpot/rounds/:round/deposit { coins } (legacy deposit_items.php). */
 	.post(
 		"/jackpot/rounds/:round/deposit",
-		describe({ status: 201, summary: "Deposit items into the Super Jackpot" }),
+		describe({
+			status: 201,
+			summary: "Put Lucky Coins into the Super Jackpot",
+		}),
 		requireUser,
 		spendLimit("jackpot.deposit"),
 		idempotent(),
@@ -302,8 +234,7 @@ export const coinflipRoutes = new Hono<AppEnv>()
 		validate("json", jackpotDepositSchema),
 		async (c) => {
 			const { round } = c.req.valid("param");
-			assertItemStakesOpen();
-			const { items } = c.req.valid("json");
-			return c.json(await depositToJackpot(actorOf(c), round, items), 201);
+			const { coins } = c.req.valid("json");
+			return c.json(await depositToJackpot(actorOf(c), round, coins), 201);
 		}
 	);

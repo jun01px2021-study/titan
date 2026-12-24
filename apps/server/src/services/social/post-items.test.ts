@@ -8,7 +8,7 @@ import type { ItemCopyView } from "@hype/contracts/item-copy";
 import type { CopyState, LinkedItem } from "../core/item-links";
 import { latestBatch } from "./activity-items";
 import { itemRefOf } from "./held-items";
-import { groupRefs, joinItems, mergeFinds, POST_ITEMS_KEPT } from "./item-refs";
+import { groupRefs, mergeFinds, POST_ITEMS_KEPT } from "./item-refs";
 import { postItemsOf, storedItems } from "./post-items";
 import { describeSystemPost } from "./system-post-describe";
 
@@ -404,18 +404,6 @@ describe("what a post stores", () => {
 			{ count: 3, itemId: HAT, name: "Pan", quality: "Legendary" },
 		]);
 		expect(mergeFinds([pan])).toEqual([pan]);
-	});
-
-	test("a second win adds its items to the post", () => {
-		const won = { itemRefs: [{ itemId: HAT }], itemTotal: 4 };
-		expect(joinItems(won, {})).toEqual(won);
-		expect(joinItems(null, {})).toEqual({});
-		expect(joinItems(won, { itemRefs: [{ serial: 7 }], itemTotal: 2 })).toEqual(
-			{
-				itemRefs: [{ itemId: HAT }, { serial: 7 }],
-				itemTotal: 6,
-			}
-		);
 	});
 
 	test("a present by its serial alone, or not at all", () => {

@@ -1,0 +1,23 @@
+// The wallet history sentences of Coinflips and the Super Jackpot, played with
+// Lucky Coins (#1770), spread into LEDGER_REASONS (./ledger.ts). No imports:
+// client components read them from there.
+export const COIN_GAME_LEDGER_REASONS = {
+	"casino.coinflip.returned": {
+		group: "casino",
+		text: "Lucky Coins back from a coinflip",
+	},
+	"casino.coinflip.stake": {
+		group: "casino",
+		text: "Lucky Coins put into a coinflip",
+	},
+	"casino.coinflip.won": { group: "casino", text: "Won a coinflip" },
+	"casino.jackpot.returned": {
+		group: "casino",
+		text: "Lucky Coins back from the Super Jackpot",
+	},
+	"casino.jackpot.stake": {
+		group: "casino",
+		text: "Lucky Coins put into the Super Jackpot",
+	},
+	"casino.jackpot.won": { group: "casino", text: "Won the Super Jackpot" },
+} as const;

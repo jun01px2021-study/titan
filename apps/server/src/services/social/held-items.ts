@@ -1,15 +1,10 @@
-// The copies a casino round held, as a feed post stores them (#840). A held
+// The copies a casino round holds, as a feed post stores them (#840). A held
 // row (BankItem) keeps the item and serial after the copy moved on.
 import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
 import { BankItemModel, type mongoose, StoreItemModel } from "@hype/db";
 
-import {
-	groupRefs,
-	POST_ITEMS_KEPT,
-	type PostItemRef,
-	type PostItemsPayload,
-} from "./item-refs";
+import { groupRefs, POST_ITEMS_KEPT, type PostItemRef } from "./item-refs";
 
 type ObjectIdT = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession | null | undefined;
@@ -85,24 +80,4 @@ export async function heldRefs(
 			some.flatMap((row) => refs.get(String(row.bankItemId)) ?? []),
 			heads
 		).slice(0, POST_ITEMS_KEPT);
-}
-
-/** What a pot held, and the item of it the house took. */
-export interface Pot {
-	houseCut?: { bankItemId: ObjectIdT } | null;
-	rows: readonly HeldRow[];
-}
-
-/** The items the winner of a pot got, or null when their rows are gone. */
-export async function potItems(
-	{ houseCut, rows }: Pot,
-	session?: Session
-): Promise<PostItemsPayload | null> {
-	const cut = String(houseCut?.bankItemId);
-	const won = rows
-		.filter((row) => String(row.bankItemId) !== cut)
-		.sort((a, b) => (b.price ?? 0) - (a.price ?? 0));
-	const top = won.slice(0, HELD_ROWS_MAX);
-	const itemRefs = (await heldRefs(top, session))(top);
-	return itemRefs.length > 0 ? { itemRefs, itemTotal: won.length } : null;
 }

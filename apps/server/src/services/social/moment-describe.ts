@@ -1,6 +1,7 @@
 // Headlines of a player's big moments (issue #755), part of `DESCRIBE` in
 // ./system-post-describe.ts. Plain text, from the payload alone: what the
 // post says is what was true when it happened.
+import { coinsText } from "@hype/contracts/coinflip";
 import { plainText } from "@hype/contracts/colour-codes";
 import type { MomentKind } from "@hype/contracts/feed-settings";
 import { titleValueText } from "@hype/contracts/titles-catalog";
@@ -137,7 +138,12 @@ const guild =
 		title: `${who(ctx)} ${what}`,
 	});
 
+/** The pot: Lucky Coins, or dollars in a post from before them. */
+const pot = (n: Reader["n"]): string =>
+	n("coins") > 0 ? coinsText(n("coins")) : price(n("valueCents"));
+
 function coinflipWin({ n }: Reader, ctx: DescribeContext): SystemDescription {
+	const inCoins = n("coins") > 0;
 	const many = n("wins") > 1;
 	return {
 		href:
@@ -146,15 +152,16 @@ function coinflipWin({ n }: Reader, ctx: DescribeContext): SystemDescription {
 				: `/casino/coinflips/${n("number")}`,
 		icon: "donate",
 		subtitle: many
-			? `${price(n("valueCents"))} won in total.`
+			? `${pot(n)} won in total.`
 			: `Coinflip #${fmt(n("number"))}.`,
 		title: many
 			? `${who(ctx)} won ${count(n("wins"), "big coinflip")}`
-			: `${who(ctx)} won a ${price(n("valueCents"))} coinflip`,
+			: `${who(ctx)} won ${inCoins ? `${pot(n)} in a coinflip` : `a ${pot(n)} coinflip`}`,
 	};
 }
 
 function jackpotWin({ n }: Reader, ctx: DescribeContext): SystemDescription {
+	const inCoins = n("coins") > 0;
 	const many = n("wins") > 1;
 	return {
 		href: many
@@ -162,11 +169,11 @@ function jackpotWin({ n }: Reader, ctx: DescribeContext): SystemDescription {
 			: `/casino/jackpot/history#round-${n("round")}`,
 		icon: "donate",
 		subtitle: many
-			? `${price(n("valueCents"))} won in total.`
+			? `${pot(n)} won in total.`
 			: `Round #${fmt(n("round"))}. The chance to win was ${n("chance").toFixed(2)}%.`,
 		title: many
 			? `${who(ctx)} won ${count(n("wins"), "big jackpot")}`
-			: `${who(ctx)} won the ${price(n("valueCents"))} jackpot`,
+			: `${who(ctx)} won the ${inCoins ? `jackpot of ${pot(n)}` : `${pot(n)} jackpot`}`,
 	};
 }
 

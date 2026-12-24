@@ -30,7 +30,7 @@ import {
 	drawDueRounds,
 	ensureCurrentRound,
 } from "../coinflip/jackpot";
-import { clearInventory, makeStakeItems } from "../coinflip/stake-test-helpers";
+import { clearInventory } from "../coinflip/stake-test-helpers";
 import { raiseCareerXp } from "../core/career-xp";
 import { xpForLevel } from "../core/level";
 import type { EventCtx } from "../game/core/registry";
@@ -303,57 +303,36 @@ describe("item grants", () => {
 });
 
 describe("casino", () => {
-	/** The two stakes, each its own item: no pot here pays the house. */
-	const itemRefs = [
-		expect.objectContaining({ itemId: expect.any(String) }),
-		expect.objectContaining({ itemId: expect.any(String) }),
-	];
-
-	const flip = async (cents: number) => {
-		const host = await makeUser();
-		const joiner = await makeUser();
-		const { number } = await createCoinflip(
-			host,
-			1,
-			await makeStakeItems(host, [cents])
-		);
-		const { won } = await joinCoinflip(
-			joiner,
-			number,
-			await makeStakeItems(joiner, [cents])
-		);
+	const flip = async (coins: number) => {
+		const host = await makeUser({ luckycoins: coins });
+		const joiner = await makeUser({ luckycoins: coins });
+		const { number } = await createCoinflip(host, 1, coins);
+		const { won } = await joinCoinflip(joiner, number, coins);
 		return { number, winner: won ? joiner : host };
 	};
 
 	test("a big coinflip is posted for its winner alone, a small one is not", async () => {
-		await flip(1000);
+		await flip(499);
 		expect(await moments()).toEqual([]);
-		const { number, winner } = await flip(5000);
+		const { number, winner } = await flip(500);
 		expect(await moments()).toEqual([
 			{
 				by: winner.id,
 				kind: "coinflip_win",
-				payload: {
-					itemRefs,
-					itemTotal: 2,
-					number,
-					valueCents: 10_000,
-					wins: 1,
-				},
+				payload: { coins: 1000, number, wins: 1 },
 			},
 		]);
 	});
 
 	test("a big jackpot is posted for its winner", async () => {
 		const { round } = await ensureCurrentRound();
-		const players = [await makeUser(), await makeUser()];
+		const players = [
+			await makeUser({ luckycoins: 800 }),
+			await makeUser({ luckycoins: 800 }),
+		];
 		for (const player of players) {
 			// biome-ignore lint/performance/noAwaitInLoops: deposits come one after another
-			await depositToJackpot(
-				player,
-				round,
-				await makeStakeItems(player, [4000])
-			);
+			await depositToJackpot(player, round, 800);
 		}
 		const open = await JackpotModel.findOne({ round }).lean();
 		await drawDueRounds(new Date((open?.drawAt?.getTime() ?? 0) + 1000));
@@ -362,14 +341,7 @@ describe("casino", () => {
 			{
 				by: String(ended?.winnerId),
 				kind: "jackpot_win",
-				payload: {
-					chance: 50,
-					itemRefs,
-					itemTotal: 2,
-					round,
-					valueCents: 8000,
-					wins: 1,
-				},
+				payload: { chance: 50, coins: 1600, round, wins: 1 },
 			},
 		]);
 	});

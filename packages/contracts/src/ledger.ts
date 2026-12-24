@@ -1,5 +1,6 @@
 // Wallet history (GET /api/commerce/ledger, /ledger/chart, /wallets, /profit): a
 // ledger `reason` as a group and a sentence, and the response shapes. Zod-free.
+import { COIN_GAME_LEDGER_REASONS } from "./coin-game-ledger";
 import { HIRE_LEDGER_REASONS } from "./hire-ledger";
 
 /**
@@ -10,10 +11,7 @@ import { HIRE_LEDGER_REASONS } from "./hire-ledger";
 export const WALLET_CURRENCIES = ["credits", "gems", "luckycoins"] as const;
 export type WalletCurrency = (typeof WALLET_CURRENCIES)[number];
 
-/**
- * What the ledger lists: the three wallets plus XP (the profile's score, logged
- * in `xp_entries` since the ledger began showing it; older XP has no rows).
- */
+/** What the ledger lists: the wallets plus XP (`xp_entries`; old XP has no rows). */
 export const LEDGER_CURRENCIES = [...WALLET_CURRENCIES, "xp"] as const;
 export type LedgerCurrency = (typeof LEDGER_CURRENCIES)[number];
 
@@ -62,6 +60,7 @@ export interface LedgerReasonRule {
  * shows (see `LEDGER_FALLBACK`), and apps/server's `ledger-reasons.test.ts` lists it.
  */
 export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
+	...COIN_GAME_LEDGER_REASONS,
 	...HIRE_LEDGER_REASONS,
 	admin: { group: "staff", text: "Balance adjusted by staff" },
 	"advent.door": { group: "rewards", text: "Advent Calendar door" },

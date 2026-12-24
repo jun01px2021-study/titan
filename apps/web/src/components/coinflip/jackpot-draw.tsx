@@ -12,7 +12,6 @@ import {
 
 import { ClassSilhouette } from "@/components/core/class-avatar";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
-import { Credits } from "@/components/core/num";
 import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { avatarAt } from "@/lib/avatar";
@@ -20,6 +19,7 @@ import { playSfx } from "@/lib/sfx";
 import { playTf2Sound, warmTf2Sounds } from "@/lib/tf2-sound-player";
 import { PlayerChip } from "./bits";
 import { type DrawStrip, drawStrip, shadeAt } from "./jackpot-lib";
+import { StakeAmount } from "./stake-amount";
 import type { JackpotParticipant, JackpotResult, PlayerCard } from "./types";
 
 /** Length of the run-down (`pot-land` in arcade.css). */
@@ -230,7 +230,11 @@ export function JackpotDraw({
 					{landed && result ? (
 						<div className="pot-winner space-y-1">
 							<p className="flex items-center justify-center gap-2 font-bold font-display text-2xl tabular-nums sm:justify-start">
-								<Credits cents={result.sum} />
+								<StakeAmount
+									cents={result.sum}
+									className="font-display"
+									coins={result.coins}
+								/>
 							</p>
 							<p className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm sm:justify-start">
 								<PlayerChip player={result.winner} />
