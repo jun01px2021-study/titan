@@ -151,7 +151,7 @@ export function BottomTabs() {
 	const festive = hydrated
 		? festiveNavAt(Date.now()).map((id) => FESTIVE_NAV[id])
 		: [];
-	const { claim, count } = useNavMarks()([
+	const { claim, count, why } = useNavMarks()([
 		...festive,
 		...[...rows("main"), ...rows("menu")].map((row) => row.entry),
 	]);
@@ -196,7 +196,7 @@ export function BottomTabs() {
 				<button
 					aria-expanded={openMobile}
 					aria-label={
-						marked ? `${menuName}, ${countWords(count, claim)}` : menuName
+						marked ? `${menuName}, ${countWords(count, claim, why)}` : menuName
 					}
 					className={ITEM}
 					onClick={() => setOpenMobile(true)}
@@ -215,6 +215,7 @@ export function BottomTabs() {
 								openMobile ? "ring-background" : "ring-muted"
 							)}
 							count={count}
+							why={why}
 						/>
 						{/* A row of the menu is new: the dot of the bell, in the same
 						    place. One per badge, stacked, so it goes once all are opened. */}

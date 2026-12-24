@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { ResultsView } from "@/components/guilds-hq/results/results-view";
+import { SectionVisit } from "@/components/site/section-visit";
 import { apiGetForPage } from "@/lib/api";
 
 /** Same shape the API accepts (2 to 5 letters or digits, any case). */
@@ -49,23 +50,25 @@ export default async function GuildResultsPage({ params }: Props) {
 	);
 	const hq = `/guilds/${encodeURIComponent(guild.tag)}`;
 	return (
-		<ResultsView
-			flag={{
-				color: guild.color,
-				emblem: guild.emblem,
-				id: guild.id,
-				name: guild.name,
-				tag: guild.tag,
-			}}
-			links={{
-				board: "/guilds",
-				hq,
-				manage: `${hq}/manage`,
-				results: `${hq}/results`,
-			}}
-			members={guild.memberCount}
-			results={results}
-			viewerId={viewer.userId ?? null}
-		/>
+		<SectionVisit section="guilds">
+			<ResultsView
+				flag={{
+					color: guild.color,
+					emblem: guild.emblem,
+					id: guild.id,
+					name: guild.name,
+					tag: guild.tag,
+				}}
+				links={{
+					board: "/guilds",
+					hq,
+					manage: `${hq}/manage`,
+					results: `${hq}/results`,
+				}}
+				members={guild.memberCount}
+				results={results}
+				viewerId={viewer.userId ?? null}
+			/>
+		</SectionVisit>
 	);
 }

@@ -42,8 +42,8 @@ export const newWord = (item: NavEntry, rail: boolean) =>
 	) : null;
 
 /** The counter for screen readers; the badge on the icon is a picture. */
-export function SpokenCount({ claim, count }: Mark) {
-	const words = countWords(count, claim);
+export function SpokenCount({ claim, count, why }: Mark) {
+	const words = countWords(count, claim, why);
 	return words ? <span className="sr-only">, {words}</span> : null;
 }
 
@@ -112,16 +112,14 @@ export function OutsideRow({
 /** A row's icon with its badge, in the rail's icon column or on its own. */
 export function RowGlyph({
 	active,
-	claim,
-	count,
 	item,
+	mark: { claim, count, why },
 	rail,
 	small,
 }: {
 	active: boolean;
-	claim: boolean;
-	count: number;
 	item: NavEntry;
+	mark: Mark;
 	rail: boolean;
 	small: boolean;
 }) {
@@ -133,6 +131,7 @@ export function RowGlyph({
 			icon={item.icon}
 			mark={rail && !(claim || count) ? newDot(item) : undefined}
 			small={small}
+			why={why}
 		/>
 	);
 	return rail ? <span className={ICON_BOX}>{glyph}</span> : glyph;

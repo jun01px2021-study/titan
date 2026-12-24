@@ -10,6 +10,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo } from "react";
 
+import { TodoMark } from "@/components/site/section-count";
+
 import type { GuildLinks } from "../guilds-nav";
 import { HqView } from "../hq/hq-view";
 import { activityFrom } from "./activity-from";
@@ -94,6 +96,9 @@ export function GuildHqLive({
 			variant="secondary"
 		>
 			Members and settings
+			{viewer.guildTag === guild.tag ? (
+				<TodoMark kinds={["guild-request"]} />
+			) : null}
 		</Button>
 	) : (
 		<GuildActions detail={detail} />

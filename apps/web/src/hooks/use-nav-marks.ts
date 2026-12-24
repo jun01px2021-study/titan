@@ -1,11 +1,13 @@
 "use client";
 
 import { pruneTree } from "@/components/site/nav-flyout-model";
+import { placeOfMark } from "@/config/mark-places";
 import { isNavVisible } from "@/config/nav";
 import type { NavChild } from "@/config/nav-types";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { useNews } from "@/hooks/use-news";
+import { FESTIVE_NAV, festiveNavAt } from "@/lib/festive-nav";
 import { type Mark, marksByHref, sumMarks } from "@/lib/nav-marks";
 import { viewerOf } from "@/lib/staff-role";
 
@@ -16,16 +18,25 @@ interface MarkedRow {
 	pages?: NavChild[];
 }
 
+/** The row of each mark now: in season Advent has a row of its own (#1334). */
+function placeNow(): (href: string) => string {
+	const festive = new Set<string>(
+		festiveNavAt(Date.now()).map((id) => FESTIVE_NAV[id].href)
+	);
+	return (href) => (festive.has(href) ? href : placeOfMark(href));
+}
+
 /**
  * The counter of sidebar entries (#1559): one entry's own and its pages', or
- * the sum of several. Pages this viewer cannot open do not count.
+ * the sum of several. Pages this viewer cannot open do not count, and a page
+ * without a row is marked on the row above it (#1869).
  */
 export function useNavMarks(): (rows: readonly MarkedRow[]) => Mark {
 	const { data: me } = useMe();
 	const flags = useFlags();
 	const news = useNews();
 	const viewer = viewerOf(me);
-	const marks = marksByHref(news, me?.newItems ?? 0);
+	const marks = marksByHref(news, me?.newItems ?? 0, placeNow());
 	const pages = (list: NavChild[] | undefined) =>
 		pruneTree(
 			list ?? [],

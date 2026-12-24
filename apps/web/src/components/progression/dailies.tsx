@@ -12,6 +12,7 @@ import { GemsIcon } from "@/components/core/currency-icon";
 import { Num } from "@/components/core/num";
 import { ItemPicture } from "@/components/items/item-picture";
 import { RelativeTime } from "@/components/site/relative-time";
+import { TodoMark } from "@/components/site/section-count";
 import { AuthorAvatar } from "@/components/social/author";
 import { StreakChip, StreakFire } from "@/components/streaks/streak-fire";
 import {
@@ -21,6 +22,7 @@ import {
 import type { StreakAuthor } from "@/components/streaks/streak-tiers-dialog";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
+import { NEWS_KEY } from "@/lib/live/query-keys";
 import { qualityTextColor } from "@/lib/name-color";
 import { toast } from "@/lib/toast";
 import { Section } from "./section";
@@ -124,7 +126,14 @@ function TaskRow({
 				)}
 			</span>
 			<div className="min-w-0 flex-1">
-				<p className="font-medium text-sm">{title}</p>
+				<p className="font-medium text-sm">
+					{title}
+					<TodoMark
+						className="ml-1.5 align-middle"
+						id={task.key}
+						kinds={["daily-reward"]}
+					/>
+				</p>
 				<p className="text-muted-foreground text-xs">{status}</p>
 			</div>
 			{task.gems === null ? (
@@ -235,6 +244,7 @@ export function Dailies({
 		},
 		onSuccess: (res) => {
 			queryClient.setQueryData(QUERY_KEY, res.state);
+			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
 			invalidateMe();
 			taskDoneToast(res.gems);
 		},
@@ -257,6 +267,7 @@ export function Dailies({
 			queryClient.setQueryData<DailiesState>(QUERY_KEY, (old) =>
 				old ? { ...old, weekly, weeklyHours } : old
 			);
+			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
 			invalidateMe();
 			toast.success("Weekly reward claimed", {
 				description: `${granted.reward} added to your inventory.`,

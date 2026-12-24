@@ -11,6 +11,8 @@ import type { LucideIcon } from "lucide-react";
 import { type CSSProperties, type ReactNode, useCallback, useRef } from "react";
 
 import { RingingBell, useRises } from "@/components/core/micro/ringing-bell";
+import { MarkTip } from "@/components/site/mark-tip";
+import { countText } from "@/lib/nav-marks";
 
 /**
  * `rail`: the desktop column, an icon column whose labels fade in while it is
@@ -132,24 +134,35 @@ export function useRailAnchor<T extends HTMLElement>() {
 	return { anchor, ref };
 }
 
-/** What a counter says: "!" for something to claim, else the number (#1559). */
-const countText = (count: number, claim: boolean): string => {
-	if (claim) {
-		return "!";
-	}
-	return count > 99 ? "99+" : String(count);
-};
+/** What a counter shows: "!" for something that waits, else the number (#1559). */
+const markText = (count: number, claim: boolean): string =>
+	claim ? "!" : countText(count);
+
+/** More reasons than this are a list, not a few words. */
+const MAX_REASONS = 3;
 
 /**
- * The same for screen readers, after the row's name; "" without a counter. It
- * says the number as it is drawn ("99+"), so the name holds the visible text.
+ * The same in words, for the tip and for screen readers after the row's name;
+ * "" without a counter. `why` holds the reasons (#1869). Without them it says
+ * the number as it is drawn ("99+").
  */
-export const countWords = (count: number, claim = false): string => {
+export const countWords = (
+	count: number,
+	claim = false,
+	why: readonly string[] = []
+): string => {
+	if (why.length > 0) {
+		const more = why.length - MAX_REASONS;
+		return [
+			...why.slice(0, MAX_REASONS),
+			...(more > 0 ? [`${more} more`] : []),
+		].join(". ");
+	}
 	if (claim) {
 		return "something to claim";
 	}
 	return count > 0
-		? `${countText(count, false)} new ${count === 1 ? "item" : "items"}`
+		? `${countText(count)} new ${count === 1 ? "item" : "items"}`
 		: "";
 };
 
@@ -161,16 +174,19 @@ export function RowIcon({
 	claim = false,
 	mark,
 	small,
+	why,
 }: {
 	icon: LucideIcon;
 	active: boolean;
 	badge?: number;
 	bell?: boolean;
-	/** Something waits to be claimed: the badge is a "!". */
+	/** Something waits for the player: the badge is a "!". */
 	claim?: boolean;
 	/** A mark on the icon's corner (the "New" dot of the closed rail). */
 	mark?: ReactNode;
 	small?: boolean;
+	/** Why the badge is there: shown while the row is pointed at (#1869). */
+	why?: readonly string[];
 }) {
 	const rises = useRises(badge ?? 0);
 	const glyphClass = cn(
@@ -201,7 +217,8 @@ export function RowIcon({
 					// A new key pops the badge again for each new notification.
 					key={rises}
 				>
-					{countText(badge ?? 0, claim)}
+					{markText(badge ?? 0, claim)}
+					{why ? <MarkTip words={countWords(badge ?? 0, claim, why)} /> : null}
 				</span>
 			) : null}
 			{mark}
@@ -214,10 +231,12 @@ export function QuietCount({
 	claim = false,
 	count = 0,
 	rail,
+	why,
 }: {
 	claim?: boolean;
 	count?: number;
 	rail: boolean;
+	why?: readonly string[];
 }) {
 	if (!(rail && (claim || count))) {
 		return null;
@@ -227,7 +246,8 @@ export function QuietCount({
 			className="rail-label ml-2 text-brand-text tabular-nums"
 			data-quiet-word=""
 		>
-			{countText(count, claim)}
+			{markText(count, claim)}
+			{why ? <MarkTip words={countWords(count, claim, why)} /> : null}
 		</span>
 	);
 }
@@ -241,10 +261,12 @@ export function RowCount({
 	claim = false,
 	className,
 	count,
+	why,
 }: {
 	claim?: boolean;
 	className?: string;
 	count: number;
+	why?: readonly string[];
 }) {
 	if (!(claim || count > 0)) {
 		return null;
@@ -256,8 +278,9 @@ export function RowCount({
 				className
 			)}
 		>
-			<span aria-hidden="true">{countText(count, claim)}</span>
-			<span className="sr-only">, {countWords(count, claim)}</span>
+			<span aria-hidden="true">{markText(count, claim)}</span>
+			<span className="sr-only">, {countWords(count, claim, why)}</span>
+			{why ? <MarkTip words={countWords(count, claim, why)} /> : null}
 		</span>
 	);
 }

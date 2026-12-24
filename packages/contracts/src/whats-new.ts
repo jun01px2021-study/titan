@@ -20,6 +20,8 @@ export const NEWS_SECTIONS = [
 	"giveaways",
 	"events",
 	"advent",
+	"dailies",
+	"guilds",
 ] as const;
 export type NewsSection = (typeof NEWS_SECTIONS)[number];
 
@@ -34,9 +36,11 @@ export const NEWS_HREF: Record<NewsSection, string> = {
 	bought: "/market/orders",
 	campaign: "/contracts/campaign",
 	"contract-market": "/contracts/market",
+	dailies: "/dailies",
 	daily: "/contracts/daily",
 	events: "/events",
 	giveaways: "/arcade/giveaways",
+	guilds: "/guilds",
 	offers: "/market/orders",
 	outpost: "/outpost",
 	shop: "/shop",
@@ -79,6 +83,10 @@ export const NEWS_LABEL: Record<
 			"New contracts on the Contract market, and rewards you can claim.",
 		title: "Contract market",
 	},
+	dailies: {
+		description: "The daily reward and weekly playtime rewards.",
+		title: "Daily rewards",
+	},
 	daily: {
 		description: "New daily and side contracts.",
 		title: "Daily contracts",
@@ -90,6 +98,11 @@ export const NEWS_LABEL: Record<
 	giveaways: {
 		description: "New giveaways of other players.",
 		title: "Giveaways",
+	},
+	guilds: {
+		description:
+			"Guild invites, requests to join your guild and last week's results.",
+		title: "Guilds",
 	},
 	offers: {
 		description: "Offers other players sent you.",
@@ -117,6 +130,60 @@ export const NEWS_LABEL: Record<
 	},
 };
 
+/** What a section counts: after the number, for one and for more (#1869). */
+export const NEWS_COUNTED: Record<NewsSection, readonly [string, string]> = {
+	advent: ["new door", "new doors"],
+	answers: ["answer to your offers", "answers to your offers"],
+	arcade: ["new game or round", "new games and rounds"],
+	battlepass: ["new Battle Pass", "new Battle Passes"],
+	bought: ["item bought for you", "items bought for you"],
+	campaign: ["new campaign", "new campaigns"],
+	"contract-market": ["new contract", "new contracts"],
+	dailies: ["new reward", "new rewards"],
+	daily: ["new daily contract", "new daily contracts"],
+	events: ["new event", "new events"],
+	giveaways: ["new giveaway", "new giveaways"],
+	guilds: ["new guild result", "new guild results"],
+	offers: ["new trade offer", "new trade offers"],
+	outpost: ["trade with new comments", "trades with new comments"],
+	shop: ["new item in the shop", "new items in the shop"],
+	sold: ["item sold", "items sold"],
+	supply: ["new Supply Store offer", "new Supply Store offers"],
+	tickets: ["new reward", "new rewards"],
+};
+
+/** What can wait for the player (#1869): each keeps its "!" until it is done. */
+export const NEWS_TODO_KINDS = [
+	"advent-door",
+	"contract-reward",
+	"daily-reward",
+	"guild-invite",
+	"guild-request",
+	"titan-plus",
+	"weekly-reward",
+] as const;
+export type NewsTodoKind = (typeof NEWS_TODO_KINDS)[number];
+
+/** Why a "!" is there, in a few words, and the page where it is done. */
+export const NEWS_TODO: Record<NewsTodoKind, { href: string; text: string }> = {
+	"advent-door": { href: "/advent", text: "Today's Advent door is open" },
+	"contract-reward": {
+		href: "/contracts/market",
+		text: "A contract reward is ready",
+	},
+	"daily-reward": { href: "/dailies", text: "Your daily reward is ready" },
+	"guild-invite": { href: "/guilds", text: "A guild invited you" },
+	"guild-request": {
+		href: "/guilds",
+		text: "Someone asks to join your guild",
+	},
+	"titan-plus": {
+		href: "/inventory/tickets",
+		text: "Your tickets are enough for Titan+",
+	},
+	"weekly-reward": { href: "/dailies", text: "A weekly reward is ready" },
+};
+
 export const NEWS_LIMITS = {
 	/** Only this many days back count as new, however long a player was away. */
 	days: 30,
@@ -126,22 +193,30 @@ export const NEWS_LIMITS = {
 	writesPerMinute: 120,
 } as const;
 
+/** One thing that waits for the player, by the id its card has on the page. */
+export interface NewsTodo {
+	id: string;
+	kind: NewsTodoKind;
+}
+
 export interface SectionNews {
 	/** When the list was worked out: what "seen" is sent back with. */
 	at: string;
-	/** Something waits to be claimed: the counter is a "!" until it is done. */
+	/** Something waits for the player: the counter is a "!" until it is done. */
 	claim: boolean;
 	/** How many are new. */
 	count: number;
 	id: NewsSection;
 	/** The new ones, newest first. */
 	ids: string[];
+	/** What waits, so the exact card can be marked; absent when nothing does. */
+	todo?: NewsTodo[];
 }
 
 export interface News {
 	/** The sections this player turned off. */
 	off: NewsSection[];
-	/** Only the sections with something new or something to claim. */
+	/** Only the sections with something new or something to do. */
 	sections: SectionNews[];
 }
 

@@ -12,8 +12,7 @@ export function NavMark({
 	className?: string;
 	page: NavChild | NavEntry;
 }) {
-	const { claim, count } = useNavMarks()([page]);
-	return <RowCount claim={claim} className={className} count={count} />;
+	return <RowCount className={className} {...useNavMarks()([page])} />;
 }
 
 const pageAt = (pages: readonly NavChild[], href: string): NavChild | null => {

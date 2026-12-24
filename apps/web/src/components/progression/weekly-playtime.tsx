@@ -2,6 +2,7 @@ import type { DailiesState } from "@hype/contracts/progression";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
+import { TodoMark } from "@/components/site/section-count";
 import { qualityTextColor } from "@/lib/name-color";
 
 import { Section } from "./section";
@@ -44,7 +45,14 @@ export function WeeklyPlaytime({
 						<li className="space-y-2 px-3 py-2.5 text-sm" key={tier.key}>
 							<div className="flex items-start justify-between gap-3">
 								<span className="flex min-w-0 flex-col">
-									<span>Play {tier.hours} hours this week</span>
+									<span>
+										Play {tier.hours} hours this week
+										<TodoMark
+											className="ml-1.5 align-middle"
+											id={tier.key}
+											kinds={["weekly-reward"]}
+										/>
+									</span>
 									<span className="text-xs">
 										{tier.items.map((item, i) => (
 											<span key={item.name}>

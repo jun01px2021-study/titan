@@ -82,15 +82,14 @@ function Row({
 	const search = useOpenQuery();
 	const onFestiveRow = useOnFestiveRow(pathname);
 	// What is new or to claim behind the row and its pages (#1559, #226).
-	const { claim, count } = useNavMarks()([item]);
+	const mark = useNavMarks()([item]);
 	const rail = mode === "rail";
 	const rowClass = rowClassFor(mode, small);
 	const icon = (active: boolean) => (
 		<RowGlyph
 			active={active}
-			claim={claim}
-			count={count}
 			item={item}
+			mark={mark}
 			rail={rail}
 			small={small}
 		/>
@@ -127,12 +126,13 @@ function Row({
 			href={item.href}
 			onClick={onNavigate}
 			style={rail ? order(index) : undefined}
-			title={item.title}
+			// A marked row says why in the mark's own tip.
+			title={mark.why ? undefined : item.title}
 		>
 			{icon(inSection)}
 			<span className={label(mode)}>{item.title}</span>
-			<QuietCount claim={claim} count={count} rail={rail} />
-			<SpokenCount claim={claim} count={count} />
+			<QuietCount rail={rail} {...mark} />
+			<SpokenCount {...mark} />
 			{newWord(item, rail)}
 		</IntentLink>
 	);
@@ -367,7 +367,7 @@ export function NavList({
 								onMoreChange?.(!moreOpen);
 							}}
 							style={order(after)}
-							title="More"
+							title={inside.why ? undefined : "More"}
 							type="button"
 						>
 							<span className={ICON_BOX}>
@@ -376,6 +376,7 @@ export function NavList({
 									badge={inside.count || undefined}
 									claim={inside.claim}
 									icon={CircleEllipsisIcon}
+									why={inside.why}
 								/>
 							</span>
 							<span className="rail-label flex items-center gap-2">
@@ -388,7 +389,7 @@ export function NavList({
 									)}
 								/>
 							</span>
-							<SpokenCount claim={inside.claim} count={inside.count} />
+							<SpokenCount {...inside} />
 						</button>
 					</li>
 				) : null}

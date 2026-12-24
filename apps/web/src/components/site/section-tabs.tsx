@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 
+import { RowCount } from "@/components/site/nav-row";
 import { isNavVisible } from "@/config/nav-rules";
 import {
 	isSectionPage,
@@ -10,6 +11,7 @@ import {
 } from "@/config/section-tabs";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
+import { useNavMarks } from "@/hooks/use-nav-marks";
 import { viewerOf } from "@/lib/staff-role";
 
 import { SubNav } from "./sub-nav";
@@ -23,6 +25,8 @@ function Tabs({
 }) {
 	const viewer = viewerOf(useMe().data);
 	const flags = useFlags();
+	// The tab that leads to what the section's row is marked for (#1869).
+	const marks = useNavMarks();
 	const items = section.pages
 		.filter(
 			(page) =>
@@ -31,7 +35,12 @@ function Tabs({
 		.map((page) => ({
 			active: isSectionPage(page, pathname),
 			href: page.href,
-			title: page.tabTitle ?? page.title,
+			title: (
+				<>
+					{page.tabTitle ?? page.title}
+					<RowCount {...marks([{ href: page.href }])} />
+				</>
+			),
 		}));
 	return items.length > 1 ? (
 		<SubNav items={items} label={`${section.title} pages`} />

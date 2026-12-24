@@ -1,7 +1,7 @@
 // What is new for everybody, per section (#1559): the last 30 days, read once
 // a minute for the whole server. Each player's counter is a filter over it, so
 // a page load costs no list query.
-import { NEWS_LIMITS } from "@hype/contracts/whats-new";
+import { NEWS_LIMITS, type NewsTodo } from "@hype/contracts/whats-new";
 import {
 	ChallengeCategoryModel,
 	ChallengeSetModel,
@@ -34,9 +34,9 @@ export interface NewItem {
 export interface NewList {
 	/** When the list was read: what came later is not on it. */
 	asOf: Date;
-	/** Something waits to be claimed. */
-	claim?: boolean;
 	items: NewItem[];
+	/** What waits for the player: it stays marked until it is done (#1869). */
+	todo?: NewsTodo[];
 }
 
 /** How far back anything can be new. */

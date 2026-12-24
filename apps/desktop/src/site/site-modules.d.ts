@@ -137,11 +137,16 @@ declare module "@hype/site/components/site/nav-row" {
 	export function rowClass(mode: Mode, small?: boolean): string;
 	export function pageTone(open: boolean): string;
 	export const PageDot: ComponentType<{ nested: boolean; open: boolean }>;
-	export function countWords(count: number, claim?: boolean): string;
+	export function countWords(
+		count: number,
+		claim?: boolean,
+		why?: readonly string[]
+	): string;
 	export const RowCount: ComponentType<{
 		claim?: boolean;
 		className?: string;
 		count: number;
+		why?: readonly string[];
 	}>;
 	export const RowIcon: ComponentType<{
 		active: boolean;
@@ -151,6 +156,7 @@ declare module "@hype/site/components/site/nav-row" {
 		icon: LucideIcon;
 		mark?: ReactNode;
 		small?: boolean;
+		why?: readonly string[];
 	}>;
 }
 

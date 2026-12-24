@@ -3,12 +3,13 @@
 import { cn } from "@hype/ui/lib/utils";
 import { type CSSProperties, useState } from "react";
 
-import { FOCUS, ICON_BOX, order } from "@/components/site/nav-row";
+import { FOCUS, ICON_BOX, order, RowCount } from "@/components/site/nav-row";
 import type { NavChild } from "@/config/nav";
+import { useNavMarks } from "@/hooks/use-nav-marks";
 
 import { IntentLink } from "./intent-link";
 import { NavFlyout } from "./nav-flyout";
-import { flyoutMark, NavMark } from "./nav-mark";
+import { flyoutMark } from "./nav-mark";
 import { OutsideMark } from "./outside-mark";
 
 /**
@@ -48,6 +49,7 @@ function TreeItem({
 	const onTrail = trail.includes(child.href);
 	const current = trail.at(-1) === child.href;
 	const expanded = pages.length > 0 && group.expanded(onTrail);
+	const mark = useNavMarks()([child]);
 	const link = (
 		<IntentLink
 			aria-current={current ? "page" : undefined}
@@ -64,11 +66,12 @@ function TreeItem({
 			href={child.href}
 			onClick={onNavigate}
 			style={order(index + 1)}
-			title={child.title}
+			// A marked page says why in the mark's own tip.
+			title={mark.why ? undefined : child.title}
 		>
 			<span className={ICON_BOX} />
 			<span className="rail-label rail-tree-label">{child.title}</span>
-			<NavMark className="rail-label ml-2" page={child} />
+			<RowCount className="rail-label ml-2" {...mark} />
 			<OutsideMark className="rail-label ml-2" href={child.href} />
 			<span aria-hidden="true" className="rail-tree-mark" />
 		</IntentLink>

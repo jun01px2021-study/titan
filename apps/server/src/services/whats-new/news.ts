@@ -40,6 +40,7 @@ import {
 	ticketsToRedeem,
 	userObjectId,
 } from "./player-lists";
+import { dailyRewards, guildNews } from "./todo-lists";
 
 /** Nothing from before the counters existed counts as new. */
 export const NEWS_START = new Date("2026-12-23T00:00:00.000Z");
@@ -85,9 +86,11 @@ const LISTS: Record<
 	bought: newBought,
 	campaign: newCampaigns,
 	"contract-market": contractMarket,
+	dailies: dailyRewards,
 	daily: newDailies,
 	events: newEvents,
 	giveaways: newGiveaways,
+	guilds: guildNews,
 	offers: newOffers,
 	outpost: newOnOutpost,
 	shop: newInShop,
@@ -135,12 +138,14 @@ export async function readNews(
 				const since = latest(seen ? [...start, seen] : start);
 				const list = await LISTS[id](player, since);
 				const ids = newSince(list, since, player.id);
+				const todo = list.todo ?? [];
 				return {
 					at: list.asOf.toISOString(),
-					claim: list.claim ?? false,
+					claim: todo.length > 0,
 					count: ids.length,
 					id,
 					ids: ids.slice(0, NEWS_LIMITS.ids),
+					...(todo.length > 0 ? { todo: todo.slice(0, NEWS_LIMITS.ids) } : {}),
 				};
 			}
 		)

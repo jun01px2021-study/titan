@@ -3,12 +3,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { errorMessage } from "@/lib/api-client";
+import { NEWS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
 /**
  * One guild mutation: run `fn`, toast `success`, refresh the server page
  * (the guild page and the list are server-rendered) and the cached
- * `/api/guilds/me`. Errors show the API's own message (it says why: rank,
+ * `/api/guilds/me` and marks (an answered invite waits no more). Errors show the API's own message (it says why: rank,
  * cap, already in a guild).
  */
 export function useGuildAction<V = void>(
@@ -36,6 +37,7 @@ export function useGuildAction<V = void>(
 				toast.success(text);
 			}
 			queryClient.invalidateQueries({ queryKey: ["guilds"] });
+			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
 			onDone?.(vars);
 			router.refresh();
 		},

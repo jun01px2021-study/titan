@@ -9,6 +9,7 @@ import Link from "next/link";
 import { GuildBanner } from "@/components/guilds-hq/banner/guild-banner";
 import { TagPlate } from "@/components/guilds-hq/parts";
 import { RelativeTime } from "@/components/site/relative-time";
+import { TodoMark } from "@/components/site/section-count";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { api } from "@/lib/api-client";
 
@@ -45,6 +46,11 @@ function PendingRow({ row }: { row: MyGuildPending }) {
 				>
 					[{row.guild.tag}] {row.guild.name}
 				</Link>
+				<TodoMark
+					className="ml-1.5 align-middle"
+					id={row.id}
+					kinds={["guild-invite"]}
+				/>
 				<p className="text-muted-foreground text-xs">
 					{row.guild.memberCount}/{row.guild.memberCap} members
 					<GuildEst createdAt={row.guild.createdAt} lead=" · " />
@@ -138,6 +144,7 @@ export function MyGuildPanel({ mine }: { mine: MyGuilds | null }) {
 						variant="secondary"
 					>
 						Open
+						<TodoMark kinds={["guild-request"]} />
 					</Button>
 				</div>
 			) : (

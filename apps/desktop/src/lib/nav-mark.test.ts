@@ -35,12 +35,15 @@ describe("the sidebar's counters (#1559)", () => {
 			section("events", 2, true)
 		);
 		const supply = row("/supply");
-		expect(markOf(supply, marks)).toEqual({ claim: false, count: 1 });
-		expect(markOf(row("/shop", [supply]), marks)).toEqual({
+		expect(markOf(supply, marks)).toMatchObject({
+			claim: false,
+			count: 1,
+		});
+		expect(markOf(row("/shop", [supply]), marks)).toMatchObject({
 			claim: false,
 			count: 5,
 		});
-		expect(markOf(row("/forum", [row("/events")]), marks)).toEqual({
+		expect(markOf(row("/forum", [row("/events")]), marks)).toMatchObject({
 			claim: true,
 			count: 2,
 		});

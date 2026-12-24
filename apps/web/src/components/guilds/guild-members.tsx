@@ -37,6 +37,7 @@ import { PlayerLevel, PlayerRole } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { RelativeTime } from "@/components/site/relative-time";
+import { TodoMark } from "@/components/site/section-count";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
@@ -260,6 +261,11 @@ function PendingRows({
 							/>
 							<p className="mt-0.5 text-muted-foreground text-xs">
 								<RelativeTime date={row.createdAt} />
+								<TodoMark
+									className="ml-1.5 align-middle"
+									id={row.id}
+									kinds={["guild-request"]}
+								/>
 							</p>
 						</div>
 						{row.kind === "request" ? (

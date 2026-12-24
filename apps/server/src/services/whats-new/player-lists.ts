@@ -2,6 +2,7 @@
 // buy orders, comments on their trades, and what waits to be claimed. Each is
 // one indexed read of the player's own rows.
 import { ADVENT_PLAY_SECONDS } from "@hype/contracts/advent-rules";
+import type { NewsTodo } from "@hype/contracts/whats-new";
 import {
 	AdventClaimModel,
 	ContractRunModel,
@@ -51,10 +52,11 @@ const own =
 
 /** A section with nothing to count: only a "!" while something waits. */
 const claims =
-	(waits: (player: NewsPlayer, now: Date) => Promise<boolean>) =>
+	(waits: (player: NewsPlayer, now: Date) => Promise<NewsTodo | null>) =>
 	async (player: NewsPlayer): Promise<NewList> => {
 		const asOf = new Date();
-		return { asOf, claim: await waits(player, asOf), items: [] };
+		const todo = await waits(player, asOf);
+		return { asOf, items: [], todo: todo ? [todo] : [] };
 	};
 
 /** Offers other players sent you that wait for your answer. */
@@ -158,12 +160,20 @@ export const newOnOutpost = own(async (userId, since) => {
 export async function contractMarket(player: NewsPlayer): Promise<NewList> {
 	const [board, finished] = await Promise.all([
 		newOnContractMarket(),
-		ContractRunModel.exists({
-			status: "complete",
-			userId: userObjectId(player.id),
-		}),
+		ContractRunModel.find(
+			{ status: "complete", userId: userObjectId(player.id) },
+			{ contractId: 1 }
+		)
+			.limit(LIMIT)
+			.lean<{ contractId: Id }[]>(),
 	]);
-	return { ...board, claim: finished !== null };
+	return {
+		...board,
+		todo: finished.map((run) => ({
+			id: String(run.contractId),
+			kind: "contract-reward",
+		})),
+	};
 }
 
 /** Reward tickets that buy Titan+ time, unless it already never ends. */
@@ -174,9 +184,10 @@ export const ticketsToRedeem = claims(async (player) => {
 	).lean<{ plusUntil?: Date | null; tickets?: number } | null>();
 	const tickets = profile?.tickets ?? 0;
 	if (tickets === 0 || isLifetime(profile?.plusUntil)) {
-		return false;
+		return null;
 	}
-	return tickets >= (await getTicketSettings()).redeemCost;
+	const enough = tickets >= (await getTicketSettings()).redeemCost;
+	return enough ? { id: "titan-plus", kind: "titan-plus" } : null;
 });
 
 const adventCalendar = () =>
@@ -188,13 +199,13 @@ const adventCalendar = () =>
 export const adventDoor = claims(async ({ id, steamId }, now) => {
 	const calendar = steamId ? await adventCalendar() : null;
 	if (!(steamId && calendar)) {
-		return false;
+		return null;
 	}
 	const door = sortedDoors(calendar).find(
 		(one) => baseDoorState(calendar, one, now) === "today"
 	);
 	if (!door) {
-		return false;
+		return null;
 	}
 	const today = utcDayKey(now);
 	const [opened, played, ban] = await Promise.all([
@@ -206,9 +217,9 @@ export const adventDoor = claims(async ({ id, steamId }, now) => {
 		playedOn(steamId, [today]),
 		getActiveBan(steamId, now),
 	]);
-	return (
+	const canOpen =
 		opened === null &&
 		ban === null &&
-		(played.get(today) ?? 0) >= ADVENT_PLAY_SECONDS
-	);
+		(played.get(today) ?? 0) >= ADVENT_PLAY_SECONDS;
+	return canOpen ? { id: String(door.day), kind: "advent-door" } : null;
 });

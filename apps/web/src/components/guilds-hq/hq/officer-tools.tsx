@@ -7,6 +7,9 @@ import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+
+import { TodoMark } from "@/components/site/section-count";
+
 import { Panel } from "../parts";
 import type { ContractOffer, GuildContract, HqActions } from "../types";
 import { RANK_NAMES } from "../words";
@@ -111,6 +114,7 @@ export function OfficerTools({
 						href={manageHref as Route}
 					>
 						Manage members
+						<TodoMark kinds={["guild-request"]} />
 						<ArrowRightIcon aria-hidden="true" />
 					</Link>
 				</Tool>

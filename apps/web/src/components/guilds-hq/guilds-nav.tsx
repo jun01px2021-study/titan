@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+
+import { SectionCount, TodoMark } from "@/components/site/section-count";
 import { SubNav } from "@/components/site/sub-nav";
 
 export interface GuildLinks {
@@ -30,16 +33,44 @@ export function GuildsNav({
 	const items: {
 		href: string | null | undefined;
 		id: GuildsPage;
+		/** What is new or waits behind the tab (#1869). */
+		mark?: ReactNode;
 		title: string;
 	}[] = [
-		{ href: links.board, id: "board", title: "Guilds board" },
+		{
+			href: links.board,
+			id: "board",
+			mark: <TodoMark kinds={["guild-invite"]} />,
+			title: "Guilds board",
+		},
 		{ href: links.join, id: "join", title: "Join a guild" },
-		{ href: links.hq, id: "hq", title: "Your guild" },
-		{ href: links.results, id: "results", title: "Last week" },
+		{
+			href: links.hq,
+			id: "hq",
+			mark: <TodoMark kinds={["guild-request"]} />,
+			title: "Your guild",
+		},
+		{
+			href: links.results,
+			id: "results",
+			mark: <SectionCount sections={["guilds"]} todo={false} />,
+			title: "Last week",
+		},
 	];
 	const shown = items.flatMap((item) =>
 		item.href
-			? [{ active: item.id === current, href: item.href, title: item.title }]
+			? [
+					{
+						active: item.id === current,
+						href: item.href,
+						title: (
+							<>
+								{item.title}
+								{item.mark}
+							</>
+						),
+					},
+				]
 			: []
 	);
 	// A lone tab is no choice.
