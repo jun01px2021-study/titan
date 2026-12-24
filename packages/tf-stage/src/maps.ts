@@ -7,7 +7,7 @@
 import { z } from "zod";
 
 import { fetchJsonOnce } from "./assets";
-import { hexColorSchema } from "./scene-schema";
+import { hexColorSchema } from "./hex-color";
 
 export const MAPS_INDEX_VERSION = 1;
 

@@ -103,7 +103,7 @@ function useSlotItem(
 			: { defindex: pick.defindex, kind: slotKind(slot) }
 	);
 	const item = pick && catalog ? kitEntry(catalog, pick) : undefined;
-	if (!item) {
+	if (!(item && pick)) {
 		return;
 	}
 	const skin = skins.find(({ id }) => id === pick.skin);

@@ -79,6 +79,7 @@ export { FRAME_SAFE, keepInFrame } from "./framing";
 export { VIEW_IDS, type ViewId } from "./free-view";
 export { GAZE_PITCH, GAZE_YAW } from "./gaze";
 export { createGifWriter, type GifWriter } from "./gif";
+export { hexColorSchema } from "./hex-color";
 export { hasWebGL, loadStageKit, type StageKit } from "./kit";
 export {
 	isLightId,
@@ -157,7 +158,6 @@ export {
 	backgroundSchema,
 	cameraKeySchema,
 	gazeSchema,
-	hexColorSchema,
 	isSameOriginPath,
 	type LoadoutItem,
 	loadoutItemSchema,

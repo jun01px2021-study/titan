@@ -14,8 +14,8 @@ import { z } from "zod";
 
 import { fetchJsonOnce, skinIndexUrl, skinTextureUrl } from "./assets";
 import { promiseCache } from "./cache";
+import { hexColorSchema } from "./hex-color";
 import type { StageKit } from "./kit";
-import { hexColorSchema } from "./scene-schema";
 import type { TeamId } from "./team";
 import { eachMesh, materialsOf } from "./tree";
 

@@ -12,6 +12,7 @@ import { CAMERA_PRESETS } from "./camera";
 
 import { HELD_ORDER } from "./classes";
 import { GAZE_PITCH, GAZE_YAW } from "./gaze";
+import { hexColorSchema } from "./hex-color";
 import { LIGHT_IDS } from "./lighting";
 import { LOOK_IDS } from "./look";
 import { TEAM_IDS } from "./team";
@@ -33,10 +34,6 @@ export const MAX_ZOOM = 8;
 export const STAGE_EXTENT = 420;
 const coordinate = z.number().min(-STAGE_EXTENT).max(STAGE_EXTENT);
 const vec3 = z.tuple([coordinate, coordinate, coordinate]);
-/** A colour as "#rrggbb". */
-export const hexColorSchema = z
-	.string()
-	.regex(/^#[0-9a-f]{6}$/i, "Not a #rrggbb colour");
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/, "Not an id");
 /** A map or spot id from the maps index, such as "ctf_2fort". */
 const mapId = z.string().regex(/^[A-Za-z0-9_.-]{1,64}$/, "Not a map id");
