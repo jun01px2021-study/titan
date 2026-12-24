@@ -224,6 +224,10 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 		text: (e) => say("Taken back from ", who(e.from), " by the site"),
 		tone: "end",
 	},
+	// #843: the title's one item, with every past holder, took over from here.
+	"revoked:title-history": quiet(RotateCcwIcon, "Moved", () => [
+		"The title went on as one item that lists all its owners",
+	]),
 	sold: {
 		icon: BanknoteIcon,
 		label: "Sold",
@@ -255,6 +259,13 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 		text: (e) => say("Gifted by ", who(e.from), " to ", who(e.to), ", wrapped"),
 		tone: "trade",
 	},
+	// #843: the site handed a title's one item to its next holder.
+	"traded:titlegrant": {
+		icon: TrophyIcon,
+		label: "Title won",
+		text: (e) => say("The title went from ", who(e.from), " to ", who(e.to)),
+		tone: "win",
+	},
 	// #1351: a trade offer sent as a gift.
 	"traded:trade-gift": {
 		icon: GiftIcon,
@@ -272,6 +283,10 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 	unlocked: quiet(LockOpenIcon, "Released", (e) =>
 		say("Released by ", holder(e), " to its owner")
 	),
+	// #843: a title that comes back to the holder it had last.
+	"unlocked:titlegrant": quiet(MedalIcon, "Title held", () => [
+		"The site put the title back in its holder's inventory",
+	]),
 	// #1351: a Gift Wrap made the copy a present; its owner opened it.
 	unwrapped: {
 		icon: GiftIcon,

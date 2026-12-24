@@ -26,7 +26,7 @@ import { addCopies, completeSet, startSet } from "./bench";
 import type { ChemistryError } from "./errors";
 import { findOrCreateSetDefinition } from "./recipes";
 import { purchaseSet, rollSetRarity, staffGrantSet } from "./sources";
-import { isAllowedTarget } from "./targets";
+import { isAllowedTarget, searchTargets } from "./targets";
 import {
 	connectTestDb,
 	disconnectTestDb,
@@ -76,6 +76,22 @@ describe("allowed targets", () => {
 			expect(isAllowedTarget({ ...ok, function: fn })).toBe(false);
 		}
 		expect(isAllowedTarget({ ...ok, name: "Dust" })).toBe(false);
+	});
+
+	test("no title the site hands out, in the rule and in the search", async () => {
+		const title = {
+			function: "35D6BE",
+			name: "Title: EU Owner",
+			quality: "Legendary",
+			type: "Player Title",
+		};
+		expect(isAllowedTarget(title)).toBe(true);
+		const titleKey = "leaderboard.region.eu";
+		expect(isAllowedTarget({ ...title, titleKey })).toBe(false);
+		await makeItem({ ...title, titleKey });
+		const other = await makeItem({ ...title, name: "Title: EU Legend" });
+		const found = await searchTargets("Title");
+		expect(found.map((item) => item.name)).toEqual([other.name]);
 	});
 
 	test("a set for a disallowed item cannot be defined", async () => {

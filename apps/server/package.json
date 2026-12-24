@@ -50,6 +50,7 @@
     "test:game": "bun src/scripts/test-run.ts bun test --timeout 30000 src/services/game",
     "test:security": "bun src/scripts/test-run.ts bun test --isolate --timeout 30000 src/security",
     "test:session": "bun src/scripts/test-session.ts",
+    "titles:backfill-history": "bun src/scripts/backfill-title-history.ts",
     "two-step": "bun src/scripts/two-step.ts",
     "welcome-boost:launch": "bun src/scripts/welcome-boost-launch.ts",
     "welcome-credits:launch": "bun src/scripts/welcome-credits-launch.ts"

@@ -1,8 +1,8 @@
 // Board titles as items (#945, #843): each title of the day and each region
-// owner title is one item that moves to each new holder. The old holder's
-// copy ends ("revoked"), the new holder gets one with one "New title" note,
-// a repeat winner keeps theirs, nobody keeps it while the title rests, and a
-// staff revoke takes it back at once. Nothing is ever equipped.
+// owner title is one item that moves to each new holder. It leaves the old
+// holder ("revoked"), the new holder gets the same copy with one "New title"
+// note, a repeat winner keeps theirs, nobody keeps it while the title rests,
+// and a staff revoke takes it back at once. Nothing is ever equipped.
 import {
 	afterAll,
 	beforeAll,
@@ -47,6 +47,8 @@ const { addDays, dayPeriod, utcDayKey, weekPeriod } = await import("./periods");
 const { markCopiesSeen, newCopyCount } = await import(
 	"../inventory/new-copies"
 );
+const { getItemHistory } = await import("../inventory/history-views");
+const { deleteItem } = await import("../inventory/items");
 const { revokeTitle } = await import("./revoke");
 const t = await import("./testing");
 
@@ -258,6 +260,113 @@ describe("moving", () => {
 		expect(await copies(cheat)).toBe(0);
 		// The revoked row stays the latest: nobody gets the item until it moves.
 		expect(await runBoardTitleSync()).toMatchObject({ granted: 0 });
+	});
+});
+
+describe("one item for every holder (#843)", () => {
+	const award = async (offset: number, winner?: Player) => {
+		const day = addDays(D0, offset);
+		await dayRow("gift-giver", day, winner);
+		return await runBoardTitleSync({ now: noon(day) });
+	};
+	const copyOf = async (player: Player) => {
+		const row = await InventoryItemModel.findOne({
+			userId: player.userId,
+		}).lean();
+		if (!row?.serial) {
+			throw new Error("the player has no title item");
+		}
+		return { id: String(row._id), serial: row.serial };
+	};
+	const entries = (serial: number) =>
+		ItemHistoryModel.find({ serial }).sort({ seq: 1 }).lean();
+	const steps = async (serial: number) =>
+		(await entries(serial)).map((e) => e.event);
+
+	test("a change of holder moves the item once and ends the old owner's time", async () => {
+		const [a, b] = await t.makePlayers(2);
+		await award(0, a);
+		const first = await copyOf(a);
+		await award(1, b);
+		expect(await copyOf(b)).toEqual(first);
+		expect(await copies(a)).toBe(0);
+		expect(await steps(first.serial)).toEqual(["created", "revoked", "traded"]);
+
+		const history = await getItemHistory(first.serial, null, { limit: 20 });
+		const [, left, came] = await entries(first.serial);
+		expect(history?.owners.map((o) => [o.how, o.player?.steamId])).toEqual([
+			["title", b.steamId],
+			["created", a.steamId],
+		]);
+		expect(history?.owners[0]?.until).toBeNull();
+		expect(history?.owners[0]?.from).toBe(came?.at.toISOString());
+		expect(history?.owners[1]?.until).toBe(left?.at.toISOString());
+		expect(history?.state.kind).toBe("held");
+
+		// A retry, and two at once, change nothing.
+		const before = await entries(first.serial);
+		const now = noon(addDays(D0, 1));
+		await runBoardTitleSync({ now });
+		await Promise.all([runBoardTitleSync({ now }), runBoardTitleSync({ now })]);
+		expect(await entries(first.serial)).toEqual(before);
+		expect(await copyOf(b)).toEqual(first);
+		expect(await notices(b)).toBe(1);
+	});
+
+	test("two runs at the same moment move it once", async () => {
+		const [a, b] = await t.makePlayers(2);
+		await award(0, a);
+		const first = await copyOf(a);
+		const day = addDays(D0, 1);
+		await dayRow("gift-giver", day, b);
+		await Promise.all([
+			runBoardTitleSync({ now: noon(day) }),
+			runBoardTitleSync({ now: noon(day) }),
+		]);
+		// A run that lost the race is made good by the next one.
+		await runBoardTitleSync({ now: noon(day) });
+		expect(await copyOf(b)).toEqual(first);
+		expect(await steps(first.serial)).toEqual(["created", "revoked", "traded"]);
+	});
+
+	test("it rests with nobody and comes back to the same player", async () => {
+		const [a] = await t.makePlayers(1);
+		await award(0, a);
+		const first = await copyOf(a);
+		await award(1);
+		const resting = await getItemHistory(first.serial, null, { limit: 20 });
+		expect(resting?.state).toMatchObject({ holder: null, kind: "revoked" });
+		expect(resting?.owners).toHaveLength(1);
+		expect(resting?.owners[0]?.until).not.toBeNull();
+
+		await award(2, a);
+		expect(await copyOf(a)).toEqual(first);
+		expect(await newCopyCount(a.userId)).toBe(1);
+		const back = await getItemHistory(first.serial, null, { limit: 20 });
+		expect(back?.owners.map((o) => [o.how, o.until === null])).toEqual([
+			["title", true],
+			["created", false],
+		]);
+		// The public page shows the return too.
+		expect(back?.events.map((e) => e.event)).toEqual([
+			"unlocked",
+			"revoked",
+			"created",
+		]);
+	});
+
+	test("a holder who deleted it does not end the item", async () => {
+		const [a, b] = await t.makePlayers(2);
+		await award(0, a);
+		const first = await copyOf(a);
+		await deleteItem(a, first.id);
+		await award(1, b);
+		expect(await copyOf(b)).toEqual(first);
+		expect(await steps(first.serial)).toEqual([
+			"created",
+			"destroyed",
+			"traded",
+		]);
 	});
 });
 

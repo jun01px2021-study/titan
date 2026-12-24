@@ -1,13 +1,15 @@
 // Titles as items (#945): THE one place that hands out and takes back the
 // titles the site gives by key (`@hype/contracts/title-keys`: a staff role,
 // Titan+, a donor level, a season result...). Role sync, the season handover
-// and the backfill call these; nothing else writes TitleGrant.
+// and the backfill call these; nothing else writes TitleGrant, but for the
+// one-time ./history-backfill.ts.
 //
 // A title is a store item of type "Player Title" with a `titleKey`. Handing
 // it out makes one copy through the item gateway, opens a TitleGrant row and
 // tells the player, all in one transaction. Taking it back closes the row,
 // ends the copy (history event "revoked"), unequips it and tells nobody.
 // Both are idempotent: a second grant or a second revoke changes nothing.
+// A board title has one item for all its holders (`oneItem`, ./one-item.ts).
 import { DomainError } from "@hype/contracts/errors";
 import {
 	TITLE_ITEM_IMAGE,
@@ -36,6 +38,7 @@ import { notify } from "../core/notifications";
 import { createCopies, endCopy } from "../inventory/item-gateway";
 import { pruneLoadout } from "../inventory/loadout";
 import { invalidateItemCaches } from "../inventory/staff-items/audit";
+import { GRANT_REF, passOnTitleItem } from "./one-item";
 
 type ObjectId = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
@@ -43,8 +46,6 @@ type Id = string | ObjectId;
 
 const HEX_COLOUR = /^#?([0-9a-f]{6})$/i;
 const DEFINITION_FIELDS = { function: 1, name: 1, titleKey: 1, type: 1 };
-/** `ref.type` of the history entries a grant writes. */
-const GRANT_REF = "TitleGrant";
 
 const oid = (id: Id): ObjectId =>
 	typeof id === "string" ? new mongoose.Types.ObjectId(id) : id;
@@ -63,6 +64,11 @@ export interface EnsureGrantInput {
 	/** Staff member when staff gave it by hand. */
 	actorId?: Id;
 	key: string;
+	/**
+	 * The title is one item that goes from holder to holder (#843): hand on the
+	 * copy of the last grant with one of these sources instead of making one.
+	 */
+	oneItem?: readonly string[];
 	/** History origin of the copy. Default `reward`. */
 	origin?: ItemHistoryOrigin;
 	/** Run inside this session (joins its transaction). */
@@ -151,6 +157,38 @@ export async function activeTitleKeys(
 	return rows.map((row) => row.key).sort();
 }
 
+/** Make a new copy of the title for `to`; its serial. */
+async function newTitleCopy(
+	input: EnsureGrantInput,
+	itemId: ObjectId,
+	grantId: ObjectId,
+	to: { steamId: string; userId: ObjectId },
+	session: ClientSession
+): Promise<number | null> {
+	const [ids] = await createCopies(
+		[{ itemId, owner: to, quantity: 1 }],
+		{
+			activity: "title",
+			...(input.actorId ? { actorId: input.actorId } : {}),
+			feed: false,
+			origin: input.origin ?? "reward",
+			ref: { id: grantId, type: GRANT_REF },
+		},
+		session
+	);
+	const copyId = ids?.[0];
+	const copy = copyId
+		? await InventoryItemModel.findById(
+				copyId,
+				{ serial: 1 },
+				{ session }
+			).lean<{
+				serial?: number | null;
+			}>()
+		: null;
+	return copy?.serial ?? null;
+}
+
 async function grantIn(
 	input: EnsureGrantInput,
 	def: TitleDefinition,
@@ -183,34 +221,21 @@ async function grantIn(
 		{ steamId: 1 },
 		{ session }
 	).lean<{ steamId?: string | null }>();
-	const [ids] = await createCopies(
-		[
-			{
-				itemId: def._id,
-				owner: { steamId: profile?.steamId ?? "", userId },
-				quantity: 1,
-			},
-		],
-		{
-			activity: "title",
-			...(input.actorId ? { actorId: input.actorId } : {}),
-			feed: false,
-			origin: input.origin ?? "reward",
-			ref: { id: grantId, type: GRANT_REF },
-		},
-		session
-	);
-	const copyId = ids?.[0];
-	const copy = copyId
-		? await InventoryItemModel.findById(
-				copyId,
-				{ serial: 1 },
-				{ session }
-			).lean<{
-				serial?: number | null;
-			}>()
+	const to = { steamId: profile?.steamId ?? "", userId };
+	const passedOn = input.oneItem
+		? await passOnTitleItem(
+				{
+					grantId,
+					itemId: def._id,
+					key: input.key,
+					sources: input.oneItem,
+					to,
+				},
+				session
+			)
 		: null;
-	const serial = copy?.serial ?? null;
+	const serial =
+		passedOn ?? (await newTitleCopy(input, def._id, grantId, to, session));
 	await TitleGrantModel.updateOne(
 		{ _id: grantId },
 		{ $set: { serial } },

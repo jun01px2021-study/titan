@@ -34,6 +34,7 @@ const VIAS = [
 	"refund",
 	"shop-sell",
 	"bank-retired",
+	"titlegrant",
 ];
 
 describe("item ledger groups", () => {

@@ -3,6 +3,7 @@
 // memory and `itemGroupFilter` for the `kind` filter in Mongo. They must
 // agree on every entry (item-ledger.test.ts checks every event, origin and
 // `via` against both), and every entry falls in exactly one group.
+import { TITLE_MOVE_VIA } from "@hype/contracts/item-history";
 import type {
 	ItemLedgerDirection,
 	ItemLedgerGroup,
@@ -27,7 +28,13 @@ const MARKET_EVENTS = ["listed", "unlisted", "sold"];
 const GONE_EVENTS = ["used", "destroyed"];
 const SHOP_GONE_VIAS = ["shop-sell", "refund"];
 const PLAYER_GONE_VIAS = [...SHOP_GONE_VIAS, "collection"];
-const HOLD_VIAS = ["auction", "mysterybox", "giveaway", "secretsanta"];
+const HOLD_VIAS = [
+	"auction",
+	"mysterybox",
+	"giveaway",
+	"secretsanta",
+	TITLE_MOVE_VIA,
+];
 /** Into a collection book and out of it (#1821); the old bank used them too. */
 const BOOK_EVENTS = ["banked", "unbanked"];
 const GROUPED_EVENTS = [
@@ -55,7 +62,7 @@ function holdGroup(via: string | null | undefined): ItemLedgerGroup {
 	if (via === "auction" || via === "mysterybox") {
 		return "market";
 	}
-	if (via === "giveaway") {
+	if (via === "giveaway" || via === TITLE_MOVE_VIA) {
 		return "rewards";
 	}
 	return via === "secretsanta" ? "gifts" : "casino";
@@ -82,6 +89,10 @@ export function itemLedgerGroup(entry: GroupedEntry): ItemLedgerGroup {
 	if (event === "traded") {
 		if (via === "secretsanta") {
 			return "gifts";
+		}
+		// A title the site handed to its next holder (#843) is no trade.
+		if (via === TITLE_MOVE_VIA) {
+			return "rewards";
 		}
 		return via === "listing" ? "market" : "trades";
 	}
@@ -131,7 +142,8 @@ const FILTERS: Record<ItemLedgerGroup, Record<string, unknown>> = {
 	rewards: {
 		$or: [
 			created({ $in: REWARD_ORIGINS }),
-			held("giveaway"),
+			held({ $in: ["giveaway", TITLE_MOVE_VIA] }),
+			{ event: "traded", via: TITLE_MOVE_VIA },
 			gone("collection"),
 			{ event: { $in: BOOK_EVENTS }, via: "collection" },
 		],
@@ -142,7 +154,10 @@ const FILTERS: Record<ItemLedgerGroup, Record<string, unknown>> = {
 	staff: {
 		$or: [created("staff"), gone({ $nin: PLAYER_GONE_VIAS }, { $ne: null })],
 	},
-	trades: { event: "traded", via: { $nin: ["secretsanta", "listing"] } },
+	trades: {
+		event: "traded",
+		via: { $nin: ["secretsanta", "listing", TITLE_MOVE_VIA] },
+	},
 };
 
 /** The Mongo filter of one group (the `kind` of GET …/ledger/items). */

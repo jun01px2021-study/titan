@@ -1,7 +1,8 @@
 // Which items a Chemistry Set may name, and how a dropped set picks one.
 // Allowed: base items (no parent) of a quality that is neither crafted nor
 // staff-only, that are not chests, sets, medals, robot heads, trash or battle passes, do not
-// stay with the player who earned them (a look, #438), are not
+// stay with the player who earned them (a look, #438), are not a title the
+// site hands out (`titleKey`: a set would use it up, #843), are not
 // currency-like, whose function mints nothing (credits, gems, XP, other
 // items) and that are not meant to be used (consumables and anything a use
 // path accepts: a crafted rarity is a collectable, #821).
@@ -60,6 +61,7 @@ export interface TargetLike {
 	name: string;
 	parentId?: unknown;
 	quality?: string | null;
+	titleKey?: string | null;
 	type?: string | null;
 }
 
@@ -67,6 +69,7 @@ export interface TargetLike {
 export function isAllowedTarget(def: TargetLike): boolean {
 	return !(
 		def.parentId ||
+		def.titleKey ||
 		NOT_TARGET_QUALITIES.includes(def.quality ?? "Common") ||
 		(EXCLUDED_TARGET_TYPES as readonly string[]).includes(def.type ?? "") ||
 		MINTING_FUNCTION_RE.test(def.function ?? "") ||
@@ -85,6 +88,7 @@ export const allowedTargetFilter = (): Record<string, unknown> => ({
 	name: { $nin: [...CURRENCY_LIKE_NAMES] },
 	parentId: null,
 	quality: { $nin: NOT_TARGET_QUALITIES },
+	titleKey: { $in: [null, ""] },
 	type: { $nin: [...EXCLUDED_TARGET_TYPES] },
 });
 

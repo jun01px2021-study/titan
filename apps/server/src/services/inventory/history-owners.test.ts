@@ -69,6 +69,67 @@ describe("ownerSpans", () => {
 	});
 });
 
+describe("ownerSpans of a title's one item (#843)", () => {
+	const gone = (n: number) => ({
+		at: at(n),
+		event: "revoked" as const,
+		location: "gone" as const,
+		recorded: true,
+		seq: n,
+		via: "title",
+	});
+
+	test("a holder has it until it is taken back; a rest belongs to nobody", () => {
+		const [a, b] = [id(), id()];
+		const spans = ownerSpans(
+			[
+				{
+					at: at(8),
+					event: "unlocked",
+					holderId: b,
+					location: "inventory",
+					recorded: true,
+					seq: 9,
+					via: "titlegrant",
+				},
+				gone(6),
+				{
+					at: at(4),
+					event: "traded",
+					holderId: b,
+					location: "inventory",
+					recorded: true,
+					seq: 5,
+					toUserId: b,
+					via: "titlegrant",
+				},
+				gone(4),
+				{ at: at(1), event: "created", recorded: true, seq: 1, toUserId: a },
+			],
+			null
+		);
+		expect(spans.map((s) => [s.userId, s.how, s.from, s.until])).toEqual([
+			[String(b), "title", at(8), null],
+			[String(b), "title", at(4), at(6)],
+			[String(a), "created", at(1), at(4)],
+		]);
+	});
+
+	test("while it rests, the last holder's time ended", () => {
+		const a = id();
+		const spans = ownerSpans(
+			[
+				gone(3),
+				{ at: at(1), event: "created", recorded: true, seq: 1, toUserId: a },
+			],
+			at(3)
+		);
+		expect(spans.map((s) => [s.userId, s.from, s.until])).toEqual([
+			[String(a), at(1), at(3)],
+		]);
+	});
+});
+
 describe("getItemHistory owners", () => {
 	test("unboxed, traded, sold on the market: three owners with dates, current first", async () => {
 		const ann = await makePlayer("ann");

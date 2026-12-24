@@ -7,6 +7,7 @@ import {
 	ITEM_EVENTS,
 	ITEM_ORIGINS,
 	PRIVATE_PLAYER_NAME,
+	TITLE_MOVE_VIA,
 } from "@hype/contracts/item-history";
 
 import {
@@ -155,6 +156,20 @@ describe("item history wording", () => {
 		);
 		expect(text({ event: "revoked", from, via: "title" })).toBe(
 			"Taken back from Dana by the site"
+		);
+	});
+
+	test("a title's one item: to the next holder, back to the last, moved", () => {
+		const from = player("Dana");
+		const to = player("Eli");
+		expect(text({ event: "traded", from, to, via: TITLE_MOVE_VIA })).toBe(
+			"The title went from Dana to Eli"
+		);
+		expect(text({ event: "unlocked", via: TITLE_MOVE_VIA })).toBe(
+			"The site put the title back in its holder's inventory"
+		);
+		expect(text({ event: "revoked", from, via: "title-history" })).toBe(
+			"The title went on as one item that lists all its owners"
 		);
 	});
 

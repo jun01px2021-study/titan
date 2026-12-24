@@ -1,10 +1,11 @@
 // Board titles as items (#945, #843): each title of the day and each region
 // owner title is ONE title item (a store item with a `leaderboard.*` key)
-// that moves to each new holder. When the title changes hands the old
-// holder's copy ends (grants.ts `revokeGrant`, history event "revoked") and
-// the new holder gets a copy through `ensureGrant`, with its one "New title"
-// note. The key's TitleGrant rows are the owner history. Nothing here equips
-// a title: the player chooses to wear one.
+// that moves to each new holder. When the title changes hands it leaves the
+// old holder (grants.ts `revokeGrant`, history event "revoked") and the same
+// copy, with its serial, goes to the new one through `ensureGrant`
+// (./one-item.ts), with its one "New title" note. The item's history is the
+// owner history; ./history-backfill.ts wrote the holders from before it.
+// Nothing here equips a title: the player chooses to wear one.
 //
 // The item follows the latest period that has started. It stays with its
 // holder until the next award writes a row (so the minutes between 00:00 UTC
@@ -39,12 +40,17 @@ import {
 import { DAY_MS } from "./periods";
 
 type ObjectId = mongoose.Types.ObjectId;
+type ClientSession = mongoose.ClientSession;
 
 /** `TitleGrant.source` of a board title grant made after the backfill. */
 export const BOARD_SOURCE = "titles-board";
 /** `TitleGrant.source` of a silent grant of the one-time backfill. */
 export const BOARD_BACKFILL_SOURCE = "titles-board-backfill";
-const OWN_SOURCES: readonly string[] = [BOARD_SOURCE, BOARD_BACKFILL_SOURCE];
+/** The grants of the title's one item; a grant staff made is a copy of its own. */
+export const OWN_SOURCES: readonly string[] = [
+	BOARD_SOURCE,
+	BOARD_BACKFILL_SOURCE,
+];
 
 /** `data_migrations` marker written when the backfill has run in full. */
 export const BOARD_TITLE_BACKFILL_ID = "titles-board-backfill";
@@ -104,7 +110,10 @@ interface LatestRow {
  * Who keeps each board title item now: the holder of the title's latest
  * started row, unless that row rests or was revoked. Key → user id.
  */
-export async function boardHolders(now: Date): Promise<Map<string, string>> {
+export async function boardHolders(
+	now: Date,
+	session: ClientSession | null = null
+): Promise<Map<string, string>> {
 	const rows = await DailyTitleModel.aggregate<LatestRow>([
 		{
 			$match: {
@@ -119,7 +128,7 @@ export async function boardHolders(now: Date): Promise<Map<string, string>> {
 				userId: { $first: "$userId" },
 			},
 		},
-	]);
+	]).session(session);
 	const holders = new Map<string, string>();
 	for (const row of rows) {
 		const key = boardTitleKey(row._id);
@@ -194,6 +203,7 @@ async function applyChange(
 	}
 	const grant = await ensureGrant({
 		key: change.key,
+		oneItem: OWN_SOURCES,
 		silent: options.silent ?? false,
 		source: options.source ?? BOARD_SOURCE,
 		userId: change.userId,
@@ -257,12 +267,13 @@ interface MigrationMarker {
 	changed: number;
 }
 
-const markers = () =>
+/** The markers of one-time jobs (also ./history-backfill.ts). */
+export const migrationMarkers = () =>
 	mongoose.connection.collection<MigrationMarker>("data_migrations");
 
 /** Whether the one-time backfill has run in full. */
 export async function boardTitlesBackfilled(): Promise<boolean> {
-	const marker = await markers().findOne(
+	const marker = await migrationMarkers().findOne(
 		{ _id: BOARD_TITLE_BACKFILL_ID },
 		{ projection: { _id: 1 } }
 	);
@@ -291,7 +302,7 @@ export async function runBoardTitleSync({
 		source: backfill ? BOARD_BACKFILL_SOURCE : BOARD_SOURCE,
 	});
 	if (backfill && result.failed === 0 && !signal?.aborted) {
-		await markers().updateOne(
+		await migrationMarkers().updateOne(
 			{ _id: BOARD_TITLE_BACKFILL_ID },
 			{ $setOnInsert: { at: new Date(), changed: result.granted } },
 			{ upsert: true }

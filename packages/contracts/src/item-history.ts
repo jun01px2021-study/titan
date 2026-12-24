@@ -83,6 +83,11 @@ export const STAFF_ONLY_EVENTS = [
 	"locked",
 	"unlocked",
 ] as const satisfies readonly ItemEvent[];
+/**
+ * `via` of the entry with which the site hands a title's one item to its next
+ * holder (#843): `traded`, or `unlocked` when its last holder won it again.
+ */
+export const TITLE_MOVE_VIA = "titlegrant";
 /** Events that move a copy between two players ("changed hands"). */
 export const MOVE_EVENTS = [
 	"sold",
@@ -188,6 +193,7 @@ export type HistoryEvent = z.infer<typeof historyEventSchema>;
  * Where a copy is now. `held`: in a player's inventory. `staked`: a game, a
  * giveaway, the lottery or a mystery box holds it (location `bank`).
  * `collected`: it is in its owner's collection book (`bank` too, #1821).
+ * `revoked`: the site took a title back and nobody holds it now (#843).
  */
 export const ITEM_STATES = [
 	"held",
@@ -196,6 +202,7 @@ export const ITEM_STATES = [
 	"collected",
 	"used",
 	"destroyed",
+	"revoked",
 ] as const;
 export type ItemState = (typeof ITEM_STATES)[number];
 
@@ -211,13 +218,15 @@ export type HistoryStats = z.infer<typeof historyStatsSchema>;
 /**
  * One owner of a copy: who held it, from when and until when. Built from the
  * owner events (created, sold, traded, won); holds, listings and bank moves
- * do not change the owner. Private players are masked as in the events.
+ * do not change the owner. A title the site hands on (#843) ends with its
+ * holder when it is taken back, so the days it rested belong to nobody.
+ * Private players are masked as in the events.
  */
 export const historyOwnerSchema = z.object({
 	/** When the copy became theirs. */
 	from: z.string(),
-	/** The event that made it theirs. */
-	how: z.enum(OWNER_EVENTS),
+	/** The event that made it theirs; `title`: they won the title (#843). */
+	how: z.enum([...OWNER_EVENTS, "title"]),
 	player: historyPlayerSchema.nullable(),
 	/** False when the copy is older than the log: theirs since at least `from`. */
 	recorded: z.boolean(),

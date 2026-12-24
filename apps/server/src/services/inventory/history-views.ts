@@ -14,6 +14,7 @@ import {
 	RECENT_MOVES_LIMIT,
 	type RecentHistory,
 	STAFF_ONLY_EVENTS,
+	TITLE_MOVE_VIA,
 } from "@hype/contracts/item-history";
 import {
 	ItemDropModel,
@@ -48,7 +49,9 @@ const stateOf = (last: Entry): ItemState => {
 		return last.via === "collection" ? "collected" : "staked";
 	}
 	if (last.location === "gone") {
-		return last.event === "used" ? "used" : "destroyed";
+		return last.event === "used" || last.event === "revoked"
+			? last.event
+			: "destroyed";
 	}
 	return "held";
 };
@@ -97,7 +100,19 @@ export function historyEventOf(
 	};
 }
 
-type OwnerEntry = Pick<Entry, "at" | "event" | "recorded" | "seq" | "toUserId">;
+type OwnerEntry = Partial<Entry> &
+	Pick<Entry, "at" | "event" | "recorded" | "seq" | "toUserId">;
+
+/** The site handed a title's one item to this holder (titles/one-item.ts). */
+const isTitleMove = (entry: OwnerEntry | undefined): boolean =>
+	entry?.via === TITLE_MOVE_VIA &&
+	(entry.event === "traded" || entry.event === "unlocked");
+
+const isGone = (entry: OwnerEntry): boolean => entry.location === "gone";
+
+/** A title given back to its last holder names them only as the holder. */
+const ownerOf = (entry: OwnerEntry): string | null =>
+	str(entry.toUserId ?? (isTitleMove(entry) ? entry.holderId : null));
 
 /** An owner span before the players are loaded. */
 interface OwnerSpan {
@@ -114,6 +129,9 @@ interface OwnerSpan {
  * owner event; the newest holds it until `goneAt` (used up or destroyed) or
  * still does. An owner event that hands the copy to the player who already
  * holds it does not start a new owner.
+ *
+ * A title's one item (#843) is taken back and handed on: its holder has it
+ * until the entry that took it back, and the time to the next one is nobody's.
  */
 export function ownerSpans(
 	newestFirst: readonly OwnerEntry[],
@@ -121,16 +139,24 @@ export function ownerSpans(
 ): OwnerSpan[] {
 	const spans: OwnerSpan[] = [];
 	let until = goneAt;
-	for (const [index, entry] of newestFirst.entries()) {
-		const userId = str(entry.toUserId);
-		const older = newestFirst[index + 1];
-		if (older && str(older.toUserId) === userId) {
+	// The end of any other copy is its last entry: `goneAt` has it.
+	const steps = newestFirst.filter(
+		(entry, index) => !isGone(entry) || isTitleMove(newestFirst[index - 1])
+	);
+	for (const [index, entry] of steps.entries()) {
+		if (isGone(entry)) {
+			until = entry.at;
+			continue;
+		}
+		const userId = ownerOf(entry);
+		const older = steps[index + 1];
+		if (older && !isGone(older) && ownerOf(older) === userId) {
 			// Same owner as the event before it: one span, from the older date.
 			continue;
 		}
 		spans.push({
 			from: entry.at,
-			how: entry.event as HistoryOwner["how"],
+			how: isTitleMove(entry) ? "title" : (entry.event as HistoryOwner["how"]),
 			recorded: entry.recorded !== false,
 			until,
 			userId,
@@ -152,7 +178,15 @@ export async function getItemHistory(
 	page: { cursor?: string; limit: number }
 ): Promise<ItemHistory | null> {
 	const staff = isHistoryStaff(viewer);
-	const noHolds = { event: { $nin: [...STAFF_ONLY_EVENTS] } };
+	// `$nor`, not `$or`: the page cursor has an `$or` of its own.
+	const noHolds = {
+		$nor: [
+			{
+				event: { $in: [...STAFF_ONLY_EVENTS] },
+				via: { $ne: TITLE_MOVE_VIA },
+			},
+		],
+	};
 	const visible = staff ? {} : noHolds;
 	const first = await ItemHistoryModel.findOne({ serial })
 		.sort({ seq: 1 })
@@ -167,13 +201,30 @@ export async function getItemHistory(
 			event: { $in: [...OWNER_EVENTS] },
 			serial,
 		}),
-		// One more than shown, so the oldest shown owner knows if it repeats.
+		// One more than shown, so the oldest shown owner knows if it repeats;
+		// twice that, because a title has an end and a start per holder.
 		ItemHistoryModel.find(
-			{ event: { $in: [...OWNER_EVENTS] }, serial },
-			{ at: 1, event: 1, recorded: 1, seq: 1, toUserId: 1 }
+			{
+				$or: [
+					{ event: { $in: [...OWNER_EVENTS] } },
+					{ location: "gone" },
+					{ event: "unlocked", via: TITLE_MOVE_VIA },
+				],
+				serial,
+			},
+			{
+				at: 1,
+				event: 1,
+				holderId: 1,
+				location: 1,
+				recorded: 1,
+				seq: 1,
+				toUserId: 1,
+				via: 1,
+			}
 		)
 			.sort({ seq: -1 })
-			.limit(OWNERS_LIMIT + 1)
+			.limit((OWNERS_LIMIT + 1) * 2)
 			.lean<OwnerEntry[]>(),
 		ItemHistoryModel.countDocuments({ serial, ...visible }),
 		ItemHistoryModel.find({
@@ -191,6 +242,8 @@ export async function getItemHistory(
 		ownerDocs,
 		current.location === "gone" ? current.at : null
 	).slice(0, OWNERS_LIMIT);
+	// A title put back with the holder it already had: theirs since they won it.
+	const heldSince = isTitleMove(current) ? spans[0]?.from : undefined;
 	const [players, items, copies, details] = await Promise.all([
 		loadHistoryPlayers(
 			[
@@ -230,7 +283,7 @@ export async function getItemHistory(
 		state: {
 			holder: players.get(current.holderId),
 			kind: stateOf(current),
-			since: current.at.toISOString(),
+			since: (heldSince ?? current.at).toISOString(),
 		},
 		stats: {
 			complete: first.recorded !== false,

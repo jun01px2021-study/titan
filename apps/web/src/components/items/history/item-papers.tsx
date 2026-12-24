@@ -54,6 +54,13 @@ const STATES: Record<
 		label: "On the market",
 		lead: "Listed by",
 	},
+	// #843: a title between two holders.
+	revoked: {
+		chip: "bg-tint-strong text-muted-foreground",
+		gone: true,
+		label: "With nobody",
+		lead: "Taken back",
+	},
 	staked: {
 		chip: "bg-tint-strong text-foreground",
 		gone: false,
@@ -107,6 +114,10 @@ function Figure({
 function StateLine({ history }: { history: ItemHistory }) {
 	const { holder, kind, since } = history.state;
 	const state = STATES[kind];
+	const ending =
+		kind === "revoked"
+			? ". Nobody holds it now."
+			: ". This copy no longer exists.";
 	return (
 		<div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
 			<span
@@ -125,7 +136,7 @@ function StateLine({ history }: { history: ItemHistory }) {
 					</>
 				) : null}
 				{state.gone ? "on" : "since"} <DateText iso={since} />
-				{state.gone ? ". This copy no longer exists." : null}
+				{state.gone ? ending : null}
 			</span>
 			{/* A present somebody wrapped has no item id: it would tell the item. */}
 			{kind === "listed" && history.item.id ? (

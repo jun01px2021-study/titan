@@ -6,6 +6,7 @@ import { DateText } from "./item-papers";
 const HOW: Record<HistoryOwner["how"], string> = {
 	created: "First owner",
 	sold: "Bought it",
+	title: "Won the title",
 	traded: "Got it in a trade",
 	won: "Won it",
 };
