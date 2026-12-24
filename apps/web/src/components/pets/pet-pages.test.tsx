@@ -80,7 +80,8 @@ const OWNER: InspectResult["owner"] = {
 	steamId: "76561190000000000",
 };
 
-const FEED_OFF = ' disabled=""';
+/** A shared `Button` that is off keeps focus, so it is never natively disabled. */
+const FEED_OFF = 'aria-disabled="true"';
 
 const nothing = () => undefined;
 const render = (node: React.ReactNode) =>
