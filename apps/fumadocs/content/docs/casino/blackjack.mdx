@@ -1,0 +1,95 @@
+---
+title: Blackjack
+description: Up to seven players against one dealer, with a freshly shuffled deck for every round. The three tables, every move, what each result pays and the provably fair deck.
+---
+
+In **Blackjack** you play against the dealer: get closer to 21 than the dealer without going over
+it. Up to **seven players** share a table, and nobody plays against anybody else. Play on the
+<SiteLink href="/arcade/blackjack">Blackjack</SiteLink> page with
+[lucky coins](/docs/economy#lucky-coins).
+
+## How to play
+
+1. Pick a table by its stakes.
+2. Tap the chips for your bet and press **Place bet**. A bet that is placed stays placed.
+3. The first bet of a round starts a clock of **15 seconds**. Other players can sit down until it
+   runs out. One player is enough.
+4. Everybody gets two open cards. The dealer gets one open card and one hidden card.
+5. The players play one after the other. You have **20 seconds** for each move. If you do not move
+   in time, you stand.
+6. The dealer turns the hidden card, draws, and every bet is settled at once.
+
+Everybody at the table is a real player, there are no bots.
+
+| Table | Smallest bet | Largest bet |
+| --- | --- | --- |
+| Scrap | 1 | 50 |
+| Reclaimed | 10 | 500 |
+| Refined | 100 | 5,000 |
+
+A double, a split and insurance come on top of the largest bet.
+
+## What the cards are worth
+
+The cards 2 to 10 count their number, and the jack, queen and king count 10. An ace counts 11, or 1
+when 11 would bring you over 21. An ace that counts 11 makes a hand **soft**: a soft 17 cannot go
+over with one more card.
+
+An ace and a card worth 10 as your first two cards are a **blackjack**. It beats every other 21.
+
+## Your moves
+
+| Move | What it does |
+| --- | --- |
+| Hit | You take one more card. |
+| Stand | You keep the cards you have. |
+| Double | You put in the same bet again, take exactly one card and stand. Only with your first two cards of a hand. |
+| Split | With two cards worth the same, you put in the same bet again and play them as two hands. |
+
+You can split once in a round. You can double after a split. Two split aces get one card each and
+then stand, and a 21 after a split is not a blackjack.
+
+## Insurance
+
+When the open card of the dealer is an ace, everybody has **10 seconds** to answer whether they want
+insurance. It costs half your bet, rounded down, and pays 2 to 1 when the dealer has a blackjack. If
+the dealer has none, it is lost. No answer means no insurance. With a bet of 1 there is no
+insurance.
+
+## The dealer
+
+- The dealer draws up to 16 and stands on every 17, soft or hard.
+- With an ace or a card worth 10, the dealer looks at the hidden card first. If it makes a
+  blackjack, the round ends at once, so you never double or split against it.
+
+## What it pays
+
+| Result | You get |
+| --- | --- |
+| Blackjack | Your bet back and 3 to 2 on top, rounded down to whole coins |
+| Win | Your bet back and the same again |
+| Push, the same as the dealer | Your bet back |
+| Loss or bust | Nothing |
+
+A bet of 5 pays 7 coins on top for a blackjack, because half a coin does not exist. With a bet of 1
+it pays 1. Even bets are always paid in full.
+
+How much the table keeps over time depends on how you play your cards. Insurance is the bet that
+costs the most over time.
+
+## If something goes wrong
+
+The server runs the round, so closing the page changes nothing: when your time runs out you stand,
+and your coins are paid without you. When the servers restart during a round, it goes on where it
+was, and every bet is paid once.
+
+A round that is still open at the weekly lucky coin reset is given back in full.
+
+## Fairness
+
+Every round has its own **six decks**, shuffled before the first bet. The
+[provably fair](/docs/casino/provably-fair) hash of the deck is on the page straight away. After the
+round the whole deck and the server seed come out, so anyone can check on the
+<SiteLink href="/arcade/blackjack/fair">fairness page</SiteLink> that no card was changed. The
+<SiteLink href="/arcade/blackjack/history">history</SiteLink> lists your own hands and every past
+round of each table.

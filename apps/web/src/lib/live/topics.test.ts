@@ -21,6 +21,7 @@ const SRC = new URL("../../", import.meta.url);
 const CONVERTED = [
 	"components/admin/activity-panel.tsx",
 	"components/bulk-jobs/use-bulk-jobs.ts",
+	"components/casino/blackjack/use-blackjack.ts",
 	"components/casino/giveaway-detail.tsx",
 	"components/casino/giveaways-lobby.tsx",
 	"components/casino/lottery-game.tsx",

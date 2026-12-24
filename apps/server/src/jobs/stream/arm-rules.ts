@@ -39,6 +39,7 @@ import {
 import { EVENT_REMINDER_LEAD_MS } from "../../services/push/alerts";
 import { NEWS_CATCHUP_MS, untoldNews } from "../../services/servers/news-chat";
 import { ORDER_GRACE_MS } from "../../services/tradebot/config";
+import { playBlackjackJob } from "../blackjack-play";
 import { job as drawGiveaways } from "../draw-giveaways";
 import { job as drawJackpot } from "../draw-jackpot";
 import { job as eventReport } from "../event-report";
@@ -79,14 +80,21 @@ const auctions: ArmRule = {
 	projection: { endsAt: 1, status: 1 },
 };
 
-/** Roulette: spun at closesAt, which the first bet of a round sets. */
-const roulette: ArmRule = {
+/**
+ * Casino tables: closesAt is set by the first bet of a round. A roulette round
+ * is spun then. A blackjack round is dealt then, and gets the end of the next
+ * turn as its new closesAt, so its row is armed again.
+ */
+const casinoTables: ArmRule = {
 	collection: collectionOf(CasinoTableRoundModel),
-	due: dueEach((doc) => [doc.status === "open" ? dateOf(doc.closesAt) : null]),
+	due: dueEach((doc) => {
+		const at = doc.status === "open" ? dateOf(doc.closesAt) : null;
+		return doc.game === "blackjack" ? [null, at] : [at, null];
+	}),
 	fields: ["closesAt", "status"],
-	jobs: [spinRouletteJob],
+	jobs: [spinRouletteJob, playBlackjackJob],
 	open: () => ({ closesAt: { $type: "date" }, status: "open" }),
-	projection: { closesAt: 1, status: 1 },
+	projection: { closesAt: 1, game: 1, status: 1 },
 };
 
 /**
@@ -317,7 +325,7 @@ export const armRules: readonly ArmRule[] = [
 	giveaways,
 	auctions,
 	jackpots,
-	roulette,
+	casinoTables,
 	events,
 	communityWeeks,
 	keyOrders,

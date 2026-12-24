@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="27 28 202 202" width="256" height="256">
+  <defs>
+    <linearGradient id="bj-goldv" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8dc8e"/>
+      <stop offset="1" stop-color="#9a6a1f"/>
+    </linearGradient>
+    <linearGradient id="bj-paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffdf6"/>
+      <stop offset="1" stop-color="#e2d9c4"/>
+    </linearGradient>
+    <linearGradient id="bj-back" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1e8d4"/>
+      <stop offset="1" stop-color="#cbbfa5"/>
+    </linearGradient>
+    <radialGradient id="bj-coin" cx="0.38" cy="0.32" r="0.8">
+      <stop offset="0" stop-color="#fff0b8"/>
+      <stop offset="0.5" stop-color="#e7b54c"/>
+      <stop offset="1" stop-color="#94651d"/>
+    </radialGradient>
+  </defs>
+  <!-- king of hearts, behind -->
+  <g transform="rotate(14 160 124)">
+    <rect x="108" y="54" width="104" height="146" rx="11" fill="#36210f"/>
+    <rect x="108" y="50" width="104" height="146" rx="11" fill="url(#bj-back)"/>
+    <path d="M179 62 h7 v9 l8 -9 h8 l-10 11 11 14 h-8.5 l-7 -9.5 -1.5 1.7 v7.8 h-7z" fill="#c8433f"/>
+    <path transform="translate(191 101) scale(0.24)" d="M0 40 C-22 22 -40 4 -40 -14 A21 21 0 0 1 0 -24 A21 21 0 0 1 40 -14 C40 4 22 22 0 40z" fill="#c8433f"/>
+    <path transform="translate(182 130) scale(0.45)" d="M0 40 C-22 22 -40 4 -40 -14 A21 21 0 0 1 0 -24 A21 21 0 0 1 40 -14 C40 4 22 22 0 40z" fill="#c8433f"/>
+  </g>
+  <!-- ace of spades, in front -->
+  <g transform="rotate(-10 104 130)">
+    <rect x="48" y="58" width="108" height="152" rx="11" fill="#36210f"/>
+    <rect x="48" y="54" width="108" height="152" rx="11" fill="url(#bj-paper)"/>
+    <path fill-rule="evenodd" d="M66 66 h9 l9 27 h-8 l-1.5 -5 h-8 l-1.5 5 h-8z M70.5 73 l-2.6 9 h5.2z" fill="#2b2623"/>
+    <path transform="translate(70.5 107) scale(0.25)" d="M0 -46 C-18 -20 -38 -8 -38 12 a18 18 0 0 0 33 10 L-11 40 h22 L5 22 a18 18 0 0 0 33 -10 C38 -8 18 -20 0 -46z" fill="#2b2623"/>
+    <path transform="translate(106 134)" d="M0 -46 C-18 -20 -38 -8 -38 12 a18 18 0 0 0 33 10 L-11 40 h22 L5 22 a18 18 0 0 0 33 -10 C38 -8 18 -20 0 -46z" fill="#2b2623"/>
+  </g>
+  <!-- coin -->
+  <circle cx="180" cy="188" r="33" fill="#36210f"/>
+  <circle cx="180" cy="184" r="33" fill="url(#bj-goldv)"/>
+  <circle cx="180" cy="184" r="26" fill="url(#bj-coin)"/>
+  <path d="M180 166 l5.3 10.7 11.8 1.7 -8.5 8.3 2 11.8 -10.6 -5.5 -10.6 5.5 2 -11.8 -8.5 -8.3 11.8 -1.7z" fill="#a9721f"/>
+  <path d="M156 176 c3 -9 9 -14 17 -16" stroke="#fff" stroke-opacity="0.45" stroke-width="4" stroke-linecap="round" fill="none"/>
+</svg>

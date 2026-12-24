@@ -29,8 +29,13 @@ const isGated = (folder: string) => {
 
 describe("arcade 18+ rule on the web", () => {
 	test("minors see the Arcade with Titan Farm and The Climb, no game of chance", () => {
-		// Roulette has a switch of its own, off by default (#848).
-		const adult = { ...defaultFeatureFlags(), minor: false, roulette: true };
+		// Roulette and blackjack have switches of their own, off by default (#848).
+		const adult = {
+			...defaultFeatureFlags(),
+			blackjack: true,
+			minor: false,
+			roulette: true,
+		};
 		const minor = { ...adult, minor: true };
 		const games = arcadeEntry?.children ?? [];
 		for (const viewer of [null, { role: "admin" }]) {

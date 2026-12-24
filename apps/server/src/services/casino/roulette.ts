@@ -27,8 +27,9 @@ import { awardCoins, type GameRef, stakeCoins } from "../coinflip/escrow";
 import { assertNotTradeBanned } from "../core/trade-bans";
 import { cached, clearCache } from "../stats/cache";
 import { nextSequence } from "./common";
-import { CasinoError, isDuplicateKey } from "./errors";
+import { CasinoError } from "./errors";
 import { newFairRecord } from "./table-fair";
+import { findOrOpen, runDueRounds } from "./table-rounds";
 import type { ObjectId, Session } from "./types";
 
 export const ROULETTE = "roulette" as const;
@@ -106,38 +107,18 @@ export async function openRound(
 	);
 }
 
-const findOpenRound = (table: RouletteTable) =>
-	CasinoTableRoundModel.findOne({
-		game: ROULETTE,
-		status: "open",
-		table,
-	}).lean<RoundRow>();
-
-/** Tries at a first round, when others open one at the same moment. */
-const OPEN_TRIES = 4;
-
 /** The open round of a table, made when there is none (one by unique index). */
-export async function ensureOpenRound(table: RouletteTable): Promise<RoundRow> {
-	for (let i = 0; i < OPEN_TRIES; i += 1) {
-		// biome-ignore lint/performance/noAwaitInLoops: each try reads what the last one made
-		const open = await findOpenRound(table);
-		if (open) {
-			return open;
-		}
-		try {
-			await withTransaction((session) => openRound(table, session, new Date()));
-		} catch (error) {
-			if (!isDuplicateKey(error)) {
-				throw error;
-			}
-		}
-	}
-	const open = await findOpenRound(table);
-	if (!open) {
-		throw new Error(`Could not open a roulette round at ${table}`);
-	}
-	return open;
-}
+export const ensureOpenRound = (table: RouletteTable): Promise<RoundRow> =>
+	findOrOpen(
+		async () =>
+			await CasinoTableRoundModel.findOne({
+				game: ROULETTE,
+				status: "open",
+				table,
+			}).lean<RoundRow>(),
+		(session) => openRound(table, session, new Date()),
+		`roulette round at ${table}`
+	);
 
 /* --------------------------------- betting -------------------------------- */
 
@@ -342,23 +323,8 @@ export interface DueRounds {
 
 /** Job body: spin every round whose betting time is over. */
 export async function settleDueRounds(now = new Date()): Promise<DueRounds> {
-	const due = await CasinoTableRoundModel.find({
-		closesAt: { $lte: now },
-		game: ROULETTE,
-		status: "open",
-	})
-		.select("_id")
-		.lean<{ _id: ObjectId }[]>();
-	const result: DueRounds = { failed: [], settled: 0 };
-	for (const { _id } of due) {
-		try {
-			// biome-ignore lint/performance/noAwaitInLoops: one transaction per round
-			if (await settleRound(_id, now)) {
-				result.settled += 1;
-			}
-		} catch (error) {
-			result.failed.push(`${_id}: ${String(error)}`);
-		}
-	}
-	return result;
+	const { failed, moved } = await runDueRounds(ROULETTE, now, (roundId) =>
+		settleRound(roundId, now)
+	);
+	return { failed, settled: moved };
 }

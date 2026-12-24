@@ -2,6 +2,12 @@
 // Lucky Coins (#1770), spread into LEDGER_REASONS (./ledger.ts). No imports:
 // client components read them from there.
 export const COIN_GAME_LEDGER_REASONS = {
+	"casino.blackjack.returned": {
+		group: "casino",
+		text: "Lucky Coins back from a blackjack round",
+	},
+	"casino.blackjack.stake": { group: "casino", text: "Bet on blackjack" },
+	"casino.blackjack.won": { group: "casino", text: "Paid at blackjack" },
 	"casino.coinflip.returned": {
 		group: "casino",
 		text: "Lucky Coins back from a coinflip",

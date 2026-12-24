@@ -1,0 +1,115 @@
+"use client";
+
+import { Button } from "@hype/ui/components/button";
+import { EraserIcon, Undo2Icon } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+/** The bar with what the player can do now, kept in reach under the table. */
+export function TableBar({ children }: { children: ReactNode }) {
+	return (
+		<div
+			className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4"
+			data-bottom-bar=""
+		>
+			<div className="space-y-2 rounded-2xl bg-popover p-2.5 shadow-lg">
+				{children}
+			</div>
+		</div>
+	);
+}
+
+/**
+ * The row under the chips: what is on the slip, and what can be done with it.
+ * Nothing is paid until the button `placeLabel`.
+ */
+export function SlipRow({
+	busy,
+	children,
+	filled,
+	locked,
+	onClear,
+	onPlace,
+	onRepeat,
+	onUndo,
+	placeLabel,
+	signedIn,
+}: {
+	busy: boolean;
+	/** What the row says on the left. */
+	children: ReactNode;
+	/** Something is on the slip and not placed yet. */
+	filled: boolean;
+	locked: boolean;
+	onClear: () => void;
+	onPlace: () => void;
+	/** Null when there is no earlier bet to repeat. */
+	onRepeat: (() => void) | null;
+	onUndo: () => void;
+	placeLabel: string;
+	signedIn: boolean;
+}) {
+	return (
+		<div className="flex min-h-10 items-center gap-2 pl-1.5">
+			<p className="min-w-0 flex-1 text-muted-foreground text-sm" role="status">
+				{children}
+			</p>
+			{filled ? (
+				<>
+					<Button
+						aria-label="Undo"
+						disabled={busy}
+						onClick={onUndo}
+						size="icon-lg"
+						title="Undo"
+						variant="ghost"
+					>
+						<Undo2Icon />
+					</Button>
+					<Button
+						aria-label="Clear"
+						disabled={busy}
+						onClick={onClear}
+						size="icon-lg"
+						title="Clear"
+						variant="ghost"
+					>
+						<EraserIcon />
+					</Button>
+				</>
+			) : null}
+			{signedIn && !filled && onRepeat ? (
+				<Button
+					className="h-10 px-4"
+					disabled={locked}
+					onClick={onRepeat}
+					size="lg"
+					variant="secondary"
+				>
+					Same again
+				</Button>
+			) : null}
+			{signedIn && filled ? (
+				<Button
+					busy={busy}
+					className="h-10 px-4"
+					disabled={locked}
+					onClick={onPlace}
+					size="lg"
+				>
+					{placeLabel}
+				</Button>
+			) : null}
+			{signedIn ? null : (
+				<Button
+					className="h-10 px-4"
+					nativeButton={false}
+					render={<Link href="/login" />}
+					size="lg"
+				>
+					Sign in to play
+				</Button>
+			)}
+		</div>
+	);
+}

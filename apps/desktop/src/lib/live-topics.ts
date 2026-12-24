@@ -19,6 +19,7 @@ export const liveTopics: LiveTopicTable<QueryKey> = {
 	"admin-rcon": null,
 	"admin-seeds": null,
 	"birthday-gifts": null,
+	blackjack: null,
 	"bulk-jobs": null,
 	"challenge-boards": null,
 	challenges: null,

@@ -14,6 +14,7 @@ import { blueprintRoutes } from "./blueprints";
 import { bountyHeadRoutes } from "./bounty-heads";
 import { bulkJobRoutes } from "./bulk-jobs";
 import { casinoRoutes } from "./casino";
+import { casinoBlackjackRoutes } from "./casino-blackjack";
 import { lotteryParticipantsRoutes } from "./casino-participants";
 import { casinoRouletteRoutes } from "./casino-roulette";
 import { challengesRoutes } from "./challenges";
@@ -99,6 +100,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/coinflip", coinflipRoutes)
 	.use("/casino/*", arcadeGate)
 	.route("/casino/roulette", casinoRouletteRoutes)
+	.route("/casino/blackjack", casinoBlackjackRoutes)
 	.route("/casino", casinoRoutes)
 	.route("/casino", lotteryParticipantsRoutes)
 	.route("/social", socialRoutes)

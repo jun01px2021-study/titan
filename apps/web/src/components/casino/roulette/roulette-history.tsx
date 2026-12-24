@@ -7,22 +7,18 @@ import {
 	ROULETTE_TABLES,
 	type RouletteTable,
 } from "@hype/contracts/roulette-rules";
-import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { RelativeTime } from "@/components/site/relative-time";
-import { useMe } from "@/hooks/use-me";
 import { ROULETTE_KEY } from "@/lib/live/query-keys";
 import { CursorList, useCursorList } from "../cursor-list";
 import { countLabel } from "../format";
 import { SAMPLE_DATE, sampleHex } from "../samples";
+import { HISTORY_ROW, TableHistory } from "../tables/history";
 import { betWords, Pocket, roundName } from "./pocket";
 
 const LIMIT = 25;
-const ROW =
-	"flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-card p-3 text-sm";
 
 /** Layout only (never shown): bets while the list loads. */
 const SAMPLE_SEATS: RouletteSeat[] = Array.from({ length: 8 }, (_, n) => ({
@@ -55,7 +51,7 @@ const SAMPLE_ROUNDS: RoulettePastRound[] = Array.from(
 function SeatRow({ seat }: { seat: RouletteSeat }) {
 	const refunded = seat.status === "refunded";
 	return (
-		<li className={ROW}>
+		<li className={HISTORY_ROW}>
 			{seat.pocket === null ? null : <Pocket pocket={seat.pocket} />}
 			<span className="font-medium">{roundName(seat.table, seat.number)}</span>
 			<span className="min-w-0 flex-1 basis-40 text-muted-foreground">
@@ -108,7 +104,7 @@ function MyBets() {
 
 function RoundRow({ round }: { round: RoulettePastRound }) {
 	return (
-		<li className={ROW}>
+		<li className={HISTORY_ROW}>
 			<Pocket pocket={round.pocket} />
 			<span className="font-medium">
 				{roundName(round.table, round.number)}
@@ -162,41 +158,18 @@ function TableRounds({ table }: { table: RouletteTable }) {
 	);
 }
 
-const ITEM = "h-9 aria-pressed:bg-brand aria-pressed:text-brand-foreground";
-
 /** The viewer's bets, or every round of a table (`?show=refined`). */
 export function RouletteHistory() {
-	const me = useMe();
-	const signedIn = Boolean(me.data);
-	const asked = useSearchParams().get("show");
-	const fallback = signedIn ? "yours" : "scrap";
-	const show = isRouletteTable(asked) ? asked : fallback;
 	return (
-		<div className="space-y-4">
-			<ToggleGroup
-				aria-label="Which rounds"
-				className="flex-wrap"
-				onValueChange={(value) => {
-					const [next] = value as string[];
-					if (next) {
-						window.history.replaceState(null, "", `?show=${next}`);
-					}
-				}}
-				value={[show]}
-				variant="outline"
-			>
-				{signedIn ? (
-					<ToggleGroupItem className={ITEM} value="yours">
-						Your bets
-					</ToggleGroupItem>
-				) : null}
-				{ROULETTE_TABLES.map((table) => (
-					<ToggleGroupItem className={ITEM} key={table} value={table}>
-						{ROULETTE_TABLE_NAMES[table]}
-					</ToggleGroupItem>
-				))}
-			</ToggleGroup>
-			{show === "yours" ? <MyBets /> : <TableRounds table={show} />}
-		</div>
+		<TableHistory
+			first="scrap"
+			isTable={isRouletteTable}
+			names={ROULETTE_TABLE_NAMES}
+			tables={ROULETTE_TABLES}
+			yours={<MyBets />}
+			yoursLabel="Your bets"
+		>
+			{(table) => <TableRounds table={table} />}
+		</TableHistory>
 	);
 }

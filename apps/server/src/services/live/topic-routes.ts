@@ -161,8 +161,13 @@ const publicRoutes: LiveRoute[] = [
 	},
 	{
 		collection: nameOf(CasinoTableRoundModel),
-		hints: () => [{ topic: "roulette" }],
-		name: "roulette",
+		// Which game, nothing else: never a card and never a result.
+		hints: (doc) =>
+			doc
+				? [{ topic: doc.game === "blackjack" ? "blackjack" : "roulette" }]
+				: [{ topic: "blackjack" }, { topic: "roulette" }],
+		name: "casino:tables",
+		needs: ["game"],
 		operations: ANY_CHANGE,
 	},
 	{

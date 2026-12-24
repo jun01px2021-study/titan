@@ -38,6 +38,11 @@ export const FEATURE_FLAGS = {
 		description:
 			"Roulette on /arcade/roulette (18+): three tables with one shared round each, played with Lucky Coins. Off hides the pages and refuses new bets; a round with bets in it is still spun and paid.",
 	},
+	blackjack: {
+		default: false,
+		description:
+			"Blackjack on /arcade/blackjack (18+): three tables with up to seven players each against the dealer, played with Lucky Coins. Off hides the pages and refuses new bets and moves; a round with bets in it is still played to its end and paid.",
+	},
 } as const satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;

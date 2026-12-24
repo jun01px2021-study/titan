@@ -5,12 +5,10 @@ import {
 	type RouletteTable,
 	rouletteTotal,
 } from "@hype/contracts/roulette-rules";
-import { Button } from "@hype/ui/components/button";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
-import { EraserIcon, Undo2Icon } from "lucide-react";
-import Link from "next/link";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { SlipRow, TableBar } from "../tables/slip-bar";
 import { chipText, ROULETTE_CHIPS } from "./board";
 
 /** What is in the bar's second row on the left. */
@@ -66,99 +64,43 @@ export function SlipBar({
 }) {
 	const waiting = rouletteTotal(slip);
 	return (
-		<div
-			className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4"
-			data-bottom-bar=""
-		>
-			<div className="space-y-2 rounded-2xl bg-popover p-2.5 shadow-lg">
-				<ToggleGroup
-					aria-label="Chip"
-					className="w-full"
-					onValueChange={(value) => {
-						const [next] = value as string[];
-						if (next) {
-							onChip(Number(next));
-						}
-					}}
-					spacing={1}
-					value={[String(chip)]}
-				>
-					{ROULETTE_CHIPS[table].map((coins) => (
-						<ToggleGroupItem
-							aria-label={`${coins} lucky coins`}
-							className="h-10 flex-1 bg-tint font-semibold tabular-nums hover:bg-tint-strong aria-pressed:bg-brand aria-pressed:text-brand-foreground"
-							key={coins}
-							value={String(coins)}
-						>
-							{chipText(coins)}
-						</ToggleGroupItem>
-					))}
-				</ToggleGroup>
-				<div className="flex min-h-10 items-center gap-2 pl-1.5">
-					<p
-						className="min-w-0 flex-1 text-muted-foreground text-sm"
-						role="status"
+		<TableBar>
+			<ToggleGroup
+				aria-label="Chip"
+				className="w-full"
+				onValueChange={(value) => {
+					const [next] = value as string[];
+					if (next) {
+						onChip(Number(next));
+					}
+				}}
+				spacing={1}
+				value={[String(chip)]}
+			>
+				{ROULETTE_CHIPS[table].map((coins) => (
+					<ToggleGroupItem
+						aria-label={`${coins} lucky coins`}
+						className="h-10 flex-1 bg-tint font-semibold tabular-nums hover:bg-tint-strong aria-pressed:bg-brand aria-pressed:text-brand-foreground"
+						key={coins}
+						value={String(coins)}
 					>
-						<SlipText placed={placed} waiting={waiting} />
-					</p>
-					{waiting > 0 ? (
-						<>
-							<Button
-								aria-label="Undo"
-								disabled={busy}
-								onClick={onUndo}
-								size="icon-lg"
-								title="Undo"
-								variant="ghost"
-							>
-								<Undo2Icon />
-							</Button>
-							<Button
-								aria-label="Clear"
-								disabled={busy}
-								onClick={onClear}
-								size="icon-lg"
-								title="Clear"
-								variant="ghost"
-							>
-								<EraserIcon />
-							</Button>
-						</>
-					) : null}
-					{signedIn && waiting === 0 && onRepeat ? (
-						<Button
-							className="h-10 px-4"
-							disabled={locked}
-							onClick={onRepeat}
-							size="lg"
-							variant="secondary"
-						>
-							Same again
-						</Button>
-					) : null}
-					{signedIn && waiting > 0 ? (
-						<Button
-							busy={busy}
-							className="h-10 px-4"
-							disabled={locked}
-							onClick={onPlace}
-							size="lg"
-						>
-							Place bets
-						</Button>
-					) : null}
-					{signedIn ? null : (
-						<Button
-							className="h-10 px-4"
-							nativeButton={false}
-							render={<Link href="/login" />}
-							size="lg"
-						>
-							Sign in to play
-						</Button>
-					)}
-				</div>
-			</div>
-		</div>
+						{chipText(coins)}
+					</ToggleGroupItem>
+				))}
+			</ToggleGroup>
+			<SlipRow
+				busy={busy}
+				filled={waiting > 0}
+				locked={locked}
+				onClear={onClear}
+				onPlace={onPlace}
+				onRepeat={onRepeat}
+				onUndo={onUndo}
+				placeLabel="Place bets"
+				signedIn={signedIn}
+			>
+				<SlipText placed={placed} waiting={waiting} />
+			</SlipRow>
+		</TableBar>
 	);
 }

@@ -48,6 +48,7 @@ export const NO_FACTS: LinkFacts = {
 /** Pages of the player's own activity, by the ref type of the entry. */
 const OWN_PAGES: Record<string, string> = {
 	AdventClaim: "/advent",
+	Blackjack: "/arcade/blackjack/history",
 	ContractRun: "/contracts",
 	FarmHarvest: "/arcade/farm",
 	FarmSeedBuy: "/arcade/farm",

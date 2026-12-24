@@ -15,12 +15,10 @@ import { ROULETTE_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
+import { useRoundClock } from "../tables/use-round-clock";
 
 /** How long the wheel turns; the same as in roulette.css. */
 const SPIN_MS = 5200;
-/** The server ends a round at its time: a moment later the result is there. */
-const RESULT_AFTER_MS = 400;
-const ASK_AGAIN_MS = 1500;
 
 const tableKey = (table: RouletteTable) =>
 	[...ROULETTE_KEY, "table", table] as const;
@@ -37,41 +35,13 @@ export function useRouletteTable(
 		retry: false,
 	});
 	const { data, dataUpdatedAt, refetch } = query;
-	// How far the server's clock is ahead of this browser's.
-	const clockOffset =
-		data && dataUpdatedAt > 0 ? Date.parse(data.now) - dataUpdatedAt : 0;
-	const spinAt = data?.round.spinAt ?? null;
-	// Ask for the result when the time is up, and again while an answer still
-	// has the round that ended.
-	useEffect(() => {
-		if (spinAt === null || dataUpdatedAt === 0) {
-			return;
-		}
-		const left = Date.parse(spinAt) - clockOffset - Date.now();
-		const timer = setTimeout(
-			() => refetch(),
-			left > 0 ? left + RESULT_AFTER_MS : ASK_AGAIN_MS
-		);
-		return () => clearTimeout(timer);
-	}, [clockOffset, dataUpdatedAt, refetch, spinAt]);
+	const clockOffset = useRoundClock({
+		dataUpdatedAt,
+		endsAt: data?.round.spinAt ?? null,
+		now: data?.now,
+		refetch,
+	});
 	return { clockOffset, query };
-}
-
-/** True once the time of the round that ends at `spinAt` is up. */
-export function useBettingClosed(
-	spinAt: string | null,
-	clockOffset: number
-): boolean {
-	const [closed, setClosed] = useState<string | null>(null);
-	useEffect(() => {
-		if (spinAt === null) {
-			return;
-		}
-		const left = Date.parse(spinAt) - clockOffset - Date.now();
-		const timer = setTimeout(() => setClosed(spinAt), Math.max(0, left));
-		return () => clearTimeout(timer);
-	}, [clockOffset, spinAt]);
-	return spinAt !== null && closed === spinAt;
 }
 
 /** One Idempotency-Key per slip: sending a slip again never pays twice. */

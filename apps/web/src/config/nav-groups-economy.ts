@@ -35,6 +35,7 @@ import {
 	ShirtIcon,
 	ShoppingBagIcon,
 	ShoppingCartIcon,
+	SpadeIcon,
 	SproutIcon,
 	StoreIcon,
 	SwordsIcon,
@@ -148,6 +149,14 @@ export const economyNavGroup: NavGroup = {
 					icon: LoaderPinwheelIcon,
 					keywords: ["roulette wheel", "table games"],
 					title: "Roulette",
+				},
+				{
+					adultOnly: true,
+					flag: "blackjack",
+					href: "/arcade/blackjack",
+					icon: SpadeIcon,
+					keywords: ["21", "cards", "table games"],
+					title: "Blackjack",
 				},
 			],
 			// Giveaways is below this address, but a row of its own (#1523).

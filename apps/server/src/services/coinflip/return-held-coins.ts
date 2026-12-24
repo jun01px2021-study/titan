@@ -1,9 +1,10 @@
 // The weekly Lucky Coins reset (../casino/lottery.ts) also covers the coins
-// that wait in a coinflip, in the super jackpot (#1770) or on a roulette table
-// (#848): those games end and give the coins back first, so nobody can keep
-// coins over the reset by putting them into a game.
+// that wait in a coinflip, in the super jackpot (#1770) or on a roulette or
+// blackjack table (#848): those games end and give the coins back first, so
+// nobody can keep coins over the reset by putting them into a game.
 import { JackpotModel, type mongoose } from "@hype/db";
 
+import { refundBlackjackRounds } from "../casino/blackjack-refund";
 import { refundRouletteRounds } from "../casino/roulette-refund";
 import { cancelOpenFlips } from "./coinflips";
 import { refundCoinRound } from "./jackpot-refund";
@@ -36,6 +37,7 @@ export async function returnHeldCoins(now = new Date()): Promise<number> {
 		}
 	}
 	ended += await refundRouletteRounds(now, WHY);
+	ended += await refundBlackjackRounds(now, WHY);
 	if (ended > 0) {
 		invalidateCoinflipReads();
 	}

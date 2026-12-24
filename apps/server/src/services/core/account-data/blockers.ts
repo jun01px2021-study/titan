@@ -56,7 +56,16 @@ export async function getBlockers(
 			$or: [{ sellerId: userId }, { leaderId: userId }],
 			status: "active",
 		}),
-		CasinoTableSeatModel.countDocuments({ status: "open", userId }),
+		CasinoTableSeatModel.countDocuments({
+			game: "roulette",
+			status: "open",
+			userId,
+		}),
+		CasinoTableSeatModel.countDocuments({
+			game: "blackjack",
+			status: "open",
+			userId,
+		}),
 	]);
 	const [
 		listings,
@@ -72,6 +81,7 @@ export async function getBlockers(
 		hireJobs,
 		auctions,
 		roulette,
+		blackjack,
 	] = counts;
 	const found: AccountBlocker[] = [];
 	const push = (code: AccountBlocker["code"], count = 0) => {
@@ -91,6 +101,7 @@ export async function getBlockers(
 	push("coinflips", coinflips);
 	push("jackpots", jackpots);
 	push("roulette", roulette);
+	push("blackjack", blackjack);
 	push("giveaways", giveaways);
 	push("hire-jobs", hireJobs);
 	return found;

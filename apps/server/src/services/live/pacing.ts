@@ -23,6 +23,8 @@ export const LIVE_TOPIC_GAP_MS: Readonly<Record<LiveTopic, number>> = {
 	"admin-rcon": 2 * SECOND,
 	"admin-seeds": 5 * SECOND,
 	"birthday-gifts": SECOND,
+	// A card on the table waits for nobody: a turn is 20 s.
+	blackjack: SECOND / 2,
 	// A big opening moves on every second or so.
 	"bulk-jobs": 2 * SECOND,
 	"challenge-boards": 2 * SECOND,

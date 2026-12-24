@@ -32,6 +32,8 @@ export const LIVE_PUBLIC_TOPICS = [
 	"safe",
 	/** The roulette tables. */
 	"roulette",
+	/** The blackjack tables. */
+	"blackjack",
 	/** Site activity feed. */
 	"activity",
 	/** Social feed posts. */

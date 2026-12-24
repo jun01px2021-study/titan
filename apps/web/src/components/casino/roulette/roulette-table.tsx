@@ -16,18 +16,18 @@ import { useEffect, useRef, useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { useMe } from "@/hooks/use-me";
-import { useNow } from "@/hooks/use-now";
 import { announce } from "@/lib/a11y";
 import { formatNumber } from "@/lib/format";
 import { playSfx } from "@/lib/sfx";
 import { toast } from "@/lib/toast";
+import { useSecondsLeft, useTimeUp } from "../tables/use-round-clock";
 import { pocketWords, ROULETTE_CHIPS, slipError } from "./board";
 import { Pocket } from "./pocket";
 import { RouletteBoard } from "./roulette-board";
 import { RouletteWheel } from "./roulette-wheel";
 import { RoundPanel } from "./round-panel";
 import { SlipBar } from "./slip-bar";
-import { useBettingClosed, useLanded, usePlaceBets } from "./use-roulette";
+import { useLanded, usePlaceBets } from "./use-roulette";
 
 const LIMIT_TOAST = "roulette-limit";
 
@@ -39,11 +39,10 @@ function SpinClock({
 	clockOffset: number;
 	spinAt: string | null;
 }) {
-	const now = useNow(250);
-	if (spinAt === null) {
+	const left = useSecondsLeft(spinAt, clockOffset);
+	if (left === null) {
 		return "The first bet starts the clock";
 	}
-	const left = Math.ceil((Date.parse(spinAt) - clockOffset - now) / 1000);
 	return left > 0 ? `Spins in ${left} s` : "No more bets";
 }
 
@@ -119,7 +118,7 @@ export function RouletteTableView({
 	const shown = last.filter(({ number }) => number <= landed);
 	const pocket = shown[0]?.pocket ?? null;
 	const lastSeat = mineLast?.number === newest?.number ? mineLast : null;
-	const closed = useBettingClosed(round.spinAt, clockOffset);
+	const closed = useTimeUp(round.spinAt, clockOffset);
 
 	const [between, setBetween] = useState(false);
 	const [chip, setChip] = useState(ROULETTE_CHIPS[table][1] ?? 1);

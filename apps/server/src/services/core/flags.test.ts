@@ -39,6 +39,7 @@ const admin = new mongoose.Types.ObjectId();
 /** The registry defaults: what an empty collection answers. */
 const DEFAULTS = {
 	auctions: false,
+	blackjack: false,
 	botWithdrawals: true,
 	crossServerChat: true,
 	roulette: false,
@@ -86,6 +87,7 @@ describe("flag reads", () => {
 			"wearLoadouts",
 			"auctions",
 			"roulette",
+			"blackjack",
 		]);
 	});
 });

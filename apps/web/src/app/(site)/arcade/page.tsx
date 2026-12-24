@@ -229,6 +229,14 @@ export default async function ArcadePage() {
 							title="Roulette"
 						/>
 					) : null}
+					{flags.blackjack ? (
+						<GameCard
+							art="/art/site/blackjack.svg"
+							description="Beat the dealer to 21, with up to seven players at one table."
+							href="/arcade/blackjack"
+							title="Blackjack"
+						/>
+					) : null}
 					<OpenGameCards />
 					<GameCard
 						art="/arcade/fortune/crate.webp"

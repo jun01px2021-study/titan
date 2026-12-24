@@ -39,6 +39,8 @@ export const GIVEAWAY_DETAIL_KEY = [...GIVEAWAYS_KEY, "detail"] as const;
 export const giveawayDetailKey = (id: string) =>
 	[...GIVEAWAY_DETAIL_KEY, id] as const;
 export const LOTTERY_KEY = ["casino", "lottery"] as const;
+/** Every blackjack table, its history and the fairness of its rounds (#848). */
+export const BLACKJACK_KEY = ["casino", "blackjack"] as const;
 /** Every roulette table, its history and the fairness of its rounds (#848). */
 export const ROULETTE_KEY = ["casino", "roulette"] as const;
 /** The safe view; its attempts feed sits under it. */

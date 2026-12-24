@@ -288,6 +288,7 @@ describe("coverage", () => {
 		"news-game-chat",
 		"market-close-auctions",
 		"casino-roulette-spin",
+		"casino-blackjack-play",
 	];
 	const triggered = [
 		"push-dispatch",

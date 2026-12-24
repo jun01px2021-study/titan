@@ -1,6 +1,7 @@
 // Work package: casino — extra scheduled jobs owned by this package (append here).
 import { lotteryReport } from "../services/casino/lottery";
 import { safeReport, tickSafe } from "../services/casino/safe";
+import { playBlackjackJob } from "./blackjack-play";
 import { spinRouletteJob } from "./roulette-spin";
 import { defineJob, type Job } from "./types";
 
@@ -40,4 +41,5 @@ export const casinoJobs: Job[] = [
 	safeReportJob,
 	lotteryReportJob,
 	spinRouletteJob,
+	playBlackjackJob,
 ];
