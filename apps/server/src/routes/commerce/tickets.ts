@@ -1,18 +1,16 @@
 // Reward tickets, the player's own (mounted at /api/commerce by ../commerce.ts):
 //
 //   GET  /tickets                    balance, totals, Titan+ price
-//   GET  /tickets/entries?cursor     the ticket ledger, newest first
 //   POST /tickets/redeem {cost,days} spend tickets for Titan+ time
 //
 // Tickets are earned through staff approvals only and are spent only on
-// Titan+ (services/reward-tickets).
+// Titan+ (services/reward-tickets). Their history is the shared ledger:
+// GET /ledger?currency=tickets (./hub.ts).
 import {
-	rewardTicketEntriesResponse,
 	rewardTicketRedeemInputSchema,
 	rewardTicketRedeemResponse,
 	rewardTicketSummarySchema,
 } from "@hype/contracts/reward-tickets";
-import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 
 import {
@@ -25,7 +23,6 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {
-	listTicketEntries,
 	redeemTicketsForPlus,
 	ticketSummary,
 } from "../../services/reward-tickets/wallet";
@@ -39,18 +36,6 @@ export const ticketRoutes = new Hono<AppEnv>()
 		}),
 		requireUser,
 		async (c) => c.json(await ticketSummary(currentUser(c).id))
-	)
-	.get(
-		"/tickets/entries",
-		describe({
-			errors: [{ code: "INVALID_CURSOR", status: 400 }],
-			response: rewardTicketEntriesResponse,
-			summary: "Your reward ticket history, newest first",
-		}),
-		requireUser,
-		validate("query", cursorQuerySchema),
-		async (c) =>
-			c.json(await listTicketEntries(currentUser(c).id, c.req.valid("query")))
 	)
 	.post(
 		"/tickets/redeem",

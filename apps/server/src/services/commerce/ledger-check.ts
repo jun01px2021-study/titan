@@ -9,14 +9,13 @@
 // checkPlayerLedger: one player (the staff ledger page).
 // runLedgerCheck:    every player with rows (nightly job, staff "Check now");
 //                    the latest result is kept in `ledger_check_runs`.
-import {
-	LEDGER_CURRENCIES,
-	type LedgerCheck,
-	type LedgerCheckFlag,
-	type LedgerCheckLine,
-	type LedgerCheckRun,
-	type LedgerCurrency,
-} from "@hype/contracts/ledger";
+import { LEDGER_CURRENCIES, type LedgerCurrency } from "@hype/contracts/ledger";
+import type {
+	LedgerCheck,
+	LedgerCheckFlag,
+	LedgerCheckLine,
+	LedgerCheckRun,
+} from "@hype/contracts/ledger-check";
 import {
 	LedgerCheckRunModel,
 	LedgerEntryModel,

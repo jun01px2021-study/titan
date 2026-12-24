@@ -3,6 +3,7 @@
 // (LedgerEntry reason "admin"), is idempotent per request key, notifies the
 // player and is written to the staff audit log.
 import { MAX_BALANCE_ADJUSTMENT } from "@hype/contracts/admin";
+import { REWARD_TICKET_LIMITS } from "@hype/contracts/reward-tickets";
 import {
 	LedgerEntryModel,
 	type mongoose,
@@ -18,6 +19,7 @@ import {
 	getBalances,
 } from "@hype/db/lib/wallet";
 import { SUPPORT_SENDER } from "../../lib/site";
+import { moveOldTickets } from "../reward-tickets/history";
 import { AdminError } from "./errors";
 import { logStaffAction, type StaffActor } from "./logs";
 
@@ -28,6 +30,8 @@ export const ADMIN_LEDGER_REF = "AdminAdjustment";
 
 /** Upper bound per single adjustment (sanity guard against typos). */
 export const MAX_ADJUSTMENT = MAX_BALANCE_ADJUSTMENT;
+const maxOf = (currency: Currency) =>
+	currency === "tickets" ? REWARD_TICKET_LIMITS.maxAdjust : MAX_ADJUSTMENT;
 
 export interface AdjustBalanceInput {
 	/** Positive = credit, negative = debit (credits are in cents). */
@@ -46,8 +50,11 @@ const CURRENCY_LABEL: Record<Currency, string> = {
 	credits: "credits",
 	gems: "gems",
 	luckycoins: "lucky coins",
+	tickets: "reward tickets",
 	tokens: "tokens",
 };
+
+const NEVER_SOLD: ReadonlySet<Currency> = new Set(["luckycoins", "tickets"]);
 
 const formatAmount = (currency: Currency, amount: number) =>
 	currency === "credits"
@@ -62,7 +69,7 @@ export async function adjustBalance(
 	if (
 		!Number.isSafeInteger(amount) ||
 		amount === 0 ||
-		Math.abs(amount) > MAX_ADJUSTMENT
+		Math.abs(amount) > maxOf(currency)
 	) {
 		throw new AdminError(400, "INVALID_AMOUNT", "Invalid amount");
 	}
@@ -93,6 +100,9 @@ export async function adjustBalance(
 		if (!profile) {
 			throw new AdminError(404, "NOT_FOUND", "Player not found");
 		}
+		if (currency === "tickets") {
+			await moveOldTickets(targetUserId, session);
+		}
 		const balances = await applyDeltas(
 			targetUserId,
 			{ [currency]: amount },
@@ -115,9 +125,9 @@ export async function adjustBalance(
 							: `${SUPPORT_SENDER} has removed ${abs} ${label} from your account.`,
 					payload: { amount, currency },
 					recipientId: targetUserId,
-					// Lucky Coins are never sold, so adding them is only ever a correction (#1770).
+					// Lucky coins and tickets are never sold, so adding them is only ever a correction (#1770).
 					title:
-						amount > 0 && currency !== "luckycoins"
+						amount > 0 && !NEVER_SOLD.has(currency)
 							? "Order Delivered"
 							: "Balance Adjusted",
 					type: "admin.balance",

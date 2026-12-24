@@ -12,13 +12,6 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import {
-	Empty,
-	EmptyContent,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@hype/ui/components/empty";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
@@ -31,7 +24,6 @@ import { SpinningTicketsIcon } from "@/components/core/currency-icon";
 import { Num } from "@/components/core/num";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
-import { SectionTitle } from "@/components/site/section-title";
 import { REPORT_PAGES } from "@/config/report-pages";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
@@ -39,10 +31,10 @@ import { countLabel, formatDate } from "@/lib/format";
 import { NEWS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
-import { TicketEntries, ticketEntriesKey } from "./ticket-entries";
-
 const SUMMARY_KEY = ["commerce", "tickets"] as const;
-const ENTRIES = "/api/commerce/tickets/entries";
+/** The balances and the ledger every currency shares. */
+const WALLETS_KEY = ["commerce", "wallets"] as const;
+const LEDGER_KEY = ["commerce", "ledger"] as const;
 
 const days = (n: number) => countLabel(n, "day");
 const tickets = (n: number) => countLabel(n, "ticket");
@@ -118,7 +110,8 @@ function RedeemCard({ summary }: { summary: RewardTicketSummary }) {
 					: "Redeemed."
 			);
 			queryClient.invalidateQueries({ queryKey: SUMMARY_KEY });
-			queryClient.invalidateQueries({ queryKey: ticketEntriesKey(ENTRIES) });
+			queryClient.invalidateQueries({ queryKey: WALLETS_KEY });
+			queryClient.invalidateQueries({ queryKey: LEDGER_KEY });
 			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
 		},
 	});
@@ -205,7 +198,10 @@ function EarnCard({ summary }: { summary: RewardTicketSummary }) {
 	);
 }
 
-/** /inventory/tickets: balance, Titan+ redemption, how to earn, history. */
+/**
+ * /inventory/tickets: balance, Titan+ redemption, how to earn. The history is
+ * the ledger of every currency, at /bank/history.
+ */
 export function TicketsView() {
 	const { data, error, isPending, refetch } = useQuery({
 		queryFn: () => api.get<RewardTicketSummary>("/api/commerce/tickets"),
@@ -248,36 +244,14 @@ export function TicketsView() {
 				<RedeemCard summary={data} />
 				<EarnCard summary={data} />
 			</div>
-			<section aria-labelledby="tickets-history" className="mt-8">
-				<SectionTitle id="tickets-history">History</SectionTitle>
-				<Card>
-					<CardContent>
-						<TicketEntries
-							empty={
-								<Empty>
-									<EmptyHeader>
-										<EmptyTitle>No tickets yet</EmptyTitle>
-										<EmptyDescription>
-											File a report or submit a workshop item. You earn tickets
-											when staff approve it.
-										</EmptyDescription>
-									</EmptyHeader>
-									<EmptyContent>
-										<Button
-											nativeButton={false}
-											render={<Link href="/support/report" />}
-											variant="outline"
-										>
-											File a report
-										</Button>
-									</EmptyContent>
-								</Empty>
-							}
-							path={ENTRIES}
-						/>
-					</CardContent>
-				</Card>
-			</section>
+			<p className="mt-6 text-sm" id="tickets-history">
+				<Link
+					className="font-medium underline-offset-4 hover:underline"
+					href={"/bank/history?currency=tickets" as Route}
+				>
+					See every ticket you earned and redeemed
+				</Link>
+			</p>
 		</PageContainer>
 	);
 }

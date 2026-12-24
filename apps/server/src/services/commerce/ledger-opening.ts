@@ -47,6 +47,7 @@ export const BALANCE_FIELD: Record<LedgerCurrency, string> = {
 	credits: "credits",
 	gems: "gems",
 	luckycoins: "luckycoins",
+	tickets: "tickets",
 	xp: "score",
 };
 

@@ -3,13 +3,20 @@
 import { COIN_GAME_LEDGER_REASONS } from "./coin-game-ledger";
 import { HIRE_LEDGER_REASONS } from "./hire-ledger";
 import { SITE_REWARD_LEDGER_REASONS } from "./site-reward-ledger";
+import { TICKET_LEDGER_REASONS } from "./ticket-ledger";
 
 /**
- * The wallets players see. Daily tokens are retired (#1000): `profile.tokens`
- * and their old ledger rows stay in the database, but no page, list or
- * picker shows them and nothing grants them.
+ * The wallets players see. Reward tickets are earned only and spent on Titan+
+ * only (#1827): no picker of a shop, trade, gift or game lists them. Daily
+ * tokens are retired (#1000): `profile.tokens` and their old ledger rows stay
+ * in the database, but no page, list or picker shows them.
  */
-export const WALLET_CURRENCIES = ["credits", "gems", "luckycoins"] as const;
+export const WALLET_CURRENCIES = [
+	"credits",
+	"gems",
+	"luckycoins",
+	"tickets",
+] as const;
 export type WalletCurrency = (typeof WALLET_CURRENCIES)[number];
 
 /** What the ledger lists: the wallets plus XP (`xp_entries`; old XP has no rows). */
@@ -64,6 +71,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	...COIN_GAME_LEDGER_REASONS,
 	...HIRE_LEDGER_REASONS,
 	...SITE_REWARD_LEDGER_REASONS,
+	...TICKET_LEDGER_REASONS,
 	admin: { group: "staff", text: "Balance adjusted by staff" },
 	"advent.door": { group: "rewards", text: "Advent Calendar door" },
 	"advent.keepsake": {
@@ -374,51 +382,6 @@ export interface LedgerPlayer {
  * the whole balance when there is none). It has no source and no link.
  */
 export const LEDGER_OPENING_REASON = "history.opening";
-
-/* ------------------------------ balance check ----------------------------- */
-
-/** One currency of a player: the balance against what the ledger adds up to. */
-export interface LedgerCheckLine {
-	/** The balance on the profile (XP: the score). */
-	balance: number;
-	currency: LedgerCurrency;
-	/** The balance after the newest row; null without rows. */
-	last: number | null;
-	/** The opening row plus every row since. */
-	ledger: number;
-	ok: boolean;
-	/** Balance before the first row ("Before history started"). */
-	opening: number;
-	rows: number;
-}
-
-/** GET /api/admin/ledger/:id/check: one player, every currency. */
-export interface LedgerCheck {
-	checkedAt: string;
-	lines: LedgerCheckLine[];
-	ok: boolean;
-}
-
-/** One player whose balance does not match the ledger. */
-export interface LedgerCheckFlag {
-	balance: number;
-	currency: LedgerCurrency;
-	last: number | null;
-	ledger: number;
-	name: string;
-	userId: string;
-}
-
-/** GET /api/admin/ledger-check: the latest check of every player. */
-export interface LedgerCheckRun {
-	/** Player and currency pairs with ledger rows that were compared. */
-	checked: number;
-	/** Up to 200 mismatches, the rest only counted in `flaggedCount`. */
-	flagged: LedgerCheckFlag[];
-	flaggedCount: number;
-	/** null: never run yet. */
-	ranAt: string | null;
-}
 
 /** One day of GET /api/commerce/ledger/chart, in its `timezone` (else UTC). */
 export interface LedgerChartDay {

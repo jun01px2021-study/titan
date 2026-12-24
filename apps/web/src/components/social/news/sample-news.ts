@@ -91,7 +91,13 @@ const UNA = player(3, "Ubersaw Una", 63);
 export const VIEWER_AUTHOR = player(5, "Heavy Lunch", 28);
 
 export const SAMPLE_VIEWER: Me = {
-	balances: { credits: 420_000, gems: 180, luckycoins: 0, tokens: 0 },
+	balances: {
+		credits: 420_000,
+		gems: 180,
+		luckycoins: 0,
+		tickets: 0,
+		tokens: 0,
+	},
 	level: VIEWER_AUTHOR.level,
 	plus: false,
 	profile: null,

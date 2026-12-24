@@ -329,6 +329,7 @@ describe("GET /wallets", () => {
 			"credits",
 			"gems",
 			"luckycoins",
+			"tickets",
 		]);
 		const rows = await ledger(a);
 		expect(rows.items.some((i) => String(i.currency) === "tokens")).toBe(false);

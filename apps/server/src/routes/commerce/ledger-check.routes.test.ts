@@ -4,11 +4,8 @@
 // who made an admin change and why.
 import { describe, expect, test } from "bun:test";
 
-import type {
-	LedgerCheck,
-	LedgerCheckRun,
-	LedgerItem,
-} from "@hype/contracts/ledger";
+import type { LedgerItem } from "@hype/contracts/ledger";
+import type { LedgerCheck, LedgerCheckRun } from "@hype/contracts/ledger-check";
 import type { CursorPage } from "@hype/contracts/pagination";
 import {
 	LedgerEntryModel,
@@ -271,6 +268,7 @@ describe("balance check routes", () => {
 			"credits",
 			"gems",
 			"luckycoins",
+			"tickets",
 			"xp",
 		]);
 		await ProfileModel.updateOne({ userId: a }, { $inc: { gems: 7 } });

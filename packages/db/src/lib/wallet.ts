@@ -297,6 +297,67 @@ export async function transfer(
 	);
 }
 
+/** A row of an older ledger, moved in with its own id and date. */
+export interface ImportedRow {
+	_id: Types.ObjectId;
+	createdAt: Date;
+	delta: number;
+	meta?: Record<string, unknown>;
+	reason: string;
+	refId?: string;
+	refType?: string;
+}
+
+/**
+ * Moves rows of an older ledger of `currency` (oldest first) into this one and
+ * adds them to the balance. They keep their ids, so a second try fails instead
+ * of paying twice, and their dates, except behind a row that is already here:
+ * the newest row always holds the balance. Returns what was added.
+ */
+export async function importLedger(
+	userId: UserIdLike,
+	currency: Currency,
+	rows: ImportedRow[],
+	session: ClientSession
+): Promise<number> {
+	const balances = await getBalances(userId, session);
+	if (!balances) {
+		throw new WalletError(
+			"PROFILE_NOT_FOUND",
+			`No profile for user ${String(userId)}`
+		);
+	}
+	const last = await LedgerEntryModel.findOne(
+		{ currency, userId },
+		{ createdAt: 1 }
+	)
+		.sort({ createdAt: -1, _id: -1 })
+		.session(session)
+		.lean<{ createdAt: Date }>();
+	const earliest = last ? last.createdAt.getTime() + 1 : 0;
+	let balance = balances[currency];
+	const entries = rows.map((row) => {
+		const delta = Math.max(row.delta, 0 - balance);
+		balance += delta;
+		return {
+			...row,
+			balanceAfter: balance,
+			createdAt: new Date(Math.max(row.createdAt.getTime(), earliest)),
+			currency,
+			delta,
+			userId,
+		};
+	});
+	const added = balance - balances[currency];
+	await ProfileModel.updateOne(
+		{ userId },
+		{ $inc: { [currency]: added } },
+		{ session }
+	);
+	await LedgerEntryModel.insertMany(entries, { session });
+	return added;
+}
+
 /** Read balances (no lock). */
 export async function getBalances(
 	userId: UserIdLike,

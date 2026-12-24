@@ -14,6 +14,7 @@ import {
 	SpinningCreditsIcon,
 	SpinningGemsIcon,
 	SpinningLuckyCoinsIcon,
+	SpinningTicketsIcon,
 } from "@/components/core/currency-icon";
 import {
 	formatCredits,
@@ -61,6 +62,13 @@ const ITEMS: {
 		key: "luckycoins",
 		label: "Lucky coins",
 	},
+	{
+		format: formatNumber,
+		full: formatNumberFull,
+		icon: SpinningTicketsIcon,
+		key: "tickets",
+		label: "Reward tickets",
+	},
 ];
 
 // The wallet's cards load when the chip is first opened, never with the page.
@@ -73,8 +81,8 @@ const CurrencyWallet = dynamic(
 );
 
 /**
- * The balance chip (open rail, phone drawer, admin top bar): credits, gems
- * and lucky coins in short figures. Pressing it opens the leather wallet
+ * The balance chip (open rail, phone drawer, admin top bar): credits, gems,
+ * lucky coins and reward tickets in short figures. Pressing it opens the leather wallet
  * (#968) in a popover, or a bottom sheet on phones, with each currency as a
  * pull-out card. Its name
  * and title carry every exact figure ("Credits: $976,402.10, …"), so
@@ -171,7 +179,7 @@ export function Balances({
 }
 
 /**
- * The wallet as three equal tiles for the head of the account menu and the
+ * The wallet as two rows of equal tiles for the head of the account menu and the
  * account sheet: art and name on top, the amount below at the tile's full
  * width, so a compact figure always fits whole. Screen readers get the name
  * with the exact figure; the tile's title shows it on hover.
@@ -186,7 +194,7 @@ export function BalanceTiles({
 	return (
 		<ul
 			aria-label="Balances"
-			className={cn("grid grid-cols-3 gap-1", className)}
+			className={cn("grid grid-cols-2 gap-1", className)}
 			data-testid="balance-tiles"
 		>
 			{ITEMS.map((item) => {

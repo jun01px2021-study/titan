@@ -10,13 +10,13 @@ import {
 	CouponClaimModel,
 	CouponModel,
 	DonationModel,
+	LedgerEntryModel,
 	mongoose,
 	PLUS_LIFETIME,
 	PLUS_MONTH_MS,
 	PLUS_TRIAL_MS,
 	PlusSubscriptionModel,
 	PromotionClaimModel,
-	RewardTicketEntryModel,
 	RoleGrantModel,
 } from "@hype/db";
 
@@ -267,9 +267,10 @@ describe("plusLoyalty (records)", () => {
 			utcDay: "2025-12-25",
 			year: 2025,
 		});
-		await RewardTicketEntryModel.create({
+		await LedgerEntryModel.create({
 			balanceAfter: 0,
 			createdAt: ago(8 * M),
+			currency: "tickets",
 			delta: -100,
 			meta: { days: 31 },
 			reason: "redeem.plus",

@@ -39,6 +39,7 @@ export const CURRENCY_FIELDS = [
 	"credits",
 	"gems",
 	"luckycoins",
+	"tickets",
 	"tokens",
 ] as const;
 export type Currency = (typeof CURRENCY_FIELDS)[number];
@@ -160,6 +161,7 @@ const profileSchema = new Schema(
 		/** (new) The Steam picture while `avatarChoice` shows another; "" until the first choice. */
 		steamAvatar: { default: "", type: String },
 		steamId: { required: true, type: String, unique: true }, // steamid (legacy stored Steam3 "[U:1:x]") → SteamID64 string
+		tickets: { default: 0, min: 0, type: Number }, // new: reward tickets (#1827)
 		tokens: { default: 0, min: 0, type: Number }, // dailytokens
 		tradeUrl: { default: "", type: String }, // tradeurl
 		trailColor: { default: "", type: String }, // trailcolor

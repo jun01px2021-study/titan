@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 
 import { type CardNode, h, img } from "./h";
 
-export type CardCurrency = "credits" | "gems" | "luckycoins" | "xp";
+export type CardCurrency = "credits" | "gems" | "luckycoins" | "tickets" | "xp";
 
 const art = (currency: CardCurrency): string => {
 	const png = readFileSync(
@@ -21,6 +21,7 @@ const ICONS: Record<CardCurrency, string> = {
 	credits: art("credits"),
 	gems: art("gems"),
 	luckycoins: art("luckycoins"),
+	tickets: art("tickets"),
 	xp: art("xp"),
 };
 

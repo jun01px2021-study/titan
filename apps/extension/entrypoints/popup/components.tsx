@@ -6,6 +6,7 @@ export function Balances({ me }: { me: Me }) {
 		["Credits", "credits", formatCredits(me.balances.credits)],
 		["Gems", "gems", formatNumber(me.balances.gems)],
 		["Lucky coins", "luckycoins", formatNumber(me.balances.luckycoins)],
+		["Reward tickets", "tickets", formatNumber(me.balances.tickets)],
 	];
 	return (
 		<div className="grid">

@@ -215,6 +215,14 @@ function saleSentence(
 	return `${row.delta < 0 ? "Bought" : "Sold"} ${what(name)}`;
 }
 
+/** What a reversal could not take back, because the player had spent it. */
+function ticketSentence(row: LedgerRow): string | null {
+	const missing = Number(row.meta?.shortfall);
+	return missing > 0
+		? `${ledgerSentence(row.reason, row.delta)} (${plural(missing, "1 ticket", "tickets")} already spent)`
+		: null;
+}
+
 /** The detailed sentence of one entry, or null when the table's sentence is all we know. */
 function detailSentence(row: LedgerRow, d: Details): string | null {
 	const ref = row.refId ?? "";
@@ -246,6 +254,9 @@ function detailSentence(row: LedgerRow, d: Details): string | null {
 			const code = d.codes.get(ref);
 			return code ? `Redeemed the code ${code}` : null;
 		}
+		case "report":
+		case "workshop":
+			return ticketSentence(row);
 		case "Lottery": {
 			const count = Number(row.meta?.count);
 			return row.reason === "casino.lottery.tickets" && count > 1
@@ -309,5 +320,11 @@ export function staffSentence(
 	const note = typeof row.meta?.note === "string" ? row.meta.note.trim() : "";
 	const who =
 		row.reason === "admin" ? `Adjusted by ${name}` : `${text}, by ${name}`;
-	return note ? `${who}: ${note}` : `${who} (no reason given)`;
+	if (note) {
+		return `${who}: ${note}`;
+	}
+	// An approval says what was approved; only a change by hand needs a reason.
+	return row.refType === "report" || row.refType === "workshop"
+		? who
+		: `${who} (no reason given)`;
 }

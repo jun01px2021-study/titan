@@ -36,6 +36,7 @@ describe("actions on a player's staff page (#1702)", () => {
 	test("an admin gives Titan+, and extends or ends a running one", () => {
 		expect(playerActions(player(), as("admin"))).toEqual([
 			"grant-plus",
+			"balance",
 			"season",
 			"sign-out",
 			"ban",

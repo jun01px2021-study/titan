@@ -9,15 +9,20 @@ import {
 	formatNumberFull,
 } from "@/lib/format";
 
-export type Currency = "credits" | "gems" | "luckycoins";
+export type Currency = "credits" | "gems" | "luckycoins" | "tickets";
+
+const NAMES: Record<Exclude<Currency, "credits">, string> = {
+	gems: "gem",
+	luckycoins: "lucky coin",
+	tickets: "reward ticket",
+};
 
 /** An amount in words, for screen readers: "$4.50 credits", "1 gem". */
 function currencyWords(currency: Currency, amount: number): string {
 	if (currency === "credits") {
 		return `${formatCreditsFull(amount)} credits`;
 	}
-	const name = currency === "gems" ? "gem" : "lucky coin";
-	return `${formatNumberFull(amount)} ${name}${amount === 1 ? "" : "s"}`;
+	return `${formatNumberFull(amount)} ${NAMES[currency]}${amount === 1 ? "" : "s"}`;
 }
 
 /** The site's art of a currency, sized to the text beside it. */

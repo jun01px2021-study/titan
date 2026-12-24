@@ -27,6 +27,7 @@ import { auth } from "../../services";
 import { adjustBalance } from "../../services/admin/balance";
 import { requestUnban } from "../../services/admin/ban-unban";
 import { banFromWebsite } from "../../services/admin/bans";
+import { AdminError } from "../../services/admin/errors";
 import { logStaffAction } from "../../services/admin/logs";
 import { userCounts } from "../../services/admin/user-filters";
 import { pickerUsers } from "../../services/admin/user-picker";
@@ -41,6 +42,7 @@ import {
 	actorOf,
 	assertCanModerate,
 	idParam,
+	isRoot,
 	loadTarget,
 	targetLabel,
 } from "./shared";
@@ -253,13 +255,16 @@ export const usersRoutes = new Hono<AppEnv>()
 	)
 	/**
 	 * POST /api/admin/users/:id/balance { currency, amount, note? } — root
-	 * (legacy master-only edit.php). The `Idempotency-Key` header is also the
-	 * ledger reference, so a replay never applies twice.
+	 * (legacy master-only edit.php), admin for reward tickets. The
+	 * `Idempotency-Key` header is also the ledger reference, so a replay never
+	 * applies twice.
 	 */
 	.post(
 		"/users/:id/balance",
-		describe({ summary: "Adjust a user's balance (root)" }),
-		requireRole("root"),
+		describe({
+			summary: "Adjust a user's balance (root; reward tickets: admin)",
+		}),
+		requireRole("admin"),
 		rateLimit({ key: "admin.balance", max: 30, windowMs: 60_000 }),
 		idempotent(),
 		validate("param", idParam),
@@ -267,6 +272,13 @@ export const usersRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { id } = c.req.valid("param");
 			const body = c.req.valid("json");
+			if (body.currency !== "tickets" && !isRoot(c)) {
+				throw new AdminError(
+					403,
+					"FORBIDDEN",
+					"Only a root admin can change this balance"
+				);
+			}
 			const balances = await adjustBalance(actorOf(c), {
 				...body,
 				// idempotent() rejects requests without a valid key.

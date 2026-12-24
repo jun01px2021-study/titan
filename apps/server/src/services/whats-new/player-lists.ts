@@ -10,7 +10,6 @@ import {
 	PostModel,
 	ProfileModel,
 	ReplyModel,
-	RewardTicketWalletModel,
 	type Tf2ListingDoc,
 	Tf2ListingModel,
 	TradeOfferModel,
@@ -169,21 +168,15 @@ export async function contractMarket(player: NewsPlayer): Promise<NewList> {
 
 /** Reward tickets that buy Titan+ time, unless it already never ends. */
 export const ticketsToRedeem = claims(async (player) => {
-	const userId = userObjectId(player.id);
-	const wallet = await RewardTicketWalletModel.findOne(
-		{ userId },
-		{ balance: 1 }
-	).lean<{ balance: number } | null>();
-	if (!(wallet && wallet.balance > 0)) {
+	const profile = await ProfileModel.findOne(
+		{ userId: userObjectId(player.id) },
+		{ plusUntil: 1, tickets: 1 }
+	).lean<{ plusUntil?: Date | null; tickets?: number } | null>();
+	const tickets = profile?.tickets ?? 0;
+	if (tickets === 0 || isLifetime(profile?.plusUntil)) {
 		return false;
 	}
-	const [{ redeemCost }, profile] = await Promise.all([
-		getTicketSettings(),
-		ProfileModel.findOne({ userId }, { plusUntil: 1 }).lean<{
-			plusUntil?: Date | null;
-		} | null>(),
-	]);
-	return wallet.balance >= redeemCost && !isLifetime(profile?.plusUntil);
+	return tickets >= (await getTicketSettings()).redeemCost;
 });
 
 const adventCalendar = () =>

@@ -6,8 +6,14 @@ const mockBalances = (
 	scenarios: ReadonlySet<string>
 ): Record<string, number> =>
 	scenarios.has("big-balances")
-		? { credits: 123_456_789, gems: 48_250, luckycoins: 12_904, tokens: 3 }
-		: { credits: 125_050, gems: 340, luckycoins: 12, tokens: 3 };
+		? {
+				credits: 123_456_789,
+				gems: 48_250,
+				luckycoins: 12_904,
+				tickets: 11_250,
+				tokens: 3,
+			}
+		: { credits: 125_050, gems: 340, luckycoins: 12, tickets: 28, tokens: 3 };
 
 /** `age-unanswered`: a new account; `age-under16`: one that said so before. */
 function mockBracket(scenarios: ReadonlySet<string>) {

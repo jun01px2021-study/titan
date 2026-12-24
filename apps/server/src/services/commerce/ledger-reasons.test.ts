@@ -39,12 +39,6 @@ const NOT_LEDGER = new Set<string>([
 	// moves. `chemistry.purchase` there is also the gems debit, so it stays.
 	"chemistry.drop",
 	"chemistry.grant",
-	// Reward ticket entries (reward-tickets/wallet.ts): their own ledger
-	// (RewardTicketEntryModel, sentences in @hype/contracts/reward-tickets),
-	// never a wallet balance.
-	"redeem.plus",
-	"staff.grant",
-	"staff.remove",
 	// What a staff log line is about (admin/log-undo.ts, forum/staff-actions.ts):
 	// the `target` after a line that ends in "reason: ...".
 	"flag:",

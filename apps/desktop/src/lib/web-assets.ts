@@ -39,7 +39,7 @@ const FLAG_URLS = byName(FLAGS);
 const CLASS_URLS = byName(CLASSES);
 const CURRENCY_URLS = byName(CURRENCIES, "-96.webp");
 
-/** The website's art of a currency ("credits", "gems", "luckycoins"), or null. */
+/** The website's art of a currency ("credits", "gems", "tickets"), or null. */
 export function currencyArt(currency: string): string | null {
 	return CURRENCY_URLS.get(currency) ?? null;
 }

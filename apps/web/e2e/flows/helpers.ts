@@ -73,6 +73,7 @@ export interface Me {
 		credits: number;
 		gems: number;
 		luckycoins: number;
+		tickets: number;
 		tokens: number;
 	};
 	profile: { steamId: string };

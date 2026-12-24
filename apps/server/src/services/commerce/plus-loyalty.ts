@@ -9,7 +9,7 @@
 //   Payments by card or keys and staff grants (Donation.months, imported rows
 //   included), Titan+ coupons and gift cards (CouponClaim of a `plus`
 //   coupon), advent doors (AdventClaim parts of kind `plus`), ticket
-//   redemptions (RewardTicketEntry `redeem.plus`) and challenge pack bonuses
+//   redemptions (ledger entries `redeem.plus`) and challenge pack bonuses
 //   (ChallengeUserState.plusSetIds -> ChallengeSet.plusMonths). A refunded
 //   payment has no Donation any more, so it does not count.
 // - Not counted: the free trial and other promotions, and a staff role's
@@ -35,11 +35,11 @@ import {
 	ChallengeSetModel,
 	ChallengeUserStateModel,
 	DonationModel,
+	LedgerEntryModel,
 	mongoose,
 	PLUS_LIFETIME,
 	PLUS_MONTH_MS,
 	PlusSubscriptionModel,
-	RewardTicketEntryModel,
 	RoleGrantModel,
 } from "@hype/db";
 
@@ -173,8 +173,8 @@ export async function loadLoyaltyRecords(
 			).lean<
 				{ openedAt?: Date; paid: { amount?: number; kind: string }[] }[]
 			>(),
-			RewardTicketEntryModel.find(
-				{ reason: "redeem.plus", userId: uid },
+			LedgerEntryModel.find(
+				{ currency: "tickets", reason: "redeem.plus", userId: uid },
 				{ createdAt: 1, meta: 1 }
 			).lean<{ createdAt?: Date; meta?: { days?: unknown } | null }[]>(),
 			ChallengeUserStateModel.findOne({ userId: uid }, { plusSetIds: 1 }).lean<{

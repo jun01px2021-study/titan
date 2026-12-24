@@ -356,6 +356,7 @@ describe("GET /inventory and /wallet", () => {
 				{ balance: 12_345, change24h: 0, currency: "credits" },
 				{ balance: 7, change24h: 0, currency: "gems" },
 				{ balance: 0, change24h: 0, currency: "luckycoins" },
+				{ balance: 0, change24h: 0, currency: "tickets" },
 			],
 		});
 	});

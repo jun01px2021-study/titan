@@ -159,6 +159,12 @@ export default function MeScreen() {
 							label="Lucky coins"
 							value={formatNumber(data.balances.luckycoins)}
 						/>
+						<Stat
+							exact={formatNumberFull(data.balances.tickets)}
+							icon={<CurrencyIcon currency="tickets" size={18} />}
+							label="Tickets"
+							value={formatNumber(data.balances.tickets)}
+						/>
 					</View>
 				</>
 			) : (

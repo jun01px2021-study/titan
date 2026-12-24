@@ -35,7 +35,6 @@ const {
 	mongoose,
 	PLUS_LIFETIME,
 	ProfileModel,
-	RewardTicketWalletModel,
 	SectionSeenModel,
 	SessionModel,
 	Tf2ListingModel,
@@ -356,9 +355,9 @@ describe("something to claim", () => {
 	test("enough reward tickets, unless Titan+ never ends", async () => {
 		const user = await makeUser();
 		const mine = { userId: oid(user.id) };
-		await RewardTicketWalletModel.create({ ...mine, balance: 1 });
+		await ProfileModel.updateOne(mine, { tickets: 1 });
 		expect(await section(user, "tickets")).toBeUndefined();
-		await RewardTicketWalletModel.updateOne(mine, { balance: 1000 });
+		await ProfileModel.updateOne(mine, { tickets: 1000 });
 		expect((await section(user, "tickets"))?.claim).toBe(true);
 		await ProfileModel.updateOne(mine, { plusUntil: PLUS_LIFETIME });
 		expect(await section(user, "tickets")).toBeUndefined();

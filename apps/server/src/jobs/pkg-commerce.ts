@@ -12,6 +12,7 @@ import { payPlusChests } from "../services/commerce/plus-chest";
 import { polarRenewalGateway } from "../services/commerce/polar-client";
 import { runRenewalStops } from "../services/commerce/renewal-stop-run";
 import { ensureGiftWrapItem } from "../services/inventory/gift-wrap-item";
+import { moveAllOldTickets } from "../services/reward-tickets/history";
 import { itemSalesCount } from "./item-sales";
 import { recoverCardOrders } from "./recover-card-orders";
 import { shopDailySales } from "./shop-daily-sales";
@@ -163,6 +164,24 @@ export const ensureGiftWrap = defineJob({
 });
 
 /**
+ * Moves the old reward ticket ledger into the shared one (#1827,
+ * services/reward-tickets/history.ts), then reads every balance again so the
+ * economy page counts the tickets. One small read once everything is moved.
+ */
+export const moveTicketHistory = defineJob({
+	name: "commerce-move-ticket-history",
+	async run(ctx) {
+		const moved = await moveAllOldTickets();
+		if (moved.entries > 0) {
+			ctx.log("moved old reward tickets into the shared ledger", { ...moved });
+			await takeEconomySnapshot();
+		}
+		return moved;
+	},
+	schedule: "*/2 * * * *",
+});
+
+/**
  * The Legendary chest every Titan+ member gets once per 31 days (#371,
  * services/commerce/plus-chest.ts). Safe to run again: the chest and its date
  * are one transaction.
@@ -200,6 +219,7 @@ export const commerceJobs: Job[] = [
 	ledgerCheck,
 	economySnapshot,
 	ensureGiftWrap,
+	moveTicketHistory,
 	itemSalesCount,
 	plusChests,
 ];

@@ -1,7 +1,8 @@
 // Reward tickets end to end: staff approvals grant once per report or
 // workshop item, reversals claw back (never below 0, shortfall recorded),
 // redeeming buys Titan+ only (never gems or credits) and spends atomically,
-// and only staff approve, grant or change the settings.
+// and only staff approve, grant or change the settings. Tickets are a currency
+// of the shared wallet and ledger; their old ledger moves in once (#1827).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import {
@@ -17,6 +18,7 @@ process.env.GAME_REV_WATCHER = "false";
 const {
 	BugReportModel,
 	IdempotencyRecordModel,
+	LedgerEntryModel,
 	mongoose,
 	NotificationModel,
 	PlayerReportModel,
@@ -25,7 +27,6 @@ const {
 	RewardTicketEntryModel,
 	RewardTicketGrantModel,
 	RewardTicketSettingsModel,
-	RewardTicketWalletModel,
 	ServerLogModel,
 	SupportTicketModel,
 	UserModel,
@@ -33,6 +34,9 @@ const {
 } = await import("@hype/db");
 const { routeHarness } = await import("../../testing/route-harness");
 const { createTestClient } = await import("../../testing/test-client");
+const { moveAllOldTickets } = await import(
+	"../../services/reward-tickets/history"
+);
 const { settleByVote } = await import("../../testing/staff-vote");
 
 const { app, makeUser, origin } = await routeHarness();
@@ -44,15 +48,23 @@ let other: Player;
 let mod: Player;
 let admin: Player;
 let seq = 9000;
-const REMOVED_LOG = /removed .* reward tickets/;
+const REMOVED_LOG = /-2 reward tickets/;
 
 const oid = (id: string) => new mongoose.Types.ObjectId(id);
 const json = async <T>(res: Response) => (await res.json()) as T;
 const codeOf = async (res: Response) =>
 	(await json<{ error: { code: string } }>(res)).error.code;
 const balanceOf = async (user: Player) =>
-	(await RewardTicketWalletModel.findOne({ userId: oid(user.id) }).lean())
-		?.balance ?? 0;
+	(await ProfileModel.findOne({ userId: oid(user.id) }).lean())?.tickets ?? 0;
+/** The player's ticket rows of the shared ledger, oldest first. */
+const rowsOf = (user: Player, reason?: string) =>
+	LedgerEntryModel.find({
+		currency: "tickets",
+		userId: oid(user.id),
+		...(reason ? { reason } : {}),
+	})
+		.sort({ createdAt: 1, _id: 1 })
+		.lean();
 
 async function reportTicket(by: Player, refType: "bug" | "player" = "player") {
 	seq += 1;
@@ -79,9 +91,14 @@ const reverse = (n: number, user: Player) =>
 	});
 const redeem = (user: Player, body = { cost: 10, days: 7 }, key?: string) =>
 	call("POST", "/api/commerce/tickets/redeem", { body, key, user });
-const adjust = (user: Player, target: Player, delta: number) =>
-	call("POST", `/api/admin/tickets/users/${target.id}/adjust`, {
-		body: { delta, reason: "test adjustment" },
+const adjust = (
+	user: Player,
+	target: Player,
+	amount: number,
+	currency = "tickets"
+) =>
+	call("POST", `/api/admin/users/${target.id}/balance`, {
+		body: { amount, currency, note: "test adjustment" },
 		user,
 	});
 
@@ -98,7 +115,7 @@ beforeAll(async () => {
 			PlayerReportModel,
 			SupportTicketModel,
 			WorkshopSubmissionModel,
-			RewardTicketWalletModel,
+			LedgerEntryModel,
 			RewardTicketEntryModel,
 			RewardTicketGrantModel,
 			RewardTicketSettingsModel,
@@ -149,12 +166,7 @@ describe("earning on approved reports", () => {
 		await approve(n2, mod, replayKey);
 		await approve(n2, mod, replayKey);
 		expect(await balanceOf(player)).toBe(2);
-		expect(
-			await RewardTicketEntryModel.countDocuments({
-				reason: "report.approved",
-				userId: oid(player.id),
-			})
-		).toBe(2);
+		expect(await rowsOf(player, "report.approved")).toHaveLength(2);
 	});
 
 	test("an old bug ticket that was not copied, without a ref, counts as a report", async () => {
@@ -195,17 +207,20 @@ describe("earning on approved reports", () => {
 		const target = await makeUser("tickets-spent");
 		const n = await reportTicket(target);
 		await approve(n, mod);
-		await RewardTicketWalletModel.updateOne(
+		await ProfileModel.updateOne(
 			{ userId: oid(target.id) },
-			{ $set: { balance: 0 } }
+			{ $set: { tickets: 0 } }
 		);
 		await reverse(n, mod);
 		expect(await balanceOf(target)).toBe(0);
-		const last = await RewardTicketEntryModel.findOne({
-			reason: "report.reversed",
-			userId: oid(target.id),
-		}).lean();
-		expect(last).toMatchObject({ balanceAfter: 0, delta: 0, shortfall: 1 });
+		const [last] = await rowsOf(target, "report.reversed");
+		expect(last).toMatchObject({
+			balanceAfter: 0,
+			delta: 0,
+			meta: { note: "approved by mistake", shortfall: 1 },
+			refId: String(n),
+			refType: "report",
+		});
 	});
 });
 
@@ -289,11 +304,7 @@ describe("redeeming for Titan+", () => {
 		const ok = results.filter((r) => r.status === 200).length;
 		expect(ok).toBe(1);
 		expect(await balanceOf(player)).toBe(0);
-		const spent = await RewardTicketEntryModel.countDocuments({
-			reason: "redeem.plus",
-			userId: oid(player.id),
-		});
-		expect(spent).toBe(2);
+		expect(await rowsOf(player, "redeem.plus")).toHaveLength(2);
 	});
 
 	test("the same request replayed spends once", async () => {
@@ -363,6 +374,9 @@ describe("staff tools", () => {
 	test("only admins grant, remove or change settings", async () => {
 		expect((await adjust(player, other, 5)).status).toBe(403);
 		expect((await adjust(mod, other, 5)).status).toBe(403);
+		// Admins grant tickets; every other balance is for a root admin.
+		expect((await adjust(admin, other, 5, "credits")).status).toBe(403);
+		expect((await adjust(admin, other, 5, "gems")).status).toBe(403);
 		const put = (user: Player) =>
 			call("PUT", "/api/admin/tickets/settings", {
 				body: {
@@ -385,47 +399,98 @@ describe("staff tools", () => {
 		expect(summary.settings.redeemCost).toBe(12);
 	});
 
-	test("a removal needs a reason, stops at 0 and is logged", async () => {
-		const noReason = await call(
-			"POST",
-			`/api/admin/tickets/users/${other.id}/adjust`,
-			{ body: { delta: -5 }, user: admin }
-		);
-		expect(noReason.status).toBe(400);
+	test("a grant is capped, a removal never goes below 0 and is logged", async () => {
+		expect((await adjust(admin, other, 1001)).status).toBe(400);
 		const before = await balanceOf(other);
-		const res = await adjust(admin, other, -(before + 5));
-		expect(res.status).toBe(200);
-		expect(await json(res)).toMatchObject({ balance: 0, shortfall: 5 });
-		const log = await ServerLogModel.findOne({
-			message: REMOVED_LOG,
-		}).lean();
+		expect((await adjust(admin, other, 2)).status).toBe(200);
+		expect(await balanceOf(other)).toBe(before + 2);
+		expect((await adjust(admin, other, -(before + 5))).ok).toBe(false);
+		expect(await balanceOf(other)).toBe(before + 2);
+		expect((await adjust(admin, other, -2)).status).toBe(200);
+		expect(await balanceOf(other)).toBe(before);
+		const log = await ServerLogModel.findOne({ message: REMOVED_LOG }).lean();
 		expect(log).not.toBeNull();
 	});
 
-	test("the ledger lists every change, newest first", async () => {
-		const res = await call("GET", "/api/commerce/tickets/entries?limit=50", {
-			user: player,
-		});
+	test("the shared ledger lists every change, newest first", async () => {
+		const res = await call(
+			"GET",
+			"/api/commerce/ledger?currency=tickets&limit=50",
+			{ user: player }
+		);
 		expect(res.status).toBe(200);
 		const { items } = await json<{
-			items: { balanceAfter: number; reason: string }[];
+			items: { balanceAfter: number; currency: string; reason: string }[];
 		}>(res);
 		expect(items.length).toBeGreaterThan(3);
+		expect(items.every((item) => item.currency === "tickets")).toBe(true);
 		expect(items[0]?.balanceAfter).toBe(await balanceOf(player));
-		const staff = await call(
-			"GET",
-			`/api/admin/tickets/users/${player.id}/entries`,
-			{
-				user: admin,
-			}
-		);
-		expect(staff.status).toBe(200);
-		expect(
-			(
-				await call("GET", `/api/admin/tickets/users/${player.id}/entries`, {
-					user: mod,
-				})
-			).status
-		).toBe(403);
+	});
+});
+
+describe("moving the old ticket ledger", () => {
+	const day = (n: number) => new Date(Date.UTC(2026, 10, n));
+	const oldRow = (
+		user: Player,
+		delta: number,
+		balanceAfter: number,
+		n: number
+	) =>
+		RewardTicketEntryModel.create({
+			balanceAfter,
+			createdAt: day(n),
+			delta,
+			reason: delta < 0 ? "redeem.plus" : "workshop.accepted",
+			refType: delta < 0 ? "plus" : "workshop",
+			userId: oid(user.id),
+		});
+
+	test("rows keep their ids, dates and balances, and move once", async () => {
+		const holder = await makeUser("tickets-old-holder");
+		const old = [
+			await oldRow(holder, 9, 9, 1),
+			await oldRow(holder, 3, 12, 2),
+			await oldRow(holder, -10, 2, 3),
+		];
+		expect(await moveAllOldTickets()).toEqual({
+			entries: 3,
+			players: 1,
+			tickets: 2,
+		});
+		const shape = (row: {
+			_id: unknown;
+			balanceAfter?: number | null;
+			createdAt?: Date | null;
+			delta: number;
+			reason: string;
+		}) => [
+			String(row._id),
+			row.balanceAfter,
+			row.createdAt?.getTime(),
+			row.delta,
+			row.reason,
+		];
+		expect((await rowsOf(holder)).map(shape)).toEqual(old.map(shape));
+		expect(await balanceOf(holder)).toBe(2);
+		expect(await moveAllOldTickets()).toEqual({
+			entries: 0,
+			players: 0,
+			tickets: 0,
+		});
+		expect(await rowsOf(holder)).toHaveLength(3);
+		expect(await balanceOf(holder)).toBe(2);
+	});
+
+	test("a grant before the job ran moves the player's history first", async () => {
+		const holder = await makeUser("tickets-old-late");
+		await oldRow(holder, 5, 5, 4);
+		await adjust(admin, holder, 1);
+		expect(await balanceOf(holder)).toBe(6);
+		// A row the old version still wrote goes behind the newest one.
+		await oldRow(holder, 3, 8, 5);
+		await moveAllOldTickets();
+		const rows = await rowsOf(holder);
+		expect(rows.map((row) => row.balanceAfter)).toEqual([5, 6, 9]);
+		expect(await balanceOf(holder)).toBe(9);
 	});
 });

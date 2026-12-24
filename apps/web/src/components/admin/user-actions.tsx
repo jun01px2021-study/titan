@@ -33,23 +33,29 @@ const CURRENCIES = [
 	{ label: "Credits ($)", value: "credits" },
 	{ label: "Gems", value: "gems" },
 	{ label: "Lucky coins", value: "luckycoins" },
+	{ label: "Reward tickets", value: "tickets" },
 ] as const;
 type CurrencyKey = (typeof CURRENCIES)[number]["value"];
+/** Admins grant and remove reward tickets; the money is for a root admin. */
+const ADMIN_CURRENCIES = CURRENCIES.filter(({ value }) => value === "tickets");
 
 const DIRECTIONS = [
 	{ label: "Add", value: "add" },
 	{ label: "Remove", value: "remove" },
 ] as const;
 
-/** Credit or debit a balance through the wallet (root only). */
+/** Credit or debit a balance through the wallet (root; tickets: admin). */
 export function BalanceDialog({
 	open,
 	onOpenChange,
 	userId,
 	userName,
+	isRoot,
 	onDone,
-}: DialogProps & { userName: string }) {
-	const [currency, setCurrency] = useState<CurrencyKey>("gems");
+}: DialogProps & { isRoot: boolean; userName: string }) {
+	const [currency, setCurrency] = useState<CurrencyKey>(
+		isRoot ? "gems" : "tickets"
+	);
 	const [direction, setDirection] = useState<"add" | "remove">("add");
 	const [amount, setAmount] = useState("");
 	const [note, setNote] = useState("");
@@ -122,7 +128,7 @@ export function BalanceDialog({
 						<SimpleSelect
 							id="bal-cur"
 							onChange={setCurrency}
-							options={CURRENCIES}
+							options={isRoot ? CURRENCIES : ADMIN_CURRENCIES}
 							value={currency}
 						/>
 					</Field>

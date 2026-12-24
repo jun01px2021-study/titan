@@ -11,12 +11,8 @@
 // staff pages (services/commerce/ledger-links.ts). The item entries carry
 // real names and the reference ids, as the item pages show them to staff.
 import type { ItemLedgerRow } from "@hype/contracts/item-ledger";
-import type {
-	LedgerChart,
-	LedgerCheck,
-	LedgerCheckRun,
-	LedgerItem,
-} from "@hype/contracts/ledger";
+import type { LedgerChart, LedgerItem } from "@hype/contracts/ledger";
+import type { LedgerCheck, LedgerCheckRun } from "@hype/contracts/ledger-check";
 import type { CursorPage } from "@hype/contracts/pagination";
 import { Hono } from "hono";
 

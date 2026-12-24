@@ -148,8 +148,7 @@ export async function reverseApproval(
 			refId: sourceId,
 			refType: source,
 		},
-		session,
-		{ unearn: true }
+		session
 	);
 	return amount;
 }

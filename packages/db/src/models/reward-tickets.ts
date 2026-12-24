@@ -4,9 +4,11 @@
 // of their workshop items, and spend them only on Titan+ time. Tickets have no
 // cash value: they never turn into gems, credits or metal.
 //
-// - RewardTicketWallet: one row per player, the running balance.
-// - RewardTicketEntry: the append-only ledger. Every change of a balance
-//   writes exactly one row in the same transaction (like `xp_entries`).
+// The balance is `Profile.tickets` and every change is a row of the shared
+// ledger (lib/wallet.ts, #1827).
+//
+// - RewardTicketEntry: the tickets' own ledger from before #1827. Its rows move
+//   into the shared ledger once (`movedAt`); nothing writes new ones.
 // - RewardTicketGrant: one row per approved source (report ticket or workshop
 //   submission). The unique `{ source, sourceId }` key makes approving the
 //   same thing twice grant once; `active` flips back on a reversal.
@@ -35,26 +37,6 @@ export const REWARD_TICKET_REASONS = [
 ] as const;
 export type RewardTicketReason = (typeof REWARD_TICKET_REASONS)[number];
 
-const rewardTicketWalletSchema = new Schema(
-	{
-		balance: { default: 0, min: 0, type: Number },
-		/** Lifetime tickets credited (approvals and staff grants). */
-		earned: { default: 0, min: 0, type: Number },
-		/** Lifetime tickets redeemed for Titan+. */
-		spent: { default: 0, min: 0, type: Number },
-		userId: { ref: "User", required: true, type: ObjectId, unique: true },
-	},
-	{ collection: "reward_ticket_wallets", timestamps: true }
-);
-
-export const RewardTicketWalletModel = defineModel(
-	"RewardTicketWallet",
-	rewardTicketWalletSchema
-);
-export type RewardTicketWallet = InferSchemaType<
-	typeof rewardTicketWalletSchema
->;
-
 const rewardTicketEntrySchema = new Schema(
 	{
 		/** Staff member behind an approval, reversal or adjustment. */
@@ -64,6 +46,8 @@ const rewardTicketEntrySchema = new Schema(
 		/** Signed change actually applied to the balance. */
 		delta: { required: true, type: Number },
 		meta: { default: null, type: Mixed },
+		/** When the row moved into `ledger_entries`; null: still to move. */
+		movedAt: { default: null, type: Date },
 		/** Staff reason (adjustments, reversals). */
 		note: { default: "", maxlength: 500, type: String },
 		reason: { enum: REWARD_TICKET_REASONS, required: true, type: String },

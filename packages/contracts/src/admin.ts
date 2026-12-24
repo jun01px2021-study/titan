@@ -57,7 +57,12 @@ export type ServerLogSort = (typeof SERVER_LOG_SORTS)[number];
  * Currencies staff can adjust: the stored ones (`CURRENCY_FIELDS` in
  * @hype/db) minus daily tokens, which are retired (#1000).
  */
-export const ADMIN_CURRENCY_VALUES = ["credits", "gems", "luckycoins"] as const;
+export const ADMIN_CURRENCY_VALUES = [
+	"credits",
+	"gems",
+	"luckycoins",
+	"tickets",
+] as const;
 
 /** Upper bound per single balance adjustment (sanity guard against typos). */
 export const MAX_BALANCE_ADJUSTMENT = 1_000_000_000;

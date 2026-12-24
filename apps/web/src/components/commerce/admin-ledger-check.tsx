@@ -5,7 +5,7 @@ import type {
 	LedgerCheckFlag,
 	LedgerCheckLine,
 	LedgerCheckRun,
-} from "@hype/contracts/ledger";
+} from "@hype/contracts/ledger-check";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,7 +23,7 @@ import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
-import { CURRENCY_LABELS } from "./exchange/ledger-format";
+import { CURRENCY_LABELS, LEDGER_CURRENCIES } from "./exchange/ledger-format";
 import { mismatchText } from "./ledger-check-text";
 import { toastError } from "./use-api-error";
 
@@ -58,7 +58,7 @@ const sampleLine = (
 /** Layout only, never shown. */
 const SAMPLE_CHECK: LedgerCheck = {
 	checkedAt: "2026-01-01T00:00:00.000Z",
-	lines: (["xp", "credits", "gems", "luckycoins"] as const).map(sampleLine),
+	lines: LEDGER_CURRENCIES.map(sampleLine),
 	ok: true,
 };
 

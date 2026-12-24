@@ -33,6 +33,12 @@ const ITEMS = [
 		key: "luckycoins",
 		label: "Lucky coins",
 	},
+	{
+		format: formatNumber,
+		full: formatNumberFull,
+		key: "tickets",
+		label: "Reward tickets",
+	},
 ] as const;
 
 export function BalanceTiles({
@@ -43,7 +49,7 @@ export function BalanceTiles({
 	className?: string;
 }) {
 	return (
-		<div className={cn("grid grid-cols-3 gap-1", className)}>
+		<div className={cn("grid grid-cols-2 gap-1", className)}>
 			{ITEMS.map((item) => {
 				const amount = balances[item.key] ?? 0;
 				const full = `${item.label}: ${item.full(amount)}`;

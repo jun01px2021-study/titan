@@ -169,7 +169,13 @@ export const SAMPLE_OPTIONS = { items: OWNED };
 
 /** A signed-in viewer for the `live` state (the real loadout reads `useMe`). */
 export const SAMPLE_ME: Me = {
-	balances: { credits: 1_250_000, gems: 40, luckycoins: 0, tokens: 3 },
+	balances: {
+		credits: 1_250_000,
+		gems: 40,
+		luckycoins: 0,
+		tickets: 0,
+		tokens: 3,
+	},
 	level: SELF.level ?? 1,
 	plus: false,
 	profile: {

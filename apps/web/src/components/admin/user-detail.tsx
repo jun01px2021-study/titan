@@ -46,7 +46,6 @@ import {
 	SessionsPanel,
 	StaffActivityPanel,
 } from "./people/user-detail-sections";
-import { UserTicketsPanel } from "./people/user-tickets-panel";
 import { RoleLevelsPanel } from "./role-levels-panel";
 import { TradeBanPanel } from "./trade-bans/trade-ban-panel";
 
@@ -58,10 +57,9 @@ interface TabProps {
 
 function Balances({ balances }: Pick<AdminUserDetail, "balances">) {
 	return (
-		<div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+		<div className="grid grid-cols-2 gap-3 md:grid-cols-4">
 			{Object.entries(balances).map(([currency, amount]) => (
 				<StatTile
-					className="max-md:first:col-span-2"
 					key={currency}
 					label={currencyLabel(currency)}
 					value={<BalanceAmount amount={amount} currency={currency} />}
@@ -71,7 +69,7 @@ function Balances({ balances }: Pick<AdminUserDetail, "balances">) {
 	);
 }
 
-function EconomyTab({ data, name, viewer }: TabProps) {
+function EconomyTab({ data, viewer }: Omit<TabProps, "name">) {
 	const { id } = data.user;
 	const admin = hasRole(viewer.role, "admin");
 	return (
@@ -81,7 +79,6 @@ function EconomyTab({ data, name, viewer }: TabProps) {
 				data={data}
 				fullLedger={admin ? (currency) => ledgerHref(id, currency) : undefined}
 			/>
-			{admin ? <UserTicketsPanel name={name} userId={id} /> : null}
 		</>
 	);
 }
@@ -128,7 +125,7 @@ function TabBody({ data, name, tab, viewer }: TabProps & { tab: PlayerTab }) {
 				</>
 			);
 		case "economy":
-			return <EconomyTab data={data} name={name} viewer={viewer} />;
+			return <EconomyTab data={data} viewer={viewer} />;
 		case "moderation":
 			return (
 				<>

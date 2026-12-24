@@ -73,6 +73,7 @@ const OWN_REASONS: readonly (readonly [string, string])[] = [
 	["referral.", "/referrals"],
 	["promotion.", "/promotions"],
 	["inventory.collection", "/collection"],
+	["redeem.plus", "/inventory/tickets"],
 ];
 
 /** Pages anyone can open, by the start of the reason. */
@@ -113,6 +114,8 @@ function publicHref(row: LedgerRow, facts: LinkFacts): string | null {
 		}
 		case "Vote":
 			return isObjectIdString(ref) ? `/votes/${ref}` : null;
+		case "workshop":
+			return isObjectIdString(ref) ? `/workshop/${ref}` : null;
 		case "CommunityChallengeWeek":
 			return "/challenges";
 		default:
@@ -136,6 +139,10 @@ const BUY_ORDER_PAGE: Record<string, string> = {
 	"market.buyorder.fill": "/market/orders/sold",
 };
 
+/** The support ticket of a report that paid reward tickets: its author and staff open it. */
+const reportHref = (row: LedgerRow): string | null =>
+	row.refType === "report" && row.refId ? `/tickets/${row.refId}` : null;
+
 /** A page of the player's own activity for the entry, or null. */
 function ownHref(row: LedgerRow, facts: LinkFacts): string | null {
 	const ref = row.refId ?? "";
@@ -149,7 +156,11 @@ function ownHref(row: LedgerRow, facts: LinkFacts): string | null {
 			: "/market/orders/closed";
 		return BUY_ORDER_PAGE[row.reason] ?? byState;
 	}
-	return OWN_PAGES[row.refType ?? ""] ?? startOf(OWN_REASONS, row.reason);
+	return (
+		reportHref(row) ??
+		OWN_PAGES[row.refType ?? ""] ??
+		startOf(OWN_REASONS, row.reason)
+	);
 }
 
 /** An admin page for the entry, or null. */
@@ -160,7 +171,7 @@ function staffHref(row: LedgerRow): string | null {
 		case "SupplyOrder":
 			return "/admin/supply";
 		default:
-			return null;
+			return reportHref(row);
 	}
 }
 

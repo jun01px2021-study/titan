@@ -57,9 +57,16 @@ describe("profile balance floors", () => {
 			credits: 100,
 			gems: 5,
 			luckycoins: 5,
+			tickets: 5,
 			tokens: 5,
 		});
-		for (const field of ["credits", "gems", "luckycoins", "tokens"]) {
+		for (const field of [
+			"credits",
+			"gems",
+			"luckycoins",
+			"tickets",
+			"tokens",
+		]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one currency at a time
 			const error = await ProfileModel.collection
 				.updateOne({ userId }, { $inc: { [field]: -1000 } })

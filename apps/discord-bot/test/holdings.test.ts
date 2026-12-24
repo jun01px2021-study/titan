@@ -96,6 +96,12 @@ describe("/wallet", () => {
 				text: "Lucky coins",
 				values: ["12"],
 			},
+			{
+				currency: "tickets",
+				note: "+3 in 24 hours",
+				text: "Reward tickets",
+				values: ["28"],
+			},
 		]);
 	});
 

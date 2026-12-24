@@ -79,6 +79,7 @@ const LABELS: Record<Wallet["currency"], string> = {
 	credits: "Credits",
 	gems: "Gems",
 	luckycoins: "Lucky coins",
+	tickets: "Reward tickets",
 };
 
 const amount = (w: Wallet, value: number) =>

@@ -7,6 +7,7 @@ import { sampleOffer } from "@/components/market/market-sample";
 import type { TradeOffer } from "@/components/market/types";
 
 import { many, SOME_TIME } from "../commerce-sample";
+import { WALLET_CURRENCIES } from "./ledger-format";
 import type {
 	CursorPage,
 	LedgerChart,
@@ -47,10 +48,10 @@ export const SAMPLE_LEDGER_CHART: LedgerChart = {
 	})),
 };
 
-/** The three wallets with a 30 day line each. */
+/** Every wallet with a 30 day line each. */
 export const SAMPLE_WALLETS: WalletsOverview = {
 	days: 30,
-	wallets: (["credits", "gems", "luckycoins"] as const).map((currency) => ({
+	wallets: WALLET_CURRENCIES.map((currency) => ({
 		balance: 125_000,
 		change24h: 1000,
 		currency,

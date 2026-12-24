@@ -7,6 +7,7 @@ export interface Balances {
 	credits: number;
 	gems: number;
 	luckycoins: number;
+	tickets: number;
 	tokens: number;
 }
 

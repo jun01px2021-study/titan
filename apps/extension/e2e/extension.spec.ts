@@ -38,7 +38,7 @@ const executablePath =
 		: undefined);
 
 const VIEWER = {
-	balances: { credits: 12_345, gems: 7, luckycoins: 1, tokens: 2 },
+	balances: { credits: 12_345, gems: 7, luckycoins: 1, tickets: 3, tokens: 2 },
 	level: 12,
 	plus: false,
 	profile: null,

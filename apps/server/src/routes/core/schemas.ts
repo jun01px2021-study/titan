@@ -10,6 +10,7 @@ const balances = z.object({
 	credits: z.number().int().describe("Integer cents"),
 	gems: z.number().int(),
 	luckycoins: z.number().int(),
+	tickets: z.number().int(),
 	tokens: z.number().int(),
 });
 

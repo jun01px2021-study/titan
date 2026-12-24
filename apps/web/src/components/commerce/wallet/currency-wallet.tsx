@@ -1,5 +1,6 @@
 "use client";
 
+import { REWARD_TICKET_DEFAULTS } from "@hype/contracts/reward-ticket-limits";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
@@ -84,6 +85,17 @@ const KINDS: Record<
 		name: "Lucky coins",
 		note: "Resets Saturday 16:00 UTC",
 	},
+	tickets: {
+		actions: [
+			{ href: "/inventory/tickets" as Route, label: "Redeem" },
+			{ href: history("tickets"), label: "History" },
+		],
+		color: "#8a2a4f",
+		format: formatNumber,
+		full: formatNumberFull,
+		name: "Reward tickets",
+		note: `${REWARD_TICKET_DEFAULTS.redeemCost} tickets = ${REWARD_TICKET_DEFAULTS.redeemDays} days of Titan+`,
+	},
 };
 
 const DAYS = 30;
@@ -148,7 +160,7 @@ function card(
 	};
 }
 
-/** The three wallets in the API's order, a missing one as zero. */
+/** Every wallet in the API's order, a missing one as zero. */
 const ordered = (overview: WalletsOverview): WalletView[] =>
 	WALLET_CURRENCIES.map(
 		(currency) =>
@@ -194,8 +206,8 @@ function ChangeLeather() {
 }
 
 /**
- * The viewer's wallet as cards in leather (#968): credits, gems and lucky
- * coins from `GET /api/commerce/wallets`, then reward tickets and XP
+ * The viewer's wallet as cards in leather (#968): credits, gems, lucky coins
+ * and reward tickets from `GET /api/commerce/wallets`, then XP
  * (extra-cards.tsx). Daily tokens are retired (#1000). On the Gems overview,
  * the ledger and behind the balance chip. Signed out, every card reads 0;
  * nothing is ever made up. The leather is the player's

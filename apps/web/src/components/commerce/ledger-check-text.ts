@@ -1,7 +1,8 @@
 // What the staff ledger check says about a balance that does not match, with
 // every number in full: "16.3K vs 16.3K, off by +0" reads as no difference
 // (titan#1556). The amounts carry their unit, so `CurrencyText` draws them.
-import type { LedgerCheckFlag, LedgerCurrency } from "@hype/contracts/ledger";
+import type { LedgerCurrency } from "@hype/contracts/ledger";
+import type { LedgerCheckFlag } from "@hype/contracts/ledger-check";
 
 import { currencyWords } from "@/components/core/currency-words";
 

@@ -16,6 +16,8 @@ export interface Balances {
 	credits: number;
 	gems: number;
 	luckycoins: number;
+	/** Reward tickets (#1827). */
+	tickets: number;
 	tokens: number;
 }
 

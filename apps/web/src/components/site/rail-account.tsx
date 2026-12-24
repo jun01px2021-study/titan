@@ -42,7 +42,7 @@ export function RailAccount({
 				<Balances
 					align={drawer ? "center" : "end"}
 					balances={me.balances}
-					className="flex w-full [&>span:not(:first-child)]:shrink-0 [&>span]:flex-auto [&>span]:gap-1"
+					className="flex w-full [&>span:not(:first-child)]:shrink-0 [&>span]:flex-auto [&>span]:gap-1 [&>span]:px-0.5"
 					onNavigate={onNavigate}
 					side={drawer ? "top" : "right"}
 				/>

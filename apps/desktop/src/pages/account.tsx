@@ -42,6 +42,12 @@ const BALANCES = [
 		label: "Lucky coins",
 		short: formatNumber,
 	},
+	{
+		currency: "tickets",
+		exact: formatNumberFull,
+		label: "Reward tickets",
+		short: formatNumber,
+	},
 ] as const;
 
 /** One balance: the coin art and amount, the exact figure on hover. */

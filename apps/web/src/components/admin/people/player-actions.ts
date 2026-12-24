@@ -54,11 +54,12 @@ export function playerActions(player: Player, viewer: Viewer): PlayerAction[] {
 	if (admin) {
 		allowed.push(...plusActions(player));
 	}
-	if (root) {
+	if (admin) {
+		// An admin adjusts reward tickets, a root admin every balance.
 		allowed.push("balance");
-		if (viewer.id !== user.id) {
-			allowed.push("role");
-		}
+	}
+	if (root && viewer.id !== user.id) {
+		allowed.push("role");
 	}
 	if (admin) {
 		allowed.push("season");

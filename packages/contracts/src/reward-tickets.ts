@@ -1,6 +1,7 @@
 // Reward tickets: earned when staff approve a player's report or accept their
 // workshop item, spent only on Titan+ time. Tickets have no cash value and
-// never convert into gems, credits or metal.
+// never convert into gems, credits or metal. The balance is a wallet currency
+// (`tickets`): its history is the shared ledger (./ledger).
 //
 // Shared by the API (apps/server routes/commerce/tickets.ts,
 // routes/admin/tickets.ts, the report review in routes/support/admin.ts) and
@@ -10,6 +11,7 @@ import { z } from "zod";
 export { REWARD_TICKET_DEFAULTS } from "./reward-ticket-limits";
 
 export const REWARD_TICKET_LIMITS = {
+	/** Most tickets one staff grant or removal moves. */
 	maxAdjust: 1000,
 	maxPerReport: 100,
 	maxPerWorkshop: 100,
@@ -28,20 +30,6 @@ export const REWARD_TICKET_ENTRY_REASONS = [
 ] as const;
 export type RewardTicketEntryReason =
 	(typeof REWARD_TICKET_ENTRY_REASONS)[number];
-
-/** Ledger line text, shared by the player and staff views. */
-export const REWARD_TICKET_REASON_TEXT: Record<
-	RewardTicketEntryReason,
-	string
-> = {
-	"redeem.plus": "Redeemed for Titan+",
-	"report.approved": "Report approved",
-	"report.reversed": "Report approval reversed",
-	"staff.grant": "Granted by staff",
-	"staff.remove": "Removed by staff",
-	"workshop.accepted": "Workshop item accepted",
-	"workshop.reversed": "Workshop acceptance reversed",
-};
 
 export const rewardTicketSettingsSchema = z.object({
 	perReport: z.number().int().min(0).max(REWARD_TICKET_LIMITS.maxPerReport),
@@ -67,27 +55,9 @@ export type RewardTicketSettingsResponse = z.infer<
 	typeof rewardTicketSettingsResponse
 >;
 
-export const rewardTicketEntrySchema = z.object({
-	balanceAfter: z.number(),
-	createdAt: z.string(),
-	delta: z.number(),
-	id: z.string(),
-	note: z.string(),
-	reason: z.enum(REWARD_TICKET_ENTRY_REASONS),
-	refId: z.string().nullable(),
-	refType: z.string().nullable(),
-	shortfall: z.number(),
-	text: z.string(),
-});
-export type RewardTicketEntry = z.infer<typeof rewardTicketEntrySchema>;
-
-export const rewardTicketEntriesResponse = z.object({
-	items: z.array(rewardTicketEntrySchema),
-	nextCursor: z.string().nullable(),
-});
-
 export const rewardTicketSummarySchema = z.object({
 	balance: z.number(),
+	/** Every ticket ever added, less what staff took back. */
 	earned: z.number(),
 	/** Lifetime Titan+: there is nothing to redeem. */
 	plusLifetime: z.boolean(),
@@ -120,26 +90,6 @@ export const rewardTicketRedeemResponse = z.object({
 export type RewardTicketRedeemResult = z.infer<
 	typeof rewardTicketRedeemResponse
 >;
-
-/** POST /api/admin/tickets/users/:id/adjust */
-export const rewardTicketAdjustInputSchema = z.object({
-	delta: z
-		.number()
-		.int()
-		.min(-REWARD_TICKET_LIMITS.maxAdjust)
-		.max(REWARD_TICKET_LIMITS.maxAdjust)
-		.refine((n) => n !== 0, "Enter a number other than 0"),
-	reason: z.string().trim().min(3).max(500),
-});
-export type RewardTicketAdjustInput = z.input<
-	typeof rewardTicketAdjustInputSchema
->;
-
-export const rewardTicketAdjustResponse = z.object({
-	balance: z.number(),
-	delta: z.number(),
-	shortfall: z.number(),
-});
 
 /** Report review on a support ticket (staff). */
 export const reportReviewSchema = z.object({

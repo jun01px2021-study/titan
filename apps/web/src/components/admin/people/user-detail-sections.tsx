@@ -37,6 +37,7 @@ const CURRENCY_LABEL = {
 	credits: "Credits",
 	gems: "Gems",
 	luckycoins: "Lucky coins",
+	tickets: "Reward tickets",
 } as const;
 
 const isCurrency = (value: string): value is keyof typeof CURRENCY_LABEL =>

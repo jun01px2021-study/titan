@@ -187,6 +187,7 @@ export function PlayerDialogs({
 			<SignOutDialog {...shared} open={action === "sign-out"} />
 			<SeasonDialog {...shared} open={action === "season"} />
 			<BalanceDialog
+				isRoot={isRoot}
 				onDone={onDone}
 				onOpenChange={onClose}
 				open={action === "balance"}
