@@ -107,20 +107,24 @@ export const wornAvatar = (viewer) => () => ({
 	writes: [],
 });
 
-/** An effect in the data a page is made from, and its still in the HTML. */
+/** An effect in the data a page is made from, its still in the HTML, and the
+ * number a profile gives its moving version (unusual-motion.tsx). */
 const IN_DATA = /(\\"unusual\\":\\")unusual-[a-z0-9-]+/g;
 const IN_HTML = /\/art\/unusual\/\d+\.webp/g;
+const IN_MOTION = /(\\"\$L[0-9a-f]+\\",null,\{\\"effect\\":)\d+(?=\})/g;
 
 /** The same player with an Unusual, and a post for each of the effects. */
 export const wornUnusuals = (viewer) => () => {
 	const { reads, writes } = wornAvatar(viewer)();
 	const [first] = EFFECTS;
+	const drawn = first.slice("unusual-".length);
 	return {
 		pages: [
 			(html) =>
 				html
 					.replace(IN_DATA, `$1${first}`)
-					.replace(IN_HTML, `/art/unusual/${first.slice(8)}.webp`),
+					.replace(IN_HTML, `/art/unusual/${drawn}.webp`)
+					.replace(IN_MOTION, `$1\\"${drawn}\\"`),
 		],
 		reads: {
 			...reads,
