@@ -1,9 +1,11 @@
 // Player email: send queued outbox rows through useSend, and queue the
-// birthday emails, Titan's birthday emails and daily digests that are due
-// (services/email).
+// birthday emails, Titan's birthday emails, season results, monthly recaps
+// and daily digests that are due (services/email).
 import { sendBirthdayEmails } from "../services/email/birthdays";
 import { sendDailyDigests } from "../services/email/digest";
+import { sendMonthlyRecapEmails } from "../services/email/monthly-recap";
 import { dispatchEmails } from "../services/email/outbox";
+import { sendSeasonResultEmails } from "../services/email/season-result";
 import { sendTitanBirthdayEmails } from "../services/email/titan-birthday";
 import { defineJob, type Job } from "./types";
 
@@ -85,9 +87,47 @@ export const emailDigest = defineJob({
 	timeoutMs: 10 * 60_000,
 });
 
+/**
+ * Season results: once a season's final standings are written, for every
+ * player in them with recap mail on, in their own daytime. Does nothing from
+ * three days after the freeze on.
+ */
+export const emailSeasonResult = defineJob({
+	name: "email-season-result",
+	async run(ctx) {
+		const stats = await sendSeasonResultEmails({ signal: ctx.signal });
+		if (stats.queued > 0) {
+			ctx.log("season result emails queued", { ...stats });
+		}
+		return stats;
+	},
+	schedule: "*/15 * * * *",
+	timeoutMs: 10 * 60_000,
+});
+
+/**
+ * Monthly recap: from the 2nd to the 4th, the finished month of every player
+ * with recap mail on who played in it, in their own daytime. Does nothing on
+ * the other days.
+ */
+export const emailMonthlyRecap = defineJob({
+	name: "email-monthly-recap",
+	async run(ctx) {
+		const stats = await sendMonthlyRecapEmails({ signal: ctx.signal });
+		if (stats.queued > 0) {
+			ctx.log("monthly recap emails queued", { ...stats });
+		}
+		return stats;
+	},
+	schedule: "*/15 * * * *",
+	timeoutMs: 10 * 60_000,
+});
+
 export const emailJobs: Job[] = [
 	emailSend,
 	emailBirthdays,
 	emailTitanBirthday,
+	emailSeasonResult,
+	emailMonthlyRecap,
 	emailDigest,
 ];

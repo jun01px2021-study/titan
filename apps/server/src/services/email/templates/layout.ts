@@ -151,7 +151,24 @@ const CSS = `@font-face{font-family:'Hanken Grotesk';src:url('${FONT_BASE}/Hanke
 @font-face{font-family:'Mona Sans';src:url('${FONT_BASE}/MonaSans-Variable.woff2') format('woff2');font-weight:200 900;font-stretch:75% 125%;font-style:normal;}
 .t-dark-only{display:none;}
 @media (max-width:480px){.t-wrap{padding:28px 20px 40px !important;}.t-title{font-size:24px !important;line-height:28px !important;}.t-btnwrap{width:100% !important;}.t-btn a{display:block !important;}.t-stat{font-size:26px !important;line-height:30px !important;}.t-statcell{padding:14px 16px !important;}.t-gaprow{height:14px !important;}.t-pair,.t-pair>tbody,.t-pair>tbody>tr,.t-pair>tbody>tr>.t-statcell{display:block !important;width:100% !important;box-sizing:border-box !important;}.t-pair>tbody>tr>.t-gut{display:block !important;width:100% !important;height:14px !important;}}
-@media (prefers-color-scheme:dark){body,.t-page{background:${DARK.page} !important;}.t-ink{color:${DARK.ink} !important;}.t-body{color:${DARK.body} !important;}.t-muted{color:${DARK.muted} !important;}.t-surface{background:${DARK.surface} !important;}.t-foot a{color:${DARK.muted} !important;}.t-light-only{display:none !important;}.t-dark-only{display:inline-block !important;}${QUALITY_DARK_CSS}}`;
+@media (prefers-color-scheme:dark){body,.t-page{background:${DARK.page} !important;}.t-ink{color:${DARK.ink} !important;}.t-body{color:${DARK.body} !important;}.t-muted{color:${DARK.muted} !important;}.t-surface{background:${DARK.surface} !important;}.t-foot a{color:${DARK.muted} !important;}.t-light-only{display:none !important;}.t-dark-only{display:inline-block !important;}${QUALITY_DARK_CSS}}
+[data-ogsc] .t-light-only{display:none !important;}
+[data-ogsc] .t-dark-only{display:inline-block !important;}`;
+
+/**
+ * Outlook on Windows draws mail with Word: it does not know max-width, takes
+ * Times New Roman when the first font of a list is a web font, and scales by
+ * the screen's DPI. So for it alone: Arial, 96 pixels to the inch, and a fixed
+ * 600 px table around the column (MSO_OPEN, MSO_CLOSE). The `data-ogsc` rules
+ * above are for Outlook.com and its phone app, which darken a mail themselves
+ * and would leave the ink logo on a dark page.
+ */
+const MSO_HEAD = `<!--[if mso]>
+<xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml>
+<style>body,table,td,p,a,h1,span,strong{font-family:Arial,sans-serif !important;}</style>
+<![endif]-->`;
+const MSO_OPEN = `<!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->`;
+const MSO_CLOSE = "<!--[if mso]></td></tr></table><![endif]-->";
 
 /** Zero-width padding so the inbox preview stops after the preheader. */
 const PREHEADER_PAD = "&#8199;&#65279;&#847;".repeat(3);
@@ -226,7 +243,7 @@ export function renderLayout(input: LayoutInput): {
 	const foot = footer(ctx, reason);
 	const subject = subjectLine(input.subject);
 	const html = `<!DOCTYPE html>
-<html lang="${esc(safeLocale(ctx.locale))}">
+<html lang="${esc(safeLocale(ctx.locale))}" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -234,13 +251,15 @@ export function renderLayout(input: LayoutInput): {
 <meta name="supported-color-schemes" content="light dark">
 <title>${esc(subject)}</title>
 <style>${CSS}</style>
+${MSO_HEAD}
 </head>
 <body class="t-page" bgcolor="${COLORS.page}" style="margin:0;padding:0;background:${COLORS.page};-webkit-text-size-adjust:100%;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}${PREHEADER_PAD}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="t-page" bgcolor="${COLORS.page}" style="background:${COLORS.page};">
 <tr><td align="center">
+${MSO_OPEN}
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="t-page" bgcolor="${COLORS.page}" style="width:100%;max-width:600px;background:${COLORS.page};">
-<tr><td class="t-wrap" style="padding:40px 40px 48px;">
+<tr><td class="t-wrap" style="padding:40px 40px 48px;word-break:break-word;">
 ${header(input.kicker, title, input.hero?.html ? input.hero : null)}
 ${greeting.html}
 ${blocks.map((b) => b.html).join("\n")}
@@ -248,6 +267,7 @@ ${blocks.map((b) => b.html).join("\n")}
 ${foot.html}
 </td></tr>
 </table>
+${MSO_CLOSE}
 </td></tr>
 </table>
 </body>

@@ -35,6 +35,13 @@ const LOOSE_HAT_ART = /\/email\/hat-\d{4}\.png/;
 /** The button of a trade offer: the received offers, with no old query. */
 const REVIEW_LINK = /Review the offer: \S+\/trading(?![\w/?])/;
 
+/** The news picture as Outlook gets it: 520 wide, in its own conditional. */
+const OUTLOOK_HERO =
+	/<!--\[if mso\]><img src="[^"]+" width="520" height="260" alt="The winter map"[^>]*><!\[endif\]-->/;
+
+/** What only Outlook on Windows reads. */
+const OUTLOOK_ONLY = /<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g;
+
 const render = (kind: EmailKind, data = SAMPLE_DATA[kind]) =>
 	renderEmail(kind, data, SAMPLE_CONTEXT);
 
@@ -278,6 +285,56 @@ describe("emails show the thing, round 2", () => {
 			image: { alt: "x", height: 1, url: "/x.svg", width: 1 },
 		});
 		expect(svg.html).not.toContain("/x.svg");
+	});
+});
+
+describe("Outlook on Windows and Outlook.com", () => {
+	const KINDS = Object.keys(SAMPLE_DATA) as EmailKind[];
+
+	test("every kind: a 600 px frame, a font it has, and closed conditionals", () => {
+		for (const kind of KINDS) {
+			const { html } = render(kind);
+			const open = html.indexOf(
+				'<!--[if mso]><table role="presentation" width="600"'
+			);
+			const close = html.indexOf("<!--[if mso]></td></tr></table><![endif]-->");
+			expect(open).toBeGreaterThan(html.indexOf("<body"));
+			expect(close).toBeGreaterThan(open);
+			expect(html).toContain("font-family:Arial,sans-serif !important;");
+			expect(html.match(/<!\[endif\]-->/g)?.length).toBe(
+				html.match(/<!--\[if /g)?.length
+			);
+		}
+	});
+
+	test("the button is as tall as elsewhere", () => {
+		expect(render("receipt").html).toContain("mso-padding-alt:15px 26px;");
+	});
+
+	test("the news picture fits the column, and shows once", () => {
+		const { html } = render("news", {
+			...SAMPLE_DATA.news,
+			image: {
+				alt: "The winter map",
+				height: 800,
+				url: "https://cdn.example.test/winter.jpg",
+				width: 1600,
+			},
+		});
+		expect(html).toMatch(OUTLOOK_HERO);
+		// What is left for every other client: one picture.
+		const others = html.replace(OUTLOOK_ONLY, "");
+		expect(others.match(/winter\.jpg/g)).toHaveLength(1);
+	});
+
+	test("the white logo on the dark page Outlook.com makes", () => {
+		expect(render("receipt").html).toContain(
+			"[data-ogsc] .t-dark-only{display:inline-block !important;}"
+		);
+	});
+
+	test("a long name without spaces breaks inside a phone's width", () => {
+		expect(render("gift-received").html).toContain("word-break:break-word;");
 	});
 });
 

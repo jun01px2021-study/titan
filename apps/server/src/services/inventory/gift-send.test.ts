@@ -2,7 +2,7 @@
 // however often it is asked for, with a notification and one history entry
 // that names both. The receiver's gift setting and blocks count, and nobody
 // but the wrapper, while they still have it, learns what is inside.
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import {
 	BlockModel,
@@ -14,6 +14,9 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 
+import { registerEmailEnqueue } from "../email/queue";
+import { settleEmailTriggers } from "../email/triggers";
+import type { EnqueueEmailInput } from "../email/types";
 import { setGiftSetting } from "../market/gift-partner";
 import { sendCheck, sendPresent } from "./gift-send";
 import { giftWrapState, unwrapItem, wrapItem } from "./gift-wrap";
@@ -76,7 +79,36 @@ const listed = async (owner: Player, by: Player, search = "") =>
 		)
 	).items.map(({ name }) => name);
 
+afterEach(() => registerEmailEnqueue(null));
+
 describe("a present sent as a gift", () => {
+	test("the receiver gets one gift email that does not say what is inside", async () => {
+		const mails: EnqueueEmailInput[] = [];
+		registerEmailEnqueue((input) => {
+			mails.push(input);
+			return Promise.reject(new Error("not sent in this test"));
+		});
+		const { dana, id, kim } = await present();
+		await sendPresent(dana, id, kim.userId);
+		// The second try sends nothing, so it mails nothing.
+		expect(await codeOf(sendPresent(dana, id, kim.userId))).toBe(
+			"ITEM_NOT_FOUND"
+		);
+		await settleEmailTriggers();
+		const notice = await NotificationModel.findOne({
+			recipientId: kim.userId,
+			type: "gift.received",
+		}).lean();
+		expect(mails).toHaveLength(1);
+		expect(mails[0]).toMatchObject({
+			data: { fromName: "Dana", items: [PRESENT_NAME] },
+			idempotencyKey: `gift-received:${String(notice?._id)}`,
+			kind: "gift-received",
+			userId: String(kim.userId),
+		});
+		expect(JSON.stringify(mails)).not.toContain("Party Hat");
+	});
+
 	test("is theirs at once, and they are told who it is from", async () => {
 		const { dana, id, kim, serial } = await present();
 		expect(await sendCheck(dana, id, kim.userId)).toEqual({ blocked: null });

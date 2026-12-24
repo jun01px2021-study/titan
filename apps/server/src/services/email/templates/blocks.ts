@@ -199,11 +199,15 @@ export function stats(cells: readonly StatRow[]): Block {
 	};
 }
 
-/** The one button of an email: Titan blue with ink text, full width on phones. */
+/**
+ * The one button of an email: Titan blue with ink text, full width on phones.
+ * Outlook on Windows drops a link's padding, so there the cell has it
+ * (`mso-padding-alt`, which only Outlook reads).
+ */
 export function button(text: string, target: string): Block {
 	const url = linkUrl(target);
 	return {
-		html: `<table role="presentation" cellpadding="0" cellspacing="0" border="0" class="t-btnwrap" style="margin:12px 0 24px;"><tr><td class="t-btn" align="center" bgcolor="${COLORS.blue}" style="background:${COLORS.blue};border-radius:12px;"><a href="${esc(url)}" style="display:inline-block;padding:15px 26px;font-family:${TEXT_FONT};font-size:16px;line-height:20px;font-weight:800;color:${COLORS.ink};text-decoration:none;border-radius:12px;">${esc(text)}</a></td></tr></table>`,
+		html: `<table role="presentation" cellpadding="0" cellspacing="0" border="0" class="t-btnwrap" style="margin:12px 0 24px;"><tr><td class="t-btn" align="center" bgcolor="${COLORS.blue}" style="background:${COLORS.blue};border-radius:12px;mso-padding-alt:15px 26px;"><a href="${esc(url)}" style="display:inline-block;padding:15px 26px;font-family:${TEXT_FONT};font-size:16px;line-height:20px;font-weight:800;color:${COLORS.ink};text-decoration:none;border-radius:12px;">${esc(text)}</a></td></tr></table>`,
 		text: `${text}: ${url}`,
 	};
 }

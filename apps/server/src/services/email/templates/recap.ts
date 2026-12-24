@@ -42,7 +42,7 @@ export type SeasonBlockData = z.infer<typeof seasonBlockData>;
 export const RANK_BOARDS = ["xp", "country", "season"] as const;
 
 export const monthlyRecapData = z.object({
-	/** Kills this month (from the profile totals; null before the second recap). */
+	/** Kills this month (null when no season was exactly this month). */
 	kills: count.nullable().default(null),
 	level: z.number().int().min(1),
 	/** Levels gained this month (null when unknown). */

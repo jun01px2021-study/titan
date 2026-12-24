@@ -5,13 +5,15 @@
 //
 // One transaction: the row changes its owner (with one history entry that
 // names both players) and the receiver gets a notification, or neither. The
-// guarded move finds the present once, so a second try sends nothing.
+// guarded move finds the present once, so a second try sends nothing. After
+// the commit the receiver's gift email is queued (../email/triggers.ts).
 import { BLOCKED_TEXT } from "@hype/contracts/blocks";
 import { isDomainError } from "@hype/contracts/errors";
 import type { GiftSendCheck, GiftWrapResult } from "@hype/contracts/gift-wrap";
 import { mongoose, NotificationModel, ProfileModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { emailPresent } from "../email/triggers";
 import { copyHold, loadOwnerHold } from "../market/item-hold";
 import { isOfferedTo, offerChoice } from "../market/offer-rules";
 import {
@@ -154,12 +156,12 @@ export async function sendCheck(
 }
 
 /** Give the present to another player, who unwraps it when they like. */
-export function sendPresent(
+export async function sendPresent(
 	owner: Owner,
 	inventoryId: Id,
 	recipientId: Id
 ): Promise<GiftWrapResult> {
-	return withTransaction(async (session) => {
+	const { mail, result } = await withTransaction(async (session) => {
 		const to = await checkSend(owner, inventoryId, recipientId, session);
 		const sender = await ProfileModel.findOne(
 			{ userId: oid(owner.userId) },
@@ -187,9 +189,11 @@ export function sendPresent(
 				"This present changed while you sent it. Nothing was sent; try again."
 			);
 		}
+		const noticeId = new mongoose.Types.ObjectId();
 		await NotificationModel.insertMany(
 			[
 				{
+					_id: noticeId,
 					category: "items" as const,
 					message: "It is in your inventory. Unwrap it whenever you like.",
 					payload: { href: `/inventory/me?inspect=${String(inventoryId)}` },
@@ -202,8 +206,13 @@ export function sendPresent(
 			{ session }
 		);
 		return {
-			itemId: String(inventoryId),
-			message: `Sent. ${to.name} has your present in their inventory now.`,
+			mail: { fromUserId: owner.userId, noticeId, toUserId: to.userId },
+			result: {
+				itemId: String(inventoryId),
+				message: `Sent. ${to.name} has your present in their inventory now.`,
+			},
 		};
 	});
+	emailPresent(mail);
+	return result;
 }

@@ -3,6 +3,7 @@
 // fire and forget (never throws, never delays the response); the pipeline
 // decides whether the player gets mail (address, preferences, suppression).
 import { plainText } from "@hype/contracts/colour-codes";
+import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { itemImageUrl } from "@hype/contracts/items";
 import { siteFlairOfImage } from "@hype/contracts/site-items";
@@ -123,6 +124,10 @@ export function emailReceipt(order: {
 	});
 }
 
+/** A player's name as mail shows it: without in-game colour codes. */
+const senderName = (name: string | undefined): string =>
+	plainText(name ?? "").slice(0, 64);
+
 /**
  * A shop gift (cart, gift card or Titan+ gift) reached another player. A
  * replayed purchase or a "gift" to oneself sends nothing.
@@ -154,7 +159,7 @@ export function emailGift(
 		await queueEmail({
 			data: {
 				fromAvatarUrl: buyer?.avatar || null,
-				fromName: (buyer?.name ?? "").slice(0, 64),
+				fromName: senderName(buyer?.name),
 				items: gifted.map((i) =>
 					mailItem(store.get(i.id) ?? { name: i.name, quality: i.quality })
 				),
@@ -162,6 +167,35 @@ export function emailGift(
 			idempotencyKey: `gift-received:${result.purchaseId}`,
 			kind: "gift-received",
 			userId: recipient.id,
+		});
+	});
+}
+
+/**
+ * A wrapped present one player sent another (inventory/gift-send.ts). The mail
+ * says a present came, never what is inside. `noticeId` is the notification of
+ * this one gift, so the same present sent on or back later is a new mail.
+ */
+export function emailPresent(gift: {
+	fromUserId: Id;
+	noticeId: Id;
+	toUserId: Id;
+}): void {
+	fire(async () => {
+		const sender = await ProfileModel.findOne({
+			userId: String(gift.fromUserId),
+		})
+			.select({ avatar: 1, name: 1 })
+			.lean<{ avatar?: string; name?: string }>();
+		await queueEmail({
+			data: {
+				fromAvatarUrl: sender?.avatar || null,
+				fromName: senderName(sender?.name),
+				items: [PRESENT_NAME],
+			},
+			idempotencyKey: `gift-received:${String(gift.noticeId)}`,
+			kind: "gift-received",
+			userId: String(gift.toUserId),
 		});
 	});
 }

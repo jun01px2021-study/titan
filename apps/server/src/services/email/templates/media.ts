@@ -33,7 +33,14 @@ export interface HeroInput {
 	readonly width?: 600;
 }
 
-/** The picture under the lockup (birthday, news with an image). */
+/** The column inside the frame's 40 px sides. */
+const COLUMN = 520;
+
+/**
+ * The picture under the lockup (birthday, news with an image). Outlook on
+ * Windows reads only the width attribute, and 600 would push the frame wider,
+ * so it gets its own tag at the width every other client shows.
+ */
 export function hero(input: HeroInput): Block {
 	const src = mailImageUrl(input.src);
 	const alt = input.alt.trim();
@@ -41,8 +48,12 @@ export function hero(input: HeroInput): Block {
 		return EMPTY;
 	}
 	const height = Math.max(1, Math.min(300, Math.round(input.height)));
+	const img = (width: number, tall: number, size: string) =>
+		`<img src="${esc(src)}" width="${width}" height="${tall}" alt="${esc(alt)}" style="display:block;${size}border:0;outline:none;text-decoration:none;">`;
+	const outlook = img(COLUMN, Math.round((height * COLUMN) / 600), "");
+	const picture = img(600, height, "width:100%;max-width:600px;height:auto;");
 	return {
-		html: `<table ${TABLE} width="100%" style="margin:28px 0 0;"><tr><td><img src="${esc(src)}" width="600" height="${height}" alt="${esc(alt)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;outline:none;text-decoration:none;"></td></tr></table>`,
+		html: `<table ${TABLE} width="100%" style="margin:28px 0 0;"><tr><td><!--[if mso]>${outlook}<![endif]--><!--[if !mso]><!-->${picture}<!--<![endif]--></td></tr></table>`,
 		text: "",
 	};
 }

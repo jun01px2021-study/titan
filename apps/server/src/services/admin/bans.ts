@@ -232,7 +232,14 @@ export async function banFromWebsite(
 	}
 	const refreshed = await resyncBans(target.steamId, now, [servers]);
 	if (siteWide) {
-		emailBanNotice({ banId, expiresAt, reason, userId: target.id });
+		emailBanNotice({
+			// Without a SteamID there is no ban row and `banId` is the account: the
+			// time keeps the notice of a later ban from counting as this one's.
+			banId: banId === String(target.id) ? `${banId}:${now.getTime()}` : banId,
+			expiresAt,
+			reason,
+			userId: target.id,
+		});
 	}
 	return { banId, refreshed, reviewId };
 }
