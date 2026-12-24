@@ -406,6 +406,8 @@ async function shoot(chrome, theme, size) {
 		deviceScaleFactor: size.phone ? 2 : 1,
 		hasTouch: size.phone,
 		isMobile: size.phone,
+		// A visitor's own browser lets a press copy; this one asks first.
+		permissions: ["clipboard-write"],
 		viewport,
 		...contextExtras(viewport),
 	});
