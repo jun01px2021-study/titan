@@ -21,7 +21,13 @@ function cli(args: string[]) {
 
 describe("legacy-imports CLI", () => {
 	test("no --target: usage error, DATABASE_URL ignored", () => {
-		for (const kind of ["map-ratings", "contract-runs", "unreleased"]) {
+		for (const kind of [
+			"map-ratings",
+			"map-rating-totals",
+			"contract-runs",
+			"player-counts",
+			"unreleased",
+		]) {
 			const { code, err } = cli([kind, "--write"]);
 			expect(code).toBe(2);
 			expect(err).toContain("--target <mongodb-url> is required");

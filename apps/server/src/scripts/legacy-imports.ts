@@ -2,9 +2,14 @@
  * Old titan.tf data into hype, one importer at a time:
  *   map-ratings    map_ratings.tsv (maprate export) → MapRating + map totals
  *                  (services/maps/legacy-ratings.ts)
+ *   map-rating-totals  migrated MapRating rows → the maps' totals, counted
+ *                  again (services/maps/legacy-rating-totals.ts)
  *   contract-runs  migrated `job_run` + `legacy_job_run_task` → the runs
  *                  players held at cutover, opened again
  *                  (services/game/challenges-contracts/import-run-tasks.ts)
+ *   player-counts  `legacy_server_stat_hours` → the network-wide player
+ *                  counts of the old years, hourly
+ *                  (services/stats/legacy-player-counts.ts)
  *   unreleased     `legacy_unreleased` → UnreleasedEntry, never public
  *                  (services/updates/legacy-unreleased.ts)
  *
@@ -21,7 +26,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
-const KINDS = ["map-ratings", "contract-runs", "unreleased"] as const;
+const KINDS = [
+	"map-ratings",
+	"map-rating-totals",
+	"contract-runs",
+	"player-counts",
+	"unreleased",
+] as const;
 type Kind = (typeof KINDS)[number];
 
 const USAGE = `usage: bun src/scripts/legacy-imports.ts <${KINDS.join("|")}> --target <mongodb-url> [--file <map_ratings.tsv>] [--undo] [--write]
@@ -80,6 +91,25 @@ await mongoose.connect(target, {
 	autoIndex: false,
 });
 
+async function runMapRatingTotals(dryRun: boolean): Promise<unknown> {
+	const m = await import("../services/maps/legacy-rating-totals");
+	return undo
+		? await m.undoMapRatingTotals({ dryRun })
+		: await m.recountMapRatingTotals({ dryRun });
+}
+
+async function runPlayerCounts(dryRun: boolean): Promise<unknown> {
+	const m = await import("../services/stats/legacy-player-counts");
+	if (undo) {
+		return await m.undoLegacyPlayerCounts({ dryRun });
+	}
+	if (write) {
+		const { ServerStatHourModel } = await import("@hype/db");
+		await ServerStatHourModel.createIndexes();
+	}
+	return await m.importLegacyPlayerCounts({ dryRun });
+}
+
 async function run(): Promise<unknown> {
 	const dryRun = !write;
 	if (write) {
@@ -96,6 +126,12 @@ async function run(): Promise<unknown> {
 					dryRun,
 					text: readFileSync(file, "utf8"),
 				});
+	}
+	if (kind === "map-rating-totals") {
+		return await runMapRatingTotals(dryRun);
+	}
+	if (kind === "player-counts") {
+		return await runPlayerCounts(dryRun);
 	}
 	if (kind === "contract-runs") {
 		if (undo) {
