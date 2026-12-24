@@ -7,7 +7,7 @@
 # as_tf2 helpers that setup.sh defines.
 
 # CBaseNPC hold-back (titantf/titan#1289): lifted server by server with TITAN_CBASENPC=1 in the settings file; without
-# it the extension stays off (or comes off). The pin is titantf/CBaseNPC 1.15.4.129, which finds TheNavMesh by
+# it the extension stays off (or comes off). The pin is titantf/CBaseNPC 1.15.4.130, which finds TheNavMesh by
 # symbol; upstream 1.15.4.126 crashed TF2 build 11345174 and .127 hung it on the first animation with an event (see addons_install). Slender Fortress needs it on x1000,
 # and pets_tf2 walks pets on the nav mesh wherever it loads (titantf/titan#1378). It is a 32-bit build: on a 64-bit
 # server SourceMod does not load it and the pets fly, as they do without it. A running server keeps the failed load
@@ -139,13 +139,13 @@ addons_fetch() {
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
 		Z_ZIP=$(pinned https://github.com/titantf/Zombie-Mod/releases/download/v1.0.16/zombie-mod.zip f66945a5fb47afd753ad30ed135b68f2d1493b0d25c85f11c7c5f77c53b50395) || exit 1
 	fi
-	# TITAN_GAMEMODES=1 on x1000: the extensions Slender Fortress needs (titantf/titan#43), CBaseNPC 1.15.4.129
+	# TITAN_GAMEMODES=1 on x1000: the extensions Slender Fortress needs (titantf/titan#43), CBaseNPC 1.15.4.130
 	# (titantf fork of TF2-DMB 1.15.4.126, 32-bit only) and CollisionHook 1.4.0.102 (voided, SourceMod 1.12 build,
 	# release of 3 Dec 2026). The plugin itself is built from titantf's fork, fetched here at the commit in
 	# game/server/plugins/slender/fork.env (#1737). With CBASENPC_HOLD=0
 	# every server fetches CBaseNPC, for the walking pets (#1378).
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] || [[ $CBASENPC_HOLD == 0 ]]; then
-		S_NPC=$(pinned https://github.com/titantf/CBaseNPC/releases/download/1.15.4.129/cbasenpc1.15.4.129_linux.tar.gz 73fe6338de4e84fe239e4167fa69998e265b47bf32172e7926dca75aa3367b9d) || exit 1
+		S_NPC=$(pinned https://github.com/titantf/CBaseNPC/releases/download/1.15.4.130/cbasenpc1.15.4.130_linux.tar.gz 1ebab01c44e800902466c086f2ad82c20194416dc86e43a20a913833ace26f62) || exit 1
 	fi
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
 		S_CH=$(pinned https://github.com/voided/CollisionHook/releases/download/v1.4.0.102/collisionhook-1.4.0.102-sm1.12-linux.tar.gz b1db85aec6ffe8138b8fe5fec64faa039ddb76a3c23ac9df04f28f6e454d4e24) || exit 1
