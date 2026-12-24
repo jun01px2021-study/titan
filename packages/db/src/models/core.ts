@@ -16,6 +16,7 @@ import {
 	birthdaySchema,
 	launcherSettingsSchema,
 	rebirthSchema,
+	serverPresetSchema,
 	siteSettingsSchema,
 	statsSchema,
 	weeklySchema,
@@ -178,6 +179,8 @@ const profileSchema = new Schema(
 		/** (new) "New" badge ids this account has opened; add-only, capped (services/core/seen-badges). */
 		seenBadges: { default: () => [], type: [String] },
 		serverIp: { default: "", type: String }, // serverip
+		/** (new) Loadout preset per game server id (#169); absent until the player ties one to a server. */
+		serverPresets: { of: serverPresetSchema, required: false, type: Map },
 
 		settings: { default: () => ({}), type: siteSettingsSchema },
 		/** (new) Last write per site and launcher key of the player settings list (services/core/player-settings.ts). */

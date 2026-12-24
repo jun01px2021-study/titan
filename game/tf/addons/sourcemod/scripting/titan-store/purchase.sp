@@ -335,11 +335,9 @@ public int Purchase_EquipHandler(Menu menu, MenuAction action, int client, int p
 /** Legacy Loadout_EquipItem: the equip itself is the items domain's event. */
 static void Purchase_Equip(int client, const char[] inventoryId)
 {
-	int preset = 0;
-	TitanAPI_GetSetting(client, "loadoutPreset", preset);
+	// No preset: the server takes the one in use here (one tied to this server, or the current one).
 	JSONObject payload = new JSONObject();
 	payload.SetString("inventoryId", inventoryId);
-	payload.SetInt("preset", preset);
 	bool queued = TitanAPI_Emit(client, ITEMS_EQUIP_EVENT, payload, TitanEmit_Immediate);
 	delete payload;
 	if (queued)

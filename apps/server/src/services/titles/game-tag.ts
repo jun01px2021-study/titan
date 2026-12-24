@@ -133,13 +133,15 @@ async function heldBoostPct(userId: string, now: Date): Promise<number> {
 	);
 }
 
+/** `preset`: the loadout preset tied to the server that asks (#169), else null. */
 export async function gameTitleOf(
 	userId: unknown,
-	now: Date = new Date()
+	now: Date = new Date(),
+	preset: number | null = null
 ): Promise<GameTitle> {
 	const key = String(userId);
 	const [worn, xpBoostPct, siteOnly] = await Promise.all([
-		equippedTitleOf(key),
+		equippedTitleOf(key, preset),
 		heldBoostPct(key, now),
 		Promise.all(SITE_ONLY_TITLE_KEYS.map((k) => findTitleDefinition(k))),
 	]);

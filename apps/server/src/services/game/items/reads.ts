@@ -79,7 +79,7 @@ interface ItemDoc extends ItemDefLike {
 export async function playerOf(steamId: string) {
 	return await ProfileModel.findOne(
 		{ steamId },
-		{ gameSettings: 1, steamId: 1, userId: 1 }
+		{ gameSettings: 1, serverPresets: 1, steamId: 1, userId: 1 }
 	).lean();
 }
 

@@ -10,6 +10,7 @@ import {
 } from "@hype/game-contract";
 import { isPlusActive } from "../../core/badges";
 import { isBirthdayToday } from "../../core/birthday";
+import { linkedPreset } from "../../inventory/loadout-servers";
 import { gameAdminBadgeOf, gameTitleOf } from "../../titles/game-tag";
 import { activeWelcomeBoost } from "../../welcome-boost/active";
 
@@ -77,7 +78,7 @@ export function registerFoundation(): void {
 	});
 
 	registerSnapshotSection("profile", {
-		load: async ({ profile, steamId }) => {
+		load: async ({ profile, server, steamId }) => {
 			if (!profile) {
 				return null;
 			}
@@ -87,7 +88,7 @@ export function registerFoundation(): void {
 						.select("role ageBracket")
 						.lean<{ ageBracket?: string | null; role?: string }>(),
 					gameAdminBadgeOf(profile.userId),
-					gameTitleOf(profile.userId),
+					gameTitleOf(profile.userId, undefined, linkedPreset(profile, server)),
 					contributorLevelOf(profile.userId),
 					activeWelcomeBoost(profile.userId),
 					carriedSecondsOf(steamId),

@@ -83,8 +83,8 @@ const equip = (
 	{ preset = 0, slot = TRAIL_SLOT } = {}
 ) => LoadoutSlotModel.create({ inventoryId, itemId, preset, slot, userId });
 
-const count = (rows: MapKillRow[]) =>
-	withTransaction((session) => countStrangeKills(rows, session));
+const count = (rows: MapKillRow[], server?: { _id: Id }) =>
+	withTransaction((session) => countStrangeKills(rows, session, server));
 
 const killsOf = async (id: Id) =>
 	(await InventoryItemModel.findById(id).lean())?.strange?.kills ?? null;
@@ -119,6 +119,28 @@ describe("kills on Strange items", () => {
 		).toBe(1);
 		expect(await killsOf(anns)).toBe(7);
 		expect(await killsOf(bobs)).toBe(5);
+	});
+
+	test("count in the preset tied to that server (#169)", async () => {
+		const ann = await player(ANN);
+		const here = { _id: oid() };
+		await ProfileModel.updateOne(
+			{ userId: ann },
+			{
+				$set: {
+					[`serverPresets.${here._id}`]: { at: new Date(), preset: 2 },
+				},
+			}
+		);
+		const [trail, badge] = [oid(), oid()];
+		const tied = await give(ann, trail);
+		const current = await give(ann, badge);
+		await equip(ann, trail, tied, { preset: 2 });
+		await equip(ann, badge, current, { preset: 0, slot: 10 });
+		await count([kill(ANN, BOB)], here);
+		expect([await killsOf(tied), await killsOf(current)]).toEqual([1, 0]);
+		await count([kill(ANN, BOB)], { _id: oid() });
+		expect([await killsOf(tied), await killsOf(current)]).toEqual([1, 1]);
 	});
 
 	test("count only in the active preset", async () => {

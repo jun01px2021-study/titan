@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@hype/ui/components/button";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { Spinner } from "@hype/ui/components/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
@@ -20,6 +21,12 @@ const SlotPicker = dynamic(
 	{ ssr: false }
 );
 
+/* So is the list of servers with a preset of their own (#169). */
+const ServerPresetsDialog = dynamic(
+	() => import("./server-presets-dialog").then((m) => m.ServerPresetsDialog),
+	{ ssr: false }
+);
+
 /**
  * loadout.php: 8 presets of every in-game slot with item picker, and the
  * weapons kept in MvM per class (loadout-slots.tsx). The site look is the
@@ -33,10 +40,13 @@ export function LoadoutManager() {
 		tip?: string;
 	} | null>(null);
 	const pickerMounted = useOpenedOnce(picking !== null);
+	const [serversOpen, setServersOpen] = useState(false);
+	const serversMounted = useOpenedOnce(serversOpen);
 
 	const query = useLoadout();
 	const active = query.data?.activePreset ?? 0;
 	const preset = tab ?? active;
+	const tied = Object.keys(query.data?.serverPresets ?? {}).length;
 
 	const setActive = useSetActivePreset();
 	const clear = useClearPreset();
@@ -73,6 +83,14 @@ export function LoadoutManager() {
 						}))}
 						value={String(active)}
 					/>
+					<Button
+						disabled={!query.data}
+						onClick={() => setServersOpen(true)}
+						type="button"
+						variant="outline"
+					>
+						{tied > 0 ? `Servers (${tied})` : "Servers"}
+					</Button>
 				</div>
 			</div>
 
@@ -115,6 +133,9 @@ export function LoadoutManager() {
 
 			{pickerMounted ? (
 				<SlotPicker onClose={() => setPicking(null)} target={picking} />
+			) : null}
+			{serversMounted ? (
+				<ServerPresetsDialog onOpenChange={setServersOpen} open={serversOpen} />
 			) : null}
 		</div>
 	);

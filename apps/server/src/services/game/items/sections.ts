@@ -306,13 +306,14 @@ function wornView(
 }
 
 export async function loadLoadoutSection(
-	ctx: Pick<SectionLoadCtx, "profile" | "userId">
+	ctx: Pick<SectionLoadCtx, "profile" | "userId"> &
+		Partial<Pick<SectionLoadCtx, "server">>
 ): Promise<LoadoutSection> {
 	if (!(ctx.userId && ctx.profile)) {
 		return { preset: 0, slots: {} };
 	}
 	const userId = oid(ctx.userId);
-	const preset = activePreset(ctx.profile);
+	const preset = activePreset(ctx.profile, ctx.server);
 	const [slotRows, rolls] = await Promise.all([
 		LoadoutSlotModel.find(
 			{ preset, userId },

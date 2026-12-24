@@ -44,7 +44,7 @@ export async function privatePlayer(c: Context<GameEnv>, steamId: string) {
 	}
 	await assertPrivateRead(c, steamId);
 	return {
-		preset: activePreset(player),
+		preset: activePreset(player, gameServer(c)),
 		userId: player.userId as unknown as ObjectId,
 	};
 }

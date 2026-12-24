@@ -10,6 +10,10 @@
 // its weapon picks away too.
 import { hasRole } from "@hype/auth";
 import type { OwnedWearablesResponse } from "@hype/contracts/inventory";
+import {
+	setServerPresetBodySchema,
+	setServerPresetResponseSchema,
+} from "@hype/contracts/loadout-presets";
 import { petsShownTo } from "@hype/contracts/pets";
 import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
 import {
@@ -44,6 +48,10 @@ import {
 	unequipSlot,
 } from "../../services/inventory";
 import { ownedWearables } from "../../services/inventory/loadout-owned";
+import {
+	serverPresetsOf,
+	setServerPreset,
+} from "../../services/inventory/loadout-servers";
 import {
 	getWeaponLoadout,
 	setWeapon,
@@ -89,9 +97,11 @@ export const loadoutRoutes = new Hono<AppEnv>()
 		const loadout = await getLoadout(profile.userId, {
 			pets: petsShownTo(hasRole(currentUser(c).role, "mod")),
 		});
+		const serverPresets = serverPresetsOf(profile);
 		return c.json({
 			activePreset: profile.gameSettings?.loadoutPreset ?? 0,
 			...loadout,
+			...(serverPresets ? { serverPresets } : {}),
 		});
 	})
 
@@ -177,6 +187,31 @@ export const loadoutRoutes = new Hono<AppEnv>()
 			const res = await setActivePreset(owner, c.req.valid("json").preset);
 			await titleChanged(owner);
 			return c.json(res);
+		}
+	)
+
+	/** The preset of one server (#169); before `/loadout/:preset/:slot`, which would take its path. */
+	.put(
+		"/loadout/servers/:serverId",
+		describe({
+			description:
+				"Tie one of your loadout presets to a game server, or send null to use your current preset there again. The preset counts when you join, and at once when you are on that server.",
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: setServerPresetResponseSchema,
+			summary: "Set your loadout preset for a server",
+			tags: ["inventory"],
+		}),
+		requireUser,
+		loadoutLimit,
+		validate("param", z.object({ serverId: objectId })),
+		validate("json", setServerPresetBodySchema),
+		async (c) => {
+			const owner = me(c);
+			const { serverId } = c.req.valid("param");
+			const { preset } = c.req.valid("json");
+			const saved = await setServerPreset(owner, serverId, preset);
+			await titleChanged(owner);
+			return c.json(saved);
 		}
 	)
 

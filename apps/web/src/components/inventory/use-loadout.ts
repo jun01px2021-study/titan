@@ -1,6 +1,7 @@
 "use client";
 
 import type { OwnedWearablesResponse } from "@hype/contracts/inventory";
+import type { SetServerPresetResponse } from "@hype/contracts/loadout-presets";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LOADOUTS_KEY } from "@/components/tf2/loadouts/loadout-keys";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -15,6 +16,7 @@ import {
 	emptied,
 	type SlotChanges,
 	showAnswers,
+	showServerPreset,
 	showSlots,
 	showWorn,
 } from "./loadout-changes";
@@ -137,6 +139,26 @@ export function useSetActivePreset() {
 		save: (preset) => api.patch("/api/inventory/loadout/active", { preset }),
 		scope: LOADOUT_KEY,
 		views: ACTIVE_VIEWS,
+	});
+}
+
+const SERVER_VIEWS = [
+	instantView<LoadoutResponse, SetServerPresetResponse>({
+		queryKey: LOADOUT_KEY,
+		show: showServerPreset,
+	}),
+];
+
+/** Tie a preset to a game server (#169); null uses the current preset there again. */
+export function useSetServerPreset() {
+	const refresh = useInvalidateInventory();
+	return useInstantSave<SetServerPresetResponse, unknown>({
+		failed: () => "The preset of that server was not changed",
+		refresh,
+		save: ({ preset, serverId }) =>
+			api.put(`/api/inventory/loadout/servers/${serverId}`, { preset }),
+		scope: LOADOUT_KEY,
+		views: SERVER_VIEWS,
 	});
 }
 

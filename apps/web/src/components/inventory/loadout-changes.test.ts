@@ -2,7 +2,12 @@
 // What the loadout shows on the tap, before the server has answered (#1533).
 import { describe, expect, test } from "bun:test";
 
-import { showAnswers, showSlots, showWorn } from "./loadout-changes";
+import {
+	showAnswers,
+	showServerPreset,
+	showSlots,
+	showWorn,
+} from "./loadout-changes";
 import type { ItemDef, LoadoutResponse, LoadoutSlotView } from "./types";
 
 const item = (itemId: string) =>
@@ -82,6 +87,16 @@ describe("the loadout", () => {
 		});
 		expect(itemsOf(data, 0)).toEqual(["dance", null]);
 	});
+});
+
+test("a server gets its own preset and loses it again (#169)", () => {
+	const one = showServerPreset(LOADOUT, { preset: 2, serverId: "a" });
+	const two = showServerPreset(one, { preset: 0, serverId: "b" });
+	expect(two.serverPresets).toEqual({ a: 2, b: 0 });
+	expect(two.activePreset).toBe(LOADOUT.activePreset);
+	expect(
+		showServerPreset(two, { preset: null, serverId: "a" }).serverPresets
+	).toEqual({ b: 0 });
 });
 
 test("the Equip buttons follow: the new item is worn, the old one is not", () => {

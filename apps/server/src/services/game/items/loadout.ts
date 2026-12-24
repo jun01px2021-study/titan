@@ -33,6 +33,7 @@ import {
 	unequipSlot,
 	withEffectFunctions,
 } from "../../inventory";
+import { saveServerPreset, serverLink } from "../../inventory/loadout-servers";
 import { forgetEquippedTitle } from "../../titles/equipped";
 import { type EventCtx, registerEvent } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
@@ -118,7 +119,7 @@ async function rolledFields(
 }
 
 function presetOf(ctx: EventCtx, preset: number | undefined): number {
-	return preset ?? activePreset(ctx.profile);
+	return preset ?? activePreset(ctx.profile, ctx.server);
 }
 
 /**
@@ -235,27 +236,37 @@ export function registerLoadoutEvents(): void {
 		const owner = ownerOf(ctx);
 		const profile = await ProfileModel.findOne(
 			{ userId: owner.userId },
-			{ gameSettingsUpdatedAt: 1 },
+			{ gameSettingsUpdatedAt: 1, serverPresets: 1 },
 			{ session }
 		).lean();
+		// On a server the player tied to a preset (#169) they switch that one only.
+		const link = serverLink(profile, ctx.server);
 		const stamps = profile?.gameSettingsUpdatedAt as
 			| Map<string, Date>
 			| Record<string, Date>
 			| undefined;
-		const stamp =
+		const current =
 			stamps instanceof Map
 				? stamps.get("loadoutPreset")
 				: stamps?.loadoutPreset;
+		const stamp = link ? link.at : current;
 		// Last write wins: a replayed older switch never overrides a newer one.
 		if (stamp instanceof Date && stamp.getTime() > ctx.occurredAt.getTime()) {
 			return { applied: false, preset: p.preset };
 		}
-		await setActivePreset(owner, p.preset);
-		await ProfileModel.updateOne(
-			{ userId: owner.userId },
-			{ $set: { "gameSettingsUpdatedAt.loadoutPreset": ctx.occurredAt } },
-			{ session }
-		);
+		if (link) {
+			await saveServerPreset(owner, String(ctx.server._id), {
+				at: ctx.occurredAt,
+				preset: p.preset,
+			});
+		} else {
+			await setActivePreset(owner, p.preset);
+			await ProfileModel.updateOne(
+				{ userId: owner.userId },
+				{ $set: { "gameSettingsUpdatedAt.loadoutPreset": ctx.occurredAt } },
+				{ session }
+			);
+		}
 		await rollRandomSlots(ctx, owner, p.preset, { missingOnly: true });
 		ctx.touch(owner.steamId, "loadout", "settings");
 		titleChanged(ctx, owner);

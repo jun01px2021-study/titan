@@ -81,6 +81,7 @@ import type {
 } from "@hype/contracts/inventory";
 import type { ItemDetailsResponse } from "@hype/contracts/item-details";
 import type { ItemPlaces } from "@hype/contracts/item-places";
+import type { SetServerPresetResponse } from "@hype/contracts/loadout-presets";
 import type { MapDetail, MapList } from "@hype/contracts/maps";
 import type {
 	CreateListingResult,
@@ -296,6 +297,12 @@ export type ContractConformance = [
 		Check<
 			Json<"/inventory/loadout/:preset/:slot", "$delete">,
 			LoadoutSlotResponse
+		>
+	>,
+	Expect<
+		Check<
+			Json<"/inventory/loadout/servers/:serverId", "$put">,
+			SetServerPresetResponse
 		>
 	>,
 	Expect<Check<Json<"/inventory/loadout/weapons", "$get">, WeaponLoadout>>,

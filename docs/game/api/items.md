@@ -593,7 +593,7 @@ Result:
 
 ### `items.preset.set`
 
-Switch the active loadout preset (`Profile.gameSettings.loadoutPreset`, last-write-wins against `gameSettingsUpdatedAt.loadoutPreset`). Random slots of the new preset without a valid roll are rolled.
+Switch the active loadout preset (`Profile.gameSettings.loadoutPreset`, last-write-wins against `gameSettingsUpdatedAt.loadoutPreset`). On a server the player tied to a preset (`Profile.serverPresets`) only the preset of that server changes. Random slots of the new preset without a valid roll are rolled.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|

@@ -9,6 +9,7 @@ import {
 	type LoadoutSlotSpec,
 } from "@hype/game-contract";
 import type { Owner } from "../../inventory";
+import { linkedPreset } from "../../inventory/loadout-servers";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 
@@ -85,10 +86,24 @@ export const slotSpec = (key: string): LoadoutSlotSpec | null =>
 export const slotKeyOfId = (id: number): string | null =>
 	SLOT_KEY_BY_ID.get(id) ?? null;
 
-/** Active preset of a profile (0–7). */
+/** What of a profile says which preset is in use. */
+export type PresetProfile =
+	| { gameSettings?: unknown; serverPresets?: unknown }
+	| null
+	| undefined;
+
+/**
+ * Active preset of a profile (0–7): on `server` the one the player tied to it
+ * (#169), else their current preset.
+ */
 export function activePreset(
-	profile: { gameSettings?: unknown } | null | undefined
+	profile: PresetProfile,
+	server?: { _id: unknown } | null
 ): number {
+	const linked = linkedPreset(profile, server);
+	if (linked !== null) {
+		return linked;
+	}
 	const raw = (profile?.gameSettings as { loadoutPreset?: unknown } | undefined)
 		?.loadoutPreset;
 	const n = typeof raw === "number" && Number.isInteger(raw) ? raw : 0;

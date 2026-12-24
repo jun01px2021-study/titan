@@ -46,6 +46,19 @@ export const rebirthSchema = new Schema(
 );
 
 /**
+ * The loadout preset a player tied to one game server (#169), kept under the
+ * server's id in `serverPresets`; `at` is the last write (last write wins).
+ * Only `apps/server/src/services/inventory/loadout-servers.ts` writes it.
+ */
+export const serverPresetSchema = new Schema(
+	{
+		at: { required: true, type: Date },
+		preset: { max: 7, min: 0, required: true, type: Number },
+	},
+	{ _id: false }
+);
+
+/**
  * Launcher choices that follow the account (`@hype/contracts/player-settings`).
  * No defaults: an absent field means the player never chose, so a launcher can
  * bring in the choice it kept on the PC before.

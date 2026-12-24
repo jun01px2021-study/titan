@@ -73,7 +73,7 @@ export function registerInventoryEvents(): void {
 			await setFavourite(owner, p.inventoryId, p.favourite);
 		}
 		// Random slots without a usable roll (empty pool, unfavourited roll) fill now.
-		await fillRandomSlots(ctx, owner, ctx.profile);
+		await fillRandomSlots(ctx, owner, ctx.profile, ctx.server);
 		ctx.touch(owner.steamId, "inventory", "loadout");
 		return { favourite: p.favourite, inventoryId: p.inventoryId, updated };
 	});

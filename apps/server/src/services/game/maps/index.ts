@@ -114,7 +114,7 @@ export function register(): void {
 		// Strange items (#316) and Strange weapons of TF2 loadouts (#1886) count
 		// from the same batch, not on idle servers.
 		if (!playPaysNothing(ctx.server)) {
-			await countStrangeKills(p.kills, ctx.session);
+			await countStrangeKills(p.kills, ctx.session, ctx.server);
 			await countLoadoutKills(p.kills, ctx.session);
 		}
 		return { counted };

@@ -8,6 +8,7 @@ import type {
 	LoadoutSlotView,
 	OwnedWearablesResponse,
 } from "@hype/contracts/inventory";
+import type { SetServerPresetResponse } from "@hype/contracts/loadout-presets";
 
 /** One slot to change: what is sent, and what is shown meanwhile. */
 export interface SlotChange {
@@ -82,6 +83,18 @@ export const showAnswers = (
 		preset,
 		(view) => answers.find((a) => a.slot === view.slot) ?? view
 	);
+
+/** The loadout with a server's preset (#169) set, or taken off with null. */
+export function showServerPreset(
+	data: LoadoutResponse,
+	{ preset, serverId }: SetServerPresetResponse
+): LoadoutResponse {
+	const { [serverId]: _before, ...others } = data.serverPresets ?? {};
+	return {
+		...data,
+		serverPresets: preset === null ? others : { ...others, [serverId]: preset },
+	};
+}
 
 /** Where each item is worn, with the changes in it. */
 export function showWorn(

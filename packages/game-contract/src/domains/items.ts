@@ -187,7 +187,7 @@ export const itemsUnequipAll = defineEvent({
 export const itemsPresetSet = defineEvent({
 	class: "settings",
 	description:
-		"Switch the active loadout preset (`Profile.gameSettings.loadoutPreset`, last-write-wins against `gameSettingsUpdatedAt.loadoutPreset`). Random slots of the new preset without a valid roll are rolled.",
+		"Switch the active loadout preset (`Profile.gameSettings.loadoutPreset`, last-write-wins against `gameSettingsUpdatedAt.loadoutPreset`). On a server the player tied to a preset (`Profile.serverPresets`) only the preset of that server changes. Random slots of the new preset without a valid roll are rolled.",
 	domain: "items",
 	emitters: ["titan-items"],
 	limits: { perPlayerPerMinute: 30 },

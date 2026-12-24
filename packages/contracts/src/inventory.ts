@@ -1,6 +1,5 @@
-// Response shapes of /api/inventory/* shared by the server, web and native.
-// The server builds these in apps/server/src/services/inventory; clients import
-// the types from here (never from apps/server).
+// Response shapes of /api/inventory/*, built in apps/server/src/services/inventory.
+// The server, web and native import the types from here (never from apps/server).
 import type { BountyHead } from "./bounty-head";
 import type { ItemWrapView } from "./gift-wrap";
 import type { ItemCopyView } from "./item-copy";
@@ -236,6 +235,7 @@ export interface LoadoutSlotResponse {
 export interface LoadoutResponse {
 	activePreset: number;
 	presets: { preset: number; slots: LoadoutSlotView[] }[];
+	serverPresets?: Record<string, number>; // preset by server id (#169)
 }
 
 /** One loadout slot an item is worn in. */

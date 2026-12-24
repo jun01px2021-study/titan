@@ -256,12 +256,20 @@ async function heldTitles(
 	return Map.groupBy(copies, copyKeyOf);
 }
 
-/** The worn titles of the slot rows `slots`, by user id. */
+/** The worn titles of the slot rows `slots`, by user id: of `preset`, or of each player's own. */
 async function resolveWorn(
-	slots: SlotRow[]
+	slots: SlotRow[],
+	preset: number | null = null
 ): Promise<Map<string, EquippedTitle>> {
 	const result = new Map<string, EquippedTitle>();
-	const worn = await wornSlots(slots);
+	const worn =
+		preset === null
+			? await wornSlots(slots)
+			: new Map(
+					slots
+						.filter((slot) => (slot.preset ?? 0) === preset)
+						.map((slot) => [String(slot.userId), slot] as const)
+				);
 	if (worn.size === 0) {
 		return result;
 	}
@@ -315,21 +323,23 @@ async function resolveWorn(
  * those who show one.
  */
 export async function equippedTitles(
-	userIds: string[]
+	userIds: string[],
+	preset: number | null = null
 ): Promise<Map<string, EquippedTitle>> {
 	const users = toObjectIds(userIds);
 	if (users.length === 0) {
 		return new Map();
 	}
-	return await resolveWorn(await titleSlotRows(users));
+	return await resolveWorn(await titleSlotRows(users), preset);
 }
 
-/** The title `userId` wears now, or null. */
+/** The title `userId` wears now, or null; with `preset` the one in that preset (#169). */
 export async function equippedTitleOf(
-	userId: unknown
+	userId: unknown,
+	preset: number | null = null
 ): Promise<EquippedTitle | null> {
 	const key = String(userId);
-	return (await equippedTitles([key])).get(key) ?? null;
+	return (await equippedTitles([key], preset)).get(key) ?? null;
 }
 
 /** The level of everyone whose worn title shows one (#1678), by user id. */

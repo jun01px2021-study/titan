@@ -4,6 +4,7 @@ import {
 	GameLoadoutRollModel,
 	InventoryItemModel,
 	LoadoutSlotModel,
+	ProfileModel,
 } from "@hype/db";
 import { LoadoutSectionSchema } from "@hype/game-contract";
 
@@ -197,5 +198,57 @@ describe("loadout events", () => {
 		// Events now default to the active preset.
 		await run(sim, "items.equip", A, { inventoryId: d });
 		expect(await LoadoutSlotModel.countDocuments({ preset: 3 })).toBe(1);
+	});
+
+	test("a preset tied to a server is used there, and only there (#169)", async () => {
+		const here = await createSimServer(app);
+		await joined(here, A);
+		const [red, blue] = await Promise.all(
+			["Red", "Blue"].map(async (name) => {
+				const dye = await storeItem({ name, type: "Chat Dye" });
+				return await give(A, dye._id);
+			})
+		);
+		await run(here, "items.equip", A, { inventoryId: red });
+		await run(here, "items.equip", A, { inventoryId: blue, preset: 2 });
+		const at = new Date((here.now() - 60) * 1000);
+		await ProfileModel.updateOne(
+			{ steamId: A },
+			{ $set: { [`serverPresets.${here.serverId}`]: { at, preset: 2 } } }
+		);
+		const loadoutOn = async (sim: typeof here) =>
+			LoadoutSectionSchema.parse(
+				sectionOf(await sim.snapshot(A, { sections: ["loadout"] }), "loadout")
+			);
+		const tied = await loadoutOn(here);
+		expect(tied.preset).toBe(2);
+		expect(tied.slots.chatdye?.name).toBe("Blue");
+
+		// Without a preset an event is about the one in use on its server.
+		expect(
+			await run(here, "items.unequip", A, { slot: "chatdye" })
+		).toMatchObject({ result: { preset: 2, slot: "chatdye" } });
+
+		// Switching here changes this server's preset, not the current one.
+		expect(await run(here, "items.preset.set", A, { preset: 4 })).toMatchObject(
+			{ result: { applied: true, preset: 4 } }
+		);
+		expect(
+			await run(
+				here,
+				"items.preset.set",
+				A,
+				{ preset: 5 },
+				{ occurredAt: here.now() - 30 }
+			)
+		).toMatchObject({ result: { applied: false, preset: 5 } });
+		expect((await loadoutOn(here)).preset).toBe(4);
+		expect((await profileOf(A))?.gameSettings?.loadoutPreset ?? 0).toBe(0);
+
+		const other = await createSimServer(app);
+		await joined(other, A);
+		const fallback = await loadoutOn(other);
+		expect(fallback.preset).toBe(0);
+		expect(fallback.slots.chatdye?.name).toBe("Red");
 	});
 });

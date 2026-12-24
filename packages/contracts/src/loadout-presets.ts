@@ -14,3 +14,20 @@ export const loadoutPresetSchema = z.coerce
 	.int()
 	.min(0)
 	.max(LOADOUT_PRESETS - 1);
+
+/** `PUT /api/inventory/loadout/servers/:serverId` (#169): null is the current preset again. */
+export const setServerPresetBodySchema = z.object({
+	preset: z
+		.number()
+		.int()
+		.min(0)
+		.max(LOADOUT_PRESETS - 1)
+		.nullable(),
+});
+
+export const setServerPresetResponseSchema = setServerPresetBodySchema.extend({
+	serverId: z.string(),
+});
+export type SetServerPresetResponse = z.infer<
+	typeof setServerPresetResponseSchema
+>;

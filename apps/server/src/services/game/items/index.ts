@@ -137,7 +137,7 @@ export function register(): void {
 	});
 	registerRevWatch({
 		collection: "profiles",
-		fields: ["gameSettings"],
+		fields: ["gameSettings", "serverPresets"],
 		keyOf: steamIdKey,
 		sections: ["loadout"],
 	});

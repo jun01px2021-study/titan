@@ -17,7 +17,7 @@ import { serverBrowserKey } from "@/lib/live/query-keys";
 const WHITESPACE_RE = /\s+/;
 
 /** What a search matches: the name, place, region, mode, map and address. */
-function matches(server: ServerView, q: string): boolean {
+export function matches(server: ServerView, q: string): boolean {
 	if (!q) {
 		return true;
 	}

@@ -26,14 +26,16 @@ import {
 	oid,
 	randomizeSlot,
 } from "../../inventory";
+import { serverPresetsOf } from "../../inventory/loadout-servers";
 import { NOT_WRAPPED } from "../../inventory/wrapped";
 import type { EventCtx } from "../core/registry";
 import { bumpRevs, revFromDate } from "../core/revs";
-import type { ClientSession, GameProfile, ObjectId } from "../core/types";
+import type { ClientSession, ObjectId } from "../core/types";
 import {
 	activePreset,
 	type ItemDefLike,
 	itemRefOf,
+	type PresetProfile,
 	rollSlotId,
 	slotKeyOfId,
 	slotSpec,
@@ -335,13 +337,14 @@ export async function dropRoll(
 	);
 }
 
-/** Fill the random slots of the active preset that have no usable roll (favourites changed). */
+/** Fill the random slots of the preset in use on `server` that have no usable roll (favourites changed). */
 export function fillRandomSlots(
 	ctx: RollCtx,
 	owner: RollOwner,
-	profile: Pick<GameProfile, "gameSettings"> | null | undefined
+	profile: PresetProfile,
+	server: { _id: unknown }
 ): Promise<Record<string, string>> {
-	return rollRandomSlots(ctx, owner, activePreset(profile), {
+	return rollRandomSlots(ctx, owner, activePreset(profile, server), {
 		missingOnly: true,
 	});
 }
@@ -386,9 +389,10 @@ export async function randomizeAndRoll(
 }
 
 /**
- * Website favourite change (already committed): random slots of the active
- * preset without a usable roll roll again. A failure is logged and never
- * fails the favourite; the next connect rolls anyway.
+ * Website favourite change (already committed): random slots of the current
+ * preset, and of those tied to a server (#169), without a usable roll roll
+ * again. A failure is logged and never fails the favourite; the next connect
+ * rolls anyway.
  */
 export async function fillRandomSlotsFromWebsite(web: Owner): Promise<void> {
 	const owner = rollOwnerOf(web);
@@ -397,16 +401,27 @@ export async function fillRandomSlotsFromWebsite(web: Owner): Promise<void> {
 		const rolled = await withTransaction(async (session) => {
 			const profile = await ProfileModel.findOne(
 				{ userId: owner.userId },
-				{ gameSettings: 1 },
+				{ gameSettings: 1, serverPresets: 1 },
 				{ session }
 			).lean();
-			return fillRandomSlots(
-				{ eventId: WEBSITE_ROLL, occurredAt: at, session },
-				owner,
-				profile
-			);
+			const presets = new Set([
+				activePreset(profile),
+				...Object.values(serverPresetsOf(profile) ?? {}),
+			]);
+			let slots = 0;
+			for (const preset of presets) {
+				// biome-ignore lint/performance/noAwaitInLoops: one transaction, one preset after the other
+				const filled = await rollRandomSlots(
+					{ eventId: WEBSITE_ROLL, occurredAt: at, session },
+					owner,
+					preset,
+					{ missingOnly: true }
+				);
+				slots += Object.keys(filled).length;
+			}
+			return slots;
 		});
-		if (Object.keys(rolled).length > 0) {
+		if (rolled > 0) {
 			await touchLoadout(owner.steamId, at);
 		}
 	} catch (error) {

@@ -72,6 +72,7 @@ import {
 	startPartyPack,
 	unhangPinata,
 } from "../economy";
+import { activePreset } from "../items/common";
 import { rollFizzle } from "./fizzle";
 import { aimGiftapult, fireGiftapult, type GiftapultShot } from "./giftapult";
 import { grantToServer } from "./grants";
@@ -152,18 +153,20 @@ export async function applyConsume(
 			"gameSettings.loadoutPreset": 1,
 			"gameSettings.reloadConsumable": 1,
 			name: 1,
+			serverPresets: 1,
 		},
 		{ session: ctx.session }
 	).lean<{
 		gameSettings?: { loadoutPreset?: number; reloadConsumable?: boolean };
 		name?: string;
+		serverPresets?: unknown;
 	}>();
 	let unequipped = false;
 	if (!profile?.gameSettings?.reloadConsumable || remaining <= 0) {
 		const res = await LoadoutSlotModel.deleteOne(
 			{
 				itemId: item._id,
-				preset: profile?.gameSettings?.loadoutPreset ?? 0,
+				preset: activePreset(profile, ctx.server),
 				slot: CONSUMABLE_SLOT_IDS[payload.slot - 1],
 				userId: owner.userId,
 			},

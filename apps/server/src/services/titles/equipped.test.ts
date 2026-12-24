@@ -109,6 +109,20 @@ describe("equippedTitleOf", () => {
 		expect(await equippedTitleOf(player.id)).toBeNull();
 	});
 
+	test("a preset tied to a server has its own title, in game only (#169)", async () => {
+		const { copy, owner, player } = await admin();
+		await equipItem(owner, String(copy._id), 2, TITLE_SLOT);
+		expect(await equippedTitleOf(player.id)).toBeNull();
+		expect((await equippedTitleOf(player.id, 2))?.name).toBe("Admin");
+		const now = new Date();
+		expect((await gameTitleOf(player.id, now)).name).toBe("");
+		expect((await gameTitleOf(player.id, now, 2)).name).toBe("Admin");
+		// The other way round: nothing in the tied preset is no title there.
+		await setActivePreset(owner, 2);
+		expect((await gameTitleOf(player.id, now)).name).toBe("Admin");
+		expect((await gameTitleOf(player.id, now, 1)).name).toBe("");
+	});
+
 	test("of two copies the Unusual one is worn, with its effect (#1449)", async () => {
 		const { copy, owner, player } = await admin();
 		await equipItem(owner, String(copy._id), 0, TITLE_SLOT);

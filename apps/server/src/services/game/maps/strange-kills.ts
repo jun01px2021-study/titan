@@ -46,14 +46,20 @@ function killsBySteamId(rows: readonly MapKillRow[]): Map<string, number> {
 	return kills;
 }
 
-/** The kills and the active preset of each killer with an account, by user id. */
+/** The kills and the preset in use on `server` of each killer with an account, by user id. */
 async function playersOf(
 	kills: ReadonlyMap<string, number>,
-	session: mongoose.ClientSession
+	session: mongoose.ClientSession,
+	server?: { _id: unknown }
 ): Promise<Map<string, Player>> {
 	const profiles = await ProfileModel.find(
 		{ steamId: { $in: [...kills.keys()] } },
-		{ "gameSettings.loadoutPreset": 1, steamId: 1, userId: 1 },
+		{
+			"gameSettings.loadoutPreset": 1,
+			serverPresets: 1,
+			steamId: 1,
+			userId: 1,
+		},
 		{ session }
 	).lean();
 	return new Map(
@@ -64,7 +70,7 @@ async function playersOf(
 							String(profile.userId),
 							{
 								kills: kills.get(profile.steamId) ?? 0,
-								preset: activePreset(profile),
+								preset: activePreset(profile, server),
 							},
 						] as const,
 					]
@@ -110,19 +116,21 @@ async function picksStillOwned(
 }
 
 /**
- * Add each killer's kills to the Strange copies in their active loadout preset
- * (a copy in two slots counts once). Answers how many copies got kills. Players
- * without a Strange item cost one indexed lookup for the whole batch.
+ * Add each killer's kills to the Strange copies in the loadout preset they use
+ * on `server` (a copy in two slots counts once). Answers how many copies got
+ * kills. Players without a Strange item cost one indexed lookup for the whole
+ * batch.
  */
 export async function countStrangeKills(
 	rows: readonly MapKillRow[],
-	session: mongoose.ClientSession
+	session: mongoose.ClientSession,
+	server?: { _id: unknown }
 ): Promise<number> {
 	const kills = killsBySteamId(rows);
 	if (kills.size === 0) {
 		return 0;
 	}
-	const players = await playersOf(kills, session);
+	const players = await playersOf(kills, session, server);
 	const userIds = [...players.keys()];
 	const strange = await InventoryItemModel.find(
 		{
