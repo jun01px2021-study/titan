@@ -1,6 +1,6 @@
 // Test data of the item styles (#1678) for the Web shots workflow, the set
 // "styles" of web-shots-fixtures.mjs: a made-up player owns one title and one
-// medal with a level. "refetch" first, on /inventory/me: open one and pick
+// medal with a level, and a badge (badges and medals have no bin icon, #1469). "refetch" first, on /inventory/me: open one and pick
 // "Show level" under Style. The answers have the shape of the live API.
 
 const LEVEL = 5;
@@ -40,6 +40,14 @@ export const styles = (viewer, inventory) => () => {
 			image: "art/medals/contributor-5.webp",
 			name: "Contributor V",
 			type: "Medal",
+		}),
+		copy("kept-badge", {
+			function: "",
+			image: "images/items/badges/summer_coin.png",
+			name: "Summer Wars 2017 Coin",
+			quality: "Titanium",
+			styles: undefined,
+			type: "Badge",
 		}),
 	];
 	return {
