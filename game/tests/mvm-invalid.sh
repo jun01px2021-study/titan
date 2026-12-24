@@ -32,7 +32,7 @@ as_player "$SCRIPTING/titan-mvm/globals.sp" 'IsClientInGame(client) && !IsFakeCl
 as_player "$SCRIPTING/titan-mvm/cash-keep.sp" 'GetSteamAccountID(client) != 0' 'GetSteamAccountID(client) >= 0'
 as_player "$CASH" 'COMMAND_FILTER_NO_BOTS' '0'
 SPCOMP=/tmp/sm/addons/sourcemod/scripting/spcomp64
-SPCOMP=$SPCOMP SM_INCLUDE=/tmp/sm/addons/sourcemod/scripting/include bash "$ROOT/game/scripts/compile.sh" --out /tmp/plugins titan-api.sp titan-mvm.sp >/tmp/compile.log 2>&1 \
+SPCOMP=$SPCOMP SM_INCLUDE=/tmp/sm/addons/sourcemod/scripting/include bash "$ROOT/game/scripts/compile.sh" --out /tmp/plugins titan-api.sp titan-mvm.sp titan-legends.sp >/tmp/compile.log 2>&1 \
 	|| { tail -n 60 /tmp/compile.log; die "the plugins do not compile"; }
 build() { (cd /tmp && $SPCOMP "$1" -i"$SCRIPTING" -i/tmp/sm/addons/sourcemod/scripting/include -i"$SCRIPTING/include" -o"/tmp/plugins/$(basename "$1" .sp).smx") || die "$(basename "$1") does not compile"; }
 build "$CASH"
@@ -42,7 +42,7 @@ build "$ROOT/game/tests/mvm-invalid-test.sp"
 tf2_server
 for a in metamod sourcemod ripext; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
 rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
-cp /tmp/plugins/{titan-api,titan-mvm,cash,tf2attributes,mvm-invalid-test}.smx $SM/plugins/
+cp /tmp/plugins/{titan-api,titan-mvm,titan-legends,cash,tf2attributes,mvm-invalid-test}.smx $SM/plugins/
 cp -r "$ROOT"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
 # tf_econ_data, the release the servers have (game/server/setup-addons.sh); its gamedata is the repo's
 curl -fsSL --retry 3 -o $SM/plugins/tf_econ_data.smx https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.10/tf_econ_data.smx
@@ -103,8 +103,14 @@ never "commands of a player without the rights change nothing" 'run invalid|cash
 win
 check "wave 1 is ranked, its time has milliseconds" "time: wave 1 of $MAP \($MISSION\) won in $CLOCK, .*, ranked"
 
-say "cash by command in wave 2"
+say "commands that change nothing for the run, in wave 2" # cash over time (comcycle) and a removed Legend, #1982
 sleep 8; fight
+send 'sm_addcash @humans 500'; send 'sm_despawnlegend'
+sleep 3
+grep 'No legend is on this server' $LOG >/dev/null && ok "sm_despawnlegend is the one of titan-legends" || fail "sm_despawnlegend is the one of titan-legends"
+never "nothing asks, and the run stays valid" 'asks first|run invalid'
+
+say "cash by command in wave 2"
 send 'sm_setcash "Test Scout" 5000'
 check "in a run that counts sm_setcash asks first" 'time: sm_setcash asks first, the run still counts, wave 2$'
 never "and does nothing yet" 'run invalid|cash: gave'
