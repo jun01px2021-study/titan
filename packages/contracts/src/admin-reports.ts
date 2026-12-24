@@ -36,6 +36,7 @@ export const REPORT_CATEGORIES = [
 	"Report Contract",
 	"Report Trade Post",
 	"Report Trade",
+	"Report Profile Theme",
 ] as const;
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number];
 

@@ -207,11 +207,11 @@ describe("/api/flair/designs", () => {
 			});
 		expect((await report(id)).status).toBe(201);
 		await expectError(await report(id), 409, "ALREADY_REPORTED");
-		const ticket = await db.SupportTicketModel.findOne({
+		const filed = await db.PlayerReportModel.findOne({
 			"ref.id": id,
 			"ref.type": "profile_theme",
 		}).lean<Record<string, unknown>>();
-		expect(JSON.stringify(ticket)).toContain(url);
+		expect(JSON.stringify(filed)).toContain(url);
 
 		expect((await remove(staff, upload)).status).toBe(200);
 		const { designs: kept, worn } = await listed(user);
