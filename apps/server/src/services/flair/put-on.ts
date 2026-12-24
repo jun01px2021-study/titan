@@ -20,11 +20,17 @@ export const covered = (steamId: string, kind: FlairKind, now: Date) => {
 		: { ...own, steamId };
 };
 
+/** The write that wears one item. */
+export interface WearUpdate {
+	$set: Record<string, unknown>;
+	$unset?: Record<string, number>;
+}
+
 /** Writes `update`, which wears an item of `kind`; under a theme on top of it. */
 export async function writeWorn(
 	steamId: string,
 	kind: FlairKind,
-	update: { $set: Record<string, unknown>; $unset?: Record<string, number> },
+	update: WearUpdate,
 	{ now, session }: { now: Date; session?: mongoose.ClientSession }
 ): Promise<void> {
 	if (isThemeCover(kind)) {

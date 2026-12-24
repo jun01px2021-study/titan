@@ -56,7 +56,7 @@ import {
 import { flairNotFound, flairNotOwned, flairWrongKind } from "./errors";
 import { heldLegacyBadges } from "./legacy";
 import { ownedFlairIds, ownsFlair } from "./ownership";
-import { covered, writeWorn } from "./put-on";
+import { covered, type WearUpdate, writeWorn } from "./put-on";
 import { type FlairRow, wornFlair } from "./ref";
 import { takeOffUpdate } from "./take-off";
 import { giveTitanHatNow } from "./titan-birthday";
@@ -142,7 +142,10 @@ export async function getMyFlair(
  * roster next to it (`flair.badgeYear`, none for Titan 1), so every player
  * reference reads it with the profile it already loads.
  */
-async function wearUpdate(steamId: string, item: FlairItem) {
+async function wearUpdate(
+	steamId: string,
+	item: FlairItem
+): Promise<WearUpdate> {
 	if (item.kind === "theme") {
 		return {
 			$set: { "flair.theme": item.id },
