@@ -65,6 +65,7 @@ export const PAYMENT_COLLECTIONS = [
 	"startup_orders",
 	"supply_orders",
 	"tradebot_donations",
+	"voucher_uses",
 ] as const;
 
 /** Never changed by a deletion. */

@@ -80,6 +80,7 @@ import { getShopFront } from "../../services/commerce/shop-front";
 import { searchRecipients } from "../../services/commerce/users";
 import { myOwnedItems } from "../../services/inventory/owned-items";
 import { purchaseLimit, requestKey } from "./common";
+import { VOUCHER_REFUSED } from "./vouchers";
 
 const cartLimit = rateLimit({
 	key: "commerce.cart",
@@ -356,10 +357,10 @@ export const shopRoutes = new Hono<AppEnv>()
 	/** POST /cart/checkout { expectedTotal?, recipientId? } (checkout_cart.php). */
 	.post(
 		"/cart/checkout",
-		purchased(
-			"Pay the whole cart with credits (optionally as a gift)",
-			PRICE_CHANGED
-		),
+		purchased("Pay the whole cart with credits (optionally as a gift)", [
+			...PRICE_CHANGED,
+			...VOUCHER_REFUSED,
+		]),
 		requireUser,
 		purchaseLimit,
 		idempotent(),

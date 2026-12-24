@@ -88,12 +88,13 @@ export interface PurchaseSpec {
 	offFeed?: boolean;
 	/**
 	 * Called after debit + grants, inside the transaction, with the granted
-	 * inventory rows (one per unit, in line order).
+	 * inventory rows (one per unit, in line order) and the purchase's id.
 	 */
 	onDone?: (
 		session: ClientSession,
 		total: number,
-		inventoryIds: ObjectId[]
+		inventoryIds: ObjectId[],
+		purchaseId: ObjectId
 	) => Promise<void>;
 	/** Extra writes before the debit (e.g. removing cart rows). */
 	prepare?: (session: ClientSession) => Promise<void>;
@@ -436,7 +437,7 @@ export async function executePurchase(
 			if (!doc) {
 				throw new Error("purchase log insert failed");
 			}
-			await spec.onDone?.(session, total, inventoryIds);
+			await spec.onDone?.(session, total, inventoryIds, purchaseId);
 			await recordCreatorSale(
 				{
 					buyerId: buyer.userId,

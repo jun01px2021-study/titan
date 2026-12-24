@@ -403,6 +403,15 @@ const FORM_SETTINGS: AdminSetting[] = [
 		title: "Promo codes",
 	},
 	{
+		anchor: "commerce-vouchers",
+		icon: CoinsIcon,
+		keywords: "voucher discount code percent off cart end",
+		minRole: "admin",
+		page: "/admin/commerce",
+		sub: "Commerce · discounts for the cart, by code or item",
+		title: "Shop vouchers",
+	},
+	{
 		anchor: "commerce-creators",
 		icon: CoinsIcon,
 		keywords: "creator code streamer youtuber support percent payout",

@@ -21,15 +21,12 @@ import {
 	purchaseFingerprint,
 	purchaseOnce,
 } from "./purchase";
-import {
-	assertOnSale,
-	endedInCart,
-	isInShopNow,
-	payableCart,
-} from "./sale-window";
+import { assertOnSale, endedInCart, isInShopNow } from "./sale-window";
 import { sortBy } from "./sort";
 import type { ClientSession, ObjectId } from "./types";
 import { getProfileByUserId, getRecipient } from "./users";
+import { priceCart, spendVoucher, type TakenVoucher } from "./voucher-checkout";
+import { cartVoucher } from "./vouchers";
 
 const toObjectId = (id: Id) =>
 	typeof id === "string" ? new mongoose.Types.ObjectId(id) : id;
@@ -41,7 +38,10 @@ export interface CartLine {
 	unitPrice: number;
 }
 
-/** load_user_cart.php + update_cart.php: grouped cart, totals and count. */
+/**
+ * load_user_cart.php + update_cart.php: grouped cart, totals and count. The
+ * total has the discount of the cart's voucher (#202) taken off.
+ */
 export async function getCart(userId: Id) {
 	const rows = await CartItemModel.aggregate<{
 		_id: ObjectId;
@@ -76,11 +76,21 @@ export async function getCart(userId: Id) {
 			unitPrice,
 		});
 	}
+	const voucher = await cartVoucher(
+		userId,
+		lines.map((l) => ({
+			itemId: l.item.id,
+			price: l.unitPrice,
+			quantity: l.quantity,
+		}))
+	);
 	return {
 		...endedInCart(rows, items),
 		count: lines.reduce((n, l) => n + l.quantity, 0),
 		lines,
-		total: lines.reduce((n, l) => n + l.lineTotal, 0),
+		total:
+			lines.reduce((n, l) => n + l.lineTotal, 0) - (voucher?.discount ?? 0),
+		...(voucher ? { voucher } : {}),
 	};
 }
 
@@ -243,7 +253,8 @@ const cartEmpty = () =>
 /**
  * checkout_cart.php: pay the whole cart with credits, for self or as a gift.
  * `offFeed` keeps a gift off the drops feed (#1061). Refused (409
- * PRICE_CHANGED) when the cart costs more than `expectedTotal`.
+ * PRICE_CHANGED) when the cart costs more than `expectedTotal`. The cart's
+ * voucher (#202) is taken off and used up by the same transaction.
  */
 export function checkoutCart(
 	userId: Id,
@@ -266,6 +277,7 @@ export function checkoutCart(
 		if (!(await loadCartLines(userId, null)).lines.length) {
 			throw cartEmpty();
 		}
+		let taken: TakenVoucher | null = null;
 		const spec: PurchaseSpec = {
 			currency: "credits",
 			kind: "cart",
@@ -277,11 +289,19 @@ export function checkoutCart(
 				title: "New Gift",
 				type: "shop.gift.cart",
 			}),
+			onDone: async (session, _total, _inventoryIds, purchaseId) => {
+				if (taken) {
+					await spendVoucher(buyer, taken, purchaseId, session);
+				}
+			},
 			prepare: async (session) => {
-				const { cartIds, lines } = payableCart(
+				const priced = await priceCart(
+					userId,
 					await loadCartLines(userId, session),
-					expectedTotal
+					expectedTotal,
+					session
 				);
+				const { cartIds, lines } = priced;
 				if (!lines.length) {
 					throw cartEmpty();
 				}
@@ -290,6 +310,7 @@ export function checkoutCart(
 					expectedTotal
 				);
 				spec.lines = lines;
+				({ taken } = priced);
 				const { deletedCount } = await CartItemModel.deleteMany(
 					{ _id: { $in: cartIds }, userId },
 					{ session }

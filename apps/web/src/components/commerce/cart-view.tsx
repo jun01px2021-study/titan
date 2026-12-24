@@ -36,12 +36,12 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
-import { mostAffordable } from "@/lib/amount";
 import { api } from "@/lib/api-client";
 import { countLabel, formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
-import { CART_LIMIT, cartWithDrafts } from "./cart-change";
+import { CART_LIMIT, cartWithDrafts, mostInCart } from "./cart-change";
+import { CartVoucherBox } from "./cart-voucher";
 import { SAMPLE_CART } from "./commerce-sample";
 import { SupportingCreator } from "./creator-code-card";
 import { EndedCartItems } from "./ended-cart-items";
@@ -214,17 +214,21 @@ export function CartView() {
 				{(shown) => (
 					<div className="grid gap-4 lg:grid-cols-[1fr_320px]">
 						<div className="divide-y rounded-lg bg-tint">
-							{shown.lines.map((line) => (
-								<CartLineRow
-									credits={credits - (shown.total - line.lineTotal)}
-									key={line.item.id}
-									limit={line.quantity + Math.max(0, CART_LIMIT - shown.count)}
-									line={line}
-									onChange={(quantity) =>
-										change({ itemId: line.item.id, quantity })
-									}
-								/>
-							))}
+							{shown.lines.map((line) => {
+								const limit =
+									line.quantity + Math.max(0, CART_LIMIT - shown.count);
+								return (
+									<CartLineRow
+										key={line.item.id}
+										limit={limit}
+										line={line}
+										most={mostInCart(shown, line.item.id, credits, limit)}
+										onChange={(quantity) =>
+											change({ itemId: line.item.id, quantity })
+										}
+									/>
+								);
+							})}
 						</div>
 						<Card className="h-fit" size="sm">
 							<CardHeader>
@@ -262,6 +266,7 @@ export function CartView() {
 										save on their own in a moment. Nothing was bought.
 									</p>
 								) : null}
+								<CartVoucherBox voucher={shown.voucher} />
 								<SupportingCreator />
 								<div className="flex justify-between text-sm">
 									<span className="text-muted-foreground">Your credits</span>
@@ -269,6 +274,14 @@ export function CartView() {
 										<Credits cents={credits} />
 									</span>
 								</div>
+								{shown.voucher && shown.voucher.discount > 0 ? (
+									<div className="flex justify-between text-sm">
+										<span className="text-muted-foreground">Voucher</span>
+										<span className="inline-flex items-center tabular-nums">
+											-<Credits cents={shown.voucher.discount} />
+										</span>
+									</div>
+								) : null}
 								<div className="flex justify-between font-medium">
 									<span>Total</span>
 									<span className="inline-flex items-center gap-1 tabular-nums">
@@ -305,16 +318,16 @@ export function CartView() {
 }
 
 function CartLineRow({
-	credits,
 	limit,
 	line,
+	most,
 	onChange,
 }: {
-	/** What is left for this line after the rest of the cart. */
-	credits: number;
 	/** How many fit in the cart next to the rest of it. */
 	limit: number;
 	line: CartLine;
+	/** How many the player's credits pay for next to the rest of the cart. */
+	most: number;
 	/** 0 takes the line out. */
 	onChange: (quantity: number) => void;
 }) {
@@ -335,7 +348,7 @@ function CartLineRow({
 				className="max-sm:order-last max-sm:w-full sm:w-56"
 				label={`How many of ${plainText(line.item.name)}`}
 				limit={limit}
-				most={mostAffordable(credits, line.unitPrice, limit)}
+				most={most}
 				onChange={onChange}
 				size="sm"
 				value={line.quantity}

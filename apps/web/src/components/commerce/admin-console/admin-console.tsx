@@ -7,12 +7,13 @@ import { CreatorCodesCard } from "./creator-codes-card";
 import { GrantPanel } from "./grant-panel";
 import { PromoCodeCard } from "./promo-code-card";
 import { StockEditor } from "./stock-editor";
+import { VouchersCard } from "./vouchers-card";
 
 /**
  * Edit players: give Titan+, gems, credits or giveaway gems to one player,
  * add promo codes (root), item stock, the shop's daily deals and bundles
- * (root), every code with search, filters and sort, and the creator codes
- * (#538). The console search lands on each part by its id (#1126).
+ * (root), every code with search, filters and sort, the shop vouchers (#202)
+ * and the creator codes (#538). The console search lands on each part by its id (#1126).
  */
 export function AdminConsole({ isRoot }: { isRoot: boolean }) {
 	return (
@@ -47,6 +48,9 @@ export function AdminConsole({ isRoot }: { isRoot: boolean }) {
 			) : null}
 			<div id="commerce-codes">
 				<AdminCoupons isRoot={isRoot} />
+			</div>
+			<div id="commerce-vouchers">
+				<VouchersCard isRoot={isRoot} />
 			</div>
 			<div id="commerce-creators">
 				<CreatorCodesCard isRoot={isRoot} />

@@ -1,8 +1,9 @@
 /// <reference types="bun" />
 // The cart moves on the tap (#1533) and takes any amount at once (#1823).
 import { describe, expect, test } from "bun:test";
+import type { CartVoucher } from "@hype/contracts/vouchers";
 
-import { cartWithDrafts, changedCart } from "./cart-change";
+import { cartWithDrafts, changedCart, mostInCart } from "./cart-change";
 import type { Cart, CartLine } from "./types";
 
 const line = (id: string, quantity: number, unitPrice: number) =>
@@ -74,5 +75,60 @@ describe("cartWithDrafts", () => {
 			total: 500,
 		});
 		expect(cartWithDrafts(undefined, drafts)).toBeUndefined();
+	});
+});
+
+describe("a voucher in the cart (#202)", () => {
+	const voucher = (over: Partial<CartVoucher> = {}): CartVoucher => ({
+		code: "HALF",
+		discount: 125,
+		expiresAt: "2030-01-01T00:00:00.000Z",
+		id: "v",
+		items: [],
+		kind: "percent",
+		name: "Half off",
+		problem: null,
+		value: 50,
+		...over,
+	});
+	const withVoucher = (over?: Partial<CartVoucher>): Cart => {
+		const mine = voucher(over);
+		return { ...CART, total: CART.total - mine.discount, voucher: mine };
+	};
+
+	test("the discount follows the amounts", () => {
+		const more = changedCart(withVoucher(), { itemId: "a", quantity: 4 });
+		expect(more.voucher?.discount).toBe(225);
+		expect(more.total).toBe(225);
+	});
+
+	test("it stays, unused, when none of its items is left", () => {
+		const cart = withVoucher({
+			discount: 100,
+			items: [{ id: "a", name: "A" }],
+		});
+		const without = changedCart(cart, { itemId: "a", quantity: 0 });
+		expect(without.voucher).toMatchObject({ discount: 0, problem: "no-match" });
+		expect(without.total).toBe(50);
+	});
+
+	test("one that stopped working takes nothing off", () => {
+		const cart = withVoucher({ discount: 0, problem: "expired" });
+		const more = changedCart(cart, { itemId: "a", quantity: 4 });
+		expect(more.voucher?.problem).toBe("expired");
+		expect(more.total).toBe(450);
+	});
+
+	test("the total never goes below nothing", () => {
+		const cart = withVoucher({ discount: 250, kind: "fixed", value: 9999 });
+		expect(changedCart(cart, { itemId: "a", quantity: 1 }).total).toBe(0);
+	});
+
+	test("Max counts the discount in", () => {
+		// 2 of "b" cost 100 and the rest 200: half of 300 is what 150 pays for.
+		expect(mostInCart(withVoucher(), "b", 150, 50)).toBe(2);
+		expect(mostInCart(CART, "b", 300, 50)).toBe(2);
+		expect(mostInCart(CART, "b", 10, 50)).toBe(0);
+		expect(mostInCart(CART, "b", 1_000_000, 50)).toBe(50);
 	});
 });

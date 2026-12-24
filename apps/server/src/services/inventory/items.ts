@@ -19,7 +19,7 @@ import { credit } from "@hype/db/lib/wallet";
 import type { KeptWeapon } from "@hype/game-contract";
 
 import { assertNotBroken, refuseIfBroken } from "./broken";
-import { isSellable, sellPrice, toItemDefView } from "./catalog";
+import { sellPrice, toItemDefView } from "./catalog";
 import { InventoryError, itemNotFound } from "./errors";
 import { createCopies, endCopy } from "./item-gateway";
 import type { ItemCause, ItemEnd } from "./item-history";
@@ -246,14 +246,15 @@ export function sellItem(owner: Owner, inventoryId: Id): Promise<SellResult> {
 		}
 		assertNotWrapped(row, "sold");
 		assertNotBroken(row, "sold");
-		if (!isSellable(item)) {
+		// A copy that was free (a voucher can pay all of it, #202) returns nothing.
+		const payout = sellPrice(item, row.paidPrice);
+		if (payout <= 0) {
 			throw new InventoryError(
 				400,
 				"NOT_SELLABLE",
 				"This item cannot be sold back to the shop."
 			);
 		}
-		const payout = sellPrice(item, row.paidPrice);
 		await consumeAndRelease(
 			owner,
 			inventoryId,

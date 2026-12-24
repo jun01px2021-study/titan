@@ -10,6 +10,8 @@
  */
 import { z } from "zod";
 
+import { cartVoucherSchema } from "./vouchers";
+
 export { dollarsToCents } from "./money";
 
 /** StoreItem ObjectId or legacy numeric item id. */
@@ -226,7 +228,10 @@ export const cartSchema = z.object({
 			unitPrice: z.number().int(),
 		})
 	),
+	/** What the checkout costs, with the voucher's discount taken off. */
 	total: z.number().int(),
+	/** The one voucher in the cart (#202). Absent without one. */
+	voucher: cartVoucherSchema.optional(),
 });
 
 /** The answer to a cart change: the item's name and the cart as it is now. */

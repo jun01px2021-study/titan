@@ -8,6 +8,7 @@ import type {
 } from "@hype/contracts/item-withdrawals";
 import type { PageResult } from "@hype/contracts/pagination";
 import type { BundleLink } from "@hype/contracts/shop-bundles";
+import type { CartVoucher } from "@hype/contracts/vouchers";
 import type { WithdrawalRequirementFacts } from "@hype/contracts/withdrawal-limits";
 
 export type { PurchaseResult } from "@hype/contracts/commerce";
@@ -75,7 +76,10 @@ export interface Cart {
 	/** In the cart, but not on sale now (#312): not counted and not charged. */
 	ended?: { item: ShopItem; quantity: number }[];
 	lines: CartLine[];
+	/** What the cart costs, with the voucher's discount off. */
 	total: number;
+	/** The one voucher of the cart (#202); absent without one. */
+	voucher?: CartVoucher;
 }
 
 export interface GiftShop {

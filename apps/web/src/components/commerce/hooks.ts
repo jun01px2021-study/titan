@@ -67,8 +67,8 @@ export function useAddToCart() {
 export { useAttemptKeys } from "@/lib/attempt-keys";
 
 /**
- * What a cart checkout buys: the recipient and every line (item × quantity
- * at its price). Part of the checkout's attempt, so a changed cart never
+ * What a cart checkout buys: the recipient, every line (item × quantity at
+ * its price) and the voucher. Part of the checkout's attempt, so a changed cart never
  * reuses the key of an earlier checkout.
  */
 export function cartAttempt(
@@ -82,5 +82,6 @@ export function cartAttempt(
 			line.unitPrice,
 		]),
 		recipientId,
+		...(cart?.voucher ? { voucherId: cart.voucher.id } : {}),
 	};
 }

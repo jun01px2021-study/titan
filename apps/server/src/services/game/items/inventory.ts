@@ -3,7 +3,7 @@
 //
 // Delete and favourite call the inventory package services directly
 // (`deleteItem`, `setFavourite`, `setFavouriteForItem`). Sell uses the
-// package's pricing rules (`isSellable`, `sellPrice` capped by the row's
+// package's pricing rules (`sellPrice` capped by the row's
 // `paidPrice`) and its atomic conditional delete + unequip
 // (`consumeAndRelease`), but the payout is granted through the reward kernel
 // (ledger `ref: GameEvent`, hot `wallet.credits`, server budget), not through
@@ -15,7 +15,6 @@ import { itemsDelete, itemsFavourite, itemsSell } from "@hype/game-contract";
 import {
 	consumeAndRelease,
 	deleteItem,
-	isSellable,
 	sellPrice,
 	setFavourite,
 	setFavouriteForItem,
@@ -103,13 +102,14 @@ export function registerInventoryEvents(): void {
 		if (isWrapped(row)) {
 			return ctx.reject(ITEM_WRAPPED, wrappedMessage("sold"));
 		}
-		if (!isSellable(item)) {
+		// A copy that was free (a voucher can pay all of it, #202) returns nothing.
+		const payout = sellPrice(item, row.paidPrice);
+		if (payout <= 0) {
 			return ctx.reject(
 				"NOT_SELLABLE",
 				"This item cannot be sold back to the shop."
 			);
 		}
-		const payout = sellPrice(item, row.paidPrice);
 		if (
 			p.expectedPayoutCents !== undefined &&
 			p.expectedPayoutCents !== payout

@@ -72,6 +72,7 @@ describe("zod-free contract entry points", () => {
 		"tf2-shared/steam-id64.ts",
 		"trade-reputation-limits.ts",
 		"umc-cycle.ts",
+		"voucher-discount.ts",
 		"welcome-boost-time.ts",
 	]) {
 		test(`${file} has no imports`, () => {

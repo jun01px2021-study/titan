@@ -37,6 +37,7 @@ import { shopSeasonalRoutes } from "./commerce/shop-seasonal";
 import { supplyRoutes } from "./commerce/supply";
 import { supplyAdminRoutes } from "./commerce/supply-admin";
 import { ticketRoutes } from "./commerce/tickets";
+import { voucherRoutes, vouchersAdminRoutes } from "./commerce/vouchers";
 
 // Polar webhooks (verified by Better Auth) call into the commerce services;
 // a charge or renewal of a banned player is then flagged for staff.
@@ -77,10 +78,12 @@ export const commerceRoutes = new Hono<AppEnv>()
 	.route("/", supplyRoutes)
 	.route("/", ticketRoutes)
 	.route("/", creatorCodeRoutes)
+	.route("/", voucherRoutes)
 	.route("/admin/bundles", bundlesAdminRoutes)
 	.route("/admin/creator-codes", creatorCodesAdminRoutes)
 	.route("/admin/daily-sales", dailySalesAdminRoutes)
 	.route("/admin/supply", supplyAdminRoutes)
+	.route("/admin/vouchers", vouchersAdminRoutes)
 	/** GET /billing → payment history (payments.php). */
 	.get("/billing", requireUser, async (c) =>
 		c.json(await billingHistory(currentUser(c).id))

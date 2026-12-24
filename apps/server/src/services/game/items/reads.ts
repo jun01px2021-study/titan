@@ -39,7 +39,6 @@ import type { z } from "zod";
 import {
 	cleanDescription,
 	escapeRegex,
-	isSellable,
 	keptLevel,
 	sellPrice,
 	slotsForItem,
@@ -428,7 +427,7 @@ export async function inventoryDetail(
 		level: keptLevel(row.level) ?? 0,
 		preset,
 		priceCents: Math.trunc(item.price ?? 0),
-		sellable: !row.favourite && isSellable(item),
+		sellable: !row.favourite && sellPrice(item, row.paidPrice) > 0,
 		sellPriceCents: sellPrice(item, row.paidPrice),
 		// The styles this copy offers (#1678), for the picker in !inventory.
 		...(rows.length > 0 ? { styles: rows } : {}),

@@ -17,7 +17,6 @@ import { withoutBroken } from "./broken";
 import {
 	type ItemDefView,
 	isPreviewableType,
-	isSellable,
 	primaryAction,
 	type StoreItemLike,
 	sellPrice,
@@ -462,7 +461,7 @@ export async function inspectItem(
 			preview: isPreviewableType(view.type),
 			primary: hidden || isGiftWrap(view) ? null : primaryAction(view),
 			...(hidden ? {} : refusalsOf(item, own.hold)),
-			sellable: !hidden && isSellable(item),
+			sellable: !hidden && sellPrice(item, row.paidPrice) > 0,
 			sellPrice: hidden ? 0 : sellPrice(item, row.paidPrice),
 		},
 		details: itemDetails(
