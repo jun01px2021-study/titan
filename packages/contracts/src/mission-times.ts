@@ -2,11 +2,14 @@
 // GET /api/stats/leaderboards/missions (the missions) and
 // GET /api/stats/leaderboards/missions/board (the runs of one).
 import type { BalanceListId } from "./balance/lists";
+import type { MissionClass } from "./mission-runs";
 import type { MissionTier } from "./staff-map-pools";
 import type { PlayerRef } from "./stats";
 
 /** A player of a finished run or a won wave. */
 export interface MissionTimePlayer {
+	/** The classes they had in the run (#1893); absent when nobody knows. */
+	classes?: MissionClass[];
 	/** `null` for a SteamID with no site profile. */
 	player: PlayerRef | null;
 	steamId: string;

@@ -10,6 +10,10 @@ import {
 	test,
 } from "bun:test";
 import type {
+	MissionRunDetail,
+	MissionRunList,
+} from "@hype/contracts/mission-runs";
+import type {
 	MissionTimesBoard,
 	MissionTimesList,
 } from "@hype/contracts/mission-times";
@@ -29,6 +33,10 @@ const { createApp } = await import("../app");
 const { clearCache } = await import("../services/stats/cache");
 const { missionTimesListResponse, missionTimesResponse } = await import(
 	"./stats/mission-schemas"
+);
+
+const { missionRunListResponse, missionRunResponse } = await import(
+	"./stats/mission-run-schemas"
 );
 
 const app = createApp();
@@ -91,6 +99,7 @@ async function saveRun(seconds: number, extra: object = {}) {
 			wave: 1,
 		}))
 	);
+	return String(shared.sessionId);
 }
 
 describe("GET /leaderboards/missions", () => {
@@ -210,5 +219,64 @@ describe("GET /leaderboards/missions/board", () => {
 			[PLAYER, "Ada"],
 			[NO_PROFILE, null],
 		]);
+	});
+});
+
+describe("GET /leaderboards/missions/runs", () => {
+	const RUNS = `${PATH}/runs`;
+
+	test("no runs yet are a 200 with nothing to pick", async () => {
+		const res = await app.request(RUNS);
+		expect(res.status).toBe(200);
+		expect(res.headers.get("cache-control")).toStartWith("public");
+		expect(await res.json()).toEqual({
+			items: [],
+			maps: [],
+			page: 1,
+			pages: 1,
+			servers: [],
+			total: 0,
+		});
+	});
+
+	test("the runs and one of them, as documented", async () => {
+		const id = await saveRun(420, { classes: [7], creditGrade: "A", stars: 3 });
+		const body = await read<MissionRunList>(`${RUNS}?q=crash&class=medic`);
+		expect(() => missionRunListResponse.parse(body)).not.toThrow();
+		expect(body).toMatchObject({ maps: ["mvm_coaltown"], total: 1 });
+		expect(body.items[0]).toMatchObject({
+			id,
+			mission: { id: "mvm_coaltown", name: "Crash Course" },
+			mode: "normal",
+			seconds: 420,
+			status: "ranked",
+		});
+		const res = await app.request(`${RUNS}/${id}`);
+		expect(res.headers.get("cache-control")).toStartWith("public");
+		const run = (await res.json()) as MissionRunDetail;
+		expect(() => missionRunResponse.parse(run)).not.toThrow();
+		expect(run.tries).toHaveLength(1);
+		expect(run.players.map((p) => p.classes)).toEqual([["medic"], ["medic"]]);
+	});
+
+	test("a run nobody finished is a 404", async () => {
+		const res = await app.request(`${RUNS}/0123456789abcdef01234567`);
+		expect(res.status).toBe(404);
+		expect(await res.json()).toMatchObject({ error: { code: "NOT_FOUND" } });
+	});
+
+	test.each([
+		`${RUNS}/nope`,
+		`${RUNS}?class=civilian`,
+		`${RUNS}?mode=hard`,
+		`${RUNS}?page=0`,
+		`${RUNS}?server=nope`,
+		`${RUNS}?tier=hard`,
+	])("%s is a 400", async (path) => {
+		const res = await app.request(path);
+		expect(res.status).toBe(400);
+		expect(await res.json()).toMatchObject({
+			error: { code: "VALIDATION_ERROR" },
+		});
 	});
 });

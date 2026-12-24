@@ -1,0 +1,170 @@
+// A finished MvM run as the site shows it (#1893), from the rows the recorder
+// saved, one per player. The list: ./mission-runs. One run: ./mission-run.
+import {
+	MISSION_UNRANKED_REASONS,
+	type MissionRunItem,
+	type MissionRunMission,
+	type MissionRunServer,
+	type MissionRunStatus,
+	type MissionUnrankedReason,
+	missionRunMode,
+} from "@hype/contracts/mission-runs";
+import type { MissionTimePlayer } from "@hype/contracts/mission-times";
+import { bareMap } from "@hype/contracts/server-rotation";
+import { type mongoose, NovusMissionCompletionModel } from "@hype/db";
+
+import { cached } from "./cache";
+import {
+	missionId,
+	missionNamed,
+	missionRecords,
+	type SavedAs,
+} from "./mission-records";
+import { type RunRow, toRun } from "./mission-times";
+
+type Id = mongoose.Types.ObjectId;
+
+const MISSIONS_CACHE_MS = 60_000;
+/** Mission names read. */
+const MAX_NAMES = 5000;
+
+/** A saved row of a run, with what the boards do not need. */
+export interface SavedRunRow extends RunRow {
+	extendedUpgrades?: unknown;
+	map: string;
+	popfile?: string;
+	serverId?: Id;
+	sessionId: Id;
+	unranked?: unknown;
+	x1000?: unknown;
+}
+
+/** Rows of a run with a game and a mission: only those have a page. */
+export const WITH_PAGE = {
+	$expr: { $eq: [{ $type: "$sessionId" }, "objectId"] },
+	map: { $gt: "" },
+} as const;
+
+/** The rows of these runs, one run after the other in the order asked for. */
+export async function runRows(
+	sessionIds: readonly Id[]
+): Promise<[SavedRunRow, ...SavedRunRow[]][]> {
+	const rows = await NovusMissionCompletionModel.find({
+		map: WITH_PAGE.map,
+		sessionId: { $in: sessionIds },
+	}).lean<SavedRunRow[]>();
+	const runs = Map.groupBy(rows, (row) => String(row.sessionId));
+	return sessionIds.flatMap((id) => {
+		const [first, ...rest] = runs.get(String(id)) ?? [];
+		return first ? [[first, ...rest] as [SavedRunRow, ...SavedRunRow[]]] : [];
+	});
+}
+
+const pick = ({
+	id,
+	map,
+	name,
+	tier,
+}: MissionRunMission): MissionRunMission => ({ id, map, name, tier });
+
+const unlisted = async (saved: SavedAs): Promise<MissionRunMission> => ({
+	...(await missionNamed(saved)),
+	map: bareMap(saved.map).toLowerCase(),
+	tier: "other",
+});
+
+/** A mission with a finished run, and every way its rows name it. */
+export interface RunMission {
+	mission: MissionRunMission;
+	savedAs: SavedAs[];
+}
+
+/** Every mission with a finished run, ranked or not, by id. */
+export const runMissions = (): Promise<Map<string, RunMission>> =>
+	cached("mission-runs:missions", MISSIONS_CACHE_MS, async () => {
+		const [names, records] = await Promise.all([
+			NovusMissionCompletionModel.aggregate<{
+				_id: { map: string; popfile?: string };
+			}>([
+				{ $match: { map: WITH_PAGE.map } },
+				{ $group: { _id: { map: "$map", popfile: "$popfile" } } },
+				{ $limit: MAX_NAMES },
+			]),
+			missionRecords(),
+		]);
+		const played = await Promise.all(
+			names.map(async ({ _id }) => {
+				const saved = { map: _id.map, popfile: _id.popfile ?? "" };
+				const known = records.get(missionId(saved));
+				const mission = known
+					? pick(known)
+					: // Only unranked runs, or first played a moment ago.
+						await unlisted(saved);
+				return { mission, saved };
+			})
+		);
+		const out = new Map<string, RunMission>();
+		for (const { mission, saved } of played) {
+			const found = out.get(mission.id) ?? { mission, savedAs: [] };
+			found.savedAs.push(saved);
+			out.set(mission.id, found);
+		}
+		return out;
+	});
+
+/** The mission of a run; a new one may not be in the kept list yet. */
+export async function missionOfRun(row: {
+	map: string;
+	popfile?: string;
+}): Promise<MissionRunMission> {
+	const saved = { map: row.map, popfile: row.popfile ?? "" };
+	const known = (await runMissions()).get(missionId(saved));
+	return known?.mission ?? unlisted(saved);
+}
+
+const isReason = (value: unknown): value is MissionUnrankedReason =>
+	typeof value === "string" && value in MISSION_UNRANKED_REASONS;
+
+function statusOf(row: SavedRunRow): MissionRunStatus {
+	if (typeof row.invalid === "string") {
+		return "invalid";
+	}
+	if (typeof row.unranked !== "string") {
+		return "older";
+	}
+	return row.unranked === "" ? "ranked" : "unranked";
+}
+
+/** A run without the cards of its players. */
+export type BareRunItem = Omit<MissionRunItem, "players"> & {
+	players: Omit<MissionTimePlayer, "player">[];
+};
+
+export function runItem(
+	rows: readonly [SavedRunRow, ...SavedRunRow[]],
+	mission: MissionRunMission,
+	servers: ReadonlyMap<string, MissionRunServer>
+): BareRunItem {
+	const [first] = rows;
+	const { completedAt, seconds, sessionId, stars, ...run } = toRun(
+		first.sessionId,
+		rows
+	);
+	const status = statusOf(first);
+	const server = servers.get(String(first.serverId));
+	return {
+		...run,
+		// A run that does not count has no stars, whatever was saved.
+		...(status !== "invalid" && stars !== undefined ? { stars } : {}),
+		...(server ? { server } : {}),
+		...(status === "unranked" && isReason(first.unranked)
+			? { unranked: first.unranked }
+			: {}),
+		completedAt: completedAt.toISOString(),
+		id: String(sessionId),
+		mission,
+		mode: missionRunMode(first.x1000 === true, first.extendedUpgrades === true),
+		seconds: seconds > 0 ? seconds : null,
+		status,
+	};
+}

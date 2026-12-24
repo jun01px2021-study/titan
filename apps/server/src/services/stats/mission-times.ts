@@ -4,6 +4,10 @@
 // Which missions there are, and what a ranked row is: ./mission-records. The
 // waves: ./mission-waves.
 import {
+	MISSION_CLASSES,
+	type MissionClass,
+} from "@hype/contracts/mission-runs";
+import {
 	type MissionInvalid,
 	type MissionInvalidReason,
 	type MissionInvalidRun,
@@ -65,7 +69,11 @@ export interface MissionRun extends MissionPlayedOn {
 	/** Why the run does not count. */
 	invalid?: MissionInvalid;
 	/** The team at the finish, lowest SteamID first. */
-	players: { steamId: string; wavesPlayed?: number }[];
+	players: {
+		classes?: MissionClass[];
+		steamId: string;
+		wavesPlayed?: number;
+	}[];
 	seconds: number;
 	/** The run's game, which its waves are saved under. */
 	sessionId: Id;
@@ -94,7 +102,8 @@ export function bestPerTeam(runs: readonly MissionRun[]): MissionRun[] {
 /* ---------------------------------- runs ---------------------------------- */
 
 /** A completion row's fields a run is made of. */
-interface RunRow extends VersionRow {
+export interface RunRow extends VersionRow {
+	classes?: unknown;
 	completedAt: Date;
 	creditGrade?: unknown;
 	exact?: unknown;
@@ -115,6 +124,14 @@ const numberIn = (rows: readonly RunRow[], key: NumberField) =>
 	rows
 		.map((row) => row[key])
 		.find((value): value is number => typeof value === "number");
+
+/** The classes saved as TF2's numbers; nothing when none is known. */
+export function classNames(codes: unknown): { classes?: MissionClass[] } {
+	const classes = (Array.isArray(codes) ? codes : []).flatMap(
+		(code) => MISSION_CLASSES[Number(code) - 1] ?? []
+	);
+	return classes.length > 0 ? { classes } : {};
+}
 
 /** Why a run does not count, from a row of it. */
 export function invalidOf(row: { invalid?: unknown; invalidWave?: unknown }): {
@@ -144,9 +161,10 @@ export function toRun(
 		.map((row) => row.creditGrade)
 		.find((value) => typeof value === "string" && value !== "");
 	const players = new Map(
-		rows.map(({ steamId, wavesPlayed }) => [
+		rows.map(({ classes, steamId, wavesPlayed }) => [
 			steamId,
 			{
+				...classNames(classes),
 				steamId,
 				...(typeof wavesPlayed === "number" ? { wavesPlayed } : {}),
 			},
@@ -190,6 +208,7 @@ async function runsOf(
 				_id: "$sessionId",
 				rows: {
 					$push: {
+						classes: "$classes",
 						completedAt: "$completedAt",
 						creditGrade: "$creditGrade",
 						exact: "$exact",
@@ -256,7 +275,7 @@ async function readInvalid(choice: Choice): Promise<MissionRun[]> {
 /* ---------------------------------- board --------------------------------- */
 
 /** One card per player, shared by all their runs and waves. */
-async function playerCards(
+export async function playerCards(
 	steamIds: ReadonlySet<string>
 ): Promise<Map<string, PlayerRef>> {
 	const profiles = await ProfileModel.find({ steamId: { $in: [...steamIds] } })

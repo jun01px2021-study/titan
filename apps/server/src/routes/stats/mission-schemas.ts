@@ -1,6 +1,7 @@
 // Request and response schemas of the MvM records (./mission-times.ts, #1443).
 // They document the wire shapes of @hype/contracts/mission-times for OpenAPI.
 import { BALANCE_LIST_IDS } from "@hype/contracts/balance/lists";
+import { MISSION_CLASSES } from "@hype/contracts/mission-runs";
 import {
 	MISSION_INVALID_REASONS,
 	type MissionInvalidReason,
@@ -16,7 +17,7 @@ const VERSION_CHOICE = new RegExp(
 	"u"
 );
 
-const missionFile = z.string().trim().min(1).max(200);
+export const missionFile = z.string().trim().min(1).max(200);
 
 /** `?map=` of the MvM missions. */
 export const missionsQuery = z.object({
@@ -69,7 +70,7 @@ const bestTime = (runs: string) =>
 	z.number().nullable().describe(`The fastest time ${runs}; null without one`);
 
 /** On times that are known to the millisecond (#1832). */
-const exactTime = z
+export const exactTime = z
 	.literal(true)
 	.optional()
 	.describe("`seconds` is known to the millisecond; absent: whole seconds");
@@ -157,18 +158,22 @@ export const missionTimesListResponse = z.object({
 		.describe("Every map with missions, the ones with times first"),
 });
 
-const missionPlayers = z.array(
-	z.object({
-		player: playerRef
-			.nullable()
-			.describe("null for a SteamID with no site profile"),
-		steamId: z.string(),
-		wavesPlayed: z
-			.number()
-			.optional()
-			.describe("Fewer than the run's waves: they joined midway"),
-	})
-);
+/** A player of a run or a wave. */
+export const missionPlayer = z.object({
+	classes: z
+		.array(z.enum(MISSION_CLASSES))
+		.optional()
+		.describe("The classes they had; absent when it is not known"),
+	player: playerRef
+		.nullable()
+		.describe("null for a SteamID with no site profile"),
+	steamId: z.string(),
+	wavesPlayed: z
+		.number()
+		.optional()
+		.describe("Fewer than the run's waves: they joined midway"),
+});
+const missionPlayers = z.array(missionPlayer);
 
 const runWaveFields = {
 	exact: exactTime,
