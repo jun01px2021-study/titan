@@ -36,6 +36,8 @@ float g_flWalkUntil;
 float g_flWalkYaw;
 float g_flWalkLast[3];
 float g_flWalkJitter;
+float g_flAiMove[3];
+int g_iAiButtons;
 
 #include "supply-shape-measure.sp"
 
@@ -161,6 +163,7 @@ public Action Shape_Blast(int args)
 {
 	g_iBlast = 0;
 	g_iBlastBad = 0;
+	Shape_BotHurts(false); // the explosions next to it do not kill it
 	CreateTimer(0.15, Shape_NextBlast, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	return Plugin_Handled;
 }
@@ -171,6 +174,7 @@ public Action Shape_NextBlast(Handle timer)
 	int prop = EntRefToEntIndex(g_iProp);
 	if (prop == INVALID_ENT_REFERENCE || g_iBlast >= BLASTS)
 	{
+		Shape_BotHurts(true);
 		LogMessage("Shape test: %s: %d of %d explosions did not hurt it once", g_sName, g_iBlastBad, g_iBlast);
 		return Plugin_Stop;
 	}
@@ -182,6 +186,11 @@ public Action Shape_NextBlast(Handle timer)
 	float z = pos[2] + mins[2] + (maxs[2] - mins[2]) * (0.15 + 0.35 * (g_iBlast / 10));
 	g_iBlast++;
 	float stop = Shape_Stop(prop, pos, direction, 0.0, z, 0.0, 0.0, MASK_TF_SHOT);
+	while (stop == MISS && z - 5.0 > pos[2] + mins[2]) // a bow on top is thin: the nearest height below that has something
+	{
+		z -= 5.0;
+		stop = Shape_Stop(prop, pos, direction, 0.0, z, 0.0, 0.0, MASK_TF_SHOT);
+	}
 	if (stop == MISS)
 	{
 		LogError("Shape test: %s: nothing at %.0f degrees, height %.0f", g_sName, direction, z - pos[2]);
@@ -212,12 +221,20 @@ int Shape_Bot()
 	{
 		if (IsClientInGame(client) && IsPlayerAlive(client))
 		{
-			SetEntProp(client, Prop_Data, "m_takedamage", 0); // the explosions next to it do not kill it
 			return client;
 		}
 	}
 	LogError("Shape test: the bot is missing");
 	return 0;
+}
+
+void Shape_BotHurts(bool hurts)
+{
+	int client = Shape_Bot();
+	if (client != 0)
+	{
+		SetEntProp(client, Prop_Data, "m_takedamage", hurts ? 2 : 0);
+	}
 }
 
 /** Put the bot on the ground `away` units from the prop's middle, where it has the most room; it looks at the prop. */
@@ -267,8 +284,25 @@ public Action Shape_Walk(int args)
 	}
 	g_flWalkUntil = GetGameTime() + 4.0;
 	g_flWalkJitter = 0.0;
+	CreateTimer(0.5, Shape_Walking, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(4.1, Shape_Walked, _, TIMER_FLAG_NO_MAPCHANGE);
 	return Plugin_Handled;
+}
+
+/** The way it takes, for when it does not end at the prop. */
+public Action Shape_Walking(Handle timer)
+{
+	int client = Shape_Bot();
+	if (GetGameTime() >= g_flWalkUntil || client == 0)
+	{
+		return Plugin_Stop;
+	}
+	float pos[3], speed[3];
+	GetClientAbsOrigin(client, pos);
+	GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", speed);
+	LogMessage("Shape test: %s: walks at %.0f degrees, is at %.0f %.0f %.0f with speed %.0f %.0f %.0f; its AI wanted buttons %d, %.0f ahead, %.0f aside",
+		g_sName, g_flWalkYaw, pos[0], pos[1], pos[2], speed[0], speed[1], speed[2], g_iAiButtons, g_flAiMove[0], g_flAiMove[1]);
+	return Plugin_Continue;
 }
 
 public Action Shape_Walked(Handle timer)
@@ -299,6 +333,7 @@ public Action Shape_Fire(int args)
 	}
 	g_iHurt = 0;
 	g_iHurtMost = 0;
+	Shape_BotHurts(false); // its own rockets
 	g_flFireUntil = GetGameTime() + 3.0;
 	if (slot == 2)
 	{
@@ -313,6 +348,7 @@ public Action Shape_Fire(int args)
 
 public Action Shape_Fired(Handle timer, DataPack pack)
 {
+	Shape_BotHurts(true);
 	pack.Reset();
 	int slot = pack.ReadCell(), before = pack.ReadCell();
 	int prop = EntRefToEntIndex(g_iProp);
@@ -341,6 +377,11 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	{
 		return Plugin_Continue;
 	}
+	// its AI goes on (nb_stop does not reach it here): none of its steps, jumps and turns count
+	g_iAiButtons = buttons;
+	g_flAiMove = vel;
+	buttons = 0;
+	vel[0] = vel[1] = vel[2] = 0.0;
 	angles[0] = 0.0;
 	angles[1] = g_flWalkYaw;
 	angles[2] = 0.0;

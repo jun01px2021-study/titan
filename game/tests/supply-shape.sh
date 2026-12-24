@@ -107,8 +107,10 @@ for tier in 0 1 2 3 4 5 6 7; do prop faucet $tier; walk faucet-$tier; done
 for season in christmas halloween birthday; do prop drop $season; prop chest $season; done # another turn, most likely
 send shape_clear
 
-smlog | grep -E 'Shape test: ' | cut -c1-300 >"$OUT/log.txt" || true
+smlog | grep -E 'Shape test: ' | grep -v ': walks at ' | cut -c1-300 >"$OUT/log.txt" || true
 cat "$OUT/log.txt"
+# where the bot went, for a walk that did not end at the boxes
+for prop in $(sed -nE 's/^WRONG: ([a-z0-9-]+): a bot that walks.*/\1/p' "$OUT/checks.txt" | head -n 4); do smlog | grep -F "Shape test: $prop: walks at " | cut -c1-300 || true; done
 cp $SM/data/supply-shape.txt "$OUT/"
 say "against the models"
 python3 "$ROOT/game/tests/supply-shape.py" $TF "$OUT/supply-shape.txt" "$OUT" || BAD=1
