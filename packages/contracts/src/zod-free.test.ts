@@ -101,7 +101,7 @@ describe("zod-free contract entry points", () => {
 		]);
 	});
 
-	test("item-styles.ts imports only ./item-tags, and that only ./colour-codes (itself import free)", () => {
+	test("item-styles.ts imports only ./item-tags, and that only ./colour-codes (itself import free) and ./pets (types only)", () => {
 		const importsOf = (file: string) =>
 			[
 				...readFileSync(new URL(file, import.meta.url), "utf8").matchAll(
@@ -109,7 +109,11 @@ describe("zod-free contract entry points", () => {
 				),
 			].map((m) => m[1]);
 		expect(importsOf("item-styles.ts")).toEqual(["./item-tags"]);
-		expect(importsOf("item-tags.ts")).toEqual(["./colour-codes"]);
+		expect(importsOf("item-tags.ts")).toEqual(["./colour-codes", "./pets"]);
+		const pets = readFileSync(new URL("pets.ts", import.meta.url), "utf8");
+		for (const match of pets.matchAll(IMPORT_RE)) {
+			expect(match[0]).toStartWith("import type ");
+		}
 	});
 
 	test("poker-pots.ts imports only ./poker-ranks and ./poker-rules (both import free)", () => {
