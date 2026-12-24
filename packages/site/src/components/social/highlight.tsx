@@ -119,7 +119,7 @@ export function useHighlightMenu(
 				<ConfirmDialog
 					body={
 						gems === undefined ? null : (
-							<p className="text-muted-foreground text-sm">
+							<p className="text-muted-foreground text-sm max-sm:text-center">
 								<CurrencyText>{balanceWords(gems)}</CurrencyText>
 							</p>
 						)

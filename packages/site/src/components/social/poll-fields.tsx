@@ -34,7 +34,7 @@ export function PollFields({
 	return (
 		<div className={cn("space-y-3", className)}>
 			<p className="text-muted-foreground text-xs">
-				Optional. A poll needs at least {POLL_MIN_OPTIONS} options.
+				A poll needs at least {POLL_MIN_OPTIONS} options.
 			</p>
 			<div className="grid gap-3 sm:grid-cols-[1fr_180px]">
 				<Input
@@ -46,7 +46,6 @@ export function PollFields({
 				/>
 				<OptionSelect
 					aria-label="Poll duration"
-					className="w-auto"
 					onValueChange={(next) => onChange({ ...poll, length: Number(next) })}
 					options={POLL_LENGTHS}
 					value={String(length)}

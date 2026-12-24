@@ -23,7 +23,11 @@ import {
 	SEND_LOOK,
 	usePostDraft,
 } from "./composer-card";
-import { PollButton, useComposerPoll } from "./composer-poll";
+import {
+	type ComposerPoll,
+	PollButton,
+	useComposerPoll,
+} from "./composer-poll";
 import { errorToast, rewardToast } from "./feedback";
 import { useViewerGuild } from "./guild-feed";
 import {
@@ -72,6 +76,14 @@ const changedOptions = (settings: ReplySettings) => ({
 		? {}
 		: { replyAudience: settings.replyAudience }),
 });
+
+/** With a poll and no words Post can be pressed too: it says what is missing. */
+const started = (content: string, poll: ComposerPoll) =>
+	Boolean(content) || poll.open;
+
+/** What the post still needs before it can go out; null: nothing. */
+const missingOf = (content: string, poll: ComposerPoll) =>
+	poll.problem ?? (content ? null : "Write a few words to go with your poll.");
 
 /** Whose guestbook the window writes in, over the text (#1552). */
 function InGuestbook({ of }: { of?: GuestbookTarget | null }) {
@@ -294,8 +306,9 @@ export function Composer({
 	}
 
 	const submit = () => {
-		if (poll.problem) {
-			toast.error(poll.problem);
+		const missing = missingOf(content, poll);
+		if (missing) {
+			toast.error(missing);
 		} else if (picked !== "public" && !guestbook && !guild) {
 			guildMissing(viewerGuild, () => setAudience("public"));
 		} else if (rulesAgreementDue(agreedAt, Date.now())) {
@@ -323,7 +336,7 @@ export function Composer({
 		<Button
 			busy={create.isPending}
 			className={SEND_LOOK}
-			disabled={!(content && pictures.ready)}
+			disabled={!(started(content, poll) && pictures.ready)}
 			onClick={submit}
 		>
 			Post

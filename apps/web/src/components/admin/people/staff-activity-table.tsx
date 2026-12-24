@@ -46,6 +46,14 @@ interface TableProps {
 	sort: ActivitySort;
 }
 
+/** What a kind counts, where its name does not say it all. */
+const NOTES: Partial<Record<UsedTypes[number]["id"], string>> = {
+	content: "Content is gallery decisions and removed spam.",
+	mutes: "Mutes include gags.",
+	other: "Other is hosted events and server issues.",
+	tickets: "Tickets are closed reports and tickets.",
+};
+
 /** A count; a zero steps back so the numbers that matter stand out. */
 function Count({ value }: { value: number }) {
 	return value === 0 ? (
@@ -319,9 +327,8 @@ export function StaffActivityTable(props: TableProps) {
 				</div>
 			</div>
 			<p className="px-4 pt-2 pb-3 text-muted-foreground text-xs">
-				Mutes include gags. Tickets are closed reports and tickets. Content is
-				gallery decisions and removed spam. Other is hosted events and server
-				issues. Follow-ups and the last action count from any time.
+				{types.map(({ id }) => (NOTES[id] ? `${NOTES[id]} ` : null))}
+				Follow-ups and the last action count from any time.
 			</p>
 		</Panel>
 	);
