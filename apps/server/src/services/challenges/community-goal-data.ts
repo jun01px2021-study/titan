@@ -41,8 +41,11 @@ const PAST_WEEKS = 3;
 const TYPICAL_WEEKS = 4;
 /** Days a week must run before its own start says what players do. */
 const START_DAYS = 1;
-/** Play sessions are kept 90 days after they end. */
-const SESSIONS_KEPT = 90 * DAY;
+/**
+ * How far back a past week still tells: play sessions are kept 90 days, and
+ * weeks of the old site, years back, say nothing about the players of today.
+ */
+const TELLS_FOR = 90 * DAY;
 
 interface PlayedRow {
 	map: string;
@@ -137,10 +140,14 @@ function playersOf(
 
 const daysOf = (from: Date, to: Date) => (to.getTime() - from.getTime()) / DAY;
 
-/** Weeks that were over at `at`, newest first, that anyone helped in. */
+/** Recent weeks that were over at `at`, newest first, that anyone helped in. */
 const finishedWeeks = (at: Date): Promise<WeekRow[]> =>
 	CommunityChallengeWeekModel.find(
-		{ expiresAt: { $lte: at }, progress: { $gt: 0 } },
+		{
+			expiresAt: { $lte: at },
+			progress: { $gt: 0 },
+			startedAt: { $gte: new Date(at.getTime() - TELLS_FOR) },
+		},
 		{ challengeId: 1, expiresAt: 1, progress: 1, startedAt: 1, week: 1 }
 	)
 		.sort({ week: -1 })
@@ -196,32 +203,31 @@ export async function readGoalData(
 		readPlaces(),
 	]);
 	const recent = weeks.slice(0, PAST_WEEKS);
-	const kept = at.getTime() - SESSIONS_KEPT;
-	const isRecent = (w: WeekRow) => w.startedAt.getTime() >= kept;
-	// Weeks of the old site, years back, only tell while no recent one does.
-	const sameOf = (id: Id) => {
-		const all = weeks.filter((w) => String(w.challengeId) === String(id));
-		const latest = all.filter(isRecent);
-		return (latest.length > 0 ? latest : all).slice(0, PAST_WEEKS);
-	};
-	const used = new Map(
-		[...recent, ...challengeIds.flatMap(sameOf)].map((w) => [String(w._id), w])
-	);
-
-	const measured = [...used.values()].filter(isRecent);
+	const sameOf = (id: Id) =>
+		weeks
+			.filter((w) => String(w.challengeId) === String(id))
+			.slice(0, PAST_WEEKS);
+	const used = [
+		...new Map(
+			[...recent, ...challengeIds.flatMap(sameOf)].map((w) => [
+				String(w._id),
+				w,
+			])
+		).values(),
+	];
 	const before = Array.from({ length: TYPICAL_WEEKS }, (_, i) => ({
 		from: new Date(at.getTime() - (i + 1) * WEEK),
 		to: new Date(at.getTime() - i * WEEK),
 	}));
 	const [helpers, beforeRows, measuredRows] = await Promise.all([
-		helpersOf([...used.values()].map((w) => w._id)),
+		helpersOf(used.map((w) => w._id)),
 		Promise.all(before.map((w) => playedBetween(serverIds, w.from, w.to))),
 		Promise.all(
-			measured.map((w) => playedBetween(serverIds, w.startedAt, w.expiresAt))
+			used.map((w) => playedBetween(serverIds, w.startedAt, w.expiresAt))
 		),
 	]);
 	const rowsOf = new Map(
-		measured.map((w, i) => [String(w._id), measuredRows[i] ?? []])
+		used.map((w, i) => [String(w._id), measuredRows[i] ?? []])
 	);
 
 	const pastWeek = (w: WeekRow): PastWeek => {

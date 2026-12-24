@@ -178,8 +178,8 @@ describe("a new week", () => {
 		expect(again.goal).toBe(20_000);
 	});
 
-	test("leaves weeks from years ago out once a recent week tells", async () => {
-		const id = await seed();
+	/** A week of the old site, years back: one helper, 900,000 points. */
+	const longAgo = async (id: Id) => {
 		const old = await CommunityChallengeWeekModel.create({
 			challengeId: id,
 			expiresAt: ago(800 * DAY),
@@ -195,11 +195,23 @@ describe("a new week", () => {
 			steamId: "helper-old",
 			weekId: old._id,
 		});
+	};
+
+	test("leaves weeks from years ago out", async () => {
+		await longAgo(await seed());
 		await refreshCommunityChallenge(NOW);
 		expect(await running()).toMatchObject({
 			goal: 20_000,
 			goalNumbers: { pointsPerHelper: 2000, weeks: [10] },
 		});
+	});
+
+	test("starts with the contract's own number when only old weeks tell", async () => {
+		const id = await seed();
+		await CommunityChallengeWeekModel.deleteMany({});
+		await longAgo(id);
+		await refreshCommunityChallenge(NOW);
+		expect(await running()).toMatchObject({ goal: 3000, goalSource: "pool" });
 	});
 
 	test("takes the fixed goal of staff", async () => {
