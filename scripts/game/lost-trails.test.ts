@@ -141,7 +141,6 @@ describe("the numbers on the site (#1817)", () => {
 	const texts: [string, string][] = [
 		["the Titan+ page", JSON.stringify(perk)],
 		["the docs", read("apps/fumadocs/content/docs/economy/titan-plus.mdx")],
-		["the help", read("apps/server/src/services/support/help/pack/plus.ts")],
 	];
 
 	test("equal the lists, and say that hat effects are free", () => {

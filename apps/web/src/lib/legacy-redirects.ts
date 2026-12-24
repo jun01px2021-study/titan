@@ -222,7 +222,9 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/manage/:id", "/admin/staff"],
 	["/admin/alert", "/admin/alerts"],
 	["/admin/event", "/admin/events"],
-	["/admin/help", "/admin/support/help"],
+	// The Help Center's staff page (#841): help text is edited in the docs.
+	["/admin/help", "/docs/rules/staff/website#docs-pages"],
+	["/admin/support/help", "/docs/rules/staff/website#docs-pages"],
 	["/admin/rcon", "/admin/servers/rcon"],
 	["/admin/orders", "/admin/commerce/orders"],
 	// Legacy numeric user id; the per-player page takes an ObjectId.

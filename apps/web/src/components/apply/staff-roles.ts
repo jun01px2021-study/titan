@@ -130,7 +130,7 @@ export const ABILITIES: readonly AbilityGroup[] = [
 			},
 			{
 				admin: true,
-				label: "Moderate the forums and review help articles",
+				label: "Moderate the forums",
 				moderator: true,
 			},
 			{ admin: true, label: "Use the in-game admin menu", moderator: true },

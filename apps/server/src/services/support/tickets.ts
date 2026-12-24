@@ -139,8 +139,6 @@ function alertNewTicket(
 	});
 }
 
-export { escapeRegex } from "@hype/db/lib/text";
-
 /** Load a record by number, with its store, and enforce owner-or-staff access (legacy IDOR fixed). */
 async function loadTicketFor(
 	number: number,

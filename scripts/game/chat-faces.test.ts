@@ -1,11 +1,9 @@
-// The text faces of game chat (#128): the plugin table (titan-chat/faces.sp),
-// the docs page and the help article list the same shortcuts and faces, and a
-// face never holds a shortcut (the plugin replaces until none is left).
+// The text faces of game chat (#128): the plugin table (titan-chat/faces.sp)
+// and the docs page list the same shortcuts and faces, and a face never holds a
+// shortcut (the plugin replaces until none is left).
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-
-import { HELP_PACK_ARTICLES } from "../../apps/server/src/services/support/help/pack";
 
 const read = (path: string) =>
 	readFileSync(join(import.meta.dir, "..", "..", path), "utf8");
@@ -40,12 +38,8 @@ describe("text faces of game chat", () => {
 		}
 	});
 
-	test("the docs and the help article list them all", () => {
+	test("the docs list them all", () => {
 		const docs = read("apps/fumadocs/content/docs/formatting.mdx");
 		expect(rows(docs, TABLE_ROW_RE)).toEqual(faces);
-		const article = HELP_PACK_ARTICLES.find(
-			(a) => a.slug === "website-formatting"
-		);
-		expect(rows(article?.content ?? "", TABLE_ROW_RE)).toEqual(faces);
 	});
 });

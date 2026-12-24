@@ -26,7 +26,6 @@ actions.
 | **RCON** (`/admin/servers/rcon`) | mod or admin | **admin** | arbitrary console commands on every game server (cvars, plugin reloads, kicks/bans without the Game API checks); moderators use the in-game admin menu and the website ban tools instead |
 | **Site alerts** (`/admin/alerts`) | mod or admin | **admin** | site-wide banners on every page; moderators ask an admin, or post to Discord with `/admin/discord` |
 | Discord announcements (`/admin/discord`) | mod | mod | mentions disabled |
-| Help topics delete, article reject | admin / mod | admin / mod | need a reason (sent to the article's author) |
 | Contract restock, contract tasks and rewards, campaign rewards | admin | admin | restock needs a reason; reward and task edits are audited with every item and quantity |
 | Workshop contracts: approve, reject, take down (`/admin/progression/player-contracts`) | (new) | mod | need a reason; no credits are minted (reject refunds pool and fee, take down refunds the unpaid escrow), so moderators can act on reports at once |
 | Workshop reviews (`/admin/workshop-reviews`): vote on every Workshop submission, Mission Maker mission and weapon balance change | (new) | mod (settings and overdue ones: **root**) | nobody accepts or declines alone and the creator never votes, whatever their role; each side needs 30% of the voters and at least 2; what goes live is set by root (items) or an admin (missions, balance) and clears the votes given so far |
@@ -36,7 +35,7 @@ actions.
 | Remove a challenge card (`/admin/progression/challenge-cards`) | – | mod | needs a reason; cards give nothing, so nothing is taken back; written to the audit log |
 | Game API trust tiers | – | admin | a trust change needs a reason |
 | Sponsored servers: next billing cycle | master | root | needs a reason |
-| Waiting counts in the console (`GET /api/admin/queues`) | – | mod | counts only: open tickets, events to review, open map requests, help articles to review |
+| Waiting counts in the console (`GET /api/admin/queues`) | – | mod | counts only: open tickets, events to review, open map requests |
 | Posts manager (`/admin/posts`): list, remove, restore activity posts, comments and profile comments | mod (delete only) | mod | remove and restore need a reason; staff cannot act on content by someone of equal or higher role (root can); content its own author deleted is shown but cannot be restored |
 | Forum manager (`/admin/forum`): list threads and replies, remove, restore, lock, pin, change a thread's categories | admin for lock and pin, mod for delete | **mod** | lock and pin moved from admin to mod: moderators keep forum moderation; every change is in the audit log with before and after |
 | Forum categories: add, edit, delete, reorder | admin | admin | unchanged; reorder is new |
@@ -87,5 +86,5 @@ role, so it grants no tool in this table and is open to any player who is not
 staff.
 
 The RCON and alerts restriction is deliberate hardening, not an oversight:
-moderators keep every moderation tool (bans, reports, tickets, help review,
-forum moderation) and the in-game admin menu.
+moderators keep every moderation tool (bans, reports, tickets, forum
+moderation) and the in-game admin menu.

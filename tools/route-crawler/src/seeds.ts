@@ -59,13 +59,11 @@ export const KIND_SOURCES: Record<string, KindSource> = {
 	forumThreadId: { from: "/api/forum/threads/latest", keys: ["id", "_id"] },
 	giveawayId: { from: "/api/casino/giveaways/ended", keys: ["id", "_id"] },
 	guildTag: { from: "/api/guilds", keys: ["tag"] },
-	helpArticle: { from: "/api/support/help", keys: ["number"] },
 	invoiceNumber: {
 		from: "/api/support/startups/invoices",
 		keys: ["number"],
 		signedIn: true,
 	},
-	helpCategory: { from: "/api/support/help", keys: ["categories.id"] },
 	itemSerial: { from: "/api/items/drops", keys: ["serial"] },
 	jackpotRound: { from: "/api/coinflip/jackpot/history", keys: ["round"] },
 	listingId: {
@@ -213,8 +211,6 @@ export const API_PARAM_KINDS: [
 	["/api/social/posts/", { id: "postId" }],
 	["/api/social/profiles/", { steamId: "steamId" }],
 	["/api/support/candidates/", { id: "candidateId" }],
-	["/api/support/help/articles/", { number: "helpArticle" }],
-	["/api/support/help/topics/", { topic: "helpCategory" }],
 	["/api/support/startups/invoices/", { number: "invoiceNumber" }],
 	["/api/support/startups/servers/", { number: "startupServerNumber" }],
 	["/api/support/tickets/", { number: "ticketNumber" }],

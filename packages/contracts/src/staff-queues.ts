@@ -21,8 +21,6 @@ export interface StaffQueues {
 	 * staff page as well.
 	 */
 	gallerySubmissions: number | null;
-	/** Help articles written by players, waiting for review. */
-	helpArticles: number;
 	/** Open map requests from players. */
 	mapRequests: number;
 	/** Mission Maker missions waiting for a decision. */

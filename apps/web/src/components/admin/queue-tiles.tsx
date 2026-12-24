@@ -4,7 +4,6 @@ import type { StaffQueueKey, StaffQueues } from "@hype/contracts/staff-queues";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	ArrowRightIcon,
-	BookOpenIcon,
 	CalendarIcon,
 	CircleCheckIcon,
 	FlagIcon,
@@ -110,14 +109,6 @@ const QUEUES: Queue[] = [
 			n === 1 ? "weapon change to decide" : "weapon changes to decide",
 	},
 	{
-		empty: "No articles to review",
-		href: "/admin/support/help",
-		icon: BookOpenIcon,
-		key: "helpArticles",
-		title: "Help articles",
-		waiting: (n) => (n === 1 ? "article to review" : "articles to review"),
-	},
-	{
 		empty: "No appeals to answer",
 		href: "/admin/ban-appeals" as Route,
 		icon: GavelIcon,
@@ -169,7 +160,6 @@ const SAMPLE_QUEUES: StaffQueues = {
 	emotes: 0,
 	events: 0,
 	gallerySubmissions: null,
-	helpArticles: 0,
 	mapRequests: 4,
 	missionSubmissions: 0,
 	reports: 0,

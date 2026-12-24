@@ -1,12 +1,7 @@
-// Support: tickets with staff replies (open/answered/closed), help center
-// categories + articles (approved, pending), reports, staff application,
-// sponsorship request, sponsored-server orders and invoices.
-import {
-	GameServerModel,
-	HelpArticleModel,
-	HelpCategoryModel,
-	StartupOrderModel,
-} from "@hype/db";
+// Support: tickets with staff replies (open/answered/closed), reports,
+// staff application, sponsorship request, sponsored-server orders and
+// invoices.
+import { GameServerModel, StartupOrderModel } from "@hype/db";
 
 import { storeOf } from "../../../services/support/cases";
 import type { Seeder } from "../context";
@@ -28,28 +23,6 @@ const TICKETS: [string, string, string, "open" | "answered" | "closed"][] = [
 	["u09", "Missing Items", "My unusual hat never arrived", "answered"],
 	["u10", "Website Bug", "Inventory page is blank on Safari", "open"],
 	["u11", "Gems", "Gem exchange order stuck", "closed"],
-];
-
-const HELP: [string, string, string[]][] = [
-	[
-		"Getting started",
-		"New to titan.tf? Start here.",
-		[
-			"How do I link my Steam account?",
-			"What is Titan+?",
-			"How do credits and gems work?",
-		],
-	],
-	[
-		"Store & items",
-		"Buying, gifting and using items.",
-		["How do I open chests?", "Can I refund an item?"],
-	],
-	[
-		"Rules & reports",
-		"Server rules and how to report players.",
-		["How do I report a cheater?"],
-	],
 ];
 
 export async function seedSupport(s: Seeder): Promise<void> {
@@ -89,46 +62,6 @@ export async function seedSupport(s: Seeder): Promise<void> {
 					message: "Fixed and items restored. Closing this ticket.",
 				}
 			);
-		}
-	}
-
-	// Help center.
-	for (const [i, [name, description]] of HELP.entries()) {
-		await s.attempt(admin, "POST", "/support/admin/help/categories", {
-			description,
-			name,
-			priority: 100 - i * 10,
-		});
-	}
-	const categories = await HelpCategoryModel.find({}).lean();
-	for (const [name, , titles] of HELP) {
-		const category = categories.find(
-			(c) => (c as { name?: string }).name === name
-		);
-		for (const [n, title] of titles.entries()) {
-			await s.attempt(admin, "POST", "/support/help/articles", {
-				categoryId: category ? String(category._id) : null,
-				content: `## ${title}\n\n1. Open the site and sign in with Steam.\n2. Go to **Settings**.\n3. Follow the prompts.\n\nStill stuck? Open a ticket.`,
-				featured: n === 0,
-				icon: "book",
-				title,
-			});
-		}
-	}
-	// A user-submitted article waiting for review.
-	await s.attempt(s.user("u12"), "POST", "/support/help/articles", {
-		categoryId: categories[0] ? String(categories[0]._id) : null,
-		content:
-			"Bind your canteen to a key and spam it on the tank. Works every time.",
-		title: "Pro tips for MvM canteens",
-	});
-	const articles = await HelpArticleModel.find({}).limit(4).lean();
-	for (const [i, article] of articles.entries()) {
-		const { number } = article as { number?: number };
-		for (const u of s.players.slice(i * 3, i * 3 + 3)) {
-			await s.attempt(u, "PUT", `/support/help/articles/${number}/vote`, {
-				response: (i % 3) as 0 | 1 | 2,
-			});
 		}
 	}
 

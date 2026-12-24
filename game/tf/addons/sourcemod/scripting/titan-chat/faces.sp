@@ -1,8 +1,8 @@
 // titan-chat: text faces (#128). A shortcut such as ":shrug:" in a chat line is
 // drawn as its text face, in any case, up to FACES_MAX in one line. The website
 // keeps the line as it was typed. The list for players is in the docs
-// (apps/fumadocs/content/docs/formatting.mdx) and the help article
-// "website-formatting"; scripts/game/chat-faces.test.ts keeps the three equal.
+// (apps/fumadocs/content/docs/formatting.mdx); scripts/game/chat-faces.test.ts
+// keeps the two equal.
 
 #define FACES_MAX 5
 

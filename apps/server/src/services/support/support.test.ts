@@ -1,5 +1,5 @@
-// Sponsored server orders, billing jobs and the help center. Tickets are in
-// tickets.test.ts, sponsorships in sponsorships.test.ts.
+// Sponsored server orders and billing jobs. Tickets are in tickets.test.ts,
+// sponsorships in sponsorships.test.ts.
 // bun test apps/server/src/services/support
 // Runs against the local replica set (transactions) in a throwaway database.
 import {
@@ -12,8 +12,6 @@ import {
 	test,
 } from "bun:test";
 import {
-	HelpCategoryModel,
-	HelpFeedbackModel,
 	mongoose,
 	NotificationModel,
 	StartupInvoiceModel,
@@ -28,12 +26,6 @@ import {
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
 import { SupportError } from "./errors";
-import {
-	createArticle,
-	getArticle,
-	moderateArticle,
-	voteArticle,
-} from "./help";
 import {
 	adminAdvanceBillingCycle,
 	expireOverdueInvoices,
@@ -76,12 +68,9 @@ beforeAll(async () => {
 	await mongoose.connect(DB_URL);
 	await resetTestDatabase();
 	await Promise.all(
-		[
-			HelpFeedbackModel,
-			StartupInvoiceModel,
-			StartupOrderModel,
-			SupportTicketModel,
-		].map((m) => m.createIndexes())
+		[StartupInvoiceModel, StartupOrderModel, SupportTicketModel].map((m) =>
+			m.createIndexes()
+		)
 	);
 }, 120_000);
 
@@ -364,59 +353,5 @@ describe("billing jobs", () => {
 		expect((await setCancellation(order.number, owner, false)).status).toBe(
 			"active"
 		);
-	});
-});
-
-describe("help center", () => {
-	test("player articles need review; votes are one per user", async () => {
-		const cat = await HelpCategoryModel.create({ name: "Gems", priority: 1 });
-		const player = actor();
-		const mod = actor("mod");
-		const created = await createArticle(player, {
-			categoryId: String(cat._id),
-			content: "# Hello",
-			title: "How to get gems",
-		});
-		expect(created.status).toBe("pending");
-		await expect(getArticle(created.number, actor())).rejects.toMatchObject({
-			status: 404,
-		});
-		expect((await getArticle(created.number, player)).article.status).toBe(
-			"pending"
-		);
-		await expect(
-			moderateArticle(created.number, player, "approve")
-		).rejects.toMatchObject({ status: 403 });
-		const approved = await moderateArticle(created.number, mod, "approve");
-		expect(approved.changed).toBe(true);
-		expect(
-			(await moderateArticle(created.number, mod, "approve")).changed
-		).toBe(false);
-		const note = await NotificationModel.findOne({
-			recipientId: player.userId,
-		});
-		expect(note?.title).toBe("Article Approved");
-
-		const voter = actor();
-		await Promise.all([
-			voteArticle(created.number, voter, 1),
-			voteArticle(created.number, voter, 0),
-		]).catch(() => undefined);
-		const res = await voteArticle(created.number, voter, 2);
-		expect(res.votes.total).toBe(1);
-		expect(res.votes.meh).toBe(1);
-		expect(
-			await HelpFeedbackModel.countDocuments({ userId: voter.userId })
-		).toBe(1);
-
-		const staffArticle = await createArticle(mod, {
-			categoryId: null,
-			content: "x",
-			title: "Rules",
-		});
-		expect(staffArticle.status).toBe("published");
-		const view = await getArticle(staffArticle.number, null);
-		expect(view.article.views).toBe(1);
-		expect(view.article.category.name).toBe("General");
 	});
 });

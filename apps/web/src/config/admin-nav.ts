@@ -6,7 +6,6 @@ import {
 import {
 	ActivityIcon,
 	BellRingIcon,
-	BookOpenIcon,
 	CalendarIcon,
 	CoinsIcon,
 	CrownIcon,
@@ -447,14 +446,6 @@ export const adminNavGroups: AdminNavGroup[] = [
 			REPORTS_NAV_ITEM,
 			SPONSORSHIPS_NAV_ITEM,
 			APPLICATIONS_NAV_ITEM,
-			{
-				description: "Review player help articles and topics",
-				href: "/admin/support/help",
-				icon: BookOpenIcon,
-				minRole: "mod",
-				queue: "helpArticles",
-				title: "Help articles",
-			},
 			{
 				description: "Sponsored server orders",
 				href: "/admin/support/servers",

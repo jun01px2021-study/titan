@@ -259,8 +259,6 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"PUT /api/support/candidates/:id/concern",
 	"PUT /api/support/candidates/:id/support",
 	"DELETE /api/support/candidates/:id/vote",
-	"PUT /api/support/help/articles/:number/vote",
-	"POST /api/support/help/preview",
 	"POST /api/support/reports",
 	"POST /api/support/reports/bug",
 	"POST /api/support/reports/content",

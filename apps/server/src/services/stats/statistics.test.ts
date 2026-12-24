@@ -14,7 +14,6 @@ import {
 	ForumReactionModel,
 	ForumThreadModel,
 	GameServerModel,
-	HelpArticleModel,
 	InventoryItemModel,
 	PostLikeModel,
 	PostModel,
@@ -126,12 +125,6 @@ describe("statistics overview", () => {
 			{ amount: 900, status: "delivered", type: "Buy Gems", userId: user },
 			{ amount: 9000, status: "failed", type: "Buy Gems", userId: user },
 		]);
-		await seed(HelpArticleModel, [
-			{ status: "published" },
-			{ status: "published" },
-			{ status: "pending" },
-			{ status: "rejected" },
-		]);
 		await seed(CasinoCounterModel, [
 			{ key: "bts_tried", value: 7 },
 			{ key: "seq:safe", value: 1000 },
@@ -188,7 +181,6 @@ describe("statistics overview", () => {
 		expect(o.others.refinedCashedOut).toBe(2);
 		expect(o.others.gemsExchangeOrders).toBe(5);
 		expect(o.others.couponsClaimed).toBe(1);
-		expect(o.website.helpArticles).toBe(2);
 		expect(o.website.emotes).toBe(2);
 		expect(o.events.breakTheSafeAttempts).toBe(7);
 		expect(o.activity).toEqual({

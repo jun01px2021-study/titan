@@ -10,7 +10,6 @@ import {
 	ExchangeOrderModel,
 	ForumCommentModel,
 	ForumThreadModel,
-	HelpArticleModel,
 	InventoryItemModel,
 	NotificationModel,
 	PostModel,
@@ -137,10 +136,7 @@ async function donationsByCurrency(): Promise<Map<string, number>> {
 }
 
 async function others(): Promise<
-	Pick<Overview, "donations" | "others"> & {
-		helpArticles: number;
-		emotes: number;
-	}
+	Pick<Overview, "donations" | "others"> & { emotes: number }
 > {
 	const [
 		contentPack,
@@ -153,7 +149,6 @@ async function others(): Promise<
 		reports,
 		applications,
 		emotes,
-		helpArticles,
 	] = await Promise.all([
 		// Legacy "Installed Content Pack" = COUNT(user WHERE mute = 0).
 		ProfileModel.countDocuments({ "gameSettings.mute": { $ne: true } }).exec(),
@@ -173,7 +168,6 @@ async function others(): Promise<
 		SupportReportModel.countDocuments({}).exec(),
 		StaffApplicationModel.countDocuments({}).exec(),
 		EmoteModel.countDocuments(EMOTE_APPROVED).exec(),
-		HelpArticleModel.countDocuments({ status: "published" }).exec(),
 	]);
 	const donationsReceived = round2(
 		(donations.get(DONATIONS_CURRENCY) ?? 0) +
@@ -192,7 +186,6 @@ async function others(): Promise<
 				.sort((a, b) => a.currency.localeCompare(b.currency)),
 		},
 		emotes,
-		helpArticles,
 		others: {
 			applications,
 			contentPack,
@@ -287,7 +280,6 @@ export async function overview(): Promise<Overview> {
 		players: windows.players,
 		website: {
 			emotes: other.emotes,
-			helpArticles: other.helpArticles,
 			loggedIn: windows.loggedIn,
 		},
 	};

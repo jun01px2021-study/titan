@@ -1,8 +1,4 @@
-import type {
-	ArticleStatus,
-	InvoiceStatus,
-	ServerStatus,
-} from "@hype/contracts/support";
+import type { InvoiceStatus, ServerStatus } from "@hype/contracts/support";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 
@@ -91,16 +87,5 @@ export function InvoiceStateBadge({
 		<StatusBadge label="Due" tone="warning" />
 	) : (
 		<StatusBadge label="Expired" tone="muted" />
-	);
-}
-
-export function ArticleStatusBadge({ status }: { status: ArticleStatus }) {
-	if (status === "pending") {
-		return <StatusBadge label="Pending review" tone="warning" />;
-	}
-	return status === "rejected" ? (
-		<StatusBadge label="Rejected" tone="negative" />
-	) : (
-		<StatusBadge label="Published" tone="positive" />
 	);
 }

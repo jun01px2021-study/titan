@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { keysFor } from "../constants";
-import { pricesTable } from "../help/live";
 import { pickHostingPlan, termCents } from "./prices";
 
 // The shape of Alchemy's GET /api/catalog plans (trimmed).
@@ -78,35 +77,5 @@ describe("sponsored prices (#672)", () => {
 		expect(keysFor(2401, 300)).toBe(9);
 		expect(keysFor(2399, null)).toBeNull();
 		expect(keysFor(0, 300)).toBeNull();
-	});
-
-	test("the help article table shows every term", () => {
-		const hosting = pickHostingPlan(catalog);
-		if (!hosting) {
-			throw new Error("no plan");
-		}
-		const table = pricesTable({
-			hosting,
-			keyCents: 300,
-			plans: [
-				{
-					cents: 2399,
-					id: "Monthly",
-					itemId: "startup_monthly",
-					keys: 8,
-					months: 1,
-				},
-				{
-					cents: 14_394,
-					id: "Biannually",
-					itemId: "startup_biannually",
-					keys: null,
-					months: 6,
-				},
-			],
-		});
-		expect(table).toContain("| Monthly | $23.99 USD or 8 TF2 keys | 1 month |");
-		expect(table).toContain("| Biannually | $143.94 USD | 6 months |");
-		expect(table).toContain("Small hosting plan (4 GB of memory)");
 	});
 });

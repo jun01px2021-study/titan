@@ -1,14 +1,13 @@
 // Work package: support
 //
 // Sponsored servers (startups/invoices), support tickets, reports, applications,
-// sponsorship, help center. Mounted at /api/support by ./index.ts (pre-wired).
+// sponsorship. Mounted at /api/support by ./index.ts (pre-wired).
 //
 //   /tickets/**        own tickets              (support.php, tickets.php, ticket.php)
 //   /reports/**        player/bug/content reports (report.php, report_*.php)
 //   /applications/**   staff applications       (apply.php)
 //   /candidates/**     public candidate board and player support (new)
 //   /sponsorships/**   YouTube sponsorships     (sponsorship.php)
-//   /help/**           help center              (support.php help, help*.php, *_article*.php)
 //   /startups/**       sponsored servers        (startups.php, external/accounts *)
 //   /admin/**          staff consoles           (tickets.php, external/admin *, review.php, rss_tickets.php)
 //                      and ticket bulk actions  (#785, ./support/ticket-bulk.ts)
@@ -23,7 +22,6 @@ import { supportAdminRoutes } from "./support/admin";
 import { applicationRoutes, candidateRoutes } from "./support/applications";
 import { bugReportRoutes } from "./support/bug-reports";
 import { cardDesignerReviewRoutes } from "./support/card-designer-review";
-import { helpRoutes } from "./support/help";
 import { playerReportRoutes } from "./support/player-reports";
 import { reportReviewRoutes } from "./support/report-review";
 import { startupRoutes } from "./support/startups";
@@ -38,7 +36,6 @@ export const supportRoutes = new Hono<AppEnv>()
 	.route("/applications", applicationRoutes)
 	.route("/candidates", candidateRoutes)
 	.route("/sponsorships", sponsorshipRoutes)
-	.route("/help", helpRoutes)
 	.route("/startups", startupRoutes)
 	// Before supportAdminRoutes: its /tickets/:number would take /tickets/assignees.
 	.route("/admin", ticketBulkRoutes)

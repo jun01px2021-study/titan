@@ -6,7 +6,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"How to format posts, comments, forum threads, bios and articles on Titan, with a box to try it in.",
+		"How to format posts, comments, forum threads and bios on Titan, with a box to try it in.",
 	path: "/formatting",
 	title: "Formatting Help",
 });
@@ -15,7 +15,7 @@ export default function FormattingPage() {
 	return (
 		<LegalPage
 			docPath="formatting"
-			intro="Markdown works everywhere on the site: posts, comments, forum threads, bios and articles. HTML is escaped. Try it below."
+			intro="Markdown works everywhere on the site: posts, comments, forum threads and bios. HTML is escaped. Try it below."
 			sections={[
 				{
 					anchor: "text",

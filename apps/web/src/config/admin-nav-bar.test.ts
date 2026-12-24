@@ -154,7 +154,6 @@ describe("waiting counts", () => {
 		emotes: 0,
 		events: 2,
 		gallerySubmissions: null,
-		helpArticles: 3,
 		mapRequests: 4,
 		missionSubmissions: 0,
 		reports: 0,
@@ -166,7 +165,7 @@ describe("waiting counts", () => {
 	test("sum the queues of the sections' pages", () => {
 		const { more, tabs } = adminBar("root");
 		const support = tabs.filter((g) => g.title === "Support");
-		expect(waitingIn(support, queues)).toBe(8);
+		expect(waitingIn(support, queues)).toBe(5);
 		expect(waitingIn(more, queues)).toBe(4);
 		expect(waitingIn(tabs, undefined)).toBe(0);
 	});

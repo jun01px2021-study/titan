@@ -293,7 +293,7 @@ export interface StatisticsData {
 			/** Played in the window and joined before it; null like `played`. */
 			returning: WindowCounts | null;
 		};
-		website: { emotes: Metric; helpArticles: Metric; loggedIn: WindowCounts };
+		website: { emotes: Metric; loggedIn: WindowCounts };
 	};
 	players: {
 		daily: SeriesPoint[];

@@ -1,13 +1,12 @@
 // Regressions for the parity2 / admin review (r5), audited staff actions:
 // the Challenge Factory value caps, type-scoped order queue actions, the
-// specific audit entries (stock, help topics) and the read-only preview.
+// specific audit entries (stock) and the read-only preview.
 import { beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import {
 	ChallengeCategoryModel,
 	COMMUNITY_EVENT_CATEGORY_LEGACY_ID,
 	ExchangeOrderModel,
-	HelpCategoryModel,
 	LawModuleModel,
 	ServerLogModel,
 	StockModel,
@@ -21,7 +20,6 @@ const { call, makeUser, staff } = await loadParityAdminSuite();
 const PACK_RE = /created challenge pack/;
 const ORDER_RE = /exchange order/;
 const STOCK_RE = /stock/;
-const TOPIC_RE = /deleted help topic/;
 
 describe("Challenge Factory caps (admin-01)", () => {
 	let categoryId = "";
@@ -164,27 +162,6 @@ describe("specific audit entries (admin-05) and read-only preview (admin-06)", (
 			message: STOCK_RE,
 		}).lean();
 		expect(log?.message).toContain("quantity 5 → 9");
-	});
-
-	test("help topic delete needs a reason and names the topic", async () => {
-		const topic = await HelpCategoryModel.create({ name: "Old topic" });
-		const noReason = await call(
-			"DELETE",
-			`/api/support/admin/help/categories/${topic._id}`,
-			{ body: {}, user: staff.admin }
-		);
-		expect(noReason.status).toBe(400);
-		const res = await call(
-			"DELETE",
-			`/api/support/admin/help/categories/${topic._id}`,
-			{ body: { reason: "merged into FAQ" }, user: staff.admin }
-		);
-		expect(res.status).toBe(200);
-		const log = await ServerLogModel.findOne({
-			message: TOPIC_RE,
-		}).lean();
-		expect(log?.message).toContain('"Old topic"');
-		expect(log?.message).toContain("merged into FAQ");
 	});
 
 	test("the staff Markdown preview writes no audit row", async () => {

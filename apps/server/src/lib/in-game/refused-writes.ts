@@ -158,7 +158,6 @@ export const WRITES_UNDECIDED: readonly string[] = [
 	"POST /api/support/applications/card-designer",
 	"POST /api/support/applications/hero",
 	"POST /api/support/applications/moderator",
-	"POST /api/support/help/articles",
 	"POST /api/tf2/creations/missions/:slug/submission",
 	"POST /api/workshop/submissions",
 	"PATCH /api/workshop/submissions/:id",

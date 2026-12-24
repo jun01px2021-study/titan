@@ -135,7 +135,6 @@ function Overview({ o }: { o: StatisticsData["overview"] }) {
 						prefix="Logged in"
 					/>
 					{tile("smile", "Emotes", o.website.emotes)}
-					{tile("clipboard", "Help articles", o.website.helpArticles)}
 				</StatGrid>
 			</Section>
 			<div className="grid gap-6 lg:grid-cols-2">

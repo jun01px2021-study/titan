@@ -1,5 +1,5 @@
-// /api/support/admin — staff tooling: tickets (mod+), help review (mod+),
-// help topics (admin+), sponsored invoices (root = legacy "master").
+// /api/support/admin — staff tooling: tickets (mod+), sponsored invoices
+// (root = legacy "master").
 
 import { hasRole } from "@hype/auth";
 import { staffReasonSchema } from "@hype/contracts/admin";
@@ -25,7 +25,6 @@ import { ENV } from "../../env.server";
 import {
 	type AppEnv,
 	forbidden,
-	objectId,
 	rateLimit,
 	requireRole,
 	safeEqual,
@@ -36,15 +35,8 @@ import { idempotent } from "../../lib/idempotency";
 import { listFilter, listSort } from "../../lib/list-options-query";
 import { listSearchQ } from "../../lib/list-search-query";
 import { describe, documentAuth } from "../../lib/route-meta";
-import { staffActorOf } from "../../lib/staff-audit";
 import { MAX_TEXT, SITE_URL } from "../../services/support/constants";
 import { setTicketIssueFiling } from "../../services/support/github-issues";
-import {
-	createCategory,
-	deleteCategory,
-	reviewQueue,
-	updateCategory,
-} from "../../services/support/help";
 import {
 	adminAdvanceBillingCycle,
 	adminCreateInvoice,
@@ -70,12 +62,6 @@ import {
 } from "../../services/support/tickets";
 import { actorOf, line, numberParam, text } from "./shared";
 import { ticketQueueQuery } from "./ticket-queue-query";
-
-const categoryBody = z.object({
-	description: z.string().trim().max(1000).optional(),
-	name: line(100),
-	priority: z.coerce.number().int().min(-1000).max(1000).optional(),
-});
 
 const dollars = z.coerce
 	.number()
@@ -279,46 +265,6 @@ export const supportAdminRoutes = new Hono<AppEnv>()
 					actorOf(c),
 					c.req.valid("json")
 				)
-			)
-	)
-	/* ---------------------------- help review (mod) ---------------------------- */
-	/** GET /admin/help?userId= — pending + rejected (or one user's non-rejected). */
-	.get(
-		"/help",
-		requireRole("mod"),
-		validate("query", z.object({ userId: objectId.optional() })),
-		async (c) => c.json(await reviewQueue(c.req.valid("query").userId))
-	)
-	/* -------------------------- help topics (admin) ---------------------------- */
-	.post(
-		"/help/categories",
-		describe({ status: 201 }),
-		requireRole("admin"),
-		idempotent(),
-		validate("json", categoryBody),
-		async (c) => c.json(await createCategory(c.req.valid("json")), 201)
-	)
-	.patch(
-		"/help/categories/:id",
-		requireRole("admin"),
-		idempotent(),
-		validate("param", z.object({ id: objectId })),
-		validate("json", categoryBody.partial()),
-		async (c) =>
-			c.json(await updateCategory(c.req.valid("param").id, c.req.valid("json")))
-	)
-	.delete(
-		"/help/categories/:id",
-		requireRole("admin"),
-		idempotent(),
-		validate("param", z.object({ id: objectId })),
-		validate("json", staffReasonSchema),
-		async (c) =>
-			c.json(
-				await deleteCategory(c.req.valid("param").id, {
-					actor: staffActorOf(c),
-					reason: c.req.valid("json").reason,
-				})
 			)
 	)
 	/* ----------------------- sponsored servers (root) -------------------------- */

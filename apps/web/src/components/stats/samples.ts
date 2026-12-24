@@ -119,7 +119,7 @@ export const SAMPLE_STATISTICS: StatisticsData = {
 			reports: SOME,
 		},
 		players: { new: WINDOWS, played: WINDOWS, returning: WINDOWS },
-		website: { emotes: SOME, helpArticles: SOME, loggedIn: WINDOWS },
+		website: { emotes: SOME, loggedIn: WINDOWS },
 	},
 	players: { daily: [], last24h: [], windows: {} },
 	servers: { all: [], month: [], table: [] },

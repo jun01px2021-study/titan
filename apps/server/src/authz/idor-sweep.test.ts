@@ -74,8 +74,6 @@ const ALLOWED: Record<string, string> = {
 	"PUT /api/social/comments/{id}/like": "public comment: like toggle",
 	"PUT /api/social/posts/{id}/like": "public post: like toggle",
 	"PUT /api/social/posts/{id}/subscription": "public post: own subscription",
-	"PUT /api/support/help/articles/{number}/vote":
-		"published help article: own vote",
 	"PUT /api/workshop/collections/{id}/favourite":
 		"public or unlisted collection: own favourite",
 	"PUT /api/workshop/submissions/{id}/favourite":

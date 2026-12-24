@@ -1,11 +1,10 @@
-// Work package: support — help center content sync, and sponsored server billing jobs (legacy
+// Work package: support — sponsored server billing jobs (legacy
 // external/accounts/src/html/_cron_invoice.php, _cron_cancellation.php and
 // _cron_invoice_notification.php, which were hit by an external cron with a
 // hardcoded key). All three are idempotent.
 import { syncGithubIssues } from "../services/admin/board/github-sync";
 import { syncSponsoredServers } from "../services/servers/sponsored/sync";
 import { filePendingIssues } from "../services/support/github-issues";
-import { syncHelpCenter } from "../services/support/help";
 import {
 	expireOverdueInvoices,
 	issueRenewalInvoices,
@@ -57,19 +56,6 @@ export const supportJobs: Job[] = [
 			return result;
 		},
 		schedule: "40 * * * *",
-	}),
-	/**
-	 * Help center content pack (services/support/help/sync): writes the
-	 * articles whose pack revision is newer than the stored copy, else no-op.
-	 */
-	defineJob({
-		name: "help-center-sync",
-		run: async (ctx) => {
-			const result = await syncHelpCenter();
-			ctx.log("help center sync", { ...result });
-			return result;
-		},
-		schedule: "5,35 * * * *",
 	}),
 	/** Files of tickets that are gone (services/support/ticket-attachments). */
 	defineJob({

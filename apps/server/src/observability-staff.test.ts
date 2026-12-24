@@ -15,21 +15,21 @@ const { ForumThreadModel, GAME_SERVER_REGIONS, mongoose, ServerLogModel } =
 const { hasRole } = await import("@hype/auth");
 const { routeMetaOf } = await import("./lib/route-meta");
 const { isStaffAudited } = await import("./lib/staff-audit");
-const GENERIC_TOPIC_ENTRY = /POST \/api\/support\/admin\/help\/categories/;
+const GENERIC_FILTER_ENTRY = /POST \/api\/workshop\/filters/;
 const SPECIFIC_STOCK_ENTRY = /set key stock: priceCents/;
 
 registerObservabilitySuite();
 
 describe("staff audit trail", () => {
 	test("a staff mutation without its own entry gets a generic one", async () => {
-		const res = await call("POST", "/api/support/admin/help/categories", {
-			body: { name: "Audit topic" },
+		const res = await call("POST", "/api/workshop/filters", {
+			body: { name: "Audit filter", type: "item" },
 			user: admin,
 		});
 		expect(res.status).toBe(201);
 		const row = await ServerLogModel.findOne({
 			actorId: admin.id,
-			message: GENERIC_TOPIC_ENTRY,
+			message: GENERIC_FILTER_ENTRY,
 		}).lean();
 		expect(row?.message).toContain(`<${admin.steamId}>`);
 	});

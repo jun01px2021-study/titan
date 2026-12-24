@@ -115,12 +115,9 @@ describe("lost trail presets (#374)", () => {
 		);
 	});
 
-	test("the docs and the help have the limit", () => {
+	test("the docs have the limit", () => {
 		expect(read("apps/fumadocs/content/docs/economy/titan-plus.mdx")).toContain(
 			`Save up to ${LOST_PRESETS_MAX} setups`
 		);
-		expect(
-			read("apps/server/src/services/support/help/pack/plus.ts")
-		).toContain(`${LOST_PRESETS_MAX} presets of your setup`);
 	});
 });

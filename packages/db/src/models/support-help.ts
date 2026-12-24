@@ -1,8 +1,10 @@
-// Work package: support (help center)
+// The articles, topics and votes of the old Help Center (titantf/titan#841).
+// Its pages are docs pages now (apps/fumadocs/content/docs), and nothing on the
+// site reads or writes these three collections any more. The stored rows are
+// kept: the legacy import and the account data policy still know them.
 //
 // Legacy `help_category`, `help_article`, `help_feedback` (mapped in
-// `supportLegacyTableMap` in ./support). Article numbers draw from
-// `SupportCounter` (`nextSupportNumber` in ./support).
+// `supportLegacyTableMap` in ./support).
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
@@ -19,7 +21,7 @@ const helpCategorySchema = new Schema(
 		description: { default: "", type: String }, // description
 		name: { required: true, trim: true, type: String }, // name
 		priority: { default: 0, type: Number }, // priority (ASC)
-		slug: { trim: true, type: String }, // new: help center pack topic key (services/support/help/sync)
+		slug: { trim: true, type: String }, // key of a topic the site wrote itself
 	},
 	{ collection: "help_categories", timestamps: true }
 );
@@ -55,7 +57,7 @@ const helpArticleSchema = new Schema(
 			enum: HELP_ARTICLE_STATUSES,
 			type: String,
 		}, // pending
-		slug: { trim: true, type: String }, // new: help center pack article key (services/support/help/sync)
+		slug: { trim: true, type: String }, // key of an article the site wrote itself
 		steamId: { type: String }, // steamid, denormalized
 		title: { required: true, trim: true, type: String }, // title
 		views: { default: 0, type: Number }, // views
@@ -72,14 +74,11 @@ helpArticleSchema.index({ status: 1, editedAt: -1 });
 export const HelpArticleModel = defineModel("HelpArticle", helpArticleSchema);
 export type HelpArticle = InferSchemaType<typeof helpArticleSchema>;
 
-/** Legacy `help_feedback.response`: 0 bad/no, 1 good/yes, 2 fair/meh. */
-export const HELP_FEEDBACK = { bad: 0, fair: 2, good: 1 } as const;
-
 const helpFeedbackSchema = new Schema(
 	{
 		...legacyField, // id
 		articleId: { ref: "HelpArticle", required: true, type: ObjectId }, // article
-		response: { enum: [0, 1, 2], required: true, type: Number }, // response
+		response: { enum: [0, 1, 2], required: true, type: Number }, // response: 0 bad, 1 good, 2 fair
 		steamId: { type: String }, // steamid, denormalized
 		userId: { ref: "User", required: true, type: ObjectId }, // steamid → user
 	},

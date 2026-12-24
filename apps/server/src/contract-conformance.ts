@@ -106,7 +106,7 @@ import type {
 } from "@hype/contracts/social";
 import type { StaffQueues } from "@hype/contracts/staff-queues";
 import type { DisconnectClusters } from "@hype/contracts/stats";
-import type { HelpHome, StartupMeta } from "@hype/contracts/support";
+import type { StartupMeta } from "@hype/contracts/support";
 import type { AdminTicketList } from "@hype/contracts/support-queues";
 import type {
 	SetWeaponResponse,
@@ -339,7 +339,6 @@ export type ContractConformance = [
 		Check<Json<"/stats/statistics/disconnects", "$get">, DisconnectClusters>
 	>,
 	// support
-	Expect<Check<Json<"/support/help", "$get">, HelpHome>>,
 	Expect<Check<Json<"/support/startups/meta", "$get">, StartupMeta>>,
 	Expect<Check<Json<"/support/admin/tickets", "$get">, AdminTicketList>>,
 	// workshop

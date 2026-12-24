@@ -121,21 +121,9 @@ describe("the docs quote the staff requirements (#1509)", () => {
 		);
 	});
 
-	test("the help articles", () => {
-		const pack = read(
-			"apps/server/src/services/support/help/pack/administration.ts"
-		);
-		for (const line of [
-			`with at least ${moderator.hours} hours of playtime.`,
-			`You are a moderator now, and have been for at least ${admin.moderatorDays} days.`,
-			`You handled ${admin.staffCases?.cases} reports, tickets or appeals in the last ${admin.staffCases?.window} days.`,
-			`You have ${admin.hours} hours on Titan servers and played on ${admin.activeDays?.days} of the last ${admin.activeDays?.window} days.`,
-			`You are level ${admin.level} or higher.`,
-			`Your account is at least ${admin.accountDays} days old, with Discord linked and no bans in the last ${admin.cleanDays} days.`,
-		]) {
-			expect(pack).toContain(line);
-		}
-		const quoted = [...pack.matchAll(TEAM_DAYS_RE)].map((m) => Number(m[1]));
+	test("the days on the team in the staff rules", () => {
+		const doc = read("apps/fumadocs/content/docs/rules/staff/index.mdx");
+		const quoted = [...doc.matchAll(TEAM_DAYS_RE)].map((m) => Number(m[1]));
 		expect(quoted.length).toBeGreaterThan(0);
 		expect(new Set(quoted)).toEqual(new Set([Number(admin.moderatorDays)]));
 	});

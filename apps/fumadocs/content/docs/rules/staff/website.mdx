@@ -1,11 +1,11 @@
 ---
 title: Website
-description: Tickets, reports, bans, posts, forum, help articles and the other staff tools on titan.tf.
+description: Tickets, reports, bans, posts, forum and the other staff tools on titan.tf.
 ---
 
 Everything below lives in the staff panel at <SiteLink href="/admin">/admin</SiteLink>. Its
-home shows how many tickets, events, map requests, help articles, ban reviews, Workshop
-reviews and community votes are waiting.
+home shows how many tickets, events, map requests, ban reviews, Workshop reviews and
+community votes are waiting.
 
 <Callout type="info" title="Every action is logged">
   Each staff action is written to the <SiteLink href="/admin/logs">audit log</SiteLink> with
@@ -89,11 +89,15 @@ before and after.
 Anyone posting a large number of threads or replies in a short time gets a permanent website
 ban.
 
-## Help articles
+## Docs pages
 
-Articles written by players wait for review in <SiteLink href="/admin/support/help">Help articles</SiteLink>
-before anyone else can see them. Approve an article that is correct and useful. Reject one
-that isn't, with a reason: the author gets it in a notification.
+The answers to players' questions are pages of the [docs](/docs/help), like this one. The old
+Help Center and its review list are gone, and links to its articles open the page with the
+answer.
+
+Each page is a file in `apps/fumadocs/content/docs` of the site's code on GitHub. Change the
+text there, and it is live with the next site update. Is something wrong or missing and you
+can't change the code? Tell an admin the page and what it should say.
 
 ## Events, maps and Workshop contracts
 

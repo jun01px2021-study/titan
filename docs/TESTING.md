@@ -52,7 +52,7 @@ are relative to the run):
 | progression | quests (+ progress), contracts with task templates + rewards (restocked, so the Contracts tab has offers), 3 battle pass campaigns (live/ended/upcoming) with rewards + levels, dailies claimed, challenge sets/challenges (public + event code `TANKS2026`), community challenge weeks |
 | events | staff and user events (one pending approval, one weekly repeat), RSVPs, comments, calendar posts, daily raid |
 | workshop | 7 submissions (all types; accepted/closed/open) with ratings + comments, a filter, 3 votes (official/community/closed) with ballots |
-| support | tickets open/answered/closed with staff replies, help categories + articles (+ one pending review) with votes, player/bug reports, YouTube sponsorship, sponsored-server orders (one paid + live, one awaiting payment) |
+| support | tickets open/answered/closed with staff replies, player/bug reports, YouTube sponsorship, sponsored-server orders (one paid + live, one awaiting payment) |
 | admin | a ban, site alerts, coupons (+ redemptions), referral, gem exchange stock + orders, Titan+ key order (when the trade bot is enabled), read/unread notifications |
 | cards | a full trading-card set + duplicates for `u06` (craftable on `/inventory/cards`), part of a set for `u07`, a Festive Mystery Bundle for `u08` (drop-only items, granted with the inventory service) |
 | stats | classic MvM and Novus datasets (tours, players, maps, missions, 14 games each with per-wave stats + completions), statistics snapshots |

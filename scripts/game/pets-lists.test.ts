@@ -277,7 +277,7 @@ describe("the site shows the same lists (#1444)", () => {
 		}
 	});
 
-	test("the numbers in the perk card, the docs and the help article", () => {
+	test("the numbers in the perk card and the docs", () => {
 		const free = FREE_PETS.length;
 		const plus = PLUS_PETS.length;
 		expect(GAME_PERKS.find((perk) => perk.title === "Pets")?.description).toBe(
@@ -285,11 +285,6 @@ describe("the site shows the same lists (#1444)", () => {
 		);
 		expect(read("apps/fumadocs/content/docs/economy/titan-plus.mdx")).toContain(
 			`${free} pets are free for everyone, ${plus} need Titan+.`
-		);
-		expect(
-			read("apps/server/src/services/support/help/pack/plus.ts")
-		).toContain(
-			`${plus} Titan+ pets with \\\`!pets\\\`. Another ${free} pets are free`
 		);
 	});
 });
