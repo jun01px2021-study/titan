@@ -1,5 +1,5 @@
 /*
- * Part of micro.css (imported in order there): the shared curves, the rolling number, the rubber thumb,
+ * Part of micro.css (imported in order there): the shared curves, the rolling number,
  * the bell and its count badge. Their reduced motion rules are in
  * micro-icons.css.
  */
@@ -80,41 +80,6 @@
 			opacity: 0;
 			transform: translateY(85%);
 		}
-	}
-
-	/*
-	 * Rubber thumb: the leading edge leaps, the trailing edge follows 70ms
-	 * later and overshoots a touch, so the pill stretches and snaps back.
-	 */
-	.rubber-thumb {
-		position: absolute;
-		inset-block: 0.25rem;
-		z-index: -1;
-		background: var(--background);
-		border-radius: 9999px;
-		box-shadow:
-			0 1px 2px rgb(0 0 0 / 0.06),
-			0 2px 8px -2px rgb(0 0 0 / 0.08);
-		transition:
-			left 380ms var(--micro-spring),
-			right 380ms var(--micro-spring);
-	}
-	.dark .rubber-thumb {
-		background: var(--background);
-		box-shadow: none;
-	}
-	.rubber-thumb[data-dir="right"] {
-		transition:
-			right 300ms var(--micro-out),
-			left 460ms var(--micro-spring) 70ms;
-	}
-	.rubber-thumb[data-dir="left"] {
-		transition:
-			left 300ms var(--micro-out),
-			right 460ms var(--micro-spring) 70ms;
-	}
-	[data-quiet] .rubber-thumb {
-		display: none;
 	}
 
 	/* Bell: rings on its hook when a notification arrives. */

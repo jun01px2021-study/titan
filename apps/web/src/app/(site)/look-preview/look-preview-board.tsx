@@ -112,7 +112,7 @@ export function LookPreviewBoard() {
 				title="Look preview"
 			/>
 			<section className="space-y-3" data-shot="loadout">
-				<h2 className="font-semibold text-lg">Loadout, Site</h2>
+				<h2 className="font-semibold text-lg">Loadout, Website</h2>
 				<div className="grid gap-4 md:grid-cols-2">
 					<ProfileLookView
 						equipped={equipped}
@@ -123,7 +123,7 @@ export function LookPreviewBoard() {
 				</div>
 			</section>
 			<section className="space-y-3" data-shot="loadout-titan">
-				<h2 className="font-semibold text-lg">Loadout, Titan</h2>
+				<h2 className="font-semibold text-lg">Loadout, Game</h2>
 				<LoadoutManager />
 			</section>
 			<section className="space-y-3" data-shot="backpack">

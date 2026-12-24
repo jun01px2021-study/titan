@@ -32,7 +32,7 @@ import { DesignThumb } from "./theme-scene";
 import { useMyFlair } from "./use-my-flair";
 
 /**
- * The profile look in the Loadout's Site part: Flair (hats, frames,
+ * The profile look in the Loadout's Website part: Flair (hats, frames,
  * backdrops, names, banners, effects, themes) and the Wardrobe kinds (unusual
  * effect, stance, animated avatar, taunt) as loadout slots. One look for the whole
  * site, the same whatever in-game preset is current. The item picker is a
@@ -239,7 +239,7 @@ export function ProfileLookView({
 			</section>
 		);
 	}
-	// Grid items for the Site part's grid: a preview card, then one card per
+	// Grid items for the Website part's grid: a preview card, then one card per
 	// group, styled like the in-game slot groups.
 	return (
 		<>

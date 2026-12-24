@@ -1,7 +1,7 @@
 // Work package: wardrobe (avatar cosmetics bought with credits).
 //
 // The catalogue is code (`@hype/contracts/wardrobe-catalog`); the database
-// holds what a player owns and the item they are saving for.
+// holds what a player owns.
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
@@ -48,19 +48,3 @@ export const WardrobeUnlockModel = defineModel(
 	wardrobeUnlockSchema
 );
 export type WardrobeUnlock = InferSchemaType<typeof wardrobeUnlockSchema>;
-
-/** WardrobeGoal — the item a player pinned as the one they are saving for. */
-const wardrobeGoalSchema = new Schema(
-	{
-		itemId: { required: true, type: String },
-		userId: { ref: "User", required: true, type: ObjectId },
-	},
-	{ collection: "wardrobe_goals", timestamps: true, versionKey: false }
-);
-wardrobeGoalSchema.index({ userId: 1 }, { unique: true });
-
-export const WardrobeGoalModel = defineModel(
-	"WardrobeGoal",
-	wardrobeGoalSchema
-);
-export type WardrobeGoal = InferSchemaType<typeof wardrobeGoalSchema>;

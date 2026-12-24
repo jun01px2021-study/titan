@@ -6,30 +6,28 @@ export type UnlockState =
 	| { kind: "signed-out" }
 	| { kind: "owned" }
 	| { kind: "ready" }
-	| { hoursLeft: number; kind: "short" };
+	| { kind: "short"; missingCents: number };
 
-/** How far the balance is toward an item, and the play left. */
+/** How far the balance is toward an item, and what is missing. */
 export function progressOf(
 	item: Pick<WardrobeItemDto, "priceCents">,
-	balanceCents: number,
-	centsPerHour: number
+	balanceCents: number
 ) {
-	const left = Math.max(0, item.priceCents - balanceCents);
+	const missingCents = Math.max(0, item.priceCents - balanceCents);
 	return {
-		hoursLeft: left / centsPerHour,
+		missingCents,
 		percent:
 			item.priceCents > 0
 				? Math.min(100, (balanceCents / item.priceCents) * 100)
 				: 100,
-		ready: left === 0,
+		ready: missingCents === 0,
 	};
 }
 
-/** The unlock button's state: sign in, owned, ready to hold, or play left. */
+/** The unlock button's state: sign in, owned, ready to hold, or credits missing. */
 export function unlockState(
 	item: Pick<WardrobeItemDto, "id" | "priceCents">,
-	viewer: { balance: number; owned: readonly string[] } | null,
-	centsPerHour: number
+	viewer: { balance: number; owned: readonly string[] } | null
 ): UnlockState {
 	if (!viewer) {
 		return { kind: "signed-out" };
@@ -37,8 +35,8 @@ export function unlockState(
 	if (viewer.owned.includes(item.id)) {
 		return { kind: "owned" };
 	}
-	const p = progressOf(item, viewer.balance, centsPerHour);
+	const p = progressOf(item, viewer.balance);
 	return p.ready
 		? { kind: "ready" }
-		: { hoursLeft: p.hoursLeft, kind: "short" };
+		: { kind: "short", missingCents: p.missingCents };
 }

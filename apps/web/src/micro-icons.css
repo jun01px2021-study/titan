@@ -178,7 +178,6 @@
 		.roll .roll-out {
 			display: none;
 		}
-		.rubber-thumb,
 		.copy-check * {
 			transition: none !important;
 		}

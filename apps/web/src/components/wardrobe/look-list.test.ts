@@ -1,5 +1,5 @@
 /// <reference types="bun" />
-// The full lists of the Loadout's Site part (#1888): the groups, the search,
+// The full lists of the Loadout's Website part (#1888): the groups, the search,
 // what comes first, and the picture data of every effect.
 import { describe, expect, test } from "bun:test";
 import { UNUSUAL_EFFECTS } from "@hype/contracts/unusual-effect-list";

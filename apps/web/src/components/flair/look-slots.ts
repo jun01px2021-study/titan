@@ -42,4 +42,4 @@ export const slotLabel = ({ kind }: LookSlot): string =>
 export const AVATAR_PICKER_PARAM = "avatar";
 export const AVATAR_PICKER_VALUE = "choose";
 /** The picker from anywhere, e.g. the account menu: the Loadout's (#434). */
-export const AVATAR_PICKER_HREF = `/loadout/site?${AVATAR_PICKER_PARAM}=${AVATAR_PICKER_VALUE}`;
+export const AVATAR_PICKER_HREF = `/loadout/website?${AVATAR_PICKER_PARAM}=${AVATAR_PICKER_VALUE}`;

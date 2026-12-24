@@ -73,16 +73,13 @@ describe("GET /api/wardrobe", () => {
 		expect(body.owned).toBeNull();
 	});
 
-	test("signed in: owned ids and goal", async () => {
+	test("signed in: owned ids", async () => {
 		const u = await makeUser({ credits: 5000 });
 		await call("POST", "/stance-2/unlock", u);
-		await call("PUT", "/goal", u, { itemId: "taunt-kazotsky" });
 		const body = (await (await call("GET", "", u)).json()) as {
-			goal: string | null;
 			owned: string[];
 		};
 		expect(body.owned).toEqual(["stance-2"]);
-		expect(body.goal).toBe("taunt-kazotsky");
 	});
 });
 
@@ -144,18 +141,5 @@ describe("PUT /api/wardrobe/equip", () => {
 		expect(await (await call("GET", "", u)).json()).toMatchObject({
 			equipped: { stance: "stance-1" },
 		});
-	});
-});
-
-describe("PUT /api/wardrobe/goal", () => {
-	test("signed in only; validates the body", async () => {
-		expect(
-			(await call("PUT", "/goal", null, { itemId: "stance-1" })).status
-		).toBe(401);
-		const u = await makeUser();
-		expect((await call("PUT", "/goal", u, { itemId: 5 })).status).toBe(400);
-		const res = await call("PUT", "/goal", u, { itemId: null });
-		expect(res.status).toBe(200);
-		expect(await res.json()).toEqual({ itemId: null });
 	});
 });

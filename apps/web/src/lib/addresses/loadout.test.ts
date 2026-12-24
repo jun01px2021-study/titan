@@ -8,26 +8,26 @@ import { cleanAddress } from "../clean-addresses";
 
 describe("old addresses of the Loadout and the inventory", () => {
 	test.each([
-		["/loadout?tab=site", "/loadout/site"],
-		["/loadout?tab=cosmetics", "/loadout/cosmetics"],
-		["/loadout?tab=tf2", "/loadout/tf2"],
-		["/loadout?tab=tf2&view=browse", "/loadout/tf2/browse"],
-		["/loadout?tab=tf2&view=mine", "/loadout/tf2/mine"],
+		["/loadout?tab=site", "/loadout/website"],
+		["/loadout?tab=cosmetics", "/shop?category=Site+Look"],
+		["/loadout?tab=tf2", "/loadout/builder"],
+		["/loadout?tab=tf2&view=browse", "/loadout/builder/browse"],
+		["/loadout?tab=tf2&view=mine", "/loadout/builder/mine"],
 		// The shared loadout and the filters stay in the link.
-		["/loadout?tab=tf2&l=abc123", "/loadout/tf2?l=abc123"],
+		["/loadout?tab=tf2&l=abc123", "/loadout/builder?l=abc123"],
 		[
 			"/loadout?tab=tf2&c=soldier&primary=18-k3-w2&team=blu",
-			"/loadout/tf2?c=soldier&primary=18-k3-w2&team=blu",
+			"/loadout/builder?c=soldier&primary=18-k3-w2&team=blu",
 		],
 		[
 			"/loadout?tab=tf2&view=browse&cls=spy&sort=saves",
-			"/loadout/tf2/browse?cls=spy&sort=saves",
+			"/loadout/builder/browse?cls=spy&sort=saves",
 		],
-		["/loadout?tab=site&avatar=choose", "/loadout/site?avatar=choose"],
+		["/loadout?tab=site&avatar=choose", "/loadout/website?avatar=choose"],
 		// A part or a view it never had opens what it opened before.
 		["/loadout?tab=hats", "/loadout"],
 		["/loadout?tab=toString", "/loadout"],
-		["/loadout?tab=tf2&view=hats", "/loadout/tf2"],
+		["/loadout?tab=tf2&view=hats", "/loadout/builder"],
 		["/inventory?mode=sell", "/inventory/quicksell"],
 		["/inventory?mode=delete", "/inventory/quick-delete"],
 		["/inventory?mode=favourite", "/inventory/quick-favourite"],

@@ -38,7 +38,7 @@ describe("section share cards", () => {
 		expect(sectionOf("/workshop/balance")).toBe("workshop/balance");
 		expect(sectionOf("/forum/votes/abc")).toBe("forum/votes");
 		expect(sectionOf("/forum/thread/abc")).toBe("forum");
-		expect(sectionOf("/loadout/tf2")).toBe("loadout");
+		expect(sectionOf("/loadout/builder")).toBe("loadout");
 		expect(sectionOf("/studio/hud")).toBe("studio/hud");
 		expect(sectionOf("/studio/missions?m=abc")).toBe("studio/missions");
 	});

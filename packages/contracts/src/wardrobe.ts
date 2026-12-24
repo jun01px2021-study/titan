@@ -9,14 +9,10 @@ import { WARDROBE_ITEM_ID_MAX, WARDROBE_KINDS } from "./wardrobe-catalog";
 import { EFFECT_GROUPS } from "./wardrobe-tf2";
 
 export {
-	CREDIT_CENTS_PER_HOUR,
 	cleanWardrobe,
 	findWardrobeItem,
-	formatPlay,
-	HOURS,
 	KIND_LABEL,
 	priceCents,
-	progressToward,
 	WARDROBE,
 	WARDROBE_ACT_KINDS,
 	WARDROBE_ITEM_ID_MAX,
@@ -38,7 +34,6 @@ export const wardrobeItemSchema = z.object({
 	clip: z.string().nullable(),
 	/** What TF2 puts the effect on, for an Unusual effect of its own. */
 	group: z.enum(EFFECT_GROUPS).optional(),
-	hours: z.number(),
 	id: z.string(),
 	image: z.string(),
 	kind: z.enum(WARDROBE_KINDS),
@@ -75,13 +70,11 @@ export const wardrobeLoadoutSchema = z.object({
 
 /**
  * `GET /api/wardrobe`: the Wardrobe's own items, plus the player's owned item
- * ids, what they wear and their goal when signed in (`owned` is null when
+ * ids and what they wear when signed in (`owned` is null when
  * signed out). `items` also has each TF2 look among those.
  */
 export const wardrobeResponseSchema = z.object({
-	creditCentsPerHour: z.number().int(),
 	equipped: wardrobeLoadoutSchema,
-	goal: z.string().nullable(),
 	items: z.array(wardrobeItemSchema),
 	owned: z.array(z.string()).nullable(),
 });
@@ -98,12 +91,6 @@ export const wardrobeUnlockResultSchema = z.object({
 	unlockId: z.string(),
 });
 export type WardrobeUnlockResult = z.infer<typeof wardrobeUnlockResultSchema>;
-
-/** `PUT /api/wardrobe/goal` body and answer: the pinned item, or null. */
-export const wardrobeGoalSchema = z.object({
-	itemId: wardrobeItemIdSchema.nullable(),
-});
-export type WardrobeGoal = z.infer<typeof wardrobeGoalSchema>;
 
 /** `PUT /api/wardrobe/equip` body: wear `itemId` as `kind`, or take it off (null). */
 export const wardrobeEquipSchema = z.object({

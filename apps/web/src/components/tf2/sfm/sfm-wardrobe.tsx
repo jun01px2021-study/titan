@@ -91,7 +91,7 @@ function Paste({ onWear }: { onWear: (link: LoadoutLink) => void }) {
 						setText(event.target.value);
 						setWrong(false);
 					}}
-					placeholder="titan.tf/loadout/tf2?c=soldier..."
+					placeholder="titan.tf/loadout/builder?c=soldier..."
 					value={text}
 				/>
 				<Button disabled={!text.trim()} type="submit">

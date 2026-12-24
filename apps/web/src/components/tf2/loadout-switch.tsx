@@ -1,12 +1,9 @@
-// The loadout page's four parts: what you wear in game on Titan (presets A
-// to H), how you look on the site (flair, Titan+ look, wallet, page
-// background: #933), the cosmetics you earn by playing (stances, taunts,
-// avatars, unusual effects), and the TF2 builder. Bigger than a tab row and
-// shaped differently on purpose, so it never reads as one more row next to
-// the A to H presets under it. Each part is its name alone: nothing under it
-// explains the page. A phone is too narrow for the full names, so there each
-// part shows a short one, and Cosmetics, the longest, takes the width it
-// needs while the other three share the rest.
+// The Loadout's three parts (#1944): Game, what you wear on the Titan servers
+// (presets A to H); Website, how you look on the site (flair, Titan+ look,
+// wallet, page background: #933); and Builder, the TF2 loadouts you make and
+// share. Bigger than a tab row and shaped differently on purpose, so it never
+// reads as one more row next to the A to H presets under it. Each part is its
+// name alone: nothing under it explains the page.
 
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
@@ -14,37 +11,27 @@ import Link from "next/link";
 
 import { LOADOUT_PAGES } from "@/config/loadout-pages";
 
-export type LoadoutHalf = "titan" | "site" | "cosmetics" | "tf2";
+export type LoadoutHalf = "titan" | "site" | "tf2";
 
 const HALVES: readonly {
 	href: Route;
 	id: LoadoutHalf;
 	name: string;
-	short: string;
 }[] = [
 	{
 		href: LOADOUT_PAGES.titan.path,
 		id: "titan",
-		name: "Titan loadout",
-		short: "Titan",
+		name: "Game",
 	},
 	{
 		href: LOADOUT_PAGES.site.path,
 		id: "site",
-		name: "Site look",
-		short: "Site",
-	},
-	{
-		href: LOADOUT_PAGES.cosmetics.path,
-		id: "cosmetics",
-		name: "Cosmetics",
-		short: "Cosmetics",
+		name: "Website",
 	},
 	{
 		href: LOADOUT_PAGES.tf2.path,
 		id: "tf2",
-		name: "TF2 builder",
-		short: "TF2",
+		name: "Builder",
 	},
 ];
 
@@ -59,14 +46,13 @@ export function LoadoutSwitch({
 		<nav
 			aria-label="Loadout"
 			className={cn(
-				"grid grid-cols-[1fr_1fr_auto_1fr] gap-1 rounded-2xl bg-muted p-1 sm:inline-grid sm:min-w-[36rem] sm:grid-cols-4 lg:min-w-[44rem]",
+				"grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1 sm:inline-grid sm:min-w-[27rem] lg:min-w-[33rem]",
 				className
 			)}
 		>
 			{HALVES.map((half) => (
 				<Link
 					aria-current={half.id === at ? "page" : undefined}
-					aria-label={half.name}
 					className="min-w-0 rounded-xl px-1.5 py-2 outline-none transition-colors hover:bg-background/60 focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-background aria-[current=page]:shadow-sm sm:px-4 sm:py-2.5"
 					href={half.href}
 					key={half.id}
@@ -74,8 +60,7 @@ export function LoadoutSwitch({
 					scroll={false}
 				>
 					<span className="block truncate text-center font-display font-extrabold text-sm uppercase leading-tight sm:text-lg">
-						<span className="sm:hidden">{half.short}</span>
-						<span className="hidden sm:inline">{half.name}</span>
+						{half.name}
 					</span>
 				</Link>
 			))}

@@ -47,7 +47,7 @@ function AroundYouCard() {
 }
 
 /**
- * The Loadout's Site part: everything you wear and own on titan.tf, the
+ * The Loadout's Website part: everything you wear and own on titan.tf, the
  * same whatever in-game preset is current. Your look (flair and the
  * Wardrobe kinds), the wallet and page background, and the Titan+ perks.
  */

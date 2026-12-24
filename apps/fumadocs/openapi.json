@@ -58046,13 +58046,11 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"creditCentsPerHour": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"equipped": {"type":"object","properties":{"avatar":{"type":"string"},"stance":{"type":"string"},"taunt":{"type":"string"},"unusual":{"type":"string"}},"additionalProperties":false},
-										"goal": {"type":["string","null"]},
-										"items": {"type":"array","items":{"type":"object","properties":{"blurb":{"type":"string"},"classes":{"type":"array","items":{"type":"string"}},"clip":{"type":["string","null"]},"group":{"type":"string","enum":["hat","taunt","weapon"]},"hours":{"type":"number"},"id":{"type":"string"},"image":{"type":"string"},"kind":{"type":"string","enum":["stance","taunt","avatar","unusual"]},"name":{"type":"string"},"priceCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["blurb","clip","hours","id","image","kind","name","priceCents"],"additionalProperties":false}},
+										"items": {"type":"array","items":{"type":"object","properties":{"blurb":{"type":"string"},"classes":{"type":"array","items":{"type":"string"}},"clip":{"type":["string","null"]},"group":{"type":"string","enum":["hat","taunt","weapon"]},"id":{"type":"string"},"image":{"type":"string"},"kind":{"type":"string","enum":["stance","taunt","avatar","unusual"]},"name":{"type":"string"},"priceCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["blurb","clip","id","image","kind","name","priceCents"],"additionalProperties":false}},
 										"owned": {"anyOf":[{"type":"array","items":{"type":"string"}},{"type":"null"}]}
 									},
-									"required": ["creditCentsPerHour","equipped","goal","items","owned"],
+									"required": ["equipped","items","owned"],
 									"additionalProperties": false
 								}
 							}
@@ -58062,7 +58060,7 @@
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["wardrobe"],
-				"summary": "Wardrobe catalogue, with what you own, wear and pinned when signed in"
+				"summary": "Wardrobe catalogue, with what you own and wear when signed in"
 			}
 		},
 		"/api/wardrobe/{itemId}/unlock": {
@@ -58103,17 +58101,6 @@
 				"tags": ["wardrobe"],
 				"summary": "Wear a wardrobe item you own, or take one off",
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"anyOf":[{"type":"string","minLength":1,"maxLength":64},{"type":"null"}]},"kind":{"type":"string","enum":["stance","taunt","avatar","unusual"]}},"required":["itemId","kind"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/wardrobe/goal": {
-			"put": {
-				"operationId": "put_api_wardrobe_goal",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"anyOf":[{"type":"string","minLength":1,"maxLength":64},{"type":"null"}]}},"required":["itemId"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-				"tags": ["wardrobe"],
-				"summary": "Pin the wardrobe item you are saving for (null clears it)",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"anyOf":[{"type":"string","minLength":1,"maxLength":64},{"type":"null"}]}},"required":["itemId"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

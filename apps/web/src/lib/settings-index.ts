@@ -60,7 +60,7 @@ export const SETTING_NOTES: Partial<Record<PlayerSettingKey, string>> = {
 };
 
 /**
- * Look settings shown in the Loadout's Site part, not in Settings: they
+ * Look settings shown in the Loadout's Website part, not in Settings: they
  * choose among things you own.
  */
 export const LOADOUT_LOOK: readonly PlayerSettingKey[] = ["walletLeather"];

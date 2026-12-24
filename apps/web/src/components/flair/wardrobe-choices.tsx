@@ -1,10 +1,10 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { formatFlairCredits } from "@hype/contracts/flair-catalog";
 import type { WardrobeCatalogItem } from "@hype/contracts/wardrobe";
 import {
-	formatPlay,
-	HOURS,
+	priceCents,
 	WARDROBE,
 	type WardrobeKind,
 	type WardrobeLoadout,
@@ -67,7 +67,10 @@ const tileNote = (
 	kind: WardrobeKind,
 	classes: readonly string[] | undefined
 ) =>
-	[mine ? "Owned" : formatPlay(HOURS[kind]), classesNote(classes)]
+	[
+		mine ? "Owned" : formatFlairCredits(priceCents({ kind })),
+		classesNote(classes),
+	]
 		.filter(Boolean)
 		.join(" · ");
 

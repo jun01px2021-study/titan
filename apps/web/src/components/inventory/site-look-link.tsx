@@ -9,8 +9,8 @@ import { EquipButton, type EquipItem } from "./equip-button";
 const noStep = () => undefined;
 
 /**
- * Put a site look (#933) on: Flair is worn right here, a Wardrobe piece shows
- * in the Loadout's Cosmetics. Nothing for any other item.
+ * Put a site look (#933) on: Flair is worn right here, a Wardrobe piece goes
+ * on in the Loadout's Website part. Nothing for any other item.
  */
 export function SiteLookButton({ item }: { item: EquipItem }) {
 	const look = siteItemOfFunction(item.function);
@@ -23,7 +23,7 @@ export function SiteLookButton({ item }: { item: EquipItem }) {
 	return (
 		<Button
 			nativeButton={false}
-			render={<Link href="/loadout/cosmetics" />}
+			render={<Link href="/loadout/website#look" />}
 			size="sm"
 			variant="outline"
 		>

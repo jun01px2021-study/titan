@@ -1,13 +1,10 @@
 // The Wardrobe catalogue without zod, for client bundles
 // (`@hype/contracts/wardrobe` re-exports it next to its schemas).
 //
-// Avatar cosmetics bought with credits, which come from play time. Prices are
-// set in hours of play (the agreed ladder) and turned into credits by one
-// rate, so changing the rate reprices everything. The server is the single
-// source: it charges `priceCents(item)` and serves this list from
+// Avatar cosmetics bought with credits, one price per kind. The server is the
+// single source: it charges `priceCents(item)` and serves this list from
 // `GET /api/wardrobe`. The items themselves: ./wardrobe-items.
 
-import { compactNumber, fullNumber, isCompact } from "./number-format";
 import { siteKindWords } from "./site-look-kinds";
 import {
 	WARDROBE,
@@ -19,15 +16,12 @@ import { tf2Wardrobe } from "./wardrobe-tf2";
 
 export * from "./wardrobe-items";
 
-/** Base earn rate: 1 gem per 3 active minutes at $0.30 a gem. Credits are cents. */
-export const CREDIT_CENTS_PER_HOUR = 600;
-
-/** The price ladder, in hours of play. */
-export const HOURS: Record<WardrobeKind, number> = {
-	avatar: 25,
-	stance: 3,
-	taunt: 10,
-	unusual: 60,
+/** What an item of each kind costs, in credit cents. */
+const PRICE_CENTS: Readonly<Record<WardrobeKind, number>> = {
+	avatar: 15_000,
+	stance: 1800,
+	taunt: 6000,
+	unusual: 36_000,
 };
 
 export const KIND_LABEL: Record<WardrobeKind, string> = siteKindWords(
@@ -39,7 +33,7 @@ export const KIND_LABEL: Record<WardrobeKind, string> = siteKindWords(
 export const WARDROBE_ITEM_ID_MAX = 64;
 
 export const priceCents = (item: Pick<WardrobeItem, "kind">): number =>
-	HOURS[item.kind] * CREDIT_CENTS_PER_HOUR;
+	PRICE_CENTS[item.kind];
 
 /** The catalogue entry for `id`, if any. */
 export const findWardrobeItem = (id: string): WardrobeItem | undefined =>
@@ -82,32 +76,4 @@ export function cleanWardrobe(raw: unknown): WardrobeLoadout {
 		}
 	}
 	return out;
-}
-
-/** "6 h 40 m", "45 m", "3 h", "1,250 h 5 m", "162.7M h" (no minutes from 10K h). */
-export function formatPlay(hours: number): string {
-	const total = Math.max(0, Math.ceil(hours * 60));
-	const h = Math.floor(total / 60);
-	const m = total % 60;
-	if (h === 0) {
-		return `${m} m`;
-	}
-	if (isCompact(h)) {
-		return `${compactNumber(h)} h`;
-	}
-	return m === 0 ? `${fullNumber(h)} h` : `${fullNumber(h)} h ${m} m`;
-}
-
-/** How far the balance is toward an item, and the play left. */
-export function progressToward(
-	item: Pick<WardrobeItem, "kind">,
-	balanceCents: number
-) {
-	const price = priceCents(item);
-	const left = Math.max(0, price - balanceCents);
-	return {
-		hoursLeft: left / CREDIT_CENTS_PER_HOUR,
-		percent: Math.min(100, (balanceCents / price) * 100),
-		ready: left === 0,
-	};
 }

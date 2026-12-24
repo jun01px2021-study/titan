@@ -4,7 +4,7 @@
 // "refetch" first, then on
 // - any page: the account menu > Theme lists them beside the free themes,
 // - /inventory/me?category=Site+Theme: the five copies, each with its actions,
-// - /loadout/site: the "Website" slot and its picker.
+// - /loadout/website: the "Website" slot and its picker.
 // Nothing of it reaches titan.tf.
 
 /** The last id the API takes; no titan.tf player has it. */

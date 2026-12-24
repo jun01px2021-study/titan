@@ -25,26 +25,27 @@ const { siteStoreItems } = await import("../inventory/site-items");
 const { itemiseWardrobeUnlocks } = await import("../inventory/site-unlocks");
 const { tf2LookItemId } = await import("../inventory/tf2-look-items");
 const { equipWardrobe, takeOffLostWardrobe } = await import("./equip");
-const { getCatalog, getWardrobe, ownedItemIds, setGoal, unlockItem } =
-	await import("./wardrobe");
+const { getCatalog, getWardrobe, ownedItemIds, unlockItem } = await import(
+	"./wardrobe"
+);
 
 setupTestDb("tf2-looks");
 
 const WARDROBE_ITEM = /^Site_Wardrobe:/;
 const key = () => crypto.randomUUID();
 const NEW = [
-	{ hours: 60, id: "unusual-34", kind: "unusual" },
-	{ hours: 10, id: "taunt-463", kind: "taunt" },
-	{ hours: 3, id: "stance-stand_item1-heavy", kind: "stance" },
+	{ id: "unusual-34", kind: "unusual", price: 36_000 },
+	{ id: "taunt-463", kind: "taunt", price: 6000 },
+	{ id: "stance-stand_item1-heavy", kind: "stance", price: 1800 },
 ] as const;
 
 describe("a TF2 look", () => {
 	test.each(NEW)("$id: unlocked, in the inventory, worn", async (look) => {
-		const { hours, id, kind } = look;
+		const { id, kind, price } = look;
 		const userId = await makeUser({ credits: 100_000 });
 		const { priceCents } = await unlockItem(userId, id, key());
-		expect(priceCents).toBe(hours * 600);
-		expect((await profileOf(userId))?.credits).toBe(100_000 - hours * 600);
+		expect(priceCents).toBe(price);
+		expect((await profileOf(userId))?.credits).toBe(100_000 - price);
 		expect(await itemiseWardrobeUnlocks(userId)).toBe(1);
 
 		const copies = await InventoryItemModel.find({ userId }).lean();
@@ -55,7 +56,7 @@ describe("a TF2 look", () => {
 			await StoreItemModel.findById(tf2LookItemId(id)).lean()
 		).toMatchObject({
 			function: `Site_Wardrobe:${id}`,
-			price: hours * 600,
+			price,
 			type: SITE_ITEM_TYPE,
 		});
 
@@ -66,8 +67,8 @@ describe("a TF2 look", () => {
 		expect(mine.owned).toEqual([id]);
 		expect(mine.equipped).toEqual({ [kind]: id });
 		expect(mine.items.find((item) => item.id === id)).toMatchObject({
-			hours,
 			kind,
+			priceCents: price,
 		});
 	});
 
@@ -110,15 +111,8 @@ describe("a TF2 look", () => {
 		expect((await siteStoreItems("wardrobe", ["unusual-56"])).size).toBe(0);
 	});
 
-	test("can be the goal; one TF2 does not have can't", async () => {
+	test("one not owned can't be worn", async () => {
 		const userId = await makeUser();
-		await setGoal(userId, "stance-winner");
-		const mine = await getWardrobe(userId);
-		expect(mine.goal).toBe("stance-winner");
-		expect(mine.items.some(({ id }) => id === "stance-winner")).toBe(true);
-		await expect(setGoal(userId, "unusual-99999")).rejects.toMatchObject({
-			code: "ITEM_NOT_FOUND",
-		});
 		await expect(
 			equipWardrobe(userId, "taunt", "taunt-463")
 		).rejects.toMatchObject({ code: "NOT_OWNED" });

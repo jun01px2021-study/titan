@@ -1,7 +1,6 @@
 // The Wardrobe: avatar cosmetics bought with credits. The catalogue is code
 // (`@hype/contracts/wardrobe-catalog`, the single source of ids and prices);
-// this service owns what a player has unlocked and the item they pinned as
-// their goal.
+// this service owns what a player has unlocked.
 //
 // An unlock runs in one transaction: the credit debit (`$gte`-guarded wallet
 // op, the same one the shop uses, ledger ref = the unlock id) and the
@@ -11,9 +10,7 @@
 // (#933, ../inventory/site-unlocks.ts): from then on, holding a copy is what
 // owning the cosmetic means.
 import {
-	CREDIT_CENTS_PER_HOUR,
 	cleanWardrobe,
-	HOURS,
 	priceCents,
 	WARDROBE,
 	type WardrobeCatalog,
@@ -21,15 +18,9 @@ import {
 	type WardrobeLoadout,
 	type WardrobeResponse,
 	type WardrobeUnlockResult,
-	wardrobeKindOf,
 } from "@hype/contracts/wardrobe";
 import { tf2Wardrobe } from "@hype/contracts/wardrobe-tf2";
-import {
-	mongoose,
-	ProfileModel,
-	WardrobeGoalModel,
-	WardrobeUnlockModel,
-} from "@hype/db";
+import { mongoose, ProfileModel, WardrobeUnlockModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 import { debit } from "@hype/db/lib/wallet";
@@ -51,7 +42,6 @@ export function toWardrobeItemDto(item: LookItem): WardrobeItemDto {
 		...(item.classes ? { classes: item.classes } : {}),
 		clip: item.clip ?? null,
 		...(item.group ? { group: item.group } : {}),
-		hours: HOURS[item.kind],
 		id: item.id,
 		image: item.image,
 		kind: item.kind,
@@ -94,14 +84,6 @@ export async function ownedItemIds(
 		...WARDROBE.filter((i) => owned.has(i.id)).map((i) => i.id),
 		...[...owned].filter(tf2Wardrobe).sort(byNumber),
 	];
-}
-
-/** The pinned goal, or null (also when the stored id left the catalogue). */
-export async function getGoal(userId: Id): Promise<string | null> {
-	const doc = await WardrobeGoalModel.findOne({ userId }, { itemId: 1 }).lean<{
-		itemId: string;
-	}>();
-	return doc && wardrobeKindOf(doc.itemId) ? doc.itemId : null;
 }
 
 /** What the player wears, as stored. */
@@ -157,38 +139,29 @@ export async function getCatalog(): Promise<WardrobeCatalog> {
 	};
 }
 
-/** `GET /api/wardrobe`: the Wardrobe's own items, plus what is owned, worn and pinned when signed in. */
+/** `GET /api/wardrobe`: the Wardrobe's own items, plus what is owned and worn when signed in. */
 export async function getWardrobe(
 	userId: Id | null
 ): Promise<WardrobeResponse> {
 	const items = WARDROBE.map(toWardrobeItemDto);
 	if (!userId) {
 		return {
-			creditCentsPerHour: CREDIT_CENTS_PER_HOUR,
 			equipped: {},
-			goal: null,
 			items,
 			owned: null,
 		};
 	}
-	const [owned, goal, equipped] = await Promise.all([
+	const [owned, equipped] = await Promise.all([
 		ownedItemIds(userId),
-		getGoal(userId),
 		equippedWardrobe(userId),
 	]);
 	return {
-		creditCentsPerHour: CREDIT_CENTS_PER_HOUR,
 		equipped,
-		goal,
 		items: [
 			...items,
-			...(
-				await tf2LooksOf([
-					...owned,
-					...Object.values(equipped),
-					...(goal ? [goal] : []),
-				])
-			).map(toWardrobeItemDto),
+			...(await tf2LooksOf([...owned, ...Object.values(equipped)])).map(
+				toWardrobeItemDto
+			),
 		],
 		owned,
 	};
@@ -245,7 +218,7 @@ async function settleExisting(
  * Spend the item's price in credits and own it, in one transaction. Already
  * owned: `409 ALREADY_OWNED`, nothing spent (a retry of the same request
  * replays the unlock). Not enough credits: the wallet's `INSUFFICIENT_FUNDS`,
- * nothing written. Unlocking the pinned goal clears the goal.
+ * nothing written.
  */
 export async function unlockItem(
 	userId: Id,
@@ -290,10 +263,6 @@ export async function unlockItem(
 			if (tf2Wardrobe(item.id)) {
 				await ensureTf2LookItem(item, session);
 			}
-			await WardrobeGoalModel.deleteOne(
-				{ itemId: item.id, userId },
-				{ session }
-			);
 			return {
 				credits,
 				itemId: item.id,
@@ -316,22 +285,4 @@ export async function unlockItem(
 		}
 		throw error;
 	}
-}
-
-/** Pin (or with null, clear) the item the player is saving for. */
-export async function setGoal(
-	userId: Id,
-	itemId: string | null
-): Promise<{ itemId: string | null }> {
-	if (itemId === null) {
-		await WardrobeGoalModel.deleteOne({ userId });
-		return { itemId: null };
-	}
-	const item = await requireItem(itemId);
-	await WardrobeGoalModel.updateOne(
-		{ userId },
-		{ $set: { itemId: item.id } },
-		{ upsert: true }
-	);
-	return { itemId: item.id };
 }

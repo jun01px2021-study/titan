@@ -9,7 +9,7 @@
 // The Shop and the item catalog have the live theme without test data.
 //
 // The set "theme-mixed" is the same player with pieces of several sets on
-// (#1850): /loadout/site shows the card.
+// (#1850): /loadout/website shows the card.
 
 /** The last id the API takes; no titan.tf player has it. */
 const STEAM_ID = "76561199999999999";

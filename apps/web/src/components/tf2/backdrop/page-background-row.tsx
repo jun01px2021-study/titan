@@ -1,6 +1,6 @@
 "use client";
 
-// Loadout, Site part: the page background made in Easy SFM. Shows
+// Loadout, Website part: the page background made in Easy SFM. Shows
 // it small, sets how dim it sits, takes it away, or sends the player to
 // Easy SFM to make one.
 

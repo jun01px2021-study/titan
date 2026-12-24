@@ -198,7 +198,7 @@ describe("email copy", () => {
 		expect(one.text).toContain(
 			"Candle Cone (2027) is yours to keep. There's a new one every year."
 		);
-		expect(one.text).toContain(`Wear it: ${linkUrl("/loadout/site#look")}`);
+		expect(one.text).toContain(`Wear it: ${linkUrl("/loadout/website#look")}`);
 		expect(one.html).toContain("/email/birthday-hero-2027.png");
 		// The hat on the avatar is ONE server-drawn picture (no stacked images).
 		expect(one.html).not.toContain("/email/hat-2027.png");

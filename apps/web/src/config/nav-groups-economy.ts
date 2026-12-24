@@ -448,7 +448,7 @@ export const economyNavGroup: NavGroup = {
 			children: [
 				{
 					auth: true,
-					href: "/loadout/site",
+					href: "/loadout/website",
 					icon: PaletteIcon,
 					id: "personalize",
 					keywords: ["titan+ settings", "custom title", "name colour", "trail"],

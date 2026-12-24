@@ -169,7 +169,7 @@ export const birthday: Template = (data, ctx) => {
 				hatName: hat,
 				pictureUrl: hatAvatarUrl(d.year, d.avatarUrl),
 			}),
-			button("Wear it", "/loadout/site#look"),
+			button("Wear it", "/loadout/website#look"),
 		],
 		ctx,
 		hero: hero({

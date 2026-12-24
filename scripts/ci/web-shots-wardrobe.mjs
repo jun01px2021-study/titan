@@ -1,5 +1,5 @@
 // Test data of the Loadout's effects, taunts and stances (#1888) for the Web
-// shots workflow. "wardrobe-looks", with "refetch" first on /loadout/site: a
+// shots workflow. "wardrobe-looks", with "refetch" first on /loadout/website: a
 // made-up player who owns and wears one of each, and can buy and wear any
 // other. "worn-effect", "worn-taunt" and "worn-stance" put one on every
 // figure of a page (/leaderboards, a profile); "worn-each" gives the players
@@ -46,14 +46,13 @@ const FIRST = [
 /** Nobody's: the avatar needs one to follow what is worn. */
 const STEAM_ID = "0";
 
-const HOURS = { avatar: 25, stance: 3, taunt: 10, unusual: 60 };
-const CREDITS_PER_HOUR = 600;
-const priceOf = ({ kind }) => HOURS[kind] * CREDITS_PER_HOUR;
+/** Credit cents, as in packages/contracts/src/wardrobe-catalog.ts. */
+const PRICE = { avatar: 15_000, stance: 1800, taunt: 6000, unusual: 36_000 };
+const priceOf = ({ kind }) => PRICE[kind];
 const dto = (item) => ({
 	...item,
 	blurb: "Test data.",
 	clip: null,
-	hours: HOURS[item.kind],
 	priceCents: priceOf(item),
 });
 
@@ -105,7 +104,7 @@ export const wardrobeLooks = (viewer) => () => {
 	/** The Unusual goes on the avatar with the flair (#1897). */
 	const flair = () => (equipped.unusual ? { unusual: equipped.unusual } : {});
 	return {
-		pages: [signedInPage("/loadout/site", "SiteLook")],
+		pages: [signedInPage("/loadout/website", "SiteLook")],
 		reads: {
 			"/api/core/viewer": () => ({
 				...viewer,

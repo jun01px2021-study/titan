@@ -125,7 +125,7 @@ function PerkCard({
 }
 
 /**
- * The Titan+ perks of the Loadout's Site part as shop tiles: in the Site Look
+ * The Titan+ perks of the Loadout's Website part as shop tiles: in the Site Look
  * category, or the matches of a search above the catalogue's own results.
  */
 export function SiteShopShelf({

@@ -110,6 +110,14 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/arcade/chests", "/inventory?category=Chest"],
 	["/cards", "/inventory/cards"],
 	["/loadouts", "/loadout"],
+	// The Loadout is Game, Website and Builder; its Cosmetics are sold in the
+	// Shop only (#1944).
+	["/loadout/site", "/loadout/website"],
+	["/loadout/tf2", "/loadout/builder"],
+	["/loadout/tf2/browse", "/loadout/builder/browse"],
+	["/loadout/tf2/mine", "/loadout/builder/mine"],
+	["/loadout/cosmetics", "/shop?category=Site+Look"],
+	["/wardrobe", "/shop?category=Site+Look"],
 	// The Gems exchange is the Bank (#1335, 22 Dec 2026). The game's menus and
 	// old notifications still open /gems; Next keeps the query string.
 	// EXP packs are sold in the Supply Store only (#1734).

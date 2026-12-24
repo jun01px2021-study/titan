@@ -2,7 +2,6 @@
 
 import type { WardrobeItemDto } from "@hype/contracts/wardrobe";
 import {
-	formatPlay,
 	KIND_LABEL,
 	type WardrobeKind,
 } from "@hype/contracts/wardrobe-catalog";
@@ -13,7 +12,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 
 import { progressOf } from "./state";
 
-// The small pieces a Wardrobe tile, the goal card and the preview dialog share.
+// The small pieces of a look on its own (look-view.tsx).
 
 export function KindChip({ kind }: { kind: WardrobeKind }) {
 	return (
@@ -30,31 +29,12 @@ export function KindChip({ kind }: { kind: WardrobeKind }) {
 	);
 }
 
-/** Hours first, credits under them: players think in evenings, not credits. */
-export function Price({
-	item,
-	large = false,
-}: {
-	item: WardrobeItemDto;
-	large?: boolean;
-}) {
+/** What it costs, in credits. */
+export function Price({ item }: { item: Pick<WardrobeItemDto, "priceCents"> }) {
 	return (
-		<div>
-			<p
-				className={cn(
-					"flex items-baseline gap-1 font-display font-extrabold leading-none",
-					large ? "text-4xl" : "text-2xl"
-				)}
-			>
-				{formatPlay(item.hours)}
-				<span className="font-medium font-sans text-muted-foreground text-sm">
-					of play
-				</span>
-			</p>
-			<p className="mt-1 text-muted-foreground text-xs">
-				<CurrencyAmount amount={item.priceCents} currency="credits" />
-			</p>
-		</div>
+		<p className="font-display font-extrabold text-2xl leading-none">
+			<CurrencyAmount amount={item.priceCents} currency="credits" />
+		</p>
 	);
 }
 
@@ -62,12 +42,10 @@ export function Progress({
 	item,
 	balance,
 	owned,
-	rate,
 }: {
 	item: WardrobeItemDto;
 	balance: number | null;
 	owned: boolean;
-	rate: number;
 }) {
 	if (owned) {
 		return (
@@ -80,7 +58,7 @@ export function Progress({
 	if (balance === null) {
 		return null;
 	}
-	const p = progressOf(item, balance, rate);
+	const p = progressOf(item, balance);
 	return (
 		<div className="space-y-1.5">
 			<div
@@ -102,7 +80,14 @@ export function Progress({
 					p.ready ? "font-semibold text-success" : "text-muted-foreground"
 				)}
 			>
-				{p.ready ? "Ready to unlock" : `${formatPlay(p.hoursLeft)} to go`}
+				{p.ready ? (
+					"Ready to unlock"
+				) : (
+					<>
+						<CurrencyAmount amount={p.missingCents} currency="credits" />{" "}
+						missing
+					</>
+				)}
 			</p>
 		</div>
 	);

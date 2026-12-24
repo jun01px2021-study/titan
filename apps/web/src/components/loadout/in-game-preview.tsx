@@ -1,6 +1,6 @@
 "use client";
 
-// The live preview of the Titan+ In-game card (Loadout, Site part).
+// The live preview of the Titan+ In-game card (Loadout, Website part).
 // "Screen": your join message, the chat line with your tag, the level HUD and
 // the target HUD in your colour, as the Titan plugins print them
 // (components/tf2-scene/screen/lines.ts). "Trail": your merc running with

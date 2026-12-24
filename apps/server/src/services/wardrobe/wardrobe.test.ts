@@ -1,14 +1,9 @@
 // Wardrobe unlocks: exact spend with the item named in the ledger, owned items
 // never charged twice, insufficient credits write nothing, concurrent unlocks
-// of one item spend once, idempotent replays, and the goal pin.
+// of one item spend once, and idempotent replays.
 import { describe, expect, test } from "bun:test";
 import { priceCents, WARDROBE } from "@hype/contracts/wardrobe";
-import {
-	LedgerEntryModel,
-	ProfileModel,
-	WardrobeGoalModel,
-	WardrobeUnlockModel,
-} from "@hype/db";
+import { LedgerEntryModel, ProfileModel, WardrobeUnlockModel } from "@hype/db";
 
 import {
 	makeUser,
@@ -17,19 +12,13 @@ import {
 	setupTestDb,
 } from "../commerce/test-helpers";
 import { equipWardrobe, takeOffLostWardrobe } from "./equip";
-import {
-	getGoal,
-	getWardrobe,
-	setGoal,
-	unlockItem,
-	unlockReason,
-} from "./wardrobe";
+import { getWardrobe, unlockItem, unlockReason } from "./wardrobe";
 
 setupTestDb("wardrobe");
 
 const key = () => crypto.randomUUID();
-const STANCE = "stance-1"; // 3 h = 1800 cents
-const UNUSUAL = "unusual-burning-flames"; // 60 h = 36000 cents
+const STANCE = "stance-1"; // $18
+const UNUSUAL = "unusual-burning-flames"; // $360
 
 describe("unlock", () => {
 	test("spends exactly the price, owns the item and names it in the ledger", async () => {
@@ -56,7 +45,7 @@ describe("unlock", () => {
 		expect((await getWardrobe(userId)).owned).toEqual([STANCE]);
 	});
 
-	test("every catalogue price is hours times the credit rate", async () => {
+	test("every item costs its catalogue price", async () => {
 		const userId = await makeUser({
 			credits: WARDROBE.reduce((sum, item) => sum + priceCents(item), 0),
 		});
@@ -192,40 +181,15 @@ describe("wearing", () => {
 	});
 });
 
-describe("catalogue and goal", () => {
+describe("catalogue", () => {
 	test("signed out: the catalogue only", async () => {
 		const res = await getWardrobe(null);
 		expect(res.owned).toBeNull();
 		expect(res.equipped).toEqual({});
-		expect(res.goal).toBeNull();
-		expect(res.creditCentsPerHour).toBe(600);
 		expect(res.items.map((i) => i.id)).toEqual(WARDROBE.map((i) => i.id));
 		expect(res.items.find((i) => i.id === UNUSUAL)).toMatchObject({
-			hours: 60,
 			kind: "unusual",
 			priceCents: 36_000,
 		});
-	});
-
-	test("pin, replace and clear the goal; unknown items are refused", async () => {
-		const userId = await makeUser();
-		expect(await getGoal(userId)).toBeNull();
-		expect(await setGoal(userId, UNUSUAL)).toEqual({ itemId: UNUSUAL });
-		expect(await setGoal(userId, STANCE)).toEqual({ itemId: STANCE });
-		expect((await getWardrobe(userId)).goal).toBe(STANCE);
-		expect(await WardrobeGoalModel.countDocuments({ userId })).toBe(1);
-		await expect(setGoal(userId, "nope")).rejects.toMatchObject({
-			code: "ITEM_NOT_FOUND",
-		});
-		expect(await getGoal(userId)).toBe(STANCE);
-		expect(await setGoal(userId, null)).toEqual({ itemId: null });
-		expect(await getGoal(userId)).toBeNull();
-	});
-
-	test("unlocking the pinned goal clears it", async () => {
-		const userId = await makeUser({ credits: 5000 });
-		await setGoal(userId, STANCE);
-		await unlockItem(userId, STANCE, key());
-		expect(await getGoal(userId)).toBeNull();
 	});
 });

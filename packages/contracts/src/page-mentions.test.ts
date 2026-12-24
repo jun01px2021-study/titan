@@ -71,6 +71,12 @@ describe("page addresses", () => {
 		});
 	});
 
+	test("a loadout link from before #1944 still names it", () => {
+		const page = pageTargetOf("/loadout/tf2?l=AbCdEfGh12");
+		expect(page).toEqual({ kind: "loadout", ref: "AbCdEfGh12" });
+		expect(page && pageTargetHref(page)).toBe("/loadout/builder?l=AbCdEfGh12");
+	});
+
 	test("other pages name nothing", () => {
 		for (const href of [
 			"/market/posts",
@@ -85,7 +91,7 @@ describe("page addresses", () => {
 			"/arcade/jackpot/history",
 			"/events/new",
 			"/guilds/discover",
-			"/loadout/tf2",
+			"/loadout/builder",
 			"/maps",
 			"/market/posts/new",
 			"/outpost/mine",

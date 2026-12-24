@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 
-/** The Cosmetics part's query (wardrobe-view.tsx): one cache for both. */
+/** The query of what a player owns and wears: one cache for all who ask. */
 export const WARDROBE_KEY = ["wardrobe"] as const;
 
 const NONE: ReadonlySet<string> = new Set();

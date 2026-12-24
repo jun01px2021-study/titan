@@ -87,7 +87,7 @@ export interface BrandNew {
 
 /**
  * New pages, each its picture, its name and one plain line. The Wardrobe is
- * not here: it is the Cosmetics part of the Loadout (chapter II).
+ * not here: its looks are the Shop's, worn from the Loadout (chapter II).
  */
 export const BRAND_NEW: readonly BrandNew[] = [
 	{

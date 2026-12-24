@@ -65,6 +65,8 @@ interface PageKindRule {
 	/** The page's path, up to the name in it. */
 	path: string;
 	ref: RegExp;
+	/** Its path before #1944: written links with it still name the page. */
+	was?: string;
 	/** One page without a name of its own (the jackpot): its ref is `now`. */
 	whole?: true;
 }
@@ -153,13 +155,14 @@ export const PAGE_KINDS: Readonly<Record<PageKind, PageKindRule>> = {
 		ref: ID_RE,
 	},
 	loadout: {
-		href: (ref) => `/loadout/tf2?l=${ref}`,
+		href: (ref) => `/loadout/builder?l=${ref}`,
 		keepCase: true,
 		label: "Loadout",
 		many: "Loadouts",
 		param: "l",
-		path: "/loadout/tf2",
+		path: "/loadout/builder",
 		ref: LOADOUT_RE,
+		was: "/loadout/tf2",
 	},
 	coinflip: {
 		adult: true,
@@ -299,7 +302,7 @@ function refIn(rule: PageKindRule, page: string, query: string): string {
 		return page === rule.path ? NOW : "";
 	}
 	if (rule.param) {
-		return page === rule.path
+		return page === rule.path || page === rule.was
 			? (new URLSearchParams(query).get(rule.param) ?? "")
 			: "";
 	}

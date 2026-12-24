@@ -89,7 +89,7 @@ const SECTIONS = {
 	},
 	items: { path: "/items", top: '[aria-labelledby="catalog-results-title"]' },
 	leaderboards: { pad: 8, path: "/leaderboards", top: "main .podium" },
-	loadout: { path: "/loadout/tf2" },
+	loadout: { path: "/loadout/builder" },
 	maps: { path: "/maps", top: '[aria-labelledby="new-maps-title"]' },
 	market: { path: "/market", top: '[aria-labelledby="limited-offers-title"]' },
 	outpost: {

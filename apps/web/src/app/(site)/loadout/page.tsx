@@ -9,7 +9,7 @@ import { getMe } from "@/lib/session";
 
 export const metadata = pageMetadata(loadoutSeo("titan"));
 
-/** The site look moved from the Titan part to the Site part (#933). */
+/** The site look moved from the Game part to the Website part (#933). */
 const MOVED = { look: `${LOADOUT_PAGES.site.path}#look` };
 
 export default async function LoadoutPage() {
@@ -19,7 +19,7 @@ export default async function LoadoutPage() {
 			<HashForward moved={MOVED} />
 			<PageHeader
 				actions={<LoadoutSwitch at="titan" />}
-				description="What you use on the Titan servers. Every in-game slot follows the preset (A–H) you pick; your look on the site is in Site."
+				description="What you use on the Titan servers. Every in-game slot follows the preset (A–H) you pick; your look on the site is in Website."
 				title="Loadout"
 			/>
 			{me ? (

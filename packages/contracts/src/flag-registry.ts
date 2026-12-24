@@ -37,7 +37,7 @@ export const FEATURE_FLAGS = {
 	wearLoadouts: {
 		default: true,
 		description:
-			"TF2 loadouts in game: a player wears the loadout they built on /loadout/tf2 on every Titan server, for free, looks only. Off takes them all away: the servers give nothing and everyone wears their own Steam items. One server alone is switched off with its own setting.",
+			"TF2 loadouts in game: a player wears the loadout they built on /loadout/builder on every Titan server, for free, looks only. Off takes them all away: the servers give nothing and everyone wears their own Steam items. One server alone is switched off with its own setting.",
 		plugin: "titan-tf2loadout",
 	},
 	auctions: {

@@ -1,5 +1,5 @@
 // Game contract — items domain: TF2 loadouts worn on Titan's servers (#1726).
-// The player builds one on /loadout/tf2 and picks it per class; the game
+// The player builds one on /loadout/builder and picks it per class; the game
 // puts the items on at spawn and resupply. They are looks only and never
 // Titan items. Every item carries every field, so the plugin reads no
 // optional ones: 0 or false is none, for `quality` and `style` -1.

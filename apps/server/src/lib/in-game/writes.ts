@@ -314,7 +314,6 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"POST /api/tf2/trading/listings/:id/report",
 	"POST /api/wardrobe/:itemId/unlock",
 	"PUT /api/wardrobe/equip",
-	"PUT /api/wardrobe/goal",
 	"POST /api/workshop/collections",
 	"DELETE /api/workshop/collections/:id",
 	"PATCH /api/workshop/collections/:id",

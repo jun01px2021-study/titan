@@ -365,7 +365,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		39,
 		"loadout_shared",
 		{
-			href: "/loadout/tf2",
+			href: "/loadout/builder",
 			icon: "list",
 			subtitle: "Winter Scout.",
 			title: "Fancy Fran shared a loadout",

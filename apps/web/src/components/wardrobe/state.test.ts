@@ -5,42 +5,37 @@ import { join } from "node:path";
 import { progressOf, unlockState } from "./state";
 
 const stance = { id: "stance-1", priceCents: 1800 };
-const RATE = 600;
 
 describe("wardrobe unlock state", () => {
 	test("signed out, owned, ready and short", () => {
-		expect(unlockState(stance, null, RATE)).toEqual({ kind: "signed-out" });
-		expect(
-			unlockState(stance, { balance: 0, owned: ["stance-1"] }, RATE)
-		).toEqual({ kind: "owned" });
-		expect(unlockState(stance, { balance: 1800, owned: [] }, RATE)).toEqual({
+		expect(unlockState(stance, null)).toEqual({ kind: "signed-out" });
+		expect(unlockState(stance, { balance: 0, owned: ["stance-1"] })).toEqual({
+			kind: "owned",
+		});
+		expect(unlockState(stance, { balance: 1800, owned: [] })).toEqual({
 			kind: "ready",
 		});
-		expect(unlockState(stance, { balance: 900, owned: [] }, RATE)).toEqual({
-			hoursLeft: 1.5,
+		expect(unlockState(stance, { balance: 900, owned: [] })).toEqual({
+			missingCents: 900,
 			kind: "short",
 		});
 	});
 
 	test("progress toward an item", () => {
-		expect(progressOf(stance, 900, RATE)).toEqual({
-			hoursLeft: 1.5,
+		expect(progressOf(stance, 900)).toEqual({
+			missingCents: 900,
 			percent: 50,
 			ready: false,
 		});
-		expect(progressOf(stance, 9000, RATE)).toMatchObject({
+		expect(progressOf(stance, 9000)).toMatchObject({
 			percent: 100,
 			ready: true,
 		});
 	});
 
 	test("the page no longer says the Wardrobe is closed", () => {
-		// The page is split in three files; the unlock action is in wardrobe-dialog.tsx.
-		const view = [
-			"wardrobe-view.tsx",
-			"wardrobe-dialog.tsx",
-			"wardrobe-parts.tsx",
-		]
+		// The unlock action is in wardrobe-dialog.tsx.
+		const view = ["wardrobe-dialog.tsx", "wardrobe-parts.tsx"]
 			.map((file) => readFileSync(join(import.meta.dir, file), "utf8"))
 			.join("\n");
 		expect(view).not.toContain("Nothing can be bought here yet");

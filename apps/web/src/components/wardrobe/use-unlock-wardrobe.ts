@@ -14,8 +14,8 @@ import { api } from "@/lib/api-client";
 import { useAttemptKeys } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
 
-/** Buys a Wardrobe item with credits: on the Cosmetics part and in the
- * Loadout's pickers. A second try of the same purchase is never paid twice. */
+/** Buys a Wardrobe item with credits: in the Loadout's pickers. A
+ * second try of the same purchase is never paid twice. */
 export function useUnlockWardrobe() {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
@@ -46,7 +46,6 @@ export function useUnlockWardrobe() {
 					old?.owned
 						? {
 								...old,
-								goal: old.goal === res.itemId ? null : old.goal,
 								owned: [...new Set([...old.owned, res.itemId])],
 							}
 						: old

@@ -1,20 +1,16 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-	CREDIT_CENTS_PER_HOUR,
 	cleanWardrobe,
 	findWardrobeItem,
-	formatPlay,
 	priceCents,
-	progressToward,
 	WARDROBE,
 	WARDROBE_KINDS,
 	wardrobeKindsOff,
 } from "./wardrobe-catalog";
 
 describe("wardrobe catalogue", () => {
-	test("prices are the agreed ladder (6 credits an hour)", () => {
-		expect(CREDIT_CENTS_PER_HOUR).toBe(600);
+	test("every kind has its price", () => {
 		const price = {
 			avatar: 15_000,
 			stance: 1800,
@@ -76,20 +72,5 @@ describe("wardrobe catalogue", () => {
 	test("a stance, a taunt and an avatar replace each other; an effect does not", () => {
 		expect(wardrobeKindsOff("stance")).toEqual(["taunt", "avatar"]);
 		expect(wardrobeKindsOff("unusual")).toEqual([]);
-	});
-
-	test("formatPlay and progressToward", () => {
-		expect(formatPlay(3)).toBe("3 h");
-		expect(formatPlay(0.75)).toBe("45 m");
-		expect(formatPlay(6 + 40 / 60)).toBe("6 h 40 m");
-		expect(formatPlay(1250 + 5 / 60)).toBe("1,250 h 5 m");
-		expect(formatPlay(162_781_000)).toBe("162.7M h");
-		const stance = { kind: "stance" as const };
-		expect(progressToward(stance, 900)).toEqual({
-			hoursLeft: 1.5,
-			percent: 50,
-			ready: false,
-		});
-		expect(progressToward(stance, 5000).ready).toBe(true);
 	});
 });

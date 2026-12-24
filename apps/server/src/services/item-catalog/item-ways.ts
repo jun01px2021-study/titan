@@ -347,7 +347,7 @@ function eventWays(item: FlairItem, now: Date): ItemWays {
 		week && titanHatFor(week.year) === item.id
 			? makeWay("event", `Given to every player in ${name}`, {
 					detail,
-					href: "/loadout/site",
+					href: "/loadout/website",
 				})
 			: makeWay("event", `Was given in ${name}`, { state: "past" })
 	);
@@ -373,7 +373,10 @@ function lookWays(doc: CatalogDoc, now: Date): ItemWays {
 		case "playtime":
 		case "achievement":
 			return given(
-				makeWay("reward", "Earned by playing", { detail, href: "/wardrobe" })
+				makeWay("reward", "Earned by playing", {
+					detail,
+					href: "/loadout/website",
+				})
 			);
 		case "battlepass":
 			return given(

@@ -345,23 +345,23 @@ export default function Titan2Page() {
 			{/* ---------- 7. Store ---------- */}
 			<Part
 				id="store"
-				kicker="Priced in play time, not in your wallet."
+				kicker="Paid in credits, which you earn by playing."
 				number={7}
 			>
 				<div className="t2-copy t2-copy--wide">
 					<p>
-						Cosmetics, in your Loadout: stances, taunts, animated avatars and
-						unusual effects for your profile, each priced in hours of play. Hold
-						to unlock. Hats, frames, nameplates, effects, banners and name
-						styles sit next to them.
+						Looks for your profile, in the Shop: poses that stand still or move,
+						and Unusual effects, each at a plain price in credits. Hats, frames,
+						nameplates, effects, banners and name styles sit next to them. Wear
+						them from your Loadout.
 					</p>
 					<p>
-						<Link className="t2-btn" href="/loadout/cosmetics">
-							Open Cosmetics
+						<Link className="t2-btn" href="/shop?category=Site+Look">
+							Open the Shop
 						</Link>
 					</p>
 				</div>
-				<ul aria-label="From Cosmetics" className="t2-wardrobe">
+				<ul aria-label="From the Shop" className="t2-wardrobe">
 					{[
 						["pose-1", "A stance"],
 						["taunt-kazotsky", "Kazotsky Kick"],

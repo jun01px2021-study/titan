@@ -1,3 +1,4 @@
+import { SITE_SHELF_HREF } from "@/components/commerce/shop-filters";
 import { INVENTORY_PAGES } from "@/config/inventory-pages";
 import { LOADOUT_PAGES } from "@/config/loadout-pages";
 
@@ -8,8 +9,12 @@ const HOME = LOADOUT_PAGES.titan.path;
 /** The part of the Loadout `?tab=` opened; a value it never had was the first part. */
 function partOf(query: URLSearchParams): string {
 	const tab = query.get("tab");
-	if (tab === "site" || tab === "cosmetics") {
-		return LOADOUT_PAGES[tab].path;
+	if (tab === "site") {
+		return LOADOUT_PAGES.site.path;
+	}
+	// The Cosmetics part is gone: the Shop sells what it had (#1944).
+	if (tab === "cosmetics") {
+		return SITE_SHELF_HREF;
 	}
 	if (tab !== "tf2") {
 		return HOME;
@@ -19,7 +24,7 @@ function partOf(query: URLSearchParams): string {
 		.path;
 }
 
-/** Old addresses (#1637) of the Loadout, its TF2 builder and the inventory. */
+/** Old addresses (#1637) of the Loadout, its Builder and the inventory. */
 export const LOADOUT_ADDRESSES: readonly AddressRule[] = [
 	{
 		from: HOME,

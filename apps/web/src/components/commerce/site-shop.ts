@@ -12,7 +12,7 @@
 // achievements, contracts), season rewards, event rewards, birthday hats and
 // medals are never sold; the Loadout says how to earn them instead.
 //
-// The Titan+ perks a player sets in the Loadout's Site part (#933: name
+// The Titan+ perks a player sets in the Loadout's Website part (#933: name
 // colour, banner, URL, badge, chat tag, target HUD, trails) are listed too.
 // They are not sold one by one or for credits: each comes with Titan+, which
 // its dialog links to (/plus). Wallet leather and the page background are
@@ -63,7 +63,7 @@ export type SiteShopItem =
 	  })
 	| (SiteShopBase & { perk: Perk; priceCents?: undefined; source: "plus" });
 
-/** A Titan+ perk of the Loadout's Site part. */
+/** A Titan+ perk of the Loadout's Website part. */
 export type SitePerkItem = Extract<SiteShopItem, { source: "plus" }>;
 
 export const siteShopRef = (source: SiteShopItem["source"], id: string) =>
@@ -100,7 +100,7 @@ const fromWardrobe = (item: WardrobeItem): SiteShopItem => ({
 	wardrobe: item,
 });
 
-/** The Titan+ perks set in the Loadout's Site part (plus-settings.tsx). */
+/** The Titan+ perks set in the Loadout's Website part (plus-settings.tsx). */
 export const SITE_PERK_TITLES = [
 	"Name color",
 	"Custom banner",

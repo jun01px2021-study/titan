@@ -9,7 +9,6 @@ import type {
 } from "@hype/contracts/wardrobe";
 import {
 	findWardrobeItem,
-	HOURS,
 	priceCents,
 	type WardrobeKind,
 } from "@hype/contracts/wardrobe-catalog";
@@ -125,7 +124,6 @@ export function wardrobeDto(item: WardrobeCatalogItem): WardrobeItemDto {
 		...item,
 		blurb: own?.blurb ?? tf2WardrobeBlurb(item),
 		clip: own?.clip ?? null,
-		hours: HOURS[item.kind],
 		priceCents: priceCents(item),
 	};
 }

@@ -1,16 +1,14 @@
-// Work package: wardrobe (avatar cosmetics bought with credits, priced in
-// hours of play). Mounted at /api/wardrobe by ./index.ts.
+// Work package: wardrobe (avatar cosmetics bought with credits).
+// Mounted at /api/wardrobe by ./index.ts.
 //
-//   GET  /                   catalogue; + owned ids, what is worn and goal when signed in
+//   GET  /                   catalogue; + owned ids, what is worn when signed in
 //   GET  /catalog            every item, TF2's own effects, taunts and stances too
 //   POST /:itemId/unlock     user  spend the price in credits, own the item
 //   PUT  /equip { kind, itemId }  user  wear an owned item (null takes it off)
-//   PUT  /goal { itemId }    user  pin the item you are saving for (null clears)
 import {
 	wardrobeCatalogSchema,
 	wardrobeEquipResultSchema,
 	wardrobeEquipSchema,
-	wardrobeGoalSchema,
 	wardrobeItemIdSchema,
 	wardrobeResponseSchema,
 	wardrobeUnlockResultSchema,
@@ -33,7 +31,6 @@ import { equipWardrobe } from "../services/wardrobe/equip";
 import {
 	getCatalog,
 	getWardrobe,
-	setGoal,
 	unlockItem,
 } from "../services/wardrobe/wardrobe";
 import { requestKey } from "./commerce/common";
@@ -49,21 +46,14 @@ const equipLimit = rateLimit({
 	store: "memory",
 	windowMs: 60_000,
 });
-const goalLimit = rateLimit({
-	key: "wardrobe.goal",
-	max: 60,
-	store: "memory",
-	windowMs: 60_000,
-});
 
 export const wardrobeRoutes = new Hono<AppEnv>()
-	/** GET /api/wardrobe → { items, creditCentsPerHour, equipped, owned, goal } (owned null when signed out). */
+	/** GET /api/wardrobe → { items, equipped, owned } (owned null when signed out). */
 	.get(
 		"/",
 		describe({
 			response: wardrobeResponseSchema,
-			summary:
-				"Wardrobe catalogue, with what you own, wear and pinned when signed in",
+			summary: "Wardrobe catalogue, with what you own and wear when signed in",
 			tags: ["wardrobe"],
 		}),
 		async (c) => c.json(await getWardrobe(c.get("user")?.id ?? null))
@@ -102,21 +92,6 @@ export const wardrobeRoutes = new Hono<AppEnv>()
 			const { itemId, kind } = c.req.valid("json");
 			return c.json(await equipWardrobe(currentUser(c).id, kind, itemId));
 		}
-	)
-	/** PUT /api/wardrobe/goal { itemId | null } → { itemId }. */
-	.put(
-		"/goal",
-		describe({
-			errors: [{ code: "ITEM_NOT_FOUND", status: 404 }],
-			response: wardrobeGoalSchema,
-			summary: "Pin the wardrobe item you are saving for (null clears it)",
-			tags: ["wardrobe"],
-		}),
-		requireUser,
-		goalLimit,
-		validate("json", wardrobeGoalSchema),
-		async (c) =>
-			c.json(await setGoal(currentUser(c).id, c.req.valid("json").itemId))
 	)
 	/** POST /api/wardrobe/:itemId/unlock → spend the price in credits and own the item. */
 	.post(

@@ -186,7 +186,7 @@ test("only a public loadout is shown, and its name keeps its case", async () => 
 		{ ...loadout, slug: "UnlistedOn", visibility: "unlisted" },
 	]);
 	expect(await one("loadout", "AbCdEfGh12")).toMatchObject({
-		href: "/loadout/tf2?l=AbCdEfGh12",
+		href: "/loadout/builder?l=AbCdEfGh12",
 		state: "shown",
 		title: "Fancy",
 	});

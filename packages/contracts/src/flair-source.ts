@@ -10,8 +10,7 @@ import { compactCents, fullNumber } from "./number-format";
 
 /**
  * Shop prices in credit cents, by item quality. One credit hour of play is
- * 600 cents (the Wardrobe's `CREDIT_CENTS_PER_HOUR`), so a Common item is
- * about 5 hours of earning and a Rare one about 25.
+ * 600 cents, so a Common item is about 5 hours of earning and a Rare one about 25.
  */
 export const FLAIR_SHOP_CENTS = {
 	Common: 3000,

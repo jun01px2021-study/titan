@@ -82,7 +82,7 @@ function EarnedLooks({
 				</div>
 				<Link
 					className="font-medium text-foreground underline-offset-4 hover:underline"
-					href="/loadout/site#look"
+					href="/loadout/website#look"
 				>
 					Open the Loadout
 				</Link>

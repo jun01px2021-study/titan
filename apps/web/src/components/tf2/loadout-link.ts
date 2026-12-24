@@ -8,7 +8,7 @@
 // TF2's numbers, 0 for none); the team the merc is shown in rides along when it
 // is BLU.
 //
-//   /loadout/tf2?c=soldier&primary=18-k3-w2&cosmetic1=378-pb8383b-u13&team=blu
+//   /loadout/builder?c=soldier&primary=18-k3-w2&cosmetic1=378-pb8383b-u13&team=blu
 
 import { strangePart } from "@hype/contracts/strange-parts";
 import { killstreakFor } from "@hype/contracts/tf2-creations/loadout-item";

@@ -82,7 +82,7 @@ export function TopBar({
 	return (
 		<div className="flex min-w-0 shrink-0 items-center gap-1 lg:gap-2">
 			<Button
-				aria-label="Back to Site look"
+				aria-label="Back to Website look"
 				className="size-11 shrink-0 lg:size-10"
 				nativeButton={false}
 				render={<Link href={LOADOUT_PAGES.site.path} />}

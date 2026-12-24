@@ -23,7 +23,7 @@ const SlotPicker = dynamic(
 /**
  * loadout.php: 8 presets of every in-game slot with item picker, and the
  * weapons kept in MvM per class (loadout-slots.tsx). The site look is the
- * Loadout's Site part (components/loadout/site-look.tsx).
+ * Loadout's Website part (components/loadout/site-look.tsx).
  */
 export function LoadoutManager() {
 	const [tab, setTab] = useState<number | null>(null);

@@ -8,7 +8,7 @@ import { getMe } from "@/lib/session";
 
 export const metadata = pageMetadata(loadoutSeo("site"));
 
-/** The Loadout's Site part: how the player looks on titan.tf (#933). */
+/** The Loadout's Website part: how the player looks on titan.tf (#933). */
 export default async function LoadoutSitePage() {
 	const me = await getMe();
 	return (

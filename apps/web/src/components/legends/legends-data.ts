@@ -151,7 +151,7 @@ export const CHAPTERS: readonly Chapter[] = [
 	},
 	{
 		body: "Hats, frames, backdrops, nameplates, banners, name styles and profile effects. They show on your profile, in chat and on every leaderboard you top. Nobody is judging. Everybody is judging.",
-		cta: { href: "/loadout/site#look", label: "Open your Loadout" },
+		cta: { href: "/loadout/website#look", label: "Open your Loadout" },
 		id: "loadout",
 		kicker: "Your look",
 		nav: "Loadout",

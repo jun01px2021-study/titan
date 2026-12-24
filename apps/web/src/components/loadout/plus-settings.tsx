@@ -19,10 +19,10 @@ import { PlusProfileCard } from "./plus-profile-card";
 /**
  * Every Titan+ setting: the Discord role, the profile card (also in
  * Settings > General) and the in-game card. Drawn on the Titan+ page's Your
- * perks tab and in the Loadout's Site part; one component, one set of data.
+ * perks tab and in the Loadout's Website part; one component, one set of data.
  */
 export function PlusSettings({
-	returnTo = "/loadout/site",
+	returnTo = "/loadout/website",
 }: {
 	/** Where the Discord link comes back to. */
 	returnTo?: string;

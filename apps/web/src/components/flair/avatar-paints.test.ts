@@ -42,6 +42,6 @@ describe("class portrait avatars", () => {
 		expect(classPortraitPath("spy", "australium-gold")).toBe(
 			"/api/core/avatar/class/spy/australium-gold.png"
 		);
-		expect(AVATAR_PICKER_HREF).toBe("/loadout/site?avatar=choose");
+		expect(AVATAR_PICKER_HREF).toBe("/loadout/website?avatar=choose");
 	});
 });

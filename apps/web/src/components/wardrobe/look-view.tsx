@@ -4,7 +4,6 @@
 // content, in the same window: on the live 3D figure, with its price and the
 // button that buys it. They have no shop item of their own to open, so this is
 // where they are bought. A chunk of its own, opened by useItemView.
-import { CREDIT_CENTS_PER_HOUR } from "@hype/contracts/wardrobe-catalog";
 import { Button } from "@hype/ui/components/button";
 import {
 	DialogDescription,
@@ -79,7 +78,6 @@ export function LookView({ id, onBack }: { id: string; onBack: () => void }) {
 							balance={balance}
 							item={item}
 							owned={owned.includes(id)}
-							rate={CREDIT_CENTS_PER_HOUR}
 						/>
 					</div>
 				</div>
@@ -105,7 +103,6 @@ export function LookView({ id, onBack }: { id: string; onBack: () => void }) {
 							wear.isPending ||
 							(balance !== null && mine.isPending)
 						}
-						rate={CREDIT_CENTS_PER_HOUR}
 						viewer={balance === null ? null : { balance, owned }}
 						worn={mine.data?.equipped[item.kind] === id}
 					/>

@@ -8,7 +8,7 @@ export function FullListLink() {
 			This is a short pick. Your{" "}
 			<Link
 				className="font-medium text-foreground underline underline-offset-2"
-				href="/loadout/site"
+				href="/loadout/website"
 			>
 				Loadout
 			</Link>{" "}

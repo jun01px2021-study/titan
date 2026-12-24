@@ -59,7 +59,7 @@ describe("site look items in the shop", () => {
 			}
 		}
 	});
-	test("every Titan+ perk set in the Loadout's Site part is listed (#933)", () => {
+	test("every Titan+ perk set in the Loadout's Website part is listed (#933)", () => {
 		const perks = SITE_SHOP_ITEMS.filter((i) => i.source === "plus");
 		expect(perks.map((i) => i.name)).toEqual(
 			expect.arrayContaining([...SITE_PERK_TITLES])

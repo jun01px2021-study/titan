@@ -349,7 +349,7 @@ async function giveOne(
 	await notify(
 		{
 			category: "activity",
-			href: "/loadout/site#look",
+			href: "/loadout/website#look",
 			message: `The frame, avatar backdrop, nameplate, banner and name style of your ${name} theme are items of their own now. All five are in your inventory: wear, trade or sell each one.`,
 			push: false,
 			recipientId: copy.userId,

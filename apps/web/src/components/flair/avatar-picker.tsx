@@ -143,7 +143,7 @@ function BackdropNote({ flair }: { flair: FlairLoadout }) {
 			.{" "}
 			<Link
 				className="font-medium text-foreground underline underline-offset-4"
-				href="/loadout/site#look"
+				href="/loadout/website#look"
 			>
 				Change it in your Loadout
 			</Link>
