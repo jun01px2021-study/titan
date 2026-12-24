@@ -6,7 +6,8 @@
 // - /feed/recent: '.ann-item [data-item-hover]' is the banner of a post,
 //   'a.item-card [data-item-hover]' the card in a text,
 // - /inventory/me, "hover:" on a copy: how far it is in its level (#300),
-// - /inventory/me: both copies, two chests that give them and a present,
+// - /inventory/me: both copies, two chests that give them, a present, and a
+//   second title that is on hold for 3 days (#483),
 // - /market/mine: '#my-listings [data-item-hover]',
 // - any page: the bell ('click:[data-rail-bell]', on a phone
 //   'click:button[aria-label^="Notifications"]'),
@@ -86,9 +87,19 @@ const row = (id, copy) => ({
 	sale: 0,
 	...copy,
 });
+/** The title once more, just bought with real money (#483). */
+const HELD = {
+	...TITLE,
+	gift: null,
+	level: 12,
+	paint: null,
+	serial: 900_006,
+	unusual: null,
+};
 const OWNED = [
 	row("one-copy-title", TITLE),
 	row("one-copy-gun", GUN),
+	row("one-copy-held", HELD),
 	row(PRESENT_ID, {
 		image: "art/items/wrapped-gift.webp",
 		itemId: "test-item-present",
@@ -118,6 +129,31 @@ const details = ({ level, wear = null }, facts) => ({
 	wear,
 	...facts,
 });
+
+/** What a hold stops, and how the server words it (market/item-hold.ts). */
+const HOLD_BLOCKS = ["gift", "market", "trade"];
+const heldDetails = () => {
+	const until = new Date(Date.now() + 2 * 86_400_000);
+	const end = until.toLocaleString("en-GB", {
+		day: "numeric",
+		hour: "2-digit",
+		minute: "2-digit",
+		month: "short",
+		timeZone: "UTC",
+		year: "numeric",
+	});
+	const text = `On hold until ${end} UTC: an item bought with real money or new gems cannot be sold, traded or given for 3 days.`;
+	const free = details(HELD, {});
+	return {
+		...free,
+		hold: { reason: "bought", text, until: until.toISOString() },
+		uses: free.uses.map((use) =>
+			HOLD_BLOCKS.includes(use.kind)
+				? { ...use, allowed: false, note: text }
+				: use
+		),
+	};
+};
 
 const HTML_SIGNS = { '"': "&quot;", "&": "&amp;", "'": "&#39;", "<": "&lt;" };
 const escapeHtml = (text) =>
@@ -370,6 +406,7 @@ export const oneCopy = (viewer, inventory, chestOpen) => () => {
 					unusual: TITLE.unusual.name,
 				}),
 			}),
+			"/api/items/history/900006/details": () => ({ details: heldDetails() }),
 			"/api/items/history/900002/details": () => ({
 				details: details(GUN, {
 					levelXp: 2650,
