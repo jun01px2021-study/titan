@@ -126,7 +126,9 @@ minute and checks each enabled server with a game API key that is not `dev` or s
   heartbeat is a restart; a map change or a plugin update keeps the process. `lastExit` says how
   the old one ended: on every stop `game/server/crash-capture.sh` writes `/srv/titan/last-exit`
   (`<unix time> clean` or `crash`). A `systemctl` stop or restart, the daily restart and a TF2
-  update are clean and never alert. On a host that does not write the file nothing alerts.
+  update are clean and never alert; a restart by `health-check.sh` after a hang counts as a crash.
+  On a host that does not write the file nothing alerts. titan-server logs what it read at its first
+  map: `Heartbeat: process up 85 s (-1 = unknown), 412 of 2048 edicts in use, last exit clean at 1798071829`.
 - **Our own outages.** A heartbeat only counts when it arrives live, so missing ones are not
   judged until the API has run for 6 minutes.
 - **Player count** (#409). The number for every server is in Admin → Servers → Config ("Player

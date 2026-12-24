@@ -43,8 +43,13 @@ if [ "${1:-}" = --upload ]; then
   upload_dir "$2"; cat "$2/upload.txt" "$2/upload-failed.txt" 2>/dev/null; exit 0
 fi
 
+# health-check.sh reports a hang here first and then restarts the unit: that stop is clean, but the hang is the reason.
+hung=$(find "$R/last-exit.hang" -mmin -10 2>/dev/null); rm -f "$R/last-exit.hang"
 # success covers `systemctl stop/restart` (SIGTERM, code=killed status=TERM): a planned stop, not a crash (#1287).
-if [ "${SERVICE_RESULT:-success}" = success ]; then last_exit clean; exit 0; fi
+if [ "${SERVICE_RESULT:-success}" = success ]; then
+  if [ -n "$hung" ]; then last_exit crash; else last_exit clean; fi
+  exit 0
+fi
 sleep 2   # let journald catch the last console lines
 # A SEGV after a console `quit` or `_restart` is the exit-time crash (#1287: in sigsegv.ext.2.tf2.so on MvM,
 # in the engine on x1000; 0 players), not a gameplay crash. Planned restarts go through titan-tf2-restart.path
@@ -56,6 +61,7 @@ if journalctl -u titan-tf2 -n 200 --no-pager -o cat 2>/dev/null | grep -qE 'serv
   exit 0
 fi
 last_exit crash
+[ "${SERVICE_RESULT:-}" = hang ] && : > "$R/last-exit.hang"
 when=play
 ts=$(date -u +%Y%m%dT%H%M%SZ); D=$R/crashes/$ts; mkdir -p "$D"
 journalctl -u titan-tf2 -n 500 --no-pager -o short-iso > "$D/console-last500.log" 2>&1

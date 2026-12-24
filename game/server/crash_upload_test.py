@@ -162,6 +162,16 @@ class Test(unittest.TestCase):
         self.assertEqual(self.capture("core-dump"), "crash")
         self.assertEqual(self.capture("core-dump", 'server_message: "quit"'), "clean")
 
+    def test_last_exit_after_a_hang(self):
+        """health-check.sh captures a hang, then restarts the unit: that clean stop does not hide it."""
+        self.assertEqual(self.capture("hang"), "crash")
+        self.assertEqual(self.capture("success"), "crash")
+        self.assertEqual(self.capture("success"), "clean")
+        # A hang whose restart never came says nothing about a stop long after it.
+        self.capture("hang")
+        os.utime(os.path.join(self.d, "root", "last-exit.hang"), (0, 0))
+        self.assertEqual(self.capture("success"), "clean")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

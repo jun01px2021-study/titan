@@ -1,7 +1,8 @@
 // Tests of titan-server's pure decisions (titan-server/pure.sp): when the
 // welcome window opens on join, and which weapons nobody holds; the server
 // name and sv_tags (titan-server/names.sp, #982); why a joining player was
-// dropped and what they are told (#1584); what outdated content does (#1442). Run by
+// dropped and what they are told (#1584); what outdated content does (#1442);
+// how long the process has run and how the last one ended (#412). Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -49,7 +50,37 @@ public void OnPluginStart()
 	Tests_Run("Content_IsVoiceLine only the vo folder", Test_VoiceLine);
 	Tests_Run("Broadcast_HexDigits only whole colour tags", Test_HexDigits);
 	Tests_Run("IdleName_CanJoin one named bot, 8 bots at most", Test_IdleNameCanJoin);
+	Tests_Run("Process_ParseExit clean, crash, anything else", Test_ParseExit);
+	Tests_Run("Process_Uptime from Linux's own numbers", Test_ProcessUptime);
 	Tests_End();
+}
+
+void Test_ParseExit()
+{
+	int at;
+	bool clean;
+	AssertTrue("a planned stop", Process_ParseExit("1798071829 clean\n", at, clean));
+	AssertTrue("its time", at == 1798071829);
+	AssertTrue("is clean", clean);
+	AssertTrue("a crash", Process_ParseExit("1798071830 crash", at, clean));
+	AssertTrue("the crash's time", at == 1798071830);
+	AssertFalse("is not clean", clean);
+	AssertFalse("empty", Process_ParseExit("", at, clean));
+	AssertTrue("no time left behind", at == 0);
+	AssertFalse("another word", Process_ParseExit("1798071829 hang", at, clean));
+	AssertFalse("no time", Process_ParseExit("clean", at, clean));
+	AssertFalse("time is not a number", Process_ParseExit("179x clean", at, clean));
+	AssertFalse("a third word", Process_ParseExit("1798071829 clean now", at, clean));
+}
+
+void Test_ProcessUptime()
+{
+	AssertTrue("a live server", Process_Uptime("1665834 (srcds_linux) S 1 1665834 1665834 34816 1665834 4194560 3253065 3953 0 0 323376 24971 0 2 20 0 25 0 45778581 1698693120 340632\n", "486658.75 1868448.24\n") == 28873);
+	AssertTrue("spaces and brackets in the name", Process_Uptime("7 (a b) c) S 1 7 7 0 7 0 0 0 0 0 0 0 0 2 20 0 25 0 45778581 1 1", "486658.75 1.0") == 28873);
+	AssertTrue("machine up for a year", Process_Uptime("7 (s) S 1 7 7 0 7 0 0 0 0 0 0 0 0 2 20 0 25 0 3153600099 1 1", "31536060.00 1.0") == 60);
+	AssertTrue("just started", Process_Uptime("7 (s) S 1 7 7 0 7 0 0 0 0 0 0 0 0 2 20 0 25 0 5 1 1", "0.09 0.01") == 0);
+	AssertTrue("cut short", Process_Uptime("7 (s) S 1 7", "486658.75 1.0") == -1);
+	AssertTrue("empty", Process_Uptime("", "") == -1);
 }
 
 void Test_IdleNameCanJoin()

@@ -1,5 +1,5 @@
 // titan-server: pure decisions with no game state. Included by titan-server.sp
-// before join.sp, packwarn.sp, joinhelp.sp, fixes.sp, netlimits.sp and voicelines.sp, and by tests/test-titan-server.sp, which runs these
+// before heartbeat.sp, join.sp, packwarn.sp, joinhelp.sp, fixes.sp, netlimits.sp and voicelines.sp, and by tests/test-titan-server.sp, which runs these
 // functions inside SourceMod (`bun run game:test:sm`). Needs <sourcemod> first.
 
 #define JOIN_TEAM_RED  2   // TFTeam_Red
@@ -28,6 +28,66 @@
 bool IdleName_CanJoin(bool here, int bots, int slots, int sinceAdded)
 {
 	return !here && bots <= IDLE_NAME_BOTS_MAX && slots >= IDLE_NAME_SLOTS_JOIN && sinceAdded >= IDLE_NAME_RETRY;
+}
+
+/**
+ * Reads "<unix time> clean" or "<unix time> crash", how the last server process
+ * ended (game/server/crash-capture.sh, #412). False, and `at` 0, for anything else.
+ */
+bool Process_ParseExit(const char[] line, int &at, bool &clean)
+{
+	char parts[3][16];
+	at = 0;
+	clean = false;
+	if (ExplodeString(line, " ", parts, sizeof(parts), sizeof(parts[])) != 2)
+	{
+		return false;
+	}
+	TrimString(parts[1]);
+	clean = StrEqual(parts[1], "clean");
+	int time;
+	if ((!clean && !StrEqual(parts[1], "crash"))
+		|| StringToIntEx(parts[0], time) != strlen(parts[0]) || time <= 0)
+	{
+		clean = false;
+		return false;
+	}
+	at = time;
+	return true;
+}
+
+/**
+ * Seconds a process has run: `stat` is its /proc/<pid>/stat, whose field 22 is
+ * its start in 1/100 s after the machine's, and `machine` is /proc/uptime. -1
+ * when either is not understood.
+ */
+int Process_Uptime(const char[] stat, const char[] machine)
+{
+	// Field 2 is the name in brackets, which can hold spaces: count from its end.
+	int pos = FindCharInString(stat, ')', true);
+	if (pos == -1 || !IsCharNumeric(machine[0]))
+	{
+		return -1;
+	}
+	for (int field = 2; field < 22; field++)
+	{
+		int space = FindCharInString(stat[pos], ' ');
+		if (space == -1)
+		{
+			return -1;
+		}
+		pos += space + 1;
+	}
+	char start[24];
+	if (!IsCharNumeric(stat[pos]) || SplitString(stat[pos], " ", start, sizeof(start)) == -1)
+	{
+		return -1;
+	}
+	// Without the last two digits it is whole seconds, which always fit a cell.
+	int digits = strlen(start) - 2;
+	start[digits > 0 ? digits : 0] = '\0';
+	int seconds = StringToInt(machine) - StringToInt(start);
+	return seconds > 0 ? seconds : 0;
 }
 
 /** Is this sound, named without "sound/", a voice line (vo/)? voicelines.sp holds the listed ones back (#1579). */

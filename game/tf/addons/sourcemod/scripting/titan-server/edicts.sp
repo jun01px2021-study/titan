@@ -35,7 +35,8 @@
 //   The game rules go with it and the next frame crashes;
 // - removes dropped weapons and ammo packs while fewer than
 //   EDICTS_SWEEP_FREE slots are really free, a few per tick.
-// `sm_edicts` prints the numbers; the map's peak is logged at map end.
+// `sm_edicts` prints the numbers; the map's peak is logged at map end. The
+// heartbeat carries the count and the most since the last one (#410).
 
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
@@ -69,6 +70,8 @@ int g_iEdPeak;
 int g_iEdPeakUsed;
 int g_iEdPeakLocked;
 int g_iEdMaxUsed;
+// Most in use since the last heartbeat; a map change does not reset it.
+int g_iEdBeatUsed;
 int g_iEdSwept;
 int g_iEdRefused;
 int g_iEdTightTicks;
@@ -233,6 +236,20 @@ void Edicts_OnPluginEnd()
 	g_bEdLive = false;
 }
 
+/** Edicts in use now: the world, every player slot and the entities. */
+int Edicts_InUse()
+{
+	return MaxClients + 1 + Titan_GetEntityCount();
+}
+
+/** The most in use since the last call, at least `inUse` (the count now). */
+int Edicts_TakePeak(int inUse)
+{
+	int peak = g_iEdBeatUsed > inUse ? g_iEdBeatUsed : inUse;
+	g_iEdBeatUsed = 0;
+	return peak;
+}
+
 void Edicts_OnEntityDestroyed(int entity)
 {
 	// Entities without an edict come as a negative reference.
@@ -265,7 +282,11 @@ public Action Timer_Edicts(Handle timer)
 	Edicts_Publish(g_iEdLockedNow);
 
 	g_iEdLocked = locked;
-	g_iEdUsed = MaxClients + 1 + Titan_GetEntityCount();
+	g_iEdUsed = Edicts_InUse();
+	if (g_iEdUsed > g_iEdBeatUsed)
+	{
+		g_iEdBeatUsed = g_iEdUsed;
+	}
 
 	if (g_iEdUsed > g_iEdMaxUsed)
 	{
