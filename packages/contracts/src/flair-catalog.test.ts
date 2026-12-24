@@ -50,7 +50,7 @@ import { ITEM_QUALITIES } from "./items";
 const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
 /** Flair files, the lists of what a player wears on the site (#1781) and own themes (#1783), the site themes (#1784) and TF2's own looks (#1888). */
 const FLAIR_FILE_RE =
-	/^\.\/(?:flair-[a-z-]+|site-items|site-look-kinds|site-themes|site-wardrobe-ids|theme-lettering|theme-look|theme-parts|theme-scenery|wardrobe-tf2)$/;
+	/^\.\/(?:flair-[a-z-]+|poses|site-items|site-look-kinds|site-themes|site-wardrobe-ids|theme-lettering|theme-look|theme-parts|theme-scenery|wardrobe-tf2)$/;
 /** Only its type: the module itself would bring the titles into every page. */
 const TITLE_TYPE = 'import type { TitleGradientMode } from "./title-gradient";';
 
@@ -454,6 +454,7 @@ describe("flair catalogue", () => {
 			"./flair-source.ts",
 			"./flair-themes.ts",
 			"./flair-titan-birthday.ts",
+			"./poses.ts",
 			"./site-items.ts",
 			"./site-look-kinds.ts",
 			"./site-themes.ts",

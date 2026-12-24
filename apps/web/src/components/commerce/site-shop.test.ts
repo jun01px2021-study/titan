@@ -99,8 +99,8 @@ describe("site look items in the shop", () => {
 			new Set([1800, 6000])
 		);
 		expect(POSE_CHIPS).toEqual([
-			{ id: "still", label: "Still · 18 credits" },
-			{ id: "moving", label: "Moving · 60 credits" },
+			{ id: "still", label: "Still · $18.00 credits" },
+			{ id: "moving", label: "Moving · $60.00 credits" },
 		]);
 		expect(["still", "moving", "pose", "hat", null].map(chipOfKind)).toEqual([
 			"pose",

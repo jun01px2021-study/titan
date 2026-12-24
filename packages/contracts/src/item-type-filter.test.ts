@@ -65,7 +65,7 @@ describe("the one type filter (#1781)", () => {
 
 	test("stances, taunts and animated avatars are Poses (#1968)", () => {
 		const POSES = kindFilter("pose");
-		for (const id of ["stance-1", "taunt-queue", "avatar-laugh"] as const) {
+		for (const id of ["stance-1", "taunt-kazotsky", "avatar-laugh"] as const) {
 			const image = findWardrobeItem(id)?.image;
 			expect(itemFilterKeys({ image, type: SITE_ITEM_TYPE })).toEqual([
 				SITE_ITEM_TYPE,
