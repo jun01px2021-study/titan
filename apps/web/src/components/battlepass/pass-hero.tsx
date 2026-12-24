@@ -119,8 +119,9 @@ export function PassHero({
 				<span className="bp-ticket-num">
 					<RollingNumber value={pass.tier} />
 				</span>
-				<span className="bp-ticket-of">of {PASS_TIERS}</span>
-				{complete ? <span className="bp-ticket-done">Complete</span> : null}
+				<span className="bp-ticket-of" data-done={complete ? "" : undefined}>
+					{complete ? "Complete" : `of ${PASS_TIERS}`}
+				</span>
 			</div>
 
 			<div className="bp-hero-xp">

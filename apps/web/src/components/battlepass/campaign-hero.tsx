@@ -88,10 +88,9 @@ export function CampaignHero({
 					{reached === null ? "Tiers" : "Tier"}
 				</span>
 				<span className="bp-ticket-num">{reached ?? maxLevel}</span>
-				<span className="bp-ticket-of">
-					{reached === null ? "in the pass" : `of ${maxLevel}`}
+				<span className="bp-ticket-of" data-done={complete ? "" : undefined}>
+					{ticketStub(reached, maxLevel)}
 				</span>
-				{complete ? <span className="bp-ticket-done">Complete</span> : null}
 			</div>
 
 			<div className="bp-hero-xp">
@@ -141,6 +140,14 @@ export function CampaignHero({
 			</div>
 		</header>
 	);
+}
+
+/** The ticket's stub: the size of the pass, or that all of it is done. */
+function ticketStub(reached: number | null, maxLevel: number): string {
+	if (reached === null) {
+		return "in the pass";
+	}
+	return reached >= maxLevel ? "Complete" : `of ${maxLevel}`;
 }
 
 const SPACES = /\s+/;

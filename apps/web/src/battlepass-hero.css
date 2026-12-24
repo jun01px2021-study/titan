@@ -53,9 +53,6 @@
 			gap: 1.25rem 2.5rem;
 			padding: 2.75rem 2.75rem 2.25rem;
 		}
-		.bp-hero-xp {
-			margin-top: 1rem;
-		}
 	}
 	.bp-hero-slab {
 		position: absolute;
@@ -329,29 +326,32 @@
 		letter-spacing: 0.08em;
 		opacity: 0.65;
 	}
-	.bp-ticket-done {
-		position: absolute;
-		top: 46%;
-		left: 50%;
-		padding: 0.1rem 0.45rem;
-		font-size: 0.72rem;
+	/* Every tier reached: the stub says so, and the number stays readable. */
+	.bp-ticket-of[data-done] {
 		font-weight: 800;
 		color: #b3261e;
-		text-transform: uppercase;
-		letter-spacing: 0.14em;
-		border: 2.5px solid currentColor;
-		border-radius: 0.3rem;
-		mix-blend-mode: multiply;
-		rotate: -14deg;
-		translate: -50% -50%;
+		opacity: 1;
 	}
 
-	/* XP to the next tier: a punched strip, one notch per tenth. */
+	/*
+	 * XP to the next tier: a punched strip, one notch per tenth, on the poster's
+	 * own dark foot. The slab's art stops above it, so the words, the swords and
+	 * the empty part of the bar are never on a picture.
+	 */
 	.bp-hero-xp {
 		display: flex;
 		flex-direction: column;
 		grid-area: xp;
 		gap: 0.6rem;
+		padding: 1rem 1.25rem 1.5rem;
+		margin: 0 -1.25rem -1.5rem;
+		background: #0c0c11;
+	}
+	@media (min-width: 40rem) {
+		.bp-hero-xp {
+			padding: 1.15rem 2.75rem 1.75rem;
+			margin: 0.75rem -2.75rem -2.25rem;
+		}
 	}
 	.bp-xp-line {
 		display: flex;
@@ -372,7 +372,7 @@
 		position: relative;
 		height: 0.95rem;
 		overflow: hidden;
-		background: rgb(255 255 255 / 0.12);
+		background: #34343f;
 		border-radius: 9999px;
 	}
 	.bp-xp::after {
