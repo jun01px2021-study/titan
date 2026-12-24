@@ -192,7 +192,7 @@ describe("productNode", () => {
 	test("has no offers for a price that is not in a real currency", () => {
 		const node = productNode({
 			description: "A hat",
-			image: "/img/items/hat.png",
+			image: "images/items/hat.png",
 			name: "Unusual Team Captain",
 			offer: { price: 1200, priceCurrency: "credits" },
 			path: "/item/12045",
@@ -200,7 +200,7 @@ describe("productNode", () => {
 		});
 		expect(node).toMatchObject({
 			"@type": "Product",
-			image: absoluteUrl("/img/items/hat.png"),
+			image: absoluteUrl("/assets/images/items/hat.png"),
 			name: "Unusual Team Captain",
 		});
 		expect(node.offers).toBeUndefined();

@@ -8,6 +8,7 @@ import { CatalogItemView } from "@/components/item-catalog/item-detail";
 import { loadCatalogDetail } from "@/components/item-catalog/load-catalog";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer } from "@/components/site/page-header";
+import { itemImageUrl } from "@/lib/items";
 import { describe, pageMetadata } from "@/lib/seo";
 import { productNode } from "@/lib/seo-schema";
 import { article } from "@/lib/seo-schema-workshop";
@@ -44,7 +45,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	];
 	return pageMetadata({
 		description: describe(facts.filter(Boolean).join(" ")),
-		image: item.image ? { alt: name, url: item.image } : undefined,
+		image: item.image
+			? { alt: name, url: itemImageUrl(item.image) }
+			: undefined,
 		path: `/items/${item.slug}`,
 		title: `${plainText(item.name)} · Item Catalog`,
 	});

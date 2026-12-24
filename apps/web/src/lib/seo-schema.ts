@@ -1,5 +1,6 @@
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import { ORGANIZATION_ID } from "@/components/seo/json-ld";
+import { itemImageUrl } from "@/lib/items";
 import { absoluteUrl, SITE_NAME } from "@/lib/seo";
 
 /**
@@ -258,7 +259,8 @@ export function productNode(product: ProductInput): SchemaNode {
 		// One line: a multi-line item description reads as sentences (#1257).
 		description:
 			product.description?.replace(WHITESPACE, " ").trim() || undefined,
-		image: product.image ? absoluteUrl(product.image) : undefined,
+		// The catalogue keeps the plain path ("images/items/..."): served under /assets.
+		image: product.image ? absoluteUrl(itemImageUrl(product.image)) : undefined,
 		name: product.name,
 		offers: offer,
 		sku: product.sku ?? undefined,
