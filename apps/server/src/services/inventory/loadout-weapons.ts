@@ -327,7 +327,7 @@ export async function setWeapon(
 				steamId: owner.steamId,
 			},
 		},
-		{ session, upsert: true }
+		{ session: session ?? undefined, upsert: true }
 	);
 	return { pick: { classType, inventoryId: String(copy._id), slot } };
 }
