@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 
 /** Rows on the page whose tags may wrap out of sight, refitted together. */
@@ -76,6 +77,11 @@ let observer: ResizeObserver | null = null;
  * layout, and before the page is painted, the box is held to the width of
  * what shows. It is measured again when the window or the box changes size,
  * or the fonts arrive.
+ *
+ * `transition-none`: reduced motion and the low performance mode give every
+ * element a 0.01 ms transition, on all properties unless it names its own. The
+ * width read right after the hold is let go was then still the old one, so the
+ * box jumped between its two widths on every frame, for ever (#1822).
  */
 export function ShownWidth({
 	children,
@@ -113,7 +119,7 @@ export function ShownWidth({
 		};
 	});
 	return (
-		<span className={className} ref={ref}>
+		<span className={cn("transition-none", className)} ref={ref}>
 			{children}
 		</span>
 	);
