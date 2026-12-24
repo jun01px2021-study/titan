@@ -50,6 +50,7 @@ import {
 	useMarkNotifications,
 } from "@/components/core/use-mark-notifications";
 import { GuildInviteAnswer } from "@/components/guilds/invite-answer";
+import { InterestedAnswer } from "@/components/servers/interested/interested-answer";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import { api } from "@/lib/api-client";
@@ -444,6 +445,7 @@ function NotificationRow({
 					) : null}
 					<GuildInviteAnswer notice={n} onAnswered={openRow} />
 					<PartyInviteAnswer notice={n} onAnswered={openRow} />
+					<InterestedAnswer notice={n} onAnswered={openRow} />
 				</div>
 				{entry.read ? null : (
 					<span

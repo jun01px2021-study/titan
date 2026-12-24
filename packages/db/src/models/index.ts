@@ -155,6 +155,7 @@ export * from "./secret-santa";
 export * from "./section-seen";
 // Real game-server cost per month and daily exchange rates (#954).
 export * from "./server-costs";
+export * from "./server-interest";
 export * from "./server-live";
 // Players who wait for a server together (#510).
 export * from "./server-queue";

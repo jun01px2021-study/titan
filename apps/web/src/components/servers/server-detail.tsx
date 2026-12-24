@@ -34,6 +34,7 @@ import { api } from "@/lib/api-client";
 import { isTfClass } from "@/lib/class-avatar";
 import { serverDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
+import { InterestedPanel } from "./interested/interested-panel";
 import { locationOf } from "./locations";
 import { mapHref } from "./rotation-model";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
@@ -181,6 +182,11 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 				}
 				title={s?.hostname ?? server.address}
 			/>
+			{s ? (
+				<InterestedPanel
+					target={{ kind: "server", serverId: server.serverId }}
+				/>
+			) : null}
 			<NowAndNext server={server} />
 			<ServerFacts server={server} />
 			<Card className="gap-0 py-0">

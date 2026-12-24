@@ -20848,7 +20848,12 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"changed":{"type":"array","items":{"type":"string"}},"list":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"integer","minimum":0,"maximum":2147483647},"weapons":{"type":"array","items":{"type":"object","properties":{"attributes":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":63},"value":{"type":"string","minLength":1,"maxLength":7}},"required":["name","value"],"additionalProperties":false}},"keys":{"type":"array","items":{"type":"string","minLength":1,"maxLength":63}},"name":{"type":"string","minLength":1,"maxLength":63},"reason":{"type":"string","maxLength":191},"text":{"type":"string","maxLength":255}},"required":["attributes","keys"],"additionalProperties":false}}},
+									"properties": {
+										"changed": {"type":"array","items":{"type":"string"}},
+										"list": {"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},
+										"version": {"type":"integer","minimum":0,"maximum":2147483647},
+										"weapons": {"type":"array","items":{"type":"object","properties":{"attributes":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":63},"value":{"type":"string","minLength":1,"maxLength":7}},"required":["name","value"],"additionalProperties":false}},"keys":{"type":"array","items":{"type":"string","minLength":1,"maxLength":63}},"name":{"type":"string","minLength":1,"maxLength":63},"reason":{"type":"string","maxLength":191},"text":{"type":"string","maxLength":255}},"required":["attributes","keys"],"additionalProperties":false}}
+									},
 									"required": ["changed","list","version","weapons"],
 									"additionalProperties": false
 								}
@@ -21540,7 +21545,16 @@
 				},
 				"tags": ["game"],
 				"summary": "Open Outpost listings, Titan and TF2 items (for !outpost)",
-				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":200}},{"in":"query","name":"here","required":false,"schema":{"type":"string","enum":["0","1"]}},{"in":"query","name":"item","required":false,"schema":{"type":"string","minLength":1,"maxLength":60}},{"in":"query","name":"kind","required":false,"schema":{"default":"all","type":"string","enum":["all","titan","tf2"]}},{"in":"query","name":"limit","required":false,"schema":{"default":5,"type":"integer","minimum":1,"maximum":10}},{"in":"query","name":"name","required":false,"schema":{"type":"string","minLength":1,"maxLength":64}},{"in":"query","name":"trader","required":false,"schema":{"type":"string"}},{"in":"query","name":"width","required":false,"schema":{"default":36,"type":"integer","minimum":24,"maximum":80}}],
+				"parameters": [
+					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":200}},
+					{"in":"query","name":"here","required":false,"schema":{"type":"string","enum":["0","1"]}},
+					{"in":"query","name":"item","required":false,"schema":{"type":"string","minLength":1,"maxLength":60}},
+					{"in":"query","name":"kind","required":false,"schema":{"default":"all","type":"string","enum":["all","titan","tf2"]}},
+					{"in":"query","name":"limit","required":false,"schema":{"default":5,"type":"integer","minimum":1,"maximum":10}},
+					{"in":"query","name":"name","required":false,"schema":{"type":"string","minLength":1,"maxLength":64}},
+					{"in":"query","name":"trader","required":false,"schema":{"type":"string"}},
+					{"in":"query","name":"width","required":false,"schema":{"default":36,"type":"integer","minimum":24,"maximum":80}}
+				],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
@@ -46693,6 +46707,54 @@
 		"/api/servers/game/rcon/claim": {"post":{"operationId":"post_api_servers_game_rcon_claim","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
 		"/api/servers/game/seed": {"post":{"operationId":"post_api_servers_game_seed","responses":{"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"steamId":{"type":"string","minLength":1,"maxLength":64}},"required":["steamId"]}}},"required":true},"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
 		"/api/servers/game/version": {"get":{"operationId":"get_api_servers_game_version","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
+		"/api/servers/interested": {
+			"get": {
+				"operationId": "get_api_servers_interested",
+				"responses": {
+					"200": {
+						"content": {"application/json":{"schema":{"type":"object","properties":{"available":{"type":"boolean"},"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"hidden":{"type":"integer","minimum":0,"maximum":9007199254740991},"mine":{"type":"boolean"},"people":{"maxItems":50,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},"target":{"type":"string"},"title":{"type":"string"},"until":{"type":["string","null"]}},"required":["available","count","hidden","mine","people","target","title","until"],"additionalProperties":false}}},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Who is interested in a server, playlist or mission",
+				"parameters": [{"in":"query","name":"target","required":true,"schema":{"type":"string","maxLength":209}}]
+			},
+			"post": {
+				"operationId": "post_api_servers_interested",
+				"responses": {
+					"200": {
+						"content": {"application/json":{"schema":{"type":"object","properties":{"available":{"type":"boolean"},"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"hidden":{"type":"integer","minimum":0,"maximum":9007199254740991},"mine":{"type":"boolean"},"people":{"maxItems":50,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},"target":{"type":"string"},"title":{"type":"string"},"until":{"type":["string","null"]}},"required":["available","count","hidden","mine","people","target","title","until"],"additionalProperties":false}}},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "I am interested in a server, playlist or mission",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"target":{"type":"string","maxLength":209}},"required":["target"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/interested/join": {"get":{"operationId":"get_api_servers_interested_join","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"connectUrl":{"type":"string"},"server":{"type":"string"},"state":{"type":"string","enum":["ready","starting","start","full","none"]},"title":{"type":"string"}},"required":["connectUrl","server","state","title"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"summary":"Where interested players meet now","parameters":[{"in":"query","name":"target","required":true,"schema":{"type":"string","maxLength":209}}],"security":[{"session":[]}],"x-required-role":"user"}},
+		"/api/servers/interested/leave": {
+			"post": {
+				"operationId": "post_api_servers_interested_leave",
+				"responses": {
+					"200": {
+						"content": {"application/json":{"schema":{"type":"object","properties":{"available":{"type":"boolean"},"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"hidden":{"type":"integer","minimum":0,"maximum":9007199254740991},"mine":{"type":"boolean"},"people":{"maxItems":50,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},"target":{"type":"string"},"title":{"type":"string"},"until":{"type":["string","null"]}},"required":["available","count","hidden","mine","people","target","title","until"],"additionalProperties":false}}},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "I am not interested any more",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"target":{"type":"string","maxLength":209}},"required":["target"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/servers/join": {"get":{"operationId":"get_api_servers_join","responses":{"302":{"description":"Redirect","headers":{"Location":{"schema":{"type":"string"}}}},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"summary":"Join a server by its titan.tf name","description":"Redirects to steam://connect/<ip:port> of a titan.tf server name, because Steam can't join by name.","parameters":[{"in":"query","name":"address","required":true,"schema":{"type":"string","maxLength":260}}]}},
 		"/api/servers/maps": {"get":{"operationId":"get_api_servers_maps","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"parameters":[{"in":"query","name":"scope","required":false,"schema":{"default":"year","type":"string","enum":["year","newest","all"]}}]}},
 		"/api/servers/maps/info/{map}": {"get":{"operationId":"get_api_servers_maps_info_map","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"parameters":[{"in":"path","name":"map","required":true,"schema":{"type":"string","pattern":"^\\w[\\w.-]{0,127}$"}}]}},
@@ -53372,6 +53434,164 @@
 				"tags": ["tf2-creations"],
 				"summary": "What my Strange loadout items counted",
 				"description": "What every Strange loadout item I used on Titan's servers counted: `kills` on players, and in `parts` its Strange Parts and what it counts by itself, such as the buildings a Sapper sapped. `defindex` is the item's number in the game (an Australium's is that of its gold twin), `type` TF2's number of what is counted. An item that counted nothing yet is left out.",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/tf2/creations/loadouts/active/presets": {
+			"put": {
+				"operationId": "put_api_tf2_creations_loadouts_active_presets",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"enabled": {"type":"boolean"},
+										"presets": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"loadouts": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+																"name": {"type":"string","minLength":1,"maxLength":80},
+																"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"},
+																"payload": {
+																	"type": "object",
+																	"properties": {
+																		"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+																		"held": {"type":"string","enum":["primary","secondary","melee"]},
+																		"items": {
+																			"maxItems": 10,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"australium": {"type":"boolean"},
+																					"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																					"festive": {"type":"boolean"},
+																					"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																					"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																					"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																					"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																					"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																					"sheen": {"type":"integer","minimum":1,"maximum":7},
+																					"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																					"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																					"style": {"type":"integer","minimum":0,"maximum":64},
+																					"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																					"wear": {"type":"number","enum":[1,2,3,4,5]}
+																				},
+																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"schemaVersion": {"type":"number","const":1}
+																	},
+																	"required": ["class","held","items","schemaVersion"],
+																	"additionalProperties": false
+																}
+															},
+															"required": ["class","name","slug","payload"],
+															"additionalProperties": false
+														}
+													},
+													"preset": {"type":"integer","minimum":0,"maximum":7}
+												},
+												"required": ["loadouts","preset"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["enabled","presets"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`LOADOUT_ITEMS_INVALID`; `WRONG_SLOT`","x-error-codes":["LOADOUT_ITEMS_INVALID","WRONG_SLOT"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CREATION_QUOTA_EXCEEDED`","x-error-codes":["CREATION_QUOTA_EXCEEDED"]},
+					"413": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PAYLOAD_TOO_LARGE`","x-error-codes":["PAYLOAD_TOO_LARGE"]},
+					"503": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TF2_CATALOG_UNAVAILABLE`","x-error-codes":["TF2_CATALOG_UNAVAILABLE"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "Change what I wear on many classes and presets at once",
+				"description": "The items of up to nine classes in up to eight presets, saved like one: all of them or, when one is refused, none. `kept` sets the weapons kept in MvM of the class, or null to take one out of its slot. Answers every preset that changed.",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"changes": {
+										"minItems": 1,
+										"maxItems": 72,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"kept": {"maxItems":3,"type":"array","items":{"type":"object","properties":{"inventoryId":{"anyOf":[{"type":"string","pattern":"^[a-f\\d]{24}$"},{"type":"null"}]},"slot":{"type":"integer","minimum":0,"maximum":2}},"required":["inventoryId","slot"],"additionalProperties":false}},
+												"payload": {
+													"type": "object",
+													"properties": {
+														"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+														"held": {"type":"string","enum":["primary","secondary","melee"]},
+														"items": {
+															"maxItems": 10,
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"australium": {"type":"boolean"},
+																	"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																	"festive": {"type":"boolean"},
+																	"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																	"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																	"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																	"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																	"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																	"sheen": {"type":"integer","minimum":1,"maximum":7},
+																	"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																	"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																	"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																	"style": {"type":"integer","minimum":0,"maximum":64},
+																	"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																	"wear": {"type":"number","enum":[1,2,3,4,5]}
+																},
+																"required": ["defindex","slot"],
+																"additionalProperties": false
+															}
+														},
+														"schemaVersion": {"type":"number","const":1}
+													},
+													"required": ["class","held","items","schemaVersion"],
+													"additionalProperties": false
+												},
+												"preset": {"type":"integer","minimum":0,"maximum":7}
+											},
+											"required": ["payload","preset"],
+											"additionalProperties": false
+										}
+									}
+								},
+								"required": ["changes"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

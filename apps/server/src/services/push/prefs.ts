@@ -64,12 +64,14 @@ const REWARD_TYPES: ReadonlySet<string> = new Set([
 	"title.granted",
 ]);
 /**
- * Asked for one by one (the event reminder switch, a server's own bell), so
- * no category switch applies. ./alerts.ts creates them only when wanted.
+ * Asked for one by one (the event reminder switch, a server's own bell, the
+ * Interested button), so no category switch applies. ./alerts.ts and
+ * servers/interested create them only when wanted.
  */
 const OWN_SWITCH_TYPES: ReadonlySet<string> = new Set([
 	"event.starting_soon",
 	"server.seeding",
+	"servers.interested",
 ]);
 
 interface NotificationKind {

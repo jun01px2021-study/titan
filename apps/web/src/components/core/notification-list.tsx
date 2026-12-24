@@ -28,6 +28,7 @@ import { PartyInviteAnswer } from "@/components/chat/party-invite-answer";
 import { CurrencyText } from "@/components/core/currency-amount";
 import type { CoreNotification } from "@/components/core/types";
 import { GuildInviteAnswer } from "@/components/guilds/invite-answer";
+import { InterestedAnswer } from "@/components/servers/interested/interested-answer";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import type { CursorPage } from "@/lib/types";
@@ -275,6 +276,7 @@ function NotificationRow({
 						) : null}
 						<GuildInviteAnswer notice={n} onAnswered={openRow} />
 						<PartyInviteAnswer notice={n} onAnswered={openRow} />
+						<InterestedAnswer notice={n} onAnswered={openRow} />
 					</div>
 				</div>
 			</div>

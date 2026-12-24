@@ -231,6 +231,8 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"PUT /api/progression/tracking/order",
 	"POST /api/secret-santa/parcel/open",
 	"PUT /api/servers/:id/favorite",
+	"POST /api/servers/interested",
+	"POST /api/servers/interested/leave",
 	"POST /api/servers/maps/requests",
 	"PUT /api/social/blocks/:steamId",
 	"POST /api/social/blog/:id/view",

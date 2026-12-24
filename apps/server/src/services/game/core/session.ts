@@ -15,6 +15,7 @@ import {
 	playerLeft,
 	type SessionMove,
 } from "../../chat/player-lines";
+import { endInterest } from "../../servers/interested/ends";
 import { welcomeOnJoin } from "../../welcome-boost/give";
 import { carriedPlay } from "./play-run";
 import { closePresence, openPresence } from "./presence";
@@ -131,6 +132,7 @@ export function registerSessions(): void {
 			return { userId: String(ctx.userId) };
 		}
 		ctx.afterCommit(() => playerJoined(moveOf(ctx, payload.sessionId)));
+		ctx.afterCommit(() => endInterest(steamId, ctx.occurredAt));
 		await ProfileModel.updateOne(
 			{ steamId },
 			{
@@ -194,6 +196,7 @@ export function registerSessions(): void {
 		ctx.afterCommit(() =>
 			playerLeft(moveOf(ctx, payload.sessionId), payload.reason ?? "")
 		);
+		ctx.afterCommit(() => endInterest(steamId, ctx.occurredAt));
 		return {};
 	});
 }

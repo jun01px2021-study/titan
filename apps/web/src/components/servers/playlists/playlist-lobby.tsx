@@ -1,5 +1,6 @@
 "use client";
 
+import { INTERESTED_JOIN_PARAM } from "@hype/contracts/interested";
 import type { PlayLive } from "@hype/contracts/play-live";
 import { PLAY_LIVE_PATH } from "@hype/contracts/play-live-paths";
 import {
@@ -13,6 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { LayoutGridIcon, ListIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Settled } from "@/components/site/settled";
@@ -21,6 +23,8 @@ import { mapSources } from "@/lib/art-src";
 import { countLabel } from "@/lib/format";
 
 import type { Row } from "../browser-model";
+import { joinedPlaylist } from "../interested/interested-model";
+import { InterestedPanel } from "../interested/interested-panel";
 import { PlayButton } from "../lobby/play-panel";
 import { PingMeter } from "../ping-meter";
 import { RandomButton, randomPool } from "../play/play-hero";
@@ -43,7 +47,8 @@ const PICK_KEY = "titan.play.playlist";
 /**
  * The playlists from the rows, tagged from the shared live feed (the Live
  * now cards' query, polled by them: one request feeds both), and the one on
- * the stage: your pick, else where you are in game, else the busiest.
+ * the stage: the one a Join link names, else your pick, else where you are in
+ * game, else the busiest.
  */
 export function usePlaylistLobby({
 	rows,
@@ -64,6 +69,9 @@ export function usePlaylistLobby({
 		retry: false,
 	});
 	const [picked, setPicked] = useState<string | null>(null);
+	// "Enough players" (#1922) opens its playlist until another is picked.
+	const invited = joinedPlaylist(useSearchParams().get(INTERESTED_JOIN_PARAM));
+	const [left, setLeft] = useState<string | null>(null);
 	// Read after mount, so the server HTML and the first client render agree.
 	useEffect(() => {
 		try {
@@ -80,13 +88,15 @@ export function usePlaylistLobby({
 	const list = playlistsOf(rows, live, thumbnails);
 	const pick = (key: string) => {
 		setPicked(key);
+		setLeft(invited);
 		try {
 			window.localStorage.setItem(PICK_KEY, key);
 		} catch {
 			// Storage blocked: the pick lasts for this visit.
 		}
 	};
-	return { current: pickPlaylist(list, picked, playingOn), list, pick };
+	const wanted = invited === left ? picked : invited;
+	return { current: pickPlaylist(list, wanted, playingOn), list, pick };
 }
 
 function Tags({ tags }: { tags: readonly PlaylistTag[] }) {
@@ -345,6 +355,10 @@ export function PlaylistCard({
 			{s ? <SeatCount className="mt-2" row={target} /> : null}
 			<PlayButton className="mt-4" row={target} />
 			<QueueButton playlist={playlist} />
+			<InterestedPanel
+				look="lobby"
+				target={{ kind: "mode", playlist: playlist.key }}
+			/>
 			<div className="mt-2 flex gap-2">
 				<a
 					className="lobby-secondary flex-1 justify-center"

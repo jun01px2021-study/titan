@@ -39,9 +39,13 @@ describe("notification switches", () => {
 		expect(allowed("activity", "title.awarded")).toBe(true);
 	});
 
-	test("event reminders and seeding alerts have switches of their own", () => {
+	test("what a player asked for one by one has its own switch", () => {
 		const off = { notificationPrefs: { activity: false } };
-		for (const type of ["event.starting_soon", "server.seeding"]) {
+		for (const type of [
+			"event.starting_soon",
+			"server.seeding",
+			"servers.interested",
+		]) {
 			const row = { category: "activity", type };
 			expect(deliveryDecision(off, row, NOON)).toEqual({ allowed: true });
 		}

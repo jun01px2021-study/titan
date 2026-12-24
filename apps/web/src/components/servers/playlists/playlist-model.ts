@@ -5,10 +5,14 @@
  * now and next, and the server PLAY joins (`bestRow`: room, people, your
  * ping). Pure, bun-tested in playlist-model.test.ts.
  */
+import { playlistKey, playlistOwnName } from "@hype/contracts/playlists";
+
 import { bestRow, type Row } from "../browser-model";
 import { coverOf, MODES, type Mode, type ModeKey } from "../modes";
 import { prettyMap } from "../rotation-model";
 import { isOnline } from "../server-status";
+
+export { playlistKey } from "@hype/contracts/playlists";
 
 /** A tag on a playlist tile, each from live data. */
 export type PlaylistTag =
@@ -45,8 +49,6 @@ export interface Playlist {
 }
 
 const MULTIPLIER = /\bx(10|100|1000)\b/i;
-const COPY_NUMBER = /\s*#\d+$/u;
-const REGION_TAG = /^\[[^\]]+\]\s*/u;
 
 /** One line per mode, in titan's words (docs: servers, events). */
 const LINES: Record<ModeKey, string> = {
@@ -87,18 +89,8 @@ export function playlistName(row: Row): string {
 	if (row.mode.key === "machineattacks") {
 		return row.mode.label;
 	}
-	const own = (row.server.state?.hostname ?? "")
-		.replace(REGION_TAG, "")
-		.replace(COPY_NUMBER, "")
-		.trim();
-	return own || row.mode.label;
+	return playlistOwnName(row.server.state?.hostname ?? "") || row.mode.label;
 }
-
-export const playlistKey = (name: string): string =>
-	name
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-|-$/g, "");
 
 /**
  * The mode a playlist is: the one it is named after ("Machine Attacks" on a

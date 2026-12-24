@@ -325,6 +325,8 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/servers/commands",
 	"GET /api/servers/disconnects",
 	"GET /api/servers/favorites",
+	"GET /api/servers/interested",
+	"GET /api/servers/interested/join",
 	"GET /api/servers/join",
 	"GET /api/servers/maps",
 	"GET /api/servers/maps/info/:map",
