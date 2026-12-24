@@ -146,6 +146,8 @@ export const ANONYMISE_COLLECTIONS = new Set<string>([
 	"patches",
 	"player_contract_payouts",
 	"player_contracts",
+	// The places of the other players in a tournament count from these (#108).
+	"tournament_players",
 	// What a sponsor paid in, and who was paid from it (#174).
 	"sponsored_quest_payouts",
 	"sponsored_quests",

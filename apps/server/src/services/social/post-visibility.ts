@@ -86,6 +86,7 @@ export const DISPLAY_FIELDS: Readonly<Record<PostKind, readonly string[]>> = {
 	secret_santa: ["payload.year"],
 	thread_new: ["payload.things"],
 	title_won: ["payload.titles"],
+	tournament_top: ["payload.name"],
 	trade_posted: ["payload.things"],
 	trade_sold: ["payload.things"],
 	unusual_drop: ["payload.items"],

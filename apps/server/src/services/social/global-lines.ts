@@ -43,6 +43,7 @@ const RANK: { readonly [K in Kind]?: Rank<K> } = {
 	rebirth: () => 80,
 	safe_unlocked: () => 65,
 	season_top: () => 100,
+	tournament_top: () => 100,
 	unusual_drop: () => 85,
 	weapon_kept: () => 75,
 };

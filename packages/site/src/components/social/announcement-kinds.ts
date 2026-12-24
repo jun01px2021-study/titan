@@ -182,6 +182,12 @@ const STYLES: Record<string, AnnouncementStyle> = {
 	secret_santa: banner("giveaway", "Secret Santa", "Join Secret Santa"),
 	thread_new: strip("thread", "New thread", "Read it"),
 	title_won: strip("title", "Title won", "See the titles"),
+	tournament_top: banner(
+		"challenge-done",
+		"Tournament results",
+		"See the results",
+		NAMED_WITH_LEAD
+	),
 	trade_posted: strip("trade", "New trade", "See the trade"),
 	trade_sold: strip("trade", "Trade completed", "See the trades"),
 	unusual_drop: banner("unusual", "Unusual find", "See the drops"),

@@ -1,0 +1,131 @@
+// The minute job of the tournaments (#108, jobs/tournaments.ts): opens a
+// round when its time comes, enters players, counts the round after its end,
+// pays the places and posts the result. All state is in the database and
+// every step does only what is still open, so a missed run is caught up and a
+// repeated run changes nothing.
+import { TournamentModel, TournamentPlayerModel } from "@hype/db";
+
+import { currentRoundOf, type TournamentDoc, tournamentOf } from "./common";
+import { cutRound, isCountable } from "./cut";
+import { fillRound, isDue, openRound } from "./open";
+import { payTournament, releasePlayers } from "./payout";
+
+export interface TournamentRunResult {
+	/** Players told that their tournament was cancelled. */
+	cancelled: number;
+	/** Rounds counted. */
+	counted: number;
+	/** Tournaments that ended. */
+	ended: number;
+	/** Players entered. */
+	entered: number;
+	/** Rounds opened. */
+	opened: number;
+	/** Rewards given. */
+	paid: number;
+	/** Challenge rows given. */
+	rows: number;
+}
+
+/** Everything that is due for one tournament that is scheduled or running. */
+async function step(
+	start: TournamentDoc,
+	now: Date,
+	result: TournamentRunResult,
+	signal?: AbortSignal
+): Promise<void> {
+	let tournament = start;
+	// After a long stop several rounds can be due: one after the other.
+	for (let i = 0; i < start.rounds.length; i += 1) {
+		if (signal?.aborted || tournament.rounds[i]?.cutAt) {
+			continue;
+		}
+		if (isDue(tournament, i, now)) {
+			// biome-ignore lint/performance/noAwaitInLoops: rounds follow each other
+			if (!(await openRound(tournament, i, now))) {
+				return;
+			}
+			result.opened += 1;
+			tournament = await tournamentOf(tournament._id);
+		}
+		if (currentRoundOf(tournament) !== i || !tournament.rounds[i]?.openedAt) {
+			return;
+		}
+		const filled = await fillRound(tournament, i, now, signal);
+		result.entered += filled.entered;
+		result.rows += filled.rows;
+		if (!isCountable(tournament, i, now)) {
+			return;
+		}
+		const cut = await cutRound(tournament, i, now, signal);
+		if (!cut) {
+			return;
+		}
+		result.counted += 1;
+		if (cut.ended) {
+			result.ended += 1;
+			return;
+		}
+		tournament = await tournamentOf(tournament._id);
+	}
+}
+
+/** Cancelled ones whose players were not told yet. */
+async function release(signal?: AbortSignal): Promise<number> {
+	const cancelled = await TournamentModel.find(
+		{ status: "cancelled" },
+		{ name: 1 }
+	).lean();
+	if (cancelled.length === 0) {
+		return 0;
+	}
+	const waiting = await TournamentPlayerModel.distinct("tournamentId", {
+		status: "playing",
+		tournamentId: { $in: cancelled.map((t) => t._id) },
+	});
+	const ids = new Set(waiting.map(String));
+	let told = 0;
+	for (const tournament of cancelled) {
+		if (ids.has(String(tournament._id))) {
+			// biome-ignore lint/performance/noAwaitInLoops: one tournament at a time
+			told += await releasePlayers(tournament, signal);
+		}
+	}
+	return told;
+}
+
+export async function runTournaments(
+	now = new Date(),
+	signal?: AbortSignal
+): Promise<TournamentRunResult> {
+	const result: TournamentRunResult = {
+		cancelled: 0,
+		counted: 0,
+		ended: 0,
+		entered: 0,
+		opened: 0,
+		paid: 0,
+		rows: 0,
+	};
+	const live = await TournamentModel.find({
+		$or: [
+			{ status: "running" },
+			{ "rounds.0.startsAt": { $lte: now }, status: "scheduled" },
+		],
+	}).lean<TournamentDoc[]>();
+	for (const tournament of live) {
+		// biome-ignore lint/performance/noAwaitInLoops: one tournament at a time
+		await step(tournament, now, result, signal);
+	}
+	result.cancelled = await release(signal);
+	const ended = await TournamentModel.find({
+		rewardsPaidAt: null,
+		status: "ended",
+	}).lean<TournamentDoc[]>();
+	for (const tournament of ended) {
+		// biome-ignore lint/performance/noAwaitInLoops: one tournament at a time
+		const { paid } = await payTournament(tournament, now, signal);
+		result.paid += paid;
+	}
+	return result;
+}

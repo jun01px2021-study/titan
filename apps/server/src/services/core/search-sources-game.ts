@@ -45,6 +45,8 @@ async function campaigns(): Promise<NamedRow[]> {
 		categoryId: { $in: categories.map((c) => c._id) },
 		code: { $in: ["", null] },
 		enabled: true,
+		// A round of a tournament has its own page (#108).
+		tournamentId: null,
 		unlockAt: { $lte: now },
 	})
 		.select({ categoryId: 1, enabled: 1, expiresAt: 1, name: 1, unlockAt: 1 })

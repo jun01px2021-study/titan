@@ -16,6 +16,7 @@ import { huntJob } from "./hunt";
 import { adventJobs } from "./pkg-advent";
 import { secretSantaJobs } from "./secret-santa";
 import { stormsJob } from "./storms";
+import { tournamentsJob } from "./tournaments";
 import { tugOfWarJob } from "./tug-of-war";
 import { defineJob, type Job } from "./types";
 
@@ -120,8 +121,9 @@ const christmasEvent = defineJob({
 
 // The seasonal event jobs (advent calendar: ./pkg-advent.ts, Secret Santa:
 // ./secret-santa.ts), the Overcharge Storms (./storms.ts), The Hunt
-// (./hunt.ts) and Black vs White (./tug-of-war.ts) are registered here because
-// jobs/index.ts is on the long-file baseline and must not grow.
+// (./hunt.ts), Black vs White (./tug-of-war.ts) and the tournaments
+// (./tournaments.ts) are registered here because jobs/index.ts is on the
+// long-file baseline and must not grow.
 export const eventsJobs: Job[] = [
 	dailyRaid,
 	eventReportHalfHour,
@@ -131,6 +133,7 @@ export const eventsJobs: Job[] = [
 	familyPhotoJob,
 	stormsJob,
 	huntJob,
+	tournamentsJob,
 	tugOfWarJob,
 	...adventJobs,
 	...secretSantaJobs,

@@ -236,6 +236,12 @@ export interface SystemPayloads {
 	secret_santa: { year: number };
 	thread_new: NamedThings;
 	title_won: { titles: { id: string; name: string; value: number }[] };
+	/** A tournament ended (services/tournaments/payout.ts). */
+	tournament_top: {
+		name: string;
+		top: { name: string; rank: number; steamId: string }[];
+		tournamentId: string;
+	};
 	/** `things` are the items on offer, `count` the trade posts. */
 	trade_posted: NamedThings;
 	trade_sold: NamedThings;

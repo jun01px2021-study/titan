@@ -115,10 +115,12 @@ export const newCampaigns = list("campaign", async (now) => {
 		{
 			$or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
 			categoryId: { $in: categories.map((category) => category._id) },
-			// A pack behind a code, or of an event, is not for everybody.
+			// A pack behind a code, of an event or a round of a tournament is not
+			// for everybody.
 			code: { $in: ["", null] },
 			enabled: true,
 			eventId: null,
+			tournamentId: null,
 			unlockAt: { $gt: oldestNews(now), $lte: now },
 		},
 		{ unlockAt: 1 }

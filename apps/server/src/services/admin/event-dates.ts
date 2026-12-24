@@ -137,6 +137,8 @@ async function challengeSetRows(now: Date): Promise<EventDate[]> {
 			// The campaign of an event has the event's dates: move the event.
 			eventId: null,
 			expiresAt: { $gt: now },
+			// So does a round of a tournament (#108).
+			tournamentId: null,
 			unlockAt: { $lte: now },
 		},
 		{ expiresAt: 1, name: 1, unlockAt: 1 }
@@ -278,7 +280,7 @@ export async function setEventDate(
 		}
 		if (kind === "challenge-set") {
 			const set = await ChallengeSetModel.findOne(
-				{ _id: idOf(rest), eventId: null },
+				{ _id: idOf(rest), eventId: null, tournamentId: null },
 				{ expiresAt: 1, name: 1, unlockAt: 1 }
 			)
 				.session(session)

@@ -141,6 +141,7 @@ async function liveSets(now: Date): Promise<LiveSets | null> {
 			gemPrice: 1,
 			name: 1,
 			serverId: 1,
+			tournamentId: 1,
 			unlockAt: 1,
 		}
 	).lean();
@@ -200,7 +201,7 @@ async function liveSets(now: Date): Promise<LiveSets | null> {
 	};
 }
 
-interface OnlinePlayer {
+export interface OnlinePlayer {
 	/** The servers of the player's open sessions. */
 	serverIds: Set<string>;
 	steamId: string;
@@ -208,7 +209,7 @@ interface OnlinePlayer {
 }
 
 /** Players with an open game session, one per account. */
-async function playersOnline(): Promise<OnlinePlayer[]> {
+export async function playersOnline(): Promise<OnlinePlayer[]> {
 	const open = await GamePresenceModel.find(
 		{ endedAt: null, userId: { $ne: null } },
 		{ serverId: 1, steamId: 1, userId: 1 }
@@ -229,9 +230,13 @@ async function playersOnline(): Promise<OnlinePlayer[]> {
 	return [...byUser.values()];
 }
 
-type Write = Parameters<typeof UserChallengeModel.bulkWrite>[0][number];
+export type Write = Parameters<typeof UserChallengeModel.bulkWrite>[0][number];
 
-async function write(ops: Write[], signal?: AbortSignal): Promise<void> {
+/** Write challenge rows; one a player got at the same moment is fine. */
+export async function writeRows(
+	ops: Write[],
+	signal?: AbortSignal
+): Promise<void> {
 	for (let i = 0; i < ops.length; i += CHUNK) {
 		// Shutdown (`stopJobs`): the next run picks up the rest.
 		if (signal?.aborted) {
@@ -334,7 +339,7 @@ export async function startLiveSets(
 			}
 		}
 	}
-	await write(ops, signal);
+	await writeRows(ops, signal);
 	result.started = [...playersBySet].map(([setId, count]) => ({
 		name: live.names.get(setId) ?? setId,
 		players: count,

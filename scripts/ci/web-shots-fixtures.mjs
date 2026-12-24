@@ -47,6 +47,7 @@ import {
 	ticketsNone,
 	ticketsReady,
 } from "./web-shots-tickets.mjs";
+import { tournament } from "./web-shots-tournament.mjs";
 import { unusualTypes } from "./web-shots-unusual.mjs";
 import { unusualPairs } from "./web-shots-unusual-pairs.mjs";
 import { upgrades } from "./web-shots-upgrades.mjs";
@@ -460,6 +461,7 @@ export const FIXTURES = {
 	"tickets-none": ticketsNone,
 	"tickets-ready": ticketsReady,
 	"unusual-types": unusualTypes(TEST_VIEWER, inventory),
+	tournament: tournament(TEST_VIEWER),
 	"unusual-gravestone": unusualGravestone(TEST_VIEWER, inventory),
 	"unusual-pairs": unusualPairs(TEST_VIEWER, inventory),
 	upgrades: upgrades(TEST_VIEWER, inventory),

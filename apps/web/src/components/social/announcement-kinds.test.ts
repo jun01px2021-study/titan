@@ -36,6 +36,7 @@ const KINDS = [
 	"guild_renamed",
 	"legend_defeated",
 	"secret_santa",
+	"tournament_top",
 	...MOMENT_KINDS,
 ];
 

@@ -22,6 +22,7 @@ import {
 	ScrollIcon,
 	SearchIcon,
 	SmileIcon,
+	SwordIcon,
 	SwordsIcon,
 	TagIcon,
 	TrophyIcon,
@@ -260,6 +261,12 @@ export const navGroups: NavGroup[] = [
 				icon: PaletteIcon,
 				keywords: ["contest", "competition", "banner", "avatar frame", "vote"],
 				title: "Art contests",
+			},
+			{
+				href: "/tournament",
+				icon: SwordIcon,
+				keywords: ["tournament", "battle", "rounds", "final", "compete"],
+				title: "Battle of Titan.TF",
 			},
 			{
 				// The landing for signed-in players (titan#452), in More from Titan.

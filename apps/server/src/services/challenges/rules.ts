@@ -115,14 +115,17 @@ export interface EventLink {
 	code?: string | null;
 	/** The event it is the campaign of (#1495). */
 	eventId?: unknown;
+	/** The tournament it is a round of (#108). */
+	tournamentId?: unknown;
 }
 
 /**
  * An event set: players start it by redeeming its event code, or the campaign
- * of an event by joining the event's server.
+ * of an event by joining the event's server. A round of a tournament is one
+ * too: only the players in the round get it (services/tournaments).
  */
 export const isEventSet = (set: EventLink): boolean =>
-	(set.code ?? "") !== "" || Boolean(set.eventId);
+	(set.code ?? "") !== "" || Boolean(set.eventId) || Boolean(set.tournamentId);
 
 /** What a pack costs, and until when. */
 export interface GemGate {

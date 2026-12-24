@@ -128,6 +128,7 @@ async function activeRows(
 				expiresAt: 1,
 				name: 1,
 				serverId: 1,
+				tournamentId: 1,
 				unlockAt: 1,
 			},
 			opts

@@ -50,6 +50,7 @@ export const ITEM_SOURCE_KINDS = [
 	"team-contract",
 	"titan-plus",
 	"title",
+	"tournament",
 	"weekly-playtime",
 	"workshop",
 ] as const;
@@ -290,6 +291,10 @@ const SOURCE_TEXT: Readonly<Record<ItemSourceKind, SourceText>> = {
 		line: always("Got as a Titan+ member"),
 	},
 	title: { href: always("/titles"), line: always("Earned a title") },
+	tournament: {
+		href: always("/tournament"),
+		line: named("Took a place in", "Took a place in a tournament"),
+	},
 	"weekly-playtime": {
 		line: ({ numbers }) =>
 			numbers?.[0]

@@ -124,6 +124,21 @@ const playerPart = (
 	steamId: string | null | undefined
 ): LinePart => ({ player: { name: name ?? "", steamId: steamId ?? "" } });
 
+/** ": #1 Ana, #2 Bo and #3 Cy", or nothing. */
+const topParts = (
+	top: readonly { name: string; rank: number; steamId: string }[]
+) =>
+	top.length > 0
+		? [
+				": ",
+				...listParts(
+					top
+						.slice(0, 3)
+						.map((one) => [`#${one.rank} `, playerPart(one.name, one.steamId)])
+				),
+			]
+		: [];
+
 /** Null: the headline of the post says it. */
 const WORDS: { readonly [K in keyof SystemPayloads]?: Words<K> } = {
 	guild_founded: ({ name, tag }, player) => [
@@ -163,19 +178,11 @@ const WORDS: { readonly [K in keyof SystemPayloads]?: Words<K> } = {
 			: null,
 	season_top: ({ name, season = 0, top = [] }) => [
 		`${name || (season > 0 ? `Season ${season}` : "The season")} has ended`,
-		...(top.length > 0
-			? [
-					": ",
-					...listParts(
-						top
-							.slice(0, 3)
-							.map((one) => [
-								`#${one.rank} `,
-								playerPart(one.name, one.steamId),
-							])
-					),
-				]
-			: []),
+		...topParts(top),
+	],
+	tournament_top: ({ name, top = [] }) => [
+		`${name || "The tournament"} has ended`,
+		...topParts(top),
 	],
 	unusual_drop: (finds, player, shown) => [
 		{ player },

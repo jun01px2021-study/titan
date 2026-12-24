@@ -152,6 +152,18 @@ describe("one short sentence", () => {
 			"Season 1 has ended: #1 Ana and #2 Bo",
 		],
 		[
+			"tournament_top",
+			{
+				name: "Battle of Titan.TF",
+				top: [
+					{ name: "Ana", rank: 1, steamId: ANA },
+					{ name: "Bo", rank: 2, steamId: BO },
+				],
+				tournamentId: "655555555555555555555555",
+			},
+			"Battle of Titan.TF has ended: #1 Ana and #2 Bo",
+		],
+		[
 			"unusual_drop",
 			found([{ ...item("The Pan"), effect: "Hot" }]),
 			"Ana has found: Unusual Pan",

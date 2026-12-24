@@ -125,6 +125,12 @@ const challengeSetSchema = new Schema(
 		seasonKey: { type: String },
 		/** The one server it counts on. null: every server. */
 		serverId: { default: null, ref: "GameServer", type: ObjectId },
+		/**
+		 * The tournament this set is a round of (#108): its dates are those of
+		 * the round, and only the players in the round get it
+		 * (services/tournaments). null: any other set.
+		 */
+		tournamentId: { default: null, ref: "Tournament", type: ObjectId },
 		unlockAt: { default: Date.now, type: Date }, // set_date + set_unlock
 		/** 0 = unlimited. */
 		uses: { default: 0, min: 0, type: Number }, // set_uses

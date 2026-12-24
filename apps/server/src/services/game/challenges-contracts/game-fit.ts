@@ -199,6 +199,7 @@ export interface KeepRow {
 		code?: string | null;
 		eventId?: unknown;
 		expiresAt?: Date | null;
+		tournamentId?: unknown;
 		unlockAt?: Date | null;
 	};
 }
@@ -246,6 +247,7 @@ const eventOf = ({ set }: KeepRow): GameSlot => ({
 	code: set.code,
 	eventId: set.eventId,
 	pinned: false,
+	tournamentId: set.tournamentId,
 });
 
 const slotOf = ({ row, set }: KeepRow): GameSlot => ({
@@ -253,6 +255,7 @@ const slotOf = ({ row, set }: KeepRow): GameSlot => ({
 	eventId: set.eventId,
 	expiresAt: set.expiresAt,
 	pinned: row.pinned,
+	tournamentId: set.tournamentId,
 	unlockAt: set.unlockAt,
 });
 

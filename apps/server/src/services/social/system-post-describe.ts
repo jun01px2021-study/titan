@@ -108,16 +108,22 @@ function reader(payloadRaw: unknown) {
 
 export type Reader = ReturnType<typeof reader>;
 
-/** "Season 1 has ended" with its top 3 ("#1 Ana, #2 Bo and #3 Cy"). */
-function seasonTop({ n, p, s }: Reader): SystemDescription {
-	const name =
-		s("name") || (n("season") > 0 ? `Season ${n("season")}` : "The season");
+/** "#1 Ana, #2 Bo and #3 Cy", from the `top` of a payload. */
+function topWords({ p }: Reader): string {
 	const top = (Array.isArray(p.top) ? p.top : [])
 		.map((t) => t as { name?: unknown; rank?: unknown })
 		.filter((t) => typeof t.name === "string" && typeof t.rank === "number")
 		.map((t) => `#${t.rank} ${t.name}`);
 	const last = top.pop();
-	const list = top.length > 0 ? `${top.join(", ")} and ${last}` : (last ?? "");
+	return top.length > 0 ? `${top.join(", ")} and ${last}` : (last ?? "");
+}
+
+/** "Season 1 has ended" with its top 3. */
+function seasonTop(r: Reader): SystemDescription {
+	const { n, s } = r;
+	const name =
+		s("name") || (n("season") > 0 ? `Season ${n("season")}` : "The season");
+	const list = topWords(r);
 	return {
 		href:
 			n("season") > 0
@@ -130,6 +136,18 @@ function seasonTop({ n, p, s }: Reader): SystemDescription {
 		title: `${name} has ended`,
 	};
 }
+
+/** The final result of a tournament (#108) with its top 3. */
+function tournamentTop(r: Reader): SystemDescription {
+	const list = topWords(r);
+	return {
+		href: `/tournament?id=${encodeURIComponent(r.s("tournamentId"))}`,
+		icon: "trophy",
+		subtitle: list ? `Congratulations to ${list}.` : "See the results.",
+		title: `${r.s("name") || "The tournament"} has ended`,
+	};
+}
+
 export type Describe = (r: Reader, ctx: DescribeContext) => SystemDescription;
 
 const casino = (
@@ -404,6 +422,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 				? `Secret Santa ${n("year")} is open`
 				: "Secret Santa is open",
 	}),
+	tournament_top: tournamentTop,
 };
 
 /** What cards of its trades change on a post: they say it all (#1369). */

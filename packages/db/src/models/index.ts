@@ -257,6 +257,8 @@ export * from "./tf2-trading";
 export * from "./theme-designs";
 export * from "./title-grants";
 export * from "./titles";
+// Battle of Titan.TF (#108): tournaments and the players in them.
+export * from "./tournaments";
 export * from "./trade-bans";
 export * from "./trade-posts";
 export * from "./trade-ratings";

@@ -87,6 +87,7 @@ const TEMPLATES: Record<string, PushText> = {
 	"support.topic.": { body: OPEN, title: "Your support topic changed" },
 	"title.awarded": { body: OPEN, title: "You hold a title" },
 	"title.granted": { body: OPEN, title: "You have a new title" },
+	"tournament.": { body: OPEN, title: "Update on your tournament" },
 	"trade.": { body: OPEN, title: "Trade update" },
 	"trade.expired": { body: OPEN, title: "A trade offer expired" },
 	"trade.received": { body: OPEN, title: "New trade offer" },

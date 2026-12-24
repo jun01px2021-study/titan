@@ -10,6 +10,7 @@ import { CONTESTS_NAV_ITEM } from "@/components/admin/contests/contests-nav";
 import { HELPERS_NAV_ITEM } from "@/components/admin/helpers/helpers-nav";
 import { HUNTS_NAV_ITEM } from "@/components/admin/hunts/hunts-nav";
 import { SPONSORSHIPS_NAV_ITEM } from "@/components/admin/sponsorships/sponsorships-nav";
+import { TOURNAMENTS_NAV_ITEM } from "@/components/admin/tournaments/tournaments-nav";
 import { WORKSHOP_REVIEWS_NAV_ITEM } from "@/components/admin/workshop-reviews/workshop-reviews-nav";
 import type { AdminNavGroup } from "@/config/admin-nav-types";
 
@@ -51,6 +52,7 @@ export const COMMUNITY_NAV: AdminNavGroup = {
 		SPONSORSHIPS_NAV_ITEM,
 		WORKSHOP_REVIEWS_NAV_ITEM,
 		CONTESTS_NAV_ITEM,
+		TOURNAMENTS_NAV_ITEM,
 		HELPERS_NAV_ITEM,
 		HUNTS_NAV_ITEM,
 		{

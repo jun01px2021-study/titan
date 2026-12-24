@@ -52,6 +52,7 @@ export const FEED_GROUPS = [
 			{ kind: "collection_done", label: "Collection Sections" },
 			{ kind: "season_place", label: "Season Winners" },
 			{ kind: "season_top", label: "Season Results" },
+			{ kind: "tournament_top", label: "Tournament Results" },
 			{ kind: "legend_defeated", label: "Defeated Legends" },
 		],
 		label: "Progress",

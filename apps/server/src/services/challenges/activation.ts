@@ -117,6 +117,7 @@ async function acceptNew(
 		code: string;
 		eventId?: Id | null;
 		expiresAt?: Date | null;
+		tournamentId?: Id | null;
 	},
 	owned: boolean,
 	now: Date,

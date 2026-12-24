@@ -248,6 +248,9 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"* /api/legends/admin/*",
 		"* /api/progression/admin/*",
 		"* /api/support/admin/startups/*",
+		// The rewards per place, and when they are given (#108).
+		"* /api/tournaments/admin",
+		"* /api/tournaments/admin/*",
 		"* /api/tradebot/admin/*",
 		// Ending Black vs White gives the leading side its reward (#380).
 		"* /api/tug-of-war/admin/*",

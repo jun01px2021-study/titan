@@ -84,6 +84,7 @@ import { tf2HudRoutes } from "./tf2-hud";
 import { tf2SteamRoutes } from "./tf2-steam";
 import { tf2TradingRoutes } from "./tf2-trading";
 import { titlesRoutes } from "./titles";
+import { tournamentRoutes } from "./tournaments";
 import { tradebotRoutes } from "./tradebot";
 import { tugOfWarRoutes } from "./tug-of-war";
 import { updatesRoutes } from "./updates";
@@ -192,6 +193,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/bounty-heads", bountyHeadRoutes)
 	.route("/bulk-jobs", bulkJobRoutes)
 	.route("/titles", titlesRoutes)
+	.route("/tournaments", tournamentRoutes)
 	.route("/updates", updatesRoutes)
 	// Sitemap listings of the public pages (titan.tf/sitemap.xml reads these).
 	.route("/seo", seoRoutes)

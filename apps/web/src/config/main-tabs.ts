@@ -57,6 +57,7 @@ const MAIN_TAB_PAGES: {
 			// The community votes are a tab of the forum (#1923).
 			{ href: "/forum/votes", pages: ["/forum/votes/mine"] },
 			"/contests",
+			"/tournament",
 			"/activity",
 			"/updates",
 			// The major updates, newest first (#505).

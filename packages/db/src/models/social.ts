@@ -93,6 +93,7 @@ export const POST_KINDS = [
 	"anniversary",
 	"guild_contract", // refId = the guild
 	"medal_earned", // (new, #769) medals earned: their copies in `payload.things`
+	"tournament_top", // (new, #108) a tournament ended: refId = the tournament, its top 3 in `payload`
 ] as const;
 export type PostKind = (typeof POST_KINDS)[number];
 

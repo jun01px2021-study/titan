@@ -36,6 +36,7 @@ export interface ActiveRow {
 		eventId?: Id | null;
 		expiresAt?: Date | null;
 		name: string;
+		tournamentId?: Id | null;
 		unlockAt?: Date | null;
 	};
 }
