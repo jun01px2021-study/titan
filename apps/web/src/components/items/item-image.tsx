@@ -286,7 +286,6 @@ function useItemArt({
 			loading={priority ? "eager" : "lazy"}
 			onError={() => setFailed({ src, times: tries + 1 })}
 			ref={imgRef}
-			sizes={resized?.sizes}
 			src={resized?.src ?? src}
 			srcSet={resized?.srcSet}
 			width={size}
