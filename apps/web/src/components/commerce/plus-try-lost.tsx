@@ -1,8 +1,9 @@
 // Lost trails on /plus (titan-plus/lost.sp, !lt): your class in 3D with the
 // game's own particle effects on the points you pick, each on the class
 // model's attachment the plugin parents it to (engine-effects.ts). Loaded
-// only when the perk is picked, with its list of 405 effects: all unusual hat
-// effects, which are free for everyone in game (#1817).
+// only when the perk is picked, with its two lists: the unusual hat effects,
+// which are free for everyone in game (#1817), and for the special point the
+// unusual taunt effects, which need Titan+.
 "use client";
 
 import { Label } from "@hype/ui/components/label";
@@ -11,6 +12,7 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import { lobbyModels } from "@/components/servers/lobby/lobby-look";
 import { CLASSES, classTitle } from "@/components/tf2/classes";
 import type { Team } from "@/components/tf2-scene/screen/lines";
+import { FEET } from "@/components/worn-look/look";
 import { WornStageScene } from "@/components/worn-look/worn-look-stage";
 import type { TfClass } from "@/lib/class-avatar";
 
@@ -22,14 +24,24 @@ import {
 	lostEffects,
 } from "./plus-lost";
 import { LOST_EFFECTS } from "./plus-lost-effects";
+import { RESPAWN_EFFECTS } from "./plus-respawn-effects";
 import { ChipField } from "./plus-try-options";
 
 const NONE = "0";
 
-const EFFECT_OPTIONS = [
+/** Plays once and is gone, so it would leave the figure bare. */
+const SHOWSTOPPER = 3001;
+
+/** The effects of the special point: the same taunt effects as !re has. */
+const SPECIAL_EFFECTS = RESPAWN_EFFECTS.filter(([id]) => id !== SHOWSTOPPER);
+
+const optionsOf = (effects: typeof LOST_EFFECTS) => [
 	{ label: "None", value: NONE },
-	...LOST_EFFECTS.map(([id, label]) => ({ label, value: String(id) })),
+	...effects.map(([id, label]) => ({ label, value: String(id) })),
 ];
+
+const EFFECT_OPTIONS = optionsOf(LOST_EFFECTS);
+const SPECIAL_OPTIONS = optionsOf(SPECIAL_EFFECTS);
 
 const CLASS_OPTIONS = CLASSES.map(({ id, name }) => ({
 	label: name,
@@ -51,7 +63,7 @@ const handNote = (tfClass: TfClass) =>
 	"draws nothing there. The Scout, Soldier, Pyro and Spy have one.";
 
 const nameOf = (id: number | undefined) =>
-	LOST_EFFECTS.find(([effect]) => effect === id)?.[1];
+	[...LOST_EFFECTS, ...SPECIAL_EFFECTS].find(([effect]) => effect === id)?.[1];
 
 /** Your class in the wardrobe's lit room with the effects on: drag to turn. */
 export function LostStage({
@@ -97,6 +109,7 @@ export function LostOptions({
 }) {
 	const pointName =
 		LOST_POINTS.find((entry) => entry.attachment === point)?.label ?? "";
+	const special = point === FEET;
 	const handless = HAND_POINTS.has(point) && !LOST_HAND_CLASSES.has(tfClass);
 	const worn = LOST_POINTS.flatMap(({ attachment, label }) => {
 		const name = nameOf(look[attachment]);
@@ -112,7 +125,9 @@ export function LostOptions({
 			/>
 			<div className="min-w-0 space-y-1.5">
 				<Label htmlFor="plus-try-lost-effect">
-					Effect on the {pointName.toLowerCase()}
+					{special
+						? "Taunt effect around you"
+						: `Effect on the ${pointName.toLowerCase()}`}
 				</Label>
 				<OptionSelect
 					className="sm:max-w-80"
@@ -123,7 +138,7 @@ export function LostOptions({
 							[point]: value === NONE ? undefined : Number(value),
 						})
 					}
-					options={EFFECT_OPTIONS}
+					options={special ? SPECIAL_OPTIONS : EFFECT_OPTIONS}
 					value={String(look[point] ?? NONE)}
 				/>
 				{handless ? (
