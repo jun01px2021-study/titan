@@ -21,27 +21,13 @@ import { useCatalog } from "@/components/tf2/use-catalog";
 import { useReached } from "@/components/worn-look/use-reached";
 import { useStill3d } from "@/hooks/use-lite";
 
+import { keepsStill } from "./keeps-still";
 import { type MercWeapons, weaponMercSpec } from "./weapon-merc-spec";
 
 const MercStageView = dynamic(
 	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
 	{ loading: () => null, ssr: false }
 );
-
-/** A device with this much memory or less (GB) keeps the still. */
-const SMALL_MEMORY = 2;
-
-/** A weak phone, or a visitor who asked to save data. */
-function keepsStill(): boolean {
-	const { connection, deviceMemory } = navigator as Navigator & {
-		connection?: { saveData?: boolean };
-		deviceMemory?: number;
-	};
-	return (
-		connection?.saveData === true ||
-		(deviceMemory !== undefined && deviceMemory <= SMALL_MEMORY)
-	);
-}
 
 const robotName = ({ giant }: MercRobot, cls: WeaponClass) =>
 	`${giant ? "Giant robot" : "Robot"} ${cls.name}`;

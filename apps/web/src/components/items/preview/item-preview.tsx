@@ -221,7 +221,8 @@ function HeadPreview({
 
 /**
  * A kept weapon in its class's hands. The hover card has its picture and stats
- * already, and never loads 3D either.
+ * already. Its one 3D figure is an Exotic's robot, at its top
+ * (exotic-robot.tsx).
  */
 function KeptWeaponPreview({
 	item,

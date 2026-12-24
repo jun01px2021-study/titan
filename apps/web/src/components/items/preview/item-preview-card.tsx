@@ -29,6 +29,7 @@ import { ItemPlaceLinks } from "../places/item-place-links";
 import { useItemPlaces } from "../places/use-item-places";
 import { UnusualBehind, unusualCopiesText } from "../unusual-look";
 import { HowToGetLine } from "../ways/how-to-get-line";
+import { CardStage } from "./exotic-robot";
 import { ItemPreview } from "./item-preview";
 import {
 	type PreviewItem,
@@ -152,14 +153,16 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			ref={frame.ref}
 			style={{ "--q": color } as CSSProperties}
 		>
-			<div
-				aria-hidden
-				className="item-tip-art"
-				data-unusual={frame["data-unusual"]}
-			>
-				<UnusualBehind unusual={item.unusual} />
-				<Render item={item} />
-			</div>
+			<CardStage item={item} weapon={details?.weapon}>
+				<div
+					aria-hidden
+					className="item-tip-art"
+					data-unusual={frame["data-unusual"]}
+				>
+					<UnusualBehind unusual={item.unusual} />
+					<Render item={item} />
+				</div>
+			</CardStage>
 			<p className="item-tip-name" style={{ color }}>
 				<ColouredText text={previewTitle(item)} />
 			</p>

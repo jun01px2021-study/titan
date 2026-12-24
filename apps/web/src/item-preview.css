@@ -77,6 +77,38 @@
 		filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.55));
 	}
 
+	/*
+	 * An Exotic weapon (#1987): room for its robot in 3D from the start, with
+	 * the picture in the middle. The robot's own backdrop covers it once the
+	 * robot itself stands there.
+	 */
+	.item-tip-stage {
+		position: relative;
+		display: grid;
+		place-items: center;
+		height: 184px;
+		margin-bottom: 8px;
+	}
+	.item-tip-stage > .item-tip-art {
+		margin: 0;
+	}
+	.item-tip-robot {
+		position: absolute;
+		inset: 0;
+		font-family: var(--font-sans);
+		pointer-events: none;
+		opacity: 0;
+	}
+	.item-tip-robot:has(> [data-figure="robot"]) {
+		pointer-events: auto;
+		opacity: 1;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.item-tip-robot {
+			transition: opacity 200ms ease-out;
+		}
+	}
+
 	.item-tip-name {
 		font-size: 19px;
 		line-height: 1.15;
