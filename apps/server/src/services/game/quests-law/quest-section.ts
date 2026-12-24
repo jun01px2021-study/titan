@@ -1,0 +1,78 @@
+// The `quests` snapshot section: what the game shows of a player's quests.
+import { GameQuestStateModel } from "@hype/db";
+import {
+	LawFilterSchema,
+	QUESTS,
+	type QuestItem,
+	type QuestsSection,
+	QuestsSectionSchema,
+} from "@hype/game-contract";
+
+import { battlepassStatus } from "./battlepass";
+import {
+	isHard,
+	loadActive,
+	type QuestOwner,
+	questLimit,
+	questReward,
+	visible,
+} from "./quest-rows";
+import { MS, unix } from "./quest-values";
+
+const parseFilter = (raw: unknown) => {
+	if (raw === null || raw === undefined) {
+		return null;
+	}
+	const parsed = LawFilterSchema.safeParse(raw);
+	return parsed.success ? parsed.data : null;
+};
+
+/** What the section reads from the player's profile. */
+export interface QuestProfile {
+	plusUntil?: Date | null;
+	stats?: { questsCompleted?: number | null } | null;
+}
+
+/** `quests` snapshot section (deterministic for a given stored state). */
+export async function loadQuestsSection(
+	owner: QuestOwner,
+	profile: QuestProfile | null,
+	now = new Date()
+): Promise<QuestsSection> {
+	const [active, state, bp] = await Promise.all([
+		loadActive(owner),
+		GameQuestStateModel.findOne({ userId: owner.userId }).lean(),
+		battlepassStatus(owner.userId, now),
+	]);
+	const items: QuestItem[] = visible(active).map(({ code, pq, quest }) => {
+		const goal = Math.max(1, Math.trunc(quest?.points ?? 1));
+		return {
+			code,
+			description: quest?.description ?? "",
+			filter: parseFilter(quest?.filter),
+			goal,
+			hard: isHard(quest),
+			id: String(pq._id),
+			pinned: pq.pinned ?? false,
+			progress: Math.min(goal, Math.max(0, Math.trunc(pq.progress ?? 0))),
+			questId: String(pq.questId),
+			receivedAt: unix(pq.receivedAt),
+			reward: questReward(quest, bp),
+		};
+	});
+	const lastDrop = state?.lastDropAt ?? null;
+	const lastReplace = state?.lastReplaceAt ?? null;
+	return QuestsSectionSchema.parse({
+		completed: Math.max(0, Math.trunc(profile?.stats?.questsCompleted ?? 0)),
+		items,
+		lastCompletedAt: unix(state?.lastCompletedAt),
+		max: questLimit(profile?.plusUntil, now),
+		milestone: state?.milestone ?? 0,
+		nextDropAt: lastDrop
+			? Math.floor(lastDrop.getTime() / MS) + QUESTS.dropIntervalSeconds
+			: null,
+		replaceAvailableAt: lastReplace
+			? Math.floor(lastReplace.getTime() / MS) + QUESTS.replaceCooldownSeconds
+			: null,
+	});
+}

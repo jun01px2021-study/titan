@@ -41,8 +41,6 @@
  * `@better-auth/expo` on OAuth callbacks) add to custom-scheme redirects.
  */
 
-import { createHash, timingSafeEqual } from "node:crypto";
-import type { GenericEndpointContext } from "@better-auth/core";
 import type { BetterAuthPlugin } from "better-auth";
 import {
 	APIError,
@@ -53,54 +51,54 @@ import { expireCookie, setSessionCookie } from "better-auth/cookies";
 import { generateRandomString, makeSignature } from "better-auth/crypto";
 import { z } from "zod";
 
-import { signBanToken } from "../lib/ban-token";
-
 import { canonicalSignInUrl, SIGN_IN_PATH } from "./steam-canonical";
-import { nativeConfirmPage } from "./steam-confirm-page";
+import {
+	CALLBACK_PATH,
+	handOffCode,
+	parseStoredCode,
+	verifyPkce,
+} from "./steam-code";
 import { isLoopbackCallback } from "./steam-loopback";
 import {
 	CODE_PREFIX,
 	CODE_RE,
 	cancelSignIn,
 	isNativeCallback,
-	nativeErrorPage,
-	storeCancel,
-	withParams,
 } from "./steam-native";
 import {
-	checkAuthenticationBody,
-	type OpenIdFields,
-	readOpenIdFields,
-} from "./steam-openid-fields";
+	checkWithSteam,
+	OPENID_NS,
+	parseAssertion,
+	STEAM_OPENID_ENDPOINT,
+} from "./steam-openid";
+import { readOpenIdFields } from "./steam-openid-fields";
+import {
+	assertTrusted,
+	type Ctx,
+	consumeState,
+	errorRedirect,
+	STATE_PREFIX,
+	type StoredState,
+	signInFailedRedirect,
+} from "./steam-state";
 import {
 	fetchPlayerSummary,
 	findOrCreateSteamUser,
 	type SteamUser,
 } from "./steam-user";
 
-export const STEAM_OPENID_ENDPOINT = "https://steamcommunity.com/openid/login";
-const OPENID_NS = "http://specs.openid.net/auth/2.0";
+export { pkceChallenge, verifyPkce } from "./steam-code";
+export { STEAM_OPENID_ENDPOINT } from "./steam-openid";
+
 const IDENTIFIER_SELECT = "http://specs.openid.net/auth/2.0/identifier_select";
-const CLAIMED_ID_RE = /^https:\/\/steamcommunity\.com\/openid\/id\/(\d{17})$/;
 const STATE_RE = /^[A-Za-z0-9]{32}$/;
 const STATE_TTL_SECONDS = 600;
-const STATE_PREFIX = "steam-openid:";
 const STATE_COOKIE = "steam_state";
-const CALLBACK_PATH = "/steam/callback";
 const EXCHANGE_PATH = "/steam/exchange";
 const DESKTOP_EXCHANGE_PATH = "/steam/desktop/exchange";
-const CODE_TTL_SECONDS = 60;
 /** RFC 7636: S256(verifier) as base64url without padding. */
 const CHALLENGE_RE = /^[A-Za-z0-9_-]{43}$/;
 const VERIFIER_RE = /^[A-Za-z0-9._~-]{43,128}$/;
-const REQUIRED_SIGNED = [
-	"op_endpoint",
-	"claimed_id",
-	"identity",
-	"return_to",
-	"response_nonce",
-	"assoc_handle",
-];
 
 export interface SteamPlayerSummary {
 	avatarfull?: string;
@@ -136,19 +134,6 @@ export interface SteamPluginOptions {
 	onSignIn?: (event: SteamSignInEvent) => Promise<void> | void;
 }
 
-interface StoredState {
-	callbackURL: string;
-	/** PKCE S256 challenge: the callback hands out a code, not a cookie. */
-	codeChallenge?: string;
-	errorCallbackURL: string;
-}
-
-/** A one-time code: the session is created only when it is redeemed. */
-interface StoredCode {
-	codeChallenge: string;
-	userId: string;
-}
-
 /** Body of `POST /api/auth/steam/exchange`. */
 export interface SteamCodeExchangeResult {
 	/** Session cookie name (`hype.session_token`, `__Secure-` prefixed over https). */
@@ -166,8 +151,6 @@ export interface SteamCodeExchangeResult {
 	};
 }
 
-type Ctx = GenericEndpointContext;
-
 const signInQuerySchema = z.object({
 	callbackURL: z.string().max(2048).optional(),
 	/** Set by the hop to BETTER_AUTH_URL's host (steam-canonical.ts). */
@@ -181,192 +164,6 @@ const exchangeBodySchema = z.object({
 	code: z.string().regex(CODE_RE),
 	codeVerifier: z.string().regex(VERIFIER_RE),
 });
-
-/** base64url(sha256(verifier)) — RFC 7636 S256. */
-export function pkceChallenge(verifier: string): string {
-	return createHash("sha256").update(verifier).digest("base64url");
-}
-
-/** Constant-time check of a verifier against a stored challenge. */
-export function verifyPkce(verifier: string, challenge: string): boolean {
-	const a = Buffer.from(pkceChallenge(verifier));
-	const b = Buffer.from(challenge);
-	return a.length === b.length && timingSafeEqual(a, b);
-}
-
-function parseStoredCode(value: string): StoredCode | null {
-	try {
-		const parsed = JSON.parse(value) as Partial<StoredCode>;
-		return typeof parsed.codeChallenge === "string" &&
-			typeof parsed.userId === "string"
-			? { codeChallenge: parsed.codeChallenge, userId: parsed.userId }
-			: null;
-	} catch {
-		return null;
-	}
-}
-
-/**
- * Local checks of the positive assertion. Returns the claimed SteamID64.
- * Reads the same `fields` that `checkWithSteam` sends, never the raw query.
- */
-function parseAssertion(
-	fields: OpenIdFields,
-	expectedReturnTo: string
-): string | null {
-	const claimedId = fields.get("openid.claimed_id") ?? "";
-	const match = CLAIMED_ID_RE.exec(claimedId);
-	const signed = (fields.get("openid.signed") ?? "").split(",");
-	const valid =
-		fields.get("openid.ns") === OPENID_NS &&
-		fields.get("openid.mode") === "id_res" &&
-		fields.get("openid.op_endpoint") === STEAM_OPENID_ENDPOINT &&
-		fields.get("openid.return_to") === expectedReturnTo &&
-		fields.get("openid.identity") === claimedId &&
-		REQUIRED_SIGNED.every((field) => signed.includes(field));
-	return valid && match ? (match[1] ?? null) : null;
-}
-
-/** Ask Steam to verify the signature (`check_authentication` → `is_valid:true`). */
-async function checkWithSteam(
-	fields: OpenIdFields,
-	doFetch: typeof fetch
-): Promise<boolean> {
-	const body = checkAuthenticationBody(fields);
-	try {
-		const res = await doFetch(STEAM_OPENID_ENDPOINT, {
-			body,
-			headers: { "Content-Type": "application/x-www-form-urlencoded" },
-			method: "POST",
-			signal: AbortSignal.timeout(10_000),
-		});
-		if (!res.ok) {
-			return false;
-		}
-		const text = await res.text();
-		return text.split("\n").some((line) => line.trim() === "is_valid:true");
-	} catch {
-		return false;
-	}
-}
-
-function assertTrusted(ctx: Ctx, url: string, label: string): void {
-	// A loopback port is random, so no list holds it; begin() wants S256 for it.
-	const trusted =
-		isLoopbackCallback(url) ||
-		ctx.context.isTrustedOrigin(url, { allowRelativePaths: true });
-	if (!trusted) {
-		throw APIError.from("FORBIDDEN", {
-			code: "INVALID_CALLBACK_URL",
-			message: `Invalid ${label}`,
-		});
-	}
-}
-
-/** Redirect to `url` with `?error=code` (relative URLs stay relative); an app gets our page. */
-function errorRedirect(
-	ctx: Ctx,
-	url: string,
-	code: string,
-	extra: Record<string, string> = {}
-) {
-	const target = new URL(url, ctx.context.baseURL);
-	target.searchParams.set("error", code);
-	for (const [k, v] of Object.entries(extra)) {
-		target.searchParams.set(k, v);
-	}
-	if (isNativeCallback(url)) {
-		return nativeErrorPage(ctx, target.toString(), code, extra);
-	}
-	const isRelative = url.startsWith("/") && !url.startsWith("//");
-	return ctx.redirect(
-		isRelative
-			? `${target.pathname}${target.search}${target.hash}`
-			: target.toString()
-	);
-}
-
-/**
- * Redirect for a sign-in refused after Steam verified the SteamID. A banned
- * player gets a short-lived token so /banned can show their own ban (reason,
- * expiry, ID) and take an appeal without a session.
- */
-function signInFailedRedirect(
-	ctx: Ctx,
-	url: string,
-	steamId: string,
-	error: unknown
-) {
-	const code =
-		error instanceof APIError && typeof error.body?.code === "string"
-			? error.body.code.toLowerCase()
-			: "steam_sign_in_failed";
-	const extra =
-		code === "banned_user"
-			? { ban: signBanToken(ctx.context.secret, steamId) }
-			: undefined;
-	return errorRedirect(ctx, url, code, extra);
-}
-
-/** Consume the stored state (single use) and re-check its URLs. */
-async function consumeState(
-	ctx: Ctx,
-	state: string
-): Promise<StoredState | null> {
-	const verification =
-		await ctx.context.internalAdapter.consumeVerificationValue(
-			`${STATE_PREFIX}${state}`
-		);
-	if (!verification) {
-		return null;
-	}
-	try {
-		const stored = JSON.parse(verification.value) as StoredState;
-		assertTrusted(ctx, stored.callbackURL, "callbackURL");
-		assertTrusted(ctx, stored.errorCallbackURL, "errorCallbackURL");
-		return stored;
-	} catch {
-		return null;
-	}
-}
-
-/**
- * Native code exchange: no cookie and no session at the callback, a one-time
- * code bound to the challenge and the user instead (the session is created
- * when it is redeemed). A claimed https callback (App Link / Universal Link)
- * gets it by redirect; a custom scheme only after the user confirms.
- */
-async function handOffCode(
-	ctx: Ctx,
-	input: {
-		codeChallenge: string;
-		stored: StoredState;
-		user: SteamUser;
-	}
-) {
-	const { stored, user } = input;
-	const code = generateRandomString(48, "a-z", "A-Z", "0-9");
-	const value: StoredCode = {
-		codeChallenge: input.codeChallenge,
-		userId: user.id,
-	};
-	await ctx.context.internalAdapter.createVerificationValue({
-		expiresAt: new Date(Date.now() + CODE_TTL_SECONDS * 1000),
-		identifier: `${CODE_PREFIX}${code}`,
-		value: JSON.stringify(value),
-	});
-	const continueURL = withParams(stored.callbackURL, { code });
-	if (!isNativeCallback(stored.callbackURL)) {
-		return ctx.redirect(continueURL);
-	}
-	const cancel = await storeCancel(ctx, code, stored.errorCallbackURL);
-	return nativeConfirmPage({
-		account: { image: user.image, name: user.name },
-		cancelURL: `${ctx.context.baseURL}${CALLBACK_PATH}?cancel=${cancel}`,
-		continueURL,
-		expiresInSeconds: CODE_TTL_SECONDS,
-	});
-}
 
 export const steam = (options: SteamPluginOptions = {}) => {
 	const doFetch = options.fetch ?? fetch;
