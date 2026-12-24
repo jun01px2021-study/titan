@@ -362,6 +362,7 @@ void Legends_LoadGameData()
 		PrepSDKCall_AddParameter(SDKType_CBaseEntity, SDKPass_Pointer);
 		g_hSDKEquipWearable = EndPrepSDKCall();
 	}
+	MvmSupport_LoadGameData(conf); // a legend's robot leaves its wave group (#1840)
 	delete conf;
 }
 

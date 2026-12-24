@@ -14,10 +14,11 @@
 //   Sniper kept its old robot's plan and stood in the robots' spawn (#1292).
 // - Not a wave member (MvM): its old icon's count on the wave bar
 //   (tf_objective_resource) goes down by one and its icon becomes
-//   MVMBOSS_ICON, so its death takes no other robot's count. TF2 still waits
-//   for every robot its wave spawned, so once the wave bar has no robot left
-//   (support robots never count) and the legend has fought MVMBOSS_MIN_TICKS
-//   seconds, it leaves: no kill is reported and the wave ends.
+//   MVMBOSS_ICON, so its death takes no other robot's count. It is a support
+//   robot, no group and no wave waits for it (mvm-support.sp, #1840). Only as
+//   a fallback, for a legend its wave still waits for: once the wave bar has
+//   no robot left (support robots never count) and the legend has fought
+//   MVMBOSS_MIN_TICKS seconds, it leaves, no kill is reported and the wave ends.
 // - Full damage: no hold to LEGENDS_HIT_CAP and no body resistance (stats.sp).
 //   A hit still scores at most LEGENDS_HIT_CAP; what no scored hit took is
 //   the kill's `remaining` (spawn-options.sp), so the pool loses exactly the
@@ -31,6 +32,7 @@
 #define MVMBOSS_FLAG_MINIBOSS 8
 #define MVMBOSS_LEAVE_TICKS 3  // power ticks (seconds) the wave bar is empty before the legend leaves
 #define MVMBOSS_MIN_TICKS   30 // ... and a legend fights at least this long first
+#define MVMBOSS_FREE_TICKS  15 // the same for a support robot (#1840): the wave should have ended by itself long before
 
 static char s_sMvmIcon[MAX_LEGENDS_ACTIVE][64];
 static bool s_bMvmMini[MAX_LEGENDS_ACTIVE];
@@ -97,6 +99,10 @@ void MvmBoss_Promoted(int client, int slot)
 	LogMessage("Legends: Legend %s %s (slot %d) on %s: bomb pickup blocked%s, wave member %s (icon %s, wave count %d -> %d), damage cap none (#1294)",
 		g_Boss[slot].numeral, g_Boss[slot].name, slot, mvm ? "MvM" : "a robot server", dropped ? " (bomb dropped)" : "",
 		s_bMvmInWave[slot] ? "yes (icon kept)" : "no", s_sMvmIcon[slot][0] != '\0' ? s_sMvmIcon[slot] : "none", before, after);
+	if (mvm)
+	{
+		MvmSupport_Promoted(client, slot, before, s_bMvmInWave[slot]); // a support robot from here on (#1840)
+	}
 }
 
 /** A bomb the legend carries is dropped. True when it held one. */
@@ -150,14 +156,19 @@ bool MvmBoss_Tick(int client, int slot)
 	{
 		LogMessage("Legends: Legend %s %s (slot %d) dropped the bomb it held (#1294)", g_Boss[slot].numeral, g_Boss[slot].name, slot);
 	}
-	int left = Legends_IsMvM() && GameRules_GetRoundState() == RoundState_RoundRunning && !MvmBoss_BetweenWaves() ? MvmBoss_WaveLeft() : -1;
+	int left = -1;
+	if (Legends_IsMvM() && GameRules_GetRoundState() == RoundState_RoundRunning && !MvmBoss_BetweenWaves())
+	{
+		MvmSupport_Tick(slot);
+		left = MvmBoss_WaveLeft();
+	}
 	int inWave = MvmBoss_LegendsInWave();
 	if (left < 0 || left > inWave)
 	{
 		s_iMvmEmpty[slot] = 0;
 		return false;
 	}
-	if (++s_iMvmEmpty[slot] < MVMBOSS_LEAVE_TICKS || g_iBossTicks[slot] < MVMBOSS_MIN_TICKS)
+	if (++s_iMvmEmpty[slot] < (MvmSupport_Released(slot) ? MVMBOSS_FREE_TICKS : MVMBOSS_LEAVE_TICKS) || g_iBossTicks[slot] < MVMBOSS_MIN_TICKS)
 	{
 		return false;
 	}
@@ -181,7 +192,7 @@ static int MvmBoss_LegendsInWave()
 	return count;
 }
 
-static int MvmBoss_Resource()
+int MvmBoss_Resource()
 {
 	int resource = FindEntityByClassname(-1, "tf_objective_resource");
 	return resource != -1 && HasEntProp(resource, Prop_Send, "m_nMannVsMachineWaveClassCounts") ? resource : -1;
@@ -195,13 +206,13 @@ static bool MvmBoss_BetweenWaves()
 }
 
 /** The wave bar property `prop` of half `half` (0 the first 12 entries, 1 the next). */
-static void MvmBoss_Prop(const char[] prop, int half, char[] out, int maxlen)
+void MvmBoss_Prop(const char[] prop, int half, char[] out, int maxlen)
 {
 	FormatEx(out, maxlen, "%s%s", prop, half == 0 ? "" : "2");
 }
 
 /** Robots the wave still needs killed: normal and giant entries of the wave bar (no support). -1 without a wave bar. */
-static int MvmBoss_WaveLeft()
+int MvmBoss_WaveLeft()
 {
 	int resource = MvmBoss_Resource();
 	if (resource == -1)

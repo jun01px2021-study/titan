@@ -30,7 +30,8 @@
 // where robots walk on from, a stuck one is moved back to the robots' path,
 // and none is left in play with the spawn room shield (unstick.sp, #1272).
 // There a legend never takes the bomb or a gate, is no wave member and hunts
-// the defenders (mvm-boss.sp, #1294).
+// the defenders (mvm-boss.sp, #1294); on MvM it is a support robot, so no
+// group and no wave waits for it (mvm-support.sp, #1840).
 // The legend fights on the robots' side (BLU, or RED when the humans play
 // BLU). Its robot health grows with the humans and by mode (scale.sp, #1052).
 // On a normal server (no robots) a neutral legend comes every
@@ -60,7 +61,7 @@
 // weapon-hold, weapon-give, weapon-copies, weapon-drop, weapon-pickup, weapon-letgo, weapon-names,
 // robot-loot, target-pure, target, scale,
 // neutral-place, neutral-bots, neutral, neutral-fight, neutral-board, guest, guest-move, neutral-log, admin, egg-pure, egg,
-// stats, spawn-options, bossbar, killfeed, unstick, mvm-boss, escort, raids.
+// stats, spawn-options, bossbar, killfeed, unstick, mvm-boss, mvm-support, escort, raids.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -145,6 +146,7 @@
 #include "titan-legends/killfeed.sp"
 #include "titan-legends/unstick.sp"
 #include "titan-legends/mvm-boss.sp"
+#include "titan-legends/mvm-support.sp"
 #include "titan-legends/raids.sp"
 
 public Plugin myinfo =
@@ -185,6 +187,7 @@ public void OnPluginStart()
 	Fight_Init();
 	FightRules_Init(); // no player heals a legend (#1208)
 
+	MvmSupport_Init(); // on MvM no wave waits for a legend (#1840); its death hook comes before the loot's
 	HookEvent("player_spawn", Spawn_OnPlayerSpawn);
 	HookEvent("player_death", Fight_OnPlayerDeath);
 	HookEvent("player_death", Powers_OnPlayerDeath);

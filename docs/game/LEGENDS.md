@@ -234,6 +234,15 @@ What a fallen legend and a killed robot pay, the odds, the caps and the plugin c
   it and it fights every human. The roster team only colours the name. On Attack on Teufort a
   round won by the legend's side counts as a lost wave. With humans on both sides (AOT's mixed
   mode, off on Titan) it stays BLU.
+- On MvM the legend is a support robot (#1840, `titan-legends/mvm-support.sp`): the robot it is
+  made from leaves its wave group, so the next robots, the next group and the end of the wave
+  never wait for it, and the wave bar shows it under Support with its class icon. When the last
+  normal robot dies the wave ends as usual and a legend still alive leaves with it: no kill is
+  reported, the shared pool stays as it is and it can join a later wave. The credits of the robot
+  it is made from drop when it dies. The last robot of a wave never becomes a legend. The server
+  log has two lines, both with `(#1840)`: `... is a support robot: released from its wave group
+  yes ...` when it joins, and `... out for <t> s of wave <w>: <x> robots spawned meanwhile, <y>
+  times with every other robot dead, the wave ended with it alive` when it leaves.
 - Neutral legend on normal servers (#862, `titan-legends/neutral.sp`, `neutral-fight.sp`; server side only, no
   client files): on CTF, CP, KOTH and payload maps with a nav mesh, while a round runs, with at
   least `titan_legends_normal_min_humans` (6) humans, every `titan_legends_normal_interval`

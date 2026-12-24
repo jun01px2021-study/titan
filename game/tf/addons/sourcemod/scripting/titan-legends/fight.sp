@@ -228,8 +228,8 @@ static void Fight_Killed(int slot, int attacker, int defindex)
 	EmitSoundToAll(LEGENDS_KILL_SOUND);
 }
 
-/** The legend of `slot` left the fight (beaten elsewhere, asleep, removed): no kill is reported. */
-void Fight_Despawn(int slot, const char[] reason)
+/** The legend of `slot` left the fight (beaten elsewhere, asleep, removed): no kill is reported. dying: TF2 is killing its robot right now (#1840). */
+void Fight_Despawn(int slot, const char[] reason, bool dying = false)
 {
 	int client = g_iBoss[slot];
 	if (client == 0)
@@ -240,7 +240,7 @@ void Fight_Despawn(int slot, const char[] reason)
 	Legends_Title(g_Boss[slot], title, sizeof(title));
 	Legends_TeamColor(g_Boss[slot], color, sizeof(color));
 	Spawn_Clear(slot);
-	if (IsClientInGame(client) && IsPlayerAlive(client))
+	if (!dying && IsClientInGame(client) && IsPlayerAlive(client))
 	{
 		ForcePlayerSuicide(client);
 	}

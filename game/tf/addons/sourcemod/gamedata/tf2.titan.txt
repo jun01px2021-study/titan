@@ -523,6 +523,14 @@
 				"linux64"	"@_ZN18CPopulationManager20SendUpgradesToPlayerEP9CTFPlayer"
 			}
 			
+			// titan-legends (#1840): takes a robot off its wave group's list of living robots, no more.
+			"CPopulationManager::OnPlayerKilled"
+			{
+				"library"	"server"
+				"linux"		"@_ZN18CPopulationManager14OnPlayerKilledEP9CTFPlayer"
+				"linux64"	"@_ZN18CPopulationManager14OnPlayerKilledEP9CTFPlayer"
+			}
+
 			"CPopulationManager::UpdateObjectiveResource"
 			{
 				"library"	"server"

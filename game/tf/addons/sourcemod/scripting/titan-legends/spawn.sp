@@ -105,6 +105,10 @@ static bool Spawn_CanPromote(int client)
 	{
 		return false;
 	}
+	if (MvmSupport_LastRobot())
+	{
+		return false; // nothing waits for a legend (#1840): the wave would end with this robot's promotion
+	}
 	if (!IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) != Legends_RobotTeam()
 		|| Legends_IsLegend(client))
 	{
@@ -401,6 +405,7 @@ void Spawn_Clear(int slot, bool leaving = false)
 		return;
 	}
 	FightLog_End(slot, client, leaving); // one game log line of the damage players scored (#1155)
+	MvmSupport_Cleared(slot, leaving); // its entry on the wave bar goes (#1840)
 	if (Legends_OriginIsWave(g_iBossOrigin[slot]))
 	{
 		g_fBossGoneAt = GetEngineTime(); // a one-wave mission's next legend counts from here (#910)
