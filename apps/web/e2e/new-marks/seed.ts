@@ -40,6 +40,36 @@ const SEED = `
 		userId: other._id,
 	});
 
+	// Chat: a private message of someone else that nobody read yet.
+	const pair = [String(userId), String(other._id)].sort().join(":");
+	const sides = [
+		{ partnerId: other._id, unread: 1, userId },
+		{ partnerId: userId, readSeq: 1, unread: 0, userId: other._id },
+	];
+	await db.PrivateMessageModel.deleteMany({ pair });
+	await db.ConversationModel.deleteMany({
+		$or: sides.map(({ partnerId, userId: owner }) => ({
+			partnerId,
+			userId: owner,
+		})),
+	});
+	const message = await db.PrivateMessageModel.create({
+		createdAt: now,
+		pair,
+		recipientId: userId,
+		senderId: other._id,
+		seq: 1,
+		text: "Up for a round of payload tonight?",
+	});
+	await db.ConversationModel.create(
+		sides.map((side) => ({
+			...side,
+			lastAt: now,
+			lastMessageId: message._id,
+			seq: 1,
+		}))
+	);
+
 	// The guild: its contracts of this week, and a post of someone else in it.
 	const { weekStart } = await import("@hype/contracts/guilds-week");
 	const { guildContractPool } = await import(

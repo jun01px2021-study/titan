@@ -29,6 +29,7 @@ const SEEDED = [
 	"guild-posts",
 	"guilds",
 	"lottery",
+	"messages",
 	"offers",
 	"orders",
 	"outpost",
@@ -45,6 +46,7 @@ const CHECK_IN = "Your daily farm check-in is open";
 const ENDING = "A trade post of yours ends soon";
 const OFFER = "A trade offer waits for your answer";
 const ITEMS = "Your withdrawn items wait on Steam";
+const MESSAGES = /\d+ conversations? with new messages/;
 const COMMENTS = /\d+ trades? with new comments/;
 const VOTES = /\d+ new votes?/;
 const WEAPONS = /\d+ new weapon votes?/;
@@ -318,6 +320,24 @@ test("Outpost: new comments and a post about to end", async () => {
 	// Looking at it is not enough: the post still ends.
 	expect(await waiting(api, "outpost")).toContain("post-ending");
 	await expectMark(row(mine, "/outpost"), ENDING);
+});
+
+test("Chat: a private message, from the sidebar to the conversation", async () => {
+	const { api } = session;
+	const page = await open("/messages");
+	await expectMark(row(page, "/chat"), MESSAGES);
+	const conversation = page
+		.getByRole("main")
+		.locator('a[href^="/messages/"]')
+		.filter({ hasText: "Up for a round of payload tonight?" });
+	await expectMark(conversation, /^1 unread$/);
+	await shoot(page, "messages");
+	await conversation.click();
+	await expect(page).toHaveURL(/\/messages\/\d+/, SLOW);
+	await expectSeen(api, "messages");
+	const again = await open("/messages");
+	await expectNoMark(row(again, "/chat"), MESSAGES);
+	await expectNoMark(again.getByRole("main"), /^1 unread$/);
 });
 
 test("Bank: withdrawn items, from the sidebar to the order", async () => {
