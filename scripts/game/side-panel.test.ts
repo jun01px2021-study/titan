@@ -34,7 +34,7 @@ describe("side panel contract block (#981)", () => {
 	});
 
 	test("shows the objective under the giver", () => {
-		expect(panel).toContain("Format_Objective(client, out, maxlen, limit)");
+		expect(panel).toContain("Format_Objective(client, n, out, maxlen, limit)");
 		// An empty line above it; without an objective no gap at all.
 		expect(panel).toContain('Format(out, maxlen, " \\n%s\\n", out)');
 		expect(format).toContain("#define OBJECTIVE_MAX_BYTES");
