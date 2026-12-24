@@ -1,13 +1,22 @@
 "use client";
 
-import {
-	type PickedPlayer,
-	PlayerField,
-} from "@/components/admin/pickers/player-field";
+import { Skeleton } from "@hype/ui/components/skeleton";
+import dynamic from "next/dynamic";
+
+import type { PickedPlayer } from "@/components/admin/pickers/player-field";
 
 import { FieldBox, SwitchField } from "./event-form-fields";
 import { HostAvatar } from "./host-avatar";
 import type { PublicProfile } from "./types";
+
+/** The staff player picker: a player's own form never loads it. */
+const PlayerField = dynamic(
+	() =>
+		import("@/components/admin/pickers/player-field").then(
+			(m) => m.PlayerField
+		),
+	{ loading: () => <Skeleton className="h-16" />, ssr: false }
+);
 
 /** The current host as the player picker shows it. */
 export const pickedFromProfile = (
