@@ -46,6 +46,10 @@ static const TFClassType s_Class[] =
 
 int g_iRound;
 
+/** Half of the bots count as players with body physics off (#1946). What the game asked and was told, per half. */
+bool g_bHide;
+int g_iAsked[2], g_iSent[2], g_iForced;
+
 public void OnPluginStart()
 {
 	Ragdolls_Init();
@@ -54,6 +58,7 @@ public void OnPluginStart()
 	RegServerCmd("ragdoll_test", Command_Test);
 	RegServerCmd("ragdoll_parts", Command_Parts);
 	RegServerCmd("ragdoll_bodies_off", Command_BodiesOff);
+	RegServerCmd("ragdoll_bodies_hidden", Command_BodiesHidden);
 }
 
 public void OnMapStart()
@@ -91,6 +96,59 @@ public Action Command_BodiesOff(int args)
 	return Plugin_Handled;
 }
 
+/** From now on every second bot is a player with body physics off, and the server makes packets for bots too. */
+public Action Command_BodiesHidden(int args)
+{
+	ConVar stress = FindConVar("sv_stressbots");
+	if (stress == null)
+	{
+		LogMessage("Bodies hidden: no sv_stressbots in this game.");
+		return Plugin_Handled;
+	}
+	stress.IntValue = 1;
+	g_bHide = true;
+	for (int client = 2; client <= MaxClients; client += 2)
+	{
+		if (IsClientInGame(client))
+		{
+			BodiesHidden_Answer(client, true);
+		}
+	}
+	return Plugin_Handled;
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	BodiesHidden_OnCreated(entity, classname);
+	if (g_bHide && StrEqual(classname, "tf_ragdoll"))
+	{
+		SDKHook(entity, SDKHook_SetTransmit, Test_Transmit);
+	}
+}
+
+/** Counts what the plugin's own hook answers for each half of the bots. */
+public Action Test_Transmit(int body, int client)
+{
+	if (GetEntProp(body, Prop_Send, "m_bGib") == 0)
+	{
+		int half = client % 2;
+		g_iAsked[half]++;
+		g_iSent[half] += Hook_BodyTransmit(body, client) == Plugin_Continue ? 1 : 0;
+	}
+	return Plugin_Continue;
+}
+
+/** Whole bodies that the game would send without asking the hook. */
+int ForcedBodies()
+{
+	int count = 0, body = -1;
+	while ((body = FindEntityByClassname(body, "tf_ragdoll")) != -1)
+	{
+		count += GetEntProp(body, Prop_Send, "m_bGib") == 0 && (GetEdictFlags(body) & FL_EDICT_ALWAYS) != 0 ? 1 : 0;
+	}
+	return count;
+}
+
 /** Whole bodies on the server that are not on their way out (EFL_KILLME). */
 int WholeBodies()
 {
@@ -105,6 +163,11 @@ int WholeBodies()
 public Action Timer_Bodies(Handle timer, int now)
 {
 	LogMessage("Whole bodies: %d at the deaths, %d after.", now, WholeBodies());
+	if (g_bHide)
+	{
+		LogMessage("Bodies hidden: %d forced; physics off %d asked %d sent; others %d asked %d sent.",
+			g_iForced, g_iAsked[0], g_iSent[0], g_iAsked[1], g_iSent[1]);
+	}
 	return Plugin_Stop;
 }
 
@@ -167,8 +230,10 @@ public Action Timer_Check(Handle timer)
 			TF2_RemoveCondition(client, TFCond_Ubercharged);
 		}
 	}
+	g_iAsked[0] = g_iAsked[1] = g_iSent[0] = g_iSent[1] = 0;
 	ServerCommand("sm_ragdoll_check");
 	ServerExecute();
+	g_iForced = ForcedBodies();
 	CreateTimer(0.25, Timer_Bodies, WholeBodies());
 	return Plugin_Stop;
 }

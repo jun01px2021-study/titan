@@ -5,6 +5,7 @@
 // these maps keep whole bodies away from it. A body in pieces (an explosion)
 // takes another way through the game and stays. Death Ragdolls and the gold and
 // ice statues do not show there. To end this: remove this file and its calls.
+// On other maps only a player with body physics off gets none (bodies_hidden.sp).
 //
 // - A death by damage: the body goes in the frame it was made, so no client
 //   ever gets it.
@@ -14,16 +15,19 @@
 //
 // Log, at the start of such a map: "Dead bodies are off on this map (#1453)."
 
+#include "titan-cosmetics/bodies_hidden.sp"
+
 static bool s_bBodiesOff;
 static bool s_bBodyDue[MAXPLAYERS + 1];
 
 void BodiesOff_Init()
 {
+	BodiesHidden_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client))
 		{
-			BodiesOff_OnClient(client);
+			BodiesOff_Hook(client);
 		}
 	}
 }
@@ -46,6 +50,12 @@ void BodiesOff_Set(bool off)
 
 /** Robots too. */
 void BodiesOff_OnClient(int client)
+{
+	BodiesHidden_OnClient(client);
+	BodiesOff_Hook(client);
+}
+
+static void BodiesOff_Hook(int client)
 {
 	s_bBodyDue[client] = false;
 	SDKHook(client, SDKHook_OnTakeDamagePost, BodiesOff_OnTakeDamagePost);

@@ -10,7 +10,7 @@ on:
     paths:
       - game/tests/ragdolls*
       - game/tf/addons/sourcemod/scripting/titan-cosmetics/ragdolls.sp
-      - game/tf/addons/sourcemod/scripting/titan-cosmetics/bodies_off.sp
+      - game/tf/addons/sourcemod/scripting/titan-cosmetics/bodies_*.sp
       - game/tf/addons/sourcemod/scripting/include/titan/common/ragdoll.inc
       - .github/workflows/ragdolls.yml
 

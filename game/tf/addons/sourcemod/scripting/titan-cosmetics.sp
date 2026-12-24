@@ -238,6 +238,7 @@ public void OnEntityCreated(int entity, const char[] classname)
 	SkinCovers_OnCreated(entity, classname);
 	SkinTaunt_OnCreated(entity, classname);
 	SkinBow_OnCreated(entity, classname);
+	BodiesHidden_OnCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)
