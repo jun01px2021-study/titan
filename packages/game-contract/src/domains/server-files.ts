@@ -47,6 +47,29 @@ export function isServerFilePath(path: string): boolean {
 	);
 }
 
+/** Folder levels a server reads below each folder (`filereport.sp`). */
+const LISTED_LEVELS: Record<ServerFileRoot, number> = {
+	cfg: 1,
+	configs: 3,
+	data: 2,
+	extensions: 1,
+	gamedata: 2,
+	translations: 1,
+};
+/** A SteamID or a date in a name: a server does not list such a file. */
+const LONG_NUMBER_RE = /\d{8}[^/]*$/;
+
+/** Would a server that has this file list it? */
+export function isListedServerFile(path: string): boolean {
+	const root = serverFileRoot(path);
+	return (
+		root !== null &&
+		isServerFilePath(path) &&
+		path.split("/").length - 2 <= LISTED_LEVELS[root] &&
+		!LONG_NUMBER_RE.test(path)
+	);
+}
+
 /** A language folder of `translations/`, as SourceMod names it. */
 const Language = z
 	.string()

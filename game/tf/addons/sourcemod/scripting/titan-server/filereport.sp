@@ -41,6 +41,9 @@ static StringMap s_FilesMain; // phrases file name -> its row
 static int s_iFilesRoot;
 static int s_iFilesSeen;
 static int s_iFilesMore;
+/** Files whose name the website cannot take, such as one with a space, and the first of them. */
+static int s_iFilesOdd;
+static char s_FilesOddPath[PLATFORM_MAX_PATH];
 static int s_iFilesSent; // Rows in the parts sent so far.
 static int s_iFilesPart; // The part on its way.
 static int s_iFilesList; // Counts the lists: an answer to an older one is ignored.
@@ -69,6 +72,8 @@ public Action Timer_FilesStart(Handle timer)
 	s_FilesMain = new StringMap();
 	s_iFilesRoot = 0;
 	s_iFilesMore = 0;
+	s_iFilesOdd = 0;
+	s_FilesOddPath[0] = '\0';
 	s_iFilesSent = 0;
 	s_iFilesPart = 0;
 	CreateTimer(FILES_STEP, Timer_FilesStep, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -154,8 +159,17 @@ static void Files_Add(const char[] folder, const char[] name, const char[] path)
 	{
 		return;
 	}
+	// No upload can have such a name, so the list is still whole without it.
+	if (!Files_ValidPath(path))
+	{
+		if (s_iFilesOdd++ == 0)
+		{
+			strcopy(s_FilesOddPath, sizeof(s_FilesOddPath), path);
+		}
+		return;
+	}
 	FileRow row;
-	if (!Files_ValidPath(path) || s_FilesRows.Length >= FILES_MAX)
+	if (strlen(path) >= FILES_PATH_LEN || s_FilesRows.Length >= FILES_MAX)
 	{
 		s_iFilesMore++;
 		return;
@@ -240,10 +254,6 @@ static bool Files_HasLongNumber(const char[] name)
 static bool Files_ValidPath(const char[] path)
 {
 	int len = strlen(path);
-	if (len >= FILES_PATH_LEN)
-	{
-		return false;
-	}
 	for (int i = 0; i < len; i++)
 	{
 		int c = path[i];
@@ -319,6 +329,10 @@ public void Files_OnReported(int httpStatus, JSON body, const char[] error, any 
 			return;
 		}
 		LogMessage("Files: reported %d files (%d left out)", s_iFilesSent, s_iFilesMore + left);
+		if (s_iFilesOdd > 0)
+		{
+			LogMessage("Files: %d files have a name the list cannot take, the first is %s", s_iFilesOdd, s_FilesOddPath);
+		}
 	}
 	else if (httpStatus == 0 || httpStatus == 429 || httpStatus >= 500)
 	{

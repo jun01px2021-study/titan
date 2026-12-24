@@ -4,7 +4,7 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { emptyTargets } from "@hype/contracts/staff-plugin-uploads";
 import { ServerFilesModel } from "@hype/db";
-import { isServerFilePath } from "@hype/game-contract";
+import { isListedServerFile, isServerFilePath } from "@hype/game-contract";
 
 import type { App } from "../../app";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
@@ -134,6 +134,20 @@ describe("POST /plugins/files", () => {
 });
 
 describe("files of an upload", () => {
+	test("are called missing only when a server would list them", () => {
+		for (const path of ["configs/a/b/c/x.cfg", "data/a/b/x.txt"]) {
+			expect(isListedServerFile(path)).toBe(true);
+		}
+		for (const path of [
+			"configs/a/b/c/d/x.cfg",
+			"data/a/b/c/x.txt",
+			"data/76561190000000000.txt",
+			"plugins/rocket.smx",
+		]) {
+			expect(isListedServerFile(path)).toBe(false);
+		}
+	});
+
 	test("show where they come from, and which are not there yet", async () => {
 		const sim = await createSimServer(app);
 		const config = '"Rocket" { "speed" "2" }';

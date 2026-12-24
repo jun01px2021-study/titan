@@ -11,6 +11,7 @@ import type {
 import { isHiddenHostPath } from "@hype/contracts/staff-server-hosts";
 import { GameServerModel, type mongoose, ServerFilesModel } from "@hype/db";
 import {
+	isListedServerFile,
 	type PluginUploadManifest,
 	type ServerFilesBody,
 	serverFileRoot,
@@ -147,8 +148,9 @@ function rowsOf(doc: FilesDoc, uploads: readonly Upload[]): ServerFile[] {
 	for (const { files, id, name } of uploads) {
 		for (const file of files) {
 			const row = uploadedRow(rows, file, { id, name });
-			// A list that was cut short cannot say that a file is missing.
-			if (row && !(row.state === "missing" && doc.more > 0)) {
+			// Only a whole list, and only of a file it would have, can say so.
+			const unsure = doc.more > 0 || !isListedServerFile(file.path);
+			if (row && !(row.state === "missing" && unsure)) {
 				rows.set(row.path.toLowerCase(), row);
 			}
 		}

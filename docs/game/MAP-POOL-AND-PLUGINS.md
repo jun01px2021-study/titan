@@ -102,12 +102,15 @@ Which MvM missions a server plays (Servers > Mission pools). The website side is
   600 files and about 56 KB: part 0 replaces the last list, the next ones add
   to it. `more` says how many were left out or are still to come. A phrases
   file of another language is a language on the main file, not a row. Files with
-  a long number in the name (a SteamID, a date) are not listed.
+  a long number in the name (a SteamID, a date) are not listed. Files with other
+  characters in the name (a space) are not listed and not in `more`: no upload
+  can have such a name.
 - The website drops names of files with keys or passwords before it keeps the
   list. It says who puts a file there: an upload (with "not there yet" and
   "another size"), Titan or SourceMod, or the server itself.
 - A list that did not arrive (0, 429 or 5xx) is made again after 5 minutes.
 - Log lines: `Files: reported N files (M left out)`,
+  `Files: N files have a name the list cannot take, the first is <path>`,
   `Files: the list did not arrive (...)`.
 
 ## Uploaded plugins (#1749)
