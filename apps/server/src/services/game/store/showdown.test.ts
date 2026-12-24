@@ -28,7 +28,6 @@ import {
 	A,
 	B,
 	give,
-	join,
 	only,
 	owned,
 	profileOf,
@@ -60,9 +59,11 @@ async function setup(copies = 1, players = [A, B]) {
 	]);
 	const sim = await createSimServer(app);
 	for (const steamId of players) {
-		// biome-ignore lint/performance/noAwaitInLoops: one session after the other
-		await join(sim, steamId);
+		sim.connect(steamId);
 	}
+	// More than 2 sessions need a heartbeat to corroborate presence (§5.4).
+	await sim.heartbeat();
+	await sim.flush();
 	await ProfileModel.updateMany({}, { $set: { score: SCORE } });
 	await give(A, ids.get(SHOWDOWN), copies);
 	return { ids, sim };
@@ -191,7 +192,11 @@ describe("store.showdown.win (#274)", () => {
 		expect(tooMany.result?.rewarded).toBe(false);
 		expect(tooMany.result?.message).toContain("you already got XP for");
 
-		await GameEventModel.deleteMany({ type: "store.showdown.win" });
+		// Only the seeded wins: A's next event chains on the win above.
+		await GameEventModel.deleteMany({
+			installId: { $ne: sim.installId },
+			type: "store.showdown.win",
+		});
 		await pastWins(SHOWDOWN_LOSSES_MAX, { loser: C });
 		const farmed = await win(sim, await start(sim), A, C);
 		expect(farmed.result?.rewarded).toBe(false);
