@@ -25,6 +25,9 @@
 #define IDLE_BOTS_STUCK_UNITS 250.0
 #define IDLE_BOTS_STUCK_LOOKS 6
 
+/** What a bot holds down to walk somewhere. */
+#define IDLE_BOTS_WALKS (IN_FORWARD | IN_BACK | IN_MOVELEFT | IN_MOVERIGHT)
+
 static DynamicDetour s_hBotIgnores;
 static DynamicDetour s_hSentryTarget;
 static DynamicDetour s_hBotFlag;
@@ -257,11 +260,12 @@ public void IdleBots_LeaveSpawn(any userid)
 	}
 }
 
-/** Engineers and Snipers stay in one place on purpose. */
+/** Engineers and Snipers stay in one place on purpose, but then they stand still: one that keeps walking is stuck. */
 static void IdleBots_Unstick(int bot)
 {
 	TFClassType class = TF2_GetPlayerClass(bot);
-	if (!IsPlayerAlive(bot) || class == TFClass_Engineer || class == TFClass_Sniper || IdleBots_Spares(bot))
+	bool stays = (class == TFClass_Engineer || class == TFClass_Sniper) && !(GetClientButtons(bot) & IDLE_BOTS_WALKS);
+	if (!IsPlayerAlive(bot) || stays || IdleBots_Spares(bot))
 	{
 		s_IdleBotLooks[bot] = 0;
 		return;
