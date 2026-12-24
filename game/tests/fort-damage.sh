@@ -5,8 +5,8 @@
 #
 #   fort-damage.sh <out dir>     gets the plugin's log lines
 #
-# Nine bots a team, one of each class, stand at the other team's fort and use the stock weapon of each slot in turn
-# (fort-damage-test.sp); then an arrow, a crossbow bolt, a Dragon's Fury ball and a Bison ring fly at each fort. What a player sees (the damage number, the hit sound) needs a client and is not tested here.
+# Nine bots a team, one of each class, stand at the other team's fort three at a time and use the stock weapon of each slot
+# in turn (fort-damage-test.sp); then an arrow, a crossbow bolt, a Dragon's Fury ball and a Bison ring fly at each fort. What a player sees (the damage number, the hit sound) needs a client and is not tested here.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1
@@ -60,7 +60,7 @@ sleep 5
 send 'mp_waitingforplayers_cancel 1'
 sleep 15
 send 'fort_test'
-wait_for 75 'Fort test: (done|no place)' || die "the test did not end"
+wait_for 130 'Fort test: (done|no place)' || die "the test did not end"
 smlog | grep -E 'Fort test|Team contract fort' | tee "$OUT/fort.txt"
 
 say "every weapon on both forts"

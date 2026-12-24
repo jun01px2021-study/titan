@@ -17,9 +17,10 @@
 #define FORT_MODEL "models/props_doomsday/power_core_type1b.mdl"
 #define FORT_HEALTH 10000000 // nothing falls here: every weapon gets its turn
 #define PHASE_SECONDS 6.0
-#define PHASE_SHOTS 5        // after setup, own fort and slots 0, 1 and 2: the shots of weapons that are not stock
-#define PHASES 6
-#define BOT_NOT_SOLID 0x0004
+#define GROUPS 3             // bots at a fort at a time: more than three stand inside each other
+#define PHASE_SLOTS 2        // after setup and own fort: slots 0, 1 and 2, each for every group
+#define PHASE_SHOTS 11       // then the shots of weapons that are not stock, one at a time: they hit each other too
+#define PHASES 15
 
 int g_iSqKind = SQ_KIND_FORT;
 bool g_bSqRace = true;
@@ -38,6 +39,8 @@ ConVar g_cvSqFortSecondCap;
 
 int g_iPhase = -1;
 int g_iSlot;
+int g_iGroup;                // the bots at the forts now, -1 for none
+bool g_bAtFort[MAXPLAYERS + 1];
 float g_flSpot[4][3];
 
 int SideQuest_Enemy(int team) { return team == SQ_TEAM_RED ? SQ_TEAM_BLU : SQ_TEAM_RED; }
@@ -208,7 +211,7 @@ public Action Timer_Look(Handle timer)
 	char name[40], line[40], hull[40];
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!IsClientInGame(client) || GetClientTeam(client) != SQ_TEAM_RED)
+		if (!IsClientInGame(client) || GetClientTeam(client) != SQ_TEAM_RED || !g_bAtFort[client])
 		{
 			continue;
 		}
@@ -258,7 +261,7 @@ void HitName(char[] out, int maxlen)
 	}
 }
 
-/** A shot of `team` from between two bots, 150 from the enemy's fort, straight at it. */
+/** A shot of `team`, alone, 150 from the enemy's fort, straight at it. */
 void Shoot(int team, const char[] kind)
 {
 	int owner = 0;
@@ -314,7 +317,7 @@ void CheckAim()
 	float eye[3], angles[3];
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!IsClientInGame(client) || GetClientTeam(client) < SQ_TEAM_RED)
+		if (!IsClientInGame(client) || GetClientTeam(client) < SQ_TEAM_RED || !g_bAtFort[client])
 		{
 			continue;
 		}
@@ -351,34 +354,35 @@ public Action Timer_Phase(Handle timer)
 		g_iPhase = -1;
 		return Plugin_Stop;
 	}
-	if (g_iPhase == PHASE_SHOTS)
-	{
-		for (int team = SQ_TEAM_RED; team <= SQ_TEAM_BLU; team++)
-		{
-			Shoot(team, "tf_projectile_arrow");
-			Shoot(team, "tf_projectile_healing_bolt");
-			Shoot(team, "tf_projectile_balloffire");
-			Shoot(team, "tf_projectile_energy_ring");
-		}
-		LogMessage("Fort test: phase %d, shots", g_iPhase);
-		return Plugin_Continue;
-	}
+	static const char shots[][] = { "tf_projectile_arrow", "tf_projectile_healing_bolt", "tf_projectile_balloffire", "tf_projectile_energy_ring" };
 	g_bSqFortLive = g_iPhase > 0;
-	g_iSlot = g_iPhase < 2 ? 0 : g_iPhase - 2;
+	g_iSlot = g_iPhase < PHASE_SLOTS || g_iPhase >= PHASE_SHOTS ? 0 : (g_iPhase - PHASE_SLOTS) / GROUPS;
+	g_iGroup = g_iPhase < PHASE_SLOTS ? 0 : g_iPhase >= PHASE_SHOTS ? -1 : (g_iPhase - PHASE_SLOTS) % GROUPS;
 	int count[4];
 	for (int client = 1; client <= MaxClients; client++)
 	{
+		g_bAtFort[client] = false;
 		if (IsClientInGame(client) && GetClientTeam(client) >= SQ_TEAM_RED)
 		{
 			Place(client, count[GetClientTeam(client)]++);
 		}
 	}
+	LogMessage("Fort test: phase %d, slot %d, group %d, with %d RED and %d BLU bots", g_iPhase, g_iSlot, g_iGroup, count[SQ_TEAM_RED],
+		count[SQ_TEAM_BLU]);
+	if (g_iPhase >= PHASE_SHOTS)
+	{
+		Shoot(SQ_TEAM_RED, shots[g_iPhase - PHASE_SHOTS]);
+		Shoot(SQ_TEAM_BLU, shots[g_iPhase - PHASE_SHOTS]);
+		return Plugin_Continue;
+	}
 	CreateTimer(PHASE_SECONDS / 2.0, Timer_Look, _, TIMER_FLAG_NO_MAPCHANGE);
-	LogMessage("Fort test: phase %d with %d RED and %d BLU bots", g_iPhase, count[SQ_TEAM_RED], count[SQ_TEAM_BLU]);
 	return Plugin_Continue;
 }
 
-/** The bot on its feet at the enemy's fort, in reach of a melee weapon, with only the weapon of this phase. */
+/**
+ * A bot of this phase's group on its feet at the enemy's fort, in reach of a melee weapon, with only the weapon of this
+ * phase. The others wait high above, away from every shot, and do nothing.
+ */
 void Place(int client, int index)
 {
 	if (!IsPlayerAlive(client))
@@ -399,8 +403,18 @@ void Place(int client, int index)
 		SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", weapon);
 	}
 	int team = SideQuest_Enemy(GetClientTeam(client));
-	float turn = DegToRad(40.0 * index);
+	float turn = DegToRad(360.0 / GROUPS * (index % GROUPS));
 	float from[3], to[3], at[3];
+	SetEntityMoveType(client, MOVETYPE_NONE);
+	SetEntProp(client, Prop_Data, "m_takedamage", 0);
+	if (index / GROUPS != g_iGroup)
+	{
+		at = g_flSpot[team];
+		at[2] += 500.0 + 100.0 * index;
+		TeleportEntity(client, at, NULL_VECTOR, { 0.0, 0.0, 0.0 });
+		return;
+	}
+	g_bAtFort[client] = true;
 	to = g_flSpot[team];
 	float view[3];
 	GetEntPropVector(client, Prop_Data, "m_vecViewOffset", view);
@@ -411,14 +425,12 @@ void Place(int client, int index)
 	int fort = EntRefToEntIndex(g_iPhase == 1 ? g_iSqFortRef[SideQuest_Enemy(team)] : g_iSqFortRef[team]);
 	TR_ClipRayToEntity(from, to, MASK_SHOT, RayType_EndPoint, fort);
 	TR_GetEndPosition(at);
-	at[0] += Cosine(turn) * 32.0;
-	at[1] += Sine(turn) * 32.0;
+	// A flamethrower does not burn with its muzzle in a prop: TF2 looks for one between the eyes and the muzzle.
+	float apart = g_iSlot == 0 && TF2_GetPlayerClass(client) == TFClass_Pyro ? 100.0 : 32.0;
+	at[0] += Cosine(turn) * apart;
+	at[1] += Sine(turn) * apart;
 	at[2] = g_flSpot[team][2]; // the bot looks along this same level line (OnPlayerRunCmd)
-	// Nine bots at one fort stand in each other's way: a melee swing, a syringe or an arrow would hit the next bot.
-	SetEntProp(client, Prop_Send, "m_usSolidFlags", GetEntProp(client, Prop_Send, "m_usSolidFlags") | BOT_NOT_SOLID);
 	TeleportEntity(client, at, NULL_VECTOR, { 0.0, 0.0, 0.0 });
-	SetEntityMoveType(client, MOVETYPE_NONE);
-	SetEntProp(client, Prop_Data, "m_takedamage", 0);
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
@@ -426,6 +438,11 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	if (g_iPhase < 0 || GetClientTeam(client) < SQ_TEAM_RED || !IsPlayerAlive(client))
 	{
 		return Plugin_Continue;
+	}
+	if (!g_bAtFort[client])
+	{
+		buttons = 0;
+		return Plugin_Changed;
 	}
 	float eye[3], to[3];
 	GetClientEyePosition(client, eye);
