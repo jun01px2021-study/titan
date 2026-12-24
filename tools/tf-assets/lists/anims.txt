@@ -113,9 +113,11 @@ scout: peace_out               taunt  once  taunt_peace_out
 scout: healthcare_hog          taunt  once  taunt_healthcarehog
 scout: chair_holder            taunt  loop  taunt_chairholder
 scout: showrunners_spirit      taunt  once  taunt_showrunners_spirit  | Showrunner's Spirit
+scout: scooty_scoot            taunt  once  taunt_vehicle_moped_start  | Scooty Scoot
 soldier: coffee                taunt  once  taunt_coffee
 soldier: maggots_condolence    taunt  once  taunt_maggots_condolence  | Maggot's Condolence
 soldier: fumblers_fanfare      taunt  once  taunt_fumblers_fanfare  | Fumbler's Fanfare
+soldier: panzer_pants          taunt  once  taunt_vehicle_tank_start  | Panzer Pants
 soldier: rocket_jockey         taunt  loop  taunt_rocket_jockey_loop  | Rocket Jockey
 soldier: profane_puppeteer     taunt  once  taunt_the_profane_puppeteer  | Profane Puppeteer
 soldier: star_spangled_strategy taunt once  tauntstarspangled_strategy  | Star-Spangled Strategy
@@ -168,6 +170,8 @@ engineer: jackhammer_rodeo     taunt  loop  taunt_jackhammer_rodeo
 engineer: texas_truckin        taunt  loop  taunt_texas_truckin  | Texas Truckin'
 engineer: texas_twirl_em       taunt  once  taunt_texas_twirl_em  | Texas Twirl 'Em
 engineer: texan_trickshot      taunt  once  taunt_texan_trickshot
+engineer: tex_support          taunt  loop  taunt_tex_support,taunt_tex_support_intro
+medic: meet_the_medic          taunt  once  taunt09  | Meet the Medic
 medic: xray                    taunt  once  taunt_xray  | X-Ray
 medic: surgeons_squeezebox     taunt  loop  taunt_surgeons_squeezebox  | Surgeon's Squeezebox
 medic: time_out_therapy        taunt  loop  taunt_time_out_therapy
@@ -177,6 +181,7 @@ medic: head_doctor             taunt  once  tauntthe_head_doctor
 medic: borrowed_bones          taunt  once  taunt_borrowed_bones
 medic: heartbreaker            taunt  once  taunt_heartbreaker
 medic: hippocratic_hypocrite   taunt  once  taunt_hippocratic_hypocrite
+medic: get_well_soon           taunt  once  taunt_get_well_soon
 sniper: i_see_you              taunt  once  taunt_i_see_you_primary  | I See You
 sniper: killer_solo            taunt  once  killer_solo
 sniper: most_wanted            taunt  once  taunt_most_wanted

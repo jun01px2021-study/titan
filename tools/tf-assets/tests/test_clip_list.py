@@ -95,10 +95,20 @@ class ClipListTest(unittest.TestCase):
             "taunt_laugh": sequence("taunt_laugh", empty=True, seconds=4.8),
             "layer_taunt_laugh": sequence("layer_taunt_laugh", seconds=5.0),
             "taunt_flat": sequence("taunt_flat", empty=True),
+            "taunt_pool": sequence("taunt_pool", empty=True),
+            "layer_pool": sequence("layer_pool"),
+            "taunt_tank_start": sequence("taunt_tank_start", empty=True),
+            "taunt_tank_start_layer": sequence("taunt_tank_start_layer"),
         }
-        entries = parse("schadenfreude taunt once taunt_laugh\nflat taunt once taunt_flat\n")
+        entries = parse(
+            "schadenfreude taunt once taunt_laugh\nflat taunt once taunt_flat\n"
+            "pool taunt once taunt_pool\ntank taunt once taunt_tank_start\n"
+        )
         clips, missing = expand(entries, "soldier", sequences)
-        self.assertEqual([clip["anim"] for clip in clips], ["layer_taunt_laugh", "taunt_flat"])
+        self.assertEqual(
+            [clip["anim"] for clip in clips],
+            ["layer_taunt_laugh", "taunt_flat", "layer_pool", "taunt_tank_start_layer"],
+        )
         self.assertEqual(clips[0]["seconds"], 5.0)
         self.assertEqual(missing, [])
 

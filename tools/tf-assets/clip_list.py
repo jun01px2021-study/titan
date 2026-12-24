@@ -103,13 +103,17 @@ def _clip(entry, name, sequence, base, slot):
 
 def _moving(sequences, key):
     """The sequence that holds a taunt's motion. Many taunts are an empty
-    sequence that TF2 lays "layer_<name>" over; that layer is a whole pose,
-    not a delta, so it plays by itself."""
+    sequence that TF2 lays a layer over; that layer is a whole pose, not a
+    delta, so it plays by itself. taunt_x has it as layer_taunt_x, and a few
+    as layer_x (taunt_spring_rider) or taunt_x_layer (the vehicles)."""
     sequence = sequences.get(key)
     if sequence is None or not sequence.get("empty"):
         return sequence
-    layer = sequences.get("layer_" + key)
-    return {**layer, "loop": sequence["loop"]} if layer and layer["anim"] else sequence
+    for name in (f"layer_{key}", f"layer_{key.removeprefix('taunt_')}", f"{key}_layer"):
+        layer = sequences.get(name)
+        if layer and layer["anim"]:
+            return {**layer, "loop": sequence["loop"]}
+    return sequence
 
 
 def _one(entry, model, slot, sequences):

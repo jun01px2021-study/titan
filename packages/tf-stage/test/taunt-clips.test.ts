@@ -28,9 +28,12 @@ describe("tauntClip", () => {
 		expect(unknown).toEqual([]);
 	});
 
-	test("no two taunts share a clip", () => {
-		const clips = Object.values(TAUNT_CLIPS).flat();
+	test("no two taunts share a clip but the Heavy's two tables", () => {
+		const { 1175: boilingPoint, ...others } = TAUNT_CLIPS;
+		const clips = Object.values(others).flat();
 		expect(new Set(clips).size).toBe(clips.length);
+		// items_game.txt gives both items the same two scenes and another prop.
+		expect(boilingPoint).toEqual(TAUNT_CLIPS[1174]);
 	});
 
 	test("the Demoman's two drinks, as items_game.txt names their scenes", () => {
@@ -39,8 +42,9 @@ describe("tauntClip", () => {
 		expect(tauntClip(1120, both)).toBe("woohoo");
 	});
 
-	test("The Scooty Scoot is a ride and has no clip", () => {
+	test("The Scooty Scoot plays its own ride and no other taunt", () => {
 		expect(tauntClip(1197, has("come_and_get_me"))).toBeUndefined();
+		expect(tauntClip(1197, has("scooty_scoot"))).toBe("scooty_scoot");
 	});
 
 	test("the first clip the class has", () => {

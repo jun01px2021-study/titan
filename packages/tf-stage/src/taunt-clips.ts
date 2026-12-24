@@ -4,8 +4,8 @@
 // "fresh_beats", Bad Pipes "true_scotsmans_call"), so titles don't match. The
 // scene (.vcd) the item names in items_game.txt says which one it is.
 // A partner taunt plays the wait for a partner: he is alone here. A taunt
-// that is not in the table (the ones TF2 plays with a vehicle or a machine,
-// and newer ones) has no animation extracted yet.
+// that is not in the table (the newest ones) has no animation extracted yet.
+// A ride plays the rider's own move: the site has no vehicle models.
 
 import type { ClipInfo } from "./clips";
 
@@ -14,6 +14,7 @@ export const TAUNT_CLIPS: Readonly<Record<number, readonly string[]>> = {
 	167: ["high_five_wait", "high_five"], // The High Five!
 	438: ["replay"], // The Director's Vision
 	463: ["schadenfreude"], // The Schadenfreude
+	477: ["meet_the_medic"], // Meet the Medic
 	1015: ["brutal_legend"], // The Shred Alert
 	1106: ["square_dance", "square_dance_intro"], // Square Dance
 	1107: ["flippin_wait", "flippin_flip"], // Flippin' Awesome
@@ -34,8 +35,11 @@ export const TAUNT_CLIPS: Readonly<Record<number, readonly string[]>> = {
 	1162: ["mannrobics"], // Mannrobics
 	1168: ["fresh_beats"], // The Carlton
 	1174: ["table_flip"], // The Table Tantrum
+	1175: ["table_flip"], // The Boiling Point: the same scenes with another table
 	1182: ["yeti_punch"], // Yeti Punch
 	1183: ["yeti_smash"], // Yeti Smash
+	1196: ["panzer_pants"], // Panzer Pants
+	1197: ["scooty_scoot"], // The Scooty Scoot
 	30570: ["pool_party"], // Pool Party
 	30572: ["boston_breakdance"], // The Boston Breakdance
 	30609: ["killer_solo"], // The Killer Solo
@@ -131,6 +135,8 @@ export const TAUNT_CLIPS: Readonly<Record<number, readonly string[]>> = {
 	31632: ["showrunners_spirit"], // Showrunner's Spirit
 	31633: ["barrel_roll"], // Barrel Roll
 	31634: ["sear_you_later"], // Sear You Later
+	31658: ["tex_support"], // Tex Support
+	31659: ["get_well_soon"], // Get Well Soon
 };
 
 /** The clip a taunt item plays, of the `has` a class has; undefined when it

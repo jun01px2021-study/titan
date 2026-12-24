@@ -1,0 +1,74 @@
+name: Taunt clips
+
+# Makes the animation clips of the class taunts the site has none for (titantf/titan#1880), as add_clips.py --own does
+# on a PC with TF2. It asks the site which clips it has, downloads the class models, their animations and the taunt
+# scenes of the free dedicated server (app 232250, anonymous, DepotDownloader), checks each clip against
+# items_game.txt (tools/tf-assets/taunt_clips.py) and keeps the ones that pass as the artifact "taunt-clips" for a day.
+# The log names each clip, and each one left out with the reason.
+# By hand: gh workflow run taunt-clips.yml --repo titantf/titan
+# It holds no secret and publishes nothing: the site's asset folder is on its own server. There, in the anims folder,
+# with $A the artifact's folder (a clip that is there is never replaced, an index that changed since stops it):
+#   sha256sum -c "$A/base.sha256" && cp -rn "$A/clips/." . && cp "$A/index/"*.json .
+# Valve's own files stay on the runner: never commit, cache, upload or print them. The artifact holds only the clips
+# and indexes the site serves to everyone.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: taunt-clips
+  cancel-in-progress: false
+
+jobs:
+  clips:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      TOOL: tools/tf-assets/taunt_clips.py
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The clips the site has
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/live/anims"
+          cd "$RUNNER_TEMP/live"
+          curl -fsS --retry 3 -o taunts.json https://titan.tf/api/tf2-data/files/taunts.json
+          for class in scout soldier pyro demoman heavy engineer medic sniper spy; do
+            for ext in json glb; do
+              curl -fsS --retry 3 -o "anims/$class.$ext" "https://titan.tf/assets/tf/anims/$class.$ext"
+            done
+          done
+      - name: Fetch the class models, animations and scenes
+        run: |
+          set -eu
+          tool="$GITHUB_WORKSPACE/$TOOL"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o dd.zip https://github.com/SteamRE/DepotDownloader/releases/download/DepotDownloader_3.4.0/DepotDownloader-linux-x64.zip
+          echo "a999dec66b4850fc961bd50366696d23c2d0fad7b18790e6a5647b2f19097a53  dd.zip" | sha256sum -c --quiet
+          unzip -q dd.zip -d dd && chmod +x dd/DepotDownloader
+          printf '%s\n' tf/tf2_misc_dir.vpk tf/scripts/items/items_game.txt > files.txt
+          # The class models name their animation models, so the second look may ask for more archives.
+          for round in 1 2 3; do
+            dd/DepotDownloader -app 232250 -os linux -filelist files.txt -dir tf2 > dd.log 2>&1 || { tail -n 20 dd.log; exit 1; }
+            archives=$(python3 -I "$tool" archives --game tf2/tf)
+            [ -n "$archives" ] || break
+            echo "round $round, tf2_misc archives to fetch: $archives"
+            for a in $archives; do echo "tf/tf2_misc_$a.vpk" >> files.txt; done
+          done
+          [ -z "$archives" ] || { echo "::error::still without tf2_misc archives $archives"; exit 1; }
+      - name: Make and check the clips
+        run: |
+          set -euo pipefail
+          python3 -I "$TOOL" make --game "$RUNNER_TEMP/tf2/tf" --live "$RUNNER_TEMP/live" --out "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/clips.log"
+          { echo '```'; cat "$RUNNER_TEMP/clips.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: taunt-clips
+          path: ${{ runner.temp }}/out
+          if-no-files-found: error
+          retention-days: 1
