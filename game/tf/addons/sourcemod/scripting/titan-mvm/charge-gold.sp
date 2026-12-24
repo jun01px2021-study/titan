@@ -15,7 +15,7 @@
 // are offered from a map start only: a player who is in the game already could not download them.
 
 static const char s_sGoldParts[][] = { ".mdl", ".vvd", ".dx90.vtx", ".phy" };
-static const char s_sGoldMaterial[] = "materials/models/titan/golden/gold.vmt";
+static const char s_sGoldMaterial[] = "materials/models/titan/gold2/gold2.vmt";
 static bool s_bGoldReady[TITAN_GOLD_ROBOTS];
 
 #define GOLD_EF_NODRAW 0x20 // the entity is not drawn

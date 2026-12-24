@@ -38,7 +38,7 @@ const ZOMBIES = [
 const FILES = read("game/server/golden-files.txt")
 	.split("\n")
 	.map((line) => line.split("\t"))
-	.filter((row) => row[2]?.startsWith("models/titan/goldbots/"));
+	.filter((row) => row[2]?.startsWith("models/titan/goldbots2/"));
 
 describe("gold Australium robots (#1711)", () => {
 	test("the plugin, the builder and the servers have the same robots", () => {
@@ -47,7 +47,7 @@ describe("gold Australium robots (#1711)", () => {
 			ROBOTS
 		);
 		const wanted = ROBOTS.flatMap((name) =>
-			PARTS.map((part) => `models/titan/goldbots/bot_${name}${part}`)
+			PARTS.map((part) => `models/titan/goldbots2/bot_${name}${part}`)
 		);
 		expect(FILES.map((row) => row[2] ?? "").sort()).toEqual(wanted.sort());
 	});
@@ -84,7 +84,7 @@ describe("gold Australium robots (#1711)", () => {
 		const offered = read("game/server/golden-files.txt");
 		for (const name of ZOMBIES) {
 			for (const part of PARTS) {
-				expect(offered).toContain(`models/titan/golden/${name}${part}\n`);
+				expect(offered).toContain(`models/titan/gold2/${name}${part}\n`);
 			}
 		}
 		// Only what titan-cosmetics put in the downloads table: this plugin adds none of them itself.

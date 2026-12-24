@@ -3,7 +3,7 @@
 // statue on death.
 //
 // Alive: the class's statue model (the stock class model pointed at a gold
-// or ice statue material; models/titan/golden/, the game's own Saxxy gold, and
+// or ice statue material; models/titan/gold2/, a gold of our own (#1659), and
 // models/titan/ice2/, our bluer ice; made by scripts/game/golden-models.py, on disk from
 // game/server/setup-golden.sh, in the downloads table from
 // SkinStatue_OnMapStart) is a wearable merged onto the hidden class model, the
@@ -28,8 +28,8 @@
 /** Ghastly Gibus, a hat of every class: bots wear none. */
 #define SKIN_STATUE_TEST_HAT 116
 
-static const char s_sDir[][] = { "models/titan/golden/", "models/titan/ice2/" };
-static const char s_sVmt[][] = { "materials/models/titan/golden/gold.vmt", "materials/models/titan/ice2/ice2.vmt" };
+static const char s_sDir[][] = { "models/titan/gold2/", "models/titan/ice2/" };
+static const char s_sVmt[][] = { "materials/models/titan/gold2/gold2.vmt", "materials/models/titan/ice2/ice2.vmt" };
 /** The class's statue model is on this server, precached and in the downloads table (this map). */
 static bool s_bReady[2][10];
 /** Classes whose living statue body is logged already, one bit per class and kind (this map). */

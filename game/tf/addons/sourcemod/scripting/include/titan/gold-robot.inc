@@ -15,10 +15,10 @@
 #endif
 #define _titan_gold_robot_included
 
-#define TITAN_GOLD_ROBOT_DIR "models/titan/goldbots/"
+#define TITAN_GOLD_ROBOT_DIR "models/titan/goldbots2/"
 #define TITAN_GOLD_ROBOTS 6
-#define TITAN_GOLD_ZOMBIE_DIR "models/titan/golden/"
-#define TITAN_GOLD_ZOMBIE_MATERIAL "materials/models/titan/golden/gold.vmt"
+#define TITAN_GOLD_ZOMBIE_DIR "models/titan/gold2/"
+#define TITAN_GOLD_ZOMBIE_MATERIAL "materials/models/titan/gold2/gold2.vmt"
 /** The nine Voodoo-Cursed Souls, "Zombie Scout" and on. */
 #define TITAN_SOUL_FIRST 5617
 #define TITAN_SOUL_LAST 5625
