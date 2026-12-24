@@ -8,6 +8,7 @@ import type {
 	MissionTimeRow,
 	MissionWaveBest,
 } from "@hype/contracts/mission-times";
+import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -75,18 +76,31 @@ function TimeCell({
 	children,
 	completedAt,
 	exact,
+	href,
 	seconds,
 }: {
 	children?: ReactNode;
 	completedAt: string;
 	exact?: boolean;
+	/** The page of the run, which the whole row opens too. */
+	href?: Route;
 	seconds: number;
 }) {
+	const time = missionTime(seconds, exact);
 	return (
 		<>
-			<span className="font-semibold tabular-nums">
-				{missionTime(seconds, exact)}
-			</span>
+			{href ? (
+				<Link
+					className="rounded-sm font-semibold tabular-nums outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					href={href}
+					prefetch={false}
+				>
+					<span className="sr-only">Open the run, </span>
+					{time}
+				</Link>
+			) : (
+				<span className="font-semibold tabular-nums">{time}</span>
+			)}
 			<span className="block text-xs sm:hidden">
 				{children}
 				<RelativeTime className={DATE} date={completedAt} withTitle />
@@ -153,7 +167,7 @@ function runTint(run: BoardRun, me: string | null): string | undefined {
 
 /**
  * The fastest teams on a mission, then the runs that do not count when those
- * are asked for. Extra columns show once runs have them.
+ * are asked for. Extra columns show once runs have them. A row opens its run.
  */
 export function MissionTimesTable({
 	caption,
@@ -182,11 +196,17 @@ export function MissionTimesTable({
 				completedAt,
 				creditGrade,
 				exact,
+				id,
 				lostTries,
 				seconds,
 				stars,
 			}) => (
-				<TimeCell completedAt={completedAt} exact={exact} seconds={seconds}>
+				<TimeCell
+					completedAt={completedAt}
+					exact={exact}
+					href={missionRunHref(id)}
+					seconds={seconds}
+				>
 					{lostTries > 0 ? (
 						<span className="block text-muted-foreground">
 							{lostTries} lost {lostTries === 1 ? "try" : "tries"}
@@ -216,12 +236,6 @@ export function MissionTimesTable({
 					<Team me={me} players={r.players} waves={r.waves} />
 					<RunNotes run={r} x1000={x1000} />
 					<RunWaves versions={r.versions} waves={r.waveTimes} />
-					<Link
-						className="inline-block rounded-sm py-1 text-xs underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-						href={missionRunHref(r.id)}
-					>
-						Open this run
-					</Link>
 				</>
 			),
 			className: TEAM_CELL,
@@ -240,6 +254,7 @@ export function MissionTimesTable({
 			// Runs that do not count are last: they must not wait for more rows.
 			pageSize={invalid.length > 0 ? 50 : 25}
 			rowClassName={(r) => runTint(r, me)}
+			rowHref={(r) => missionRunHref(r.id)}
 			rowKey={(r) => r.id}
 			rows={runs}
 		/>

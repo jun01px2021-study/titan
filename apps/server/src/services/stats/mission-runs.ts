@@ -29,6 +29,7 @@ import {
 } from "./mission-run-item";
 import { playedServers, runServers } from "./mission-servers";
 import { playerCards } from "./mission-times";
+import { boardPlaces, type PlayerRuns, playerRuns } from "./player-runs";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -43,12 +44,18 @@ const LIST_CACHE_MS = 60_000;
 const STEAM_ID = /^7656119\d{10}$/;
 
 export interface RunsWanted {
+	/**
+	 * With `player`: only their fastest ranked run of each mission and mode.
+	 */
+	best?: boolean;
 	class?: MissionClass;
 	/** Runs that do not count too. */
 	invalid?: boolean;
 	map?: string;
 	mode?: MissionRunMode;
 	page?: number;
+	/** The SteamID64 of one player: their runs only. */
+	player?: string;
 	/** A player, a map or a mission. */
 	q?: string;
 	/** A server's id. */
@@ -85,15 +92,20 @@ const names = ({ mission }: RunMission, q: string) =>
 	);
 
 /** What the rows of the wanted runs have; `null` when there can be none. */
-async function matchOf({
-	class: tfClass,
-	invalid,
-	map,
-	mode,
-	q,
-	server,
-	tier,
-}: RunsWanted): Promise<Record<string, unknown> | null> {
+async function matchOf(
+	{
+		best,
+		class: tfClass,
+		invalid,
+		map,
+		mode,
+		player,
+		q,
+		server,
+		tier,
+	}: RunsWanted,
+	own: PlayerRuns | null
+): Promise<Record<string, unknown> | null> {
 	const missions = [...(await runMissions()).values()];
 	const either: { $or: object[] }[] = [];
 	if (map || tier) {
@@ -129,12 +141,17 @@ async function matchOf({
 			: {}),
 		...(server ? { serverId: new mongoose.Types.ObjectId(server) } : {}),
 		...(tfClass ? { classes: missionClassCode(tfClass) } : {}),
+		...(player ? { steamId: player } : {}),
+		...(best && own ? { sessionId: { $in: own.best } } : {}),
 	};
 }
 
 /** The games of the wanted runs, newest first. */
-async function gamesOf(wanted: RunsWanted): Promise<Id[]> {
-	const match = await matchOf(wanted);
+async function gamesOf(
+	wanted: RunsWanted,
+	own: PlayerRuns | null
+): Promise<Id[]> {
+	const match = await matchOf(wanted, own);
 	if (!match) {
 		return [];
 	}
@@ -154,9 +171,15 @@ async function gamesOf(wanted: RunsWanted): Promise<Id[]> {
 
 async function readPage(
 	wanted: RunsWanted,
+	own: PlayerRuns | null,
 	decorate: (players: PlayerRef[]) => Promise<unknown>
 ): Promise<Omit<MissionRunList, "maps" | "servers">> {
-	const [games, servers] = await Promise.all([gamesOf(wanted), runServers()]);
+	const [games, servers, places] = await Promise.all([
+		gamesOf(wanted, own),
+		runServers(),
+		boardPlaces(),
+	]);
+	const personalBests = new Set(own?.best.map(String));
 	const pages = Math.max(1, Math.ceil(games.length / MISSION_RUN_ROWS));
 	const page = Math.min(wanted.page ?? 1, pages);
 	const runs = await runRows(
@@ -174,9 +197,12 @@ async function readPage(
 				return [];
 			}
 			const run = runItem(rows, mission, servers);
+			const rank = places.get(run.id);
 			return [
 				{
 					...run,
+					...(rank === undefined ? {} : { rank }),
+					...(personalBests.has(run.id) ? { personalBest: true as const } : {}),
 					players: run.players.map((player) => ({
 						...player,
 						player: cards.get(player.steamId) ?? null,
@@ -192,21 +218,38 @@ async function readPage(
 
 /**
  * The newest finished runs that fit. A player and a class together are that
- * player with that class. A page after the last one is the last one.
+ * player with that class. A page after the last one is the last one. With
+ * `player` the maps are the ones of their runs.
  */
 export async function missionRunList(
 	wanted: RunsWanted,
 	decorate: (players: PlayerRef[]) => Promise<unknown>
 ): Promise<MissionRunList> {
-	const { class: tfClass, invalid, map, mode, page, q, server, tier } = wanted;
-	const key = [tfClass, invalid, map, mode, page ?? 1, q, server, tier];
+	const { best, class: tfClass, invalid, map, mode, page } = wanted;
+	const { player, q, server, tier } = wanted;
+	const own = player ? await playerRuns(player) : null;
+	const key = [
+		best,
+		tfClass,
+		invalid,
+		map,
+		mode,
+		page ?? 1,
+		player,
+		q,
+		server,
+		tier,
+	];
 	const [list, missions, servers] = await Promise.all([
 		cached(`mission-runs:list:${JSON.stringify(key)}`, LIST_CACHE_MS, () =>
-			readPage(wanted, decorate)
+			readPage(wanted, own, decorate)
 		),
 		runMissions(),
 		playedServers(),
 	]);
-	const maps = new Set([...missions.values()].map((m) => m.mission.map));
-	return { ...list, maps: [...maps].sort(), servers };
+	const everyMap = () => [
+		...new Set([...missions.values()].map((m) => m.mission.map)),
+	];
+	const ownMaps = invalid ? own?.mapsOfAll : own?.maps;
+	return { ...list, maps: (ownMaps ?? everyMap()).toSorted(), servers };
 }

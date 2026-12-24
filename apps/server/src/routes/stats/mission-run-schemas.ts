@@ -26,10 +26,18 @@ import {
 const keysOf = <T extends string>(words: Record<T, string>) =>
 	Object.keys(words) as [T, ...T[]];
 
+const STEAMID64_RE = /^\d{17}$/;
+
 const MODES = keysOf<MissionRunMode>(MISSION_RUN_MODES);
 
 /** The choices of the runs. */
 export const missionRunsQuery = z.object({
+	best: z
+		.enum(["0", "1"])
+		.optional()
+		.describe(
+			"1, with `player`: only their fastest ranked run of each mission and mode"
+		),
 	class: z
 		.enum(MISSION_CLASSES)
 		.optional()
@@ -44,6 +52,11 @@ export const missionRunsQuery = z.object({
 		.optional()
 		.describe("x1000 or not, with the extended upgrades or not"),
 	page: z.coerce.number().int().min(1).max(1000).optional(),
+	player: z
+		.string()
+		.regex(STEAMID64_RE, "Invalid SteamID64")
+		.optional()
+		.describe("The SteamID64 of a player: only the runs they finished"),
 	q: z
 		.string()
 		.trim()
@@ -115,10 +128,24 @@ export const missionRunListResponse = z.object({
 	items: z.array(
 		z.object({
 			...runFields,
+			personalBest: z
+				.literal(true)
+				.optional()
+				.describe(
+					"With `player`: their fastest ranked run of its mission and mode"
+				),
 			players: z.array(missionPlayer).describe("The team at the finish"),
+			rank: z
+				.number()
+				.optional()
+				.describe(
+					"Its place on the board of its mission and mode, 1 for the record; only the best ranked run of a team has one"
+				),
 		})
 	),
-	maps: z.array(z.string()).describe("Every map with a finished run"),
+	maps: z
+		.array(z.string())
+		.describe("Every map with a finished run, of the `player` when given"),
 	page: z.number(),
 	pages: z.number(),
 	servers: z

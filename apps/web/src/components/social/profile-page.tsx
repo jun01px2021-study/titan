@@ -476,6 +476,7 @@ export async function ProfilePage({
 						initialBlocked={blocked}
 						initialFeed={feed}
 						name={data.user.name}
+						runs={missions?.runs ?? null}
 						statistics={
 							<ProfileStats
 								legends={<ProfileLegends data={legends} />}

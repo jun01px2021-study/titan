@@ -11,9 +11,12 @@ import {
 } from "@hype/ui/components/table";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowDownIcon, ArrowUpIcon, SearchIcon } from "lucide-react";
+import type { Route } from "next";
 import { type ReactNode, useMemo, useState } from "react";
 import { RevealEnd, useReveal } from "@/components/site/reveal-end";
 import { formatNumber } from "@/lib/format";
+
+import { LinkedRow } from "./linked-row";
 
 export interface Column<T> {
 	align?: "left" | "right" | "center";
@@ -61,6 +64,7 @@ export function DataTable<T>({
 	searchPlaceholder = "Filter…",
 	empty = "No data.",
 	rowClassName,
+	rowHref,
 	caption,
 	noun = "rows",
 }: {
@@ -74,6 +78,11 @@ export function DataTable<T>({
 	searchPlaceholder?: string;
 	empty?: ReactNode;
 	rowClassName?: (row: T) => string | undefined;
+	/**
+	 * The page a row opens from anywhere on it. One of its cells has the link
+	 * itself (see LinkedRow).
+	 */
+	rowHref?: (row: T) => Route;
 	/** What the table lists (a visually hidden <caption>: its accessible name). */
 	caption: string;
 	/** What a row is, for "Show more {noun}" and "That's all N {noun}." */
@@ -196,23 +205,36 @@ export function DataTable<T>({
 								</TableCell>
 							</TableRow>
 						) : (
-							visible.map((row, i) => (
-								<TableRow className={rowClassName?.(row)} key={rowKey(row, i)}>
-									{columns.map((c) => (
-										<TableCell
-											className={cn(
-												"whitespace-nowrap px-2 py-1.5 tabular-nums",
-												c.align === "right" && "text-right",
-												c.align === "center" && "text-center",
-												c.className
-											)}
-											key={c.id}
-										>
-											{c.cell(row, i)}
-										</TableCell>
-									))}
-								</TableRow>
-							))
+							visible.map((row, i) => {
+								const key = rowKey(row, i);
+								const className = rowClassName?.(row);
+								const cells = columns.map((c) => (
+									<TableCell
+										className={cn(
+											"whitespace-nowrap px-2 py-1.5 tabular-nums",
+											c.align === "right" && "text-right",
+											c.align === "center" && "text-center",
+											c.className
+										)}
+										key={c.id}
+									>
+										{c.cell(row, i)}
+									</TableCell>
+								));
+								return rowHref ? (
+									<LinkedRow
+										className={className}
+										href={rowHref(row)}
+										key={key}
+									>
+										{cells}
+									</LinkedRow>
+								) : (
+									<TableRow className={className} key={key}>
+										{cells}
+									</TableRow>
+								);
+							})
 						)}
 					</TableBody>
 				</Table>

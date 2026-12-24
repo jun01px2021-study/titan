@@ -50,6 +50,12 @@ export const PROFILE_PAGES = [
 	},
 	{
 		about: (name: string) =>
+			`The MvM missions ${name} finished on titan.tf servers: times, stars, ranks and teams.`,
+		id: "runs",
+		title: "Runs",
+	},
+	{
+		about: (name: string) =>
 			`The trades and market listings of ${name} on titan.tf.`,
 		id: "trades",
 		title: "Trades",

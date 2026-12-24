@@ -179,6 +179,76 @@ describe("the finished runs", () => {
 	});
 });
 
+describe("the runs of one player", () => {
+	test("are only theirs, whatever a mission is called", async () => {
+		const own = await saveRun({}, [{ steamId: ADA }, { steamId: BOB }]);
+		const named = await saveRun(
+			{ completedAt: ago(2 * MINUTE), popfile: `mvm_coaltown_${ADA}` },
+			[{ steamId: BOB }]
+		);
+		expect(await idsOf({ q: ADA })).toEqual([String(own), String(named)]);
+		expect(await idsOf({ player: ADA })).toEqual([String(own)]);
+		expect(await idsOf({ player: CAT })).toEqual([]);
+	});
+
+	test("the class is the player's own", async () => {
+		const id = await saveRun({}, [
+			{ classes: [7], steamId: ADA },
+			{ classes: [1], steamId: BOB },
+		]);
+		expect(await idsOf({ class: "medic", player: ADA })).toEqual([String(id)]);
+		expect(await idsOf({ class: "scout", player: ADA })).toEqual([]);
+	});
+
+	test("have their place on the board and the player's own best", async () => {
+		const at = (minutes: number) => ({ completedAt: ago(minutes * MINUTE) });
+		const slow = await saveRun({ ...at(4), time: 400 });
+		const best = await saveRun({ ...at(3), time: 300 });
+		const rival = await saveRun({ ...at(5), time: 200 }, [{ steamId: BOB }]);
+		const late = await saveRun({ ...at(2), time: 100, unranked: "late" });
+		const x1000 = await saveRun({ ...at(1), time: 900, x1000: true }, [
+			{ steamId: ADA },
+			{ steamId: BOB },
+		]);
+		const marks = async (wanted: RunsWanted) =>
+			(await list(wanted)).items.map(({ id, personalBest, rank }) => [
+				id,
+				rank,
+				personalBest,
+			]);
+		expect(await marks({ player: ADA })).toEqual([
+			[String(x1000), 1, true],
+			[String(late), undefined, undefined],
+			[String(best), 2, true],
+			[String(slow), undefined, undefined],
+		]);
+		expect(await marks({ mode: "normal" })).toEqual([
+			[String(late), undefined, undefined],
+			[String(best), 2, undefined],
+			[String(slow), undefined, undefined],
+			[String(rival), 1, undefined],
+		]);
+		expect(await idsOf({ best: true, player: ADA })).toEqual([
+			String(x1000),
+			String(best),
+		]);
+		expect(await idsOf({ best: true, mode: "normal", player: ADA })).toEqual([
+			String(best),
+		]);
+	});
+
+	test("give only the maps they were played on", async () => {
+		await saveRun();
+		await saveRun({ invalid: "cheats", map: "mvm_decoy", unranked: "cheats" });
+		await saveRun({ map: "mvm_mannworks" }, [{ steamId: BOB }]);
+		expect((await list({ player: ADA })).maps).toEqual(["mvm_coaltown"]);
+		expect((await list({ invalid: true, player: ADA })).maps).toEqual([
+			"mvm_coaltown",
+			"mvm_decoy",
+		]);
+	});
+});
+
 describe("one run", () => {
 	test("every try, every player and only the numbers that were saved", async () => {
 		const id = await saveRun({}, [{ steamId: ADA }, { steamId: BOB }]);

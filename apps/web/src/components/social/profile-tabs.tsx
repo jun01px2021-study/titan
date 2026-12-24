@@ -1,6 +1,7 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
+import type { PlayerRunsSummary } from "@hype/contracts/mission-runs";
 import { Tabs, TabsContent } from "@hype/ui/components/tabs";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
@@ -51,6 +52,10 @@ const ProfileReplies = dynamic(
 	() => import("./profile-replies").then((m) => m.ProfileReplies),
 	{ loading: TabLoading }
 );
+const ProfileRuns = dynamic(
+	() => import("./profile-runs").then((m) => m.ProfileRuns),
+	{ loading: TabLoading }
+);
 const ProfileSessions = dynamic(
 	() => import("./profile-sessions").then((m) => m.ProfileSessions),
 	{ loading: TabLoading }
@@ -80,6 +85,7 @@ export function ProfileTabs({
 	name,
 	initialBlocked,
 	achievements,
+	runs,
 	statistics,
 	initialFeed,
 }: {
@@ -89,6 +95,8 @@ export function ProfileTabs({
 	initialBlocked: boolean;
 	/** The Achievements tab: years of service and the coins. */
 	achievements: ReactNode;
+	/** Their finished MvM runs added up; `null` when it could not be read. */
+	runs: PlayerRunsSummary | null;
 	statistics: ReactNode;
 	/** First page of the activity feed, when the page opened on that tab. */
 	initialFeed?: FeedPage;
@@ -104,7 +112,14 @@ export function ProfileTabs({
 	const own = me.data?.profile?.steamId === steamId;
 	useOfferGuestbook(name, steamId, !(own || blocked));
 	const refresh = useTabRefresh(steamId, tab);
-	const shown = PROFILE_PAGES.filter(({ id }) => staff || id !== "chat");
+	const hasRuns = runs !== null && runs.runs > 0;
+	const shown = PROFILE_PAGES.filter(({ id }) => {
+		if (id === "runs") {
+			// Without a run only its own address shows it.
+			return hasRuns || tab === "runs";
+		}
+		return staff || id !== "chat";
+	});
 	return (
 		<Tabs
 			// The header's Message button links here (#profile-tabs).
@@ -155,6 +170,11 @@ export function ProfileTabs({
 			</TabsContent>
 			<TabsContent value="sessions">
 				{tab === "sessions" ? <ProfileSessions steamId={steamId} /> : null}
+			</TabsContent>
+			<TabsContent value="runs">
+				{tab === "runs" ? (
+					<ProfileRuns key={steamId} runs={runs} steamId={steamId} />
+				) : null}
 			</TabsContent>
 			<TabsContent value="trades">
 				{tab === "trades" ? <ProfileTrades steamId={steamId} /> : null}

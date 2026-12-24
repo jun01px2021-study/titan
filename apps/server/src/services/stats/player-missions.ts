@@ -18,6 +18,7 @@ import {
 } from "./mission-records";
 import { invalidOf } from "./mission-times";
 import { FIRST_VERSIONS, playedOn, type VersionRow } from "./mission-versions";
+import { playerRuns } from "./player-runs";
 
 /** Times on a profile. */
 export const PLAYER_MISSION_TIMES = 12;
@@ -155,9 +156,14 @@ export async function playerMissionTimes(
 			Number(b.record) - Number(a.record) ||
 			b.completedAt.localeCompare(a.completedAt)
 	);
+	const [invalid, { summary }] = await Promise.all([
+		invalidRuns(steamId, records),
+		playerRuns(steamId),
+	]);
 	return {
-		invalid: await invalidRuns(steamId, records),
+		invalid,
 		items: items.slice(0, PLAYER_MISSION_TIMES),
+		runs: summary,
 		total: items.length,
 	};
 }

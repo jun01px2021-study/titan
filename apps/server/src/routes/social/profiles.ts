@@ -114,6 +114,15 @@ const playerMissionTimesSchema = z.object({
 			stars: z.number().optional(),
 		})
 	),
+	runs: z
+		.object({
+			bestRank: z.number().nullable().describe("null without a ranked run"),
+			missions: z.number().describe("Different missions finished"),
+			records: z.number().describe("Boards their team is first on"),
+			runs: z.number(),
+			stars: z.number().describe("The most of each mission and mode"),
+		})
+		.describe("All their finished runs that count, added up"),
 	total: z.number().describe("All their times; `items` has the first 12"),
 });
 

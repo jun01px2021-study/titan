@@ -132,7 +132,7 @@ export const missionTimeRoutes = new Hono<AppEnv>()
 		"/missions/runs",
 		describe({
 			description:
-				"Every finished MvM run, 25 on a page, the newest first; a page after the last one is the last one. The choices narrow it down together, and `class` with a player in `q` is that player with that class. Unranked runs and runs from before the ranked rules are in it too, see `status`. What was not saved is absent and never a zero: older runs have no `server` or `classes`. `maps` and `servers` are what can be picked. One run with its waves: /api/stats/leaderboards/missions/runs/{id}.",
+				"Every finished MvM run, 25 on a page, the newest first; a page after the last one is the last one. The choices narrow it down together, and `class` with a player in `player` or `q` is that player with that class. `player` is one player by SteamID64 and never matches a name; `best=1` with it leaves only their fastest ranked run of each mission and mode. Unranked runs and runs from before the ranked rules are in it too, see `status`. What was not saved is absent and never a zero: older runs have no `server` or `classes`. `maps` and `servers` are what can be picked. One run with its waves: /api/stats/leaderboards/missions/runs/{id}.",
 			errors: SCOPE_ERRORS,
 			response: missionRunListResponse,
 			summary: "Finished MvM runs, newest first",
@@ -140,9 +140,9 @@ export const missionTimeRoutes = new Hono<AppEnv>()
 		}),
 		validate("query", missionRunsQuery),
 		async (c) => {
-			const { invalid, ...wanted } = c.req.valid("query");
+			const { best, invalid, ...wanted } = c.req.valid("query");
 			const body = await missionRunList(
-				{ ...wanted, invalid: onOff(invalid) },
+				{ ...wanted, best: onOff(best), invalid: onOff(invalid) },
 				withTeamTags
 			);
 			publicCache(c);

@@ -359,6 +359,17 @@ describe("GET /leaderboards/missions/runs", () => {
 		expect(run.players.map((p) => p.classes)).toEqual([["medic"], ["medic"]]);
 	});
 
+	test("the runs of one player, as documented", async () => {
+		const id = await saveRun(420);
+		const body = await read<MissionRunList>(`${RUNS}?player=${PLAYER}&best=1`);
+		expect(() => missionRunListResponse.parse(body)).not.toThrow();
+		expect(body.items).toMatchObject([{ id, personalBest: true, rank: 1 }]);
+		const nobody = await read<MissionRunList>(
+			`${RUNS}?player=76561198999999999`
+		);
+		expect(nobody).toMatchObject({ items: [], maps: [], total: 0 });
+	});
+
 	test("a run nobody finished is a 404", async () => {
 		const res = await app.request(`${RUNS}/0123456789abcdef01234567`);
 		expect(res.status).toBe(404);
@@ -367,9 +378,11 @@ describe("GET /leaderboards/missions/runs", () => {
 
 	test.each([
 		`${RUNS}/nope`,
+		`${RUNS}?best=2`,
 		`${RUNS}?class=civilian`,
 		`${RUNS}?mode=hard`,
 		`${RUNS}?page=0`,
+		`${RUNS}?player=ada`,
 		`${RUNS}?server=nope`,
 		`${RUNS}?tier=hard`,
 	])("%s is a 400", async (path) => {

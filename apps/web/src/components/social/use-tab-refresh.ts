@@ -16,6 +16,7 @@ const TAB_LIST: Partial<Record<ProfileTab, string>> = {
 	comments: "wall",
 	forum: "profile-threads",
 	replies: "profile-replies",
+	runs: "profile-runs",
 	sessions: "profile-sessions",
 	trades: "profile-trades",
 };

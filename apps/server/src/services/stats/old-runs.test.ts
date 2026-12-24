@@ -141,8 +141,16 @@ describe("a player's times", () => {
 		);
 		await saveRun(100, [1], ranked({ unranked: "cheats" }));
 		await saveRun(100, [1], { map: COALTOWN, popfile: ADVANCED });
-		const { items, total } = await playerMissionTimes(sid(1));
+		const { items, runs, total } = await playerMissionTimes(sid(1));
 		expect(total).toBe(3);
+		// The refused run and the one from before the rules are finished too.
+		expect(runs).toEqual({
+			bestRank: 1,
+			missions: 1,
+			records: 2,
+			runs: 6,
+			stars: 4,
+		});
 		expect(items).toMatchObject([
 			{ extended: false, record: true, seconds: 1000, stars: 4, x1000: true },
 			{ extended: true, record: true, seconds: 950, x1000: false },
@@ -157,6 +165,7 @@ describe("a player's times", () => {
 		expect(await playerMissionTimes(sid(9))).toEqual({
 			invalid: [],
 			items: [],
+			runs: { bestRank: null, missions: 0, records: 0, runs: 0, stars: 0 },
 			total: 0,
 		});
 	});

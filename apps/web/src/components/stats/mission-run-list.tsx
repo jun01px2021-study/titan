@@ -14,6 +14,63 @@ import { missionRunHref, modeLabel, unrankedText } from "./mission-runs";
 import { Stars, Team } from "./mission-team";
 import { missionTime } from "./mission-times";
 
+function Mark({
+	className,
+	short,
+	words,
+}: {
+	className: string;
+	short: string;
+	words: string;
+}) {
+	return (
+		<span
+			className={cn(
+				"rounded-full px-1.5 py-0.5 font-bold text-[10px] tabular-nums leading-none",
+				className
+			)}
+		>
+			<span aria-hidden>{short}</span>
+			<span className="sr-only">{words}</span>
+		</span>
+	);
+}
+
+/** Its place on the board, WR for the first, and PR on a player's own best. */
+export function RunMarks({
+	personalBest,
+	rank,
+}: Pick<MissionRunItem, "personalBest" | "rank">) {
+	if (rank === undefined && !personalBest) {
+		return null;
+	}
+	return (
+		<span className="mt-1 flex justify-end gap-1">
+			{rank === 1 ? (
+				<Mark
+					className="bg-brand text-brand-foreground"
+					short="WR"
+					words="World record"
+				/>
+			) : null}
+			{rank !== undefined && rank > 1 ? (
+				<Mark
+					className="bg-foreground/10 text-foreground"
+					short={`#${rank}`}
+					words={`Rank ${rank}`}
+				/>
+			) : null}
+			{personalBest ? (
+				<Mark
+					className="bg-brand/15 text-brand-text"
+					short="PR"
+					words="Personal record"
+				/>
+			) : null}
+		</span>
+	);
+}
+
 function Run({ me, run }: { me: string | null; run: MissionRunItem }) {
 	const { mission, mode, players, seconds, server, stars, status } = run;
 	const why = unrankedText(run);
@@ -51,6 +108,7 @@ function Run({ me, run }: { me: string | null; run: MissionRunItem }) {
 							</b>
 						)}
 						{stars === undefined ? null : <Stars stars={stars} />}
+						<RunMarks personalBest={run.personalBest} rank={run.rank} />
 					</span>
 				</div>
 				<p className="text-muted-foreground text-xs">

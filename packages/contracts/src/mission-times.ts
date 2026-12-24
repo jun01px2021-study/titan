@@ -2,7 +2,7 @@
 // GET /api/stats/leaderboards/missions (the missions) and
 // GET /api/stats/leaderboards/missions/board (the runs of one).
 import type { BalanceListId } from "./balance/lists";
-import type { MissionClass } from "./mission-runs";
+import type { MissionClass, PlayerRunsSummary } from "./mission-runs";
 import type { MissionTier } from "./staff-map-pools";
 import type { PlayerRef } from "./stats";
 
@@ -304,6 +304,8 @@ export interface PlayerMissionTimes {
 	invalid: PlayerInvalidRun[];
 	/** The first 12. */
 	items: PlayerMissionTime[];
+	/** All their finished runs added up, for the Runs tab (#1983). */
+	runs: PlayerRunsSummary;
 	/** Missions with a time, each group on its own. */
 	total: number;
 }

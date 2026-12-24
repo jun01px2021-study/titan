@@ -322,6 +322,7 @@ describe("profile MvM times", () => {
 		expect(res.status).toBe(200);
 		expect(await res.json()).toMatchObject({
 			items: [{ id: "mvm_coaltown", record: true, seconds: 420 }],
+			runs: { bestRank: 1, missions: 1, records: 1, runs: 1, stars: 0 },
 			total: 1,
 		});
 		await privately(true);

@@ -18,7 +18,13 @@ describe("the pages of a profile", () => {
 		}
 		expect(profileHref(ID, "activity")).toBe(`/u/${ID}`);
 		expect(profileHref(ID, "comments")).toBe(`/u/${ID}/comments`);
+		expect(profileHref(ID, "runs")).toBe(`/u/${ID}/runs`);
 		expect(profileHref(ID, "staff")).toBe(`/u/${ID}/staff`);
+	});
+
+	test("Runs is next to Sessions", () => {
+		const ids: string[] = PROFILE_PAGES.map(({ id }) => id);
+		expect(ids.indexOf("runs")).toBe(ids.indexOf("sessions") + 1);
 	});
 
 	test("the Staff view is not a tab", () => {

@@ -117,8 +117,17 @@ export interface MissionRunItem extends MissionPlayedOn {
 	invalid?: MissionInvalid;
 	mission: MissionRunMission;
 	mode: MissionRunMode;
+	/**
+	 * In a list of one player: their fastest ranked run of its mission and mode.
+	 */
+	personalBest?: true;
 	/** The team at the finish. */
 	players: MissionTimePlayer[];
+	/**
+	 * Its place on the board of its mission and mode, 1 for the record. Only the
+	 * best ranked run of a team has one.
+	 */
+	rank?: number;
 	/** The won waves added up; `null` when the time was not saved. */
 	seconds: number | null;
 	/** Absent when nobody knows it: older runs were saved without. */
@@ -135,13 +144,27 @@ export interface MissionRunItem extends MissionPlayedOn {
 /** GET /api/stats/leaderboards/missions/runs. */
 export interface MissionRunList {
 	items: MissionRunItem[];
-	/** Every map with a finished run, to pick. */
+	/** Every map with a finished run, or of the player asked for, to pick. */
 	maps: string[];
 	page: number;
 	pages: number;
 	/** Every server with a finished run, to pick. */
 	servers: { id: string; name: string }[];
 	total: number;
+}
+
+/** What a player's finished runs come to; runs that do not count are left out. */
+export interface PlayerRunsSummary {
+	/** Their best place on any board; `null` without one. */
+	bestRank: number | null;
+	/** Different missions finished. */
+	missions: number;
+	/** Boards their team is first on. */
+	records: number;
+	/** Finished runs. */
+	runs: number;
+	/** The most stars of each mission and mode, added up. */
+	stars: number;
 }
 
 /** A player of an opened run, with all their waves added up. */

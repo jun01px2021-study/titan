@@ -49867,9 +49867,10 @@
 												"additionalProperties": false
 											}
 										},
+										"runs": {"type":"object","properties":{"bestRank":{"description":"null without a ranked run","type":["number","null"]},"missions":{"type":"number","description":"Different missions finished"},"records":{"type":"number","description":"Boards their team is first on"},"runs":{"type":"number"},"stars":{"type":"number","description":"The most of each mission and mode"}},"required":["bestRank","missions","records","runs","stars"],"additionalProperties":false,"description":"All their finished runs that count, added up"},
 										"total": {"type":"number","description":"All their times; `items` has the first 12"}
 									},
-									"required": ["invalid","items","total"],
+									"required": ["invalid","items","runs","total"],
 									"additionalProperties": false
 								}
 							}
@@ -51861,6 +51862,7 @@
 													"teamSize": {"type":"number"},
 													"unranked": {"description":"Why the run has no rank","type":"string","enum":["admin","cash","cheats","late","settings","skipped"]},
 													"waves": {"description":"Waves the mission has","type":"number"},
+													"personalBest": {"description":"With `player`: their fastest ranked run of its mission and mode","type":"boolean","const":true},
 													"players": {
 														"type": "array",
 														"items": {
@@ -51886,13 +51888,14 @@
 															"additionalProperties": false
 														},
 														"description": "The team at the finish"
-													}
+													},
+													"rank": {"description":"Its place on the board of its mission and mode, 1 for the record; only the best ranked run of a team has one","type":"number"}
 												},
 												"required": ["completedAt","id","mission","mode","seconds","status","teamSize","players"],
 												"additionalProperties": false
 											}
 										},
-										"maps": {"type":"array","items":{"type":"string"},"description":"Every map with a finished run"},
+										"maps": {"type":"array","items":{"type":"string"},"description":"Every map with a finished run, of the `player` when given"},
 										"page": {"type":"number"},
 										"pages": {"type":"number"},
 										"servers": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},"description":"Every server with a finished run"},
@@ -51910,13 +51913,15 @@
 				},
 				"tags": ["stats"],
 				"summary": "Finished MvM runs, newest first",
-				"description": "Every finished MvM run, 25 on a page, the newest first; a page after the last one is the last one. The choices narrow it down together, and `class` with a player in `q` is that player with that class. Unranked runs and runs from before the ranked rules are in it too, see `status`. What was not saved is absent and never a zero: older runs have no `server` or `classes`. `maps` and `servers` are what can be picked. One run with its waves: /api/stats/leaderboards/missions/runs/{id}.",
+				"description": "Every finished MvM run, 25 on a page, the newest first; a page after the last one is the last one. The choices narrow it down together, and `class` with a player in `player` or `q` is that player with that class. `player` is one player by SteamID64 and never matches a name; `best=1` with it leaves only their fastest ranked run of each mission and mode. Unranked runs and runs from before the ranked rules are in it too, see `status`. What was not saved is absent and never a zero: older runs have no `server` or `classes`. `maps` and `servers` are what can be picked. One run with its waves: /api/stats/leaderboards/missions/runs/{id}.",
 				"parameters": [
+					{"in":"query","name":"best","required":false,"schema":{"description":"1, with `player`: only their fastest ranked run of each mission and mode","type":"string","enum":["0","1"]}},
 					{"in":"query","name":"class","required":false,"schema":{"description":"Runs with a player of this class","type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 					{"in":"query","name":"invalid","required":false,"schema":{"description":"1: the runs that do not count too","type":"string","enum":["0","1"]}},
 					{"in":"query","name":"map","required":false,"schema":{"description":"Map name","type":"string","minLength":1,"maxLength":200}},
 					{"in":"query","name":"mode","required":false,"schema":{"description":"x1000 or not, with the extended upgrades or not","type":"string","enum":["extended","normal","x1000","x1000-extended"]}},
 					{"in":"query","name":"page","required":false,"schema":{"type":"integer","minimum":1,"maximum":1000}},
+					{"in":"query","name":"player","required":false,"schema":{"description":"The SteamID64 of a player: only the runs they finished","type":"string","pattern":"^\\d{17}$"}},
 					{"in":"query","name":"q","required":false,"schema":{"description":"The start of a player's name, a SteamID64, or a part of a map's or mission's name","type":"string","maxLength":100}},
 					{"in":"query","name":"server","required":false,"schema":{"description":"A server's id, as in `servers`","type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{"in":"query","name":"tier","required":false,"schema":{"description":"Difficulty of the mission; `other`: on none of our lists","type":"string","enum":["666","normal","intermediate","advanced","expert","other"]}}

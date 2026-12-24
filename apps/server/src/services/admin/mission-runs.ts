@@ -84,4 +84,5 @@ export async function setRunValid(
 		);
 	});
 	clearCache("mission-times:");
+	clearCache("mission-runs:");
 }
