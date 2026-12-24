@@ -5,10 +5,12 @@ import type { InventoryRow } from "@hype/contracts/inventory";
 import {
 	PET_EGG_ITEM_TYPE,
 	PET_FOOD_ITEM_TYPE,
+	PET_ITEM_TYPE,
 	petsShownTo,
 } from "@hype/contracts/pets";
 import { petFoodOf } from "@hype/contracts/pets/care";
 import { EggIcon } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -70,7 +72,7 @@ export function PetActions(props: PetPanelProps) {
 			Open one of{" "}
 			<Link
 				className="underline underline-offset-2"
-				href="/inventory/me?category=Pet"
+				href={`/inventory/me?category=${PET_ITEM_TYPE}` as Route}
 			>
 				your pets
 			</Link>{" "}
