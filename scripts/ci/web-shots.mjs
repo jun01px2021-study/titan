@@ -9,7 +9,7 @@
 // clicked, then 1.5 s pass, so an open menu or drawer can be shot; one not
 // shown at a size is skipped. The other steps:
 //   click:<selector>     click and go on at once (to shoot a moving scene)
-//   hold:<selector>      a finger's long press (opens the item card on a phone)
+//   hold:<selector>      a finger's long press (opens the item or player card on a phone)
 //   hover:<selector>     the mouse over it (opens the item card on a desktop)
 //   wait:<ms>            wait
 //   wait-for:<selector>  wait until it shows (30 s at most)
@@ -277,7 +277,7 @@ const STEPS = {
 		page.locator(target).first().click({ timeout: 10_000 }),
 	double,
 	drag,
-	// A long press on a phone, which opens the item card.
+	// A long press on a phone, which opens the item card or the player card.
 	hold: async (page, _name, target) => {
 		const node = page.locator(target).first();
 		await node.scrollIntoViewIfNeeded({ timeout: 10_000 });
@@ -287,6 +287,8 @@ const STEPS = {
 			clientY: box.y + box.height / 2,
 			pointerType: "touch",
 		});
+		// The player card listens to the touch itself.
+		await node.dispatchEvent("touchstart");
 	},
 	hover,
 	measure,
