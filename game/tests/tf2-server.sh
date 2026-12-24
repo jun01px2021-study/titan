@@ -6,18 +6,21 @@ T=/srv/tf2 SRV=/srv/tf2/server TF=/srv/tf2/server/tf
 as_tf2() { runuser -u tf2 -- env HOME=$T "$@"; }
 
 tf2_server() { # more packages
-	say "packages and TF2 (app 232250)"
+	say "packages"
 	export DEBIAN_FRONTEND=noninteractive
 	rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL  # room for the game
 	dpkg --add-architecture i386
-	apt-get -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 update -qq
-	apt-get -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 install -y -qq lib32gcc-s1 lib32stdc++6 libcurl4-gnutls-dev:i386 \
+	timeout -k 15 600 apt-get -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 update -qq
+	timeout -k 15 600 apt-get -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 install -y -qq lib32gcc-s1 lib32stdc++6 libcurl4-gnutls-dev:i386 \
 		libtinfo5:i386 libncurses5:i386 libsdl2-2.0-0:i386 jq unzip "$@" >/dev/null
 	useradd -m -d $T -s /bin/bash tf2
 	as_tf2 mkdir -p $T/steamcmd $T/.steam/sdk32
-	curl -fsSL --retry 3 https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | as_tf2 tar -xz -C $T/steamcmd
-	for _ in 1 2 3; do
-		as_tf2 $T/steamcmd/steamcmd.sh +force_install_dir $SRV +login anonymous +app_update 232250 +quit >/tmp/steamcmd.log 2>&1 && [[ -f $TF/steam.inf ]] && break
+	say "TF2 (app 232250)"
+	curl -fsSL --retry 3 --max-time 120 https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | as_tf2 tar -xz -C $T/steamcmd
+	# It takes 7 to 11 minutes. A download that stands still is stopped, and the next try goes on from there.
+	for try in 1 2 3; do
+		as_tf2 timeout -k 15 900 $T/steamcmd/steamcmd.sh +force_install_dir $SRV +login anonymous +app_update 232250 +quit >/tmp/steamcmd.log 2>&1 && [[ -f $TF/steam.inf ]] && break
+		echo "try $try of the TF2 download did not finish: $(tail -n 1 /tmp/steamcmd.log)"
 		sleep 15
 	done
 	[[ -f $TF/steam.inf ]] || { tail -n 30 /tmp/steamcmd.log; die "no TF2"; }
