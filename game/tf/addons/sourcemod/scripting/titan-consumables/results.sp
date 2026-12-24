@@ -19,16 +19,17 @@ bool Results_IsKnownFunction(const char[] fn)
 		"Item_ChatMegaphone", "Item_ContractBooster", "Item_Deflator", "Item_DrTrager", "Item_DudNuke",
 		LIGHTNING_FUNCTION, TEAMCRITS_FUNCTION, LUCKYRTD_FUNCTION, CASHMAGNET_FUNCTION,
 		SPINWHEEL_FUNCTION, ROYALDELIVERY_FUNCTION, LOOTRADAR_FUNCTION, EMOTEENLARGER_FUNCTION,
-		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", GIANT_FUNCTION, "Item_GlowingDust",
+		ROYALEEMOTE_FUNCTION, ROYALEEMOTE_MYTHIC_FUNCTION,
+		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", GIANT_FUNCTION, ROYALTITAN_FUNCTION, MEGAHULK_FUNCTION, "Item_GlowingDust",
 		"Item_GoldenKey", FINALE_FUNCTION, "Item_HorsemannEgg", "Item_HotPotato", "Item_InflatableHands", "Item_InflatableHead",
 		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_LegendEgg1", "Item_LegendEgg2",
 		"Item_LegendEgg3", "Item_LegendEgg4", "Item_LegendEgg5", "Item_LegendEgg6", "Item_LegendEgg7",
 		"Item_MagicCircle", "Item_MapBallot",
 		"Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, CASHPACK_LARGE_FUNCTION,
-		CASHPACK_HUGE_FUNCTION, CASHPACK_JACKPOT_FUNCTION, TOURTICKET_FUNCTION, RTDALL_NECRO, "Item_Nuke", "Item_PandorasCamp", "Item_PartyPack",
-		"Item_PartyPopper", SHIELD_FUNCTION, LAUNCHPAD_FUNCTION, SENTRYCALL_FUNCTION, RISE_FUNCTION, SPELLCALLER_FUNCTION, CHAINLIGHTNING_FUNCTION, METEORSHOWER_FUNCTION, AIRDIVE_FUNCTION, "Item_Pinata", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", WARP_FUNCTION, "Item_Reanimate",
+		CASHPACK_HUGE_FUNCTION, CASHPACK_JACKPOT_FUNCTION, TOURTICKET_FUNCTION, RTDALL_NECRO, "Item_Nuke", ARMAGEDDON_FUNCTION, "Item_PandorasCamp", "Item_PartyPack",
+		"Item_PartyPopper", SHIELD_FUNCTION, LAUNCHPAD_FUNCTION, SENTRYCALL_FUNCTION, RISE_FUNCTION, SPELLCALLER_FUNCTION, CHAINLIGHTNING_FUNCTION, METEORSHOWER_FUNCTION, MIRROR_FUNCTION, BLACKHOLE_FUNCTION, TIMECONTROLLER_FUNCTION, AIRDIVE_FUNCTION, "Item_Pinata", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", WARP_FUNCTION, "Item_Reanimate",
 		RTDALL_SAME, "Item_Saxxy", "Item_SkeletonHordeEgg", "Item_Slender_SpecialRound", "Item_SpaceWarp", "Item_SSfSS",
-		"Item_StackOfChests", "Item_TheDesigner", "Item_ThanosSnap", "Item_WeatherMachine", GIFTAPULT_FUNCTION
+		"Item_StackOfChests", "Item_TheDesigner", "Item_ThanosSnap", "Item_WeatherMachine", GIFTAPULT_FUNCTION, SAXTON_FUNCTION, BOTSPAWNER_FUNCTION
 	};
 	for (int i = 0; i < sizeof(known); i++)
 	{
@@ -90,9 +91,9 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return Player_SpaceWarp(client);
 	}
-	if (StrEqual(fn, "Item_Nuke"))
+	if (StrEqual(fn, "Item_Nuke") || StrEqual(fn, ARMAGEDDON_FUNCTION))
 	{
-		return World_Nuke(client);
+		return World_Nuke(client, StrEqual(fn, ARMAGEDDON_FUNCTION));
 	}
 	if (StrEqual(fn, "Item_ThanosSnap"))
 	{
@@ -117,6 +118,10 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	if (Spectacle_Is(fn))
 	{
 		return Spectacle_Apply(client, fn, eventId);
+	}
+	if (Summon_Is(fn))
+	{
+		return Summon_Apply(client, fn, eventId);
 	}
 	if (StrEqual(fn, "Item_EncoreTicket"))
 	{
@@ -154,6 +159,10 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return Weather_Apply(client, pending.choice);
 	}
+	if (RoyaleEmote_Is(fn))
+	{
+		return RoyaleEmote_Apply(client, fn, pending.choice);
+	}
 	if (StrEqual(fn, "Item_MedalShower"))
 	{
 		return Medal_Apply(client);
@@ -190,9 +199,9 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return Finale_Apply(client);
 	}
-	if (StrEqual(fn, GIANT_FUNCTION))
+	if (Giant_Kind(fn) != -1)
 	{
-		return Giant_Apply(client);
+		return Giant_Apply(client, Giant_Kind(fn));
 	}
 	if (!Bridge_Apply(client, fn))
 	{
@@ -212,7 +221,7 @@ bool Results_IsServerSide(const char[] fn)
 /** Consumes that wait for the server's result: server-side ones, and the Cash Packs, spells and luck.sp items (refundable). */
 bool Results_WaitsForResult(const char[] fn)
 {
-	return Luck_Is(fn) || Spectacle_Is(fn) || Results_IsServerSide(fn) || CashPack_Size(fn) != -1 || TitanSpell_Index(fn) != -1 || Field_Is(fn) || PlayerBoss_Index(fn) != -1;
+	return Luck_Is(fn) || RoyaleEmote_Is(fn) || Spectacle_Is(fn) || Results_IsServerSide(fn) || StrEqual(fn, ARMAGEDDON_FUNCTION) || Giant_Waits(fn) || CashPack_Size(fn) != -1 || TitanSpell_Index(fn) != -1 || Field_Is(fn) || Summon_Is(fn) || PlayerBoss_Index(fn) != -1;
 }
 
 /**
@@ -257,7 +266,7 @@ static void Results_FromResult(int client, JSONObject result, ConsumePending pen
 	pending.slot = result.GetInt("slot");
 	pending.target = 0;
 	pending.session[0] = '\0';
-	pending.choice[0] = '\0'; // a Map Ballot, Change Class or Weather Machine lost its pick: refunded
+	pending.choice[0] = '\0'; // a Map Ballot, Change Class, Weather Machine or Royale Emote lost its pick: refunded
 	JSONObject item = view_as<JSONObject>(result.Get("item"));
 	item.GetString("itemRef", pending.itemRef, sizeof(pending.itemRef));
 	item.GetString("function", pending.func, sizeof(pending.func));

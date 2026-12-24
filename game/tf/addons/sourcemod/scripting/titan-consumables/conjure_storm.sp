@@ -43,7 +43,7 @@ void ConjureStorm_OnMapEnd()
 	s_iConjureMeteorAt = 0;
 }
 
-static int Conjure_CooldownLeft(int at, int seconds)
+int Conjure_CooldownLeft(int at, int seconds)
 {
 	int left = at == 0 ? 0 : at + seconds - GetTime();
 	return left > 0 ? left : 0;
@@ -142,7 +142,7 @@ static int Conjure_NextTarget(const float from[3], float range, int team, const 
 }
 
 /** A living enemy of `team` that shows itself and can be hurt. */
-static bool Conjure_CanStrike(int client, int team)
+bool Conjure_CanStrike(int client, int team)
 {
 	if (!Cons_IsValid(client) || !IsPlayerAlive(client) || GetClientTeam(client) < 2 || GetClientTeam(client) == team)
 	{
@@ -154,7 +154,7 @@ static bool Conjure_CanStrike(int client, int team)
 		&& !TF2_IsPlayerInCondition(client, TFCond_HalloweenGhostMode);
 }
 
-static void Conjure_Middle(int client, float out[3])
+void Conjure_Middle(int client, float out[3])
 {
 	GetClientAbsOrigin(client, out);
 	out[2] += 45.0;
@@ -163,7 +163,7 @@ static void Conjure_Middle(int client, float out[3])
 /* ------------------------------ Meteor Shower ------------------------------ */
 
 /** The ground the user aims at, or below the wall they aim at, outside the spawn rooms. */
-static bool Conjure_MeteorSpot(int client, float out[3])
+bool Conjure_MeteorSpot(int client, float out[3])
 {
 	float eyes[3], angles[3], ahead[3], end[3];
 	GetClientEyePosition(client, eyes);

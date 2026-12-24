@@ -14,12 +14,16 @@ import { CONJURE_ITEMS } from "./conjure-items";
 import { FIELD_ITEMS } from "./field-items";
 import { LUCK_ITEMS } from "./luck-items";
 import { PLAYER_BOSS_ITEMS } from "./player-boss-items";
+import { ROYALE_ITEMS } from "./royale-items";
 import {
 	CHAOS_RTD,
 	GRAND_FINALE,
 	NECRO_SMASH_ALL,
 	SAME_RTD,
 } from "./rtd-items";
+import { SUMMON_ITEMS } from "./summon-items";
+import { TITAN_ITEMS } from "./titan-items";
+import { TRICK_ITEMS } from "./trick-items";
 import { WORLD_ITEMS } from "./world-items";
 
 export interface ReleasedItemDef {
@@ -399,6 +403,9 @@ export const GIANT_YOURSELF: ReleasedItemDef = {
 export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	...LUCK_ITEMS,
 	...WORLD_ITEMS,
+	...ROYALE_ITEMS,
+	...SUMMON_ITEMS,
+	...TITAN_ITEMS,
 	ENCORE_TICKET,
 	MAP_BALLOT,
 	HORSEMANN_EGG,
@@ -406,6 +413,7 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	PARTY_POPPER,
 	...FIELD_ITEMS,
 	...CONJURE_ITEMS,
+	...TRICK_ITEMS,
 	DEFLATOR,
 	DUD_NUKE,
 	WEATHER_MACHINE,

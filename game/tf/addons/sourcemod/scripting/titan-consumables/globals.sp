@@ -27,6 +27,9 @@
 #define RTDALL_SAME "Item_SameRTD"
 #define RTDALL_NECRO "Item_NecroSmashAll"
 #define GIANT_FUNCTION "Item_GiantYourself"
+#define ROYALTITAN_FUNCTION "Item_RoyalTitan" // #286, giant.sp with colossus.sp, like the next one
+#define MEGAHULK_FUNCTION "Item_MegaHulk"
+#define ARMAGEDDON_FUNCTION "Item_Armageddon" // #267, nuke.sp with armageddon.sp
 #define SHIELD_FUNCTION "Item_Shield" // #289, fieldgear.sp
 #define LAUNCHPAD_FUNCTION "Item_Launchpad" // #277, launchpad.sp
 #define SENTRYCALL_FUNCTION "Item_CallOfSentry" // #268, nextdeath.sp
@@ -35,6 +38,9 @@
 #define CHAINLIGHTNING_FUNCTION "Item_ChainLightning" // #270, conjure_storm.sp
 #define METEORSHOWER_FUNCTION "Item_MeteorShower" // #279, conjure_storm.sp
 #define AIRDIVE_FUNCTION "Item_AirDive" // #266, conjure.sp
+#define MIRROR_FUNCTION "Item_Mirror" // #280, trick.sp
+#define BLACKHOLE_FUNCTION "Item_BlackHole" // #273, trick_blackhole.sp
+#define TIMECONTROLLER_FUNCTION "Item_TimeController" // #294, trick_rewind.sp
 #define LIGHTNING_FUNCTION "Item_StruckByLightning" // #292, luck.sp with the next three
 #define TEAMCRITS_FUNCTION "Item_TeamCriticals" // #293
 #define LUCKYRTD_FUNCTION "Item_LuckyRTD" // #278
@@ -43,7 +49,11 @@
 #define ROYALDELIVERY_FUNCTION "Item_RoyalDelivery" // #285, spectacle.sp with the next two
 #define LOOTRADAR_FUNCTION "Item_LootRadar" // #281
 #define EMOTEENLARGER_FUNCTION "Item_EmoteEnlarger" // #275
+#define ROYALEEMOTE_FUNCTION "Item_RoyaleEmote" // #287
+#define ROYALEEMOTE_MYTHIC_FUNCTION "Item_RoyaleEmoteMythic" // #287
 #define FINALE_FUNCTION "Item_GrandFinale" // #1382, finale.sp
+#define SAXTON_FUNCTION "Item_SaxtonHaleEgg" // #288, saxton.sp
+#define BOTSPAWNER_FUNCTION "Item_BotSpawner" // #283, botspawner.sp
 #define SPELLS_REPLACE "replace" // #1681: the choice of a spell that takes the place of another
 
 bool g_bApi;
@@ -138,6 +148,7 @@ void Globals_OnMapStart()
 	Giant_Precache();
 	Finale_Precache();
 	PlayerBoss_Precache();
+	Saxton_Precache();
 }
 
 bool Cons_IsHuman(int client)

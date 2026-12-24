@@ -5,7 +5,11 @@
 // fetches its real model or renders first (titan#1130); one with draw() is
 // made of finished 2D renders and goes through composeItem(); one with a glow
 // (the Legend Eggs) is drawn on its own stage by renderGlowItem().
-import { horsemannEgg, zombieHordeEgg } from "./boss-egg-scene.js";
+import {
+	horsemannEgg,
+	saxtonHaleEgg,
+	zombieHordeEgg,
+} from "./boss-egg-scene.js";
 import { bountyBalloon } from "./bounty-balloon-scene.js";
 import { bountyHead } from "./bounty-head-scene.js";
 import {
@@ -113,7 +117,20 @@ import {
 	divider,
 	spectatorTag,
 } from "./text-prop-scenes.js";
+import {
+	armageddon,
+	botSpawner,
+	megaHulk,
+	royalTitan,
+} from "./titan-items-scene.js";
 import { titleResizer } from "./title-resizer-scene.js";
+import {
+	blackHole,
+	mirror,
+	royaleEmote,
+	royaleEmoteMythic,
+	timeController,
+} from "./trick-items-scene.js";
 import { triviaBlitz } from "./trivia-blitz-scene.js";
 import { upgradeMusicLostTune } from "./upgrade-music-scene.js";
 import { weatherMachine } from "./weather-machine-scene.js";
@@ -133,7 +150,10 @@ interface ItemArt {
 
 const items: Record<string, ItemArt> = {
 	"air-dive": airDive,
+	armageddon,
 	"bank-note": bankNote,
+	"black-hole": blackHole,
+	"bot-spawner": botSpawner,
 	"bounty-balloon": bountyBalloon,
 	"bounty-head": bountyHead,
 	"call-of-sentry": callOfSentry,
@@ -173,7 +193,9 @@ const items: Record<string, ItemArt> = {
 	"lucky-rtd": luckyRtd,
 	"map-ballot": mapBallot,
 	"medal-shower": medalShower,
+	"mega-hulk": megaHulk,
 	"meteor-shower": meteorShower,
+	mirror,
 	"mvm-cash-pack": mvmCashPack,
 	"mvm-cash-pack-huge": mvmCashPackHuge,
 	"mvm-cash-pack-jackpot": mvmCashPackJackpot,
@@ -199,7 +221,11 @@ const items: Record<string, ItemArt> = {
 	"red-packet": redPacket,
 	"rise-from-the-dead": riseFromTheDead,
 	"royal-delivery": royalDelivery,
+	"royal-titan": royalTitan,
+	"royale-emote": royaleEmote,
+	"royale-emote-mythic": royaleEmoteMythic,
 	"same-rtd": sameRtd,
+	"saxton-hale-egg": saxtonHaleEgg,
 	shield,
 	"simon-says": simonSays,
 	"slender-disc": slenderDisc,
@@ -207,6 +233,7 @@ const items: Record<string, ItemArt> = {
 	"spin-the-wheel": spinTheWheel,
 	"struck-by-lightning": struckByLightning,
 	"team-criticals": teamCriticals,
+	"time-controller": timeController,
 	"title-resizer": titleResizer,
 	"trivia-blitz": triviaBlitz,
 	"upgrade-music-lost-tune": upgradeMusicLostTune,

@@ -92,6 +92,22 @@ native bool TitanLegends_RemoveGuest(int client, const char[] why);
 native int TitanLegends_GuestCount();
 
 /**
+ * TitanLegends_AddGuest would work now: no legend is out or coming, and the map,
+ * round and mode allow bots. False with the `reason` (for the log). Does not
+ * look at the free slots.
+ */
+native bool TitanLegends_CanAddGuest(char[] reason, int maxlen);
+
+/**
+ * For a plugin that adds plain bots of its own (titan-consumables' Bot Spawner):
+ * true holds the bot quota at the bots that are here, so TF2 neither kicks nor
+ * adds one; call it again after a bot joined or left. false lets go: the quota
+ * goes back once no legend or guest bot needs it either. The hold also ends when
+ * the map ends. Returns whether the quota is held now.
+ */
+native bool TitanLegends_HoldBotQuota(bool hold);
+
+/**
  * A guest robot spawned near an objective as a plain robot of its class: the
  * plugin that asked for it (`tag`) makes it what it is. It leaves when it dies,
  * at the round end, when a legend comes, or with TitanLegends_RemoveGuest.
@@ -162,6 +178,8 @@ public void __pl_titan_legends_SetNTVOptional()
 	MarkNativeAsOptional("TitanLegends_AddGuest");
 	MarkNativeAsOptional("TitanLegends_RemoveGuest");
 	MarkNativeAsOptional("TitanLegends_GuestCount");
+	MarkNativeAsOptional("TitanLegends_CanAddGuest");
+	MarkNativeAsOptional("TitanLegends_HoldBotQuota");
 	MarkNativeAsOptional("TitanLegends_NormalModeHere");
 	MarkNativeAsOptional("TitanLegends_GetLegend");
 	MarkNativeAsOptional("TitanLegends_DressPlayer");

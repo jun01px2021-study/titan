@@ -484,7 +484,7 @@ static void Neutral_KickBot(int i)
 /** The quota goes back once no legend or guest bot is left or coming. */
 void Neutral_RestoreQuotaIfDone()
 {
-	if (Guest_Count() > 0)
+	if (Guest_Count() > 0 || Neutral_QuotaIsLent())
 	{
 		return;
 	}

@@ -1,7 +1,14 @@
 // The TF2 Wiki's class renders for the item pictures that show a mercenary
 // (mercs-scene.js), and the other wiki renders. Credited in
 // public/art/tf2/CREDITS.md.
-import { canvas2d, remoteImage, trimmed, wikiFile } from "./item-art-stage.js";
+import { Mesh, MeshBasicMaterial, PlaneGeometry } from "three";
+import {
+	canvas2d,
+	colorTexture,
+	remoteImage,
+	trimmed,
+	wikiFile,
+} from "./item-art-stage.js";
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 
@@ -31,6 +38,16 @@ export const daylight = (render) =>
 		const grey = (r * 0.35 + g * 0.4 + b * 0.25) * 1.35 + 10;
 		const m = clamp((b - Math.min(r, g)) / 24) * (b >= r ? 0.8 : 0.4);
 		mix(px, i, [grey, grey * 0.94, grey * 0.96], m);
+	});
+
+/** The Heavy with green skin: only skin tones change, not cloth or brass. */
+export const greenSkin = (render) =>
+	repainted(render, (px, i) => {
+		const [r, g, b] = px.subarray(i, i + 3);
+		const skin = clamp((g - b) / 10) * clamp((b / (r + 1) - 0.36) / 0.08);
+		const grey = r * 0.62 + g * 0.38;
+		const amount = skin * clamp((r - b - 18) / 16);
+		mix(px, i, [grey * 0.5, grey * 0.92, grey * 0.36], amount);
 	});
 
 /** A TF2 Wiki render cut to its visible pixels. */
@@ -64,4 +81,22 @@ export function place(ctx, size, render, box, { shadow = false, side = 0.5 }) {
 		h
 	);
 	ctx.restore();
+}
+
+/**
+ * `render` as a flat figure `high` units tall standing in a 3D scene, its
+ * feet at (x, y): props can pass in front of it and behind it.
+ */
+export function standing(render, high, x = 0, y = 0, z = 0) {
+	const wide = (high * render.width) / render.height;
+	const figure = new Mesh(
+		new PlaneGeometry(wide, high),
+		new MeshBasicMaterial({
+			map: colorTexture(render),
+			toneMapped: false,
+			transparent: true,
+		})
+	);
+	figure.position.set(x, y + high / 2, z);
+	return figure;
 }

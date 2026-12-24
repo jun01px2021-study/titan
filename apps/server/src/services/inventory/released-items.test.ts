@@ -48,6 +48,7 @@ import {
 	RELEASED_ITEMS,
 	WEATHER_MACHINE_ID,
 } from "./released-items";
+import { ROYALE_EMOTE_MYTHIC } from "./royale-items";
 import {
 	CHAOS_RTD,
 	GRAND_FINALE,
@@ -68,7 +69,8 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 		for (const item of RELEASED_ITEMS) {
 			expect(cards.has(item.legacyId)).toBe(false);
 			expect(item.type).toBe("Consumable");
-			expect(item.price).toBeGreaterThan(0);
+			// Price 0: the shop does not sell the Mythic Royale Emote (#287).
+			expect(item.price > 0 || item === ROYALE_EMOTE_MYTHIC).toBe(true);
 			expect(item.function.startsWith("Item_")).toBe(true);
 			expect(item.image.startsWith("art/items/")).toBe(true);
 		}

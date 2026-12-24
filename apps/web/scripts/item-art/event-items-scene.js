@@ -32,14 +32,14 @@ import {
 } from "./text-prop-parts.js";
 
 /** A round shape. */
-function disc(r) {
+export function disc(r) {
 	const s = new Shape();
 	s.absarc(0, 0, r, 0, Math.PI * 2, false);
 	return s;
 }
 
 /** A ring lying in the picture plane. */
-const ring = (r, thick, material) =>
+export const ring = (r, thick, material) =>
 	new Mesh(new TorusGeometry(r, thick, 18, 72), material);
 
 const WEDGES = [
@@ -172,7 +172,7 @@ function cord(material, from, to) {
 }
 
 /** A crown seen from the front, a ball on every point. */
-function crown(gold) {
+export function crown(gold) {
 	const g = new Group();
 	const points = [
 		[-0.34, -0.26],

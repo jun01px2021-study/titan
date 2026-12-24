@@ -6,6 +6,8 @@
 static bool s_bNeutralQuotaSaved;
 static int s_iNeutralQuota;
 static char s_sNeutralQuotaMode[16];
+/** Another plugin holds the quota for bots of its own (TitanLegends_HoldBotQuota). */
+static bool s_bNeutralQuotaLent;
 
 /** A neutral legend or a guest robot (guest.sp) is out on this server now. */
 bool Neutral_IsActive()
@@ -56,6 +58,38 @@ void Neutral_PinQuota()
 	}
 }
 
+bool Neutral_QuotaIsLent()
+{
+	return s_bNeutralQuotaLent;
+}
+
+/** native bool TitanLegends_CanAddGuest(char[] reason, int maxlen); */
+public any Native_CanAddGuest(Handle plugin, int numParams)
+{
+	char reason[96];
+	bool can = Guest_CanStart(reason, sizeof(reason));
+	SetNativeString(1, reason, GetNativeCell(2));
+	return can;
+}
+
+/** native bool TitanLegends_HoldBotQuota(bool hold); */
+public any Native_HoldBotQuota(Handle plugin, int numParams)
+{
+	bool hold = GetNativeCell(1);
+	if (hold && !g_bRobotServer)
+	{
+		s_bNeutralQuotaLent = true;
+		Neutral_HoldQuota();
+		Neutral_PinQuota();
+	}
+	else if (!hold && s_bNeutralQuotaLent)
+	{
+		s_bNeutralQuotaLent = false;
+		Neutral_RestoreQuotaIfDone();
+	}
+	return s_bNeutralQuotaLent;
+}
+
 /** A guest bot left while others stay: pin the count again, so the quota calls no new bot for it. */
 void Neutral_RepinQuota()
 {
@@ -73,6 +107,7 @@ void Neutral_RestoreQuota()
 		return;
 	}
 	s_bNeutralQuotaSaved = false;
+	s_bNeutralQuotaLent = false;
 	ConVar quotaMode = FindConVar("tf_bot_quota_mode");
 	if (quotaMode != null)
 	{

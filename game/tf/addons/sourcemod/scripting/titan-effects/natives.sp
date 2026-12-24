@@ -7,6 +7,8 @@ void Natives_Register()
 	CreateNative("TitanEffects_HasRem", Native_HasRem);
 	CreateNative("TitanEffects_HeadSprite", Native_HeadSprite);
 	CreateNative("TitanEffects_EnlargeEmote", Native_EnlargeEmote);
+	CreateNative("TitanEffects_SetRoyaleEmote", Native_SetRoyaleEmote);
+	CreateNative("TitanEffects_GetRoyaleEmote", Native_GetRoyaleEmote);
 }
 
 static int Native_Client(int param)
@@ -42,6 +44,23 @@ public any Native_EnlargeEmote(Handle plugin, int numParams)
 {
 	EmoteLayout_Enlarge(Native_Client(1), GetNativeCell(2));
 	return 0;
+}
+
+public any Native_SetRoyaleEmote(Handle plugin, int numParams)
+{
+	int client = Native_Client(1);
+	int effect = GetNativeCell(2);
+	if (effect != ROYALE_NONE && effect != ROYALE_RANDOM && !Royale_IsEffect(effect))
+	{
+		return ThrowNativeError(SP_ERROR_PARAM, "Invalid Royale Emote effect %d", effect);
+	}
+	EmoteUnusual_SetRoyale(client, effect);
+	return 0;
+}
+
+public any Native_GetRoyaleEmote(Handle plugin, int numParams)
+{
+	return g_iRoyale[Native_Client(1)];
 }
 
 public any Native_HeadSprite(Handle plugin, int numParams)

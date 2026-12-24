@@ -10,6 +10,8 @@
 #endif
 #define _titan_effects_included
 
+#include <titan/royale-emote>
+
 #define TITAN_EFFECTS_LIBRARY "titan-effects"
 
 /**
@@ -43,6 +45,18 @@ native int TitanEffects_HeadSprite(int client, char[] unusual, int maxlen);
  */
 native void TitanEffects_EnlargeEmote(int client, float seconds);
 
+/**
+ * Put a TF2 effect around every emote of the client, from the one that is up now
+ * (the Royale Emotes of titan-consumables, titantf/titan#287): a number of
+ * <titan/royale-emote>, ROYALE_RANDOM for a new one with each emote, or ROYALE_NONE
+ * for the emotes' own Unusual effects again. The AFK sprite keeps its own. Ends
+ * when the client leaves and with the map.
+ */
+native void TitanEffects_SetRoyaleEmote(int client, int effect);
+
+/** What TitanEffects_SetRoyaleEmote last set for the client, ROYALE_NONE without one. */
+native int TitanEffects_GetRoyaleEmote(int client);
+
 public SharedPlugin __pl_titan_effects =
 {
 	name = TITAN_EFFECTS_LIBRARY,
@@ -62,5 +76,7 @@ public void __pl_titan_effects_SetNTVOptional()
 	MarkNativeAsOptional("TitanEffects_HasRem");
 	MarkNativeAsOptional("TitanEffects_HeadSprite");
 	MarkNativeAsOptional("TitanEffects_EnlargeEmote");
+	MarkNativeAsOptional("TitanEffects_SetRoyaleEmote");
+	MarkNativeAsOptional("TitanEffects_GetRoyaleEmote");
 }
 #endif

@@ -89,6 +89,10 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		return Field_CheckUsable(client, fn);
 	}
+	if (Summon_Is(fn))
+	{
+		return Summon_CheckUsable(client, fn);
+	}
 	if (StrEqual(fn, "Item_Deflator"))
 	{
 		return Deflator_CheckUsable(client);
@@ -96,6 +100,10 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	if (StrEqual(fn, "Item_WeatherMachine"))
 	{
 		return Weather_CheckUsable(client);
+	}
+	if (RoyaleEmote_Is(fn))
+	{
+		return RoyaleEmote_CheckUsable(client);
 	}
 	if (StrEqual(fn, "Item_MedalShower"))
 	{
@@ -142,9 +150,13 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		return Finale_CheckUsable(client); // #1382: once per map, not in setup or between MvM waves
 	}
-	if (StrEqual(fn, GIANT_FUNCTION))
+	if (Giant_Kind(fn) != -1)
 	{
-		return Giant_CheckUsable(client);
+		return Giant_CheckUsable(client, Giant_Kind(fn)); // #1340, #286
+	}
+	if (StrEqual(fn, ARMAGEDDON_FUNCTION))
+	{
+		return Armageddon_CheckUsable(client); // #267: the Nuke's cooldown is checked before
 	}
 	if (StrEqual(fn, GIFTAPULT_FUNCTION))
 	{
@@ -187,6 +199,10 @@ bool Slots_OpenChoice(int client, int slot, const char[] fn)
 	{
 		Weather_Choose(client, slot); // #1299: which weather
 	}
+	else if (RoyaleEmote_Is(fn))
+	{
+		RoyaleEmote_Choose(client, slot, fn); // #287: which effect
+	}
 	else if (TitanSpell_Index(fn) != -1)
 	{
 		Spells_Use(client, slot, TitanSpell_Index(fn)); // #1681: asks when it replaces another spell
@@ -214,7 +230,7 @@ bool Slots_ModeAllows(const char[] fn)
 	{
 		return Gamemode_IsDodgeball() && Bridge_Available(fn);
 	}
-	if (StrEqual(fn, "Item_Nuke") || StrEqual(fn, "Item_MerasmusEgg") || StrEqual(fn, "Item_MonoculusEgg")
+	if (StrEqual(fn, "Item_Nuke") || StrEqual(fn, ARMAGEDDON_FUNCTION) || StrEqual(fn, "Item_MerasmusEgg") || StrEqual(fn, "Item_MonoculusEgg")
 		|| StrEqual(fn, "Item_SkeletonHordeEgg"))
 	{
 		return Gamemode_IsNormalMode() || Gamemode_IsMvM();
@@ -226,6 +242,10 @@ bool Slots_ModeAllows(const char[] fn)
 	if (Spectacle_Is(fn))
 	{
 		return Spectacle_ModeAllows(fn); // #291, #285, #281, #275
+	}
+	if (RoyaleEmote_Is(fn))
+	{
+		return RoyaleEmote_ModeAllows(); // #287
 	}
 	if (StrEqual(fn, "Item_ThanosSnap"))
 	{
@@ -243,6 +263,10 @@ bool Slots_ModeAllows(const char[] fn)
 	{
 		return Field_ModeAllows(fn); // #289, #277, #268, #284
 	}
+	if (Summon_Is(fn))
+	{
+		return Summon_ModeAllows(); // #288, #283
+	}
 	if (StrEqual(fn, "Item_MapBallot") || StrEqual(fn, "Item_HorsemannEgg") || StrEqual(fn, "Item_PartyPopper")
 		|| StrEqual(fn, "Item_Deflator") || StrEqual(fn, "Item_DudNuke") || StrEqual(fn, "Item_WeatherMachine")
 		|| StrEqual(fn, "Item_PartyPack") || StrEqual(fn, "Item_ContractBooster") || StrEqual(fn, "Item_MedalShower")
@@ -252,9 +276,9 @@ bool Slots_ModeAllows(const char[] fn)
 		// shared-cheat rules (#930, #935, #276): not in MvM, Attack on Teufort or Dodgeball
 		return Gamemode_SharedCheatRules();
 	}
-	if (StrEqual(fn, CLASSSWAP_FUNCTION) || StrEqual(fn, WARP_FUNCTION) || StrEqual(fn, GIANT_FUNCTION))
+	if (StrEqual(fn, CLASSSWAP_FUNCTION) || StrEqual(fn, WARP_FUNCTION) || Giant_Kind(fn) != -1)
 	{
-		// #271, #1340: normal servers and MvM; not in boss modes, Prop Hunt, Deathrun, SF2 or Dodgeball
+		// #271, #1340, #286: normal servers and MvM; not in boss modes, Prop Hunt, Deathrun, SF2 or Dodgeball
 		return Gamemode_IsNormalMode() && !Gamemode_IsDodgeball();
 	}
 	if (RtdAll_Is(fn) || StrEqual(fn, FINALE_FUNCTION))

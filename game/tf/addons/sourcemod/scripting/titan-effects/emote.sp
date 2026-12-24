@@ -381,7 +381,7 @@ void Emote_Create(int client, const char[] sprite)
 	}
 	g_iEmoteAnchor[client] = EntIndexToEntRef(anchor);
 	g_bEmoteAfkDrawn[client] = Emote_IsAfkSprite(sprite);
-	EmoteUnusual_Load(client, sprite);
+	EmoteUnusual_Start(client, sprite);
 	EmoteLayout_Start(client, anchor, spriteEnt);
 
 	float origin[3];

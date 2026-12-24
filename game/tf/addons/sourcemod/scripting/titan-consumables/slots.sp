@@ -225,7 +225,7 @@ bool Slots_Spawns(const char[] fn)
 {
 	return Slots_IsAoe(fn) || StrEqual(fn, "Item_MerasmusEgg") || StrEqual(fn, "Item_MonoculusEgg")
 		|| StrEqual(fn, "Item_SkeletonHordeEgg") || StrEqual(fn, "Item_HorsemannEgg") || StrEqual(fn, "Item_Pinata")
-		|| StrEqual(fn, "Item_MedalShower") || Spectacle_Spawns(fn) || StrEqual(fn, "Item_GlowingDust") || LegendEgg_Slot(fn) != 0 || Field_Spawns(fn);
+		|| StrEqual(fn, "Item_MedalShower") || StrEqual(fn, ARMAGEDDON_FUNCTION) || Spectacle_Spawns(fn) || StrEqual(fn, "Item_GlowingDust") || LegendEgg_Slot(fn) != 0 || Field_Spawns(fn) || Summon_Is(fn);
 }
 
 /**
@@ -311,7 +311,7 @@ static bool Slots_CheckUsable(int client, const char[] fn)
 	{
 		Cons_Refuse(client, fn, false, "mode", "This item is not meant to be used here. The item was not consumed.");
 	}
-	else if ((StrEqual(fn, "Item_Nuke") || StrEqual(fn, "Item_DudNuke")) && Nuke_CooldownLeft() > 0)
+	else if ((StrEqual(fn, "Item_Nuke") || StrEqual(fn, "Item_DudNuke") || StrEqual(fn, ARMAGEDDON_FUNCTION)) && Nuke_CooldownLeft() > 0)
 	{
 		Nuke_PrintCooldown(client);
 		Cons_Log(client, fn, "refuse kind=rule reason=cooldown");

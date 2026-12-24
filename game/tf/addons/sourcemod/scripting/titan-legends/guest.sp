@@ -53,6 +53,8 @@ void Guest_RegisterNatives()
 	CreateNative("TitanLegends_AddGuest", Native_AddGuest);
 	CreateNative("TitanLegends_RemoveGuest", Native_RemoveGuest);
 	CreateNative("TitanLegends_GuestCount", Native_GuestCount);
+	CreateNative("TitanLegends_CanAddGuest", Native_CanAddGuest); // neutral-bots.sp
+	CreateNative("TitanLegends_HoldBotQuota", Native_HoldBotQuota);
 	s_hGuestSpawned = new GlobalForward("TitanLegends_OnGuestSpawned", ET_Ignore, Param_Cell, Param_Cell);
 }
 
@@ -140,8 +142,8 @@ int Guest_Count()
 
 /* ------------------------------- coming ------------------------------- */
 
-/** Bring a guest of this class; false with the reason when it cannot come now. */
-static bool Guest_Start(int classType, int tag, char[] reason, int maxlen)
+/** A guest could come now; false with the reason. */
+bool Guest_CanStart(char[] reason, int maxlen)
 {
 	if (g_bRobotServer)
 	{
@@ -158,7 +160,13 @@ static bool Guest_Start(int classType, int tag, char[] reason, int maxlen)
 		strcopy(reason, maxlen, "tf2attributes is not loaded");
 		return false;
 	}
-	if (!Neutral_MapAllows(reason, maxlen))
+	return Neutral_MapAllows(reason, maxlen);
+}
+
+/** Bring a guest of this class; false with the reason when it cannot come now. */
+static bool Guest_Start(int classType, int tag, char[] reason, int maxlen)
+{
+	if (!Guest_CanStart(reason, maxlen))
 	{
 		return false;
 	}

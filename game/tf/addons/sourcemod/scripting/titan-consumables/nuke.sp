@@ -13,6 +13,8 @@
 // signature skill, #867); with `everyone` it hits both teams but the
 // launcher. TF2 drops a hit between teammates, so a teammate is hit by the
 // world and the kill feed still credits the launcher (the nuke's owner).
+// An Armageddon (#267, armageddon.sp) is the same nuke with a blast that has
+// no radius and with a larger fallout.
 
 #define SOUND_NUKE_LAUNCH "misc/doomsday_missile_launch.wav"
 #define SOUND_NUKE_EXPLODE "misc/doomsday_missile_explosion.wav"
@@ -23,6 +25,10 @@
 #define NUKE_RADIATION_TICK 0.2
 #define NUKE_RADIATION_TICKS 18
 #define NUKE_RADIATION_DAMAGE 10.0
+#define ARMAGEDDON_FALLOUT_RADIUS 2400.0
+#define ARMAGEDDON_FALLOUT_TICKS 50
+#define ARMAGEDDON_FALLOUT_DAMAGE 20.0
+#define NUKE_WHOLE_MAP 0.0 // a blast radius without a limit
 #define NUKE_MIN_DAMAGE 1000000.0
 #define NUKE_KILLICON "ullapool_caber_explosion"
 #define NUKE_LOG_NAME "nuke"
@@ -93,7 +99,7 @@ void Nuke_PrintCooldown(int client)
 }
 
 /** Mark the aimed point, detonate 6.1 s later, radiation for 3.6 s (legacy nuke.sp). */
-bool World_Nuke(int client)
+bool World_Nuke(int client, bool armageddon = false)
 {
 	if (Nuke_CooldownLeft() > 0)
 	{
@@ -106,12 +112,16 @@ bool World_Nuke(int client)
 		Titan_PrintToChat(client, "This is not a valid spawn point.");
 		return false;
 	}
-	Nuke_Launch(client, pos);
+	if (armageddon && !Armageddon_CheckUsable(client))
+	{
+		return false; // left the team while the consume was in flight
+	}
+	Nuke_Launch(client, pos, false, armageddon);
 	Nuke_MarkLaunched();
 	return true;
 }
 
-/** Start this server's nuke cooldown now (a real Nuke or a Dud Nuke, dud.sp: shared both ways). */
+/** Start this server's nuke cooldown now (a Nuke, an Armageddon or a Dud Nuke, dud.sp: shared by all). */
 void Nuke_MarkLaunched()
 {
 	s_iLastNukeAt = GetTime();
@@ -121,9 +131,9 @@ void Nuke_MarkLaunched()
  * The warning of a nuke at `pos`: centre text, shake, siren and the marker
  * (also the Dud Nuke's, dud.sp). It lands NUKE_DELAY seconds later.
  */
-void Nuke_Warn(int client, const float pos[3])
+void Nuke_Warn(int client, const float pos[3], bool armageddon = false)
 {
-	PrintCenterTextAll("%N has launched a nuke", client);
+	PrintCenterTextAll(armageddon ? "%N has launched ARMAGEDDON" : "%N has launched a nuke", client);
 	World_Shaker(pos, "16", "20");
 	EmitSoundToAll(SOUND_NUKE_LAUNCH);
 	Cons_Particle(pos, "ping_circle", 5.0);
@@ -131,9 +141,13 @@ void Nuke_Warn(int client, const float pos[3])
 }
 
 /** Launch a nuke of `client` at `pos` (also the live-test entry point); `everyone`: teammates too. */
-void Nuke_Launch(int client, const float pos[3], bool everyone = false)
+void Nuke_Launch(int client, const float pos[3], bool everyone = false, bool armageddon = false)
 {
-	Nuke_Warn(client, pos);
+	Nuke_Warn(client, pos, armageddon);
+	if (armageddon)
+	{
+		Armageddon_Announce(client);
+	}
 	DataPack pack;
 	CreateDataTimer(NUKE_DELAY, Timer_NukeHits, pack, TIMER_FLAG_NO_MAPCHANGE);
 	pack.WriteFloat(pos[0]);
@@ -142,6 +156,7 @@ void Nuke_Launch(int client, const float pos[3], bool everyone = false)
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(GetClientTeam(client));
 	pack.WriteCell(everyone);
+	pack.WriteCell(armageddon);
 }
 
 /** native bool TitanConsumables_LaunchNuke(int client, const float pos[3], bool everyone) */
@@ -159,7 +174,7 @@ public any Native_LaunchNuke(Handle plugin, int numParams)
 }
 
 /** The inflictor of every nuke hit: an inert tf_generic_bomb owned by the launcher. */
-static int Nuke_CreateInflictor(const float pos[3], int attacker, int team)
+static int Nuke_CreateInflictor(const float pos[3], int attacker, int team, int ticks)
 {
 	int nuke = CreateEntityByName("tf_generic_bomb");
 	if (nuke == -1)
@@ -176,7 +191,7 @@ static int Nuke_CreateInflictor(const float pos[3], int attacker, int team)
 	{
 		SetEntPropEnt(nuke, Prop_Send, "m_hOwnerEntity", attacker);
 	}
-	Cons_KillLater(nuke, NUKE_RADIATION_TICK * float(NUKE_RADIATION_TICKS) + 2.0);
+	Cons_KillLater(nuke, NUKE_RADIATION_TICK * float(ticks) + 2.0);
 	return nuke;
 }
 
@@ -197,8 +212,17 @@ static int Nuke_HitBy(int victim, int attacker, int team)
 	return GetEntProp(victim, Prop_Send, "m_iTeamNum") == team ? 0 : attacker;
 }
 
-/** Hit every player, building and boss of another team within the radius. */
-static int Nuke_Blast(const float pos[3], int nuke, int attacker, int team, bool everyone, bool radiation)
+/** `target` is within `radius` of `pos` (NUKE_WHOLE_MAP: always). */
+static bool Nuke_Reaches(const float pos[3], const float target[3], float radius)
+{
+	return radius == NUKE_WHOLE_MAP || GetVectorDistance(pos, target) <= radius;
+}
+
+/**
+ * Hit every player, building and boss of another team within the radius.
+ * `radiation`: the damage of one tick of the fallout (players only), 0.0 = the blast.
+ */
+static int Nuke_Blast(const float pos[3], int nuke, int attacker, int team, bool everyone, float radius, float radiation = 0.0)
 {
 	int hits = 0;
 	float target[3];
@@ -210,14 +234,14 @@ static int Nuke_Blast(const float pos[3], int nuke, int attacker, int team, bool
 			continue;
 		}
 		GetClientAbsOrigin(i, target);
-		if (GetVectorDistance(pos, target) > NUKE_RADIUS)
+		if (!Nuke_Reaches(pos, target, radius))
 		{
 			continue;
 		}
 		int by = Nuke_HitBy(i, attacker, team);
-		if (radiation)
+		if (radiation > 0.0)
 		{
-			SDKHooks_TakeDamage(i, inflictor, by, NUKE_RADIATION_DAMAGE, NUKE_RADIATION_TYPE, _, _, pos);
+			SDKHooks_TakeDamage(i, inflictor, by, radiation, NUKE_RADIATION_TYPE, _, _, pos);
 		}
 		else
 		{
@@ -227,18 +251,18 @@ static int Nuke_Blast(const float pos[3], int nuke, int attacker, int team, bool
 		}
 		hits++;
 	}
-	if (!radiation)
+	if (radiation <= 0.0)
 	{
 		for (int i = 0; i < sizeof(s_sNukeTargets); i++)
 		{
-			hits += Nuke_BlastEntities(pos, inflictor, attacker, team, everyone, s_sNukeTargets[i]);
+			hits += Nuke_BlastEntities(pos, inflictor, attacker, team, everyone, radius, s_sNukeTargets[i]);
 		}
 	}
 	return hits;
 }
 
 static int Nuke_BlastEntities(const float pos[3], int inflictor, int attacker, int team, bool everyone,
-	const char[] classname)
+	float radius, const char[] classname)
 {
 	int hits = 0;
 	float target[3];
@@ -251,7 +275,7 @@ static int Nuke_BlastEntities(const float pos[3], int inflictor, int attacker, i
 			continue;
 		}
 		GetEntPropVector(entity, Prop_Send, "m_vecOrigin", target);
-		if (GetVectorDistance(pos, target) <= NUKE_RADIUS)
+		if (Nuke_Reaches(pos, target, radius))
 		{
 			SDKHooks_TakeDamage(entity, inflictor, friendly ? 0 : attacker, NUKE_MIN_DAMAGE, NUKE_DAMAGE_TYPE, _, _, pos);
 			hits++;
@@ -260,31 +284,50 @@ static int Nuke_BlastEntities(const float pos[3], int inflictor, int attacker, i
 	return hits;
 }
 
+/** The looks of one explosion on the ground at `ground`. */
+void Nuke_Explode(const float ground[3])
+{
+	float smoke[3], flash[3], column[3];
+	smoke = ground;
+	flash = ground;
+	column = ground;
+	smoke[2] += 6.0;
+	flash[2] += 236.0;
+	column[2] += 1652.0;
+	Cons_Particle(smoke, "base_destroyed_smoke_doomsday", 30.0);
+	Cons_Particle(flash, "flash_doomsday", 10.0);
+	Cons_Particle(column, "dooms_nuke_collumn", 30.0);
+}
+
 public Action Timer_NukeHits(Handle timer, DataPack pack)
 {
 	pack.Reset();
-	float pos[3], flash[3], column[3];
+	float pos[3];
 	pos[0] = pack.ReadFloat();
 	pos[1] = pack.ReadFloat();
 	pos[2] = pack.ReadFloat();
 	int userid = pack.ReadCell();
 	int team = pack.ReadCell();
 	bool everyone = pack.ReadCell();
+	bool armageddon = pack.ReadCell();
 	int attacker = GetClientOfUserId(userid); // 0 when the launcher left: the world is credited
-	flash = pos;
-	column = pos;
-	pos[2] += 6.0;
-	flash[2] += 236.0;
-	column[2] += 1652.0;
+	int ticks = armageddon ? ARMAGEDDON_FALLOUT_TICKS : NUKE_RADIATION_TICKS;
 
 	EmitSoundToAll(SOUND_NUKE_EXPLODE);
-	Cons_Particle(pos, "base_destroyed_smoke_doomsday", 30.0);
-	Cons_Particle(flash, "flash_doomsday", 10.0);
-	Cons_Particle(column, "dooms_nuke_collumn", 30.0);
+	Nuke_Explode(pos);
+	if (armageddon)
+	{
+		Armageddon_Explosions(pos);
+	}
+	pos[2] += 6.0;
 	World_Shaker(pos, "50", "50");
 
-	int nuke = Nuke_CreateInflictor(pos, attacker, team);
-	Nuke_Blast(pos, nuke, attacker, team, everyone, false);
+	int nuke = Nuke_CreateInflictor(pos, attacker, team, ticks);
+	int hits = Nuke_Blast(pos, nuke, attacker, team, everyone, armageddon ? NUKE_WHOLE_MAP : NUKE_RADIUS);
+	if (armageddon)
+	{
+		LogMessage("Armageddon: hit %d targets", hits);
+	}
 
 	DataPack radiation;
 	CreateDataTimer(NUKE_RADIATION_TICK, Timer_NukeRadiation, radiation, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -294,8 +337,9 @@ public Action Timer_NukeHits(Handle timer, DataPack pack)
 	radiation.WriteCell(userid);
 	radiation.WriteCell(team);
 	radiation.WriteCell(everyone);
+	radiation.WriteCell(armageddon);
 	radiation.WriteCell(nuke != -1 ? EntIndexToEntRef(nuke) : INVALID_ENT_REFERENCE);
-	radiation.WriteCell(NUKE_RADIATION_TICKS);
+	radiation.WriteCell(ticks);
 	return Plugin_Stop;
 }
 
@@ -309,6 +353,7 @@ public Action Timer_NukeRadiation(Handle timer, DataPack pack)
 	int attacker = GetClientOfUserId(pack.ReadCell());
 	int team = pack.ReadCell();
 	bool everyone = pack.ReadCell();
+	bool armageddon = pack.ReadCell();
 	int nuke = EntRefToEntIndex(pack.ReadCell());
 	DataPackPos repeatsAt = pack.Position;
 	int repeats = pack.ReadCell();
@@ -316,7 +361,8 @@ public Action Timer_NukeRadiation(Handle timer, DataPack pack)
 	{
 		return Plugin_Stop;
 	}
-	Nuke_Blast(pos, nuke, attacker, team, everyone, true);
+	Nuke_Blast(pos, nuke, attacker, team, everyone, armageddon ? ARMAGEDDON_FALLOUT_RADIUS : NUKE_RADIUS,
+		armageddon ? ARMAGEDDON_FALLOUT_DAMAGE : NUKE_RADIATION_DAMAGE);
 	pack.Position = repeatsAt;
 	pack.WriteCell(repeats - 1);
 	return Plugin_Continue;

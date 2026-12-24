@@ -45,13 +45,20 @@
 // rooms), rtdall (Chaos RTD, Same RTD and Necro Smash Everyone, server-wide
 // RTD rolls through sm_forcertd with a shared cooldown) and giant (Giant
 // Yourself, twice the size for a minute).
+// armageddon (#267): the map-wide Nuke, on nuke.sp's path and cooldown.
+// colossus (#286): Royal Titan and Mega Hulk, giants with a huge health pool,
+// started and ended by giant.sp.
 // luck (#292, #293, #278, #269): Struck by Lightning, Team Criticals, Lucky RTD
 // and Cash Magnet (floor loot through titan-supply), after the server confirms.
 // spectacle (#285, #281, #275): Royal Delivery and Loot Radar (titan-supply's
 // natives) and Emote Enlarger (titan-effects' native), plus the shared gate and
 // clean-up of spinwheel (#291): Spin the Wheel, TF2's own Wheel of Fate.
+// royaleemote (#287): Royale Emotes, a TF2 effect of the player's choice around
+// all their emotes (titan-effects' natives).
 // finale (#1382): the Grand Finale, RTD's Firework perk on every living
 // player at once, once per map, on the rtdall path and cooldown.
+// summon (#288, #283): the shared gate and clean-up of saxton (the Saxton Hale
+// Egg, a guest bot of titan-legends) and botspawner (bots for the user's team).
 // spells and spells_paint (#1681): TF2's cosmetic Halloween spells, on until the
 // player has left our servers for ten minutes (player section `spells`).
 // fieldgear (#289): the Shield (TF2's projectile shield in front of the user), plus
@@ -62,6 +69,7 @@
 // conjure (#290, #270, #279, #266): Spell Caller, Chain Lightning, Meteor Shower
 // and Air Dive, called by fieldgear's gate, apply and clean-up.
 // playerboss, playerboss_body, playerboss_powers (#1229): the "Be the X" items.
+// trick (#280, #273, #294): Mirror, Black Hole and Time Controller, called the same way.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -108,6 +116,7 @@
 #include "titan-consumables/disguise.sp"
 #include "titan-consumables/world.sp"
 #include "titan-consumables/nuke.sp"
+#include "titan-consumables/armageddon.sp"
 #include "titan-consumables/bridge.sp"
 #include "titan-consumables/reanimate.sp"
 #include "titan-consumables/takeover.sp"
@@ -120,6 +129,9 @@
 #include "titan-consumables/nextdeath.sp"
 #include "titan-consumables/conjure.sp"
 #include "titan-consumables/conjure_storm.sp"
+#include "titan-consumables/trick.sp"
+#include "titan-consumables/trick_blackhole.sp"
+#include "titan-consumables/trick_rewind.sp"
 #include "titan-consumables/deflator.sp"
 #include "titan-consumables/dud.sp"
 #include "titan-consumables/weather.sp"
@@ -136,9 +148,14 @@
 #include "titan-consumables/rtdall.sp"
 #include "titan-consumables/finale.sp"
 #include "titan-consumables/giant.sp"
+#include "titan-consumables/colossus.sp"
 #include "titan-consumables/luck.sp"
+#include "titan-consumables/royaleemote.sp"
 #include "titan-consumables/spectacle.sp"
 #include "titan-consumables/spinwheel.sp"
+#include "titan-consumables/summon.sp"
+#include "titan-consumables/saxton.sp"
+#include "titan-consumables/botspawner.sp"
 #include "titan-consumables/spells.sp"
 #include "titan-consumables/spells_paint.sp"
 #include "titan-consumables/playerboss_powers.sp"
@@ -179,6 +196,7 @@ public void OnPluginStart()
 	Spectacle_Init();
 	Giant_Init();
 	Field_Init();
+	Summon_Init();
 	Spells_Init();
 	PlayerBoss_Init();
 
@@ -208,9 +226,11 @@ public void OnPluginEnd()
 	Aoe_RemoveAll();
 	TitanSpots_Cleanup(); // the Horsemann Egg's nav script entity
 	Luck_RemoveAll();
+	RoyaleEmote_RemoveAll();
 	Spectacle_RemoveAll();
 	Giant_RemoveAll();
 	Field_RemoveAll();
+	Summon_RemoveAll();
 	Spells_RemoveAll();
 	PlayerBoss_RemoveAll();
 	for (int client = 1; client <= MaxClients; client++)
@@ -289,6 +309,7 @@ public void OnMapEnd()
 	Giant_OnMapEnd();
 	Field_OnMapEnd();
 	PlayerBoss_OnMapEnd();
+	Summon_OnMapEnd();
 }
 
 public void OnConfigsExecuted()
@@ -308,6 +329,7 @@ public void OnClientDisconnect(int client)
 	Giant_ResetClient(client);
 	Field_ResetClient(client);
 	PlayerBoss_ResetClient(client);
+	Summon_ResetClient(client);
 	Spells_ResetClient(client);
 	Slots_ResetClient(client);
 }

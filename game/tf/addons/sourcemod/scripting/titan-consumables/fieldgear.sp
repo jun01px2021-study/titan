@@ -3,6 +3,7 @@
 // (nextdeath.sp). All four wait for the server's result and are refunded when
 // they cannot be delivered (Results_WaitsForResult). So do the four of conjure.sp
 // (and conjure_storm.sp), which go through the same gate, apply and clean-up.
+// The three of trick.sp do the same.
 //
 // Shield: TF2's own projectile shield (entity_medigun_shield, about 250 wide
 // and 190 high, 145 units in front of the user) for SHIELD_SECONDS. It stops
@@ -47,18 +48,19 @@ void Field_Precache()
 	Pad_Precache();
 	NextDeath_Precache();
 	Conjure_Precache();
+	Trick_Precache();
 }
 
 bool Field_Is(const char[] fn)
 {
 	return StrEqual(fn, SHIELD_FUNCTION) || StrEqual(fn, LAUNCHPAD_FUNCTION) || NextDeath_Kind(fn) != -1
-		|| Conjure_Is(fn);
+		|| Trick_Is(fn) || Conjure_Is(fn);
 }
 
 /** Needs entity room when it is used. The next-death items look for room at the death instead. */
 bool Field_Spawns(const char[] fn)
 {
-	return StrEqual(fn, SHIELD_FUNCTION) || StrEqual(fn, LAUNCHPAD_FUNCTION) || Conjure_Spawns(fn);
+	return StrEqual(fn, SHIELD_FUNCTION) || StrEqual(fn, LAUNCHPAD_FUNCTION) || Trick_Spawns(fn) || Conjure_Spawns(fn);
 }
 
 bool Field_ModeAllows(const char[] fn)
@@ -100,6 +102,10 @@ bool Field_CheckUsable(int client, const char[] fn)
 	{
 		return Conjure_CheckUsable(client, fn);
 	}
+	if (Trick_Is(fn))
+	{
+		return Trick_CheckUsable(client, fn);
+	}
 	return NextDeath_CheckUsable(client, NextDeath_Kind(fn));
 }
 
@@ -117,6 +123,10 @@ bool Field_Apply(int client, const char[] fn, const char[] choice)
 	if (Conjure_Is(fn))
 	{
 		return Conjure_Apply(client, fn);
+	}
+	if (Trick_Is(fn))
+	{
+		return Trick_Apply(client, fn);
 	}
 	return NextDeath_Apply(client, NextDeath_Kind(fn), choice);
 }
@@ -147,6 +157,7 @@ public void Field_OnDeath(Event event, const char[] name, bool dontBroadcast)
 	}
 	Shield_End(client, false);
 	Pad_Landed(client);
+	Trick_End(client, false);
 	Conjure_End(client, false);
 	if (Cons_IsHuman(client))
 	{
@@ -160,6 +171,7 @@ public void Field_OnSpawn(Event event, const char[] name, bool dontBroadcast)
 	if (Cons_IsValid(client))
 	{
 		Shield_End(client, false);
+		Trick_End(client, false);
 	}
 }
 
@@ -177,6 +189,7 @@ void Field_RemoveAll()
 		Pad_End(client);
 		NextDeath_RemoveSentry(client);
 		Conjure_End(client, true);
+		Trick_End(client, true);
 	}
 }
 
@@ -196,7 +209,8 @@ void Field_ResetClient(int client)
 		{
 			keys.GetKey(i, eventId, sizeof(eventId));
 			if (g_Pending.GetArray(eventId, pending, sizeof(pending)) && pending.userid == userid
-				&& pending.state == CONSUME_WAIT && Field_Is(pending.func))
+				&& pending.state == CONSUME_WAIT
+				&& ((Field_Is(pending.func) || Summon_Is(pending.func)) || Giant_Waits(pending.func) || StrEqual(pending.func, ARMAGEDDON_FUNCTION)))
 			{
 				Results_Undelivered(client, eventId, pending.func);
 			}
@@ -206,6 +220,7 @@ void Field_ResetClient(int client)
 	Shield_End(client, false);
 	Pad_ResetClient(client);
 	NextDeath_ResetClient(client);
+	Trick_End(client, false);
 	Conjure_End(client, false);
 }
 
@@ -221,6 +236,7 @@ void Field_OnMapEnd()
 	Pad_OnMapEnd();
 	NextDeath_OnMapEnd();
 	Conjure_OnMapEnd();
+	Trick_OnMapEnd();
 }
 
 /* --------------------------------- Shield --------------------------------- */
