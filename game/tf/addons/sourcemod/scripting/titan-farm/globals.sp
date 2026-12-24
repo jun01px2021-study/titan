@@ -4,6 +4,8 @@
 // userid, so it survives a map change and is never shown to the next player
 // in the slot.
 
+#include <titan/weapon-rarity>
+
 #define FARM_CROPS 6
 #define FARM_ID_LEN 16
 #define FARM_NAME_LEN 48

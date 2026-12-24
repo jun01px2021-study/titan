@@ -362,7 +362,7 @@ public void Heads_OnKept(TitanEventStatus status, const char[] eventId, const ch
 	int account = pack.ReadCell();
 	delete pack;
 	bool kept = status == TitanEvent_Applied || status == TitanEvent_Duplicate;
-	char copy[32], title[96];
+	char copy[32], title[96], quality[32];
 	strcopy(title, sizeof(title), "Robot Head");
 	if (result != null)
 	{
@@ -373,6 +373,10 @@ public void Heads_OnKept(TitanEventStatus status, const char[] eventId, const ch
 		if (result.HasKey("name") && !result.IsNull("name"))
 		{
 			result.GetString("name", title, sizeof(title));
+		}
+		if (result.HasKey("quality") && !result.IsNull("quality"))
+		{
+			result.GetString("quality", quality, sizeof(quality));
 		}
 	}
 	if (kept)
@@ -390,7 +394,9 @@ public void Heads_OnKept(TitanEventStatus status, const char[] eventId, const ch
 	}
 	if (kept)
 	{
-		Titan_PrintPlain(client, "\x05%s\x01 is in your Titan inventory now.", title);
+		char painted[TITAN_PAINTED_BYTES];
+		TitanRarity_PaintNamed(quality, title, "\x05", painted, sizeof(painted));
+		Titan_PrintPlain(client, "%s is in your Titan inventory now.", painted);
 	}
 	else
 	{

@@ -108,7 +108,9 @@ void WeaponPickup_Keep(int client, LegendWeaponItem item, bool tell)
 	{
 		if (tell && item.keptBy > 0 && item.keptBy != account)
 		{
-			Titan_PrintPlain(client, "Another player already has this weapon in their Titan inventory. You can fight with it here.");
+			char painted[TITAN_PAINTED_BYTES];
+			TitanRarity_Paint(item.rarity, item.title, painted, sizeof(painted));
+			Titan_PrintPlain(client, "Another player already has %s in their Titan inventory. You can fight with it here.", painted);
 		}
 		return;
 	}

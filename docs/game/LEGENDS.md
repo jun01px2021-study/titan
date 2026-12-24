@@ -436,7 +436,8 @@ What a fallen legend and a killed robot pay, the odds, the caps and the plugin c
 - Robot loot (#863, `titan-legends/robot-loot.sp`): right after `legend.killed` the plugin
   sends `legend.loot` with each human's scored damage on that robot (the HUD's "Your
   damage", capped at the robot health) and `life` `<unix time>-<bot user id>`, and prints
-  each player's `text` from the result to that player. The defeat loot needs nothing from
+  each player's `text` from the result to that player, each item in the colour of its rarity
+  (`drops`, #1854). The defeat loot needs nothing from
   the plugin (the API pays it after the final blow).
 - Community target (#871, `titan-legends/target.sp`, pure logic in `target-pure.sp`): from
   `target` and `now` of `GET /legends`, every server tells each player on their first spawn

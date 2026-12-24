@@ -15,6 +15,7 @@
 // and sent on its own, up to ROBOTLOOT_QUEUE_MAX deaths per frame.
 
 #define ROBOTLOOT_HITTERS_MAX 64
+#define ROBOTLOOT_TAG_BYTES   32 // room in a chat line for the Legends tag
 #define ROBOTLOOT_QUEUE_MAX   MAX_LEGENDS_ACTIVE
 
 /* The legend deaths waiting for the next frame, each its own legend.loot. */
@@ -127,7 +128,7 @@ static void RobotLoot_SendOne(int q)
 	delete payload;
 }
 
-/** Each player's drops, in their own chat (the API's plain line, sanitized). */
+/** Each player's drops, in their own chat: the API's plain line, sanitized, each item in its rarity colour (#1854). */
 public void RobotLoot_OnResult(TitanEventStatus status, const char[] eventId, const char[] code, JSONObject result, any data)
 {
 	if (data)
@@ -144,7 +145,7 @@ public void RobotLoot_OnResult(TitanEventStatus status, const char[] eventId, co
 	{
 		return;
 	}
-	char steamId[32], text[256];
+	char steamId[32], text[256], plain[256];
 	for (int i = 0; i < players.Length; i++)
 	{
 		JSONObject row = view_as<JSONObject>(players.Get(i));
@@ -162,14 +163,46 @@ public void RobotLoot_OnResult(TitanEventStatus status, const char[] eventId, co
 		{
 			row.GetString("text", text, sizeof(text));
 		}
+		JSONArray drops = null;
+		if (row.HasKey("drops") && !row.IsNull("drops"))
+		{
+			drops = view_as<JSONArray>(row.Get("drops"));
+		}
 		delete row;
 		int client = steamId[0] != '\0' ? TitanAPI_FindClientBySteamId64(steamId) : 0;
 		if (client > 0 && text[0] != '\0')
 		{
 			TitanAPI_SanitizeRemoteText(text, sizeof(text));
+			strcopy(plain, sizeof(plain), text);
+			RobotLoot_Paint(drops, text, sizeof(text) - ROBOTLOOT_TAG_BYTES);
 			PrintToChat(client, TITAN_LEGENDS_TAG ... "%s", text);
-			LogMessage("legend loot told \"%L\": " ... TITAN_LEGENDS_TAG_PLAIN ... "%s", client, text);
+			LogMessage("legend loot told \"%L\": " ... TITAN_LEGENDS_TAG_PLAIN ... "%s", client, plain);
 		}
+		delete drops;
 	}
 	delete players;
+}
+
+/** Each drop of the line in the colour of its rarity; the line names them in this order. */
+static void RobotLoot_Paint(JSONArray drops, char[] text, int maxlen)
+{
+	char name[96], quality[32];
+	int at = 0;
+	for (int i = 0; drops != null && i < drops.Length; i++)
+	{
+		JSONObject drop = view_as<JSONObject>(drops.Get(i));
+		if (drop == null)
+		{
+			continue;
+		}
+		// Credits and gems have no rarity.
+		if (drop.HasKey("name") && !drop.IsNull("name") && drop.HasKey("quality") && !drop.IsNull("quality"))
+		{
+			drop.GetString("name", name, sizeof(name));
+			drop.GetString("quality", quality, sizeof(quality));
+			TitanAPI_SanitizeRemoteText(name, sizeof(name));
+			at = TitanRarity_PaintIn(text, maxlen, at, quality, name, TITAN_TAG_TEXT_COLOR);
+		}
+		delete drop;
+	}
 }

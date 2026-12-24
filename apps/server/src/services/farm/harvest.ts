@@ -41,12 +41,13 @@ async function grantXp(
 /**
  * Collect the ripe crop: credits (up to the weekly cap, ledger reason
  * `farm.harvest`), XP, maybe a seed back and maybe an item. Throws NO_CROP
- * or NOT_RIPE and writes nothing then.
+ * or NOT_RIPE and writes nothing then. `itemQuality` is the rarity of the item
+ * for the chat line in game (#1854), "" without one.
  */
 export async function harvestCrop(
 	ctx: FarmCtx,
 	userId: ObjectId
-): Promise<{ harvest: FarmHarvest; plot: Plot }> {
+): Promise<{ harvest: FarmHarvest; itemQuality: string; plot: Plot }> {
 	const plot = await loadPlot(userId, ctx.session, ctx.now);
 	const { crop } = plot;
 	if (!crop) {
@@ -139,5 +140,5 @@ export async function harvestCrop(
 		],
 		{ session: ctx.session }
 	);
-	return { harvest, plot: after };
+	return { harvest, itemQuality: item?.quality ?? "", plot: after };
 }

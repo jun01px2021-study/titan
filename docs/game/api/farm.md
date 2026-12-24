@@ -46,6 +46,9 @@ Result:
     "itemName": {
       "type": "string"
     },
+    "itemQuality": {
+      "type": "string"
+    },
     "seedBack": {
       "type": "boolean"
     },

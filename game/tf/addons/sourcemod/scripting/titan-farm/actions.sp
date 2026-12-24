@@ -108,7 +108,7 @@ static void Actions_Announce(int client, const char[] type, JSONObject result)
 	}
 	else if (StrEqual(type, TITAN_EV_FARM_HARVEST))
 	{
-		char name[FARM_NAME_LEN], money[24], item[FARM_NAME_LEN];
+		char name[FARM_NAME_LEN], money[24], item[FARM_NAME_LEN], quality[32];
 		result.GetString("cropName", name, sizeof(name));
 		result.GetString("itemName", item, sizeof(item));
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
@@ -122,11 +122,17 @@ static void Actions_Announce(int client, const char[] type, JSONObject result)
 		}
 		if (result.GetBool("seedBack"))
 		{
-			Titan_PrintPlain(client, "Lucky! You got a %s seed back.", name);
+			Titan_PrintPlain(client, "Lucky! You got a %s%s%s seed back.", FARM_COLOR_SEED, name, TITAN_COLOR_DEFAULT);
 		}
 		if (item[0] != '\0')
 		{
-			Titan_PrintPlain(client, "The harvest also dropped a %s%s%s!", TITAN_COLOR_GOLD, item, TITAN_COLOR_DEFAULT);
+			if (result.HasKey("itemQuality") && !result.IsNull("itemQuality"))
+			{
+				result.GetString("itemQuality", quality, sizeof(quality));
+			}
+			char painted[TITAN_PAINTED_BYTES];
+			TitanRarity_PaintNamed(quality, item, TITAN_COLOR_GOLD, painted, sizeof(painted));
+			Titan_PrintPlain(client, "The harvest also dropped a %s!", painted);
 		}
 	}
 }

@@ -76,6 +76,7 @@
 #include <titan/modes>
 #include <titan/spots>
 #include <titan/slender>
+#include <titan/weapon-rarity>
 
 #undef REQUIRE_PLUGIN
 #include <titan/hud>

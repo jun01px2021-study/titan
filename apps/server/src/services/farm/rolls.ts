@@ -54,6 +54,12 @@ export const isFarmCosmetic = (item: {
 	COSMETIC_QUALITIES.includes(item.quality ?? "") &&
 	!NOT_DROPPED.test(item.function ?? "");
 
+interface DropRow {
+	_id: ObjectId;
+	name: string;
+	quality?: string | null;
+}
+
 /**
  * The item of a drop: half the time the cheapest EXP pack, otherwise a
  * random Common or Uncommon cosmetic. Falls back to the other pool when one
@@ -62,15 +68,15 @@ export const isFarmCosmetic = (item: {
 export async function rollDropItem(
 	rng: FarmRng,
 	session: Session
-): Promise<{ id: ObjectId; name: string } | null> {
+): Promise<{ id: ObjectId; name: string; quality: string } | null> {
 	const expPack = () =>
 		StoreItemModel.findOne(
 			{ function: EXP_PACK, price: { $gt: 0 } },
-			{ name: 1 },
+			{ name: 1, quality: 1 },
 			{ session }
 		)
 			.sort({ price: 1, _id: 1 })
-			.lean<{ _id: ObjectId; name: string }>();
+			.lean<DropRow>();
 	const cosmetic = async () => {
 		const filter = {
 			function: { $not: NOT_DROPPED },
@@ -82,17 +88,21 @@ export async function rollDropItem(
 		if (count === 0) {
 			return null;
 		}
-		return await StoreItemModel.findOne(filter, { name: 1 }, { session })
+		return await StoreItemModel.findOne(
+			filter,
+			{ name: 1, quality: 1 },
+			{ session }
+		)
 			.sort({ _id: 1 })
 			.skip(rng.int(0, count))
-			.lean<{ _id: ObjectId; name: string }>();
+			.lean<DropRow>();
 	};
 	const order = rng.int(0, 2) === 0 ? [expPack, cosmetic] : [cosmetic, expPack];
 	for (const pickPool of order) {
 		// biome-ignore lint/performance/noAwaitInLoops: the second pool is a fallback
 		const item = await pickPool();
 		if (item) {
-			return { id: item._id, name: item.name };
+			return { id: item._id, name: item.name, quality: item.quality ?? "" };
 		}
 	}
 	return null;

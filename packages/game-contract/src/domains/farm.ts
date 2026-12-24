@@ -104,6 +104,8 @@ export const FarmHarvestResult = z.object({
 	cropName: z.string(),
 	/** "" when no item dropped. */
 	itemName: z.string(),
+	/** The rarity of that item, for its colour in chat (#1854). */
+	itemQuality: z.string().optional(),
 	seedBack: z.boolean(),
 	state: FarmGameState,
 	xp: z.number().int(),

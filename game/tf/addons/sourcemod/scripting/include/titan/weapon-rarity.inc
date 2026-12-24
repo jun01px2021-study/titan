@@ -177,3 +177,37 @@ stock void TitanRarity_Paint(TitanWeaponRarity rarity, const char[] title, char[
 }
 /** Room for a painted name: the longest title, its colour and the colour after it. */
 #define TITAN_PAINTED_BYTES 112
+
+/**
+ * The name of any item for a chat line (#1854), in the colour of the rarity the site sent with it. One
+ * without a rarity, or with one that is not in the table here, has the line's own colour (`fallback`).
+ */
+stock void TitanRarity_PaintNamed(const char[] quality, const char[] title, const char[] fallback, char[] painted, int maxlen)
+{
+	TitanWeaponRarity rarity;
+	if (TitanRarity_OfName(quality, rarity))
+	{
+		TitanRarity_Paint(rarity, title, painted, maxlen);
+		return;
+	}
+	Format(painted, maxlen, "%s%s\x01", fallback, title);
+}
+
+/**
+ * Colours the first `title` in a finished line, from byte `from`; the text after it goes on in `after`.
+ * Returns where to look for the next item. The line stays as it is when the title is not in it, the
+ * rarity is not known or the colours do not fit in `maxlen`.
+ */
+stock int TitanRarity_PaintIn(char[] text, int maxlen, int from, const char[] quality, const char[] title, const char[] after)
+{
+	TitanWeaponRarity rarity;
+	int at = title[0] != '\0' ? StrContains(text[from], title) : -1;
+	if (at == -1 || !TitanRarity_OfName(quality, rarity) || strlen(text) + 7 + strlen(after) >= maxlen)
+	{
+		return from;
+	}
+	char painted[TITAN_PAINTED_BYTES];
+	Format(painted, sizeof(painted), "\x07%06X%s%s", TitanRarity_Color(rarity), title, after);
+	ReplaceStringEx(text[from], maxlen - from, title, painted);
+	return from + at + strlen(painted);
+}

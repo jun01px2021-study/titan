@@ -83,7 +83,9 @@ void Notices_Rewarded(int client, JSONObject data)
 	{
 		char name[TITAN_CHAT_NAME_BYTES];
 		QL_FormatName(client, name, sizeof(name));
-		QL_PrintItemMessageAll("%s received %s%s%s (%s) from the team contract", name, QL_COLOR_MYTHIC, item, QL_COLOR_WHITE, quality);
+		char painted[TITAN_PAINTED_BYTES];
+		TitanRarity_PaintNamed(quality, item, QL_COLOR_MYTHIC, painted, sizeof(painted));
+		QL_PrintItemMessageAll("%s received %s (%s) from the team contract", name, painted, quality);
 	}
 	LogMessage("Team contract reward paid: %L got %d XP%s%s (%s)", client, data.GetInt("xp"), item[0] != '\0' ? " and " : "", item, entry);
 

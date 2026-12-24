@@ -100,13 +100,14 @@ export function register(): void {
 	registerEvent(farmHarvest, async (ctx) => {
 		const player = actor(ctx);
 		const f = farmCtxOf(ctx, player.steamId);
-		const { harvest, plot } = await harvestCrop(f, player.userId);
+		const { harvest, itemQuality, plot } = await harvestCrop(f, player.userId);
 		await payPlay(ctx, player, plot, "harvest");
 		return {
 			cappedCents: harvest.cappedCents,
 			creditsCents: harvest.creditsCents,
 			cropName: farmCrop(harvest.cropId).name,
 			itemName: harvest.item?.name ?? "",
+			itemQuality,
 			seedBack: harvest.seedBack,
 			state: await stateAfter(f, plot),
 			xp: harvest.xp,

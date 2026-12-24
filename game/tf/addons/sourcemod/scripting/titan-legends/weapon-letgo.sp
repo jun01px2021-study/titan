@@ -52,7 +52,8 @@ static void WeaponLetGo_Ask(int client)
 public void WeaponLetGo_DropFrame(any userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (!WeaponHold_IsOut(client))
+	LegendWeaponItem item;
+	if (!WeaponHold_Out(client, item))
 	{
 		return;
 	}
@@ -61,7 +62,9 @@ public void WeaponLetGo_DropFrame(any userId)
 		Titan_PrintPlain(client, "There is no room for a weapon on the ground right now. Try again in a moment.");
 		return;
 	}
-	Titan_PrintPlain(client, "You dropped the Legend weapon and have your own weapon back.");
+	char painted[TITAN_PAINTED_BYTES];
+	TitanRarity_Paint(item.rarity, item.title, painted, sizeof(painted));
+	Titan_PrintPlain(client, "You dropped %s and have your own weapon back.", painted);
 }
 
 /** TitanLegends_LetGoNow(client): this plugin answered the player's drop in the last moment. */

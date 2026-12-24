@@ -109,6 +109,7 @@
 #include <titan/gold-robot>
 #include <titan/gold-weapon>
 #include <titan/readyvote>
+#include <titan/weapon-rarity>
 
 #include "titan-mvm/globals.sp"
 #include "titan-mvm/mission.sp"

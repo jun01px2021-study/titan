@@ -30,6 +30,8 @@ public void OnPluginStart()
 	Tests_Run("TitanRarity_OfWeapon", Test_OfWeapon);
 	Tests_Run("names", Test_Names);
 	Tests_Run("colours", Test_Colors);
+	Tests_Run("items the site names", Test_PaintNamed);
+	Tests_Run("items in a finished line", Test_PaintIn);
 	Tests_Run("the place of the name on the screen", Test_Place);
 	Tests_End();
 }
@@ -170,6 +172,33 @@ void Test_Colors()
 	}
 	TitanRarity_Paint(TitanWeaponRarity_Exotic, title, text, sizeof(text));
 	AssertEq("a long name", strlen(text), 7 + 95 + 1);
+}
+
+/** The head, farm drop or reward the site answers with (#1854). */
+void Test_PaintNamed()
+{
+	char text[TITAN_PAINTED_BYTES];
+	TitanRarity_PaintNamed("Epic", "Giant Heavy Robot Head", "\x05", text, sizeof(text));
+	AssertStrEq("its rarity", text, "\x07AC00E6Giant Heavy Robot Head\x01");
+	TitanRarity_PaintNamed("", "Robot Head", "\x05", text, sizeof(text));
+	AssertStrEq("no rarity", text, "\x05Robot Head\x01");
+	TitanRarity_PaintNamed("Titanium", "Robot Head", "\x07FFD700", text, sizeof(text));
+	AssertStrEq("one not in the table", text, "\x07FFD700Robot Head\x01");
+}
+
+/** The site writes the Legend loot line itself: "You got <items> from <legend>." (#1854). */
+void Test_PaintIn()
+{
+	char text[128] = "You got Epic Chest, 500 credits, Epic Chest from Legend I.";
+	int at = TitanRarity_PaintIn(text, sizeof(text), 0, "Epic", "Epic Chest", "\x07FFFFFF");
+	at = TitanRarity_PaintIn(text, sizeof(text), at, "", "500 credits", "\x07FFFFFF");
+	at = TitanRarity_PaintIn(text, sizeof(text), at, "Epic", "Epic Chest", "\x07FFFFFF");
+	AssertStrEq("both chests", text,
+		"You got \x07AC00E6Epic Chest\x07FFFFFF, 500 credits, \x07AC00E6Epic Chest\x07FFFFFF from Legend I.");
+	AssertEq("no third one", TitanRarity_PaintIn(text, sizeof(text), at, "Epic", "Epic Chest", "\x07FFFFFF"), at);
+	char full[24] = "You got Epic Chest.";
+	AssertEq("no room", TitanRarity_PaintIn(full, sizeof(full), 0, "Epic", "Epic Chest", "\x01"), 0);
+	AssertStrEq("the line stays", full, "You got Epic Chest.");
 }
 
 /** The name a player sees when they switch to the weapon (#1661). */
