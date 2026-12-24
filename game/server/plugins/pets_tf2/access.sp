@@ -18,6 +18,7 @@ static bool g_Told[MAXPLAYERS + 1];  // was told that the saved pet needs Titan+
 public void OnAllPluginsLoaded()
 {
 	g_Api = LibraryExists(TITAN_API_LIBRARY);
+	Item_ReadAll();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -34,6 +35,7 @@ public void OnLibraryRemoved(const char[] name)
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
+	Item_Read(client);
 	Access_Check(client);
 }
 
@@ -43,6 +45,8 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 		Access_Check(client);
 	else if (StrEqual(section, "settings"))
 		LowPerf_Read(client);
+	else if (StrEqual(section, "loadout"))
+		Item_Read(client);
 }
 
 /** A new connection: nothing is known about the player yet. */
@@ -73,11 +77,11 @@ bool PetAllowed(int client, int type)
 	return (g_Flags[client] & (g_Pet[type].flags | ADMFLAG_ROOT)) != 0;
 }
 
-/** The saved pet when the player may not have it now, else 0. */
+/** The saved pet when the player may not have it now, else 0. A pet in the Pet slot is always theirs (#1608). */
 int LockedPet(int client)
 {
 	int type = g_Type[client];
-	return PetExists(type) && !PetAllowed(client, type) ? type : 0;
+	return !Item_Filled(client) && PetExists(type) && !PetAllowed(client, type) ? type : 0;
 }
 
 /** Reads the player's status again, and puts a pet away that the player may not have any more. */

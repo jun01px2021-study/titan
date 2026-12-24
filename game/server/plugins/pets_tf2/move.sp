@@ -157,6 +157,13 @@ void Move_Think(int client, int pet, int type)
 			move.behind = behind;
 	}
 	Space_Spot(owner, ownerVel, ahead, move.side, grow, move.behind, spot);
+	int mood = Pet_Mood(client); // an item's personality (item-pure.sp); calm changes nothing
+	if (move.behind <= 0.0)
+	{
+		float back = Mood_Back(mood, grow);
+		spot[0] -= ahead[0] * back;
+		spot[1] -= ahead[1] * back;
+	}
 	float rise;
 	bool acts = Acts_Spot(client, type, owner, ownerVel, spot, rise); // it goes its own way (acts.sp)
 
@@ -179,7 +186,9 @@ void Move_Think(int client, int pet, int type)
 	{
 		// Where its owner is at its next turn: too near then, it makes room now.
 		float away = Flat(owner[0] + ownerVel[0] * step - move.pos[0], owner[1] + ownerVel[1] * step - move.pos[1]);
-		move.moving = gap > Space_Start(grow) || away > Space_StartFar(grow) || away < least - 1.0;
+		float most = SPACE_NORMAL * grow, patience = Mood_Start(mood);
+		move.moving = gap > Space_Start(grow) * patience || away > most + (Space_StartFar(grow) - most) * patience
+			|| away < least - 1.0;
 	}
 	if (move.moving && !loose)
 	{
@@ -218,7 +227,7 @@ void Move_Think(int client, int pet, int type)
 		if (lands)
 			height += g_Pet[type].heightRest;
 	}
-	height += g_Pet[type].lift;
+	height += Pet_Lift(client, type);
 	if (put)
 		move.pos[2] = height;
 	else
@@ -226,10 +235,12 @@ void Move_Think(int client, int pet, int type)
 
 	int motion = g_Pet[type].motion;
 	float face = RadToDeg(ArcTangent2(owner[1] - move.pos[1], owner[0] - move.pos[0])), tilt = 0.0;
-	float within = Acts_Face(client, type, move.pos, face, tilt) ? 8.0 : MOVE_FACE;
+	float within = Acts_Face(client, type, move.pos, face, tilt) ? 8.0 : MOVE_FACE * Mood_Face(mood);
 	Turn(move, face, within, motion, speed, step);
 	float lift, sway;
 	Lean(move, motion, speed, tilt, air, step, lift, sway);
+	if (g_HopFrom[client] > 0.0)
+		lift += Item_Hop(now - g_HopFrom[client]); // it eats
 
 	// Where the entity must be at its next turn, and the velocity and spin that carry it there.
 	float at[3], ang[3], want[3], wantAng[3], carry[3], spin[3];
@@ -240,7 +251,7 @@ void Move_Think(int client, int pet, int type)
 	want[2] += lift;
 	if (motion == MOTION_ROLL)
 	{
-		float radius = g_Pet[type].lift > 4.0 ? g_Pet[type].lift : 4.0;
+		float round = Pet_Lift(client, type), radius = round > 4.0 ? round : 4.0;
 		wantAng[0] = ang[0] + RadToDeg(speed * step / radius);
 		wantAng[1] = move.yaw;
 		wantAng[2] = 0.0;
@@ -254,7 +265,7 @@ void Move_Think(int client, int pet, int type)
 		wantAng[2] = move.nose * Sine(turn) + roll * Cosine(turn);
 	}
 	if (g_Pet[type].hasFeet)
-		FeetTo(type, wantAng, want);
+		FeetTo(client, type, wantAng, want);
 	bool rests = true;
 	for (int i = 0; i < 3; i++)
 	{

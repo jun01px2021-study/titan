@@ -70,6 +70,7 @@ void LoadConfig()
 		kv.GetString("anim_jump", g_Pet[i].animJump, NAME_LEN);
 		// How it moves (#1606); a pets.cfg without these keys gives a pet that follows smoothly and nothing more.
 		kv.GetString("anim_kill", g_Pet[i].animKill, NAME_LEN);
+		kv.GetString("anim_eat", g_Pet[i].animEat, NAME_LEN);
 		kv.GetString("idle_extra", g_Pet[i].extra, EXTRA_LEN);
 		TrimString(g_Pet[i].extra);
 		g_Pet[i].extras = 0; // counted when the names are checked (Anim_CheckAll)
@@ -88,6 +89,8 @@ void LoadConfig()
 		g_Pet[i].heightCustom = kv.GetNum("height_custom");
 		g_Pet[i].skin = kv.GetNum("skin");
 		g_Pet[i].modelScale = kv.GetFloat("modelscale");
+		g_Pet[i].sizeMin = kv.GetNum("size_min", SIZE_MIN);
+		g_Pet[i].sizeMax = kv.GetNum("size_max", SIZE_MAX);
 		kv.GoBack();
 	}
 	if (kv.JumpToKey("Downloads") && kv.GotoFirstSubKey(false))

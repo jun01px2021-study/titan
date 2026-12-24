@@ -45,12 +45,16 @@ void Copy_Follow(int spy, int target, bool first)
 {
 	int type = OwnPet(target);
 	int skin = type > 0 ? g_Skin[target] : 0, dye = type > 0 ? g_Dye[target] : 0;
-	if (type != s_CopyType[spy] || skin != s_CopySkin[spy] || dye != s_CopyDye[spy])
+	PetItem look; // the item in the target's Pet slot (item.sp); the copy has its looks, not its name, effect or perks
+	if (type > 0 && Item_Filled(target))
+		look = g_Item[target];
+	if (type != s_CopyType[spy] || skin != s_CopySkin[spy] || dye != s_CopyDye[spy] || !Item_Same(look, g_CopyItem[spy]))
 	{
 		KillPet(spy, false); // without a pet to copy their own comes back by itself, unseen (Timer_Missing)
 		s_CopyType[spy] = type;
 		s_CopySkin[spy] = skin;
 		s_CopyDye[spy] = dye;
+		g_CopyItem[spy] = look;
 		if (type > 0 && IsPlayerAlive(spy) && GetClientTeam(spy) >= 2)
 			SpawnPet(spy);
 	}
@@ -68,6 +72,8 @@ void Copy_End(int spy)
 	s_CopyType[spy] = 0;
 	s_CopySkin[spy] = 0;
 	s_CopyDye[spy] = 0;
+	PetItem none;
+	g_CopyItem[spy] = none;
 	RequestFrame(Frame_OwnPet, GetClientUserId(spy)); // not now: a new disguise may be copied right after
 }
 

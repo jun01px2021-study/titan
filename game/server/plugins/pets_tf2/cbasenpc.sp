@@ -43,6 +43,7 @@ methodmap ILocomotion
 	public native float GetStuckDuration();
 	public native void ClearStuckStatus(const char[] reason = "");
 	public native float GetGroundSpeed();
+	public native void Jump(); // not in g_NpcNatives: without it a pet that eats does not hop
 };
 
 methodmap NextBotGroundLocomotion < ILocomotion
@@ -198,6 +199,7 @@ void Npc_MarkOptional()
 {
 	for (int i = 0; i < sizeof g_NpcNatives; i++)
 		MarkNativeAsOptional(g_NpcNatives[i]);
+	MarkNativeAsOptional("ILocomotion.Jump");
 }
 
 /** Every native in g_NpcNatives is bound (the extension runs and is new enough). */

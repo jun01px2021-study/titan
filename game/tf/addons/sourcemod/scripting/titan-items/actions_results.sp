@@ -253,6 +253,10 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	{
 		return;
 	}
+	if (StrContains(type, "items.pet.") == 0) // food and names of pets: pets_tf2 answers those
+	{
+		return;
+	}
 	bool use = StrEqual(type, TITAN_EV_STORE_USE);
 	if (!use && (StrContains(type, "items.") != 0 || StrEqual(type, TITAN_EV_ITEMS_TRADE_LINK)))
 	{

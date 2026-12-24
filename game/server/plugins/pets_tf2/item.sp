@@ -1,0 +1,283 @@
+// pets_tf2: a pet that is an item (titantf/titan#1608). The pet in the player's Pet slot (loadout.slots.pet, from
+// titan-api) wins over the one saved in !pets; with an empty slot everything is as it was. The values are read when the
+// account loads and when its loadout changes, and kept here: getters are too slow for every tick.
+// A field that is missing does no harm: the pet looks and behaves as its species does.
+// One log line at every equip and hunger change: "[pets] pet item: ..., Crow (Rare) level 3, fed, perks xp +4.5%".
+
+#define ITEM_SLOT "loadout.slots.pet"
+#define ITEM_PET  "loadout.slots.pet.pet."
+#define COPY_LEN   40
+#define RARITY_LEN 16
+#define PERKS_LEN  128
+
+enum { HUNGER_FED, HUNGER_HUNGRY, HUNGER_STARVING };
+char g_HungerWord[][] = { "fed", "hungry", "starving" };
+char g_MoodWord[][] = { "calm", "playful", "shy", "brave", "lazy", "curious" }; // in the order of MOOD_*
+
+enum struct PetItem
+{
+	bool filled;    // the Pet slot has a pet in it
+	char copy[COPY_LEN];  // its inventory id
+	int species;    // its number in pets.cfg
+	char name[NAME_LEN];
+	bool dyed;      // it has a colour of its own
+	int colour[3];
+	int skin;       // -1 = as its species has it
+	float size;     // times the size of its species, 0 = none
+	char effect[NAME_LEN];
+	int mood;       // MOOD_*
+	int level;
+	int hunger;     // HUNGER_*
+	char rarity[RARITY_LEN];
+	char perks[PERKS_LEN]; // for the log line and the menu
+	float cash;     // percent of the cash perk (cash.sp)
+}
+
+PetItem g_Item[MAXPLAYERS + 1];
+PetItem g_CopyItem[MAXPLAYERS + 1]; // of the pet a disguise copies (disguise.sp)
+float g_HopFrom[MAXPLAYERS + 1];    // when a pet without an eating animation began to hop, 0 = it does not
+static bool s_Read[MAXPLAYERS + 1];
+
+/** A new connection: nothing is known about the player yet. */
+void Item_Reset(int client)
+{
+	PetItem none;
+	g_Item[client] = none;
+	g_CopyItem[client] = none;
+	g_HopFrom[client] = 0.0;
+	s_Read[client] = false;
+}
+
+bool Item_Filled(int client)
+{
+	return g_Item[client].filled;
+}
+
+/** Reads the slot when that did not happen yet (the plugin was loaded late). Shows nothing: a spawn or Timer_Missing does. */
+void Item_Check(int client)
+{
+	if (!s_Read[client])
+		Item_Read(client, false);
+}
+
+/** titan-api runs: the slots of everyone who is here already. */
+void Item_ReadAll()
+{
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsClientConnected(i))
+			Item_Check(i);
+	}
+}
+
+/** Reads the Pet slot. A pet that looks different now is put out again, unless `show` is false. */
+void Item_Read(int client, bool show = true)
+{
+	if (!g_Api || !IsClientConnected(client) || IsFakeClient(client) || !TitanAPI_IsPlayerLoaded(client))
+		return;
+	s_Read[client] = true;
+	PetItem now, old;
+	ReadSlot(client, now);
+	old = g_Item[client];
+	g_Item[client] = now;
+	if (now.filled && (!old.filled || now.hunger != old.hunger || !StrEqual(now.copy, old.copy)))
+		LogItem(client);
+	if (!show || Item_Same(now, old) || Copy_Type(client) != 0 || !IsClientInGame(client)) // a copied pet is not theirs
+		return;
+	KillPet(client, false);
+	if (IsPlayerAlive(client) && GetClientTeam(client) >= 2 && PetType(client) > 0)
+		SpawnPet(client);
+}
+
+static void ReadSlot(int client, PetItem item)
+{
+	int value;
+	if (!TitanAPI_GetInt(client, ITEM_PET ... "species", value) || value <= 0)
+		return;
+	item.filled = true;
+	item.species = value;
+	TitanAPI_GetString(client, ITEM_PET ... "copy", item.copy, COPY_LEN);
+	if (TitanAPI_GetString(client, ITEM_PET ... "name", item.name, NAME_LEN))
+		ItemText(item.name, NAME_LEN);
+	if (TitanAPI_GetString(client, ITEM_SLOT ... ".quality", item.rarity, RARITY_LEN))
+		ItemText(item.rarity, RARITY_LEN);
+
+	char text[NAME_LEN];
+	if (TitanAPI_GetString(client, ITEM_PET ... "colour", text, sizeof text))
+		item.dyed = ReadColour(text, item.colour);
+	item.skin = TitanAPI_GetInt(client, ITEM_PET ... "skin", value) && value >= 0 && value <= 255 ? value : -1;
+
+	bool known = item.species <= g_PetCount;
+	if (!TitanAPI_GetInt(client, ITEM_PET ... "size", value))
+		value = 100;
+	item.size = Item_Size(value, known ? g_Pet[item.species].sizeMin : SIZE_MIN, known ? g_Pet[item.species].sizeMax : SIZE_MAX);
+
+	if (TitanAPI_GetString(client, ITEM_PET ... "effect", text, sizeof text) && IsEffectName(text))
+		strcopy(item.effect, NAME_LEN, text);
+	if (TitanAPI_GetString(client, ITEM_PET ... "mood", text, sizeof text))
+		item.mood = WordIndex(text, g_MoodWord, sizeof g_MoodWord);
+	if (TitanAPI_GetString(client, ITEM_PET ... "hunger", text, sizeof text))
+		item.hunger = WordIndex(text, g_HungerWord, sizeof g_HungerWord);
+	item.level = TitanAPI_GetInt(client, ITEM_PET ... "level", value) && value > 0 ? value : 1;
+	ReadPerks(client, item);
+}
+
+/** The place of `text` in `words`, 0 for a word this version does not know. */
+static int WordIndex(const char[] text, const char[][] words, int count)
+{
+	for (int i = 0; i < count; i++)
+	{
+		if (StrEqual(text, words[i]))
+			return i;
+	}
+	return 0;
+}
+
+/** Text from the website: no colour codes, no half characters. */
+static void ItemText(char[] text, int maxlength)
+{
+	TitanAPI_SanitizeRemoteText(text, maxlength);
+	Titan_Utf8Clean(text);
+	TrimString(text);
+}
+
+/** "RRGGBB" to its three numbers; false for anything else. */
+static bool ReadColour(const char[] text, int rgb[3])
+{
+	int value;
+	if (strlen(text) != 6 || StringToIntEx(text, value, 16) != 6 || value < 0)
+		return false;
+	rgb[0] = (value >> 16) & 0xFF;
+	rgb[1] = (value >> 8) & 0xFF;
+	rgb[2] = value & 0xFF;
+	return true;
+}
+
+static bool IsEffectName(const char[] text)
+{
+	for (int i = 0; text[i] != '\0'; i++)
+	{
+		if (!IsCharAlpha(text[i]) && !IsCharNumeric(text[i]) && text[i] != '_')
+			return false;
+	}
+	return text[0] != '\0';
+}
+
+/** The perks as text ("xp +4.5%, cash +1.0%"), and the cash perk, which this plugin does itself (cash.sp). */
+static void ReadPerks(int client, PetItem item)
+{
+	int tenths;
+	if (TitanAPI_GetInt(client, ITEM_PET ... "perks.cash", tenths) && tenths > 0)
+		item.cash = float(tenths) / 10.0;
+	static const char names[][] = { "xp", "cash", "wear" };
+	char path[64];
+	for (int i = 0; i < sizeof names; i++)
+	{
+		FormatEx(path, sizeof path, ITEM_PET ... "perks.%s", names[i]);
+		if (TitanAPI_GetInt(client, path, tenths) && tenths > 0)
+			Format(item.perks, PERKS_LEN, "%s%s%s +%d.%d%%", item.perks, item.perks[0] == '\0' ? "" : ", ",
+				names[i], tenths / 10, tenths % 10);
+	}
+}
+
+static void LogItem(int client)
+{
+	int type = g_Item[client].species;
+	char perks[PERKS_LEN + 8];
+	if (g_Item[client].perks[0] == '\0')
+		strcopy(perks, sizeof perks, "no perks");
+	else
+		FormatEx(perks, sizeof perks, "perks %s", g_Item[client].perks);
+	LogMessage("[pets] pet item: %N, %s (%s) level %d, %s, %s%s", client, type <= g_PetCount ? g_Pet[type].name : "unknown",
+		g_Item[client].rarity, g_Item[client].level, g_HungerWord[g_Item[client].hunger], perks,
+		PetExists(type) ? "" : " (not on this server)");
+}
+
+/** Whether both look the same, so the pet that is out can stay. */
+bool Item_Same(PetItem a, PetItem b)
+{
+	return a.filled == b.filled && a.species == b.species && a.dyed == b.dyed && a.colour[0] == b.colour[0]
+		&& a.colour[1] == b.colour[1] && a.colour[2] == b.colour[2] && a.skin == b.skin && a.size == b.size
+		&& StrEqual(a.copy, b.copy) && StrEqual(a.effect, b.effect);
+}
+
+// What the pet beside the player is like: their own, or on a disguise the one it copies.
+
+bool Pet_IsItem(int client)
+{
+	return Copy_Type(client) != 0 ? g_CopyItem[client].filled : g_Item[client].filled;
+}
+
+/** Times the size of its species. */
+float Pet_Size(int client)
+{
+	float size = Copy_Type(client) != 0 ? g_CopyItem[client].size : g_Item[client].size;
+	return size > 0.0 ? size : 1.0;
+}
+
+/** The model scale to set, 0 = the model stays as it is. */
+float Pet_Scale(int client, int type)
+{
+	float size = Pet_Size(client);
+	if (g_Pet[type].modelScale > 0.0)
+		return g_Pet[type].modelScale * size;
+	return size == 1.0 ? 0.0 : size;
+}
+
+float Pet_Lift(int client, int type)
+{
+	return g_Pet[type].lift * Pet_Size(client);
+}
+
+int Pet_Mood(int client)
+{
+	return Copy_Type(client) != 0 ? g_CopyItem[client].mood : g_Item[client].mood;
+}
+
+/** The skin of an item, or the one chosen in !pets. */
+int Pet_Skin(int client, int type)
+{
+	int skin = Copy_Type(client) != 0 ? g_CopyItem[client].skin : g_Item[client].skin;
+	if (Pet_IsItem(client))
+		return skin >= 0 ? skin : g_Pet[type].skin;
+	skin = Copy_Skin(client);
+	return skin > 0 ? skin : g_Pet[type].skin;
+}
+
+/** The colour of an item; false when it has none or its species cannot be coloured. */
+bool Pet_Colour(int client, int type, int rgb[3])
+{
+	if (!g_Pet[type].canBeColored || !Pet_IsItem(client))
+		return false;
+	if (Copy_Type(client) != 0)
+	{
+		rgb = g_CopyItem[client].colour;
+		return g_CopyItem[client].dyed;
+	}
+	rgb = g_Item[client].colour;
+	return g_Item[client].dyed;
+}
+
+/** What the player's own pet is called. */
+void Pet_Name(int client, char[] name, int maxlength)
+{
+	int type = g_Item[client].species;
+	if (!g_Item[client].filled)
+		strcopy(name, maxlength, g_Name[client]);
+	else if (g_Item[client].name[0] != '\0')
+		strcopy(name, maxlength, g_Item[client].name);
+	else
+		strcopy(name, maxlength, type <= g_PetCount ? g_Pet[type].name : UNNAMED);
+}
+
+/** It got food: its eating animation, or a few little hops. */
+void Pet_Eat(int client)
+{
+	int type = PetType(client), pet = PetEntity(client);
+	if (type == 0 || pet == -1 || Copy_Type(client) != 0 || PetUnseen(client))
+		return;
+	if (g_Walk[client])
+		Npc_Eat(client, pet, type);
+	else if (!Anim_Eat(client))
+		g_HopFrom[client] = GetGameTime();
+}

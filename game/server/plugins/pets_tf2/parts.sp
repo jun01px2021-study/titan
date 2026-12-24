@@ -14,6 +14,12 @@ void Parts_Add(int client, int pet, int type)
 		int part = Parts_New(client, pet, type, model, anim, n - 1, true);
 		if (part == -1)
 			return;
+		int rgb[3];
+		if (Pet_Colour(client, type, rgb)) // an item has its colour on every part
+		{
+			SetEntityRenderMode(part, RENDER_TRANSADD);
+			SetEntityRenderColor(part, rgb[0], rgb[1], rgb[2], 255);
+		}
 		if (g_Pet[type].partShow[n - 1] == PART_MOVING)
 			ShowPart(client, n - 1, false);
 		if (g_Pet[type].partRate[n - 1] > 0.0)
@@ -47,8 +53,9 @@ int Parts_New(int client, int pet, int type, const char[] model, const char[] an
 	GetEntPropVector(pet, Prop_Data, "m_angRotation", ang);
 	TeleportEntity(part, pos, ang, NULL_VECTOR);
 	DispatchSpawn(part);
-	if (g_Pet[type].modelScale > 0.0)
-		SetEntPropFloat(part, Prop_Send, "m_flModelScale", g_Pet[type].modelScale);
+	float scale = Pet_Scale(client, type);
+	if (scale > 0.0)
+		SetEntPropFloat(part, Prop_Send, "m_flModelScale", scale);
 	SetEntProp(part, Prop_Send, "m_nSkin", GetEntProp(pet, Prop_Send, "m_nSkin"));
 	if (merge)
 	{
@@ -127,7 +134,10 @@ void Acts_Remove(int client)
 /** Every few seconds: while edicts are short the parts go first, the pets stay (room.sp). */
 void Acts_DropIfLow()
 {
-	if (FreeEdicts() > (g_MvM ? PET_REMOVE_MVM : PET_REMOVE) + ACT_ROOM)
+	int room = FreeEdicts() - (g_MvM ? PET_REMOVE_MVM : PET_REMOVE);
+	if (room <= 2 * ACT_ROOM)
+		DropEffects();
+	if (room > ACT_ROOM)
 		return;
 	for (int i = 1; i <= MaxClients; i++)
 		Acts_Remove(i);
@@ -176,7 +186,7 @@ void Wheels_Think(int client, int pet, int type, float speed, float turning, flo
 	g_Steer[client] += (steer - g_Steer[client]) * 0.3;
 	if (g_Pet[type].wheels[1] > 0.0)
 		SetEntPropFloat(pet, Prop_Send, "m_flPoseParameter", 0.5 + 0.5 * g_Steer[client], RoundToNearest(g_Pet[type].wheels[1]));
-	float radius = g_Pet[type].wheels[0] * g_Pet[type].modelScale;
+	float radius = g_Pet[type].wheels[0] * g_Pet[type].modelScale * Pet_Size(client);
 	if (radius > 0.0)
 	{
 		// Players see a wheel turn the short way round between two moves, so it never turns half way in one.

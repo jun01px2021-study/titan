@@ -1,11 +1,17 @@
-// pets_tf2: the Animal Shelter menu (!pets), adoption (a list for each pet group, #1444), dye, breed, !petname,
-// !petstatus and !reloadpets.
+// pets_tf2: the Animal Shelter menu (!pets, `!pets feed` for a pet that is an item), adoption (a list for each pet
+// group, #1444), dye, breed, !petname, !petstatus and !reloadpets.
 
 #define NO_PET "-1" // the "No Pet" item of the group menu
 
 public Action Command_Menu(int client, int args)
 {
-	if (client > 0 && IsClientInGame(client))
+	if (client < 1 || !IsClientInGame(client))
+		return Plugin_Handled;
+	char word[8];
+	GetCmdArg(1, word, sizeof word);
+	if (StrEqual(word, "feed", false))
+		ShowFeed(client); // the menu for everyone without a pet in their Pet slot
+	else
 		ShowMain(client);
 	return Plugin_Handled;
 }
@@ -23,6 +29,14 @@ public Action Command_Name(int client, int args)
 {
 	if (client < 1 || !IsClientInGame(client))
 		return Plugin_Handled;
+	if (Item_Filled(client)) // the name of an item is saved with it, and checked there
+	{
+		char name[256];
+		GetCmdArgString(name, sizeof name);
+		StripQuotes(name);
+		Food_Rename(client, name);
+		return Plugin_Handled;
+	}
 	GetCmdArgString(g_Name[client], sizeof g_Name[]);
 	StripQuotes(g_Name[client]);
 	TrimString(g_Name[client]);
@@ -35,13 +49,16 @@ void ShowMain(int client)
 {
 	Access_Check(client);
 	int type = OwnPet(client);
+	bool own = !Item_Filled(client); // an item has its colour and skin for good
 	Menu menu = new Menu(Main_Handler);
 	menu.SetTitle("Animal Shelter\n \n");
 	menu.AddItem("0", "Check Health");
 	menu.AddItem("1", "Adopt Pet");
-	menu.AddItem("2", "Dye Pet", type > 0 && g_Pet[type].canBeColored ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	menu.AddItem("3", "Change Breed", type > 0 && g_Pet[type].skins > 1 ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	if (StrEqual(g_Name[client], UNNAMED))
+	menu.AddItem("2", "Dye Pet", own && type > 0 && g_Pet[type].canBeColored ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	menu.AddItem("3", "Change Breed", own && type > 0 && g_Pet[type].skins > 1 ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	if (!own && g_FoodLive)
+		menu.AddItem("4", "Feed Pet");
+	else if (own && StrEqual(g_Name[client], UNNAMED))
 		PrintToChat(client, "\x01" ... COLOR_GREY ... "Tip | " ... COLOR_WHITE ... "You do not have a name for your pet yet. Type "
 			... COLOR_BLUE ... "/petname <name> " ... COLOR_WHITE ... "in chat to give your pet a name.");
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -61,6 +78,7 @@ public int Main_Handler(Menu menu, MenuAction action, int client, int item)
 			case 1: ShowGroups(client);
 			case 2: ShowDye(client, 0);
 			case 3: ShowBreed(client, 0);
+			case 4: ShowFeed(client);
 		}
 	}
 	return 0;
@@ -194,7 +212,10 @@ static void Adopt(int client, int type)
 	}
 	g_Type[client] = type;
 	g_Skin[client] = 0;
-	bool copies = Copy_Type(client) != 0; // the pet that is out belongs to a disguise: theirs comes after it
+	if (Item_Filled(client))
+		PrintToChat(client, TITAN_TAG ... "Saved. You see it once your Pet slot on titan.tf is empty.");
+	// The pet that is out belongs to a disguise (theirs comes after it), or it is the one in their Pet slot.
+	bool copies = Copy_Type(client) != 0 || Item_Filled(client);
 	if (!copies)
 		KillPet(client, true);
 	if (type == 0)
@@ -250,7 +271,7 @@ public int Dye_Handler(Menu menu, MenuAction action, int client, int item)
 		int pet = PetEntity(client);
 		if (type == 0 || !g_Pet[type].canBeColored)
 			PrintToChat(client, TITAN_TAG ... "Your pet cannot be permed.");
-		else if (pet != -1 && Copy_Type(client) == 0)
+		else if (pet != -1 && Copy_Type(client) == 0 && !Item_Filled(client))
 			ApplyDye(client, pet);
 		ShowDye(client, GetMenuSelectionPosition());
 	}
@@ -311,7 +332,7 @@ public int Breed_Handler(Menu menu, MenuAction action, int client, int item)
 		g_Skin[client] = StringToInt(info);
 		int type = OwnPet(client);
 		int pet = PetEntity(client);
-		if (type > 0 && pet != -1 && Copy_Type(client) == 0)
+		if (type > 0 && pet != -1 && Copy_Type(client) == 0 && !Item_Filled(client))
 			SetEntProp(pet, Prop_Send, "m_nSkin", g_Skin[client] > 0 ? g_Skin[client] : g_Pet[type].skin);
 		ShowBreed(client, GetMenuSelectionPosition());
 	}
@@ -327,7 +348,9 @@ public Action Command_Status(int client, int args)
 	int locked = LockedPet(client);
 	if (type == 0)
 	{
-		if (locked > 0 && g_Pet[locked].group == GROUP_PLUS)
+		if (Item_Filled(client))
+			PrintToChat(client, TITAN_TAG ... "Your pet can't come out here: this server does not have its model.");
+		else if (locked > 0 && g_Pet[locked].group == GROUP_PLUS)
 			PrintToChat(client, TITAN_TAG ... "Your pet %s needs Titan+ (titan.tf/plus). Adopt a free one from the Animal Shelter!", g_Pet[locked].name);
 		else
 			PrintToChat(client, TITAN_TAG ... "You do not own a pet. Adopt one from the Animal Shelter!");
@@ -337,11 +360,23 @@ public Action Command_Status(int client, int args)
 	if (strlen(g_Name[client]) < 2)
 		strcopy(g_Name[client], sizeof g_Name[], UNNAMED);
 
-	char line[NAME_LEN + 48];
+	char line[2 * NAME_LEN + PERKS_LEN], name[NAME_LEN];
+	Pet_Name(client, name, sizeof name);
 	Panel panel = new Panel();
-	FormatEx(line, sizeof line, "%s the %s", g_Name[client], g_Pet[type].name);
+	FormatEx(line, sizeof line, "%s the %s", name, g_Pet[type].name);
 	panel.SetTitle(line);
-	if (g_cvMood.BoolValue)
+	if (Item_Filled(client))
+	{
+		FormatEx(line, sizeof line, "%s, level %d", g_Item[client].rarity[0] == '\0' ? "Pet" : g_Item[client].rarity, g_Item[client].level);
+		panel.DrawText(line);
+		FormatEx(line, sizeof line, "Hunger: %s", g_HungerWord[g_Item[client].hunger]);
+		panel.DrawText(line);
+		FormatEx(line, sizeof line, "Personality: %s", g_MoodWord[g_Item[client].mood]);
+		panel.DrawText(line);
+		FormatEx(line, sizeof line, "Perks: %s", g_Item[client].perks[0] == '\0' ? "none" : g_Item[client].perks);
+		panel.DrawText(line);
+	}
+	else if (g_cvMood.BoolValue)
 	{
 		int mood = g_Happiness[client];
 		if (mood == 0)

@@ -141,10 +141,10 @@ void Stages_Build(int client, int pet, int type, int state, float now)
 		pos = g_Move[client].pos;
 		pos[0] += 30.0 * Cosine(way);
 		pos[1] += 30.0 * Sine(way);
-		pos[2] -= g_Pet[type].lift;
+		pos[2] -= Pet_Lift(client, type);
 		ang[1] = g_Move[client].yaw + 180.0;
 		TeleportEntity(toy, pos, ang, NULL_VECTOR);
-		SetEntPropFloat(toy, Prop_Send, "m_flModelScale", 0.5 * g_Pet[type].modelScale);
+		SetEntPropFloat(toy, Prop_Send, "m_flModelScale", 0.5 * g_Pet[type].modelScale * Pet_Size(client));
 		SetEntProp(toy, Prop_Send, "m_nSkin", GetClientTeam(client) == view_as<int>(TFTeam_Red) ? 0 : 1);
 		SetEntPropFloat(toy, Prop_Send, "m_flPlaybackRate", 2.5); // ten seconds long in the game
 		g_Act[client].stage = 1;

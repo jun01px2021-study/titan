@@ -34,6 +34,10 @@
 //     disguise with a pet: "[pets] Disguise: ... copies the pet of ... for the enemy team: ...".
 //   - #1865: Spycrab and Sledder's Sidekick have their origin under the floor, so players were not sent them. The
 //     game's own scale input makes their box reach the room, and their light comes from their owner (pet.sp).
+//   - #1608: a pet can be an item: the one in the player's Pet slot on titan.tf wins over the saved one, with its own
+//     colour, skin, size, effect, personality, name and hunger (pets_tf2/item.sp, item-pure.sp), food (food.sp) and
+//     the cash perk (cash.sp). One line at every equip and hunger change: "[pets] pet item: ...". A player without
+//     such a pet sees nothing new.
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -47,10 +51,12 @@
 #include <titan/version>
 #include <titan/common/tag>
 #include <titan/common/entity>
+#include <titan/common/utf8>
 #include <titan/rolemenu>
 #undef REQUIRE_PLUGIN
 #undef REQUIRE_EXTENSIONS
-#include <titan/api> // optional: the player's real Titan+ status (#1444)
+#include <titan/api> // optional: the player's real Titan+ status (#1444) and Pet slot (#1608)
+#include <titan/afk> // optional: no perk while the owner is AFK (#1608)
 #define REQUIRE_PLUGIN
 #define REQUIRE_EXTENSIONS
 
@@ -98,6 +104,7 @@ enum struct PetInfo
 	char animWalk[NAME_LEN];
 	char animJump[NAME_LEN];
 	char animKill[NAME_LEN];  // when the owner gets a kill, "" = nothing
+	char animEat[NAME_LEN];   // when it eats, "" = a few little hops
 	char animAct[NAME_LEN];   // while it does its act (acts.sp), "" = nothing
 	char extra[EXTRA_LEN];    // moments while it rests, with spaces between them
 	int extras;               // how many of them the model has (anim.sp)
@@ -128,6 +135,8 @@ enum struct PetInfo
 	bool hidden;
 	bool missing; // the server does not have the model: not offered, not spawned (#48)
 	float modelScale;
+	int sizeMin; // the smallest and biggest an item of it can be, percent of modelScale (item.sp)
+	int sizeMax;
 }
 
 // Pet files that are not in TF2's own VPKs, so players must download them (#48). FastDL has them.
@@ -205,6 +214,7 @@ public void OnPluginStart()
 	CreateTimer(3.0, Timer_Missing, _, TIMER_REPEAT);
 	LoadConfig();
 	Copy_Init();
+	Cash_Init();
 
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -289,6 +299,8 @@ public void OnClientConnected(int client)
 {
 	ForgetPet(client);
 	Access_Reset(client);
+	Item_Reset(client);
+	Food_Reset(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -328,9 +340,14 @@ int PetType(int client)
 	return OwnPet(client);
 }
 
-/** The saved pet of the player when it exists and the player may have it, else 0. */
+/**
+ * The pet in the player's Pet slot (#1608), or with an empty slot the saved one when it exists and the player may have
+ * it, else 0. An owned pet needs no Titan+; 0 when the server does not have its model.
+ */
 int OwnPet(int client)
 {
+	if (Item_Filled(client))
+		return PetExists(g_Item[client].species) ? g_Item[client].species : 0;
 	int type = g_Type[client];
 	return PetExists(type) && PetAllowed(client, type) ? type : 0;
 }
@@ -360,6 +377,7 @@ public void Event_Spawn(Event event, const char[] name, bool dontBroadcast)
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (client < 1 || !IsClientInGame(client))
 		return;
+	Item_Check(client);
 	Access_Check(client);
 	if (PetType(client) == 0)
 	{
@@ -379,7 +397,7 @@ public Action Timer_Missing(Handle timer)
 	RemovePetsIfLow();
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (!IsClientInGame(i) || (g_Type[i] == 0 && Copy_Type(i) == 0))
+		if (!IsClientInGame(i) || (g_Type[i] == 0 && Copy_Type(i) == 0 && !Item_Filled(i)))
 			continue;
 		Access_Check(i);
 		if (IsPlayerAlive(i) && GetClientTeam(i) >= 2 && PetType(i) > 0 && PetEntity(i) == -1)
@@ -401,11 +419,13 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
+#include "pets_tf2/space-pure.sp"
+#include "pets_tf2/item-pure.sp"
+#include "pets_tf2/item.sp"
 #include "pets_tf2/access.sp"
 #include "pets_tf2/config.sp"
 #include "pets_tf2/room.sp"
 #include "pets_tf2/cbasenpc.sp"
-#include "pets_tf2/space-pure.sp"
 #include "pets_tf2/walk.sp"
 #include "pets_tf2/anim.sp"
 #include "pets_tf2/move.sp"
@@ -418,4 +438,6 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/minime.sp"
 #include "pets_tf2/pet.sp"
 #include "pets_tf2/disguise.sp"
+#include "pets_tf2/food.sp"
+#include "pets_tf2/cash.sp"
 #include "pets_tf2/menus.sp"

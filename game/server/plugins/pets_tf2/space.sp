@@ -19,7 +19,7 @@ float Space_PetReach(int type)
 /** The nearest this pet may be to this owner now, by the size both have. */
 float Space_LeastFor(int client, int type)
 {
-	float least = Space_Least(g_Reach[type], GetEntPropFloat(client, Prop_Send, "m_flModelScale"));
+	float least = Space_Least(g_Reach[type] * Pet_Size(client), GetEntPropFloat(client, Prop_Send, "m_flModelScale"));
 	// Its owner can only kick a ball they can run into.
 	if ((g_Pet[type].acts & ACT_KICK) && least > ACT_KICK_REACH - 4.0)
 		least = ACT_KICK_REACH - 4.0;

@@ -40,7 +40,7 @@ void Anim_Forget(int client)
 {
 	PetAnim fresh;
 	fresh.rate = 1.0;
-	fresh.next = GetGameTime() + GetRandomFloat(ANIM_REST_MIN, ANIM_REST_MAX);
+	fresh.next = GetGameTime() + GetRandomFloat(ANIM_REST_MIN, ANIM_REST_MAX) * Mood_Rest(Pet_Mood(client));
 	g_Anim[client] = fresh;
 }
 
@@ -144,7 +144,7 @@ void Anim_Think(int client, int pet, int type, int state, float speed)
 			Play(client, pet, second, kind);
 			return;
 		}
-		g_Anim[client].next = now + GetRandomFloat(ANIM_REST_MIN, ANIM_REST_MAX);
+		g_Anim[client].next = now + GetRandomFloat(ANIM_REST_MIN, ANIM_REST_MAX) * Mood_Rest(Pet_Mood(client));
 	}
 
 	char base[NAME_LEN];
@@ -209,6 +209,18 @@ bool Anim_Kill(int client)
 	return true;
 }
 
+/** The pet got food: it plays its "anim_eat". False when it has none, or is in the air or busy. */
+bool Anim_Eat(int client)
+{
+	int type = PetType(client), pet = PetEntity(client);
+	if (type == 0 || pet == -1 || g_Walk[client] || g_Pet[type].animEat[0] == '\0')
+		return false;
+	if (g_Anim[client].kind == ANIM_ONCE || g_State[client] == STATE_JUMPING)
+		return false;
+	Play(client, pet, g_Pet[type].animEat, ANIM_ONCE);
+	return true;
+}
+
 /**
  * Checks every animation name in pets.cfg against its model with one short-lived entity, replaces a wrong one by
  * one the model has, and logs the number of pets with a wrong name. After the models are precached.
@@ -257,7 +269,7 @@ void Anim_CheckAll()
 /** The number of wrong names of one pet, whose model `probe` has now; -1 when the script did not answer. */
 static int CheckPet(int probe, int type)
 {
-	char names[5 + 2 * ANIM_MOMENTS][NAME_LEN], moments[ANIM_MOMENTS][NAME_LEN], parts[2][NAME_LEN];
+	char names[6 + 2 * ANIM_MOMENTS][NAME_LEN], moments[ANIM_MOMENTS][NAME_LEN], parts[2][NAME_LEN];
 	int first[ANIM_MOMENTS + 1]; // of each moment's names
 	strcopy(names[0], NAME_LEN, g_Pet[type].animIdle);
 	strcopy(names[1], NAME_LEN, g_Pet[type].animWalk);
@@ -265,7 +277,8 @@ static int CheckPet(int probe, int type)
 	float from, to;
 	SplitMoment(g_Pet[type].animKill, names[3], NAME_LEN, from, to);
 	SplitMoment(g_Pet[type].animAct, names[4], NAME_LEN, from, to);
-	int count = 5, extras = 0;
+	SplitMoment(g_Pet[type].animEat, names[5], NAME_LEN, from, to);
+	int count = 6, extras = 0;
 	if (g_Pet[type].extra[0] != '\0')
 		extras = ExplodeString(g_Pet[type].extra, " ", moments, sizeof moments, sizeof moments[]);
 	for (int i = 0; i < extras; i++)
@@ -287,12 +300,12 @@ static int CheckPet(int probe, int type)
 	SetVariantString(code);
 	AcceptEntityInput(probe, "RunScriptCode"); // runs now, in this frame
 	GetEntPropString(probe, Prop_Data, "m_iName", answer, sizeof answer);
-	char found[6 + 2 * ANIM_MOMENTS][NAME_LEN];
+	char found[7 + 2 * ANIM_MOMENTS][NAME_LEN];
 	if (ExplodeString(answer, " ", found, sizeof found, sizeof found[]) < count + 1)
 		return -1;
 
 	int wrong = 0;
-	bool ok[5 + 2 * ANIM_MOMENTS];
+	bool ok[6 + 2 * ANIM_MOMENTS];
 	for (int i = 0; i < count; i++)
 	{
 		ok[i] = StringToInt(found[i]) >= 0;
@@ -309,6 +322,8 @@ static int CheckPet(int probe, int type)
 		g_Pet[type].animKill[0] = '\0';
 	if (!ok[4])
 		g_Pet[type].animAct[0] = '\0';
+	if (!ok[5])
+		g_Pet[type].animEat[0] = '\0';
 	g_Pet[type].extra[0] = '\0';
 	g_Pet[type].extras = 0;
 	for (int i = 0; i < extras; i++)

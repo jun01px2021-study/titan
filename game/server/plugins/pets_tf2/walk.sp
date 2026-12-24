@@ -12,6 +12,9 @@
 #define NPC_CLASSNAME       "titan_pet"
 #define NPC_NEAR            96.0   // this close: stand and look at the owner; a big pet further away, as the two below
 #define NPC_NEAR_START      1.15   // a big pet that stands walks again at this many times that distance
+#define NPC_JUMP            72.0
+#define NPC_EAT_HOP         12.0   // the little hop of a pet that eats without an animation for it
+#define NPC_EAT_FOR         2.0    // seconds of an eating animation
 #define NPC_REACH_MOST      128.0  // a pet that reaches further does not fit on a path: it moves as a flying one
 #define NPC_RUN             300.0  // further than this: run, else walk
 #define NPC_FAR             1024.0 // further than this: next to the owner again, as the flying pets
@@ -43,6 +46,7 @@ bool g_WalkLogged;                       // this map's walk line is written
 float g_WalkUnits;                       // walked by all pets on this map, until the line
 float g_WalkFrom[MAXPLAYERS + 1][3];     // where the pet was on the tick before
 int g_WalkPuts;                          // times a walking pet was put next to its owner (far or stuck)
+float g_EatUntil[MAXPLAYERS + 1];        // its eating animation plays until then, unless it walks
 int g_WalkFlies;                         // times a walking pet changed to flying
 
 /** OnMapStart and OnMapEnd: no nav native until OnConfigsExecuted has checked this map's mesh (#1289). */
@@ -130,10 +134,10 @@ void Npc_PluginEnd()
 
 /** This pet type walks on this map now: not one that flies above its owner (height_type 2), does things (acts.sp),
     has its feet elsewhere in its model or is too big for a path. */
-bool Npc_CanWalk(int type)
+bool Npc_CanWalk(int client, int type)
 {
 	return g_NavReady && g_FactoryOk && g_cvNextbot.BoolValue && g_Pet[type].height != HEIGHT_CUSTOM && !g_Pet[type].hasFeet
-		&& !Acts_Flies(type) && Space_PetReach(type) <= NPC_REACH_MOST;
+		&& !Acts_Flies(type) && Space_PetReach(type) * Pet_Size(client) <= NPC_REACH_MOST;
 }
 
 /**
@@ -197,7 +201,7 @@ public bool PetPath_OnlyActors(int entity, int contentsMask, int desiredcollisio
  */
 int Npc_SpawnNear(int client, int type, float pos[3])
 {
-	if (!Npc_CanWalk(type) || !Npc_GroundNear(client, type, pos))
+	if (!Npc_CanWalk(client, type) || !Npc_GroundNear(client, type, pos))
 		return -1;
 	int pet = NewPet(type, NPC_CLASSNAME, pos);
 	if (pet == -1)
@@ -216,7 +220,7 @@ int Npc_SpawnNear(int client, int type, float pos[3])
 	npc.flStepSize = 18.0;
 	npc.flGravity = 800.0;
 	npc.flAcceleration = 2000.0;
-	npc.flJumpHeight = 72.0;
+	npc.flJumpHeight = NPC_JUMP;
 	npc.flDeathDropHeight = 400.0;
 	npc.flWalkSpeed = 200.0;
 	npc.flRunSpeed = 450.0;
@@ -276,7 +280,7 @@ bool Npc_Swap(int client, int old, int type, bool walk)
 bool Npc_TryWalk(int client, int pet, int type)
 {
 	float now = GetGameTime();
-	if (!Npc_CanWalk(type) || now < g_NextSwap[client] || g_PathBudget >= NPC_PATHS_PER_TICK)
+	if (!Npc_CanWalk(client, type) || now < g_NextSwap[client] || g_PathBudget >= NPC_PATHS_PER_TICK)
 		return false;
 	g_PathBudget++;
 	g_NextSwap[client] = now + NPC_TRY_EVERY;
@@ -287,7 +291,7 @@ bool Npc_TryWalk(int client, int pet, int type)
 void Npc_Think(int client, int pet, int type)
 {
 	CBaseNPC npc = INVALID_NPC;
-	if (Npc_CanWalk(type))
+	if (Npc_CanWalk(client, type))
 		npc = TheNPCs.FindNPCByEntIndex(pet);
 	if (npc == INVALID_NPC)
 	{
@@ -322,7 +326,7 @@ void Npc_Think(int client, int pet, int type)
 		dist = GetVectorDistance(pos, owner);
 	}
 
-	float near = NPC_NEAR + further;
+	float near = NPC_NEAR * Mood_Start(Pet_Mood(client)) + further;
 	if (grow > 1.0 && g_NpcStands[client])
 		near *= NPC_NEAR_START;
 	g_NpcStands[client] = dist <= near;
@@ -366,7 +370,7 @@ void Npc_Think(int client, int pet, int type)
 		SetPetState(client, pet, type, STATE_WALKING);
 		Npc_LogWalk(client, pos);
 	}
-	else
+	else if (GetGameTime() >= g_EatUntil[client])
 		SetPetState(client, pet, type, STATE_IDLE);
 	g_WalkFrom[client] = pos;
 
@@ -406,4 +410,29 @@ void Npc_Forget(int client)
 	g_Walk[client] = false;
 	g_NextSwap[client] = 0.0;
 	g_PathFails[client] = 0;
+	g_EatUntil[client] = 0.0;
+}
+
+/** A walking pet got food: its eating animation where it stands, or one little hop. */
+void Npc_Eat(int client, int pet, int type)
+{
+	CBaseAnimating anim = view_as<CBaseAnimating>(pet);
+	int seq = g_Pet[type].animEat[0] != '\0' ? anim.LookupSequence(g_Pet[type].animEat) : -1;
+	if (seq >= 0)
+	{
+		anim.ResetSequence(seq);
+		SetEntPropFloat(pet, Prop_Send, "m_flPlaybackRate", 1.0);
+		g_State[client] = STATE_NONE;
+		g_EatUntil[client] = GetGameTime() + NPC_EAT_FOR;
+		return;
+	}
+	CBaseNPC npc = TheNPCs.FindNPCByEntIndex(pet);
+	if (npc == INVALID_NPC || GetFeatureStatus(FeatureType_Native, "ILocomotion.Jump") != FeatureStatus_Available)
+		return;
+	NextBotGroundLocomotion loco = npc.GetLocomotion();
+	if (!loco.IsOnGround() || loco.IsClimbingOrJumping())
+		return;
+	npc.flJumpHeight = NPC_EAT_HOP;
+	loco.Jump();
+	npc.flJumpHeight = NPC_JUMP;
 }

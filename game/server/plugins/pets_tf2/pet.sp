@@ -65,9 +65,34 @@ void SpawnPet(int client, bool quiet = false)
 	g_SoundTimer[client] = CreateTimer(10.0, Timer_Sound, GetClientUserId(client));
 }
 
+/** What a pet that is an item shows: its effect, and unless `quiet` what it says to its owner. */
+static void ItemMood(int client, int pet, bool quiet)
+{
+	// Its effect is the first thing to go without when the server is short: it needs more room than a pet or a part.
+	if (g_Item[client].effect[0] != '\0' && g_ParticleRef[client] == INVALID_ENT_REFERENCE
+		&& FreeEdicts() > (g_MvM ? PET_RESERVE_MVM : PET_RESERVE) + 2 * ACT_ROOM)
+		MakeParticle(client, pet, g_Item[client].effect);
+	if (quiet)
+		return;
+	char name[NAME_LEN], says[96];
+	Pet_Name(client, name, sizeof name);
+	switch (g_Item[client].hunger)
+	{
+		case HUNGER_STARVING: FormatEx(says, sizeof says, "%N, I'm starving! Type !pets to feed me.", client);
+		case HUNGER_HUNGRY: FormatEx(says, sizeof says, "Hi, %N. I'm hungry...", client);
+		default: FormatEx(says, sizeof says, "Hi, %N!", client);
+	}
+	PrintToChat(client, "\x01" ... COLOR_NPC ... "%s" ... COLOR_WHITE ... ": %s", name, says);
+}
+
 /** What the mood of their own pet shows: its particle, and unless `quiet` what it says to them. */
 static void Mood(int client, int pet, bool quiet)
 {
+	if (Item_Filled(client))
+	{
+		ItemMood(client, pet, quiet);
+		return;
+	}
 	int mood = g_Happiness[client];
 	char says[64];
 	if (!g_cvMood.BoolValue || mood >= 17)
@@ -146,13 +171,14 @@ int NewPet(int type, const char[] classname, const float pos[3])
  */
 static void LowOrigin(int client, int type, int pet)
 {
-	if (g_Pet[type].modelScale > 0.0)
+	float scale = Pet_Scale(client, type);
+	if (scale > 0.0)
 	{
 		char value[16];
-		FormatEx(value, sizeof value, "%.2f 0", g_Pet[type].modelScale);
+		FormatEx(value, sizeof value, "%.3f 0", scale);
 		SetVariantString(value);
 		AcceptEntityInput(pet, "SetModelScale");
-		SetEntPropFloat(pet, Prop_Send, "m_flModelScale", g_Pet[type].modelScale);
+		SetEntPropFloat(pet, Prop_Send, "m_flModelScale", scale);
 	}
 	SetEntPropEnt(pet, Prop_Send, "m_hLightingOrigin", client);
 }
@@ -160,10 +186,10 @@ static void LowOrigin(int client, int type, int pet)
 /** The player's skin, size and dye on a new pet entity. */
 void PetLook(int client, int type, int pet)
 {
-	int skin = Copy_Skin(client);
-	SetEntProp(pet, Prop_Send, "m_nSkin", skin > 0 ? skin : g_Pet[type].skin);
-	if (g_Pet[type].modelScale > 0.0)
-		SetEntPropFloat(pet, Prop_Send, "m_flModelScale", g_Pet[type].modelScale);
+	SetEntProp(pet, Prop_Send, "m_nSkin", Pet_Skin(client, type));
+	float scale = Pet_Scale(client, type);
+	if (scale > 0.0)
+		SetEntPropFloat(pet, Prop_Send, "m_flModelScale", scale);
 	if (g_Pet[type].lift < 0.0)
 		LowOrigin(client, type, pet);
 	SetEntityRenderMode(pet, RENDER_TRANSADD);
@@ -176,6 +202,15 @@ void ApplyDye(int client, int pet)
 	int type = PetType(client);
 	if (type == 0 || !g_Pet[type].canBeColored)
 		return;
+	if (Pet_IsItem(client))
+	{
+		int rgb[3];
+		if (Pet_Colour(client, type, rgb))
+			SetEntityRenderColor(pet, rgb[0], rgb[1], rgb[2], 255);
+		else
+			SetEntityRenderColor(pet, 255, 255, 255, 255);
+		return;
+	}
 	bool red = Copy_Team(client) == view_as<int>(TFTeam_Red);
 	switch (Copy_Dye(client))
 	{
@@ -217,12 +252,12 @@ void PetThink(int client)
 }
 
 /** From where a pet's feet must be to where its entity must be, for a model with its origin elsewhere ("feet"). */
-void FeetTo(int type, const float ang[3], float pos[3])
+void FeetTo(int client, int type, const float ang[3], float pos[3])
 {
-	float ahead[3], right[3], up[3];
+	float ahead[3], right[3], up[3], scale = g_Pet[type].modelScale * Pet_Size(client);
 	GetAngleVectors(ang, ahead, right, up);
 	for (int i = 0; i < 3; i++)
-		pos[i] -= (ahead[i] * g_Pet[type].feet[0] - right[i] * g_Pet[type].feet[1] + up[i] * g_Pet[type].feet[2]) * g_Pet[type].modelScale;
+		pos[i] -= (ahead[i] * g_Pet[type].feet[0] - right[i] * g_Pet[type].feet[1] + up[i] * g_Pet[type].feet[2]) * scale;
 }
 
 /** The mood particle follows the pet. */
@@ -312,6 +347,11 @@ void SetPetParticle(int client, int pet, const char[] effect)
 {
 	if (!g_cvMoodEffects.BoolValue || g_ParticleRef[client] != INVALID_ENT_REFERENCE || !PetRoom())
 		return;
+	MakeParticle(client, pet, effect);
+}
+
+static void MakeParticle(int client, int pet, const char[] effect)
+{
 	int particle = CreateEntityByName("info_particle_system");
 	if (particle <= MaxClients)
 	{
@@ -329,6 +369,20 @@ void SetPetParticle(int client, int pet, const char[] effect)
 	AcceptEntityInput(particle, "start");
 	LowPerf_Hook(particle);
 	g_ParticleRef[client] = EntIndexToEntRef(particle);
+}
+
+/** Takes the effects of pets that are items away: they go before the parts and the pets when edicts are low (#909). */
+void DropEffects()
+{
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (!Item_Filled(i) || g_ParticleRef[i] == INVALID_ENT_REFERENCE)
+			continue;
+		int particle = EntRefToEntIndex(g_ParticleRef[i]);
+		if (particle > MaxClients)
+			AcceptEntityInput(particle, "Kill");
+		g_ParticleRef[i] = INVALID_ENT_REFERENCE;
+	}
 }
 
 /** A one-off particle effect at `pos` for everyone who sees the pet of `client` (0 = for everyone). */
