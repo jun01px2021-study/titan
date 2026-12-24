@@ -64,6 +64,8 @@ Like Renown's community goal, the whole community fights the legend at the front
 
 - `GET /legends`: the legends awake now with their class, weapons, cosmetics, power, robot
   health and the shared pool left (pending damage included). `titan-legends` polls it every 60 s.
+  `roster` has all seven at full health, asleep, awake or beaten, also after the event, for the
+  Legend Eggs (#1974).
 - Counter `legend:<legendId>`: a player's damage, each hit capped at 150 by the plugin. Rows
   go into `legends_deltas` inside the event transaction and are folded into the boss after
   commit, like `community:<weekId>` (inserts never conflict). The hit that empties the pool is
@@ -223,7 +225,9 @@ What a fallen legend and a killed robot pay, the odds, the caps and the plugin c
   `sm_spawnlegend` health and size (#1081) stay as given; these stats never change them.
 - Which legend: a random one of the awake legends that can fight, never the one the server
   fought last while another can (#871). The list is `GET /legends`, read every minute and at
-  map start, so a new rotation is picked up at the next wave or round with no restart.
+  map start, so a new rotation is picked up at the next wave or round with no restart. A beaten
+  legend stays beaten (#1975): with none standing a wave runs without one and no neutral legend
+  comes. Only a Legend Egg or staff (`sm_spawnlegend III`, not reported) brings one back.
 - Looks: each cosmetic of the roster can carry the player's paint (`paint`, 0xRRGGBB), style
   (`style`) and unusual effect (`unusual`, TF2 particle id). The plugin puts them on the hat as
   item attributes (142 and 261 paint, 542 style, 134 unusual, Unusual quality), so the legend
@@ -322,18 +326,22 @@ What a fallen legend and a killed robot pay, the odds, the caps and the plugin c
 - Legend Eggs (#1075, `titan-legends/egg.sp`, pure logic in `egg-pure.sp`, natives in
   `include/titan/legends.inc`): seven consumables, "Legend Egg I" to "Legend Egg VII" (Exotic,
   the Horsemann Egg's price), each hatches the legend in that roster slot through the same
-  spawn path as `sm_spawnlegend` (`Legends_SpawnAt`). titan-consumables calls
+  spawn path as `sm_spawnlegend` (`Legends_SpawnAt`). An egg works at any time, whether its legend
+  is awake, asleep or beaten and also after the event (#1974, `egg-roster.sp`): the plugin keeps the
+  `roster` of `GET /legends` and saves each legend in `data/titan-legends/egg-<slot>.json`, so eggs
+  hatch while the API is away. The legend stays until it is destroyed or its time is up, and its
+  fight counts for the "Defeat the Legends" contract of everyone who helped. titan-consumables calls
   `TitanLegends_CanSpawnFromEgg` when the egg is used and `TitanLegends_SpawnFromEgg` when it
   is applied (both optional natives); a refusal leaves the egg unspent. On a robot server
   (MvM, AOT) it needs a wave: the robot nearest the aim point becomes the legend; outside a
   wave it is refused ("start the wave first"). On a normal server a bot joins at the aim point
   as the neutral legend; if that bot never comes (`TitanLegends_OnEggFailed`) the egg goes
   back. Refused, not spent, with the reason in chat: eggs off (`titan_legends_eggs 0` or a
-  mode where legends are off), legends not loaded yet, the cap of legends out
+  mode where legends are off), no tf2attributes, the cap of legends out
   (`titan_legends_max_active`, bots coming included), the player's own cooldown
   (`titan_legends_egg_cooldown`, 600 s from that player's last hatch, kept per Steam account,
   with the seconds left; two players' eggs, or two legends of different eggs, never wait for
-  each other), no legend in that slot, no room at the aim point. A hatched
+  each other), a legend this server never heard of, no room at the aim point. A hatched
   legend has the origin `egg`: no counters, kill or lost wave reach the pool and its law
   codes score nothing, but robot loot (`legend.loot`, with the API's per-life and daily
   limits) still applies. Chat to all: "<player> hatched Legend I · <name>!". Each check

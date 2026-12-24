@@ -1,7 +1,7 @@
 // The campaigns that pay titles (#1715): made once from the loaded roster, one
 // contract per Legend that has been awake; a title is paid once per player,
-// also on a retry; players who helped before are credited once; a beaten
-// Legend comes back as a rematch; the single contracts are offered only where
+// also on a retry; players who helped before are credited once; servers get all
+// seven Legends for the eggs; the single contracts are offered only where
 // special robots appear.
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
@@ -20,7 +20,11 @@ import {
 
 import { creditLegendHelpers } from "../../challenges/legend-credit";
 import { SPECIAL_ROBOT_MODULES } from "../../challenges/special-robots";
-import { ensureTitlePacks, legendStepKey } from "../../challenges/title-packs";
+import {
+	ensureTitlePacks,
+	legendStepKey,
+	OLD_LEGEND_TEXT,
+} from "../../challenges/title-packs";
 import { SPECIAL_ROBOT_PACK } from "../../challenges/title-packs-data";
 import { gameLegends } from "../../legends/game-read";
 import {
@@ -152,6 +156,25 @@ describe("the packs", () => {
 		expect(await ChallengeSetModel.countDocuments({})).toBe(2);
 	});
 
+	test("a contract with the old text gets the new one; staff's text stays", async () => {
+		await roster();
+		await ensureTitlePacks();
+		const [first, second] = [1, 2].map((slot) => legendStepKey(SEASON, slot));
+		const { description } = await stepOf(first ?? "");
+		expect(description).toContain("Legend Egg");
+		await ChallengeModel.updateOne(
+			{ stepKey: first },
+			{ $set: { description: OLD_LEGEND_TEXT } }
+		);
+		await ChallengeModel.updateOne(
+			{ stepKey: second },
+			{ $set: { description: "By staff" } }
+		);
+		await ensureTitlePacks();
+		expect((await stepOf(first ?? "")).description).toBe(description);
+		expect((await stepOf(second ?? "")).description).toBe("By staff");
+	});
+
 	test("without a roster there is only the robots pack", async () => {
 		expect((await ensureTitlePacks()).created).toEqual(["special-robots"]);
 	});
@@ -230,22 +253,33 @@ describe("players who helped before", () => {
 	});
 });
 
-test("a beaten Legend comes back as a rematch at full health", async () => {
-	const [beaten, awake] = await roster(SEASON, EARLIER);
-	const now = await gameLegends(EARLIER);
-	expect(now.legends.map((legend) => legend.id)).toEqual([String(awake)]);
-	expect(now.rematches).toMatchObject([
-		{
-			escort: null,
-			health: 1_000_000,
-			id: String(beaten),
-			phaseLabel: "Rematch",
-		},
-	]);
-	// After the hunt every Legend comes back, beaten or not.
-	const after = await gameLegends(daysAfter(EARLIER, 40));
-	expect(after.legends).toEqual([]);
-	expect(after.rematches).toHaveLength(NAMES.length);
+describe("the legends servers get", () => {
+	const slots = (list: readonly { slot: number }[] | undefined) =>
+		(list ?? []).map((legend) => legend.slot).sort();
+	const ALL = NAMES.map((_, i) => i + 1);
+
+	test("a beaten one is not awake, but an egg can hatch it at full health", async () => {
+		const [beaten, awake] = await roster(SEASON, EARLIER);
+		const now = await gameLegends(EARLIER);
+		expect(now.legends.map((legend) => legend.id)).toEqual([String(awake)]);
+		// Beaten, awake and asleep.
+		expect(slots(now.roster)).toEqual(ALL);
+		expect(
+			now.roster?.find((legend) => legend.id === String(beaten))
+		).toMatchObject({ escort: null, health: 1_000_000, phase: "armour" });
+	});
+
+	test("all of them for the eggs with every one beaten, and after the event", async () => {
+		await roster(SEASON, EARLIER);
+		const after = await gameLegends(daysAfter(EARLIER, 40));
+		expect(after.legends).toEqual([]);
+		expect(slots(after.roster)).toEqual(ALL);
+
+		await LegendBossModel.updateMany({}, { $set: { beatenAt: EARLIER } });
+		const now = await gameLegends(EARLIER);
+		expect(now.legends).toEqual([]);
+		expect(slots(now.roster)).toEqual(ALL);
+	});
 });
 
 test("the single contracts are offered only where special robots appear", async () => {

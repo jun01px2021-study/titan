@@ -1,7 +1,8 @@
 // What the game plugin needs of Defeat the 7 Legends (GET /api/game/v1/legends):
 // the legends awake now with their community fight, the news and heals, the
-// target of the running turn, and the legends whose fight is over, which come
-// back for a rematch that never touches a pool (#1715).
+// target of the running turn, and all seven for the Legend Eggs, which hatch a
+// legend at any time, awake or beaten, and never touch a pool (#1974). A beaten
+// legend does not come back by itself (#1975).
 import {
 	LEGEND_PHASE_INFO,
 	legendModifierOf,
@@ -78,6 +79,14 @@ export async function gameLegends(
 		text: n.text,
 	}));
 	out.target = gameTarget(bosses, hunt.endsAt, now);
+	out.roster = bosses.map((boss) => ({
+		...robotOf(boss),
+		escort: null,
+		health: boss.maxHealth,
+		modifier: null,
+		phase: "armour",
+		phaseLabel: LEGEND_PHASE_INFO.armour.label,
+	}));
 	out.legends = awake.map((boss) => ({
 		...robotOf(boss),
 		escort: gameEscortOf(boss),
@@ -86,18 +95,5 @@ export async function gameLegends(
 		phase: legendPhaseOf(boss.phase),
 		phaseLabel: LEGEND_PHASE_INFO[legendPhaseOf(boss.phase)].label,
 	}));
-	const over = bosses.filter((b) =>
-		["beaten", "escaped"].includes(legendStatusAt(b, hunt.endsAt, now))
-	);
-	if (over.length > 0) {
-		out.rematches = over.map((boss) => ({
-			...robotOf(boss),
-			escort: null,
-			health: boss.maxHealth,
-			modifier: null,
-			phase: "armour",
-			phaseLabel: "Rematch",
-		}));
-	}
 	return out;
 }

@@ -21312,7 +21312,7 @@
 										"now": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"playById": {"type":"boolean"},
 										"raids": {"maxItems":8,"type":"array","items":{"type":"object","properties":{"address":{"type":"string"},"endsAt":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"here":{"type":"boolean"},"id":{"type":"string"},"server":{"type":"string"},"startsAt":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"title":{"type":"string"}},"required":["address","endsAt","here","id","server","startsAt","title"],"additionalProperties":false}},
-										"rematches": {
+										"roster": {
 											"type": "array",
 											"items": {
 												"type": "object",

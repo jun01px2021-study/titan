@@ -278,12 +278,12 @@ export const LegendsGameResponseSchema = z.object({
 	 */
 	raids: z.array(LegendRaidGameSchema).max(LEGEND_RAIDS_MAX).optional(),
 	/**
-	 * Legends that were beaten, or got away when the hunt ended (#1715): they
-	 * still come out to fight, at full health, so everyone can finish their
-	 * contract. Damage to one is never reported and touches no pool. Absent
-	 * while there are none.
+	 * Every legend of the roster, asleep, awake, beaten or got away, for the
+	 * Legend Eggs (#1974): an egg hatches one at full health at any time, also
+	 * when the event is over. Damage to one from here is never reported and
+	 * touches no pool. Absent before the first roster.
 	 */
-	rematches: z.array(LegendGameSchema).optional(),
+	roster: z.array(LegendGameSchema).optional(),
 	/** The rotation's target now; null or absent while the event is off. */
 	target: LegendTargetGameSchema.nullable().optional(),
 });

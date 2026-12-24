@@ -4,8 +4,8 @@
 //   roster (services/legends/roster.ts), so no Legend is named in code. A
 //   Legend's contract comes with its first awake day. Its reward is the title
 //   the Legend wears in game, as a title item in its team's colour. A beaten
-//   Legend comes back as a rematch (services/legends/game-read.ts),
-//   so each contract can always be finished;
+//   Legend stays beaten (#1975); a Legend Egg brings it back and its fight
+//   counts, so each contract can always be finished;
 // - "Special Robots": one contract per kind (./title-packs-data.ts), each with
 //   a title in that kind's colour, and one more title for all three.
 //
@@ -68,9 +68,13 @@ export const legendWornTitle = (
 	text: legendTitle(boss),
 });
 
+/** The text until #1975, when a beaten Legend still came back by itself. */
+export const OLD_LEGEND_TEXT =
+	"Hurt this Legend and be on the server when it is destroyed. It can appear in any wave on the MvM servers and visits the normal ones. A beaten Legend comes back for a rematch, which counts too.";
+
 const legendStep = (season: number, boss: RosterLegend): TitleStep => ({
 	description:
-		"Hurt this Legend and be on the server when it is destroyed. It can appear in any wave on the MvM servers and visits the normal ones. A beaten Legend comes back for a rematch, which counts too.",
+		"Hurt this Legend and be on the server when it is destroyed. Until it is beaten it can appear in any wave on the MvM servers and visits the normal ones. A Legend Egg brings a beaten Legend back, and that counts for everyone who helps.",
 	goal: 1,
 	key: legendStepKey(season, boss.slot),
 	module: `destroy_legend_${boss.slot}`,
@@ -231,6 +235,20 @@ async function parkOldRosters(current: string | null, now: Date) {
 	return parked.modifiedCount;
 }
 
+/** Contracts that still have the old text get the new one; a text staff wrote stays. */
+async function renewLegendTexts(steps: readonly TitleStep[]) {
+	const [first] = steps;
+	if (first) {
+		await ChallengeModel.updateMany(
+			{
+				description: OLD_LEGEND_TEXT,
+				stepKey: { $in: steps.map((step) => step.key) },
+			},
+			{ $set: { description: first.description } }
+		);
+	}
+}
+
 export interface EnsureTitlePacksResult {
 	/** Steps made, in new packs and in ones that existed. */
 	added: number;
@@ -245,6 +263,7 @@ export async function ensureTitlePacks(
 ): Promise<EnsureTitlePacksResult> {
 	await ensureModeModules();
 	const legends = await legendPack(now);
+	await renewLegendTexts(legends?.steps ?? []);
 	const packs = [...(legends ? [legends] : []), SPECIAL_ROBOT_PACK];
 	const steps = packs.flatMap((pack) => pack.steps);
 	const [rows, have] = await Promise.all([

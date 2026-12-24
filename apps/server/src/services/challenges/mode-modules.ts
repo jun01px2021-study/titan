@@ -38,7 +38,7 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
 	...Object.fromEntries(
 		Array.from({ length: LEGEND_COUNT }, (_, i) => [
 			`destroy_legend_${i + 1}`,
-			`Legend ${i + 1} of the loaded roster destroyed, for everyone who hurt it there. Rematches count, staff test spawns do not.`,
+			`Legend ${i + 1} of the loaded roster destroyed, for everyone who hurt it there. One from a Legend Egg counts, staff test spawns do not.`,
 		])
 	),
 	...Object.fromEntries(
