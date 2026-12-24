@@ -28,6 +28,8 @@
 // `sm_silver_check` (server console) put the skin and a hat on the living bots for 3 seconds, log the
 // same, take it off and look that hats and weapons are normal again.
 
+#include <titan/gold-body>
+
 #define SKIN_STATUE_CHECK_SECONDS 3.0
 /** Ghastly Gibus, a hat of every class: bots wear none. */
 #define SKIN_STATUE_TEST_HAT 116
@@ -175,21 +177,29 @@ void SkinStatue_Put(int client, int kind)
 	char model[PLATFORM_MAX_PATH];
 	if (SkinStatue_Model(client, kind, model, sizeof(model)))
 	{
-		// Made after the tint, so it stays white: the statue material is the gold or ice already.
+		// Made after the tint: the statue material is the gold or ice already.
 		int wearable = SkinApply_GiveWearable(client, PrecacheModel(model, true));
 		if (wearable != -1)
 		{
 			g_iSkinWearable[client] = EntIndexToEntRef(wearable);
+			SkinStatue_Shade(wearable, kind);
 			SkinStatue_CopyBody(client);
 			SetEntProp(client, Prop_Send, "m_nRenderFX", SKIN_RENDERFX_HIDDEN);
 		}
 		else
 		{
 			SkinStatue_SetModel(client, model);
-			SetEntityRenderColor(client, 255, 255, 255, 255);
+			SkinStatue_Shade(client, kind);
 		}
 	}
 	SkinStatue_Watch(client, kind);
+}
+
+/** The colour of a body in the material of `kind`: white, only gold has a shade (titan/gold-body). */
+void SkinStatue_Shade(int entity, int kind)
+{
+	SetEntityRenderColor(entity, 255, 255, 255, 255);
+	Titan_GoldBodyShade(entity, kind == STATUE_GOLD);
 }
 
 /** Takes the statue skin off (SkinApply_Remove, which removed the wearable already). */

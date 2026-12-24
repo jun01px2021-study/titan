@@ -74,6 +74,20 @@ describe("gold Australium robots (#1711)", () => {
 		);
 	});
 
+	test("it has the shade of the Golden skin, and loses it with the body (#1659)", () => {
+		const look = read(`${SCRIPTING}/titan-mvm/charge-look.sp`);
+		expect(look).toContain(
+			"\tTitan_GoldBodyShade(client, true);\n\treturn true;"
+		);
+		expect(look).toContain("\t\tTitan_GoldBodyShade(client, false);");
+		const skin = read(`${SCRIPTING}/titan-cosmetics/skin_statue.sp`);
+		expect(skin).toContain("SkinStatue_Shade(wearable, kind);");
+		expect(skin).toContain("SkinStatue_Shade(client, kind);");
+		expect(read(`${SCRIPTING}/titan-cosmetics/disguise_skin.sp`)).toContain(
+			"SkinStatue_Shade(body, s_iKind[spy]);"
+		);
+	});
+
 	test("a weapon it drops remembers the game's own robot model", () => {
 		const found = read(`${SCRIPTING}/include/titan/found-weapon.inc`);
 		expect(found).toContain("Titan_StockRobotOf(robot.model");

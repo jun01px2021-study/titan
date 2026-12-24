@@ -19,8 +19,8 @@
 #define STATUE_SILVER 2
 
 char g_sStatueSkin[][] = { SKIN_GOLDEN, SKIN_ICE, SKIN_SILVER };
-/** What hats and weapons are tinted (skin_copy.sp). */
-int g_iStatueTint[][] = { { 255, 196, 48 }, { 120, 190, 255 }, { 225, 232, 245 } };
+/** What hats and weapons are tinted (skin_copy.sp). Gold: the shade of TF2's Australium, as the body (titan/gold-body, #1659). */
+int g_iStatueTint[][] = { { 190, 146, 38 }, { 120, 190, 255 }, { 225, 232, 245 } };
 
 void Skin_Init()
 {

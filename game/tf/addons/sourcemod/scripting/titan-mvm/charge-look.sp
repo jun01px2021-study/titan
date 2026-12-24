@@ -26,6 +26,8 @@
 // Each tier's spawns are logged, and the moment its fire starts, at most one line of each per tier
 // every LOOK_LOG_SECONDS.
 
+#include <titan/gold-body>
+
 #define LOOK_LOG_SECONDS 30.0
 #define LOOK_FIRE_SECONDS 10.0
 #define LOOK_ATTACH_FOLLOW 1 // PATTACH_ABSORIGIN_FOLLOW
@@ -137,6 +139,7 @@ void Look_Clear(int client, int tier)
 	if (tier != CHARGE_NONE && IsClientInGame(client))
 	{
 		Look_Untint(client, tier);
+		Titan_GoldBodyShade(client, false);
 		if (IsPlayerAlive(client) && GetClientHealth(client) > 0) // still alive to the game in player_death
 		{
 			Gold_Undress(client);
@@ -451,7 +454,7 @@ static void Look_Kill(int &ref)
 	ref = INVALID_ENT_REFERENCE;
 }
 
-/** An Australium robot wears its gold body, in its own colours. False: this robot gets the tint. */
+/** An Australium robot wears its gold body, in the gold's shade. False: this robot gets the tint. */
 static bool Look_Gold(int client, int tier)
 {
 	if (tier != CHARGE_MEGA || !Gold_Dress(client))
@@ -459,6 +462,7 @@ static bool Look_Gold(int client, int tier)
 		return false;
 	}
 	Look_Untint(client, tier);
+	Titan_GoldBodyShade(client, true);
 	return true;
 }
 

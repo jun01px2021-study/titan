@@ -111,9 +111,9 @@ void DisguiseSkin_Draw(int spy)
 	}
 	if (body != -1)
 	{
-		// The same parts as the disguise body under it (a helmet below a hat). White: a body colour is not for the statue.
+		// The same parts as the disguise body under it (a helmet below a hat). A body colour is not for the statue.
 		SetEntProp(body, Prop_Send, "m_nBody", GetEntProp(spy, Prop_Send, "m_iDisguiseBody"));
-		SetEntityRenderColor(body, 255, 255, 255, 255);
+		SkinStatue_Shade(body, s_iKind[spy]);
 	}
 }
 
