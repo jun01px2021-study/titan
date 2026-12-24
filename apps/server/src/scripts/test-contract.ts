@@ -6,17 +6,20 @@
  *
  *   HYPE_TEST_SESSIONS=true bun src/scripts/test-contract.ts --user u06 --name "Some name" [--kind side]
  *   HYPE_TEST_SESSIONS=true bun src/scripts/test-contract.ts --user u06 --progress 2
- *   HYPE_TEST_SESSIONS=true bun src/scripts/test-contract.ts --user u06 --finish
+ *   HYPE_TEST_SESSIONS=true bun src/scripts/test-contract.ts --user u06 --finish [--name "Some name"]
+ *   HYPE_TEST_SESSIONS=true bun src/scripts/test-contract.ts --user u06 --clear
  *
- * With --name, a contract the user still holds is closed first: a player holds
- * one at a time. Refuses wherever test sessions are refused (NODE_ENV
+ * With --name, the contracts the user still holds are closed first, unless
+ * --keep is given too. --clear only closes them. Refuses wherever test sessions are refused (NODE_ENV
  * production, https auth origin, no opt-in).
  */
 import { parseArgs } from "node:util";
 
 const { values: args } = parseArgs({
 	options: {
+		clear: { default: false, type: "boolean" },
 		finish: { default: false, type: "boolean" },
+		keep: { default: false, type: "boolean" },
 		kind: { default: "job", type: "string" },
 		name: { default: "", type: "string" },
 		progress: { default: "", type: "string" },
@@ -93,6 +96,21 @@ async function offerContract(name: string, category: "job" | "side") {
 	});
 }
 
+const closeHeld = (userId: unknown) =>
+	ContractRunModel.updateMany(
+		{ status: { $in: ["active", "complete"] }, userId },
+		{ $set: { status: "abandoned" } }
+	);
+
+/** The running contract to finish: the one called --name, or any. */
+async function runningFilter(userId: unknown) {
+	if (!args.name) {
+		return { status: "active", userId };
+	}
+	const contract = await ContractModel.findOne({ name: args.name }).lean();
+	return { contractId: contract?._id ?? null, status: "active", userId };
+}
+
 let exit = 0;
 try {
 	await createDb(ENV, { appName: "hype-test-contract" });
@@ -103,9 +121,11 @@ try {
 	if (!userId) {
 		throw new Error(`No demo user ${args.user}: seed first`);
 	}
-	if (args.finish) {
+	if (args.clear) {
+		await closeHeld(userId);
+	} else if (args.finish) {
 		const run = await ContractRunModel.findOneAndUpdate(
-			{ status: "active", userId },
+			await runningFilter(userId),
 			{ $set: { completedAt: new Date(), status: "complete" } }
 		).lean();
 		if (!run) {
@@ -128,13 +148,12 @@ try {
 			{ $set: { progress: Math.min(GOAL, Number(args.progress)) } }
 		);
 	} else if (args.name) {
-		await ContractRunModel.updateMany(
-			{ status: { $in: ["active", "complete"] }, userId },
-			{ $set: { status: "abandoned" } }
-		);
+		if (!args.keep) {
+			await closeHeld(userId);
+		}
 		await offerContract(args.name, args.kind === "side" ? "side" : "job");
 	} else {
-		throw new Error("Give --name, --progress or --finish");
+		throw new Error("Give --name, --progress, --finish or --clear");
 	}
 } catch (error) {
 	console.error((error as Error).message);

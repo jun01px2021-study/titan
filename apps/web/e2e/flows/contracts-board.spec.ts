@@ -1,12 +1,14 @@
 // The Contracts page (#1667): take a contract off the Market, pin it, give it
-// up, and claim a finished one, on a desktop and a phone. What was taken is the
-// first card of its own tab and on no other; after each step that must still
-// be so on another tab and after Back and Forward. On a
+// up, and claim a finished one, on a desktop and a phone. What was taken stands
+// in "Your contracts" over the tabs (#1858) and no longer on its tab; after
+// each step that must still be so on another tab and after Back and Forward.
+// Then the places: 3 for everyone, 5 with Titan+. On a
 // hand-started (workflow_dispatch) run it also attaches shots, as close proof.
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
 import {
+	type Browser,
 	expect,
 	type Locator,
 	type Page,
@@ -76,18 +78,31 @@ const boardTab = (page: Page, name: string) =>
 		.getByRole("navigation", { name: "Contract types" })
 		.getByRole("link", { name });
 
-/** The open tab's contracts: the ones the player holds, then the offers. */
-const listed = (page: Page) =>
-	page.getByRole("list", { exact: true, name: "Contracts" });
+/** The open tab's contracts to take. */
+const offerOf = (page: Page, name: string) =>
+	page
+		.getByRole("list", { exact: true, name: "Contracts" })
+		.getByRole("article", { name });
 
-const cardOf = (page: Page, name: string) =>
-	listed(page).getByRole("article", { name });
+/** What the player holds, over the tabs. */
+const yours = (page: Page) =>
+	page.getByRole("region", { name: "Your contracts" });
 
-/** The taken contract stands first, still running. */
-async function runsFirst(page: Page, name: string) {
-	const first = listed(page).getByRole("article").first();
-	await expect(first).toHaveAccessibleName(new RegExp(name, "u"));
-	await expect(first.getByRole("button", { name: "Giving up?" })).toBeVisible();
+const heldOf = (page: Page, name: string) =>
+	yours(page).getByRole("article", { name });
+
+/** Taken and running: over the tabs, and not on offer any more. */
+async function runs(page: Page, name: string) {
+	const held = heldOf(page, name);
+	await expect(held).toHaveCount(1);
+	await expect(held.getByRole("button", { name: "Giving up?" })).toBeVisible();
+	await expect(offerOf(page, name)).toHaveCount(0);
+}
+
+/** Neither taken nor on offer. */
+async function gone(page: Page, name: string) {
+	await expect(heldOf(page, name)).toHaveCount(0);
+	await expect(offerOf(page, name)).toHaveCount(0);
 }
 
 /** `here` on the Market and `there` on Side Hustle, also by Back and Forward. */
@@ -119,7 +134,7 @@ async function take(
 	name: string,
 	button: string
 ) {
-	await press(cardOf(page, name).getByRole("button", { name: button }));
+	await press(offerOf(page, name).getByRole("button", { name: button }));
 	const question = page
 		.getByRole("alertdialog")
 		.filter({ hasText: `Take ${name}?` });
@@ -127,8 +142,7 @@ async function take(
 	await press(question.getByRole("button", { name: button }));
 	expect((await taken).status()).toBe(200);
 	await expect(question).toBeHidden();
-	await expect(cardOf(page, name)).toHaveCount(1);
-	await runsFirst(page, name);
+	await runs(page, name);
 }
 
 /** Gives `name` up: held down, not pressed, because it can't be undone. */
@@ -138,7 +152,7 @@ async function giveUp(
 	name: string,
 	shot: () => Promise<void>
 ) {
-	await press(page.getByRole("button", { name: "Giving up?" }));
+	await press(heldOf(page, name).getByRole("button", { name: "Giving up?" }));
 	const question = page
 		.getByRole("alertdialog")
 		.filter({ hasText: `Drop ${name}?` });
@@ -179,15 +193,16 @@ test.describe("the board", () => {
 			await page.setViewportSize(size);
 			await forceTheme(page, theme);
 
-			// Nothing taken, then take one: it becomes the first card of the Market.
+			// Nothing taken, then take one: it moves from the Market over the tabs.
 			testContract("--user", user, "--name", first);
 			await open();
-			await expect(cardOf(page, first)).toBeVisible();
+			await expect(offerOf(page, first)).toBeVisible();
+			await expect(yours(page)).toHaveCount(0);
 			await look(page, info, `1-nothing-taken-${at}`);
 			await take(page, press, first, "Take contract");
-			const running = cardOf(page, first);
-			const notHere = () => expect(running).toHaveCount(0);
-			await backAndForward(page, press, () => runsFirst(page, first), notHere);
+			const running = heldOf(page, first);
+			const still = () => runs(page, first);
+			await backAndForward(page, press, still, still);
 			await look(page, info, `2-active-${at}`);
 
 			// Pin: the other way round, and back. A new contract may start pinned.
@@ -200,12 +215,8 @@ test.describe("the board", () => {
 				const pinned = answerOf(page, "pin");
 				await press(pin);
 				expect((await pinned).status()).toBe(200);
-				await backAndForward(
-					page,
-					press,
-					() => expect(pin).toHaveAttribute("aria-pressed", pressed),
-					notHere
-				);
+				const kept = () => expect(pin).toHaveAttribute("aria-pressed", pressed);
+				await backAndForward(page, press, kept, kept);
 				await open();
 				await expect(pin).toHaveAttribute("aria-pressed", pressed);
 			}
@@ -214,7 +225,8 @@ test.describe("the board", () => {
 			await giveUp(page, press, first, () =>
 				look(page, info, `3-giving-up-${at}`)
 			);
-			await backAndForward(page, press, notHere, notHere);
+			const left = () => gone(page, first);
+			await backAndForward(page, press, left, left);
 
 			// Claim: finished on a game server, paid once, then under Completed.
 			testContract("--user", user, "--name", second);
@@ -222,25 +234,18 @@ test.describe("the board", () => {
 			await take(page, press, second, "Take contract");
 			testContract("--user", user, "--finish");
 			await open();
-			const ready = cardOf(page, second);
+			const ready = heldOf(page, second);
 			const counted = boardTab(page, "1 to claim");
-			await backAndForward(
-				page,
-				press,
-				async () => {
-					await expect(
-						ready.getByRole("button", { name: "Claim Reward" })
-					).toBeVisible();
-					await expect(counted).toBeVisible();
-				},
-				async () => {
-					await expect(ready).toHaveCount(0);
-					await expect(counted).toBeVisible();
-				}
-			);
+			const waits = async () => {
+				await expect(
+					ready.getByRole("button", { name: "Claim Reward" })
+				).toBeVisible();
+				await expect(counted).toBeVisible();
+			};
+			await backAndForward(page, press, waits, waits);
 			await look(page, info, `4-ready-to-claim-${at}`);
 			const claimed = answerOf(page, "claim");
-			await press(page.getByRole("button", { name: "Claim Reward" }));
+			await press(ready.getByRole("button", { name: "Claim Reward" }));
 			expect((await claimed).status()).toBe(200);
 			await expect(page.getByText(`${second} claimed`).first()).toBeVisible();
 			const paid = async () => {
@@ -260,32 +265,178 @@ test.describe("the board", () => {
 			await context.close();
 		});
 	}
+
+	test("a player holds 3 contracts, and a finished one frees its place (#1858)", async ({
+		browser,
+	}, info) => {
+		await fillPlaces(browser, info, {
+			places: 3,
+			plusLink: true,
+			role: "user",
+		});
+	});
 });
 
-test("a side contract is taken from Side Hustle and dropped (#1667)", async ({
-	browser,
-}, info) => {
-	test.setTimeout(120_000);
-	const name = `Side ${runId()}`;
-	testContract("--user", ROLE_USERS.mod, "--name", name, "--kind", "side");
-	const { api, context, page } = await openSession(browser, "mod", {
-		touch: true,
-	});
-	const press = (target: Locator) => target.tap();
-	await page.setViewportSize({ height: 844, width: 390 });
+const DESKTOP = { height: 900, width: 1440 };
+
+/** Pictures of the open page on a desktop, a tablet and a phone. */
+async function lookEverywhere(page: Page, info: TestInfo, what: string) {
+	if (!SHOTS) {
+		return;
+	}
+	const sizes = [
+		DESKTOP,
+		{ height: 1180, width: 820 },
+		{ height: 844, width: 390 },
+	];
+	for (const theme of ["dark", "light"] as const) {
+		await forceTheme(page, theme);
+		for (const size of sizes) {
+			await page.setViewportSize(size);
+			await page.reload();
+			await look(page, info, `${what}-${size.width}-${theme}`);
+		}
+	}
+	await page.setViewportSize(DESKTOP);
+}
+
+/** Takes contracts until every place is full, then finishes the first. */
+async function fillPlaces(
+	browser: Browser,
+	info: TestInfo,
+	{
+		places,
+		plusLink,
+		role,
+	}: { places: number; plusLink: boolean; role: "mod" | "user" }
+) {
+	test.setTimeout(SHOTS ? 900_000 : 240_000);
+	await setPlaces(browser);
+	const user = ROLE_USERS[role];
+	const id = runId();
+	const names = Array.from(
+		{ length: places },
+		(_, i) => `Place ${i + 1} ${id}`
+	);
+	const extra = `One more ${id}`;
+	const { api, context, page } = await openSession(browser, role);
+	const press = (target: Locator) => target.click();
+	const count = (n: number) =>
+		expect(
+			yours(page).getByText(`${n} of ${places} places taken`)
+		).toBeVisible();
+	await page.setViewportSize(DESKTOP);
 	await forceTheme(page, "light");
+	testContract("--user", user, "--clear");
+	for (const name of [...names, extra]) {
+		testContract("--user", user, "--name", name, "--keep");
+	}
 	await clearRewards(api);
-	await page.goto("/contracts/side");
+	await page.goto("/contracts/market");
 	await quietNetwork(page, SETTLE_MS);
-	await look(page, info, "7-side-hustle-390");
-	await take(page, press, name, "Take side contract");
-	await press(boardTab(page, "Market"));
-	await expect(page).toHaveURL(MARKET, TAB_CHANGE);
-	await expect(cardOf(page, name)).toHaveCount(0);
-	await page.goBack();
-	await expect(page).toHaveURL(SIDE, TAB_CHANGE);
-	await runsFirst(page, name);
-	await giveUp(page, press, name, () => Promise.resolve());
-	await expect(cardOf(page, name)).toHaveCount(0);
+	await expect(yours(page)).toHaveCount(0);
+	await lookEverywhere(page, info, `places-${places}-with-0`);
+
+	for (const [i, name] of names.entries()) {
+		await take(page, press, name, "Take contract");
+		await count(i + 1);
+		if (i === 0) {
+			await expect(
+				yours(page).getByRole("link", { name: "5 with Titan+" })
+			).toHaveCount(plusLink ? 1 : 0);
+			await lookEverywhere(page, info, `places-${places}-with-1`);
+		}
+	}
+
+	// Full: the offer says so instead of its button.
+	const more = offerOf(page, extra);
+	const button = more.getByRole("button", { name: "Take contract" });
+	await expect(
+		more.getByText(`All ${places} of your contract places are taken.`)
+	).toBeVisible();
+	await expect(button).toHaveCount(0);
+	await lookEverywhere(page, info, `places-${places}-full`);
+
+	// One is finished on a game server: first in the row, and its place is free.
+	const [done = ""] = names;
+	testContract("--user", user, "--finish", "--name", done);
+	await page.reload();
+	await quietNetwork(page, SETTLE_MS);
+	await count(places - 1);
+	const first = yours(page).getByRole("article").first();
+	await expect(first).toHaveAccessibleName(done);
+	await expect(
+		first.getByRole("button", { name: "Claim Reward" })
+	).toBeVisible();
+	await expect(button).toBeVisible();
+	await lookEverywhere(page, info, `places-${places}-one-ready`);
+
+	// The free place takes one more; the claim leaves the others alone.
+	await take(page, press, extra, "Take contract");
+	await count(places);
+	const claimed = answerOf(page, "claim");
+	await press(heldOf(page, done).getByRole("button", { name: "Claim Reward" }));
+	expect((await claimed).status()).toBe(200);
+	await expect(heldOf(page, done)).toHaveCount(0);
+	for (const name of [...names.slice(1), extra]) {
+		await runs(page, name);
+	}
+	await count(places);
+	testContract("--user", user, "--clear");
 	await context.close();
+}
+
+/** 3 places, 5 with Titan+: what the site gets once every server is ready. */
+async function setPlaces(browser: Browser) {
+	const { api, context } = await openSession(browser, "admin");
+	await expect(async () => {
+		const saved = await api.send(
+			"PUT",
+			"/api/progression/admin/contracts/config",
+			{ places: 3, placesPlus: 5, reason: "Browser test of #1858" }
+		);
+		expect(saved.status).toBe(200);
+	}).toPass({ timeout: 20_000 });
+	await context.close();
+}
+
+// Both play as the same moderator, so one after the other.
+test.describe("the moderator", () => {
+	test.describe.configure({ mode: "serial" });
+
+	test("Titan+ holds 5 contracts (#1858)", async ({ browser }, info) => {
+		await fillPlaces(browser, info, {
+			places: 5,
+			plusLink: false,
+			role: "mod",
+		});
+	});
+
+	test("a side contract is taken from Side Hustle and dropped (#1667)", async ({
+		browser,
+	}, info) => {
+		test.setTimeout(120_000);
+		const name = `Side ${runId()}`;
+		testContract("--user", ROLE_USERS.mod, "--name", name, "--kind", "side");
+		const { api, context, page } = await openSession(browser, "mod", {
+			touch: true,
+		});
+		const press = (target: Locator) => target.tap();
+		await page.setViewportSize({ height: 844, width: 390 });
+		await forceTheme(page, "light");
+		await clearRewards(api);
+		await page.goto("/contracts/side");
+		await quietNetwork(page, SETTLE_MS);
+		await look(page, info, "7-side-hustle-390");
+		await take(page, press, name, "Take side contract");
+		await press(boardTab(page, "Market"));
+		await expect(page).toHaveURL(MARKET, TAB_CHANGE);
+		await runs(page, name);
+		await page.goBack();
+		await expect(page).toHaveURL(SIDE, TAB_CHANGE);
+		await runs(page, name);
+		await giveUp(page, press, name, () => Promise.resolve());
+		await gone(page, name);
+		await context.close();
+	});
 });

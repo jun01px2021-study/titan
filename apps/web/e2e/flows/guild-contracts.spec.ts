@@ -69,8 +69,11 @@ const boardTab = (page: Page, name: string) =>
 		.getByRole("navigation", { name: "Contract types" })
 		.getByRole("link", { name });
 
+/** On offer on the open tab. "Your contracts" over the tabs is not part of it. */
 const cardOf = (page: Page, name: string) =>
-	page.getByRole("article", { exact: true, name });
+	page
+		.getByRole("list", { exact: true, name: "Contracts" })
+		.getByRole("article", { exact: true, name });
 
 /** The guild's own card, not one of the player's finished runs under it. */
 const pickOf = (page: Page, name: string) =>
