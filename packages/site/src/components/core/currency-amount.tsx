@@ -90,10 +90,16 @@ export function CurrencyAmount({
  * A sentence with its amounts drawn like `CurrencyAmount`: "It costs 3,000
  * gems." shows the gem icon and 3,000. For text that is made elsewhere, such
  * as the server's messages. Toasts and confirm dialogs do this themselves.
+ * A skeleton's copy of the page hands the text over as a list of one.
  */
-export function CurrencyText({ children }: { children: string }) {
+export function CurrencyText({
+	children,
+}: {
+	children: string | readonly string[];
+}) {
+	const text = typeof children === "string" ? children : children.join("");
 	let at = 0;
-	return splitCurrency(children).map((part) => {
+	return splitCurrency(text).map((part) => {
 		if (typeof part === "string") {
 			at += part.length;
 			return part;

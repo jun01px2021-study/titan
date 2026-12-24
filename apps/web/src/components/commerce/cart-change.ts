@@ -2,6 +2,9 @@
 // save follows (./use-change-cart).
 import type { Cart } from "./types";
 
+/** What the server lets a cart hold (`MAX_CART_UNITS` in apps/server). */
+export const CART_LIMIT = 100;
+
 export type CartOp = "inc" | "dec" | "remove";
 
 export interface CartChange {

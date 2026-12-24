@@ -38,7 +38,7 @@ import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
-import type { CartOp } from "./cart-change";
+import { CART_LIMIT, type CartOp } from "./cart-change";
 import { SAMPLE_CART } from "./commerce-sample";
 import { toEquipItem } from "./equip-item";
 import {
@@ -204,6 +204,7 @@ export function CartView() {
 						<div className="divide-y rounded-lg bg-tint">
 							{shown.lines.map((line) => (
 								<CartLineRow
+									full={shown.count >= CART_LIMIT}
 									key={line.item.id}
 									line={line}
 									onChange={(op) => change.mutate({ itemId: line.item.id, op })}
@@ -233,6 +234,11 @@ export function CartView() {
 									<span className="text-muted-foreground">Items</span>
 									<span className="tabular-nums">{shown.count}</span>
 								</div>
+								{shown.count >= CART_LIMIT ? (
+									<p className="text-muted-foreground text-xs">
+										Your cart is full: it holds at most {CART_LIMIT} items.
+									</p>
+								) : null}
 								<div className="flex justify-between text-sm">
 									<span className="text-muted-foreground">Your credits</span>
 									<span className="inline-flex items-center gap-1 tabular-nums">
@@ -275,9 +281,12 @@ export function CartView() {
 }
 
 function CartLineRow({
+	full,
 	line,
 	onChange,
 }: {
+	/** The whole cart is at its limit, so nothing can be added. */
+	full: boolean;
 	line: CartLine;
 	onChange: (op: CartOp) => void;
 }) {
@@ -306,6 +315,7 @@ function CartLineRow({
 				</span>
 				<Button
 					aria-label="Add one"
+					disabled={full}
 					onClick={() => onChange("inc")}
 					size="icon-sm"
 					variant="outline"

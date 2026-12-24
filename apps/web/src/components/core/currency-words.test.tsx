@@ -98,6 +98,12 @@ describe("CurrencyText", () => {
 		expect(html).toEndWith("</span>.");
 	});
 
+	test("takes the list a loading skeleton makes of its text", () => {
+		expect(
+			renderToStaticMarkup(<CurrencyText>{["Pays 5 gems."]}</CurrencyText>)
+		).toBe(renderToStaticMarkup(<CurrencyText>Pays 5 gems.</CurrencyText>));
+	});
+
 	test("withCurrency leaves what is drawn already as it is", () => {
 		const drawn = <b>3</b>;
 		expect(withCurrency(drawn)).toBe(drawn);
