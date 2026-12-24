@@ -20,7 +20,7 @@ enum Holiday
 	Holiday_Count
 }
 
-const char g_sHolidayKeys[][] =
+stock const char g_sHolidayKeys[][] =
 {
 	"lunar", "valentines", "aprilFools", "aprilFoolsPhase1", "rickMay", "birthday",
 	"halloween", "halloweenPhase1", "christmas", "christmasPhase1", "christmasPhase2"
