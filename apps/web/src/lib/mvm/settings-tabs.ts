@@ -8,7 +8,12 @@ import type { Check } from "./mission-checks";
 import { isGroup, partsOf, type Single } from "./squad";
 
 /** "squad" is what is set around the robots: how many, where and when. */
-export type SettingsTab = "advanced" | "items" | "robot" | "squad";
+export type SettingsTab =
+	| "advanced"
+	| "cosmetics"
+	| "items"
+	| "robot"
+	| "squad";
 
 export interface TabInfo {
 	label: string;
@@ -44,6 +49,7 @@ export function tabsOf(
 	const tabs: TabInfo[] = [{ label: robotLabel(kinds), tab: "robot" }];
 	if (kinds.includes("bot")) {
 		tabs.push({ label: "Items", tab: "items" });
+		tabs.push({ label: "Cosmetics", tab: "cosmetics" });
 	}
 	if (own) {
 		tabs.push({ label: own.label, tab: "squad" });

@@ -1,14 +1,15 @@
 "use client";
 
-// The robot as it is set right now (#1618), beside its settings: its class at
-// its size next to a player, its health, what it carries and what it is known
-// for. Pictures the site already has, so it costs no 3D.
+// The robot as it is set right now (#1618, #1961), beside its settings: its
+// model at its size next to a player's, its health, what it carries and wears
+// and what it is known for.
 
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 import { StatLines } from "@/components/tf2/stat-lines";
+import type { KvNode } from "@/lib/mvm/keyvalues";
 import type { Bot, Tank } from "@/lib/mvm/mission";
 import { clamp, numberOf, numberText } from "@/lib/mvm/numbers";
 import {
@@ -26,6 +27,7 @@ import { useMissionScene } from "./mission-scene";
 import { OptionIcon } from "./options/look";
 import { Tip } from "./options/tip";
 import { RobotIcon } from "./robot-face";
+import { RobotNotes, RobotStage } from "./robot-stage";
 import { useSettingsTab } from "./settings-tab";
 import { TraitIcons } from "./trait-icons";
 import { useItemLook, useSlotOf } from "./use-item-look";
@@ -35,7 +37,7 @@ const FULL_SIZE = 2;
 const MIN_SIZE = 0.3;
 
 const STAGE =
-	"relative flex h-36 w-28 shrink-0 items-end justify-center overflow-hidden rounded-xl @3xl:h-48 @3xl:w-full";
+	"relative flex h-36 w-28 shrink-0 items-end justify-center overflow-hidden rounded-xl @3xl:h-60 @3xl:w-full";
 
 function Portrait({
 	className,
@@ -66,18 +68,14 @@ function Portrait({
 	);
 }
 
-/** The robot at its size, with the shadow of a player when it is not theirs. */
-function Stage({ cls, face, size }: RobotPreview) {
-	const fill = face.giant ? "bg-destructive/20" : "bg-tint-strong";
+/** The class at its size, with the shadow of a player when it is not theirs;
+ * a robot of no class by its icon. */
+function Picture({ cls, face, size }: RobotPreview) {
 	if (!cls || face.look === "buster") {
-		return (
-			<span aria-hidden className={cn(STAGE, "items-center", fill)}>
-				<RobotIcon face={face} size="lg" />
-			</span>
-		);
+		return <RobotIcon face={face} size="lg" />;
 	}
 	return (
-		<span aria-hidden className={cn(STAGE, fill)}>
+		<>
 			{size === 1 ? null : (
 				<Portrait
 					className="absolute bottom-0 -left-2 opacity-25 brightness-0 dark:invert"
@@ -86,7 +84,7 @@ function Stage({ cls, face, size }: RobotPreview) {
 				/>
 			)}
 			<Portrait className="relative" cls={cls} size={size} />
-		</span>
+		</>
 	);
 }
 
@@ -176,7 +174,7 @@ function NamedStats({
 
 /**
  * The picture, the facts and what stands under them. With no room beside the
- * settings it is on the first tab only.
+ * settings it is on the tabs about how the robot looks only.
  */
 function PreviewCard({
 	action,
@@ -184,8 +182,8 @@ function PreviewCard({
 	stage,
 	title,
 }: {
-	/** The button that swaps it for another. */
-	action: ReactNode;
+	/** The button that swaps it for another; none where it is only shown. */
+	action?: ReactNode;
 	children: ReactNode;
 	stage: ReactNode;
 	title: string;
@@ -196,14 +194,14 @@ function PreviewCard({
 			aria-label={`Preview of ${title}`}
 			className={cn(
 				"@3xl:sticky @3xl:top-0 @3xl:order-last flex @3xl:grid min-w-0 items-start gap-3 rounded-xl bg-tint p-2.5",
-				tab !== "robot" && "@max-3xl:hidden"
+				tab !== "robot" && tab !== "cosmetics" && "@max-3xl:hidden"
 			)}
 			data-robot-preview=""
 		>
 			{stage}
 			<div className="grid min-w-0 flex-1 gap-2">
 				{children}
-				<div className="flex">{action}</div>
+				{action ? <div className="flex">{action}</div> : null}
 			</div>
 		</section>
 	);
@@ -211,8 +209,22 @@ function PreviewCard({
 
 const count = (value: number) => value.toLocaleString("en-US");
 
+/** A robot of the open mission. */
 export function BotPreview({ action, bot }: { action: ReactNode; bot: Bot }) {
 	const { templates } = useMissionScene();
+	return <BotCard action={action} bot={bot} templates={templates} />;
+}
+
+/** A robot of any mission, with the templates that mission has. */
+export function BotCard({
+	action,
+	bot,
+	templates,
+}: {
+	action?: ReactNode;
+	bot: Bot;
+	templates: readonly KvNode[];
+}) {
 	const preview = previewOf(bot, templates);
 	const { cls, face, full, health, kind, outside, size } = preview;
 	const carried = carriedBy(preview, useSlotOf(cls));
@@ -222,7 +234,13 @@ export function BotPreview({ action, bot }: { action: ReactNode; bot: Bot }) {
 	return (
 		<PreviewCard
 			action={action}
-			stage={<Stage {...preview} />}
+			stage={
+				<RobotStage
+					className={STAGE}
+					picture={<Picture {...preview} />}
+					preview={preview}
+				/>
+			}
 			title={face.label}
 		>
 			<div className="grid min-w-0">
@@ -253,6 +271,7 @@ export function BotPreview({ action, bot }: { action: ReactNode; bot: Bot }) {
 			{carried.map((item) => (
 				<CarriedStats cls={cls} item={item} key={item.name} />
 			))}
+			<RobotNotes preview={preview} />
 			{outside ? <Hint>Its template's own settings are not shown.</Hint> : null}
 		</PreviewCard>
 	);

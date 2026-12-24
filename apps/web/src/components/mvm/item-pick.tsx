@@ -19,6 +19,7 @@ import { useMemo, useState } from "react";
 import { ItemPickerDialog } from "@/components/items/picker/item-picker";
 import type { PickerItem } from "@/components/items/picker/model";
 import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
+import { itemKey } from "@/lib/mvm/item-names";
 import { stockWeaponName } from "@/lib/mvm/stock-weapons";
 import { searchCatalog } from "@/lib/tf2/trading";
 
@@ -26,7 +27,7 @@ import { TypedName } from "./chip-field";
 import { FieldLabel } from "./options/field-label";
 import { OptionButton } from "./options/option-button";
 import { TOUCH_ICON, TOUCH_ROW } from "./touch";
-import { itemKey, useItemLook } from "./use-item-look";
+import { useItemLook } from "./use-item-look";
 
 /** The server's name search takes up to 60 characters. */
 const MAX_SEARCH = 60;
@@ -84,10 +85,11 @@ function resultNote(q: string, count: number | undefined): string | null {
 		: `Showing the first ${MAX_CATALOG_RESULTS} items. Type a name to search them all.`;
 }
 
-function RobotItemDialog({
+export function RobotItemDialog({
 	cls,
 	description,
 	names,
+	only,
 	onOpenChange,
 	onToggle,
 	open,
@@ -98,6 +100,8 @@ function RobotItemDialog({
 	description: string;
 	/** The item names picked so far: their tiles show as picked. */
 	names: readonly string[];
+	/** The one kind it picks from; every kind, with a filter, when left out. */
+	only?: Exclude<Kind, "all">;
 	onOpenChange: (open: boolean) => void;
 	onToggle: (name: string) => void;
 	open: boolean;
@@ -106,7 +110,7 @@ function RobotItemDialog({
 	title: string;
 }) {
 	const [q, setQ] = useState("");
-	const [kind, setKind] = useState<Kind>("all");
+	const [kind, setKind] = useState<Kind>(only ?? "all");
 	const found = useQuery({
 		enabled: open,
 		queryFn: () =>
@@ -148,22 +152,26 @@ function RobotItemDialog({
 			picked={picked}
 			title={title}
 			toolbar={
-				<div className="grid gap-2">
-					<div className="flex flex-wrap gap-1.5">
-						{KINDS.map((entry) => (
-							<OptionButton
-								group={entry.group}
-								key={entry.value}
-								label={entry.label}
-								on={entry.value === kind}
-								onClick={() => setKind(entry.value)}
-							/>
-						))}
+				only && !note ? null : (
+					<div className="grid gap-2">
+						{only ? null : (
+							<div className="flex flex-wrap gap-1.5">
+								{KINDS.map((entry) => (
+									<OptionButton
+										group={entry.group}
+										key={entry.value}
+										label={entry.label}
+										on={entry.value === kind}
+										onClick={() => setKind(entry.value)}
+									/>
+								))}
+							</div>
+						)}
+						{note ? (
+							<p className="text-muted-foreground text-xs">{note}</p>
+						) : null}
 					</div>
-					{note ? (
-						<p className="text-muted-foreground text-xs">{note}</p>
-					) : null}
-				</div>
+				)
 			}
 		/>
 	);
@@ -197,18 +205,22 @@ function WornItem({
 	);
 }
 
-/** The robot's weapons and hats, picked from the TF2 item list. */
+/** The robot's weapons, picked from the TF2 item list. Its cosmetics are in
+ * the same list of a .pop file and stay in it; they have a tab of their own. */
 export function ItemsField({
 	cls,
+	isHat,
 	items,
 	onChange,
 }: {
 	cls: TfClass | null;
+	isHat: (name: string) => boolean;
 	items: readonly string[];
 	onChange: (items: string[]) => void;
 }) {
 	const [open, setOpen] = useState(false);
 	const worn = items.filter((item) => item.trim());
+	const weapons = [...new Set(worn)].filter((item) => !isHat(item));
 	const has = (name: string) =>
 		worn.some((item) => itemKey(item) === itemKey(name));
 	const remove = (name: string) =>
@@ -218,11 +230,15 @@ export function ItemsField({
 	return (
 		<fieldset className="grid min-w-0 gap-2" data-item-picker="">
 			<legend className="mb-2">
-				<FieldLabel group="weapons" label="Weapons and hats" />
+				<FieldLabel
+					group="weapons"
+					hint="Hats and miscs are on the Cosmetics tab."
+					label="Weapons"
+				/>
 			</legend>
-			{worn.length > 0 ? (
+			{weapons.length > 0 ? (
 				<ul className="flex flex-wrap gap-1.5">
-					{[...new Set(worn)].map((name) => (
+					{weapons.map((name) => (
 						<WornItem
 							cls={cls}
 							key={name}
@@ -243,7 +259,7 @@ export function ItemsField({
 					variant="outline"
 				>
 					<PlusIcon data-icon="inline-start" />
-					Pick items
+					Pick weapons
 				</Button>
 				<TypedName
 					label="Add by name"
@@ -257,11 +273,12 @@ export function ItemsField({
 			<RobotItemDialog
 				cls={cls}
 				description="Tap one to give it to the robot, tap again to take it off."
-				names={worn}
+				names={weapons}
+				only="weapon"
 				onOpenChange={setOpen}
 				onToggle={toggle}
 				open={open}
-				title="Weapons and hats"
+				title="Weapons"
 			/>
 		</fieldset>
 	);

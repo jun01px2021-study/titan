@@ -21,11 +21,18 @@ describe("the tabs of a squad's settings", () => {
 	test("follow what it sends", () => {
 		const bot = classBot("Soldier");
 		const group = groupOf(bot, "Squad");
-		expect(labels(bot, SQUAD)).toEqual(["Robot", "Items", "Squad", "Advanced"]);
+		expect(labels(bot, SQUAD)).toEqual([
+			"Robot",
+			"Items",
+			"Cosmetics",
+			"Squad",
+			"Advanced",
+		]);
 		expect(labels(newTank(), SQUAD)).toEqual(["Tank", "Squad", "Advanced"]);
 		expect(labels(addMember(group, newTank()), SQUAD)).toEqual([
 			"Robots",
 			"Items",
+			"Cosmetics",
 			"Squad",
 			"Advanced",
 		]);
@@ -33,7 +40,12 @@ describe("the tabs of a squad's settings", () => {
 	});
 
 	test("have nothing around a template of one robot", () => {
-		expect(labels(classBot("Medic"))).toEqual(["Robot", "Items", "Advanced"]);
+		expect(labels(classBot("Medic"))).toEqual([
+			"Robot",
+			"Items",
+			"Cosmetics",
+			"Advanced",
+		]);
 		expect(labels(newTank())).toEqual(["Tank", "Advanced"]);
 		expect(labels(null, { advanced: false, label: "Squad" })).toEqual([
 			"Robot",

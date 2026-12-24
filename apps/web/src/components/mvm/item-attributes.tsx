@@ -1,7 +1,8 @@
 "use client";
 
 // The attributes of the things a robot carries (#1303): pick the weapon or
-// hat, then its attributes.
+// hat, then its attributes. A hat with only a paint, effect or style is on the
+// Cosmetics tab (#1961).
 
 import type { TfClass } from "@hype/contracts/tf2-creations/common";
 import { Button } from "@hype/ui/components/button";
@@ -9,13 +10,15 @@ import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
 import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
+import { onlyLooks } from "@/lib/mvm/cosmetics";
+import { itemKey } from "@/lib/mvm/item-names";
 import { type ItemAttributes, newId } from "@/lib/mvm/mission";
 
 import { AttributeRows } from "./attribute-rows";
 import { AttributeItemDialog } from "./item-pick";
 import { FieldLabel } from "./options/field-label";
 import { TOUCH_ICON, TOUCH_ROW } from "./touch";
-import { itemKey, useItemLook } from "./use-item-look";
+import { useItemLook } from "./use-item-look";
 
 function ItemTitle({ cls, name }: { cls: TfClass | null; name: string }) {
 	const look = useItemLook(name, cls);
@@ -49,19 +52,24 @@ function ChangeButton({
 export function ItemAttributesField({
 	cls,
 	entries,
+	isHat,
 	items,
 	onChange,
 }: {
 	cls: TfClass | null;
 	entries: readonly ItemAttributes[];
+	isHat: (name: string) => boolean;
 	/** What the robot carries: offered first. */
 	items: readonly string[];
 	onChange: (entries: ItemAttributes[]) => void;
 }) {
 	const [open, setOpen] = useState(false);
-	const named = new Set(entries.map((entry) => itemKey(entry.item)));
+	const shown = entries.filter(
+		(entry) => !(isHat(entry.item) && onlyLooks(entry))
+	);
+	const named = new Set(shown.map((entry) => itemKey(entry.item)));
 	const offered = [...new Set(items)].filter(
-		(item) => item.trim() && !named.has(itemKey(item))
+		(item) => item.trim() && !(named.has(itemKey(item)) || isHat(item))
 	);
 	const add = (item: string) =>
 		onChange([...entries, { attributes: [], id: newId(), item }]);
@@ -74,7 +82,7 @@ export function ItemAttributesField({
 					label="Changed weapons"
 				/>
 			</legend>
-			{entries.map((entry) => (
+			{shown.map((entry) => (
 				<div className="grid gap-3 rounded-lg bg-tint p-2.5" key={entry.id}>
 					<div className="flex items-center gap-2">
 						<ItemTitle cls={cls} name={entry.item} />
@@ -125,7 +133,7 @@ export function ItemAttributesField({
 			</div>
 			<AttributeItemDialog
 				cls={cls}
-				names={entries.map((entry) => entry.item)}
+				names={shown.map((entry) => entry.item)}
 				onOpenChange={setOpen}
 				onPick={add}
 				open={open}

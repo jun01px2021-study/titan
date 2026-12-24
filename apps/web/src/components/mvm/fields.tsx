@@ -31,9 +31,7 @@ import {
 import { FieldLabel, type FieldLook } from "./options/field-label";
 import { OptionButton } from "./options/option-button";
 import { useStandardOnly } from "./options/use-option-prefs";
-import { TOUCH_ROW } from "./touch";
-
-const TOUCH_PICK = "w-full max-sm:h-11! pointer-coarse:h-11!";
+import { TOUCH_PICK, TOUCH_ROW } from "./touch";
 
 /** The columns fields stand in, by the room there is and not the screen. */
 export const FIELD_GRID =

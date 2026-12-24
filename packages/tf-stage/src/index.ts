@@ -138,6 +138,7 @@ export {
 	type RobotSpec,
 	type StageRobot,
 } from "./robot-kit";
+export { type RobotModel, robotModel, robotSpec } from "./robot-model";
 export {
 	addMerc,
 	frontMarks,

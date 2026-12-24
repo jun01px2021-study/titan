@@ -39,8 +39,9 @@ export interface MercSpec {
 	 * melee...), for its stand pose; or "idle" or "proud" to play the class
 	 * model's own clip. "primary" by default. */
 	pose?: MercPose;
-	/** Shows his robot, RED only. When its model or his stand pose does not
-	 * load, the class stands there at his normal size (onFigure tells). */
+	/** Shows his robot, in the team's skin too. When its model or his stand
+	 * pose does not load, the class stands there at his normal size (onFigure
+	 * tells). */
 	robot?: MercRobot;
 	/** The team whose skin he and his items wear; RED by default. */
 	team?: TeamId;

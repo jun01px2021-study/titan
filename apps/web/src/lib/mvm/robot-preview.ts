@@ -170,6 +170,12 @@ const LIMIT_SLOTS: Readonly<Record<string, WeaponSlot | "none">> = {
 	secondaryonly: "secondary",
 };
 
+/** The slot its weapon limit keeps it to; undefined when it can choose. */
+export function weaponSlotOf(bot: Bot): WeaponSlot | undefined {
+	const slot = LIMIT_SLOTS[weaponLimitOf(bot)];
+	return slot === "none" ? undefined : slot;
+}
+
 /**
  * Its weapons, then its hats: what it is given, and its class's stock weapon
  * in each slot nothing was picked for.

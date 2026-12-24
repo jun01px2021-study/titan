@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { BACKDROP } from "@/components/tf2/merc-poster";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
+import { NormalSize } from "@/components/tf2/normal-size";
 import { useCatalog } from "@/components/tf2/use-catalog";
 import { useReached } from "@/components/worn-look/use-reached";
 import { useStill3d } from "@/hooks/use-lite";
@@ -34,19 +35,6 @@ const robotName = ({ giant }: MercRobot, cls: WeaponClass) =>
 
 const LABEL =
 	"absolute rounded-md bg-background/85 px-1.5 py-0.5 text-foreground text-xs";
-
-/** The height of the same robot at normal size, behind the player. */
-function NormalSize({ top }: { top: number }) {
-	return (
-		<div
-			className="absolute inset-x-0 border-brand-foreground/70 border-t border-dashed"
-			data-normal-size=""
-			style={{ top: `${top * 100}%` }}
-		>
-			<span className={cn(LABEL, "top-1 left-2")}>Normal size</span>
-		</div>
-	);
-}
 
 /** Which robot the stage shows, and how big. */
 function RobotLabel({ cls, robot }: { cls: WeaponClass; robot: MercRobot }) {
@@ -144,7 +132,9 @@ export function WeaponMerc({
 					}}
 				/>
 			) : null}
-			{normalTop === null ? null : <NormalSize top={normalTop} />}
+			{normalTop === null ? null : (
+				<NormalSize className="border-brand-foreground/70" top={normalTop} />
+			)}
 			{spec && wanted ? (
 				<MercStageView
 					className={cn(

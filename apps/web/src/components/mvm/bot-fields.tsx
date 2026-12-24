@@ -1,12 +1,13 @@
 "use client";
 
-// The robot builder of a TFBot (#919, #1303, #1618, #1951), a tab at a time:
-// name, health, size, skill and power; what it carries; and on Advanced how it
-// behaves, attributes, its class and template, and every other robot setting in
-// one search, Rafmod's included.
+// The robot builder of a TFBot (#919, #1303, #1618, #1951, #1961), a tab at a
+// time: name, health, size, skill and power; what it carries; what it wears;
+// and on Advanced how it behaves, attributes, its class and template, and every
+// other robot setting in one search, Rafmod's included.
 
 import type { Bot } from "@/lib/mvm/mission";
 import { FLAG_GROUPS } from "@/lib/mvm/robot-flags";
+import { fullRobot } from "@/lib/mvm/robot-traits";
 import { CLASS_IDS, classOf } from "@/lib/mvm/robots";
 
 import { AttributeRows } from "./attribute-rows";
@@ -18,6 +19,7 @@ import {
 } from "./bot-choices";
 import { FlagsField, HudIconField, type SetBot } from "./bot-traits";
 import { CheckedField } from "./check-notes";
+import { CosmeticsField } from "./cosmetics-field";
 import { ROBOT_GRID, TextField } from "./fields";
 import { ItemAttributesField } from "./item-attributes";
 import { ItemsField } from "./item-pick";
@@ -28,6 +30,7 @@ import { KeyFields } from "./options/key-fields";
 import { NameField } from "./options/name-field";
 import { RobotUseProvider, robotUse } from "./options/robot-use";
 import { OnTab } from "./settings-tab";
+import { useKnownItems } from "./use-item-look";
 
 /** The robot settings that have a place above the search. */
 const OWN_KEYS: ReadonlySet<string> = new Set([
@@ -74,6 +77,12 @@ export function BotFields({
 	const botClass = classOf(bot, templates);
 	const cls = botClass ? CLASS_IDS[botClass] : null;
 	const { limits, rest } = splitExtra(bot.extra);
+	const full = fullRobot(bot, templates);
+	const knownOf = useKnownItems(cls, [
+		...full.items,
+		...bot.itemAttributes.map((entry) => entry.item),
+	]);
+	const isHat = (name: string) => knownOf(name)?.hat === true;
 	return (
 		<RobotUseProvider value={robotUse(cls)}>
 			<div className="@container grid min-w-0 gap-6">
@@ -118,14 +127,25 @@ export function BotFields({
 				<OnTab tab="items">
 					<ItemsField
 						cls={cls}
+						isHat={isHat}
 						items={bot.items}
 						onChange={(items) => set({ items })}
 					/>
 					<ItemAttributesField
 						cls={cls}
 						entries={bot.itemAttributes}
+						isHat={isHat}
 						items={bot.items}
 						onChange={(itemAttributes) => set({ itemAttributes })}
+					/>
+				</OnTab>
+				<OnTab tab="cosmetics">
+					<CosmeticsField
+						bot={bot}
+						cls={cls}
+						full={full}
+						knownOf={knownOf}
+						set={set}
 					/>
 				</OnTab>
 				<OnTab tab="advanced">

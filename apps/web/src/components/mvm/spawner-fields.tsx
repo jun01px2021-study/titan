@@ -228,9 +228,14 @@ function GroupFields({
 				/>
 			) : null}
 			{hasItems ? null : (
-				<OnTab tab="items">
-					<Hint>{label} carries no items.</Hint>
-				</OnTab>
+				<>
+					<OnTab tab="items">
+						<Hint>{label} carries no items.</Hint>
+					</OnTab>
+					<OnTab tab="cosmetics">
+						<Hint>{label} wears no cosmetics.</Hint>
+					</OnTab>
+				</>
 			)}
 			<OnTab tab="advanced">
 				<section className="grid gap-2">

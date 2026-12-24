@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { KvNode } from "./keyvalues";
 import { type Bot, newBot } from "./mission";
-import { carriedBy, previewOf } from "./robot-preview";
+import { carriedBy, previewOf, weaponSlotOf } from "./robot-preview";
 
 const robot = (patch: Partial<Bot>): Bot => ({ ...newBot(), ...patch });
 
@@ -16,6 +16,15 @@ const carried = (bot: Bot, templates: readonly KvNode[] = []) =>
 	carriedBy(previewOf(bot, templates), slotOf);
 
 describe("the robot preview", () => {
+	test("a weapon limit names the slot in its hands", () => {
+		const limited = (weaponRestrictions: Bot["weaponRestrictions"]) =>
+			weaponSlotOf(robot({ weaponRestrictions }));
+		expect(limited("MeleeOnly")).toBe("melee");
+		expect(limited("")).toBeUndefined();
+		const rafmod = { key: "WeaponRestrictions", value: "PDAOnly" };
+		expect(weaponSlotOf(robot({ extra: [rafmod] }))).toBeUndefined();
+	});
+
 	test("a plain robot has its class's health, size and weapons", () => {
 		const bot = robot({ botClass: "Heavyweapons" });
 		expect(previewOf(bot)).toMatchObject({
