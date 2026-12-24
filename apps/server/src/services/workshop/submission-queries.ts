@@ -42,6 +42,7 @@ import {
 import {
 	ratingSummary,
 	SORTS,
+	submissionText,
 	WORKSHOP_PAGE_SIZE,
 	type WorkshopSort,
 } from "./submission-rules";
@@ -160,13 +161,14 @@ function submissionView(
 	author: AuthorView,
 	updatedAt: Date
 ) {
+	const description = submissionText(str(doc.description));
 	return {
 		author,
 		createdAt: doc.createdAt,
 		creator: Boolean(doc.author),
 		deleted: Boolean(doc.deleted),
-		description: str(doc.description),
-		descriptionHtml: renderContentMarkdown(str(doc.description)),
+		description,
+		descriptionHtml: renderContentMarkdown(description),
 		file: str(doc.file),
 		id: String(doc._id),
 		itemDescription: str(doc.itemDescription),

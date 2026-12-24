@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { fieldsOf, type SubmissionInput } from "./submission-fields";
+import { submissionText } from "./submission-rules";
 
 const THREE_LINES = "Line one\nLine two\nLine three";
 
@@ -61,5 +62,22 @@ describe("workshop item description (#1257)", () => {
 
 	test("a submission that is not an item keeps no shop text", () => {
 		expect(fieldsOf(input(THREE_LINES, "Map")).itemDescription).toBe("");
+	});
+});
+
+describe("descriptions from the old site (#1810)", () => {
+	test("line breaks saved as text are line breaks, and bold is bold", () => {
+		expect(
+			submissionText(
+				String.raw`\r\nTheme |** Lonely Storm **\r\n\r\nFrom **Karate Man 2** in **Fever** (JP).\r\n`
+			)
+		).toBe(
+			"Theme |**Lonely Storm**\n\nFrom **Karate Man 2** in **Fever** (JP)."
+		);
+	});
+
+	test("every other description stays as it was written", () => {
+		const text = "Path C:\\new\\maps ** a ** \r\nnext line ";
+		expect(submissionText(text)).toBe(text);
 	});
 });

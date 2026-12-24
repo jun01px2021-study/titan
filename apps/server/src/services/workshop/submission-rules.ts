@@ -11,6 +11,37 @@ export const WORKSHOP_PAGE_SIZE = 30;
 
 /* ------------------------------- pure rules ------------------------------- */
 
+const ESCAPED_BREAK = /\\r\\n/g;
+
+/** `** bold **` as `**bold**`: Markdown shows the stars of the first one. */
+function tightBold(line: string): string {
+	const parts = line.split("**");
+	// An even number of marks: every second part is between two of them.
+	if (parts.length % 2 === 0) {
+		return line;
+	}
+	return parts
+		.map((part, i) => (i % 2 === 1 ? part.trim() || part : part))
+		.join("**");
+}
+
+/**
+ * A few descriptions from the old site were saved with their line breaks as
+ * the text `\r\n` (#1810). They read as real line breaks here, so the page,
+ * its preview text and the edit form are right; saving one stores it clean.
+ */
+export function submissionText(description: string): string {
+	if (!description.includes(String.raw`\r\n`)) {
+		return description;
+	}
+	return description
+		.replace(ESCAPED_BREAK, "\n")
+		.split("\n")
+		.map(tightBold)
+		.join("\n")
+		.trim();
+}
+
 /** Legacy star rating: pct only counts when total > 5; stars at >0/20/40/60/80. */
 export function ratingSummary(yes: number, no: number) {
 	const total = yes + no;
