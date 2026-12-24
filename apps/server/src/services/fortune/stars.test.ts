@@ -183,7 +183,7 @@ describe("a finished map", () => {
 		});
 		const { mapComplete, starsEarned, state } = await buildFortune(
 			p.id,
-			"blu-fort",
+			"intel-room",
 			opts(T0)
 		);
 		expect(mapComplete).toBe(true);

@@ -370,11 +370,13 @@ describe("build and repair", () => {
 		const { state } = await spinFortune(p.id, 1, opts(T0));
 		expect(state.map.mapId).toBe("dustbowl");
 		expect(state.map.landmarks.map((l) => l.stage)).toEqual([0, 0, 0, 0, 0]);
-		expect(state).toMatchObject({ level: 6, stars: 75 });
+		// The stages of five maps, and the stars for having finished them (#1921).
+		const stars = 75 + 5 * FORTUNE_RULES.mapFinishStars;
+		expect(state).toMatchObject({ level: 6, stars });
 		expect(await boardOf(p.userId)).toMatchObject({
 			mapIndex: 5,
 			mapsDone: 5,
-			stars: 75,
+			stars,
 		});
 		// No map reward, only the spin's per-play XP (#989).
 		expect(await scoreOf(p.userId)).toBe(before + PLAY.spin);
