@@ -12,7 +12,9 @@
 // - /collection/me: press the title, "Select item to slot" lists its copies,
 // - /loadout: the title is worn; press it for the same three copies. The
 //   minigun is the Heavy's primary (?class=heavy), an Acrylic Sword the
-//   Demoman's melee (?class=demoman, #1650).
+//   Demoman's melee (?class=demoman, #1650),
+// - /market/6b2bf1f1a21284bcabe8491d: "Trade for it" takes one of the same
+//   three titles, '[role="dialog"] li [data-item-hover]'.
 // A trade: on /inventory/me open the present, "Send in a trade", type
 // TRADE_URL, "Continue"; the title is on the table then.
 
@@ -213,6 +215,41 @@ const SLOT_COPIES = [
 	row("one-copy-old", { ...TITLE, ...PLAIN, level: null, serial: 900_004 }),
 ];
 
+/** The minigun listed for a title, and the copies the test player can give. */
+const WANTED = {
+	description: "",
+	id: TITLE.itemId,
+	image: TITLE.image,
+	legacyId: null,
+	name: TITLE.name,
+	price: 0,
+	quality: TITLE.quality,
+	type: TITLE.type,
+};
+const forTitle = () => ({
+	...listing(GUN, 9),
+	forItems: true,
+	price: 0,
+	viewerCanFulfil: true,
+	wants: [{ have: SLOT_COPIES.length, item: WANTED, quantity: 1 }],
+});
+const tradeOptions = () => ({
+	canFulfil: true,
+	credits: 0,
+	wants: [
+		{
+			copies: SLOT_COPIES.map(({ id, ...copy }) => ({
+				...copy,
+				equipped: false,
+				inventoryItemId: id,
+			})),
+			item: WANTED,
+			picked: ["one-copy-plain"],
+			quantity: 1,
+		},
+	],
+});
+
 /** The Loadout: the title and the gun are worn in every preset. */
 const PRESETS = Array.from({ length: 8 }, (_, preset) => preset);
 const TITLE_SLOT = {
@@ -343,6 +380,17 @@ export const oneCopy = (viewer, inventory, chestOpen) => () => {
 				}),
 			}),
 			"/api/market/inventory": () => ({ items: entries() }),
+			[`/api/market/items/${GUN.itemId}/listings`]: () => ({
+				items: [forTitle()],
+				nextCursor: null,
+			}),
+			[`/api/market/items/${GUN.itemId}/me`]: () => ({
+				myOrder: null,
+				owned: 0,
+				sellInventoryItemId: null,
+				sellNow: null,
+			}),
+			[`/api/market/listings/${forTitle().id}/trade`]: tradeOptions,
 			"/api/market/listings/mine": () => ({ items: COPIES.map(listing) }),
 			"/api/market/trades/partner": () => ({ partner: PARTNER, status: "ok" }),
 			"/api/market/trades/partner/inventory": () => ({
