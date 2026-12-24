@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { HostRoute } from "@/components/servers/admin/hosts/host-route";
 
-export const metadata: Metadata = { title: "Server backups · Servers admin" };
+export const metadata: Metadata = { title: "Server backups · Server machines" };
 
 /** The backups of a game server's files. */
 export default async function Page({

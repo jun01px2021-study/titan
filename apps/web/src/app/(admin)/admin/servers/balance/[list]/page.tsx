@@ -8,7 +8,7 @@ import { BalanceBase } from "@/components/balance/balance-base";
 import { BalancePage } from "@/components/servers/admin/balance/balance-page";
 import { BalanceView } from "@/components/servers/admin/balance/balance-view";
 
-export const metadata: Metadata = { title: "Weapon balance · Servers admin" };
+export const metadata: Metadata = { title: "Weapon balance" };
 
 /** The weapons or subtitles of a list. Mods see it; admins and up change it, like the API. */
 export default async function Page({

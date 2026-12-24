@@ -70,14 +70,14 @@ export function VersionPanel() {
 	}
 	if (!data) {
 		// The form must not be saved before the current version has loaded.
-		return <Skeleton className="h-60 w-full max-w-2xl" />;
+		return <Skeleton className="h-60 w-full" />;
 	}
 	const commit = data.commit.toLowerCase();
 	return (
-		<Card className="max-w-2xl">
+		<Card>
 			<CardHeader>
 				<CardTitle className="text-sm">
-					Versioning{" "}
+					Titan version{" "}
 					<span className="font-mono font-normal text-muted-foreground text-xs">
 						current {data.version}
 						{data.updatedAt ? (

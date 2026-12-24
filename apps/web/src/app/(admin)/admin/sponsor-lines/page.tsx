@@ -16,7 +16,7 @@ export default async function AdminSponsorLinesPage() {
 	return (
 		<PageContainer className="space-y-8">
 			<PageHeader
-				description="One labelled line of a real sponsor, in the game chat and on the chat page. Titan+ members and players under 18 never get it. With no approved line, nothing shows."
+				description="A labelled ad line in chat. Titan+ members and players under 18 never see it."
 				title="Sponsor lines"
 			/>
 			<SponsorLinesManager />

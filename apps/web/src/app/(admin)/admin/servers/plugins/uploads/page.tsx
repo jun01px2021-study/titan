@@ -10,7 +10,7 @@ import {
 import { AllServersButton } from "@/components/servers/admin/plugins/plugins-buttons";
 
 export const metadata: Metadata = {
-	title: "Uploaded plugins · Servers admin",
+	title: "Uploaded plugins · Plugins",
 };
 
 /** Plugins admins uploaded. Mods see them; admins upload, move and remove. */

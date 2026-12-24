@@ -6,7 +6,7 @@ import { AdminMetalOrders } from "@/components/commerce/admin-metal-orders";
 import { AdminOrdersQueue } from "@/components/commerce/admin-orders";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 
-export const metadata: Metadata = { title: "Gem orders" };
+export const metadata: Metadata = { title: "Shop orders" };
 
 /** orders.php / external/admin/orders.php, plus the metal orders to confirm. */
 export default async function CommerceOrdersPage() {
@@ -14,8 +14,8 @@ export default async function CommerceOrdersPage() {
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Metal orders waiting for a confirmation, then pending and failed delivery orders grouped per player. Refreshes every 20 seconds."
-				title="Orders"
+				description="Confirm metal orders and fix failed deliveries. Refreshes every 20 seconds."
+				title="Shop orders"
 			/>
 			<AdminMetalOrders isRoot={hasRole(me.user.role, "root")} />
 			<AdminOrdersQueue />

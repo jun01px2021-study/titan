@@ -4,7 +4,7 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { NewUpload } from "@/components/servers/admin/plugin-uploads/new-upload";
 
 export const metadata: Metadata = {
-	title: "Upload a plugin · Servers admin",
+	title: "Upload a plugin · Plugins",
 };
 
 /** Upload a plugin or its next version: it puts code on servers, so admins only. */

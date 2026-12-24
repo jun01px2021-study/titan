@@ -5,13 +5,13 @@ import { AdminShell } from "@/components/servers/admin/admin-shell";
 import { MissionPoolsView } from "@/components/servers/admin/mission-pools/mission-pools-view";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Mission pools · Servers admin" };
+export const metadata: Metadata = { title: "Mission pools" };
 
 export default async function Page() {
 	const me = await getMe();
 	return (
 		<AdminShell
-			description="Which Mann vs. Machine missions the servers play, and how often each comes up."
+			description="Which Mann vs. Machine missions play, and how often."
 			minRole="mod"
 			title="Mission pools"
 		>

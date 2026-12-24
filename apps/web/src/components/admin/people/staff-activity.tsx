@@ -67,7 +67,7 @@ export function StaffActivityOverview() {
 					Team
 				</Button>
 			}
-			description="What everyone on the team did, when they last did something, their time on the servers and the follow-ups still open. Only owners see this page."
+			description="What each staff member did lately, and what is still open. Only owners see this page."
 			title="Staff activity"
 		>
 			<FilterBar className="pointer-coarse:[&_button]:h-11! max-sm:[&_button]:h-11!">

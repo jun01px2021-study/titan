@@ -6,7 +6,7 @@ import { isObjectId } from "@/components/admin/items/item-pages";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { PoolPage } from "@/components/servers/admin/map-pools/pool-page";
 
-export const metadata: Metadata = { title: "Map pool · Servers admin" };
+export const metadata: Metadata = { title: "Map pool · Map pools" };
 
 /** One map pool. Mods look; admins and up edit, like the API. */
 export default async function Page({

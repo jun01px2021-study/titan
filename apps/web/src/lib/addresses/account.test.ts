@@ -88,12 +88,12 @@ describe("old account addresses (#1637)", () => {
 			"/admin/servers/maps/library?q=pl",
 		],
 		[
-			"/admin/progression/player-contracts?tab=reported&page=2",
-			"/admin/progression/player-contracts/reported?page=2",
+			"/admin/progression/player-bounties?tab=reported&page=2",
+			"/admin/progression/player-bounties/reported?page=2",
 		],
 		[
-			"/admin/progression/player-contracts?tab=pending",
-			"/admin/progression/player-contracts",
+			"/admin/progression/player-bounties?tab=pending",
+			"/admin/progression/player-bounties",
 		],
 		[
 			"/admin/support/tickets?queue=maps&status=all",

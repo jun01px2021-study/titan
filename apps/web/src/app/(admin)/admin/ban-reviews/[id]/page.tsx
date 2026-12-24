@@ -30,7 +30,7 @@ export default async function BanReviewPage({
 	);
 	return (
 		<PageContainer>
-			<BackLink href="/admin/ban-reviews">Ban reviews</BackLink>
+			<BackLink href="/admin/ban-reviews">Ban votes</BackLink>
 			<BanReviewDetailView initial={review} viewerRole={me.user.role} />
 		</PageContainer>
 	);

@@ -7,7 +7,7 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { BalanceHistory } from "@/components/servers/admin/balance/balance-history";
 import { BalancePage } from "@/components/servers/admin/balance/balance-page";
 
-export const metadata: Metadata = { title: "Weapon versions · Servers admin" };
+export const metadata: Metadata = { title: "Weapon versions · Weapon balance" };
 
 /** The versions of a list. Mods see it; admins and up change it, like the API. */
 export default async function Page({

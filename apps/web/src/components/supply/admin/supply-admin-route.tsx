@@ -15,7 +15,7 @@ export async function SupplyAdminRoute({ tab }: { tab: SupplyAdminTab }) {
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Offers Titan sells on /supply, the orders waiting for delivery and the daily drop. Every change is written to the staff audit log."
+				description="Offers Titan sells, orders to deliver and the daily drop."
 				title="Supply Store"
 			/>
 			<SupplyAdmin isRoot={hasRole(me.user.role, "root")} />

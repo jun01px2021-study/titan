@@ -20,7 +20,7 @@ import { BalancePage } from "@/components/servers/admin/balance/balance-page";
 import { SuggestionActions } from "@/components/servers/admin/balance/suggestion-actions";
 import { apiGet } from "@/lib/api";
 
-export const metadata: Metadata = { title: "Weapon votes · Servers admin" };
+export const metadata: Metadata = { title: "Weapon votes · Weapon balance" };
 
 /**
  * Changes players voted for. Staff vote on the passed ones in Workshop reviews;

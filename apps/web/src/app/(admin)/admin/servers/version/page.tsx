@@ -3,14 +3,14 @@ import type { Metadata } from "next";
 import { AdminShell } from "@/components/servers/admin/admin-shell";
 import { VersionPanel } from "@/components/servers/admin/version-panel";
 
-export const metadata: Metadata = { title: "Versioning · Servers admin" };
+export const metadata: Metadata = { title: "Required version" };
 
 export default async function Page() {
 	return (
 		<AdminShell
-			description="Plugin build the game servers should run."
+			description="The Titan version every game server should run."
 			minRole="root"
-			title="Versioning"
+			title="Required version"
 		>
 			<VersionPanel />
 		</AdminShell>

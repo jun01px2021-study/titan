@@ -51,7 +51,7 @@ export const SUPPLY_ADMIN_PAGES = {
 		description: "Offers Titan sells",
 		label: "Offers",
 		path: "/admin/supply",
-		title: "Supply Store admin",
+		title: "Supply Store",
 	},
 	orders: {
 		description: "Orders waiting for delivery",
@@ -97,13 +97,13 @@ export const MAP_ADMIN_PAGES = {
 		description: "Maps players asked for",
 		label: "Map requests",
 		path: "/admin/servers/maps",
-		title: "Maps · Servers admin",
+		title: "Maps",
 	},
 	library: {
 		description: "The maps the Maps page shows",
 		label: "Map library",
 		path: "/admin/servers/maps/library",
-		title: "Map library · Servers admin",
+		title: "Map library · Maps",
 	},
 } as const satisfies Record<string, AdminTabPage>;
 
@@ -113,25 +113,25 @@ export const BOUNTY_QUEUE_PAGES = {
 	pending: {
 		description: "Bounties waiting for review",
 		label: "Pending",
-		path: "/admin/progression/player-contracts",
+		path: "/admin/progression/player-bounties",
 		title: "Player bounties",
 	},
 	live: {
 		description: "Bounties players can take now",
 		label: "Live",
-		path: "/admin/progression/player-contracts/live",
+		path: "/admin/progression/player-bounties/live",
 		title: "Live · Player bounties",
 	},
 	reported: {
 		description: "Bounties players reported",
 		label: "Reported",
-		path: "/admin/progression/player-contracts/reported",
+		path: "/admin/progression/player-bounties/reported",
 		title: "Reported · Player bounties",
 	},
 	ended: {
 		description: "Bounties that are over",
 		label: "Ended",
-		path: "/admin/progression/player-contracts/ended",
+		path: "/admin/progression/player-bounties/ended",
 		title: "Ended · Player bounties",
 	},
 } as const satisfies Record<string, AdminTabPage>;
@@ -141,13 +141,13 @@ export const TICKET_QUEUE_PAGES = {
 		description: "Tickets of the Support queue",
 		label: "Support",
 		path: "/admin/support/tickets",
-		title: "Support Tickets",
+		title: "Support tickets",
 	},
 	maps: {
 		description: "Tickets of the Maps queue",
 		label: "Maps",
 		path: "/admin/support/tickets/maps",
-		title: "Maps · Support Tickets",
+		title: "Maps · Support tickets",
 	},
 } as const satisfies Record<string, AdminTabPage>;
 
@@ -156,13 +156,13 @@ export const WORKSHOP_REVIEW_PAGES = {
 		description: "Staff votes on submissions, missions and balance changes",
 		label: "Submissions",
 		path: "/admin/workshop-reviews",
-		title: "Workshop reviews",
+		title: "Workshop votes",
 	},
 	votes: {
 		description: "Community votes waiting for review",
 		label: "Community votes",
 		path: "/admin/workshop-reviews/votes",
-		title: "Community votes · Workshop reviews",
+		title: "Community votes · Workshop votes",
 	},
 } as const satisfies Record<string, AdminTabPage>;
 

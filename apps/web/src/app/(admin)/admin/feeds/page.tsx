@@ -12,7 +12,7 @@ export default async function AdminFeedsPage() {
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Outside RSS feeds. A news bot posts each new item to the feed, marked News bot."
+				description="Outside news that bots post to the feed, marked News bot."
 				title="News feeds"
 			/>
 			<FeedsPage now={Date.now()} />

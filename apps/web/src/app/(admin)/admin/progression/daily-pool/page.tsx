@@ -18,7 +18,7 @@ import {
 	searchQueryOf,
 } from "@/lib/search-query";
 
-export const metadata: Metadata = { title: "Daily contract pool" };
+export const metadata: Metadata = { title: "Daily contracts" };
 
 export default async function DailyPoolAdminPage({
 	searchParams,
@@ -33,8 +33,8 @@ export default async function DailyPoolAdminPage({
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Every daily contract that can drop while players play: one every 3 hours, up to 5 at a time (8 with Titan+). Reported and disabled contracts are listed here too."
-				title="Daily contract pool"
+				description="Every daily contract players can get, with the reported and switched off ones."
+				title="Daily contracts"
 			/>
 			<DailyPool
 				query={searchQueryOf(params)}

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AdminShell } from "@/components/servers/admin/admin-shell";
 import { GameApiPanel } from "@/components/servers/admin/game-api-panel";
 
-export const metadata: Metadata = { title: "Game API · Servers admin" };
+export const metadata: Metadata = { title: "Server connections" };
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -19,9 +19,9 @@ export default async function Page({
 	const { server } = await searchParams;
 	return (
 		<AdminShell
-			description="Game API v1: per-server sync, trust tier, suspension and the event audit."
+			description="How each server talks to the site, how far it is trusted, and blocking one."
 			minRole="admin"
-			title="Game API"
+			title="Server connections"
 		>
 			<GameApiPanel
 				initialServerId={typeof server === "string" && server ? server : null}

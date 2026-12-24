@@ -6,7 +6,7 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { BalancePage } from "@/components/servers/admin/balance/balance-page";
 import { BalanceResultsView } from "@/components/servers/admin/balance/balance-results";
 
-export const metadata: Metadata = { title: "MvM runs · Servers admin" };
+export const metadata: Metadata = { title: "MvM runs · Weapon balance" };
 
 /** How MvM runs went on each version of a list, for mods and up. */
 export default async function Page({

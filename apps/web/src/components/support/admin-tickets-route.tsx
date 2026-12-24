@@ -177,7 +177,7 @@ export async function AdminTicketsRoute({
 						? `${openIn(res.data.queues, queue).toLocaleString("en-US")} open in ${label}`
 						: undefined
 				}
-				title="Support Tickets"
+				title="Support tickets"
 			/>
 			{res.ok ? (
 				<div className="space-y-3">

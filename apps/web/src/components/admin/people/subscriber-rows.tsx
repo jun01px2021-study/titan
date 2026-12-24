@@ -129,7 +129,7 @@ export function SubscribersTable({
 	onEnd?: ((row: SubscriberRow) => void) | undefined;
 }) {
 	return (
-		<Table aria-label="Subscribers">
+		<Table aria-label="Titan+ members">
 			<TableHeader>
 				<TableRow>
 					<TableHead className="pl-3">Player</TableHead>

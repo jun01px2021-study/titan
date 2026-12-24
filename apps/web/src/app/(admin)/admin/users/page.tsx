@@ -15,7 +15,7 @@ export default async function AdminUsersPage() {
 	await requireAdminRole("mod", "/admin/users");
 	return (
 		<StaffPage
-			description="Find a player by name or SteamID. Open one to ban, sign out, adjust balances or change the role."
+			description="Find a player by name or SteamID, then ban, sign out or change them."
 			title="Players"
 		>
 			<UsersTable />

@@ -149,7 +149,7 @@ const bySteamId = (steamId: string): PlayerLink[] => [
 	{
 		hint: "Open staff votes about them",
 		href: query("/admin/ban-reviews", { q: steamId }),
-		label: "Ban reviews",
+		label: "Ban votes",
 		minRole: "mod",
 		tab: "moderation",
 	},

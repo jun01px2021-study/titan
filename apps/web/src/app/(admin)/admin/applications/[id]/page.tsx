@@ -41,7 +41,7 @@ export default async function ApplicationPage({
 				})}
 				href="/admin/applications"
 			>
-				<ArrowLeftIcon /> Applications
+				<ArrowLeftIcon /> Staff applications
 			</Link>
 			{res.ok ? (
 				<>

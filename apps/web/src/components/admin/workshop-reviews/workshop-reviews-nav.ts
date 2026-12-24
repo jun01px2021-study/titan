@@ -10,13 +10,13 @@ import type { AdminNavItem } from "@/config/admin-nav";
  * components can read the nav too.
  */
 export const WORKSHOP_REVIEWS_NAV_ITEM: AdminNavItem = {
-	description:
-		"Staff votes on Workshop submissions and balance changes, and community votes to review",
+	description: "Vote on Workshop items and balance changes",
 	href: "/admin/workshop-reviews",
 	icon: VoteIcon,
+	keywords: "workshop reviews",
 	minRole: "mod",
 	queue: ["workshopReviews", "communityVotes"],
-	title: "Workshop reviews",
+	title: "Workshop votes",
 };
 
 /** One vote. */

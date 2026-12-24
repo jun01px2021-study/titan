@@ -128,7 +128,7 @@ export async function progressionAdminOverview(): Promise<ProgressionAdminOvervi
 			.sort({ startsAt: -1 })
 			.limit(500)
 			.lean<CampaignDoc[]>(),
-		// Player contracts are reviewed in /admin/progression/player-contracts.
+		// Player contracts are reviewed in /admin/progression/player-bounties.
 		ContractModel.find(STAFF_CONTRACT_FILTER)
 			.sort("name _id")
 			.limit(500)

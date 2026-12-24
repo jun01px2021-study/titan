@@ -5,7 +5,7 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 
-export const metadata: Metadata = { title: "Feature flags" };
+export const metadata: Metadata = { title: "Site features" };
 
 /**
  * Feature flags (registry: `@hype/contracts/flag-registry`). Admins only,
@@ -18,7 +18,7 @@ export default async function AdminFlagsPage() {
 		<PageContainer className="space-y-8">
 			<PageHeader
 				description="Turn site features on or off for everyone. Changes reach every page within a minute."
-				title="Feature flags"
+				title="Site features"
 			/>
 			<AdminSettingsSearch>
 				<FlagsPanel />

@@ -12,8 +12,8 @@ const matches = (pathname: string, href: string) =>
 
 /**
  * The nav entry for `pathname`: the longest matching href, so
- * /admin/servers/logs highlights "Server logs" only, not "Game servers".
- * (/admin/servers/news is an old address that redirects to News.)
+ * /admin/servers/logs highlights "Server joins" only, not "Game servers".
+ * (/admin/servers/news is an old address that redirects to Updates.)
  */
 export function activeAdminHref(pathname: string): string | null {
 	let best: string | null = null;

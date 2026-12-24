@@ -22,7 +22,7 @@ export default async function ChemistryAdminPage() {
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Players' Chemistry Sets, and set grants for events and prizes."
+				description="Players' sets, and giving one as a prize."
 				title="Chemistry Sets"
 			/>
 			<div className="space-y-6">

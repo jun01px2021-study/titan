@@ -4,7 +4,7 @@ import { StaffPage } from "@/components/admin/kit/surface";
 import { PostsManager } from "@/components/admin/posts/posts-manager";
 import { requireAdminRole } from "@/components/admin/require-role";
 
-export const metadata: Metadata = { title: "Posts" };
+export const metadata: Metadata = { title: "Posts and comments" };
 
 /**
  * Posts manager: activity posts, their comments and profile comments.
@@ -16,8 +16,8 @@ export default async function AdminPostsPage() {
 	const me = await requireAdminRole("mod", "/admin/posts");
 	return (
 		<StaffPage
-			description="What players post and write on profiles. Remove what breaks the rules, restore what staff removed by mistake."
-			title="Posts"
+			description="Remove what breaks the rules, or restore what was removed by mistake."
+			title="Posts and comments"
 		>
 			<PostsManager viewerId={me.user.id} />
 		</StaffPage>

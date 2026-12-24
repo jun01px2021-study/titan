@@ -106,7 +106,7 @@ export function RconPanel() {
 			<Card>
 				<CardHeader>
 					<CardTitle className="flex items-center gap-2 text-sm">
-						<TerminalIcon className="size-4" /> Remote command
+						<TerminalIcon className="size-4" /> Run a command
 					</CardTitle>
 				</CardHeader>
 				<CardContent>

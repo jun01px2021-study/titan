@@ -19,7 +19,7 @@ export default async function AdminLogsPage({
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Moderation, RCON and website staff actions from every server."
+				description="Every staff action on the site and the servers, who did it and when."
 				title="Staff audit log"
 			/>
 			<LogBrowser actor={actor && OBJECT_ID.test(actor) ? actor : undefined} />

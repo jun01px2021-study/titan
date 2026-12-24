@@ -15,7 +15,7 @@ export default async function ArtContestsAdminPage() {
 	const me = await requireAdminRole("mod", "/admin/contests");
 	return (
 		<StaffPage
-			description="Players send in one picture each and vote. An admin confirms the winner, and the art goes on the site."
+			description="Players send in a picture and vote. An admin confirms the winner."
 			title="Art contests"
 		>
 			<ContestsManager canConfirm={hasRole(me.user.role, "admin")} />

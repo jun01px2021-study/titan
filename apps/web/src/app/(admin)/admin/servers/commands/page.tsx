@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { CommandsAdmin } from "@/components/servers/admin/commands-admin";
 
-export const metadata: Metadata = { title: "Commands" };
+export const metadata: Metadata = { title: "Chat commands" };
 
 /** Commands manager: mods and up can look, admin and up add, edit and delete. */
 export default async function Page() {

@@ -10,7 +10,7 @@ import {
 } from "@/components/commerce/economy-paths";
 import { HistoryView } from "@/components/commerce/exchange/history-view";
 
-export const metadata: Metadata = { title: "Economy ledger" };
+export const metadata: Metadata = { title: "Every player's entries" };
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -67,7 +67,7 @@ export default async function AdminEconomyLedgerPage({
 						render={<Link href={dashboard as typeof page} />}
 						variant="outline"
 					>
-						Economy
+						Whole economy
 					</Button>
 					{country ? (
 						<Button
@@ -99,7 +99,9 @@ export default async function AdminEconomyLedgerPage({
 					: "Changes to every player's balances are listed here as they happen.",
 				page,
 			}}
-			title={country ? `Ledger: ${country}` : "Ledger: everyone"}
+			title={
+				country ? `Entries of players in ${country}` : "Every player's entries"
+			}
 		/>
 	);
 }

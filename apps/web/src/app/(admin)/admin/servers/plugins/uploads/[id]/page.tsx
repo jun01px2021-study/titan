@@ -6,7 +6,7 @@ import { isObjectId } from "@/components/admin/items/item-pages";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { UploadPage } from "@/components/servers/admin/plugin-uploads/upload-page";
 
-export const metadata: Metadata = { title: "Uploaded plugin · Servers admin" };
+export const metadata: Metadata = { title: "Uploaded plugin · Plugins" };
 
 /** One uploaded plugin. Mods see it; admins and up change it, like the API. */
 export default async function Page({

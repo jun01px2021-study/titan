@@ -3,14 +3,14 @@ import type { Metadata } from "next";
 import { AdminShell } from "@/components/servers/admin/admin-shell";
 import { BuildsPanel } from "@/components/servers/admin/builds-panel";
 
-export const metadata: Metadata = { title: "Builds · Servers admin" };
+export const metadata: Metadata = { title: "Server versions" };
 
 export default async function Page() {
 	return (
 		<AdminShell
-			description="The Titan build each game server reports, and whether it is behind the published one."
+			description="The Titan version each server runs, and which ones are behind."
 			minRole="mod"
-			title="Builds"
+			title="Server versions"
 		>
 			<BuildsPanel />
 		</AdminShell>

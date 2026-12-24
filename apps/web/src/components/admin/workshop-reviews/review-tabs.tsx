@@ -10,7 +10,7 @@ import { WorkshopReviewList } from "./review-list";
 import { WorkshopReviewSettingsForm } from "./review-settings-form";
 
 /**
- * The two queues of Workshop reviews, each with an address and its own
+ * The two queues of Workshop votes, each with an address and its own
  * filters there. Submissions counts the votes waiting for the viewer's say,
  * Community votes every one nobody has reviewed.
  */

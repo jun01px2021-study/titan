@@ -1,5 +1,5 @@
 // Admin console consistency (admin-08): unique page titles in the nav, the
-// staff audit log is not called "Server logs" (that is /admin/servers/logs),
+// staff audit log is not mixed up with Server joins (/admin/servers/logs),
 // the staff role matrix the nav encodes for RCON and site alerts, and one
 // denial behaviour for every admin page (no in-page "Forbidden" screens).
 import { describe, expect, test } from "bun:test";

@@ -7,7 +7,7 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { EconomyDashboard } from "@/components/commerce/admin-economy";
 import { economyLedgerHref } from "@/components/commerce/economy-paths";
 
-export const metadata: Metadata = { title: "Economy" };
+export const metadata: Metadata = { title: "Whole economy" };
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -36,12 +36,12 @@ export default async function AdminEconomyPage({
 						render={<Link href={"/admin/commerce/ledger" as Route} />}
 						variant="outline"
 					>
-						Find a player
+						Balance history
 					</Button>
 				</>
 			}
-			description="What all players hold, what came in and went out, by country, and who holds the most. Open a country or a player to see their ledger."
-			title="Economy"
+			description="What all players hold and spend, by country. Open a country or a player for the details."
+			title="Whole economy"
 		>
 			<EconomyDashboard />
 		</StaffPage>

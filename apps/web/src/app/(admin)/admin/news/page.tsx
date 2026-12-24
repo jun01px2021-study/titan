@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { NewsManager } from "@/components/admin/news/news-manager";
 import { requireAdminRole } from "@/components/admin/require-role";
 
-export const metadata: Metadata = { title: "News" };
+export const metadata: Metadata = { title: "Updates" };
 
 /**
  * Staff news manager: in-game news (legacy news.php), blog posts and the

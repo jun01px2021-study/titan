@@ -5,7 +5,7 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 
-export const metadata: Metadata = { title: "Event dates" };
+export const metadata: Metadata = { title: "Event and season dates" };
 
 /**
  * When running events, passes and seasons end (#872), editable in one place
@@ -18,8 +18,8 @@ export default async function AdminEventDatesPage() {
 	return (
 		<PageContainer className="space-y-8">
 			<PageHeader
-				description="Everything running now that has an end date. Move an end here and the site, the API and the game follow."
-				title="Event dates"
+				description="Move the end of an event, pass or season. The site and the game follow."
+				title="Event and season dates"
 			/>
 			<AdminSettingsSearch>
 				<EventDatesPanel />

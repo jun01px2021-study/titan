@@ -5,7 +5,7 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { AddSponsorshipButton } from "@/components/admin/sponsorships/sponsorship-editor";
 import { SponsorshipList } from "@/components/admin/sponsorships/sponsorship-list";
 
-export const metadata: Metadata = { title: "Sponsorships" };
+export const metadata: Metadata = { title: "Creator videos" };
 
 /**
  * Creator sponsorships (mod+, #1363): YouTube videos made on our servers,
@@ -18,7 +18,7 @@ export default async function SponsorshipsPage() {
 		<StaffPage
 			actions={<AddSponsorshipButton />}
 			description="Videos creators made on our servers. Approving one gives the creator the YouTuber tag."
-			title="Sponsorships"
+			title="Creator videos"
 		>
 			<SponsorshipList />
 		</StaffPage>

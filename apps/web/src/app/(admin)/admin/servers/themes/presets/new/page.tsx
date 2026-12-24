@@ -4,7 +4,7 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { PresetEditor } from "@/components/servers/admin/themes/preset-editor";
 
 export const metadata: Metadata = {
-	title: "New map theme preset · Servers admin",
+	title: "New map theme preset · Map themes",
 };
 
 /** Mix a map theme; `from` is the theme or preset it starts from. */

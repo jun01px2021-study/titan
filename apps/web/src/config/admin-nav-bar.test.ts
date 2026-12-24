@@ -41,9 +41,9 @@ describe("admin phone bar", () => {
 			).toBeLessThanOrEqual(ADMIN_BAR_SLOTS);
 			expect(titles(bar.tabs)).toEqual([
 				"Overview",
-				"People",
-				"Community",
+				"Players",
 				"Support",
+				"Community",
 			]);
 			expect([...titles(bar.tabs), ...titles(bar.more)].sort()).toEqual(
 				titles(visible).sort()
@@ -97,11 +97,13 @@ describe("admin phone bar", () => {
 		expect(adminBar("user")).toEqual({ more: [], tabs: [] });
 	});
 
-	test("a moderator's Servers section opens the first page they may see", () => {
-		const servers = adminBar("mod").more.find((g) => g.title === "Servers");
-		expect(servers && sectionHref(servers)).toBe("/admin/servers/templates");
+	test("a moderator's Game servers section opens the first page they may see", () => {
+		const servers = adminBar("mod").more.find(
+			(g) => g.title === "Game servers"
+		);
+		expect(servers && sectionHref(servers)).toBe("/admin/servers/hosts");
 		const adminServers = adminBar("admin").more.find(
-			(g) => g.title === "Servers"
+			(g) => g.title === "Game servers"
 		);
 		expect(adminServers && sectionHref(adminServers)).toBe("/admin/servers");
 	});
@@ -111,24 +113,24 @@ describe("active section", () => {
 	const groups = visibleAdminNavGroups("root");
 	const cases: [string, string | null][] = [
 		["/admin", "Overview"],
-		["/admin/flags", "Overview"],
-		["/admin/users", "People"],
-		["/admin/users/abc123", "People"],
+		["/admin/flags", "Team and site"],
+		["/admin/users", "Players"],
+		["/admin/users/abc123", "Players"],
 		["/admin/posts", "Community"],
 		["/admin/support/tickets/42", "Support"],
-		["/admin/support/invoices/new", "Support"],
-		["/admin/servers", "Servers"],
-		["/admin/servers/logs", "Servers"],
-		["/admin/items/new", "Economy"],
-		["/admin/commerce/orders/u1", "Economy"],
-		["/admin/commerce/ledger/u1", "Economy"],
-		["/admin/progression", "Economy"],
-		["/admin/progression/daily-pool", "Contracts"],
-		["/admin/progression/player-contracts", "Contracts"],
-		["/admin/progression/hire", "Contracts"],
-		["/admin/progression/community-goal", "Contracts"],
-		["/admin/progression/challenge-cards", "Contracts"],
-		["/admin/challenges", "Contracts"],
+		["/admin/support/invoices/new", "Shop and gifts"],
+		["/admin/servers", "Game servers"],
+		["/admin/servers/logs", "Game servers"],
+		["/admin/items/new", "Shop and gifts"],
+		["/admin/commerce/orders/u1", "Shop and gifts"],
+		["/admin/commerce/ledger/u1", "Money and trades"],
+		["/admin/progression", "Contracts and seasons"],
+		["/admin/progression/daily-pool", "Contracts and seasons"],
+		["/admin/progression/player-bounties", "Contracts and seasons"],
+		["/admin/progression/hire", "Contracts and seasons"],
+		["/admin/progression/community-goal", "Contracts and seasons"],
+		["/admin/progression/challenge-cards", "Contracts and seasons"],
+		["/admin/campaigns", "Contracts and seasons"],
 		["/admin/no-such-page", null],
 		["/", null],
 	];
@@ -171,7 +173,7 @@ describe("waiting counts", () => {
 		expect(waitingIn(tabs, undefined)).toBe(0);
 	});
 
-	test("Workshop reviews counts the staff votes and the community votes", () => {
+	test("Workshop votes counts the staff votes and the community votes", () => {
 		const items = visibleAdminNavGroups("mod")
 			.flatMap((group) => group.items)
 			.filter((item) => item.href === "/admin/workshop-reviews");

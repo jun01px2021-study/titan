@@ -14,7 +14,7 @@ export default async function ScreenshotsPage() {
 	await requireAdminRole("mod", "/admin/gallery");
 	return (
 		<StaffPage
-			description="Players send in their own TF2 screenshots. Accepted ones show on the We Are Titan wall within minutes, and the player is told either way."
+			description="Accepted pictures show on the We Are Titan wall. The player is told either way."
 			title="Screenshots"
 		>
 			<ScreenshotQueue />

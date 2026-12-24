@@ -1,7 +1,7 @@
 // Supply Store: which items staff may put in an offer, and the item search
 // of the offer form.
 //
-// The rule follows the Challenge Factory's (docs/staff-roles.md): admins
+// The rule follows the Campaigns page's (docs/staff-roles.md): admins
 // offer ordinary items, at most 5 copies of one item per order. Gift cards,
 // Titan+ passes and EXP packs turn into credits, Titan+ time and XP when
 // used, so an offer holding one is root only. Titanium items and items that

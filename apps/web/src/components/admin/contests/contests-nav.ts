@@ -7,7 +7,7 @@ import type { AdminNavItem } from "@/config/admin-nav-types";
  * with no client code, so server components can read the nav too.
  */
 export const CONTESTS_NAV_ITEM: AdminNavItem = {
-	description: "Set up art contests, check the entries, confirm the winner",
+	description: "Run a contest and confirm the winner",
 	href: "/admin/contests",
 	icon: PaletteIcon,
 	minRole: "mod",

@@ -7,7 +7,7 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { AdminConsole } from "@/components/commerce/admin-console/admin-console";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 
-export const metadata: Metadata = { title: "Commerce admin" };
+export const metadata: Metadata = { title: "Gifts, codes and deals" };
 
 /** edit.php: Titan Plus grants, gems / credits, promo codes, stock (admin+, grants root). */
 export default async function CommerceAdminPage() {
@@ -20,11 +20,11 @@ export default async function CommerceAdminPage() {
 						nativeButton={false}
 						render={<Link href="/admin/commerce/orders" />}
 					>
-						Gem orders queue
+						Shop orders
 					</Button>
 				}
-				description="Titan+ subscribers, gems, credits, promo codes, exchange stock, daily shop deals and bundles."
-				title="Edit players"
+				description="Give Titan+ or gems, make codes, and set deals and stock."
+				title="Gifts, codes and deals"
 			/>
 			<AdminConsole isRoot={hasRole(me.user.role, "root")} />
 		</PageContainer>

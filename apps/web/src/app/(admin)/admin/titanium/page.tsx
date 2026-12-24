@@ -4,7 +4,7 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { TitaniumForm } from "@/components/inventory/titanium-form";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 
-export const metadata: Metadata = { title: "Titanium Distributor" };
+export const metadata: Metadata = { title: "Give Titanium items" };
 
 /** external/admin/titanium.php + titanium.php (mod and above). */
 export default async function TitaniumPage() {
@@ -12,8 +12,8 @@ export default async function TitaniumPage() {
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Grant Titanium-quality variants of items to players (events, giveaways)."
-				title="Titanium Distributor"
+				description="Give a player the Titanium version of an item, for an event or giveaway."
+				title="Give Titanium items"
 			/>
 			<TitaniumForm
 				me={{

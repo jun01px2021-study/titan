@@ -6,7 +6,7 @@ import { isObjectId } from "@/components/admin/items/item-pages";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { GameModePage } from "@/components/servers/admin/configs/game-mode-page";
 
-export const metadata: Metadata = { title: "Game mode · Servers admin" };
+export const metadata: Metadata = { title: "Game mode · Server templates" };
 
 /** One game mode. Mods look; admins and up edit. */
 export default async function Page({

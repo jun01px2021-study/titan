@@ -132,7 +132,7 @@ function TeamList({
 					) : null}
 				</>
 			}
-			description="Everyone on the team, their role, and the rank and level they earned with team XP: closed reports, decided appeals, bans, time on the servers and hosted events."
+			description="Everyone on the team, with their role, and the level they earned with staff work."
 			title="Team"
 		>
 			{members.length > 0 ? (

@@ -37,7 +37,7 @@ export async function BountyQueueRoute({
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Contracts players designed and paid for. New authors wait here; unreviewed contracts are refunded after 72 hours."
+				description="Contracts players designed and paid for. Unreviewed ones are refunded after 72 hours."
 				title="Player bounties"
 			/>
 			<PlayerContractQueueView data={data} q={q} sort={sort} tab={tab} />

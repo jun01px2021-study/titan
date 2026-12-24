@@ -16,7 +16,7 @@ import { load } from "@/components/support/server-api";
 import { StaffDenied } from "@/components/support/staff-denied";
 import { ServerStatusBadge } from "@/components/support/status-badge";
 
-export const metadata: Metadata = { title: "Edit Invoice" };
+export const metadata: Metadata = { title: "Edit invoice" };
 
 export default async function EditInvoicePage({
 	params,
@@ -45,7 +45,7 @@ export default async function EditInvoicePage({
 				})}
 				href="/admin/support/invoices"
 			>
-				<ArrowLeftIcon /> Invoices
+				<ArrowLeftIcon /> Server invoices
 			</Link>
 			{res.ok ? (
 				<>

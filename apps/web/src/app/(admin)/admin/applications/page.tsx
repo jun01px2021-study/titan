@@ -5,7 +5,7 @@ import { ApplicationList } from "@/components/admin/applications/application-lis
 import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminRole } from "@/components/admin/require-role";
 
-export const metadata: Metadata = { title: "Applications" };
+export const metadata: Metadata = { title: "Staff applications" };
 
 /**
  * Staff applications (mod+, #1363): who applied for which role, its status,
@@ -17,8 +17,8 @@ export default async function ApplicationsPage() {
 	return (
 		<StaffPage
 			actions={<AddApplicationButton />}
-			description="Players applying for a staff role, with their answers and whether they meet its requirements."
-			title="Applications"
+			description="Players who want to join the team, with their answers."
+			title="Staff applications"
 		>
 			<ApplicationList />
 		</StaffPage>

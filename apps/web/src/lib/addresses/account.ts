@@ -114,6 +114,6 @@ export const ACCOUNT_ADDRESSES: readonly AddressRule[] = [
 	adminTabs("/admin/supply", "tab", SUPPLY_ADMIN_PAGES),
 	adminTabs("/admin/forum", "view", FORUM_ADMIN_PAGES),
 	adminTabs("/admin/servers/maps", "tab", MAP_ADMIN_PAGES),
-	adminTabs("/admin/progression/player-contracts", "tab", BOUNTY_QUEUE_PAGES),
+	adminTabs("/admin/progression/player-bounties", "tab", BOUNTY_QUEUE_PAGES),
 	adminTabs("/admin/support/tickets", "queue", TICKET_QUEUE_PAGES),
 ];

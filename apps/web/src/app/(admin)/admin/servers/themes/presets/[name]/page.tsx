@@ -4,7 +4,7 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { PresetEditor } from "@/components/servers/admin/themes/preset-editor";
 
 export const metadata: Metadata = {
-	title: "Map theme preset · Servers admin",
+	title: "Map theme preset · Map themes",
 };
 
 /** Change a preset. It counts on every server, so admins only, like the API. */

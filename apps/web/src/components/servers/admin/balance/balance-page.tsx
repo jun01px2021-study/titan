@@ -29,7 +29,7 @@ function about(list: BalanceListId): string {
 		: `What each weapon does on the ${where}.`;
 }
 
-/** The title and tabs of a list's pages. */
+/** The heading, list switch and tabs of a list's pages. */
 export function BalancePage({
 	children,
 	list,
@@ -42,7 +42,7 @@ export function BalancePage({
 		<StaffPage
 			actions={<BalanceListSwitch list={list} />}
 			description={`${about(list)} ${note ? `${note} ` : ""}A saved change is in game after the next map change.`}
-			title={listTitle(list)}
+			title="Weapon balance"
 		>
 			<SubNav
 				items={[

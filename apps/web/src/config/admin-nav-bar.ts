@@ -75,8 +75,8 @@ export function sectionHref(group: AdminNavGroup): Route {
 
 /**
  * The section of the page at `pathname`, among `groups`: the one holding
- * the sidebar's active entry, so /admin/users/123 is People and
- * /admin/servers/logs is Servers. Null on a page outside them.
+ * the sidebar's active entry, so /admin/users/123 is Players and
+ * /admin/servers/logs is Game servers. Null on a page outside them.
  */
 export function activeAdminSection(
 	pathname: string,

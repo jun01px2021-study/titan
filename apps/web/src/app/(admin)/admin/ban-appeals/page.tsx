@@ -16,7 +16,7 @@ export default async function BanAppealsPage() {
 	return (
 		<StaffPage
 			actions={<AddBanAppealButton />}
-			description="Banned players asking to be let back in, with their ban and how each appeal ended."
+			description="Banned players asking to be let back in."
 			title="Ban appeals"
 		>
 			<BanAppealList />

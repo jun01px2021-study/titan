@@ -7,9 +7,9 @@ import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-se
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Reward tickets" };
+export const metadata: Metadata = { title: "Ticket rewards" };
 
-/** Reward tickets: earn rates and the Titan+ price (admin+). */
+/** Ticket rewards: earn rates and the Titan+ price (admin+). */
 export default async function TicketSettingsPage() {
 	const me = await getMe();
 	if (!(me && hasRole(me.user.role as Role, "admin"))) {
@@ -18,8 +18,8 @@ export default async function TicketSettingsPage() {
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Players earn tickets when staff approve their reports and accept their workshop items, and spend them only on Titan+ time. Grant or remove tickets for one player from their user page."
-				title="Reward tickets"
+				description="Players earn tickets for reports and Workshop items, and spend them on Titan+."
+				title="Ticket rewards"
 			/>
 			<AdminSettingsSearch>
 				<TicketSettingsForm />

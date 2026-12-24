@@ -6,7 +6,7 @@ import { InvoiceForm } from "@/components/support/invoice-form";
 import { load } from "@/components/support/server-api";
 import { StaffDenied } from "@/components/support/staff-denied";
 
-export const metadata: Metadata = { title: "New Invoice" };
+export const metadata: Metadata = { title: "New invoice" };
 
 export default async function NewInvoicePage() {
 	const res = await load<{ items: SponsoredServer[] }>(
@@ -29,7 +29,7 @@ export default async function NewInvoicePage() {
 		<PageContainer>
 			<PageHeader
 				description="The sponsor is notified when the invoice is issued."
-				title="New Invoice"
+				title="New invoice"
 			/>
 			{body}
 		</PageContainer>

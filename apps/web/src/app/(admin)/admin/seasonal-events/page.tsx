@@ -16,7 +16,7 @@ export default async function AdminSeasonalEventsPage() {
 	return (
 		<PageContainer className="space-y-8">
 			<PageHeader
-				description="The big events of the year on the Seasonal events page. This page only tells players about an event; starting one is done elsewhere."
+				description="Tell players about the big events of the year. This page does not start one."
 				title="Seasonal events"
 			/>
 			<SeasonalEventsManager />

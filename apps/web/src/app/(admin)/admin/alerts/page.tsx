@@ -7,7 +7,7 @@ import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-se
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
 
-export const metadata: Metadata = { title: "Alerts" };
+export const metadata: Metadata = { title: "Site alerts" };
 
 /** Legacy alert.php / external/admin/alert.php. */
 export default async function AdminAlertsPage() {
@@ -17,7 +17,7 @@ export default async function AdminAlertsPage() {
 		<PageContainer className="space-y-8">
 			<PageHeader
 				description="Saving an alert shows it again to everyone who dismissed the previous one."
-				title="Alerts"
+				title="Site alerts"
 			/>
 			<AdminSettingsSearch>
 				<AlertForm

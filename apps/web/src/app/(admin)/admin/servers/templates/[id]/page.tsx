@@ -6,7 +6,7 @@ import { isObjectId } from "@/components/admin/items/item-pages";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { TemplatePage } from "@/components/servers/admin/templates/template-page";
 
-export const metadata: Metadata = { title: "Template · Servers admin" };
+export const metadata: Metadata = { title: "Template · Server templates" };
 
 /** One server template, on its map pool. Mods look; admins and up edit. */
 export default async function Page({

@@ -218,8 +218,8 @@ export function SubscribersManager({ viewerRole }: { viewerRole: string }) {
 					) : null}
 				</>
 			}
-			description="Players with Titan+: since when, until when and how they got it. Staff who only have it with their role are not listed."
-			title="Subscribers"
+			description="Who has Titan+, since when and until when. Staff who have it with their role are not listed."
+			title="Titan+ members"
 		>
 			{counts ? <SubscriberTiles counts={counts} /> : null}
 			<SubscriberFilterBar

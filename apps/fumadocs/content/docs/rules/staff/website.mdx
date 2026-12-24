@@ -4,7 +4,7 @@ description: Tickets, reports, bans, posts, forum and the other staff tools on t
 ---
 
 Everything below lives in the staff panel at <SiteLink href="/admin">/admin</SiteLink>. Its
-home shows how many tickets, events, map requests, ban reviews, Workshop reviews and
+home shows how many tickets, events, map requests, ban votes, Workshop votes and
 community votes are waiting.
 
 <Callout type="info" title="Every action is logged">
@@ -15,12 +15,12 @@ community votes are waiting.
 
 Admins can take back some actions from the log with **Undo** and a reason: a removed post, comment,
 thread or reply, a thread lock, pin, archive or category change, a trade ban, an address-only IP
-ban, or a feature flag. Each entry can be undone once, and only while nobody changed the same
+ban, or a site feature. Each entry can be undone once, and only while nobody changed the same
 thing after it.
 
-## Board
+## Work board
 
-The <SiteLink href="/admin/board">Board</SiteLink> shows everything that is left to do in one place:
+The <SiteLink href="/admin/board">Work board</SiteLink> shows everything that is left to do in one place:
 tickets, bug reports, reports, open GitHub issues, and messages that did not arrive on Discord. Each
 card is in the column its item is really in: New, In progress, Waiting or Done lately. **Move**
 changes the item itself. Moving a new ticket to In progress gives it to you, and moving a card to
@@ -29,10 +29,10 @@ change it.
 
 ## Tickets, reports and applications
 
-Support requests arrive in <SiteLink href="/admin/support/tickets">Tickets</SiteLink>. These have
-pages of their own: <SiteLink href="/admin/reports">Reports</SiteLink> about players, posts and
+Support requests arrive in <SiteLink href="/admin/support/tickets">Support tickets</SiteLink>. These have
+pages of their own: <SiteLink href="/admin/reports">Player reports</SiteLink> about players, posts and
 comments, <SiteLink href="/admin/bug-reports">Bug reports</SiteLink>, map bugs and exploits,
-<SiteLink href="/admin/applications">Applications</SiteLink>, and
+<SiteLink href="/admin/applications">Staff applications</SiteLink>, and
 <SiteLink href="/admin/ban-appeals">Ban appeals</SiteLink>.
 
 - **Reports:** check the evidence against the [rules](/docs/rules), then give a
@@ -43,7 +43,7 @@ comments, <SiteLink href="/admin/bug-reports">Bug reports</SiteLink>, map bugs a
 - **Support requests:** reply on the ticket and close it once it is solved.
 - **Ban appeals:** each one shows the ban, the player's earlier bans and appeals, reports about
   them, staff notes and the conversation. An appeal goes to a staff vote in
-  <SiteLink href="/admin/ban-reviews">Ban reviews</SiteLink>, and the vote decides it. If you gave
+  <SiteLink href="/admin/ban-reviews">Ban votes</SiteLink>, and the vote decides it. If you gave
   the ban and no vote runs, you can accept the appeal or shorten the ban yourself. The ban changes
   in the same step. You can't vote on a ban you gave. To lift a ban, choose **False ban** or **Lifted for another
   reason**: only a false ban gives the staff member who gave it a
@@ -61,14 +61,14 @@ comments, <SiteLink href="/admin/bug-reports">Bug reports</SiteLink>, map bugs a
 
 ## Players and bans
 
-<SiteLink href="/admin/users">Users</SiteLink> finds any player. Their page shows the ban
+<SiteLink href="/admin/users">Players</SiteLink> finds any player. Their page shows the ban
 history and their [strikes](/docs/rules/staff/punishments), and has **Give a strike**, **Ban**
 and **Unban** (all need a reason). Unban lifts the website and the
 in-game ban together. To lift a ban another staff member gave, the ban goes to a staff vote.
 
 ## Posts and comments
 
-<SiteLink href="/admin/posts">Posts</SiteLink> lists posts, their comments and profile
+<SiteLink href="/admin/posts">Posts and comments</SiteLink> lists posts, their comments and profile
 comments. Remove a post that breaks the [rules](/docs/rules), with a reason; you can restore it
 later. You can't act on posts by staff of your rank or higher.
 
@@ -101,9 +101,9 @@ can't change the code? Tell an admin the page and what it should say.
 
 ## Events, maps and Workshop contracts
 
-- **Events:** approve or reject player events in <SiteLink href="/admin/events">Events</SiteLink>.
+- **Events:** approve or reject player events in <SiteLink href="/admin/events">Player events</SiteLink>.
   A rejection needs a reason, which goes to the host. Approved events show on the events list.
-- **Map requests:** answer them in <SiteLink href="/admin/servers/maps">Map requests</SiteLink>. A
+- **Map requests:** answer them in <SiteLink href="/admin/servers/maps">Maps</SiteLink>. A
   rejection needs a note to the player.
 - **Map of the week:** <SiteLink href="/admin/servers/map-week">Map of the week</SiteLink> shows the
   map of this week and the coming ones. Admins pick a map for a week, or keep a list the weeks go
@@ -111,16 +111,16 @@ can't change the code? Tell an admin the page and what it should say.
   map in the map pools with the same game mode for that week. A pool is left out when one of its
   servers does not have the map's file, and the page says which one.
 - **Workshop submissions, missions and weapon balance:** a staff vote in
-  <SiteLink href="/admin/workshop-reviews">Workshop reviews</SiteLink> accepts or declines each one,
+  <SiteLink href="/admin/workshop-reviews">Workshop votes</SiteLink> accepts or declines each one,
   and a balance change by staff goes through it too. Read what goes live, then vote with a reason.
   Each side needs 30% of the staff who can vote, at least 2. You can't vote on your own. You are
   reminded once after 48 hours, and after 7 days the owners decide. See
   [how staff decide](/docs/community/workshop#how-staff-decide).
 - **Community votes:** <SiteLink href="/admin/workshop-reviews/votes">Community votes</SiteLink>,
-  beside the submissions in Workshop reviews, lists the votes nobody has reviewed yet, oldest first.
+  beside the submissions in Workshop votes, lists the votes nobody has reviewed yet, oldest first.
   Accept a vote, or close it with a reason. Both end voting, and the player who made it is told.
 - **Workshop contracts:** approve, reject or take down contracts players made in
-  <SiteLink href="/admin/progression/player-contracts">Player contracts</SiteLink>, with a reason.
+  <SiteLink href="/admin/progression/player-bounties">Player bounties</SiteLink>, with a reason.
 - **Player hire:** end a job in <SiteLink href="/admin/progression/hire">Player hire</SiteLink>,
   with a reason. Worked minutes are paid, the rest goes back to the hirer. Only root changes the fee.
 - **Community goal:** admins see the numbers behind this week's goal in
@@ -135,16 +135,16 @@ can't change the code? Tell an admin the page and what it should say.
 
 ## Announcements
 
-- **Discord:** post an announcement to our Discord server from <SiteLink href="/admin/discord">Discord</SiteLink>.
+- **Discord:** post an announcement to our Discord server from <SiteLink href="/admin/discord">Discord announcements</SiteLink>.
   Mentions are turned off.
-- **In game:** the news shown on the servers is in <SiteLink href="/admin/servers/news">Server news</SiteLink>.
+- **In game:** the news shown on the servers is in <SiteLink href="/admin/news">Updates</SiteLink>.
 - **Blog posts by writers:** players with the writer role send posts to
   <SiteLink href="/admin/writers">Writer posts</SiteLink>. Moderators can read them. Admins publish
   a post, or turn it down with a reason the writer reads. Admins also add and remove writers there.
 - **Art contests:** set one up in <SiteLink href="/admin/contests">Art contests</SiteLink>: a type,
   a title and three dates. Take out a picture that breaks the rules with a reason the player reads.
   After voting, an admin confirms the winner, which puts the art on the site.
-- **Site-wide banner:** <SiteLink href="/admin/alerts">Alerts</SiteLink> is for admins. Moderators
+- **Site-wide banner:** <SiteLink href="/admin/alerts">Site alerts</SiteLink> is for admins. Moderators
   ask an admin.
 - **Sponsor line:** book a paid line for the game chat and the chat page in
   <SiteLink href="/admin/sponsor-lines">Sponsor lines</SiteLink>. Put the agreed price and the
@@ -163,9 +163,9 @@ can't change the code? Tell an admin the page and what it should say.
   switching it off counts from the next day. **Remove** takes it out for good, and if it is
   today's quote, another one shows at once.
 
-## Challenges
+## Campaigns
 
-<SiteLink href="/admin/challenges">Challenge Factory</SiteLink> makes event codes for
+<SiteLink href="/admin/campaigns">Campaigns</SiteLink> is where staff make event codes for
 challenges. Moderators can make event code packs with 1 to 1,000 uses and at most 5 of one
 reward item. Gift cards, Titan+ passes and EXP packs are for the owners only.
 

@@ -6,7 +6,7 @@ import { isObjectId } from "@/components/admin/items/item-pages";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { PluginPage } from "@/components/servers/admin/plugins/plugin-page";
 
-export const metadata: Metadata = { title: "Server plugins · Servers admin" };
+export const metadata: Metadata = { title: "Server plugins · Plugins" };
 
 /** One game server's plugins, as it reported them, and what has one off. */
 export default async function Page({

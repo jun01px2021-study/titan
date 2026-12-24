@@ -2,7 +2,6 @@
 // (#1126, #1746). The rest of the search list: ./admin-search-index.ts.
 import type { Role } from "@hype/auth/role-rank";
 import {
-	ActivityIcon,
 	LayersIcon,
 	type LucideIcon,
 	PackagePlusIcon,
@@ -37,39 +36,31 @@ export const EXTRA_PAGES: (LocalEntry & {
 		icon: PackagePlusIcon,
 		keywords: "page create add store",
 		minRole: ITEM_PAGE_ROLES.create,
-		sub: "Economy · add an item to the store",
+		sub: "Shop and gifts · add an item to the store",
 		title: "New item",
 	},
 	{
 		href: "/admin/commerce/economy/ledger",
 		icon: ScrollTextIcon,
-		keywords: "page all players entries money",
+		keywords: "page all players economy ledger money",
 		minRole: "admin",
-		sub: "Economy · every player's ledger entries in one list",
-		title: "Economy ledger",
+		sub: "Money and trades · every change to a balance, in one list",
+		title: "Every player's entries",
 	},
 	{
 		href: "/admin/support/invoices/new",
 		icon: ReceiptIcon,
 		keywords: "page create add bill sponsored server",
 		minRole: "root",
-		sub: "Support · bill a sponsored server",
+		sub: "Shop and gifts · bill a sponsored server",
 		title: "New invoice",
-	},
-	{
-		href: "/admin/staff/activity",
-		icon: ActivityIcon,
-		keywords: "page moderators actions bans mutes tickets hours last active",
-		minRole: "root",
-		sub: "People · what each staff member did in 7 or 30 days",
-		title: "Staff activity",
 	},
 	{
 		href: "/admin/servers/plugins/reload",
 		icon: PuzzleIcon,
 		keywords: "page restart refresh smx sourcemod phrases translations cfg",
 		minRole: "admin",
-		sub: "Servers · restart a plugin on running servers, without a map change",
+		sub: "Game servers · restart a plugin on running servers, without a map change",
 		title: "Reload plugins",
 	},
 	{
@@ -77,7 +68,7 @@ export const EXTRA_PAGES: (LocalEntry & {
 		icon: PuzzleIcon,
 		keywords: "page smx sourcemod added by hand versions",
 		minRole: "mod",
-		sub: "Servers · plugins added by hand and where each one runs",
+		sub: "Game servers · plugins added by hand and where each one runs",
 		title: "Uploaded plugins",
 	},
 	{
@@ -85,7 +76,7 @@ export const EXTRA_PAGES: (LocalEntry & {
 		icon: PuzzleIcon,
 		keywords: "page create add smx sourcemod file",
 		minRole: "admin",
-		sub: "Servers · add a plugin or its next version",
+		sub: "Game servers · add a plugin or its next version",
 		title: "Upload a plugin",
 	},
 	{
@@ -93,7 +84,7 @@ export const EXTRA_PAGES: (LocalEntry & {
 		icon: LayersIcon,
 		keywords: "page packs configs mode pack base template every server",
 		minRole: "mod",
-		sub: "Servers · the plugins every game server starts from",
+		sub: "Game servers · the plugins every game server starts from",
 		title: "All servers: plugins",
 	},
 	{
@@ -101,7 +92,7 @@ export const EXTRA_PAGES: (LocalEntry & {
 		icon: LayersIcon,
 		keywords: "page packs configs mode pack config cvar base template",
 		minRole: "mod",
-		sub: "Servers · the settings every game server starts from",
+		sub: "Game servers · the settings every game server starts from",
 		title: "All servers: settings",
 	},
 	{
@@ -109,7 +100,7 @@ export const EXTRA_PAGES: (LocalEntry & {
 		icon: PaletteIcon,
 		keywords: "page create add sky light fog weather customize mix",
 		minRole: "admin",
-		sub: "Servers · mix a map theme for every server",
+		sub: "Game servers · mix a map theme for every server",
 		title: "New map theme preset",
 	},
 	...ADMIN_TAB_ENTRIES,

@@ -4,14 +4,14 @@ import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-se
 import { AdminShell } from "@/components/servers/admin/admin-shell";
 import { ConfigPanel } from "@/components/servers/admin/config-panel";
 
-export const metadata: Metadata = { title: "General settings · Servers admin" };
+export const metadata: Metadata = { title: "Server settings" };
 
 export default async function Page() {
 	return (
 		<AdminShell
-			description="Discord webhooks, FastDL, Auto seed and the welcome boost."
+			description="Discord posts, map downloads, filling empty servers and the welcome boost."
 			minRole="root"
-			title="General settings"
+			title="Server settings"
 		>
 			<AdminSettingsSearch>
 				<ConfigPanel />

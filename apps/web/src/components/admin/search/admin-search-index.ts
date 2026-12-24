@@ -47,7 +47,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "alert banner notice pill right column every page",
 		minRole: "admin",
 		page: "/admin/alerts",
-		sub: "Alerts · the card shown on every page",
+		sub: "Site alerts · the card shown on every page",
 		title: "Global alert",
 	},
 	{
@@ -56,7 +56,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "alert banner notice home page",
 		minRole: "admin",
 		page: "/admin/alerts",
-		sub: "Alerts · the second card on the home page",
+		sub: "Site alerts · the second card on the home page",
 		title: "Home alert",
 	},
 	{
@@ -65,7 +65,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "promotion cross promo renown switch",
 		minRole: "admin",
 		page: "/admin/alerts",
-		sub: "Alerts · cross-promotion switch",
+		sub: "Site alerts · cross-promotion switch",
 		title: "Renown promotion",
 	},
 	{
@@ -74,7 +74,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "discord announce announcement webhook embed post",
 		minRole: "mod",
 		page: "/admin/discord",
-		sub: "Discord · post an announcement",
+		sub: "Discord announcements · post an announcement",
 		title: "Discord announcement",
 	},
 	{
@@ -83,7 +83,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "discord announcement heading",
 		minRole: "mod",
 		page: "/admin/discord",
-		sub: "Discord · part of the announcement",
+		sub: "Discord announcements · part of the announcement",
 		title: "Discord announcement title",
 	},
 	{
@@ -92,7 +92,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "discord embed colour bar",
 		minRole: "mod",
 		page: "/admin/discord",
-		sub: "Discord · part of the announcement",
+		sub: "Discord announcements · part of the announcement",
 		title: "Discord announcement colour",
 	},
 	{
@@ -101,7 +101,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "end extend season pass battle pass event deadline",
 		minRole: "admin",
 		page: "/admin/event-dates",
-		sub: "Event dates · move when something ends",
+		sub: "Event and season dates · move when something ends",
 		title: "Running events, passes and seasons",
 	},
 	{
@@ -110,7 +110,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "reward earn approved",
 		minRole: "admin",
 		page: "/admin/commerce/tickets",
-		sub: "Reward tickets · what a report pays",
+		sub: "Ticket rewards · what a report pays",
 		title: "Tickets per approved report",
 	},
 	{
@@ -119,7 +119,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "reward earn accepted",
 		minRole: "admin",
 		page: "/admin/commerce/tickets",
-		sub: "Reward tickets · what an item pays",
+		sub: "Ticket rewards · what an item pays",
 		title: "Tickets per accepted workshop item",
 	},
 	{
@@ -128,7 +128,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "cost price redeem titan plus",
 		minRole: "admin",
 		page: "/admin/commerce/tickets",
-		sub: "Reward tickets · what one redemption costs",
+		sub: "Ticket rewards · what one redemption costs",
 		title: "Titan+ price in tickets",
 	},
 	{
@@ -137,7 +137,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "redeem titan plus length",
 		minRole: "admin",
 		page: "/admin/commerce/tickets",
-		sub: "Reward tickets · what one redemption gives",
+		sub: "Ticket rewards · what one redemption gives",
 		title: "Titan+ days per redemption",
 	},
 	{
@@ -228,7 +228,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		minRole: "root",
 		page: "/admin/ban-reviews",
 		sub: "Vote rules · share of the voters one side needs",
-		title: "Ban review: votes needed",
+		title: "Ban vote: votes needed",
 	},
 	{
 		anchor: "ban-reviews-minimum",
@@ -237,7 +237,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		minRole: "root",
 		page: "/admin/ban-reviews",
 		sub: "Vote rules · fewest votes a side needs",
-		title: "Ban review: minimum votes",
+		title: "Ban vote: minimum votes",
 	},
 	{
 		anchor: "ban-reviews-reviewMinDays",
@@ -246,7 +246,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		minRole: "root",
 		page: "/admin/ban-reviews",
 		sub: "Vote rules · website bans this long go to a vote",
-		title: "Ban review: vote on bans from",
+		title: "Ban vote: vote on bans from",
 	},
 	{
 		anchor: "strikes-limit",
@@ -281,7 +281,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "event create cost price player gems",
 		minRole: "admin",
 		page: "/admin/events",
-		sub: "Events · what a player pays to create one",
+		sub: "Player events · what a player pays to create one",
 		title: "Event fee",
 	},
 	...SERVERS_CONFIG_ENTRIES,
@@ -291,7 +291,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "force update optional patch build plugin",
 		minRole: "root",
 		page: "/admin/servers/version",
-		sub: "Version · make servers take the new build",
+		sub: "Required version · make servers take the new build",
 		title: "Force update",
 	},
 	{
@@ -300,7 +300,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "new patch discord post build",
 		minRole: "root",
 		page: "/admin/servers/version",
-		sub: "Version · post each new patch on Discord",
+		sub: "Required version · post each new patch on Discord",
 		title: "Announce new patches",
 	},
 	{
@@ -354,7 +354,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "give grant titan plus gems credits giveaway balance",
 		minRole: "root",
 		page: "/admin/commerce",
-		sub: "Commerce · Titan+, gems or credits",
+		sub: "Gifts, codes and deals · Titan+, gems or credits",
 		title: "Give to a player",
 	},
 	{
@@ -363,7 +363,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "coupon code discount create",
 		minRole: "root",
 		page: "/admin/commerce",
-		sub: "Commerce · a new code players can redeem",
+		sub: "Gifts, codes and deals · a new code players can redeem",
 		title: "Add promo code",
 	},
 	{
@@ -372,7 +372,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "exchange amount units",
 		minRole: "admin",
 		page: "/admin/commerce",
-		sub: "Commerce · how many of each item are left",
+		sub: "Gifts, codes and deals · how many of each item are left",
 		title: "Exchange stock",
 	},
 	{
@@ -381,7 +381,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "daily deal sale discount shop",
 		minRole: "root",
 		page: "/admin/commerce",
-		sub: "Commerce · what is on sale in the shop today",
+		sub: "Gifts, codes and deals · what is on sale in the shop today",
 		title: "Daily shop deals",
 	},
 	{
@@ -390,7 +390,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "bundle set pack shop theme discount",
 		minRole: "root",
 		page: "/admin/commerce",
-		sub: "Commerce · items sold together for less",
+		sub: "Gifts, codes and deals · items sold together for less",
 		title: "Shop bundles",
 	},
 	{
@@ -399,7 +399,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "coupon code list switch off",
 		minRole: "admin",
 		page: "/admin/commerce",
-		sub: "Commerce · every code, with search",
+		sub: "Gifts, codes and deals · every code, with search",
 		title: "Promo codes",
 	},
 	{
@@ -408,7 +408,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "voucher discount code percent off cart end",
 		minRole: "admin",
 		page: "/admin/commerce",
-		sub: "Commerce · discounts for the cart, by code or item",
+		sub: "Gifts, codes and deals · discounts for the cart, by code or item",
 		title: "Shop vouchers",
 	},
 	{
@@ -417,7 +417,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		keywords: "creator code streamer youtuber support percent payout",
 		minRole: "admin",
 		page: "/admin/commerce",
-		sub: "Commerce · who earns from sales with their code",
+		sub: "Gifts, codes and deals · who earns from sales with their code",
 		title: "Creator codes",
 	},
 ];
@@ -445,7 +445,7 @@ export function settingEntries(
 				href: `/admin/flags#${flagAnchor(key)}`,
 				icon: ToggleRightIcon,
 				keywords: `setting feature flag switch ${FEATURE_FLAGS[key].description}`,
-				sub: `Feature flag · ${flagSummary(FEATURE_FLAGS[key].description)}`,
+				sub: `Site feature · ${flagSummary(FEATURE_FLAGS[key].description)}`,
 				title: key,
 			}))
 		: [];
@@ -461,7 +461,7 @@ export function consoleEntries(
 		group.items.map((item) => ({
 			href: item.href as string,
 			icon: item.icon,
-			keywords: "page",
+			keywords: ["page", item.keywords].filter(Boolean).join(" "),
 			sub: [group.title, item.description].filter(Boolean).join(" · "),
 			title: item.title,
 		}))

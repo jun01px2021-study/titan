@@ -47,7 +47,9 @@ test("game API: staff see the demo servers' sync status and event audit", async 
 
 	const res = await page.goto("/admin/servers/game-api");
 	expect(res?.status()).toBe(200);
-	await expect(page.getByRole("heading", { name: "Game API" })).toBeVisible();
+	await expect(
+		page.getByRole("heading", { name: "Server connections" })
+	).toBeVisible();
 	// The event audit lists the seeded batches (all servers by default).
 	await expect(page.getByText("session.start").first()).toBeVisible();
 	await page.waitForLoadState("load");

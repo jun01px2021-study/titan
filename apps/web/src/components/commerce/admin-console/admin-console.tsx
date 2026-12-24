@@ -10,7 +10,7 @@ import { StockEditor } from "./stock-editor";
 import { VouchersCard } from "./vouchers-card";
 
 /**
- * Edit players: give Titan+, gems, credits or giveaway gems to one player,
+ * Gifts, codes and deals: give Titan+, gems, credits or giveaway gems to one player,
  * add promo codes (root), item stock, the shop's daily deals and bundles
  * (root), every code with search, filters and sort, the shop vouchers (#202)
  * and the creator codes (#538). The console search lands on each part by its id (#1126).

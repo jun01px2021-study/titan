@@ -3,15 +3,14 @@ import { LayersIcon } from "lucide-react";
 import type { AdminNavItem } from "@/config/admin-nav";
 
 /**
- * The staff nav entry of server templates (titantf/titan#690), listed under
- * Servers right above Map pools. Plain data with no client code, so server
- * components can read the nav too.
+ * The staff nav entry of server templates (titantf/titan#690). Plain data with
+ * no client code, so server components can read the nav too.
  */
 export const TEMPLATES_NAV_ITEM: AdminNavItem = {
-	description:
-		"What servers run: map pool, missions, plugins, settings, game modes",
+	description: "What each server runs: maps, plugins, settings",
 	href: "/admin/servers/templates",
 	icon: LayersIcon,
+	keywords: "templates",
 	minRole: "mod",
-	title: "Templates",
+	title: "Server templates",
 };

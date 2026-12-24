@@ -79,7 +79,7 @@ export default async function ReportPage({
 				})}
 				href="/admin/reports"
 			>
-				<ArrowLeftIcon /> Reports
+				<ArrowLeftIcon /> Player reports
 			</Link>
 			{res.ok ? (
 				<ReportDetailView

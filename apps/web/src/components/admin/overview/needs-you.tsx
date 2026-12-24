@@ -66,13 +66,13 @@ export function NeedsYou({
 		{
 			href: "/admin/ban-reviews",
 			key: "ban-reviews",
-			label: "Ban reviews",
+			label: "Ban votes",
 			n: queue(data?.banReviews),
 		},
 		{
 			href: WORKSHOP_REVIEWS_NAV_ITEM.href,
 			key: "workshop-reviews",
-			label: "Workshop reviews",
+			label: "Workshop votes",
 			n: queue(data?.workshopReviews),
 		},
 		{

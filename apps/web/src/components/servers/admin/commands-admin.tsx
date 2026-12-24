@@ -211,7 +211,7 @@ export function CommandsAdmin({ role }: { role: string }) {
 					? `${COMMANDS_INTRO} ${countLabel(all.length, "command")} in ${countLabel(categories.length, "category", "categories")}.`
 					: COMMANDS_INTRO
 			}
-			title="Commands"
+			title="Chat commands"
 		>
 			<FilterBar>
 				<SearchField

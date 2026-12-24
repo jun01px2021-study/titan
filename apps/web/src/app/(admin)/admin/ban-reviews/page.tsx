@@ -7,7 +7,7 @@ import { StrikeSettingsForm } from "@/components/admin/ban-reviews/strike-settin
 import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminRole } from "@/components/admin/require-role";
 
-export const metadata: Metadata = { title: "Ban reviews" };
+export const metadata: Metadata = { title: "Ban votes" };
 
 /**
  * Staff votes on long bans, ban appeals and unbans of someone else's ban
@@ -17,8 +17,8 @@ export default async function BanReviewsPage() {
 	const me = await requireAdminRole("mod", "/admin/ban-reviews");
 	return (
 		<StaffPage
-			description="No one staff member decides a long ban, an appeal or lifting someone else's ban alone. Each case goes to a staff vote, and every vote and reason is open to the team."
-			title="Ban reviews"
+			description="Staff vote on long bans, appeals and unbans. The whole team sees every vote and reason."
+			title="Ban votes"
 		>
 			<BanReviewList />
 			<BanReviewSettingsForm canEdit={hasRole(me.user.role, "root")} />

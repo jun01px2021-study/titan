@@ -275,8 +275,8 @@ export function EventsManager() {
 					</StatusPill>
 				) : undefined
 			}
-			description="Review what players submit and manage what is on the calendar. A repeating event is one row."
-			title="Events"
+			description="Approve events and manage the calendar. A repeating event is one row."
+			title="Player events"
 		>
 			<FilterBar>
 				<SearchField

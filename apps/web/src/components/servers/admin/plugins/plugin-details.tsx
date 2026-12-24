@@ -60,7 +60,7 @@ function placeHint(plugin: ServerPlugin): string | null {
 		return "Always on: other plugins, bans, sign-in or saved player data need it.";
 	}
 	if (plugin.offFrom === "flag") {
-		return "An admin switches the feature on the Feature flags page.";
+		return "An admin switches the feature on the Site features page.";
 	}
 	if (plugin.neededBy.length > 0) {
 		return `Switched off, but it stays on while these need it: ${plugin.neededBy.join(", ")}.`;

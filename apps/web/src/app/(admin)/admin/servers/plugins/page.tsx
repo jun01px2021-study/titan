@@ -10,7 +10,7 @@ import {
 } from "@/components/servers/admin/plugins/plugins-buttons";
 import { PluginsView } from "@/components/servers/admin/plugins/plugins-view";
 
-export const metadata: Metadata = { title: "Plugins · Servers admin" };
+export const metadata: Metadata = { title: "Plugins" };
 
 /** Every server's plugins, and the way to the ones admins uploaded. */
 export default async function Page() {
@@ -25,7 +25,7 @@ export default async function Page() {
 					{canAdmin ? <UploadPluginButton /> : null}
 				</>
 			}
-			description="What each game server loaded at its last map start. Plugins go on or off in Templates, or in a server's exceptions."
+			description="What each server has loaded. Switch plugins on or off in Server templates."
 			title="Plugins"
 		>
 			<PluginsView />

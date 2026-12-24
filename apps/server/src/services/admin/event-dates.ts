@@ -146,7 +146,7 @@ async function challengeSetRows(now: Date): Promise<EventDate[]> {
 		.lean<{ _id: Id; expiresAt: Date; name: string; unlockAt: Date }[]>();
 	return sets.map((s) => ({
 		endsAt: s.expiresAt.toISOString(),
-		href: "/admin/challenges",
+		href: "/admin/campaigns",
 		key: `challenge-set:${s._id.toString()}`,
 		kind: "challengeSet",
 		label: `${s.name} (campaign contract)`,

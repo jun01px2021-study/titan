@@ -6,7 +6,7 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { ThemePresets } from "@/components/servers/admin/themes/theme-presets";
 import { ThemesView } from "@/components/servers/admin/themes/themes-view";
 
-export const metadata: Metadata = { title: "Map themes · Servers admin" };
+export const metadata: Metadata = { title: "Map themes" };
 
 /** Every server with the look its map has now, and the presets of staff. */
 export default async function Page() {
@@ -14,7 +14,7 @@ export default async function Page() {
 	const canAdmin = hasRole(me.user.role, "admin");
 	return (
 		<StaffPage
-			description="The sky, light and fog of the map on each game server, and who chose it. Open a server to choose another."
+			description="The sky, light and fog on each server. Open a server to change it."
 			title="Map themes"
 		>
 			<ThemesView canAdmin={canAdmin} />

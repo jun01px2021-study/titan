@@ -24,7 +24,7 @@ import { pageParam } from "@/components/support/page-links";
 import { load } from "@/components/support/server-api";
 import { StaffDenied } from "@/components/support/staff-denied";
 
-export const metadata: Metadata = { title: "Sponsored Invoices" };
+export const metadata: Metadata = { title: "Server invoices" };
 
 const PATH = "/admin/support/invoices";
 const LIMIT = 50;
@@ -67,8 +67,8 @@ export default async function AdminInvoicesPage({
 						<PlusIcon /> New invoice
 					</Link>
 				}
-				description="All sponsored server invoices (site owner only)."
-				title="Sponsored Invoices"
+				description="Bills for sponsored servers. Only owners see this page."
+				title="Server invoices"
 			/>
 			{res.ok ? (
 				<div className="space-y-3">

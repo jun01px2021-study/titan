@@ -6,7 +6,7 @@ import { isObjectId } from "@/components/admin/items/item-pages";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { ThemePage } from "@/components/servers/admin/themes/theme-page";
 
-export const metadata: Metadata = { title: "Map theme · Servers admin" };
+export const metadata: Metadata = { title: "Map theme · Map themes" };
 
 /** One game server's theme. Mods see it; admins and up choose, like the API. */
 export default async function Page({

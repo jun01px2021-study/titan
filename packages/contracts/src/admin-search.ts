@@ -25,17 +25,17 @@ export type AdminSearchKind = (typeof ADMIN_SEARCH_KINDS)[number];
 /** Group names, as the search lists them. */
 export const ADMIN_SEARCH_TITLES: Record<AdminSearchKind, string> = {
 	appeals: "Ban appeals",
-	applications: "Applications",
-	invoices: "Invoices",
+	applications: "Staff applications",
+	invoices: "Server invoices",
 	issues: "Issues",
 	items: "Items",
-	orders: "Orders",
+	orders: "Shop orders",
 	players: "Players",
-	reports: "Reports",
-	reviews: "Ban reviews",
+	reports: "Player reports",
+	reviews: "Ban votes",
 	servers: "Game servers",
-	sponsorships: "Sponsorships",
-	tickets: "Tickets",
+	sponsorships: "Creator videos",
+	tickets: "Support tickets",
 };
 
 /** A query needs this many characters; a ticket or invoice number less. */

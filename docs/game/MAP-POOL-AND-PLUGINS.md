@@ -106,7 +106,7 @@ Which MvM missions a server plays (Servers > Mission pools). The website side is
   off after a restart), and a file this server moved comes back when it is no
   longer off. SourceMod unloads and loads them at the map change; the next map
   start checks that it did.
-- A feature flag (Admin > Feature flags) can name the plugin that is the feature
+- A feature flag (Admin > Site features) can name the plugin that is the feature
   and nothing else (`plugin` in `packages/contracts/src/flag-registry.ts`; today
   `wearLoadouts`: `titan-tf2loadout`). While the flag is off, the plugin is in the
   off list of every server, above every template and exception. With the flag on

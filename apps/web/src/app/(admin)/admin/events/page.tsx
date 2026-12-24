@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { EventsManager } from "@/components/admin/events/events-manager";
 import { requireAdminRole } from "@/components/admin/require-role";
 
-export const metadata: Metadata = { title: "Events" };
+export const metadata: Metadata = { title: "Player events" };
 
 /**
  * Staff events manager (legacy external/admin/events.php): the review queue,

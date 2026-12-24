@@ -5,7 +5,7 @@ import { AddReportButton } from "@/components/admin/reports/report-editor";
 import { ReportList } from "@/components/admin/reports/report-list";
 import { requireAdminRole } from "@/components/admin/require-role";
 
-export const metadata: Metadata = { title: "Reports" };
+export const metadata: Metadata = { title: "Player reports" };
 
 /**
  * Player and content reports (mod+, #1629): records of their own, no longer
@@ -16,8 +16,8 @@ export default async function ReportsPage() {
 	return (
 		<StaffPage
 			actions={<AddReportButton />}
-			description="Players, posts, comments and trades that were reported on the website and in game. Replies reach the player who reported it."
-			title="Reports"
+			description="Players, posts and trades that were reported. Replies reach the player who reported it."
+			title="Player reports"
 		>
 			<ReportList />
 		</StaffPage>

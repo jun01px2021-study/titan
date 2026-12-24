@@ -23,7 +23,7 @@ import { pageParam } from "@/components/support/page-links";
 import { load } from "@/components/support/server-api";
 import { StaffDenied } from "@/components/support/staff-denied";
 
-export const metadata: Metadata = { title: "Sponsored Servers" };
+export const metadata: Metadata = { title: "Sponsored servers" };
 
 const PATH = "/admin/support/servers";
 const LIMIT = 50;
@@ -58,8 +58,8 @@ export default async function AdminServersPage({
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Every sponsored server order (site owner only)."
-				title="Sponsored Servers"
+				description="Orders for a sponsored server. Only owners see this page."
+				title="Sponsored servers"
 			/>
 			{res.ok && (narrowed || res.data.items.length > 0) ? (
 				<div className="space-y-2">

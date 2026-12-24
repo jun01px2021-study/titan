@@ -74,7 +74,7 @@ const ELSEWHERE: Partial<Record<ContentReportType, ReactNode>> = {
 			Staff take a contract down in the{" "}
 			<Link
 				className="font-medium text-brand-text underline-offset-4 hover:underline"
-				href={"/admin/progression/player-contracts/reported" as Route}
+				href={"/admin/progression/player-bounties/reported" as Route}
 				prefetch={false}
 			>
 				contract queue

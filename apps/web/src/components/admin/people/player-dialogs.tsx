@@ -50,7 +50,7 @@ function UnbanDialog({
 			if (res.pending) {
 				toast.success("Sent to a staff vote", {
 					description:
-						"The ban stays until enough staff vote to lift it. Follow it under Ban reviews.",
+						"The ban stays until enough staff vote to lift it. Follow it under Ban votes.",
 				});
 			} else {
 				toast.success("Player unbanned");

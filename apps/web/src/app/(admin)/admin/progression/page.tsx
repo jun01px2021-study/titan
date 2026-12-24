@@ -1,15 +1,13 @@
-// Admin tooling for daily contracts, battle pass campaigns and contracts (no legacy page).
+// Battle passes, and the ends and rewards of the seasons.
 import type { Metadata } from "next";
 
 import { requireAdminRole } from "@/components/admin/require-role";
-import {
-	type AdminOverview,
-	ProgressionAdmin,
-} from "@/components/progression/admin";
+import { ProgressionAdmin } from "@/components/progression/admin";
+import type { AdminOverview } from "@/components/progression/admin-shared";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
 
-export const metadata: Metadata = { title: "Progression" };
+export const metadata: Metadata = { title: "Passes and seasons" };
 
 export default async function ProgressionAdminPage() {
 	await requireAdminRole("admin", "/admin/progression");
@@ -21,8 +19,8 @@ export default async function ProgressionAdminPage() {
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Daily contracts, bounties and battle passes."
-				title="Progression"
+				description="Battle passes, season ends and rewards."
+				title="Passes and seasons"
 			/>
 			<ProgressionAdmin data={data} />
 		</PageContainer>

@@ -7,9 +7,10 @@ import type { AdminNavItem } from "@/config/admin-nav";
  * data with no client code, so server components can read the nav too.
  */
 export const BOARD_NAV_ITEM: AdminNavItem = {
-	description: "What is left to do on GitHub, the forum, support and Discord",
+	description: "Open work from GitHub, the forum, support and Discord",
 	href: "/admin/board",
 	icon: SquareKanbanIcon,
+	keywords: "board",
 	minRole: "mod",
-	title: "Board",
+	title: "Work board",
 };

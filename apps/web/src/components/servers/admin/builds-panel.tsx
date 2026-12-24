@@ -193,7 +193,7 @@ function PublishedLine({
 	if (!published) {
 		return (
 			<p className="text-muted-foreground text-sm">
-				No build is published under Versioning, so servers are not compared.
+				No version is set under Required version, so servers are not compared.
 			</p>
 		);
 	}

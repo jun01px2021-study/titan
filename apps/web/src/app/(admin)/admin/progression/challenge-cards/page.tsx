@@ -11,7 +11,7 @@ export default async function ChallengeCardsAdminPage() {
 	await requireAdminRole("mod", "/admin/progression/challenge-cards");
 	return (
 		<StaffPage
-			description="Challenges players made in the game. Remove a card with a bad name or a bad idea."
+			description="Challenges players made in the game. Remove the bad ones."
 			title="Challenge cards"
 		>
 			<CardAdminCards />

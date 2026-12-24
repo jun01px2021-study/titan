@@ -49,7 +49,7 @@ export function PlayerAlertForm({
 		},
 	});
 	return (
-		<Card className="max-w-2xl">
+		<Card>
 			<CardContent>
 				<form
 					noValidate

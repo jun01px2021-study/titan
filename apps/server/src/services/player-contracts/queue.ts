@@ -1,4 +1,4 @@
-// The staff queue of player contracts (/admin/progression/player-contracts):
+// The staff queue of player contracts (/admin/progression/player-bounties):
 // Pending (oldest first, the 72 hour clock runs), Live, Reported (open
 // player reports, from POST /api/support/reports type "contract") and Ended.
 import {

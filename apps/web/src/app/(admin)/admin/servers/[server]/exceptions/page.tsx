@@ -6,7 +6,7 @@ import { isObjectId } from "@/components/admin/items/item-pages";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { ExceptionsPage } from "@/components/servers/admin/one-server/exceptions-page";
 
-export const metadata: Metadata = { title: "Exceptions · Servers admin" };
+export const metadata: Metadata = { title: "Exceptions · Game servers" };
 
 /** What one server does differently. Mods look; admins and up edit. */
 export default async function Page({

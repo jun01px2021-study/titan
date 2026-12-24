@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { SubscribersManager } from "@/components/admin/subscribers-manager";
 
-export const metadata: Metadata = { title: "Subscribers" };
+export const metadata: Metadata = { title: "Titan+ members" };
 
 /**
  * Titan Plus subscribers (admin and up). The manager renders the page frame;

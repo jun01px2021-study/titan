@@ -31,7 +31,7 @@ export default async function WorkshopReviewPage({
 	);
 	return (
 		<PageContainer>
-			<BackLink href="/admin/workshop-reviews">Workshop reviews</BackLink>
+			<BackLink href="/admin/workshop-reviews">Workshop votes</BackLink>
 			<WorkshopReviewDetailView initial={review} />
 		</PageContainer>
 	);

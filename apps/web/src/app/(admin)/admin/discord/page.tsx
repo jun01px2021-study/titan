@@ -6,7 +6,7 @@ import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-se
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
 
-export const metadata: Metadata = { title: "Discord" };
+export const metadata: Metadata = { title: "Discord announcements" };
 
 /** Legacy discord.php / external/admin/discord.php. */
 export default async function AdminDiscordPage() {
@@ -18,8 +18,8 @@ export default async function AdminDiscordPage() {
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Post a message or announcement on the Discord server."
-				title="Discord announcement"
+				description="Post a message on the Discord server."
+				title="Discord announcements"
 			/>
 			<AdminSettingsSearch>
 				<DiscordForm channels={channels} defaultColor={defaultColor} />

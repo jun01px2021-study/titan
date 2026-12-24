@@ -15,7 +15,7 @@ export default async function AdEarningsAdminPage() {
 	await requireAdminRole("admin", "/admin/commerce/ad-earnings");
 	return (
 		<StaffPage
-			description="What ads and sponsors showed and earned, per day, server and source. Only what is recorded: a number nobody has is marked, not shown as 0. Days are UTC."
+			description="What ads and sponsors earned per day. Missing numbers are marked, not shown as 0. Days are UTC."
 			title="Ad earnings"
 		>
 			<AdEarningsManager />

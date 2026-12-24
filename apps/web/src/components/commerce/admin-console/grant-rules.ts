@@ -1,4 +1,4 @@
-// What each Edit players form sends and how the confirm step words it
+// What each gift form sends and how the confirm step words it
 // (pure; unit-tested in grant-rules.test.ts). Amounts are picked from
 // presets or typed; money travels as integer cents.
 import {

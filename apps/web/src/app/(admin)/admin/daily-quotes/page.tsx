@@ -16,7 +16,7 @@ export default async function AdminDailyQuotesPage() {
 	return (
 		<PageContainer className="space-y-8">
 			<PageHeader
-				description="One line spoken in TF2 per UTC day, the same on every server: in the Today menu and on the daily tasks page. With no quote switched on, nothing shows."
+				description="One line from TF2 a day, the same on every server. With no quote switched on, nothing shows."
 				title="Quote of the day"
 			/>
 			<DailyQuotesManager />

@@ -7,7 +7,7 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { TemplatePage } from "@/components/servers/admin/templates/template-page";
 import { isTemplateTab } from "@/components/servers/admin/templates/template-tabs";
 
-export const metadata: Metadata = { title: "Template · Servers admin" };
+export const metadata: Metadata = { title: "Template · Server templates" };
 
 /** The other tabs of a server template. Mods look; admins and up edit. */
 export default async function Page({

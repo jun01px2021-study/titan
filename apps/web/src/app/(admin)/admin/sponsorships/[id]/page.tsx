@@ -42,7 +42,7 @@ export default async function SponsorshipPage({
 				})}
 				href="/admin/sponsorships"
 			>
-				<ArrowLeftIcon /> Sponsorships
+				<ArrowLeftIcon /> Creator videos
 			</Link>
 			{res.ok ? (
 				<>

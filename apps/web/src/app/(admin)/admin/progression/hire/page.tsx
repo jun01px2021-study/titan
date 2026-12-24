@@ -12,7 +12,7 @@ export default async function AdminHirePage() {
 	const me = await requireAdminRole("mod", "/admin/progression/hire");
 	return (
 		<StaffPage
-			description="Players who hire each other as targets on the Idle server. Titan holds the gems until a job ends."
+			description="Players hire each other on the Idle server. Titan holds the gems until a job ends."
 			title="Player hire"
 		>
 			<HireAdminList />

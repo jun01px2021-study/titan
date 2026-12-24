@@ -5,7 +5,7 @@ import { isObjectId } from "@/components/admin/items/item-pages";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { FilesPage } from "@/components/servers/admin/one-server/files-page";
 
-export const metadata: Metadata = { title: "Files · Servers admin" };
+export const metadata: Metadata = { title: "Files · Game servers" };
 
 /** The files one server has besides its plugins. Mods and up, read only. */
 export default async function Page({

@@ -16,7 +16,7 @@ import { StaffDenied } from "@/components/support/staff-denied";
 import { ServerStatusBadge } from "@/components/support/status-badge";
 import { apiGet } from "@/lib/api";
 
-export const metadata: Metadata = { title: "Edit Sponsored Server" };
+export const metadata: Metadata = { title: "Edit sponsored server" };
 
 export default async function EditServerPage({
 	params,

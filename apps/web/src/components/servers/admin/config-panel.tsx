@@ -74,7 +74,7 @@ export function ConfigPanel() {
 		);
 	}
 	if (!data) {
-		return <Skeleton className="h-96 w-full max-w-2xl" />;
+		return <Skeleton className="h-96 w-full" />;
 	}
 	const value = (key: keyof Config) => patch[key] ?? String(data[key] ?? "");
 	const input = (key: keyof Config, label: string, hint?: string) => (
@@ -90,7 +90,7 @@ export function ConfigPanel() {
 	);
 	return (
 		<div className="grid gap-6">
-			<Card className="max-w-2xl">
+			<Card>
 				<CardContent>
 					<form
 						onSubmit={(e) => {

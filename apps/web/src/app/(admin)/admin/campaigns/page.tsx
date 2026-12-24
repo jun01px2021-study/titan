@@ -8,12 +8,12 @@ import { apiGetForPage } from "@/lib/api";
 
 export const metadata: Metadata = {
 	description: "Create new campaigns, or manage existing ones.",
-	title: "Campaign Factory",
+	title: "Campaigns",
 };
 
-const PATH = "/admin/challenges";
+const PATH = "/admin/campaigns";
 
-export default async function ChallengeFactoryPage() {
+export default async function CampaignsPage() {
 	await requireAdminRole("mod", PATH);
 	const options = await apiGetForPage<FactoryOptions>(
 		"/api/challenges/factory",
@@ -23,8 +23,8 @@ export default async function ChallengeFactoryPage() {
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Create campaigns and their contracts for events."
-				title="Campaign Factory"
+				description="Make campaigns and their contracts for events."
+				title="Campaigns"
 			/>
 			<ChallengeFactory initial={options} />
 		</PageContainer>

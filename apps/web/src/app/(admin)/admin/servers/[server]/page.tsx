@@ -5,7 +5,7 @@ import { isObjectId } from "@/components/admin/items/item-pages";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { ServerPage } from "@/components/servers/admin/one-server/server-page";
 
-export const metadata: Metadata = { title: "Game server · Servers admin" };
+export const metadata: Metadata = { title: "Game server · Game servers" };
 
 /** One game server: its template and what it runs on a map. */
 export default async function Page({

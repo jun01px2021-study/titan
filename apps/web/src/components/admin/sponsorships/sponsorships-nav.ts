@@ -3,14 +3,14 @@ import { HandCoinsIcon } from "lucide-react";
 import type { AdminNavItem } from "@/config/admin-nav";
 
 /**
- * The staff nav entry of creator sponsorships (#1363), under Support right
- * below Tickets. Plain data with no client code, so server components can
- * read the nav too.
+ * The staff nav entry of creator sponsorships (#1363). Plain data with no
+ * client code, so server components can read the nav too.
  */
 export const SPONSORSHIPS_NAV_ITEM: AdminNavItem = {
-	description: "Creator sponsorships: sponsor, server, amount, period, status",
+	description: "Approve videos creators made on our servers",
 	href: "/admin/sponsorships",
 	icon: HandCoinsIcon,
+	keywords: "sponsorships",
 	minRole: "mod",
-	title: "Sponsorships",
+	title: "Creator videos",
 };

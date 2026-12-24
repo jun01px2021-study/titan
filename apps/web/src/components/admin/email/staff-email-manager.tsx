@@ -186,7 +186,7 @@ export function StaffEmailManager({ viewerId }: { viewerId: string }) {
 	});
 	return (
 		<StaffPage
-			description="Every admin and owner can have a staff address that Cloudflare forwards to their own inbox."
+			description="Your @titan.tf address and the inbox it forwards to."
 			title="Staff email"
 		>
 			{error && !data ? (

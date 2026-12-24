@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { ConsolePage } from "@/components/servers/admin/console/console-page";
 
-export const metadata: Metadata = { title: "Live console · Servers admin" };
+export const metadata: Metadata = { title: "Live console · Game servers" };
 
 /** A server's number, or its id. */
 const SERVER_RE = /^[\w-]{1,40}$/;

@@ -72,16 +72,20 @@ export function FlagsPanel() {
 
 	return (
 		<SettingsCard
-			description="Switching a flag off hides the feature for everyone: its pages answer not found and its links leave the menus."
-			title="Feature flags"
+			description="Switching one off hides it for everyone: its pages answer not found and its links leave the menus."
+			title="Site features"
 		>
 			<QueryView
 				data={data}
-				empty={<p className="text-muted-foreground text-sm">No flags.</p>}
+				empty={
+					<p className="text-muted-foreground text-sm">
+						No features to switch.
+					</p>
+				}
 				error={error}
-				errorTitle="Could not load the feature flags"
+				errorTitle="Could not load the site features"
 				isEmpty={(value) => value.items.length === 0}
-				label="Loading the feature flags"
+				label="Loading the site features"
 				loading={isPending}
 				onRetry={() => refetch()}
 				sample={SAMPLE_FLAGS}

@@ -64,7 +64,7 @@ const QUEUES: Queue[] = [
 		href: "/admin/events",
 		icon: CalendarIcon,
 		key: "events",
-		title: "Events",
+		title: "Player events",
 		waiting: (n) => (n === 1 ? "event to review" : "events to review"),
 	},
 	{
@@ -130,7 +130,7 @@ const QUEUES: Queue[] = [
 		href: "/admin/ban-reviews",
 		icon: ScaleIcon,
 		key: "banReviews",
-		title: "Ban reviews",
+		title: "Ban votes",
 		waiting: (n) => (n === 1 ? "case needs your vote" : "cases need your vote"),
 	},
 	{
@@ -138,7 +138,7 @@ const QUEUES: Queue[] = [
 		href: WORKSHOP_REVIEWS_NAV_ITEM.href,
 		icon: VoteIcon,
 		key: "workshopReviews",
-		title: "Workshop reviews",
+		title: "Workshop votes",
 		waiting: (n) =>
 			n === 1 ? "submission needs your vote" : "submissions need your vote",
 	},

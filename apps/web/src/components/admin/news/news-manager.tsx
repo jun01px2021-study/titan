@@ -58,7 +58,7 @@ export function NewsManager({ role }: { role: string }) {
 		<StaffPage
 			actions={action}
 			description="Everything Titan announces: the news players read in game, the blog and the old patch notes."
-			title="News"
+			title="Updates"
 		>
 			<FilterChips
 				label="Section"

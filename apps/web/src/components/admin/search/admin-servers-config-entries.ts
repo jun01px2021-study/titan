@@ -20,7 +20,7 @@ export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
 		keywords: "links address domain",
 		minRole: "root",
 		page: "/admin/servers/config",
-		sub: "Server config · used in Discord links",
+		sub: "Server settings · used in Discord links",
 		title: "Site URL",
 	},
 	{
@@ -29,7 +29,7 @@ export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
 		keywords: "map download fast bsp",
 		minRole: "root",
 		page: "/admin/servers/config",
-		sub: "Server config · where maps are downloaded from",
+		sub: "Server settings · where maps are downloaded from",
 		title: "FastDL base URL",
 	},
 	{
@@ -38,7 +38,7 @@ export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
 		keywords: "discord ping role looking for players",
 		minRole: "root",
 		page: "/admin/servers/config",
-		sub: "Server config · Discord role pinged on seed requests",
+		sub: "Server settings · Discord role pinged on seed requests",
 		title: "Seed role id",
 	},
 	{
@@ -47,7 +47,7 @@ export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
 		keywords: "discord looking for players",
 		minRole: "root",
 		page: "/admin/servers/config",
-		sub: "Server config · Discord channel for seed requests",
+		sub: "Server settings · Discord channel for seed requests",
 		title: "Seed webhook",
 	},
 	{
@@ -56,7 +56,7 @@ export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
 		keywords: "discord maps",
 		minRole: "root",
 		page: "/admin/servers/config",
-		sub: "Server config · Discord channel for map requests",
+		sub: "Server settings · Discord channel for map requests",
 		title: "Map request webhook",
 	},
 	{
@@ -65,7 +65,7 @@ export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
 		keywords: "discord server builds updates",
 		minRole: "root",
 		page: "/admin/servers/config",
-		sub: "Server config · Discord channel for new server builds",
+		sub: "Server settings · Discord channel for new server builds",
 		title: "Patch announcement webhook",
 	},
 	{
@@ -74,7 +74,7 @@ export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
 		keywords: "afk seeding move xp boost limit ping moves hour",
 		minRole: "root",
 		page: "/admin/servers/config",
-		sub: "Server config · moves AFK players to servers that need players",
+		sub: "Server settings · moves AFK players to servers that need players",
 		title: "Auto seed",
 	},
 	{
@@ -83,7 +83,7 @@ export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
 		keywords: "discord staff full busy threshold notify",
 		minRole: "root",
 		page: "/admin/servers/config",
-		sub: "Server config · tells staff when a server has more players than this",
+		sub: "Server settings · tells staff when a server has more players than this",
 		title: "Player count alert",
 	},
 	{
@@ -92,7 +92,7 @@ export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
 		keywords: "xp boost new returning players percent days break credits start",
 		minRole: "root",
 		page: "/admin/servers/config",
-		sub: "Server config · extra XP and credits for new and returning players",
+		sub: "Server settings · extra XP and credits for new and returning players",
 		title: "Welcome boost",
 	},
 ];

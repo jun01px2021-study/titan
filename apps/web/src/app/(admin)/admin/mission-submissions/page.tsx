@@ -11,7 +11,7 @@ export default async function MissionSubmissionsPage() {
 	await requireAdminRole("mod", "/admin/mission-submissions");
 	return (
 		<StaffPage
-			description="Missions players sent in for the game servers. Mods ask for changes or decline, admins also test and accept them."
+			description="Missions players sent in. Mods can ask for changes or decline, admins accept."
 			title="Mission reviews"
 		>
 			<SubmissionList />

@@ -94,7 +94,7 @@ export function WelcomeBoostForm({
 		},
 	});
 	return (
-		<Card className="max-w-2xl">
+		<Card>
 			<CardContent>
 				<form
 					onSubmit={(e) => {

@@ -11,7 +11,7 @@ export default async function TradeBansPage() {
 	await requireAdminRole("mod", "/admin/trade-bans");
 	return (
 		<StaffPage
-			description="These players can play and chat, but not trade. Whoever gave a trade ban, or an admin, can lift it and answer its appeal."
+			description="These players can play and chat, but not trade."
 			title="Trade bans"
 		>
 			<TradeBanList />

@@ -104,7 +104,7 @@ function SettingsEditor({ data }: { data: WorkshopReviewSettingsResponse }) {
 	return (
 		<Panel>
 			<PanelTitle
-				hint={`${last} Open votes keep the rules they started with. Ban reviews have their own rules.`}
+				hint={`${last} Open votes keep the rules they started with. Ban votes have their own rules.`}
 				title="Vote rules (root)"
 			/>
 			<form className="mt-4 grid gap-4" onSubmit={submit}>

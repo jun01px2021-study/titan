@@ -236,6 +236,12 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// Staff tools.
 	["/mod", "/admin"],
 	["/admin/activity", "/admin"],
+	// Named after what the menu calls them (#1956).
+	["/admin/challenges", "/admin/campaigns"],
+	[
+		"/admin/progression/player-contracts/:path*",
+		"/admin/progression/player-bounties/:path*",
+	],
 	["/addmaps", "/admin/servers/maps"],
 	["/addcommands", "/admin/servers/commands"],
 	["/configure", "/admin/servers/version"],

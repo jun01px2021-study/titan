@@ -7,7 +7,7 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { LedgerPlayerSearch } from "@/components/commerce/admin-ledger";
 import { LedgerCheckPanel } from "@/components/commerce/admin-ledger-check";
 
-export const metadata: Metadata = { title: "Ledger" };
+export const metadata: Metadata = { title: "Balance history" };
 
 /** Pick a player to open their whole ledger. */
 export default async function AdminLedgerSearchPage() {
@@ -23,8 +23,8 @@ export default async function AdminLedgerSearchPage() {
 					Whole economy
 				</Button>
 			}
-			description="Find a player by name or SteamID to see every change to their XP, credits, gems, lucky coins and reward tickets, and who made it."
-			title="Ledger"
+			description="Find a player to see every change to their gems, credits, coins, tickets and XP."
+			title="Balance history"
 		>
 			<LedgerPlayerSearch />
 			<LedgerCheckPanel />
