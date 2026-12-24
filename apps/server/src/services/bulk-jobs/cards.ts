@@ -41,8 +41,8 @@ export const cardsHandler: BulkHandler = {
 		const series = cardSeries(job.pick?.series ?? 0);
 		const cards = await seriesCards(series, session);
 		const crates = await eachInOrder(sets, async () => {
-			await consumeSet(owner, cards, session);
-			return await openSupplyCrate(owner, session);
+			const heldUntil = await consumeSet(owner, cards, session);
+			return await openSupplyCrate(owner, session, heldUntil);
 		});
 		await pruneLoadout(owner.userId, {
 			itemIds: cards.map((card) => card._id),

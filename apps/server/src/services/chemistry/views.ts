@@ -40,6 +40,7 @@ export interface ProgressDoc {
 	completedAt?: Date | null;
 	craftedInventoryId?: unknown;
 	craftedItemId?: unknown;
+	heldUntil?: Date | null;
 	needed: number;
 	rarity: string;
 	setItemId: unknown;

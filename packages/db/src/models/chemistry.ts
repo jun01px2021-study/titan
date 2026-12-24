@@ -52,6 +52,8 @@ const chemistrySetProgressSchema = new Schema(
 		craftedInventoryId: { type: ObjectId },
 		/** The variant definition granted on completion. */
 		craftedItemId: { ref: "StoreItem", type: ObjectId },
+		/** The latest hold of the set and the copies poured in (#483): the crafted copy keeps it. */
+		heldUntil: { type: Date },
 		/** Copies the set takes (the recipe's, kept with the run). */
 		needed: { min: 1, required: true, type: Number },
 		rarity: { required: true, type: String },

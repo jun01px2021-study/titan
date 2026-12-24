@@ -54,6 +54,7 @@ import {
 	NOT_WRAPPED,
 	wrappedMessage,
 } from "../../inventory/wrapped";
+import { latestHold } from "../../market/item-hold";
 import {
 	armContractBooster,
 	CONTRACT_BOOSTER_FUNCTION,
@@ -64,7 +65,13 @@ import type { ObjectId } from "../core/types";
 import { PARTY_PACK_FUNCTION, startPartyPack } from "../economy";
 import { aimGiftapult, fireGiftapult, type GiftapultShot } from "./giftapult";
 import { grantToServer } from "./grants";
-import { countOwned, loadItem, ownerOf, toItemRef } from "./items";
+import {
+	countOwned,
+	loadItem,
+	ownerOf,
+	type StoreItemDoc,
+	toItemRef,
+} from "./items";
 import {
 	grantTourTicketBonus,
 	MVM_TOUR_TICKET_FUNCTION,
@@ -122,32 +129,7 @@ export async function applyConsume(
 	// Giftapult (#276): NO_GIFT_RECIPIENT / REWARD_MISSING before the unit is spent.
 	const giftapult =
 		fn === GIFTAPULT_FUNCTION ? await aimGiftapult(ctx, owner) : null;
-	// Through the item gateway: the used unit gets its history entry.
-	// A wrapped present (#1351) is never used: an unwrapped copy or nothing.
-	const removed = await endCopy(
-		{ itemId: item._id, userId: owner.userId, ...NOT_WRAPPED },
-		{
-			event: "used",
-			ref: { id: ctx.gameEventId, type: "GameEvent" },
-			via: "in-game",
-		},
-		ctx.session,
-		sortSpec(["favourite", 1], ["_id", 1])
-	);
-	if (!removed) {
-		const present = await InventoryItemModel.exists({
-			itemId: item._id,
-			userId: owner.userId,
-		}).session(ctx.session);
-		if (present) {
-			ctx.reject(ITEM_WRAPPED, wrappedMessage("used"));
-		}
-		ctx.reject(
-			"NOT_OWNED",
-			`You do not have any ${pluralName(plainText(item.name))}.`
-		);
-	}
-	ctx.budget("itemsDestroyed", 1);
+	const heldUntil = await spendUnit(ctx, owner, item);
 	const remaining = await countOwned(ctx, owner.userId, item._id);
 
 	const profile = await ProfileModel.findOne(
@@ -189,7 +171,11 @@ export async function applyConsume(
 	ctx.touch(owner.steamId, "inventory");
 
 	return {
-		grants: await consumeGrants(ctx, owner, fn, profile?.name ?? "", giftapult),
+		grants: await consumeGrants(ctx, owner, fn, {
+			giftapult,
+			heldUntil,
+			name: profile?.name ?? "",
+		}),
 		item: toItemRef(item),
 		questAltered: fn === "Item_QuestAlter",
 		remaining,
@@ -199,22 +185,65 @@ export async function applyConsume(
 	};
 }
 
+/** Removes the unit that is used (NOT_OWNED without one); returns its hold (#483). */
+async function spendUnit(
+	ctx: EventCtx,
+	owner: { userId: ObjectId },
+	item: StoreItemDoc
+): Promise<Date | undefined> {
+	// Through the item gateway: the used unit gets its history entry.
+	// A wrapped present (#1351) is never used: an unwrapped copy or nothing.
+	const removed = await endCopy(
+		{ itemId: item._id, userId: owner.userId, ...NOT_WRAPPED },
+		{
+			event: "used",
+			ref: { id: ctx.gameEventId, type: "GameEvent" },
+			via: "in-game",
+		},
+		ctx.session,
+		sortSpec(["favourite", 1], ["_id", 1])
+	);
+	if (!removed) {
+		const present = await InventoryItemModel.exists({
+			itemId: item._id,
+			userId: owner.userId,
+		}).session(ctx.session);
+		if (present) {
+			ctx.reject(ITEM_WRAPPED, wrappedMessage("used"));
+		}
+		ctx.reject(
+			"NOT_OWNED",
+			`You do not have any ${pluralName(plainText(item.name))}.`
+		);
+	}
+	ctx.budget("itemsDestroyed", 1);
+	// Kept with the event: what the use gives, or its refund, has it too.
+	const heldUntil = latestHold([removed]);
+	if (heldUntil) {
+		ctx.audit({ heldUntil });
+	}
+	return heldUntil;
+}
+
 /** The items a used consumable grants through the API (none for most). */
 async function consumeGrants(
 	ctx: EventCtx,
 	owner: { steamId: string; userId: ObjectId },
 	fn: string,
-	name: string,
-	giftapult: GiftapultShot | null
+	{
+		giftapult,
+		heldUntil,
+		name,
+	}: { giftapult: GiftapultShot | null; heldUntil?: Date; name: string }
 ): Promise<GrantedItem[]> {
 	if (fn === "Item_StackOfChests" || fn === "Item_BasketOfEggs") {
-		return await grantToServer(ctx, owner, fn, name);
+		return await grantToServer(ctx, owner, fn, name, heldUntil);
 	}
 	if (fn === MVM_TOUR_TICKET_FUNCTION) {
-		return await grantTourTicketBonus(ctx, owner);
+		return await grantTourTicketBonus(ctx, owner, heldUntil);
 	}
 	if (giftapult) {
-		return await fireGiftapult(ctx, owner, name, giftapult);
+		return await fireGiftapult(ctx, owner, name, giftapult, heldUntil);
 	}
 	return [];
 }
@@ -244,10 +273,11 @@ export async function applyUndelivered(
 	}
 	const consume = await GameEventModel.findOne(
 		{ installId: parsed.installId, seq: parsed.seq },
-		{ appliedAt: 1, result: 1, status: 1, steamId: 1, type: 1 },
+		{ appliedAt: 1, extra: 1, result: 1, status: 1, steamId: 1, type: 1 },
 		{ session: ctx.session }
 	).lean<{
 		appliedAt?: Date;
+		extra?: { heldUntil?: Date };
 		result?: StoreConsumeResult;
 		status: string;
 		steamId: string | null;
@@ -283,6 +313,7 @@ export async function applyUndelivered(
 			origin: "refund",
 			ref: { id: ctx.gameEventId, type: "GameEvent" },
 		},
+		heldUntil: consume.extra?.heldUntil,
 	});
 	if (!inventoryId) {
 		throw new Error("refund: nothing granted");

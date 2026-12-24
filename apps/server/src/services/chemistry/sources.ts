@@ -45,14 +45,14 @@ async function grantSet(
 	rarity: ChemistryRarity,
 	reason: "chemistry.drop" | "chemistry.purchase" | "chemistry.grant",
 	session: ClientSession,
-	actorId?: Id
+	by: { actorId?: Id; heldUntil?: Date } = {}
 ): Promise<{ inventoryId: string; set: ChemistrySetView }> {
 	const { recipe, set } = await findOrCreateSetDefinition(
 		target,
 		rarity,
 		session
 	);
-	const inventoryId = await grantOne(owner, set._id, reason, session, actorId);
+	const inventoryId = await grantOne(owner, set._id, reason, session, by);
 	return {
 		inventoryId,
 		set: await toSetView(inventoryId, recipe, session),
@@ -110,12 +110,13 @@ export function rollSetRarity(
 
 /**
  * Inside the chest-open transaction: maybe grant a bonus set. Returns the
- * set's definition view when one dropped.
+ * set's definition view when one dropped. `heldUntil`: the chest's (#483).
  */
 export async function maybeDropSet(
 	owner: Owner,
 	chest: { function?: string | null; quality?: string | null },
-	session: ClientSession
+	session: ClientSession,
+	heldUntil?: Date
 ): Promise<ItemDef | null> {
 	const rarity = rollSetRarity(chest);
 	if (!rarity) {
@@ -130,7 +131,8 @@ export async function maybeDropSet(
 		target,
 		rarity,
 		"chemistry.drop",
-		session
+		session,
+		{ heldUntil }
 	);
 	return set.set;
 }
@@ -160,7 +162,7 @@ export function staffGrantSet(
 			rarity,
 			"chemistry.grant",
 			session,
-			staff.userId
+			{ actorId: staff.userId }
 		);
 		const setName = cleanItemName(set.set.name);
 		await NotificationModel.create(

@@ -47,7 +47,11 @@ async function grantOne(
 	recipient: { steamId: string; userId: ObjectId },
 	item: StoreItemDoc,
 	reason: string,
-	{ found, sourceItemId }: { found?: FoundVia; sourceItemId?: ObjectId } = {}
+	{
+		found,
+		heldUntil,
+		sourceItemId,
+	}: { found?: FoundVia; heldUntil?: Date; sourceItemId?: ObjectId } = {}
 ): Promise<GrantedItem> {
 	const summary = await grantRewards(
 		ctx,
@@ -60,7 +64,7 @@ async function grantOne(
 				...(found ? { found } : {}),
 			},
 		],
-		{ reason, sourceItemId }
+		{ heldUntil, reason, sourceItemId }
 	);
 	const inventoryId = summary.items[0]?.inventoryIds[0];
 	if (!inventoryId) {
@@ -86,9 +90,19 @@ export const chestRewardHandler: RewardHandler = async (
 	ctx,
 	{ reward, steamId, userId }
 ) => {
-	const tier =
-		reward.kind === "chest" ? (reward.tier ?? "common").toLowerCase() : "";
-	const legacyId = CHEST_BY_TIER.get(tier);
+	const { found, tier = "common" } =
+		reward.kind === "chest" ? reward : { found: undefined, tier: "" };
+	return await grantChest(ctx, { steamId, userId }, tier, { found });
+};
+
+/** One chest item of rarity `tier`. `heldUntil`: of what it is made from (#483). */
+export async function grantChest(
+	ctx: EventCtx,
+	recipient: { steamId: string; userId: ObjectId },
+	tier: string,
+	how: { found?: FoundVia; heldUntil?: Date }
+): Promise<GrantedItem> {
+	const legacyId = CHEST_BY_TIER.get(tier.toLowerCase());
 	if (legacyId === undefined) {
 		throw new GameRejection("INVALID_REWARD", `Unknown chest tier ${tier}`);
 	}
@@ -96,15 +110,8 @@ export const chestRewardHandler: RewardHandler = async (
 	if (!item) {
 		throw new GameRejection("REWARD_MISSING", "Chest item is not available");
 	}
-	const found = reward.kind === "chest" ? reward.found : undefined;
-	return await grantOne(
-		ctx,
-		{ steamId, userId },
-		item,
-		"chest",
-		found ? { found } : {}
-	);
-};
+	return await grantOne(ctx, recipient, item, "chest", how);
+}
 
 /* ------------------------- server-wide consumables ------------------------- */
 
@@ -135,12 +142,14 @@ async function presentRecipients(
 /**
  * Stack of Chests / Basket of Eggs: one rolled item for every player on the
  * server. Recipients other than the actor get a `store.gift` notice.
+ * `heldUntil`: of the used consumable (#483).
  */
 export async function grantToServer(
 	ctx: EventCtx,
 	actor: { steamId: string; userId: ObjectId },
 	fn: "Item_StackOfChests" | "Item_BasketOfEggs",
-	fromName: string
+	fromName: string,
+	heldUntil?: Date
 ): Promise<GrantedItem[]> {
 	const ids =
 		fn === "Item_StackOfChests"
@@ -167,7 +176,10 @@ export async function grantToServer(
 				? undefined
 				: { from: { name: fromName, userId: actor.userId }, method: "gift" };
 		// biome-ignore lint/performance/noAwaitInLoops: grants share the event transaction
-		const granted = await grantOne(ctx, recipient, item, fn, { found: gift });
+		const granted = await grantOne(ctx, recipient, item, fn, {
+			found: gift,
+			heldUntil,
+		});
 		grants.push(granted);
 		if (recipient.steamId !== actor.steamId) {
 			ctx.notice(recipient.steamId, "store.gift", {
@@ -222,8 +234,9 @@ export async function rollFragment(
 	ctx: EventCtx,
 	owner: { steamId: string; userId: ObjectId },
 	fn: FragmentFunction,
-	fragmentItemId?: ObjectId
+	{ heldUntil, itemId }: { heldUntil?: Date; itemId?: ObjectId } = {}
 ): Promise<GrantedItem[]> {
+	const from = { heldUntil, sourceItemId: itemId };
 	const rolls = FRAGMENT_ROLLS[fn];
 	const granted: GrantedItem[] = [];
 	for (let i = rollCount(rolls.consumables); i > 0; i -= 1) {
@@ -234,9 +247,7 @@ export async function rollFragment(
 		// biome-ignore lint/performance/noAwaitInLoops: rolls share the event transaction
 		const item = await pickConsumableAtOrBelow(quality, ctx.session);
 		if (item) {
-			granted.push(
-				await grantOne(ctx, owner, item, fn, { sourceItemId: fragmentItemId })
-			);
+			granted.push(await grantOne(ctx, owner, item, fn, from));
 		}
 	}
 	const picks: Record<string, unknown>[] = [];
@@ -260,9 +271,7 @@ export async function rollFragment(
 			ctx.session
 		)) as StoreItemDoc | null;
 		if (item) {
-			granted.push(
-				await grantOne(ctx, owner, item, fn, { sourceItemId: fragmentItemId })
-			);
+			granted.push(await grantOne(ctx, owner, item, fn, from));
 		}
 	}
 	return granted;

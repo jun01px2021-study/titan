@@ -21,6 +21,7 @@ import { isCheatCodeFunction } from "@hype/game-contract";
 import { MILLI_XP, raiseCareerXp } from "../core/career-xp";
 import { recordXpDay } from "../core/xp-day";
 import { checkRolesOfUser } from "../discord-bot/role-nudge";
+import { latestHold } from "../market/item-hold";
 import { addSeasonXp } from "../progression/seasons/xp";
 import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
 import { MYSTERY_BUNDLE, PLUS_GIFT_MS, REFUND_CREDITS } from "./catalog";
@@ -140,7 +141,7 @@ async function applyMysteryBundle({
 	owner,
 	session,
 }: UseContext): Promise<UseResult> {
-	await consume(owner, inventoryId, session, APPLIED);
+	const used = await consume(owner, inventoryId, session, APPLIED);
 	const rewards = await StoreItemModel.find(
 		{ legacyId: { $in: MYSTERY_BUNDLE.map(([id]) => id) } },
 		{ _id: 1, legacyId: 1 },
@@ -164,6 +165,7 @@ async function applyMysteryBundle({
 				server: origin.server,
 				sourceItemId: item._id,
 			},
+			heldUntil: latestHold([used]),
 		});
 		refs.push(...itemRefs(ids, reward._id));
 	}

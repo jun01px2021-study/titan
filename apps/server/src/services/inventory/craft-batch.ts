@@ -141,8 +141,8 @@ export async function craftBatch(
 		const { take } = batchTake(requested, { available: possible });
 		const sets = Array.from({ length: take }, (_, i) => i);
 		const crates = await eachInOrder(sets, async () => {
-			await consumeSet(owner, cards, session);
-			return await openSupplyCrate(owner, session);
+			const heldUntil = await consumeSet(owner, cards, session);
+			return await openSupplyCrate(owner, session, heldUntil);
 		});
 		await pruneLoadout(owner.userId, {
 			itemIds: cards.map((card) => card._id),

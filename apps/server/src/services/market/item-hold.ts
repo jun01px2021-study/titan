@@ -54,6 +54,12 @@ export interface HoldCopy {
 	heldUntil?: Date | null;
 }
 
+/** The hold that ends last of `copies`: what is made from them keeps it. */
+export function latestHold(copies: readonly HoldCopy[]): Date | undefined {
+	const ends = copies.flatMap((copy) => copy.heldUntil?.getTime() ?? []);
+	return ends.length > 0 ? new Date(Math.max(...ends)) : undefined;
+}
+
 /** The hold that ends at `end`; null once it is that time. */
 function holdUntil(
 	reason: ItemHoldReason,

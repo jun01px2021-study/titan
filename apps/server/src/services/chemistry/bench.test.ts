@@ -17,6 +17,7 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 
+import type { Owner } from "../inventory/items";
 import { createListing } from "../market/listings";
 import { abandonSet, addCopies, completeSet, startSet } from "./bench";
 import { countCopies, countEligible } from "./copies";
@@ -369,6 +370,50 @@ describe("complete", () => {
 		expect(
 			await InventoryItemModel.countDocuments({ itemId: { $ne: target._id } })
 		).toBe(2);
+	});
+});
+
+describe("the hold of what went in (#483)", () => {
+	const later = new Date(Date.now() + 7_200_000);
+
+	/** Holds one copy of `item` until `heldUntil`. */
+	const hold = (item: { _id: unknown }, heldUntil: Date) =>
+		InventoryItemModel.updateOne(
+			{ itemId: String(item._id) },
+			{ $set: { heldUntil } }
+		);
+
+	/** Fills and completes the run; the hold of the crafted copy. */
+	async function craftedHold(owner: Owner, id: string) {
+		await addCopies(owner, id, NEEDED, false);
+		const { inventoryId } = await completeSet(owner, id);
+		const row = await InventoryItemModel.findById(inventoryId).lean();
+		return row?.heldUntil ?? null;
+	}
+
+	test("one held copy: the crafted copy has its hold", async () => {
+		const { owner, run, target } = await startedRun(NEEDED);
+		await hold(target, later);
+		expect(await craftedHold(owner, run.id)).toEqual(later);
+	});
+
+	test("a held set: the crafted copy has its hold", async () => {
+		const owner = await makeOwner();
+		const target = await makeItem();
+		const setRow = await giveSet(owner, target);
+		await InventoryItemModel.updateOne(
+			{ _id: setRow },
+			{ $set: { heldUntil: later } }
+		);
+		const run = await startSet(owner, setRow);
+		await giveCopies(owner, target._id, NEEDED);
+		await hold(target, new Date(later.getTime() - 3_600_000));
+		expect(await craftedHold(owner, run.id)).toEqual(later);
+	});
+
+	test("nothing held: no hold", async () => {
+		const { owner, run } = await startedRun(NEEDED);
+		expect(await craftedHold(owner, run.id)).toBeNull();
 	});
 });
 

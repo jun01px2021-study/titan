@@ -2,6 +2,8 @@
 // used up here, and every item a set flow gives (a dropped, bought or
 // granted set, a crafted copy) is granted here. Both go through the item
 // gateway, which writes the ownership log.
+import { InventoryItemModel } from "@hype/db";
+
 import { endCopies } from "../inventory/item-gateway";
 import type { ItemCause } from "../inventory/item-history";
 import {
@@ -12,7 +14,7 @@ import {
 } from "../inventory/items";
 import { pruneLoadout } from "../inventory/loadout";
 import { NOT_WRAPPED } from "../inventory/wrapped";
-import { gemHoldUntil } from "../market/item-hold";
+import { gemHoldUntil, type HoldCopy, latestHold } from "../market/item-hold";
 import { ChemistryError } from "./errors";
 
 /** Why an item was destroyed or granted (for the ownership log). */
@@ -27,7 +29,7 @@ export type ChemistryMovement =
 /**
  * Use up exactly `rowIds` of `owner` (all of them or none: a row that moved
  * meanwhile aborts the caller's transaction) and unequip definitions whose
- * last copy went.
+ * last copy went. Returns the hold of what is made from them (#483).
  */
 export async function destroyRows(
 	owner: Owner,
@@ -35,10 +37,15 @@ export async function destroyRows(
 	rowIds: Id[],
 	_reason: ChemistryMovement,
 	session: ClientSession
-): Promise<void> {
+): Promise<Date | undefined> {
 	if (rowIds.length === 0) {
 		return;
 	}
+	const rows = await InventoryItemModel.find(
+		{ _id: { $in: rowIds }, userId: owner.userId },
+		{ heldUntil: 1 },
+		{ session }
+	).lean<HoldCopy[]>();
 	const removed = await endCopies(
 		owner.userId,
 		rowIds,
@@ -54,6 +61,7 @@ export async function destroyRows(
 		);
 	}
 	await pruneLoadout(owner.userId, { itemIds: [itemId], session });
+	return latestHold(rows);
 }
 
 /** Item history origin of each granting movement. */
@@ -67,19 +75,25 @@ const GRANT_ORIGIN: Record<
 	"chemistry.purchase": "shop",
 };
 
+interface GrantOneOptions {
+	/** The staff member of a `chemistry.grant`. */
+	actorId?: Id;
+	/** The hold of what the copy is made from (#483). */
+	heldUntil?: Date;
+}
+
 /** Give `owner` one copy of `itemId`; returns the new inventory row id. */
 export async function grantOne(
 	owner: Owner,
 	itemId: Id,
 	reason: keyof typeof GRANT_ORIGIN,
 	session: ClientSession,
-	/** The staff member of a `chemistry.grant`. */
-	actorId?: Id
+	{ actorId, heldUntil: madeFrom }: GrantOneOptions = {}
 ): Promise<string> {
 	const heldUntil =
 		reason === "chemistry.purchase"
 			? await gemHoldUntil(owner.userId, new Date(), session)
-			: undefined;
+			: madeFrom;
 	const [inventoryId] = await grantItems(owner, itemId, 1, session, {
 		cause: {
 			activity: "chemistry",

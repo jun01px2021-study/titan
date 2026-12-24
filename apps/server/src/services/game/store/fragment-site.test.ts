@@ -114,6 +114,19 @@ describe("POST /api/inventory/fragments/open", () => {
 		).toBe(body.items.length);
 	});
 
+	test("what it held has the fragment's hold (#483)", async () => {
+		const ids = await seedCatalog();
+		const sim = await createSimServer(app);
+		const userId = await join(sim, A);
+		const [frag] = await give(A, ids.get(FRAGMENT));
+		const heldUntil = new Date(Date.now() + 3_600_000);
+		await InventoryItemModel.updateOne({ _id: frag }, { heldUntil });
+		expect((await open(frag, userId)).status).toBe(200);
+		const rows = await InventoryItemModel.find({ userId }).lean();
+		expect(rows.length).toBeGreaterThan(0);
+		expect(rows.map((row) => row.heldUntil)).toEqual(rows.map(() => heldUntil));
+	});
+
 	test("someone else's fragment: refused, nothing used or granted", async () => {
 		const ids = await seedCatalog();
 		const sim = await createSimServer(app);

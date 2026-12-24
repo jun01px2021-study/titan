@@ -15,6 +15,7 @@ import { isTitleItemType } from "@hype/contracts/player-titles";
 import { InventoryItemModel, mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { latestHold } from "../market/item-hold";
 import { forgetEquippedTitle } from "../titles/equipped";
 import { InventoryError } from "./errors";
 import {
@@ -115,17 +116,26 @@ const itemGone = () =>
 		"This item changed meanwhile. Nothing was spent or changed; try again."
 	);
 
-/** Set (or with null, remove) one mark of a plain copy the owner holds. */
+/**
+ * Set (or with null, remove) one mark of a plain copy the owner holds. The
+ * copy keeps the hold of the tool that left the mark (#483).
+ */
 async function writeMark<Field extends ToolField>(
 	rowId: Id,
 	userId: ObjectId,
 	field: Field,
 	mark: ToolMarks[Field] | null,
-	session: mongoose.ClientSession
+	session: mongoose.ClientSession,
+	heldUntil?: Date
 ): Promise<void> {
 	const done = await InventoryItemModel.updateOne(
 		{ _id: rowId, userId, ...NOT_WRAPPED },
-		mark ? { $set: { [field]: mark } } : { $unset: { [field]: 1 } },
+		mark
+			? {
+					$set: { [field]: mark },
+					...(heldUntil ? { $max: { heldUntil } } : {}),
+				}
+			: { $unset: { [field]: 1 } },
 		{ session }
 	);
 	if (done.matchedCount !== 1) {
@@ -161,12 +171,19 @@ export async function applyTool<Field extends ToolField, Input>(
 				target: target.row,
 			});
 			assertNotWrapped(tool.row, "used");
-			await consume(owner, tool.row._id, session, {
+			const spent = await consume(owner, tool.row._id, session, {
 				event: "used",
 				ref: { id: target.row._id, type: "InventoryItem" },
 				via: "applied",
 			});
-			await writeMark(target.row._id, userId, kind.field, mark, session);
+			await writeMark(
+				target.row._id,
+				userId,
+				kind.field,
+				mark,
+				session,
+				latestHold([spent])
+			);
 			return {
 				itemId: String(target.row._id),
 				mark,

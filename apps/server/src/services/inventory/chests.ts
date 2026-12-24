@@ -9,6 +9,7 @@ import { type StoreItem, StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import { maybeDropSet } from "../chemistry/sources";
+import { type HoldCopy, latestHold } from "../market/item-hold";
 import { shareCardSet } from "../social/moment-events-more";
 import {
 	CARD_SERIES,
@@ -160,10 +161,14 @@ export function openChest(
 			roll = kept;
 		}
 		const { reward, unusual, upgraded } = roll;
-		await consumeAndRelease(owner, inventoryId, chest._id, session, {
-			event: "used",
-			via: "opened",
-		});
+		const used = await consumeAndRelease(
+			owner,
+			inventoryId,
+			chest._id,
+			session,
+			{ event: "used", via: "opened" }
+		);
+		const heldUntil = latestHold([used]);
 		const newIds = await grantItems(owner, reward._id, 1, session, {
 			cause: {
 				origin: "chest",
@@ -171,6 +176,7 @@ export function openChest(
 				server: origin.server,
 				sourceItemId: chest._id,
 			},
+			heldUntil,
 			unusual,
 		});
 		// The player watches it open there, so the found-items entry is seen.
@@ -185,7 +191,7 @@ export function openChest(
 		const copies = await inventoryCopies(newIds, owner.userId, session);
 		const copy = copies.get(String(newId));
 		// Rare bonus Chemistry Set (CHEMISTRY_RULES.chestDrop), same transaction.
-		const chemistrySet = await maybeDropSet(owner, chest, session);
+		const chemistrySet = await maybeDropSet(owner, chest, session, heldUntil);
 		return {
 			chemistrySet,
 			chestId: String(inventoryId),
@@ -311,13 +317,15 @@ export async function seriesCards(
 
 /**
  * Use up one copy of every card (unfavourited duplicates first, legacy
- * DELETE ... LIMIT 1), or INCOMPLETE_SET.
+ * DELETE ... LIMIT 1), or INCOMPLETE_SET. Returns the hold of what is made
+ * from them (#483).
  */
 export async function consumeSet(
 	owner: Owner,
 	cards: readonly Pick<StoreItemDoc, "_id">[],
 	session: ClientSession
-): Promise<void> {
+): Promise<Date | undefined> {
+	const used: HoldCopy[] = [];
 	for (const card of cards) {
 		// biome-ignore lint/performance/noAwaitInLoops: sequential writes on one transaction session
 		const removed = await endCopy(
@@ -334,13 +342,16 @@ export async function consumeSet(
 				"You do not have every card of this set."
 			);
 		}
+		used.push(removed);
 	}
+	return latestHold(used);
 }
 
 /** One supply crate: SUPPLY_CRATE_ROLLS random rewards granted to the owner. */
 export async function openSupplyCrate(
 	owner: Owner,
-	session: ClientSession
+	session: ClientSession,
+	heldUntil?: Date
 ): Promise<CraftReward[]> {
 	const rewards: CraftReward[] = [];
 	// Slot -> the copy of a slot that gave one copy.
@@ -376,6 +387,7 @@ export async function openSupplyCrate(
 		const quantity = randomInt(min, max + 1);
 		const ids = await grantItems(owner, reward._id, quantity, session, {
 			cause: { activity: "card-set", origin: "craft" },
+			heldUntil,
 		});
 		await recordUnboxed(owner, itemRefs(ids, reward._id), "web", session);
 		const slot = index + 1;
@@ -418,12 +430,12 @@ export async function craftSet(
 	const series = cardSeries(seriesId);
 	return await withTransaction(async (session) => {
 		const cards = await seriesCards(series, session);
-		await consumeSet(owner, cards, session);
+		const heldUntil = await consumeSet(owner, cards, session);
 		await pruneLoadout(owner.userId, {
 			itemIds: cards.map((card) => card._id),
 			session,
 		});
 		await shareSet(owner, series, cards, session);
-		return await openSupplyCrate(owner, session);
+		return await openSupplyCrate(owner, session, heldUntil);
 	});
 }

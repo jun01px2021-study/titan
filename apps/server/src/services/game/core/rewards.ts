@@ -64,6 +64,8 @@ export interface GrantSummary {
 }
 
 export interface GrantOpts {
+	/** Granted items: the hold of the copy they are made from (#483). */
+	heldUntil?: Date;
 	reason: string;
 	/** The chest or fragment granted items came out of (item history, drops feed). */
 	sourceItemId?: ObjectId | string;
@@ -81,12 +83,8 @@ export interface RewardKernel {
 /** 0.30 credits per gem when `autoConvert` is on (legacy `titan/currency/gem.sp:129`). */
 export const GEM_AUTOCONVERT_CENTS = 30;
 
-/* -------------------------------- level curve ------------------------------ */
-
 /** Level and 0..1 progress inside it (`services/core/level`). */
 export const levelForScore = levelProgress;
-
-/* ------------------------------- plug-in points ----------------------------- */
 
 export interface XpBoostInput {
 	baseMilliXp: number;
@@ -376,6 +374,7 @@ async function grantItemReward(
 	);
 	const ids = await grantItems(user, itemId, reward.qty, ctx.session, {
 		cause,
+		heldUntil: opts.heldUntil,
 	});
 	ctx.budget("itemsOut", reward.qty);
 	summary.items.push({

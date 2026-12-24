@@ -122,7 +122,7 @@ export async function pickRandomItem(
 export interface GrantOptions {
 	/** Why the copies exist: written to the item history (and the drops feed). */
 	cause: ItemCause;
-	/** Bought with real money or new gems: the end of its hold (#483). */
+	/** Bought with real money or new gems, or made from such a copy: the end of its hold (#483). */
 	heldUntil?: Date;
 	/** Credits (cents) paid per unit in the shop; caps the 60% buy-back. */
 	paidPrice?: number;

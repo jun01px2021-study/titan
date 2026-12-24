@@ -312,6 +312,38 @@ describe("store.consume.undelivered", () => {
 		expect(await GameStoreRefundModel.countDocuments()).toBe(1);
 	});
 
+	test("the refunded unit has the hold of the used one (#483)", async () => {
+		const ids = await seedCatalog();
+		const sim = await createSimServer(app);
+		await join(sim, A);
+		const heldUntil = new Date(Date.now() + 3_600_000);
+		const refunded: unknown[] = [];
+		for (const end of [heldUntil, null]) {
+			// biome-ignore-start lint/performance/noAwaitInLoops: one use after the other
+			const [unit] = await give(A, ids.get(CONSUMABLE));
+			if (end) {
+				await InventoryItemModel.updateOne({ _id: unit }, { heldUntil: end });
+			}
+			const used = sim.emit(
+				"store.consume",
+				A,
+				{ itemRef: String(CONSUMABLE), slot: 1 },
+				{ immediate: true }
+			);
+			await sim.flush();
+			sim.emit("store.consume.undelivered", A, {
+				consumeEventId: sim.eventId(used.seq),
+			});
+			await sim.flush();
+			const back = await InventoryItemModel.findOneAndDelete({
+				itemId: ids.get(CONSUMABLE),
+			}).lean();
+			refunded.push(back && (back.heldUntil ?? null));
+			// biome-ignore-end lint/performance/noAwaitInLoops: one use after the other
+		}
+		expect(refunded).toEqual([heldUntil, null]);
+	});
+
 	test("server-side consumables, foreign consumes and late refunds are refused", async () => {
 		const ids = await seedCatalog();
 		const sim = await createSimServer(app);

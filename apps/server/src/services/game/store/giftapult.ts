@@ -74,12 +74,14 @@ export async function aimGiftapult(
 /**
  * Grants the aimed gift to its recipient as the giver's gift and sends them a
  * `store.gift` notice. The one granted item is the consume result's grant.
+ * `heldUntil`: of the used Giftapult (#483).
  */
 export async function fireGiftapult(
 	ctx: EventCtx,
 	giver: { steamId: string; userId: ObjectId },
 	giverName: string,
-	{ item, recipient }: GiftapultShot
+	{ item, recipient }: GiftapultShot,
+	heldUntil?: Date
 ): Promise<GrantedItem[]> {
 	const summary = await grantRewards(
 		ctx,
@@ -95,7 +97,7 @@ export async function fireGiftapult(
 				qty: 1,
 			},
 		],
-		{ reason: GIFTAPULT_FUNCTION }
+		{ heldUntil, reason: GIFTAPULT_FUNCTION }
 	);
 	const inventoryId = summary.items[0]?.inventoryIds[0];
 	if (!inventoryId) {

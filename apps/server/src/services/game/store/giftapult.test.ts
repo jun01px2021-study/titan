@@ -67,6 +67,26 @@ describe("Giftapult (#276)", () => {
 		expect(serverSide).toContain(GIFTAPULT_FUNCTION);
 	});
 
+	test("the gift has the hold of the used Giftapult (#483)", async () => {
+		const ids = await seedGiftapult();
+		const sim = await createSimServer(app);
+		await join(sim, A);
+		await join(sim, B);
+		const [unit] = await give(A, ids.get(GIFTAPULT));
+		const heldUntil = new Date(Date.now() + 3_600_000);
+		await InventoryItemModel.updateOne({ _id: unit }, { heldUntil });
+		sim.emit(
+			"store.consume",
+			A,
+			{ itemRef: String(GIFTAPULT), slot: 1 },
+			{ immediate: true }
+		);
+		await sim.flush();
+		const { userId } = (await profileOf(B)) ?? {};
+		const gifts = await InventoryItemModel.find({ userId }).lean();
+		expect(gifts.map((gift) => gift.heldUntil)).toEqual([heldUntil]);
+	});
+
 	test("gives one chest to the other present player, never the user", async () => {
 		const ids = await seedGiftapult();
 		const sim = await createSimServer(app);

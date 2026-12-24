@@ -38,6 +38,7 @@ import {
 	DefinitionRaceError,
 	findOrCreateVariant,
 } from "../inventory/variants";
+import { latestHold } from "../market/item-hold";
 import { shareThings } from "../social/moment-events-site";
 import { pickCopies } from "./copies";
 import { ChemistryError, setNotFound } from "./errors";
@@ -164,11 +165,18 @@ export function startSet(
 				"You already have this set running. Complete or abandon it first."
 			);
 		}
-		await destroyRows(owner, item._id, [row._id], "chemistry.start", session);
+		const heldUntil = await destroyRows(
+			owner,
+			item._id,
+			[row._id],
+			"chemistry.start",
+			session
+		);
 		const [run] = await ChemistrySetProgressModel.create(
 			[
 				{
 					added: 0,
+					heldUntil,
 					needed: recipe.copiesNeeded,
 					rarity: recipe.rarity,
 					recipeId: recipe._id,
@@ -231,7 +239,7 @@ export function addCopies(
 					: "You own no plain copies of this item. Favourited copies and the copy you have equipped are only added when you pick them."
 			);
 		}
-		await destroyRows(
+		const heldUntil = await destroyRows(
 			owner,
 			run.targetItemId as Id,
 			rows,
@@ -240,7 +248,10 @@ export function addCopies(
 		);
 		const updated = await ChemistrySetProgressModel.findOneAndUpdate(
 			{ _id: run._id, added: run.added, status: "active" },
-			{ $inc: { added: rows.length } },
+			{
+				$inc: { added: rows.length },
+				...(heldUntil ? { $max: { heldUntil } } : {}),
+			},
 			{ returnDocument: "after", session }
 		).lean<ProgressDoc>();
 		if (!updated) {
@@ -299,7 +310,8 @@ export function completeSet(
 			owner,
 			variant._id,
 			"chemistry.craft",
-			session
+			session,
+			{ heldUntil: latestHold([closed]) }
 		);
 		if (variant !== base) {
 			await shareThings(

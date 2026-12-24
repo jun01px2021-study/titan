@@ -40,6 +40,7 @@ import {
 	isWrapped,
 	wrappedMessage,
 } from "../../inventory/wrapped";
+import { latestHold } from "../../market/item-hold";
 import { causeServer } from "../core/item-cause";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
@@ -109,25 +110,35 @@ async function checkCooldown(ctx: EventCtx): Promise<void> {
 	}
 }
 
-/** Remove the used row and unequip its definition when it was the last copy (ITEM_GONE for the loser of a race). */
+/**
+ * Remove the used row and unequip its definition when it was the last copy
+ * (ITEM_GONE for the loser of a race). Returns its hold (#483).
+ */
 async function consumeRow(
 	ctx: EventCtx,
 	item: StoreItemDoc,
 	inventoryId: string
-): Promise<void> {
+): Promise<Date | undefined> {
 	const owner = ownerOf(ctx);
 	// A website action stores no GameEvent: its ledger ref names the action.
 	const site = ctx.origin === "site";
-	await consumeAndRelease(owner, inventoryId, item._id, ctx.session, {
-		event: "used",
-		ref:
-			site && ctx.ledgerRef
-				? ctx.ledgerRef
-				: { id: ctx.gameEventId, type: "GameEvent" },
-		via: site ? "opened" : "in-game",
-	});
+	const used = await consumeAndRelease(
+		owner,
+		inventoryId,
+		item._id,
+		ctx.session,
+		{
+			event: "used",
+			ref:
+				site && ctx.ledgerRef
+					? ctx.ledgerRef
+					: { id: ctx.gameEventId, type: "GameEvent" },
+			via: site ? "opened" : "in-game",
+		}
+	);
 	ctx.budget("itemsDestroyed", 1);
 	ctx.touch(owner.steamId, "inventory", "loadout");
+	return latestHold([used]);
 }
 
 /** Open a Supply Drop / Supply Chest Fragment: use up the unit, roll its items (in game and on the website). */
@@ -136,12 +147,12 @@ export async function openFragment(
 	item: StoreItemDoc,
 	inventoryId: string
 ): Promise<GrantedItem[]> {
-	await consumeRow(ctx, item, inventoryId);
+	const heldUntil = await consumeRow(ctx, item, inventoryId);
 	return await rollFragment(
 		ctx,
 		ownerOf(ctx),
 		item.function as FragmentFunction,
-		item._id
+		{ heldUntil, itemId: item._id }
 	);
 }
 
