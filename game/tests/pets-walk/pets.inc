@@ -1,0 +1,53 @@
+// Added to pets_tf2/walk.sp on the test server only (pets-walk.sh).
+/**
+ * Gives the player a new pet: 0 the smallest that walks at its smallest size, 1 one in the middle, 2 the biggest that
+ * walks at its biggest size, 3 a ground pet that does not walk. The number of its type, 0 when there is none.
+ */
+public int Test_Pet(int client, int kind)
+{
+	int[] types = new int[g_PetCount + 1];
+	int count = 0;
+	for (int type = 1; type <= g_PetCount; type++)
+	{
+		Test_Size(client, type, kind);
+		if (g_Pet[type].missing || g_Pet[type].model[0] == '\0' || g_Pet[type].height == HEIGHT_CUSTOM || Npc_CanWalk(client, type) != (kind != 3))
+			continue;
+		int at = count++;
+		for (; at > 0 && Space_PetReach(types[at - 1]) > Space_PetReach(type); at--)
+			types[at] = types[at - 1];
+		types[at] = type;
+	}
+	KillPet(client, false);
+	g_Type[client] = 0;
+	if (count == 0)
+		return 0;
+	g_Type[client] = types[kind == 0 ? 0 : (kind == 2 ? count - 1 : count / 2)];
+	Test_Size(client, g_Type[client], kind);
+	SpawnPet(client, true);
+	return g_Type[client];
+}
+
+static void Test_Size(int client, int type, int kind)
+{
+	g_Item[client].size = kind == 0 || kind == 2 ? Item_Size(kind == 0 ? 1 : 100000, g_Pet[type].sizeMin, g_Pet[type].sizeMax) : 0.0;
+}
+
+/** Where the pet is: its entity, or -1. `least` is the nearest it may be to its owner. */
+public int Test_Where(int client, float &least)
+{
+	least = g_Type[client] == 0 ? 0.0 : Space_LeastFor(client, g_Type[client]);
+	return PetEntity(client);
+}
+
+public void Test_Name(int type, char[] name, int maxlength)
+{
+	strcopy(name, maxlength, "none");
+	if (type > 0)
+		strcopy(name, maxlength, g_Pet[type].name);
+}
+
+/** Which code this is: pets-walk.sh writes it here. */
+public void Test_Build(char[] name, int maxlength)
+{
+	strcopy(name, maxlength, "BUILD");
+}

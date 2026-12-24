@@ -1,0 +1,59 @@
+# Pets walk on stairs, ramps and ledges and stay on the ground when their owner rocket jumps (titantf/titan#1378), on a
+# real TF2 server with bots. The runner is the server: no players, gone when the job ends. It downloads the whole game
+# (about 14 GB), so it runs by hand. Steps: game/tests/pets-walk.sh.
+#
+# To try a change before it goes to the servers, give it as a patch: git diff | gzip -9 | base64 -w0
+name: Pets walk on a server
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: A patch to test on top of main (base64 of a gzipped diff)
+        default: ""
+      before:
+        description: Also run the pets of this commit, to compare
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pets-walk
+
+jobs:
+  walk:
+    # Two game server tests at a time over all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-2, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The code to test
+        env:
+          PATCH: ${{ inputs.patch }}
+          BEFORE: ${{ inputs.before }}
+        run: |
+          mkdir "$RUNNER_TEMP/before"
+          if [[ -n $BEFORE ]]; then
+            [[ $BEFORE =~ ^[0-9a-f]{40}$ ]] || { echo "before is a full commit id"; exit 1; }
+            git fetch -q --depth 1 origin "$BEFORE"
+            git archive "$BEFORE" game/server/plugins game/tf/addons/sourcemod/scripting | tar -x -C "$RUNNER_TEMP/before"
+          fi
+          if [[ -n $PATCH ]]; then
+            base64 -d <<<"$PATCH" | gunzip | git apply --verbose
+            git diff --stat
+          fi
+      - name: Bots with pets on a server
+        run: |
+          before=; [[ ! -d $RUNNER_TEMP/before/game ]] || before=$RUNNER_TEMP/before
+          sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/pets-walk.sh "$RUNNER_TEMP/pets-walk" "$before"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: pets-walk
+          path: ${{ runner.temp }}/pets-walk
+          retention-days: 14
