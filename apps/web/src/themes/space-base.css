@@ -5,7 +5,7 @@
 	--pt-h: 250;
 	--pt-c: 0.006;
 	--pt-primary: oklch(0.43 0.13 255);
-	--pt-brand: oklch(0.62 0.19 28);
+	--pt-brand: oklch(0.63 0.19 28);
 }
 .flair-name--theme-space-base {
 	--pt-name-1: oklch(0.31 0.015 255);

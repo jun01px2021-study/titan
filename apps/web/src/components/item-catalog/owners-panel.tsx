@@ -101,7 +101,10 @@ export function OwnersPanel({
 		staleTime: 60_000,
 	});
 	const data = query.data?.pages[0];
-	const rows = uniqueItems(query.data?.pages, (row) => row.player.steamId);
+	const rows = uniqueItems(
+		query.data?.pages,
+		(row) => row.player.steamId ?? row.player.name
+	);
 	const { copies, owners } = data ?? circulation;
 	const note = data ? ownersNote(data.owners, data.total) : null;
 	const failed = query.isError && !data;

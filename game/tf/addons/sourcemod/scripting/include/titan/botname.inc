@@ -1,5 +1,5 @@
 // A bot whose name is its own (#1864): titan-chat gives every other bot a random player name when it spawns.
-// titan-server answers for the bot that stands in for the titan Steam bot on the idle server
+// titan-server answers for the bot that stands in for the Titan Steam bot on the idle server
 // (titan-server/idle-name.sp). Without titan-server no bot keeps its name.
 #if defined _titan_botname_included
  #endinput
