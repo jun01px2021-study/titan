@@ -4,6 +4,7 @@ import type { ForumReplySort } from "@hype/contracts/forum";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { type InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Num } from "@/components/core/num";
@@ -17,7 +18,6 @@ import {
 	commentsUrl,
 } from "./comments-query";
 import { QuoteSelection } from "./quote-selection";
-import { ReplyComposer } from "./reply-composer";
 import { replyHref } from "./reply-href";
 import { ReplyList, type ReplyMarks } from "./reply-list";
 import { latestToJump, uniqueById } from "./reply-sort";
@@ -27,6 +27,12 @@ import { flatReplies } from "./reply-view";
 import { COMMENTS_PAGE_SIZE } from "./types";
 import { type SoughtReply, useSoughtReply } from "./use-sought-reply";
 import { useThreadReplies } from "./use-thread-replies";
+
+// The box is in the page's HTML; the code of its editor comes after the
+// thread itself (#966).
+const ReplyComposer = dynamic(() =>
+	import("./reply-composer").then((module) => module.ReplyComposer)
+);
 
 const REPLY_HASH = /^#comment-([a-f0-9]{24})$/;
 

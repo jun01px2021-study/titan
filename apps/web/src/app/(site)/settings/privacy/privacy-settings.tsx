@@ -4,6 +4,7 @@ import { Button, buttonVariants } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RefreshCwIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { OpenGiftsSetting } from "@/components/commerce/exchange/open-gifts-setting";
 import { ConfirmButton } from "@/components/core/confirm-button";
@@ -42,10 +43,15 @@ import { needsFullSignIn } from "@/lib/full-sign-in";
 import { patchOf, sentenceLabel, settingsIn } from "@/lib/player-settings";
 import { SETTING_NOTES } from "@/lib/settings-index";
 import { toast } from "@/lib/toast";
-import { BadgesCard } from "./badge-settings";
 
 import { BlockedPlayersList } from "./blocked-players";
 import { FeedCard } from "./feed-settings";
+
+// Shows nothing until its own data is here, so its code comes after the page
+// too (#966).
+const BadgesCard = dynamic(() =>
+	import("./badge-settings").then((module) => module.BadgesCard)
+);
 
 const PRIVACY_SETTINGS = settingsIn("privacy");
 const PRIVACY_KEYS = PRIVACY_SETTINGS.map(({ key }) => key);

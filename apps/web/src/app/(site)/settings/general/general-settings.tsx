@@ -45,15 +45,18 @@ import { AgeCard } from "./age-card";
 import { BirthdayCard } from "./birthday-card";
 import { FeaturedStatsCard } from "./featured-stats-card";
 import { SAMPLE_SETTINGS } from "./general-sample";
-import { NotificationsCard } from "./notifications-card";
 
-// These two show nothing until their own data is here, so their code comes
+// These three show nothing until their own data is here, so their code comes
 // after the page too (#966).
 const EmailCard = dynamic(() =>
 	import("./email-card").then((module) => module.EmailCard)
 );
 const NewsCard = dynamic(() =>
 	import("./news-card").then((module) => module.NewsCard)
+);
+
+const NotificationsCard = dynamic(() =>
+	import("./notifications-card").then((module) => module.NotificationsCard)
 );
 
 export function GeneralSettings() {
