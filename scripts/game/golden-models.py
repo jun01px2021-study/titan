@@ -2,22 +2,25 @@
 """Class models of ours: the statue skins Golden (titantf/titan#1346) and Ice (#1487), and the
 Civilian and the Yeti fitted to each class (#1591, fitted_models.py), and the most worn cosmetics and
 most used weapons in the same gold and ice (cast_models.py). And six of TF2's MvM robots in the gold for
-titan-mvm's Australium robots (#1711): "models/titan/goldbots/bot_<class>.mdl", with the game's own
-Saxxy gold (materials/models/titan/golden/gold.vmt, on the FastDL already).
+titan-mvm's Australium robots (#1711): "models/titan/goldbots2/bot_<class>.mdl", in the material of
+the gold2 body.
 
-Makes "models/titan/gold/<class>.mdl" and "models/titan/ice2/<class>.mdl" from the nine stock class
-models in a TF2 install's tf2_misc VPK: the stock .vvd, .dx90.vtx and .phy unchanged, and an .mdl
+Makes "models/titan/gold2/<class>.mdl" and "models/titan/ice2/<class>.mdl" from the nine stock class
+models in a TF2 install's tf2_misc VPK: the stock .vvd (for gold2 see plain_vvd), .dx90.vtx and .phy, and an .mdl
 whose every material is ours. No new textures and no recompile: the .mdl gets two strings appended
 and its texture and $cdmaterials offsets pointed at them, so bones, animations, hitboxes and the
 VVD/VTX checksum stay the stock ones.
 
-Both use the textures of a stock statue material with their own values. Gold (the Saxxy's): the stock
-one has an almost black base, so it looks dark brown where the reflection is weak. Ice (the
-Spy-cicle's): the stock one has very strong white highlights and looks shiny white, not like ice, in
-sunlight. Both were compared on a client with HDR on and off (#1487).
+Gold (#1659): the game draws the Saxxy's gold on a living body as if it had no base texture, so on
+plain white, and the body looked white in the light. Ours takes a plain white base on purpose and gets
+its gold from $color2 alone, below 1, with a gold $phongtint so the shine is gold too. No proxy: the
+stock one sets $color2 again. Ice uses the textures of the stock statue material (the Spy-cicle's) with
+its own values: the stock one has very strong white highlights and looks shiny white, not like ice, in
+sunlight; compared on a client with HDR on and off (#1487).
 
 A client keeps a file it has, so a changed material or model needs a new folder (the first sets
-were models/titan/golden and models/titan/ice).
+were models/titan/golden and models/titan/ice; "gold" is the bright one that is off since #1659, still
+the material of the cast cosmetics and weapons).
 
   python3 golden-models.py archives <tf/tf2_misc_dir.vpk>   VPK archive numbers holding the models
   python3 golden-models.py build <tf/tf2_misc_dir.vpk> <own> <out>  writes <out>/models and
@@ -63,6 +66,27 @@ GOLD_VMT = """"VertexlitGeneric"
 	"$rimlightboost" "2"
 }
 """
+# On the game's own 1x1 white texture; #1659 has the pictures the values were picked from.
+GOLD2_VMT = """"VertexlitGeneric"
+{
+	"$basetexture" "vgui/white"
+	"$color2" "[.72 .53 .10]"
+
+	"$phong" "1"
+	"$phongexponent" "10"
+	"$phongboost" "1"
+	"$phongtint" "[.7 .45 .08]"
+	"$phongfresnelranges" "[.25 1 4]"
+	"$basemapalphaphongmask" "1"
+
+	"$envmap" "cubemaps/cubemap_gold001"
+	"$envmaptint" "[1.5 1.2 .2]"
+
+	"$rimlight" "1"
+	"$rimlightexponent" "4"
+	"$rimlightboost" ".7"
+}
+"""
 ICE_VMT = """"VertexlitGeneric"
 {
 	"$basetexture" "models/player/shared/ice_player"
@@ -82,8 +106,10 @@ ICE_VMT = """"VertexlitGeneric"
 	"$rimlightboost" "6"
 }
 """
+# A unit vector that is parallel to no normal in these models, so the shader never has to normalize a zero.
+PLAIN_TANGENT = struct.pack("<4f", 0.36, 0.48, 0.8, 1)
 # Folder below models/titan and materials/models/titan, and the material's name -> the material.
-STATUES = {"gold": GOLD_VMT, "ice2": ICE_VMT}
+STATUES = {"gold": GOLD_VMT, "gold2": GOLD2_VMT, "ice2": ICE_VMT}
 
 
 def vpk_tree(path):
@@ -144,8 +170,8 @@ def statue_mdl(mdl, cls, statue):
 
 
 def robot_mdl(mdl, robot):
-    """The stock robot .mdl in the gold of materials/models/titan/golden. Its UberCharge textures and their folder stay."""
-    return repoint(mdl, f"titan/goldbots/bot_{robot}.mdl", "gold", "models\\titan\\golden\\", keep_tex="effects invulnfx", only_cd="\\bots\\")
+    """The stock robot .mdl in the gold of materials/models/titan/gold2. Its UberCharge textures and their folder stay."""
+    return repoint(mdl, f"titan/goldbots2/bot_{robot}.mdl", "gold2", "models\\titan\\gold2\\", keep_tex="effects invulnfx", only_cd="\\bots\\")
 
 
 def repoint(mdl, header, texture, folder, keep_tex="", only_cd=""):
@@ -183,6 +209,25 @@ def repoint(mdl, header, texture, folder, keep_tex="", only_cd=""):
     return bytes(b), num_tex, num_cd
 
 
+def plain_vvd(vvd, keep_uv):
+    """A stock .vvd without what the gold2 material never shows and compresses worst (bodies and robots are
+    8.2 MB to download instead of 10.1). Every tangent is the same: with $basemapalphaphongmask the skin
+    shader takes the mesh's own normal and multiplies the tangents by 0. Without `keep_uv` every texture
+    position is 0 too: the base texture is one white pixel. A robot keeps those for its UberCharge textures.
+    Points, normals and bone weights stay."""
+    ident, version = struct.unpack_from("<4si", vvd, 0)
+    vertices, tangents = struct.unpack_from("<2i", vvd, 56)
+    count, rest = divmod(len(vvd) - tangents, 16)
+    if ident != b"IDSV" or version != 4 or rest or tangents - vertices != count * 48:
+        sys.exit(f"not the .vvd layout this knows ({ident!r} v{version})")
+    b = bytearray(vvd)
+    b[tangents:] = PLAIN_TANGENT * count
+    if not keep_uv:
+        for at in range(vertices + 40, tangents, 48):
+            b[at : at + 8] = bytes(8)
+    return bytes(b)
+
+
 def build(vpk, own, out):
     tree = vpk_tree(vpk)
     for path in stock_paths() + robot_stock_paths() + cast_models.stock_paths():
@@ -196,14 +241,18 @@ def build(vpk, own, out):
             if part == "mdl":
                 data, nt, ncd = statue_mdl(stock, cls, statue)
                 print(f"{cls}.mdl: {nt} textures, {ncd} $cdmaterials -> {statue}")
+            elif part == "vvd" and statue == "gold2":
+                data = plain_vvd(stock, keep_uv=False)
             write(os.path.join(out, "models/titan", statue, f"{cls}.{part}"), data)
     for path in robot_stock_paths():
         data = vpk_read(vpk, tree[path])
         robot, part = path[len("models/bots/") :].split("/", 1)[0], path.split(".", 1)[1]
         if part == "mdl":
             data, nt, ncd = robot_mdl(data, robot)
-            print(f"bot_{robot}.mdl: {nt} textures, {ncd} $cdmaterials -> goldbots")
-        write(os.path.join(out, "models/titan/goldbots", f"bot_{robot}.{part}"), data)
+            print(f"bot_{robot}.mdl: {nt} textures, {ncd} $cdmaterials -> goldbots2")
+        elif part == "vvd":
+            data = plain_vvd(data, keep_uv=True)
+        write(os.path.join(out, "models/titan/goldbots2", f"bot_{robot}.{part}"), data)
     for statue, vmt in STATUES.items():
         write(os.path.join(out, "materials/models/titan", statue, f"{statue}.vmt"), vmt.encode())
 
