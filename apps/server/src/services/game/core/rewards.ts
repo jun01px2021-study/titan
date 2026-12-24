@@ -40,8 +40,20 @@ export type Reward =
 	 * Base milli-XP; boosts from the registered XP boost providers, then rebirth.
 	 * `exact`: this much XP and no more, whatever boosts the player has (what a
 	 * bought item promises, #1770).
+	 * `noLevelRewards`: the levels this XP reaches pay no credits and no chests.
+	 * For the XP of an item that can be bought or gifted (#1938).
+	 * `ownedItem`: XP of an owned item that is used up (an EXP pack). It does not
+	 * count for the server's `xpOut` and `levelUps` limits, so it always means
+	 * `noLevelRewards` too.
 	 */
-	| { kind: "xp"; baseMilliXp: number; exact?: boolean; reason: string }
+	| {
+			kind: "xp";
+			baseMilliXp: number;
+			exact?: boolean;
+			noLevelRewards?: boolean;
+			ownedItem?: boolean;
+			reason: string;
+	  }
 	| { kind: "battlepassXp"; amount: number }
 	/** `found`: how it reached the player (default: a reward, ./found). */
 	| { kind: "chest"; tier?: string; found?: FoundVia };
@@ -247,17 +259,23 @@ async function grantXp(
 	// Profile graph and title races: XP per UTC day, on the server's own clock.
 	await recordXpDay(user.steamId, xp, "game", ctx.session, ctx.receivedAt);
 	summary.xp += xp;
-	ctx.budget("xpOut", xp);
+	if (!reward.ownedItem) {
+		ctx.budget("xpOut", xp);
+	}
 	for (const [path, value] of careerHotValues(career)) {
 		ctx.hot(user.steamId, path, value);
 	}
 	if (level > from) {
-		ctx.budget("levelUps", level - from);
+		if (!reward.ownedItem) {
+			ctx.budget("levelUps", level - from);
+		}
 		for (let up = from + 1; up <= level; up += 1) {
 			summary.levelUps.push(up);
 		}
 		ctx.notice(user.steamId, "economy.levelUp", { from, level });
-		for (const hook of suspendLevelUp ? [] : levelUpHooks) {
+		const unpaid = reward.ownedItem || reward.noLevelRewards;
+		const hooks = suspendLevelUp || unpaid ? [] : levelUpHooks;
+		for (const hook of hooks) {
 			// biome-ignore lint/performance/noAwaitInLoops: hooks run in order in the transaction
 			await hook(ctx, {
 				from,

@@ -5,6 +5,7 @@
 // fragments) and quests-law (`alterQuest`). Every consumed row goes through
 // inventory `consumeAndRelease`, which also unequips the definition when the
 // last copy is gone (`pruneLoadout`).
+import { expPackMessage } from "@hype/contracts/exp-pack";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import {
 	GameEventModel,
@@ -317,15 +318,18 @@ export async function applyUse(
 			await consumeRow(ctx, item, payload.inventoryId);
 			const granted = await ctx.rewards.grant(
 				owner.userId,
-				[{ baseMilliXp: exp * MILLI, kind: "xp", reason: "expPack" }],
+				[
+					{
+						baseMilliXp: exp * MILLI,
+						kind: "xp",
+						ownedItem: true,
+						reason: "expPack",
+					},
+				],
 				{ reason: "store.use.expPack" }
 			);
 			return {
-				...emptyResult(
-					item,
-					kind,
-					`You have applied ${granted.xp} XP onto your account.`
-				),
+				...emptyResult(item, kind, expPackMessage(granted.xp)),
 				xp: granted.xp,
 			};
 		}

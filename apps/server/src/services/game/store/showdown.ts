@@ -157,6 +157,7 @@ export async function applyShowdownWin(
 				baseMilliXp: SHOWDOWN_WIN_XP * 1000,
 				exact: true,
 				kind: "xp",
+				noLevelRewards: true,
 				reason: "other",
 			},
 		],

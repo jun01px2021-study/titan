@@ -2,6 +2,7 @@
 // the Titan+ gift and EXP packs, plus the Golden Key (#1050) and the Lunar New Year red packet (#187).
 // Each handler consumes the row in the caller's transaction; the definition is unequipped when the last
 // copy is used.
+import { expPackMessage } from "@hype/contracts/exp-pack";
 import type { FoundSurface } from "@hype/contracts/found";
 import type { UseResult } from "@hype/contracts/inventory";
 import {
@@ -252,7 +253,7 @@ async function applyExpPack(ctx: UseContext): Promise<UseResult> {
 	});
 	return {
 		consumed: true,
-		message: `You have applied ${xp} XP onto your account.`,
+		message: expPackMessage(xp),
 	};
 }
 

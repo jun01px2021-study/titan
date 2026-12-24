@@ -2453,7 +2453,7 @@ registerRewardHandler("battlepassXp" | "chest", async (ctx, { reward, userId, st
 | `notice(steamId \| null, kind, data)` | delivered as `TitanAPI_OnNotice`. |
 | `afterCommit(fn)` | Discord, HTTP, notifications. Never write to the database inside the event transaction for these. |
 | `audit(fields)` | merged into `GameEvent.extra`. `{ clamped: true }` sets `GameEvent.clamped`. |
-| `budget(field, amount)` | count value flow (`creditsOutCents`, `gemsOut`, `itemsOut`, `levelUps`, `newUsers`, `p2pTransfersCents`). A breach throws `BUDGET_EXCEEDED` and stops only this event (a background value flow is held as `BUDGET_HELD` and replayed when there is room, #1134) and alerts (value flows also page the admins); it never suspends the token. A limit of 0 forbids the flow. |
+| `budget(field, amount)` | count value flow (`creditsOutCents`, `gemsOut`, `itemsOut`, `levelUps`, `newUsers`, `p2pTransfersCents`). A breach throws `BUDGET_EXCEEDED` and stops only this event (a background value flow is held as `BUDGET_HELD` and replayed when there is room, #1134) and alerts (value flows also page the admins); it never suspends the token. A limit of 0 forbids the flow. XP of a used EXP pack (`ownedItem`, #1938) counts for no limit, and its levels pay no reward. |
 | `reject(code, msg?)`, `retry(code, retryAfterMs?)` | throw `GameRejection` (stored, permanent) or `GameRetry` (not stored). |
 
 Errors (`core/errors.ts#toOutcome`):

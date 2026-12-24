@@ -254,7 +254,7 @@ describe("use item", () => {
 		const pack = await makeItem({ function: "Item_EXPPack250" });
 		const [packId] = await grantItems(owner, pack._id);
 		expect((await applyItem(owner, String(packId))).message).toBe(
-			"You have applied 375 XP onto your account."
+			"You have applied 375 XP onto your account. Levels from packs don't give level rewards."
 		);
 		const emote = await makeItem({ quality: "Epic", type: "Emote" });
 		const [emoteId] = await grantItems(owner, emote._id);

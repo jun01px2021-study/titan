@@ -16,6 +16,7 @@ import {
 } from "../services/inventory/cash-packs";
 import { fixAreaConsumableDurations } from "../services/inventory/consumable-durations";
 import { ensureEntranceSprayItems } from "../services/inventory/entrance-spray-items";
+import { fixExpPackText } from "../services/inventory/exp-pack-text";
 import { backfillGiftDrops } from "../services/inventory/gift-drops-backfill";
 import { ensureGravestoneItems } from "../services/inventory/gravestone-items";
 import {
@@ -174,6 +175,10 @@ export const ensureReleasedItemsJob = defineJob({
 		const pinatas = await fixPinataText();
 		if (pinatas > 0) {
 			ctx.log("set the Piñata text to its fixed total", { pinatas });
+		}
+		const expPacks = await fixExpPackText();
+		if (expPacks > 0) {
+			ctx.log("added the level note to the EXP pack texts", { expPacks });
 		}
 		const megaHulks = await fixMegaHulkText();
 		if (megaHulks > 0) {

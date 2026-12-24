@@ -168,6 +168,7 @@ async function pinataPiece(
 		baseMilliXp: PINATA_BADGE_XP * 1000,
 		exact: true,
 		kind: "xp",
+		noLevelRewards: true,
 		reason: "loot:xpBadge",
 	});
 }

@@ -122,6 +122,7 @@ function restOf(left: { gemsLeft: number; xpBadgesLeft: number }): Reward[] {
 			baseMilliXp: left.xpBadgesLeft * PINATA_BADGE_XP * 1000,
 			exact: true,
 			kind: "xp",
+			noLevelRewards: true,
 			reason: "loot:pinata",
 		});
 	}
