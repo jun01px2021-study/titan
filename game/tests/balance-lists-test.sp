@@ -105,6 +105,8 @@ Action Command_Show(int args)
 	GetCmdArg(2, value, sizeof(value));
 	g_iShowSlot = StringToInt(value);
 	GetCmdArg(3, g_sShow, sizeof(g_sShow));
+	// A respawn keeps a weapon the bot already has, with the values it was given back then.
+	TF2_RemoveAllWeapons(g_iBots[g_iShowBot]);
 	TF2_RespawnPlayer(g_iBots[g_iShowBot]);
 	CreateTimer(1.0, Timer_Show, _, TIMER_FLAG_NO_MAPCHANGE);
 	return Plugin_Handled;
