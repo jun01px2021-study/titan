@@ -20,13 +20,14 @@ const OWN_CONTROLS =
 	/type="search"|<(?:FilterBar|FilterChips|FilterSheet|ListSearch|ListToolbar|PhoneFilters|SearchField)\b/;
 
 /**
- * Lists of something else (games, offers, loadouts) on a page with items, or
+ * Lists of something else (games, offers, loadouts, servers) on a page with items, or
  * a choice in a form that also picks items.
  */
 const OTHER_LISTS = [
 	"admin/items/submission-picker.tsx",
 	"coinflip/coinflip-lobby.tsx",
 	"commerce/admin-console/voucher-form.tsx",
+	"inventory/server-presets-dialog.tsx",
 	"market/admin/trade-closes.tsx",
 	"market/trading-views.tsx",
 	"tf2/loadouts/loadout-browse.tsx",

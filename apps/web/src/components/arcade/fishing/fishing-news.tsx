@@ -93,6 +93,7 @@ export function FishingNews({
 			aria-live={phase.kind === "bite" ? "assertive" : "polite"}
 			className="op-news"
 			data-kind={phase.kind}
+			role="status"
 		>
 			{phase.kind === "landed" ? <Landed result={phase.result} /> : null}
 			{words ? (

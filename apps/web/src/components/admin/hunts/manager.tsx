@@ -11,7 +11,7 @@ import { useState } from "react";
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 import { EmptyState } from "@/components/admin/kit/surface";
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { ItemImg } from "@/components/items/item-image";
+import { ItemPicture } from "@/components/items/item-picture";
 import { prettyMap } from "@/components/servers/rotation-model";
 import { QueryState } from "@/components/site/query-state";
 import { api, errorMessage } from "@/lib/api-client";
@@ -144,12 +144,10 @@ function HuntRow({
 		<li className="grid gap-3 rounded-2xl bg-card p-4">
 			<div className="flex gap-4">
 				{prize ? (
-					<ItemImg
+					<ItemPicture
 						alt=""
 						className="size-16 shrink-0 object-contain"
-						image={prize.image}
-						preview={prize}
-						quality={prize.quality}
+						item={prize}
 						size={64}
 					/>
 				) : null}

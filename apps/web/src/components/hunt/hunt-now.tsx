@@ -98,8 +98,8 @@ export function HuntNowPanel({ hunt }: { hunt: HuntView }) {
 			className="hunt-panel space-y-5 p-5 sm:p-6"
 			data-tone={race ? "red" : undefined}
 		>
-			<h2 aria-live="polite" className={TITLE} id="hunt-now">
-				{nowTitle(hunt)}
+			<h2 className={TITLE} id="hunt-now">
+				<span role="status">{nowTitle(hunt)}</span>
 			</h2>
 			{phase === "waiting" ? (
 				<Clock

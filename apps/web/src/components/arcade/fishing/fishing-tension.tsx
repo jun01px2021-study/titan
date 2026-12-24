@@ -16,6 +16,7 @@ export function FishingTension({ fight }: { fight: ReelState }) {
 			<p
 				aria-live="assertive"
 				className="op-cue font-display font-extrabold uppercase"
+				role="status"
 			>
 				{text}
 			</p>

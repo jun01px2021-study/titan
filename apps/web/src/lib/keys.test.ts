@@ -94,7 +94,8 @@ const RAW_ENTER = /\.key\s*===\s*"Enter"/u;
  * trigger (Enter or Space on a focused badge opens it, like a button), the
  * guild tag in a player's link (Enter opens the guild, like a link), search boxes that only stop
  * Enter from submitting the form around them (they never send anything), and
- * the @ picker, where Enter picks the highlighted player into the text.
+ * the @ picker, where Enter picks the highlighted player into the text, and the
+ * mine's rock, a button that only stops a held key from hitting again and again.
  */
 const RAW_ENTER_ALLOWED = new Set([
 	"lib/keys.ts",
@@ -105,6 +106,7 @@ const RAW_ENTER_ALLOWED = new Set([
 	"components/items/picker/picker-search.tsx",
 	"components/market/posts/item-search.tsx",
 	"components/core/mention-picker/use-mention-picker.tsx",
+	"components/arcade/mine/mine-rock.tsx",
 ]);
 
 const walk = (dir: string, out: string[] = []): string[] => {

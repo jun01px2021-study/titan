@@ -5,6 +5,7 @@
  */
 import type { FishingCatchId } from "@hype/contracts/fishing-catches";
 import { cn } from "@hype/ui/lib/utils";
+import { Settled } from "@/components/site/settled";
 import type { PondLight } from "./fishing-text";
 
 const ART = "/arcade/fishing/tf2";
@@ -61,20 +62,22 @@ export const FloatArt = () => (
 function Water({ time }: { time: "day" | "night" }) {
 	const file = `${ART}/pond-${time}`;
 	return (
-		// biome-ignore lint/performance/noImgElement: srcSet picks one of two static WebP files.
-		<img
-			alt=""
-			aria-hidden="true"
-			className="op-water"
-			decoding="async"
-			draggable={false}
-			fetchPriority="high"
-			height={1200}
-			sizes="(max-width: 48rem) 100vw, 70vw"
-			src={`${file}-1920.webp`}
-			srcSet={`${file}-1280.webp 1280w, ${file}-1920.webp 1920w`}
-			width={1920}
-		/>
+		<Settled>
+			{/* biome-ignore lint/performance/noImgElement: srcSet picks one of two static WebP files. */}
+			<img
+				alt=""
+				aria-hidden="true"
+				className="op-water"
+				decoding="async"
+				draggable={false}
+				fetchPriority="high"
+				height={1200}
+				sizes="(max-width: 48rem) 100vw, 70vw"
+				src={`${file}-1920.webp`}
+				srcSet={`${file}-1280.webp 1280w, ${file}-1920.webp 1920w`}
+				width={1920}
+			/>
+		</Settled>
 	);
 }
 

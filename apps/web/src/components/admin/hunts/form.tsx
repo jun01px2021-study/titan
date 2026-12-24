@@ -19,7 +19,7 @@ import { Input } from "@hype/ui/components/input";
 import { RadioGroup, RadioGroupItem } from "@hype/ui/components/radio-group";
 import { useId, useState } from "react";
 
-import { ItemImg } from "@/components/items/item-image";
+import { ItemPicture } from "@/components/items/item-picture";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
 import {
@@ -61,22 +61,21 @@ function PrizePicker({
 				<RadioGroupItem id={`${id}-none`} value={NONE} />
 				No prize yet
 			</label>
-			{choices.map(({ image, itemId, name, quality }) => (
+			{choices.map((item) => (
 				<label
 					className="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl px-3 py-1.5 text-sm hover:bg-muted has-data-checked:bg-muted"
-					htmlFor={`${id}-${itemId}`}
-					key={itemId}
+					htmlFor={`${id}-${item.itemId}`}
+					key={item.itemId}
 				>
-					<RadioGroupItem id={`${id}-${itemId}`} value={itemId} />
-					<ItemImg
+					<RadioGroupItem id={`${id}-${item.itemId}`} value={item.itemId} />
+					<ItemPicture
 						alt=""
 						className="size-12 shrink-0 object-contain"
-						image={image}
+						item={item}
 						preview={false}
-						quality={quality}
 						size={48}
 					/>
-					<span className="min-w-0 break-words font-medium">{name}</span>
+					<span className="min-w-0 break-words font-medium">{item.name}</span>
 				</label>
 			))}
 		</RadioGroup>

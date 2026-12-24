@@ -6,9 +6,10 @@ import { Progress } from "@hype/ui/components/progress";
 import { AwardIcon, TrophyIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { GemsIcon } from "@/components/core/currency-icon";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
-import { ItemImg, QualityTag } from "@/components/items/item-image";
+import { QualityTag } from "@/components/items/item-image";
+import { ItemPicture } from "@/components/items/item-picture";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { formatViewerDateTime } from "@/lib/utc";
@@ -32,12 +33,10 @@ export function HuntPrize({
 		>
 			{prize ? (
 				<div className="hunt-prize-art">
-					<ItemImg
+					<ItemPicture
 						alt=""
 						className="size-40 object-contain"
-						image={prize.image}
-						preview={prize}
-						quality={prize.quality}
+						item={prize}
 						size={160}
 					/>
 				</div>
@@ -57,9 +56,13 @@ export function HuntPrize({
 					) : null}
 				</div>
 				<ul className="space-y-2 font-semibold text-sm">
-					<li className="flex items-center gap-2">
-						<GemsIcon aria-hidden="true" className="size-5" />
-						{gems.toLocaleString("en")} gems
+					<li>
+						<CurrencyAmount
+							amount={gems}
+							className="gap-2"
+							currency="gems"
+							iconClassName="size-5 scale-100"
+						/>
 					</li>
 					<li className="flex items-center gap-2">
 						<AwardIcon
