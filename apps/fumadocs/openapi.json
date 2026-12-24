@@ -1359,6 +1359,34 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/admin/economy/countries/{country}/ledger/csv": {
+			"get": {
+				"operationId": "get_api_admin_economy_countries_country_ledger_csv",
+				"responses": {"200":{"content":{"text/csv":{"schema":{"type":"string"}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_RANGE`","x-error-codes":["INVALID_RANGE"]},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`LEDGER_EMPTY`","x-error-codes":["LEDGER_EMPTY"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["admin"],
+				"summary": "One country's XP and wallet rows as CSV",
+				"description": "Sent as a file download (Content-Disposition: attachment, never cached), newest row first, up to 5,000 rows. A file that stops there has \"newest-5000\" in its name.",
+				"parameters": [
+					{"in":"path","name":"country","required":true,"schema":{"type":"string","minLength":1,"maxLength":80}},
+					{"in":"query","name":"currency","required":false,"schema":{"type":"string","enum":["credits","gems","luckycoins","tickets","redgems","bluegems","greengems","yellowgems","xp"]}},
+					{
+						"in": "query",
+						"name": "from",
+						"required": false,
+						"schema": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]}
+					},
+					{"in":"query","name":"kind","required":false,"schema":{"type":"string","enum":["market","trades","shop","casino","rewards","exchange","gifts","staff","other"]}},
+					{
+						"in": "query",
+						"name": "to",
+						"required": false,
+						"schema": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/admin/economy/ledger": {
 			"get": {
 				"operationId": "get_api_admin_economy_ledger",
@@ -1433,6 +1461,33 @@
 						"schema": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]}
 					},
 					{"in":"query","name":"timezone","required":false,"schema":{"type":"string","maxLength":64}},
+					{
+						"in": "query",
+						"name": "to",
+						"required": false,
+						"schema": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/economy/ledger/csv": {
+			"get": {
+				"operationId": "get_api_admin_economy_ledger_csv",
+				"responses": {"200":{"content":{"text/csv":{"schema":{"type":"string"}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_RANGE`","x-error-codes":["INVALID_RANGE"]},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`LEDGER_EMPTY`","x-error-codes":["LEDGER_EMPTY"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["admin"],
+				"summary": "Every player's XP and wallet rows as CSV",
+				"description": "Sent as a file download (Content-Disposition: attachment, never cached), newest row first, up to 5,000 rows. A file that stops there has \"newest-5000\" in its name.",
+				"parameters": [
+					{"in":"query","name":"currency","required":false,"schema":{"type":"string","enum":["credits","gems","luckycoins","tickets","redgems","bluegems","greengems","yellowgems","xp"]}},
+					{
+						"in": "query",
+						"name": "from",
+						"required": false,
+						"schema": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]}
+					},
+					{"in":"query","name":"kind","required":false,"schema":{"type":"string","enum":["market","trades","shop","casino","rewards","exchange","gifts","staff","other"]}},
 					{
 						"in": "query",
 						"name": "to",
@@ -2878,6 +2933,34 @@
 				"tags": ["admin"],
 				"summary": "Whether each of a player's balances equals their ledger",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/ledger/{id}/csv": {
+			"get": {
+				"operationId": "get_api_admin_ledger_id_csv",
+				"responses": {"200":{"content":{"text/csv":{"schema":{"type":"string"}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_RANGE`","x-error-codes":["INVALID_RANGE"]},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`LEDGER_EMPTY`","x-error-codes":["LEDGER_EMPTY"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["admin"],
+				"summary": "A player's XP and wallet history as CSV",
+				"description": "Sent as a file download (Content-Disposition: attachment, never cached), newest row first, up to 5,000 rows. A file that stops there has \"newest-5000\" in its name.",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"in":"query","name":"currency","required":false,"schema":{"type":"string","enum":["credits","gems","luckycoins","tickets","redgems","bluegems","greengems","yellowgems","xp"]}},
+					{
+						"in": "query",
+						"name": "from",
+						"required": false,
+						"schema": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]}
+					},
+					{"in":"query","name":"kind","required":false,"schema":{"type":"string","enum":["market","trades","shop","casino","rewards","exchange","gifts","staff","other"]}},
+					{
+						"in": "query",
+						"name": "to",
+						"required": false,
+						"schema": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]}
+					}
+				],
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -12856,6 +12939,33 @@
 						"schema": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]}
 					},
 					{"in":"query","name":"timezone","required":false,"schema":{"type":"string","maxLength":64}},
+					{
+						"in": "query",
+						"name": "to",
+						"required": false,
+						"schema": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/commerce/ledger/csv": {
+			"get": {
+				"operationId": "get_api_commerce_ledger_csv",
+				"responses": {"200":{"content":{"text/csv":{"schema":{"type":"string"}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_RANGE`","x-error-codes":["INVALID_RANGE"]},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`LEDGER_EMPTY`","x-error-codes":["LEDGER_EMPTY"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["commerce"],
+				"summary": "The caller's own XP and wallet history as CSV",
+				"description": "Sent as a file download (Content-Disposition: attachment, never cached), newest row first, up to 5,000 rows. A file that stops there has \"newest-5000\" in its name.",
+				"parameters": [
+					{"in":"query","name":"currency","required":false,"schema":{"type":"string","enum":["credits","gems","luckycoins","tickets","redgems","bluegems","greengems","yellowgems","xp"]}},
+					{
+						"in": "query",
+						"name": "from",
+						"required": false,
+						"schema": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]}
+					},
+					{"in":"query","name":"kind","required":false,"schema":{"type":"string","enum":["market","trades","shop","casino","rewards","exchange","gifts","staff","other"]}},
 					{
 						"in": "query",
 						"name": "to",
@@ -34484,6 +34594,7 @@
 												"type": "object",
 												"properties": {
 													"allowOffers": {"type":"boolean"},
+													"autoBump": {"type":"string","enum":["on","paused"]},
 													"bumpedAt": {"type":"string"},
 													"closedAt": {"type":["string","null"]},
 													"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -34737,6 +34848,7 @@
 									"type": "object",
 									"properties": {
 										"allowOffers": {"type":"boolean"},
+										"autoBump": {"type":"string","enum":["on","paused"]},
 										"bumpedAt": {"type":"string"},
 										"closedAt": {"type":["string","null"]},
 										"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -34997,6 +35109,7 @@
 									"type": "object",
 									"properties": {
 										"allowOffers": {"type":"boolean"},
+										"autoBump": {"type":"string","enum":["on","paused"]},
 										"bumpedAt": {"type":"string"},
 										"closedAt": {"type":["string","null"]},
 										"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -35246,6 +35359,250 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/market/posts/{id}/auto-bump": {
+			"put": {
+				"operationId": "put_api_market_posts_id_auto_bump",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"allowOffers": {"type":"boolean"},
+										"autoBump": {"type":"string","enum":["on","paused"]},
+										"bumpedAt": {"type":"string"},
+										"closedAt": {"type":["string","null"]},
+										"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
+										"code": {"type":"string"},
+										"createdAt": {"type":"string"},
+										"expiresAt": {"type":"string"},
+										"has": {
+											"type": "object",
+											"properties": {
+												"credits": {"type":"number"},
+												"gems": {"type":"number"},
+												"items": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"gone": {"type":"boolean"},
+															"inventoryItemId": {"type":"string"},
+															"item": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"customName": {"type":["string","null"]},
+																			"customText": {"type":["string","null"]},
+																			"gift": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"giver":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},"kind":{"type":"string","enum":["gift","giveaway","staff-grant"]},"via":{"anyOf":[{"type":"string","enum":["shop","secret-santa","birthday","giveaway","staff","supply","basket-of-eggs","stack-of-chests","gift_wrap","giftapult","trade"]},{"type":"null"}]}},"required":["at","giver","kind","via"],"additionalProperties":false},{"type":"null"}]},
+																			"head": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {
+																							"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+																							"items": {"type":"array","items":{"type":"object","properties":{"def":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"effect":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"model":{"type":["string","null"]},"paint":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"quality":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"style":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}},"required":["def","effect","model","paint","quality","style"],"additionalProperties":false}},
+																							"team": {"type":"string","enum":["red","blu"]},
+																							"amountCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"claimedAt": {"type":"string"},
+																							"server": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																							"victim": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false}
+																						},
+																						"required": ["class","items","team","amountCents","claimedAt","server","victim"],
+																						"additionalProperties": false
+																					},
+																					{"type":"null"}
+																				]
+																			},
+																			"level": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																			"paint": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},{"type":"null"}]},
+																			"pet": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {
+																							"colour": {"type":"string"},
+																							"effect": {"type":"string"},
+																							"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"hunger": {"type":"string","enum":["fed","hungry","starving"]},
+																							"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
+																							"name": {"type":"string"},
+																							"parents": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+																							"perks": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["key","tenths"],"additionalProperties":false}},
+																							"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
+																							"size": {"type":"number"},
+																							"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"speciesName": {"type":"string"}
+																						},
+																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																						"additionalProperties": false
+																					},
+																					{"type":"null"}
+																				]
+																			},
+																			"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																			"shiny": {"type":"boolean"},
+																			"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
+																			"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
+																			"titleKey": {"type":"string"},
+																			"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
+																			"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																			"weaponName": {"type":["string","null"]},
+																			"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":200}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
+																			"wrap": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"by":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},"self":{"type":"boolean"}},"required":["at","by","self"],"additionalProperties":false},{"type":"null"}]},
+																			"colouredName": {"type":"string"},
+																			"description": {"type":"string"},
+																			"effect": {"type":["string","null"]},
+																			"id": {"type":"string"},
+																			"image": {"type":"string"},
+																			"legacyId": {"type":["number","string","null"]},
+																			"name": {"type":"string"},
+																			"price": {"type":"number"},
+																			"quality": {"type":"string"},
+																			"type": {"type":"string"}
+																		},
+																		"required": ["description","id","image","legacyId","name","price","quality","type"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															},
+															"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false}
+														},
+														"required": ["gone","inventoryItemId","item"],
+														"additionalProperties": false
+													}
+												}
+											},
+											"required": ["credits","gems","items"],
+											"additionalProperties": false
+										},
+										"id": {"type":"string"},
+										"isOwner": {"type":"boolean"},
+										"nextBumpAt": {"type":"string"},
+										"notes": {"type":"string"},
+										"offerCount": {"type":["number","null"]},
+										"status": {"type":"string","enum":["open","closed","traded"]},
+										"user": {"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"legacyId":{"type":["number","null"]},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"integer","minimum":1,"maximum":9007199254740991},"steamId":{"type":"string"},"userId":{"type":"string"},"username":{"type":["string","null"]}},"required":["avatar","flair","legacyId","level","name","nameColor","steamId","userId","username"],"additionalProperties":false},
+										"wants": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"amount": {"type":["number","null"]},
+													"item": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"customName": {"type":["string","null"]},
+																	"customText": {"type":["string","null"]},
+																	"gift": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"giver":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},"kind":{"type":"string","enum":["gift","giveaway","staff-grant"]},"via":{"anyOf":[{"type":"string","enum":["shop","secret-santa","birthday","giveaway","staff","supply","basket-of-eggs","stack-of-chests","gift_wrap","giftapult","trade"]},{"type":"null"}]}},"required":["at","giver","kind","via"],"additionalProperties":false},{"type":"null"}]},
+																	"head": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+																					"items": {"type":"array","items":{"type":"object","properties":{"def":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"effect":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"model":{"type":["string","null"]},"paint":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"quality":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"style":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}},"required":["def","effect","model","paint","quality","style"],"additionalProperties":false}},
+																					"team": {"type":"string","enum":["red","blu"]},
+																					"amountCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"claimedAt": {"type":"string"},
+																					"server": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																					"victim": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false}
+																				},
+																				"required": ["class","items","team","amountCents","claimedAt","server","victim"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	},
+																	"level": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"paint": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},{"type":"null"}]},
+																	"pet": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"colour": {"type":"string"},
+																					"effect": {"type":"string"},
+																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
+																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
+																					"name": {"type":"string"},
+																					"parents": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+																					"perks": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["key","tenths"],"additionalProperties":false}},
+																					"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
+																					"size": {"type":"number"},
+																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"speciesName": {"type":"string"}
+																				},
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	},
+																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"shiny": {"type":"boolean"},
+																	"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
+																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
+																	"titleKey": {"type":"string"},
+																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
+																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
+																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":200}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
+																	"wrap": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"by":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},"self":{"type":"boolean"}},"required":["at","by","self"],"additionalProperties":false},{"type":"null"}]},
+																	"colouredName": {"type":"string"},
+																	"description": {"type":"string"},
+																	"effect": {"type":["string","null"]},
+																	"id": {"type":"string"},
+																	"image": {"type":"string"},
+																	"legacyId": {"type":["number","string","null"]},
+																	"name": {"type":"string"},
+																	"price": {"type":"number"},
+																	"quality": {"type":"string"},
+																	"type": {"type":"string"}
+																},
+																"required": ["description","id","image","legacyId","name","price","quality","type"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"kind": {"type":"string","enum":["item","credits","gems","offers"]},
+													"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false}
+												},
+												"required": ["amount","item","kind"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["allowOffers","bumpedAt","closedAt","closedReason","code","createdAt","expiresAt","has","id","isOwner","nextBumpAt","notes","offerCount","status","user","wants"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLUS_REQUIRED`","x-error-codes":["PLUS_REQUIRED"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`POST_CLOSED`","x-error-codes":["POST_CLOSED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["market"],
+				"summary": "Switch auto-bump of the caller's post on (Titan+) or off",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"on":{"type":"boolean"}},"required":["on"],"additionalProperties":false}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/market/posts/{id}/bump": {
 			"post": {
 				"operationId": "post_api_market_posts_id_bump",
@@ -35257,6 +35614,7 @@
 									"type": "object",
 									"properties": {
 										"allowOffers": {"type":"boolean"},
+										"autoBump": {"type":"string","enum":["on","paused"]},
 										"bumpedAt": {"type":"string"},
 										"closedAt": {"type":["string","null"]},
 										"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -35481,7 +35839,7 @@
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["market"],
-				"summary": "Bump the caller's post to the top (once per 60 minutes, free)",
+				"summary": "Bump the caller's post to the top (once per 30 minutes, free)",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
@@ -35498,6 +35856,7 @@
 									"type": "object",
 									"properties": {
 										"allowOffers": {"type":"boolean"},
+										"autoBump": {"type":"string","enum":["on","paused"]},
 										"bumpedAt": {"type":"string"},
 										"closedAt": {"type":["string","null"]},
 										"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -35882,6 +36241,7 @@
 											"type": "object",
 											"properties": {
 												"allowOffers": {"type":"boolean"},
+												"autoBump": {"type":"string","enum":["on","paused"]},
 												"bumpedAt": {"type":"string"},
 												"closedAt": {"type":["string","null"]},
 												"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -36125,6 +36485,7 @@
 									"type": "object",
 									"properties": {
 										"allowOffers": {"type":"boolean"},
+										"autoBump": {"type":"string","enum":["on","paused"]},
 										"bumpedAt": {"type":"string"},
 										"closedAt": {"type":["string","null"]},
 										"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -36477,6 +36838,7 @@
 												"type": "object",
 												"properties": {
 													"allowOffers": {"type":"boolean"},
+													"autoBump": {"type":"string","enum":["on","paused"]},
 													"bumpedAt": {"type":"string"},
 													"closedAt": {"type":["string","null"]},
 													"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -36715,7 +37077,7 @@
 		"/api/market/posts/usage": {
 			"get": {
 				"operationId": "get_api_market_posts_usage",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"itemUse":{"type":"array","items":{"type":"object","properties":{"inventoryItemId":{"type":"string"},"posts":{"type":"number"}},"required":["inventoryItemId","posts"],"additionalProperties":false}},"maxOpenPosts":{"type":"number"},"maxPostsPerItem":{"type":"number"},"openPosts":{"type":"number"}},"required":["itemUse","maxOpenPosts","maxPostsPerItem","openPosts"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"itemUse":{"type":"array","items":{"type":"object","properties":{"inventoryItemId":{"type":"string"},"posts":{"type":"number"}},"required":["inventoryItemId","posts"],"additionalProperties":false}},"maxOpenPosts":{"type":"number"},"maxPostsPerItem":{"type":"number"},"openPosts":{"type":"number"},"plus":{"type":"boolean"}},"required":["itemUse","maxOpenPosts","maxPostsPerItem","openPosts","plus"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["market"],
 				"summary": "The caller's open posts and items against the limits",
 				"security": [{"session":[]}],
@@ -39292,9 +39654,9 @@
 				},
 				"tags": ["media"],
 				"summary": "Upload a picture",
-				"description": "Multipart with one file field \"file\": PNG, JPEG, WebP or GIF, read by its bytes. A still picture is at most 8 MB and is stored as WebP at most 4096 pixels a side, without metadata. An animated GIF or WebP is at most 5 MB and is kept as sent, less its metadata. Each account may store 30 pictures an hour and 100 a day. All pictures together have a limit too: at it the answer is MEDIA_STORAGE_FULL until pictures are removed or the limit is raised.",
+				"description": "Multipart with the file field \"file\": PNG, JPEG, WebP or GIF, read by its bytes. A still picture is at most 8 MB and is stored as WebP at most 4096 pixels a side, without metadata. An animated GIF or WebP is at most 5 MB and is kept as sent, less its metadata. The same \"attempt\" again within a day gives the picture that try stored, for when the answer got lost. Each account may store 30 pictures an hour and 100 a day. All pictures together have a limit too: at it the answer is MEDIA_STORAGE_FULL until pictures are removed or the limit is raised.",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"multipart/form-data":{"schema":{"type":"object","properties":{"file":{}},"required":["file"]}}},"required":true},
+				"requestBody": {"content":{"multipart/form-data":{"schema":{"type":"object","properties":{"attempt":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"},"file":{}},"required":["file"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -51187,7 +51549,7 @@
 										"levels": {
 											"type": "object",
 											"propertyNames": {"type":"string"},
-											"additionalProperties": {"type":"object","properties":{"badge":{"type":"string","enum":["root","admin","mod","plus"]},"contributor":{"type":"object","properties":{"repos":{"type":"array","items":{"type":"object","properties":{"commits":{"type":"number"},"repo":{"type":"string"}},"required":["commits","repo"],"additionalProperties":false}}},"required":["repos"],"additionalProperties":false},"flair":{"$ref":"#/components/schemas/FlairLoadout"},"guild":{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},"level":{"type":"number"},"rebirths":{"type":"number"}},"required":["level"],"additionalProperties":false}
+											"additionalProperties": {"type":"object","properties":{"badge":{"type":"string","enum":["root","admin","mod","plus"]},"contributor":{"type":"object","properties":{"repos":{"type":"array","items":{"type":"object","properties":{"commits":{"type":"number"},"repo":{"type":"string"}},"required":["commits","repo"],"additionalProperties":false}}},"required":["repos"],"additionalProperties":false},"flair":{"$ref":"#/components/schemas/FlairLoadout"},"guild":{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},"level":{"type":"number"},"plus":{"type":"boolean"},"rebirths":{"type":"number"}},"required":["level"],"additionalProperties":false}
 										}
 									},
 									"required": ["levels"],
@@ -58539,6 +58901,7 @@
 																			"note": {"type":"string"},
 																			"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
 																			"status": {"type":"string","enum":["open","bumped","closed"]},
+																			"autoBump": {"type":"string","enum":["on","paused"]},
 																			"haves": {
 																				"type": "array",
 																				"items": {
@@ -59517,6 +59880,7 @@
 													"note": {"type":"string"},
 													"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
 													"status": {"type":"string","enum":["open","bumped","closed"]},
+													"autoBump": {"type":"string","enum":["on","paused"]},
 													"haves": {
 														"type": "array",
 														"items": {
@@ -59636,6 +60000,7 @@
 										"note": {"type":"string"},
 										"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
 										"status": {"type":"string","enum":["open","bumped","closed"]},
+										"autoBump": {"type":"string","enum":["on","paused"]},
 										"haves": {
 											"type": "array",
 											"items": {
@@ -59782,6 +60147,7 @@
 										"note": {"type":"string"},
 										"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
 										"status": {"type":"string","enum":["open","bumped","closed"]},
+										"autoBump": {"type":"string","enum":["on","paused"]},
 										"haves": {
 											"type": "array",
 											"items": {
@@ -59874,6 +60240,7 @@
 										"note": {"type":"string"},
 										"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
 										"status": {"type":"string","enum":["open","bumped","closed"]},
+										"autoBump": {"type":"string","enum":["on","paused"]},
 										"haves": {
 											"type": "array",
 											"items": {
@@ -59988,6 +60355,106 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/tf2/trading/listings/{id}/auto-bump": {
+			"put": {
+				"operationId": "put_api_tf2_trading_listings_id_auto_bump",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"bumpedAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+										"closedAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},{"type":"null"}]},
+										"closedReason": {"type":"string","enum":["owner","items_gone"]},
+										"commentCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"createdAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+										"hidden": {"type":"boolean"},
+										"hiddenReason": {"type":["string","null"]},
+										"id": {"type":"string","pattern":"^[0-9a-f]{24}$"},
+										"note": {"type":"string"},
+										"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
+										"status": {"type":"string","enum":["open","bumped","closed"]},
+										"autoBump": {"type":"string","enum":["on","paused"]},
+										"haves": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+													"iconUrl": {"type":"string"},
+													"name": {"type":"string"},
+													"price": {
+														"type": "object",
+														"properties": {"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"keyScrap":{"type":"integer","minimum":1,"maximum":9007199254740991},"listings":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"scrap":{"type":"number","minimum":0},"source":{"type":"string","enum":["listings","metal","shop"]},"updatedAt":{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"}},
+														"required": ["gems","keyScrap","listings","scrap","source"],
+														"additionalProperties": false
+													},
+													"spec": {"type":"object","properties":{"defindex":{"type":"integer","minimum":0,"maximum":1000000},"quality":{"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},"australium":{"type":"boolean"},"craftable":{"type":"boolean"},"craftNumber":{"type":"integer","minimum":1,"maximum":1000000000},"effect":{"type":"integer","minimum":1,"maximum":100000000},"elevatedStrange":{"type":"boolean"},"festivized":{"type":"boolean"},"killstreak":{"type":"number","enum":[0,1,2,3]},"paint":{"type":"integer","minimum":1,"maximum":16777215},"skin":{"type":"integer","minimum":0,"maximum":1000000},"wear":{"type":"number","enum":[1,2,3,4,5]}},"required":["defindex"],"additionalProperties":false},
+													"assetId": {"type":"string","pattern":"^\\d{1,20}$"},
+													"extras": {"type":"boolean"},
+													"tradable": {"type":"boolean"}
+												},
+												"required": ["classes","iconUrl","name","spec","assetId","tradable"],
+												"additionalProperties": false
+											}
+										},
+										"tradeOfferUrl": {"type":"string"},
+										"wants": {
+											"type": "array",
+											"items": {
+												"oneOf": [
+													{
+														"type": "object",
+														"properties": {
+															"item": {
+																"type": "object",
+																"properties": {
+																	"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+																	"iconUrl": {"type":"string"},
+																	"name": {"type":"string"},
+																	"price": {
+																		"type": "object",
+																		"properties": {"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"keyScrap":{"type":"integer","minimum":1,"maximum":9007199254740991},"listings":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"scrap":{"type":"number","minimum":0},"source":{"type":"string","enum":["listings","metal","shop"]},"updatedAt":{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"}},
+																		"required": ["gems","keyScrap","listings","scrap","source"],
+																		"additionalProperties": false
+																	},
+																	"spec": {"type":"object","properties":{"defindex":{"type":"integer","minimum":0,"maximum":1000000},"quality":{"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},"australium":{"type":"boolean"},"craftable":{"type":"boolean"},"craftNumber":{"type":"integer","minimum":1,"maximum":1000000000},"effect":{"type":"integer","minimum":1,"maximum":100000000},"elevatedStrange":{"type":"boolean"},"festivized":{"type":"boolean"},"killstreak":{"type":"number","enum":[0,1,2,3]},"paint":{"type":"integer","minimum":1,"maximum":16777215},"skin":{"type":"integer","minimum":0,"maximum":1000000},"wear":{"type":"number","enum":[1,2,3,4,5]}},"required":["defindex"],"additionalProperties":false}
+																},
+																"required": ["classes","iconUrl","name","spec"],
+																"additionalProperties": false
+															},
+															"kind": {"type":"string","const":"item"},
+															"quantity": {"type":"integer","minimum":1,"maximum":100000}
+														},
+														"required": ["item","kind","quantity"],
+														"additionalProperties": false
+													},
+													{"type":"object","properties":{"kind":{"type":"string","const":"offers"},"text":{"type":"string","minLength":1,"maxLength":80}},"required":["kind","text"],"additionalProperties":false}
+												]
+											}
+										}
+									},
+									"required": ["bumpedAt","closedAt","commentCount","createdAt","hidden","hiddenReason","id","note","owner","status","haves","tradeOfferUrl","wants"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLUS_REQUIRED`","x-error-codes":["PLUS_REQUIRED"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`POST_CLOSED`","x-error-codes":["POST_CLOSED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tf2"],
+				"summary": "Switch auto-bump of the caller's listing on (Titan+) or off",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"on":{"type":"boolean"}},"required":["on"],"additionalProperties":false}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/tf2/trading/listings/{id}/bookmark": {
 			"put": {
 				"operationId": "put_api_tf2_trading_listings_id_bookmark",
@@ -60042,6 +60509,7 @@
 										"note": {"type":"string"},
 										"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
 										"status": {"type":"string","enum":["open","bumped","closed"]},
+										"autoBump": {"type":"string","enum":["on","paused"]},
 										"haves": {
 											"type": "array",
 											"items": {
@@ -60184,6 +60652,7 @@
 													"note": {"type":"string"},
 													"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
 													"status": {"type":"string","enum":["open","bumped","closed"]},
+													"autoBump": {"type":"string","enum":["on","paused"]},
 													"haves": {
 														"type": "array",
 														"items": {
@@ -60265,6 +60734,7 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/tf2/trading/listings/usage": {"get":{"operationId":"get_api_tf2_trading_listings_usage","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"maxOpen":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"open":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plus":{"type":"boolean"}},"required":["maxOpen","open","plus"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["tf2"],"summary":"The caller's live listings against the most they can have","security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/tf2/trading/moderation/posts/{id}/visibility": {
 			"put": {
 				"operationId": "put_api_tf2_trading_moderation_posts_id_visibility",
