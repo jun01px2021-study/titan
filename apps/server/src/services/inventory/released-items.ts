@@ -12,6 +12,7 @@ import { CONSUMABLE_FUNCTIONS } from "@hype/game-contract";
 import { BIG_CASH_PACKS, cashPackText } from "./cash-packs";
 import { CONJURE_ITEMS } from "./conjure-items";
 import { FIELD_ITEMS } from "./field-items";
+import { FIREWORKS_SHOW } from "./fireworks-item";
 import { LUCK_ITEMS } from "./luck-items";
 import { PLAYER_BOSS_ITEMS } from "./player-boss-items";
 import { ROYALE_ITEMS } from "./royale-items";
@@ -440,6 +441,7 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	NECRO_SMASH_ALL,
 	GIANT_YOURSELF,
 	GRAND_FINALE,
+	FIREWORKS_SHOW,
 	GIFTAPULT,
 	...BIG_CASH_PACKS,
 	...PLAYER_BOSS_ITEMS,

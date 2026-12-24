@@ -3,10 +3,10 @@
 // item is meant for, and the own checks of the #930 and #935 batch items and
 // the MvM items (#1074, #295), the Giftapult (#276) and the Grand Finale (#1382).
 
-/** Usable outside a running round: the MvM Cash Packs and Tour Ticket (their own check replaces the gate) and the spells. */
+/** Usable outside a running round: the MvM Cash Packs and Tour Ticket (their own check replaces the gate), the spells and the Fireworks Show (#1979). */
 bool Slots_IgnoresRound(const char[] fn)
 {
-	return CashPack_Size(fn) != -1 || StrEqual(fn, TOURTICKET_FUNCTION) || TitanSpell_Index(fn) != -1;
+	return CashPack_Size(fn) != -1 || StrEqual(fn, TOURTICKET_FUNCTION) || TitanSpell_Index(fn) != -1 || StrEqual(fn, FIREWORKS_FUNCTION);
 }
 
 /** An item of this player waits for the server's answer (#804 pending lock). */
@@ -162,6 +162,10 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	if (StrEqual(fn, FINALE_FUNCTION))
 	{
 		return Finale_CheckUsable(client); // #1382: once per map, not in setup or between MvM waves
+	}
+	if (StrEqual(fn, FIREWORKS_FUNCTION))
+	{
+		return FireworksShow_CheckUsable(client); // #1979: no other show, no wait, open sky, room for it
 	}
 	if (Giant_Kind(fn) != -1)
 	{

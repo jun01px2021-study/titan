@@ -58,6 +58,8 @@
 // all their emotes (titan-effects' natives).
 // finale (#1382): the Grand Finale, RTD's Firework perk on every living
 // player at once, once per map, on the rtdall path and cooldown.
+// fireworks (#1979): the Fireworks Show, a minute of fireworks over the whole map,
+// played by titan-seasonal.
 // summon (#288, #283): the shared gate and clean-up of saxton (the Saxton Hale
 // Egg, a guest bot of titan-legends) and botspawner (bots for the user's team).
 // spells and spells_paint (#1681): TF2's cosmetic Halloween spells, on until the
@@ -154,6 +156,7 @@
 #include "titan-consumables/warp.sp"
 #include "titan-consumables/rtdall.sp"
 #include "titan-consumables/finale.sp"
+#include "titan-consumables/fireworks.sp"
 #include "titan-consumables/giant.sp"
 #include "titan-consumables/colossus.sp"
 #include "titan-consumables/colossus_look.sp"

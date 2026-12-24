@@ -1,7 +1,8 @@
 // Natives and forward of titan-seasonal (docs/game/ARCHITECTURE.md §10.1 "titan-seasonal").
 // The Weather Machine consumable of titan-consumables (titantf/titan#1064)
 // sets the weather (titan-seasonal/weather.sp) or a theme of the map (#330,
-// titan-seasonal/themes_item.sp) for the rest of the map. The New
+// titan-seasonal/themes_item.sp) for the rest of the map; its Fireworks Show
+// (#1979) starts a minute of fireworks (titan-seasonal/fireworks_item.sp). The New
 // Year show (titan-seasonal/newyear_show.sp) says when it starts and ends. The
 // timed effects of the website's events (titan-seasonal/effects.sp, #381) are listed.
 // Optional dependency: include with REQUIRE_PLUGIN undefined and guard calls
@@ -10,6 +11,8 @@
  #endinput
 #endif
 #define _titan_seasonal_included
+
+#include <titan/common/fireworks>
 
 #define TITAN_SEASONAL_LIBRARY "titan-seasonal"
 
@@ -71,6 +74,24 @@ native bool TitanSeasonal_NewYearTheme();
  * a Weather Machine can set nothing. False with `titan_christmas_week` 0.
  */
 native bool TitanSeasonal_ChristmasWeek();
+
+/**
+ * Whether the show of a Fireworks Show item (#1979) can start on this server now.
+ *
+ * @param wait      seconds left of the wait after the last item's show, 0 for none
+ * @return          TitanFireworks_Ready, or the first thing in its way
+ */
+native TitanFireworks TitanSeasonal_CanStartFireworks(int &wait);
+
+/**
+ * Start it: TITAN_FIREWORKS_SECONDS of fireworks over the whole map, seen and
+ * heard by everyone without Low Performance Mode. It touches no player.
+ *
+ * @param client    who launched it, for the log
+ * @param wait      as in TitanSeasonal_CanStartFireworks
+ * @return          TitanFireworks_Ready when it started; anything else: it did not
+ */
+native TitanFireworks TitanSeasonal_StartFireworks(int client, int &wait);
 
 /**
  * The TF2 music for spawn rooms today (#162): a track that ships with the game,
@@ -167,6 +188,8 @@ public void __pl_titan_seasonal_SetNTVOptional()
 	MarkNativeAsOptional("TitanSeasonal_StartTheme");
 	MarkNativeAsOptional("TitanSeasonal_NewYearTheme");
 	MarkNativeAsOptional("TitanSeasonal_ChristmasWeek");
+	MarkNativeAsOptional("TitanSeasonal_CanStartFireworks");
+	MarkNativeAsOptional("TitanSeasonal_StartFireworks");
 	MarkNativeAsOptional("TitanSeasonal_SpawnMusic");
 	MarkNativeAsOptional("TitanSeasonal_GetNewYearShow");
 	MarkNativeAsOptional("TitanSeasonal_NewYearPassed");

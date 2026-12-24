@@ -17,6 +17,14 @@ static bool NYNotice_On()
 	return cv != null && cv.BoolValue;
 }
 
+/** A midnight's countdown begins before an item's show started now would be over (#1979). */
+bool NYNotice_Near()
+{
+	int at, hours, year;
+	int now = GetTime();
+	return NYNotice_On() && NY_NextMidnight(now, at, hours, year, 0) && Fw_MeetsNewYear(now, at);
+}
+
 public Action Timer_NYNotice(Handle timer)
 {
 	int at, hours, year;

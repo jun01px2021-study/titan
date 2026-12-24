@@ -12,7 +12,8 @@
 // How many bursts and sounds go off when is newyear_show_pure.sp's; what a
 // player is sent of it is newyear_fx.sp's: effects that end by themselves and a
 // few flares, from a budget for each player. An MvM victory show
-// (fireworks_victory.sp) waits while this one plays.
+// (fireworks_victory.sp) waits while this one plays; the show of a Fireworks Show
+// item (fireworks_item.sp, #1979) ends when the countdown begins.
 //
 // Other plugins hear of every start and end (TitanSeasonal_OnNewYearShow,
 // include titan/seasonal), previews and tests marked as such.
@@ -74,6 +75,12 @@ bool NYShow_On()
 	return s_iShowLength != 0;
 }
 
+/** A countdown or a show is on, or is just being closed. */
+bool NYShow_Busy()
+{
+	return s_bCounting || NYShow_On();
+}
+
 /** Tells the other plugins that the show of s_iShowAt started or ended, once for each. */
 static void NYShow_Tell()
 {
@@ -106,6 +113,10 @@ bool NYShow_Testing()
 /** The numbers start over; the edicts "before" are the ones in use now. A `test` is an admin's. */
 void NYShow_Begin(bool test)
 {
+	if (g_bFwItem)
+	{
+		Fireworks_Stop("stopped: the New Year countdown takes over");
+	}
 	NYShow_Finish("a new countdown began", true);
 	s_bCounting = true;
 	s_bCountTest = test;

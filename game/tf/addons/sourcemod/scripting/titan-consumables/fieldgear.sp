@@ -210,7 +210,7 @@ void Field_ResetClient(int client)
 			keys.GetKey(i, eventId, sizeof(eventId));
 			if (g_Pending.GetArray(eventId, pending, sizeof(pending)) && pending.userid == userid
 				&& pending.state == CONSUME_WAIT
-				&& ((Field_Is(pending.func) || Summon_Is(pending.func)) || Giant_Waits(pending.func) || StrEqual(pending.func, ARMAGEDDON_FUNCTION)))
+				&& ((Field_Is(pending.func) || Summon_Is(pending.func)) || Giant_Waits(pending.func) || StrEqual(pending.func, ARMAGEDDON_FUNCTION) || StrEqual(pending.func, FIREWORKS_FUNCTION)))
 			{
 				Results_Undelivered(client, eventId, pending.func);
 			}

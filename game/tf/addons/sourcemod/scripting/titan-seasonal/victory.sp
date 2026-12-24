@@ -22,8 +22,8 @@
 //
 // `sm_fireworks_test` (admin flag n, cheats) plays the full show now, from the
 // server console too; `sm_fireworks_test 10` goes on for 10 minutes and
-// `sm_fireworks_test stop` ends any of these shows. Every show logs
-// "fireworks:" lines (fireworks.sp).
+// `sm_fireworks_test stop` ends any of these shows, a Fireworks Show item's too
+// (#1979). Every show logs "fireworks:" lines (fireworks.sp).
 
 #define VICTORY_TEST_MAX 60    // minutes of sm_fireworks_test at most
 
@@ -178,8 +178,8 @@ public Action Command_FireworksTest(int client, int args)
 	}
 	if (StrEqual(minutes, "stop", false))
 	{
-		Fireworks_StopNearRed("stopped by an admin");
-		Seasonal_Reply(client, "The fireworks around the RED team are off.");
+		Fireworks_Stop("stopped by an admin");
+		Seasonal_Reply(client, "The fireworks are off.");
 		return Plugin_Handled;
 	}
 	int seconds = VICTORY_SECONDS;

@@ -3,7 +3,7 @@
 // on; and the New Year midnights round the world (titan-seasonal/newyear_pure.sp,
 // #1243); and Christmas Day (titan-seasonal/christmas_pure.sp, #1611); and the
 // season's spawn room music (titan-seasonal/spawntrack_pure.sp, #162); and, in
-// files of their own, the fireworks (seasonal-fireworks.sp, -show.sp and -sky.sp, #1540, #1768),
+// files of their own, the fireworks (seasonal-fireworks.sp, -show.sp and -sky.sp, #1540, #1768; -item.sp, #1979),
 // the snow's boxes and limits (seasonal-snowfall.sp and seasonal-snowfar.sp, #1326), the themes of a map
 // (seasonal-themes.sp, #330, #1768), the falling leaves and the rain (seasonal-fall.sp, #1857), the New Year contract (seasonal-newyear-contract.sp, #1684)
 // and the timed event effects (seasonal-effects.sp, #381, #391); one reward for one boss (titan-seasonal/boss_pure.sp, #1926); and the server
@@ -13,6 +13,7 @@
 #pragma newdecls required
 
 #include <sourcemod>
+#include <titan/common/fireworks>
 
 #include "harness.sp"
 #include "../titan-seasonal/pure.sp"
@@ -33,6 +34,7 @@
 #include "seasonal-fireworks.sp"
 #include "seasonal-fireworks-show.sp"
 #include "seasonal-fireworks-sky.sp"
+#include "seasonal-fireworks-item.sp"
 #include "seasonal-snowfall.sp"
 #include "seasonal-fall.sp"
 #include "seasonal-snowfar.sp"
@@ -70,6 +72,7 @@ public void OnPluginStart()
 	Tests_Run("Spawn room music", Test_SpawnTrack);
 	Tests_Run("One reward for one boss", Test_BossReward);
 	Fireworks_RunTests();
+	FireworksItem_RunTests();
 	Snowfall_RunTests();
 	Fall_RunTests();
 	SnowFar_RunTests();

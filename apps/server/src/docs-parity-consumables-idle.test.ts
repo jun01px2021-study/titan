@@ -227,6 +227,13 @@ describe("consumables", () => {
 				"Chaos RTD, Same RTD, Necro Smash Everyone and Grand Finale together",
 				cooldown("rtdall"),
 			],
+			[
+				"Fireworks Show",
+				define(
+					"TITAN_FIREWORKS_WAIT",
+					scripting("include/titan/common/fireworks.inc")
+				),
+			],
 		];
 		const rows = section(inventory, "### Waiting times").split("\n");
 		const missing = waits.filter(([name, seconds]) => {

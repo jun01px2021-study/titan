@@ -19,7 +19,7 @@ bool Results_IsKnownFunction(const char[] fn)
 		LIGHTNING_FUNCTION, TEAMCRITS_FUNCTION, LUCKYRTD_FUNCTION, CASHMAGNET_FUNCTION,
 		SPINWHEEL_FUNCTION, ROYALDELIVERY_FUNCTION, LOOTRADAR_FUNCTION, EMOTEENLARGER_FUNCTION, SHOWDOWN_FUNCTION, ROYALEEMOTE_FUNCTION, ROYALEEMOTE_MYTHIC_FUNCTION,
 		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", GIANT_FUNCTION, ROYALTITAN_FUNCTION, MEGAHULK_FUNCTION, "Item_GlowingDust",
-		"Item_GoldenKey", FINALE_FUNCTION, "Item_HorsemannEgg", "Item_HotPotato", SIMON_FUNCTION, "Item_InflatableHands", "Item_InflatableHead",
+		"Item_GoldenKey", FINALE_FUNCTION, FIREWORKS_FUNCTION, "Item_HorsemannEgg", "Item_HotPotato", SIMON_FUNCTION, "Item_InflatableHands", "Item_InflatableHead",
 		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_LegendEgg1", "Item_LegendEgg2",
 		"Item_LegendEgg3", "Item_LegendEgg4", "Item_LegendEgg5", "Item_LegendEgg6", "Item_LegendEgg7",
 		"Item_MagicCircle", "Item_MapBallot", "Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, CASHPACK_LARGE_FUNCTION,
@@ -56,7 +56,7 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return Spells_Apply(client, TitanSpell_Index(fn)); // already on (Spells_Use), any time
 	}
-	if (!Gamemode_IsDodgeball() && !Gamemode_IsRoundActive())
+	if (!Slots_IgnoresRound(fn) && !Gamemode_IsDodgeball() && !Gamemode_IsRoundActive())
 	{
 		return false; // the round ended while the consume was in flight
 	}
@@ -192,9 +192,9 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return RtdAll_Apply(client, fn);
 	}
-	if (StrEqual(fn, FINALE_FUNCTION))
+	if (StrEqual(fn, FINALE_FUNCTION) || StrEqual(fn, FIREWORKS_FUNCTION))
 	{
-		return Finale_Apply(client);
+		return StrEqual(fn, FINALE_FUNCTION) ? Finale_Apply(client) : FireworksShow_Apply(client);
 	}
 	if (Giant_Kind(fn) != -1)
 	{
@@ -222,7 +222,7 @@ bool Results_IsServerSide(const char[] fn)
 /** Consumes that wait for the server's result: server-side ones, and the Cash Packs, spells and luck.sp items (refundable). */
 bool Results_WaitsForResult(const char[] fn)
 {
-	return Luck_Is(fn) || RoyaleEmote_Is(fn) || Spectacle_Is(fn) || Results_IsServerSide(fn) || StrEqual(fn, ARMAGEDDON_FUNCTION) || Giant_Waits(fn) || CashPack_Size(fn) != -1 || TitanSpell_Index(fn) != -1 || Field_Is(fn) || Summon_Is(fn) || PlayerBoss_Index(fn) != -1 || StrEqual(fn, SHOWDOWN_FUNCTION);
+	return Luck_Is(fn) || RoyaleEmote_Is(fn) || Spectacle_Is(fn) || Results_IsServerSide(fn) || StrEqual(fn, ARMAGEDDON_FUNCTION) || Giant_Waits(fn) || CashPack_Size(fn) != -1 || TitanSpell_Index(fn) != -1 || Field_Is(fn) || Summon_Is(fn) || PlayerBoss_Index(fn) != -1 || StrEqual(fn, SHOWDOWN_FUNCTION) || StrEqual(fn, FIREWORKS_FUNCTION);
 }
 
 /**

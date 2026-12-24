@@ -54,6 +54,7 @@
 #define ROYALEEMOTE_MYTHIC_FUNCTION "Item_RoyaleEmoteMythic" // #287
 #define SIMON_FUNCTION "Item_SimonSays" // #1245, simon.sp
 #define FINALE_FUNCTION "Item_GrandFinale" // #1382, finale.sp
+#define FIREWORKS_FUNCTION "Item_FireworksShow" // #1979, fireworks.sp
 #define SAXTON_FUNCTION "Item_SaxtonHaleEgg" // #288, saxton.sp
 #define BOTSPAWNER_FUNCTION "Item_BotSpawner" // #283, botspawner.sp
 #define SPELLS_REPLACE "replace" // #1681: the choice of a spell that takes the place of another

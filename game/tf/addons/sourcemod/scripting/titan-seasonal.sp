@@ -29,7 +29,8 @@
 // newyear_fx, newyear_fx_sound, newyear_flares, newyear_volley: #1540; in the 3D skybox and
 // around the players: newyear_skybox_pure, newyear_skybox, newyear_near: #1768), Merry Christmas in the sky on 25 December (christmas_pure,
 // christmas: #1611) and the MvM victory fireworks (fireworks_pure, fireworks,
-// fireworks_victory, victory: #1328, #1524). Natives
+// fireworks_victory, victory: #1328, #1524), and the show of a Fireworks Show item on the
+// same engine (fireworks_item: #1979; TitanSeasonal_CanStartFireworks / _StartFireworks). Natives
 // (include <titan/seasonal>): TitanSeasonal_CanStartWeather /
 // TitanSeasonal_StartWeather, the Weather Machine consumable of
 // titan-consumables (weather.sp, #1064, #1299), with TitanSeasonal_ItemTheme / _CanStartTheme /
@@ -137,6 +138,7 @@
 #include "titan-seasonal/newyear_volley.sp"
 #include "titan-seasonal/fireworks.sp"
 #include "titan-seasonal/fireworks_victory.sp"
+#include "titan-seasonal/fireworks_item.sp"
 #include "titan-seasonal/newyear_show.sp"
 #include "titan-seasonal/newyear.sp"
 #include "titan-seasonal/newyear_notice.sp"
@@ -167,6 +169,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanSeasonal_StartTheme", Native_StartTheme);
 	CreateNative("TitanSeasonal_NewYearTheme", Native_NewYearTheme);
 	CreateNative("TitanSeasonal_ChristmasWeek", Native_ChristmasWeek);
+	CreateNative("TitanSeasonal_CanStartFireworks", Native_CanStartFireworks); // the Fireworks Show of titan-consumables (fireworks_item.sp)
+	CreateNative("TitanSeasonal_StartFireworks", Native_StartFireworks);
 	CreateNative("TitanSeasonal_SpawnMusic", Native_SpawnMusic); // spawnmusic.sp of titan-effects
 	CreateNative("TitanSeasonal_GetNewYearShow", Native_GetNewYearShow); // newyear_show.sp
 	CreateNative("TitanSeasonal_NewYearPassed", Native_NewYearPassed); // the contract of titan-law (newyear_notice.sp)

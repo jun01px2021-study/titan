@@ -31,7 +31,7 @@ bool Fireworks_StartNearRed(const char[] label, const char[] source, int seconds
 	bool forever = seconds == VICTORY_FOREVER;
 	if (forever)
 	{
-		Fireworks_StopNearRed("stopped: a won mission's show takes over");
+		Fireworks_Stop("stopped: a won mission's show takes over"); // a test's, or an item's (#1979)
 	}
 	int used = Fireworks_EdictsUsed();
 	int limit = Fireworks_EdictLimit();
@@ -84,16 +84,19 @@ bool Fireworks_StartNearRed(const char[] label, const char[] source, int seconds
 /** `sm_fireworks_test` is playing. */
 bool Fireworks_Testing()
 {
-	return g_iFwUntil != 0 && s_bFwTest;
+	return g_iFwUntil != 0 && !g_bFwItem && s_bFwTest;
 }
 
-/** A victory show ends. */
+/** A victory show ends. An item's show (#1979) has its minute whatever the round does. */
 void Fireworks_StopNearRed(const char[] why)
 {
-	Fireworks_Stop(why);
+	if (!g_bFwItem)
+	{
+		Fireworks_Stop(why);
+	}
 }
 
-/** The map ends and the timer with it, so a victory show only says so. */
+/** The map ends and the timer with it, so a show only says so. */
 void Fireworks_OnMapEnd()
 {
 	Fireworks_Stop("stopped: map change");

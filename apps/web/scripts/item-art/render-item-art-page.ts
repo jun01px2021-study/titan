@@ -40,6 +40,7 @@ import {
 	riseFromTheDead,
 	shield,
 } from "./field-items-scene.js";
+import { fireworksShow } from "./fireworks-show-scene.js";
 import { floss } from "./floss-scene.js";
 import { goldenKey } from "./golden-key-scene.js";
 import { grandFinale } from "./grand-finale-scene.js";
@@ -180,6 +181,7 @@ const items: Record<string, ItemArt> = {
 	"emote-enlarger": emoteEnlarger,
 	"emote-spray": emoteSpray,
 	"encore-ticket": encoreTicket,
+	"fireworks-show": fireworksShow,
 	floss,
 	"giant-yourself": giantYourself,
 	"gift-wrap": giftWrap,

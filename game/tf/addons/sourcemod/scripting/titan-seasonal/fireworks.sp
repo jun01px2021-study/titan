@@ -15,16 +15,21 @@
 // It stops on a round restart, a failed wave, another mission, a new wave or its
 // setup (victory.sp) and an unload; it waits while nobody is on RED and while
 // the New Year show plays. Its timer never outlives the map.
+//
+// The show of a Fireworks Show item (#1979, fireworks_item.sp) runs on the same
+// timer, so only one of the two can be on.
 
 #define FW_EDICT_CEILING   1800    // sm_fireworks_test starts nothing with more edicts than this in use
 
 int g_iFwUntil;             // unix time the fireworks stop (0 = off)
+bool g_bFwItem;             // it is a Fireworks Show item's (#1979), not a victory's
 static Handle s_hFwTimer;
 
 void Fireworks_OnMapStart()
 {
 	g_iFwUntil = 0;
 	s_hFwTimer = null; // TIMER_FLAG_NO_MAPCHANGE ended it
+	Fireworks_ItemMapStart();
 }
 
 /** Edicts in use now, counting the ones freed in the last second (Titan_LockedEdicts). */
@@ -56,7 +61,15 @@ void Fireworks_Stop(const char[] why)
 	{
 		return;
 	}
-	Fireworks_LogDone(why);
+	if (g_bFwItem)
+	{
+		Fireworks_ItemDone(why);
+	}
+	else
+	{
+		Fireworks_LogDone(why);
+	}
+	g_bFwItem = false;
 	g_iFwUntil = 0;
 	if (!NYShow_On()) // else the shells and flares are the New Year's
 	{
@@ -66,7 +79,11 @@ void Fireworks_Stop(const char[] why)
 
 public Action Timer_Fireworks(Handle timer)
 {
-	if (g_iFwUntil != 0)
+	if (g_iFwUntil != 0 && g_bFwItem)
+	{
+		Fireworks_ItemTick();
+	}
+	else if (g_iFwUntil != 0)
 	{
 		Fireworks_VictoryTick();
 	}
