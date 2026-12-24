@@ -122,6 +122,7 @@ describe("POST /mvm/star-times body", () => {
 				teamSize: 6,
 			})
 		).toEqual({
+			extendedUpgrades: false,
 			map: "mvm_test",
 			mods: [],
 			players: [],
