@@ -1,9 +1,10 @@
 // titan-effects: the sounds of Entrance Theme (entrance.sp) and Spray Sound
-// (spraysound.sp) items. Every file is one of TF2's own, so nobody downloads
+// (spraysound.sp) items, of Round Start Music (roundstart.sp) and Round Music
+// (roundmusic.sp). Every file is one of TF2's own, so nobody downloads
 // anything; an item whose function is not listed plays nothing.
 //
-// The shop's copy of these rows is packages/contracts/src/entrance-spray-sounds.ts;
-// the test scripts/game/entrance-spray-sounds.test.ts keeps the two the same.
+// The shop's copy of these rows is entrance-spray-sounds.ts and round-music.ts
+// in packages/contracts/src; the test scripts/game/entrance-spray-sounds.test.ts keeps the two the same.
 
 /** `loadout slot|item function|file under sound/|seconds`. */
 static const char s_sStockSounds[][] =
@@ -29,7 +30,23 @@ static const char s_sStockSounds[][] =
 	"spraysound|bell|player/taunt_sfx_bell_single.wav|1.4",
 	"spraysound|jingle_bells|misc/jingle_bells/jingle_bells_nm_01.wav|1.6",
 	"spraysound|paint_can|ui/item_paint_can_pickup.wav|1.1",
-	"spraysound|cash_in|ui/credits_updated.wav|0.7"
+	"spraysound|cash_in|ui/credits_updated.wav|0.7",
+	"roundstartmusic|fortress_reel|music/fortress_reel.wav|9.2",
+	"roundstartmusic|tank_wave|music/mvm_start_tank_wave.wav|17.2",
+	"roundstartmusic|first_wave|music/mvm_start_wave.wav|26.2",
+	"roundstartmusic|last_wave|music/mvm_start_last_wave.wav|29.7",
+	"roundstartmusic|conga|music/conga_sketch_167bpm_01-04.wav|23.0",
+	"roundstartmusic|bonus_round|music/bonus_round_30.wav|30.5",
+	"roundstartmusic|kazotsky_kick|music/cossack_sandvich.wav|33.0",
+	"roundmusic|drunken_pipe_bomb|ui/cyoa_musicdrunkenpipebomb.mp3|53.951",
+	"roundmusic|intruder_alert|ui/cyoa_musicintruderalert.mp3|111.629",
+	"roundmusic|right_behind_you|ui/cyoa_musicrightbehindyou.mp3|95.486",
+	"roundmusic|faster_than_a_speeding_bullet|ui/cyoa_musicfasterthanaspeedingbullet.mp3|83.260",
+	"roundmusic|more_gun|ui/cyoa_musicmoregun.mp3|127.982",
+	"roundmusic|playing_with_danger|ui/cyoa_musicplayingwithdanger.mp3|241.327",
+	"roundmusic|medic|ui/cyoa_musicmedic.mp3|165.520",
+	"roundmusic|carousel_of_curses|music/carousel_of_curses.wav|43.733",
+	"roundmusic|team_fortress_2|ui/cyoa_musicteamfortress2.mp3|67.143"
 };
 
 /** Fills `file` and `seconds` for an item function; "" when it is not listed. */

@@ -35,6 +35,7 @@ import { fixPinataText } from "../services/inventory/pinata-text";
 import { ensureRagdollItems } from "../services/inventory/ragdoll-items";
 import { ensureRedPacketItem } from "../services/inventory/red-packet";
 import { ensureReleasedItems } from "../services/inventory/released-items";
+import { ensureRoundMusicItems } from "../services/inventory/round-music-items";
 import { ensureSaySoundItems } from "../services/inventory/say-sound-items";
 import { ensureShopExclusives } from "../services/inventory/shop-exclusives";
 import { ensureSiteItems } from "../services/inventory/site-items";
@@ -116,6 +117,7 @@ export const ensureCardSeriesJob = defineJob({
  * given during the festival. The building titles (#1346), the Gravestone
  * Messages (#255), the Death Ragdolls (#1485), the Paint Cans (#1357), the Say
  * Sounds (#1697), the Entrance Themes and Spray Sounds (#303, #306), the
+ * Round Start Music and Round Music (#305), the
  * Backblings (#332), the
  * custom Taunts (#1696), the Title Resizer (#1676), the
  * Naming and Description Tags (#1358) and the AFK Sprites (#1435, two of them with a Supply Store offer) are added at once,
@@ -140,6 +142,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensurePaintCanItems()) +
 			(await ensureSaySoundItems()) +
 			(await ensureEntranceSprayItems()) +
+			(await ensureRoundMusicItems()) +
 			(await ensureTitleResizerItem()) +
 			(await ensureItemTagItems()) +
 			(await ensureStrangeItems()) +

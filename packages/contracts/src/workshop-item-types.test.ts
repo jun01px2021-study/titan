@@ -114,6 +114,8 @@ describe("the Workshop's decision for each item type", () => {
 			"Miscellaneous",
 			"Naming Tag",
 			"Passive",
+			"Round Music",
+			"Round Start Music",
 			"Say Sound",
 			"Signature Name Tag",
 			"Spray Sound",

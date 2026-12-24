@@ -98,6 +98,8 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	"Prefix Divider": made("chat", "prefix-divider"),
 	"Profile Theme": made("looks"),
 	REM: made("sounds", "rem"),
+	"Round Music": staff("Music of TF2 itself, so it needs no new file."),
+	"Round Start Music": staff("Music of TF2 itself, so it needs no new file."),
 	"Say Sound": staff("A sound of TF2 itself, so it needs no new file."),
 	"Signature Name Tag": staff("A Name Tag signed by a member of the team."),
 	// Hats, poses and the rest still come with the normal form.

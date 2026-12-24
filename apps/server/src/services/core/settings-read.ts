@@ -79,6 +79,19 @@ function sizesOf(
 	};
 }
 
+/** The sounds of other players and of the season: heard until turned off. */
+function soundsOf(
+	stored: Awaited<ReturnType<typeof loadSettings>>["gameSettings"]
+) {
+	return {
+		entranceThemes: stored?.entranceThemes ?? true,
+		roundStartMusic: stored?.roundStartMusic ?? true,
+		saySounds: stored?.saySounds ?? true,
+		saySoundsChat: stored?.saySoundsChat ?? true,
+		seasonalMusic: stored?.seasonalMusic ?? true,
+	};
+}
+
 /**
  * The game settings as stored. MvM auto-upgrade has no database default: it is
  * on until the player turns it off (#1327), so a missing value reads as on.
@@ -90,6 +103,7 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		...runTimerOf(stored),
 		...afkOf(stored),
 		...sizesOf(stored),
+		...soundsOf(stored),
 		...petOf(stored),
 		mvmAutoUpgrade:
 			isFilledIn(profile, "mvmAutoUpgrade") || stored?.mvmAutoUpgrade !== false,
@@ -98,7 +112,6 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		// upgrade order (#1327), the contract summary (#347) and the level HUD's place (#120).
 		buildingHats: stored?.buildingHats ?? true,
 		contractSummary: stored?.contractSummary ?? true,
-		entranceThemes: stored?.entranceThemes ?? true,
 		footprints: stored?.footprints ?? 0,
 		killstreakAmount: stored?.killstreakAmount ?? 0,
 		killstreakEffect: stored?.killstreakEffect ?? 0,
@@ -107,9 +120,6 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		levelHudY: stored?.levelHudY ?? 3,
 		lowPerformance: stored?.lowPerformance ?? false,
 		mvmUpgradeOrder: stored?.mvmUpgradeOrder ?? "",
-		saySounds: stored?.saySounds ?? true,
-		saySoundsChat: stored?.saySoundsChat ?? true,
-		seasonalMusic: stored?.seasonalMusic ?? true,
 		sidePanel: stored?.sidePanel ?? 1,
 		skinWeapons: stored?.skinWeapons ?? true,
 		sprayRulesSeen: stored?.sprayRulesSeen ?? false,

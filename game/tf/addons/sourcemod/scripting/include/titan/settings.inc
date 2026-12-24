@@ -314,6 +314,7 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "saySounds", "Say Sounds", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "saySoundsChat", "Say Sound Messages", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "entranceThemes", "Entrance Themes", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
+	{ "roundStartMusic", "Round Start Music", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "seasonalMusic", "Seasonal Spawn Music", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "customTitle", "Custom Title", 8, TitanSetting_Text, TitanAccess_Plus, 0, false, 0, 32, 0, "", 0, 0, "", 0 },
 	{ "customTitleColor", "Custom Title Colour", 8, TitanSetting_Colour, TitanAccess_Plus, 0, false, 0, 0, 0, "", 0, 0, "", 0 },

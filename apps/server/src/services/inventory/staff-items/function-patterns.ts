@@ -82,6 +82,11 @@ const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 	other: { example: "Item_Refund", source: "services/inventory/use.ts" },
 	paintCan: { example: "4FE3D0", source: "services/inventory/paint.ts" },
 	rem: { example: "2101", source: "titan-effects/rem.sp" },
+	roundMusic: { example: "more_gun", source: "titan-effects/stocksounds.sp" },
+	roundStartMusic: {
+		example: "fortress_reel",
+		source: "titan-effects/stocksounds.sp",
+	},
 	saySound: { example: "nope", source: "titan-saysounds/sounds.sp" },
 	spawnMusic: {
 		example: "xmas_jingle_bells,77.14",

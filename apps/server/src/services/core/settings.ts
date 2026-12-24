@@ -195,6 +195,8 @@ export const gameSettingsSchema = z
 		// Respawn effect stays until death instead of 7 seconds (#331)
 		respawnEffectUntilDeath: z.boolean(),
 		roundNotifications: z.boolean(),
+		// Hears the music of a random player when a round starts (#305)
+		roundStartMusic: z.boolean(),
 		// Say sounds heard, and their messages in chat (#1494)
 		saySounds: z.boolean(),
 		saySoundsChat: z.boolean(),

@@ -1125,6 +1125,21 @@ Payload:
             }
           ]
         },
+        "roundStartMusic": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "saySounds": {
           "anyOf": [
             {
@@ -2219,6 +2234,9 @@ Hot paths: none
     "roundNotifications": {
       "type": "boolean"
     },
+    "roundStartMusic": {
+      "type": "boolean"
+    },
     "saySounds": {
       "type": "boolean"
     },
@@ -2372,6 +2390,7 @@ Hot paths: none
     "reloadConsumable",
     "respawnEffectUntilDeath",
     "roundNotifications",
+    "roundStartMusic",
     "saySounds",
     "saySoundsChat",
     "seasonalMusic",

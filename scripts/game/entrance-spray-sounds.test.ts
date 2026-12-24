@@ -11,6 +11,10 @@ import {
 	SPRAY_SOUNDS,
 } from "../../packages/contracts/src/entrance-spray-sounds";
 import {
+	ROUND_MUSIC,
+	ROUND_START_MUSIC,
+} from "../../packages/contracts/src/round-music";
+import {
 	LOADOUT_SLOTS,
 	loadoutSlotKeyOf,
 } from "../../packages/game-contract/src/domains/items-slots";
@@ -34,9 +38,15 @@ const body = (source: string, signature: string): string => {
 	return source.slice(start, source.indexOf("\n}\n", start));
 };
 
-const rows = (slot: string, sounds: readonly GameSound[]): string[] =>
+/** A looped track needs its length to the millisecond. */
+const rows = (
+	slot: string,
+	sounds: readonly GameSound[],
+	digits = 1
+): string[] =>
 	sounds.map(
-		({ file, seconds, slug }) => `${slot}|${slug}|${file}|${seconds.toFixed(1)}`
+		({ file, seconds, slug }) =>
+			`${slot}|${slug}|${file}|${seconds.toFixed(digits)}`
 	);
 
 describe("the sounds in the plugin", () => {
@@ -48,6 +58,8 @@ describe("the sounds in the plugin", () => {
 		expect([...table.matchAll(ROW)].map((match) => match[1])).toEqual([
 			...rows("entrancetheme", ENTRANCE_THEMES),
 			...rows("spraysound", SPRAY_SOUNDS),
+			...rows("roundstartmusic", ROUND_START_MUSIC),
+			...rows("roundmusic", ROUND_MUSIC, 3),
 		]);
 		expect(loadoutSlotKeyOf(87)).toBe("entrancetheme");
 		expect(loadoutSlotKeyOf(88)).toBe("spraysound");
@@ -58,7 +70,12 @@ describe("the sounds in the plugin", () => {
 
 	test("fit the plugin's buffers", () => {
 		expect(stock).toContain(`char parts[4][${FILE_LENGTH}];`);
-		for (const { file } of [...ENTRANCE_THEMES, ...SPRAY_SOUNDS]) {
+		for (const { file } of [
+			...ENTRANCE_THEMES,
+			...SPRAY_SOUNDS,
+			...ROUND_START_MUSIC,
+			...ROUND_MUSIC,
+		]) {
 			expect(file.length).toBeLessThan(FILE_LENGTH);
 		}
 	});

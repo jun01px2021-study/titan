@@ -106,6 +106,10 @@ export const LOADOUT_SLOTS: Readonly<Record<string, LoadoutSlotSpec>> =
 		],
 		["spawnmusic", { category: "Spawn Music", id: 78, label: "Spawn Music" }],
 		same("upgrademusic", 81, "Upgrade Station Music"),
+		// For everyone when a round starts, and for the owner while it runs
+		// (@hype/contracts/round-music, #305).
+		same("roundstartmusic", 99, "Round Start Music"),
+		same("roundmusic", 100, "Round Music"),
 		// How a body looks (#1485, @hype/contracts/death-ragdolls): the owner's
 		// own, and those of the players they kill. One item fits both.
 		[

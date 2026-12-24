@@ -5,6 +5,8 @@
 #define SNDCHAN_DISPENSER (SNDCHAN_USER_BASE + 14)
 #define SNDCHAN_SPAWNMUSIC (SNDCHAN_USER_BASE + 15)
 #define SNDCHAN_UPGRADEMUSIC (SNDCHAN_USER_BASE + 16)
+#define SNDCHAN_ROUNDMUSIC (SNDCHAN_USER_BASE + 17)
+#define SNDCHAN_ROUNDSTART (SNDCHAN_USER_BASE + 18)
 
 /** Last voice line per speaker, stopped before the next one (legacy g_sSpeakVoice_Path). */
 char g_sVoicePath[MAXPLAYERS + 1][PLATFORM_MAX_PATH];

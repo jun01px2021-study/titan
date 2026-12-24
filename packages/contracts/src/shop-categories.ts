@@ -38,6 +38,10 @@ export const SHOP_CATEGORIES = [
 	// (./entrance-spray-sounds, #303, #306).
 	"Entrance Theme",
 	"Spray Sound",
+	// TF2's own music, for everyone when a round starts and for the owner while
+	// it runs (./round-music, #305).
+	"Round Start Music",
+	"Round Music",
 	// A dance played with its command or !taunt (./taunts, #1696).
 	"Taunt",
 	"Weapon",

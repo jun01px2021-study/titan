@@ -35,6 +35,7 @@ enum struct ViewerSettings
 	bool contentOff;          // sees no emotes: outdated content (#1442)
 	bool seasonalMusic;       // TF2's holiday music in spawn rooms (#162)
 	bool entranceThemes;      // hears the themes of players who join (#303)
+	bool roundStartMusic;     // hears a random player's music when a round starts (#305)
 	float volume;
 }
 
@@ -68,15 +69,20 @@ char g_sUpgradeMusic[MAXPLAYERS + 1][EFFECT_FN_LEN];
 float g_fUpgradeMusicLength[MAXPLAYERS + 1];
 char g_sUpgradeMusicName[MAXPLAYERS + 1][EFFECT_NAME_LEN];
 char g_sUpgradeMusicQuality[MAXPLAYERS + 1][32];
-/* Files of the two sounds of stocksounds.sp, "" = none. */
+/* Files of the items of stocksounds.sp, "" = none. */
 char g_sEntranceTheme[MAXPLAYERS + 1][EFFECT_FN_LEN];
 float g_fEntranceThemeLength[MAXPLAYERS + 1];
 char g_sSpraySound[MAXPLAYERS + 1][EFFECT_FN_LEN];
+char g_sRoundStartMusic[MAXPLAYERS + 1][EFFECT_FN_LEN];
+float g_fRoundStartMusicLength[MAXPLAYERS + 1];
+char g_sRoundStartMusicName[MAXPLAYERS + 1][EFFECT_NAME_LEN];
+char g_sRoundStartMusicQuality[MAXPLAYERS + 1][32];
+char g_sRoundMusic[MAXPLAYERS + 1][EFFECT_FN_LEN];
+float g_fRoundMusicLength[MAXPLAYERS + 1];
+char g_sRoundMusicName[MAXPLAYERS + 1][EFFECT_NAME_LEN];
+char g_sRoundMusicQuality[MAXPLAYERS + 1][32];
 /** Row of backbling.sp, -1 = none. */
 int g_iBackbling[MAXPLAYERS + 1] = { -1, ... };
-
-/** SF2 ghost check (optional native of the Slender Fortress plugin). */
-native bool SF2_IsClientInGhostMode(int client);
 
 stock bool Effects_IsHuman(int client)
 {

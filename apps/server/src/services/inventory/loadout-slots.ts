@@ -40,6 +40,12 @@ import {
 	TITLE_SLOT_KEY,
 } from "@hype/contracts/player-titles";
 import {
+	ROUND_MUSIC_ITEM_TYPE,
+	ROUND_MUSIC_SLOT_ID,
+	ROUND_START_MUSIC_ITEM_TYPE,
+	ROUND_START_MUSIC_SLOT_ID,
+} from "@hype/contracts/round-music";
+import {
 	isWornMedal,
 	WORN_MEDAL_SLOT_ID,
 	WORN_MEDAL_SLOT_LABEL,
@@ -108,6 +114,19 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		group: "Cosmetics",
 		label: "Upgrade Station Music",
 		slot: 81,
+	},
+	// For everyone when a round starts, and for the owner while it runs (#305).
+	{
+		category: ROUND_START_MUSIC_ITEM_TYPE,
+		group: "Cosmetics",
+		label: ROUND_START_MUSIC_ITEM_TYPE,
+		slot: ROUND_START_MUSIC_SLOT_ID,
+	},
+	{
+		category: ROUND_MUSIC_ITEM_TYPE,
+		group: "Cosmetics",
+		label: ROUND_MUSIC_ITEM_TYPE,
+		slot: ROUND_MUSIC_SLOT_ID,
 	},
 	// How a body looks (#1485): the owner's own, and of the players they kill.
 	{
@@ -271,6 +290,8 @@ const EQUIPPABLE_TYPES = new Set([
 	BACKBLING_ITEM_TYPE,
 	ENTRANCE_THEME_ITEM_TYPE,
 	SPRAY_SOUND_ITEM_TYPE,
+	ROUND_START_MUSIC_ITEM_TYPE,
+	ROUND_MUSIC_ITEM_TYPE,
 ]);
 
 /** Slot categories only their exact item type fits. */

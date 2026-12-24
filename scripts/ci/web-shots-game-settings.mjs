@@ -20,7 +20,8 @@ feedTrades feedUnusuals feedWeapons feedWeddings feedWorkshop globalChat
 gravestones helpMenu itemNotifications jobProgress jobStats levelHudTitle
 levelUpSounds logo lootSounds missionProgress missionStats missions
 mvmAutoUpgrade mvmTimer mvmTimes mvmTimesPr mvmTimesStars mvmTimesWr
-othersFlair questNotifications roundNotifications saySounds saySoundsChat
+othersFlair questNotifications roundNotifications
+roundStartMusic saySounds saySoundsChat
 seasonalMusic siteMusic siteSnow siteSounds skinWeapons snow strangeHud
 supplyFaucets tankNotifications targetHud targetHudSpawn tips tradeAds
 unreadNotifications voiceChat waveNotifications`;

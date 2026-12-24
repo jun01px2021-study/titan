@@ -1,11 +1,9 @@
 /**
  * Every setting a player has on their titan.tf account, defined once (#668) for
- * the game servers, the website and the launcher. `/api/core/player-settings`
- * takes and answers exactly these keys, and the settings pages and menus draw
- * their rows from it. Add a setting here first, then its stored path in
- * `apps/server/src/services/core/player-settings.ts`.
- * Not in the list: favourite servers, notification and email choices, profile
- * text, and what belongs to one PC (TF2 folder, tray), which the launcher keeps.
+ * the game servers, the website and the launcher: their settings pages and the
+ * keys of `/api/core/player-settings`. Add a setting here first, then its stored
+ * path in `apps/server/src/services/core/player-settings.ts`. Not here: favourite
+ * servers, notifications, profile text, and what the launcher keeps for one PC.
  * Client code loads this file: import only import-free ones (zod-free.test.ts).
  */
 
@@ -304,6 +302,9 @@ export const PLAYER_SETTINGS = [
 		flag("saySoundsChat", "Say Sound Messages", true),
 		flag("entranceThemes", "Entrance Themes", true, {
 			description: "Hear the themes of players who join.",
+		}),
+		flag("roundStartMusic", "Round Start Music", true, {
+			description: "Hear the music of a random player when a round starts.",
 		}),
 		flag("seasonalMusic", "Seasonal Spawn Music", true, {
 			description:

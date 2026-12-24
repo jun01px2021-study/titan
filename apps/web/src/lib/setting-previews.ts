@@ -294,6 +294,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	mvmUpgradeOrder: PLAY,
 	radioVolume: SOUND,
 	reloadConsumable: PLAY,
+	roundStartMusic: SOUND,
 	saySounds: SOUND,
 	seasonalMusic: SOUND,
 	torsoSize: IN_GAME,

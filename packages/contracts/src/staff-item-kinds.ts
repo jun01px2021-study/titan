@@ -3,11 +3,9 @@
 // Pure data and functions, no zod: the web imports this file directly.
 //
 // Where the formats come from (checked against the code, 1 Dec 2026):
-// - name tag, chat dye, title, building title: 6 hex digits, no "#"
-//   (titan-chat/cache.sp Cache_Hex, ./staff-item-kind-title);
-// - name dye: "RED,BLU", two 6 digit hex colours (titan-chat/cache.sp);
-// - sounds: a file name (titan-effects/voice.sp Voice_IsSafeName), played from
-//   Titan2.1/Content/Items/<folder>/<name>.mp3;
+// - name tag, chat dye, title, building title: 6 hex digits, no "#"; name dye:
+//   "RED,BLU", two of them (titan-chat/cache.sp, ./staff-item-kind-title);
+// - sounds: a file name (titan-effects/voice.sp), Content/Items/<folder>/<name>;
 // - looping music: "<sound>,<loop seconds>" (titan-effects/cache.sp);
 // - trail: a material path that ends in ".vmt" (titan-effects/trail.sp);
 // - emote and spray: a sprite name (titan-effects/emote.sp);
@@ -79,6 +77,8 @@ export const ITEM_KIND_IDS = [
 	"saySound",
 	"entranceTheme",
 	"spraySound",
+	"roundStartMusic",
+	"roundMusic",
 	"consumable",
 	"chest",
 	"giftCard",

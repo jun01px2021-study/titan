@@ -80,6 +80,10 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 		"Equip it to give your whole profile page its look: scene, colours, banner, avatar frame and name. Take it off and your own look is back.",
 	REM: "Equip it to a REM slot: when your team wins a round, it can play as the round end music for everyone.",
 	"Robot Head": "A trophy from a robot you met in Mann vs. Machine.",
+	"Round Music":
+		"Equip it to loop its music for you while you fight in game: outside your spawn room, until you die or the round ends.",
+	"Round Start Music":
+		"Equip it to have its music picked for everyone on the server when a round starts in game. With more owners there, one is picked at random.",
 	"Say Sound":
 		"Own it to play it: type its word in the game chat and everyone on the server hears it. No slot needed.",
 	"Site Look":

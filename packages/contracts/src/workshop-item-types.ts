@@ -135,6 +135,12 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 		staffStep: "Staff build the theme into the website first.",
 	},
 	REM: DESIGNER,
+	"Round Music": closed(
+		"This is music TF2 already has. Make a REM or Spawn Music with your own song instead."
+	),
+	"Round Start Music": closed(
+		"This is music TF2 already has. Make a REM or Spawn Music with your own song instead."
+	),
 	"Say Sound": closed(
 		"These are sounds TF2 already has. Make a Battle Cry with your own sound instead."
 	),

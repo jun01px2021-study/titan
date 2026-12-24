@@ -38,6 +38,8 @@ The kinds of the staff Item Editor, with the item types of each kind and the fun
 | `saySound` | Say sound | Sounds | `Say Sound` | `^[A-Za-z0-9_-]{1,64}$` | A sound the owner plays for everyone by typing its word in the game chat. Only the sounds in the titan-saysounds plugin play in game. |
 | `entranceTheme` | Entrance theme | Sounds | `Entrance Theme` | `^[A-Za-z0-9_-]{1,64}$` | A sound for everyone on the server when the owner joins. Only the sounds in the titan-effects plugin play in game. |
 | `spraySound` | Spray sound | Sounds | `Spray Sound` | `^[A-Za-z0-9_-]{1,64}$` | The sound of the owner's sprays. Only the sounds in the titan-effects plugin play in game. |
+| `roundStartMusic` | Round start music | Sounds | `Round Start Music` | `^[A-Za-z0-9_-]{1,64}$` | Music for everyone when a round starts, from one random owner. Only the music in the titan-effects plugin plays in game. |
+| `roundMusic` | Round music | Sounds | `Round Music` | `^[A-Za-z0-9_-]{1,64}$` | Music looped for the player while they fight outside their spawn room. Only the music in the titan-effects plugin plays in game. |
 | `consumable` | Consumable | Consumables | `Consumable` | one of the lists below | An effect the player triggers in the game. Only effects the plugin knows can be picked. |
 | `chest` | Chest | Chests | `Chest` | one of the lists below | Opens into one random item. A plain chest drops items of its own quality. |
 | `giftCard` | Gift card | Gift cards and EXP | `Miscellaneous` | `^Item_Gift([1-9]\d{0,3})$` | Adds this many dollars of credits to the wallet when used. |
@@ -228,6 +230,8 @@ Every loadout slot by its snapshot key (`loadout.slots.<key>.*`), in the legacy 
 | `dispenser` | 22 | Dispenser Music | Dispenser Theme |
 | `spawnmusic` | 78 | Spawn Music | Spawn Music |
 | `upgrademusic` | 81 | Upgrade Station Music | Upgrade Station Music |
+| `roundstartmusic` | 99 | Round Start Music | Round Start Music |
+| `roundmusic` | 100 | Round Music | Round Music |
 | `ragdoll` | 82 | Death Ragdoll (you) | Death Ragdoll |
 | `killragdoll` | 83 | Death Ragdoll (kills) | Death Ragdoll |
 | `afksprite` | 85 | AFK Sprite | AFK Sprite |

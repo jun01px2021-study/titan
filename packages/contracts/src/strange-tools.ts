@@ -55,6 +55,8 @@ export const STRANGEABLE_TYPES: ReadonlySet<string> = new Set([
 	"Medic Cry",
 	"Name Dye",
 	"REM",
+	"Round Music",
+	"Round Start Music",
 	"Spawn Music",
 	"Spray Sound",
 	"Taunt Reaction",

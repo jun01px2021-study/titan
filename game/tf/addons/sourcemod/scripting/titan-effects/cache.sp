@@ -11,6 +11,7 @@ void Cache_Reset(int client)
 	g_Settings[client].contentOff = false;
 	g_Settings[client].seasonalMusic = false; // until the settings say otherwise: some players turned it off
 	g_Settings[client].entranceThemes = false; // the same
+	g_Settings[client].roundStartMusic = false; // the same
 	g_Settings[client].volume = 1.0;
 	for (int i = 0; i < EFFECT_SLOTS; i++)
 	{
@@ -45,6 +46,14 @@ void Cache_Reset(int client)
 	g_sEntranceTheme[client][0] = '\0';
 	g_fEntranceThemeLength[client] = 0.0;
 	g_sSpraySound[client][0] = '\0';
+	g_sRoundStartMusic[client][0] = '\0';
+	g_fRoundStartMusicLength[client] = 0.0;
+	g_sRoundStartMusicName[client][0] = '\0';
+	g_sRoundStartMusicQuality[client][0] = '\0';
+	g_sRoundMusic[client][0] = '\0';
+	g_fRoundMusicLength[client] = 0.0;
+	g_sRoundMusicName[client][0] = '\0';
+	g_sRoundMusicQuality[client][0] = '\0';
 	g_iBackbling[client] = -1;
 }
 
@@ -117,6 +126,7 @@ void Cache_Load(int client)
 	g_Settings[client].contentOff = Titan_IsContentOff(client);
 	g_Settings[client].seasonalMusic = Cache_Setting(client, "seasonalMusic", true);
 	g_Settings[client].entranceThemes = Cache_Setting(client, "entranceThemes", true);
+	g_Settings[client].roundStartMusic = Cache_Setting(client, "roundStartMusic", true);
 	int volume = 100;
 	if (TitanAPI_GetSetting(client, "volume", volume))
 	{
@@ -165,6 +175,12 @@ void Cache_Load(int client)
 	Cache_StockSound(client, "entrancetheme", g_sEntranceTheme[client], g_fEntranceThemeLength[client]);
 	float sprayLength; // only a theme needs its length
 	Cache_StockSound(client, "spraysound", g_sSpraySound[client], sprayLength);
+	Cache_StockSound(client, "roundstartmusic", g_sRoundStartMusic[client], g_fRoundStartMusicLength[client]);
+	Cache_SlotString(client, "roundstartmusic", "name", g_sRoundStartMusicName[client], EFFECT_NAME_LEN);
+	Cache_SlotString(client, "roundstartmusic", "quality", g_sRoundStartMusicQuality[client], 32);
+	Cache_StockSound(client, "roundmusic", g_sRoundMusic[client], g_fRoundMusicLength[client]);
+	Cache_SlotString(client, "roundmusic", "name", g_sRoundMusicName[client], EFFECT_NAME_LEN);
+	Cache_SlotString(client, "roundmusic", "quality", g_sRoundMusicQuality[client], 32);
 	char backbling[EFFECT_FN_LEN];
 	if (Cache_SlotString(client, "backbling", "function", backbling, sizeof(backbling)))
 	{

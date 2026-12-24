@@ -82,6 +82,7 @@ export const gameSettingsSchema = new Schema(
 		reloadConsumable: { default: false, type: Boolean }, // reloadconsumable
 		respawnEffectUntilDeath: { default: false, type: Boolean }, // (new) respawn effect kept until death, not 7 s
 		roundNotifications: { default: true, type: Boolean }, // roundnotifications
+		roundStartMusic: { type: Boolean }, // (new) a random player's music when a round starts, on unless turned off (#305)
 		saySounds: { type: Boolean }, // (new) say sounds heard, on unless turned off
 		saySoundsChat: { type: Boolean }, // (new) say sound messages in chat, on unless turned off
 		seasonalMusic: { type: Boolean }, // (new) TF2's holiday music in spawn rooms, on unless turned off (#162)

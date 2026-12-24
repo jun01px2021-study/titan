@@ -101,6 +101,7 @@ export const GAME_SETTINGS_SHAPE = {
 	reloadConsumable: flag,
 	respawnEffectUntilDeath: flag,
 	roundNotifications: flag,
+	roundStartMusic: flag,
 	saySounds: flag,
 	saySoundsChat: flag,
 	seasonalMusic: flag,

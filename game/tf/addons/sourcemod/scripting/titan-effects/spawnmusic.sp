@@ -7,7 +7,8 @@
 // count too high and the music on (#1641). It plays like REM: not at all when
 // the content pack is missing (`mute`), at the owner's item volume, and it
 // restarts when the loadout or the settings change.
-// It gives way to Upgrade Station Music (upgrademusic.sp, #1448).
+// It gives way to Upgrade Station Music (upgrademusic.sp, #1448) and to the
+// Round Start Music of the server (roundstart.sp).
 //
 // Players without one hear the season's TF2 track (#162): titan-seasonal picks
 // it (`TitanSeasonal_SpawnMusic`), it ships with the game, so it needs no
@@ -162,7 +163,7 @@ static bool SpawnMusic_SeasonalTrack(int client, SpawnMusicTrack track)
 }
 
 /** Alive, with their body in a spawn room of their team (or of any team) now. */
-static bool SpawnMusic_InOwnSpawn(int client)
+bool SpawnMusic_InOwnSpawn(int client)
 {
 	int team = GetClientTeam(client);
 	if (team <= 1 || !IsPlayerAlive(client))
@@ -238,7 +239,7 @@ void SpawnMusic_Update(int client)
 		Music_Visit(g_fSpawnMusicInside[client], g_sSpawnMusicShown[client]);
 	}
 	SpawnMusicTrack track;
-	if (!inSpawn || UpgradeMusic_IsPlaying(client) || !SpawnMusic_Track(client, track))
+	if (!inSpawn || UpgradeMusic_IsPlaying(client) || RoundStart_IsPlaying(client) || !SpawnMusic_Track(client, track))
 	{
 		if (inSpawn)
 		{

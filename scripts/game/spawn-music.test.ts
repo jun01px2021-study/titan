@@ -97,7 +97,7 @@ describe("spawn music stops when its owner leaves spawn (#305)", () => {
 
 	test("where the player stands is read from the room, not counted (#1641)", () => {
 		expect(MUSIC).toMatch(CHECK_SECONDS);
-		expect(body(MUSIC, "static bool SpawnMusic_InOwnSpawn(")).toContain(
+		expect(body(MUSIC, "bool SpawnMusic_InOwnSpawn(")).toContain(
 			"TR_ClipRayHullToEntity("
 		);
 		expect(MUSIC).not.toContain("TouchPost");

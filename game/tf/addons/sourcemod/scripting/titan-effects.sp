@@ -3,7 +3,8 @@
 // Every equipped cosmetic that does something in the game: emotes (sprite above
 // the head, random-on-spawn, AFK sprite), sprays, battle cries, medic calls,
 // taunt / ubercharge reactions, death cries, round-end music (REM), trails,
-// dispenser themes, spawn music (#305), upgrade station music (#1448), entrance
+// dispenser themes, spawn music, round start music and round music (#305),
+// upgrade station music (#1448), entrance
 // themes (#303), spray sounds (#306) and backblings (#332). A weapon
 // item is a custom weapon, given by titan-robotweapons (#1650). Replaces
 // titan/item/type/{emote,spray,battlecall,mediccry,taunt,ubercharge,deathcry,
@@ -37,6 +38,7 @@
 #include <titan/common/tf2>
 #include <titan/hidden>
 #include <titan/disguise>
+#include <titan/slender>
 #include <titan/overhead>
 #include <titan/effects>
 
@@ -75,6 +77,8 @@
 #include "titan-effects/dispenser.sp"
 #include "titan-effects/spawnmusic.sp"
 #include "titan-effects/upgrademusic.sp"
+#include "titan-effects/roundstart.sp"
+#include "titan-effects/roundmusic.sp"
 #include "titan-effects/volume.sp"
 #include "titan-effects/natives.sp"
 
@@ -82,7 +86,7 @@ public Plugin myinfo =
 {
 	name = "Titan Effects",
 	author = "Titan",
-	description = "Item effects: emotes, sprays, voice items, reactions, REM, trails, dispenser themes, spawn music, upgrade station music, entrance themes, spray sounds, backblings",
+	description = "Item effects: emotes, sprays, voice items, reactions, REM, trails, dispenser themes, spawn music, round start music, round music, upgrade station music, entrance themes, spray sounds, backblings",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
@@ -90,7 +94,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Natives_Register();
-	MarkNativeAsOptional("SF2_IsClientInGhostMode");
+	TitanSlender_MarkOptional();
 	MarkNativeAsOptional("TitanConsumables_TakeEncore");
 	RegPluginLibrary(TITAN_EFFECTS_LIBRARY);
 	return APLRes_Success;
@@ -113,6 +117,8 @@ public void OnPluginStart()
 	Dispenser_Init();
 	SpawnMusic_Init();
 	UpgradeMusic_Init();
+	RoundStart_Init();
+	RoundMusic_Init();
 	Volume_Init();
 	Disguise_Init();
 	Worn_Init();
@@ -171,6 +177,8 @@ public void OnPluginEnd()
 	Dispenser_StopAll();
 	UpgradeMusic_StopAll();
 	SpawnMusic_StopAll();
+	RoundStart_StopAll();
+	RoundMusic_StopAll();
 	Worn_Save();
 }
 
@@ -184,6 +192,8 @@ public void OnMapStart()
 	Dispenser_OnMapStart();
 	SpawnMusic_OnMapStart();
 	UpgradeMusic_OnMapStart();
+	RoundStart_OnMapStart();
+	RoundMusic_OnMapStart();
 	Voice_OnMapStart();
 }
 
@@ -213,6 +223,8 @@ public void OnClientPutInServer(int client)
 	Sound_ClearVoice(client);
 	SpawnMusic_Reset(client);
 	UpgradeMusic_Reset(client);
+	RoundStart_Reset(client);
+	RoundMusic_Reset(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -226,6 +238,9 @@ public void OnClientDisconnect(int client)
 	UpgradeMusic_Reset(client);
 	SpawnMusic_Stop(client);
 	SpawnMusic_Reset(client);
+	RoundStart_Reset(client);
+	RoundMusic_Stop(client);
+	RoundMusic_Reset(client);
 	Cache_Reset(client);
 }
 
@@ -234,7 +249,9 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 	Cache_Load(client);
 	Trail_OnLoadoutChanged(client);
 	UpgradeMusic_OnLoadoutChanged(client);
+	RoundStart_OnLoadoutChanged(client);
 	SpawnMusic_OnLoadoutChanged(client);
+	RoundMusic_OnLoadoutChanged(client);
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
@@ -244,7 +261,9 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 		Cache_Load(client);
 		Trail_OnLoadoutChanged(client);
 		UpgradeMusic_OnLoadoutChanged(client);
+		RoundStart_OnLoadoutChanged(client);
 		SpawnMusic_OnLoadoutChanged(client);
+		RoundMusic_OnLoadoutChanged(client);
 	}
 }
 
