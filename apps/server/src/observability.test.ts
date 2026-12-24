@@ -117,7 +117,7 @@ describe("wide event context", () => {
 		expect(first.idempotency).toEqual({ keyed: true, replayed: false });
 		expect(first.economy).toEqual([
 			expect.objectContaining({
-				action: "exchange.buy",
+				action: "exchange.staff-gems",
 				amount: 250,
 				currency: "gems",
 				refType: "ExchangeOrder",

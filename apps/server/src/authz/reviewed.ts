@@ -98,6 +98,8 @@ export const REVIEWED_UNLIMITED: Record<string, string> = {
 	"POST /api/support/tickets/:number/close":
 		"owner only; Discord alert only on change, reopening needs a (limited) reply",
 	"POST /api/tradebot/orders/:id/cancel": "owner only",
+	"POST /api/workshop/designer/assist":
+		"off without its key, and says so before the limit; on: 10 an hour each and a daily total (assist.routes.test.ts)",
 	"POST /api/workshop/submissions/:id/close": "owner/staff only",
 	"DELETE /api/workshop/votes/:id": "owner/staff only",
 	"PATCH /api/workshop/votes/:id": "owner/staff only",

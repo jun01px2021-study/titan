@@ -30,7 +30,13 @@ import {
 } from "../../testing/workshop-assist";
 import type { TestUser } from "../../testing/workshop-designer";
 
-const { BanModel, mongoose, RateLimitModel, WorkshopSubmissionModel } = db;
+const {
+	BanModel,
+	mongoose,
+	RateLimitModel,
+	UserModel,
+	WorkshopSubmissionModel,
+} = db;
 const PATH = "/designer/assist";
 const LIMITS = /^workshop\.assist/;
 
@@ -103,6 +109,11 @@ describe("refused", () => {
 	test("signed out, banned, or a body that is not an idea", async () => {
 		expect((await ask("a title", "title", null)).status).toBe(401);
 		const banned = await makeUser();
+		// The ban gate reads the SteamID a Steam sign-in puts on the account.
+		await UserModel.updateOne(
+			{ _id: banned.id },
+			{ $set: { steamId: banned.steamId } }
+		);
 		await BanModel.create({
 			permanent: true,
 			reason: "Aimbot",
