@@ -179,7 +179,7 @@ char g_sTips[][] =
 	"Hide particle effects with `/eff`, and set the volume of Titan sounds with `/vol (0-100)`.",
 	"{{cmd:sm_chatprefix}}Type `/chatprefix` to change the prefix in front of your name in chat, or `/chatprefix short` for short numbers.",
 	"Set your field of view on every Titan server with `/fov (number)`.",
-	"Tune into the `/radio` for game classics. Set its volume with `/radiovol`.",
+	"Tune into the `/radio` for game classics, and stop it with `/stopradio`. Set its volume with `/radiovol`.",
 	"{{cmd:sm_music}}Turn the music Titan plays on or off with `/music`.",
 	"{{cmd:sm_giveaways}}Type `/giveaways` to see the giveaways, and `/lottery` for the lottery.",
 	"{{open:cardDesigner}}Card designers wanted: draw a card for the Series 7 trading card deck and get your name on it. Apply at `titan.tf/apply/card-designer`.",

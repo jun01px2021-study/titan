@@ -70,7 +70,7 @@ static SitePage g_SitePages[] =
 	{ "sm_guild sm_guilds", "/guilds", "Guilds", "Open the guilds: find one or see yours.", PageGroup_People, 0, 0 },
 	{ "sm_forum sm_forums", "/forum", "Forum", "Open the forum.", PageGroup_People, 0, 0 },
 	{ "sm_workshop", "/workshop", "Workshop", "Open the workshop: items made by players.", PageGroup_People, 0, 0 },
-	{ "", "/votes", "Community votes", "", PageGroup_People, 0, 0 },
+	{ "", "/forum/votes", "Community votes", "", PageGroup_People, 0, 0 },
 	{ "sm_weaponvote sm_weaponvotes", "/workshop/balance", "Weapon votes", "Vote on weapon changes, or suggest one.", PageGroup_People, 0, 0 },
 	{ "sm_referral sm_referrals", "/referrals", "Invite friends", "Invite friends to Titan with your own link.", PageGroup_People, 0, 0 },
 	{ "sm_achievements sm_achievement", "/u/<you>/achievements", "Achievements", "See your achievements and what comes next.", PageGroup_People, 0, 0 },

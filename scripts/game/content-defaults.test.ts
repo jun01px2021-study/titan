@@ -40,6 +40,7 @@ const VOICE_ROW = /"([a-z]+)\|([^|]+)\|(\d+)\|(Titan2\.1\/[^|]+)\|(\d+)"/g;
 const VARIANT = /%(?:0(\d))?i/;
 const SPRITE_FILE =
 	/^materials\/Titan2\/Content\/Items\/(?:emote|trail)\/[A-Za-z0-9_-]+\.v(?:mt|tf)$/;
+const AFK_FILE = /^materials\/Titan2\/Content\/Misc\/AFK_(\w+)\.v(?:mt|tf)$/;
 const NAMED_SOUND =
 	/^sound\/Titan2\.1\/Content\/Items\/(\d+)\/([A-Za-z0-9_-]+)\.mp3$/;
 const WORN_FOLDER = /^\t"([^"]+\/)",$/gm;
@@ -303,8 +304,23 @@ describe("an item equipped after the list was made (#1848)", () => {
 			const kind = kinds.get(folder);
 			return kind !== undefined && !inTable.has(`${kind}|${item}`);
 		};
+		// An AFK picture that new art replaced: no design uses it, so no player needs it.
+		const afk = read(`${EFFECTS}/afk_sprite.sp`);
+		expect(afk).toContain("s_AfkFiles[");
+		const files = afk.slice(afk.indexOf("s_AfkFiles["));
+		const shown = files.slice(0, files.indexOf("};"));
+		const replaced = (path: string) => {
+			const [, design] = AFK_FILE.exec(path) ?? [];
+			return design !== undefined && !shown.includes(`"${design}"`);
+		};
 		const unnamed = [...parseUnworn(read(UNWORN_PATH))].filter(
-			(path) => !(SPRITE_FILE.test(path) || fromTable.has(path) || named(path))
+			(path) =>
+				!(
+					SPRITE_FILE.test(path) ||
+					fromTable.has(path) ||
+					named(path) ||
+					replaced(path)
+				)
 		);
 		expect(unnamed).toEqual([]);
 	});

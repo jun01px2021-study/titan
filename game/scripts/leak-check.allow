@@ -68,6 +68,8 @@ creator Store_Prepare                  # titan-api/store.sp (DBStatement)
 creator WalkJSON                       # titan-api/natives.sp
 creator GiveToCaller                   # titan-api/natives.sp (clone owned by the calling plugin)
 handoff GiveToCaller 2                 # titan-api/natives.sp: clones to the caller, deletes the node
+handoff Menu_DisplayPage 1             # titan-hop/menu.sp, titan-hire/menu.sp: shows the menu at a page, its handler deletes it on MenuAction_End
+handoff Events_SendList 2              # titan-players/events.sp: the same, Menu_EventList deletes it
 handoff Menu_Send 1                    # titan-mvm/menu.sp: displays the menu, its handler deletes it on MenuAction_End
 handoff Choices_SendPatch 2            # titan-cosmetics/choices.sp: sends the patch, then deletes it on every path
 handoff Rating_OnMission 1             # titan-mvm/rating.sp: keeps it until the credits are known, sends it, then deletes it
