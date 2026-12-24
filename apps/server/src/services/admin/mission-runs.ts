@@ -54,7 +54,7 @@ export async function setRunValid(
 			);
 		}
 		const rows = {
-			invalid: valid ? { $type: "string" } : null,
+			invalid: valid ? ({ $type: "string" } as const) : null,
 			sessionId,
 			unranked: { $type: "string" },
 		} as const;
