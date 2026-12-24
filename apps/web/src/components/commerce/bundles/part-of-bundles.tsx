@@ -27,7 +27,7 @@ export function PartOfBundles({ bundles }: { bundles?: BundleLink[] }) {
 							className="size-4 shrink-0 text-muted-foreground"
 						/>
 						<span className="min-w-0 flex-1">
-							Part of the <span className="font-medium">{name}</span> bundle
+							Part of the <span className="font-medium">{name}</span>
 						</span>
 						<Credits cents={price} className="shrink-0 font-semibold" />
 						<ChevronRightIcon
