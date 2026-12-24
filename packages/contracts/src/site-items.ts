@@ -327,6 +327,10 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	"effect-saucer",
 	"effect-2fort",
 	"effect-crate",
+	// More site themes (#1784).
+	"site-scream-fortress",
+	"site-australium",
+	"site-saturnrise",
 ];
 
 /** Every Wardrobe cosmetic, under the same rule. */
