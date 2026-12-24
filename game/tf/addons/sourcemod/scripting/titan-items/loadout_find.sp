@@ -13,7 +13,7 @@
 #define LOADOUT_LINK_MARK "cmd:"
 
 /** What players look for in the loadout and find in another menu: command, label, words. */
-const char g_LoadoutLinks[][][] =
+stock const char g_LoadoutLinks[][][] =
 {
 	{ "sm_tf2loadout", "TF2 Loadout (hats, weapons)", "tf2|hat|cosmetics|misc|weapon|gun" },
 	{ "sm_pets", "Pets", "pet|companion" },
