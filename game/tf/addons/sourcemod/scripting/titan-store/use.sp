@@ -345,6 +345,10 @@ void Use_OnResult(const char[] eventId, const char[] steamId64, TitanEventStatus
 	{
 		g_sUseEvent[client][0] = '\0';
 	}
+	if (!IsClientInGame(client))
+	{
+		return; // The map changed meanwhile: nothing can be shown yet, the item is in the backpack (#1939)
+	}
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
 		if (mine)
