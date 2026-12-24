@@ -8,7 +8,7 @@
 // lost try. While nothing says how long the mission takes there are no star times at all.
 //
 // Log line (grep "rating:"):
-//   rating: star times of <map> (<popfile>) for <n> players: <times>, from <n> clears
+//   rating: star times of <map> (<popfile>) for <n> players: <times>, from <n> clears[, too short for rewards]
 
 #define RATING_RETRY 60.0       // seconds until failed star times are asked for again
 #define RATING_ANSWER_WAIT 10.0 // seconds a wave's line waits for an answer that is on its way
@@ -22,6 +22,8 @@ static int s_iWaveCount;                        // the last wave with star times
 static int s_iBest[MAXPLAYERS + 1][TIMES_WAVES + 1]; // best ranked times (times-pure.sp); client 0 the server's, wave 0 the mission
 static char s_sHolder[TIMES_WAVES + 1][RATING_NAME];
 
+static int s_iXpPercent = 100;                  // the part of the usual XP the mission pays (#1993)
+
 static char s_sTimesFor[PLATFORM_MAX_PATH];     // popfile, x1000 and extended upgrades the star times are of
 static char s_sAsked[PLATFORM_MAX_PATH * 2];    // everything the last question was about
 static char s_sSeen[PLATFORM_MAX_PATH * 2];     // the same, of the last look
@@ -34,6 +36,18 @@ static int s_iTeam;                             // most defenders in a won wave 
 static int s_iToldWave;                         // wave whose times were in chat, 0 none
 static int s_iToldLimit;                        // its 5-star time then
 static float s_flTold;
+
+/** From AskPluginLoad2. */
+void RatingTimes_CreateNative()
+{
+	CreateNative("TitanMvm_MissionXpPercent", Native_MissionXpPercent);
+}
+
+/** Less than 100 for a mission that is too short for rewards; 100 until the website said so. */
+public any Native_MissionXpPercent(Handle plugin, int numParams)
+{
+	return s_iXpPercent;
+}
 
 void RatingTimes_Init()
 {
@@ -64,6 +78,7 @@ static void RatingTimes_Forget(const char[] mission)
 	strcopy(s_sTimesFor, sizeof(s_sTimesFor), mission);
 	s_bLimits = false;
 	s_bAnswered = false;
+	s_iXpPercent = 100;
 	s_iWaveCount = 0;
 	s_flRetry = 0.0;
 	for (int client = 0; client <= MaxClients; client++)
@@ -212,6 +227,8 @@ public void RatingTimes_OnAnswer(int httpStatus, JSON body, const char[] error, 
 	s_bWaiting = false;
 	s_bAnswered = true;
 	JSONObject root = view_as<JSONObject>(body);
+	// A website from before #1993 does not say it.
+	s_iXpPercent = root.HasKey("missionXpPercent") ? root.GetInt("missionXpPercent") : 100;
 	JSONArray list = view_as<JSONArray>(root.Get("times"));
 	s_bLimits = RatingTimes_Limits(list, s_iLimits);
 	delete list;
@@ -238,7 +255,8 @@ public void RatingTimes_OnAnswer(int httpStatus, JSON body, const char[] error, 
 		Rating_TimesText(s_iLimits, text, sizeof(text));
 	}
 	Rating_Mission(mission, sizeof(mission));
-	LogMessage("rating: star times of %s for %d players: %s, from %d clears", mission, view_as<int>(data) & 0xFF, text, root.GetInt("clears"));
+	LogMessage("rating: star times of %s for %d players: %s, from %d clears%s", mission, view_as<int>(data) & 0xFF, text, root.GetInt("clears"),
+		s_iXpPercent < 100 ? ", too short for rewards" : "");
 	RatingTimes_Tell();
 }
 

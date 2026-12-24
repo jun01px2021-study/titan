@@ -86,6 +86,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Natives_Register();
+	Progression_MarkOptional();
 	RegPluginLibrary("titan-economy");
 	return APLRes_Success;
 }

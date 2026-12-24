@@ -159,6 +159,12 @@ const missionTimeMission = z.object({
 			"The most stars of a ranked run, per difficulty; what was never saved with stars is absent"
 		),
 	tier: z.enum(MISSION_TIERS),
+	tooShort: z
+		.boolean()
+		.optional()
+		.describe(
+			"true for a mission that is too short for rewards; absent for any other"
+		),
 	waves: z.number().nullable().describe("null when it is not known"),
 	x1000BestSeconds: bestTime("at x1000"),
 });

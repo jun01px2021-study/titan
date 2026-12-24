@@ -80,6 +80,7 @@ describe("mvm star times", () => {
 		bestMs: [],
 		holders: [],
 		mission: { best: 100, bestMs: 0, holder: "" },
+		missionXpPercent: 100,
 		players: [],
 		waves: [],
 	};

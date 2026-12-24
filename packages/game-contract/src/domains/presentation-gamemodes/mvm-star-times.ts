@@ -49,6 +49,8 @@ export const MvmStarTimesResponseSchema = z.object({
 		bestMs: z.number().int(),
 		holder: Holder,
 	}),
+	/** The part of the usual XP this mission pays: less for one that is too short (#1993). */
+	missionXpPercent: z.number().int(),
 	/** The asked players who have a ranked time; `mission` is 0 without one of the mission. */
 	players: z.array(
 		z.object({

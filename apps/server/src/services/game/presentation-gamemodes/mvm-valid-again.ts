@@ -1,7 +1,9 @@
 // MvM runs that count again (#1982). Staff call an invalid run valid with
 // services/admin/mission-runs.ts; what it missed through the mark is then paid
 // by the rules of any ranked run: the stars, the bonus XP, the roll for a
-// blueprint and the new best times (#1980). The hourly job pays its first stars. Once: a run that was paid keeps its XP and gets no second.
+// blueprint and the new best times (#1980). The hourly job pays its first stars.
+// Once: a run that was paid keeps its XP and gets no second. A mission that is
+// too short pays a little XP only (#1993).
 // Staff can also do it in the game while the run is played (`sm_validrun`).
 import {
 	type mongoose,
@@ -23,6 +25,7 @@ import { dropMissionArt } from "../economy/art-drops";
 import { dropMissionBlueprints } from "../economy/blueprint-drops";
 import { dayIsPaid, ratingMilliXp, runStars } from "./mvm-rating";
 import { type PaidPlayer, payRecords } from "./mvm-record-rewards";
+import { isTooShort } from "./mvm-short-missions";
 import type { TimeField } from "./mvm-times";
 
 type Id = mongoose.Types.ObjectId;
@@ -146,9 +149,10 @@ async function owed(
 async function payBonus(
 	run: Run,
 	stars: MvmStars | null,
-	{ ctx, player }: { ctx: EventCtx; player: PaidPlayer }
+	{ ctx, player }: { ctx: EventCtx; player: PaidPlayer },
+	short: boolean
 ): Promise<void> {
-	const baseMilliXp = ratingMilliXp(stars, run.creditGrade ?? null);
+	const baseMilliXp = ratingMilliXp(stars, run.creditGrade ?? null, short);
 	if (baseMilliXp <= 0) {
 		return;
 	}
@@ -162,6 +166,9 @@ async function payBonus(
 		{ $set: { bonusXp: xp } },
 		{ session: ctx.session }
 	);
+	if (short) {
+		return;
+	}
 	await dropMissionBlueprints(ctx, [run.steamId]);
 	await dropMissionArt(ctx, [run.steamId]);
 }
@@ -212,6 +219,8 @@ export async function payMissed(
 	// By player: a run whose end was sent twice has two rows of each.
 	const paid = new Set(runs.filter(wasPaid).map(({ steamId }) => steamId));
 	const players: PaidPlayer[] = [];
+	const [first] = runs;
+	const short = first ? await isTooShort(first, undefined, session) : false;
 	for (const run of runs) {
 		const stars = starsNow(run);
 		if (stars !== null && stars !== run.stars) {
@@ -225,8 +234,8 @@ export async function payMissed(
 		const due = paid.has(run.steamId) ? null : await owed(run, session);
 		paid.add(run.steamId);
 		if (due) {
-			await payBonus(run, stars, due);
-			if (run.rewards) {
+			await payBonus(run, stars, due, short);
+			if (run.rewards && !short) {
 				players.push(due.player);
 			}
 		}

@@ -4,8 +4,10 @@ import { describe, expect, it } from "bun:test";
 
 import {
 	expectedWaveTimes,
+	isShortMission,
 	MVM_ESTIMATE,
 	MVM_MAX_WAVES,
+	MVM_SHORT_MISSION,
 	MvmLoad,
 	type MvmStarTimes,
 	type MvmWaveLoad,
@@ -212,5 +214,44 @@ describe("the load a game server sends", () => {
 
 	it("needs a wave", () => {
 		expect(MvmLoad.safeParse(load([])).success).toBe(false);
+	});
+});
+
+describe("a mission that is too short for rewards", () => {
+	/** Waves with one robot that comes after `spawnSec` seconds. */
+	const robots = (waves: number, spawnSec = 0) =>
+		load(
+			Array.from({ length: waves }, () =>
+				wave({ health: 125, robots: 1, spawnSec })
+			)
+		);
+	const short = (l: MvmLoad) => isShortMission([{ ...solo, load: l }]);
+	const fiveStars = (l: MvmLoad) => estimate(l, solo).times[0];
+
+	it("has a 5-star time below the limit", () => {
+		expect(fiveStars(robots(1))).toBe(25);
+		expect(short(robots(1))).toBe(true);
+		// Seven waves of one robot are a joke too.
+		expect(short(robots(7))).toBe(true);
+		expect(short(oneWave)).toBe(false);
+	});
+
+	it("is not one at the limit", () => {
+		const [under, at] = [robots(1, 139), robots(1, 143)];
+		expect(fiveStars(under)).toBe(MVM_SHORT_MISSION.belowSec - 5);
+		expect(short(under)).toBe(true);
+		expect(fiveStars(at)).toBe(MVM_SHORT_MISSION.belowSec);
+		expect(short(at)).toBe(false);
+	});
+
+	it("is short for every team it was sent for", () => {
+		const one = { ...solo, load: robots(1) };
+		expect(isShortMission([one, { ...full, load: robots(1) }])).toBe(true);
+		expect(isShortMission([one, { ...full, load: oneWave }])).toBe(false);
+	});
+
+	it("is known by its robots only", () => {
+		expect(isShortMission([])).toBe(false);
+		expect(short(load([wave({ robots: 0 })]))).toBe(false);
 	});
 });

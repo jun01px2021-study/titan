@@ -28,6 +28,7 @@ import {
 import { siteCtxIn } from "../core/site-ctx";
 import type { ObjectId } from "../core/types";
 import { giveChest, type PaidPlayer } from "./mvm-record-rewards";
+import { shortMissions } from "./mvm-short-missions";
 import { NOT_AFK } from "./mvm-times";
 
 interface StarRun extends SavedAs {
@@ -38,10 +39,10 @@ interface StarRun extends SavedAs {
 const REWARDED = [2, 3, 4, 5] as const;
 const MOST = 5;
 
-/** The missions of a map a player can still play: the ones on our lists. */
+/** The missions of a map with rewards that a player can still play: the ones on our lists. */
 async function missionsToDo(map: string): Promise<string[]> {
 	return missionsOfMap(await missionRecords(), map)
-		.filter(({ tier }) => tier !== "other")
+		.filter(({ tier, tooShort }) => tier !== "other" && !tooShort)
 		.map(({ id }) => id);
 }
 
@@ -224,7 +225,7 @@ async function payOwed(row: OwedRow): Promise<MvmRunReward[]> {
 	});
 }
 
-/** Pays the stars nobody was rewarded for yet. */
+/** Pays the stars nobody was rewarded for yet; none of a mission that is too short (#1993). */
 export async function payOwedStars(): Promise<{ starRewards: number }> {
 	const rows = await bestStars();
 	const paid = await NovusStarRewardModel.aggregate<{
@@ -242,11 +243,12 @@ export async function payOwedStars(): Promise<{ starRewards: number }> {
 	const most = new Map(
 		paid.map(({ _id, star }) => [`${_id.steamId}:${_id.mission}`, star])
 	);
+	const short = await shortMissions();
 	let starRewards = 0;
 	for (const row of rows) {
 		// biome-ignore lint/performance/noAwaitInLoops: one run after the other, off the request path
 		const { id } = await missionNamed(row);
-		if ((most.get(`${row.steamId}:${id}`) ?? 0) < row.stars) {
+		if (!short.has(id) && (most.get(`${row.steamId}:${id}`) ?? 0) < row.stars) {
 			starRewards += (await payOwed(row)).length;
 		}
 	}

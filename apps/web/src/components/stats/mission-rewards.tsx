@@ -83,7 +83,19 @@ export function MissionRewards({
 	/** Every mission of the same map. */
 	missions: readonly MissionTimeMission[];
 }) {
-	const onMap = missions.filter(({ tier }) => tier !== "other").length;
+	if (mission.tooShort) {
+		return (
+			<section aria-labelledby="mission-rewards">
+				<MissionHeading id="mission-rewards">Rewards</MissionHeading>
+				<p className="text-muted-foreground text-sm">
+					This mission is too short for rewards. It only pays a little XP.
+				</p>
+			</section>
+		);
+	}
+	const onMap = missions.filter(
+		({ tier, tooShort }) => tier !== "other" && !tooShort
+	).length;
 	return (
 		<section aria-labelledby="mission-rewards">
 			<MissionHeading id="mission-rewards">Rewards</MissionHeading>

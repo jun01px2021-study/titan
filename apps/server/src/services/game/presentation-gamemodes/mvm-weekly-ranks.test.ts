@@ -12,13 +12,14 @@ import {
 	NotificationModel,
 	NovusMissionCompletionModel,
 	NovusRankRewardModel,
+	NovusStarTimesModel,
 	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
 import { ECONOMY_XP_BASE, MVM_RECORD_REWARDS } from "@hype/game-contract";
 
 import { makePlayers, type TestPlayer } from "../../titles/testing";
-import { FIELD, WAVES, xpOf } from "../testing/mvm";
+import { FIELD, oneRobot, WAVES, xpOf } from "../testing/mvm";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { holdersOf, placesOf } from "./mvm-boards";
 import { payWeeklyRanks } from "./mvm-weekly-ranks";
@@ -34,7 +35,11 @@ const MISSION_XP = ECONOMY_XP_BASE.missionCompleted;
 setDefaultTimeout(30_000);
 
 beforeAll(async () => {
-	await setupGameTests(["NovusMissionCompletion", "NovusRankReward"]);
+	await setupGameTests([
+		"NovusMissionCompletion",
+		"NovusRankReward",
+		"NovusStarTimes",
+	]);
 }, 120_000);
 
 beforeEach(async () => {
@@ -153,6 +158,15 @@ describe("the places of the week", () => {
 		expect(note?.message).toBe(
 			`4th of 5 players last week: +${(MISSION_XP / 4).toLocaleString("en-US")} XP and an Uncommon Chest`
 		);
+	});
+
+	test("are not paid on a mission that is too short (#1993)", async () => {
+		const [a, b, c, d, e] = await makePlayers(5);
+		await NovusStarTimesModel.create({ ...FIELD, load: oneRobot() });
+		await play([a, b, c, d, e], 2);
+		expect(await payWeeklyRanks(monday)).toEqual({ weeklyRanks: 0 });
+		await play([a, b, c, d, e], 2, { popfile: "mvm_ma_test_other" });
+		expect(await payWeeklyRanks(monday)).toEqual({ weeklyRanks: 5 });
 	});
 
 	test("need enough players, and ranked runs of that week", async () => {

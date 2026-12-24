@@ -146,4 +146,26 @@ export const LOAD = {
 /** Four waves of 135, 170, 220 and 300 s. */
 export const LOAD_TIMES: MvmStarTimes = [540, 680, 880, 1200];
 
+/**
+ * One wave with one robot that comes after `spawnSec` seconds. Its 5-star time is
+ * 25 s, 175 s with 139 of them and 180 s with 143: the last one is not too
+ * short for rewards (#1993).
+ */
+export const oneRobot = (spawnSec = 0) => ({
+	healthPercent: 100,
+	keepPercent: 100,
+	tankPercent: 100,
+	waves: [
+		{
+			giantHealth: 0,
+			giants: 0,
+			health: 125,
+			robots: 1,
+			spawnSec,
+			tankHealth: 0,
+			tanks: 0,
+		},
+	],
+});
+
 export const tenClears = Array.from({ length: 10 }, (_, i) => (i + 1) * 100);

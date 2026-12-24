@@ -23033,11 +23033,12 @@
 										"clears": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"holders": {"type":"array","items":{"type":"string"}},
 										"mission": {"type":"object","properties":{"best":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"bestMs":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"holder":{"type":"string"}},"required":["best","bestMs","holder"],"additionalProperties":false},
+										"missionXpPercent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"players": {"type":"array","items":{"type":"object","properties":{"best":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"bestMs":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"mission":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"missionMs":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"steamId":{"type":"string"}},"required":["best","bestMs","mission","missionMs","steamId"],"additionalProperties":false}},
 										"times": {"maxItems":4,"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 										"waves": {"type":"array","items":{"maxItems":4,"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}}
 									},
-									"required": ["best","bestMs","clears","holders","mission","players","times","waves"],
+									"required": ["best","bestMs","clears","holders","mission","missionXpPercent","players","times","waves"],
 									"additionalProperties": false
 								}
 							}
@@ -54168,6 +54169,7 @@
 													"runs": {"type":"number","description":"Ranked runs, all groups together"},
 													"stars": {"description":"The most stars of a ranked run, per difficulty; what was never saved with stars is absent","type":"object","properties":{"bestSeconds":{"type":"number"},"extendedBestSeconds":{"type":"number"},"extendedX1000BestSeconds":{"type":"number"},"x1000BestSeconds":{"type":"number"}},"additionalProperties":false},
 													"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+													"tooShort": {"description":"true for a mission that is too short for rewards; absent for any other","type":"boolean"},
 													"waves": {"description":"null when it is not known","type":["number","null"]},
 													"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 												},
@@ -54319,6 +54321,7 @@
 												"runs": {"type":"number","description":"Ranked runs, all groups together"},
 												"stars": {"description":"The most stars of a ranked run, per difficulty; what was never saved with stars is absent","type":"object","properties":{"bestSeconds":{"type":"number"},"extendedBestSeconds":{"type":"number"},"extendedX1000BestSeconds":{"type":"number"},"x1000BestSeconds":{"type":"number"}},"additionalProperties":false},
 												"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+												"tooShort": {"description":"true for a mission that is too short for rewards; absent for any other","type":"boolean"},
 												"waves": {"description":"null when it is not known","type":["number","null"]},
 												"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 											},
@@ -54340,6 +54343,7 @@
 													"runs": {"type":"number","description":"Ranked runs, all groups together"},
 													"stars": {"description":"The most stars of a ranked run, per difficulty; what was never saved with stars is absent","type":"object","properties":{"bestSeconds":{"type":"number"},"extendedBestSeconds":{"type":"number"},"extendedX1000BestSeconds":{"type":"number"},"x1000BestSeconds":{"type":"number"}},"additionalProperties":false},
 													"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+													"tooShort": {"description":"true for a mission that is too short for rewards; absent for any other","type":"boolean"},
 													"waves": {"description":"null when it is not known","type":["number","null"]},
 													"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 												},

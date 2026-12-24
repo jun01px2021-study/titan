@@ -39,11 +39,10 @@
 // and -menu (a perk after every won wave, !perk), extras (what these share). times, -answer, -cheats and -pure: the
 // time of each wave and mission, records in chat, !times, and what makes a run unranked (#1443) or invalid (#1831,
 // titan/cheat-commands.inc); times-ask: a command that ends a ranked run asks first, and !validrun (#1982). wave-afk,
-// -pure: how long each player was AFK (#1985). versions, -pure: what it was played with (#1845). timer, -pure: the
-// clock, best times and stars on the screen (#1653). guide, -file, -show, -pure: help on Machine Attacks maps when the
-// team is stuck, and !hint (#1603). rating, -pure: stars, a credit grade and their bonus XP (#1483); rating-rewards:
-// what records paid (#1980); rating-load, -pure, rating-times: the star times from the mission file. records, -pure,
-// -read, -menu, -waves and -run: !records, the star times and best runs of every mission (#1913).
+// -pure: AFK time per player (#1985). versions, -pure: what it was played with (#1845). timer, -pure: clock, best times
+// and stars on screen (#1653). guide, -file, -show, -pure: help when stuck on Machine Attacks, !hint (#1603). rating,
+// -pure: stars, credit grade, bonus XP (#1483); rating-rewards: paid records (#1980); rating-load, -pure, -times: star
+// times in the mission file. records, -pure, -read, -menu, -waves and -run: !records, star times, best runs (#1913).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -221,6 +220,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Pool_MarkOptional();
 	AutoUpgrade_MarkOptional();
 	CashKeep_CreateNative();
+	RatingTimes_CreateNative();
 	Special_CreateNatives();
 	return APLRes_Success;
 }

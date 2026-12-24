@@ -181,6 +181,8 @@ export interface MissionTimeMission {
 	/** The most stars of a ranked run; absent when none was saved with them. */
 	stars?: MissionBestStars;
 	tier: MissionTier;
+	/** The mission is too short for rewards (#1993); absent for any other. */
+	tooShort?: boolean;
 	/** `null` when nobody knows it yet. */
 	waves: number | null;
 	/** The fastest ranked time at x1000, `null` when nobody finished it there. */

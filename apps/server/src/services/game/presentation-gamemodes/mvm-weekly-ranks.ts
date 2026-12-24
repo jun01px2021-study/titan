@@ -14,13 +14,18 @@ import {
 
 import { logEvent } from "../../../lib/request-log";
 import { notify } from "../../core/notifications";
-import { missionNamed, type SavedAs } from "../../stats/mission-records";
+import {
+	missionId,
+	missionNamed,
+	type SavedAs,
+} from "../../stats/mission-records";
 import { addDays, weekPeriod, weekStartKey } from "../../titles/periods";
 import { eligibleProfiles } from "../../titles/scores";
 import { siteCtxIn } from "../core/site-ctx";
 import type { ObjectId } from "../core/types";
 import { type Placed, placesOf, rankedBoards } from "./mvm-boards";
 import { giveChest } from "./mvm-record-rewards";
+import { shortMissions } from "./mvm-short-missions";
 
 const { firstWeek, minPlayers, most } = MVM_RECORD_REWARDS.weekly;
 
@@ -32,12 +37,16 @@ interface Due extends Placed {
 	week: string;
 }
 
-/** The places of a week that pay, each player's best boards only. */
+/**
+ * The places of a week that pay, each player's best boards only. Missions that
+ * are too short have none (#1993).
+ */
 async function duePlaces(week: string): Promise<Due[]> {
 	const out: Due[] = [];
+	const short = await shortMissions();
 	for (const [key, board] of await rankedBoards(weekPeriod(week))) {
 		const placed = placesOf(board);
-		if (placed.length < minPlayers) {
+		if (placed.length < minPlayers || short.has(missionId(board))) {
 			continue;
 		}
 		for (const row of placed) {

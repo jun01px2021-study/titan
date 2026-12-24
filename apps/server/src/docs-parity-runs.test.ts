@@ -28,6 +28,7 @@ import {
 	MVM_ESTIMATE,
 	MVM_RATING,
 	MVM_RECORD_REWARDS,
+	MVM_SHORT_MISSION,
 	type MvmStars,
 } from "@hype/game-contract";
 import { Glob } from "bun";
@@ -131,6 +132,13 @@ describe("MvM mission ratings", () => {
 			`played in at least half of the waves, for up to **${paidPerDay} missions a day**`
 		);
 	});
+});
+
+test("the missions that are too short for rewards", () => {
+	const { belowSec, xpShare } = MVM_SHORT_MISSION;
+	expect(levelsText).toContain(
+		`a 5-star time under **${belowSec / 60} minutes** is too short for rewards. It pays **${percent(xpShare)}** of the XP`
+	);
 });
 
 describe("MvM record rewards", () => {

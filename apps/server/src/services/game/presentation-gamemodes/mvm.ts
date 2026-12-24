@@ -6,7 +6,7 @@
 // `NovusMission` by popfile suffix); unknown missions are stored without one.
 // A won wave also gets its stars, a completion its rating: stars, credit grade
 // and bonus XP (#1483, ./mvm-star-times.ts and ./mvm-rating.ts), and what new best
-// times and first stars pay (#1980, ./mvm-record-rewards.ts, ./mvm-star-rewards.ts).
+// times and first stars pay (#1980, ./mvm-record-rewards.ts, ./mvm-star-rewards.ts); ./mvm-short-missions.ts has the missions that pay little (#1993).
 // Times are in milliseconds from newer plugins (#1832), and a run with cheats or
 // staff commands is saved as invalid (#1831, ./mvm-invalid.ts). Each row keeps the
 // versions it was played on (#1845, ./mvm-versions.ts) and the server (#1893).
@@ -292,22 +292,25 @@ export async function applyMvmMissionComplete(
 		waves: share.waves,
 	});
 	const paid = await payRating(rating, due);
+	// A mission that is too short pays a little XP and nothing else (#1993).
+	const rewarded = rating.short ? [] : due;
 	const records = await payRecords(
 		{ at: ctx.occurredAt, field, seconds, sessionId, team: players },
-		due,
+		rewarded,
 		ctx.session
 	);
 	const firstStars = await payStars(
 		{ ...field, sessionId, stars: rating.stars },
-		due,
+		rewarded,
 		ctx.session
 	);
 	const rewardsOf = (steamId: string) => [
 		...(records.get(steamId)?.rewards ?? []),
 		...(firstStars.get(steamId) ?? []),
 	];
-	const blueprints = await dropMissionBlueprints(ctx, paid.keys());
-	const art = await dropMissionArt(ctx, paid.keys());
+	const lucky = rating.short ? [] : [...paid.keys()];
+	const blueprints = await dropMissionBlueprints(ctx, lucky);
+	const art = await dropMissionArt(ctx, lucky);
 	const firstTimers = await newToMission(ctx, p, present);
 	await NovusMissionCompletionModel.insertMany(
 		players.map((steamId) => ({
@@ -362,6 +365,7 @@ export async function applyMvmMissionComplete(
 		paid: paid.size,
 		...(rewards.length > 0 ? { rewards } : {}),
 		sessionKey: p.sessionKey,
+		...(rating.short ? { short: true } : {}),
 		stars: rating.stars,
 		waves: p.waves,
 	});

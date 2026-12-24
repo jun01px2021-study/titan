@@ -37,6 +37,14 @@ export const MVM_RATING = {
 };
 
 /**
+ * Missions too short for rewards (#1993): the 5-star time that the mission's own
+ * robots ask for (`isShortMission`) is below `belowSec`. Test missions have 25 to
+ * 75 s, the shortest real ones 180 s and more. They pay `xpShare` of the XP for
+ * the mission and its rating, and no records, chests or places of the week.
+ */
+export const MVM_SHORT_MISSION = { belowSec: 180, xpShare: 0.1 } as const;
+
+/**
  * When a wave or a run does not count for a player who was away (#1985): AFK for
  * more than this share of the time they were alive in the fight.
  */

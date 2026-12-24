@@ -22,6 +22,7 @@ import { MISSION_TIERS } from "@hype/contracts/staff-map-pools";
 import { NovusMissionCompletionModel, NovusWaveModel } from "@hype/db";
 import { MVM_CHALLENGE_PACKS } from "@hype/game-contract";
 
+import { shortMissions } from "../game/presentation-gamemodes/mvm-short-missions";
 import { missionNow } from "../servers/map-pools/renames";
 import { allMissions } from "../servers/mission-pools/lookup";
 import { cached, STALE_MS } from "./cache";
@@ -354,11 +355,19 @@ export const playedMissions = (): Promise<Map<string, Played>> =>
 		STALE_MS
 	);
 
+/** The missions that are too short for rewards (#1993), by id. */
+const tooShortMissions = (): Promise<Set<string>> =>
+	cached("mission-times:short", RECORDS_CACHE_MS, shortMissions, STALE_MS);
+
 /** Every mission with its best times, by id. */
 export async function missionRecords(): Promise<
 	Map<string, MissionTimeMission>
 > {
-	const [listed, played] = await Promise.all([catalogue(), playedMissions()]);
+	const [listed, played, short] = await Promise.all([
+		catalogue(),
+		playedMissions(),
+		tooShortMissions(),
+	]);
 	const out = new Map<string, MissionTimeMission>();
 	for (const id of new Set([...played.keys(), ...listed.keys()])) {
 		const known = listed.get(id);
@@ -380,6 +389,7 @@ export async function missionRecords(): Promise<
 			...(runs && Object.keys(runs.stars).length > 0
 				? { stars: runs.stars }
 				: {}),
+			...(short.has(id) ? { tooShort: true } : {}),
 		});
 	}
 	return out;

@@ -7,7 +7,12 @@
 // be tuned is in MVM_ESTIMATE, so a change needs no plugin release.
 import { z } from "zod";
 
-import { MVM_RATING, type MvmStarTimes, perStar } from "./mvm-rating";
+import {
+	MVM_RATING,
+	MVM_SHORT_MISSION,
+	type MvmStarTimes,
+	perStar,
+} from "./mvm-rating";
 
 /**
  * The most waves a mission can have (#1981). The longest one on the servers has
@@ -193,3 +198,23 @@ export function mvmStarPlan(input: {
 		}),
 	};
 }
+
+/**
+ * Whether a mission is too short for rewards (#1993), by what the servers sent
+ * of its file for each team size. Only its robots count: fast or slow clears
+ * never change it. For every team it must be short, and a mission that can't be
+ * read is not.
+ */
+export const isShortMission = (
+	loads: readonly (Omit<TeamSetup, "mods"> & { load: MvmLoad })[]
+): boolean =>
+	loads.length > 0 &&
+	loads.every(({ load, teamSize, x1000 }) => {
+		const plan = mvmStarPlan({
+			cleared: null,
+			clears: 0,
+			load,
+			team: { teamSize, x1000 },
+		});
+		return plan !== null && plan.times[0] < MVM_SHORT_MISSION.belowSec;
+	});

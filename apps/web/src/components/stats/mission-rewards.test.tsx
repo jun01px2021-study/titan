@@ -42,6 +42,24 @@ describe("the rewards of a mission", () => {
 		expect(html).not.toContain("Still to get");
 	});
 
+	test("are one short line for a mission that is too short", () => {
+		const short = { ...b, tooShort: true };
+		const html = page(short, [a, short]);
+		expect(html).toContain("This mission is too short for rewards.");
+		for (const text of [
+			"Chest",
+			"XP each",
+			"place of the week",
+			"How rewards",
+		]) {
+			expect(html).not.toContain(text);
+		}
+		// The others of its map do not need it.
+		const third = mission("d", "advanced");
+		expect(page(a, [a, short, third])).toContain("on all 2 missions");
+		expect(page(a, [a, short])).not.toContain("Legendary");
+	});
+
 	test("have no map reward for a mission alone or on none of our lists", () => {
 		expect(page(a, [a, other])).not.toContain("Legendary");
 		expect(page(other, [a, b, other])).not.toContain("Legendary");

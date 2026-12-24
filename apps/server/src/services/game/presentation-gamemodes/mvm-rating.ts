@@ -10,6 +10,7 @@ import {
 import {
 	ECONOMY_XP_BASE,
 	MVM_RATING,
+	MVM_SHORT_MISSION,
 	type MvmCreditGrade,
 	type MvmStars,
 	type MvmStarTimes,
@@ -24,6 +25,7 @@ import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { utcDay } from "./common";
 import type { PaidPlayer } from "./mvm-record-rewards";
+import { isTooShort } from "./mvm-short-missions";
 import { starPlanOf } from "./mvm-star-times";
 import { missionSeconds, type TimeField } from "./mvm-times";
 
@@ -42,17 +44,23 @@ export const runStars = (
 ): MvmStars =>
 	PARTIAL_RUNS.includes(run.unranked) ? 1 : mvmStars(run.seconds, times);
 
-/** The XP a rating pays before boosts, in thousandths. */
+/** The XP a rating pays before boosts, in thousandths; less for a `short` mission (#1993). */
 export const ratingMilliXp = (
 	stars: MvmStars | null,
-	grade: MvmCreditGrade | null
+	grade: MvmCreditGrade | null,
+	short: boolean
 ) =>
 	Math.round(
-		ECONOMY_XP_BASE.missionCompleted * MILLI * mvmBonusShare(stars, grade)
+		ECONOMY_XP_BASE.missionCompleted *
+			MILLI *
+			mvmBonusShare(stars, grade) *
+			(short ? MVM_SHORT_MISSION.xpShare : 1)
 	);
 
 export interface Rating {
 	grade: MvmCreditGrade | null;
+	/** The mission is too short for rewards (./mvm-short-missions). */
+	short: boolean;
 	stars: MvmStars | null;
 	/** Null while the mission's star times are not known: no stars then. */
 	times: MvmStarTimes | null;
@@ -66,14 +74,16 @@ export async function rateMission(
 	const grade = mvmCreditGrade(p.creditsAcquired ?? 0, p.creditsDropped ?? 0);
 	if (p.unranked === undefined) {
 		// A plugin from before the ranked rules: nothing says what the time covers.
-		return { grade, stars: null, times: null };
+		return { grade, short: false, stars: null, times: null };
 	}
+	const short = await isTooShort(field, p.load, ctx.session);
 	const plan = await starPlanOf(field, p, ctx.session);
 	if (!plan) {
-		return { grade, stars: null, times: null };
+		return { grade, short, stars: null, times: null };
 	}
 	return {
 		grade,
+		short,
 		stars: runStars(
 			{ seconds: missionSeconds(p), unranked: p.unranked },
 			plan.times
@@ -161,7 +171,7 @@ export async function payRating(
 	players: readonly PaidPlayer[]
 ): Promise<Map<string, number>> {
 	const paid = new Map<string, number>();
-	const baseMilliXp = ratingMilliXp(rating.stars, rating.grade);
+	const baseMilliXp = ratingMilliXp(rating.stars, rating.grade, rating.short);
 	if (baseMilliXp <= 0) {
 		return paid;
 	}

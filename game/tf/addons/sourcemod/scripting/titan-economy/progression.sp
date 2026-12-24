@@ -8,7 +8,16 @@
 // The season board stats (#472: damage, healing, headshots, buildings, ...)
 // are in stats.sp; the kill based ones come from here through Stats_OnKill.
 
+/** titan-mvm: the part of the usual XP the loaded mission pays, in percent (#1993). */
+native int TitanMvm_MissionXpPercent();
+
 bool g_bInSpawn[MAXPLAYERS + 1];
+
+/** From AskPluginLoad2. */
+void Progression_MarkOptional()
+{
+	MarkNativeAsOptional("TitanMvm_MissionXpPercent");
+}
 
 void Progression_Init()
 {
@@ -271,13 +280,22 @@ public void Event_ProgressionWaveComplete(Event event, const char[] name, bool d
 	}
 }
 
+/** 1.0, and less for a mission that is too short for rewards. */
+static float Progression_MissionShare()
+{
+	return GetFeatureStatus(FeatureType_Native, "TitanMvm_MissionXpPercent") == FeatureStatus_Available
+		? float(TitanMvm_MissionXpPercent()) / 100.0
+		: 1.0;
+}
+
 public void Event_ProgressionMissionComplete(Event event, const char[] name, bool dontBroadcast)
 {
+	float xp = 2000.0 * Progression_FastShare() * Progression_MissionShare();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (Economy_IsHuman(client))
 		{
-			Economy_AwardXP(client, 0, Awards_Milli(2000.0 * Progression_FastShare()), "missionCompleted", "Mission Completed");
+			Economy_AwardXP(client, 0, Awards_Milli(xp), "missionCompleted", "Mission Completed");
 		}
 	}
 }

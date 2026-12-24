@@ -17,6 +17,7 @@ import {
 import {
 	clearedStarTimes,
 	MVM_RATING,
+	MVM_SHORT_MISSION,
 	type MvmLoad,
 	type MvmStarPlan,
 	type MvmStars,
@@ -31,6 +32,7 @@ import {
 import type { EventCtx } from "../core/registry";
 import { utcDay } from "./common";
 import { bestTimes } from "./mvm-bests";
+import { isTooShort } from "./mvm-short-missions";
 import type { TimeField } from "./mvm-times";
 
 const STORED = { _id: 0, clears: 1, day: 1, load: 1, times: 1 } as const;
@@ -194,14 +196,16 @@ export async function readStarTimes(
 			{ upsert: true }
 		);
 	}
-	const [stored, best] = await Promise.all([
+	const [stored, best, short] = await Promise.all([
 		readStored(field),
 		bestTimes(field, body.players),
+		isTooShort(field, body.load),
 	]);
 	const plan = planFrom(field, stored, body);
 	return {
 		...best,
 		clears: stored?.clears ?? 0,
+		missionXpPercent: short ? Math.round(MVM_SHORT_MISSION.xpShare * 100) : 100,
 		times: plan?.times ?? [],
 		waves: sentWaves(plan),
 	};

@@ -20,6 +20,7 @@ import {
 
 import { grantProfileXp } from "../../core/grant-xp";
 import { dayIsPaid, ratingMilliXp, runStars } from "./mvm-rating";
+import { isTooShort } from "./mvm-short-missions";
 import { starPlanOf } from "./mvm-star-times";
 import { sameGroup, type TimeField } from "./mvm-times";
 
@@ -43,11 +44,12 @@ interface Run extends TimeField {
 async function missingXp(
 	run: Run,
 	stars: MvmStars,
+	short: boolean,
 	session: mongoose.ClientSession
 ): Promise<number> {
 	const grade = run.creditGrade ?? null;
-	const before = ratingMilliXp(run.stars ?? null, grade);
-	const missing = (ratingMilliXp(stars, grade) - before) / 1000;
+	const before = ratingMilliXp(run.stars ?? null, grade, short);
+	const missing = (ratingMilliXp(stars, grade, short) - before) / 1000;
 	const share =
 		(run.wavesPlayed ?? 0) / (run.waves || Number.POSITIVE_INFINITY);
 	if (
@@ -69,7 +71,11 @@ async function missingXp(
 }
 
 /** False when the mission has no star times for a run with these modifiers. */
-async function rateRun(run: Run, unmodded: MvmStarPlan): Promise<boolean> {
+async function rateRun(
+	run: Run,
+	unmodded: MvmStarPlan,
+	short: boolean
+): Promise<boolean> {
 	const plan = run.mods?.length
 		? await starPlanOf(run, { mods: run.mods })
 		: unmodded;
@@ -90,7 +96,7 @@ async function rateRun(run: Run, unmodded: MvmStarPlan): Promise<boolean> {
 		if (modifiedCount !== 1) {
 			return;
 		}
-		const xp = await missingXp(run, stars, session);
+		const xp = await missingXp(run, stars, short, session);
 		if (xp <= 0) {
 			return;
 		}
@@ -180,9 +186,10 @@ export async function rateAgain(): Promise<{ runs: number; waves: number }> {
 			starTimes: { $exists: false },
 			unranked: { $type: "string" },
 		}).lean<Run[]>();
+		const short = runs.length > 0 && (await isTooShort(field));
 		for (const run of runs) {
 			// biome-ignore lint/performance/noAwaitInLoops: one run after the other, off the request path.
-			result.runs += (await rateRun(run, plan)) ? 1 : 0;
+			result.runs += (await rateRun(run, plan, short)) ? 1 : 0;
 		}
 	}
 	return result;
