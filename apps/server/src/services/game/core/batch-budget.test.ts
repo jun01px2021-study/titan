@@ -86,6 +86,8 @@ describe("events:batch round trips", () => {
 	test("a re-sent batch is answered from one preload read", async () => {
 		const sim = await createSimServer(app);
 		const total = queue(sim);
+		// This test counts reads: a slow machine must not cut the batch short.
+		batchTuning.timeBudgetMs = 30_000;
 		// Applied, but the response is lost: the plugin sends it again.
 		await sim.heartbeat();
 		await sim.flush({ dropResponse: true });
