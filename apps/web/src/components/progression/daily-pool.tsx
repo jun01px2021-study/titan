@@ -3,9 +3,17 @@
 // contract that can drop, the disabled ones and the reported. An admin
 // adds, edits, copies, turns on or off and removes them here (#1699). Players
 // see only the daily contracts they hold, on the Daily contracts tab.
+import {
+	byValue,
+	type Compare,
+	type ListOption,
+	pickOption,
+	sortRows,
+} from "@hype/contracts/list-options";
 import { filterByWords, searchWords } from "@hype/contracts/search-words";
 import { CircleHelpIcon } from "lucide-react";
 
+import { ListSort, ListToolbar } from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 
@@ -27,10 +35,36 @@ function Hint({ children }: { children: string }) {
 	);
 }
 
-/** The pool's lists with only the contracts whose description holds every word. */
-function searchQuests(quests: QuestsResponse, query: string) {
+type PoolSort = "name" | "high" | "low" | "hard" | "ending";
+
+const SORTS: readonly ListOption<PoolSort>[] = [
+	{ label: "Name A to Z", value: "name" },
+	{ label: "Highest target", value: "high" },
+	{ label: "Lowest target", value: "low" },
+	{ label: "Hard ones first", value: "hard" },
+	{ label: "Ending soonest", value: "ending" },
+];
+
+const ORDER: Readonly<Record<PoolSort, Compare<QuestSummary>>> = {
+	ending: byValue((q) => (q.endsAt ? Date.parse(q.endsAt) : null), true),
+	hard: byValue((q) => Number(q.hard)),
+	high: byValue((q) => q.points),
+	low: byValue((q) => q.points, true),
+	// As the server sends them; the reported ones have an order of their own.
+	name: () => 0,
+};
+
+/**
+ * The pool's lists in the asked order, with only the contracts whose
+ * description holds every word.
+ */
+function searchQuests(quests: QuestsResponse, query: string, sort: PoolSort) {
 	const match = <T extends QuestSummary>(rows: T[]) =>
-		filterByWords(rows, query, (q) => q.description);
+		sortRows(
+			filterByWords(rows, query, (q) => q.description),
+			sort,
+			ORDER
+		);
 	const shown = {
 		disabled: match(quests.disabled),
 		gallery: match(quests.gallery),
@@ -46,23 +80,33 @@ function searchQuests(quests: QuestsResponse, query: string) {
 export function DailyPool({
 	quests,
 	query,
+	sort: askedSort,
 }: {
 	quests: QuestsResponse;
 	query: string;
+	/** `?sort=`; anything unknown is the order by name. */
+	sort: string;
 }) {
+	const sort = pickOption(askedSort, SORTS, "name");
 	const words = searchWords(query);
-	const { count, shown } = searchQuests(quests, query);
+	const { count, shown } = searchQuests(quests, query, sort);
 	const noneFound =
 		words.length > 0 ? "No matching contracts." : "No contracts yet.";
 
 	return (
 		<div className="space-y-4">
 			<div className="flex flex-wrap items-start justify-between gap-3">
-				<div className="min-w-56 max-w-xl flex-1 space-y-2">
-					<ListSearch
-						label="Search contracts"
-						placeholder="Search by description, e.g. medic or capture"
-					/>
+				<div className="min-w-56 flex-1 space-y-2">
+					<ListToolbar
+						search={
+							<ListSearch
+								label="Search contracts"
+								placeholder="Search by description, e.g. medic or capture"
+							/>
+						}
+					>
+						<ListSort defaultValue="name" options={SORTS} value={sort} />
+					</ListToolbar>
 					<SearchSummary
 						clearHref={DAILY_POOL_HREF}
 						count={count}

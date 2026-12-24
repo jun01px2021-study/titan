@@ -12,7 +12,11 @@ import {
 import type { QuestsResponse } from "@/components/progression/types";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
-import { type PageSearchParams, searchQueryOf } from "@/lib/search-query";
+import {
+	type PageSearchParams,
+	paramOf,
+	searchQueryOf,
+} from "@/lib/search-query";
 
 export const metadata: Metadata = { title: "Daily contract pool" };
 
@@ -32,7 +36,11 @@ export default async function DailyPoolAdminPage({
 				description="Every daily contract that can drop while players play: one every 3 hours, up to 5 at a time (8 with Titan+). Reported and disabled contracts are listed here too."
 				title="Daily contract pool"
 			/>
-			<DailyPool query={searchQueryOf(params)} quests={quests} />
+			<DailyPool
+				query={searchQueryOf(params)}
+				quests={quests}
+				sort={paramOf(params, "sort")}
+			/>
 		</PageContainer>
 	);
 }

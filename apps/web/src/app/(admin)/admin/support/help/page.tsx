@@ -1,4 +1,11 @@
 import { hasRole } from "@hype/auth/role-rank";
+import {
+	byText,
+	byValue,
+	type ListOption,
+	pickOption,
+	sortRows,
+} from "@hype/contracts/list-options";
 import { filterByWords, searchWords } from "@hype/contracts/search-words";
 import type {
 	ArticleCard,
@@ -8,6 +15,7 @@ import type {
 import { buttonVariants } from "@hype/ui/components/button";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { ListSort, ListToolbar } from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -32,12 +40,34 @@ const rowText = (a: Row) =>
 		a.author.steamId ?? "",
 	].join(" ");
 
+type HelpSort = "newest" | "oldest" | "title" | "topic" | "author";
+
+const SORTS: readonly ListOption<HelpSort>[] = [
+	{ label: "Newest first", value: "newest" },
+	{ label: "Oldest first", value: "oldest" },
+	{ label: "Title A to Z", value: "title" },
+	{ label: "Topic A to Z", value: "topic" },
+	{ label: "Author A to Z", value: "author" },
+];
+
+const editedAt = (a: Row) => Date.parse(a.editedAt) || null;
+
+const ORDER = {
+	author: byText<Row>((a) => a.author.name),
+	// As the server sends them. One player's list has the waiting ones on top.
+	newest: () => 0,
+	oldest: byValue<Row>(editedAt, true),
+	title: byText<Row>((a) => a.title),
+	topic: byText<Row>((a) => a.category.name),
+};
+
 export default async function AdminHelpPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ q?: string; userId?: string }>;
+	searchParams: Promise<{ q?: string; sort?: string; userId?: string }>;
 }) {
-	const { q = "", userId } = await searchParams;
+	const { q = "", sort: askedSort, userId } = await searchParams;
+	const sort = pickOption(askedSort, SORTS, "newest");
 	const filter = userId && OBJECT_ID.test(userId) ? userId : undefined;
 	const words = searchWords(q);
 	const [res, me, cats] = await Promise.all([
@@ -55,8 +85,10 @@ export default async function AdminHelpPage({
 			</PageContainer>
 		);
 	}
-	const pending = filterByWords(res.data.pending, q, rowText);
-	const rejected = filter ? [] : filterByWords(res.data.rejected, q, rowText);
+	const listed = (rows: Row[]) =>
+		sortRows(filterByWords(rows, q, rowText), sort, ORDER);
+	const pending = listed(res.data.pending);
+	const rejected = filter ? [] : listed(res.data.rejected);
 	const count = pending.length + rejected.length;
 	const clearHref = (
 		filter ? `/admin/support/help?userId=${filter}` : "/admin/support/help"
@@ -77,11 +109,17 @@ export default async function AdminHelpPage({
 				description="Player-written articles awaiting review. Review in full on the article page."
 				title="Help Articles"
 			/>
-			<div className="mb-6 max-w-xl space-y-2">
-				<ListSearch
-					label="Search help articles"
-					placeholder="Search by title, topic, number, author or SteamID"
-				/>
+			<div className="mb-6 space-y-2">
+				<ListToolbar
+					search={
+						<ListSearch
+							label="Search help articles"
+							placeholder="Search by title, topic, number, author or SteamID"
+						/>
+					}
+				>
+					<ListSort defaultValue="newest" options={SORTS} value={sort} />
+				</ListToolbar>
 				<SearchSummary
 					clearHref={clearHref}
 					count={count}
