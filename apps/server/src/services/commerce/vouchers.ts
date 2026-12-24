@@ -1,5 +1,6 @@
 // Shop vouchers (#202), player side: which voucher is in a cart, whether it
-// still works, and what it takes off. A voucher is a code or an inventory item.
+// still works, and what it takes off. A voucher is a code, an inventory item, or
+// a gift from titan.tf that one player can use (#222).
 // Paying with one: ./voucher-checkout.ts. Making and ending: ./vouchers-admin.ts.
 import {
 	type VoucherKind,
@@ -41,6 +42,8 @@ export interface VoucherRow {
 	kind: VoucherKind;
 	name: string;
 	used: number;
+	/** The only player who can use it; null for a code or an item. */
+	userId?: ObjectId | null;
 	uses: number;
 	value: number;
 }
@@ -227,7 +230,10 @@ export async function setCartVoucher(
 		"code" in input
 			? { codeKey: voucherCodeKey(input.code) }
 			: // A code is never found by its id: the player has to know it.
-				{ _id: input.voucherId, itemId: { $ne: null } }
+				{
+					$or: [{ itemId: { $ne: null } }, { userId }],
+					_id: input.voucherId,
+				}
 	).lean<VoucherRow>();
 	if (!voucher) {
 		throw notFound();
@@ -243,18 +249,13 @@ export async function setCartVoucher(
 	);
 }
 
-/** The voucher items in the player's inventory that work now. */
-export async function myVouchers(userId: string): Promise<MyVouchers> {
-	const live = await VoucherModel.find({
-		endedAt: null,
-		expiresAt: { $gt: new Date() },
-		itemId: { $ne: null },
-	})
-		.sort({ expiresAt: 1 })
-		.lean<VoucherRow[]>();
-	const itemIds = live.flatMap((v) => (v.itemId ? [v.itemId] : []));
+/** Usable copies in the player's inventory, by item. */
+async function copyCounts(
+	userId: string,
+	itemIds: readonly ObjectId[]
+): Promise<Map<string, number>> {
 	if (itemIds.length === 0) {
-		return { items: [] };
+		return new Map();
 	}
 	const owned = await InventoryItemModel.aggregate<{
 		_id: ObjectId;
@@ -262,7 +263,7 @@ export async function myVouchers(userId: string): Promise<MyVouchers> {
 	}>([
 		{
 			$match: {
-				itemId: { $in: itemIds },
+				itemId: { $in: [...itemIds] },
 				userId: new mongoose.Types.ObjectId(userId),
 				...NOT_BROKEN,
 				...NOT_WRAPPED,
@@ -270,8 +271,28 @@ export async function myVouchers(userId: string): Promise<MyVouchers> {
 		},
 		{ $group: { _id: "$itemId", count: { $sum: 1 } } },
 	]);
-	const counts = new Map(owned.map((row) => [String(row._id), row.count]));
-	const mine = live.filter((v) => counts.has(String(v.itemId)));
+	return new Map(owned.map((row) => [String(row._id), row.count]));
+}
+
+/**
+ * The vouchers that work now: items in the player's inventory, and gifts from
+ * titan.tf they did not use yet. The first to end comes first.
+ */
+export async function myVouchers(userId: string): Promise<MyVouchers> {
+	const live = await VoucherModel.find({
+		$or: [{ itemId: { $ne: null } }, { used: 0, userId }],
+		endedAt: null,
+		expiresAt: { $gt: new Date() },
+	})
+		.sort({ expiresAt: 1 })
+		.lean<VoucherRow[]>();
+	const counts = await copyCounts(
+		userId,
+		live.flatMap((v) => (v.itemId ? [v.itemId] : []))
+	);
+	const countOf = (v: VoucherRow) =>
+		v.itemId ? (counts.get(String(v.itemId)) ?? 0) : 1;
+	const mine = live.filter((v) => countOf(v) > 0);
 	if (mine.length === 0) {
 		return { items: [] };
 	}
@@ -279,7 +300,7 @@ export async function myVouchers(userId: string): Promise<MyVouchers> {
 	return {
 		items: mine.map((v) => ({
 			...voucherFacts(v, names),
-			count: counts.get(String(v.itemId)) ?? 0,
+			count: countOf(v),
 		})),
 	};
 }

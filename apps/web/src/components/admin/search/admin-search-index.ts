@@ -412,6 +412,15 @@ const FORM_SETTINGS: AdminSetting[] = [
 		title: "Shop vouchers",
 	},
 	{
+		anchor: "commerce-birthday",
+		icon: CoinsIcon,
+		keywords: "birthday gift voucher yearly present switch off",
+		minRole: "root",
+		page: "/admin/commerce",
+		sub: "Commerce · the voucher every player gets once a year",
+		title: "Birthday gift from titan.tf",
+	},
+	{
 		anchor: "commerce-creators",
 		icon: CoinsIcon,
 		keywords: "creator code streamer youtuber support percent payout",

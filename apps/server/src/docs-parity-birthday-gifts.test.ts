@@ -10,6 +10,11 @@ import {
 	BIRTHDAY_GIFT_NOTE_MAX,
 	BIRTHDAY_GIFT_WINDOW_DAYS,
 } from "@hype/contracts/birthday-gifts";
+import {
+	BIRTHDAY_VOUCHER_DEFAULT,
+	BIRTHDAY_VOUCHER_GAP_DAYS,
+	BIRTHDAY_VOUCHER_WAIT_DAYS,
+} from "@hype/contracts/birthday-voucher-limits";
 import { FRIEND_MIN_AGE_DAYS } from "@hype/contracts/friends";
 
 const page = readFileSync(
@@ -42,5 +47,24 @@ describe("birthdays docs quote the gift rules", () => {
 	test("once per birthday, never expires", () => {
 		expect(page).toContain("**one gift per friend per birthday**");
 		expect(page).toContain("Presents **never expire**");
+	});
+});
+
+describe("birthdays docs quote the gift from titan.tf", () => {
+	test("what it is until staff change it", () => {
+		const { kind, validDays, value } = BIRTHDAY_VOUCHER_DEFAULT;
+		expect(kind).toBe("fixed");
+		expect(page).toContain(
+			`**$${(value / 100).toFixed(2)} off** your cart, for **${validDays} days**`
+		);
+	});
+
+	test("the wait for a new account and a new birthday, and once a year", () => {
+		const days = BIRTHDAY_VOUCHER_WAIT_DAYS;
+		expect(page).toContain(`must be at least **${days} days** old`);
+		expect(page).toContain(`at least\n  **${days} days** before the day`);
+		expect(page).toContain(
+			`at least **${BIRTHDAY_VOUCHER_GAP_DAYS} days** after your last gift`
+		);
 	});
 });

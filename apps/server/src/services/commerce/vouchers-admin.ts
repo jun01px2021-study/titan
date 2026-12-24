@@ -75,12 +75,15 @@ const liveFilter = (now: Date) => ({
 	expiresAt: { $gt: now },
 });
 
-/** Vouchers newest first; `q` is the start of a code or a part of a name. */
+/**
+ * Vouchers newest first; `q` is the start of a code or a part of a name.
+ * Birthday gifts (#222) are left out: there is one for every player.
+ */
 export async function listVouchers(
 	query: VoucherListQuery
 ): Promise<PageResult<AdminVoucher>> {
 	const live = liveFilter(new Date());
-	const filters: Record<string, unknown>[] = [];
+	const filters: Record<string, unknown>[] = [{ userId: null }];
 	if (query.show === "live") {
 		filters.push(live);
 	} else if (query.show === "over") {
@@ -94,7 +97,7 @@ export async function listVouchers(
 			],
 		});
 	}
-	const filter = filters.length > 0 ? { $and: filters } : {};
+	const filter = { $and: filters };
 	const [vouchers, total] = await Promise.all([
 		VoucherModel.find(filter)
 			.sort({ _id: -1 })

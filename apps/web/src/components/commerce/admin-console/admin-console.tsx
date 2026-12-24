@@ -3,6 +3,7 @@
 import { AdminCoupons } from "../admin-coupons";
 import { BundlesAdmin } from "../bundles/bundles-admin";
 import { DealsAdmin } from "../daily-deals/deals-admin";
+import { BirthdayVoucherCard } from "./birthday-voucher-card";
 import { CreatorCodesCard } from "./creator-codes-card";
 import { GrantPanel } from "./grant-panel";
 import { PromoCodeCard } from "./promo-code-card";
@@ -12,8 +13,8 @@ import { VouchersCard } from "./vouchers-card";
 /**
  * Gifts, codes and deals: give Titan+, gems, credits or giveaway gems to one player,
  * add promo codes (root), item stock, the shop's daily deals and bundles
- * (root), every code with search, filters and sort, the shop vouchers (#202)
- * and the creator codes (#538). The console search lands on each part by its id (#1126).
+ * (root), every code with search, filters and sort, the shop vouchers (#202),
+ * the birthday gift (root, #222) and the creator codes (#538). The console search lands on each part by its id (#1126).
  */
 export function AdminConsole({ isRoot }: { isRoot: boolean }) {
 	return (
@@ -52,6 +53,11 @@ export function AdminConsole({ isRoot }: { isRoot: boolean }) {
 			<div id="commerce-vouchers">
 				<VouchersCard isRoot={isRoot} />
 			</div>
+			{isRoot ? (
+				<div id="commerce-birthday">
+					<BirthdayVoucherCard />
+				</div>
+			) : null}
 			<div id="commerce-creators">
 				<CreatorCodesCard isRoot={isRoot} />
 			</div>

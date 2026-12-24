@@ -9,7 +9,8 @@ import { defineModel } from "../lib/model";
 const { ObjectId } = Schema.Types;
 
 /* -------------------------------------------------------------------------- */
-/* Voucher: made and ended by staff, never deleted or changed.                 */
+/* Voucher: made and ended by staff, never deleted or changed. One with a      */
+/* `userId` is a gift from titan.tf to that player (./birthday-voucher).       */
 /* -------------------------------------------------------------------------- */
 const voucherSchema = new Schema(
 	{
@@ -30,6 +31,8 @@ const voucherSchema = new Schema(
 		name: { required: true, type: String },
 		/** Purchases it was used for. */
 		used: { default: 0, min: 0, type: Number },
+		/** The only player who can use it. Has no code and is no item. */
+		userId: { default: null, index: true, ref: "User", type: ObjectId },
 		/** Purchases a code can be used for; 0 is no limit. */
 		uses: { default: 0, min: 0, type: Number },
 		/** Percent, or cents. */

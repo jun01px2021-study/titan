@@ -71,6 +71,7 @@ export const BIRTHDAY_NOTICE_TYPES = [
 	"birthday.alert",
 	"birthday.gift_received",
 	"birthday.gift_opened",
+	"birthday.titan_gift",
 ] as const;
 export type BirthdayNoticeType = (typeof BIRTHDAY_NOTICE_TYPES)[number];
 
@@ -182,7 +183,7 @@ export interface BirthdayGiftablePage {
 	total: number;
 }
 
-/** Payload of the three birthday notifications (`payload` of the row). */
+/** Payload of the birthday notifications (`payload` of the row). */
 export interface BirthdayNoticePayload {
 	/** The gift (received and opened notices). */
 	giftId?: string;

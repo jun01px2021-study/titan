@@ -1,6 +1,8 @@
-// Birthday gifts between friends (services/birthday-gifts).
+// Birthday gifts between friends, and the yearly one from titan.tf
+// (services/birthday-gifts).
 import { runBirthdayAlerts } from "../services/birthday-gifts/alerts";
 import { returnOrphanedGifts } from "../services/birthday-gifts/returns";
+import { runTitanGifts } from "../services/birthday-gifts/titan-gift";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -40,4 +42,26 @@ const returnOrphans = defineJob({
 	timeoutMs: 5 * 60_000,
 });
 
-export const birthdayGiftJobs: Job[] = [birthdayAlerts, returnOrphans];
+/**
+ * The yearly birthday voucher from titan.tf (#222), from the player's own
+ * midnight on. Every run of the day looks again, so a missed or failed one is
+ * made up for; nobody gets a second one.
+ */
+const titanGift = defineJob({
+	name: "birthday-titan-gift",
+	async run(ctx) {
+		const result = await runTitanGifts(ctx.startedAt, ctx.signal);
+		if (result.given > 0 || result.failed > 0) {
+			ctx.log("birthday gifts from titan.tf", { ...result });
+		}
+		return result;
+	},
+	schedule: "*/15 * * * *",
+	timeoutMs: 5 * 60_000,
+});
+
+export const birthdayGiftJobs: Job[] = [
+	birthdayAlerts,
+	returnOrphans,
+	titanGift,
+];

@@ -2,6 +2,7 @@
 //   birthday.alert           "It's <name>'s birthday"            to each friend
 //   birthday.gift_received   "You have a present from <name>"    to the receiver
 //   birthday.gift_opened     "<name> opened your present"        to the sender
+//   birthday.titan_gift      "Happy birthday from titan.tf"      to the player
 // The notification row itself is the live hint ("me" topic); the gift lists
 // refresh through the `birthday-gifts` topic (../live/topic-routes.ts).
 import {
@@ -12,8 +13,10 @@ import {
 	birthdayGiftPath,
 	birthdayPresentPath,
 } from "@hype/contracts/birthday-gifts";
+import type { BirthdayVoucherRule } from "@hype/contracts/birthday-voucher-limits";
 import { NotificationModel } from "@hype/db";
 
+import { birthdayVoucherOff } from "../commerce/birthday-voucher";
 import type { Id, Session } from "./common";
 
 export interface BirthdayNotice {
@@ -95,4 +98,16 @@ export const openedNotice = (gift: {
 	senderId: gift.receiver.userId,
 	title: `${gift.receiver.name} opened your present`,
 	type: "birthday.gift_opened",
+});
+
+/** The yearly gift from titan.tf (#222): a voucher that waits in the cart. */
+export const titanGiftNotice = (
+	recipientId: Id,
+	rule: BirthdayVoucherRule
+): BirthdayNotice => ({
+	message: `Your gift is a voucher for ${birthdayVoucherOff(rule)} in the item shop. Press Use next to it in your cart within ${rule.validDays} ${rule.validDays === 1 ? "day" : "days"}.`,
+	payload: { href: "/cart" },
+	recipientId,
+	title: "Happy birthday from titan.tf",
+	type: "birthday.titan_gift",
 });

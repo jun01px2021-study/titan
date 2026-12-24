@@ -1,13 +1,19 @@
 // Shop vouchers (#202).
 //
 // Players, at /api/commerce:
-// GET  /vouchers                                  the voucher items I own
+// GET  /vouchers                                  the vouchers I can use
 // PUT  /cart/voucher { code | voucherId | remove }  the one voucher of my cart
 //
 // Staff, at /api/commerce/admin/vouchers:
 // GET  /?q&show&page&limit    admin: every voucher
 // POST / { name, code | itemId, … }  root: make one
 // PUT  /:id/end { reason }    admin: end one for good
+// GET  /birthday              root: the yearly birthday gift (#222)
+// PUT  /birthday { enabled, kind, value, validDays, reason }  root: change it
+import {
+	birthdayVoucherInputSchema,
+	birthdayVoucherSettingsSchema,
+} from "@hype/contracts/birthday-voucher";
 import { cartSchema } from "@hype/contracts/commerce";
 import { hubIdSchema } from "@hype/contracts/exchange-hub";
 import {
@@ -35,6 +41,10 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe, type RouteError } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
+import {
+	getBirthdayVoucher,
+	saveBirthdayVoucher,
+} from "../../services/commerce/birthday-voucher";
 import { getCart } from "../../services/commerce/cart";
 import { myVouchers, setCartVoucher } from "../../services/commerce/vouchers";
 import {
@@ -60,7 +70,7 @@ export const voucherRoutes = new Hono<AppEnv>()
 		"/vouchers",
 		describe({
 			response: myVouchersSchema,
-			summary: "The shop vouchers in my inventory that work now",
+			summary: "The shop vouchers I can use now",
 			tags: TAGS,
 		}),
 		requireUser,
@@ -114,6 +124,31 @@ export const vouchersAdminRoutes = new Hono<AppEnv>()
 		validate("json", voucherCreateSchema),
 		async (c) =>
 			c.json(await createVoucher(c.req.valid("json"), staffActorOf(c)))
+	)
+	.get(
+		"/birthday",
+		describe({
+			response: birthdayVoucherSettingsSchema,
+			summary: "The yearly birthday gift from titan.tf (root)",
+			tags: TAGS,
+		}),
+		requireRole("root"),
+		async (c) => c.json(await getBirthdayVoucher())
+	)
+	.put(
+		"/birthday",
+		describe({
+			description:
+				"What players get on their birthday, or nothing when it is off. Vouchers already given do not change. The reason goes in the staff log.",
+			response: birthdayVoucherSettingsSchema,
+			summary: "Change the yearly birthday gift from titan.tf (root)",
+			tags: TAGS,
+		}),
+		requireRole("root"),
+		idempotent(),
+		validate("json", birthdayVoucherInputSchema),
+		async (c) =>
+			c.json(await saveBirthdayVoucher(c.req.valid("json"), staffActorOf(c)))
 	)
 	.put(
 		"/:id/end",
