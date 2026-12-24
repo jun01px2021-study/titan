@@ -1,7 +1,8 @@
-// The Steam login results the bot reacts to (steam-user EResult).
+// The Steam results the bot reacts to (steam-user EResult).
 export const EResult = {
 	AccessDenied: 15,
 	AccountLoginDeniedThrottle: 87,
+	DuplicateRequest: 29,
 	Expired: 27,
 	InvalidPassword: 5,
 	InvalidSignature: 98,

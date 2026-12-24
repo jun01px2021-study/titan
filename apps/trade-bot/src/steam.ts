@@ -17,7 +17,7 @@ import SteamUser from "steam-user";
 import SteamCommunity from "steamcommunity";
 
 import { backoffDelay } from "./backoff";
-import { countKeysIn, holdsAssets, readBackpack } from "./backpack";
+import { Backpack, countKeysIn, holdsAssets } from "./backpack";
 import { type BotConfig, hasPasswordLogin, idles } from "./config";
 import { GameDetails, type PrivacyCommunity } from "./game-details";
 import type { HealthStatus } from "./health";
@@ -100,6 +100,8 @@ export class SteamBot implements SteamPort {
 	private readonly client: SteamUser;
 	private readonly community: SteamCommunity;
 	private readonly manager: TradeOfferManager;
+	/** The only reader of the bot's own items: Steam refuses two reads at once. */
+	private readonly backpack: Backpack;
 	/** The only way to send an item; refuses while PAYOUTS_ENABLED is off. */
 	readonly payouts: SteamPayouts;
 	/** Asks players for items, never gives one; refuses while ORDER_OFFERS_ENABLED is off. */
@@ -171,7 +173,9 @@ export class SteamBot implements SteamPort {
 			config: this.config,
 			log: this.log,
 		});
+		this.backpack = new Backpack({ log: this.log, manager: this.manager });
 		this.payouts = new SteamPayouts({
+			backpack: this.backpack,
 			enabled: this.config.PAYOUTS_ENABLED,
 			isStopped: () => this.isStopped(),
 			manager: this.manager as unknown as PayoutManager,
@@ -659,12 +663,12 @@ export class SteamBot implements SteamPort {
 
 	/** Keys currently in the bot's TF2 inventory (inventory watchdog). */
 	async countKeys(): Promise<number> {
-		return countKeysIn(await readBackpack(this.manager));
+		return countKeysIn(await this.backpack.read());
 	}
 
 	/** Whether the received items are in the bot's backpack (credit waits until they are). */
 	async hasAssets(assetIds: string[]): Promise<boolean> {
-		return holdsAssets(await readBackpack(this.manager), assetIds);
+		return holdsAssets(await this.backpack.read(), assetIds);
 	}
 
 	/** Chat messages from Steam friends (tickets-chat.ts). */

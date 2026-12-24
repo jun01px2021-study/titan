@@ -29,6 +29,7 @@ import { startTicketsChat } from "./tickets-chat";
 import { createTokenStore } from "./token-store";
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
+const LATE_CREDIT_CHECK_MS = 60_000;
 const PAYOUT_INTERVAL_MS = 60_000;
 /** A player waits for this one. */
 const ORDER_OFFER_INTERVAL_MS = 20_000;
@@ -329,6 +330,9 @@ async function main() {
 				logger.warn({ err }, "payment verification failed");
 			});
 		}, config.RECONCILE_INTERVAL_MS),
+		setInterval(() => {
+			processor?.checkLate();
+		}, LATE_CREDIT_CHECK_MS),
 		setInterval(
 			() => {
 				sender.tick();

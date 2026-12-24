@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, jest, test } from "bun:test";
 import { EventEmitter } from "node:events";
 
+import { sleep } from "../src/backoff";
 import { loadConfig } from "../src/config";
 import { SteamBot, type SteamFactories } from "../src/steam";
 import { freeRefined } from "../src/steam-payouts";
@@ -82,6 +83,15 @@ function fakeOffer(overrides: Partial<FakeOffer> = {}): FakeOffer {
 	};
 }
 
+/** Steam's answer to a second backpack read while one is running. */
+const duplicate = () =>
+	Object.assign(
+		new Error(
+			"The request is a duplicate and the action has already occurred in the past, ignored this time"
+		),
+		{ eresult: "29" }
+	);
+
 class FakeManager extends EventEmitter {
 	pollInterval = 30_000;
 	offers = new Map<string, FakeOffer>();
@@ -95,6 +105,11 @@ class FakeManager extends EventEmitter {
 		{ ...KEY, assetid: "4" },
 	];
 	sent: unknown[] = [];
+	/** Backpack reads: started, and running now. */
+	reads = 0;
+	running = 0;
+	/** Reads take a moment, and a second one meanwhile is refused. */
+	slowReads = false;
 	createOffer(partner: string) {
 		const offer = newOffer(partner, this.inventory);
 		this.created.push(offer);
@@ -104,9 +119,23 @@ class FakeManager extends EventEmitter {
 		_appid: number,
 		_contextid: number,
 		_tradableOnly: boolean,
-		cb: (err: null, items: unknown[]) => void
+		cb: (err: Error | null, items: unknown[]) => void
 	) {
-		cb(null, this.inventory);
+		this.reads += 1;
+		if (this.running > 0) {
+			cb(duplicate(), []);
+			return;
+		}
+		if (!this.slowReads) {
+			cb(null, this.inventory);
+			return;
+		}
+		this.running += 1;
+		const items = [...this.inventory];
+		setTimeout(() => {
+			this.running -= 1;
+			cb(null, items);
+		}, 5);
 	}
 	getOffers(
 		_filter: number,
@@ -349,5 +378,46 @@ describe("sending items", () => {
 		expect(free.map((i) => i.assetid)).toEqual(["1", "3", "4"]);
 		expect(freeRefined(free, [])).toEqual(["1", "3"]);
 		expect(freeRefined(free, ["3", "4", "77"])).toEqual(["1"]);
+	});
+});
+
+describe("the bot's backpack", () => {
+	test("key count, credit check and free items at once never read it twice at a time", async () => {
+		const { bot, manager } = makeBot();
+		manager.slowReads = true;
+		const [keys, held, free] = await Promise.all([
+			bot.countKeys(),
+			bot.hasAssets(["1", "4"]),
+			bot.payouts.freeItems(),
+		]);
+		expect(keys).toBe(1);
+		expect(held).toBe(true);
+		expect(free).toHaveLength(4);
+		expect(manager.reads).toBe(1);
+	});
+
+	test("an offer made during the read keeps its items out of the free ones", async () => {
+		const { bot, manager } = makeBot();
+		manager.slowReads = true;
+		const free = bot.payouts.freeItems();
+		await sleep(1);
+		manager.sent = [
+			{
+				itemsToGive: [{ ...METAL, assetid: "2" }],
+				state: OfferState.Active,
+			},
+		];
+		expect((await free).map((i) => i.assetid)).toEqual(["1", "3", "4"]);
+	});
+
+	test("a credit check during the key count sees the items that just came in", async () => {
+		const { bot, manager } = makeBot();
+		manager.slowReads = true;
+		const count = bot.countKeys();
+		await sleep(1);
+		manager.inventory.push({ ...KEY, assetid: "5" });
+		expect(await bot.hasAssets(["5"])).toBe(true);
+		expect(await count).toBe(1);
+		expect(manager.reads).toBe(2);
 	});
 });

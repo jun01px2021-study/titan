@@ -394,14 +394,14 @@ instead of flapping.
 - **Alerts** (`ALERT_WEBHOOK_URL`, plus `alert: true` log lines; repeats
   suppressed for 15 min): `offer.fulfil_rejected`, `offer.receipt_mismatch`
   (keys received but not exactly the paid keys), `offer.confirmation_required`,
-  `offer.held`, `payment.reversed`, `inventory.soft_cap`,
-  `inventory.hard_cap`, `security.sent_offer`, `bot.lease_lost`,
-  `bot.fatal`, and with withdrawals on `payout.needs_confirmation` (confirm it
-  in the Steam app), `payout.send_unclear`, `payout.offer_mismatch`,
-  `payout.refused`, `payout.released`; with offers for orders on
-  `order_offer.mismatch`, `order_offer.needs_confirmation`,
-  `order_offer.extra_payment`, `order_offer.unknown_accepted`,
-  `order_offer.refused`. Page on all of them.
+  `offer.held`, `offer.credit_late` (items in, no credit after 5 minutes),
+  `payment.reversed`, `inventory.soft_cap`, `inventory.hard_cap`,
+  `security.sent_offer`, `bot.lease_lost`, `bot.fatal`, and with withdrawals on
+  `payout.needs_confirmation` (confirm it in the Steam app),
+  `payout.send_unclear`, `payout.offer_mismatch`, `payout.refused`,
+  `payout.released`; with offers for orders on `order_offer.mismatch`,
+  `order_offer.needs_confirmation`, `order_offer.extra_payment`,
+  `order_offer.unknown_accepted`, `order_offer.refused`. Page on all of them.
 - **Logs**: `event` field on audit lines (`audit: true`): `offer.claimed`,
   `offer.accept_sent`, `offer.fulfilled`, `offer.declined` (with `reason`),
   `offer.held`, `offer.released`, `offer.in_escrow`, `offer.trade_failed`,

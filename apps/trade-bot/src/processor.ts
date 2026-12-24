@@ -25,13 +25,12 @@ import {
 } from "./backend";
 import { sleep as realSleep, retry } from "./backoff";
 import { type DonationOutcome, Donations } from "./donations";
+import { LateCredit } from "./late-credit";
 import { audit } from "./logger";
 import type { PaidOrder } from "./order-offer-backend";
+import { reconcileOrders } from "./reconcile-orders";
 import {
-	FAILED_STATES,
-	failedReasonOf,
 	type SteamPort,
-	stateName,
 	type TradeExchange,
 	type TradeWaitDeps,
 	waitForTrade,
@@ -100,6 +99,7 @@ export class OfferProcessor {
 	private readonly retryMaxMs: number;
 	private readonly alertFn: AlertFn;
 	private readonly donations: Donations;
+	private readonly late: LateCredit;
 	private readonly tradeWait: TradeWaitDeps;
 	/** Offers currently being processed (newOffer + poll sweep can race). */
 	private readonly inflight = new Map<string, Promise<Outcome>>();
@@ -129,6 +129,10 @@ export class OfferProcessor {
 			(() => {
 				// no alert sink configured: audit log only
 			});
+		this.late = new LateCredit({
+			alarm: (event, fields) => this.alarm(event, fields),
+			now: this.now,
+		});
 		this.tradeWait = {
 			isStopped: () => this.stopped,
 			log: this.log,
@@ -577,6 +581,7 @@ export class OfferProcessor {
 			state: why,
 			tradeOfferId: offerId,
 		});
+		this.late.forget(offerId);
 		this.cooldown.set(offerId, Number.POSITIVE_INFINITY);
 		return "released";
 	}
@@ -665,6 +670,7 @@ export class OfferProcessor {
 				item: want.item,
 				tradeId: exchange.tradeId,
 			});
+			this.late.forget(offerId);
 			this.cooldown.set(offerId, Number.POSITIVE_INFINITY);
 			return "fulfilled";
 		} catch (error) {
@@ -687,6 +693,7 @@ export class OfferProcessor {
 	/** Steam holds the accepted trade: the backend tells the player, nothing is paid yet. */
 	private async markEscrow(offerId: string, orderId: string): Promise<void> {
 		const ctx = { orderId, tradeOfferId: offerId };
+		this.late.pause(offerId);
 		audit(this.log, "offer.in_escrow", ctx);
 		await this.backend.markEscrow?.(ctx).catch((error: unknown) => {
 			this.log.warn({ ...ctx, err: error }, "escrow report failed");
@@ -727,69 +734,36 @@ export class OfferProcessor {
 		return this.reconciling;
 	}
 
-	private async runReconcile(): Promise<void> {
-		await this.reconcileOrders();
-		await this.donations.reconcile({
-			active: (offer) => {
-				this.cooldown.delete(offer.id); // stopped between the record and the accept
-				return this.handle(offer);
-			},
-			isBusy: (id) => this.inflight.has(id),
-		});
+	/** Every minute: pages a person when an accepted trade still has no credit. */
+	checkLate(): void {
+		if (!this.isStopped()) {
+			this.late.tick();
+		}
 	}
 
-	private async reconcileOrders(): Promise<void> {
-		const orders = await this.backend.unfulfilled();
-		if (orders.length) {
-			this.log.info({ count: orders.length }, "reconciling unfulfilled orders");
-		}
-		for (const order of orders) {
-			if (this.isStopped()) {
-				return;
-			}
-			const ctx = {
-				orderId: order.id,
-				status: order.status,
-				tradeOfferId: order.tradeOfferId,
-			};
-			if (this.inflight.has(order.tradeOfferId)) {
-				continue;
-			}
-			try {
-				// biome-ignore lint/performance/noAwaitInLoops: one offer at a time (Steam rate limits)
-				const offer = await this.steam.getOffer(order.tradeOfferId);
-				if (offer.state === OfferState.Accepted) {
-					// Staff accepted a held offer, or the bot crashed after accepting.
-					await this.track(order.tradeOfferId, () =>
-						this.awaitAndFulfil(
-							order.tradeOfferId,
-							order.id,
-							{ count: order.count, item: order.give },
-							0
-						)
-					);
-				} else if (offer.state === OfferState.Active) {
-					if (order.status === "held") {
-						continue; // waiting for staff (and any trade hold) — never auto-accepted
-					}
-					// crashed between claim and accept
-					this.cooldown.delete(order.tradeOfferId);
-					await this.handle(offer);
-				} else if (offer.state === OfferState.InEscrow) {
-					this.log.info(ctx, "offer still in escrow");
-					await this.markEscrow(order.tradeOfferId, order.id);
-				} else if (FAILED_STATES.has(offer.state)) {
-					await this.release(
-						order.tradeOfferId,
-						order.id,
-						failedReasonOf(offer.state),
-						stateName(offer.state)
-					);
-				}
-			} catch (error) {
-				this.log.warn({ ...ctx, err: error }, "reconcile step failed");
-			}
-		}
+	private async runReconcile(): Promise<void> {
+		const active = (offer: OfferSnapshot) => {
+			this.cooldown.delete(offer.id); // stopped between the record and the accept
+			return this.handle(offer);
+		};
+		const isBusy = (id: string) => this.inflight.has(id);
+		await reconcileOrders({
+			active,
+			backend: this.backend,
+			fulfil: ({ count, give: item, id, tradeOfferId }) =>
+				this.track(tradeOfferId, () =>
+					this.awaitAndFulfil(tradeOfferId, id, { count, item }, 0)
+				),
+			isBusy,
+			isStopped: () => this.stopped,
+			late: this.late,
+			log: this.log,
+			markEscrow: (offerId, orderId) => this.markEscrow(offerId, orderId),
+			release: (offerId, orderId, reason, why) =>
+				this.release(offerId, orderId, reason, why),
+			steam: this.steam,
+		});
+		await this.donations.reconcile({ active, isBusy });
 	}
 
 	/** Post-fulfil verification (Steam rollbacks and reversed offers): ./verify-payments.ts. */

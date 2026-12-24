@@ -2,6 +2,7 @@
 // create a trade offer. It offers exactly the assets of one withdrawal (Refined
 // Metal, or the items the player chose), asks for nothing back, and refuses to
 // run at all unless PAYOUTS_ENABLED is set.
+import type { Backpack } from "./backpack";
 import { withTimeout } from "./steam-call";
 import { type EconItemLike, mapItem } from "./steam-mapping";
 import {
@@ -92,12 +93,6 @@ export interface PayoutOffer {
 
 export interface PayoutManager {
 	createOffer: (partner: string, token?: string) => PayoutOffer;
-	getInventoryContents: (
-		appid: number,
-		contextid: number,
-		tradableOnly: boolean,
-		cb: Done<[inventory: EconItemLike[]]>
-	) => void;
 	getOffer: (id: string, cb: Done<[offer: PayoutOffer]>) => void;
 	getOffers: (
 		filter: number,
@@ -132,15 +127,18 @@ const snapshot = (offer: PayoutOffer): SentOffer => ({
 });
 
 export class SteamPayouts implements PayoutSteam {
+	private readonly backpack: Pick<Backpack, "read">;
 	private readonly enabled: boolean;
 	private readonly isStopped: () => boolean;
 	private readonly manager: PayoutManager;
 
 	constructor(options: {
+		backpack: Pick<Backpack, "read">;
 		enabled: boolean;
 		isStopped: () => boolean;
 		manager: PayoutManager;
 	}) {
+		this.backpack = options.backpack;
 		this.enabled = options.enabled;
 		this.isStopped = options.isStopped;
 		this.manager = options.manager;
@@ -226,17 +224,9 @@ export class SteamPayouts implements PayoutSteam {
 	}
 
 	async freeItems(): Promise<OfferItem[]> {
-		const [inventory, sent] = await Promise.all([
-			withTimeout<EconItemLike[]>("getInventoryContents", (resolve, reject) =>
-				this.manager.getInventoryContents(
-					KEY_APPID,
-					Number(KEY_CONTEXTID),
-					true,
-					(err, items) => (err ? reject(err) : resolve(items))
-				)
-			),
-			this.sentOffers(ACTIVE_ONLY, new Date()),
-		]);
+		// The offers second: one made during the backpack read still counts.
+		const inventory = await this.backpack.read();
+		const sent = await this.sentOffers(ACTIVE_ONLY, new Date());
 		const promised = new Set(
 			sent
 				.filter((o) => LIVE_SENT_STATES.has(o.state))
@@ -244,7 +234,7 @@ export class SteamPayouts implements PayoutSteam {
 		);
 		return inventory
 			.map(mapItem)
-			.filter((i) => i.tradable !== false && !promised.has(i.assetid));
+			.filter((i) => i.tradable === true && !promised.has(i.assetid));
 	}
 
 	async sendItems(input: {
