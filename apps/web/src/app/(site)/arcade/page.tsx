@@ -277,6 +277,14 @@ export default async function ArcadePage() {
 						href="/arcade/fortune"
 						title="Fort Fortune"
 					/>
+					{flags.rhythm ? (
+						<GameCard
+							art="/arcade/rhythm/boombox.webp"
+							description="Hit the notes on the beat for 40 seconds. Practice is free."
+							href="/arcade/rhythm"
+							title="Hold the Beat"
+						/>
+					) : null}
 				</div>
 			</SectionVisit>
 

@@ -19,6 +19,8 @@ import { TF2_SOUND_VOLUMES, type Tf2Sound, tf2SoundUrl } from "./tf2-sounds";
 const LATE_MS = 600;
 const FADE_S = 0.12;
 
+type Audio = NonNullable<ReturnType<typeof getAudio>>;
+
 interface Playing {
 	gain: GainNode;
 	node: AudioBufferSourceNode;
@@ -93,6 +95,31 @@ function load(name: Tf2Sound, ctx: AudioContext): Promise<AudioBuffer | null> {
 	return loading;
 }
 
+/** Starts a loaded sound, now or at the time `at` of the audio clock. */
+function begin(
+	{ bus, ctx }: Audio,
+	name: Tf2Sound,
+	buffer: AudioBuffer,
+	{ at, loop, volume }: { at?: number; loop: boolean; volume: number }
+): Playing {
+	const gain = ctx.createGain();
+	gain.gain.value = TF2_SOUND_VOLUMES[name] * volume;
+	gain.connect(bus);
+	const node = ctx.createBufferSource();
+	node.buffer = buffer;
+	node.loop = loop;
+	node.connect(gain);
+	const mine: Playing = { gain, node };
+	node.onended = () => {
+		playing.delete(mine);
+		gain.disconnect();
+	};
+	node.start(at);
+	playing.add(mine);
+	watch(ctx);
+	return mine;
+}
+
 /** Loads sounds ahead, so the first one is on time. Call it from a click. */
 export function warmTf2Sounds(names: readonly Tf2Sound[]): void {
 	const audio = allowed() ? getAudio() : null;
@@ -115,7 +142,7 @@ export function playTf2Sound(
 	if (!audio) {
 		return () => undefined;
 	}
-	const { bus, ctx } = audio;
+	const { ctx } = audio;
 	const asked = Date.now();
 	let stopped = false;
 	let entry: Playing | null = null;
@@ -129,22 +156,7 @@ export function playTf2Sound(
 		if (!buffer || stopped || late || !allowed()) {
 			return;
 		}
-		const gain = ctx.createGain();
-		gain.gain.value = TF2_SOUND_VOLUMES[name] * volume;
-		gain.connect(bus);
-		const node = ctx.createBufferSource();
-		node.buffer = buffer;
-		node.loop = loop;
-		node.connect(gain);
-		const mine: Playing = { gain, node };
-		node.onended = () => {
-			playing.delete(mine);
-			gain.disconnect();
-		};
-		node.start();
-		playing.add(mine);
-		entry = mine;
-		watch(ctx);
+		entry = begin(audio, name, buffer, { loop, volume });
 	};
 	start().catch(() => undefined);
 
@@ -154,4 +166,31 @@ export function playTf2Sound(
 			stop(entry, ctx);
 		}
 	};
+}
+
+/**
+ * Plays one sound at an exact moment, `inMs` from now, for the beat of a game.
+ * Ask for it a little ahead, with the sound loaded (warmTf2Sounds): one that
+ * is not there in time is left out. The time the browser says its own output
+ * takes is taken off, so the sound is heard at that moment. Never throws.
+ */
+export function playTf2SoundIn(name: Tf2Sound, inMs: number, volume = 1): void {
+	const audio = allowed() ? getAudio() : null;
+	if (!audio) {
+		return;
+	}
+	const { ctx } = audio;
+	const at = ctx.currentTime + inMs / 1000 - (ctx.outputLatency || 0);
+	const start = async () => {
+		if (ctx.state === "suspended") {
+			// Its clock stands still, so `at` would be wrong; the next one is on time.
+			await ctx.resume();
+			return;
+		}
+		const buffer = await load(name, ctx);
+		if (buffer && at >= ctx.currentTime && allowed()) {
+			begin(audio, name, buffer, { at, loop: false, volume });
+		}
+	};
+	start().catch(() => undefined);
 }

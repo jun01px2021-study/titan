@@ -163,6 +163,8 @@ export * from "./random-weapon-settings";
 export * from "./rebirths";
 export * from "./revisions";
 export * from "./reward-tickets";
+// The rounds of Hold the Beat (#210).
+export * from "./rhythm-rounds";
 // Role levels staff set by hand (#1431).
 export * from "./role-levels";
 // The big official events of the year on /events/seasonal (#144).

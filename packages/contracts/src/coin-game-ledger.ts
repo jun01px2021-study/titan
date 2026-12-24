@@ -50,6 +50,15 @@ export const COIN_GAME_LEDGER_REASONS = {
 		group: "casino",
 		text: "Lucky Coins taken home from a poker table",
 	},
+	"casino.rhythm.returned": {
+		group: "casino",
+		text: "Lucky Coins back from a round of Hold the Beat",
+	},
+	"casino.rhythm.stake": {
+		group: "casino",
+		text: "Started a round of Hold the Beat",
+	},
+	"casino.rhythm.won": { group: "casino", text: "Paid at Hold the Beat" },
 	"casino.roulette.returned": {
 		group: "casino",
 		text: "Lucky Coins back from a roulette round",

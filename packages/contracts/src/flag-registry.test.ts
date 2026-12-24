@@ -24,6 +24,7 @@ describe("feature flag registry", () => {
 			"blackjack",
 			"poker",
 			"crash",
+			"rhythm",
 		]);
 		expect(FEATURE_FLAGS.botWithdrawals.default).toBe(true);
 		expect(defaultFeatureFlags()).toEqual({
@@ -36,6 +37,7 @@ describe("feature flag registry", () => {
 			crossServerChat: true,
 			mine: false,
 			poker: false,
+			rhythm: false,
 			roulette: false,
 			wearLoadouts: true,
 		});

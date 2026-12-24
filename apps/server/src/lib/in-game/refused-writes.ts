@@ -138,6 +138,8 @@ export const WRITES_UNDECIDED: readonly string[] = [
 	"POST /api/casino/poker/sit",
 	"POST /api/casino/poker/sit-out",
 	"POST /api/casino/poker/top-up",
+	"POST /api/casino/rhythm/rounds",
+	"POST /api/casino/rhythm/rounds/:id/presses",
 	"POST /api/casino/roulette/bets",
 	"POST /api/coinflip/coinflips",
 	"POST /api/coinflip/coinflips/:number/cancel",

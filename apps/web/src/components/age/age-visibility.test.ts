@@ -29,8 +29,8 @@ const isGated = (folder: string) => {
 
 describe("arcade 18+ rule on the web", () => {
 	test("minors see the games without a stake in the Arcade, no game of chance", () => {
-		// Bingo (#220), roulette, blackjack, poker (#848), crash (#155) and the
-		// mine have their own switches, off at first.
+		// Bingo (#220), roulette, blackjack, poker (#848), crash (#155), Hold the
+		// Beat (#210) and the mine have their own switches, off at first.
 		const adult = {
 			...defaultFeatureFlags(),
 			bingo: true,
@@ -39,6 +39,7 @@ describe("arcade 18+ rule on the web", () => {
 			mine: true,
 			minor: false,
 			poker: true,
+			rhythm: true,
 			roulette: true,
 		};
 		const minor = { ...adult, minor: true };

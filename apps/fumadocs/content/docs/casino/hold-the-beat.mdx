@@ -1,0 +1,73 @@
+---
+title: Hold the Beat
+description: A rhythm game with four lanes and the sounds of TF2. The keys, how hits are scored, what a round pays, and the daily limit.
+---
+
+**Hold the Beat** is a rhythm game. Notes come down four lanes for 40 seconds, and you hit them when
+they reach the line. Play on the <SiteLink href="/arcade/rhythm">Hold the Beat</SiteLink> page. You
+play for [lucky coins](/docs/economy#lucky-coins) only, and practice is free.
+
+## How to play
+
+| Lane | Letter | Arrow key |
+| --- | --- | --- |
+| Pan | D | Left |
+| Bongos | F | Down |
+| Boom box | J | Up |
+| Gong | K | Right |
+
+On a phone, tap the lanes. Four beats count you in, and presses before the first note do not count.
+Every round has new notes and its own speed.
+
+## Score
+
+| Hit | Counts |
+| --- | --- |
+| **Perfect**, within 45 ms of the beat | One note |
+| **Good**, within 90 ms | Half a note |
+| **Miss** | Nothing |
+| A press that hits no note | Takes away a quarter of a note |
+
+Your score is the part of all notes you got.
+
+| Score | You get |
+| --- | --- |
+| 97% or more | 1.5 times your stake |
+| 90% or more | 1.25 times your stake |
+| 80% or more | Your stake back |
+| 60% or more | Half of your stake |
+| Less | Nothing |
+
+You can put in **1 to 50 lucky coins**. Payouts are rounded down to whole coins, so a stake of 1 coin
+never pays a profit.
+
+## Limits
+
+- Up to **ten rounds a day** can pay more than you put in. After that a round pays your stake back at
+  most. The count starts again at midnight UTC.
+- Nobody hits every note to the millisecond. When 80% of your hits lie within 4 ms of your own usual
+  timing, the round counts as **too exact** and pays your stake back at most. A sound that always
+  comes late does not matter for this.
+- You can have one round at a time.
+
+## Sound delay and motion
+
+The game works with the sound off, by eye. If you hear the beat late, for example on wireless
+headphones, set the **sound delay** under the stage. After a practice round the page tells you how early
+or late you usually are and can set it for you. The setting is kept on your device.
+
+With reduced motion the notes step down on the beat instead of gliding.
+
+## If something goes wrong
+
+When you reload the page during a round, the round goes on with the hits you already have. The server
+keeps the clock and waits **10 seconds** for your result after the end. If it does not arrive by then,
+the round is lost.
+
+A round that is still open at the weekly lucky coin reset ends without a result, and your stake is given back.
+
+## Fairness
+
+The server makes the notes, keeps the clock and works out the score from your key presses. Your browser
+never sends a score. The <SiteLink href="/arcade/rhythm/history">history</SiteLink> keeps every round
+with how early or late each hit was. Staff can look at it when a round seems to be played by a script.

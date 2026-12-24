@@ -47,6 +47,7 @@ const DEFAULTS = {
 	crossServerChat: true,
 	mine: false,
 	poker: false,
+	rhythm: false,
 	roulette: false,
 	wearLoadouts: true,
 };
@@ -98,6 +99,7 @@ describe("flag reads", () => {
 			"blackjack",
 			"poker",
 			"crash",
+			"rhythm",
 		]);
 	});
 });

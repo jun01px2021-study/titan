@@ -25,6 +25,7 @@ export interface GameRef {
 		| "Crash"
 		| "Jackpot"
 		| "Poker"
+		| "Rhythm"
 		| "Roulette"
 		| "VoteBet";
 }
@@ -60,6 +61,11 @@ const REASONS = {
 		returned: "casino.poker.returned",
 		stake: "casino.poker.stake",
 		won: "casino.poker.won",
+	},
+	Rhythm: {
+		returned: "casino.rhythm.returned",
+		stake: "casino.rhythm.stake",
+		won: "casino.rhythm.won",
 	},
 	Roulette: {
 		returned: "casino.roulette.returned",

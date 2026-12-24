@@ -17,6 +17,7 @@ import {
 	MysteryboxModel,
 	mongoose,
 	PlusSubscriptionModel,
+	RhythmRoundModel,
 	SponsoredQuestModel,
 	TradeOfferModel,
 	VoteBetModel,
@@ -95,6 +96,7 @@ export async function getBlockers(
 		}),
 		VoteBetModel.countDocuments({ status: "open", userId }),
 		SponsoredQuestModel.countDocuments({ settledAt: null, userId }),
+		RhythmRoundModel.countDocuments({ status: "open", userId }),
 	]);
 	const [
 		listings,
@@ -116,6 +118,7 @@ export async function getBlockers(
 		crash,
 		voteBets,
 		sponsoredQuests,
+		rhythm,
 	] = counts;
 	const found: AccountBlocker[] = [];
 	const push = (code: AccountBlocker["code"], count = 0) => {
@@ -140,6 +143,7 @@ export async function getBlockers(
 	push("bingo", bingo);
 	push("crash", crash);
 	push("vote-bets", voteBets);
+	push("rhythm", rhythm);
 	push("giveaways", giveaways);
 	push("hire-jobs", hireJobs);
 	push("sponsored-quests", sponsoredQuests);

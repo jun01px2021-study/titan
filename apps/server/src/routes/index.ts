@@ -19,6 +19,7 @@ import { casinoBlackjackRoutes } from "./casino-blackjack";
 import { casinoCrashRoutes } from "./casino-crash";
 import { lotteryParticipantsRoutes } from "./casino-participants";
 import { casinoPokerRoutes } from "./casino-poker";
+import { casinoRhythmRoutes } from "./casino-rhythm";
 import { casinoRouletteRoutes } from "./casino-roulette";
 import { challengeCardsRoutes } from "./challenge-cards";
 import { challengesRoutes } from "./challenges";
@@ -113,6 +114,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/coinflip", coinflipRoutes)
 	.use("/casino/*", arcadeGate)
 	.route("/casino/bingo", casinoBingoRoutes)
+	.route("/casino/rhythm", casinoRhythmRoutes)
 	.route("/casino/roulette", casinoRouletteRoutes)
 	.route("/casino/blackjack", casinoBlackjackRoutes)
 	.route("/casino/poker", casinoPokerRoutes)

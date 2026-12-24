@@ -83,6 +83,8 @@ describe("GET /tf2-sounds/<name>.mp3", () => {
 
 describe("the player", () => {
 	const started: { loop: boolean; stoppedAt: number | null }[] = [];
+	/** The time each start asked for; nothing for "now". */
+	const startedAt: (number | undefined)[] = [];
 	let onVisibility: (() => void) | null = null;
 	let choice: string | null = null;
 	const kept = {
@@ -125,7 +127,10 @@ describe("the player", () => {
 				set loop(value: boolean) {
 					entry.loop = value;
 				},
-				start: () => started.push(entry),
+				start: (at?: number) => {
+					startedAt.push(at);
+					started.push(entry);
+				},
 				stop: (at: number) => {
 					entry.stoppedAt = at;
 				},
@@ -155,6 +160,7 @@ describe("the player", () => {
 
 	beforeEach(() => {
 		started.length = 0;
+		startedAt.length = 0;
 		choice = null;
 		doc.hidden = false;
 		activation.hasBeenActive = true;
@@ -228,5 +234,17 @@ describe("the player", () => {
 		expect(started[1]?.stoppedAt).toBeNull();
 		setSfxMuted(true);
 		expect(started[1]?.stoppedAt).toBeGreaterThan(0);
+	});
+
+	test("a sound of a beat starts at its moment, or not at all", async () => {
+		const { playTf2SoundIn } = await import("./tf2-sound-player");
+		playTf2SoundIn("build", 250);
+		await settle();
+		expect(startedAt).toEqual([0.25]);
+		playTf2SoundIn("build", -20);
+		choice = "off";
+		playTf2SoundIn("build", 250);
+		await settle();
+		expect(startedAt).toHaveLength(1);
 	});
 });

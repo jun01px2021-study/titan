@@ -46,6 +46,7 @@ export const ACCOUNT_DELETE_BLOCKERS = [
 	"bingo",
 	"crash",
 	"vote-bets",
+	"rhythm",
 	"giveaways",
 	"hire-jobs",
 	"sponsored-quests",
@@ -69,6 +70,7 @@ export const BLOCKER_TEXT: Record<AccountDeleteBlocker, string> = {
 	"market-listings": "Remove your market listings.",
 	"mystery-boxes": "Remove your bundles from sale.",
 	poker: "Leave the poker table and wait for your hand to end.",
+	rhythm: "Wait for your round of Hold the Beat to end.",
 	roulette: "Wait for the roulette round you bet on to end.",
 	"sponsored-quests":
 		"Cancel your sponsored quests. Credits for players who still have one come back within 48 hours.",

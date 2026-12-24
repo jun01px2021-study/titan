@@ -1,5 +1,5 @@
 // The Team Fortress 2 sounds the site plays in its own games: Fort Fortune, the
-// jackpot draw and Farm defence. They are Valve's files, so they are not in the repository.
+// jackpot draw, Farm defence and Hold the Beat. They are Valve's files, so they are not in the repository.
 // FastDL keeps an .mp3 copy of each, and the site's /tf2-sounds route
 // (app/tf2-sounds) passes on these names and no others.
 import { FASTDL_BASE } from "./item-sounds";

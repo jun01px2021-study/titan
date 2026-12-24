@@ -67,6 +67,7 @@ describe("zod-free contract entry points", () => {
 		"rebirth.ts",
 		"request-id.ts",
 		"reward-ticket-limits.ts",
+		"rhythm-rules.ts",
 		"roulette-rules.ts",
 		"server-rotation-rules.ts",
 		"servers-limits.ts",

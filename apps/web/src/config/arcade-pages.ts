@@ -6,6 +6,7 @@ import {
 	Grid3x3Icon,
 	LoaderPinwheelIcon,
 	MountainIcon,
+	MusicIcon,
 	PickaxeIcon,
 	RocketIcon,
 	SpadeIcon,
@@ -47,6 +48,14 @@ export const ARCADE_CHILDREN: NavChild[] = [
 		href: "/arcade/fortune",
 		icon: CloverIcon,
 		title: "Fort Fortune",
+	},
+	{
+		adultOnly: true,
+		flag: "rhythm",
+		href: "/arcade/rhythm",
+		icon: MusicIcon,
+		keywords: ["rhythm game", "music", "beat", "notes"],
+		title: "Hold the Beat",
 	},
 	{
 		adultOnly: true,

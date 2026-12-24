@@ -1,0 +1,318 @@
+/*
+ * Hold the Beat (#210): a stage from the game with four lanes of planks. Each
+ * lane has its own colour, the same in the light and the dark look, and its own
+ * instrument, so a lane is known without its colour. The notes are moved by the
+ * page (use-round-clock.ts); what else moves is off with reduced motion, low
+ * performance mode and the quiet look.
+ */
+@layer components {
+	.rhythm-stage {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: clamp(26rem, 74dvh, 42rem);
+		padding: 1rem;
+		overflow: hidden;
+		color: #fff;
+		scroll-margin-top: 5rem;
+		background: #1c0f0c url("/arcade/rhythm/stage.webp") center / cover;
+		border-radius: 1rem;
+	}
+
+	/* Between two rounds: a dark board in front of the curtain. */
+	.rhythm-panel {
+		display: grid;
+		gap: 0.875rem;
+		justify-items: center;
+		width: min(100%, 26rem);
+		padding: 1.5rem;
+		text-align: center;
+		text-wrap: pretty;
+		background-color: rgb(28 18 14 / 0.92);
+		border-radius: 1rem;
+		box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+	}
+	.rhythm-panel h2 {
+		font-size: 1.5rem;
+		font-weight: 800;
+		line-height: 1.2;
+	}
+	.rhythm-panel p {
+		font-size: 0.9375rem;
+		color: #efe3d2;
+	}
+	.rhythm-panel .rhythm-payout {
+		font-size: 1.125rem;
+		font-weight: 700;
+		color: #ffd66b;
+	}
+	.rhythm-pays,
+	.rhythm-counts {
+		display: grid;
+		gap: 0.25rem;
+		width: 100%;
+		font-size: 0.9375rem;
+	}
+	.rhythm-pays > div {
+		display: flex;
+		gap: 1rem;
+		justify-content: space-between;
+		padding: 0.375rem 0.75rem;
+		background-color: rgb(255 255 255 / 0.08);
+		border-radius: 0.5rem;
+	}
+	.rhythm-pays > [data-reached] {
+		font-weight: 700;
+		color: #2a1a08;
+		background-color: #f0c04d;
+	}
+	.rhythm-counts {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+	.rhythm-counts > div {
+		display: flex;
+		flex-direction: column-reverse;
+		justify-content: flex-end;
+	}
+	.rhythm-counts dt {
+		font-size: 0.8125rem;
+		line-height: 1.2;
+		color: #e6d5bf;
+	}
+	.rhythm-counts dd {
+		font-size: 1.375rem;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* A round. */
+	.rhythm-play {
+		--pad: clamp(3.5rem, 17vw, 4.75rem);
+		--line: calc(var(--pad) / 2 + 0.75rem);
+		display: grid;
+		gap: 0.5rem;
+		width: min(100%, 26rem);
+	}
+	.rhythm-hud {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.375rem;
+		padding: 0.5rem 0.875rem 0.625rem;
+		background-color: rgb(28 18 14 / 0.92);
+		border-radius: 0.75rem;
+	}
+	.rhythm-hud > div:not(.rhythm-time) {
+		display: flex;
+		gap: 0.5rem;
+		align-items: baseline;
+	}
+	.rhythm-hud > div:nth-child(2) {
+		justify-content: flex-end;
+	}
+	.rhythm-hud span {
+		font-size: 0.8125rem;
+		color: #e6d5bf;
+	}
+	.rhythm-hud strong {
+		font-size: 1.25rem;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.3;
+	}
+	.rhythm-time {
+		grid-column: 1 / -1;
+		height: 0.375rem;
+		overflow: hidden;
+		background-color: rgb(255 255 255 / 0.18);
+		border-radius: 9999px;
+	}
+	.rhythm-time > div {
+		height: 100%;
+		background-color: #f0c04d;
+		transform-origin: left;
+	}
+
+	.rhythm-lanes {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.1875rem;
+		height: clamp(20rem, 62dvh, 34rem);
+		overflow: hidden;
+		touch-action: none;
+		user-select: none;
+		background-color: #140b08;
+		border-radius: 0.75rem;
+		box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+		-webkit-touch-callout: none;
+	}
+	.rhythm-lane {
+		--lane: #e7b53b;
+		position: relative;
+		display: flex;
+		align-items: flex-end;
+		justify-content: center;
+		padding-bottom: 0.75rem;
+		touch-action: none;
+		cursor: pointer;
+		background:
+			linear-gradient(
+				to top,
+				color-mix(in oklab, var(--lane), transparent 45%),
+				rgb(20 11 8 / 0.62) 45%,
+				rgb(20 11 8 / 0.82)
+			),
+			url("/arcade/rhythm/floor.webp") center top / 100% auto;
+	}
+	.rhythm-lane[data-lane="1"] {
+		--lane: #4f9a62;
+	}
+	.rhythm-lane[data-lane="2"] {
+		--lane: #cf6a32;
+	}
+	.rhythm-lane[data-lane="3"] {
+		--lane: #b8383b;
+	}
+	.rhythm-lane:focus-visible {
+		outline: 3px solid #fff;
+		outline-offset: -3px;
+	}
+	.rhythm-pad {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: min(var(--pad), 92%);
+		height: var(--pad);
+		background: radial-gradient(
+			circle,
+			rgb(20 11 8 / 0.75) 56%,
+			var(--lane) 58% 69%,
+			transparent 71%
+		);
+	}
+	.rhythm-key {
+		position: relative;
+		font-size: 1.375rem;
+		font-weight: 800;
+	}
+	.rhythm-flash {
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(circle, #fff, transparent 68%);
+		opacity: 0;
+		animation: rhythm-flash 0.28s ease-out;
+	}
+	.rhythm-flash[data-grade="good"] {
+		background: radial-gradient(circle, var(--lane), transparent 68%);
+	}
+	.rhythm-flash[data-grade="missed"] {
+		background: radial-gradient(circle, #000, transparent 68%);
+	}
+
+	/* As high as the way of a note, down to the middle of the pads. */
+	.rhythm-notes {
+		position: absolute;
+		inset: 0 0 var(--line);
+		z-index: 1;
+		pointer-events: none;
+	}
+	.rhythm-note {
+		--size: calc(var(--pad) * 0.86);
+		position: absolute;
+		top: calc(var(--size) / -2);
+		left: 12.5%;
+		visibility: hidden;
+		width: var(--size);
+		height: var(--size);
+		margin-left: calc(var(--size) / -2);
+		background: url("/arcade/rhythm/pan.webp") center / contain no-repeat;
+		filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.7));
+	}
+	.rhythm-note[data-lane="1"] {
+		left: 37.5%;
+		background-image: url("/arcade/rhythm/bongos.webp");
+	}
+	.rhythm-note[data-lane="2"] {
+		left: 62.5%;
+		background-image: url("/arcade/rhythm/boombox.webp");
+	}
+	.rhythm-note[data-lane="3"] {
+		left: 87.5%;
+		background-image: url("/arcade/rhythm/gong.webp");
+	}
+
+	.rhythm-grade,
+	.rhythm-count {
+		position: absolute;
+		inset-inline: 0;
+		z-index: 2;
+		font-weight: 800;
+		text-align: center;
+		text-shadow: 0 2px 6px rgb(0 0 0 / 0.9);
+		pointer-events: none;
+	}
+	.rhythm-grade {
+		bottom: calc(var(--line) + var(--pad));
+		font-size: 1.5rem;
+	}
+	.rhythm-grade > span {
+		display: inline-block;
+		opacity: 0;
+		animation: rhythm-grade 0.6s ease-out;
+	}
+	.rhythm-grade > [data-grade="perfect"] {
+		color: #ffd66b;
+	}
+	.rhythm-grade > [data-grade="missed"] {
+		color: #ffb3a8;
+	}
+	.rhythm-count {
+		top: 26%;
+		font-size: 5rem;
+		line-height: 1;
+	}
+
+	/* Nothing moves here: the word of the last press stays, without a flash. */
+	:is([data-lite], [data-quiet]) .rhythm-grade > span {
+		opacity: 1;
+		animation: none;
+	}
+	:is([data-lite], [data-quiet]) .rhythm-flash {
+		animation: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.rhythm-grade > span {
+			opacity: 1;
+			animation: none;
+		}
+		.rhythm-flash {
+			animation: none;
+		}
+	}
+}
+
+@keyframes rhythm-flash {
+	from {
+		opacity: 0.95;
+		transform: scale(0.8);
+	}
+	to {
+		opacity: 0;
+		transform: scale(1.25);
+	}
+}
+
+@keyframes rhythm-grade {
+	0% {
+		opacity: 1;
+		transform: translateY(0.375rem) scale(0.9);
+	}
+	25% {
+		opacity: 1;
+		transform: none;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-0.5rem);
+	}
+}

@@ -75,6 +75,11 @@ export const FEATURE_FLAGS = {
 		description:
 			"Crash on /arcade/crash (18+): three tables with one shared round each, played with Lucky Coins. Off hides the pages and refuses new bets; a round that runs can still be cashed out and ends as always.",
 	},
+	rhythm: {
+		default: false,
+		description:
+			"Hold the Beat on /arcade/rhythm (18+): a rhythm game of 40 seconds, played with Lucky Coins, and free to practise. Off hides the pages and refuses new rounds; a round that runs can still be finished and is paid.",
+	},
 } as const satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;

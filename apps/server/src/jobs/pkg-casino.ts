@@ -5,6 +5,7 @@ import { drawBingoJob } from "./bingo-draw";
 import { playBlackjackJob } from "./blackjack-play";
 import { endCrashJob } from "./crash-end";
 import { playPokerJob } from "./poker-play";
+import { endRhythmJob } from "./rhythm-timeout";
 import { spinRouletteJob } from "./roulette-spin";
 import { defineJob, type Job } from "./types";
 import { settleVoteBetsJob } from "./vote-bets";
@@ -50,4 +51,5 @@ export const casinoJobs: Job[] = [
 	drawBingoJob,
 	endCrashJob,
 	settleVoteBetsJob,
+	endRhythmJob,
 ];
