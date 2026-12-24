@@ -112,6 +112,7 @@ const OWN_KEYS = new Set([
 	"components/servers/admin/map-adds/map-add-queries.ts",
 	"components/servers/admin/console/console-queries.ts",
 	"components/servers/admin/map-pools/pool-queries.ts",
+	"components/servers/admin/map-week/map-week-queries.ts",
 	"components/servers/admin/hosts/host-queries.ts",
 	"components/servers/admin/plugin-reload/reload-queries.ts",
 	"components/servers/admin/plugin-uploads/upload-queries.ts",

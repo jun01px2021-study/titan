@@ -42,6 +42,7 @@ const css = [
 	"flair-warpaints.css",
 	"flair-themes.css",
 	"flair-theme-looks.css",
+	"themes/index.css",
 	"backdrops.css",
 ]
 	.map((file) => readStylesheet(join(web, "src", file)))

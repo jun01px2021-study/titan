@@ -16,6 +16,7 @@ const css = [
 	"flair.css",
 	"flair-warpaints.css",
 	"flair-theme-looks.css",
+	"themes/index.css",
 	"backdrops.css",
 ]
 	.map((f) => readStylesheet(join(import.meta.dir, "..", "..", f)))
