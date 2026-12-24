@@ -4,11 +4,12 @@
 //
 // One env_smokestack for each player, high in front of them and sent to them
 // only: white, slow, SNOWFLAKE_MAX flakes alive at the most, because every
-// flake is gone after SNOWFLAKE_FALL units. That is a sixth of the snow this
+// flake is gone after SNOWFLAKE_FALL units. That is a sixteenth of the snow this
 // server had for years before titantf/titan#1131 (three of these for each player,
 // about 2,400 flakes), and nothing is parented to a player: one timer moves the
-// entity. It never uses the particle system env_snow_light_001, the snow of
-// 21 December that is a suspect of titantf/titan#900 and is gone from the code.
+// entity. The flakes start on a ring wide enough that none falls close to the
+// eyes: there even a small one looks like a big lump. It never uses the particle
+// system env_snow_light_001, a suspect of titantf/titan#900, gone from the code.
 //
 // The flakes stop (the entity stays) without open sky over the player, read
 // SNOW_FLIP_CHECKS times so a doorway does not flicker, and while they are dead.
@@ -20,7 +21,6 @@
 #define SNOW_CHECK_SECONDS  0.2
 #define SNOW_FLIP_CHECKS    5
 #define SNOW_MOVE           16.0  // smaller moves are not sent
-#define SNOW_UP             170.0 // the flakes start this far over the eyes
 #define SNOW_SKY_GAP        8.0
 #define SNOW_DEATH_FEIGN    32    // TF_DEATHFLAG_DEADRINGER: the spy is still alive
 
@@ -39,7 +39,7 @@ static int s_iSnowFlip[MAXPLAYERS + 1];     // readings in a row against it; -1 
 void Snow_Init()
 {
 	s_cvSnow = CreateConVar("titan_weather_snow", "0",
-		"1 = bigger, slower flakes around each player as well (at most 400), where titan_weather_snowfall lets it snow (titantf/titan#1326). Goes off with it when players drop.",
+		"1 = bigger, slower flakes around each player as well (at most 150), where titan_weather_snowfall lets it snow (titantf/titan#1326). Goes off with it when players drop.",
 		_, true, 0.0, true, 1.0);
 	s_cvSnowMax = CreateConVar("titan_weather_snow_max", "32",
 		"Most players with the bigger flakes at once (one entity each, sent to that player only).",
@@ -186,13 +186,13 @@ static void Snow_Spot(int client, float at[3])
 				continue;
 			}
 		}
-		skyZ = eye[2] + SNOW_UP + SNOW_SKY_GAP;
+		skyZ = eye[2] + SNOWFLAKE_UP + SNOW_SKY_GAP;
 		if (Sky_IsOpenAbove(at, MASK_SOLID_BRUSHONLY, skyZ))
 		{
 			break;
 		}
 	}
-	at[2] = skyZ - eye[2] < SNOW_UP + SNOW_SKY_GAP ? skyZ - SNOW_SKY_GAP : eye[2] + SNOW_UP;
+	at[2] = skyZ - eye[2] < SNOWFLAKE_UP + SNOW_SKY_GAP ? skyZ - SNOW_SKY_GAP : eye[2] + SNOWFLAKE_UP;
 }
 
 static int Snow_Entity(int client)
@@ -228,13 +228,14 @@ static int Snow_Create(int client, const float at[3])
 	DispatchKeyValueInt(entity, "Rate", SNOWFLAKE_RATE);
 	DispatchKeyValueInt(entity, "Speed", SNOWFLAKE_SPEED);
 	DispatchKeyValueInt(entity, "JetLength", SNOWFLAKE_FALL);
-	DispatchKeyValue(entity, "BaseSpread", "220");
-	DispatchKeyValue(entity, "SpreadSpeed", "70");
-	DispatchKeyValue(entity, "StartSize", "2");
-	DispatchKeyValue(entity, "EndSize", "2");
+	DispatchKeyValueFloat(entity, "BaseSpread", SNOWFLAKE_SPREAD);
+	DispatchKeyValueFloat(entity, "SpreadSpeed", SNOWFLAKE_DRIFT);
+	DispatchKeyValueFloat(entity, "StartSize", SNOWFLAKE_SIZE);
+	DispatchKeyValueFloat(entity, "EndSize", SNOWFLAKE_SIZE);
 	DispatchKeyValue(entity, "Twist", "1");
+	DispatchKeyValue(entity, "Roll", "60"); // each flake turns at its own pace, as TF2's own do
 	DispatchKeyValue(entity, "RenderColor", "255 255 255");
-	DispatchKeyValue(entity, "RenderAmt", "230");
+	DispatchKeyValue(entity, "RenderAmt", "150");
 	DispatchKeyValue(entity, "RenderMode", "18");
 	DispatchKeyValue(entity, "SmokeMaterial", "particle/snow.vmt"); // a file of TF2 itself
 	DispatchKeyValue(entity, "angles", "180 0 0"); // the jet goes down

@@ -21,13 +21,18 @@
 #define SNOWBOX_UNDER        64.0     // ... and this far under its ground
 
 // The bigger flakes around each player (weather_snow.sp): one env_smokestack.
-#define SNOWFLAKE_RATE       80       // a second
+#define SNOWFLAKE_RATE       30       // a second
 #define SNOWFLAKE_SPEED      60       // units a second, straight down
 #define SNOWFLAKE_FALL       300      // units, then a flake is gone
-#define SNOWFLAKE_MAX        400      // so never more than this many a player
-#define SNOWFLAKE_AHEAD      220.0    // they fall this far in front of the player, where they are looked at
-#define SNOWFLAKE_LEAD       1.5      // ... and this many seconds ahead of a running one
-#define SNOWFLAKE_LEAD_MAX   500.0    // at most this far for it
+#define SNOWFLAKE_MAX        150      // so never more than this many a player
+#define SNOWFLAKE_SIZE       0.7      // TF2's own snowfall starts at 1 with the same picture
+#define SNOWFLAKE_SPREAD     400.0    // they start on a ring this wide (its radius) ...
+#define SNOWFLAKE_DRIFT      25.0     // ... and drift sideways at most this fast
+#define SNOWFLAKE_UP         170.0    // they start this far over the eyes
+#define SNOWFLAKE_AHEAD      100.0    // the middle of the ring is this far in front of the player
+#define SNOWFLAKE_LEAD       0.5      // ... and this many seconds ahead of a running one
+#define SNOWFLAKE_LEAD_MAX   250.0    // at most this far for it
+#define SNOWFLAKE_CLEAR      150.0    // no flake comes closer to the eyes of a player who stands still
 
 #define SNOWWATCH_SECONDS    60       // two drops this close together turn the snow off
 
@@ -163,6 +168,21 @@ bool SnowBox_Near(const float eye[3], const float mins[3], const float maxs[3])
 int SnowFlake_Most(int rate, int speed, int fall)
 {
 	return speed > 0 ? rate * fall / speed : 0;
+}
+
+/** The closest a flake can come to the eyes of a player who stands still, over its whole fall (for the test). */
+stock float SnowFlake_Nearest()
+{
+	float nearest = SNOWFLAKE_SPREAD;
+	for (int fallen = 0; fallen <= SNOWFLAKE_FALL; fallen += 5)
+	{
+		// The drift is along x and along y, so at most the root of 2 times as far.
+		float side = SNOWFLAKE_SPREAD - SNOWFLAKE_AHEAD - SNOWFLAKE_DRIFT * 1.4143 * fallen / SNOWFLAKE_SPEED;
+		float up = SNOWFLAKE_UP - fallen;
+		float far = SquareRoot((side > 0.0 ? side * side : 0.0) + up * up);
+		nearest = far < nearest ? far : nearest;
+	}
+	return nearest;
 }
 
 /** How far ahead (x and y) the flakes of a player who looks along `yaw` fall; `moving` counts their speed too. */

@@ -186,7 +186,9 @@ void Test_SnowNear()
 void Test_SnowFlakes()
 {
 	AssertEq("the most a player gets", SnowFlake_Most(SNOWFLAKE_RATE, SNOWFLAKE_SPEED, SNOWFLAKE_FALL), SNOWFLAKE_MAX);
-	AssertTrue("far under the 2,400 of the old snow", SNOWFLAKE_MAX <= 400);
+	AssertTrue("far under the 2,400 of the old snow", SNOWFLAKE_MAX <= 150);
+	AssertTrue("nothing close to the eyes", SnowFlake_Nearest() >= SNOWFLAKE_CLEAR);
+	AssertTrue("no bigger than TF2's own", SNOWFLAKE_SIZE <= 1.0);
 	AssertEq("flakes that never fall are never made", SnowFlake_Most(80, 0, 300), 0);
 	float velocity[3], ahead[2];
 	SnowFlake_Ahead(0.0, velocity, true, ahead);

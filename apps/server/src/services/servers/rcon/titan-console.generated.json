@@ -2548,7 +2548,7 @@
 		},
 		{
 			"default": "0",
-			"description": "1 = bigger, slower flakes around each player as well (at most 400), where titan_weather_snowfall lets it snow (titantf/titan#1326). Goes off with it when players drop.",
+			"description": "1 = bigger, slower flakes around each player as well (at most 150), where titan_weather_snowfall lets it snow (titantf/titan#1326). Goes off with it when players drop.",
 			"max": "1",
 			"min": "0",
 			"name": "titan_weather_snow",
