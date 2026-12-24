@@ -16,6 +16,7 @@ import {
 	GlobalLineModel,
 	HeartbeatPingModel,
 	HeartbeatSeedModel,
+	MapAddModel,
 	type mongoose,
 	NotificationModel,
 	PatchModel,
@@ -28,7 +29,7 @@ import { isSeedingAlertState } from "../../services/push/alerts";
 import { BRIDGED_ACTIVITY_TYPES } from "../../services/social/activity-bridge";
 import { bulkJobs } from "../pkg-bulk-jobs";
 import { pushDispatch, pushSeedingAlerts } from "../pkg-push";
-import { sendSeeds } from "../pkg-servers";
+import { mapAdds, sendSeeds } from "../pkg-servers";
 import { activityBridgeJob, globalChatLinesJob } from "../pkg-social";
 import { updatesHypeSyncJob } from "../pkg-updates";
 import { workshopPublish } from "../pkg-workshop";
@@ -177,6 +178,15 @@ const workshopPublishes: TriggerRule = {
 	operations: ["insert", "update"],
 };
 
+/** Maps staff add (titantf/titan#1489): one was started or retried. */
+const mapAddRequests: TriggerRule = {
+	collection: collectionOf(MapAddModel),
+	delayMs: 1000,
+	fields: ["requestedAt"],
+	job: mapAdds,
+	operations: ["insert", "update"],
+};
+
 /**
  * Bulk jobs: a player started one. A small opening for the reel is left out:
  * its own request works on it.
@@ -200,6 +210,7 @@ export const triggerRules: readonly TriggerRule[] = [
 	seedingAlerts,
 	...updatesSources,
 	workshopPublishes,
+	mapAddRequests,
 	bulkStarts,
 ];
 

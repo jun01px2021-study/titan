@@ -44,6 +44,9 @@ ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000
 WORKDIR /app
+# xz unpacks what Steam sends for a Workshop map staff add; bzip2 (below) packs
+# the map for FastDL (services/servers/map-adds/).
+RUN apk add --no-cache xz
 # lame and bzip2 make the game files of accepted Workshop sounds
 # (services/workshop/publish/encode.ts).
 RUN apk add --no-cache bzip2 lame

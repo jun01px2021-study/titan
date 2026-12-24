@@ -25,7 +25,8 @@ const MUTATING = new Set(["DELETE", "PATCH", "POST", "PUT"]);
 
 /**
  * Staff POST routes that change nothing (renders, previews, checks): no audit row,
- * or every keystroke of an editor would flood /admin/logs.
+ * or every keystroke of an editor would flood /admin/logs. A part of a map
+ * file is only stored for the add, which has an audit entry of its own.
  */
 export const READ_ONLY_STAFF_ROUTES = new Set([
 	"POST /api/admin/preview",
@@ -33,6 +34,7 @@ export const READ_ONLY_STAFF_ROUTES = new Set([
 	"POST /api/core/two-step/confirm/options",
 	"POST /api/core/two-step/passkeys/options",
 	"POST /api/progression/admin/quests/preview",
+	"POST /api/servers/admin/map-uploads/part",
 	"POST /api/servers/admin/mission-pools/check",
 	"POST /api/servers/admin/plugin-uploads/check",
 ]);

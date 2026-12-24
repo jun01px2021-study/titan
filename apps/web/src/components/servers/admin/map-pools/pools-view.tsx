@@ -8,7 +8,12 @@ import type {
 } from "@hype/contracts/staff-map-pools";
 import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRightIcon, ListOrderedIcon, PlusIcon } from "lucide-react";
+import {
+	ChevronRightIcon,
+	ListOrderedIcon,
+	MapPlusIcon,
+	PlusIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -27,6 +32,7 @@ import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 
+import { MAP_ADDS_HREF } from "../map-adds/map-add-queries";
 import { PLACE_SORTS, placeText } from "../server-list-tools";
 import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
@@ -190,10 +196,20 @@ export function MapPoolsView({ canEdit }: { canEdit: boolean }) {
 	const pools = useQuery(poolListQuery);
 	const [creating, setCreating] = useState(false);
 	const create = canEdit ? (
-		<Button onClick={() => setCreating(true)}>
-			<PlusIcon data-icon="inline-start" />
-			New pool
-		</Button>
+		<div className="flex flex-wrap items-center gap-2">
+			<Button
+				nativeButton={false}
+				render={<Link href={MAP_ADDS_HREF} />}
+				variant="outline"
+			>
+				<MapPlusIcon data-icon="inline-start" />
+				Add maps
+			</Button>
+			<Button onClick={() => setCreating(true)}>
+				<PlusIcon data-icon="inline-start" />
+				New pool
+			</Button>
+		</div>
 	) : null;
 	const { data } = pools;
 	const { shown, tools } = useListTools({

@@ -104,6 +104,7 @@ const OWN_KEYS = new Set([
 	"components/secret-santa/use-santa.ts",
 	"components/security/two-step/use-two-step.ts",
 	"components/servers/admin/builds-panel.tsx",
+	"components/servers/admin/map-adds/map-add-queries.ts",
 	"components/servers/admin/console/console-queries.ts",
 	"components/servers/admin/map-pools/pool-queries.ts",
 	"components/servers/admin/hosts/host-queries.ts",

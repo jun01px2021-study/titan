@@ -1,5 +1,6 @@
 // AWS Signature Version 4 for one S3 request, for the few calls Bun's own S3
-// client cannot make (create-only writes with metadata: ./create-only-bucket).
+// client cannot make (create-only writes with metadata: ./create-only-bucket;
+// uploads in parts and copies: ./multipart-bucket).
 // Same signer as scripts/game/fastdl/sigv4.ts, which the image does not ship.
 import { createHash, createHmac } from "node:crypto";
 
@@ -14,6 +15,13 @@ const encodeSegment = (value: string): string =>
 export const encodePath = (path: string): string =>
 	path.split("/").map(encodeSegment).join("/");
 
+/** A query string in the order and encoding SigV4 wants; "" without one. */
+export const encodeQuery = (query: Record<string, string> = {}): string =>
+	Object.keys(query)
+		.sort()
+		.map((name) => `${encodeSegment(name)}=${encodeSegment(query[name] ?? "")}`)
+		.join("&");
+
 const hmac = (key: Buffer | string, data: string): Buffer =>
 	createHmac("sha256", key).update(data).digest();
 
@@ -27,18 +35,20 @@ export interface SignInput {
 	/** Unencoded path, starting with `/`. */
 	path: string;
 	payloadHash: string;
+	/** Unencoded; send the request with `encodeQuery` of the same values. */
+	query?: Record<string, string>;
 	region: string;
 	secretAccessKey: string;
 }
 
-/** The `Authorization` header value of a request without a query string. */
+/** The `Authorization` header value of one request. */
 export function signV4(input: SignInput): string {
 	const day = input.amzDate.slice(0, 8);
 	const names = Object.keys(input.headers).sort();
 	const canonical = [
 		input.method,
 		encodePath(input.path),
-		"",
+		encodeQuery(input.query),
 		names.map((n) => `${n}:${input.headers[n]?.trim()}\n`).join(""),
 		names.join(";"),
 		input.payloadHash,

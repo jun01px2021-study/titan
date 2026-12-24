@@ -23,6 +23,7 @@ import {
 	PLUGIN_UPLOADS_PATH,
 } from "@hype/contracts/plugin-upload-paths";
 import { REQUEST_ID_HEADER } from "@hype/contracts/request-id";
+import { MAP_PART_BYTES, MAP_PARTS_PATH } from "@hype/contracts/staff-map-adds";
 import { TF2_HUD_COMPILE_PATH, TF2_HUD_LIMITS } from "@hype/contracts/tf2-hud";
 import {
 	TF2_DATA_LIMITS,
@@ -113,9 +114,10 @@ export const BODY_LIMITS: [prefix: string, bytes: number][] = [
  * most 1.5 MiB; a picture upload (/api/media/uploads) is one file of at most
  * 8 MiB, and so is a screenshot for the We Are Titan wall
  * (/api/gallery/submissions). The TF2 item data (/api/tf2-data/publish) is
- * fourteen JSON files zipped together, at most 8 MiB. A plugin set staff
- * upload (/api/servers/admin/plugin-uploads and its check) is at most 8 MiB of
- * files. Every other route keeps its limit above.
+ * fourteen JSON files zipped together, at most 8 MiB. A map file of staff
+ * comes in parts of 8 MiB (/api/servers/admin/map-uploads/part). A plugin set
+ * staff upload (/api/servers/admin/plugin-uploads and its check) is at most
+ * 8 MiB of files. Every other route keeps its limit above.
  */
 export const UPLOAD_BODY_LIMITS: [path: string, bytes: number][] = [
 	[AUDIO_UPLOAD_PATH, AUDIO_UPLOAD_BODY_LIMIT],
@@ -124,6 +126,7 @@ export const UPLOAD_BODY_LIMITS: [path: string, bytes: number][] = [
 	[MEDIA_UPLOADS_PATH, MEDIA_UPLOAD_LIMITS.bodyBytes],
 	[GALLERY_SUBMISSIONS_PATH, GALLERY_SUBMISSION_LIMITS.bodyBytes],
 	[TF2_DATA_PUBLISH_PATH, TF2_DATA_LIMITS.bodyBytes],
+	[MAP_PARTS_PATH, MAP_PART_BYTES],
 	[PLUGIN_UPLOADS_PATH, PLUGIN_UPLOAD_BODY_BYTES],
 	[`${PLUGIN_UPLOADS_PATH}/check`, PLUGIN_UPLOAD_BODY_BYTES],
 ];

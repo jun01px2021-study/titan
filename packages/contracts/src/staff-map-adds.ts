@@ -113,6 +113,14 @@ export interface MapAddServer {
 	state: MapAddServerState;
 }
 
+/** An upload whose job has not started: what is there of its files. */
+export interface MapAddUpload {
+	/** The one who asks started it: only they can send the rest. */
+	mine: boolean;
+	/** The parts (from 0) that are there, by the name of the file. */
+	parts: { file: string; got: number[] }[];
+}
+
 export interface MapAdd extends MapAddPlaces {
 	addedBy: string;
 	/** A step or a server failed or waits: Retry goes on from there. */
@@ -128,6 +136,8 @@ export interface MapAdd extends MapAddPlaces {
 	steps: MapAddStep[];
 	/** Of the Workshop item; "" for an upload. */
 	title: string;
+	/** Null once the job was started, and for a Workshop map. */
+	upload: MapAddUpload | null;
 	workshopId: string | null;
 }
 

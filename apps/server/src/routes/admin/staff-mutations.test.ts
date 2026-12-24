@@ -45,6 +45,9 @@ const NO_KEY_REVIEWED: Record<string, string> = {
 	// Reads the picked files and answers what they are; nothing is stored.
 	"POST /api/servers/admin/plugin-uploads/check":
 		"read-only file check (no side effects)",
+	// Up to 8 MB of raw bytes; the same part sent again replaces itself.
+	"POST /api/servers/admin/map-uploads/part":
+		"one part of an upload; sending it again stores the same part",
 	// Also the external cron's entry point (Bearer JOBS_SECRET); job runs are
 	// idempotent per schedule slot (JobRun lock).
 	"POST /api/jobs/{name}/run": "machine-callable; jobs are idempotent",

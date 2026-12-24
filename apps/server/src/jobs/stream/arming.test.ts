@@ -295,6 +295,7 @@ describe("coverage", () => {
 		"push-seeding-alerts",
 		"updates-hype-sync",
 		"workshop-publish",
+		"map-adds",
 		"bulk-jobs",
 	];
 

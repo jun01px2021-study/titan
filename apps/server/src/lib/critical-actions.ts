@@ -40,6 +40,8 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/admin/feeds/picture",
 	"POST /api/admin/preview",
 	"POST /api/admin/sponsorships",
+	// One part of a map file; the add itself asks (titantf/titan#1489).
+	"POST /api/servers/admin/map-uploads/part",
 	// One MvM run on or off the records (#1831): the same route puts it back.
 	"POST /api/admin/mission-runs/:id/valid",
 	// The staff vote on the Workshop, and what is put to it: nothing goes live

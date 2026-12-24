@@ -6,6 +6,7 @@ import { syncServerCosts } from "../services/servers/cost-sync";
 import { fillMissingCountries } from "../services/servers/geo-country";
 import { broadcastSeeds } from "../services/servers/jobs";
 import { pollServers } from "../services/servers/live-state/poller";
+import { runMapAdds } from "../services/servers/map-adds/run";
 import { tellNews } from "../services/servers/news-chat";
 import { syncPublishedBuild } from "../services/servers/stable-build";
 import { defineJob, type Job } from "./types";
@@ -122,6 +123,21 @@ const serverCommandSync = defineJob({
 });
 
 /**
+ * Maps staff add from the portal (titantf/titan#1489). A change stream starts
+ * it (./stream/triggers.ts); the schedule goes on with servers that were slow
+ * to answer and with a storage setting that came later. A big map takes a
+ * while to download, pack and send.
+ */
+export const mapAdds = defineJob({
+	name: "map-adds",
+	async run(ctx) {
+		await runMapAdds(ctx);
+	},
+	schedule: "*/2 * * * *",
+	timeoutMs: 45 * 60_000,
+});
+
+/**
  * Tells a news item in the chat of every game server when it starts to show
  * (titantf/titan#188). The delayed job queue runs it at each item's startsAt
  * (jobs/stream/arm-rules.ts); the schedule is the backstop. Each item is
@@ -148,5 +164,6 @@ export const serversJobs: Job[] = [
 	fxRates,
 	publishedBuildSync,
 	serverCommandSync,
+	mapAdds,
 	newsGameChat,
 ];

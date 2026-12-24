@@ -86,10 +86,16 @@ const ADMIN_CONTENT_ROUTES: [string, string, unknown?][] = [
 	["POST", "/admin/maps/bulk", {}],
 	["PATCH", `/admin/maps/${someId}`, {}],
 	["DELETE", `/admin/maps/${someId}`],
+	["POST", "/admin/map-adds", {}],
+	["POST", `/admin/map-adds/${someId}/start`],
+	["POST", `/admin/map-adds/${someId}/retry`],
+	["DELETE", `/admin/map-adds/${someId}`],
+	["POST", "/admin/map-uploads/part"],
 ];
 
-/** Map requests and map feedback are for moderators. */
+/** Map requests, map feedback and the maps being added are for moderators. */
 const MOD_ROUTES: [string, string, unknown?][] = [
+	["GET", "/admin/map-adds"],
 	["GET", "/admin/map-requests"],
 	["GET", "/admin/maps/feedback?map=cp_badlands"],
 	["PATCH", `/admin/map-requests/${someId}`, {}],
