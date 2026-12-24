@@ -11,6 +11,10 @@ import { ITEM_PREVIEW_ID, itemPreviewHandle } from "./handle";
 import { isUnderWindow } from "./hover-press";
 import { ItemPreviewCard } from "./item-preview-card";
 
+/** Unseen until its item is read, so it opens whole and never grows (#1621). */
+const UNTIL_READ =
+	"has-[>[data-filling]]:invisible has-[>[data-filling]]:opacity-0";
+
 export function ItemPreviewHost() {
 	return (
 		<>
@@ -33,7 +37,7 @@ export function ItemPreviewHost() {
 							sideOffset={10}
 						>
 							<HoverCardPrimitive.Popup
-								className="item-tip-popup scroll-fade-y"
+								className={`item-tip-popup scroll-fade-y ${UNTIL_READ}`}
 								id={ITEM_PREVIEW_ID}
 							>
 								{payload ? <ItemPreviewCard item={payload} /> : null}

@@ -123,7 +123,7 @@ function KindLine({ inBook, kind }: { inBook: boolean; kind: string | null }) {
 }
 
 export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
-	const item = useCatalogFill(given);
+	const { filling, item } = useCatalogFill(given);
 	const color = previewNameColor(item);
 	const kind = previewKindLine(item);
 	const lines = previewLines(item);
@@ -145,6 +145,7 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 	return (
 		<div
 			className="item-tip"
+			data-filling={filling || undefined}
 			data-quality={frame["data-quality"]}
 			ref={frame.ref}
 			style={{ "--q": color } as CSSProperties}

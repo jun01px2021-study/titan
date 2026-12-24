@@ -8,6 +8,7 @@ import { Dialog } from "@hype/ui/components/dialog";
 import { ItemTile } from "@/components/items/item-tile";
 import { asPresent } from "@/components/items/present";
 import { ItemPreviewCard } from "@/components/items/preview/item-preview-card";
+import type { ShownItem } from "@/components/items/preview/preview-data";
 import { shownItem } from "@/components/items/preview/preview-from";
 import {
 	allSwitches,
@@ -66,6 +67,21 @@ const PLACES = {
 	),
 	tile: (item: InventoryRow) => <ItemTile item={item} />,
 };
+
+describe("the hover card waits for its item (#1621)", () => {
+	const card = (item: ShownItem) =>
+		renderWithSwitches(<ItemPreviewCard item={item} />, allSwitches(true));
+
+	test("while the catalog is asked for what the place did not have", () => {
+		const item = { ...shownItem(PLAIN), function: undefined };
+		expect(card(item)).toContain("data-filling");
+	});
+
+	test("not when the place had every field", () => {
+		const item = { ...shownItem(PLAIN), description: "", function: "" };
+		expect(card(item)).not.toContain("data-filling");
+	});
+});
 
 for (const [name, place] of Object.entries(PLACES)) {
 	const render = (item: InventoryRow) =>
