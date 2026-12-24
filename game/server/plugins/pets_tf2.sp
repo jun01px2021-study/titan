@@ -347,7 +347,7 @@ int PetType(int client)
 int OwnPet(int client)
 {
 	if (Item_Filled(client))
-		return PetExists(g_Item[client].species) ? g_Item[client].species : 0;
+		return Item_Species(client);
 	int type = g_Type[client];
 	return PetExists(type) && PetAllowed(client, type) ? type : 0;
 }
@@ -421,8 +421,8 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 
 #include "pets_tf2/space-pure.sp"
 #include "pets_tf2/item-pure.sp"
-#include "pets_tf2/item.sp"
 #include "pets_tf2/access.sp"
+#include "pets_tf2/item.sp"
 #include "pets_tf2/config.sp"
 #include "pets_tf2/room.sp"
 #include "pets_tf2/cbasenpc.sp"

@@ -53,6 +53,12 @@ bool Item_Filled(int client)
 	return g_Item[client].filled;
 }
 
+/** The number of the pet in the slot, 0 when this server does not have its model. */
+int Item_Species(int client)
+{
+	return PetExists(g_Item[client].species) ? g_Item[client].species : 0;
+}
+
 /** Reads the slot when that did not happen yet (the plugin was loaded late). Shows nothing: a spawn or Timer_Missing does. */
 void Item_Check(int client)
 {
