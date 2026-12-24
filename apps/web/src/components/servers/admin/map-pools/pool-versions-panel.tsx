@@ -29,12 +29,15 @@ function VersionRow({
 	current,
 	blocked,
 	canEdit,
+	content,
 	onRestore,
 }: {
 	version: MapPoolVersion;
 	current: boolean;
 	blocked: boolean;
 	canEdit: boolean;
+	/** What of a version comes back, for a sentence. */
+	content: string;
 	onRestore: () => void;
 }) {
 	const name = `version ${version.revision}`;
@@ -51,7 +54,7 @@ function VersionRow({
 				{canEdit && !current ? (
 					<ConfirmButton
 						confirmLabel="Go back"
-						description={`The maps and missions of ${name} are saved as a new version. The versions after it stay in this list.`}
+						description={`The ${content} of ${name} are saved as a new version. The versions after it stay in this list.`}
 						disabled={blocked}
 						label={`Go back to ${name}`}
 						onConfirm={onRestore}
@@ -128,6 +131,11 @@ export function PoolVersionsPanel({
 					<VersionRow
 						blocked={blocked || restore.isPending}
 						canEdit={canEdit}
+						content={
+							pool.type === "multimod"
+								? "categories, maps and options"
+								: "maps and missions"
+						}
 						current={version.revision === pool.revision}
 						key={version.revision}
 						onRestore={() => restore.mutate(version.revision)}

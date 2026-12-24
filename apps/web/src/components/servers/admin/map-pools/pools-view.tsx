@@ -52,6 +52,11 @@ const LINK =
 const POOL_FILTERS: readonly ListFilter<PlayedPool>[] = [
 	{ label: "In use", match: (p) => p.servers > 0, value: "used" },
 	{ label: "Not in use", match: (p) => p.servers === 0, value: "unused" },
+	{
+		label: "Multi-Mod",
+		match: (p) => p.type === "multimod",
+		value: "multimod",
+	},
 ];
 
 const POOL_SORTS: readonly ListSort<PlayedPool>[] = [
@@ -91,6 +96,7 @@ function PoolCard({ pool }: { pool: PlayedPool }) {
 						</p>
 					) : null}
 					<p className="text-muted-foreground text-sm tabular-nums">
+						{pool.type === "multimod" ? "Multi-Mod, " : null}
 						{countLabel(pool.mapCount, "map")}, version {pool.revision}
 						{pool.updatedAt ? (
 							<>

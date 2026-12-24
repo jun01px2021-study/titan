@@ -11,16 +11,14 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
-import { ChevronDownIcon, GripVerticalIcon, XIcon } from "lucide-react";
-import { type KeyboardEvent, type PointerEvent, useId, useState } from "react";
+import { ChevronDownIcon, XIcon } from "lucide-react";
+import { type PointerEvent, type ReactNode, useId, useState } from "react";
 
 import type { RowDrag } from "@/hooks/use-row-drag";
 import { countLabel } from "@/lib/format";
 
 import { MapFlagPills } from "./pool-map-flags";
-
-const ICON_BUTTON =
-	"grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:size-9";
+import { ROW_BUTTON, RowPlace } from "./row-place";
 
 const missionDetail = ({ tier, waves }: PoolMission) =>
 	waves > 0
@@ -90,31 +88,36 @@ function Missions({
 
 /** The map's name; on an MvM map it opens the missions. */
 function MapName({
+	detail,
 	flags,
-	group,
 	map,
 	missions,
 	on,
 	open,
 	panelId,
+	pills,
 	onToggle,
 }: {
+	detail: string;
 	flags: readonly PoolMapFlag[];
-	group: string;
 	map: string;
 	missions: number;
 	on: number;
 	open: boolean;
 	panelId: string;
+	pills: ReactNode;
 	onToggle: () => void;
 }) {
 	if (missions === 0) {
 		return (
 			<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 px-1 py-1.5">
 				<span className="break-all font-medium text-sm">{map}</span>
-				{group ? (
-					<span className="text-muted-foreground text-xs">{group}</span>
+				{detail ? (
+					<span className="break-words text-muted-foreground text-xs">
+						{detail}
+					</span>
 				) : null}
+				{pills}
 				<MapFlagPills flags={flags} />
 			</div>
 		);
@@ -129,8 +132,10 @@ function MapName({
 		>
 			<span className="min-w-0 flex-1">
 				<span className="block break-all font-medium text-sm">{map}</span>
-				{group ? (
-					<span className="block text-muted-foreground text-xs">{group}</span>
+				{detail ? (
+					<span className="block break-words text-muted-foreground text-xs">
+						{detail}
+					</span>
 				) : null}
 				<span
 					className={cn(
@@ -140,8 +145,9 @@ function MapName({
 				>
 					{on} of {countLabel(missions, "mission")} on
 				</span>
-				{flags.length > 0 ? (
+				{pills || flags.length > 0 ? (
 					<span className="mt-1 flex flex-wrap gap-1">
+						{pills}
 						<MapFlagPills flags={flags} />
 					</span>
 				) : null}
@@ -157,11 +163,14 @@ function MapName({
 	);
 }
 
-/** One map of a pool: grip, place, name, missions and remove. */
+/** One map of a pool: grip, place, name, missions and remove (or a menu). */
 export function PoolMapRow({
+	detail,
 	entry,
 	flags,
+	menu,
 	missions,
+	pills = null,
 	place,
 	canEdit,
 	canDrag,
@@ -172,10 +181,16 @@ export function PoolMapRow({
 	onStep,
 	onSwitch,
 }: {
+	/** The line under the name; its group when left out. */
+	detail?: string;
 	entry: PoolMap;
 	/** What the map lacks to be played. */
 	flags: readonly PoolMapFlag[];
+	/** In place of the remove button. */
+	menu?: ReactNode;
 	missions: readonly PoolMission[];
+	/** Shown before the flags. */
+	pills?: ReactNode;
 	/** Where it is in the pool, from 1. */
 	place: number;
 	canEdit: boolean;
@@ -184,7 +199,7 @@ export function PoolMapRow({
 	drag: RowDrag | null;
 	onGrab: (event: PointerEvent<HTMLElement>) => void;
 	onPlace: () => void;
-	onRemove: () => void;
+	onRemove?: () => void;
 	onStep: (by: -1 | 1) => void;
 	onSwitch: (missions: string[], on: boolean) => void;
 }) {
@@ -192,12 +207,6 @@ export function PoolMapRow({
 	const panelId = useId();
 	const { map } = entry;
 	const on = missionsOn(missions, entry.offMissions);
-	const onKeyDown = (event: KeyboardEvent) => {
-		if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-			event.preventDefault();
-			onStep(event.key === "ArrowUp" ? -1 : 1);
-		}
-	};
 	return (
 		<li
 			className={cn(
@@ -208,50 +217,31 @@ export function PoolMapRow({
 			style={drag ? { transform: `translateY(${drag.dy}px)` } : undefined}
 		>
 			<div className="flex min-h-12 items-center gap-1">
-				{canDrag ? (
-					<button
-						aria-label={`Move ${map}`}
-						aria-roledescription="sortable"
-						className={cn(
-							ICON_BUTTON,
-							"cursor-grab touch-none active:cursor-grabbing"
-						)}
-						data-sheet-nodrag=""
-						onKeyDown={onKeyDown}
-						onPointerDown={onGrab}
-						type="button"
-					>
-						<GripVerticalIcon aria-hidden className="size-4" />
-					</button>
-				) : null}
-				{canEdit ? (
-					<button
-						aria-label={`${map} is number ${place}. Move it to another place`}
-						className="h-11 min-w-9 shrink-0 rounded-lg text-center text-muted-foreground text-sm tabular-nums outline-none hover:bg-tint-strong hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:h-9"
-						onClick={onPlace}
-						type="button"
-					>
-						{place}
-					</button>
-				) : (
-					<span className="min-w-9 shrink-0 text-center text-muted-foreground text-sm tabular-nums">
-						{place}
-					</span>
-				)}
+				<RowPlace
+					canDrag={canDrag}
+					canEdit={canEdit}
+					name={map}
+					onGrab={onGrab}
+					onPlace={onPlace}
+					onStep={onStep}
+					place={place}
+				/>
 				<MapName
+					detail={detail ?? entry.group}
 					flags={flags}
-					group={entry.group}
 					map={map}
 					missions={missions.length}
 					on={on.length}
 					onToggle={() => setOpen(!open)}
 					open={open}
 					panelId={panelId}
+					pills={pills}
 				/>
-				{canEdit ? (
+				{canEdit ? menu : null}
+				{canEdit && onRemove ? (
 					<button
 						aria-label={`Remove ${map}`}
-						className={ICON_BUTTON}
+						className={ROW_BUTTON}
 						onClick={onRemove}
 						type="button"
 					>

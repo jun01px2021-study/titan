@@ -4,8 +4,24 @@ import {
 	POOL_MAP_FLAG_TEXTS,
 	type PoolMapFlag,
 } from "@hype/contracts/staff-map-pools";
+import Link from "next/link";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
+
+import { MISSION_POOLS_HREF } from "../mission-pools/mission-queries";
+
+/** Above a list with MvM maps: where the missions servers play are picked. */
+export function MissionsNote() {
+	return (
+		<p className="rounded-lg bg-warning/10 px-3 py-2 text-sm">
+			Mission switches are saved here, but the game does not use them. Pick the
+			missions servers play in{" "}
+			<Link className="underline underline-offset-4" href={MISSION_POOLS_HREF}>
+				Mission pools
+			</Link>
+		</p>
+	);
+}
 
 /** What a map lacks, next to its name. */
 export function MapFlagPills({ flags }: { flags: readonly PoolMapFlag[] }) {

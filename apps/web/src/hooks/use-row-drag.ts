@@ -52,12 +52,15 @@ export function useRowDrag(
 		grip.focus({ preventScroll: true });
 
 		const origin = box.getBoundingClientRect().top;
-		const rows = [...box.querySelectorAll<HTMLElement>("[data-row]")].map(
-			(row) => {
+		// The rows of a list inside a row belong to that list.
+		const rows = [...box.querySelectorAll<HTMLElement>("[data-row]")]
+			.filter(
+				(row) => !box.contains(row.parentElement?.closest("[data-row]") ?? null)
+			)
+			.map((row) => {
 				const rect = row.getBoundingClientRect();
 				return { bottom: rect.bottom - origin, top: rect.top - origin };
-			}
-		);
+			});
 		const own = rows[from];
 		const [first] = rows;
 		const last = rows.at(-1);

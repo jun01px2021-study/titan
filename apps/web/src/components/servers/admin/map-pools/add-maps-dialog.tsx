@@ -29,12 +29,18 @@ import { RotationField } from "./rotation-field";
 /** Rows drawn at once; a search finds the rest. */
 const SHOWN = 80;
 
-function PickList({
+/** Map names with a tick box each. */
+export function PickList({
+	empty,
+	label,
 	names,
 	picked,
 	catalog,
 	onPick,
 }: {
+	/** Shown when there is no name. */
+	empty: string;
+	label: string;
 	names: readonly string[];
 	picked: ReadonlySet<string>;
 	catalog: MapPoolCatalog;
@@ -43,7 +49,7 @@ function PickList({
 	const id = useId();
 	return (
 		<ul
-			aria-label="Maps to add"
+			aria-label={label}
 			className="max-h-[min(16rem,28dvh)] overflow-y-auto overscroll-contain rounded-lg bg-tint p-1"
 		>
 			{names.slice(0, SHOWN).map((map) => {
@@ -81,22 +87,29 @@ function PickList({
 			) : null}
 			{names.length === 0 ? (
 				<li className="px-3 py-4 text-center text-muted-foreground text-sm">
-					No map found. Type its name below.
+					{empty}
 				</li>
 			) : null}
 		</ul>
 	);
 }
 
-/** Add maps to the end of the pool: tick known ones, or type or paste names. */
+/**
+ * Add maps to the end of the pool, or of one of its categories: tick known
+ * ones, or type or paste names.
+ */
 export function AddMapsDialog({
-	maps,
+	maps: all,
 	catalog,
+	group,
 	open,
 	onOpenChange,
 	onAdd,
 }: {
+	/** The maps of the pool. */
 	maps: readonly PoolMap[];
+	/** Multi-Mod: the category every map goes to. */
+	group?: string;
 	catalog: MapPoolCatalog;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -105,18 +118,27 @@ export function AddMapsDialog({
 	const [search, setSearch] = useState("");
 	const [text, setText] = useState("");
 	const [picked, setPicked] = useState<readonly string[]>([]);
-	const all = useMemo(() => mapsToAdd(catalog, maps), [catalog, maps]);
+	const maps = useMemo(
+		() =>
+			group === undefined ? all : all.filter((entry) => entry.group === group),
+		[all, group]
+	);
+	const known = useMemo(() => mapsToAdd(catalog, maps), [catalog, maps]);
 	const parsed = useMemo(() => parseRotation(text), [text]);
 	const query = search.trim().toLowerCase();
 	const found = query
-		? all.filter((map) => map.toLowerCase().includes(query))
-		: all;
+		? known.filter((map) => map.toLowerCase().includes(query))
+		: known;
+	const typed =
+		group === undefined
+			? parsed.entries
+			: parsed.maps.map((map) => ({ group, map }));
 	const entries = [
-		...picked.map((map) => ({ group: "", map })),
-		...parsed.entries,
+		...picked.map((map) => ({ group: group ?? "", map })),
+		...typed,
 	];
 	const count = addEntries(maps, entries).length - maps.length;
-	const typedNew = addEntries(maps, parsed.entries).length - maps.length;
+	const typedNew = addEntries(maps, typed).length - maps.length;
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-lg">
@@ -132,9 +154,13 @@ export function AddMapsDialog({
 					}}
 				>
 					<DialogHeader>
-						<DialogTitle>Add maps</DialogTitle>
+						<DialogTitle className="break-words pr-8">
+							{group === undefined ? "Add maps" : `Add maps to ${group}`}
+						</DialogTitle>
 						<DialogDescription>
-							They go to the end of the pool, with every mission on.
+							{group === undefined
+								? "They go to the end of the pool, with every mission on."
+								: "They go to the end of the category."}
 						</DialogDescription>
 					</DialogHeader>
 					<div className="space-y-2">
@@ -146,6 +172,8 @@ export function AddMapsDialog({
 						/>
 						<PickList
 							catalog={catalog}
+							empty="No map found. Type its name below."
+							label="Maps to add"
 							names={found}
 							onPick={(map, on) =>
 								setPicked((old) =>
@@ -158,7 +186,7 @@ export function AddMapsDialog({
 					<RotationField
 						hint="For a map that is not in the list, or a whole rotation file."
 						id="pool-add-text"
-						known={parsed.entries.length - typedNew}
+						known={typed.length - typedNew}
 						label="Or type map names, one per line"
 						onChange={setText}
 						parsed={parsed}

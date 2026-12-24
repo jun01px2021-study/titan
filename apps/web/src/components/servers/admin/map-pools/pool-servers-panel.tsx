@@ -6,6 +6,7 @@ import {
 	type MapPoolCatalog,
 	type MapPoolList,
 	type PoolServer,
+	playedMaps,
 } from "@hype/contracts/staff-map-pools";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import { Spinner } from "@hype/ui/components/spinner";
@@ -130,7 +131,8 @@ export function PoolServersPanel({
 	const turnedOff = servers.filter((s) => !isOn(s) && s.poolId === pool.id);
 	const changed = turnedOn.length + turnedOff.length > 0;
 	/** Told before a server gets the pool, when these maps go live there. */
-	const flagged = turnedOn.length > 0 ? flaggedMaps(catalog, pool.maps) : [];
+	const flagged =
+		turnedOn.length > 0 ? flaggedMaps(catalog, playedMaps(pool)) : [];
 	const assign = useMutation({
 		mutationFn: () =>
 			api.put<MapPool>(`${POOLS_API}/${pool.id}/servers`, {

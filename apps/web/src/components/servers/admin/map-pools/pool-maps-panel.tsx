@@ -11,7 +11,6 @@ import {
 } from "@hype/contracts/staff-map-pools";
 import { Button } from "@hype/ui/components/button";
 import { PlusIcon } from "lucide-react";
-import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { SearchField } from "@/components/admin/kit/controls";
@@ -19,12 +18,13 @@ import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { useRowDrag } from "@/hooks/use-row-drag";
 import { countLabel } from "@/lib/format";
 
-import { MISSION_POOLS_HREF } from "../mission-pools/mission-queries";
 import { useDialogTarget } from "../staff-list-parts";
 import { AddMapsDialog } from "./add-maps-dialog";
 import { MoveMapDialog } from "./move-map-dialog";
-import { addEntries, moveMap, removeMap, switchMissions } from "./pool-draft";
+import { addEntries, moveItem, removeMap, switchMissions } from "./pool-draft";
+import { MissionsNote } from "./pool-map-flags";
 import { PoolMapRow } from "./pool-map-row";
+import { DropLine } from "./row-place";
 import type { PoolDraftState } from "./use-pool-draft";
 
 /** A short list needs no search box. */
@@ -61,7 +61,7 @@ export function PoolMapsPanel({
 		if (from < 0 || to === from || to < 0 || to >= ids.length) {
 			return;
 		}
-		setMaps(moveMap(maps, from, to));
+		setMaps(moveItem(maps, from, to));
 		setSaid(`${labelOf(key)}, ${to + 1} of ${ids.length}`);
 	};
 	const { drag, start } = useRowDrag(list, ids, move);
@@ -89,18 +89,7 @@ export function PoolMapsPanel({
 				}
 				title={countLabel(maps.length, "map")}
 			/>
-			{maps.some(({ map }) => isMvmMap(map)) ? (
-				<p className="rounded-lg bg-warning/10 px-3 py-2 text-sm">
-					Mission switches are saved here, but the game does not use them. Pick
-					the missions servers play in{" "}
-					<Link
-						className="underline underline-offset-4"
-						href={MISSION_POOLS_HREF}
-					>
-						Mission pools
-					</Link>
-				</p>
-			) : null}
+			{maps.some(({ map }) => isMvmMap(map)) ? <MissionsNote /> : null}
 			{searchable ? (
 				<SearchField
 					label="Find a map in this pool"
@@ -137,13 +126,7 @@ export function PoolMapsPanel({
 								place={index + 1}
 							/>
 						))}
-						{drag && drag.line !== null ? (
-							<li
-								aria-hidden="true"
-								className="pointer-events-none absolute inset-x-2 z-20 h-0.5 -translate-y-1/2 rounded-full bg-brand"
-								style={{ top: drag.line }}
-							/>
-						) : null}
+						{drag && drag.line !== null ? <DropLine top={drag.line} /> : null}
 					</ul>
 				</div>
 			) : (

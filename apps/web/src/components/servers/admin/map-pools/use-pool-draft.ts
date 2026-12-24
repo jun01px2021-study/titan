@@ -74,7 +74,7 @@ export function usePoolDraft(
 		/** Replace the editor's content: after a restore. */
 		load,
 		outdated: refused || (dirty && pool.revision > base.revision),
-		problem: dirty ? draftProblem(draft, missions) : null,
+		problem: dirty ? draftProblem(draft, missions, draftOf(base)) : null,
 		save,
 		setDraft: (patch: Partial<PoolDraft>) =>
 			setDraft((old) => ({ ...old, ...patch })),

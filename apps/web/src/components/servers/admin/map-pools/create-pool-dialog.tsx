@@ -4,6 +4,7 @@ import {
 	type MapPool,
 	POOL_MAPS_MAX,
 	POOL_NAME_MAX,
+	type PoolType,
 	parseRotation,
 } from "@hype/contracts/staff-map-pools";
 import { Button } from "@hype/ui/components/button";
@@ -25,14 +26,17 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+import { readUmc } from "./multimod-draft";
 import { addEntries } from "./pool-draft";
+import { PoolKindField } from "./pool-kind-field";
 import { POOLS_API, poolHref, useKeepPool } from "./pool-queries";
 import { RotationField } from "./rotation-field";
+import { UmcImportField } from "./umc-import-field";
 
 const NAME_ID = "pool-name";
 const MAPS_ID = "pool-rotation";
 
-/** A new pool: empty, or filled from the rotation file a server has now. */
+/** A new pool: empty, or filled from the file a server has now. */
 export function CreatePoolDialog({
 	open,
 	onOpenChange,
@@ -45,12 +49,30 @@ export function CreatePoolDialog({
 	const form = useFormErrors();
 	const [name, setName] = useState("");
 	const [text, setText] = useState("");
+	const [type, setType] = useState<PoolType>("rotation");
 	const parsed = useMemo(() => parseRotation(text), [text]);
+	const umc = useMemo(() => readUmc(text), [text]);
+	const mapsProblem = () => {
+		if (type === "multimod") {
+			return text.trim() && umc.categories.length === 0
+				? "Clear the text, or paste a umc_mapcycle.txt."
+				: umc.problem;
+		}
+		return parsed.entries.length > POOL_MAPS_MAX
+			? `A pool holds ${POOL_MAPS_MAX} maps at most.`
+			: null;
+	};
+	const onText = (value: string) => {
+		setText(value);
+		form.clear(MAPS_ID);
+	};
 	const create = useMutation({
 		mutationFn: () =>
 			api.post<MapPool>(POOLS_API, {
-				maps: addEntries([], parsed.entries),
 				name: name.trim(),
+				...(type === "multimod"
+					? { categories: umc.categories, maps: umc.maps, type }
+					: { maps: addEntries([], parsed.entries) }),
 			}),
 		onError: (error) =>
 			toast.error(errorMessage(error, "Could not create the pool")),
@@ -70,10 +92,7 @@ export function CreatePoolDialog({
 					onSubmit={form.onSubmit(
 						() => create.mutate(),
 						() => ({
-							[MAPS_ID]:
-								parsed.entries.length > POOL_MAPS_MAX
-									? `A pool holds ${POOL_MAPS_MAX} maps at most.`
-									: null,
+							[MAPS_ID]: mapsProblem(),
 							[NAME_ID]: name.trim() ? null : "Give the pool a name.",
 						})
 					)}
@@ -100,17 +119,31 @@ export function CreatePoolDialog({
 						/>
 						{form.error(NAME_ID)}
 					</Field>
-					<RotationField
-						hint="Paste a server's mapcycle.txt to start with the rotation it has now."
-						id={MAPS_ID}
-						label="Maps, one per line (optional)"
-						onChange={(value) => {
-							setText(value);
+					<PoolKindField
+						onChange={(next) => {
+							setType(next);
 							form.clear(MAPS_ID);
 						}}
-						parsed={parsed}
-						value={text}
+						value={type}
 					/>
+					{type === "multimod" ? (
+						<UmcImportField
+							id={MAPS_ID}
+							label="umc_mapcycle.txt (optional)"
+							onChange={onText}
+							read={umc}
+							value={text}
+						/>
+					) : (
+						<RotationField
+							hint="Paste a server's mapcycle.txt to start with the rotation it has now."
+							id={MAPS_ID}
+							label="Maps, one per line (optional)"
+							onChange={onText}
+							parsed={parsed}
+							value={text}
+						/>
+					)}
 					{form.error(MAPS_ID)}
 					<DialogFooter>
 						<Button

@@ -7,6 +7,7 @@ import {
 	type MapPoolList,
 	POOL_DESCRIPTION_MAX,
 	POOL_NAME_MAX,
+	playedMaps,
 } from "@hype/contracts/staff-map-pools";
 import { Button } from "@hype/ui/components/button";
 import { Field, FieldLabel } from "@hype/ui/components/field";
@@ -26,7 +27,9 @@ import { toast } from "@/lib/toast";
 
 import { LeaveGuard } from "../leave-guard";
 import { BackToPools } from "./back-to-pools";
+import { MultimodPanel } from "./multimod-panel";
 import type { PoolDraft } from "./pool-draft";
+import { DraftKindField } from "./pool-kind-field";
 import { FlaggedMapList } from "./pool-map-flags";
 import { PoolMapsPanel } from "./pool-maps-panel";
 import {
@@ -41,9 +44,11 @@ import { PoolVersionsPanel } from "./pool-versions-panel";
 import { type PoolDraftState, usePoolDraft } from "./use-pool-draft";
 
 const FIELD_NAMES: Record<keyof PoolDraft, string> = {
+	categories: "categories",
 	description: "note",
 	maps: "maps",
 	name: "name",
+	type: "kind",
 };
 
 function DeletePool({ pool, inUse }: { pool: MapPool; inUse: boolean }) {
@@ -110,6 +115,7 @@ function DetailsPanel({
 					value={edit.draft.description}
 				/>
 			</Field>
+			<DraftKindField canEdit={canEdit} edit={edit} />
 		</Panel>
 	);
 }
@@ -128,7 +134,11 @@ function SaveBar({
 	pool: MapPool;
 }) {
 	const [asking, setAsking] = useState(false);
-	const flagged = flaggedMaps(catalog, edit.draft.maps, pool.maps);
+	const flagged = flaggedMaps(
+		catalog,
+		playedMaps(edit.draft),
+		playedMaps(pool)
+	);
 	const busy = edit.save.isPending;
 	const names = edit.changed.map((field) => FIELD_NAMES[field]).join(", ");
 	const problem = edit.outdated
@@ -218,7 +228,11 @@ export function PoolEditor({
 				className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]"
 				inert={edit.save.isPending}
 			>
-				<PoolMapsPanel canEdit={canEdit} catalog={catalog} edit={edit} />
+				{edit.draft.type === "multimod" ? (
+					<MultimodPanel canEdit={canEdit} catalog={catalog} edit={edit} />
+				) : (
+					<PoolMapsPanel canEdit={canEdit} catalog={catalog} edit={edit} />
+				)}
 				<div className="min-w-0 space-y-5">
 					<PoolServersPanel
 						canEdit={canEdit}

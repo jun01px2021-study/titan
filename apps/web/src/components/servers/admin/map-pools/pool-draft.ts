@@ -1,30 +1,80 @@
 // The unsaved state of the map pool editor: what staff changed on the page
 // before they press Save. Pure, so every edit is covered by a test.
 import {
+	fullCategory,
+	fullPoolMap,
+	multimodProblem,
+} from "@hype/contracts/multimod-pool";
+import {
 	isPoolMap,
 	type MapPool,
 	type MapPoolCatalog,
 	POOL_NAME_MAX,
+	type PoolCategory,
 	type PoolMap,
+	type PoolType,
 	poolEntryKey,
 	poolMapsProblem,
 } from "@hype/contracts/staff-map-pools";
 
 export interface PoolDraft {
+	/** Multi-Mod only, in the order of the vote. */
+	categories: PoolCategory[];
 	description: string;
 	maps: PoolMap[];
 	name: string;
+	type: PoolType;
 }
 
-export const draftOf = ({ description, maps, name }: MapPool): PoolDraft => ({
+export const draftOf = ({
+	categories,
 	description,
 	maps,
 	name,
+	type,
+}: MapPool): PoolDraft => ({
+	categories: categories ?? [],
+	description,
+	maps,
+	name,
+	type: type ?? "rotation",
 });
 
+const mapText = (maps: readonly PoolMap[]) =>
+	JSON.stringify(
+		maps
+			.map(fullPoolMap)
+			.map((m) => ({ ...m, offMissions: m.offMissions.toSorted() }))
+	);
 const sameMaps = (a: readonly PoolMap[], b: readonly PoolMap[]) =>
-	JSON.stringify(a.map((m) => [m.group, m.map, m.offMissions.toSorted()])) ===
-	JSON.stringify(b.map((m) => [m.group, m.map, m.offMissions.toSorted()]));
+	mapText(a) === mapText(b);
+
+const categoryText = (categories: readonly PoolCategory[]) =>
+	JSON.stringify(categories.map(fullCategory));
+
+/**
+ * The maps and categories to send. A field that is left out of a map keeps its
+ * saved value, so a Multi-Mod pool, and a change of kind, name every one.
+ */
+function contentChanges(
+	draft: PoolDraft,
+	saved: PoolDraft
+): Partial<PoolDraft> {
+	const categories = draft.categories.map(fullCategory);
+	if (draft.type !== saved.type) {
+		return { categories, maps: draft.maps.map(fullPoolMap), type: draft.type };
+	}
+	const moved = !sameMaps(draft.maps, saved.maps);
+	if (draft.type === "rotation") {
+		return moved ? { maps: draft.maps } : {};
+	}
+	return {
+		...(categoryText(draft.categories) === categoryText(saved.categories)
+			? {}
+			: { categories }),
+		...(moved ? { maps: draft.maps.map(fullPoolMap) } : {}),
+	};
+}
 
 /** The fields to send: only what differs from the saved pool. */
 export function draftChanges(
@@ -36,21 +86,21 @@ export function draftChanges(
 	return {
 		...(name === saved.name ? {} : { name }),
 		...(description === saved.description ? {} : { description }),
-		...(sameMaps(draft.maps, saved.maps) ? {} : { maps: draft.maps }),
+		...contentChanges(draft, saved),
 	};
 }
 
-/** Put the map at `from` at place `to`; the others close the gap. */
-export function moveMap(
-	maps: readonly PoolMap[],
+/** Put the item at `from` at place `to`; the others close the gap. */
+export function moveItem<T>(
+	items: readonly T[],
 	from: number,
 	to: number
-): PoolMap[] {
-	const next = [...maps];
-	const [moved] = next.splice(from, 1);
-	if (!moved) {
+): T[] {
+	const next = [...items];
+	if (from < 0 || from >= next.length) {
 		return next;
 	}
+	const [moved] = next.splice(from, 1) as [T];
 	next.splice(Math.max(0, Math.min(to, next.length)), 0, moved);
 	return next;
 }
@@ -130,7 +180,9 @@ export function mapsToAdd(
 /** Why the draft cannot be saved, in words; null when it can. */
 export function draftProblem(
 	draft: PoolDraft,
-	missions: MapPoolCatalog["missions"]
+	missions: MapPoolCatalog["missions"],
+	/** The saved pool: maps that did not change are not in the way of a save. */
+	saved?: PoolDraft
 ): string | null {
 	const name = draft.name.trim();
 	if (!name) {
@@ -139,6 +191,13 @@ export function draftProblem(
 	if (name.length > POOL_NAME_MAX) {
 		return `A name has at most ${POOL_NAME_MAX} characters.`;
 	}
-	const problem = poolMapsProblem(draft.maps, missions);
+	if (saved && Object.keys(contentChanges(draft, saved)).length === 0) {
+		return null;
+	}
+	const problem =
+		poolMapsProblem(draft.maps, missions) ??
+		(draft.type === "multimod"
+			? multimodProblem(draft.categories, draft.maps)
+			: null);
 	return problem ? `${problem}.` : null;
 }

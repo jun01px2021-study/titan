@@ -17,9 +17,10 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 
 const PLACE_ID = "pool-map-place";
 
-/** Move a map by number: quicker than a long drag, and works with the keyboard. */
+/** Move a map or category by number: quicker than a long drag, and works with the keyboard. */
 export function MoveMapDialog({
 	map,
+	noun = "map",
 	place,
 	total,
 	open,
@@ -27,6 +28,7 @@ export function MoveMapDialog({
 	onMove,
 }: {
 	map: string;
+	noun?: "category" | "map";
 	/** Where it is now, from 1. */
 	place: number;
 	total: number;
@@ -57,7 +59,9 @@ export function MoveMapDialog({
 					<DialogHeader>
 						<DialogTitle className="break-all pr-8">Move {map}</DialogTitle>
 						<DialogDescription>
-							The other maps shift to make room.
+							{noun === "map"
+								? "The other maps shift to make room."
+								: "Its maps move with it. The other categories shift to make room."}
 						</DialogDescription>
 					</DialogHeader>
 					<Field>
@@ -83,7 +87,7 @@ export function MoveMapDialog({
 						>
 							Cancel
 						</Button>
-						<Button type="submit">Move map</Button>
+						<Button type="submit">Move {noun}</Button>
 					</DialogFooter>
 				</form>
 			</DialogContent>
