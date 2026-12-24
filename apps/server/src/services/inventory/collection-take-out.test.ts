@@ -14,6 +14,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { createListing } from "../market/listings";
 import { acceptOffer } from "../market/trades";
+import { invalidateStoreCatalog } from "./catalog-cache";
 import { slotIntoCollection, takeOutOfCollection } from "./collection";
 import { collectionBook } from "./collection-book";
 import { wrapItem } from "./gift-wrap";
@@ -145,6 +146,8 @@ describe("in and out", () => {
 		const player = await makePlayer("Pyro");
 		const other = await makePlayer("Spy");
 		const hat = await makeStoreItem({ type: "Trail" });
+		// The book reads the catalogue from memory.
+		invalidateStoreCatalog();
 		const { id } = await giveCopy(player, hat._id);
 		await slotIntoCollection(player, id);
 		const find = async (viewer: Player) => {

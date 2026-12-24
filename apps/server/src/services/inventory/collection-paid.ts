@@ -1,7 +1,11 @@
 // Slotting pays XP once per item for a player and once per copy whoever owns
 // it (#1821), so taking an item out and slotting it again pays nothing. The
 // item history remembers it: it is only ever added to.
-import { ItemHistoryModel, type mongoose } from "@hype/db";
+import {
+	type ItemHistoryEvent,
+	ItemHistoryModel,
+	type mongoose,
+} from "@hype/db";
 
 import { oid } from "./owned-counts";
 
@@ -13,7 +17,8 @@ interface PaidCopy {
 }
 
 /** `banked`: put in the book. `used`: the same before a copy could come back. */
-const PUT_IN = { event: { $in: ["banked", "used"] }, via: "collection" };
+const PUT_IN_EVENTS: ItemHistoryEvent[] = ["banked", "used"];
+const PUT_IN = { event: { $in: PUT_IN_EVENTS }, via: "collection" };
 
 /** Which of `copies` `userId` gets no slotting XP for any more. */
 export async function slottingPaid(

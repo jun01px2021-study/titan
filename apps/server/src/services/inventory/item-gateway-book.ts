@@ -87,7 +87,7 @@ export async function holdForBook(
 		{ _id: inventoryId, userId },
 		null,
 		{ session }
-	).lean<InventoryRowLean>();
+	).lean<InventoryRowLean & { wrap?: unknown }>();
 	// An empty stack (quantity 0) is no copy.
 	if (!row || (row.quantity ?? 1) < 1 || isBroken(row) || isWrapped(row)) {
 		return null;
