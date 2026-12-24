@@ -3,7 +3,8 @@
 // the idea of "[TF2] Themes" by J-Factor (GPL v3,
 // https://forums.alliedmods.net/showthread.php?t=105608); the table is in
 // themes_pure.sp, who gets to choose in themes_choose.sp, the menu in
-// themes_menu.sp.
+// themes_menu.sp, a mix of an admin's own in themes_custom.sp and the presets that
+// every server shares in themes_presets.sp (#1857).
 //
 // What a theme changes, without client commands or screen overlays, and all of it
 // on the map that is running, without a new round:
@@ -30,6 +31,7 @@
 
 static ConVar s_cvSky;
 static ThemeId s_eTheme = Theme_None;    // the theme on this map
+static int s_iThemeVersion;              // ... and which state of it: a mix and a preset can change
 static char s_sMapSky[64];               // the map's own sky
 static int s_iSun = -1;                  // the brightness of its sun, -1 for none
 static bool s_bMapNight;                 // it is night already
@@ -52,6 +54,7 @@ void Theme_Init()
 void Theme_OnMapStart()
 {
 	s_eTheme = Theme_None;
+	s_iThemeVersion = 0;
 	s_iLight = THEME_LIGHT_MAP;
 	s_iLightGoal = THEME_LIGHT_MAP;
 	s_hLight = null; // the map change stopped it
@@ -74,6 +77,7 @@ void Theme_OnMapStart()
 			AddFileToDownloadsTable(path);
 		}
 	}
+	ThemePresets_OnMapStart(); // a saved choice can be a preset
 	ThemeChoose_OnMapStart(sky);
 	if (s_eTheme == Theme_None && !StrEqual(sky, s_sMapSky, false) && Theme_IsOurSky(sky))
 	{
@@ -98,7 +102,7 @@ void Theme_OnPluginEnd()
 /** A new round has made the map's entities again: the sun is back and our colours are gone. */
 void Theme_OnRoundStart()
 {
-	if (s_eTheme != Theme_None)
+	if (!Theme_SkyIsMap(s_eTheme))
 	{
 		int left = 0;
 		for (int i = 0; i < s_iSunCount; i++)
@@ -118,12 +122,19 @@ void Theme_OnClientDisconnect(int client)
 {
 	s_bSkyFogSet[client] = false;
 	ThemeColor_OnClientDisconnect(client);
+	ThemeCustom_OnClientDisconnect(client);
 }
 
 /** The theme on this map, Theme_None for the map's own look. */
 ThemeId Theme_Current()
 {
 	return s_eTheme;
+}
+
+/** ... and its name for people. */
+void Theme_CurrentTitle(char[] title, int maxlen)
+{
+	Theme_ChoiceTitle(view_as<int>(s_eTheme), title, maxlen);
 }
 
 /** It is night on this map already. */
@@ -182,11 +193,14 @@ void Theme_Set(ThemeId theme, bool atOnce, const char[] why)
 		LogMessage("Theme: night wanted (%s), but this map is night already and stays as it is", why);
 		theme = Theme_None;
 	}
-	if (theme == s_eTheme)
+	ThemeLook look;
+	Look_Of(theme, look);
+	if (theme == s_eTheme && look.version == s_iThemeVersion)
 	{
 		return;
 	}
 	s_eTheme = theme;
+	s_iThemeVersion = look.version;
 	char sky[64];
 	Theme_SkyName(theme, sky, sizeof(sky));
 	s_cvSky.SetString(sky);
@@ -195,7 +209,7 @@ void Theme_Set(ThemeId theme, bool atOnce, const char[] why)
 		Theme_SkyOwn(client);
 	}
 	Theme_LightTo(theme == Theme_None ? THEME_LIGHT_MAP : Theme_LightFor(theme, s_iSun), atOnce);
-	if (theme == Theme_None)
+	if (Theme_SkyIsMap(theme))
 	{
 		Theme_SunBack();
 	}
@@ -209,18 +223,25 @@ void Theme_Set(ThemeId theme, bool atOnce, const char[] why)
 	{
 		Weather_Refresh(); // the fog, and what falls
 	}
-	LogMessage("Theme: %s on (%s): sky %s, light %c, %d suns out, %d colour files", g_sThemeNames[theme], why, sky, s_iLightGoal, s_iSunCount, colors);
+	LogMessage("Theme: %s on (%s): sky %s, light %c, %d suns out, %d colour files", look.name, why, sky, s_iLightGoal, s_iSunCount, colors);
 }
 
-/** The sky picture of a theme, the map's own for Theme_None. */
+/** The sky picture of a theme, the map's own for Theme_None and for a mix that keeps it. */
 static void Theme_SkyName(ThemeId theme, char[] sky, int maxlen)
 {
-	if (theme == Theme_None)
+	Theme_SkyForAll(theme, sky, maxlen);
+	if (StrEqual(sky, THEME_SKY_MAP))
 	{
 		strcopy(sky, maxlen, s_sMapSky);
-		return;
 	}
-	Theme_SkyForAll(theme, sky, maxlen);
+}
+
+/** The theme leaves the map its own sky, and with it the glow of its sun. */
+static bool Theme_SkyIsMap(ThemeId theme)
+{
+	ThemeLook look;
+	Look_Of(theme, look);
+	return StrEqual(look.sky, THEME_SKY_MAP);
 }
 
 /** The sky of this map is a download of ours: this player gets it when their game has the files (asked once a map). */
@@ -229,7 +250,9 @@ void Theme_SkyOwn(int client)
 	ThemeId theme = client == Fog_PreviewClient() ? Fog_ThemeSeen(client) : s_eTheme;
 	if (theme != Theme_None && Theme_SkyIsOwn(theme) && Seasonal_IsHuman(client) && Fall_HasFiles(client))
 	{
-		s_cvSky.ReplicateToClient(client, g_sThemeSky[theme]);
+		ThemeLook look;
+		Look_Of(theme, look);
+		s_cvSky.ReplicateToClient(client, look.sky);
 	}
 }
 
@@ -330,8 +353,9 @@ void Theme_SkyFog(int client)
 	ThemeId theme = Fog_ThemeSeen(client);
 	if (theme != Theme_None && Theme_HasFog(theme) && g_bSnowSetting[client])
 	{
-		int color = g_iThemeSkyFogColor[theme][0] | (g_iThemeSkyFogColor[theme][1] << 8)
-			| (g_iThemeSkyFogColor[theme][2] << 16) | (255 << 24);
+		ThemeLook look;
+		Look_Of(theme, look);
+		int color = look.farColor[0] | (look.farColor[1] << 8) | (look.farColor[2] << 16) | (255 << 24);
 		if (GetEntProp(client, Prop_Send, props[0]) == color)
 		{
 			return;

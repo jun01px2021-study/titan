@@ -65,7 +65,9 @@ int ThemeColor_Set(ThemeId theme, bool atOnce)
 /** A new round takes away what plugins made and starts the map's own again. */
 void ThemeColor_OnRoundStart()
 {
-	if (g_sThemeColors[s_eColorTheme][0] != '\0')
+	ThemeLook look;
+	Look_Of(s_eColorTheme, look);
+	if (look.colors[0] != '\0')
 	{
 		ThemeColor_Drop(s_iColorRef, true);
 		ThemeColor_Make(s_eColorTheme, s_iColorRef, true);
@@ -121,12 +123,14 @@ static int ThemeColor_Make(ThemeId theme, int refs[THEME_COLOR_MOST], bool atOnc
 	char files[THEME_COLOR_MOST][16], path[PLATFORM_MAX_PATH];
 	int count = Theme_ColorFiles(theme, files);
 	int up = 0;
+	ThemeLook look;
+	Look_Of(theme, look);
 	for (int i = 0; i < count; i++)
 	{
 		int entity = Titan_CanSpawnEntity() ? CreateEntityByName("color_correction") : -1;
 		if (entity <= MaxClients)
 		{
-			LogMessage("Theme: no room for entities, not all colours of %s", g_sThemeNames[theme]);
+			LogMessage("Theme: no room for entities, not all colours of %s", look.name);
 			break;
 		}
 		ThemeColor_Path(files[i], path, sizeof(path));
@@ -134,7 +138,7 @@ static int ThemeColor_Make(ThemeId theme, int refs[THEME_COLOR_MOST], bool atOnc
 		DispatchKeyValue(entity, "filename", path);
 		DispatchKeyValueFloat(entity, "minfalloff", -1.0); // both -1: the whole map
 		DispatchKeyValueFloat(entity, "maxfalloff", -1.0);
-		DispatchKeyValueFloat(entity, "maxweight", 1.0);
+		DispatchKeyValueFloat(entity, "maxweight", float(look.strength) / 100.0);
 		DispatchKeyValueFloat(entity, "fadeInDuration", THEME_COLOR_FADE);
 		DispatchKeyValueFloat(entity, "fadeOutDuration", THEME_COLOR_FADE);
 		DispatchKeyValue(entity, "StartDisabled", atOnce ? "0" : "1");

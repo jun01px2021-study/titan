@@ -9,6 +9,9 @@ void Themes_RunTests()
 	Tests_Run("Themes: the table", Test_ThemeTable);
 	Tests_Run("Themes: their colours and what falls", Test_ThemeColors);
 	Tests_Run("Themes: what an admin can choose", Test_ThemeChoices);
+	Tests_Run("Themes: the lists of Customize", Test_ThemeLists);
+	Tests_Run("Themes: a mix of one's own", Test_ThemeMix);
+	Tests_Run("Themes: saved presets", Test_ThemePresets);
 	Tests_Run("Themes: who goes first", Test_ThemeOrder);
 	Tests_Run("Themes: what a Weather Machine offers", Test_ThemeItem);
 	Tests_Run("Themes: random", Test_ThemeRandom);
@@ -101,7 +104,103 @@ void Test_ThemeChoices()
 	AssertStrEq("its title", title, "Random");
 	Theme_ChoiceTitle(0, title, sizeof(title));
 	AssertStrEq("the title of off", title, "The map's own look");
-	AssertFalse("the map's sky is not ours", Theme_IsOurSky("sky_badlands_01") || Theme_IsOurSky(""));
+	AssertFalse("the map's sky is not ours", Theme_IsOurSky("sky_of_some_map") || Theme_IsOurSky("map") || Theme_IsOurSky(""));
+}
+
+void Test_ThemeLists()
+{
+	int skies = sizeof(g_sSkyNames);
+	AssertTrue("a title and a group for each sky", sizeof(g_sSkyTitles) == skies && sizeof(g_iSkyGroup) == skies);
+	for (int i = 0; i < skies; i++)
+	{
+		AssertEq(g_sSkyNames[i], Look_Sky(g_sSkyNames[i]), i); // twice in the list would find the first
+		AssertTrue("a title that fits a menu line", g_sSkyTitles[i][0] != '\0' && strlen(g_sSkyTitles[i]) <= 40);
+		AssertTrue("a group that is there", g_iSkyGroup[i] >= 0 && g_iSkyGroup[i] < sizeof(g_sSkyGroups));
+		AssertEq("only the map's own is in the first", view_as<int>(g_iSkyGroup[i] == 0), view_as<int>(i == 0));
+	}
+	AssertEq("nine lights, the sixth is the map's", THEME_LIGHT_LOW + sizeof(g_sLookLights) - 1, THEME_LIGHT_HIGH);
+	AssertEq("a title for each set of colours", sizeof(g_sLookColorTitles), sizeof(g_sLookColors));
+	AssertEq("... for each colour of the fog", sizeof(g_sLookFogTitles), sizeof(g_iLookFogColors));
+	AssertEq("... for each distance", sizeof(g_sLookFarTitles), sizeof(g_flLookFar));
+	AssertTrue("... and for all that can be in the air", sizeof(g_sLookAirTitles) == THEME_AIRS && sizeof(g_sLookAirKeys) == THEME_AIRS);
+	AssertEq("the presets fit", THEME_PRESET + THEME_PRESETS - view_as<int>(Theme_Count), THEME_OWN);
+	for (int i = 0; i < view_as<int>(Theme_Count); i++)
+	{
+		ThemeLook look;
+		Look_Of(view_as<ThemeId>(i), look);
+		AssertTrue(look.name, Look_Sky(look.sky) != -1 && Look_Color(look.colors) != -1);
+	}
+}
+
+void Test_ThemeMix()
+{
+	ThemeLook look, got;
+	Look_Of(Theme_None, look);
+	strcopy(look.name, sizeof(ThemeLook::name), THEME_MIX_NAME);
+	look.air[THEME_AIR_SNOW] = 3;
+	look.air[0] = 1;
+	Look_Put(THEME_MIX, look);
+	Look_Of(THEME_MIX, got);
+	AssertStrEq("it keeps the map's sky", got.sky, THEME_SKY_MAP);
+	AssertTrue("lightning brings the fog it glows in", got.fogDensity >= THEME_FOG_FLASH && Theme_HasFog(THEME_MIX));
+	AssertTrue("snow and lightning", Theme_Has(THEME_MIX, THEME_SNOWS) && Theme_Has(THEME_MIX, THEME_LIGHTNING));
+	AssertFalse("no rain", Theme_Has(THEME_MIX, THEME_RAINS));
+	int version = got.version;
+	strcopy(look.sky, sizeof(ThemeLook::sky), "sky_of_some_map");
+	strcopy(look.colors, sizeof(ThemeLook::colors), "pink");
+	look.light = 'a';
+	look.fogDensity = 1.0;
+	look.fogEnd = 10.0;
+	look.strength = 900;
+	look.air[THEME_AIR_SNOW] = 9;
+	Look_Put(THEME_MIX, look);
+	Look_Of(THEME_MIX, got);
+	AssertTrue("a change is noticed", got.version != version);
+	AssertStrEq("a sky nobody has is the map's", got.sky, THEME_SKY_MAP);
+	AssertStrEq("colours that are not there are none", got.colors, "");
+	AssertEq("never too dark to see players", got.light, THEME_LIGHT_LOW);
+	AssertTrue("nobody can hide in the fog", got.fogDensity <= THEME_FOG_MAX && got.fogEnd >= THEME_FOG_NEAR && got.fogStart < got.fogEnd);
+	AssertEq("the strength", got.strength, 100);
+	AssertEq("the amount", got.air[THEME_AIR_SNOW], THEME_AIR_MOST);
+	AssertEq("a dark mix leaves a dim map alone", Theme_LightFor(THEME_MIX, 60), THEME_LIGHT_MAP);
+	look.light = THEME_LIGHT_HIGH;
+	Look_Put(THEME_MIX, look);
+	AssertEq("a bright one makes it brighter", Theme_LightFor(THEME_MIX, 60), THEME_LIGHT_HIGH);
+	AssertEq("its name cannot be chosen", Theme_ChoiceByName(THEME_MIX_NAME), THEME_UNSET);
+	int color[3];
+	char hex[16];
+	Look_FromHex("#17ff33", color);
+	AssertTrue("a colour of the website", color[0] == 0x17 && color[1] == 0xff && color[2] == 0x33);
+	Look_ToHex(color, hex, sizeof(hex));
+	AssertStrEq("and back", hex, "#17ff33");
+	Look_NextFar(got);
+	AssertTrue("the next distance is one of the list", got.fogEnd == g_flLookFar[Look_FarStep(got.fogEnd)]);
+	got.fogDensity = 0.30;
+	Look_NextThick(got);
+	AssertTrue("off after the strongest", got.fogDensity == 0.0);
+}
+
+void Test_ThemePresets()
+{
+	int slot = Look_PresetSlot("");
+	AssertEq("the first free place", slot, THEME_PRESET);
+	AssertEq("not there yet", Theme_ChoiceByName("woods"), THEME_UNSET);
+	ThemeLook look;
+	Look_Of(Theme_GhostTown, look);
+	strcopy(look.name, sizeof(ThemeLook::name), "woods");
+	strcopy(look.title, sizeof(ThemeLook::title), "Quiet woods");
+	Look_Put(view_as<ThemeId>(slot), look);
+	AssertEq("chosen by its name", Theme_ChoiceByName("Woods"), slot);
+	char text[32];
+	Theme_ChoiceName(slot, text, sizeof(text));
+	AssertStrEq("saved under it", text, "woods");
+	Theme_ChoiceTitle(slot, text, sizeof(text));
+	AssertStrEq("shown with its title", text, "Quiet woods");
+	AssertTrue("it looks like what it was made from", Theme_HasFog(view_as<ThemeId>(slot)) == Theme_HasFog(Theme_GhostTown));
+	AssertTrue("the next one gets another place", Look_PresetSlot("") != slot);
+	AssertFalse("a Weather Machine has only ours", Theme_ForItem(view_as<ThemeId>(slot), false));
+	g_ThemeOwn[slot - view_as<int>(Theme_Count)].name[0] = '\0';
+	AssertEq("gone", Theme_ChoiceByName("woods"), THEME_UNSET);
 }
 
 void Test_ThemeOrder()

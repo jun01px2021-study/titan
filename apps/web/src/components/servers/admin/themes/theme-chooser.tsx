@@ -15,10 +15,16 @@ import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useId, useState } from "react";
 
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
+import { ConfirmButton } from "@/components/core/confirm-button";
 
+import { lookText } from "./preset-model";
 import { choiceNote } from "./theme-model";
 import { ThemePicture } from "./theme-picture";
-import type { useChooseTheme } from "./theme-queries";
+import {
+	type useChooseTheme,
+	useThemeEverywhere,
+	useThemePresets,
+} from "./theme-queries";
 
 const CHOICES = [
 	{
@@ -34,10 +40,15 @@ const CHOICES = [
 	...SERVER_THEMES,
 ];
 
-const WHERES: readonly { hint: string; title: string; value: ThemeWhere }[] = [
+/** Every map of every server: not one server's choice, so its own route. */
+const EVERY_SERVER = "servers";
+type Place = ThemeWhere | typeof EVERY_SERVER;
+
+const WHERES: readonly { hint: string; title: string; value: Place }[] = [
 	{ hint: "Until the map ends", title: "This map now", value: "now" },
 	{ hint: "Every time it runs", title: "This map always", value: "always" },
 	{ hint: "Of this server", title: "Every map", value: "every" },
+	{ hint: "Every map of them", title: "Every server", value: EVERY_SERVER },
 ];
 
 const CARD =
@@ -52,6 +63,29 @@ function RadioText({ hint, title }: { hint: ReactNode; title: ReactNode }) {
 	);
 }
 
+/** Sends a theme to every server, after a question. */
+function EverywhereButton({ theme, title }: { theme: string; title: string }) {
+	const everywhere = useThemeEverywhere();
+	return (
+		<ConfirmButton
+			busy={everywhere.isPending}
+			confirmLabel="Use everywhere"
+			description={
+				theme === THEME_NONE
+					? "This removes every theme saved on every server, also the ones for single maps."
+					: "Every map of every game server gets it from now on. A map with its own saved theme keeps that one."
+			}
+			disabled={!theme}
+			onConfirm={() => everywhere.mutate(theme)}
+			size="default"
+			title={`Use ${title} on every server?`}
+			variant="default"
+		>
+			{theme ? `Send ${title} to every server` : "Pick a theme first"}
+		</ConfirmButton>
+	);
+}
+
 /** Pick a theme and where it counts; the server gets it as `sm_theme`. */
 export function ThemeChooser({
 	choose,
@@ -62,8 +96,20 @@ export function ThemeChooser({
 }) {
 	const id = useId();
 	const [theme, setTheme] = useState("");
-	const [where, setWhere] = useState<ThemeWhere>("now");
-	const note = theme ? choiceNote(state, theme, where) : "";
+	const [where, setWhere] = useState<Place>("now");
+	const { presets, titleOf } = useThemePresets();
+	const choices = [
+		...CHOICES,
+		...presets.map(({ look, name, title }) => ({
+			hint: `Preset: ${lookText(look)}`,
+			name,
+			title,
+		})),
+	];
+	const note =
+		theme && where !== EVERY_SERVER
+			? choiceNote(state, theme, where, titleOf)
+			: "";
 	const sending = choose.isPending && choose.variables.theme !== THEME_AUTO;
 	return (
 		<Panel aria-label="Choose a theme">
@@ -71,7 +117,7 @@ export function ThemeChooser({
 				className="space-y-5"
 				onSubmit={(event) => {
 					event.preventDefault();
-					if (theme) {
+					if (theme && where !== EVERY_SERVER) {
 						choose.mutate({ map: state.map, theme, where });
 					}
 				}}
@@ -86,7 +132,7 @@ export function ThemeChooser({
 					onValueChange={(value) => setTheme(String(value))}
 					value={theme}
 				>
-					{CHOICES.map((choice) => (
+					{choices.map((choice) => (
 						<label
 							className={cn(CARD, "flex-col gap-2 p-2")}
 							htmlFor={`${id}-${choice.name}`}
@@ -106,8 +152,8 @@ export function ThemeChooser({
 				</RadioGroup>
 				<RadioGroup
 					aria-label="Where it counts"
-					className="grid gap-2 sm:grid-cols-3"
-					onValueChange={(value) => setWhere(value as ThemeWhere)}
+					className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
+					onValueChange={(value) => setWhere(value as Place)}
 					value={where}
 				>
 					{WHERES.map((choice) => (
@@ -126,13 +172,17 @@ export function ThemeChooser({
 					))}
 				</RadioGroup>
 				<div className="flex flex-wrap items-center gap-3">
-					<Button
-						busy={sending}
-						disabled={!theme || choose.isPending}
-						type="submit"
-					>
-						{theme ? `Send ${themeTitle(theme)}` : "Pick a theme first"}
-					</Button>
+					{where === EVERY_SERVER ? (
+						<EverywhereButton theme={theme} title={titleOf(theme)} />
+					) : (
+						<Button
+							busy={sending}
+							disabled={!theme || choose.isPending}
+							type="submit"
+						>
+							{theme ? `Send ${titleOf(theme)}` : "Pick a theme first"}
+						</Button>
+					)}
 					<p
 						aria-live="polite"
 						className="text-muted-foreground text-sm"

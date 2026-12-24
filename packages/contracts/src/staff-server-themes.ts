@@ -78,6 +78,9 @@ export const THEME_RANDOM = "random";
 /** Takes a choice back: the next one in line counts again. */
 export const THEME_AUTO = "auto";
 
+/** A mix of an admin that is not saved as a preset. */
+export const THEME_CUSTOM = "custom";
+
 /** Where a choice counts: this map until it ends, this map always, every map. */
 export const THEME_WHERES = ["now", "always", "every"] as const;
 export type ThemeWhere = (typeof THEME_WHERES)[number];
@@ -94,6 +97,7 @@ export type ServerThemeFrom =
 const TITLES = new Map<string, string>([
 	...SERVER_THEMES.map(({ name, title }) => [name, title] as const),
 	[THEME_AUTO, "The usual look"],
+	[THEME_CUSTOM, "A custom mix"],
 	[THEME_NONE, "The map's own look"],
 	[THEME_RANDOM, "Random"],
 ]);

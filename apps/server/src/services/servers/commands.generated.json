@@ -1502,14 +1502,14 @@
 	{
 		"alias": "",
 		"category": "Staff",
-		"command": "sm_theme <info/a theme/random/off/auto> [now/next/always/every] [map]",
-		"description": "The sky, light and fog of a map: sm_theme <info/a theme/random/off/auto> [now/next/always/every] [map]. Staff only (admin flag i)."
+		"command": "sm_theme <info/a theme/random/off/auto/presets> [now/next/always/every] [map]",
+		"description": "The sky, light and fog of a map: sm_theme <info/a theme/random/off/auto/presets> [now/next/always/every] [map]. Staff only (admin flag i)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_themes",
-		"description": "Menu to choose the sky, light and fog of this map or of every map. Staff only (admin flag i)."
+		"description": "Menu to choose or make the sky, light, fog and weather of this map, of every map or of every server. Staff only (admin flag i)."
 	},
 	{
 		"alias": "",

@@ -1,11 +1,15 @@
-// titan-seasonal: falling leaves, rain, fireflies, mist and dust (titantf/titan#1857),
-// included before weather.sp. The numbers are in weather_fall_pure.sp.
+// titan-seasonal: falling leaves, rain, fireflies, mist, dust and a theme's snow
+// (titantf/titan#1857), included before weather.sp. The numbers are in
+// weather_fall_pure.sp, the entities in weather_fall_stack.sp.
 //
-// Built like the bigger flakes of weather_snow.sp: one env_smokestack for each
-// player, over their head and sent to them only, never more than FALL_MOST pieces
-// alive, and never at the same time as those flakes. It is no func_precipitation:
-// one over a whole map crashed games (AttackonTeufort/AOT#94), and its rain has no
-// limit.
+// Built like the bigger flakes of weather_snow.sp: for each player one env_smokestack
+// for each kind, over their head and sent to them only, never more than FALL_ALL
+// pieces alive. A theme has one kind, an admin's mix can have more. It is no
+// func_precipitation: one over a whole map crashed games (AttackonTeufort/AOT#94),
+// and its rain has no limit.
+//
+// The snow here is for themes where snowfall.sp has no snow to give: a server or a map
+// without its boxes, a heavy fall, and an admin who looks at a theme alone.
 //
 // The pictures are TF2's own; the small files that name them come from our
 // download server. A game that fetches no materials would show checkers, so its
@@ -17,24 +21,23 @@
 
 #define FALL_SECONDS     0.2
 #define FALL_FLIPS       5      // readings of the sky in a row, so a doorway does not flicker
-#define FALL_MOVE        16.0   // smaller moves are not sent
 #define FALL_SOUND       "ambient/rain.wav" // TF2's own, it loops
-#define FALL_LOUD        0.22
-#define FALL_QUIET       0.08   // under a roof
 #define FALL_ASKED       (1 << 0)
 #define FALL_DOWNLOADS   (1 << 1) // cl_allowdownload
 #define FALL_MATERIALS   (1 << 2) // cl_downloadfilter
 
 static ConVar s_cvFall;          // titan_weather_fall
-static ConVar s_cvFallMax;       // titan_weather_fall_max
-static FallKind s_eFall = Fall_None;
+static const float s_flFallLoud[] = { 0.0, 0.14, 0.22, 0.30 };  // the rain for light, normal and heavy
+static const float s_flFallQuiet[] = { 0.0, 0.05, 0.08, 0.11 }; // ... under a roof
+static int s_iFallAmount[Fall_Count];         // what falls on this map: 0 off, 1 light, 2 normal, 3 heavy
+static int s_iFallRates[Fall_Count];          // ... in pieces a second
+static int s_iFallLimit = FALL_ALL;           // the most pieces around one player
+static bool s_bFallAny;                       // ... and whether anything does
+static int s_iFallGuest;                      // the admin who looks at a theme alone, 0 = nobody
+static int s_iFallGuestAmount[Fall_Count];
+static int s_iFallGuestRates[Fall_Count];
 static bool s_bFallReady[Fall_Count]; // its material is on this server and precached
 static Handle s_hFallTimer;
-static bool s_bFallCapLogged;
-static int s_iFallRef[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... }; // each player's own smokestack
-static int s_iFallEntity[MAXPLAYERS + 1];   // ... and its index, for the transmit hook
-static bool s_bFallOn[MAXPLAYERS + 1];      // it is falling
-static float s_flFallAt[MAXPLAYERS + 1][3];
 static bool s_bFallOutside[MAXPLAYERS + 1]; // the settled sky reading
 static int s_iFallFlip[MAXPLAYERS + 1] = { -1, ... }; // readings in a row against it; -1 = no reading yet
 static int s_iFallFiles[MAXPLAYERS + 1];    // FALL_ASKED and what the game answered
@@ -43,24 +46,25 @@ static float s_flFallVolume[MAXPLAYERS + 1]; // of the rain they hear, 0 = none
 void Fall_Init()
 {
 	s_cvFall = CreateConVar("titan_weather_fall", "1",
-		"1 = leaves, rain, fireflies, mist and dust are around each player in the themes that have them, and rain with sm_weather rain (titantf/titan#1857). Goes off with the snow when players drop.",
+		"1 = leaves, rain, fireflies, mist, dust and snowflakes are around each player in the themes that have them, and rain with sm_weather rain (titantf/titan#1857). Goes off with the snow when players drop.",
 		_, true, 0.0, true, 1.0);
-	s_cvFallMax = CreateConVar("titan_weather_fall_max", "24",
-		"Most players with leaves, rain, fireflies, mist or dust around them at once (one entity each, sent to that player only).",
-		_, true, 0.0, true, float(MAXPLAYERS));
+	FallStack_Init();
 	s_cvFall.AddChangeHook(OnWeatherHolidayChanged);
 	HookEvent("player_death", Event_FallDeath);
 }
 
 void Fall_OnMapStart()
 {
-	s_eFall = Fall_None; // a running timer stops itself unless something falls on the new map too
-	s_bFallCapLogged = false;
+	s_bFallAny = false; // a running timer stops itself unless something falls on the new map too
+	s_iFallGuest = 0;
+	for (int i = 0; i < view_as<int>(Fall_Count); i++)
+	{
+		s_iFallAmount[i] = 0;
+		s_iFallRates[i] = 0;
+	}
+	FallStack_OnMapStart();
 	for (int client = 0; client <= MAXPLAYERS; client++)
 	{
-		s_iFallRef[client] = INVALID_ENT_REFERENCE;
-		s_iFallEntity[client] = 0;
-		s_bFallOn[client] = false;
 		s_iFallFlip[client] = -1;
 		s_iFallFiles[client] = 0;
 		s_flFallVolume[client] = 0.0;
@@ -69,6 +73,11 @@ void Fall_OnMapStart()
 	char path[PLATFORM_MAX_PATH];
 	for (int i = 1; i < view_as<int>(Fall_Count); i++)
 	{
+		if (g_sFallPicture[i][0] == '\0') // the game's own file
+		{
+			s_bFallReady[i] = PrecacheModel(g_sFallMaterial[i], true) > 0;
+			continue;
+		}
 		Format(path, sizeof(path), "materials/%s", g_sFallMaterial[i]);
 		AddFileToDownloadsTable(path);
 		s_bFallReady[i] = Fall_Write(view_as<FallKind>(i), path) && PrecacheModel(g_sFallMaterial[i], true) > 0;
@@ -108,56 +117,124 @@ bool Fall_Can(FallKind kind)
 	return kind != Fall_None && s_cvFall != null && s_cvFall.BoolValue && s_bFallReady[kind] && !SnowWatch_Blocked();
 }
 
-/** What is in the air in a theme, Fall_None for nothing. */
-FallKind Fall_OfTheme(ThemeId theme)
+/** What is in the air in a theme, how much of each kind; its snow is not in it. */
+void Fall_OfTheme(ThemeId theme, int amounts[Fall_Count])
 {
-	static const int extras[] = { 0, THEME_LEAVES, THEME_RAINS, THEME_FIREFLIES, THEME_MIST, THEME_DUST };
-	for (int i = 1; i < sizeof(extras); i++)
+	ThemeLook look;
+	Look_Of(theme, look);
+	for (int i = 0; i < view_as<int>(Fall_Count); i++)
 	{
-		if (Theme_Has(theme, extras[i]))
-		{
-			return view_as<FallKind>(i);
-		}
+		amounts[i] = i > 0 && i <= view_as<int>(Fall_Dust) ? look.air[THEME_AIR_LEAVES + i - 1] : 0;
 	}
-	return Fall_None;
 }
 
-/** What falls on this map, Fall_None for nothing. */
-FallKind Fall_Now()
+/** This kind falls on this map. */
+bool Fall_Falls(FallKind kind)
 {
-	return s_eFall;
+	return s_iFallAmount[kind] > 0;
 }
 
-/** Lets this kind fall on the map, or nothing (cheap when nothing changed). */
-void Fall_Set(FallKind kind)
+/** ... or any. */
+bool Fall_Any()
 {
-	if (kind == s_eFall)
+	return s_bFallAny;
+}
+
+/** Lets these amounts fall on the map (cheap when nothing changed); `boxes`: with TF2's own snowfall. */
+void Fall_Set(const int amounts[Fall_Count], bool boxes)
+{
+	int limit = boxes ? FALL_WITH_SNOW : FALL_ALL;
+	bool same = limit == s_iFallLimit;
+	for (int i = 0; i < view_as<int>(Fall_Count); i++)
+	{
+		same = same && amounts[i] == s_iFallAmount[i];
+	}
+	if (same)
 	{
 		return;
 	}
+	bool had = s_bFallAny;
+	s_iFallLimit = limit;
+	Fall_Rates(s_iFallGuestAmount, s_iFallGuestRates, limit);
+	s_bFallAny = false;
+	for (int i = 0; i < view_as<int>(Fall_Count); i++)
+	{
+		s_iFallAmount[i] = amounts[i];
+		s_bFallAny = s_bFallAny || amounts[i] > 0;
+	}
+	Fall_Rates(s_iFallAmount, s_iFallRates, limit);
 	int gone = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		gone += Fall_Remove(client) ? 1 : 0;
+		if (client != s_iFallGuest)
+		{
+			gone += Fall_Trim(client, s_iFallRates);
+		}
 	}
-	FallKind before = s_eFall;
-	s_eFall = kind;
-	if (kind == Fall_None)
+	if (!s_bFallAny && !had) // only the limit is another
 	{
-		LogMessage("Weather: %s off (%d entities removed)", g_sFallNames[before], gone);
 		return;
 	}
-	if (s_hFallTimer == null) // the timer ends itself once nothing falls
+	if (!s_bFallAny)
+	{
+		LogMessage("Weather: nothing falls any more (%d entities removed)", gone);
+		return;
+	}
+	Fall_Start();
+	char text[160];
+	int most = 0;
+	for (int i = 1; i < view_as<int>(Fall_Count); i++)
+	{
+		if (s_iFallAmount[i] > 0)
+		{
+			Format(text, sizeof(text), "%s%s%s (%s)", text, text[0] == '\0' ? "" : ", ", g_sFallNames[i], g_sLookAmounts[s_iFallAmount[i]]);
+			most += SnowFlake_Most(s_iFallRates[i], g_iFallSpeed[i], g_iFallLength[i]);
+		}
+	}
+	LogMessage("Weather: %s on (at most %d pieces around each player, at most %d players)", text, most, FallStack_Max());
+}
+
+/** Shows one admin what falls in a theme, with its snow; the others keep what the map has. */
+void Fall_Preview(int client, const int amounts[Fall_Count])
+{
+	s_iFallGuest = client;
+	g_bSnowSkip[client] = true; // the bigger flakes of the map are not in the theme
+	Snow_Update(client);
+	for (int i = 0; i < view_as<int>(Fall_Count); i++)
+	{
+		s_iFallGuestAmount[i] = amounts[i];
+	}
+	Fall_Rates(s_iFallGuestAmount, s_iFallGuestRates, s_iFallLimit);
+	Fall_Trim(client, s_iFallGuestRates);
+	Fall_Start();
+	Fall_Update(client);
+}
+
+/** They have what falls on the map again. */
+void Fall_PreviewEnd()
+{
+	int client = s_iFallGuest;
+	s_iFallGuest = 0;
+	if (client != 0)
+	{
+		g_bSnowSkip[client] = false;
+		Snow_Update(client);
+		Fall_Update(client);
+	}
+}
+
+/** The timer ends itself once nothing falls. */
+static void Fall_Start()
+{
+	if (s_hFallTimer == null)
 	{
 		s_hFallTimer = CreateTimer(FALL_SECONDS, Timer_Fall, _, TIMER_REPEAT);
 	}
-	LogMessage("Weather: %s on (at most %d pieces around each player, at most %d players)",
-		g_sFallNames[kind], Fall_Most(kind), s_cvFallMax.IntValue);
 }
 
 public Action Timer_Fall(Handle timer)
 {
-	if (s_eFall == Fall_None)
+	if (!s_bFallAny && s_iFallGuest == 0)
 	{
 		s_hFallTimer = null;
 		return Plugin_Stop;
@@ -172,31 +249,55 @@ public Action Timer_Fall(Handle timer)
 /** Starts, moves or stops what falls around this player to match the weather, their settings, life and sky. */
 void Fall_Update(int client)
 {
-	if (s_eFall == Fall_None || !Seasonal_IsHuman(client) || !g_bSnowSetting[client] || g_bLowPerformance[client])
+	bool guest = client != 0 && client == s_iFallGuest;
+	// Never together with the bigger flakes of weather_snow.sp.
+	if ((!s_bFallAny && !guest) || (Snow_Falling() && !g_bSnowSkip[client]) || !Seasonal_IsHuman(client) || !g_bSnowSetting[client] || g_bLowPerformance[client])
 	{
 		Fall_Remove(client);
 		return;
 	}
-	bool outside = IsPlayerAlive(client) && Fall_Outside(client);
-	Fall_Hear(client, s_eFall != Fall_Rain ? 0.0 : outside ? FALL_LOUD : FALL_QUIET);
-	if (!outside || !Fall_HasFiles(client))
+	int rates[Fall_Count];
+	bool any = false;
+	for (int i = 0; i < view_as<int>(Fall_Count); i++)
 	{
-		Fall_Emit(client, false);
+		rates[i] = guest ? s_iFallGuestRates[i] : s_iFallRates[i];
+		any = any || rates[i] > 0;
+	}
+	Fall_Trim(client, rates);
+	if (!any)
+	{
+		Fall_Hear(client, 0.0);
 		return;
 	}
-	float at[3];
-	Fall_Spot(client, at);
-	int entity = Fall_Entity(client);
-	if (entity == -1)
+	bool outside = IsPlayerAlive(client) && Fall_Outside(client);
+	int rain = guest ? s_iFallGuestAmount[Fall_Rain] : s_iFallAmount[Fall_Rain];
+	Fall_Hear(client, outside ? s_flFallLoud[rain] : s_flFallQuiet[rain]);
+	if (!outside)
 	{
-		Fall_Create(client, at);
+		Fall_Stop(client);
+		return;
 	}
-	else if (GetVectorDistance(at, s_flFallAt[client], true) > FALL_MOVE * FALL_MOVE)
+	float eye[3], spot[3], at[3];
+	GetClientEyePosition(client, eye);
+	Fall_Spot(client, eye, spot);
+	for (int i = 1; i < view_as<int>(Fall_Count); i++)
 	{
-		s_flFallAt[client] = at;
-		TeleportEntity(entity, at, NULL_VECTOR, NULL_VECTOR);
+		FallKind kind = view_as<FallKind>(i);
+		if (rates[i] == 0)
+		{
+			continue;
+		}
+		if (g_sFallPicture[i][0] != '\0' && !Fall_HasFiles(client))
+		{
+			Fall_Emit(client, kind, false);
+			continue;
+		}
+		at[0] = spot[0];
+		at[1] = spot[1];
+		at[2] = eye[2] + g_flFallUp[i];
+		at[2] = at[2] > spot[2] ? spot[2] : at[2];
+		Fall_Put(client, kind, rates[i], at);
 	}
-	Fall_Emit(client, true);
 }
 
 /** The player's game fetches our materials. Asked once a map; no until it has answered. */
@@ -259,13 +360,11 @@ static bool Fall_Outside(int client)
 /**
  * Where it starts: in front of the player and ahead of where they run, else just
  * in front, else over their head. The first spot they can see that has open sky,
- * so nothing falls in the room behind the next wall.
+ * so nothing falls in the room behind the next wall. at[2] is the highest it may be.
  */
-static void Fall_Spot(int client, float at[3])
+static void Fall_Spot(int client, const float eye[3], float at[3])
 {
-	float eye[3], angles[3], velocity[3], ahead[2], skyZ;
-	float up = g_flFallUp[s_eFall];
-	GetClientEyePosition(client, eye);
+	float angles[3], velocity[3], ahead[2], skyZ;
 	GetClientEyeAngles(client, angles);
 	GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", velocity);
 	for (int step = 0; step < 3; step++)
@@ -282,105 +381,26 @@ static void Fall_Spot(int client, float at[3])
 				continue;
 			}
 		}
-		skyZ = eye[2] + up + SNOW_SKY_GAP;
+		skyZ = eye[2] + SKY_UP;
 		if (Sky_IsOpenAbove(at, MASK_SOLID_BRUSHONLY, skyZ))
 		{
 			break;
 		}
 	}
-	at[2] = skyZ - eye[2] < up + SNOW_SKY_GAP ? skyZ - SNOW_SKY_GAP : eye[2] + up;
+	at[2] = skyZ - SNOW_SKY_GAP;
 }
 
-static int Fall_Entity(int client)
-{
-	int entity = EntRefToEntIndex(s_iFallRef[client]);
-	return entity > MaxClients && IsValidEntity(entity) ? entity : -1;
-}
-
-/** The player's own leaves or rain; none at the cap or without room for an entity. */
-static void Fall_Create(int client, const float at[3])
-{
-	s_bFallOn[client] = false;
-	s_iFallEntity[client] = 0;
-	int max = s_cvFallMax.IntValue, count = 0;
-	for (int other = 1; other <= MaxClients; other++)
-	{
-		count += Fall_Entity(other) != -1 ? 1 : 0;
-	}
-	if (count >= max)
-	{
-		if (!s_bFallCapLogged)
-		{
-			s_bFallCapLogged = true;
-			LogMessage("Weather: %s at the cap of %d players (titan_weather_fall_max)", g_sFallNames[s_eFall], max);
-		}
-		return;
-	}
-	int entity = Titan_CanSpawnEntity() ? CreateEntityByName("env_smokestack") : -1;
-	if (entity <= MaxClients)
-	{
-		return;
-	}
-	DispatchKeyValueInt(entity, "Rate", g_iFallRate[s_eFall]);
-	DispatchKeyValueInt(entity, "Speed", g_iFallSpeed[s_eFall]);
-	DispatchKeyValueInt(entity, "JetLength", g_iFallLength[s_eFall]);
-	DispatchKeyValueFloat(entity, "BaseSpread", g_flFallSpread[s_eFall]);
-	DispatchKeyValueFloat(entity, "SpreadSpeed", g_flFallDrift[s_eFall]);
-	DispatchKeyValueFloat(entity, "StartSize", g_flFallSize[s_eFall]);
-	DispatchKeyValueFloat(entity, "EndSize", g_flFallSize[s_eFall]);
-	DispatchKeyValueInt(entity, "Roll", g_iFallRoll[s_eFall]);
-	DispatchKeyValueInt(entity, "WindAngle", 45);
-	DispatchKeyValueInt(entity, "WindSpeed", g_iFallWind[s_eFall]);
-	DispatchKeyValue(entity, "RenderColor", g_sFallColor[s_eFall]);
-	DispatchKeyValueInt(entity, "RenderAmt", g_iFallAlpha[s_eFall]);
-	DispatchKeyValue(entity, "RenderMode", "18");
-	DispatchKeyValue(entity, "SmokeMaterial", g_sFallMaterial[s_eFall]);
-	DispatchKeyValue(entity, "angles", "180 0 0"); // the jet goes down
-	DispatchKeyValueVector(entity, "origin", at);
-	if (!DispatchSpawn(entity))
-	{
-		RemoveEntity(entity);
-		return;
-	}
-	ActivateEntity(entity);
-	SDKHook(entity, SDKHook_SetTransmit, Hook_FallTransmit);
-	s_iFallRef[client] = EntIndexToEntRef(entity);
-	s_iFallEntity[client] = entity;
-	s_flFallAt[client] = at;
-}
-
-public Action Hook_FallTransmit(int entity, int viewer)
-{
-	return viewer > 0 && viewer <= MaxClients && s_iFallEntity[viewer] == entity ? Plugin_Continue : Plugin_Handled;
-}
-
-/** Lets it fall around the player or stops new pieces (those in the air finish). */
-static void Fall_Emit(int client, bool on)
-{
-	int entity = Fall_Entity(client);
-	if (entity != -1 && on != s_bFallOn[client])
-	{
-		s_bFallOn[client] = on;
-		AcceptEntityInput(entity, on ? "TurnOn" : "TurnOff");
-	}
-}
-
-static bool Fall_Remove(int client)
+/** ... and all of them, with the sound. */
+static void Fall_Remove(int client)
 {
 	if (Seasonal_IsHuman(client))
 	{
 		Fall_Hear(client, 0.0);
 	}
-	int entity = Fall_Entity(client);
-	s_iFallRef[client] = INVALID_ENT_REFERENCE;
-	s_iFallEntity[client] = 0;
-	s_bFallOn[client] = false;
-	if (entity == -1)
+	for (int i = 1; i < view_as<int>(Fall_Count); i++)
 	{
-		return false;
+		Fall_Drop(client, view_as<FallKind>(i));
 	}
-	RemoveEntity(entity);
-	return true;
 }
 
 /** player_spawn: read the sky again at once. */
@@ -397,12 +417,16 @@ public void Event_FallDeath(Event event, const char[] name, bool dontBroadcast)
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (client > 0 && !(event.GetInt("death_flags") & SNOW_DEATH_FEIGN))
 	{
-		Fall_Emit(client, false);
+		Fall_Stop(client);
 	}
 }
 
 void Fall_OnClientDisconnect(int client)
 {
+	if (client == s_iFallGuest)
+	{
+		s_iFallGuest = 0;
+	}
 	Fall_Remove(client);
 	s_iFallFlip[client] = -1;
 	s_iFallFiles[client] = 0;

@@ -367,6 +367,6 @@ stock const char g_sThemeColors[][] = // its colour files (themes_color.sp), at 
 	""  // island
 };
 // Skies of our own: small text files over pictures that TF2 ships but shows only through Pyrovision goggles.
-stock const char g_sThemeOwnSkies[][] = { "sky_titan_pyroland_01" };
+stock const char g_sThemeOwnSkies[][] = { "sky_titan_pyroland_01", "sky_titan_pyroland_02", "sky_titan_pyroland_03", "sky_titan_pyroland_04" };
 stock const char g_sThemeOwnSides[][] = { "rt", "lf", "ft", "bk", "up", "dn" };
 stock const char g_sThemeColorFiles[][] = { "autumn", "dusk", "night", "storm", "summer", "winter" };

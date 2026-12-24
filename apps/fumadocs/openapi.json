@@ -30271,6 +30271,247 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/themes/every": {
+			"post": {
+				"operationId": "post_api_game_v1_themes_every",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"servers":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["servers"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`THEME_UNKNOWN`: No theme and no preset has this name","x-error-codes":["THEME_UNKNOWN"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "Put a map theme on every server for an admin in game",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"steamId":{"type":"string"},"theme":{"type":"string","pattern":"^[a-z]{1,15}$"}},"required":["steamId","theme"]}}},"required":true},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/themes/presets": {
+			"get": {
+				"operationId": "get_api_game_v1_themes_presets",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"presets": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"look": {
+														"type": "object",
+														"properties": {
+															"colors": {"type":"string","pattern":"^[a-z ]{0,23}$"},
+															"fog": {
+																"type": "object",
+																"properties": {"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"density":{"type":"integer","minimum":0,"maximum":30},"end":{"type":"integer","minimum":1000,"maximum":8000},"farColor":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"start":{"type":"integer","minimum":-200,"maximum":7800}},
+																"required": ["color","density","end","farColor","start"],
+																"additionalProperties": false
+															},
+															"light": {"type":"integer","minimum":1,"maximum":9},
+															"sky": {"type":"string","pattern":"^[a-z0-9_]{1,31}$"},
+															"strength": {"type":"integer","minimum":25,"maximum":100},
+															"weather": {
+																"type": "object",
+																"properties": {"fireflies":{"type":"integer","minimum":0,"maximum":3},"leaves":{"type":"integer","minimum":0,"maximum":3},"lightning":{"type":"integer","minimum":0,"maximum":3},"mist":{"type":"integer","minimum":0,"maximum":3},"rain":{"type":"integer","minimum":0,"maximum":3},"snow":{"type":"integer","minimum":0,"maximum":3},"wind":{"type":"integer","minimum":0,"maximum":3}},
+																"required": ["fireflies","leaves","lightning","mist","rain","snow","wind"],
+																"additionalProperties": false
+															}
+														},
+														"required": ["colors","fog","light","sky","strength","weather"],
+														"additionalProperties": false
+													},
+													"name": {"type":"string","pattern":"^[a-z]{1,15}$"},
+													"rev": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"title": {"type":"string"}
+												},
+												"required": ["look","name","rev","title"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["presets"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "The map theme presets of staff, for every server",
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/themes/presets/delete": {
+			"post": {
+				"operationId": "post_api_game_v1_themes_presets_delete",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"presets": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"look": {
+														"type": "object",
+														"properties": {
+															"colors": {"type":"string","pattern":"^[a-z ]{0,23}$"},
+															"fog": {
+																"type": "object",
+																"properties": {"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"density":{"type":"integer","minimum":0,"maximum":30},"end":{"type":"integer","minimum":1000,"maximum":8000},"farColor":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"start":{"type":"integer","minimum":-200,"maximum":7800}},
+																"required": ["color","density","end","farColor","start"],
+																"additionalProperties": false
+															},
+															"light": {"type":"integer","minimum":1,"maximum":9},
+															"sky": {"type":"string","pattern":"^[a-z0-9_]{1,31}$"},
+															"strength": {"type":"integer","minimum":25,"maximum":100},
+															"weather": {
+																"type": "object",
+																"properties": {"fireflies":{"type":"integer","minimum":0,"maximum":3},"leaves":{"type":"integer","minimum":0,"maximum":3},"lightning":{"type":"integer","minimum":0,"maximum":3},"mist":{"type":"integer","minimum":0,"maximum":3},"rain":{"type":"integer","minimum":0,"maximum":3},"snow":{"type":"integer","minimum":0,"maximum":3},"wind":{"type":"integer","minimum":0,"maximum":3}},
+																"required": ["fireflies","leaves","lightning","mist","rain","snow","wind"],
+																"additionalProperties": false
+															}
+														},
+														"required": ["colors","fog","light","sky","strength","weather"],
+														"additionalProperties": false
+													},
+													"name": {"type":"string","pattern":"^[a-z]{1,15}$"},
+													"rev": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"title": {"type":"string"}
+												},
+												"required": ["look","name","rev","title"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["presets"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "Delete a map theme preset for an admin in game",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string","pattern":"^[a-z]{1,15}$"},"steamId":{"type":"string"}},"required":["name","steamId"]}}},"required":true},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/themes/presets/save": {
+			"post": {
+				"operationId": "post_api_game_v1_themes_presets_save",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"presets": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"look": {
+														"type": "object",
+														"properties": {
+															"colors": {"type":"string","pattern":"^[a-z ]{0,23}$"},
+															"fog": {
+																"type": "object",
+																"properties": {"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"density":{"type":"integer","minimum":0,"maximum":30},"end":{"type":"integer","minimum":1000,"maximum":8000},"farColor":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"start":{"type":"integer","minimum":-200,"maximum":7800}},
+																"required": ["color","density","end","farColor","start"],
+																"additionalProperties": false
+															},
+															"light": {"type":"integer","minimum":1,"maximum":9},
+															"sky": {"type":"string","pattern":"^[a-z0-9_]{1,31}$"},
+															"strength": {"type":"integer","minimum":25,"maximum":100},
+															"weather": {
+																"type": "object",
+																"properties": {"fireflies":{"type":"integer","minimum":0,"maximum":3},"leaves":{"type":"integer","minimum":0,"maximum":3},"lightning":{"type":"integer","minimum":0,"maximum":3},"mist":{"type":"integer","minimum":0,"maximum":3},"rain":{"type":"integer","minimum":0,"maximum":3},"snow":{"type":"integer","minimum":0,"maximum":3},"wind":{"type":"integer","minimum":0,"maximum":3}},
+																"required": ["fireflies","leaves","lightning","mist","rain","snow","wind"],
+																"additionalProperties": false
+															}
+														},
+														"required": ["colors","fog","light","sky","strength","weather"],
+														"additionalProperties": false
+													},
+													"name": {"type":"string","pattern":"^[a-z]{1,15}$"},
+													"rev": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"title": {"type":"string"}
+												},
+												"required": ["look","name","rev","title"],
+												"additionalProperties": false
+											}
+										},
+										"saved": {"type":"string","pattern":"^[a-z]{1,15}$"}
+									},
+									"required": ["presets","saved"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`THEME_LOOK_UNKNOWN`: A sky or a set of colours that is not in the list","x-error-codes":["THEME_LOOK_UNKNOWN"]},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`THEME_PRESET_TITLE_TAKEN`: Another theme or preset has this name; `THEME_PRESETS_FULL`: There are as many presets as the servers can keep",
+						"x-error-codes": ["THEME_PRESET_TITLE_TAKEN","THEME_PRESETS_FULL"]
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "Save, change or rename a map theme preset for an admin in game",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"look": {
+										"type": "object",
+										"properties": {
+											"colors": {"type":"string","pattern":"^[a-z ]{0,23}$"},
+											"fog": {"type":"object","properties":{"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"density":{"type":"integer","minimum":0,"maximum":30},"end":{"type":"integer","minimum":1000,"maximum":8000},"farColor":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"start":{"type":"integer","minimum":-200,"maximum":7800}},"required":["color","density","end","farColor","start"]},
+											"light": {"type":"integer","minimum":1,"maximum":9},
+											"sky": {"type":"string","pattern":"^[a-z0-9_]{1,31}$"},
+											"strength": {"type":"integer","minimum":25,"maximum":100},
+											"weather": {
+												"type": "object",
+												"properties": {"fireflies":{"type":"integer","minimum":0,"maximum":3},"leaves":{"type":"integer","minimum":0,"maximum":3},"lightning":{"type":"integer","minimum":0,"maximum":3},"mist":{"type":"integer","minimum":0,"maximum":3},"rain":{"type":"integer","minimum":0,"maximum":3},"snow":{"type":"integer","minimum":0,"maximum":3},"wind":{"type":"integer","minimum":0,"maximum":3}},
+												"required": ["fireflies","leaves","lightning","mist","rain","snow","wind"]
+											}
+										},
+										"required": ["colors","fog","light","sky","strength","weather"]
+									},
+									"name": {"type":"string","pattern":"^[a-z]{1,15}$"},
+									"steamId": {"type":"string"},
+									"title": {"type":"string","minLength":2,"maxLength":24,"pattern":"^[\\p{L}\\p{N} '&!.,+-]+$"}
+								},
+								"required": ["steamId"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/themes/report": {
 			"post": {
 				"operationId": "post_api_game_v1_themes_report",
@@ -61209,6 +61450,7 @@
 						},
 						"description": "Success"
 					},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`THEME_UNKNOWN`: No theme and no preset has this name","x-error-codes":["THEME_UNKNOWN"]},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`THEME_NO_REPORT`: The server has not reported its theme yet; `THEME_MAP_CHANGED`: The server runs another map by now",
@@ -61219,7 +61461,268 @@
 				"tags": ["servers"],
 				"summary": "Choose the theme of one server for this map now, this map always or every map",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"map":{"type":"string","pattern":"^[A-Za-z0-9_.-]{1,128}$"},"theme":{"type":"string"},"where":{"type":"string","enum":["now","always","every"]}},"required":["map","theme","where"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"map":{"type":"string","pattern":"^[A-Za-z0-9_.-]{1,128}$"},"theme":{"type":"string","pattern":"^[a-z]{1,15}$"},"where":{"type":"string","enum":["now","always","every"]}},"required":["map","theme","where"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/themes/every": {
+			"post": {
+				"operationId": "post_api_servers_admin_themes_every",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"servers":{"type":"number"}},"required":["servers"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`THEME_UNKNOWN`: No theme and no preset has this name","x-error-codes":["THEME_UNKNOWN"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Choose the theme for every map of every server",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"theme":{"type":"string","pattern":"^[a-z]{1,15}$"}},"required":["theme"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/themes/presets": {
+			"get": {
+				"operationId": "get_api_servers_admin_themes_presets",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"look": {
+														"type": "object",
+														"properties": {
+															"colors": {"type":"string","pattern":"^[a-z ]{0,23}$"},
+															"fog": {
+																"type": "object",
+																"properties": {"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"density":{"type":"integer","minimum":0,"maximum":30},"end":{"type":"integer","minimum":1000,"maximum":8000},"farColor":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"start":{"type":"integer","minimum":-200,"maximum":7800}},
+																"required": ["color","density","end","farColor","start"],
+																"additionalProperties": false
+															},
+															"light": {"type":"integer","minimum":1,"maximum":9},
+															"sky": {"type":"string","pattern":"^[a-z0-9_]{1,31}$"},
+															"strength": {"type":"integer","minimum":25,"maximum":100},
+															"weather": {
+																"type": "object",
+																"properties": {"fireflies":{"type":"integer","minimum":0,"maximum":3},"leaves":{"type":"integer","minimum":0,"maximum":3},"lightning":{"type":"integer","minimum":0,"maximum":3},"mist":{"type":"integer","minimum":0,"maximum":3},"rain":{"type":"integer","minimum":0,"maximum":3},"snow":{"type":"integer","minimum":0,"maximum":3},"wind":{"type":"integer","minimum":0,"maximum":3}},
+																"required": ["fireflies","leaves","lightning","mist","rain","snow","wind"],
+																"additionalProperties": false
+															}
+														},
+														"required": ["colors","fog","light","sky","strength","weather"],
+														"additionalProperties": false
+													},
+													"name": {"type":"string"},
+													"title": {"type":"string"},
+													"updatedAt": {"type":"string"}
+												},
+												"required": ["look","name","title","updatedAt"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "The map theme presets of staff",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_servers_admin_themes_presets",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"look": {
+											"type": "object",
+											"properties": {
+												"colors": {"type":"string","pattern":"^[a-z ]{0,23}$"},
+												"fog": {
+													"type": "object",
+													"properties": {"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"density":{"type":"integer","minimum":0,"maximum":30},"end":{"type":"integer","minimum":1000,"maximum":8000},"farColor":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"start":{"type":"integer","minimum":-200,"maximum":7800}},
+													"required": ["color","density","end","farColor","start"],
+													"additionalProperties": false
+												},
+												"light": {"type":"integer","minimum":1,"maximum":9},
+												"sky": {"type":"string","pattern":"^[a-z0-9_]{1,31}$"},
+												"strength": {"type":"integer","minimum":25,"maximum":100},
+												"weather": {
+													"type": "object",
+													"properties": {"fireflies":{"type":"integer","minimum":0,"maximum":3},"leaves":{"type":"integer","minimum":0,"maximum":3},"lightning":{"type":"integer","minimum":0,"maximum":3},"mist":{"type":"integer","minimum":0,"maximum":3},"rain":{"type":"integer","minimum":0,"maximum":3},"snow":{"type":"integer","minimum":0,"maximum":3},"wind":{"type":"integer","minimum":0,"maximum":3}},
+													"required": ["fireflies","leaves","lightning","mist","rain","snow","wind"],
+													"additionalProperties": false
+												}
+											},
+											"required": ["colors","fog","light","sky","strength","weather"],
+											"additionalProperties": false
+										},
+										"name": {"type":"string"},
+										"title": {"type":"string"},
+										"updatedAt": {"type":"string"}
+									},
+									"required": ["look","name","title","updatedAt"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`THEME_LOOK_UNKNOWN`: A sky or a set of colours that is not in the list","x-error-codes":["THEME_LOOK_UNKNOWN"]},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`THEME_PRESET_TITLE_TAKEN`: Another theme or preset has this name; `THEME_PRESETS_FULL`: There are as many presets as the servers can keep",
+						"x-error-codes": ["THEME_PRESET_TITLE_TAKEN","THEME_PRESETS_FULL"]
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Make a map theme preset for every server",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"look": {
+										"type": "object",
+										"properties": {
+											"colors": {"type":"string","pattern":"^[a-z ]{0,23}$"},
+											"fog": {"type":"object","properties":{"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"density":{"type":"integer","minimum":0,"maximum":30},"end":{"type":"integer","minimum":1000,"maximum":8000},"farColor":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"start":{"type":"integer","minimum":-200,"maximum":7800}},"required":["color","density","end","farColor","start"]},
+											"light": {"type":"integer","minimum":1,"maximum":9},
+											"sky": {"type":"string","pattern":"^[a-z0-9_]{1,31}$"},
+											"strength": {"type":"integer","minimum":25,"maximum":100},
+											"weather": {
+												"type": "object",
+												"properties": {"fireflies":{"type":"integer","minimum":0,"maximum":3},"leaves":{"type":"integer","minimum":0,"maximum":3},"lightning":{"type":"integer","minimum":0,"maximum":3},"mist":{"type":"integer","minimum":0,"maximum":3},"rain":{"type":"integer","minimum":0,"maximum":3},"snow":{"type":"integer","minimum":0,"maximum":3},"wind":{"type":"integer","minimum":0,"maximum":3}},
+												"required": ["fireflies","leaves","lightning","mist","rain","snow","wind"]
+											}
+										},
+										"required": ["colors","fog","light","sky","strength","weather"]
+									},
+									"title": {"type":"string","minLength":2,"maxLength":24,"pattern":"^[\\p{L}\\p{N} '&!.,+-]+$"}
+								},
+								"required": ["look","title"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/themes/presets/{name}": {
+			"delete": {
+				"operationId": "delete_api_servers_admin_themes_presets_name",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Delete a map theme preset on every server",
+				"parameters": [{"in":"path","name":"name","required":true,"schema":{"type":"string","pattern":"^[a-z]{1,15}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"patch": {
+				"operationId": "patch_api_servers_admin_themes_presets_name",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"look": {
+											"type": "object",
+											"properties": {
+												"colors": {"type":"string","pattern":"^[a-z ]{0,23}$"},
+												"fog": {
+													"type": "object",
+													"properties": {"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"density":{"type":"integer","minimum":0,"maximum":30},"end":{"type":"integer","minimum":1000,"maximum":8000},"farColor":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"start":{"type":"integer","minimum":-200,"maximum":7800}},
+													"required": ["color","density","end","farColor","start"],
+													"additionalProperties": false
+												},
+												"light": {"type":"integer","minimum":1,"maximum":9},
+												"sky": {"type":"string","pattern":"^[a-z0-9_]{1,31}$"},
+												"strength": {"type":"integer","minimum":25,"maximum":100},
+												"weather": {
+													"type": "object",
+													"properties": {"fireflies":{"type":"integer","minimum":0,"maximum":3},"leaves":{"type":"integer","minimum":0,"maximum":3},"lightning":{"type":"integer","minimum":0,"maximum":3},"mist":{"type":"integer","minimum":0,"maximum":3},"rain":{"type":"integer","minimum":0,"maximum":3},"snow":{"type":"integer","minimum":0,"maximum":3},"wind":{"type":"integer","minimum":0,"maximum":3}},
+													"required": ["fireflies","leaves","lightning","mist","rain","snow","wind"],
+													"additionalProperties": false
+												}
+											},
+											"required": ["colors","fog","light","sky","strength","weather"],
+											"additionalProperties": false
+										},
+										"name": {"type":"string"},
+										"title": {"type":"string"},
+										"updatedAt": {"type":"string"}
+									},
+									"required": ["look","name","title","updatedAt"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`THEME_LOOK_UNKNOWN`: A sky or a set of colours that is not in the list","x-error-codes":["THEME_LOOK_UNKNOWN"]},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`THEME_PRESET_TITLE_TAKEN`: Another theme or preset has this name","x-error-codes":["THEME_PRESET_TITLE_TAKEN"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Change the name or the look of a map theme preset",
+				"parameters": [{"in":"path","name":"name","required":true,"schema":{"type":"string","pattern":"^[a-z]{1,15}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"look": {
+										"type": "object",
+										"properties": {
+											"colors": {"type":"string","pattern":"^[a-z ]{0,23}$"},
+											"fog": {"type":"object","properties":{"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"density":{"type":"integer","minimum":0,"maximum":30},"end":{"type":"integer","minimum":1000,"maximum":8000},"farColor":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"start":{"type":"integer","minimum":-200,"maximum":7800}},"required":["color","density","end","farColor","start"]},
+											"light": {"type":"integer","minimum":1,"maximum":9},
+											"sky": {"type":"string","pattern":"^[a-z0-9_]{1,31}$"},
+											"strength": {"type":"integer","minimum":25,"maximum":100},
+											"weather": {
+												"type": "object",
+												"properties": {"fireflies":{"type":"integer","minimum":0,"maximum":3},"leaves":{"type":"integer","minimum":0,"maximum":3},"lightning":{"type":"integer","minimum":0,"maximum":3},"mist":{"type":"integer","minimum":0,"maximum":3},"rain":{"type":"integer","minimum":0,"maximum":3},"snow":{"type":"integer","minimum":0,"maximum":3},"wind":{"type":"integer","minimum":0,"maximum":3}},
+												"required": ["fireflies","leaves","lightning","mist","rain","snow","wind"]
+											}
+										},
+										"required": ["colors","fog","light","sky","strength","weather"]
+									},
+									"title": {"type":"string","minLength":2,"maxLength":24,"pattern":"^[\\p{L}\\p{N} '&!.,+-]+$"}
+								}
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}

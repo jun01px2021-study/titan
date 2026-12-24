@@ -6,7 +6,8 @@
 // titan-seasonal.sp and by tests/test-titan-seasonal.sp (`bun run
 // game:test:sm`). Needs <sourcemod> and newyear_pure.sp first.
 //
-// A new theme is one more line in each table of themes_table.sp, no other code. The sky
+// A new theme is one more line in each table of themes_table.sp, no other code; an
+// admin's own mix and the saved presets are in themes_look.sp. The sky
 // must be one that TF2 ships (materials/skybox) or one of g_sThemeOwnSkies. The only downloads are the six colour
 // files of the original and small texts for the Pyroland sky and what falls (#1857).
 //
@@ -68,6 +69,7 @@ enum ThemeId
 #define THEME_COLOR_MOST  2        // colour files at once (themes_color.sp)
 
 #include "themes_table.sp"
+#include "themes_look.sp"
 
 /** Parts of the names of night skies, of TF2's own and of the maps we run. */
 static const char s_sNightSkies[][] =
@@ -76,7 +78,7 @@ static const char s_sNightSkies[][] =
 	"stranded", "invasion2fort", "aquarius", "minecraftdusk"
 };
 
-/** The theme of that name, Theme_None when there is none ("none" itself is no theme). */
+/** The theme or the saved preset of that name, Theme_None when there is none ("none" itself is no theme). */
 ThemeId Theme_ByName(const char[] name)
 {
 	for (int i = 1; i < view_as<int>(Theme_Count); i++)
@@ -86,15 +88,16 @@ ThemeId Theme_ByName(const char[] name)
 			return view_as<ThemeId>(i);
 		}
 	}
-	return Theme_None;
+	int slot = name[0] == '\0' ? -1 : Look_PresetSlot(name);
+	return slot == -1 ? Theme_None : view_as<ThemeId>(slot);
 }
 
-/** The sky picture of one of the themes. */
+/** A sky that a theme, a mix or a preset can have. */
 bool Theme_IsOurSky(const char[] sky)
 {
-	for (int i = 1; i < view_as<int>(Theme_Count); i++)
+	for (int i = 1; i < sizeof(g_sSkyNames); i++) // the first is the map's own
 	{
-		if (StrEqual(sky, g_sThemeSky[i], false))
+		if (StrEqual(sky, g_sSkyNames[i], false))
 		{
 			return true;
 		}
@@ -103,20 +106,29 @@ bool Theme_IsOurSky(const char[] sky)
 }
 
 /**
- * The sky for the whole server. A sky of our own needs a download, so the server gets
- * the closest one of the game and only players who have the files see ours.
+ * The sky for the whole server, THEME_SKY_MAP for the map's own. A sky of our own needs
+ * a download, so the server gets the closest one of the game and only players who have
+ * the files see ours.
  */
 void Theme_SkyForAll(ThemeId theme, char[] sky, int maxlen)
 {
-	strcopy(sky, maxlen, Theme_SkyIsOwn(theme) ? "sky_rainbow_01" : g_sThemeSky[theme]);
+	ThemeLook look;
+	Look_Of(theme, look);
+	strcopy(sky, maxlen, look.sky);
+	if (Theme_SkyIsOwn(theme))
+	{
+		strcopy(sky, maxlen, "sky_rainbow_01");
+	}
 }
 
 /** The sky of this theme is one of our small downloads. */
 bool Theme_SkyIsOwn(ThemeId theme)
 {
+	ThemeLook look;
+	Look_Of(theme, look);
 	for (int i = 0; i < sizeof(g_sThemeOwnSkies); i++)
 	{
-		if (StrEqual(g_sThemeSky[theme], g_sThemeOwnSkies[i]))
+		if (StrEqual(look.sky, g_sThemeOwnSkies[i]))
 		{
 			return true;
 		}
@@ -124,7 +136,7 @@ bool Theme_SkyIsOwn(ThemeId theme)
 	return false;
 }
 
-/** The choice of that name: a theme, "none" or "off" for the map's own look, "random"; THEME_UNSET for anything else. */
+/** The choice of that name: a theme, a preset, "none" or "off" for the map's own look, "random"; THEME_UNSET for anything else. */
 int Theme_ChoiceByName(const char[] name)
 {
 	if (StrEqual(name, "random", false))
@@ -142,13 +154,29 @@ int Theme_ChoiceByName(const char[] name)
 /** The name of a choice for commands and the saved file. */
 void Theme_ChoiceName(int choice, char[] name, int maxlen)
 {
-	strcopy(name, maxlen, choice == THEME_RANDOM ? "random" : choice == THEME_UNSET ? "" : g_sThemeNames[choice]);
+	name[0] = '\0';
+	if (choice == THEME_RANDOM)
+	{
+		strcopy(name, maxlen, "random");
+	}
+	else if (choice != THEME_UNSET)
+	{
+		ThemeLook look;
+		Look_Of(view_as<ThemeId>(choice), look);
+		strcopy(name, maxlen, look.name);
+	}
 }
 
 /** ... and for people. */
 void Theme_ChoiceTitle(int choice, char[] title, int maxlen)
 {
-	strcopy(title, maxlen, choice == THEME_RANDOM ? "Random" : choice == THEME_UNSET ? "nothing" : g_sThemeTitles[choice]);
+	strcopy(title, maxlen, choice == THEME_RANDOM ? "Random" : "nothing");
+	if (choice != THEME_RANDOM && choice != THEME_UNSET)
+	{
+		ThemeLook look;
+		Look_Of(view_as<ThemeId>(choice), look);
+		strcopy(title, maxlen, look.title);
+	}
 }
 
 enum ThemeFrom
@@ -239,28 +267,43 @@ int Theme_SunBrightness(const char[] light)
 	return ExplodeString(light, " ", parts, sizeof(parts), sizeof(parts[])) >= 4 ? StringToInt(parts[3]) : -1;
 }
 
-/** The light letter of a theme on a map with this sun (-1: no sun at all). A map that is dim keeps its own light. */
+/** The light letter of a theme on a map with this sun (-1: no sun at all). A map that is dim keeps its own light, unless an admin wants it brighter. */
 int Theme_LightFor(ThemeId theme, int sun)
 {
-	return sun < THEME_SUN_DIM ? THEME_LIGHT_MAP : g_iThemeLight[theme];
+	ThemeLook look;
+	Look_Of(theme, look);
+	return sun < THEME_SUN_DIM && !(Theme_IsOwn(theme) && look.light > THEME_LIGHT_MAP) ? THEME_LIGHT_MAP : look.light;
 }
 
 /** The theme has a fog of its own; without one the map's stays. */
 bool Theme_HasFog(ThemeId theme)
 {
-	return g_flThemeFogDensity[theme] > 0.0;
+	ThemeLook look;
+	Look_Of(theme, look);
+	return look.fogDensity > 0.0;
 }
 
 /** The names of the colour files of a theme. Returns how many. */
 int Theme_ColorFiles(ThemeId theme, char files[THEME_COLOR_MOST][16])
 {
-	return g_sThemeColors[theme][0] == '\0' ? 0 : ExplodeString(g_sThemeColors[theme], " ", files, sizeof(files), sizeof(files[]));
+	ThemeLook look;
+	Look_Of(theme, look);
+	return look.colors[0] == '\0' ? 0 : ExplodeString(look.colors, " ", files, sizeof(files), sizeof(files[]));
 }
 
 /** The theme has this extra (THEME_LIGHTNING, THEME_SNOWS and so on). */
 bool Theme_Has(ThemeId theme, int extra)
 {
-	return (g_iThemeExtra[theme] & extra) != 0;
+	ThemeLook look;
+	Look_Of(theme, look);
+	for (int i = 0; i < THEME_AIRS; i++)
+	{
+		if ((extra & (1 << i)) && look.air[i] > 0)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 /** One step of the light from `now` to `goal`. */

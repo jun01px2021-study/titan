@@ -12,7 +12,6 @@ import {
 	THEME_AUTO,
 	THEME_NONE,
 	type ThemeWhere,
-	themeTitle,
 } from "@hype/contracts/staff-server-themes";
 import {
 	GameServerModel,
@@ -33,6 +32,7 @@ import {
 } from "./format";
 import { queueRconCommand } from "./game";
 import { liveHostnames } from "./live-names";
+import { themeChoiceTitle } from "./theme-presets";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -253,6 +253,7 @@ export async function chooseTheme(
 			`${map} is over: the server runs ${doc.map} now. Choose again for that map.`
 		);
 	}
+	const title = await themeChoiceTitle(theme);
 	const command = `sm_theme ${theme === THEME_NONE ? "off" : theme} ${where} ${map}`;
 	const queued = await queueRconCommand({
 		command,
@@ -265,9 +266,7 @@ export async function chooseTheme(
 		{ $set: { asked: { at: now, commandId: queued._id, map, theme, where } } }
 	);
 	const what =
-		theme === THEME_AUTO
-			? "took back the theme"
-			: `chose the theme "${themeTitle(theme)}"`;
+		theme === THEME_AUTO ? "took back the theme" : `chose the theme "${title}"`;
 	await logStaffAction(
 		actor,
 		`${what} ${WHERE_TEXT[where](map)} on ${connectTarget(server)} (${server._id})`,

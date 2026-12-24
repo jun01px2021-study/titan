@@ -5,6 +5,7 @@
 void Fall_RunTests()
 {
 	Tests_Run("Rain and leaves: limits", Test_FallLimits);
+	Tests_Run("Rain and leaves: light, normal and heavy", Test_FallAmounts);
 	Tests_Run("Rain and leaves: material files", Test_FallMaterials);
 	Tests_Run("Rain and leaves: who fetches them", Test_FallFetches);
 }
@@ -24,6 +25,36 @@ void Test_FallLimits()
 		AssertTrue(g_sFallNames[i], Fall_Most(kind) > 0 && Fall_Most(kind) <= FALL_MOST);
 		AssertTrue("nothing close to the eyes", Fall_Nearest(kind) >= FALL_CLEAR);
 		AssertTrue("they start over the head and end under the feet", g_flFallUp[i] > 0.0 && float(g_iFallLength[i]) > g_flFallUp[i] + 70.0);
+	}
+}
+
+void Test_FallAmounts()
+{
+	AssertEq("off", Fall_Rate(Fall_Rain, 0), 0);
+	AssertEq("normal is the table's", Fall_Rate(Fall_Rain, 2), g_iFallRate[Fall_Rain]);
+	AssertEq("light is half of it", Fall_Rate(Fall_Rain, 1), g_iFallRate[Fall_Rain] / 2);
+	AssertEq("heavy leaves are twice as many", Fall_Rate(Fall_Leaves, 3), g_iFallRate[Fall_Leaves] * 2);
+	AssertTrue("light is never nothing", Fall_Rate(Fall_Mist, 1) > 0);
+	int amounts[Fall_Count], rates[Fall_Count];
+	amounts[Fall_Leaves] = 2;
+	Fall_Rates(amounts, rates, FALL_WITH_SNOW);
+	AssertEq("one kind alone is not cut", rates[Fall_Leaves], g_iFallRate[Fall_Leaves]);
+	AssertEq("and the others stay off", rates[Fall_Rain], 0);
+	for (int i = 1; i < view_as<int>(Fall_Count); i++)
+	{
+		amounts[i] = 3;
+	}
+	static const int limits[] = { FALL_ALL, FALL_WITH_SNOW };
+	for (int at = 0; at < sizeof(limits); at++)
+	{
+		Fall_Rates(amounts, rates, limits[at]);
+		int all = 0;
+		for (int i = 1; i < view_as<int>(Fall_Count); i++)
+		{
+			AssertTrue("each still falls", rates[i] > 0);
+			all += SnowFlake_Most(rates[i], g_iFallSpeed[i], g_iFallLength[i]);
+		}
+		AssertTrue("everything at its heaviest stays under the limit", all <= limits[at]);
 	}
 }
 

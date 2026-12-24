@@ -14,12 +14,16 @@
 // The admin panel uses sm_theme too, with the map it was looking at as the last
 // word: when another map runs by then, "always" is still saved for that map and
 // "now" does nothing. themes_report.sp tells the panel what is on and why.
+//
+// A saved preset (themes_presets.sp, titantf/titan#1857) is chosen by its name like any
+// other theme. A name that is not known here yet may be a new one: the presets are
+// fetched once and the command runs again. `sm_theme presets` only fetches them.
 
 #define THEME_CHECK       10.0  // seconds from one look at the clock to the next
 #define THEME_SETTLED     30.0  // a map that has run this long is running, not starting
 #define THEME_NAMES_LINE  200   // letters of theme names in one line of chat
 #define THEME_FILE        "data/titan-themes.txt"
-#define THEME_USAGE       "sm_theme <info|a theme|random|off|auto> [now|next|always|every] [map]"
+#define THEME_USAGE       "sm_theme <info|a theme|random|off|auto|presets> [now|next|always|every] [map]"
 
 enum ThemeWhere
 {
@@ -44,12 +48,17 @@ static int s_iItem = THEME_UNSET;          // a Weather Machine's, for this map
 static bool s_bNightHere;                  // New Year's night has reached this map
 static ThemeId s_eRandom = Theme_None;     // what "random" is on this map
 static ThemeFrom s_eFrom = ThemeFrom_Nobody;
+static bool s_bAgain;                      // a command waits for the presets
+static int s_iAgainUser;                   // ... whose it is, 0 = the server's own
+static char s_sAgain[16];                  // ... and what it said
+static char s_sAgainWhen[16];
+static char s_sAgainMap[PLATFORM_MAX_PATH];
 
 void ThemeChoose_Init()
 {
 	s_cvNight = CreateConVar("titan_newyear_night", "1", "Night sky, darker light and night fog on New Year's Eve, from an hour before the first midnight in the world until the last show is over (1 = on)", _, true, 0.0, true, 1.0);
 	s_cvNight.AddChangeHook(ConVar_ThemeNight);
-	RegAdminCmd("sm_theme", Command_Theme, ADMFLAG_CONFIG, "The sky, light and fog of a map: sm_theme <info|a theme|random|off|auto> [now|next|always|every] [map]");
+	RegAdminCmd("sm_theme", Command_Theme, ADMFLAG_CONFIG, "The sky, light and fog of a map: sm_theme <info|a theme|random|off|auto|presets> [now|next|always|every] [map]");
 	CreateTimer(THEME_CHECK, Timer_Theme, _, TIMER_REPEAT);
 }
 
@@ -96,6 +105,7 @@ public Action Timer_Theme(Handle timer)
 		ThemeChoose_Apply(false);
 	}
 	ThemeReport_Send(); // one that could not be sent before
+	ThemePresets_Tick();
 	return Plugin_Continue;
 }
 
@@ -136,7 +146,8 @@ bool ThemeChoose_Fill(JSONObject body)
 	}
 	char name[16];
 	body.SetString("map", s_sMap);
-	body.SetString("theme", g_sThemeNames[Theme_Current()]);
+	Theme_ChoiceName(view_as<int>(Theme_Current()), name, sizeof(name));
+	body.SetString("theme", name);
 	body.SetString("from", s_sFromNames[s_eFrom]);
 	Theme_ChoiceName(s_iHand, name, sizeof(name));
 	body.SetString("now", name);
@@ -148,6 +159,25 @@ bool ThemeChoose_Fill(JSONObject body)
 	body.SetString("every", name);
 	body.SetBool("night", Theme_MapIsNight());
 	return true;
+}
+
+/** The presets are not what they were: a saved choice may be there now, and the one on this map may look different. */
+void ThemeChoose_PresetsChanged()
+{
+	if (s_sMap[0] != '\0')
+	{
+		ThemeChoose_Load();
+		ThemeChoose_Apply(false);
+	}
+}
+
+/** This preset is gone, and its place may go to another one. */
+void ThemeChoose_Forget(int choice)
+{
+	s_iHand = s_iHand == choice ? THEME_UNSET : s_iHand;
+	s_iNext = s_iNext == choice ? THEME_UNSET : s_iNext;
+	s_iSaved = s_iSaved == choice ? THEME_UNSET : s_iSaved;
+	s_iEvery = s_iEvery == choice ? THEME_UNSET : s_iEvery;
 }
 
 /** Another theme for "random" than the last one. */
@@ -201,7 +231,7 @@ void ThemeChoose_Pick(int client, int choice, ThemeWhere where)
 	}
 	ThemeChoose_Apply(false);
 
-	char title[32], why[32];
+	char title[32], why[32], here[32];
 	Theme_ChoiceTitle(choice, title, sizeof(title));
 	if (choice == THEME_UNSET)
 	{
@@ -209,7 +239,8 @@ void ThemeChoose_Pick(int client, int choice, ThemeWhere where)
 	}
 	ThemeChoose_Why(why, sizeof(why));
 	LogAction(client, -1, "\"%L\" chose the theme \"%s\" for %s", client, title, s_sWhereText[where]);
-	Seasonal_Reply(client, "%s: %s. On this map now: %s (%s).%s", title, s_sWhereText[where], g_sThemeTitles[Theme_Current()], why,
+	Theme_CurrentTitle(here, sizeof(here));
+	Seasonal_Reply(client, "%s: %s. On this map now: %s (%s).%s", title, s_sWhereText[where], here, why,
 		choice == view_as<int>(Theme_Night) && Theme_MapIsNight() ? " It is night on this map already." : "");
 }
 
@@ -271,23 +302,47 @@ static KeyValues ThemeChoose_File()
 	return file;
 }
 
-/** The names of all themes, in as many lines as they need. */
+/** The names of all themes and presets, in as many lines as they need. */
 static void ThemeChoose_Names(int client)
 {
-	char line[THEME_NAMES_LINE + 24];
+	char line[THEME_NAMES_LINE + 24], name[16];
 	strcopy(line, sizeof(line), "Themes:");
-	for (int i = 1; i < view_as<int>(Theme_Count); i++)
+	for (int i = 1; i < THEME_PRESET + THEME_PRESETS; i++)
 	{
-		Format(line, sizeof(line), "%s %s", line, g_sThemeNames[i]);
-		if (strlen(line) >= THEME_NAMES_LINE || i == view_as<int>(Theme_Count) - 1)
+		if (i == THEME_PRESET)
 		{
-			Seasonal_Reply(client, "%s", line);
+			ThemeChoose_NamesLine(client, line);
+			strcopy(line, sizeof(line), "Presets:");
+		}
+		if (i >= view_as<int>(Theme_Count) && i < THEME_PRESET)
+		{
+			continue; // "random" and the mixes have no name to choose them by
+		}
+		Theme_ChoiceName(i, name, sizeof(name));
+		if (name[0] == '\0')
+		{
+			continue;
+		}
+		Format(line, sizeof(line), "%s %s", line, name);
+		if (strlen(line) >= THEME_NAMES_LINE)
+		{
+			ThemeChoose_NamesLine(client, line);
 			line[0] = '\0';
 		}
 	}
+	ThemeChoose_NamesLine(client, line);
 }
 
-/** sm_theme <info|a theme|random|off|auto> [now|next|always|every] [map]; a player who types only !theme gets the menu. */
+/** A line with names in it. */
+static void ThemeChoose_NamesLine(int client, const char[] line)
+{
+	if (FindCharInString(line, ' ') != -1)
+	{
+		Seasonal_Reply(client, "%s", line);
+	}
+}
+
+/** sm_theme <info|a theme|random|off|auto|presets> [now|next|always|every] [map]; a player who types only !theme gets the menu. */
 public Action Command_Theme(int client, int args)
 {
 	if (args < 1 && client != 0)
@@ -295,22 +350,51 @@ public Action Command_Theme(int client, int args)
 		ThemeMenu_Show(client);
 		return Plugin_Handled;
 	}
-	char arg[16], when[16];
+	char arg[16], when[16], map[PLATFORM_MAX_PATH];
 	GetCmdArg(1, arg, sizeof(arg));
 	GetCmdArg(2, when, sizeof(when));
-	if (args < 1 || StrEqual(arg, "info", false))
+	GetCmdArg(3, map, sizeof(map));
+	ThemeChoose_Command(client, arg, when, map, false);
+	return Plugin_Handled;
+}
+
+/** The presets have come, or cannot come now: the command that waited for them runs again. */
+void ThemeChoose_Again()
+{
+	if (!s_bAgain)
 	{
-		char why[32], saved[32], every[32], next[32], sky[64];
+		return;
+	}
+	s_bAgain = false;
+	int client = s_iAgainUser == 0 ? 0 : GetClientOfUserId(s_iAgainUser);
+	if (client != 0 || s_iAgainUser == 0)
+	{
+		ThemeChoose_Command(client, s_sAgain, s_sAgainWhen, s_sAgainMap, true);
+	}
+}
+
+/** `again`: the presets have just been fetched for it. */
+static void ThemeChoose_Command(int client, const char[] arg, const char[] when, const char[] map, bool again)
+{
+	if (arg[0] == '\0' || StrEqual(arg, "info", false))
+	{
+		char why[32], saved[32], every[32], next[32], here[32], sky[64];
 		int sun = Theme_MapLook(sky, sizeof(sky));
 		ThemeChoose_Why(why, sizeof(why));
 		Theme_ChoiceTitle(s_iSaved, saved, sizeof(saved));
 		Theme_ChoiceTitle(s_iEvery, every, sizeof(every));
 		Theme_ChoiceTitle(s_iNext, next, sizeof(next));
-		Seasonal_Reply(client, "Theme: %s (%s). Saved for this map: %s, for every map: %s. Chosen for the next map: %s.", g_sThemeTitles[Theme_Current()], why, saved, every, next);
+		Theme_CurrentTitle(here, sizeof(here));
+		Seasonal_Reply(client, "Theme: %s (%s). Saved for this map: %s, for every map: %s. Chosen for the next map: %s.", here, why, saved, every, next);
 		Seasonal_Reply(client, "The map's own sky is %s, its sun %d%s.", sky, sun, Theme_MapIsNight() ? ", so it is night already" : "");
 		Seasonal_Reply(client, "%s", THEME_USAGE);
 		ThemeChoose_Names(client);
-		return Plugin_Handled;
+		return;
+	}
+	if (StrEqual(arg, "presets", false))
+	{
+		Seasonal_Reply(client, ThemePresets_Fetch() ? "Fetching the saved presets from the website." : "The website cannot be reached now. The presets are fetched as soon as it can.");
+		return;
 	}
 	int where = when[0] == '\0' ? 0 : -1;
 	for (int i = 0; i < sizeof(s_sWhere) && where == -1; i++)
@@ -321,25 +405,31 @@ public Action Command_Theme(int client, int args)
 		}
 	}
 	int choice = Theme_ChoiceByName(arg);
+	if (where != -1 && choice == THEME_UNSET && !StrEqual(arg, "auto", false) && !again && ThemePresets_Fetch())
+	{
+		s_bAgain = true;
+		s_iAgainUser = client == 0 ? 0 : GetClientUserId(client);
+		strcopy(s_sAgain, sizeof(s_sAgain), arg);
+		strcopy(s_sAgainWhen, sizeof(s_sAgainWhen), when);
+		strcopy(s_sAgainMap, sizeof(s_sAgainMap), map);
+		return;
+	}
 	if (where == -1 || (choice == THEME_UNSET && !StrEqual(arg, "auto", false)))
 	{
 		Seasonal_Reply(client, "Usage: %s", THEME_USAGE);
 		ThemeChoose_Names(client);
-		return Plugin_Handled;
+		return;
 	}
-	char map[PLATFORM_MAX_PATH];
-	GetCmdArg(3, map, sizeof(map));
 	bool other = map[0] != '\0' && !StrEqual(map, s_sMap, false);
 	if (other && where == view_as<int>(ThemeWhere_Now))
 	{
 		Seasonal_Reply(client, "Nothing changed: %s is over, the map is %s now.", map, s_sMap);
-		return Plugin_Handled;
+		return;
 	}
 	if (other && where == view_as<int>(ThemeWhere_Always))
 	{
 		ThemeChoose_PickOther(client, choice, map);
-		return Plugin_Handled;
+		return;
 	}
 	ThemeChoose_Pick(client, choice, view_as<ThemeWhere>(where));
-	return Plugin_Handled;
 }

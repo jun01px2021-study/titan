@@ -10,6 +10,9 @@ import {
 	themeTitle,
 } from "@hype/contracts/staff-server-themes";
 
+/** Gives a theme or choice its title; the pages also know the presets. */
+type TitleOf = (name: string) => string;
+
 type Slots = Pick<ServerThemeState, "always" | "every" | "from" | "now">;
 
 const WHY: Record<ServerThemeFrom, string> = {
@@ -77,7 +80,8 @@ export function savedChoices(
 export function choiceNote(
 	state: Pick<ServerThemeState, "always" | "map" | "night">,
 	theme: string,
-	where: ThemeWhere
+	where: ThemeWhere,
+	titleOf: TitleOf = themeTitle
 ): string {
 	if (theme === THEME_NONE && where === "every") {
 		return "This removes every theme saved on this server, also the ones for single maps.";
@@ -86,7 +90,7 @@ export function choiceNote(
 		return `It is night on ${state.map} already, so little will change.`;
 	}
 	if (where === "every" && state.always) {
-		return `${state.map} has its own saved theme (${themeTitle(state.always)}), which counts first there.`;
+		return `${state.map} has its own saved theme (${titleOf(state.always)}), which counts first there.`;
 	}
 	return "";
 }
@@ -113,13 +117,12 @@ export function answerText(answer: string): string {
 }
 
 /** "Night for koth_harvest, until it ends". */
-export function askedText(asked: {
-	map: string;
-	theme: string;
-	where: string;
-}): string {
+export function askedText(
+	asked: { map: string; theme: string; where: string },
+	titleOf: TitleOf = themeTitle
+): string {
 	const where = WHERE_TEXT[asked.where]?.(asked.map) ?? asked.map;
 	return asked.theme === THEME_AUTO
 		? `Take back the theme for ${where}`
-		: `${themeTitle(asked.theme)} for ${where}`;
+		: `${titleOf(asked.theme)} for ${where}`;
 }

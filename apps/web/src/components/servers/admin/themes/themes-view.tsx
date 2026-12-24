@@ -2,8 +2,8 @@
 
 import {
 	type ServerThemeState,
+	THEME_AUTO,
 	THEME_NONE,
-	themeTitle,
 } from "@hype/contracts/staff-server-themes";
 import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
@@ -21,6 +21,7 @@ import {
 	type ListSort,
 } from "@/components/admin/kit/list-tools-rows";
 import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
+import { ConfirmButton } from "@/components/core/confirm-button";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 
@@ -29,7 +30,12 @@ import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { themeWhy } from "./theme-model";
 import { ThemePicture } from "./theme-picture";
-import { themeServersQuery, themesHref } from "./theme-queries";
+import {
+	themeServersQuery,
+	themesHref,
+	useThemeEverywhere,
+	useThemePresets,
+} from "./theme-queries";
 
 const hasTheme = (server: ServerThemeState) =>
 	server.reportedAt !== null && server.theme !== THEME_NONE;
@@ -48,10 +54,8 @@ const SORTS: readonly ListSort<ServerThemeState>[] = [
 	},
 ];
 
-const serverText = (server: ServerThemeState) =>
-	placeText(server, server.map, themeTitle(server.theme));
-
 function ServerRow({ server }: { server: ServerThemeState }) {
+	const { titleOf } = useThemePresets();
 	return (
 		<li>
 			<Link
@@ -70,7 +74,7 @@ function ServerRow({ server }: { server: ServerThemeState }) {
 					{server.reportedAt ? (
 						<>
 							<p className="mt-0.5 break-words text-sm">
-								{themeTitle(server.theme)} on {server.map}
+								{titleOf(server.theme)} on {server.map}
 							</p>
 							<p className="text-muted-foreground text-sm">
 								{themeWhy(server)} · reported{" "}
@@ -92,15 +96,32 @@ function ServerRow({ server }: { server: ServerThemeState }) {
 	);
 }
 
+/** Takes back what "Every server" chose. */
+function TakeBackButton() {
+	const everywhere = useThemeEverywhere();
+	return (
+		<ConfirmButton
+			busy={everywhere.isPending}
+			confirmLabel="Take back"
+			description="Every server forgets the theme saved for every map, and the ones saved for single maps. A theme that is on until the map ends stays on."
+			onConfirm={() => everywhere.mutate(THEME_AUTO)}
+			title="Take back the saved themes on every server?"
+		>
+			Take back everywhere
+		</ConfirmButton>
+	);
+}
+
 /** Every game server with the theme its map has now, and why. */
-export function ThemesView() {
+export function ThemesView({ canAdmin }: { canAdmin: boolean }) {
+	const { titleOf } = useThemePresets();
 	const servers = useQuery(themeServersQuery);
 	const { data } = servers;
 	const { shown, tools } = useListTools({
 		filters: FILTERS,
 		rows: data?.items,
 		sorts: SORTS,
-		textOf: serverText,
+		textOf: (server) => placeText(server, server.map, titleOf(server.theme)),
 	});
 	if (!data) {
 		return servers.error ? (
@@ -135,6 +156,11 @@ export function ThemesView() {
 	return (
 		<Panel aria-label="Servers">
 			<PanelTitle
+				actions={
+					canAdmin && data.items.some(({ every }) => every !== "") ? (
+						<TakeBackButton />
+					) : null
+				}
 				hint={
 					themed > 0
 						? `${countLabel(themed, "map")} with a theme. A server reports at every map start and after every change.`

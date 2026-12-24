@@ -5,6 +5,7 @@ import {
 	LayersIcon,
 	type LucideIcon,
 	PackagePlusIcon,
+	PaletteIcon,
 	PuzzleIcon,
 	ReceiptIcon,
 	ScrollTextIcon,
@@ -85,6 +86,14 @@ export const EXTRA_PAGES: (LocalEntry & {
 		minRole: "mod",
 		sub: "Servers · the settings every game server starts from",
 		title: "All servers: settings",
+	},
+	{
+		href: "/admin/servers/themes/presets/new",
+		icon: PaletteIcon,
+		keywords: "page create add sky light fog weather customize mix",
+		minRole: "admin",
+		sub: "Servers · mix a map theme for every server",
+		title: "New map theme preset",
 	},
 	...ADMIN_TAB_ENTRIES,
 ];

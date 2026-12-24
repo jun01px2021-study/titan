@@ -36,7 +36,8 @@
 // (AttackonTeufort/AOT#94), and the particle system on each player's view is
 // the suspect of titantf/titan#900. Rain has only the unlimited client type there, so ours, the
 // leaves, the fireflies, the mist and the dust are a small cloud around each player
-// (weather_fall.sp, titantf/titan#1857): in the themes that have them, and with sm_weather rain. Ash is a haze without flakes.
+// (weather_fall.sp, titantf/titan#1857): in the themes that have them, and with sm_weather rain. A
+// theme's snow is a cloud like that where our boxes cannot be, and on top of them when it is heavy. Ash is a haze without flakes.
 
 // What a Weather Machine may set (never rain, none or auto).
 static const bool g_bWeatherItem[] = { false, false, true, true, true, true, false };
@@ -89,7 +90,8 @@ void Weather_OnMapStart()
 /** Plugin unload: the snow and our fog go, players get the map's fog back. */
 void Weather_OnPluginEnd()
 {
-	Fall_Set(Fall_None);
+	int nothing[Fall_Count];
+	Fall_Set(nothing, false);
 	Snow_SetFalling(false);
 	Snowfall_Set(false);
 	Fog_Set(Weather_None);
@@ -106,34 +108,85 @@ public void Event_WeatherRoundStart(Event event, const char[] name, bool dontBro
 	Weather_Refresh();
 }
 
-/** What should fall around the players: rain by hand, else what the theme of the map has. */
-static FallKind Weather_FallWanted()
+/** What should be around the players and how much: rain by hand, else what the theme of the map has. True when there is anything. */
+static bool Weather_FallWanted(int amounts[Fall_Count])
 {
-	FallKind kind = Fall_None;
-	if (s_bWeatherOverride)
+	Fall_OfTheme(s_bWeatherOverride ? Theme_None : Theme_Current(), amounts);
+	if (s_bWeatherOverride && s_eWeatherOverride == Weather_Rain)
 	{
-		kind = s_eWeatherOverride == Weather_Rain ? Fall_Rain : Fall_None;
+		amounts[Fall_Rain] = THEME_AIR_NORMAL;
 	}
-	else
+	bool any = false;
+	for (int i = 0; i < view_as<int>(Fall_Count); i++)
 	{
-		kind = Fall_OfTheme(Theme_Current());
+		if (!Fall_Can(view_as<FallKind>(i)))
+		{
+			amounts[i] = 0;
+		}
+		any = any || amounts[i] > 0;
 	}
-	return Fall_Can(kind) ? kind : Fall_None;
+	return any;
 }
 
-/** The weather this map should have. Leaves, fireflies, mist and dust are none, and no snow falls between them. */
+/** How much snow this map should have: by hand, from the theme, or at Christmas when nothing else falls. */
+static int Weather_SnowWanted()
+{
+	if (s_bWeatherOverride)
+	{
+		return s_eWeatherOverride == Weather_Snow ? THEME_AIR_NORMAL : 0;
+	}
+	int snow = Weather_ThemeSnow(Theme_Current());
+	if (snow > 0)
+	{
+		return snow;
+	}
+	int amounts[Fall_Count];
+	return !Weather_FallWanted(amounts) && Holiday_Active(Holiday_Christmas) ? THEME_AIR_NORMAL : 0;
+}
+
+static int Weather_ThemeSnow(ThemeId theme)
+{
+	ThemeLook look;
+	Look_Of(theme, look);
+	return look.air[THEME_AIR_SNOW];
+}
+
+/**
+ * Shows one admin what falls in a theme (themes_menu.sp). Its snow is the cloud, for the boxes are for everyone.
+ * The map's own bigger flakes are left out for them: the two never fall around one player together.
+ */
+void Weather_Preview(int client, ThemeId theme)
+{
+	int amounts[Fall_Count];
+	if (!Weather_MapHasOwn())
+	{
+		Fall_OfTheme(theme, amounts);
+		amounts[Fall_Flakes] = Weather_ThemeSnow(theme);
+		for (int i = 0; i < view_as<int>(Fall_Count); i++)
+		{
+			if (!Fall_Can(view_as<FallKind>(i)))
+			{
+				amounts[i] = 0;
+			}
+		}
+	}
+	Fall_Preview(client, amounts);
+}
+
+/** The weather this map should have, in one word. Leaves, fireflies, mist and dust are none. */
 static WeatherType Weather_Wanted()
 {
 	if (s_bWeatherOverride)
 	{
 		return s_eWeatherOverride;
 	}
-	FallKind fall = Weather_FallWanted();
-	if (fall != Fall_None)
+	int amounts[Fall_Count];
+	Weather_FallWanted(amounts);
+	if (amounts[Fall_Rain] > 0)
 	{
-		return fall == Fall_Rain ? Weather_Rain : Weather_None;
+		return Weather_Rain;
 	}
-	return Theme_Has(Theme_Current(), THEME_SNOWS) || Holiday_Active(Holiday_Christmas) ? Weather_Snow : Weather_None;
+	return Weather_SnowWanted() > 0 ? Weather_Snow : Weather_None;
 }
 
 /** The look whose fog this map should have: a theme's comes before the Christmas one (or none, for a theme without fog); rain, and snow at another time of year, have none. */
@@ -171,11 +224,25 @@ static bool Weather_MapHasOwn()
 void Weather_Refresh()
 {
 	s_bMapWeather = Weather_MapHasOwn();
-	bool snow = Weather_Wanted() == Weather_Snow && !s_bMapWeather;
+	int amounts[Fall_Count];
+	int snow = s_bMapWeather ? 0 : Weather_SnowWanted();
+	bool boxes = snow > 0 && Snowfall_Allowed();
+	bool bigger = snow >= THEME_AIR_NORMAL && boxes && Snow_Allowed();
+	if (!s_bMapWeather)
+	{
+		bool other = Weather_FallWanted(amounts);
+		if (!s_bWeatherOverride && Weather_ThemeSnow(Theme_Current()) > 0 && Fall_Can(Fall_Flakes)
+			&& (!Snowfall_Possible() || snow == THEME_AIR_MOST || (bigger && other)))
+		{
+			amounts[Fall_Flakes] = snow;
+		}
+		// One or the other: only TF2's snowfall with at most FALL_WITH_SNOW more pieces is proven (titantf/titan#1326).
+		bigger = bigger && !other && amounts[Fall_Flakes] == 0;
+	}
 	Fog_Set(Weather_FogWanted());
-	Snowfall_Set(snow && Snowfall_Allowed());
-	Snow_SetFalling(snow && Snowfall_Allowed() && Snow_Allowed());
-	Fall_Set(s_bMapWeather ? Fall_None : Weather_FallWanted());
+	Snowfall_Set(boxes);
+	Snow_SetFalling(bigger);
+	Fall_Set(amounts, boxes);
 }
 
 void Weather_OnClientDisconnect(int client)
@@ -189,7 +256,7 @@ void Weather_OnClientDisconnect(int client)
 /** Our snow, rain or leaves fall on this map (snowwatch.sp counts the players who drop meanwhile). */
 bool Weather_Snowing()
 {
-	return Snow_Falling() || Snowfall_On() || Fall_Now() != Fall_None;
+	return Snow_Falling() || Snowfall_On() || Fall_Any();
 }
 
 /** The player's `snow` setting changed (command, settings menu or website): show or hide it now. */
@@ -207,11 +274,11 @@ void Weather_ApplySetting(int client)
 /** The weather on this map right now: rain, snow, or the look of the fog. */
 static WeatherType Weather_Current()
 {
-	if (Fall_Now() == Fall_Rain)
+	if (Fall_Falls(Fall_Rain))
 	{
 		return Weather_Rain;
 	}
-	if (Snow_Falling() || Snowfall_On())
+	if (Snow_Falling() || Snowfall_On() || Fall_Falls(Fall_Flakes))
 	{
 		return Weather_Snow;
 	}
@@ -245,7 +312,7 @@ static bool Weather_ItemCan(WeatherType look)
 bool Weather_ThemeFree(bool snows)
 {
 	return !s_bWeatherOverride
-		&& (!snows || (!Weather_MapHasOwn() && (Snowfall_Possible() || (Snowfall_Allowed() && Snow_Allowed()))));
+		&& (!snows || (!Weather_MapHasOwn() && (Fall_Can(Fall_Flakes) || Snowfall_Possible() || (Snowfall_Allowed() && Snow_Allowed()))));
 }
 
 /** Native TitanSeasonal_CanStartWeather(look): what the Weather Machine's menu offers. */

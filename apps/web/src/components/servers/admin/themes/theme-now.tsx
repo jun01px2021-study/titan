@@ -4,7 +4,6 @@ import {
 	type ServerThemeAsked,
 	type ServerThemeState,
 	THEME_AUTO,
-	themeTitle,
 } from "@hype/contracts/staff-server-themes";
 import { Button } from "@hype/ui/components/button";
 import { Spinner } from "@hype/ui/components/spinner";
@@ -14,7 +13,7 @@ import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 
 import { answerText, askedText, savedChoices, themeWhy } from "./theme-model";
 import { ThemePicture } from "./theme-picture";
-import type { useChooseTheme } from "./theme-queries";
+import { type useChooseTheme, useThemePresets } from "./theme-queries";
 
 type Choose = ReturnType<typeof useChooseTheme>;
 
@@ -29,6 +28,7 @@ function askedState({ answer, waiting }: ServerThemeAsked): string {
 
 /** The last choice staff sent, and what the server said. */
 function LastChoice({ asked }: { asked: ServerThemeAsked }) {
+	const { titleOf } = useThemePresets();
 	return (
 		<div
 			aria-live="polite"
@@ -37,7 +37,7 @@ function LastChoice({ asked }: { asked: ServerThemeAsked }) {
 		>
 			<p className="flex items-center gap-2 font-medium">
 				{asked.waiting ? <Spinner className="size-4" /> : null}
-				Last sent: {askedText(asked)}
+				Last sent: {askedText(asked, titleOf)}
 			</p>
 			<p className="break-words text-muted-foreground">{askedState(asked)}</p>
 			<StaffTime className="mt-1 text-muted-foreground" date={asked.at} />
@@ -55,6 +55,7 @@ export function ThemeNow({
 	choose: Choose;
 	state: ServerThemeState;
 }) {
+	const { titleOf } = useThemePresets();
 	const saved = savedChoices(state);
 	const takingBack =
 		choose.isPending && choose.variables.theme === THEME_AUTO
@@ -66,7 +67,7 @@ export function ThemeNow({
 				<ThemePicture className="w-full sm:w-56" name={state.theme} />
 				<div className="min-w-0 space-y-1">
 					<p className="text-muted-foreground text-sm">On {state.map} now</p>
-					<h2 className="font-semibold text-xl">{themeTitle(state.theme)}</h2>
+					<h2 className="font-semibold text-xl">{titleOf(state.theme)}</h2>
 					<p className="text-sm">{themeWhy(state)}</p>
 					<div className="flex gap-1.5 text-muted-foreground text-sm">
 						Reported <StaffTime date={state.reportedAt} />
@@ -86,7 +87,7 @@ export function ThemeNow({
 								key={label}
 							>
 								<div className="min-w-0 flex-1 text-sm">
-									<p className="font-medium">{themeTitle(theme)}</p>
+									<p className="font-medium">{titleOf(theme)}</p>
 									<p className="text-muted-foreground">{label}</p>
 									{hint && canAdmin ? (
 										<p className="text-muted-foreground text-xs">{hint}</p>
@@ -94,7 +95,7 @@ export function ThemeNow({
 								</div>
 								{canAdmin && where ? (
 									<Button
-										aria-label={`Take back ${themeTitle(theme)}: ${label}`}
+										aria-label={`Take back ${titleOf(theme)}: ${label}`}
 										busy={takingBack === where}
 										disabled={choose.isPending}
 										onClick={() =>

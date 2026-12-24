@@ -2,13 +2,7 @@
 // (titantf/titan#330): mods see what is on and why; admins choose one for this
 // map now, this map always or every map. The choice goes to the server as the
 // `sm_theme` command of `!themes`. Every choice is in the staff log.
-import {
-	isServerTheme,
-	THEME_AUTO,
-	THEME_NONE,
-	THEME_RANDOM,
-	THEME_WHERES,
-} from "@hype/contracts/staff-server-themes";
+import { THEME_WHERES } from "@hype/contracts/staff-server-themes";
 import { MapName, THEME_FROM } from "@hype/game-contract";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -24,6 +18,7 @@ import { describe } from "../../../lib/route-meta";
 import { staffActorOf } from "../../../lib/staff-audit";
 import { assertServersWithinScope } from "../../../services/admin/server-scope";
 import { staffPlaceShape } from "../../../services/servers/format";
+import { THEME_UNKNOWN } from "../../../services/servers/theme-presets";
 import {
 	chooseTheme,
 	listThemeServers,
@@ -59,12 +54,6 @@ const stateResponse = z.object({
 });
 const listResponse = z.object({ items: z.array(stateResponse) });
 
-const isChoice = (name: string) =>
-	name === THEME_NONE ||
-	name === THEME_RANDOM ||
-	name === THEME_AUTO ||
-	isServerTheme(name);
-
 export const themeRoutes = new Hono<AppEnv>()
 	.get(
 		"/themes",
@@ -88,7 +77,7 @@ export const themeRoutes = new Hono<AppEnv>()
 	.post(
 		"/themes/:id",
 		describe({
-			errors: [THEME_NO_REPORT, THEME_MAP_CHANGED],
+			errors: [THEME_NO_REPORT, THEME_MAP_CHANGED, THEME_UNKNOWN],
 			response: stateResponse,
 			summary:
 				"Choose the theme of one server for this map now, this map always or every map",
@@ -101,7 +90,8 @@ export const themeRoutes = new Hono<AppEnv>()
 			"json",
 			z.object({
 				map: MapName,
-				theme: z.string().refine(isChoice, "Not a theme"),
+				/** A theme, a preset or a choice; the service knows the names. */
+				theme: z.string().regex(/^[a-z]{1,15}$/, "Not a theme"),
 				where: z.enum(THEME_WHERES),
 			})
 		),

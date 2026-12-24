@@ -313,14 +313,14 @@
 			"plugin": "titan-seasonal"
 		},
 		{
-			"args": "<info|a theme|random|off|auto> [now|next|always|every] [map]",
-			"description": "The sky, light and fog of a map: sm_theme <info|a theme|random|off|auto> [now|next|always|every] [map]",
+			"args": "<info|a theme|random|off|auto|presets> [now|next|always|every] [map]",
+			"description": "The sky, light and fog of a map: sm_theme <info|a theme|random|off|auto|presets> [now|next|always|every] [map]",
 			"name": "sm_theme",
 			"plugin": "titan-seasonal"
 		},
 		{
 			"args": "",
-			"description": "Menu to choose the sky, light and fog of this map or of every map",
+			"description": "Menu to choose or make the sky, light, fog and weather of this map, of every map or of every server",
 			"name": "sm_themes",
 			"plugin": "titan-seasonal"
 		},
@@ -2587,19 +2587,19 @@
 			"plugin": "titan-seasonal"
 		},
 		{
-			"default": "1",
-			"description": "1 = leaves, rain, fireflies, mist and dust are around each player in the themes that have them, and rain with sm_weather rain (titantf/titan#1857). Goes off with the snow when players drop.",
-			"max": "1",
-			"min": "0",
-			"name": "titan_weather_fall",
-			"plugin": "titan-seasonal"
-		},
-		{
 			"default": "24",
-			"description": "Most players with leaves, rain, fireflies, mist or dust around them at once (one entity each, sent to that player only).",
+			"description": "Most players with leaves, rain, fireflies, mist, dust or a theme's snowflakes around them at once (one entity for each kind, sent to that player only).",
 			"max": "float(MAXPLAYERS)",
 			"min": "0",
 			"name": "titan_weather_fall_max",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "1",
+			"description": "1 = leaves, rain, fireflies, mist, dust and snowflakes are around each player in the themes that have them, and rain with sm_weather rain (titantf/titan#1857). Goes off with the snow when players drop.",
+			"max": "1",
+			"min": "0",
+			"name": "titan_weather_fall",
 			"plugin": "titan-seasonal"
 		},
 		{

@@ -11,8 +11,8 @@
 // back. The fog is thin on purpose (at most 30% at any distance), so nobody can
 // hide in it.
 //
-// The storm's lightning is the storm fog itself: every 25 to 55 seconds its
-// colour glides a little brighter over 1.2 s and back over 1.2 s (the client
+// The storm's lightning is the storm fog itself: every 25 to 55 seconds (in a mix or a preset
+// more or less often) its colour glides a little brighter over 1.2 s and back over 1.2 s (the client
 // blends, the server only sends the two colours). At 30% density the picture
 // brightens by under a tenth, far below what counts as a flash (photosensitive
 // players), and there is no white screen, light change, strobe or sound. A theme
@@ -24,8 +24,6 @@
 #define FOG_PREVIEW_NAME "titan_theme_fog_preview" // the theme one admin looks at alone
 #define FOG_THEME_BLEND 3.0 // seconds a theme's fog takes to come up
 
-#define LIGHTNING_GAP_MIN   25.0
-#define LIGHTNING_GAP_MAX   55.0
 #define LIGHTNING_BLEND     1.2 // seconds up, and seconds down again
 #define LIGHTNING_HOLD      1.6 // from the start of the rise to the start of the fall
 
@@ -52,6 +50,7 @@ static const float s_flFogDensity[] = { 0.0, 0.0, 0.10, 0.28, 0.30, 0.30, 0.0 };
 static const int s_iStormColor[4] = { 92, 100, 112, 255 };
 static const int s_iLightningColor[4] = { 170, 182, 200, 255 };
 static const int s_iThemeLightning[3] = { 78, 84, 94 }; // on top of the colour of a theme's own fog
+static const float s_flLightningGap[][2] = { { 25.0, 55.0 }, { 50.0, 90.0 }, { 25.0, 55.0 }, { 12.0, 25.0 } }; // seconds, for off (unused), light, normal and heavy
 
 static WeatherType s_eFogLook = Weather_None;  // the look whose fog players with `snow` on have
 static char s_sFogUp[32];                      // ... and the name of its controller
@@ -126,7 +125,14 @@ static void Fog_Name(WeatherType look, char[] name, int maxlen)
 {
 	if (look == Weather_Theme)
 	{
-		Format(name, maxlen, "%s_%s", FOG_THEME_NAME, g_sThemeNames[Theme_Current()]);
+		ThemeLook own;
+		Look_Of(Theme_Current(), own);
+		if (Theme_IsOwn(Theme_Current()))
+		{
+			Format(name, maxlen, "%s_%d", FOG_THEME_NAME, own.version); // a changed mix blends into the new one
+			return;
+		}
+		Format(name, maxlen, "%s_%s", FOG_THEME_NAME, own.name);
 		return;
 	}
 	strcopy(name, maxlen, s_sFogName[look]);
@@ -137,10 +143,12 @@ static void Fog_Values(WeatherType look, ThemeId theme, char[] color, int maxlen
 {
 	if (look == Weather_Theme)
 	{
-		Format(color, maxlen, "%d %d %d", g_iThemeFogColor[theme][0], g_iThemeFogColor[theme][1], g_iThemeFogColor[theme][2]);
-		start = g_flThemeFogStart[theme];
-		end = g_flThemeFogEnd[theme];
-		density = g_flThemeFogDensity[theme];
+		ThemeLook own;
+		Look_Of(theme, own);
+		Format(color, maxlen, "%d %d %d", own.fogColor[0], own.fogColor[1], own.fogColor[2]);
+		start = own.fogStart;
+		end = own.fogEnd;
+		density = own.fogDensity;
 		return;
 	}
 	strcopy(color, maxlen, s_sFogColor[look]);
@@ -238,8 +246,13 @@ bool Fog_Set(WeatherType look)
 	char color[16];
 	float start, end, density;
 	Fog_Values(look, Theme_Current(), color, sizeof(color), start, end, density);
-	LogMessage("Weather: %s fog on (%s, density %.2f%s)", g_sWeatherNames[look], name, density,
-		Fog_Stormy() ? ", soft lightning every 25 to 55 s" : "");
+	char flash[64];
+	if (Fog_Stormy())
+	{
+		int amount = Lightning_Amount();
+		Format(flash, sizeof(flash), ", soft lightning every %.0f to %.0f s", s_flLightningGap[amount][0], s_flLightningGap[amount][1]);
+	}
+	LogMessage("Weather: %s fog on (%s, density %.2f%s)", g_sWeatherNames[look], name, density, flash);
 	if (Fog_Stormy() && s_hLightning == null)
 	{
 		Lightning_Wait();
@@ -377,10 +390,23 @@ static void Fog_Restore(int client)
 	AcceptEntityInput(client, "SetFogController");
 }
 
+/** How often the storm has lightning: as set in the theme, normal for the weather. */
+static int Lightning_Amount()
+{
+	if (s_eFogLook != Weather_Theme)
+	{
+		return THEME_AIR_NORMAL;
+	}
+	ThemeLook own;
+	Look_Of(Theme_Current(), own);
+	return own.air[0];
+}
+
 /** The storm's next lightning, at a random time. */
 static void Lightning_Wait()
 {
-	s_hLightning = CreateTimer(GetRandomFloat(LIGHTNING_GAP_MIN, LIGHTNING_GAP_MAX), Timer_LightningRise, _, TIMER_FLAG_NO_MAPCHANGE);
+	int amount = Lightning_Amount();
+	s_hLightning = CreateTimer(GetRandomFloat(s_flLightningGap[amount][0], s_flLightningGap[amount][1]), Timer_LightningRise, _, TIMER_FLAG_NO_MAPCHANGE);
 }
 
 public Action Timer_LightningRise(Handle timer)
@@ -412,13 +438,14 @@ static bool Lightning_Blend(bool rise)
 		return false;
 	}
 	bool theme = s_eFogLook == Weather_Theme;
-	ThemeId current = Theme_Current();
+	ThemeLook own;
+	Look_Of(Theme_Current(), own);
 	int color[4] = { 0, 0, 0, 255 };
 	for (int i = 0; i < 3; i++)
 	{
 		if (theme)
 		{
-			color[i] = g_iThemeFogColor[current][i] + (rise ? s_iThemeLightning[i] : 0);
+			color[i] = Look_Within(own.fogColor[i] + (rise ? s_iThemeLightning[i] : 0), 0, 255);
 		}
 		else
 		{
@@ -426,9 +453,9 @@ static bool Lightning_Blend(bool rise)
 		}
 	}
 	// The controller never sets its distance targets itself, so they are given with every blend.
-	SetVariantFloat(theme ? g_flThemeFogStart[current] : s_flFogStart[Weather_Storm]);
+	SetVariantFloat(theme ? own.fogStart : s_flFogStart[Weather_Storm]);
 	AcceptEntityInput(fog, "SetStartDistLerpTo");
-	SetVariantFloat(theme ? g_flThemeFogEnd[current] : s_flFogEnd[Weather_Storm]);
+	SetVariantFloat(theme ? own.fogEnd : s_flFogEnd[Weather_Storm]);
 	AcceptEntityInput(fog, "SetEndDistLerpTo");
 	SetVariantColor(color);
 	AcceptEntityInput(fog, "SetColorLerpTo");

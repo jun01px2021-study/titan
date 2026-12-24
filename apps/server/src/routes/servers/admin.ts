@@ -10,7 +10,8 @@
 // (./admin/configs); the plugins each server reported, and what is off
 // (./admin/plugins); plugins admins upload (./admin/plugin-uploads); the sponsor of a registry server (./admin/sponsors);
 // server templates: pool, plugins, settings, game modes (./admin/templates);
-// the sky, light and fog theme of each server (./admin/themes);
+// the sky, light and fog theme of each server (./admin/themes) and the themes
+// staff mix themselves (./admin/theme-presets);
 // mission pools: which MvM missions the servers play (./admin/mission-pools);
 // missions players sent in for them (./admin/mission-submissions); the weapon
 // lists of the servers and their versions (./admin/balance); the changes
@@ -39,6 +40,7 @@ import { rconSuggestionRoutes } from "./admin/rcon-suggestions";
 import { registryRoutes } from "./admin/registry";
 import { sponsorRoutes } from "./admin/sponsors";
 import { templateRoutes } from "./admin/templates";
+import { themePresetRoutes } from "./admin/theme-presets";
 import { themeRoutes } from "./admin/themes";
 
 export const adminRoutes = new Hono<AppEnv>()
@@ -54,6 +56,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", missionSubmissionRoutes)
 	.route("/", configRoutes)
 	.route("/", templateRoutes)
+	.route("/", themePresetRoutes)
 	.route("/", themeRoutes)
 	.route("/", pluginRoutes)
 	.route("/", pluginUploadRoutes)
