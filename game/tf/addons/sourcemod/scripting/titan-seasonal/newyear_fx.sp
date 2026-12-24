@@ -45,6 +45,8 @@ static int s_iWeights[MAXPLAYERS + 1][NYFX_SLOTS];
 static float s_flAlive[NYFX_ALIVE];
 
 int g_iNYOwed[MAXPLAYERS + 1];        // bursts of the plan each player has still to get (newyear_volley.sp)
+int g_iNYBigOwed[MAXPLAYERS + 1];     // of those, big ones in the sky (a plan of their own: others' small ones must not use it up)
+static float s_flTrails[MAXPLAYERS + 1][NY_TRAILS]; // when the trails they have alive end
 static bool s_bGot[MAXPLAYERS + 1];   // had one since the last NYFx_Count
 static int s_iDry[MAXPLAYERS + 1];    // ticks of the show since their last one
 
@@ -68,6 +70,8 @@ enum
 	NYNum_Gap,                        // most ticks a player went without a burst
 	NYNum_Flares,
 	NYNum_MostFlares,                 // in the air at once
+	NYNum_Big,                        // big bursts, for every player who saw them
+	NYNum_Shrunk,                     // the same, but small for lack of room
 	NYNUMS
 }
 
@@ -94,6 +98,10 @@ void NYFx_OnMapStart()
 		for (int i = 0; i < NYFX_SLOTS; i++)
 		{
 			s_flEnds[client][i] = 0.0; // game time starts over with the map
+		}
+		for (int i = 0; i < NY_TRAILS; i++)
+		{
+			s_flTrails[client][i] = 0.0;
 		}
 	}
 	for (int i = 0; i < NYFX_ALIVE; i++)
@@ -205,6 +213,14 @@ void NYFx_Rates(NyShow show, char[] out, int maxlen)
 		float(s_iNumbers[set][NYNum_Gap]) / float(NY_TICKS));
 }
 
+/** The big bursts one player saw per ten seconds of the same time, and the ones that were small for lack of room. */
+void NYFx_BigRates(NyShow show, float &big, float &shrunk)
+{
+	int set = NYFx_Set(show);
+	big = NYFx_PerTen(s_iNumbers[set][NYNum_Big], s_iNumbers[set][NYNum_Viewers]);
+	shrunk = NYFx_PerTen(s_iNumbers[set][NYNum_Shrunk], s_iNumbers[set][NYNum_Viewers]);
+}
+
 /** The effects and edicts of the same time, for a log line. */
 void NYFx_Load(NyShow show, char[] out, int maxlen)
 {
@@ -270,19 +286,28 @@ bool NYFx_Ahead(int client)
 	return g_iNYOwed[client] <= NYFX_WAIT;
 }
 
+/** The same for the big ones. */
+bool NYFx_BigAhead(int client)
+{
+	return g_iNYBigOwed[client] <= NYFX_WAIT;
+}
+
 /** Particles of the shows this player has alive now. */
 int NYFx_LoadOf(int client)
 {
 	return NY_Load(s_flEnds[client], s_iWeights[client], NYFX_SLOTS, GetGameTime());
 }
 
-/** Books a flare's trail for a player; false when this stage's share has no room for it. */
+/** Books a flare's trail for a player; false when they have NY_TRAILS already or this stage's share has no room for it. */
 bool NYFx_TakeTrail(int client, int weight, float life)
 {
-	if (!NY_Take(s_flEnds[client], s_iWeights[client], NYFX_SLOTS, GetGameTime(), weight, life, s_iShare))
+	float now = GetGameTime();
+	if (NY_Alive(s_flTrails[client], NY_TRAILS, now) >= NY_TRAILS
+		|| !NY_Take(s_flEnds[client], s_iWeights[client], NYFX_SLOTS, now, weight, life, s_iShare))
 	{
 		return false;
 	}
+	NY_TakeVoice(s_flTrails[client], NY_TRAILS, now, life, NY_TRAILS);
 	NYFx_Most(NYNum_MostParticles, NYFx_LoadOf(client));
 	return true;
 }
@@ -342,12 +367,14 @@ int NYFx_Give(const float pos[3], int kind, int[] clients, int count, bool plann
 {
 	int fx[MAXPLAYERS + 1];
 	int roll = GetRandomInt(0, 1000);
-	int got = 0;
+	int got = 0, big = 0, shrunk = 0;
 	for (int i = 0; i < count; i++)
 	{
 		int pick = NY_PickBurst(kind, NYFx_LoadOf(clients[i]), s_iBudget, s_iShare, roll);
 		if (pick != -1)
 		{
+			big += NY_FxKind(pick) != NY_KIND_SPARK ? 1 : 0;
+			shrunk += kind != NY_KIND_SPARK && NY_FxKind(pick) == NY_KIND_SPARK ? 1 : 0;
 			clients[got] = clients[i];
 			fx[got++] = pick;
 		}
@@ -382,6 +409,8 @@ int NYFx_Give(const float pos[3], int kind, int[] clients, int count, bool plann
 	}
 	if (planned)
 	{
+		NYFx_Add(NYNum_Big, big);
+		NYFx_Add(NYNum_Shrunk, shrunk);
 		NYFx_Add(NYNum_Bursts);
 		NYFx_Add(NYNum_Seen, got);
 		for (int i = 0; i < got; i++)

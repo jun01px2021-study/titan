@@ -44,9 +44,9 @@ bool Fireworks_StartNearRed(const char[] label, const char[] source, int seconds
 	{
 		Format(why, whyLen, "%d edicts in use, limit %d", used, limit);
 	}
-	else if (!forever && !Victory_LaunchSpot(pos, burstZ))
+	else if (!forever && !Victory_LaunchSpot(pos, burstZ) && !Sky_LaunchSpot(pos, burstZ))
 	{
-		strcopy(why, whyLen, "no RED player or RED spawn with room to fire from");
+		strcopy(why, whyLen, "no open sky to fire into, near RED or on the map");
 	}
 	else
 	{
@@ -102,7 +102,7 @@ void Fireworks_OnMapEnd()
 /** A line of a victory show's numbers since the last such line. */
 static void Fireworks_LogNumbers(const char[] what)
 {
-	char rates[256], load[384], sky[320];
+	char rates[256], load[384], sky[448];
 	NYFx_Rates(NyShow_Victory, rates, sizeof(rates));
 	NYFx_Load(NyShow_Victory, load, sizeof(load));
 	Skybox_Numbers(NyShow_Victory, sky, sizeof(sky));

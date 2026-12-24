@@ -9,13 +9,15 @@
 //     trail, and a server with no room for the flare, gets a streak from the
 //     ground and only the burst in the sky.
 //   - Every player gets as many bursts more as the plan (newyear_show_pure.sp)
-//     has for them and the shells they see have not given: the big ones in the
-//     sky in front of them, else as a ball over them, the small ones around
-//     them (newyear_near.sp), with fountains on the ground.
+//     has for them and the shells they see have not given: first the big ones,
+//     which have a plan of their own, in the sky in front of them, else as a
+//     ball over them; then the small ones around them (newyear_near.sp), with
+//     fountains on the ground.
 // Eight ticks a second, each with its even share of the plan, so there is
 // always something in the sky. The limits are newyear_fx.sp's.
 
 #define VOLLEY_AIMED      32      // bursts aimed at players per tick, on the whole server
+#define VOLLEY_BIG        6       // of those, big ones: each looks at the sky for every player
 #define VOLLEY_SHELLS     NY_FLARES // shells climbing at once
 #define VOLLEY_CLIMB      2600.0  // a shell's highest climb, on maps open up to the top of the world
 #define VOLLEY_SEE        6000.0  // a shell goes to players this close
@@ -29,7 +31,7 @@ static bool s_bShellSky[VOLLEY_SHELLS];   // it climbs in the 3D skybox
 static int s_iShellsUp;                   // launched so far: the next one's number
 static int s_iVolleyTick;
 static int s_iNextViewer;                 // whose turn it is
-static int s_iHeavies;                    // rounds of big bursts so far
+static int s_iBigs;                       // big bursts aimed at players so far
 
 /** Nothing is climbing and nobody is owed a burst: a show starts or ends, or the map does. */
 void Volley_Reset()
@@ -42,6 +44,7 @@ void Volley_Reset()
 	for (int client = 0; client <= MAXPLAYERS; client++)
 	{
 		g_iNYOwed[client] = 0;
+		g_iNYBigOwed[client] = 0;
 	}
 	Near_Reset();
 }
@@ -69,13 +72,6 @@ static int Volley_Humans()
 	return humans;
 }
 
-/** The kinds of the big bursts by turns: both shows' together. */
-static int Volley_Kind(int turn)
-{
-	static const int kinds[] = { NY_KIND_OLD, NY_KIND_BIG, NY_KIND_OLD, NY_KIND_MID };
-	return kinds[turn % sizeof(kinds)];
-}
-
 /** An eighth of a second of `show`; false when it may not show anything. */
 bool Volley_Tick(NyShow show, NyStage stage)
 {
@@ -86,9 +82,12 @@ bool Volley_Tick(NyShow show, NyStage stage)
 	}
 	int tick = s_iVolleyTick++;
 	int due = NY_Due(NY_PlanBursts(show, stage), tick);
+	int bigDue = NY_Due(NY_PlanHeavy(show, stage), tick);
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		g_iNYOwed[client] = !Volley_Watches(client) ? 0 : NY_Owed(g_iNYOwed[client], due, stage);
+		bool watches = Volley_Watches(client);
+		g_iNYOwed[client] = !watches ? 0 : NY_Owed(g_iNYOwed[client], due, stage);
+		g_iNYBigOwed[client] = !watches ? 0 : NY_Owed(g_iNYBigOwed[client], bigDue, stage);
 	}
 	Volley_Climb();
 	Near_Tick(stage != NyStage_Light);
@@ -96,15 +95,14 @@ bool Volley_Tick(NyShow show, NyStage stage)
 	{
 		Volley_Shell(show);
 	}
-	bool heavy = NY_Due(NY_PlanHeavy(show, stage), tick) > 0;
-	s_iHeavies += heavy ? 1 : 0;
 	int left = VOLLEY_AIMED;
+	int bigLeft = VOLLEY_BIG;
 	int first = s_iNextViewer;
 	s_iNextViewer = (first + 1) % MaxClients;
 	for (int n = 0; n < MaxClients; n++)
 	{
 		int client = (first + n) % MaxClients + 1;
-		if (g_iNYOwed[client] <= 0 || !Volley_Watches(client))
+		if ((g_iNYOwed[client] <= 0 && g_iNYBigOwed[client] <= 0) || !Volley_Watches(client))
 		{
 			continue;
 		}
@@ -113,17 +111,26 @@ bool Volley_Tick(NyShow show, NyStage stage)
 			s_iNextViewer = client - 1; // starts the next tick
 			break;
 		}
-		int kind = heavy ? Volley_Kind(s_iHeavies) : NY_KIND_SPARK;
+		if (g_iNYBigOwed[client] > 0 && bigLeft > 0)
+		{
+			left--;
+			bigLeft--;
+			int before = g_iNYBigOwed[client];
+			Volley_Aim(client, NY_BigKind(s_iBigs++));
+			if (g_iNYBigOwed[client] >= before)
+			{
+				g_iNYBigOwed[client]--; // no sky in view or no room: not before the next one is due
+			}
+		}
 		while (left > 0 && g_iNYOwed[client] > 0)
 		{
 			left--;
 			int before = g_iNYOwed[client];
-			Volley_Aim(client, kind);
+			Volley_Aim(client, NY_KIND_SPARK);
 			if (g_iNYOwed[client] >= before)
 			{
 				break; // no spot or no room now: the next tick
 			}
-			kind = NY_KIND_SPARK;
 		}
 	}
 	NYFx_Count();
@@ -207,11 +214,11 @@ static void Volley_Climb()
 		Flare_Land(i, s_flShellTop[i]); // bursts where the flare is
 		if (s_bShellSky[i])
 		{
-			Skybox_Burst(s_flShellTop[i], Volley_Kind(s_iShellNumber[i]), true);
+			Skybox_Burst(s_flShellTop[i], NY_BigKind(s_iShellNumber[i]), true);
 		}
 		else
 		{
-			NYFx_Burst(s_flShellTop[i], Volley_Kind(s_iShellNumber[i]), VOLLEY_SEE, 0, true);
+			NYFx_Burst(s_flShellTop[i], NY_BigKind(s_iShellNumber[i]), VOLLEY_SEE, 0, true);
 		}
 	}
 }

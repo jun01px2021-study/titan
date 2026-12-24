@@ -7,9 +7,10 @@
 // evenly over the ticks, so the sky never empties between two volleys. It is as
 // full as the first fireworks were (#1768: 12 to 15 bursts a second, some 2500
 // particles alive): about 16 bursts a second in the opening, 11 in the middle
-// and 18 in the finale, and rising flares with their trails. Many bursts are
-// small and short (16 to 50 particles for about a second); a big one or a trail
-// only goes to a player whose budget has room for it and the small ones after it.
+// and 18 in the finale, and rising flares with their trails. The big ones, in
+// the sky, have a plan of their own and go first: the many small ones (16 to 50
+// particles for about a second) only grow while there is room, and a player has
+// NY_TRAILS trails at once at most.
 //
 // Included by titan-seasonal.sp and by tests/test-titan-seasonal.sp
 // (`bun run game:test:sm`). Needs newyear_pure.sp first.
@@ -33,12 +34,12 @@ static const int g_iNYBursts[3][4] =
 	{ 160, 110, 180, 20 }
 };
 
-/** Of those, the ones that are big when there is room. */
+/** Of those, the big ones in the sky every player is to see, the shells' among them. */
 static const int g_iNYHeavy[3][4] =
 {
-	{ 24, 20, 30, 3 },
-	{ 14, 12, 20, 3 },
-	{ 24, 20, 30, 3 }
+	{ 60, 40, 70, 5 },
+	{ 25, 20, 30, 5 },
+	{ 60, 40, 70, 5 }
 };
 
 /** Shells from the ground, on the whole map (every other one near RED for a victory). */
@@ -178,6 +179,7 @@ int NY_Budget(NyShow show, float intensity)
 #define NY_TRAIL_RATE    300    // particles a second (flaregun_trail_red and _blue)
 #define NY_TRAIL_SPARKS  6      // and of its sparkles
 #define NY_TRAIL_FADE    1.0    // seconds until the last one is gone
+#define NY_TRAILS        2      // one player has at once: each takes as much of the budget as two big bursts
 #define NY_FLARE_CLIMB   1500.0 // the last part of a shell's climb, where the flare is seen
 #define NY_FLARE_SPEED   2500.0 // at most, well under sv_maxvelocity (3500)
 #define NY_FLIGHT_MIN    4      // ticks
@@ -309,6 +311,13 @@ float NY_FxLife(int fx)
 	return g_flNYFxLife[fx];
 }
 
+/** The kinds of the big bursts by turns: both shows' together. */
+int NY_BigKind(int turn)
+{
+	static const int kinds[] = { NY_KIND_BIG, NY_KIND_OLD, NY_KIND_BIG, NY_KIND_MID };
+	return kinds[turn % sizeof(kinds)];
+}
+
 /** One effect of `kind` with at most `room` particles, by `roll` (0 or more); -1 when none fits. */
 int NY_PickFx(int kind, int room, int roll)
 {
@@ -324,15 +333,16 @@ int NY_PickFx(int kind, int room, int roll)
 	return count == 0 ? -1 : fits[roll % count];
 }
 
-#define NY_ROOM_BIG      80   // percent of the stage's share a big effect may fill: the rest is for sparks
+#define NY_ROOM_BIG      95   // percent of the stage's share a big effect may fill: the rest is for tiny ones
 #define NY_ROOM_CONFETTI 85   // and confetti
-#define NY_ROOM_SMALL    60   // past this much only the smaller sparks
+#define NY_ROOM_SMALL    35   // past this much only the smaller sparks: the room is for the big ones
+#define NY_ROOM_TINY     50   // and past this much only the tiny ones
 
 /**
  * The effect for a burst of `kind` for a player with `load` particles alive,
  * in a stage that may fill `share` of their `budget`; -1 when none fits. A big
- * one that does not fit becomes a spark, and there is a tiny one up to the
- * budget itself, so a burst is nearly never left out.
+ * one that does not fit becomes another big one, else a spark, and there is a
+ * tiny one up to the budget itself, so a burst is nearly never left out.
  */
 int NY_PickBurst(int kind, int load, int budget, int share, int roll)
 {
@@ -342,15 +352,24 @@ int NY_PickBurst(int kind, int load, int budget, int share, int roll)
 		int paper = NY_PickFx(kind, space, roll);
 		return paper == -1 ? NY_PickFx(NY_KIND_RAIN, space, roll) : paper;
 	}
-	int fx = kind == NY_KIND_SPARK ? -1 : NY_PickFx(kind, share * NY_ROOM_BIG / 100 - load, roll);
+	int room = share * NY_ROOM_BIG / 100 - load;
+	int fx = kind == NY_KIND_SPARK ? -1 : NY_PickFx(kind, room, roll);
+	if (fx == -1 && kind != NY_KIND_SPARK)
+	{
+		fx = NY_PickFx(NY_KIND_BIG, room, roll);
+	}
 	if (fx != -1)
 	{
 		return fx;
 	}
-	int room = share - load;
+	room = share - load;
 	if (load > share * NY_ROOM_SMALL / 100 && room > NY_FX_SMALL)
 	{
 		room = NY_FX_SMALL;
+	}
+	if (load > share * NY_ROOM_TINY / 100 && room > NY_FX_TINY)
+	{
+		room = NY_FX_TINY;
 	}
 	fx = NY_PickFx(NY_KIND_SPARK, room, roll);
 	if (fx != -1)

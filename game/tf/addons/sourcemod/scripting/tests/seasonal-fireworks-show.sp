@@ -7,6 +7,7 @@
 #define TEST_SKY       960     // ticks of a show at most
 #define TEST_GAP       NY_TICKS // ticks without a new burst at most: one second
 #define TEST_LEDGER    128
+#define TEST_KINDS     4       // NY_BigKind and NY_IsSkyShell start over after this many
 
 static int s_iRoll;
 static int s_iSkyBursts[TEST_SKY];    // new bursts on each tick
@@ -17,6 +18,9 @@ static int s_iStageSounds[4];
 static int s_iStageTicks[4];
 static int s_iMostParticles;
 static int s_iTrails;                 // flares the player had room for
+static float s_flTrailEnds[NY_TRAILS];
+static int s_iStageBig[4];            // big bursts in the sky
+static bool s_bBig;                   // the last effect was one
 static int s_iSprays;                 // and sparks of the fountains
 static float s_flFxEnds[TEST_LEDGER];
 static int s_iFxWeights[TEST_LEDGER];
@@ -40,6 +44,7 @@ static bool PlayFx(int kind, float now, int budget, int share)
 	{
 		return false;
 	}
+	s_bBig = NY_FxKind(fx) != NY_KIND_SPARK;
 	int load = NY_Load(s_flFxEnds, s_iFxWeights, TEST_LEDGER, now);
 	s_iMostParticles = load > s_iMostParticles ? load : s_iMostParticles;
 	for (int i = 0; i < TEST_LEDGER && kind < NY_KIND_CONFETTI; i++)
@@ -76,8 +81,10 @@ static void PlayBoom(float now, NyShow show, NyStage stage)
 /** A shell's flare, if the player has room for its trail, as Flare_Launch does. */
 static void PlayTrail(int ticks, float now, int share)
 {
-	if (NY_Take(s_flFxEnds, s_iFxWeights, TEST_LEDGER, now, NY_TrailWeight(ticks), NY_TrailLife(ticks), share))
+	if (NY_Alive(s_flTrailEnds, NY_TRAILS, now) < NY_TRAILS
+		&& NY_Take(s_flFxEnds, s_iFxWeights, TEST_LEDGER, now, NY_TrailWeight(ticks), NY_TrailLife(ticks), share))
 	{
+		NY_TakeVoice(s_flTrailEnds, NY_TRAILS, now, NY_TrailLife(ticks), NY_TRAILS);
 		s_iTrails++;
 		int load = NY_Load(s_flFxEnds, s_iFxWeights, TEST_LEDGER, now);
 		s_iMostParticles = load > s_iMostParticles ? load : s_iMostParticles;
@@ -93,6 +100,7 @@ static bool PlayBurst(int kind, bool shell, bool sky, float now, int budget, int
 	}
 	s_iStageBursts[view_as<int>(stage)]++;
 	s_iSkyBursts[s_iSkyTicks]++;
+	s_iStageBig[view_as<int>(stage)] += sky && s_bBig ? 1 : 0;
 	bool even = ++s_iBangs % 2 == 0;
 	if (sky)
 	{
@@ -120,7 +128,6 @@ static bool PlayBurst(int kind, bool shell, bool sky, float now, int budget, int
 /** A show of `length` seconds, then `light` seconds of light bursts, for one player who sees everything. */
 static void PlayShow(NyShow show, int budget, int length, int light, int seed)
 {
-	static const int kinds[] = { NY_KIND_OLD, NY_KIND_BIG, NY_KIND_OLD, NY_KIND_MID };
 	s_iRoll = seed;
 	s_iBangs = 0;
 	s_iMostParticles = 0;
@@ -135,6 +142,10 @@ static void PlayShow(NyShow show, int budget, int length, int light, int seed)
 	{
 		s_flSounds[i] = 0.0;
 	}
+	for (int i = 0; i < NY_TRAILS; i++)
+	{
+		s_flTrailEnds[i] = 0.0;
+	}
 	for (int i = 0; i < NY_BOOMS_MAX; i++)
 	{
 		s_flBoomEnds[i] = 0.0;
@@ -142,6 +153,7 @@ static void PlayShow(NyShow show, int budget, int length, int light, int seed)
 	for (int i = 0; i < 4; i++)
 	{
 		s_iStageBursts[i] = 0;
+		s_iStageBig[i] = 0;
 		s_iStageSounds[i] = 0;
 		s_iStageTicks[i] = 0;
 	}
@@ -151,6 +163,7 @@ static void PlayShow(NyShow show, int budget, int length, int light, int seed)
 		s_iShellsUp[i] = 0;
 	}
 	int owed = 0;
+	int bigOwed = 0;
 	int shells = 0;
 	int heavies = 0;
 	for (s_iSkyTicks = 0; s_iSkyTicks < total; s_iSkyTicks++)
@@ -163,30 +176,31 @@ static void PlayShow(NyShow show, int budget, int length, int light, int seed)
 		s_iStageTicks[view_as<int>(stage)]++;
 		s_iSkyBursts[tick] = 0;
 		owed = NY_Owed(owed, NY_Due(NY_PlanBursts(show, stage), tick), stage);
-		for (int turn = 0; turn < sizeof(kinds); turn++)
+		bigOwed = NY_Owed(bigOwed, NY_Due(NY_PlanHeavy(show, stage), tick), stage);
+		for (int turn = 0; turn < TEST_KINDS; turn++)
 		{
-			if ((s_iShellsUp[tick] & (1 << turn)) && PlayBurst(kinds[turn], true, NY_IsSkyShell(turn), now, budget, share, show, stage))
+			if ((s_iShellsUp[tick] & (1 << turn)) && PlayBurst(NY_BigKind(turn), true, NY_IsSkyShell(turn), now, budget, share, show, stage))
 			{
 				owed--;
+				bigOwed -= NY_IsSkyShell(turn) ? 1 : 0;
 			}
 		}
 		for (int n = NY_Due(NY_PlanShells(show, stage), tick); n > 0; n--)
 		{
 			int flight = NY_FLIGHT_MIN + shells % (NY_FLIGHT_MAX - NY_FLIGHT_MIN + 1);
-			s_iShellsUp[tick + flight] |= 1 << (shells % sizeof(kinds));
+			s_iShellsUp[tick + flight] |= 1 << (shells % TEST_KINDS);
 			shells++;
 			PlayTrail(flight, now, share);
 			PlaySound(NY_SOUND_LAUNCH, now, show, stage);
 		}
-		int kind = NY_KIND_SPARK;
-		if (NY_Due(NY_PlanHeavy(show, stage), tick) > 0)
+		if (bigOwed > 0)
 		{
-			kind = kinds[++heavies % sizeof(kinds)];
+			bigOwed--;
+			owed -= PlayBurst(NY_BigKind(heavies++), false, true, now, budget, share, show, stage) ? 1 : 0;
 		}
-		while (owed > 0 && PlayBurst(kind, false, kind != NY_KIND_SPARK, now, budget, share, show, stage))
+		while (owed > 0 && PlayBurst(NY_KIND_SPARK, false, false, now, budget, share, show, stage))
 		{
 			owed--;
-			kind = NY_KIND_SPARK;
 		}
 		// The fountain near the player sprays, with a pause for its rocket.
 		if (stage != NyStage_Light && tick % 32 < NY_FOUNTAIN_ON && tick % 2 == 0
@@ -275,8 +289,13 @@ static void AssertFull(const char[] name, int length)
 	AssertTrue(what, PerTen(s_iStageBursts, NyStage_Finale) >= 160);
 	Format(what, sizeof(what), "%s: near the budget (%d)", name, s_iMostParticles);
 	AssertTrue(what, s_iMostParticles >= NY_BUDGET * 9 / 10);
-	Format(what, sizeof(what), "%s: three trails a second (%d in %d s)", name, s_iTrails, length);
-	AssertTrue(what, s_iTrails >= 3 * length);
+	Format(what, sizeof(what), "%s: a trail a second (%d in %d s)", name, s_iTrails, length);
+	AssertTrue(what, s_iTrails >= length);
+	for (NyStage stage = NyStage_Opening; stage <= NyStage_Finale; stage++)
+	{
+		Format(what, sizeof(what), "%s: two big ones a second in the sky in stage %d (%d per ten)", name, stage, PerTen(s_iStageBig, stage));
+		AssertTrue(what, PerTen(s_iStageBig, stage) >= (stage == NyStage_Steady ? 20 : 35));
+	}
 	Format(what, sizeof(what), "%s: a fountain sprays most of the time (%d in %d s)", name, s_iSprays, length);
 	AssertTrue(what, s_iSprays >= length);
 }

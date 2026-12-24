@@ -27,10 +27,11 @@
 #define NY_BALL_NEAREST  500.0  // under a lower roof it is a small one near the player instead
 #define NY_BALL_POINTS   8
 #define NY_BALL_RADIUS   240.0
+#define NY_BALL_COUNTS   3      // a ball stands for this many of the big ones in the sky: it is close and has a ring of its own
 
 #define NY_FOUNTAIN_ON   20     // ticks a fountain on the ground sprays, every other one
-#define NY_ROOM_FOUNTAIN 90     // percent of a stage's share they may fill
-#define NY_ROOM_BALL     75     // and the small bursts round a big ball
+#define NY_ROOM_FOUNTAIN 95     // percent of a stage's share they may fill
+#define NY_ROOM_BALL     30     // and the small bursts round a big ball
 
 /** This shell goes up in the 3D skybox, on a map that has one; every fourth from the ground. */
 bool NY_IsSkyShell(int number)

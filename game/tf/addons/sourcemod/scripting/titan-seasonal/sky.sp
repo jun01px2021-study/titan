@@ -18,6 +18,10 @@
 #define SKY_CLOCK_MIN   160.0   // the smallest sky clock text worth putting up
 #define SKY_CLOCK_MAX   2048.0  // and the biggest (maps open up to the top of the world)
 #define SKY_CLOCK_GAP   48.0    // kept free under the sky
+#define SKY_PROBES      8       // spots along each side of the play area looked at when its points are all under roofs
+#define SKY_PROBE_LEVELS 4      // at each, SKY_PROBE_STEP apart from the ground up
+#define SKY_PROBE_STEP  320.0
+#define SKY_PROBE_ROOM  640.0   // sky this high over the ground, or it is only a gap
 #define SKY_CHAR_WIDTH  0.6     // a TF2 Build character is about this wide per text size
 
 static bool s_bSkyMeasured;
@@ -30,6 +34,7 @@ static float s_flSkyClockPos[3];
 static float s_flSkyClockSize;   // the biggest text the sky over the clock leaves room for
 static float s_flSkyExtent;      // the longer side of the play area
 static int s_iSkyOutdoor;        // points of the play area under open sky
+static int s_iSkyOpen;           // where none is: other spots between them that are
 
 /** The entities that mark the play area; the objectives first, so a map with many spawn points still counts them. */
 static const char g_sSkyPointClasses[][] =
@@ -109,6 +114,7 @@ static void Sky_Measure()
 	s_bSkyMeasured = true;
 	s_bSkyClock = false;
 	s_iSkyOutdoor = 0;
+	s_iSkyOpen = 0;
 	float points[SKY_MAX_POINTS][3];
 	int count = 0;
 	for (int c = 0; c < sizeof(g_sSkyPointClasses); c++)
@@ -153,7 +159,8 @@ static void Sky_Measure()
 	if (s_iSkyOutdoor == 0)
 	{
 		s_flSkyCeiling = s_flSkyGround;
-		return; // an indoor map: the HUD shows the countdown
+		Sky_Probe();
+		return; // the HUD shows the countdown
 	}
 	float extent = s_flSkyMaxs[0] - s_flSkyMins[0];
 	if (s_flSkyMaxs[1] - s_flSkyMins[1] > extent)
@@ -199,6 +206,37 @@ static void Sky_Measure()
 			s_flSkyClockPos = spot;
 			s_bSkyClock = true;
 		}
+	}
+}
+
+/**
+ * The map's objectives and spawns are all under a roof, which is so on open
+ * maps too (koth_king, ctf_2fort): looks for sky between them, for the shells.
+ */
+static void Sky_Probe()
+{
+	float ceiling = SKY_UP;
+	for (int n = 0; n < SKY_PROBES * SKY_PROBES; n++)
+	{
+		float spot[3], skyZ;
+		spot[0] = s_flSkyMins[0] + (s_flSkyMaxs[0] - s_flSkyMins[0]) * (float(n % SKY_PROBES) + 0.5) / float(SKY_PROBES);
+		spot[1] = s_flSkyMins[1] + (s_flSkyMaxs[1] - s_flSkyMins[1]) * (float(n / SKY_PROBES) + 0.5) / float(SKY_PROBES);
+		for (int level = 0; level < SKY_PROBE_LEVELS; level++)
+		{
+			spot[2] = s_flSkyGround + 64.0 + float(level) * SKY_PROBE_STEP;
+			if (TR_PointOutsideWorld(spot) || (TR_GetPointContents(spot) & MASK_SOLID)
+				|| !Sky_IsOpenAbove(spot, MASK_SOLID_BRUSHONLY, skyZ) || skyZ - s_flSkyGround < SKY_PROBE_ROOM)
+			{
+				continue;
+			}
+			s_iSkyOpen++;
+			ceiling = skyZ < ceiling ? skyZ : ceiling;
+			break;
+		}
+	}
+	if (s_iSkyOpen > 0)
+	{
+		s_flSkyCeiling = ceiling;
 	}
 }
 
@@ -269,8 +307,8 @@ void Sky_Describe(char[] out, int maxlen)
 			s_flSkyMaxs[0] - s_flSkyMins[0], s_flSkyMaxs[1] - s_flSkyMins[1], s_flSkyGround, s_flSkyCeiling);
 		return;
 	}
-	Format(out, maxlen, "no room for a sky clock (%d of the map's points under open sky, ground %.0f, sky %.0f): HUD countdown",
-		s_iSkyOutdoor, s_flSkyGround, s_flSkyCeiling);
+	Format(out, maxlen, "no room for a sky clock (%d of the map's points under open sky, %d spots between them, ground %.0f, sky %.0f): HUD countdown",
+		s_iSkyOutdoor, s_iSkyOpen, s_flSkyGround, s_flSkyCeiling);
 }
 
 /**
@@ -280,7 +318,7 @@ void Sky_Describe(char[] out, int maxlen)
 bool Sky_LaunchSpot(float pos[3], float &burstZ)
 {
 	Sky_Measure();
-	if (s_iSkyOutdoor == 0)
+	if (s_iSkyOutdoor + s_iSkyOpen == 0)
 	{
 		return false;
 	}

@@ -13,7 +13,8 @@
 
 #define SKYBOX_FAR      32000.0
 #define SKYBOX_TRIES    4
-#define SKYBOX_VIEWERS  3       // players tried for a shell
+#define SKYBOX_HIGHER   20.0    // degrees further up from the third try on: over the roofs of a street or a yard
+#define SKYBOX_VIEWERS  8       // players tried for a shell: some stand under a roof
 
 static bool s_bSkyboxLooked;
 static bool s_bSkybox;
@@ -103,7 +104,7 @@ static int Skybox_Seeing(const float spot[3], bool planned, int[] clients)
 	int count = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!Volley_Watches(client) || (planned && NYFx_Ahead(client)))
+		if (!Volley_Watches(client) || (planned && NYFx_BigAhead(client)))
 		{
 			continue;
 		}
@@ -128,7 +129,7 @@ static bool Skybox_Spot(int client, float turned, float spot[3])
 	{
 		float up, aside, away, angles[3], dir[3], end[3];
 		NY_Aim(s_iSkyboxAims++, up, aside, away);
-		angles[0] = -up + GetRandomFloat(-4.0, 4.0);
+		angles[0] = -up - (attempt >= 2 ? SKYBOX_HIGHER : 0.0) + GetRandomFloat(-4.0, 4.0);
 		angles[1] = look[1] + turned + aside + GetRandomFloat(-8.0, 8.0);
 		GetAngleVectors(angles, dir, NULL_VECTOR, NULL_VECTOR);
 		if (!Skybox_Behind(eye, dir))
@@ -169,7 +170,7 @@ bool Skybox_Aim(int client, int kind)
 	return true;
 }
 
-/** Where a shell climbs inside the room, in view of the next player, half of them on any side of them. */
+/** Where a shell climbs inside the room, in view of the next player who sees sky, every fourth on any side of them. */
 bool Skybox_ShellSpot(float from[3], float top[3])
 {
 	if (!Skybox_Has())
@@ -185,7 +186,7 @@ bool Skybox_ShellSpot(float from[3], float top[3])
 			continue;
 		}
 		viewers++;
-		if (!Skybox_Spot(s_iSkyboxViewer, s_iSkyboxAims % 2 == 0 ? 0.0 : GetRandomFloat(-180.0, 180.0), top))
+		if (!Skybox_Spot(s_iSkyboxViewer, s_iSkyboxAims % 4 != 3 ? 0.0 : GetRandomFloat(-180.0, 180.0), top))
 		{
 			continue;
 		}
@@ -225,6 +226,7 @@ void Skybox_Burst(const float spot[3], int kind, bool shell)
 	for (int i = 0; i < count; i++)
 	{
 		sees[clients[i]] = true;
+		g_iNYBigOwed[clients[i]]--;
 		Skybox_CountSeen(clients[i], spot);
 		float eye[3], dir[3], light[3];
 		Skybox_Sight(clients[i], spot, eye, dir);
@@ -316,5 +318,8 @@ void Skybox_Numbers(NyShow show, char[] out, int maxlen)
 			s_iSkyBursts[set], s_flSkyNearest[set], s_flSkyFarthest[set], s_flSkySum[set] / float(s_iSkySeen[set]),
 			s_flSkyLow[set][0], s_flSkyLow[set][1], s_flSkyLow[set][2], s_flSkyHigh[set][0], s_flSkyHigh[set][1], s_flSkyHigh[set][2]);
 	}
-	Format(out, maxlen, "%s, %d big balls over the players%s", sky, s_iSkyBalls[set], s_bSkyBots[set] ? ", watched by bots" : "");
+	float big, shrunk;
+	NYFx_BigRates(show, big, shrunk);
+	Format(out, maxlen, "%s, %d big balls over the players; one player saw %.0f big bursts per 10 s and %.0f small ones in place of a big one%s",
+		sky, s_iSkyBalls[set], big, shrunk, s_bSkyBots[set] ? ", watched by bots" : "");
 }

@@ -121,7 +121,10 @@ void Test_FireworksEffects()
 	AssertTrue("sparks at a tenth of the intensity", NY_PickFx(NY_KIND_SPARK, NY_Budget(NyShow_Mvm, 0.1), 0) != -1);
 	// What a player gets, by the room they have.
 	AssertEq("a big one with room", NY_FxKind(NY_PickBurst(NY_KIND_OLD, 0, 1000, 900, 3)), NY_KIND_OLD);
-	AssertEq("a spark without", NY_FxKind(NY_PickBurst(NY_KIND_OLD, 700, 1000, 900, 3)), NY_KIND_SPARK);
+	AssertEq("a spark without", NY_FxKind(NY_PickBurst(NY_KIND_OLD, 790, 1000, 900, 3)), NY_KIND_SPARK);
+	AssertTrue("another big one that fits", NY_FxKind(NY_PickBurst(NY_KIND_OLD, 760, 1000, 900, 3)) == NY_KIND_BIG);
+	AssertTrue("sparks leave the room to the big ones", NY_FxWeight(NY_PickBurst(NY_KIND_SPARK, 350, 1000, 900, 3)) <= NY_FX_SMALL);
+	AssertTrue("and tiny ones past half of it", NY_FxWeight(NY_PickBurst(NY_KIND_SPARK, 500, 1000, 900, 3)) <= NY_FX_TINY);
 	AssertTrue("a tiny one past the stage's share", NY_FxWeight(NY_PickBurst(NY_KIND_BIG, 900, 1000, 900, 3)) <= NY_FX_TINY);
 	AssertEq("none over the budget", NY_PickBurst(NY_KIND_SPARK, 990, 1000, 900, 3), -1);
 	AssertEq("confetti", NY_FxKind(NY_PickBurst(NY_KIND_CONFETTI, 0, 1000, 900, 3)), NY_KIND_CONFETTI);
@@ -203,6 +206,7 @@ void Test_FireworksPlan()
 		AssertTrue("in shells too", NY_PlanShells(show, NyStage_Finale) > NY_PlanShells(show, NyStage_Opening));
 		AssertTrue("and in big ones", NY_PlanHeavy(show, NyStage_Finale) > NY_PlanHeavy(show, NyStage_Opening));
 		AssertTrue("the middle never thins out", NY_PlanBursts(show, NyStage_Steady) >= (show == NyShow_Mvm ? 60 : 100));
+		AssertTrue("the big ones among them", NY_PlanHeavy(show, NyStage_Steady) * 2 <= NY_PlanBursts(show, NyStage_Steady));
 		AssertTrue("light after a victory", NY_PlanBursts(show, NyStage_Light) <= NY_PlanBursts(show, NyStage_Steady) / 2);
 		AssertEq("nothing after it", NY_PlanBursts(show, NyStage_Over) + NY_PlanHeavy(show, NyStage_Over) + NY_PlanShells(show, NyStage_Over), 0);
 	}

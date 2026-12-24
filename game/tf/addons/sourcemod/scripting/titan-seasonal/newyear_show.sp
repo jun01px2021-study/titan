@@ -200,7 +200,7 @@ public Action Timer_NYShowReport(Handle timer)
 /** The closing log line, `s_sWhy` first ("done UTC+8", "stopped: map change"). */
 static void NYShow_Report()
 {
-	char map[PLATFORM_MAX_PATH], rates[256], load[384], sky[320];
+	char map[PLATFORM_MAX_PATH], rates[256], load[384], sky[448];
 	GetCurrentMap(map, sizeof(map));
 	NYFx_Rates(NYShow_Kind(), rates, sizeof(rates));
 	NYFx_Load(NYShow_Kind(), load, sizeof(load));

@@ -130,7 +130,15 @@ bool Near_Ball(int client, int kind)
 	}
 	Volley_Along(eye, dir, reach, pos);
 	int clients[MAXPLAYERS + 1];
-	int count = NYFx_Seeing(pos, VOLLEY_SEE_BURST, 0, true, clients);
+	int near = NYFx_Seeing(pos, VOLLEY_SEE_BURST, 0, false, clients);
+	int count = 0;
+	for (int i = 0; i < near; i++)
+	{
+		if (!NYFx_BigAhead(clients[i]))
+		{
+			clients[count++] = clients[i];
+		}
+	}
 	count = NYFx_Give(pos, kind, clients, count, true, true);
 	if (count == 0)
 	{
@@ -145,6 +153,7 @@ bool Near_Ball(int client, int kind)
 	TE_Send(clients, count);
 	for (int i = 0; i < count; i++)
 	{
+		g_iNYBigOwed[clients[i]] -= NY_BALL_COUNTS;
 		Near_Light(pos, clients[i]);
 	}
 	NYFx_Boom(pos, clients, count);
