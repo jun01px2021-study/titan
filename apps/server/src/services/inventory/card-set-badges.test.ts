@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import { medalItemDef } from "@hype/contracts/medal-items";
-import { StoreItemModel } from "@hype/db";
+import { mongoose, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cardSetsOf } from "../medals/progress";
 import { ensureCardSeries } from "./card-series";
@@ -25,6 +25,9 @@ beforeEach(() => {
 	owner = currentOwner();
 });
 
+const ownSets = () =>
+	cardSetsOf(new mongoose.Types.ObjectId(String(owner.userId)));
+
 describe("card set badges (#207)", () => {
 	test("every series has a badge of its name, with five levels", () => {
 		for (const { id, title } of CARD_SERIES) {
@@ -44,13 +47,13 @@ describe("card set badges (#207)", () => {
 				makeItem({ price: 100, quality })
 			)
 		);
-		expect(await cardSetsOf(owner.userId)).toEqual([]);
+		expect(await ownSets()).toEqual([]);
 		const cards = await StoreItemModel.find({
 			legacyId: { $gte: 3801, $lte: 3808 },
 		}).lean();
 		await Promise.all(cards.map((card) => grantItems(owner, card._id, 2)));
 		await craftSet(owner, 2);
-		expect(await cardSetsOf(owner.userId)).toEqual([{ crafted: 1, series: 2 }]);
+		expect(await ownSets()).toEqual([{ crafted: 1, series: 2 }]);
 		// one card of series 3 used up in another craft
 		const lone = await StoreItemModel.findOne({ legacyId: 3821 }).lean();
 		await grantItems(owner, String(lone?._id));
@@ -62,6 +65,6 @@ describe("card set badges (#207)", () => {
 			)
 		);
 		await craftSet(owner, 2);
-		expect(await cardSetsOf(owner.userId)).toEqual([{ crafted: 2, series: 2 }]);
+		expect(await ownSets()).toEqual([{ crafted: 2, series: 2 }]);
 	});
 });
