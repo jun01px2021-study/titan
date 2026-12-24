@@ -48,6 +48,7 @@ import {
 	NEWS_KEY,
 	NOTIFICATIONS_KEY,
 	PAGE_COMMENTS_KEY,
+	POKER_KEY,
 	POST_COUNTS_KEY,
 	postCountsKey,
 	REPLY_COUNTS_KEY,
@@ -136,6 +137,7 @@ export const LIVE_TOPIC_KEYS: Readonly<
 	messages: [{ key: MESSAGES_KEY }, { key: NEWS_KEY }],
 	news: [{ key: NEWS_KEY }],
 	orders: [{ key: EXCHANGE_ORDERS_KEY }],
+	poker: [{ key: POKER_KEY }],
 	"post-counts": [{ byId: postCountsKey, key: POST_COUNTS_KEY }],
 	// Also a new comment on a page that is no post: its list is read again.
 	"reply-counts": [{ key: REPLY_COUNTS_KEY }, { key: PAGE_COMMENTS_KEY }],

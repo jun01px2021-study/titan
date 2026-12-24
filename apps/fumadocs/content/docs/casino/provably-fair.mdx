@@ -4,7 +4,7 @@ description: How every random casino result is committed in advance, which schem
 ---
 
 Every random result in the website casino (coinflips, the Super Jackpot, roulette,
-blackjack, Break the Safe codes, the lottery draw and giveaway draws) is **provably fair**. Before a round starts we publish a
+blackjack, poker, Break the Safe codes, the lottery draw and giveaway draws) is **provably fair**. Before a round starts we publish a
 hash that commits to its outcome; after it ends we reveal the inputs, so you can recompute
 the hash and the result yourself. If a result were changed after the hash was published,
 the hash would no longer match.
@@ -17,6 +17,7 @@ The games use **two schemes**:
 | Super Jackpot | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The winning factor (→ winning ticket) | <SiteLink href="/arcade/jackpot/fair">Jackpot fairness</SiteLink> |
 | Roulette | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The winning number | <SiteLink href="/arcade/roulette/fair">Roulette fairness</SiteLink> |
 | Blackjack | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The order of the cards in the deck | <SiteLink href="/arcade/blackjack/fair">Blackjack fairness</SiteLink> |
+| Poker | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe), one hash for each card | The order of the cards in the deck | <SiteLink href="/arcade/poker/fair">Poker fairness</SiteLink> |
 | Break the Safe | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The safe's code | <SiteLink href="/arcade/breakthesafe/fair">Break the Safe fairness</SiteLink> |
 | Lottery | [Seed + HMAC](#seed--hmac-lottery-and-giveaways) | The server seed (→ winning ticket) | <SiteLink href="/arcade/lottery/fair">Lottery fairness</SiteLink> |
 | Giveaways | [Seed + HMAC](#seed--hmac-lottery-and-giveaways) | The server seed (→ winning entry) | The giveaway's own page |
@@ -49,7 +50,7 @@ To check it without us, run the code on the fairness page or the examples below 
 
 ## Commit-reveal: coinflips, jackpot, Break the Safe
 
-For these games, and for roulette and blackjack, the **result is chosen when the round is created**. The server publishes
+For these games, and for roulette, blackjack and poker, the **result is chosen when the round is created**. The server publishes
 
 ```text
 hash = SHA-256( fields joined with "-" )
@@ -57,7 +58,7 @@ hash = SHA-256( fields joined with "-" )
 
 where the fields include the result itself, a secret **server seed** and a **public seed**.
 The hash is shown while the round is open; the server seed (and the result) are revealed
-when it ends. Recompute the hash from the revealed values: if it matches the hash published
+when it ends. [Poker](#poker) reveals only the cards that lay open. Recompute the hash from the revealed values: if it matches the hash published
 before you played, the result was fixed in advance and was not changed.
 
 <Figure name="commit-reveal" />
@@ -71,6 +72,7 @@ verification page (as text, no padding added or removed):
 | Super Jackpot | `serverSeed-publicSeed-round-winningFactor` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99). `round` is the round number. `winningFactor` is a decimal in [0, 1) with 16 decimals, for example `0.5363901946693712`. |
 | Roulette | `serverSeed-publicSeed-round-pocket` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99). `round` is the round number of the table. `pocket` is the winning number, `0` to `36`. |
 | Blackjack | `serverSeed-publicSeed-round-deck` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99). `round` is the round number of the table. `deck` is all 312 cards in their order, two letters each: the rank (`A`, `2` to `9`, `T`, `J`, `Q`, `K`) and the suit (`s`, `h`, `d`, `c`), for example `AhTc`. |
+| Poker | `publicSeed-hand-cardHashes` | `publicSeed` is 10 digits (five pairs 01 to 99). `hand` is the number of the hand at the table. `cardHashes` are the hashes of all 52 cards in the order of the deck, joined with `-`. The hash of a card is made of `hand-position-salt-card`. |
 | Break the Safe | `serverSeed-publicSeed-round-code` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99, shown during the round). `round` is the safe number. `code` is the code **without leading zeros**, so code `0042` is hashed as `42`. |
 
 ### Coinflip
@@ -167,6 +169,34 @@ function verifyBlackjack(serverSeed, publicSeed, round, deck, hash) {
 The cards of the round are the first ones of the deck: one to each seat, the open card of the
 dealer, a second one to each seat, the hidden card of the dealer, then every card that was drawn,
 in the order it was drawn.
+
+### Poker
+
+The whole deck of a hand never comes out, because it would show the cards that players folded. So
+each card has a hash and a **salt** of its own. After the hand you see the hashes of all 52 cards,
+and the salt of every card that lay open: the cards on the table and the hands that were shown. Your
+own two cards are opened for you alone, also when you folded.
+
+```js
+import { createHash } from "node:crypto";
+
+const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+
+// cardHashes: the 52 hashes in the order of the deck
+// open: the cards that lay open, each with its position (1 to 52) and salt
+function verifyPoker(publicSeed, hand, cardHashes, hash, open) {
+  const deckOk =
+    sha256(`${publicSeed}-${hand}-${cardHashes.join("-")}`) === hash;
+  const cardsOk = open.every(
+    ({ card, position, salt }) =>
+      sha256(`${hand}-${position}-${salt}-${card}`) === cardHashes[position - 1]
+  );
+  return deckOk && cardsOk;
+}
+```
+
+The cards are dealt in the order of the deck: one to each player, starting left of the dealer
+button, a second one to each, then the five cards on the table.
 
 ### Break the Safe
 

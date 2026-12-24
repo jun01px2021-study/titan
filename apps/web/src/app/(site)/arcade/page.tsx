@@ -237,6 +237,14 @@ export default async function ArcadePage() {
 							title="Blackjack"
 						/>
 					) : null}
+					{flags.poker ? (
+						<GameCard
+							art="/art/site/poker.svg"
+							description="Texas hold'em against other players, up to six at one table."
+							href="/arcade/poker"
+							title="Poker"
+						/>
+					) : null}
 					<OpenGameCards />
 					<GameCard
 						art="/arcade/fortune/crate.webp"

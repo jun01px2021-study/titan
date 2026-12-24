@@ -91,6 +91,7 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/safe", "/arcade/breakthesafe"],
 	["/roulette", "/arcade/roulette"],
 	["/blackjack", "/arcade/blackjack"],
+	["/poker", "/arcade/poker"],
 	["/giveaway", "/arcade/giveaways"],
 	["/giveaways", "/arcade/giveaways"],
 	["/giveaway/:id", "/arcade/giveaways/:id"],

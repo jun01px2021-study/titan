@@ -42,7 +42,7 @@ const dealt = (seconds: number) =>
 	({ "--deal": `${seconds}s` }) as CSSProperties;
 
 /** One open card, named for screen readers. */
-function PlayingCard({
+export function PlayingCard({
 	card,
 	delay,
 	small,

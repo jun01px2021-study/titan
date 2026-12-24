@@ -11,7 +11,7 @@ import {
 	playCost,
 } from "@hype/contracts/blackjack-rules";
 import { Button } from "@hype/ui/components/button";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useMe } from "@/hooks/use-me";
@@ -19,6 +19,7 @@ import { playSfx } from "@/lib/sfx";
 import { toast } from "@/lib/toast";
 import { chipText } from "../roulette/board";
 import { SlipRow, TableBar } from "../tables/slip-bar";
+import { TurnPart } from "../tables/turn-part";
 import { useTimeUp } from "../tables/use-round-clock";
 import {
 	askedOf,
@@ -160,29 +161,6 @@ function BetBar({
 }
 
 /* ---------------------------------- moves --------------------------------- */
-
-/**
- * The part with the buttons of a turn. The button that had the keyboard may be
- * gone by now: then the keyboard starts here, and never leaves another field.
- */
-function TurnPart({ children, label }: { children: ReactNode; label: string }) {
-	const ref = useRef<HTMLElement>(null);
-	useEffect(() => {
-		if (document.activeElement === document.body) {
-			ref.current?.focus({ preventScroll: true });
-		}
-	}, []);
-	return (
-		<section
-			aria-label={label}
-			className="space-y-2 outline-none"
-			ref={ref}
-			tabIndex={-1}
-		>
-			{children}
-		</section>
-	);
-}
 
 interface TurnProps {
 	/** The move that is being sent, or null. */

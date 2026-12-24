@@ -29,11 +29,12 @@ const isGated = (folder: string) => {
 
 describe("arcade 18+ rule on the web", () => {
 	test("minors see the Arcade with Titan Farm and The Climb, no game of chance", () => {
-		// Roulette and blackjack have switches of their own, off by default (#848).
+		// Roulette, blackjack and poker have their own switches, off at first (#848).
 		const adult = {
 			...defaultFeatureFlags(),
 			blackjack: true,
 			minor: false,
+			poker: true,
 			roulette: true,
 		};
 		const minor = { ...adult, minor: true };

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="27 28 202 202" width="256" height="256">
+  <defs>
+    <linearGradient id="pk-goldv" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8dc8e"/>
+      <stop offset="1" stop-color="#9a6a1f"/>
+    </linearGradient>
+    <linearGradient id="pk-paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffdf6"/>
+      <stop offset="1" stop-color="#e2d9c4"/>
+    </linearGradient>
+    <linearGradient id="pk-back" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1e8d4"/>
+      <stop offset="1" stop-color="#cbbfa5"/>
+    </linearGradient>
+    <radialGradient id="pk-coin" cx="0.38" cy="0.32" r="0.8">
+      <stop offset="0" stop-color="#fff0b8"/>
+      <stop offset="0.5" stop-color="#e7b54c"/>
+      <stop offset="1" stop-color="#94651d"/>
+    </radialGradient>
+  </defs>
+  <!-- ace of clubs, left -->
+  <g transform="rotate(-20 128 200)">
+    <rect x="80" y="54" width="94" height="132" rx="10" fill="#36210f"/>
+    <rect x="80" y="50" width="94" height="132" rx="10" fill="url(#pk-back)"/>
+    <path fill-rule="evenodd" d="M94 61 h9 l9 26 h-8 l-1.5 -5 h-8 l-1.5 5 h-8z M98.5 68 l-2.6 8.5 h5.2z" fill="#2b2623"/>
+    <g transform="translate(98.5 101) scale(0.25)" fill="#2b2623">
+      <circle cx="0" cy="-22" r="19"/>
+      <circle cx="-20" cy="8" r="19"/>
+      <circle cx="20" cy="8" r="19"/>
+      <path d="M-6 -10 h12 L5 14 L12 42 h-24 L-5 14z"/>
+    </g>
+  </g>
+  <!-- ace of hearts, right -->
+  <g transform="rotate(8 128 200)">
+    <rect x="86" y="52" width="98" height="138" rx="10" fill="#36210f"/>
+    <rect x="86" y="48" width="98" height="138" rx="10" fill="url(#pk-paper)"/>
+    <path fill-rule="evenodd" d="M101 59 h9 l9 26 h-8 l-1.5 -5 h-8 l-1.5 5 h-8z M105.5 66 l-2.6 8.5 h5.2z" fill="#c8433f"/>
+    <path transform="translate(105.5 98) scale(0.25)" d="M0 40 C-22 22 -40 4 -40 -14 A21 21 0 0 1 0 -24 A21 21 0 0 1 40 -14 C40 4 22 22 0 40z" fill="#c8433f"/>
+    <path transform="translate(140 118) scale(0.85)" d="M0 40 C-22 22 -40 4 -40 -14 A21 21 0 0 1 0 -24 A21 21 0 0 1 40 -14 C40 4 22 22 0 40z" fill="#c8433f"/>
+  </g>
+  <!-- three stacks of coins -->
+  <g fill="#36210f">
+    <rect x="42" y="172" width="56" height="42" rx="10"/>
+    <rect x="100" y="184" width="56" height="30" rx="10"/>
+    <rect x="158" y="160" width="56" height="54" rx="10"/>
+  </g>
+  <g fill="url(#pk-goldv)">
+    <rect x="42" y="196" width="56" height="13" rx="6"/>
+    <rect x="42" y="182" width="56" height="13" rx="6"/>
+    <rect x="42" y="168" width="56" height="13" rx="6"/>
+    <rect x="100" y="196" width="56" height="13" rx="6"/>
+    <rect x="100" y="182" width="56" height="13" rx="6"/>
+    <rect x="158" y="196" width="56" height="13" rx="6"/>
+    <rect x="158" y="182" width="56" height="13" rx="6"/>
+    <rect x="158" y="168" width="56" height="13" rx="6"/>
+    <rect x="158" y="154" width="56" height="13" rx="6"/>
+  </g>
+  <g fill="url(#pk-coin)">
+    <ellipse cx="70" cy="169" rx="28" ry="8"/>
+    <ellipse cx="128" cy="183" rx="28" ry="8"/>
+    <ellipse cx="186" cy="155" rx="28" ry="8"/>
+  </g>
+  <g stroke="#fff" stroke-opacity="0.45" stroke-width="3" stroke-linecap="round" fill="none">
+    <path d="M50 167 c5 -3 11 -4 18 -4"/>
+    <path d="M108 181 c5 -3 11 -4 18 -4"/>
+    <path d="M166 153 c5 -3 11 -4 18 -4"/>
+  </g>
+</svg>

@@ -1,0 +1,171 @@
+/*
+ * Poker (#848): the table and the six chairs. The cards are the ones of
+ * blackjack (blackjack.css). A wide room has three chairs above and three below
+ * the felt, clockwise from the near side; a narrow one lists them under it. The
+ * felt and the wood are the same in both looks, as a table is. What moves has
+ * an end state without the animation, so nothing waits for one that is off.
+ */
+@layer components {
+	.poker-room {
+		container: poker / inline-size;
+	}
+	.poker-table {
+		display: grid;
+		gap: 0.75rem;
+	}
+	.poker-chairs {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.5rem;
+	}
+	.poker-chair[data-own] {
+		grid-column: 1 / -1;
+	}
+
+	/* The rim is wood, the top is felt. */
+	.poker-rim {
+		padding: 0.625rem;
+		background: linear-gradient(#5d3a22, #3b2415);
+		border-radius: 1.75rem;
+	}
+	.poker-felt {
+		display: flex;
+		flex-direction: column;
+		gap: 0.625rem;
+		align-items: center;
+		justify-content: center;
+		height: 100%;
+		min-height: 14rem;
+		padding: 1rem 0.5rem;
+		background: radial-gradient(circle at 50% 40%, #3a7a4d, #24563a);
+		border-radius: 1.25rem;
+		box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.45);
+	}
+	.poker-pill {
+		padding: 0.25rem 0.75rem;
+		color: #fff;
+		text-align: center;
+		background: rgb(0 0 0 / 0.5);
+		border-radius: 1rem;
+	}
+
+	/* Five cards beside each other fit the smallest phone. */
+	.poker-board {
+		width: 100%;
+		max-width: 20rem;
+		container: poker-board / inline-size;
+	}
+	.poker-board .blackjack-card {
+		--card-w: min(3.5rem, 18cqw);
+	}
+	.poker-slot {
+		width: min(3.5rem, 18cqw);
+		aspect-ratio: 1 / 1.42;
+		background: rgb(0 0 0 / 0.16);
+		border-radius: 0.4rem;
+	}
+
+	.poker-button {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 1.375rem;
+		height: 1.375rem;
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: #3b2415;
+		background: #fbfaf6;
+		border-radius: 50%;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+	}
+
+	/* What is left of the turn: it shrinks once a second. */
+	.poker-clock {
+		width: calc(var(--left, 0) * 100%);
+		height: 100%;
+		background: var(--brand);
+		border-radius: inherit;
+		transition: width 1s linear;
+	}
+	.poker-clock[data-low] {
+		background: var(--destructive);
+	}
+
+	.poker-dim {
+		opacity: 0.45;
+		animation: poker-dim 0.3s ease-out backwards;
+		animation-delay: var(--late, 0s);
+	}
+
+	@container poker (min-width: 34rem) {
+		/* Felt and chairs share one cell: the chairs stand over the rim. */
+		.poker-table {
+			gap: 0;
+		}
+		.poker-table > * {
+			grid-area: 1 / 1;
+		}
+		.poker-rim {
+			margin-block: 3.25rem;
+			border-radius: 6rem;
+		}
+		.poker-felt {
+			border-radius: 5.375rem;
+		}
+		.poker-chairs {
+			z-index: 1;
+			grid-template-rows: minmax(7.5rem, 1fr) 14.5rem minmax(7.5rem, 1fr);
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 0 0.75rem;
+			pointer-events: none;
+		}
+		.poker-chair {
+			pointer-events: auto;
+		}
+		.poker-chair[data-own] {
+			grid-column: auto;
+		}
+		.poker-chair[data-slot="0"] {
+			grid-area: 3 / 2;
+		}
+		.poker-chair[data-slot="1"] {
+			grid-area: 3 / 1;
+		}
+		.poker-chair[data-slot="2"] {
+			grid-area: 1 / 1;
+			align-self: end;
+		}
+		.poker-chair[data-slot="3"] {
+			grid-area: 1 / 2;
+			align-self: end;
+		}
+		.poker-chair[data-slot="4"] {
+			grid-area: 1 / 3;
+			align-self: end;
+		}
+		.poker-chair[data-slot="5"] {
+			grid-area: 3 / 3;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.poker-clock {
+			transition: none;
+		}
+		.poker-dim {
+			animation: none;
+		}
+	}
+	:is([data-lite], [data-quiet]) .poker-clock {
+		transition: none;
+	}
+	:is([data-lite], [data-quiet]) .poker-dim {
+		animation: none;
+	}
+}
+
+@keyframes poker-dim {
+	from {
+		opacity: 1;
+	}
+}

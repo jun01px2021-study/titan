@@ -18,19 +18,24 @@ export function TableRoundPanel({
 	hashLabel,
 	note,
 	round,
+	title = "Round",
 }: {
 	children?: ReactNode;
 	/** The fairness page of the game; the hash is added. */
 	fairPath: string;
 	hashLabel: string;
-	/** Goes on with the link "check this round". */
+	/** Goes on with the link "check this round", or what `title` names it. */
 	note: string;
 	round: { coins: number; hash: string; number: number; publicSeed: string };
+	/** What the game calls a round. */
+	title?: string;
 }) {
 	return (
 		<Card className="self-start">
 			<CardHeader>
-				<CardTitle>Round {round.number}</CardTitle>
+				<CardTitle>
+					{title} {round.number}
+				</CardTitle>
 				{round.coins > 0 ? (
 					<CardAction className="font-semibold">
 						<CurrencyAmount amount={round.coins} currency="luckycoins" />
@@ -55,7 +60,7 @@ export function TableRoundPanel({
 						className="text-foreground underline underline-offset-2"
 						href={`${fairPath}?hash=${round.hash}` as Route}
 					>
-						check this round
+						check this {title.toLowerCase()}
 					</Link>
 					.
 				</p>

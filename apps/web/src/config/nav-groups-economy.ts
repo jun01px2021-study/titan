@@ -7,6 +7,7 @@ import {
 	CherryIcon,
 	CirclePlusIcon,
 	CloverIcon,
+	ClubIcon,
 	CoinsIcon,
 	CrownIcon,
 	FlagIcon,
@@ -157,6 +158,14 @@ export const economyNavGroup: NavGroup = {
 					icon: SpadeIcon,
 					keywords: ["21", "cards", "table games"],
 					title: "Blackjack",
+				},
+				{
+					adultOnly: true,
+					flag: "poker",
+					href: "/arcade/poker",
+					icon: ClubIcon,
+					keywords: ["texas holdem", "cards", "table games"],
+					title: "Poker",
 				},
 			],
 			// Giveaways is below this address, but a row of its own (#1523).

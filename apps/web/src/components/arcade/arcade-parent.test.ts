@@ -15,6 +15,7 @@ describe("arcade back link", () => {
 			"breakthesafe",
 			"roulette",
 			"blackjack",
+			"poker",
 			"giveaways",
 		]) {
 			expect(arcadeParent(`/arcade/${game}`)).toEqual({
