@@ -23,7 +23,7 @@ const IN: Art = {
 	quality: "Common",
 };
 const OUT: Art = {
-	image: "art/items/weapon-repair-kit.svg",
+	image: "art/items/weapon-repair-kit.webp",
 	name: repair.type,
 	quality: "Rare",
 };

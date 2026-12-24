@@ -17,6 +17,7 @@ import {
 	Group,
 	HemisphereLight,
 	NoColorSpace,
+	PCFShadowMap,
 	PerspectiveCamera,
 	PMREMGenerator,
 	Scene,
@@ -156,6 +157,23 @@ function matte(model) {
 	});
 }
 
+/** Lets the parts of an item in the frame drop soft shadows on each other. */
+function dropShadows(renderer, key, holder) {
+	renderer.shadowMap.enabled = true;
+	renderer.shadowMap.type = PCFShadowMap;
+	key.castShadow = true;
+	key.shadow.mapSize.set(2048, 2048);
+	key.shadow.radius = 5;
+	key.shadow.normalBias = 0.02;
+	const { camera } = key.shadow;
+	Object.assign(camera, { bottom: -2, far: 12, left: -2, right: 2, top: 2 });
+	camera.updateProjectionMatrix();
+	holder.traverse((o) => {
+		o.castShadow = true;
+		o.receiveShadow = true;
+	});
+}
+
 /**
  * Draws one item into a `px` square canvas (supersampled 4x). `item`:
  *   build(font)       the model, any Object3D
@@ -163,6 +181,7 @@ function matte(model) {
  *   fit               share of the frame the model's longest side fills
  *   shift             [x, y] move off the centre, as shares of the frame
  *   real              a game model with its own textures: left as it is
+ *   shadows           its parts drop shadows on each other
  *   overlay(ctx, size)  optional finished renders laid over the model
  */
 export function renderItem(px, font, item) {
@@ -221,6 +240,9 @@ export function renderItem(px, font, item) {
 		-centre.z * scale
 	);
 	holder.updateMatrixWorld(true);
+	if (item.shadows) {
+		dropShadows(renderer, key, holder);
+	}
 	renderer.render(scene, camera);
 
 	const [out, ctx] = canvas2d(big, big);

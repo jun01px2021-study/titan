@@ -134,6 +134,13 @@ import {
 } from "./trick-items-scene.js";
 import { triviaBlitz } from "./trivia-blitz-scene.js";
 import { upgradeMusicLostTune } from "./upgrade-music-scene.js";
+import {
+	weaponReinforcementKitBlueprint,
+	weaponReinforcementKitBlueprintBulk,
+	weaponRepairKitBlueprint,
+	weaponRepairKitBlueprintBulk,
+} from "./weapon-blueprint-scene.js";
+import { weaponReinforcementKit, weaponRepairKit } from "./weapon-kit-scene.js";
 import { weatherMachine } from "./weather-machine-scene.js";
 import {
 	giftapult,
@@ -239,6 +246,13 @@ const items: Record<string, ItemArt> = {
 	"title-resizer": titleResizer,
 	"trivia-blitz": triviaBlitz,
 	"upgrade-music-lost-tune": upgradeMusicLostTune,
+	"weapon-reinforcement-kit": weaponReinforcementKit,
+	"weapon-reinforcement-kit-blueprint": weaponReinforcementKitBlueprint,
+	"weapon-reinforcement-kit-blueprint-bulk":
+		weaponReinforcementKitBlueprintBulk,
+	"weapon-repair-kit": weaponRepairKit,
+	"weapon-repair-kit-blueprint": weaponRepairKitBlueprint,
+	"weapon-repair-kit-blueprint-bulk": weaponRepairKitBlueprintBulk,
 	"weather-machine": weatherMachine,
 	"zombie-horde-egg": zombieHordeEgg,
 	...robotHeads,

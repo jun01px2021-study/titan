@@ -16,7 +16,7 @@ const PICKED = [
 	"/assets/tf/icons/backpack/weapons/w_models/w_shotgun.webp",
 ] as const;
 const PICKED_QUALITY = "Common";
-const MADE = "art/items/weapon-repair-kit.svg";
+const MADE = "art/items/weapon-repair-kit.webp";
 const MADE_QUALITY = "Rare";
 
 /** An item in the site's item tile, at a scene's size. */

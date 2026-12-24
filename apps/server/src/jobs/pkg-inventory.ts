@@ -61,7 +61,10 @@ import {
 import { giveThemePieces } from "../services/inventory/theme-pieces";
 import { ensureTitleResizerItem } from "../services/inventory/title-resizer-item";
 import { ensureShopTitleItems } from "../services/inventory/title-shop-items";
-import { ensureWeaponKitItems } from "../services/inventory/weapon-kit-items";
+import {
+	ensureWeaponKitItems,
+	fixWeaponKitPictures,
+} from "../services/inventory/weapon-kit-items";
 import { fixWeatherMachineText } from "../services/inventory/weather-machine-text";
 import { defineJob, type Job } from "./types";
 
@@ -200,6 +203,10 @@ export const ensureReleasedItemsJob = defineJob({
 				cashPictures,
 			});
 		}
+		const kitPictures = await fixWeaponKitPictures();
+		if (kitPictures > 0) {
+			ctx.log("gave the weapon kits their new pictures", { kitPictures });
+		}
 		const covers = await setMusicCovers();
 		if (covers > 0) {
 			ctx.log("gave the music items their song's cover", { covers });
@@ -225,6 +232,7 @@ export const ensureReleasedItemsJob = defineJob({
 			covers,
 			dated,
 			durations,
+			kitPictures,
 			pinatas,
 			renamed,
 			spectatorTags,

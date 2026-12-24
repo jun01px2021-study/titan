@@ -4,7 +4,9 @@
 // wait for no game contract function: the ensure-released-items job adds them
 // with the API deploy that can use them.
 import { WEAPON_KITS } from "@hype/contracts/weapon-kits";
+import { StoreItemModel } from "@hype/db";
 
+import { invalidateStoreCatalog } from "./catalog-cache";
 import { type CatalogItemDef, ensureReleasedItems } from "./released-items";
 
 const { reinforce, repair } = WEAPON_KITS;
@@ -14,7 +16,7 @@ export const WEAPON_KIT_ITEMS: readonly CatalogItemDef[] = [
 		description:
 			"Use it on a worn custom weapon you own to give it durability back. Most repairs work, some do little and some fail; you see the exact chances first. A failed repair never damages your weapon. The kit is used up. Not for broken weapons or the weapons of Legends.",
 		function: repair.function,
-		image: "art/items/weapon-repair-kit.svg",
+		image: "art/items/weapon-repair-kit.webp",
 		legacyId: repair.legacyId,
 		name: repair.type,
 		price: 0,
@@ -25,7 +27,7 @@ export const WEAPON_KIT_ITEMS: readonly CatalogItemDef[] = [
 		description:
 			"Use it on a custom weapon you own at full durability to add 50% on top, up to 200%. It never fails, and the extra wears off first. Repair a worn weapon first. The kit is used up. Not for broken weapons or the weapons of Legends.",
 		function: reinforce.function,
-		image: "art/items/weapon-reinforcement-kit.svg",
+		image: "art/items/weapon-reinforcement-kit.webp",
 		legacyId: reinforce.legacyId,
 		name: reinforce.type,
 		price: 0,
@@ -37,3 +39,24 @@ export const WEAPON_KIT_ITEMS: readonly CatalogItemDef[] = [
 /** Adds the kits to the catalog when they are missing (how many were added). */
 export const ensureWeaponKitItems = (): Promise<number> =>
 	ensureReleasedItems([...WEAPON_KIT_ITEMS]);
+
+/**
+ * The kits already in the catalog get their rendered picture (#1896) instead
+ * of the first, drawn one (the same name, as .svg). A picture staff chose
+ * stays. Returns how many items changed.
+ */
+export async function fixWeaponKitPictures(): Promise<number> {
+	const results = await Promise.all(
+		WEAPON_KIT_ITEMS.map(({ image, legacyId }) =>
+			StoreItemModel.updateMany(
+				{ image: image.replace(".webp", ".svg"), legacyId },
+				{ $set: { image } }
+			)
+		)
+	);
+	const changed = results.reduce((sum, r) => sum + r.modifiedCount, 0);
+	if (changed > 0) {
+		invalidateStoreCatalog();
+	}
+	return changed;
+}

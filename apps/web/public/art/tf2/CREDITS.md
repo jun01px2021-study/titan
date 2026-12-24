@@ -106,4 +106,6 @@ The Halloween spells, downloaded on 23 December 2026 by the same workflow (`hall
 
 The Bank Note and the MvM Cash Packs are rendered from the game's own models as titan.tf serves them (`tools/tf-assets`): `models/items/currencypack_large.mdl` and `currencypack_small.mdl`, `models/props_forest/milk_crate.mdl` (MvM Cash Crate) and `models/props_forest/wheelbarrow.mdl` (MvM Cash Cart). The trolley under the MvM Cash Trolley is our own model. Upgrade Station Music: The Lost Tune (`../items/upgrade-music-lost-tune.webp`, #1448) is made the same way from `models/player/items/scout/boombox.mdl` and `models/weapons/c_models/c_toolbox/c_toolbox.mdl`. The wiki files above were downloaded on 22 December 2026 by the same workflow.
 
+The weapon kits and their blueprints (`../items/weapon-repair-kit*.webp`, `../items/weapon-reinforcement-kit*.webp`, #1896) use `models/weapons/c_models/c_toolbox/c_toolbox.mdl` and `c_wrench/c_wrench.mdl` the same way (`weapon-kit-scene.js`, `weapon-blueprint-scene.js`). The armour plate, the bolts and the blueprint paper are our own.
+
 The robot heads (`../items/robot-head-*.webp`, #1718) are rendered the same way from the game's own head models as titan.tf serves them, listed in `packages/contracts/src/robot-heads.ts`.
