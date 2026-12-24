@@ -5,11 +5,13 @@ import {
 	type FlairItem,
 	type FlairKind,
 	type FlairLoadout,
+	findFlairItem,
 	flairPriceCents,
 	formatFlairCredits,
 	shownFlair,
 	themeHides,
 } from "@hype/contracts/flair-catalog";
+import { isOwnPieceId } from "@hype/contracts/flair-piece-id";
 import { siteItemOfLegacyId } from "@hype/contracts/site-items";
 import {
 	formatPlay,
@@ -29,7 +31,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { cn } from "@hype/ui/lib/utils";
-import { CircleSlashIcon, PaletteIcon } from "lucide-react";
+import { CircleSlashIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useRef, useState } from "react";
@@ -43,6 +45,7 @@ import { useItemView } from "@/components/commerce/use-item-view";
 import { withCurrency } from "@/components/core/currency-amount";
 import { tryOn } from "@/components/flair/flair-model";
 import { SiteThemePreview } from "@/components/site-themes/site-theme-preview";
+import { DesignLink } from "./design-link";
 import {
 	FlairPicture,
 	FlairPreview,
@@ -111,19 +114,6 @@ function openNote(
 	const sold = note?.itemId ? siteItemOfLegacyId(Number(note.itemId)) : null;
 	return sold && owned.has(sold.id) ? null : note;
 }
-
-/** From the theme slot to the page where a player makes their own (#1783). */
-const DesignLink = () => (
-	<Button
-		className="max-md:h-11 md:self-start"
-		nativeButton={false}
-		render={<Link href="/theme" />}
-		variant="outline"
-	>
-		<PaletteIcon aria-hidden="true" />
-		Design your own
-	</Button>
-);
 
 /** The note under the tiles, pinned to the bottom of the phone drawer. */
 function NoteBar({
@@ -248,6 +238,7 @@ export function FlairChoices({
 	equipped,
 	pending,
 	owner,
+	onKeep,
 	onPick,
 	onLocked,
 	onTry,
@@ -258,12 +249,15 @@ export function FlairChoices({
 	pending: boolean;
 	/** SteamID64 the pictures are drawn for. */
 	owner: string;
+	/** The player's own design, which is worn already, was pressed (#1630). */
+	onKeep?: () => void;
 	onPick: (itemId: string | null) => void;
 	onLocked: (note: LockedNote) => void;
 	onTry: (itemId: string | null | undefined) => void;
 }) {
 	const items = listedFlairOfKind(kind, owned);
 	const worn = shownFlair(equipped)[kind];
+	const ownDesign = isOwnPieceId(worn) ? findFlairItem(worn) : undefined;
 	const sorted = [
 		...items.filter((i) => owned.has(i.id)),
 		...items.filter((i) => !owned.has(i.id)),
@@ -279,6 +273,17 @@ export function FlairChoices({
 			>
 				<CircleSlashIcon className="size-6 text-muted-foreground" />
 			</ChoiceTile>
+			{ownDesign ? (
+				<ChoiceTile
+					disabled={pending}
+					name="Your design"
+					onClick={() => onKeep?.()}
+					onTry={(on) => onTry(on ? ownDesign.id : undefined)}
+					selected
+				>
+					<FlairPicture item={ownDesign} kind={kind} owner={owner} />
+				</ChoiceTile>
+			) : null}
 			{sorted.map((item) => {
 				const mine = owned.has(item.id);
 				return (
@@ -415,6 +420,7 @@ export function LookPicker({
 				<FlairChoices
 					equipped={equipped}
 					kind={kind}
+					onKeep={close}
 					onLocked={setNote}
 					onPick={(id) => {
 						onEquip(kind, id);
@@ -425,7 +431,7 @@ export function LookPicker({
 					owner={self.steamId}
 					pending={pending}
 				/>
-				{kind === "theme" ? <DesignLink /> : null}
+				<DesignLink kind={kind} />
 				<NoteBar
 					{...hintsOf(kind, themeHides(equipped, kind))}
 					note={openNote(note, owned)}

@@ -5,6 +5,8 @@
 // and Featured Items card, copying the profile link, party and guild invites,
 // Send trade offer (#1738) and Block / Unblock (#216). A drop menu, on phones a
 // bottom sheet. It mounts open.
+import type { FlairLoadout } from "@hype/contracts/flair-catalog";
+import { isOwnPieceId } from "@hype/contracts/flair-piece-id";
 import {
 	BackpackIcon,
 	FlagIcon,
@@ -12,6 +14,7 @@ import {
 	LinkIcon,
 	PaletteIcon,
 	PlugIcon,
+	SwatchBookIcon,
 	UsersIcon,
 } from "lucide-react";
 import { useState } from "react";
@@ -37,14 +40,21 @@ import { useTradeOfferActions } from "./trade-offer-menu";
 const when = (ok: boolean, action: MenuAction): MenuAction[] =>
 	ok ? [action] : [];
 
+/** Whether the player shows a nameplate, frame or name style they designed. */
+const wearsOwnLook = (flair: FlairLoadout | null | undefined): boolean =>
+	[flair?.frame, flair?.nameplate, flair?.nameStyle].some(isOwnPieceId);
+
 export function ProfileMorePopup({
 	designId,
+	flair,
 	name,
 	serverIp,
 	steamId,
 }: {
 	/** The player's own profile theme on show (#1783), which can be reported. */
 	designId?: string;
+	/** What the player wears: a look of their own can be reported (#1630). */
+	flair?: FlairLoadout | null;
 	name: string;
 	/** The game the player is in (or was last in); empty when unknown. */
 	serverIp: string;
@@ -52,7 +62,9 @@ export function ProfileMorePopup({
 }) {
 	const [confirmBlock, setConfirmBlock] = useState(false);
 	const [reporting, setReporting] = useState(false);
+	const [reportingLook, setReportingLook] = useState(false);
 	const viewer = useViewerSteamId();
+	const ownLook = wearsOwnLook(flair);
 	const tag = useInviteTag();
 	const invite = useSendInvite(tag ?? "");
 	const party = useMyParty();
@@ -127,6 +139,13 @@ export function ProfileMorePopup({
 			label: "Report theme",
 			onSelect: () => setReporting(true),
 		}),
+		// The same for a nameplate, avatar frame or name style of theirs (#1630).
+		...when(ownLook && Boolean(viewer) && viewer !== steamId, {
+			icon: <SwatchBookIcon />,
+			id: "report-look",
+			label: "Report design",
+			onSelect: () => setReportingLook(true),
+		}),
 		...(block ? [block] : []),
 	];
 	return (
@@ -155,6 +174,14 @@ export function ProfileMorePopup({
 					open={reporting}
 					targetId={designId}
 					type="profile_theme"
+				/>
+			) : null}
+			{ownLook ? (
+				<ReportContentDialog
+					onOpenChange={setReportingLook}
+					open={reportingLook}
+					targetId={steamId}
+					type="profile_look"
 				/>
 			) : null}
 		</>

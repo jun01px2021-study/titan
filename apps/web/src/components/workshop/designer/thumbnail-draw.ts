@@ -25,6 +25,7 @@ import {
 	TF2_WHITE,
 } from "./chat-colors";
 import { drawPaintCan, paintAcross } from "./thumbnail-paint";
+import { drawPiece } from "./thumbnail-piece";
 
 /** Side of the drawn square, in pixels (the stored picture's own size). */
 export const EDGE = 400;
@@ -40,6 +41,8 @@ export interface ThumbnailSpec {
 	/** One hex (6 digits, no `#`), `red,blu` for a Name Dye, or a gradient spec. */
 	color: string;
 	kind: DesignerKind;
+	/** A look of the website: its id, which is the whole design. */
+	look?: string;
 	name: string;
 	/** Address of the picture in the middle (a Death Ragdoll's look), if any. */
 	picture?: string | null;
@@ -475,6 +478,9 @@ export function drawThumbnail(
 				const { side, y } = PICTURE;
 				ctx.drawImage(picture, (EDGE - side) / 2, y, side, side);
 			}
+			break;
+		case "piece":
+			drawPiece(ctx, { family, look: spec.look ?? "", mid: EDGE / 2 }, picture);
 			break;
 		default:
 			drawSound(ctx, spec, channels);

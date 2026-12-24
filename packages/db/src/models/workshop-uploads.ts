@@ -82,7 +82,10 @@ const workshopDesignSchema = new Schema(
 		/** Title, Paint Can: its gradient ("sweep 7 RRGGBB RRGGBB"), else empty. */
 		gradient: { default: "", type: String },
 		kind: { enum: DESIGNER_KIND_IDS, required: true, type: String },
-		/** Death Ragdoll: how the body looks, else empty. */
+		/**
+		 * Death Ragdoll: how the body looks. Nameplate, avatar frame, name style:
+		 * the Flair id that holds the design. Else empty.
+		 */
 		look: { default: "", type: String },
 		/** File name of the sound in the game, without `.mp3`. */
 		soundName: { default: "", type: String },

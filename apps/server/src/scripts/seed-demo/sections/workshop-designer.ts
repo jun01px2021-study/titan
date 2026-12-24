@@ -1,8 +1,8 @@
 // Item Designer demo data: one submission per designed kind that has
-// something to look at (a name tag, the dyes, the eight text kinds) and two
-// sounds, one of them accepted so staff see the "For the game" box. The
-// sounds are short tunes generated here and written with the designer's own
-// WAV encoder: no binary files in the repository.
+// something to look at (a name tag, the dyes, the eight text kinds, the three
+// looks for the website) and two sounds, one of them accepted so staff see the
+// "For the game" box. The sounds are short tunes generated here and written
+// with the designer's own WAV encoder: no binary files in the repository.
 import { randomUUID } from "node:crypto";
 
 import { encodeWavPcm16, sineWave } from "@hype/contracts/wav";
@@ -161,6 +161,36 @@ const LOOKS: Designed[] = [
 		itemName: "Rest in Pieces",
 		quality: "Epic",
 		title: "Dead tag: RIP",
+	},
+	{
+		author: "u08",
+		designer: {
+			kind: "nameplate",
+			look: "plate-made:1.ffb347_ff5e62.100.stripes.none.none.none",
+		},
+		itemName: "Sunset Stripes",
+		quality: "Rare",
+		title: "Nameplate: Sunset Stripes",
+	},
+	{
+		author: "u09",
+		designer: {
+			kind: "avatar-frame",
+			look: "frame-made:1.ring.4fe3d0_3a7bd5.5.1.none.none",
+		},
+		itemName: "Lagoon Ring",
+		quality: "Uncommon",
+		title: "Avatar frame: Lagoon Ring",
+	},
+	{
+		author: "u10",
+		designer: {
+			kind: "name-style",
+			look: "name-made:1.site.700.0.287268_3169b5.4fe3d0_6b9ce0.none.0.none",
+		},
+		itemName: "Lagoon Ink",
+		quality: "Epic",
+		title: "Name style: Lagoon Ink",
 	},
 ];
 

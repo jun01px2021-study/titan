@@ -18,6 +18,7 @@ import { equip } from "./web-shots-equip.mjs";
 import { eventHost } from "./web-shots-event-host.mjs";
 import { unusualGravestone } from "./web-shots-gravestone.mjs";
 import { CARD_ITEM, contractItem } from "./web-shots-item-card.mjs";
+import { lookDesigner } from "./web-shots-look-pieces.mjs";
 import { notifications } from "./web-shots-notifications.mjs";
 import { oneCopy } from "./web-shots-one-copy.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
@@ -398,6 +399,9 @@ export const FIXTURES = {
 	"event-host": eventHost,
 	inventory: () => inventory(),
 	"legends-place": legendsPlace,
+	"look-designer": lookDesigner(TEST_VIEWER),
+	"look-designer-ended": lookDesigner(TEST_VIEWER, { plus: false }),
+	"look-designer-five": lookDesigner(TEST_VIEWER, { count: 5 }),
 	"market-buy": marketBuy,
 	notifications: notifications(TEST_VIEWER),
 	"one-copy": oneCopy(TEST_VIEWER, inventory, chestOpen),

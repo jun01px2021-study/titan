@@ -7,6 +7,7 @@
 //   PUT /equip { kind, itemId }     user  wear an owned item (null takes it off)
 //   PUT /equip-set { itemIds, on }  user  wear a whole set, or take it off
 //   /designs                        user  a Titan+ member's own themes (./flair-designs.ts)
+//   /pieces                         user  their own nameplates, frames, name styles (./flair-pieces.ts)
 //   POST /:itemId/buy               user  buy a shop item with credits (Idempotency-Key)
 import {
 	flairBuyResultSchema,
@@ -33,6 +34,7 @@ import { equipFlair, equipFlairSet, getMyFlair } from "../services/flair/flair";
 import { itemiseFlairUnlocks } from "../services/inventory/site-unlocks";
 import { requestKey } from "./commerce/common";
 import { flairDesignRoutes } from "./flair-designs";
+import { flairPieceRoutes } from "./flair-pieces";
 
 // Opening the Loadout reads a few indexed documents and can write earned
 // items, so it is limited like equip (Security review, 30 Nov 2026).
@@ -58,6 +60,7 @@ const buyLimit = rateLimit({
 
 export const flairRoutes = new Hono<AppEnv>()
 	.route("/designs", flairDesignRoutes)
+	.route("/pieces", flairPieceRoutes)
 	/** GET /api/flair/mine → { items, owned, equipped }. */
 	.get(
 		"/mine",

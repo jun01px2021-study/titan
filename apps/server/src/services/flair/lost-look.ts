@@ -5,6 +5,7 @@
 // A theme that leaves brings back the pieces it covered (#1616). A member's
 // own theme (#1783) stays on without the sold part.
 import { cleanLoadout, FLAIR_KINDS } from "@hype/contracts/flair-catalog";
+import { isMadePieceId } from "@hype/contracts/flair-piece-id";
 import { siteItemLegacyId } from "@hype/contracts/site-items";
 import { type mongoose, ProfileModel } from "@hype/db";
 
@@ -12,9 +13,12 @@ import { itemsOfLook, keepOwned } from "./own-theme/parts";
 import { ownedSoldFlair } from "./ownership";
 import { takeOffUpdate } from "./take-off";
 
-/** A look with a store item: owned by copy, or by a row not turned into one. */
+/**
+ * A look with a store item: owned by copy, or by a row not turned into one. One
+ * from the Workshop (#1630) is always an item.
+ */
 const isSold = (id: string): boolean =>
-	siteItemLegacyId({ id, source: "flair" }) !== null;
+	isMadePieceId(id) || siteItemLegacyId({ id, source: "flair" }) !== null;
 
 /** Take off every Flair item with a store item the player no longer owns; how many. */
 export async function takeOffLostLook(

@@ -30,7 +30,7 @@ export const OWN_THEME_ID = "theme-own";
 
 /** A colour as the designs store it: "#rrggbb", lower case. */
 const HEX_RE = /^#[0-9a-f]{6}$/;
-const UPLOAD_ID_RE = /^[0-9a-f]{32}$/;
+export const UPLOAD_ID_RE = /^[0-9a-f]{32}$/;
 /** The address of one of our own still uploads, and nothing else. */
 const PICTURE_URL_RE =
 	/^https?:\/\/[\w.:-]+\/(?:[\w-]+\/)*uploads\/([0-9a-f]{32})\.webp$/;

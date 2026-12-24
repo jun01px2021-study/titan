@@ -19,6 +19,7 @@ import {
 	DEATH_RAGDOLL_ITEM_TYPE,
 	DEATH_RAGDOLL_SLOT_ID,
 } from "./death-ragdolls";
+import type { PieceKind } from "./flair-piece-id";
 import { ITEM_EFFECTS, type ItemEffectSpec } from "./item-effects";
 import { PAINT_CAN_TYPE } from "./item-paint";
 import {
@@ -26,6 +27,7 @@ import {
 	TITLE_NAME_PREFIX,
 	TITLE_SLOT_ID,
 } from "./player-titles";
+import { SITE_ITEM_TYPE } from "./site-items";
 
 export const DESIGNER_KIND_IDS = [
 	"name-tag",
@@ -55,6 +57,9 @@ export const DESIGNER_KIND_IDS = [
 	"dispenser-theme",
 	"spawn-music",
 	"upgrade-music",
+	"nameplate",
+	"avatar-frame",
+	"name-style",
 ] as const;
 export type DesignerKindId = (typeof DESIGNER_KIND_IDS)[number];
 
@@ -63,7 +68,8 @@ export type DesignerKindId = (typeof DESIGNER_KIND_IDS)[number];
  * text), two team colours, one colour, a sound, one line of plain text with
  * a colour (`text` is the game's rules for that line), a title (words with a
  * colour or a gradient, `title` is its rules), a paint (a colour or a
- * gradient) or the look of a dead body.
+ * gradient), the look of a dead body, or a whole look for the website
+ * (`piece`: which one, ./flair-piece).
  */
 export type DesignerNeeds =
 	| "tag"
@@ -73,12 +79,14 @@ export type DesignerNeeds =
 	| "text"
 	| "title"
 	| "paint"
-	| "ragdoll";
+	| "ragdoll"
+	| "piece";
 
 export interface DesignerKind {
 	/**
 	 * What the item card draws: one of the drawings of `GeneratedItemArt`, a
-	 * Paint Can in its paint, or the picture of a death ragdoll's look.
+	 * Paint Can in its paint, the picture of a death ragdoll's look, or the
+	 * designed look itself.
 	 */
 	art:
 		| "chat-dye"
@@ -86,6 +94,7 @@ export interface DesignerKind {
 		| "name-dye"
 		| "paint-can"
 		| "ragdoll"
+		| "site-look"
 		| "sound"
 		| "tag";
 	/** One line for the kind picker. */
@@ -107,6 +116,8 @@ export interface DesignerKind {
 	/** Shortest clip in seconds (sound kinds). */
 	minSeconds?: number;
 	needs: DesignerNeeds;
+	/** Which look of the website it makes (`needs: "piece"`). */
+	piece?: PieceKind;
 	/** Loadout slot id; for sounds also the folder in the content pack. */
 	slot: number | null;
 	/** The game's text item type (`needs: "text"`): limits and placeholders. */
@@ -185,6 +196,9 @@ const TEXT_KINDS: DesignerKind[] = ITEM_EFFECTS.flatMap((spec) => {
 		},
 	];
 });
+
+const PIECE_GAME =
+	'Worn on the website, not in the game. The function is "Site_Flair:" and the design itself, so the item needs no files.';
 
 /**
  * Maximum lengths come from how the game plays each sound and from the
@@ -423,5 +437,38 @@ export const DESIGNER_KINDS: readonly DesignerKind[] = [
 		minSeconds: 2,
 		needs: "sound",
 		slot: 81,
+	},
+	{
+		art: "site-look",
+		blurb: "The strip behind your name in lists and chat, on the website.",
+		game: PIECE_GAME,
+		id: "nameplate",
+		itemType: SITE_ITEM_TYPE,
+		label: "Nameplate",
+		needs: "piece",
+		piece: "nameplate",
+		slot: null,
+	},
+	{
+		art: "site-look",
+		blurb: "A frame around your avatar on the website.",
+		game: PIECE_GAME,
+		id: "avatar-frame",
+		itemType: SITE_ITEM_TYPE,
+		label: "Avatar Frame",
+		needs: "piece",
+		piece: "frame",
+		slot: null,
+	},
+	{
+		art: "site-look",
+		blurb: "The font and colours of your name on the website.",
+		game: PIECE_GAME,
+		id: "name-style",
+		itemType: SITE_ITEM_TYPE,
+		label: "Name Style",
+		needs: "piece",
+		piece: "nameStyle",
+		slot: null,
 	},
 ];

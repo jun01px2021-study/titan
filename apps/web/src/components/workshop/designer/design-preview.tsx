@@ -12,6 +12,8 @@ import type {
 	DesignerKindId,
 } from "@hype/contracts/workshop-designer";
 import { decodeTagText } from "@hype/contracts/workshop-tags";
+import { Skeleton } from "@hype/ui/components/skeleton";
+import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 
 import { WornTitle } from "@/components/name-tags/worn-title";
@@ -44,6 +46,13 @@ import {
 	Tf2ServerLine,
 } from "./tf2-chat";
 
+// A profile, a profile card and a chat message in a page of their own: only
+// for the looks of the website (#1630).
+const LookPreview = dynamic(
+	() => import("./look-preview").then((m) => m.LookPreview),
+	{ loading: () => <Skeleton className="h-[45dvh] lg:h-136" />, ssr: false }
+);
+
 /** The designed values a preview reads (hex colours without `#`). */
 export interface PreviewValues {
 	color: string;
@@ -51,7 +60,7 @@ export interface PreviewValues {
 	dyeRed: string;
 	/** A Title's gradient spec, "" for one colour. */
 	gradient: string;
-	/** A Death Ragdoll's look, "" for the other kinds. */
+	/** A Death Ragdoll's look or the id of a designed one, "" for the rest. */
 	look: string;
 	tagAfterName: boolean;
 	/** A Name Tag's text with its colour codes, a text kind's line or a title. */
@@ -373,10 +382,15 @@ function DeathRagdollPreview({ v }: PreviewProps) {
 	return <DeathRagdoll look={v.look} />;
 }
 
+function SiteLookPreview({ v }: PreviewProps) {
+	return <LookPreview look={v.look} />;
+}
+
 /** One preview per kind. Sound kinds have none: their preview is the player. */
 const PREVIEWS: Partial<
 	Record<DesignerKindId, (props: PreviewProps) => ReactNode>
 > = {
+	"avatar-frame": SiteLookPreview,
 	"building-title": BuildingTitlePreview,
 	"chat-bubble": ChatBubblePreview,
 	"chat-dye": ChatDyePreview,
@@ -389,7 +403,9 @@ const PREVIEWS: Partial<
 	"join-team-message": JoinTeamPreview,
 	"leave-message": JoinLeavePreview,
 	"name-dye": NameDyePreview,
+	"name-style": SiteLookPreview,
 	"name-tag": TagPreview,
+	nameplate: SiteLookPreview,
 	"paint-can": PaintCanPreview,
 	"prefix-divider": DividerPreview,
 	"spectator-tag": StateTagPreview,

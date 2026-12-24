@@ -2,9 +2,12 @@
 // the values must look like, and which confirmations and reason the change
 // needs. Pure (no database): the caller passes the copies players own.
 import { DomainError } from "@hype/contracts/errors";
+import { pieceOfId } from "@hype/contracts/flair-piece";
+import { isMadePieceId } from "@hype/contracts/flair-piece-id";
 import { isValidEffectFunction } from "@hype/contracts/item-effect-functions";
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
+import { SITE_ITEM_TYPE, siteItemOfFunction } from "@hype/contracts/site-items";
 import {
 	composeItemFunction,
 	ITEM_KIND_BY_ID,
@@ -127,6 +130,12 @@ function assertIdentity(check: EditCheck): void {
 	}
 }
 
+/** The function of a nameplate, frame or name style designed in the Workshop (#1630). */
+function isDesignedLook(type: string, fn: string): boolean {
+	const id = type === SITE_ITEM_TYPE ? siteItemOfFunction(fn)?.id : undefined;
+	return isMadePieceId(id) && pieceOfId(id) !== null;
+}
+
 /** Why the function is not a known one for the item's type, or null. */
 export function functionProblem(type: string, fn: string): string | null {
 	if (fn === "") {
@@ -138,6 +147,9 @@ export function functionProblem(type: string, fn: string): string | null {
 		return isValidEffectFunction(effect, fn)
 			? null
 			: `"${fn}" is not a colour and a text of a ${effect.label} (for example #FFFFFF|text).`;
+	}
+	if (isDesignedLook(type, fn)) {
+		return null;
 	}
 	const kind = itemKindOf(type, fn);
 	const unknown = unknownFunctionReason(kind, fn);

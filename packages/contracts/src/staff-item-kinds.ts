@@ -270,7 +270,7 @@ export const ITEM_KIND_BY_ID: Record<ItemKindId, ItemKindDef> =
 export const ITEM_GIFT_MAX_DOLLARS = 1000;
 /** Most EXP an EXP pack made in the editor may add. */
 export const ITEM_EXP_MAX = 1_000_000;
-export const ITEM_FUNCTION_MAX_LENGTH = 128;
+export const ITEM_FUNCTION_MAX_LENGTH = 220;
 
 const HEX = "[0-9A-Fa-f]{6}";
 const SAFE_NAME = "[A-Za-z0-9_-]{1,64}";

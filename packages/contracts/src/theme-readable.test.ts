@@ -8,6 +8,7 @@ import {
 	inkOn,
 	READABLE_CONTRAST,
 	readablePalette,
+	readableStops,
 	themeColours,
 	VISIBLE_CONTRAST,
 } from "./theme-readable";
@@ -45,6 +46,19 @@ function unread(palette: ThemePalette): string[] {
 		.filter(([colour, ground]) => !reads(colour, ground))
 		.map((pair) => pair.join(" on "));
 }
+
+describe("readableStops", () => {
+	test("keeps a colour that reads and moves one that does not", () => {
+		expect(readableStops(["#1d2230"], "day")).toEqual(["#1d2230"]);
+		expect(readableStops(["#ffc46b"], "night")).toEqual(["#ffc46b"]);
+		const [day = "", night = ""] = [
+			...readableStops(["#ffc46b"], "day"),
+			...readableStops(["#1d2230"], "night"),
+		];
+		expect(reads(day, "#ffffff")).toBe(true);
+		expect(reads(night, "#000000")).toBe(true);
+	});
+});
 
 describe("readablePalette", () => {
 	test("leaves colours alone that can be read", () => {

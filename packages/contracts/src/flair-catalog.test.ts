@@ -50,6 +50,8 @@ const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
 /** Flair files, the lists of what a player wears on the site (#1781) and own themes (#1783), and the site themes (#1784). */
 const FLAIR_FILE_RE =
 	/^\.\/(?:flair-[a-z-]+|site-items|site-look-kinds|site-themes|theme-lettering|theme-look|theme-parts|theme-scenery)$/;
+/** Only its type: the module itself would bring the titles into every page. */
+const TITLE_TYPE = 'import type { TitleGradientMode } from "./title-gradient";';
 
 /** Items on sale or earned by a goal: not a season or event item, a medal or a birthday hat. */
 const regular = (i: FlairItem) =>
@@ -108,6 +110,8 @@ describe("flair catalogue", () => {
 			playtime: 0,
 			season: 1,
 			shop: 232,
+			// Players' own designs are in no list (flair-piece.test.ts).
+			workshop: 0,
 		});
 		// Every single piece can be earned somewhere, not only bought.
 		for (const kind of SINGLE_KINDS) {
@@ -398,6 +402,8 @@ describe("flair catalogue", () => {
 					expect(source).toContain(
 						'import type { ItemQuality } from "./items";'
 					);
+				} else if (spec === "./title-gradient") {
+					expect(source).toContain(TITLE_TYPE);
 				} else if (spec === "./number-format") {
 					// The site-wide number rule: plain Intl, no imports of its own.
 					expect(
@@ -424,6 +430,8 @@ describe("flair catalogue", () => {
 			"./flair-items-profile.ts",
 			"./flair-legacy.ts",
 			"./flair-legends.ts",
+			"./flair-piece-id.ts",
+			"./flair-piece.ts",
 			"./flair-site-themes.ts",
 			"./flair-source.ts",
 			"./flair-themes.ts",

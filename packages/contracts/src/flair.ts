@@ -123,6 +123,8 @@ export const flairSourceSchema = z.discriminatedUnion("kind", [
 	// Given by a site event (Defeat the 7 Legends), never sold.
 	z.object({ kind: z.literal("event"), label: z.string() }),
 	z.object({ kind: z.literal("legacy") }),
+	// A look a player designed (./flair-piece): an accepted item, or their own.
+	z.object({ kind: z.literal("workshop"), made: z.boolean() }),
 ]);
 
 /**

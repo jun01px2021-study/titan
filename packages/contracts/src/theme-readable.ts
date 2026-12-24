@@ -130,6 +130,21 @@ export function groundsOf(
 export const inkOn = (ground: string): string =>
 	contrastOf(WHITE, ground) >= contrastOf(BLACK, ground) ? WHITE : BLACK;
 
+/** The lightest and the darkest ground of the site a name is written on. */
+const SITE_GROUNDS = {
+	day: [WHITE, "#ececec"],
+	night: [BLACK, "#2b303b"],
+} as const;
+
+/** The colours of a name style, each one corrected where it is hard to read. */
+export const readableStops = (
+	stops: readonly string[],
+	time: ThemeTime
+): string[] =>
+	stops.map((stop) =>
+		moved(stop, TIMES[time].ink, readsOn(...SITE_GROUNDS[time]))
+	);
+
 export interface ReadablePalette {
 	/** The colours that had to change, for the hint. */
 	fixed: ThemeColourKey[];

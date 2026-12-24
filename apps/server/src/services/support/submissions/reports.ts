@@ -25,6 +25,7 @@ import { type CursorQuery, cursorFilter } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { reportedTheme } from "../../flair/own-theme/reported";
+import { reportedLook } from "../../flair/pieces/pictures";
 import { type GuildPostScope, guildPostAccess } from "../../guilds/post-access";
 import { SITE_URL } from "../constants";
 import { alertStaff, DISCORD_COLORS } from "../discord";
@@ -239,6 +240,17 @@ const CONTENT_TARGETS: Record<
 			).lean<TargetDoc>(),
 		subject: (id) => `Profile Comment #${id}`,
 	},
+	profile_look: {
+		category: "Report Profile Design",
+		discord: "New Profile Design Report",
+		label: "Design",
+		link: (id) => `${SITE_URL}/u/${id}`,
+		linkText: "Link to Profile",
+		// By the owner's SteamID, which is no ObjectId and too long for a number.
+		find: async ({ legacyId }) =>
+			typeof legacyId === "string" ? await reportedLook(legacyId) : null,
+		subject: (id) => `Profile Design of ${id}`,
+	},
 	profile_theme: {
 		category: "Report Profile Theme",
 		discord: "New Profile Theme Report",
@@ -341,7 +353,7 @@ async function findTarget(
 	};
 }
 
-/** What staff need next to the reason: the trade, the message, the picture. */
+/** What staff need next to the reason: the trade, the message, or the pictures shown. */
 async function recordOf(
 	actor: Actor,
 	type: ContentReportType,
@@ -352,6 +364,10 @@ async function recordOf(
 	}
 	if (type === "private_message") {
 		return `${await messageRecord(doc)}\n\n**Report**\n\n`;
+	}
+	if (type === "profile_look" && Array.isArray(doc.pictures)) {
+		const links = doc.pictures.map((url) => `[Picture in the design](${url})`);
+		return `${links.join("\n")}\n\n`;
 	}
 	return type === "profile_theme" && doc.picture
 		? `[Picture in the theme](${String(doc.picture)})\n\n`

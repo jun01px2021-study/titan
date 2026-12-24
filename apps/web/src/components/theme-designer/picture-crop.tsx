@@ -26,7 +26,7 @@ interface Size {
 	width: number;
 }
 
-/** A picture is cropped for a screen; the player card has no crop of its own. */
+/** A screen has its own part of the picture; the player card shows none. */
 type Screen = Exclude<Device, "card">;
 
 const DEVICES: readonly { device: Screen; label: string; shape: string }[] = [
@@ -44,7 +44,7 @@ const ARROWS: Readonly<Record<string, { x: number; y: number }>> = {
 };
 
 /** The picture's own size, null until it was loaded. */
-function usePictureSize(url: string): Size | null {
+export function usePictureSize(url: string): Size | null {
 	const [known, setKnown] = useState<{ size: Size; url: string } | null>(null);
 	useEffect(() => {
 		const image = new Image();
@@ -72,7 +72,7 @@ const cropStyle = (url: string, { x, y, zoom }: ThemeCrop): CSSProperties => ({
 });
 
 /** One frame: drag the picture in it, or move it with the arrow keys. */
-function CropFrame({
+export function CropFrame({
 	active,
 	crop,
 	label,

@@ -1,19 +1,22 @@
 // The pictures of post drafts that go away (#240). An upload in a deleted
 // draft is removed from storage, unless the writer uses it somewhere else: a
 // post, comment, forum text or reply waiting for approval, another draft, a
-// profile theme of their own (#1783) or their avatar. Apart from ./post-drafts so account deletion can use it
-// without the rest of the social services.
+// profile theme (#1783), nameplate or avatar frame (#1630) of their own, one
+// they sent to the Workshop, or their avatar. Apart from ./post-drafts so
+// account deletion can use it without the rest of the social services.
 import { DomainError } from "@hype/contracts/errors";
 import {
 	CommentModel,
 	ForumCommentModel,
 	ForumThreadModel,
+	LookPieceModel,
 	type mongoose,
 	PendingReplyModel,
 	PostDraftModel,
 	PostModel,
 	ProfileModel,
 	ThemeDesignModel,
+	WorkshopSubmissionModel,
 } from "@hype/db";
 
 import { logEvent } from "../../lib/request-log";
@@ -25,6 +28,9 @@ type ObjectId = mongoose.Types.ObjectId;
 /** The id of one of our uploads, from its public address. */
 const UPLOAD_RE = /\/uploads\/([0-9a-f]{32})\.(?:gif|webp)$/;
 
+/** The function of a Workshop item worn on the website holds its whole look. */
+const LOOK_FUNCTION_RE = /^Site_Flair:/;
+
 /** Everything of the writer's that can show an upload, as one text. */
 async function textsWithUploads(userId: ObjectId): Promise<string> {
 	// The raw collections: removed and restricted posts count as well.
@@ -35,13 +41,20 @@ async function textsWithUploads(userId: ObjectId): Promise<string> {
 		ForumCommentModel.collection,
 		PendingReplyModel.collection,
 	];
-	const [drafts, designs, profile, rows] = await Promise.all([
+	const [drafts, designs, pieces, sent, profile, rows] = await Promise.all([
 		PostDraftModel.find({ userId })
 			.select({ pictures: 1, text: 1 })
 			.lean<{ pictures: string[]; text: string }[]>(),
 		ThemeDesignModel.find({ userId })
 			.select({ draft: 1, look: 1 })
 			.lean<{ draft?: unknown; look?: unknown }[]>(),
+		LookPieceModel.find({ userId })
+			.select({ piece: 1 })
+			.lean<{ piece: string }[]>(),
+		// Refused and removed ones too: staff can still look at them.
+		WorkshopSubmissionModel.find({ itemFunction: LOOK_FUNCTION_RE, userId })
+			.select({ itemFunction: 1 })
+			.lean<{ itemFunction: string }[]>(),
 		ProfileModel.collection.findOne(
 			{ userId },
 			{ projection: { avatarChoice: 1 } }
@@ -60,6 +73,8 @@ async function textsWithUploads(userId: ObjectId): Promise<string> {
 	return [
 		...drafts.flatMap((draft) => [draft.text, ...draft.pictures]),
 		...designs.map(({ draft, look }) => JSON.stringify([draft, look])),
+		...pieces.map(({ piece }) => piece),
+		...sent.map(({ itemFunction }) => itemFunction),
 		String(profile?.avatarChoice?.upload ?? ""),
 		...rows.flat().map((row) => String(row.message)),
 	].join("\n");

@@ -37,9 +37,12 @@ export const ITEM_TYPE_GROUPS = [
 ] as const;
 export type ItemTypeGroupId = (typeof ITEM_TYPE_GROUPS)[number]["id"];
 
-/** A type players make. `designer` is null until its designer is built. */
+/**
+ * A type players make. `designers` is empty until its designer is built, and
+ * holds several when the type has several looks.
+ */
 interface PlayerMadeType {
-	designer: DesignerKindId | null;
+	designers: readonly DesignerKindId[];
 	group: ItemTypeGroupId;
 }
 
@@ -52,13 +55,13 @@ export type ItemTypeEntry = PlayerMadeType | StaffMadeType;
 
 const made = (
 	group: ItemTypeGroupId,
-	designer: DesignerKindId | null
-): PlayerMadeType => ({ designer, group });
+	...designers: readonly DesignerKindId[]
+): PlayerMadeType => ({ designers, group });
 const staff = (staffOnly: string): StaffMadeType => ({ staffOnly });
 
 export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	"AFK Sprite": staff("Its art is a game file that every server loads."),
-	Badge: made("looks", null),
+	Badge: made("looks"),
 	"Battle Call": made("sounds", "battle-call"),
 	"Battle Pass": staff("A battle pass is a season with its own rewards."),
 	"Building Title": made("titles", "building-title"),
@@ -73,7 +76,7 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	"Death Ragdoll": made("effects", "death-ragdoll"),
 	"Description Tag": staff("What it does when used is built into the site."),
 	"Dispenser Theme": made("sounds", "dispenser-theme"),
-	Emote: made("effects", null),
+	Emote: made("effects"),
 	"Event Coin": staff("Handed out for taking part in an event."),
 	"Gravestone Message": made("effects", "gravestone-message"),
 	"Hud Title": made("titles", "hud-title"),
@@ -90,11 +93,12 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	Passive: staff("What it does while worn is built into the game."),
 	"Player Title": made("titles", "title"),
 	"Prefix Divider": made("chat", "prefix-divider"),
-	"Profile Theme": made("looks", null),
+	"Profile Theme": made("looks"),
 	REM: made("sounds", "rem"),
 	"Say Sound": staff("A sound of TF2 itself, so it needs no new file."),
 	"Signature Name Tag": staff("A Name Tag signed by a member of the team."),
-	"Site Look": made("looks", null),
+	// Hats, poses and the rest still come with the normal form.
+	"Site Look": made("looks", "nameplate", "avatar-frame", "name-style"),
 	"Site Theme": staff(
 		"Its look is built into the website: send your idea with the normal form."
 	),
@@ -108,7 +112,7 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	"Taunt Reaction": made("sounds", "taunt-reaction"),
 	"Title Resizer": staff("What it does when used is built into the site."),
 	"Trading Card": staff("Cards come out in sets, numbered by staff."),
-	Trail: made("effects", null),
+	Trail: made("effects"),
 	Trash: staff("Dropped by the game, worth nothing on purpose."),
 	"Ubercharge Reaction": made("sounds", "ubercharge-reaction"),
 	"Upgrade Station Music": made("sounds", "upgrade-music"),
@@ -130,7 +134,7 @@ export const isPlayerMadeType = (
 export const ITEM_TYPES_WITHOUT_DESIGNER: readonly ShopItemType[] =
 	SHOP_ITEM_TYPES.filter((type) => {
 		const entry = ITEM_TYPES[type];
-		return isPlayerMadeType(entry) && entry.designer === null;
+		return isPlayerMadeType(entry) && entry.designers.length === 0;
 	});
 
 /** The designer kinds of one group, in the designer's own order. */

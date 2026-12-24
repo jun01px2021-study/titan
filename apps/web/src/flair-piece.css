@@ -1,0 +1,267 @@
+/*
+ * The nameplates, avatar frames and name styles players design (#1630), drawn
+ * by piece-art.tsx and piece-name.tsx (packages/site/src/components/flair).
+ * The colours, the angle and the widths come with the design; here is what
+ * they are painted with. Motion is transform and opacity only, but for the
+ * colours of a name, which move behind its letters. flair.css and lite.css
+ * hold every `.flair-anim` and `.flair-part` still in lists, for reduced
+ * motion and in the lite look; [data-still] does so off screen.
+ */
+@layer components {
+	.flair-piece-frame[data-still],
+	.flair-piece-frame[data-still] .flair-part,
+	.flair-piece-plate[data-still] .flair-part,
+	.flair-name--piece[data-still] {
+		animation-play-state: paused;
+	}
+
+	/* -------------------------------- frames -------------------------------- */
+	.flair-piece-frame {
+		overflow: visible;
+	}
+	.flair-piece-frame--picture {
+		background: var(--picture) center / contain no-repeat;
+	}
+	.flair-piece-frame--turn {
+		animation: flair-piece-turn 16s linear infinite;
+	}
+	.flair-piece-frame--pulse {
+		animation: flair-piece-pulse 2.8s ease-in-out infinite alternate;
+	}
+	.flair-piece-frame--picture.flair-piece-frame--shine {
+		animation: flair-piece-lift 3.6s ease-in-out infinite;
+	}
+	.flair-piece-shine {
+		opacity: 0.6;
+		animation: flair-piece-shine 4.8s ease-in-out infinite;
+	}
+
+	/* ------------------------------ nameplates ------------------------------ */
+	/* What the player picked lies faint behind the name, whatever it is, so the
+	   name reads by day and by night. The border is as strong as they made it. */
+	.flair-piece-fill {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		border-radius: inherit;
+		opacity: 0.36;
+	}
+	.flair-piece-fill > i {
+		position: absolute;
+		inset: 0;
+	}
+	.flair-piece-pattern--stripes {
+		background: repeating-linear-gradient(
+			115deg,
+			rgb(255 255 255 / 0.55) 0 0.3em,
+			transparent 0.3em 0.75em
+		);
+	}
+	.flair-piece-pattern--dots {
+		background:
+			radial-gradient(circle, rgb(255 255 255 / 0.75) 0.1em, transparent 0.13em)
+			0 0 / 0.5em 0.5em;
+	}
+	.flair-piece-pattern--grid {
+		background:
+			repeating-linear-gradient(
+				90deg,
+				rgb(255 255 255 / 0.6) 0 1px,
+				transparent 1px 0.5em
+			),
+			repeating-linear-gradient(
+				rgb(255 255 255 / 0.6) 0 1px,
+				transparent 1px 0.5em
+			);
+	}
+	.flair-piece-pattern--checks {
+		background:
+			conic-gradient(
+				rgb(255 255 255 / 0.55) 25%,
+				transparent 0 50%,
+				rgb(255 255 255 / 0.55) 0 75%,
+				transparent 0
+			)
+			0 0 / 0.8em 0.8em;
+	}
+	.flair-piece-pattern--zigzag {
+		background:
+			linear-gradient(135deg, rgb(255 255 255 / 0.55) 25%, transparent 25.5%) 0
+			0 / 0.7em 0.7em,
+			linear-gradient(225deg, rgb(255 255 255 / 0.55) 25%, transparent 25.5%) 0
+			0 / 0.7em 0.7em;
+	}
+	.flair-piece-pattern--waves {
+		background:
+			radial-gradient(
+				circle at 50% 100%,
+				transparent 0.3em,
+				rgb(255 255 255 / 0.65) 0.33em 0.42em,
+				transparent 0.45em
+			)
+			0 0 / 1em 0.5em,
+			radial-gradient(
+				circle at 50% 0,
+				transparent 0.3em,
+				rgb(255 255 255 / 0.65) 0.33em 0.42em,
+				transparent 0.45em
+			)
+			0.5em 0 / 1em 0.5em;
+	}
+	.flair-piece-pattern--scales {
+		background:
+			radial-gradient(
+				circle at 50% 0,
+				transparent 0.36em,
+				rgb(255 255 255 / 0.65) 0.38em 0.44em,
+				transparent 0.46em
+			)
+			0 0 / 0.9em 0.9em,
+			radial-gradient(
+				circle at 50% 0,
+				transparent 0.36em,
+				rgb(255 255 255 / 0.65) 0.38em 0.44em,
+				transparent 0.46em
+			)
+			0.45em 0.45em / 0.9em 0.9em;
+	}
+	.flair-piece-pattern--rays {
+		background: repeating-conic-gradient(
+			from 0deg at 50% 160%,
+			rgb(255 255 255 / 0.55) 0 5deg,
+			transparent 5deg 12deg
+		);
+	}
+
+	/* The effects of a theme (#1783), as small as a name. Each is one layer
+	   wider or taller than the strip by whole tiles, so it can repeat. */
+	.flair-piece-fill > .flair-piece-motion--fog {
+		inset: 0 -100% 0 0;
+		background:
+			radial-gradient(50% 90% at 50% 60%, rgb(255 255 255 / 0.85), transparent)
+			0 0 / 50% 100%;
+		animation: flair-piece-fog 14s linear infinite;
+	}
+	.flair-piece-fill > .flair-piece-motion--snow {
+		inset: -2.4em 0 0;
+		background:
+			radial-gradient(circle, #fff 0.09em, transparent 0.12em) 0 0 / 1.1em 1.2em,
+			radial-gradient(circle, #fff 0.06em, transparent 0.09em) 0.4em 0.5em /
+			0.8em 0.8em;
+		animation: flair-piece-snow 7s linear infinite;
+	}
+	.flair-piece-fill > .flair-piece-motion--sparks {
+		inset: 0 0 -2.4em;
+		background:
+			radial-gradient(circle, #ffe08a 0.08em, transparent 0.12em) 0 0 / 1.3em
+			1.2em,
+			radial-gradient(circle, #ff9d3c 0.06em, transparent 0.1em) 0.6em 0.3em /
+			0.9em 0.8em;
+		animation: flair-piece-sparks 5s linear infinite;
+	}
+	.flair-piece-motion--stars {
+		background:
+			radial-gradient(circle, #fff 0.08em, transparent 0.11em) 0.2em 0.1em /
+			1.7em 0.9em,
+			radial-gradient(circle, #fff 0.05em, transparent 0.08em) 0.9em 0.5em /
+			1.1em 0.7em;
+		animation: flair-piece-stars 2.6s ease-in-out infinite alternate;
+	}
+
+	/* An effect of #1835 is drawn on a canvas (piece-art.tsx, PlateEffect). */
+	.flair-piece-effect > canvas {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	/* --------------------------------- names -------------------------------- */
+	.flair-name--piece {
+		font-family: var(--face);
+		font-weight: var(--weight);
+		-webkit-text-fill-color: transparent;
+		letter-spacing: var(--space);
+		background: var(--day);
+		-webkit-background-clip: text;
+		background-clip: text;
+		filter: var(--day-lit);
+	}
+	.dark .flair-name--piece {
+		background-image: var(--night);
+		filter: var(--night-lit);
+	}
+	.flair-name--piece-sweep {
+		background-size: 200% 100%;
+		animation: flair-piece-sweep 7s linear infinite;
+	}
+	.flair-name--piece-pulse {
+		animation: flair-piece-fade 1.8s ease-in-out infinite alternate;
+	}
+	/* The quiet look: flair.css takes the colours and the font, this the rest. */
+	[data-quiet] [data-flair-context="list"] .flair-name--piece {
+		filter: none;
+		animation: none;
+	}
+}
+
+@keyframes flair-piece-turn {
+	to {
+		transform: rotate(1turn);
+	}
+}
+@keyframes flair-piece-pulse {
+	to {
+		transform: scale(1.05);
+		opacity: 0.6;
+	}
+}
+/* A picture has no line to shine along: it lights up instead. */
+@keyframes flair-piece-lift {
+	0%,
+	60%,
+	100% {
+		opacity: 1;
+	}
+	80% {
+		opacity: 0.55;
+	}
+}
+@keyframes flair-piece-shine {
+	0% {
+		transform: none;
+	}
+	45%,
+	100% {
+		transform: translateX(210px);
+	}
+}
+@keyframes flair-piece-fog {
+	to {
+		transform: translateX(-50%);
+	}
+}
+@keyframes flair-piece-snow {
+	to {
+		transform: translateY(2.4em);
+	}
+}
+@keyframes flair-piece-sparks {
+	to {
+		transform: translateY(-2.4em);
+	}
+}
+@keyframes flair-piece-stars {
+	from {
+		opacity: 0.35;
+	}
+}
+@keyframes flair-piece-sweep {
+	to {
+		background-position: 200% 0;
+	}
+}
+@keyframes flair-piece-fade {
+	to {
+		opacity: 0.6;
+	}
+}

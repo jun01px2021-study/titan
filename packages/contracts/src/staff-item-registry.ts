@@ -168,7 +168,8 @@ export const STAFF_ITEM_FIELDS: readonly StaffItemFieldDef[] = [
 		help: "What the game and the site do with the item.",
 		key: "function",
 		label: "Function",
-		max: 128,
+		// ITEM_FUNCTION_MAX_LENGTH: a designed look of the website is long.
+		max: 220,
 		minRole: "root",
 		needsReason: true,
 		ownedConfirm: true,

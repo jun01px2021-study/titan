@@ -5,7 +5,7 @@
 
 /** The site's own font, only with another size, weight or spacing. */
 export const SITE_FONT = "site";
-const FONT_ID_RE = /^[a-z0-9-]{1,24}$/;
+export const FONT_ID_RE = /^[a-z0-9-]{1,24}$/;
 
 export const THEME_FONT_PARTS = ["head", "text"] as const;
 /** The name and the headings, or everything else. */

@@ -3,6 +3,9 @@
 // checked with the game's rules, and the function is the game's format.
 import { describe, expect, test } from "bun:test";
 
+import { idOfPiece, pieceOfId } from "@hype/contracts/flair-piece";
+import { isMadePieceId, isOwnPieceId } from "@hype/contracts/flair-piece-id";
+import { nameColours, PIECE_START } from "@hype/contracts/flair-piece-options";
 import { designerKind } from "@hype/contracts/workshop-designer";
 
 import {
@@ -14,7 +17,10 @@ import {
 	functionPreview,
 	INITIAL_DESIGN,
 	itemNameOf,
+	lookId,
+	openedPiece,
 	previewValues,
+	withPiece,
 } from "./designer-state";
 
 const textState = (patch: Partial<DesignState>): DesignState => ({
@@ -197,5 +203,65 @@ describe("titles in the designer", () => {
 		expect(problem({ titleSpec: "101010" })).toBe(
 			"Pick a brighter colour: this one is too dark to read in the game."
 		);
+	});
+});
+
+describe("looks of the website in the designer", () => {
+	const PLATE = { ...PIECE_START.nameplate, colours: ["#112233"] };
+	const drawn: DesignState = {
+		...textState({ kindId: "nameplate" }),
+		...withPiece(PLATE)(INITIAL_DESIGN),
+	};
+
+	test("an item and the player's own have ids of their own", () => {
+		expect(isMadePieceId(lookId(drawn, "nameplate", true))).toBe(true);
+		expect(isOwnPieceId(lookId(drawn, "nameplate", false))).toBe(true);
+	});
+
+	test("the preview and the submission hold the look as an item", () => {
+		const look = lookId(drawn, "nameplate", true);
+		const kind = designerKind("nameplate");
+		expect(previewValues(drawn, kind).look).toBe(look);
+		expect(designInput(drawn, null)).toEqual({ kind: "nameplate", look });
+		expect(designProblem(drawn, kind, false)).toBeNull();
+	});
+
+	test("a change to one design leaves the other two", () => {
+		expect(drawn.pieces.nameplate.colours).toEqual(["#112233"]);
+		expect(drawn.pieces.frame).toEqual(PIECE_START.frame);
+		expect(drawn.pieces.nameStyle).toEqual(PIECE_START.nameStyle);
+	});
+
+	test("a saved design opens in its own designer, as it was saved", () => {
+		const piece = lookId(drawn, "nameplate", false);
+		const saved = { id: "a1", name: "Night", piece };
+		const opened = openedPiece(INITIAL_DESIGN, saved);
+		expect(opened).toMatchObject({
+			editing: { nameplate: "a1" },
+			itemName: "Night",
+			kindId: "nameplate",
+		});
+		const state = { ...INITIAL_DESIGN, ...opened };
+		expect(lookId(state, "nameplate", false)).toBe(piece);
+		expect(openedPiece(INITIAL_DESIGN, { ...saved, piece: "x" })).toBeNull();
+	});
+
+	test("opening and saving a name again and again changes no colour", () => {
+		const style = nameColours(PIECE_START.nameStyle, ["#ffff00", "#000080"]);
+		let piece = idOfPiece(style, false);
+		piece = lookId(
+			{
+				...INITIAL_DESIGN,
+				...openedPiece(INITIAL_DESIGN, { id: "a", name: "A", piece }),
+			},
+			"nameStyle",
+			false
+		);
+		const again = {
+			...INITIAL_DESIGN,
+			...openedPiece(INITIAL_DESIGN, { id: "a", name: "A", piece }),
+		};
+		expect(lookId(again, "nameStyle", false)).toBe(piece);
+		expect(pieceOfId(piece)).not.toBeNull();
 	});
 });

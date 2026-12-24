@@ -194,6 +194,8 @@ export interface DesignDetail {
 		dyeRed: string;
 		gradient: string;
 		kind: string;
+		/** The id of a designed look, or of a death ragdoll's look. */
+		look?: string;
 		tagAfterName: boolean;
 		tagText: string;
 	} | null;

@@ -130,6 +130,8 @@ describe("flair model", () => {
 		const rule = othersOffRule(ME);
 		expect(rule).toContain(`:not([data-flair-owner=u${ME}])`);
 		expect(rule).toContain("html[data-flair-others=off]");
+		// A name style of their own (#1630) glows with a filter.
+		expect(rule).toContain("filter:none");
 		expect(othersOffRule("x</style>")).not.toContain("</style>");
 		expect(othersOffRule(null)).not.toContain(":not(");
 	});

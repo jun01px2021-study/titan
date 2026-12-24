@@ -9,9 +9,18 @@ import {
 	DEATH_RAGDOLL_NAME_PREFIX,
 	type DeathRagdollLook,
 } from "@hype/contracts/death-ragdolls";
+import {
+	type FlairPiece,
+	idOfPiece,
+	pieceOfId,
+} from "@hype/contracts/flair-piece";
+import type { PieceKind } from "@hype/contracts/flair-piece-id";
+import { finishPiece, PIECE_START } from "@hype/contracts/flair-piece-options";
 import { normalizeItemText } from "@hype/contracts/item-text-rules";
+import { readableStops } from "@hype/contracts/theme-readable";
 import { parseTitleGradient } from "@hype/contracts/title-gradient";
 import {
+	DESIGNER_KINDS,
 	type DesignerKind,
 	type DesignerKindId,
 	designerKind,
@@ -39,6 +48,11 @@ import {
 import type { PreviewValues } from "./design-preview";
 import { type CharColors, encodeTag } from "./tag-model";
 
+/** A nameplate, a frame and a name style (#1630), as they are designed. */
+export type PieceDrafts = {
+	[Kind in PieceKind]: Extract<FlairPiece, { kind: Kind }>;
+};
+
 export interface DesignState {
 	/** Name Tag: shown after the name. */
 	afterName: boolean;
@@ -46,13 +60,22 @@ export interface DesignState {
 	color: string;
 	dyeBlu: string;
 	dyeRed: string;
+	/** Looks of the website: the saved design each one was opened from. */
+	editing: Partial<Record<PieceKind, string>>;
 	/** The item's name, as typed (Name Tags and titles are named by their text). */
 	itemName: string;
 	kindId: DesignerKindId;
 	/** Death Ragdoll: how the body looks. */
 	look: DeathRagdollLook;
+	/**
+	 * Name Style: the colours as they were picked. The design holds them as they
+	 * can be read by day and by night; correcting those again would drift.
+	 */
+	nameInk: string[];
 	/** Paint Can: "RRGGBB" or a gradient spec, like `titleSpec`. */
 	paintSpec: string;
+	/** Looks of the website, each kept while another kind is open. */
+	pieces: PieceDrafts;
 	/** Item quality (the workshop's rarity). */
 	quality: string;
 	/** Name Tag: one colour per character of `tagText`. */
@@ -71,6 +94,11 @@ export interface DesignState {
 	titleSpec: string;
 }
 
+/** A change to the design, or what makes one from the design on the page. */
+export type DesignPatch =
+	| Partial<DesignState>
+	| ((old: DesignState) => Partial<DesignState>);
+
 /** Id of the editor panel: focus goes there when the design is not finished. */
 export const EDITOR_ID = "designer-editor";
 
@@ -79,10 +107,14 @@ export const INITIAL_DESIGN: DesignState = {
 	color: "4bdeff",
 	dyeBlu: "5885a2",
 	dyeRed: "b8383b",
+	editing: {},
 	itemName: "",
 	kindId: "name-tag",
 	look: "Gold",
+	// The colours PIECE_START.nameStyle is made of.
+	nameInk: ["#4fe3d0", "#3a7bd5"],
 	paintSpec: "sweep 6 FF6A3D FFB347 FFE08A",
+	pieces: PIECE_START,
 	quality: "Rare",
 	tagColors: [],
 	tagText: "",
@@ -103,6 +135,59 @@ export const INITIAL_DESIGN: DesignState = {
 	},
 	titleSpec: "sweep 7 4BDEFF FFE27A",
 };
+
+/* --------------------------- looks of the website -------------------------- */
+
+/** The Flair id a design is worn under: as the player's own, or as an item. */
+export const lookId = (
+	state: DesignState,
+	piece: PieceKind,
+	made: boolean
+): string => idOfPiece(finishPiece(state.pieces[piece]), made);
+
+/** The state with a change to one of the three designs. */
+export const withPiece =
+	(piece: FlairPiece) =>
+	({ pieces }: DesignState): Partial<DesignState> => ({
+		pieces: { ...pieces, [piece.kind]: piece },
+	});
+
+/** The colours a saved name style was made of, as near as it still tells. */
+function inkOf(day: readonly string[], night: readonly string[]): string[] {
+	const same = readableStops(day, "night").join() === night.join();
+	return [...(same ? day : night)];
+}
+
+/** A saved design on the page, ready to change; null when it is no design. */
+export function openedPiece(
+	state: DesignState,
+	saved: { id: string; name: string; piece: string }
+): (Partial<DesignState> & { kindId: DesignerKindId }) | null {
+	const piece = pieceOfId(saved.piece);
+	const kind = DESIGNER_KINDS.find((one) => one.piece === piece?.kind);
+	if (!(piece && kind)) {
+		return null;
+	}
+	return {
+		...withPiece(piece)(state),
+		...(piece.kind === "nameStyle"
+			? { nameInk: inkOf(piece.day, piece.night) }
+			: {}),
+		editing: { ...state.editing, [piece.kind]: saved.id },
+		itemName: saved.name,
+		kindId: kind.id,
+	};
+}
+
+/** The id of the look in a preview: a ragdoll's, or a design as an item. */
+function lookOfKind(state: DesignState, kind: DesignerKind): string {
+	if (kind.piece) {
+		return lookId(state, kind.piece, true);
+	}
+	return kind.needs === "ragdoll" ? state.look : "";
+}
+
+/* ---------------------------------- text ---------------------------------- */
 
 /** The line of the current text kind or title. */
 export const lineOf = (state: DesignState): string =>
@@ -170,7 +255,7 @@ export const previewValues = (
 	dyeBlu: state.dyeBlu,
 	dyeRed: state.dyeRed,
 	gradient: kindGradient(state, kind),
-	look: kind.needs === "ragdoll" ? state.look : "",
+	look: lookOfKind(state, kind),
 	tagAfterName: state.afterName,
 	tagText: designText(state, kind),
 });
@@ -275,7 +360,7 @@ export const functionPreview = (
 		dyeBlu: state.dyeBlu,
 		dyeRed: state.dyeRed,
 		gradient: kindGradient(state, kind),
-		look: state.look,
+		look: lookOfKind(state, kind),
 		text: designText(state, kind),
 	});
 
@@ -307,8 +392,8 @@ export function designInput(
 		input.tagText = designText(state, kind);
 	} else if (kind.needs === "paint") {
 		Object.assign(input, paintInput(state, kind));
-	} else if (kind.needs === "ragdoll") {
-		input.look = state.look;
+	} else if (kind.needs === "ragdoll" || kind.needs === "piece") {
+		input.look = lookOfKind(state, kind);
 	} else if (kind.needs === "color") {
 		input.color = state.color;
 	} else if (kind.needs === "team-colors") {

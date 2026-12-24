@@ -13,7 +13,7 @@ import {
 import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/core/confirm-button";
-import { ThemeThumb } from "@/components/flair/theme-scene";
+import { DesignThumb, ThemeThumb } from "@/components/flair/theme-scene";
 
 import { ownedThemes, sameLook } from "./design-model";
 import { DesignRow } from "./design-row";
@@ -135,10 +135,10 @@ export function DesignsMenu({
 					return (
 						<DesignRow
 							current={current}
-							design={row}
 							disabled={busy !== null}
 							full={designer.full}
 							key={row.id ?? "new"}
+							name={row.name}
 							onCopy={() => {
 								designer.copy(row);
 								close();
@@ -159,6 +159,12 @@ export function DesignsMenu({
 							onShare={() => shareDesign(row)}
 							readOnly={!plus}
 							status={statusOf(row, worn)}
+							thumb={
+								<DesignThumb
+									className="h-10 w-16 shrink-0 rounded-md"
+									scene={row.look.scene}
+								/>
+							}
 						/>
 					);
 				})}

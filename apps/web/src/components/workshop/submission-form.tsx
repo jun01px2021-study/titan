@@ -160,12 +160,15 @@ function TypeSections({
 	designed,
 	missionSlug,
 	placed,
+	storedFunction,
 	storedType,
 }: SectionProps & {
 	designed: boolean;
 	filters: WorkshopFilters | undefined;
 	missionSlug: string | null;
 	placed: boolean;
+	/** The item function of the submission being edited. */
+	storedFunction: string | undefined;
 	/** The item type of the submission being edited. */
 	storedType: string | undefined;
 }) {
@@ -177,6 +180,7 @@ function TypeSections({
 				<ItemSections
 					designed={designed}
 					form={form}
+					itemFunction={storedFunction}
 					itemTypes={itemTypeOptions(names(filters?.item), storedType)}
 					placed={placed}
 					set={set}
@@ -371,6 +375,7 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 				missionSlug={initial?.mission?.slug ?? null}
 				placed={placed}
 				set={set}
+				storedFunction={initial?.submission.itemFunction}
 				storedType={initial?.submission.itemType}
 			/>
 			{placed && !elsewhere ? (

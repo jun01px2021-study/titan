@@ -12,6 +12,7 @@ import {
 } from "./flair-catalog";
 import { SHOP_CATEGORIES } from "./shop-categories";
 import {
+	madeFunctionPrefix,
 	SITE_FLAIR_IDS,
 	SITE_ITEM_KINDS,
 	SITE_ITEM_TYPE,
@@ -121,6 +122,22 @@ describe("site items", () => {
 		expect(siteFlairOfImage(`/site-look/${LEGACY_BADGE_TITAN2}`)).toBeNull();
 		expect(siteFlairOfImage("/wardrobe/pose-1.webp")).toBeNull();
 		expect(siteFlairOfImage(null)).toBeNull();
+	});
+	test("an accepted look of the Workshop is one, by the shape of its id", () => {
+		const id = "plate-made:1.ffb347.100.stripes.none.none.none";
+		expect(siteItemOfFunction(`Site_Flair:${id}`)).toEqual({
+			id,
+			source: "flair",
+		});
+		expect(siteFlairOfImage(siteFlairImage(id))).toBe(id);
+		expect(siteItemLegacyId({ id, source: "flair" })).toBeNull();
+		expect(madeFunctionPrefix("nameplate")).toBe("Site_Flair:plate-made:");
+		expect(madeFunctionPrefix("hat")).toBeNull();
+		// A player's own design is no item, and a Wardrobe look has none.
+		const own = id.replace("made", "own");
+		expect(siteItemOfFunction(`Site_Flair:${own}`)).toBeNull();
+		expect(siteItemOfFunction(`Site_Wardrobe:${id}`)).toBeNull();
+		expect(siteFlairOfImage(siteFlairImage(own))).toBeNull();
 	});
 	test("are a category of the shop", () => {
 		expect(SHOP_CATEGORIES).toContain(SITE_ITEM_TYPE);

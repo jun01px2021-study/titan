@@ -9,18 +9,25 @@
 // An earned look (season, battle pass, achievement, birthday, event) is one
 // too, without a price: no shop, chest or drop has it, and it stays with its
 // player. One that is still a surprise is not added yet (`secretLooks`).
+//
+// A nameplate, avatar frame or name style accepted in the Workshop (#1630) is a
+// Site Look nobody lists here: staff made its item from the submission, it has
+// no legacy id, and its function holds the whole look.
 import { plainText } from "@hype/contracts/colour-codes";
 import { flairListed } from "@hype/contracts/flair-birthday";
 import {
 	FLAIR,
 	FLAIR_KIND_LABEL,
+	type FlairItem,
 	type FlairKind,
 	findFlairItem,
 	flairPriceCents,
 	flairTradeable,
 } from "@hype/contracts/flair-catalog";
+import { isMadePieceId, PIECE_KINDS } from "@hype/contracts/flair-piece-id";
 import { flairBlurb } from "@hype/contracts/flair-words";
 import {
+	madeFunctionPrefix,
 	SITE_FLAIR_IDS,
 	SITE_ITEM_TYPE,
 	SITE_THEME_TYPE,
@@ -31,6 +38,7 @@ import {
 	siteItemFunction,
 	siteItemIds,
 	siteItemLegacyId,
+	siteItemOfFunction,
 	siteItemOfLegacyId,
 	WEBSITE_THEME_TYPE,
 } from "@hype/contracts/site-items";
@@ -151,8 +159,17 @@ export async function ensureSiteItems(now = new Date()): Promise<number> {
 	);
 }
 
-/** Functions of the site items of one kind (the shop's kind chips). */
-export const siteItemFunctionsOfKind = (kind: SiteItemKind): string[] => [
+/** Matches the functions of the Workshop's looks of one kind. */
+const madeFunctions = (kind: SiteItemKind): RegExp[] => {
+	const prefix = madeFunctionPrefix(kind);
+	return prefix ? [new RegExp(`^${prefix}`)] : [];
+};
+
+/** Functions of the site items of one kind (the shop's kind chips), for `$in`. */
+export const siteItemFunctionsOfKind = (
+	kind: SiteItemKind
+): (RegExp | string)[] => [
+	...madeFunctions(kind),
 	...SITE_FLAIR_IDS.filter((id) => findFlairItem(id)?.kind === kind).map((id) =>
 		siteItemFunction({ id, source: "flair" })
 	),
@@ -160,6 +177,57 @@ export const siteItemFunctionsOfKind = (kind: SiteItemKind): string[] => [
 		(id) => siteItemFunction({ id, source: "wardrobe" })
 	),
 ];
+
+interface MadeRow {
+	_id: ObjectId;
+	function: string;
+	name: string;
+	quality: string;
+}
+
+/**
+ * The store items of looks from the Workshop: those of `ids`, or every one. Two
+ * players can send in the same look, so one look can have more than one item.
+ */
+async function madeStoreItems(
+	ids: readonly string[] | undefined,
+	session?: Session
+): Promise<MadeRow[]> {
+	const wanted = ids
+		?.filter(isMadePieceId)
+		.map((id) => siteItemFunction({ id, source: "flair" }));
+	if (wanted?.length === 0) {
+		return [];
+	}
+	return await StoreItemModel.find(
+		{
+			function: { $in: wanted ?? PIECE_KINDS.flatMap(madeFunctions) },
+			type: SITE_ITEM_TYPE,
+		},
+		{ function: 1, name: 1, quality: 1 },
+		{ session }
+	).lean<MadeRow[]>();
+}
+
+/** The Flair items of the Workshop's looks among `ids`, as their items are called. */
+export async function heldMadeFlair(
+	ids: ReadonlySet<string>
+): Promise<FlairItem[]> {
+	const rows = await madeStoreItems([...ids]);
+	const byFunction = new Map(rows.map((row) => [row.function, row]));
+	return [...byFunction.values()].flatMap((row) => {
+		const item = findFlairItem(siteItemOfFunction(row.function)?.id ?? "");
+		return item
+			? [
+					{
+						...item,
+						name: plainText(row.name),
+						quality: row.quality as FlairItem["quality"],
+					},
+				]
+			: [];
+	});
+}
 
 /** Store item id of each site item the catalogue has, by its own id. */
 export async function siteStoreItems(
@@ -192,8 +260,17 @@ export async function heldSiteItems(
 	source: SiteItemSource,
 	{ ids, session }: { ids?: readonly string[]; session?: Session } = {}
 ): Promise<Set<string>> {
-	const items = await siteStoreItems(source, ids, session);
-	if (items.size === 0) {
+	const [listed, made] = await Promise.all([
+		siteStoreItems(source, ids, session),
+		source === "flair" ? madeStoreItems(ids, session) : [],
+	]);
+	const items = [
+		...listed,
+		...made.map(
+			(row) => [siteItemOfFunction(row.function)?.id ?? "", row._id] as const
+		),
+	];
+	if (items.length === 0) {
 		return new Set();
 	}
 	const held = new Set(
@@ -201,7 +278,7 @@ export async function heldSiteItems(
 			await InventoryItemModel.distinct(
 				"itemId",
 				{
-					itemId: { $in: [...items.values()] },
+					itemId: { $in: items.map(([, _id]) => _id) },
 					quantity: { $gt: 0 },
 					userId,
 					...NOT_WRAPPED,
@@ -211,6 +288,6 @@ export async function heldSiteItems(
 		).map(String)
 	);
 	return new Set(
-		[...items].filter(([, _id]) => held.has(String(_id))).map(([id]) => id)
+		items.filter(([, _id]) => held.has(String(_id))).map(([id]) => id)
 	);
 }

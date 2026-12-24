@@ -7,6 +7,7 @@ import {
 	designerKind,
 	designFunction,
 	gameSoundFile,
+	isLookKind,
 	isSoundKind,
 	isTextKind,
 	isTitleKind,
@@ -60,6 +61,14 @@ function Row({
 			) : null}
 		</div>
 	);
+}
+
+/** What stands over the item: how a player gets to know it. */
+function headingOf(kind: DesignerKind): string {
+	if (isLookKind(kind)) {
+		return "On the website";
+	}
+	return isSoundKind(kind) ? "Listen" : "As the game shows it";
 }
 
 /** The store item's name: a Name Tag is named by its text (titles already are). */
@@ -189,7 +198,7 @@ export function SubmissionDesign({
 	const staff = hasRole(roleOf(me), "mod");
 	return (
 		<section className="space-y-4">
-			<h2 className={HEADING}>{sound ? "Listen" : "As the game shows it"}</h2>
+			<h2 className={HEADING}>{headingOf(kind)}</h2>
 			<div className="grid items-start gap-4 sm:grid-cols-[auto_minmax(0,1fr)]">
 				<DesignItemCard
 					artColor={artColorOf(kind, design)}

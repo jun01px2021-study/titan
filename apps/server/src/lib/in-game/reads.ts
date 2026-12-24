@@ -149,6 +149,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/farm/friends",
 	"GET /api/flair/designs",
 	"GET /api/flair/mine",
+	"GET /api/flair/pieces",
 	"GET /api/fortune",
 	"GET /api/fortune/leaderboard",
 	"GET /api/fortune/players/:steamId",

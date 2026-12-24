@@ -4,6 +4,7 @@
 // hook the quiet look and "Show other players' flair" use to hide it.
 import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { cn } from "@hype/ui/lib/utils";
+import dynamic from "next/dynamic";
 import type { CSSProperties, ReactNode } from "react";
 
 import {
@@ -12,7 +13,9 @@ import {
 	nameplateClass,
 	nameStyleClass,
 } from "./flair-model";
+import { Laurel } from "./laurel";
 import { LookArt, LookName, LookSwarm } from "./look-art";
+import { PieceName } from "./piece-name";
 
 export const ART = { "aria-hidden": true, "data-flair-art": "" } as const;
 
@@ -27,6 +30,14 @@ export const OWN_SIZE = "flair-size-own";
  * The hats are drawn in hat-art.tsx, a chunk of its own: most players wear no
  * hat, so pages load the drawings only when one is on show (player-avatar.tsx).
  */
+
+/*
+ * The nameplates and frames players design (#1630) are such a chunk too. They
+ * lie around the avatar and behind the name (absolute), so nothing moves.
+ */
+const PieceArt = dynamic(() => import("./piece-art").then((m) => m.PieceArt), {
+	loading: () => null,
+});
 
 /* ------------------------------- backdrops ------------------------------- */
 
@@ -58,35 +69,6 @@ export function TeamWall({ team }: { team: "red" | "blu" }) {
 }
 
 /* -------------------------------- frames --------------------------------- */
-
-/** Laurel leaves: two branches up the sides, open at the top and bottom. */
-const LAUREL_ANGLES = [24, 40, 56, 72, 88, 104, 120];
-
-function Laurel() {
-	return (
-		<g fill="currentColor">
-			{LAUREL_ANGLES.flatMap((a) => [
-				<ellipse
-					cx="66"
-					cy="122"
-					key={`l${a}`}
-					rx="7.5"
-					ry="3.2"
-					transform={`rotate(${a} 66 66) rotate(-24 66 122)`}
-				/>,
-				<ellipse
-					cx="66"
-					cy="122"
-					key={`r${a}`}
-					rx="7.5"
-					ry="3.2"
-					transform={`rotate(${-a} 66 66) rotate(24 66 122)`}
-				/>,
-			])}
-			<circle cx="66" cy="123" r="3.2" />
-		</g>
-	);
-}
 
 const FRAME_SHAPES: Record<string, ReactNode> = {
 	dashed: (
@@ -134,7 +116,11 @@ const FRAME_SHAPES: Record<string, ReactNode> = {
 
 /** An avatar frame, drawn around the avatar. */
 export function FrameArt({ id }: { id: string }) {
-	const drawing = findFlairItem(id)?.drawing;
+	const item = findFlairItem(id);
+	if (item?.piece) {
+		return <PieceArt id={id} piece={item.piece} />;
+	}
+	const drawing = item?.drawing;
 	if (drawing) {
 		return <LookArt className="flair-frame" drawing={drawing} id={id} />;
 	}
@@ -171,7 +157,11 @@ export function FrameArt({ id }: { id: string }) {
 
 /** The strip behind a name in lists: it fills the name's box (`plateHost`). */
 export function PlateArt({ id }: { id: string }) {
-	const drawing = findFlairItem(id)?.drawing;
+	const item = findFlairItem(id);
+	if (item?.piece) {
+		return <PieceArt id={id} piece={item.piece} />;
+	}
+	const drawing = item?.drawing;
 	return drawing ? (
 		<LookArt className="flair-plate" drawing={drawing} id={id} />
 	) : (
@@ -187,7 +177,11 @@ export function StyledName({
 	children: ReactNode;
 	id: string;
 }) {
-	const drawing = findFlairItem(id)?.drawing;
+	const item = findFlairItem(id);
+	if (item?.piece?.kind === "nameStyle") {
+		return <PieceName piece={item.piece}>{children}</PieceName>;
+	}
+	const drawing = item?.drawing;
 	return drawing ? (
 		<LookName drawing={drawing} id={id}>
 			{children}

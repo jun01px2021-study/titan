@@ -167,7 +167,7 @@ export const useOwnProfile = (steamId: string) =>
 	});
 
 /** The member's profile and how many follow it. */
-function useProfile(steamId: string) {
+export function usePreviewProfile(steamId: string) {
 	const profile = useOwnProfile(steamId);
 	const follows = useQuery({
 		enabled: steamId !== "",
@@ -183,6 +183,49 @@ function useProfile(steamId: string) {
 	};
 }
 
+/** The top of the player's profile in `flair`, or of a visitor's. */
+export function PreviewHeader({
+	flair,
+	player,
+	read: { follows, pending, profile },
+}: {
+	flair: FlairLoadout;
+	player: PreviewPlayer;
+	read: ReturnType<typeof usePreviewProfile>;
+}) {
+	if (pending) {
+		return <Skeleton className="h-72 w-full rounded-xl" />;
+	}
+	return profile && isFullProfile(profile) ? (
+		<ProfileHeader
+			data={{ ...profile, user: { ...profile.user, flair } }}
+			follows={follows}
+		/>
+	) : (
+		<SampleHeader flair={flair} player={player} />
+	);
+}
+
+/** A page of the site in the player's look, theme and all, for the frame. */
+export const PreviewPage = ({
+	children,
+	flair,
+	steamId,
+}: {
+	children: ReactNode;
+	flair: FlairLoadout;
+	steamId: string;
+}) => (
+	<ThemeScope
+		className="[&_.theme-scene::after]:hidden! min-h-dvh px-(--page-side) pt-(--page-top) [--page-side:0.5rem] [--page-top:1.5rem] md:[--page-side:1rem] md:[--page-top:2.5rem] xl:[--page-side:0rem]"
+		flair={flair}
+		own
+	>
+		<ThemeScene flair={flair} steamId={steamId} />
+		<PageContainer className="theme-sheet space-y-4">{children}</PageContainer>
+	</ThemeScope>
+);
+
 /** The member's profile in the look being made: header, tabs and two cards. */
 export function PreviewProfile({
 	flair,
@@ -194,36 +237,13 @@ export function PreviewProfile({
 	look: ThemeLook;
 	player: PreviewPlayer;
 }) {
-	const { follows, pending, profile } = useProfile(player.steamId);
-	const worn = wearingLook(profile?.user.flair ?? flair, look);
-	let header = <SampleHeader flair={worn} player={player} />;
-	if (pending) {
-		header = <Skeleton className="h-72 w-full rounded-xl" />;
-	} else if (profile && isFullProfile(profile)) {
-		header = (
-			<ProfileHeader
-				data={{ ...profile, user: { ...profile.user, flair: worn } }}
-				follows={follows}
-			/>
-		);
-	}
+	const read = usePreviewProfile(player.steamId);
+	const worn = wearingLook(read.profile?.user.flair ?? flair, look);
 	return (
-		<ThemeScope
-			className="[&_.theme-scene::after]:hidden! min-h-dvh px-(--page-side) pt-(--page-top) [--page-side:0.5rem] [--page-top:1.5rem] md:[--page-side:1rem] md:[--page-top:2.5rem] xl:[--page-side:0rem]"
-			flair={worn}
-			own
-		>
-			<ThemeScene flair={worn} steamId={player.steamId} />
-			<PageContainer className="theme-sheet space-y-4">
-				{header}
-				{/* The preview is inert, and a visitor has no profile to load. */}
-				<SubNav
-					items={tabsOf(player.steamId)}
-					label="Profile"
-					prefetch={false}
-				/>
-				<SampleCards flair={worn} player={player} />
-			</PageContainer>
-		</ThemeScope>
+		<PreviewPage flair={worn} steamId={player.steamId}>
+			<PreviewHeader flair={worn} player={player} read={read} />
+			<SubNav items={tabsOf(player.steamId)} label="Profile" />
+			<SampleCards flair={worn} player={player} />
+		</PreviewPage>
 	);
 }

@@ -136,7 +136,8 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 			required: false,
 		},
 		how: "form",
-		picture: "The hat, pose or other look as it is worn on the website.",
+		picture:
+			"The hat, pose or other look as it is worn on the website. Nameplates, avatar frames and name styles are made in the Item Designer.",
 		staffStep: "Staff build the look into the website first.",
 	},
 	"Site Theme": {

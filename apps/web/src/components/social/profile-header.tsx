@@ -129,6 +129,7 @@ function LinkedAccountChips({ links }: { links: ProfileLinks | undefined }) {
 function HeaderActions({
 	canEdit,
 	designId,
+	flair,
 	name,
 	own,
 	serverIp,
@@ -137,6 +138,7 @@ function HeaderActions({
 	canEdit: boolean;
 	/** The player's own profile theme on show (#1783). */
 	designId: string | undefined;
+	flair: ProfileView["user"]["flair"];
 	name: string;
 	own: boolean;
 	serverIp: string;
@@ -160,6 +162,7 @@ function HeaderActions({
 				<>
 					<ProfileMoreMenu
 						designId={designId}
+						flair={flair}
 						name={name}
 						serverIp={serverIp}
 						steamId={steamId}
@@ -279,6 +282,7 @@ export function ProfileHeader({
 					<HeaderActions
 						canEdit={Boolean(view?.canEdit)}
 						designId={wornDesign(user.flair)?.id}
+						flair={user.flair}
 						name={user.name}
 						own={Boolean(view?.isOwner)}
 						serverIp={presence?.serverIp ?? ""}

@@ -7,7 +7,8 @@
 // (./buy.ts), a season's campaign (../game/challenges-contracts/payout.ts), a
 // birthday (./birthday.ts), an event or an earned goal (./earn.ts) gives is a
 // stored `FlairUnlock` row first (packages/db/src/models/flair.ts), and that
-// row counts until it is turned into a copy (`itemisedAt`).
+// row counts until it is turned into a copy (`itemisedAt`). A look from the
+// Workshop (#1630) is an item from the start and never has a row.
 //
 // A medal (kind `badge`) is derived, not granted: it is owned when the
 // Titan 2 roster or the Titan 3 number says so (./legacy.ts). A `FlairUnlock`

@@ -2,7 +2,8 @@
 // record who sent it, take its space (./space) and put it in the media bucket
 // under a random name. The uploader or staff can remove a picture: the object
 // goes and its space is free again, the row stays (marked removed) so it still
-// counts against the account's caps.
+// counts against the account's caps. A picture shown in a Workshop look stays
+// with it (./workshop-use): only staff can remove that one.
 //
 // Reusable: anything that keeps a player's picture (screenshot submissions,
 // paste upload) calls `uploadMedia` and stores the answer's `url`.
@@ -21,6 +22,7 @@ import { logEvent } from "../../lib/request-log";
 import { prepareMedia } from "./prepare";
 import { releaseSpace, reserveSpace, uploadsCap } from "./space";
 import { type MediaBucket, mediaBucket, UPLOADS_PREFIX } from "./storage";
+import { shownInWorkshop } from "./workshop-use";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -176,7 +178,10 @@ export interface RemovedMedia {
 	ownerId: string;
 }
 
-/** Removes a picture: 404 when unknown or already removed, 403 for others. */
+/**
+ * Removes a picture: 404 when unknown or already removed, 403 for others, 409
+ * for its uploader while a Workshop look shows it.
+ */
 export async function removeMedia(
 	actor: RemoveActor,
 	id: string
@@ -203,6 +208,13 @@ export async function removeMedia(
 			403,
 			CODES.forbidden,
 			"Only the player who uploaded a picture, or staff, can remove it."
+		);
+	}
+	if (!actor.staff && (await shownInWorkshop(id))) {
+		throw new DomainError(
+			409,
+			CODES.inWorkshop,
+			"This picture is part of a Workshop item, so it stays with it. Take the item back first if staff have not accepted it yet."
 		);
 	}
 	await bucket.storage.delete(row.key);

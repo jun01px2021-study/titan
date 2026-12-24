@@ -25,19 +25,22 @@ import { priceCents } from "./submission-form-state";
 import { RARITIES } from "./types";
 
 /**
- * Name tags, dyes, chat lines and sounds are made in the Item Designer
- * (/workshop/designer): this form links there, and says so when editing one.
+ * Name tags, dyes, chat lines, sounds and profile looks are made in the Item
+ * Designer (/workshop/designer): this form links there, and says so when
+ * editing one.
  */
 function DesignerSection({
 	designed,
+	itemFunction,
 	itemType,
 	placed,
 }: {
 	designed: boolean;
+	itemFunction: string | undefined;
 	itemType: string;
 	placed: boolean;
 }) {
-	const kind = designerKindForItemType(itemType);
+	const kind = designerKindForItemType(itemType, itemFunction);
 	if (designed) {
 		return (
 			<FormSection step={5} title="Item Designer">
@@ -95,9 +98,12 @@ export function ItemSections({
 	set,
 	itemTypes,
 	designed,
+	itemFunction,
 	placed,
 }: SectionProps & {
 	designed: boolean;
+	/** The stored function of the item being edited: which look it is. */
+	itemFunction?: string;
 	itemTypes: string[];
 	/** A new item: its price is set under Where it goes (#1352). */
 	placed: boolean;
@@ -201,6 +207,7 @@ export function ItemSections({
 			</FormSection>
 			<DesignerSection
 				designed={designed}
+				itemFunction={itemFunction}
 				itemType={form.itemType}
 				placed={placed}
 			/>

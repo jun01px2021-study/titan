@@ -20,6 +20,7 @@ import {
 	designText,
 	previewValues,
 } from "./designer-state";
+import { fontReady, piecePicture } from "./piece-pictures";
 import type { SoundHandle } from "./sound-editor";
 import { createLastUpload } from "./submit-attempt";
 import {
@@ -38,7 +39,7 @@ export interface DrawnPictureHandle {
 	upload: (samples?: Float32Array | null) => Promise<string>;
 }
 
-/** The picture at `src` (one of the site's own), or null without one. */
+/** The picture at `src`, or null without one. */
 function loadPicture(
 	src: string | null | undefined
 ): Promise<HTMLImageElement | null> {
@@ -47,6 +48,11 @@ function loadPicture(
 	}
 	return new Promise((resolve) => {
 		const image = new Image();
+		if (src.startsWith("https:")) {
+			// An upload, from the media address: without this the canvas that
+			// shows it could not be sent.
+			image.crossOrigin = "anonymous";
+		}
 		image.onload = () => resolve(image);
 		image.onerror = () => resolve(null);
 		image.src = src;
@@ -58,9 +64,17 @@ async function drawReady(spec: ThumbnailSpec) {
 	const [picture] = await Promise.all([
 		loadPicture(spec.picture),
 		document.fonts.ready,
+		fontReady(spec.look),
 	]);
 	return picture;
 }
+
+/**
+ * The picture could not be loaded and the card says nothing without it. A
+ * nameplate or a frame is still drawn, in its colours.
+ */
+const isMissing = (spec: ThumbnailSpec, picture: unknown): boolean =>
+	Boolean(spec.picture) && !picture && spec.kind.needs !== "piece";
 
 /**
  * The card picture a player gets without choosing one: drawn from the item
@@ -86,12 +100,16 @@ export function DrawnPicture({
 	const [lastPicture] = useState(() => createLastUpload<string>());
 	const isSound = kind.needs === "sound";
 
+	const values = previewValues(state, kind);
 	const spec: ThumbnailSpec = {
-		color: artColorOf(kind, previewValues(state, kind)),
+		color: artColorOf(kind, values),
 		kind,
+		look: values.look,
 		name: cardNameOf(state, kind),
 		picture:
-			kind.needs === "ragdoll" ? `/${deathRagdollImage(state.look)}` : null,
+			kind.needs === "ragdoll"
+				? `/${deathRagdollImage(state.look)}`
+				: piecePicture(values.look),
 		quality: state.quality,
 		samples,
 		text: designText(state, kind),
@@ -100,6 +118,7 @@ export function DrawnPicture({
 	const drawKey = JSON.stringify([
 		spec.color,
 		kind.id,
+		spec.look,
 		spec.name,
 		spec.picture,
 		spec.quality,
@@ -162,7 +181,7 @@ export function DrawnPicture({
 					throw new Error("The card picture could not be drawn.");
 				}
 				const picture = await drawReady(specRef.current);
-				if (specRef.current.picture && !picture) {
+				if (isMissing(specRef.current, picture)) {
 					throw new Error("The card picture could not be drawn.");
 				}
 				drawThumbnail(

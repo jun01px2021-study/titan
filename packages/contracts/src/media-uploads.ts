@@ -9,6 +9,9 @@
  *   POST    /         multipart with one file field "file"          signed in
  *   DELETE  /:id      removes the picture                           uploader or staff
  *
+ * A picture shown in a Workshop look (#1630) stays with it when its uploader
+ * removes it or leaves; only staff can remove that one.
+ *
  * The type is read from the file's bytes, never its name: PNG, JPEG, WebP or
  * GIF. A still picture is re-encoded to WebP without metadata (camera, GPS);
  * an animated GIF or WebP is kept as sent, its metadata blocks removed.
@@ -60,6 +63,8 @@ export const MEDIA_UPLOAD_ERROR_CODES = {
 	forbidden: "MEDIA_FORBIDDEN",
 	/** The hourly cap of the account is used up. */
 	hourlyCap: "MEDIA_HOURLY_CAP",
+	/** A Workshop look shows the picture: only staff may remove it. */
+	inWorkshop: "MEDIA_IN_WORKSHOP",
 	/** The bytes are not a PNG, JPEG, WebP or GIF picture. */
 	notAPicture: "MEDIA_NOT_A_PICTURE",
 	/** No such picture, or it was removed. */

@@ -11,8 +11,8 @@
 // (apps/web/src/components/flair), or is a picture of its own per item (the
 // drawn looks, ./flair-drawing); this list holds ids, names and how to get
 // each one (`source`). Some items are sold for credits in the shop; the rest
-// are earned: by battle pass levels, achievements and contracts, by a season's campaign contract, on a birthday, or from the
-// legacy roster.
+// are earned: by battle pass levels, achievements and contracts, by a season's
+// campaign contract, on a birthday, or from the legacy roster.
 //
 // A season item is not sold or given away: it is the reward of that season's
 // challenge pack (#1751, apps/server/src/services/challenges/season-pack.ts),
@@ -27,8 +27,9 @@
 // earned table), ./flair-item (kinds, seasons, the item builder),
 // ./flair-items-avatar and ./flair-items-profile (the lists), ./flair-drawn-*
 // (the drawn looks, their words in ./flair-words), ./flair-legacy
-// (the medals' rules). This file joins them and answers lookups; import from
-// here.
+// (the medals' rules). A look a player designed (#1630) is in no list: its id
+// says the whole look (./flair-piece). This file joins them and answers
+// lookups; import from here.
 import { BIRTHDAY_FLAIR } from "./flair-birthday";
 import { DRAWN_BANNERS } from "./flair-drawn-banners";
 import { DRAWN_EFFECTS } from "./flair-drawn-effects";
@@ -44,6 +45,8 @@ import {
 import { AVATAR_FLAIR } from "./flair-items-avatar";
 import { PROFILE_FLAIR } from "./flair-items-profile";
 import { cleanBadgeYear, LEGACY_BADGE_TITAN2 } from "./flair-legacy";
+import { pieceItem } from "./flair-piece";
+import { isOwnPieceId, PIECE_ID_MAX } from "./flair-piece-id";
 import { SITE_THEME_FLAIR } from "./flair-site-themes";
 import type { FlairSourceKind } from "./flair-source";
 import {
@@ -77,7 +80,7 @@ export const FLAIR: readonly FlairItem[] = [
 ];
 
 /** Longest item id (request validation). */
-export const FLAIR_ITEM_ID_MAX = 64;
+export const FLAIR_ITEM_ID_MAX = PIECE_ID_MAX;
 
 /**
  * What a player wears: one item id per kind, or none. `badgeYear` is the
@@ -103,13 +106,13 @@ export type FlairLoadout = Partial<Record<FlairKind, string>> & {
 // A theme that is not out yet can be drawn, but is in no list (./flair-themes).
 const BY_ID = new Map([...FLAIR, ...COMING_FLAIR].map((i) => [i.id, i]));
 
-/** The catalogue entry for `id`, if any. */
+/** The catalogue entry for `id`, or the look a player designed, if any. */
 export const findFlairItem = (id: string): FlairItem | undefined =>
-	BY_ID.get(id);
+	BY_ID.get(id) ?? pieceItem(id);
 
-/** True for an item of `kind`. */
+/** True for an item of `kind` a theme can use: no design of the player's own. */
 export const isKnownPiece = (kind: FlairKind, id: string): boolean =>
-	BY_ID.get(id)?.kind === kind;
+	!isOwnPieceId(id) && findFlairItem(id)?.kind === kind;
 
 /** Items of one kind, in catalogue order. */
 export const flairOfKind = (kind: FlairKind): FlairItem[] =>
@@ -134,15 +137,15 @@ export const flairPriceCents = (i: Pick<FlairItem, "source">): number | null =>
 	i.source.kind === "shop" ? i.source.cents : null;
 
 /**
- * True only for a shop item: the one kind that may ever be traded, listed on
- * the Marketplace or refunded for credits. Earned and season items can be
- * farmed (kills with a second account), so letting them turn
+ * True only for a shop item and an accepted Workshop look: the ones that may
+ * ever be traded, listed on the Marketplace or refunded for credits. Earned and
+ * season items can be farmed (kills with a second account), so letting them turn
  * into credits would make farming pay; medals and birthday hats are never
  * sold. Every trade, listing or refund path must ask this first (Security
  * review of Flair sources, 30 Nov 2026).
  */
 export const flairTradeable = (i: Pick<FlairItem, "source">): boolean =>
-	i.source.kind === "shop";
+	i.source.kind === "shop" || (i.source.kind === "workshop" && i.source.made);
 
 /** Items of one source, in catalogue order. */
 export const flairOfSource = (kind: FlairSourceKind): FlairItem[] =>
@@ -181,7 +184,7 @@ export function cleanLoadout(raw: unknown): FlairLoadout {
 	const record = raw as Record<string, unknown>;
 	for (const kind of FLAIR_KINDS) {
 		const id = record[kind];
-		if (typeof id === "string" && BY_ID.get(id)?.kind === kind) {
+		if (typeof id === "string" && findFlairItem(id)?.kind === kind) {
 			out[kind] = id;
 		}
 	}

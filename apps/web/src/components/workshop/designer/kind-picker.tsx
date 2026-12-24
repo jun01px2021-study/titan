@@ -7,6 +7,7 @@ import {
 	AudioLinesIcon,
 	BadgeIcon,
 	BoneIcon,
+	CircleUserRoundIcon,
 	CrossIcon,
 	DoorOpenIcon,
 	EyeIcon,
@@ -24,12 +25,14 @@ import {
 	PaintBucketIcon,
 	PaletteIcon,
 	QuoteIcon,
+	RectangleHorizontalIcon,
 	ScanTextIcon,
 	SeparatorVerticalIcon,
 	ShieldIcon,
 	SkullIcon,
 	TagIcon,
 	TrophyIcon,
+	TypeIcon,
 	WrenchIcon,
 	ZapIcon,
 } from "lucide-react";
@@ -41,6 +44,7 @@ import { kindGroups } from "./kind-search";
 
 /** One icon per kind: a new kind does not compile without one. */
 const KIND_ICON: Record<DesignerKindId, LucideIcon> = {
+	"avatar-frame": CircleUserRoundIcon,
 	"battle-call": MegaphoneIcon,
 	"building-title": HammerIcon,
 	"charge-reaction": ShieldIcon,
@@ -58,7 +62,9 @@ const KIND_ICON: Record<DesignerKindId, LucideIcon> = {
 	"leave-message": LogOutIcon,
 	"medic-cry": ZapIcon,
 	"name-dye": PaletteIcon,
+	"name-style": TypeIcon,
 	"name-tag": TagIcon,
+	nameplate: RectangleHorizontalIcon,
 	"paint-can": PaintBucketIcon,
 	"prefix-divider": SeparatorVerticalIcon,
 	rem: TrophyIcon,

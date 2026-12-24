@@ -4,6 +4,8 @@
 // not compile), and so does a designer nobody can reach.
 import { describe, expect, test } from "bun:test";
 
+import { idOfPiece } from "./flair-piece";
+import { PIECE_START } from "./flair-piece-options";
 import { itemEffectOf } from "./item-effects";
 import {
 	designerKindsInGroup,
@@ -13,8 +15,13 @@ import {
 	isPlayerMadeType,
 	SHOP_ITEM_TYPES,
 } from "./item-types";
+import { siteItemOfFunction } from "./site-items";
 import { itemKindOf } from "./staff-item-kinds";
-import { DESIGNER_KINDS, designerKind } from "./workshop-designer";
+import {
+	DESIGNER_KINDS,
+	designerKind,
+	designFunction,
+} from "./workshop-designer";
 import { isWorkshopItemCategory } from "./workshop-destinations";
 import { workshopItemImage } from "./workshop-item-image";
 
@@ -23,15 +30,15 @@ describe("the list of item types", () => {
 		expect(Object.keys(ITEM_TYPES).sort()).toEqual([...SHOP_ITEM_TYPES].sort());
 	});
 
-	test("a type players make has a group and its own designer; staff's a reason", () => {
+	test("a type players make has a group and its own designers; staff's a reason", () => {
 		for (const [type, entry] of Object.entries(ITEM_TYPES)) {
 			if (!isPlayerMadeType(entry)) {
 				expect([type, entry.staffOnly.length > 10]).toEqual([type, true]);
 				continue;
 			}
 			expect(ITEM_TYPE_GROUPS.map((group) => group.id)).toContain(entry.group);
-			if (entry.designer) {
-				expect(designerKind(entry.designer).itemType).toBe(type);
+			for (const designer of entry.designers) {
+				expect(designerKind(designer).itemType).toBe(type);
 			}
 		}
 	});
@@ -43,7 +50,6 @@ describe("the list of item types", () => {
 			"Badge",
 			"Emote",
 			"Profile Theme",
-			"Site Look",
 			"Trail",
 		]);
 	});
@@ -58,19 +64,30 @@ describe("the list of item types", () => {
 	});
 
 	test("an accepted design can be sold: shop category, staff kind, picture", () => {
-		for (const { itemType, label, slot } of DESIGNER_KINDS) {
+		for (const kind of DESIGNER_KINDS) {
+			const { itemType, label, piece, slot } = kind;
+			// A look of the website is all in its function.
+			const fn = piece
+				? designFunction(kind, { look: idOfPiece(PIECE_START[piece], true) })
+				: "";
 			expect([label, isWorkshopItemCategory(itemType)]).toEqual([label, true]);
-			expect([label, workshopItemImage(itemType, "").problem]).toEqual([
+			expect([label, workshopItemImage(itemType, "", fn).problem]).toEqual([
 				label,
 				null,
 			]);
 			// Text items are read by their own format, the rest by a staff kind.
 			expect([
 				label,
-				itemEffectOf(itemType) !== null || itemKindOf(itemType, "") !== "other",
+				itemEffectOf(itemType) !== null ||
+					itemKindOf(itemType, fn) !== "other" ||
+					siteItemOfFunction(fn) !== null,
 			]).toEqual([label, true]);
-			// A Paint Can is used up, never worn: it has no loadout slot.
-			expect([label, slot === null]).toEqual([label, itemType === "Paint Can"]);
+			// A Paint Can is used up, never worn, and a look is worn on the
+			// website: neither has a loadout slot of the game.
+			expect([label, slot === null]).toEqual([
+				label,
+				itemType === "Paint Can" || piece !== undefined,
+			]);
 		}
 	});
 });

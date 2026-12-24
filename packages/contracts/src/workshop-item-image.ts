@@ -6,7 +6,8 @@
 //   item's own name and colour (apps/web/src/components/items/generated-art:
 //   a name tag with its words, dye cans, a horn, a record), like every other
 //   name tag, dye, call, cry and song in the shop. A Paint Can is drawn in
-//   its paint, and a Death Ragdoll has the picture of its look;
+//   its paint, a Death Ragdoll has the picture of its look, and a nameplate,
+//   avatar frame or name style of the Item Designer is the look itself;
 // - "text": no picture; text items (./item-effects) are drawn from their own
 //   text and colour, like the shop's Chat Bubbles;
 // - "own": every other kind (emotes, sprays, weapons, ...) has art of its
@@ -19,6 +20,8 @@ import {
 	isDeathRagdollLook,
 } from "./death-ragdolls";
 import { itemEffectOf } from "./item-effects";
+import { siteFlairImage, siteItemOfFunction } from "./site-items";
+import { designerKindForItemType } from "./workshop-designer";
 
 /** The shared picture of each drawn type (the old site's generic pictures). */
 export const DRAWN_ITEM_IMAGES: Readonly<Record<string, string>> = {
@@ -50,7 +53,8 @@ export type WorkshopItemImage =
  * The store item picture of an accepted Workshop item of `type` (pure).
  * `itemImage` is the submission's own item picture; the thumbnail is not an
  * input on purpose. `fn` is the item's function: a Death Ragdoll's look says
- * which picture it gets (the mixed one while the look is not known).
+ * which picture it gets (the mixed one while the look is not known), and a
+ * designed look of the website is drawn from its function alone.
  */
 export function workshopItemImage(
 	type: string | null | undefined,
@@ -61,6 +65,10 @@ export function workshopItemImage(
 	if (isDeathRagdollItemType(kind)) {
 		const look = isDeathRagdollLook(fn) ? fn : "Random";
 		return { how: "drawn", image: deathRagdollImage(look), problem: null };
+	}
+	const look = siteItemOfFunction(fn);
+	if (look && designerKindForItemType(kind, fn)?.piece) {
+		return { how: "drawn", image: siteFlairImage(look.id), problem: null };
 	}
 	const drawn = DRAWN_ITEM_IMAGES[kind];
 	if (drawn) {
@@ -88,7 +96,8 @@ export function workshopItemImage(
 export function isSubmissionPicture(
 	type: string | null | undefined,
 	current: string | null | undefined,
-	submission: { itemImage?: string | null; thumbnail?: string | null }
+	submission: { itemImage?: string | null; thumbnail?: string | null },
+	fn?: string | null
 ): boolean {
 	const shown = (current ?? "").trim();
 	if (!shown) {
@@ -97,7 +106,7 @@ export function isSubmissionPicture(
 	if (shown === (submission.thumbnail ?? "").trim()) {
 		return true;
 	}
-	const { how } = workshopItemImage(type, submission.itemImage);
+	const { how } = workshopItemImage(type, submission.itemImage, fn);
 	return (
 		(how === "drawn" || how === "text") &&
 		shown === (submission.itemImage ?? "").trim()

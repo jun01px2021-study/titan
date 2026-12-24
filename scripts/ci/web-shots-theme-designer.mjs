@@ -6,8 +6,8 @@
 // server would; nothing is sent to it.
 
 /** The last id the API takes; no titan.tf player has it. */
-const STEAM_ID = "76561199999999999";
-const WHEN = "2026-12-24T12:00:00.000Z";
+export const STEAM_ID = "76561199999999999";
+export const WHEN = "2026-12-24T12:00:00.000Z";
 
 const NIGHT = {
 	button: "#7cc7ff",

@@ -75,6 +75,9 @@ export type FlairStat = (typeof FLAIR_STATS)[number];
  *   Legends"), given by that event's server code only and never sold. Listed
  *   only to players who own it (./flair-listing).
  * - `legacy`: a legacy medal, held when the Titan 2 roster says so.
+ * - `workshop`: a look a player designed (#1630, ./flair-piece). `made` is an
+ *   accepted Workshop item, sold like any item at the price staff gave it; the
+ *   other is the player's own design, worn with Titan+ and never an item.
  */
 export type FlairSource =
 	| { cents: number; kind: "shop" }
@@ -85,7 +88,8 @@ export type FlairSource =
 	| { kind: "season"; label: string }
 	| { kind: "birthday"; year: number }
 	| { kind: "event"; label: string }
-	| { kind: "legacy" };
+	| { kind: "legacy" }
+	| { kind: "workshop"; made: boolean };
 export type FlairSourceKind = FlairSource["kind"];
 
 export const FLAIR_SOURCE_KINDS: readonly FlairSourceKind[] = [
@@ -98,6 +102,7 @@ export const FLAIR_SOURCE_KINDS: readonly FlairSourceKind[] = [
 	"birthday",
 	"event",
 	"legacy",
+	"workshop",
 ];
 
 /** A source in a few words, for filters and badges. */
@@ -111,6 +116,7 @@ export const FLAIR_SOURCE_LABEL: Record<FlairSourceKind, string> = {
 	playtime: "Play time",
 	season: "Season reward",
 	shop: "Shop",
+	workshop: "Workshop",
 };
 
 /** Sources the server gives once the player meets a goal (./earn.ts on the server). */
@@ -166,6 +172,8 @@ export function flairSourceShort(source: FlairSource): string {
 			return "Legacy medal";
 		case "event":
 			return "Event reward";
+		case "workshop":
+			return source.made ? "Workshop" : "Your design";
 		default:
 			return "Season reward";
 	}
@@ -192,6 +200,10 @@ export function flairSourceText(source: FlairSource): string {
 			return "A legacy medal for Titan 2 players: it is yours when the Titan 2 roster lists your account.";
 		case "event":
 			return `Earned in ${source.label}. It is never sold.`;
+		case "workshop":
+			return source.made
+				? "Made by a player in the Item Designer and sold like any other item."
+				: "Your own design. It shows while your Titan+ runs.";
 		default:
 			return `The ${source.label} season reward: finish the season's campaign contract while it runs and it is yours to keep.`;
 	}

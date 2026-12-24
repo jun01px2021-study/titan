@@ -144,11 +144,12 @@ export const mediaUploadRoutes = new Hono<AppEnv>()
 		"/:id",
 		describe({
 			description:
-				"The uploader or staff (mod and up) can remove a picture. Staff removing another player's picture is logged.",
+				"The uploader or staff (mod and up) can remove a picture. Staff removing another player's picture is logged. A picture shown in a Workshop look stays with it: its uploader gets MEDIA_IN_WORKSHOP, only staff can remove it.",
 			errors: [
 				{ code: "VALIDATION_ERROR", status: 400 },
 				{ code: CODES.forbidden, status: 403 },
 				{ code: CODES.notFound, status: 404 },
+				{ code: CODES.inWorkshop, status: 409 },
 				{ code: CODES.notSetUp, status: 503 },
 			],
 			response: mediaUploadRemovedSchema,

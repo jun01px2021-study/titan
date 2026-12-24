@@ -6,6 +6,11 @@
 // (apps/server/src/services/inventory/site-items.ts), and holding a copy is
 // what lets a player wear it. This file only ties the two together, without
 // either catalogue, so any client bundle can read it.
+//
+// A look a player designed (#1630) is an item too once staff accept it. It is in
+// no list and has no legacy id: its Flair id says the whole look, and only the
+// shape of that id is known here (./flair-piece-id).
+import { isMadePieceId, madePrefix, PIECE_KINDS } from "./flair-piece-id";
 
 /** The stored item type, a shop category of its own. */
 export const SITE_ITEM_TYPE = "Site Look";
@@ -433,6 +438,12 @@ export function siteItemOfLegacyId(
 export const siteItemFunction = ({ id, source }: SiteItemRef): string =>
 	`${FUNCTION_PREFIX[source]}${id}`;
 
+/** What the function of every accepted Workshop look of `kind` starts with. */
+export function madeFunctionPrefix(kind: SiteItemKind): string | null {
+	const made = PIECE_KINDS.find((one) => one === kind);
+	return made ? `${FUNCTION_PREFIX.flair}${madePrefix(made)}` : null;
+}
+
 const FLAIR_PICTURE = "/site-look/";
 
 /**
@@ -450,7 +461,7 @@ export function siteFlairOfImage(
 		return null;
 	}
 	const id = image.slice(at + FLAIR_PICTURE.length);
-	return SITE_FLAIR_IDS.includes(id) ? id : null;
+	return SITE_FLAIR_IDS.includes(id) || isMadePieceId(id) ? id : null;
 }
 
 /** The site item a store item's function names, if any. */
@@ -461,7 +472,10 @@ export function siteItemOfFunction(
 		const prefix = FUNCTION_PREFIX[source];
 		if (fn?.startsWith(prefix)) {
 			const id = fn.slice(prefix.length);
-			return siteItemIds(source).includes(id) ? { id, source } : null;
+			return siteItemIds(source).includes(id) ||
+				(source === "flair" && isMadePieceId(id))
+				? { id, source }
+				: null;
 		}
 	}
 	return null;

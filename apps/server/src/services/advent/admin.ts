@@ -125,6 +125,10 @@ function storedFlair(flairId: string): PartLike {
 	if (!flair) {
 		throw rewardInvalid(`No flair item ${flairId}`);
 	}
+	// Its players get such a look as a store item, never as an unlock (#1630).
+	if (flair.source.kind === "workshop") {
+		throw rewardInvalid("A look players made cannot be in a door");
+	}
 	if (flair.season) {
 		throw rewardInvalid(
 			`${flair.name} is the reward of a season's Campaign contract and cannot be in a door`

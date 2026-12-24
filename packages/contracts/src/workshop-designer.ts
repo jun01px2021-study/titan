@@ -11,14 +11,22 @@
  * `Titan2.1/Content/Items/<slot>/<function>.mp3` in the content pack. The
  * text item types use `#RRGGBB|<text>` (`./item-effects`), titles and Paint
  * Cans a hex colour or a gradient spec (`./title-gradient`), a Death Ragdoll
- * the name of its look (`./death-ragdolls`).
+ * the name of its look (`./death-ragdolls`). A look for the website is
+ * `Site_Flair:<its id>` (`./site-items`), and the id is the whole design
+ * (`./flair-piece`): the game never reads it.
  *
  * The kinds themselves are in `./workshop-designer-kinds`, name tag text in
  * `./workshop-tags`, the text kinds' rules in `./workshop-text`, the titles'
  * in `./workshop-titles`, the wire types in `./workshop-designs`. Which item
  * types have a designer at all is in `./item-types`.
  */
+import { pieceRef } from "./flair-piece-id";
 import { composeEffectFunction } from "./item-effect-functions";
+import {
+	SITE_ITEM_TYPE,
+	siteItemFunction,
+	siteItemOfFunction,
+} from "./site-items";
 import {
 	DESIGNER_KINDS,
 	type DesignerKind,
@@ -35,6 +43,9 @@ export {
 
 const KIND_BY_ID = new Map(DESIGNER_KINDS.map((k) => [k.id, k]));
 const KIND_BY_ITEM_TYPE = new Map(DESIGNER_KINDS.map((k) => [k.itemType, k]));
+const KIND_BY_PIECE = new Map(
+	DESIGNER_KINDS.flatMap((k) => (k.piece ? [[k.piece, k] as const] : []))
+);
 
 export const isDesignerKindId = (value: unknown): value is DesignerKindId =>
 	typeof value === "string" && KIND_BY_ID.has(value as DesignerKindId);
@@ -48,10 +59,21 @@ export function designerKind(id: DesignerKindId): DesignerKind {
 	return kind;
 }
 
-/** The kind a workshop item type belongs to, or null ("Others", trails…). */
+/**
+ * The kind a workshop item type belongs to, or null ("Others", trails…). A
+ * nameplate, frame or name style shares its type with the looks of the normal
+ * form: only its `function` says that it is designed, and as what.
+ */
 export const designerKindForItemType = (
-	itemType: string
-): DesignerKind | null => KIND_BY_ITEM_TYPE.get(itemType) ?? null;
+	itemType: string,
+	itemFunction?: string | null
+): DesignerKind | null => {
+	if (itemType !== SITE_ITEM_TYPE) {
+		return KIND_BY_ITEM_TYPE.get(itemType) ?? null;
+	}
+	const piece = pieceRef(siteItemOfFunction(itemFunction)?.id);
+	return piece ? (KIND_BY_PIECE.get(piece.kind) ?? null) : null;
+};
 
 export const isSoundKind = (kind: DesignerKind): boolean =>
 	kind.needs === "sound";
@@ -72,6 +94,10 @@ export const isPaintKind = (kind: DesignerKind): boolean =>
 export const isRagdollKind = (kind: DesignerKind): boolean =>
 	kind.needs === "ragdoll";
 
+/** A nameplate, an avatar frame or a name style, worn on the website. */
+export const isLookKind = (kind: DesignerKind): boolean =>
+	kind.needs === "piece";
+
 /**
  * The kinds that exist only as designs: the normal form cannot make one (it
  * would skip the kind's rules).
@@ -80,7 +106,8 @@ export const needsDesign = (kind: DesignerKind): boolean =>
 	isTextKind(kind) ||
 	isTitleKind(kind) ||
 	isPaintKind(kind) ||
-	isRagdollKind(kind);
+	isRagdollKind(kind) ||
+	isLookKind(kind);
 
 /* --------------------------------- sounds --------------------------------- */
 
@@ -170,7 +197,10 @@ export interface DesignValues {
 	dyeRed?: string;
 	/** A Title's or a Paint Can's gradient spec (./title-gradient), instead of one colour. */
 	gradient?: string;
-	/** The look of a Death Ragdoll (a key of DEATH_RAGDOLL_LOOKS). */
+	/**
+	 * The look of a Death Ragdoll (a key of DEATH_RAGDOLL_LOOKS), or the Flair
+	 * id of a designed look ("plate-made:1...").
+	 */
 	look?: string;
 	/** File name of the attached sound without `.mp3`. */
 	soundName?: string;
@@ -187,6 +217,7 @@ export interface DesignValues {
  *   split at the first `|`, so a Prefix Divider may itself be a `|`).
  * - Titles and Paint Cans: `RRGGBB`, or a gradient spec.
  * - Death Ragdoll: the name of its look.
+ * - Nameplate, frame, name style: `Site_Flair:<the design's id>`.
  * - Sounds: `<sound>`; looped music: `<sound>,<loop seconds>`.
  */
 export function designFunction(kind: DesignerKind, d: DesignValues): string {
@@ -210,6 +241,8 @@ export function designFunction(kind: DesignerKind, d: DesignValues): string {
 			);
 		case "ragdoll":
 			return d.look ?? "";
+		case "piece":
+			return d.look ? siteItemFunction({ id: d.look, source: "flair" }) : "";
 		default: {
 			if (!d.soundName) {
 				return "";

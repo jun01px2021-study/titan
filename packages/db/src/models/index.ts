@@ -90,6 +90,8 @@ export * from "./legends";
 export * from "./legends-ledger";
 // Legend loot grants (#863).
 export * from "./legends-loot";
+// The nameplates, frames and name styles players designed (#1630).
+export * from "./look-pieces";
 export * from "./maps";
 export * from "./maps-stats";
 export * from "./market";

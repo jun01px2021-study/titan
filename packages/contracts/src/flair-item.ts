@@ -3,6 +3,7 @@
 // legacy medal, an id in the earned table is earned, anything else is sold at
 // its quality's price.
 import type { FlairDrawing } from "./flair-drawing";
+import type { FlairPiece } from "./flair-piece";
 import {
 	EARNED_SOURCES,
 	type FlairSource,
@@ -91,6 +92,8 @@ export interface FlairItem {
 	id: string;
 	kind: FlairKind;
 	name: string;
+	/** Set on a look a player designed (#1630): the whole design (./flair-piece). */
+	piece?: FlairPiece;
 	/** Item quality colour of the tile (the site's item scale). */
 	quality: ItemQuality;
 	/** Set on a season item: earned with the season's contracts, never sold. */

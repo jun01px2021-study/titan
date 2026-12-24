@@ -2,6 +2,8 @@
 // submission, the sound upload form, staff removal).
 import { staffReasonSchema } from "@hype/contracts/admin";
 import { DEATH_RAGDOLL_LOOK_KEYS } from "@hype/contracts/death-ragdolls";
+import { pieceOfId } from "@hype/contracts/flair-piece";
+import { isMadePieceId, PIECE_ID_MAX } from "@hype/contracts/flair-piece-id";
 import { parseTitleGradient } from "@hype/contracts/title-gradient";
 import { DESIGNER_KIND_IDS } from "@hype/contracts/workshop-designer";
 import { z } from "zod";
@@ -18,6 +20,12 @@ const hexColor = z
 
 const kindId = z.enum(DESIGNER_KIND_IDS);
 
+/** A nameplate, avatar frame or name style, as the id its item will have. */
+const madeLook = z
+	.string()
+	.max(PIECE_ID_MAX)
+	.refine((id) => isMadePieceId(id) && pieceOfId(id) !== null, "Invalid look");
+
 /** `designer` of `POST /submissions`: what was made in the Item Designer. */
 export const designerBody = z.object({
 	color: hexColor.optional(),
@@ -30,8 +38,8 @@ export const designerBody = z.object({
 		.refine((s) => parseTitleGradient(s) !== null, "Invalid gradient")
 		.optional(),
 	kind: kindId,
-	/** How a Death Ragdoll's body looks. */
-	look: z.enum(DEATH_RAGDOLL_LOOK_KEYS).optional(),
+	/** How a Death Ragdoll's body looks, or the look a player designed. */
+	look: z.union([z.enum(DEATH_RAGDOLL_LOOK_KEYS), madeLook]).optional(),
 	tagAfterName: z.boolean().optional(),
 	/** With `#rrggbb` codes; checked against the game's limit in the service. */
 	tagText: z.string().max(200).optional(),

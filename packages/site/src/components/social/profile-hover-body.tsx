@@ -161,7 +161,7 @@ export function ProfileHoverBody({
 	flair,
 	steamId,
 }: {
-	/** What the player tries on, instead of what they wear (/theme). */
+	/** What the player tries on, instead of what they wear: /theme and the preview of the Item Designer. */
 	flair?: FlairLoadout;
 	steamId: string;
 }) {

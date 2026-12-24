@@ -109,7 +109,12 @@ export async function regenerateWorkshopItemImages(): Promise<WorkshopImageCount
 	for (const { item, sub } of await itemsOfSubmissions(subs)) {
 		counts.checked += 1;
 		const current = item.image ?? "";
-		const fromSubmission = isSubmissionPicture(clean(item.type), current, sub);
+		const fromSubmission = isSubmissionPicture(
+			clean(item.type),
+			current,
+			sub,
+			item.function
+		);
 		const isMissing = clean(current) === "" || NO_PICTURE.test(clean(current));
 		if (!(fromSubmission || isMissing)) {
 			continue;

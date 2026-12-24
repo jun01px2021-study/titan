@@ -2,6 +2,9 @@
 // Workshop thumbnail (#1364).
 import { describe, expect, test } from "bun:test";
 
+import { idOfPiece } from "./flair-piece";
+import { PIECE_START } from "./flair-piece-options";
+import { siteFlairImage, siteItemFunction } from "./site-items";
 import {
 	DRAWN_ITEM_IMAGES,
 	isSubmissionPicture,
@@ -43,6 +46,20 @@ describe("workshopItemImage", () => {
 		expect(imageOf("Ice")).toBe("art/items/ragdoll-ice.webp");
 		expect(imageOf("Not a look")).toBe("art/items/ragdoll-random.webp");
 		expect(imageOf()).toBe("art/items/ragdoll-random.webp");
+	});
+
+	test("a designed look of the website is its own picture", () => {
+		const id = idOfPiece(PIECE_START.nameplate, true);
+		const fn = siteItemFunction({ id, source: "flair" });
+		expect(workshopItemImage("Site Look", "", fn)).toEqual({
+			how: "drawn",
+			image: siteFlairImage(id),
+			problem: null,
+		});
+		// A hat of the normal form still needs its picture, and so does any
+		// other item that names a look.
+		expect(workshopItemImage("Site Look", "", "").image).toBeNull();
+		expect(workshopItemImage("Emote", "", fn).image).toBeNull();
 	});
 
 	test("other kinds use the submission's own item picture", () => {

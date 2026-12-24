@@ -18,6 +18,7 @@ import {
 
 import { deleteChatLinesQuietly } from "../../chat/live/quiet-delete";
 import { eraseDesigns } from "../../flair/own-theme/pictures";
+import { erasePieces } from "../../flair/pieces/pictures";
 import { eraseDrafts } from "../../social/draft-pictures";
 import { eraseAvatarPictures } from "../avatar-choice";
 import {
@@ -193,6 +194,13 @@ export async function eraseAccount(
 		bump(tally.deleted, "theme_designs", designs);
 	} catch {
 		tally.failed.push("theme_designs");
+	}
+	try {
+		// Before the plans, for the same reason.
+		const pieces = await erasePieces(subject.userId);
+		bump(tally.deleted, "look_pieces", pieces);
+	} catch {
+		tally.failed.push("look_pieces");
 	}
 	try {
 		// Before the plans: the drafts say which pictures were never posted.

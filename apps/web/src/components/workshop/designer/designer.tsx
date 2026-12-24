@@ -5,6 +5,7 @@ import {
 	type DesignerKindId,
 	designerKind,
 	isDesignerKindId,
+	isLookKind,
 } from "@hype/contracts/workshop-designer";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
@@ -27,6 +28,7 @@ import { DesignPreview } from "./design-preview";
 import {
 	artColorOf,
 	cardNameOf,
+	type DesignPatch,
 	type DesignState,
 	designProblem,
 	EDITOR_ID,
@@ -62,8 +64,27 @@ const SubmitStep = dynamic(
 	{ loading: () => <Skeleton className="h-24" /> }
 );
 
+// The editors of a nameplate, a frame and a name style (#1630) with the list
+// of fonts, and a member's own designs: only for those kinds.
+const PieceEditor = dynamic(
+	() => import("./piece-editor").then((m) => m.PieceEditor),
+	{ loading: () => <Skeleton className="h-96" />, ssr: false }
+);
+const MyPieces = dynamic(() => import("./my-pieces").then((m) => m.MyPieces), {
+	loading: () => <Skeleton className="h-24" />,
+	ssr: false,
+});
+
 const HEADING = "font-display font-extrabold text-lg uppercase leading-tight";
 const PANEL = "rounded-xl bg-card p-4 sm:p-5";
+
+/** What stands over the preview: where the item shows. */
+function previewHeading(kind: DesignerKind): string {
+	if (isLookKind(kind)) {
+		return "On the website";
+	}
+	return kind.needs === "sound" ? "Your item" : "As the game shows it";
+}
 
 function Editor({
 	kind,
@@ -72,7 +93,7 @@ function Editor({
 }: {
 	kind: DesignerKind;
 	state: DesignState;
-	update: (patch: Partial<DesignState>) => void;
+	update: (patch: DesignPatch) => void;
 }): ReactNode {
 	switch (kind.needs) {
 		case "tag":
@@ -89,6 +110,8 @@ function Editor({
 			return <NameDyeEditor kind={kind} state={state} update={update} />;
 		case "color":
 			return <ChatDyeEditor kind={kind} state={state} update={update} />;
+		case "piece":
+			return <PieceEditor kind={kind} state={state} update={update} />;
 		default:
 			return null;
 	}
@@ -113,8 +136,11 @@ export function ItemDesigner({
 	const sound = useRef<SoundHandle | null>(null);
 	const { data: me } = useMe();
 	const update = useCallback(
-		(patch: Partial<DesignState>) =>
-			setState((previous) => ({ ...previous, ...patch })),
+		(patch: DesignPatch) =>
+			setState((previous) => ({
+				...previous,
+				...(typeof patch === "function" ? patch(previous) : patch),
+			})),
 		[]
 	);
 	// The address decides: a link, Back and Forward open their own kind.
@@ -130,6 +156,7 @@ export function ItemDesigner({
 	};
 	const kind = designerKind(state.kindId);
 	const isSound = kind.needs === "sound";
+	const isLook = isLookKind(kind);
 	const playerName = me?.user.name || "Player";
 	const itemName = itemNameOf(state, kind);
 	const problem = designProblem(state, kind, hasSound);
@@ -159,7 +186,15 @@ export function ItemDesigner({
 				</p>
 			</section>
 
-			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+			<div
+				className={cn(
+					"grid items-start gap-6",
+					// A page of the website needs the room; a chat line does not.
+					isLook
+						? "lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]"
+						: "lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]"
+				)}
+			>
 				<section
 					aria-label={`Make your ${kind.label}`}
 					className={cn(
@@ -205,15 +240,15 @@ export function ItemDesigner({
 				</section>
 
 				<aside className="order-first space-y-4 lg:sticky lg:top-20 lg:order-none">
-					<h2 className={HEADING}>
-						{isSound ? "Your item" : "As the game shows it"}
-					</h2>
+					<h2 className={HEADING}>{previewHeading(kind)}</h2>
 					<DesignPreview kind={kind} playerName={playerName} values={values} />
 					<div className="flex flex-wrap items-start gap-4">
 						{card}
 						<dl className="min-w-40 flex-1 space-y-2 text-sm">
 							<div>
-								<dt className="text-muted-foreground text-xs">In the game</dt>
+								<dt className="text-muted-foreground text-xs">
+									{isLook ? "Where it shows" : "In the game"}
+								</dt>
 								<dd>{kind.game}</dd>
 							</div>
 							{fn ? (
@@ -228,6 +263,21 @@ export function ItemDesigner({
 					</div>
 				</aside>
 			</div>
+
+			{isLook ? (
+				<section
+					aria-label="Wear it yourself"
+					className={cn(PANEL, "space-y-4")}
+				>
+					<h2 className={HEADING}>Wear it yourself</h2>
+					<MyPieces
+						kind={kind}
+						onKind={pickKind}
+						state={state}
+						update={update}
+					/>
+				</section>
+			) : null}
 
 			<section aria-label="Submit" className={cn(PANEL, "space-y-4")}>
 				<div className="space-y-1">

@@ -14,7 +14,11 @@ export interface DesignInput {
 	/** Title, Paint Can: a gradient spec ("sweep 7 RRGGBB RRGGBB") instead of `color`. */
 	gradient?: string;
 	kind: DesignerKindId;
-	/** Death Ragdoll: the look (a key of DEATH_RAGDOLL_LOOKS). */
+	/**
+	 * Death Ragdoll: the look (a key of DEATH_RAGDOLL_LOOKS). Nameplate, avatar
+	 * frame, name style: the id its item will have, the "-made" one
+	 * (./flair-piece).
+	 */
 	look?: string;
 	tagAfterName?: boolean;
 	/**
@@ -62,7 +66,7 @@ export interface WorkshopDesignView {
 	/** A Title's or a Paint Can's gradient spec, "" for one colour. */
 	gradient: string;
 	kind: DesignerKindId;
-	/** A Death Ragdoll's look, "" for the other kinds. */
+	/** The look, as in DesignInput; "" for the other kinds. */
 	look: string;
 	soundName: string;
 	tagAfterName: boolean;

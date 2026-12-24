@@ -9,6 +9,7 @@ import { shownText } from "@/components/items/effect-art";
 import { GeneratedItemArt } from "@/components/items/generated-art";
 import { itemFrame, QualityDot } from "@/components/items/item-image";
 import { PaintCanArt } from "@/components/items/paint-can-art";
+import { SiteLookArt } from "@/components/items/site-look-art";
 import { TextPropArt, textPropOf } from "@/components/items/text-prop-art";
 import { qualityColor } from "@/lib/items";
 import { qualityTextColor } from "@/lib/name-color";
@@ -42,6 +43,9 @@ function CardArt({
 			/>
 		) : null;
 	}
+	if (kind.art === "site-look") {
+		return <SiteLookArt id={look} name={shown} />;
+	}
 	return (
 		<GeneratedItemArt
 			color={artColor}
@@ -70,7 +74,7 @@ export function DesignItemCard({
 	artColor: string;
 	className?: string;
 	kind: DesignerKind;
-	/** A Death Ragdoll's look. */
+	/** A Death Ragdoll's look, or the id of a look of the website. */
 	look?: string;
 	name: string;
 	quality: string;

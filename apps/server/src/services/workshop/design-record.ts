@@ -38,7 +38,7 @@ export interface DesignRecord {
 	/** A Title's or a Paint Can's gradient spec, or empty for one colour. */
 	gradient: string;
 	kind: DesignerKindId;
-	/** A Death Ragdoll's look, else empty. */
+	/** A Death Ragdoll's look, or the id of a designed one ("plate-made:1..."), else empty. */
 	look: string;
 	soundName: string;
 	tagAfterName: boolean;

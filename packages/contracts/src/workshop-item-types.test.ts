@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { KEPT_WEAPON_ITEM_TYPE } from "../../game-contract/src/domains/items-weapons";
 import { INVENTORY_ITEM_TYPES } from "./inventory-types";
 import { ITEM_TYPES, isPlayerMadeType, SHOP_ITEM_TYPES } from "./item-types";
+import { SITE_ITEM_TYPE } from "./site-items";
 import {
 	isWorkshopItemCategory,
 	WORKSHOP_ITEM_CATEGORIES,
@@ -62,7 +63,11 @@ describe("the Workshop's decision for each item type", () => {
 
 	test("a type goes to the Item Designer when it has a designer, and only then", () => {
 		for (const [type, entry] of Object.entries(ITEM_TYPES)) {
-			const hasDesigner = isPlayerMadeType(entry) && entry.designer !== null;
+			// Only some looks have a designer; hats and poses still use the form.
+			const hasDesigner =
+				type !== SITE_ITEM_TYPE &&
+				isPlayerMadeType(entry) &&
+				entry.designers.length > 0;
 			expect([type, workshopDecisionOf(type)?.how === "designer"]).toEqual([
 				type,
 				hasDesigner,

@@ -3,7 +3,10 @@
 // ./workshop-text.test.ts.)
 import { describe, expect, test } from "bun:test";
 
+import { idOfPiece } from "./flair-piece";
+import { PIECE_START } from "./flair-piece-options";
 import { parseEffectFunction } from "./item-effect-functions";
+import { ITEM_FUNCTION_MAX_LENGTH } from "./staff-item-kinds";
 import { wavByteLength } from "./wav";
 import {
 	AUDIO_UPLOAD_BODY_LIMIT,
@@ -25,7 +28,7 @@ import {
 const SAFE_SOUND_NAME = /^ws_[a-z0-9_]{1,61}$/;
 
 describe("the kinds registry", () => {
-	test("ids and workshop item types are unique; the names are exact", () => {
+	test("ids are unique; the workshop item types are exact", () => {
 		expect(new Set(DESIGNER_KINDS.map((k) => k.id)).size).toBe(
 			DESIGNER_KINDS.length
 		);
@@ -53,6 +56,9 @@ describe("the kinds registry", () => {
 				"Player Title",
 				"Prefix Divider",
 				"REM",
+				"Site Look",
+				"Site Look",
+				"Site Look",
 				"Spawn Music",
 				"Spectator Tag",
 				"Taunt Reaction",
@@ -62,6 +68,26 @@ describe("the kinds registry", () => {
 		);
 		expect(designerKindForItemType("Hud Title")?.id).toBe("hud-title");
 		expect(designerKindForItemType("Others")).toBeNull();
+	});
+
+	test("a look of the website is told by its function", () => {
+		for (const kind of DESIGNER_KINDS) {
+			if (!kind.piece) {
+				continue;
+			}
+			const look = idOfPiece(PIECE_START[kind.piece], true);
+			const fn = designFunction(kind, { look });
+			expect(fn).toBe(`Site_Flair:${look}`);
+			expect(fn.length).toBeLessThanOrEqual(ITEM_FUNCTION_MAX_LENGTH);
+			expect(designerKindForItemType(kind.itemType, fn)?.id).toBe(kind.id);
+			expect(designerKindForItemType("Emote", fn)).toBeNull();
+		}
+		// A hat of the normal form has no designer.
+		expect(designerKindForItemType("Site Look")).toBeNull();
+		expect(designerKindForItemType("Site Look", "")).toBeNull();
+		expect(
+			designerKindForItemType("Site Look", "Site_Flair:hat-party")
+		).toBeNull();
 	});
 
 	test("every sound kind has its limits and a slot; text kinds have a rule", () => {

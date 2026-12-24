@@ -15,6 +15,9 @@
 // A Titan+ member's own theme (#1783) goes in the same slot and covers every
 // kind its design dresses, but not through equipFlair:
 // ./own-theme/designs.ts puts it on. Taking it off is the same.
+// So does a nameplate, avatar frame or name style of their own (#1630), put on
+// by ./pieces/pieces.ts. One accepted in the Workshop is an item: it is in no
+// catalogue, so getMyFlair adds the ones the player holds.
 //
 // Season items are campaign contract rewards (#1628) and birthday hats
 // (./birthday.ts) are given on the birthday: opening your flair or equipping
@@ -37,12 +40,13 @@ import {
 	isThemeCover,
 } from "@hype/contracts/flair-catalog";
 import { listFlair } from "@hype/contracts/flair-listing";
+import { isOwnPieceId } from "@hype/contracts/flair-piece-id";
 import { flairBlurb } from "@hype/contracts/flair-words";
-import { OWN_THEME_ID } from "@hype/contracts/theme-look";
 import { type mongoose, ProfileModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { syncAvatarLook } from "../core/avatar-look";
+import { heldMadeFlair } from "../inventory/site-items";
 import {
 	FLAIR_PROFILE_FIELDS,
 	grantEarnedFlair,
@@ -52,6 +56,7 @@ import {
 import { flairNotFound, flairNotOwned, flairWrongKind } from "./errors";
 import { heldLegacyBadges } from "./legacy";
 import { ownedFlairIds, ownsFlair } from "./ownership";
+import { covered, writeWorn } from "./put-on";
 import { type FlairRow, wornFlair } from "./ref";
 import { takeOffUpdate } from "./take-off";
 import { giveTitanHatNow } from "./titan-birthday";
@@ -95,7 +100,8 @@ export async function equippedFlair(
  * ids, the credit balance and the player's progress toward earned items.
  * `items` is the catalogue as the player may see it (listFlair). Earned items
  * whose goal is met, and in Titan's birthday week that year's Titan hat, are
- * given first; nothing else is given here.
+ * given first; nothing else is given here. Looks from the Workshop the player
+ * holds come after the catalogue, under the names of their items.
  */
 export async function getMyFlair(
 	steamId: string,
@@ -114,6 +120,7 @@ export async function getMyFlair(
 		giveTitanHatNow(steamId, before.ids, now),
 	]);
 	const owned = new Set([...before.ids, ...given, ...titanHat]);
+	const made = await heldMadeFlair(owned);
 	return {
 		badgeYear: before.badge?.year ?? null,
 		credits: profile?.credits ?? 0,
@@ -121,9 +128,11 @@ export async function getMyFlair(
 		// One listing rule with the web (@hype/contracts/flair-listing): next
 		// year's birthday hat stays hidden until it can be given, and a season
 		// item the player does not own shows only while its season runs.
-		items: listFlair(FLAIR, { now: now.getTime(), owned }).map(toFlairItemDto),
+		items: [...listFlair(FLAIR, { now: now.getTime(), owned }), ...made].map(
+			toFlairItemDto
+		),
 		kept: before.kept,
-		owned: FLAIR.filter((i) => owned.has(i.id)).map((i) => i.id),
+		owned: [...FLAIR.filter((i) => owned.has(i.id)), ...made].map((i) => i.id),
 		progress,
 	};
 }
@@ -155,20 +164,6 @@ async function wearUpdate(steamId: string, item: FlairItem) {
 		: { $set: { "flair.badge": item.id, "flair.badgeYear": held.year } };
 }
 
-/**
- * Matches the player only while a theme that covers `kind` shows (themeCovers
- * in the catalogue; ./ref.ts, wornFlair).
- */
-const covered = (steamId: string, kind: FlairKind, now: Date) => {
-	const own = { "flair.theme": OWN_THEME_ID, plusUntil: { $gt: now } };
-	return kind === "effect"
-		? {
-				$or: [{ "flair.theme": { $exists: true, $ne: OWN_THEME_ID } }, own],
-				steamId,
-			}
-		: { ...own, steamId };
-};
-
 /** Take one kind off. Under a theme, that brings the theme's own piece back. */
 async function takeOff(
 	steamId: string,
@@ -199,22 +194,13 @@ async function putOn(
 	session?: Session
 ): Promise<void> {
 	const update = await wearUpdate(steamId, item);
-	if (isThemeCover(item.kind)) {
-		const { matchedCount } = await ProfileModel.updateOne(
-			covered(steamId, item.kind, now),
-			{ ...update, $addToSet: { "flair.themeOver": item.kind } },
-			{ session }
-		);
-		if (matchedCount > 0) {
-			return;
-		}
-	}
-	await ProfileModel.updateOne({ steamId }, update, { session });
+	await writeWorn(steamId, item.kind, update, { now, session });
 }
 
 /**
  * Owned now. An earned item whose goal was met since the last visit is given
- * on the way; anything else the player does not have is refused.
+ * on the way; anything else the player does not have is refused, and so is a
+ * design of a player's own.
  */
 async function assertOwned(
 	steamId: string,
@@ -222,6 +208,7 @@ async function assertOwned(
 	now: Date
 ): Promise<void> {
 	if (
+		isOwnPieceId(item.id) ||
 		!(
 			(await ownsFlair(steamId, item.id)) ||
 			(await grantEarnedItem(steamId, item, now))
@@ -246,8 +233,9 @@ async function changed(
 /**
  * Wear `itemId` in `kind`, or with null take that kind off. Unknown item:
  * 404 FLAIR_NOT_FOUND. Item of another kind: 400 FLAIR_WRONG_KIND. Not owned
- * (and, for an earned item, goal not met): 403 FLAIR_NOT_OWNED. Nothing is
- * written on any refusal.
+ * (and, for an earned item, goal not met) or a design of a player's own (it is
+ * worn through ./pieces/pieces.ts): 403 FLAIR_NOT_OWNED. Nothing is written on
+ * any refusal.
  */
 export async function equipFlair(
 	steamId: string,

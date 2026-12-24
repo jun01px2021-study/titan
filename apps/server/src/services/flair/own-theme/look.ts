@@ -13,9 +13,9 @@ import {
 } from "@hype/contracts/theme-look";
 import type { ThemeLookInput } from "@hype/contracts/theme-look-schemas";
 import { readableLook, type ThemeFixes } from "@hype/contracts/theme-readable";
-import { MediaUploadModel, type mongoose } from "@hype/db";
+import type { mongoose } from "@hype/db";
 
-import { mediaBucket, UPLOADS_PREFIX } from "../../media/storage";
+import { ownStillPicture } from "../own-picture";
 import { ownedFlairIds } from "../ownership";
 import { pictureNotFound, pictureTooSmall } from "./errors";
 import { keepOwned } from "./parts";
@@ -28,24 +28,14 @@ async function sceneOf(userId: UserId, sent: SentScene): Promise<ThemeScene> {
 	if (sent.kind !== "picture") {
 		return sent;
 	}
-	const bucket = mediaBucket();
-	const row = bucket
-		? await MediaUploadModel.findOne({
-				animated: false,
-				key: `${UPLOADS_PREFIX}${sent.upload}.webp`,
-				removedAt: { $exists: false },
-				userId,
-			})
-				.select({ key: 1, width: 1 })
-				.lean<{ key: string; width: number }>()
-		: null;
-	if (!(bucket && row)) {
+	const picture = await ownStillPicture(userId, sent.upload);
+	if (!picture) {
 		throw pictureNotFound();
 	}
-	if (row.width < THEME_PICTURE_MIN_WIDTH) {
+	if (picture.width < THEME_PICTURE_MIN_WIDTH) {
 		throw pictureTooSmall();
 	}
-	return { ...sent, url: bucket.publicUrl(row.key) };
+	return { ...sent, url: picture.url };
 }
 
 /**

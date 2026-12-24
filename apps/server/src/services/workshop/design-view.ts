@@ -31,8 +31,8 @@ interface SubmissionForView {
  * Their Name Dye `function` is `blu,red` (the old, wrong order).
  */
 function legacyView(submission: SubmissionForView): WorkshopDesignView | null {
-	const kind = designerKindForItemType(submission.itemType ?? "");
 	const fn = submission.itemFunction ?? "";
+	const kind = designerKindForItemType(submission.itemType ?? "", fn);
 	if (
 		submission.type !== "Item" ||
 		!kind ||

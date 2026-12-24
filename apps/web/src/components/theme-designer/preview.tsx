@@ -2,22 +2,14 @@
 
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { ThemeLook } from "@hype/contracts/theme-look";
-import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	IdCardIcon,
-	type LucideIcon,
-	MonitorIcon,
-	MoonIcon,
-	SmartphoneIcon,
-	SunIcon,
-} from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 
 import type { Device } from "./fit-frame";
 import { PreviewFrame } from "./preview-frame";
 import { type PreviewPlayer, PreviewProfile } from "./preview-profile";
+import { DeviceSwitch, TimeSwitch } from "./preview-switch";
 
 // The player card and all it reads, from the first look at it on.
 const PreviewPopover = dynamic(
@@ -25,65 +17,9 @@ const PreviewPopover = dynamic(
 	{ ssr: false }
 );
 
-interface Choice<T extends string> {
-	icon: LucideIcon;
-	label: string;
-	value: T;
-}
-
-const DEVICES: readonly Choice<Device>[] = [
-	{ icon: MonitorIcon, label: "Desktop", value: "desktop" },
-	{ icon: SmartphoneIcon, label: "Phone", value: "phone" },
-	{ icon: IdCardIcon, label: "Player card", value: "card" },
-];
+const THEME_DEVICES: readonly Device[] = ["desktop", "phone", "card"];
 /** A phone has no room to show a desktop. */
-const PHONE_DEVICES = DEVICES.filter(({ value }) => value !== "desktop");
-const TIMES: readonly Choice<"dark" | "light">[] = [
-	{ icon: SunIcon, label: "Light", value: "light" },
-	{ icon: MoonIcon, label: "Dark", value: "dark" },
-];
-
-/** One of the preview's switches. */
-function Switch<T extends string>({
-	choices,
-	iconOnly,
-	label,
-	onPick,
-	value,
-}: {
-	choices: readonly Choice<T>[];
-	iconOnly: boolean;
-	label: string;
-	onPick: (value: T) => void;
-	value: T;
-}) {
-	return (
-		<ToggleGroup
-			aria-label={label}
-			className="rounded-xl bg-popover/90 p-1 shadow-sm backdrop-blur-sm"
-			onValueChange={([next]) => {
-				const choice = choices.find((item) => item.value === next);
-				if (choice) {
-					onPick(choice.value);
-				}
-			}}
-			spacing={1}
-			value={[value]}
-		>
-			{choices.map(({ icon: Icon, label: name, value: item }) => (
-				<ToggleGroupItem
-					aria-label={iconOnly ? name : undefined}
-					className={iconOnly ? "size-11" : "h-8 px-2.5"}
-					key={item}
-					value={item}
-				>
-					<Icon aria-hidden="true" />
-					{iconOnly ? null : <span>{name}</span>}
-				</ToggleGroupItem>
-			))}
-		</ToggleGroup>
-	);
-}
+const PHONE_DEVICES: readonly Device[] = ["phone", "card"];
 
 /** The member's profile in the unsaved look, with its switches. */
 export function Preview({
@@ -132,20 +68,13 @@ export function Preview({
 				)}
 			</PreviewFrame>
 			<div className="absolute top-2 right-2 flex gap-2 lg:top-3 lg:right-3">
-				<Switch
-					choices={wide ? DEVICES : PHONE_DEVICES}
+				<DeviceSwitch
+					device={device}
+					devices={wide ? THEME_DEVICES : PHONE_DEVICES}
 					iconOnly={!wide}
-					label="What to preview"
-					onPick={setPicked}
-					value={device}
+					onDevice={setPicked}
 				/>
-				<Switch
-					choices={TIMES}
-					iconOnly={!wide}
-					label="Light or dark"
-					onPick={(next) => onDark(next === "dark")}
-					value={dark ? "dark" : "light"}
-				/>
+				<TimeSwitch dark={dark} iconOnly={!wide} onDark={onDark} />
 				{actions}
 			</div>
 			{corner ? <div className="absolute bottom-2 left-2">{corner}</div> : null}

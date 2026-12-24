@@ -14,6 +14,8 @@ import {
 } from "bun:test";
 
 import type { AdventAdminCalendar } from "@hype/contracts/advent";
+import { idOfPiece } from "@hype/contracts/flair-piece";
+import { PIECE_START } from "@hype/contracts/flair-piece-options";
 import { IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts/idempotency";
 import { AdventCalendarModel, mongoose, ServerLogModel } from "@hype/db";
 import { Hono } from "hono";
@@ -38,6 +40,8 @@ const { onError } = await import("../../lib/http");
 const { adventRoutes } = await import("../advent");
 
 setDefaultTimeout(60_000);
+
+const MADE_FRAME = idOfPiece(PIECE_START.frame, true);
 
 type Role = "user" | "mod" | "admin" | "root";
 
@@ -269,6 +273,8 @@ describe("root", () => {
 			],
 			[[{ flairId: "no-such-flair", kind: "flair" }], "ADVENT_REWARD_INVALID"],
 			[[{ flairId: "hat-santa-2026", kind: "flair" }], "ADVENT_REWARD_INVALID"],
+			// A look players made is an item, never an unlock (#1630).
+			[[{ flairId: MADE_FRAME, kind: "flair" }], "ADVENT_REWARD_INVALID"],
 			[
 				[
 					{ amount: 100, kind: "credits" },

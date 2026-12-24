@@ -16,6 +16,7 @@ import { type ReactNode, useEffect, useState } from "react";
 
 import { useHydrated } from "@/hooks/use-hydrated";
 
+import { previewPlayerOf } from "./preview-player";
 import type { PreviewPlayer } from "./preview-profile";
 import { TopBar } from "./top-bar";
 import { UndoButtons, useUndoKeys } from "./undo-buttons";
@@ -76,25 +77,6 @@ function useFirstParts() {
 			part.catch(() => undefined);
 		}
 	}, []);
-}
-
-/** Someone to show the page with before they signed in. */
-const VISITOR: PreviewPlayer = {
-	avatar: "",
-	name: "Your name",
-	steamId: "",
-};
-
-function playerOf(me: Designer["me"]): PreviewPlayer {
-	const profile = me?.profile;
-	return profile
-		? {
-				avatar: profile.avatar ?? "",
-				name: profile.name,
-				nameColor: profile.nameColor,
-				steamId: profile.steamId,
-			}
-		: VISITOR;
 }
 
 function Page({ children }: { children: ReactNode }) {
@@ -226,7 +208,7 @@ export function ThemeDesigner() {
 	}
 
 	const dark = picked ?? resolvedTheme === "dark";
-	const player = playerOf(designer.me);
+	const player = previewPlayerOf(designer.me);
 	return (
 		<Page>
 			<div className="max-lg:pb-2">

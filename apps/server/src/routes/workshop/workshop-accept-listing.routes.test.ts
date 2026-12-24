@@ -4,7 +4,14 @@
 // accepted ones left out are listed by a job (#1330).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
+import { idOfPiece } from "@hype/contracts/flair-piece";
+import { PIECE_START } from "@hype/contracts/flair-piece-options";
 import { TITLE_ITEM_TYPE } from "@hype/contracts/player-titles";
+import {
+	SITE_ITEM_TYPE,
+	siteFlairImage,
+	siteItemFunction,
+} from "@hype/contracts/site-items";
 import type { StaffItemDraft } from "@hype/contracts/staff-items";
 import { WORKSHOP_DEFAULT_PRICE } from "@hype/contracts/workshop-destinations";
 
@@ -138,6 +145,25 @@ describe("accepting an item submission lists it in the shop (#646)", () => {
 			function: "sweep 7 9EFFEF D1FFD6",
 			name: "Title: Quokka Whisperer",
 			type: TITLE_ITEM_TYPE,
+		});
+		expect(await inShop(String(itemId))).toBe(1);
+	});
+
+	test("a designed nameplate goes on sale with its own picture (#1630)", async () => {
+		const look = idOfPiece(PIECE_START.nameplate, true);
+		const fn = siteItemFunction({ id: look, source: "flair" });
+		const id = await submission({
+			itemFunction: fn,
+			itemName: "Quokka Sunrise",
+			itemType: SITE_ITEM_TYPE,
+		});
+		const { itemId } = await settleByVote(id);
+		const item = await db.StoreItemModel.findById(itemId).lean();
+		expect(item).toMatchObject({
+			function: fn,
+			image: siteFlairImage(look),
+			name: "Quokka Sunrise",
+			type: SITE_ITEM_TYPE,
 		});
 		expect(await inShop(String(itemId))).toBe(1);
 	});

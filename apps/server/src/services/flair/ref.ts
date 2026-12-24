@@ -3,12 +3,14 @@
 // (core/user-cards.ts, social/authors.ts, stats/player-ref.ts) get them with
 // the same query: add `FLAIR_PROFILE_FIELD` to the projection and map the row
 // through `flairRefOf`. No extra query per row. Load `plusUntil` with it: a
-// member's own theme (#1783) shows only while their Titan+ runs.
+// member's own theme (#1783), nameplate, avatar frame and name style (#1630)
+// show only while their Titan+ runs.
 import {
 	cleanLoadout,
 	type FlairLoadout,
 	isEmptyLoadout,
 } from "@hype/contracts/flair-catalog";
+import { isOwnPieceId, PIECE_KINDS } from "@hype/contracts/flair-piece-id";
 import { OWN_THEME_ID } from "@hype/contracts/theme-look";
 
 import { isPlusActive } from "../core/badges";
@@ -23,18 +25,26 @@ export interface FlairRow {
 }
 
 /**
- * What the player wears now, cleaned. A member's own theme is left out when
- * their Titan+ ended: it stays stored, so it is back on renewal, and until
- * then the pieces they wore before it show.
+ * What the player wears now, cleaned. A member's own designs are left out when
+ * their Titan+ ended. They stay stored, so they are back on renewal; until then
+ * the pieces worn before an own theme show, and the slot of an own piece is
+ * empty.
  */
 export function wornFlair(
 	profile: FlairRow | null | undefined,
 	now: Date = new Date()
 ): FlairLoadout {
 	const loadout = cleanLoadout(profile?.flair);
-	return loadout.theme !== OWN_THEME_ID || isPlusActive(profile?.plusUntil, now)
-		? loadout
-		: cleanLoadout({ ...loadout, theme: undefined });
+	const own = PIECE_KINDS.filter((kind) => isOwnPieceId(loadout[kind]));
+	const ownTheme = loadout.theme === OWN_THEME_ID;
+	if (!(ownTheme || own.length > 0) || isPlusActive(profile?.plusUntil, now)) {
+		return loadout;
+	}
+	return cleanLoadout({
+		...loadout,
+		...Object.fromEntries(own.map((kind) => [kind, undefined])),
+		...(ownTheme && { theme: undefined }),
+	});
 }
 
 /**
