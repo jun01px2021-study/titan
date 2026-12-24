@@ -2,6 +2,7 @@ import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { CurrencyText } from "@/components/core/currency-amount";
 import { Tf2PostTile } from "@/components/items/tf2-post-tile";
 import { formatNumber } from "@/lib/format";
 import { ItemLink } from "./post-items";
@@ -30,7 +31,9 @@ function Thing({ thing }: { thing: TradeThing }) {
 			tone={thing.tone}
 		/>
 	) : (
-		<span className="ann-trade-words">{counted(thing)}</span>
+		<span className="ann-trade-words">
+			<CurrencyText>{counted(thing)}</CurrencyText>
+		</span>
 	);
 }
 

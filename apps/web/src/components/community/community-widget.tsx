@@ -11,6 +11,7 @@ import Link from "next/link";
 
 import { partText } from "@/components/challenges/community-part";
 import type { CommunityOverview } from "@/components/challenges/types";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import {
 	WidgetCard,
@@ -61,7 +62,7 @@ function Part({
 					) : null}
 				</p>
 				<p className="mt-1 text-muted-foreground text-xs">
-					{partText(you, { byPlace, done })}
+					<CurrencyText>{partText(you, { byPlace, done })}</CurrencyText>
 				</p>
 			</>
 		);
@@ -69,7 +70,7 @@ function Part({
 	if (you) {
 		return (
 			<p className="text-muted-foreground text-xs">
-				{partText(you, { byPlace, done })}
+				<CurrencyText>{partText(you, { byPlace, done })}</CurrencyText>
 			</p>
 		);
 	}
@@ -90,7 +91,7 @@ function Part({
 			)}{" "}
 			on our servers to help. Everyone who helps gets a {COMMUNITY_GOAL_REWARD}{" "}
 			when the goal is met.
-			{byPlace ? ` ${COMMUNITY_TOP_TEXT}` : null}
+			{byPlace ? <CurrencyText>{` ${COMMUNITY_TOP_TEXT}`}</CurrencyText> : null}
 		</p>
 	);
 }

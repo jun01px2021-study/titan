@@ -17,6 +17,7 @@ import type {
 	CommunityMilestone,
 } from "@/components/community/types";
 import { useNow } from "@/components/community/use-now";
+import { CurrencyText } from "@/components/core/currency-amount";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { Num } from "@/components/core/num";
 import { timeLeft } from "@/components/seasons/season-look";
@@ -129,7 +130,7 @@ function YourPart({
 				) : null}
 			</div>
 			<p className="mt-2 font-medium text-sm">
-				{partText(you, { byPlace, done })}
+				<CurrencyText>{partText(you, { byPlace, done })}</CurrencyText>
 			</p>
 		</section>
 	);
@@ -220,7 +221,9 @@ function ThisWeek({
 							{done
 								? "Goal reached. Everyone who helped got a Legendary chest."
 								: "Play on our servers to add to it. Everyone who helps gets a Legendary chest when it reaches 100%."}
-							{byPlace ? ` ${COMMUNITY_TOP_TEXT}` : null}
+							{byPlace ? (
+								<CurrencyText>{` ${COMMUNITY_TOP_TEXT}`}</CurrencyText>
+							) : null}
 						</p>
 					</div>
 					<WeekPill week={week} />
