@@ -195,7 +195,6 @@ export function SubmitStep({
 				</div>
 			</div>
 			<div className="grid gap-2">
-				<span className="font-medium text-sm">Where it goes</span>
 				<DestinationPicker onChange={setPlacement} value={placement} />
 				<p className="text-muted-foreground text-xs">
 					Accepted items go there straight away. Moderators may change the

@@ -19,12 +19,13 @@ import { notifications } from "./web-shots-notifications.mjs";
 import { oneCopy } from "./web-shots-one-copy.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
-import { shopBuy } from "./web-shots-shop.mjs";
+import { PARTY_HAT, shopBuy } from "./web-shots-shop.mjs";
 import { stocking } from "./web-shots-stocking.mjs";
 import { styles } from "./web-shots-styles.mjs";
 import { theme } from "./web-shots-theme.mjs";
 import { designer } from "./web-shots-theme-designer.mjs";
 import { unusualTypes } from "./web-shots-unusual.mjs";
+import { workshopAdmin } from "./web-shots-workshop.mjs";
 import { wornAvatar } from "./web-shots-worn-avatar.mjs";
 
 const TF2_ICONS = "/assets/tf/icons/backpack";
@@ -394,6 +395,7 @@ export const FIXTURES = {
 	"santa-opened": santa(["unusual", "strange", "card"], true),
 	"santa-tag": santa(["tag"], true),
 	"shop-buy": shopBuy(TEST_VIEWER),
+	"shop-buy-look": shopBuy(TEST_VIEWER, PARTY_HAT),
 	stocking: stocking(TEST_VIEWER, inventory, chestOpen),
 	styles: styles(TEST_VIEWER, inventory),
 	theme: theme(TEST_VIEWER, inventory),
@@ -403,6 +405,7 @@ export const FIXTURES = {
 	"unusual-types": unusualTypes(TEST_VIEWER, inventory),
 	"unusual-gravestone": unusualGravestone(TEST_VIEWER, inventory),
 	wallet: wallet(TEST_VIEWER),
+	"workshop-admin": workshopAdmin(TEST_VIEWER),
 	"worn-avatar": wornAvatar(TEST_VIEWER),
 };
 

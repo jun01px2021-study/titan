@@ -115,7 +115,7 @@ export function DestinationFields({
 			<Field
 				hint={destination?.description}
 				htmlFor={ids.destination}
-				label="Where it goes"
+				label="Destination"
 			>
 				<Choice
 					id={ids.destination}

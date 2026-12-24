@@ -70,12 +70,19 @@ interface SeasonRow {
 	name: string;
 }
 
+/** "Common Chest": the regular chests are all named "Chest". */
+function chestName({ name, quality }: ChestRow): string {
+	const rarity = quality ?? "Common";
+	const own = name || "Chest";
+	return own.includes(rarity) ? own : `${rarity} ${own}`;
+}
+
 const chestDestination = (chest: ChestRow): WorkshopDestination => ({
 	currencies: ["credits"],
-	description: `Drops from the ${chest.name || "chest"} (it takes the chest's ${chest.quality ?? "Common"} rarity), and is also sold in the Shop at this price.`,
+	description: `Drops from the ${chestName(chest)} (it takes the chest's rarity), and is also sold in the Shop at this price.`,
 	id: `chest:${String(chest._id)}`,
 	kind: "chest",
-	label: `${chest.name || "Chest"} pool`,
+	label: `${chestName(chest)} pool`,
 });
 
 const seasonDestination = (season: SeasonRow): WorkshopDestination => ({

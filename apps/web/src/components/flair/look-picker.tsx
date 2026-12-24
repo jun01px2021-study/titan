@@ -128,10 +128,13 @@ const DesignLink = () => (
 function NoteBar({
 	note,
 	hint = "",
+	mouseHint,
 	onBuy,
 }: {
 	note: LockedNote | null;
 	hint?: string;
+	/** Goes before the hint where the preview shows: not on a phone. */
+	mouseHint?: string;
 	/** Opens the shop item of a note that sells one. */
 	onBuy: (itemId: string) => void;
 }) {
@@ -147,6 +150,9 @@ function NoteBar({
 					note ? "min-w-0 flex-1 text-sm" : "text-muted-foreground text-xs"
 				}
 			>
+				{note === null && mouseHint ? (
+					<span className="max-md:hidden">{mouseHint} </span>
+				) : null}
 				{withCurrency(note === null ? hint : note.text)}
 			</p>
 			{note?.href ? (
@@ -170,10 +176,11 @@ function NoteBar({
 /**
  * The preview card is taller in a theme than without one. The window keeps the
  * taller height, so its tiles and buttons stay under the pointer while themes
- * are tried on. The phone drawer has one height already.
+ * are tried on. The preview answers a mouse over a tile; a phone has none, and
+ * its half-screen drawer has no room for it, so there the tiles get the room.
  */
-const THEME_PLACE =
-	"max-md:contents md:grid md:min-h-[285px] md:content-center";
+const PREVIEW_PLACE = "contents max-md:hidden";
+const THEME_PLACE = "max-md:hidden md:grid md:min-h-[285px] md:content-center";
 
 /**
  * The tiles of one flair kind in the picker: the empty slot, then the items
@@ -339,7 +346,7 @@ export function LookPicker({
 		const { kind } = slot;
 		body = (
 			<>
-				<div className={kind === "theme" ? THEME_PLACE : "contents"}>
+				<div className={kind === "theme" ? THEME_PLACE : PREVIEW_PLACE}>
 					<FlairPreview loadout={tryOn(equipped, trying)} self={self} />
 				</div>
 				<FlairChoices
@@ -360,7 +367,12 @@ export function LookPicker({
 					hint={
 						themeHides(equipped, kind)
 							? "Your profile theme brings its own. Pick an item to wear it on top."
-							: "Point at an item to try it on. Locked items say how to get them."
+							: "Locked items say how to get them."
+					}
+					mouseHint={
+						themeHides(equipped, kind)
+							? undefined
+							: "Point at an item to try it on."
 					}
 					note={openNote(note, owned)}
 					onBuy={shopItem.open}
