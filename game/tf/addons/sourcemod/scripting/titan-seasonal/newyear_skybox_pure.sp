@@ -18,6 +18,11 @@
 #define NY_SKY_WALL      96.0   // off the room's walls, floor and models
 #define NY_SKY_CLIMB     360.0  // the climb of a flare in there
 
+#define NY_MAX_POINTS    64     // objectives and spawns that mark a map's play area
+#define NY_POINT_ASIDE   8192.0 // further than this from the middle one it belongs to a room off the map
+#define NY_POINT_BELOW   4096.0 // or above or below it
+#define NY_AREA_LEAST    3072.0 // units along each side in which a shell may go up
+
 #define NY_NEAR_NEAREST  180.0  // around a player, in a tight room only
 #define NY_NEAR_LOW      250.0
 #define NY_NEAR_FAR      700.0
@@ -37,6 +42,51 @@
 bool NY_IsSkyShell(int number)
 {
 	return number % 4 != 3;
+}
+
+/**
+ * Leaves out the points in a room far off the map, such as the spawns of a
+ * waiting room under it (koth_viaduct): with those the middle of the map lies
+ * in the void. The others move up in `points`; returns how many they are.
+ */
+int NY_KeepNear(float points[NY_MAX_POINTS][3], int count)
+{
+	if (count < 3)
+	{
+		return count;
+	}
+	float middle[3], sorted[NY_MAX_POINTS];
+	for (int axis = 0; axis < 3; axis++)
+	{
+		for (int i = 0; i < count; i++)
+		{
+			sorted[i] = points[i][axis];
+		}
+		SortFloats(sorted, count);
+		middle[axis] = sorted[count / 2];
+	}
+	int kept = 0;
+	for (int i = 0; i < count; i++)
+	{
+		if (FloatAbs(points[i][0] - middle[0]) <= NY_POINT_ASIDE && FloatAbs(points[i][1] - middle[1]) <= NY_POINT_ASIDE
+			&& FloatAbs(points[i][2] - middle[2]) <= NY_POINT_BELOW)
+		{
+			points[kept] = points[i];
+			kept++;
+		}
+	}
+	return kept > 0 ? kept : count;
+}
+
+/** Widens `low` to `high` round its middle to NY_AREA_LEAST: the points of a long map may lie in one line. */
+void NY_Widen(float &low, float &high)
+{
+	float more = (NY_AREA_LEAST - (high - low)) * 0.5;
+	if (more > 0.0)
+	{
+		low -= more;
+		high += more;
+	}
 }
 
 /** From where in the skybox room a player with their eyes at `eye` sees it. */

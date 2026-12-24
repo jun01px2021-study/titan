@@ -7,6 +7,7 @@ void FireworksSky_RunTests()
 {
 	Tests_Run("Fireworks in the 3D skybox", Test_FireworksRoom);
 	Tests_Run("Fireworks in a small skybox", Test_FireworksRoomReach);
+	Tests_Run("Fireworks over the map itself", Test_FireworksArea);
 	Tests_Run("Fireworks around the players", Test_FireworksNear);
 	Tests_Run("Fireworks as big balls", Test_FireworksBall);
 }
@@ -54,6 +55,43 @@ void Test_FireworksRoomReach()
 	AssertTrue("off the wall", NY_SkyReach(500.0, 1.0) == 500.0 - NY_SKY_WALL);
 	AssertTrue("none in a tiny room", NY_SkyReach(200.0, 1.0) == 0.0);
 	AssertTrue("nor behind the wall", NY_SkyReach(50.0, 0.0) == 0.0);
+}
+
+/** The spawns of a waiting room far under the map do not count; a long narrow map gets room on its sides. */
+void Test_FireworksArea()
+{
+	float points[NY_MAX_POINTS][3];
+	points[0][0] = -1536.0;
+	points[0][2] = 224.0;
+	for (int i = 1; i <= 32; i++)
+	{
+		points[i][0] = -1576.0 + float(i % 4) * 64.0;
+		points[i][1] = i % 2 == 0 ? 3328.0 : -3520.0;
+		points[i][2] = 80.0;
+	}
+	for (int i = 33; i < 45; i++)
+	{
+		points[i][0] = -14500.0;
+		points[i][1] = 13900.0;
+		points[i][2] = -14600.0;
+	}
+	int kept = NY_KeepNear(points, 45);
+	AssertEq("without the waiting room", kept, 33);
+	AssertTrue("the objective stays first", points[0][2] == 224.0);
+	for (int i = 0; i < kept; i++)
+	{
+		AssertTrue("on the map", points[i][2] >= 80.0);
+	}
+	AssertEq("a map without one keeps them all", NY_KeepNear(points, kept), kept);
+	AssertEq("two points say nothing", NY_KeepNear(points, 2), 2);
+	float low = -1576.0, high = -1384.0;
+	NY_Widen(low, high);
+	AssertTrue("wide enough", FloatAbs(high - low - NY_AREA_LEAST) < 0.1);
+	AssertTrue("round the same middle", FloatAbs(low + high + 2960.0) < 0.1);
+	low = -4000.0;
+	high = 4000.0;
+	NY_Widen(low, high);
+	AssertTrue("a wide one stays", low == -4000.0 && high == 4000.0);
 }
 
 /** On every side, 250 to 700 units off, never on the crosshair. */

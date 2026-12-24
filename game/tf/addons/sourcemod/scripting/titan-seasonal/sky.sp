@@ -14,7 +14,6 @@
 
 #define SKY_UP          16384.0
 #define SKY_MIN_ROOM    256.0   // the sky clock needs this much air above the ground
-#define SKY_MAX_POINTS  64
 #define SKY_CLOCK_MIN   160.0   // the smallest sky clock text worth putting up
 #define SKY_CLOCK_MAX   2048.0  // and the biggest (maps open up to the top of the world)
 #define SKY_CLOCK_GAP   48.0    // kept free under the sky
@@ -28,6 +27,8 @@ static bool s_bSkyMeasured;
 static bool s_bSkyClock;          // there is room for the sky clock on this map
 static float s_flSkyMins[3];
 static float s_flSkyMaxs[3];
+static float s_flShellMins[3];    // where a shell may go up: the play area, wider where it is narrow
+static float s_flShellMaxs[3];
 static float s_flSkyGround;       // the average height of the play area's points
 static float s_flSkyCeiling;      // the lowest sky over the play area
 static float s_flSkyClockPos[3];
@@ -115,12 +116,12 @@ static void Sky_Measure()
 	s_bSkyClock = false;
 	s_iSkyOutdoor = 0;
 	s_iSkyOpen = 0;
-	float points[SKY_MAX_POINTS][3];
+	float points[NY_MAX_POINTS][3];
 	int count = 0;
 	for (int c = 0; c < sizeof(g_sSkyPointClasses); c++)
 	{
 		int entity = -1;
-		while (count < SKY_MAX_POINTS && (entity = FindEntityByClassname(entity, g_sSkyPointClasses[c])) != -1)
+		while (count < NY_MAX_POINTS && (entity = FindEntityByClassname(entity, g_sSkyPointClasses[c])) != -1)
 		{
 			GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", points[count]);
 			count++;
@@ -130,10 +131,13 @@ static void Sky_Measure()
 	{
 		GetEntPropVector(0, Prop_Send, "m_WorldMins", s_flSkyMins);
 		GetEntPropVector(0, Prop_Send, "m_WorldMaxs", s_flSkyMaxs);
+		s_flShellMins = s_flSkyMins;
+		s_flShellMaxs = s_flSkyMaxs;
 		s_flSkyGround = s_flSkyMins[2];
 		s_flSkyCeiling = s_flSkyMaxs[2];
 		return;
 	}
+	count = NY_KeepNear(points, count);
 	s_flSkyMins = points[0];
 	s_flSkyMaxs = points[0];
 	float ground = 0.0;
@@ -156,6 +160,10 @@ static void Sky_Measure()
 		}
 	}
 	s_flSkyGround = ground / float(count);
+	s_flShellMins = s_flSkyMins;
+	s_flShellMaxs = s_flSkyMaxs;
+	NY_Widen(s_flShellMins[0], s_flShellMaxs[0]);
+	NY_Widen(s_flShellMins[1], s_flShellMaxs[1]);
 	if (s_iSkyOutdoor == 0)
 	{
 		s_flSkyCeiling = s_flSkyGround;
@@ -219,8 +227,8 @@ static void Sky_Probe()
 	for (int n = 0; n < SKY_PROBES * SKY_PROBES; n++)
 	{
 		float spot[3], skyZ;
-		spot[0] = s_flSkyMins[0] + (s_flSkyMaxs[0] - s_flSkyMins[0]) * (float(n % SKY_PROBES) + 0.5) / float(SKY_PROBES);
-		spot[1] = s_flSkyMins[1] + (s_flSkyMaxs[1] - s_flSkyMins[1]) * (float(n / SKY_PROBES) + 0.5) / float(SKY_PROBES);
+		spot[0] = s_flShellMins[0] + (s_flShellMaxs[0] - s_flShellMins[0]) * (float(n % SKY_PROBES) + 0.5) / float(SKY_PROBES);
+		spot[1] = s_flShellMins[1] + (s_flShellMaxs[1] - s_flShellMins[1]) * (float(n / SKY_PROBES) + 0.5) / float(SKY_PROBES);
 		for (int level = 0; level < SKY_PROBE_LEVELS; level++)
 		{
 			spot[2] = s_flSkyGround + 64.0 + float(level) * SKY_PROBE_STEP;
@@ -325,9 +333,13 @@ bool Sky_LaunchSpot(float pos[3], float &burstZ)
 	for (int attempt = 0; attempt < 8; attempt++)
 	{
 		float start[3], end[3];
-		start[0] = GetRandomFloat(s_flSkyMins[0], s_flSkyMaxs[0]);
-		start[1] = GetRandomFloat(s_flSkyMins[1], s_flSkyMaxs[1]);
+		start[0] = GetRandomFloat(s_flShellMins[0], s_flShellMaxs[0]);
+		start[1] = GetRandomFloat(s_flShellMins[1], s_flShellMaxs[1]);
 		start[2] = s_flSkyCeiling - 16.0;
+		if (TR_PointOutsideWorld(start))
+		{
+			continue;
+		}
 		end = start;
 		end[2] = s_flSkyGround - 2048.0;
 		TR_TraceRayFilter(start, end, MASK_SOLID_BRUSHONLY, RayType_EndPoint, Sky_TraceWorldOnly);

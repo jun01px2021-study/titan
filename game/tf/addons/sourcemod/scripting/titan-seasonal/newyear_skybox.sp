@@ -32,6 +32,8 @@ static float s_flSkyFarthest[2];
 static float s_flSkyLow[2][3];
 static float s_flSkyHigh[2][3];
 static int s_iSkyBalls[2];      // big balls over the players instead (newyear_near.sp)
+static int s_iSkyLooks[2];      // times a player was looked at for a burst up there
+static int s_iSkyFound[2];      // and had the sky in view
 static bool s_bSkyBots[2];      // bots watched: a test on an empty server
 
 void Skybox_OnMapStart()
@@ -118,8 +120,18 @@ static int Skybox_Seeing(const float spot[3], bool planned, int[] clients)
 	return count;
 }
 
-/** A spot of the room in view of `client`, `turned` degrees from where they look; false when they see no sky there or the room is too small. */
+/** Skybox_Look, counted for the log: a map whose players stand under roofs has few bursts up there. */
 static bool Skybox_Spot(int client, float turned, float spot[3])
+{
+	int set = NYFx_Set(g_nNYShow);
+	bool found = Skybox_Look(client, turned, spot);
+	s_iSkyLooks[set]++;
+	s_iSkyFound[set] += found ? 1 : 0;
+	return found;
+}
+
+/** A spot of the room in view of `client`, `turned` degrees from where they look; false when they see no sky there or the room is too small. */
+static bool Skybox_Look(int client, float turned, float spot[3])
 {
 	float eye[3], look[3], from[3];
 	GetClientEyePosition(client, eye);
@@ -262,6 +274,8 @@ void Skybox_ResetNumbers(int set)
 	s_flSkyNearest[set] = 0.0;
 	s_flSkyFarthest[set] = 0.0;
 	s_iSkyBalls[set] = 0;
+	s_iSkyLooks[set] = 0;
+	s_iSkyFound[set] = 0;
 	s_bSkyBots[set] = false;
 }
 
@@ -320,6 +334,6 @@ void Skybox_Numbers(NyShow show, char[] out, int maxlen)
 	}
 	float big, shrunk;
 	NYFx_BigRates(show, big, shrunk);
-	Format(out, maxlen, "%s, %d big balls over the players; one player saw %.0f big bursts per 10 s and %.0f small ones in place of a big one%s",
-		sky, s_iSkyBalls[set], big, shrunk, s_bSkyBots[set] ? ", watched by bots" : "");
+	Format(out, maxlen, "%s, %d big balls over the players; one player saw %.0f big bursts per 10 s and %.0f small ones in place of a big one; the sky in view in %d of %d looks%s",
+		sky, s_iSkyBalls[set], big, shrunk, s_iSkyFound[set], s_iSkyLooks[set], s_bSkyBots[set] ? ", watched by bots" : "");
 }
