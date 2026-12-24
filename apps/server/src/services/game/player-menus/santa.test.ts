@@ -70,8 +70,10 @@ beforeEach(async () => {
 	for (const steamId of PLAYERS) {
 		sim.connect(steamId);
 	}
-	// Three joins at once can be in each other's way: the server then asks for
-	// one of them again.
+	// The server takes at most two more joins than the player count it was told.
+	await sim.heartbeat();
+	// Joins at the same moment can be in each other's way: the server then asks
+	// for one of them again.
 	await sim.drain();
 	expect(sim.state.outbox).toHaveLength(0);
 	await Promise.all(
