@@ -32,6 +32,7 @@ import { marketBuy } from "./web-shots-market-buy.mjs";
 import { marks } from "./web-shots-marks.mjs";
 import { notifications } from "./web-shots-notifications.mjs";
 import { oneCopy } from "./web-shots-one-copy.mjs";
+import { youOwn } from "./web-shots-owned.mjs";
 import { paint } from "./web-shots-paint.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
 import { roundMusic } from "./web-shots-round-music.mjs";
@@ -393,6 +394,7 @@ export const FIXTURES = {
 	marks: marks(TEST_VIEWER),
 	notifications: notifications(TEST_VIEWER),
 	"one-copy": oneCopy(TEST_VIEWER, inventory, chestOpen),
+	owned: youOwn(TEST_VIEWER),
 	paint: paint(TEST_VIEWER, inventory),
 	"plus-settings": plusSettings(TEST_VIEWER),
 	"post-edit": postEdit(TEST_VIEWER),
