@@ -1,11 +1,14 @@
 // titan-items: loadout slots (keys of the contract's LOADOUT_SLOTS) and the
 // per-player cache of the `loadout` snapshot section (legacy g_liItem).
 
-#define SLOT_COUNT 85
+/** Room for the slots: the built-in ones, then those the API adds (#234). */
+#define SLOT_COUNT 112
+#define BUILTIN_SLOTS 85
 #define MENU_SLOTS 114
+#define SLOT_LABEL_LEN 48
 
-/** Every slot key, the index used by the cache arrays. */
-static const char g_SlotKeys[SLOT_COUNT][] =
+/** Slot keys this plugin knows by itself, in the order of the cache arrays. */
+static const char g_BuiltinSlots[BUILTIN_SLOTS][] =
 {
 	"badge", "nametag", "nametagpost", "namedye", "chatdye", "trail", "taunt", "ubercharge", "charge", "mediccry", "deathcry", "dispenser",
 	"battlecall1", "battlecall2", "battlecall3", "battlecall4", "battlecall5", "battlecall6", "battlecall7", "battlecall8",
@@ -34,7 +37,8 @@ static const char g_SlotKeys[SLOT_COUNT][] =
  * own page, before the reactions and cries. The title (#945), Spawn Music
  * (#305), the Building Title (#1346) and Upgrade Station Music (#1448) share
  * that page. The first row is no slot: it opens the weapons of titan-robotweapons
- * (SLOTS_WEAPONS, #1851); "-" is no item type.
+ * (SLOTS_WEAPONS, #1851); "-" is no item type. A slot of a newer item type is
+ * not added here: the API sends it and it follows on a page of its own (#234).
  */
 #define SLOTS_WEAPONS "weapons"
 static const char g_MenuSlots[MENU_SLOTS][] =
@@ -60,6 +64,20 @@ static const char g_MenuSlots[MENU_SLOTS][] =
 	"chatbubble7|Chat Bubble 7|Chat Bubble", "chatbubble8|Chat Bubble 8|Chat Bubble", "", "", "", ""
 };
 
+/** A slot of the API's list this plugin does not know by itself (categories.sp). */
+enum struct ExtraSlot
+{
+	char key[SLOT_KEY_LEN];
+	char label[SLOT_LABEL_LEN];
+	char type[ITEM_TYPE_LEN];
+	bool isText; // its function is the owner's effective text, like the TITAN_FX_SLOT_* ones
+}
+
+/** Key of every slot in use, the index used by the cache arrays. */
+static char g_SlotKeys[SLOT_COUNT][SLOT_KEY_LEN];
+static int g_iSlots;
+static ArrayList g_ExtraSlots; // ExtraSlot, of the slots from BUILTIN_SLOTS on
+
 int g_iPreset[MAXPLAYERS + 1];
 bool g_bSlotFilled[MAXPLAYERS + 1][SLOT_COUNT];
 bool g_bSlotRandom[MAXPLAYERS + 1][SLOT_COUNT];
@@ -73,9 +91,58 @@ bool g_bMute[MAXPLAYERS + 1];
 bool g_bInstalled[MAXPLAYERS + 1];
 bool g_bItemNotifications[MAXPLAYERS + 1];
 
+void Slots_Init()
+{
+	g_ExtraSlots = new ArrayList(sizeof(ExtraSlot));
+	for (int i = 0; i < BUILTIN_SLOTS; i++)
+	{
+		strcopy(g_SlotKeys[i], SLOT_KEY_LEN, g_BuiltinSlots[i]);
+	}
+	g_iSlots = BUILTIN_SLOTS;
+}
+
+bool Slots_IsBuiltin(const char[] key)
+{
+	int i = Slots_IndexOf(key);
+	return i >= 0 && i < BUILTIN_SLOTS;
+}
+
+/** The slots the API knows and this plugin does not (ExtraSlot rows, copied). */
+void Slots_SetExtra(ArrayList extra)
+{
+	ExtraSlot slot;
+	int count = extra.Length;
+	if (count > SLOT_COUNT - BUILTIN_SLOTS)
+	{
+		LogError("%d more loadout slots than titan-items can hold (SLOT_COUNT)", count - (SLOT_COUNT - BUILTIN_SLOTS));
+		count = SLOT_COUNT - BUILTIN_SLOTS;
+	}
+	bool same = count == g_ExtraSlots.Length;
+	g_ExtraSlots.Clear();
+	for (int i = 0; i < count; i++)
+	{
+		extra.GetArray(i, slot);
+		g_ExtraSlots.PushArray(slot);
+		same = same && StrEqual(g_SlotKeys[BUILTIN_SLOTS + i], slot.key);
+		strcopy(g_SlotKeys[BUILTIN_SLOTS + i], SLOT_KEY_LEN, slot.key);
+	}
+	g_iSlots = BUILTIN_SLOTS + count;
+	if (same)
+	{
+		return;
+	}
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (g_bApi && Items_IsHuman(client) && TitanAPI_IsPlayerLoaded(client))
+		{
+			Slots_Load(client); // the cache arrays follow the new keys
+		}
+	}
+}
+
 int Slots_IndexOf(const char[] key)
 {
-	for (int i = 0; i < SLOT_COUNT; i++)
+	for (int i = 0; i < g_iSlots; i++)
 	{
 		if (StrEqual(g_SlotKeys[i], key))
 		{
@@ -87,12 +154,21 @@ int Slots_IndexOf(const char[] key)
 
 int Slots_MenuCount()
 {
-	return MENU_SLOTS;
+	return MENU_SLOTS + g_iSlots - BUILTIN_SLOTS;
 }
 
 /** Row `row` of the loadout panel; false for a padding row. */
 bool Slots_MenuRow(int row, char[] key, int keyLen, char[] label, int labelLen, char[] filter, int filterLen)
 {
+	if (row >= MENU_SLOTS && row < Slots_MenuCount())
+	{
+		ExtraSlot slot;
+		g_ExtraSlots.GetArray(row - MENU_SLOTS, slot);
+		strcopy(key, keyLen, slot.key);
+		strcopy(label, labelLen, slot.label);
+		strcopy(filter, filterLen, slot.type);
+		return true;
+	}
 	if (row < 0 || row >= MENU_SLOTS || g_MenuSlots[row][0] == '\0')
 	{
 		return false;
@@ -112,39 +188,29 @@ bool Slots_MenuRow(int row, char[] key, int keyLen, char[] label, int labelLen, 
 void Slots_SingleSlotOf(const char[] type, char[] slot, int maxlen)
 {
 	slot[0] = '\0';
-	char parts[3][64];
-	for (int row = 0; row < MENU_SLOTS; row++)
+	char key[SLOT_KEY_LEN], label[SLOT_LABEL_LEN], filter[ITEM_TYPE_LEN];
+	for (int row = 0; row < Slots_MenuCount(); row++)
 	{
-		if (g_MenuSlots[row][0] == '\0')
+		if (!Slots_MenuRow(row, key, sizeof(key), label, sizeof(label), filter, sizeof(filter)) || !StrEqual(filter, type))
 		{
 			continue;
 		}
-		ExplodeString(g_MenuSlots[row], "|", parts, sizeof(parts), sizeof(parts[]));
-		if (!StrEqual(parts[2], type))
-		{
-			continue;
-		}
-		if (slot[0] != '\0' && !StrEqual(slot, parts[0]))
+		if (slot[0] != '\0' && !StrEqual(slot, key))
 		{
 			slot[0] = '\0'; // several slots: the server picks one
 			return;
 		}
-		strcopy(slot, maxlen, parts[0]);
+		strcopy(slot, maxlen, key);
 	}
 }
 
 /** Some loadout slot takes this item type. */
 static bool Slots_TypeFits(const char[] type)
 {
-	char parts[3][64];
-	for (int row = 0; row < MENU_SLOTS; row++)
+	char key[SLOT_KEY_LEN], label[SLOT_LABEL_LEN], filter[ITEM_TYPE_LEN];
+	for (int row = 0; row < Slots_MenuCount(); row++)
 	{
-		if (g_MenuSlots[row][0] == '\0')
-		{
-			continue;
-		}
-		ExplodeString(g_MenuSlots[row], "|", parts, sizeof(parts), sizeof(parts[]));
-		if (StrEqual(parts[2], type))
+		if (Slots_MenuRow(row, key, sizeof(key), label, sizeof(label), filter, sizeof(filter)) && StrEqual(filter, type))
 		{
 			return true;
 		}
@@ -170,7 +236,7 @@ void Slots_FindByRef(int client, const char[] itemRef, char[] slot, int maxlen)
 	{
 		return;
 	}
-	for (int i = 0; i < SLOT_COUNT; i++)
+	for (int i = 0; i < g_iSlots; i++)
 	{
 		if (g_bSlotFilled[client][i] && !g_bSlotRandom[client][i] && StrEqual(g_sSlotRef[client][i], itemRef))
 		{
@@ -184,6 +250,12 @@ void Slots_FindByRef(int client, const char[] itemRef, char[] slot, int maxlen)
 bool Slots_IsTextSlot(const char[] key)
 {
 	int i = Slots_IndexOf(key);
+	if (i >= BUILTIN_SLOTS)
+	{
+		ExtraSlot slot;
+		g_ExtraSlots.GetArray(i - BUILTIN_SLOTS, slot);
+		return slot.isText;
+	}
 	return i >= 0 && i >= Slots_IndexOf("prefixdivider");
 }
 
@@ -224,7 +296,7 @@ void Slots_Patch(int client, const char[] key, bool random, const char[] name, c
 /** Optimistic "unequip all" of the active preset: every slot shown empty. */
 void Slots_ClearAll(int client)
 {
-	for (int i = 0; i < SLOT_COUNT; i++)
+	for (int i = 0; i < g_iSlots; i++)
 	{
 		if (g_bSlotFilled[client][i] || g_bSlotRandom[client][i])
 		{
@@ -275,7 +347,7 @@ void Slots_Read(int client, const char[] key, SlotContent content)
 /** Holds some slot this item (chosen or rolled). */
 bool Slots_HoldsRef(int client, const char[] itemRef)
 {
-	for (int i = 0; i < SLOT_COUNT && itemRef[0] != '\0'; i++)
+	for (int i = 0; i < g_iSlots && itemRef[0] != '\0'; i++)
 	{
 		if (g_bSlotFilled[client][i] && StrEqual(g_sSlotRef[client][i], itemRef))
 		{
@@ -326,7 +398,7 @@ void Slots_Load(int client)
 	g_bItemNotifications[client] = Slots_Setting(client, "itemNotifications", true);
 
 	char path[96];
-	for (int i = 0; i < SLOT_COUNT; i++)
+	for (int i = 0; i < g_iSlots; i++)
 	{
 		Format(path, sizeof(path), "loadout.slots.%s.random", g_SlotKeys[i]);
 		bool random;

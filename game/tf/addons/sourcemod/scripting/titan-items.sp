@@ -55,6 +55,7 @@
 #include "titan-items/globals.sp"
 #include "titan-items/paint-pure.sp"
 #include "titan-items/slots.sp"
+#include "titan-items/categories.sp"
 #include "titan-items/messages.sp"
 #include "titan-items/actions.sp"
 #include "titan-items/actions_results.sp"
@@ -105,6 +106,8 @@ public void OnPluginStart()
 	g_cvWebUrl = CreateConVar("titan_items_web_url", "https://titan.tf", "Website origin for item pages opened in the MOTD (no trailing slash).");
 	g_hSuccessHud = CreateHudSynchronizer();
 	g_fwdItemUse = new GlobalForward("TitanItems_OnItemUse", ET_Hook, Param_Cell, Param_String, Param_String, Param_String, Param_String);
+	Slots_Init();
+	Categories_Init();
 	Backpack_Init();
 	Loadout_Init();
 	Preview_Init();
@@ -161,6 +164,21 @@ public void OnMapStart()
 {
 	Trade_OnMapStart();
 	OutpostAds_OnMapStart();
+}
+
+public void OnConfigsExecuted()
+{
+	Categories_Fetch();
+}
+
+public void TitanAPI_OnReady()
+{
+	Categories_Fetch();
+}
+
+public void TitanAPI_OnBootstrap()
+{
+	Categories_OnBootstrap();
 }
 
 public void OnClientPutInServer(int client)

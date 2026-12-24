@@ -2,6 +2,9 @@
  * The command names behind a registration whose first argument is no string
  * literal: names kept in a table of the plugin (docs-gen.ts reads the rest).
  */
+import { ITEM_TYPE_COMMANDS } from "../../packages/contracts/src/item-type-menu";
+import { itemTypeName } from "../../packages/contracts/src/item-type-names";
+import { SHOP_ITEM_CATEGORIES } from "../../packages/contracts/src/shop-categories";
 import {
 	literal,
 	literalsOf,
@@ -60,6 +63,23 @@ interface Registration {
 	subkey: string;
 }
 
+/**
+ * titan-items registers the backpack commands of newer item types from the
+ * API's list (#234), which has them from ITEM_TYPE_COMMANDS: here those that
+ * the plugin's own table does not have.
+ */
+function apiTypeCommands(file: SourceFile, help: string): Registration[] {
+	const table = arrayInitializer(file.code, "g_TypeCommands");
+	const own = new Set(braceGroups(table ?? "").map((g) => literalsOf(g)[0]));
+	return SHOP_ITEM_CATEGORIES.map((type) => ({
+		help: `${help}: ${itemTypeName(type)}`,
+		names: (ITEM_TYPE_COMMANDS[type] ?? [])
+			.map((command) => `sm_${command}`)
+			.filter((command) => !own.has(command)),
+		subkey: itemTypeName(type),
+	})).filter((registration) => registration.names.length > 0);
+}
+
 const INDEXED_RE =
 	/^(?<name>\w+)\s*\[\s*\w+\s*\](?<zeroSubscript>\s*\[\s*0\s*\])?$/u;
 
@@ -77,6 +97,9 @@ export function resolveNames(
 	const name = literal(nameArg);
 	if (name !== null) {
 		return [{ help: literal(helpArg) ?? "", names: [name], subkey: "" }];
+	}
+	if (nameArg === "alias" && file.rel === "titan-items/categories.sp") {
+		return apiTypeCommands(file, literal(helpArg) ?? "");
 	}
 	const m = INDEXED_RE.exec(nameArg);
 	if (m?.[1] === "names" && file.rel === "titan-server/links.sp") {

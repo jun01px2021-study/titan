@@ -5,8 +5,10 @@
 // and players read the entry through `itemTypeName` (./item-type-names).
 // Tools and Paint Cans are not here: they are in Consumable, as the
 // sub-categories of ./consumable-kinds (#1829), and a new tool goes there.
-// A new category is one new entry here: the site's chips, the API filter and
-// the game menu pick it up on their own.
+// A new category is one new entry here: the site's chips, the API filter, the
+// in-game shop and the in-game backpack (`GET /api/game/v1/item-categories`,
+// #234) pick it up on their own. Its backpack commands, if any, are in
+// ./item-type-menu.
 
 export const SHOP_CATEGORIES = [
 	"Any",

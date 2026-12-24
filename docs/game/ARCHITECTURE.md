@@ -1741,7 +1741,7 @@ is in brackets where it is not obvious.
     once and fills random slots without a usable roll after a favourite change (both raise
     the `loadout` rev); `items.favourite` does the same in game.
   - endpoints: `GET /players/:id/inventory?q&type&rarity&kind&itemId&preset&page`,
-    `GET /players/:id/inventory/:inventoryId`, `GET /players/:id/weapons` (private visibility), `GET /items/:itemRef` (public item definition, `/preview <id>`),
+    `GET /players/:id/inventory/:inventoryId`, `GET /players/:id/weapons` (private visibility), `GET /items/:itemRef` (public item definition, `/preview <id>`), `GET /item-categories` (item types with names, backpack commands and loadout slots; titan-items builds its menus from it, #234),
     `GET /outpost?kind&trader&name&here&width&limit&cursor` (open trade listings, newest or bumped first), `POST /outpost/ad` `{last, room, skip}` (the next trade ad for the server's chat, picked from every open listing, #1372), `GET /outpost/:kind/:id` (one in full),
     `POST /paint` `{steamId, itemId, canId, spec?}` [value] (one Paint Can on a name tag or title), `POST /style` `{steamId, itemId, style, on}` (one style of an owned item on or off: `level`, `still` or `quiet`; free, #1678), `GET /players/:id/tf2-loadouts` (the TF2 loadout worn on each class, looks only and never Titan items, #1726; `enabled` is the `wearLoadouts` flag, `keptWeapon` marks a slot where a kept MvM weapon wins; read again on a `loadout` change), `GET /players/:id/tf2-loadouts/saved?classType` (the `!loadout` list, at most 50), `POST /tf2-loadout` `{steamId, classType, slug|null}` (pick one, or the player's own Steam items)
 - **store**

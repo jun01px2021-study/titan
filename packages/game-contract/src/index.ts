@@ -23,6 +23,7 @@ export * from "./domains/farm-perks";
 export * from "./domains/guild-invites";
 export * from "./domains/hire";
 export * from "./domains/items";
+export * from "./domains/items-categories";
 export * from "./domains/items-found";
 export * from "./domains/items-heads";
 export * from "./domains/items-paint";

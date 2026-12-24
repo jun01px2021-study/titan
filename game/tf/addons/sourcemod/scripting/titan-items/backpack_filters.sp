@@ -1,18 +1,5 @@
-// titan-items: the backpack filters, pick a type or a rarity (split from backpack.sp).
-
-static const char g_TypeFilters[][][] =
-{
-	{ "Miscellaneous", "Miscellaneous" }, { "Passive", "Passive" }, { "Consumable", "Consumables" },
-	{ "Emote", "Emotes" }, { "Badge", "Badge" }, { "Name Tag", "Name Tags" }, { "Name Dye", "Name Paints" },
-	{ "Chat Dye", "Chat Paints" }, { "Battle Call", "Battle Cries" }, { "Medic Cry", "Medic Calls" },
-	{ "Taunt Reaction", "Taunt Music" }, { "Ubercharge Reaction", "Ubercharge Music" },
-	{ "Death Cry", "Death Cries" }, { "Trail", "Trails" }, { "REM", "Round End Music" },
-	{ "Dispenser Theme", "Dispenser Music" }, { "Spawn Music", "Spawn Music" }, { "Upgrade Station Music", "Upgrade Station Music" }, { "Say Sound", "Say Sounds" }, { "Taunt", "Taunts" }, { "Charge Reaction", "Charge Reaction" },
-	{ "Weapon", "Weapon" }, { "Prefix Divider", "Prefix Dividers" }, { "Hud Title", "Hud Titles" }, { "Join Message", "Join Messages" },
-	{ "Join Team Message", "Join Team Messages" }, { "Leave Message", "Leave Messages" }, { "Death Card", "Death Cards" }, { "Gravestone Message", "Gravestone Messages" },
-	{ "Spectator Tag", "Spectator Tags" }, { "Dead Tag", "*DEAD* Tags" }, { "Chat Bubble", "Chat Bubbles" }, { "Building Title", "Building Titles" }, { "Death Ragdoll", "Death Ragdolls" },
-	{ "AFK Sprite", "AFK Sprites" }
-};
+// titan-items: the backpack filters, pick a type (the list of
+// categories.sp) or a rarity (split from backpack.sp).
 
 static const char g_Rarities[][] =
 {
@@ -23,10 +10,7 @@ void Backpack_TypePicker(int client)
 {
 	Menu menu = new Menu(Backpack_TypePickerHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	Titan_MenuTitle(menu, "Backpack\n \n");
-	for (int i = 0; i < sizeof(g_TypeFilters); i++)
-	{
-		menu.AddItem(g_TypeFilters[i][0], g_TypeFilters[i][1]);
-	}
+	Categories_AddItems(menu);
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }

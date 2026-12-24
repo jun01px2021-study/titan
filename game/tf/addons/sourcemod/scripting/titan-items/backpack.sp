@@ -4,25 +4,6 @@
 // favourite). Search text is sent as a query value (percent-encoded by
 // titan-api, escaped server-side): the legacy SQL injection is gone.
 
-/**
- * Shortcut commands that open one type of the backpack (legacy
- * Command_LoadoutFilter_*): command, the type's name players see (the command
- * docs read it, scripts/game/docs-gen.ts), stored type (#846).
- */
-static const char g_TypeCommands[][][] =
-{
-	{ "sm_misc", "Miscellaneous", "Miscellaneous" }, { "sm_miscellaneous", "Miscellaneous", "Miscellaneous" },
-	{ "sm_passive", "Passive", "Passive" }, { "sm_consumables", "Consumable", "Consumable" },
-	{ "sm_em", "Emote", "Emote" }, { "sm_emote", "Emote", "Emote" }, { "sm_emotes", "Emote", "Emote" },
-	{ "sm_bad", "Badge", "Badge" }, { "sm_badge", "Badge", "Badge" }, { "sm_badges", "Badge", "Badge" },
-	{ "sm_nt", "Name Tag", "Name Tag" }, { "sm_nd", "Name Paint", "Name Dye" }, { "sm_cd", "Chat Paint", "Chat Dye" },
-	{ "sm_bca", "Battle Cry", "Battle Call" }, { "sm_mc", "Medic Call", "Medic Cry" },
-	{ "sm_ur", "Ubercharge Music", "Ubercharge Reaction" }, { "sm_dc", "Death Cry", "Death Cry" },
-	{ "sm_trail", "Trail", "Trail" }, { "sm_trails", "Trail", "Trail" }, { "sm_rem", "REM", "REM" }, { "sm_rems", "REM", "REM" },
-	{ "sm_dt", "Dispenser Music", "Dispenser Theme" }, { "sm_cr", "Charge Reaction", "Charge Reaction" },
-	{ "sm_wep", "Weapon", "Weapon" }, { "sm_allbubbles", "Chat Bubble", "Chat Bubble" }
-};
-
 void Backpack_Init()
 {
 	static const char inventory[][] = { "sm_bp", "sm_backpack", "sm_in", "sm_inv", "sm_inventory", "sm_item", "sm_items", "sm_sell" };
@@ -39,10 +20,6 @@ void Backpack_Init()
 	for (int i = 0; i < sizeof(chests); i++)
 	{
 		RegConsoleCmd(chests[i], Command_Chests, "Your unopened chests");
-	}
-	for (int i = 0; i < sizeof(g_TypeCommands); i++)
-	{
-		RegConsoleCmd(g_TypeCommands[i][0], Command_TypeShortcut, "Backpack items of one type");
 	}
 }
 
@@ -88,25 +65,6 @@ public Action Command_SearchInventory(int client, int args)
 	StripQuotes(text);
 	TrimString(text);
 	Backpack_Open(client, View_Search, text);
-	return Plugin_Handled;
-}
-
-public Action Command_TypeShortcut(int client, int args)
-{
-	if (!Items_IsHuman(client))
-	{
-		return Plugin_Handled;
-	}
-	char command[32];
-	GetCmdArg(0, command, sizeof(command));
-	for (int i = 0; i < sizeof(g_TypeCommands); i++)
-	{
-		if (StrEqual(command, g_TypeCommands[i][0], false))
-		{
-			Backpack_Open(client, View_Type, g_TypeCommands[i][2]);
-			break;
-		}
-	}
 	return Plugin_Handled;
 }
 
@@ -250,7 +208,7 @@ static Menu Backpack_Build(int client, JSONObject obj, int &sig)
 		default:
 		{
 			char shown[64];
-			TitanItems_TypeName(g_Menu[client].filter, shown, sizeof(shown));
+			Categories_Name(g_Menu[client].filter, shown, sizeof(shown));
 			Titan_MenuTitle(menu, "Backpack -> %s\n \n", shown);
 		}
 	}

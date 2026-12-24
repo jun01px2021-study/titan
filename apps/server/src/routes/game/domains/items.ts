@@ -6,6 +6,8 @@
 //                                              grouped backpack page (private visibility)
 //   GET /players/:id/inventory/:inventoryId    one owned row + item definition (private)
 //   GET /items/:itemRef                        public item definition (`/preview <id>`)
+//   GET /item-categories                       the item types with their names, backpack
+//                                              commands and loadout slots (#234)
 //   GET /players/:id/weapons                   the custom weapons of the active preset
 //                                              (#1349), each with its wear (private)
 //   POST /paint                                {steamId, itemId, canId, spec?}: paint a
@@ -25,6 +27,7 @@ import {
 import {
 	InventoryItemRef,
 	InventoryQuery,
+	ItemCategoriesResponse,
 	ItemPaintBody,
 	ItemPaintResponse,
 	ItemStyleBody,
@@ -37,6 +40,7 @@ import { z } from "zod";
 
 import { notFound, validate } from "../../../lib/http";
 import { describe } from "../../../lib/route-meta";
+import { ITEM_CATEGORY_LIST } from "../../../services/game/items/categories";
 import {
 	inventoryDetail,
 	inventoryPage,
@@ -121,6 +125,18 @@ export const itemsGameRoutes = new Hono<GameEnv>()
 			}
 			return c.json(def);
 		}
+	)
+	.get(
+		"/item-categories",
+		describe({
+			description:
+				"Every item type as the in-game menus list it: `type` is the stored type (the `type` filter of the backpack), `name` and `label` what players read for one item and for the list, `commands` the chat commands that open the backpack on it, `slots` the loadout slots it is worn in. The same list as the website's shop categories, so a new item type needs no plugin update. It only changes with a release: keep it for hours.",
+			response: ItemCategoriesResponse,
+			summary: "Item types for the in-game menus",
+			tags: ["game"],
+		}),
+		perServerLimit("game.items.categories", 600),
+		(c) => c.json(ITEM_CATEGORY_LIST)
 	)
 	.post(
 		"/paint",

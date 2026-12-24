@@ -71,9 +71,6 @@
 !balance|!bal, !cash, !credits, !money|Show your wallet balance|Credits, gems and boosts
 !networth|!nw|Announce your net worth|Credits, gems and boosts
 !economy|!econ|Announce the value of the whole economy|Credits, gems and boosts
-!inventory|!bp, !backpack, !in, !inv, !item, !items, !sell|Open your backpack|Backpack and loadout
-!searchinventory <text>|!si, !search, !searchinv|Search your backpack: sm_si <text>|Backpack and loadout
-!chests|!ch, !chest, !openchest, !openchests|Your unopened chests|Backpack and loadout
 !misc|!miscellaneous|Backpack items of one type: Miscellaneous|Backpack and loadout
 !passive||Backpack items of one type: Passive|Backpack and loadout
 !consumables||Backpack items of one type: Consumable|Backpack and loadout
@@ -92,6 +89,9 @@
 !cr||Backpack items of one type: Charge Reaction|Backpack and loadout
 !wep||Backpack items of one type: Weapon|Backpack and loadout
 !allbubbles||Backpack items of one type: Chat Bubble|Backpack and loadout
+!inventory|!bp, !backpack, !in, !inv, !item, !items, !sell|Open your backpack|Backpack and loadout
+!searchinventory <text>|!si, !search, !searchinv|Search your backpack: sm_si <text>|Backpack and loadout
+!chests|!ch, !chest, !openchest, !openchests|Your unopened chests|Backpack and loadout
 !loadout|!equip, !lo|Your loadout|Backpack and loadout
 !ref|!refresh|Re-roll random slots and reload your loadout|Backpack and loadout
 !preset <A-H/1-8>||Switch loadout preset: sm_preset <A-H/1-8>|Backpack and loadout

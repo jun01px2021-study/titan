@@ -570,24 +570,6 @@
 		"description": "Show where the spot finder would put drops now (20 s); optional count 1-16. Staff only (admin flag b)."
 	},
 	{
-		"alias": "!bp, !backpack, !in, !inv, !item, !items, !sell",
-		"category": "Backpack and loadout",
-		"command": "!inventory",
-		"description": "Open your backpack"
-	},
-	{
-		"alias": "!si, !search, !searchinv",
-		"category": "Backpack and loadout",
-		"command": "!searchinventory <text>",
-		"description": "Search your backpack: sm_si <text>"
-	},
-	{
-		"alias": "!ch, !chest, !openchest, !openchests",
-		"category": "Backpack and loadout",
-		"command": "!chests",
-		"description": "Your unopened chests"
-	},
-	{
 		"alias": "!miscellaneous",
 		"category": "Backpack and loadout",
 		"command": "!misc",
@@ -694,6 +676,24 @@
 		"category": "Backpack and loadout",
 		"command": "!allbubbles",
 		"description": "Backpack items of one type: Chat Bubble"
+	},
+	{
+		"alias": "!bp, !backpack, !in, !inv, !item, !items, !sell",
+		"category": "Backpack and loadout",
+		"command": "!inventory",
+		"description": "Open your backpack"
+	},
+	{
+		"alias": "!si, !search, !searchinv",
+		"category": "Backpack and loadout",
+		"command": "!searchinventory <text>",
+		"description": "Search your backpack: sm_si <text>"
+	},
+	{
+		"alias": "!ch, !chest, !openchest, !openchests",
+		"category": "Backpack and loadout",
+		"command": "!chests",
+		"description": "Your unopened chests"
 	},
 	{
 		"alias": "!equip, !lo",
