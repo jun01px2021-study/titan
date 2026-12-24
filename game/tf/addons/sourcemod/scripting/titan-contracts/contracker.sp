@@ -1,5 +1,5 @@
-// titan-contracts: the one Contracts menu (#1269, names from #62) and the
-// active contract view (legacy titan/contract/command.sp,
+// titan-contracts: the one Contracts menu (#1269, names from #62) with every
+// held contract (#1858), and the view of one of them (legacy titan/contract/command.sp,
 // contracker_overview.sp, contracker_active.sp). Pages:
 // - Daily contracts: titan-quests (!quest), with the side contracts (solo,
 //   daily-capped extras) listed from there (sm_contracts side);
@@ -15,6 +15,8 @@
 #include <titan/site>
 
 #define CONTRACTS_GUILD_URL "https://titan.tf/guilds"
+/** Menu info of a held contract: this, then its run id. */
+#define CONTRACT_RUN_ITEM "run:"
 
 void ConTracker_Init()
 {
@@ -128,34 +130,34 @@ public Action ConTracker_Timer_Open(Handle timer, any userid)
 }
 
 /** A side contract: a solo daily extra, shown without a guild or author label. */
-bool ConTracker_IsSide(int client)
+bool ConTracker_IsSide(int client, int n)
 {
-	return StrEqual(g_Contract[client].category, "side");
+	return StrEqual(g_Contract[client][n].category, "side");
 }
 
-static void ConTracker_TimeLeft(int client, bool &overdue, char[] out, int maxlen)
+static void ConTracker_TimeLeft(int client, int n, bool &overdue, char[] out, int maxlen)
 {
-	int left = Format_SecondsLeft(client);
+	int left = Format_SecondsLeft(client, n);
 	overdue = left <= 0;
 	Objective_TimeToString(overdue ? -left : left, out, maxlen);
 }
 
 /** "Overdue 2h" or "2h left", or the turn in state. */
-static void ConTracker_State(int client, char[] out, int maxlen)
+static void ConTracker_State(int client, int n, char[] out, int maxlen)
 {
-	if (g_Contract[client].status == CONTRACT_STATUS_COMPLETE)
+	if (g_Contract[client][n].status == CONTRACT_STATUS_COMPLETE)
 	{
 		strcopy(out, maxlen, "Ready to turn in");
 		return;
 	}
-	if (g_Contract[client].status == CONTRACT_STATUS_TURNING_IN)
+	if (g_Contract[client][n].status == CONTRACT_STATUS_TURNING_IN)
 	{
 		strcopy(out, maxlen, "Turning in...");
 		return;
 	}
 	char left[32];
 	bool overdue;
-	ConTracker_TimeLeft(client, overdue, left, sizeof(left));
+	ConTracker_TimeLeft(client, n, overdue, left, sizeof(left));
 	Format(out, maxlen, overdue ? "Overdue %s" : "%s left", left);
 }
 
@@ -167,21 +169,34 @@ void ConTracker_Main(int client, int market, bool quiet = false)
 	{
 		EmitSoundToClient(client, SND_CYOA_OPEN);
 	}
-	char line[128], fit[96], state[96];
-	state[0] = '\0';
-	if (g_Contract[client].active)
+	char line[192], state[96], kind[32], info[40];
+	int order[CONTRACT_HELD_MAX];
+	int held = Places_Order(client, order);
+	for (int i = 0; i < held; i++)
 	{
-		Format(line, sizeof(line), "%s: %s", ConTracker_IsSide(client) ? "Side contract" : "Your contract", g_Contract[client].name);
-		TitanMenu_Fit(fit, sizeof(fit), line);
-		ConTracker_State(client, state, sizeof(state));
-		if (Cache_StuckHere(client))
+		int n = order[i];
+		if (Cache_StuckHere(client, n))
 		{
-			StrCat(state, sizeof(state), "\nCan't progress on this map");
+			kind[0] = '\0';
+			strcopy(state, sizeof(state), "Can't progress on this map");
 		}
-		menu.AddItem("current", fit);
+		else
+		{
+			Progress_Label(client, n, kind, sizeof(kind));
+			StrCat(kind, sizeof(kind), ": ");
+			ConTracker_State(client, n, state, sizeof(state));
+		}
+		Format(line, sizeof(line), FIT_NAME ... "\n   " ... FIT_FILLER ... "%s", g_Contract[client][n].name, kind, state);
+		Format(info, sizeof(info), "%s%s", CONTRACT_RUN_ITEM, g_Contract[client][n].runId);
+		menu.AddItem(info, line);
 	}
-	// Shared header (include/titan/menu.inc, #906); the state of the contract is its subtitle (#1704).
-	TitanMenu_SetTitle(menu, "Contracts", state);
+	// Shared header (include/titan/menu.inc, #906); how many places are taken is its subtitle.
+	line[0] = '\0';
+	if (held > 0)
+	{
+		Format(line, sizeof(line), "%d of %d contract places taken", Places_Taken(client), Places_Count(client));
+	}
+	TitanMenu_SetTitle(menu, "Contracts", line);
 	if (CommandExists("sm_quest"))
 	{
 		menu.AddItem("daily", "Daily contracts");
@@ -201,6 +216,7 @@ void ConTracker_Main(int client, int market, bool quiet = false)
 	}
 	menu.AddItem("market", line);
 	menu.ExitBackButton = CommandExists("sm_today"); // Back: the !today hub, like !help
+	Titan_FitMenu(menu, "contracts menu");
 	if (menu.Display(client, MENU_TIME_FOREVER))
 	{
 		Offers_Shown(client, menu, CONTRACT_VIEW_MAIN);
@@ -211,11 +227,11 @@ public int ConTracker_MainHandler(Menu menu, MenuAction action, int client, int 
 {
 	if (action == MenuAction_Select)
 	{
-		char item[16];
+		char item[40];
 		menu.GetItem(param, item, sizeof(item));
-		if (StrEqual(item, "current"))
+		if (strncmp(item, CONTRACT_RUN_ITEM, strlen(CONTRACT_RUN_ITEM)) == 0)
 		{
-			ConTracker_Active(client);
+			ConTracker_Active(client, item[strlen(CONTRACT_RUN_ITEM)]);
 		}
 		else
 		{
@@ -282,50 +298,53 @@ void Contracts_AddWrapped(char[] out, int maxlen, const char[] indent, const cha
 	}
 }
 
-/** Legacy ConTracker_ViewActiveContract: details, objectives, rewards, turn in / cancel. */
-void ConTracker_Active(int client)
+/** Legacy ConTracker_ViewActiveContract, for the held contract of `runId`: details, objectives, rewards, turn in / cancel. */
+void ConTracker_Active(int client, const char[] runId)
 {
 	Menu menu = new Menu(ConTracker_ActiveHandler);
 	EmitSoundToClient(client, SND_CYOA_OPEN);
-	if (!g_Contract[client].active)
+	int n = Places_Find(client, runId);
+	if (n == -1)
 	{
 		TitanMenu_SetTitle(menu, "Contracts -> Your contract");
-		menu.AddItem("", "No contract taken", ITEMDRAW_DISABLED);
+		menu.AddItem("", "You do not have this contract any more", ITEMDRAW_DISABLED);
 		menu.ExitBackButton = true;
 		menu.Display(client, MENU_TIME_FOREVER);
 		return;
 	}
 	char text[256], details[1536], expected[96], state[48], number[16], goal[16];
-	bool overdue = Format_SecondsLeft(client) <= 0;
-	Format_Expected(client, overdue, true, expected, sizeof(expected));
-	ConTracker_State(client, state, sizeof(state));
+	bool overdue = Format_SecondsLeft(client, n) <= 0;
+	Format_Expected(client, n, overdue, true, expected, sizeof(expected));
+	ConTracker_State(client, n, state, sizeof(state));
 	strcopy(details, sizeof(details), state);
-	if (Cache_StuckHere(client))
+	if (Cache_StuckHere(client, n))
 	{
 		StrCat(details, sizeof(details), "\nCan't progress on this map"); // the panel leaves it out (#1419, #1501)
 	}
 	Contracts_AddWrapped(details, sizeof(details), "", expected);
 	StrCat(details, sizeof(details), "\n \nObjectives");
-	for (int i = 0; i < g_Contract[client].taskCount; i++)
+	for (int i = 0; i < g_Contract[client][n].taskCount; i++)
 	{
-		Objective_Number(g_Tasks[client][i].goal, goal, sizeof(goal));
-		if (g_Contract[client].scoreMode)
+		Objective_Number(g_Tasks[client][TASK(n, i)].goal, goal, sizeof(goal));
+		if (g_Contract[client][n].scoreMode)
 		{
-			Format(text, sizeof(text), "- " ... FIT_NAME ... " +%s CP", g_Tasks[client][i].name, goal);
+			Format(text, sizeof(text), "- " ... FIT_NAME ... " +%s CP", g_Tasks[client][TASK(n, i)].name, goal);
 		}
 		else
 		{
-			Objective_Number(Contracts_TaskCurrent(client, i), number, sizeof(number));
-			Format(text, sizeof(text), "- " ... FIT_NAME ... " %s/%s", g_Tasks[client][i].name, number, goal);
+			Objective_Number(Contracts_TaskCurrent(client, n, i), number, sizeof(number));
+			Format(text, sizeof(text), "- " ... FIT_NAME ... " %s/%s", g_Tasks[client][TASK(n, i)].name, number, goal);
 		}
 		Contracts_AddWrapped(details, sizeof(details), "  ", text);
 	}
 	StrCat(details, sizeof(details), "\n \nRewards");
-	int rewards = TitanAPI_GetArrayLength(client, "contracts.active.rewards");
-	char path[64], label[128];
+	char path[64], field[32], label[128];
+	Cache_Path(client, n, "rewards", path, sizeof(path));
+	int rewards = TitanAPI_GetArrayLength(client, path);
 	for (int i = 0; i < rewards; i++)
 	{
-		Format(path, sizeof(path), "contracts.active.rewards.%d.label", i);
+		Format(field, sizeof(field), "rewards.%d.label", i);
+		Cache_Path(client, n, field, path, sizeof(path));
 		if (TitanAPI_GetString(client, path, label, sizeof(label)))
 		{
 			TitanAPI_SanitizeRemoteText(label, sizeof(label));
@@ -340,39 +359,39 @@ void ConTracker_Active(int client)
 	// Title: the name, what it asks and who gave it; side contracts are solo
 	// daily extras and show no guild or author (#62).
 	char title[1024], stars[32];
-	Objective_Stars(g_Contract[client].level, stars, sizeof(stars));
+	Objective_Stars(g_Contract[client][n].level, stars, sizeof(stars));
 	strcopy(title, sizeof(title), "Contracts -> Your contract");
-	Format(text, sizeof(text), FIT_NAME ... " %s", g_Contract[client].name, stars);
+	Format(text, sizeof(text), FIT_NAME ... " %s", g_Contract[client][n].name, stars);
 	Contracts_AddWrapped(title, sizeof(title), "", text);
 	// The page is one TF2 menu: Titan_FitMenu shortens the names and this text first.
-	if (g_Contract[client].description[0] != '\0')
+	if (g_Contract[client][n].description[0] != '\0')
 	{
-		Format(text, sizeof(text), FIT_DETAIL, g_Contract[client].description);
+		Format(text, sizeof(text), FIT_DETAIL, g_Contract[client][n].description);
 		Contracts_AddWrapped(title, sizeof(title), "", text);
 	}
-	if (ConTracker_IsSide(client))
+	if (ConTracker_IsSide(client, n))
 	{
 		StrCat(title, sizeof(title), "\nSide contract");
 	}
 	else
 	{
-		Format(text, sizeof(text), "From " ... FIT_NAME, g_Contract[client].author);
+		Format(text, sizeof(text), "From " ... FIT_NAME, g_Contract[client][n].author);
 		Contracts_AddWrapped(title, sizeof(title), "", text);
 	}
 	Titan_MenuTitle(menu, "%s", title);
-	menu.AddItem("current", details);
+	menu.AddItem(runId, details); // the handler reads the run from this item
 
-	if (g_Contract[client].status == CONTRACT_STATUS_COMPLETE)
+	if (g_Contract[client][n].status == CONTRACT_STATUS_COMPLETE)
 	{
 		menu.AddItem("TurnIn", ">>> Turn in contract");
 	}
-	else if (g_Contract[client].status == CONTRACT_STATUS_ACTIVE)
+	else if (g_Contract[client][n].status == CONTRACT_STATUS_ACTIVE)
 	{
 		menu.AddItem("Cancel", "Cancel contract");
 	}
 	// Track / Untrack: an untracked contract still counts, it is only hidden
 	// from the side panel (#748).
-	menu.AddItem("Track", TitanTracking_Is(client, "contract", g_Contract[client].runId)
+	menu.AddItem("Track", TitanTracking_Is(client, "contract", g_Contract[client][n].runId)
 		? "Untrack (hide from side panel)" : "Track (show on side panel)");
 	menu.ExitBackButton = true;
 	Titan_FitMenu(menu, "contract page");
@@ -383,23 +402,24 @@ public int ConTracker_ActiveHandler(Menu menu, MenuAction action, int client, in
 {
 	if (action == MenuAction_Select)
 	{
-		char item[16];
+		char item[32], runId[32];
 		menu.GetItem(param, item, sizeof(item));
+		menu.GetItem(0, runId, sizeof(runId));
 		if (StrEqual(item, "TurnIn"))
 		{
-			Actions_TurnIn(client);
+			Actions_TurnIn(client, runId);
 		}
 		else if (StrEqual(item, "Cancel"))
 		{
-			Actions_CancelMenu(client);
+			Actions_CancelMenu(client, runId);
 		}
 		else if (StrEqual(item, "Track"))
 		{
-			ConTracker_ToggleTrack(client);
+			ConTracker_ToggleTrack(client, runId);
 		}
 		else
 		{
-			ConTracker_Active(client);
+			ConTracker_Active(client, runId);
 		}
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
@@ -413,25 +433,26 @@ public int ConTracker_ActiveHandler(Menu menu, MenuAction action, int client, in
 	return 0;
 }
 
-/** Track or untrack the open contract (`tracking.set`), shown at once, then the view again. */
-static void ConTracker_ToggleTrack(int client)
+/** Track or untrack the contract of `runId` (`tracking.set`), shown at once, then the view again. */
+static void ConTracker_ToggleTrack(int client, const char[] runId)
 {
-	if (!g_Contract[client].active || !g_bApi)
+	int n = Places_Find(client, runId);
+	if (n == -1 || !g_bApi)
 	{
 		return;
 	}
-	bool tracked = !TitanTracking_Is(client, "contract", g_Contract[client].runId);
-	if (!TitanTracking_Set(client, "contract", g_Contract[client].runId, tracked))
+	bool tracked = !TitanTracking_Is(client, "contract", runId);
+	if (!TitanTracking_Set(client, "contract", runId, tracked))
 	{
 		Titan_PrintToChat(client, "Service temporarily unavailable. Please try again later.");
 	}
 	else
 	{
-		TitanTracking_PatchLocal(client, "contract", g_Contract[client].runId, tracked);
-		TitanTracking_Hint(client, tracked, Panel_FitsMap(client));
+		TitanTracking_PatchLocal(client, "contract", runId, tracked);
+		TitanTracking_Hint(client, tracked, Panel_FitsMap(client, n));
 		Panel_Refresh(client);
 	}
-	ConTracker_Active(client);
+	ConTracker_Active(client, runId);
 }
 
 /** A refused Track / Untrack: the server's list comes back, with the reason. */

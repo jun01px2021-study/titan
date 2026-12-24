@@ -37,19 +37,19 @@ describe("a contract taken outside this server's menu", () => {
 
 	test("in game or carried over by a join, it is loaded, then logged from live data only", () => {
 		expect(fn(contracts, "Cache_OnSectionUpdated")).toMatch(
-			/Cache_Load\(client\);\s*Cache_LogRun\(client, changed\);/u
+			/Cache_Load\(client\);\s*Cache_LogRuns\(client, true\);/u
 		);
 		expect(fn(contracts, "Cache_OnPlayerLoaded")).toMatch(
-			/Cache_Load\(client\);\s*Cache_LogRun\(client, false\);/u
+			/Cache_Load\(client\);\s*Cache_LogRuns\(client, false\);/u
 		);
 		expect(read("titan-contracts.sp")).toMatch(
 			/TitanAPI_OnPlayerLoaded\(int client, bool fromCache\)\s*\{\s*Cache_OnPlayerLoaded\(client\);/u
 		);
-		const log = fn(contracts, "Cache_LogRun");
+		const log = fn(contracts, "Cache_LogRuns");
 		expect(log).toMatch(
-			/TitanAPI_GetJSON\(client, "contracts\.active"\);\s*if \(live == null\)\s*\{\s*return;/u
+			/TitanAPI_GetJSON\(client, s_bList\[client\] \? "contracts\.list" : "contracts\.active"\);\s*if \(section == null\)\s*\{\s*return;/u
 		);
-		expect(log.indexOf("live == null")).toBeLessThan(
+		expect(log.indexOf("section == null")).toBeLessThan(
 			log.indexOf("LogMessage(")
 		);
 	});
@@ -64,14 +64,14 @@ describe("a contract taken outside this server's menu", () => {
 		const menu = read("titan-contracts/contracker.sp");
 		for (const page of ["ConTracker_Main", "ConTracker_Active"]) {
 			const source = fn(menu, page);
-			expect(source).toContain("Cache_StuckHere(client)");
+			expect(source).toContain("Cache_StuckHere(client, n)");
 			expect(source).toContain("Can't progress on this map");
 		}
 	});
 
 	test("rules that are not here yet are not called stuck", () => {
 		expect(fn(contracts, "Cache_StuckHere")).toMatch(
-			/if \(!s_bRuled\[client\]\[i\]\)\s*\{\s*return false;/u
+			/if \(!ruled\)\s*\{\s*return false;/u
 		);
 	});
 });

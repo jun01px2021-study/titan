@@ -9,6 +9,7 @@ void Actions_Refresh(int client)
 }
 
 #define ACTION_LATE_SECONDS 6.0
+#define CONTRACT_HELD_TEXT "You already have this contract. Finish and turn it in, or drop it, to take it again."
 
 void Actions_Unavailable(int client, TitanEventStatus status)
 {
@@ -28,22 +29,34 @@ bool Actions_IsLate(int client)
 	return g_fActionAt[client] <= 0.0 || GetEngineTime() - g_fActionAt[client] > ACTION_LATE_SECONDS;
 }
 
-/* ---------------------------------- accept --------------------------------- */
-
-/** Run id of the last contract this player took in this server's menu (#1097). */
-static char s_sTakenHere[MAXPLAYERS + 1][32];
-
-/** Whether `runId` came from this server's menu (an accept waiting or applied here). */
-bool Actions_TakenHere(int client, const char[] runId)
+/** True, and the player is told, while an action on another contract waits for its result. */
+bool Actions_OtherWaits(int client, const char[] runId = "")
 {
-	return Contracts_ActionBusy(client) || StrEqual(s_sTakenHere[client], runId);
+	if (!Contracts_ActionBusy(client) || StrEqual(g_sActionRun[client], runId))
+	{
+		return false;
+	}
+	Titan_PrintToChat(client, "Your last contract action is still going through. Try again in a moment.");
+	return true;
 }
+
+/* ---------------------------------- accept --------------------------------- */
 
 void Actions_Accept(int client, const char[] contractId, const char[] offerId)
 {
-	if (g_Contract[client].active)
+	if (Actions_OtherWaits(client))
 	{
-		Titan_PrintToChat(client, "Unable to accept contract as you are currently on another one.");
+		return;
+	}
+	char full[192];
+	if (Places_Holds(client, contractId))
+	{
+		Titan_PrintToChat(client, "%s", CONTRACT_HELD_TEXT);
+		return;
+	}
+	if (Places_Full(client, full, sizeof(full)))
+	{
+		Titan_PrintToChat(client, "%s", full);
 		return;
 	}
 	// The claim stays a server answer (one offer, first come first served): the
@@ -58,7 +71,7 @@ void Actions_Accept(int client, const char[] contractId, const char[] offerId)
 	payload.SetString("contractId", contractId);
 	if (TitanAPI_Emit(client, TITAN_EV_CONTRACTS_ACCEPT, payload, TITAN_EV_CONTRACTS_ACCEPT_FLAGS))
 	{
-		g_fActionAt[client] = GetEngineTime();
+		Contracts_ActionStart(client);
 	}
 	else
 	{
@@ -133,7 +146,18 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 	{
 		if (StrEqual(code, "ALREADY_ACTIVE"))
 		{
-			Titan_PrintToChat(client, "You already have a contract active.");
+			// The plugin did not know yet: taken on the website, or Titan+ just ended.
+			char full[192];
+			if (!Places_Full(client, full, sizeof(full)))
+			{
+				strcopy(full, sizeof(full), "All of your contract places are taken. Finish or drop one first.");
+			}
+			Titan_PrintToChat(client, "%s", full);
+			Actions_Refresh(client);
+		}
+		else if (StrEqual(code, "ALREADY_HELD"))
+		{
+			Titan_PrintToChat(client, "%s", CONTRACT_HELD_TEXT);
 		}
 		else if (StrEqual(code, "NO_TASKS"))
 		{
@@ -152,7 +176,7 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 		Actions_Unavailable(client, status);
 		return;
 	}
-	char name[96], author[64], stars[32], who[TITAN_CHAT_NAME_BYTES], sound[CONTRACT_SOUND_MAX];
+	char name[96], author[64], stars[32], who[TITAN_CHAT_NAME_BYTES], sound[CONTRACT_SOUND_MAX], runId[32];
 	if (result != null)
 	{
 		if (!result.HasKey("acceptSound") || !result.GetString("acceptSound", sound, sizeof(sound)))
@@ -161,7 +185,8 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 		}
 		result.GetString("name", name, sizeof(name));
 		result.GetString("author", author, sizeof(author));
-		result.GetString("runId", s_sTakenHere[client], sizeof(s_sTakenHere[]));
+		result.GetString("runId", runId, sizeof(runId));
+		Cache_MarkKnown(runId);
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
 		TitanAPI_SanitizeRemoteText(author, sizeof(author));
 		Objective_Stars(result.GetInt("level"), stars, sizeof(stars));
@@ -180,26 +205,27 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 
 /* ---------------------------------- cancel --------------------------------- */
 
-void Actions_CancelMenu(int client)
+void Actions_CancelMenu(int client, const char[] runId)
 {
-	if (!g_Contract[client].active)
+	int n = Places_Find(client, runId);
+	if (n == -1)
 	{
 		return;
 	}
 	Menu menu = new Menu(Actions_CancelHandler);
 	EmitSoundToClient(client, SND_CYOA_OPEN);
 	// Side contracts cost nothing to drop (contracts.ts on the server).
-	int fee = ConTracker_IsSide(client) ? 0 : Contracts_AbandonFee(client);
+	int fee = ConTracker_IsSide(client, n) ? 0 : Contracts_AbandonFee(client, n);
 	bool enough = Contracts_Credits(client) >= fee;
 	char about[256], charge[24];
-	Titan_WrapText(g_Contract[client].name, about, sizeof(about), TITAN_MENU_WIDTH);
+	Titan_WrapText(g_Contract[client][n].name, about, sizeof(about), TITAN_MENU_WIDTH);
 	if (fee > 0)
 	{
 		Titan_FormatCredits(fee, charge, sizeof(charge));
 		Format(about, sizeof(about), "%s\nFee: %s%s", about, charge, enough ? "" : "\nNot enough credits.");
 	}
 	TitanMenu_SetTitle(menu, "Cancel this contract?", about);
-	menu.AddItem(g_Contract[client].runId, "Yes, cancel it", enough ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	menu.AddItem(runId, "Yes, cancel it", enough ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	menu.AddItem("Back", "No, keep it");
 	menu.ExitBackButton = false;
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -210,14 +236,14 @@ public int Actions_CancelHandler(Menu menu, MenuAction action, int client, int p
 	if (action == MenuAction_Select)
 	{
 		char runId[32];
-		menu.GetItem(param, runId, sizeof(runId));
+		menu.GetItem(0, runId, sizeof(runId));
 		if (param == 0)
 		{
 			Actions_Abandon(client, runId);
 		}
 		else
 		{
-			ConTracker_Active(client);
+			ConTracker_Active(client, runId);
 		}
 	}
 	else if (action == MenuAction_End)
@@ -229,9 +255,13 @@ public int Actions_CancelHandler(Menu menu, MenuAction action, int client, int p
 
 void Actions_Abandon(int client, const char[] runId)
 {
-	if (!g_Contract[client].active || !StrEqual(runId, g_Contract[client].runId))
+	if (Places_Find(client, runId) == -1)
 	{
-		Titan_PrintToChat(client, "Unable to abandon contract as you are not on one.");
+		Titan_PrintToChat(client, "You do not have this contract any more.");
+		return;
+	}
+	if (Actions_OtherWaits(client, runId))
+	{
 		return;
 	}
 	// The fee is charged server-side: wait for it, one request at a time (#41).
@@ -244,7 +274,7 @@ void Actions_Abandon(int client, const char[] runId)
 	payload.SetString("runId", runId);
 	if (TitanAPI_Emit(client, TITAN_EV_CONTRACTS_ABANDON, payload, TITAN_EV_CONTRACTS_ABANDON_FLAGS))
 	{
-		g_fActionAt[client] = GetEngineTime();
+		Contracts_ActionStart(client, runId);
 	}
 	else
 	{
@@ -273,7 +303,7 @@ void Actions_OnAbandonResult(const char[] steamId64, TitanEventStatus status, co
 		}
 		else if (StrEqual(code, "NOT_ACTIVE"))
 		{
-			Titan_PrintToChat(client, "Unable to abandon contract as you are not on one.");
+			Titan_PrintToChat(client, "You do not have this contract any more.");
 		}
 		Actions_Unavailable(client, status);
 		Actions_Refresh(client);
@@ -295,7 +325,8 @@ void Actions_OnAbandonResult(const char[] steamId64, TitanEventStatus status, co
 	Objective_ChatName(client, who, sizeof(who));
 	Titan_PrintNamed(0, "%s has cancelled their '%s %s' contract from %s and was charged %s", who, name, stars, author, charge);
 	EmitSoundToClient(client, Objective_IsHalloween() ? SND_CANCEL_HALLOWEEN : SND_CANCEL);
-	Cache_Clear(client);
+	Places_Close(client, g_sActionRun[client]);
+	Panel_Refresh(client);
 	Actions_Refresh(client);
 	if (!late)
 	{
@@ -353,9 +384,12 @@ void Actions_OnCompleted(int client, JSONObject data)
 	}
 
 	char label[32] = "contract";
-	if (g_Contract[client].active && StrEqual(runId, g_Contract[client].runId))
+	int n = Places_Find(client, runId);
+	if (n != -1)
 	{
-		Progress_Label(client, label, sizeof(label));
+		g_Contract[client][n].status = CONTRACT_STATUS_COMPLETE;
+		g_Contract[client][n].completing = false;
+		Progress_Label(client, n, label, sizeof(label));
 	}
 	Objective_ChatName(client, who, sizeof(who));
 	if (data.GetBool("onTime"))
@@ -369,8 +403,6 @@ void Actions_OnCompleted(int client, JSONObject data)
 		Law_Progress(client, 0, LAW_FINISH_JOB_LATE);
 		Titan_PrintNamed(0, "%s finished their %s '%s' late", who, label, name);
 	}
-	g_Contract[client].status = CONTRACT_STATUS_COMPLETE;
-	g_Contract[client].completing = false;
 	Actions_Refresh(client);
 	ConTracker_Open(client);
 }

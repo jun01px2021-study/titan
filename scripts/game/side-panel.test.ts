@@ -68,7 +68,7 @@ describe("side panel spacing (#889)", () => {
 
 	test("name, objective and progress stand apart (#1588)", () => {
 		expect(panel).toContain('" \\n%s\\n", out)');
-		expect(panel).toContain('"%s %s\\n%s \\n%s\\n \\n"');
+		expect(panel).toContain('"%s %s\\n%s\\n%s \\n%s\\n \\n"');
 		expect(quests).toContain('"%s\\n \\n%s/%s\\n \\n"');
 		// titan-hud ends a challenge at " \\n": the gap inside one is not that.
 		expect(challenges).toContain('#define PANEL_GAP "  \\n"');
@@ -100,8 +100,7 @@ describe("side panel pages (#1413)", () => {
 
 describe("only what can progress on this map (#1419)", () => {
 	test("contracts, challenges and quests", () => {
-		expect(panel).toContain('"jobStats") && Panel_FitsMap(client);');
-		expect(panel).toContain("if (automatic || !shown)");
+		expect(panel).toContain("rank < 0 || !Panel_FitsMap(client, n)");
 		expect(challenges).toContain("!= -1 && slot.local && Panel_Block(");
 		expect(quests).toContain("s_bLocal[index] && StrEqual(");
 		expect(quests).toContain("|| !s_bLocal[index] || g_Quest");
@@ -135,10 +134,11 @@ describe("only what the player tracks, on Auto and on Manual (#1419)", () => {
 	test("a contract needs its place in the tracked list", () => {
 		// -1 also while that list is not known yet.
 		expect(panel).toContain(
-			'TitanTracking_Rank(client, "contract", g_Contract[client].runId, -1)'
+			'TitanTracking_Rank(client, "contract", g_Contract[client][n].runId, -1)'
 		);
-		expect(panel).toContain("bool shown = rank >= 0 && ");
-		expect(panel).toContain("if (automatic && shown)");
+		expect(panel).toMatch(
+			/if \(rank < 0 \|\| [^\n]*\)\s*\{\s*continue;\s*\}\s*if \(automatic\)/u
+		);
 	});
 
 	test("a quest that is not tracked is skipped", () => {
@@ -184,7 +184,7 @@ describe("side panel Auto mode (#1419)", () => {
 
 	test("offered blocks end in one blank line", () => {
 		expect(panel).toContain(
-			'FormatEx(block, sizeof(block), "%s %s\\n%s \\n%s\\n \\n"'
+			'FormatEx(block, sizeof(block), "%s %s\\n%s\\n%s \\n%s\\n \\n"'
 		);
 		expect(quests).toContain('"%s\\n \\n%s/%s\\n \\n"');
 	});

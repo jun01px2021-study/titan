@@ -337,8 +337,18 @@ static void Offers_DrawDetail(int client, JSONObject detail, bool quiet)
 	StrCat(title, sizeof(title), rankBlock);
 	Format(line, sizeof(line), "\nDifficulty %s\nExpires in %s", stars, expires);
 	StrCat(title, sizeof(title), line);
-	bool busy = g_Contract[client].active;
-	if (!busy)
+	char full[192];
+	bool holds = Places_Holds(client, g_sDetailContract[client]);
+	bool busy = Places_Full(client, full, sizeof(full)) || holds;
+	if (holds)
+	{
+		strcopy(full, sizeof(full), "You already have this contract.");
+	}
+	if (busy)
+	{
+		Contracts_AddWrapped(title, sizeof(title), "", full);
+	}
+	else
 	{
 		// The rule of this contract: when it is due if you take it now.
 		char end[32], zone[16];
@@ -352,7 +362,7 @@ static void Offers_DrawDetail(int client, JSONObject detail, bool quiet)
 	menu.AddItem("", rewards, ITEMDRAW_DISABLED);
 	char info[72];
 	Format(info, sizeof(info), "%s|%s", g_sDetailContract[client], offerId);
-	menu.AddItem(info, busy ? "Take it (you already have one)" : "Take this contract", busy ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
+	menu.AddItem(info, busy ? (holds ? "Take it (you have it)" : "Take it (no free place)") : "Take this contract", busy ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	menu.ExitBackButton = true;
 	Titan_FitMenu(menu, "contract offer");
 	if (menu.Display(client, MENU_TIME_FOREVER))

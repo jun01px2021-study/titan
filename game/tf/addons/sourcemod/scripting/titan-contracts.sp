@@ -5,7 +5,7 @@
 // contracker_active, accept, abandon, turnin, complete, function, stock,
 // variable, command, contracker_campaign).
 //
-// No SQL: the active contract is the `contracts` snapshot section; offers come
+// No SQL: the held contracts (#1858) are the `contracts` snapshot section; offers come
 // from GET /contracts/offers and /contracts/offers/:contractId, kept in plugin
 // memory and refreshed in the background (offers.sp, #41). Accepting,
 // cancelling and turning in are immediate events
@@ -14,11 +14,12 @@
 // `contract:<runId>:<taskId>`; completion is detected server-side (notice
 // `contracts.completed`); overdue runs are swept by the `game-contracts-overdue` job.
 //
-// Modules (titan-contracts/*.sp): globals, cache (snapshot → tasks), format
+// Modules (titan-contracts/*.sp): globals, places (how many contracts a player
+// holds and may hold), cache (snapshot → tasks), format
 // (time estimate, progress bar), progress (Titan_OnLaw), contracker (main and
-// active views), offers (limited timed contracts, tutorial), actions (accept,
+// contract views), offers (limited timed contracts, tutorial), actions (accept,
 // cancel, turn in, results, completion notice), panel (titan-hud lines, only
-// a tracked contract: the `tracking` section, include/titan/tracking.inc, #748).
+// tracked contracts: the `tracking` section, include/titan/tracking.inc, #748).
 #pragma semicolon 1
 #pragma newdecls required
 #pragma dynamic 65536
@@ -54,6 +55,7 @@
 #define REQUIRE_PLUGIN
 
 #include "titan-contracts/globals.sp"
+#include "titan-contracts/places.sp"
 #include "titan-contracts/cache.sp"
 #include "titan-contracts/format.sp"
 #include "titan-contracts/progress.sp"

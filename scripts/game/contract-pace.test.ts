@@ -34,7 +34,7 @@ describe("in-game contract estimate", () => {
 	});
 
 	test("every task weighs the same", () => {
-		expect(format).toContain("float Format_FractionDone(int client)");
+		expect(format).toContain("float Format_FractionDone(int client, int n)");
 		expect(format).toContain("sum / float(count)");
 	});
 

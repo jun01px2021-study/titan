@@ -274,7 +274,13 @@ static void Today_Render(int client, JSONObject feed)
 
 	// ConTracker (challenges-contracts snapshot)
 	char contract[64];
-	if (g_bApi && TitanAPI_GetString(client, "contracts.active.name", contract, sizeof(contract)) && contract[0] != '\0')
+	int held = g_bApi ? TitanAPI_GetArrayLength(client, "contracts.list") : -1;
+	if (held > 1)
+	{
+		Format(text, sizeof(text), "Your contracts (%d)", held); // each one is in its menu (#1858)
+		EmitSoundToClient(client, "ui/quest_alert.wav");
+	}
+	else if (g_bApi && TitanAPI_GetString(client, "contracts.active.name", contract, sizeof(contract)) && contract[0] != '\0')
 	{
 		TitanAPI_SanitizeRemoteText(contract, sizeof(contract));
 		int deadline;

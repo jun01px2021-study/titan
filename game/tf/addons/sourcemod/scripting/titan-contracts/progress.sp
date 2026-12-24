@@ -20,9 +20,12 @@ public void Progress_OnPlayerSpawn(Event event, const char[] name, bool dontBroa
 	{
 		return;
 	}
-	for (int i = 0; i < g_Contract[client].taskCount; i++)
+	for (int n = 0; n < g_iHeld[client]; n++)
 	{
-		Objective_OnSpawn(g_Tasks[client][i].st);
+		for (int i = 0; i < g_Contract[client][n].taskCount; i++)
+		{
+			Objective_OnSpawn(g_Tasks[client][TASK(n, i)].st);
+		}
 	}
 	Cache_TellStuck(client);
 }
@@ -35,44 +38,55 @@ public void Progress_OnRound(Event event, const char[] name, bool dontBroadcast)
 	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		for (int i = 0; i < g_Contract[client].taskCount; i++)
+		for (int n = 0; n < g_iHeld[client]; n++)
 		{
-			Objective_OnRound(g_Tasks[client][i].st);
+			for (int i = 0; i < g_Contract[client][n].taskCount; i++)
+			{
+				Objective_OnRound(g_Tasks[client][TASK(n, i)].st);
+			}
 		}
 	}
 }
 
-static bool Progress_GoalReached(int client)
+static bool Progress_GoalReached(int client, int n)
 {
-	if (g_Contract[client].scoreMode)
+	if (g_Contract[client][n].scoreMode)
 	{
-		return Contracts_ScoreCurrent(client) >= g_Contract[client].goal;
+		return Contracts_ScoreCurrent(client, n) >= g_Contract[client][n].goal;
 	}
-	for (int i = 0; i < g_Contract[client].taskCount; i++)
+	for (int i = 0; i < g_Contract[client][n].taskCount; i++)
 	{
-		if (!g_Tasks[client][i].bonus && Contracts_TaskCurrent(client, i) < g_Tasks[client][i].goal)
+		if (!g_Tasks[client][TASK(n, i)].bonus && Contracts_TaskCurrent(client, n, i) < g_Tasks[client][TASK(n, i)].goal)
 		{
 			return false;
 		}
 	}
-	return g_Contract[client].taskCount > 0;
+	return g_Contract[client][n].taskCount > 0;
 }
 
-/** New values of the contract, or points the server refused: look again once all of it is in. */
+/** New values of the contracts, or points the server refused: look again once all of it is in. */
 void Progress_CheckGoalSoon(int client)
 {
-	if (client > 0 && g_Contract[client].active && Titan_GoalWaiting(client, g_Contract[client].runId))
+	if (client <= 0)
 	{
-		RequestFrame(Progress_CheckGoal, GetClientUserId(client));
+		return;
+	}
+	for (int n = 0; n < g_iHeld[client]; n++)
+	{
+		if (g_Contract[client][n].active && Titan_GoalWaiting(client, g_Contract[client][n].runId))
+		{
+			RequestFrame(Progress_CheckGoals, GetClientUserId(client)); // one look at all of them
+			return;
+		}
 	}
 }
 
-/** Points of this contract the server has not answered yet. */
-static bool Progress_Pending(int client)
+/** Points of contract `n` the server has not answered yet. */
+static bool Progress_Pending(int client, int n)
 {
-	for (int i = 0; i < g_Contract[client].taskCount; i++)
+	for (int i = 0; i < g_Contract[client][n].taskCount; i++)
 	{
-		if (TitanAPI_GetPendingCounter(client, g_Tasks[client][i].key) != 0)
+		if (TitanAPI_GetPendingCounter(client, g_Tasks[client][TASK(n, i)].key) != 0)
 		{
 			return true;
 		}
@@ -80,120 +94,188 @@ static bool Progress_Pending(int client)
 	return false;
 }
 
-public void Progress_CheckGoal(any userid)
+public void Progress_CheckGoals(any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (!Contracts_IsHuman(client) || !g_Contract[client].active || !Titan_GoalWaiting(client, g_Contract[client].runId))
+	if (!Contracts_IsHuman(client))
 	{
 		return;
 	}
-	if (g_Contract[client].status == CONTRACT_STATUS_COMPLETE)
+	for (int n = 0; n < g_iHeld[client]; n++)
 	{
-		// A contract made by a player has no notice: its status is the answer.
-		Titan_GoalConfirmed(client, g_Contract[client].runId);
-		Titan_PrintToChat(client, "Your contract '%s' is ready to turn in.", g_Contract[client].name);
-	}
-	else if (g_Contract[client].status == CONTRACT_STATUS_ACTIVE && !Progress_Pending(client) && !Progress_GoalReached(client))
-	{
-		Titan_GoalRefused(client, g_Contract[client].runId);
-		g_Contract[client].completing = false;
-		Titan_PrintToChat(client, "The server counted fewer points for '%s', so it is not complete yet. Keep going.", g_Contract[client].name);
+		Progress_CheckGoal(client, n);
 	}
 }
 
-/** What the hint calls the player's contract, in the words of the site (#1558). */
-void Progress_Label(int client, char[] out, int maxlen)
+static void Progress_CheckGoal(int client, int n)
 {
-	if (ConTracker_IsSide(client))
+	if (!g_Contract[client][n].active || !Titan_GoalWaiting(client, g_Contract[client][n].runId))
+	{
+		return;
+	}
+	if (g_Contract[client][n].status == CONTRACT_STATUS_COMPLETE)
+	{
+		// A contract made by a player has no notice: its status is the answer.
+		Titan_GoalConfirmed(client, g_Contract[client][n].runId);
+		Titan_PrintToChat(client, "Your contract '%s' is ready to turn in.", g_Contract[client][n].name);
+	}
+	else if (g_Contract[client][n].status == CONTRACT_STATUS_ACTIVE && !Progress_Pending(client, n) && !Progress_GoalReached(client, n))
+	{
+		Titan_GoalRefused(client, g_Contract[client][n].runId);
+		g_Contract[client][n].completing = false;
+		Titan_PrintToChat(client, "The server counted fewer points for '%s', so it is not complete yet. Keep going.", g_Contract[client][n].name);
+	}
+}
+
+/** What the hint, the menu and the side panel call contract `n`, in the words of the site (#1558). */
+void Progress_Label(int client, int n, char[] out, int maxlen)
+{
+	if (ConTracker_IsSide(client, n))
 	{
 		strcopy(out, maxlen, "Side Contract");
 		return;
 	}
-	strcopy(out, maxlen, StrEqual(g_Contract[client].category, "class") ? "Class Contract" : "Market Contract");
+	strcopy(out, maxlen, StrEqual(g_Contract[client][n].category, "class") ? "Class Contract" : "Market Contract");
 }
 
 /** The round summary (#347): what a task gained, or the score of a contract that counts one. */
-static void Progress_Summary(int client, int task, const char[] label, int before)
+static void Progress_Summary(int client, int n, int task, const char[] label, int before)
 {
-	if (g_Contract[client].scoreMode)
+	if (g_Contract[client][n].scoreMode)
 	{
-		int score = Contracts_ScoreCurrent(client);
-		Titan_SummaryAdd(client, g_Contract[client].runId, label, g_Contract[client].name, score - before, score, g_Contract[client].goal);
+		int score = Contracts_ScoreCurrent(client, n);
+		Titan_SummaryAdd(client, g_Contract[client][n].runId, label, g_Contract[client][n].name, score - before, score, g_Contract[client][n].goal);
 		return;
 	}
-	int current = Contracts_TaskCurrent(client, task);
-	Titan_SummaryAdd(client, g_Tasks[client][task].key, label, g_Tasks[client][task].name, current - before, current, g_Tasks[client][task].goal);
+	int current = Contracts_TaskCurrent(client, n, task);
+	Titan_SummaryAdd(client, g_Tasks[client][TASK(n, task)].key, label, g_Tasks[client][TASK(n, task)].name, current - before, current, g_Tasks[client][TASK(n, task)].goal);
 }
 
-void Progress_OnLaw(int client, const char[] code, int amount, int client2, int extra)
+/** Whether contract `n` counts now. */
+static bool Progress_Runs(int client, int n)
 {
-	if (!g_bApi || amount <= 0 || !Contracts_IsHuman(client) || !g_Contract[client].active
-		|| g_Contract[client].status != CONTRACT_STATUS_ACTIVE || g_Contract[client].completing
-		|| Contracts_Now() < g_Contract[client].acceptedAt)
+	return g_Contract[client][n].active && g_Contract[client][n].status == CONTRACT_STATUS_ACTIVE
+		&& !g_Contract[client][n].completing && Contracts_Now() >= g_Contract[client][n].acceptedAt;
+}
+
+/** Whether an event counts for task `i` of contract `n`, its streak and timers included. */
+static bool Progress_TaskHit(int client, int n, int i, const char[] code, int amount, int client2, int extra)
+{
+	int task = TASK(n, i);
+	if (!g_Tasks[client][task].local || g_Tasks[client][task].filter < 0 || !StrEqual(g_Tasks[client][task].module, code))
 	{
-		return;
+		return false;
 	}
-	char hint[TITAN_HINT_ROOM], line[256], label[32];
-	hint[0] = '\0';
-	Progress_Label(client, label, sizeof(label));
-	for (int i = 0; i < g_Contract[client].taskCount; i++)
+	if (!g_Contract[client][n].scoreMode && Contracts_TaskCurrent(client, n, i) >= g_Tasks[client][task].goal)
 	{
-		if (!g_Tasks[client][i].local || g_Tasks[client][i].filter < 0 || !StrEqual(g_Tasks[client][i].module, code))
+		return false;
+	}
+	g_hFilters[client].GetArray(g_Tasks[client][task].filter, g_Scratch, sizeof(g_Scratch));
+	return Law_TaskMatches(g_Scratch, "contract task", g_Tasks[client][task].name, code, client, amount, client2, extra, g_sGamemode)
+		&& Objective_Gate(g_Tasks[client][task].st, amount, g_fRoundStart);
+}
+
+/** Count one event for contract `n` and add its lines to `hint`. False when none of its tasks moved. */
+static bool Progress_Count(int client, int n, const char[] label, const char[] code, int amount, int client2, int extra, char[] hint, int maxlen)
+{
+	bool moved = false;
+	char line[256], gained[16], current[16], goal[16];
+	for (int i = 0; i < g_Contract[client][n].taskCount; i++)
+	{
+		if (!Progress_TaskHit(client, n, i, code, amount, client2, extra))
 		{
 			continue;
 		}
-		if (!g_Contract[client].scoreMode && Contracts_TaskCurrent(client, i) >= g_Tasks[client][i].goal)
+		int task = TASK(n, i);
+		int before = g_Contract[client][n].scoreMode ? Contracts_ScoreCurrent(client, n) : Contracts_TaskCurrent(client, n, i);
+		if (g_Contract[client][n].scoreMode)
 		{
-			continue;
-		}
-		g_hFilters[client].GetArray(g_Tasks[client][i].filter, g_Scratch, sizeof(g_Scratch));
-		if (!Law_TaskMatches(g_Scratch, "contract task", g_Tasks[client][i].name, code, client, amount, client2, extra, g_sGamemode)
-			|| !Objective_Gate(g_Tasks[client][i].st, amount, g_fRoundStart))
-		{
-			continue;
-		}
-		char gained[16], current[16], goal[16];
-		int before = g_Contract[client].scoreMode ? Contracts_ScoreCurrent(client) : Contracts_TaskCurrent(client, i);
-		if (g_Contract[client].scoreMode)
-		{
-			TitanAPI_AddCounter(client, g_Tasks[client][i].key, 1);
-			Objective_Number(g_Tasks[client][i].goal, gained, sizeof(gained));
-			Objective_Number(Contracts_ScoreCurrent(client), current, sizeof(current));
-			Objective_Number(g_Contract[client].goal, goal, sizeof(goal));
+			TitanAPI_AddCounter(client, g_Tasks[client][task].key, 1);
+			Objective_Number(g_Tasks[client][task].goal, gained, sizeof(gained));
+			Objective_Number(Contracts_ScoreCurrent(client, n), current, sizeof(current));
+			Objective_Number(g_Contract[client][n].goal, goal, sizeof(goal));
 		}
 		else
 		{
-			TitanAPI_AddCounter(client, g_Tasks[client][i].key, amount);
+			TitanAPI_AddCounter(client, g_Tasks[client][task].key, amount);
 			Objective_Number(amount, gained, sizeof(gained));
-			Objective_Number(Contracts_TaskCurrent(client, i), current, sizeof(current));
-			Objective_Number(g_Tasks[client][i].goal, goal, sizeof(goal));
+			Objective_Number(Contracts_TaskCurrent(client, n, i), current, sizeof(current));
+			Objective_Number(g_Tasks[client][task].goal, goal, sizeof(goal));
 		}
-		Progress_Summary(client, i, label, before);
-		Titan_ContractLine(line, sizeof(line), label, g_Tasks[client][i].name, gained, current, goal);
-		Titan_HintAdd(hint, sizeof(hint), line);
+		Progress_Summary(client, n, i, label, before);
+		Titan_ContractLine(line, sizeof(line), label, g_Tasks[client][task].name, gained, current, goal);
+		Titan_HintAdd(hint, maxlen, line);
+		moved = true;
 	}
-	if (hint[0] == '\0')
+	return moved;
+}
+
+/** One event counts for every held contract it fits, once for each (#1858), and shows as one hint. */
+void Progress_OnLaw(int client, const char[] code, int amount, int client2, int extra)
+{
+	if (!g_bApi || amount <= 0 || !Contracts_IsHuman(client))
 	{
 		return;
 	}
-	bool reached = Progress_GoalReached(client);
-	if (reached)
+	char hint[TITAN_HINT_ROOM], label[32], shared[32];
+	int done[CONTRACT_HELD_MAX];
+	int reached = 0;
+	for (int n = 0; n < g_iHeld[client]; n++)
 	{
-		// Told at once (#1516); the server's answer makes it ready to turn in (Actions_OnCompleted).
-		g_Contract[client].completing = true;
-		TitanAPI_FlushCounters(client, true);
-		if (Titan_GoalReached(client, g_Contract[client].runId, g_Contract[client].name, "",
-			"%s complete: '%s'. You can turn it in for the rewards in a moment.", label, g_Contract[client].name))
+		if (!Progress_Runs(client, n))
 		{
-			Contracts_PlayComplete(client, g_Contract[client].level);
+			continue;
 		}
+		Progress_Label(client, n, label, sizeof(label));
+		if (!Progress_Count(client, n, label, code, amount, client2, extra, hint, sizeof(hint)))
+		{
+			continue;
+		}
+		// The name of the hint in the log: the kind, or all of them.
+		if (shared[0] == '\0')
+		{
+			strcopy(shared, sizeof(shared), label);
+		}
+		else if (!StrEqual(shared, label))
+		{
+			strcopy(shared, sizeof(shared), "Contracts");
+		}
+		if (Progress_GoalReached(client, n))
+		{
+			g_Contract[client][n].completing = true;
+			done[reached++] = n;
+		}
+	}
+	if (shared[0] == '\0')
+	{
+		return;
+	}
+	if (reached > 0)
+	{
+		TitanAPI_FlushCounters(client, true);
+	}
+	for (int i = 0; i < reached; i++)
+	{
+		Progress_TellReached(client, done[i], i == 0);
 	}
 	if (Contracts_Setting(client, "jobProgress"))
 	{
-		Titan_HintShow(client, hint, label);
-		if (!reached)
+		Titan_HintShow(client, hint, shared);
+		if (reached == 0)
 		{
 			EmitSoundToClient(client, SND_TICK);
 		}
+	}
+}
+
+/** Told at once (#1516); the server's answer makes it ready to turn in (Actions_OnCompleted). */
+static void Progress_TellReached(int client, int n, bool sound)
+{
+	char label[32];
+	Progress_Label(client, n, label, sizeof(label));
+	if (Titan_GoalReached(client, g_Contract[client][n].runId, g_Contract[client][n].name, "",
+		"%s complete: '%s'. You can turn it in for the rewards in a moment.", label, g_Contract[client][n].name) && sound)
+	{
+		Contracts_PlayComplete(client, g_Contract[client][n].level);
 	}
 }

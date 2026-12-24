@@ -2,19 +2,25 @@
 
 /* --------------------------------- turn in --------------------------------- */
 
-void Actions_TurnIn(int client)
+void Actions_TurnIn(int client, const char[] runId)
 {
-	if (!g_Contract[client].active || g_Contract[client].status != CONTRACT_STATUS_COMPLETE)
+	int n = Places_Find(client, runId);
+	if (n == -1 || g_Contract[client][n].status != CONTRACT_STATUS_COMPLETE)
+	{
+		return;
+	}
+	// One request at a time: its result names no contract, the plugin remembers which one it is about.
+	if (Actions_OtherWaits(client, runId))
 	{
 		return;
 	}
 	Titan_ShowLoading(client, "Transmitting Results..", TitanLoading_Slash);
 	JSONObject payload = new JSONObject();
-	payload.SetString("runId", g_Contract[client].runId);
+	payload.SetString("runId", runId);
 	if (TitanAPI_Emit(client, TITAN_EV_CONTRACTS_TURN_IN, payload, TITAN_EV_CONTRACTS_TURN_IN_FLAGS))
 	{
-		g_Contract[client].status = CONTRACT_STATUS_TURNING_IN;
-		g_fActionAt[client] = GetEngineTime();
+		g_Contract[client][n].status = CONTRACT_STATUS_TURNING_IN;
+		Contracts_ActionStart(client, runId, true);
 		EmitSoundToClient(client, SND_DECODE, _, SNDCHAN_STATIC);
 	}
 	else
@@ -41,9 +47,10 @@ void Actions_OnTurnInResult(const char[] steamId64, TitanEventStatus status, con
 	}
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
-		if (g_Contract[client].status == CONTRACT_STATUS_TURNING_IN)
+		int n = Places_Find(client, g_sActionRun[client]);
+		if (n != -1 && g_Contract[client][n].status == CONTRACT_STATUS_TURNING_IN)
 		{
-			g_Contract[client].status = CONTRACT_STATUS_COMPLETE;
+			g_Contract[client][n].status = CONTRACT_STATUS_COMPLETE;
 		}
 		if (StrEqual(code, "NOT_COMPLETE"))
 		{
@@ -75,7 +82,8 @@ void Actions_OnTurnInResult(const char[] steamId64, TitanEventStatus status, con
 		Objective_PrintRewardAll(client, "earned from a contract", quality, label);
 	}
 	delete rewards;
-	Cache_Clear(client);
+	Places_Close(client, g_sActionRun[client]);
+	Panel_Refresh(client);
 	Actions_Refresh(client);
 	if (!late)
 	{

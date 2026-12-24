@@ -14,24 +14,24 @@
 #define PACE_MIN_SECONDS 120
 
 /** Share of the contract done, 0.0 to 1.0 (every task weighs the same, a bonus nothing: #1003). */
-float Format_FractionDone(int client)
+float Format_FractionDone(int client, int n)
 {
-	if (g_Contract[client].scoreMode)
+	if (g_Contract[client][n].scoreMode)
 	{
-		int goal = g_Contract[client].goal;
-		return goal > 0 ? float(Contracts_ScoreCurrent(client)) / float(goal) : 0.0;
+		int goal = g_Contract[client][n].goal;
+		return goal > 0 ? float(Contracts_ScoreCurrent(client, n)) / float(goal) : 0.0;
 	}
 	int count = 0;
 	float sum = 0.0;
-	for (int i = 0; i < g_Contract[client].taskCount; i++)
+	for (int i = 0; i < g_Contract[client][n].taskCount; i++)
 	{
-		if (g_Tasks[client][i].bonus)
+		if (g_Tasks[client][TASK(n, i)].bonus)
 		{
 			continue;
 		}
 		count++;
-		int goal = g_Tasks[client][i].goal;
-		float part = goal > 0 ? float(Contracts_TaskCurrent(client, i)) / float(goal) : 1.0;
+		int goal = g_Tasks[client][TASK(n, i)].goal;
+		float part = goal > 0 ? float(Contracts_TaskCurrent(client, n, i)) / float(goal) : 1.0;
 		sum += part > 1.0 ? 1.0 : part;
 	}
 	return count > 0 ? sum / float(count) : 0.0;
@@ -67,10 +67,10 @@ bool Format_Rank(JSONObject row, char[] name, int nameLen, char[] stamp, int sta
 }
 
 /** Seconds still needed from now at the pace so far; -1 when it is too early to tell. */
-int Format_SecondsToFinish(int client)
+int Format_SecondsToFinish(int client, int n)
 {
-	float fraction = Format_FractionDone(client);
-	int elapsed = Contracts_Now() - g_Contract[client].acceptedAt;
+	float fraction = Format_FractionDone(client, n);
+	int elapsed = Contracts_Now() - g_Contract[client][n].acceptedAt;
 	if (fraction < PACE_MIN_FRACTION || elapsed < PACE_MIN_SECONDS)
 	{
 		return -1;
@@ -87,13 +87,13 @@ int Format_SecondsToFinish(int client)
  * the pace would miss the deadline, "Due ..." before there is a pace, or the
  * due time alone once overdue. Times are in the player's own zone (#960).
  */
-void Format_Expected(int client, bool overdue, bool withPrefix, char[] out, int maxlen)
+void Format_Expected(int client, int n, bool overdue, bool withPrefix, char[] out, int maxlen)
 {
 	char finish[32], due[32], zone[16];
 	int zoneOffset = Titan_PlayerZone(client, zone, sizeof(zone));
 	int now = GetTime();
 	int offset = Contracts_Now() - now; // API clock vs server clock
-	int deadline = g_Contract[client].deadline - offset;
+	int deadline = g_Contract[client][n].deadline - offset;
 	Titan_FormatZoneWeekdayTime(deadline, zoneOffset, due, sizeof(due));
 	Format(due, sizeof(due), "%s %s", due, zone);
 	if (overdue)
@@ -101,7 +101,7 @@ void Format_Expected(int client, bool overdue, bool withPrefix, char[] out, int 
 		strcopy(out, maxlen, due);
 		return;
 	}
-	int toFinish = Format_SecondsToFinish(client);
+	int toFinish = Format_SecondsToFinish(client, n);
 	if (toFinish < 0)
 	{
 		Format(out, maxlen, "Due %s", due);
@@ -118,9 +118,9 @@ void Format_Expected(int client, bool overdue, bool withPrefix, char[] out, int 
 }
 
 /** Seconds left (negative once overdue). */
-int Format_SecondsLeft(int client)
+int Format_SecondsLeft(int client, int n)
 {
-	return g_Contract[client].deadline - Contracts_Now();
+	return g_Contract[client][n].deadline - Contracts_Now();
 }
 
 /**
@@ -128,34 +128,34 @@ int Format_SecondsLeft(int client)
  * "|" marks that the HUD font showed as two bars and "100%"): one line
  * "12.5％ (2/16)" (score contracts "1,250 / 5,000 CP"), then a ten-cell bar.
  */
-void Format_Progress(int client, char[] progress, int progressLen, char[] bar, int barLen)
+void Format_Progress(int client, int n, char[] progress, int progressLen, char[] bar, int barLen)
 {
 	progress[0] = '\0';
 	bar[0] = '\0';
-	if (g_Contract[client].status == CONTRACT_STATUS_COMPLETE)
+	if (g_Contract[client][n].status == CONTRACT_STATUS_COMPLETE)
 	{
 		strcopy(bar, barLen, "[  READY TO TURN IN  ]");
 		return;
 	}
 	int current, total;
-	if (g_Contract[client].scoreMode)
+	if (g_Contract[client][n].scoreMode)
 	{
-		current = Contracts_ScoreCurrent(client);
-		total = g_Contract[client].goal;
+		current = Contracts_ScoreCurrent(client, n);
+		total = g_Contract[client][n].goal;
 	}
 	else
 	{
-		for (int i = 0; i < g_Contract[client].taskCount; i++)
+		for (int i = 0; i < g_Contract[client][n].taskCount; i++)
 		{
-			if (!g_Tasks[client][i].bonus)
+			if (!g_Tasks[client][TASK(n, i)].bonus)
 			{
-				current += Contracts_TaskCurrent(client, i);
-				total += g_Tasks[client][i].goal;
+				current += Contracts_TaskCurrent(client, n, i);
+				total += g_Tasks[client][TASK(n, i)].goal;
 			}
 		}
 	}
 	float part = total > 0 ? float(current) / float(total) : 0.0;
-	if (g_Contract[client].scoreMode)
+	if (g_Contract[client][n].scoreMode)
 	{
 		char number[16], goal[16];
 		Objective_Number(current, number, sizeof(number));
@@ -191,20 +191,20 @@ void Format_Bar(float part, char[] bar, int barLen)
  * fit the panel.
  * Empty when there is none.
  */
-void Format_Objective(int client, char[] out, int maxlen, int limit = OBJECTIVE_MAX_BYTES)
+void Format_Objective(int client, int n, char[] out, int maxlen, int limit = OBJECTIVE_MAX_BYTES)
 {
 	out[0] = '\0';
-	int count = g_Contract[client].taskCount;
+	int count = g_Contract[client][n].taskCount;
 	int first = 0;
-	while (first < count - 1 && !g_Contract[client].scoreMode && Contracts_TaskCurrent(client, first) >= g_Tasks[client][first].goal)
+	while (first < count - 1 && !g_Contract[client][n].scoreMode && Contracts_TaskCurrent(client, n, first) >= g_Tasks[client][TASK(n, first)].goal)
 	{
 		first++; // done: the next one is what to do now (#1003)
 	}
-	if (count <= 0 || g_Tasks[client][first].name[0] == '\0')
+	if (count <= 0 || g_Tasks[client][TASK(n, first)].name[0] == '\0')
 	{
 		return;
 	}
-	Format_Clip(g_Tasks[client][first].name, out, maxlen, limit);
+	Format_Clip(g_Tasks[client][TASK(n, first)].name, out, maxlen, limit);
 	if (count - first > 1)
 	{
 		Format(out, maxlen, "%s (+%d more)", out, count - first - 1);

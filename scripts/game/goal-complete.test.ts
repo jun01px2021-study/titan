@@ -38,8 +38,8 @@ describe("at the goal, before the server has answered", () => {
 	});
 
 	test("a contract does the same with the sound of its level", () => {
-		expect(fn(contract, "Progress_OnLaw")).toMatch(
-			/Titan_GoalReached\([\s\S]*?Contracts_PlayComplete\(client, g_Contract\[client\]\.level\);/u
+		expect(fn(contract, "Progress_TellReached")).toMatch(
+			/Titan_GoalReached\([\s\S]*?Contracts_PlayComplete\(client, g_Contract\[client\]\[n\]\.level\);/u
 		);
 	});
 
@@ -84,7 +84,7 @@ describe("when the server has answered", () => {
 			/TitanAPI_GetPendingCounter\(client, slot\.key\) != 0\)\s*\{\s*continue;/u
 		);
 		expect(fn(contract, "Progress_CheckGoal")).toContain(
-			"!Progress_Pending(client)"
+			"!Progress_Pending(client, n)"
 		);
 	});
 

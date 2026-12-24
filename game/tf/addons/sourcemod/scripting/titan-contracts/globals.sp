@@ -1,6 +1,10 @@
 // titan-contracts: shared state, constants and helpers (legacy titan/contract/variable.sp, stock.sp).
 
 #define CONTRACT_TASKS_MAX 10
+/** Contracts one player can hold here (#1858); how many they may take is the API's setting. */
+#define CONTRACT_HELD_MAX 8
+/** Index in g_Tasks[client] of task %2 of held contract %1. */
+#define TASK(%1,%2) ((%1) * CONTRACT_TASKS_MAX + (%2))
 #define CONTRACT_STATUS_ACTIVE 0
 #define CONTRACT_STATUS_COMPLETE 1
 #define CONTRACT_STATUS_TURNING_IN 2
@@ -45,10 +49,11 @@
 /** Titan content folder (titan-server content.sp): loose files the clients download. */
 #define CONTRACT_CONTENT_DIR "custom/titan-defaults/"
 
-/** The active contract of a player (snapshot `contracts.active`). */
+/** One contract a player holds (snapshot `contracts.list`). */
 enum struct ContractState
 {
-	bool active;
+	bool active;          // false once it was turned in or dropped, until the new section is here
+	bool fresh;           // it came with the last reload
 	char runId[32];
 	char contractId[32];
 	char name[96];
@@ -67,7 +72,7 @@ enum struct ContractState
 	bool completing;
 }
 
-/** One task of the active contract. */
+/** One task of a held contract. */
 enum struct ContractTask
 {
 	char id[32];
@@ -86,8 +91,11 @@ enum struct ContractTask
 bool g_bApi;
 bool g_bHud;
 
-ContractState g_Contract[MAXPLAYERS + 1];
-ContractTask g_Tasks[MAXPLAYERS + 1][CONTRACT_TASKS_MAX];
+ContractState g_Contract[MAXPLAYERS + 1][CONTRACT_HELD_MAX];
+/** Loaded entries of g_Contract[client], the inactive ones too. */
+int g_iHeld[MAXPLAYERS + 1];
+ContractTask g_Tasks[MAXPLAYERS + 1][CONTRACT_HELD_MAX * CONTRACT_TASKS_MAX];
+/** The compiled filters of all held contracts of a player. */
 ArrayList g_hFilters[MAXPLAYERS + 1];
 
 /** Scratch compiled filter (too big for the stack). */
@@ -110,6 +118,9 @@ int g_iShown[MAXPLAYERS + 1];
 int g_iWaiting[MAXPLAYERS + 1];
 float g_fWaitingAt[MAXPLAYERS + 1];
 float g_fActionAt[MAXPLAYERS + 1];
+/** The run that action is about ("" for an accept), and whether it is a turn in. */
+char g_sActionRun[MAXPLAYERS + 1][32];
+bool g_bActionTurnIn[MAXPLAYERS + 1];
 
 // #328: accept voice lines of the contracts seen (offers, accept results), kept
 // across maps. Value: true = playable this map (precached; a Titan content file
@@ -278,12 +289,22 @@ void Globals_ResetClient(int client)
 	g_iWaiting[client] = CONTRACT_VIEW_NONE;
 	g_fWaitingAt[client] = 0.0;
 	g_fActionAt[client] = 0.0;
+	g_sActionRun[client][0] = '\0';
+	g_bActionTurnIn[client] = false;
 }
 
 /** True while an accept / cancel / turn in of this player waits for its result. */
 bool Contracts_ActionBusy(int client)
 {
 	return g_fActionAt[client] > 0.0 && GetEngineTime() - g_fActionAt[client] < CONTRACT_ACTION_TIMEOUT;
+}
+
+/** An accept (`runId` empty), cancel or turn in was sent and waits for its result. */
+void Contracts_ActionStart(int client, const char[] runId = "", bool turnIn = false)
+{
+	g_fActionAt[client] = GetEngineTime();
+	strcopy(g_sActionRun[client], sizeof(g_sActionRun[]), runId);
+	g_bActionTurnIn[client] = turnIn;
 }
 
 /** Log an action's wait (press → result) and free the player for the next one. */
@@ -336,12 +357,12 @@ float Contracts_LevelScale(int level)
 }
 
 /** Abandon fee estimate in cents (the server computes the real one). */
-int Contracts_AbandonFee(int client)
+int Contracts_AbandonFee(int client, int n)
 {
-	int secondsLeft = g_Contract[client].deadline - Contracts_Now();
+	int secondsLeft = g_Contract[client][n].deadline - Contracts_Now();
 	float dollars = secondsLeft < 0
-		? CONTRACT_ABANDON_OVERDUE * Contracts_LevelScale(g_Contract[client].level)
-		: float(secondsLeft) * CONTRACT_ABANDON_RATE * Contracts_LevelScale(g_Contract[client].level);
+		? CONTRACT_ABANDON_OVERDUE * Contracts_LevelScale(g_Contract[client][n].level)
+		: float(secondsLeft) * CONTRACT_ABANDON_RATE * Contracts_LevelScale(g_Contract[client][n].level);
 	return RoundFloat(dollars * 100.0);
 }
 
@@ -356,23 +377,24 @@ int Contracts_Credits(int client)
 }
 
 /** Task progress including unflushed counters. */
-int Contracts_TaskCurrent(int client, int i)
+int Contracts_TaskCurrent(int client, int n, int i)
 {
-	int pending = g_bApi ? TitanAPI_GetPendingCounter(client, g_Tasks[client][i].key) : 0;
-	int current = g_Tasks[client][i].progress + pending;
-	return current > g_Tasks[client][i].goal ? g_Tasks[client][i].goal : current;
+	int task = TASK(n, i);
+	int pending = g_bApi ? TitanAPI_GetPendingCounter(client, g_Tasks[client][task].key) : 0;
+	int current = g_Tasks[client][task].progress + pending;
+	return current > g_Tasks[client][task].goal ? g_Tasks[client][task].goal : current;
 }
 
 /** Score including unflushed hits (each hit is worth the task CP). */
-int Contracts_ScoreCurrent(int client)
+int Contracts_ScoreCurrent(int client, int n)
 {
-	int score = g_Contract[client].score;
+	int score = g_Contract[client][n].score;
 	if (g_bApi)
 	{
-		for (int i = 0; i < g_Contract[client].taskCount; i++)
+		for (int i = 0; i < g_Contract[client][n].taskCount; i++)
 		{
-			score += TitanAPI_GetPendingCounter(client, g_Tasks[client][i].key) * g_Tasks[client][i].goal;
+			score += TitanAPI_GetPendingCounter(client, g_Tasks[client][TASK(n, i)].key) * g_Tasks[client][TASK(n, i)].goal;
 		}
 	}
-	return score > g_Contract[client].goal ? g_Contract[client].goal : score;
+	return score > g_Contract[client][n].goal ? g_Contract[client][n].goal : score;
 }
