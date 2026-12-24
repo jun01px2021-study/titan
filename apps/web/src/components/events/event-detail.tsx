@@ -42,7 +42,7 @@ import { WhenRow, WhereRow } from "./event-when-where";
 import { ModerationToolbar } from "./moderation-toolbar";
 import { RsvpButtons } from "./rsvp-buttons";
 import type { EventDetail } from "./types";
-import { countdown, dateTile } from "./utils";
+import { countdown, dateTile, joinLine } from "./utils";
 import { ViewTracker } from "./view-tracker";
 
 type Detail = EventDetail["event"];
@@ -158,7 +158,9 @@ function RegisterCard({
 				/>
 			) : null}
 			{open && !event.canRegister ? (
-				<p className="text-sm">No sign-up needed. Join when it starts.</p>
+				<p className="text-sm" suppressHydrationWarning>
+					{joinLine(event)}
+				</p>
 			) : null}
 			{ended ? (
 				<p className="text-sm">

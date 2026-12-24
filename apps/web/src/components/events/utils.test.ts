@@ -8,6 +8,7 @@ import {
 	formatEventRange,
 	formatLongDay,
 	formatShortDay,
+	joinLine,
 	onDay,
 	whenLines,
 } from "./utils";
@@ -58,5 +59,28 @@ describe("whole days", () => {
 			day: formatLongDay(midnight(25)),
 			hours: "All day",
 		});
+	});
+});
+
+describe("an event without sign-up", () => {
+	const start = midnight(25).getTime();
+	const e = event(midnight(25), midnight(26));
+
+	test("before the start it says to join when it starts", () => {
+		expect(joinLine(e, start - 1)).toBe(
+			"No sign-up needed. Join when it starts."
+		);
+	});
+
+	test("from the first moment on it says to join now", () => {
+		expect(joinLine(e, start)).toBe("No sign-up needed. Join now.");
+		expect(joinLine(e, start + 3_600_000)).toBe("No sign-up needed. Join now.");
+	});
+
+	test("an all-day event says to join now on its day", () => {
+		const allDay = event(midnight(25), null, true);
+		expect(joinLine(allDay, start + 3_600_000)).toBe(
+			"No sign-up needed. Join now."
+		);
 	});
 });

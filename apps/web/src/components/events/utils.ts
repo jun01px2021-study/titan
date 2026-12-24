@@ -174,6 +174,12 @@ export function countdown(
 	return `Ended ${timeAgo(end)}`;
 }
 
+/** What the page of an event without sign-up says until the event is over. */
+export const joinLine = (e: { startAt: string }, now = Date.now()): string =>
+	now < new Date(e.startAt).getTime()
+		? "No sign-up needed. Join when it starts."
+		: "No sign-up needed. Join now.";
+
 export const RSVP_LABELS: Record<RsvpResponse, string> = {
 	maybe: "Interested",
 	no: "Can't go",
