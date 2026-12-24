@@ -188,7 +188,7 @@ export async function setNewsLike(
 				...inGameNow(now),
 				_id: new ObjectId(newsId),
 			})
-				.select("feedPostId link slug")
+				.select("feedPostId link slug source.kind")
 				.lean()
 		: null;
 	if (!news) {

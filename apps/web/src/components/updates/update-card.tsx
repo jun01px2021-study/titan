@@ -80,7 +80,8 @@ export function UpdateCard({
 				<div className="flex flex-wrap items-center gap-1.5">
 					{major ? <MajorBadge /> : null}
 					<LabelChip type={item.type} />
-					<NewHere id={item.id} />
+					{/* Its label says "New" already. */}
+					{item.type === "new" ? null : <NewHere id={item.id} />}
 					{post ? (
 						<ViewerDate
 							at={item.date}

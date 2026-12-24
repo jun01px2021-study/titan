@@ -20,9 +20,17 @@ export interface ActiveNews {
 	title: string;
 }
 
-/** Where an update leads from the game: its link, else its own page. */
-export const newsLink = (row: { link?: string | null; slug: string }): string =>
-	webLink(row.link) ?? absoluteSiteUrl(updatePath(row.slug));
+/**
+ * Where an update leads from the game: its link, else its own page. The link of
+ * a GitHub entry is the full notes for developers, so that one opens its page.
+ */
+export const newsLink = (row: {
+	link?: string | null;
+	slug: string;
+	source: { kind: string };
+}): string =>
+	(row.source.kind === "github" ? null : webLink(row.link)) ??
+	absoluteSiteUrl(updatePath(row.slug));
 
 /**
  * The updates that show in game right now, newest first (#1962), each with the
@@ -33,7 +41,7 @@ export async function activeUpdates(
 ): Promise<{ feedPostId?: ObjectId | null; news: ActiveNews }[]> {
 	const rows = await UpdateEntryModel.find(inGameNow(now))
 		.sort({ "game.startsAt": -1, _id: -1 })
-		.select("feedPostId game link slug summary title")
+		.select("feedPostId game link slug source.kind summary title")
 		.lean();
 	return rows.flatMap((row) =>
 		row.game

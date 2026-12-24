@@ -18,6 +18,7 @@ import {
 
 const { mongoose, UpdateEntryModel } = await import("@hype/db");
 const { readReleases, syncGithubReleases } = await import("./github-releases");
+const { activeNews } = await import("./in-game");
 const { listUpdates } = await import("./queries");
 
 const NOW = new Date();
@@ -80,6 +81,9 @@ describe("GitHub releases", () => {
 		expect(entry?.game?.toldAt).toEqual(new Date(`${TODAY}T09:00:00Z`));
 		expect(entry?.shows?.discord).toBeFalsy();
 		expect(entry?.discordAt).toBeUndefined();
+		// From the game it opens the plain page, not the notes on GitHub.
+		const [news] = await activeNews(NOW);
+		expect(news?.link).toEndWith(`/updates/${entry?.slug}`);
 	});
 
 	test("it grows with the day and keeps its date and address", async () => {
