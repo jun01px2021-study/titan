@@ -92,6 +92,7 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 	"Death Card": DESIGNER,
 	"Death Cry": DESIGNER,
 	"Death Ragdoll": DESIGNER,
+	"Description Tag": closed("What it does when used is built into the site."),
 	"Dispenser Theme": DESIGNER,
 	Emote: {
 		file: { help: MATERIAL_FILES, required: true },
@@ -115,6 +116,7 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 	),
 	"Name Dye": DESIGNER,
 	"Name Tag": DESIGNER,
+	"Naming Tag": closed("What it does when used is built into the site."),
 	"Paint Can": DESIGNER,
 	Passive: closed("What it does while worn is built into the game."),
 	"Player Title": DESIGNER,
@@ -144,6 +146,10 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 	},
 	"Spawn Music": DESIGNER,
 	"Spectator Tag": DESIGNER,
+	"Strange Count Transfer Tool": closed(
+		"What it does when used is built into the site."
+	),
+	Strangifier: closed("What it does when used is built into the site."),
 	Taunt: {
 		file: {
 			help: "A link to a .zip with the animation (.smd or .dmx) and its sound. Name the author and the licence in the description.",
