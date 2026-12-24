@@ -28,6 +28,7 @@ export function ItemPicture({
 	priority,
 	size,
 	sizes,
+	turning,
 }: {
 	/** The item's name when left out. */
 	alt?: string;
@@ -46,6 +47,8 @@ export function ItemPicture({
 	priority?: boolean;
 	size?: number;
 	sizes?: string;
+	/** The one large picture of an item's window: a coin turns (see ItemImg). */
+	turning?: boolean;
 }) {
 	const shown = shownItem(item);
 	return (
@@ -71,6 +74,7 @@ export function ItemPicture({
 			quality={shown.quality}
 			size={size}
 			sizes={sizes}
+			turning={turning}
 		/>
 	);
 }

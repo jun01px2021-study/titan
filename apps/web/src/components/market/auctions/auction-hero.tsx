@@ -62,6 +62,7 @@ export function AuctionHero({
 							size="fill"
 							sizes="144px"
 							tooltip={false}
+							turning
 						/>
 					</div>
 					<div className="min-w-0 space-y-2">

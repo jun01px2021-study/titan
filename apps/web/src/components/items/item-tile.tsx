@@ -292,6 +292,7 @@ export function ItemTile({
 	size = "md",
 	sizes,
 	tooltip = true,
+	turning,
 }: {
 	/** What the place adds on the tile itself (a price, a tick). */
 	badge?: ReactNode;
@@ -324,6 +325,8 @@ export function ItemTile({
 	/** With `fill`: how wide the tile is drawn, as an <img> `sizes` value. */
 	sizes?: string;
 	tooltip?: boolean;
+	/** The one large tile of an item's window or page: a coin turns. */
+	turning?: boolean;
 }) {
 	const copy = given ?? GONE;
 	const item = asPresent(copy);
@@ -354,6 +357,7 @@ export function ItemTile({
 				priority={priority}
 				size={Math.max(box.side, SMALL)}
 				sizes={sizes}
+				turning={turning}
 			/>
 			{small ? (
 				<SmallMarks inside={inside} item={item} many={many} />

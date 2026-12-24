@@ -25,6 +25,7 @@ export function InspectPicture({ item }: { item: InventoryRow }) {
 			preview={false}
 			size={160}
 			tooltip={false}
+			turning
 		/>
 	);
 }

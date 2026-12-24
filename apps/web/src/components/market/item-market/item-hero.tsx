@@ -183,6 +183,7 @@ export function ItemHero({
 						size="fill"
 						sizes="144px"
 						tooltip={false}
+						turning
 					/>
 				</div>
 			}

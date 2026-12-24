@@ -164,6 +164,7 @@ export function ItemBody({
 						size={192}
 						sizes="192px"
 						tooltip={false}
+						turning
 					/>
 				</PictureOrBlock>
 			)}

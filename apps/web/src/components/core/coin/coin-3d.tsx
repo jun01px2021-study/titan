@@ -1,14 +1,18 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useLite } from "@/hooks/use-lite";
 import { prefersReducedMotion } from "@/lib/a11y";
+import { hoverHost, whileHovered } from "./coin-hover";
 import { addLiveCoin } from "./coin-runtime";
 
 /** The currencies that come in 3D. */
 export type Coin3DCurrency = "credits" | "luckycoins" | "gems" | "tickets";
+
+/** Device pixels a coin is drawn at, at most: the size of the still. */
+const MOST_PX = 512;
 
 /** The still: the 512 master for big coins, the 96 file for small. */
 function stillFor(currency: Coin3DCurrency, size: number): string {
@@ -37,6 +41,16 @@ export function canTurn(): boolean {
 	return !prefersDataSaver();
 }
 
+/** Runs `start` once the page is idle; returns the cancel. */
+function whenIdle(start: () => void): () => void {
+	if ("requestIdleCallback" in window) {
+		const idle = window.requestIdleCallback(start, { timeout: 2500 });
+		return () => window.cancelIdleCallback(idle);
+	}
+	const timer = setTimeout(start, 1200);
+	return () => clearTimeout(timer);
+}
+
 /**
  * A currency in 3D: the gold credits coin (default), the green-enamel lucky
  * coin, the cut gem or the wine-red reward ticket, spinning round and round,
@@ -49,67 +63,122 @@ export function canTurn(): boolean {
  *
  * Use it for one big coin (a wallet, a reward reveal); small coins next to
  * amounts use `CurrencyIcon` (the still, or the `spin` sprite).
+ *
+ * An item that is a coin gets it from its picture (items/item-image.tsx),
+ * which hands over its own `still`: the coin fills that picture's box, and in
+ * a list it turns only under the mouse (`turn="hover"`), one at a time.
  */
 export function Coin3D({
 	currency = "credits",
 	size = 96,
 	label,
 	className,
+	still,
+	turn = "always",
 }: {
 	currency?: Coin3DCurrency;
-	/** CSS pixels, square. */
+	/** CSS pixels, square. With `still` only until the box is measured. */
 	size?: number;
 	/** Accessible name; without one the coin is decorative. */
 	label?: string;
 	className?: string;
+	/** The picture its place already draws, with its own words. */
+	still?: ReactNode;
+	/** "hover": still, and turning while the mouse is on its tile or link. */
+	turn?: "always" | "hover";
 }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
+	const fill = still !== undefined;
 	const lite = useLite();
 	const [live, setLive] = useState(false);
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
-		if (lite !== false || !(canvas && canTurn())) {
+		if (lite !== false || !canvas) {
 			return;
 		}
-		let coin: ReturnType<typeof addLiveCoin> | null = null;
-		let observer: IntersectionObserver | null = null;
+		/** Turns the coin while it is on screen, until the returned stop. */
 		const begin = () => {
-			const px = Math.round(size * Math.min(window.devicePixelRatio || 1, 2));
-			coin = addLiveCoin(
+			const box = fill ? Math.min(canvas.clientWidth, canvas.clientHeight) : 0;
+			const px = Math.round(
+				(box || size) * Math.min(window.devicePixelRatio || 1, 2)
+			);
+			let stopped = false;
+			const coin = addLiveCoin(
 				canvas,
-				px,
-				() => setLive(true),
+				fill ? Math.min(px, MOST_PX) : px,
+				// The first frame can come after the mouse has left again.
+				() => {
+					if (!stopped) {
+						setLive(true);
+					}
+				},
 				() => setLive(false),
 				currency
 			);
-			observer = new IntersectionObserver((entries) => {
-				coin?.setVisible(entries.some((e) => e.isIntersecting));
+			const observer = new IntersectionObserver((entries) => {
+				coin.setVisible(entries.some((e) => e.isIntersecting));
 			});
 			observer.observe(canvas);
+			return () => {
+				stopped = true;
+				observer.disconnect();
+				coin.stop();
+				setLive(false);
+			};
 		};
-		const hasIdle = "requestIdleCallback" in window;
-		const idle = hasIdle
-			? window.requestIdleCallback(begin, { timeout: 2500 })
-			: window.setTimeout(begin, 1200);
+		if (turn === "hover") {
+			// Asked each time: the player can change it while the page is open.
+			return whileHovered(hoverHost(canvas), () =>
+				canTurn() ? begin() : () => undefined
+			);
+		}
+		if (!canTurn()) {
+			return;
+		}
+		let stop: (() => void) | null = null;
+		const cancel = whenIdle(() => {
+			stop = begin();
+		});
 		return () => {
-			if (hasIdle) {
-				window.cancelIdleCallback(idle);
-			} else {
-				window.clearTimeout(idle);
-			}
-			observer?.disconnect();
-			coin?.stop();
-			setLive(false);
+			cancel();
+			stop?.();
 		};
-	}, [currency, lite, size]);
+	}, [currency, fill, lite, size, turn]);
 
+	const drawing = (
+		<canvas
+			aria-hidden
+			className={cn(
+				"absolute inset-0 size-full object-contain opacity-0 transition-[opacity,transform] duration-300",
+				live && "opacity-100"
+			)}
+			ref={canvasRef}
+		/>
+	);
+	const marks = { "data-coin": currency, "data-live": live ? "" : undefined };
+	if (fill) {
+		return (
+			<span {...marks} className={cn("relative block size-full", className)}>
+				<span
+					className={cn(
+						"block size-full transition-opacity duration-300",
+						live && "opacity-0"
+					)}
+				>
+					{still}
+				</span>
+				{drawing}
+			</span>
+		);
+	}
 	const named = label
 		? ({ "aria-label": label, role: "img" } as const)
 		: ({ "aria-hidden": true } as const);
 	return (
 		<span
 			{...named}
+			{...marks}
 			className={cn("relative inline-block shrink-0", className)}
 			style={{ height: size, width: size }}
 		>
@@ -126,13 +195,7 @@ export function Coin3D({
 				src={stillFor(currency, size)}
 				width={size}
 			/>
-			<canvas
-				className={cn(
-					"absolute inset-0 size-full opacity-0 transition-opacity duration-300",
-					live && "opacity-100"
-				)}
-				ref={canvasRef}
-			/>
+			{drawing}
 		</span>
 	);
 }

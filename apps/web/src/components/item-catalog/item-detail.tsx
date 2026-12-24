@@ -278,6 +278,7 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 					size="fill"
 					sizes="(min-width: 640px) 320px, 100vw"
 					tooltip={false}
+					turning
 				/>
 				<div className="min-w-0 space-y-4">
 					<div className="space-y-2">

@@ -54,7 +54,8 @@
 	.item-frame img {
 		transition: transform 200ms;
 	}
-	.item-frame:hover img {
+	/* The turning coin is a canvas over its picture (#1925). */
+	.item-frame:hover :is(img, [data-coin] canvas) {
 		transform: scale(1.2);
 	}
 	.item-frame[data-quality="mythic"] {
@@ -315,7 +316,7 @@
 		:is(.item-frame, .item-tip-art)[data-unusual]::after {
 			animation: none;
 		}
-		.item-frame:hover img {
+		.item-frame:hover :is(img, [data-coin] canvas) {
 			transform: none;
 		}
 		/* The light stays where it rests. */

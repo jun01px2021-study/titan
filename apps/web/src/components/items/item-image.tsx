@@ -11,13 +11,17 @@ import { PackageIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import {
 	type CSSProperties,
+	lazy,
 	type ReactElement,
+	type RefObject,
+	Suspense,
 	useContext,
 	useEffect,
 	useRef,
 	useState,
 } from "react";
 
+import { coin3dOf } from "@/components/core/coin/coin-art";
 import { artSources } from "@/lib/art-src";
 import { shineRef } from "@/lib/item-shine";
 import { itemImageUrl, normalizeQuality, qualityColor } from "@/lib/items";
@@ -57,6 +61,12 @@ const LookImage = dynamic(() =>
 	import("@/components/wardrobe/look-image").then((m) => m.LookImage)
 );
 
+// The 3D coin of the coinflip page (#1925), loaded with the first item that is
+// a coin. `lazy`, not `dynamic`: the item's picture stands in for it.
+const Coin3D = lazy(() =>
+	import("@/components/core/coin/coin-3d").then((m) => ({ default: m.Coin3D }))
+);
+
 /**
  * Item art with a placeholder icon when the image is missing or fails to
  * load. `image` may be a raw legacy path or an already-resolved URL.
@@ -69,7 +79,9 @@ const LookImage = dynamic(() =>
  * pointer (brand-cards/). A Paint Can shows its paint in the drawn cans,
  * and a painted name tag or title its paint (#1357: pass the paint's spec as
  * `effect.fn`). A site look is drawn as it is worn (site-look-art.tsx), a
- * Bounty Head with `effect.head` as the head itself (#52).
+ * Bounty Head with `effect.head` as the head itself (#52). An item that is a
+ * currency (Credits, Gems) is the 3D coin: it turns under the mouse, or all the
+ * time with `turning`.
  * `preview` says which item it is: hovering, focusing or long-pressing the
  * picture opens the TF2 style item preview card (preview/item-hover.tsx).
  */
@@ -85,6 +97,7 @@ export function ItemImg({
 	color,
 	effect,
 	preview,
+	turning,
 }: {
 	image: string | null | undefined;
 	alt: string;
@@ -117,6 +130,8 @@ export function ItemImg({
 	 * another item trigger (a tile that opens the card) it is always off.
 	 */
 	preview: ShownItem | false | null;
+	/** The one large picture of an item's own window or page: a coin turns. */
+	turning?: boolean;
 }) {
 	const art = useItemArt({
 		alt,
@@ -129,6 +144,7 @@ export function ItemImg({
 		quality,
 		size,
 		sizes,
+		turning,
 	});
 	const nested = useContext(InItemHover);
 	if (nested || !preview) {
@@ -215,6 +231,7 @@ function useItemArt({
 	quality,
 	color,
 	effect,
+	turning,
 }: {
 	image: string | null | undefined;
 	alt: string;
@@ -226,6 +243,7 @@ function useItemArt({
 	quality?: string | null;
 	color?: string | null;
 	effect?: EffectItem;
+	turning?: boolean;
 }): ReactElement {
 	// A title is drawn as a tag with its words in its colour (#1171), also
 	// before the server has given an old title item its name tag picture; a
@@ -291,21 +309,74 @@ function useItemArt({
 			/>
 		);
 	}
-	return (
+	return itemPhoto({
+		alt,
+		className,
+		imgRef,
+		onError: () => setFailed({ src, times: tries + 1 }),
+		priority,
+		shown: resized?.src ?? src,
+		size,
+		src,
+		turning,
+	});
+}
+
+/** The item's own picture; of a currency, the 3D coin with that picture as
+ * its still. A plain element, as the hover card puts its handlers on it. */
+function itemPhoto({
+	alt,
+	className,
+	imgRef,
+	onError,
+	priority,
+	shown,
+	size,
+	src,
+	turning,
+}: {
+	alt: string;
+	className?: string;
+	imgRef: RefObject<HTMLImageElement | null>;
+	onError: () => void;
+	priority: boolean;
+	/** The file that loads: `src`, or a smaller copy of it. */
+	shown: string;
+	size: number;
+	src: string;
+	turning?: boolean;
+}): ReactElement {
+	const coin = coin3dOf(src);
+	const picture = (
 		// biome-ignore lint/performance/noImgElement: legacy item art is static and served as-is from /assets (no next/image loader)
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError is a load event (fallback icon), not a user interaction
 		<img
 			alt={alt}
-			className={cn("size-full object-contain", className)}
+			className={cn("size-full object-contain", !coin && className)}
 			decoding="async"
 			fetchPriority={priority ? "high" : undefined}
 			height={size}
 			loading={priority ? "eager" : "lazy"}
-			onError={() => setFailed({ src, times: tries + 1 })}
+			onError={onError}
 			ref={imgRef}
-			src={resized?.src ?? src}
+			src={shown}
 			width={size}
 		/>
+	);
+	if (!coin) {
+		return picture;
+	}
+	return (
+		<span className={cn("block size-full select-none", className)}>
+			<Suspense fallback={picture}>
+				<Coin3D
+					currency={coin}
+					size={size}
+					still={picture}
+					turn={turning ? "always" : "hover"}
+				/>
+			</Suspense>
+		</span>
 	);
 }
 
