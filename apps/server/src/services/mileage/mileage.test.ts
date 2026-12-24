@@ -15,9 +15,11 @@ import {
 	GamePlaytimeDayModel,
 	InventoryItemModel,
 	LedgerEntryModel,
+	LegacyVeteranModel,
 	MileageBalanceModel,
 	MileageEntryModel,
 	StoreItemModel,
+	UserModel,
 } from "@hype/db";
 
 import {
@@ -235,6 +237,25 @@ describe("anniversaries", () => {
 		expect(after.balance).toBe(
 			MILEAGE.dayPoints + 7 * MILEAGE.anniversaryPerYear
 		);
+	});
+
+	test("an old account without a join date has the day of the old roster", async () => {
+		const none = new Date(0);
+		const who = await player(none);
+		await UserModel.collection.updateOne(
+			{ _id: who.userId },
+			{ $set: { createdAt: none } }
+		);
+		expect((await mileageSummary(who, NOW)).anniversary).toBeNull();
+		await LegacyVeteranModel.collection.insertOne({
+			joinedAt: joined,
+			legacyId: 326,
+			steamId: who.steamId,
+		});
+		expect((await mileageSummary(who, NOW)).anniversary).toMatchObject({
+			day: "2027-02-05",
+			years: 7,
+		});
 	});
 });
 

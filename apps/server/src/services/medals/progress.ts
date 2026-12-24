@@ -23,8 +23,8 @@ import {
 } from "@hype/db";
 
 import { dayOf } from "../commerce/fx-rates";
-import { oldestJoinDate, TITAN2_FIRST_JOIN } from "../core/join-date";
-import { legacyRosterEntry } from "../flair/legacy";
+import { oldestJoinDate } from "../core/join-date";
+import { rosterJoinDate } from "../flair/legacy";
 import { rankClears } from "../game/challenges-contracts/ranks";
 import { CARD_SERIES, inLegacySet, legacyIdFilter } from "../inventory/catalog";
 
@@ -205,12 +205,7 @@ async function memberSinceOf(
 	createdAt: Date | null,
 	steamId: string
 ): Promise<string | null> {
-	const legacy = await legacyRosterEntry(steamId);
-	// Titan 1 players have no join date: the first thing the old site recorded
-	// of them, else the day before which they were there.
-	const veteran = legacy
-		? (legacy.joinedAt ?? legacy.firstActivityAt ?? TITAN2_FIRST_JOIN)
-		: null;
+	const veteran = await rosterJoinDate(steamId);
 	return oldestJoinDate(createdAt, veteran)?.toISOString() ?? null;
 }
 

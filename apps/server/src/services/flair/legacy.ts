@@ -16,7 +16,7 @@ import {
 } from "@hype/contracts/flair-catalog";
 import { LegacyVeteranModel, UserModel } from "@hype/db";
 
-import { joinDateOrNull } from "../core/join-date";
+import { joinDateOrNull, TITAN2_FIRST_JOIN } from "../core/join-date";
 
 /** The medal a player holds and its year (null for any but a dated Titan 2 one). */
 export interface LegacyBadge {
@@ -48,6 +48,18 @@ export async function legacyRosterEntry(
 				firstActivityAt: joinDateOrNull(row.firstActivityAt),
 				joinedAt: joinDateOrNull(row.joinedAt),
 			}
+		: null;
+}
+
+/**
+ * The day a roster player was first there, or null when they were not on
+ * Titan 2. Titan 1 players have no join date: the first thing the old site
+ * recorded of them, else the day before which they were there.
+ */
+export async function rosterJoinDate(steamId: string): Promise<Date | null> {
+	const row = await legacyRosterEntry(steamId);
+	return row
+		? (row.joinedAt ?? row.firstActivityAt ?? TITAN2_FIRST_JOIN)
 		: null;
 }
 

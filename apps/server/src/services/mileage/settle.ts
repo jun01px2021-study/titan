@@ -23,6 +23,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { bannedAmong } from "../core/bans";
 import { oldestJoinDate } from "../core/join-date";
+import { rosterJoinDate } from "../flair/legacy";
 
 export interface MileagePlayer {
 	steamId: string;
@@ -40,17 +41,23 @@ interface Bucket {
 	total?: number;
 }
 
-/** The player's oldest known join date, or null when none is stored. */
+/**
+ * The player's oldest known join date, or null when none is stored. The oldest
+ * accounts have none of their own: the Titan 2 roster knows them, as it does
+ * for the years on their medals.
+ */
 export async function joinedOf({
+	steamId,
 	userId,
-}: Pick<MileagePlayer, "userId">): Promise<Date | null> {
-	const [profile, user] = await Promise.all([
+}: MileagePlayer): Promise<Date | null> {
+	const [profile, user, veteran] = await Promise.all([
 		ProfileModel.findOne({ userId }, { joinedAt: 1 }).lean<{
 			joinedAt?: Date;
 		}>(),
 		UserModel.findById(userId, { createdAt: 1 }).lean<{ createdAt?: Date }>(),
+		rosterJoinDate(steamId),
 	]);
-	return oldestJoinDate(profile?.joinedAt, user?.createdAt);
+	return oldestJoinDate(profile?.joinedAt, user?.createdAt, veteran);
 }
 
 /** Those of `due` that the ledger does not have. */
