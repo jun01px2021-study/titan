@@ -40,10 +40,20 @@ function believable(job: JobRow, worked: number, now: Date): number {
 	);
 }
 
-/** Until when a stopped job waits. Only a map change makes a wait longer. */
-function waitUntil(job: JobRow, why: HireWait, now: Date): Date {
+/**
+ * Until when a stopped job waits. Only a map change makes a wait longer. More
+ * worked seconds than before mean the clock ran since the last report (the one
+ * that said so was lost), so this is a new wait.
+ */
+function waitUntil(
+	job: JobRow,
+	why: HireWait,
+	worked: number,
+	now: Date
+): Date {
 	const fresh = secondsAfter(now, hireWaitSeconds(why));
-	if (job.status !== "waiting" || !job.waitUntil) {
+	const ranSince = worked > job.workedSeconds;
+	if (job.status !== "waiting" || !job.waitUntil || ranSince) {
 		return fresh;
 	}
 	return why === "map" && fresh > job.waitUntil ? fresh : job.waitUntil;
@@ -58,6 +68,7 @@ async function saveTick(
 	now: Date,
 	session: Session
 ): Promise<JobRow | null> {
+	const worked = believable(job, tick.worked, now);
 	return await HireJobModel.findOneAndUpdate(
 		{ _id: job._id, open: true },
 		{
@@ -65,9 +76,11 @@ async function saveTick(
 				dueSeenAt: null,
 				lastWorkAt: now,
 				status: tick.stopped ? "waiting" : "running",
-				waitUntil: tick.stopped ? waitUntil(job, tick.stopped, now) : null,
+				waitUntil: tick.stopped
+					? waitUntil(job, tick.stopped, worked, now)
+					: null,
 				waitWhy: tick.stopped,
-				workedSeconds: believable(job, tick.worked, now),
+				workedSeconds: worked,
 			},
 		},
 		{ returnDocument: "after", session }
