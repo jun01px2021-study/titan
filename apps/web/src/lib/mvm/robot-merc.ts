@@ -137,7 +137,7 @@ export function robotNotes(
 			: []),
 		...(overOwnHat
 			? [
-					"This robot's own hat is part of its model, so it stays on under the one it wears.",
+					"This robot's own hat is part of its model, so it stays on and can cover the one it wears.",
 				]
 			: []),
 		...(glowing.length > 1
