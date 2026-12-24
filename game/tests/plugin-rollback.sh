@@ -96,7 +96,16 @@ OLD_V=$NOW_V
 expect "$OLD_SHA"
 
 say "what the updater needs to load an update on an empty server: a map start in the log, a player count of 0"
-grep -h 'Mapchange to' $SM/logs/L*.log || { ls -la $SM/logs; die "no map start in the SourceMod logs"; }
+map_started() { # seconds. SourceMod writes the line up to 45 s after the server answers its console.
+	local end=$((SECONDS + $1))
+	while ((SECONDS < end)); do grep -hs 'Mapchange to' $SM/logs/L*.log && return 0; sleep 3; done
+	return 1
+}
+if ! map_started 90; then
+	echo "no line for the first map, now a map change"
+	send "changelevel $MAP"
+	map_started 120 || { ls -la $SM/logs; cat $SM/logs/L*.log; die "no map start in the SourceMod logs"; }
+fi
 count() { # seconds: waits until the server answers the player query
 	local end=$((SECONDS + $1)) n
 	while ((SECONDS < end)); do n=$(python3 "$ROOT/game/server/players.py") && { echo "$n players"; return 0; }; sleep 3; done

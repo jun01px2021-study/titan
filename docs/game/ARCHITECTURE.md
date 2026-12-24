@@ -1772,7 +1772,7 @@ is in brackets where it is not obvious.
     $10–30 through the kernel; capped), `contracts.accept` (imm), `contracts.abandon` (imm),
     `contracts.turnIn` (imm) [value]
   - counters: `challenge:*`, `community:*`, `contract:*`
-  - endpoints: `GET /challenges/catalog`, `GET /contracts/offers`, `GET /contracts/offers/:id`
+  - endpoints: `GET /challenges/catalog`, `GET /challenges/community`, `GET /contracts/offers`, `GET /contracts/offers/:id`
   - jobs: `game-contracts-overdue`, `game-community-fold` (every minute; folds community
     week deltas an interrupted after-commit step left pending)
   - `community:<weekId>`: the event transaction `$inc`s only the player's contribution and
