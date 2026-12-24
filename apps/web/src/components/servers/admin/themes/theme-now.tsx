@@ -12,7 +12,7 @@ import { Spinner } from "@hype/ui/components/spinner";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 
-import { askedText, savedChoices, themeWhy } from "./theme-model";
+import { answerText, askedText, savedChoices, themeWhy } from "./theme-model";
 import { ThemePicture } from "./theme-picture";
 import type { useChooseTheme } from "./theme-queries";
 
@@ -20,7 +20,7 @@ type Choose = ReturnType<typeof useChooseTheme>;
 
 function askedState({ answer, waiting }: ServerThemeAsked): string {
 	if (answer) {
-		return answer;
+		return answerText(answer);
 	}
 	return waiting
 		? "Waiting for the server's answer."

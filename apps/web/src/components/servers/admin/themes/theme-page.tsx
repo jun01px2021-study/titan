@@ -52,7 +52,7 @@ export function ThemePage({ canAdmin, id }: { canAdmin: boolean; id: string }) {
 			actions={<AllServersButton />}
 			description={`Map theme · ${placeLine(data)}`}
 			title={
-				<span className="inline-flex items-center gap-2 break-all">
+				<span className="inline-flex items-center gap-2 break-words">
 					<Flag className="h-4 w-6" code={placeFlag(data)} />
 					{data.name}
 				</span>

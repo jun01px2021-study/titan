@@ -1,7 +1,13 @@
 // What the map themes pages say about a server's report (titantf/titan#330).
 import { describe, expect, test } from "bun:test";
 
-import { askedText, choiceNote, savedChoices, themeWhy } from "./theme-model";
+import {
+	answerText,
+	askedText,
+	choiceNote,
+	savedChoices,
+	themeWhy,
+} from "./theme-model";
 
 const NOTHING = { always: "", every: "", next: "", now: "" };
 
@@ -53,6 +59,14 @@ describe("the choices of a server", () => {
 		expect(
 			choiceNote({ ...state, always: "sunset" }, "storm", "every")
 		).toContain("own saved theme (Sunset)");
+	});
+
+	test("shows what the command said, not the log lines around it", () => {
+		const log =
+			"L 12/24/2026 - 01:16:36: [titan-seasonal.smx] Theme: sunset on\n";
+		const said = "titan.tf | Sunset: this map.";
+		expect(answerText(`${log}${said}\n`)).toBe("Sunset: this map.");
+		expect(answerText(log)).toBe(log.trim());
 	});
 
 	test("says what was sent", () => {

@@ -97,6 +97,21 @@ const WHERE_TEXT: Record<string, (map: string) => string> = {
 	now: (map) => `${map}, until it ends`,
 };
 
+const LOG_LINE = /^L \d\d\/\d\d\/\d{4} - /;
+const CHAT_TAG = "titan.tf | ";
+
+/** What the command said, without the log lines the game printed with it. */
+export function answerText(answer: string): string {
+	const said = answer
+		.split("\n")
+		.map((line) => line.trim())
+		.filter((line) => line !== "" && !LOG_LINE.test(line))
+		.map((line) =>
+			line.startsWith(CHAT_TAG) ? line.slice(CHAT_TAG.length) : line
+		);
+	return said.join(" ") || answer.trim();
+}
+
 /** "Night for koth_harvest, until it ends". */
 export function askedText(asked: {
 	map: string;
