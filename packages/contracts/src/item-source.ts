@@ -7,6 +7,7 @@
 /** Everything a player can do that hands them an item. */
 export const ITEM_SOURCE_KINDS = [
 	"advent",
+	"agent-tag",
 	"armageddon",
 	"art",
 	"basket-of-eggs",
@@ -135,6 +136,11 @@ const SOURCE_TEXT: Readonly<Record<ItemSourceKind, SourceText>> = {
 			numbers?.[0]
 				? `Opened door ${numbers[0]} of the Advent calendar`
 				: "Opened a door of the Advent calendar",
+	},
+	"agent-tag": {
+		href: byId("/events/", "/events"),
+		line: ({ name }) =>
+			`Joined ${name ?? "an event"} as one of the first 100 players`,
 	},
 	armageddon: { line: always("Played during Armageddon"), where: true },
 	art: {

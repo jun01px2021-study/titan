@@ -130,6 +130,8 @@ export const ANONYMISE_COLLECTIONS = new Set<string>([
 	// An award stays on the post or thread it was given to (#172).
 	"content_awards",
 	"emotes",
+	// A numbered name tag is given out once, also after its player left (#384).
+	"event_agent_tags",
 	"forum_threads",
 	"game_alerts",
 	"help_articles",

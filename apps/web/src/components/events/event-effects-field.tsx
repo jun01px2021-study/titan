@@ -1,6 +1,11 @@
 "use client";
 
 import {
+	AGENT_TAGS_TOTAL,
+	isAgentTagsTag,
+	withAgentTags,
+} from "@hype/contracts/agent-tags";
+import {
 	type EventEffectKind,
 	eventEffects,
 	SUPPLY_MULTIPLIERS,
@@ -52,6 +57,7 @@ const SWITCHES: {
 /**
  * What the event switches on inside the game (#381, #391, #392, #338), for
  * staff: each effect is one of the event's tags (@hype/contracts/event-effects).
+ * So are the numbered name tags of the first players (#384).
  */
 export function EventEffectsField({
 	tags,
@@ -89,6 +95,13 @@ export function EventEffectsField({
 					}
 				/>
 			))}
+			<SwitchField
+				checked={tags.some(isAgentTagsTag)}
+				id="effect-agent-tags"
+				label="Agent name tags"
+				note={`The first ${AGENT_TAGS_TOTAL} players who join while the event runs get a name tag with their number, Agent 001 to Agent ${AGENT_TAGS_TOTAL}. A repeating event gives out ${AGENT_TAGS_TOTAL} in all, not on every date.`}
+				onCheckedChange={(on) => onChange(withAgentTags(tags, on))}
+			/>
 		</>
 	);
 }

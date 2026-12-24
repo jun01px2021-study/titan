@@ -4,6 +4,7 @@
  * strings on the wire. Every mutation takes an `Idempotency-Key` header.
  */
 
+import type { AgentTagsLeft } from "./agent-tags";
 import type { RewardView } from "./challenges";
 import type {
 	EventCampaignForEdit,
@@ -142,6 +143,11 @@ export interface EventRecap {
 }
 
 export interface EventDetail {
+	/**
+	 * The numbered name tags left, null when the event has none (#384). Absent
+	 * from an older server.
+	 */
+	agentTags?: AgentTagsLeft | null;
 	boosts: EventBoostItem[];
 	challenge: EventChallenge | null;
 	/** The players who host it with the main host. Absent from an older server. */

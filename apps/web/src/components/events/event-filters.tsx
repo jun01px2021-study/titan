@@ -1,5 +1,6 @@
 "use client";
 
+import { isAgentTagsTag } from "@hype/contracts/agent-tags";
 import { eventEffectOf } from "@hype/contracts/event-effects";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
@@ -45,7 +46,9 @@ export function useEventFilters() {
 export function eventTypes(events: readonly EventItem[]): string[] {
 	const counts = new Map<string, number>();
 	for (const e of events) {
-		for (const tag of e.tags.filter((t) => !eventEffectOf(t))) {
+		for (const tag of e.tags.filter(
+			(t) => !(eventEffectOf(t) || isAgentTagsTag(t))
+		)) {
 			counts.set(tag, (counts.get(tag) ?? 0) + 1);
 		}
 	}

@@ -180,6 +180,33 @@ export const EventRegistrationModel = defineModel(
 export type EventRegistration = InferSchemaType<typeof eventRegistrationSchema>;
 
 /* -------------------------------------------------------------------------- */
+/* EventAgentTag — NEW (#384): who got which numbered agent name tag. The rows */
+/* stay, so a number is never given out again.                                 */
+/* -------------------------------------------------------------------------- */
+const eventAgentTagSchema = new Schema(
+	{
+		/** The event, or the first event of a series: its dates share the tags. */
+		eventId: { ref: "Event", required: true, type: ObjectId },
+		number: { max: 100, min: 1, required: true, type: Number },
+		steamId: { required: true, type: String },
+		userId: { ref: "User", required: true, type: ObjectId },
+	},
+	{
+		collection: "event_agent_tags",
+		timestamps: { createdAt: true, updatedAt: false },
+	}
+);
+// Each number once, and one per player.
+eventAgentTagSchema.index({ eventId: 1, number: 1 }, { unique: true });
+eventAgentTagSchema.index({ eventId: 1, userId: 1 }, { unique: true });
+
+export const EventAgentTagModel = defineModel(
+	"EventAgentTag",
+	eventAgentTagSchema
+);
+export type EventAgentTag = InferSchemaType<typeof eventAgentTagSchema>;
+
+/* -------------------------------------------------------------------------- */
 /* EventAnnouncement — NEW: makes the Discord report jobs idempotent.          */
 /* One row per (kind, slot); claimed before posting so reruns skip.            */
 /* -------------------------------------------------------------------------- */

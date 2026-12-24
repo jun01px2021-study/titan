@@ -15,6 +15,7 @@ import {
 	playerLeft,
 	type SessionMove,
 } from "../../chat/player-lines";
+import { agentTagsOnJoin } from "../../events/agent-tags";
 import { endInterest } from "../../servers/interested/ends";
 import { welcomeOnJoin } from "../../welcome-boost/give";
 import { carriedPlay } from "./play-run";
@@ -126,6 +127,14 @@ export function registerSessions(): void {
 		ctx.afterCommit(async () => {
 			await recordTitan3Activity(userId, ctx.occurredAt);
 		});
+		ctx.afterCommit(() =>
+			agentTagsOnJoin({
+				at: ctx.occurredAt,
+				server: ctx.server,
+				steamId,
+				userId,
+			})
+		);
 		// A replayed start that a newer session already superseded must not
 		// overwrite the player's current status.
 		if (!open) {

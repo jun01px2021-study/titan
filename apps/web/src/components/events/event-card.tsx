@@ -1,5 +1,6 @@
 "use client";
 
+import { isAgentTagsTag } from "@hype/contracts/agent-tags";
 import { eventEffectOf } from "@hype/contracts/event-effects";
 import { opensNewTab } from "@hype/contracts/own-site";
 import { Badge } from "@hype/ui/components/badge";
@@ -126,7 +127,9 @@ export function EventCard({
 	const href = `/events/${event.id}` as const;
 	const mine = event.canRegister && event.myRsvp ? MY_RSVP[event.myRsvp] : null;
 	// What it switches on in game is on the event's page, in words.
-	const type = event.tags.find((tag) => !eventEffectOf(tag));
+	const type = event.tags.find(
+		(tag) => !(eventEffectOf(tag) || isAgentTagsTag(tag))
+	);
 	return (
 		<article
 			className={cn(

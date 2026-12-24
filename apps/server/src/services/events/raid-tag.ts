@@ -1,9 +1,11 @@
 // The event tags that do something on the game server: `raid` (#383), a
 // scheduled Legends raid on the event's Titan server
-// (services/legends/raid-schedule.ts, titan-legends raids.sp), and the timed
-// effects of @hype/contracts/event-effects (event-effects-schedule.ts). Only
+// (services/legends/raid-schedule.ts, titan-legends raids.sp), the timed
+// effects of @hype/contracts/event-effects (event-effects-schedule.ts), and
+// the numbered name tags of `agent-tags` (#384, ./agent-tags.ts). Only
 // staff set or clear them: they are dropped from a player's tags, and a
 // player's edit keeps whatever staff set.
+import { isAgentTagsTag } from "@hype/contracts/agent-tags";
 import { eventEffectOf } from "@hype/contracts/event-effects";
 
 /** The tag in any case. */
@@ -14,7 +16,7 @@ export const RAID_TAG = "raid";
 export const isRaidTag = (tag: string) => RAID_TAG_RE.test(tag.trim());
 
 const isStaffTag = (tag: string) =>
-	isRaidTag(tag) || eventEffectOf(tag) !== null;
+	isRaidTag(tag) || isAgentTagsTag(tag) || eventEffectOf(tag) !== null;
 
 /**
  * The tags to store: staff's as given; a player's without the staff ones, plus

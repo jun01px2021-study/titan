@@ -1,5 +1,6 @@
 "use client";
 
+import { agentTagsLine, isAgentTagsTag } from "@hype/contracts/agent-tags";
 import {
 	type EventEffectKind,
 	eventEffectOf,
@@ -15,6 +16,7 @@ import {
 	RepeatIcon,
 	ShieldAlertIcon,
 	SkullIcon,
+	TagIcon,
 	ZapIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -184,7 +186,9 @@ function RegisterCard({
 function Extras({ detail }: { detail: EventDetail }) {
 	const { event, boosts, series } = detail;
 	// The effects have their own section, with what they do.
-	const tags = event.tags.filter((tag) => !eventEffectOf(tag));
+	const tags = event.tags.filter(
+		(tag) => !(eventEffectOf(tag) || isAgentTagsTag(tag))
+	);
 	return (
 		<div className="space-y-5">
 			{tags.length > 0 ? (
@@ -256,6 +260,23 @@ function Rating({
 	) : null;
 }
 
+/** What this event brings: its effects, and the numbered name tags. */
+function perksOf({ agentTags, event }: EventDetail) {
+	const perks = eventEffects(event.tags).map((e) => ({
+		icon: EFFECT_ICON[e.kind],
+		id: e.tag,
+		text: e.label,
+	}));
+	if (agentTags) {
+		perks.push({
+			icon: TagIcon,
+			id: "agent-tags",
+			text: agentTagsLine(agentTags),
+		});
+	}
+	return perks;
+}
+
 /**
  * One event, laid out like an invite (#1059): the cover and the people on
  * the left, then the title, when and where, one clear Register button,
@@ -265,7 +286,7 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 	const { data: me } = useMe();
 	const { event, challenge, contracts = [], recap, server } = detail;
 	const ended = new Date(event.endsAt).getTime() < Date.now();
-	const effects = eventEffects(event.tags);
+	const perks = perksOf(detail);
 	const people = (
 		<EventPeople
 			coHosts={detail.coHosts ?? []}
@@ -341,15 +362,9 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 
 					<Rating detail={detail} ended={ended} signedIn={!!me} />
 
-					{effects.length > 0 ? (
+					{perks.length > 0 ? (
 						<Section title="During this event">
-							<PerkList
-								perks={effects.map((e) => ({
-									icon: EFFECT_ICON[e.kind],
-									id: e.tag,
-									text: e.label,
-								}))}
-							/>
+							<PerkList perks={perks} />
 						</Section>
 					) : null}
 

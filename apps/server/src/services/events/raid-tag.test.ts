@@ -22,3 +22,13 @@ test("a player's edit keeps what staff set, as it was", () => {
 		raidTagPolicy(["supply-x5", "mge"], false, ["supply-x2", "raid", "surf"])
 	).toEqual(["mge", "supply-x2", "raid"]);
 });
+
+test("only staff switch the agent name tags on or off", () => {
+	expect(raidTagPolicy(["Agent-Tags", "mge"], false)).toEqual(["mge"]);
+	expect(raidTagPolicy(["mge"], false, ["agent-tags"])).toEqual([
+		"mge",
+		"agent-tags",
+	]);
+	expect(raidTagPolicy(["agent-tags"], true)).toEqual(["agent-tags"]);
+	expect(raidTagPolicy([], true, ["agent-tags"])).toEqual([]);
+});

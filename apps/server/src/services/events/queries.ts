@@ -1,6 +1,7 @@
 // Read side of events: listings (live / starting soon / range / mine /
 // participated / admin review) and DTO serialization.
 
+import { isAgentTagsTag } from "@hype/contracts/agent-tags";
 import type { EventRecap } from "@hype/contracts/events";
 import {
 	EventBoostModel,
@@ -24,6 +25,7 @@ import {
 	profilesFor,
 	VISIBLE,
 } from "./access";
+import { agentTagsLeft } from "./agent-tags";
 import { campaignForEdit } from "./campaign";
 import { eventContracts } from "./contracts";
 import { integrations, safely } from "./integrations";
@@ -282,6 +284,9 @@ export async function eventDetail(
 	const [dto] = await toDtos([event], viewer);
 	const ended = effectiveEnd(event).getTime() < Date.now();
 	const setId = event.challengeSetId;
+	const agentTags = event.tags.some(isAgentTagsTag)
+		? safely(() => agentTagsLeft(rootId), null)
+		: null;
 	const [boosts, series, challenge, contracts, server, going, recap, coHosts] =
 		await Promise.all([
 			// Children inherit the root's bonuses.
@@ -321,6 +326,7 @@ export async function eventDetail(
 	const host = isHost(viewer, event);
 	const shown = asShown(viewer);
 	return {
+		agentTags: await agentTags,
 		boosts: boosts.map((b) => ({
 			icon: b.icon,
 			iconBg: b.iconBg,
