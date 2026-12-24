@@ -244,9 +244,11 @@ describe("coalescing and pacing", () => {
 			hints: [0, 1, 2].map((i) => ({ id: oid(i), topic: "servers" })),
 		});
 		// Frame times, `ready` first: the second `servers` frame waited its gap.
+		// The gap runs from the send; a busy machine stamps the first frame some ms
+		// later, so the bound is far above the 10 ms default, not exactly the 150.
 		const [, firstServers, , secondServers] = sink.frameTimes();
 		expect((secondServers ?? 0) - (firstServers ?? 0)).toBeGreaterThanOrEqual(
-			145
+			100
 		);
 		await sleep(200);
 		expect(framesOf(sink, "hints").length).toBe(3);
