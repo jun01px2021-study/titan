@@ -32,11 +32,11 @@ export function WallScene({
 	const frame = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const flat = useRef<HTMLCanvasElement>(null);
-	const started = useRef(false);
+	const started = useRef<boolean>(false);
 	const [status, setStatus] = useState<MercStatus>("waiting");
 	const [world, setWorld] = useState<WallWorld | null>(null);
 	const onScreen = useOnScreen(frame);
-	const alive = useRef(true);
+	const alive = useRef<boolean>(true);
 
 	useEffect(() => {
 		alive.current = true;

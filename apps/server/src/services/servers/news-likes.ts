@@ -15,6 +15,7 @@ import {
 	ServerNewsModel,
 	UserModel,
 } from "@hype/db";
+import { isObjectIdString } from "@hype/db/lib/text";
 import type {
 	PlayerNewsItem,
 	PlayerNewsLikeResponse,
@@ -25,7 +26,7 @@ import { PUBLISHED } from "../social/content-common";
 import { SocialError } from "../social/errors";
 import { setPostLike } from "../social/post-reactions";
 import { activeNews } from "./game";
-import { LEGACY_ID_RE, newsPostRef, OBJECT_ID_RE } from "./news-link";
+import { LEGACY_ID_RE, newsPostRef } from "./news-link";
 
 const { ObjectId } = mongoose.Types;
 
@@ -35,7 +36,7 @@ const objectIds = (ids: string[]) => ids.map((id) => new ObjectId(id));
 async function feedPostIdsOf(links: string[]): Promise<(string | null)[]> {
 	const refs = links.map((link) => newsPostRef(link, SITE_ORIGIN));
 	const blogIds = refs.flatMap((r) =>
-		r?.kind === "blog" && OBJECT_ID_RE.test(r.id) ? [r.id] : []
+		r?.kind === "blog" && isObjectIdString(r.id) ? [r.id] : []
 	);
 	const legacyIds = refs.flatMap((r) =>
 		r?.kind === "blog" && LEGACY_ID_RE.test(r.id) ? [Number(r.id)] : []
