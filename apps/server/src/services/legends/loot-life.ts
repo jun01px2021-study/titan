@@ -50,6 +50,7 @@ import {
 	type Share,
 	seededRng,
 } from "./loot-roll";
+import { addWelcomeCredits } from "./loot-welcome";
 import { legendTitle } from "./news";
 
 type Payload = z.infer<typeof legendLoot.payload>;
@@ -188,6 +189,7 @@ async function grantShare(
 		// biome-ignore lint/performance/noAwaitInLoops: the seeded picks must stay in order
 		drops.push(await resolveDrop(rolled, rng, session));
 	}
+	await addWelcomeCredits(drops, key.userId, ctx.occurredAt, session);
 	const summary = await ctx.rewards.grant(key.userId, drops.map(rewardOf), {
 		reason: LEGEND_LOOT_REASON,
 	});

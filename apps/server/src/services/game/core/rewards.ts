@@ -1,9 +1,6 @@
-// Reward kernel (ARCHITECTURE.md §10.5). Every grant of every domain goes
-// through `ctx.rewards.grant(...)`, inside the event transaction: wallet lines
-// carry `ref: GameEvent`, hot values and notices are emitted, and the flow is
-// counted against the server's budgets. No domain writes `Profile.score`,
-// balances or inventory directly.
-import { rebirthCents } from "@hype/contracts/rebirth-perks";
+// Reward kernel (ARCHITECTURE.md §10.5): every grant goes through
+// `ctx.rewards.grant(...)` in the event transaction, with its wallet lines, hot
+// values, notices and server budgets. No domain writes balances or items itself.
 import {
 	GamePlayerStateModel,
 	mongoose,
@@ -34,6 +31,7 @@ import {
 	recordGameFound,
 } from "./found";
 import { gameItemCause } from "./item-cause";
+import { playCents, welcomeCreditPct } from "./play-credits";
 import type { EventCtx } from "./registry";
 import type { ObjectId } from "./types";
 
@@ -195,6 +193,7 @@ interface GrantUser {
 	rebirths: number;
 	steamId: string;
 	userId: ObjectId;
+	welcomePct: number;
 }
 
 /**
@@ -422,6 +421,7 @@ export async function grantRewards(
 		rebirths: profile.rebirth?.count ?? 0,
 		steamId: profile.steamId,
 		userId,
+		welcomePct: await welcomeCreditPct(ctx, userId, opts.reason),
 	};
 	const summary: GrantSummary = {
 		extra: [],
@@ -441,7 +441,7 @@ export async function grantRewards(
 	for (const reward of rewards) {
 		switch (reward.kind) {
 			case "credits":
-				add("credits", rebirthCents(reward.cents, user.rebirths, opts.reason));
+				add("credits", playCents(reward.cents, user, opts.reason));
 				break;
 			case "gems":
 				if (profile.gameSettings?.autoConvert) {

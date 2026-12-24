@@ -52,7 +52,8 @@ export default defineConfig({
 	// held-steps brings the campaign tasks on hold since 17 Dec back with their
 	// right rules (#1773, rerunnable, dry run by default);
 	// welcome-boost-launch turns the welcome XP boost on and gives it to recent
-	// players (#1716, rerunnable, dry run by default).
+	// players (#1716, rerunnable, dry run by default);
+	// welcome-credits-launch does the same for the credits of new players.
 	entry: {
 		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
 		"backfill-bounty-heads": "./src/scripts/backfill-bounty-heads.ts",
@@ -79,6 +80,7 @@ export default defineConfig({
 		"sync-indexes": "./src/scripts/sync-indexes.ts",
 		"two-step": "./src/scripts/two-step.ts",
 		"welcome-boost-launch": "./src/scripts/welcome-boost-launch.ts",
+		"welcome-credits-launch": "./src/scripts/welcome-credits-launch.ts",
 	},
 	format: "esm",
 	outDir: "./dist",

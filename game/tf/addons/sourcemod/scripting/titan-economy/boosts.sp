@@ -255,6 +255,13 @@ int Boosts_WelcomePct(int client)
 	return Boosts_WelcomeLeft(client) > 0 && TitanAPI_GetInt(client, "profile.welcomeBoost.pct", pct) && pct > 0 ? pct : 0;
 }
 
+/** Extra credits for playing in percent of the client's welcome boost while it runs, 0 = none. */
+static int Boosts_WelcomeCreditPct(int client)
+{
+	int pct;
+	return Boosts_WelcomeLeft(client) > 0 && TitanAPI_GetInt(client, "profile.welcomeBoost.creditPct", pct) && pct > 0 ? pct : 0;
+}
+
 static void Boosts_WelcomeName(int client, char[] out, int maxlen)
 {
 	char kind[16];
@@ -396,7 +403,17 @@ void Boosts_ShowHint(int client)
 		TrimString(left);
 		Boosts_Label(welcomePct, label, sizeof(label));
 		Boosts_WelcomeName(client, name, sizeof(name));
-		Format(text, sizeof(text), "%s\n%s (%s), %s left", text, name, label, left);
+		int creditPct = Boosts_WelcomeCreditPct(client);
+		if (creditPct > 0)
+		{
+			char credits[16];
+			Boosts_Label(creditPct, credits, sizeof(credits));
+			Format(text, sizeof(text), "%s\n%s (%s XP, %s credits), %s left", text, name, label, credits, left);
+		}
+		else
+		{
+			Format(text, sizeof(text), "%s\n%s (%s), %s left", text, name, label, left);
+		}
 		any = true;
 	}
 	int titlePct = Boosts_TitlePct(client);

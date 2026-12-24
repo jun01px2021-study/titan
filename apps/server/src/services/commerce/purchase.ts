@@ -357,6 +357,13 @@ async function bumpSoldAfterCommit(lines: PurchaseLine[]): Promise<void> {
 	}
 }
 
+/** Who gives credits away with a gift: the buyer who pays with them (#1716). */
+const creditGivers = (
+	buyer: CommerceProfile,
+	spec: PurchaseSpec,
+	total: number
+) => (spec.currency === "credits" && total > 0 ? [buyer] : []);
+
 /**
  * Charge `buyer`, grant every line to the recipient (or the buyer), log the
  * purchase. Call through `purchaseOnce` so replays are handled.
@@ -384,6 +391,7 @@ async function deliverPurchase(
 		// Paying for somebody else is a gift between two accounts.
 		await assertTransferAllowed({
 			actor: buyer,
+			creditsFrom: creditGivers(buyer, spec, total),
 			kind: "gift",
 			receivers: [spec.recipient],
 			session,

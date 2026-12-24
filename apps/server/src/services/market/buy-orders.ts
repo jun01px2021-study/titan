@@ -124,7 +124,12 @@ async function placeInTransaction(
 	if (!def) {
 		throw new MarketError(404, "NOT_FOUND", "Unknown item.");
 	}
-	await assertTransferAllowed({ actor, kind: "market", session });
+	await assertTransferAllowed({
+		actor,
+		creditsFrom: [actor],
+		kind: "market",
+		session,
+	});
 	// Earned and season Flair never reaches the Marketplace.
 	assertMarketable(def);
 	if (

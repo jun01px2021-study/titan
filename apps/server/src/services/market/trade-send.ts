@@ -219,6 +219,7 @@ const createOffer = Effect.fnUntraced(function* (
 			// Neither side may be banned, at the moment the offer is made.
 			yield* transferAllowedEffect({
 				actor,
+				creditsFrom: input.myCredits > 0 ? [actor] : [],
 				kind: "trade",
 				now: createdAt,
 				receivers: [{ steamId: check.profile.steamId, userId: partnerId }],

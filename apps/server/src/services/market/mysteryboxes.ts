@@ -5,7 +5,6 @@
 // new_mysterybox.php, buy_mysterybox.php). A box holds its items (see
 // ../inventory/holds.ts): they leave the seller's inventory when the box is
 // made and go to the buyer's inventory, or back to the seller's on withdraw.
-
 import { MYSTERYBOX_MAX_ITEMS, type StakeItem } from "@hype/contracts/market";
 import {
 	ActivityModel,
@@ -292,6 +291,7 @@ export const buyMysteryboxEffect = Effect.fn("market.buyMysterybox")(function* (
 			}
 			yield* transferAllowedEffect({
 				actor,
+				creditsFrom: [actor],
 				givers: [{ steamId: box.sellerSteamId, userId: box.sellerId }],
 				kind: "market",
 				now: at,

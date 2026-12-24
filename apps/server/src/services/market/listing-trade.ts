@@ -75,6 +75,7 @@ export async function tradeForListing(
 			}
 			await assertTransferAllowed({
 				actor,
+				creditsFrom: listing.price > 0 ? [actor] : [],
 				givers: [{ steamId: listing.sellerSteamId, userId: listing.sellerId }],
 				kind: "market",
 				now,

@@ -3,7 +3,10 @@
 import { REWARD_TICKET_DEFAULTS } from "@hype/contracts/reward-ticket-limits";
 import type { RewardTicketSummary } from "@hype/contracts/reward-tickets";
 import type { ProfileActivity } from "@hype/contracts/social";
-import { boostTimeLeft } from "@hype/contracts/welcome-boost-time";
+import {
+	boostTimeLeft,
+	welcomeBonusText,
+} from "@hype/contracts/welcome-boost-time";
 import { useQuery } from "@tanstack/react-query";
 import { TicketIcon } from "lucide-react";
 import type { Route } from "next";
@@ -112,6 +115,19 @@ function xpSeries(activity: ProfileActivity): number[] {
 	});
 }
 
+/** The welcome boost (#1716), with the time left as `!boosts` shows it. */
+function boostNotes(me: Me | null | undefined): string[] {
+	const boost = me?.welcomeBoost;
+	const left = boost ? boostTimeLeft(boost.until, Date.now()) : "";
+	if (!(boost && left)) {
+		return [];
+	}
+	const note = `${welcomeBonusText(boost.pct, boost.creditPct)}, ${left} left`;
+	return boost.creditsLocked
+		? [note, "You can send or trade credits when the boost ends"]
+		: [note];
+}
+
 /**
  * XP (#968): the level, progress to the next one, XP earned today (UTC days,
  * as the profile's activity graph counts them) and over the last 30 days.
@@ -161,10 +177,6 @@ function xpCard(
 	const score = me?.profile?.score;
 	const inAll =
 		score === undefined ? undefined : `${formatNumberFull(score)} XP in all`;
-	// The welcome boost (#1716), with the time left as `!boosts` shows it.
-	const boost = me?.welcomeBoost;
-	const left = boost ? boostTimeLeft(boost.until, Date.now()) : "";
-	const boostNote = boost && left ? `+${boost.pct}% XP, ${left} left` : null;
 	return {
 		body: (
 			<CardFace
@@ -181,7 +193,7 @@ function xpCard(
 					text: me ? `${percent}% of the way to level ${level + 1}` : "0%",
 				}}
 				note={withCurrency(
-					[boostNote, inAll].filter(Boolean).join(" · ") || undefined
+					[...boostNotes(me), inAll].filter(Boolean).join(" · ") || undefined
 				)}
 				onNavigate={onNavigate}
 				stats={stats}

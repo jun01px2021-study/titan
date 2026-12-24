@@ -6,13 +6,16 @@
 // A path names who takes part; this file holds the rules, so no path keeps a
 // list of its own:
 //   - nobody moves anything while either side has an active ban
-//     (../core/bans.ts) or a trade ban (../core/trade-bans.ts).
+//     (../core/bans.ts) or a trade ban (../core/trade-bans.ts);
+//   - a new account gives no credits away in its first days
+//     (../welcome-boost/hold.ts).
 import { type DomainError, isDomainError } from "@hype/contracts/errors";
 import type { Effect } from "effect";
 
 import { tryFromPromise } from "../../lib/effect/promise";
 import { type BanParty, bannedAmong } from "../core/bans";
 import { assertMayTrade, tradeBannedAmong } from "../core/trade-bans";
+import { assertMaySendCredits } from "../welcome-boost/hold";
 
 import type { Session } from "./common";
 
@@ -22,6 +25,8 @@ export type TransferKind = "gift" | "market" | "trade";
 export interface TransferCheck {
 	/** The signed-in account that acts now. */
 	actor: BanParty;
+	/** Accounts whose credits go to somebody else in this move. */
+	creditsFrom?: BanParty[];
 	/** Other accounts that give items or currency in this move. */
 	givers?: BanParty[];
 	kind: TransferKind;
@@ -36,7 +41,7 @@ export interface TransferCheck {
 /**
  * Refuse the move unless every rule allows it. Throws a `DomainError` the
  * global `onError` renders: `403 BANNED`, `403 TRADE_BANNED`,
- * `409 PARTNER_BANNED`.
+ * `409 PARTNER_BANNED`, `403 NEW_ACCOUNT_HOLD`, `409 PARTNER_NEW_ACCOUNT_HOLD`.
  */
 export async function assertTransferAllowed(
 	check: TransferCheck
@@ -45,6 +50,12 @@ export async function assertTransferAllowed(
 	await assertMayTrade(
 		check.actor,
 		[...(check.givers ?? []), ...(check.receivers ?? [])],
+		now,
+		check.session
+	);
+	await assertMaySendCredits(
+		check.actor,
+		check.creditsFrom ?? [],
 		now,
 		check.session
 	);

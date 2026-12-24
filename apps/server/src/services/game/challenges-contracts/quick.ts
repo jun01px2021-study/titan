@@ -56,10 +56,11 @@ export async function applyQuickWin(
 		],
 		{ session: ctx.session }
 	);
-	await ctx.rewards.grant(
+	const { wallet } = await ctx.rewards.grant(
 		ctx.userId as mongoose.Types.ObjectId,
 		[{ cents, kind: "credits" }],
 		{ reason: "challenges.quick.win" }
 	);
-	return { cents };
+	// With the bonuses of the player: what the game says they won.
+	return { cents: wallet.credits ?? cents };
 }

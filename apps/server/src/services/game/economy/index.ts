@@ -23,6 +23,7 @@ import {
 
 import { rebirthInGame } from "../../rebirth/rebirth";
 import { regionOwnerXpBoost } from "../../titles/xp-boost";
+import { countWelcomePlay } from "../../welcome-boost/start";
 import {
 	registerCounterPrefix,
 	registerEvent,
@@ -86,6 +87,8 @@ export function register(): void {
 	onPlaytime(async (ctx, { team }) => {
 		await addSeasonPlaytime(ctx, team);
 	});
+	// A new player's starting credits, after the first active minutes (#1716).
+	onPlaytime(countWelcomePlay);
 
 	registerXpBoostProvider(economyXpBoost);
 	// A region owner's bonus, on top of the boosts above (services/titles).

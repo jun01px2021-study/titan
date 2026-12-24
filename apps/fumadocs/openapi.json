@@ -16884,7 +16884,7 @@
 										"unreadNotifications": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"unviewedNotifications": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"user": {"type":"object","properties":{"id":{"type":"string"},"image":{"type":["string","null"]},"name":{"type":"string"},"role":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["id","image","name","role","steamId"],"additionalProperties":false},
-										"welcomeBoost": {"description":"Extra XP for a new or returning player, while it runs","type":"object","properties":{"kind":{"type":"string","enum":["new","returning"]},"pct":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Extra XP in percent"},"until":{"type":"string"}},"required":["kind","pct","until"],"additionalProperties":false}
+										"welcomeBoost": {"description":"Extra XP for a new or returning player, while it runs","type":"object","properties":{"creditPct":{"description":"Extra credits for playing in percent","type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"creditsLocked":{"description":"Credits can be spent but not sent or traded until `until`","type":"boolean"},"kind":{"type":"string","enum":["new","returning"]},"pct":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Extra XP in percent"},"until":{"type":"string"}},"required":["kind","pct","until"],"additionalProperties":false}
 									},
 									"required": ["age","balances","ban","level","levelProgress","plus","profile","seenBadges","unreadNotifications","unviewedNotifications","user"],
 									"additionalProperties": false
@@ -19189,7 +19189,7 @@
 												"unreadNotifications": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"unviewedNotifications": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"user": {"type":"object","properties":{"id":{"type":"string"},"image":{"type":["string","null"]},"name":{"type":"string"},"role":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["id","image","name","role","steamId"],"additionalProperties":false},
-												"welcomeBoost": {"description":"Extra XP for a new or returning player, while it runs","type":"object","properties":{"kind":{"type":"string","enum":["new","returning"]},"pct":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Extra XP in percent"},"until":{"type":"string"}},"required":["kind","pct","until"],"additionalProperties":false}
+												"welcomeBoost": {"description":"Extra XP for a new or returning player, while it runs","type":"object","properties":{"creditPct":{"description":"Extra credits for playing in percent","type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"creditsLocked":{"description":"Credits can be spent but not sent or traded until `until`","type":"boolean"},"kind":{"type":"string","enum":["new","returning"]},"pct":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Extra XP in percent"},"until":{"type":"string"}},"required":["kind","pct","until"],"additionalProperties":false}
 											},
 											"required": ["age","balances","ban","level","levelProgress","plus","profile","seenBadges","unreadNotifications","unviewedNotifications","user"],
 											"additionalProperties": false
@@ -54665,11 +54665,15 @@
 										"type": "object",
 										"properties": {
 											"breakDays": {"default":365,"type":"integer","minimum":30,"maximum":3650},
+											"creditsOn": {"default":false,"type":"boolean"},
 											"enabled": {"default":false,"type":"boolean"},
+											"newCreditPercent": {"default":50,"type":"integer","minimum":0,"maximum":1000},
 											"newDays": {"default":7,"type":"integer","minimum":1,"maximum":30},
 											"newPercent": {"default":50,"type":"integer","minimum":0,"maximum":1000},
 											"returningDays": {"default":7,"type":"integer","minimum":1,"maximum":30},
-											"returningPercent": {"default":50,"type":"integer","minimum":0,"maximum":1000}
+											"returningPercent": {"default":50,"type":"integer","minimum":0,"maximum":1000},
+											"startCredits": {"default":1000,"type":"integer","minimum":0,"maximum":10000},
+											"startMinutes": {"default":10,"type":"integer","minimum":1,"maximum":600}
 										}
 									}
 								}

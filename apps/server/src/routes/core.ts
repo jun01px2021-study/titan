@@ -131,6 +131,8 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		...(welcomeBoost
 			? {
 					welcomeBoost: {
+						creditPct: welcomeBoost.creditPct,
+						creditsLocked: welcomeBoost.creditsLocked,
 						kind: welcomeBoost.kind,
 						pct: welcomeBoost.pct,
 						until: welcomeBoost.until.toISOString(),

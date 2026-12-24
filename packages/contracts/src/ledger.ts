@@ -283,6 +283,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		trading: true,
 	},
 	"vote.payout": { group: "rewards", text: "Workshop vote payout" },
+	"welcome.start": { group: "rewards", text: "Welcome credits" },
 };
 
 /**

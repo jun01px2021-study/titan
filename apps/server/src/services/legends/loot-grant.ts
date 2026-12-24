@@ -42,6 +42,7 @@ import {
 	resolveDrop,
 } from "./loot-items";
 import { lootShares, rollDefeat, type Share, seededRng } from "./loot-roll";
+import { addWelcomeCredits } from "./loot-welcome";
 import { LEGENDS_PAGE, legendTitle } from "./news";
 
 type Id = mongoose.Types.ObjectId;
@@ -156,6 +157,7 @@ async function payOne(
 			rolls.push(await resolveDrop(rolled, rng, session));
 		}
 		const drops = bestFirst(rolls);
+		await addWelcomeCredits(drops, userId, now, session);
 		const owner = { steamId: share.steamId, userId };
 		await giveDrops(owner, drops, boss._id, session);
 		await LegendLootModel.create(

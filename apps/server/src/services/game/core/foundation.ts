@@ -123,6 +123,7 @@ export function registerFoundation(): void {
 								kind: boost.kind,
 								pct: boost.pct,
 								until: Math.floor(boost.until.getTime() / 1000),
+								...(boost.creditPct > 0 ? { creditPct: boost.creditPct } : {}),
 							},
 						}
 					: {}),
@@ -134,6 +135,7 @@ export function registerFoundation(): void {
 	// (#1716); a join that starts one sends the section itself.
 	registerRevWatch({
 		collection: "welcome_boosts",
+		ignoreFields: ["activeSeconds"],
 		keyOf: (doc) =>
 			typeof doc.steamId === "string" ? { steamId: doc.steamId } : null,
 		sections: ["profile"],

@@ -34,6 +34,7 @@ import {
 	payOut,
 	playerBySteamId,
 	requireCoins,
+	requireMaySendCredits,
 	requireMayTrade,
 	requireOpenStakes,
 	takeStake,
@@ -85,6 +86,7 @@ export async function applyDuelCreate(
 	const stakeCents = p.stakeCents ?? 0;
 	const stakeCoins = p.stakeCoins ?? 0;
 	requireOpenStakes(ctx, stakeCents);
+	await requireMaySendCredits(ctx, me, stakeCents);
 	if (stakeCents + stakeCoins > 0) {
 		await requireMayTrade(ctx, me);
 	}
@@ -241,6 +243,7 @@ export async function applyDuelAccept(
 			{ steamId: duel.challengerSteamId, userId: duel.challengerUserId },
 		]);
 	}
+	await requireMaySendCredits(ctx, me, stakeCents);
 	const challengerChoice = duel.challengerChoice as DuelChoice;
 	const s = eventSettlement(ctx, { duelId: p.duelId, game: duel.game });
 	await requireCoins(ctx, me, stakeCoins);

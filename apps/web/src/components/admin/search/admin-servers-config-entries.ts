@@ -80,10 +80,10 @@ export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
 	{
 		anchor: "cfg-welcomeBoost-enabled",
 		icon: ServerCogIcon,
-		keywords: "xp boost new returning players percent days break",
+		keywords: "xp boost new returning players percent days break credits start",
 		minRole: "root",
 		page: "/admin/servers/config",
-		sub: "Server config · extra XP for new and returning players",
+		sub: "Server config · extra XP and credits for new and returning players",
 		title: "Welcome boost",
 	},
 ];

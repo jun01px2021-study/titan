@@ -384,6 +384,8 @@ export const ProfileSectionSchema = z.object({
 	 */
 	welcomeBoost: z
 		.object({
+			/** Extra credits for playing in percent, already in every reward (#1716). */
+			creditPct: z.number().int().min(0).optional(),
 			kind: z.enum(["new", "returning"]),
 			pct: z.number().int().min(0),
 			until: UnixSeconds,

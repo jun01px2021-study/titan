@@ -347,6 +347,7 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 			// A listing made before a ban sells nothing after it.
 			yield* transferAllowedEffect({
 				actor,
+				creditsFrom: [actor],
 				givers: [{ steamId: listing.sellerSteamId, userId: listing.sellerId }],
 				kind: "market",
 				now: at,

@@ -27,6 +27,7 @@ import {
 	namesOf,
 	payOut,
 	requireCoins,
+	requireMaySendCredits,
 	requireMayTrade,
 	requireOpenStakes,
 	takeStake,
@@ -49,6 +50,7 @@ export async function applyJackpotDeposit(
 	const coins = p.coins ?? 0;
 	requireOpenStakes(ctx, cents);
 	await requireMayTrade(ctx, me);
+	await requireMaySendCredits(ctx, me, cents);
 	const { session } = ctx;
 	const serverId = ctx.server._id;
 	const other = await GameJackpotRoundModel.findOne(

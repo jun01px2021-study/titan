@@ -28,6 +28,7 @@ import {
 	newObjectId,
 	payCredits,
 	playerBySteamId,
+	requireMaySendCredits,
 	requireMayTrade,
 	takeStake,
 	unix,
@@ -63,6 +64,7 @@ export async function applyBountyPlace(
 		ctx.reject("CANNOT_TARGET_SELF", "You cannot place a bounty on yourself");
 	}
 	await requireMayTrade(ctx, me);
+	await requireMaySendCredits(ctx, me, p.amountCents);
 	const target = await playerBySteamId(ctx, p.targetSteamId);
 	const bountyId = newObjectId();
 	const { credits } = await takeStake(

@@ -11,6 +11,10 @@ const { ObjectId } = Schema.Types;
 
 const welcomeBoostSchema = new Schema(
 	{
+		/** Active play counted towards the starting credits, until they are paid. */
+		activeSeconds: { default: 0, min: 0, type: Number },
+		/** Extra credits for playing in percent; 0 for a returning player. */
+		creditPct: { default: 0, min: 0, type: Number },
 		endsAt: { required: true, type: Date },
 		/** Given by the launch step, not by a join after it. */
 		fromLaunch: { default: false, type: Boolean },
@@ -19,6 +23,10 @@ const welcomeBoostSchema = new Schema(
 		lastPlayedAt: { default: null, type: Date },
 		/** Extra XP in percent, as the settings had it when it was given. */
 		pct: { min: 0, required: true, type: Number },
+		/** The starting credits of a new player in cents; 0: none. */
+		startCents: { default: 0, min: 0, type: Number },
+		/** Set by the transaction that pays them, and never again. */
+		startPaidAt: { default: null, type: Date },
 		startsAt: { required: true, type: Date },
 		steamId: { required: true, type: String },
 		userId: { ref: "User", required: true, type: ObjectId },

@@ -47,6 +47,7 @@ const LIKE_TYPES: ReadonlySet<string> = new Set([
 const PARTY_INVITE = "lfg.invite";
 /** Rewards are stored as activity but belong to the Items switch. */
 const REWARD_TYPES: ReadonlySet<string> = new Set([
+	"boost.start",
 	"boost.welcome",
 	"flair.season-reward",
 	"season.reward",

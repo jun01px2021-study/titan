@@ -1,9 +1,11 @@
 // Who gets a welcome boost, and giving it (#1716).
-import type {
-	WelcomeBoostKind,
-	WelcomeBoostRules,
+import {
+	type WelcomeBoostKind,
+	type WelcomeBoostRules,
+	welcomeBonusText,
 } from "@hype/contracts/welcome-boost";
 import { type mongoose, ProfileModel, WelcomeBoostModel } from "@hype/db";
+import { toCents } from "@hype/db/lib/wallet";
 import {
 	ECONOMY_WELCOME_BOOST_NOTICE,
 	type WelcomeBoostNotice,
@@ -57,6 +59,13 @@ export function untilText(until: Date, timezone?: string | null): string {
 
 const daysText = (days: number) => (days === 1 ? "1 day" : `${days} days`);
 
+export const minutesText = (minutes: number) =>
+	minutes === 1 ? "1 minute" : `${minutes} minutes`;
+
+/** 100000 → "$1,000" */
+export const dollarsText = (cents: number) =>
+	`$${(cents / 100).toLocaleString("en-US")}`;
+
 export interface BoostPlayer {
 	steamId: string;
 	timezone?: string | null;
@@ -64,10 +73,14 @@ export interface BoostPlayer {
 }
 
 export interface GivenBoost {
+	/** Extra credits for playing in percent, 0: none. */
+	creditPct: number;
 	days: number;
 	endsAt: Date;
 	kind: WelcomeBoostKind;
 	pct: number;
+	/** What the starting credits are and need, null: none. */
+	start: { cents: number; minutes: number } | null;
 	untilText: string;
 }
 
@@ -88,15 +101,20 @@ export async function giveWelcomeBoost(
 	const days = isNew ? rules.newDays : rules.returningDays;
 	const pct = isNew ? rules.newPercent : rules.returningPercent;
 	const endsAt = new Date(startsAt.getTime() + days * DAY_MS);
+	const withCredits = isNew && rules.creditsOn;
+	const creditPct = withCredits ? rules.newCreditPercent : 0;
+	const startCents = withCredits ? toCents(rules.startCredits) : 0;
 	await WelcomeBoostModel.updateOne(
 		{ steamId: player.steamId },
 		{
 			$set: {
+				creditPct,
 				endsAt,
 				fromLaunch,
 				kind,
 				lastPlayedAt,
 				pct,
+				startCents,
 				startsAt,
 				userId: player.userId,
 			},
@@ -104,24 +122,30 @@ export async function giveWelcomeBoost(
 		{ session, upsert: true }
 	);
 	const until = untilText(endsAt, player.timezone);
+	const bonus = welcomeBonusText(pct, creditPct);
+	const start =
+		startCents > 0 ? { cents: startCents, minutes: rules.startMinutes } : null;
+	const startText = start
+		? ` Play ${minutesText(start.minutes)} and you get ${dollarsText(start.cents)} in credits. You can spend them at once, and send or trade credits when the boost ends.`
+		: "";
 	await notify(
 		{
 			category: "activity",
 			href: "/bank",
-			message: `${isNew ? "Welcome to Titan" : "Welcome back"}! You earn +${pct}% XP on our game servers for ${daysText(days)}, until ${until}.`,
-			payload: { endsAt: endsAt.toISOString(), kind, pct },
+			message: `${isNew ? "Welcome to Titan" : "Welcome back"}! You earn ${bonus} on our game servers for ${daysText(days)}, until ${until}.${startText}`,
+			payload: { creditPct, endsAt: endsAt.toISOString(), kind, pct },
 			recipientId: player.userId,
-			title: `+${pct}% XP for ${daysText(days)}`,
+			title: `${bonus} for ${daysText(days)}`,
 			type: "boost.welcome",
 		},
 		session
 	);
-	return { days, endsAt, kind, pct, untilText: until };
+	return { creditPct, days, endsAt, kind, pct, start, untilText: until };
 }
 
 /** The chat line. The full-width sign: the game's chat reads "%" as a format. */
 const chatLine = (given: GivenBoost) =>
-	`${given.kind === "new" ? "Welcome to Titan!" : "Welcome back!"} You get +${given.pct}％ XP for ${daysText(given.days)}, until ${given.untilText}. Type !boosts to see the time left.`;
+	`${given.kind === "new" ? "Welcome to Titan!" : "Welcome back!"} You get ${welcomeBonusText(given.pct, given.creditPct, "％")} for ${daysText(given.days)}, until ${given.untilText}.${given.start ? ` Play ${minutesText(given.start.minutes)} for ${dollarsText(given.start.cents)} in credits.` : ""} Type !boosts to see the time left.`;
 
 /**
  * A join on a game server, before anything of it is recorded: this join must

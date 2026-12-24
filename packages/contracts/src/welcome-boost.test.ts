@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	boostTimeLeft,
 	WELCOME_BOOST_DEFAULT_RULES,
+	welcomeBonusText,
 	welcomeBoostRulesSchema,
 } from "./welcome-boost";
 
@@ -10,11 +11,15 @@ describe("welcome boost", () => {
 	test("the numbers of the issue are the defaults, off until launch", () => {
 		expect(WELCOME_BOOST_DEFAULT_RULES).toEqual({
 			breakDays: 365,
+			creditsOn: false,
 			enabled: false,
+			newCreditPercent: 50,
 			newDays: 7,
 			newPercent: 50,
 			returningDays: 7,
 			returningPercent: 50,
+			startCredits: 1000,
+			startMinutes: 10,
 		});
 	});
 
@@ -25,6 +30,12 @@ describe("welcome boost", () => {
 		expect(welcomeBoostRulesSchema.safeParse({ breakDays: 29 }).success).toBe(
 			false
 		);
+	});
+
+	test("the bonus in words", () => {
+		expect(welcomeBonusText(50)).toBe("+50% XP");
+		expect(welcomeBonusText(50, 50)).toBe("+50% XP and credits");
+		expect(welcomeBonusText(50, 30, "％")).toBe("+50％ XP and +30％ credits");
 	});
 
 	test("time left", () => {

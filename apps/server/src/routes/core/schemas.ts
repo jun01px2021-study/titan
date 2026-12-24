@@ -128,6 +128,15 @@ export const meResponse = z.object({
 	}),
 	welcomeBoost: z
 		.object({
+			creditPct: z
+				.number()
+				.int()
+				.optional()
+				.describe("Extra credits for playing in percent"),
+			creditsLocked: z
+				.boolean()
+				.optional()
+				.describe("Credits can be spent but not sent or traded until `until`"),
 			kind: z.enum(WELCOME_BOOST_KINDS),
 			pct: z.number().int().describe("Extra XP in percent"),
 			until: z.string(),

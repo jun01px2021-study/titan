@@ -11,6 +11,11 @@ import { valueStakesOpen } from "../../../lib/value-stakes";
 import { PARTNER_BANNED } from "../../core/bans";
 import { tradeBannedAmong } from "../../core/trade-bans";
 import { loadProfileCards } from "../../core/user-cards";
+import {
+	creditsHeldUntil,
+	holdText,
+	NEW_ACCOUNT_HOLD,
+} from "../../welcome-boost/hold";
 import { bumpWindowCount, DAY_MS, windowStart } from "../core/rate-windows";
 import type { EventCtx } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
@@ -173,6 +178,21 @@ export async function requireMayTrade(
 	}
 	if (rest.some(Boolean)) {
 		ctx.reject(PARTNER_BANNED, "The other player cannot trade right now");
+	}
+}
+
+/** Refuse a stake other players can win from an account too new to send credits (#1716). */
+export async function requireMaySendCredits(
+	ctx: EventCtx,
+	me: Player,
+	cents: number
+): Promise<void> {
+	if (cents <= 0) {
+		return;
+	}
+	const [until] = await creditsHeldUntil([me], ctx.receivedAt, ctx.session);
+	if (until) {
+		ctx.reject(NEW_ACCOUNT_HOLD, holdText(until));
 	}
 }
 

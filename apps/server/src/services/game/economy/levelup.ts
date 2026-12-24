@@ -19,6 +19,7 @@ import {
 	LEVEL_UP_CENTS,
 	perkChestRarity,
 	type RebirthPerks,
+	rebirthCreditBonus,
 	rebirthPerks,
 } from "@hype/contracts/rebirth-perks";
 import { StoreItemModel } from "@hype/db";
@@ -197,7 +198,12 @@ export async function grantLevelUpRewards(
 	});
 	const rolled = pays.reduce((sum, pay) => sum + pay.cents, 0);
 	const paid = summary.wallet.credits ?? rolled;
-	const perkCents = Math.max(0, paid - rolled);
+	// Without the welcome boost of a new player, which `paid` includes (#1716).
+	const perkCents = pays.reduce(
+		(sum, pay) =>
+			sum + rebirthCreditBonus(pay.cents, input.rebirths, "levelUp"),
+		0
+	);
 	const perkChest = pays.some(
 		({ chest, level }) => chest !== chestRarity(level)
 	);

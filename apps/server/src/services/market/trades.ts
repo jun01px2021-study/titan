@@ -143,9 +143,14 @@ export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 			// Checked at the swap, not only when the offer was sent: an offer
 			// sent before a ban moves nothing after it. The refusal aborts the
 			// transaction, so the offer stays pending.
+			const sender = { steamId: offer.senderSteamId, userId: offer.senderId };
 			yield* transferAllowedEffect({
 				actor,
-				givers: [{ steamId: offer.senderSteamId, userId: offer.senderId }],
+				creditsFrom: [
+					...((offer.money ?? 0) > 0 ? [sender] : []),
+					...((offer.partnerMoney ?? 0) > 0 ? [actor] : []),
+				],
+				givers: [sender],
 				kind: "trade",
 				now: at,
 				session,

@@ -1804,6 +1804,11 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
     "welcomeBoost": {
       "type": "object",
       "properties": {
+        "creditPct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
         "kind": {
           "type": "string",
           "enum": [

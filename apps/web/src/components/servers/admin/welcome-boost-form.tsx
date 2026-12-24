@@ -22,11 +22,26 @@ import { useState } from "react";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
-type NumberKey = Exclude<keyof WelcomeBoostRules, "enabled">;
+type NumberKey = Exclude<keyof WelcomeBoostRules, "creditsOn" | "enabled">;
 
 const NUMBERS: readonly (readonly [NumberKey, string, string])[] = [
 	["newPercent", "New player: extra XP (%)", "Added to the other boosts."],
 	["newDays", "New player: days", "From the first join on a game server."],
+	[
+		"newCreditPercent",
+		"New player: extra credits (%)",
+		"On credits earned by playing, for the same days.",
+	],
+	[
+		"startCredits",
+		"New player: credits to start ($)",
+		"Once per Steam account. They can't be sent or traded until the boost ends.",
+	],
+	[
+		"startMinutes",
+		"New player: minutes of play first",
+		"Active play on our servers before the credits arrive. AFK time doesn't count.",
+	],
 	[
 		"returningPercent",
 		"Returning player: extra XP (%)",
@@ -54,9 +69,11 @@ export function WelcomeBoostForm({
 }) {
 	const queryClient = useQueryClient();
 	const [enabled, setEnabled] = useState(rules.enabled);
+	const [creditsOn, setCreditsOn] = useState(rules.creditsOn);
 	const [patch, setPatch] = useState<Partial<Record<NumberKey, string>>>({});
 	const text = (key: NumberKey) => patch[key] ?? String(rules[key]);
 	const parsed = welcomeBoostRulesSchema.safeParse({
+		creditsOn,
 		enabled,
 		...Object.fromEntries(
 			NUMBERS.map(([key]) => [
@@ -104,6 +121,16 @@ export function WelcomeBoostForm({
 									Give the boost
 								</FieldLabel>
 							</Field>
+							<Field orientation="horizontal">
+								<Switch
+									checked={creditsOn}
+									id="cfg-welcomeBoost-creditsOn"
+									onCheckedChange={setCreditsOn}
+								/>
+								<FieldLabel htmlFor="cfg-welcomeBoost-creditsOn">
+									Give new players credits too
+								</FieldLabel>
+							</Field>
 							{NUMBERS.map(([key, label, hint]) => (
 								<Field data-invalid={wrong.has(key) || undefined} key={key}>
 									<FieldLabel htmlFor={`cfg-welcomeBoost-${key}`}>
@@ -128,7 +155,9 @@ export function WelcomeBoostForm({
 								busy={save.isPending}
 								disabled={
 									!parsed.success ||
-									(enabled === rules.enabled && Object.keys(patch).length === 0)
+									(enabled === rules.enabled &&
+										creditsOn === rules.creditsOn &&
+										Object.keys(patch).length === 0)
 								}
 								type="submit"
 							>
