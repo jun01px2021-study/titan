@@ -82,6 +82,9 @@ describe("site items", () => {
 		expect(
 			siteItemLegacyId({ id: "site-drawing-board", source: "flair" })
 		).toBe(10_018);
+		expect(
+			siteItemLegacyId({ id: "theme-badwater-sundown", source: "flair" })
+		).toBe(10_085);
 	});
 	test("a full first block goes on in the second, on nobody else's ids", () => {
 		expect(siteLegacyIdAt("flair", 199)).toBe(4499);

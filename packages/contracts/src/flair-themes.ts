@@ -68,6 +68,13 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 	),
 	flairItem(
 		"theme",
+		"theme-badwater-sundown",
+		"Badwater at Sundown",
+		"The sun goes down behind the old mining town, and the shadows grow long. Now and then someone still pushes the cart up the hill, and the lights come on behind it.",
+		{ animated: true, quality: "Legendary" }
+	),
+	flairItem(
+		"theme",
 		"theme-midnight",
 		"Midnight Over Upward",
 		"The tower clock strikes twelve and the whole valley lights up. Fireworks burst behind the mine, string lights glow and the scene moves with you.",
@@ -125,13 +132,6 @@ export const COMING_THEMES: readonly FlairItem[] = [
 		"Hydro Thunderstorm",
 		"Rain over the dam and one lamp in the wind. Then lightning finds the rod, and for a blink you see all of it.",
 		{ animated: true, event: COMING, quality: "Mythic" }
-	),
-	flairItem(
-		"theme",
-		"theme-badwater-sundown",
-		"Badwater at Sundown",
-		"The sun goes down behind the old mining town, and the shadows grow long. Now and then someone still pushes the cart up the hill, and the lights come on behind it.",
-		{ animated: true, event: COMING, quality: "Legendary" }
 	),
 	flairItem(
 		"theme",
