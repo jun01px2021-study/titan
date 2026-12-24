@@ -43,6 +43,9 @@ const FIRST = [
 	},
 ];
 
+/** Nobody's: the avatar needs one to follow what is worn. */
+const STEAM_ID = "0";
+
 const HOURS = { avatar: 25, stance: 3, taunt: 10, unusual: 60 };
 const CREDITS_PER_HOUR = 600;
 const priceOf = ({ kind }) => HOURS[kind] * CREDITS_PER_HOUR;
@@ -86,7 +89,7 @@ const profileOf = ({ user }) => ({
 	nameColor: "",
 	plusUntil: null,
 	score: 0,
-	steamId: "0",
+	steamId: STEAM_ID,
 	username: null,
 });
 
@@ -99,15 +102,19 @@ export const wardrobeLooks = (viewer) => () => {
 	let equipped = WORN;
 	let catalog = FIRST;
 	const owned = new Set(Object.values(WORN));
+	/** The Unusual goes on the avatar with the flair (#1897). */
+	const flair = () => (equipped.unusual ? { unusual: equipped.unusual } : {});
 	return {
 		pages: [signedInPage("/loadout/site", "SiteLook")],
 		reads: {
 			"/api/core/viewer": () => ({
 				...viewer,
 				balances: { ...viewer.balances, credits },
+				flair: flair(),
 				profile: profileOf(viewer),
+				user: { ...viewer.user, steamId: STEAM_ID },
 			}),
-			"/api/flair/mine": () => MINE,
+			"/api/flair/mine": () => ({ ...MINE, equipped: flair() }),
 			"/api/wardrobe": (live) => ({
 				...live,
 				equipped,
