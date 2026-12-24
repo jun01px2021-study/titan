@@ -17,7 +17,7 @@
 // new: right click with a melee weapon launches a random prop (sm_propgun).
 //
 // Modules (titan-plus/*.sp): globals, effects, tag, hudcolor, trail,
-// lost_data, lost_pure, lost, lost_menu, disguise, fakeitem, trailgun_models, trailgun. The
+// lost_data, lost_pure, lost, lost_menu, lost_presets, disguise, fakeitem, trailgun_models, trailgun. The
 // lost trails are free for everyone in part (#1817): the unusual hat effects.
 #pragma semicolon 1
 #pragma newdecls required
@@ -55,7 +55,9 @@
 #include "titan-plus/lost_data.sp"
 #include "titan-plus/lost_pure.sp"
 #include "titan-plus/lost.sp"
+#include "titan-plus/lost_presets_pure.sp"
 #include "titan-plus/lost_menu.sp"
+#include "titan-plus/lost_presets.sp"
 #include "titan-plus/disguise.sp"
 #include "titan-plus/fakeitem.sp"
 #include "titan-plus/trailgun_models.sp"

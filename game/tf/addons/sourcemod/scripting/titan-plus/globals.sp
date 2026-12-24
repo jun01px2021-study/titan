@@ -4,7 +4,7 @@
 #define PLUS_TAG_MAX   64
 #define PLUS_HEX_MAX   8
 #define PLUS_HUD_MAX   12 // target HUD colour: RRGGBB or RRGGBBAA
-#define LOST_POINTS    6
+#define LOST_POINTS    7
 #define LOST_VALUE_MAX 64
 
 #define PLUS_COLOR "\x0799CCFF"
@@ -29,7 +29,7 @@ enum struct PlusState
 
 PlusState g_Plus[MAXPLAYERS + 1];
 
-/** Lost trails by point (0 lFoot, 1 rFoot, 2 lHand, 3 rHand, 4 back, 5 special). */
+/** Lost trails by point (0 lFoot, 1 rFoot, 2 lHand, 3 rHand, 4 back, 5 head, 6 special). */
 char g_sLost[MAXPLAYERS + 1][LOST_POINTS][LOST_VALUE_MAX];
 /** The last pick of a "Random" point (lost.sp), for a Spy who copies this player (disguise.sp). */
 char g_sLostPicked[MAXPLAYERS + 1][LOST_POINTS][LOST_VALUE_MAX];
@@ -37,9 +37,9 @@ char g_sLostPicked[MAXPLAYERS + 1][LOST_POINTS][LOST_VALUE_MAX];
 bool g_bLostOver[MAXPLAYERS + 1][LOST_POINTS];
 
 /** Contract keys of the points (`plus.lostTrails.<key>`, `plus.set {point}`). */
-char g_sLostKeys[LOST_POINTS][] = { "lFoot", "rFoot", "lHand", "rHand", "back", "special" };
+char g_sLostKeys[LOST_POINTS][] = { "lFoot", "rFoot", "lHand", "rHand", "back", "head", "special" };
 /** Legacy menu labels of the points. */
-char g_sLostLabels[LOST_POINTS][] = { "Left Foot", "Right Foot", "Left Hand", "Right Hand", "Back", "Special" };
+char g_sLostLabels[LOST_POINTS][] = { "Left Foot", "Right Foot", "Left Hand", "Right Hand", "Back", "Head", "Special" };
 
 void Plus_ResetClient(int client)
 {
@@ -206,7 +206,7 @@ bool Plus_SetInt(int client, const char[] field, int value, const char[] snapsho
 	return ok;
 }
 
-/** Emit `plus.set {field:"lostTrail", point, value}`; point "all" = the five particle points. */
+/** Emit `plus.set {field:"lostTrail", point, value}`; point "all" = the six particle points. */
 bool Plus_SetLostTrail(int client, const char[] point, const char[] value)
 {
 	JSONObject payload = new JSONObject();

@@ -1661,7 +1661,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `quests` | quests-law | private | `items[{id, questId, description, goal, progress, reward, pinned, filter, hard}], max, nextDropAt, replaceAvailableAt, lastCompletedAt, milestone` (`max`: 5 slots, 8 with Titan+) |
 | `battlepass` | quests-law | public | `campaign{slug, name, endsAt}, level, xp, xpPerLevel, maxLevel` |
 | `challenges` | challenges-contracts | private | `items[{id, challengeId, name, setId, setName, categoryId, goal, progress, pinned, expiresAt, filter}]` |
-| `contracts` | challenges-contracts | private | `active{runId, name, author, level, kind:"score"\|"tasks", goal, score, tasks[{id, name, goal, progress, filter}], acceptedAt, deadline, status, rewards[]}, list[the same, up to 8], places` |
+| `contracts` | challenges-contracts | private | `active{runId, name, author, level, kind:"score"\|"tasks", goal, score, tasks[{id, name, goal, progress, filter}], acceptedAt, deadline, status, rewards[]}` |
 | `community` | challenges-contracts | public | `weekId, contribution` |
 | `bounty` | casino | private | `openCents` |
 | `arcade` | casino | private | `adult, answer, enabled`: the in-game casino gate (linked account 18+); include/titan/arcade.inc refuses without it. `answer` is the stored 18+ answer (`none`, `under18`, `18plus`): only `none` gets the in-game question (#1447). `enabled` is always true since #1377 (kept for older plugins, not read). A server with only one of `value` and `casino` also gets `chests` (`open`, `confirm`, `under18`, `off`): whether the player can open chests there (#1670, include/titan/chests.inc) |
@@ -1670,13 +1670,13 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `cheats` | store | private | `items[{key, expiresAt}]` (active personal cheat codes, unix seconds, sorted by key) |
 | `spells` | store | private | `items[{function, kind}]` (#1681: the Halloween spells that are on, one per kind, sorted by function; a spell ends when the player has been on none of our servers for more than 600 s) |
 | `cosmetics` | presentation-gamemodes | public | `skins{scout…spy}, bodyColor{r,g,b}, respawnEffect` |
-| `plus` | presentation-gamemodes | public | `customTitle, customTitleColor, customTitle{Red,Blu}, customTitle{Red,Blu}Color, joinMessage, trailType, trailColor, lostTrails{lFoot,rFoot,lHand,rHand,back,special}, targetHudColor` |
+| `plus` | presentation-gamemodes | public | `customTitle, customTitleColor, customTitle{Red,Blu}, customTitle{Red,Blu}Color, joinMessage, trailType, trailColor, lostTrails{lFoot,rFoot,lHand,rHand,back,head,special}, lostPresets[{name, trails}], targetHudColor` |
 | `dodgeball` | presentation-gamemodes | public | `sr, seasonHigh, topSpeed` (season 2) |
 
 Hot paths (§7.2) that handlers may patch without a rev bump: `profile.score`, `profile.level`,
 `profile.levelProgress`, `wallet.*`, `stats.*`, `quests.items.<i>.progress`,
 `challenges.items.<i>.progress`, `contracts.active.score`, `contracts.active.tasks.<i>.progress`,
-`contracts.list.<n>.score`, `contracts.list.<n>.tasks.<i>.progress`, `community.contribution`, `social.weeklyHours`, `bounty.openCents`.
+`community.contribution`, `social.weeklyHours`, `bounty.openCents`.
 
 Server sections (bootstrap):
 
@@ -1732,7 +1732,7 @@ is in brackets where it is not obvious.
     `GET /supply/oddities?map=`
 - **items**
   - events: `items.delete` [value], `items.favourite`, `items.sell` (imm) [value],
-    `items.equip`, `items.unequip`, `items.unequipAll`, `items.preset.set`, `items.weapon.find` [value], `items.weapon.keep` [value], `items.weapon.wear` [value],
+    `items.equip`, `items.unequip`, `items.unequipAll`, `items.preset.set`, `items.weapon.keep` [value], `items.weapon.wear` [value],
     `items.loadout.reroll` (re-rolls and persists `GameLoadoutRoll`; titan-items emits it
     once per session on the first load, cached or live, retrying until the session id
     exists), `items.tradeLink` (imm) [sso]. The website rolls a slot it sets to random at

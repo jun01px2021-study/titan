@@ -185,6 +185,7 @@ describe("plus.set and plus.lostTrails.copy", () => {
 		const body = PlusSectionSchema.parse(await section(sim, A, "plus"));
 		expect(body.lostTrails).toEqual({
 			back: "Random",
+			head: LOST_TRAIL_PARTICLES[3],
 			lFoot: LOST_TRAIL_PARTICLES[3],
 			lHand: LOST_TRAIL_PARTICLES[3],
 			rFoot: LOST_TRAIL_PARTICLES[3],
@@ -210,6 +211,7 @@ describe("plus.set and plus.lostTrails.copy", () => {
 		const body = PlusSectionSchema.parse(await section(sim, A, "plus"));
 		expect(body.lostTrails).toEqual({
 			back: "Random",
+			head: HAT,
 			lFoot: HAT_LAST,
 			lHand: HAT,
 			rFoot: HAT,
@@ -252,6 +254,7 @@ describe("plus.set and plus.lostTrails.copy", () => {
 		expect(r.applied).toEqual(["lostTrails.rFoot", "lostTrails.back"]);
 		expect(r.lostTrails).toEqual({
 			back: "Random",
+			head: "",
 			lFoot: HAT_LAST,
 			lHand: "",
 			rFoot: HAT,
@@ -281,7 +284,7 @@ describe("plus.set and plus.lostTrails.copy", () => {
 		expect(p?.customTitle).toBe("Website");
 	});
 
-	test("copy takes the five particle points of a present player", async () => {
+	test("copy takes the six particle points of a present player", async () => {
 		const sim = await createSimServer(app);
 		await join(sim, [A, B]);
 		await givePlus(A);
@@ -305,6 +308,7 @@ describe("plus.set and plus.lostTrails.copy", () => {
 		);
 		expect(r.lostTrails.lFoot).toBe(LOST_TRAIL_PARTICLES[7]);
 		expect(r.lostTrails.back).toBe(LOST_TRAIL_PARTICLES[7]);
+		expect(r.lostTrails.head).toBe(LOST_TRAIL_PARTICLES[7]);
 		expect(r.lostTrails.special).toBe(LOST_TRAIL_SPECIAL[1]);
 		rejected(
 			await run(sim, "plus.lostTrails.copy", A, { fromSteamId: A }),

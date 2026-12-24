@@ -4,7 +4,7 @@
 // @hype/game-contract lost-trail-options.ts).
 // No game calls here, so tests/test-titan-plus.sp can include it.
 
-#define LOST_PARTICLE_POINTS 5 // the points that are one entity each; the sixth, "special", is an attribute
+#define LOST_PARTICLE_POINTS 6 // the points that are one entity each; the seventh, "special", is an attribute
 
 /**
  * True when `value` needs Titan+. `special`: it is for the special point. `index` is its place in the particle
@@ -31,7 +31,7 @@ int Lost_RollSize(bool plus, int tauntFrom, int total)
 }
 
 /**
- * Particle points one player without Titan+ may show when `wearers` of them share `limit` points: all five
+ * Particle points one player without Titan+ may show when `wearers` of them share `limit` points: all six
  * while there is room, never less than one. A `limit` of 0 is no limit.
  */
 int Lost_PointShare(int limit, int wearers)

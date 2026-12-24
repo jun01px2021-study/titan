@@ -151,7 +151,7 @@ export const GAME_PERKS: Perk[] = [
 		art: "/art/tf2/spell-spectral-spectrum.webp",
 		command: "!lt",
 		description:
-			"251 unusual taunt effects for your feet, hands and back, and 209 special effects. The 418 unusual hat effects are free for everyone.",
+			"251 unusual taunt effects for your feet, hands, back and head, and 209 special effects. The 418 unusual hat effects are free for everyone.",
 		rarity: "mythic",
 		title: "Lost trails",
 	},

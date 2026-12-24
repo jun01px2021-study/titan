@@ -280,7 +280,7 @@ export function particlePages(): Page[] {
 		"g_sRespawnPlus",
 		"g_sRespawnPlusNames"
 	);
-	const lostIntro = `Particle system names that the five lost-trail points accept (\`!lt\`, the \`plus.set\` event: left and right foot, left and right hand, back). The API allow-lists the same names (\`LOST_TRAIL_PARTICLES\` of the game contract). The special point takes ${idLink("unusual effect IDs", "effects")} instead.`;
+	const lostIntro = `Particle system names that the six lost-trail points accept (\`!lt\`, the \`plus.set\` event: left and right foot, left and right hand, back, head). The API allow-lists the same names (\`LOST_TRAIL_PARTICLES\` of the game contract). The special point takes ${idLink("unusual effect IDs", "effects")} instead.`;
 	return [
 		{
 			body: [

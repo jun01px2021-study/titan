@@ -186,7 +186,7 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 - Up to 8 Daily contracts at once instead of 5. If your Titan+ ends, you keep the ones you have
 - Daily contracts only for members, up to 3 of the 8. They pay 1.5 times the usual reward, and pause if your Titan+ ends
 - Player skins (\`!skins\`) and respawn effects (\`!re\`)
-- Lost trails with \`!lt\`: 251 unusual taunt effects and 209 special effects. The 418 unusual hat effects are free for everyone
+- Lost trails with \`!lt\`: 251 unusual taunt effects and 209 special effects. The 418 unusual hat effects are free for everyone, and so are 8 presets of your setup
 - 116 Titan+ pets with \`!pets\`. Another 43 pets are free for everyone. The **Pets** tab on the [Titan+](/plus) page lists both
 - Trail gun: right click with your melee weapon to launch a random prop, such as a beach ball or a pumpkin. \`!propgun\` turns it off and on. See [where it works](https://titan.tf/docs/economy/titan-plus#trail-gun)
 - Fake item messages with \`/fakeitem\`

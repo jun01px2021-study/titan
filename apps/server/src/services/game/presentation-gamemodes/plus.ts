@@ -1,7 +1,8 @@
 // Titan+ customisation (legacy titan/plus/**, titan/hud.sp target HUD colour,
 // §16 rows 165–172, 211–212): `plus.set`, `plus.lostTrails.copy` and the
 // public `plus` snapshot section. A write needs an active Titan+, except for the
-// lost trails that are free for everyone (`lostTrailNeedsPlus`, #1817), and is
+// lost trails that are free for everyone (`lostTrailNeedsPlus`, #1817) and their
+// presets (./lost-presets.ts, #374), and is
 // per-key last-write-wins against `Profile.plusUpdatedAt` (Profile fields) or
 // `GameCosmetics.updatedAt` (lost trails).
 //
@@ -17,11 +18,7 @@ import {
 } from "@hype/contracts/player-settings";
 import { GameCosmeticsModel, ProfileModel } from "@hype/db";
 import {
-	COSMETIC_RANDOM,
 	LOST_TRAIL_PARTICLE_POINTS,
-	LOST_TRAIL_PARTICLES,
-	LOST_TRAIL_POINTS,
-	LOST_TRAIL_SPECIAL,
 	type LostTrailPoint,
 	lostTrailNeedsPlus,
 	PLUS_TAG_MAX,
@@ -35,22 +32,24 @@ import type { EventCtx } from "../core/registry";
 import type { GameProfile } from "../core/types";
 import {
 	actor,
-	cosmeticsDoc,
-	isNewest,
 	type Player,
 	playerBySteamId,
 	plusActive,
 	requirePlus,
 	stampOf,
 } from "./common";
+import { applyLostPreset, lostPresetsBody } from "./lost-presets";
+import {
+	checkLostTrail,
+	lostTrailsBody,
+	sanitizeTrail,
+	setLostTrails,
+} from "./lost-trails";
 
 const COLOR_PREFIX_RE = /^(#|0x)/i;
 const HEX6_RE = /^[0-9A-Fa-f]{1,6}$/;
 /** The target HUD colour may carry an opacity: RRGGBBAA. */
 const HEX8_RE = /^[0-9A-Fa-f]{8}$/;
-
-const PARTICLES = new Set<string>(LOST_TRAIL_PARTICLES);
-const SPECIAL = new Set<string>(LOST_TRAIL_SPECIAL);
 
 /** Profile-backed fields: payload field → { profile path, plusUpdatedAt key }. */
 const PROFILE_FIELDS = {
@@ -86,16 +85,6 @@ function commandIsNewest(ctx: EventCtx, ...stamps: (Date | null)[]): boolean {
 	return stamps.every(
 		(s) => s === null || Math.floor(s.getTime() / 1000) * 1000 <= second
 	);
-}
-
-function checkLostTrail(ctx: EventCtx, point: string, value: string) {
-	if (value === "" || value === COSMETIC_RANDOM) {
-		return;
-	}
-	const allowed = point === "special" ? SPECIAL : PARTICLES;
-	if (!allowed.has(value)) {
-		ctx.reject("INVALID_VALUE", `Unknown lost trail ${value}`);
-	}
 }
 
 async function setProfileField(
@@ -135,37 +124,6 @@ async function setProfileField(
 	return true;
 }
 
-async function setLostTrails(
-	ctx: EventCtx,
-	player: Player,
-	points: readonly LostTrailPoint[],
-	values: Partial<Record<LostTrailPoint, string>>
-): Promise<{ applied: string[]; ignored: string[] }> {
-	const doc = await cosmeticsDoc(ctx, player);
-	const applied: string[] = [];
-	const ignored: string[] = [];
-	const $set: Record<string, unknown> = {};
-	for (const point of points) {
-		const key = `lostTrails.${point}`;
-		if (!isNewest(ctx, stampOf(doc.updatedAt, key))) {
-			ignored.push(key);
-			continue;
-		}
-		$set[key] = values[point] ?? "";
-		$set[`updatedAt.${key}`] = ctx.occurredAt;
-		applied.push(key);
-	}
-	if (applied.length > 0) {
-		await GameCosmeticsModel.updateOne(
-			{ steamId: player.steamId },
-			{ $set },
-			{ session: ctx.session }
-		);
-		ctx.touch(player.steamId, "plus");
-	}
-	return { applied, ignored };
-}
-
 export async function applyPlusSet(
 	ctx: EventCtx,
 	p: PlusSetPayload
@@ -181,6 +139,9 @@ export async function applyPlusSet(
 		}
 		const values = Object.fromEntries(points.map((pt) => [pt, p.value]));
 		return await setLostTrails(ctx, player, points, values);
+	}
+	if (p.field === "lostPreset") {
+		return await applyLostPreset(ctx, player, p);
 	}
 	await requirePlus(ctx, player);
 	const { key } = PROFILE_FIELDS[p.field];
@@ -228,25 +189,6 @@ export async function applyLostTrailsCopy(
 
 /* --------------------------------- section --------------------------------- */
 
-/** Stored value → allow-listed value ("" for anything unknown). */
-function sanitizeTrail(point: LostTrailPoint, v: unknown): string {
-	if (typeof v !== "string" || v === "") {
-		return "";
-	}
-	if (v === COSMETIC_RANDOM) {
-		return v;
-	}
-	return (point === "special" ? SPECIAL : PARTICLES).has(v) ? v : "";
-}
-
-function lostTrailsBody(
-	stored: Partial<Record<LostTrailPoint, unknown>> | undefined
-): PlusSection["lostTrails"] {
-	return Object.fromEntries(
-		LOST_TRAIL_POINTS.map((pt) => [pt, sanitizeTrail(pt, stored?.[pt])])
-	) as PlusSection["lostTrails"];
-}
-
 /**
  * Legacy colours may carry `#`/`0x` or junk: keep up to 6 hex digits, or 8
  * (RRGGBBAA) where the colour has an opacity.
@@ -272,8 +214,11 @@ export async function loadPlus(
 ): Promise<PlusSection> {
 	const doc = await GameCosmeticsModel.findOne(
 		{ steamId },
-		{ lostTrails: 1 }
-	).lean<{ lostTrails?: Partial<Record<LostTrailPoint, unknown>> }>();
+		{ lostPresets: 1, lostTrails: 1 }
+	).lean<{
+		lostPresets?: unknown;
+		lostTrails?: Partial<Record<LostTrailPoint, unknown>>;
+	}>();
 	const trailType = Number(profile?.trailType ?? 0);
 	return PlusSectionSchema.parse({
 		chatPrefixColor: hex(profile?.chatPrefixColor),
@@ -284,6 +229,7 @@ export async function loadPlus(
 		customTitleRed: tag(profile?.customTitleRed),
 		customTitleRedColor: hex(profile?.customTitleRedColor),
 		joinMessage: shownJoinMessage(profile?.joinMessage),
+		lostPresets: lostPresetsBody(doc?.lostPresets),
 		lostTrails: lostTrailsBody(doc?.lostTrails),
 		targetHudColor: hex(profile?.gameSettings?.targetHudColor, true),
 		trailColor: hex(profile?.trailColor),

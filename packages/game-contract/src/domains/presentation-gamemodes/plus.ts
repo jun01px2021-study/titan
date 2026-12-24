@@ -5,6 +5,12 @@ import { z } from "zod";
 
 import { cleanString, keyedShape, SteamId64 } from "../../common";
 import { defineEvent, defineSection } from "../../registry";
+import {
+	LOST_PRESET_ACTIONS,
+	LOST_PRESET_NAME_MAX,
+	LOST_PRESETS_MAX,
+	LostPresetName,
+} from "./lost-presets";
 import { LOST_TRAIL_POINTS } from "./lost-trail-options";
 
 /** Custom trail types (0 Disabled, 1 Solid, 2 Thick Outline, 3 Thin Outline). */
@@ -40,6 +46,12 @@ const TrailType = z.number().int().min(0).max(3);
 
 const LostTrails = z.object(keyedShape(LOST_TRAIL_POINTS, z.string().max(64)));
 
+/** A saved setup of the lost trails (#374). */
+const LostPreset = z.object({
+	name: z.string().max(LOST_PRESET_NAME_MAX * 2),
+	trails: LostTrails,
+});
+
 export const PlusSectionSchema = z.object({
 	/** Colour of the chat prefix; empty for its own (#373). */
 	chatPrefixColor: z.string().max(6),
@@ -53,6 +65,8 @@ export const PlusSectionSchema = z.object({
 	customTitleRedColor: z.string().max(6),
 	/** Shown in chat when they join, with `{name}`; empty for none (#375). */
 	joinMessage: z.string().max(PLUS_JOIN_MESSAGE_MAX),
+	/** Presets of the lost trails, oldest first. */
+	lostPresets: z.array(LostPreset).max(LOST_PRESETS_MAX),
 	lostTrails: LostTrails,
 	targetHudColor: z.string().max(8),
 	trailColor: z.string().max(6),
@@ -62,7 +76,7 @@ export type PlusSection = z.infer<typeof PlusSectionSchema>;
 
 export const plusSection = defineSection({
 	description:
-		"Titan+ customisation: chat tag and colour (`customTitleRed`/`customTitleBlu` on that team, empty for the shared one), chat prefix colour, join message, custom trail type/colour, lost trails per attachment point, target HUD colour. Read by titan-chat (`plus.customTitle*`, `plus.joinMessage`) and titan-hud.",
+		"Titan+ customisation: chat tag and colour (`customTitleRed`/`customTitleBlu` on that team, empty for the shared one), chat prefix colour, join message, custom trail type/colour, lost trails per attachment point and their saved presets, target HUD colour. Read by titan-chat (`plus.customTitle*`, `plus.joinMessage`) and titan-hud.",
 	domain: "presentation-gamemodes",
 	name: "plus",
 	schema: PlusSectionSchema,
@@ -81,10 +95,15 @@ export const PlusSetPayload = z.discriminatedUnion("field", [
 	z.object({ field: z.literal("hudColor"), value: HudColor }),
 	z.object({
 		field: z.literal("lostTrail"),
-		/** `all` = the five particle points ("Apply To All"). */
+		/** `all` = the six particle points ("Apply To All"). */
 		point: z.enum([...LOST_TRAIL_POINTS, "all"]),
 		/** Particle name / special index, `Random` or "" (off). */
 		value: z.string().max(64),
+	}),
+	z.object({
+		action: z.enum(LOST_PRESET_ACTIONS),
+		field: z.literal("lostPreset"),
+		name: LostPresetName,
 	}),
 ]);
 export type PlusSetPayload = z.infer<typeof PlusSetPayload>;
@@ -92,7 +111,7 @@ export type PlusSetPayload = z.infer<typeof PlusSetPayload>;
 export const plusSet = defineEvent({
 	class: "settings",
 	description:
-		"Set one customisation (tag, tag colour, chat prefix colour, custom trail type/colour, target HUD colour, a lost trail). Requires an active Titan+ (`PLUS_REQUIRED`), except for a lost trail that is an unusual hat effect, `Random` on a particle point or off; text is cleaned, colours are hex, particles allow-listed. Per-key last-write-wins against `Profile.plusUpdatedAt`.",
+		"Set one customisation (tag, tag colour, chat prefix colour, custom trail type/colour, target HUD colour, a lost trail) or save, load or delete a preset of the lost trails. Requires an active Titan+ (`PLUS_REQUIRED`), except for a lost trail that is an unusual hat effect, `Random` on a particle point or off, and for presets; text is cleaned, colours are hex, particles allow-listed. Per-key last-write-wins against `Profile.plusUpdatedAt`. A preset is a copy of the stored lost trails under a cleaned name: the same name replaces it, `PRESET_EMPTY` without any lost trail, `PRESETS_FULL` at the limit, `PRESET_NOT_FOUND` for an unknown name. Loading one without Titan+ leaves the points with a Titan+ effect as they are; `PLUS_REQUIRED` when the preset has no other effect.",
 	domain: "presentation-gamemodes",
 	emitters: ["titan-plus"],
 	limits: { perPlayerPerMinute: 30 },
@@ -107,7 +126,7 @@ export const plusSet = defineEvent({
 export const plusLostTrailsCopy = defineEvent({
 	class: "settings",
 	description:
-		"Copy the five particle lost trails of another player present on the same server (legacy menu `Copy`). Without Titan+ the points with an unusual taunt effect are left as they are; `PLUS_REQUIRED` when that is all five.",
+		"Copy the six particle lost trails of another player present on the same server (legacy menu `Copy`). Without Titan+ the points with an unusual taunt effect are left as they are; `PLUS_REQUIRED` when that is all six.",
 	domain: "presentation-gamemodes",
 	emitters: ["titan-plus"],
 	limits: { perPlayerPerMinute: 6 },

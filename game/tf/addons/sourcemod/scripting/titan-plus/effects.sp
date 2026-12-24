@@ -2,7 +2,7 @@
 // Hook_Effects). Hidden from viewers with `hideEffects`, from their owner in
 // first person, and while the owner is dead or hidden (titan/hidden.inc). The viewer's
 // settings are cached (no getter on the SetTransmit hot path), and so is the owner's
-// state for one tick: a full server asks for up to 32 x 5 points x 32 viewers (#1817).
+// state for one tick: a full server asks for up to 32 x 6 points x 32 viewers (#1817).
 
 bool g_bHideEffects[MAXPLAYERS + 1];
 static int g_iOwnerTick[MAXPLAYERS + 1] = { -1, ... };

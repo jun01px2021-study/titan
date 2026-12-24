@@ -1,17 +1,18 @@
 // The Titan+ lost trails (titan-plus/lost.sp, !lt): a particle effect on up
-// to five points of your merc, each parented to the class model's attachment
+// to six points of your merc, each parented to the class model's attachment
 // the plugin names. The effects the preview can draw are in
 // plus-lost-effects.ts, loaded with the preview only.
 import type { AttachedEffect } from "@/components/worn-look/look";
 import type { TfClass } from "@/lib/class-avatar";
 
-/** lost.sp's five particle points, in its order (g_sLostAttachments). */
+/** lost.sp's six particle points, in its order (g_sLostAttachments). */
 export const LOST_POINTS = [
 	{ attachment: "foot_L", label: "Left foot" },
 	{ attachment: "foot_R", label: "Right foot" },
 	{ attachment: "weapon_bone_L", label: "Left hand" },
 	{ attachment: "weapon_bone", label: "Right hand" },
 	{ attachment: "flag", label: "Back" },
+	{ attachment: "head", label: "Head" },
 ] as const;
 
 export type LostPoint = (typeof LOST_POINTS)[number]["attachment"];

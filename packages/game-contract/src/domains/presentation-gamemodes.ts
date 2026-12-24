@@ -3,7 +3,8 @@
 // HUD, Titan+ customisation, cosmetics and game modes (§12, §13, §16 rows
 // 1–12, 101, 165–182, 211–212, 233, I6–I8, I11):
 // - `cosmetics.set` (skins per class, body colour, respawn effect) and
-//   `plus.set` (tag, tag colour, custom trail, target HUD colour, lost trails)
+//   `plus.set` (tag, tag colour, custom trail, target HUD colour, lost trails
+//   and their presets)
 //   are per-key last-write-wins against `GameCosmetics.updatedAt` /
 //   `Profile.plusUpdatedAt` (the website writes the same stamps, §9.3 item 9);
 //   values are allow-listed here (legacy menus) and Titan+ entries need an
@@ -48,6 +49,7 @@ export * from "./presentation-gamemodes/cosmetics";
 export * from "./presentation-gamemodes/dodgeball";
 export * from "./presentation-gamemodes/legends";
 export * from "./presentation-gamemodes/legends-loot";
+export * from "./presentation-gamemodes/lost-presets";
 export * from "./presentation-gamemodes/lost-trail-options";
 export * from "./presentation-gamemodes/mvm";
 export * from "./presentation-gamemodes/mvm-challenges";

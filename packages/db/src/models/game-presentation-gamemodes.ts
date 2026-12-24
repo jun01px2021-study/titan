@@ -2,7 +2,7 @@
 // (docs/game/ARCHITECTURE.md §15.2). Wiring in ./index.ts is pre-done.
 //
 // - `GameCosmetics`: the cosmetics that are not on `Profile` (§11.3): skins per
-//   class, body colour, respawn effect and Titan+ lost trails (legacy `user`
+//   class, body colour, respawn effect and lost trails with their saved presets (legacy `user`
 //   columns skin_*, body_r/g/b, respawn, lost_*). `updatedAt` is the per-key
 //   last-write map (`skins.scout`, `bodyColor`, `respawnEffect`,
 //   `lostTrails.lFoot`, …) used for last-write-wins between the game and the
@@ -46,6 +46,7 @@ const bodyColorSchema = new Schema(
 const lostTrailsSchema = new Schema(
 	{
 		back: { default: "", type: String },
+		head: { default: "", type: String },
 		lFoot: { default: "", type: String },
 		lHand: { default: "", type: String },
 		rFoot: { default: "", type: String },
@@ -55,9 +56,21 @@ const lostTrailsSchema = new Schema(
 	{ _id: false }
 );
 
+/** One saved setup of the lost trails (#374); at most LOST_PRESETS_MAX per player. */
+const lostPresetSchema = new Schema(
+	{
+		name: { required: true, type: String },
+		/** When the player saved it: a late older event does not replace it. */
+		savedAt: { required: true, type: Date },
+		trails: { default: () => ({}), type: lostTrailsSchema },
+	},
+	{ _id: false }
+);
+
 const gameCosmeticsSchema = new Schema(
 	{
 		bodyColor: { default: () => ({}), type: bodyColorSchema },
+		lostPresets: { default: [], type: [lostPresetSchema] },
 		lostTrails: { default: () => ({}), type: lostTrailsSchema },
 		respawnEffect: { default: "", type: String },
 		skins: { default: () => ({}), type: skinsSchema },

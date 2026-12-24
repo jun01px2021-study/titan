@@ -5,13 +5,14 @@
 import { COSMETIC_RANDOM } from "./cosmetic-options";
 import { LOST_TRAIL_PARTICLES, LOST_TRAIL_TAUNT_FROM } from "./unusual-lists";
 
-/** The five particle points ("Apply To All" and the copy menu cover these, not `special`). */
+/** The six particle points ("Apply To All" and the copy menu cover these, not `special`). */
 export const LOST_TRAIL_PARTICLE_POINTS = [
 	"lFoot",
 	"rFoot",
 	"lHand",
 	"rHand",
 	"back",
+	"head",
 ] as const;
 
 /** Lost-trail attachment points (legacy columns lost_LFoot … lost_Special). */

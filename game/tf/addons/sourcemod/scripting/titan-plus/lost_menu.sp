@@ -1,7 +1,7 @@
 // titan-plus: the lost trails menu (sm_lt / sm_lost / sm_losttrail /
 // sm_losttrails): pick a point, then a hat or taunt effect group and a
-// particle, or copy another player's trails. The trails themselves (spawn,
-// remove, the values) are in lost.sp.
+// particle, open the presets (lost_presets.sp), or copy another player's
+// trails. The trails themselves (spawn, remove, the values) are in lost.sp.
 //
 // The menu is for everyone (#1817). What needs Titan+ (the taunt effects and
 // the special point) is in it with "(Titan+)" behind the name, as in !pets
@@ -55,6 +55,8 @@ public Action Command_LostTrails(int client, int args)
 	}
 	IntToString(LOST_ALL, id, sizeof(id));
 	menu.AddItem(id, "Apply To All");
+	Format(label, sizeof(label), "Presets (%d/%d)", Lost_PresetCount(client), LOST_PRESETS_MAX);
+	menu.AddItem("presets", label);
 	menu.AddItem("copy", "Copy");
 	menu.ExitBackButton = false;
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -74,6 +76,10 @@ public int Menu_LostTrails(Menu menu, MenuAction action, int client, int item)
 		if (StrEqual(info, "copy"))
 		{
 			Lost_CopyMenu(client);
+		}
+		else if (StrEqual(info, "presets"))
+		{
+			Lost_PresetsMenu(client);
 		}
 		else
 		{
@@ -313,7 +319,7 @@ void Lost_Select(int client, const char[] value, const char[] name)
 /**
  * Random (once): one random effect is picked now and saved as the player's
  * choice, so it stays until they change it. Apply To All rolls each of the
- * five particle points on its own. Without Titan+ only hat effects are rolled.
+ * six particle points on its own. Without Titan+ only hat effects are rolled.
  */
 void Lost_SelectRandomOnce(int client)
 {

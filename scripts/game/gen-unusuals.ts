@@ -3,7 +3,7 @@
  * (or set `TF2_DIR`). Reads the game's item schema and English names and
  * writes every list of TF2 unusual effects that titan offers:
  *
- * - `titan-plus/lost_data.sp`: lost trails (`!lt`). The five particle
+ * - `titan-plus/lost_data.sp`: lost trails (`!lt`). The six particle
  *   points list every unusual hat effect and every unusual taunt effect; the
  *   "special" point lists the unusual taunt effects by index.
  * - `titan-cosmetics/respawn_data.sp`: respawn effects (`!re`). The Titan+
@@ -205,7 +205,7 @@ export function teamLabel(effect: UnusualEffect): string {
 }
 
 export interface UnusualLists {
-	/** Lost trails, five particle points: hat effects, extras, then taunt effects. */
+	/** Lost trails, six particle points: hat effects, extras, then taunt effects. */
 	lost: [string, string][];
 	/** Index in `lost` where the taunt effects start. */
 	lostTauntFrom: number;
@@ -268,7 +268,7 @@ export function renderLostData(lists: UnusualLists): string {
 	return `// titan-plus: lost trail tables.
 ${GENERATED("every unusual hat and taunt effect")}
 
-// Particles of the five attachment points: ${lists.lostTauntFrom} hat effects (newest
+// Particles of the six attachment points: ${lists.lostTauntFrom} hat effects (newest
 // first, then particles the game ships outside the schema), from
 // g_iLostTauntFrom[0] on ${taunts} taunt effects (newest first).
 int g_iLostTauntFrom[] =
@@ -347,7 +347,7 @@ export function renderUnusualLists(lists: UnusualLists): string {
 
 ${tsArray(
 	"LOST_TRAIL_PARTICLES",
-	"Lost-trail particles for the five attachment points: every unusual hat and taunt effect.",
+	"Lost-trail particles for the six attachment points: every unusual hat and taunt effect.",
 	lists.lost.map(([value]) => value)
 )}
 

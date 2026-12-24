@@ -2,11 +2,11 @@
 // 171–172). The unusual hat effects are free for everyone, the taunt effects
 // and the special point need Titan+ (#1817, lost_pure.sp): checked when one is
 // picked and again at every spawn. A saved choice is never cleared: without
-// Titan+ it only does not show. Six points: five particle systems parented to attachments (left
-// / right foot, left / right hand, back) and a "special" unusual effect
+// Titan+ it only does not show. Seven points: six particle systems parented to attachments (left
+// / right foot, left / right hand, back, head: #253) and a "special" unusual effect
 // applied with the `attach particle effect` attribute (changes on respawn).
 // Values are a particle name / effect index, "Random" (a new pick on every
-// spawn) or "" (off). The menu writes one point (or "Apply To All": the five
+// spawn) or "" (off). The menu writes one point (or "Apply To All": the six
 // particle points) with `plus.set`, `Copy` emits `plus.lostTrails.copy` for
 // a player in game (the server copies their stored trails). "Random (once)"
 // in the menu picks one effect now and saves that effect, not "Random".
@@ -18,7 +18,7 @@
 // `bun run game:unusuals`) holds every unusual hat and taunt effect, so a
 // particle point first asks for the group, then lists that group.
 
-stock const char g_sLostAttachments[LOST_POINTS - 1][] = { "foot_L", "foot_R", "weapon_bone_L", "weapon_bone", "flag" };
+stock const char g_sLostAttachments[LOST_POINTS - 1][] = { "foot_L", "foot_R", "weapon_bone_L", "weapon_bone", "flag", "head" };
 
 ConVar g_cvLostMax;
 StringMap g_LostIndex;                  // particle -> its place in g_sLostParticles
@@ -27,11 +27,11 @@ bool g_bLostSpecial[MAXPLAYERS + 1];    // the special attribute on the player i
 bool g_bLostTold[MAXPLAYERS + 1];       // was told that the limit left points out
 int g_iLostPeak[2];                     // most particles at once this map, and their wearers
 int g_iLostEntity[MAXPLAYERS + 1][LOST_POINTS - 1];
-int g_iLostMenuPoint[MAXPLAYERS + 1];   // 0..5 = point, 6 = Apply To All
+int g_iLostMenuPoint[MAXPLAYERS + 1];   // 0..6 = point, LOST_ALL = Apply To All
 int g_iLostMenuGroup[MAXPLAYERS + 1];   // LOST_GROUP_HATS / LOST_GROUP_TAUNTS
 bool g_bLostMenuPicked[MAXPLAYERS + 1]; // a pick was made since the point was chosen
 
-#define LOST_ALL 6
+#define LOST_ALL LOST_POINTS
 #define LOST_GROUP_HATS 0
 #define LOST_GROUP_TAUNTS 1
 #define LOST_TAUNT_FROM g_iLostTauntFrom[0] // first taunt effect in g_sLostParticles (lost_data.sp)
@@ -54,7 +54,7 @@ void Lost_Init()
 	RegConsoleCmd("sm_lost", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+");
 	RegConsoleCmd("sm_losttrail", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+");
 	RegConsoleCmd("sm_losttrails", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+");
-	g_cvLostMax = CreateConVar("titan_lost_points_max", "100", "Lost trail particles that all players without Titan+ share: with more wearers each shows fewer of their five points, at least one (0 = no limit)", _, true, 0.0);
+	g_cvLostMax = CreateConVar("titan_lost_points_max", "100", "Lost trail particles that all players without Titan+ share: with more wearers each shows fewer of their six points, at least one (0 = no limit)", _, true, 0.0);
 	CreateTimer(60.0, Timer_LostStatus, _, TIMER_REPEAT);
 }
 
@@ -329,7 +329,7 @@ void Lost_TellShare(int client, int share)
 	if (!g_bLostTold[client])
 	{
 		g_bLostTold[client] = true;
-		Plus_Reply(client, "Many players wear lost trails right now, so %d of yours can show. Titan+ members always show all five.", share);
+		Plus_Reply(client, "Many players wear lost trails right now, so %d of yours can show. Titan+ members always show all six.", share);
 	}
 }
 
