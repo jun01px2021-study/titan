@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { unusualLine } from "@hype/contracts/unusual-effects";
 import {
 	Tooltip,
 	TooltipContent,
@@ -11,7 +12,7 @@ import { PlusIcon, ShuffleIcon, TriangleAlertIcon } from "lucide-react";
 
 import { ItemTile } from "@/components/items/item-tile";
 
-import type { LoadoutSlotView } from "./types";
+import type { ItemCopyDef, LoadoutSlotView } from "./types";
 
 /** Shown wherever random slots have no favourite to pick from. */
 export const emptyPoolWarning = (slots = 1) =>
@@ -22,16 +23,20 @@ export const EMPTY_POOL_WARNING = emptyPoolWarning();
 export const isEmptyRandom = (slot: LoadoutSlotView) =>
 	slot.random && slot.poolSize === 0;
 
+/** "Unique Fire Trail", with the effect of an Unusual copy after it. */
+const itemText = (item: ItemCopyDef): string => {
+	const name = `${item.quality} ${plainText(item.name)}`;
+	return item.unusual ? `${name}, ${unusualLine(item.unusual)}` : name;
+};
+
 /** Accessible name and tooltip title of a slot tile. */
 export function slotText(slot: LoadoutSlotView): string {
 	if (slot.random) {
-		const rolled = slot.rolled
-			? `${slot.rolled.quality} ${plainText(slot.rolled.name)}`
-			: "nothing yet";
+		const rolled = slot.rolled ? itemText(slot.rolled) : "nothing yet";
 		return `${slot.label}: Random Item (now ${rolled})`;
 	}
 	if (slot.item) {
-		return `${slot.label}: ${slot.item.quality} ${plainText(slot.item.name)}`;
+		return `${slot.label}: ${itemText(slot.item)}`;
 	}
 	return `${slot.label} (empty)`;
 }

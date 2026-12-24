@@ -113,4 +113,15 @@ describe("random slot with a pool", () => {
 		expect(isEmptyRandom(slot({}))).toBe(false);
 		expect(slotText(plain)).toBe("Trail: Unique Fire Trail");
 	});
+
+	test("an Unusual copy says its effect (#1724)", () => {
+		const unusual = { id: 13, name: "Burning Flames" };
+		const item = { ...trailItem, unusual };
+		expect(slotText(slot({ item }))).toBe(
+			"Trail: Unique Fire Trail, Unusual Effect: Burning Flames"
+		);
+		expect(slotText(slot({ random: true, rolled: item }))).toBe(
+			"Trail: Random Item (now Unique Fire Trail, Unusual Effect: Burning Flames)"
+		);
+	});
 });

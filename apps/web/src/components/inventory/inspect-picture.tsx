@@ -19,6 +19,7 @@ export function InspectPicture({ item }: { item: InventoryRow }) {
 	return (
 		<ItemTile
 			className="mx-auto"
+			effect
 			item={item}
 			// The dialog already shows this item in full: no preview card.
 			preview={false}

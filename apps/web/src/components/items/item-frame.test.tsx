@@ -74,14 +74,22 @@ describe("the item tile", () => {
 		);
 	});
 
+	test("plays the effect only where it is asked for", () => {
+		const layer = "rgb(32_18_46/0.9)";
+		expect(draw(<ItemTile effect item={copy} />)).toContain(layer);
+		expect(draw(<ItemTile item={copy} />)).not.toContain(layer);
+		expect(draw(<ItemTile effect item={title} />)).not.toContain(layer);
+	});
+
 	test("a wrapped present does not give the effect away", () => {
 		const wrap = {
 			at: "2026-12-24T00:00:00.000Z",
 			by: null,
 			self: false,
 		};
-		const html = draw(<ItemTile item={{ ...copy, wrap }} />);
+		const html = draw(<ItemTile effect item={{ ...copy, wrap }} />);
 		expect(html).not.toContain("data-unusual");
+		expect(html).not.toContain("rgb(32_18_46");
 		expect(marks(html)).toBe(0);
 	});
 });

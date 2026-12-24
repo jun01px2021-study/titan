@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 
 import { headLabel } from "@/components/bounty-heads/head-text";
 import { PopIcon } from "@/components/core/micro/pop-icon";
+import { UnusualBehind } from "@/components/items/unusual-look";
 import { UnusualMark } from "@/components/items/unusual-mark";
 import { WearBar, wearText } from "@/components/items/weapon-wear";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
@@ -252,6 +253,7 @@ export function ItemTile({
 	copyId,
 	count,
 	disabled,
+	effect = false,
 	extra,
 	favourite,
 	item: given,
@@ -274,6 +276,8 @@ export function ItemTile({
 	copyId?: string;
 	count?: number;
 	disabled?: boolean;
+	/** Plays the Unusual effect behind the picture: one large tile only. */
+	effect?: boolean;
 	/** What the place adds under the item in the preview card (a price). */
 	extra?: ReactNode;
 	favourite?: boolean;
@@ -338,6 +342,7 @@ export function ItemTile({
 				padding: size === "fill" ? "7%" : Math.round(box.side * 0.075),
 			}}
 		>
+			{effect ? <UnusualBehind unusual={item.unusual} /> : null}
 			<ItemPicture
 				copyId={copy.wrap ? undefined : copyId}
 				count={many}
