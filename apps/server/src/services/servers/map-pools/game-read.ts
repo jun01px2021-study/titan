@@ -1,7 +1,9 @@
 // The game side of map pools: what a server reads about its own rotation.
 // The pool of the server's template wins over the server's own (#690).
+import { createHash } from "node:crypto";
 import { heldMap } from "@hype/contracts/held-maps";
-import { POOL_READ_MINUTES } from "@hype/contracts/staff-map-pools";
+import { poolUmcLines } from "@hype/contracts/multimod-pool";
+import { POOL_READ_MINUTES, playedMaps } from "@hype/contracts/staff-map-pools";
 import { MapPoolModel, MapPoolServerModel, type mongoose } from "@hype/db";
 import type { MapPoolResponse } from "@hype/game-contract";
 
@@ -10,6 +12,7 @@ import type { PoolDoc } from "../map-pools";
 import { ROTATIONS_CACHE } from "../rotations";
 import { templateOfServer, templateRef } from "../templates/lookup";
 import { poolOf } from "../templates/resolve";
+import { isMultimod } from "./content";
 import { missionsNow } from "./renames";
 
 type Id = mongoose.Types.ObjectId;
@@ -35,7 +38,9 @@ export async function poolForServer(
 		await noteRead(serverId, link, doc, now);
 	}
 	// A map on hold stays in the pool, but no server gets it.
-	const maps = doc?.maps.filter((entry) => !heldMap(entry.map)) ?? [];
+	const maps = doc
+		? playedMaps(doc).filter((entry) => !heldMap(entry.map))
+		: [];
 	return {
 		pool: doc
 			? {
@@ -50,10 +55,28 @@ export async function poolForServer(
 					name: doc.name,
 					offMissions: maps.flatMap((entry) => entry.offMissions),
 					revision: doc.revision,
+					...(isMultimod(doc) ? { umc: umcFile(doc) } : {}),
 				}
 			: null,
 		template: template ? templateRef(template) : null,
 	};
+}
+
+const HASH_LENGTH = 16;
+
+/** umc_mapcycle.txt of a Multi-Mod pool, with maps on hold commented out. */
+function umcFile({ categories, maps }: PoolDoc) {
+	const lines = poolUmcLines({
+		categories,
+		maps: maps.map((entry) =>
+			heldMap(entry.map) ? { ...entry, off: true } : entry
+		),
+	});
+	const hash = createHash("sha256")
+		.update(lines.join("\n"))
+		.digest("hex")
+		.slice(0, HASH_LENGTH);
+	return { hash, lines };
 }
 
 /**

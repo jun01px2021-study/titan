@@ -13,6 +13,7 @@ import {
 	POOL_MAPS_MAX,
 	type PoolMission,
 	parseRotation,
+	playedMaps,
 	poolMapFlags,
 	poolMapsProblem,
 } from "./staff-map-pools";
@@ -185,9 +186,27 @@ describe("poolMapsProblem", () => {
 			).toBe(
 				"MVM_Test_Held: This map is on hold because it crashes the server"
 			);
+			expect(
+				poolMapsProblem([{ ...entry("mvm_test_held"), off: true }], MISSIONS)
+			).toBeNull();
 		} finally {
 			HELD_MAPS.splice(HELD_MAPS.indexOf(held), 1);
 		}
+	});
+
+	test("the maps servers play: not off, nor in a category that is", () => {
+		const maps = [
+			entry("a", [], "On"),
+			{ ...entry("b", [], "On"), off: true },
+			entry("c", [], "Off"),
+			entry("d"),
+		];
+		const categories = [{ name: "On" }, { name: "Off", off: true }];
+		expect(playedMaps({ categories, maps }).map(({ map }) => map)).toEqual([
+			"a",
+			"d",
+		]);
+		expect(playedMaps({ maps: [entry("a"), entry("c")] })).toHaveLength(2);
 	});
 
 	test("groups: a map once per group, and names a server can write", () => {

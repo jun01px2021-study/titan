@@ -132,6 +132,65 @@ describe("GET /maps/pool", () => {
 		expect(lifted.pool?.maps).toEqual(["mvm_alps", "cp_dustbowl"]);
 	});
 
+	test("a Multi-Mod pool comes with the finished file, held maps commented out", async () => {
+		const server = await GameServerModel.create({
+			address: "203.0.113.10:27015",
+			region: "SEA",
+		});
+		const pool = await MapPoolModel.create({
+			categories: [
+				{ name: "Payload", options: [{ key: "maps_invote", value: "2" }] },
+				{ name: "Roleplay", off: true },
+			],
+			maps: [
+				{ group: "Payload", map: "pl_upward" },
+				{ group: "Payload", map: "pl_old", note: "it crashes", off: true },
+				{ group: "Payload", map: "pl_badwater" },
+				{ group: "Roleplay", map: "rp_a" },
+				{ map: "cp_dustbowl" },
+			],
+			name: "Multi-Mod",
+			type: "multimod",
+		});
+		await MapPoolServerModel.create({ poolId: pool._id, serverId: server._id });
+		const before = MapPoolResponse.parse(await poolForServer(server._id));
+		expect(before.pool?.umc?.lines).toEqual([
+			'"umc_mapcycle"',
+			"{",
+			'    "Payload"',
+			"    {",
+			'        "maps_invote"   "2"',
+			"",
+			'        "pl_upward" {}',
+			'        // "pl_old" {}  // it crashes',
+			'        "pl_badwater" {}',
+			"    }",
+			"",
+			'    // "Roleplay"',
+			"    // {",
+			'    //     "rp_a" {}',
+			"    // }",
+			"}",
+		]);
+		// Plugins from before `umc` read these.
+		expect(before.pool?.entries.map((e) => [e.group, e.map])).toEqual([
+			["Payload", "pl_upward"],
+			["Payload", "pl_badwater"],
+			[null, "cp_dustbowl"],
+		]);
+		expect(before.pool?.maps).toEqual(["cp_dustbowl"]);
+
+		const held = { map: "pl_badwater", reason: "it crashes the server" };
+		HELD_MAPS.push(held);
+		try {
+			const { umc } = (await poolForServer(server._id)).pool ?? {};
+			expect(umc?.lines).toContain('        // "pl_badwater" {}');
+			expect(umc?.hash).not.toBe(before.pool?.umc?.hash);
+		} finally {
+			HELD_MAPS.splice(HELD_MAPS.indexOf(held), 1);
+		}
+	});
+
 	test("the admin panel sees which version a server got, and when", async () => {
 		const server = await GameServerModel.create({
 			address: "203.0.113.9:27015",

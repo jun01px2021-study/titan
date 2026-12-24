@@ -8,6 +8,7 @@ import {
 	groupEntries,
 	type ServerRotation,
 } from "@hype/contracts/server-rotation";
+import { type PoolCategory, playedMaps } from "@hype/contracts/staff-map-pools";
 import {
 	GameServerModel,
 	MapPoolModel,
@@ -28,7 +29,8 @@ const ROTATIONS_TTL_MS = 30_000;
 
 interface PoolRow {
 	_id: Id;
-	maps: { group?: string | null; map: string }[];
+	categories?: PoolCategory[];
+	maps: { group?: string | null; map: string; off?: boolean }[];
 	name: string;
 }
 
@@ -47,14 +49,14 @@ async function readRotations(): Promise<Map<string, ServerRotation>> {
 	const pools = await MapPoolModel.find({
 		_id: { $in: playing.map((link) => link.readPoolId) },
 	})
-		.select("maps.group maps.map name")
+		.select("categories maps.group maps.map maps.off name")
 		.lean<PoolRow[]>();
 	const poolById = new Map(pools.map((pool) => [String(pool._id), pool]));
 	const out = new Map<string, ServerRotation>();
 	for (const link of playing) {
 		const pool = poolById.get(String(link.readPoolId));
 		// Maps on hold stay in the pool, but no server gets them (game-read.ts).
-		const maps = pool?.maps.filter((m) => !heldMap(m.map)) ?? [];
+		const maps = pool ? playedMaps(pool).filter((m) => !heldMap(m.map)) : [];
 		if (pool && maps.length > 0) {
 			const serverId = String(link.serverId);
 			out.set(serverId, {

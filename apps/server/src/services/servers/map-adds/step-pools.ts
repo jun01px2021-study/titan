@@ -2,7 +2,7 @@
 // list, the picked map pools, and its missions in the mission pools of the
 // same places. All of it takes effect at the next map change of a server.
 import { baseName, MAP_ADD_MISSIONS_MAX } from "@hype/contracts/staff-map-adds";
-import type { PoolMap } from "@hype/contracts/staff-map-pools";
+import { type PoolMap, playedMaps } from "@hype/contracts/staff-map-pools";
 import { type MapAddRow, NewMapModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -67,7 +67,8 @@ async function addToPool(
 			if (pool.maps.some((entry) => entry.map.toLowerCase() === map)) {
 				return false;
 			}
-			const added = { group: groupFor(pool.maps, map), map, offMissions: [] };
+			const group = groupFor(playedMaps(pool), map);
+			const added = { group, map, offMissions: [] };
 			await savePool(
 				poolId,
 				pool.revision,

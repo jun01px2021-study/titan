@@ -24,7 +24,24 @@ and `POST /plugins/report` in `/api/game/v1`.
   A group the server already had keeps its options (`maps_invote`,
   `default_min_players`) and each map its own keys (`display`); a new group is
   voted on (`maps_invote 1`). Entries without a group stay in the map cycle only.
-- Every file written here starts with `// titan map pool <id> version <revision>`.
+- A Multi-Mod pool (titantf/titan#1511) is a whole `umc_mapcycle.txt`: categories
+  in their order with all options, maps with theirs, notes, and categories and
+  maps that are switched off (commented out in the file). The answer then has
+  `pool.umc`: `lines`, the finished file from the writer the website uses too
+  (`packages/contracts/src/umc-file.ts`), and `hash`. The plugin writes the lines
+  as they are to every UMC map list; nothing of the server's own file is mixed in.
+  A list with no map in it, or one KeyValues cannot read, is not used. A map on
+  hold is commented out.
+- The last such list is kept as `<file>.last`. While titan.tf is away nothing
+  changes, and when `setup.sh` has written the server's own list again in that
+  time, the last list is put back. It is deleted when the server gets another
+  kind of pool, or none.
+- UMC as built here does not read `group_weight`, `default_min_players`,
+  `default_max_players`, `default_allow_every`, `min_players`, `max_players` and
+  `allow_every`: umc-weight, umc-playerlimits and umc-postexclude are not in the
+  build. They are kept in the pool and in the file, and do nothing.
+- Every file written here starts with `// titan map pool <id> version <revision>`
+  (with ` list <hash>` behind it for a Multi-Mod pool).
   The server's own file is kept next to it as `<file>.own`, byte for byte, and is
   put back when the pool is taken away.
 - A map name or group the server cannot use changes nothing. Group names
@@ -39,7 +56,8 @@ and `POST /plugins/report` in `/api/game/v1`.
   `maps <name>`, which only lists files; one without the file, offline or with
   no answer yet keeps the pool out, and the page says which one.
 - Log lines: `Map pool: N maps written to ...`, `Map pool: N maps in vote groups
-  written to ...`, `Map pool: ... is the server's own map list again`.
+  written to ...`, `Map pool: N maps in vote categories written to ...`,
+  `Map pool: no answer from titan.tf, ... has the last vote categories again`, `Map pool: ... is the server's own map list again`.
 
 ## Mission pool (`titan-mvm/mission-pool*.sp`)
 

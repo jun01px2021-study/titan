@@ -1,6 +1,7 @@
 // What titan knows about game servers that decides whether a mission plays
 // there (titantf/titan#1488): the maps of the map pool, the template, and the
 // server's last report about its missions (./game-read `recordMissionLoad`).
+import { type PoolCategory, playedMaps } from "@hype/contracts/staff-map-pools";
 import type {
 	ServerMission,
 	ServerMissionLoad,
@@ -54,9 +55,13 @@ export async function serverStates(
 		MapPoolServerModel.find(mine)
 			.select("poolId serverId")
 			.lean<{ poolId: Id | null; serverId: Id }[]>(),
-		MapPoolModel.find()
-			.select("maps.map")
-			.lean<{ _id: Id; maps: { map: string }[] }[]>(),
+		MapPoolModel.find().select("categories maps.group maps.map maps.off").lean<
+			{
+				_id: Id;
+				categories?: PoolCategory[];
+				maps: { group?: string; map: string; off?: boolean }[];
+			}[]
+		>(),
 		ServerMissionLoadModel.find(mine).lean<MissionLoadDoc[]>(),
 	]);
 	const linkOf = new Map(links.map((l) => [String(l.serverId), l.poolId]));
@@ -64,7 +69,7 @@ export async function serverStates(
 	const mapsOf = new Map(
 		mapPools.map((pool) => [
 			String(pool._id),
-			[...new Set(pool.maps.map((entry) => entry.map.toLowerCase()))],
+			[...new Set(playedMaps(pool).map((entry) => entry.map.toLowerCase()))],
 		])
 	);
 	return new Map(

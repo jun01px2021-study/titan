@@ -74,6 +74,8 @@ describe("zod-free contract entry points", () => {
 		"tf2-shared/steam-id64.ts",
 		"trade-reputation-limits.ts",
 		"umc-cycle.ts",
+		"umc-file.ts",
+		"umc-options.ts",
 		"voucher-discount.ts",
 		"welcome-boost-time.ts",
 	]) {
@@ -165,6 +167,18 @@ describe("zod-free contract entry points", () => {
 			"./held-maps",
 			"./staff-server-place",
 			"./umc-cycle",
+		]);
+	});
+
+	test("multimod-pool.ts imports only ./staff-map-pools, ./umc-file and ./umc-options", () => {
+		const source = readFileSync(
+			new URL("multimod-pool.ts", import.meta.url),
+			"utf8"
+		);
+		expect([...source.matchAll(IMPORT_RE)].map((m) => m[1])).toEqual([
+			"./staff-map-pools",
+			"./umc-file",
+			"./umc-options",
 		]);
 	});
 

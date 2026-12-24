@@ -6,7 +6,16 @@
  * the group the entry names. A group that is in the server's own file keeps its
  * options (maps_invote, default_min_players) and each map its own keys (display);
  * a new group is voted on (maps_invote 1). Entries without a group are left out of
- * the vote lists (they still are in the map cycle). */
+ * the vote lists (they still are in the map cycle).
+ *
+ * A Multi-Mod pool (titantf/titan#1511) comes with "umc": the finished file, line
+ * by line, from the writer the website shares. It is written as it is, with the
+ * categories, options and notes of the pool and nothing of the server's own file.
+ * The last one stays next to it as <file>.last: when setup.sh has put the server's
+ * own list back and titan.tf does not answer, that one is used again. */
+
+/** Longest line of a finished file, with a note of 1000 characters in it. */
+#define MAP_POOL_LINE_LEN 4096
 
 static char s_UmcCvars[][] = {
 	"sm_umc_am_cyclefile", "sm_umc_endvote_cyclefile", "sm_umc_nominate_cyclefile",
@@ -47,7 +56,7 @@ ArrayList MapPool_UmcFiles()
 static bool MapPool_UmcValidFile(const char[] file)
 {
 	int len = strlen(file);
-	if (len < 5 || len >= PLATFORM_MAX_PATH - 8 || file[0] == '.' || file[0] == '/' || file[0] == '-'
+	if (len < 5 || len >= PLATFORM_MAX_PATH - 9 || file[0] == '.' || file[0] == '/' || file[0] == '-'
 		|| StrContains(file, "..") != -1 || StrContains(file, "/.") != -1 || !StrEqual(file[len - 4], ".txt", false))
 	{
 		return false;
@@ -91,6 +100,14 @@ void MapPool_WriteUmc(JSONObject pool, const char[] marker)
 		delete files;
 		return;
 	}
+	if (pool.HasKey("umc") && !pool.IsNull("umc"))
+	{
+		JSONObject umc = view_as<JSONObject>(pool.Get("umc"));
+		MapPool_WriteUmcLists(files, umc, marker);
+		delete umc;
+		delete files;
+		return;
+	}
 	JSONArray entries = pool.HasKey("entries") ? view_as<JSONArray>(pool.Get("entries")) : null;
 	if (entries == null)
 	{
@@ -102,25 +119,146 @@ void MapPool_WriteUmc(JSONObject pool, const char[] marker)
 	for (int i = 0; i < files.Length; i++)
 	{
 		files.GetString(i, path, sizeof(path));
+		MapPool_ForgetLast(path);
 		MapPool_FirstLine(path, line, sizeof(line));
-		if (StrEqual(line, marker))
+		if (!StrEqual(line, marker) && MapPool_KeepOwn(path, line))
 		{
-			continue;
+			MapPool_WriteUmcFile(path, marker, entries);
 		}
-		if (FileExists(path) && StrContains(line, MAP_POOL_MARKER) != 0)
-		{
-			char own[PLATFORM_MAX_PATH];
-			FormatEx(own, sizeof(own), "%s.own", path);
-			if (!MapPool_Copy(path, own))
-			{
-				LogError("titan-server: cannot keep a copy of %s; the vote lists are not changed", path);
-				continue;
-			}
-		}
-		MapPool_WriteUmcFile(path, marker, entries);
 	}
 	delete entries;
 	delete files;
+}
+
+/** Copies the server's own list to <file>.own; `line` is the first one of `path`. */
+static bool MapPool_KeepOwn(const char[] path, const char[] line)
+{
+	if (!FileExists(path) || StrContains(line, MAP_POOL_MARKER) == 0)
+	{
+		return true;
+	}
+	char own[PLATFORM_MAX_PATH];
+	FormatEx(own, sizeof(own), "%s.own", path);
+	if (MapPool_Copy(path, own))
+	{
+		return true;
+	}
+	LogError("titan-server: cannot keep a copy of %s; the vote lists are not changed", path);
+	return false;
+}
+
+/** Writes the finished file of a Multi-Mod pool to every UMC map list. */
+static void MapPool_WriteUmcLists(ArrayList files, JSONObject umc, const char[] marker)
+{
+	JSONArray lines = umc.HasKey("lines") ? view_as<JSONArray>(umc.Get("lines")) : null;
+	if (lines == null)
+	{
+		LogError("titan-server: the map pool has no vote categories; the vote lists are not changed");
+		return;
+	}
+	// The lines can change without a new version: a map that was put on hold.
+	char hash[32], first[128], path[PLATFORM_MAX_PATH], line[128], last[PLATFORM_MAX_PATH];
+	umc.GetString("hash", hash, sizeof(hash));
+	FormatEx(first, sizeof(first), "%s list %s", marker, hash);
+	for (int i = 0; i < files.Length; i++)
+	{
+		files.GetString(i, path, sizeof(path));
+		MapPool_FirstLine(path, line, sizeof(line));
+		if (StrEqual(line, first) || !MapPool_KeepOwn(path, line))
+		{
+			continue;
+		}
+		int maps = MapPool_WriteUmcLines(path, first, lines);
+		if (maps == 0)
+		{
+			LogError("titan-server: the vote categories of the map pool cannot be used; %s is not changed", path);
+			continue;
+		}
+		LogMessage("Map pool: %d maps in vote categories written to %s (%s)", maps, path, first);
+		FormatEx(last, sizeof(last), "%s.last", path);
+		if (!MapPool_Copy(path, last))
+		{
+			LogError("titan-server: cannot keep a copy of the vote categories in %s", last);
+		}
+	}
+	delete lines;
+}
+
+/**
+ * Writes the lines through <file>.new. Only a whole file with a map in it takes the
+ * place of the one before. Returns how many maps can be voted on; 0: not written.
+ */
+static int MapPool_WriteUmcLines(const char[] path, const char[] first, JSONArray lines)
+{
+	char next[PLATFORM_MAX_PATH];
+	static char line[MAP_POOL_LINE_LEN];
+	FormatEx(next, sizeof(next), "%s.new", path);
+	File file = OpenFile(next, "w");
+	bool done = file != null && file.WriteLine("%s", first);
+	for (int i = 0; i < lines.Length && done; i++)
+	{
+		// WriteString: WriteLine cuts a line at 2048 bytes.
+		done = lines.GetString(i, line, sizeof(line)) && strlen(line) < sizeof(line) - 1
+			&& file.WriteString(line, false) && file.WriteString("\n", false);
+	}
+	delete file;
+	int maps = done ? MapPool_UmcMaps(next) : 0;
+	return maps > 0 && RenameFile(path, next) ? maps : 0;
+}
+
+/** The maps of a UMC map list, as UMC finds them; 0 when it cannot be read. */
+static int MapPool_UmcMaps(const char[] path)
+{
+	KeyValues kv = new KeyValues("umc_mapcycle");
+	int maps = 0;
+	if (kv.ImportFromFile(path) && kv.GotoFirstSubKey())
+	{
+		do
+		{
+			if (kv.GotoFirstSubKey())
+			{
+				do
+				{
+					maps++;
+				}
+				while (kv.GotoNextKey());
+				kv.GoBack();
+			}
+		}
+		while (kv.GotoNextKey());
+	}
+	delete kv;
+	return maps;
+}
+
+/** titan.tf does not answer: a list that is the server's own again becomes the last one. */
+void MapPool_KeepLast()
+{
+	ArrayList files = MapPool_UmcFiles();
+	char path[PLATFORM_MAX_PATH], last[PLATFORM_MAX_PATH], line[128];
+	for (int i = 0; i < files.Length; i++)
+	{
+		files.GetString(i, path, sizeof(path));
+		FormatEx(last, sizeof(last), "%s.last", path);
+		MapPool_FirstLine(path, line, sizeof(line));
+		if (FileExists(last) && StrContains(line, MAP_POOL_MARKER) != 0 && MapPool_KeepOwn(path, line)
+			&& MapPool_Copy(last, path))
+		{
+			LogMessage("Map pool: no answer from titan.tf, %s has the last vote categories again", path);
+		}
+	}
+	delete files;
+}
+
+/** The server no longer plays a Multi-Mod pool. */
+void MapPool_ForgetLast(const char[] path)
+{
+	char last[PLATFORM_MAX_PATH];
+	FormatEx(last, sizeof(last), "%s.last", path);
+	if (FileExists(last))
+	{
+		DeleteFile(last);
+	}
 }
 
 static void MapPool_WriteUmcFile(const char[] path, const char[] marker, JSONArray entries)

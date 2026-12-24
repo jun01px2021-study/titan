@@ -12,7 +12,7 @@ import type { StaffServerPlace } from "./staff-server-place";
 import { looksLikeUmc, umcGroups } from "./umc-cycle";
 
 /** Most maps in one pool. */
-export const POOL_MAPS_MAX = 1000;
+export const POOL_MAPS_MAX = 1500;
 /** Most missions switched off on one map. */
 export const POOL_OFF_MISSIONS_MAX = 100;
 export const POOL_NAME_MAX = 60;
@@ -91,15 +91,59 @@ export interface PoolMission {
 	waves: number;
 }
 
+/**
+ * `multimod`: the pool is a whole umc_mapcycle.txt, with categories and their
+ * options (titantf/titan#1511, ./multimod-pool). `rotation`: a list of maps.
+ */
+export const POOL_TYPES = ["multimod", "rotation"] as const;
+export type PoolType = (typeof POOL_TYPES)[number];
+
+/** One option of umc_mapcycle.txt, as written there (./umc-options). */
+export interface PoolOption {
+	key: string;
+	value: string;
+}
+
 export interface PoolMap {
 	/**
 	 * The map group (a UMC group of umc_mapcycle.txt, shown to players as the
-	 * playlist); "" for a plain rotation.
+	 * playlist); "" for a plain rotation. In a Multi-Mod pool: its category.
 	 */
 	group: string;
 	map: string;
+	/** Multi-Mod only: what staff wrote about the map. */
+	note?: string;
+	/** Multi-Mod only: the map stays in the pool, but no server plays it. */
+	off?: boolean;
 	/** Popfile names switched off on this map. */
 	offMissions: string[];
+	/** Multi-Mod only. */
+	options?: PoolOption[];
+}
+
+/** A category of a Multi-Mod pool: its maps have its name as `group`. */
+export interface PoolCategory {
+	name: string;
+	note?: string;
+	/** No server gets the category and its maps. */
+	off?: boolean;
+	options?: PoolOption[];
+}
+
+interface Switched {
+	group?: string | null;
+	off?: boolean | null;
+}
+
+/** The maps servers play: not switched off, nor in a category that is. */
+export function playedMaps<T extends Switched>(pool: {
+	categories?: readonly { name: string; off?: boolean | null }[] | null;
+	maps: readonly T[];
+}): T[] {
+	const off = new Set(
+		(pool.categories ?? []).filter((c) => c.off).map((c) => c.name)
+	);
+	return pool.maps.filter((m) => !(m.off || off.has(m.group ?? "")));
 }
 
 /** A server of the registry, for the assignment list of a pool. */
@@ -136,10 +180,14 @@ export interface MapPoolSummary {
 	/** Goes up by one with every save; sent back on an edit. */
 	revision: number;
 	serverIds: string[];
+	/** Left out: `rotation`. */
+	type?: PoolType;
 	updatedAt: string | null;
 }
 
 export interface MapPool extends MapPoolSummary {
+	/** Multi-Mod only, in the order of the vote. */
+	categories?: PoolCategory[];
 	maps: PoolMap[];
 }
 
@@ -365,6 +413,7 @@ export function parseRotation(text: string): ParsedRotation {
 /**
  * Why a list of maps cannot be saved, in words for staff; null when it can.
  * A map whose missions are all off would leave its server with nothing to play.
+ * A map that is switched off may be on hold and needs no mission.
  */
 export function poolMapsProblem(
 	maps: readonly PoolMap[],
@@ -375,12 +424,12 @@ export function poolMapsProblem(
 	}
 	const seen = new Set<string>();
 	for (const entry of maps) {
-		const { group, map, offMissions } = entry;
+		const { group, map, off, offMissions } = entry;
 		if (!isPoolMap(map)) {
 			return `"${map}" is not a map name. ${POOL_MAP_HINT}`;
 		}
 		const held = heldMap(map);
-		if (held) {
+		if (held && !off) {
 			return `${map}: ${heldMapMessage(held)}`;
 		}
 		if (!isPoolGroup(group)) {
@@ -393,7 +442,7 @@ export function poolMapsProblem(
 				: `${map} is in the pool twice`;
 		}
 		seen.add(key);
-		const known = missionsOf({ missions }, map);
+		const known = off ? [] : missionsOf({ missions }, map);
 		if (known.length > 0 && missionsOn(known, offMissions).length === 0) {
 			return `Keep at least one mission on for ${map}, or remove the map`;
 		}

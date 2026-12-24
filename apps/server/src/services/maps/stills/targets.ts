@@ -6,6 +6,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { type PoolCategory, playedMaps } from "@hype/contracts/staff-map-pools";
 import { MapEntryModel, MapPoolModel, NewMapModel } from "@hype/db";
 
 import { type MapRef, mapRef, rotationMaps, umcMaps } from "./rules";
@@ -38,7 +39,13 @@ export async function loadTargets(root: string): Promise<MapRef[]> {
 		MapEntryModel.find({}, { name: 1, workshopId: 1 }).lean<
 			{ name: string; workshopId?: string | null }[]
 		>(),
-		MapPoolModel.distinct("maps.map"),
+		// Maps that are switched off are often gone or broken: no still.
+		MapPoolModel.find().select("categories maps.group maps.map maps.off").lean<
+			{
+				categories?: PoolCategory[];
+				maps: { group?: string; map: string; off?: boolean }[];
+			}[]
+		>(),
 	]);
 	const repo = repoMaps(root);
 	const byName = new Map<string, string | null>();
@@ -47,7 +54,10 @@ export async function loadTargets(root: string): Promise<MapRef[]> {
 			byName.set(ref.name, ref.workshopId ?? byName.get(ref.name) ?? null);
 		}
 	};
-	for (const name of [...library, ...pools]) {
+	const inPools = pools.flatMap((pool) =>
+		playedMaps(pool).map((entry) => entry.map)
+	);
+	for (const name of [...library, ...inPools]) {
 		add(typeof name === "string" ? mapRef(name) : null);
 	}
 	for (const entry of entries) {

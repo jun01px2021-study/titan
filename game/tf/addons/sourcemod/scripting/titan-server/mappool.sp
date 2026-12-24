@@ -7,7 +7,8 @@
 // Without a pool nothing changes. The server's own map cycle is kept next to it
 // (`<file>.own`) and comes back when the pool is taken away. An answer that
 // does not arrive, or one with a name no server accepts, changes nothing. The
-// vote groups for Ultimate Mapchooser are written in mapvotes.sp.
+// vote groups for Ultimate Mapchooser are written in mapvotes.sp: for a
+// Multi-Mod pool (titantf/titan#1511) the whole file as the answer has it.
 
 #define MAP_POOL_AFTER_MAP_START 20.0
 #define MAP_POOL_INTERVAL 300.0
@@ -35,6 +36,7 @@ public void MapPool_OnLoaded(int httpStatus, JSON body, const char[] error, any 
 	JSONObject root = view_as<JSONObject>(body);
 	if (httpStatus != 200 || root == null)
 	{
+		MapPool_KeepLast();
 		return;
 	}
 	// The pool of the server's template when it has one (template.sp).
@@ -189,6 +191,7 @@ static void MapPool_Leave()
 	{
 		files.GetString(i, path, sizeof(path));
 		MapPool_Restore(path);
+		MapPool_ForgetLast(path);
 	}
 	delete files;
 	if (MapPool_CyclePath(path, sizeof(path)))

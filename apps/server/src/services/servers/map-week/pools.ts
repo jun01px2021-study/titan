@@ -4,7 +4,11 @@
 // done is written in the same transaction, so a pool gets the map once and
 // loses only the entry that was put in: other edits of staff stay.
 import { heldMap } from "@hype/contracts/held-maps";
-import { type PoolMap, poolEntryKey } from "@hype/contracts/staff-map-pools";
+import {
+	type PoolMap,
+	playedMaps,
+	poolEntryKey,
+} from "@hype/contracts/staff-map-pools";
 import {
 	GameServerModel,
 	MapPoolModel,
@@ -155,18 +159,23 @@ async function savedOnce(save: () => Promise<unknown>): Promise<boolean> {
 async function putIn(week: MapWeekRow, pool: PlayedPool): Promise<boolean> {
 	let added = false;
 	const saved = await savedOnce(async () => {
-		const { maps, revision } = await getPool(String(pool._id));
-		const name = week.map.toLowerCase();
-		if (maps.some((entry) => entry.map.toLowerCase() === name)) {
+		const current = await getPool(String(pool._id));
+		const { maps, revision } = current;
+		const played = playedMaps(current);
+		const isMap = (entry: PoolMap) =>
+			entry.map.toLowerCase() === week.map.toLowerCase();
+		if (maps.some(isMap)) {
 			added = false;
 			await note(week, pool, {
 				group: "",
-				message: "The pool has this map anyway.",
+				message: played.some(isMap)
+					? "The pool has this map anyway."
+					: "Staff switched this map off in the pool, so it stays off.",
 				state: "had",
 			});
 			return;
 		}
-		const group = groupFor(maps, week.map);
+		const group = groupFor(played, week.map);
 		added = true;
 		await savePool(
 			String(pool._id),

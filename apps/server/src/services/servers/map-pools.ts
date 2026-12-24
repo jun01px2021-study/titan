@@ -3,14 +3,13 @@
 // Every save is a new revision with a stored version, so it can be undone.
 // Missions and the map library: ./map-pools/catalog.
 import { heldMap } from "@hype/contracts/held-maps";
+import { fullCategory, fullPoolMap } from "@hype/contracts/multimod-pool";
 import {
 	type MapPool,
 	type MapPoolList,
 	type MapPoolSummary,
 	type MapPoolVersion,
 	POOL_VERSIONS_KEPT,
-	type PoolMap,
-	poolMapsProblem,
 } from "@hype/contracts/staff-map-pools";
 import {
 	GameServerModel,
@@ -26,21 +25,14 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { badRequest, DomainError, HttpError, notFound } from "../../lib/errors";
 import { byPlace, STAFF_PLACE_FIELDS, staffPlace } from "./format";
 import { liveHostnames } from "./live-names";
-import { POOL_MISSIONS, withKnownMissions } from "./map-pools/catalog";
 import { describePoolChange } from "./map-pools/changes";
+import { isMultimod, nextContent, type PoolContent } from "./map-pools/content";
 import { missionsNow } from "./map-pools/renames";
 import { templatesByServer } from "./templates/lookup";
 import { poolOf } from "./templates/resolve";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
-
-/** What staff edit; the rest of a pool is bookkeeping. */
-export interface PoolContent {
-	description: string;
-	maps: PoolMap[];
-	name: string;
-}
 
 export interface PoolDoc extends PoolContent {
 	_id: Id;
@@ -78,6 +70,7 @@ const toSummary = (
 	name: doc.name,
 	revision: doc.revision,
 	serverIds,
+	...(isMultimod(doc) ? { type: "multimod" as const } : {}),
 	updatedAt: iso(doc.updatedAt),
 });
 
@@ -85,12 +78,22 @@ async function toPool(doc: PoolDoc): Promise<MapPool> {
 	const links = await MapPoolServerModel.find({ poolId: doc._id })
 		.select("serverId")
 		.lean();
+	const summary = toSummary(
+		doc,
+		doc.maps.length,
+		links.map((link) => String(link.serverId))
+	);
+	if (isMultimod(doc)) {
+		return {
+			...summary,
+			categories: (doc.categories ?? []).map(fullCategory),
+			maps: doc.maps.map((entry) =>
+				fullPoolMap({ ...entry, offMissions: missionsNow(entry.offMissions) })
+			),
+		};
+	}
 	return {
-		...toSummary(
-			doc,
-			doc.maps.length,
-			links.map((link) => String(link.serverId))
-		),
+		...summary,
 		maps: doc.maps.map(({ group, map, offMissions }) => ({
 			group: group ?? "",
 			map,
@@ -103,7 +106,7 @@ export async function listPools(): Promise<MapPoolList> {
 	const [pools, links, servers, names, templates] = await Promise.all([
 		MapPoolModel.aggregate<Omit<PoolDoc, "maps"> & { mapCount: number }>([
 			{ $addFields: { mapCount: { $size: "$maps" } } },
-			{ $project: { maps: 0 } },
+			{ $project: { categories: 0, maps: 0 } },
 			{ $sort: { name: 1 } },
 		]).collation({ locale: "en", strength: 2 }),
 		MapPoolServerModel.find().lean(),
@@ -161,16 +164,6 @@ export async function getPool(id: string): Promise<MapPool> {
 	return toPool(doc);
 }
 
-/** The maps as stored, or 400 in words staff can act on. */
-function checkedMaps(maps: readonly PoolMap[]): PoolMap[] {
-	const clean = withKnownMissions(maps);
-	const problem = poolMapsProblem(clean, POOL_MISSIONS);
-	if (problem) {
-		throw badRequest(problem);
-	}
-	return clean;
-}
-
 async function nameTakenAs409<T>(name: string, save: () => Promise<T>) {
 	try {
 		return await save();
@@ -194,12 +187,14 @@ async function keepVersion(doc: PoolDoc, change: string, session: Session) {
 	await MapPoolVersionModel.create(
 		[
 			{
+				categories: doc.categories,
 				change: change.slice(0, 500),
 				description: doc.description,
 				maps: doc.maps,
 				name: doc.name,
 				poolId: doc._id,
 				revision: doc.revision,
+				type: doc.type,
 			},
 		],
 		{ session }
@@ -214,10 +209,10 @@ async function keepVersion(doc: PoolDoc, change: string, session: Session) {
 export type LogSave = (text: string, session: Session) => Promise<unknown>;
 
 export function createPool(input: PoolContent, log: LogSave): Promise<MapPool> {
-	const maps = checkedMaps(input.maps);
+	const content = nextContent(null, input);
 	return nameTakenAs409(input.name, async () => {
 		const doc = await withTransaction(async (session) => {
-			const [created] = await MapPoolModel.create([{ ...input, maps }], {
+			const [created] = await MapPoolModel.create([content], {
 				session,
 			});
 			const saved = (
@@ -225,7 +220,7 @@ export function createPool(input: PoolContent, log: LogSave): Promise<MapPool> {
 			).toObject<PoolDoc>();
 			await keepVersion(saved, "created the pool", session);
 			await log(
-				`created map pool ${saved.name} with ${maps.length} map(s) (${saved._id})`,
+				`created map pool ${saved.name} with ${content.maps.length} map(s) (${saved._id})`,
 				session
 			);
 			return saved;
@@ -246,7 +241,6 @@ export function savePool(
 	log: LogSave,
 	undoOf?: number
 ): Promise<MapPool> {
-	const maps = next.maps ? checkedMaps(next.maps) : undefined;
 	return nameTakenAs409(next.name ?? "", async () => {
 		const doc = await withTransaction(async (session) => {
 			const before = await MapPoolModel.findById(id)
@@ -262,11 +256,7 @@ export function savePool(
 					"Somebody else saved this pool. Reload it and make your change again."
 				);
 			}
-			const content: PoolContent = {
-				description: next.description ?? before.description,
-				maps: maps ?? before.maps,
-				name: next.name ?? before.name,
-			};
+			const content = nextContent(before, next);
 			const change = describePoolChange(before, content);
 			if (!change) {
 				return before;
@@ -336,10 +326,20 @@ export async function restoreVersion(
 	if (!old) {
 		throw notFound("This version is no longer kept");
 	}
-	const { description, name } = old;
-	// A version from before a hold still comes back, without the held map.
-	const maps = old.maps.filter((entry) => !heldMap(entry.map));
-	return savePool(id, revision, { description, maps, name }, log, version);
+	const { categories = [], description, name, type = "rotation" } = old;
+	// A version from before a hold still comes back, without the held map (a
+	// Multi-Mod pool has it switched off).
+	const maps =
+		type === "multimod"
+			? old.maps.map((entry) =>
+					heldMap(entry.map) ? { ...entry, off: true } : entry
+				)
+			: old.maps
+					.filter((entry) => !heldMap(entry.map))
+					// Not what the same map has in a Multi-Mod pool now.
+					.map((entry) => ({ ...entry, note: "", off: false, options: [] }));
+	const back: PoolContent = { categories, description, maps, name, type };
+	return savePool(id, revision, back, log, version);
 }
 
 export function deletePool(id: string, log: LogSave): Promise<void> {

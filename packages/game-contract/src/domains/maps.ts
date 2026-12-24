@@ -376,6 +376,15 @@ export const MapPoolResponse = z.object({
 			offMissions: z.array(z.string()),
 			/** Goes up by one with every save. */
 			revision: z.number().int(),
+			/**
+			 * Only for a Multi-Mod pool: the whole umc_mapcycle.txt, one line each
+			 * and to be written as it is. `hash` changes with the lines, also when
+			 * the revision does not (a map put on hold). A pool without it is
+			 * written from `entries`.
+			 */
+			umc: z
+				.object({ hash: z.string(), lines: z.array(z.string()) })
+				.optional(),
 		})
 		.nullable(),
 	template: TemplateRef.nullable(),

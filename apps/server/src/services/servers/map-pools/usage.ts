@@ -1,6 +1,10 @@
 // Which maps each pool has and how many servers play it (titantf/titan#690):
 // the map library shows staff where a map is played.
-import type { MapPoolUsageList } from "@hype/contracts/staff-map-pools";
+import {
+	type MapPoolUsageList,
+	type PoolCategory,
+	playedMaps,
+} from "@hype/contracts/staff-map-pools";
 import {
 	GameServerModel,
 	MapPoolModel,
@@ -19,8 +23,15 @@ export async function poolUsage(): Promise<MapPoolUsageList> {
 		MapPoolModel.find()
 			.sort({ name: 1 })
 			.collation({ locale: "en", strength: 2 })
-			.select("maps.map name")
-			.lean<{ _id: Id; maps: { map: string }[]; name: string }[]>(),
+			.select("categories maps.group maps.map maps.off name")
+			.lean<
+				{
+					_id: Id;
+					categories?: PoolCategory[];
+					maps: { group?: string; map: string; off?: boolean }[];
+					name: string;
+				}[]
+			>(),
 		MapPoolServerModel.find()
 			.select("poolId serverId")
 			.lean<{ poolId: Id | null; serverId: Id }[]>(),
@@ -42,9 +53,13 @@ export async function poolUsage(): Promise<MapPoolUsageList> {
 		}
 	}
 	return {
-		items: pools.map(({ _id, maps, name }) => ({
+		items: pools.map(({ _id, categories, maps, name }) => ({
 			id: String(_id),
-			maps: [...new Set(maps.map(({ map }) => map.toLowerCase()))],
+			maps: [
+				...new Set(
+					playedMaps({ categories, maps }).map(({ map }) => map.toLowerCase())
+				),
+			],
 			name,
 			servers: playing.get(String(_id)) ?? 0,
 		})),
