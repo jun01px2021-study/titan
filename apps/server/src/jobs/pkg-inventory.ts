@@ -48,6 +48,7 @@ import {
 } from "../services/inventory/text-item-stock";
 import { ensureTitleResizerItem } from "../services/inventory/title-resizer-item";
 import { ensureShopTitleItems } from "../services/inventory/title-shop-items";
+import { fixWeatherMachineText } from "../services/inventory/weather-machine-text";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -138,6 +139,12 @@ export const ensureReleasedItemsJob = defineJob({
 		const cashPacks = await fixCashPackText();
 		if (cashPacks > 0) {
 			ctx.log("set the MvM Cash Pack text to 500 credits", { cashPacks });
+		}
+		const weatherMachines = await fixWeatherMachineText();
+		if (weatherMachines > 0) {
+			ctx.log("added the themes to the Weather Machine text", {
+				weatherMachines,
+			});
 		}
 		const spectatorTags = await fixSpectatorTagText();
 		if (spectatorTags > 0) {

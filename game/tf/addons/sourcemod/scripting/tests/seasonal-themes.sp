@@ -9,6 +9,7 @@ void Themes_RunTests()
 	Tests_Run("Themes: the table", Test_ThemeTable);
 	Tests_Run("Themes: what an admin can choose", Test_ThemeChoices);
 	Tests_Run("Themes: who goes first", Test_ThemeOrder);
+	Tests_Run("Themes: what a Weather Machine offers", Test_ThemeItem);
 	Tests_Run("Themes: random", Test_ThemeRandom);
 	Tests_Run("Themes: maps that are night already", Test_ThemeNightSkies);
 	Tests_Run("Themes: the light of a map", Test_ThemeLight);
@@ -71,17 +72,45 @@ void Test_ThemeOrder()
 	int night = view_as<int>(Theme_Night);
 	int storm = view_as<int>(Theme_Storm);
 	int foggy = view_as<int>(Theme_Foggy);
-	AssertEq("nobody chose", Theme_Choose(THEME_UNSET, false, THEME_UNSET, THEME_UNSET, from), 0);
+	AssertEq("nobody chose", Theme_Choose(THEME_UNSET, false, THEME_UNSET, THEME_UNSET, THEME_UNSET, from), 0);
 	AssertEq("and says so", view_as<int>(from), view_as<int>(ThemeFrom_Nobody));
-	AssertEq("every map", Theme_Choose(THEME_UNSET, false, THEME_UNSET, storm, from), storm);
-	AssertEq("this map goes before it", Theme_Choose(THEME_UNSET, false, foggy, storm, from), foggy);
-	AssertEq("its own look too", Theme_Choose(THEME_UNSET, false, 0, storm, from), 0);
+	AssertEq("every map", Theme_Choose(THEME_UNSET, false, THEME_UNSET, storm, THEME_UNSET, from), storm);
+	AssertEq("this map goes before it", Theme_Choose(THEME_UNSET, false, foggy, storm, THEME_UNSET, from), foggy);
+	AssertEq("its own look too", Theme_Choose(THEME_UNSET, false, 0, storm, THEME_UNSET, from), 0);
 	AssertEq("because it is saved for it", view_as<int>(from), view_as<int>(ThemeFrom_Map));
-	AssertEq("New Year's Eve goes before both", Theme_Choose(THEME_UNSET, true, foggy, storm, from), night);
+	AssertEq("New Year's Eve goes before both", Theme_Choose(THEME_UNSET, true, foggy, storm, THEME_UNSET, from), night);
 	AssertEq("because of the date", view_as<int>(from), view_as<int>(ThemeFrom_Date));
-	AssertEq("an admin goes before all", Theme_Choose(foggy, true, storm, storm, from), foggy);
-	AssertEq("also with the map's own look", Theme_Choose(0, true, storm, storm, from), 0);
+	AssertEq("an admin goes before all", Theme_Choose(foggy, true, storm, storm, THEME_UNSET, from), foggy);
+	AssertEq("also with the map's own look", Theme_Choose(0, true, storm, storm, THEME_UNSET, from), 0);
 	AssertEq("because of the admin", view_as<int>(from), view_as<int>(ThemeFrom_Admin));
+	AssertEq("a Weather Machine when nobody chose", Theme_Choose(THEME_UNSET, false, THEME_UNSET, THEME_UNSET, storm, from), storm);
+	AssertEq("and says so too", view_as<int>(from), view_as<int>(ThemeFrom_Item));
+	AssertEq("every map goes before it", Theme_Choose(THEME_UNSET, false, THEME_UNSET, foggy, storm, from), foggy);
+	AssertEq("this map too, with its own look", Theme_Choose(THEME_UNSET, false, 0, THEME_UNSET, storm, from), 0);
+	AssertEq("and New Year's Eve", Theme_Choose(THEME_UNSET, true, THEME_UNSET, THEME_UNSET, storm, from), night);
+	AssertEq("and an admin", Theme_Choose(foggy, false, THEME_UNSET, THEME_UNSET, storm, from), foggy);
+}
+
+void Test_ThemeItem()
+{
+	static const ThemeId out[] = { Theme_None, Theme_Foggy, Theme_Blizzard, Theme_StormyNight, Theme_MistyNight, Theme_Count };
+	int count = 0;
+	for (int i = 1; i < view_as<int>(Theme_Count); i++)
+	{
+		if (Theme_ForItem(view_as<ThemeId>(i), false))
+		{
+			count++;
+			AssertTrue("light enough, and no fog that hides anyone", g_iThemeLight[i] >= THEME_ITEM_LIGHT && g_flThemeFogEnd[i] >= THEME_ITEM_FOG);
+		}
+	}
+	AssertEq("ten themes", count, 10);
+	for (int i = 0; i < sizeof(out); i++)
+	{
+		AssertFalse("not this one", Theme_ForItem(out[i], false));
+	}
+	AssertTrue("Night on a day map", Theme_ForItem(Theme_Night, false));
+	AssertFalse("but not where it is night already", Theme_ForItem(Theme_Night, true));
+	AssertTrue("the others are fine there", Theme_ForItem(Theme_Sunset, true));
 }
 
 void Test_ThemeRandom()

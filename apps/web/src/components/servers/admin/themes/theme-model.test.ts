@@ -1,0 +1,67 @@
+// What the map themes pages say about a server's report (titantf/titan#330).
+import { describe, expect, test } from "bun:test";
+
+import { askedText, choiceNote, savedChoices, themeWhy } from "./theme-model";
+
+const NOTHING = { always: "", every: "", next: "", now: "" };
+
+describe("why a theme is on", () => {
+	test("says who chose it", () => {
+		expect(themeWhy({ ...NOTHING, from: "nobody" })).toBe(
+			"Nobody chose a theme for this map"
+		);
+		expect(themeWhy({ ...NOTHING, from: "map", always: "night" })).toBe(
+			"Saved for this map, every time it runs"
+		);
+	});
+
+	test("says that it was random, only for the choice that won", () => {
+		const random = { ...NOTHING, every: "random" };
+		expect(themeWhy({ ...random, from: "every" })).toBe(
+			"Picked at random. Saved for every map on this server"
+		);
+		expect(themeWhy({ ...random, from: "admin", now: "night" })).toBe(
+			"An admin chose it for this map, until it ends"
+		);
+	});
+});
+
+describe("the choices of a server", () => {
+	test("lists only what is set, first in line first", () => {
+		expect(savedChoices(NOTHING)).toEqual([]);
+		expect(
+			savedChoices({
+				always: "none",
+				every: "random",
+				next: "night",
+				now: "",
+			}).map(({ theme, where }) => [theme, where])
+		).toEqual([
+			["night", null],
+			["none", "always"],
+			["random", "every"],
+		]);
+	});
+
+	test("warns before a choice that does less or more than it seems", () => {
+		const state = { always: "", map: "koth_harvest", night: false };
+		expect(choiceNote(state, "night", "now")).toBe("");
+		expect(choiceNote({ ...state, night: true }, "night", "now")).toContain(
+			"night on koth_harvest already"
+		);
+		expect(choiceNote(state, "none", "every")).toContain("removes every theme");
+		expect(
+			choiceNote({ ...state, always: "sunset" }, "storm", "every")
+		).toContain("own saved theme (Sunset)");
+	});
+
+	test("says what was sent", () => {
+		const map = "koth_harvest";
+		expect(askedText({ map, theme: "night", where: "now" })).toBe(
+			"Night for koth_harvest, until it ends"
+		);
+		expect(askedText({ map, theme: "auto", where: "every" })).toBe(
+			"Take back the theme for every map"
+		);
+	});
+});

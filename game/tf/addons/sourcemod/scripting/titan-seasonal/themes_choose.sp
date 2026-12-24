@@ -3,18 +3,22 @@
 //
 // First to last: an admin's choice for this map, the night of New Year's Eve
 // (titan_newyear_night), the theme saved for this map, the one saved for every map
-// of this server. The saved ones are in data/titan-themes.txt, which this plugin
+// of this server, the theme of a Weather Machine (themes_item.sp). The saved ones are in data/titan-themes.txt, which this plugin
 // writes itself, so they stay after a restart or an update.
 //
 // The night comes by itself: on every map that loads from 31 December 09:00 UTC
 // until the last show of the New Year is over, and on a map that is running
 // already 10 minutes before its next show. A map that is night already is left
 // alone. A map with a weak sun gets the sky and the fog and keeps its light.
+//
+// The admin panel uses sm_theme too, with the map it was looking at as the last
+// word: when another map runs by then, "always" is still saved for that map and
+// "now" does nothing. themes_report.sp tells the panel what is on and why.
 
 #define THEME_CHECK       10.0  // seconds from one look at the clock to the next
 #define THEME_SETTLED     30.0  // a map that has run this long is running, not starting
 #define THEME_FILE        "data/titan-themes.txt"
-#define THEME_USAGE       "sm_theme <info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every]"
+#define THEME_USAGE       "sm_theme <info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every] [map]"
 
 enum ThemeWhere
 {
@@ -26,7 +30,8 @@ enum ThemeWhere
 
 static const char s_sWhere[][] = { "now", "next", "always", "every" };
 static const char s_sWhereText[][] = { "this map", "the next map", "this map, always", "every map of this server" };
-static const char s_sFromText[][] = { "nothing chosen", "an admin, for this map", "New Year's Eve", "saved for this map", "saved for every map" };
+static const char s_sFromText[][] = { "nothing chosen", "an admin, for this map", "New Year's Eve", "saved for this map", "saved for every map", "a Weather Machine" };
+static const char s_sFromNames[][] = { "nobody", "admin", "date", "map", "every", "item" }; // for the admin panel
 
 static ConVar s_cvNight;
 static char s_sMap[PLATFORM_MAX_PATH];     // the name this map is saved under
@@ -34,6 +39,7 @@ static int s_iHand = THEME_UNSET;          // an admin's choice for this map ...
 static int s_iNext = THEME_UNSET;          // ... for the next one
 static int s_iSaved = THEME_UNSET;         // ... for this map, always
 static int s_iEvery = THEME_UNSET;         // ... and for every map
+static int s_iItem = THEME_UNSET;          // a Weather Machine's, for this map
 static bool s_bNightHere;                  // New Year's night has reached this map
 static ThemeId s_eRandom = Theme_None;     // what "random" is on this map
 static ThemeFrom s_eFrom = ThemeFrom_Nobody;
@@ -42,7 +48,7 @@ void ThemeChoose_Init()
 {
 	s_cvNight = CreateConVar("titan_newyear_night", "1", "Night sky, darker light and night fog on New Year's Eve, from an hour before the first midnight in the world until the last show is over (1 = on)", _, true, 0.0, true, 1.0);
 	s_cvNight.AddChangeHook(ConVar_ThemeNight);
-	RegAdminCmd("sm_theme", Command_Theme, ADMFLAG_CONFIG, "The sky, light and fog of a map: sm_theme <info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every]");
+	RegAdminCmd("sm_theme", Command_Theme, ADMFLAG_CONFIG, "The sky, light and fog of a map: sm_theme <info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every] [map]");
 	CreateTimer(THEME_CHECK, Timer_Theme, _, TIMER_REPEAT);
 }
 
@@ -51,6 +57,7 @@ void ThemeChoose_OnMapStart(const char[] sky)
 {
 	s_iHand = s_iNext;
 	s_iNext = THEME_UNSET;
+	s_iItem = THEME_UNSET;
 	GetCurrentMap(s_sMap, sizeof(s_sMap));
 	GetMapDisplayName(s_sMap, s_sMap, sizeof(s_sMap));
 	ThemeChoose_Load();
@@ -87,14 +94,59 @@ public Action Timer_Theme(Handle timer)
 		s_bNightHere = true;
 		ThemeChoose_Apply(false);
 	}
+	ThemeReport_Send(); // one that could not be sent before
 	return Plugin_Continue;
 }
 
 /** Gives the map the theme it should have now. */
 static void ThemeChoose_Apply(bool atOnce)
 {
-	int choice = Theme_Choose(s_iHand, s_bNightHere && s_cvNight.BoolValue && !Theme_MapIsNight(), s_iSaved, s_iEvery, s_eFrom);
+	int choice = Theme_Choose(s_iHand, s_bNightHere && s_cvNight.BoolValue && !Theme_MapIsNight(), s_iSaved, s_iEvery, s_iItem, s_eFrom);
 	Theme_Set(choice == THEME_RANDOM ? s_eRandom : view_as<ThemeId>(choice), atOnce, s_sFromText[s_eFrom]);
+	ThemeReport_Changed();
+}
+
+/** Nobody chose a theme for this map and New Year's night is not on its way: a Weather Machine may set one. */
+bool ThemeChoose_ItemFree()
+{
+	return s_eFrom == ThemeFrom_Nobody && !(s_cvNight.BoolValue && !Theme_MapIsNight() && Theme_NightHours(GetTime()));
+}
+
+/** A Weather Machine's theme until the map ends; false leaves the map as it was. */
+bool ThemeChoose_SetItem(ThemeId theme)
+{
+	s_iItem = view_as<int>(theme);
+	ThemeChoose_Apply(false);
+	if (Theme_Current() == theme)
+	{
+		return true;
+	}
+	s_iItem = THEME_UNSET;
+	ThemeChoose_Apply(false);
+	return false;
+}
+
+/** What the admin panel shows (`POST /themes/report`); false before the first map. */
+bool ThemeChoose_Fill(JSONObject body)
+{
+	if (s_sMap[0] == '\0')
+	{
+		return false;
+	}
+	char name[16];
+	body.SetString("map", s_sMap);
+	body.SetString("theme", g_sThemeNames[Theme_Current()]);
+	body.SetString("from", s_sFromNames[s_eFrom]);
+	Theme_ChoiceName(s_iHand, name, sizeof(name));
+	body.SetString("now", name);
+	Theme_ChoiceName(s_iNext, name, sizeof(name));
+	body.SetString("next", name);
+	Theme_ChoiceName(s_iSaved, name, sizeof(name));
+	body.SetString("always", name);
+	Theme_ChoiceName(s_iEvery, name, sizeof(name));
+	body.SetString("every", name);
+	body.SetBool("night", Theme_MapIsNight());
+	return true;
 }
 
 /** Another theme for "random" than the last one. */
@@ -116,6 +168,10 @@ void ThemeChoose_Pick(int client, int choice, ThemeWhere where)
 	{
 		ThemeChoose_Roll();
 	}
+	if (where != ThemeWhere_Next)
+	{
+		s_iItem = THEME_UNSET; // an admin's choice ends a Weather Machine's
+	}
 	switch (where)
 	{
 		case ThemeWhere_Now:
@@ -130,7 +186,7 @@ void ThemeChoose_Pick(int client, int choice, ThemeWhere where)
 		{
 			s_iHand = THEME_UNSET;
 			s_iSaved = choice;
-			ThemeChoose_Save(false);
+			ThemeChoose_Save(false, s_sMap, s_iSaved);
 		}
 		case ThemeWhere_Every:
 		{
@@ -139,7 +195,7 @@ void ThemeChoose_Pick(int client, int choice, ThemeWhere where)
 			s_iHand = THEME_UNSET;
 			s_iEvery = forget ? THEME_UNSET : choice;
 			s_iSaved = forget ? THEME_UNSET : s_iSaved;
-			ThemeChoose_Save(forget);
+			ThemeChoose_Save(forget, s_sMap, s_iSaved);
 		}
 	}
 	ThemeChoose_Apply(false);
@@ -173,16 +229,26 @@ static void ThemeChoose_Load()
 	delete file;
 }
 
-/** Writes the choices for this map and for every map; `forget`: the ones for the other maps go too. */
-static void ThemeChoose_Save(bool forget)
+/** "always" for a map that does not run now, from the admin panel. */
+static void ThemeChoose_PickOther(int client, int choice, const char[] map)
+{
+	ThemeChoose_Save(false, map, choice);
+	char title[32];
+	Theme_ChoiceTitle(choice, title, sizeof(title));
+	LogAction(client, -1, "\"%L\" chose the theme \"%s\" for the map %s, always", client, title, map);
+	Seasonal_Reply(client, "%s: saved for %s. It comes when that map starts.", choice == THEME_UNSET ? "The usual look" : title, map);
+}
+
+/** Writes the choice for `map` and the one for every map; `forget`: the ones for the other maps go too. */
+static void ThemeChoose_Save(bool forget, const char[] map, int choice)
 {
 	KeyValues file = forget ? new KeyValues("TitanThemes") : ThemeChoose_File();
 	char name[16], path[PLATFORM_MAX_PATH];
 	Theme_ChoiceName(s_iEvery, name, sizeof(name));
 	file.SetString("every", name);
-	Theme_ChoiceName(s_iSaved, name, sizeof(name));
+	Theme_ChoiceName(choice, name, sizeof(name));
 	file.JumpToKey("maps", true);
-	file.SetString(s_sMap, name);
+	file.SetString(map, name);
 	file.Rewind();
 	BuildPath(Path_SM, path, sizeof(path), THEME_FILE);
 	if (!file.ExportToFile(path))
@@ -204,7 +270,7 @@ static KeyValues ThemeChoose_File()
 	return file;
 }
 
-/** sm_theme <info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every]; a player who types only !theme gets the menu. */
+/** sm_theme <info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every] [map]; a player who types only !theme gets the menu. */
 public Action Command_Theme(int client, int args)
 {
 	if (args < 1 && client != 0)
@@ -240,6 +306,19 @@ public Action Command_Theme(int client, int args)
 	if (where == -1 || (choice == THEME_UNSET && !StrEqual(arg, "auto", false)))
 	{
 		Seasonal_Reply(client, "Usage: %s", THEME_USAGE);
+		return Plugin_Handled;
+	}
+	char map[PLATFORM_MAX_PATH];
+	GetCmdArg(3, map, sizeof(map));
+	bool other = map[0] != '\0' && !StrEqual(map, s_sMap, false);
+	if (other && where == view_as<int>(ThemeWhere_Now))
+	{
+		Seasonal_Reply(client, "Nothing changed: %s is over, the map is %s now.", map, s_sMap);
+		return Plugin_Handled;
+	}
+	if (other && where == view_as<int>(ThemeWhere_Always))
+	{
+		ThemeChoose_PickOther(client, choice, map);
 		return Plugin_Handled;
 	}
 	ThemeChoose_Pick(client, choice, view_as<ThemeWhere>(where));

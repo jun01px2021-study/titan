@@ -37,6 +37,7 @@ import { serverAdminGameRoutes } from "./domains/server-admin";
 import { serverConsoleGameRoutes } from "./domains/server-console";
 import { serverPluginsGameRoutes } from "./domains/server-plugins";
 import { serverTemplatesGameRoutes } from "./domains/server-templates";
+import { serverThemesGameRoutes } from "./domains/server-themes";
 import { storeGameRoutes } from "./domains/store";
 import { tf2LoadoutsGameRoutes } from "./domains/tf2-loadouts";
 import { eventsRoutes } from "./events";
@@ -92,6 +93,7 @@ const serverRoutes = new Hono<GameEnv>()
 	.route("/", serverConsoleGameRoutes)
 	.route("/", serverPluginsGameRoutes)
 	.route("/", serverTemplatesGameRoutes)
+	.route("/", serverThemesGameRoutes)
 	.route("/", balanceGameRoutes);
 
 export const gameV1Routes = new Hono<AppEnv>()

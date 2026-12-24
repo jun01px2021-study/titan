@@ -154,10 +154,10 @@ export const DUD_NUKE: ReleasedItemDef = {
 	type: "Consumable",
 };
 
-/** Weather Machine (#1064): priced with the Party Popper. */
+/** Weather Machine (#1064, themes #330): priced with the Party Popper. */
 export const WEATHER_MACHINE: ReleasedItemDef = {
 	description:
-		"Pick the weather of the server for the rest of the map: snow, fog, a storm or an ash haze. One per map; refused and not spent when the weather cannot be changed. Players who turned snow and fog off do not see it. Not usable in MvM, Attack on Teufort or Dodgeball.",
+		"Pick the weather of the server for the rest of the map: snow, fog, a storm or an ash haze. Or pick a theme with another sky, light and fog; its sky picture may only show from the next map. One per map; refused and not spent when it cannot be changed. An admin's choice comes first. Players who turned snow and fog off do not see those. Not usable in MvM, Attack on Teufort or Dodgeball.",
 	function: "Item_WeatherMachine",
 	image: "art/items/weather-machine.webp",
 	legacyId: WEATHER_MACHINE_ID,

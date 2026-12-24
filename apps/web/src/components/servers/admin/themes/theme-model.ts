@@ -1,0 +1,110 @@
+// What the map themes pages say about a server's report (titantf/titan#330),
+// unit-tested in theme-model.test.ts.
+import {
+	type ServerThemeFrom,
+	type ServerThemeState,
+	THEME_AUTO,
+	THEME_NONE,
+	THEME_RANDOM,
+	type ThemeWhere,
+	themeTitle,
+} from "@hype/contracts/staff-server-themes";
+
+type Slots = Pick<ServerThemeState, "always" | "every" | "from" | "now">;
+
+const WHY: Record<ServerThemeFrom, string> = {
+	admin: "An admin chose it for this map, until it ends",
+	date: "New Year's Eve",
+	every: "Saved for every map on this server",
+	item: "A player's Weather Machine, until the map ends",
+	map: "Saved for this map, every time it runs",
+	nobody: "Nobody chose a theme for this map",
+};
+
+/** The saved word behind the theme that is on; "" when staff did not choose it. */
+function chosenWord({ always, every, from, now }: Slots): string {
+	switch (from) {
+		case "admin":
+			return now;
+		case "map":
+			return always;
+		case "every":
+			return every;
+		default:
+			return "";
+	}
+}
+
+/** Why the map looks as it does, in one line. */
+export function themeWhy(state: Slots): string {
+	const why = WHY[state.from];
+	return chosenWord(state) === THEME_RANDOM ? `Picked at random. ${why}` : why;
+}
+
+export interface SavedChoice {
+	/** Said next to the button that takes it back. */
+	hint?: string;
+	label: string;
+	/** Its theme, or random or the map's own look. */
+	theme: string;
+	/** Null: it goes by itself and cannot be taken back here. */
+	where: ThemeWhere | null;
+}
+
+/** Everything chosen for a server, first to last in line. */
+export function savedChoices(
+	state: Pick<ServerThemeState, "always" | "every" | "next" | "now">
+): SavedChoice[] {
+	const all: SavedChoice[] = [
+		{ label: "This map, until it ends", theme: state.now, where: "now" },
+		{ label: "The next map only", theme: state.next, where: null },
+		{
+			label: "This map, every time it runs",
+			theme: state.always,
+			where: "always",
+		},
+		{
+			hint: "Taking it back also removes what is saved for single maps.",
+			label: "Every map on this server",
+			theme: state.every,
+			where: "every",
+		},
+	];
+	return all.filter(({ theme }) => theme !== "");
+}
+
+/** What to know before a choice is sent; "" = nothing. */
+export function choiceNote(
+	state: Pick<ServerThemeState, "always" | "map" | "night">,
+	theme: string,
+	where: ThemeWhere
+): string {
+	if (theme === THEME_NONE && where === "every") {
+		return "This removes every theme saved on this server, also the ones for single maps.";
+	}
+	if (theme === "night" && state.night && where !== "every") {
+		return `It is night on ${state.map} already, so little will change.`;
+	}
+	if (where === "every" && state.always) {
+		return `${state.map} has its own saved theme (${themeTitle(state.always)}), which counts first there.`;
+	}
+	return "";
+}
+
+const WHERE_TEXT: Record<string, (map: string) => string> = {
+	always: (map) => `${map}, every time it runs`,
+	every: () => "every map",
+	now: (map) => `${map}, until it ends`,
+};
+
+/** "Night for koth_harvest, until it ends". */
+export function askedText(asked: {
+	map: string;
+	theme: string;
+	where: string;
+}): string {
+	const where = WHERE_TEXT[asked.where]?.(asked.map) ?? asked.map;
+	return asked.theme === THEME_AUTO
+		? `Take back the theme for ${where}`
+		: `${themeTitle(asked.theme)} for ${where}`;
+}

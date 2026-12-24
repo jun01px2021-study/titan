@@ -47,6 +47,7 @@ export * from "./domains/server-plugins";
 export * from "./domains/server-staff-alert";
 export * from "./domains/server-status";
 export * from "./domains/server-templates";
+export * from "./domains/server-themes";
 export * from "./domains/store";
 export * from "./domains/template-ref";
 export * from "./envelope";

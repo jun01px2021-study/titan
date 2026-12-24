@@ -208,6 +208,13 @@ static bool Weather_ItemCan(WeatherType look)
 		&& (look != Weather_Snow || Snowfall_Possible() || (Snowfall_Allowed() && Snow_Allowed()));
 }
 
+/** Nobody set the weather of this map, so a Weather Machine's theme shows its fog; `snows`: and its snow can fall. */
+bool Weather_ThemeFree(bool snows)
+{
+	return !s_bWeatherOverride
+		&& (!snows || (!Weather_MapHasOwn() && (Snowfall_Possible() || (Snowfall_Allowed() && Snow_Allowed()))));
+}
+
 /** Native TitanSeasonal_CanStartWeather(look): what the Weather Machine's menu offers. */
 public any Native_CanStartWeather(Handle plugin, int numParams)
 {

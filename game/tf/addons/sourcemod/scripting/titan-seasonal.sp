@@ -19,8 +19,9 @@
 // Modules (titan-seasonal/*.sp): globals, calendar, halloween, zombiemob, spells,
 // horde (and how its zombies die: zombieremains, zombiedeath, zombieblood, #1512), boss, sky,
 // weather (snow, fog, storm and ash, #1131, #1299), the themes of a map (themes_pure,
-// themes, themes_choose, themes_menu: another sky, light and fog, chosen with !themes or by
-// the date: the night of New Year's Eve, #330, #1768), fools, rickmay, gamemodes,
+// themes, themes_choose, themes_menu, themes_item, themes_report: another sky, light and fog,
+// chosen with !themes, in the admin panel, with a Weather Machine or by the date: the night of
+// New Year's Eve, #330, #1768), fools, rickmay, gamemodes,
 // the New Year countdown and show (newyear_pure, newyear, newyear_show: #1243,
 // #1540), word of the next one and of a midnight that has passed (newyear_notice:
 // #1684), the fireworks of that show and of an MvM victory (newyear_show_pure,
@@ -29,7 +30,8 @@
 // fireworks_victory, victory: #1328, #1524). Natives
 // (include <titan/seasonal>): TitanSeasonal_CanStartWeather /
 // TitanSeasonal_StartWeather, the Weather Machine consumable of
-// titan-consumables (weather.sp, #1064, #1299), TitanSeasonal_SpawnMusic, the
+// titan-consumables (weather.sp, #1064, #1299), with TitanSeasonal_ItemTheme / _CanStartTheme /
+// _StartTheme for its themes (themes_item.sp, #330), TitanSeasonal_SpawnMusic, the
 // season's TF2 track in spawn rooms (spawntrack_pure, spawntrack: #162), which
 // titan-effects plays, TitanSeasonal_GetNewYearShow with its forward
 // TitanSeasonal_OnNewYearShow (newyear_show.sp), and TitanSeasonal_NewYearPassed
@@ -95,6 +97,8 @@
 #include "titan-seasonal/themes.sp"
 #include "titan-seasonal/themes_choose.sp"
 #include "titan-seasonal/themes_menu.sp"
+#include "titan-seasonal/themes_item.sp"
+#include "titan-seasonal/themes_report.sp"
 #include "titan-seasonal/fools.sp"
 #include "titan-seasonal/rickmay.sp"
 #include "titan-seasonal/gamemodes.sp"
@@ -124,6 +128,9 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Gamemodes_MarkOptional();
 	CreateNative("TitanSeasonal_CanStartWeather", Native_CanStartWeather); // the Weather Machine of titan-consumables (weather.sp)
 	CreateNative("TitanSeasonal_StartWeather", Native_StartWeather);
+	CreateNative("TitanSeasonal_ItemTheme", Native_ItemTheme); // its themes (themes_item.sp)
+	CreateNative("TitanSeasonal_CanStartTheme", Native_CanStartTheme);
+	CreateNative("TitanSeasonal_StartTheme", Native_StartTheme);
 	CreateNative("TitanSeasonal_SpawnMusic", Native_SpawnMusic); // spawnmusic.sp of titan-effects
 	CreateNative("TitanSeasonal_GetNewYearShow", Native_GetNewYearShow); // newyear_show.sp
 	CreateNative("TitanSeasonal_NewYearPassed", Native_NewYearPassed); // the contract of titan-law (newyear_notice.sp)

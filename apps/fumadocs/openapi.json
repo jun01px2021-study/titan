@@ -40881,6 +40881,43 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/themes/report": {
+			"post": {
+				"operationId": "post_api_game_v1_themes_report",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "Report the sky, light and fog theme of the calling server's map",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"always": {"type":"string","pattern":"^[a-z]{0,15}$"},
+									"every": {"type":"string","pattern":"^[a-z]{0,15}$"},
+									"from": {"type":"string","enum":["nobody","admin","date","map","every","item"]},
+									"map": {"type":"string","pattern":"^[A-Za-z0-9_.-]{1,128}$"},
+									"next": {"type":"string","pattern":"^[a-z]{0,15}$"},
+									"night": {"type":"boolean"},
+									"now": {"type":"string","pattern":"^[a-z]{0,15}$"},
+									"theme": {"type":"string","pattern":"^[a-z]{1,15}$"}
+								},
+								"required": ["always","every","from","map","next","night","now","theme"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/version": {
 			"get": {
 				"operationId": "get_api_game_v1_version",
@@ -80803,6 +80840,198 @@
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/themes": {
+			"get": {
+				"operationId": "get_api_servers_admin_themes",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"address": {"type":"string"},
+													"countryId": {"type":"string"},
+													"flagId": {"type":"string"},
+													"name": {"type":"string"},
+													"region": {"type":"string"},
+													"always": {"type":"string"},
+													"asked": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"answer":{"type":["string","null"]},"at":{"type":"string"},"map":{"type":"string"},"theme":{"type":"string"},"waiting":{"type":"boolean"},"where":{"type":"string"}},
+																"required": ["answer","at","map","theme","waiting","where"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"enabled": {"type":"boolean"},
+													"every": {"type":"string"},
+													"from": {"type":"string","enum":["nobody","admin","date","map","every","item"]},
+													"id": {"type":"string"},
+													"map": {"type":"string"},
+													"next": {"type":"string"},
+													"night": {"type":"boolean"},
+													"now": {"type":"string"},
+													"reportedAt": {"type":["string","null"]},
+													"theme": {"type":"string"}
+												},
+												"required": ["address","countryId","flagId","name","region","always","asked","enabled","every","from","id","map","next","night","now","reportedAt","theme"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Game servers with the sky, light and fog theme that is on",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/themes/{id}": {
+			"get": {
+				"operationId": "get_api_servers_admin_themes_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"address": {"type":"string"},
+										"countryId": {"type":"string"},
+										"flagId": {"type":"string"},
+										"name": {"type":"string"},
+										"region": {"type":"string"},
+										"always": {"type":"string"},
+										"asked": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"answer":{"type":["string","null"]},"at":{"type":"string"},"map":{"type":"string"},"theme":{"type":"string"},"waiting":{"type":"boolean"},"where":{"type":"string"}},
+													"required": ["answer","at","map","theme","waiting","where"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"enabled": {"type":"boolean"},
+										"every": {"type":"string"},
+										"from": {"type":"string","enum":["nobody","admin","date","map","every","item"]},
+										"id": {"type":"string"},
+										"map": {"type":"string"},
+										"next": {"type":"string"},
+										"night": {"type":"boolean"},
+										"now": {"type":"string"},
+										"reportedAt": {"type":["string","null"]},
+										"theme": {"type":"string"}
+									},
+									"required": ["address","countryId","flagId","name","region","always","asked","enabled","every","from","id","map","next","night","now","reportedAt","theme"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "The theme of one game server, who chose it and what is saved",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_servers_admin_themes_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"address": {"type":"string"},
+										"countryId": {"type":"string"},
+										"flagId": {"type":"string"},
+										"name": {"type":"string"},
+										"region": {"type":"string"},
+										"always": {"type":"string"},
+										"asked": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"answer":{"type":["string","null"]},"at":{"type":"string"},"map":{"type":"string"},"theme":{"type":"string"},"waiting":{"type":"boolean"},"where":{"type":"string"}},
+													"required": ["answer","at","map","theme","waiting","where"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"enabled": {"type":"boolean"},
+										"every": {"type":"string"},
+										"from": {"type":"string","enum":["nobody","admin","date","map","every","item"]},
+										"id": {"type":"string"},
+										"map": {"type":"string"},
+										"next": {"type":"string"},
+										"night": {"type":"boolean"},
+										"now": {"type":"string"},
+										"reportedAt": {"type":["string","null"]},
+										"theme": {"type":"string"}
+									},
+									"required": ["address","countryId","flagId","name","region","always","asked","enabled","every","from","id","map","next","night","now","reportedAt","theme"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`THEME_NO_REPORT`: The server has not reported its theme yet; `THEME_MAP_CHANGED`: The server runs another map by now",
+						"x-error-codes": ["THEME_NO_REPORT","THEME_MAP_CHANGED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Choose the theme of one server for this map now, this map always or every map",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {"schema":{"type":"object","properties":{"map":{"type":"string","pattern":"^[A-Za-z0-9_.-]{1,128}$"},"theme":{"type":"string"},"where":{"type":"string","enum":["now","always","every"]}},"required":["map","theme","where"]}}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
 			}
 		},
 		"/api/servers/admin/version": {

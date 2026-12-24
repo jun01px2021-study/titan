@@ -130,6 +130,8 @@ export * from "./servers/server-console";
 export * from "./servers/server-plugins";
 // Server templates: pool, plugin pack and settings for many servers (#690).
 export * from "./servers/server-templates";
+// What each server said about the theme of its map (#330).
+export * from "./servers/server-themes";
 export * from "./servers-heartbeat";
 export * from "./servers-registry";
 export * from "./social";

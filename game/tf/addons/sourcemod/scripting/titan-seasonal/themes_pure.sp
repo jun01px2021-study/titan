@@ -17,6 +17,8 @@
 #define THEME_LIGHT_MAP   'm'  // the light the map was made with ("a" is black, "z" twice as bright)
 #define THEME_SUN_DIM     130  // a map whose own sun is weaker than this is dark enough already
 #define THEME_FOG_MAX     0.30 // at most this much fog at any distance, so nobody can hide in it
+#define THEME_ITEM_FOG    2500.0 // a Weather Machine offers no theme whose fog is thickest nearer than this ...
+#define THEME_ITEM_LIGHT  'i'  // ... and none darker than this, so players and robots stay easy to see
 #define THEME_NIGHT_FADE  600  // a map that is running turns to night this long before its first show, in seconds
 
 enum ThemeId
@@ -292,14 +294,15 @@ enum ThemeFrom
 	ThemeFrom_Admin,  // for this map, by hand
 	ThemeFrom_Date,   // the night of New Year's Eve
 	ThemeFrom_Map,    // saved for this map
-	ThemeFrom_Every   // saved for every map of this server
+	ThemeFrom_Every,  // saved for every map of this server
+	ThemeFrom_Item    // a Weather Machine, until the map ends
 }
 
-/** Which choice a map gets, first to last: an admin's for this map, New Year's Eve, the one saved for the map, the one for every map. */
-int Theme_Choose(int hand, bool night, int saved, int every, ThemeFrom &from)
+/** Which choice a map gets, first to last: an admin's for this map, New Year's Eve, the one saved for the map, the one for every map, a Weather Machine's. */
+int Theme_Choose(int hand, bool night, int saved, int every, int item, ThemeFrom &from)
 {
 	from = hand != THEME_UNSET ? ThemeFrom_Admin : night ? ThemeFrom_Date : saved != THEME_UNSET ? ThemeFrom_Map
-		: every != THEME_UNSET ? ThemeFrom_Every : ThemeFrom_Nobody;
+		: every != THEME_UNSET ? ThemeFrom_Every : item != THEME_UNSET ? ThemeFrom_Item : ThemeFrom_Nobody;
 	switch (from)
 	{
 		case ThemeFrom_Admin:
@@ -318,8 +321,19 @@ int Theme_Choose(int hand, bool night, int saved, int every, ThemeFrom &from)
 		{
 			return every;
 		}
+		case ThemeFrom_Item:
+		{
+			return item;
+		}
 	}
 	return view_as<int>(Theme_None);
+}
+
+/** A Weather Machine may offer this theme: it never hides players or robots, and it is not Night on a map that is night already. */
+bool Theme_ForItem(ThemeId theme, bool mapNight)
+{
+	return theme > Theme_None && theme < Theme_Count && g_flThemeFogEnd[theme] >= THEME_ITEM_FOG
+		&& g_iThemeLight[theme] >= THEME_ITEM_LIGHT && !(mapNight && theme == Theme_Night);
 }
 
 /** A theme for "random": `roll` is any number from 0 up. Never `last`, and no night on a map that is night already. */

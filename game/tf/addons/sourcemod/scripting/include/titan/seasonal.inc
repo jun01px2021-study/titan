@@ -1,6 +1,7 @@
 // Natives and forward of titan-seasonal (docs/game/ARCHITECTURE.md §10.1 "titan-seasonal").
 // The Weather Machine consumable of titan-consumables (titantf/titan#1064)
-// sets the weather (titan-seasonal/weather.sp) for the rest of the map. The New
+// sets the weather (titan-seasonal/weather.sp) or a theme of the map (#330,
+// titan-seasonal/themes_item.sp) for the rest of the map. The New
 // Year show (titan-seasonal/newyear_show.sp) says when it starts and ends.
 // Optional dependency: include with REQUIRE_PLUGIN undefined and guard calls
 // with GetFeatureStatus(FeatureType_Native, "TitanSeasonal_StartWeather").
@@ -28,6 +29,35 @@ native bool TitanSeasonal_CanStartWeather(const char[] look);
  * @param look      "snow", "ash", "fog" or "storm"
  */
 native bool TitanSeasonal_StartWeather(const char[] look);
+
+/**
+ * The themes a Weather Machine offers, one after the other (#330): another sky,
+ * light and fog. None of them makes players or robots hard to see.
+ *
+ * @param index     0 for the first
+ * @param name      name for TitanSeasonal_CanStartTheme, "night"
+ * @param nameLen   size of `name`, 16 is enough
+ * @param title     name for people, "Night"
+ * @param titleLen  size of `title`, 32 is enough
+ * @return          false when there is no such theme: the list is over
+ */
+native bool TitanSeasonal_ItemTheme(int index, char[] name, int nameLen, char[] title, int titleLen);
+
+/**
+ * True when a Weather Machine may give this map that theme now: no admin chose
+ * or saved a theme or a weather for it, and New Year's night is not on.
+ *
+ * @param name      a name from TitanSeasonal_ItemTheme
+ */
+native bool TitanSeasonal_CanStartTheme(const char[] name);
+
+/**
+ * Give this map a theme until it ends, or until an admin chooses another. False
+ * when TitanSeasonal_CanStartTheme is false; the map then stays as it was.
+ *
+ * @param name      a name from TitanSeasonal_ItemTheme
+ */
+native bool TitanSeasonal_StartTheme(const char[] name);
 
 /**
  * The TF2 music for spawn rooms today (#162): a track that ships with the game,
@@ -91,6 +121,9 @@ public void __pl_titan_seasonal_SetNTVOptional()
 {
 	MarkNativeAsOptional("TitanSeasonal_CanStartWeather");
 	MarkNativeAsOptional("TitanSeasonal_StartWeather");
+	MarkNativeAsOptional("TitanSeasonal_ItemTheme");
+	MarkNativeAsOptional("TitanSeasonal_CanStartTheme");
+	MarkNativeAsOptional("TitanSeasonal_StartTheme");
 	MarkNativeAsOptional("TitanSeasonal_SpawnMusic");
 	MarkNativeAsOptional("TitanSeasonal_GetNewYearShow");
 	MarkNativeAsOptional("TitanSeasonal_NewYearPassed");
