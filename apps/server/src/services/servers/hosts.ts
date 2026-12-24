@@ -160,7 +160,8 @@ async function playersOn(
 		return panel.players.online;
 	}
 	const [live] = await getLivePings(Date.now(), [serverId]);
-	return live ? live.players : null;
+	// Someone still loading in is on it too.
+	return live ? live.players + live.connecting : null;
 }
 
 export async function hostStatus(id: string): Promise<HostStatus> {

@@ -42,9 +42,10 @@ Rules (pure, `reduce-a2s.ts`, `reduce-plugin.ts`, `players.ts`):
   so a late older event never undoes a newer one, and a redelivered event changes nothing. The
   outbox already applies each event id once (`GameEvent` unique index).
 - **Shared fields.** Name, slots, password and game version come from A2S while it answered in
-  the last 45 s; the plugin's values only fill in when A2S is silent. Connecting players, playing
-  bots (SourceTV and MvM robots excluded) and the SteamID list come from the plugin while it
-  reports. When A2S sees a new map first, the old map's round state is cleared.
+  the last 45 s; the plugin's values only fill in when A2S is silent. Playing bots (SourceTV and
+  MvM robots excluded) and the SteamID list come from the plugin while it reports. Connecting
+  players are those A2S counts beyond a complete list, so the seat count and the list agree at
+  every poll; the snapshot's own number is up to 5 minutes old. When A2S sees a new map first, the old map's round state is cleared.
 - **Reconcile.** A snapshot refreshes every row it lists, removes rows older than itself that it
   does not list (a missed leave), adds missing players (a missed join) and never touches rows
   written after it or re-adds a player who left after it.

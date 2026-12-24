@@ -415,7 +415,8 @@ describe("our own target is no player (#1950)", () => {
 		applyA2sAnswer(doc, answer({ players: 1 }), at(15));
 		expect(doc).toMatchObject({ hidden: 1, players: 0 });
 		applyA2sAnswer(doc, answer({ players: 4 }), at(20));
-		expect(doc.players).toBe(3);
+		// The list names nobody yet: the three others are still joining.
+		expect(doc).toMatchObject({ connecting: 3, players: 0 });
 	});
 
 	test("it leaves: the next snapshot counts everybody again", () => {
@@ -423,7 +424,7 @@ describe("our own target is no player (#1950)", () => {
 		apply(doc, snapshot(1), mark(1, 5), 5);
 		apply(doc, snapshot(), mark(2, 10), 10);
 		applyA2sAnswer(doc, answer({ players: 3 }), at(15));
-		expect(doc).toMatchObject({ hidden: 0, players: 3 });
+		expect(doc).toMatchObject({ connecting: 3, hidden: 0, players: 0 });
 	});
 
 	test("without a fresh plugin, or with the server down, nobody is left out", () => {

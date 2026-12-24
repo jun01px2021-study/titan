@@ -9,7 +9,12 @@ import {
 
 import type { A2SInfo, A2SPlayer } from "../a2s";
 import { dropGonePlayers } from "./players";
-import { a2sStamp, pluginListFresh, pluginProvesLife } from "./state";
+import {
+	a2sStamp,
+	pluginListComplete,
+	pluginListFresh,
+	pluginProvesLife,
+} from "./state";
 import type { LiveState } from "./types";
 
 const latest = (a: Date | null, b: Date): Date =>
@@ -61,7 +66,8 @@ export function applyA2sAnswer(
 	// Our own target on the server is a real player to A2S, but nobody who
 	// plays (#1950). Only the plugin knows about it.
 	const hidden = pluginList ? (doc.hidden ?? 0) : 0;
-	if (info.players - info.bots - hidden <= 0) {
+	const people = Math.max(0, info.players - info.bots - hidden);
+	if (people === 0) {
 		// Not even a client that is still connecting: whoever the list still
 		// names has left without a leave event. An empty server hibernates, so
 		// the plugin's next snapshot may be far away.
@@ -75,12 +81,17 @@ export function applyA2sAnswer(
 	// A2S counts clients still connecting as players and SourceTV and MvM
 	// robots as bots; only the plugin can tell them apart, so its numbers stay
 	// while it reports.
-	const connecting = pluginList ? doc.connecting : 0;
-	doc.connecting = connecting;
 	if (!pluginList) {
+		doc.connecting = 0;
 		doc.bots = info.map.startsWith("mvm_") ? 0 : info.bots;
 	}
-	doc.players = Math.max(0, info.players - info.bots - connecting - hidden);
+	if (pluginListComplete(doc, now)) {
+		// Its count of those still connecting is as old as its last snapshot.
+		// Its list is not (joins and leaves come at once), so whoever the engine
+		// counts beyond the list is still connecting (#1901).
+		doc.connecting = Math.max(0, people - doc.playerList.length);
+	}
+	doc.players = Math.max(0, people - doc.connecting);
 	doc.stamps.counts = stamp;
 
 	if (!pluginList && answer.players) {
