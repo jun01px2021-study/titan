@@ -12,7 +12,7 @@ import { AuthorAvatar, AuthorName, RoleBadge } from "@/components/chat/author";
 import { Num } from "@/components/core/num";
 import { PlayerMarks } from "@/components/social/player-marks";
 import { TimeAgo } from "@/components/social/time-ago";
-import { togetherLabel } from "@/components/stats/couples-board";
+import { togetherLabel } from "@/components/stats/format";
 import { COUPLES_HREF } from "@/config/leaderboard-pages";
 
 /**

@@ -33,9 +33,10 @@ import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageHeader } from "@/components/site/page-header";
 import { RememberedList } from "@/components/site/remembered-list";
 import { PlayerMarks } from "@/components/social/player-marks";
+import { togetherLabel } from "@/components/stats/format";
 import { COUPLES_HREF } from "@/config/leaderboard-pages";
 import { apiGetForPage } from "@/lib/api";
-import { formatNumberFull, timeAgo } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
 import {
 	listHref,
 	type PageSearchParams,
@@ -49,17 +50,6 @@ const PAGE_SIZE = 100;
 const couplesHref = (
 	params: Readonly<Record<string, string | number | undefined>>
 ) => listHref(COUPLES_HREF, params) as Route;
-
-/** Time played together: "12 h", or "45 min" under an hour, "-" for none. */
-export function togetherLabel(seconds: number | undefined): string {
-	const s = Math.max(0, Math.floor(seconds ?? 0));
-	if (s < 60) {
-		return "-";
-	}
-	return s < 3600
-		? `${Math.floor(s / 60)} min`
-		: `${formatNumberFull(Math.floor(s / 3600))} h`;
-}
 
 function CouplesTable({ items }: { items: CouplesResponse["items"] }) {
 	return (
