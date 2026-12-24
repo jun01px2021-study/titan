@@ -336,6 +336,35 @@ describe("player refs", () => {
 		expect(ownFlairRefOf(null)).toBeNull();
 	});
 
+	test("an own design on the website goes to its wearer only (#1947)", () => {
+		const colours = {
+			button: "#7a4300",
+			card: "#ffffff",
+			page: "#f4efe4",
+			text: "#221a10",
+		};
+		const siteOwn = {
+			id: "65a000000000000000000001",
+			look: {
+				day: colours,
+				motion: "none",
+				night: { ...colours, card: "#1d2230", page: "#10131c" },
+				scene: { id: "2fort", kind: "ready" },
+			},
+		};
+		const flair = { hat: "hat-party", siteOwn, siteTheme: "site-own" };
+		const day = 86_400_000;
+		const member = { flair, plusUntil: new Date(Date.now() + day) };
+		expect(ownFlairRefOf(member)).toMatchObject({
+			siteOwn: { id: siteOwn.id },
+			siteTheme: "site-own",
+		});
+		expect(flairRefOf(member)).toEqual({ hat: "hat-party" });
+		// Without Titan+ nobody gets it, its wearer neither.
+		const ended = { flair, plusUntil: new Date(Date.now() - day) };
+		expect(ownFlairRefOf(ended)).toEqual({ hat: "hat-party" });
+	});
+
 	test("the worn Unusual effect comes from the Wardrobe (#1897)", () => {
 		const unusual = "unusual-burning-flames";
 		const wardrobe = { stance: "stance-2", unusual };
