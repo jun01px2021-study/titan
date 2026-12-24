@@ -96,7 +96,8 @@ export function StatLines({
 				{shown.map((stat, at) => (
 					<li
 						className={cn(
-							"relative flex min-w-0",
+							"relative min-w-0",
+							oneLine ? "truncate" : "break-words",
 							TONES[stat.tone],
 							folds && !open && at >= FOLDED && "max-sm:hidden"
 						)}
@@ -104,16 +105,12 @@ export function StatLines({
 						key={stat.text}
 					>
 						<ToneWord tone={stat.tone} />
-						<span
-							className={cn("min-w-0", oneLine ? "truncate" : "break-words")}
-						>
-							{stat.text}
-							{stat.note ? (
-								<span className="block text-[#a49a8a] text-xs tabular-nums">
-									{stat.note}
-								</span>
-							) : null}
-						</span>
+						{stat.text}
+						{stat.note ? (
+							<span className="block text-[#a49a8a] text-xs tabular-nums">
+								{stat.note}
+							</span>
+						) : null}
 					</li>
 				))}
 			</ul>

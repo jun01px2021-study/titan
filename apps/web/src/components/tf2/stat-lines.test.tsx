@@ -24,6 +24,8 @@ test("one line per stat, in the game's colours", () => {
 test("no mark in front of a stat, a screen reader still hears its tone (#1884)", () => {
 	const text = html({ stats: stats(2) });
 	expect(text).not.toContain("<svg");
+	// A plain line follows its place: centred on an item card, else at the edge.
+	expect(text).not.toContain("flex");
 	expect(text.split(">Good: </span>")).toHaveLength(2);
 	expect(text.split(">Bad: </span>")).toHaveLength(2);
 	const plain = html({ stats: [{ text: "Banned", tone: "plain" }] });
