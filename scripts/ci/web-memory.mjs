@@ -7,6 +7,7 @@
 //   changes  one tab that goes through `MEMORY_PAGES` inside the site,
 //            `MEMORY_CHANGES` times, and back to the first page
 //   idle     one tab on the first page for `MEMORY_MINUTES`, nobody touching it
+//   hidden   each of `MEMORY_PAGES` in front, then behind another tab
 // `{top}` in a path is the first player of /leaderboards. `MEMORY_LITE`: the
 // low performance mode, "on" or "off". Prints Markdown tables and writes them
 // to `GITHUB_STEP_SUMMARY`. `MEMORY_MAX_GROWTH_MB`: fail when the memory after
@@ -45,8 +46,18 @@ const say = (line) => {
 };
 const mb = (bytes) => `${Math.round(bytes / MB)} MB`;
 
+// Only the whole Chromium hides a tab behind another one, and only without the
+// switches that keep hidden pages awake for tests.
 const browser = await chromium.launch({
 	args: ["--enable-unsafe-swiftshader", "--js-flags=--expose-gc"],
+	...(plan === "hidden" && {
+		channel: "chromium",
+		ignoreDefaultArgs: [
+			"--disable-background-timer-throttling",
+			"--disable-backgrounding-occluded-windows",
+			"--disable-renderer-backgrounding",
+		],
+	}),
 });
 const whole = await browser.newBrowserCDPSession();
 
@@ -331,13 +342,33 @@ if (plan === "idle") {
 			note(`minute ${Math.round(at)}`, m, await parts());
 		}
 	}
-	// Another tab in front: the page must rest.
-	await tab.cdp.send("Emulation.setFocusEmulationEnabled", { enabled: false });
-	const front = await tab.context.newPage();
-	await front.bringToFront();
-	await tab.page.waitForTimeout(3000);
-	const m = await measure(tab);
-	row(`behind another tab (hidden: ${m.hidden})`, m);
+}
+
+if (plan === "hidden") {
+	startTable("Page");
+	for (const path of pages) {
+		const tab = await openTab();
+		try {
+			await go(tab.page, path);
+			row(`${shown(path)}, in front`, await measure(tab));
+			// Another tab in front: the page must rest.
+			await tab.cdp.send("Emulation.setFocusEmulationEnabled", {
+				enabled: false,
+			});
+			const front = await tab.context.newPage();
+			await front.bringToFront();
+			await tab.page.waitForTimeout(SETTLE_MS);
+			const m = await measure(tab);
+			row(`${shown(path)}, behind another tab`, m);
+			if (!m.hidden) {
+				throw new Error("the browser did not hide the tab");
+			}
+		} catch (error) {
+			failed += 1;
+			console.error(`${path}: ${String(error).slice(0, 300)}`);
+		}
+		await tab.context.close();
+	}
 }
 
 say(`\n${notes.join("\n")}`);

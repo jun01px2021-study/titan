@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       plans:
-        description: 'JSON list of "pages", "changes" and "idle"'
+        description: 'JSON list of "pages", "changes", "idle" and "hidden"'
         required: true
         default: '["pages", "changes", "idle"]'
       pages:
