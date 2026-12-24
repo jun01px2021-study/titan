@@ -31,7 +31,7 @@ const HARMLESS = new Set(
 	sm_kick sm_who sm_reloadadmins sm_cancelvote sm_rename sm_admin sm_adminlevel sm_adminflags
 	sm_map sm_maphistory sm_restartmap sm_setnextmap sm_fetchmap sm_workshopmaps sm_extendvote
 	sm_umc_displaymaplists sm_umc_maphistory sm_umc_mapvote sm_umc_reload_mapcycles sm_umc_stopvote
-	sm_customvotes_reload sm_votealltalk sm_voteff sm_play sm_beacon sm_execcfg
+	sm_challenge_load sm_customvotes_reload sm_votealltalk sm_voteff sm_play sm_beacon sm_execcfg
 	sm_spraytrace sm_removespray sm_adminspray sm_qremovespray sm_removeallsprays sm_sprayban sm_sban
 	sm_offlinesprayban sm_offlinesban sm_sprayunban sm_sunban sm_sbans sm_spraybans
 	sm_stac_checkall sm_stac_detections sm_stac_getauth sm_stac_livefeed
