@@ -4,7 +4,7 @@
 //
 //   sword_pick <1|5>  the answer with that sword, then a resupply
 //   sword_out         the sword in the hands
-//   sword_swing       a Scout stands in front of the Demoman, who swings for 2 seconds
+//   sword_swing       a Scout stands in front of the Demoman, who swings for 2 seconds; the next time on another side
 //   sword_die         the Demoman dies and spawns again
 //   sword_state       what the Demoman has in the melee slot, and the size of the hands
 #pragma semicolon 1
@@ -90,22 +90,52 @@ public Action Swords_Swing(int args)
 	float from[3], to[3], low[3] = { -24.0, -24.0, 0.0 }, high[3] = { 24.0, 24.0, 82.0 };
 	GetClientAbsOrigin(demo, from);
 	from[2] += 4.0;
-	for (g_flYaw = 0.0; g_flYaw < 360.0; g_flYaw += 45.0)
+	static int side; // a side can look free and still be out of reach, so the next swing starts at the one after it
+	for (int tried = 0; tried < 8; tried++)
 	{
+		g_flYaw = 45.0 * side;
+		side = (side + 1) % 8;
 		to[0] = from[0] + 60.0 * Cosine(DegToRad(g_flYaw));
 		to[1] = from[1] + 60.0 * Sine(DegToRad(g_flYaw));
 		to[2] = from[2];
 		TR_TraceHullFilter(from, to, low, high, MASK_PLAYERSOLID, Swords_NoPlayers);
-		if (!TR_DidHit())
+		if (!TR_DidHit() && Swords_HasFloor(to))
 		{
 			TeleportEntity(scout, to, NULL_VECTOR, { 0.0, 0.0, 0.0 });
 			LogMessage("Sword test: swing at yaw %.0f from %.0f %.0f %.0f, teams %d and %d, alive %d", g_flYaw, from[0], from[1], from[2], GetClientTeam(demo), GetClientTeam(scout), IsPlayerAlive(demo));
 			g_flSwingUntil = GetGameTime() + 2.0;
+			CreateTimer(1.9, Swords_AfterSwing, _, TIMER_FLAG_NO_MAPCHANGE);
 			return Plugin_Handled;
 		}
 	}
 	LogMessage("Sword test: no room for the Scout");
 	return Plugin_Handled;
+}
+
+/** The Scout would stand there, not fall. */
+static bool Swords_HasFloor(const float at[3])
+{
+	float under[3];
+	under = at;
+	under[2] -= 24.0;
+	TR_TraceRayFilter(at, under, MASK_PLAYERSOLID, RayType_EndPoint, Swords_NoPlayers);
+	return TR_DidHit();
+}
+
+/** Where both were, so a swing that hits nothing says why. */
+public Action Swords_AfterSwing(Handle timer)
+{
+	int demo = Swords_Player(TFClass_DemoMan);
+	int scout = Swords_Player(TFClass_Scout);
+	float from[3], to[3], eyes[3];
+	GetClientAbsOrigin(demo, from);
+	GetClientAbsOrigin(scout, to);
+	GetClientEyeAngles(demo, eyes);
+	int weapon = GetEntPropEnt(demo, Prop_Send, "m_hActiveWeapon");
+	LogMessage("Sword test: after the swing: Demoman at %.0f %.0f %.0f looks at yaw %.0f, next attack in %.1f, Scout at %.0f %.0f %.0f, alive %d, health %d, %.0f apart, round state %d",
+		from[0], from[1], from[2], eyes[1], weapon == -1 ? -1.0 : GetEntPropFloat(weapon, Prop_Send, "m_flNextPrimaryAttack") - GetGameTime(),
+		to[0], to[1], to[2], IsPlayerAlive(scout), GetClientHealth(scout), GetVectorDistance(from, to), GameRules_GetProp("m_iRoundState"));
+	return Plugin_Stop;
 }
 
 public bool Swords_NoPlayers(int entity, int mask)
@@ -115,9 +145,15 @@ public bool Swords_NoPlayers(int entity, int mask)
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
 {
-	if (GetGameTime() >= g_flSwingUntil || TF2_GetPlayerClass(client) != TFClass_DemoMan)
+	if (GetGameTime() >= g_flSwingUntil)
 	{
 		return Plugin_Continue;
+	}
+	vel[0] = 0.0; // neither walks away
+	vel[1] = 0.0;
+	if (TF2_GetPlayerClass(client) != TFClass_DemoMan)
+	{
+		return Plugin_Changed;
 	}
 	buttons |= IN_ATTACK;
 	angles[0] = 0.0;
