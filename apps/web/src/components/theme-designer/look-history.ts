@@ -28,6 +28,11 @@ export class LookHistory {
 		this.looks.redo = [];
 	}
 
+	/** The next change is a step of its own, however soon it comes. */
+	endStep(): void {
+		this.last = Number.NEGATIVE_INFINITY;
+	}
+
 	/** The look one step back or on from `now`, or null when there is none. */
 	go(way: HistoryWay, now: ThemeLook): ThemeLook | null {
 		const look = this.looks[way].pop();
@@ -35,7 +40,7 @@ export class LookHistory {
 			return null;
 		}
 		this.looks[way === "undo" ? "redo" : "undo"].push(now);
-		this.last = Number.NEGATIVE_INFINITY;
+		this.endStep();
 		return look;
 	}
 

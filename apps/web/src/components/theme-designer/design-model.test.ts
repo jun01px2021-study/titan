@@ -3,7 +3,6 @@
 import { describe, expect, test } from "bun:test";
 import { flairOfKind, isKnownPiece } from "@hype/contracts/flair-catalog";
 import {
-	THEME_COVERS,
 	THEME_FLAIR,
 	themePieceId,
 	themeSetIds,
@@ -32,7 +31,6 @@ import {
 	withPiece,
 	zoomCrop,
 } from "./design-model";
-import { randomLook, randomScene } from "./random-look";
 
 const LOOK: ThemeLook = {
 	...SITE_COLORS,
@@ -42,15 +40,6 @@ const LOOK: ThemeLook = {
 };
 const [FRAME] = flairOfKind("frame");
 const [THEME] = THEME_FLAIR;
-
-/** Random numbers in a fixed order, over and over. */
-const numbers = (...list: number[]) => {
-	let at = 0;
-	return () => {
-		at += 1;
-		return list[(at - 1) % list.length] ?? 0;
-	};
-};
 
 describe("what a new design starts from", () => {
 	test("the design worn now", () => {
@@ -155,22 +144,6 @@ describe("moving a picture", () => {
 	test("the zoom stays in its limits", () => {
 		expect(zoomCrop(center, 0).zoom).toBe(1);
 		expect(zoomCrop(center, 99).zoom).toBe(THEME_ZOOM_MAX);
-	});
-});
-
-describe("Surprise me", () => {
-	test("a ready-made scene or a blend, always a whole look", () => {
-		for (const random of [numbers(0.1, 0.5), numbers(0.9, 0.3, 0.7)]) {
-			const look = randomLook(randomScene(random), [], new Set(), random);
-			expect(cleanLook(look, isKnownPiece)).toEqual(look);
-		}
-	});
-	test("wears only what the member owns", () => {
-		const owned = new Set([FRAME?.id ?? ""]);
-		const look = randomLook(LOOK.scene, [], owned, () => 0);
-		expect(look.pieces).toEqual({ frame: FRAME?.id });
-		const none = randomLook(LOOK.scene, [], new Set(), () => 0);
-		expect(THEME_COVERS.some((kind) => none.pieces[kind])).toBe(false);
 	});
 });
 

@@ -24,9 +24,10 @@ export function useSurprise(designer: Designer) {
 		const put = designer.hold();
 		try {
 			const { randomLook, randomScene } = await import("./random-look");
-			const scene = randomScene();
+			const from = { before, owned: designer.owned };
+			const scene = randomScene(from);
 			const sets = await setsOfScene(scene);
-			put(randomLook(scene, sets, designer.owned));
+			put(randomLook(scene, sets, from));
 			toast.success("Here is a new look.", {
 				action: { label: "Undo", onClick: () => put(before) },
 				id: TOAST,

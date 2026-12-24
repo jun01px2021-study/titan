@@ -39,6 +39,15 @@ test("one drag of a slider is one step", () => {
 	expect(history.ways.undo).toBe(false);
 });
 
+test("a step that ended does not take in the next change (#1887)", () => {
+	const history = new LookHistory();
+	history.changed(first, 1000);
+	history.endStep();
+	history.changed(second, 1010);
+	expect(history.go("undo", third)).toBe(second);
+	expect(history.go("undo", second)).toBe(first);
+});
+
 test("a change after an undo is a step of its own and ends redo", () => {
 	const history = new LookHistory();
 	history.changed(first, 1000);

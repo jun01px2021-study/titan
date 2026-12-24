@@ -209,12 +209,17 @@ export function useDesigner() {
 		}
 	};
 
-	/** Sets the look of the design on the page now, and of no later one. */
+	/**
+	 * Sets the look of the design on the page now, and of no later one. It is
+	 * one step to undo, also right after a slider or another whole look.
+	 */
 	const hold = () => {
 		const at = turn.current;
 		return (look: LookChange) => {
 			if (turn.current === at) {
+				history.current.endStep();
 				setLook(look);
+				history.current.endStep();
 			}
 		};
 	};
