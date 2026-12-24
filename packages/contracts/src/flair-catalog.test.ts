@@ -47,9 +47,9 @@ import { flairBlurb } from "./flair-words";
 import { ITEM_QUALITIES } from "./items";
 
 const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
-/** Flair files, the lists of what a player wears on the site (#1781) and own themes (#1783), and the site themes (#1784). */
+/** Flair files, the lists of what a player wears on the site (#1781) and own themes (#1783), the site themes (#1784) and TF2's own looks (#1888). */
 const FLAIR_FILE_RE =
-	/^\.\/(?:flair-[a-z-]+|site-items|site-look-kinds|site-themes|theme-lettering|theme-look|theme-parts|theme-scenery)$/;
+	/^\.\/(?:flair-[a-z-]+|site-items|site-look-kinds|site-themes|theme-lettering|theme-look|theme-parts|theme-scenery|wardrobe-tf2)$/;
 /** Only its type: the module itself would bring the titles into every page. */
 const TITLE_TYPE = 'import type { TitleGradientMode } from "./title-gradient";';
 
@@ -389,7 +389,7 @@ describe("flair catalogue", () => {
 		}
 	});
 
-	test("the catalogue modules stay zod free (flair files, the site item lists, the themes, ./number-format and a type import of ./items only)", () => {
+	test("the catalogue modules stay zod free (flair files, the site item lists, the themes, TF2's own looks, ./number-format and a type import of ./items only)", () => {
 		const seen = new Set<string>();
 		const walk = (file: string) => {
 			if (seen.has(file)) {
@@ -444,6 +444,7 @@ describe("flair catalogue", () => {
 			"./theme-parts.ts",
 			"./theme-scenery.ts",
 			"flair-catalog.ts",
+			"./wardrobe-tf2.ts",
 		]);
 	});
 });
