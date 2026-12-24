@@ -75,17 +75,19 @@ export function AuthorChip({
 				author={author}
 				className={size === "md" ? "size-8" : "size-5"}
 			/>
-			<PlayerName
-				birthday={author.birthday}
-				className="truncate font-medium text-sm"
-				flair={author.flair}
-				nameColor={author.nameColor}
-				steamId={author.steamId}
-				tags={author.tags}
-				title={author.title}
-			>
-				{author.name}
-			</PlayerName>
+			{/* One cut line, as in the feed: a worn title goes before the name does. */}
+			<span className="min-w-0 truncate font-medium text-sm">
+				<PlayerName
+					birthday={author.birthday}
+					flair={author.flair}
+					nameColor={author.nameColor}
+					steamId={author.steamId}
+					tags={author.tags}
+					title={author.title}
+				>
+					{author.name}
+				</PlayerName>
+			</span>
 			<RoleBadge badge={author.badge} />
 			<PlayerLevel marks={false} steamId={author.steamId} symbol={false} />
 		</AuthorLink>
