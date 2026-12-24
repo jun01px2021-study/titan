@@ -139,7 +139,11 @@ describe("a run staff made valid in the game", () => {
 		await run(sim, "mvm.wave", wave(2, INVALID));
 		await run(sim, "mvm.wave", wave(3, { ...INVALID, unranked: "cash" }));
 		// Another run stays as it is.
-		await run(sim, "mvm.wave", wave(5, { ...INVALID, sessionKey: "other" }));
+		await run(
+			sim,
+			"mvm.wave",
+			wave(5, { ...INVALID, sessionKey: "session-two" })
+		);
 		await run(sim, "mvm.wave", wave(4));
 		expect(await marks()).toEqual([
 			[null, ""],
