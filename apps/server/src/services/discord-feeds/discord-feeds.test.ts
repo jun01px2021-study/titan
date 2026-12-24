@@ -31,7 +31,8 @@ import { fetchXPosts } from "./x-posts";
 
 const WEBHOOK = "https://discord.com/api/webhooks/1/test";
 const MINUTE = 60_000;
-const NOW = new Date("2026-05-01T12:00:00Z");
+// Today: the database deletes old posts by itself, also during a test.
+const NOW = new Date(Math.floor(Date.now() / MINUTE) * MINUTE);
 const after = (ms: number) => new Date(NOW.getTime() + ms);
 
 /** Discord answering with each of `answers` in turn, then 200. */
