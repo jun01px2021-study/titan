@@ -40,6 +40,7 @@ char g_sSelected[MAXPLAYERS + 1][STORE_ID_LEN];
 char g_sCategory[MAXPLAYERS + 1][48];  // list key: Hot / Sale / New / Search or an item type
 char g_sSearch[MAXPLAYERS + 1][STORE_SEARCH_LEN];
 int g_iPage[MAXPLAYERS + 1];
+char g_sBrowseGroup[MAXPLAYERS + 1][48]; // group the Browse menu shows ("" = the list of groups)
 int g_iBrowsePage[MAXPLAYERS + 1];     // page of the Browse menu the category was picked on
 int g_iInspectSerial[MAXPLAYERS + 1];
 bool g_bItemFromCart[MAXPLAYERS + 1];  // the item panel was opened from !cart: Back goes there
@@ -62,6 +63,7 @@ void Globals_ResetClient(int client)
 	g_sCategory[client][0] = '\0';
 	g_sSearch[client][0] = '\0';
 	g_iPage[client] = 0;
+	g_sBrowseGroup[client][0] = '\0';
 	g_iBrowsePage[client] = 0;
 	g_iInspectSerial[client]++;
 }

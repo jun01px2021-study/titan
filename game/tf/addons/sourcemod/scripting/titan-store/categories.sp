@@ -1,10 +1,11 @@
 // titan-store: the Browse Shop categories (#1322). They are the website
-// shop's categories (@hype/contracts/shop-categories), in the site's order and
+// shop's categories (@hype/contracts/shop-categories), in the site's groups and
 // with the names the site shows, sent on page 0 of `GET /catalog`; an item is
 // in a category when its type is the category's type, as on the site. A new
 // category on the site so shows up here with no plugin change. The built-in
 // list (the site's list when this was written) serves until the API has sent
-// one: a degraded start with no cached catalog page.
+// one: a degraded start with no cached catalog page. It has no groups, so Browse
+// then lists every category at once.
 
 #define CATEGORY_LEN 48
 
@@ -12,9 +13,10 @@ enum struct ShopCategory
 {
 	char type[CATEGORY_LEN];   // stored item type ("Battle Call")
 	char label[CATEGORY_LEN];  // name players see ("Battle Cry")
+	char group[CATEGORY_LEN];  // group it is listed under ("Sounds and music", #1972), or ""
 }
 
-static ArrayList s_Categories;   // ShopCategory
+static ArrayList s_Categories;   // ShopCategory, those of a group together
 static bool s_bFromApi;          // false while the built-in list serves
 
 // Built-in list: types, and the names players see ("" = the type); the two
@@ -42,10 +44,11 @@ static const char s_BuiltinLabels[][] =
 	"", "", ""
 };
 
-static void Categories_Push(ArrayList list, const char[] type, const char[] label)
+static void Categories_Push(ArrayList list, const char[] type, const char[] label, const char[] group = "")
 {
 	ShopCategory cat;
 	strcopy(cat.type, sizeof(cat.type), type);
+	strcopy(cat.group, sizeof(cat.group), group);
 	if (label[0] != '\0')
 	{
 		strcopy(cat.label, sizeof(cat.label), label);
@@ -74,8 +77,8 @@ void Categories_Init()
 /** Server console: the Browse Shop as players see it, with item counts. */
 public Action Command_ShopCategories(int args)
 {
-	PrintToServer("[titan-store] Browse Shop: %d categories (%s), %d catalog items",
-		Categories_Count(), s_bFromApi ? "from the API" : "built-in list", Catalog_Count());
+	PrintToServer("[titan-store] Browse Shop: %d categories in %d groups (%s), %d catalog items",
+		Categories_Count(), Categories_Groups(s_Categories), s_bFromApi ? "from the API" : "built-in list", Catalog_Count());
 	ShopCategory cat;
 	CatalogItem item;
 	for (int i = 0; i < Categories_Count(); i++)
@@ -90,9 +93,27 @@ public Action Command_ShopCategories(int args)
 				items++;
 			}
 		}
-		PrintToServer("  %2d. %s [%s]: %d", i + 1, cat.label, cat.type, items);
+		PrintToServer("  %2d. %s [%s] in \"%s\": %d", i + 1, cat.label, cat.type, cat.group, items);
 	}
 	return Plugin_Handled;
+}
+
+/** How many groups the list has. */
+static int Categories_Groups(ArrayList list)
+{
+	int groups = 0;
+	char last[CATEGORY_LEN];
+	ShopCategory cat;
+	for (int i = 0; i < list.Length; i++)
+	{
+		list.GetArray(i, cat);
+		if (cat.group[0] != '\0' && !StrEqual(cat.group, last))
+		{
+			groups++;
+		}
+		strcopy(last, sizeof(last), cat.group);
+	}
+	return groups;
 }
 
 int Categories_Count()
@@ -119,25 +140,30 @@ bool Categories_Find(const char[] type, ShopCategory cat)
 	return false;
 }
 
-/** Page 0 of `GET /catalog`: `categories` [{ t, n? }] replaces the list. */
+/** Page 0 of `GET /catalog`: `categories` [{ t, n?, g }] replaces the list. */
 void Categories_Read(JSONArray json)
 {
 	ArrayList list = new ArrayList(sizeof(ShopCategory));
-	char type[CATEGORY_LEN], label[CATEGORY_LEN];
+	char type[CATEGORY_LEN], label[CATEGORY_LEN], group[CATEGORY_LEN];
 	for (int i = 0; i < json.Length; i++)
 	{
 		JSONObject entry = view_as<JSONObject>(json.Get(i));
 		type[0] = '\0';
 		label[0] = '\0';
+		group[0] = '\0';
 		entry.GetString("t", type, sizeof(type));
 		if (entry.HasKey("n"))
 		{
 			entry.GetString("n", label, sizeof(label));
 		}
+		if (entry.HasKey("g"))
+		{
+			entry.GetString("g", group, sizeof(group));
+		}
 		delete entry;
 		if (type[0] != '\0')
 		{
-			Categories_Push(list, type, label);
+			Categories_Push(list, type, label, group);
 		}
 	}
 	if (list.Length == 0)
@@ -145,9 +171,10 @@ void Categories_Read(JSONArray json)
 		delete list; // keep the list we have rather than an empty Browse Shop
 		return;
 	}
-	if (!s_bFromApi || list.Length != s_Categories.Length)
+	int groups = Categories_Groups(list);
+	if (!s_bFromApi || list.Length != s_Categories.Length || groups != Categories_Groups(s_Categories))
 	{
-		LogMessage("Browse Shop: %d categories from the API", list.Length);
+		LogMessage("Browse Shop: %d categories in %d groups from the API", list.Length, groups);
 	}
 	s_bFromApi = true;
 	delete s_Categories;

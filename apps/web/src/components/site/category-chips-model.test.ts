@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	CHIPS_FOLDED,
+	chipGroups,
 	chipsFold,
 	foldAt,
 	shownChips,
@@ -43,6 +44,19 @@ describe("category chips fold behind Show all", () => {
 		}
 		expect(shownChips(row, "Any", false, 4)).toEqual(row.slice(0, 4));
 		expect(foldAt(["Any", "Trail"], { Any: 0, Trail: 0 }, true)).toBe(1);
+	});
+
+	test("the full list comes under its headings (#1972)", () => {
+		const groups = [
+			{ categories: ["Weapon", "Trail", "Gone"], label: "Use" },
+			{ categories: ["Missing"], label: "Empty" },
+			{ categories: ["Badge"], label: "More" },
+		];
+		expect(chipGroups(["Any", "Badge", "Trail", "Weapon"], groups)).toEqual([
+			{ categories: ["Any"], label: "" },
+			{ categories: ["Weapon", "Trail"], label: "Use" },
+			{ categories: ["Badge"], label: "More" },
+		]);
 	});
 
 	test("without counts only a long row folds, and never in the sheet", () => {

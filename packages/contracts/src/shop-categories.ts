@@ -5,7 +5,7 @@
 // and players read the entry through `itemTypeName` (./item-type-names).
 // Tools and Paint Cans are not here: they are in Consumable, as the
 // sub-categories of ./consumable-kinds (#1829), and a new tool goes there.
-// A new category is one new entry here: the site's chips, the API filter, the
+// A new category is one new entry here and in one of SHOP_CATEGORY_GROUPS below: the site's chips, the API filter, the
 // in-game shop and the in-game backpack (`GET /api/game/v1/item-categories`,
 // #234) pick it up on their own. Its backpack commands, if any, are in
 // ./item-type-menu.
@@ -93,6 +93,97 @@ export type ShopCategory = (typeof SHOP_CATEGORIES)[number];
 export const SHOP_ITEM_CATEGORIES: readonly ShopCategory[] =
 	SHOP_CATEGORIES.slice(1);
 
+export interface ShopCategoryGroup {
+	categories: readonly Exclude<ShopCategory, "Any">[];
+	label: string;
+}
+
+/**
+ * The categories in groups (#1972): the first page of the in-game Browse list,
+ * and the headings of the website's full category list. Every category but
+ * "Any" is in exactly one group (./shop-categories.test.ts), and the in-game
+ * page has room for seven.
+ */
+export const SHOP_CATEGORY_GROUPS: readonly ShopCategoryGroup[] = [
+	{
+		categories: [
+			"Say Sound",
+			"Battle Call",
+			"Medic Cry",
+			"Death Cry",
+			"Charge Reaction",
+			"Ubercharge Reaction",
+			"Taunt Reaction",
+			"Spawn Music",
+			"Upgrade Station Music",
+			"Dispenser Theme",
+			"Round Start Music",
+			"Round Music",
+			"REM",
+			"Entrance Theme",
+			"Spray Sound",
+		],
+		label: "Sounds and music",
+	},
+	{
+		categories: [
+			"Name Tag",
+			"Limited Name Tag",
+			"Signature Name Tag",
+			"Name Dye",
+			"Chat Dye",
+			"Player Title",
+			"Hud Title",
+			"Building Title",
+			"Prefix Divider",
+			"Chat Bubble",
+			"Dead Tag",
+			"Spectator Tag",
+			"Join Message",
+			"Join Team Message",
+			"Join Location",
+			"Leave Message",
+			"Voice Line Message",
+			"Death Card",
+			"Gravestone Message",
+		],
+		label: "Names and chat",
+	},
+	{
+		categories: [
+			"Trail",
+			"Emote",
+			"Taunt",
+			"Backbling",
+			"AFK Sprite",
+			"Death Ragdoll",
+		],
+		label: "Looks and effects",
+	},
+	{
+		categories: ["Consumable", "Weapon", "Passive"],
+		label: "Use in game",
+	},
+	{
+		categories: [
+			"Chest",
+			"Trading Card",
+			"Battle Pass",
+			"Pet Egg",
+			"Pet Food",
+			"Badge",
+			"Event Coin",
+			"Miscellaneous",
+			"Trash",
+		],
+		label: "Chests, cards and more",
+	},
+	{
+		categories: ["Site Look", "Profile Theme", "Site Theme"],
+		label: "Looks for the website",
+	},
+];
+
 /** Whether players see this item type: the pet types wait for their release. */
 export const isShownItemType = (type: string): boolean =>
 	PETS_PUBLIC || !(PET_ITEM_TYPES as readonly string[]).includes(type);
@@ -104,3 +195,10 @@ export const SHOWN_SHOP_CATEGORIES: readonly ShopCategory[] =
 /** The same without "Any". */
 export const SHOWN_SHOP_ITEM_CATEGORIES: readonly ShopCategory[] =
 	SHOP_ITEM_CATEGORIES.filter(isShownItemType);
+
+/** The groups players see: without a hidden category, and none is empty. */
+export const SHOWN_SHOP_CATEGORY_GROUPS: readonly ShopCategoryGroup[] =
+	SHOP_CATEGORY_GROUPS.map(({ categories, label }) => ({
+		categories: categories.filter(isShownItemType),
+		label,
+	})).filter(({ categories }) => categories.length > 0);

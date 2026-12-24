@@ -7,7 +7,13 @@ import { type ReactNode, useState } from "react";
 
 import { formatNumber } from "@/lib/format";
 
-import { chipsFold, foldAt, shownChips } from "./category-chips-model";
+import {
+	type ChipGroup,
+	chipGroups,
+	chipsFold,
+	foldAt,
+	shownChips,
+} from "./category-chips-model";
 
 interface CategoryChipsProps {
 	/** Every category, "Any" first. */
@@ -23,6 +29,8 @@ interface CategoryChipsProps {
 	 * only the categories with nothing in them fold.
 	 */
 	fold?: boolean;
+	/** Headings for the full list; the folded row has none (the shop, #1972). */
+	groups?: readonly ChipGroup[];
 	/** A chip before the categories (the shop's Favourites). */
 	lead?: ReactNode;
 	onChange: (category: string) => void;
@@ -38,6 +46,7 @@ export function CategoryChips({
 	className,
 	counts,
 	fold = true,
+	groups,
 	lead,
 	onChange,
 }: CategoryChipsProps) {
@@ -45,37 +54,61 @@ export function CategoryChips({
 	const folded = foldAt(categories, counts, fold);
 	const folds = chipsFold(categories.length, folded);
 	const shown = shownChips(categories, category, open, folded);
+	const chip = (c: string) => {
+		const count = counts?.[c];
+		return (
+			<Button
+				aria-pressed={category === c}
+				className={cn(category !== c && "text-muted-foreground")}
+				key={c}
+				onClick={() => onChange(c)}
+				size="xs"
+				variant={category === c ? "default" : "outline"}
+			>
+				{typeFilterName(c)}
+				{count === undefined ? null : (
+					<span className="tabular-nums">{formatNumber(count)}</span>
+				)}
+			</Button>
+		);
+	};
+	const toggle = folds ? (
+		<Button
+			aria-expanded={open}
+			onClick={() => setOpen((on) => !on)}
+			size="xs"
+			variant="ghost"
+		>
+			{open ? "Show less" : `Show all ${categories.length}`}
+		</Button>
+	) : null;
+	if (groups && shown.length === categories.length) {
+		const [first, ...rest] = chipGroups(categories, groups);
+		return (
+			<div className={cn("flex-col gap-3", className)}>
+				<div className="flex flex-wrap gap-1.5">
+					{lead}
+					{first?.categories.map(chip)}
+					{toggle}
+				</div>
+				<div className="grid gap-x-6 gap-y-3 md:grid-cols-2 xl:grid-cols-3">
+					{rest.map(({ categories: own, label }) => (
+						<div className="space-y-1.5" key={label}>
+							<p className="font-medium text-muted-foreground text-xs">
+								{label}
+							</p>
+							<div className="flex flex-wrap gap-1.5">{own.map(chip)}</div>
+						</div>
+					))}
+				</div>
+			</div>
+		);
+	}
 	return (
 		<div className={cn("flex-wrap gap-1.5", className)}>
 			{lead}
-			{shown.map((c) => {
-				const count = counts?.[c];
-				return (
-					<Button
-						aria-pressed={category === c}
-						className={cn(category !== c && "text-muted-foreground")}
-						key={c}
-						onClick={() => onChange(c)}
-						size="xs"
-						variant={category === c ? "default" : "outline"}
-					>
-						{typeFilterName(c)}
-						{count === undefined ? null : (
-							<span className="tabular-nums">{formatNumber(count)}</span>
-						)}
-					</Button>
-				);
-			})}
-			{folds ? (
-				<Button
-					aria-expanded={open}
-					onClick={() => setOpen((on) => !on)}
-					size="xs"
-					variant="ghost"
-				>
-					{open ? "Show less" : `Show all ${categories.length}`}
-				</Button>
-			) : null}
+			{shown.map(chip)}
+			{toggle}
 		</div>
 	);
 }

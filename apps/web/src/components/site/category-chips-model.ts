@@ -23,6 +23,30 @@ export function foldAt(
 	return fold ? Math.min(CHIPS_FOLDED, filled.length) : filled.length;
 }
 
+/** Categories under one heading; "" for those that lead the list. */
+export interface ChipGroup {
+	categories: readonly string[];
+	label: string;
+}
+
+/**
+ * The full list under its headings (#1972): first the categories in no group
+ * ("Any"), then each group with the ones this list has. No empty group.
+ */
+export function chipGroups(
+	categories: readonly string[],
+	groups: readonly ChipGroup[]
+): ChipGroup[] {
+	const grouped = new Set(groups.flatMap((group) => group.categories));
+	return [
+		{ categories: categories.filter((c) => !grouped.has(c)), label: "" },
+		...groups.map(({ categories: own, label }) => ({
+			categories: own.filter((c) => categories.includes(c)),
+			label,
+		})),
+	].filter((group) => group.categories.length > 0);
+}
+
 /** True when the row has enough chips to fold behind "Show all". */
 export const chipsFold = (count: number, folded = CHIPS_FOLDED): boolean =>
 	count >= folded + MIN_HIDDEN;

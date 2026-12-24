@@ -1,7 +1,10 @@
 "use client";
 
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import { SHOWN_SHOP_ITEM_CATEGORIES } from "@hype/contracts/shop-categories";
+import {
+	SHOWN_SHOP_CATEGORY_GROUPS,
+	SHOWN_SHOP_ITEM_CATEGORIES,
+} from "@hype/contracts/shop-categories";
 import { isSiteLookType } from "@hype/contracts/site-items";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
@@ -22,7 +25,8 @@ const CHIPS = [
 /**
  * Category chips, led by a Favourites chip for signed-in players: the shared
  * row the inventory uses, wrapping and folding behind "Show all" (#1158);
- * unfolded (`wrap`) in the phone's filter sheet.
+ * unfolded (`wrap`) in the phone's filter sheet. The full list is in groups
+ * (#1972), the ones of the in-game Browse list.
  */
 export function ShopChips({
 	category,
@@ -64,6 +68,7 @@ export function ShopChips({
 			category={favouritesOnly ? "" : category}
 			className="flex"
 			fold={!wrap}
+			groups={SHOWN_SHOP_CATEGORY_GROUPS}
 			lead={favourites}
 			onChange={onCategory}
 		/>

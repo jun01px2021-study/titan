@@ -312,8 +312,10 @@ export const CatalogQuery = z.object({
 	since: z.coerce.number().int().min(0).max(4_102_444_800).optional(),
 });
 
-/** One Browse Shop category: the website shop's list, in its order (#1322). */
+/** One Browse Shop category: the website shop's list (#1322), group by group. */
 export const CatalogCategory = z.object({
+	/** The group it is listed under ("Sounds and music", #1972). */
+	g: z.string(),
 	/** The name players see, only when it is not the type ("Battle Cry"). */
 	n: z.string().optional(),
 	/** Stored item type: an item is in the category when its `t` equals it. */

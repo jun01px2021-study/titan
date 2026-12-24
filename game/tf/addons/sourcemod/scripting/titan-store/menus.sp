@@ -135,18 +135,41 @@ public int Menus_MainHandler(Menu menu, MenuAction action, int client, int param
 
 /* ------------------------------ browse menu ------------------------------- */
 
-void Menus_ShowBrowse(int client)
+/** Start of a group's key in the Browse menu, before its name. */
+#define BROWSE_GROUP "group:"
+#define BROWSE_GROUP_LEN 6
+
+/** The groups of the categories, or the categories of `group` (#1972). A category without a group stands between the groups. */
+void Menus_ShowBrowse(int client, const char[] group = "")
 {
 	char wallet[32];
 	Store_FormatWallet(Store_GetCredits(client), wallet, sizeof(wallet));
 	Menu menu = new Menu(Menus_BrowseHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "Shop\nWallet: %s\n \n", wallet);
+	Titan_MenuTitle(menu, "Shop%s%s\nWallet: %s\n \n", group[0] != '\0' ? " -> " : "", group, wallet);
 	ShopCategory cat;
+	char key[CATEGORY_LEN + BROWSE_GROUP_LEN], last[CATEGORY_LEN];
 	for (int i = 0; i < Categories_Count(); i++)
 	{
 		Categories_GetAt(i, cat);
-		menu.AddItem(cat.type, cat.label);
+		if (StrEqual(cat.group, group))
+		{
+			menu.AddItem(cat.type, cat.label);
+		}
+		else if (group[0] == '\0' && !StrEqual(cat.group, last))
+		{
+			FormatEx(key, sizeof(key), BROWSE_GROUP ... "%s", cat.group);
+			menu.AddItem(key, cat.group);
+		}
+		strcopy(last, sizeof(last), cat.group);
 	}
+	if (menu.ItemCount == 0 && group[0] != '\0')
+	{
+		delete menu; // the site has other groups since
+		g_iBrowsePage[client] = 0;
+		Menus_ShowBrowse(client);
+		return;
+	}
+	strcopy(g_sBrowseGroup[client], sizeof(g_sBrowseGroup[]), group);
 	menu.ExitBackButton = true;
 	if (g_iBrowsePage[client] >= menu.ItemCount)
 	{
@@ -159,15 +182,29 @@ public int Menus_BrowseHandler(Menu menu, MenuAction action, int client, int par
 {
 	if (action == MenuAction_Select)
 	{
-		char key[CATEGORY_LEN];
+		char key[CATEGORY_LEN + BROWSE_GROUP_LEN];
 		menu.GetItem(param, key, sizeof(key));
+		if (StrContains(key, BROWSE_GROUP) == 0)
+		{
+			g_iBrowsePage[client] = 0;
+			Menus_ShowBrowse(client, key[BROWSE_GROUP_LEN]);
+			return 0;
+		}
 		g_iPage[client] = 0;
 		g_iBrowsePage[client] = menu.Selection;
 		Menus_ShowCategory(client, key);
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
 	{
-		Menus_ShowMain(client);
+		if (g_sBrowseGroup[client][0] != '\0')
+		{
+			g_iBrowsePage[client] = 0;
+			Menus_ShowBrowse(client); // from a group back to all of them
+		}
+		else
+		{
+			Menus_ShowMain(client);
+		}
 	}
 	else if (action == MenuAction_End)
 	{
@@ -422,7 +459,7 @@ public int Menus_ListHandler(Menu menu, MenuAction action, int client, int param
 		ShopCategory cat;
 		if (Categories_Find(g_sCategory[client], cat))
 		{
-			Menus_ShowBrowse(client);
+			Menus_ShowBrowse(client, cat.group);
 		}
 		else
 		{

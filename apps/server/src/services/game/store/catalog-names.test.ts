@@ -80,6 +80,13 @@ test("tools and Paint Cans are under Consumable in the in-game shop (#1829)", as
 			["Path", "Trail"],
 		])
 	);
+	// Each comes with its group of the Browse list (#1972).
+	expect(shop.categories).toContainEqual({ g: "Use in game", t: "Consumable" });
+	expect(shop.categories).toContainEqual({
+		g: "Sounds and music",
+		n: "Battle Cry",
+		t: "Battle Call",
+	});
 	const categories = (shop.categories ?? []).map(({ t }) => t);
 	expect(categories).toContain("Consumable");
 	const nested = new Set<string>(CONSUMABLE_KIND_TYPES);
