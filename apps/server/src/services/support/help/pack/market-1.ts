@@ -314,11 +314,12 @@ You have 8 presets, **A** to **H**, each with its own set of equipped items. Swi
 | Taunt Music, Ubercharge Music, Charge Reactions, Death Cry, Medic Call | 1 each |
 | Death Ragdoll (your own body, and the players you kill) | 1 each |
 | AFK Sprite (over your head while you are AFK; the moon when empty) | 1 |
+| Medal (a level medal, worn on your character) | 1 |
 | Prefix Divider, Hud Title, Spectator Tag, \\*DEAD\\* Tag, Join, Join Team and Leave Messages, Death Card, Gravestone Message | 1 each |
 
 ## Random Item slots
 
-Any slot can be set to **Random Item**. It picks a random item from your **favourited** items of that type, and picks again each time you join a server or type \`!refresh\`. If none of your favourites fit, the slot stays empty until you favourite one.
+Any slot except Title and Medal can be set to **Random Item**. It picks a random item from your **favourited** items of that type, and picks again each time you join a server or type \`!refresh\`. If none of your favourites fit, the slot stays empty until you favourite one.
 
 ## Name tags
 
@@ -341,7 +342,7 @@ Related: [Loadout docs](https://titan.tf/docs/economy/loadout), [Inventory](/inv
 		featured: false,
 		legacy: false,
 		number: 154,
-		revised: "2026-12-23T16:00:00.000Z",
+		revised: "2026-12-24T12:00:00.000Z",
 		slug: "market-loadout",
 		title: "How do I equip items in my loadout?",
 	},

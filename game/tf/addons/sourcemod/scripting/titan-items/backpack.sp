@@ -261,7 +261,7 @@ static Menu Backpack_Build(int client, JSONObject obj, int &sig)
 			int t = Slots_IndexOf("title"); // A title is never rolled at random; None shows no title (#945).
 			menu.AddItem("#none", t >= 0 && g_bSlotFilled[client][t] ? "None" : "✔ None");
 		}
-		else
+		else if (!StrEqual(g_Menu[client].region, "medal")) // never random (#204)
 		{
 			menu.AddItem("#random", "Random");
 		}

@@ -17,11 +17,17 @@ import {
 	KILL_RAGDOLL_SLOT_LABEL,
 } from "@hype/contracts/death-ragdolls";
 import { ITEM_EFFECT_SLOTS, itemEffectOf } from "@hype/contracts/item-effects";
+import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
 import {
 	TITLE_ITEM_TYPE,
 	TITLE_SLOT_ID,
 	TITLE_SLOT_KEY,
 } from "@hype/contracts/player-titles";
+import {
+	isWornMedal,
+	WORN_MEDAL_SLOT_ID,
+	WORN_MEDAL_SLOT_LABEL,
+} from "@hype/contracts/worn-medals";
 
 export { LOADOUT_PRESETS, presetLetter } from "@hype/contracts/loadout-presets";
 
@@ -107,6 +113,13 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		label: AFK_SPRITE_SLOT_LABEL,
 		slot: AFK_SPRITE_SLOT_ID,
 	},
+	// The level medal on the character (#204): level medals only (`slotsForItem`).
+	{
+		category: MEDAL_ITEM_TYPE,
+		group: "Cosmetics",
+		label: WORN_MEDAL_SLOT_LABEL,
+		slot: WORN_MEDAL_SLOT_ID,
+	},
 	{
 		category: "Taunt Reaction",
 		group: "Reactions",
@@ -175,9 +188,9 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 	})),
 ];
 
-/** Whether a slot may be set to "Random Item": every slot but the title. */
+/** Whether a slot may be set to "Random Item": every slot but the title and the medal. */
 export const canRandomizeSlot = (slot: number): boolean =>
-	slot !== TITLE_SLOT_ID;
+	slot !== TITLE_SLOT_ID && slot !== WORN_MEDAL_SLOT_ID;
 
 export const LOADOUT_SLOT_BY_ID = new Map(
 	LOADOUT_SLOTS.map((s) => [s.slot, s])
@@ -205,6 +218,7 @@ const EQUIPPABLE_TYPES = new Set([
 	BUILDING_TITLE_ITEM_TYPE,
 	DEATH_RAGDOLL_ITEM_TYPE,
 	AFK_SPRITE_ITEM_TYPE,
+	MEDAL_ITEM_TYPE,
 ]);
 
 /**
@@ -226,6 +240,18 @@ export const slotsForType = (type: string): LoadoutSlotDef[] =>
 	isEquippableType(type)
 		? LOADOUT_SLOTS.filter((s) => fitsSlot(type, s.category))
 		: [];
+
+/**
+ * Slots this item may be equipped into. Of the medals only a level medal can
+ * be worn (#204): the others have no model.
+ */
+export const slotsForItem = (item: {
+	function?: string | null;
+	type?: string | null;
+}): LoadoutSlotDef[] =>
+	slotsForType(item.type ?? "").filter(
+		(s) => s.slot !== WORN_MEDAL_SLOT_ID || isWornMedal(item.function)
+	);
 
 /** Item types with an in-game `/preview <id>` (load_inventory_item.php). */
 const PREVIEW_TYPES = new Set([

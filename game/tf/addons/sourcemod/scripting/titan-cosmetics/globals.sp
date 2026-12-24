@@ -201,6 +201,7 @@ void Globals_MarkOptional()
 	// The weapons a player found in the fight (skin_bow.sp).
 	MarkNativeAsOptional("TitanRobotWeapons_HeldSlots");
 	MarkNativeAsOptional("TitanLegends_HeldSlots");
+	Medal_MarkOptional();
 }
 
 /** Gamedata of the legacy core (tf2.titan): EquipWearable and PlayTauntSceneFromItem. */

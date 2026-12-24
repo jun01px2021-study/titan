@@ -99,6 +99,9 @@ export const LOADOUT_SLOTS: Readonly<Record<string, LoadoutSlotSpec>> =
 		],
 		// Over the head while AFK (@hype/contracts/afk-sprites, #1435).
 		same("afksprite", 85, "AFK Sprite"),
+		// The level medal worn on the chest (@hype/contracts/worn-medals, #204).
+		// Never random.
+		same("medal", 86, "Medal"),
 		...numbered(
 			"battlecall",
 			"Battle Cry",

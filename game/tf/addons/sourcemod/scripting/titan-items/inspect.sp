@@ -111,7 +111,7 @@ static bool Inspect_FromCache(int client, const char[] inventoryId, SelectedItem
 	{
 		Slots_FindByRef(client, item.itemRef, item.equippedSlot, sizeof(item.equippedSlot));
 	}
-	item.equippable = Slots_TypeFits(item.type);
+	item.equippable = Slots_ItemFits(item.type, item.itemFn);
 	item.detailed = false;
 	return true;
 }

@@ -19,6 +19,7 @@ import {
 	TITLE_SLOT_ID,
 	TITLE_SLOT_KEY,
 } from "@hype/contracts/player-titles";
+import { WORN_MEDAL_SLOT_KEY } from "@hype/contracts/worn-medals";
 import {
 	GameLoadoutRollModel,
 	GamePlayerRevModel,
@@ -332,9 +333,9 @@ describe("slot categories", () => {
 		const secondTag = (await own(A, tagCategory)).ref;
 		// items.equip allows 60 per player and minute, fewer than the slots:
 		// each chunk of 60 starts a fresh minute window. The title is never
-		// random (#945; tested below).
+		// random (#945; tested below), nor is the medal (medal-slot.test.ts).
 		const slots = Object.entries(LOADOUT_SLOTS).filter(
-			([key]) => key !== TITLE_SLOT_KEY
+			([key]) => key !== TITLE_SLOT_KEY && key !== WORN_MEDAL_SLOT_KEY
 		);
 		for (let at = 0; at < slots.length; at += EQUIP_PER_MINUTE) {
 			for (const [key, spec] of slots.slice(at, at + EQUIP_PER_MINUTE)) {

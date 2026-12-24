@@ -21,7 +21,7 @@ import {
 	primaryAction,
 	type StoreItemLike,
 	sellPrice,
-	slotsForType,
+	slotsForItem,
 	toItemDefView,
 } from "./catalog";
 import { type CatalogItem, storeCatalog } from "./catalog-cache";
@@ -450,7 +450,7 @@ export async function inspectItem(
 	const hold = await holdFor(row, viewer);
 	return {
 		actions: {
-			equipSlots: slotsForType(view.type),
+			equipSlots: slotsForItem(view),
 			marketLocked: staysWithOwner(view),
 			preview: isPreviewableType(view.type),
 			primary: hidden || isGiftWrap(view) ? null : primaryAction(view),

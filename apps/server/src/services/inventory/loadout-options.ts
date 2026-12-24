@@ -4,7 +4,9 @@
 // each, copies that are alike share one with their count (#1621).
 import { copyKey } from "@hype/contracts/copy-key";
 import type { ItemCopyView } from "@hype/contracts/item-copy";
+import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
 import { TITLE_ITEM_TYPE } from "@hype/contracts/player-titles";
+import { WORN_MEDAL_FUNCTION } from "@hype/contracts/worn-medals";
 import { InventoryItemModel, type mongoose, StoreItemModel } from "@hype/db";
 
 import {
@@ -74,6 +76,10 @@ export async function loadoutOptions(
 	const own = { userId: oid(userId), ...NOT_WRAPPED };
 	const defs = await StoreItemModel.find({
 		_id: { $in: await InventoryItemModel.distinct("itemId", own) },
+		// Of the medals only the level medals can be worn (#204).
+		...(category === MEDAL_ITEM_TYPE
+			? { function: { $regex: WORN_MEDAL_FUNCTION.source } }
+			: {}),
 		// The title slot takes "Player Title" only (`fitsSlot`), nothing that
 		// merely contains the words.
 		type:

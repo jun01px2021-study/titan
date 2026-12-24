@@ -1,25 +1,17 @@
 // titan-cosmetics — player cosmetics and fun menus (docs/game/ARCHITECTURE.md
 // §10.1 "titan-cosmetics", §16 rows 1–15). Replaces the legacy titan/misc/**
-// except soldierstatue.sp (titan-seasonal) and gold/pitch and the
-// pyrovision command (dropped; the Pyrovision setting is applied on spawn,
-// pyrovision.sp): skin.sp, body.sp, respawn.sp, thirdperson.sp, taunt.sp, pose.sp,
-// zombie.sp, speak/*, command.sp; plus titan/radio/*, titan/effect.sp,
-// titan/spray.sp and the spawn cosmetics of titan/event.sp
-// (Event_PlayerSpawn thirdperson, TF2_OnConditionAdded zoom / cloak).
+// except soldierstatue.sp (titan-seasonal), gold/pitch and the pyrovision command
+// (dropped; the Pyrovision setting is applied on spawn, pyrovision.sp), plus
+// titan/radio/*, titan/effect.sp, titan/spray.sp and the spawn cosmetics of titan/event.sp.
 //
-// No SQL: skins, body colour and the respawn effect come from the public
-// snapshot section `cosmetics` (cached on load / section update) and are
-// written with `cosmetics.set` (allow-listed and Titan+-checked server-side,
-// last-write-wins against website edits). Third person and "hide effects"
-// are `Profile.gameSettings` keys written with TitanAPI_SetSetting.
+// No SQL: skins, body colour and the respawn effect come from the public snapshot section
+// `cosmetics` and are written with `cosmetics.set` (allow-listed and Titan+-checked server-side,
+// last-write-wins against website edits). Third person and "hide effects" are
+// `Profile.gameSettings` keys written with TitanAPI_SetSetting.
 //
-// Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_menu, skin_apply, skin_prop, skin_statue, skin_cast_data,
-// skin_cast, skin_stock, skin_paint, skin_copy, skin_covers, skin_weapons, skin_weapons_check, skin_bow, skin_worn, skin_robot, ragdolls, body, respawn_data, respawn, disguise, disguise_skin, disguise_model, disguise_items, thirdperson, taunt_data,
-// taunt, taunt_loadout, custom_taunts_rows, custom_taunts_owned, custom_taunts_dance, custom_taunts, pose, zombie, speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets, resize, glow.
-//
-// Footprints, killstreaks, sheens, building hats, say sounds, the spray rules and the pet used
-// to be saved per server by other plugins; choices.sp and pets.sp keep them on the account.
-// The Titan+ sizes and the glow were forgotten at each map change: resize.sp, glow.sp (#1376).
+// Each module in titan-cosmetics/*.sp (included below) says at its top what it does.
+// Footprints, killstreaks, sheens, building hats, say sounds, the spray rules, the pet, the Titan+
+// sizes and the glow are saved on the account (choices.sp, pets.sp, resize.sp, glow.sp, #1376).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -54,10 +46,8 @@
 #include <titan/store>
 #include <titan/tf2loadout>
 #define REQUIRE_PLUGIN
-// TF2Items is not part of the pinned runtime (game/vendor/lock.json): an
-// optional extension, so the plugin loads without it and only the features
-// that gives an item (the skin wearable) is skipped; item taunts do not need it
-// (Cosmetics_HasTF2Items). scripts/game/plugin-deps.ts enforces this.
+// Optional: TF2Items is not part of the pinned runtime (game/vendor/lock.json, enforced by
+// scripts/game/plugin-deps.ts). Without it plain items are built by hand (Cosmetics_HasTF2Items).
 #undef REQUIRE_EXTENSIONS
 #include <tf2items>
 // Only for the choices of the old plugins (choices.sp).
@@ -84,6 +74,8 @@
 #include "titan-cosmetics/skin_bow.sp"
 #include "titan-cosmetics/skin_worn.sp"
 #include "titan-cosmetics/skin_robot.sp"
+#include "titan-cosmetics/medal_data.sp"
+#include "titan-cosmetics/medal.sp"
 #include "titan-cosmetics/ragdolls.sp"
 #include "titan-cosmetics/bodies_off.sp"
 #include "titan-cosmetics/body.sp"
@@ -146,6 +138,7 @@ public void OnPluginStart()
 	SkinStock_Init();
 	SkinWeapons_Init();
 	SkinBow_Init();
+	Medal_Init();
 	Ragdolls_Init();
 	BodiesOff_Init();
 	Body_Init();
@@ -196,6 +189,7 @@ public void OnPluginEnd()
 	{
 		Titan_DisguiseReset(client);
 		SkinProp_OnPluginEnd(client);
+		Medal_Remove(client);
 	}
 }
 
@@ -270,6 +264,7 @@ public void OnClientDisconnect(int client)
 	CustomTaunts_OnDisconnect(client);
 	TauntLoadout_Remove(client);
 	Respawn_Remove(client);
+	Medal_Remove(client);
 	Zombie_OnDisconnect(client);
 	Speak_OnDisconnect(client);
 	Radio_OnDisconnect(client);
@@ -287,6 +282,7 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 	Cosmetics_Load(client);
 	Choices_Update(client);
 	TauntOwned_Check(client);
+	Medal_Later(client);
 }
 
 public void OnClientCookiesCached(int client)
@@ -321,6 +317,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	{
 		TauntOwned_Check(client);
 	}
+	Medal_OnSection(client, section);
 }
 
 public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, const char[] steamId64,
@@ -468,6 +465,7 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 	{
 		Respawn_Remove(client);
 		TauntLoadout_Remove(client);
+		Medal_Remove(client);
 	}
 	else if (condition == TFCond_Zoomed)
 	{
@@ -495,5 +493,6 @@ public void TF2_OnConditionRemoved(int client, TFCond condition)
 	else if (Titan_HidesCondition(condition))
 	{
 		RequestFrame(Frame_RespawnBack, GetClientUserId(client));
+		Medal_Later(client);
 	}
 }

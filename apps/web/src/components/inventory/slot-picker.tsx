@@ -2,6 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { WORN_MEDAL_SLOT_ID } from "@hype/contracts/worn-medals";
 import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { CircleSlashIcon, ShuffleIcon } from "lucide-react";
@@ -17,14 +18,16 @@ import { EMPTY_POOL_WARNING } from "./loadout-slot-tile";
 import type { InventoryRow, LoadoutSlotView } from "./types";
 import { useSaveSlots } from "./use-loadout";
 
-/** Empty slot and Random item, above the search like the items' own tiles. */
+/** Empty slot and Random item (not for a medal), above the search like the items' own tiles. */
 function SlotChoices({
 	noFavourites,
 	onChange,
+	random,
 	tip,
 }: {
 	noFavourites: boolean;
 	onChange: (body: SlotChange["body"]) => void;
+	random: boolean;
 	tip?: string;
 }) {
 	return (
@@ -35,18 +38,22 @@ function SlotChoices({
 					<CircleSlashIcon aria-hidden="true" />
 					Empty slot
 				</Button>
-				<Button onClick={() => onChange({ random: true })} variant="outline">
-					<ShuffleIcon aria-hidden="true" />
-					Random item
-				</Button>
-			</div>
-			<p className="text-muted-foreground text-xs">
-				Random item picks one of your favourite items that fit this slot, and
-				again every time you connect.
-				{noFavourites ? (
-					<span className="text-warning"> {EMPTY_POOL_WARNING}</span>
+				{random ? (
+					<Button onClick={() => onChange({ random: true })} variant="outline">
+						<ShuffleIcon aria-hidden="true" />
+						Random item
+					</Button>
 				) : null}
-			</p>
+			</div>
+			{random ? (
+				<p className="text-muted-foreground text-xs">
+					Random item picks one of your favourite items that fit this slot, and
+					again every time you connect.
+					{noFavourites ? (
+						<span className="text-warning"> {EMPTY_POOL_WARNING}</span>
+					) : null}
+				</p>
+			) : null}
 		</div>
 	);
 }
@@ -148,6 +155,7 @@ export function SlotPicker({
 				<SlotChoices
 					noFavourites={favourites === 0}
 					onChange={(body) => apply({ body, poolSize: favourites })}
+					random={target?.slot.slot !== WORN_MEDAL_SLOT_ID}
 					tip={target?.tip}
 				/>
 			}

@@ -5,6 +5,7 @@
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { otherNameTagSlot } from "@hype/contracts/name-tags";
 import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
+import { isWornMedal, WORN_MEDAL_SLOT_ID } from "@hype/contracts/worn-medals";
 import {
 	InventoryItemModel,
 	LoadoutSlotModel,
@@ -196,6 +197,13 @@ export function equipItem(
 			);
 		}
 		assertEquippableEffect(item);
+		if (slot === WORN_MEDAL_SLOT_ID && !isWornMedal(item.function)) {
+			throw new InventoryError(
+				400,
+				"WRONG_SLOT",
+				"Only a level medal can be worn in game."
+			);
+		}
 		// A collectable tier is worn as a cosmetic but never used (#821).
 		if (def.category === "Consumable") {
 			assertNotCollectable(item, "equip");

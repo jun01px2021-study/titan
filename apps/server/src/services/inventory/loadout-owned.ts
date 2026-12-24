@@ -11,7 +11,7 @@ import {
 } from "@hype/db";
 
 import { isCollectableTier } from "./collectables";
-import { LOADOUT_SLOT_BY_ID, slotsForType } from "./loadout-slots";
+import { LOADOUT_SLOT_BY_ID, slotsForItem } from "./loadout-slots";
 import { oid } from "./queries";
 import { CHANGED_COPY, type WornCandidate, wornCopyOf } from "./worn-copy";
 import { NOT_WRAPPED } from "./wrapped";
@@ -27,7 +27,7 @@ interface WearableDef {
 
 /** Loadout slots an item fits, as `equipItem` accepts them. */
 export const equipSlotIds = (def: WearableDef): number[] =>
-	slotsForType(def.type ?? "")
+	slotsForItem(def)
 		.filter((s) => s.category !== "Consumable" || !isCollectableTier(def))
 		.map((s) => s.slot);
 

@@ -1,7 +1,7 @@
 // titan-items: loadout slots (keys of the contract's LOADOUT_SLOTS) and the
 // per-player cache of the `loadout` snapshot section (legacy g_liItem).
 
-#define SLOT_COUNT 84
+#define SLOT_COUNT 85
 #define MENU_SLOTS 114
 
 /** Every slot key, the index used by the cache arrays. */
@@ -23,7 +23,8 @@ static const char g_SlotKeys[SLOT_COUNT][] =
 	// upgrade station music (#1448, slot 81), how your own body and those of
 	// the players you kill look (#1485, slots 82 and 83, titan-cosmetics)
 	"title", "spawnmusic", "buildingtitle", "gravestone", "upgrademusic", "ragdoll", "killragdoll",
-	"afksprite" // over your head while you are AFK (#1435, titan-effects)
+	"afksprite", // over your head while you are AFK (#1435, titan-effects)
+	"medal" // the level medal on your chest (#204, titan-cosmetics)
 };
 
 /**
@@ -54,7 +55,7 @@ static const char g_MenuSlots[MENU_SLOTS][] =
 	"passivenametag1|Passive Name Tag 1|Name Tag", "passivenametag2|Passive Name Tag 2|Name Tag", "passivenametag3|Passive Name Tag 3|Name Tag", "passivenametag4|Passive Name Tag 4|Name Tag", "passivenametag5|Passive Name Tag 5|Name Tag", "passivenametag6|Passive Name Tag 6|Name Tag",
 	"passivenametag7|Passive Name Tag 7|Name Tag", "passivenametag8|Passive Name Tag 8|Name Tag", "", "", "", "",
 	"prefixdivider|Prefix Divider|Prefix Divider", "hudtitle|Hud Title|Hud Title", "joinmessage|Join Message|Join Message", "jointeammessage|Join Team Message|Join Team Message", "leavemessage|Leave Message|Leave Message", "deathcard|Death Card|Death Card",
-	"spectatortag|Spectator Tag|Spectator Tag", "deadtag|*DEAD* Tag|Dead Tag", "gravestone|Gravestone Message|Gravestone Message", "ragdoll|Death Ragdoll (you)|Death Ragdoll", "killragdoll|Death Ragdoll (kills)|Death Ragdoll", "",
+	"spectatortag|Spectator Tag|Spectator Tag", "deadtag|*DEAD* Tag|Dead Tag", "gravestone|Gravestone Message|Gravestone Message", "ragdoll|Death Ragdoll (you)|Death Ragdoll", "killragdoll|Death Ragdoll (kills)|Death Ragdoll", "medal|Medal|Medal",
 	"chatbubble1|Chat Bubble 1|Chat Bubble", "chatbubble2|Chat Bubble 2|Chat Bubble", "chatbubble3|Chat Bubble 3|Chat Bubble", "chatbubble4|Chat Bubble 4|Chat Bubble", "chatbubble5|Chat Bubble 5|Chat Bubble", "chatbubble6|Chat Bubble 6|Chat Bubble",
 	"chatbubble7|Chat Bubble 7|Chat Bubble", "chatbubble8|Chat Bubble 8|Chat Bubble", "", "", "", ""
 };
@@ -132,8 +133,8 @@ void Slots_SingleSlotOf(const char[] type, char[] slot, int maxlen)
 	}
 }
 
-/** Some loadout slot takes this item type (the inspect panel offers "Equip"). */
-bool Slots_TypeFits(const char[] type)
+/** Some loadout slot takes this item type. */
+static bool Slots_TypeFits(const char[] type)
 {
 	char parts[3][64];
 	for (int row = 0; row < MENU_SLOTS; row++)
@@ -149,6 +150,16 @@ bool Slots_TypeFits(const char[] type)
 		}
 	}
 	return false;
+}
+
+/** Some loadout slot takes this item. Of the medals only a level medal can be worn (#204). */
+bool Slots_ItemFits(const char[] type, const char[] itemFn)
+{
+	if (StrEqual(type, "Medal") && StrContains(itemFn, "medal:career-") != 0 && StrContains(itemFn, "medal:prestige-") != 0)
+	{
+		return false;
+	}
+	return Slots_TypeFits(type);
 }
 
 /** The slot the player chose this item for (not a random roll), or "" when none. */

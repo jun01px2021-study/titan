@@ -42,7 +42,7 @@ import {
 	isSellable,
 	keptLevel,
 	sellPrice,
-	slotsForType,
+	slotsForItem,
 	withEffectFunctions,
 } from "../../inventory";
 import { rolledName, wrapViews } from "../../inventory/copy-marks";
@@ -419,7 +419,7 @@ export async function inventoryDetail(
 	return {
 		count: Math.max(1, count),
 		description,
-		equipSlots: keysOf(slotsForType(item.type ?? "").map((s) => s.slot)),
+		equipSlots: keysOf(slotsForItem(item).map((s) => s.slot)),
 		equippedSlots: keysOf(
 			worn.filter((w) => w.stack === stack).map((w) => w.slot)
 		),

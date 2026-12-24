@@ -54,6 +54,7 @@ export {
 	LOADOUT_SLOTS,
 	type LoadoutSlotDef,
 	presetLetter,
+	slotsForItem,
 	slotsForType,
 	TITLE_SLOT_DEF,
 } from "./loadout-slots";

@@ -7,6 +7,7 @@
 // `setActivePreset`); they join the event transaction through the ambient
 // session. Only the roll bookkeeping is game-specific (./rolls).
 import { TITLE_SLOT_KEY } from "@hype/contracts/player-titles";
+import { WORN_MEDAL_SLOT_KEY } from "@hype/contracts/worn-medals";
 import {
 	GameLoadoutRollModel,
 	InventoryItemModel,
@@ -27,7 +28,7 @@ import {
 	equipItem,
 	randomizeSlot,
 	setActivePreset,
-	slotsForType,
+	slotsForItem,
 	unequipSlot,
 	withEffectFunctions,
 } from "../../inventory";
@@ -54,10 +55,14 @@ import { dropRoll, rerollPartnerOnClash, rollRandomSlots } from "./rolls";
 async function defaultSlotKey(
 	userId: ObjectId,
 	preset: number,
-	item: { loadoutSlot?: number | null; type?: string | null },
+	item: {
+		function?: string | null;
+		loadoutSlot?: number | null;
+		type?: string | null;
+	},
 	session: ClientSession
 ): Promise<string | null> {
-	const fitting = slotsForType(item.type ?? "")
+	const fitting = slotsForItem(item)
 		.map((s) => slotKeyOfId(s.slot))
 		.filter((k): k is string => k !== null);
 	if (fitting.length === 0) {
@@ -136,6 +141,9 @@ async function equipRandom(
 	}
 	if (key === TITLE_SLOT_KEY) {
 		return ctx.reject("INVALID_SLOT", "A title is never random.");
+	}
+	if (key === WORN_MEDAL_SLOT_KEY) {
+		return ctx.reject("INVALID_SLOT", "A medal is never random.");
 	}
 	await randomizeSlot(owner, preset, spec.id, ctx.session);
 	await rollRandomSlots(ctx, owner, preset, { only: [key] });
