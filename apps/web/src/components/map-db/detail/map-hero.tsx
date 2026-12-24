@@ -142,6 +142,7 @@ export function MapHero({
 							count={count}
 							index={i}
 							key={shot.id}
+							near={isNear(i, index, count)}
 							shot={shot}
 							title={title}
 						/>
@@ -184,6 +185,12 @@ export function MapHero({
 	);
 }
 
+/** The picture shown, the one before it (fading out) and the one after. */
+const isNear = (i: number, index: number, count: number) => {
+	const apart = Math.abs(i - index);
+	return Math.min(apart, count - apart) <= 1;
+};
+
 function shotAlt(shot: MapShot, index: number, title: string): string {
 	const caption = uploadCredit(shot) ? null : cameraCaption(shot.camera);
 	return caption ? `${title}: ${caption}` : `${title}, picture ${index + 1}`;
@@ -194,12 +201,15 @@ function Slide({
 	index,
 	count,
 	active,
+	near,
 	title,
 }: {
 	shot: MapShot;
 	index: number;
 	count: number;
 	active: boolean;
+	/** Only these load: each shot takes 14 MB of memory (#1819). */
+	near: boolean;
 	title: string;
 }) {
 	const tint = safeTint(shot.tint);
@@ -220,20 +230,22 @@ function Slide({
 				className="block size-full overflow-hidden outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
 				itemId={shot.id}
 			>
-				{(imageRef) => (
-					// biome-ignore lint/performance/noImgElement: map pictures come from media.titan.tf and staff-pasted hosts
-					<img
-						alt={shotAlt(shot, index, title)}
-						className={`size-full object-cover ${VIEWER_THUMB}`}
-						decoding="async"
-						fetchPriority={index === 0 ? "high" : "low"}
-						height={shot.height || 1080}
-						loading={index === 0 ? "eager" : "lazy"}
-						ref={imageRef}
-						src={shot.url}
-						width={shot.width || 1920}
-					/>
-				)}
+				{(imageRef) =>
+					near ? (
+						// biome-ignore lint/performance/noImgElement: map pictures come from media.titan.tf and staff-pasted hosts
+						<img
+							alt={shotAlt(shot, index, title)}
+							className={`size-full object-cover ${VIEWER_THUMB}`}
+							decoding="async"
+							fetchPriority={index === 0 ? "high" : "low"}
+							height={shot.height || 1080}
+							loading={index === 0 ? "eager" : "lazy"}
+							ref={imageRef}
+							src={shot.url}
+							width={shot.width || 1920}
+						/>
+					) : null
+				}
 			</ViewerTrigger>
 		</fieldset>
 	);
