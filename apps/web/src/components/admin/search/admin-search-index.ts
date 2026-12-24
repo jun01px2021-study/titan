@@ -275,6 +275,15 @@ const FORM_SETTINGS: AdminSetting[] = [
 		sub: "Player hire · the part of what a target earned that the site keeps",
 		title: "Player hire: fee",
 	},
+	{
+		anchor: "event-fee-gems",
+		icon: CoinsIcon,
+		keywords: "event create cost price player gems",
+		minRole: "admin",
+		page: "/admin/events",
+		sub: "Events · what a player pays to create one",
+		title: "Event fee",
+	},
 	...SERVERS_CONFIG_ENTRIES,
 	{
 		anchor: "v-required",

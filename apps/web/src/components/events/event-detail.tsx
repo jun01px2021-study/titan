@@ -33,6 +33,7 @@ import { LiveBadge } from "./event-banner";
 import { TagList } from "./event-card";
 import { EventContracts } from "./event-contracts";
 import { EventCover } from "./event-cover";
+import { EventFeedback } from "./event-feedback";
 import { EventPack } from "./event-pack";
 import { EventPeople } from "./event-people";
 import { EventRange } from "./event-range";
@@ -229,6 +230,30 @@ function Extras({ detail }: { detail: EventDetail }) {
 	);
 }
 
+/** The rating of an event that took place: nothing before its end. */
+function Rating({
+	detail: { event, permissions },
+	ended,
+	signedIn,
+}: {
+	detail: EventDetail;
+	ended: boolean;
+	signedIn: boolean;
+}) {
+	return ended && !(event.pending || event.deleted) ? (
+		<EventFeedback
+			eventId={event.id}
+			expected={
+				permissions.isHost ||
+				permissions.canModerate ||
+				event.myRsvp === "yes" ||
+				event.myRsvp === "maybe"
+			}
+			signedIn={signedIn}
+		/>
+	) : null;
+}
+
 /**
  * One event, laid out like an invite (#1059): the cover and the people on
  * the left, then the title, when and where, one clear Register button,
@@ -311,6 +336,8 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 					</header>
 
 					<RegisterCard detail={detail} ended={ended} signedIn={!!me} />
+
+					<Rating detail={detail} ended={ended} signedIn={!!me} />
 
 					{effects.length > 0 ? (
 						<Section title="During this event">

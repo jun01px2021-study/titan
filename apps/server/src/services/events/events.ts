@@ -3,6 +3,7 @@
 // views in ./engagement, types and permissions in ./access.
 import {
 	EventBoostModel,
+	EventFeedbackModel,
 	EventModel,
 	EventRegistrationModel,
 	type EventRepeatInterval,
@@ -25,6 +26,7 @@ import { ownPackId, prepareCampaign, saveCampaign } from "./campaign";
 import { syncEventPack } from "./campaign-dates";
 import { coHostsAfter, takesSelfOff } from "./co-hosts";
 import { linkedContractIds } from "./contracts";
+import { chargeEventFee } from "./fee";
 import { raidTagPolicy } from "./raid-tag";
 import { generateOccurrences } from "./schedule";
 import type { ObjectIdT, Session } from "./types";
@@ -80,7 +82,8 @@ export interface CreateResult {
 /**
  * Create an event (+ generated recurring children + bonuses) atomically.
  * Players' events start pending (moderator review); staff events are public.
- * The contracts of the event become its own pack (./campaign.ts).
+ * The contracts of the event become its own pack (./campaign.ts). A player
+ * pays the event fee in the same transaction (./fee.ts).
  */
 export async function createEvent(
 	actor: Actor,
@@ -138,15 +141,17 @@ export async function createEvent(
 			...fields,
 			challengeSetId: packId ?? fields.challengeSetId,
 		};
+		const paid = await chargeEventFee(actor, input.gems, rootId, session);
+		const { endAt, startAt } = input;
 		const [root] = await EventModel.create(
-			[{ ...base, _id: rootId, endAt: input.endAt, startAt: input.startAt }],
+			[{ ...base, ...paid, _id: rootId, endAt, startAt }],
 			{ session }
 		);
 		if (!root) {
 			throw new Error("Event insert failed");
 		}
 		const occurrences = generateOccurrences(
-			{ endAt: input.endAt, startAt: input.startAt },
+			{ endAt, startAt },
 			repeatInterval,
 			repeatEnd
 		);
@@ -206,10 +211,9 @@ async function purgeChildren(rootId: ObjectIdT, session: Session) {
 	if (ids.length === 0) {
 		return 0;
 	}
-	await EventRegistrationModel.deleteMany(
-		{ eventId: { $in: ids } },
-		{ session }
-	);
+	const ofChildren = { eventId: { $in: ids } };
+	await EventRegistrationModel.deleteMany(ofChildren, { session });
+	await EventFeedbackModel.deleteMany(ofChildren, { session });
 	await EventModel.deleteMany({ _id: { $in: ids } }, { session });
 	return ids.length;
 }
@@ -418,6 +422,10 @@ export async function updateEvent(
 						...rest,
 						...o,
 						createdAt: undefined,
+						// Only the root was paid for.
+						feeGems: 0,
+						feePaidBy: undefined,
+						feeRefundedAt: undefined,
 						legacyId: undefined,
 						parentId: root._id,
 						rsvpCounts: { maybe: 0, no: 0, yes: 0 },

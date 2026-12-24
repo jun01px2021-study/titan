@@ -82,7 +82,7 @@ export function RejectEventDialog({
 						</DialogTitle>
 						<DialogDescription>
 							{pending
-								? "The event does not go on the calendar. The host is told why."
+								? "The event does not go on the calendar. The host is told why and gets back the gems they paid for it."
 								: "Takes the event off the calendar for everyone. The host is told why."}{" "}
 							You can restore it later.
 						</DialogDescription>

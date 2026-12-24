@@ -27,6 +27,7 @@ const EVENT_ERROR_STATUS = {
 	INVALID_LINK: 400,
 	INVALID_STATE: 409,
 	NOT_FOUND: 404,
+	PRICE_CHANGED: 409,
 	REASON_REQUIRED: 400,
 	REGISTRATION_CLOSED: 409,
 	UNAVAILABLE: 503,
@@ -53,6 +54,10 @@ export interface EventLean {
 	deleted: boolean;
 	description: string;
 	endAt?: Date | null;
+	/** Gems paid to create it (#396), who paid and when they went back. */
+	feeGems?: number | null;
+	feePaidBy?: ObjectIdT | null;
+	feeRefundedAt?: Date | null;
 	hostId?: ObjectIdT | null;
 	hostSteamId?: string | null;
 	legacyId?: number | string | null;

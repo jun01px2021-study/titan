@@ -25,7 +25,13 @@ import {
 	tearDown,
 } from "../../testing/staff-events-news-harness";
 
-const { EventModel, mongoose, PlayerContractModel, RateLimitModel } = db;
+const {
+	EventFeeSettingsModel,
+	EventModel,
+	mongoose,
+	PlayerContractModel,
+	RateLimitModel,
+} = db;
 
 const HOUR = 3_600_000;
 const at = (ms: number) => new Date(Date.now() + ms).toISOString();
@@ -73,6 +79,8 @@ let admin: TestUser;
 
 beforeAll(async () => {
 	await mongoose.connection.asPromise();
+	// The event fee has its own tests (./event-fee.test.ts).
+	await EventFeeSettingsModel.create({ gems: 0 });
 	host = await makeUser();
 	friend = await makeUser();
 	second = await makeUser();

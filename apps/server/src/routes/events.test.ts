@@ -17,8 +17,13 @@ const DB_URL = SERVER_TEST_DB_URL;
 process.env.DATABASE_URL = DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { EventModel, EventRegistrationModel, mongoose, ProfileModel } =
-	await import("@hype/db");
+const {
+	EventFeeSettingsModel,
+	EventModel,
+	EventRegistrationModel,
+	mongoose,
+	ProfileModel,
+} = await import("@hype/db");
 const { createApp } = await import("../app");
 const { auth } = await import("../services");
 const { ENV } = await import("../env.server");
@@ -101,6 +106,8 @@ const rsvpCounts = async (id: string) =>
 
 beforeAll(async () => {
 	await mongoose.connection.asPromise();
+	// The event fee has its own tests (./events/event-fee.test.ts).
+	await EventFeeSettingsModel.create({ gems: 0 });
 }, 60_000);
 
 afterAll(async () => {

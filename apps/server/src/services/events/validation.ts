@@ -70,6 +70,11 @@ export const eventInputSchema = z
 		description: z.string().max(20_000).default(""),
 		endAt: isoDateTimeSchema,
 		/**
+		 * New events only (#396): the gem price the form showed. A price that
+		 * changed since is refused instead of charged.
+		 */
+		gems: z.number().int().min(0).optional(),
+		/**
 		 * User id of the host (staff only; others host their own events). null:
 		 * the creator hosts a new event, an edit keeps the current host.
 		 */

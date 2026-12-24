@@ -29,6 +29,7 @@ const SUPPLY_REFUNDS: ReadonlySet<string> = new Set([
 
 /** Gems of an earlier payment coming back. */
 const REFUNDS: ReadonlySet<string> = new Set([
+	"event.refund",
 	"exchange.cancel",
 	"exchange.refund",
 	"hire.refund",

@@ -96,6 +96,18 @@ describe("ledgerHref", () => {
 		).toBeNull();
 	});
 
+	test("the fee of an event links to the event", () => {
+		const event = String(oid());
+		const paid = row({
+			currency: "gems",
+			reason: "event.create",
+			refId: event,
+			refType: "Event",
+		});
+		expect(ledgerHref(paid, NO_FACTS, "self")).toBe(`/events/${event}`);
+		expect(ledgerHref(paid, NO_FACTS, "staff")).toBe(`/events/${event}`);
+	});
+
 	test("game rewards link to a listed server, quests to the quest page", () => {
 		const event = String(oid());
 		const server = String(oid());

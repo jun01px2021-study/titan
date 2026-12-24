@@ -14,6 +14,7 @@ import {
 	DailyRaidModel,
 	EventAnnouncementModel,
 	EventBoostModel,
+	EventFeeSettingsModel,
 	EventModel,
 	EventRegistrationModel,
 	mongoose,
@@ -67,6 +68,7 @@ beforeAll(async () => {
 		EventModel,
 		EventRegistrationModel,
 		EventBoostModel,
+		EventFeeSettingsModel,
 		EventAnnouncementModel,
 		DailyRaidModel,
 		CalendarPostModel,
@@ -79,6 +81,8 @@ beforeAll(async () => {
 		await m.syncIndexes();
 		await m.collection.deleteMany({});
 	}
+	// The event fee has its own tests (./fee.test.ts).
+	await EventFeeSettingsModel.create({ gems: 0 });
 }, 60_000);
 
 afterAll(async () => {

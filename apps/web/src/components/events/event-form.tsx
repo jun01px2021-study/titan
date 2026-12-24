@@ -34,6 +34,7 @@ import { EventCoHostsField } from "./event-co-hosts-field";
 import { EventContractsField, knownContracts } from "./event-contracts-field";
 import { EventDiscordField } from "./event-discord-field";
 import { EventEffectsField } from "./event-effects-field";
+import { EventFeeNotice } from "./event-fee-notice";
 import {
 	DateTimeField,
 	FieldBox,
@@ -52,6 +53,7 @@ import { EventHostField, pickedFromProfile } from "./event-host-field";
 import { EventServerField } from "./event-server-field";
 import { EventTagsInput } from "./event-tags-input";
 import type { EventForEdit, EventFormValues, RepeatInterval } from "./types";
+import { useEventFee } from "./use-event-fee";
 import { useEventTimes } from "./use-event-times";
 import { useSaveEvent } from "./use-save-event";
 
@@ -123,7 +125,9 @@ export function EventForm({
 		setTags(
 			on ? [...values.tags, "raid"] : values.tags.filter((t) => !isRaidTag(t))
 		);
-	const save = useSaveEvent(eventId, zone, initial?.coHostIds);
+	// Players pay to create an event (#396); staff and edits are free.
+	const fee = useEventFee({ editing: !!eventId, staff });
+	const save = useSaveEvent(eventId, zone, initial?.coHostIds, fee.price);
 
 	/** A validated text input: edits `key`, clears its error, marks it invalid. */
 	const textInput = (key: TextKey, id: string = key) => ({
@@ -398,11 +402,17 @@ export function EventForm({
 				</Section>
 			) : null}
 
+			<EventFeeNotice fee={fee} />
+
 			<div className="flex justify-end gap-2">
 				<Button onClick={() => router.back()} type="button" variant="ghost">
 					Cancel
 				</Button>
-				<Button busy={save.isPending} disabled={!hydrated} type="submit">
+				<Button
+					busy={save.isPending}
+					disabled={!(hydrated && fee.canPay)}
+					type="submit"
+				>
 					{eventId ? "Save" : "Create"}
 				</Button>
 			</div>

@@ -81,6 +81,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"PATCH /api/core/settings/privacy",
 	"POST /api/core/settings/steam-refresh",
 	"POST /api/core/setup/complete",
+	"PUT /api/events/:id/feedback",
 	"PUT /api/events/:id/rsvp",
 	"POST /api/events/:id/view",
 	"POST /api/events/preview",

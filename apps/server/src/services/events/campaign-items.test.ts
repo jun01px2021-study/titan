@@ -19,6 +19,7 @@ import {
 	ChallengeModel,
 	ChallengeSetModel,
 	COMMUNITY_EVENT_CATEGORY_LEGACY_ID,
+	EventFeeSettingsModel,
 	EventModel,
 	GameServerModel,
 	InventoryItemModel,
@@ -70,6 +71,8 @@ beforeAll(async () => {
 
 beforeEach(async () => {
 	await clearGameDb();
+	// The event fee has its own tests (./fee.test.ts).
+	await EventFeeSettingsModel.create({ gems: 0 });
 	sim = await createSimServer(app);
 	const server = await GameServerModel.findById(sim.serverId).lean();
 	address = server?.address ?? "";

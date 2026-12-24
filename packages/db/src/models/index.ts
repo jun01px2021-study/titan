@@ -43,6 +43,10 @@ export * from "./content";
 export * from "./core";
 export * from "./daily-quotes";
 export * from "./email";
+// What a player pays in gems to create an event (#396).
+export * from "./event-fee";
+// Ratings and comments players leave after an event (#389).
+export * from "./event-feedback";
 export * from "./events";
 export * from "./factions";
 export * from "./farm";

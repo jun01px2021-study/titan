@@ -1,5 +1,6 @@
 "use client";
 
+import { hasRole } from "@hype/auth/role-rank";
 import {
 	STAFF_EVENT_DEFAULT_SORT,
 	STAFF_EVENT_SORTS,
@@ -25,8 +26,10 @@ import {
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
+import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
+import { roleOf } from "@/lib/staff-role";
 
 import {
 	FilterBar,
@@ -42,6 +45,7 @@ import { ListError, ListSkeleton } from "../news/list-state";
 import { ToggleChip } from "../news/toggle-chip";
 import { useSearchText } from "../news/use-search";
 import { EVENTS_KEY } from "./event-actions";
+import { EventFeeForm } from "./event-fee-form";
 import { EventRow } from "./event-row";
 
 const LIMIT = 25;
@@ -182,6 +186,8 @@ function EventsTable({ items }: { items: StaffEventList["items"] }) {
 
 /** Staff console: every event, by review state and time. Mods and up. */
 export function EventsManager() {
+	const { data: me } = useMe();
+	const admin = hasRole(roleOf(me), "admin");
 	const [filters, setFilters] = useUrlFilters(DEFAULTS);
 	const [search, setSearch] = useSearchText(filters.q, (q) =>
 		setFilters({ q })
@@ -307,6 +313,7 @@ export function EventsManager() {
 				/>
 			</FilterBar>
 			{body}
+			{admin ? <EventFeeForm /> : null}
 		</StaffPage>
 	);
 }

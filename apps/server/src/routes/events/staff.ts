@@ -11,6 +11,7 @@ import { z } from "zod";
 import { type AppEnv, objectId, requireRole, validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { staffEvents } from "../../services/events/staff-list";
+import { eventFeeAdminRoutes } from "./fee";
 import { mustActor } from "./shared";
 
 const STATUSES = ["pending", "upcoming", "past", "deleted", "all"] as const;
@@ -90,6 +91,9 @@ const listResponse = z.object({
 });
 
 export const staffEventRoutes = new Hono<AppEnv>()
+	/** GET, PUT /api/events/admin/fee → the gem price of a new event (./fee.ts). */
+	.route("/fee", eventFeeAdminRoutes)
+
 	/**
 	 * GET /api/events/admin?status=pending|upcoming|past|deleted|all|auto
 	 *   &q=&sort=soonest|latest|newest|going&series=1&host=<user id>&page=&limit=

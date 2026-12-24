@@ -201,7 +201,7 @@ export function ModerationToolbar({ detail }: { detail: EventDetail }) {
 						<CheckIcon /> Approve
 					</Button>
 					<ReasonDialog
-						description="The host is notified with the reason."
+						description="The host is told why. If they paid gems to create the event, they get them back."
 						onSubmit={(reason, all) =>
 							mutation.mutate({ all, kind: "delete", reason })
 						}
@@ -224,7 +224,7 @@ export function ModerationToolbar({ detail }: { detail: EventDetail }) {
 					description={
 						recurring
 							? "Delete only this occurrence, or every occurrence of the series."
-							: "This hides the event from the calendar."
+							: `This hides the event from the calendar.${mustExplain ? "" : " Gems paid to create it do not come back."}`
 					}
 					onSubmit={(reason, all) =>
 						mutation.mutate({ all, kind: "delete", reason })

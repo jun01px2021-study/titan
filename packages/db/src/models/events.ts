@@ -59,6 +59,12 @@ const eventSchema = new Schema(
 		description: { default: "", type: String }, // description (markdown)
 		/** End of the event. `endAt == startAt` = all-day event. Unset = legacy end 0 (no end). */
 		endAt: { type: Date }, // end
+		/** (new, #396) Gems the player paid to create it; 0 = nothing to refund. */
+		feeGems: { default: 0, min: 0, type: Number },
+		/** (new) Who paid them: the event may get another host later. */
+		feePaidBy: { ref: "User", type: ObjectId },
+		/** (new) When staff rejected it and the gems went back. */
+		feeRefundedAt: { type: Date },
 		/** Host. Unset = system-hosted event (legacy steamid '0'). */
 		hostId: { ref: "User", type: ObjectId }, // steamid → user
 		hostSteamId: { type: String }, // steamid (Steam3 → SteamID64), denormalized for display

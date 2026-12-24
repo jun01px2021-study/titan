@@ -17,6 +17,7 @@ import {
 	mustLoad,
 } from "./access";
 import { syncEventPack } from "./campaign-dates";
+import { refundEventFee } from "./fee";
 import type { ObjectIdT, Session } from "./types";
 
 const { ObjectId } = mongoose.Types;
@@ -24,7 +25,8 @@ const { ObjectId } = mongoose.Types;
 /** Shortest reason staff must give to remove someone else's event. */
 export const STAFF_REASON_MIN = 3;
 
-const staffActor = (actor: Actor): StaffActor => ({
+/** The staff member as the staff log stores them. */
+export const staffActor = (actor: Actor): StaffActor => ({
 	id: actor.userId,
 	name: actor.name || "Staff",
 	steamId: actor.steamId ?? null,
@@ -79,6 +81,7 @@ async function notify(
  * occurrence of its series. Staff deleting someone else's event must say why
  * (the host is notified with the reason, legacy "Event Rejected") and the
  * staff log gets a row. A host deleting their own event needs no reason.
+ * A rejected event (it waited for review) gives its fee back, see ./fee.
  */
 type LoadedEvent = Awaited<ReturnType<typeof mustLoad>>;
 
@@ -95,26 +98,38 @@ async function assertStaffOutranksHost(
 	}
 }
 
+/** The gems given back: only for a whole event that still waited for review. */
+async function refundRejected(
+	root: LoadedEvent,
+	whole: boolean,
+	session: Session
+): Promise<number> {
+	return whole && root.pending && !root.deleted
+		? await refundEventFee(root, session)
+		: 0;
+}
+
 /** The host's notice and the staff log row of a removal by staff. */
 async function reportStaffRemoval(
 	actor: Actor,
 	event: LoadedEvent,
 	why: string,
-	modifiedCount: number,
+	{ modifiedCount, refunded }: { modifiedCount: number; refunded: number },
 	session: Session
 ) {
+	const gems = `${refunded} ${refunded === 1 ? "gem" : "gems"}`;
 	await notify(
 		event.hostId,
 		"event.rejected",
 		"Event Rejected",
-		`Event "${event.title}" has been reviewed and rejected by a moderator. (Reason: ${why})`,
+		`Event "${event.title}" has been reviewed and rejected by a moderator. (Reason: ${why})${refunded > 0 ? ` You got your ${gems} back.` : ""}`,
 		event._id,
 		session
 	);
 	const before = visibility(event);
 	await logStaffAction(
 		staffActor(actor),
-		`${before === "pending" ? "rejected" : "removed"} ${label(event)} (${before} -> removed${dates(modifiedCount)}) reason: ${why}`,
+		`${before === "pending" ? "rejected" : "removed"} ${label(event)} (${before} -> removed${dates(modifiedCount)}${refunded > 0 ? `; ${gems} refunded` : ""}) reason: ${why}`,
 		{ session }
 	);
 }
@@ -159,7 +174,17 @@ export async function deleteEvent(
 		);
 		await syncEventPack(root._id, { session });
 		if (!owner) {
-			await reportStaffRemoval(actor, event, why, res.modifiedCount, session);
+			const whole = all || !event.parentId;
+			await reportStaffRemoval(
+				actor,
+				event,
+				why,
+				{
+					modifiedCount: res.modifiedCount,
+					refunded: await refundRejected(root, whole, session),
+				},
+				session
+			);
 		}
 		return { updated: res.modifiedCount };
 	});

@@ -282,6 +282,15 @@ describe("balances from before the split", () => {
 		expect(await partsOf(userId)).toEqual([4000, 0]);
 	});
 
+	test("the fee of a rejected event goes back to the part that paid", async () => {
+		const userId = await makePlayer(100, 80);
+		const ref = { id: new ObjectId(), type: "Event" };
+		await move(userId, -100, "event.create", { ref });
+		expect(await partsOf(userId)).toEqual([0, 0]);
+		await move(userId, 100, "event.refund", { ref });
+		expect(await partsOf(userId)).toEqual([100, 80]);
+	});
+
 	test("the refund of an old order goes back where it came from", async () => {
 		const { id, type } = orderRef();
 		const userId = await makeOldPlayer(

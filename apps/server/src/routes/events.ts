@@ -16,6 +16,8 @@
 //   dailyraid.php                                → GET /raids    (./events/calendar.ts)
 //   (new, #144)                                  → GET /seasonal (./events/seasonal.ts)
 //   (new, #1148)                                 → GET /mine/contracts, GET /discord
+//   (new, #396)                                  → GET /fee      (./events/fee.ts)
+//   (new, #389)                                  → /:id/feedback (./events/feedback.ts)
 
 import type { EventDetail } from "@hype/contracts/events";
 import { pageQuerySchema, parsePage } from "@hype/db/lib/pagination";
@@ -67,6 +69,8 @@ import {
 	rsvpSchema,
 } from "../services/events/validation";
 import { calendarRoutes, raidRoutes } from "./events/calendar";
+import { eventFeeRoutes } from "./events/fee";
+import { eventFeedbackRoutes } from "./events/feedback";
 import { seasonalEventRoutes } from "./events/seasonal";
 import { actorOf, idParam, mustActor, viewSubject } from "./events/shared";
 import { staffEventRoutes } from "./events/staff";
@@ -97,6 +101,7 @@ export const eventsRoutes = new Hono<AppEnv>()
 	.route("/calendar", calendarRoutes)
 	.route("/raids", raidRoutes)
 	.route("/seasonal", seasonalEventRoutes)
+	.route("/fee", eventFeeRoutes)
 
 	/* ------------------------------ listings ------------------------------- */
 
@@ -179,12 +184,16 @@ export const eventsRoutes = new Hono<AppEnv>()
 
 	/* -------------------------------- events ------------------------------- */
 
-	/** POST /api/events → create (players' events start pending review). */
+	/** POST /api/events → create (players' events start pending review and cost the event fee). */
 	.post(
 		"/",
 		describe({
 			description:
-				"Players' events start pending moderator review; staff events are public. Admins may create recurring series.",
+				"Players' events start pending moderator review; staff events are public. Admins may create recurring series. A player pays the event fee: `gems` is the price they were shown (GET /api/events/fee), another price is refused with `PRICE_CHANGED`. Staff pay nothing. The gems go back when staff reject the event.",
+			errors: [
+				{ code: "INSUFFICIENT_FUNDS", status: 400 },
+				{ code: "PRICE_CHANGED", status: 409 },
+			],
 			status: 201,
 			summary: "Create an event",
 		}),
@@ -216,6 +225,9 @@ export const eventsRoutes = new Hono<AppEnv>()
 		);
 		return c.json(detail);
 	})
+
+	/** GET, PUT /api/events/:id/feedback, POST …/:feedbackId/remove (./events/feedback.ts). */
+	.route("/", eventFeedbackRoutes)
 
 	/** POST /api/events/:id/view → count a view (deduped per viewer per hour; no key needed). */
 	.post(

@@ -45,6 +45,15 @@ export const NO_FACTS: LinkFacts = {
 	servers: new Map(),
 };
 
+/** Pages anyone can open that end in the entry's ref id, by its ref type. */
+const REF_PAGES: Record<string, string> = {
+	Event: "/events",
+	MarketAuction: "/market/auctions",
+	Post: "/activity",
+	Vote: "/votes",
+	workshop: "/workshop",
+};
+
 /** Pages of the player's own activity, by the ref type of the entry. */
 const OWN_PAGES: Record<string, string> = {
 	AdventClaim: "/advent",
@@ -108,6 +117,10 @@ const serialOf = (row: LedgerRow, facts: LinkFacts): number | null => {
 /** A public page for the entry (any audience), or null. */
 function publicHref(row: LedgerRow, facts: LinkFacts): string | null {
 	const ref = row.refId ?? "";
+	const page = REF_PAGES[row.refType ?? ""];
+	if (page) {
+		return isObjectIdString(ref) ? `${page}/${ref}` : null;
+	}
 	switch (row.refType) {
 		case "MarketListing": {
 			const item = facts.listingItems.get(ref);
@@ -117,14 +130,6 @@ function publicHref(row: LedgerRow, facts: LinkFacts): string | null {
 			const serial = serialOf(row, facts);
 			return serial ? `/item/${serial}` : null;
 		}
-		case "MarketAuction":
-			return isObjectIdString(ref) ? `/market/auctions/${ref}` : null;
-		case "Post":
-			return isObjectIdString(ref) ? `/activity/${ref}` : null;
-		case "Vote":
-			return isObjectIdString(ref) ? `/votes/${ref}` : null;
-		case "workshop":
-			return isObjectIdString(ref) ? `/workshop/${ref}` : null;
 		case "CommunityChallengeWeek":
 			return "/challenges";
 		default:

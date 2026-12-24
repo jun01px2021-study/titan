@@ -2,6 +2,7 @@
 // ledger `reason` as a group and a sentence, and the response shapes. Zod-free.
 import { COIN_GAME_LEDGER_REASONS } from "./coin-game-ledger";
 import { HIRE_LEDGER_REASONS } from "./hire-ledger";
+import { MARKET_LEDGER_REASONS } from "./market-ledger";
 import { SITE_REWARD_LEDGER_REASONS } from "./site-reward-ledger";
 import { TICKET_LEDGER_REASONS } from "./ticket-ledger";
 
@@ -70,6 +71,7 @@ export interface LedgerReasonRule {
 export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	...COIN_GAME_LEDGER_REASONS,
 	...HIRE_LEDGER_REASONS,
+	...MARKET_LEDGER_REASONS,
 	...SITE_REWARD_LEDGER_REASONS,
 	...TICKET_LEDGER_REASONS,
 	admin: { group: "staff", text: "Balance adjusted by staff" },
@@ -91,6 +93,12 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"coupon.redeem": { group: "rewards", text: "Redeemed a promo code" },
 	"creator.code": { group: "rewards", text: "Sales with your creator code" },
 	"discord.activity": { group: "rewards", text: "Active on Discord" },
+	"event.create": { group: "shop", text: "Created an event" },
+	"event.refund": {
+		group: "shop",
+		refund: true,
+		text: "Gems back for a rejected event",
+	},
 	"exchange.bot-credits": {
 		group: "exchange",
 		text: "Credits for your trade with the bot",
@@ -222,68 +230,6 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"levelup.payback": {
 		group: "rewards",
 		text: "Level up reward you missed",
-	},
-	"market.auction.bid": {
-		group: "market",
-		text: "Credits held for an auction bid",
-		trading: true,
-	},
-	"market.auction.outbid": {
-		group: "market",
-		refund: true,
-		text: "Outbid in an auction, credits returned",
-		trading: true,
-	},
-	"market.auction.refund": {
-		group: "market",
-		refund: true,
-		text: "Auction cancelled, bid returned",
-		trading: true,
-	},
-	"market.auction.sold": {
-		group: "market",
-		text: "Sold an item in an auction",
-		trading: true,
-	},
-	"market.buyorder.cancel": {
-		group: "market",
-		refund: true,
-		text: "Buy order cancelled, credits returned",
-		trading: true,
-	},
-	"market.buyorder.expire": {
-		group: "market",
-		refund: true,
-		text: "Buy order expired, credits returned",
-		trading: true,
-	},
-	"market.buyorder.fill": {
-		group: "market",
-		text: "Sold an item to a buy order",
-		trading: true,
-	},
-	"market.buyorder.place": {
-		group: "market",
-		text: "Credits held for a buy order",
-		trading: true,
-	},
-	"market.listing.buy": {
-		group: "market",
-		out: "Bought an item on the market",
-		text: "Sold an item on the market",
-		trading: true,
-	},
-	"market.listing.trade": {
-		group: "market",
-		out: "Paid credits in an item trade on the market",
-		text: "Received credits in an item trade on the market",
-		trading: true,
-	},
-	"market.mysterybox.buy": {
-		group: "market",
-		out: "Bought a bundle",
-		text: "Sold a bundle",
-		trading: true,
 	},
 	"mvm.episode.payback": {
 		group: "rewards",

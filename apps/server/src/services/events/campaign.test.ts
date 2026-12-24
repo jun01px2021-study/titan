@@ -19,6 +19,7 @@ import {
 	ChallengeRewardModel,
 	ChallengeSetModel,
 	COMMUNITY_EVENT_CATEGORY_LEGACY_ID,
+	EventFeeSettingsModel,
 	EventModel,
 	GamePresenceModel,
 	GameServerModel,
@@ -136,6 +137,8 @@ afterAll(async () => {
 
 beforeEach(async () => {
 	await clearTestDatabase();
+	// The event fee has its own tests (./fee.test.ts).
+	await EventFeeSettingsModel.create({ gems: 0 });
 	player = { ...player, userId: new mongoose.Types.ObjectId().toHexString() };
 	const servers = await GameServerModel.insertMany([
 		{ address: HERE, name: "Event" },
