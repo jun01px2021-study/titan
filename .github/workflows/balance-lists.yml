@@ -1,0 +1,47 @@
+# The lists of the Balance Workshop on a real TF2 server (titantf/titan#1706): x1000 MvM, x10, Freak Fortress and the
+# Machine Attacks weapon bans each load a changed version and then the one rolled back, and bots show what their weapons
+# do. The runner is the server: no players, gone when the job ends. It downloads the whole game (about 14 GB), so it
+# runs only when that code changes, or by hand. Steps: game/tests/balance-lists.sh.
+name: Balance lists on a server
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - game/tests/balance-lists*
+      - game/server/plugins/tf2x1000/balance.sp
+      - game/server/plugins/titan-ma-balance.sp
+      - scripts/game/balance-site.ts
+      - .github/workflows/balance-lists.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: balance-lists
+
+jobs:
+  lists:
+    # Two game server tests at a time over all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-1, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - name: The lists on a server
+        run: |
+          bun scripts/game/balance-site.ts 8099 >"$RUNNER_TEMP/site.log" 2>&1 &
+          timeout 30 bash -c 'until grep -q listening "$RUNNER_TEMP/site.log"; do sleep 1; done' || { cat "$RUNNER_TEMP/site.log"; exit 1; }
+          sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/balance-lists.sh "$RUNNER_TEMP/balance-lists" 8099 "$RUNNER_TEMP/site.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: balance-lists
+          path: ${{ runner.temp }}/balance-lists
+          retention-days: 14
