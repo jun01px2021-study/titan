@@ -318,7 +318,10 @@ const particleStyle = (p: Particle, unit: "%" | "px"): CSSProperties =>
 		"--d": `${p.d}s`,
 		"--s": p.s,
 		"--x": `${p.x}%`,
-		"--y": `${unit === "%" ? p.y : Math.round(p.y * 2.2)}${unit}`,
+		"--y":
+			unit === "%"
+				? `${p.y}%`
+				: `calc(${Math.round(p.y * 2.2)}px * var(--fx-tall, 1))`,
 	}) as CSSProperties;
 
 /**

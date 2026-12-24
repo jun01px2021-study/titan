@@ -30,7 +30,7 @@ export function ProfileSheet() {
 	}, [pathname]);
 	return (
 		<BottomSheet onOpenChange={setOpen} open={open} title="Profile">
-			<SheetBody className="px-4 pb-4 [--card-top:0rem]">
+			<SheetBody className="p-0 [&>.player-card]:min-h-full">
 				{steamId ? <ProfileHoverBody steamId={steamId} /> : null}
 			</SheetBody>
 		</BottomSheet>

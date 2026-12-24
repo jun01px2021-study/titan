@@ -85,6 +85,21 @@ for (const theme of ["dark", "light"] as const) {
 	});
 }
 
+test("a player in the chat opens their card (#1834)", async ({ page }) => {
+	await open(page, "chat", DRESSED);
+	await page.getByRole("button", { name: "Start chatting" }).click();
+	const picture = worn(page.getByRole("log"), KIWI);
+	await expectDressed(picture);
+	await expect(page.locator(".player-card")).toHaveCount(0);
+	await picture.hover();
+	const card = page.locator('[data-slot="hover-card-content"] .player-card');
+	await expectWhole(worn(card, KIWI));
+	await expect(card.locator(".player-card-art")).toBeVisible();
+	await shot(page, "card");
+	await page.mouse.move(0, 0);
+	await expect(card).toHaveCount(0);
+});
+
 test("a hat moves nothing, and others' can be turned off", async ({ page }) => {
 	const box = () =>
 		account(page).locator('[data-slot="avatar"]').first().boundingBox();

@@ -180,7 +180,7 @@ function NoteBar({
  * its half-screen drawer has no room for it, so there the tiles get the room.
  */
 const PREVIEW_PLACE = "contents max-md:hidden";
-const THEME_PLACE = "max-md:hidden md:grid md:min-h-[285px] md:content-center";
+const THEME_PLACE = "max-md:hidden md:grid md:min-h-[310px] md:content-center";
 
 /**
  * The tiles of one flair kind in the picker: the empty slot, then the items

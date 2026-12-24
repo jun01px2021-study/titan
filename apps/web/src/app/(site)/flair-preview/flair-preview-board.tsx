@@ -112,6 +112,7 @@ function ItemCard({ item, owner }: { item: FlairItem; owner: Sample }) {
 	if (item.kind === "theme") {
 		body = (
 			<FlairPreview
+				card={false}
 				loadout={loadout}
 				self={{
 					avatar: "",

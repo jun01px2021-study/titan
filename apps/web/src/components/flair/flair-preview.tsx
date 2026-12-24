@@ -11,6 +11,7 @@ import {
 } from "@hype/contracts/flair-catalog";
 import { listFlair } from "@hype/contracts/flair-listing";
 import { cn } from "@hype/ui/lib/utils";
+import type { ReactNode } from "react";
 
 import { BannerArt, EffectArt } from "@/components/flair/art";
 import {
@@ -20,10 +21,11 @@ import {
 } from "@/components/flair/flair-model";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
+import { ProfileBanner } from "@/components/flair/profile-banner";
+import { DesignThumb, ThemeThumb } from "@/components/flair/theme-scene";
 import { ThemeScope } from "@/components/flair/theme-scope";
 import { PlayerPicture } from "@/components/player/player-picture";
-import { ProfileBanner } from "./profile-banner";
-import { DesignThumb, ThemeThumb } from "./theme-scene";
+import { PlayerCard } from "@/components/social/player-card";
 
 /*
  * The player's flair as others see it (the preview card and the small item
@@ -62,13 +64,99 @@ export interface FlairSelf {
 }
 
 /**
- * The player's own card as others see it: header, then a list row. In a
- * profile theme it lies on the theme's scene, in the theme's colours.
+ * The player's look as others see it: the profile, and beside it (under it
+ * where there is no room) the player card, the same one a name opens
+ * (#1834). `card={false}` is the profile alone, for small places.
  */
-export function FlairPreview(props: {
+export function FlairPreview({
+	card = true,
+	loadout,
+	self,
+}: {
+	card?: boolean;
 	loadout: FlairLoadout;
 	self: FlairSelf;
 }) {
+	if (!card) {
+		return <ProfilePreview loadout={loadout} self={self} />;
+	}
+	return (
+		<div className="flex flex-wrap items-start gap-3">
+			<Place title="On your profile">
+				<ProfilePreview loadout={loadout} self={self} />
+			</Place>
+			<Place title="On your player card">
+				<CardPreview loadout={loadout} self={self} />
+			</Place>
+		</div>
+	);
+}
+
+/** One place where the look shows, with its name over it. */
+function Place({ children, title }: { children: ReactNode; title: string }) {
+	return (
+		<div className="min-w-64 flex-1 basis-64">
+			<p className="mb-1.5 text-muted-foreground text-xs">{title}</p>
+			{children}
+		</div>
+	);
+}
+
+/** The card that opens on the player's name, without its buttons. */
+function CardPreview({
+	loadout,
+	self,
+}: {
+	loadout: FlairLoadout;
+	self: FlairSelf;
+}) {
+	return (
+		<div
+			aria-label="Preview of your player card"
+			className="max-w-80"
+			role="img"
+		>
+			<PlayerCard
+				avatar={
+					<PlayerPicture
+						className="size-20"
+						context="profile"
+						player={{
+							avatar: self.avatar,
+							flair: loadout,
+							name: self.name,
+							steamId: self.steamId,
+						}}
+					/>
+				}
+				className="rounded-2xl"
+				flair={loadout}
+				own
+				steamId={self.steamId}
+			>
+				<p className="theme-name mt-2 truncate font-semibold text-lg">
+					<PlayerName
+						context="profile"
+						flair={loadout}
+						nameColor={self.nameColor}
+						steamId={self.steamId}
+					>
+						{self.name}
+					</PlayerName>
+				</p>
+				<p className="mt-1 text-muted-foreground text-xs">
+					Opens when someone points at your name, or holds it on a phone.
+				</p>
+			</PlayerCard>
+		</div>
+	);
+}
+
+/**
+ * The player's profile as others see it: header, then a list row. In a
+ * profile theme it lies on the theme's scene, in the theme's colours.
+ */
+function ProfilePreview(props: { loadout: FlairLoadout; self: FlairSelf }) {
 	const design = wornDesign(props.loadout);
 	const theme = wornTheme(props.loadout);
 	if (!(design || theme)) {

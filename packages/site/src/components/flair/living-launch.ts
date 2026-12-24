@@ -3,6 +3,8 @@
 // the clouds, and after a while the next one comes up out of the silo. Its fire
 // lights the bases and the clouds: layers with that light already drawn, faded
 // in and out. Smoke is a set of pictures, each lit by the day or by the fire.
+import { siteArt } from "@/lib/platform";
+
 import {
 	createStage,
 	type LivingShow,
@@ -105,7 +107,7 @@ type Art = Record<keyof ReturnType<typeof launchArt>, HTMLImageElement>;
 async function loadArt(banner: boolean, night: boolean): Promise<Art> {
 	const { flame, lip, rocket, smoke } = launchArt(banner, night);
 	const [a, b, c, d] = await Promise.all(
-		[flame, lip, rocket, smoke].map(pictureOf)
+		[flame, lip, rocket, smoke].map((path) => pictureOf(siteArt(path)))
 	);
 	return { flame: a, lip: b, rocket: c, smoke: d } as Art;
 }

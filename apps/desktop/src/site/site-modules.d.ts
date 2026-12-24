@@ -103,6 +103,18 @@ declare module "@hype/site/components/social/player-marks" {
 	}>;
 }
 
+declare module "@hype/site/components/social/profile-hover" {
+	import type { AnchorHTMLAttributes, ComponentType, ReactNode } from "react";
+
+	export const PlayerLink: ComponentType<
+		Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
+			children: ReactNode;
+			steamId: string;
+		}
+	>;
+	export const ProfileHoverCard: ComponentType;
+}
+
 declare module "@hype/site/components/social/role-mark" {
 	import type { RoleMarkKind } from "@hype/contracts/role-marks";
 	import type { ComponentType } from "react";

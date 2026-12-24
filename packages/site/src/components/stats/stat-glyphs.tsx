@@ -6,6 +6,8 @@
 // a filled shape, so the set reads as one.
 import type { ReactNode } from "react";
 
+import { siteArt } from "@/lib/platform";
+
 /** A TF2 picture, used only for its shape (its alpha is the mask). */
 const TF2 = {
 	achievements: "/hud/tf2/glyph/achievements.webp",
@@ -237,7 +239,7 @@ export function StatGlyph({
 	name: StatGlyphName;
 }) {
 	if (name in TF2) {
-		const url = `url(${TF2[name as keyof typeof TF2]})`;
+		const url = `url(${siteArt(TF2[name as keyof typeof TF2])})`;
 		return (
 			<span
 				aria-hidden="true"

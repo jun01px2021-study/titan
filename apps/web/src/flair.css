@@ -706,7 +706,7 @@
 			transform: translateY(-10px);
 		}
 		to {
-			transform: translateY(260px);
+			transform: translateY(calc(260px * var(--fx-tall, 1)));
 		}
 	}
 	@keyframes flair-rise {
@@ -719,7 +719,7 @@
 		}
 		100% {
 			opacity: 0;
-			transform: translate(12px, -240px);
+			transform: translate(12px, calc(-240px * var(--fx-tall, 1)));
 		}
 	}
 	@keyframes flair-aurora {

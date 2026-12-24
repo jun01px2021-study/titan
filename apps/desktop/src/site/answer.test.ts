@@ -168,6 +168,13 @@ describe("the launcher's view of packages/site", () => {
 		);
 	});
 
+	test("the player card and its link are there (#1834)", () => {
+		const hover = site("components/social/profile-hover.tsx");
+		expect(hover).toContain("export function ProfileHoverCard()");
+		expect(hover).toContain("export function PlayerLink({");
+		expect(hover).toContain("\tsteamId: string;");
+	});
+
 	test("the role mark's props are the ones declared", () => {
 		const mark = site("components/social/role-mark.tsx");
 		const props = mark.match(MARK_PROPS)?.[1] ?? "";

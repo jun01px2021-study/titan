@@ -289,25 +289,3 @@ html.dark:not([data-flair-others="off"]) [data-profile-theme],
 		border-radius: 1.5rem 1.5rem 0 0;
 	}
 }
-
-/* -------------------------------- card --------------------------------- */
-/* The small profile card: fills the popup or the phone's sheet around it. */
-:is(
-	html:not([data-flair-others="off"]) [data-profile-theme],
-	[data-profile-theme][data-theme-own]
-).theme-card {
-	position: relative;
-	padding: 3rem 1rem 1rem;
-	margin: calc(-1 * var(--card-top, 1rem)) -1rem -1rem;
-	overflow: clip;
-	background: var(--popover);
-	border-radius: 1rem;
-	isolation: isolate;
-}
-.theme-card-banner {
-	position: absolute;
-	inset: 0 0 auto;
-	z-index: -1;
-	height: 5rem;
-	overflow: hidden;
-}

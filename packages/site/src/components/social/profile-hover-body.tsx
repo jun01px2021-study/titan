@@ -15,7 +15,6 @@ import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { Num } from "@/components/core/num";
 import { isAway, presenceLabel } from "@/components/core/presence-dot";
 import { PlayerName } from "@/components/flair/player-name";
-import { ThemedCard } from "@/components/flair/theme-scope";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLevels } from "@/components/progression/player-levels";
 import { SeasonRankBadgesLazy } from "@/components/seasons/season-rank-badges-lazy";
@@ -29,6 +28,7 @@ import { DonorLevelChip, donorLevelOf } from "./donor-level-chip";
 import { FeaturedStatsShort } from "./featured-stats";
 import { FollowButton } from "./follow-button";
 import { useFollowCounts } from "./follow-queries";
+import { PlayerCard } from "./player-card";
 import { PlayerMarks } from "./player-marks";
 import { RoleLevelChips, roleLevelsOf } from "./role-level-chip";
 import { RoleMark } from "./role-mark";
@@ -94,7 +94,8 @@ function Identity({
 			<p className="theme-name flex min-w-0 items-center gap-1.5">
 				<PlayerName
 					birthday={user.birthday}
-					className="truncate font-semibold text-base"
+					className="truncate font-semibold text-lg"
+					context="profile"
 					flair={user.flair}
 					nameColor={user.nameColor}
 					steamId={user.steamId}
@@ -136,8 +137,14 @@ function FollowLine({ steamId }: { steamId: string }) {
 
 function Loading() {
 	return (
-		<div aria-busy="true" aria-label="Loading profile" role="status">
-			<Skeleton className="size-14 rounded-full" />
+		<div
+			aria-busy="true"
+			aria-label="Loading profile"
+			className="px-4 pb-4"
+			role="status"
+		>
+			<Skeleton className="-mx-4 h-28 rounded-none" />
+			<Skeleton className="relative -mt-12 size-20 rounded-full ring-4 ring-popover" />
 			<Skeleton className="mt-3 h-4 w-32" />
 			<Skeleton className="mt-2 h-3 w-48" />
 			<div className="mt-3 grid grid-cols-3 gap-1.5">
@@ -155,7 +162,7 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 	const href = `/u/${steamId}` as Route;
 	if (query.isError) {
 		return (
-			<p className="text-muted-foreground text-sm">
+			<p className="p-4 text-muted-foreground text-sm">
 				This profile could not be loaded.
 			</p>
 		);
@@ -174,16 +181,18 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 	const donorLevel = donorLevelOf(view);
 	const roleLevels = roleLevelsOf(view);
 	return (
-		<ThemedCard
-			className="text-sm"
-			flair={user.flair}
-			own={me?.user.steamId === steamId}
-			steamId={steamId}
-		>
-			<div className="flex items-start justify-between gap-3">
-				<Link aria-label={user.name} href={href} prefetch={false}>
+		<PlayerCard
+			actions={<FollowButton steamId={steamId} />}
+			avatar={
+				<Link
+					aria-label={user.name}
+					className="block rounded-full"
+					href={href}
+					prefetch={false}
+				>
 					<PlayerPicture
-						className="size-14"
+						className="size-20"
+						context="profile"
 						player={{
 							avatar: user.avatar,
 							flair: user.flair,
@@ -192,9 +201,13 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 						}}
 					/>
 				</Link>
-				<FollowButton steamId={steamId} />
-			</div>
-			<div className="mt-2.5">
+			}
+			background={view?.background}
+			flair={user.flair}
+			own={me?.user.steamId === steamId}
+			steamId={steamId}
+		>
+			<div className="mt-2">
 				<Identity user={user} view={view} />
 			</div>
 			{view ? <PresenceLine presence={view.presence} /> : null}
@@ -254,6 +267,6 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 			>
 				View profile
 			</Button>
-		</ThemedCard>
+		</PlayerCard>
 	);
 }

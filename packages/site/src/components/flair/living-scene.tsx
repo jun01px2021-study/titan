@@ -16,10 +16,10 @@ import {
 	useSyncExternalStore,
 } from "react";
 
+import { useOnScreen } from "@/hooks/use-on-screen";
 import { prefersReducedMotion, subscribeReducedMotion } from "@/lib/a11y";
 
 import type { LivingShow } from "./living-stage";
-import { useOnScreen } from "./use-on-screen";
 
 type Point = readonly [x: number, y: number];
 
@@ -134,9 +134,8 @@ export function LivingScene({
 	layers: readonly string[];
 	slug: string;
 }) {
-	const root = useRef<HTMLSpanElement>(null);
 	const show = useRef<LivingShow | null>(null);
-	const onScreen = useOnScreen(root);
+	const { onScreen, ref: root } = useOnScreen<HTMLSpanElement>();
 	const calm = useSyncExternalStore(
 		subscribeReducedMotion,
 		prefersReducedMotion,
@@ -165,7 +164,7 @@ export function LivingScene({
 			left = true;
 			show.current?.pause();
 		};
-	}, [banner, calm, onScreen, theme]);
+	}, [banner, calm, onScreen, root, theme]);
 
 	if (!theme) {
 		return null;

@@ -7,6 +7,7 @@
  * the one on titan.tf.
  */
 @import "../../web/src/micro.css";
+@import "../../web/src/seasons.css";
 @import "../../web/src/flair.css";
 @import "../../web/src/flair-hats.css";
 @import "../../web/src/flair-warpaints.css";
@@ -18,6 +19,7 @@
 @import "../../web/src/flair-theme-living.css";
 @import "../../web/src/flair-theme-own.css";
 @import "./flair-theme-art.css";
+@import "../../web/src/player-card.css";
 @import "../../web/src/backdrops.css";
 @import "../../web/src/level-badges.css";
 @import "../../web/src/birthday.css";

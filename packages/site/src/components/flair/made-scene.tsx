@@ -27,6 +27,7 @@ import { ART } from "@/components/flair/art";
 import { sceneVars } from "@/components/flair/own-theme";
 import { useOnScreen } from "@/hooks/use-on-screen";
 import { prefersReducedMotion, subscribeReducedMotion } from "@/lib/a11y";
+import { siteArt } from "@/lib/platform";
 
 import type { EffectStage } from "./scene-effects/stage";
 
@@ -115,7 +116,7 @@ export const PatternSheet = ({ amount, color, id, size }: ThemePattern) => (
 		style={{
 			...vars({
 				"--ink": color,
-				"--tile": `url("${patternPath(id)}")`,
+				"--tile": `url("${siteArt(patternPath(id))}")`,
 				"--tile-size": `${(PATTERN_TILE * size) / 100}px`,
 			}),
 			opacity: amount / 100,
@@ -137,9 +138,9 @@ function Ground({ scene }: Pick<ThemeLook, "scene">) {
 			className="theme-ground theme-ground--layer"
 			key={layer}
 			style={vars({
-				"--day": `url("${sceneLayerPath(scene.id, layer, "day")}")`,
+				"--day": `url("${siteArt(sceneLayerPath(scene.id, layer, "day"))}")`,
 				"--near": NEAR[layer],
-				"--night": `url("${sceneLayerPath(scene.id, layer, "night")}")`,
+				"--night": `url("${siteArt(sceneLayerPath(scene.id, layer, "night"))}")`,
 			})}
 		/>
 	));

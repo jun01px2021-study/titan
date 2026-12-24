@@ -30,7 +30,7 @@ import {
 import { PAINTERS } from "@/components/flair/scene-effects/paint";
 import { countOf } from "@/components/flair/scene-effects/show";
 import { EFFECT_SPECS } from "@/components/flair/scene-effects/specs";
-import { layerFiles } from "./theme-scene";
+import { layerFiles } from "@/components/flair/theme-scene";
 
 const inPublic = (path: string) =>
 	existsSync(new URL(`../../../public${path}`, import.meta.url));

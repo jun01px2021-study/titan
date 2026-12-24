@@ -10,6 +10,7 @@ import { InstallProvider } from "./components/install-provider";
 import { LegacyDlc } from "./components/legacy-dlc";
 import { ModWindow } from "./components/mod-window";
 import { OthersFlairStyle } from "./components/others-flair-style";
+import { PlayerCardLayer } from "./components/player-card-layer";
 import type { PageId } from "./components/sidebar";
 import { isPage, Sidebar } from "./components/sidebar";
 import { SiteConnect } from "./components/site-connect";
@@ -265,6 +266,7 @@ export function App() {
 						<SiteConnect />
 						<ModWindow />
 						<SoundWindow />
+						<PlayerCardLayer />
 					</>
 				)}
 				<UpdatePrompt />

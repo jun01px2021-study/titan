@@ -1,8 +1,8 @@
 // Pictures the launcher shares with the website, bundled from apps/web/public
 // at build time, so there is no second copy in the repo: the country flags of
 // the chat's server avatars, the class silhouettes drawn for players with
-// no avatar (both lists come from @hype/ui, as the website reads them) and
-// the coin art of the balances.
+// no avatar (both lists come from @hype/ui, as the website reads them),
+// the coin art of the balances and the stat icons of the player card.
 import { classAvatar } from "@hype/ui/lib/class-avatar";
 import { flagFile } from "@hype/ui/lib/flags";
 import type { CSSProperties } from "react";
@@ -21,6 +21,29 @@ const CURRENCIES = import.meta.glob<string>(
 	"../../../web/public/art/currency/*-96.webp",
 	{ eager: true, import: "default", query: "?url" }
 );
+
+// Shapes only: a mask never loads from another address, so these come along.
+const STAT_SHAPES = import.meta.glob<string>(
+	[
+		"../../../web/public/hud/tf2/building-kills.webp",
+		"../../../web/public/hud/tf2/{glyph,kills,leaderboard}/*.webp",
+	],
+	{ eager: true, import: "default", query: "?url" }
+);
+
+/** The website's path of each picture above, to its bundled URL. */
+const BY_PATH = new Map(
+	Object.entries({ ...CLASSES, ...CURRENCIES, ...STAT_SHAPES }).map(
+		([file, url]) => [file.slice(file.indexOf("/public/") + 7), url]
+	)
+);
+
+/** The bundled copy of a picture of the website ("/art/…"), or null. */
+export function bundledArt(path: string): string | null {
+	const [file = "", mark] = path.split("#");
+	const url = BY_PATH.get(file);
+	return url ? url + (mark ? `#${mark}` : "") : null;
+}
 
 /** File name without its ending (`.svg`) to its bundled URL. */
 function byName(

@@ -4,6 +4,7 @@ import type {
 	ChatMessage,
 } from "@hype/contracts/chat";
 import { channelMark } from "@hype/contracts/chat-view";
+import { PlayerLink } from "@hype/site/components/social/profile-hover";
 import { Button } from "@hype/ui/components/button";
 import {
 	Popover,
@@ -143,16 +144,18 @@ export function ChannelPlayersButton({ players }: { players: ChatAuthor[] }) {
 					// Room at the top: the first player's hat stands above the row.
 					<ul className="-mx-1 -mt-2 max-h-72 space-y-0.5 overflow-y-auto pt-2">
 						{players.map((player) => (
-							<li
-								className="flex items-center gap-2.5 rounded-lg px-1 py-1"
-								key={player.steamId}
-							>
-								<span aria-hidden="true">
-									<AuthorAvatar author={player} className="size-6" />
-								</span>
-								<span className="min-w-0 truncate font-medium text-sm">
-									{player.name}
-								</span>
+							<li key={player.steamId}>
+								<PlayerLink
+									className="flex items-center gap-2.5 rounded-lg px-1 py-1 outline-none hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring"
+									steamId={player.steamId}
+								>
+									<span aria-hidden="true">
+										<AuthorAvatar author={player} className="size-6" />
+									</span>
+									<span className="min-w-0 truncate font-medium text-sm">
+										{player.name}
+									</span>
+								</PlayerLink>
 							</li>
 						))}
 					</ul>

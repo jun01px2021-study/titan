@@ -7,24 +7,21 @@ import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { ThemeLook } from "@hype/contracts/theme-look";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
-import { type CSSProperties, useRef } from "react";
+import type { CSSProperties } from "react";
 
-import { ART } from "@/components/flair/art";
-import {
-	flairSlug,
-	ownerAttr,
-	wornDesign,
-	wornTheme,
-} from "@/components/flair/flair-model";
-import { MOTION_LAYERS, sceneVars } from "@/components/flair/own-theme";
+import { useOnScreen } from "@/hooks/use-on-screen";
+import { siteArt } from "@/lib/platform";
+
+import { ART } from "./art";
+import { flairSlug, ownerAttr, wornDesign, wornTheme } from "./flair-model";
 import { LIVING_VIEWS, LivingScene } from "./living-scene";
-import { useOnScreen } from "./use-on-screen";
+import { MOTION_LAYERS, sceneVars } from "./own-theme";
 
 // A design with drawn layers, a finish or effects loads its code when a page
 // has one, so it stays out of every profile's first load
 // (scripts/webperf/bundle-budget.ts). The server still draws it.
 const MadeScene = dynamic(() =>
-	import("@/components/flair/made-scene").then((m) => m.MadeScene)
+	import("./made-scene").then((m) => m.MadeScene)
 );
 
 /** The moving layers of each theme, back to front. A still one has none. */
@@ -103,7 +100,10 @@ export function layerFiles(slug: string, layer: string, banner: boolean) {
 
 const pictures = (files: Record<string, string>): CSSProperties =>
 	Object.fromEntries(
-		Object.entries(files).map(([name, file]) => [`--${name}`, `url("${file}")`])
+		Object.entries(files).map(([name, file]) => [
+			`--${name}`,
+			`url("${siteArt(file)}")`,
+		])
 	);
 
 function Layer({
@@ -217,8 +217,7 @@ export function ThemeScene({
 
 /** The moving part of a theme over its own banner; still while off screen. */
 export function ThemeBannerMotion({ theme }: { theme: string }) {
-	const ref = useRef<HTMLSpanElement>(null);
-	const onScreen = useOnScreen(ref);
+	const { onScreen, ref } = useOnScreen<HTMLSpanElement>();
 	return (
 		<span
 			{...ART}

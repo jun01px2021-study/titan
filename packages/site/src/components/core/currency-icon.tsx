@@ -1,5 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
 
+import { siteArt } from "@/lib/platform";
+
 /**
  * The currency art (public/art/currency; the 512px masters sit next to the
  * 96px files used here). Each icon takes the props a lucide icon takes in
@@ -73,7 +75,7 @@ export function CurrencyIcon({
 			decoding="async"
 			draggable={false}
 			height={96}
-			src={CURRENCY_ART[currency]}
+			src={siteArt(CURRENCY_ART[currency])}
 			width={96}
 		/>
 	);

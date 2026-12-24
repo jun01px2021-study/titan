@@ -7,6 +7,7 @@ import type {
 import { isDiscordAuthor } from "@hype/contracts/chat-discord";
 import { NameTagText } from "@hype/site/components/name-tags/tagged-name";
 import { PlayerMarks } from "@hype/site/components/social/player-marks";
+import { PlayerLink } from "@hype/site/components/social/profile-hover";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "cn";
 import { Trash2Icon } from "lucide-react";
@@ -96,7 +97,7 @@ function MentionPill({
 	const tag = (worn: NonNullable<typeof tags>["front"]) =>
 		worn && (own ? worn.text : <NameTagText tag={worn} />);
 	return (
-		<button
+		<PlayerLink
 			className={cn(
 				"rounded-sm px-1 text-left font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
 				own
@@ -104,9 +105,7 @@ function MentionPill({
 					: "bg-brand/15 hover:bg-brand/25",
 				!(own || colored) && "text-brand-text"
 			)}
-			onClick={() => openProfile(steamId)}
-			title={`${text}'s profile`}
-			type="button"
+			steamId={steamId}
 		>
 			{badge && !own ? (
 				<>
@@ -123,7 +122,7 @@ function MentionPill({
 				{text}
 			</span>
 			{tags?.back ? <> {tag(tags.back)}</> : null}
-		</button>
+		</PlayerLink>
 	);
 }
 
@@ -203,15 +202,14 @@ function GroupPicture({ author }: { author: ChatAuthor }) {
 			{picture}
 		</span>
 	) : (
-		<button
+		<PlayerLink
 			aria-hidden="true"
 			className="shrink-0 rounded-full"
-			onClick={() => openProfile(author.steamId)}
+			steamId={author.steamId}
 			tabIndex={-1}
-			type="button"
 		>
 			{picture}
-		</button>
+		</PlayerLink>
 	);
 }
 
@@ -371,13 +369,12 @@ export function PresenceLine({ item }: { item: ChatPresence }) {
 					<span aria-hidden="true">
 						<AuthorAvatar author={author} className="size-4" />
 					</span>
-					<button
+					<PlayerLink
 						className="rounded-sm font-medium text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-						onClick={() => openProfile(author.steamId)}
-						type="button"
+						steamId={author.steamId}
 					>
 						{author.name}
-					</button>
+					</PlayerLink>
 				</>
 			)}
 			<span className="min-w-0 [overflow-wrap:anywhere]">

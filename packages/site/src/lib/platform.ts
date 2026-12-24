@@ -55,5 +55,9 @@ export function setPlatform(next: Platform) {
 	current = next;
 }
 
+/** The address of a picture of the site; a full address stays as it is. */
+export const siteArt = (path: string): string =>
+	path.startsWith("/") ? current.art(path) : path;
+
 /** `fetch` of the current platform. */
 export const siteFetch: SiteFetch = (path, init) => current.fetch(path, init);

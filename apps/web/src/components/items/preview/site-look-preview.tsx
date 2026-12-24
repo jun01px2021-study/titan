@@ -23,8 +23,11 @@ const UnusualStage = dynamic(
 	{ loading: () => <div className="tf2-skin-stage" />, ssr: false }
 );
 
-/** The Flair tried on with what the viewer wears, on their own card. */
-function FlairTryOn({ item }: { item: FlairItem }) {
+/**
+ * The Flair tried on with what the viewer wears, on their own profile and
+ * player card; `compact` leaves the player card out.
+ */
+function FlairTryOn({ compact, item }: { compact: boolean; item: FlairItem }) {
 	const { data: me } = useMe();
 	const flair = useQuery({
 		enabled: Boolean(me),
@@ -36,6 +39,7 @@ function FlairTryOn({ item }: { item: FlairItem }) {
 		// Your other looks join when they are read: the card is as tall without.
 		return (
 			<FlairPreview
+				card={!compact}
 				loadout={tryOn(flair.data?.equipped ?? {}, {
 					id: item.id,
 					kind: item.kind,
@@ -88,7 +92,7 @@ export function SiteLookPreview({
 	const effect = piece && !compact ? unusualEffectOf(piece) : undefined;
 	return (
 		<div className={className}>
-			{flair ? <FlairTryOn item={flair} /> : null}
+			{flair ? <FlairTryOn compact={compact} item={flair} /> : null}
 			{piece && effect ? <UnusualStage effect={effect} item={piece} /> : null}
 			{piece && !effect ? (
 				<div className="aspect-[4/3]">

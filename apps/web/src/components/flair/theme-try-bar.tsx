@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useMyBundle } from "@/components/commerce/bundles/use-bundles";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 
-import { ThemeThumb } from "./theme-scene";
+import { ThemeThumb } from "@/components/flair/theme-scene";
 import { useMyFlair } from "./use-my-flair";
 import { WearButton, WearSetButton } from "./wear-button";
 

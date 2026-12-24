@@ -2,6 +2,7 @@ import type { ChatAuthor, ChatBadge } from "@hype/contracts/chat";
 import { isDiscordAuthor } from "@hype/contracts/chat-discord";
 import { roleMarkOf } from "@hype/contracts/role-marks";
 import { PlayerPicture } from "@hype/site/components/player/player-picture";
+import { PlayerLink } from "@hype/site/components/social/profile-hover";
 import { RoleMark } from "@hype/site/components/social/role-mark";
 import { AvatarFallback } from "@hype/ui/components/avatar";
 import { cn } from "cn";
@@ -82,8 +83,8 @@ export function openProfile(steamId: string) {
 }
 
 /**
- * The player's name in their site colour; opens their profile. A plain name
- * for someone writing from Discord.
+ * The player's name in their site colour: hover shows their card (#1834), a
+ * press opens their profile. A plain name for someone writing from Discord.
  */
 export function AuthorName({
 	author,
@@ -96,21 +97,19 @@ export function AuthorName({
 		return <span className={cn("font-medium", className)}>{author.name}</span>;
 	}
 	return (
-		<button
+		<PlayerLink
 			className={cn(
 				"ln-name rounded-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
 				className
 			)}
-			onClick={() => openProfile(author.steamId)}
+			steamId={author.steamId}
 			style={
 				author.nameColor
 					? ({ "--name": `#${author.nameColor}` } as CSSProperties)
 					: undefined
 			}
-			title={`${author.name}'s profile`}
-			type="button"
 		>
 			{author.name}
-		</button>
+		</PlayerLink>
 	);
 }

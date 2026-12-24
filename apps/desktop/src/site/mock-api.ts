@@ -269,15 +269,33 @@ const NEWS: News = {
 	],
 };
 
-function read(route: string, query: URLSearchParams): SiteAnswer | null {
-	if (route === NEWS_PATH && mocked("news")) {
-		return json(200, NEWS);
-	}
+/** What players wear, and the card of one of them. */
+function lookAnswer(route: string): SiteAnswer | null {
 	if (route === "/api/social/streaks") {
 		return json(200, { streaks: mocked("worn-look") ? WORN_STREAKS : {} });
 	}
 	if (route === "/api/social/levels") {
 		return json(200, { levels: mocked("worn-look") ? WORN_LEVELS : {} });
+	}
+	// The player card (#1834): who someone is, their look, and no more.
+	const who = Object.entries(WORN_LEVELS).find(
+		([steamId]) => route === `/api/social/profiles/${steamId}`
+	);
+	if (who && mocked("worn-look")) {
+		const [steamId, { flair, level }] = who;
+		const user = { ...author(2, "Kiwi", level), flair, steamId };
+		return json(200, { isPrivate: true, user, viewable: false });
+	}
+	return null;
+}
+
+function read(route: string, query: URLSearchParams): SiteAnswer | null {
+	if (route === NEWS_PATH && mocked("news")) {
+		return json(200, NEWS);
+	}
+	const look = lookAnswer(route);
+	if (look) {
+		return look;
 	}
 	if (route === "/api/core/viewer") {
 		return json(200, signedIn() ? viewer() : null);

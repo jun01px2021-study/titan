@@ -1,0 +1,66 @@
+/*
+ * The player card (#1834, components/social/player-card.tsx): the popover on a
+ * player, the drawer of a phone and the previews of the look. The art itself
+ * is that of the profile (flair.css, flair-effects.css, flair-themes.css).
+ *
+ *  - The text stands on the card's own colour, never on the art: the banner
+ *    ends above it, and the effect fades out behind it.
+ *  - Nothing here moves with `prefers-reduced-motion` or in low performance
+ *    mode: the effect is its still picture.
+ */
+.player-card {
+	--card-art: 7rem;
+	position: relative;
+	overflow: clip;
+	color: var(--popover-foreground);
+	background: var(--popover);
+	isolation: isolate;
+}
+.player-card-art {
+	position: relative;
+	height: var(--card-art);
+	overflow: hidden;
+}
+/* A member's own scene fills the strip instead of the window. */
+.player-card-art .theme-scene {
+	position: absolute;
+	z-index: 0;
+}
+.player-card-art .theme-scene.theme-scene--own::after {
+	content: none;
+}
+/* Half over the banner, with room above it for the hat. */
+.player-card-face {
+	width: fit-content;
+	padding: 0.25rem;
+	margin: -3.25rem 0 0 -0.25rem;
+	background: var(--popover);
+	border-radius: 50%;
+}
+
+/* -------------------------------- effect -------------------------------- */
+/* Over the whole card, behind the words, and never in the way of a click. */
+.player-card-effect {
+	/* A card is about twice as tall as the banner of a profile (flair.css). */
+	--fx-tall: 1.9;
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+	mask-image: linear-gradient(
+		#000 var(--card-art),
+		rgb(0 0 0 / 0.45) calc(var(--card-art) + 5rem)
+	);
+}
+@media (prefers-reduced-motion: no-preference) {
+	.player-card-effect > * {
+		transform-origin: 50% 0;
+		animation: player-card-effect-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	}
+}
+@keyframes player-card-effect-in {
+	from {
+		opacity: 0;
+		transform: scale(1.35);
+	}
+}

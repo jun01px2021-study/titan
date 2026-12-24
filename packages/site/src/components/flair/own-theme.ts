@@ -22,6 +22,8 @@ import { themeColours } from "@hype/contracts/theme-readable";
 import { sceneThumbPath } from "@hype/contracts/theme-scenery";
 import type { CSSProperties } from "react";
 
+import { siteArt } from "@/lib/platform";
+
 import { flairSlug } from "./flair-model";
 
 /** One moving picture over a scene, drawn for one of the shop themes. */
@@ -51,7 +53,7 @@ export const MOTION_LAYERS: Readonly<
 
 type Vars = Record<`--${string}`, string>;
 
-const url = (path: string): string => `url(${JSON.stringify(path)})`;
+const url = (path: string): string => `url(${JSON.stringify(siteArt(path))})`;
 
 const paletteVars = (time: "day" | "night", palette: ThemePalette): Vars =>
 	Object.fromEntries(

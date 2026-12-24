@@ -7,8 +7,10 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { preload as preloadImage } from "react-dom";
 
-import { BannerArt } from "@/components/flair/art";
-import { ownerAttr, wornId, wornTheme } from "@/components/flair/flair-model";
+import { siteArt } from "@/lib/platform";
+
+import { BannerArt } from "./art";
+import { ownerAttr, wornId, wornTheme } from "./flair-model";
 import { ProfileEffect } from "./profile-effect";
 import { ThemeBannerMotion } from "./theme-scene";
 
@@ -26,17 +28,20 @@ export const DEFAULT_BANNER = "/art/banners/titan-hq.webp";
  * equipped effect plays over both. The background stays underneath, so it
  * comes back when "Show other players' flair" hides the banner. The banner of
  * a profile theme moves while its theme is worn too, unless the player put an
- * effect on top of it.
+ * effect on top of it. `effectOver` leaves the effect out: the player card
+ * plays it over the whole card (player-card.tsx).
  */
 export function ProfileBanner({
 	background,
 	className,
+	effectOver = false,
 	flair,
 	preload = false,
 	steamId,
 }: {
 	background?: string | null;
 	className?: string;
+	effectOver?: boolean;
 	flair?: FlairLoadout | null;
 	/**
 	 * The banner is the page's LCP (a profile's header). A CSS background is
@@ -54,7 +59,7 @@ export function ProfileBanner({
 		themeHides(flair, "effect")
 			? theme
 			: undefined;
-	const src = background || DEFAULT_BANNER;
+	const src = siteArt(background || DEFAULT_BANNER);
 	// The banner of a theme covers it, so it need not come first.
 	if (preload && !(banner && themeOfSetItem(banner))) {
 		preloadImage(src, { as: "image", fetchPriority: "high" });
@@ -73,7 +78,7 @@ export function ProfileBanner({
 		>
 			{banner ? <BannerArt id={banner} /> : null}
 			{moving ? <ThemeBannerMotion theme={moving} /> : null}
-			{effect ? <ProfileEffect id={effect} /> : null}
+			{effect && !effectOver ? <ProfileEffect id={effect} /> : null}
 		</div>
 	);
 }

@@ -2,6 +2,7 @@ import { AvatarFallback } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 import { classAvatar } from "@/lib/class-avatar";
+import { siteArt } from "@/lib/platform";
 
 function look(seed: string | null | undefined): {
 	href: string;
@@ -9,7 +10,7 @@ function look(seed: string | null | undefined): {
 } {
 	const { tfClass, tones } = classAvatar(seed);
 	return {
-		href: `/avatars/class/${tfClass}.svg#s`,
+		href: siteArt(`/avatars/class/${tfClass}.svg#s`),
 		style: {
 			"--lit": tones.lit,
 			background: `radial-gradient(72% 72% at 50% 36%, ${tones.glow}, ${tones.base} 55%, ${tones.edge})`,

@@ -58,7 +58,7 @@ export function ProfileHoverCard() {
 				{({ payload }) => (
 					<HoverCardContent
 						align="start"
-						className="w-72 rounded-2xl p-4 shadow-lg"
+						className="w-80 overflow-hidden rounded-2xl p-0 shadow-lg"
 						sideOffset={8}
 					>
 						{payload ? <ProfileHoverBody steamId={payload} /> : null}

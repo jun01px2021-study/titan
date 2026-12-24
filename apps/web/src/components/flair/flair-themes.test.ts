@@ -6,9 +6,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { THEME_FLAIR } from "@hype/contracts/flair-catalog";
 
 import { flairSlug } from "@/components/flair/flair-model";
-import { launchArt } from "./living-launch";
-import { LIVING_VIEWS } from "./living-scene";
-import { layerFiles, THEME_LAYERS } from "./theme-scene";
+import { launchArt } from "@/components/flair/living-launch";
+import { LIVING_VIEWS } from "@/components/flair/living-scene";
+import { layerFiles, THEME_LAYERS } from "@/components/flair/theme-scene";
 
 const read = (path: string) =>
 	readFileSync(new URL(path, import.meta.url), "utf8");

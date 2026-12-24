@@ -198,7 +198,7 @@ export function ProfileLookView({
 				className="rounded-lg bg-tint p-3"
 			>
 				<GroupTitle title="Your look" />
-				<FlairPreview loadout={equipped} self={self} />
+				<FlairPreview card={false} loadout={equipped} self={self} />
 				{/* One row to swipe on a phone, so the items stay near. */}
 				<div className="-mx-1 mt-2 flex gap-2 overflow-x-auto p-1 *:shrink-0 lg:flex-wrap">
 					{avatarSlot}

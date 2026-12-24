@@ -8,7 +8,7 @@ not affiliated with or endorsed by Valve.
 ## Profile banner (`/u/[steamId]`, the flair previews)
 
 The banner a profile shows when the player has no profile background of their
-own (`DEFAULT_BANNER` in `src/components/flair/profile-banner.tsx`).
+own (`DEFAULT_BANNER` in `packages/site/src/components/flair/profile-banner.tsx`).
 
 | File | What it is | Source |
 | --- | --- | --- |

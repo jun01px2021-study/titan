@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { isBannedAnswer, noteBanned } from "../lib/ban";
 import { pushUrl } from "../lib/nav-history";
 import { call, errorMessage, isTauri } from "../lib/tauri";
+import { bundledArt } from "../lib/web-assets";
 import {
 	abortable,
 	type SiteAnswer,
@@ -70,8 +71,8 @@ function signIn() {
 /** Once, before the first of the website's components renders. */
 export function installLauncherPlatform() {
 	setPlatform({
-		// The site's pictures are not in the app: they come from the site.
-		art: siteHref,
+		// Few of the site's pictures are in the app: the rest come from the site.
+		art: (path) => bundledArt(path) ?? siteHref(path),
 		// A post with only a picture would look empty without it (#743).
 		failedPicture: "retry",
 		fetch: launcherFetch,
