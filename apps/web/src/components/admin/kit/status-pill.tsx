@@ -68,9 +68,12 @@ const ROLE_LABEL: Record<string, string> = {
 	user: "Player",
 };
 
+/** A site role in words, for a line of text. */
+export const roleLabel = (role: string) => ROLE_LABEL[role] ?? role;
+
 /** Site role as a pill ("Moderator", "Admin", "Owner"); plain text for players. */
 export function RolePill({ role }: { role: string }) {
-	const label = ROLE_LABEL[role] ?? role;
+	const label = roleLabel(role);
 	if (role === "user") {
 		return <span className="text-muted-foreground text-sm">{label}</span>;
 	}

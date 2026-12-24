@@ -46,8 +46,9 @@ describe("route manifest", () => {
 		expect(manifest.filter((r) => r.pattern.includes("@"))).toEqual([]);
 	});
 
-	test("the team page is for all staff, a new item for root only", () => {
+	test("the team page is for all staff, its activity and a new item for root only", () => {
 		expect(byPattern.get("/admin/staff")?.access).toBe("staff");
+		expect(byPattern.get("/admin/staff/activity")?.access).toBe("root");
 		expect(byPattern.get("/admin/items/new")?.access).toBe("root");
 	});
 

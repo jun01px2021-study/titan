@@ -1,5 +1,6 @@
-// Response schemas (OpenAPI) of the players list and the team list. They
-// mirror AdminUserPage and TeamList in @hype/contracts; dates are ISO strings.
+// Response schemas (OpenAPI) of the players list, the team list and the staff
+// activity overview. They mirror AdminUserPage, TeamList and StaffActivity in
+// @hype/contracts; dates are ISO strings.
 import { ADMIN_RANKS } from "@hype/contracts/admin-xp";
 import { z } from "zod";
 
@@ -83,6 +84,45 @@ export const staffListSchema = z.object({
 			steamId: z.string(),
 			today: z.object({ cap: z.number().int(), xp: z.number().int() }),
 			xp: z.number().int(),
+		})
+	),
+});
+
+/** `days=`: STAFF_ACTIVITY_DAYS as text, the way a query string carries them. */
+export const staffActivityQuerySchema = z.object({
+	days: z.enum(["7", "30"]).default("7"),
+});
+
+export const staffActivitySchema = z.object({
+	days: z.number().int(),
+	items: z.array(
+		z.object({
+			actions: z.object({
+				appeals: count,
+				bans: count,
+				content: count.describe("Gallery decisions and spam removed"),
+				discord: count,
+				kicks: count,
+				mutes: count.describe("Mutes and gags"),
+				other: count.describe("Events hosted and server issues"),
+				tickets: count.describe("Reports and tickets closed"),
+				warnings: count,
+			}),
+			followups: z.object({
+				review: count.describe("Written, waiting for an owner"),
+				waiting: count.describe("Asked and not written yet, or sent back"),
+			}),
+			hours: z
+				.number()
+				.nullable()
+				.describe("On the game servers in the period; null without a SteamID"),
+			id: z.string(),
+			image: z.string().nullable().describe("Steam picture"),
+			lastActionAt: isoDate.describe("Last action ever; null = never"),
+			name: z.string(),
+			role: z.string(),
+			steamId: z.string(),
+			total: count,
 		})
 	),
 });

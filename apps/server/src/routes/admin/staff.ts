@@ -27,6 +27,7 @@ import {
 	removeStaff,
 	upsertStaff,
 } from "../../services/admin/staff";
+import { staffActivity } from "../../services/admin/staff-activity";
 import { queueStaffRefresh } from "../../services/admin/staff-sync";
 import { listTeam } from "../../services/admin/team";
 import { notify } from "../../services/core/notifications";
@@ -39,7 +40,12 @@ import {
 	ownerLately,
 	resetTwoStep,
 } from "../../services/two-step/store";
-import { staffListSchema, staffServerChoicesSchema } from "./people-schemas";
+import {
+	staffActivityQuerySchema,
+	staffActivitySchema,
+	staffListSchema,
+	staffServerChoicesSchema,
+} from "./people-schemas";
 import { actorOf, idParam, loadTarget, targetLabel } from "./shared";
 
 /** Ids are hex: the same account may come in capital letters. */
@@ -64,6 +70,20 @@ export const staffRoutes = new Hono<AppEnv>()
 			c.json({
 				items: await listTeam({ manage: hasRole(currentUser(c).role, "root") }),
 			})
+	)
+	/** GET /api/admin/staff/activity?days=7|30 — root: what each staff member did (#242). */
+	.get(
+		"/staff/activity",
+		describe({
+			response: staffActivitySchema,
+			summary:
+				"What every staff member did in the last 7 or 30 days: actions by type, last action, hours on the servers and open follow-ups",
+			tags: ["admin"],
+		}),
+		requireRole("root"),
+		validate("query", staffActivityQuerySchema),
+		async (c) =>
+			c.json(await staffActivity(c.req.valid("query").days === "30" ? 30 : 7))
 	)
 	/** GET /api/admin/staff/servers — mod+: servers and modes of the scope pickers (bans, admin grants). */
 	.get(

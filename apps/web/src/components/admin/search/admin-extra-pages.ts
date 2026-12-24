@@ -2,6 +2,7 @@
 // (#1126, #1746). The rest of the search list: ./admin-search-index.ts.
 import type { Role } from "@hype/auth/role-rank";
 import {
+	ActivityIcon,
 	LayersIcon,
 	type LucideIcon,
 	PackagePlusIcon,
@@ -54,6 +55,14 @@ export const EXTRA_PAGES: (LocalEntry & {
 		minRole: "root",
 		sub: "Support · bill a sponsored server",
 		title: "New invoice",
+	},
+	{
+		href: "/admin/staff/activity",
+		icon: ActivityIcon,
+		keywords: "page moderators actions bans mutes tickets hours last active",
+		minRole: "root",
+		sub: "People · what each staff member did in 7 or 30 days",
+		title: "Staff activity",
 	},
 	{
 		href: "/admin/servers/plugins/reload",

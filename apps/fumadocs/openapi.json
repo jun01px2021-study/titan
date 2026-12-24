@@ -5327,6 +5327,69 @@
 				"x-required-role": "root"
 			}
 		},
+		"/api/admin/staff/activity": {
+			"get": {
+				"operationId": "get_api_admin_staff_activity",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"days": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"actions": {
+														"type": "object",
+														"properties": {
+															"appeals": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"bans": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"content": {"type":"integer","minimum":0,"maximum":9007199254740991,"description":"Gallery decisions and spam removed"},
+															"discord": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"kicks": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"mutes": {"type":"integer","minimum":0,"maximum":9007199254740991,"description":"Mutes and gags"},
+															"other": {"type":"integer","minimum":0,"maximum":9007199254740991,"description":"Events hosted and server issues"},
+															"tickets": {"type":"integer","minimum":0,"maximum":9007199254740991,"description":"Reports and tickets closed"},
+															"warnings": {"type":"integer","minimum":0,"maximum":9007199254740991}
+														},
+														"required": ["appeals","bans","content","discord","kicks","mutes","other","tickets","warnings"],
+														"additionalProperties": false
+													},
+													"followups": {"type":"object","properties":{"review":{"type":"integer","minimum":0,"maximum":9007199254740991,"description":"Written, waiting for an owner"},"waiting":{"type":"integer","minimum":0,"maximum":9007199254740991,"description":"Asked and not written yet, or sent back"}},"required":["review","waiting"],"additionalProperties":false},
+													"hours": {"description":"On the game servers in the period; null without a SteamID","type":["number","null"]},
+													"id": {"type":"string"},
+													"image": {"description":"Steam picture","type":["string","null"]},
+													"lastActionAt": {"description":"Last action ever; null = never","type":["string","null"]},
+													"name": {"type":"string"},
+													"role": {"type":"string"},
+													"steamId": {"type":"string"},
+													"total": {"type":"integer","minimum":0,"maximum":9007199254740991}
+												},
+												"required": ["actions","followups","hours","id","image","lastActionAt","name","role","steamId","total"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["days","items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "What every staff member did in the last 7 or 30 days: actions by type, last action, hours on the servers and open follow-ups",
+				"parameters": [{"in":"query","name":"days","required":false,"schema":{"default":"7","type":"string","enum":["7","30"]}}],
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			}
+		},
 		"/api/admin/staff/servers": {
 			"get": {
 				"operationId": "get_api_admin_staff_servers",

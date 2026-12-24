@@ -25,7 +25,7 @@ type Id = string | mongoose.Types.ObjectId;
 export const ACTIVITY_WINDOW_MS = 604_800 * 1000;
 
 /** Legacy excluded map-rating logs (`log LIKE '%<> rated%'`) from the follow-up queue. */
-const RATED_LOG = /<> rated/;
+export const RATED_LOG = /<> rated/;
 
 export interface StaffActor {
 	id: Id;
@@ -189,7 +189,8 @@ export async function listTeamActivity(now = new Date()) {
 	return { past: past.map(toServerLogDto), queue: queue.map(toServerLogDto) };
 }
 
-const ACTION_REQUIRED: ServerLogStatus[] = [
+/** A follow-up the staff member still has to write, or write again. */
+export const ACTION_REQUIRED: ServerLogStatus[] = [
 	"required",
 	"rejected",
 	"not_accepted",

@@ -40,6 +40,7 @@
 //   GET    /users/:id/creator            mod     creator tag (YouTuber / Twitch Streamer chat prefix)
 //   PATCH  /users/:id/creator            admin   set handles; DELETE /users/:id/creator/:platform clears one (staff log)
 //   GET    /staff, PUT|DELETE /staff/:id root    staff roles (manage.php → core RoleGrant)
+//   GET    /staff/activity       root    what each staff member did in 7 or 30 days (#242)
 //   /feeds/*                      admin   news feeds (RSS bots), see ./admin/feeds.ts
 //   GET    /ledger/:id, /ledger/:id/chart  admin  any player's ledger, see ./admin/ledger.ts
 //   GET    /economy, /economy/ledger       admin  the whole economy, by country, see ./admin/economy.ts

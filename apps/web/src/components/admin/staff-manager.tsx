@@ -6,6 +6,7 @@ import type { TeamMember } from "@hype/contracts/staff-people";
 import { Button } from "@hype/ui/components/button";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+	ActivityIcon,
 	ArrowLeftIcon,
 	SearchIcon,
 	ShieldIcon,
@@ -114,10 +115,20 @@ function TeamList({
 						Your XP
 					</Button>
 					{canManage ? (
-						<Button onClick={() => setPicking(true)}>
-							<UserPlusIcon />
-							Add member
-						</Button>
+						<>
+							<Button
+								nativeButton={false}
+								render={<Link href="/admin/staff/activity" />}
+								variant="outline"
+							>
+								<ActivityIcon />
+								Activity
+							</Button>
+							<Button onClick={() => setPicking(true)}>
+								<UserPlusIcon />
+								Add member
+							</Button>
+						</>
 					) : null}
 				</>
 			}
