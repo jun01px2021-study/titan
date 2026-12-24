@@ -35,6 +35,18 @@ export async function findComment(id: string): Promise<CommentDoc> {
 	return comment;
 }
 
+/** Nobody sees a reply that is deleted, or whose top-level comment is. */
+export async function isShown(comment: CommentDoc): Promise<boolean> {
+	return (
+		comment.deleted === FORUM_DELETED.none &&
+		(!comment.parentId ||
+			(await ForumCommentModel.exists({
+				_id: comment.parentId,
+				deleted: FORUM_DELETED.none,
+			})) !== null)
+	);
+}
+
 /**
  * Toggle a like (legacy 'liked' | 'disliked'), or set an explicit state when
  * `desired` is given (PUT — safe to retry). The author is notified at most

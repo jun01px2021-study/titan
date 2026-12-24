@@ -81,7 +81,7 @@ export const rewardMessage = (reward: DailyReward | null | undefined) => {
 	}
 	const what = {
 		forumComment: "commenting on a forum thread",
-		forumReact: "reacting to a forum thread",
+		forumReact: "reacting on the forum",
 		forumThread: "creating a forum thread",
 	}[reward.kind];
 	return `You have collected ${reward.gems} gems for ${what}.`;

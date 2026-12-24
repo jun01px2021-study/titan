@@ -6,18 +6,17 @@ import type {
 } from "@hype/contracts/forum";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import { type OwnReaction, withReaction } from "./own-reaction";
-import {
-	type ReactionGroup,
-	rewardMessage,
-	type ThreadDetail,
-	type ToggleReactionResponse,
+import type {
+	ReactionGroup,
+	ThreadDetail,
+	ToggleReactionResponse,
 } from "./types";
+import { useReaction } from "./use-reaction";
 
 export const threadKey = (id: string) => ["forum", "thread", id] as const;
 
@@ -55,7 +54,6 @@ const withReactions = (
 export function useThreadActions(detail: ThreadDetail) {
 	const queryClient = useQueryClient();
 	const router = useRouter();
-	const invalidateMe = useInvalidateMe();
 	const { id } = detail.thread;
 	const setDetail = (patch: (d: ThreadDetail) => ThreadDetail) =>
 		queryClient.setQueryData<ThreadDetail>(threadKey(id), (d) =>
@@ -99,22 +97,9 @@ export function useThreadActions(detail: ThreadDetail) {
 			}),
 		],
 	});
-	const react = useInstantSave<OwnReaction, ToggleReactionResponse>({
-		failed: ({ reacted }) =>
-			reacted ? "Reaction was not added" : "Reaction was not removed",
-		onSaved: (r) => {
-			const reward = rewardMessage(r.reward);
-			if (reward) {
-				toast.success(reward);
-				invalidateMe();
-			}
-		},
+	const react = useReaction({
+		address: () => `/api/forum/threads/${id}`,
 		refresh,
-		save: ({ emote, reacted }) =>
-			api.put<ToggleReactionResponse>(`/api/forum/threads/${id}/reactions`, {
-				emoteId: emote.id,
-				reacted,
-			}),
 		scope: threadKey(id),
 		views: [
 			instantView<ThreadDetail, OwnReaction, ToggleReactionResponse>({

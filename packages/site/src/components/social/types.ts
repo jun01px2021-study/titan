@@ -2,6 +2,7 @@
 import type { AdminBadge } from "@hype/contracts/admin-xp";
 import type { FeaturedItem } from "@hype/contracts/featured-items";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
+import type { ReactionGroup } from "@hype/contracts/forum";
 import type { PostGuild } from "@hype/contracts/guild-social";
 import type { GuildTagRef } from "@hype/contracts/guilds";
 import type { ContributorRepo } from "@hype/contracts/linked-accounts";
@@ -15,6 +16,7 @@ import type { NameTags } from "@/components/name-tags/types";
 import type { ItemCardProps } from "@/lib/item-slots";
 
 import type { NewsItem } from "./news/types";
+import type { PostAttachment } from "./post-attachment";
 
 export type Role = "user" | "mod" | "admin" | "root";
 
@@ -156,24 +158,6 @@ export interface FeedPost {
 	subscribed: boolean;
 }
 
-/**
- * One photo on a post. Only pictures the site stores itself are drawn
- * (media.titan.tf or a path on the site); anything else is skipped.
- */
-export interface PostAttachment {
-	/** Short description for screen readers, written by the author. */
-	alt?: string;
-	/** Average colour ("#3a4f6b"), shown until the picture has loaded. */
-	color?: string;
-	height: number;
-	id: string;
-	/** A smaller version for the card ring, when one is stored. */
-	thumbUrl?: string;
-	/** The full-size version, for the viewer. */
-	url: string;
-	width: number;
-}
-
 export interface FeedComment {
 	author: AuthorSummary;
 	/**
@@ -204,6 +188,8 @@ export interface FeedComment {
 	likedByPostAuthor: boolean;
 	message: string;
 	postId: string;
+	/** Emote reactions, which only forum replies have (#1235). */
+	reactions?: ReactionGroup[];
 	/** A reply: the top-level comment it sits under (unset: top level). */
 	replyTo?: string | null;
 }

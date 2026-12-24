@@ -9,7 +9,7 @@ import { blockedIdsOf } from "../social/block-checks";
 import { withFolds } from "../support/reported-comments";
 import { assertNotArchived, NOT_ARCHIVED } from "./archive";
 import { type CommentDoc, hydrate } from "./comment-dto";
-import { findComment } from "./comment-likes";
+import { findComment, isShown } from "./comment-likes";
 import { commentNotFound, ForumError, threadNotFound } from "./errors";
 import { type ClientSession, Types } from "./mongo";
 import { findThread, isMod, type ThreadDoc, type Viewer } from "./shared";
@@ -29,18 +29,6 @@ export function mayAnswer(
 	}
 	return (
 		isMod(viewer) || (String(thread.authorId) === viewer.id && !thread.locked)
-	);
-}
-
-/** Nobody sees a reply that is deleted, or whose top-level comment is. */
-async function isShown(comment: CommentDoc): Promise<boolean> {
-	return (
-		comment.deleted === FORUM_DELETED.none &&
-		(!comment.parentId ||
-			(await ForumCommentModel.exists({
-				_id: comment.parentId,
-				deleted: FORUM_DELETED.none,
-			})) !== null)
 	);
 }
 

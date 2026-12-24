@@ -263,6 +263,9 @@ export type ContractConformance = [
 	Expect<
 		Check<Json<"/forum/threads/:id/reactions", "$put">, ToggleReactionResponse>
 	>,
+	Expect<
+		Check<Json<"/forum/comments/:id/reactions", "$put">, ToggleReactionResponse>
+	>,
 	Expect<Check<Json<"/forum/threads/:id/poll/vote", "$post">, PollView>>,
 	// inventory
 	Expect<Check<Json<"/inventory/items/:id", "$get">, InspectResult>>,

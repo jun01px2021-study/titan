@@ -181,6 +181,7 @@ const WORK_IN_GAME = [
 	"POST /api/casino/giveaways/:id/join",
 	"PATCH /api/core/player-settings",
 	"POST /api/social/posts",
+	"PUT /api/forum/comments/:id/reactions",
 	"PUT /api/forum/threads/:id/reactions",
 	"PUT /api/workshop/submissions/:id/vote",
 ];

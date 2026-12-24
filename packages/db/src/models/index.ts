@@ -42,6 +42,7 @@ export * from "./farm";
 export * from "./flair";
 export * from "./fortune";
 export * from "./forum";
+export * from "./forum-comment-reactions";
 export * from "./forum-insights";
 export * from "./forum-settings";
 export * from "./forum-watch";

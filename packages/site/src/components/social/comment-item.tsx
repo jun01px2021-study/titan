@@ -58,13 +58,15 @@ function SwipeHint({ offset, armed }: { offset: number; armed: boolean }) {
 
 /** A post's action row for a comment, with the post author's own like. */
 function CommentActions({
+	actions,
 	comment,
+	footer,
 	postAuthor,
 	viewerIsPostAuthor,
 	canReply,
 	onReply,
 	source,
-}: {
+}: Pick<CommentItemProps, "actions" | "footer"> & {
 	comment: FeedComment;
 	postAuthor: AuthorSummary | null;
 	viewerIsPostAuthor: boolean;
@@ -102,6 +104,7 @@ function CommentActions({
 				}
 				onComment={canReply ? () => onReply(comment) : undefined}
 			>
+				{actions}
 				{postAuthor && authorLiked ? (
 					<AuthorLiked
 						author={postAuthor}
@@ -110,15 +113,20 @@ function CommentActions({
 					/>
 				) : null}
 			</ActionRow>
+			{footer}
 		</div>
 	);
 }
 
 export interface CommentItemProps {
+	/** More buttons after Like and Reply (a forum reply's React, #1235). */
+	actions?: ReactNode;
 	/** The reply marked as its forum thread's answer (#1238). */
 	answer?: boolean;
 	canReply: boolean;
 	comment: FeedComment;
+	/** Under its buttons (a forum reply's reactions, #1235). */
+	footer?: ReactNode;
 	layout: CommentsLayout;
 	/** The comment whose own page this is: it is not a link to itself. */
 	main?: boolean;
@@ -209,8 +217,10 @@ function CommentWhen({
 }
 
 function PostedComment({
+	actions,
 	answer = false,
 	comment,
+	footer,
 	layout,
 	main = false,
 	marked = false,
@@ -349,8 +359,10 @@ function PostedComment({
 						textClassName={layout === "page" ? "text-[15px]" : undefined}
 					/>
 					<CommentActions
+						actions={actions}
 						canReply={canReply}
 						comment={comment}
+						footer={footer}
 						onReply={onReply}
 						postAuthor={postAuthor}
 						source={source}

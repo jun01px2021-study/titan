@@ -26177,6 +26177,24 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/forum/comments/{id}/reactions": {
+			"put": {
+				"operationId": "put_api_forum_comments_id_reactions",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"reacted":{"type":"boolean"},"reactions":{"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"emote":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"mine":{"type":"boolean"},"name":{"type":"string"}},"required":["id","image","mine","name"],"additionalProperties":false},"mine":{"type":"boolean"},"reactors":{"type":"array","items":{"type":"string"}}},"required":["count","emote","mine","reactors"],"additionalProperties":false}},"reward":{"anyOf":[{"type":"object","properties":{"gems":{"type":"number"},"kind":{"type":"string","enum":["forumThread","forumComment","forumReact"]}},"required":["gems","kind"],"additionalProperties":false},{"type":"null"}]}},"required":["reacted","reactions","reward"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`INVALID_EMOTE`","x-error-codes":["INVALID_EMOTE"]},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`THREAD_ARCHIVED`; `THREAD_LOCKED`","x-error-codes":["THREAD_ARCHIVED","THREAD_LOCKED"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`COMMENT_NOT_FOUND`; `THREAD_NOT_FOUND`","x-error-codes":["COMMENT_NOT_FOUND","THREAD_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["forum"],
+				"summary": "Set an emote reaction on a reply on or off (adding pays the daily react reward); retry-safe",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,10})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"emoteId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"reacted":{"type":"boolean"}},"required":["emoteId","reacted"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/forum/emotes": {
 			"get": {
 				"operationId": "get_api_forum_emotes",

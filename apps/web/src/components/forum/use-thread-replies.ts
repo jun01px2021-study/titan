@@ -12,9 +12,15 @@ import { REPLY_INPUT_ID } from "./reply-composer";
 import { addPosted } from "./reply-sort";
 import { replyComment } from "./reply-source";
 import type { CommentItem } from "./types";
+import { useReplyReactions } from "./use-reply-reactions";
 
 /** Answering in a thread, on its page and on the page of one reply (#224). */
-export function useThreadReplies(threadId: string, onChanged: () => void) {
+export function useThreadReplies(
+	threadId: string,
+	onChanged: () => void,
+	/** The reply whose own page this is. */
+	focusId?: string
+) {
 	const queryClient = useQueryClient();
 	const bar = useComposer();
 	const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
@@ -23,10 +29,22 @@ export function useThreadReplies(threadId: string, onChanged: () => void) {
 	// Written on this visit: shown at once, however deep they are and even
 	// when their page of a long thread is not loaded yet.
 	const [posted, setPosted] = useState<FeedComment[]>([]);
-	const refresh = () => {
+	const readAgain = () => {
 		queryClient.invalidateQueries({ queryKey: commentsKey(threadId) });
+	};
+	const refresh = () => {
+		readAgain();
 		onChanged();
 	};
+	const reaction = useReplyReactions({
+		focusId,
+		onSaved: (id, reactions) =>
+			setPosted((list) =>
+				list.map((c) => (c.id === id ? { ...c, reactions } : c))
+			),
+		refresh: readAgain,
+		threadId,
+	});
 	const openBox = () => {
 		if (bar) {
 			requestComposerReply();
@@ -76,6 +94,8 @@ export function useThreadReplies(threadId: string, onChanged: () => void) {
 		quoted,
 		/** Quotes words of a reply; `answers`: the reply this one goes under. */
 		quoteWords: addQuoted,
+		/** Adds the viewer's reaction to a reply, or takes it back (#1235). */
+		react: reaction.mutate,
 		replyTo,
 		/** Opens the reply box. Null: for what the page is about. */
 		startReply: (comment: FeedComment | null) => {

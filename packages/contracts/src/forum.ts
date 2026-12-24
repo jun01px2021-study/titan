@@ -259,6 +259,8 @@ export interface ForumComment {
 	message?: string;
 	/** The top-level comment it sits under (null: it is one). */
 	parentId: string | null;
+	/** Emote reactions on it (#1235). Absent (older servers): none. */
+	reactions?: ReactionGroup[];
 	/**
 	 * Every reply under a top-level comment, oldest first, in one flat list;
 	 * `inReplyTo` makes the tree. Empty on replies.
@@ -305,6 +307,7 @@ export interface ThreadAnswerResponse {
 	answer: ForumComment | null;
 }
 
+/** A reaction on a thread or on a reply was set; `reactions`: all there. */
 export interface ToggleReactionResponse {
 	reacted: boolean;
 	reactions: ReactionGroup[];

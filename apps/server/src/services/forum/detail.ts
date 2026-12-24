@@ -1,19 +1,19 @@
 // Thread detail (legacy load_thread.php): rendered body, poll, reactions,
 // commenter stats and the viewer's permissions.
-import type { ReactionGroup, ThreadDetail } from "@hype/contracts/forum";
-import { FORUM_DELETED, ForumCommentModel, ForumReactionModel } from "@hype/db";
+import type { ThreadDetail } from "@hype/contracts/forum";
+import { FORUM_DELETED, ForumCommentModel } from "@hype/db";
 
 import { asShown } from "../../lib/staff-buttons";
 import { cached } from "../stats/cache";
 import { answerOf, mayAnswer } from "./answer";
 import { isArchived } from "./archive";
 import { authorOf, loadAuthors, loadPostCounts } from "./authors";
-import { findEmotesByIds } from "./emotes";
 import { threadNotFound } from "./errors";
 import { buildRenderContext, renderForumMarkdown } from "./format";
 import type { ObjectId } from "./mongo";
 import { notifyLevelOf } from "./notify-level";
 import { getPollView } from "./polls";
+import { threadReactions } from "./reaction-groups";
 import { unreadOf } from "./read-state";
 import {
 	findThread,
@@ -25,48 +25,6 @@ import {
 } from "./shared";
 
 export type { ReactionGroup, ThreadDetail } from "@hype/contracts/forum";
-
-export async function reactionGroups(
-	threadId: ObjectId,
-	viewerId?: string
-): Promise<ReactionGroup[]> {
-	const rows = await ForumReactionModel.find({ threadId })
-		.select({ emoteId: 1, userId: 1 })
-		.limit(5000)
-		.lean();
-	if (rows.length === 0) {
-		return [];
-	}
-	const [emotes, users] = await Promise.all([
-		findEmotesByIds(rows.map((r) => r.emoteId)),
-		loadAuthors(rows.map((r) => r.userId)),
-	]);
-	const groups = new Map<string, ReactionGroup>();
-	for (const row of rows) {
-		const key = String(row.emoteId);
-		const emote = emotes.get(key) ?? {
-			id: key,
-			image: "",
-			mine: false,
-			name: "unknown",
-		};
-		const group = groups.get(key) ?? {
-			count: 0,
-			emote,
-			mine: false,
-			reactors: [],
-		};
-		group.count += 1;
-		group.reactors.push(authorOf(users, row.userId).name);
-		if (viewerId && String(row.userId) === viewerId) {
-			group.mine = true;
-		}
-		groups.set(key, group);
-	}
-	return [...groups.values()].sort(
-		(a, b) => b.count - a.count || a.emote.name.localeCompare(b.emote.name)
-	);
-}
 
 /** Commenter counts are reused while the thread's comment counter is unchanged. */
 export const COMMENTERS_TTL_MS = 5 * 60_000;
@@ -145,7 +103,7 @@ async function visibleExtras(thread: ThreadDoc, viewer: Viewer | null) {
 			isLegacyThread(thread) ? [thread.message] : []
 		),
 		thread.pollId ? getPollView(thread.pollId, viewer?.id) : null,
-		reactionGroups(thread._id, viewer?.id),
+		threadReactions(thread._id, viewer?.id),
 		commenterStats(thread),
 		answerOf(thread, viewer),
 	]);

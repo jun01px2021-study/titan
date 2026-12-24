@@ -20,15 +20,20 @@ import { AuthorAvatar, profileHref } from "./author-chip";
 import { EmoteImage } from "./emote-image";
 import type { ReactionGroup, ThreadDetail } from "./types";
 
+/** The emotes on a thread or a reply, with their counts and who reacted. */
 export function Reactions({
-	threadId,
+	canReact,
+	className,
+	id,
 	reactions,
-	signedIn,
 	onToggle,
 }: {
-	threadId: string;
+	/** False: signed out, or the thread is locked or archived. */
+	canReact: boolean;
+	className?: string;
+	/** The thread or the reply. */
+	id: string;
 	reactions: ReactionGroup[];
-	signedIn: boolean;
 	onToggle: (reaction: ReactionGroup) => void;
 }) {
 	if (reactions.length === 0) {
@@ -36,8 +41,8 @@ export function Reactions({
 	}
 	return (
 		<fieldset
-			className="flex flex-wrap gap-1.5 max-md:gap-y-[16px]"
-			id={`reactions-${threadId}`}
+			className={cn("flex flex-wrap gap-1.5 max-md:gap-y-[16px]", className)}
+			id={`reactions-${id}`}
 		>
 			<legend className="sr-only">Reactions</legend>
 			{reactions.map((r) => (
@@ -49,12 +54,11 @@ export function Reactions({
 								className={cn(
 									"inline-flex h-7 items-center gap-1 rounded-full px-2 text-xs tabular-nums transition-colors",
 									TAP_AREA,
-									r.mine
-										? "bg-foreground text-background"
-										: "bg-tint hover:bg-tint-strong",
-									!signedIn && "cursor-default"
+									r.mine ? "bg-foreground text-background" : "bg-tint",
+									canReact && !r.mine && "hover:bg-tint-strong",
+									!canReact && "cursor-default"
 								)}
-								disabled={!signedIn}
+								disabled={!canReact}
 								onClick={() => onToggle(r)}
 								type="button"
 							/>

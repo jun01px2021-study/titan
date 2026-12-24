@@ -13,7 +13,7 @@
 //   forum.php (submit_edits)    PATCH  /threads/:id   (+ PATCH /threads/:id/moderation for lock/pin)
 //   delete_thread.php           DELETE /threads/:id
 //   subscribe_thread.php        POST   /threads/:id/subscription (toggle; PUT sets state; ./forum/notify-level)
-//   react_thread.php            POST   /threads/:id/reactions (toggle; PUT sets state)
+//   react_thread.php            POST   /threads/:id/reactions (toggle; PUT sets state; replies in ./forum/comment-reactions)
 //   vote_poll.php               POST   /threads/:id/poll/vote
 //   thread_comment.php          POST   /threads/:id/comments
 //   like_forum_comment.php      POST   /comments/:id/like (toggle; PUT sets state)
@@ -76,6 +76,7 @@ import {
 import { forumAnswerRoutes } from "./forum/answer";
 import { forumCategoryRoutes } from "./forum/categories";
 import { forumCommentEditRoutes } from "./forum/comment-edit";
+import { forumCommentReactionRoutes } from "./forum/comment-reactions";
 import { commentsQuery } from "./forum/comments-query";
 import { categoryParam, feedQuerySchema } from "./forum/feed-query";
 import { forumInsightRoutes } from "./forum/insights";
@@ -160,6 +161,7 @@ export const forumRoutes = new Hono<AppEnv>()
 	/* ---- thread views + insights, author and staff only (./forum/insights) --- */
 	.route("/", forumInsightRoutes)
 	.route("/", forumCommentEditRoutes)
+	.route("/", forumCommentReactionRoutes)
 	.route("/", forumAnswerRoutes)
 	.route("/", forumNotifyLevelRoutes)
 

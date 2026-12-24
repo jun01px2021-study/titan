@@ -20,7 +20,7 @@ import { api } from "@/lib/api-client";
 import { type CommentsData, commentsKey, commentsUrl } from "./comments-query";
 import { QuoteSelection } from "./quote-selection";
 import { ReplyComposer } from "./reply-composer";
-import { replyExtras } from "./reply-extras";
+import { type ReplyActs, replyExtras } from "./reply-extras";
 import { replyHref, threadPath } from "./reply-href";
 import { ReplyList, replyRow } from "./reply-list";
 import { replyAuthor, replyComment } from "./reply-source";
@@ -101,8 +101,10 @@ export function ForumReplyPage({
 		queryKey: [...commentsKey(threadId), id],
 		staleTime: 15_000,
 	});
-	const replies = useThreadReplies(threadId, () =>
-		queryClient.invalidateQueries({ queryKey: threadKey(threadId) })
+	const replies = useThreadReplies(
+		threadId,
+		() => queryClient.invalidateQueries({ queryKey: threadKey(threadId) }),
+		id
 	);
 	const marks = useReplyMarks(detail);
 	useStartAt(id);
@@ -129,9 +131,12 @@ export function ForumReplyPage({
 	const openPage = (c: FeedComment) => router.push(replyHref(threadId, c.id));
 	// The rows above answer nothing here: a quote of one goes in an answer to
 	// the reply this page is about, as a quote of that reply does.
-	const quoteAbove = viewer.canComment
-		? (c: FeedComment) => replies.quoteWords(c, c.html, null)
-		: undefined;
+	const actsAbove: ReplyActs = viewer.canComment
+		? {
+				onQuote: (c) => replies.quoteWords(c, c.html, null),
+				onReact: replies.react,
+			}
+		: {};
 	const quoteWords = (from: string, html: string) => {
 		const under = below.find((c) => c.id === from);
 		const above = [
@@ -161,7 +166,7 @@ export function ForumReplyPage({
 							comment ? (
 								<CommentItem
 									{...row}
-									{...replyExtras(toRow(comment), marks, quoteAbove)}
+									{...replyExtras(toRow(comment), marks, actsAbove)}
 									comment={counted(comment)}
 									key={above}
 									onDeleted={() => {
@@ -182,7 +187,7 @@ export function ForumReplyPage({
 						)}
 						<CommentItem
 							{...row}
-							{...replyExtras(toRow(view.main), marks, quoteAbove)}
+							{...replyExtras(toRow(view.main), marks, actsAbove)}
 							comment={counted(view.main)}
 							main
 							onDeleted={toThread}

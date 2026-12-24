@@ -164,7 +164,7 @@ function ThreadFooterRow({
 				<TagPill key={t.id} tag={t} />
 			))}
 			<div className="ml-auto flex items-center gap-1.5">
-				{viewer.signedIn ? (
+				{viewer.canComment ? (
 					<EmotePicker
 						exclude={usedEmotes}
 						onPick={(emote) => actions.react.mutate({ emote, reacted: true })}
@@ -333,12 +333,12 @@ export function ThreadView({
 
 				<ThreadFooterRow actions={actions} detail={detail} />
 				<Reactions
+					canReact={viewer.canComment}
+					id={id}
 					onToggle={({ emote, mine }) =>
 						actions.react.mutate({ emote, reacted: !mine })
 					}
 					reactions={detail.reactions}
-					signedIn={viewer.signedIn}
-					threadId={id}
 				/>
 			</article>
 

@@ -93,8 +93,10 @@ export function useCommentGestures({
 		onPointerDown: (e: PointerEvent<HTMLElement>) => {
 			handled.current = false;
 			const target = e.target as Element;
+			// A drawer of the comment is a portal: its touches bubble here too.
 			if (
 				e.pointerType !== "touch" ||
+				!e.currentTarget.contains(target) ||
 				target.closest("[contenteditable=true],input,textarea")
 			) {
 				return;

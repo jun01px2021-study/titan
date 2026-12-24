@@ -8,7 +8,8 @@ import { storedPicture } from "./news/news-logic";
 import { PhotoStack } from "./photo-stack/photo-stack";
 import { PostBody } from "./photo-stack/post-body";
 import type { StackPhoto } from "./photo-stack/stack-geometry";
-import type { FeedPost, PostAttachment } from "./types";
+import type { PostAttachment } from "./post-attachment";
+import type { FeedPost } from "./types";
 
 /** The photos the site may draw: its own stored pictures only. */
 export function drawablePhotos(

@@ -11,7 +11,7 @@ import {
 import type { FeedComment } from "@/components/social/types";
 import { useLinkedComment } from "@/components/social/use-linked-comment";
 import { scrollBehavior } from "@/lib/a11y";
-import { replyExtras } from "./reply-extras";
+import { type ReplyActs, replyExtras } from "./reply-extras";
 import { replyAuthor, replySource } from "./reply-source";
 import type { ForumAuthor } from "./types";
 import type { ThreadReplies } from "./use-thread-replies";
@@ -73,6 +73,9 @@ export function ReplyList({
 		}
 	}, [jump]);
 	const shared = replyRow(threadId, marks, canReply);
+	const acts: ReplyActs = canReply
+		? { onQuote: replies.quote, onReact: replies.react }
+		: {};
 	const counts = countReplies(items);
 	const keep = (c: FeedComment) =>
 		keepPlace({ commentId: c.id, postId: listId });
@@ -86,7 +89,7 @@ export function ReplyList({
 			row={(c, threaded) => (
 				<CommentItem
 					{...shared}
-					{...replyExtras(c, marks, canReply ? replies.quote : undefined)}
+					{...replyExtras(c, marks, acts)}
 					comment={{ ...c, commentCount: counts.get(c.id) ?? 0 }}
 					key={c.id}
 					marked={marked === `comment-${c.id}`}

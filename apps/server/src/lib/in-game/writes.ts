@@ -114,6 +114,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"PATCH /api/forum/comments/:id",
 	"POST /api/forum/comments/:id/like",
 	"PUT /api/forum/comments/:id/like",
+	"PUT /api/forum/comments/:id/reactions",
 	"POST /api/forum/preview",
 	"POST /api/forum/threads",
 	"DELETE /api/forum/threads/:id",

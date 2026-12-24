@@ -56,6 +56,7 @@ export function replyComment(
 		// Its markup comes only with the right to edit it.
 		message: reply.message ?? htmlToPlainText(reply.html),
 		postId: threadId,
+		reactions: reply.reactions ?? [],
 		replyTo: reply.parentId,
 	};
 }
