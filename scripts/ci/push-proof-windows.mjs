@@ -14,6 +14,7 @@ import {
 	opened,
 	prove,
 	proven,
+	readAll,
 	receiver,
 	reply,
 	SITE,
@@ -26,6 +27,11 @@ import {
 const { APPDATA, CHROME, LAUNCHER, SHOT_OUT } = process.env;
 const CHROME_PORT = 9333;
 const LAUNCHER_PORT = 9222;
+/**
+ * The site for the launcher. Chrome is told that localhost is 127.0.0.1; the
+ * launcher could take ::1, and the server would see two networks: two PCs.
+ */
+const LAUNCHER_SITE = SITE.replace("localhost", "127.0.0.1");
 /** The ids Windows knows the two apps by. */
 const CHROME_ID = "Chrome";
 const LAUNCHER_ID = "tf.titan.desktop";
@@ -68,6 +74,7 @@ async function clicking(name, run) {
 }
 
 async function closedTab(chrome, thread) {
+	await readAll();
 	await turnOn(chrome, { look: () => shot("windows-1-turned-on") });
 	await reply(thread, "Answer while the tab is closed.");
 	// The picture first: a toast leaves the screen by itself.
@@ -87,6 +94,10 @@ async function closedTab(chrome, thread) {
 		proven(`Windows, Chrome: a click on it (${where}) opened the thread`);
 	});
 	await windows(["clear", CHROME_ID]);
+	await until(
+		"Chrome's notification taken away",
+		async () => (await toasts(CHROME_ID)) === 0
+	);
 }
 
 /** The launcher players install, on this run's site and signed in there. */
@@ -95,16 +106,37 @@ async function startLauncher() {
 	mkdirSync(folder, { recursive: true });
 	writeFileSync(
 		join(folder, "settings.json"),
-		JSON.stringify({ siteUrl: SITE })
+		JSON.stringify({ siteUrl: LAUNCHER_SITE })
 	);
 	await windows(["credential"], {
-		PROOF_CREDENTIAL: JSON.stringify({ cookie: receiver.header, origin: SITE }),
+		PROOF_CREDENTIAL: JSON.stringify({
+			cookie: receiver.header,
+			origin: LAUNCHER_SITE,
+		}),
 	});
 	start(LAUNCHER);
 	const launcher = browser(LAUNCHER_PORT);
 	await until("the launcher", async () => (await launcher.pages()).length > 0);
 	await sleep(LAUNCHER_READY_MS);
 	return launcher;
+}
+
+/** Whether the server sees the launcher running next to this Chrome. */
+async function besideChrome() {
+	const ask = `
+		const site = db.getSiblingDB("hype_e2e");
+		const chrome = site.web_push_subscriptions.distinct("network");
+		const launchers = site.launcher_presence.distinct("network");
+		const same = launchers.filter((one) => chrome.includes(one));
+		print(launchers.length, "launcher,", chrome.length, "Chrome,", same.length, "the same");`;
+	const { stdout } = await execute("mongosh", [
+		"--quiet",
+		"--norc",
+		"mongodb://127.0.0.1:27017/?directConnection=true",
+		"--eval",
+		ask,
+	]);
+	return stdout.trim();
 }
 
 const launcherShows = (launcher, path) =>
@@ -129,6 +161,9 @@ async function minimizedLauncher(chrome, thread) {
 	if ((await windows(["minimize"])) !== "True") {
 		throw new Error("the launcher did not minimize");
 	}
+	console.log(
+		`before the reply: ${await besideChrome().catch(() => "unknown")}`
+	);
 	await reply(thread, "Answer while the launcher is minimized.");
 	await until(
 		"the launcher's notification",
@@ -160,7 +195,7 @@ async function minimizedLauncher(chrome, thread) {
 
 await prove(async () => {
 	mkdirSync(SHOT_OUT, { recursive: true });
-	await windows(["prepare"]);
+	console.log(`Windows: ${await windows(["prepare"])}`);
 	start(CHROME, [
 		`--remote-debugging-port=${CHROME_PORT}`,
 		"--remote-allow-origins=*",

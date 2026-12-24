@@ -1,6 +1,7 @@
 # What push-proof-windows.mjs (#1532) asks of Windows itself. Windows
 # PowerShell 5.1 only: PowerShell 7 can't load Windows' own classes.
-#   prepare                  notifications on, for a minute on the screen
+#   prepare                  notifications on, for a minute on the screen; prints
+#                            what the clock's corner says of them
 #   credential               the launcher's sign-in, from $env:PROOF_CREDENTIAL
 #   minimize | minimized     the launcher's window; prints True or False
 #   toasts <app id> <title>  how many of its notifications Windows has
@@ -134,6 +135,13 @@ function Find-Toast([string]$title, [bool]$centreOpen) {
   $hits | ForEach-Object BoundingRectangle | Sort-Object { $_.Width * $_.Height } | Select-Object -First 1
 }
 
+# The bell next to the clock: its name says when "Do not disturb" is on.
+function Get-Bell {
+  $bar = [Proof]::FindWindow('Shell_TrayWnd', $null)
+  Get-Named ([Windows.Automation.AutomationElement]::FromHandle($bar)) |
+    Where-Object Name -Match 'notification' | Select-Object -First 1 -ExpandProperty Name
+}
+
 # What was there instead, for the log of a run that failed.
 function Write-Shell {
   foreach ($window in Get-ShellWindow) {
@@ -152,7 +160,21 @@ switch ($Do) {
     # Not -Force on a key that is there: it deletes and makes it anew, which fails.
     if (-not (Test-Path $key)) { New-Item -Force $key | Out-Null }
     Set-ItemProperty $key ToastEnabled 1 -Type DWord
-    [Proof]::Keep(60)
+    [void][Proof]::Keep(60)
+    # A build machine starts with "Do not disturb" on, which hides every banner.
+    # The switch is the button at the top right of the notification centre.
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, WindowsBase, System.Windows.Forms
+    $bell = Get-Bell
+    if ($bell -match 'disturb') {
+      [Proof]::OpenCentre()
+      Start-Sleep 4
+      [Proof]::Click([Windows.Forms.Screen]::PrimaryScreen.Bounds.Width - 112, 33)
+      Start-Sleep 2
+      [Proof]::Escape()
+      Start-Sleep 2
+      $bell = Get-Bell
+    }
+    $bell
   }
   'credential' {
     [Proof]::Save('session.tf.titan.desktop', 'session', $env:PROOF_CREDENTIAL)
@@ -179,6 +201,17 @@ switch ($Do) {
     $where = 'on the screen'
     $place = Find-Toast $First $false
     if (-not $place) {
+      # A banner that can't be read: it still has a window, at the bottom right.
+      $banner = [Proof]::FindWindow('Windows.UI.Core.CoreWindow', 'New notification')
+      if ($banner -ne [IntPtr]::Zero) {
+        $area = [Windows.Automation.AutomationElement]::FromHandle($banner).Current.BoundingRectangle
+        if (-not $area.IsEmpty -and $area.Height -gt 80) {
+          $where = 'its banner on the screen'
+          $place = [Windows.Rect]::new($area.X + $area.Width / 2, $area.Bottom - 70, 2, 2)
+        }
+      }
+    }
+    if (-not $place) {
       $where = 'in the notification centre'
       [Proof]::OpenCentre()
       for ($try = 0; $try -lt 10 -and -not $place; $try++) {
@@ -188,11 +221,9 @@ switch ($Do) {
     }
     if (-not $place) {
       # The build machine shows the open centre, but doesn't let it be read.
-      # Its newest notification is the first card, at the top right.
-      if ([Proof]::FindWindow('Windows.UI.Core.CoreWindow', 'Notification Center') -eq [IntPtr]::Zero) {
-        Write-Shell
-        throw 'the notification is nowhere on the screen'
-      }
+      # Its newest notification is the first card, at the top right. A click
+      # beside it opens no thread, and the run says so.
+      Write-Shell
       Add-Type -AssemblyName System.Windows.Forms
       $where = 'the first one in the notification centre'
       $right = [Windows.Forms.Screen]::PrimaryScreen.Bounds.Width

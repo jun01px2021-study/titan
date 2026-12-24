@@ -113,6 +113,10 @@ export const reply = ({ commentId, threadId }, content) =>
 		replyTo: commentId,
 	});
 
+/** The demo player's old notifications: read, so none of them is news. */
+export const readAll = () =>
+	call(receiver, "POST", "/api/core/notifications/read", { all: true });
+
 /* --------------------------------- browser -------------------------------- */
 
 /** The debugging port of one browser. */
