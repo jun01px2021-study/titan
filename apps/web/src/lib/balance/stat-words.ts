@@ -298,15 +298,42 @@ function besideLabel(attribute: BalanceAttribute): ItemStat {
 		: line;
 }
 
+/**
+ * "8× damage" beside "11× damage": once one side of a change counts in times,
+ * a plain percentage on the other side would hide which is more. Null where
+ * the value has words of its own.
+ */
+function timesLike(name: string, value: string, other: string): string | null {
+	const info = attributeInfo(name);
+	const n = Number(value);
+	if (
+		!(n > 0) ||
+		n === 1 ||
+		inPlay({ name, value }, info) ||
+		inPlay({ name, value: other }, info)?.text !==
+			manyOrNone(Number(other), info) ||
+		Number(other) < MANY_TIMES
+	) {
+		return null;
+	}
+	return info ? `${NUMBER.format(n)}× ${info.says.slice(2)}` : null;
+}
+
 const onOff = (value: string) => (Number(value) === 0 ? "Off" : "On");
 
 /** Old and new of a stat in words, with the game's numbers when the words of both are the same. */
 export function statChange(diff: AttributeDiff): StatChange {
 	const { after, before, name } = diff;
-	const words = (value: string | null) =>
-		value === null ? null : besideLabel({ name, value });
-	const was = words(before);
-	const next = words(after);
+	const words = (value: string | null, other: string | null) => {
+		if (value === null) {
+			return null;
+		}
+		const line = besideLabel({ name, value });
+		const times = other === null ? null : timesLike(name, value, other);
+		return times ? { ...line, text: times } : line;
+	};
+	const was = words(before, after);
+	const next = words(after, before);
 	const isAlike = was !== null && was.text === next?.text && isChanged(diff);
 	const exact = (stat: ItemStat | null, value: string | null) =>
 		stat && isAlike ? { ...stat, text: `${stat.text} (${value})` } : stat;

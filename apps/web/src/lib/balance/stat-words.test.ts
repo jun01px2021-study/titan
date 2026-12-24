@@ -115,3 +115,12 @@ test("a change says the old and the new value", () => {
 	expect(line).toContain("50%");
 	expect(line).toContain("100%");
 });
+
+test("old and new count the same way once one of them is many times", () => {
+	const line = (before: string, after: string) =>
+		changeLine({ after, before, name: "damage bonus" });
+	expect(line("11", "8")).toEndWith("11× damage to 8× damage");
+	expect(line("8", "11")).toEndWith("8× damage to 11× damage");
+	expect(line("11", "0")).toContain("No damage");
+	expect(line("11", "1")).not.toContain("1× damage to 1×");
+});
