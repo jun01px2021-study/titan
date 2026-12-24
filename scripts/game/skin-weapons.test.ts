@@ -35,12 +35,13 @@ const STATUE = read("titan-cosmetics", "skin_statue.sp");
 const WEAPONS = read("titan-cosmetics", "skin_weapons.sp");
 const WORN = read("titan-cosmetics", "skin_worn.sp");
 const STOCK = read("titan-cosmetics", "skin_stock.sp");
+const GOLD_ITEMS = read("include", "titan", "gold-items.inc");
 const COPY = read("titan-cosmetics", "skin_copy.sp");
 const COVERS = read("titan-cosmetics", "skin_covers.sp");
 const ROBOT = read("titan-cosmetics", "skin_robot.sp");
 const MVM_LOOK = read("titan-mvm", "charge-look.sp");
 const numbers = (name: string): string[] =>
-	(new RegExp(`${name}\\[\\] = \\{([^}]*)\\}`, "u").exec(ROBOT)?.[1] ?? "")
+	(new RegExp(`${name}\\[\\] = \\{([^}]*)\\}`, "u").exec(GOLD_ITEMS)?.[1] ?? "")
 		.split(",")
 		.map((item) => item.trim());
 
@@ -187,7 +188,7 @@ describe("TF2's own gold on weapons (#1659)", () => {
 		expect(body(COPY, "int SkinCopy_Make(")).toContain(
 			"TF2Attrib_SetByDefIndex(copy, SKIN_ATTRIB_STYLE, SKIN_STOCK_STYLE)"
 		);
-		expect(STOCK).toContain("#define SKIN_ATTRIB_STYLE 542");
+		expect(GOLD_ITEMS).toContain("#define SKIN_ATTRIB_STYLE 542");
 		expect(WEAPONS).not.toContain("TF2Attrib_");
 		for (const source of [WEAPONS, STOCK]) {
 			expect(source).not.toContain(
@@ -233,9 +234,10 @@ describe("an Australium robot's weapon (#1763)", () => {
 	});
 
 	test("every plain weapon has a twin, and that twin has a gold style", () => {
-		const twins = numbers("s_iTwin");
-		expect(twins).toHaveLength(numbers("s_iPlain").length);
-		const styled = new Set(numbers("s_iStyled"));
+		const twins = numbers("TITAN_GOLD_TWIN");
+		expect(twins.length).toBeGreaterThan(5);
+		expect(twins).toHaveLength(numbers("TITAN_GOLD_PLAIN").length);
+		const styled = new Set(numbers("TITAN_GOLD_STYLED"));
 		expect(twins.filter((item) => !styled.has(item))).toEqual([]);
 	});
 
