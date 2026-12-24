@@ -1,7 +1,5 @@
-// Wallet history (GET /api/commerce/ledger, /ledger/chart, /wallets, /profit):
-// the table that turns a ledger `reason` into a group and a plain sentence,
-// and the response shapes. Zod-free: client components read the
-// labels from here.
+// Wallet history (GET /api/commerce/ledger, /ledger/chart, /wallets, /profit): a
+// ledger `reason` as a group and a sentence, and the response shapes. Zod-free.
 import { HIRE_LEDGER_REASONS } from "./hire-ledger";
 
 /**
@@ -60,10 +58,8 @@ export interface LedgerReasonRule {
 }
 
 /**
- * Every ledger reason the server writes, by exact name. A reason that is
- * missing here still shows (see `LEDGER_FALLBACK`), and
- * `apps/server/src/services/commerce/ledger-reasons.test.ts` lists it so a new
- * reason does not go unnoticed.
+ * Every ledger reason the server writes, by exact name. A missing one still
+ * shows (see `LEDGER_FALLBACK`), and apps/server's `ledger-reasons.test.ts` lists it.
  */
 export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	...HIRE_LEDGER_REASONS,
@@ -240,6 +236,10 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		out: "Bought a bundle",
 		text: "Sold a bundle",
 		trading: true,
+	},
+	"mvm.episode.payback": {
+		group: "rewards",
+		text: "Machine Attacks episode bonus, paid late",
 	},
 	"promotion.gems": { group: "rewards", text: "Promotion reward" },
 	"referral.referred": {

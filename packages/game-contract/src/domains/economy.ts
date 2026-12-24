@@ -72,7 +72,7 @@ const XP_REASON_RATES: Record<EconomyXpReason, XpReasonRate> = {
 		perMinute: 1,
 	},
 	episodeCompleted: {
-		description: "Machine Attacks episode completed (≥ 25 min).",
+		description: "Machine Attacks episode completed (before #1789).",
 		perDay: 4,
 		perMinute: 1,
 	},

@@ -93,9 +93,10 @@ export function paybackMessage(
 	return `When you gained several levels at once, only the last one paid its reward. The ${one ? "level" : "levels"} you missed (${levelRanges(rows.map((row) => row.meta.level))}) ${one ? "is" : "are"} paid now: $${formatCredits(cents)} in credits and ${rows.length} ${one ? "chest" : "chests"} (${chests}).`;
 }
 
-type ChestIds = ReadonlyMap<ChestRarity, ObjectId>;
+export type ChestIds = ReadonlyMap<ChestRarity, ObjectId>;
 
-async function chestItems(): Promise<ChestIds> {
+/** The store item of every chest rarity. */
+export async function chestItems(): Promise<ChestIds> {
 	const rarities = Object.keys(CHEST_ITEM_IDS) as ChestRarity[];
 	const rows = await StoreItemModel.find(
 		{ legacyId: { $in: rarities.map((rarity) => CHEST_ITEM_IDS[rarity]) } },
@@ -236,7 +237,9 @@ export interface LevelPaybackResult {
 }
 
 /** What `levels` pay on average, in cents. */
-export const averageCents = (levels: readonly MissedLevel[]): number =>
+export const averageCents = (
+	levels: readonly Pick<MissedLevel, "rebirths">[]
+): number =>
 	levels.reduce((sum, { rebirths }) => {
 		const { levelUpMinCents } = rebirthPerks(rebirths);
 		const middle = Math.round((levelUpMinCents + LEVEL_UP_CENTS.max) / 2);

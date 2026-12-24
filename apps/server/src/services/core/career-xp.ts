@@ -20,6 +20,8 @@ export const MILLI_XP = 1000;
 export interface CareerXpInput {
 	/** Milli-XP left over from the grant before, already boosted. */
 	carryMilli?: number;
+	/** Paid long after it was earned: the flat amount, and no level post. */
+	late?: boolean;
 	line: XpLedgerLine;
 	/** Milli-XP after every other boost. */
 	milliXp: number;
@@ -81,7 +83,7 @@ export async function raiseCareerXp(
 	const rebirths = input.rebirths ?? (await rebirthCount(userId, session));
 	const { restMilli, xp } = careerXpOf(
 		input.milliXp,
-		rebirths,
+		input.late ? 0 : rebirths,
 		input.carryMilli
 	);
 	const after = await ProfileModel.findOneAndUpdate(
@@ -99,11 +101,13 @@ export async function raiseCareerXp(
 	}
 	const before = shownLevel({ ...after, score: after.score - xp });
 	const now = shownLevel(after);
-	await shareLevelUp(
-		userId,
-		{ from: before.level, rebirths, to: now.level },
-		{ session }
-	);
+	if (!input.late) {
+		await shareLevelUp(
+			userId,
+			{ from: before.level, rebirths, to: now.level },
+			{ session }
+		);
+	}
 	return {
 		...now,
 		from: before.level,

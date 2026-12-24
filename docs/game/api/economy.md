@@ -249,7 +249,7 @@ Result:
 |---|---|---|---|
 | `xp:assist` | 450000 | 300000000 | Assist on a human kill. Base 15 XP. |
 | `xp:endgameItem` | 250000 | 2500000 | Collected the map's end-game oddity (law_spawn). Base 250 XP. |
-| `xp:episodeCompleted` | 2000000 | 8000000 | Machine Attacks episode completed (≥ 25 min). Base 2000 XP. |
+| `xp:episodeCompleted` | 2000000 | 8000000 | Machine Attacks episode completed (before #1789). Base 2000 XP. |
 | `xp:giantAssist` | 60000 | 15000000 | Assist on a giant robot (MvM). Base 3 XP. |
 | `xp:giantKill` | 300000 | 75000000 | Giant robot destroyed (MvM). Base 15 XP. |
 | `xp:kill` | 900000 | 600000000 | Human player killed. Base 30 XP. |

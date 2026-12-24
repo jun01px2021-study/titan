@@ -41,6 +41,8 @@ export default defineConfig({
 	// device, the owner's too (#484, dry run by default);
 	// pay-missed-levels pays the level-up rewards missed when several levels came
 	// at once (#1701, rerunnable, dry run by default);
+	// pay-episode-bonus pays the bonus XP won Machine Attacks episodes did not get
+	// (#1789, rerunnable, dry run by default);
 	// give-item gives one player one free copy of an item, once (#1485, dry run
 	// by default);
 	// old-comments-to-pages copies old event, vote, workshop and trade comments
@@ -69,6 +71,7 @@ export default defineConfig({
 		"held-steps": "./src/scripts/held-steps.ts",
 		index: "./src/index.ts",
 		"old-comments-to-pages": "./src/scripts/old-comments-to-pages.ts",
+		"pay-episode-bonus": "./src/scripts/pay-episode-bonus.ts",
 		"pay-missed-levels": "./src/scripts/pay-missed-levels.ts",
 		"restore-sourcebans-bans": "./src/scripts/restore-sourcebans-bans.ts",
 		"retention-count": "./src/scripts/retention-count.ts",
