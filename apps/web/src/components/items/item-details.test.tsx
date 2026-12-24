@@ -7,11 +7,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { ItemDetailsBlock, WeaponStats } from "./item-details";
 
-/** A stat's line, with the mark (#1870) in front of its text. */
+/** A stat's line, with the tone for a screen reader (#1884) before its text. */
 const GOOD_LINE =
-	/data-tone="good"><svg(?:(?!data-tone).)*>\+50% damage bonus</;
+	/data-tone="good"><span(?:(?!data-tone).)*>\+50% damage bonus</;
 const BAD_LINE =
-	/data-tone="bad"><svg(?:(?!data-tone).)*>20% slower firing speed</;
+	/data-tone="bad"><span(?:(?!data-tone).)*>20% slower firing speed</;
 
 const WEAPON: ItemWeapon = {
 	classType: 6,

@@ -3,7 +3,7 @@
 // The stats of a weapon as TF2 shows them (#1818): one per line, blue for
 // good, red for bad. Every place with weapon stats uses this. The colours are
 // the game's, so they always stand on its dark panel, also on the light site.
-// A mark in front says the same without colour (#1870): up is good, down bad.
+// Nothing stands in front of a stat (#1884); a screen reader hears the tone.
 import type { ItemStat } from "@hype/contracts/item-details";
 import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
@@ -16,30 +16,12 @@ const TONES: Record<ItemStat["tone"], string> = {
 	plain: "text-[#ebe2ca]",
 };
 
-/** Up for good, down for bad, a dot for neither. */
-function ToneMark({ tone }: Pick<ItemStat, "tone">) {
-	if (tone === "plain") {
-		return (
-			<span
-				aria-hidden
-				className="ms-0.5 me-2 mt-[0.55em] inline-block size-1 shrink-0 rounded-full bg-current align-[0.2em] opacity-60"
-			/>
-		);
-	}
-	const isGood = tone === "good";
-	return (
-		<svg
-			aria-label={isGood ? "Good" : "Bad"}
-			className={cn(
-				"me-1.5 mt-[0.4em] inline-block size-2 shrink-0 align-[0.05em]",
-				!isGood && "rotate-180"
-			)}
-			fill="currentColor"
-			role="img"
-			viewBox="0 0 10 10"
-		>
-			<path d="M5 .8 9.8 9.2H.2z" />
-		</svg>
+/** Says good or bad to a screen reader, which can't see the colour (#1884). */
+function ToneWord({ tone }: Pick<ItemStat, "tone">) {
+	return tone === "plain" ? null : (
+		<span className="sr-only select-none">
+			{tone === "good" ? "Good: " : "Bad: "}
+		</span>
 	);
 }
 
@@ -73,8 +55,11 @@ export function StatText({
 	stat: ItemStat;
 }) {
 	return (
-		<span className={cn(TONES[stat.tone], className)} data-tone={stat.tone}>
-			<ToneMark tone={stat.tone} />
+		<span
+			className={cn("relative", TONES[stat.tone], className)}
+			data-tone={stat.tone}
+		>
+			<ToneWord tone={stat.tone} />
 			{stat.text}
 		</span>
 	);
@@ -111,14 +96,14 @@ export function StatLines({
 				{shown.map((stat, at) => (
 					<li
 						className={cn(
-							"flex min-w-0",
+							"relative flex min-w-0",
 							TONES[stat.tone],
 							folds && !open && at >= FOLDED && "max-sm:hidden"
 						)}
 						data-tone={stat.tone}
 						key={stat.text}
 					>
-						<ToneMark tone={stat.tone} />
+						<ToneWord tone={stat.tone} />
 						<span
 							className={cn("min-w-0", oneLine ? "truncate" : "break-words")}
 						>

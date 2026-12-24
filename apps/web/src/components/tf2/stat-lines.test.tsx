@@ -21,12 +21,14 @@ test("one line per stat, in the game's colours", () => {
 	expect(text).not.toContain("<button");
 });
 
-test("good and bad are told apart without colour too (#1870)", () => {
+test("no mark in front of a stat, a screen reader still hears its tone (#1884)", () => {
 	const text = html({ stats: stats(2) });
-	expect(text.split('aria-label="Good"')).toHaveLength(2);
-	expect(text.split('aria-label="Bad"')).toHaveLength(2);
+	expect(text).not.toContain("<svg");
+	expect(text.split(">Good: </span>")).toHaveLength(2);
+	expect(text.split(">Bad: </span>")).toHaveLength(2);
 	const plain = html({ stats: [{ text: "Banned", tone: "plain" }] });
-	expect(plain).not.toContain('aria-label="Good"');
+	expect(plain).not.toContain("sr-only");
+	expect(plain).not.toContain("rounded-full");
 });
 
 test("a card cuts a stat at the end of its line", () => {
