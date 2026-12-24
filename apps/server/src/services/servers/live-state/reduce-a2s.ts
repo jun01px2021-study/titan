@@ -57,7 +57,11 @@ export function applyA2sAnswer(
 	doc.gameVersion = info.version;
 	doc.stamps.info = stamp;
 
-	if (info.players - info.bots <= 0) {
+	const pluginList = pluginListFresh(doc, now);
+	// Our own target on the server is a real player to A2S, but nobody who
+	// plays (#1950). Only the plugin knows about it.
+	const hidden = pluginList ? (doc.hidden ?? 0) : 0;
+	if (info.players - info.bots - hidden <= 0) {
 		// Not even a client that is still connecting: whoever the list still
 		// names has left without a leave event. An empty server hibernates, so
 		// the plugin's next snapshot may be far away.
@@ -68,7 +72,6 @@ export function applyA2sAnswer(
 		);
 	}
 
-	const pluginList = pluginListFresh(doc, now);
 	// A2S counts clients still connecting as players and SourceTV and MvM
 	// robots as bots; only the plugin can tell them apart, so its numbers stay
 	// while it reports.
@@ -77,7 +80,7 @@ export function applyA2sAnswer(
 	if (!pluginList) {
 		doc.bots = info.map.startsWith("mvm_") ? 0 : info.bots;
 	}
-	doc.players = Math.max(0, info.players - info.bots - connecting);
+	doc.players = Math.max(0, info.players - info.bots - connecting - hidden);
 	doc.stamps.counts = stamp;
 
 	if (!pluginList && answer.players) {
@@ -117,6 +120,7 @@ export function applyA2sMiss(
 		doc.playerList = [];
 		doc.players = 0;
 		doc.connecting = 0;
+		doc.hidden = 0;
 		doc.bots = 0;
 		doc.stamps.list = stamp;
 		doc.stamps.counts = stamp;

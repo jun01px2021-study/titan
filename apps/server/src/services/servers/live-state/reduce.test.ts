@@ -398,6 +398,46 @@ describe("reserved slots (#1479)", () => {
 	});
 });
 
+describe("our own target is no player (#1950)", () => {
+	const snapshot = (hidden?: number): PluginChange => ({
+		kind: "snapshot",
+		...heartbeatInput({
+			playerList: [],
+			players: 0,
+			...(hidden === undefined ? {} : { hidden }),
+		}),
+	});
+
+	test("A2S sees it as a player, the website does not", () => {
+		const doc = applyA2sAnswer(fresh(), answer({ players: 1 }), at(0));
+		expect(doc.players).toBe(1);
+		apply(doc, snapshot(1), mark(1, 5), 5);
+		applyA2sAnswer(doc, answer({ players: 1 }), at(15));
+		expect(doc).toMatchObject({ hidden: 1, players: 0 });
+		applyA2sAnswer(doc, answer({ players: 4 }), at(20));
+		expect(doc.players).toBe(3);
+	});
+
+	test("it leaves: the next snapshot counts everybody again", () => {
+		const doc = applyA2sAnswer(fresh(), answer({ players: 3 }), at(0));
+		apply(doc, snapshot(1), mark(1, 5), 5);
+		apply(doc, snapshot(), mark(2, 10), 10);
+		applyA2sAnswer(doc, answer({ players: 3 }), at(15));
+		expect(doc).toMatchObject({ hidden: 0, players: 3 });
+	});
+
+	test("without a fresh plugin, or with the server down, nobody is left out", () => {
+		const doc = applyA2sAnswer(fresh(), answer({ players: 2 }), at(0));
+		apply(doc, snapshot(1), mark(1, 5), 5);
+		applyA2sAnswer(doc, answer({ players: 2 }), at(3600));
+		expect(doc.players).toBe(2);
+		for (const s of [7200, 7215, 7230]) {
+			applyA2sMiss(doc, "A2S timeout", at(s));
+		}
+		expect(doc).toMatchObject({ hidden: 0, online: false });
+	});
+});
+
 describe("reconcile snapshot", () => {
 	const snapshot = (steamIds: string[]): PluginChange => ({
 		kind: "snapshot",

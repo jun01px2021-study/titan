@@ -73,6 +73,8 @@ export interface LiveState {
 	/** Last sign of life before the last outage; null when none was seen. */
 	downSince: Date | null;
 	gameVersion: string;
+	/** Real players who are not in `players`: our own target (#1950). */
+	hidden?: number;
 	hostname: string;
 	lastSeenAt: Date | null;
 	left: Tombstone[];
@@ -119,6 +121,8 @@ export interface SnapshotInput {
 	/** Entity slots in use, their peak since the last snapshot and the limit (#410). */
 	entities?: { count: number; limit: number; peak: number };
 	gameVersion: string;
+	/** Real players who are not in `players`: our own target (#1950). */
+	hidden?: number;
 	hostname: string;
 	/** How the process before this one ended (unix seconds; #412). */
 	lastExit?: { at: number; clean: boolean };

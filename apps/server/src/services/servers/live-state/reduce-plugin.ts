@@ -121,6 +121,7 @@ function applySnapshot(
 		doc.plugin.snapshotAt = at;
 		doc.connecting = s.connecting;
 		doc.reserved = s.reserved ?? 0; // A2S does not know it
+		doc.hidden = s.hidden ?? 0; // A2S counts them as players
 	}
 	if (isNewer(doc.stamps.info, mark) && !a2sFresh(doc, now)) {
 		setInfo(doc, s, now);

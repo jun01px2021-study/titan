@@ -65,6 +65,11 @@ export const ServerHeartbeatPayload = z
 		currentWave: count,
 		entities: HeartbeatEntities.optional(),
 		gameVersion: optionalText(32),
+		/**
+		 * Real players on the server who are not in `players`: our own account
+		 * that stands there as a target (#1950). Older plugins omit it.
+		 */
+		hidden: z.number().int().min(0).max(1000).optional(),
 		hostname: optionalText(128),
 		lastExit: HeartbeatLastExit.optional(),
 		locked: z.boolean().default(false),

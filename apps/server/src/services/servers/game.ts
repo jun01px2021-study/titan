@@ -50,6 +50,8 @@ export interface HeartbeatInput {
 	/** Entity slots in use, their peak since the last snapshot and the limit (#410). */
 	entities?: { count: number; limit: number; peak: number };
 	gameVersion: string;
+	/** Real players who are not in `players` (#1950); older plugins omit it. */
+	hidden?: number;
 	hostname: string;
 	/** How the process before this one ended (unix seconds; #412). */
 	lastExit?: { at: number; clean: boolean };

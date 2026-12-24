@@ -801,6 +801,11 @@ Payload:
       "type": "string",
       "maxLength": 128
     },
+    "hidden": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
     "hostname": {
       "type": "string",
       "maxLength": 512

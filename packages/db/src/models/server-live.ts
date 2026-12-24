@@ -122,6 +122,8 @@ const serverLiveSchema = new Schema(
 		/** Last sign of life before the last outage; null when none was seen. */
 		downSince: { default: null, type: Date },
 		gameVersion: { default: "", type: String },
+		/** Real players who are not counted: our own target (#1950; plugin only). */
+		hidden: { default: 0, min: 0, type: Number },
 		hostname: { default: "", type: String },
 		/** Last plugin departures (bounded), so an older join never re-adds a player who left. */
 		left: { default: [], type: [tombstoneSchema] },
