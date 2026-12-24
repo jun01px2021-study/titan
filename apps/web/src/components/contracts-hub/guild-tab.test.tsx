@@ -2,6 +2,7 @@
 // The Guild tab (#1655): the week in three numbers, and for a player without a
 // guild always a way to one.
 import { describe, expect, test } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { PickAction } from "./guild-picks";
@@ -65,17 +66,19 @@ const actions = {
 const buttons = (state: Parameters<typeof sampleHub>[1], id: string) => {
 	const hub = sampleHub(NOW, state);
 	return renderToStaticMarkup(
-		<PickAction
-			actions={actions}
-			contractId="pick"
-			hub={{
-				...hub,
-				contracts: hub.contracts.map((c) =>
-					c.id === id ? { ...c, guildContractId: "pick" } : c
-				),
-			}}
-			nowMs={NOW}
-		/>
+		<QueryClientProvider client={new QueryClient()}>
+			<PickAction
+				actions={actions}
+				contractId="pick"
+				hub={{
+					...hub,
+					contracts: hub.contracts.map((c) =>
+						c.id === id ? { ...c, guildContractId: "pick" } : c
+					),
+				}}
+				nowMs={NOW}
+			/>
+		</QueryClientProvider>
 	);
 };
 

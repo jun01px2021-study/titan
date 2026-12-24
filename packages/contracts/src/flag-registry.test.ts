@@ -13,6 +13,7 @@ import {
 describe("feature flag registry", () => {
 	test("the registered flags and their defaults", () => {
 		expect(FEATURE_FLAG_KEYS).toEqual([
+			"challengeNow",
 			"crossServerChat",
 			"botWithdrawals",
 			"wearLoadouts",
@@ -26,6 +27,7 @@ describe("feature flag registry", () => {
 			auctions: false,
 			blackjack: false,
 			botWithdrawals: true,
+			challengeNow: true,
 			crossServerChat: true,
 			poker: false,
 			roulette: false,
