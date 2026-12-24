@@ -233,6 +233,8 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"PUT /api/social/friends/:steamId/request",
 	"POST /api/social/insights/profiles/:steamId/link",
 	"POST /api/social/insights/profiles/:steamId/view",
+	"POST /api/social/messages/:steamId",
+	"PUT /api/social/messages/:steamId/read",
 	"PATCH /api/social/news/prefs",
 	"POST /api/social/pages/:type/:id/comments",
 	"POST /api/social/patches/:number/view",

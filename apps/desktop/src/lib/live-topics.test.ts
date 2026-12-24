@@ -23,7 +23,7 @@ describe("desktop live topic table", () => {
 	});
 
 	test("a section seen on another device refreshes the counters (#1559)", () => {
-		for (const topic of ["contracts", "news", "trades"] as const) {
+		for (const topic of ["contracts", "messages", "news", "trades"] as const) {
 			expect(liveTopics[topic]?.targets(undefined)).toEqual([keys.news]);
 		}
 	});
@@ -33,6 +33,7 @@ describe("desktop live topic table", () => {
 		expect(shown.toSorted()).toEqual([
 			"contracts",
 			"me",
+			"messages",
 			"news",
 			"servers",
 			"trades",

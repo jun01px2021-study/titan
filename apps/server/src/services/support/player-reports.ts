@@ -22,6 +22,7 @@ import { cursorPage } from "@hype/db/lib/pagination";
 
 import { bugCursorFilter, personOf } from "./bug-reports";
 import { supportNotFound } from "./errors";
+import { noteMessageRead } from "./message-report-audit";
 import { type ClientSession, ObjectId, type ObjectIdType } from "./mongo";
 import { loadPeople, type PersonSummary, personOrUnknown } from "./people";
 import { reportedContent } from "./reported-content";
@@ -154,6 +155,7 @@ export async function getReport(
 ): Promise<ReportDetail> {
 	const report = await loadReport(number);
 	const row = reportRowOf(report, await loadPeople([report.userId]));
+	await noteMessageRead(actor, number, row.about);
 	const content = await reportedContent(number, row.about, {
 		id: actor.userId,
 		name: actor.name,

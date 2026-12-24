@@ -20,6 +20,7 @@ describe("robots.txt", () => {
 			"/orders",
 			"/cart",
 			"/notifications",
+			"/messages",
 			"/insights",
 			"/login",
 			"/servers/sponsored/invoices",

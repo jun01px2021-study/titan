@@ -62,7 +62,7 @@ export function PrivacySettings() {
 		<>
 			<TradingSettings />
 			<SettingsCard
-				description="They can't follow you, reply to you, mention you or send you gifts or trade offers, and you don't see their posts, comments or chat messages."
+				description="They can't follow you, reply to you, mention you or send you private messages, gifts or trade offers, and you don't see their posts, comments or chat messages."
 				id="blocked-players"
 				title="Blocked players"
 			>

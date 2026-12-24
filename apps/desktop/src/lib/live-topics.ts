@@ -32,6 +32,7 @@ export const liveTopics: LiveTopicTable<QueryKey> = {
 	"key-order": null,
 	lottery: null,
 	me: { targets: () => [keys.account, keys.notifications] },
+	messages: { targets: () => [keys.news] },
 	news: { targets: () => [keys.news] },
 	orders: null,
 	"post-counts": null,

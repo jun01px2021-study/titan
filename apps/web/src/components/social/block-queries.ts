@@ -19,6 +19,7 @@ import {
 } from "@/components/social/follow-queries";
 import type { AuthorSummary } from "@/components/social/types";
 import { api } from "@/lib/api-client";
+import { MESSAGES_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
 export type BlockPage = BlockListPage<AuthorSummary>;
@@ -147,6 +148,8 @@ export function useSetBlock(steamId: string, name?: string) {
 			for (const queryKey of [FEED, THREADS]) {
 				queryClient.invalidateQueries({ queryKey, refetchType: "none" });
 			}
+			// Whether the two can write to each other changed (#249).
+			queryClient.invalidateQueries({ queryKey: MESSAGES_KEY });
 			if (!next.blocked) {
 				// Their profile starts over: its tabs were read as empty.
 				for (const queryKey of profilePosts(steamId)) {

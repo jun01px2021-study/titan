@@ -21,6 +21,7 @@ import {
 	CoinflipModel,
 	CommunityChallengeWeekModel,
 	ContractRunModel,
+	ConversationModel,
 	CURRENCY_FIELDS,
 	EventModel,
 	EventRegistrationModel,
@@ -312,6 +313,14 @@ const ownRoutes: LiveRoute[] = [
 		collection: nameOf(SectionSeenModel),
 		hints: (doc) => [{ topic: "news", users: [idOf(doc, "userId")] }],
 		name: "news",
+		needs: ["userId"],
+		operations: ANY_CHANGE,
+	},
+	{
+		// One row per player and conversation; a message changes both.
+		collection: nameOf(ConversationModel),
+		hints: (doc) => [{ topic: "messages", users: [idOf(doc, "userId")] }],
+		name: "messages",
 		needs: ["userId"],
 		operations: ANY_CHANGE,
 	},

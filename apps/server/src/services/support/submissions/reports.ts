@@ -9,6 +9,7 @@ import {
 	PlayerContractModel,
 	PlayerReportModel,
 	PostModel,
+	PrivateMessageModel,
 	ReplyModel,
 	SupportReportModel,
 	TICKET_STATUS,
@@ -36,6 +37,7 @@ import {
 	openTicket,
 	viaSource,
 } from "../tickets";
+import { mayReportMessage, messageRecord } from "./message-record";
 import { withTicketStatus } from "./shared";
 import { mayReportTrade, tradeRecord } from "./trade-record";
 
@@ -210,6 +212,20 @@ const CONTENT_TARGETS: Record<
 			}).lean<TargetDoc>(),
 		subject: (id) => `Post #${id}`,
 	},
+	private_message: {
+		category: "Report Message",
+		discord: "New Private Message Report",
+		label: "Message",
+		// Its page is the two players' own: staff get the sender instead.
+		link: (_id, doc) =>
+			`${SITE_URL}/admin/users/${String(doc?.senderId ?? "")}`,
+		linkText: "Link to Sender",
+		find: async (f) =>
+			typeof f._id === "string"
+				? await PrivateMessageModel.findOne({ _id: f._id }).lean<TargetDoc>()
+				: null,
+		subject: (id) => `Private Message #${id}`,
+	},
 	profile_comment: {
 		category: "Report Comment",
 		discord: "New Profile Comment Report",
@@ -281,7 +297,8 @@ const isTradeReport = (type: ContentReportType) =>
 
 /**
  * Posts and their comments exist for who may read them (guilds/post-access),
- * a trade and a rating for the players they are about (./trade-record.ts).
+ * a trade and a rating for the players they are about (./trade-record.ts), a
+ * private message for the player who got it (./message-record.ts).
  */
 async function isReadable(
 	actor: Actor,
@@ -290,6 +307,9 @@ async function isReadable(
 ): Promise<boolean> {
 	if (isTradeReport(type)) {
 		return mayReportTrade(actor, type, doc);
+	}
+	if (type === "private_message") {
+		return mayReportMessage(actor, doc);
 	}
 	if (!(type === "comment" || type === "post" || type === "profile_comment")) {
 		return true;
@@ -321,7 +341,7 @@ async function findTarget(
 	};
 }
 
-/** What staff need next to the reason: the trade, or the theme's picture. */
+/** What staff need next to the reason: the trade, the message, the picture. */
 async function recordOf(
 	actor: Actor,
 	type: ContentReportType,
@@ -329,6 +349,9 @@ async function recordOf(
 ): Promise<string> {
 	if (isTradeReport(type)) {
 		return `${await tradeRecord(actor, type, doc)}\n\n**Report**\n\n`;
+	}
+	if (type === "private_message") {
+		return `${await messageRecord(doc)}\n\n**Report**\n\n`;
 	}
 	return type === "profile_theme" && doc.picture
 		? `[Picture in the theme](${String(doc.picture)})\n\n`

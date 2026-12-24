@@ -39,6 +39,7 @@ export const LIVE_TOPIC_GAP_MS: Readonly<Record<LiveTopic, number>> = {
 	"key-order": SECOND / 2,
 	lottery: SECOND,
 	me: SECOND,
+	messages: SECOND,
 	news: SECOND,
 	orders: SECOND,
 	"post-counts": 2 * SECOND,

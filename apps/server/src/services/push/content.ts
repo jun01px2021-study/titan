@@ -60,6 +60,7 @@ const TEMPLATES: Record<string, PushText> = {
 	},
 	"social.friend_request": { body: OPEN, title: "New friend request" },
 	"social.mention": { body: OPEN, title: "You were mentioned" },
+	"social.message": { body: OPEN, title: "New private message" },
 	"support.": { body: OPEN, title: "Support update" },
 	"support.invoice.": { body: OPEN, title: "Invoice update" },
 	"support.ticket.closed": { body: OPEN, title: "Your ticket was closed" },

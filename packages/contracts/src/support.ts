@@ -19,6 +19,8 @@ export const CONTENT_REPORT_TYPES = [
 	"contract",
 	// A Titan+ member's own profile theme, by the design's id (#1783).
 	"profile_theme",
+	// A private message, by the player who got it (#249).
+	"private_message",
 ] as const;
 export type ContentReportType = (typeof CONTENT_REPORT_TYPES)[number];
 

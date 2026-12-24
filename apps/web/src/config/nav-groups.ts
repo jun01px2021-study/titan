@@ -11,6 +11,7 @@ import {
 	ImagesIcon,
 	InfoIcon,
 	LayersIcon,
+	MailIcon,
 	MegaphoneIcon,
 	MessageCircleIcon,
 	MessageSquareIcon,
@@ -114,7 +115,20 @@ export const navGroups: NavGroup[] = [
 				keywords: ["news", "blog", "patches", "patch notes"],
 				title: "Updates",
 			},
-			{ href: "/chat", icon: MessageSquareIcon, title: "Chat" },
+			{
+				children: [
+					{
+						auth: true,
+						href: "/messages",
+						icon: MailIcon,
+						keywords: ["private messages", "direct messages", "dm", "inbox"],
+						title: "Messages",
+					},
+				],
+				href: "/chat",
+				icon: MessageSquareIcon,
+				title: "Chat",
+			},
 			{
 				href: "/profiles",
 				icon: UsersIcon,

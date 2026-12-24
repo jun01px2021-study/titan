@@ -27,12 +27,14 @@ const {
 	AccountModel,
 	BanModel,
 	BlogPostModel,
+	ConversationModel,
 	EventModel,
 	ForumThreadModel,
 	LedgerEntryModel,
 	MarketListingModel,
 	mongoose,
 	NotificationModel,
+	PrivateMessageModel,
 	ProfileModel,
 	SessionModel,
 	UserModel,
@@ -356,6 +358,53 @@ describe("co-hosted events", () => {
 		const plan = accountPlans().find((p) => p.collection === "events");
 		expect(plan?.partyIds).toContain("coHostIds");
 		expect(plan?.userRefs).toContain("coHostIds");
+	});
+});
+
+describe("private messages (#249)", () => {
+	test("a deletion takes both sides of the player's conversations", async () => {
+		const [user, other, third] = [
+			await makeUser(),
+			await makeUser(),
+			await makeUser(),
+		];
+		const sides = (a: User, b: User) => [
+			{ partnerId: oid(b.id), seq: 1, userId: oid(a.id) },
+			{ partnerId: oid(a.id), seq: 1, userId: oid(b.id) },
+		];
+		const message = (from: User, to: User, text: string) => ({
+			createdAt: new Date(),
+			pair: [from.id, to.id].sort().join(":"),
+			recipientId: oid(to.id),
+			senderId: oid(from.id),
+			seq: 1,
+			text,
+		});
+		await ConversationModel.collection.insertMany([
+			...sides(user, other),
+			...sides(other, third),
+		]);
+		await PrivateMessageModel.collection.insertMany([
+			message(user, other, "sent"),
+			{ ...message(other, user, "received"), seq: 2 },
+			message(other, third, "between two others"),
+		]);
+		const requestedAt = new Date();
+		await requestDeletion(actor(user), requestedAt);
+		expect((await runDueDeletions(runCtx(due(requestedAt)).ctx)).done).toBe(1);
+		const left = await PrivateMessageModel.find({}).lean();
+		expect(left.map((row) => row.text)).toEqual(["between two others"]);
+		expect(await ConversationModel.countDocuments({})).toBe(2);
+	});
+
+	test("an export has what the player sent and got", () => {
+		const plans = new Map(accountPlans().map((p) => [p.collection, p]));
+		for (const name of ["social_messages", "social_conversations"]) {
+			expect(plans.get(name)?.mode).toBe("delete");
+			expect(EXPORT_SKIP.has(name)).toBe(false);
+		}
+		// The key of the conversation holds the other player's user id.
+		expect(plans.get("social_messages")?.hidden).toContain("pair");
 	});
 });
 

@@ -15,6 +15,12 @@ describe("pages without a free bottom right corner (#1552)", () => {
 		expect(fillsWindow("/theme")).toBe(true);
 	});
 
+	test("private messages, with the box at the bottom (#249)", () => {
+		for (const path of ["/messages", "/messages/76561198000000001"]) {
+			expect(fillsWindow(path)).toBe(true);
+		}
+	});
+
 	test("every other page keeps the plus button", () => {
 		for (const path of ["/", "/arcade", "/forum", "/inventory", "/players"]) {
 			expect(fillsWindow(path)).toBe(false);

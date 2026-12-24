@@ -224,6 +224,7 @@ const SOUND = "A sound: nothing to see.";
 const TYPED = "The text you type is what shows.";
 const WHO_SEES = "Changes who may see it, not how it looks.";
 const WHO_SENDS = "Changes who may send you offers, not a look.";
+const WHO_WRITES = "Changes who may message you, not a look.";
 
 /** The settings without a drawing, and why. */
 export const NO_PREVIEW: Readonly<Record<string, string>> = {
@@ -262,6 +263,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	friendsList: WHO_SEES,
 	"open-gifts": ACCOUNT,
 	privateInventory: WHO_SEES,
+	privateMessages: WHO_WRITES,
 	privateProfile: WHO_SEES,
 	Sessions: ACCOUNT,
 	"steam-trade-url": ADDRESS,

@@ -16,6 +16,7 @@ import {
 	QUEST_STATUS,
 	visible,
 } from "../game/quests-law/quest-rows";
+import { newMessages } from "../social/messages/unread";
 import { arcadeNews, lotteryResults, santaGift } from "./arcade-lists";
 import {
 	type NewList,
@@ -99,6 +100,7 @@ const LISTS: Record<
 	giveaways: newGiveaways,
 	guilds: guildNews,
 	lottery: lotteryResults,
+	messages: newMessages,
 	offers: newOffers,
 	orders: expiredOrders,
 	outpost: outpostNews,

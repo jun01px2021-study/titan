@@ -60,7 +60,6 @@ import { ProfileEdit } from "./profile-edit";
 import { ProfileFollow } from "./profile-follow";
 import { steamProfileUrl } from "./profile-links";
 import { ProfileMoreMenu } from "./profile-more-menu";
-import { ProfileTabLink } from "./profile-tab-link";
 
 /**
  * The page's own fill, for rings cut out of the banner. The profile sits
@@ -165,15 +164,12 @@ function HeaderActions({
 						serverIp={serverIp}
 						steamId={steamId}
 					/>
-					{/* No direct messages on Titan: a message goes in the player's guestbook. */}
 					<Button
 						nativeButton={false}
 						render={
-							<ProfileTabLink
-								jump
-								steamId={steamId}
-								tab="comments"
-								title={`Write in ${name}'s guestbook`}
+							<Link
+								href={`/messages/${steamId}` as Route}
+								title={`Send ${name} a private message`}
 							/>
 						}
 						size="sm"

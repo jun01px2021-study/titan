@@ -154,6 +154,7 @@ export * from "./social-feed-filters";
 export * from "./social-feed-rankings";
 export * from "./social-follows";
 export * from "./social-insights";
+export * from "./social-messages";
 export * from "./social-news";
 export * from "./social-pending-replies";
 export * from "./social-post-drafts";

@@ -41,6 +41,7 @@ import {
 	KEY_ORDER_KEY,
 	LOTTERY_KEY,
 	ME_QUERY_KEY,
+	MESSAGES_KEY,
 	MY_CONTRACTS_KEY,
 	MY_GUILD_KEY,
 	NEWS_KEY,
@@ -128,6 +129,8 @@ export const LIVE_TOPIC_KEYS: Readonly<
 	lottery: [{ key: LOTTERY_KEY }],
 	// A notification row changed: the badge and any open notification list.
 	me: [{ key: ME_QUERY_KEY }, { key: NOTIFICATIONS_KEY }],
+	// A private message: the inbox, the open conversation, the menu's number.
+	messages: [{ key: MESSAGES_KEY }, { key: NEWS_KEY }],
 	news: [{ key: NEWS_KEY }],
 	orders: [{ key: EXCHANGE_ORDERS_KEY }],
 	"post-counts": [{ byId: postCountsKey, key: POST_COUNTS_KEY }],

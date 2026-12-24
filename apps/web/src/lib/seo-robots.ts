@@ -19,6 +19,7 @@ export const ROBOTS_DISALLOW: readonly string[] = [
 	"/orders",
 	"/cart",
 	"/notifications",
+	"/messages",
 	"/insights",
 	"/login",
 	"/two-step",

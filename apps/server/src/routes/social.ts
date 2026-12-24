@@ -17,6 +17,7 @@ import { gifRoutes } from "./social/gifs";
 import { insightRoutes } from "./social/insights";
 import { levelRoutes } from "./social/levels";
 import { linkCardRoutes } from "./social/link-cards";
+import { messageRoutes } from "./social/messages";
 import { newsRoutes } from "./social/news";
 import { pageMentionRoutes } from "./social/page-mentions";
 import { playerCardRoutes } from "./social/players";
@@ -50,6 +51,8 @@ export const socialRoutes = new Hono<AppEnv>()
 	// Friends list and friend requests (#149).
 	.route("/friends", friendRoutes)
 	.route("/blocks", blockRoutes)
+	// Private messages between two players (#249).
+	.route("/messages", messageRoutes)
 	// Posts not sent yet, for their writer only (#240).
 	.route("/drafts", draftRoutes)
 	// The GIF picker of the composers (#239).

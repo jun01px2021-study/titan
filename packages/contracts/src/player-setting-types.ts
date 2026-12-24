@@ -424,4 +424,17 @@ export const PRIVACY_SETTINGS = [
 		] as readonly SettingOption<string>[],
 		type: "choice" as const,
 	},
+	{
+		default: "everyone",
+		description:
+			"Players you blocked can never message you. Conversations you already have stay readable.",
+		key: "privateMessages" as const,
+		label: "Who can send me private messages",
+		options: [
+			{ label: "Everyone", value: "everyone" },
+			{ label: "Friends only", value: "friends" },
+			{ label: "Nobody", value: "nobody" },
+		] as readonly SettingOption<string>[],
+		type: "choice" as const,
+	},
 ];

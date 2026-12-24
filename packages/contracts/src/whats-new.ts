@@ -24,6 +24,7 @@ export const NEWS_SECTIONS = [
 	"santa",
 	"dailies",
 	"guilds",
+	"messages",
 	"orders",
 	"workshop",
 	"votes",
@@ -48,6 +49,7 @@ export const NEWS_HREF: Record<NewsSection, string> = {
 	giveaways: "/arcade/giveaways",
 	guilds: "/guilds",
 	lottery: "/arcade/lottery",
+	messages: "/messages",
 	offers: "/trading",
 	orders: "/market/orders",
 	outpost: "/outpost",
@@ -120,6 +122,10 @@ export const NEWS_LABEL: Record<
 	lottery: {
 		description: "Results of lotteries you had tickets in.",
 		title: "Lottery results",
+	},
+	messages: {
+		description: "Conversations with messages you have not read.",
+		title: "Private messages",
 	},
 	offers: {
 		description: "Offers other players sent you, until you answer them.",

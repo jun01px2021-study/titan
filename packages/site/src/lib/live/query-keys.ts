@@ -74,6 +74,8 @@ export const replyCountsKey = (id: string) =>
 export const PAGE_COMMENTS_KEY = ["social", "page-comments"] as const;
 export const pageCommentsKey = (thread: string) =>
 	[...PAGE_COMMENTS_KEY, thread] as const;
+/** Private messages (#249): the inbox and every conversation. */
+export const MESSAGES_KEY = ["social", "messages"] as const;
 export const FORUM_NEW_THREADS_KEY = ["forum", "threads", "new"] as const;
 export const forumNewThreadsKey = (
 	feed: string,

@@ -92,6 +92,8 @@ A private profile also keeps you off the home page on your birthday, and only yo
 
 **Who can see my friends and follows** decides who may open those three lists while your profile is public: **Everyone** (the start), **Friends only** or **Only me**. How many players you follow and how many follow you always shows.
 
+**Who can send me private messages** decides who may write to you in [Messages](/messages): **Everyone** (the start), **Friends only** or **Nobody**. Players you blocked never can.
+
 The **Sessions** row has a **Manage** button that opens your signed-in devices.
 
 ## Trading settings
@@ -126,7 +128,7 @@ Related: [Privacy Policy](/privacy) · [Sessions](/settings/sessions) · [Invent
 		featured: false,
 		legacy: false,
 		number: 106,
-		revised: "2026-12-24T12:00:00.000Z",
+		revised: "2026-12-24T13:00:00.000Z",
 		slug: "account-privacy-and-trading-settings",
 		title: "How do I make my profile or inventory private?",
 	},
@@ -270,5 +272,43 @@ Related: [Terms docs](https://titan.tf/docs/legal/terms) · [Privacy docs](https
 		slug: "account-terms-and-privacy",
 		title:
 			"Where are the Terms of Service and Privacy Policy, and how do I ask about my data?",
+	},
+	{
+		category: "account",
+		content: `Open the player's profile and press **Message**. Your conversations are on the [Messages](/messages) page, under **Chat** in the menu. Only the two of you can read them.
+
+## Good to know
+
+- A message is text only, up to 1,000 characters, and cannot be changed or taken back after you send it.
+- You get one notification per conversation. It says who wrote to you, not what they wrote.
+- The other player does not see whether you read their message.
+- You can send 20 messages a minute and start 10 new conversations an hour.
+
+## Why can I not write to someone?
+
+| What you see | Why |
+| --- | --- |
+| This player only takes private messages from friends | They chose **Friends only**. Friends are players who follow each other |
+| This player does not take private messages | They chose **Nobody** |
+| You blocked this player | Press **Unblock** in the conversation to write again |
+
+A player who blocked you cannot be messaged either, and banned players cannot send messages.
+
+## Choose who can write to you
+
+Go to [Settings > Privacy](/settings/privacy) and pick **Everyone**, **Friends only** or **Nobody** at **Who can send me private messages**. To stop one player, block them from their profile.
+
+## Report a message
+
+Press the flag beside a message you received and give a short reason. Staff see that message and up to 3 messages before and after it. They cannot open the rest of your conversation.
+
+Related: [Private messages docs](https://titan.tf/docs/community/private-messages) · [Rules](/rules). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+`,
+		featured: false,
+		legacy: false,
+		number: 229,
+		revised: "2026-12-24T13:00:00.000Z",
+		slug: "account-private-messages",
+		title: "How do private messages work?",
 	},
 ];

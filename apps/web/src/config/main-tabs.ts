@@ -70,7 +70,7 @@ const MAIN_TAB_PAGES: {
 		href: "/chat",
 		icon: MessageSquareIcon,
 		keywords: ["chat", "messages", "talk"],
-		pages: [],
+		pages: ["/messages"],
 		title: "Chat",
 	},
 	{

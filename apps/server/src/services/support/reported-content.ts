@@ -26,6 +26,7 @@ import {
 	PlayerContractModel,
 	PlayerReportModel,
 	PostModel,
+	PrivateMessageModel,
 	ReplyModel,
 	ThemeDesignModel,
 	TICKET_STATUS,
@@ -296,6 +297,33 @@ async function themeItem(id: string): Promise<ReportedItem | null> {
 	};
 }
 
+/**
+ * One private message and nothing around it (#249). It has no page staff can
+ * open: the report's own text holds the few messages beside it.
+ */
+async function messageItem(id: string): Promise<ReportedItem | null> {
+	const doc = await PrivateMessageModel.findById(id, {
+		createdAt: 1,
+		senderId: 1,
+		text: 1,
+	}).lean<(Dated & { senderId: ObjectIdType; text: string }) | null>();
+	if (!doc) {
+		return null;
+	}
+	const people = await loadPeople([doc.senderId]);
+	return {
+		...UP,
+		author: toAuthor(people, doc.senderId),
+		createdAt: createdIsoOf(doc),
+		href: null,
+		id,
+		staffKind: null,
+		status: null,
+		text: doc.text,
+		title: null,
+	};
+}
+
 /* --------------------------------- lookup --------------------------------- */
 
 const READ: Record<ContentReportType, Read> = {
@@ -313,6 +341,7 @@ const READ: Record<ContentReportType, Read> = {
 	post: async (id, actor) =>
 		(await socialItem("post", id, actor)) ??
 		(await socialItem("wall", id, actor)),
+	private_message: messageItem,
 	profile_comment: (id, actor) => socialItem("wall", id, actor),
 	profile_theme: themeItem,
 	trade_offer: tradeItem,

@@ -53,6 +53,8 @@ export const LIVE_OWN_TOPICS = [
 	"me",
 	/** What the viewer saw or turned off among the "new" counters (#1559). */
 	"news",
+	/** A private conversation of the viewer: a new message, or read (#249). */
+	"messages",
 	/** The viewer's trade offers and their counts. */
 	"trades",
 	/** The viewer's exchange orders. */

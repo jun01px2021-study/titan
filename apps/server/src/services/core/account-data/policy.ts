@@ -172,7 +172,10 @@ export const EXTRA_OWNER: Record<string, string[]> = {
 	profile_comments: ["targetId"],
 	referrals: ["referredId", "referrerId"],
 	social_blocks: ["blockerId", "blockedId"],
+	// Both sides of a conversation, and what was sent and received (#249).
+	social_conversations: ["partnerId"],
 	social_follows: ["followerId", "followeeId"],
+	social_messages: ["senderId", "recipientId"],
 	// What others wrote on the player's guestbook goes with the profile (#1552).
 	social_posts: ["guestbookOfId"],
 	tf2_trade_posts: ["ownerId"],
