@@ -1,50 +1,105 @@
-// Staff tunables of contracts (`ContractsConfig`, one document): the side
-// contract daily cap. Read by `contracts.accept`, the hub and the admin page;
-// written only by `updateContractsConfig` (admin, audited).
+// Staff tunables of contracts (`ContractsConfig`, one document): how many
+// contracts a player holds at once and the side contract daily cap. Read by
+// `contracts.accept`, the hub and the admin page; written only by `updateContractsConfig` (admin, audited).
 
 import { DAY } from "@hype/contracts/contract-time";
-import type { ContractsSettings } from "@hype/contracts/contracts-hub";
+import type { ContractsSettings } from "@hype/contracts/contracts-hub-staff";
 import {
 	CONTRACTS_CONFIG_KEY,
 	ContractRunModel,
 	ContractsConfigModel,
 	type mongoose,
+	ProfileModel,
 } from "@hype/db";
-import { DEFAULT_SIDE_CONTRACTS_PER_DAY } from "@hype/game-contract";
+import {
+	DEFAULT_CONTRACT_PLACES,
+	DEFAULT_CONTRACT_PLACES_PLUS,
+	DEFAULT_SIDE_CONTRACTS_PER_DAY,
+} from "@hype/game-contract";
 import { logStaffAction, type StaffActor } from "../../admin/logs";
+import { isPlusActive } from "../../core/badges";
 import { opt } from "./contract-info";
 
 type Session = mongoose.ClientSession;
 
-export type { ContractsSettings } from "@hype/contracts/contracts-hub";
+export type { ContractsSettings } from "@hype/contracts/contracts-hub-staff";
 
 export async function contractsConfig(
 	session?: Session
 ): Promise<ContractsSettings> {
 	const doc = await ContractsConfigModel.findOne(
 		{ key: CONTRACTS_CONFIG_KEY },
-		{ sidePerDay: 1 },
+		{ places: 1, placesPlus: 1, sidePerDay: 1 },
 		opt(session)
-	).lean<{ sidePerDay?: number }>();
-	return { sidePerDay: doc?.sidePerDay ?? DEFAULT_SIDE_CONTRACTS_PER_DAY };
+	).lean<Partial<ContractsSettings>>();
+	return {
+		places: doc?.places ?? DEFAULT_CONTRACT_PLACES,
+		placesPlus: doc?.placesPlus ?? DEFAULT_CONTRACT_PLACES_PLUS,
+		sidePerDay: doc?.sidePerDay ?? DEFAULT_SIDE_CONTRACTS_PER_DAY,
+	};
 }
 
+/** What each setting is called in the staff log. */
+const SETTING_NAMES = {
+	places: "contract places",
+	placesPlus: "contract places with Titan+",
+	sidePerDay: "side contracts per day",
+} as const satisfies Record<keyof ContractsSettings, string>;
+
+/** Change the settings in `patch`; the others stay. */
 export async function updateContractsConfig(
-	patch: ContractsSettings,
+	patch: Partial<ContractsSettings>,
 	actor: StaffActor,
 	reason: string
 ): Promise<ContractsSettings> {
 	const before = await contractsConfig();
+	const after = { ...before, ...patch };
+	const keys = Object.keys(SETTING_NAMES) as (keyof ContractsSettings)[];
+	const changed = keys.filter((key) => after[key] !== before[key]);
+	if (changed.length === 0) {
+		return before;
+	}
 	await ContractsConfigModel.updateOne(
 		{ key: CONTRACTS_CONFIG_KEY },
-		{ $set: { sidePerDay: patch.sidePerDay } },
+		{ $set: Object.fromEntries(changed.map((key) => [key, after[key]])) },
 		{ upsert: true }
 	);
-	await logStaffAction(
-		actor,
-		`changed the side contracts per day: ${before.sidePerDay} to ${patch.sidePerDay} (${reason})`
+	const words = changed.map(
+		(key) => `${SETTING_NAMES[key]}: ${before[key]} to ${after[key]}`
 	);
+	await logStaffAction(actor, `changed the ${words.join(", ")} (${reason})`);
 	return await contractsConfig();
+}
+
+/** The places every player has, and what Titan+ gives (never fewer). */
+export const placesOf = (
+	config: Pick<ContractsSettings, "places" | "placesPlus">,
+	plusUntil: Date | null | undefined,
+	at: Date
+): { max: number; plusMax: number } => {
+	const plusMax = Math.max(config.places, config.placesPlus);
+	return {
+		max: isPlusActive(plusUntil, at) ? plusMax : config.places,
+		plusMax,
+	};
+};
+
+/**
+ * How many contracts a player may run at once at `at` (#1858). It only stops
+ * new ones: those they hold stay when Titan+ ends.
+ */
+export async function contractPlaces(
+	userId: mongoose.Types.ObjectId,
+	at: Date,
+	session?: Session
+): Promise<number> {
+	const config = await contractsConfig(session);
+	const profile = await ProfileModel.findOne(
+		{ userId },
+		{ plusUntil: 1 },
+		opt(session)
+	).lean<{ plusUntil?: Date | null }>();
+	return placesOf(config, profile?.plusUntil, at).max;
 }
 
 /** Start of the UTC day of `at` (the side contract cap resets then). */

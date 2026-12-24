@@ -10,7 +10,7 @@ import {
 import {
 	contractMetaSchema,
 	contractsSettingsSchema,
-} from "@hype/contracts/contracts-hub";
+} from "@hype/contracts/contracts-hub-staff";
 import { isoDateTimeSchema } from "@hype/contracts/dates";
 import { BattlepassRewardModel, CampaignModel, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -392,7 +392,7 @@ export const progressionAdminRoutes = new Hono<AppEnv>()
 			return c.json({ ...result, broadcast });
 		}
 	)
-	/** Staff tunables of contracts (side contracts per day). */
+	/** Staff tunables of contracts (places, side contracts per day). */
 	.get(
 		"/contracts/config",
 		describe({
@@ -408,7 +408,10 @@ export const progressionAdminRoutes = new Hono<AppEnv>()
 			summary: "Change the contract settings (audited)",
 		}),
 		idempotent(),
-		validate("json", contractsSettingsSchema.extend(staffReasonSchema.shape)),
+		validate(
+			"json",
+			contractsSettingsSchema.partial().extend(staffReasonSchema.shape)
+		),
 		async (c) => {
 			const { reason, ...settings } = c.req.valid("json");
 			return c.json(

@@ -4,7 +4,10 @@
 // game handlers and the overdue sweep use (`runClock`, `dropFeeCents`).
 
 import { bannerImage } from "@hype/contracts/challenges";
-import type { HubContract } from "@hype/contracts/contracts-hub";
+import type {
+	ContractsSettings,
+	HubContract,
+} from "@hype/contracts/contracts-hub";
 import { contractWords } from "@hype/contracts/law-words";
 import {
 	ChallengeCategoryModel,
@@ -29,6 +32,7 @@ import {
 	type ContractInfo,
 	contractInfos,
 	contractRewards,
+	OPEN_STATUSES,
 	runClock,
 	type TaskRow,
 	tasksByOwner,
@@ -49,7 +53,7 @@ import { hubTaskOf, type TaskRules, taskRules } from "./hub-tasks";
 
 type Id = mongoose.Types.ObjectId;
 
-/** Finished runs the hub keeps showing (newest first) next to the open one. */
+/** Finished runs the hub keeps showing (newest first) next to the open ones. */
 export const RECENT_RUNS = 20;
 
 interface Lookups extends TaskRules {
@@ -271,18 +275,16 @@ function runCard(
 	};
 }
 
-/**
- * The runs of a player: the open one (one at a time) and the most recent
- * finished ones. Legacy rows without a status or accept time are skipped.
- */
-export async function heldContracts(
-	userId: Id,
-	now: Date
-): Promise<{ cards: HubContract[]; lastProgressAt: Date | null }> {
-	const runs = await ContractRunModel.find(
+const ENDED_STATUSES = CONTRACT_RUN_STATUSES.filter(
+	(status) => !(OPEN_STATUSES as readonly string[]).includes(status)
+);
+
+/** Runs of a player in these statuses, newest first. */
+const runsOf = (userId: Id, statuses: readonly string[], limit?: number) => {
+	const query = ContractRunModel.find(
 		{
 			acceptedAt: { $ne: null },
-			status: { $in: [...CONTRACT_RUN_STATUSES] },
+			status: { $in: [...statuses] },
 			userId,
 		},
 		{
@@ -297,10 +299,28 @@ export async function heldContracts(
 			status: 1,
 			team: 1,
 		}
-	)
-		.sort({ acceptedAt: -1, _id: -1 })
-		.limit(RECENT_RUNS + 1)
-		.lean<RunRow[]>();
+	).sort({ acceptedAt: -1, _id: -1 });
+	return (limit ? query.limit(limit) : query).lean<RunRow[]>();
+};
+
+/**
+ * The runs of a player: every open one, then the most recent finished ones,
+ * with the contracts the open ones are of. Legacy rows without a status or
+ * accept time are skipped.
+ */
+export async function heldContracts(
+	userId: Id,
+	now: Date
+): Promise<{
+	cards: HubContract[];
+	contractIds: ReadonlySet<string>;
+	lastProgressAt: Date | null;
+}> {
+	const [open, ended] = await Promise.all([
+		runsOf(userId, OPEN_STATUSES),
+		runsOf(userId, ENDED_STATUSES, RECENT_RUNS),
+	]);
+	const runs = [...open, ...ended];
 	const ids = runs.map((r) => r.contractId);
 	const [infos, tasks, picks] = await Promise.all([
 		contractInfos(ids),
@@ -331,7 +351,11 @@ export async function heldContracts(
 			runCard({ ...run, acceptedAt: run.acceptedAt }, info, rows, look, now),
 		];
 	});
-	return { cards, lastProgressAt };
+	return {
+		cards,
+		contractIds: new Set(open.map((r) => String(r.contractId))),
+		lastProgressAt,
+	};
 }
 
 export interface BoardViewer {
@@ -341,6 +365,7 @@ export interface BoardViewer {
 
 export interface Board {
 	cards: HubContract[];
+	config: ContractsSettings;
 	side: { perDay: number; today: number };
 }
 
@@ -469,5 +494,5 @@ export async function boardContracts(
 			},
 		];
 	});
-	return { cards, side };
+	return { cards, config, side };
 }

@@ -162,6 +162,7 @@ export function sampleHub(now: number, state: SampleState): ContractsHub {
 		contracts,
 		jobs: { nextRestockAt: new Date(midnight).toISOString() },
 		now: at(0),
+		places: { max: state === "five" ? 5 : 3, plusMax: 5 },
 		quests: { max: 5, nextDropAt: signedIn ? at(100 * MINUTE) : null },
 		side: {
 			perDay: 6,

@@ -7,8 +7,8 @@
 // Anti-abuse: only plays the game's own server-side rule accepted get here
 // (play-reward.ts), luck and gambling games add nothing, and what plays add
 // per code is capped per UTC day on the player's `daily` totals (the same
-// document and day as the arcade XP caps). The contract counted is the one the
-// game counts (the newest active run). A website player who never joined a
+// document and day as the arcade XP caps). Every contract the player is on counts
+// the play, once each (#1858). A website player who never joined a
 // game server gets the arcade challenges of the live Campaign sets that start
 // on their own here (the `challenges-auto-start` job only sees players online
 // in game); the rest of those sets follows when they join a server.
@@ -32,7 +32,7 @@ import {
 } from "@hype/db";
 
 import { startsOnItsOwn } from "../challenges/rules";
-import { trackedRun } from "../game/challenges-contracts/contract-booster";
+import { activeRuns } from "../game/challenges-contracts/contract-info";
 import { utcDay } from "../game/core/counters";
 import {
 	type CounterEntryInput,
@@ -105,13 +105,16 @@ async function contractEntries(
 	amounts: Map<ArcadeTaskCode, number>,
 	session: Session
 ): Promise<CounterEntryInput[]> {
-	const run = await trackedRun(userId, session);
-	if (!run) {
+	const runs = await activeRuns(userId, session);
+	if (runs.length === 0) {
 		return [];
 	}
 	const tasks = await ContractTaskModel.find(
-		{ lawModuleId: { $in: [...codes.keys()] }, runId: run._id },
-		{ goal: 1, lawModuleId: 1, progress: 1 },
+		{
+			lawModuleId: { $in: [...codes.keys()] },
+			runId: { $in: runs.map((r) => r._id) },
+		},
+		{ goal: 1, lawModuleId: 1, progress: 1, runId: 1 },
 		{ session }
 	).lean();
 	return tasks.flatMap((t) => {
@@ -120,7 +123,7 @@ async function contractEntries(
 		const delta = code
 			? deltaFor(code, amount, t.progress ?? 0, t.goal ?? 0)
 			: 0;
-		const parts = [String(run._id), String(t._id)];
+		const parts = [String(t.runId), String(t._id)];
 		return delta > 0
 			? [{ delta, key: `contract:${parts.join(":")}`, parts }]
 			: [];

@@ -16,14 +16,15 @@ import { BoardBanner } from "./board-banner";
 import { BoardTabs } from "./board-tabs";
 import { CompletedContracts } from "./completed-contracts";
 import { ContractCards } from "./contract-cards";
+import { placesFull } from "./contract-places";
 import { boardParts, claimCounts, limitWords } from "./hub-board";
 import { LocalTime } from "./hub-clock";
 import { HubFilters } from "./hub-filters";
 import { ms } from "./hub-model";
 import { FilterEmpty } from "./hub-states";
 import { type BoardTab, scopeHub } from "./hub-tabs";
-import { heldContract } from "./take-words";
 import type { ContractsHub, HubActions, HubContract, HubView } from "./types";
+import { YourContracts } from "./your-contracts";
 
 /** Three cards in a row; Elite contracts are bigger, two in a row. */
 const COLUMNS: Record<BoardTab, string> = {
@@ -88,10 +89,9 @@ function NothingLeft({
 }
 
 /**
- * The board page (#1667): the big tabs, and under them the open tab: its
- * banner with the Handler, the contract the player took here as the first
- * card, what there is to take, what is finished and, on the Market, when new
- * ones come. A visitor is asked to sign in under the banner, and sees the same
+ * The board page (#1667): what the player holds (#1858), the big tabs, and
+ * under them the open tab: its banner with the Handler, what there is to take,
+ * what is finished and, on the Market, when new ones come. A visitor is asked to sign in under the banner, and sees the same
  * contracts.
  */
 export function BoardView({
@@ -120,18 +120,18 @@ export function BoardView({
 }) {
 	const hub = useMemo(() => scopeHub(fullHub, tab), [fullHub, tab]);
 	const parts = boardParts(hub, view, nowMs);
-	const { completed, facets, held, stock } = parts;
+	const { completed, facets, stock } = parts;
 	const available = newFirst(
 		parts.available,
 		(contract) => newIds?.has(contract.id) ?? false
 	);
-	const holding = heldContract(fullHub.contracts);
+	const full = placesFull(fullHub);
 	const filtered = activeFilterCount(view) > 0;
 	const cards = (list: HubContract[], label: string, done = false) => (
 		<ContractCards
 			actions={actions}
 			className={done ? COLUMNS.market : COLUMNS[tab]}
-			holding={holding}
+			full={full}
 			label={label}
 			layout={done && view.layout === "stack" ? "grid" : view.layout}
 			list={list}
@@ -158,10 +158,10 @@ export function BoardView({
 	} else if (available.length === 0) {
 		none = <NothingLeft hub={hub} nowMs={nowMs} tab={tab} />;
 	}
-	const onTop = [...held, ...available];
 	const guestNote = hub.viewer ? null : signIn;
 	return (
 		<div className="space-y-6 sm:space-y-8">
+			<YourContracts actions={actions} hub={fullHub} nowMs={nowMs} />
 			<div className="space-y-4">
 				<BoardTabs
 					tab={tab}
@@ -180,11 +180,11 @@ export function BoardView({
 						facets={facets}
 						hub={hub}
 						onChange={onViewChange}
-						shown={onTop.length + completed.length}
+						shown={available.length + completed.length}
 						view={view}
 					/>
 				) : null}
-				{onTop.length > 0 ? cards(onTop, "Contracts") : null}
+				{available.length > 0 ? cards(available, "Contracts") : null}
 				{none}
 			</div>
 			<CompletedContracts list={completed}>

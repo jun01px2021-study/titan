@@ -116,6 +116,7 @@ const hub = (contracts: HubContract[]): ContractsHub => ({
 	contracts,
 	jobs: { nextRestockAt: new Date().toISOString() },
 	now: new Date().toISOString(),
+	places: { max: 3, plusMax: 5 },
 	quests: { max: 5, nextDropAt: null },
 	side: { perDay: 3, today: 1 },
 	syncedAt: null,

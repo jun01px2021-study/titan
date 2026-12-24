@@ -129,8 +129,7 @@ describe("POST /hub/contracts/:id/take", () => {
 		expect(again.status).toBe(409);
 		expect(await errorOf(again)).toEqual({
 			code: "ALREADY_ACTIVE",
-			message:
-				"You already have a contract running or waiting to be claimed. Finish, claim or drop it first.",
+			message: "You already have a contract running. Finish or drop it first.",
 		});
 		expect(await ContractOfferModel.countDocuments()).toBe(1);
 	});
@@ -158,6 +157,39 @@ describe("POST /hub/contracts/:id/take", () => {
 			1
 		);
 		expect(await ContractOfferModel.countDocuments()).toBe(5);
+	});
+
+	test("two takes at once for the last place start one run (#1858)", async () => {
+		await ContractsConfigModel.create({
+			key: CONTRACTS_CONFIG_KEY,
+			places: 3,
+			placesPlus: 5,
+		});
+		const me = await player(0);
+		const [one, two, three, four] = await Promise.all([
+			seedContract("Street Sweeper", { category: "job" }),
+			seedContract("Night Shift", { category: "job" }),
+			seedContract("Cart Duty", { category: "job" }),
+			seedContract("Quick Cap", { category: "side" }),
+		]);
+		expect((await take(one.contractId, me.userId)).status).toBe(200);
+		expect((await take(two.contractId, me.userId)).status).toBe(200);
+		const [a, b] = await Promise.all([
+			take(three.contractId, me.userId),
+			take(four.contractId, me.userId),
+		]);
+		expect([a.status, b.status].sort()).toEqual([200, 409]);
+		expect(await errorOf(a.status === 409 ? a : b)).toEqual({
+			code: "ALREADY_ACTIVE",
+			message:
+				"All 3 of your contract places are taken. Finish or drop one first.",
+		});
+		expect(await ContractRunModel.countDocuments({ userId: me.userId })).toBe(
+			3
+		);
+		const hub = await hubOf(await send("GET", "/hub", me.userId));
+		expect(hub.places).toEqual({ max: 3, plusMax: 5 });
+		expect(hub.contracts.filter((c) => c.status === "active")).toHaveLength(3);
 	});
 
 	test("the last copy goes to one player, the other is told it is gone", async () => {

@@ -35,6 +35,14 @@ export const challengesContractsDomain = "challenges-contracts" as const;
 export const MAX_GAME_CHALLENGES = 96;
 /** Tasks per contract (legacy MAX_JOB_TASKS). */
 export const MAX_CONTRACT_TASKS = 10;
+/**
+ * Contracts sent to the game per player (#1858), so also the most places staff
+ * can give. titan-contracts holds CONTRACT_HELD_MAX, never fewer.
+ */
+export const MAX_HELD_CONTRACTS = 8;
+/** Contract places of every player, and with Titan+, when staff set none. */
+export const DEFAULT_CONTRACT_PLACES = 1;
+export const DEFAULT_CONTRACT_PLACES_PLUS = 1;
 
 /**
  * A contract's accept voice line (#328, `Contract.acceptSound`): a stock TF2
@@ -73,7 +81,7 @@ export const CONTRACT_FEES = {
 /**
  * Contract categories: `job` (the restocking board), `side` (short, no fees,
  * a daily cap per player), `class` (ranked S to 100Y, gated by player level).
- * One open contract at a time across all categories.
+ * A player can hold several at once, of any mix.
  */
 export const CONTRACT_CATEGORIES = ["job", "side", "class"] as const;
 export const ContractCategorySchema = z.enum(CONTRACT_CATEGORIES);
@@ -212,7 +220,7 @@ export const ContractAcceptResult = z.object({
 export const contractsAccept = defineEvent({
 	class: "progress",
 	description:
-		"Accept an offered contract (first come, first served). One transaction: the offer is consumed (another live offer of `contractId` is taken when that one is gone), the run and its tasks are created. One open contract per player (`ALREADY_ACTIVE`); class contracts need the player level (`LEVEL_REQUIRED`) and, when ranked (S Class to 100 Year Quest), their rank's level and finished contracts of the rank below (`RANK_LOCKED`, message says which); side contracts count against the daily cap (`SIDE_LIMIT`). Player contracts (paid jobs, level 0, author = the player who posted it) also reject `OWN_CONTRACT`, `NOT_ELIGIBLE` (level 5 and a 7 day old account), `ALREADY_TAKEN` (one run per player per job) and `AUTHOR_PAYOUT_LIMIT` (3 payouts per author per 7 days).",
+		"Accept an offered contract (first come, first served). One transaction: the offer is consumed (another live offer of `contractId` is taken when that one is gone), the run and its tasks are created. A player runs as many as they have places, more with Titan+ (`ALREADY_ACTIVE` when all are taken; a finished one takes no place), and the same contract only once (`ALREADY_HELD`); class contracts need the player level (`LEVEL_REQUIRED`) and, when ranked (S Class to 100 Year Quest), their rank's level and finished contracts of the rank below (`RANK_LOCKED`, message says which); side contracts count against the daily cap (`SIDE_LIMIT`). Player contracts (paid jobs, level 0, author = the player who posted it) also reject `OWN_CONTRACT`, `NOT_ELIGIBLE` (level 5 and a 7 day old account), `ALREADY_TAKEN` (one run per player per job) and `AUTHOR_PAYOUT_LIMIT` (3 payouts per author per 7 days).",
 	domain: "challenges-contracts",
 	emitters: ["titan-contracts"],
 	immediate: true,
@@ -281,7 +289,7 @@ export const communityCounterPrefix = defineCounterPrefix({
 
 export const contractCounterPrefix = defineCounterPrefix({
 	description:
-		"`contract:<runId>:<taskId>` — progress of one task of the player's active contract. Task contracts: law points, capped at the task goal. Score contracts: qualifying hits; each hit adds the task's CP to the run score (capped at the contract goal). Completion → status `complete` (notice `contracts.completed`); rewards on `contracts.turnIn`.",
+		"`contract:<runId>:<taskId>` — progress of one task of one of the player's active contracts. Task contracts: law points, capped at the task goal. Score contracts: qualifying hits; each hit adds the task's CP to the run score (capped at the contract goal). Completion → status `complete` (notice `contracts.completed`); rewards on `contracts.turnIn`.",
 	domain: "challenges-contracts",
 	examples: ["contract:65f1c0ffee0000000000abcd:65f1c0ffee0000000000abce"],
 	ownedId: true,
@@ -359,13 +367,18 @@ export const ContractActiveSchema = z.object({
 });
 
 export const ContractsSectionSchema = z.object({
+	/** One contract, for a plugin that reads only one: the newest active, else the newest finished. */
 	active: ContractActiveSchema.nullable(),
+	/** Every contract the player holds, oldest first (#1858). `active` is one of them. */
+	list: z.array(ContractActiveSchema).max(MAX_HELD_CONTRACTS),
+	/** How many the player may run at once. A finished one takes no place. */
+	places: z.number().int().min(1).max(MAX_HELD_CONTRACTS),
 });
 export type ContractsSection = z.infer<typeof ContractsSectionSchema>;
 
 export const contractsSection = defineSection({
 	description:
-		"The player's active contract (status `active` or `complete`, at most one) with its tasks, law filters and rewards; `null` when none.",
+		"The contracts the player holds (`list`: status `active` or `complete`, oldest first) with their tasks, law filters and rewards, and the places they have. `active` is one of them for a plugin that reads only one; `null` when none.",
 	domain: "challenges-contracts",
 	name: "contracts",
 	schema: ContractsSectionSchema,

@@ -1,5 +1,5 @@
 // The board of the sample player for each state of the page (#1667): what is
-// on offer, the contract they hold and what they finished.
+// on offer, the contracts they hold and what they finished.
 import { HOUR, MINUTE } from "@hype/contracts/contract-time";
 
 import { finished, jobs, sideAndClass } from "./sample-contracts";
@@ -8,8 +8,25 @@ import type { HubContract } from "./types";
 
 type At = (offset: number) => string;
 
-export const BOARD_STATES = ["none", "taken", "ready", "sold-out"] as const;
+export const BOARD_STATES = [
+	"none",
+	"taken",
+	"three",
+	"five",
+	"ready",
+	"sold-out",
+] as const;
 export type BoardState = (typeof BOARD_STATES)[number];
+
+/** What the player holds in each state; `five` is a player with Titan+. */
+const HELD: Record<BoardState, readonly string[]> = {
+	five: ["job-cart", "job-night", "job-scrap", "side-point", "class-giant"],
+	none: [],
+	ready: ["job-medic"],
+	"sold-out": [],
+	taken: ["job-cart"],
+	three: ["job-cart", "side-point", "class-giant"],
+};
 
 /** A contract as it hangs on the board, before anyone took it. */
 export const offer = (c: HubContract, at: At, hours: number): HubContract => ({
@@ -76,19 +93,16 @@ function done(at: At): HubContract[] {
 }
 
 export function sampleBoard(at: At, state: BoardState): HubContract[] {
-	const [cart, medic, night, scrap] = jobs(at);
-	const [, giant, decade] = sideAndClass(at);
-	const held = { none: null, ready: medic, "sold-out": null, taken: cart }[
-		state
-	];
-	const market = [cart, medic, night, scrap].flatMap((job) =>
-		job && job !== held && state !== "sold-out" ? [offer(job, at, 12)] : []
-	);
+	const market = jobs(at);
+	const [side, giant, decade] = sideAndClass(at);
+	const holds = (c: HubContract) => HELD[state].includes(c.id);
 	return [
-		...(held ? [held] : []),
-		...market,
+		...[...market, side, giant].filter((c) => c !== undefined).filter(holds),
+		...(state === "sold-out"
+			? []
+			: market.filter((job) => !holds(job)).map((job) => offer(job, at, 12))),
 		...sides(at),
-		...(giant ? [offer(giant, at, 30 * 24)] : []),
+		...(giant && !holds(giant) ? [offer(giant, at, 30 * 24)] : []),
 		...(decade ? [decade] : []),
 		...done(at),
 	];

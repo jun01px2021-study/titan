@@ -1,8 +1,8 @@
 // Contracts / ConTracker (legacy titan/contract/*):
-// - `contracts` snapshot section (the open run, its tasks and rewards);
-// - `contracts.accept` / `contracts.abandon` / `contracts.turnIn` (immediate;
-//   the website runs abandon and turn-in through `runSiteAction`);
-// - `contract:<runId>:<taskId>` counters (task progress or score CP; x2 under a Contract Booster).
+// `contracts.accept` / `contracts.abandon` / `contracts.turnIn` (immediate; the
+// website runs them through `runSiteAction`). A player holds several contracts
+// at once (#1858): only running ones take a place, a finished one frees it.
+// The snapshot section: ./contract-section.ts. Progress: ./contract-counters.ts.
 // Offers: ./contract-offers.ts. Overdue and expiry sweep: ./contract-sweep.ts.
 // Player jobs (paid by their author) branch to ./player-jobs.ts: gates on
 // accept, payout from escrow on turn-in (never the reward kernel), the slot
@@ -14,129 +14,45 @@ import {
 	type mongoose,
 } from "@hype/db";
 import { debit } from "@hype/db/lib/wallet";
-import {
-	CONTRACT_FEES,
-	type ContractsSection,
-	type contractsAbandon,
-	type contractsAccept,
-	type contractsTurnIn,
-	scoreHitCap,
+import type {
+	contractsAbandon,
+	contractsAccept,
+	contractsTurnIn,
 } from "@hype/game-contract";
 import type { z } from "zod";
 
 import { guildPicksOf } from "../../guilds/guild-picks";
 import { releasePlayerSlots } from "../../player-contracts/slots";
-import {
-	nextTaskStarts,
-	taskCountsOn,
-	taskWaits,
-} from "../../player-contracts/targets";
 import { shareThings } from "../../social/moment-events-site";
-import type {
-	CounterEntryInput,
-	CounterWindow,
-	EventCtx,
-	SectionLoadCtx,
-} from "../core/registry";
-import { dealFrontLegendDamage } from "../presentation-gamemodes/legends";
-import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
-import {
-	boostDelta,
-	contractBoostFactor,
-	trackedRun,
-} from "./contract-booster";
+import type { EventCtx } from "../core/registry";
+import { unix } from "./caps";
+import { contractPlaces } from "./config";
 import { dropFeeCents } from "./contract-fees";
 import { checkAcceptGates } from "./contract-gates";
 import {
-	type ContractInfo,
 	contractInfos,
 	contractRewards,
 	ledgerRefOf,
-	openRun,
-	rewardViewsOf,
+	openRuns,
 	runClock,
-	saveTaskProgress,
 	tasksOf,
 } from "./contract-info";
 import { takeOffer } from "./contract-offers";
 import { authorFor } from "./guild-author";
-import { refuseTasks } from "./place-refusals";
-import {
-	playerJobsAllowed,
-	taskFilterOn,
-	turnInPlayerJob,
-} from "./player-jobs";
+import { turnInPlayerJob } from "./player-jobs";
 import { grantResolved } from "./rewards";
-import { isBonus, stepsComplete } from "./steps";
-import { taskObjectives } from "./task-objective";
 
 type Id = mongoose.Types.ObjectId;
 
 const XP_REASON = "contract";
 
-/* --------------------------------- section --------------------------------- */
-
-export async function loadContractsSection(
-	ctx: SectionLoadCtx
-): Promise<ContractsSection> {
-	if (!ctx.userId) {
-		return { active: null };
-	}
-	const run = await openRun(ctx.userId);
-	if (!(run?.acceptedAt && run.status)) {
-		return { active: null };
-	}
-	const info = (await contractInfos([run.contractId])).get(
-		String(run.contractId)
-	);
-	if (!info) {
-		return { active: null };
-	}
-	const [tasks, rewards] = await Promise.all([
-		tasksOf({ runId: run._id }),
-		rewardViewsOf(info),
-	]);
-	const modules = await moduleCodes(tasks.map((t) => t.lawModuleId));
-	const kind = info.scoreGoal > 0 ? "score" : "tasks";
-	const names = await taskObjectives(tasks, modules, kind);
-	return {
-		active: {
-			acceptedAt: unix(run.acceptedAt),
-			author: await authorFor(info.author, ctx.userId),
-			category: info.category,
-			contractId: String(info.id),
-			deadline: unix(runClock(run.acceptedAt, info).deadline),
-			description: info.description,
-			goal:
-				kind === "score"
-					? info.scoreGoal
-					: tasks.reduce((n, t) => n + Math.max(0, t.goal ?? 0), 0),
-			kind,
-			level: info.level,
-			name: info.name,
-			rewards,
-			runId: String(run._id),
-			score: Math.max(0, Math.floor(run.score ?? 0)),
-			status: run.status === "complete" ? "complete" : "active",
-			tasks: tasks.map((t, i) => ({
-				...(isBonus(t) ? { bonus: true } : {}),
-				// The plugin loads the run again when a rule it lacked arrives.
-				...(taskWaits(tasks, i)
-					? {}
-					: { filter: taskFilterOn(t, ctx.server, modules) }),
-				goal: Math.max(0, Math.floor(t.goal ?? 0)),
-				id: String(t._id),
-				module: modules.get(String(t.lawModuleId)) ?? "",
-				name: names[i] ?? "",
-				progress: Math.max(0, Math.floor(t.progress ?? 0)),
-			})),
-			tier: info.tier,
-			timeLimit: info.timeLimit,
-		},
-	};
-}
-
 /* ---------------------------------- accept --------------------------------- */
+
+/** Why nothing more can be taken, in game and on the website. */
+const placesTaken = (places: number): string =>
+	places === 1
+		? "You already have a contract running. Finish or drop it first."
+		: `All ${places} of your contract places are taken. Finish or drop one first.`;
 
 export async function applyAccept(
 	ctx: EventCtx,
@@ -149,8 +65,11 @@ export async function applyAccept(
 		{ $set: { userId } },
 		{ session: ctx.session, upsert: true }
 	);
-	if (await openRun(userId, ctx.session)) {
-		ctx.reject("ALREADY_ACTIVE", "You already have a contract active.");
+	const held = await openRuns(userId, ctx.session);
+	const running = held.filter((r) => r.status === "active").length;
+	const places = await contractPlaces(userId, ctx.occurredAt, ctx.session);
+	if (running >= places) {
+		ctx.reject("ALREADY_ACTIVE", placesTaken(places));
 	}
 	// A contract the player's guild picked this week needs no board offer (#797).
 	const pick = payload.contractId
@@ -162,6 +81,12 @@ export async function applyAccept(
 	const contractId = pick?.contractId ?? offer?.contractId;
 	if (!contractId) {
 		ctx.reject("OFFER_GONE", "This contract is not available right now.");
+	}
+	if (held.some((r) => String(r.contractId) === String(contractId))) {
+		ctx.reject(
+			"ALREADY_HELD",
+			"You already have this contract. Finish and claim it, or drop it, to take it again."
+		);
 	}
 	const info = (await contractInfos([contractId], ctx.session, true)).get(
 		String(contractId)
@@ -316,182 +241,4 @@ export async function applyTurnIn(
 		});
 	}
 	return { name: info?.name ?? "", rewards: granted, skipped };
-}
-
-/* --------------------------------- counters -------------------------------- */
-
-type RunTask = Awaited<ReturnType<typeof tasksOf>>[number];
-
-interface RunProgress {
-	changed: Set<number>;
-	ignored: string[];
-	progress: number[];
-	score: number;
-}
-
-/** Apply counter entries to the in-memory task progress / score (no writes). */
-function accumulate(
-	ctx: EventCtx,
-	run: { _id: Id; score?: number | null },
-	info: ContractInfo,
-	tasks: RunTask[],
-	modules: Map<string, string>,
-	entries: CounterEntryInput[],
-	window: CounterWindow,
-	boost = 1
-): RunProgress {
-	const index = new Map(tasks.map((t, i) => [String(t._id), i]));
-	const out: RunProgress = {
-		changed: new Set(),
-		ignored: [],
-		progress: tasks.map((t) => Math.max(0, Math.floor(t.progress ?? 0))),
-		score: Math.max(0, Math.floor(run.score ?? 0)),
-	};
-	for (const entry of entries) {
-		const [runId, taskId] = entry.parts;
-		const ok =
-			entry.parts.length === 2 &&
-			runId === String(run._id) &&
-			isObjectId(taskId);
-		const i = ok ? index.get(taskId) : undefined;
-		const task = i === undefined ? undefined : tasks[i];
-		// A task limited to other servers (#1003) counts nothing here.
-		// One that waits for the task before it (#1003) counts nothing yet.
-		if (
-			i === undefined ||
-			!(task && taskCountsOn(task.data, ctx.server._id)) ||
-			taskWaits(tasks, i, out.progress)
-		) {
-			out.ignored.push(entry.key);
-			continue;
-		}
-		const goal = Math.max(0, Math.floor(task.goal ?? 0));
-		const module = modules.get(String(task.lawModuleId)) ?? "";
-		// Score hits are capped by the module's hit rate, task points by its cap
-		// grown to the goal (#1128); a Contract Booster doubles what is left.
-		const cap =
-			info.scoreGoal > 0
-				? scoreHitCap(module)
-				: goalCap(ctx.server, module, goal);
-		const n = boostDelta(
-			clampDelta(ctx, entry.key, entry.delta, module, window, cap),
-			boost
-		);
-		if (info.scoreGoal > 0) {
-			// Each qualifying hit is worth the task's CP (legacy: score += task points).
-			out.score = Math.min(info.scoreGoal, out.score + n * goal);
-		} else {
-			out.progress[i] = Math.min(goal, (out.progress[i] ?? 0) + n);
-			out.changed.add(i);
-		}
-	}
-	if (info.scoreGoal === 0) {
-		out.score = out.progress.reduce((n, p) => n + p, 0);
-	}
-	return out;
-}
-
-function reportCompletion(
-	ctx: EventCtx,
-	run: { _id: Id; acceptedAt?: Date | null },
-	info: ContractInfo,
-	taskCount: number
-) {
-	const deadline = run.acceptedAt
-		? runClock(run.acceptedAt, info).deadline
-		: ctx.occurredAt;
-	const secondsLeft = Math.floor(
-		(deadline.getTime() - ctx.occurredAt.getTime()) / 1000
-	);
-	// Player jobs send no notice: the plugin turns it into finish_job* law
-	// progress, and player jobs never count toward other objectives. The
-	// touch below still moves the run to "complete" in the ConTracker.
-	if (!info.player) {
-		ctx.notice(ctx.steamId, "contracts.completed", {
-			author: info.author,
-			kind: info.scoreGoal > 0 ? "score" : "tasks",
-			late: secondsLeft < -CONTRACT_FEES.overdueGraceSeconds,
-			level: info.level,
-			name: info.name,
-			onTime: secondsLeft > 0,
-			runId: String(run._id),
-			taskCount,
-		});
-	}
-	ctx.touch(ctx.steamId as string, "contracts");
-}
-
-/** `contract:<runId>:<taskId>` handler. */
-export async function applyContractCounters(
-	ctx: EventCtx,
-	entries: CounterEntryInput[],
-	window: CounterWindow
-): Promise<{ ignored: string[] }> {
-	const steamId = ctx.steamId as string;
-	const run = ctx.userId ? await trackedRun(ctx.userId, ctx.session) : null;
-	const info = run
-		? (await contractInfos([run.contractId], ctx.session)).get(
-				String(run.contractId)
-			)
-		: undefined;
-	// A player job counts only where it may be paid: official servers, or
-	// community ones once PLAYER_JOBS_COMMUNITY_ENABLED is on (#1174).
-	if (!(run && info) || (info.player && !playerJobsAllowed(ctx.server))) {
-		return { ignored: entries.map((e) => e.key) };
-	}
-	const tasks = await tasksOf({ runId: run._id }, ctx.session);
-	const modules = await moduleCodes(
-		tasks.map((t) => t.lawModuleId),
-		ctx.session
-	);
-	const boost = await contractBoostFactor(ctx, run._id, Boolean(info.player));
-	const may = await refuseTasks(ctx, entries, tasks, modules, window);
-	const { changed, ignored, progress, score } = accumulate(
-		ctx,
-		run,
-		info,
-		tasks,
-		modules,
-		may.allowed,
-		window,
-		boost
-	);
-	ignored.push(...may.refused);
-	await saveTaskProgress(tasks, changed, progress, ctx.session);
-	const complete =
-		info.scoreGoal > 0
-			? score >= info.scoreGoal
-			: stepsComplete(tasks, progress);
-	const counted = ignored.length < entries.length;
-	// Always written: concurrent counter batches of one run conflict on this document.
-	await ContractRunModel.updateOne(
-		{ _id: run._id, status: "active" },
-		{
-			$set: {
-				score,
-				...(counted ? { lastProgressAt: ctx.occurredAt } : {}),
-				...(complete
-					? { completedAt: ctx.occurredAt, status: "complete" }
-					: {}),
-			},
-		},
-		{ session: ctx.session }
-	);
-	if (complete) {
-		reportCompletion(ctx, run, info, tasks.length);
-		if (!info.player) {
-			await dealFrontLegendDamage(ctx, "finish_contract", 1);
-		}
-		return { ignored };
-	}
-	// The next task starts now: the game needs its rule, not only new numbers.
-	if (nextTaskStarts(tasks, progress)) {
-		ctx.touch(steamId, "contracts");
-		return { ignored };
-	}
-	ctx.hot(steamId, "contracts.active.score", score);
-	for (const i of changed) {
-		ctx.hot(steamId, `contracts.active.tasks.${i}.progress`, progress[i] ?? 0);
-	}
-	return { ignored };
 }

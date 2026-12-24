@@ -7,9 +7,9 @@
 // - GameContractMeta: legacy `job` columns the progression `Contract` model
 //   does not carry (author, level 1–5, score goal, time limit), plus the
 //   contracts hub's category (job / side / class), class rank and level gate.
-// - ContractsConfig: staff tunables of contracts (side contracts per day).
+// - ContractsConfig: staff tunables of contracts (places, side contracts per day).
 // - GameContractSlot: one per user; serialises `contracts.accept` (a write
-//   conflict on this document makes the one-active-contract rule race-free).
+//   conflict on this document makes the limit of contract places race-free).
 // - GameCommunityLaw: law module + normalised filter of a community challenge
 //   definition (legacy `challenge_community.law_module` / `challenge_module_*`),
 //   which the challenges `CommunityChallenge` model does not carry.
@@ -88,6 +88,9 @@ export const CONTRACTS_CONFIG_KEY = "contracts";
 const contractsConfigSchema = new Schema(
 	{
 		key: { default: CONTRACTS_CONFIG_KEY, type: String },
+		/** Contracts a player may run at once, and with Titan+ (#1858). */
+		places: { max: 8, min: 1, type: Number },
+		placesPlus: { max: 8, min: 1, type: Number },
 		/** Side contracts a player may start per UTC day. */
 		sidePerDay: { default: 6, max: 100, min: 0, type: Number },
 	},

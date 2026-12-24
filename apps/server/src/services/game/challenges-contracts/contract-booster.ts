@@ -1,15 +1,19 @@
-// Contract Booster (#1066): progress on the player's tracked contract (the
-// newest active run, the one `applyContractCounters` advances) counts double
-// for CONTRACT_BOOST_SECONDS. The boost is tied to that run and stored on the
+// Contract Booster (#1066): progress on one of the player's contracts (the
+// newest pinned one, else the newest) counts double for CONTRACT_BOOST_SECONDS. The boost is tied to that run and stored on the
 // profile (`contractBoost`); counters double each delta after the per-event
 // cap (`clampDelta`), never past the goal. Refused before the unit is spent:
 // no active run, a player job (paid from its author's escrow) or a boost
-// still running on that run.
-import { ContractRunModel, ProfileModel } from "@hype/db";
+// still running on one of their contracts.
+import { ProfileModel } from "@hype/db";
 
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
-import { contractInfos, type Id, type Session } from "./contract-info";
+import {
+	activeRuns,
+	contractInfos,
+	type Id,
+	type Session,
+} from "./contract-info";
 
 export const CONTRACT_BOOSTER_FUNCTION = "Item_ContractBooster";
 
@@ -17,7 +21,7 @@ export const CONTRACT_BOOST_SECONDS = 45 * 60;
 
 export const CONTRACT_BOOST_MESSAGES = {
 	CONTRACT_BOOST_ACTIVE:
-		"A Contract Booster is already running on your contract. The item was not consumed.",
+		"A Contract Booster is already running on one of your contracts. The item was not consumed.",
 	CONTRACT_NONE:
 		"You need an active contract to use a Contract Booster. The item was not consumed.",
 	CONTRACT_PLAYER_JOB:
@@ -28,16 +32,6 @@ export interface ContractBoost {
 	runId: Id;
 	until: Date;
 }
-
-/** The run counters advance: the newest active run of the player. */
-export const trackedRun = (userId: Id | ObjectId, session?: Session) =>
-	ContractRunModel.findOne(
-		{ status: "active", userId },
-		{ acceptedAt: 1, contractId: 1, score: 1 },
-		session ? { session } : {}
-	)
-		.sort({ acceptedAt: -1, _id: -1 })
-		.lean();
 
 /** True while `boost` doubles progress on run `runId` at `at`. */
 export const boostsRun = (
@@ -85,37 +79,54 @@ export async function contractBoostOf(
 }
 
 /**
- * Arm a Contract Booster on the tracked run, inside the consume transaction
- * and before the unit is spent (rejects CONTRACT_NONE, CONTRACT_PLAYER_JOB,
- * CONTRACT_BOOST_ACTIVE). Returns when it ends.
+ * The run a booster goes on: the newest pinned one, else the newest, never a
+ * player job. Null when the player is on no other contract.
+ */
+async function runToBoost(
+	runs: Awaited<ReturnType<typeof activeRuns>>,
+	session?: Session
+) {
+	const infos = await contractInfos(
+		runs.map((r) => r.contractId),
+		session
+	);
+	const known = runs.filter((r) => infos.has(String(r.contractId)));
+	const own = known.filter((r) => !infos.get(String(r.contractId))?.player);
+	return {
+		onlyJobs: known.length > 0 && own.length === 0,
+		run: own.find((r) => r.pinned) ?? own[0] ?? null,
+	};
+}
+
+/**
+ * Arm a Contract Booster on one of the player's contracts, inside the consume
+ * transaction and before the unit is spent (rejects CONTRACT_NONE,
+ * CONTRACT_PLAYER_JOB, CONTRACT_BOOST_ACTIVE). Returns when it ends.
  */
 export async function armContractBooster(
 	ctx: EventCtx,
 	userId: ObjectId
 ): Promise<Date> {
-	const run = await trackedRun(userId, ctx.session);
-	const info = run
-		? (await contractInfos([run.contractId], ctx.session)).get(
-				String(run.contractId)
-			)
-		: undefined;
-	if (!(run && info)) {
-		return ctx.reject("CONTRACT_NONE", CONTRACT_BOOST_MESSAGES.CONTRACT_NONE);
-	}
-	if (info.player) {
+	const runs = await activeRuns(userId, ctx.session);
+	const { onlyJobs, run } = await runToBoost(runs, ctx.session);
+	if (onlyJobs) {
 		ctx.reject(
 			"CONTRACT_PLAYER_JOB",
 			CONTRACT_BOOST_MESSAGES.CONTRACT_PLAYER_JOB
 		);
 	}
+	if (!run) {
+		return ctx.reject("CONTRACT_NONE", CONTRACT_BOOST_MESSAGES.CONTRACT_NONE);
+	}
 	const now = ctx.occurredAt;
 	const until = new Date(now.getTime() + CONTRACT_BOOST_SECONDS * 1000);
-	// Atomic like the Golden Key: only when no boost is still running on this run.
+	// Atomic like the Golden Key: only when no boost is still running on any
+	// contract they are on, so a second one never cuts the first short.
 	const res = await ProfileModel.updateOne(
 		{
 			$nor: [
 				{
-					"contractBoost.runId": run._id,
+					"contractBoost.runId": { $in: runs.map((r) => r._id) },
 					"contractBoost.until": { $gt: now },
 				},
 			],

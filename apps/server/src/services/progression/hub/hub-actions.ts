@@ -4,7 +4,7 @@
 // one transaction, the
 // server decides everything from its own data, nothing from the request but
 // the id. Taking a contract deletes one live offer (first come, first served)
-// and opens the run, behind the game's gates (one contract at a time, level,
+// and opens the run, behind the game's gates (contract places, level,
 // rank, the side contract cap). Claiming pays exactly once (the run moves
 // `complete` to `rewarded` with a conditional update); dropping charges the
 // fee once (`active` to `abandoned`); both only ever match a run of the
@@ -37,11 +37,9 @@ const oid = (id: string) => new mongoose.Types.ObjectId(id);
 
 /**
  * What the site says for a refused take, by code. The game's own words stay
- * for the gates that already explain themselves (level, rank, player jobs).
+ * for the gates that already explain themselves (places, level, rank, player jobs).
  */
 const TAKE_REFUSALS: Record<string, string> = {
-	ALREADY_ACTIVE:
-		"You already have a contract running or waiting to be claimed. Finish, claim or drop it first.",
 	CONTRACT_DISABLED: "This contract is no longer on the Contract market.",
 	NO_TASKS: "This contract has no tasks yet, so it cannot be taken.",
 	OFFER_GONE:
@@ -125,7 +123,7 @@ export async function claimContract(
 }
 
 /**
- * Drop the running contract (the fee, if any, is charged once). Too few
+ * Drop a running contract (the fee, if any, is charged once). Too few
  * credits for the fee is a refusal of the drop like in game (the event's
  * INSUFFICIENT_FUNDS rejection): 409, the run stays active.
  */

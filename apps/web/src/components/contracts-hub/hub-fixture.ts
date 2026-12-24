@@ -110,6 +110,7 @@ export function fixtureHub(now: number, state: FixtureState): ContractsHub {
 		contracts,
 		jobs: { nextRestockAt: new Date(midnight).toISOString() },
 		now: at(0),
+		places: { max: 3, plusMax: 5 },
 		quests: { max: 5, nextDropAt: signedIn ? at(100 * MINUTE) : null },
 		side: { perDay: 6, today: state === "busy" ? 2 : 0 },
 		syncedAt: state === "busy" ? at(-12_000) : null,

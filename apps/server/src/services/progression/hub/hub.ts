@@ -9,6 +9,7 @@ import { isoOrNull } from "@hype/db/lib/created-at";
 import { QUESTS } from "@hype/game-contract";
 
 import { calculateLevel } from "../../core/level";
+import { placesOf } from "../../game/challenges-contracts/config";
 import { heldChallenges } from "./hub-challenges";
 import { nextRestockAt } from "./hub-parts";
 import { heldQuests } from "./hub-quests";
@@ -57,10 +58,12 @@ export async function buildHub(
 			...(held?.cards ?? []),
 			...(quests?.cards ?? []),
 			...packs,
-			...board.cards,
+			// One they hold is not on offer to them (#1858).
+			...board.cards.filter((c) => !held?.contractIds.has(c.id)),
 		],
 		jobs: { nextRestockAt: nextRestockAt(now).toISOString() },
 		now: now.toISOString(),
+		places: placesOf(board.config, profile?.plusUntil, now),
 		quests: quests?.quests ?? { max: QUESTS.maxActive, nextDropAt: null },
 		side: board.side,
 		syncedAt: isoOrNull(held?.lastProgressAt ?? null),

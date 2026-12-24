@@ -1,7 +1,7 @@
 // Contract definitions as the game and the hub read them: the progression
 // `Contract` + its `GameContractMeta` (author, level, score goal, time limit,
 // category, rank, level gate), task templates / run tasks, rewards, the open
-// run of a player and the run clock (deadline, grace end: the shared
+// runs of a player and the run clock (deadline, grace end: the shared
 // `contractClock`, so the game, the sweep and the site agree).
 import {
 	type ClassTier,
@@ -23,6 +23,7 @@ import {
 import {
 	DEFAULT_CONTRACT_TIME_LIMIT_SECONDS,
 	MAX_CONTRACT_TASKS,
+	MAX_HELD_CONTRACTS,
 	type RewardView,
 } from "@hype/game-contract";
 
@@ -34,7 +35,7 @@ import { type ResolvedReward, resolveRewards } from "./rewards";
 export type Id = mongoose.Types.ObjectId;
 export type Session = mongoose.ClientSession;
 
-/** Statuses of a run the player still holds (one at a time). */
+/** Statuses of a run the player still holds. */
 export const OPEN_STATUSES = ["active", "complete"] as const;
 
 export type { ClassTier } from "@hype/contracts/contract-ranks";
@@ -282,7 +283,79 @@ export function runClock(
 	};
 }
 
-/** The open run of a player (active or finished, not claimed). */
+const HELD_FIELDS = {
+	acceptedAt: 1,
+	contractId: 1,
+	pinned: 1,
+	score: 1,
+	status: 1,
+} as const;
+
+/** The runs a player is on (not the finished ones), newest first. */
+export async function activeRuns(userId: Id, session?: Session) {
+	return await ContractRunModel.find(
+		{ status: "active", userId },
+		HELD_FIELDS,
+		opt(session)
+	)
+		.sort({ acceptedAt: -1, _id: -1 })
+		.lean();
+}
+
+/** Every run a player holds (active or finished, not claimed), newest first. */
+export async function openRuns(userId: Id, session?: Session) {
+	return await ContractRunModel.find(
+		{
+			acceptedAt: { $ne: null },
+			status: { $in: [...OPEN_STATUSES] },
+			userId,
+		},
+		HELD_FIELDS,
+		opt(session)
+	)
+		.sort({ acceptedAt: -1, _id: -1 })
+		.lean();
+}
+
+type OpenRun = Awaited<ReturnType<typeof openRuns>>[number];
+
+export interface HeldRun {
+	info: ContractInfo;
+	run: OpenRun & { acceptedAt: Date };
+}
+
+/**
+ * The runs the game shows and counts, oldest first (#1858): all active ones,
+ * then the newest finished ones, `MAX_HELD_CONTRACTS` at most. The index of a
+ * run here is its index in the `contracts` section, so the section and the
+ * live progress of the counters both read this.
+ */
+export async function heldRuns(
+	userId: Id,
+	session?: Session
+): Promise<HeldRun[]> {
+	const runs = await openRuns(userId, session);
+	const infos = await contractInfos(
+		runs.map((r) => r.contractId),
+		session
+	);
+	const known = runs.flatMap((run): HeldRun[] => {
+		const info = infos.get(String(run.contractId));
+		return info && run.acceptedAt
+			? [{ info, run: { ...run, acceptedAt: run.acceptedAt } }]
+			: [];
+	});
+	const active = known.filter(({ run }) => run.status === "active");
+	const finished = known.filter(({ run }) => run.status !== "active");
+	const shown = new Set([...active, ...finished].slice(0, MAX_HELD_CONTRACTS));
+	return known.filter((held) => shown.has(held)).reverse();
+}
+
+/** The one a plugin that knows a single contract gets: newest active, else newest. */
+export const singleRun = (held: readonly HeldRun[]): HeldRun | undefined =>
+	held.findLast(({ run }) => run.status === "active") ?? held.at(-1);
+
+/** The newest open run of a player (active or finished, not claimed). */
 export async function openRun(userId: Id, session?: Session) {
 	return await ContractRunModel.findOne(
 		{ status: { $in: [...OPEN_STATUSES] }, userId },

@@ -149,7 +149,7 @@ function List(props: ListProps & { visible: HubContract[] }) {
 					<ContractCards
 						actions={actions}
 						className="md:grid-cols-2"
-						holding={null}
+						full={null}
 						label="Contracts"
 						layout={view.layout}
 						list={section.list}
@@ -179,7 +179,7 @@ function Visitor({
 					<ZoneHeading id="zone-board" title="Running today" />
 					<ContractCards
 						actions={actions}
-						holding={null}
+						full={null}
 						label="Contracts running today"
 						layout={view.layout}
 						list={sortContracts(hub.contracts, nowMs)}

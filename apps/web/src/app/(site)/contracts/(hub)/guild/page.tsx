@@ -11,6 +11,7 @@ import { GuildPicks } from "@/components/contracts-hub/guild-picks";
 import { GuildTab, NoGuildTab } from "@/components/contracts-hub/guild-tab";
 import { claimCounts } from "@/components/contracts-hub/hub-board";
 import { TAB_HREF, TAB_LINE } from "@/components/contracts-hub/hub-tabs";
+import { YourContractsLive } from "@/components/contracts-hub/your-contracts-live";
 import { PageContainer } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGetForPage } from "@/lib/api";
@@ -62,6 +63,7 @@ export default async function GuildContractsPage() {
 			<ContractsHeader tab="guild" />
 			{/* Right under the header, like HubTab: the tabs stay put from one to the next. */}
 			<div className="space-y-6">
+				{hub ? <YourContractsLive initial={hub} /> : null}
 				<BoardTabs
 					tab="guild"
 					toClaim={hub ? claimCounts(hub, Date.parse(hub.now)) : undefined}

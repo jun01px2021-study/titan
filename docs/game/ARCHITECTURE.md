@@ -1661,7 +1661,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `quests` | quests-law | private | `items[{id, questId, description, goal, progress, reward, pinned, filter, hard}], max, nextDropAt, replaceAvailableAt, lastCompletedAt, milestone` (`max`: 5 slots, 8 with Titan+) |
 | `battlepass` | quests-law | public | `campaign{slug, name, endsAt}, level, xp, xpPerLevel, maxLevel` |
 | `challenges` | challenges-contracts | private | `items[{id, challengeId, name, setId, setName, categoryId, goal, progress, pinned, expiresAt, filter}]` |
-| `contracts` | challenges-contracts | private | `active{runId, name, author, level, kind:"score"\|"tasks", goal, score, tasks[{id, name, goal, progress, filter}], acceptedAt, deadline, status, rewards[]}` |
+| `contracts` | challenges-contracts | private | `active{runId, name, author, level, kind:"score"\|"tasks", goal, score, tasks[{id, name, goal, progress, filter}], acceptedAt, deadline, status, rewards[]}, list[the same, up to 8], places` |
 | `community` | challenges-contracts | public | `weekId, contribution` |
 | `bounty` | casino | private | `openCents` |
 | `arcade` | casino | private | `adult, answer, enabled`: the in-game casino gate (linked account 18+); include/titan/arcade.inc refuses without it. `answer` is the stored 18+ answer (`none`, `under18`, `18plus`): only `none` gets the in-game question (#1447). `enabled` is always true since #1377 (kept for older plugins, not read). A server with only one of `value` and `casino` also gets `chests` (`open`, `confirm`, `under18`, `off`): whether the player can open chests there (#1670, include/titan/chests.inc) |
@@ -1676,7 +1676,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 Hot paths (§7.2) that handlers may patch without a rev bump: `profile.score`, `profile.level`,
 `profile.levelProgress`, `wallet.*`, `stats.*`, `quests.items.<i>.progress`,
 `challenges.items.<i>.progress`, `contracts.active.score`, `contracts.active.tasks.<i>.progress`,
-`community.contribution`, `social.weeklyHours`, `bounty.openCents`.
+`contracts.list.<n>.score`, `contracts.list.<n>.tasks.<i>.progress`, `community.contribution`, `social.weeklyHours`, `bounty.openCents`.
 
 Server sections (bootstrap):
 

@@ -14,6 +14,8 @@ const STATES: SampleState[] = [
 	"busy",
 	"none",
 	"taken",
+	"three",
+	"five",
 	"ready",
 	"sold-out",
 	"empty",
@@ -25,6 +27,7 @@ const STATES: SampleState[] = [
  * Dev only: the contracts hub on sample data (no API call), for screenshots
  * and design review. `?state=empty` is a new player, `none`, `taken` and
  * `ready` a player with no contract, a running one and a finished one,
+ * `three` and `five` one with every place taken (`five` with Titan+),
  * `sold-out` an empty Market, `signed-out` a visitor, `loading` the skeleton;
  * `?tab=` draws that tab of the Contracts page (Market by default).
  * Production answers 404.

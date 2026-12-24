@@ -331,7 +331,11 @@ describe("admin", () => {
 			{ reason: "Weekend event", sidePerDay: 10 },
 			"admin"
 		);
-		expect(await put.json()).toEqual({ sidePerDay: 10 });
+		expect(await put.json()).toEqual({
+			places: 1,
+			placesPlus: 1,
+			sidePerDay: 10,
+		});
 		const meta = {
 			author: "Titan Guild",
 			category: "class",

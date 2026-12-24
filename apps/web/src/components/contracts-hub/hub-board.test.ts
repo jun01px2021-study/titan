@@ -3,7 +3,12 @@ import { describe, expect, test } from "bun:test";
 import { HOUR } from "@hype/contracts/contract-time";
 import { DEFAULT_VIEW } from "@hype/contracts/contracts-hub-view";
 
-import { boardParts, claimCounts, guildRuns, limitWords } from "./hub-board";
+import {
+	boardParts,
+	claimCounts,
+	finishedGuildRuns,
+	limitWords,
+} from "./hub-board";
 import { scopeHub } from "./hub-tabs";
 import { sampleHub } from "./sample-hub";
 import type { HubContract } from "./types";
@@ -59,57 +64,23 @@ describe("claimCounts", () => {
 	});
 });
 
-describe("guildRuns", () => {
-	const hub = guildHub("taken", "job-cart", "done-lines", "done-supply");
-
-	test("a held run is listed only while no picked card shows it", () => {
-		expect(ids(guildRuns(hub, ["job-cart"], NOW).held)).toEqual([]);
-		expect(ids(guildRuns(hub, [], NOW).held)).toEqual(["job-cart"]);
-	});
-
-	test("finished ones come newest first, offers never", () => {
-		const { completed } = guildRuns(hub, ["done-supply"], NOW);
-		expect(ids(completed)).toEqual(["done-supply", "done-lines"]);
-		const offer = guildRuns(guildHub("none", "job-night"), [], NOW);
-		expect(offer).toEqual({ completed: [], held: [] });
+describe("finishedGuildRuns", () => {
+	test("finished ones come newest first, held ones and offers never", () => {
+		const hub = guildHub("taken", "job-cart", "done-lines", "done-supply");
+		expect(ids(finishedGuildRuns(hub, NOW))).toEqual([
+			"done-supply",
+			"done-lines",
+		]);
+		expect(finishedGuildRuns(guildHub("none", "job-night"), NOW)).toEqual([]);
 	});
 });
 
 describe("boardParts", () => {
-	test("the contract the player holds is its own part, not on offer", () => {
-		const { available, completed, held, stock } = partsOf("taken", "market");
-		expect(ids(held)).toEqual(["job-cart"]);
+	test("a contract the player holds is not in its tab (#1858)", () => {
+		const { available, completed, stock } = partsOf("taken", "market");
 		expect(ids(available)).toHaveLength(3);
 		expect(ids(stock)).toHaveLength(3);
 		expect([...ids(available), ...ids(completed)]).not.toContain("job-cart");
-	});
-
-	test("a held contract is on its own tab only", () => {
-		expect(partsOf("none", "market").held).toEqual([]);
-		expect(ids(partsOf("ready", "market").held)).toEqual(["job-medic"]);
-		expect(partsOf("ready", "side").held).toEqual([]);
-		for (const [tab, kind, id] of [
-			["market", "job", "job-medic"],
-			["side", "side", "side-point"],
-			["elite", "class", "class-giant"],
-		] as const) {
-			const { held } = partsOf("busy", tab);
-			expect(ids(held)).toContain(id);
-			expect(new Set(held.map((c) => c.kind))).toEqual(new Set([kind]));
-		}
-	});
-
-	test("a finished contract comes before a running one", () => {
-		const hub = scopeHub(sampleHub(NOW, "ready"), "market");
-		const [running] = partsOf("taken", "market").held;
-		if (!running) {
-			throw new Error("the sample has no running contract");
-		}
-		const both = { ...hub, contracts: [running, ...hub.contracts] };
-		expect(ids(boardParts(both, DEFAULT_VIEW, NOW).held)).toEqual([
-			"job-medic",
-			"job-cart",
-		]);
 	});
 
 	test("a locked Elite contract stays with the ones on offer", () => {
@@ -134,7 +105,6 @@ describe("boardParts", () => {
 		const { available, stock } = partsOf("none", "market", view);
 		expect(ids(available)).toEqual(["job-night"]);
 		expect(stock).toHaveLength(4);
-		expect(ids(partsOf("taken", "market", view).held)).toEqual(["job-cart"]);
 	});
 
 	test("an offer that ran out while the page was open is gone", () => {

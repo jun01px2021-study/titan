@@ -15,7 +15,7 @@ import type { ContractsHub, HubActions, HubContract, HubLayout } from "./types";
 export function ContractCards({
 	actions,
 	className = "md:grid-cols-2 xl:grid-cols-3",
-	holding,
+	full,
 	label,
 	layout,
 	list,
@@ -26,8 +26,8 @@ export function ContractCards({
 	actions: HubActions;
 	/** The columns of the card view. */
 	className?: string;
-	/** Name of the board contract the player holds (one at a time), or null. */
-	holding: string | null;
+	/** Why no more can be taken now, or null while there is a free place. */
+	full: string | null;
 	/** What the list is, for screen readers. */
 	label: string;
 	layout: HubLayout;
@@ -41,7 +41,7 @@ export function ContractCards({
 		<ContractCard
 			actions={actions}
 			contract={contract}
-			holding={holding}
+			full={full}
 			isNew={newIds?.has(contract.id)}
 			nowMs={nowMs}
 			viewer={viewer}
@@ -69,7 +69,7 @@ export function ContractCards({
 							actions={actions}
 							card={card(contract)}
 							contract={contract}
-							holding={holding}
+							full={full}
 							isNew={newIds?.has(contract.id)}
 							nowMs={nowMs}
 							signedIn={viewer !== null}

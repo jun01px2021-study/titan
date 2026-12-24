@@ -17,6 +17,8 @@ const STATES: { id: SampleState; label: string }[] = [
 	{ id: "busy", label: "Busy" },
 	{ id: "none", label: "Nothing taken" },
 	{ id: "taken", label: "Taken" },
+	{ id: "three", label: "Three taken" },
+	{ id: "five", label: "Five, Titan+" },
 	{ id: "ready", label: "Ready to claim" },
 	{ id: "sold-out", label: "Empty Market" },
 	{ id: "empty", label: "New player" },

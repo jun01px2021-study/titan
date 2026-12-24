@@ -19,7 +19,10 @@ import { FillBar } from "./task-bar";
 import type { HubActions, HubContract } from "./types";
 
 /** What a row's bar counts: the score, the one task, or the tasks done. */
-function progressOf(contract: HubContract): { max: number; value: number } {
+export function progressOf(contract: HubContract): {
+	max: number;
+	value: number;
+} {
 	const { mode, score, scoreGoal, tasks } = contract;
 	if (mode === "score") {
 		return { max: scoreGoal, value: score };
@@ -53,7 +56,7 @@ export function ContractRow({
 	actions,
 	card,
 	contract,
-	holding,
+	full,
 	isNew = false,
 	nowMs,
 	signedIn,
@@ -62,7 +65,8 @@ export function ContractRow({
 	/** The contract's own card, for the window. */
 	card: ReactNode;
 	contract: HubContract;
-	holding: string | null;
+	/** Why no more can be taken now, or null while there is a free place. */
+	full: string | null;
 	isNew?: boolean;
 	nowMs: number;
 	signedIn: boolean;
@@ -81,7 +85,7 @@ export function ContractRow({
 			<TakeAction
 				compact
 				contract={contract}
-				holding={holding}
+				full={full}
 				onTake={actions.onTake}
 				pending={pending}
 				signedIn={signedIn}

@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
+import { placesFull, placesTaken } from "./contract-places";
 import { take } from "./sample-actions";
 import { sampleHub } from "./sample-hub";
-import { heldContract, takesFromBoard, takeWords } from "./take-words";
+import { takesFromBoard, takeWords } from "./take-words";
 import type { HubContract } from "./types";
 
 const NOW = Date.UTC(2026, 10, 30);
@@ -52,19 +53,7 @@ describe("taking a contract", () => {
 		}
 	});
 
-	test("one contract at a time: the open one is named", () => {
-		const hub = sampleHub(NOW, "busy");
-		const open = hub.contracts.find(
-			(c) => takesFromBoard(c) && c.status === "active"
-		);
-		expect(heldContract(hub.contracts)).toBe(open?.name ?? null);
-		const free = hub.contracts.filter(
-			(c) => !(c.status === "active" || c.status === "complete")
-		);
-		expect(heldContract(free)).toBeNull();
-	});
-
-	test("the preview takes an offered card when nothing is open", () => {
+	test("the preview takes offered cards while a place is free", () => {
 		const hub = sampleHub(NOW, "empty");
 		const offered = hub.contracts.find(
 			(c) => takesFromBoard(c) && c.status === "offered"
@@ -76,9 +65,9 @@ describe("taking a contract", () => {
 		expect(result.error).toBeNull();
 		const run = result.hub.contracts.find((c) => c.id === offered.id);
 		expect(run?.status).toBe("active");
-		expect(heldContract(result.hub.contracts)).toBe(offered.name);
-		expect(take(result.hub, offered.id, NOW).error).toContain(
-			"one contract at a time"
-		);
+		expect(placesTaken(result.hub.contracts)).toBe(1);
+		const one = { ...result.hub, places: { max: 1, plusMax: 1 } };
+		expect(take(one, offered.id, NOW).error).toBe(placesFull(one));
+		expect(placesFull(one)).toContain(offered.name);
 	});
 });

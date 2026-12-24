@@ -2,8 +2,8 @@
 // claim, pin, drop, report, and
 // a slice of play so progress, estimates and timers can be tried by hand.
 import { DAY } from "@hype/contracts/contract-time";
+import { placesFull } from "./contract-places";
 import { displayState, fractionDone } from "./hub-model";
-import { heldContract, holdingWords } from "./take-words";
 import type { ContractsHub, HubContract } from "./types";
 
 const patch = (
@@ -28,7 +28,7 @@ export const claim = (
 	);
 
 /**
- * An offered job, side or class contract starts running now, one at a time
+ * An offered job, side or class contract starts running now, while a place is free
  * (the server keeps the board card while copies are left; the sample uses
  * its only copy).
  */
@@ -37,9 +37,9 @@ export function take(
 	id: string,
 	nowMs: number
 ): { error: string | null; hub: ContractsHub } {
-	const holding = heldContract(hub.contracts);
-	if (holding) {
-		return { error: holdingWords(holding), hub };
+	const full = placesFull(hub);
+	if (full) {
+		return { error: full, hub };
 	}
 	const card = hub.contracts.find((c) => c.id === id);
 	if (card?.status !== "offered") {

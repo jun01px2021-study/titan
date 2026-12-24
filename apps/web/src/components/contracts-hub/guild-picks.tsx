@@ -20,13 +20,13 @@ import { livePoll } from "@/lib/query-policy";
 import { CompletedContracts } from "./completed-contracts";
 import { MainAction } from "./contract-card";
 import { ContractCards } from "./contract-cards";
-import { guildRuns, isHeld } from "./hub-board";
+import { placesFull } from "./contract-places";
+import { finishedGuildRuns, isHeld } from "./hub-board";
 import { useHubClock } from "./hub-clock";
 import { displayState, ms } from "./hub-model";
 import { guildContracts } from "./hub-tabs";
 import { kindVars } from "./kind-meta";
 import { RewardRow } from "./reward-row";
-import { heldContract } from "./take-words";
 import { TimeStrip } from "./time-strip";
 import type { HubActions, HubContract } from "./types";
 import { HUB, useHubActions } from "./use-hub-actions";
@@ -90,7 +90,7 @@ export function PickAction({
 					<MainAction
 						actions={actions}
 						contract={contract}
-						holding={heldContract(hub.contracts)}
+						full={placesFull(hub)}
 						pending={actions.pending.includes(contract.id)}
 						state={state}
 						title={contract.name}
@@ -111,9 +111,9 @@ const marks = (hub: ContractsHub): string =>
 		.join("\n");
 
 /**
- * This week's picks with the player's buttons on each, then what is left of
- * other weeks and what is finished. Without `week` (the player is in no guild
- * now) only the last two. The points come with the page, so it is read again
+ * This week's picks with the player's buttons on each, then what is finished;
+ * what the player holds is over the tabs. Without `week` (the player is in no
+ * guild now) only the finished ones. The points come with the page, so it is read again
  * when a guild contract changes.
  */
 export function GuildPicks({
@@ -154,13 +154,12 @@ export function GuildPicks({
 			router.refresh();
 		}
 	}, [live, router, shown]);
-	const picked = week?.contracts.map((c) => c.contractId) ?? [];
-	const { completed, held } = guildRuns(hub, picked, nowMs);
+	const completed = finishedGuildRuns(hub, nowMs);
 	const cards = (list: HubContract[], label: string) => (
 		<ContractCards
 			actions={actions}
 			className="md:grid-cols-2 lg:grid-cols-3"
-			holding={null}
+			full={null}
 			label={label}
 			layout="grid"
 			list={list}
@@ -170,7 +169,6 @@ export function GuildPicks({
 	);
 	return (
 		<>
-			{held.length > 0 ? cards(held, "Your open guild contract") : null}
 			{week ? (
 				<GuildContractsLive
 					actionOf={(contractId) => (

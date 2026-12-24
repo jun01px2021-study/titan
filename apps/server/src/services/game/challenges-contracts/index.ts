@@ -43,14 +43,10 @@ import {
 	loadCommunitySection,
 	loadCommunityServerSection,
 } from "./community";
+import { applyContractCounters } from "./contract-counters";
 import { addContractPlaytime } from "./contract-playtime";
-import {
-	applyAbandon,
-	applyAccept,
-	applyContractCounters,
-	applyTurnIn,
-	loadContractsSection,
-} from "./contracts";
+import { loadContractsSection } from "./contract-section";
+import { applyAbandon, applyAccept, applyTurnIn } from "./contracts";
 import {
 	loadTrackingSection,
 	setTracked,

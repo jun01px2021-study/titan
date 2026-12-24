@@ -6,30 +6,30 @@
 // the goal again each time the player takes it.
 import { ContractTaskModel } from "@hype/db";
 
-import { trackedRun } from "../challenges-contracts/contract-booster";
+import { activeRuns } from "../challenges-contracts/contract-info";
 import { type EventCtx, getCounterPrefixHandler } from "../core/registry";
 import type { Player } from "./common";
 
-/** Counts the goal `stepKey` on the contract the player holds, if it asks for it. */
+/** Counts the goal `stepKey` on every contract the player is on that asks for it. */
 export async function countContractStep(
 	ctx: EventCtx,
 	player: Player,
 	stepKey: string
 ): Promise<void> {
 	const count = getCounterPrefixHandler("contract");
-	const run = count ? await trackedRun(player.userId, ctx.session) : null;
-	if (!(count && run)) {
+	const runs = count ? await activeRuns(player.userId, ctx.session) : [];
+	if (!count || runs.length === 0) {
 		return;
 	}
 	const tasks = await ContractTaskModel.find(
-		{ "data.stepKey": stepKey, runId: run._id },
-		{ goal: 1, progress: 1 },
+		{ "data.stepKey": stepKey, runId: { $in: runs.map((r) => r._id) } },
+		{ goal: 1, progress: 1, runId: 1 },
 		{ session: ctx.session }
 	).lean();
 	const entries = tasks
 		.filter((t) => (t.progress ?? 0) < (t.goal ?? 0))
 		.map((t) => {
-			const parts = [String(run._id), String(t._id)];
+			const parts = [String(t.runId), String(t._id)];
 			return { delta: 1, key: `contract:${parts.join(":")}`, parts };
 		});
 	if (entries.length === 0) {

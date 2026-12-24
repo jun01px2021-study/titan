@@ -71,69 +71,85 @@ function Field({
 	);
 }
 
-/** The side contract cap: how many a player may start per UTC day. */
+/** How many contracts at once and side contracts per UTC day (#1858). */
+const SETTINGS = [
+	{ key: "places", label: "Contracts at a time", max: 8, min: 1 },
+	{ key: "placesPlus", label: "With Titan+", max: 8, min: 1 },
+	{ key: "sidePerDay", label: "Side contracts per day", max: 100, min: 0 },
+] as const satisfies readonly {
+	key: keyof ContractsSettings;
+	label: string;
+	max: number;
+	min: number;
+}[];
+
+const NO_DRAFT = { places: "", placesPlus: "", sidePerDay: "" };
+
 export function ContractsConfigCard() {
 	const queryClient = useQueryClient();
 	const query = useQuery({
 		queryFn: () => api.get<ContractsSettings>(`${BASE}/config`),
 		queryKey: ["contracts-config"],
 	});
-	const [draft, setDraft] = useState<{ reason: string; sidePerDay: string }>({
-		reason: "",
-		sidePerDay: "",
-	});
+	const [draft, setDraft] = useState(NO_DRAFT);
+	const [reason, setReason] = useState("");
 	const save = useMutation({
-		mutationFn: (body: { reason: string; sidePerDay: number }) =>
+		mutationFn: (body: Partial<ContractsSettings> & { reason: string }) =>
 			api.put<ContractsSettings>(`${BASE}/config`, body),
 		meta: { silent: true },
 		onError: failed,
 		onSuccess: async () => {
 			toast.success("Contract settings saved");
-			setDraft({ reason: "", sidePerDay: "" });
+			setDraft(NO_DRAFT);
+			setReason("");
 			await queryClient.invalidateQueries({ queryKey: ["contracts-config"] });
 		},
 	});
-	const current = query.data?.sidePerDay;
+	const filled = SETTINGS.filter(({ key }) => draft[key] !== "");
 	return (
 		<Section
-			description="Side contracts have no drop or late fee, so a daily cap keeps them a side dish. The count starts again at 00:00 UTC."
-			title="Side contracts per day"
+			description="How many contracts a player holds at once (Market, Side Hustle, Elite and guild picks together) and how many side contracts they can take a day. A lower number never takes a contract away. The daily count starts again at 00:00 UTC."
+			title="Contract limits"
 		>
 			<form
 				className="flex flex-wrap items-end gap-3 p-3"
 				onSubmit={(event) => {
 					event.preventDefault();
 					save.mutate({
-						reason: draft.reason,
-						sidePerDay: Number(draft.sidePerDay || current),
+						...Object.fromEntries(
+							filled.map(({ key }) => [key, Number(draft[key])])
+						),
+						reason,
 					});
 				}}
 			>
-				<Field id="side-per-day" label="Per player and day">
-					<Input
-						className="w-28"
-						id="side-per-day"
-						max={100}
-						min={0}
-						onChange={(e) => setDraft({ ...draft, sidePerDay: e.target.value })}
-						placeholder={current === undefined ? "" : String(current)}
-						type="number"
-						value={draft.sidePerDay}
-					/>
-				</Field>
-				<Field id="side-reason" label="Reason">
+				{SETTINGS.map(({ key, label, max, min }) => (
+					<Field id={`contracts-${key}`} key={key} label={label}>
+						<Input
+							className="w-28"
+							id={`contracts-${key}`}
+							max={max}
+							min={min}
+							onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+							placeholder={String(query.data?.[key] ?? "")}
+							type="number"
+							value={draft[key]}
+						/>
+					</Field>
+				))}
+				<Field id="contracts-reason" label="Reason">
 					<Input
 						className="w-64"
-						id="side-reason"
+						id="contracts-reason"
 						minLength={3}
-						onChange={(e) => setDraft({ ...draft, reason: e.target.value })}
+						onChange={(e) => setReason(e.target.value)}
 						required
-						value={draft.reason}
+						value={reason}
 					/>
 				</Field>
 				<Button
 					busy={save.isPending}
-					disabled={!draft.sidePerDay}
+					disabled={filled.length === 0}
 					size="sm"
 					type="submit"
 				>

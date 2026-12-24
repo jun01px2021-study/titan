@@ -107,7 +107,8 @@ export const hubRoutes = new Hono<AppEnv>()
 			description:
 				"Take a market contract, side contract or class contract off the market (`:id` is the contract id of an offered card), with the gates of the in-game accept: one open contract at a time, level, rank and the side contract cap. First come, first served: each copy on the market goes to one player.",
 			errors: errors(
-				[409, "ALREADY_ACTIVE", "You already have an open contract"],
+				[409, "ALREADY_ACTIVE", "All of your contract places are taken"],
+				[409, "ALREADY_HELD", "You already have this contract"],
 				[409, "OFFER_GONE", "No copy of this contract is left on the board"],
 				[409, "CONTRACT_DISABLED", "The contract was taken off the board"],
 				[409, "LEVEL_REQUIRED", "The contract needs a higher level"],

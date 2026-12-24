@@ -35,7 +35,12 @@ export const SNAPSHOT_SECTIONS = {
 		visibility: "public",
 	},
 	contracts: {
-		hotPaths: ["contracts.active.score", "contracts.active.tasks.*.progress"],
+		hotPaths: [
+			"contracts.active.score",
+			"contracts.active.tasks.*.progress",
+			"contracts.list.*.score",
+			"contracts.list.*.tasks.*.progress",
+		],
 		owner: "challenges-contracts",
 		visibility: "private",
 	},

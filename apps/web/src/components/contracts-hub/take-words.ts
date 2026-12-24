@@ -43,7 +43,7 @@ export function takeWords(c: HubContract): TakeWords {
 		button: `Take ${noun}`,
 		description: [
 			limit,
-			"Its tasks count while you play on a Titan server. You can hold one contract at a time.",
+			"Its tasks count while you play on a Titan server. It takes one of your contract places until it is done.",
 			fees,
 		]
 			.filter(Boolean)
@@ -52,19 +52,3 @@ export function takeWords(c: HubContract): TakeWords {
 		title: `Take ${c.name}?`,
 	};
 }
-
-/**
- * The name of the player's open job, side or class contract (running or
- * waiting to be claimed): the server allows one at a time.
- */
-export const heldContract = (
-	contracts: readonly HubContract[]
-): string | null =>
-	contracts.find(
-		(c) =>
-			takesFromBoard(c) && (c.status === "active" || c.status === "complete")
-	)?.name ?? null;
-
-/** Said instead of the button while another contract is open. */
-export const holdingWords = (holding: string): string =>
-	`You can hold one contract at a time. Finish, claim or drop ${holding} to take this one.`;

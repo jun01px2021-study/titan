@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import type { DisplayState } from "./hub-model";
-import { holdingWords, takeWords } from "./take-words";
+import { takeWords } from "./take-words";
 import type { HubActions, HubContract } from "./types";
 
 /** A visitor's button: sign in, and come back to the contracts. */
@@ -29,18 +29,11 @@ function SignInToTake({ compact, words }: { compact: boolean; words: string }) {
 	);
 }
 
-/** Said instead of the button while the player holds another contract. */
-function HoldingNote({
-	compact,
-	holding,
-}: {
-	compact: boolean;
-	holding: string;
-}) {
-	const words = holdingWords(holding);
+/** Said instead of the button while every place is taken. */
+function FullNote({ compact, words }: { compact: boolean; words: string }) {
 	return compact ? (
 		<p className="text-muted-foreground text-xs" title={words}>
-			One at a time
+			Places full
 		</p>
 	) : (
 		<p className="text-muted-foreground text-sm">{words}</p>
@@ -64,7 +57,7 @@ export function TakeAction({
 	contract,
 	state,
 	signedIn,
-	holding,
+	full,
 	pending,
 	onTake,
 	compact = false,
@@ -72,8 +65,8 @@ export function TakeAction({
 	contract: HubContract;
 	state: DisplayState;
 	signedIn: boolean;
-	/** Name of the contract the player has open (one at a time), or null. */
-	holding: string | null;
+	/** Why no more can be taken now, or null while there is a free place. */
+	full: string | null;
 	pending: boolean;
 	onTake: HubActions["onTake"];
 	compact?: boolean;
@@ -94,8 +87,8 @@ export function TakeAction({
 	if (state !== "offered") {
 		return refusal;
 	}
-	if (holding) {
-		return <HoldingNote compact={compact} holding={holding} />;
+	if (full) {
+		return <FullNote compact={compact} words={full} />;
 	}
 	const look = compact ? LOOK.row : LOOK.card;
 	const word = compact ? "Take" : words.button;

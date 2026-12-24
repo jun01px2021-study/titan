@@ -50626,7 +50626,7 @@
 			"get": {
 				"operationId": "get_api_progression_admin_contracts_config",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"sidePerDay":{"type":"integer","minimum":0,"maximum":100}},"required":["sidePerDay"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"places":{"type":"integer","minimum":1,"maximum":8},"placesPlus":{"type":"integer","minimum":1,"maximum":8},"sidePerDay":{"type":"integer","minimum":0,"maximum":100}},"required":["places","placesPlus","sidePerDay"],"additionalProperties":false}}},"description":"Success"},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["progression"],
@@ -50637,13 +50637,13 @@
 			"put": {
 				"operationId": "put_api_progression_admin_contracts_config",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"sidePerDay":{"type":"integer","minimum":0,"maximum":100}},"required":["sidePerDay"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"places":{"type":"integer","minimum":1,"maximum":8},"placesPlus":{"type":"integer","minimum":1,"maximum":8},"sidePerDay":{"type":"integer","minimum":0,"maximum":100}},"required":["places","placesPlus","sidePerDay"],"additionalProperties":false}}},"description":"Success"},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["progression"],
 				"summary": "Change the contract settings (audited)",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"sidePerDay":{"type":"integer","minimum":0,"maximum":100},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["sidePerDay","reason"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"places":{"type":"integer","minimum":1,"maximum":8},"placesPlus":{"type":"integer","minimum":1,"maximum":8},"sidePerDay":{"type":"integer","minimum":0,"maximum":100},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -51837,6 +51837,7 @@
 										},
 										"jobs": {"type":"object","properties":{"nextRestockAt":{"type":"string"}},"required":["nextRestockAt"],"additionalProperties":false},
 										"now": {"type":"string"},
+										"places": {"type":"object","properties":{"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"plusMax":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["max","plusMax"],"additionalProperties":false},
 										"quests": {"type":"object","properties":{"max":{"type":"integer","minimum":0,"maximum":9007199254740991},"nextDropAt":{"type":["string","null"]}},"required":["max","nextDropAt"],"additionalProperties":false},
 										"side": {"type":"object","properties":{"perDay":{"type":"integer","minimum":0,"maximum":9007199254740991},"today":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["perDay","today"],"additionalProperties":false},
 										"syncedAt": {"type":["string","null"]},
@@ -51877,7 +51878,7 @@
 										},
 										"viewer": {"anyOf":[{"type":"object","properties":{"credits":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"userId":{"type":"string"}},"required":["credits","name","userId"],"additionalProperties":false},{"type":"null"}]}
 									},
-									"required": ["contracts","jobs","now","quests","side","syncedAt","viewer"],
+									"required": ["contracts","jobs","now","places","quests","side","syncedAt","viewer"],
 									"additionalProperties": false
 								}
 							}
@@ -52041,6 +52042,7 @@
 												},
 												"jobs": {"type":"object","properties":{"nextRestockAt":{"type":"string"}},"required":["nextRestockAt"],"additionalProperties":false},
 												"now": {"type":"string"},
+												"places": {"type":"object","properties":{"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"plusMax":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["max","plusMax"],"additionalProperties":false},
 												"quests": {"type":"object","properties":{"max":{"type":"integer","minimum":0,"maximum":9007199254740991},"nextDropAt":{"type":["string","null"]}},"required":["max","nextDropAt"],"additionalProperties":false},
 												"side": {"type":"object","properties":{"perDay":{"type":"integer","minimum":0,"maximum":9007199254740991},"today":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["perDay","today"],"additionalProperties":false},
 												"syncedAt": {"type":["string","null"]},
@@ -52081,7 +52083,7 @@
 												},
 												"viewer": {"anyOf":[{"type":"object","properties":{"credits":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"userId":{"type":"string"}},"required":["credits","name","userId"],"additionalProperties":false},{"type":"null"}]}
 											},
-											"required": ["contracts","jobs","now","quests","side","syncedAt","viewer"],
+											"required": ["contracts","jobs","now","places","quests","side","syncedAt","viewer"],
 											"additionalProperties": false
 										},
 										"name": {"type":"string"},
@@ -52258,6 +52260,7 @@
 												},
 												"jobs": {"type":"object","properties":{"nextRestockAt":{"type":"string"}},"required":["nextRestockAt"],"additionalProperties":false},
 												"now": {"type":"string"},
+												"places": {"type":"object","properties":{"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"plusMax":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["max","plusMax"],"additionalProperties":false},
 												"quests": {"type":"object","properties":{"max":{"type":"integer","minimum":0,"maximum":9007199254740991},"nextDropAt":{"type":["string","null"]}},"required":["max","nextDropAt"],"additionalProperties":false},
 												"side": {"type":"object","properties":{"perDay":{"type":"integer","minimum":0,"maximum":9007199254740991},"today":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["perDay","today"],"additionalProperties":false},
 												"syncedAt": {"type":["string","null"]},
@@ -52298,7 +52301,7 @@
 												},
 												"viewer": {"anyOf":[{"type":"object","properties":{"credits":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"userId":{"type":"string"}},"required":["credits","name","userId"],"additionalProperties":false},{"type":"null"}]}
 											},
-											"required": ["contracts","jobs","now","quests","side","syncedAt","viewer"],
+											"required": ["contracts","jobs","now","places","quests","side","syncedAt","viewer"],
 											"additionalProperties": false
 										},
 										"name": {"type":"string"},
@@ -52481,6 +52484,7 @@
 												},
 												"jobs": {"type":"object","properties":{"nextRestockAt":{"type":"string"}},"required":["nextRestockAt"],"additionalProperties":false},
 												"now": {"type":"string"},
+												"places": {"type":"object","properties":{"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"plusMax":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["max","plusMax"],"additionalProperties":false},
 												"quests": {"type":"object","properties":{"max":{"type":"integer","minimum":0,"maximum":9007199254740991},"nextDropAt":{"type":["string","null"]}},"required":["max","nextDropAt"],"additionalProperties":false},
 												"side": {"type":"object","properties":{"perDay":{"type":"integer","minimum":0,"maximum":9007199254740991},"today":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["perDay","today"],"additionalProperties":false},
 												"syncedAt": {"type":["string","null"]},
@@ -52521,7 +52525,7 @@
 												},
 												"viewer": {"anyOf":[{"type":"object","properties":{"credits":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"userId":{"type":"string"}},"required":["credits","name","userId"],"additionalProperties":false},{"type":"null"}]}
 											},
-											"required": ["contracts","jobs","now","quests","side","syncedAt","viewer"],
+											"required": ["contracts","jobs","now","places","quests","side","syncedAt","viewer"],
 											"additionalProperties": false
 										},
 										"name": {"type":"string"},
@@ -52704,6 +52708,7 @@
 												},
 												"jobs": {"type":"object","properties":{"nextRestockAt":{"type":"string"}},"required":["nextRestockAt"],"additionalProperties":false},
 												"now": {"type":"string"},
+												"places": {"type":"object","properties":{"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"plusMax":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["max","plusMax"],"additionalProperties":false},
 												"quests": {"type":"object","properties":{"max":{"type":"integer","minimum":0,"maximum":9007199254740991},"nextDropAt":{"type":["string","null"]}},"required":["max","nextDropAt"],"additionalProperties":false},
 												"side": {"type":"object","properties":{"perDay":{"type":"integer","minimum":0,"maximum":9007199254740991},"today":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["perDay","today"],"additionalProperties":false},
 												"syncedAt": {"type":["string","null"]},
@@ -52744,7 +52749,7 @@
 												},
 												"viewer": {"anyOf":[{"type":"object","properties":{"credits":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"userId":{"type":"string"}},"required":["credits","name","userId"],"additionalProperties":false},{"type":"null"}]}
 											},
-											"required": ["contracts","jobs","now","quests","side","syncedAt","viewer"],
+											"required": ["contracts","jobs","now","places","quests","side","syncedAt","viewer"],
 											"additionalProperties": false
 										},
 										"name": {"type":"string"}
@@ -52921,6 +52926,7 @@
 												},
 												"jobs": {"type":"object","properties":{"nextRestockAt":{"type":"string"}},"required":["nextRestockAt"],"additionalProperties":false},
 												"now": {"type":"string"},
+												"places": {"type":"object","properties":{"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"plusMax":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["max","plusMax"],"additionalProperties":false},
 												"quests": {"type":"object","properties":{"max":{"type":"integer","minimum":0,"maximum":9007199254740991},"nextDropAt":{"type":["string","null"]}},"required":["max","nextDropAt"],"additionalProperties":false},
 												"side": {"type":"object","properties":{"perDay":{"type":"integer","minimum":0,"maximum":9007199254740991},"today":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["perDay","today"],"additionalProperties":false},
 												"syncedAt": {"type":["string","null"]},
@@ -52961,7 +52967,7 @@
 												},
 												"viewer": {"anyOf":[{"type":"object","properties":{"credits":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"userId":{"type":"string"}},"required":["credits","name","userId"],"additionalProperties":false},{"type":"null"}]}
 											},
-											"required": ["contracts","jobs","now","quests","side","syncedAt","viewer"],
+											"required": ["contracts","jobs","now","places","quests","side","syncedAt","viewer"],
 											"additionalProperties": false
 										}
 									},
@@ -53135,6 +53141,7 @@
 												},
 												"jobs": {"type":"object","properties":{"nextRestockAt":{"type":"string"}},"required":["nextRestockAt"],"additionalProperties":false},
 												"now": {"type":"string"},
+												"places": {"type":"object","properties":{"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"plusMax":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["max","plusMax"],"additionalProperties":false},
 												"quests": {"type":"object","properties":{"max":{"type":"integer","minimum":0,"maximum":9007199254740991},"nextDropAt":{"type":["string","null"]}},"required":["max","nextDropAt"],"additionalProperties":false},
 												"side": {"type":"object","properties":{"perDay":{"type":"integer","minimum":0,"maximum":9007199254740991},"today":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["perDay","today"],"additionalProperties":false},
 												"syncedAt": {"type":["string","null"]},
@@ -53175,7 +53182,7 @@
 												},
 												"viewer": {"anyOf":[{"type":"object","properties":{"credits":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"userId":{"type":"string"}},"required":["credits","name","userId"],"additionalProperties":false},{"type":"null"}]}
 											},
-											"required": ["contracts","jobs","now","quests","side","syncedAt","viewer"],
+											"required": ["contracts","jobs","now","places","quests","side","syncedAt","viewer"],
 											"additionalProperties": false
 										},
 										"name": {"type":"string"},
@@ -53447,6 +53454,7 @@
 												},
 												"jobs": {"type":"object","properties":{"nextRestockAt":{"type":"string"}},"required":["nextRestockAt"],"additionalProperties":false},
 												"now": {"type":"string"},
+												"places": {"type":"object","properties":{"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"plusMax":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["max","plusMax"],"additionalProperties":false},
 												"quests": {"type":"object","properties":{"max":{"type":"integer","minimum":0,"maximum":9007199254740991},"nextDropAt":{"type":["string","null"]}},"required":["max","nextDropAt"],"additionalProperties":false},
 												"side": {"type":"object","properties":{"perDay":{"type":"integer","minimum":0,"maximum":9007199254740991},"today":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["perDay","today"],"additionalProperties":false},
 												"syncedAt": {"type":["string","null"]},
@@ -53487,7 +53495,7 @@
 												},
 												"viewer": {"anyOf":[{"type":"object","properties":{"credits":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"userId":{"type":"string"}},"required":["credits","name","userId"],"additionalProperties":false},{"type":"null"}]}
 											},
-											"required": ["contracts","jobs","now","quests","side","syncedAt","viewer"],
+											"required": ["contracts","jobs","now","places","quests","side","syncedAt","viewer"],
 											"additionalProperties": false
 										}
 									},
@@ -53659,6 +53667,7 @@
 												},
 												"jobs": {"type":"object","properties":{"nextRestockAt":{"type":"string"}},"required":["nextRestockAt"],"additionalProperties":false},
 												"now": {"type":"string"},
+												"places": {"type":"object","properties":{"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"plusMax":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["max","plusMax"],"additionalProperties":false},
 												"quests": {"type":"object","properties":{"max":{"type":"integer","minimum":0,"maximum":9007199254740991},"nextDropAt":{"type":["string","null"]}},"required":["max","nextDropAt"],"additionalProperties":false},
 												"side": {"type":"object","properties":{"perDay":{"type":"integer","minimum":0,"maximum":9007199254740991},"today":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["perDay","today"],"additionalProperties":false},
 												"syncedAt": {"type":["string","null"]},
@@ -53699,7 +53708,7 @@
 												},
 												"viewer": {"anyOf":[{"type":"object","properties":{"credits":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"userId":{"type":"string"}},"required":["credits","name","userId"],"additionalProperties":false},{"type":"null"}]}
 											},
-											"required": ["contracts","jobs","now","quests","side","syncedAt","viewer"],
+											"required": ["contracts","jobs","now","places","quests","side","syncedAt","viewer"],
 											"additionalProperties": false
 										}
 									},

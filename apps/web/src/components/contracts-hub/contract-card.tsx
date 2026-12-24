@@ -120,7 +120,7 @@ export function MainAction({
 	actions,
 	title,
 	viewer,
-	holding,
+	full,
 }: {
 	contract: HubContract;
 	state: DisplayState;
@@ -128,13 +128,14 @@ export function MainAction({
 	actions: HubActions;
 	title: string;
 	viewer: ContractsHub["viewer"];
-	holding: string | null;
+	/** Why no more can be taken now, or null while there is a free place. */
+	full: string | null;
 }) {
 	if ((state === "offered" || state === "locked") && takesFromBoard(contract)) {
 		return (
 			<TakeAction
 				contract={contract}
-				holding={holding}
+				full={full}
 				onTake={actions.onTake}
 				pending={pending}
 				signedIn={viewer !== null}
@@ -197,15 +198,15 @@ export function ContractCard({
 	nowMs,
 	viewer,
 	actions,
-	holding = null,
+	full = null,
 	isNew = false,
 }: {
 	contract: HubContract;
 	nowMs: number;
 	viewer: ContractsHub["viewer"];
 	actions: HubActions;
-	/** Name of the player's open contract (one at a time), or null. */
-	holding?: string | null;
+	/** Why no more can be taken now, or null while there is a free place. */
+	full?: string | null;
 	/** It came since the player's last visit (#1559). */
 	isNew?: boolean;
 }) {
@@ -285,7 +286,7 @@ export function ContractCard({
 				<MainAction
 					actions={actions}
 					contract={contract}
-					holding={holding}
+					full={full}
 					pending={pending}
 					state={state}
 					title={title}

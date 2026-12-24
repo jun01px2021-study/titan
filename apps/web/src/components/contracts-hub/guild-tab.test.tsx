@@ -94,9 +94,10 @@ describe("what the player can do with a pick", () => {
 		expect(buttons("ready", "job-medic")).toContain("Claim Reward");
 	});
 
-	test("holding another contract, it says so instead of the button", () => {
-		const card = buttons("taken", "job-night");
-		expect(card).toContain("You can hold one contract at a time");
+	test("with every place taken, it says so instead of the button", () => {
+		expect(buttons("taken", "job-night")).toContain("Take contract");
+		const card = buttons("three", "job-night");
+		expect(card).toContain("All 3 of your contract places are taken.");
 		expect(card).not.toContain("Take contract");
 	});
 
