@@ -17407,12 +17407,13 @@
 									"properties": {
 										"balance": {"type":"number"},
 										"earned": {"type":"number"},
+										"pending": {"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"createdAt":{"type":"string"},"href":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["bug","report","workshop"]},"replied":{"type":"boolean"},"tickets":{"type":"number"},"title":{"type":"string"}},"required":["createdAt","href","id","kind","replied","tickets","title"],"additionalProperties":false}},"tickets":{"type":"number"},"total":{"type":"number"}},"required":["items","tickets","total"],"additionalProperties":false},
 										"plusLifetime": {"type":"boolean"},
 										"plusUntil": {"type":["string","null"]},
 										"settings": {"type":"object","properties":{"perReport":{"type":"integer","minimum":0,"maximum":100},"perWorkshop":{"type":"integer","minimum":0,"maximum":100},"redeemCost":{"type":"integer","minimum":1,"maximum":10000},"redeemDays":{"type":"integer","minimum":1,"maximum":365}},"required":["perReport","perWorkshop","redeemCost","redeemDays"],"additionalProperties":false},
 										"spent": {"type":"number"}
 									},
-									"required": ["balance","earned","plusLifetime","plusUntil","settings","spent"],
+									"required": ["balance","earned","pending","plusLifetime","plusUntil","settings","spent"],
 									"additionalProperties": false
 								}
 							}

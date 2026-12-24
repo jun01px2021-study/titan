@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { RequireSignIn } from "@/components/commerce/require-sign-in";
 import { TicketsView } from "@/components/commerce/tickets/tickets-view";
 import { NOINDEX } from "@/lib/seo";
 
@@ -13,9 +12,5 @@ export const metadata: Metadata = {
 
 /** /inventory/tickets: the signed-in player's reward tickets. */
 export default function TicketsPage() {
-	return (
-		<RequireSignIn callbackURL="/inventory/tickets" title="Reward tickets">
-			<TicketsView />
-		</RequireSignIn>
-	);
+	return <TicketsView />;
 }

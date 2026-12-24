@@ -55,10 +55,37 @@ export type RewardTicketSettingsResponse = z.infer<
 	typeof rewardTicketSettingsResponse
 >;
 
+export const rewardTicketPendingItemSchema = z.object({
+	createdAt: z.string(),
+	/** Its page on the site. */
+	href: z.string(),
+	id: z.string(),
+	kind: z.enum(["bug", "report", "workshop"]),
+	/** Staff answered and have not decided yet. */
+	replied: z.boolean(),
+	/** Tickets an approval brings now. */
+	tickets: z.number(),
+	title: z.string(),
+});
+export type RewardTicketPendingItem = z.infer<
+	typeof rewardTicketPendingItemSchema
+>;
+
+/** Reports and Workshop items staff have not decided on. */
+export const rewardTicketPendingSchema = z.object({
+	/** The newest few. */
+	items: z.array(rewardTicketPendingItemSchema),
+	/** Tickets of all of them together. */
+	tickets: z.number(),
+	total: z.number(),
+});
+export type RewardTicketPending = z.infer<typeof rewardTicketPendingSchema>;
+
 export const rewardTicketSummarySchema = z.object({
 	balance: z.number(),
 	/** Every ticket ever added, less what staff took back. */
 	earned: z.number(),
+	pending: rewardTicketPendingSchema,
 	/** Lifetime Titan+: there is nothing to redeem. */
 	plusLifetime: z.boolean(),
 	/** Titan+ end (ISO), null when the player has none. */

@@ -16,6 +16,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { extendPlus, isLifetime, notifyPlusGift } from "../commerce/plus";
 import { debitTickets } from "./ledger";
+import { pendingTickets } from "./pending";
 import { getTicketSettings } from "./settings";
 
 const DAY_MS = 86_400_000;
@@ -27,7 +28,8 @@ const oid = (id: string | mongoose.Types.ObjectId) =>
 export async function ticketSummary(
 	userId: string
 ): Promise<RewardTicketSummary> {
-	const [profile, redeemed, settings] = await Promise.all([
+	const settings = await getTicketSettings();
+	const [profile, redeemed, pending] = await Promise.all([
 		ProfileModel.findOne(
 			{ userId: oid(userId) },
 			{ plusUntil: 1, tickets: 1 }
@@ -42,13 +44,14 @@ export async function ticketSummary(
 			},
 			{ $group: { _id: null, spent: { $sum: { $subtract: [0, "$delta"] } } } },
 		]),
-		getTicketSettings(),
+		pendingTickets(userId, settings),
 	]);
 	const balance = profile?.tickets ?? 0;
 	const spent = redeemed[0]?.spent ?? 0;
 	return {
 		balance,
 		earned: balance + spent,
+		pending,
 		plusLifetime: isLifetime(profile?.plusUntil),
 		plusUntil: profile?.plusUntil ? profile.plusUntil.toISOString() : null,
 		settings,

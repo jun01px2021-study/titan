@@ -2,6 +2,8 @@
 // sets "wallet", "tickets" and "safe-try" of web-shots-fixtures.mjs. No write reaches
 // titan.tf.
 
+import { TICKETS_WAITING } from "./web-shots-tickets.mjs";
+
 /** A test wallet's closing balances for 30 days, ending on `balance`. */
 const walletSeries = (balance) =>
 	Array.from({ length: 30 }, (_, day) =>
@@ -21,6 +23,7 @@ export const wallet = (viewer) => () => ({
 		"/api/commerce/tickets": () => ({
 			balance: 3,
 			earned: 13,
+			pending: TICKETS_WAITING(),
 			plusLifetime: false,
 			plusUntil: null,
 			settings: { perReport: 1, perWorkshop: 3, redeemCost: 10, redeemDays: 7 },

@@ -1,257 +1,86 @@
 "use client";
 
-import type {
-	RewardTicketRedeemResult,
-	RewardTicketSummary,
-} from "@hype/contracts/reward-tickets";
-import { Button } from "@hype/ui/components/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@hype/ui/components/card";
+import type { RewardTicketSummary } from "@hype/contracts/reward-tickets";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Route } from "next";
-import Link from "next/link";
-import type { ReactNode } from "react";
+import { cn } from "@hype/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 
-import { toastError } from "@/components/commerce/use-api-error";
-import { ConfirmDialog } from "@/components/core/confirm-button";
-import { SpinningTicketsIcon } from "@/components/core/currency-icon";
-import { Num } from "@/components/core/num";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
-import { REPORT_PAGES } from "@/config/report-pages";
-import { ApiError, api } from "@/lib/api-client";
-import { useAttemptKey } from "@/lib/attempt-keys";
-import { countLabel, formatDate } from "@/lib/format";
-import { NEWS_KEY } from "@/lib/live/query-keys";
-import { toast } from "@/lib/toast";
+import { SignInRequired } from "@/components/site/sign-in-required";
+import { useMe } from "@/hooks/use-me";
+import { api } from "@/lib/api-client";
 
-const SUMMARY_KEY = ["commerce", "tickets"] as const;
-/** The balances and the ledger every currency shares. */
-const WALLETS_KEY = ["commerce", "wallets"] as const;
-const LEDGER_KEY = ["commerce", "ledger"] as const;
+import { SUMMARY_KEY } from "./query-keys";
+import { TicketBalance } from "./ticket-balance";
+import { TicketEarn } from "./ticket-earn";
+import { TicketLatest } from "./ticket-latest";
+import { TicketPending } from "./ticket-pending";
+import { TicketRedeem } from "./ticket-redeem";
 
-const days = (n: number) => countLabel(n, "day");
-const tickets = (n: number) => countLabel(n, "ticket");
-
-function Header() {
-	return (
-		<PageHeader
-			description="Earn tickets when staff approve your reports and accept your workshop items, then trade them for Titan+ time."
-			title="Reward tickets"
-		/>
-	);
-}
-
-function Stat({
-	icon,
-	label,
-	value,
-}: {
-	icon?: ReactNode;
-	label: string;
-	value: number;
-}) {
-	return (
-		<div className="rounded-xl bg-card p-4">
-			<p className="text-muted-foreground text-sm">{label}</p>
-			<p className="mt-1 flex items-center gap-2 font-display font-extrabold text-3xl tabular-nums leading-none">
-				{icon}
-				<Num value={value} />
-			</p>
-		</div>
-	);
-}
-
-function RedeemCard({ summary }: { summary: RewardTicketSummary }) {
-	const queryClient = useQueryClient();
-	const attempt = useAttemptKey();
-	const { redeemCost: cost, redeemDays } = summary.settings;
-	const short = Math.max(cost - summary.balance, 0);
-	const lifetime = summary.plusLifetime;
-	let status = "You have lifetime Titan+, so there is nothing to redeem.";
-	if (!lifetime) {
-		status =
-			short > 0
-				? `You need ${tickets(short)} more.`
-				: `You have ${tickets(summary.balance)}.`;
-		if (summary.plusUntil) {
-			status += ` Titan+ ends on ${formatDate(summary.plusUntil)}.`;
-		}
-	}
-	const redeem = useMutation({
-		mutationFn: () => {
-			const body = { cost, days: redeemDays };
-			return api.post<RewardTicketRedeemResult>(
-				"/api/commerce/tickets/redeem",
-				body,
-				{ idempotencyKey: attempt.keyFor(body) }
-			);
-		},
-		onError: (error) => {
-			attempt.settle(error);
-			if (error instanceof ApiError && error.code === "PRICE_CHANGED") {
-				toast.error("The Titan+ price just changed. Check it and try again.");
-				queryClient.invalidateQueries({ queryKey: SUMMARY_KEY });
-				return;
-			}
-			toastError(error);
-		},
-		onSuccess: (res) => {
-			attempt.reset();
-			toast.success(
-				res.plusUntil
-					? `Redeemed. Your Titan+ now ends on ${formatDate(res.plusUntil)}.`
-					: "Redeemed."
-			);
-			queryClient.invalidateQueries({ queryKey: SUMMARY_KEY });
-			queryClient.invalidateQueries({ queryKey: WALLETS_KEY });
-			queryClient.invalidateQueries({ queryKey: LEDGER_KEY });
-			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
-		},
-	});
-	return (
-		<Card>
-			<CardHeader>
-				<CardTitle>Redeem for Titan+</CardTitle>
-				<CardDescription>
-					{tickets(cost)} buy {days(redeemDays)} of Titan+. It adds to the
-					Titan+ you already have. Tickets are only for Titan+ and never turn
-					into gems or credits.
-				</CardDescription>
-			</CardHeader>
-			<CardContent className="flex flex-wrap items-center gap-3">
-				<ConfirmDialog
-					confirmLabel={`Redeem ${tickets(cost)}`}
-					description={`You will have ${tickets(summary.balance - cost)} left. This cannot be undone.`}
-					onConfirm={() => redeem.mutate()}
-					title={`Redeem ${tickets(cost)} for ${days(redeemDays)} of Titan+?`}
-					trigger={
-						<Button busy={redeem.isPending} disabled={lifetime || short > 0} />
-					}
-				>
-					{redeem.isPending ? "Redeeming…" : `Redeem ${tickets(cost)}`}
-				</ConfirmDialog>
-				<p className="text-muted-foreground text-sm">{status}</p>
-			</CardContent>
-		</Card>
-	);
-}
-
-const EARN: {
-	href: Route;
-	label: string;
-	what: (s: RewardTicketSummary["settings"]) => string;
-}[] = [
-	{
-		href: REPORT_PAGES.player.path,
-		label: "Report a player or cheater",
-		what: (s) => `${tickets(s.perReport)} when staff approve your report`,
-	},
-	{
-		href: REPORT_PAGES.bug.path,
-		label: "Report a bug",
-		what: (s) => `${tickets(s.perReport)} when staff approve your report`,
-	},
-	{
-		href: "/workshop/new" as Route,
-		label: "Submit a workshop item",
-		what: (s) => `${tickets(s.perWorkshop)} when staff accept it into the game`,
-	},
-];
-
-function EarnCard({ summary }: { summary: RewardTicketSummary }) {
-	return (
-		<Card>
-			<CardHeader>
-				<CardTitle>How to earn tickets</CardTitle>
-				<CardDescription>
-					Tickets come only from staff approvals. If an approval is reversed,
-					its tickets are taken back.
-				</CardDescription>
-			</CardHeader>
-			<CardContent>
-				<ul className="divide-y divide-border">
-					{EARN.map((way) => (
-						<li
-							className="flex flex-wrap items-center justify-between gap-2 py-2.5"
-							key={way.label}
-						>
-							<div>
-								<Link className="font-medium hover:underline" href={way.href}>
-									{way.label}
-								</Link>
-								<p className="text-muted-foreground text-sm">
-									{way.what(summary.settings)}
-								</p>
-							</div>
-						</li>
-					))}
-				</ul>
-			</CardContent>
-		</Card>
-	);
-}
-
-/**
- * /inventory/tickets: balance, Titan+ redemption, how to earn. The history is
- * the ledger of every currency, at /bank/history.
- */
-export function TicketsView() {
+function TicketsBody() {
 	const { data, error, isPending, refetch } = useQuery({
 		queryFn: () => api.get<RewardTicketSummary>("/api/commerce/tickets"),
 		queryKey: SUMMARY_KEY,
 	});
 	if (error && !data) {
 		return (
-			<PageContainer>
-				<Header />
-				<QueryError
-					error={error}
-					onRetry={() => refetch()}
-					title="Couldn't load your tickets"
-				/>
-			</PageContainer>
+			<QueryError
+				error={error}
+				onRetry={() => refetch()}
+				title="Couldn't load your tickets"
+			/>
 		);
 	}
 	if (isPending || !data) {
 		return (
-			<PageContainer>
-				<Header />
-				<Skeleton className="mb-4 h-24 w-full rounded-xl" />
-				<Skeleton className="h-48 w-full rounded-xl" />
-			</PageContainer>
+			<div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+				<Skeleton className="h-56 w-full rounded-xl" />
+				<Skeleton className="h-56 w-full rounded-xl" />
+			</div>
 		);
 	}
 	return (
+		<div className="space-y-8">
+			<div
+				className={cn(
+					"grid gap-4",
+					!data.plusLifetime && "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+				)}
+			>
+				<TicketBalance summary={data} />
+				{data.plusLifetime ? null : <TicketRedeem summary={data} />}
+			</div>
+			<TicketPending pending={data.pending} />
+			<TicketEarn settings={data.settings} />
+			<TicketLatest />
+		</div>
+	);
+}
+
+/**
+ * /inventory/tickets: the balance and the way to the next Titan+ redemption
+ * first, then what waits for staff, how to earn and the latest entries. The
+ * full history is the ledger of every currency, at /bank/history. The root
+ * layout seeds `useMe` from the server, so the first response already knows
+ * who is signed in.
+ */
+export function TicketsView() {
+	const { data: me } = useMe();
+	return (
 		<PageContainer>
-			<Header />
-			<div className="grid grid-cols-3 gap-3">
-				<Stat
-					icon={<SpinningTicketsIcon className="size-7" />}
-					label="Balance"
-					value={data.balance}
+			<PageHeader
+				description="Earn tickets for approved reports and accepted Workshop items, then redeem them for Titan+ time."
+				title="Reward tickets"
+			/>
+			{me ? (
+				<TicketsBody />
+			) : (
+				<SignInRequired
+					callbackURL="/inventory/tickets"
+					description="Sign in with Steam to see your tickets and redeem them."
 				/>
-				<Stat label="Earned" value={data.earned} />
-				<Stat label="Redeemed" value={data.spent} />
-			</div>
-			<div className="mt-4 grid gap-4 lg:grid-cols-2">
-				<RedeemCard summary={data} />
-				<EarnCard summary={data} />
-			</div>
-			<p className="mt-6 text-sm" id="tickets-history">
-				<Link
-					className="font-medium underline-offset-4 hover:underline"
-					href={"/bank/history?currency=tickets" as Route}
-				>
-					See every ticket you earned and redeemed
-				</Link>
-			</p>
+			)}
 		</PageContainer>
 	);
 }
