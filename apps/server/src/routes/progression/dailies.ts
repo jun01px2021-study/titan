@@ -22,6 +22,7 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { steamGroupState } from "../../services/commerce/steam-group";
 import { quoteOfTheDay } from "../../services/daily-quotes/daily-quotes";
+import { battleStreakOf } from "../../services/game/players-chat/battle-streak";
 import { secondsSince } from "../../services/game/players-chat/playtime";
 import { hoursOf } from "../../services/game/players-chat/util";
 import { claimWeeklyOnSite } from "../../services/game/players-chat/weekly-claim";
@@ -93,11 +94,16 @@ async function loadState(userId: string): Promise<DailiesState> {
 	if (!profile) {
 		throw new HttpError(404, "PROFILE_NOT_FOUND", "Profile not found");
 	}
+	const now = new Date();
 	const weekSeconds = profile.steamId
-		? await secondsSince(profile.steamId, new Date(), 7)
+		? await secondsSince(profile.steamId, now, 7)
 		: 0;
+	const battleStreak = profile.steamId
+		? await battleStreakOf(profile.steamId, now)
+		: undefined;
 	const streak = profile.activityStreak ?? 0;
 	return {
+		battleStreak,
 		gems: profile.gems ?? 0,
 		quote: await quoteOfTheDay(),
 		streak: {

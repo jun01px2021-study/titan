@@ -5,12 +5,14 @@
 //   the game needs (legacy `user.discord_invited`, `youtube_id`, `twitch_id`;
 //   the rank cache behind `social.rank`). The creator tag is set by titan.tf
 //   itself (an approved sponsorship or a staff edit, `players-chat/creator.ts`).
+//   `battleStreak`: days of play and kills in a row (#151, `battle-streak.ts`).
 // - GamePlayerLook: the last look (worn cosmetics) per player and class, from
 //   `players.look`, behind the profile's "Worn in game" card; `hidden` is the
 //   player's own switch.
 // - GamePlaytimeDay: seconds connected per player, UTC day and team, written by
 //   the `playtime:*` counter handler. Weekly/monthly hours and the weekly
 //   rewards are computed from these buckets (legacy summed `disconnect.sessiontime`).
+//   `active` and `kills` are the part that counts for the battle streak (#151).
 //   TTL: 40 days after the day.
 import { CREATOR_SOURCES } from "@hype/contracts/creator-limits";
 import { type InferSchemaType, Schema } from "mongoose";
@@ -24,6 +26,13 @@ const { ObjectId } = Schema.Types;
 /* -------------------------------------------------------------------------- */
 const gamePlayerSocialSchema = new Schema(
 	{
+		/** Missing on documents from before it: no streak. */
+		battleStreak: {
+			/** The last UTC day (`YYYY-MM-DD`) that counted. */
+			day: { default: "", type: String },
+			/** Days in a row up to and including `day`. */
+			days: { default: 0, min: 0, type: Number },
+		},
 		/** First time the content-distributor server saw the player (legacy `installed`). */
 		contentInstalledAt: { default: null, type: Date },
 		creator: {
@@ -113,6 +122,8 @@ export type GamePlayerLook = InferSchemaType<typeof gamePlayerLookSchema>;
 /* -------------------------------------------------------------------------- */
 const gamePlaytimeDaySchema = new Schema(
 	{
+		/** Seconds on a team, not AFK, on servers where play counts (#151). */
+		active: { default: 0, min: 0, type: Number },
 		/** Seconds flagged AFK (a subset of the team seconds). */
 		afk: { default: 0, min: 0, type: Number },
 		blu: { default: 0, min: 0, type: Number },
@@ -120,6 +131,8 @@ const gamePlaytimeDaySchema = new Schema(
 		day: { required: true, type: String },
 		/** TTL (40 days after the day). */
 		expiresAt: { required: true, type: Date },
+		/** Kills on servers where play counts (#151). */
+		kills: { default: 0, min: 0, type: Number },
 		red: { default: 0, min: 0, type: Number },
 		spectator: { default: 0, min: 0, type: Number },
 		steamId: { required: true, type: String },

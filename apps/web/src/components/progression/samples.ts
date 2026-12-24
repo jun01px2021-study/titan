@@ -23,6 +23,16 @@ const task = (
 });
 
 export const SAMPLE_DAILIES: DailiesState = {
+	battleStreak: {
+		activeMinutes: 0,
+		days: 0,
+		doneToday: false,
+		gems: 5,
+		kills: 0,
+		maxGems: 35,
+		minKills: 10,
+		minMinutes: 20,
+	},
 	gems: 0,
 	streak: {
 		day: 1,

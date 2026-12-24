@@ -205,8 +205,8 @@ static void Today_Render(int client, JSONObject feed)
 		hoursWeek = feed.GetFloat("hoursWeek");
 		hoursMonth = feed.GetFloat("hoursMonth");
 	}
-	// What is not a choice goes under the title: hours, the next weekly reward, Time XP (#1704).
-	char status[384];
+	// What is not a choice goes under the title: hours, the next weekly reward, Time XP (#1704), battle streak (#151).
+	char status[512];
 	Format(status, sizeof(status), "%.1f hrs last %s", hoursMonth > 0.0 ? hoursMonth : hoursWeek, hoursMonth > 0.0 ? "month" : "week");
 	char reward[160], fit[96];
 	int rewardHours = feed != null ? Today_NextWeekly(feed, reward, sizeof(reward)) : 0;
@@ -216,6 +216,7 @@ static void Today_Render(int client, JSONObject feed)
 		Format(status, sizeof(status), "%s\nWeek: %d of %dH for %s", status, RoundToFloor(hoursWeek), rewardHours, fit);
 	}
 	Today_TimeXpLine(feed, status, sizeof(status));
+	Today_StreakLines(feed, status, sizeof(status));
 	Today_QuoteLine(feed, status, sizeof(status));
 	TitanMenu_SetTitle(menu, "Today", status); // shared header (include/titan/menu.inc, #906)
 

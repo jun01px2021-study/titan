@@ -206,6 +206,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	},
 	"game:store.showdown": { group: "rewards", text: "Won a Showdown" },
 	"game:store.use.expPack": { group: "rewards", text: "Used an EXP pack" },
+	"game:streak.day": { group: "rewards", text: "Battle streak day" },
 	"game:teamcontracts.complete": {
 		group: "rewards",
 		text: "Team Contract completed",

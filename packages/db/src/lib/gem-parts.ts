@@ -58,6 +58,7 @@ const WITHDRAWABLE: ReadonlySet<string> = new Set([
 	"game:quests.completed",
 	"game:roundWon",
 	"game:sidequests.complete",
+	"game:streak.day",
 	"game:teamcontracts.complete",
 	"legends.loot",
 	"season.reward",

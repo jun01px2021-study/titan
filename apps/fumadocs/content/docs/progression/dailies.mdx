@@ -1,6 +1,6 @@
 ---
 title: Daily tasks & streaks
-description: The daily gem rewards, the 7-day activity streak, the play streak fire and the weekly playtime rewards.
+description: The daily gem rewards, the 7-day activity streak, the play streak fire, the battle streak and the weekly playtime rewards.
 ---
 
 Your daily tasks live on the <SiteLink href="/dailies">daily tasks</SiteLink> page (sign in to
@@ -53,6 +53,26 @@ counts the days you play on titan.tf servers, in UTC days.
 - Each missed day takes **one day off** your streak instead of resetting it. A 10-day streak with
   one missed day becomes 9, and with three missed days 7. It never goes below 0.
 - Today only counts as missed once it is over, so playing later in the day keeps your streak.
+
+## Battle streak
+
+Your **battle streak** counts the days in a row on which you fight on titan.tf servers. It is
+not the play streak above: a day needs enough play **and** kills, and a missed day resets it.
+
+- A day counts once you have **20 minutes** of play and **10 kills** on that day. The days
+  change at **00:00 UTC**.
+- Miss a day and the streak starts again at day 1.
+- AFK time, time as a spectator, kills on bots and play on idle and community servers do not
+  count.
+
+Each day pays gems the moment it counts, once a day. Day N pays **N × 5 gems**, up to
+**35 gems a day** from day 7 on for as long as you keep the streak:
+
+| Day | 1 | 2 | 3 | 4 | 5 | 6 | 7 and later |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Gems | 5 | 10 | 15 | 20 | 25 | 30 | 35 |
+
+The dailies page and the Today menu (`!today`) show your streak and what is still missing today.
 
 ## Weekly playtime rewards
 

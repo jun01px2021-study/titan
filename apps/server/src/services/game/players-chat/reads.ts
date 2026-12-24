@@ -2,6 +2,7 @@
 // leaderboards, upcoming events, random bot names and the network-wide online
 // count. They only read; the stats/events/servers services own the data.
 import type { DailyQuote } from "@hype/contracts/daily-quotes";
+import type { BattleStreak } from "@hype/contracts/progression";
 import {
 	EventModel,
 	GamePresenceModel,
@@ -28,6 +29,7 @@ import {
 import { SITE_URL } from "../../support/constants";
 import { activeNews } from "../../updates/in-game";
 import { type TimeXpToday, timeXpToday } from "../economy/playtime";
+import { battleStreakOf } from "./battle-streak";
 import { secondsSince, weeklyClaims } from "./playtime";
 import { countryAliases } from "./section";
 import { hoursOf, stripGameMarkup } from "./util";
@@ -103,6 +105,8 @@ export function upcomingEvents(now = new Date()): Promise<UpcomingEvent[]> {
 /* ---------------------------------- today ---------------------------------- */
 
 export interface TodayFeed {
+	/** Days in a row with enough play and kills (#151). */
+	battleStreak: BattleStreak;
 	events: { active: UpcomingEvent[]; upcoming: UpcomingEvent[] };
 	hoursMonth: number;
 	hoursWeek: number;
@@ -155,22 +159,33 @@ export async function todayFeed(
 	steamId: string,
 	now = new Date()
 ): Promise<TodayFeed> {
-	const [profile, week, month, news, items, events, timeXp, quote] =
-		await Promise.all([
-			ProfileModel.findOne({ steamId }, { weekly: 1 }).lean<{
-				weekly?: Record<string, unknown>;
-			}>(),
-			secondsSince(steamId, now, 7),
-			secondsSince(steamId, now, 30),
-			activeNews(now),
-			newestItems(),
-			upcomingEvents(now),
-			timeXpToday(steamId, now),
-			quoteOfTheDay(now),
-		]);
+	const [
+		profile,
+		week,
+		month,
+		news,
+		items,
+		events,
+		timeXp,
+		quote,
+		battleStreak,
+	] = await Promise.all([
+		ProfileModel.findOne({ steamId }, { weekly: 1 }).lean<{
+			weekly?: Record<string, unknown>;
+		}>(),
+		secondsSince(steamId, now, 7),
+		secondsSince(steamId, now, 30),
+		activeNews(now),
+		newestItems(),
+		upcomingEvents(now),
+		timeXpToday(steamId, now),
+		quoteOfTheDay(now),
+		battleStreakOf(steamId, now),
+	]);
 	const [latest] = news;
 	const claims = weeklyClaims(profile?.weekly);
 	return {
+		battleStreak,
 		events: {
 			active: events.filter((e) => e.startAt <= unix(now)),
 			upcoming: events.filter((e) => e.startAt > unix(now)),

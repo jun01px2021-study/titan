@@ -111,6 +111,28 @@ export interface DailyTask {
 }
 
 /**
+ * Days in a row with enough play and kills on titan game servers (#151). A
+ * missed UTC day resets it. Not the play streak (`play-streak.ts`), which
+ * counts every day played and pays nothing.
+ */
+export interface BattleStreak {
+	/** Minutes played today without the AFK ones, rounded down. */
+	activeMinutes: number;
+	/** Days in a row; 0 when a day was missed. Today counts once it is done. */
+	days: number;
+	doneToday: boolean;
+	/** What today pays, or paid when it is done. */
+	gems: number;
+	/** Kills today. */
+	kills: number;
+	/** The most a day pays, however long the streak. */
+	maxGems: number;
+	/** Kills and minutes a day needs to count. */
+	minKills: number;
+	minMinutes: number;
+}
+
+/**
  * What Steam says about the viewer and our group (#154). "private": the
  * profile hides its groups. "unavailable": Steam gave no answer.
  */
@@ -125,6 +147,8 @@ export interface SteamGroupStatus {
 }
 
 export interface DailiesState {
+	/** Absent on answers from before it (#151). */
+	battleStreak?: BattleStreak;
 	gems: number;
 	/** The quote of the day (#195); null while staff keep none. */
 	quote?: DailyQuote | null;

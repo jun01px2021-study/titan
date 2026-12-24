@@ -12,6 +12,7 @@
 //   weekly 10/25/50 h rewards once per week (`Profile.weekly.h5|h15|h30`,
 //   reset by the `reset-weekly-rewards` job) through the reward kernel, on the
 //   claim path titan.tf shares (weekly-claim.ts);
+// - adds the seconds that count for the battle streak (battle-streak.ts);
 // - hands the clamped seconds to registered listeners (economy derives the
 //   time-based rewards from the non-AFK seconds, §6.1).
 import { GamePlaytimeDayModel, ServerPlaytimeModel } from "@hype/db";
@@ -28,13 +29,16 @@ import {
 	type EventCtx,
 	registerCounterPrefix,
 } from "../core/registry";
-import { DAY_MS, dayStart, daysBefore, hoursOf, utcDay } from "./util";
+import {
+	type BattleDay,
+	battleSeconds,
+	settleBattleDay,
+} from "./battle-streak";
+import { bucketExpiresAt, daysBefore, hoursOf, utcDay } from "./util";
 import { claimEarnedTiers } from "./weekly-claim";
 
 /** Seconds per day that may count (24 h across every server). */
 export const MAX_SECONDS_PER_DAY = 86_400;
-/** Days a bucket is kept. */
-const BUCKET_TTL_DAYS = 40;
 const TEAM_KEYS = ["red", "blu", "spectator"] as const;
 type TeamKey = (typeof TEAM_KEYS)[number];
 
@@ -168,17 +172,24 @@ async function handlePlaytime(
 	if (kept.total === 0 && kept.afk === 0) {
 		return { ignored };
 	}
-	await GamePlaytimeDayModel.updateOne(
+	const today = await GamePlaytimeDayModel.findOneAndUpdate(
 		{ day, steamId },
 		{
-			$inc: { ...kept.team, afk: kept.afk, total: kept.total },
-			$setOnInsert: {
-				expiresAt: new Date(dayStart(day).getTime() + BUCKET_TTL_DAYS * DAY_MS),
-				userId: ctx.userId,
+			$inc: {
+				...kept.team,
+				active: battleSeconds(ctx, kept),
+				afk: kept.afk,
+				total: kept.total,
 			},
+			$setOnInsert: { expiresAt: bucketExpiresAt(day), userId: ctx.userId },
 		},
-		{ session: ctx.session, upsert: true }
-	);
+		{
+			projection: { active: 1, kills: 1 },
+			returnDocument: "after",
+			session: ctx.session,
+			upsert: true,
+		}
+	).lean<BattleDay>();
 	if (kept.total > 0) {
 		const played = await ServerPlaytimeModel.findOneAndUpdate(
 			{ steamId },
@@ -210,6 +221,7 @@ async function handlePlaytime(
 		// biome-ignore lint/performance/noAwaitInLoops: listeners run in order in the event transaction
 		await listener(ctx, { ...kept, window });
 	}
+	await settleBattleDay(ctx, today);
 	return { ignored };
 }
 

@@ -291,9 +291,9 @@ export async function verify(leftRows: number): Promise<Verdict> {
 		);
 		const questGems = sum("gems", (l) => /quest/i.test(String(l.reason)));
 		eq(
-			`${tag} gems (playtime + quest)`,
+			`${tag} gems (playtime)`,
 			"gems",
-			(profile.gems ?? 0) - questGems,
+			sum("gems", (l) => !/quest|streak/i.test(String(l.reason))),
 			p.gems
 		);
 		eq(

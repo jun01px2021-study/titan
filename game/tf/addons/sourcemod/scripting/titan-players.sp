@@ -101,6 +101,7 @@
 #include "titan-players/votes_menu.sp"
 #include "titan-players/votes_cast.sp"
 #include "titan-players/today_timexp.sp"
+#include "titan-players/today_streak.sp"
 #include "titan-players/today_quote.sp"
 #include "titan-players/today.sp"
 #include "titan-players/help_pure.sp"

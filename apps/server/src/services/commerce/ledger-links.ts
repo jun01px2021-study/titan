@@ -88,6 +88,7 @@ const OWN_REASONS: readonly (readonly [string, string])[] = [
 	["game:contracts.", "/contracts"],
 	["site:contracts.", "/contracts"],
 	["progression.daily.", "/dailies"],
+	["game:streak.", "/dailies"],
 	["referral.", "/referrals"],
 	["promotion.", "/promotions"],
 	["creator.", "/promotions"],

@@ -1716,7 +1716,7 @@ is in brackets where it is not obvious.
     `chat.message` (imm when global), `support.report` (imm), the built-in weddings (#764) `social.propose`,
     `social.accept`, `social.decline`, `social.cancelProposal`, `social.divorce` (imm, → `Marriage`)
   - counters: `playtime:red|blu|spectator|afk` (weekly hours, `ServerPlaytime`, weekly reward
-    claims in the counter handler and in `session.end`)
+    claims in the counter handler and in `session.end`; with `stat:kills` the battle streak, #151)
   - endpoints: `GET /players/:id/rank`, `GET /players/:id/today`,
     `GET /leaderboards/players`, `GET /leaderboards/playtime`, `GET /leaderboards/nations`,
     `GET /couples/top?page&size` (the `!couples` menu), `GET /players/:id/couple` (the couple and open

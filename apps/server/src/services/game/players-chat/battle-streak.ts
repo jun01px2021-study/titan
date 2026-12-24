@@ -1,0 +1,169 @@
+// Battle streak (#151): days in a row on which a player played enough on our
+// servers and got kills. Not the play streak behind the avatar's fire
+// (services/social/play-streaks.ts), which counts every day played and pays
+// nothing, and not the posting streak of the site.
+//
+// - A day is the UTC day of the event's receive time, the day of the
+//   `GamePlaytimeDay` bucket. The bucket keeps what counts: `active` (seconds
+//   on a team, not AFK) and `kills` (`stat:kills`; the plugin sends none for
+//   bots). Idle, community and dev servers add to neither.
+// - The first event with both minimums reached counts the day: it moves
+//   `GamePlayerSocial.battleStreak` to today and pays through the reward
+//   kernel, in the same event transaction. The move matches only a streak
+//   that is not on today yet, so a day never pays twice.
+// - A missed day resets the streak. Nothing runs for that: a streak whose last
+//   day is before yesterday reads as 0, as a player without one does.
+import type { BattleStreak } from "@hype/contracts/progression";
+import { GamePlayerSocialModel, GamePlaytimeDayModel } from "@hype/db";
+
+import { playPaysNothing } from "../core/idle-server";
+import type { EventCtx } from "../core/registry";
+import { bucketExpiresAt, daysBefore, ensureSocial, utcDay } from "./util";
+
+/** What a day needs to count, and what it pays. The one place to change it. */
+export const BATTLE_STREAK = {
+	/** Day N pays N times this. */
+	gemsPerDay: 5,
+	/** Later days pay what this one does. */
+	maxPaidDay: 7,
+	/** Minutes on a team, not AFK. */
+	minActiveMinutes: 20,
+	minKills: 10,
+} as const;
+
+/** The part of a day bucket that counts here; missing on older ones. */
+export interface BattleDay {
+	active?: number;
+	kills?: number;
+}
+
+/** `GamePlayerSocial.battleStreak`; missing on older documents. */
+interface StoredStreak {
+	day?: string;
+	days?: number;
+}
+
+/** Gems of the `day`th day in a row. */
+export const battleStreakGems = (day: number): number =>
+	Math.min(Math.max(day, 1), BATTLE_STREAK.maxPaidDay) *
+	BATTLE_STREAK.gemsPerDay;
+
+/** Did this day reach both minimums? */
+export const isBattleDay = (day: BattleDay): boolean =>
+	(day.active ?? 0) >= BATTLE_STREAK.minActiveMinutes * 60 &&
+	(day.kills ?? 0) >= BATTLE_STREAK.minKills;
+
+/** Days in a row as of `now`: 0 once a whole day was missed. */
+export function streakDaysAt(
+	stored: StoredStreak | null | undefined,
+	now: Date
+): number {
+	const last = stored?.day ?? "";
+	const alive = last === utcDay(now) || last === daysBefore(now, 1);
+	return alive ? (stored?.days ?? 0) : 0;
+}
+
+/** Only play on our own servers counts, and none on an idle one. */
+const playCounts = (ctx: EventCtx): boolean =>
+	ctx.server.trust === "official" && !playPaysNothing(ctx.server);
+
+/** The seconds of one flush that count: on a team, not AFK. */
+export const battleSeconds = (
+	ctx: EventCtx,
+	played: { afk: number; team: { blu: number; red: number } }
+): number =>
+	playCounts(ctx)
+		? Math.max(0, played.team.red + played.team.blu - played.afk)
+		: 0;
+
+/** Add the kills of one flush, if it had any, to today's bucket (economy's `stat` handler). */
+export async function countBattleKills(
+	ctx: EventCtx,
+	kills = 0
+): Promise<void> {
+	const { session, steamId, userId } = ctx;
+	if (!(steamId && kills > 0 && playCounts(ctx))) {
+		return;
+	}
+	const day = utcDay(ctx.receivedAt);
+	const today = await GamePlaytimeDayModel.findOneAndUpdate(
+		{ day, steamId },
+		{
+			$inc: { kills },
+			$setOnInsert: { expiresAt: bucketExpiresAt(day), userId },
+		},
+		{
+			projection: { active: 1, kills: 1 },
+			returnDocument: "after",
+			session,
+			upsert: true,
+		}
+	).lean<BattleDay>();
+	await settleBattleDay(ctx, today);
+}
+
+/** Counts today and pays it, once, when its bucket reached both minimums. */
+export async function settleBattleDay(
+	ctx: EventCtx,
+	bucket: BattleDay | null
+): Promise<void> {
+	const { receivedAt, session, steamId, userId } = ctx;
+	if (!(steamId && userId && bucket && isBattleDay(bucket))) {
+		return;
+	}
+	const today = utcDay(receivedAt);
+	const social = await GamePlayerSocialModel.findOne(
+		{ steamId },
+		{ battleStreak: 1 },
+		{ session }
+	).lean<{ battleStreak?: StoredStreak }>();
+	if ((social?.battleStreak?.day ?? "") >= today) {
+		return;
+	}
+	if (!social) {
+		await ensureSocial(steamId, userId, session);
+	}
+	const days = streakDaysAt(social?.battleStreak, receivedAt) + 1;
+	const counted = await GamePlayerSocialModel.updateOne(
+		{ "battleStreak.day": { $not: { $gte: today } }, steamId },
+		{ $set: { battleStreak: { day: today, days } } },
+		{ session }
+	);
+	if (counted.modifiedCount !== 1) {
+		return;
+	}
+	await ctx.rewards.grant(
+		userId,
+		[{ amount: battleStreakGems(days), kind: "gems" }],
+		{ reason: "streak.day" }
+	);
+}
+
+/** The streak and today's progress, for `/dailies` and `!today`. */
+export async function battleStreakOf(
+	steamId: string,
+	now: Date
+): Promise<BattleStreak> {
+	const today = utcDay(now);
+	const [bucket, social] = await Promise.all([
+		GamePlaytimeDayModel.findOne(
+			{ day: today, steamId },
+			{ active: 1, kills: 1 }
+		).lean<BattleDay>(),
+		GamePlayerSocialModel.findOne({ steamId }, { battleStreak: 1 }).lean<{
+			battleStreak?: StoredStreak;
+		}>(),
+	]);
+	const days = streakDaysAt(social?.battleStreak, now);
+	const doneToday = days > 0 && social?.battleStreak?.day === today;
+	return {
+		activeMinutes: Math.floor((bucket?.active ?? 0) / 60),
+		days,
+		doneToday,
+		gems: battleStreakGems(doneToday ? days : days + 1),
+		kills: bucket?.kills ?? 0,
+		maxGems: battleStreakGems(BATTLE_STREAK.maxPaidDay),
+		minKills: BATTLE_STREAK.minKills,
+		minMinutes: BATTLE_STREAK.minActiveMinutes,
+	};
+}

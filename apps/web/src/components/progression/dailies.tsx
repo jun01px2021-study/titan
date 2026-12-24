@@ -25,6 +25,7 @@ import { ApiError, api } from "@/lib/api-client";
 import { NEWS_KEY } from "@/lib/live/query-keys";
 import { qualityTextColor } from "@/lib/name-color";
 import { toast } from "@/lib/toast";
+import { BattleStreakCard } from "./battle-streak";
 import { Section } from "./section";
 import { type TaskBlock, useSteamGroupTask } from "./steam-group-task";
 import { taskDoneToast } from "./task-toast";
@@ -328,6 +329,9 @@ export function Dailies({
 				>
 					<StreakPearls state={data} />
 				</Section>
+				{data.battleStreak ? (
+					<BattleStreakCard streak={data.battleStreak} />
+				) : null}
 				<WeeklyPlaytime
 					claiming={claimWeekly.isPending ? claimWeekly.variables : null}
 					onClaim={(tier) => claimWeekly.mutate(tier)}

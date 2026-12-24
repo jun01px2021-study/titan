@@ -15,6 +15,13 @@ export const daysBefore = (d: Date, n: number): string =>
 /** Start (00:00 UTC) of a `YYYY-MM-DD` day. */
 export const dayStart = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
 
+/** Days a `GamePlaytimeDay` bucket is kept. */
+const BUCKET_TTL_DAYS = 40;
+
+/** When the bucket of a `YYYY-MM-DD` day expires. */
+export const bucketExpiresAt = (day: string): Date =>
+	new Date(dayStart(day).getTime() + BUCKET_TTL_DAYS * DAY_MS);
+
 /** Hours with one decimal, rounded down (never shows a tier as reached too early). */
 export const hoursOf = (seconds: number): number =>
 	Math.floor(Math.max(0, seconds) / 360) / 10;

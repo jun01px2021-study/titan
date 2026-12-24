@@ -7,7 +7,8 @@
 // - `amount:<key>` → `Profile.stats.<key>` for whole amounts (damage, healing,
 //   damage taken, MvM credits).
 // Both also add to the player's stats of the running season (#472,
-// `SeasonPlayer.stats`), except on `dev` servers.
+// `SeasonPlayer.stats`), except on `dev` servers. `stat:kills` also counts for
+// the battle streak (#151, players-chat).
 // The foundation already clamped every delta to its plausibility cap and
 // rejected unknown XP reasons before these handlers run.
 import {
@@ -34,6 +35,7 @@ import type {
 	EventCtx,
 } from "../core/registry";
 import type { Reward } from "../core/rewards";
+import { countBattleKills } from "../players-chat/battle-streak";
 import { luckyPerCoin } from "./boosts";
 import { localTime } from "./clock";
 
@@ -172,6 +174,7 @@ export async function applyStatCounters(
 		ctx.audit({ clamped: true, roundsWonClamped: clampedRounds });
 	}
 	await addStats(ctx, inc);
+	await countBattleKills(ctx, inc["stats.kills"]);
 	if (ads > 0) {
 		await GamePlayerStateModel.updateOne(
 			{ steamId },
