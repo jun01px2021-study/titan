@@ -7,19 +7,19 @@ import { qualityColor } from "@/lib/items";
 /**
  * The small scenes of "How crafting works", one per step, each about
  * 4.5rem square (ExplainerSteps draws the tile). They follow one example
- * through the steps: three Uncommon trails go in, a Rare trail comes out
- * (Combine Uncommons). Decorative: the step text says it in words.
+ * through the steps: three custom weapons go in, a Weapon Repair Kit comes
+ * out. Decorative: the step text says it in words.
  */
 const PICKED = [
-	"images/items/trails/donuts.png",
-	"images/items/trails/beermug.png",
-	"images/items/trails/christlights.png",
+	"/assets/tf/icons/backpack/weapons/w_models/w_minigun.webp",
+	"/assets/tf/icons/backpack/weapons/w_models/w_rocketlauncher.webp",
+	"/assets/tf/icons/backpack/weapons/w_models/w_shotgun.webp",
 ] as const;
-const PICKED_QUALITY = "Uncommon";
-const MADE = "images/items/trails/colorbolt.png";
+const PICKED_QUALITY = "Common";
+const MADE = "art/items/weapon-repair-kit.svg";
 const MADE_QUALITY = "Rare";
 
-/** A trail in the site's item tile, at a scene's size. */
+/** An item in the site's item tile, at a scene's size. */
 function Thumb({
 	image,
 	quality,
@@ -35,7 +35,7 @@ function Thumb({
 	return (
 		<ItemTile
 			className={cn("bp-thumb", className)}
-			item={{ image, itemId: null, name: "Trail", quality, type: "Trail" }}
+			item={{ image, itemId: null, name: "Item", quality, type: "Item" }}
 			preview={false}
 			size={size}
 			tooltip={false}
@@ -43,11 +43,11 @@ function Thumb({
 	);
 }
 
-/** Step 1: four slots, three filled by hand or by Fill for me, one to go. */
+/** Step 1: three slots, two filled by hand or by Fill for me, one to go. */
 export function FillScene() {
 	return (
 		<div className="ml-4 grid grid-cols-2 gap-1 pt-3">
-			{PICKED.map((image) => (
+			{PICKED.slice(0, 2).map((image) => (
 				<Thumb image={image} key={image} quality={PICKED_QUALITY} size={22} />
 			))}
 			<span

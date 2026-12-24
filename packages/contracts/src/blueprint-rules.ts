@@ -1,16 +1,16 @@
 // The crafting rules as pure functions: which items may go in, which slot
-// takes what, and whether a set of picks is still valid. "Fill for me" and
-// the craft counts are in fill.ts. The server must check the same rules
-// again inside the craft transaction; this is what the page shows before.
-import { ITEM_QUALITIES, normalizeQuality } from "@/lib/items";
-
+// takes what, and whether a set of picks is still valid. The page shows them
+// before a craft (its "Fill for me" is in apps/web components/blueprints), and
+// the server checks the same ones again inside the craft (apps/server
+// services/blueprints). The shapes are in ./blueprints; no zod in here.
 import type {
 	Blueprint,
 	BlueprintInput,
 	CraftItemDef,
 	CraftLock,
 	OwnedItem,
-} from "./types";
+} from "./blueprints";
+import { ITEM_QUALITIES, normalizeQuality } from "./items";
 
 /**
  * Why an item can never be put in, or null when it can. An item with several

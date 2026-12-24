@@ -20,6 +20,7 @@ import { idParam, itemActionLimit, me } from "./shared";
 import { strangeRoutes } from "./strange";
 import { styleRoutes } from "./style";
 import { titleSizeRoutes } from "./title-size";
+import { weaponRepairRoutes } from "./weapon-repair";
 
 const TEXT_ERRORS = [
 	{ code: "ITEM_NOT_FOUND", status: 404 },
@@ -52,6 +53,8 @@ export const itemTextRoutes = new Hono<AppEnv>()
 	.route("/", itemTagRoutes)
 	// Strangifiers and Strange Count Transfer Tools (#1358).
 	.route("/", strangeRoutes)
+	// The Weapon Repair Kit (#1658): POST /items/:id/repair.
+	.route("/", weaponRepairRoutes)
 	.get(
 		"/items/:id/text",
 		describe({

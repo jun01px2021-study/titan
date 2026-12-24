@@ -1,9 +1,9 @@
 // Tests of the robot weapon drop rules (titan-robotweapons/pure.sp): which
-// robots drop, durability, the name with the wear and pickup. Of the wear of weapons in the
-// inventory (titan-robotweapons/copy-rules.sp, #1599). And of the rules shared with
+// robots drop, durability, the name with the wear and pickup. And of the rules shared with
 // titan-legends (titan/found-weapon-rules): reach, one weapon per slot (#1682),
 // slots, stats, tiers and names. What charged robots drop (kind-rules.sp, #1830) is in
-// robotweapons-kinds.sp.
+// robotweapons-kinds.sp, the wear of weapons in the inventory (copy-rules.sp, #1599)
+// in robotweapons-copies.sp.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -15,6 +15,7 @@
 #include "../titan-robotweapons/pvp-rules.sp"
 #include "../titan-robotweapons/own-rules.sp"
 #include "../titan-robotweapons/kind-rules.sp"
+#include "robotweapons-copies.sp"
 #include "robotweapons-found.sp"
 #include "robotweapons-kinds.sp"
 #include "robotweapons-place.sp"
@@ -52,6 +53,8 @@ public void OnPluginStart()
 	Tests_Run("RobotCopy_Wear", Test_CopyWear);
 	Tests_Run("a borrowed copy", Test_CopyLent);
 	Tests_Run("RobotCopy_Merge", Test_CopyMerge);
+	Tests_Run("a copy repaired on titan.tf", Test_CopyRepair);
+	Tests_Run("a copy reinforced on titan.tf", Test_CopyReinforced);
 	Tests_Run("RobotCopy_Trade", Test_CopyTrade);
 	Tests_Run("a Legend's copy never wears", Test_CopyLegend);
 	Tests_Run("a found weapon per slot", Test_FoundSlots);
@@ -116,6 +119,9 @@ void Test_Durability()
 	AssertEq("almost gone shows 1", RobotWeapon_Percent(1, 900), 1);
 	AssertEq("gone", RobotWeapon_Percent(0, 400), 0);
 	AssertEq("no max", RobotWeapon_Percent(5, 0), 0);
+	AssertEq("reinforced", RobotWeapon_Percent(600, 400), 150);
+	AssertEq("a little of the extra left", RobotWeapon_Percent(401, 400), 100);
+	AssertEq("at most twice full", RobotWeapon_Percent(5000, 400), ROBOTWEAPON_MOST_PERCENT);
 }
 
 void Test_Warning()
@@ -266,80 +272,6 @@ void Test_IsX1000()
 	AssertTrue("a Legend's x1000 airblast", Test_X1000Of(RobotWeaponSource_None, 256, 0.1));
 	AssertTrue("an x1000 Escape Plan", Test_X1000Of(RobotWeaponSource_None, 107, 11.0));
 	AssertTrue("a Legend's x1000 health", Test_X1000Of(RobotWeaponSource_None, 26, 5000.0));
-}
-
-/** The wear of a kept weapon (#1599): saved when it changed, broken once at zero. */
-void Test_CopyWear()
-{
-	RobotWeaponCopy copy;
-	RobotCopy_Open(copy, 1, 42, "", 900, 900);
-	AssertEq("new", RobotCopy_Left(copy, 42), 900);
-	AssertEq("one shot", RobotCopy_Wear(copy, 42, 1), 899);
-	AssertFalse("no id yet: nothing to save", RobotCopy_IsDue(copy));
-	strcopy(copy.id, sizeof(RobotWeaponCopy::id), "id");
-	AssertTrue("it wore, so it is saved", RobotCopy_IsDue(copy));
-	copy.saved = copy.left;
-	AssertFalse("saved once", RobotCopy_IsDue(copy));
-	AssertFalse("not broken", RobotCopy_IsBroken(copy));
-	AssertEq("never below zero", RobotCopy_Wear(copy, 42, 5000), 0);
-	AssertTrue("broken", RobotCopy_IsBroken(copy));
-	AssertTrue("the inventory hears it", RobotCopy_IsDue(copy));
-	copy.saved = copy.left;
-	AssertFalse("once", RobotCopy_IsDue(copy));
-
-	RobotCopy_Open(copy, 2, 42, "id", 0, 400);
-	AssertFalse("a copy that loads is never broken", RobotCopy_IsBroken(copy));
-}
-
-/** Another player fights with it: the owner's copy stays as it is. */
-void Test_CopyLent()
-{
-	RobotWeaponCopy copy;
-	RobotCopy_Open(copy, 1, 42, "id", 300, 900);
-	AssertEq("the borrower wears it", RobotCopy_Wear(copy, 7, 100), 200);
-	AssertEq("not the owner's", RobotCopy_Left(copy, 42), 300);
-	AssertFalse("nothing to save", RobotCopy_IsDue(copy));
-	AssertEq("it breaks for the borrower", RobotCopy_Wear(copy, 7, 900), 0);
-	AssertFalse("the owner keeps it", RobotCopy_IsBroken(copy));
-	RobotCopy_Open(copy, 2, 42, "id", 300, 900);
-	RobotCopy_Wear(copy, 42, 250);
-	AssertEq("lent out after the owner wore it", RobotCopy_Left(copy, 7), 50);
-}
-
-void Test_CopyMerge()
-{
-	RobotWeaponCopy copy;
-	RobotCopy_Open(copy, 1, 42, "id", 300, 900);
-	RobotCopy_Wear(copy, 42, 50);
-	RobotCopy_Merge(copy, 300);
-	AssertEq("an old answer mends nothing", copy.left, 250);
-	AssertTrue("and the wear is still to be saved", RobotCopy_IsDue(copy));
-	RobotCopy_Merge(copy, 120);
-	AssertEq("worn on another server", copy.left, 120);
-	AssertFalse("known already", RobotCopy_IsDue(copy));
-}
-
-void Test_CopyTrade()
-{
-	RobotWeaponCopy copy;
-	RobotCopy_Open(copy, 1, 42, "id", 300, 900);
-	RobotCopy_Wear(copy, 42, 300); // traded on the site, but still in the old owner's hands
-	RobotCopy_Trade(copy, 7, 300);
-	AssertFalse("the old owner's break is not the new owner's", RobotCopy_IsBroken(copy));
-	AssertFalse("nothing to save", RobotCopy_IsDue(copy));
-	AssertEq("the new owner has what the inventory says", RobotCopy_Left(copy, 7), 300);
-	AssertEq("the old owner's stays broken", RobotCopy_Left(copy, 42), 0);
-	AssertEq("the new owner wears it", RobotCopy_Wear(copy, 7, 1), 299);
-	AssertTrue("and that is saved", RobotCopy_IsDue(copy));
-}
-
-void Test_CopyLegend()
-{
-	RobotWeaponCopy copy;
-	RobotCopy_Open(copy, 1, 42, "id", 0, 0);
-	RobotCopy_Wear(copy, 42, 5);
-	AssertFalse("not broken", RobotCopy_IsBroken(copy));
-	AssertFalse("nothing to save", RobotCopy_IsDue(copy));
 }
 
 void Test_Score()

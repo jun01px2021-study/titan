@@ -13,6 +13,8 @@ void Test_Label()
 	AssertStrEq("new", label, "Giant Heavy's Minigun (100%)");
 	RobotWeapon_Label("Giant Heavy's Minigun", 1, 900, label, sizeof(label));
 	AssertStrEq("almost gone", label, "Giant Heavy's Minigun (1%)");
+	RobotWeapon_Label("Giant Heavy's Minigun", 1350, 900, label, sizeof(label));
+	AssertStrEq("reinforced (#1844)", label, "Giant Heavy's Minigun (Reinforced 150%)");
 	RobotWeapon_Label("The Larper's Shotgun", 0, 0, label, sizeof(label));
 	AssertStrEq("a Legend's never wears", label, "The Larper's Shotgun");
 
@@ -21,8 +23,8 @@ void Test_Label()
 	{
 		title[i] = 'a';
 	}
-	RobotWeapon_Label(title, 5, 5, label, sizeof(label));
-	AssertEq("the longest title fits", strlen(label), strlen(title) + 7);
+	RobotWeapon_Label(title, 10, 5, label, sizeof(label));
+	AssertEq("the longest title fits", strlen(label), strlen(title) + 18);
 }
 
 /** The same uses and the same time in the hands cost half of what they did (1 per use, 1 per 5 seconds), and a drop saves nothing (#1843). */

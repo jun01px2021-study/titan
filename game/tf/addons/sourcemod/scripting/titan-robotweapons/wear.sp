@@ -6,7 +6,8 @@
 // out: every ROBOTWEAPON_LASTS uses and every ROBOTWEAPON_WEAR_SECONDS cost 1
 // durability (pure.sp, #1843). A switch to one writes its name with
 // the durability left (#1661, titan/weapon-name); chat warns at 25% and 10%. At
-// zero it breaks. A Legend's weapon from the loadout (maxDurability 0) never wears.
+// zero it breaks. A repair on titan.tf counts in their hands too (#1658). A
+// Legend's weapon from the loadout (maxDurability 0) never wears.
 
 #define ROBOTHOLD_USE_GAP         0.25
 /** The server log gets a player's switch to a custom weapon at most this often. */
@@ -68,6 +69,49 @@ static void Wear_Item(int client, RobotWeaponItem item, bool use)
 			Copies_IsSaved(client, item.copy) ? " When it breaks, it stays in your Titan inventory as Broken and can't be used." : "");
 	}
 	if (after != before && Wear_IsOut(client, item))
+	{
+		char label[ROBOTWEAPON_LABEL_BYTES];
+		RobotWeapon_Label(item.title, item.durability, item.maxDurability, label, sizeof(label));
+		TitanWeaponName_Update(client, item.rarity, label);
+	}
+}
+
+/** This copy was repaired on titan.tf (copies.sp): whoever has it in game has the new durability now. */
+void Wear_OnRepaired(int copy)
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!RobotWeapons_IsHuman(client))
+		{
+			continue;
+		}
+		for (int slot = 0; slot < ROBOTLOADOUT_SLOTS; slot++)
+		{
+			int given = client * ROBOTLOADOUT_SLOTS + slot;
+			if (Loadout_Weapon(client, slot) != -1 && g_Given[given].copy == copy)
+			{
+				Wear_Mend(client, g_Given[given]);
+			}
+		}
+		for (int slot = 0; slot < TITAN_FOUND_SLOTS; slot++)
+		{
+			if (Hold_Has(client, slot) && g_Held[TitanFound_At(client, slot)].copy == copy)
+			{
+				Wear_Mend(client, g_Held[TitanFound_At(client, slot)]);
+			}
+		}
+	}
+}
+
+/** The player's `item` has what its record says; chat and the name on the screen say it. */
+static void Wear_Mend(int client, RobotWeaponItem item)
+{
+	item.durability = Copies_Left(client, item);
+	char painted[TITAN_PAINTED_BYTES];
+	TitanRarity_Paint(item.rarity, item.title, painted, sizeof(painted));
+	Titan_PrintPlain(client, "%s was %s: it is at \x05%d%%\x01 durability.", painted,
+		item.durability > item.maxDurability ? "reinforced" : "repaired", RobotWeapon_Percent(item.durability, item.maxDurability));
+	if (Wear_IsOut(client, item))
 	{
 		char label[ROBOTWEAPON_LABEL_BYTES];
 		RobotWeapon_Label(item.title, item.durability, item.maxDurability, label, sizeof(label));

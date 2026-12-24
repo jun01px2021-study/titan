@@ -39,6 +39,9 @@ void Test_IsTool()
 	AssertTrue("a description tag", Paint_IsTool("Description Tag"));
 	AssertTrue("a strangifier", Paint_IsTool("Strangifier"));
 	AssertTrue("a strange count transfer tool", Paint_IsTool("Strange Count Transfer Tool"));
+	AssertTrue("a weapon repair kit", Paint_IsTool("Weapon Repair Kit"));
+	AssertTrue("a weapon reinforcement kit", Paint_IsTool("Weapon Reinforcement Kit"));
+	AssertFalse("a weapon", Paint_IsWeaponKit("Weapon"));
 	AssertFalse("a chat name tag", Paint_IsTool("Name Tag"));
 	AssertFalse("a title", Paint_IsTool("Player Title"));
 }

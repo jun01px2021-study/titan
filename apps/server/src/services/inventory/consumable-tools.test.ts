@@ -12,6 +12,7 @@ import { CUSTOM_PAINT_KEY } from "@hype/contracts/item-paint";
 import { ITEM_TAGS } from "@hype/contracts/item-tags";
 import { STRANGE_TOOLS } from "@hype/contracts/strange-tools";
 import { TITLE_RESIZER_FUNCTION } from "@hype/contracts/title-size";
+import { WEAPON_KITS } from "@hype/contracts/weapon-kits";
 import { InventoryItemModel } from "@hype/db";
 
 import {
@@ -25,6 +26,7 @@ import { writeItemTag } from "./item-tags";
 import { applyPaint } from "./paint";
 import { makeStrange, moveStrangeKills } from "./strange";
 import { resizeTitle } from "./title-size";
+import { repairWeapon } from "./weapon-repair";
 
 setupHistoryDb();
 
@@ -48,6 +50,27 @@ const strangeWith = (id: string, kills: number) =>
 	InventoryItemModel.updateOne(
 		{ _id: id },
 		{ $set: { strange: { at: new Date(), kills } } }
+	);
+
+/** A worn custom weapon, on the copy the other tools use. */
+const wornWeapon = (id: string) =>
+	InventoryItemModel.updateOne(
+		{ _id: id },
+		{
+			$set: {
+				weapon: {
+					attrs: [],
+					classType: 6,
+					defindex: 15,
+					durability: 100,
+					entityClass: "tf_weapon_minigun",
+					maxDurability: 900,
+					slot: 0,
+					source: "giant",
+					title: "Giant Heavy's Minigun",
+				},
+			},
+		}
 	);
 
 const USES: Record<ConsumableKindType, Use> = {
@@ -85,6 +108,15 @@ const USES: Record<ConsumableKindType, Use> = {
 		function: TITLE_RESIZER_FUNCTION,
 		leaves: { titleSize: { percent: 120 } },
 		run: (ids) => resizeTitle(ids, 120),
+	},
+	"Weapon Repair Kit": {
+		function: WEAPON_KITS.repair.function,
+		leaves: { weapon: { durability: 900, repairs: 1 } },
+		run: async (ids) => {
+			await wornWeapon(ids.itemId);
+			// The lowest roll is a Masterwork repair: full durability.
+			return await repairWeapon(ids, 0);
+		},
 	},
 };
 

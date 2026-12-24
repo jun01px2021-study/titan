@@ -37,6 +37,7 @@ const REWARD_OF: Record<string, string> = {
 };
 
 const CRAFT_OF: Record<string, string> = {
+	blueprint: "crafted from a blueprint",
 	"card-set": "crafted from a card set",
 };
 

@@ -164,6 +164,7 @@ describe("loadout weapons", () => {
 				maxDurability: 900,
 				quality: "Epic",
 				rarity: "Uncommon",
+				repairs: 0,
 				robot: null,
 				scale: 1,
 				slot: PRIMARY,

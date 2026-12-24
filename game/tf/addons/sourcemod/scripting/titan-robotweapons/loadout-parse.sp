@@ -25,7 +25,8 @@ bool Loadout_Parse(int client, JSONObject weapon, RobotWeaponItem item)
 	item.attrCount = Loadout_Attrs(weapon, item.attrs, item.values, TITAN_FOUND_ATTRS_MAX);
 	item.keptBy = GetSteamAccountID(client);
 	item.maxDurability = weapon.GetInt("maxDurability");
-	item.copy = Copies_Open(item.keptBy, id, weapon.GetInt("durability"), item.maxDurability);
+	item.copy = Copies_Open(item.keptBy, id, weapon.GetInt("durability"), item.maxDurability,
+		Loadout_Has(weapon, "repairs") ? weapon.GetInt("repairs") : 0);
 	item.durability = Copies_Left(client, item);
 	if (Loadout_Has(weapon, "tier") && weapon.GetString("tier", word, sizeof(word)))
 	{
@@ -47,6 +48,28 @@ bool Loadout_Parse(int client, JSONObject weapon, RobotWeaponItem item)
 		TitanFound_LimitRobot(item.robot);
 	}
 	return true;
+}
+
+/** What the player's repaired copies have left (#1658), also of those that are not a pick: one can be in somebody's hands. */
+void Loadout_ParseWear(int client, JSONObject root)
+{
+	if (!Loadout_Has(root, "wear"))
+	{
+		return;
+	}
+	int account = GetSteamAccountID(client);
+	JSONArray wear = view_as<JSONArray>(root.Get("wear"));
+	for (int i = 0; i < wear.Length; i++)
+	{
+		JSONObject copy = view_as<JSONObject>(wear.Get(i));
+		char id[32];
+		if (copy.GetString("inventoryId", id, sizeof(id)))
+		{
+			Copies_Hear(account, id, copy.GetInt("durability"), copy.GetInt("repairs"));
+		}
+		delete copy;
+	}
+	delete wear;
 }
 
 /** The answer has this field: a site from before it does not send it. */

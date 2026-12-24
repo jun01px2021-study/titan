@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { slotsOf } from "@hype/contracts/blueprint-rules";
 
 import {
 	againText,
@@ -7,7 +8,6 @@ import {
 	issueChip,
 	slotLabel,
 } from "./labels";
-import { slotsOf } from "./rules";
 import { ITEMS } from "./sample-blueprints";
 import { bp, own } from "./test-kit";
 
@@ -59,9 +59,9 @@ describe("the words that free an item", () => {
 		expect(FREE_TEXT.listed.ask?.title("Rare Blade Trail")).toBe(
 			"Remove your listing of Rare Blade Trail?"
 		);
-		expect(FREE_TEXT.trade.ask?.title("Rare Blade Trail")).toBe(
-			"Cancel the trade offer that includes Rare Blade Trail?"
-		);
+		// A trade is ended on its own page.
+		expect(FREE_TEXT.trade.ask).toBeUndefined();
+		expect(FREE_TEXT.trade.href).toBe("/trading");
 	});
 });
 

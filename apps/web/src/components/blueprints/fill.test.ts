@@ -1,18 +1,19 @@
 import { describe, expect, test } from "bun:test";
+import { limitLeft, resultTradable } from "@hype/contracts/blueprint-rules";
+import type { Blueprint, OwnedItem } from "@hype/contracts/blueprints";
 
 import {
 	autoFill,
 	craftableTimes,
+	enoughByHand,
 	fillOrder,
 	freeableFor,
 	needsOf,
 } from "./fill";
 import { inputPhrase, missingText } from "./labels";
-import { limitLeft, resultTradable } from "./rules";
 import { ITEMS, SAMPLE_BLUEPRINTS } from "./sample-blueprints";
 import { sampleState } from "./sample-state";
 import { bp, copies, ids, NOW, own, pickAt, row } from "./test-kit";
-import type { Blueprint, OwnedItem } from "./types";
 
 describe("Fill for me", () => {
 	test("never picks a locked item", () => {
@@ -118,6 +119,67 @@ describe("Fill for me", () => {
 		const picked = ids(Object.values(picks));
 		expect(picked).not.toContain(sold.id);
 		expect(picked).not.toContain(kept.id);
+	});
+});
+
+describe("custom weapons", () => {
+	const weapon = (percent: number, flags: Partial<OwnedItem> = {}) =>
+		own(ITEMS.blade, {
+			single: true,
+			wear: { left: percent * 4, max: 400, name: "Field-Tested", percent },
+			...flags,
+		});
+	const three: Blueprint = {
+		...bp("grind-common"),
+		inputs: [{ count: 3, id: "in", match: { type: ITEMS.blade.type } }],
+	};
+
+	test("the most worn go first, the last copy too", () => {
+		const [fresh, worn, used] = [weapon(100), weapon(12), weapon(55)];
+		expect(ids(fillOrder([fresh, worn, used]))).toEqual(
+			ids([worn, used, fresh])
+		);
+	});
+
+	test("a rarer weapon stays, however worn it is", () => {
+		const epic = own(ITEMS.dna, {
+			single: true,
+			wear: { left: 4, max: 400, name: "Battle Scarred", percent: 1 },
+		});
+		expect(fillOrder([epic, weapon(100)])[1]?.id).toBe(epic.id);
+	});
+
+	test("Fill for me never adds one that only goes in by hand", () => {
+		const mythic = weapon(3, { byHand: true });
+		const inventory = [mythic, weapon(80), weapon(90)];
+		const filled = autoFill(three, inventory);
+		expect(filled.complete).toBe(false);
+		expect(ids(Object.values(filled.picks))).not.toContain(mythic.id);
+		expect(craftableTimes(three, inventory)).toBe(0);
+		const needs = needsOf(three, inventory);
+		expect(needs.map((n) => [n.need, n.have, n.byHand])).toEqual([[3, 2, 1]]);
+		expect(enoughByHand(needs)).toBe(true);
+	});
+
+	test("one the player picked stays, and Fill for me adds the rest", () => {
+		const mythic = weapon(3, { byHand: true });
+		const { complete, picks } = autoFill(
+			three,
+			[mythic, weapon(80), weapon(90)],
+			{ "in:1": mythic }
+		);
+		expect(complete).toBe(true);
+		expect(pickAt(picks, "in:1")?.id).toBe(mythic.id);
+	});
+
+	test("a locked one is not counted as ready to pick by hand", () => {
+		const needs = needsOf(three, [
+			weapon(3, { byHand: true, equipped: true }),
+			weapon(80),
+			weapon(90),
+		]);
+		expect(enoughByHand(needs)).toBe(false);
+		expect(needs[0]?.locked).toBe(1);
 	});
 });
 

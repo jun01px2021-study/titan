@@ -8,8 +8,12 @@ import {
 	qualityRank,
 	type Slot,
 	slotsOf,
-} from "./rules";
-import type { Blueprint, BlueprintInput, OwnedItem } from "./types";
+} from "@hype/contracts/blueprint-rules";
+import type {
+	Blueprint,
+	BlueprintInput,
+	OwnedItem,
+} from "@hype/contracts/blueprints";
 
 const newestFirst = (a: OwnedItem, b: OwnedItem) =>
 	b.acquiredAt.localeCompare(a.acquiredAt) || a.id.localeCompare(b.id);
@@ -22,6 +26,8 @@ const newestFirst = (a: OwnedItem, b: OwnedItem) =>
  *    the one you keep),
  * 3. the lowest quality first,
  * 4. the item you own most copies of, then the newest copy.
+ * A copy with stats of its own (`single`, a custom weapon) has no spare: after
+ * the quality the most worn one goes first.
  * Locked items (worn, favourite, listed, in a trade, uncraftable) are never
  * in the list.
  */
@@ -45,12 +51,15 @@ export function fillOrder(inventory: readonly OwnedItem[]): OwnedItem[] {
 		lastCopy.set(item.itemId, item.id);
 	}
 	const keeper = (item: OwnedItem) =>
-		!keptByLock.has(item.itemId) && lastCopy.get(item.itemId) === item.id;
+		!(item.single || keptByLock.has(item.itemId)) &&
+		lastCopy.get(item.itemId) === item.id;
+	const left = (item: OwnedItem) => item.wear?.percent ?? 100;
 	return usable.sort(
 		(a, b) =>
 			Number(b.tradable) - Number(a.tradable) ||
 			Number(keeper(a)) - Number(keeper(b)) ||
 			qualityRank(a.quality) - qualityRank(b.quality) ||
+			left(a) - left(b) ||
 			(owned.get(b.itemId) ?? 0) - (owned.get(a.itemId) ?? 0) ||
 			newestFirst(a, b)
 	);
@@ -127,8 +136,9 @@ function keptPicks(
 
 /**
  * "Fill for me": keeps the picks in `keep` that are still valid and fills
- * every other slot it can, in `fillOrder`. `complete` is false when a slot
- * stayed empty; the picks it could make are still returned.
+ * every other slot it can, in `fillOrder`. It never adds a `byHand` item: only
+ * the player puts those in. `complete` is false when a slot stayed empty; the
+ * picks it could make are still returned.
  */
 export function autoFill(
 	blueprint: Blueprint,
@@ -137,7 +147,7 @@ export function autoFill(
 ): { complete: boolean; picks: Picks } {
 	const slots = slotsOf(blueprint);
 	const { picks, rowItem, used } = keptPicks(slots, keep, inventory);
-	const ranked = fillOrder(inventory);
+	const ranked = fillOrder(inventory).filter((item) => !item.byHand);
 	const rows = blueprint.inputs.toSorted(
 		(a, b) => specificity(a) - specificity(b)
 	);
@@ -193,6 +203,8 @@ export function craftableTimes(
 }
 
 export interface InputNeed {
+	/** Usable items that fit, but go in only when the player picks them. */
+	byHand: number;
 	/** Usable items that fit, at most `need`. */
 	have: number;
 	input: BlueprintInput;
@@ -209,6 +221,9 @@ export function needsOf(
 	const { picks } = autoFill(blueprint, inventory);
 	const slots = slotsOf(blueprint);
 	return blueprint.inputs.map((input) => ({
+		byHand: inventory.filter(
+			(item) => item.byHand && !lockOf(item) && matches(input, item)
+		).length,
 		have: slots.filter((s) => s.input === input && picks[s.key]).length,
 		input,
 		locked: inventory.filter(
@@ -217,6 +232,10 @@ export function needsOf(
 		need: input.count,
 	}));
 }
+
+/** Nothing is missing once the player adds items of their own by hand. */
+export const enoughByHand = (needs: readonly InputNeed[]): boolean =>
+	needs.every((need) => need.have + need.byHand >= need.need);
 
 /** The locked items that would fit a row that is short, once they are free. */
 export const freeableFor = (

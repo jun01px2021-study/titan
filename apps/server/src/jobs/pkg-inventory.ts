@@ -55,6 +55,7 @@ import {
 import { giveThemePieces } from "../services/inventory/theme-pieces";
 import { ensureTitleResizerItem } from "../services/inventory/title-resizer-item";
 import { ensureShopTitleItems } from "../services/inventory/title-shop-items";
+import { ensureWeaponKitItems } from "../services/inventory/weapon-kit-items";
 import { fixWeatherMachineText } from "../services/inventory/weather-machine-text";
 import { defineJob, type Job } from "./types";
 
@@ -111,8 +112,8 @@ export const ensureCardSeriesJob = defineJob({
  * Messages (#255), the Death Ragdolls (#1485), the Paint Cans (#1357), the Say
  * Sounds (#1697), the custom Taunts (#1696), the Title Resizer (#1676), the
  * Naming and Description Tags (#1358) and the AFK Sprites (#1435, two of them with a Supply Store offer) are added at once,
- * and so are the website looks (#933), the text items and the shop titles
- * (#932). Every music item gets its song's cover once (#1736), and the Gift
+ * and so are the website looks (#933), the text items, the shop titles (#932)
+ * and the Weapon Repair Kit (#1658). Every music item gets its song's cover once (#1736), and the Gift
  * Stuffed Stocking opens like a chest; what nothing uses says so (#1766).
  */
 export const ensureReleasedItemsJob = defineJob({
@@ -137,7 +138,8 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureSiteItems()) +
 			(await ensureSpellItems()) +
 			(await ensureTextItemStock()) +
-			(await ensureShopTitleItems());
+			(await ensureShopTitleItems()) +
+			(await ensureWeaponKitItems());
 		if (added > 0) {
 			ctx.log("added released items to the catalog", { added });
 		}

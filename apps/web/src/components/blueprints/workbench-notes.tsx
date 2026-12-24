@@ -1,16 +1,21 @@
+import type { Blueprint, OwnedItem } from "@hype/contracts/blueprints";
 import { Button } from "@hype/ui/components/button";
 import { HammerIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { ResetClock } from "@/components/core/reset-clock";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-
 import { countLabel } from "@/lib/format";
-import { freeableFor, needsOf } from "./fill";
+
+import { enoughByHand, freeableFor, needsOf } from "./fill";
 import { LockedRows, type OnFree } from "./free-lock";
-import { GONE_TEXT, missingText } from "./labels";
-import type { Blueprint, GoneReason, OwnedItem } from "./types";
+import {
+	BY_HAND_TEXT,
+	GONE_TEXT,
+	type GoneReason,
+	missingText,
+} from "./labels";
 
 /** A quiet note under the sheet: why crafting is not possible right now. */
 function Note({ title, children }: { title: string; children: ReactNode }) {
@@ -27,6 +32,11 @@ function Note({ title, children }: { title: string; children: ReactNode }) {
 		</div>
 	);
 }
+
+const goneText = (reason: GoneReason | undefined): string =>
+	reason
+		? `${GONE_TEXT[reason]} while this sheet was open`
+		: "is no longer in your inventory";
 
 /** Locked items named in the note; "Your items" has the rest. */
 const SHOWN = 3;
@@ -80,8 +90,8 @@ export function WorkbenchNotes({
 				{lost.map((item) => (
 					<p key={item.id}>
 						{item.quality} <ColouredText text={item.name} />{" "}
-						{GONE_TEXT[gone[item.id] ?? "traded"]} while this sheet was open.
-						Nothing was crafted and nothing was destroyed.
+						{goneText(gone[item.id])}. Nothing was crafted and nothing was
+						destroyed.
 					</p>
 				))}
 			</Note>
@@ -107,9 +117,17 @@ export function WorkbenchNotes({
 	}
 	const needs = needsOf(blueprint, inventory);
 	const locked = freeableFor(needs, inventory);
+	if (enoughByHand(needs)) {
+		return (
+			<Note title="Pick the rest yourself">
+				{BY_HAND_TEXT} Fill for me leaves them alone.
+			</Note>
+		);
+	}
 	return (
 		<Note title="You cannot craft this yet">
 			You are missing {missingText(needs)}.
+			{needs.some((need) => need.byHand > 0) ? ` ${BY_HAND_TEXT}` : null}
 			{locked.length > 0 ? <WouldFit items={locked} onFree={onFree} /> : null}
 		</Note>
 	);

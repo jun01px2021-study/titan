@@ -1,5 +1,12 @@
 "use client";
 
+import { limitLeft } from "@hype/contracts/blueprint-rules";
+import {
+	BLUEPRINT_CATEGORIES,
+	type Blueprint,
+	type BlueprintCategory,
+	type CraftingState,
+} from "@hype/contracts/blueprints";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -16,6 +23,7 @@ import { useId, useMemo, useState } from "react";
 
 import { PageContainer } from "@/components/site/page-header";
 import { PhoneFilters } from "@/components/site/phone-filters";
+import { SectionTabs } from "@/components/site/section-tabs";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { ITEM_QUALITIES } from "@/lib/items";
 
@@ -23,9 +31,7 @@ import { BlueprintCard, type BlueprintStatus } from "./blueprint-card";
 import { CraftHistory } from "./craft-history";
 import { CraftingRules } from "./crafting-rules";
 import { craftableTimes, needsOf } from "./fill";
-import { CATEGORIES, CATEGORY_LABEL, outputQuality } from "./labels";
-import { limitLeft } from "./rules";
-import type { Blueprint, BlueprintCategory, CraftingState } from "./types";
+import { CATEGORY_LABEL, outputQuality, takesWeapons } from "./labels";
 
 const ON =
 	"bg-tint aria-pressed:bg-brand aria-pressed:text-brand-foreground aria-pressed:hover:bg-brand";
@@ -42,11 +48,26 @@ function Stat({ value, label }: { value: number; label: string }) {
 	);
 }
 
+interface FilterProps {
+	categories: readonly BlueprintCategory[];
+	category: BlueprintCategory | "all";
+	onCategory: (next: BlueprintCategory | "all") => void;
+	onlyReady: boolean;
+	onOnlyReady: (next: boolean) => void;
+	onQuality: (next: string) => void;
+	qualities: readonly string[];
+	quality: string;
+	signedIn: boolean;
+	stack?: boolean;
+}
+
 /**
- * The category, the output quality and (signed in) "I can craft this now".
- * `stack` lays them out for the phone's filter sheet.
+ * The category, the output quality and (signed in) "I can craft this now". A
+ * filter with one choice is not there. `stack` lays them out for the phone's
+ * filter sheet.
  */
 function BlueprintFilters({
+	categories,
 	category,
 	onCategory,
 	quality,
@@ -56,17 +77,7 @@ function BlueprintFilters({
 	onOnlyReady,
 	signedIn,
 	stack = false,
-}: {
-	category: BlueprintCategory | "all";
-	onCategory: (next: BlueprintCategory | "all") => void;
-	quality: string;
-	qualities: readonly string[];
-	onQuality: (next: string) => void;
-	onlyReady: boolean;
-	onOnlyReady: (next: boolean) => void;
-	signedIn: boolean;
-	stack?: boolean;
-}) {
+}: FilterProps) {
 	const readyId = useId();
 	return (
 		<div
@@ -75,34 +86,38 @@ function BlueprintFilters({
 				stack ? "flex-col items-start" : "items-center"
 			)}
 		>
-			<ToggleGroup
-				aria-label="Category"
-				className="flex-wrap"
-				onValueChange={(value) =>
-					onCategory((value[0] as BlueprintCategory | undefined) ?? "all")
-				}
-				size="sm"
-				value={[category]}
-			>
-				<ToggleGroupItem className={ON} value="all">
-					All
-				</ToggleGroupItem>
-				{CATEGORIES.map((c) => (
-					<ToggleGroupItem className={ON} key={c} value={c}>
-						{CATEGORY_LABEL[c]}
+			{categories.length > 1 ? (
+				<ToggleGroup
+					aria-label="Category"
+					className="flex-wrap"
+					onValueChange={(value) =>
+						onCategory((value[0] as BlueprintCategory | undefined) ?? "all")
+					}
+					size="sm"
+					value={[category]}
+				>
+					<ToggleGroupItem className={ON} value="all">
+						All
 					</ToggleGroupItem>
-				))}
-			</ToggleGroup>
-			<OptionSelect
-				aria-label="Output quality"
-				className={stack ? "w-full" : "h-7 w-auto text-[0.8rem]"}
-				onValueChange={onQuality}
-				options={[
-					{ label: "Any output quality", value: "all" },
-					...qualities.map((q) => ({ label: `Makes ${q}`, value: q })),
-				]}
-				value={quality}
-			/>
+					{categories.map((c) => (
+						<ToggleGroupItem className={ON} key={c} value={c}>
+							{CATEGORY_LABEL[c]}
+						</ToggleGroupItem>
+					))}
+				</ToggleGroup>
+			) : null}
+			{qualities.length > 1 ? (
+				<OptionSelect
+					aria-label="Output quality"
+					className={stack ? "w-full" : "h-7 w-auto text-[0.8rem]"}
+					onValueChange={onQuality}
+					options={[
+						{ label: "Any output quality", value: "all" },
+						...qualities.map((q) => ({ label: `Makes ${q}`, value: q })),
+					]}
+					value={quality}
+				/>
+			) : null}
 			{signedIn ? (
 				<label
 					className={cn(
@@ -120,6 +135,71 @@ function BlueprintFilters({
 				</label>
 			) : null}
 		</div>
+	);
+}
+
+/** The filters in a row; on a phone behind the Filters button. */
+function FilterBar({
+	filters,
+	onClear,
+	shown,
+}: {
+	filters: FilterProps;
+	onClear: () => void;
+	/** How many blueprints the filters leave. */
+	shown: number;
+}) {
+	const { category, onlyReady, quality } = filters;
+	const active = [category !== "all", quality !== "all", onlyReady];
+	return (
+		<>
+			<div className="hidden md:block">
+				<BlueprintFilters {...filters} />
+			</div>
+			<div className="md:hidden">
+				<PhoneFilters
+					active={active.filter(Boolean).length}
+					onClear={onClear}
+					showLabel={
+						shown === 1 ? "Show 1 blueprint" : `Show ${shown} blueprints`
+					}
+				>
+					<BlueprintFilters {...filters} stack />
+				</PhoneFilters>
+			</div>
+		</>
+	);
+}
+
+/** No blueprint passes the filters. `noneReady`: the player can craft none. */
+function NothingShown({
+	noneReady,
+	onReset,
+	source,
+}: {
+	noneReady: boolean;
+	onReset: () => void;
+	/** Where the items come from. */
+	source: string;
+}) {
+	return (
+		<Empty className="bg-card">
+			<EmptyHeader>
+				<EmptyTitle>
+					{noneReady ? "You cannot craft anything yet" : "No blueprint matches"}
+				</EmptyTitle>
+				<EmptyDescription>
+					{noneReady
+						? `Every blueprint says what you are missing. ${source}`
+						: "Try another category or output quality."}
+				</EmptyDescription>
+			</EmptyHeader>
+			<EmptyContent>
+				<Button onClick={onReset} variant="secondary">
+					Show all blueprints
+				</Button>
+			</EmptyContent>
+		</Empty>
 	);
 }
 
@@ -157,6 +237,9 @@ export function BlueprintsView({
 		return map;
 	}, [blueprints, state]);
 	const readyCount = [...statuses.values()].filter((s) => s.times > 0).length;
+	const categories = BLUEPRINT_CATEGORIES.filter((c) =>
+		blueprints.some((b) => b.category === c)
+	);
 	const qualities = ITEM_QUALITIES.filter((q) =>
 		blueprints.some((b) => outputQuality(b.output) === q)
 	);
@@ -172,7 +255,8 @@ export function BlueprintsView({
 		setCategory("all");
 		setQuality("all");
 	};
-	const filterProps = {
+	const filterProps: FilterProps = {
+		categories,
 		category,
 		onCategory: setCategory,
 		onOnlyReady: setOnlyReady,
@@ -183,8 +267,15 @@ export function BlueprintsView({
 		signedIn: state !== null,
 	};
 
+	// Where the items come from, for a player who has too few.
+	const weapons = blueprints.some(takesWeapons);
+	const source = weapons
+		? "Custom weapons drop from robots in Mann vs. Machine. You also find them while playing and in chests."
+		: "Items drop in game, from chests and from the shop.";
+
 	return (
 		<PageContainer className="space-y-4">
+			<SectionTabs />
 			<header className="bp bp-sheet flex flex-wrap items-end justify-between gap-x-10 gap-y-5 px-5 py-6 sm:px-7">
 				<div className="relative min-w-0 space-y-1.5">
 					<h1 className="font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
@@ -218,26 +309,13 @@ export function BlueprintsView({
 
 			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
 				<div className="space-y-4">
-					<div className="hidden md:block">
-						<BlueprintFilters {...filterProps} />
-					</div>
-					<div className="md:hidden">
-						<PhoneFilters
-							active={
-								(category === "all" ? 0 : 1) +
-								(quality === "all" ? 0 : 1) +
-								(onlyReady ? 1 : 0)
-							}
+					{blueprints.length > 1 ? (
+						<FilterBar
+							filters={filterProps}
 							onClear={reset}
-							showLabel={
-								shown.length === 1
-									? "Show 1 blueprint"
-									: `Show ${shown.length} blueprints`
-							}
-						>
-							<BlueprintFilters {...filterProps} stack />
-						</PhoneFilters>
-					</div>
+							shown={shown.length}
+						/>
+					) : null}
 
 					{state && readyCount === 0 && !onlyReady ? (
 						<p className="rounded-2xl bg-card p-4 text-sm">
@@ -245,31 +323,16 @@ export function BlueprintsView({
 								You cannot craft anything yet.
 							</span>{" "}
 							<span className="text-muted-foreground">
-								Each blueprint says what you are missing. Items drop in game,
-								from chests and from the shop.
+								Each blueprint says what you are missing. {source}
 							</span>
 						</p>
 					) : null}
 					{shown.length === 0 ? (
-						<Empty className="bg-card">
-							<EmptyHeader>
-								<EmptyTitle>
-									{onlyReady && readyCount === 0
-										? "You cannot craft anything yet"
-										: "No blueprint matches"}
-								</EmptyTitle>
-								<EmptyDescription>
-									{onlyReady && readyCount === 0
-										? "Every blueprint says what you are missing. Items drop in game, from chests and from the shop."
-										: "Try another category or output quality."}
-								</EmptyDescription>
-							</EmptyHeader>
-							<EmptyContent>
-								<Button onClick={reset} variant="secondary">
-									Show all blueprints
-								</Button>
-							</EmptyContent>
-						</Empty>
+						<NothingShown
+							noneReady={onlyReady && readyCount === 0}
+							onReset={reset}
+							source={source}
+						/>
 					) : (
 						<ul className="grid gap-3 sm:grid-cols-2">
 							{shown.map((blueprint) => (
@@ -298,7 +361,10 @@ export function BlueprintsView({
 				</div>
 				<aside className="space-y-4">
 					{state ? <CraftHistory history={state.history} /> : null}
-					<CraftingRules />
+					<CraftingRules
+						daily={blueprints.some((b) => b.dailyLimit !== null)}
+						weapons={weapons}
+					/>
 				</aside>
 			</div>
 		</PageContainer>

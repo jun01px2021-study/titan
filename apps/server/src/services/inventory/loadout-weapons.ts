@@ -12,7 +12,9 @@
 // store_inventory watches (services/game/items/index.ts, `loadout` section).
 import type { TfClass } from "@hype/contracts/tf2-creations/common";
 import {
+	GAME_WEAPON_WEAR_MAX,
 	type GameWeapon,
+	type GameWeaponWear,
 	WEAPON_SLOT_BASE,
 	WEAPON_SLOT_ID_MAX,
 	type WeaponCopy,
@@ -58,6 +60,8 @@ interface OwnedWeapon {
 	itemId: string;
 	quality: string;
 	rarity: string;
+	/** How often a kit repaired it (#1658). */
+	repairs: number;
 	robot: WeaponRobot | null;
 	scale: number;
 	serial: number | null;
@@ -112,6 +116,7 @@ async function ownedWeapons(userId: Id): Promise<OwnedWeapon[]> {
 			itemId: String(row.itemId),
 			quality: quality.get(String(row.itemId)) ?? "",
 			rarity: weaponRarity(w),
+			repairs: w.repairs ?? 0,
 			robot: w.robot
 				? {
 						attrs: plainAttrs(w.robot.attrs),
@@ -357,6 +362,7 @@ export async function gameWeapons(
 				maxDurability: w.wear?.max ?? 0,
 				quality: w.quality,
 				rarity: w.rarity,
+				repairs: w.repairs,
 				robot: w.robot,
 				scale: w.scale,
 				slot: w.slot,
@@ -367,4 +373,31 @@ export async function gameWeapons(
 		}
 	}
 	return weapons;
+}
+
+/**
+ * The wear of every weapon a kit repaired (#1658), changed last first, picked
+ * or not: a game server that still has one from before its repair gets the new
+ * number.
+ */
+export async function repairedWeapons(userId: Id): Promise<GameWeaponWear[]> {
+	const rows = await InventoryItemModel.find(
+		{ userId, "weapon.repairs": { $gte: 1 }, ...NOT_BROKEN },
+		{ weapon: 1 }
+	)
+		.sort({ updatedAt: -1 })
+		.limit(GAME_WEAPON_WEAR_MAX)
+		.lean();
+	return rows.flatMap(({ _id, weapon }) => {
+		const wear = weapon ? weaponWear(weapon) : null;
+		return wear
+			? [
+					{
+						durability: wear.left,
+						inventoryId: String(_id),
+						repairs: weapon?.repairs ?? 0,
+					},
+				]
+			: [];
+	});
 }

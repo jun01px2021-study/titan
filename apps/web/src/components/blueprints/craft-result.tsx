@@ -1,5 +1,6 @@
 "use client";
 
+import type { CraftRecord } from "@hype/contracts/blueprints";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { HammerIcon } from "lucide-react";
 import Link from "next/link";
@@ -9,7 +10,6 @@ import { QualityTag } from "@/components/items/item-image";
 import { countLabel } from "@/lib/format";
 
 import { againText } from "./labels";
-import type { CraftRecord } from "./types";
 
 /**
  * Under the sheet once a craft is done: what was made, its marks, and what

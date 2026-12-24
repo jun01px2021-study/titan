@@ -8505,6 +8505,219 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/blueprints": {
+			"get": {
+				"operationId": "get_api_blueprints",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"blueprints": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"category": {"type":"string","enum":["tools","scrap","upgrade","reroll","sets"]},
+													"dailyLimit": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"description": {"type":"string"},
+													"id": {"type":"string"},
+													"inputs": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"count": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																"group": {"type":"string"},
+																"id": {"type":"string"},
+																"item": {"type":"object","properties":{"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["image","itemId","name","quality","type"],"additionalProperties":false},
+																"match": {"type":"object","properties":{"itemId":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"additionalProperties":false},
+																"same": {"type":"boolean"}
+															},
+															"required": ["count","id","match"],
+															"additionalProperties": false
+														}
+													},
+													"name": {"type":"string"},
+													"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"output": {
+														"oneOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"item": {"type":"object","properties":{"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["image","itemId","name","quality","type"],"additionalProperties":false},
+																	"kind": {"type":"string","const":"fixed"},
+																	"quantity": {"type":"integer","minimum":1,"maximum":9007199254740991}
+																},
+																"required": ["item","kind","quantity"],
+																"additionalProperties": false
+															},
+															{
+																"type": "object",
+																"properties": {
+																	"entries": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {"item":{"type":"object","properties":{"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["image","itemId","name","quality","type"],"additionalProperties":false},"weight":{"type":"number"}},
+																			"required": ["item","weight"],
+																			"additionalProperties": false
+																		}
+																	},
+																	"kind": {"type":"string","const":"pool"},
+																	"noRepeat": {"type":"boolean"},
+																	"quality": {"type":"string"}
+																},
+																"required": ["entries","kind","quality"],
+																"additionalProperties": false
+															}
+														]
+													}
+												},
+												"required": ["category","dailyLimit","description","id","inputs","name","number","output"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["blueprints"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Every blueprint: what goes in and what comes out"
+			}
+		},
+		"/api/blueprints/{id}/craft": {
+			"post": {
+				"operationId": "post_api_blueprints_id_craft",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"inventoryId": {"type":"string"},
+										"message": {"type":"string"},
+										"record": {
+											"type": "object",
+											"properties": {
+												"blueprintId": {"type":"string"},
+												"blueprintName": {"type":"string"},
+												"craftedAt": {"type":"string"},
+												"destroyed": {"type":"array","items":{"type":"object","properties":{"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["image","itemId","name","quality","type"],"additionalProperties":false}},
+												"id": {"type":"string"},
+												"quantity": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"result": {"type":"object","properties":{"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["image","itemId","name","quality","type"],"additionalProperties":false},
+												"tradable": {"type":"boolean"}
+											},
+											"required": ["blueprintId","blueprintName","craftedAt","destroyed","id","quantity","result","tradable"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["inventoryId","message","record"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`BLUEPRINT_NOT_FOUND`","x-error-codes":["BLUEPRINT_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`CRAFT_INPUTS_CHANGED`","x-error-codes":["CRAFT_INPUTS_CHANGED"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Craft a blueprint",
+				"description": "Crafts one blueprint. `inputs` has the inventory id of one of your copies for every slot, by slot key (`<input id>:<position>`, the first is 0). The copies are used up and the result is given in one step: when one of them was sold, equipped, made a favourite or put in a trade meanwhile, nothing changes.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"inputs":{"type":"object","propertyNames":{"type":"string","maxLength":64},"additionalProperties":{"type":"string","pattern":"^[a-f\\d]{24}$"}}},"required":["inputs"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/blueprints/me": {
+			"get": {
+				"operationId": "get_api_blueprints_me",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"craftedToday": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+										"history": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"blueprintId": {"type":"string"},
+													"blueprintName": {"type":"string"},
+													"craftedAt": {"type":"string"},
+													"destroyed": {"type":"array","items":{"type":"object","properties":{"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["image","itemId","name","quality","type"],"additionalProperties":false}},
+													"id": {"type":"string"},
+													"quantity": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"result": {"type":"object","properties":{"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["image","itemId","name","quality","type"],"additionalProperties":false},
+													"tradable": {"type":"boolean"}
+												},
+												"required": ["blueprintId","blueprintName","craftedAt","destroyed","id","quantity","result","tradable"],
+												"additionalProperties": false
+											}
+										},
+										"inventory": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"description": {"type":"string"},
+													"image": {"type":"string"},
+													"itemId": {"type":"string"},
+													"name": {"type":"string"},
+													"quality": {"type":"string"},
+													"type": {"type":"string"},
+													"acquiredAt": {"type":"string"},
+													"byHand": {"type":"boolean"},
+													"craftedBy": {"type":"string"},
+													"equipped": {"type":"boolean"},
+													"favourite": {"type":"boolean"},
+													"id": {"type":"string"},
+													"inTrade": {"type":"boolean"},
+													"listed": {"type":"boolean"},
+													"single": {"type":"boolean"},
+													"stats": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
+													"tradable": {"type":"boolean"},
+													"uncraftable": {"type":"boolean"},
+													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]}
+												},
+												"required": ["image","itemId","name","quality","type","acquiredAt","equipped","favourite","id","inTrade","listed","tradable","uncraftable"],
+												"additionalProperties": false
+											}
+										},
+										"viewer": {"type":"object","properties":{"name":{"type":"string"},"userId":{"type":"string"}},"required":["name","userId"],"additionalProperties":false}
+									},
+									"required": ["craftedToday","history","inventory","viewer"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "What you can craft with, and your last crafts",
+				"description": "The copies that fit a blueprint, also the ones that are equipped, a favourite or in a trade (those can not go in), and your last crafts.",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/bounty-heads/players/{steamId}": {
 			"get": {
 				"operationId": "get_api_bounty_heads_players_steamId",
@@ -16816,6 +17029,7 @@
 								"Strangifier",
 								"Strange Count Transfer Tool",
 								"Title Resizer",
+								"Weapon Repair Kit",
 								"Paint Can"
 							]
 						}
@@ -29213,6 +29427,7 @@
 									"type": "object",
 									"properties": {
 										"preset": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"wear": {"maxItems":100,"type":"array","items":{"type":"object","properties":{"durability":{"type":"integer","minimum":0,"maximum":9007199254740991},"inventoryId":{"type":"string"},"repairs":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["durability","inventoryId","repairs"],"additionalProperties":false}},
 										"weapons": {
 											"type": "array",
 											"items": {
@@ -29227,6 +29442,7 @@
 													"maxDurability": {"type":"integer","minimum":0,"maximum":9007199254740991},
 													"quality": {"type":"string"},
 													"rarity": {"type":"string"},
+													"repairs": {"type":"integer","minimum":0,"maximum":9007199254740991},
 													"robot": {
 														"anyOf": [
 															{
@@ -29244,12 +29460,12 @@
 													"tier": {"type":"string","enum":["base","mythic","exotic"]},
 													"title": {"type":"string"}
 												},
-												"required": ["attrs","classType","defindex","durability","entityClass","inventoryId","maxDurability","quality","rarity","robot","scale","slot","source","tier","title"],
+												"required": ["attrs","classType","defindex","durability","entityClass","inventoryId","maxDurability","quality","rarity","repairs","robot","scale","slot","source","tier","title"],
 												"additionalProperties": false
 											}
 										}
 									},
-									"required": ["preset","weapons"],
+									"required": ["preset","wear","weapons"],
 									"additionalProperties": false
 								}
 							}
@@ -29260,7 +29476,7 @@
 				},
 				"tags": ["game"],
 				"summary": "Custom weapons of the active loadout preset",
-				"description": "The kept MvM weapons picked in the player's active loadout preset, at most one per class slot; a slot that is not listed uses the player's own TF2 weapon. `durability` and `maxDurability` are 0 for a weapon that never wears (a Legend's). `scale` is the size to draw it at. `tier`, `rarity` and `robot` are from the drop (#1656); `robot` is null for a weapon kept before that. Read it again when the `loadout` section changes. The player must be on the calling server.",
+				"description": "The kept MvM weapons picked in the player's active loadout preset, at most one per class slot; a slot that is not listed uses the player's own TF2 weapon. `durability` and `maxDurability` are 0 for a weapon that never wears (a Legend's). `scale` is the size to draw it at. `tier`, `rarity` and `robot` are from the drop (#1656); `robot` is null for a weapon kept before that. `repairs` is how often a kit repaired it (#1658): send it back with its wear. `wear` has the durability of every weapon of the player that was repaired, picked or not. Read it again when the `loadout` section changes. The player must be on the calling server.",
 				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
@@ -35089,6 +35305,75 @@
 				"description": "Spends one of your Paint Cans on one of your name tags or titles: the item shows the can's colour everywhere (chat, profile, item cards, in game) and reads Paint Color: <name>. Painting a painted item replaces its colour. The Custom Paint Can needs `spec`: RRGGBB, or a gradient `<sweep|pulse> <seconds> <RRGGBB> <RRGGBB>...` of 2 to 8 colours.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"canId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"spec":{"type":"string","maxLength":200}},"required":["canId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/inventory/items/{id}/repair": {
+			"post": {
+				"operationId": "post_api_inventory_items_id_repair",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"item": {
+											"type": "object",
+											"properties": {
+												"colouredName": {"type":"string"},
+												"description": {"type":"string"},
+												"function": {"type":"string"},
+												"image": {"type":"string"},
+												"itemId": {"type":"string"},
+												"legacyId": {"type":["number","null"]},
+												"limited": {"type":"boolean"},
+												"name": {"type":"string"},
+												"price": {"type":"number"},
+												"quality": {"type":"string"},
+												"sale": {"type":"number"},
+												"type": {"type":"string"},
+												"count": {"type":"number"},
+												"favourite": {"type":"boolean"},
+												"id": {"type":"string"}
+											},
+											"required": ["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type","count","favourite","id"],
+											"additionalProperties": false
+										},
+										"message": {"type":"string"},
+										"repair": {
+											"type": "object",
+											"properties": {
+												"after": {"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},
+												"before": {"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},
+												"outcome": {"type":"string","enum":["masterwork","success","poor","failed"]}
+											},
+											"required": ["after","before","outcome"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["item","message","repair"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_A_WEAPON_KIT`","x-error-codes":["NOT_A_WEAPON_KIT"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`ITEM_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND"]},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`NOT_REPAIRABLE`; `FULL_DURABILITY`; `ITEM_BROKEN`; `ITEM_WRAPPED`; `ITEM_GONE`",
+						"x-error-codes": ["NOT_REPAIRABLE","FULL_DURABILITY","ITEM_BROKEN","ITEM_WRAPPED","ITEM_GONE"]
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Repair a custom weapon with a Weapon Repair Kit",
+				"description": "Spends one of your Weapon Repair Kits (`toolId`) on one of your worn custom weapons. The server rolls the outcome: `masterwork` fills it to 100%, `success` and `poor` give a part of the full durability back, and `failed` changes nothing. The kit is spent each time; a repair never damages the weapon. Not for a weapon at full durability, a broken one or one that never wears (a Legend's).",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"toolId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["toolId"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

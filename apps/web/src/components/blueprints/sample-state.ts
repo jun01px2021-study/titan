@@ -1,16 +1,21 @@
 // SAMPLE DATA, all made up: a player's inventory, daily counts and last
 // crafts for the preview. Built from `now` only, so the server render and
 // the browser draw the same thing.
-import { poolFor, rollPool } from "./pool";
-import { type FreeableLock, freed, resultTradable } from "./rules";
-import { CARDS, ITEMS, SAMPLE_BLUEPRINTS } from "./sample-blueprints";
+import {
+	type FreeableLock,
+	freed,
+	resultTradable,
+} from "@hype/contracts/blueprint-rules";
 import type {
 	Blueprint,
 	CraftItemDef,
 	CraftingState,
 	CraftRecord,
 	OwnedItem,
-} from "./types";
+} from "@hype/contracts/blueprints";
+
+import { poolFor, rollPool } from "./pool";
+import { CARDS, ITEMS, SAMPLE_BLUEPRINTS } from "./sample-blueprints";
 
 export type SampleState = "ready" | "none" | "stale" | "limit" | "signed-out";
 

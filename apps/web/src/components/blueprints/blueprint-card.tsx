@@ -1,5 +1,6 @@
 "use client";
 
+import type { Blueprint } from "@hype/contracts/blueprints";
 import { CheckIcon, LockIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
@@ -9,16 +10,16 @@ import { ItemTile } from "@/components/items/item-tile";
 import { countLabel } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
 
-import type { InputNeed } from "./fill";
+import { enoughByHand, type InputNeed } from "./fill";
 import { recipeText, sheetRows } from "./group";
 import {
+	BY_HAND_TEXT,
 	CATEGORY_LABEL,
 	missingText,
 	outputPhrase,
 	outputQuality,
 	sheetNumber,
 } from "./labels";
-import type { Blueprint } from "./types";
 
 /** What the list knows about one blueprint for the signed-in player. */
 export interface BlueprintStatus {
@@ -48,6 +49,9 @@ function StatusLine({ status }: { status: BlueprintStatus }) {
 				{status.limit === null ? "" : `, ${status.limit} left today`}
 			</span>
 		);
+	}
+	if (enoughByHand(status.needs)) {
+		return <span>{BY_HAND_TEXT}</span>;
 	}
 	const locked = status.needs.reduce((sum, need) => sum + need.locked, 0);
 	return (

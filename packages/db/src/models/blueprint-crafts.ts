@@ -1,0 +1,29 @@
+// What players crafted with Blueprints (#1658), one row per craft, for "Your
+// last crafts". Who had which copy before and after is in the item history.
+import { type InferSchemaType, Schema } from "mongoose";
+
+import { defineModel } from "../lib/model";
+
+const { ObjectId } = Schema.Types;
+
+const blueprintCraftSchema = new Schema(
+	{
+		/** The recipe (apps/server services/blueprints/recipes.ts). */
+		blueprintId: { required: true, type: String },
+		/** The definition of every item that went in, one entry per copy. */
+		destroyed: { default: [], type: [{ ref: "StoreItem", type: ObjectId }] },
+		/** The definition of what came out. */
+		itemId: { ref: "StoreItem", required: true, type: ObjectId },
+		quantity: { default: 1, min: 1, required: true, type: Number },
+		userId: { ref: "User", required: true, type: ObjectId },
+	},
+	{ collection: "blueprint_crafts", timestamps: true }
+);
+// A player's last crafts.
+blueprintCraftSchema.index({ userId: 1, _id: -1 });
+
+export const BlueprintCraftModel = defineModel(
+	"BlueprintCraft",
+	blueprintCraftSchema
+);
+export type BlueprintCraft = InferSchemaType<typeof blueprintCraftSchema>;

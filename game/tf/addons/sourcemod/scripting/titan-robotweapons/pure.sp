@@ -18,6 +18,8 @@ enum RobotWeaponSource
 /** Durability (uses) of a fresh weapon, by source. */
 #define ROBOTWEAPON_DURABILITY_ROBOT 400
 #define ROBOTWEAPON_DURABILITY_GIANT 900
+/** The most a weapon can have, in percent of a fresh one: a Weapon Reinforcement Kit on titan.tf goes above 100 (#1844). */
+#define ROBOTWEAPON_MOST_PERCENT 200
 /**
  * How many times longer a weapon lasts than its durability alone says (#1843). It
  * costs 1 durability after this many counted shots or hits, and after this many
@@ -29,8 +31,8 @@ enum RobotWeaponSource
 /** Chat warnings when durability falls to these percentages. */
 #define ROBOTWEAPON_WARN_LOW      25
 #define ROBOTWEAPON_WARN_CRITICAL 10
-/** Room for a weapon's name with its wear: the longest title and " (100%)". */
-#define ROBOTWEAPON_LABEL_BYTES 104
+/** Room for a weapon's name with its wear: the longest title and " (Reinforced 200%)". */
+#define ROBOTWEAPON_LABEL_BYTES 116
 
 /** One robot weapon: what it is, its stats and the durability left. */
 enum struct RobotWeaponItem
@@ -156,25 +158,32 @@ int RobotWeapon_CountSecond(RobotWeaponItem item)
 	return 1;
 }
 
-/** Durability left as a whole percentage (0-100); a weapon with any left shows at least 1. */
+/** The most durability a weapon with `max` when new can have. */
+int RobotWeapon_Most(int max)
+{
+	return max * ROBOTWEAPON_MOST_PERCENT / 100;
+}
+
+/** Durability left as a whole percentage, above 100 when reinforced; a weapon with any left shows at least 1. */
 int RobotWeapon_Percent(int left, int max)
 {
 	if (max <= 0 || left <= 0)
 	{
 		return 0;
 	}
-	if (left >= max)
-	{
-		return 100;
-	}
 	int percent = left * 100 / max;
+	if (percent > ROBOTWEAPON_MOST_PERCENT)
+	{
+		return ROBOTWEAPON_MOST_PERCENT;
+	}
 	return percent < 1 ? 1 : percent;
 }
 
 /**
  * What a custom weapon is called wherever it is seen (#1661): its name with the
- * durability left, "Soldier's Rocket Launcher (80%)". One that never wears (a
- * Legend's) has its name alone.
+ * durability left, "Soldier's Rocket Launcher (80%)", or "(Reinforced 150%)" with
+ * more than a fresh one has (#1844). One that never wears (a Legend's) has its name
+ * alone.
  */
 void RobotWeapon_Label(const char[] title, int left, int max, char[] label, int maxlen)
 {
@@ -183,7 +192,7 @@ void RobotWeapon_Label(const char[] title, int left, int max, char[] label, int 
 		strcopy(label, maxlen, title);
 		return;
 	}
-	Format(label, maxlen, "%s (%d%%)", title, RobotWeapon_Percent(left, max));
+	Format(label, maxlen, "%s (%s%d%%)", title, left > max ? "Reinforced " : "", RobotWeapon_Percent(left, max));
 }
 
 /** The warning threshold crossed going from `before` to `after` percent: 25, 10 or 0 for none. */

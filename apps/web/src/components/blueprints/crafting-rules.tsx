@@ -3,6 +3,8 @@ import {
 	BanIcon,
 	ClockIcon,
 	CoinsIcon,
+	HandIcon,
+	HeartCrackIcon,
 	ShirtIcon,
 	StarIcon,
 	TagIcon,
@@ -23,7 +25,7 @@ import { Panel } from "./panel";
 const STEPS: ExplainerStep[] = [
 	{
 		art: <FillScene />,
-		text: "Pick items yourself, or Fill for me takes spare copies and the lowest quality first.",
+		text: "Pick items yourself, or Fill for me takes the lowest quality first, then the most worn.",
 		title: "Fill the slots",
 	},
 	{
@@ -43,25 +45,42 @@ const STEPS: ExplainerStep[] = [
 	},
 ];
 
-const COSTS: ExplainerFact[] = [
-	{ icon: CoinsIcon, text: "Free: no credits, no gems" },
-	{ icon: ClockIcon, text: "A few have a daily limit, reset 00:00 UTC" },
+const FREE: ExplainerFact = {
+	icon: CoinsIcon,
+	text: "Free: no credits, no gems",
+};
+const DAILY: ExplainerFact = {
+	icon: ClockIcon,
+	text: "A few have a daily limit, reset 00:00 UTC",
+};
+const BY_HAND: ExplainerFact[] = [
+	{ icon: HandIcon, text: "Mythic and Exotic weapons" },
+	{ icon: HandIcon, text: "Weapons of Legends" },
 ];
 
 const NEVER_USED: ExplainerFact[] = [
 	{ icon: ShirtIcon, text: "Worn in a loadout" },
 	{ icon: StarIcon, text: "Favourites" },
 	{ icon: TagIcon, text: "Listed on the market" },
-	{ icon: ArrowLeftRightIcon, text: "In a trade offer" },
+	{ icon: ArrowLeftRightIcon, text: "In an open trade" },
 	{ icon: BanIcon, text: "Not usable in crafting" },
 ];
+const BROKEN: ExplainerFact = { icon: HeartCrackIcon, text: "Broken weapons" };
 
 /**
  * How crafting works, as a picture: the press, then the steps a player
  * goes through before and after Craft, then the small print. Shown next to
  * the list and the workbench.
  */
-export function CraftingRules() {
+export function CraftingRules({
+	daily,
+	weapons,
+}: {
+	/** One of the blueprints has a daily limit. */
+	daily: boolean;
+	/** One of the blueprints takes custom weapons. */
+	weapons: boolean;
+}) {
 	return (
 		<Panel id="bp-rules" title="How crafting works">
 			<div className="space-y-4 px-4 py-4">
@@ -69,8 +88,14 @@ export function CraftingRules() {
 					<CraftingPress />
 				</ExplainerFigure>
 				<ExplainerSteps steps={STEPS} />
-				<ExplainerFacts facts={COSTS} />
-				<ExplainerFacts facts={NEVER_USED} label="Never put in a craft" />
+				<ExplainerFacts facts={daily ? [FREE, DAILY] : [FREE]} />
+				{weapons ? (
+					<ExplainerFacts facts={BY_HAND} label="Only when you pick them" />
+				) : null}
+				<ExplainerFacts
+					facts={weapons ? [...NEVER_USED, BROKEN] : NEVER_USED}
+					label="Never put in a craft"
+				/>
 			</div>
 		</Panel>
 	);

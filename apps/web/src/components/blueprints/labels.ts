@@ -1,29 +1,29 @@
-import { plainText } from "@hype/contracts/colour-codes";
 // The words of the Blueprints pages, in one place (no JSX).
-import { countLabel } from "@/lib/format";
-
-import type { InputNeed } from "./fill";
-import type { FreeableLock, Slot, SlotIssue } from "./rules";
 import type {
+	FreeableLock,
+	Slot,
+	SlotIssue,
+} from "@hype/contracts/blueprint-rules";
+import type {
+	Blueprint,
 	BlueprintCategory,
 	BlueprintInput,
 	BlueprintOutput,
 	CraftLock,
-	GoneReason,
 	OwnedItem,
-} from "./types";
+} from "@hype/contracts/blueprints";
+import { plainText } from "@hype/contracts/colour-codes";
+import type { Route } from "next";
 
-export const CATEGORIES: readonly BlueprintCategory[] = [
-	"scrap",
-	"upgrade",
-	"reroll",
-	"sets",
-];
+import { countLabel } from "@/lib/format";
+
+import type { InputNeed } from "./fill";
 
 export const CATEGORY_LABEL: Record<BlueprintCategory, string> = {
 	reroll: "Re-roll",
 	scrap: "Scrap",
 	sets: "Sets and supplies",
+	tools: "Tools",
 	upgrade: "Upgrade",
 };
 
@@ -32,7 +32,7 @@ export const LOCK_TEXT: Record<CraftLock, { short: string; why: string }> = {
 	equipped: { short: "Worn", why: "Worn in a loadout" },
 	favourite: { short: "Favourite", why: "Marked as a favourite" },
 	listed: { short: "Listed", why: "Listed on the market" },
-	trade: { short: "In a trade", why: "Part of an open trade offer" },
+	trade: { short: "In a trade", why: "Part of an open trade" },
 	uncraftable: { short: "Uncraftable", why: "Not usable in crafting" },
 };
 
@@ -41,6 +41,8 @@ interface FreeText {
 	ask?: { description: string; title: (name: string) => string };
 	/** The toast after it. */
 	done: string;
+	/** The page where the player does it, when it is not done from here. */
+	href?: Route;
 	/** The button. */
 	label: string;
 }
@@ -58,14 +60,14 @@ export const FREE_TEXT: Record<FreeableLock, FreeText> = {
 		label: "Remove listing",
 	},
 	trade: {
-		ask: {
-			description: "The whole offer is cancelled, not only this item.",
-			title: (name) => `Cancel the trade offer that includes ${name}?`,
-		},
 		done: "The trade offer was cancelled.",
-		label: "Cancel trade",
+		href: "/trading",
+		label: "Open trades",
 	},
 };
+
+/** Where a picked item went, when the server says it. */
+export type GoneReason = "sold" | "traded" | "gifted" | "deleted";
 
 export const GONE_TEXT: Record<GoneReason, string> = {
 	deleted: "was deleted",
@@ -73,6 +75,14 @@ export const GONE_TEXT: Record<GoneReason, string> = {
 	sold: "was sold on the market",
 	traded: "was traded away",
 };
+
+/** Does it take custom weapons? */
+export const takesWeapons = ({ inputs }: Blueprint): boolean =>
+	inputs.some((input) => input.match.type === "Custom Weapon");
+
+/** Why items that fit stay out until the player picks them. */
+export const BY_HAND_TEXT =
+	"Mythic, Exotic and Legend weapons go in only when you pick them yourself.";
 
 /** 6 → "No. 06". */
 export const sheetNumber = (n: number): string =>

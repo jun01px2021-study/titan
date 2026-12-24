@@ -1,21 +1,27 @@
 // Grouping for the Blueprints pages (no JSX): copies of one item as one
 // stack, and the slots of a blueprint as rows. The list card, the sheet, the
 // item picker and the confirm dialog all draw from these.
+import { type Slot, slotsOf } from "@hype/contracts/blueprint-rules";
+import type {
+	Blueprint,
+	BlueprintInput,
+	OwnedItem,
+} from "@hype/contracts/blueprints";
+
 import { inputPhrase } from "./labels";
-import { type Slot, slotsOf } from "./rules";
-import type { Blueprint, BlueprintInput, OwnedItem } from "./types";
 
 export interface CopyStack {
 	/** Copies that are in a slot already. */
 	inUse: number;
 	items: OwnedItem[];
-	/** `${itemId}:${tradable}`. */
+	/** `${itemId}:${tradable}`, or the row id of a copy shown by itself. */
 	key: string;
 }
 
 /**
  * Copies of one item as one stack, in first-seen order. Untradable copies
- * are a stack of their own: one of them makes the result untradable.
+ * are a stack of their own: one of them makes the result untradable. So is
+ * every copy with stats of its own (`single`).
  */
 export function stackCopies(
 	items: readonly OwnedItem[],
@@ -23,7 +29,7 @@ export function stackCopies(
 ): CopyStack[] {
 	const stacks = new Map<string, CopyStack>();
 	for (const item of items) {
-		const key = `${item.itemId}:${item.tradable}`;
+		const key = item.single ? item.id : `${item.itemId}:${item.tradable}`;
 		const stack = stacks.get(key) ?? { inUse: 0, items: [], key };
 		stack.items.push(item);
 		stack.inUse += Number(inUse.has(item.id));

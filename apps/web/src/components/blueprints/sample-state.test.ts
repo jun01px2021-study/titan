@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import type { CraftingState } from "@hype/contracts/blueprints";
 
 import { ITEMS } from "./sample-blueprints";
 import { sampleCraft, sampleFree, sampleState } from "./sample-state";
 import { bp, copies, NOW, own } from "./test-kit";
-import type { CraftingState } from "./types";
 
 const AT = new Date(NOW).toISOString();
 

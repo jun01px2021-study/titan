@@ -1,6 +1,6 @@
 // SAMPLE DATA, all made up: item definitions for the Blueprints preview,
 // real item art under made-up names and qualities.
-import type { CraftItemDef } from "./types";
+import type { CraftItemDef } from "@hype/contracts/blueprints";
 
 const def = (
 	itemId: string,

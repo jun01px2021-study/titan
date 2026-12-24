@@ -15,6 +15,8 @@ export * from "./balance-suggestions";
 export * from "./ban-appeals";
 export * from "./ban-reviews";
 export * from "./birthday-gifts";
+// Blueprints (#1658): what players crafted.
+export * from "./blueprint-crafts";
 // Bulk actions as saved jobs (#1721).
 export * from "./bulk-jobs";
 export * from "./casino";

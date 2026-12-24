@@ -100,7 +100,7 @@ export async function copiesByItem(
 }
 
 /** The copies in the player's pending trade offers and open trade posts. */
-async function tradedCopies(
+export async function tradedCopies(
 	userId: Id,
 	session: Session
 ): Promise<Set<string>> {

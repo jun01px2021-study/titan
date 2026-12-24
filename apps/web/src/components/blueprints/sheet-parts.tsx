@@ -1,5 +1,7 @@
 "use client";
 
+import type { Slot } from "@hype/contracts/blueprint-rules";
+import type { OwnedItem } from "@hype/contracts/blueprints";
 import { PlusIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
@@ -7,8 +9,6 @@ import { ItemPicture } from "@/components/items/item-picture";
 import { qualityColor } from "@/lib/items";
 
 import { slotLabel } from "./labels";
-import type { Slot } from "./rules";
-import type { OwnedItem } from "./types";
 
 /** A dimension line over a row of slots, with what the row takes. */
 export function Dimension({ label }: { label: string }) {

@@ -10,6 +10,7 @@ import type {
 	StaffItemFacts,
 	StaffItemRewardUse,
 } from "@hype/contracts/staff-items";
+import { WEAPON_KITS } from "@hype/contracts/weapon-kits";
 import {
 	BankItemModel,
 	BattlepassRewardModel,
@@ -265,6 +266,9 @@ export function fixedRewards(doc: StaffItemDoc): StaffItemRewardUse[] {
 		if (inLegacySet(id, series.set)) {
 			out.push(use("craft", `Trading card set "${series.title}"`, "crafting"));
 		}
+	}
+	if (id === WEAPON_KITS.repair.legacyId) {
+		out.push(use("craft", "Blueprint", "crafting"));
 	}
 	if (id === COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID) {
 		out.push(use("fixed", "Community goal reward"));

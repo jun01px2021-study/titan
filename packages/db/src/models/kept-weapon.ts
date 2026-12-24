@@ -105,7 +105,7 @@ export const keptWeaponSchema = new Schema(
 		classType: { max: 9, min: 1, required: true, type: Number },
 		/** TF2 item definition index. */
 		defindex: { max: 65_535, min: 0, required: true, type: Number },
-		/** Durability left (#1599), absent = full; only goes down (`items.weapon.wear`). Never set on a Legend's or a Titan weapon. */
+		/** Durability left (#1599), absent = full; wear lowers it (`items.weapon.wear`), a kit raises it (#1658). Never set on a Legend's or a Titan weapon. */
 		durability: { min: 0, type: Number },
 		/** Weapon entity class for `classType` ("tf_weapon_minigun"). */
 		entityClass: { required: true, type: String },
@@ -115,6 +115,12 @@ export const keptWeaponSchema = new Schema(
 		maxDurability: { min: 1, type: Number },
 		/** Rarity decided when it dropped (#1656); absent = kept before that and not worked out yet. */
 		rarity: { enum: ITEM_QUALITIES, type: String },
+		/**
+		 * How often a kit changed `durability` (#1658), absent = 0. The game sends
+		 * the number it knows with every wear report; a report with another number
+		 * is from before the kit and changes nothing.
+		 */
+		repairs: { min: 0, type: Number },
 		/** The robot that dropped it; absent on weapons kept before #1656. */
 		robot: { default: undefined, type: keptWeaponRobotSchema },
 		/** The stats the site rolled (#1838), for the website; absent on a weapon that dropped in a mission. */

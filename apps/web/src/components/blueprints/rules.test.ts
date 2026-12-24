@@ -1,6 +1,4 @@
 import { describe, expect, test } from "bun:test";
-
-import { autoFill } from "./fill";
 import {
 	freeableLock,
 	freed,
@@ -9,10 +7,12 @@ import {
 	slotFor,
 	slotsOf,
 	validatePicks,
-} from "./rules";
+} from "@hype/contracts/blueprint-rules";
+import type { OwnedItem } from "@hype/contracts/blueprints";
+
+import { autoFill } from "./fill";
 import { ITEMS } from "./sample-blueprints";
 import { bp, copies, own, pickAt, row } from "./test-kit";
-import type { OwnedItem } from "./types";
 
 describe("locks", () => {
 	test("worn, favourite, listed, in a trade and uncraftable items are locked", () => {

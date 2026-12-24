@@ -11,6 +11,8 @@
 #define DESCRIPTION_TAG_TYPE "Description Tag"
 #define STRANGIFIER_TYPE   "Strangifier" // @hype/contracts/strange-tools (#1358): the items are picked on the site
 #define STRANGE_TRANSFER_TYPE "Strange Count Transfer Tool"
+#define REPAIR_KIT_TYPE    "Weapon Repair Kit" // @hype/contracts/weapon-kits (#1658, #1844): the weapon is picked on the site
+#define REINFORCEMENT_KIT_TYPE "Weapon Reinforcement Kit"
 
 /** Is this a Naming Tag or a Description Tag (#1358)? Not the "Name Tag", which is worn in chat. */
 stock bool Paint_IsItemTag(const char[] type)
@@ -24,11 +26,17 @@ stock bool Paint_IsStrangeTool(const char[] type)
 	return StrEqual(type, STRANGIFIER_TYPE) || StrEqual(type, STRANGE_TRANSFER_TYPE);
 }
 
-/** Is an item of this type a tool the player uses on one of their items: a Paint Can, a Title Resizer (#1676), a tag or a Strange tool (#1358)? */
+/** Is this a Weapon Repair Kit (#1658) or a Weapon Reinforcement Kit (#1844)? */
+stock bool Paint_IsWeaponKit(const char[] type)
+{
+	return StrEqual(type, REPAIR_KIT_TYPE) || StrEqual(type, REINFORCEMENT_KIT_TYPE);
+}
+
+/** Is an item of this type a tool the player uses on one of their items: a Paint Can, a Title Resizer (#1676), a tag, a Strange tool (#1358) or a weapon kit (#1658)? */
 stock bool Paint_IsTool(const char[] type)
 {
 	return StrEqual(type, PAINT_CAN_TYPE) || StrEqual(type, TITLE_RESIZER_TYPE)
-		|| Paint_IsItemTag(type) || Paint_IsStrangeTool(type);
+		|| Paint_IsItemTag(type) || Paint_IsStrangeTool(type) || Paint_IsWeaponKit(type);
 }
 
 /** Is this the Custom Paint Can's key (its `function`)? */

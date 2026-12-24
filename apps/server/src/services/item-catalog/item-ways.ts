@@ -19,6 +19,7 @@ import {
 import type { CatalogWay } from "@hype/contracts/item-catalog-schemas";
 import { siteItemOfLegacyId } from "@hype/contracts/site-items";
 import { titleKeyLabel } from "@hype/contracts/title-keys";
+import { WEAPON_KITS } from "@hype/contracts/weapon-kits";
 import {
 	COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID,
 	VOTING_TICKET_LEGACY_ITEM_ID,
@@ -210,6 +211,14 @@ function fixedWays(doc: CatalogDoc): CatalogWay[] {
 	}
 	if (id === VOTING_TICKET_LEGACY_ITEM_ID) {
 		ways.push(makeWay("reward", "Workshop votes", { href: "/votes" }));
+	}
+	if (id === WEAPON_KITS.repair.legacyId) {
+		ways.push(
+			makeWay("craft", "Blueprints", {
+				detail: `Made from ${WEAPON_KITS.repair.craftedFrom} custom weapons`,
+				href: "/blueprints",
+			})
+		);
 	}
 	if (id === BOUNTY_HEAD_LEGACY_ID) {
 		ways.push(

@@ -24,6 +24,13 @@ describe("copies as stacks", () => {
 		expect(stackCopies(donuts)[0]?.inUse).toBe(0);
 	});
 
+	test("a copy with stats of its own is always alone", () => {
+		const pair = [1, 2].map(() => own(ITEMS.donuts, { single: true }));
+		expect(stackCopies(pair).map((s) => s.key)).toEqual(
+			pair.map((item) => item.id)
+		);
+	});
+
 	test("nothing in, nothing out", () => {
 		expect(stackCopies([])).toEqual([]);
 	});

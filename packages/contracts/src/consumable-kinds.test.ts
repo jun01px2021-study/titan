@@ -13,12 +13,14 @@ import { ITEM_TAG_KINDS, ITEM_TAGS } from "./item-tags";
 import { SHOP_CATEGORIES } from "./shop-categories";
 import { STRANGE_TOOL_KINDS, STRANGE_TOOLS } from "./strange-tools";
 import { TITLE_RESIZER_TYPE } from "./title-size";
+import { WEAPON_KIT_KINDS, WEAPON_KITS } from "./weapon-kits";
 
 /** The types the code of each tool goes by, from where that code is. */
 const TOOL_TYPES = [
 	...ITEM_TAG_KINDS.map((kind) => ITEM_TAGS[kind].type),
 	...STRANGE_TOOL_KINDS.map((kind) => STRANGE_TOOLS[kind].type),
 	TITLE_RESIZER_TYPE,
+	...WEAPON_KIT_KINDS.map((kind) => WEAPON_KITS[kind].type),
 ];
 
 describe("the sub-categories of Consumable (#1829)", () => {

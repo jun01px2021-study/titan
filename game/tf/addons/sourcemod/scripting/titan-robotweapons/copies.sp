@@ -6,11 +6,13 @@
 // death, a drop and when the player leaves, and at once when it breaks. Only a
 // break says `broken`: the weapon then stays in the inventory as Broken, is
 // unequipped and can't be used any more. A copy another player fights with never
-// changes its owner's.
+// changes its owner's. A repair on titan.tf (#1658) comes with the player's
+// weapons (loadout.sp) and counts at once, also for a copy in somebody's hands.
 //
 // Log lines (grep "robot weapon wear"):
 //   robot weapon wear: [U:1:<account>] copy <id> has <left>/<max> left
 //   robot weapon wear: [U:1:<account>] copy <id> broke: Broken in the inventory, unequipped
+//   robot weapon wear: [U:1:<account>] copy <id> was repaired: <left>/<max> left
 
 static ArrayList s_hCopies;
 static int s_iCopySerial;
@@ -31,10 +33,28 @@ void Copies_Reset()
 
 /**
  * The record of a copy, a new one unless `id` has one: `left` of `max`
- * durability, 0 of 0 for a weapon that never wears. `id` is "" for a weapon the
- * site was only just asked to keep (Copies_OnKept). Returns its number.
+ * durability after `repairs` repairs, 0 of 0 for a weapon that never wears. `id`
+ * is "" for a weapon the site was only just asked to keep (Copies_OnKept).
+ * Returns its number.
  */
-int Copies_Open(int account, const char[] id, int left, int max)
+int Copies_Open(int account, const char[] id, int left, int max, int repairs)
+{
+	int serial = Copies_Hear(account, id, left, repairs);
+	if (serial != 0)
+	{
+		return serial;
+	}
+	RobotWeaponCopy copy;
+	RobotCopy_Open(copy, ++s_iCopySerial, account, id, left, max, repairs);
+	s_hCopies.PushArray(copy, sizeof(copy));
+	return copy.serial;
+}
+
+/**
+ * The site says what `account`'s copy has left after `repairs` repairs. Returns
+ * the number of its record, 0 when this map has not seen the copy.
+ */
+int Copies_Hear(int account, const char[] id, int left, int repairs)
 {
 	RobotWeaponCopy copy;
 	for (int i = 0; id[0] != '\0' && i < s_hCopies.Length; i++)
@@ -42,21 +62,25 @@ int Copies_Open(int account, const char[] id, int left, int max)
 		s_hCopies.GetArray(i, copy, sizeof(copy));
 		if (StrEqual(copy.id, id))
 		{
+			bool repaired = false;
 			if (copy.account != account)
 			{
-				RobotCopy_Trade(copy, account, left);
+				RobotCopy_Trade(copy, account, left, repairs);
 			}
 			else
 			{
-				RobotCopy_Merge(copy, left);
+				repaired = RobotCopy_Merge(copy, left, repairs);
 			}
 			s_hCopies.SetArray(i, copy, sizeof(copy));
+			if (repaired)
+			{
+				LogMessage("robot weapon wear: [U:1:%d] copy %s was repaired: %d/%d left", account, copy.id, copy.left, copy.max);
+				Wear_OnRepaired(copy.serial);
+			}
 			return copy.serial;
 		}
 	}
-	RobotCopy_Open(copy, ++s_iCopySerial, account, id, left, max);
-	s_hCopies.PushArray(copy, sizeof(copy));
-	return copy.serial;
+	return 0;
 }
 
 /** The site was not asked to keep the weapon after all. */
@@ -190,6 +214,10 @@ static bool Copies_Send(int client, const RobotWeaponCopy copy)
 	payload.SetBool("broken", RobotCopy_IsBroken(copy));
 	payload.SetInt("durability", copy.left);
 	payload.SetString("inventoryId", copy.id);
+	if (copy.repairs > 0) // left out is 0; a site from before #1658 refuses the field
+	{
+		payload.SetInt("repairs", copy.repairs);
+	}
 	bool sent = TitanAPI_Emit(client, TITAN_EV_ITEMS_WEAPON_WEAR, payload, TITAN_EV_ITEMS_WEAPON_WEAR_FLAGS);
 	delete payload;
 	return sent;

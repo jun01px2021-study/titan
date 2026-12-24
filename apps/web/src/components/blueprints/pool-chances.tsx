@@ -1,3 +1,4 @@
+import type { BlueprintOutput, CraftItemDef } from "@hype/contracts/blueprints";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -6,7 +7,6 @@ import { qualityColor } from "@/lib/items";
 
 import { Panel } from "./panel";
 import { chanceRows, formatChance, poolFor } from "./pool";
-import type { BlueprintOutput, CraftItemDef } from "./types";
 
 function ItemRow({
 	item,

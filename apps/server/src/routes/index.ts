@@ -10,6 +10,7 @@ import { adminRoutes } from "./admin";
 import { adventRoutes } from "./advent";
 import { balanceRoutes } from "./balance";
 import { birthdayGiftRoutes } from "./birthday-gifts";
+import { blueprintRoutes } from "./blueprints";
 import { bountyHeadRoutes } from "./bounty-heads";
 import { bulkJobRoutes } from "./bulk-jobs";
 import { casinoRoutes } from "./casino";
@@ -114,6 +115,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/game/v1", gameV1Routes)
 	.route("/play", playRoutes)
 	.route("/player-contracts", playerContractsRoutes)
+	.route("/blueprints", blueprintRoutes)
 	.route("/chemistry", chemistryRoutes)
 	.route("/climb", climbRoutes)
 	.route("/discord", discordRoutes)

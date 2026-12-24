@@ -171,6 +171,7 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 	"Ubercharge Reaction": DESIGNER,
 	"Upgrade Station Music": DESIGNER,
 	Weapon: WEAPON,
+	"Weapon Repair Kit": closed("What it does when used is built into the site."),
 };
 
 /** The types players own but no shop sells (./inventory-types). */

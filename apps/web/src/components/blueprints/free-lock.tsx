@@ -2,22 +2,27 @@
 
 // What frees a worn, favourite, listed or traded item, right where the
 // player reads why it cannot go in. The page does the work (`onFree`).
+import {
+	type FreeableLock,
+	freeableLock,
+	lockOf,
+} from "@hype/contracts/blueprint-rules";
+import type { OwnedItem } from "@hype/contracts/blueprints";
 import { plainText } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
+import Link from "next/link";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
 import { FREE_TEXT, LOCK_TEXT } from "./labels";
-import { type FreeableLock, freeableLock, lockOf } from "./rules";
-import type { OwnedItem } from "./types";
 
 /** Takes one lock off an item. */
 export type OnFree = (item: OwnedItem, lock: FreeableLock) => void;
 
 /**
- * "Unequip", "Remove heart", "Remove listing" or "Cancel trade", whichever
- * the item needs next. Nothing for an item that can never go in.
+ * "Unequip", "Remove heart", "Remove listing" or the way to the trades,
+ * whichever the item needs next. Nothing for an item that can never go in.
  */
 export function FreeButton({
 	className,
@@ -32,8 +37,22 @@ export function FreeButton({
 	if (!lock) {
 		return null;
 	}
-	const { ask, label } = FREE_TEXT[lock];
+	const { ask, href, label } = FREE_TEXT[lock];
 	const name = `${item.quality} ${plainText(item.name)}`;
+	if (href) {
+		return (
+			<Button
+				aria-label={`${label}: ${name}`}
+				className={className}
+				nativeButton={false}
+				render={<Link href={href} />}
+				size="xs"
+				variant="outline"
+			>
+				{label}
+			</Button>
+		);
+	}
 	if (ask) {
 		return (
 			<ConfirmButton

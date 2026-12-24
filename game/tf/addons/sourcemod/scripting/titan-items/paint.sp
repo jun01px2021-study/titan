@@ -51,7 +51,7 @@ static bool Paint_Read(int client, const char[] type, TitanHttpCallback callback
 	return true;
 }
 
-/** "Use" of a tool item (inspect panel): the Title Resizer, the tags and the Custom Paint Can open the site, a preset lists what it can paint. */
+/** "Use" of a tool item (inspect panel): the Title Resizer, the tags, the weapon kits and the Custom Paint Can open the site, a preset lists what it can paint. */
 void Paint_Use(int client)
 {
 	char canName[ITEM_NAME_LEN];
@@ -72,6 +72,12 @@ void Paint_Use(int client)
 	if (Paint_IsStrangeTool(g_Selected[client].type))
 	{
 		PrintToChat(client, "%s Pick the item on titan.tf (Inventory, use the %s there).", CHAT_TAG, canName);
+		Items_OpenWeb(client, canName, "/inventory");
+		return;
+	}
+	if (Paint_IsWeaponKit(g_Selected[client].type))
+	{
+		PrintToChat(client, "%s Pick the weapon on titan.tf (Inventory, use the %s there).", CHAT_TAG, canName);
 		Items_OpenWeb(client, canName, "/inventory");
 		return;
 	}

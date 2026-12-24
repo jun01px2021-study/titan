@@ -112,6 +112,7 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	Weapon: staff(
 		"Needs files made with Valve's tools: sent with the normal form."
 	),
+	"Weapon Repair Kit": staff("What it does when used is built into the site."),
 };
 
 /** Whether players make items of this type. */

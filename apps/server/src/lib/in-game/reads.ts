@@ -17,6 +17,8 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/birthday-gifts/giftable",
 	"GET /api/birthday-gifts/received",
 	"GET /api/birthday-gifts/sent",
+	"GET /api/blueprints",
+	"GET /api/blueprints/me",
 	"GET /api/bounty-heads/players/:steamId",
 	"GET /api/bulk-jobs",
 	"GET /api/bulk-jobs/:id",

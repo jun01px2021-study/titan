@@ -1,6 +1,10 @@
 // Pool outputs: the chance of every entry, and the pool that is left when
 // the item that went in may not come back out.
-import type { BlueprintOutput, CraftItemDef, PoolEntry } from "./types";
+import type {
+	BlueprintOutput,
+	CraftItemDef,
+	PoolEntry,
+} from "@hype/contracts/blueprints";
 
 type PoolOutput = Extract<BlueprintOutput, { kind: "pool" }>;
 

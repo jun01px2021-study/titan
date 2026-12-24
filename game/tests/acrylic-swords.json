@@ -12,6 +12,7 @@
         "maxDurability": 0,
         "quality": "Epic",
         "rarity": "Epic",
+        "repairs": 0,
         "robot": null,
         "scale": 1,
         "slot": 2,
@@ -19,7 +20,8 @@
         "tier": "base",
         "title": "Acrylic Sword (Lvl 1)"
       }
-    ]
+    ],
+    "wear": []
   },
   "level5": {
     "preset": 0,
@@ -34,6 +36,7 @@
         "maxDurability": 0,
         "quality": "Mythic",
         "rarity": "Mythic",
+        "repairs": 0,
         "robot": null,
         "scale": 3,
         "slot": 2,
@@ -41,6 +44,7 @@
         "tier": "base",
         "title": "Acrylic Sword (Lvl 5)"
       }
-    ]
+    ],
+    "wear": []
   }
 }

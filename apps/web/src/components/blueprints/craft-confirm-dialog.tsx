@@ -1,5 +1,7 @@
 "use client";
 
+import { resultTradable } from "@hype/contracts/blueprint-rules";
+import type { Blueprint, OwnedItem } from "@hype/contracts/blueprints";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -10,15 +12,26 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@hype/ui/components/alert-dialog";
+
 import { QualityDot } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
+import { wearText } from "@/components/items/weapon-wear";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { StatLines } from "@/components/tf2/stat-lines";
 import { countLabel } from "@/lib/format";
 
 import { stackCopies } from "./group";
 import { outputPhrase } from "./labels";
-import { resultTradable } from "./rules";
-import type { Blueprint, OwnedItem } from "./types";
+
+/** What sets this copy apart: its durability and its stats. */
+function OwnStats({ item }: { item: OwnedItem }) {
+	return (
+		<div className="space-y-1.5 text-muted-foreground text-xs tabular-nums">
+			<p>{item.wear ? wearText(item.wear) : "Never wears"}</p>
+			<StatLines className="text-xs" stats={item.stats ?? []} />
+		</div>
+	);
+}
 
 /**
  * The last step before a craft: every item that will be destroyed, by name,
@@ -62,14 +75,19 @@ export function CraftConfirmDialog({
 						return (
 							<li className="flex items-center gap-2.5 text-sm" key={key}>
 								<ItemTile item={item} size={36} tooltip={false} />
-								<span className="min-w-0 flex-1 truncate">
-									<QualityDot className="mr-1.5" quality={item.quality} />
-									{item.quality} <ColouredText text={item.name} />
-									{item.tradable ? "" : " (untradable)"}
-								</span>
-								<span className="font-semibold tabular-nums">
-									× {copies.length}
-								</span>
+								<div className="min-w-0 flex-1">
+									<span className="block truncate">
+										<QualityDot className="mr-1.5" quality={item.quality} />
+										{item.quality} <ColouredText text={item.name} />
+										{item.tradable ? "" : " (untradable)"}
+									</span>
+									{item.single ? <OwnStats item={item} /> : null}
+								</div>
+								{item.single ? null : (
+									<span className="font-semibold tabular-nums">
+										× {copies.length}
+									</span>
+								)}
 							</li>
 						);
 					})}

@@ -178,6 +178,8 @@ export const gameWeaponSchema = z.object({
 	quality: z.string(),
 	/** Rarity of the copy, decided when it dropped (#1656). */
 	rarity: z.string(),
+	/** How often a kit changed its durability (#1658); the game sends it back with its wear. */
+	repairs: z.number().int().min(0),
 	/** The robot that dropped it (#1657), or null for a weapon kept before that was saved. */
 	robot: weaponRobotSchema.nullable(),
 	/** Size it is drawn at, 1 to 3 (a giant's weapon is bigger). */
@@ -191,9 +193,25 @@ export const gameWeaponSchema = z.object({
 });
 export type GameWeapon = z.infer<typeof gameWeaponSchema>;
 
+/**
+ * Durability of one weapon a kit was used on (#1658), whatever loadout it is
+ * in: the player may hold it in game, picked up, without having it equipped.
+ */
+export const gameWeaponWearSchema = z.object({
+	durability: z.number().int().min(0),
+	inventoryId: z.string(),
+	repairs: z.number().int().min(1),
+});
+export type GameWeaponWear = z.infer<typeof gameWeaponWearSchema>;
+
+/** Most entries of `wear` in one answer, the last changed weapons first. */
+export const GAME_WEAPON_WEAR_MAX = 100;
+
 export const gameWeaponsSchema = z.object({
 	/** The player's active loadout preset. */
 	preset: z.number().int(),
+	/** The weapons a kit was used on. */
+	wear: z.array(gameWeaponWearSchema).max(GAME_WEAPON_WEAR_MAX),
 	weapons: z.array(gameWeaponSchema),
 });
 export type GameWeapons = z.infer<typeof gameWeaponsSchema>;

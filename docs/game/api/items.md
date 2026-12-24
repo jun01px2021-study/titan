@@ -1029,7 +1029,7 @@ Result:
 
 ### `items.weapon.wear`
 
-The wear of a kept robot or giant weapon (#1599), one report per copy at wave end, drop, death, class change and leaving. The copy's durability only goes down: a repeated, late or higher report changes nothing and answers with the current number. `broken` is valid only with durability 0 and marks the copy as Broken, once: it stays in the inventory for good, out of the loadout, and nothing can be done with it; durability 0 without it is stored as 1. A copy the player no longer has is answered with durability 0, nothing changed.
+The wear of a kept robot or giant weapon (#1599), one report per copy at wave end, drop, death, class change and leaving. A report never raises the copy's durability: a repeated, late or higher one changes nothing and answers with the current number. Neither does one whose `repairs` is not the copy's (#1658): it is from before a kit was used on it, also when it says `broken`. `broken` is valid only with durability 0 and marks the copy as Broken, once: it stays in the inventory for good, out of the loadout, and nothing can be done with it; durability 0 without it is stored as 1. A copy the player no longer has is answered with durability 0, nothing changed.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -1052,6 +1052,11 @@ Payload:
     "inventoryId": {
       "type": "string",
       "pattern": "^[a-f0-9]{24}$"
+    },
+    "repairs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
     }
   },
   "required": [

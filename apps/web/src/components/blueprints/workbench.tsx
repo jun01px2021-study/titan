@@ -1,5 +1,22 @@
 "use client";
 
+import {
+	type FreeableLock,
+	freed,
+	lockOf,
+	type Picks,
+	type Slot,
+	slotFor,
+	slotsOf,
+	validatePicks,
+} from "@hype/contracts/blueprint-rules";
+import type {
+	Blueprint,
+	CraftRecord,
+	CraftRequest,
+	CraftViewer,
+	OwnedItem,
+} from "@hype/contracts/blueprints";
 import { ArrowLeftIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
@@ -12,28 +29,10 @@ import { CraftResult } from "./craft-result";
 import { CraftingRules } from "./crafting-rules";
 import { autoFill, craftableTimes } from "./fill";
 import type { OnFree } from "./free-lock";
-import { craftHint } from "./labels";
+import { craftHint, type GoneReason, takesWeapons } from "./labels";
 import type { SheetPhase } from "./output-drawing";
 import { PoolChances } from "./pool-chances";
-import {
-	type FreeableLock,
-	freed,
-	lockOf,
-	type Picks,
-	type Slot,
-	slotFor,
-	slotsOf,
-	validatePicks,
-} from "./rules";
 import { SlotItems } from "./slot-items";
-import type {
-	Blueprint,
-	CraftRecord,
-	CraftRequest,
-	CraftViewer,
-	GoneReason,
-	OwnedItem,
-} from "./types";
 import {
 	SignInToCraft,
 	WorkbenchActions,
@@ -94,7 +93,7 @@ export function Workbench({
 	history: CraftRecord[];
 	onBack: () => void;
 	onCraft: (request: CraftRequest, items: OwnedItem[]) => void;
-	/** Unequip an item, remove its heart, its listing or its trade offer. */
+	/** Unequip an item, remove its heart or its listing. */
 	onFree: OnFree;
 	/** Clear the result to craft the same blueprint again. */
 	onAgain: () => void;
@@ -115,6 +114,8 @@ export function Workbench({
 		slots.find((s) => s.key === activeKey && isOpen(s)) ?? slots.find(isOpen);
 	const items = slots.flatMap((s) => picks[s.key] ?? []);
 	const times = craftableTimes(blueprint, inventory, limit ?? undefined);
+	// With what is picked by hand it can work where "Fill for me" alone can not.
+	const fillable = autoFill(blueprint, inventory, picks).complete;
 	const lost = items.filter((item) => !inventory.some((i) => i.id === item.id));
 	const stuck = inventory.filter(
 		(row) => lockOf(row) && items.some((item) => item.id === row.id)
@@ -143,11 +144,14 @@ export function Workbench({
 		);
 		setActiveKey(next?.key ?? null);
 	};
-	// An item freed from its last lock goes straight into a slot it fits.
+	// An item freed from its last lock goes straight into a slot it fits, unless
+	// the player has to put it in by hand.
 	const free = (item: OwnedItem, lock: FreeableLock) => {
 		onFree(item, lock);
 		const now = freed(item, lock);
-		put(slotFor(blueprint, now, picks, inventory, active?.key), now);
+		if (!now.byHand) {
+			put(slotFor(blueprint, now, picks, inventory, active?.key), now);
+		}
 	};
 	const again = () => {
 		setPicks({});
@@ -215,7 +219,7 @@ export function Workbench({
 										lost={lost}
 										onFree={free}
 										stuck={stuck}
-										times={times}
+										times={times || Number(fillable)}
 									/>
 								) : null}
 								<WorkbenchActions
@@ -253,7 +257,10 @@ export function Workbench({
 						whenSignedOut={null}
 					/>
 					<div className="max-lg:order-last">
-						<CraftingRules />
+						<CraftingRules
+							daily={blueprint.dailyLimit !== null}
+							weapons={takesWeapons(blueprint)}
+						/>
 					</div>
 				</div>
 				<div className="lg:col-start-1">

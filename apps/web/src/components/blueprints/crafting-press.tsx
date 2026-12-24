@@ -1,3 +1,4 @@
+import { WEAPON_KITS } from "@hype/contracts/weapon-kits";
 import type { CSSProperties } from "react";
 
 import { itemImageUrl, qualityColor } from "@/lib/items";
@@ -11,21 +12,22 @@ interface Art {
 }
 
 /**
- * The example the press works through: the Refine Dust blueprint, three
- * Scrap Dust in, one Refined Dust out. Two wait in the in-tray, the third
- * lies flattened under the ram.
+ * The example the press works through: the Weapon Repair Kit blueprint, its
+ * custom weapons in, one kit out. Two wait in the in-tray, the last lies
+ * flattened under the ram.
  */
+const { repair } = WEAPON_KITS;
 const IN: Art = {
-	image: "images/items/dust.png",
-	name: "Scrap Dust",
+	image: "/assets/tf/icons/backpack/weapons/w_models/w_minigun.webp",
+	name: "custom weapons",
 	quality: "Common",
 };
 const OUT: Art = {
-	image: "images/items/consumables/glowing_dust.png",
-	name: "Refined Dust",
-	quality: "Uncommon",
+	image: "art/items/weapon-repair-kit.svg",
+	name: repair.type,
+	quality: "Rare",
 };
-const IN_COUNT = 3;
+const IN_COUNT = repair.craftedFrom;
 
 /** The caption under the figure, and what a screen reader hears for it. */
 export const PRESS_CAPTION = `Example: ${IN_COUNT} ${IN.name} go in, 1 ${OUT.name} comes out.`;

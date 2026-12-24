@@ -1,13 +1,14 @@
 // SAMPLE DATA, all made up. Twelve blueprints proposed for titan's items,
 // with real item art under made-up names. Nothing here is decided: the
 // recipes, the pools and the weights are proposals for the owner.
-import { CARDS, ITEMS } from "./sample-items";
 import type {
 	Blueprint,
 	BlueprintInput,
 	CraftItemDef,
 	PoolEntry,
-} from "./types";
+} from "@hype/contracts/blueprints";
+
+import { CARDS, ITEMS } from "./sample-items";
 
 export { CARDS, ITEMS } from "./sample-items";
 

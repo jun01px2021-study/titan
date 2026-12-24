@@ -1,13 +1,13 @@
 /// <reference types="bun" />
 // A message about a locked item comes with the button that frees it (#1525).
 import { describe, expect, test } from "bun:test";
+import type { OwnedItem } from "@hype/contracts/blueprints";
 
 import { renderWithSwitches } from "@/lib/testing/render-with-switches";
 
 import { LockedRows } from "./free-lock";
 import { ITEMS } from "./sample-blueprints";
 import { bp, own } from "./test-kit";
-import type { OwnedItem } from "./types";
 import { WorkbenchNotes } from "./workbench-notes";
 
 const noop = () => undefined;
@@ -41,7 +41,13 @@ describe("the button next to a locked item", () => {
 			'aria-label="Remove listing: Rare Blade Trail"'
 		);
 		expect(rows(own(ITEMS.blade, { inTrade: true }))).toContain(
-			'aria-label="Cancel trade: Rare Blade Trail"'
+			'aria-label="Open trades: Rare Blade Trail"'
+		);
+	});
+
+	test("a trade is ended on the trades page", () => {
+		expect(rows(own(ITEMS.blade, { inTrade: true }))).toContain(
+			'href="/trading"'
 		);
 	});
 
@@ -53,6 +59,15 @@ describe("the button next to a locked item", () => {
 });
 
 describe("the note under the sheet", () => {
+	test("says that a player may add the rarest items by hand", () => {
+		const epics = [1, 2, 3, 4, 5].map(() => own(ITEMS.dna, { byHand: true }));
+		const dust = [1, 2, 3].map(() => own(ITEMS.refined));
+		const html = notes([...epics, ...dust]);
+		expect(html).toContain("Pick the rest yourself");
+		expect(html).toContain("only when you pick them yourself");
+		expect(html).not.toContain("You are missing");
+	});
+
 	test("frees the items that would fit, three of them by name", () => {
 		const heart = () => own(ITEMS.energyBall, { favourite: true });
 		const html = notes([heart(), heart(), heart(), heart()]);

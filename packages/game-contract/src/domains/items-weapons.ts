@@ -245,7 +245,7 @@ export const itemsWeaponFind = defineEvent({
 export const itemsWeaponWear = defineEvent({
 	class: "value",
 	description:
-		"The wear of a kept robot or giant weapon (#1599), one report per copy at wave end, drop, death, class change and leaving. The copy's durability only goes down: a repeated, late or higher report changes nothing and answers with the current number. `broken` is valid only with durability 0 and marks the copy as Broken, once: it stays in the inventory for good, out of the loadout, and nothing can be done with it; durability 0 without it is stored as 1. A copy the player no longer has is answered with durability 0, nothing changed.",
+		"The wear of a kept robot or giant weapon (#1599), one report per copy at wave end, drop, death, class change and leaving. A report never raises the copy's durability: a repeated, late or higher one changes nothing and answers with the current number. Neither does one whose `repairs` is not the copy's (#1658): it is from before a kit was used on it, also when it says `broken`. `broken` is valid only with durability 0 and marks the copy as Broken, once: it stays in the inventory for good, out of the loadout, and nothing can be done with it; durability 0 without it is stored as 1. A copy the player no longer has is answered with durability 0, nothing changed.",
 	domain: "items",
 	emitters: ["titan-robotweapons"],
 	limits: { perPlayerPerMinute: 60 },
@@ -256,6 +256,8 @@ export const itemsWeaponWear = defineEvent({
 			/** Durability left. */
 			durability: z.number().int().min(0),
 			inventoryId: ObjectIdString,
+			/** The copy's repair number as the server last sent it; left out is 0. */
+			repairs: z.number().int().min(0).optional(),
 		})
 		.strict()
 		.refine((p) => !p.broken || p.durability === 0, {

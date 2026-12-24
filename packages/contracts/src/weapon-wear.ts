@@ -1,9 +1,10 @@
 // Wear of a weapon kept from an MvM robot or giant robot (#1599): how much
 // durability its inventory copy has left. The game server wears it down and
-// reports it (`items.weapon.wear`); the copy's number only goes down. A weapon
-// that breaks in game stays in the inventory as Broken for good: it is the only
-// one with 0 left. A Legend's weapon never wears. One with random stats (#1838,
-// `find` and `chest`) wears like a robot's.
+// reports it (`items.weapon.wear`); only a kit (./weapon-kits, #1658) puts the
+// copy's number up again, and never one that broke. A weapon that breaks in
+// game stays in the inventory as Broken for good: it is the only one with 0
+// left. A Legend's weapon never wears. One with random stats (#1838, `find` and
+// `chest`) wears like a robot's.
 //
 // The numbers and names match titan-robotweapons/pure.sp.
 import { z } from "zod";

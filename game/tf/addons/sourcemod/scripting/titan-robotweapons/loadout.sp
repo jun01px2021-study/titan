@@ -161,6 +161,7 @@ public void Loadout_OnWeapons(int httpStatus, JSON body, const char[] error, any
 		return;
 	}
 	s_iTries[client] = 0;
+	Loadout_ParseWear(client, root);
 	ArrayList old = s_hPicks[client].Clone();
 	s_hPicks[client].Clear();
 	JSONArray weapons = view_as<JSONArray>(root.Get("weapons"));

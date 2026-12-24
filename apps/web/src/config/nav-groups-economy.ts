@@ -14,6 +14,7 @@ import {
 	FlaskConicalIcon,
 	Gamepad2Icon,
 	GiftIcon,
+	HammerIcon,
 	HandshakeIcon,
 	LandmarkIcon,
 	LibraryBigIcon,
@@ -277,6 +278,12 @@ export const economyNavGroup: NavGroup = {
 					href: "/chemistry",
 					icon: FlaskConicalIcon,
 					title: "Chemistry",
+				},
+				{
+					href: "/blueprints",
+					icon: HammerIcon,
+					keywords: ["craft", "crafting", "recipes", "repair kit"],
+					title: "Blueprints",
 				},
 				{
 					auth: true,

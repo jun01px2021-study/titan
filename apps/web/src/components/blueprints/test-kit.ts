@@ -1,14 +1,15 @@
 // Helpers shared by the Blueprints tests: sample blueprints by id and
 // made-up inventory rows.
 
-import type { Picks } from "./rules";
-import { SAMPLE_BLUEPRINTS } from "./sample-blueprints";
+import type { Picks } from "@hype/contracts/blueprint-rules";
 import type {
 	Blueprint,
 	BlueprintInput,
 	CraftItemDef,
 	OwnedItem,
-} from "./types";
+} from "@hype/contracts/blueprints";
+
+import { SAMPLE_BLUEPRINTS } from "./sample-blueprints";
 
 export const NOW = Date.UTC(2026, 10, 30, 12);
 export const bp = (id: string): Blueprint => {

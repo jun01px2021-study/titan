@@ -14,6 +14,7 @@ import { paintName } from "@hype/contracts/item-paint";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
 import { tf2Stat, tf2StatRange } from "@hype/contracts/stats/item-stats";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
+import { WEAPON_KITS } from "@hype/contracts/weapon-kits";
 import { weaponClassOf, weaponSlotLabel } from "@hype/contracts/weapon-loadout";
 import { weaponWear } from "@hype/contracts/weapon-wear";
 import {
@@ -23,7 +24,10 @@ import {
 	MarketListingModel,
 	StoreItemModel,
 } from "@hype/db";
-import type { KeptWeaponRoll } from "@hype/game-contract";
+import {
+	KEPT_WEAPON_ITEM_TYPE,
+	type KeptWeaponRoll,
+} from "@hype/game-contract";
 
 import { isAllowedTarget } from "../chemistry/targets";
 import { cardSeriesOf, seasonOf } from "../item-catalog/view";
@@ -111,6 +115,11 @@ function craftNote(def: StoreItemLike): string | null {
 	const series = cardSeriesOf(def.legacyId);
 	if (series) {
 		return `One of every card in ${series.title} makes a Supply Crate.`;
+	}
+	// Kept weapons only: Titan's own swords are in the old catalog.
+	if (def.type === KEPT_WEAPON_ITEM_TYPE && typeof def.legacyId !== "number") {
+		const { craftedFrom, type } = WEAPON_KITS.repair;
+		return `${craftedFrom} custom weapons make a ${type}.`;
 	}
 	return isAllowedTarget(def)
 		? `${CHEMISTRY_RULES.copiesNeeded.Holy} copies in a Chemistry Set make a crafted one.`

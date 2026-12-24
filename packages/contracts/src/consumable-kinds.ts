@@ -19,6 +19,7 @@ const TOOL_TYPES = [
 	"Strangifier",
 	"Strange Count Transfer Tool",
 	"Title Resizer",
+	"Weapon Repair Kit",
 ] as const;
 const PAINT_TYPES = ["Paint Can"] as const;
 

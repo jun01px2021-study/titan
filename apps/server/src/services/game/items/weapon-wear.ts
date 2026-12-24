@@ -9,13 +9,21 @@
 // for good (../../inventory/broken.ts), marked once, with one history entry
 // (`broken`, via `worn-out`), and leaves the loadout (#1349).
 //
+// A kit makes the number go up again (#1658) and counts it in
+// `weapon.repairs`. A report says which count it is about; one from before the
+// last repair is about wear that is gone, so it changes nothing.
+//
 // Saving wear does not touch the player's sections: neither the inventory nor
 // the loadout section carries it (./index.ts, `ignoreFields`).
 import { WEAPON_DURABILITY } from "@hype/contracts/weapon-wear";
 import { InventoryItemModel } from "@hype/db";
 import { itemsWeaponWear } from "@hype/game-contract";
 
-import { breakCopy, wearDownCopy } from "../../inventory/item-gateway-wear";
+import {
+	breakCopy,
+	repairedTimes,
+	wearDownCopy,
+} from "../../inventory/item-gateway-wear";
 import { dropWeaponPicks } from "../../inventory/loadout-weapons";
 import {
 	ITEM_WRAPPED,
@@ -37,6 +45,7 @@ const NOTHING_LEFT = { broken: false, durability: 0 };
 async function breakWeapon(
 	ctx: EventCtx,
 	copy: { _id: ObjectId; wrap?: unknown },
+	repairs: number,
 	session: ClientSession
 ) {
 	if (isWrapped(copy)) {
@@ -48,7 +57,11 @@ async function breakWeapon(
 		owner.userId,
 		{ id: ctx.gameEventId, type: "GameEvent" },
 		session,
-		{ "weapon.source": { $in: WEARING_SOURCES }, ...NOT_WRAPPED }
+		{
+			"weapon.source": { $in: WEARING_SOURCES },
+			...repairedTimes(repairs),
+			...NOT_WRAPPED,
+		}
 	);
 	if (!broke) {
 		return NOTHING_LEFT;
@@ -64,7 +77,7 @@ async function breakWeapon(
 export function registerWeaponWearEvent(): void {
 	registerEvent(itemsWeaponWear, async (ctx, payload, session) => {
 		const owner = ownerOf(ctx);
-		const { broken, durability, inventoryId } = payload;
+		const { broken, durability, inventoryId, repairs = 0 } = payload;
 		const copy = await InventoryItemModel.findById(
 			inventoryId,
 			{ userId: 1, weapon: 1, wrap: 1 },
@@ -81,18 +94,26 @@ export function registerWeaponWearEvent(): void {
 			return ctx.reject("NOT_WEARABLE", "This item never wears");
 		}
 
-		if (broken && durability === 0) {
-			return breakWeapon(ctx, copy, session);
-		}
-
 		const max = copy.weapon.maxDurability ?? fresh;
 		const current = Math.min(copy.weapon.durability ?? max, max);
+		if (repairs !== (copy.weapon.repairs ?? 0)) {
+			return { broken: false, durability: current };
+		}
+		if (broken && durability === 0) {
+			return breakWeapon(ctx, copy, repairs, session);
+		}
+
 		const next = Math.max(durability, 1);
 		if (next >= current) {
 			return { broken: false, durability: current };
 		}
 		// Conditional in the database too, so a report never raises the number.
-		const worn = await wearDownCopy(copy._id, owner.userId, next, session);
+		const worn = await wearDownCopy(
+			{ _id: copy._id, repairs },
+			owner.userId,
+			next,
+			session
+		);
 		return { broken: false, durability: worn ? next : current };
 	});
 }

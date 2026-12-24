@@ -146,7 +146,7 @@ void Pickup_Keep(int client, RobotWeaponItem item, bool tell)
 	kept.rarity = item.rarity;
 	kept.robot = item.robot;
 	// The record first: the weapon wears before the site has answered.
-	item.copy = Copies_Open(account, "", item.durability, item.maxDurability);
+	item.copy = Copies_Open(account, "", item.durability, item.maxDurability, 0);
 	if (TitanFound_Keep(client, kept, Copies_OnKept, item.copy))
 	{
 		item.keptBy = account;

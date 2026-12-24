@@ -1,11 +1,12 @@
 "use client";
 
+import type { CraftRecord } from "@hype/contracts/blueprints";
+
 import { ItemTile } from "@/components/items/item-tile";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 
 import { Panel } from "./panel";
-import type { CraftRecord } from "./types";
 
 /** "Your last crafts": what came out, from which blueprint, at what cost. */
 export function CraftHistory({ history }: { history: CraftRecord[] }) {

@@ -1,12 +1,12 @@
 "use client";
 
+import type { BlueprintOutput, CraftItemDef } from "@hype/contracts/blueprints";
 import type { CSSProperties } from "react";
 
 import { ItemPicture } from "@/components/items/item-picture";
 import { itemImageUrl, qualityColor } from "@/lib/items";
 
 import { outputPhrase, outputQuality } from "./labels";
-import type { BlueprintOutput, CraftItemDef } from "./types";
 
 export type SheetPhase = "edit" | "crafting" | "revealed";
 

@@ -1,5 +1,13 @@
 "use client";
 
+import {
+	type Picks,
+	resultTradable,
+	type Slot,
+	type SlotIssue,
+	slotsOf,
+} from "@hype/contracts/blueprint-rules";
+import type { Blueprint, CraftRecord } from "@hype/contracts/blueprints";
 import type { ReactNode } from "react";
 
 import { QualityTag } from "@/components/items/item-image";
@@ -8,21 +16,14 @@ import { countLabel } from "@/lib/format";
 import { sheetRows } from "./group";
 import {
 	CATEGORY_LABEL,
+	type GoneReason,
 	issueChip,
 	outputPhrase,
 	outputQuality,
 	sheetNumber,
 } from "./labels";
 import { OutputDrawing, type SheetPhase } from "./output-drawing";
-import {
-	type Picks,
-	resultTradable,
-	type Slot,
-	type SlotIssue,
-	slotsOf,
-} from "./rules";
 import { Dimension, SheetArrow, SlotButton } from "./sheet-parts";
-import type { Blueprint, CraftRecord, GoneReason } from "./types";
 
 function Cell({ label, children }: { label: string; children: ReactNode }) {
 	return (

@@ -8,6 +8,14 @@
 // one has the button that frees it. A phone opens the picker as a bottom
 // drawer.
 
+import {
+	freeableLock,
+	lockOf,
+	matches,
+	type Picks,
+	type Slot,
+} from "@hype/contracts/blueprint-rules";
+import type { OwnedItem } from "@hype/contracts/blueprints";
 import { Button } from "@hype/ui/components/button";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { useState } from "react";
@@ -23,10 +31,10 @@ import { FreeButton, type OnFree } from "./free-lock";
 import { type CopyStack, stackCopies } from "./group";
 import { inputPhrase, LOCK_TEXT } from "./labels";
 import { Panel } from "./panel";
-import { freeableLock, lockOf, matches, type Picks, type Slot } from "./rules";
-import type { OwnedItem } from "./types";
 
 interface SlotItem extends PickerItem {
+	/** "Fill for me" leaves it alone. */
+	byHand?: boolean;
 	/** The locked copy its tile frees; null when there is nothing to free. */
 	free: OwnedItem | null;
 	/** Copies already in a slot. */
@@ -52,11 +60,14 @@ function stackItem(
 	if (other) {
 		blocked = ONE_ITEM_ONLY;
 	} else if (!next) {
-		blocked = "Every copy is in a slot already.";
+		blocked = sample.single
+			? "In a slot already."
+			: "Every copy is in a slot already.";
 	}
 	return {
 		addedAt: sample.acquiredAt,
 		blocked,
+		byHand: sample.byHand,
 		count: stack.items.length - stack.inUse,
 		free: null,
 		id: stack.key,
@@ -68,6 +79,7 @@ function stackItem(
 		quality: sample.quality,
 		tradable: sample.tradable,
 		type: sample.type,
+		wear: sample.wear,
 	};
 }
 
@@ -79,6 +91,7 @@ function lockedItem(item: OwnedItem, started: string | undefined): SlotItem {
 	return {
 		addedAt: item.acquiredAt,
 		blocked: other ? ONE_ITEM_ONLY : reason,
+		byHand: item.byHand,
 		free: canFree ? item : null,
 		id: item.id,
 		image: item.image,
@@ -89,6 +102,7 @@ function lockedItem(item: OwnedItem, started: string | undefined): SlotItem {
 		quality: item.quality,
 		tradable: item.tradable,
 		type: item.type,
+		wear: item.wear,
 	};
 }
 
@@ -118,10 +132,12 @@ function slotItems(
 	];
 }
 
-/** "2 in slots, No trade" under a tile. */
+/** "63% left, 2 in slots, No trade" under a tile. */
 function metaOf(item: SlotItem): string | null {
 	const parts = [
-		item.inUse > 0 ? `${item.inUse} in slots` : "",
+		item.wear ? `${item.wear.percent}% left` : "",
+		item.byHand ? "Only by hand" : "",
+		item.inUse > 0 && !item.blocked ? `${item.inUse} in slots` : "",
 		item.tradable === false ? "No trade" : "",
 	].filter(Boolean);
 	return parts.length > 0 ? parts.join(", ") : null;

@@ -1,5 +1,7 @@
 "use client";
 
+import { limitLeft } from "@hype/contracts/blueprint-rules";
+import type { CraftRecord } from "@hype/contracts/blueprints";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "@/lib/toast";
@@ -7,7 +9,6 @@ import { toast } from "@/lib/toast";
 import { BlueprintsView } from "./blueprints-view";
 import { autoFill } from "./fill";
 import { FREE_TEXT } from "./labels";
-import { limitLeft } from "./rules";
 import { SAMPLE_BLUEPRINTS } from "./sample-blueprints";
 import {
 	type SampleState,
@@ -17,7 +18,6 @@ import {
 	sampleState,
 	staleItem,
 } from "./sample-state";
-import type { CraftRecord } from "./types";
 import { Workbench } from "./workbench";
 
 /**
