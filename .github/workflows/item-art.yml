@@ -14,9 +14,9 @@
 #   gh workflow run item-art.yml -f wardrobe=true -f items=all
 # With backdrops=true it draws a still of every avatar backdrop (titan#1833,
 # apps/web/scripts/backdrop-art, for public/avatars/backdrop). With
-# unusuals=true it draws the stills of TF2's Unusual effects for avatars
+# unusuals=true it draws the stills of the Unusual effects for avatars
 # (titan#1897, apps/web/scripts/unusual-art, for public/art/unusual); `items`
-# then takes effect ids, "all" for every one, or "" for the new ones.
+# then takes effect ids and the names of our own, "all" for every one, or "" for the new ones.
 name: Item art
 
 on:

@@ -1,5 +1,5 @@
-// Draws the stills of TF2's Unusual effects for avatars (#1897):
-// <out>/<effect id>.webp, for apps/web/public/art/unusual. An avatar in a list
+// Draws the stills of the Unusual effects for avatars (#1897):
+// <out>/<TF2's effect id, or the name of one of our own>.webp, for apps/web/public/art/unusual. An avatar in a list
 // shows the still, and one on a profile shows it until the effect plays.
 //
 //   bun apps/web/scripts/unusual-art/render-unusual-art.ts --out <dir> [ids]
@@ -10,6 +10,11 @@
 //   gh workflow run item-art.yml -f unusuals=true -f items=""
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+	DRAWN_EFFECTS,
+	type DrawnEffect,
+	drawnEffect,
+} from "@hype/contracts/drawn-effects";
 import type { WardrobeCatalog } from "@hype/contracts/wardrobe";
 import { unusualEffectId } from "@hype/contracts/wardrobe-tf2";
 import { chromium } from "@playwright/test";
@@ -40,8 +45,13 @@ const at = args.indexOf("--out");
 const out = at < 0 ? "unusual-art" : (args[at + 1] ?? "unusual-art");
 const words = args.filter((_, i) => at < 0 || (i !== at && i !== at + 1));
 
-async function effects(): Promise<number[]> {
-	const named = words.map(Number).filter((id) => id > 0);
+type Wanted = DrawnEffect | number;
+
+async function effects(): Promise<Wanted[]> {
+	const named = words.flatMap(
+		(word): Wanted[] | Wanted =>
+			drawnEffect(`unusual-${word}`) ?? (Number(word) > 0 ? Number(word) : [])
+	);
 	if (named.length > 0) {
 		return named;
 	}
@@ -50,11 +60,13 @@ async function effects(): Promise<number[]> {
 		throw new Error(`the list of effects: HTTP ${answer.status}`);
 	}
 	const { items } = (await answer.json()) as WardrobeCatalog;
-	return items
-		.flatMap(({ id }) => unusualEffectId(id) ?? [])
-		.filter(
-			(id) => words.includes("all") || !existsSync(join(STILLS, `${id}.webp`))
-		);
+	const all: Wanted[] = [
+		...DRAWN_EFFECTS,
+		...items.flatMap(({ id }) => unusualEffectId(id) ?? []),
+	];
+	return all.filter(
+		(id) => words.includes("all") || !existsSync(join(STILLS, `${id}.webp`))
+	);
 }
 
 const wanted = await effects();
@@ -107,7 +119,7 @@ try {
 			// biome-ignore lint/performance/noAwaitInLoops: one effect at a time on the runner's processor
 			const picture = await page.evaluate(
 				(want) => (window as unknown as StillPage).still(want),
-				{ ...SIZE, effect, later: LATER[effect] ?? 0 }
+				{ ...SIZE, effect, later: LATER[Number(effect)] ?? 0 }
 			);
 			if (!picture) {
 				throw new Error("it draws nothing");
