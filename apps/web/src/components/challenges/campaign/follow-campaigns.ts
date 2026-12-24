@@ -14,6 +14,8 @@ import {
 const RESTED_MS = 150;
 /** The page may still move by itself this long after a landing (Back). */
 const SETTLES_MS = 1000;
+/** The page a pressed link opens may take this long to come. */
+const LEAVES_MS = 5000;
 /** Farther than this many screens a picked campaign is there at once. */
 const GLIDES = 3;
 
@@ -74,6 +76,8 @@ export function followCampaigns(stack: HTMLElement, on: Watcher): Follower {
 	let landing: Landing | null = null;
 	let target = 0;
 	let settles = 0;
+	/** Until then a pressed link may still open its page. */
+	let leaves = 0;
 	let frame = 0;
 	let timer = 0;
 	/** What must not move, and where on the page it was. */
@@ -182,6 +186,12 @@ export function followCampaigns(stack: HTMLElement, on: Watcher): Follower {
 		if (window.location.pathname !== pathname || !(slot && id)) {
 			return;
 		}
+		// A new address now would call off the page that is on its way.
+		const wait = leaves - performance.now();
+		if (wait > 0) {
+			timer = window.setTimeout(save, wait);
+			return;
+		}
 		// The page has yet to take over the address it is at.
 		if (queryNow() !== shown) {
 			timer = window.setTimeout(save, RESTED_MS);
@@ -238,6 +248,15 @@ export function followCampaigns(stack: HTMLElement, on: Watcher): Follower {
 		release();
 		on.input();
 	};
+	/** A link is pressed: keep the place for Back, then leave the address. */
+	const press = (event: Event) => {
+		if (event.target instanceof Element && event.target.closest("a[href]")) {
+			window.clearTimeout(timer);
+			leaves = 0;
+			save();
+			leaves = performance.now() + LEAVES_MS;
+		}
+	};
 
 	const near =
 		typeof IntersectionObserver === "undefined"
@@ -266,6 +285,7 @@ export function followCampaigns(stack: HTMLElement, on: Watcher): Follower {
 	root.style.setProperty("overflow-anchor", "none");
 	window.addEventListener("scroll", lookSoon, { passive: true });
 	window.addEventListener("resize", lookSoon);
+	window.addEventListener("click", press, { capture: true });
 	for (const name of INPUTS) {
 		window.addEventListener(name, input, { capture: true, passive: true });
 	}
@@ -302,6 +322,7 @@ export function followCampaigns(stack: HTMLElement, on: Watcher): Follower {
 			window.clearTimeout(timer);
 			window.removeEventListener("scroll", lookSoon);
 			window.removeEventListener("resize", lookSoon);
+			window.removeEventListener("click", press, { capture: true });
 			for (const name of INPUTS) {
 				window.removeEventListener(name, input, { capture: true });
 			}

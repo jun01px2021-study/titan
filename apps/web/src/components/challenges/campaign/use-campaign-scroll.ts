@@ -9,6 +9,8 @@ import {
 	useState,
 } from "react";
 
+import { useIsSample } from "@/components/site/skullet";
+
 import { afterGone, drawnFirst, placeIn } from "./campaign-follow";
 import type { Campaign } from "./campaign-model";
 import {
@@ -47,6 +49,8 @@ export function useCampaignScroll(
 	viewed: string | null;
 } {
 	const ids = useMemo(() => campaigns.map((c) => c.set.id), [campaigns]);
+	/** The samples of a page that still loads leave the address alone. */
+	const sample = useIsSample();
 	const stack = useRef<HTMLDivElement>(null);
 	const follower = useRef<Follower | null>(null);
 	const [viewed, setViewed] = useState(asked.id);
@@ -82,7 +86,7 @@ export function useCampaignScroll(
 	const pick = useCallback((id: string) => go(id, 0, true), [go]);
 
 	useLayoutEffect(() => {
-		if (!stack.current) {
+		if (sample || !stack.current) {
 			return;
 		}
 		const following = followCampaigns(stack.current, {
@@ -111,7 +115,7 @@ export function useCampaignScroll(
 			window.removeEventListener("popstate", onPop);
 			following.stop();
 		};
-	}, []);
+	}, [sample]);
 
 	// A new address wants the campaign it names, unless the scroll named it.
 	useLayoutEffect(() => {

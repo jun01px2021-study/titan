@@ -62,6 +62,19 @@ async function expectAt(page: Page, id: string) {
 	await expect.poll(() => named(page)).toBe(id);
 }
 
+/** Sets how many bytes a second the page may load; -1 is no limit. */
+async function speedOf(page: Page) {
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send("Network.enable");
+	return (downloadThroughput: number) =>
+		cdp.send("Network.emulateNetworkConditions", {
+			downloadThroughput,
+			latency: 0,
+			offline: false,
+			uploadThroughput: -1,
+		});
+}
+
 async function shoot(page: Page, info: TestInfo, name: string) {
 	await page.waitForTimeout(500);
 	await page.screenshot({ path: info.outputPath(`${name}.png`) });
@@ -145,6 +158,20 @@ for (const size of SIZES) {
 		await expect
 			.poll(async () => Math.abs((await topOf(page, two)) + 180))
 			.toBeLessThanOrEqual(4);
+
+		// The same when the page loads anew and slowly, behind its samples.
+		await expectAt(page, two);
+		await page.goto("/leaderboards");
+		const setSpeed = await speedOf(page);
+		await setSpeed(20_000);
+		await page.goBack({ waitUntil: "commit" });
+		await expect
+			.poll(async () => Math.abs((await topOf(page, two)) + 180), {
+				timeout: 40_000,
+			})
+			.toBeLessThanOrEqual(4);
+		await expectAt(page, two);
+		await setSpeed(-1);
 
 		// No wider than the screen.
 		const over = await page.evaluate(
