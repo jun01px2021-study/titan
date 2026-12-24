@@ -286,13 +286,18 @@ void Shoot(int team, const char[] kind)
 	GetVectorAngles(speed, angles);
 	SetEntPropEnt(shot, Prop_Send, "m_hOwnerEntity", owner);
 	SetEntProp(shot, Prop_Send, "m_iTeamNum", team);
+	// In place before it spawns, as TF2 does it: a fireball ends 500 from where it spawned.
+	TeleportEntity(shot, at, angles, speed);
 	DispatchSpawn(shot);
 	if (HasEntProp(shot, Prop_Send, "m_iDeflected"))
 	{
 		SetEntDataFloat(shot, GetEntSendPropOffs(shot, "m_iDeflected", true) + 4, 60.0);
 	}
 	SDKHook(shot, SDKHook_StartTouch, Shot_StartTouch);
-	TeleportEntity(shot, at, angles, speed);
+	if (!StrEqual(kind, "tf_projectile_balloffire")) // it took its own speed, TF2's, when it spawned
+	{
+		TeleportEntity(shot, at, angles, speed);
+	}
 	CreateTimer(0.5, Timer_ShotAt, EntIndexToEntRef(shot));
 	float to[3];
 	to = g_flSpot[SideQuest_Enemy(team)];
