@@ -16,6 +16,10 @@ export interface WallHit {
 export const WALL_RAYS = 48;
 /** The camera stands this far from the wall. */
 export const VIEW_DISTANCE = 2.6;
+/** A step to the side, so you see the picture is on a wall. */
+const SIDE_STEP = 0.7;
+/** The camera looks from a little over the middle of the picture. */
+const OVER = 0.1;
 /** A wall leans less than this (its normal's y). */
 const UPRIGHT = 0.08;
 /** The distance that shows the most ground and is still close. */
@@ -60,4 +64,38 @@ export function squareOn(hit: WallHit, side: number): Vec[] {
 		[-half, half],
 		[half, half],
 	].map(([across = 0, up = 0]) => [x + rx * across, y + up, z + rz * across]);
+}
+
+/** Where the camera stands to look at the wall. */
+export function viewFrom({ normal, point }: WallHit): Vec {
+	const [nx, , nz] = normal;
+	const [ax, , az] = alongWall(normal);
+	const [x, y, z] = point;
+	return [
+		x + nx * VIEW_DISTANCE + ax * SIDE_STEP,
+		y + OVER,
+		z + nz * VIEW_DISTANCE + az * SIDE_STEP,
+	];
+}
+
+/** The wall with the most of its picture in sight; the first of equals, and
+ * the first one that shows `whole` ends the search. */
+export function bestSeen(
+	walls: Iterable<WallHit>,
+	seen: (wall: WallHit) => number,
+	whole: number
+): WallHit | null {
+	let best: WallHit | null = null;
+	let most = -1;
+	for (const wall of walls) {
+		const count = seen(wall);
+		if (count > most) {
+			best = wall;
+			most = count;
+		}
+		if (count >= whole) {
+			break;
+		}
+	}
+	return best;
 }

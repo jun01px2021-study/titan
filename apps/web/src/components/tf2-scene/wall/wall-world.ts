@@ -7,10 +7,11 @@ import { createPlayStage, type PlayStage } from "@hype/tf-stage";
 
 import { RING, RUN_PLACE } from "../merc/run-path";
 import {
-	alongWall,
+	bestSeen,
 	squareOn,
 	type Vec,
 	VIEW_DISTANCE,
+	viewFrom,
 	type WallHit,
 	wallDirections,
 	wallsToTry,
@@ -27,6 +28,10 @@ const OFF_WALL = 0.02;
 const FLAT = 0.06;
 /** The wall must be flat for this much more than the spray. */
 const ROOM = 1.2;
+/** The picture must show from its middle out to these parts of its size. */
+const LOOKED_AT = [0, 0.5, 1] as const;
+/** Flat walls looked at for one that nothing stands in front of. */
+const MOST_WALLS = 8;
 /** A decal is lit by its wall; half shade is close to it in the open. */
 const SHADE = 0xd0_d0_d0;
 
@@ -71,8 +76,8 @@ function findWall(stage: PlayStage, side: number): WallHit | null {
 	const hits = wallDirections().flatMap(
 		(way) => cast([x, EYES, z], way, REACH) ?? []
 	);
-	// Flat behind the whole spray, with nothing between it and the camera.
-	const clear = (wall: WallHit) => {
+	// Flat behind the whole spray.
+	const flat = (wall: WallHit) => {
 		const [nx, ny, nz] = wall.normal;
 		return squareOn(wall, side).every(([cx, cy, cz]) => {
 			const hit = cast(
@@ -87,7 +92,32 @@ function findWall(stage: PlayStage, side: number): WallHit | null {
 			return hit !== null && Math.abs(hit.distance - VIEW_DISTANCE) < FLAT;
 		});
 	};
-	return wallsToTry(hits).find(clear) ?? null;
+	// Barrels and posts can stand between the picture and the camera.
+	const spots = (wall: WallHit) =>
+		LOOKED_AT.flatMap((part) => squareOn(wall, side * part));
+	const seen = (wall: WallHit) => {
+		const from = viewFrom(wall);
+		return spots(wall).filter((spot) => {
+			const way = new THREE.Vector3(...spot).sub(new THREE.Vector3(...from));
+			const far = way.length();
+			const hit = cast(from, way.divideScalar(far).toArray(), far + 1);
+			return hit !== null && far - hit.distance < FLAT;
+		}).length;
+	};
+	// One at a time: each look costs rays, and the first wall is often fine.
+	function* walls() {
+		let left = MOST_WALLS;
+		for (const wall of wallsToTry(hits)) {
+			if (flat(wall)) {
+				yield wall;
+				left -= 1;
+			}
+			if (left === 0) {
+				return;
+			}
+		}
+	}
+	return bestSeen(walls(), seen, LOOKED_AT.length * 4);
 }
 
 /** Stands the map up and puts the picture on a wall, `side` metres wide. */
@@ -114,7 +144,6 @@ export async function createWallWorld(
 	const { THREE } = stage;
 	const [nx, ny, nz] = wall.normal;
 	const [px, py, pz] = wall.point;
-	const [ax, , az] = alongWall(wall.normal);
 
 	let { height, width } = picture;
 	const texture = new THREE.CanvasTexture(picture);
@@ -135,12 +164,7 @@ export async function createWallWorld(
 	decal.lookAt(px + nx, py + ny, pz + nz);
 	stage.scene.add(decal);
 
-	// A step to the side, so you see it is on a wall.
-	stage.camera.position.set(
-		px + nx * VIEW_DISTANCE + ax * 0.7,
-		py + 0.1,
-		pz + nz * VIEW_DISTANCE + az * 0.7
-	);
+	stage.camera.position.set(...viewFrom(wall));
 	stage.camera.lookAt(px, py, pz);
 
 	return {
