@@ -237,6 +237,8 @@ test("forum: create a thread and reply to it", async ({ browser }) => {
 test("coinflip: two players put in the same lucky coins, the winner gets them all", async ({
 	browser,
 }) => {
+	// Three pages draw the coin without a graphics card here: a click can wait a minute.
+	test.setTimeout(240_000);
 	const host = await openSession(browser, "user");
 	const joiner = await openSession(browser, "user2");
 	const coinsOf = async ({ api }: typeof host) =>
