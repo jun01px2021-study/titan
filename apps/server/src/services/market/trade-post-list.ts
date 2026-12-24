@@ -84,6 +84,10 @@ export async function searchCatalog(
 		.slice(0, limit);
 }
 
+/** Catalogue ids of the items a name search stands for. */
+export const searchedItemIds = async (search: string) =>
+	(await searchCatalog(search, SEARCH_ITEM_CAP)).map((h) => toObjectId(h.id));
+
 /** The board's filter, or null when it cannot match anything. */
 async function boardFilter(
 	query: BoardQuery,
@@ -106,11 +110,11 @@ async function boardFilter(
 		and.push({ hasQualities: query.quality });
 	}
 	if (query.q) {
-		const hits = await searchCatalog(query.q, SEARCH_ITEM_CAP);
-		if (hits.length === 0) {
+		const itemIds = await searchedItemIds(query.q);
+		if (itemIds.length === 0) {
 			return null;
 		}
-		and.push({ itemIds: { $in: hits.map((h) => toObjectId(h.id)) } });
+		and.push({ itemIds: { $in: itemIds } });
 	}
 	if (query.fulfil) {
 		if (viewerId === null) {

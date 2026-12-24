@@ -17,6 +17,11 @@ export const OutpostListQuery = z.object({
 	cursor: z.string().max(200).optional(),
 	/** "1": only listings of the players who are on the calling server now. */
 	here: z.enum(["0", "1"]).optional(),
+	/**
+	 * Only listings with an item of this name on either side, read the way the
+	 * website's own item search reads it.
+	 */
+	item: z.string().trim().min(1).max(60).optional(),
 	kind: z.enum(["all", ...OUTPOST_KINDS]).default("all"),
 	limit: z.coerce.number().int().min(1).max(10).default(5),
 	/**

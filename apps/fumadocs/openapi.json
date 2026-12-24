@@ -21091,7 +21091,7 @@
 				},
 				"tags": ["game"],
 				"summary": "Open Outpost listings, Titan and TF2 items (for !outpost)",
-				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":200}},{"in":"query","name":"here","required":false,"schema":{"type":"string","enum":["0","1"]}},{"in":"query","name":"kind","required":false,"schema":{"default":"all","type":"string","enum":["all","titan","tf2"]}},{"in":"query","name":"limit","required":false,"schema":{"default":5,"type":"integer","minimum":1,"maximum":10}},{"in":"query","name":"name","required":false,"schema":{"type":"string","minLength":1,"maxLength":64}},{"in":"query","name":"trader","required":false,"schema":{"type":"string"}},{"in":"query","name":"width","required":false,"schema":{"default":36,"type":"integer","minimum":24,"maximum":80}}],
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":200}},{"in":"query","name":"here","required":false,"schema":{"type":"string","enum":["0","1"]}},{"in":"query","name":"item","required":false,"schema":{"type":"string","minLength":1,"maxLength":60}},{"in":"query","name":"kind","required":false,"schema":{"default":"all","type":"string","enum":["all","titan","tf2"]}},{"in":"query","name":"limit","required":false,"schema":{"default":5,"type":"integer","minimum":1,"maximum":10}},{"in":"query","name":"name","required":false,"schema":{"type":"string","minLength":1,"maxLength":64}},{"in":"query","name":"trader","required":false,"schema":{"type":"string"}},{"in":"query","name":"width","required":false,"schema":{"default":36,"type":"integer","minimum":24,"maximum":80}}],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}

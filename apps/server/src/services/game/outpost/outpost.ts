@@ -24,6 +24,7 @@ import { presentListing } from "../../tf2/trading/listings/present-listing";
 import { asFilter, LIVE_FILTER } from "../../tf2/trading/posts/post-store";
 import { presentAll } from "../../tf2/trading/posts/present";
 import type { ObjectId } from "../core/types";
+import { tf2ItemFilter, titanItemFilter } from "./item-search";
 import { oneLine, type Sides, sideText, tf2Sides, titanSides } from "./side";
 
 /** How much of the Has text's length the Wants text gets. */
@@ -139,11 +140,11 @@ function newestFirst(a: Row, b: Row): number {
 	);
 }
 
-type PageQuery = Pick<OutpostListQuery, "cursor" | "kind" | "limit">;
+type PageQuery = Pick<OutpostListQuery, "cursor" | "item" | "kind" | "limit">;
 
 /** The next rows of both collections, one more than a page needs of each. */
 async function readRows(
-	{ cursor, kind, limit }: PageQuery,
+	{ cursor, item, kind, limit }: PageQuery,
 	traders: string[] | null
 ): Promise<Row[]> {
 	const after = {
@@ -152,20 +153,31 @@ async function readRows(
 	};
 	const of = (field: string) =>
 		traders ? { [field]: { $in: traders } } : undefined;
+	const [titanItems, tf2Items] = await Promise.all([
+		item && kind !== "tf2" ? titanItemFilter(item) : {},
+		item && kind !== "titan" ? tf2ItemFilter(item) : {},
+	]);
 	const [titan, tf2] = await Promise.all([
-		kind === "tf2"
+		kind === "tf2" || titanItems === null
 			? []
-			: TradePostModel.find({ ...after, ...of("steamId"), ...OPEN_POST })
+			: TradePostModel.find({
+					...after,
+					...of("steamId"),
+					...OPEN_POST,
+					...titanItems,
+				})
 					.sort(NEWEST)
 					.limit(limit + 1)
 					.lean<PostLean[]>(),
-		kind === "titan"
+		kind === "titan" || tf2Items === null
 			? []
 			: Tf2ListingModel.find(
 					asFilter<Tf2ListingDoc>({
 						...after,
 						...of("ownerSteamId"),
 						...OPEN_LISTING,
+						// Next to the cursor: both bring an $or of their own.
+						$and: [tf2Items],
 					})
 				)
 					.sort(NEWEST)

@@ -108,6 +108,50 @@ describe("GET /outpost", () => {
 		expect(idsOf(await list(sim, "?name=seller"))).toEqual([]);
 	});
 
+	test("by item: on either side, in both collections, page by page", async () => {
+		const sim = await serverWithPlayers(site());
+		const tf2 = await tf2Listing(BUYER, 30);
+		const titan = await titanPost(SELLER, 20);
+		const away = await tf2Listing(AWAY, 10);
+		expect(idsOf(await list(sim, "?item=team%20captain"))).toEqual([
+			away,
+			titan.id,
+			tf2,
+		]);
+		// Wanted by the TF2 listings, on neither side of the titan post.
+		expect(idsOf(await list(sim, "?item=key"))).toEqual([away, tf2]);
+		expect(idsOf(await list(sim, "?item=captain&kind=titan"))).toEqual([
+			titan.id,
+		]);
+		expect(idsOf(await list(sim, `?item=captain&trader=${BUYER}`))).toEqual([
+			tf2,
+		]);
+		const first = await list(sim, "?item=CAPTAIN&limit=2");
+		expect(idsOf(first)).toEqual([away, titan.id]);
+		const rest = await list(
+			sim,
+			`?item=CAPTAIN&limit=2&cursor=${first.nextCursor}`
+		);
+		expect(idsOf(rest)).toEqual([tf2]);
+		expect(rest.nextCursor).toBeNull();
+	});
+
+	test("an item nobody lists finds nothing, and its text is no pattern", async () => {
+		const sim = await serverWithPlayers(site());
+		await titanPost(SELLER, 20);
+		await tf2Listing(BUYER, 10);
+		const answers = await Promise.all(
+			["rocket launcher", "no such item", ".*", "$ne", "帽子"].map((item) =>
+				list(sim, `?item=${encodeURIComponent(item)}`)
+			)
+		);
+		for (const answer of answers) {
+			expect(answer).toEqual({ items: [], nextCursor: null });
+		}
+		const tooLong = await sim.request("GET", `/outpost?item=${"a".repeat(61)}`);
+		expect(tooLong.status).toBe(400);
+	});
+
 	test("closed, hidden and sold out listings are left out", async () => {
 		const sim = await serverWithPlayers(site());
 		const sold = await titanPost(SELLER, 5);
