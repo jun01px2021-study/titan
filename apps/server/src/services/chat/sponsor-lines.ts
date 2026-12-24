@@ -186,13 +186,17 @@ export interface SponsorViewer {
 	plusUntil: Date | null | undefined;
 }
 
+/** Titan+ members and players known to be under 18 get no sponsor line. */
+export const seesSponsorLines = (viewer: SponsorViewer, now: Date): boolean =>
+	!(isPlusActive(viewer.plusUntil, now) || isMinor(viewer.ageBracket));
+
 /** The line this viewer gets on `surface` now, or null. */
 export async function sponsorLineFor(
 	surface: SponsorSurface,
 	viewer: SponsorViewer,
 	now = new Date()
 ): Promise<SponsorLine | null> {
-	if (isPlusActive(viewer.plusUntil, now) || isMinor(viewer.ageBracket)) {
+	if (!seesSponsorLines(viewer, now)) {
 		return null;
 	}
 	const docs = await SponsorLineModel.find({

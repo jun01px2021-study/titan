@@ -3,7 +3,6 @@
 import { hasRole } from "@hype/auth/role-rank";
 import type {
 	SponsorLineInput,
-	SponsorLineState,
 	StaffSponsorLine,
 	StaffSponsorLines,
 } from "@hype/contracts/sponsor-lines";
@@ -18,7 +17,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
+import { StatusPill } from "@/components/admin/kit/status-pill";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryState } from "@/components/site/query-state";
@@ -31,17 +30,10 @@ import { formatViewerDateTime } from "@/lib/utc";
 import { Section, TableSkeleton } from "../shared";
 import { SURFACE_LABELS } from "./draft";
 import { SponsorLineForm } from "./form";
+import { SPONSOR_STATES } from "./states";
 
 const KEY = ["admin", "sponsor-lines"] as const;
 const PATH = "/api/admin/sponsor-lines";
-
-const STATES: Record<SponsorLineState, { label: string; tone: Tone }> = {
-	ended: { label: "Ended", tone: "neutral" },
-	live: { label: "Showing now", tone: "good" },
-	pending: { label: "Waits for approval", tone: "wait" },
-	removed: { label: "Removed", tone: "bad" },
-	scheduled: { label: "Approved, not started", tone: "accent" },
-};
 
 function LineRow({
 	busy,
@@ -58,7 +50,7 @@ function LineRow({
 	onEdit: () => void;
 	onRemove: (reason: string) => void;
 }) {
-	const { label, tone } = STATES[line.state];
+	const { label, tone } = SPONSOR_STATES[line.state];
 	return (
 		<li className="grid gap-3 rounded-2xl bg-card p-4">
 			<div className="flex flex-wrap items-center gap-2">

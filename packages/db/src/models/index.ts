@@ -2,6 +2,8 @@
 // Do not reorder; only the owning package edits its own file.
 
 export * from "./account-deletions";
+// What ads and sponsors bring in (#953): counts a day and staff figures.
+export * from "./ad-earnings";
 export * from "./admin";
 // Admin XP ledger (#1164).
 export * from "./admin-xp";

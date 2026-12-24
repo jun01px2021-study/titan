@@ -1,8 +1,15 @@
 // GET /players/:id/sponsor-line (#99): the approved line without its scheme,
-// null for Titan+ members and for players known to be under 18.
+// null for Titan+ members and for players known to be under 18. Every line
+// handed out is counted for the server that asked (#953).
 import { beforeAll, beforeEach, expect, test } from "bun:test";
 
-import { mongoose, ProfileModel, SponsorLineModel, UserModel } from "@hype/db";
+import {
+	AdDayModel,
+	mongoose,
+	ProfileModel,
+	SponsorLineModel,
+	UserModel,
+} from "@hype/db";
 import type { PlayerSponsorLineResponse } from "@hype/game-contract";
 
 import type { App } from "../../../app";
@@ -71,6 +78,19 @@ test("a player gets the approved line, a Titan+ member or minor does not", async
 		{ $set: { plusUntil: new Date(Date.now() + DAY_MS) } }
 	);
 	expect(await read()).toBeNull();
+
+	// Two reads answered the line, the others answered null.
+	const counted = await AdDayModel.find({}).lean();
+	const shown = counted.reduce((sum, row) => sum + row.shown, 0);
+	expect(shown).toBe(2);
+	for (const row of counted) {
+		expect(String(row.lineId)).toBe(String(line._id));
+		expect(row).toMatchObject({
+			opened: 0,
+			place: sim.serverId,
+			source: "line",
+		});
+	}
 });
 
 test("only the player's own server may ask", async () => {

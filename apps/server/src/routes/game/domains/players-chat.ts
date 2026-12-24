@@ -27,7 +27,8 @@
 //   GET /players/:id/trade-post      the player's top open trade post as phrases for `!wts` (read only)
 //   GET /players/:id/guild-invites   open guild invites (#718, ./guild-invites.ts; private read)
 //   POST /players/:id/guild-invites/answer  accept or decline one for that player
-//   GET /players/:id/sponsor-line    the labelled sponsor line for this player, or null (#99; private read)
+//   GET /players/:id/sponsor-line    the labelled sponsor line for this player, or null (#99; private read);
+//                                    a line handed out is counted as shown for this server (#953)
 //   GET /stats/online
 import { CHAT_MENTION_MAX } from "@hype/contracts/chat";
 import {
@@ -60,6 +61,7 @@ import { z } from "zod";
 import { validate } from "../../../lib/http";
 import { describe } from "../../../lib/route-meta";
 import { SITE_ORIGIN } from "../../../lib/site";
+import { countGameSponsorLine } from "../../../services/ads/counts";
 import { gameSponsorLine } from "../../../services/chat/sponsor-lines";
 import {
 	mintMotdLink,
@@ -289,6 +291,9 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 			await assertPrivateRead(c, steamId64);
 			c.header("cache-control", "no-store");
 			const found = await gameSponsorLine(steamId64);
+			if (found) {
+				await countGameSponsorLine(found.id, String(gameServer(c)._id));
+			}
 			const body: PlayerSponsorLineResponse = {
 				line: found && {
 					id: found.id,

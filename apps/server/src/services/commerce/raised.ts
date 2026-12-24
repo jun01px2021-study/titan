@@ -167,17 +167,18 @@ function botDonations(from: Date, to: Date) {
 	);
 }
 
+/** The paid sponsored-server invoices of a period (also /admin/commerce/ad-earnings). */
+export const paidSponsorInvoices = (from: Date, to: Date) => ({
+	paidAt: { $gte: from, $lt: to },
+	// "pending_setup" is paid, waiting for the server to be set up.
+	status: { $in: ["paid", "pending_setup"] },
+});
+
 function sponsorInvoices(from: Date, to: Date) {
 	return usdRows(
 		"sponsors",
 		StartupInvoiceModel.aggregate([
-			{
-				$match: {
-					paidAt: { $gte: from, $lt: to },
-					// "pending_setup" is paid, waiting for the server to be set up.
-					status: { $in: ["paid", "pending_setup"] },
-				},
-			},
+			{ $match: paidSponsorInvoices(from, to) },
 			{
 				$group: {
 					// priceCents is the invoice total (the invoice page shows it as the total).

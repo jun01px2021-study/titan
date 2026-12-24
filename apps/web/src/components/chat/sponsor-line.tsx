@@ -1,6 +1,10 @@
+"use client";
+
+import type { AdCountKind } from "@hype/contracts/ad-earnings";
 import type { SponsorLine } from "@hype/contracts/sponsor-lines";
 import { Button } from "@hype/ui/components/button";
 import { XIcon } from "lucide-react";
+import { useEffect } from "react";
 
 /**
  * The labelled ad line above the message box of the chat page
@@ -9,10 +13,19 @@ import { XIcon } from "lucide-react";
 export function SponsorSlot({
 	line,
 	onClose,
+	onCount,
 }: {
 	line: SponsorLine | null;
 	onClose: () => void;
+	/** The line is on screen, or its link was opened (#953). */
+	onCount: (kind: AdCountKind) => void;
 }) {
+	const lineId = line?.id;
+	useEffect(() => {
+		if (lineId) {
+			onCount("shown");
+		}
+	}, [lineId, onCount]);
 	if (!line) {
 		return null;
 	}
@@ -27,6 +40,13 @@ export function SponsorSlot({
 			<a
 				className="line-clamp-2 min-w-0 flex-1 text-sm leading-5 underline-offset-2 hover:underline"
 				href={line.href}
+				onAuxClick={(e) => {
+					// The middle button opens a new tab too.
+					if (e.button === 1) {
+						onCount("opened");
+					}
+				}}
+				onClick={() => onCount("opened")}
 				rel="sponsored noopener noreferrer"
 				target="_blank"
 			>

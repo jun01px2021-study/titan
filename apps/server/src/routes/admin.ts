@@ -35,6 +35,7 @@
 //   /partner-servers/*                    admin   partner servers and their keys (#1146), see ./admin/partner-servers.ts
 //   /seasonal-events/*                    admin   the big events of the year on /events/seasonal (#144), see ./admin/seasonal-events.ts
 //   /sponsor-lines/*                      mod     the sponsor line in chat (#99); approving is admin, see ./admin/sponsor-lines.ts
+//   /ad-earnings/*                        admin   what ads and sponsors bring in (#953), see ./admin/ad-earnings.ts
 //   /daily-quotes/*                       mod     the quote of the day (#195), see ./admin/daily-quotes.ts
 //   POST   /users/:id/revoke-sessions    admin
 //   POST   /users/:id/season-excluded    admin   leave out of season standings and rewards (#753, staff log)
@@ -64,6 +65,7 @@ import { Hono } from "hono";
 import { type AppEnv, currentUser, requireRole } from "../lib/http";
 import { describe } from "../lib/route-meta";
 import { activityRoutes } from "./admin/activity";
+import { adEarningsAdminRoutes } from "./admin/ad-earnings";
 import { adminXpRoutes } from "./admin/admin-xp";
 import { applicationAdminRoutes } from "./admin/applications";
 import { banAppealAdminRoutes } from "./admin/ban-appeals";
@@ -145,6 +147,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", eventDatesAdminRoutes)
 	.route("/", seasonalEventsAdminRoutes)
 	.route("/", sponsorLinesAdminRoutes)
+	.route("/", adEarningsAdminRoutes)
 	.route("/", dailyQuotesAdminRoutes)
 	.route("/", activityRoutes)
 	.route("/", usersRoutes)

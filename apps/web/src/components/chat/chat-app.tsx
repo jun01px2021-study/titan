@@ -167,7 +167,11 @@ export function ChatApp({
 				{activeId ? (
 					<ChannelView
 						aboveComposer={
-							<SponsorSlot line={sponsor.line} onClose={sponsor.close} />
+							<SponsorSlot
+								line={sponsor.line}
+								onClose={sponsor.close}
+								onCount={sponsor.count}
+							/>
 						}
 						channel={active}
 						channelId={activeId}
