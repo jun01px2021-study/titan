@@ -243,6 +243,31 @@ function GroupTitle({ title }: { title: string }) {
 	);
 }
 
+/** The same boxes while the look is read, so the cards below stay put. */
+function ProfileLookLoading() {
+	return (
+		<>
+			<section className="rounded-lg bg-tint p-3">
+				<GroupTitle title="Your look" />
+				<Skeleton className="h-144 w-full rounded-lg" />
+			</section>
+			{LOOK_GROUPS.map((group) => (
+				<section className="rounded-lg bg-tint p-3" key={group.title}>
+					<GroupTitle title={group.title} />
+					<div className="flex flex-wrap gap-2">
+						{group.title === "Avatar" ? (
+							<Skeleton className="h-24 w-20 rounded-[13px]" />
+						) : null}
+						{group.slots.map((slot) => (
+							<Skeleton className="h-24 w-20 rounded-[13px]" key={slot.kind} />
+						))}
+					</div>
+				</section>
+			))}
+		</>
+	);
+}
+
 /** The signed-in player's profile look: the Loadout's, or as one `panel`. */
 export function ProfileLook({ panel }: { panel?: boolean }) {
 	const { data: me } = useMe();
@@ -251,7 +276,11 @@ export function ProfileLook({ panel }: { panel?: boolean }) {
 	const wear = useWearWardrobe();
 	const profile = me?.profile;
 	if (mine.isPending || !profile) {
-		return <Skeleton className="h-48 w-full rounded-lg" />;
+		return panel ? (
+			<Skeleton className="h-48 w-full rounded-lg" />
+		) : (
+			<ProfileLookLoading />
+		);
 	}
 	if (mine.isError) {
 		return (

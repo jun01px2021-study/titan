@@ -46,10 +46,11 @@ import {
 import { TOUCH_ROW } from "./touch";
 import { useMissionCopy } from "./use-mission-copy";
 
+/** As tall as the screen, so the note under the page stays put meanwhile. */
 function Opening({ children }: { children: string }) {
 	return (
-		<p className="flex items-center gap-2 py-10 text-muted-foreground text-sm">
-			<Loader2Icon className="size-4 animate-spin" />
+		<p className="flex min-h-svh items-start gap-2 py-10 text-muted-foreground text-sm">
+			<Loader2Icon className="mt-0.5 size-4 animate-spin" />
 			{children}
 		</p>
 	);

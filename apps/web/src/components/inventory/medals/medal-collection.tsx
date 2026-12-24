@@ -245,7 +245,6 @@ function MedalSection({
 function MedalTile({ medal, onOpen }: { medal: Medal; onOpen: () => void }) {
 	return (
 		<button
-			aria-label={`${medal.name}, ${medalRarity(medal.id)}, ${medal.earned ? "earned" : `${medal.how} Not earned.`}`}
 			className={cn(
 				"group/medal relative flex h-full w-full flex-col items-center gap-2 rounded-xl p-2 pt-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
 				medal.earned
@@ -270,7 +269,9 @@ function MedalTile({ medal, onOpen }: { medal: Medal; onOpen: () => void }) {
 					<LockIcon aria-hidden="true" className="size-3" />
 				)}
 			</span>
+			{/* The number drawn on the medal is not part of the button's name. */}
 			<span
+				aria-hidden="true"
 				className={cn(
 					"flex items-center justify-center",
 					!medal.earned && "opacity-45 grayscale"
@@ -294,6 +295,7 @@ function MedalTile({ medal, onOpen }: { medal: Medal; onOpen: () => void }) {
 			>
 				{medal.earned ? "Earned" : medal.how}
 			</span>
+			{medal.earned ? null : <span className="sr-only"> Not earned.</span>}
 		</button>
 	);
 }
