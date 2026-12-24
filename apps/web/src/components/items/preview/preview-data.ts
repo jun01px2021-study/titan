@@ -87,7 +87,7 @@ export interface PreviewItem {
 	/** Serial of this copy, when the place shows one: links to its history. */
 	serial?: number | null;
 	/** A Shiny copy (#313): the light and the star, "Shiny" before the name. */
-	shiny?: boolean | null;
+	shiny?: boolean;
 	/** The kills of a Strange copy (#316): its rank before the name, and a line. */
 	strange?: StrangeView | null;
 	/** How its owner styled this copy (#1678): its level, still colours. */

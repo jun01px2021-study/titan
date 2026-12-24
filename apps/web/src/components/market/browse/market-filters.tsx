@@ -187,12 +187,12 @@ export function MarketBar({
 							{
 								label: "I can afford",
 								on: filters.afford,
-								onChange: (afford) => onChange({ afford }),
+								onChange: (afford: boolean) => onChange({ afford }),
 							},
 							{
 								label: "I can trade for it",
 								on: filters.tradable,
-								onChange: (tradable) => onChange({ tradable }),
+								onChange: (tradable: boolean) => onChange({ tradable }),
 							},
 						]
 					: []),
