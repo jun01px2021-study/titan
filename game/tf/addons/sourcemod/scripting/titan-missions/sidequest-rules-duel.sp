@@ -44,6 +44,21 @@ stock int SideQuest_PlayMode(int kind, bool twoTeams, bool forcedTeam)
 }
 
 /**
+ * Whether the start or end of a contract is reported for both teams. The site
+ * takes a win for both only from a boss quest. The quiz and the quick kinds on
+ * a one-team server are co-op too, but that one team wins them: reported for
+ * both, the site refused the win and nobody was paid (#1945).
+ */
+stock bool SideQuest_IsBothTeams(int kind, bool coop, bool race, bool won)
+{
+	if (won)
+	{
+		return coop && SideQuest_IsBossKind(kind);
+	}
+	return coop || race;
+}
+
+/**
  * A first-to race (capture, extract, destroy, crits, escort, line, defuse,
  * supply, revive): the team that finished (`redDone`, `bluDone`) wins; both
  * on the same tick: the higher score, a tie fails. -1 when the clock ran out

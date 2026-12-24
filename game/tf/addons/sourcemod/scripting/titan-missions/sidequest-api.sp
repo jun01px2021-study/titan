@@ -2,10 +2,10 @@
 // (#865, #1251), sent as every team contract is (contract.sp). A race (#941)
 // starts as team "both" and ends as the winning team, or "both" when it fails.
 
-/** "red" or "blue", "both" for a race nobody has won and for a co-op boss contract (#1274). */
+/** "red" or "blue", "both" for a race nobody has won and for a co-op boss contract (#1274); SideQuest_IsBothTeams. */
 static void SideQuestApi_Team(bool won, char[] out, int maxlen)
 {
-	if (g_bSqCoop || (g_bSqRace && !won))
+	if (SideQuest_IsBothTeams(g_iSqKind, g_bSqCoop, g_bSqRace, won))
 	{
 		strcopy(out, maxlen, "both");
 		return;

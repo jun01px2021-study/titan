@@ -25,6 +25,7 @@ public void OnPluginStart()
 {
 	Tests_Begin("titan-missions-sq-duel");
 	Tests_Run("SideQuest_PlayMode", Test_PlayMode);
+	Tests_Run("SideQuest_IsBothTeams", Test_BothTeams);
 	Tests_Run("SideQuest_DuelFirst", Test_DuelFirst);
 	Tests_Run("SideQuest_DuelSurvive", Test_DuelSurvive);
 	Tests_Run("SideQuest_DuelCount", Test_DuelCount);
@@ -50,6 +51,21 @@ void Test_PlayMode()
 	AssertEq("one-team server: that team answers", SideQuest_PlayMode(SQ_KIND_QUIZ, false, false), SQ_MODE_TEAM);
 	AssertTrue("the tank is a boss", SideQuest_IsBossKind(SQ_KIND_TANK));
 	AssertFalse("capture is no boss", SideQuest_IsBossKind(SQ_KIND_CAPTURE));
+}
+
+/** The site refuses a win for both teams of every kind but a boss (TEAM_CONTRACT_BOSSES, #1945). */
+void Test_BothTeams()
+{
+	for (int kind = 0; kind < SQ_KIND_COUNT; kind++)
+	{
+		char what[64];
+		FormatEx(what, sizeof(what), "kind %d: a co-op win", kind);
+		AssertEq(what, SideQuest_IsBothTeams(kind, true, false, true), kind == SQ_KIND_TANK);
+	}
+	AssertFalse("a won race has one winner", SideQuest_IsBothTeams(SQ_KIND_HOTZONE, false, true, true));
+	AssertTrue("a race nobody won", SideQuest_IsBothTeams(SQ_KIND_HOTZONE, false, true, false));
+	AssertTrue("a co-op quiz nobody got", SideQuest_IsBothTeams(SQ_KIND_QUIZ, true, false, false));
+	AssertFalse("a one-team contract", SideQuest_IsBothTeams(SQ_KIND_GIANT, false, false, true));
 }
 
 void Test_DuelFirst()
