@@ -2,8 +2,9 @@
 // (#246). Most rows hold both the user id and the SteamID64 of their player,
 // and often only one of the two has an index. One side of an "or" without an
 // index makes the database read the whole collection: 9 million items to count
-// the few of one player. When every row must hold the id that has the index,
-// the other one finds nothing more, so it is left out.
+// the few of one player. When every row should hold the id that has the index,
+// the other one is only looked for on the rows that lack it: some older items
+// have a SteamID64 and no user id, and the index finds those quickly.
 import { mongoose } from "@hype/db";
 import type { Schema } from "mongoose";
 
@@ -37,7 +38,7 @@ export function lookupKeys(schema: Schema): Set<string> {
 interface Keys {
 	/** Has an index. */
 	indexed: Set<string>;
-	/** Has an index and is on every row. */
+	/** Has an index and is required, so few rows lack it. */
 	sure: Set<string>;
 }
 
@@ -85,11 +86,13 @@ export function ownKeys(plan: CollectionPlan, subject: Subject): Filter[] {
 	const or = (filter?.$or as Filter[] | undefined) ?? [];
 	const { indexed, sure } = keysOf(plan.collection);
 	const asked = new Set(or.map(pathOf));
-	return or.filter((key) => {
+	return or.map((key) => {
 		const path = pathOf(key);
-		return (
-			indexed.has(path) ||
-			!sameAs(path).some((id) => asked.has(id) && sure.has(id))
-		);
+		if (indexed.has(path)) {
+			return key;
+		}
+		const other = sameAs(path).find((id) => asked.has(id) && sure.has(id));
+		// `null` also finds the rows without the field.
+		return other ? { ...key, [other]: null } : key;
 	});
 }

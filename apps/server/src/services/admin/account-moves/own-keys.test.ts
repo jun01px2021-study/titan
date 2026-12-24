@@ -13,6 +13,8 @@ const subject: Subject = {
 	steamId: STEAM,
 	userId: new mongoose.Types.ObjectId(),
 };
+/** A user id is stored as an ObjectId or as its string. */
+const BY_USER = { $in: [subject.userId, String(subject.userId)] };
 
 /** Collections with hundreds of thousands of rows or more on titan.tf. */
 const LARGE = [
@@ -35,32 +37,46 @@ function planOf(collection: string) {
 	return plan;
 }
 
-const pathsOf = (collection: string, who = subject) =>
-	ownKeys(planOf(collection), who).flatMap((key) => Object.keys(key));
+const keysOf = (collection: string, who = subject) =>
+	ownKeys(planOf(collection), who);
 
 describe("the ids an account's rows are counted by", () => {
-	test("items by user id, chat lines by SteamID64: the one with an index", () => {
-		expect(pathsOf("store_inventory")).toEqual(["userId"]);
-		expect(pathsOf("chat_messages")).toEqual(["steamId"]);
+	test("items by user id, and by SteamID64 only where the user id is missing", () => {
+		const keys = keysOf("store_inventory");
+		expect(keys).toHaveLength(2);
+		expect(keys).toContainEqual({ userId: BY_USER });
+		expect(keys).toContainEqual({ steamId: STEAM, userId: null });
+	});
+
+	test("chat lines the other way round: there the SteamID64 has the index", () => {
+		const keys = keysOf("chat_messages");
+		expect(keys).toHaveLength(2);
+		expect(keys).toContainEqual({ steamId: STEAM });
+		expect(keys).toContainEqual({ steamId: null, userId: BY_USER });
 	});
 
 	test("the other id stays when it is the only one asked for", () => {
-		expect(pathsOf("chat_messages", { ...subject, steamId: null })).toEqual([
-			"userId",
+		expect(keysOf("chat_messages", { ...subject, steamId: null })).toEqual([
+			{ userId: BY_USER },
 		]);
 	});
 
-	test("both stay when the one with the index may be missing on a row", () => {
+	test("both stay as they are when many rows may lack the one with the index", () => {
 		// A game event can have no SteamID64.
-		expect(pathsOf("game_events").sort()).toEqual(["steamId", "userId"]);
+		const keys = keysOf("game_events");
+		expect(keys).toHaveLength(2);
+		expect(keys).toContainEqual({ steamId: STEAM });
+		expect(keys).toContainEqual({ userId: BY_USER });
 	});
 
-	test.each(LARGE)("%s: every id has an index", (collection) => {
+	test.each(LARGE)("%s: every side of the or has an index", (collection) => {
 		const { schema } = planOf(collection).model;
 		const indexed = lookupKeys(schema);
-		const paths = pathsOf(collection);
-		expect(paths.length).toBeGreaterThan(0);
-		expect(paths.filter((path) => !indexed.has(path))).toEqual([]);
+		const keys = keysOf(collection);
+		expect(keys.length).toBeGreaterThan(0);
+		for (const key of keys) {
+			expect(Object.keys(key).some((path) => indexed.has(path))).toBe(true);
+		}
 	});
 
 	test("no collection with rows of the account is left out", () => {
