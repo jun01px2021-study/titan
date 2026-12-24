@@ -10,13 +10,8 @@ import type { NameTags } from "@/components/name-tags/types";
 import { WornTitle } from "@/components/name-tags/worn-title";
 import { nameColorStyle } from "@/lib/name-color";
 
-import {
-	type FlairContext,
-	nameplateClass,
-	nameStyleClass,
-	ownerAttr,
-	wornId,
-} from "./flair-model";
+import { PlateArt, plateHost, StyledName } from "./art";
+import { type FlairContext, ownerAttr, wornId } from "./flair-model";
 
 /**
  * A player's display name: the existing coloured name (Titan+ colour through
@@ -108,20 +103,14 @@ function FlairName({
 	}
 	return (
 		<span
-			className={cn(plate && "flair-plate-host", className)}
+			className={cn(plate && plateHost(plate), className)}
 			data-flair-context={context}
 			data-flair-owner={ownerAttr(steamId)}
 			style={nameColorStyle(nameColor)}
 		>
-			{plate ? (
-				<span aria-hidden className={nameplateClass(plate)} data-flair-art="" />
-			) : null}
+			{plate ? <PlateArt id={plate} /> : null}
 			{tagged(
-				style ? (
-					<span className={nameStyleClass(style)}>{children}</span>
-				) : (
-					children
-				)
+				style ? <StyledName id={style}>{children}</StyledName> : children
 			)}
 		</span>
 	);

@@ -9,7 +9,11 @@ import { flairSlug } from "@/components/flair/flair-model";
 const NETWORK_URL_RE = /url\(["']?https?:/;
 const CLASS_RE = /flair-effect (flair-fx-[a-z-]+)/;
 
-const css = ["../../flair.css", "../../flair-effects.css"]
+const css = [
+	"../../flair.css",
+	"../../flair-effects.css",
+	"../../flair-looks.css",
+]
 	.map((f) => readFileSync(new URL(f, import.meta.url), "utf8"))
 	.join("\n");
 

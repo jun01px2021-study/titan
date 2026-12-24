@@ -2,6 +2,7 @@
 // gives every item its source: a season item is a season reward, a medal is a
 // legacy medal, an id in the earned table is earned, anything else is sold at
 // its quality's price.
+import type { FlairDrawing } from "./flair-drawing";
 import {
 	EARNED_SOURCES,
 	type FlairSource,
@@ -69,7 +70,10 @@ export interface FlairItem {
 	animated: boolean;
 	/** Set on a birthday hat: the year it is given on the player's birthday. Never sold. */
 	birthday?: number;
-	blurb: string;
+	/** What it is, in a line. Most looks have theirs in ./flair-words. */
+	blurb?: string;
+	/** Set on a drawn look: its picture is a file of its own (#1837). */
+	drawing?: FlairDrawing;
 	/**
 	 * Set on an event item: the event's name. Earned in that event only, never
 	 * sold, and listed only to its owners.
@@ -113,7 +117,8 @@ export const flairItem = (
 	kind: FlairKind,
 	id: string,
 	name: string,
-	blurb: string,
+	/** Null when its words are in ./flair-words, so that every page is lighter. */
+	blurb: string | null = null,
 	{
 		animated = false,
 		event,
@@ -127,7 +132,7 @@ export const flairItem = (
 	} = {}
 ): FlairItem => ({
 	animated,
-	blurb,
+	...(blurb === null ? {} : { blurb }),
 	...(event ? { event } : {}),
 	id,
 	kind,
@@ -136,6 +141,31 @@ export const flairItem = (
 	...(season ? { season } : {}),
 	source: sourceOf(kind, id, quality, season, event),
 });
+
+/**
+ * The drawn looks of one kind (#1837), from rows of id, name, quality, moving
+ * layers and a nameplate's tone. A look with a moving layer is animated. Their
+ * words are in ./flair-words, so a page that only draws them stays light.
+ */
+export const drawnFlair = (
+	kind: FlairKind,
+	rows: readonly (readonly [
+		id: string,
+		name: string,
+		quality: ItemQuality,
+		layers?: FlairDrawing["layers"],
+		tone?: string,
+	])[]
+): FlairItem[] =>
+	rows.map(([id, name, quality, layers = [], tone]) => ({
+		animated: layers.length > 0,
+		drawing: { layers, ...(tone ? { tone } : {}) },
+		id,
+		kind,
+		name,
+		quality,
+		source: sourceOf(kind, id, quality, undefined, undefined),
+	}));
 
 /**
  * Christmas 2026: 1 Dec 2026 00:00 UTC up to (not including) 28 Feb 2027

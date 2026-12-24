@@ -9,6 +9,8 @@
 export type SiteFetch = (path: string, init?: RequestInit) => Promise<Response>;
 
 export interface Platform {
+	/** The address of a picture of the site's own, from its path. */
+	art: (path: string) => string;
 	/**
 	 * A picture in a post that can't load: `hide` takes it out (the website,
 	 * where many old posts link expired uploads), `retry` puts a retry button in
@@ -33,6 +35,7 @@ export interface Platform {
 }
 
 const site: Platform = {
+	art: (path) => path,
 	failedPicture: "hide",
 	// Looked up on each call, so a test can stand in for the global.
 	fetch: (path, init) => fetch(path, init),

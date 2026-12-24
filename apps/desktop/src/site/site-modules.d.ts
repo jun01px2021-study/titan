@@ -183,6 +183,7 @@ declare module "@hype/site/lib/platform" {
 	) => Promise<Response>;
 
 	export interface Platform {
+		art: (path: string) => string;
 		failedPicture: "hide" | "retry";
 		fetch: SiteFetch;
 		openVideo: ((url: string) => void) | null;

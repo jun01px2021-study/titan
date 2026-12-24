@@ -2,10 +2,17 @@
 // hooks, so the wrappers render on the server as well as in client trees.
 // Every piece is decorative (aria-hidden) and marked `data-flair-art`, the
 // hook the quiet look and "Show other players' flair" use to hide it.
+import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 
-import { flairSlug, isAnimated } from "./flair-model";
+import {
+	flairSlug,
+	isAnimated,
+	nameplateClass,
+	nameStyleClass,
+} from "./flair-model";
+import { LookArt, LookName, LookSwarm } from "./look-art";
 
 export const ART = { "aria-hidden": true, "data-flair-art": "" } as const;
 
@@ -118,6 +125,10 @@ const FRAME_SHAPES: Record<string, ReactNode> = {
 
 /** An avatar frame, drawn around the avatar. */
 export function FrameArt({ id }: { id: string }) {
+	const drawing = findFlairItem(id)?.drawing;
+	if (drawing) {
+		return <LookArt className="flair-frame" drawing={drawing} id={id} />;
+	}
 	const slug = flairSlug(id);
 	const className = cn(
 		"flair-frame",
@@ -146,6 +157,43 @@ export function FrameArt({ id }: { id: string }) {
 		</svg>
 	);
 }
+
+/* ------------------------------ nameplates ------------------------------- */
+
+/** The strip behind a name in lists: it fills the name's box (`plateHost`). */
+export function PlateArt({ id }: { id: string }) {
+	const drawing = findFlairItem(id)?.drawing;
+	return drawing ? (
+		<LookArt className="flair-plate" drawing={drawing} id={id} />
+	) : (
+		<span {...ART} className={nameplateClass(id)} />
+	);
+}
+
+/** A name in its style. */
+export function StyledName({
+	children,
+	id,
+}: {
+	children: ReactNode;
+	id: string;
+}) {
+	const drawing = findFlairItem(id)?.drawing;
+	return drawing ? (
+		<LookName drawing={drawing} id={id}>
+			{children}
+		</LookName>
+	) : (
+		<span className={nameStyleClass(id)}>{children}</span>
+	);
+}
+
+/** Classes of the name's box around a nameplate. */
+export const plateHost = (id: string): string =>
+	cn(
+		"flair-plate-host",
+		findFlairItem(id)?.drawing && "flair-plate-host--look"
+	);
 
 /* -------------------------------- effects -------------------------------- */
 
@@ -277,6 +325,17 @@ export function EffectArt({
 	onScreen?: boolean;
 	className?: string;
 }) {
+	const drawing = findFlairItem(id)?.drawing;
+	if (drawing) {
+		return (
+			<LookSwarm
+				className={className}
+				drawing={drawing}
+				id={id}
+				onScreen={onScreen}
+			/>
+		);
+	}
 	const effect = EFFECTS[flairSlug(id)];
 	if (!effect) {
 		return null;
@@ -304,6 +363,16 @@ export function BannerArt({
 	id: string;
 	className?: string;
 }) {
+	const drawing = findFlairItem(id)?.drawing;
+	if (drawing) {
+		return (
+			<LookArt
+				className={cn("flair-banner", className)}
+				drawing={drawing}
+				id={id}
+			/>
+		);
+	}
 	return (
 		<span
 			{...ART}

@@ -40,6 +40,7 @@ import {
 	TITAN_BIRTHDAY_FLAIR,
 	titanBirthdayEvent,
 } from "./flair-titan-birthday";
+import { flairBlurb } from "./flair-words";
 import { ITEM_QUALITIES } from "./items";
 
 const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
@@ -67,7 +68,7 @@ describe("flair catalogue", () => {
 		expect(findFlairItem("nope")).toBeUndefined();
 	});
 
-	test("counts per kind (106 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 3 medals, 5 birthday hats)", () => {
+	test("counts per kind (154 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 3 medals, 5 birthday hats)", () => {
 		const counts = Object.fromEntries(
 			FLAIR_KINDS.map((kind) => [kind, flairOfKind(kind).length])
 		);
@@ -75,15 +76,15 @@ describe("flair catalogue", () => {
 			backdrop: 30,
 			banner: 15,
 			effect: 10,
-			frame: 6,
+			frame: 30,
 			badge: 3,
 			hat: 42,
 			nameStyle: 6,
-			nameplate: 6,
+			nameplate: 30,
 			theme: 9,
 		});
-		expect(FLAIR).toHaveLength(127);
-		expect(FLAIR.filter(regular)).toHaveLength(106);
+		expect(FLAIR).toHaveLength(175);
+		expect(FLAIR.filter(regular)).toHaveLength(154);
 	});
 
 	test("items are spread over every source", () => {
@@ -100,7 +101,7 @@ describe("flair catalogue", () => {
 			// None since #438: those are sold now.
 			playtime: 0,
 			season: 1,
-			shop: 74,
+			shop: 122,
 		});
 		// Every single piece can be earned somewhere, not only bought.
 		for (const kind of SINGLE_KINDS) {
@@ -275,7 +276,7 @@ describe("flair catalogue", () => {
 		expect(seasonOpen(party, CHRISTMAS_2026.from)).toBe(false);
 	});
 
-	test("qualities come from the item scale; every single kind has commons and a rare", () => {
+	test("qualities come from the item scale; every single kind has a rare, and a quarter or more are commons", () => {
 		for (const i of FLAIR) {
 			expect(ITEM_QUALITIES).toContain(i.quality);
 		}
@@ -286,14 +287,15 @@ describe("flair catalogue", () => {
 			).toBeGreaterThanOrEqual(1);
 			expect(
 				items.filter((i) => i.quality === "Common").length
-			).toBeGreaterThan(items.length / 2);
+			).toBeGreaterThanOrEqual(items.length / 4);
 		}
 	});
 
 	test("names and blurbs are plain text without em dashes", () => {
 		for (const i of FLAIR) {
 			expect(i.name).not.toContain("—");
-			expect(i.blurb).not.toContain("—");
+			expect(flairBlurb(i).length).toBeGreaterThan(0);
+			expect(flairBlurb(i)).not.toContain("—");
 			expect(i.name[0]).toBe(i.name[0]?.toUpperCase());
 		}
 	});
@@ -379,6 +381,9 @@ describe("flair catalogue", () => {
 		walk("flair-catalog.ts");
 		expect([...seen].sort()).toEqual([
 			"./flair-birthday.ts",
+			"./flair-drawing.ts",
+			"./flair-drawn-frames.ts",
+			"./flair-drawn-plates.ts",
 			"./flair-item.ts",
 			"./flair-items-avatar.ts",
 			"./flair-items-look.ts",

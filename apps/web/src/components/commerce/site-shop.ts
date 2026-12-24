@@ -24,6 +24,7 @@ import {
 	type FlairItem,
 	flairPriceCents,
 } from "@hype/contracts/flair-catalog";
+import { flairBlurb } from "@hype/contracts/flair-words";
 import { SITE_LOOK_KINDS, siteLookKind } from "@hype/contracts/site-look-kinds";
 import {
 	KIND_LABEL,
@@ -73,7 +74,7 @@ const fromFlair = (item: FlairItem): SiteShopItem[] => {
 		? []
 		: [
 				{
-					blurb: item.blurb,
+					blurb: flairBlurb(item),
 					flair: item,
 					group: item.kind,
 					id: item.id,

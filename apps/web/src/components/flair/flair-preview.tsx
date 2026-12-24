@@ -217,9 +217,9 @@ export function Swatch({
 			);
 		case "nameplate":
 			return (
-				<span className="grid h-12 place-items-center">
+				<span className="grid h-12 items-center">
 					<PlayerName
-						className="font-medium text-xs"
+						className="block truncate text-center font-medium text-xs"
 						flair={loadout}
 						steamId={owner}
 					>

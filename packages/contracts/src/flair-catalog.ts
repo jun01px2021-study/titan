@@ -6,8 +6,9 @@
 // profile effect, a profile banner, a name style and a medal next to the name.
 // A profile theme (./flair-themes) is all of those but the hat and the medal in
 // one item, with a page scene and colours of its own.
-// All art is drawn in CSS and inline SVG by the web app
-// (apps/web/src/components/flair); this list holds ids, names and how to get
+// Art is drawn in CSS and inline SVG by the web app
+// (apps/web/src/components/flair), or is a picture of its own per item (the
+// drawn looks, ./flair-drawing); this list holds ids, names and how to get
 // each one (`source`). Some items are sold for credits in the shop; the rest
 // are earned: by battle pass levels, achievements and contracts, by a season's campaign contract, on a birthday, or from the
 // legacy roster.
@@ -23,10 +24,13 @@
 //
 // Split by responsibility: ./flair-source (how an item is got, prices, the
 // earned table), ./flair-item (kinds, seasons, the item builder),
-// ./flair-items-avatar and ./flair-items-profile (the lists), ./flair-legacy
+// ./flair-items-avatar and ./flair-items-profile (the lists), ./flair-drawn-*
+// (the drawn looks, their words in ./flair-words), ./flair-legacy
 // (the medals' rules). This file joins them and answers lookups; import from
 // here.
 import { BIRTHDAY_FLAIR } from "./flair-birthday";
+import { DRAWN_FRAMES } from "./flair-drawn-frames";
+import { DRAWN_PLATES } from "./flair-drawn-plates";
 import { FLAIR_KINDS, type FlairItem, type FlairKind } from "./flair-item";
 import { AVATAR_FLAIR } from "./flair-items-avatar";
 import { PROFILE_FLAIR } from "./flair-items-profile";
@@ -44,6 +48,8 @@ export * from "./flair-themes";
 export const FLAIR: readonly FlairItem[] = [
 	...AVATAR_FLAIR,
 	...PROFILE_FLAIR,
+	...DRAWN_FRAMES,
+	...DRAWN_PLATES,
 	...BIRTHDAY_FLAIR,
 	...TITAN_BIRTHDAY_FLAIR,
 	...THEME_FLAIR,

@@ -237,52 +237,15 @@ export const AVATAR_FLAIR: readonly FlairItem[] = [
 	),
 
 	// Frames: a ring or ornament around the avatar.
-	flairItem(
-		"frame",
-		"frame-ring",
-		"Thin ring",
-		"One clean line around your avatar."
-	),
-	flairItem(
-		"frame",
-		"frame-double",
-		"Double ring",
-		"Two thin lines with a gap between."
-	),
-	flairItem(
-		"frame",
-		"frame-dashed",
-		"Dashed ring",
-		"A dashed line that turns slowly.",
-		{
-			animated: true,
-		}
-	),
-	flairItem(
-		"frame",
-		"frame-ember",
-		"Ember ring",
-		"A warm ring that glows and fades.",
-		{
-			animated: true,
-		}
-	),
-	flairItem(
-		"frame",
-		"frame-laurel",
-		"Laurel",
-		"Two leafy branches around the bottom."
-	),
-	flairItem(
-		"frame",
-		"frame-spectrum",
-		"Spectrum ring",
-		"The 2026 colours, turning.",
-		{
-			animated: true,
-			quality: "Rare",
-		}
-	),
+	flairItem("frame", "frame-ring", "Thin ring"),
+	flairItem("frame", "frame-double", "Double ring"),
+	flairItem("frame", "frame-dashed", "Dashed ring", null, { animated: true }),
+	flairItem("frame", "frame-ember", "Ember ring", null, { animated: true }),
+	flairItem("frame", "frame-laurel", "Laurel"),
+	flairItem("frame", "frame-spectrum", "Spectrum ring", null, {
+		animated: true,
+		quality: "Rare",
+	}),
 
 	// Backdrops: the background behind an avatar picture that has none of its
 	// own (the in-game look). A Steam picture covers it.

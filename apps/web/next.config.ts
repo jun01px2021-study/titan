@@ -69,6 +69,7 @@ const nextConfig: NextConfig = {
 				"/flags/:path*",
 				"/fonts/theme/:path*",
 				"/landing/:path*",
+				"/looks/:path*",
 				"/themes/:path*",
 			].map((source) => ({
 				headers: [

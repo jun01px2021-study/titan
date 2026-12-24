@@ -33,7 +33,10 @@ describe("avatar backdrops", () => {
 	test("moving banners and name styles have a rule for their motion", () => {
 		for (const kind of ["banner", "nameStyle"] as const) {
 			const prefix = kind === "banner" ? "flair-banner" : "flair-name";
-			for (const item of flairOfKind(kind).filter((i) => i.animated)) {
+			// A drawn look brings its motion with it (drawn-looks.test.tsx).
+			for (const item of flairOfKind(kind).filter(
+				(i) => i.animated && !i.drawing
+			)) {
 				expect(css).toContain(`.${prefix}--${flairSlug(item.id)}.flair-anim`);
 			}
 		}

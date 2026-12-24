@@ -1,0 +1,493 @@
+/*
+ * Drawn looks (#1837): frames, nameplates, banners, name styles and effects
+ * whose picture is a file in public/looks, drawn by look-art.tsx
+ * (packages/site/src/components/flair). The picture is a column of panels, the
+ * still ones first, then one per moving layer; each `<i>` shows the panel at
+ * --panel. Motion is transform and opacity only, and flair.css holds it still
+ * in lists, off screen and for reduced motion: a layer at rest lies where it
+ * was drawn.
+ */
+@layer components {
+	.flair-look i {
+		position: absolute;
+		inset: 0;
+		background:
+			var(--look) 0 var(--panel) / 100% calc(var(--panels) * 100%) no-repeat;
+		transform-origin: var(--at, 50% 50%);
+		animation: var(--move, none);
+	}
+
+	/* A nameplate's drawing keeps its shape at the right-hand end, with its
+	   emblem in the last square. The strip runs on to the left in --tone, and
+	   everything behind the name is faint, so the name reads by day and night. */
+	.flair-plate-host--look {
+		padding-inline-end: 1.9em;
+	}
+	.flair-plate.flair-look {
+		background: var(--tone);
+		mask-image: linear-gradient(to left, #000 1.6em, rgb(0 0 0 / 0.3) 2.6em);
+	}
+	:where(.flair-plate).flair-look i {
+		inset: 0 0 0 auto;
+		aspect-ratio: 8;
+		transform-origin: var(--at, 93.75% 50%);
+	}
+
+	/* A banner covers the header whatever its shape, from the middle out. */
+	.flair-banner.flair-look {
+		container-type: size;
+	}
+	:where(.flair-banner).flair-look i {
+		inset: 50% auto auto 50%;
+		width: max(100cqw, 400cqh);
+		aspect-ratio: 4;
+		translate: -50% -50%;
+	}
+
+	/* A drawn name: 1em is 20 units of its picture, and a panel (120 by 32)
+	   starts 0.2em above the letters. Text clipping leaves no layer to move, so
+	   a drifting fill moves its background; a name is small, so it is cheap. */
+	.flair-name--look {
+		--fill: -0.2em;
+		position: relative;
+		-webkit-text-fill-color: transparent;
+		background:
+			var(--look) 0 var(--fill) / 6em calc(var(--panels) * 1.6em) repeat-x;
+		-webkit-background-clip: text;
+		background-clip: text;
+		animation: var(--move, none);
+	}
+	.dark .flair-name--look {
+		--fill: -1.8em;
+	}
+	.flair-name-round {
+		position: absolute;
+		inset: -0.2em 0 auto;
+		height: 1.6em;
+		overflow-x: clip;
+		pointer-events: none;
+	}
+	.flair-name-round i {
+		position: absolute;
+		inset: 0;
+		background:
+			var(--look) 0 var(--panel) / 6em calc(var(--panels) * 1.6em) repeat-x;
+		animation: var(--move, none);
+	}
+	.flair-name-round .flair-part--once {
+		background-repeat: no-repeat;
+	}
+
+	/* A drawn effect: every small picture has its place on the header, where it
+	   lies when nothing moves, and each path runs through that place. */
+	.flair-fx-look {
+		container-type: size;
+	}
+	.flair-fx-look i {
+		top: calc(var(--y) * 1%);
+		width: calc(var(--s) * 1px);
+		aspect-ratio: 1;
+		background:
+			var(--look) 0 var(--panel) / 100% calc(var(--panels) * 100%) no-repeat;
+		animation: var(--move);
+	}
+
+	/* ------------------------------- moves -------------------------------- */
+	@keyframes look-drift {
+		to {
+			background-position-x: 6em;
+		}
+	}
+	@keyframes look-spin {
+		to {
+			transform: rotate(1turn);
+		}
+	}
+	@keyframes look-swing {
+		from {
+			transform: rotate(-9deg);
+		}
+		to {
+			transform: rotate(9deg);
+		}
+	}
+	@keyframes look-sway {
+		from {
+			transform: translateX(-2.5%);
+		}
+		to {
+			transform: translateX(2.5%);
+		}
+	}
+	@keyframes look-bob {
+		from {
+			transform: translateY(-3%);
+		}
+		to {
+			transform: translateY(3%);
+		}
+	}
+	@keyframes look-hop {
+		0%,
+		60%,
+		100% {
+			transform: translateY(0);
+		}
+		20% {
+			transform: translateY(-12%);
+		}
+		40% {
+			transform: translateY(0);
+		}
+		50% {
+			transform: translateY(-4%);
+		}
+	}
+	@keyframes look-pulse {
+		from {
+			transform: scale(0.95);
+		}
+		to {
+			transform: scale(1.05);
+		}
+	}
+	@keyframes look-beat {
+		0%,
+		30%,
+		100% {
+			transform: scale(1);
+		}
+		8% {
+			transform: scale(1.1);
+		}
+		16% {
+			transform: scale(0.98);
+		}
+		22% {
+			transform: scale(1.07);
+		}
+	}
+	@keyframes look-glow {
+		from {
+			opacity: 1;
+		}
+		to {
+			opacity: 0.25;
+		}
+	}
+	@keyframes look-blink {
+		0% {
+			opacity: 1;
+		}
+		50% {
+			opacity: 0;
+		}
+	}
+	@keyframes look-flicker {
+		0%,
+		18%,
+		24%,
+		52%,
+		60%,
+		100% {
+			opacity: 1;
+		}
+		20%,
+		56% {
+			opacity: 0.35;
+		}
+		22%,
+		54% {
+			opacity: 0.8;
+		}
+	}
+	@keyframes look-twinkle {
+		from {
+			opacity: 1;
+			transform: scale(1);
+		}
+		to {
+			opacity: 0.2;
+			transform: scale(0.8);
+		}
+	}
+	@keyframes look-flash {
+		0%,
+		12%,
+		100% {
+			opacity: 1;
+		}
+		20%,
+		92% {
+			opacity: 0;
+		}
+	}
+	@keyframes look-shake {
+		0%,
+		30%,
+		100% {
+			transform: none;
+		}
+		5%,
+		15%,
+		25% {
+			transform: translate(-1.5%, 1%) rotate(-1.5deg);
+		}
+		10%,
+		20% {
+			transform: translate(1.5%, -1%) rotate(1.5deg);
+		}
+	}
+	@keyframes look-recoil {
+		0%,
+		45%,
+		100% {
+			transform: translateX(0);
+		}
+		6% {
+			transform: translateX(-5%);
+		}
+	}
+	@keyframes look-flip {
+		0%,
+		40%,
+		100% {
+			transform: scaleX(1);
+		}
+		55% {
+			transform: scaleX(0.05);
+		}
+		70% {
+			transform: scaleX(-1);
+		}
+		85% {
+			transform: scaleX(0.05);
+		}
+	}
+	@keyframes look-pop {
+		0%,
+		55%,
+		100% {
+			opacity: 1;
+			transform: scale(1);
+		}
+		65%,
+		80% {
+			opacity: 0;
+			transform: scale(0.3);
+		}
+		90% {
+			opacity: 1;
+			transform: scale(1.12);
+		}
+	}
+	@keyframes look-peek {
+		0%,
+		45%,
+		100% {
+			transform: translateY(0);
+		}
+		60%,
+		85% {
+			transform: translateY(40%);
+		}
+	}
+	@keyframes look-ring {
+		0% {
+			opacity: 1;
+			transform: scale(0.7);
+		}
+		80%,
+		100% {
+			opacity: 0;
+			transform: scale(1.18);
+		}
+	}
+	@keyframes look-pass {
+		from {
+			transform: translateX(100%);
+		}
+		to {
+			transform: translateX(-100%);
+		}
+	}
+	@keyframes look-rise {
+		0% {
+			opacity: 0;
+			transform: translateY(30%);
+		}
+		25%,
+		60% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			transform: translateY(-30%);
+		}
+	}
+	@keyframes look-fall {
+		0% {
+			opacity: 0;
+			transform: translateY(-30%);
+		}
+		25%,
+		60% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			transform: translateY(30%);
+		}
+	}
+
+	/* ------------------------------- paths -------------------------------- */
+	/* --y is the place's height in % of the header, --s the picture's width. */
+	@keyframes swarm-fall {
+		from {
+			transform: translate(-8px, calc(var(--y) * -1cqh - var(--s) * 1px))
+				rotate(-12deg);
+		}
+		50% {
+			transform: translate(8px, calc(50cqh - var(--y) * 1cqh)) rotate(12deg);
+		}
+		to {
+			transform: translate(-8px, calc(100cqh - var(--y) * 1cqh)) rotate(-12deg);
+		}
+	}
+	@keyframes swarm-tumble {
+		from {
+			transform: translateY(calc(var(--y) * -1cqh - var(--s) * 1px));
+		}
+		to {
+			transform: translateY(calc(100cqh - var(--y) * 1cqh)) rotate(2turn);
+		}
+	}
+	@keyframes swarm-rise {
+		from {
+			transform: translate(-6px, calc(100cqh - var(--y) * 1cqh));
+		}
+		50% {
+			transform: translate(6px, calc(50cqh - var(--y) * 1cqh));
+		}
+		to {
+			transform: translate(-6px, calc(var(--y) * -1cqh - var(--s) * 1px));
+		}
+	}
+	@keyframes swarm-cross {
+		from {
+			transform: translateX(calc(-100cqw - var(--s) * 1px));
+		}
+		25%,
+		75% {
+			translate: 0 -5px;
+		}
+		50% {
+			translate: 0 5px;
+		}
+		to {
+			transform: translateX(calc(100cqw + var(--s) * 1px));
+		}
+	}
+	@keyframes swarm-return {
+		from {
+			transform: translateX(calc(100cqw + var(--s) * 1px));
+		}
+		25%,
+		75% {
+			translate: 0 -5px;
+		}
+		50% {
+			translate: 0 5px;
+		}
+		to {
+			transform: translateX(calc(-100cqw - var(--s) * 1px));
+		}
+	}
+	@keyframes swarm-march {
+		from {
+			transform: translate(
+				calc(-100cqw - var(--s) * 1px),
+				calc(100cqh - var(--y) * 1cqh - var(--s) * 1px)
+			);
+		}
+		to {
+			transform: translate(
+				calc(100cqw + var(--s) * 1px),
+				calc(100cqh - var(--y) * 1cqh - var(--s) * 1px)
+			);
+		}
+	}
+	@keyframes swarm-dive {
+		from {
+			transform: translate(-70cqh, calc(var(--y) * -1cqh - var(--s) * 1px));
+		}
+		to {
+			transform: translate(
+				calc(30cqh + var(--s) * 1px),
+				calc(100cqh - var(--y) * 1cqh)
+			);
+		}
+	}
+	@keyframes swarm-arc {
+		0% {
+			transform: translate(-45cqw, calc(100cqh - var(--y) * 1cqh));
+			animation-timing-function: cubic-bezier(0.33, 0.66, 0.66, 1);
+		}
+		50% {
+			transform: translate(0, calc(10cqh - var(--y) * 1cqh)) rotate(0.5turn);
+			animation-timing-function: cubic-bezier(0.33, 0, 0.66, 0.33);
+		}
+		100% {
+			transform: translate(45cqw, calc(100cqh - var(--y) * 1cqh)) rotate(1turn);
+		}
+	}
+	@keyframes swarm-hover {
+		from {
+			transform: translateY(-7px) rotate(-5deg);
+		}
+		to {
+			transform: translateY(7px) rotate(5deg);
+		}
+	}
+	@keyframes swarm-whirl {
+		to {
+			transform: rotate(1turn);
+		}
+	}
+	@keyframes swarm-twinkle {
+		from {
+			opacity: 1;
+			transform: scale(1);
+		}
+		to {
+			opacity: 0;
+			transform: scale(0.4);
+		}
+	}
+	@keyframes swarm-burst {
+		0% {
+			opacity: 0;
+			transform: scale(0.2);
+		}
+		15% {
+			opacity: 1;
+			transform: scale(1);
+		}
+		45%,
+		100% {
+			opacity: 0;
+			transform: scale(1.35);
+		}
+	}
+	@keyframes swarm-peek {
+		0%,
+		55%,
+		100% {
+			transform: translateY(calc(100cqh - var(--y) * 1cqh));
+		}
+		12%,
+		42% {
+			transform: translateY(calc(100cqh - var(--y) * 1cqh - var(--s) * 0.8px));
+		}
+	}
+}

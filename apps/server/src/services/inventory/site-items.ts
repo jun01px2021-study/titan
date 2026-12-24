@@ -18,6 +18,7 @@ import {
 	flairPriceCents,
 	flairTradeable,
 } from "@hype/contracts/flair-catalog";
+import { flairBlurb } from "@hype/contracts/flair-words";
 import {
 	SITE_FLAIR_IDS,
 	SITE_ITEM_TYPE,
@@ -68,7 +69,7 @@ function flairDef(id: string): CatalogItemDef[] {
 	}
 	return [
 		{
-			description: `${FLAIR_KIND_LABEL[item.kind]}. ${item.blurb}`,
+			description: `${FLAIR_KIND_LABEL[item.kind]}. ${flairBlurb(item)}`,
 			function: siteItemFunction({ id, source: "flair" }),
 			image: siteFlairImage(id),
 			legacyId,

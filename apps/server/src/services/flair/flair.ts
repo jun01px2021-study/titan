@@ -34,6 +34,7 @@ import {
 	isThemeCover,
 } from "@hype/contracts/flair-catalog";
 import { listFlair } from "@hype/contracts/flair-listing";
+import { flairBlurb } from "@hype/contracts/flair-words";
 import { OWN_THEME_ID } from "@hype/contracts/theme-look";
 import { ProfileModel } from "@hype/db";
 
@@ -60,7 +61,7 @@ const seasonDto = ({ from, id, label, until }: FlairSeason) => ({
 export const toFlairItemDto = (item: FlairItem): FlairItemDto => ({
 	animated: item.animated,
 	birthday: item.birthday ?? null,
-	blurb: item.blurb,
+	blurb: flairBlurb(item),
 	id: item.id,
 	kind: item.kind,
 	name: item.name,

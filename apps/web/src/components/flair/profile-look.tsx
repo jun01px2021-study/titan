@@ -8,6 +8,7 @@ import {
 	shownFlair,
 	themeHides,
 } from "@hype/contracts/flair-catalog";
+import { flairBlurb } from "@hype/contracts/flair-words";
 import {
 	findWardrobeItem,
 	type WardrobeKind,
@@ -113,7 +114,7 @@ function LookSlotTile({
 	const item = id ? findFlairItem(id) : undefined;
 	const tip = themeHides(equipped, slot.kind)
 		? "Your profile theme brings its own. Press to wear yours on top."
-		: item?.blurb;
+		: item && flairBlurb(item);
 	return (
 		<SlotTile
 			ariaLabel={

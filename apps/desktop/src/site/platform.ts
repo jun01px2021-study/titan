@@ -16,7 +16,7 @@ import {
 	toResponse,
 } from "./answer";
 import { feedAddress } from "./feed-address";
-import { siteOrigin } from "./links";
+import { siteHref, siteOrigin } from "./links";
 
 async function siteApi(request: SiteCall): Promise<SiteAnswer> {
 	if (isTauri()) {
@@ -70,6 +70,8 @@ function signIn() {
 /** Once, before the first of the website's components renders. */
 export function installLauncherPlatform() {
 	setPlatform({
+		// The site's pictures are not in the app: they come from the site.
+		art: siteHref,
 		// A post with only a picture would look empty without it (#743).
 		failedPicture: "retry",
 		fetch: launcherFetch,

@@ -2,6 +2,7 @@
 // catalogue copy, flair names from the flair catalogue. Read only.
 import type { AdventRewardView } from "@hype/contracts/advent";
 import { FLAIR_KIND_LABEL, findFlairItem } from "@hype/contracts/flair-catalog";
+import { flairBlurb } from "@hype/contracts/flair-words";
 
 import { isChestFunction, toItemDefView } from "../inventory/catalog";
 import { storeCatalog } from "../inventory/catalog-cache";
@@ -58,7 +59,7 @@ function itemView(
 function flairView(part: PartLike): AdventRewardView {
 	const flair = findFlairItem(part.flairId ?? "");
 	return {
-		blurb: flair?.blurb ?? "",
+		blurb: flair ? flairBlurb(flair) : "",
 		flairId: part.flairId ?? "",
 		flairKind: flair ? FLAIR_KIND_LABEL[flair.kind] : "Flair",
 		kind: "flair",
