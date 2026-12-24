@@ -74,6 +74,7 @@ export function MessageComposer({
 					aria-label={`Message to ${name}`}
 					// 16 px on phones: smaller text makes iOS zoom in on focus.
 					className="field-sizing-content max-h-[8.5rem] min-h-10 min-w-0 flex-1 resize-none bg-transparent px-4 py-2 text-base leading-6 outline-none placeholder:text-muted-foreground md:text-[15px]"
+					data-chat-input
 					maxLength={PRIVATE_MESSAGE_MAX}
 					onChange={(event) => setDraft(event.target.value)}
 					onKeyDown={onKeyDown}

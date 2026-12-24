@@ -119,9 +119,35 @@ const MESSAGES = [
 	"A reply",
 ];
 
+/** The conversation's half of the chat page. */
+function ChannelSample() {
+	return (
+		<div className="flex flex-1 flex-col gap-4 p-4">
+			{MESSAGES.map((text, n) => (
+				<p
+					className="w-fit max-w-[66%] rounded-[20px] px-4 py-2 text-sm"
+					// biome-ignore lint/suspicious/noArrayIndexKey: a fixed list, the position is the identity
+					key={n}
+				>
+					{text}
+				</p>
+			))}
+		</div>
+	);
+}
+
+/** The chat page while it loads, beside the list that is there already. */
+export function ChannelSkeleton() {
+	return (
+		<SampleSkeleton id="chat-channel" label="Loading the chat">
+			<ChannelSample />
+		</SampleSkeleton>
+	);
+}
+
 /**
- * The chat page's two panes (chat-app.tsx) while they load: the channel list,
- * then the conversation, drawn by Skullet from layout samples.
+ * The two panes of Chat and Messages (chat-shell.tsx) while they load: the
+ * list, then the conversation, drawn by Skullet from layout samples.
  */
 export function ChatSkeleton() {
 	return (
@@ -150,16 +176,8 @@ export function ChatSkeleton() {
 						))}
 					</ul>
 				</div>
-				<div className="hidden flex-1 flex-col gap-4 p-4 md:flex">
-					{MESSAGES.map((text, n) => (
-						<p
-							className="w-fit max-w-[66%] rounded-[20px] px-4 py-2 text-sm"
-							// biome-ignore lint/suspicious/noArrayIndexKey: a fixed list, the position is the identity
-							key={n}
-						>
-							{text}
-						</p>
-					))}
+				<div className="hidden flex-1 md:flex">
+					<ChannelSample />
 				</div>
 			</div>
 		</SampleSkeleton>

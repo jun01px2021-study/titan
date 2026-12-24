@@ -2,7 +2,9 @@
 
 import type { ChatChannel } from "@hype/contracts/chat";
 import { Button } from "@hype/ui/components/button";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useLayoutEffect, useRef, useState } from "react";
+
+import { Inbox } from "@/components/social/messages/inbox";
 
 import { ChannelFilterMenu } from "./channel-filter-menu";
 import {
@@ -46,17 +48,52 @@ function EmptyList({
 }
 
 /**
- * The left pane of the chat page, like X's: a big "Chat" title with the
- * filter pill, the round search under it, then the conversations (Global
- * and the servers). Search is the server query; the filter runs on the
- * loaded list.
+ * The Messages page opens the list at its players: a phone would otherwise
+ * show only servers. Once per visit, and never when the player has scrolled.
+ */
+function useStartAtPlayers(wanted: boolean, loaded: boolean, shown: boolean) {
+	const scroller = useRef<HTMLDivElement>(null);
+	const players = useRef<HTMLElement>(null);
+	const done = useRef(false);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `shown` only runs it again
+	useLayoutEffect(() => {
+		const box = scroller.current;
+		if (!wanted) {
+			done.current = false;
+			return;
+		}
+		// A phone hides the list while a conversation is open (`shown`): then it
+		// has no height yet, and the jump waits for the way back.
+		if (done.current || !loaded || !box?.clientHeight) {
+			return;
+		}
+		done.current = true;
+		if (box.scrollTop === 0 && players.current) {
+			box.scrollTop = players.current.offsetTop;
+		}
+	}, [wanted, loaded, shown]);
+	return { players, scroller };
+}
+
+/**
+ * The left pane of Chat and Messages, like X's: a big "Chat" title with the
+ * filter pill, the round search under it, then the channels (Global and the
+ * servers) and the players you wrote with (#249). Search is the server query
+ * for channels and a name match for players; the filter runs on the loaded
+ * channels.
  */
 export function ChannelListPane({
 	activeId,
+	activePlayer,
 	onSelect,
+	playersFirst,
 }: {
 	activeId: string | null;
+	/** SteamID64 of the open private conversation. */
+	activePlayer: string | null;
 	onSelect: (channel: ChatChannel) => void;
+	/** Scrolls to the players on arrival (the Messages page). */
+	playersFirst: boolean;
 }) {
 	const [search, setSearch] = useState("");
 	const [filter, setFilter] = useState<ChannelFilter>("all");
@@ -64,12 +101,17 @@ export function ChannelListPane({
 	const channels = useChatChannels(q);
 	const all = channels.data?.channels ?? [];
 	const shown = filterChannels(all, filter);
+	const { players, scroller } = useStartAtPlayers(
+		playersFirst,
+		!channels.isPending,
+		activePlayer === null
+	);
 
 	return (
 		<div className="flex h-full flex-col">
 			<div className="space-y-3 px-4 pb-3 md:pt-5">
 				<div className="flex items-center justify-between gap-3">
-					{/* The page's h1 is chat-app.tsx's (this pane is hidden on a phone in a channel). */}
+					{/* The page's h1 is chat-shell.tsx's (this pane is hidden on a phone in a conversation). */}
 					<h2 className="font-display font-extrabold text-[28px] uppercase leading-none">
 						Chat
 					</h2>
@@ -80,12 +122,15 @@ export function ChannelListPane({
 					/>
 				</div>
 				<SearchPill
-					label="Search servers"
+					label="Search servers and players"
 					onChange={setSearch}
 					value={search}
 				/>
 			</div>
-			<div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3">
+			<div
+				className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3"
+				ref={scroller}
+			>
 				<ChannelList
 					activeId={activeId}
 					empty={
@@ -99,6 +144,7 @@ export function ChannelListPane({
 					query={channels}
 					shown={shown}
 				/>
+				<Inbox activePlayer={activePlayer} q={q} ref={players} />
 			</div>
 		</div>
 	);

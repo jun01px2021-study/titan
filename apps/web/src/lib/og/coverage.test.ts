@@ -17,6 +17,7 @@ const REDIRECT = "sends the reader on to another page";
 const OWN = "only its owner and staff can open it";
 
 const NO_CARD: Readonly<Record<string, string>> = {
+	"(chat)/messages/[steamId]": OWN,
 	"@modal/(.)activity/[id]": "the post dialog over /activity/[id]",
 	"activity/[id]/insights": OWN,
 	"apply/candidates/[id]": "staff only",
@@ -33,7 +34,6 @@ const NO_CARD: Readonly<Record<string, string>> = {
 	"leaderboards/arcade/[game]": "the leaderboards' own section card",
 	"market/auctions/[id]": "an auction ends within days: the Market's own card",
 	"market/posts/[id]/edit": EDITOR,
-	"messages/[steamId]": OWN,
 	"outpost/[id]": "a trade closes within days: the Outpost's own card",
 	"profiles/[key]": REDIRECT,
 	"servers/sponsored/invoices/[number]": OWN,

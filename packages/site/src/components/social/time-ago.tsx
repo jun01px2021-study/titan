@@ -9,7 +9,7 @@ import {
 import { useRelativeTime } from "@/components/site/relative-time";
 import { formatDateTime } from "@/lib/format";
 
-/** Live relative timestamp (legacy livestamp) with the absolute date on hover. */
+/** Live time of something that happened (legacy livestamp), with the absolute date on hover. */
 export function TimeAgo({
 	date,
 	className,
@@ -17,7 +17,7 @@ export function TimeAgo({
 	date: string;
 	className?: string;
 }) {
-	const { iso, label } = useRelativeTime(date);
+	const { iso, label } = useRelativeTime(date, true);
 	return (
 		<Tooltip>
 			<TooltipTrigger

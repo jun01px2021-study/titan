@@ -8,25 +8,30 @@ const toIso = (date: string | number | Date): string => {
 	const time = new Date(date).getTime();
 	return Number.isNaN(time) ? "" : new Date(time).toISOString();
 };
-const format = (iso: string) => (iso ? timeAgo(iso) : "");
+const format = (iso: string, past: boolean) =>
+	iso ? timeAgo(iso, { past }) : "";
 
 /**
  * "3 minutes ago" for `date`, refreshed after mount and every 30 s. Render
  * the label on an element with `suppressHydrationWarning` (the server and the
  * browser compute it at different instants) — or just use `<RelativeTime>`.
+ * `past`: it did happen, so the newest is "just now", never "in 1 second".
  */
-export function useRelativeTime(date: string | number | Date): {
+export function useRelativeTime(
+	date: string | number | Date,
+	past = false
+): {
 	iso: string;
 	label: string;
 } {
 	const iso = toIso(date);
-	const [label, setLabel] = useState(() => format(iso));
+	const [label, setLabel] = useState(() => format(iso, past));
 	useEffect(() => {
-		const update = () => setLabel(format(iso));
+		const update = () => setLabel(format(iso, past));
 		update();
 		const timer = setInterval(update, 30_000);
 		return () => clearInterval(timer);
-	}, [iso]);
+	}, [iso, past]);
 	return { iso, label };
 }
 
@@ -40,15 +45,18 @@ export function RelativeTime({
 	date,
 	prefix,
 	className,
+	past,
 	withTitle = false,
 }: {
 	date: string | number | Date;
 	/** Text before the time, e.g. "Asked" → "Asked 3 minutes ago". */
 	prefix?: string;
 	className?: string;
+	/** Something that happened: the newest reads "just now". */
+	past?: boolean;
 	withTitle?: boolean;
 }) {
-	const { iso, label } = useRelativeTime(date);
+	const { iso, label } = useRelativeTime(date, past);
 	const text = prefix ? `${prefix} ${label}` : label;
 	return (
 		<time

@@ -88,13 +88,26 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 	["second", 1],
 ];
 
-/** "3 minutes ago" */
-export function timeAgo(date: DateInput): string {
+/** Newer than this is "just now". */
+const JUST_NOW_SECONDS = 10;
+
+/**
+ * "3 minutes ago", or "in 3 minutes" for a time to come. `past` is for things
+ * that did happen: this device's clock can run behind the server's, and a
+ * message just sent is "just now", never "in 1 second" (#249).
+ */
+export function timeAgo(
+	date: DateInput,
+	{ past = false }: { past?: boolean } = {}
+): string {
 	const at = validDate(date);
 	if (!at) {
 		return "";
 	}
 	const seconds = (at.getTime() - Date.now()) / 1000;
+	if (past && seconds > -JUST_NOW_SECONDS) {
+		return "just now";
+	}
 	for (const [unit, size] of UNITS) {
 		if (Math.abs(seconds) >= size || unit === "second") {
 			return rtf.format(Math.round(seconds / size), unit);

@@ -94,7 +94,7 @@ export function MessageList({
 	return (
 		<section
 			aria-label={`Messages with ${name}`}
-			className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain px-4"
+			className="relative flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain px-4 md:px-6"
 			// Keyboards scroll it with the arrow keys, also without a button in it.
 			// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region
 			tabIndex={0}

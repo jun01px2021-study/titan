@@ -1,7 +1,7 @@
 "use client";
 
-// One conversation at /messages/<SteamID64> (#249): an app view like chat,
-// one window tall, with the player on top, the messages in the middle and the
+// One conversation at /messages/<SteamID64> (#249), beside the list that Chat
+// and Messages share: the player on top, the messages in the middle and the
 // box at the bottom, or why there is none.
 import type { PrivateMessageStop } from "@hype/contracts/private-messages";
 import { Button } from "@hype/ui/components/button";
@@ -11,12 +11,10 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { cn } from "@hype/ui/lib/utils";
 import { ArrowLeftIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { CHAT_VIEW, CHAT_VIEW_OPEN } from "@/components/chat/page-skeletons";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { QueryError } from "@/components/site/query-state";
 import { SampleSkeleton } from "@/components/site/skullet";
@@ -34,19 +32,17 @@ import {
 } from "./message-queries";
 import { SAMPLE_MESSAGES, SAMPLE_PLAYER } from "./message-samples";
 
-const FRAME = cn(
-	CHAT_VIEW,
-	CHAT_VIEW_OPEN,
-	"mx-auto w-full max-w-3xl flex-col gap-0"
-);
+const FRAME = "flex min-h-0 flex-1 flex-col";
 
+/** Phones only: from `md` the list is beside the conversation. */
 function BackToInbox() {
 	return (
 		<Button
 			aria-label="Back to messages"
+			className="rounded-full md:hidden"
 			nativeButton={false}
 			render={<Link href="/messages" />}
-			size="icon"
+			size="icon-lg"
 			title="Back to messages"
 			variant="ghost"
 		>
@@ -57,7 +53,7 @@ function BackToInbox() {
 
 function Header({ player }: { player: AuthorSummary }) {
 	return (
-		<header className="flex items-center gap-3 border-b px-4 py-3">
+		<header className="flex items-center gap-3 px-3 py-3 md:px-5">
 			<BackToInbox />
 			<h1 className="sr-only">Messages with {player.name}</h1>
 			{/* The name next to it is the link that keyboards and readers use. */}
@@ -67,7 +63,7 @@ function Header({ player }: { player: AuthorSummary }) {
 				steamId={player.steamId}
 				tabIndex={-1}
 			>
-				<AuthorAvatar author={player} />
+				<AuthorAvatar author={player} size="lg" />
 			</PlayerLink>
 			<AuthorLine author={player} className="flex-1" />
 		</header>
@@ -89,7 +85,7 @@ const stopText = (stop: PrivateMessageStop, name: string): string => {
 
 function Note({ children }: { children: ReactNode }) {
 	return (
-		<div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t px-4 py-4 text-center text-muted-foreground text-sm">
+		<div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 px-4 py-4 text-center text-muted-foreground text-sm">
 			{children}
 		</div>
 	);
@@ -163,7 +159,11 @@ export function ConversationPane({
 
 	if (!view) {
 		return query.error ? (
-			<div className="mx-auto w-full max-w-3xl px-4">
+			<div className={FRAME}>
+				<h1 className="sr-only">Messages</h1>
+				<div className="px-3 py-3 md:hidden">
+					<BackToInbox />
+				</div>
 				<QueryError
 					error={query.error}
 					onRetry={() => query.refetch()}

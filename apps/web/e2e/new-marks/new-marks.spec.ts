@@ -337,6 +337,8 @@ test("Chat: a private message, from the sidebar to the conversation", async () =
 	await shoot(page, "messages");
 	await conversation.click();
 	await expect(page).toHaveURL(/\/messages\/\d+/, SLOW);
+	// The list stays beside the conversation, with this player marked.
+	await expect(conversation).toHaveAttribute("aria-current", "page");
 	await expectSeen(api, "messages");
 	const again = await open("/messages");
 	await expectNoMark(row(again, "/chat"), MESSAGES);

@@ -1,6 +1,13 @@
 /// <reference types="bun" />
 
-import { describe, expect, test } from "bun:test";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	setSystemTime,
+	test,
+} from "bun:test";
 
 import {
 	countLabel,
@@ -11,8 +18,33 @@ import {
 	formatDateTime,
 	formatMoney,
 	percentShares,
+	timeAgo,
 } from "@/lib/format";
 import { shortcutLabel } from "./shortcut";
+
+describe("timeAgo", () => {
+	const NOW = Date.parse("2026-12-24T18:00:00Z");
+	const at = (seconds: number) => new Date(NOW + seconds * 1000);
+	beforeEach(() => {
+		setSystemTime(new Date(NOW));
+	});
+	afterEach(() => {
+		setSystemTime();
+	});
+
+	test("counts both ways by default (an event starts in the future)", () => {
+		expect(timeAgo(at(-180))).toBe("3 minutes ago");
+		expect(timeAgo(at(7200))).toBe("in 2 hours");
+	});
+
+	test("something that happened is never in the future (#249)", () => {
+		for (const seconds of [1, 90, 0, -3]) {
+			expect(timeAgo(at(seconds), { past: true })).toBe("just now");
+		}
+		expect(timeAgo(at(-30), { past: true })).toBe("30 seconds ago");
+		expect(timeAgo(at(-180), { past: true })).toBe("3 minutes ago");
+	});
+});
 
 describe("formatCredits", () => {
 	test("keeps the legacy $ prefix, with an explicit unit on demand", () => {

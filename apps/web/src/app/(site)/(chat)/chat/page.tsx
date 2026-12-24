@@ -8,7 +8,6 @@ import { ChatApp } from "@/components/chat/chat-app";
 import { PageContainer } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGet } from "@/lib/api";
-import { CHAT_LIST_COOKIE, parseChatListWidth } from "@/lib/chat-list-width";
 import { CHAT_SPONSOR_COOKIE, openSponsorLine } from "@/lib/chat-sponsor";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
@@ -27,9 +26,9 @@ export default async function ChatPage({ searchParams }: Props) {
 		searchParams,
 		cookies(),
 	]);
-	const picked =
-		typeof channel === "string" && isValidChannel(channel) ? channel : null;
 	if (!me) {
+		const picked =
+			typeof channel === "string" && isValidChannel(channel) ? channel : null;
 		return (
 			<PageContainer>
 				<SignInRequired
@@ -45,10 +44,6 @@ export default async function ChatPage({ searchParams }: Props) {
 	);
 	return (
 		<ChatApp
-			initialChannel={picked}
-			initialListWidth={parseChatListWidth(
-				cookieStore.get(CHAT_LIST_COOKIE)?.value
-			)}
 			initialSponsor={openSponsorLine(
 				sponsor?.line,
 				cookieStore.get(CHAT_SPONSOR_COOKIE)?.value
