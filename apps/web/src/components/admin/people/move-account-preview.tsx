@@ -35,7 +35,7 @@ function CountGroup({
 		<details className="rounded-lg bg-tint px-3 py-2">
 			<summary className="cursor-pointer py-1 font-medium">
 				{title}: {formatNumberFull(total)}
-				{more} rows
+				{more} {total === 1 ? "row" : "rows"}
 			</summary>
 			<p className="text-muted-foreground text-xs">{hint}</p>
 			<dl className="mt-2 space-y-1">
