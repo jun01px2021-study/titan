@@ -49,11 +49,13 @@ import { tradePostRoutes } from "./market/posts";
 import { meRoutes } from "./me";
 import { medalsRoutes } from "./medals";
 import { mediaUploadRoutes } from "./media-uploads";
+import { oauthAppsRoutes } from "./oauth-apps";
 import { pageBackgroundRoutes } from "./page-background";
 import { partnerRoutes } from "./partner";
 import { playRoutes } from "./play";
 import { playerContractsRoutes } from "./player-contracts";
 import { progressionRoutes } from "./progression";
+import { publicApiV1Routes } from "./public-api";
 import { secretSantaRoutes } from "./secret-santa";
 import { seoRoutes } from "./seo";
 import { serversRoutes } from "./servers";
@@ -123,6 +125,9 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/discord", discordRoutes)
 	.route("/github", githubRoutes)
 	.route("/partner/v1", partnerRoutes)
+	// Login with Titan and the public API for registered apps (#539).
+	.route("/oauth-apps", oauthAppsRoutes)
+	.route("/v1", publicApiV1Routes)
 	// Off until the security review of factions (FACTIONS_API_ENABLED, fails closed).
 	.use("/factions/*", featureGate("FACTIONS_API_ENABLED"))
 	.route("/factions", factionsRoutes)

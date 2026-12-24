@@ -54,6 +54,11 @@ export const auth = createAuth(ENV, db, [], {
 			);
 		},
 	},
+	// Login with Titan (#539): asked before a site learns who a player is.
+	loginWithTitan: {
+		loginGrant: async (grant) =>
+			(await import("./services/oauth-apps/grants")).loginGrantAllowed(grant),
+	},
 	// A new GitHub link: check the Contributor badge now (in the background,
 	// services/github/contributors.ts) instead of at the next 6-hour sync.
 	// A new Discord link: the bot gives the Titan+ role on its next round

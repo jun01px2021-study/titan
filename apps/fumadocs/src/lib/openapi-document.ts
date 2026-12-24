@@ -7,11 +7,12 @@ import type { Document, OperationItem } from "fumadocs-openapi";
 
 /**
  * Routes the public reference shows: open routes (no `x-required-role`),
- * signed-in players and game servers (community server operators). Staff
+ * signed-in players, registered apps (/api/v1) and game servers (community
+ * server operators). Staff
  * routes (mod, admin, root) and internal service tokens (trade bot, Discord
  * bot, CI, jobs) stay out; `/api/openapi.json` still lists every route.
  */
-const PUBLIC_ROLES = new Set(["user", "game-server"]);
+const PUBLIC_ROLES = new Set(["app", "game-server", "user"]);
 
 const HTTP_METHODS = new Set([
 	"delete",
@@ -29,8 +30,10 @@ const TAG_TITLES: Record<string, string> = {
 	auth: "Sign-in",
 	"client-versions": "Client versions",
 	docs: "API docs",
+	"oauth-apps": "Login with Titan",
 	"openapi.json": "OpenAPI",
 	"player-contracts": "Player contracts",
+	"public-api": "Public API",
 	"secret-santa": "Secret Santa",
 };
 

@@ -12,6 +12,7 @@ export const accountArticles: HelpPackArticle[] = [
 
 - **Steam** always shows **Connected**, together with your Steam ID. Steam is how you sign in, so it has no disconnect button.
 - **Discord** has its own row. If the button reads **Unavailable**, Discord linking is switched off on the site and there is nothing you need to do.
+- **Connected apps** lists other sites you signed in to with Titan. They know your Steam ID, and your name and avatar if they asked for them, never your email. Click **Stop sharing** to end it.
 
 ## Why Steam cannot be changed
 
@@ -31,7 +32,7 @@ Related: [How do I sign in?](/login) · [Terms of Service](/terms)
 		featured: false,
 		legacy: false,
 		number: 104,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-24T00:00:00.000Z",
 		slug: "account-connections",
 		title: "Can I unlink Steam or move my account to another Steam account?",
 	},

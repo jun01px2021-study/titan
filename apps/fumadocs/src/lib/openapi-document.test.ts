@@ -105,6 +105,7 @@ describe("helpers", () => {
 	test("isPublicOperation", () => {
 		expect(isPublicOperation({})).toBe(true);
 		expect(isPublicOperation({ "x-required-role": "user" })).toBe(true);
+		expect(isPublicOperation({ "x-required-role": "app" })).toBe(true);
 		expect(isPublicOperation({ "x-required-role": "game-server" })).toBe(true);
 		for (const role of [
 			"mod",

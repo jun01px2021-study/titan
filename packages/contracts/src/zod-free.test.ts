@@ -53,6 +53,7 @@ describe("zod-free contract entry points", () => {
 		"news-text.ts",
 		"held-maps.ts",
 		"play-live-paths.ts",
+		"oauth-apps-limits.ts",
 		"page-mentions.ts",
 		"player-setting-types.ts",
 		"profile-insight-limits.ts",

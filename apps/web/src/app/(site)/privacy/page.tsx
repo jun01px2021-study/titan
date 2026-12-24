@@ -276,6 +276,11 @@ const SECTIONS: LegalDocSection[] = [
 							"Linked account, Contributor badge",
 						],
 						[
+							"Other sites you sign in to with Titan",
+							"Your Steam ID and Titan account number, and your name and avatar when the site asks for them. Only after you press Allow on a page that lists it. Never your email.",
+							"Signing in to those sites",
+						],
+						[
 							"Expo; for browser notifications, the push service of your browser's maker, such as Google, Mozilla, Apple or Microsoft",
 							"Expo: your push token and the notification text. The browser's push service: the push address of your browser and the notification encrypted, so it cannot read it.",
 							"Mobile app and browser notifications",
@@ -437,6 +442,10 @@ const SECTIONS: LegalDocSection[] = [
 					</li>
 					<li>
 						Unlink Discord or GitHub, or hide them from your profile, in{" "}
+						<Link href="/settings/connections">Settings, Connections</Link>.
+					</li>
+					<li>
+						Stop sharing with a site you signed in to with Titan, in{" "}
 						<Link href="/settings/connections">Settings, Connections</Link>.
 					</li>
 					<li>Change or clear your contact email and other settings.</li>

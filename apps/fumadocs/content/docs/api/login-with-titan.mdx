@@ -1,0 +1,210 @@
+---
+title: Login with Titan
+description: Let players sign in to your own site with their Titan account, and read the public API from your server.
+---
+
+Your site can offer **Sign in with Titan**. The player agrees on titan.tf, and your server
+learns their Steam ID, name and avatar. It never gets an email, and it can't do anything on
+Titan in the player's name.
+
+It is standard OpenID Connect: the authorization code flow with PKCE. Most OpenID Connect
+libraries need only the address of the
+[discovery document](https://titan.tf/api/auth/.well-known/openid-configuration):
+
+```text
+https://titan.tf/api/auth/.well-known/openid-configuration
+```
+
+## Register an app
+
+1. Open <SiteLink href="/settings/connections">Settings, Connections</SiteLink> and press
+   **Register an app** under **Your apps**. One account can have 5 apps.
+2. Fill in the name players will see, your website and your redirect addresses.
+3. Save the **client secret**. Titan shows it once and keeps only a hash. Lost it? Press
+   **New secret**: the old one stops at once.
+
+A redirect address starts with `https://`. Plain `http://` works only for `localhost`,
+`127.0.0.1` and `[::1]`, for your own computer. A sign-in request must use a registered
+address character for character: no wildcards, no other port and no extra `/`.
+
+## The flow
+
+| Step | Address |
+| --- | --- |
+| 1. Send the player to Titan | `GET https://titan.tf/api/auth/oauth2/authorize` |
+| 2. The player comes back with `code` and `state` | Your redirect address |
+| 3. Your server swaps the code for a token | `POST https://titan.tf/api/auth/oauth2/token` |
+| 4. Your server reads who it is | `GET https://titan.tf/api/auth/oauth2/userinfo` |
+
+- **PKCE is required**, with `S256`.
+- The token call takes the client ID and secret as **HTTP Basic**. Sending them in the body
+  is refused.
+- A code works once and for 5 minutes. A token works for 1 hour. There are no refresh
+  tokens: keep your own session, and send the player through the flow again when it ends.
+  They are not asked twice.
+
+| Scope | What you get from userinfo |
+| --- | --- |
+| `openid` | `sub` (the Titan account number, which never changes) and `steam_id` |
+| `profile` | `name` and `picture` (the avatar address); a name of two or more words is also split into `given_name` and `family_name` |
+
+The token answer also holds an `id_token`, signed with RS256, for libraries that check it.
+`resource`, `max_age` and any `prompt` other than `none` or `consent` are refused.
+
+## A working example
+
+One file, no packages, for Node.js 20 or newer. Register an app with the redirect address
+`http://localhost:3000/callback`, save this as `server.mjs` and run it with your own values:
+
+```text
+TITAN_CLIENT_ID=titan_... TITAN_CLIENT_SECRET=titan_secret_... node server.mjs
+```
+
+```js
+import { createHash, randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+
+const TITAN = "https://titan.tf/api/auth/oauth2";
+const REDIRECT = "http://localhost:3000/callback";
+const { TITAN_CLIENT_ID, TITAN_CLIENT_SECRET } = process.env;
+
+const random = () => randomBytes(32).toString("base64url");
+const basic = Buffer.from(
+  `${TITAN_CLIENT_ID}:${TITAN_CLIENT_SECRET}`
+).toString("base64");
+
+/** Sign-ins on their way: state -> PKCE verifier. */
+const started = new Map();
+
+function login(response) {
+  const state = random();
+  const verifier = random();
+  started.set(state, verifier);
+  const query = new URLSearchParams({
+    client_id: TITAN_CLIENT_ID,
+    code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+    code_challenge_method: "S256",
+    redirect_uri: REDIRECT,
+    response_type: "code",
+    scope: "openid profile",
+    state,
+  });
+  response.writeHead(302, {
+    Location: `${TITAN}/authorize?${query}`,
+    // Ties the answer to this browser.
+    "Set-Cookie": `state=${state}; HttpOnly; SameSite=Lax; Max-Age=600; Path=/`,
+  });
+  response.end();
+}
+
+async function callback(request, response, query) {
+  const state = query.get("state");
+  const verifier = started.get(state);
+  started.delete(state);
+  const cookies = (request.headers.cookie ?? "").split("; ");
+  if (!(verifier && cookies.includes(`state=${state}`))) {
+    response.writeHead(400).end("Unknown sign-in. Start again.");
+    return;
+  }
+  if (query.has("error")) {
+    // access_denied: the player pressed Cancel.
+    response.writeHead(400).end(`Not signed in: ${query.get("error")}`);
+    return;
+  }
+  const answer = await fetch(`${TITAN}/token`, {
+    body: new URLSearchParams({
+      code: query.get("code"),
+      code_verifier: verifier,
+      grant_type: "authorization_code",
+      redirect_uri: REDIRECT,
+    }),
+    headers: { Authorization: `Basic ${basic}` },
+    method: "POST",
+  });
+  if (!answer.ok) {
+    response.writeHead(502).end(`Titan refused the code: ${await answer.text()}`);
+    return;
+  }
+  const { access_token } = await answer.json();
+  const me = await fetch(`${TITAN}/userinfo`, {
+    headers: { Authorization: `Bearer ${access_token}` },
+  });
+  // Start your own session here, keyed by `steam_id` or `sub`.
+  response.writeHead(me.status, { "Content-Type": "application/json" });
+  response.end(await me.text());
+}
+
+createServer(async (request, response) => {
+  const url = new URL(request.url, "http://localhost:3000");
+  if (url.pathname === "/login") {
+    login(response);
+  } else if (url.pathname === "/callback") {
+    await callback(request, response, url.searchParams);
+  } else {
+    response.writeHead(200, { "Content-Type": "text/html" });
+    response.end('<a href="/login">Sign in with Titan</a>');
+  }
+}).listen(3000);
+```
+
+Open `http://localhost:3000`, press the link and agree on titan.tf. You get back:
+
+```json
+{
+  "sub": "65f0c0ffee0123456789abcd",
+  "name": "player",
+  "picture": "https://avatars.steamstatic.com/....jpg",
+  "steam_id": "76561197960287930"
+}
+```
+
+## When a sign-in stops working
+
+A player can press **Stop sharing** in Settings at any time. Their token then answers `401`,
+and your site has to ask again. The same happens when the player or the app's owner is
+banned, or an account or the app is deleted. Your site keeps what it already received, so
+delete it when a player asks you to.
+
+| Answer | Why |
+| --- | --- |
+| An error page on titan.tf | Unknown client ID, or a redirect address that is not registered. Titan never sends a player to an address it does not know. |
+| `error=invalid_request` at your address | PKCE is missing or not `S256` |
+| `error=access_denied` at your address | The player pressed **Cancel** |
+| `invalid_grant` from the token call | The code was used before, is too old, belongs to another app or redirect address, or the verifier is wrong. Using a code twice also ends the token it gave. |
+| `invalid_client` from the token call | Wrong client ID or secret, or the secret was not sent as HTTP Basic |
+
+## The public API
+
+Your server can also read public Titan data as the app itself, without a player. Ask for an
+app token first:
+
+```text
+curl -u "$TITAN_CLIENT_ID:$TITAN_CLIENT_SECRET" \
+  -d grant_type=client_credentials \
+  https://titan.tf/api/auth/oauth2/token
+```
+
+Then send its `access_token` with each read. It works for 1 hour.
+
+```text
+curl -H "Authorization: Bearer titan_token_..." https://titan.tf/api/v1/servers
+```
+
+| Read | Answer |
+| --- | --- |
+| `GET /api/v1/servers` | Every Titan server: address, name, map, region, players, bots, slots, and whether it is online |
+| `GET /api/v1/players/{steamId}` | A player's name, avatar, level, country and first day on Titan. A private profile answers only name, avatar and level, with `private: true`. |
+
+Each app can make **120 requests a minute**, over all its tokens. Over that you get
+`429 RATE_LIMITED` with `Retry-After`. A player's sign-in token does not work here, and an
+app token can't read a player's userinfo.
+
+`/api/v1` only gains fields. Ignore the ones you don't know. A change that breaks a field
+gets a new version, and the old one keeps working for a while.
+
+## Keep it safe
+
+- The client secret and the app token belong on your server only. Never put them in a web
+  page, an app people download or a public repository.
+- Check `state`, and tie it to the browser that started the sign-in, as the example does.
+- Use `steam_id` or `sub` to know a player. Names change and are not unique.

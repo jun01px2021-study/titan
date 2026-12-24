@@ -1,0 +1,272 @@
+"use client";
+
+import type {
+	OauthApp,
+	OauthAppCreate,
+	OauthAppList,
+	OauthAppSecret,
+} from "@hype/contracts/oauth-apps";
+import { Badge } from "@hype/ui/components/badge";
+import { Button } from "@hype/ui/components/button";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Route } from "next";
+import Link from "next/link";
+import { useState } from "react";
+
+import { ConfirmButton } from "@/components/core/confirm-button";
+import { CopyButton } from "@/components/core/copy-button";
+import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
+import { errorMessage } from "@/components/core/use-settings";
+import { QueryView } from "@/components/site/query-state";
+import { api } from "@/lib/api-client";
+import { toast } from "@/lib/toast";
+
+import { AppForm } from "./app-form";
+
+const KEY = ["oauth-apps", "mine"] as const;
+const PATH = "/api/oauth-apps";
+
+/** Layout only: one registered app. Never shown. */
+const SAMPLE: OauthAppList = {
+	apps: [
+		{
+			clientId: "titan_0123456789abcdef0123456789abcdef",
+			createdAt: "2026-01-02T12:00:00.000Z",
+			disabled: false,
+			name: "Example site",
+			players: 12,
+			redirectUris: ["https://example.com/callback"],
+			website: "https://example.com",
+		},
+	],
+	max: 5,
+};
+
+const useRefresh = () => {
+	const queryClient = useQueryClient();
+	return () => queryClient.invalidateQueries({ queryKey: KEY });
+};
+
+function Value({ label, value }: { label: string; value: string }) {
+	return (
+		<div className="flex min-w-0 items-center gap-2 text-xs">
+			<span className="shrink-0 text-muted-foreground">{label}</span>
+			<code className="min-w-0 break-all">{value}</code>
+			<CopyButton label={`Copy the ${label.toLowerCase()}`} value={value} />
+		</div>
+	);
+}
+
+/** The one time a secret is on the page: it is stored as a hash only. */
+function NewSecret({
+	onDone,
+	secret,
+}: {
+	onDone: () => void;
+	secret: OauthAppSecret;
+}) {
+	return (
+		<div className="my-3 space-y-2 rounded-lg bg-tint p-3" role="status">
+			<p className="font-medium text-sm">
+				Save the client secret of {secret.app.name} now
+			</p>
+			<p className="text-muted-foreground text-xs">
+				You can't see it again. Keep it on your server, never in a web page or a
+				public repository.
+			</p>
+			<Value label="Client ID" value={secret.app.clientId} />
+			<Value label="Client secret" value={secret.clientSecret} />
+			<Button onClick={onDone} size="sm" variant="outline">
+				I saved it
+			</Button>
+		</div>
+	);
+}
+
+function AppRow({
+	app,
+	onSecret,
+}: {
+	app: OauthApp;
+	onSecret: (secret: OauthAppSecret) => void;
+}) {
+	const [editing, setEditing] = useState(false);
+	const refresh = useRefresh();
+	const path = `${PATH}/${app.clientId}`;
+	const save = useMutation({
+		mutationFn: (input: OauthAppCreate) => api.patch<OauthApp>(path, input),
+		onSettled: refresh,
+		onSuccess: () => {
+			setEditing(false);
+			toast.success("App saved");
+		},
+	});
+	const rotate = useMutation({
+		mutationFn: () => api.post<OauthAppSecret>(`${path}/secret`),
+		onError: (error) => toast.error(errorMessage(error)),
+		onSuccess: onSecret,
+	});
+	const remove = useMutation({
+		mutationFn: () => api.delete(path),
+		onError: (error) => toast.error(errorMessage(error)),
+		onSettled: refresh,
+		onSuccess: () => toast.success(`${app.name} deleted`),
+	});
+	if (editing) {
+		return (
+			<AppForm
+				app={app}
+				busy={save.isPending}
+				error={save.isError ? errorMessage(save.error) : undefined}
+				onCancel={() => setEditing(false)}
+				onSubmit={(input) => save.mutate(input)}
+			/>
+		);
+	}
+	return (
+		<SettingRow
+			badge={app.disabled ? <Badge variant="destructive">Off</Badge> : null}
+			description={
+				<>
+					<span className="block">
+						{app.disabled
+							? "Titan turned this app off. Nobody can sign in with it."
+							: `${app.players} ${app.players === 1 ? "player shares" : "players share"} with it.`}
+					</span>
+					<span className="flex min-w-0 items-center gap-1">
+						<code className="min-w-0 break-all">{app.clientId}</code>
+						<CopyButton label="Copy the client ID" value={app.clientId} />
+					</span>
+				</>
+			}
+			label={<span className="min-w-0 break-words">{app.name}</span>}
+		>
+			<div className="flex flex-wrap gap-2">
+				<Button
+					onClick={() => {
+						save.reset();
+						setEditing(true);
+					}}
+					size="sm"
+					variant="outline"
+				>
+					Edit
+				</Button>
+				<ConfirmButton
+					busy={rotate.isPending}
+					confirmLabel="Make a new secret"
+					description="The old secret and the app's tokens stop working at once. Sign-ins fail until your server uses the new one."
+					onConfirm={() => rotate.mutate()}
+					title={`New secret for ${app.name}?`}
+				>
+					New secret
+				</ConfirmButton>
+				<ConfirmButton
+					busy={remove.isPending}
+					confirmLabel="Delete app"
+					description="Nobody can sign in with it any more and its tokens stop at once. You can't undo this."
+					destructive
+					onConfirm={() => remove.mutate()}
+					title={`Delete ${app.name}?`}
+				>
+					Delete
+				</ConfirmButton>
+			</div>
+		</SettingRow>
+	);
+}
+
+/** The apps this player registered for Login with Titan and the API (#539). */
+export function YourApps() {
+	const [adding, setAdding] = useState(false);
+	const [secret, setSecret] = useState<OauthAppSecret | null>(null);
+	const refresh = useRefresh();
+	const { data, error, isPending, refetch } = useQuery({
+		queryFn: () => api.get<OauthAppList>(PATH),
+		queryKey: KEY,
+	});
+	const create = useMutation({
+		mutationFn: (input: OauthAppCreate) =>
+			api.post<OauthAppSecret>(PATH, input),
+		onSettled: refresh,
+		onSuccess: (made) => {
+			setAdding(false);
+			setSecret(made);
+		},
+	});
+	const full = data !== undefined && data.apps.length >= data.max;
+	return (
+		<SettingsCard
+			description={
+				<>
+					For developers: let players sign in to your site with Titan, and read
+					the public API.{" "}
+					<Link
+						className="underline underline-offset-4"
+						href={"/docs/api/login-with-titan" as Route}
+					>
+						How it works
+					</Link>
+				</>
+			}
+			title="Your apps"
+		>
+			{secret ? (
+				<NewSecret onDone={() => setSecret(null)} secret={secret} />
+			) : null}
+			<QueryView
+				data={data}
+				empty={
+					adding ? null : (
+						<p className="py-2 text-muted-foreground text-sm">
+							You have not registered an app.
+						</p>
+					)
+				}
+				error={error}
+				errorTitle="Couldn't load your apps"
+				isEmpty={(value) => value.apps.length === 0}
+				label="Loading your apps"
+				loading={isPending}
+				onRetry={() => refetch()}
+				sample={SAMPLE}
+			>
+				{(value) => (
+					<div className="divide-y">
+						{value.apps.map((app) => (
+							<AppRow app={app} key={app.clientId} onSecret={setSecret} />
+						))}
+					</div>
+				)}
+			</QueryView>
+			{adding ? (
+				<AppForm
+					busy={create.isPending}
+					error={create.isError ? errorMessage(create.error) : undefined}
+					onCancel={() => setAdding(false)}
+					onSubmit={(input) => create.mutate(input)}
+				/>
+			) : null}
+			{data && !adding ? (
+				<div className="flex flex-wrap items-center gap-2 pt-2">
+					<Button
+						disabled={full}
+						onClick={() => {
+							create.reset();
+							setAdding(true);
+						}}
+						size="sm"
+						variant="outline"
+					>
+						Register an app
+					</Button>
+					{full ? (
+						<span className="text-muted-foreground text-xs">
+							You have {data.max} apps, the most one account can have.
+						</span>
+					) : null}
+				</div>
+			) : null}
+		</SettingsCard>
+	);
+}

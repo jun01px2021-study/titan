@@ -323,7 +323,7 @@ function build(): SettingsEntry[] {
 		...card("connections", "Connections", undefined, [
 			{
 				description:
-					"Accounts linked to your titan.tf profile: GitHub, Discord and more.",
+					"Accounts linked to your titan.tf profile, sites you signed in to with Titan, and your own apps.",
 				label: "Connections",
 			},
 		]),

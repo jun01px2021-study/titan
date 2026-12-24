@@ -106,6 +106,8 @@ export * from "./member-numbers";
 export * from "./nav-layout";
 export * from "./news";
 // Partner servers that pay titan XP (#1146).
+// Login with Titan (#539).
+export * from "./oauth-apps";
 export * from "./partner-servers";
 export * from "./platform";
 export * from "./player-contracts";

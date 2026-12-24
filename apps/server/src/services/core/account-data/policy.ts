@@ -155,6 +155,8 @@ export const EXPORT_SKIP = new Set<string>([
 	"account_exports",
 	"idempotency_records",
 	"launcher_presence",
+	// Short-lived sign-in tokens of other sites, by hash (#539).
+	"oauthAccessToken",
 	"rate_limits",
 	// Sign-in secrets of staff accounts (#484).
 	"two_step",

@@ -6,6 +6,7 @@ import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin } from "better-auth/plugins/admin";
+import { isBlockedAuthPath } from "./lib/blocked-paths";
 import { withoutOAuthTokens } from "./lib/oauth-tokens";
 import { getTrustedOrigins, isProductionEnv } from "./lib/origins";
 import { createPolarCoreClient } from "./lib/payments";
@@ -23,6 +24,10 @@ import { ac, roles } from "./lib/roles";
 import { type FirstSignInHook, steamSignInHandler } from "./lib/sign-in";
 import { type EmailLinkOptions, emailLink } from "./plugins/email-link";
 import { launcherWeb } from "./plugins/launcher-web";
+import {
+	type LoginWithTitanOptions,
+	loginWithTitan,
+} from "./plugins/login-with-titan";
 import { nativeRedirectGuard, steam } from "./plugins/steam";
 
 export interface AuthConfig {
@@ -62,52 +67,6 @@ export type PolarProductSlug = (typeof POLAR_PRODUCT_SLUGS)[number];
  * spoofable X-Forwarded-For chain is never interpreted twice.
  */
 export const CLIENT_IP_HEADER = "x-hype-client-ip";
-
-/**
- * Better Auth endpoints browsers must not reach directly. Server code still
- * calls them through `auth.api.*` (no `ctx.request`), where the app's own
- * routes enforce the role hierarchy (`assertCanModerate`, root-only staff).
- * - `/admin/*`: the admin plugin only checks permission statements, not rank
- *   (an admin could make themselves root, a mod could ban root).
- * - `/update-user`: name/avatar come from Steam (`/api/core/settings`).
- * - `/delete-user`, `/change-email`, `/set-password`…: no such flows exist.
- */
-const BLOCKED_HTTP_PATHS = [
-	"/admin/",
-	"/update-user",
-	"/delete-user",
-	"/change-email",
-	"/change-password",
-	"/set-password",
-	"/revoke-other-sessions",
-	// @better-auth/expo's OAuth bounce: redirects to any https URL and plants
-	// an attacker-chosen OAuth state cookie. Unused (the native app signs in
-	// with Steam PKCE), so it is an open redirect from our origin only.
-	"/expo-authorization-proxy",
-	// Discord and GitHub are linked to a Steam account (/link-social), never
-	// used to sign in: Steam (/sign-in/steam) is the only way in.
-	"/sign-in/social",
-];
-
-/** Exported for tests. */
-export const isBlockedAuthPath = (
-	path: string,
-	body?: unknown
-): "not-found" | "forbidden" | null => {
-	if (BLOCKED_HTTP_PATHS.some((p) => path === p || path.startsWith(p))) {
-		return "not-found";
-	}
-	// Steam is the account; it can never be unlinked. Discord and GitHub are
-	// unlinked through DELETE /api/core/settings/connections/:provider, which
-	// also refreshes the in-game tag, so Better Auth's own route stays closed.
-	if (path === "/unlink-account") {
-		return (body as { providerId?: unknown } | undefined)?.providerId ===
-			"steam"
-			? "forbidden"
-			: "not-found";
-	}
-	return null;
-};
 
 /** Lifetime of the server-side OAuth state row in Better Auth (10 minutes). */
 export const OAUTH_STATE_MAX_AGE_SECONDS = 600;
@@ -203,12 +162,15 @@ export function createAuth(
 	{
 		emailLink: emailLinkOptions,
 		logger,
+		loginWithTitan: loginWithTitanOptions,
 		onAccountLinked,
 		onFirstSignIn,
 	}: {
 		/** Sign in with a one-time link to the confirmed email (#208). */
 		emailLink?: EmailLinkOptions;
 		logger?: AuthLogger;
+		/** titan.tf as the sign-in of other sites (#539). Absent = off. */
+		loginWithTitan?: LoginWithTitanOptions;
 		/**
 		 * Runs after a Discord or GitHub account is linked (the API server's
 		 * Contributor check). Failures are logged, never thrown: the link
@@ -346,6 +308,7 @@ export function createAuth(
 			// The launcher's titan.tf pages, signed in with its session (#1136).
 			launcherWeb(),
 			...(emailLinkOptions ? [emailLink(emailLinkOptions)] : []),
+			...(loginWithTitanOptions ? loginWithTitan(loginWithTitanOptions) : []),
 			// Last: strips any `?cookie=` session hand-off from custom-scheme redirects.
 			nativeRedirectGuard(),
 		],
@@ -473,6 +436,7 @@ export type Session = Auth["$Infer"]["Session"];
 export type AuthUser = Session["user"];
 export type AuthSession = Session["session"];
 
+export { isBlockedAuthPath } from "./lib/blocked-paths";
 export {
 	DEV_NATIVE_ORIGINS,
 	getTrustedOrigins,
