@@ -24,6 +24,8 @@ class LoadTest(unittest.TestCase):
         os.mkfifo(self.a.say)
         self.reader = os.open(self.a.say, os.O_RDONLY | os.O_NONBLOCK)
         self.now = int(time.time())
+        self.waited = []
+        load.wait = self.waited.append
         self.mapchange(self.now - 600, "cp_test")
 
     def tearDown(self):
@@ -80,6 +82,34 @@ class LoadTest(unittest.TestCase):
         self.assertIn("staged, not loaded yet: 1 plugin files", load.status(self.a))
         out, wrote = self.say(None, 0)
         self.assertEqual(wrote, b"changelevel cp_test\n", out)
+
+    def test_a_reload_starts_long_enough_after_an_upload(self):
+        """The site counts a version as running when the map started 10 seconds after its swap (plugin_uploads.py)."""
+        self.upload(int(time.time()), ["plugins/rocket.smx"], "Rocket")
+        counts = iter([0, 2])  # somebody joins during the wait: no reload
+        with contextlib.redirect_stdout(io.StringIO()):
+            load.after_pull(self.a, None, lambda: next(counts))
+        self.assertEqual(os.read(self.reader, 4096), WARN % b"Rocket")
+        self.assertEqual(len(self.waited), 1)
+        self.assertTrue(8 < self.waited[0] <= 10, self.waited)
+        self.assertEqual(self.say(None, 0)[1], b"changelevel cp_test\n")
+
+    def test_an_old_upload_or_players_need_no_wait(self):
+        self.upload(self.now, ["plugins/rocket.smx"], "Rocket")
+        self.say(None, 3)
+        self.assertEqual(self.waited, [])
+        self.upload(self.now - 60, ["plugins/older.smx"], "Older")
+        shutil.rmtree(os.path.join(self.root, "sourcemod", "plugin-uploads", time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(self.now))))
+        self.assertEqual(self.say(None, 0)[1], b"changelevel cp_test\n")
+        self.assertEqual(self.waited, [])
+
+    def test_a_map_that_starts_in_the_second_of_the_reload(self):
+        self.stage(self.now, ["a.smx"])
+        self.say("v2", 0)
+        [state] = os.listdir(self.a.state_dir)
+        asked = load.read_small(os.path.join(self.a.state_dir, state))["reload"]["time"]
+        self.mapchange(int(asked), "cp_test")
+        self.assertIn("titan-plugin-pull: loaded 1 staged plugin updates", self.say(None, 0)[0])
 
     def test_an_uploaded_name_cannot_reach_the_console(self):
         self.upload(self.now, ["plugins/rocket.smx"], "x\nquit")

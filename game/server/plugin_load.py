@@ -24,7 +24,11 @@ MAP_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}(/[A-Za-z0-9_][A-Za-z0-9_
 SETTLE = 60  # seconds: a map younger than this may still be loading, no reload yet
 LABEL_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._+-]{0,47}")  # an uploaded plugin's name, for the chat
 GAP = 300  # seconds: at most one reload per 5 minutes; a reload that changed no map is given up after this
+UPLOAD_SETTLE = 10  # seconds: plugin_uploads.py counts a version as loaded when the map started this long after its swap
 TAIL = 1 << 20  # bytes read from the end of each log file
+
+
+wait = time.sleep  # the test replaces it
 
 
 def log(*a):
@@ -102,14 +106,16 @@ def staged_since(backup_dir, since):
 
 
 def uploads_since(plugins_dir, since):
-    """The same for plugins admins uploaded in the portal (plugin_uploads.py): (files, runs, name of the newest)."""
+    """The same for plugins admins uploaded in the portal (plugin_uploads.py): (files, runs, name and epoch of the
+    newest)."""
     folder = os.path.join(os.path.dirname(plugins_dir), "plugin-uploads")
     files, runs = staged_since(folder, since)
     if not runs:
-        return 0, 0, None
+        return 0, 0, None, 0
     newest = max(d for d in os.listdir(folder) if STAMP_RE.match(d))
     name = read_small(os.path.join(folder, newest, "pull.json")).get("version")
-    return files, runs, name if isinstance(name, str) and LABEL_RE.fullmatch(name) else "new"
+    name = name if isinstance(name, str) and LABEL_RE.fullmatch(name) else "new"
+    return files, runs, name, calendar.timegm(time.strptime(newest, "%Y%m%dT%H%M%SZ"))
 
 
 def humans(port):
@@ -149,7 +155,7 @@ def status(a):
     if not cur:
         return "loaded or not: unknown (no map start in the SourceMod logs)"
     files, pulls = staged_since(a.backup_dir, cur[0])
-    more, runs, _ = uploads_since(a.plugins_dir, cur[0])
+    more, runs, _, _ = uploads_since(a.plugins_dir, cur[0])
     files, pulls = files + more, pulls + runs
     since = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(cur[0]))
     if pulls:
@@ -168,7 +174,7 @@ def after_pull(a, fresh, count_humans):
     version, now = st.get("version") or "new", time.time()
     cur = map_start(os.path.dirname(a.plugins_dir))
     reload = st.get("reload") if isinstance(st.get("reload"), dict) else None
-    if reload and cur and cur[0] > reload.get("time", now):
+    if reload and cur and cur[0] >= int(reload.get("time", now)):  # the log has whole seconds, a small map starts in one
         log(f"titan-plugin-pull: loaded {reload.get('files')} staged plugin updates on an empty server "
             f"({reload.get('version')}, map {cur[1]})")
         reload = None
@@ -182,11 +188,15 @@ def after_pull(a, fresh, count_humans):
         log(f"waiting for the reload of {reload.get('map')} to start")
     else:
         files, pulls = staged_since(a.backup_dir, cur[0])
-        more, runs, name = uploads_since(a.plugins_dir, cur[0])
+        more, runs, name, newest = uploads_since(a.plugins_dir, cur[0])
         if runs and not pulls:
             version = name
         files, pulls = files + more, pulls + runs
         n = count_humans() if pulls else None
+        rest = newest + UPLOAD_SETTLE - now
+        if n == 0 and 0 < rest <= UPLOAD_SETTLE:  # a map start right after the swap would not count for the site
+            wait(rest)
+            n, now = count_humans(), time.time()
         if not pulls:
             pass
         elif n == 0:
