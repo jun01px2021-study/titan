@@ -1,5 +1,6 @@
 "use client";
 
+import { isPetType } from "@hype/contracts/pets";
 import type { Route } from "next";
 import { type ReactNode, type Ref, useState } from "react";
 
@@ -85,8 +86,12 @@ export function MarketItemView({
 		(l) => l.seller.userId !== viewer?.userId
 	);
 	const myOrder = viewerState?.myOrder ?? null;
+	// No two pets are the same (#1608): nobody orders one unseen.
+	const pet = isPetType(item.type);
 	const openOrder =
-		viewer && viewerState && !myOrder ? () => setOrderOpen(true) : undefined;
+		viewer && viewerState && !(myOrder || pet)
+			? () => setOrderOpen(true)
+			: undefined;
 	const copy = viewerState?.sellInventoryItemId ?? null;
 	const sellNow = copy ? (viewerState?.sellNow ?? null) : null;
 	const neverSold = sales.data?.items.length === 0;
@@ -134,14 +139,16 @@ export function MarketItemView({
 						pending={market.pending}
 						viewer={viewer}
 					/>
-					<BuyOrders
-						book={book}
-						mine={myOrder}
-						onCancel={market.onCancelOrder}
-						onPlace={openOrder}
-						pending={market.pending}
-						signedIn={Boolean(viewer)}
-					/>
+					{pet ? null : (
+						<BuyOrders
+							book={book}
+							mine={myOrder}
+							onCancel={market.onCancelOrder}
+							onPlace={openOrder}
+							pending={market.pending}
+							signedIn={Boolean(viewer)}
+						/>
+					)}
 				</div>
 			</div>
 			{extra}

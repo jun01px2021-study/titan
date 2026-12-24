@@ -3,6 +3,7 @@
 // (./collection-book.ts) and the light per-section counts the collector level
 // needs (GET /api/social/profiles/:steamId/levels), so both count the same.
 import type { CollectorSet } from "@hype/contracts/collector-levels";
+import { isPetType } from "@hype/contracts/pets";
 import { CollectionSlotModel, ITEM_QUALITIES, type mongoose } from "@hype/db";
 
 import { staysWithOwner } from "../medals/locked";
@@ -39,7 +40,8 @@ export interface CollectionSectionDef {
  * site hands out for a role, rank, level, region, race or season (#1427): it
  * is held for a time, so it can't complete a collection. Never a medal
  * (#1478), a bounty head (#52) or a look the player earned (#438): those stay
- * with their owner and count for nothing here.
+ * with their owner and count for nothing here. Never a pet (#1608): it is worn,
+ * fed and grows, and no two are the same.
  */
 export const inCollectionBook = (item: {
 	legacyId?: unknown;
@@ -47,7 +49,10 @@ export const inCollectionBook = (item: {
 	titleKey?: string | null;
 	type?: string | null;
 }): boolean =>
-	item.name !== "Dust" && !isManagedTitle(item) && !staysWithOwner(item);
+	item.name !== "Dust" &&
+	!isManagedTitle(item) &&
+	!staysWithOwner(item) &&
+	!isPetType(item.type);
 
 const [exLo, exHi] = COLLECTION_CATEGORY_EXCLUDE;
 const [suLo, suHi] = SUPPLY_EXCLUSIVE_RANGE;

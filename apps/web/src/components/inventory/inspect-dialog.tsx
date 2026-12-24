@@ -2,6 +2,7 @@
 
 import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
+import { isPetType } from "@hype/contracts/pets";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -57,6 +58,7 @@ import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareInventoryButton } from "@/components/items/share/share-inventory";
 import { UnusualEffectLine } from "@/components/items/unusual-look";
+import { PetFacts } from "@/components/pets/pet-facts";
 import { StylePicker } from "@/components/styles/style-picker";
 import { isToolItem, ToolPanels } from "@/components/tool-items/tool-panels";
 import { useFlags } from "@/hooks/use-flags";
@@ -229,6 +231,7 @@ function ItemBody({
 			<OwnershipLine ownership={ownership} />
 			<ItemDetailsBlock details={details} place="window" wear={item.wear} />
 			{item.head ? <HeadFacts head={item.head} /> : null}
+			{item.pet ? <PetFacts pet={item.pet} /> : null}
 			{item.description ? (
 				<p className="whitespace-pre-line text-muted-foreground text-sm">
 					{item.description}
@@ -422,7 +425,8 @@ function ActionBar({
 				primary={isToolItem(item) ? null : actions.primary}
 				run={(kind) => action.mutate(kind)}
 			/>
-			{actions.equipSlots.length ? (
+			{/* One of several pets of a kind is put on from its own card. */}
+			{actions.equipSlots.length && !isPetType(item.type) ? (
 				<Button
 					onClick={onToggleEquip}
 					size="sm"

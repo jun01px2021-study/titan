@@ -6,6 +6,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 
 import { CurrencyText } from "@/components/core/currency-amount";
+import { PetBrief } from "@/components/pets/pet-brief";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerCell } from "@/components/stats/player-cell";
 import { formatCredits } from "@/lib/format";
@@ -141,6 +142,7 @@ export function ListingRow({
 					stack={stackLabel(listing.attributes?.quantity)}
 					unusual={item?.unusual}
 				/>
+				<PetBrief pet={item?.pet} />
 				<RowWants
 					progress={buyer ? wantedProgress(wants) : null}
 					wants={wants}

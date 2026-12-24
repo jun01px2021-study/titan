@@ -67,6 +67,7 @@ export function asPresent<T extends PresentLike>(item: T): T {
 		limited: false,
 		name: PRESENT_NAME,
 		paint: null,
+		pet: null,
 		quality: "Uncommon",
 		serial: null,
 		strange: null,

@@ -2,7 +2,7 @@
 // own inventory of an item that may be given away. The gift rules decide
 // (`giftBlockReason`): medals, Flair and stand-ins for currency are out.
 // Equipped and favourited copies stay with the player, and so does a copy
-// that is one of a kind (wrapped, an unusual effect, a kept weapon): the
+// that is one of a kind (wrapped, an unusual effect, a kept weapon, a pet): the
 // author picks an item, not a copy, so it could not be told apart.
 import type { RewardItemChoice } from "@hype/contracts/item-rewards";
 import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
@@ -12,6 +12,7 @@ import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { cleanItemText } from "../challenges/rules";
 import { wornCopyIds } from "../inventory/worn-now";
 import {
+	askBlockReason,
 	flagBlockReason,
 	giftBlockReason,
 	NOT_FAVOURITE,
@@ -32,13 +33,16 @@ const LIST_MAX = 100;
 
 /**
  * Why an item cannot be offered, or null. The gift rules, the item's trade
- * switch (the pot holds the copy like a stake, #530), and the items that only
+ * switch (the pot holds the copy like a stake, #530), pets, of which the
+ * author could not say which one, and the items that only
  * stand for credits, gems or XP in a reward (type "Display").
  */
 const blockReason = (def: TradableDef): string | null =>
 	def.type === "Display"
 		? "Credits, gems and XP are not items."
-		: (giftBlockReason(def) ?? flagBlockReason(def, "trade"));
+		: (giftBlockReason(def) ??
+			flagBlockReason(def, "trade") ??
+			askBlockReason(def));
 
 const oid = (id: Id | string) => new mongoose.Types.ObjectId(String(id));
 
@@ -49,6 +53,7 @@ export const offerableCopies = (
 ) => ({
 	...NOT_FAVOURITE,
 	_id: { $nin: [...worn].map(oid) },
+	pet: null,
 	// A row without a quantity is one copy; an empty stack is none.
 	quantity: { $not: { $lt: 1 } },
 	unusual: null,

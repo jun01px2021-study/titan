@@ -6,8 +6,8 @@
 // policy checks (market/tradable.ts) refuse them earlier with the same
 // message; this is the floor under all of them. Looks a player earned
 // (#1506, #438) and bounty heads (#52) are items that stay with their player too, by
-// the same check. So do pets (#1608) until every page that moves an item shows
-// what a pet is; what has PET_ or isPetType here goes away then.
+// the same check. A pet (#1608) may leave: every page that moves one shows what
+// it is (contracts pets/copy-view), and the copy goes with all it is made of.
 import {
 	BOUNTY_HEAD_LEGACY_ID,
 	isBountyHeadType,
@@ -15,7 +15,6 @@ import {
 import { DomainError } from "@hype/contracts/errors";
 import { FLAIR, flairTradeable } from "@hype/contracts/flair-catalog";
 import { isMedalItemType } from "@hype/contracts/medal-items";
-import { isPetType, PET_ITEM_TYPE } from "@hype/contracts/pets";
 import { siteItemLegacyId } from "@hype/contracts/site-items";
 import { type mongoose, StoreItemModel } from "@hype/db";
 
@@ -33,18 +32,12 @@ export const medalLockedError = (): DomainError =>
 export const HEAD_LOCKED_MESSAGE =
 	"Bounty heads are trophies: they can't be traded, listed, staked or given.";
 
-export const PET_LOCKED_MESSAGE =
-	"Pets can't be traded, listed, staked, wrapped or given yet.";
-
 /** Why an item of this type never leaves its owner; null when it may. */
 export function trophyLockedMessage(
 	type: string | null | undefined
 ): string | null {
 	if (isMedalItemType(type)) {
 		return MEDAL_LOCKED_MESSAGE;
-	}
-	if (isPetType(type)) {
-		return PET_LOCKED_MESSAGE;
 	}
 	return isBountyHeadType(type) ? HEAD_LOCKED_MESSAGE : null;
 }
@@ -63,13 +56,12 @@ const EARNED_LOOK_IDS: ReadonlySet<number> = new Set(EARNED_LOOKS);
 const lockedItems = () => [
 	{ medalKey: { $type: "string" as const } },
 	{ legacyId: { $in: [...EARNED_LOOKS, BOUNTY_HEAD_LEGACY_ID] } },
-	{ type: PET_ITEM_TYPE },
 ];
 
 /**
- * True for a store item that never leaves its owner: a medal, a bounty head, a
- * pet, or a look the player earned. What offers items to trade or sell leaves
- * these out.
+ * True for a store item that never leaves its owner: a medal, a bounty head,
+ * or a look the player earned. What offers items to trade or sell leaves these
+ * out.
  */
 export const staysWithOwner = (item: {
 	/** As the catalogue stores it: a number, a numeric string or nothing. */
@@ -80,8 +72,8 @@ export const staysWithOwner = (item: {
 	EARNED_LOOK_IDS.has(Number(item.legacyId));
 
 /**
- * The store item ids of every medal (about 130 at most), earned look, pet and
- * the bounty head, cached a minute: the stake pickers leave them out. A medal
+ * The store item ids of every medal (about 130 at most), earned look and the
+ * bounty head, cached a minute: the stake pickers leave them out. A medal
  * made within that minute is still refused by `assertNoMedals` when staked.
  */
 export function medalItemIds(): Promise<mongoose.Types.ObjectId[]> {
@@ -96,7 +88,7 @@ export function medalItemIds(): Promise<mongoose.Types.ObjectId[]> {
 
 /**
  * Throw MEDAL_LOCKED when any of the store items `itemIds` is a medal, and
- * NOT_TRADABLE when one is a bounty head, a pet or a look earned in a season.
+ * NOT_TRADABLE when one is a bounty head or a look earned in a season.
  */
 export async function assertNoMedals(
 	itemIds: readonly Id[],

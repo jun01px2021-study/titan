@@ -6,7 +6,7 @@
 // (#1449); the wear of a kept MvM weapon (#1599); whose head a Bounty Head is
 // (#52, ../bounty-heads/view.ts); its styles (#1678, ./style-view.ts); and the
 // name and the line its owner wrote on it (#1358, ./item-tags.ts), and the
-// kills of a Strange copy (#316, ./strange.ts).
+// kills of a Strange copy (#316, ./strange.ts), and what pet it is (#1608).
 // Read side only; wrapping and unwrapping are in ./gift-wrap.ts, painting in
 // ./paint.ts, resizing in ./title-size.ts, picking a style in ./item-styles.ts.
 import {
@@ -16,6 +16,8 @@ import {
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import type { ItemPaintView } from "@hype/contracts/item-paint";
 import type { ItemStylesView } from "@hype/contracts/item-styles";
+import type { PetCopy } from "@hype/contracts/pets";
+import { petCopyView } from "@hype/contracts/pets/copy-view";
 import type { StrangeView } from "@hype/contracts/strange";
 import {
 	shownTitleSize,
@@ -82,6 +84,8 @@ export interface MarkRead {
 	level?: number | null;
 	origin?: OriginRead | null;
 	paint?: PaintRead | null;
+	/** The pet it is (#1608). */
+	pet?: PetCopy | null;
 	serial?: number | null;
 	/** The count of a Strange copy (#316). */
 	strange?: StrangeRead | null;
@@ -106,6 +110,7 @@ export const MARK_FIELDS = {
 	level: 1,
 	origin: 1,
 	paint: 1,
+	pet: 1,
 	serial: 1,
 	strange: 1,
 	styles: 1,
@@ -214,12 +219,13 @@ export function withRolledName<T extends object>(
 }
 
 /**
- * What its owner put on one copy and the name it was rolled, all named: null
- * when there is nothing.
+ * What its owner put on one copy, the name it was rolled and the pet it is,
+ * all named: null when there is nothing.
  */
 export const ownWords = (marks: CopyMarks | undefined) => ({
 	customName: marks?.customName ?? null,
 	customText: marks?.customText ?? null,
+	pet: marks?.pet ?? null,
 	strange: marks?.strange ?? null,
 	weaponName: marks?.weaponName ?? null,
 });
@@ -278,7 +284,7 @@ const styleMarks = (
 	...(item?.titleKey ? { titleKey: item.titleKey } : {}),
 });
 
-/** A present hides what is inside, its paint, size, effect and own words too. */
+/** A present hides what is inside, its paint, size, effect, pet and own words too. */
 const HIDDEN = {
 	customName: null,
 	customText: null,
@@ -286,6 +292,7 @@ const HIDDEN = {
 	head: null,
 	level: null,
 	paint: null,
+	pet: null,
 	serial: null,
 	strange: null,
 	titleSize: null,
@@ -327,6 +334,8 @@ export async function copyMarks(
 			head: heads[i] ?? null,
 			level: shownLevel(row.level, styled?.items[i]?.type),
 			paint: paintView(row.paint),
+			// A row that stands for several copies is no one pet.
+			pet: styled ? petCopyView(row.pet) : null,
 			serial: row.serial ?? null,
 			strange: strangeView(row.strange),
 			...styleMarks(styled?.items[i], styles[i]),
@@ -348,6 +357,7 @@ export const shownMarks = (marks: CopyMarks | undefined): CopyMarks => ({
 	...(marks?.head ? { head: marks.head } : {}),
 	...(marks?.level ? { level: marks.level } : {}),
 	...(marks?.paint ? { paint: marks.paint } : {}),
+	...(marks?.pet ? { pet: marks.pet } : {}),
 	...(marks?.serial ? { serial: marks.serial } : {}),
 	...(marks?.strange ? { strange: marks.strange } : {}),
 	...(marks?.styles ? { styles: marks.styles } : {}),

@@ -8,6 +8,7 @@ import { Credits, Num } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
 import type { Listing, ListingWant } from "@/components/market/types";
 import { UserChip } from "@/components/market/user-chip";
+import { PetBrief } from "@/components/pets/pet-brief";
 import { formatNumber } from "@/lib/format";
 
 import { BlockBody } from "./block-state";
@@ -102,6 +103,7 @@ export function ForTradeList({
 											{own ? "Your listing" : "wants"}
 										</span>
 									</div>
+									<PetBrief pet={listing.item?.pet} />
 									<ul
 										aria-label="Wanted items"
 										className="flex flex-wrap gap-2"

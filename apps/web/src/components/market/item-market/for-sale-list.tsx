@@ -6,6 +6,7 @@ import { Credits } from "@/components/core/num";
 import { HistoryBriefLine } from "@/components/items/history/history-link";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { UserChip } from "@/components/market/user-chip";
+import { PetBrief } from "@/components/pets/pet-brief";
 import { RelativeTime } from "@/components/site/relative-time";
 
 import { BlockBody } from "./block-state";
@@ -126,6 +127,7 @@ function ForSaleRows({
 								<RelativeTime date={listing.createdAt} prefix="Listed" />
 							)}
 						</p>
+						<PetBrief pet={listing.item?.pet} />
 						<HistoryBriefLine
 							brief={listing.history}
 							className="text-xs"

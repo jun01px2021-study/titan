@@ -38,7 +38,7 @@ export interface ItemDef {
 	typeExplanation?: string | null;
 }
 
-export interface InventoryRow extends ItemDef {
+export interface InventoryRow extends ItemDef, Pick<ItemCopyView, "pet"> {
 	/** When this copy came in, ISO; the newest of a stack. Loadout picker only. */
 	addedAt?: string;
 	count: number;

@@ -8,6 +8,7 @@ import { styledName } from "@hype/contracts/item-styles";
 import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { normalizeQuality } from "@hype/contracts/items";
+import { petLines } from "@hype/contracts/pets/words";
 import { strangeLine, strangePrefix } from "@hype/contracts/strange";
 import { titleSizeLine } from "@hype/contracts/title-size";
 import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
@@ -38,11 +39,12 @@ export function itemLabel(item: ItemCardProps): string {
 
 /** What a copy has of its own: its words, effect, title size, wear and gift. */
 const copyFacts = (item: ItemCardProps): string[] => {
-	const { customName, customText, gift, titleSize } = item;
+	const { customName, customText, gift, pet, titleSize } = item;
 	const { strange, unusual, wear } = item;
 	return [
 		customName ? realNameLine(item.name) : "",
 		customText ? quoted(customText) : "",
+		...(pet ? petLines(pet) : []),
 		strange ? strangeLine(strange) : "",
 		unusual ? unusualLine(unusual) : "",
 		titleSize ? titleSizeLine(titleSize.percent) : "",

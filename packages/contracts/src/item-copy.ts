@@ -1,6 +1,6 @@
 // What one copy of an item has besides its definition (#1621): its Unusual
-// effect, level, paint, title size, wear, serial, gift, styles, whose head it is
-// and its Gift Wrap. Every place that shows a copy sends these fields next to the
+// effect, level, paint, title size, wear, serial, gift, styles, whose head it is,
+// the pet it is and its Gift Wrap. Every place that shows a copy sends these fields next to the
 // item's own, under the same names, so the one tile and the one preview card
 // draw the same copy the same way everywhere. The server builds them in
 // apps/server/src/services/inventory/copy-marks.ts.
@@ -11,6 +11,7 @@ import type { ItemWrapView } from "./gift-wrap";
 import { itemGiftSchema } from "./item-gift-schemas";
 import type { ItemPaintView } from "./item-paint";
 import { ITEM_STYLES, type ItemStylesView } from "./item-styles";
+import { petCopySchema } from "./pets/copy-schema";
 import type { StrangeView } from "./strange";
 import type { TitleSizeView } from "./title-size";
 import { unusualEffectSchema } from "./unusual-schemas";
@@ -56,6 +57,8 @@ export const itemCopySchema = z.object({
 	level: z.number().int().nullable().optional(),
 	/** A Paint Can's colour on a name tag or title (#1357). */
 	paint: paintSchema.nullable().optional(),
+	/** What makes a pet this one pet (#1608, ./pets/copy-view). */
+	pet: petCopySchema.nullable().optional(),
 	/** Its history page, `/item/<serial>` (#1402). */
 	serial: z.number().int().nullable().optional(),
 	/** The kills of a Strange copy (#316, ./strange). */

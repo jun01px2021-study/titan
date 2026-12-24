@@ -1,0 +1,221 @@
+/// <reference types="bun" />
+// What a player reads of a pet (#1608): its facts in the item window, a food
+// with its count, the odds before an egg is hatched, and each refusal.
+import { describe, expect, test } from "bun:test";
+import { PETS_PUBLIC } from "@hype/contracts/pets";
+import type {
+	OwnPet,
+	PetFoodStock,
+	PetOddsResponse,
+} from "@hype/contracts/pets/api";
+import type { PetCopyView } from "@hype/contracts/pets/copy-view";
+import { Dialog } from "@hype/ui/components/dialog";
+
+import { InspectBody } from "@/components/inventory/inspect-dialog";
+import type { InspectResult, InventoryRow } from "@/components/inventory/types";
+import { asPresent } from "@/components/items/present";
+import { ApiError } from "@/lib/api-client";
+import {
+	allSwitches,
+	renderWithSwitches,
+} from "@/lib/testing/render-with-switches";
+
+import { PetFood } from "./pet-care";
+import { PetFacts } from "./pet-facts";
+import { PetOdds } from "./pet-odds";
+import { PetActions, PetPanel } from "./pet-panel";
+import { PET_NAME_RULE, petRefusal } from "./pet-words";
+
+const REX: PetCopyView = {
+	colour: "74C0FC",
+	effect: "unusual_calmsnowfall_parent",
+	generation: 1,
+	hunger: "hungry",
+	level: 4,
+	mood: "playful",
+	name: "Rex",
+	parents: [],
+	perks: [
+		{ key: "xp", tenths: 27 },
+		{ key: "credits", tenths: 18 },
+	],
+	rarity: "Rare",
+	size: 110,
+	skin: 0,
+	species: 1,
+	speciesName: "Seal",
+};
+
+const PET: InventoryRow = {
+	count: 1,
+	description: "",
+	favourite: false,
+	function: "",
+	id: "6b17c15cc0fdef37b62cd289",
+	image: "",
+	itemId: "6b17c15cc0fdef37b62cd290",
+	legacyId: null,
+	limited: false,
+	name: "Seal",
+	pet: REX,
+	price: 0,
+	quality: "Rare",
+	sale: 0,
+	serial: 12_045,
+	type: "Pet",
+};
+const EGG: InventoryRow = {
+	...PET,
+	name: "Pet Egg",
+	pet: null,
+	type: "Pet Egg",
+};
+
+const OWNER: InspectResult["owner"] = {
+	avatar: "",
+	isOwner: true,
+	maxSlots: 0,
+	name: "Scout",
+	privateInventory: false,
+	steamId: "76561190000000000",
+};
+
+const FEED_OFF = ' disabled=""';
+
+const nothing = () => undefined;
+const render = (node: React.ReactNode) =>
+	renderWithSwitches(node, allSwitches(true));
+
+describe("the facts of a pet", () => {
+	test("are a list of labels and values", () => {
+		const html = render(<PetFacts pet={REX} />);
+		for (const text of [
+			"Seal",
+			"Rare",
+			"Rex",
+			"Hungry, half of its perks",
+			"+2.7% XP, +1.8% credits",
+			"Playful",
+			"Blue",
+			"110%",
+			"Calm Snowfall",
+		]) {
+			expect(html).toContain(text);
+		}
+		expect(html).toContain("<dl");
+		expect(html).not.toContain("Parents");
+	});
+
+	test("stand in the item window, without the button that wears any copy", () => {
+		const html = render(
+			<Dialog open>
+				<InspectBody
+					actions={{
+						equipSlots: [
+							{ category: "pet", group: "Pet", label: "Pet", slot: 84 },
+						],
+						preview: false,
+						primary: null,
+						sellable: false,
+						sellPrice: 0,
+					}}
+					item={asPresent(PET)}
+					onDone={nothing}
+					owner={OWNER}
+				/>
+			</Dialog>
+		);
+		expect(html).toContain("Personality");
+		expect(html).toContain("Playful");
+		expect(html).not.toContain("Equip</button>");
+	});
+});
+
+describe("feeding", () => {
+	const FOODS: PetFoodStock[] = [
+		{ count: 3, fill: 35, item: null, key: "fishcake", name: "Fishcake" },
+		{ count: 0, fill: 20, item: null, key: "bread", name: "Bread" },
+		{ count: 1, fill: 50, item: null, key: "sandvich", name: "Sandvich" },
+	] as never;
+	const own = (fed: number) =>
+		({ ...REX, favouriteFood: "sandvich", food: fed }) as unknown as OwnPet;
+	const food = (pet: OwnPet | null, foods = FOODS) =>
+		render(<PetFood foods={foods} own={pet} petId={PET.id} />);
+
+	test("shows each food you have, how many and what it fills", () => {
+		const html = food(own(40));
+		expect(html).toContain("You have 3, fills 35%");
+		expect(html).toContain("You have 1, fills 75%, its favourite");
+		expect(html).toContain('aria-label="Feed Fishcake"');
+		expect(html).not.toContain("Bread");
+		expect(html).toContain("40%");
+		expect(html).not.toContain(FEED_OFF);
+	});
+
+	test("says when the pet is full and when there is no food", () => {
+		const full = food(own(100));
+		expect(full).toContain("Your pet is full.");
+		expect(full).toContain(FEED_OFF);
+		expect(food(own(40), [])).toContain("You have no pet food.");
+	});
+});
+
+test("the odds name every rarity and what else is rolled", () => {
+	const odds: PetOddsResponse = {
+		colourPct: 50,
+		perks: ["xp", "credits"],
+		rarities: [
+			{ chancePct: 50, effectPct: 2, rarity: "Common", secondPerkPct: 0 },
+			{ chancePct: 0.6, effectPct: 70, rarity: "Mythic", secondPerkPct: 100 },
+		],
+		skinPct: 35,
+		species: [
+			{ chancePct: 50, id: 1, name: "Seal" },
+			{ chancePct: 50, id: 5, name: "Baby Seal" },
+		],
+	} as never;
+	const html = render(<PetOdds odds={odds} />);
+	for (const text of ["Common", "Mythic", "0.6%", "2 species", "XP, credits"]) {
+		expect(html).toContain(text);
+	}
+});
+
+describe("the owner's card", () => {
+	const props = { onDone: nothing, owned: true };
+
+	test("offers the egg with its odds first", () => {
+		expect(render(<PetActions {...props} item={EGG} />)).toContain(
+			"See odds and hatch"
+		);
+	});
+
+	test("waits for the release, and is never someone else's", () => {
+		const own = render(<PetPanel {...props} item={EGG} />);
+		expect(own.includes("See odds and hatch")).toBe(PETS_PUBLIC);
+		expect(render(<PetPanel {...props} item={EGG} owned={false} />)).toBe("");
+	});
+});
+
+describe("a refusal", () => {
+	const refused = (code: string, message = "") =>
+		new ApiError(409, code, message);
+
+	test("has its own words", () => {
+		expect(petRefusal("feed", refused("PET_FULL"))).toBe(
+			"Your pet is full. No food was used."
+		);
+		expect(petRefusal("name", refused("INVALID_NAME"))).toBe(PET_NAME_RULE);
+		expect(petRefusal("hatch", refused("ITEM_GONE"))).toBe(
+			"This egg was already hatched."
+		);
+	});
+
+	test("with an unknown code keeps the server's message", () => {
+		expect(petRefusal("feed", refused("OTHER", "Slow down."))).toBe(
+			"Slow down."
+		);
+		expect(petRefusal("feed", "x")).toBe(
+			"Something went wrong. Please try again."
+		);
+	});
+});

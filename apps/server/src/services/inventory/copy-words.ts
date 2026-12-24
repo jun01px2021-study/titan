@@ -8,6 +8,7 @@ import { itemLevelLabel, typeHasLevel } from "@hype/contracts/item-schema";
 import { styledName } from "@hype/contracts/item-styles";
 import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { petLines } from "@hype/contracts/pets/words";
 import { strangeLine, strangePrefix } from "@hype/contracts/strange";
 import { titleSizeLine } from "@hype/contracts/title-size";
 import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
@@ -21,6 +22,7 @@ export interface WordedCopy
 		| "customText"
 		| "level"
 		| "paint"
+		| "pet"
 		| "strange"
 		| "styles"
 		| "titleSize"
@@ -54,6 +56,7 @@ export const copyDetail = ({
 	level,
 	name,
 	paint,
+	pet,
 	strange,
 	titleSize,
 	type,
@@ -70,6 +73,7 @@ export const copyDetail = ({
 		paint ? paintLine(paint) : "",
 		titleSize ? titleSizeLine(titleSize.percent) : "",
 		wear ? wearWords(wear) : "",
+		...(pet ? petLines(pet) : []),
 		customText ? quoted(customText) : "",
 	]
 		.filter(Boolean)

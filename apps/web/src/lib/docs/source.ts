@@ -1,3 +1,4 @@
+import { isPublicDoc } from "@hype/contracts/pets/docs";
 import { remarkMdxMermaid } from "fumadocs-core/mdx-plugins";
 import { createFromSource } from "fumadocs-core/search/server";
 import { loader } from "fumadocs-core/source";
@@ -43,11 +44,16 @@ const docs = defineDocs({
 	},
 });
 
+const guides = docs.toFumadocsSource();
+
 /** Pages, page tree and URLs of the docs, below `/docs`. */
 export const docsSource = loader({
 	baseUrl: DOCS_ROUTE,
 	plugins: [lucideIconsPlugin()],
-	source: docs.toFumadocsSource(),
+	source: {
+		...guides,
+		files: guides.files.filter(({ path }) => isPublicDoc(path)),
+	},
 });
 
 /** Full-text index of every docs page (headings and paragraphs). */

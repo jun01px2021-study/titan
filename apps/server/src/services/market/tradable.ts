@@ -15,6 +15,7 @@
 // Looks sold for credits are ordinary items (#933); a season item is in the
 // inventory too (#1506) and is refused here, as `flairTradeable` says.
 import { findFlairItem, flairTradeable } from "@hype/contracts/flair-catalog";
+import { isPetType } from "@hype/contracts/pets";
 import { siteItemOfFunction } from "@hype/contracts/site-items";
 import { StoreItemModel } from "@hype/db";
 
@@ -271,9 +272,28 @@ export async function assertItemMarketable(
 	assertMarketable(def);
 }
 
-/** A listing may ask for any tradable item except currency-like ones. */
+/**
+ * Why nobody can ask for an item by name (a buy order, a wanted item, a reward
+ * of plain copies), or null. No two pets are the same (#1608): any pet of the
+ * item would do, so the asker would get the worst one.
+ */
+export const askBlockReason = (def: TradableDef): string | null =>
+	isPetType(def.type)
+		? "No two pets are the same, so a pet can't be asked for or offered by its name alone."
+		: null;
+
+/** Refuse what `askBlockReason` names. */
+export function assertAskable(def: TradableDef): void {
+	const reason = askBlockReason(def);
+	if (reason) {
+		throw new MarketError(409, "NOT_TRADABLE", reason);
+	}
+}
+
+/** A listing may ask for any tradable item except currency-like ones and pets. */
 export function assertWantable(def: TradableDef): void {
 	assertMarketable(def, "trade");
+	assertAskable(def);
 	if (isCurrencyLike(def)) {
 		throw new MarketError(
 			400,

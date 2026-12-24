@@ -8,6 +8,7 @@ import { StoreItemModel } from "@hype/db";
 import { cached } from "../stats/cache";
 import { matchesSearch, type ObjectId, toItemView } from "./common";
 import {
+	askBlockReason,
 	flagBlockReason,
 	isCurrencyLike,
 	isFlairLocked,
@@ -55,7 +56,10 @@ function catalogEntries(): Promise<CatalogEntry[]> {
 			.limit(CATALOG_MAX)
 			.lean<CatalogRow[]>();
 		return rows
-			.filter((row) => !(isCurrencyLike(row) || isFlairLocked(row)))
+			.filter(
+				(row) =>
+					!(isCurrencyLike(row) || isFlairLocked(row) || askBlockReason(row))
+			)
 			.map((row) => ({
 				item: toItemView(row),
 				untradable: flagBlockReason(row, "trade") !== null,

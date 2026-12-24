@@ -2,6 +2,8 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { PET_SLOT_ID } from "@hype/contracts/pets";
+import { petLines } from "@hype/contracts/pets/words";
 import { WORN_MEDAL_SLOT_ID } from "@hype/contracts/worn-medals";
 import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
@@ -18,7 +20,10 @@ import { EMPTY_POOL_WARNING } from "./loadout-slot-tile";
 import type { InventoryRow, LoadoutSlotView } from "./types";
 import { useSaveSlots } from "./use-loadout";
 
-/** Empty slot and Random item (not for a medal), above the search like the items' own tiles. */
+/** Slots that take the one copy you pick, never a random favourite. */
+const PICKED_SLOTS: readonly number[] = [PET_SLOT_ID, WORN_MEDAL_SLOT_ID];
+
+/** Empty slot and Random item (not for a medal or a pet), above the search like the items' own tiles. */
 function SlotChoices({
 	noFavourites,
 	onChange,
@@ -60,7 +65,11 @@ function SlotChoices({
 
 /** What tells two tiles of one item apart, under its name (#1621). */
 const lineOf = (row: InventoryRow): string | null =>
-	[row.level ? `Level ${row.level}` : "", row.favourite ? "Favourite" : ""]
+	[
+		row.level ? `Level ${row.level}` : "",
+		...(row.pet ? petLines(row.pet) : []),
+		row.favourite ? "Favourite" : "",
+	]
 		.filter(Boolean)
 		.join(", ") || null;
 
@@ -155,7 +164,7 @@ export function SlotPicker({
 				<SlotChoices
 					noFavourites={favourites === 0}
 					onChange={(body) => apply({ body, poolSize: favourites })}
-					random={target?.slot.slot !== WORN_MEDAL_SLOT_ID}
+					random={target ? !PICKED_SLOTS.includes(target.slot.slot) : true}
 					tip={target?.tip}
 				/>
 			}

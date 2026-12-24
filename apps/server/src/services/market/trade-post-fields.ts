@@ -24,6 +24,7 @@ import {
 	toObjectId,
 } from "./common";
 import { assertCopiesMayLeave } from "./item-hold";
+import { assertAskable } from "./tradable";
 import { cleanPostNotes } from "./trade-post-text";
 
 export type PostWantInput =
@@ -202,6 +203,9 @@ export async function postFields(
 			"UNKNOWN_ITEM",
 			"One of the wanted items is not in the catalogue."
 		);
+	}
+	for (const id of wantItemIds) {
+		assertAskable(catalog.get(String(id)) ?? {});
 	}
 	const hasQualities = [
 		...new Set(

@@ -5,6 +5,7 @@
 import { copyKey } from "@hype/contracts/copy-key";
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
+import { PET_ITEM_TYPE } from "@hype/contracts/pets";
 import { TITLE_ITEM_TYPE } from "@hype/contracts/player-titles";
 import { WORN_MEDAL_FUNCTION } from "@hype/contracts/worn-medals";
 import { InventoryItemModel, type mongoose, StoreItemModel } from "@hype/db";
@@ -81,10 +82,10 @@ export async function loadoutOptions(
 			? { function: { $regex: WORN_MEDAL_FUNCTION.source } }
 			: {}),
 		// The title slot takes "Player Title" only (`fitsSlot`), nothing that
-		// merely contains the words.
+		// merely contains the words; the pet slot no food and no eggs (#1608).
 		type:
-			category === TITLE_ITEM_TYPE
-				? TITLE_ITEM_TYPE
+			category === TITLE_ITEM_TYPE || category === PET_ITEM_TYPE
+				? category
 				: { $regex: escapeRegex(category) },
 	}).lean();
 	const itemOf = new Map(

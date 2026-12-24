@@ -42,7 +42,7 @@ import {
 import { referencePrice, validateListingPrice } from "./price-cap";
 import { DAY_MS } from "./price-math";
 import { afterItemWrite } from "./settlement";
-import { assertMarketable } from "./tradable";
+import { assertAskable, assertMarketable } from "./tradable";
 import { assertTransferAllowed } from "./transfer-guard";
 
 const ORDER_REF = "MarketBuyOrder";
@@ -132,6 +132,7 @@ async function placeInTransaction(
 	});
 	// Earned and season Flair never reaches the Marketplace.
 	assertMarketable(def);
+	assertAskable(def);
 	if (
 		!Number.isSafeInteger(input.quantity) ||
 		input.quantity < 1 ||

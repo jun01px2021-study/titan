@@ -13,6 +13,8 @@ import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { type ItemStylesView, styledName } from "@hype/contracts/item-styles";
 import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { normalizeQuality, qualityColor } from "@hype/contracts/items";
+import type { PetCopyView } from "@hype/contracts/pets/copy-view";
+import { petLines } from "@hype/contracts/pets/words";
 import {
 	type StrangeView,
 	strangeLine,
@@ -77,6 +79,8 @@ export interface PreviewItem {
 	name: string;
 	/** A painted name tag or title copy (#1357): "Paint Color: ..." line. */
 	paint?: ItemPaint | null;
+	/** What makes a pet this one pet (#1608). */
+	pet?: PetCopyView | null;
 	quality?: string | null;
 	/** Serial of this copy, when the place shows one: links to its history. */
 	serial?: number | null;
@@ -233,6 +237,7 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 	lines.push(...strangeLines(item));
 	lines.push(...bountyHeadLines(item));
 	lines.push(...unusualLines(item));
+	lines.push(...ownPetLines(item));
 	const explanation = previewExplanation(item);
 	if (explanation) {
 		lines.push({
@@ -314,6 +319,10 @@ const bountyHeadLines = (item: PreviewItem): PreviewLine[] =>
 	item.head
 		? headLines(item.head).map((text) => ({ text, tone: "neutral" }))
 		: [];
+
+/** Which pet a pet copy is (#1608). */
+const ownPetLines = (item: PreviewItem): PreviewLine[] =>
+	item.pet ? petLines(item.pet).map((text) => ({ text, tone: "neutral" })) : [];
 
 /** An Unusual title's effect (#1449), as TF2 writes it. */
 const unusualLines = (item: PreviewItem): PreviewLine[] =>

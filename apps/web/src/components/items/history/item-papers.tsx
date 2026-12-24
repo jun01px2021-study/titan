@@ -6,9 +6,9 @@ import { giftLead, type ItemGiftView } from "@hype/contracts/item-origin";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { HeadStage } from "@/components/bounty-heads/head-art";
 import { HeadFacts } from "@/components/bounty-heads/head-facts";
 import { headLabel } from "@/components/bounty-heads/head-text";
 import { Num } from "@/components/core/num";
@@ -21,9 +21,15 @@ import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
 import { shownItem } from "@/components/items/preview/preview-from";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { PetFacts } from "@/components/pets/pet-facts";
 import { RelativeTime } from "@/components/site/relative-time";
 
 import { HistoryPlayerChip, QualityChip, qualityVar } from "./history-parts";
+
+// Few copies are a bounty head: its picture code loads with one.
+const HeadStage = dynamic(() =>
+	import("@/components/bounty-heads/head-art").then((m) => m.HeadStage)
+);
 
 /** Where a copy is now: the chip, and the words before its holder. */
 const STATES: Record<
@@ -242,6 +248,7 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 					{history.head ? (
 						<HeadFacts className="max-w-md" head={history.head} />
 					) : null}
+					{item.pet ? <PetFacts className="max-w-md" pet={item.pet} /> : null}
 					<StateLine history={history} />
 					{history.gift ? <GiftLine gift={history.gift} /> : null}
 					{preview.kind === "none" ? null : (

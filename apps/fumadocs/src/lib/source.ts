@@ -1,3 +1,4 @@
+import { isPublicDoc } from "@hype/contracts/pets/docs";
 import { remarkMdxMermaid } from "fumadocs-core/mdx-plugins";
 import { remarkBlockId } from "fumadocs-core/mdx-plugins/remark-block-id";
 import { llms, loader } from "fumadocs-core/source";
@@ -53,11 +54,16 @@ const docs = defineDocs({
 	},
 });
 
+const guides = docs.toFumadocsSource();
+
 // See https://fumadocs.dev/docs/headless/source-api for more info. The API
 // reference pages under /docs/api come from the OpenAPI document (lib/openapi).
 export const source = loader(
 	{
-		docs: docs.toFumadocsSource(),
+		docs: {
+			...guides,
+			files: guides.files.filter(({ path }) => isPublicDoc(path)),
+		},
 		openapi: await openapiPages(),
 	},
 	{

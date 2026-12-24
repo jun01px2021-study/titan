@@ -211,6 +211,7 @@ const oneOfAKind = (one: PostItem): boolean =>
 			one.customName ||
 			one.customText ||
 			one.paint ||
+			one.pet ||
 			one.strange ||
 			one.styles?.picked.length ||
 			one.titleSize ||

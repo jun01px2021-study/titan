@@ -176,7 +176,9 @@ export function equipItem(
 		// A wrapped present (#1351) is never worn: ITEM_WRAPPED.
 		const row = await InventoryItemModel.findOneAndUpdate(
 			{ _id: inventoryId, userId: owner.userId, ...NOT_WRAPPED },
-			{ $set: { loadoutSlot: slot } },
+			// A pet remembers no slot: it has only one, and a remembered slot
+			// stays when it is taken off and keeps a copy out of every gift.
+			{ $set: { loadoutSlot: slot === PET_SLOT_ID ? null : slot } },
 			{ returnDocument: "after", session }
 		).lean();
 		if (!row) {

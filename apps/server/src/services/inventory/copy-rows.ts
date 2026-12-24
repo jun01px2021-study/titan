@@ -75,6 +75,7 @@ export function copyRows(
 				level: keptLevel(copy.level),
 				origin: copy.origin ?? null,
 				paint: copy.paint ?? null,
+				pet: copy.pet ?? null,
 				serial: copy.serial ?? null,
 				strange: copy.strange ?? null,
 				styles: copy.styles ?? null,

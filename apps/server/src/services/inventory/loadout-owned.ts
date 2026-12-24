@@ -2,6 +2,7 @@
 // Equip buttons of the shop (#1498). Small on purpose (ids and slots only),
 // the shop already has the pictures and names.
 import type { OwnedWearable } from "@hype/contracts/inventory";
+import { isPetType } from "@hype/contracts/pets";
 import { siteItemOfFunction } from "@hype/contracts/site-items";
 import {
 	InventoryItemModel,
@@ -49,6 +50,7 @@ async function changedCopies(userId: string | ObjectId) {
 /**
  * The player's own items that have an Equip button, one entry per item: of
  * several copies the best one (./worn-copy.ts), since the slot keeps the copy.
+ * No pets (#1608): each is another one, so its own window puts it on.
  */
 export async function ownedWearables(
 	userId: string | ObjectId
@@ -73,7 +75,7 @@ export async function ownedWearables(
 		const itemId = String(def._id);
 		const best = wornCopyOf(changed.get(itemId) ?? []);
 		const id = best ? String(best._id) : copyOf.get(itemId);
-		const slots = equipSlotIds(def);
+		const slots = isPetType(def.type) ? [] : equipSlotIds(def);
 		if (!id || (slots.length === 0 && !isFlairLook(def))) {
 			return [];
 		}

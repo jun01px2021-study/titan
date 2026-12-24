@@ -1,36 +1,33 @@
-// A pet stays with its owner (#1608) until the pages that move items show what
-// a pet is made of and how hungry it is: the server refuses every way to pass
-// one on or use it up, and the copy stays where it is.
+// What can never be done with a pet (#1608): use it up, or ask for one by its
+// item, because no two are the same. The copy stays where it is. How one
+// changes hands is in ./pet-moves.test.ts.
 //
 // Run: bun test src/services/inventory/pets/pet-refusals.test.ts
-import { beforeEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
 	InventoryItemModel,
 	MarketBuyOrderModel,
-	mongoose,
+	MarketListingModel,
 	StoreItemModel,
 } from "@hype/db";
-import { withTransaction } from "@hype/db/lib/tx";
 
-import { assertGiftContents } from "../../birthday-gifts/rules";
 import { craftCopies } from "../../blueprints/inventory";
 import { countCopies } from "../../chemistry/copies";
 import { loadAllowedTarget } from "../../chemistry/targets";
+import { assertGivable } from "../../item-rewards/own";
 import { placeBuyOrder } from "../../market/buy-orders";
 import { createListing } from "../../market/listings";
 import { slotIntoCollection } from "../collection";
-import { wrapItem } from "../gift-wrap";
-import { ensureGiftWrapItem } from "../gift-wrap-item";
 import {
 	actor,
 	eventsOf,
+	giveCopy,
 	makePlayer,
+	makeStoreItem,
 	type Player,
-	sendTrade,
 	serialOfRow,
 	setupHistoryDb,
 } from "../history-test-helpers";
-import { holdItems } from "../holds";
 import { deleteItem, sellItem } from "../items";
 import { givePet, type TestPet, testPet } from "./testing";
 
@@ -43,54 +40,21 @@ const holder = async (): Promise<Held> => {
 	return { ...(await givePet(player, { name: "Rex" })), player };
 };
 
-const hold = (refType: string) => (held: Held) =>
-	withTransaction((session) =>
-		holdItems(
-			held.player.userId,
-			[held.id],
-			{ refId: new mongoose.Types.ObjectId(), refType },
-			session
-		)
-	);
-
 const REFUSED: [string, string, (held: Held) => Promise<unknown>][] = [
-	[
-		"traded or given in a trade offer",
-		"NOT_TRADABLE",
-		async ({ id, player }) =>
-			sendTrade(player, await makePlayer("friend"), [id]),
-	],
-	[
-		"listed on the Marketplace",
-		"NOT_TRADABLE",
-		({ id, player }) => createListing(actor(player), id, 500),
-	],
 	[
 		"sold back to the shop",
 		"NOT_SELLABLE",
 		({ id, player }) => sellItem(player, id),
 	],
 	[
-		"sent as a birthday gift",
-		"ITEM_NOT_GIFTABLE",
-		({ id, player }) => assertGiftContents(player.userId, { items: [id] }),
-	],
-	["wrapped", "NOT_WRAPPABLE", ({ id, player }) => wrapItem(player, id)],
-	[
 		"put in the Collection Book",
 		"PET_NOT_COLLECTABLE",
 		({ id, player }) => slotIntoCollection(player, id),
 	],
-	["staked", "NOT_TRADABLE", hold("Coinflip")],
-	["put up for auction", "NOT_TRADABLE", hold("Auction")],
 	["deleted", "NOT_DELETABLE", ({ id, player }) => deleteItem(player, id)],
 ];
 
 describe("a pet", () => {
-	beforeEach(async () => {
-		await ensureGiftWrapItem();
-	});
-
 	test.each(REFUSED)("cannot be %s", async (_way, code, attempt) => {
 		const held = await holder();
 		const serial = await serialOfRow(held.id);
@@ -110,6 +74,25 @@ describe("a pet", () => {
 			placeBuyOrder(actor(buyer), { itemId, priceCents: 500, quantity: 1 })
 		).rejects.toMatchObject({ code: "NOT_TRADABLE" });
 		expect(await MarketBuyOrderModel.countDocuments()).toBe(0);
+	});
+
+	test("cannot be asked for as the price of a listing", async () => {
+		const { itemId, player } = await holder();
+		const hat = await makeStoreItem();
+		const { id } = await giveCopy(player, hat._id);
+		await expect(
+			createListing(actor(player), id, 0, [
+				{ itemId: String(itemId), quantity: 1 },
+			])
+		).rejects.toMatchObject({ code: "NOT_TRADABLE" });
+		expect(await MarketListingModel.countDocuments()).toBe(0);
+	});
+
+	test("cannot be promised as a reward by its item", async () => {
+		const { itemId } = await holder();
+		await expect(assertGivable([String(itemId)])).rejects.toMatchObject({
+			code: "REWARD_ITEM_NOT_TRADABLE",
+		});
 	});
 
 	test("is never crafted with, by blueprint or in a Chemistry Set", async () => {
