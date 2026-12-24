@@ -32,6 +32,7 @@ import { oneCopy } from "./web-shots-one-copy.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
 import { roundMusic } from "./web-shots-round-music.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
+import { shiny } from "./web-shots-shiny.mjs";
 import { PARTY_HAT, shopBuy } from "./web-shots-shop.mjs";
 import { siteThemesMine } from "./web-shots-site-theme-mine.mjs";
 import { stocking } from "./web-shots-stocking.mjs";
@@ -434,6 +435,7 @@ export const FIXTURES = {
 	"santa-hat": santaHat(TEST_VIEWER),
 	"santa-opened": santa(["unusual", "strange", "card"], true),
 	"santa-tag": santa(["tag"], true),
+	shiny: shiny(TEST_VIEWER, inventory),
 	"shop-buy": shopBuy(TEST_VIEWER),
 	"shop-buy-look": shopBuy(TEST_VIEWER, PARTY_HAT),
 	"site-own": designer(TEST_VIEWER, { inventory, site: 0 }),
