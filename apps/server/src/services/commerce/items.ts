@@ -4,6 +4,7 @@ import {
 	itemLevelRange,
 	itemTypeExplanation,
 } from "@hype/contracts/item-schema";
+import { tagColourCode } from "@hype/contracts/name-tags";
 import { titleColourCode } from "@hype/contracts/player-titles";
 import { publicEffectFunction } from "@hype/contracts/public-item-function";
 import { StoreItemModel } from "@hype/db";
@@ -178,8 +179,11 @@ export function serializeItem(item: StoreItemLean) {
 	return {
 		colouredName: colouredName(item),
 		description: cleanItemDescription(item.description),
-		/** A text item's `#RRGGBB|text` (Chat Bubble phrase, title, tag), a title's own "RRGGBB" (#517), else null. */
-		effect: publicEffectFunction(item) ?? titleColourCode(item),
+		/** A text item's `#RRGGBB|text` (Chat Bubble phrase, title, tag), a title's or name tag's own "RRGGBB" (#517), else null. */
+		effect:
+			publicEffectFunction(item) ??
+			titleColourCode(item) ??
+			tagColourCode(item),
 		featured: Boolean(item.featured),
 		id: String(item._id),
 		image: item.image ?? "",

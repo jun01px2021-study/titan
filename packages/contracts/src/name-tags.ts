@@ -62,6 +62,21 @@ export interface NameTags {
 
 const HEX = /^#?([0-9a-f]{6})$/i;
 
+/**
+ * A name tag's own colour, "RRGGBB", for the item views the server sends
+ * (`effect`), so the shop and the Black Market draw the tag in it. Null for
+ * other items and for a tag without a colour of its own.
+ */
+export function tagColourCode(item: {
+	function?: string | null;
+	type?: string | null;
+}): string | null {
+	if (!item.type?.includes("Name Tag")) {
+		return null;
+	}
+	return HEX.exec((item.function ?? "").trim())?.[1]?.toUpperCase() ?? null;
+}
+
 /** Legacy: a "*" in the item name meant "print after the name". */
 export const isBackMade = (itemName: string): boolean => itemName.includes("*");
 

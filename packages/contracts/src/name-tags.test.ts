@@ -9,9 +9,20 @@ import {
 	nameDyeFunction,
 	otherNameTagSlot,
 	parseNameDye,
+	tagColourCode,
 	tagFromItem,
 	tagPaint,
 } from "./name-tags";
+
+describe("tagColourCode", () => {
+	test("a name tag's own colour, and nothing for other items", () => {
+		const type = "Limited Name Tag";
+		expect(tagColourCode({ function: "#5fbbd7", type })).toBe("5FBBD7");
+		expect(tagColourCode({ function: "red", type })).toBeNull();
+		expect(tagColourCode({ function: null, type })).toBeNull();
+		expect(tagColourCode({ function: "5fbbd7", type: "Badge" })).toBeNull();
+	});
+});
 
 describe("tagFromItem", () => {
 	test("removes the item prefix and the star, keeps the colour", () => {

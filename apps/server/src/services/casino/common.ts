@@ -5,6 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { colouredName, plainText } from "@hype/contracts/colour-codes";
 import type { ItemCopyView } from "@hype/contracts/item-copy";
+import { tagColourCode } from "@hype/contracts/name-tags";
 import { titleColourCode } from "@hype/contracts/player-titles";
 import { publicEffectFunction } from "@hype/contracts/public-item-function";
 import {
@@ -174,7 +175,8 @@ export const ownLook = (
 	} = {}
 ) => ({
 	colouredName: colouredName({ ...def, name: def.name ?? "" }),
-	effect: publicEffectFunction(def) ?? titleColourCode(def),
+	effect:
+		publicEffectFunction(def) ?? titleColourCode(def) ?? tagColourCode(def),
 });
 
 /** An item in a pot or a picker, with what the copy shows of itself (#1621). */

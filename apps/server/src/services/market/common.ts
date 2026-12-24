@@ -12,6 +12,7 @@ import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
 import type { MarketItem, MarketUser } from "@hype/contracts/market";
 import { dollarInputToCents } from "@hype/contracts/money";
+import { tagColourCode } from "@hype/contracts/name-tags";
 import { titleColourCode } from "@hype/contracts/player-titles";
 import { publicEffectFunction } from "@hype/contracts/public-item-function";
 import { unusualName } from "@hype/contracts/unusual-effects";
@@ -113,9 +114,10 @@ interface StoreItemLean {
 export const toItemView = (item: StoreItemLean): ItemView => ({
 	colouredName: colouredName(item),
 	description: displayName(item.description ?? ""),
-	// A title carries its own colour too (#517): market tiles and preview
-	// cards draw its tag in it instead of its rarity's.
-	effect: publicEffectFunction(item) ?? titleColourCode(item),
+	// A title and a name tag carry their own colour too (#517): market tiles
+	// and preview cards draw them in it instead of the rarity's.
+	effect:
+		publicEffectFunction(item) ?? titleColourCode(item) ?? tagColourCode(item),
 	id: String(item._id),
 	image: item.image ?? "",
 	legacyId: item.legacyId ?? null,

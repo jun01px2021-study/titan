@@ -105,6 +105,21 @@ describe("public item views", () => {
 		expect(toItemView(lean as never).effect).toBe(lean.function);
 	});
 
+	test("shop and Black Market views carry a name tag's own colour", async () => {
+		const tag = await StoreItemModel.create({
+			function: "5fbbd7",
+			name: "Name Tag: Bae",
+			price: 2999,
+			type: "Name Tag",
+		});
+		const lean = await StoreItemModel.findById(tag._id).lean();
+		if (!lean) {
+			throw new Error("missing");
+		}
+		expect(serializeItem(lean).effect).toBe("5FBBD7");
+		expect(toItemView(lean as never).effect).toBe("5FBBD7");
+	});
+
 	test("other items and broken functions carry no effect", () => {
 		expect(publicEffectFunction({ function: "Chest", type: "Chest" })).toBe(
 			null
