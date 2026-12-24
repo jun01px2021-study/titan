@@ -7,6 +7,8 @@ import {
 	type BalanceChange,
 	type BalanceListId,
 	isBanList,
+	isTextList,
+	lineText,
 } from "@hype/contracts/balance/lists";
 import { BalanceLoadModel, type mongoose } from "@hype/db";
 import type { BalanceListResponse } from "@hype/game-contract";
@@ -82,12 +84,28 @@ const gameBans = (list: BalanceListId, changes: readonly BalanceChange[]) =>
 		reason: gameText(reason),
 	}));
 
+const BREAKS = /\n/gu;
+
+/**
+ * The changed subtitles only: the map's own file has the others. A line break
+ * is the two characters the game's subtitle files have for it.
+ */
+const gameLines = (list: BalanceListId, changes: readonly BalanceChange[]) =>
+	changes.flatMap(({ attributes, id }) => {
+		const line = baseWeapon(list, id);
+		const text = lineText(attributes).replaceAll(BREAKS, "\\n");
+		return line ? [{ attributes: [], keys: line.keys, text }] : [];
+	});
+
 function gameWeapons(
 	list: BalanceListId,
 	{ changes, number }: Awaited<ReturnType<typeof liveVersion>>
 ): BalanceListResponse["weapons"] {
 	if (isBanList(list)) {
 		return gameBans(list, changes);
+	}
+	if (isTextList(list)) {
+		return gameLines(list, changes);
 	}
 	return number === 0
 		? []

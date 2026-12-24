@@ -52,6 +52,14 @@ describe("suggestionKey", () => {
 		expect(suggestionKey("bat", before, [row(FIRE, "0.4")])).not.toBe(key);
 	});
 
+	test("two texts are the same change only when they are the same text", () => {
+		const line = [row("text", "Run!")];
+		const key = suggestionKey("1/t_1", line, [row("text", "Walk!")]);
+		expect(suggestionKey("1/t_1", line, [row("text", "Walk!")])).toBe(key);
+		expect(suggestionKey("1/t_1", line, [row("text", "Hide!")])).not.toBe(key);
+		expect(suggestedChanges(line, line)).toEqual([]);
+	});
+
 	test("a value written differently is no change", () => {
 		expect(
 			suggestedChanges(before, [row(FIRE, "0.40"), row(DAMAGE, "11")])

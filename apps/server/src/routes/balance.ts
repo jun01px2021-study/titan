@@ -141,7 +141,7 @@ export const balanceRoutes = new Hono<AppEnv>()
 				base: versionNumber,
 				id: weaponId,
 				reason: text(BALANCE_REASON_MAX).pipe(
-					z.string().min(1, "Say why the weapon should change")
+					z.string().min(1, "Say why it should change")
 				),
 			})
 		),

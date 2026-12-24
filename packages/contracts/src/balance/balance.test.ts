@@ -20,12 +20,20 @@ import {
 	balanceLimit,
 	balanceProblems,
 } from "./limits";
+import { textBytes, textProblem, tidyText } from "./line-text";
 import {
 	BALANCE_ATTRIBUTES_MAX,
 	BALANCE_LIST_IDS,
+	BALANCE_TEXT_MAX,
 	BALANCE_VALUE_MAX,
 	BAN,
+	isLineId,
+	isTextList,
+	LINE_TEXT,
 } from "./lists";
+import { EPISODES, lineEpisode, loadSubtitles } from "./subtitles";
+
+loadSubtitles();
 
 const BAT = "tf_weapon_bat";
 const faster = [
@@ -58,20 +66,26 @@ for (const list of BALANCE_LIST_IDS) {
 				expect(balanceProblems(list, attributes, attributes)).toEqual([]);
 				expect(attributes.length).toBeLessThanOrEqual(BALANCE_ATTRIBUTES_MAX);
 				for (const { value } of attributes) {
-					expect(value.length).toBeLessThanOrEqual(BALANCE_VALUE_MAX);
+					const [size, max] = isTextList(list)
+						? [textBytes(value), BALANCE_TEXT_MAX]
+						: [value.length, BALANCE_VALUE_MAX];
+					expect(size).toBeLessThanOrEqual(max);
 				}
 			}
 		});
 
-		test("every attribute on offer has a lowest and a highest value", () => {
-			for (const name of balanceAttributeNames(list, ATTRIBUTES)) {
-				const limit = balanceLimit(list, name);
-				expect(Number.isFinite(limit?.min) && Number.isFinite(limit?.max)).toBe(
-					true
-				);
-				expect(limit?.min).toBeLessThanOrEqual(limit?.max ?? Number.NaN);
+		test.skipIf(isTextList(list))(
+			"every attribute on offer has a lowest and a highest value",
+			() => {
+				for (const name of balanceAttributeNames(list, ATTRIBUTES)) {
+					const limit = balanceLimit(list, name);
+					expect(
+						Number.isFinite(limit?.min) && Number.isFinite(limit?.max)
+					).toBe(true);
+					expect(limit?.min).toBeLessThanOrEqual(limit?.max ?? Number.NaN);
+				}
 			}
-		});
+		);
 	});
 }
 
@@ -205,5 +219,75 @@ describe("weapon bans", () => {
 			expect(keys.has(stock)).toBe(false);
 		}
 		expect(keys.has("1005")).toBe(true);
+	});
+});
+
+describe("subtitles", () => {
+	const weapons = balanceBase("ma-subtitles");
+	const text = (value: string) => [{ name: LINE_TEXT, value }];
+	const [first] = weapons;
+	const id = first?.id ?? "";
+
+	test("every line has its episode, its map and a short id", () => {
+		expect(EPISODES.slice(0, 2)).toEqual(["1", "2"]);
+		expect(EPISODES).toContain("10b");
+		for (const { id: line, keys } of weapons) {
+			expect(isLineId(line)).toBe(true);
+			expect(EPISODES).toContain(lineEpisode(line));
+			expect(keys).toEqual([
+				expect.stringMatching(new RegExp(`_ep${lineEpisode(line)}_.*/`, "u")),
+			]);
+			expect(line.length).toBeLessThan(64);
+			expect(keys[0]?.length).toBeLessThan(64);
+		}
+	});
+
+	test("another text is a change; the file's text again is none", () => {
+		const changes = withChange("ma-subtitles", [], {
+			attributes: text("Run!\nThey come."),
+			id,
+		});
+		const [diff] = balanceDiffs("ma-subtitles", [], changes);
+		expect(diff?.name).toBe(first?.name);
+		expect(
+			attributeDiffs(diff?.before ?? [], diff?.after ?? []).map((row) => [
+				isChanged(row),
+				diffText(row),
+			])
+		).toEqual([[true, "Run! They come."]]);
+		expect(
+			withChange("ma-subtitles", changes, {
+				attributes: first?.attributes ?? [],
+				id,
+			})
+		).toEqual([]);
+	});
+
+	test("one text and nothing else", () => {
+		const problems = (attributes: typeof faster) =>
+			balanceProblems("ma-subtitles", attributes, []);
+		expect(problems(text("Run!"))).toEqual([]);
+		expect(problems([])).toHaveLength(1);
+		expect(problems(faster)).toHaveLength(1);
+		expect(problems([...text("a"), ...text("b")])).toHaveLength(1);
+	});
+
+	test("what a text may hold", () => {
+		expect(tidyText(" Run!  \r\n They come. \n")).toBe("Run!\n They come.");
+		expect(textProblem("Don't: 100% *ready*, señor!")).toBeNull();
+		for (const [wrong, why] of [
+			[" \n ", "needs some text"],
+			['Say "hi"', "cannot have"],
+			["{red}Run", "cannot have"],
+			["Run\\nnow", "cannot have"],
+			["Run\tnow", "cannot show"],
+			["Run\u202Enow", "cannot show"],
+			["é".repeat(111), "2 characters too long"],
+			["a\n".repeat(9), "8 rows at most"],
+		] as const) {
+			expect(textProblem(wrong)).toContain(why);
+		}
+		expect(textProblem("é".repeat(110))).toBeNull();
+		expect(textProblem("a\n".repeat(8))).toBeNull();
 	});
 });

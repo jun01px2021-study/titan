@@ -1,6 +1,6 @@
 "use client";
 
-// The weapons of a balance list (#1706): find one, change its attributes, and
+// The weapons or subtitles of a balance list (#1706): find one, change it, and
 // save every change of the draft as one version.
 import { balanceBans } from "@hype/contracts/balance/bans";
 import { baseWeapon } from "@hype/contracts/balance/base";
@@ -13,6 +13,10 @@ import {
 	flipBan,
 	isBanList,
 	isBanned,
+	isTextList,
+	LINE_TEXT,
+	lineText,
+	listItem,
 } from "@hype/contracts/balance/lists";
 import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
@@ -42,9 +46,9 @@ import { BalanceReview } from "./balance-review";
 import { BalanceServers } from "./balance-servers";
 import { useBalanceDraft } from "./use-balance-draft";
 
-const WeaponEditor = dynamic(
+const BalanceEditor = dynamic(
 	() =>
-		import("@/components/balance/weapon-editor").then((m) => m.WeaponEditor),
+		import("@/components/balance/balance-editor").then((m) => m.BalanceEditor),
 	{ ssr: false }
 );
 
@@ -59,14 +63,20 @@ interface WeaponRow extends BalanceWeapon {
 	draft: BalanceAttribute[] | null;
 }
 
+const FILE_ORDER: ListSort<WeaponRow> = {
+	label: "Order of the file",
+	value: "file",
+};
 const SORTS: readonly ListSort<WeaponRow>[] = [
 	{
 		compare: (a, b) => a.name.localeCompare(b.name, "en"),
 		label: "Name",
 		value: "name",
 	},
-	{ label: "Order of the file", value: "file" },
+	FILE_ORDER,
 ];
+/** Subtitles stay in the order players hear them. */
+const LINE_SORTS: readonly ListSort<WeaponRow>[] = [FILE_ORDER];
 const FILTERS: readonly ListFilter<WeaponRow>[] = [
 	{ label: "Changed", match: (row) => row.changed, value: "changed" },
 	{
@@ -81,19 +91,40 @@ const BAN_FILTERS: readonly ListFilter<WeaponRow>[] = [
 ];
 
 const rowText = ({ attributes, keys, name }: WeaponRow) =>
-	[name, ...keys, ...attributes.map((row) => row.name)].join(" ");
+	[
+		name,
+		...keys,
+		...attributes.map((row) => (row.name === LINE_TEXT ? row.value : row.name)),
+	].join(" ");
+
+/** What the search box says it finds. */
+function searchHint(list: BalanceListId): string {
+	if (isTextList(list)) {
+		return "Words of the text or an episode";
+	}
+	return isBanList(list)
+		? "Weapon or item number"
+		: "Weapon, attribute or item number";
+}
 
 function WeaponNow({
-	bans,
+	list,
 	row: { attributes, banReason, draft },
 }: {
-	bans: boolean;
+	list: BalanceListId;
 	row: WeaponRow;
 }) {
 	if (draft) {
 		return <AttributeChanges after={draft} before={attributes} />;
 	}
-	if (bans) {
+	if (isTextList(list)) {
+		return (
+			<p className="whitespace-pre-wrap break-words text-sm">
+				{lineText(attributes)}
+			</p>
+		);
+	}
+	if (isBanList(list)) {
 		return (
 			<p className="break-words text-muted-foreground text-sm">
 				{banReason ?? "Allowed"}
@@ -112,25 +143,28 @@ function WeaponNow({
 	);
 }
 
-function editLabel(bans: boolean, { attributes, draft }: WeaponRow): string {
-	if (!bans) {
+function editLabel(
+	list: BalanceListId,
+	{ attributes, draft }: WeaponRow
+): string {
+	if (!isBanList(list)) {
 		return "Change";
 	}
 	return isBanned(draft ?? attributes) ? "Allow" : "Ban";
 }
 
 function Weapon({
-	bans,
 	canEdit,
+	list,
 	onEdit,
 	row,
 }: {
-	bans: boolean;
 	canEdit: boolean;
+	list: BalanceListId;
 	onEdit: () => void;
 	row: WeaponRow;
 }) {
-	const label = editLabel(bans, row);
+	const label = editLabel(list, row);
 	return (
 		<li className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-4">
 			<div className="flex items-center justify-between gap-3">
@@ -155,7 +189,7 @@ function Weapon({
 					</Button>
 				) : null}
 			</div>
-			<WeaponNow bans={bans} row={row} />
+			<WeaponNow list={list} row={row} />
 		</li>
 	);
 }
@@ -170,6 +204,7 @@ function BalanceWeapons({
 	list: BalanceListId;
 }) {
 	const bans = isBanList(list);
+	const item = listItem(list);
 	const [draft, setDraft] = useBalanceDraft(list);
 	const [limit, setLimit] = useState(PAGE);
 	const editor = useDialogTarget<WeaponRow>();
@@ -196,7 +231,7 @@ function BalanceWeapons({
 	const { shown, tools } = useListTools({
 		filters: bans ? BAN_FILTERS : FILTERS,
 		rows,
-		sorts: SORTS,
+		sorts: isTextList(list) ? LINE_SORTS : SORTS,
 		textOf: rowText,
 	});
 	const { target } = editor;
@@ -210,17 +245,17 @@ function BalanceWeapons({
 					className="flex flex-wrap items-center justify-between gap-3"
 				>
 					<p className="text-sm">
-						{countLabel(edits.length, "weapon")} changed in this browser. No
-						server has it yet.
+						{countLabel(edits.length, item)} changed in this browser. No server
+						has it yet.
 					</p>
 					<div className="flex flex-wrap gap-2">
 						<ConfirmButton
 							confirmLabel="Drop changes"
-							description="The weapons go back to what is live."
+							description={`The ${item}s go back to what is live.`}
 							destructive
 							onConfirm={() => setDraft(NO_DRAFT)}
 							size="default"
-							title={`Drop the changes to ${countLabel(edits.length, "weapon")}?`}
+							title={`Drop the changes to ${countLabel(edits.length, item)}?`}
 						>
 							Drop
 						</ConfirmButton>
@@ -229,19 +264,19 @@ function BalanceWeapons({
 				</Panel>
 			) : null}
 			<ListTools
-				label="Search weapons"
-				placeholder={
-					bans ? "Weapon or item number" : "Weapon, attribute or item number"
-				}
+				label={`Search ${item}s`}
+				placeholder={searchHint(list)}
 				tools={tools}
 			/>
-			{shown.length === 0 ? <NoListMatch noun="weapons" tools={tools} /> : null}
+			{shown.length === 0 ? (
+				<NoListMatch noun={`${item}s`} tools={tools} />
+			) : null}
 			<ul className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
 				{shown.slice(0, limit).map((row) => (
 					<Weapon
-						bans={bans}
 						canEdit={canEdit}
 						key={row.id}
+						list={list}
 						onEdit={() =>
 							bans
 								? put(row.id, flipBan(row.draft ?? row.attributes))
@@ -257,7 +292,7 @@ function BalanceWeapons({
 				</Button>
 			) : null}
 			{target ? (
-				<WeaponEditor
+				<BalanceEditor
 					key={`edit-${editor.id}`}
 					list={list}
 					live={
@@ -304,7 +339,7 @@ export function BalanceView({
 			<LoadError
 				error={error}
 				onRetry={() => refetch()}
-				title="Could not load the weapons"
+				title={`Could not load the ${listItem(list)}s`}
 			/>
 		) : (
 			<SkeletonRows className="h-28 rounded-xl" count={6} />

@@ -2,7 +2,11 @@
 
 // Every weapon of a balance list with its live stats, below the votes
 // (#1785): search it, pick a class and slot, or start a vote from a weapon.
-import { type BalanceListId, isBanList } from "@hype/contracts/balance/lists";
+import {
+	type BalanceListId,
+	isBanList,
+	listItemName,
+} from "@hype/contracts/balance/lists";
 import { filterByWords } from "@hype/contracts/search-words";
 import { Badge } from "@hype/ui/components/badge";
 import { Button, buttonVariants } from "@hype/ui/components/button";
@@ -64,7 +68,8 @@ const fitsIn = (weapon: OverviewWeapon, cls: string, slot: string) =>
 		);
 	});
 
-function Weapon({
+/** One weapon or subtitle as it is now, with the ways to its votes. */
+export function OverviewCard({
 	list,
 	weapon: { id, name, open, stats, voted },
 }: {
@@ -101,7 +106,7 @@ function Weapon({
 					</Link>
 				) : null}
 				<Link
-					aria-label={`Suggest a change of the ${name}`}
+					aria-label={`Suggest a change of ${listItemName(list, name)}`}
 					className={cn(
 						buttonVariants({ size: "sm", variant: "outline" }),
 						TOUCH
@@ -225,7 +230,7 @@ export function WeaponOverview({
 				) : null}
 				<ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
 					{shown.slice(0, limit).map((weapon) => (
-						<Weapon key={weapon.id} list={list} weapon={weapon} />
+						<OverviewCard key={weapon.id} list={list} weapon={weapon} />
 					))}
 				</ul>
 				{shown.length > limit ? (

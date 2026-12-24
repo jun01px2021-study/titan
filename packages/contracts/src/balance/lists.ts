@@ -1,7 +1,8 @@
-// Balance Workshop (#1706): the weapon lists of the servers that players and
-// staff change on the website. A list starts as the config file in the repo
-// (./base/<list>.json); a version holds the weapons that differ from it, and
-// the newest version is what the servers load at their next map change.
+// Balance Workshop (#1706): the weapon lists and the subtitles of the servers
+// that players and staff change on the website. A list starts as the config
+// file in the repo (./base/<list>.json); a version holds the weapons that
+// differ from it, and the newest version is what the servers load at their
+// next map change.
 
 export const BALANCE_LIST_IDS = [
 	"x1000",
@@ -9,6 +10,7 @@ export const BALANCE_LIST_IDS = [
 	"x10",
 	"ff2",
 	"ma-bans",
+	"ma-subtitles",
 ] as const;
 export type BalanceListId = (typeof BALANCE_LIST_IDS)[number];
 
@@ -25,6 +27,8 @@ export const BALANCE_LISTS: Record<
 		note?: string;
 		/** The list on top of this one in a mode: its weapons do not use this one. */
 		over?: BalanceListId;
+		/** Its entries are lines of text, not weapons. */
+		text?: true;
 		/** "a weapon of the …" */
 		where: string;
 	}
@@ -33,6 +37,11 @@ export const BALANCE_LISTS: Record<
 	"ma-bans": {
 		bans: true,
 		label: "Machine Attacks",
+		where: "Machine Attacks maps",
+	},
+	"ma-subtitles": {
+		label: "Machine Attacks",
+		text: true,
 		where: "Machine Attacks maps",
 	},
 	x10: {
@@ -53,11 +62,31 @@ export const BALANCE_LISTS: Record<
 export const isBanList = (list: BalanceListId): boolean =>
 	BALANCE_LISTS[list].bans === true;
 
-/** "x1000 weapons", "Machine Attacks weapon bans" */
-export const listTitle = (list: BalanceListId): string =>
-	`${BALANCE_LISTS[list].label} ${isBanList(list) ? "weapon bans" : "weapons"}`;
+/** Whether its entries are lines of text: one attribute each, `LINE_TEXT`. */
+export const isTextList = (list: BalanceListId): boolean =>
+	BALANCE_LISTS[list].text === true;
 
-/** One attribute of a weapon; the value is the number as the game reads it. */
+/** What one entry of the list is called. */
+export const listItem = (list: BalanceListId): "subtitle" | "weapon" =>
+	isTextList(list) ? "subtitle" : "weapon";
+
+/** An entry inside a sentence: "the Huntsman", "Episode 10b, line 3" */
+export const listItemName = (list: BalanceListId, name: string): string =>
+	isTextList(list) ? name : `the ${name}`;
+
+/** "x1000 weapons", "Machine Attacks weapon bans", "Machine Attacks subtitles" */
+export function listTitle(list: BalanceListId): string {
+	const { bans, label, text } = BALANCE_LISTS[list];
+	if (text) {
+		return `${label} subtitles`;
+	}
+	return `${label} ${bans ? "weapon bans" : "weapons"}`;
+}
+
+/**
+ * One attribute of a weapon; the value is the number as the game reads it.
+ * A subtitle has one, `LINE_TEXT`, and its value is the text.
+ */
 export interface BalanceAttribute {
 	name: string;
 	value: string;
@@ -74,12 +103,25 @@ export const flipBan = (
 	attributes: readonly BalanceAttribute[]
 ): BalanceAttribute[] => (isBanned(attributes) ? [] : [BAN]);
 
-/** A weapon of a list. Skins and Botkillers with the same stats are one. */
+/** The one attribute of a subtitle. */
+export const LINE_TEXT = "text";
+
+/** The text of a subtitle, with its line breaks. */
+export const lineText = (attributes: readonly BalanceAttribute[]): string =>
+	attributes.find(({ name }) => name === LINE_TEXT)?.value ?? "";
+
+/** "10b/t_1_1_97941": the episode, then the line's name in the map. */
+export const isLineId = (id: string): boolean => id.includes("/");
+
+/** A weapon of a list, or a line. Skins and Botkillers with the same stats are one. */
 export interface BalanceWeapon {
 	attributes: BalanceAttribute[];
-	/** The first of its keys. */
+	/** The first of its keys; of a line, see `isLineId`. */
 	id: string;
-	/** Item ids and weapon classes the game looks it up by. */
+	/**
+	 * Item ids and weapon classes the game looks it up by. Of a line: the map
+	 * and the line's name in it, "mvm_ma_ep10b_3_v3/t_1_1_97941".
+	 */
 	keys: string[];
 	name: string;
 }
@@ -94,6 +136,9 @@ export interface BalanceChange {
 
 /** The game reads the value into eight characters. */
 export const BALANCE_VALUE_MAX = 7;
+/** Bytes of a subtitle: more do not fit one message on the screen. */
+export const BALANCE_TEXT_MAX = 220;
+export const BALANCE_TEXT_BREAKS_MAX = 7;
 export const BALANCE_ATTRIBUTES_MAX = 16;
 export const BALANCE_NOTE_MAX = 300;
 /** Versions on one page of the history. */

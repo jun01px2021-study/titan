@@ -12,6 +12,7 @@ import {
 	attributeSpelling,
 	balanceProblems,
 } from "@hype/contracts/balance/limits";
+import { tidyText } from "@hype/contracts/balance/line-text";
 import {
 	BALANCE_VERSIONS_PAGE,
 	type BalanceAttribute,
@@ -23,7 +24,10 @@ import {
 	type BalanceVersionSource,
 	isBanList,
 	isBanned,
+	isTextList,
+	listItem,
 } from "@hype/contracts/balance/lists";
+import { loadSubtitles } from "@hype/contracts/balance/subtitles";
 import {
 	BalanceLoadModel,
 	BalanceVersionModel,
@@ -42,6 +46,8 @@ import { balanceNews, weaponNames } from "./news";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
+
+loadSubtitles();
 
 export const BALANCE_CHANGED = {
 	code: "BALANCE_CHANGED",
@@ -219,12 +225,13 @@ function logText(
 	{ restored, source }: NewVersion,
 	number: number
 ): string {
+	const name = isTextList(list) ? `${list} list` : `${list} weapon list`;
 	if (source === "rollback") {
-		return `rolled the ${list} weapon list back to version ${restored} as version ${number}`;
+		return `rolled the ${name} back to version ${restored} as version ${number}`;
 	}
 	return source === "vote"
-		? `accepted a voted change as version ${number} of the ${list} weapon list`
-		: `saved version ${number} of the ${list} weapon list`;
+		? `accepted a voted change as version ${number} of the ${name}`
+		: `saved version ${number} of the ${name}`;
 }
 
 /** Adds a version with its news entry and staff log row, all or nothing. */
@@ -305,6 +312,9 @@ async function endNews(
 	);
 }
 
+const tidyNumber = (value: string): string =>
+	value.trim() === "" ? "" : String(Number(value) + 0);
+
 /** Names as the game has them, numbers without spare zeros. */
 const tidy = (
 	list: BalanceListId,
@@ -312,7 +322,7 @@ const tidy = (
 ): BalanceAttribute[] =>
 	attributes.map(({ name, value }) => ({
 		name: attributeSpelling(list, name),
-		value: value.trim() === "" ? "" : String(Number(value) + 0),
+		value: isTextList(list) ? tidyText(value) : tidyNumber(value),
 	}));
 
 /** The live changes with `edits` in them; throws when one goes too far. */
@@ -328,7 +338,9 @@ export function applyEdits(
 	for (const edit of edits) {
 		const current = attributesOf(list, live, edit.id);
 		if (!current) {
-			throw badRequest("This list has no such weapon", { id: edit.id });
+			throw badRequest(`This list has no such ${listItem(list)}`, {
+				id: edit.id,
+			});
 		}
 		problems.push(...balanceProblems(list, edit.attributes, current));
 		changes = withChange(list, changes, {

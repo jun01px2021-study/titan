@@ -1,8 +1,13 @@
 /**
- * The share card of a suggested weapon change (#1706): the weapon, what
+ * The share card of a suggested change (#1706): the weapon or subtitle, what
  * changes on it, who suggested it and the votes. Null when there is none.
  */
-import { BALANCE_LISTS, isBanList } from "@hype/contracts/balance/lists";
+import {
+	BALANCE_LISTS,
+	isBanList,
+	listItem,
+	listItemName,
+} from "@hype/contracts/balance/lists";
 import {
 	type BalanceSuggestion,
 	suggestedChanges,
@@ -37,7 +42,7 @@ export async function loadBalance(
 	const text = suggestedChanges(before, after).map(changeLine).join(", ");
 	return {
 		alt: clampText(
-			`A suggested change to the ${weapon.name} on Titan's ${BALANCE_LISTS[list].where}: ${text}`,
+			`A suggested change to ${listItemName(list, weapon.name)} on Titan's ${BALANCE_LISTS[list].where}: ${text}`,
 			ALT_TEXT
 		),
 		art: { kind: "cover", src: modeCover("classic") },
@@ -45,7 +50,7 @@ export async function loadBalance(
 			{ label: "For", value: formatCount(upvotes) },
 			{ label: "Against", value: formatCount(downvotes) },
 		],
-		kind: `${BALANCE_LISTS[list].label} weapon ${isBanList(list) ? "ban vote" : "vote"}`,
+		kind: `${BALANCE_LISTS[list].label} ${isBanList(list) ? "weapon ban" : listItem(list)} vote`,
 		person: { avatar: author.avatar || null, name: author.name },
 		text,
 		title: weapon.name,

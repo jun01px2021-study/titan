@@ -6,6 +6,7 @@
 import { hasRole } from "@hype/auth";
 import { baseWeapon } from "@hype/contracts/balance/base";
 import type { BalanceListId } from "@hype/contracts/balance/lists";
+import { loadSubtitles } from "@hype/contracts/balance/subtitles";
 import type { CommentPageType } from "@hype/contracts/comment-pages";
 import { LIVE_STATUSES } from "@hype/contracts/tf2-trading/posts";
 import {
@@ -155,6 +156,8 @@ async function loadContract(id: string): Promise<PageFacts | null> {
 		})
 	);
 }
+
+loadSubtitles();
 
 async function loadBalance(id: string): Promise<PageFacts | null> {
 	const row = await BalanceSuggestionModel.findById(

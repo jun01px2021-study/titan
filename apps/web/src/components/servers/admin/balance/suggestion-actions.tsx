@@ -1,13 +1,16 @@
 "use client";
 
-// What staff do with a suggested weapon change (#1706): admins put it in the
-// list, as voted or with other values; mods decline it.
+// What staff do with a suggested change (#1706): admins put it in the list, as
+// voted or with other values; mods decline it.
 import { attributesOf, sameAttributes } from "@hype/contracts/balance/changes";
 import {
 	BALANCE_NOTE_MAX,
 	type BalanceAttribute,
 	isBanList,
 	isBanned,
+	isTextList,
+	listItem,
+	listItemName,
 } from "@hype/contracts/balance/lists";
 import {
 	type BalanceLive,
@@ -32,9 +35,9 @@ import { AttributeChanges } from "@/components/balance/attribute-changes-lazy";
 import { useDialogTarget } from "../staff-list-parts";
 import { useAcceptSuggestion, useDeclineSuggestion } from "./balance-queries";
 
-const WeaponEditor = dynamic(
+const BalanceEditor = dynamic(
 	() =>
-		import("@/components/balance/weapon-editor").then((m) => m.WeaponEditor),
+		import("@/components/balance/balance-editor").then((m) => m.BalanceEditor),
 	{ ssr: false }
 );
 
@@ -70,6 +73,18 @@ interface DialogProps {
 	suggestion: BalanceSuggestion;
 }
 
+/** The change is about something that is not the same any more. */
+function ChangedSince({ list }: { list: BalanceSuggestion["list"] }) {
+	return (
+		<p className="rounded-lg bg-warning/15 px-3 py-2 text-sm">
+			The {listItem(list)} changed after this was suggested.{" "}
+			{isTextList(list)
+				? "The voted text takes the place of the one there now."
+				: "Only the voted change goes in, the rest stays as it is now."}
+		</p>
+	);
+}
+
 function AcceptDialog({ live, onOpenChange, open, suggestion }: DialogProps) {
 	const { after, before, id, list, weapon } = suggestion;
 	const now = attributesOf(list, live.changes, weapon.id) ?? before;
@@ -84,21 +99,19 @@ function AcceptDialog({ live, onOpenChange, open, suggestion }: DialogProps) {
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-xl">
 				<DialogHeader>
-					<DialogTitle>Accept the change of the {weapon.name}?</DialogTitle>
+					<DialogTitle>
+						Accept the change of {listItemName(list, weapon.name)}?
+					</DialogTitle>
 					<DialogDescription>
 						It becomes version {live.version + 1} of the list. Servers load it
 						at their next map change and players see it in the news.
 					</DialogDescription>
 				</DialogHeader>
-				{sameAttributes(now, before) ? null : (
-					<p className="rounded-lg bg-warning/15 px-3 py-2 text-sm">
-						The weapon changed after this was suggested. Only the voted change
-						goes in, the rest stays as it is now.
-					</p>
-				)}
+				{sameAttributes(now, before) ? null : <ChangedSince list={list} />}
 				{isSame ? (
 					<p className="text-sm">
-						The weapon is like this already, so there is nothing to accept.
+						The {listItem(list)} is like this already, so there is nothing to
+						accept.
 					</p>
 				) : (
 					<AttributeChanges after={next} before={now} />
@@ -106,7 +119,7 @@ function AcceptDialog({ live, onOpenChange, open, suggestion }: DialogProps) {
 				{isBanList(list) ? null : (
 					<div className="flex flex-wrap gap-2">
 						<Button onClick={() => setEditing(true)} variant="outline">
-							Change values
+							{isTextList(list) ? "Change text" : "Change values"}
 						</Button>
 						{edited ? (
 							<Button onClick={() => setEdited(null)} variant="ghost">
@@ -144,13 +157,13 @@ function AcceptDialog({ live, onOpenChange, open, suggestion }: DialogProps) {
 					</Button>
 				</DialogFooter>
 				{editing ? (
-					<WeaponEditor
+					<BalanceEditor
 						list={list}
 						live={now}
 						onOpenChange={setEditing}
 						onSave={setEdited}
 						open
-						saveLabel="Use these values"
+						saveLabel={isTextList(list) ? "Use this text" : "Use these values"}
 						weapon={{ ...weapon, attributes: next, keys: [] }}
 					/>
 				) : null}
@@ -170,7 +183,9 @@ function DeclineDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Decline the change of the {weapon.name}?</DialogTitle>
+					<DialogTitle>
+						Decline the change of {listItemName(list, weapon.name)}?
+					</DialogTitle>
 					<DialogDescription>
 						{status === "open"
 							? "The vote ends now. The player is told why."

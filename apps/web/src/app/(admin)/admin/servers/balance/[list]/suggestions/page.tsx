@@ -9,6 +9,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { requireAdminRole } from "@/components/admin/require-role";
+import { BalanceBase } from "@/components/balance/balance-base";
 import {
 	SuggestionList,
 	suggestionQuery,
@@ -46,36 +47,38 @@ export default async function Page({
 	]);
 	return (
 		<BalancePage list={list}>
-			<SuggestionList
-				defaultView="passed"
-				name="staff-balance-suggestions"
-				pathname={balanceSuggestionsHref(list)}
-				query={query}
-				result={result}
-			>
-				{(suggestion) => (
-					<SuggestionCard
-						actions={
-							<SuggestionActions
-								canAccept={hasRole(me.user.role, "admin")}
-								live={live}
-								suggestion={suggestion}
-							/>
-						}
-						key={suggestion.id}
-						suggestion={suggestion}
-						title={
-							<Link
-								className="hover:underline"
-								href={`/workshop/balance/${suggestion.id}` as Route}
-							>
-								{suggestion.weapon.name}
-							</Link>
-						}
-						viewerId={me.user.id}
-					/>
-				)}
-			</SuggestionList>
+			<BalanceBase list={list}>
+				<SuggestionList
+					defaultView="passed"
+					name="staff-balance-suggestions"
+					pathname={balanceSuggestionsHref(list)}
+					query={query}
+					result={result}
+				>
+					{(suggestion) => (
+						<SuggestionCard
+							actions={
+								<SuggestionActions
+									canAccept={hasRole(me.user.role, "admin")}
+									live={live}
+									suggestion={suggestion}
+								/>
+							}
+							key={suggestion.id}
+							suggestion={suggestion}
+							title={
+								<Link
+									className="hover:underline"
+									href={`/workshop/balance/${suggestion.id}` as Route}
+								>
+									{suggestion.weapon.name}
+								</Link>
+							}
+							viewerId={me.user.id}
+						/>
+					)}
+				</SuggestionList>
+			</BalanceBase>
 		</BalancePage>
 	);
 }

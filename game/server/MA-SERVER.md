@@ -68,5 +68,13 @@ release, and `plugin-pull` keeps it on the newest one: every Machine Attacks ser
 the line `Machine-Attacks stable`. Players see the list with `!weaponbans`, in `!help`, This server, and on
 titan.tf (rules page and the server's page).
 
+## Subtitles
+
+Players can suggest another text for a line and vote on it, and staff accept it or change a line themselves
+(Balance Workshop, list `ma-subtitles`, titantf/titan#1706). A few seconds into a map with a subtitle file,
+`titan-ma-balance` writes the lines that differ from the maps' own files to `data/ma_subtitles.txt` and runs
+`ma_subtitles_reload`: `translationhook` then shows them on this map. The file stays, so they also count
+while titan.tf cannot be reached. A roll back on titan.tf takes them out again at the next map change.
+
 On titan.tf the two servers have an empty registry `alias` and the tag `mvm` (admin servers page). The
 site then names them by their live hostname, as the alias field only takes a connect address now.

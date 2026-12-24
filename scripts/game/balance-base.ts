@@ -3,9 +3,12 @@
 // stats are one weapon. The website, the vote and the version history all show
 // this list; a version (`balance_versions`) holds only what differs from it.
 //
-// `bun run balance:base` writes packages/contracts/src/balance/base/*.json;
+// The subtitles of the Machine Attacks maps are such a list too: ma-subtitles/
+// has a file for each map, a line break as one character.
+//
+// `bun run balance:base` writes the JSON in packages/contracts/src/balance/base;
 // ./balance-base.test.ts fails when a config changed and the files did not.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { BASE_BANS } from "../../packages/contracts/src/balance/base-bans";
@@ -13,6 +16,7 @@ import { BAN, isBanList } from "../../packages/contracts/src/balance/lists";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const CONFIGS = join(ROOT, "game", "tf", "addons", "sourcemod", "configs");
+const SUBTITLES = join(ROOT, "game", "custom", "mvm", "maps_translation");
 const OUT = join(ROOT, "packages", "contracts", "src", "balance", "base");
 
 /** The website's list and the config file it starts from. */
@@ -219,9 +223,48 @@ export function baseFile(id: BaseId): string {
 }
 
 export const basePath = (id: BaseId): string => join(OUT, `${id}.json`);
+/** The website's copy of one map's subtitles. */
+export const subtitlePath = (map: string): string =>
+	join(OUT, "ma-subtitles", `${map}.json`);
+
+const SUBTITLE = /^\s*"([^"]+)"\s+"([^"]*)"\s*$/gmu;
+const EPISODE = /_ep(\d+)([a-z0-9]*)_.*\.cfg$/u;
+/** The first row of a file says what the others are. */
+const HEADER = "GAME_TEXT";
+
+/** The lines of one map's file by their names, "\\n" as a line break. */
+export const subtitleLines = (text: string): Record<string, string> =>
+	Object.fromEntries(
+		[...text.matchAll(SUBTITLE)]
+			.filter(([, key]) => key !== HEADER)
+			.map(([, key = "", line = ""]) => [key, line.replaceAll("\\n", "\n")])
+	);
+
+/** The maps in the order of the story: 10, 10b, 11. */
+export const byEpisode = (a: string, b: string): number => {
+	const [, one = "", oneB = ""] = EPISODE.exec(a) ?? [];
+	const [, two = "", twoB = ""] = EPISODE.exec(b) ?? [];
+	return Number(one) - Number(two) || (oneB < twoB ? -1 : 1);
+};
+
+/** The maps that have subtitles. */
+export const subtitleMaps = (): string[] =>
+	readdirSync(SUBTITLES)
+		.filter((file) => EPISODE.test(file))
+		.sort(byEpisode)
+		.map((file) => file.replace(".cfg", ""));
+
+/** What the JSON file of a map must hold: its lines. */
+export function subtitleFile(map: string): string {
+	const text = readFileSync(join(SUBTITLES, `${map}.cfg`), "utf8");
+	return `${JSON.stringify(subtitleLines(text), null, 2)}\n`;
+}
 
 if (import.meta.main) {
 	for (const id of Object.keys(BASES) as BaseId[]) {
 		writeFileSync(basePath(id), baseFile(id));
+	}
+	for (const map of subtitleMaps()) {
+		writeFileSync(subtitlePath(map), subtitleFile(map));
 	}
 }

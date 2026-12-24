@@ -9,6 +9,7 @@ import {
 	type BalanceListId,
 	isBanList,
 	isBanned,
+	listItem,
 } from "@hype/contracts/balance/lists";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -28,7 +29,7 @@ import { countLabel } from "@/lib/format";
 
 import { useSaveBalance } from "./balance-queries";
 
-/** Old and new of every weapon in the draft, then the save. */
+/** Old and new of everything in the draft, then the save. */
 export function BalanceReview({
 	data,
 	edits,
@@ -58,8 +59,8 @@ export function BalanceReview({
 				<DialogHeader>
 					<DialogTitle>Save version {data.version + 1}</DialogTitle>
 					<DialogDescription>
-						{countLabel(edits.length, "weapon")} for every server on this list,
-						from its next map change on. Players see it in the news.
+						{countLabel(edits.length, listItem(list))} for every server on this
+						list, from its next map change on. Players see it in the news.
 					</DialogDescription>
 				</DialogHeader>
 				{isBehind ? (

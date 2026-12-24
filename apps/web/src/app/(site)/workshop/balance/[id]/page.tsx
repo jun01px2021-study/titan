@@ -1,6 +1,6 @@
-// One suggested weapon change (#1706): old and new values, the vote, what
-// staff decided, and the comments.
-import { BALANCE_LISTS } from "@hype/contracts/balance/lists";
+// One suggested change (#1706): old and new, the vote, what staff decided, and
+// the comments.
+import { BALANCE_LISTS, listItem } from "@hype/contracts/balance/lists";
 import {
 	BALANCE_PASS_SHARE,
 	BALANCE_VOTES_MIN,
@@ -18,7 +18,10 @@ import {
 	SuggestionValues,
 	SuggestionVotes,
 } from "@/components/balance/suggestions/suggestion-parts";
-import { votesHref } from "@/components/balance/suggestions/vote-links";
+import {
+	votesHref,
+	votesTitle,
+} from "@/components/balance/suggestions/vote-links";
 import { WeaponTile } from "@/components/balance/weapon-tile";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
@@ -54,11 +57,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const suggestion = await load((await params).id);
 	return pageMetadata({
 		description: describe(
-			`A weapon change for Titan's ${BALANCE_LISTS[suggestion.list].where}, suggested by ${suggestion.author.name}: ${changesText(suggestion)}. ${suggestion.reason}`
+			`A ${listItem(suggestion.list)} change for Titan's ${BALANCE_LISTS[suggestion.list].where}, suggested by ${suggestion.author.name}: ${changesText(suggestion)}. ${suggestion.reason}`
 		),
 		noindex: suggestion.status !== "open",
 		path: `/workshop/balance/${suggestion.id}`,
-		title: `${suggestion.weapon.name} · Weapon balance votes`,
+		title: `${suggestion.weapon.name} · ${votesTitle(suggestion.list)}`,
 	});
 }
 
@@ -81,11 +84,11 @@ export default async function SuggestionPage({ params }: Props) {
 			<JsonLd
 				data={breadcrumbList([
 					{ name: "Workshop", path: "/workshop" },
-					{ name: "Weapon balance votes", path: "/workshop/balance" },
+					{ name: votesTitle(list), path: votesHref(list) },
 					{ name: weapon.name, path: `/workshop/balance/${id}` },
 				])}
 			/>
-			<BackLink href={votesHref(list)}>Weapon balance votes</BackLink>
+			<BackLink href={votesHref(list)}>{votesTitle(list)}</BackLink>
 			<PageHeader
 				badge={<SuggestionStatus status={status} />}
 				description={reason}
@@ -122,7 +125,7 @@ export default async function SuggestionPage({ params }: Props) {
 					<p className="text-muted-foreground text-sm">{NEXT[status]}</p>
 					{note ? <p className="break-words text-sm">Staff: {note}</p> : null}
 					<Link className="text-sm underline" href={votesHref(list, weapon.id)}>
-						Other votes on this weapon
+						Other votes on this {listItem(list)}
 					</Link>
 				</section>
 				<PageThread id={id} type="balance" />

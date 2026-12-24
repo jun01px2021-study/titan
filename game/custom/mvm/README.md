@@ -184,7 +184,8 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   `game/server/plugins/translationhook.sp`. One file per map; each line is
   `"<targetname>_<hammer id>" "<text>"`, at most 220 bytes of text (what one HUD message holds);
   `\n` is a line break on screen and a space in chat. The ids are those of hamn's
-  maps. The source is https://github.com/titantf/Machine-Attacks-Subtitles.
+  maps. The source is https://github.com/titantf/Machine-Attacks-Subtitles. Run `bun run balance:base`
+  after a change: players see and change these lines on titan.tf (titantf/titan#1706).
 - `ma-talk/` (with `TITAN_GAMEMODES=mvm`): shorter waits between the story lines, applied by
   `game/server/plugins/titan-matalk.sp` when a map loads (titantf/titan#715). See
   [ma-talk/README.md](ma-talk/README.md).

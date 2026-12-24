@@ -1,6 +1,6 @@
 "use client";
 
-// Suggest a change of one weapon (#1706): pick it, change its attributes, see
+// Suggest a change of one weapon or subtitle (#1706): pick it, change it, see
 // old and new side by side and what others suggest for it, say why. In a list
 // of bans the pick is the change: a ban, or the end of one.
 import {
@@ -14,6 +14,8 @@ import {
 	type BalanceWeapon,
 	flipBan,
 	isBanList,
+	isTextList,
+	listItem,
 } from "@hype/contracts/balance/lists";
 import {
 	BALANCE_REASON_MAX,
@@ -34,8 +36,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { AttributeChanges } from "@/components/balance/attribute-changes";
+import { BalanceEditor } from "@/components/balance/balance-editor";
 import { BalanceListSelect } from "@/components/balance/list-select";
-import { WeaponEditor } from "@/components/balance/weapon-editor";
 import { WeaponTile } from "@/components/balance/weapon-tile";
 import { api, errorMessage } from "@/lib/api-client";
 import { statWords } from "@/lib/balance/stat-words";
@@ -66,6 +68,29 @@ const iconOf = ({ id }: BalanceWeapon) => (
 	<WeaponTile className="size-10" id={id} />
 );
 
+/** What the search for one says, by what the list is. */
+const PICK = {
+	bans: {
+		description: "Search by the weapon's name.",
+		placeholder: "Huntsman, Direct Hit…",
+	},
+	stats: {
+		description: "Search by the weapon's name or by what it does.",
+		placeholder: "Scattergun, fire rate…",
+	},
+	text: {
+		description: "Search by the words in it or by its episode.",
+		placeholder: "A few words of the text, Episode 10b…",
+	},
+};
+
+function pickWords(list: BalanceListId) {
+	if (isTextList(list)) {
+		return PICK.text;
+	}
+	return isBanList(list) ? PICK.bans : PICK.stats;
+}
+
 /** What waits for votes or staff on this weapon. */
 function useOthers(list: BalanceListId, weapon: string) {
 	return useQuery({
@@ -86,15 +111,17 @@ function useOthers(list: BalanceListId, weapon: string) {
 
 function Others({
 	items,
+	list,
 	same,
 }: {
 	items: readonly BalanceSuggestion[];
+	list: BalanceListId;
 	same: BalanceSuggestion | undefined;
 }) {
 	return (
 		<section className="space-y-2 rounded-xl bg-card p-4">
 			<h2 className="font-semibold text-sm">
-				Suggested for this weapon already
+				Suggested for this {listItem(list)} already
 			</h2>
 			<ul className="grid gap-2">
 				{items.map((item) => (
@@ -177,7 +204,7 @@ function Suggestion({
 					</div>
 					{onEdit ? (
 						<Button onClick={onEdit} variant="outline">
-							Change attributes
+							{isTextList(list) ? "Change text" : "Change attributes"}
 						</Button>
 					) : null}
 				</div>
@@ -220,7 +247,9 @@ function Suggestion({
 					Open it to votes
 				</Button>
 			</section>
-			{others.data?.length ? <Others items={others.data} same={same} /> : null}
+			{others.data?.length ? (
+				<Others items={others.data} list={list} same={same} />
+			) : null}
 		</>
 	);
 }
@@ -237,6 +266,8 @@ export function SuggestForm({
 }) {
 	const router = useRouter();
 	const bans = isBanList(list);
+	const item = listItem(list);
+	const title = `Pick a ${item}`;
 	const weapons = useMemo(
 		() => balanceWeapons(list, live.changes),
 		[list, live.changes]
@@ -273,7 +304,7 @@ export function SuggestForm({
 					onClick={() => setPicking(true)}
 					variant={weapon ? "outline" : "default"}
 				>
-					{weapon ? "Pick another weapon" : "Pick a weapon"}
+					{`Pick ${weapon ? "another" : "a"} ${item}`}
 				</Button>
 			</div>
 			{weapon ? (
@@ -287,7 +318,7 @@ export function SuggestForm({
 						weapon={weapon}
 					/>
 					{bans ? null : (
-						<WeaponEditor
+						<BalanceEditor
 							key={`edit-${editor.id}`}
 							list={list}
 							live={
@@ -296,7 +327,9 @@ export function SuggestForm({
 							onOpenChange={(open) => setEditor({ ...editor, open })}
 							onSave={setEdited}
 							open={editor.open}
-							saveLabel="Use these values"
+							saveLabel={
+								isTextList(list) ? "Use this text" : "Use these values"
+							}
 							weapon={{ ...weapon, attributes: after }}
 						/>
 					)}
@@ -304,11 +337,7 @@ export function SuggestForm({
 			) : null}
 			{picking ? (
 				<SearchPicker
-					description={
-						bans
-							? "Search by the weapon's name."
-							: "Search by the weapon's name or by what it does."
-					}
+					{...pickWords(list)}
 					iconOf={iconOf}
 					index={index}
 					onOpenChange={setPicking}
@@ -320,11 +349,8 @@ export function SuggestForm({
 						}
 					}}
 					open
-					placeholder={
-						bans ? "Huntsman, Direct Hit…" : "Scattergun, fire rate…"
-					}
 					rowOf={rowOf}
-					title="Pick a weapon"
+					title={title}
 				/>
 			) : null}
 		</div>

@@ -3,7 +3,7 @@
 // changed for its chat line.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { balanceBase } from "@hype/contracts/balance/base";
-import { BAN } from "@hype/contracts/balance/lists";
+import { BAN, LINE_TEXT } from "@hype/contracts/balance/lists";
 import { mongoose } from "@hype/db";
 import type { BalanceListResponse } from "@hype/game-contract";
 
@@ -145,6 +145,38 @@ describe("the weapon bans", () => {
 		expect(huntsman).toMatchObject({ attributes: [BAN], keys: ["56", "1005"] });
 		expect(huntsman?.reason).toStartWith("Its arrows pile up. é");
 		expect(Buffer.byteLength(huntsman?.reason ?? "")).toBeLessThan(192);
+	});
+});
+
+test("the subtitles: only the changed lines, with the game's own line breaks", async () => {
+	const subtitles = async () => {
+		const sim = await createSimServer(app);
+		const res = await sim.request("GET", "/balance/ma-subtitles");
+		return (await res.json()) as BalanceListResponse;
+	};
+	expect(await subtitles()).toMatchObject({ version: 0, weapons: [] });
+	const [line] = balanceBase("ma-subtitles");
+	await saveBalance({
+		base: 0,
+		edits: [
+			{
+				attributes: [{ name: LINE_TEXT, value: "Run! \r\nThey come. " }],
+				id: line?.id ?? "",
+			},
+		],
+		list: "ma-subtitles",
+		log,
+		userId,
+	});
+	expect(await subtitles()).toMatchObject({
+		version: 1,
+		weapons: [
+			{
+				attributes: [],
+				keys: line?.keys,
+				text: String.raw`Run!\nThey come.`,
+			},
+		],
 	});
 });
 

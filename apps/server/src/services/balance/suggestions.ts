@@ -3,9 +3,10 @@
 // (./suggestion-decisions.ts), and only their accept makes a version.
 import { baseWeapon } from "@hype/contracts/balance/base";
 import { attributesOf } from "@hype/contracts/balance/changes";
-import type {
-	BalanceAttribute,
-	BalanceListId,
+import {
+	type BalanceAttribute,
+	type BalanceListId,
+	listItem,
 } from "@hype/contracts/balance/lists";
 import {
 	BALANCE_OPEN_MAX,
@@ -250,7 +251,7 @@ export async function createSuggestion(
 		throw new HttpError(
 			409,
 			BALANCE_CHANGED.code,
-			"The weapons changed while you were editing. Load the page again and check your change."
+			`The ${listItem(list)}s changed while you were editing. Load the page again and check your change.`
 		);
 	}
 	const { attributes, id, reason } = input;
@@ -261,7 +262,7 @@ export async function createSuggestion(
 		throw new HttpError(
 			409,
 			BALANCE_SAME.code,
-			"The weapon is like this already."
+			`The ${listItem(list)} is like this already.`
 		);
 	}
 	const userId = toObjectId(actor.id);

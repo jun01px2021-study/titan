@@ -9,6 +9,7 @@ import {
 	expect,
 	test,
 } from "bun:test";
+import { balanceBase } from "@hype/contracts/balance/base";
 import { attributesOf } from "@hype/contracts/balance/changes";
 import type {
 	BalanceAttribute,
@@ -80,6 +81,27 @@ describe("saving", () => {
 		const news = await ServerNewsModel.findOne().lean();
 		expect(news?.title).toBe("x1000 weapon changes: Bat");
 		expect(news?.body).toBe("Bat: damage bonus 11 to 8.5");
+	});
+
+	test("a subtitle: its text is saved, in the news and in the log", async () => {
+		const [line] = balanceBase("ma-subtitles");
+		const text = (value: string) =>
+			send(admin, "POST", "/admin/balance/ma-subtitles", {
+				base: 0,
+				changes: [
+					{ attributes: [{ name: "text", value }], id: line?.id ?? "" },
+				],
+				note: "",
+			});
+		expect((await text('Say "hi"')).status).toBe(400);
+		expect((await text("Run!\nThey come.")).status).toBe(200);
+		expect((await logMessages()).at(-1)).toContain(
+			`saved version 1 of the ma-subtitles list: ${line?.name}`
+		);
+		expect(await ServerNewsModel.findOne().lean()).toMatchObject({
+			body: `${line?.name}: Run! They come.`,
+			title: `Machine Attacks subtitle changes: ${line?.name}`,
+		});
 	});
 
 	test("mods cannot save or roll back", async () => {

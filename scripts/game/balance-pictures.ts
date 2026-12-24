@@ -10,7 +10,10 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { balanceBase } from "../../packages/contracts/src/balance/base";
-import { BALANCE_LIST_IDS } from "../../packages/contracts/src/balance/lists";
+import {
+	BALANCE_LIST_IDS,
+	isTextList,
+} from "../../packages/contracts/src/balance/lists";
 
 const DATA = "https://titan.tf/api/tf2-data/files";
 const OUT = join(import.meta.dir, "../../apps/web/src/lib/balance");
@@ -99,7 +102,9 @@ const write = (file: string, data: Record<string, unknown>) =>
 
 if (import.meta.main) {
 	const files = await itemFiles();
-	const weapons = BALANCE_LIST_IDS.flatMap((list) => balanceBase(list));
+	const weapons = BALANCE_LIST_IDS.filter((list) => !isTextList(list)).flatMap(
+		(list) => balanceBase(list)
+	);
 	const pictures: Record<string, string> = {};
 	const classes: Record<string, string[]> = {};
 	for (const id of [...new Set(weapons.map((weapon) => weapon.id))].sort()) {

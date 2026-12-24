@@ -3,14 +3,20 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
+import { SUBTITLES } from "../../packages/contracts/src/balance/base/ma-subtitles";
 import {
 	BASES,
 	banLines,
 	baseFile,
 	baseLines,
 	basePath,
+	byEpisode,
 	plainName,
 	plainNumber,
+	subtitleFile,
+	subtitleLines,
+	subtitleMaps,
+	subtitlePath,
 } from "./balance-base";
 
 for (const id of Object.keys(BASES) as (keyof typeof BASES)[]) {
@@ -18,6 +24,36 @@ for (const id of Object.keys(BASES) as (keyof typeof BASES)[]) {
 		expect(readFileSync(basePath(id), "utf8")).toBe(baseFile(id));
 	});
 }
+
+test("ma-subtitles: run `bun run balance:base` when a map's subtitles change", () => {
+	for (const map of subtitleMaps()) {
+		expect(readFileSync(subtitlePath(map), "utf8")).toBe(subtitleFile(map));
+	}
+	expect(Object.keys(SUBTITLES)).toEqual(subtitleMaps());
+});
+
+test("subtitles: no header, real line breaks, the maps in story order", () => {
+	expect(
+		subtitleLines(
+			String.raw`"translation"
+{
+	"GAME_TEXT"		"MOD"
+	"t_1_2"		"Level 1:\nSurvive"
+}`
+		)
+	).toEqual({ t_1_2: "Level 1:\nSurvive" });
+	expect(
+		[
+			"mvm_ma_ep10b_3_v3.cfg",
+			"mvm_ma_ep10_3_v4.cfg",
+			"mvm_ma_ep9_3_v4.cfg",
+		].sort(byEpisode)
+	).toEqual([
+		"mvm_ma_ep9_3_v4.cfg",
+		"mvm_ma_ep10_3_v4.cfg",
+		"mvm_ma_ep10b_3_v3.cfg",
+	]);
+});
 
 test("skins with the same stats are one weapon, others keep their name", () => {
 	const block = (key: string, name: string, value: string) =>

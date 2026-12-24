@@ -31,7 +31,7 @@ export interface SuggestionQuery {
 
 const EMPTY: Record<BalanceSuggestionView, string> = {
 	decided: "No vote is decided yet.",
-	open: "Nobody has a weapon change open to votes right now.",
+	open: "Nobody has a change open to votes right now.",
 	passed: "No change waits for staff right now.",
 };
 

@@ -3,9 +3,10 @@
 // passed. An accept saves the next version of the list in the same step.
 
 import { attributesOf, sameAttributes } from "@hype/contracts/balance/changes";
-import type {
-	BalanceAttribute,
-	BalanceListDetail,
+import {
+	type BalanceAttribute,
+	type BalanceListDetail,
+	listItem,
 } from "@hype/contracts/balance/lists";
 import {
 	type BalanceSuggestion,
@@ -80,13 +81,13 @@ const closeVote = (doc: SuggestionDoc): Promise<boolean> =>
 		await (passed
 			? tellAuthor(
 					doc,
-					"Your weapon change passed the vote",
+					`Your ${listItem(doc.list)} change passed the vote`,
 					`${weapon}: ${votes}. Staff look at it next.`,
 					session
 				)
 			: tellAuthor(
 					doc,
-					"Your weapon change did not pass the vote",
+					`Your ${listItem(doc.list)} change did not pass the vote`,
 					`${weapon}: ${votes}.`,
 					session
 				));
@@ -199,7 +200,7 @@ export async function acceptSuggestion({
 			}
 			await tellAuthor(
 				doc,
-				"Your weapon change is accepted",
+				`Your ${listItem(list)} change is accepted`,
 				`${weaponName(doc)}: servers load it at their next map change.`,
 				session
 			);
@@ -241,12 +242,12 @@ export async function declineSuggestion({
 		const weapon = weaponName(doc);
 		await tellAuthor(
 			doc,
-			"Your weapon change was declined",
+			`Your ${listItem(doc.list)} change was declined`,
 			`${weapon}: ${reason}`,
 			session
 		);
 		await log(
-			`declined a suggested ${doc.list} change of the ${weapon}: ${reason}`,
+			`declined a suggested ${doc.list} change, ${weapon}: ${reason}`,
 			session
 		);
 	});

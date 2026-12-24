@@ -7,11 +7,16 @@ import {
 	type BalanceDiff,
 	type BalanceListId,
 	type BalanceWeapon,
+	LINE_TEXT,
 } from "./lists";
+
+/** The value to compare by: "0.50" is 0.5, a text is what it is. */
+export const plainValue = ({ name, value }: BalanceAttribute): string =>
+	name === LINE_TEXT ? value : String(Number(value));
 
 const sorted = (attributes: readonly BalanceAttribute[]) =>
 	attributes
-		.map(({ name, value }) => `${name.toLowerCase()}=${Number(value)}`)
+		.map((row) => `${row.name.toLowerCase()}=${plainValue(row)}`)
 		.sort()
 		.join("|");
 
@@ -106,13 +111,20 @@ export function attributeDiffs(
 }
 
 /** Whether the line is a change: a value rewritten as "0.50" is not. */
-export const isChanged = ({ after, before }: AttributeDiff): boolean =>
-	after === null || before === null || Number(after) !== Number(before);
+export const isChanged = ({ after, before, name }: AttributeDiff): boolean =>
+	after === null ||
+	before === null ||
+	plainValue({ name, value: after }) !== plainValue({ name, value: before });
 
-/** "damage bonus 11 to 8", "bleeding duration removed", "banned" */
+const SPACES = /\s+/gu;
+
+/** "damage bonus 11 to 8", "bleeding duration removed", "banned", a new text */
 export function diffText({ after, before, name }: AttributeDiff): string {
 	if (name === BAN.name) {
 		return after === null ? "allowed again" : "banned";
+	}
+	if (name === LINE_TEXT) {
+		return (after ?? "").replaceAll(SPACES, " ");
 	}
 	if (after === null) {
 		return `${name} removed`;

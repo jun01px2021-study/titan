@@ -2,13 +2,13 @@ import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { balanceBase } from "@hype/contracts/balance/base";
-import { BALANCE_LIST_IDS } from "@hype/contracts/balance/lists";
+import { BALANCE_LIST_IDS, isTextList } from "@hype/contracts/balance/lists";
 
 import { weaponPicture } from "./weapon-picture";
 
 const PUBLIC = join(import.meta.dir, "../../../public");
 
-for (const list of BALANCE_LIST_IDS) {
+for (const list of BALANCE_LIST_IDS.filter((id) => !isTextList(id))) {
 	test(`${list}: every weapon has a picture (\`bun run balance:pictures\`)`, () => {
 		const without = balanceBase(list)
 			.filter(({ id }) => weaponPicture(id) === null)

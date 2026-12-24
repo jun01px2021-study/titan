@@ -7,7 +7,11 @@ import {
 	diffText,
 	isChanged,
 } from "@hype/contracts/balance/changes";
-import { BAN, type BalanceAttribute } from "@hype/contracts/balance/lists";
+import {
+	BAN,
+	type BalanceAttribute,
+	LINE_TEXT,
+} from "@hype/contracts/balance/lists";
 import {
 	type AttributeInfo,
 	attributeInfo,
@@ -18,6 +22,7 @@ import {
 const MODE =
 	/^(?:Counter type|Crits unless target|Fires projectile type|Medigun charge type|Sound effect number|Weapon mode) /;
 const MINUS = /-(?=\d)/g;
+const SPACES = /\s+/g;
 
 /** Values that mean something else than their attribute says. */
 const VALUES: Readonly<Record<string, Readonly<Record<number, string>>>> = {
@@ -52,10 +57,16 @@ function inRange({ kind, says }: AttributeInfo, value: string): string {
 		: value;
 }
 
-/** What one stat does: "+50% damage", "You cannot be set on fire". */
+/**
+ * What one stat does: "+50% damage", "You cannot be set on fire". Of a
+ * subtitle: its text in one row.
+ */
 export function statWords({ name, value }: BalanceAttribute): string {
 	if (name === BAN.name) {
 		return "Banned";
+	}
+	if (name === LINE_TEXT) {
+		return value.replaceAll(SPACES, " ");
 	}
 	const info = attributeInfo(name);
 	if (!info) {
@@ -118,7 +129,7 @@ export function statChange(diff: AttributeDiff): StatChange {
 
 /** The change in one line: "Shoots faster: −60% time between shots to −50% …". */
 export function changeLine(diff: AttributeDiff): string {
-	if (diff.name === BAN.name) {
+	if (diff.name === BAN.name || diff.name === LINE_TEXT) {
 		return diffText(diff);
 	}
 	const { after, before, label } = statChange(diff);

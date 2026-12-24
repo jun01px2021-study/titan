@@ -1,5 +1,7 @@
 // translationhook: English story subtitles for the Machine Attacks maps. A map's game_text messages are
 // replaced with the lines of configs/maps_translation/<map>.cfg and repeated in chat when they show.
+// Lines players voted for on titan.tf (titantf/titan#1706) are in data/ma_subtitles.txt, by map, and count over the
+// map's own file; titan-ma-balance writes it and runs ma_subtitles_reload.
 // The old titan Machine Attacks servers' plugin (myst), ported to SourceMod 1.12 (titantf/titan#593).
 // Changed: the AcceptInput offset is SourceMod's own (the plugin's gamedata file had 37, TF2 now has 39),
 // one hook per entity, no auto-updater, no files written. Built by setup.sh with TITAN_GAMEMODES=mvm.
@@ -11,6 +13,7 @@
 #include <dhooks>
 
 #define TEXT_LENGTH 256
+#define CHANGED_FILE "data/ma_subtitles.txt"
 // Shorter messages are map counters and blanks.
 #define CHAT_MIN_LENGTH 6
 // A map shows a line again after 2 or 3 seconds to keep it on screen: chat prints it once (titantf/titan#1453).
@@ -51,6 +54,8 @@ public void OnPluginStart()
 	g_hAcceptInput.AddParam(HookParamType_Object, 20, DHookPass_ByVal | DHookPass_ODTOR | DHookPass_OCTOR | DHookPass_OASSIGNOP);
 	g_hAcceptInput.AddParam(HookParamType_Int);
 
+	RegServerCmd("ma_subtitles_reload", Command_Reload, "Shows the subtitles of data/ma_subtitles.txt on this map");
+
 	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
 	LoadLines(map);
@@ -59,6 +64,25 @@ public void OnPluginStart()
 	{
 		Translate(Reference(entity));
 	}
+}
+
+// The entities are hooked already: a changed line replaces one of the map's own, it never adds one.
+public Action Command_Reload(int args)
+{
+	char map[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	int changed = LoadLines(map);
+	if (g_hLines == null)
+	{
+		return Plugin_Handled;
+	}
+	int entity = -1;
+	while ((entity = FindEntityByClassname(entity, "game_text*")) != -1)
+	{
+		SetLine(entity);
+	}
+	LogMessage("Subtitles of %s: %d changed on titan.tf", map, changed);
+	return Plugin_Handled;
 }
 
 // Before the map's entities exist, so each one finds its line when it is created.
@@ -73,21 +97,48 @@ public void OnMapEnd()
 	delete g_hLines;
 }
 
-void LoadLines(const char[] map)
+// Returns how many lines are not the map's own.
+int LoadLines(const char[] map)
 {
 	delete g_hLines;
 	char path[PLATFORM_MAX_PATH];
 	BuildPath(Path_SM, path, sizeof(path), "configs/maps_translation/%s.cfg", map);
 	if (!FileExists(path))
 	{
-		return;
+		return 0;
 	}
 	g_hLines = new KeyValues("translation");
 	if (!g_hLines.ImportFromFile(path))
 	{
 		LogError("Cannot read %s", path);
 		delete g_hLines;
+		return 0;
 	}
+	return LoadChanged(map);
+}
+
+int LoadChanged(const char[] map)
+{
+	char path[PLATFORM_MAX_PATH], key[160], text[TEXT_LENGTH];
+	BuildPath(Path_SM, path, sizeof(path), CHANGED_FILE);
+	int count = 0;
+	KeyValues changed = new KeyValues("subtitles");
+	if (FileExists(path) && changed.ImportFromFile(path) && changed.JumpToKey(map) && changed.GotoFirstSubKey(false))
+	{
+		do
+		{
+			changed.GetSectionName(key, sizeof(key));
+			changed.GetString(NULL_STRING, text, sizeof(text));
+			if (text[0] != '\0')
+			{
+				g_hLines.SetString(key, text);
+				count++;
+			}
+		}
+		while (changed.GotoNextKey(false));
+	}
+	delete changed;
+	return count;
 }
 
 // game_text is not sent to players, so SourceMod hands it over as a reference (negative) already.
@@ -105,25 +156,30 @@ public void OnEntityCreated(int entity, const char[] classname)
 	}
 }
 
-// A line's key is the entity's targetname and its id in the map file: "t_1_1_97941".
 void Translate(int ref)
 {
 	int entity = EntRefToEntIndex(ref);
-	if (g_hLines == null || entity == INVALID_ENT_REFERENCE)
+	if (g_hLines != null && entity != INVALID_ENT_REFERENCE && SetLine(entity))
 	{
-		return;
+		g_hAcceptInput.HookEntity(Hook_Pre, entity, OnAcceptInput);
 	}
+}
+
+// A line's key is the entity's targetname and its id in the map file: "t_1_1_97941". False: the map has no such line.
+bool SetLine(int entity)
+{
 	char name[128], key[160], text[TEXT_LENGTH];
 	GetEntPropString(entity, Prop_Data, "m_iName", name, sizeof(name));
 	FormatEx(key, sizeof(key), "%s_%d", name, GetEntProp(entity, Prop_Data, "m_iHammerID"));
 	g_hLines.GetString(key, text, sizeof(text));
-	if (text[0] != '\0')
+	if (text[0] == '\0')
 	{
-		// KeyValues hands over a \n of the file as two characters; the HUD only breaks at a real one.
-		ReplaceString(text, sizeof(text), "\\n", "\n");
-		SetEntPropString(entity, Prop_Data, "m_iszMessage", text);
-		g_hAcceptInput.HookEntity(Hook_Pre, entity, OnAcceptInput);
+		return false;
 	}
+	// KeyValues hands over a \n of the file as two characters; the HUD only breaks at a real one.
+	ReplaceString(text, sizeof(text), "\\n", "\n");
+	SetEntPropString(entity, Prop_Data, "m_iszMessage", text);
+	return true;
 }
 
 public MRESReturn OnAcceptInput(int entity, DHookReturn hReturn, DHookParam hParams)

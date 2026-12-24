@@ -162,7 +162,13 @@ export const navGroups: NavGroup[] = [
 					{
 						href: "/workshop/balance",
 						icon: ScaleIcon,
-						keywords: ["x1000", "weapon stats", "attributes", "suggest"],
+						keywords: [
+							"x1000",
+							"weapon stats",
+							"attributes",
+							"suggest",
+							"subtitles",
+						],
 						longTitle: "Weapon balance votes",
 						title: "Weapon votes",
 					},

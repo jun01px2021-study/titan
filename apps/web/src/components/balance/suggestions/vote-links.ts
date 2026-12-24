@@ -1,9 +1,10 @@
-// The addresses of the weapon votes (#1706). The first list is the one an
-// address without `list` is about.
+// The addresses and the title of the balance votes (#1706). The first list is
+// the one an address without `list` is about.
 import {
 	BALANCE_LIST_IDS,
 	type BalanceListId,
 	isBalanceList,
+	isTextList,
 } from "@hype/contracts/balance/lists";
 import type { Route } from "next";
 
@@ -25,10 +26,18 @@ function withParams(path: string, list: BalanceListId, weapon?: string) {
 	return (query ? `${path}?${query}` : path) as Route;
 }
 
+/** What the page with the votes of a list is called. */
+export const votesTitle = (list: BalanceListId) =>
+	isTextList(list) ? "Subtitle votes" : "Weapon balance votes";
+
 export const votesHref = (list: BalanceListId, weapon?: string) =>
 	withParams("/workshop/balance", list, weapon);
 export const suggestHref = (list: BalanceListId, weapon?: string) =>
 	withParams("/workshop/balance/new", list, weapon);
+
+/** The votes with the subtitles of this episode below them. */
+export const episodeHref = (list: BalanceListId, episode: string): Route =>
+	`${votesHref(list)}&episode=${episode}` as Route;
 
 /**
  * The open votes about a weapon: the vote itself when there is one, else the

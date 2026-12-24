@@ -3,6 +3,8 @@ import {
 	BAN,
 	type BalanceAttribute,
 	isBanned,
+	LINE_TEXT,
+	lineText,
 } from "@hype/contracts/balance/lists";
 import { cn } from "@hype/ui/lib/utils";
 
@@ -14,6 +16,30 @@ function Value({ missing, value }: { missing: string; value: string | null }) {
 		<span className="text-muted-foreground">{missing}</span>
 	) : (
 		<span className="tabular-nums">{value}</span>
+	);
+}
+
+/** Old and new text of a subtitle side by side, with its rows as they are. */
+function TextChange({
+	after,
+	before,
+	className,
+}: {
+	after: string;
+	before: string;
+	className?: string;
+}) {
+	return (
+		<dl className={cn("grid min-w-0 gap-2 text-sm sm:grid-cols-2", className)}>
+			<div className="min-w-0">
+				<dt className="py-1 text-muted-foreground text-xs">Old</dt>
+				<dd className="whitespace-pre-wrap break-words">{before}</dd>
+			</div>
+			<div className="min-w-0">
+				<dt className="py-1 text-muted-foreground text-xs">New</dt>
+				<dd className="whitespace-pre-wrap break-words font-medium">{after}</dd>
+			</div>
+		</dl>
 	);
 }
 
@@ -38,6 +64,15 @@ export function AttributeChanges({
 					? "Allowed until now, banned with this change."
 					: "Banned until now, allowed again with this change."}
 			</p>
+		);
+	}
+	if (changed.some(({ name }) => name === LINE_TEXT)) {
+		return (
+			<TextChange
+				after={lineText(after)}
+				before={lineText(before)}
+				className={className}
+			/>
 		);
 	}
 	return (

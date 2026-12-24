@@ -165,16 +165,7 @@ function AttributeSearch({
 	);
 }
 
-/** One weapon's attributes; `onSave` gets the whole new set. */
-export function WeaponEditor({
-	list,
-	live,
-	onOpenChange,
-	onSave,
-	open,
-	saveLabel,
-	weapon,
-}: {
+export interface EditorProps {
 	list: BalanceListId;
 	/** What the servers have for this weapon. */
 	live: readonly BalanceAttribute[];
@@ -184,7 +175,18 @@ export function WeaponEditor({
 	saveLabel: string;
 	/** With the attributes the boxes start with. */
 	weapon: BalanceWeapon;
-}) {
+}
+
+/** One weapon's attributes; `onSave` gets the whole new set. */
+export function WeaponEditor({
+	list,
+	live,
+	onOpenChange,
+	onSave,
+	open,
+	saveLabel,
+	weapon,
+}: EditorProps) {
 	const [rows, setRows] = useState<BalanceAttribute[]>(weapon.attributes);
 	const [searching, setSearching] = useState(false);
 	const isValid = balanceProblems(list, rows, live).length === 0;

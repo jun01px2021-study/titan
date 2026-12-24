@@ -4,7 +4,12 @@
 import type { PageResult } from "../pagination";
 import type { Author } from "../workshop";
 import type { SetVoteResult, VoteValue } from "../workshop-social";
-import { type AttributeDiff, attributeDiffs, isChanged } from "./changes";
+import {
+	type AttributeDiff,
+	attributeDiffs,
+	isChanged,
+	plainValue,
+} from "./changes";
 import type { BalanceAttribute, BalanceChange, BalanceListId } from "./lists";
 
 /** How long players can vote. */
@@ -95,8 +100,8 @@ export const suggestionKey = (
 		weaponId,
 		...suggestedChanges(before, after)
 			.map(
-				(row) =>
-					`${row.name.toLowerCase()}=${row.after === null ? "" : Number(row.after)}`
+				({ after: value, name }) =>
+					`${name.toLowerCase()}=${value === null ? "" : plainValue({ name, value })}`
 			)
 			.sort(),
 	].join("|");

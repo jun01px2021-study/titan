@@ -3,7 +3,7 @@
 import {
 	BALANCE_ATTRIBUTES_MAX,
 	BALANCE_LIST_IDS,
-	BALANCE_VALUE_MAX,
+	BALANCE_TEXT_MAX,
 } from "@hype/contracts/balance/lists";
 import { BALANCE_SUGGESTION_STATUSES } from "@hype/contracts/balance/suggestions";
 import { z } from "zod";
@@ -14,12 +14,12 @@ export const versionNumber = z.number().int().min(0);
 export const listParam = z.object({ list: z.enum(BALANCE_LIST_IDS) });
 export const weaponId = z.string().min(1).max(63);
 
-/** Every attribute the weapon is to have. */
+/** Every attribute the weapon is to have; of a subtitle, its text. */
 export const attributesBody = z
 	.array(
 		z.object({
 			name: z.string().trim().min(1).max(63),
-			value: z.string().trim().min(1).max(BALANCE_VALUE_MAX),
+			value: z.string().trim().min(1).max(BALANCE_TEXT_MAX),
 		})
 	)
 	.max(BALANCE_ATTRIBUTES_MAX);

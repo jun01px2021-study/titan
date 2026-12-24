@@ -1,15 +1,23 @@
 import { expect, test } from "bun:test";
 import { balanceBase } from "@hype/contracts/balance/base";
-import { BALANCE_LIST_IDS, BAN } from "@hype/contracts/balance/lists";
+import {
+	BALANCE_LIST_IDS,
+	BAN,
+	isTextList,
+	LINE_TEXT,
+} from "@hype/contracts/balance/lists";
 
 import { changeLine, statWords } from "./stat-words";
 
 test("every stat of every list has words, not the game's own name", () => {
-	const raw = BALANCE_LIST_IDS.flatMap((list) =>
-		balanceBase(list).flatMap(({ attributes }) =>
-			attributes.filter((row) => statWords(row).startsWith(`${row.name}:`))
+	const lists = BALANCE_LIST_IDS.filter((list) => !isTextList(list));
+	const raw = lists
+		.flatMap((list) =>
+			balanceBase(list).flatMap(({ attributes }) =>
+				attributes.filter((row) => statWords(row).startsWith(`${row.name}:`))
+			)
 		)
-	).map(({ name }) => name);
+		.map(({ name }) => name);
 	expect([...new Set(raw)]).toEqual([]);
 });
 
@@ -27,6 +35,14 @@ test("a ban is a word, not a number", () => {
 	expect(changeLine({ after: null, before: value, name })).toBe(
 		"allowed again"
 	);
+});
+
+test("a subtitle is its text, in one row", () => {
+	expect(statWords({ name: LINE_TEXT, value: "Get to\nthe gate!" })).toBe(
+		"Get to the gate!"
+	);
+	const change = { after: "New\ntext", before: "Old", name: LINE_TEXT };
+	expect(changeLine(change)).toBe("New text");
 });
 
 test("a change says the old and the new value", () => {

@@ -10,7 +10,7 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 /** How many suggestions wait in each list. */
 export type BalanceTotals = Partial<Record<BalanceListId, number>>;
 
-/** Which weapon list the page is about (#1706). */
+/** Which list the page is about (#1706). */
 export function BalanceListSelect({
 	list,
 	onPick,
@@ -22,7 +22,7 @@ export function BalanceListSelect({
 }) {
 	return (
 		<OptionSelect
-			aria-label="Weapon list"
+			aria-label="List"
 			className="w-60"
 			onValueChange={onPick}
 			options={BALANCE_LIST_IDS.map((value) => ({

@@ -1,7 +1,19 @@
-// Balance Workshop (#1706): weapon changes that players suggest and vote on,
-// `?list=` picks the servers. Staff decide about the ones that pass.
+// Balance Workshop (#1706): changes of weapons and subtitles that players
+// suggest and vote on, `?list=` picks the servers and `?episode=` the subtitles
+// below the votes. Staff decide about the ones that pass.
 import { baseWeapon } from "@hype/contracts/balance/base";
-import { BALANCE_LISTS, isBanList } from "@hype/contracts/balance/lists";
+import {
+	BALANCE_LISTS,
+	type BalanceListId,
+	isBanList,
+	isTextList,
+	listItem,
+} from "@hype/contracts/balance/lists";
+import {
+	EPISODES,
+	lineEpisode,
+	loadSubtitles,
+} from "@hype/contracts/balance/subtitles";
 import {
 	BALANCE_PASS_SHARE,
 	BALANCE_VOTE_DAYS,
@@ -14,6 +26,7 @@ import { PlusIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
+import { LineOverview } from "@/components/balance/line-overview";
 import {
 	SuggestionList,
 	suggestionQuery,
@@ -23,6 +36,7 @@ import {
 	balanceListParam,
 	suggestHref,
 	votesHref,
+	votesTitle,
 } from "@/components/balance/suggestions/vote-links";
 import { WeaponOverview } from "@/components/balance/weapon-overview";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
@@ -34,14 +48,54 @@ import { balanceTotals } from "@/lib/balance-totals";
 import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
+loadSubtitles();
+
 const PATH = "/workshop/balance";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Suggest new weapon stats for Titan's x1000, x1000 MvM and Freak Fortress servers or weapon bans for Machine Attacks, vote on what other players suggest, and see every weapon as it is now. Changes that pass go to staff and then into the game.",
+		"Suggest new weapon stats for Titan's x1000, x1000 MvM and Freak Fortress servers or weapon bans and subtitles for Machine Attacks, vote on what other players suggest, and see everything as it is now. Changes that pass go to staff and then into the game.",
 	path: PATH,
 	title: "Weapon balance votes",
 });
+
+/** What the list is, for the text below the title. */
+function about(list: BalanceListId): string {
+	const { where } = BALANCE_LISTS[list];
+	if (isTextList(list)) {
+		return `The subtitles of the ${where}, corrected by players.`;
+	}
+	return isBanList(list)
+		? `Weapons nobody can use on the ${where}, picked by players.`
+		: `Weapon stats of the ${where}, changed by players.`;
+}
+
+/** Everything in the list as it is now; of the subtitles one episode. */
+function Overview({
+	episode,
+	list,
+	live,
+}: {
+	episode: string | undefined;
+	list: BalanceListId;
+	live: BalanceLive;
+}) {
+	const all = balanceOverview(list, live);
+	if (!isTextList(list)) {
+		return <WeaponOverview list={list} weapons={all} />;
+	}
+	const shown =
+		EPISODES.find((value) => value === episode) ?? EPISODES[0] ?? "";
+	return (
+		<LineOverview
+			episode={shown}
+			episodes={EPISODES}
+			key={shown}
+			lines={all.filter(({ id }) => lineEpisode(id) === shown)}
+			list={list}
+		/>
+	);
+}
 
 export default async function BalanceWorkshopPage({
 	searchParams,
@@ -50,10 +104,8 @@ export default async function BalanceWorkshopPage({
 }) {
 	const params = await searchParams;
 	const list = balanceListParam(params.list);
-	const { note, where } = BALANCE_LISTS[list];
-	const what = isBanList(list)
-		? `Weapons nobody can use on the ${where}, picked by players.`
-		: `Weapon stats of the ${where}, changed by players.`;
+	const { note } = BALANCE_LISTS[list];
+	const title = votesTitle(list);
 	const query = suggestionQuery(params, "open");
 	const [result, live, totals, me] = await Promise.all([
 		apiGet<BalanceSuggestionPage>(`/api/balance/${list}/suggestions`, {
@@ -64,12 +116,16 @@ export default async function BalanceWorkshopPage({
 		getMe(),
 	]);
 	const weapon = query.weapon ? baseWeapon(list, query.weapon) : null;
+	const episode =
+		typeof params.episode === "string"
+			? params.episode
+			: weapon && lineEpisode(weapon.id);
 	return (
 		<PageContainer className="max-w-7xl">
 			<JsonLd
 				data={breadcrumbList([
 					{ name: "Workshop", path: "/workshop" },
-					{ name: "Weapon balance votes", path: PATH },
+					{ name: title, path: PATH },
 				])}
 			/>
 			<BackLink href="/workshop">Workshop</BackLink>
@@ -83,14 +139,14 @@ export default async function BalanceWorkshopPage({
 						Suggest a change
 					</Link>
 				}
-				description={`${what} ${note ? `${note} ` : ""}A vote runs ${BALANCE_VOTE_DAYS} days and passes with ${BALANCE_VOTES_MIN} votes or more and ${BALANCE_PASS_SHARE}% of them for it. Staff decide what goes into the game.`}
-				title="Weapon balance votes"
+				description={`${about(list)} ${note ? `${note} ` : ""}A vote runs ${BALANCE_VOTE_DAYS} days and passes with ${BALANCE_VOTES_MIN} votes or more and ${BALANCE_PASS_SHARE}% of them for it. Staff decide what goes into the game.`}
+				title={title}
 			/>
 			{weapon ? (
 				<p className="mb-4 text-sm">
 					Only {weapon.name}.{" "}
 					<Link className="underline" href={votesHref(list)}>
-						Show every weapon
+						Show every {listItem(list)}
 					</Link>
 				</p>
 			) : null}
@@ -119,7 +175,7 @@ export default async function BalanceWorkshopPage({
 					/>
 				)}
 			</SuggestionList>
-			<WeaponOverview list={list} weapons={balanceOverview(list, live)} />
+			<Overview episode={episode || undefined} list={list} live={live} />
 		</PageContainer>
 	);
 }

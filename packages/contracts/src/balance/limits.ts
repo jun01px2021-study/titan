@@ -7,6 +7,7 @@
 import { type AttributeInfo, attributeInfo } from "../mvm/catalog/attributes";
 import { MISSION_ATTRIBUTES } from "../mvm/mission-attributes";
 import { balanceBase } from "./base";
+import { lineProblems } from "./line-text";
 import {
 	BALANCE_ATTRIBUTES_MAX,
 	BALANCE_VALUE_MAX,
@@ -14,6 +15,7 @@ import {
 	type BalanceAttribute,
 	type BalanceListId,
 	isBanList,
+	isTextList,
 } from "./lists";
 
 export interface BalanceLimit {
@@ -116,6 +118,9 @@ export function balanceLimit(
 	name: string
 ): BalanceLimit | null {
 	const key = name.trim().toLowerCase();
+	if (isTextList(list)) {
+		return null;
+	}
 	if (isBanList(list)) {
 		return key === BAN.name ? { max: 1, min: 1, only: [1] } : null;
 	}
@@ -213,6 +218,9 @@ export function balanceProblems(
 	attributes: readonly BalanceAttribute[],
 	current: readonly BalanceAttribute[]
 ): string[] {
+	if (isTextList(list)) {
+		return lineProblems(attributes);
+	}
 	const problems = attributes.flatMap(
 		(attribute) => attributeProblem(list, attribute, current) ?? []
 	);

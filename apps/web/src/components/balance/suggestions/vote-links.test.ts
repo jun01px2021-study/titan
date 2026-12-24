@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 
 import {
 	balanceListParam,
+	episodeHref,
 	listParams,
 	suggestHref,
 	votesHref,
@@ -14,6 +15,12 @@ test("an address names its list, except the first one", () => {
 	);
 	expect(String(suggestHref("x1000", "45"))).toBe(
 		"/workshop/balance/new?weapon=45"
+	);
+	expect(String(episodeHref("ma-subtitles", "10b"))).toBe(
+		"/workshop/balance?list=ma-subtitles&episode=10b"
+	);
+	expect(String(suggestHref("ma-subtitles", "10b/t_1_1_97941"))).toBe(
+		"/workshop/balance/new?list=ma-subtitles&weapon=10b%2Ft_1_1_97941"
 	);
 	expect(listParams("x1000-mvm")).toEqual({ list: "x1000-mvm" });
 });
