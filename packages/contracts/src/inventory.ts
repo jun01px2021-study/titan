@@ -101,6 +101,8 @@ export interface InventoryRow extends ItemDef {
 	 * item are a row per effect, next to the row of the plain ones (#1724).
 	 */
 	unusual?: UnusualEffectView | null;
+	/** The name a weapon with random stats was rolled (#1838); `name` is the same. Single copies only. */
+	weaponName?: string | null;
 	/**
 	 * How worn a weapon kept from an MvM robot or giant is (#1599); single
 	 * copies only. Null or absent on every item that never wears.

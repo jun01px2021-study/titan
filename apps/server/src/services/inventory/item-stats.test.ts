@@ -2,7 +2,7 @@
 // a value that goes the other way, and the ones TF2 never shows.
 import { describe, expect, test } from "bun:test";
 
-import { itemStats, weaponStats } from "./item-stats";
+import { itemStats, statRange, weaponStats } from "./item-stats";
 
 const one = (id: number, value: number) => itemStats([{ id, value }])[0];
 
@@ -79,5 +79,19 @@ describe("weaponStats", () => {
 		const attrs = [{ id: 2, value: 1.5 }];
 		expect(weaponStats({ attrs, defindex: 15 })).toEqual(itemStats(attrs));
 		expect(weaponStats({ attrs: null, defindex: null })).toEqual([]);
+	});
+});
+
+describe("statRange (#1838)", () => {
+	test("puts both ends of a roll in TF2's words", () => {
+		expect(statRange(2, 1.05, 1.2)).toEqual({
+			numbers: "+5% to +20%",
+			text: "+5% to +20% damage bonus",
+			tone: "good",
+		});
+	});
+
+	test("a stat that is there or not has no range", () => {
+		expect(statRange(2, 1.2, 1.2)?.numbers).toBeNull();
 	});
 });

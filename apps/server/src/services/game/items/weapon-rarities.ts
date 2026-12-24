@@ -6,10 +6,10 @@ import { BankItemModel, InventoryItemModel, StoreItemModel } from "@hype/db";
 import { KEPT_WEAPON_ITEM_TYPE } from "@hype/game-contract";
 
 import { rateKeptCopies } from "../../inventory/item-gateway-adopt";
+import { keptWeaponKey } from "../../inventory/kept-weapon-def";
 import { invalidateItemCaches } from "../../inventory/staff-items/audit";
 import { weaponRarity } from "../../inventory/weapon-rarity";
 import type { ObjectId } from "../core/types";
-import { keptWeaponKey } from "./weapons";
 
 interface StoredCopy {
 	_id: ObjectId;

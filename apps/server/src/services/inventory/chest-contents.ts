@@ -15,6 +15,8 @@ import { CHEST_UPGRADE_CHANCE_PCT } from "./chest-reel";
 import { chestDropFilter } from "./chests";
 import { InventoryError } from "./errors";
 import { dropCandidates, type Id, type StoreItemDoc } from "./items";
+import { chestWeaponOdds, poolShare } from "./random-weapons/chest";
+import { getRandomWeaponSettings } from "./random-weapons/settings";
 import { unusualOdds } from "./unusual";
 
 /** Items listed per pool at most; `total` still counts the whole pool. */
@@ -53,7 +55,8 @@ async function pool(
 /**
  * The pools of the chest definition `itemId`: a plain chest draws from its own
  * rarity, or (CHEST_UPGRADE_CHANCE_PCT) from the next one; a seasonal chest
- * from one fixed pool. Each pool is drawn uniformly.
+ * from one fixed pool. Each pool is drawn uniformly. The weapons with random
+ * stats of a plain chest (#1838) take their chance from both pools alike.
  */
 export async function chestContents(itemId: Id): Promise<ChestContents> {
 	const chest = await StoreItemModel.findById(itemId).lean<StoreItemDoc>();
@@ -70,10 +73,18 @@ export async function chestContents(itemId: Id): Promise<ChestContents> {
 	}
 	const upgrade =
 		chest.function === "Chest" ? chestDropFilter(chest, true) : null;
+	const settings = await getRandomWeaponSettings();
+	const share = poolShare(chest, settings);
 	const [pools, unusual] = await Promise.all([
 		Promise.all([
-			pool("base", base, upgrade ? 100 - CHEST_UPGRADE_CHANCE_PCT : 100),
-			...(upgrade ? [pool("upgrade", upgrade, CHEST_UPGRADE_CHANCE_PCT)] : []),
+			pool(
+				"base",
+				base,
+				share * (upgrade ? 100 - CHEST_UPGRADE_CHANCE_PCT : 100)
+			),
+			...(upgrade
+				? [pool("upgrade", upgrade, share * CHEST_UPGRADE_CHANCE_PCT)]
+				: []),
 		]),
 		unusualOdds(
 			[base, ...(upgrade ? [upgrade] : [])].map((filter) =>
@@ -81,5 +92,10 @@ export async function chestContents(itemId: Id): Promise<ChestContents> {
 			)
 		),
 	]);
-	return { chest: toItemDefView(chest), pools, unusual };
+	return {
+		chest: toItemDefView(chest),
+		pools,
+		randomWeapon: chestWeaponOdds(chest, settings),
+		unusual,
+	};
 }

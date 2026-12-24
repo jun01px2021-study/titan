@@ -11,7 +11,13 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import { InventoryItemModel, mongoose } from "@hype/db";
+import {
+	BulkJobDropModel,
+	InventoryItemModel,
+	mongoose,
+	RANDOM_WEAPON_SETTINGS_KEY,
+	RandomWeaponSettingsModel,
+} from "@hype/db";
 
 import { player } from "../../testing/contracts-hub-fixtures";
 import {
@@ -124,6 +130,26 @@ describe("opening", () => {
 		await Promise.all([workJob(slow), runBulkJobs()]);
 		// Whoever lost left the job to the other one.
 		await expectAllOpenedOnce(opening, 25);
+	});
+});
+
+describe("weapons with random stats (#1838)", () => {
+	test("every weapon is a drop under its own name", async () => {
+		await RandomWeaponSettingsModel.create({
+			key: RANDOM_WEAPON_SETTINGS_KEY,
+			settings: { chests: { chancePct: 100 } },
+		});
+		const opening = await startOpening(12);
+		await runBulkJobs();
+		await expectAllOpenedOnce(opening, 12);
+		const copies = await InventoryItemModel.find({
+			"weapon.source": "chest",
+		}).lean();
+		expect(copies).toHaveLength(12);
+		const drops = await BulkJobDropModel.find({ jobId: opening.id }).lean();
+		expect(new Set(drops.map(({ item }) => item.name))).toEqual(
+			new Set(copies.map(({ weapon }) => weapon?.title ?? ""))
+		);
 	});
 });
 

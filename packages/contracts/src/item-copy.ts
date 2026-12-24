@@ -68,6 +68,8 @@ export const itemCopySchema = z.object({
 	titleSize: titleSizeSchema.nullable().optional(),
 	/** The effect of an Unusual title (#1449). */
 	unusual: unusualEffectSchema.nullable().optional(),
+	/** The name a weapon with random stats was rolled (#1838): the name it shows. */
+	weaponName: z.string().nullable().optional(),
 	/** Wear of a kept robot or giant weapon (#1599). */
 	wear: weaponWearSchema.nullable().optional(),
 	/** A Gift Wrap present (#1351). */

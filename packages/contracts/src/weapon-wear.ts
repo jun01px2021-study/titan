@@ -2,13 +2,16 @@
 // durability its inventory copy has left. The game server wears it down and
 // reports it (`items.weapon.wear`); the copy's number only goes down. A weapon
 // that breaks in game stays in the inventory as Broken for good: it is the only
-// one with 0 left. A Legend's weapon never wears.
+// one with 0 left. A Legend's weapon never wears. One with random stats (#1838,
+// `find` and `chest`) wears like a robot's.
 //
 // The numbers and names match titan-robotweapons/pure.sp.
 import { z } from "zod";
 
 /** Durability of a fresh weapon, by where it came from. A source not listed never wears. */
 export const WEAPON_DURABILITY: Readonly<Record<string, number>> = {
+	chest: 400,
+	find: 400,
 	giant: 900,
 	robot: 400,
 };

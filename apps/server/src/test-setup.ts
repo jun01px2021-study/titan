@@ -14,6 +14,7 @@ import { sweepTestDatabases } from "@hype/db/testing";
 
 import { setAgeChecksForTests } from "./lib/age-checks";
 import { setValueStakesForTests } from "./lib/value-stakes";
+import { setRandomWeaponsForTests } from "./services/inventory/random-weapons/settings";
 import { SERVER_TEST_DB_URL } from "./testing/db";
 
 setDefaultTimeout(30_000);
@@ -24,6 +25,9 @@ setAgeChecksForTests(false);
 // Item and credit stakes (lib/value-stakes.ts) are open for the suites of the
 // games that hold them; the closed-stakes suites close them.
 setValueStakesForTests(true);
+// Weapons with random stats (#1838) are off, so a chest in a suite about
+// something else always gives an item of its own pool; their suites turn them on.
+setRandomWeaponsForTests(false);
 
 const TEST_DB_NAME = /^hype_test/;
 

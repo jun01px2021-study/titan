@@ -105,6 +105,9 @@ export * from "./profile-insights";
 export * from "./progression";
 // Quests, quest drops and quest reports.
 export * from "./quests";
+// Weapons with random stats (#1838).
+export * from "./random-weapon-finds";
+export * from "./random-weapon-settings";
 export * from "./rebirths";
 export * from "./revisions";
 export * from "./reward-tickets";

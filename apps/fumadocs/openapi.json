@@ -7391,6 +7391,7 @@
 																			"titleKey": {"type":"string"},
 																			"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																			"weaponName": {"type":["string","null"]},
 																			"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"wrap": {
 																				"anyOf": [
@@ -7554,6 +7555,7 @@
 																			"titleKey": {"type":"string"},
 																			"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																			"weaponName": {"type":["string","null"]},
 																			"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"wrap": {
 																				"anyOf": [
@@ -7702,6 +7704,7 @@
 																				"titleKey": {"type":"string"},
 																				"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																				"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																				"weaponName": {"type":["string","null"]},
 																				"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																				"wrap": {
 																					"anyOf": [
@@ -7902,6 +7905,7 @@
 													"titleKey": {"type":"string"},
 													"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+													"weaponName": {"type":["string","null"]},
 													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 													"wrap": {
 														"anyOf": [
@@ -8032,6 +8036,7 @@
 																				"titleKey": {"type":"string"},
 																				"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																				"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																				"weaponName": {"type":["string","null"]},
 																				"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																				"wrap": {
 																					"anyOf": [
@@ -8179,6 +8184,7 @@
 																				"titleKey": {"type":"string"},
 																				"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																				"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																				"weaponName": {"type":["string","null"]},
 																				"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																				"wrap": {
 																					"anyOf": [
@@ -8500,6 +8506,7 @@
 																					"titleKey": {"type":"string"},
 																					"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																					"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																					"weaponName": {"type":["string","null"]},
 																					"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																					"wrap": {
 																						"anyOf": [
@@ -9341,6 +9348,7 @@
 													"titleKey": {"type":"string"},
 													"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+													"weaponName": {"type":["string","null"]},
 													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 													"wrap": {
 														"anyOf": [
@@ -9466,6 +9474,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -10226,6 +10235,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -10742,6 +10752,7 @@
 														"titleKey": {"type":"string"},
 														"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 														"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+														"weaponName": {"type":["string","null"]},
 														"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 														"wrap": {
 															"anyOf": [
@@ -29416,6 +29427,7 @@
 																			"titleKey": {"type":"string"},
 																			"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																			"weaponName": {"type":["string","null"]},
 																			"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"wrap": {
 																				"anyOf": [
@@ -32621,6 +32633,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -32729,6 +32742,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -32957,9 +32971,26 @@
 												"additionalProperties": false
 											}
 										},
+										"randomWeapon": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"badChancePct": {"type":"number"},
+														"chancePct": {"type":"number"},
+														"stats": {"type":"array","items":{"type":"object","properties":{"good":{"type":"boolean"},"key":{"type":"string"},"special":{"type":"boolean"},"text":{"type":"string"}},"required":["good","key","special","text"],"additionalProperties":false}},
+														"tiers": {"type":"array","items":{"type":"object","properties":{"chancePct":{"type":"number"},"goodStats":{"type":"object","properties":{"max":{"type":"number"},"min":{"type":"number"}},"required":["max","min"],"additionalProperties":false},"tier":{"type":"string","enum":["base","mythic","exotic"]}},"required":["chancePct","goodStats","tier"],"additionalProperties":false}},
+														"weapons": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["badChancePct","chancePct","stats","tiers","weapons"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"unusual": {"anyOf":[{"type":"object","properties":{"chancePct":{"type":"number"},"effects":{"type":"number"}},"required":["chancePct","effects"],"additionalProperties":false},{"type":"null"}]}
 									},
-									"required": ["chest","pools","unusual"],
+									"required": ["chest","pools","randomWeapon","unusual"],
 									"additionalProperties": false
 								}
 							}
@@ -33163,6 +33194,7 @@
 																	"titleKey": {"type":"string"},
 																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
 																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"wrap": {
 																		"anyOf": [
@@ -33454,6 +33486,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -33590,6 +33623,7 @@
 													"titleKey": {"type":"string"},
 													"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+													"weaponName": {"type":["string","null"]},
 													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 													"wrap": {
 														"anyOf": [
@@ -34756,6 +34790,7 @@
 													"titleKey": {"type":"string"},
 													"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+													"weaponName": {"type":["string","null"]},
 													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 													"wrap": {
 														"anyOf": [
@@ -35360,6 +35395,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -35514,6 +35550,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -35594,6 +35631,7 @@
 																		"defindex": {"type":["number","null"]},
 																		"fits": {"type":"string"},
 																		"held": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
+																		"rolls": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]},"quality":{"type":"number"},"range":{"type":["string","null"]},"special":{"type":"boolean"}},"required":["text","tone","quality","range","special"],"additionalProperties":false}},
 																		"slot": {"type":"number"},
 																		"source": {"type":"string"},
 																		"stats": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
@@ -35605,6 +35643,7 @@
 																{"type":"null"}
 															]
 														},
+														"weaponName": {"type":["string","null"]},
 														"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]}
 													},
 													"required": ["collection","hold","level","paint","season","titleSize","unusual","uses","weapon","wear"],
@@ -35756,6 +35795,7 @@
 												"titleKey": {"type":"string"},
 												"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 												"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+												"weaponName": {"type":["string","null"]},
 												"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 												"wrap": {
 													"anyOf": [
@@ -35852,6 +35892,7 @@
 																		"defindex": {"type":["number","null"]},
 																		"fits": {"type":"string"},
 																		"held": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
+																		"rolls": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]},"quality":{"type":"number"},"range":{"type":["string","null"]},"special":{"type":"boolean"}},"required":["text","tone","quality","range","special"],"additionalProperties":false}},
 																		"slot": {"type":"number"},
 																		"source": {"type":"string"},
 																		"stats": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
@@ -35863,6 +35904,7 @@
 																{"type":"null"}
 															]
 														},
+														"weaponName": {"type":["string","null"]},
 														"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]}
 													},
 													"required": ["collection","hold","level","paint","season","titleSize","unusual","uses","weapon","wear"],
@@ -37761,6 +37803,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -37911,6 +37954,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -38033,6 +38077,7 @@
 												"titleKey": {"type":"string"},
 												"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 												"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+												"weaponName": {"type":["string","null"]},
 												"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 												"wrap": {
 													"anyOf": [
@@ -38183,6 +38228,7 @@
 																	"titleKey": {"type":"string"},
 																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
 																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"wrap": {
 																		"anyOf": [
@@ -38286,6 +38332,7 @@
 																		"titleKey": {"type":"string"},
 																		"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																		"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																		"weaponName": {"type":["string","null"]},
 																		"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																		"wrap": {
 																			"anyOf": [
@@ -38430,6 +38477,7 @@
 																		"titleKey": {"type":"string"},
 																		"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																		"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																		"weaponName": {"type":["string","null"]},
 																		"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																		"wrap": {
 																			"anyOf": [
@@ -38634,6 +38682,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -38754,6 +38803,7 @@
 												"titleKey": {"type":"string"},
 												"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 												"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+												"weaponName": {"type":["string","null"]},
 												"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 												"wrap": {
 													"anyOf": [
@@ -38886,6 +38936,7 @@
 														"titleKey": {"type":"string"},
 														"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 														"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+														"weaponName": {"type":["string","null"]},
 														"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 														"wrap": {
 															"anyOf": [
@@ -39008,6 +39059,7 @@
 														"titleKey": {"type":"string"},
 														"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 														"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+														"weaponName": {"type":["string","null"]},
 														"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 														"wrap": {
 															"anyOf": [
@@ -39138,6 +39190,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -39263,6 +39316,7 @@
 														"titleKey": {"type":"string"},
 														"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 														"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+														"weaponName": {"type":["string","null"]},
 														"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 														"wrap": {
 															"anyOf": [
@@ -39385,6 +39439,7 @@
 												"titleKey": {"type":"string"},
 												"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 												"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+												"weaponName": {"type":["string","null"]},
 												"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 												"wrap": {
 													"anyOf": [
@@ -39486,6 +39541,7 @@
 																	"titleKey": {"type":"string"},
 																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
 																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"wrap": {
 																		"anyOf": [
@@ -39589,6 +39645,7 @@
 																		"titleKey": {"type":"string"},
 																		"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																		"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																		"weaponName": {"type":["string","null"]},
 																		"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																		"wrap": {
 																			"anyOf": [
@@ -39727,6 +39784,7 @@
 																	"titleKey": {"type":"string"},
 																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
 																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"wrap": {
 																		"anyOf": [
@@ -39830,6 +39888,7 @@
 																		"titleKey": {"type":"string"},
 																		"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																		"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																		"weaponName": {"type":["string","null"]},
 																		"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																		"wrap": {
 																			"anyOf": [
@@ -39977,6 +40036,7 @@
 																				"titleKey": {"type":"string"},
 																				"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																				"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																				"weaponName": {"type":["string","null"]},
 																				"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																				"wrap": {
 																					"anyOf": [
@@ -40152,6 +40212,7 @@
 																	"titleKey": {"type":"string"},
 																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
 																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"wrap": {
 																		"anyOf": [
@@ -40263,6 +40324,7 @@
 																			"titleKey": {"type":"string"},
 																			"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																			"weaponName": {"type":["string","null"]},
 																			"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"wrap": {
 																				"anyOf": [
@@ -40399,6 +40461,7 @@
 																	"titleKey": {"type":"string"},
 																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
 																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"wrap": {
 																		"anyOf": [
@@ -40546,6 +40609,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -40675,6 +40739,7 @@
 														"titleKey": {"type":"string"},
 														"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 														"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+														"weaponName": {"type":["string","null"]},
 														"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 														"wrap": {
 															"anyOf": [
@@ -40809,6 +40874,7 @@
 														"titleKey": {"type":"string"},
 														"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 														"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+														"weaponName": {"type":["string","null"]},
 														"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 														"wrap": {
 															"anyOf": [
@@ -40947,6 +41013,7 @@
 																	"titleKey": {"type":"string"},
 																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
 																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"wrap": {
 																		"anyOf": [
@@ -41080,6 +41147,7 @@
 														"titleKey": {"type":"string"},
 														"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 														"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+														"weaponName": {"type":["string","null"]},
 														"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 														"wrap": {
 															"anyOf": [
@@ -41243,6 +41311,7 @@
 																						"titleKey": {"type":"string"},
 																						"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																						"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																						"weaponName": {"type":["string","null"]},
 																						"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																						"wrap": {
 																							"anyOf": [
@@ -41376,6 +41445,7 @@
 																				"titleKey": {"type":"string"},
 																				"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																				"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																				"weaponName": {"type":["string","null"]},
 																				"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																				"wrap": {
 																					"anyOf": [
@@ -41536,6 +41606,7 @@
 																			"titleKey": {"type":"string"},
 																			"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																			"weaponName": {"type":["string","null"]},
 																			"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"wrap": {
 																				"anyOf": [
@@ -41669,6 +41740,7 @@
 																	"titleKey": {"type":"string"},
 																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
 																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"wrap": {
 																		"anyOf": [
@@ -41848,6 +41920,7 @@
 																			"titleKey": {"type":"string"},
 																			"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																			"weaponName": {"type":["string","null"]},
 																			"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"wrap": {
 																				"anyOf": [
@@ -41981,6 +42054,7 @@
 																	"titleKey": {"type":"string"},
 																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
 																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"wrap": {
 																		"anyOf": [
@@ -42160,6 +42234,7 @@
 																			"titleKey": {"type":"string"},
 																			"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																			"weaponName": {"type":["string","null"]},
 																			"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"wrap": {
 																				"anyOf": [
@@ -42293,6 +42368,7 @@
 																	"titleKey": {"type":"string"},
 																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
 																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"wrap": {
 																		"anyOf": [
@@ -42441,6 +42517,7 @@
 																			"titleKey": {"type":"string"},
 																			"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																			"weaponName": {"type":["string","null"]},
 																			"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"wrap": {
 																				"anyOf": [
@@ -42574,6 +42651,7 @@
 																	"titleKey": {"type":"string"},
 																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
 																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"wrap": {
 																		"anyOf": [
@@ -42710,6 +42788,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -42916,6 +42995,7 @@
 																					"titleKey": {"type":"string"},
 																					"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																					"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																					"weaponName": {"type":["string","null"]},
 																					"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																					"wrap": {
 																						"anyOf": [
@@ -43049,6 +43129,7 @@
 																			"titleKey": {"type":"string"},
 																			"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																			"weaponName": {"type":["string","null"]},
 																			"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"wrap": {
 																				"anyOf": [
@@ -43199,6 +43280,7 @@
 																			"titleKey": {"type":"string"},
 																			"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																			"weaponName": {"type":["string","null"]},
 																			"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"wrap": {
 																				"anyOf": [
@@ -43332,6 +43414,7 @@
 																	"titleKey": {"type":"string"},
 																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
 																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"wrap": {
 																		"anyOf": [
@@ -43461,6 +43544,7 @@
 													"titleKey": {"type":"string"},
 													"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+													"weaponName": {"type":["string","null"]},
 													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 													"wrap": {
 														"anyOf": [
@@ -43613,6 +43697,7 @@
 																						"titleKey": {"type":"string"},
 																						"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																						"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																						"weaponName": {"type":["string","null"]},
 																						"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																						"wrap": {
 																							"anyOf": [
@@ -43746,6 +43831,7 @@
 																				"titleKey": {"type":"string"},
 																				"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																				"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																				"weaponName": {"type":["string","null"]},
 																				"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																				"wrap": {
 																					"anyOf": [
@@ -43912,6 +43998,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -44012,6 +44099,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -44116,6 +44204,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -44217,6 +44306,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -44412,6 +44502,7 @@
 																	"titleKey": {"type":"string"},
 																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
 																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"wrap": {
 																		"anyOf": [
@@ -44549,6 +44640,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -44698,6 +44790,7 @@
 																						"titleKey": {"type":"string"},
 																						"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																						"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																						"weaponName": {"type":["string","null"]},
 																						"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																						"wrap": {
 																							"anyOf": [
@@ -44816,6 +44909,7 @@
 																						"titleKey": {"type":"string"},
 																						"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																						"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																						"weaponName": {"type":["string","null"]},
 																						"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																						"wrap": {
 																							"anyOf": [
@@ -45015,6 +45109,7 @@
 																			"titleKey": {"type":"string"},
 																			"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																			"weaponName": {"type":["string","null"]},
 																			"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"wrap": {
 																				"anyOf": [
@@ -45133,6 +45228,7 @@
 																			"titleKey": {"type":"string"},
 																			"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																			"weaponName": {"type":["string","null"]},
 																			"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																			"wrap": {
 																				"anyOf": [
@@ -45389,6 +45485,7 @@
 															"titleKey": {"type":"string"},
 															"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"weaponName": {"type":["string","null"]},
 															"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 															"wrap": {
 																"anyOf": [
@@ -45556,6 +45653,7 @@
 													"titleKey": {"type":"string"},
 													"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+													"weaponName": {"type":["string","null"]},
 													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 													"wrap": {
 														"anyOf": [
@@ -45693,6 +45791,7 @@
 													"titleKey": {"type":"string"},
 													"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+													"weaponName": {"type":["string","null"]},
 													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 													"wrap": {
 														"anyOf": [
@@ -45784,6 +45883,7 @@
 													"titleKey": {"type":"string"},
 													"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+													"weaponName": {"type":["string","null"]},
 													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 													"wrap": {
 														"anyOf": [
@@ -45900,6 +46000,7 @@
 													"titleKey": {"type":"string"},
 													"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+													"weaponName": {"type":["string","null"]},
 													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 													"wrap": {
 														"anyOf": [
@@ -45991,6 +46092,7 @@
 													"titleKey": {"type":"string"},
 													"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+													"weaponName": {"type":["string","null"]},
 													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 													"wrap": {
 														"anyOf": [
@@ -53369,6 +53471,7 @@
 																							"titleKey": {"type":"string"},
 																							"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																							"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																							"weaponName": {"type":["string","null"]},
 																							"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																							"wrap": {
 																								"anyOf": [
@@ -53481,6 +53584,7 @@
 																					"titleKey": {"type":"string"},
 																					"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																					"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																					"weaponName": {"type":["string","null"]},
 																					"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																					"wrap": {
 																						"anyOf": [
@@ -53656,6 +53760,7 @@
 																							"titleKey": {"type":"string"},
 																							"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																							"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																							"weaponName": {"type":["string","null"]},
 																							"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																							"wrap": {
 																								"anyOf": [
@@ -53768,6 +53873,7 @@
 																					"titleKey": {"type":"string"},
 																					"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																					"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																					"weaponName": {"type":["string","null"]},
 																					"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																					"wrap": {
 																						"anyOf": [
@@ -53913,6 +54019,7 @@
 													"titleKey": {"type":"string"},
 													"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+													"weaponName": {"type":["string","null"]},
 													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 													"wrap": {
 														"anyOf": [
@@ -54068,6 +54175,7 @@
 																							"titleKey": {"type":"string"},
 																							"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																							"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																							"weaponName": {"type":["string","null"]},
 																							"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																							"wrap": {
 																								"anyOf": [
@@ -54180,6 +54288,7 @@
 																					"titleKey": {"type":"string"},
 																					"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																					"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																					"weaponName": {"type":["string","null"]},
 																					"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																					"wrap": {
 																						"anyOf": [
@@ -54357,6 +54466,7 @@
 																							"titleKey": {"type":"string"},
 																							"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																							"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																							"weaponName": {"type":["string","null"]},
 																							"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																							"wrap": {
 																								"anyOf": [
@@ -54469,6 +54579,7 @@
 																					"titleKey": {"type":"string"},
 																					"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																					"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																					"weaponName": {"type":["string","null"]},
 																					"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																					"wrap": {
 																						"anyOf": [
@@ -60844,6 +60955,7 @@
 																"titleKey": {"type":"string"},
 																"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																"weaponName": {"type":["string","null"]},
 																"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																"wrap": {
 																	"anyOf": [
@@ -61981,6 +62093,7 @@
 																	"titleKey": {"type":"string"},
 																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
 																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"wrap": {
 																		"anyOf": [
@@ -62084,6 +62197,7 @@
 																		"titleKey": {"type":"string"},
 																		"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																		"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																		"weaponName": {"type":["string","null"]},
 																		"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																		"wrap": {
 																			"anyOf": [
@@ -62195,6 +62309,7 @@
 																	"titleKey": {"type":"string"},
 																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"weaponName": {"type":["string","null"]},
 																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
 																	"wrap": {
 																		"anyOf": [

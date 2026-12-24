@@ -1,6 +1,7 @@
 // use_chest.php and craft_set.php: open a chest (one random drop, 3% chance of
 // the next rarity; two rolls with a Golden Key; a title or building title can
-// come out Unusual, ./unusual.ts) and craft a full trading-card series into
+// come out Unusual, ./unusual.ts; a plain chest can give a weapon with random
+// stats instead, ./random-weapons) and craft a full trading-card series into
 // supply crates.
 import type { ChestResult, CraftReward } from "@hype/contracts/inventory";
 import { qualityRankOf } from "@hype/contracts/item-history";
@@ -8,6 +9,7 @@ import { ITEM_QUALITIES, type ItemQuality } from "@hype/contracts/items";
 import { type StoreItem, StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
+import type { KeptWeapon } from "@hype/game-contract";
 import { maybeDropSet } from "../chemistry/sources";
 import { type HoldCopy, latestHold } from "../market/item-hold";
 import { shareCardSet } from "../social/moment-events-more";
@@ -38,7 +40,11 @@ import {
 	pickRandomItem,
 	type StoreItemDoc,
 } from "./items";
+import { ensureKeptWeaponDef } from "./kept-weapon-def";
 import { pruneLoadout } from "./loadout";
+import { chestWeapons } from "./random-weapons/chest";
+import { chance, rollRandomWeapon } from "./random-weapons/roll";
+import { getRandomWeaponSettings } from "./random-weapons/settings";
 import { sortSpec } from "./sort";
 import { rollUnusual } from "./unusual";
 import type { UseOrigin } from "./use";
@@ -108,14 +114,50 @@ export function betterRoll<T extends ChestRoll>(a: T, b: T): T {
 	return betterDrop(a.reward, b.reward) === a.reward ? a : b;
 }
 
+/** What `openChest` grants for a roll. */
+interface GrantedRoll {
+	reward: StoreItemDoc;
+	unusual?: number;
+	upgraded: boolean;
+	/** The weapon with random stats it gave (#1838); `reward` is its definition. */
+	weapon?: KeptWeapon;
+}
+
+/** The weapon with random stats this roll gives instead of an item, or null (#1838). */
+async function rollWeapon(
+	chest: Pick<StoreItem, "function" | "quality">,
+	session: ClientSession
+): Promise<GrantedRoll | null> {
+	if (chest.function !== "Chest") {
+		return null;
+	}
+	const settings = await getRandomWeaponSettings(session);
+	const odds = chestWeapons(chest, settings);
+	if (!(odds && chance(odds.chancePct))) {
+		return null;
+	}
+	const weapon = rollRandomWeapon({
+		settings,
+		source: "chest",
+		tiers: odds.tiers,
+	});
+	const def = await ensureKeptWeaponDef(weapon, session);
+	const reward = await StoreItemModel.findById(def._id, null, {
+		session,
+	}).lean<StoreItemDoc>();
+	return reward && { reward, upgraded: false, weapon };
+}
+
 /**
  * One roll of a chest: its own upgrade chance, one random item, and for a
- * title or building title the chance that it is Unusual.
+ * title or building title the chance that it is Unusual. A weapon with random
+ * stats takes the place of the item, so the items keep their share between
+ * each other.
  */
 async function rollChest(
 	chest: Pick<StoreItem, "function" | "quality">,
 	session: ClientSession
-) {
+): Promise<GrantedRoll> {
 	// rand(1, 100) > 97
 	const upgraded =
 		chest.function === "Chest" && randomInt(1, 101) > CHEST_UPGRADE_THRESHOLD;
@@ -131,7 +173,8 @@ async function rollChest(
 			"This chest has no possible contents right now. It was not consumed."
 		);
 	}
-	return { reward, unusual: rollUnusual(reward), upgraded };
+	const weapon = await rollWeapon(chest, session);
+	return weapon ?? { reward, unusual: rollUnusual(reward), upgraded };
 }
 
 /**
@@ -160,7 +203,7 @@ export function openChest(
 			};
 			roll = kept;
 		}
-		const { reward, unusual, upgraded } = roll;
+		const { reward, unusual, upgraded, weapon } = roll;
 		const used = await consumeAndRelease(
 			owner,
 			inventoryId,
@@ -178,6 +221,7 @@ export function openChest(
 			},
 			heldUntil,
 			unusual,
+			weapon,
 		});
 		// The player watches it open there, so the found-items entry is seen.
 		await recordUnboxed(

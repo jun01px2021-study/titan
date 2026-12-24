@@ -96,6 +96,48 @@ for (const place of ["page", "popover", "window"] as const) {
 	});
 }
 
+describe("a weapon with random stats (#1838)", () => {
+	const ROLLED: ItemWeapon = {
+		...WEAPON,
+		held: [],
+		rolls: [
+			{
+				quality: 0.6,
+				range: "+5% to +20%",
+				special: false,
+				text: "+14% damage bonus",
+				tone: "good",
+			},
+			{
+				quality: 1,
+				range: null,
+				special: true,
+				text: "Reveals cloaked spies",
+				tone: "good",
+			},
+		],
+		source: "find",
+		stats: [
+			{ text: "+14% damage bonus", tone: "good" },
+			{ text: "Reveals cloaked spies", tone: "good" },
+			{ text: "No random critical hits", tone: "bad" },
+		],
+	};
+
+	for (const place of ["page", "popover", "window"] as const) {
+		test(`says on the ${place} how good each roll is, and each stat once`, () => {
+			const html = renderToStaticMarkup(
+				<WeaponStats place={place} weapon={ROLLED} />
+			);
+			expect(html).toContain("60% roll, +5% to +20%");
+			expect(html).toContain(">Special<");
+			expect(html.split("+14% damage bonus")).toHaveLength(2);
+			expect(html).toContain("No random critical hits");
+			expect(html).toContain("Found while playing.");
+		});
+	}
+});
+
 test("gives each reason once, and none in the small hover card", () => {
 	const times = (place: "popover" | "window") =>
 		renderToStaticMarkup(

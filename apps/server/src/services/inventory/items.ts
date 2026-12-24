@@ -15,6 +15,7 @@ import {
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
+import type { KeptWeapon } from "@hype/game-contract";
 
 import { assertNotBroken, refuseIfBroken } from "./broken";
 import { isSellable, sellPrice, toItemDefView } from "./catalog";
@@ -128,6 +129,8 @@ export interface GrantOptions {
 	paidPrice?: number;
 	/** The effect id of an Unusual title (#1449), on every copy of the grant. */
 	unusual?: number;
+	/** The custom weapon the copy is, saved with it (#1348, #1838). */
+	weapon?: KeptWeapon;
 }
 
 const validPaidPrice = (paidPrice: number | undefined) =>
@@ -147,7 +150,7 @@ export function grantItems(
 	itemId: Id,
 	quantity: number,
 	session: ClientSession | undefined,
-	{ cause, heldUntil, paidPrice, unusual }: GrantOptions
+	{ cause, heldUntil, paidPrice, unusual, weapon }: GrantOptions
 ): Promise<ObjectId[]> {
 	if (!Number.isSafeInteger(quantity) || quantity < 1) {
 		return Promise.reject(
@@ -165,6 +168,7 @@ export function grantItems(
 						paidPrice: validPaidPrice(paidPrice),
 						quantity,
 						unusual,
+						weapon,
 					},
 				],
 				cause,

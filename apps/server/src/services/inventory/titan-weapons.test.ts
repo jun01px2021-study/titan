@@ -8,9 +8,9 @@ import { join } from "node:path";
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { KEPT_WEAPON_ITEM_TYPE } from "@hype/game-contract";
 
-import { keptWeaponKey } from "../game/items/weapons";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import { createCopies } from "./item-gateway";
+import { keptWeaponKey } from "./kept-weapon-def";
 import { gameWeapons, getWeaponLoadout, setWeapon } from "./loadout-weapons";
 import { TITAN_WEAPONS, titanWeaponOf } from "./titan-weapons";
 import { convertTitanWeapons } from "./titan-weapons-convert";

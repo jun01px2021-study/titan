@@ -3,7 +3,7 @@
 // becomes a real inventory copy:
 // - the definition is one StoreItem per kept weapon name and rarity (#1656),
 //   found by its `weaponKey` `<source>:<defindex>:<title>:<rarity>` and made on
-//   the first keep (type KEPT_WEAPON_ITEM_TYPE), so a copy shows its own
+//   the first keep (../../inventory/kept-weapon-def.ts), so a copy shows its own
 //   rarity wherever items do; it can be traded, listed and given (#1718)
 //   until it breaks (../../inventory/broken.ts);
 // - the copy carries the weapon exactly as it dropped as its per-copy
@@ -17,130 +17,24 @@
 //   game when the player is here (the plugin prints the chat line from the
 //   result), otherwise waiting for the website or the next join.
 import { WEAPON_DURABILITY } from "@hype/contracts/weapon-wear";
-import { StoreItemModel } from "@hype/db";
 import {
 	itemsWeaponKeep,
-	KEPT_WEAPON_ITEM_TYPE,
 	type KeptWeapon,
 	type KeptWeaponFrom,
-	type KeptWeaponSource,
 } from "@hype/game-contract";
 
 import type { CauseServer } from "../../inventory";
 import { itemRefs } from "../../inventory/found";
 import { createCopies } from "../../inventory/item-gateway";
-import { invalidateItemCaches } from "../../inventory/staff-items/audit";
-import { type RatedWeapon, weaponRarity } from "../../inventory/weapon-rarity";
+import {
+	ensureKeptWeaponDef,
+	keptWeaponKey,
+} from "../../inventory/kept-weapon-def";
+import { weaponRarity } from "../../inventory/weapon-rarity";
 import { addGameFound, type GameFound, recordGameFound } from "../core/found";
 import { causeServer } from "../core/item-cause";
 import { registerEvent } from "../core/registry";
-import type { ClientSession, ObjectId } from "../core/types";
 import { ownerOf } from "./common";
-import { keptWeaponPicture } from "./weapon-picture";
-
-const SOURCE_NAMES: Readonly<Record<KeptWeaponSource, string>> = {
-	giant: "a giant robot",
-	legend: "a Legend",
-	robot: "a robot",
-};
-
-/** TFClassType 1..9. */
-const CLASS_NAMES = [
-	"",
-	"Scout",
-	"Sniper",
-	"Soldier",
-	"Demoman",
-	"Medic",
-	"Heavy",
-	"Pyro",
-	"Spy",
-	"Engineer",
-] as const;
-
-const SLOT_NAMES = ["primary", "secondary", "melee"] as const;
-
-/** The definition key of a kept weapon. */
-export const keptWeaponKey = (
-	weapon: Pick<KeptWeapon, "defindex" | "title"> & RatedWeapon
-): string =>
-	`${weapon.source}:${weapon.defindex}:${weapon.title}:${weaponRarity(weapon)}`;
-
-/** "Heavy primary weapon, kept from a giant robot in Mann vs. Machine." */
-export function keptWeaponDescription(weapon: KeptWeapon): string {
-	const cls = CLASS_NAMES[weapon.classType] ?? "";
-	const slot = SLOT_NAMES[weapon.slot] ?? "";
-	const what = [cls, slot, "weapon"].filter(Boolean).join(" ");
-	const from = SOURCE_NAMES[weapon.source];
-	const head = `${what.charAt(0).toUpperCase()}${what.slice(1)}`;
-	return `${head}, kept from ${from} in Mann vs. Machine.`;
-}
-
-interface KeptWeaponDef {
-	_id: ObjectId;
-	image?: string;
-	name: string;
-	quality: string;
-}
-
-const DEF_FIELDS = { _id: 1, image: 1, name: 1, quality: 1 };
-
-/**
- * The definition of a kept weapon, made on its first keep, in the event
- * transaction (an aborted event leaves no definition behind). Two first
- * keeps of one weapon racing on the unique key conflict as transactions: the
- * loser re-runs and finds the winner's definition. One made while its picture
- * could not be read gets it on a later keep.
- */
-export async function ensureKeptWeaponDef(
-	weapon: KeptWeapon,
-	session: ClientSession
-): Promise<KeptWeaponDef> {
-	const key = keptWeaponKey(weapon);
-	const existing = await StoreItemModel.findOne(
-		// `$type` as in the partial unique index, so the query can use it.
-		{ weaponKey: { $eq: key, $type: "string" } },
-		DEF_FIELDS,
-		{ session }
-	).lean<KeptWeaponDef>();
-	if (existing?.image) {
-		return existing;
-	}
-	const image = await keptWeaponPicture(weapon);
-	if (existing) {
-		if (image) {
-			await StoreItemModel.updateOne(
-				{ _id: existing._id },
-				{ $set: { image } },
-				{ session }
-			);
-			invalidateItemCaches();
-		}
-		return existing;
-	}
-	const [doc] = await StoreItemModel.create(
-		[
-			{
-				description: keptWeaponDescription(weapon),
-				image,
-				isGiftable: true,
-				isMarketable: true,
-				isTradable: true,
-				name: weapon.title,
-				price: 0,
-				quality: weaponRarity(weapon),
-				type: KEPT_WEAPON_ITEM_TYPE,
-				weaponKey: key,
-			},
-		],
-		{ session }
-	);
-	if (!doc) {
-		throw new Error(`kept weapon definition ${key} was not created`);
-	}
-	invalidateItemCaches();
-	return { _id: doc._id, name: doc.name, quality: doc.quality };
-}
 
 /**
  * The wear a copy is stored with: what the plugin sent, held to its source's

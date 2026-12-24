@@ -23,6 +23,12 @@
 // report with `broken` and durability 0 breaks the copy: it stays in the
 // inventory as Broken for good, and nothing can be done with it.
 //
+// A weapon can also come from the site itself (#1838): found while playing in
+// any mode, or unboxed from a chest. The server rolls its stats once and saves
+// it as the same `KeptWeapon`, with `source` `find` or `chest` and how good
+// each stat was rolled in `rolls`. The plugin only reports active play with
+// `items.weapon.find`; it never sends a stat, a chance or a name.
+//
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 import { z } from "zod";
 
@@ -30,8 +36,15 @@ import { ObjectIdString } from "../common";
 import { defineEvent } from "../registry";
 import { ITEM_RARITY_ORDER } from "./items";
 
-/** Where a kept weapon came from. */
-export const KEPT_WEAPON_SOURCES = ["robot", "giant", "legend"] as const;
+/** What drops a weapon in Mann vs. Machine: the sources `items.weapon.keep` takes. */
+export const DROPPED_WEAPON_SOURCES = ["robot", "giant", "legend"] as const;
+
+/** Where a kept weapon came from; `find` and `chest` are rolled by the site (#1838). */
+export const KEPT_WEAPON_SOURCES = [
+	...DROPPED_WEAPON_SOURCES,
+	"find",
+	"chest",
+] as const;
 export type KeptWeaponSource = (typeof KEPT_WEAPON_SOURCES)[number];
 
 /**
@@ -95,6 +108,27 @@ export const KeptWeaponFrom = z.object({
 export type KeptWeaponFrom = z.infer<typeof KeptWeaponFrom>;
 
 /**
+ * One stat the site rolled (#1838), with the range it was rolled in on that
+ * day, so a later change of a range never changes what a weapon shows. For the
+ * website only: the game server never gets it.
+ */
+export const KeptWeaponRoll = z.object({
+	/** The best value it could have had. */
+	best: z.number(),
+	/** It helps the player who holds the weapon. */
+	good: z.boolean(),
+	/** TF2 attribute definition index; its value is in `attrs`. */
+	id: z.number().int().min(1).max(65_535),
+	/** Where the value is between `worst` (0) and `best` (1). */
+	quality: z.number().min(0).max(1),
+	/** The rare special effect of an Exotic. */
+	special: z.boolean().optional(),
+	/** The worst value it could have had. */
+	worst: z.number(),
+});
+export type KeptWeaponRoll = z.infer<typeof KeptWeaponRoll>;
+
+/**
  * A kept weapon, exactly as it dropped. Also the per-copy `weapon` of its
  * inventory row (packages/db items model).
  */
@@ -117,6 +151,8 @@ export const KeptWeapon = z.object({
 	rarity: z.enum(ITEM_RARITY_ORDER).optional(),
 	/** The robot that dropped it; absent: kept before #1656. */
 	robot: KeptWeaponRobot.optional(),
+	/** The stats the site rolled (#1838); absent on a weapon that dropped in a mission. */
+	rolls: z.array(KeptWeaponRoll).max(KEPT_WEAPON_ATTRS_MAX).optional(),
 	/** Size it is drawn at, 1 to 3: a giant's weapon is bigger (#1599); absent: 1. */
 	scale: z.number().min(1).max(3).optional(),
 	/** Weapon slot it replaces: 0 primary, 1 secondary, 2 melee. */
@@ -136,7 +172,9 @@ export const itemsWeaponKeep = defineEvent({
 	domain: "items",
 	emitters: ["titan-robotweapons", "titan-legends"],
 	limits: { perPlayerPerMinute: 6 },
-	payload: KeptWeapon.strict(),
+	payload: KeptWeapon.omit({ rolls: true })
+		.extend({ source: z.enum(DROPPED_WEAPON_SOURCES) })
+		.strict(),
 	result: z.object({
 		inventoryId: z.string(),
 		name: z.string(),
@@ -144,6 +182,64 @@ export const itemsWeaponKeep = defineEvent({
 		quality: z.string(),
 	}),
 	type: "items.weapon.keep",
+});
+
+/** What came of a block of active play (#1838). */
+export const WEAPON_FIND_OUTCOMES = [
+	"found",
+	"nothing",
+	"cap",
+	"off",
+	"early",
+] as const;
+export type WeaponFindOutcome = (typeof WEAPON_FIND_OUTCOMES)[number];
+
+/** Most stats the chat line of a find names. */
+export const WEAPON_FIND_STATS_MAX = 6;
+
+export const itemsWeaponFind = defineEvent({
+	class: "value",
+	description:
+		"A player finished a block of active play in any mode (#1838): the server rolls for a weapon with random stats. The chance, the daily cap, the length of a block and every stat are the site's; the plugin only counts active seconds. A find is saved at once as a normal kept weapon (`KeptWeapon`, source `find`), in the inventory, the found-items inbox and the drops feed. Sending the same event again answers with the same find.",
+	domain: "items",
+	emitters: ["titan-robotweapons"],
+	limits: { perPlayerPerMinute: 2 },
+	payload: z
+		.object({
+			/** The player's TF2 class now (TFClassType 1 to 9); 0: none yet. */
+			classType: z.number().int().min(0).max(9),
+			/** Game mode of the server ("mvm", "vsh"). */
+			gamemode: z.string().max(64),
+			/** Map file name. */
+			map: z.string().min(1).max(128),
+			/** Active seconds played since the last block. */
+			seconds: z.number().int().min(0).max(86_400),
+		})
+		.strict(),
+	result: z.object({
+		/** The weapon's TF2 class; 0 without a find. */
+		classType: z.number().int().min(0).max(9),
+		/** The new inventory row; empty without a find. */
+		inventoryId: z.string(),
+		/** Finds left today. */
+		left: z.number().int().min(0),
+		/** Rolled name ("Rapid Rocket Launcher of Embers"). */
+		name: z.string(),
+		/** `early`: sooner than a block, nothing used up. `off`: no finds here now. */
+		outcome: z.enum(WEAPON_FIND_OUTCOMES),
+		/** Rarity (`ITEM_RARITY_ORDER`); empty without a find. */
+		quality: z.string(),
+		/** The weapon's slot. */
+		slot: z.number().int().min(0).max(2),
+		/** The rolled stats as the website words them. */
+		stats: z
+			.array(z.object({ good: z.boolean(), text: z.string() }))
+			.max(WEAPON_FIND_STATS_MAX),
+		tier: z.enum(KEPT_WEAPON_TIERS),
+		/** Active seconds to play before the next ask. */
+		waitSeconds: z.number().int().min(0),
+	}),
+	type: "items.weapon.find",
 });
 
 export const itemsWeaponWear = defineEvent({

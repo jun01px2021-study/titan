@@ -220,6 +220,8 @@ function fixedWays(doc: CatalogDoc): CatalogWay[] {
 }
 
 /** "…, kept from a giant robot in Mann vs. Machine." (keptWeaponDescription) */
+/** How the `weaponKey` of a weapon with random stats starts (#1838). */
+const RANDOM_WEAPON_KEY = "random:";
 const KEPT_FROM = /kept from (.+?) in Mann vs\. Machine/i;
 
 /** Items given with something a player earned, by the key they carry. */
@@ -240,7 +242,15 @@ function earnedWays(doc: CatalogDoc): CatalogWay[] {
 			})
 		);
 	}
-	if (doc.weaponKey) {
+	if (doc.weaponKey?.startsWith(RANDOM_WEAPON_KEY)) {
+		ways.push(
+			makeWay("drop", "Found while playing", {
+				detail: RANDOM,
+				href: "/drops",
+			}),
+			makeWay("chest", "Unboxed from any plain chest", { detail: RANDOM })
+		);
+	} else if (doc.weaponKey) {
 		const from = KEPT_FROM.exec(doc.description ?? "")?.[1];
 		ways.push(
 			makeWay("drop", "Kept from Mann vs. Machine", {

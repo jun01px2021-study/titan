@@ -6,6 +6,7 @@
 import type {
 	ChestContents,
 	ChestContentsPool,
+	ChestRandomWeapon,
 } from "@hype/contracts/chest-contents";
 import type { ChestKind } from "@hype/contracts/inventory";
 import { unusualTypeWords } from "@hype/contracts/unusual-effects";
@@ -103,6 +104,82 @@ function PoolList({ pool }: { pool: ChestContentsPool }) {
 	);
 }
 
+const TIER_NAMES: Record<ChestRandomWeapon["tiers"][number]["tier"], string> = {
+	base: "Base",
+	exotic: "Exotic",
+	mythic: "Mythic",
+};
+
+/** "1 to 2 good stats", "4 good stats". */
+export const goodStatsText = ({ max, min }: { max: number; min: number }) =>
+	`${min === max ? max : `${min} to ${max}`} good ${max === 1 ? "stat" : "stats"}`;
+
+function StatNames({
+	stats,
+	title,
+}: {
+	stats: ChestRandomWeapon["stats"];
+	title: string;
+}) {
+	return stats.length > 0 ? (
+		<div>
+			<p className="font-medium text-xs">{title}</p>
+			<ul className="mt-0.5 text-muted-foreground text-xs">
+				{stats.map(({ key, text }) => (
+					<li key={key}>{text}</li>
+				))}
+			</ul>
+		</div>
+	) : null;
+}
+
+/** The weapons with random stats of a general chest: chance, tiers and stats (#1838). */
+export function RandomWeaponOdds({ odds }: { odds: ChestRandomWeapon }) {
+	const good = odds.stats.filter((stat) => stat.good && !stat.special);
+	const special = odds.stats.filter((stat) => stat.special);
+	const bad = odds.stats.filter((stat) => !stat.good);
+	return (
+		<div className="space-y-1.5">
+			<p className="font-medium text-muted-foreground text-xs">
+				{formatChance(odds.chancePct)} chance of a weapon with random stats
+			</p>
+			<div className="rounded-lg bg-muted py-1">
+				<ul>
+					{odds.tiers.map(({ chancePct, goodStats, tier }) => (
+						<li
+							className="flex items-center gap-2 px-3 py-1.5 text-sm"
+							key={tier}
+						>
+							<span className="min-w-0 flex-1">
+								{TIER_NAMES[tier]} weapon
+								<span className="block text-muted-foreground text-xs">
+									{goodStatsText(goodStats)}
+									{tier === "exotic" ? ", one of them special" : ""}
+								</span>
+							</span>
+							<span className="shrink-0 text-right text-muted-foreground text-xs tabular-nums">
+								{formatChance((odds.chancePct * chancePct) / 100)}
+							</span>
+						</li>
+					))}
+				</ul>
+				<details className="px-3 py-1.5 text-sm">
+					<summary className="cursor-pointer">Possible stats</summary>
+					<div className="mt-1.5 max-h-56 space-y-2 overflow-y-auto">
+						<StatNames stats={good} title="Good" />
+						<StatNames stats={special} title="Special, Exotic only" />
+						<StatNames stats={bad} title="Bad" />
+					</div>
+				</details>
+			</div>
+			<p className="text-muted-foreground text-xs">
+				Any of {odds.weapons} TF2 weapons, with stats that fit it.{" "}
+				{formatChance(odds.badChancePct)} also have one bad stat.
+			</p>
+		</div>
+	);
+}
+
 /** The possible drops of the chest `itemId`, with rarity and chance. */
 export function ChestContentsPanel({ itemId }: { itemId: string }) {
 	const contents = useChestContents(itemId);
@@ -119,6 +196,9 @@ export function ChestContentsPanel({ itemId }: { itemId: string }) {
 	return (
 		<section aria-label="Possible contents" className="min-w-0 space-y-3">
 			<h3 className="font-medium text-sm">Possible contents</h3>
+			{contents.data.randomWeapon ? (
+				<RandomWeaponOdds odds={contents.data.randomWeapon} />
+			) : null}
 			{contents.data.pools.map((pool) => (
 				<PoolList key={pool.kind} pool={pool} />
 			))}

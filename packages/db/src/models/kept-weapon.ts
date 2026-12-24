@@ -1,4 +1,5 @@
-// The per-copy data of a weapon kept from Mann vs. Machine (#1348), used by the
+// The per-copy data of a custom weapon, kept from Mann vs. Machine (#1348) or
+// rolled by the site with random stats (#1838), used by the
 // inventory row, the bank row (./items) and a parcel (./parcel-parts).
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 import { Schema } from "mongoose";
@@ -6,9 +7,17 @@ import { Schema } from "mongoose";
 /**
  * Where a kept weapon came from (`KEPT_WEAPON_SOURCES`, @hype/game-contract
  * items-weapons), or `titan`: one of Titan's own weapons (#1650, apps/server
- * services/inventory/titan-weapons), which no game server sends.
+ * services/inventory/titan-weapons), which no game server sends. `find` and
+ * `chest` are weapons the site rolled (#1838, services/inventory/random-weapons).
  */
-const KEPT_WEAPON_SOURCES = ["robot", "giant", "legend", "titan"] as const;
+const KEPT_WEAPON_SOURCES = [
+	"robot",
+	"giant",
+	"legend",
+	"find",
+	"chest",
+	"titan",
+] as const;
 
 const keptWeaponAttrSchema = new Schema(
 	{
@@ -59,6 +68,22 @@ const keptWeaponFromSchema = new Schema(
 	{ _id: false }
 );
 
+/** One stat the site rolled (#1838), with the range it was rolled in that day. */
+const keptWeaponRollSchema = new Schema(
+	{
+		best: { required: true, type: Number },
+		good: { required: true, type: Boolean },
+		/** TF2 attribute definition index; the value is in `attrs`. */
+		id: { max: 65_535, min: 1, required: true, type: Number },
+		/** Where the value is between `worst` (0) and `best` (1). */
+		quality: { max: 1, min: 0, required: true, type: Number },
+		/** The rare special effect of an Exotic. */
+		special: { type: Boolean },
+		worst: { required: true, type: Number },
+	},
+	{ _id: false }
+);
+
 /**
  * A weapon kept from an MvM robot, giant robot or Legend (#1348), exactly as
  * it dropped: the shape of `KeptWeapon` (@hype/game-contract items-weapons).
@@ -92,6 +117,8 @@ export const keptWeaponSchema = new Schema(
 		rarity: { enum: ITEM_QUALITIES, type: String },
 		/** The robot that dropped it; absent on weapons kept before #1656. */
 		robot: { default: undefined, type: keptWeaponRobotSchema },
+		/** The stats the site rolled (#1838), for the website; absent on a weapon that dropped in a mission. */
+		rolls: { default: undefined, type: [keptWeaponRollSchema] },
 		/** Size it is drawn at (a giant's weapon is bigger); absent = 1. */
 		scale: { max: 3, min: 1, type: Number },
 		/** Weapon slot it replaces: 0 primary, 1 secondary, 2 melee. */
@@ -99,7 +126,7 @@ export const keptWeaponSchema = new Schema(
 		source: { enum: KEPT_WEAPON_SOURCES, required: true, type: String },
 		/** Rolled once when it dropped (#1656); absent = base. */
 		tier: { enum: KEPT_WEAPON_TIERS, type: String },
-		/** Plain-text name ("Giant Heavy's Minigun"), the definition's name. */
+		/** Plain-text name ("Giant Heavy's Minigun"), the definition's name; of a weapon with random stats its own name. */
 		title: { required: true, type: String },
 	},
 	{ _id: false }

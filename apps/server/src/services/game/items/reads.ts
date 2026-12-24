@@ -45,7 +45,7 @@ import {
 	slotsForType,
 	withEffectFunctions,
 } from "../../inventory";
-import { wrapViews } from "../../inventory/copy-marks";
+import { rolledName, wrapViews } from "../../inventory/copy-marks";
 import { giftViews, type OriginRead } from "../../inventory/item-gifts";
 import { copyStyles, styleRows } from "../../inventory/style-view";
 import {
@@ -389,7 +389,9 @@ export async function inventoryDetail(
 	// <player> · <date>". A copy its owner named (#1358) says its real name first.
 	const unusual = unusualView(row.unusual);
 	const description = [
-		row.customName ? realNameLine(item.name ?? "") : "",
+		row.customName
+			? realNameLine(rolledName(row.weapon) ?? item.name ?? "")
+			: "",
 		row.customText ? quoted(row.customText.text) : "",
 		cleanDescription(item.description),
 		row.strange ? strangeLine(row.strange) : "",
@@ -405,7 +407,13 @@ export async function inventoryDetail(
 	const keysOf = (ids: number[]) =>
 		ids.map(slotKeyOfId).filter((k): k is string => k !== null);
 	const named = withEffect(
-		{ ...fields, name: namedOr(fields.name, row.customName?.text) },
+		{
+			...fields,
+			name: namedOr(
+				rolledName(row.weapon) ?? fields.name,
+				row.customName?.text
+			),
+		},
 		row.unusual
 	);
 	return {

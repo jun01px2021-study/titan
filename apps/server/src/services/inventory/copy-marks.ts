@@ -30,6 +30,7 @@ import { bountyHeadViews, type StoredBountyHead } from "../bounty-heads/view";
 import type { HistoryViewer } from "./history-players";
 import { giftViews, type OriginRead } from "./item-gifts";
 import { shownLevel } from "./levels";
+import { isRandomWeapon } from "./random-weapons/source";
 import { copyStyles, type StyledItem } from "./style-view";
 
 type Id = string | mongoose.Types.ObjectId;
@@ -65,11 +66,12 @@ export interface StrangeRead {
 	kills?: number | null;
 }
 
-/** The part of `InventoryItem.weapon` its wear is read from. */
+/** The part of `InventoryItem.weapon` its wear and rolled name are read from. */
 export interface WeaponRead {
 	durability?: number | null;
 	maxDurability?: number | null;
 	source: string;
+	title?: string | null;
 }
 
 /** The per-copy fields a mark is read from. */
@@ -113,6 +115,7 @@ export const MARK_FIELDS = {
 	"weapon.durability": 1,
 	"weapon.maxDurability": 1,
 	"weapon.source": 1,
+	"weapon.title": 1,
 	wrap: 1,
 } as const;
 
@@ -186,11 +189,39 @@ export const strangeView = (
 	strange: StrangeRead | null | undefined
 ): StrangeView | null => (strange ? { kills: strange.kills ?? 0 } : null);
 
-/** What its owner put on one copy, all named: null when there is nothing. */
+/** The name a weapon with random stats was rolled (#1838); null for any other copy. */
+export const rolledName = (
+	weapon: Pick<WeaponRead, "source" | "title"> | null | undefined
+): string | null =>
+	weapon && isRandomWeapon(weapon) ? weapon.title || null : null;
+
+/**
+ * `item` under the name its copy was rolled. Only the fields it has are
+ * replaced, so its shape stays.
+ */
+export function withRolledName<T extends object>(
+	item: T,
+	marks: Pick<CopyMarks, "weaponName"> | null | undefined
+): T {
+	if (!(marks?.weaponName && "name" in item)) {
+		return item;
+	}
+	return {
+		...item,
+		...("colouredName" in item ? { colouredName: undefined } : {}),
+		name: marks.weaponName,
+	};
+}
+
+/**
+ * What its owner put on one copy and the name it was rolled, all named: null
+ * when there is nothing.
+ */
 export const ownWords = (marks: CopyMarks | undefined) => ({
 	customName: marks?.customName ?? null,
 	customText: marks?.customText ?? null,
 	strange: marks?.strange ?? null,
+	weaponName: marks?.weaponName ?? null,
 });
 
 /** Whose copies `copyMarks` reads and what each is a copy of: its styles. */
@@ -259,6 +290,7 @@ const HIDDEN = {
 	strange: null,
 	titleSize: null,
 	unusual: null,
+	weaponName: null,
 	wear: null,
 } satisfies CopyMarks;
 
@@ -300,6 +332,8 @@ export async function copyMarks(
 			...styleMarks(styled?.items[i], styles[i]),
 			titleSize: titleSizeView(row.titleSize),
 			unusual: unusualView(row.unusual),
+			// A row that stands for several copies has the name of the item.
+			weaponName: styled ? rolledName(row.weapon) : null,
 			wear: row.weapon ? weaponWear(row.weapon) : null,
 			wrap,
 		};
@@ -320,6 +354,7 @@ export const shownMarks = (marks: CopyMarks | undefined): CopyMarks => ({
 	...(marks?.titleKey ? { titleKey: marks.titleKey } : {}),
 	...(marks?.titleSize ? { titleSize: marks.titleSize } : {}),
 	...(marks?.unusual ? { unusual: marks.unusual } : {}),
+	...(marks?.weaponName ? { weaponName: marks.weaponName } : {}),
 	...(marks?.wear ? { wear: marks.wear } : {}),
 	...(marks?.wrap ? { wrap: marks.wrap } : {}),
 });

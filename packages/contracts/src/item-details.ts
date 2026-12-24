@@ -34,6 +34,17 @@ export const itemStatSchema = z.object({
 });
 export type ItemStat = z.infer<typeof itemStatSchema>;
 
+/** One rolled stat of a weapon with random stats (#1838). */
+export const itemRollSchema = itemStatSchema.extend({
+	/** How good the roll is in its range: 0 the worst, 1 the best. */
+	quality: z.number(),
+	/** "+5% to +20%"; null for a stat that is there or not. */
+	range: z.string().nullable(),
+	/** The rare effect only an Exotic weapon has. */
+	special: z.boolean(),
+});
+export type ItemRoll = z.infer<typeof itemRollSchema>;
+
 /** What dropped with a kept weapon (#1656): Mythic has the robot's stats, Exotic its body too. */
 export const weaponTierSchema = z.enum(["base", "mythic", "exotic"]);
 export type WeaponTier = z.infer<typeof weaponTierSchema>;
@@ -48,9 +59,11 @@ export const itemWeaponSchema = z.object({
 	fits: z.string(),
 	/** What it gives the player while it is in their hands (#1657); empty for Base. */
 	held: z.array(itemStatSchema),
+	/** The rolled stats of a weapon with random stats, good ones first; they are in `stats` too. */
+	rolls: z.array(itemRollSchema).optional(),
 	/** TF2's weapon slot number: primary 0, secondary 1, melee 2. */
 	slot: z.number(),
-	/** Where it was kept from: robot, giant or legend. */
+	/** Where it is from: robot, giant or legend, or find or chest (#1838). */
 	source: z.string(),
 	/** This copy's own stats, good ones first. */
 	stats: z.array(itemStatSchema),

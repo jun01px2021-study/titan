@@ -669,6 +669,138 @@ Result:
 }
 ```
 
+### `items.weapon.find`
+
+A player finished a block of active play in any mode (#1838): the server rolls for a weapon with random stats. The chance, the daily cap, the length of a block and every stat are the site's; the plugin only counts active seconds. A find is saved at once as a normal kept weapon (`KeptWeapon`, source `find`), in the inventory, the found-items inbox and the drops feed. Sending the same event again answers with the same find.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | player | 1 | 2/min per player | 400 d | titan-robotweapons |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classType": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9
+    },
+    "gamemode": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "map": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 86400
+    }
+  },
+  "required": [
+    "classType",
+    "gamemode",
+    "map",
+    "seconds"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classType": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9
+    },
+    "inventoryId": {
+      "type": "string"
+    },
+    "left": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "name": {
+      "type": "string"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "found",
+        "nothing",
+        "cap",
+        "off",
+        "early"
+      ]
+    },
+    "quality": {
+      "type": "string"
+    },
+    "slot": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "stats": {
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "good": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "good",
+          "text"
+        ]
+      }
+    },
+    "tier": {
+      "type": "string",
+      "enum": [
+        "base",
+        "mythic",
+        "exotic"
+      ]
+    },
+    "waitSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "classType",
+    "inventoryId",
+    "left",
+    "name",
+    "outcome",
+    "quality",
+    "slot",
+    "stats",
+    "tier",
+    "waitSeconds"
+  ]
+}
+```
+
 ### `items.weapon.keep`
 
 A player picked up a weapon an MvM robot, giant robot or Legend dropped (titan-robotweapons, titan-legends): add it to their Titan inventory as a real copy. The definition is the StoreItem of `weaponKey` `<source>:<defindex>:<title>:<rarity>` (type `Custom Weapon`, created on first keep); the copy carries the weapon as dropped (`KeptWeapon`) as its per-copy `weapon`, and the found-items inbox shows it once. Returns the new inventory row and the name and rarity for the chat line.

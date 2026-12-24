@@ -33,7 +33,8 @@ function chestPicker({ userId }: Owner): BulkPicker {
 }
 
 function gainsOf({ chemistrySet, item, level, unusual }: ChestResult) {
-	const gains: BulkGain[] = [{ item, level, unusual }];
+	const { weaponName } = item;
+	const gains: BulkGain[] = [{ item, level, unusual, weaponName }];
 	if (chemistrySet) {
 		gains.push({ bonus: true, item: chemistrySet });
 	}

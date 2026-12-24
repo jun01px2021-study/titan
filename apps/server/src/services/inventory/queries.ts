@@ -32,6 +32,7 @@ import {
 	isGiftWrap,
 	ownWords,
 	shownMarks,
+	withRolledName,
 } from "./copy-marks";
 import { type CopyRow, classCopies, copyRows, type PageRow } from "./copy-rows";
 import { cmpId, compareDefs, idDirection } from "./grid-order";
@@ -355,7 +356,10 @@ export async function listInventory(
 	const styled = { items: rows.map((row) => row.item), ownerId: owner };
 	const marks = await copyMarks(rows, viewer, grouped ? null : styled);
 	const items: InventoryRow[] = rows.map((row, index) => ({
-		...presentView(toItemDefView(row.item), marks[index]?.wrap),
+		...withRolledName(
+			presentView(toItemDefView(row.item), marks[index]?.wrap),
+			marks[index]
+		),
 		count: row.count,
 		favourite: row.favourite,
 		id: row.id,
@@ -431,7 +435,10 @@ export async function inspectItem(
 	const styled = { items: [item], ownerId: row.userId };
 	const [marks] = await copyMarks([row], viewer, styled);
 	const hidden = hidesItem(marks?.wrap);
-	const view = presentView(toItemDefView(item as StoreItemLike), marks?.wrap);
+	const view = withRolledName(
+		presentView(toItemDefView(item as StoreItemLike), marks?.wrap),
+		marks
+	);
 	const inBook = !hidden && (await inOwnBook(row, viewer));
 	const hold = await holdFor(row, viewer);
 	return {

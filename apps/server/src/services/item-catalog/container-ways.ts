@@ -20,6 +20,8 @@ import {
 import { CHEST_UPGRADE_CHANCE_PCT } from "../inventory/chest-reel";
 import { chestDropFilter } from "../inventory/chests";
 import { dropCandidates } from "../inventory/items";
+import { poolShare } from "../inventory/random-weapons/chest";
+import { getRandomWeaponSettings } from "../inventory/random-weapons/settings";
 import type { CatalogDoc } from "./view";
 import { addWay, makeWay, newWayTable, timesText, type WayTable } from "./ways";
 
@@ -71,7 +73,12 @@ function spread(
 	}
 }
 
-async function plainChest(doc: CatalogDoc, pools: Pools): Promise<Container> {
+/** `share`: what the weapons with random stats (#1838) leave its pools. */
+async function plainChest(
+	doc: CatalogDoc,
+	pools: Pools,
+	share: number
+): Promise<Container> {
 	const quality = doc.quality ?? "Common";
 	const own = chestDropFilter(doc, false);
 	const next = chestDropFilter(doc, true);
@@ -80,8 +87,8 @@ async function plainChest(doc: CatalogDoc, pools: Pools): Promise<Container> {
 		next ? pools(`plain:${nextRarity(quality)}`, next) : [],
 	]);
 	const contents: Container["contents"] = new Map();
-	spread(contents, base, 100 - CHEST_UPGRADE_CHANCE_PCT);
-	spread(contents, upgrade, CHEST_UPGRADE_CHANCE_PCT);
+	spread(contents, base, share * (100 - CHEST_UPGRADE_CHANCE_PCT));
+	spread(contents, upgrade, share * CHEST_UPGRADE_CHANCE_PCT);
 	return { contents, doc, former: [] };
 }
 
@@ -142,6 +149,7 @@ export async function loadContainers(
 	docs: readonly CatalogDoc[]
 ): Promise<Container[]> {
 	const pools = poolReader();
+	const weapons = await getRandomWeaponSettings();
 	const byLegacyId = new Map(
 		docs.flatMap((doc) =>
 			typeof doc.legacyId === "number"
@@ -156,7 +164,7 @@ export async function loadContainers(
 			return null;
 		}
 		if (fn === PLAIN_CHEST) {
-			return plainChest(doc, pools);
+			return plainChest(doc, pools, poolShare(doc, weapons));
 		}
 		if (Object.hasOwn(SEASONAL_CHESTS, fn)) {
 			return seasonalChest(doc, docs, pools);

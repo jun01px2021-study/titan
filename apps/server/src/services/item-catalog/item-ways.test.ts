@@ -54,6 +54,15 @@ describe("itemWays", () => {
 		});
 	});
 
+	test("a weapon with random stats is found and unboxed (#1838)", () => {
+		const { ways } = itemWays(doc({ weaponKey: "random:18:Rare" }), NOW);
+		expect(ways.map((way) => way.label)).toEqual([
+			"Found while playing",
+			"Unboxed from any plain chest",
+		]);
+		expect(statusOf(ways)).toBe("now");
+	});
+
 	test("a retired reward says it was one", () => {
 		const ticket = { legacyId: VOTING_TICKET_LEGACY_ITEM_ID };
 		expect(statusOf(itemWays(doc(ticket), NOW).ways)).toBe("now");

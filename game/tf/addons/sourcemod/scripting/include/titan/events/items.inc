@@ -65,6 +65,11 @@
 #define TITAN_EV_ITEMS_UNEQUIP_ALL_CLASS "settings"
 #define TITAN_EV_ITEMS_UNEQUIP_ALL_FLAGS TitanEmit_Default
 
+// items.weapon.find [value], v1
+#define TITAN_EV_ITEMS_WEAPON_FIND "items.weapon.find"
+#define TITAN_EV_ITEMS_WEAPON_FIND_CLASS "value"
+#define TITAN_EV_ITEMS_WEAPON_FIND_FLAGS TitanEmit_Default
+
 // items.weapon.keep [value], v1
 #define TITAN_EV_ITEMS_WEAPON_KEEP "items.weapon.keep"
 #define TITAN_EV_ITEMS_WEAPON_KEEP_CLASS "value"

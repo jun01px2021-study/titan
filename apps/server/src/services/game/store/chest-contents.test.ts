@@ -14,6 +14,7 @@ import { ChestContentsPage } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { chestContents } from "../../inventory/chest-contents";
+import { setRandomWeaponsForTests } from "../../inventory/random-weapons/settings";
 import { setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
 import { resetStore, STORE_MODELS, seedItems } from "./test-kit";
@@ -100,6 +101,27 @@ describe("GET /catalog/chests/:itemRef/contents", () => {
 		);
 		const page = ChestContentsPage.parse(await res.json());
 		expect(page.unusual).toBe(`${UNUSUAL_TITLE_CHANCE_PCT}%`);
+	});
+
+	test("the weapons with random stats are the first row (#1838)", async () => {
+		await seedChest();
+		const sim = await createSimServer(app);
+		setRandomWeaponsForTests(true);
+		try {
+			const res = await sim.request(
+				"GET",
+				`/catalog/chests/${CHEST_REF}/contents`
+			);
+			const page = ChestContentsPage.parse(await res.json());
+			expect(page.items[0]).toEqual({
+				c: "8%",
+				n: "Weapon with random stats",
+				q: "Rare",
+			});
+			expect(page).toMatchObject({ listed: 5, total: 5 });
+		} finally {
+			setRandomWeaponsForTests(false);
+		}
 	});
 
 	test("pages the list", async () => {

@@ -8,6 +8,7 @@
 import type {
 	ItemDetails,
 	ItemDetailsResponse,
+	ItemRoll,
 	ItemStat,
 	ItemUseKind,
 	ItemWeapon,
@@ -43,8 +44,10 @@ export function useItemDetails(serial: number | null | undefined) {
 	return { details: data?.details ?? null, loading: enabled && isPending };
 }
 
-/** Where a kept weapon came from. */
+/** Where a custom weapon came from. */
 export const WEAPON_SOURCES: Record<string, string> = {
+	chest: "Unboxed from a chest",
+	find: "Found while playing",
 	giant: "From a giant robot",
 	legend: "From a Legend",
 	robot: "From a robot",
@@ -101,6 +104,49 @@ function StatList({
 	);
 }
 
+/** "72% roll, +5% to +20%", or what a stat without a range is. */
+export const rollNote = ({ quality, range, special }: ItemRoll): string => {
+	const roll = range ? `${Math.round(quality * 100)}% roll, ${range}` : "";
+	return [special ? "Special" : "", roll].filter(Boolean).join(", ");
+};
+
+/** The rolled stats (#1838), each with how good it is in its range. */
+function RollList({
+	rolls,
+	tip,
+}: {
+	rolls: readonly ItemRoll[];
+	tip: boolean;
+}) {
+	const tones = tip ? TIP_TONES : STAT_TONES;
+	return (
+		<ul aria-label="Rolled stats" className="grid gap-1">
+			{rolls.map((roll) => {
+				const note = rollNote(roll);
+				return (
+					<li
+						className={cn("text-balance", tones[roll.tone])}
+						data-tone={roll.tone}
+						key={roll.text}
+					>
+						{roll.text}
+						{note ? (
+							<span
+								className={cn(
+									"block text-xs tabular-nums",
+									tip ? "text-[#a49a8a]" : "text-muted-foreground"
+								)}
+							>
+								{note}
+							</span>
+						) : null}
+					</li>
+				);
+			})}
+		</ul>
+	);
+}
+
 /**
  * What this weapon does, in TF2's words, right under its name, and
  * below that what a Mythic or Exotic one gives the player while in hand.
@@ -120,6 +166,10 @@ export function WeaponStats({
 	const tip = place === "popover";
 	const tones = tip ? TIP_TONES : STAT_TONES;
 	const held = weapon.held ?? [];
+	const rolls = weapon.rolls ?? [];
+	const rolled = new Set(rolls.map(({ text }) => text));
+	// What the TF2 weapon itself has goes under the rolled ones.
+	const stats = weapon.stats.filter(({ text }) => !rolled.has(text));
 	return (
 		<div
 			className={cn(
@@ -127,8 +177,11 @@ export function WeaponStats({
 				className
 			)}
 		>
-			{weapon.stats.length > 0 ? (
-				<StatList label="Weapon stats" stats={weapon.stats} tones={tones} />
+			{rolls.length > 0 ? <RollList rolls={rolls} tip={tip} /> : null}
+			{stats.length > 0 ? (
+				<div className={rolls.length > 0 ? "mt-1.5" : undefined}>
+					<StatList label="Weapon stats" stats={stats} tones={tones} />
+				</div>
 			) : null}
 			{held.length > 0 ? (
 				<div className="mt-2">

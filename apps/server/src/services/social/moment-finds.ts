@@ -11,6 +11,7 @@ import { unusualView } from "@hype/contracts/unusual-effect-list";
 import { type mongoose, StoreItemModel } from "@hype/db";
 import type { KeptWeapon } from "@hype/game-contract";
 
+import { isRandomWeapon } from "../inventory/random-weapons/source";
 import { type FoundItem, mergeFinds, POST_ITEMS_KEPT } from "./item-refs";
 import { type MomentOptions, shareMoment } from "./moment-posts";
 
@@ -36,7 +37,8 @@ function postOf({ quality, unusual, weapon }: Find): FindKind | null {
 	if (unusualView(unusual)) {
 		return "unusual_drop";
 	}
-	if (weapon && weapon.source !== "robot") {
+	// A weapon with random stats (#1838) is news by its rarity, as an item is.
+	if (weapon && weapon.source !== "robot" && !isRandomWeapon(weapon)) {
 		return "weapon_kept";
 	}
 	return qualityRankOf(quality) >= qualityRankOf(GUILD_DROP_MIN_QUALITY)
@@ -177,7 +179,10 @@ export async function shareFinds(
 	);
 	const named: Named = (find) => {
 		const name = nameOf.get(String(find.itemId));
-		return name ? [foundItem(find, name)] : [];
+		const rolled = find.weapon && isRandomWeapon(find.weapon);
+		return name
+			? [foundItem(find, (rolled && plainText(find.weapon?.title)) || name)]
+			: [];
 	};
 	const known = news.filter((find) => named(find).length > 0);
 	const opts = { ...rest, session };

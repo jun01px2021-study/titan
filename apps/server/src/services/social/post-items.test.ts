@@ -183,6 +183,20 @@ describe("postItemsOf", () => {
 		expect(out?.more).toBe(5);
 	});
 
+	test("a weapon with random stats has the name it was rolled (#1838)", () => {
+		const out = postItemsOf(
+			{ itemRefs: [{ itemId: HAT, serial: 7 }], itemTotal: 1 },
+			{
+				copies: new Map([
+					["7", { itemId: HAT, privateOwner: null, wrapped: false }],
+				]),
+				definitions: new Map([[HAT, hat]]),
+				marks: new Map([[7, { weaponName: "Rapid Scattergun of Embers" }]]),
+			}
+		);
+		expect(out?.list[0]?.name).toBe("Rapid Scattergun of Embers");
+	});
+
 	test("a copy brings its wear and effect, unless its inventory is private", () => {
 		const marks = {
 			unusual: { id: 13, name: "Burning Flames" },

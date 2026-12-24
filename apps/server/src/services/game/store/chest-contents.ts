@@ -30,21 +30,34 @@ export async function chestContentsPage(
 			"This item does not exist."
 		);
 	}
-	const { pools, unusual } = await chestContents(String(chest._id));
-	const rows = pools.flatMap((pool) =>
+	const {
+		chest: view,
+		pools,
+		randomWeapon,
+		unusual,
+	} = await chestContents(String(chest._id));
+	const items = pools.flatMap((pool) =>
 		pool.items.map((item) => ({
 			c: `${CHANCE.format(pool.chancePct / pool.total)}%`,
 			n: cleanItemName(item.name).slice(0, NAME_MAX),
 			q: item.quality,
 		}))
 	);
+	// The weapons with random stats (#1838) are one row, first: its chance is
+	// higher than any item's. Its real rarity comes with the roll.
+	const weapon = randomWeapon && {
+		c: `${CHANCE.format(randomWeapon.chancePct)}%`,
+		n: "Weapon with random stats",
+		q: view.quality,
+	};
+	const rows = weapon ? [weapon, ...items] : items;
 	const start = query.page * query.limit;
 	return {
 		items: rows.slice(start, start + query.limit),
 		listed: rows.length,
 		page: query.page,
 		pages: Math.ceil(rows.length / query.limit),
-		total: pools.reduce((sum, pool) => sum + pool.total, 0),
+		total: pools.reduce((sum, pool) => sum + pool.total, weapon ? 1 : 0),
 		...(unusual ? { unusual: `${CHANCE.format(unusual.chancePct)}%` } : {}),
 	};
 }

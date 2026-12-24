@@ -4,6 +4,7 @@
 import { CHEMISTRY_RULES } from "@hype/contracts/chemistry-rules";
 import type {
 	ItemDetails,
+	ItemRoll,
 	ItemUse,
 	ItemUseKind,
 	ItemWeapon,
@@ -21,6 +22,7 @@ import {
 	MarketListingModel,
 	StoreItemModel,
 } from "@hype/db";
+import type { KeptWeaponRoll } from "@hype/game-contract";
 
 import { isAllowedTarget } from "../chemistry/targets";
 import { cardSeriesOf, seasonOf } from "../item-catalog/view";
@@ -45,12 +47,14 @@ import {
 	type WeaponRead,
 } from "./copy-marks";
 import type { HistoryViewer } from "./history-players";
-import { weaponStats } from "./item-stats";
+import { statLine, statRange, weaponStats } from "./item-stats";
 import { shownLevel } from "./levels";
 import { type HeldWeapon, heldStats } from "./weapon-held";
 
 /** The fields of a kept weapon the details are read from. */
 interface StoredWeapon extends HeldWeapon, WeaponRead {
+	/** Of a weapon with random stats (#1838). */
+	rolls?: readonly KeptWeaponRoll[] | null;
 	slot: number;
 }
 
@@ -158,17 +162,39 @@ function copyNote(
 	return hold && HOLD_BLOCKS.includes(kind) ? hold.text : null;
 }
 
+/** The rolled stats of a weapon and how good each one is in its range (#1838). */
+function rollsOf({ attrs, rolls }: StoredWeapon): ItemRoll[] {
+	const values = new Map(
+		(attrs ?? []).map((attr) => [Number(attr.id), Number(attr.value)])
+	);
+	return (rolls ?? []).flatMap(({ best, id, quality, special, worst }) => {
+		const line = statLine(id, values.get(id) ?? Number.NaN);
+		return line
+			? [
+					{
+						...line,
+						quality,
+						range: statRange(id, worst, best)?.numbers ?? null,
+						special: special === true,
+					},
+				]
+			: [];
+	});
+}
+
 function weaponDetails(weapon: DetailsCopy["weapon"]): ItemWeapon | null {
 	if (!weapon) {
 		return null;
 	}
 	const cls = weaponClassOf(weapon.classType)?.name;
 	const slot = weaponSlotLabel(weapon.slot);
+	const rolls = rollsOf(weapon);
 	return {
 		classType: weapon.classType,
 		defindex: weapon.defindex ?? null,
 		fits: cls ? `${cls} ${slot.toLowerCase()}` : slot,
 		held: heldStats(weapon),
+		...(rolls.length > 0 ? { rolls } : {}),
 		slot: weapon.slot,
 		source: weapon.source,
 		stats: weaponStats(weapon),

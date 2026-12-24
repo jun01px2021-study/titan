@@ -22,6 +22,7 @@ import {
 	MARK_FIELDS,
 	type MarkRead,
 	shownMarks,
+	withRolledName,
 } from "./copy-marks";
 import type { HistoryViewer } from "./history-players";
 import { hidesItem } from "./present-view";
@@ -183,7 +184,7 @@ export function withCopy<T extends object>(
 		return item as T & ItemCopyView;
 	}
 	if (!(copy.wrap && hidesItem(copy.wrap))) {
-		return { ...item, ...copy };
+		return { ...withRolledName(item, copy), ...copy };
 	}
 	const hidden = Object.entries(presentFields(copy.wrap)).filter(
 		([field]) => field in item

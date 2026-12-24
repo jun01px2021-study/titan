@@ -48,9 +48,10 @@ export function bestDrop(
 	return kept;
 }
 
-function dropKey({ bonus, item, unusual }: BulkGain): string {
+function dropKey({ bonus, item, unusual, weaponName }: BulkGain): string {
 	const effect = unusual ? `:u${unusual.id}` : "";
-	return `${item.itemId}${effect}${bonus ? ":bonus" : ""}`;
+	const rolled = weaponName ? `:w:${weaponName}` : "";
+	return `${item.itemId}${effect}${rolled}${bonus ? ":bonus" : ""}`;
 }
 
 /** Adds up the same items: one drop per key, with the best level. */

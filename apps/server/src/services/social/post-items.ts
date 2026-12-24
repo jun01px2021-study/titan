@@ -27,6 +27,7 @@ import {
 	openCopies,
 	PRESENT,
 } from "../core/item-links";
+import { withRolledName } from "../inventory/copy-marks";
 import { isObjectIdString } from "./ids";
 import { countOf, POST_ITEMS_KEPT, type PostItemRef } from "./item-refs";
 
@@ -194,7 +195,11 @@ function tileOf(ref: StoredRef, lookup: PostItemLookup): PostItem | null {
 	const unusual = unusualByName(ref.effect ?? "");
 	const found: ItemCopyView = unusual ? { unusual } : {};
 	return copy && ref.serial && !copy.privateOwner
-		? tile(item, copyHref, 1, { ...found, ...marks, serial: ref.serial })
+		? tile(withRolledName(item, marks), copyHref, 1, {
+				...found,
+				...marks,
+				serial: ref.serial,
+			})
 		: tile(item, catalogHref(item.id), ref.count, found);
 }
 

@@ -63,6 +63,8 @@ export interface BulkGain {
 	item: ItemDef;
 	level?: number | null;
 	unusual?: UnusualEffectView | null;
+	/** The name a weapon with random stats was rolled (#1838): each is a drop of its own. */
+	weaponName?: string | null;
 }
 
 /** What one group did, saved in the group's own transaction. */

@@ -91,7 +91,7 @@ const isAgainst = (row: StatRow, n: number) =>
 	(row.expect === "up" && n < 0) || (row.expect === "down" && n > 0);
 
 /** One attribute as TF2 describes it, or null for one TF2 does not show. */
-function statLine(id: number, value: number): ItemStat | null {
+export function statLine(id: number, value: number): ItemStat | null {
 	const own = ROWS.get(id);
 	if (!(own && Number.isFinite(value))) {
 		return null;
@@ -120,6 +120,41 @@ function statLine(id: number, value: number): ItemStat | null {
 	return {
 		text: withNumber(row, n, against),
 		tone: against ? OPPOSITE[row.tone] : row.tone,
+	};
+}
+
+const NUMBER = /[+-]?\d[\d,]*(?:\.\d+)?%?/;
+
+/** A stat between two values, in TF2's words. */
+export interface StatRange {
+	/** "+5% to +20%"; null for a stat that is there or not. */
+	numbers: string | null;
+	/** "+5% to +20% damage bonus". */
+	text: string;
+	tone: ItemStat["tone"];
+}
+
+/** The range a stat is rolled in (#1838), or null for one TF2 does not show. */
+export function statRange(
+	id: number,
+	worst: number,
+	best: number
+): StatRange | null {
+	const to = statLine(id, best);
+	if (!to) {
+		return null;
+	}
+	const from = statLine(id, worst);
+	const low = from?.text.match(NUMBER)?.[0];
+	const high = to.text.match(NUMBER)?.[0];
+	if (!(low && high) || low === high) {
+		return { numbers: null, ...to };
+	}
+	const numbers = `${low} to ${high}`;
+	return {
+		numbers,
+		text: to.text.replace(NUMBER, () => numbers),
+		tone: to.tone,
 	};
 }
 

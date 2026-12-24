@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import type { ItemDef } from "./inventory";
 import { itemDefSchema } from "./inventory-schemas";
+import { RANDOM_WEAPON_TIERS, type RandomWeaponTier } from "./random-weapons";
 
 /** One pool a chest roll draws from, uniformly. */
 export interface ChestContentsPool {
@@ -29,9 +30,29 @@ export interface ChestUnusualOdds {
 	effects: number;
 }
 
+/** The weapons with random stats a general chest can give instead of an item (#1838). */
+export interface ChestRandomWeapon {
+	/** Chance in percent that the weapon also has one bad stat. */
+	badChancePct: number;
+	/** Chance in percent that an opening gives a weapon. */
+	chancePct: number;
+	/** Every stat it can have, with its range in TF2's words. */
+	stats: { good: boolean; key: string; special: boolean; text: string }[];
+	/** Chance in percent of each tier once it is a weapon, and its good stats. */
+	tiers: {
+		chancePct: number;
+		goodStats: { max: number; min: number };
+		tier: RandomWeaponTier;
+	}[];
+	/** How many TF2 weapons it can be. */
+	weapons: number;
+}
+
 export interface ChestContents {
 	chest: ItemDef;
 	pools: ChestContentsPool[];
+	/** Null for a chest that gives none; the pools have the rest of the chance. */
+	randomWeapon: ChestRandomWeapon | null;
 	/** Null when the chest holds no title and no building title. */
 	unusual: ChestUnusualOdds | null;
 }
@@ -46,6 +67,28 @@ export const chestContentsSchema = z.object({
 			total: z.number(),
 		})
 	),
+	randomWeapon: z
+		.object({
+			badChancePct: z.number(),
+			chancePct: z.number(),
+			stats: z.array(
+				z.object({
+					good: z.boolean(),
+					key: z.string(),
+					special: z.boolean(),
+					text: z.string(),
+				})
+			),
+			tiers: z.array(
+				z.object({
+					chancePct: z.number(),
+					goodStats: z.object({ max: z.number(), min: z.number() }),
+					tier: z.enum(RANDOM_WEAPON_TIERS),
+				})
+			),
+			weapons: z.number().int(),
+		})
+		.nullable(),
 	unusual: z.object({ chancePct: z.number(), effects: z.number() }).nullable(),
 });
 
