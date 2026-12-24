@@ -25,6 +25,8 @@ import { fromViewerInput, toViewerInput } from "@/lib/utc";
 import { viewerZone, zonePlace } from "@/lib/zone";
 import { shiftInput } from "@/lib/zoned-input";
 
+import { LoadError, SkeletonRows } from "./staff-list-parts";
+
 const NEXT_UPDATE_KEY = ["maps", "next-update"] as const;
 const DAY_MS = 86_400_000;
 
@@ -68,14 +70,23 @@ export function NextUpdateDialog({
 						}}
 					/>
 				) : (
-					<DialogHeader>
-						<DialogTitle>Next map update</DialogTitle>
-						<DialogDescription>
-							{current.isError
-								? "Could not load the current date."
-								: "Loading..."}
-						</DialogDescription>
-					</DialogHeader>
+					<>
+						<DialogHeader>
+							<DialogTitle>Next map update</DialogTitle>
+							<DialogDescription>
+								The Maps page counts down to this time.
+							</DialogDescription>
+						</DialogHeader>
+						{current.isError ? (
+							<LoadError
+								error={current.error}
+								onRetry={() => current.refetch()}
+								title="Could not load the current date"
+							/>
+						) : (
+							<SkeletonRows className="h-11 rounded-lg" count={2} />
+						)}
+					</>
 				)}
 			</DialogContent>
 		</Dialog>

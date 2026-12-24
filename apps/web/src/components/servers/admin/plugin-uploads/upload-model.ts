@@ -64,6 +64,15 @@ export function uploadPill({ counts, removed }: Counted): {
 		: { label: "On no server", tone: "neutral" };
 }
 
+/** After a save: when it runs, or that no server has it. */
+export const savedText = ({
+	counts,
+	name,
+}: Pick<PluginUploadSummary, "counts" | "name">): string =>
+	counts.waiting + counts.loaded + counts.failed > 0
+		? `Saved ${name}. It loads at the next map change`
+		: `Saved ${name}. No server runs it yet`;
+
 /** "Version 1.4 (upload 3)": the plugin's own version text, and our count. */
 export const versionText = ({
 	number,

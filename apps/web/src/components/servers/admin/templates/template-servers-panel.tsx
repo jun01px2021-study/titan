@@ -17,6 +17,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+import { LeaveGuard } from "../leave-guard";
 import { ServerPlaceName } from "../server-place-name";
 import { assignText, serverPill } from "./template-draft";
 import { TEMPLATES_API, useKeepTemplate } from "./template-queries";
@@ -98,6 +99,7 @@ export function TemplateServersPanel({
 	const turnedOn = servers.filter((s) => isOn(s) && !mine(s));
 	const moved = turnedOn.filter((s) => s.templateId !== null);
 	const turnedOff = servers.filter((s) => !isOn(s) && mine(s));
+	const changed = turnedOn.length + turnedOff.length > 0;
 	const assign = useMutation({
 		mutationFn: () =>
 			api.put<ServerTemplate>(`${TEMPLATES_API}/${template.id}/servers`, {
@@ -152,7 +154,7 @@ export function TemplateServersPanel({
 						moved.length,
 						turnedOff.length
 					)}
-					disabled={turnedOn.length + turnedOff.length === 0}
+					disabled={!changed}
 					onConfirm={() => assign.mutate()}
 					size="default"
 					title={`Change the servers of ${template.name}?`}
@@ -162,6 +164,10 @@ export function TemplateServersPanel({
 					Save servers
 				</ConfirmButton>
 			) : null}
+			<LeaveGuard
+				description="Your choice of servers is not saved and is lost."
+				dirty={canEdit && changed}
+			/>
 		</Panel>
 	);
 }

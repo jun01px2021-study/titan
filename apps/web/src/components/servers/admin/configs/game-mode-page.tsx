@@ -67,7 +67,7 @@ function UsedBy({
 	return (
 		<Panel aria-label="Templates that use it">
 			<PanelTitle
-				hint="Pick game modes on the Game modes tab of a template."
+				hint="Pick game modes on the Game modes tab of a template. A game mode can be deleted once no template uses it."
 				title="Templates that use it"
 			/>
 			{templates?.length === 0 ? (

@@ -74,12 +74,12 @@ describe("serverPill", () => {
 
 	test("running, pending and no report", () => {
 		expect(serverPill(server, template)).toEqual({
-			label: "Running r4",
+			label: "Running version 4",
 			tone: "good",
 		});
 		const older = { ...server, reportedTemplateRevision: 3 };
 		expect(serverPill(older, template)).toEqual({
-			label: "r4 at next map change",
+			label: "Version 4 at next map change",
 			tone: "wait",
 		});
 		expect(serverPill({ ...server, reportedAt: null }, template)).toEqual({

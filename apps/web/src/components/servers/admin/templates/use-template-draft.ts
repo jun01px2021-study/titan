@@ -63,7 +63,7 @@ export function useTemplateDraft(template: ServerTemplate) {
 		onSuccess: (saved) => {
 			load(saved);
 			keep(saved);
-			toast.success(`Saved ${saved.name}: r${saved.revision}`);
+			toast.success(`Saved ${saved.name}, version ${saved.revision}`);
 		},
 	});
 

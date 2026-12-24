@@ -11,6 +11,7 @@ import { useState } from "react";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { ConfirmButton } from "@/components/core/confirm-button";
 
+import { LeaveGuard } from "../leave-guard";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { TargetPicker } from "./target-picker";
 import { sameTargets, targetsChange } from "./upload-model";
@@ -91,6 +92,10 @@ export function UploadTargetsPanel({
 					</div>
 				</div>
 			) : null}
+			<LeaveGuard
+				description="Your choice of where it runs is not saved and is lost."
+				dirty={dirty && canAdmin}
+			/>
 		</Panel>
 	);
 }

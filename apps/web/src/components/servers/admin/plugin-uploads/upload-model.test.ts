@@ -12,6 +12,7 @@ import {
 	isMoving,
 	runsText,
 	sameTargets,
+	savedText,
 	targetsChange,
 	undoOf,
 	uploadForm,
@@ -63,6 +64,16 @@ describe("the pill", () => {
 		expect(isMoving(counted({ removing: 1 }, true))).toBe(true);
 		expect(isMoving(counted({ loaded: 1 }))).toBe(false);
 	});
+});
+
+test("a save says when it loads, or that no server has it", () => {
+	const saved = (counts: Partial<PluginUploadSummary["counts"]>) =>
+		savedText({ ...counted(counts), name: "Jump" });
+	expect(saved({ waiting: 2 })).toBe(
+		"Saved Jump. It loads at the next map change"
+	);
+	expect(saved({})).toBe("Saved Jump. No server runs it yet");
+	expect(saved({ removing: 1 })).toBe("Saved Jump. No server runs it yet");
 });
 
 describe("one server", () => {

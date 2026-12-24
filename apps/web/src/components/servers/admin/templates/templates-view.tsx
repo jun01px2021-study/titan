@@ -99,7 +99,7 @@ function TemplateCard({
 						{contentLine(template, data)}
 					</p>
 					<p className="text-muted-foreground text-sm tabular-nums">
-						Revision {template.revision}
+						Version {template.revision}
 						{template.updatedAt ? (
 							<>
 								, saved <RelativeTime date={template.updatedAt} />

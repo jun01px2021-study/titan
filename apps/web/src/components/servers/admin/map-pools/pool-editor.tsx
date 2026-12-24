@@ -16,13 +16,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RotateCcwIcon, SaveIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import { useUnsavedGuard } from "@/components/admin/items/use-unsaved-guard";
 import { Panel, PanelTitle, StaffPage } from "@/components/admin/kit/surface";
-import { ConfirmButton, ConfirmDialog } from "@/components/core/confirm-button";
+import { ConfirmButton } from "@/components/core/confirm-button";
 import { api, errorMessage } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
+import { LeaveGuard } from "../leave-guard";
 import { BackToPools } from "./back-to-pools";
 import type { PoolDraft } from "./pool-draft";
 import { PoolMapsPanel } from "./pool-maps-panel";
@@ -32,12 +32,13 @@ import {
 	poolListQuery,
 	poolQuery,
 } from "./pool-queries";
+import { playedPoolId } from "./pool-server-state";
 import { PoolServersPanel } from "./pool-servers-panel";
 import { PoolVersionsPanel } from "./pool-versions-panel";
 import { type PoolDraftState, usePoolDraft } from "./use-pool-draft";
 
 const FIELD_NAMES: Record<keyof PoolDraft, string> = {
-	description: "description",
+	description: "note",
 	maps: "maps",
 	name: "name",
 };
@@ -164,8 +165,13 @@ export function PoolEditor({
 	canEdit: boolean;
 }) {
 	const edit = usePoolDraft(pool, catalog.missions);
-	const guard = useUnsavedGuard(edit.dirty);
-	const inUse = list.servers.some((server) => server.poolId === pool.id);
+	const inUse = list.servers.some((server) =>
+		[server.poolId, playedPoolId(server)].includes(pool.id)
+	);
+	const deleteHint =
+		canEdit && inUse
+			? " To delete it, take it off its servers and templates first."
+			: "";
 	return (
 		<StaffPage
 			actions={
@@ -178,10 +184,13 @@ export function PoolEditor({
 				canEdit
 					? "Servers get your changes after you save."
 					: "Only admins can change a pool."
-			}`}
+			}${deleteHint}`}
 			title={pool.name}
 		>
-			<div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+			<div
+				className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]"
+				inert={edit.save.isPending}
+			>
 				<PoolMapsPanel canEdit={canEdit} catalog={catalog} edit={edit} />
 				<div className="min-w-0 space-y-5">
 					<PoolServersPanel canEdit={canEdit} list={list} pool={pool} />
@@ -195,14 +204,9 @@ export function PoolEditor({
 				</div>
 			</div>
 			{canEdit && edit.dirty ? <SaveBar edit={edit} /> : null}
-			<ConfirmDialog
-				confirmLabel="Leave without saving"
+			<LeaveGuard
 				description="Your changes to this pool are not saved and are lost."
-				destructive
-				onConfirm={guard.leave}
-				onOpenChange={(open) => (open ? undefined : guard.stay())}
-				open={guard.pending !== null}
-				title="Leave without saving?"
+				dirty={edit.dirty}
 			/>
 		</StaffPage>
 	);

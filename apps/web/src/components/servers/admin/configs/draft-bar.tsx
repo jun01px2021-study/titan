@@ -4,8 +4,7 @@ import { Button } from "@hype/ui/components/button";
 import { Spinner } from "@hype/ui/components/spinner";
 import { RotateCcwIcon, SaveIcon } from "lucide-react";
 
-import { useUnsavedGuard } from "@/components/admin/items/use-unsaved-guard";
-import { ConfirmDialog } from "@/components/core/confirm-button";
+import { LeaveGuard } from "../leave-guard";
 
 /** What the bar needs of an edit: useConfigDraft or useTemplateDraft. */
 export interface DraftEdit<Field extends string> {
@@ -83,20 +82,14 @@ export function DraftBar<Field extends string>({
 	/** What is edited, in words: "template", "game mode". */
 	noun: string;
 }) {
-	const guard = useUnsavedGuard(edit.dirty);
 	return (
 		<>
 			{canEdit && edit.dirty ? (
 				<SaveBar edit={edit} fieldNames={fieldNames} noun={noun} />
 			) : null}
-			<ConfirmDialog
-				confirmLabel="Leave without saving"
+			<LeaveGuard
 				description="Your changes on this page are not saved and are lost."
-				destructive
-				onConfirm={guard.leave}
-				onOpenChange={(open) => (open ? undefined : guard.stay())}
-				open={guard.pending !== null}
-				title="Leave without saving?"
+				dirty={edit.dirty}
 			/>
 		</>
 	);

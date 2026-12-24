@@ -23,6 +23,7 @@ import { api, errorMessage } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
+import { LeaveGuard } from "../leave-guard";
 import {
 	MISSION_POOLS_API,
 	missionPoolHref,
@@ -124,6 +125,10 @@ function MissionPoolForm({
 					Save mission pool
 				</ConfirmButton>
 			) : null}
+			<LeaveGuard
+				description="Your choice of mission pool is not saved and is lost."
+				dirty={picked !== null && change !== null}
+			/>
 		</div>
 	);
 }

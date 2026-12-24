@@ -10,6 +10,7 @@ import {
 } from "@hype/contracts/staff-map-pools";
 import { Button } from "@hype/ui/components/button";
 import { PlusIcon } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { SearchField } from "@/components/admin/kit/controls";
@@ -17,6 +18,7 @@ import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { useRowDrag } from "@/hooks/use-row-drag";
 import { countLabel } from "@/lib/format";
 
+import { MISSION_POOLS_HREF } from "../mission-pools/mission-queries";
 import { useDialogTarget } from "../staff-list-parts";
 import { AddMapsDialog } from "./add-maps-dialog";
 import { MoveMapDialog } from "./move-map-dialog";
@@ -88,8 +90,14 @@ export function PoolMapsPanel({
 			/>
 			{maps.some(({ map }) => isMvmMap(map)) ? (
 				<p className="rounded-lg bg-warning/10 px-3 py-2 text-sm">
-					Mission switches are saved here, but the game does not use them yet:
-					servers still play every mission of a map.
+					Mission switches are saved here, but the game does not use them. Pick
+					the missions servers play in{" "}
+					<Link
+						className="underline underline-offset-4"
+						href={MISSION_POOLS_HREF}
+					>
+						Mission pools
+					</Link>
 				</p>
 			) : null}
 			{searchable ? (

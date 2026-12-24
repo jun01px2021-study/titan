@@ -162,8 +162,8 @@ export function templateServerText(
 		return "No report yet";
 	}
 	return state === "running"
-		? `Running r${revision}`
-		: `r${revision} at next map change`;
+		? `Running version ${revision}`
+		: `Version ${revision} at next map change`;
 }
 
 /** Why a template cannot be saved, in words for staff; null when it can. */

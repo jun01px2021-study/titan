@@ -44,7 +44,11 @@ export function WorkshopField({
 				<FieldLabel htmlFor={`${id}-link`}>Workshop link or number</FieldLabel>
 				<div className="flex gap-2">
 					<Input
-						aria-describedby={linkProblem ? `${id}-link-error` : undefined}
+						aria-describedby={
+							linkProblem
+								? `${id}-link-hint ${id}-link-error`
+								: `${id}-link-hint`
+						}
 						aria-invalid={linkProblem ? true : undefined}
 						autoComplete="off"
 						className={INPUT}
@@ -70,6 +74,10 @@ export function WorkshopField({
 						Look up
 					</Button>
 				</div>
+				<FieldDescription id={`${id}-link-hint`}>
+					The address of the map&apos;s page on the Steam Workshop, or only the
+					number at its end.
+				</FieldDescription>
 				{linkProblem ? (
 					<FieldError id={`${id}-link-error`}>{linkProblem}</FieldError>
 				) : null}

@@ -91,7 +91,10 @@ export function ConfigFrame({
 			title={title}
 		>
 			{tabs}
-			<div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+			<div
+				className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]"
+				inert={edit.save.isPending}
+			>
 				<div className="min-w-0 space-y-5">{children}</div>
 				<div className="min-w-0 space-y-5">
 					{aside}

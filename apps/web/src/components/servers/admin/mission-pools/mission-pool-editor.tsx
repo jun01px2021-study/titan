@@ -13,12 +13,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Trash2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import { useUnsavedGuard } from "@/components/admin/items/use-unsaved-guard";
 import { Panel, PanelTitle, StaffPage } from "@/components/admin/kit/surface";
-import { ConfirmButton, ConfirmDialog } from "@/components/core/confirm-button";
+import { ConfirmButton } from "@/components/core/confirm-button";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+import { LeaveGuard } from "../leave-guard";
 import { BackToMissionPools } from "./back-to-mission-pools";
 import {
 	MISSION_POOLS_API,
@@ -119,7 +119,8 @@ export function MissionPoolEditor({
 	pool: MissionPool;
 }) {
 	const edit = useMissionDraft(pool);
-	const guard = useUnsavedGuard(edit.dirty);
+	const deleteHint =
+		canEdit && inUse(pool) ? " It can be deleted once it plays nowhere." : "";
 	return (
 		<StaffPage
 			actions={
@@ -132,7 +133,7 @@ export function MissionPoolEditor({
 				canEdit
 					? "Servers use what you save from their next map on."
 					: "Only admins can change a pool."
-			}`}
+			}${deleteHint}`}
 			title={pool.name}
 		>
 			<div
@@ -151,14 +152,9 @@ export function MissionPoolEditor({
 				</div>
 			</div>
 			{canEdit ? <MissionSaveBar edit={edit} /> : null}
-			<ConfirmDialog
-				confirmLabel="Leave without saving"
+			<LeaveGuard
 				description="Your changes to this pool are not saved and are lost."
-				destructive
-				onConfirm={guard.leave}
-				onOpenChange={(open) => (open ? undefined : guard.stay())}
-				open={guard.pending !== null}
-				title="Leave without saving?"
+				dirty={edit.dirty}
 			/>
 		</StaffPage>
 	);

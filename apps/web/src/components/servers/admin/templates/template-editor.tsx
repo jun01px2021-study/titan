@@ -144,25 +144,31 @@ export function TemplateEditor({
 }) {
 	const edit = useTemplateDraft(template);
 	const servers = list.servers.filter((s) => s.templateId === template.id);
+	const inUse = servers.length > 0;
+	const deleteHint =
+		canEdit && inUse ? " To delete it, take it off its servers first." : "";
 	return (
 		<StaffPage
 			actions={
 				<>
 					<BackToTemplates />
 					{canEdit ? (
-						<DeleteTemplate inUse={servers.length > 0} template={template} />
+						<DeleteTemplate inUse={inUse} template={template} />
 					) : null}
 				</>
 			}
-			description={`Revision ${template.revision}, on ${countLabel(servers.length, "server")}. ${
+			description={`Version ${template.revision}, on ${countLabel(servers.length, "server")}. ${
 				canEdit
 					? "Servers get your changes at their next map change after you save."
 					: "Only admins can change a template."
-			}`}
+			}${deleteHint}`}
 			title={template.name}
 		>
 			<SubNav items={templateTabs(template.id)} label="Template" />
-			<div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+			<div
+				className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]"
+				inert={edit.save.isPending}
+			>
 				<div className="min-w-0 space-y-5">
 					{TABS[tab]({ canEdit, edit, list, template })}
 				</div>

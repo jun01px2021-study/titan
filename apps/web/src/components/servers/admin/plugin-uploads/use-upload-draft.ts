@@ -18,7 +18,7 @@ import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { addPicked, type PickedFile, pickedBytes } from "./picked-files";
-import { uploadForm } from "./upload-model";
+import { savedText, uploadForm } from "./upload-model";
 import { uploadCheckQuery, useKeepUpload } from "./upload-queries";
 
 /** Too much to send at all; the server checks the same limits. */
@@ -67,7 +67,7 @@ export function useUploadDraft(onSaved: (upload: PluginUploadDetail) => void) {
 		},
 		onSuccess: (upload) => {
 			keepUpload(upload);
-			toast.success(`Saved ${upload.name}. It loads at the next map change`);
+			toast.success(savedText(upload));
 			onSaved(upload);
 		},
 	});
