@@ -39,6 +39,9 @@ export interface NewList {
 	todo?: NewsTodo[];
 }
 
+/** Nothing from before the counters existed counts as new. */
+export const NEWS_START = new Date("2026-12-23T00:00:00.000Z");
+
 /** How far back anything can be new. */
 export const oldestNews = (now: Date) =>
 	new Date(now.getTime() - NEWS_LIMITS.days * DAY_MS);

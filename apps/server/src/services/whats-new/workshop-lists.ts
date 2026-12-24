@@ -1,6 +1,9 @@
 // What is new in the Workshop for one player (#1869): answers from staff and
-// comments on what they sent in, and community votes they can still answer.
+// comments on what they sent in, and the votes they can still answer:
+// community votes and changes of weapons and subtitles.
 import {
+	BalanceSuggestionModel,
+	BalanceVoteModel,
 	type mongoose,
 	NotificationModel,
 	REVIEW_RESULTS,
@@ -111,4 +114,47 @@ export async function newVotes(
 	});
 	const done = new Set(answered.map(String));
 	return { asOf, items: recent.filter((item) => !done.has(item.id)) };
+}
+
+/**
+ * Changes of weapons and subtitles that are open to votes. The id starts with
+ * the list, so the page of one list can say what is new in the others.
+ */
+const openProposals = list("weapon-votes", async (now) => {
+	const rows = await BalanceSuggestionModel.find(
+		{
+			closesAt: { $gt: now },
+			createdAt: { $gt: oldestNews(now), $lte: now },
+			status: "open",
+		},
+		{ createdAt: 1, list: 1, userId: 1 }
+	).lean<{ _id: Id; createdAt: Date; list: string; userId: Id }[]>();
+	return rows.map((row) => ({
+		at: row.createdAt,
+		by: String(row.userId),
+		id: `${row.list}:${row._id}`,
+	}));
+});
+
+const proposalOf = (id: string) => id.slice(id.indexOf(":") + 1);
+
+/** The open proposals this player has not voted on. */
+export async function newWeaponVotes(
+	player: NewsPlayer,
+	since: Date
+): Promise<NewList> {
+	const { asOf, items } = await openProposals();
+	const recent = items.filter((item) => item.at > since);
+	if (recent.length === 0) {
+		return { asOf, items: [] };
+	}
+	const voted = await BalanceVoteModel.distinct("suggestionId", {
+		suggestionId: { $in: recent.map(({ id }) => userObjectId(proposalOf(id))) },
+		userId: userObjectId(player.id),
+	});
+	const done = new Set(voted.map(String));
+	return {
+		asOf,
+		items: recent.filter(({ id }) => !done.has(proposalOf(id))),
+	};
 }

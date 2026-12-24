@@ -1,6 +1,7 @@
 // HTTP checks of what waits for a player on /api/me/news (#1869): the daily
 // and weekly rewards, guild invites, join requests and last week's results.
-// Each stays marked until it is done, whatever was opened in between.
+// Each stays marked until it is done, whatever was opened in between. And the
+// votes a player can still answer.
 import {
 	afterAll,
 	beforeAll,
@@ -26,6 +27,8 @@ process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
 const {
+	BalanceSuggestionModel,
+	BalanceVoteModel,
 	GamePlaytimeDayModel,
 	GuildContractWeekModel,
 	GuildMemberModel,
@@ -406,5 +409,31 @@ describe("the Workshop", () => {
 			voteId: open._id,
 		});
 		expect(await section(me, "votes")).toBeUndefined();
+	});
+
+	test("an open weapon vote is new to who has not voted on it", async () => {
+		const [me, author] = [await makeUser(), await makeUser()];
+		const propose = (openKey: string, extra = {}) =>
+			BalanceSuggestionModel.create({
+				closesAt: new Date(Date.now() + HOUR),
+				list: "x1000",
+				openKey,
+				userId: idOf(author),
+				weaponId: "tf_weapon_bat",
+				...extra,
+			});
+		const open = await propose("a");
+		await propose("b", { closesAt: new Date(Date.now() - 1000) });
+		await propose("c", { status: "passed" });
+		expect((await section(me, "weapon-votes"))?.ids).toEqual([
+			`x1000:${open._id}`,
+		]);
+		expect(await section(author, "weapon-votes")).toBeUndefined();
+		await BalanceVoteModel.create({
+			suggestionId: open._id,
+			up: true,
+			userId: idOf(me),
+		});
+		expect(await section(me, "weapon-votes")).toBeUndefined();
 	});
 });

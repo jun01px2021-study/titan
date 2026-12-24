@@ -40,6 +40,60 @@ const SEED = `
 		userId: other._id,
 	});
 
+	// The guild: its contracts of this week, and a post of someone else in it.
+	const { weekStart } = await import("@hype/contracts/guilds-week");
+	const { guildContractPool } = await import(
+		"./src/services/guilds/contracts"
+	);
+	const guild = await db.GuildModel.findOne({ tag: "OWL" });
+	const week = {
+		guildId: guild._id,
+		weekStart: new Date(weekStart(now.getTime())),
+	};
+	await db.GuildContractWeekModel.deleteMany(week);
+	const pool = await guildContractPool(guild.tag, String(guild.ownerId));
+	await db.GuildContractWeekModel.create({
+		...week,
+		members: guild.memberCount,
+		picks: pool.items.slice(0, 3).map(({ contractId, name }) => ({
+			contractId,
+			name,
+			pickedAt: now,
+			pickedById: guild.ownerId,
+		})),
+	});
+	const writer = await db.GuildMemberModel.findOne({
+		guildId: guild._id,
+		userId: { $ne: userId },
+	});
+	await db.PostModel.deleteMany({ guildId: guild._id, refId: NOTE });
+	await db.PostModel.create({
+		authorId: writer.userId,
+		authorSteamId: writer.steamId,
+		guildId: guild._id,
+		guildOnly: true,
+		kind: "user",
+		message: "Expert tour tonight at 20:00, two places left.",
+		refId: NOTE,
+	});
+
+	// The Workshop: changes to weapons that are open to votes, in two lists.
+	const proposal = (list, value) => ({
+		after: [{ name: "damage bonus", value }],
+		before: [{ name: "damage bonus", value: "11" }],
+		closesAt: new Date(now.getTime() + 5 * 24 * HOUR),
+		list,
+		openKey: NOTE,
+		reason: "A bat this strong ends every fight.",
+		userId: other._id,
+		weaponId: "tf_weapon_bat",
+	});
+	await db.BalanceSuggestionModel.deleteMany({ openKey: NOTE });
+	await db.BalanceSuggestionModel.create([
+		proposal("x1000", "8"),
+		proposal("x1000-mvm", "9"),
+	]);
+
 	// The Market: one item sold, one bought, one order that ran out.
 	const PRICE = 1337;
 	const listing = await db.MarketListingModel.findOne({

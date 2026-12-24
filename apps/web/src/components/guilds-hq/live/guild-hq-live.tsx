@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 
 import { TodoMark } from "@/components/site/section-count";
+import { SectionVisit } from "@/components/site/section-visit";
 
 import type { GuildLinks } from "../guilds-nav";
 import { HqView } from "../hq/hq-view";
@@ -105,12 +106,14 @@ export function GuildHqLive({
 	);
 	const contractsSlot =
 		viewer.rank && contracts ? (
-			<GuildContractsLive
-				members={guild.memberCount}
-				nowMs={nowMs}
-				tag={guild.tag}
-				week={contracts}
-			/>
+			<SectionVisit section="guild-contracts">
+				<GuildContractsLive
+					members={guild.memberCount}
+					nowMs={nowMs}
+					tag={guild.tag}
+					week={contracts}
+				/>
+			</SectionVisit>
 		) : null;
 	return (
 		<HqView
@@ -118,7 +121,13 @@ export function GuildHqLive({
 			headerActions={header}
 			hq={hq}
 			links={links}
-			postsSlot={posts ? <GuildPosts initial={posts} tag={guild.tag} /> : null}
+			postsSlot={
+				posts ? (
+					<SectionVisit section={viewer.rank ? "guild-posts" : null}>
+						<GuildPosts initial={posts} tag={guild.tag} />
+					</SectionVisit>
+				) : null
+			}
 		/>
 	);
 }

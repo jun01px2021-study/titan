@@ -12,6 +12,7 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { RememberedList } from "@/components/site/remembered-list";
+import { SectionCount } from "@/components/site/section-count";
 import { SectionVisit } from "@/components/site/section-visit";
 import { WORKSHOP_PAGES } from "@/config/workshop-pages";
 import { apiGet, apiGetPublic } from "@/lib/api";
@@ -97,6 +98,7 @@ export async function WorkshopBrowser({
 						>
 							<ScaleIcon />
 							Weapon votes
+							<SectionCount sections={["weapon-votes"]} />
 						</Link>
 						<Link className={cn(buttonVariants())} href="/workshop/new">
 							<PlusIcon />

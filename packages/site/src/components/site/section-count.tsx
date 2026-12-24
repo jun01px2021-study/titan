@@ -13,20 +13,29 @@ import { markOfSections } from "@/lib/nav-marks";
 /**
  * The sidebar's counter on a tab or link inside a page (#1559): which of the
  * page's views holds the new things. `todo={false}` leaves out what waits,
- * for a view that only has the new ones.
+ * for a view that only has the new ones. `kinds` adds what waits of these kinds
+ * in other sections, so one tab never carries two marks (#1869).
  */
 export function SectionCount({
 	className,
+	kinds = [],
 	sections,
 	todo = true,
 }: {
 	className?: string;
+	kinds?: readonly NewsTodoKind[];
 	sections: readonly NewsSection[];
 	todo?: boolean;
 }) {
-	const found = (useNews()?.sections ?? [])
-		.filter((one) => sections.includes(one.id))
-		.map((one) => (todo ? one : { ...one, claim: false, todo: [] }));
+	const found = (useNews()?.sections ?? []).flatMap((one) => {
+		if (sections.includes(one.id)) {
+			return [todo ? one : { ...one, claim: false, todo: [] }];
+		}
+		const waits = (one.todo ?? []).filter(({ kind }) => kinds.includes(kind));
+		return waits.length > 0
+			? [{ ...one, claim: true, count: 0, ids: [], todo: waits }]
+			: [];
+	});
 	return <RowCount className={className} {...markOfSections(found)} />;
 }
 

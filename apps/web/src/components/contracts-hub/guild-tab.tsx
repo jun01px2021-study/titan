@@ -18,6 +18,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { GuildName, guildVars } from "@/components/guilds-hq/parts";
+import { SectionVisit } from "@/components/site/section-visit";
 
 import { GuildPicks } from "./guild-picks";
 import { GuildWeekTotals } from "./guild-week-totals";
@@ -45,13 +46,15 @@ export function GuildTab({
 				<GuildName flag={guild} />
 			</Link>
 			<GuildWeekTotals week={week} />
-			<GuildPicks
-				initial={hub}
-				members={guild.memberCount}
-				nowMs={nowMs}
-				tag={guild.tag}
-				week={week}
-			/>
+			<SectionVisit section="guild-contracts">
+				<GuildPicks
+					initial={hub}
+					members={guild.memberCount}
+					nowMs={nowMs}
+					tag={guild.tag}
+					week={week}
+				/>
+			</SectionVisit>
 		</div>
 	);
 }

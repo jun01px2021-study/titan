@@ -24,10 +24,13 @@ export const NEWS_SECTIONS = [
 	"santa",
 	"dailies",
 	"guilds",
+	"guild-contracts",
+	"guild-posts",
 	"messages",
 	"orders",
 	"workshop",
 	"votes",
+	"weapon-votes",
 	"updates",
 ] as const;
 export type NewsSection = (typeof NEWS_SECTIONS)[number];
@@ -47,6 +50,8 @@ export const NEWS_HREF: Record<NewsSection, string> = {
 	daily: "/contracts/daily",
 	events: "/events",
 	giveaways: "/arcade/giveaways",
+	"guild-contracts": "/guilds",
+	"guild-posts": "/guilds",
 	guilds: "/guilds",
 	lottery: "/arcade/lottery",
 	messages: "/messages",
@@ -60,6 +65,7 @@ export const NEWS_HREF: Record<NewsSection, string> = {
 	tickets: "/inventory/tickets",
 	updates: "/updates",
 	votes: "/votes",
+	"weapon-votes": "/workshop/balance",
 	workshop: "/workshop/mine",
 };
 
@@ -114,6 +120,14 @@ export const NEWS_LABEL: Record<
 		description: "New giveaways of other players.",
 		title: "Giveaways",
 	},
+	"guild-contracts": {
+		description: "Contracts your guild picked for this week.",
+		title: "Guild contracts",
+	},
+	"guild-posts": {
+		description: "New posts of other members on your guild's page.",
+		title: "Guild posts",
+	},
 	guilds: {
 		description:
 			"Guild invites, requests to join your guild and last week's results.",
@@ -167,6 +181,10 @@ export const NEWS_LABEL: Record<
 		description: "New community votes you can answer.",
 		title: "Votes",
 	},
+	"weapon-votes": {
+		description: "New weapon and subtitle changes you can vote on.",
+		title: "Weapon votes",
+	},
 	workshop: {
 		description: "Answers from staff and new comments on what you sent in.",
 		title: "Your Workshop submissions",
@@ -186,6 +204,8 @@ export const NEWS_COUNTED: Record<NewsSection, readonly [string, string]> = {
 	daily: ["new daily contract", "new daily contracts"],
 	events: ["new event", "new events"],
 	giveaways: ["new giveaway", "new giveaways"],
+	"guild-contracts": ["new guild contract", "new guild contracts"],
+	"guild-posts": ["new guild post", "new guild posts"],
 	guilds: ["new guild result", "new guild results"],
 	lottery: ["lottery result", "lottery results"],
 	messages: [
@@ -202,6 +222,7 @@ export const NEWS_COUNTED: Record<NewsSection, readonly [string, string]> = {
 	tickets: ["new reward", "new rewards"],
 	updates: ["new update", "new updates"],
 	votes: ["new vote", "new votes"],
+	"weapon-votes": ["new weapon vote", "new weapon votes"],
 	workshop: ["submission with news", "submissions with news"],
 };
 

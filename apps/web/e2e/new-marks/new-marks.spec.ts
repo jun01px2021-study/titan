@@ -1,7 +1,7 @@
 // The "!" marks of the whole site (#1869), on the real pages with a seeded
 // account: each leads from the sidebar to the tab to the exact card, says why,
 // and clears once the thing is seen or done. With pictures for the issue.
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { BASE_URL } from "../env";
 import { clearRewards, openSession, type Session } from "../flows/helpers";
@@ -25,6 +25,8 @@ const SEEDED = [
 	"arcade",
 	"bought",
 	"dailies",
+	"guild-contracts",
+	"guild-posts",
 	"guilds",
 	"lottery",
 	"offers",
@@ -32,6 +34,7 @@ const SEEDED = [
 	"outpost",
 	"sold",
 	"votes",
+	"weapon-votes",
 	"workshop",
 ];
 const MENU_BUTTON = /^Menu and account/;
@@ -42,6 +45,11 @@ const ENDING = "A trade post of yours ends soon";
 const OFFER = "A trade offer waits for your answer";
 const COMMENTS = /\d+ trades? with new comments/;
 const VOTES = /\d+ new votes?/;
+const WEAPONS = /\d+ new weapon votes?/;
+const OTHER_LIST = /^x1000 MvM weapons \(\d+\)$/;
+const OTHER_URL = /list=x1000-mvm/;
+const CONTRACTS = /\d+ new guild contracts?/;
+const POSTS = /\d+ new guild posts?/;
 const WORKSHOP = /\d+ submissions? with news/;
 const RESULTS = /\d+ lottery results?/;
 const SOLD = /\d+ items? sold/;
@@ -161,11 +169,49 @@ test("the sidebar still drags wider and narrower with its marks", async () => {
 	await expect.poll(width).toBeCloseTo(start, 0);
 });
 
+/** The page scrolled to one part, which has another place on each width. */
+async function shootAt(page: Page, part: Locator, name: string) {
+	for (const size of [PHONE, DESKTOP]) {
+		await page.setViewportSize(size);
+		await part.evaluate((el) => el.scrollIntoView({ block: "start" }));
+		await page.evaluate(() => window.scrollBy(0, -90));
+		await shoot(page, name, [size]);
+	}
+}
+
+/** "New" on an entry in the page itself. */
+const newIn = (where: Locator) =>
+	expect(where.getByText("New", { exact: true }).first()).toBeVisible(SLOW);
+
+test("Guilds: this week's contracts and a post, from the tab to the card", async () => {
+	const { api } = session;
+	const board = await open("/guilds");
+	const main = board.getByRole("main");
+	await expectMark(main, CONTRACTS);
+	await expectMark(main, POSTS);
+	await shoot(board, "guilds");
+	const market = await open("/contracts/market");
+	await expectMark(
+		market.getByRole("navigation", { name: "Contract types" }),
+		CONTRACTS
+	);
+	await shoot(market, "contracts-guild-tab");
+
+	const page = await open("/guilds/OWL");
+	await newIn(page.locator("#guild-contracts"));
+	await newIn(page.locator("#posts"));
+	await shootAt(page, page.locator("#guild-contracts"), "guild-contracts");
+	await shootAt(page, page.locator("#posts"), "guild-posts");
+	await expectSeen(api, "guild-contracts", "guild-posts");
+	const again = await open("/guilds");
+	await expectNoMark(again.getByRole("main"), CONTRACTS);
+	await shoot(again, "guilds-seen");
+});
+
 test("Guilds: a request to join, from the tab to the row", async () => {
 	const { api } = session;
 	const board = await open("/guilds");
 	await expectMark(board.getByRole("main"), REQUEST);
-	await shoot(board, "guilds");
 	const page = await open("/guilds/OWL/manage");
 	const main = page.getByRole("main");
 	await expectMark(main, REQUEST);
@@ -208,10 +254,11 @@ test("Arcade: the farm, Fort Fortune and a drawn lottery", async () => {
 	await shoot(lottery, "lottery");
 });
 
-test("Workshop: answers on your submissions, and new votes", async () => {
+test("Workshop: answers on your submissions, new votes and weapon votes", async () => {
 	const { api } = session;
 	const hub = await open("/workshop");
 	await expectMark(hub.locator("body"), WORKSHOP);
+	await expectMark(hub.getByRole("main"), WEAPONS);
 	await shoot(hub, "workshop");
 	const mine = await open("/workshop/mine");
 	await expect(
@@ -228,6 +275,15 @@ test("Workshop: answers on your submissions, and new votes", async () => {
 	).toBeVisible(SLOW);
 	await shoot(votes, "votes");
 	await expectSeen(api, "votes");
+	const weapons = await open("/workshop/balance");
+	await newIn(weapons.getByRole("main"));
+	await shoot(weapons, "weapon-votes");
+	await expectSeen(api, "weapon-votes");
+	// One list is open at a time: the page leads to what is new in another.
+	await weapons.getByRole("link", { name: OTHER_LIST }).click();
+	await expect(weapons).toHaveURL(OTHER_URL);
+	await newIn(weapons.getByRole("main"));
+	await shoot(weapons, "weapon-votes-other");
 });
 
 test("Market: a sale, a filled order, one that ran out and an offer", async () => {

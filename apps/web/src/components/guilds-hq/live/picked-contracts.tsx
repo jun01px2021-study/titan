@@ -22,6 +22,7 @@ import { type ReactNode, useState } from "react";
 
 import { Num } from "@/components/core/num";
 import { PlayerLevel } from "@/components/player/player-level";
+import { NewHere } from "@/components/site/section-visit";
 
 import { MedalBar } from "../hq/medal-bar";
 import { ShareBar } from "../hq/share-bar";
@@ -193,6 +194,10 @@ export function PickedContractCard({
 					<div className="min-w-0 flex-1">
 						<h3 className="text-balance break-words font-display font-extrabold text-xl uppercase leading-none">
 							{contract.name}
+							<NewHere
+								className="ml-2 align-middle font-sans"
+								id={contract.contractId}
+							/>
 						</h3>
 						{contract.description ? (
 							<p className="mt-1 line-clamp-2 text-muted-foreground text-sm">

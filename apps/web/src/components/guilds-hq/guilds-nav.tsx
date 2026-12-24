@@ -47,7 +47,12 @@ export function GuildsNav({
 		{
 			href: links.hq,
 			id: "hq",
-			mark: <TodoMark kinds={["guild-request"]} />,
+			mark: (
+				<SectionCount
+					kinds={["guild-request"]}
+					sections={["guild-contracts", "guild-posts"]}
+				/>
+			),
 			title: "Your guild",
 		},
 		{

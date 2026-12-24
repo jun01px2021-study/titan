@@ -9,7 +9,7 @@ import Link from "next/link";
 import { GuildBanner } from "@/components/guilds-hq/banner/guild-banner";
 import { TagPlate } from "@/components/guilds-hq/parts";
 import { RelativeTime } from "@/components/site/relative-time";
-import { TodoMark } from "@/components/site/section-count";
+import { SectionCount, TodoMark } from "@/components/site/section-count";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { api } from "@/lib/api-client";
 
@@ -144,7 +144,10 @@ export function MyGuildPanel({ mine }: { mine: MyGuilds | null }) {
 						variant="secondary"
 					>
 						Open
-						<TodoMark kinds={["guild-request"]} />
+						<SectionCount
+							kinds={["guild-request"]}
+							sections={["guild-contracts", "guild-posts"]}
+						/>
 					</Button>
 				</div>
 			) : (

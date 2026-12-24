@@ -3,6 +3,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
+import { SectionCount } from "@/components/site/section-count";
+
 import { BIG_TABS, type BigTab, TAB_HREF, TAB_TITLE } from "./hub-tabs";
 
 /**
@@ -65,6 +67,9 @@ export function BoardTabs({
 							>
 								{TAB_TITLE[one]}
 								{count > 0 ? <ToClaim count={count} /> : null}
+								{one === "guild" && count === 0 ? (
+									<SectionCount sections={["guild-contracts"]} />
+								) : null}
 							</Link>
 						</li>
 					);

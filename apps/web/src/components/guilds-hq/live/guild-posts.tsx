@@ -17,6 +17,8 @@ import {
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
+import { NewMark } from "@/components/site/new-mark";
+import { useNewIds } from "@/components/site/section-visit";
 import { errorToast } from "@/components/social/feedback";
 import { PostCard } from "@/components/social/post-card";
 import { api } from "@/lib/api-client";
@@ -152,11 +154,13 @@ function PostStrip({
 	post: GuildFeedPost;
 }) {
 	const only = post.guild?.only ?? false;
-	if (!(only || isPinned || post.canPin || post.canRemove)) {
+	const isNew = useNewIds().has(post.id);
+	if (!(isNew || only || isPinned || post.canPin || post.canRemove)) {
 		return null;
 	}
 	return (
 		<div className="-mb-1 flex min-h-6 items-center gap-3 px-4 pt-3 text-muted-foreground text-xs">
+			{isNew ? <NewMark /> : null}
 			{/* Pinned to home too: the card's own line says it. */}
 			{isPinned && !post.homePinned ? (
 				<span className="flex items-center gap-1.5 font-semibold">

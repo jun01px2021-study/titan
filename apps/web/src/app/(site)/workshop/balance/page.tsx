@@ -43,6 +43,8 @@ import { WeaponOverview } from "@/components/balance/weapon-overview";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { NewHere } from "@/components/site/section-visit";
+import { NewWeaponVotes } from "@/components/workshop/new-weapon-votes";
 import { apiGet } from "@/lib/api";
 import { balanceOverview, joinVersions } from "@/lib/balance/overview";
 import { balanceTotals } from "@/lib/balance-totals";
@@ -155,6 +157,7 @@ export default async function BalanceWorkshopPage({
 					</Link>
 				</p>
 			) : null}
+			<NewWeaponVotes list={list} />
 			<SuggestionList
 				defaultView="open"
 				list={list}
@@ -169,12 +172,18 @@ export default async function BalanceWorkshopPage({
 						key={suggestion.id}
 						suggestion={suggestion}
 						title={
-							<Link
-								className="hover:underline"
-								href={`${PATH}/${suggestion.id}` as Route}
-							>
-								{suggestion.weapon.name}
-							</Link>
+							<>
+								<Link
+									className="hover:underline"
+									href={`${PATH}/${suggestion.id}` as Route}
+								>
+									{suggestion.weapon.name}
+								</Link>
+								<NewHere
+									className="ml-2 align-middle"
+									id={`${list}:${suggestion.id}`}
+								/>
+							</>
 						}
 						viewerId={me?.user.id ?? null}
 					/>

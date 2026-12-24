@@ -18,7 +18,9 @@ import {
 } from "../game/quests-law/quest-rows";
 import { newMessages } from "../social/messages/unread";
 import { arcadeNews, lotteryResults, santaGift } from "./arcade-lists";
+import { newGuildContracts, newGuildPosts } from "./guild-lists";
 import {
+	NEWS_START,
 	type NewList,
 	newCampaigns,
 	newInShop,
@@ -44,10 +46,7 @@ import {
 	userObjectId,
 } from "./player-lists";
 import { dailyRewards, guildNews, outpostNews } from "./todo-lists";
-import { newVotes, workshopNews } from "./workshop-lists";
-
-/** Nothing from before the counters existed counts as new. */
-export const NEWS_START = new Date("2026-12-23T00:00:00.000Z");
+import { newVotes, newWeaponVotes, workshopNews } from "./workshop-lists";
 
 interface SeenRow {
 	off?: string[];
@@ -98,6 +97,8 @@ const LISTS: Record<
 	daily: newDailies,
 	events: newEvents,
 	giveaways: newGiveaways,
+	"guild-contracts": newGuildContracts,
+	"guild-posts": newGuildPosts,
 	guilds: guildNews,
 	lottery: lotteryResults,
 	messages: newMessages,
@@ -111,6 +112,7 @@ const LISTS: Record<
 	tickets: ticketsToRedeem,
 	updates: newUpdates,
 	votes: newVotes,
+	"weapon-votes": newWeaponVotes,
 	workshop: workshopNews,
 };
 
