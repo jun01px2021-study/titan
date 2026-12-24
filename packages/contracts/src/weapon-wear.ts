@@ -1,13 +1,16 @@
 // Wear of a weapon kept from an MvM robot or giant robot (#1599): how much
 // durability its inventory copy has left. The game server wears it down and
 // reports it (`items.weapon.wear`); only a kit (./weapon-kits, #1658) puts the
-// copy's number up again, and never one that broke. A weapon that breaks in
+// copy's number up again, one of them over full (#1844), and never one that
+// broke. A weapon that breaks in
 // game stays in the inventory as Broken for good: it is the only one with 0
 // left. A Legend's weapon never wears. One with random stats (#1838, `find` and
 // `chest`) wears like a robot's.
 //
 // The numbers and names match titan-robotweapons/pure.sp.
 import { z } from "zod";
+
+import { mostDurability, type RepairOutcome } from "./weapon-kits";
 
 /** Durability of a fresh weapon, by where it came from. A source not listed never wears. */
 export const WEAPON_DURABILITY: Readonly<Record<string, number>> = {
@@ -18,22 +21,30 @@ export const WEAPON_DURABILITY: Readonly<Record<string, number>> = {
 };
 
 export const weaponWearSchema = z.object({
-	/** Durability left; 0 only for a broken weapon. */
+	/** Durability left; 0 only for a broken weapon, over `max` for a reinforced one. */
 	left: z.number().int().min(0),
+	/** Full durability. */
 	max: z.number().int().min(1),
-	/** TF2's wear name ("Field-Tested"), or "Broken". */
+	/** TF2's wear name ("Field-Tested"), "Broken" or "Reinforced". */
 	name: z.string(),
-	/** 0 to 100; a weapon with any durability left shows at least 1. */
-	percent: z.number().int().min(0).max(100),
+	/** 0 to 200; a weapon with any durability left shows at least 1. */
+	percent: z.number().int().min(0).max(200),
 });
 export type WeaponWear = z.infer<typeof weaponWearSchema>;
 
-/** Durability left as a whole percentage. */
+/** What one used Weapon Repair Kit did to a weapon. */
+export interface WeaponRepair {
+	after: WeaponWear;
+	before: WeaponWear;
+	outcome: RepairOutcome;
+}
+
+/** Durability left as a whole percentage; over 100 for a reinforced weapon. */
 export function weaponWearPercent(left: number, max: number): number {
 	if (max <= 0 || left <= 0) {
 		return 0;
 	}
-	return left >= max ? 100 : Math.max(1, Math.floor((left * 100) / max));
+	return Math.max(1, Math.floor((left * 100) / max));
 }
 
 /** TF2's wear name for a percentage; nothing left is "Broken". */
@@ -67,7 +78,20 @@ export function weaponWear(weapon: {
 		return null;
 	}
 	const max = weapon.maxDurability ?? fresh;
-	const left = Math.min(max, Math.max(0, weapon.durability ?? max));
+	const left = Math.min(
+		mostDurability(max),
+		Math.max(0, weapon.durability ?? max)
+	);
 	const percent = weaponWearPercent(left, max);
-	return { left, max, name: weaponWearName(percent), percent };
+	const name = left > max ? "Reinforced" : weaponWearName(percent);
+	return { left, max, name, percent };
 }
+
+/** More durability than a fresh one has (#1844)? */
+export const isReinforced = ({ left, max }: WeaponWear): boolean => left > max;
+
+/** The wear in words: "Field-Tested, 212 of 400" or "Reinforced · 150%". */
+export const wearWords = (wear: WeaponWear): string =>
+	isReinforced(wear)
+		? `${wear.name} · ${wear.percent}%`
+		: `${wear.name}, ${wear.left} of ${wear.max}`;

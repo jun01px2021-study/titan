@@ -4,7 +4,7 @@
 // as Broken for good, with its one item history entry in the same transaction.
 // Which reports count is decided by the caller
 // (services/game/items/weapon-wear.ts), and what a kit does by
-// ./weapon-repair.ts, whose spent kit has the history entry of the repair.
+// ./weapon-kit-use.ts, whose spent kit has the history entry of its use.
 import { InventoryItemModel, type mongoose } from "@hype/db";
 
 import { NOT_BROKEN } from "./broken";

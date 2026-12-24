@@ -20,12 +20,21 @@ import type { InventoryRow } from "./types";
 
 const TEXT = "Field-Tested, 212 of 400";
 const METER = 'role="meter"';
+/** The part of the bar over full durability. */
+const EXTRA = "flex-1 rounded-full bg-success";
 
 const WEAR: WeaponWear = {
 	left: 212,
 	max: 400,
 	name: "Field-Tested",
 	percent: 53,
+};
+
+const REINFORCED: WeaponWear = {
+	left: 600,
+	max: 400,
+	name: "Reinforced",
+	percent: 150,
 };
 
 const PLAIN: InventoryRow = {
@@ -93,6 +102,14 @@ for (const [name, place] of Object.entries(PLACES)) {
 			expect(html).toContain(TEXT);
 			expect(html).toContain(METER);
 			expect(html).toContain("width:53%");
+		});
+
+		test("shows a reinforced weapon's own number and part of the bar", () => {
+			const html = render({ ...WORN, wear: REINFORCED });
+			expect(html).toContain("Reinforced · 150%");
+			expect(html).toContain("width:67%");
+			expect(html).toContain(EXTRA);
+			expect(render(WORN)).not.toContain(EXTRA);
 		});
 
 		test("shows nothing for an item that never wears", () => {

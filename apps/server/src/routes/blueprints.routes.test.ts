@@ -1,6 +1,6 @@
-// HTTP checks of the Blueprints page and the kit it makes (#1658): a craft uses
-// the picked weapons up once, a locked one stops it, and the kit then repairs a
-// weapon once, however often the button is pressed.
+// HTTP checks of the Blueprints page and the kits it makes (#1658, #1844): a
+// craft uses the picked weapons up once, a locked one stops it, and the kit then
+// repairs or reinforces a weapon once, however often the button is pressed.
 //   cd apps/server && bun src/scripts/test-run.ts bun test --isolate src/routes/blueprints.routes.test.ts
 import {
 	afterAll,
@@ -43,6 +43,7 @@ const { ensureWeaponKitItems } = await import(
 const app = createApp();
 const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
 const CRAFT = "/api/blueprints/weapon-repair-kit/craft";
+const CRAFT_REINFORCE = "/api/blueprints/weapon-reinforcement-kit/craft";
 
 interface User {
 	cookie: string;
@@ -167,7 +168,7 @@ afterAll(async () => {
 }, 60_000);
 
 describe("the Blueprints page", () => {
-	test("has the one real recipe, also signed out", async () => {
+	test("has the two real recipes, also signed out", async () => {
 		const { json, status } = await call(null, "/api/blueprints");
 		expect(status).toBe(200);
 		expect(json.blueprints).toMatchObject([
@@ -175,6 +176,11 @@ describe("the Blueprints page", () => {
 				id: "weapon-repair-kit",
 				inputs: [{ count: 3, match: { type: "Custom Weapon" } }],
 				output: { item: { name: "Weapon Repair Kit" }, quantity: 1 },
+			},
+			{
+				id: "weapon-reinforcement-kit",
+				inputs: [{ count: 5, match: { type: "Custom Weapon" } }],
+				output: { item: { name: "Weapon Reinforcement Kit" }, quantity: 1 },
 			},
 		]);
 		expect((await call(null, "/api/blueprints/me")).status).toBe(401);
@@ -316,4 +322,36 @@ test("a crafted kit repairs a worn weapon, once per press", async () => {
 	expect(spent.status).toBe(404);
 	const stored = await InventoryItemModel.findById(worn).lean();
 	expect(stored?.weapon?.durability).toBe(after.left);
+});
+
+test("five weapons make a kit that reinforces one, once per press", async () => {
+	const ann = await makeUser();
+	const four = [...(await threeWeapons(ann)), await giveWeapon(ann)];
+	const locked = await giveWeapon(ann);
+	const lock = (favourite: boolean) =>
+		InventoryItemModel.updateOne({ _id: locked }, { $set: { favourite } });
+	const picks = picksOf([...four, locked]);
+	await lock(true);
+	expect((await call(ann, CRAFT_REINFORCE, picks)).status).toBe(409);
+	expect(await left([...four, locked])).toBe(5);
+	await lock(false);
+	const made = await call(ann, CRAFT_REINFORCE, picks);
+	expect(made.json.record.result.name).toBe("Weapon Reinforcement Kit");
+	expect(await left([...four, locked])).toBe(0);
+
+	const toolId = made.json.inventoryId;
+	const weapon = await giveWeapon(ann);
+	const path = `/api/inventory/items/${weapon}/reinforce`;
+	const key = randomUUID();
+	const first = await call(ann, path, { toolId }, key);
+	expect(first.status).toBe(200);
+	const { after, before } = first.json.reinforcement;
+	expect(before).toMatchObject({ left: 900, percent: 100 });
+	expect(after).toMatchObject({ left: 1350, percent: 150 });
+	expect(first.json.item).toMatchObject({ id: weapon, wear: after });
+	expect(await left([toolId])).toBe(0);
+	const again = await call(ann, path, { toolId }, key);
+	expect(again.json.reinforcement).toEqual(first.json.reinforcement);
+	const stored = await InventoryItemModel.findById(weapon).lean();
+	expect(stored?.weapon?.durability).toBe(1350);
 });

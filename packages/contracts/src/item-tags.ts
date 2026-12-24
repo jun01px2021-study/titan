@@ -79,6 +79,7 @@ const NOT_TAGGABLE: ReadonlySet<string> = new Set([
 	"Title Resizer",
 	"Trading Card",
 	"Trash",
+	"Weapon Reinforcement Kit",
 	"Weapon Repair Kit",
 	...ITEM_TAG_KINDS.map((kind) => ITEM_TAGS[kind].type),
 ]);

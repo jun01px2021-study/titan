@@ -1,12 +1,13 @@
-// Weapon kits (#1658): used up on one worn custom weapon to give it durability
-// back. The server rolls what a kit does; a weapon is never damaged by one.
+// Weapon kits: used up on one custom weapon to give it durability. A Repair Kit
+// (#1658) gives a worn one durability back, and the server rolls how much. A
+// Reinforcement Kit (#1844) puts one at full durability over it, and never
+// fails. A weapon is never damaged by a kit.
 //
-// THE one list of every number: the chances, what each result gives back and
-// how many weapons make a kit. The site shows these, the server rolls and
-// crafts with these. Pure data and functions, no zod.
-import type { WeaponWear } from "./weapon-wear";
+// THE one list of every number: the chances, what each result gives, the limit
+// and how many weapons make a kit. The site shows these, the server rolls and
+// crafts with these. Pure data and functions, no imports and no zod.
 
-export const WEAPON_KIT_KINDS = ["repair"] as const;
+export const WEAPON_KIT_KINDS = ["repair", "reinforce"] as const;
 export type WeaponKitKind = (typeof WEAPON_KIT_KINDS)[number];
 
 export interface WeaponKitDef {
@@ -21,6 +22,12 @@ export interface WeaponKitDef {
 }
 
 export const WEAPON_KITS: Readonly<Record<WeaponKitKind, WeaponKitDef>> = {
+	reinforce: {
+		craftedFrom: 5,
+		function: "weapon-reinforce",
+		legacyId: 4039,
+		type: "Weapon Reinforcement Kit",
+	},
 	repair: {
 		craftedFrom: 3,
 		function: "weapon-repair",
@@ -101,9 +108,21 @@ export function repairedDurability(
 	return Math.max(left, Math.min(max, left + added));
 }
 
-/** What one used kit did to a weapon. */
-export interface WeaponRepair {
-	after: WeaponWear;
-	before: WeaponWear;
-	outcome: RepairOutcome;
+/** How much of the full durability a Weapon Reinforcement Kit adds, in percent. */
+export const REINFORCE_PERCENT = 50;
+
+/** The most durability a weapon can have, in percent of a full one. The plugin has it too (titan-robotweapons/pure.sp). */
+export const DURABILITY_LIMIT_PERCENT = 200;
+
+/** The most durability a weapon can have that has `max` when it is full. */
+export const mostDurability = (max: number): number =>
+	Math.floor((max * DURABILITY_LIMIT_PERCENT) / 100);
+
+/**
+ * The durability after a Weapon Reinforcement Kit, or null when the kit can not
+ * be used: the weapon is worn, or it would go over the limit.
+ */
+export function reinforcedDurability(left: number, max: number): number | null {
+	const after = left + Math.floor((max * REINFORCE_PERCENT) / 100);
+	return left < max || after > mostDurability(max) ? null : after;
 }

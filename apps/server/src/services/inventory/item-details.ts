@@ -118,8 +118,8 @@ function craftNote(def: StoreItemLike): string | null {
 	}
 	// Kept weapons only: Titan's own swords are in the old catalog.
 	if (def.type === KEPT_WEAPON_ITEM_TYPE && typeof def.legacyId !== "number") {
-		const { craftedFrom, type } = WEAPON_KITS.repair;
-		return `${craftedFrom} custom weapons make a ${type}.`;
+		const { reinforce, repair } = WEAPON_KITS;
+		return `${repair.craftedFrom} custom weapons make a ${repair.type}, ${reinforce.craftedFrom} a ${reinforce.type}.`;
 	}
 	return isAllowedTarget(def)
 		? `${CHEMISTRY_RULES.copiesNeeded.Holy} copies in a Chemistry Set make a crafted one.`

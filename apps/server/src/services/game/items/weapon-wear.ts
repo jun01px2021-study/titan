@@ -15,6 +15,7 @@
 //
 // Saving wear does not touch the player's sections: neither the inventory nor
 // the loadout section carries it (./index.ts, `ignoreFields`).
+import { mostDurability } from "@hype/contracts/weapon-kits";
 import { WEAPON_DURABILITY } from "@hype/contracts/weapon-wear";
 import { InventoryItemModel } from "@hype/db";
 import { itemsWeaponWear } from "@hype/game-contract";
@@ -95,7 +96,11 @@ export function registerWeaponWearEvent(): void {
 		}
 
 		const max = copy.weapon.maxDurability ?? fresh;
-		const current = Math.min(copy.weapon.durability ?? max, max);
+		// Over full for a reinforced weapon (#1844).
+		const current = Math.min(
+			copy.weapon.durability ?? max,
+			mostDurability(max)
+		);
 		if (repairs !== (copy.weapon.repairs ?? 0)) {
 			return { broken: false, durability: current };
 		}

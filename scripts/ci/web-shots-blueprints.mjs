@@ -1,15 +1,16 @@
-// Test data of the Blueprints page and the Weapon Repair Kit (#1658) for the
+// Test data of the Blueprints page and the weapon kits (#1658, #1844) for the
 // Web shots workflow, the set "weapon-kits" of web-shots-fixtures.mjs: a
-// made-up player with worn custom weapons and one kit. "refetch" first, then on
-// - /blueprints/weapon-repair-kit: "Fill for me", "Craft" and the red button.
-//   The three weapons are gone then and the player has the new kit,
-// - /inventory/me: open the kit, use it, pick a weapon and repair it.
-// The craft and the repair answer as the server would; nothing is sent to it.
+// made-up player with custom weapons and a kit of each. "refetch" first, then on
+// - /blueprints/weapon-repair-kit (or weapon-reinforcement-kit): "Fill for me",
+//   "Craft" and the red button. The weapons are gone then and the player has
+//   the new kit,
+// - /inventory/me: open a kit, use it on a weapon.
+// The answers are as the server's would be; nothing is sent to it.
 
 const AT = "2026-12-20T12:00:00.000Z";
 const ICONS = "/assets/tf/icons/backpack/weapons";
-/** What a repair that works gives back, in percent of the full durability. */
-const SUCCESS = 50;
+/** What a good repair and a reinforcement give, in percent of full durability. */
+const ADDED = 50;
 
 /** An inventory id: 24 hex digits that no copy on titan.tf has. */
 const idOf = (number) => String(number).padStart(24, "0");
@@ -24,7 +25,7 @@ const WEAR_NAMES = [
 function wearOf(left, max) {
 	const percent = Math.floor((left * 100) / max);
 	const [, name] = WEAR_NAMES.find(([over]) => percent > over);
-	return { left, max, name, percent };
+	return { left, max, name: left > max ? "Reinforced" : name, percent };
 }
 
 const MINIGUN = `${ICONS}/w_models/w_minigun.webp`;
@@ -84,7 +85,7 @@ const WEAPONS = [
 	]),
 ];
 
-const KIT = {
+const REPAIR_KIT = {
 	description:
 		"Use it on a worn custom weapon you own to give it durability back.",
 	function: "weapon-repair",
@@ -93,6 +94,21 @@ const KIT = {
 	name: "Weapon Repair Kit",
 	quality: "Rare",
 	type: "Weapon Repair Kit",
+};
+const REINFORCE_KIT = {
+	description:
+		"Use it on a custom weapon at full durability to put 50% more on top.",
+	function: "weapon-reinforce",
+	image: "art/items/weapon-reinforcement-kit.svg",
+	itemId: "test-item-weapon-reinforcement-kit",
+	name: "Weapon Reinforcement Kit",
+	quality: "Epic",
+	type: "Weapon Reinforcement Kit",
+};
+/** What each blueprint makes, by its id. */
+const MAKES = {
+	"weapon-reinforcement-kit": REINFORCE_KIT,
+	"weapon-repair-kit": REPAIR_KIT,
 };
 const defOf = ({ description, image, itemId, name, quality, type }) => ({
 	description,
@@ -103,58 +119,78 @@ const defOf = ({ description, image, itemId, name, quality, type }) => ({
 	type,
 });
 
-const CRAFT = /^\/api\/blueprints\/weapon-repair-kit\/craft$/;
+const CRAFT = /^\/api\/blueprints\/([a-z-]+)\/craft$/;
+const REINFORCE = /^\/api\/inventory\/items\/([0-9a-f]{24})\/reinforce$/;
 const REPAIR = /^\/api\/inventory\/items\/([0-9a-f]{24})\/repair$/;
 
 /** The set for one signed-in test player. */
 export const weaponKits = (viewer, inventory) => () => {
-	const kit = copy(100, KIT);
-	const made = copy(101, KIT);
-	let owned = [kit, ...WEAPONS];
+	const kits = [copy(100, REPAIR_KIT), copy(101, REINFORCE_KIT)];
+	const made = copy(102, REPAIR_KIT);
+	let owned = [...kits, ...WEAPONS];
 	const history = [];
 
-	const craft = (_match, { inputs }) => {
+	const craft = ([, blueprintId], { inputs }) => {
+		const kit = MAKES[blueprintId];
 		const used = Object.values(inputs);
 		const destroyed = owned.filter(({ id }) => used.includes(id));
 		const record = {
-			blueprintId: "weapon-repair-kit",
-			blueprintName: KIT.name,
+			blueprintId,
+			blueprintName: kit.name,
 			craftedAt: new Date().toISOString(),
 			destroyed: destroyed.map(defOf),
 			id: idOf(200),
 			quantity: 1,
-			result: defOf(KIT),
+			result: defOf(kit),
 			tradable: true,
 		};
-		owned = [made, ...owned.filter(({ id }) => !used.includes(id))];
+		owned = [
+			{ ...made, ...kit },
+			...owned.filter(({ id }) => !used.includes(id)),
+		];
 		history.unshift(record);
 		return {
 			inventoryId: made.id,
-			message: `You crafted a ${KIT.name}.`,
+			message: `You crafted a ${kit.name}.`,
 			record,
 		};
 	};
-	const repair = ([, id], { toolId }) => {
-		const before = owned.find((row) => row.id === id);
-		const { left, max } = before.wear;
-		const added = Math.round((max * SUCCESS) / 100);
-		const item = { ...before, wear: wearOf(Math.min(max, left + added), max) };
+	/** Spends the kit on the weapon, which then has up to `most` percent. */
+	const spend = (id, toolId, most) => {
+		const picked = owned.find((row) => row.id === id);
+		const before = picked.wear;
+		const { left, max } = before;
+		const added = left + Math.round((max * ADDED) / 100);
+		const after = wearOf(Math.min((max * most) / 100, added), max);
+		const item = { ...picked, wear: after };
 		owned = owned.flatMap((row) => {
 			if (row.id === toolId) {
 				return [];
 			}
 			return row.id === id ? [item] : [row];
 		});
+		return { after, before, item };
+	};
+	const repair = ([, id], { toolId }) => {
+		const { after, before, item } = spend(id, toolId, 100);
 		return {
 			item,
-			message: `Repaired. Your weapon is at ${item.wear.percent}% now.`,
-			repair: { after: item.wear, before: before.wear, outcome: "success" },
+			message: `Repaired. Your weapon is at ${after.percent}% now.`,
+			repair: { after, before, outcome: "success" },
+		};
+	};
+	const reinforce = ([, id], { toolId }) => {
+		const { after, before, item } = spend(id, toolId, 200);
+		return {
+			item,
+			message: `Reinforced. Your weapon is at ${after.percent}% now.`,
+			reinforcement: { after, before },
 		};
 	};
 
 	return {
 		reads: {
-			...inventory([kit, made]).reads,
+			...inventory([...kits, made]).reads,
 			"/api/blueprints/me": () => ({
 				craftedToday: {},
 				history,
@@ -162,7 +198,7 @@ export const weaponKits = (viewer, inventory) => () => {
 				viewer: { name: viewer.user.name, userId: viewer.user.id },
 			}),
 			"/api/core/viewer": () => viewer,
-			// The repair window asks for the category "Weapon".
+			// The window of a kit asks for the category "Weapon".
 			"/api/inventory/users/me/items": (live, query) => {
 				const weapons = query.get("category") === "Weapon";
 				const asked = new URLSearchParams(query);
@@ -179,6 +215,7 @@ export const weaponKits = (viewer, inventory) => () => {
 		writes: [
 			{ answer: craft, method: "POST", path: CRAFT },
 			{ answer: repair, method: "POST", path: REPAIR },
+			{ answer: reinforce, method: "POST", path: REINFORCE },
 		],
 	};
 };

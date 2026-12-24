@@ -171,6 +171,9 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 	"Ubercharge Reaction": DESIGNER,
 	"Upgrade Station Music": DESIGNER,
 	Weapon: WEAPON,
+	"Weapon Reinforcement Kit": closed(
+		"What it does when used is built into the site."
+	),
 	"Weapon Repair Kit": closed("What it does when used is built into the site."),
 };
 

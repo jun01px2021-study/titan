@@ -267,7 +267,7 @@ export function fixedRewards(doc: StaffItemDoc): StaffItemRewardUse[] {
 			out.push(use("craft", `Trading card set "${series.title}"`, "crafting"));
 		}
 	}
-	if (id === WEAPON_KITS.repair.legacyId) {
+	if (Object.values(WEAPON_KITS).some((kit) => kit.legacyId === id)) {
 		out.push(use("craft", "Blueprint", "crafting"));
 	}
 	if (id === COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID) {

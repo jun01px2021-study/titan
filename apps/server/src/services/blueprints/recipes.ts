@@ -3,7 +3,7 @@
 // recipe is on the page once the catalog has its result, so it never offers
 // something that can not be made yet.
 import type { Blueprint, CraftItemDef } from "@hype/contracts/blueprints";
-import { WEAPON_KITS } from "@hype/contracts/weapon-kits";
+import { WEAPON_KITS, type WeaponKitKind } from "@hype/contracts/weapon-kits";
 import { KEPT_WEAPON_ITEM_TYPE } from "@hype/game-contract";
 
 import { type StoreItemLike, toItemDefView } from "../inventory/catalog";
@@ -14,25 +14,40 @@ interface Recipe extends Omit<Blueprint, "output"> {
 	makes: number;
 }
 
-const { repair } = WEAPON_KITS;
-
-const RECIPES: readonly Recipe[] = [
-	{
+/** A kit made from any custom weapons; `purpose` ends "Turn 3 spare ... into". */
+function kitRecipe(
+	kind: WeaponKitKind,
+	number: number,
+	id: string,
+	purpose: string
+): Recipe {
+	const { craftedFrom, legacyId, type } = WEAPON_KITS[kind];
+	return {
 		category: "tools",
 		dailyLimit: null,
-		description: `Turn ${repair.craftedFrom} spare custom weapons into a kit that repairs a worn one.`,
-		id: "weapon-repair-kit",
+		description: `Turn ${craftedFrom} spare custom weapons into ${purpose}`,
+		id,
 		inputs: [
 			{
-				count: repair.craftedFrom,
+				count: craftedFrom,
 				id: "weapon",
 				match: { type: KEPT_WEAPON_ITEM_TYPE },
 			},
 		],
-		makes: repair.legacyId,
-		name: repair.type,
-		number: 1,
-	},
+		makes: legacyId,
+		name: type,
+		number,
+	};
+}
+
+const RECIPES: readonly Recipe[] = [
+	kitRecipe("repair", 1, "weapon-repair-kit", "a kit that repairs a worn one."),
+	kitRecipe(
+		"reinforce",
+		2,
+		"weapon-reinforcement-kit",
+		"a kit that gives one more durability than a new one has."
+	),
 ];
 
 /** As much of an item definition as crafting shows. */

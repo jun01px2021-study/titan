@@ -1,9 +1,10 @@
 // The Weapon Repair Kit (#1658): what each roll does, what a kit refuses, one
-// kit for one repair, and wear the game reports late never undoes a repair.
+// kit for one repair, and wear the game reports late never undoes a repair. And
+// the Weapon Reinforcement Kit (#1844): durability over 100%, and its limit.
 //
 // Run: bun test src/services/inventory/weapon-repair.test.ts (test env, see BRIEF)
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { WEAPON_KITS } from "@hype/contracts/weapon-kits";
+import { WEAPON_KITS, type WeaponKitKind } from "@hype/contracts/weapon-kits";
 import { weaponSlotId } from "@hype/contracts/weapon-loadout";
 import {
 	InventoryItemModel,
@@ -20,6 +21,7 @@ import { invalidateStoreCatalog } from "./catalog-cache";
 import type { Owner } from "./items";
 import { grantItems } from "./testing";
 import { ensureWeaponKitItems } from "./weapon-kit-items";
+import { reinforceWeapon } from "./weapon-reinforce";
 import { repairWeapon } from "./weapon-repair";
 
 const A = "76561198000004321";
@@ -87,9 +89,9 @@ async function worn(
 	return id;
 }
 
-async function giveKit(): Promise<string> {
+async function giveKit(kind: WeaponKitKind = "repair"): Promise<string> {
 	const kit = await StoreItemModel.findOne({
-		legacyId: WEAPON_KITS.repair.legacyId,
+		legacyId: WEAPON_KITS[kind].legacyId,
 	}).lean();
 	if (!kit) {
 		throw new Error("the kit is not in the catalog");
@@ -212,15 +214,16 @@ describe("a Weapon Repair Kit", () => {
 	});
 });
 
-describe("wear after a repair", () => {
-	const wear = (inventoryId: string, durability: number, more = {}) =>
-		run("items.weapon.wear", {
-			broken: false,
-			durability,
-			inventoryId,
-			...more,
-		});
+/** The game reports the wear of a copy. */
+const wear = (inventoryId: string, durability: number, more = {}) =>
+	run("items.weapon.wear", {
+		broken: false,
+		durability,
+		inventoryId,
+		...more,
+	});
 
+describe("wear after a repair", () => {
 	test("a report from before the repair changes nothing", async () => {
 		const id = await worn(100);
 		await repair(id, await giveKit(), SUCCESS);
@@ -276,5 +279,99 @@ describe("wear after a repair", () => {
 				{ durability: 550, inventoryId: id, repairs: 1 },
 			],
 		});
+	});
+});
+
+describe("a Weapon Reinforcement Kit", () => {
+	const reinforce = (itemId: string, toolId: string) =>
+		reinforceWeapon({ ...owner, itemId, toolId });
+	/** The code it is refused with, or null when it went through. */
+	const refused = (itemId: string, toolId: string) =>
+		reinforce(itemId, toolId).then(
+			() => null,
+			(error: { code?: string }) => error.code
+		);
+
+	test("adds half of the full durability, up to 200%", async () => {
+		const id = await worn(FULL);
+		expect(await reinforce(id, await giveKit("reinforce"))).toMatchObject({
+			after: { left: 1350, max: FULL, name: "Reinforced", percent: 150 },
+			before: { left: FULL, percent: 100 },
+			itemId: id,
+			message: "Reinforced. Your weapon is at 150% now.",
+		});
+		await reinforce(id, await giveKit("reinforce"));
+		expect(await stored(id)).toMatchObject({ durability: 1800, repairs: 2 });
+
+		const kit = await giveKit("reinforce");
+		expect(await refused(id, kit)).toBe("DURABILITY_LIMIT");
+		expect((await wear(id, 1400, { repairs: 2 }))?.status).toBe("applied");
+		expect(await refused(id, kit)).toBe("DURABILITY_LIMIT");
+		expect((await stored(id))?.durability).toBe(1400);
+		expect(await has(kit)).toBe(true);
+	});
+
+	test("is refused and kept on a worn, a broken and a Legend's weapon", async () => {
+		const kit = await giveKit("reinforce");
+		expect(await refused(await worn(FULL - 1), kit)).toBe("WEAPON_WORN");
+
+		const broken = await worn(5);
+		await wear(broken, 0, { broken: true });
+		expect(await refused(broken, kit)).toBe("ITEM_BROKEN");
+
+		const legend = await worn(FULL);
+		await InventoryItemModel.updateOne(
+			{ _id: legend },
+			{ $set: { "weapon.source": "legend" } }
+		);
+		expect(await refused(legend, kit)).toBe("NOT_REPAIRABLE");
+		expect(await has(kit)).toBe(true);
+	});
+
+	test("the two kits do not do each other's work", async () => {
+		const id = await worn(FULL);
+		expect(await refused(id, await giveKit())).toBe("NOT_A_WEAPON_KIT");
+		const other = await worn(100);
+		expect(await refusal(other, await giveKit("reinforce"))).toBe(
+			"NOT_A_WEAPON_KIT"
+		);
+		// A Repair Kit never lowers a reinforced weapon.
+		await reinforce(id, await giveKit("reinforce"));
+		expect(await refusal(id, await giveKit())).toBe("FULL_DURABILITY");
+		expect((await stored(id))?.durability).toBe(1350);
+	});
+
+	test("one kit used twice at once reinforces once", async () => {
+		const first = await worn(FULL);
+		const second = await worn(FULL);
+		const kit = await giveKit("reinforce");
+		const codes = await Promise.all([
+			refused(first, kit),
+			refused(second, kit),
+		]);
+		expect(codes.filter((code) => code === null)).toHaveLength(1);
+		const left = [await stored(first), await stored(second)].map(
+			(weapon) => weapon?.durability ?? 0
+		);
+		expect(left.sort((a, b) => a - b)).toEqual([FULL, 1350]);
+	});
+
+	test("the extra wears off, and a late report does not take it", async () => {
+		const id = await worn(FULL);
+		await reinforce(id, await giveKit("reinforce"));
+		expect((await wear(id, FULL - 10))?.result).toMatchObject({
+			durability: 1350,
+		});
+		// The game has the number over full, and counts down from it.
+		const res = await sim.request("GET", `/players/${A}/weapons`);
+		expect(await res.json()).toMatchObject({
+			wear: [{ durability: 1350, inventoryId: id, repairs: 1 }],
+		});
+		for (const durability of [1000, 850]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one report after the other
+			const report = await wear(id, durability, { repairs: 1 });
+			expect(report?.result).toEqual({ broken: false, durability });
+			expect((await stored(id))?.durability).toBe(durability);
+		}
 	});
 });

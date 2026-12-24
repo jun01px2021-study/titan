@@ -16,6 +16,11 @@ import {
 	type Slot,
 } from "@hype/contracts/blueprint-rules";
 import type { OwnedItem } from "@hype/contracts/blueprints";
+import {
+	isReinforced,
+	type WeaponWear,
+	wearWords,
+} from "@hype/contracts/weapon-wear";
 import { Button } from "@hype/ui/components/button";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { useState } from "react";
@@ -132,10 +137,14 @@ function slotItems(
 	];
 }
 
+/** "63% left", or "Reinforced · 150%". */
+const durabilityOf = (wear: WeaponWear): string =>
+	isReinforced(wear) ? wearWords(wear) : `${wear.percent}% left`;
+
 /** "63% left, 2 in slots, No trade" under a tile. */
 function metaOf(item: SlotItem): string | null {
 	const parts = [
-		item.wear ? `${item.wear.percent}% left` : "",
+		item.wear ? durabilityOf(item.wear) : "",
 		item.byHand ? "Only by hand" : "",
 		item.inUse > 0 && !item.blocked ? `${item.inUse} in slots` : "",
 		item.tradable === false ? "No trade" : "",

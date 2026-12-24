@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	mostDurability,
 	REPAIR_OUTCOMES,
+	reinforcedDurability,
 	repairChances,
 	repairedDurability,
 	weaponKitKind,
@@ -46,11 +48,29 @@ describe("the durability after a repair", () => {
 			expect(repairedDurability(390, 400, outcome)).toBeGreaterThanOrEqual(390);
 		}
 		expect(repairedDurability(123, 400, "failed")).toBe(123);
+		// A reinforced weapon keeps its extra.
+		expect(repairedDurability(600, 400, "masterwork")).toBe(600);
+	});
+});
+
+describe("the durability of a reinforced weapon (#1844)", () => {
+	test("gets half of the full durability more, up to 200%", () => {
+		expect(reinforcedDurability(400, 400)).toBe(600);
+		expect(reinforcedDurability(600, 400)).toBe(800);
+		expect(reinforcedDurability(1000, 900)).toBe(1450);
+		expect(mostDurability(900)).toBe(1800);
+	});
+
+	test("a kit does nothing for a worn weapon or past the limit", () => {
+		expect(reinforcedDurability(399, 400)).toBeNull();
+		expect(reinforcedDurability(601, 400)).toBeNull();
+		expect(reinforcedDurability(800, 400)).toBeNull();
 	});
 });
 
 test("only a kit's own type is a kit", () => {
 	expect(weaponKitKind("Weapon Repair Kit")).toBe("repair");
+	expect(weaponKitKind("Weapon Reinforcement Kit")).toBe("reinforce");
 	expect(weaponKitKind("Consumable")).toBeNull();
 	expect(weaponKitKind(null)).toBeNull();
 });

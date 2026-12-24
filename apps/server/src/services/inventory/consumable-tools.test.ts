@@ -26,6 +26,7 @@ import { writeItemTag } from "./item-tags";
 import { applyPaint } from "./paint";
 import { makeStrange, moveStrangeKills } from "./strange";
 import { resizeTitle } from "./title-size";
+import { reinforceWeapon } from "./weapon-reinforce";
 import { repairWeapon } from "./weapon-repair";
 
 setupHistoryDb();
@@ -52,8 +53,8 @@ const strangeWith = (id: string, kills: number) =>
 		{ $set: { strange: { at: new Date(), kills } } }
 	);
 
-/** A worn custom weapon, on the copy the other tools use. */
-const wornWeapon = (id: string) =>
+/** A custom weapon with this much left of 900, on the copy the other tools use. */
+const makeWeapon = (id: string, durability: number) =>
 	InventoryItemModel.updateOne(
 		{ _id: id },
 		{
@@ -62,7 +63,7 @@ const wornWeapon = (id: string) =>
 					attrs: [],
 					classType: 6,
 					defindex: 15,
-					durability: 100,
+					durability,
 					entityClass: "tf_weapon_minigun",
 					maxDurability: 900,
 					slot: 0,
@@ -109,11 +110,19 @@ const USES: Record<ConsumableKindType, Use> = {
 		leaves: { titleSize: { percent: 120 } },
 		run: (ids) => resizeTitle(ids, 120),
 	},
+	"Weapon Reinforcement Kit": {
+		function: WEAPON_KITS.reinforce.function,
+		leaves: { weapon: { durability: 1350, repairs: 1 } },
+		run: async (ids) => {
+			await makeWeapon(ids.itemId, 900);
+			return await reinforceWeapon(ids);
+		},
+	},
 	"Weapon Repair Kit": {
 		function: WEAPON_KITS.repair.function,
 		leaves: { weapon: { durability: 900, repairs: 1 } },
 		run: async (ids) => {
-			await wornWeapon(ids.itemId);
+			await makeWeapon(ids.itemId, 100);
 			// The lowest roll is a Masterwork repair: full durability.
 			return await repairWeapon(ids, 0);
 		},

@@ -282,7 +282,7 @@ export const economyNavGroup: NavGroup = {
 				{
 					href: "/blueprints",
 					icon: HammerIcon,
-					keywords: ["craft", "crafting", "recipes", "repair kit"],
+					keywords: ["craft", "crafting", "recipes", "repair kit", "reinforce"],
 					title: "Blueprints",
 				},
 				{

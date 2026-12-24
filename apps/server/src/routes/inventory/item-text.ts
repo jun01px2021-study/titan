@@ -53,7 +53,7 @@ export const itemTextRoutes = new Hono<AppEnv>()
 	.route("/", itemTagRoutes)
 	// Strangifiers and Strange Count Transfer Tools (#1358).
 	.route("/", strangeRoutes)
-	// The Weapon Repair Kit (#1658): POST /items/:id/repair.
+	// The weapon kits: POST /items/:id/repair (#1658) and /reinforce (#1844).
 	.route("/", weaponRepairRoutes)
 	.get(
 		"/items/:id/text",

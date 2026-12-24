@@ -212,10 +212,11 @@ function fixedWays(doc: CatalogDoc): CatalogWay[] {
 	if (id === VOTING_TICKET_LEGACY_ITEM_ID) {
 		ways.push(makeWay("reward", "Workshop votes", { href: "/votes" }));
 	}
-	if (id === WEAPON_KITS.repair.legacyId) {
+	const kit = Object.values(WEAPON_KITS).find((one) => one.legacyId === id);
+	if (kit) {
 		ways.push(
 			makeWay("craft", "Blueprints", {
-				detail: `Made from ${WEAPON_KITS.repair.craftedFrom} custom weapons`,
+				detail: `Made from ${kit.craftedFrom} custom weapons`,
 				href: "/blueprints",
 			})
 		);

@@ -11,6 +11,7 @@ import { itemTypeName } from "@hype/contracts/item-type-names";
 import { strangeLine, strangePrefix } from "@hype/contracts/strange";
 import { titleSizeLine } from "@hype/contracts/title-size";
 import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
+import { wearWords } from "@hype/contracts/weapon-wear";
 
 /** An item with what the copy has; an item alone has only its own name. */
 export interface WordedCopy
@@ -68,7 +69,7 @@ export const copyDetail = ({
 		unusual ? unusualLine(unusual) : "",
 		paint ? paintLine(paint) : "",
 		titleSize ? titleSizeLine(titleSize.percent) : "",
-		wear ? `${wear.name}, ${wear.left} of ${wear.max}` : "",
+		wear ? wearWords(wear) : "",
 		customText ? quoted(customText) : "",
 	]
 		.filter(Boolean)

@@ -99,6 +99,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Upgrade Station Music":
 		"Equip it to loop its music for you while you are in an MvM upgrade station in game. It stops when you leave or the wave starts.",
 	Weapon: "Gives its weapon to the class it is made for in game.",
+	"Weapon Reinforcement Kit":
+		"Use it on a custom weapon at full durability to add 50% on top, up to 200%. It never fails. Repair a worn weapon first.",
 	"Weapon Repair Kit":
 		"Use it on a worn custom weapon you own to give it durability back. You see the exact chances first, and a failed repair never damages the weapon.",
 };
