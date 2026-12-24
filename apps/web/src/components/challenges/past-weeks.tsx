@@ -48,7 +48,7 @@ function Helpers({ week }: { week: RecentCommunityWeek }) {
 		return null;
 	}
 	return (
-		<div className="flex flex-wrap items-center justify-between gap-x-3">
+		<div className="flex flex-wrap items-center justify-between gap-3">
 			{players > 0 ? (
 				<p className="inline-flex items-center gap-1.5 text-muted-foreground">
 					<UsersIcon aria-hidden="true" className="size-4" />

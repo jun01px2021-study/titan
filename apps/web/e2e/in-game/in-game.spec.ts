@@ -58,6 +58,8 @@ const NEEDS_STEAM: readonly string[] = [
 	"/settings/data",
 	"/settings/sessions",
 ];
+/** Reads Steam itself, which the test machine has no key for: it answers 503. */
+const NO_STEAM_HERE = "/api/tf2/steam/me/equipped";
 const OLD_LINE = "Sign in with Steam for full access";
 const LINE = "This needs your normal Steam sign-in.";
 const BROKEN = /couldn.t load|could not load|something went wrong/i;
@@ -205,7 +207,8 @@ test("every menu page loads in game", async () => {
 		const refused: string[] = [];
 		const listen = (res: Response) => {
 			const { pathname } = new URL(res.url());
-			if (res.url().startsWith(BASE_URL) && res.status() >= 500) {
+			const expected = pathname === NO_STEAM_HERE && res.status() === 503;
+			if (res.url().startsWith(BASE_URL) && res.status() >= 500 && !expected) {
 				wrong.push(`${href}: ${res.status()} ${pathname}`);
 			}
 			if (pathname.startsWith("/api/") && res.status() === 403) {

@@ -12,6 +12,7 @@ run-name: E2E ${{ inputs.suite }} ${{ inputs.commit || 'main' }}
 #   gh workflow run e2e-one.yml --ref main -f suite=in-game    (with screenshots)
 #   gh workflow run e2e-one.yml --ref main -f suite=trade-trust -f commit=<live commit>
 #   gh workflow run e2e-one.yml --ref main -f suite=auto-slot -f commit=<live commit>
+#   gh workflow run e2e-one.yml --ref main -f suite=social-proof -f commit=<live commit>
 #   gh workflow run e2e-one.yml --ref main -f suite=desktop -f grep="hat"
 on:
   workflow_dispatch:
@@ -20,7 +21,7 @@ on:
         description: Suite to run
         required: true
         type: choice
-        options: [native, docs, journeys, two-step, trade-trust, auto-slot, ban, in-game, desktop]
+        options: [native, docs, journeys, two-step, trade-trust, auto-slot, ban, social-proof, in-game, desktop]
       grep:
         description: Only tests whose title matches (Playwright --grep)
         required: false
@@ -65,7 +66,7 @@ jobs:
           ref: ${{ inputs.commit || github.sha }}
       # The site is the older commit's, the walk is the newest one.
       - name: Take the walk from main
-        if: ${{ inputs.commit != '' && contains(fromJSON('["two-step", "trade-trust", "auto-slot", "ban"]'), inputs.suite) }}
+        if: ${{ inputs.commit != '' && contains(fromJSON('["two-step", "trade-trust", "auto-slot", "ban", "social-proof"]'), inputs.suite) }}
         env:
           SUITE: ${{ inputs.suite }}
         run: |
@@ -117,6 +118,8 @@ jobs:
               E2E_AUTO_SLOT=1 bun run test:e2e -- --project auto-slot "${args[@]}" ;;
             ban)
               E2E_BAN=1 bun run test:e2e -- --project ban "${args[@]}" ;;
+            social-proof)
+              E2E_SOCIAL_PROOF=1 bun run test:e2e -- --project social-proof "${args[@]}" ;;
             in-game)
               bun run test:e2e -- --project in-game "${args[@]}" ;;
           esac
@@ -137,6 +140,7 @@ jobs:
             apps/web/e2e/__screenshots__/trade-trust
             apps/web/e2e/__screenshots__/auto-slot
             apps/web/e2e/__screenshots__/ban
+            apps/web/e2e/__screenshots__/social-proof
             apps/web/e2e/__screenshots__/in-game
             apps/web/e2e/.results/crawl-results.json
             apps/desktop/live-shots

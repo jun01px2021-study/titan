@@ -11,6 +11,8 @@
 		gap: 1rem;
 		padding: 0;
 		margin: 0;
+		/* The posters follow the room beside the sidebar, not the window. */
+		container: bpc-posters / inline-size;
 		list-style: none;
 	}
 	.bpc-poster {
@@ -29,7 +31,7 @@
 		isolation: isolate;
 		transition: translate 200ms var(--micro-out);
 	}
-	@media (min-width: 40rem) {
+	@container bpc-posters (min-width: 52rem) {
 		.bpc-poster {
 			grid-template-columns: minmax(0, 1fr) auto;
 			align-items: center;
@@ -71,7 +73,7 @@
 	}
 	.bpc-poster-name {
 		font-family: var(--font-display);
-		font-size: clamp(2rem, 7vw, 3.5rem);
+		font-size: clamp(2rem, 6cqi, 3.5rem);
 		font-weight: 800;
 		line-height: 0.9;
 		text-transform: uppercase;
@@ -148,8 +150,8 @@
 		width: 4.25rem;
 		height: 4.25rem;
 	}
-	@media (max-width: 39.99rem) {
-		/* Stacked on a phone: the art turns into a slanted band under the fan,
+	@container bpc-posters (max-width: 51.99rem) {
+		/* Stacked in a narrow column: the art turns into a slanted band under the fan,
 		   clear of the name and chips, its stripes on the top edge. */
 		.bpc-poster-art {
 			inset: auto -12% -2rem;

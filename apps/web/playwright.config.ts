@@ -94,6 +94,18 @@ const banProjects = process.env.E2E_BAN
 		]
 	: [];
 
+// Pictures of edit history, party invites and nested forum replies
+// (e2e/social-proof, #908, #494, #224): only when asked for, alone.
+const socialProofProjects = process.env.E2E_SOCIAL_PROOF
+	? [
+			{
+				name: "social-proof",
+				testMatch: /e2e\/social-proof\/[^/]+\.spec\.ts$/,
+				use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS["1440"] },
+			},
+		]
+	: [];
+
 // Titan+ by card (e2e/polar) talks to Polar's sandbox: only when asked for, in
 // .github/workflows/polar-sandbox.yml.
 const polarProjects = process.env.E2E_POLAR
@@ -117,6 +129,7 @@ export default defineConfig({
 		...tradeTrustProjects,
 		...autoSlotProjects,
 		...banProjects,
+		...socialProofProjects,
 		...polarProjects,
 		{
 			// A player signed in from the game (e2e/in-game, #1561), at the
