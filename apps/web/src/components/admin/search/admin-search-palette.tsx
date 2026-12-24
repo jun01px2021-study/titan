@@ -10,7 +10,7 @@ import {
 } from "@hype/ui/components/command";
 import { Spinner } from "@hype/ui/components/spinner";
 import { HistoryIcon, SearchIcon, XIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { SearchDialog } from "@/components/site/search-dialog";
 import { useFlags } from "@/hooks/use-flags";
@@ -48,6 +48,17 @@ function AdminSearchBody({ onDone }: { onDone: () => void }) {
 		? matchEntries(entries, trimmed, LOCAL_LIMIT)
 		: entries.filter((e) => !e.href.includes("#")).slice(0, START_PAGES);
 	const { error, groups, searching } = useAdminSearch(trimmed);
+	const list = useRef<HTMLDivElement>(null);
+
+	// New words start at the top. While the rows change, cmdk lights up a row
+	// further down for a moment and scrolls to it, so this waits a frame.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs again for every new word.
+	useEffect(() => {
+		const frame = requestAnimationFrame(() =>
+			list.current?.scrollTo({ top: 0 })
+		);
+		return () => cancelAnimationFrame(frame);
+	}, [trimmed]);
 
 	const go = (href: string) => {
 		if (trimmed) {
@@ -66,7 +77,7 @@ function AdminSearchBody({ onDone }: { onDone: () => void }) {
 				placeholder="Players, orders, items, servers, settings…"
 				value={query}
 			/>
-			<CommandList>
+			<CommandList ref={list}>
 				{searching ? (
 					<div
 						aria-live="polite"

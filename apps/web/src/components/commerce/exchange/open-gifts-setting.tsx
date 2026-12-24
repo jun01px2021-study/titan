@@ -55,6 +55,7 @@ export function OpenGiftsSetting() {
 					? "Couldn't load this setting. Reload the page to try again."
 					: "Players can send you credits, gems or items without your trade link. A gift asks for nothing in return and you accept or decline each one. Offers that ask for something follow your choice for Titan above."
 			}
+			id="setting-open-gifts"
 			label="Let anyone send me gifts"
 		>
 			<Switch

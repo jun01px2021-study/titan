@@ -15,6 +15,7 @@ export function MusicSettingRow() {
 	return (
 		<SettingRow
 			description="Carols played softly by the site itself from 1 December to 15 January, starting on your first click or tap. Off by default with the quiet look or reduced motion. Saved on this device."
+			id="setting-music"
 			label="Christmas music"
 		>
 			<Switch

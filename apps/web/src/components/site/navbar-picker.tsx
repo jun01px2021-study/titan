@@ -43,7 +43,7 @@ export function NavbarPicker() {
 		}
 	};
 	return (
-		<div className="space-y-3 py-4">
+		<div className="space-y-3 py-4" id="setting-navbar">
 			<div className="flex min-w-0 items-center gap-3 sm:gap-4">
 				<SettingPreview id="Navigation bar" value={current !== null} />
 				<div className="min-w-0 space-y-0.5">

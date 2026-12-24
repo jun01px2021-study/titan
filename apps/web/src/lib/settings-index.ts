@@ -12,6 +12,7 @@ import {
 	settingOf,
 	settingsIn,
 } from "./player-settings";
+import { DEVICE_ROWS } from "./settings-device-rows";
 import {
 	NOTIFICATION_ROWS,
 	type SettingsRow,
@@ -226,7 +227,7 @@ function build(): SettingsEntry[] {
 				description: "Anyone with this link can send you Titan trade offers.",
 				label: "Titan trade URL",
 			},
-			{ label: "Let anyone send me gifts" },
+			{ anchor: "setting-open-gifts", label: "Let anyone send me gifts" },
 		]),
 		...listed("privacy", "Trading", "trading", settingsIn("trading")),
 		...listed(
@@ -277,15 +278,19 @@ function build(): SettingsEntry[] {
 				label: sentenceLabel(settingOf("appearance").label),
 			},
 			{
+				anchor: settingAnchor("navbar"),
 				description:
 					"The menu down the side, and the bar at the bottom on a phone.",
 				label: "Navigation bar",
 			},
 			{
+				// Drawn once a colour is picked, so both jump to the colours.
+				anchor: settingAnchor("navbar"),
 				description: "The navigation bar's colour, lighter or darker.",
 				label: "Shade",
 			},
 			{
+				anchor: settingAnchor("navbar"),
 				description:
 					"Keep the bar the page's own colour and paint its words and icons in this colour instead.",
 				label: "Inverse",
@@ -309,36 +314,7 @@ function build(): SettingsEntry[] {
 			themeRows(look),
 			sentenceLabel
 		),
-		...card("customization", "Theme", "theme", [
-			{
-				anchor: "setting-quiet",
-				description:
-					"One calm column: a menu of words, your device's own font, thin lines instead of cards, and no side panels.",
-				label: "Quiet look",
-			},
-			{
-				anchor: "setting-lite",
-				description:
-					"For a slow phone or PC, lag, low fps or bad performance: still pictures instead of 3D, no moving effects, no blur.",
-				label: "Low performance mode",
-			},
-			{
-				description:
-					"Falling snow over the site from 1 December to 15 January.",
-				label: "Snow",
-			},
-			{
-				anchor: "setting-sfx",
-				description: "Play sounds when you open crates and buy things.",
-				label: "Sounds",
-			},
-			{
-				anchor: "setting-show-flair",
-				description:
-					"Other players' hats, frames, backdrops, nameplates, name styles, banners and effects.",
-				label: "Show other players' flair",
-			},
-		]),
+		...card("customization", "Theme", "theme", DEVICE_ROWS),
 		...gameSections().flatMap((section) =>
 			listed("game", section.title, section.id, section.settings)
 		),

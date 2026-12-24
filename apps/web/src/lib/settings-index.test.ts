@@ -52,6 +52,7 @@ const FILES: Record<SettingsTabId, string[]> = {
 	customization: [
 		`${PAGES}/customization/customization-settings.tsx`,
 		"components/site/navbar-picker.tsx",
+		"components/seasonal/music/music-setting-row.tsx",
 		"components/seasonal/snow-toggle.tsx",
 		"components/flair/flair-settings.tsx",
 	],
@@ -102,6 +103,16 @@ describe("settings index", () => {
 				expect(source).toContain(`id="${entry.card}"`);
 			}
 		}
+	});
+
+	test("on Customization every result jumps to its own row, not the whole card", () => {
+		const whole = settingsEntries()
+			.filter(({ anchor, tab }) => tab === "customization" && !anchor)
+			.map(({ label }) => label);
+		expect(whole).toEqual([]);
+		expect(sourceOf("customization")).toContain(
+			`id="${settingAnchor("navbar")}"`
+		);
 	});
 
 	test("every setting a settings page shows can be found", () => {

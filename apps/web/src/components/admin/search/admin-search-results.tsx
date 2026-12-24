@@ -111,16 +111,17 @@ function HitIcon({
 	);
 }
 
+/** The name and where it is: under each other on a phone, else side by side. */
 function Line({ sub, title }: { sub?: string; title: string }) {
 	return (
-		<>
-			<span className="min-w-0 flex-1 truncate">{title}</span>
+		<span className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:gap-3">
+			<span className="min-w-0 truncate md:flex-1">{title}</span>
 			{sub ? (
-				<span className="max-w-[45%] truncate text-muted-foreground text-xs">
+				<span className="truncate text-muted-foreground text-xs md:max-w-[45%]">
 					{sub}
 				</span>
 			) : null}
-		</>
+		</span>
 	);
 }
 
