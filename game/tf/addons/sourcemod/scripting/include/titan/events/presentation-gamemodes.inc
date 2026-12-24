@@ -25,6 +25,16 @@
 #define TITAN_EV_DODGEBALL_SPEED_CLASS "progress"
 #define TITAN_EV_DODGEBALL_SPEED_FLAGS TitanEmit_Default
 
+// hunt.card.claim [value] immediate, v1
+#define TITAN_EV_HUNT_CARD_CLAIM "hunt.card.claim"
+#define TITAN_EV_HUNT_CARD_CLAIM_CLASS "value"
+#define TITAN_EV_HUNT_CARD_CLAIM_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
+// hunt.card.placed [progress] immediate server-scoped, v1
+#define TITAN_EV_HUNT_CARD_PLACED "hunt.card.placed"
+#define TITAN_EV_HUNT_CARD_PLACED_CLASS "progress"
+#define TITAN_EV_HUNT_CARD_PLACED_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline | TitanEmit_ServerScoped)
+
 // legend.killed [progress] server-scoped, v1
 #define TITAN_EV_LEGEND_KILLED "legend.killed"
 #define TITAN_EV_LEGEND_KILLED_CLASS "progress"
