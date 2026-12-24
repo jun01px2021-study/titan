@@ -35,6 +35,7 @@ const NO_CARD: Readonly<Record<string, string>> = {
 	"profiles/[key]": REDIRECT,
 	"servers/sponsored/invoices/[number]": OWN,
 	"servers/sponsored/invoices/[number]/print": OWN,
+	"servers/sponsored/manage/[id]": "for its owner and their co-admins",
 	"servers/sponsored/servers/[number]": OWN,
 	"tickets/[number]": OWN,
 	"u/[steamId]/staff": "for staff and the player themselves",

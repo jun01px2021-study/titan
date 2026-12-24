@@ -1,0 +1,73 @@
+import type { SponsoredServerPanel } from "@hype/contracts/sponsored-server-panel";
+import { buttonVariants } from "@hype/ui/components/button";
+import { PlayIcon } from "lucide-react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { ViewerDate } from "@/components/core/viewer-date";
+import { SponsoredPanel } from "@/components/servers/sponsored/sponsored-panel";
+import { BackLink } from "@/components/site/back-link";
+import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { SignInRequired } from "@/components/site/sign-in-required";
+import { load } from "@/components/support/server-api";
+import { NOINDEX } from "@/lib/seo";
+import { steamConnectUrl } from "@/lib/steam-connect";
+
+export const metadata: Metadata = {
+	...NOINDEX,
+	title: "Manage your sponsored server",
+};
+
+export default async function ManageSponsoredServerPage({
+	params,
+}: {
+	params: Promise<{ id: string }>;
+}) {
+	const { id } = await params;
+	const res = await load<SponsoredServerPanel>(
+		`/api/servers/sponsored/${encodeURIComponent(id)}`
+	);
+	if (!res.ok && res.status === 404) {
+		notFound();
+	}
+	const back = (
+		<BackLink className="mb-3" href="/servers/sponsored/servers">
+			My servers
+		</BackLink>
+	);
+	if (!res.ok) {
+		return (
+			<PageContainer>
+				{back}
+				<SignInRequired description="Sign in with Steam to manage this server." />
+			</PageContainer>
+		);
+	}
+	const { address, name, paidUntil } = res.data;
+	return (
+		<PageContainer>
+			{back}
+			<PageHeader
+				actions={
+					<a
+						className={buttonVariants({ size: "sm", variant: "outline" })}
+						href={steamConnectUrl(address)}
+					>
+						<PlayIcon /> Connect
+					</a>
+				}
+				description={
+					<span className="inline-flex flex-wrap items-center gap-x-2">
+						<span className="font-mono">{address}</span>
+						{paidUntil ? (
+							<span>
+								Paid until <ViewerDate at={paidUntil} />
+							</span>
+						) : null}
+					</span>
+				}
+				title={name}
+			/>
+			<SponsoredPanel initial={res.data} />
+		</PageContainer>
+	);
+}

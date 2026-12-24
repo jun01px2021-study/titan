@@ -8,6 +8,7 @@
 //   /api/servers/admin/*    staff tooling: RCON, news, versioning, registry (./servers/admin)
 //   /api/servers/favorites, PUT /api/servers/:id/favorite  favourites + seeding alerts (./servers/favorites)
 //   /api/servers/sponsor/*  a sponsor picks the template of their server (./servers/sponsor)
+//   /api/servers/sponsored/*  the panel of a sponsored server's owner and co-admins (./servers/sponsored)
 //   POST /api/servers/auto-seed/next, /stop  Auto seed (./servers/auto-seed)
 import { Hono } from "hono";
 
@@ -19,6 +20,7 @@ import { favoritesRoutes } from "./servers/favorites";
 import { gameRoutes } from "./servers/game";
 import { publicRoutes } from "./servers/public";
 import { sponsorServerRoutes } from "./servers/sponsor";
+import { sponsoredRoutes } from "./servers/sponsored";
 import { versionRoutes } from "./servers/version";
 
 // Chat reads server status / presence through its adapter.
@@ -28,6 +30,7 @@ export const serversRoutes = new Hono<AppEnv>()
 	.route("/game", gameRoutes)
 	.route("/admin", adminRoutes)
 	.route("/version", versionRoutes)
+	.route("/sponsored", sponsoredRoutes)
 	// Before the public catch-all GET /:id.
 	.route("/", favoritesRoutes)
 	.route("/auto-seed", autoSeedRoutes)

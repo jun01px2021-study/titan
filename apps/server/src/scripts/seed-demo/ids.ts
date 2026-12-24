@@ -20,6 +20,7 @@ import {
 	NovusSessionModel,
 	PatchModel,
 	PostModel,
+	SponsoredServerModel,
 	StartupInvoiceModel,
 	StartupOrderModel,
 	SupportTicketModel,
@@ -74,6 +75,7 @@ export async function collectSeedIds(s: Seeder): Promise<SeedIds> {
 		update,
 		vote,
 		submission,
+		sponsored,
 	] = await Promise.all([
 		BlogPostModel.findOne({ visible: true }).sort({ _id: 1 }).lean(),
 		CalendarPostModel.findOne({}).sort({ _id: 1 }).lean(),
@@ -98,6 +100,7 @@ export async function collectSeedIds(s: Seeder): Promise<SeedIds> {
 		UpdateEntryModel.findOne({}).sort({ date: -1, _id: -1 }).lean(),
 		VoteModel.findOne({}).sort({ _id: 1 }).lean(),
 		WorkshopSubmissionModel.findOne({}).sort({ _id: 1 }).lean(),
+		SponsoredServerModel.findOne({ active: true, userId: user.id }).lean(),
 	]);
 	// The copy with the fullest story: the seeded one that was traded.
 	const storyEntry =
@@ -151,6 +154,7 @@ export async function collectSeedIds(s: Seeder): Promise<SeedIds> {
 			"profiles/[key]": other.steamId,
 			"servers/[slug]": str(server?._id),
 			"servers/sponsored/invoices/[number]": field(invoice, "number"),
+			"servers/sponsored/manage/[id]": field(sponsored, "gameServerId"),
 			"servers/sponsored/servers/[number]": field(order, "number"),
 			"tickets/[number]": field(ticket, "number"),
 			"u/[steamId]": other.steamId,

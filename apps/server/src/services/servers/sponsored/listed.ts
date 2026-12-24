@@ -3,7 +3,7 @@
 // server list, the server page and the sponsor's profile (titantf/titan#956,
 // #1169). The rule matches `findServerSponsor` in ./lookup.ts, in three
 // batched reads.
-import { SponsoredServerModel, StartupOrderModel } from "@hype/db";
+import { SponsoredServerModel } from "@hype/db";
 import type { Types } from "mongoose";
 
 import {
@@ -11,6 +11,7 @@ import {
 	loadAuthors,
 	unknownAuthor,
 } from "../../social/authors";
+import { liveSponsorRows } from "./live-rows";
 
 /**
  * A server's sponsor as the public server list shows it: the feed's author
@@ -45,26 +46,7 @@ export async function listedServerSponsors(
 			userId: 1,
 		})
 		.lean();
-	const orderIds = rows
-		.filter((row) => row.source === "order" && row.orderId)
-		.map((row) => row.orderId);
-	const activeOrders = new Set(
-		orderIds.length === 0
-			? []
-			: (
-					await StartupOrderModel.find({
-						_id: { $in: orderIds },
-						status: "active",
-					})
-						.select({ _id: 1 })
-						.lean()
-				).map((order) => String(order._id))
-	);
-	const live = rows.filter((row) =>
-		row.source === "order"
-			? Boolean(row.orderId && activeOrders.has(String(row.orderId)))
-			: !row.paidUntil || row.paidUntil.getTime() > now
-	);
+	const live = await liveSponsorRows(rows, now);
 	const authors = await loadAuthors(live.map((row) => row.userId));
 	for (const row of live) {
 		const author = authors.get(String(row.userId));

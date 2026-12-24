@@ -38,6 +38,14 @@ const WHAT: Record<PowerAction, string> = {
 	stop: "The game stops until someone starts it again.",
 };
 
+/** Where the action goes when it is not the staff route. */
+export interface PowerRoute {
+	api: string;
+	/** Who reads the reason. */
+	note: string;
+	onSent: () => void;
+}
+
 /** Asks before a power action; with players on, it needs a reason. */
 export function PowerDialog({
 	action,
@@ -45,12 +53,14 @@ export function PowerDialog({
 	name,
 	onClose,
 	players,
+	power: route,
 }: {
 	action: PowerAction | null;
 	id: string;
 	name: string;
 	onClose: () => void;
 	players: number;
+	power?: PowerRoute;
 }) {
 	const refresh = useRefreshHost(id);
 	const [reason, setReason] = useState("");
@@ -58,7 +68,7 @@ export function PowerDialog({
 	const short = forced && reason.trim().length < POWER_REASON_MIN;
 	const power = useMutation({
 		mutationFn: (next: PowerAction) =>
-			api.post<HostChange>(hostApi(id, "/power"), {
+			api.post<HostChange>(route?.api ?? hostApi(id, "/power"), {
 				action: next,
 				force: forced,
 				reason: reason.trim(),
@@ -73,7 +83,11 @@ export function PowerDialog({
 			);
 			setReason("");
 			onClose();
-			refresh("status");
+			if (route) {
+				route.onSent();
+			} else {
+				refresh("status");
+			}
 		},
 	});
 	return (
@@ -122,7 +136,7 @@ export function PowerDialog({
 								value={reason}
 							/>
 							<FieldDescription>
-								Goes in the staff log with your name.
+								{route?.note ?? "Goes in the staff log with your name."}
 							</FieldDescription>
 						</Field>
 						<DialogFooter>

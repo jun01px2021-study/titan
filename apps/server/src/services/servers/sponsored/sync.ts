@@ -199,10 +199,19 @@ async function writeOrderRows(matched: Map<string, ActiveOrder>) {
 							startedAt: order.startedAt,
 						}
 					: {};
+			// The last owner's co-admins do not run a new owner's server.
+			const sameOwner =
+				String(rows.get(serverId)?.userId) === String(order.userId);
 			updates.push(
 				SponsoredServerModel.updateOne(
 					{ gameServerId: serverId },
-					{ $set: { ...orderFields(order), ...restart } }
+					{
+						$set: {
+							...orderFields(order),
+							...restart,
+							...(sameOwner ? {} : { coAdminSteamIds: [] }),
+						},
+					}
 				)
 			);
 		}

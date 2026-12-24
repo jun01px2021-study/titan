@@ -17,7 +17,7 @@ import { useState } from "react";
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle, StatTile } from "@/components/admin/kit/surface";
 
-import { PowerDialog } from "./power-dialog";
+import { PowerDialog, type PowerRoute } from "./power-dialog";
 
 const STATE_TONE: Record<PowerState, Tone> = {
 	crashed: "bad",
@@ -55,12 +55,22 @@ function uptime(seconds: number): string {
 	return `${Math.floor(seconds / 60)} min`;
 }
 
-/** Whether the server's game runs, how busy its machine is, and the power buttons. */
+/**
+ * Whether the server's game runs, how busy its machine is, and the power
+ * buttons: for staff, and on the panel of a sponsored server (#672), which has
+ * its own hint, fewer actions and its own route.
+ */
 export function HostStatusPanel({
+	actions = POWER_ACTIONS,
 	canPower,
+	hint: ownHint,
+	power,
 	status,
 }: {
+	actions?: readonly PowerAction[];
 	canPower: boolean;
+	hint?: string;
+	power?: PowerRoute;
 	status: HostStatus;
 }) {
 	const [action, setAction] = useState<PowerAction | null>(null);
@@ -75,7 +85,7 @@ export function HostStatusPanel({
 			<PanelTitle
 				actions={
 					writes
-						? POWER_ACTIONS.map((next) => {
+						? actions.map((next) => {
 								const Icon = ICONS[next];
 								return (
 									<Button
@@ -94,7 +104,7 @@ export function HostStatusPanel({
 							})
 						: null
 				}
-				hint={hint.trim()}
+				hint={ownHint ?? hint.trim()}
 				title={
 					<span className="flex flex-wrap items-center gap-2">
 						Status
@@ -150,6 +160,7 @@ export function HostStatusPanel({
 					name={host.name}
 					onClose={() => setAction(null)}
 					players={playersOnline ?? 0}
+					power={power}
 				/>
 			) : null}
 		</Panel>

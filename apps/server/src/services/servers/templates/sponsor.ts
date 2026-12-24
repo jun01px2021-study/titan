@@ -1,6 +1,7 @@
 // The template side of sponsored servers (titantf/titan#1746): the templates
 // staff marked with "sponsors can pick this", and a sponsor putting their own
-// server on one of them. The sponsor pages are titantf/titan#672.
+// server on one of them. The panel of the sponsor and their co-admins
+// (titantf/titan#672) checks who may do it itself (../sponsored/access).
 import type {
 	SponsorTemplateList,
 	SponsorTemplatePicked,
@@ -16,7 +17,11 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { HttpError, notFound } from "../../../lib/errors";
 import { connectTarget } from "../format";
 import { findServerSponsor } from "../sponsored/lookup";
-import { noteTemplateChange, type TemplateDoc } from "./lookup";
+import {
+	noteTemplateChange,
+	type TemplateDoc,
+	templateOfServer,
+} from "./lookup";
 import type { LogSave } from "./shared";
 
 export const TEMPLATE_NOT_OFFERED = {
@@ -49,9 +54,49 @@ export async function listSponsorTemplates(): Promise<SponsorTemplateList> {
 }
 
 /**
- * Put a server on a template its sponsor picked; it applies at the next map
- * change. Anybody but the active sponsor gets the answer of a server that does
- * not exist. A template staff did not mark is refused, also one that is gone.
+ * Put one server on a template staff marked, off the one it was on; it applies
+ * at the next map change. A template staff did not mark is refused, also one
+ * that is gone. The caller checks who may move the server. `log` runs only
+ * when the server moved; `from` is the name of its old template.
+ */
+export async function moveToSponsorTemplate(
+	serverId: string,
+	templateId: string,
+	log: (
+		moved: { from: string | null; to: string },
+		session: mongoose.ClientSession
+	) => Promise<unknown>
+): Promise<void> {
+	await withTransaction(async (session) => {
+		const from = await templateOfServer(serverId, session);
+		const template = await ServerTemplateModel.findOneAndUpdate(
+			{ _id: templateId, sponsorPick: true },
+			{ $addToSet: { serverIds: serverId } },
+			{ returnDocument: "before", session }
+		).lean<TemplateDoc>();
+		if (!template) {
+			throw new HttpError(
+				409,
+				TEMPLATE_NOT_OFFERED.code,
+				"This template is not one you can pick. Choose one from the list."
+			);
+		}
+		if (template.serverIds.some((id) => String(id) === serverId)) {
+			return;
+		}
+		await ServerTemplateModel.updateMany(
+			{ _id: { $ne: template._id }, serverIds: serverId },
+			{ $pull: { serverIds: serverId } },
+			{ session }
+		);
+		await noteTemplateChange([serverId], session);
+		await log({ from: from?.name ?? null, to: template.name }, session);
+	});
+}
+
+/**
+ * Put a server on a template its sponsor picked; anybody but the active
+ * sponsor gets the answer of a server that does not exist.
  */
 export async function pickSponsorTemplate(
 	userId: string,
@@ -70,32 +115,11 @@ export async function pickSponsorTemplate(
 	if (!server || sponsor?.userId !== userId) {
 		throw notFound("You do not sponsor this server");
 	}
-	await withTransaction(async (session) => {
-		const template = await ServerTemplateModel.findOneAndUpdate(
-			{ _id: templateId, sponsorPick: true },
-			{ $addToSet: { serverIds: server._id } },
-			{ returnDocument: "before", session }
-		).lean<TemplateDoc>();
-		if (!template) {
-			throw new HttpError(
-				409,
-				TEMPLATE_NOT_OFFERED.code,
-				"This template is not one you can pick. Choose one from the list."
-			);
-		}
-		if (template.serverIds.some((id) => String(id) === serverId)) {
-			return;
-		}
-		await ServerTemplateModel.updateMany(
-			{ _id: { $ne: template._id }, serverIds: server._id },
-			{ $pull: { serverIds: server._id } },
-			{ session }
-		);
-		await noteTemplateChange([server._id], session);
-		await log(
-			`picked server template ${template.name} (${templateId}) for ${connectTarget(server)} (${serverId}) as its sponsor; applies at the next map change`,
+	await moveToSponsorTemplate(serverId, templateId, ({ to }, session) =>
+		log(
+			`picked server template ${to} (${templateId}) for ${connectTarget(server)} (${serverId}) as its sponsor; applies at the next map change`,
 			session
-		);
-	});
+		)
+	);
 	return { serverId, templateId };
 }

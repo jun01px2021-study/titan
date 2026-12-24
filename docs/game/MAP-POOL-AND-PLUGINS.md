@@ -146,7 +146,11 @@ The page of a server shows the result for a map and where each value comes from.
 - Game modes come only from the server's template.
 - An admin can mark a template for sponsors. `GET /api/servers/sponsor/templates`
   lists the marked ones, and
-  `PUT /api/servers/sponsor/servers/:id/template` refuses any other.
+  `PUT /api/servers/sponsor/servers/:id/template` refuses any other. The owner
+  and co-admins of a sponsored server pick one at
+  `/servers/sponsored/manage/<server id>` (API `/api/servers/sponsored`), and
+  what they change there is kept in the exceptions of their own server, never
+  in the template.
 - A pool or a game mode a template uses cannot be deleted, and a template with
   servers cannot be deleted.
 - The list shows each server as `Running rN` (its last plugin report names this

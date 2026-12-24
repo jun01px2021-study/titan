@@ -2,6 +2,7 @@
 // categories + articles (approved, pending), reports, staff application,
 // sponsorship request, sponsored-server orders and invoices.
 import {
+	GameServerModel,
 	HelpArticleModel,
 	HelpCategoryModel,
 	StartupOrderModel,
@@ -202,6 +203,18 @@ export async function seedSupport(s: Seeder): Promise<void> {
 				ip: "sponsor1.demo.titan.tf:27015",
 				status: "active",
 			}
+		);
+	}
+	// A game server with an owner: the panel at /servers/sponsored/manage/[id].
+	const owned = await GameServerModel.findOne({ enabled: true })
+		.sort({ _id: -1 })
+		.lean();
+	if (owned) {
+		await s.attempt(
+			s.user("root"),
+			"PUT",
+			`/servers/admin/registry/${String(owned._id)}/sponsor`,
+			{ ownerId: s.user("u06").id }
 		);
 	}
 }

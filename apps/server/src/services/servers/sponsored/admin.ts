@@ -87,7 +87,8 @@ async function serverOr404(id: string) {
 
 /**
  * Make a server sponsored by `ownerId` (adopted by staff). Replaces any row
- * of the server, keeping its co-admins.
+ * of the server. Its co-admins stay only while the owner stays the same: they
+ * can run the server (./access), and the last owner picked them.
  */
 export async function adoptSponsoredServer(
 	serverId: string,
@@ -101,6 +102,10 @@ export async function adoptSponsoredServer(
 	if (!owner) {
 		throw notFound("Player not found");
 	}
+	await SponsoredServerModel.updateOne(
+		{ gameServerId: server._id, userId: { $ne: owner.userId } },
+		{ $set: { coAdminSteamIds: [] } }
+	);
 	await SponsoredServerModel.updateOne(
 		{ gameServerId: server._id },
 		{

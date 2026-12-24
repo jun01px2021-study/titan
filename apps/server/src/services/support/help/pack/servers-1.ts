@@ -371,7 +371,8 @@ While you play on your own server:
 
 ## Good to know
 
-- Titan owns and manages the server. You get no access to its files and no admin rights. To change maps or settings, open a ticket.
+- Titan owns and manages the server. You get no access to its files and no moderator rights.
+- Press **Manage** on [My servers](/servers/sponsored/servers) to switch the template, change game settings, start or stop the server and add up to 5 co-admins. For new maps or plugins, open a ticket.
 - There are no refunds.
 
 Related: [Sponsored servers docs](https://titan.tf/docs/servers/sponsored)
@@ -379,7 +380,7 @@ Related: [Sponsored servers docs](https://titan.tf/docs/servers/sponsored)
 		featured: false,
 		legacy: false,
 		number: 117,
-		revised: "2026-12-20T12:00:00.000Z",
+		revised: "2026-12-24T12:00:00.000Z",
 		slug: "servers-sponsored-servers",
 		title: "How do I sponsor my own Titan server?",
 	},
