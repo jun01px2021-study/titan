@@ -161,6 +161,17 @@ static void Unusual_Create(int slot, int parent, const char[] system, float heig
 	s_iEffect[slot] = EntIndexToEntRef(effect);
 	s_flHeight[slot] = height;
 	SDKHook(effect, SDKHook_SetTransmit, Unusual_Transmit);
+	Unusual_LetHookDecide(effect);
+}
+
+/** A particle that plays is always sent, without asking the transmit hook: this makes the game ask (#1841). */
+static void Unusual_LetHookDecide(int effect)
+{
+	int flags = GetEdictFlags(effect);
+	if (flags & FL_EDICT_ALWAYS)
+	{
+		SetEdictFlags(effect, flags & ~FL_EDICT_ALWAYS);
+	}
 }
 
 /** The effect of `client`'s own title, its `system` and `offset`: UNUSUAL_NONE while the Event host role shows instead of it. */
@@ -338,8 +349,10 @@ void Unusual_Tick(const float origin[MAXPLAYERS + 1][3], const bool viewer[MAXPL
 	int count = 0;
 	for (int slot = 1; slot < UNUSUAL_SLOTS; slot++)
 	{
-		if (EntRefToEntIndex(s_iEffect[slot]) > MaxClients)
+		int effect = EntRefToEntIndex(s_iEffect[slot]);
+		if (effect > MaxClients)
 		{
+			Unusual_LetHookDecide(effect); // the game may have set it again
 			slots[count++] = slot;
 		}
 	}
@@ -403,11 +416,7 @@ void Unusual_Tick(const float origin[MAXPLAYERS + 1][3], const bool viewer[MAXPL
 
 public Action Unusual_Transmit(int entity, int viewer)
 {
-	int flags = GetEdictFlags(entity);
-	if (flags & FL_EDICT_ALWAYS)
-	{
-		SetEdictFlags(entity, flags ^ FL_EDICT_ALWAYS);
-	}
+	Unusual_LetHookDecide(entity);
 	if (viewer < 1 || viewer > MaxClients || !Titan_EntSlot(entity))
 	{
 		return Plugin_Handled;

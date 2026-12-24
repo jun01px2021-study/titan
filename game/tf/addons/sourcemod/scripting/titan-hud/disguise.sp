@@ -74,11 +74,16 @@ public void Disguise_Copy(int spy, int target, bool first)
 	bool effect = !Disguise_SameEffect(look, s_Look[spy]);
 	bool text = !Disguise_SameText(look, s_Look[spy]);
 	s_Look[spy] = look;
+	if (first)
+	{
+		Overhead_Remove(spy); // their own: a timer can see the disguise before the condition hook does
+	}
 	if (effect)
 	{
 		Unusual_Remove(spy); // the next tick makes the new one
 	}
-	if (first || text)
+	// Also when it is missing: that hook, one frame late, takes the copied title for their own and removes it.
+	if (first || text || g_sOverheadText[spy][0] == '\0')
 	{
 		Overhead_Update(spy);
 	}

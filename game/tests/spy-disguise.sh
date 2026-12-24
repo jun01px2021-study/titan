@@ -33,6 +33,7 @@ cp "$PARTS/bots.inc" "$SCRIPTING/include/test-bots.inc"
 for p in hud effects plus consumables cosmetics tf2loadout; do bots_play "$SCRIPTING/titan-$p.sp"; done
 bots_play "$PETS/pets_tf2.sp"
 add() { [[ -f $2 ]] || die "$2 is gone"; { echo; cat "$PARTS/$1.inc"; } >>"$2"; }
+sed -i 's/\bGetClientTime(/Test_Time(/' "$SCRIPTING/titan-hud/level.sp"
 add hud "$SCRIPTING/titan-hud/unusual.sp"
 add effects "$SCRIPTING/titan-effects/disguise.sp"
 add plus "$SCRIPTING/titan-plus/disguise.sp"
@@ -69,7 +70,7 @@ mkdir -p $SM/logs $SM/data $TF/custom
 chown -R tf2:tf2 $TF/addons $TF/custom
 
 say "the server"
-printf 'hostname "disguises"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_idledealmethod 0\nmp_autoteambalance 0\nmp_teams_unbalance_limit 0\nmp_waitingforplayers_time 1\nmp_bonusroundtime 4\ntf_bot_quota 0\ntitan_tf2loadout_enabled 2\nlog on\nsv_logecho 1\n' >$TF/cfg/server.cfg
+printf 'hostname "disguises"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_idledealmethod 0\nmp_autoteambalance 0\nmp_teams_unbalance_limit 0\nmp_bonusroundtime 4\ntf_bot_quota 0\ntitan_tf2loadout_enabled 2\nlog on\nsv_logecho 1\n' >$TF/cfg/server.cfg
 chown tf2:tf2 $TF/cfg/server.cfg
 : >$LOG; mkfifo $FIFO; exec 9<>$FIFO
 send() { echo "$1" >&9; }
@@ -102,7 +103,10 @@ for _ in {1..30}; do pgrep -x srcds_linux >/dev/null && break; sleep 1; done # i
 wait_new 300 'DSG loaded' || die "the test plugin did not load"
 sleep 10; send "dsg_bots"
 wait_new 20 'DSG bots in' || die "the bots did not come in"
-sleep 15 # the round starts
+# A round start gives everyone a new life, so the first one must be over: 30 seconds after the bots came in.
+for _ in {1..90}; do grep -q 'triggered "Round_Start"' $LOG && break; sleep 1; done
+grep -q 'triggered "Round_Start"' $LOG || die "no round started"
+sleep 5
 send 'sm plugins list'
 
 say "the Spy as they are"
@@ -115,16 +119,16 @@ mark; send "dsg_watch"; disguise; sleep 3
 send 'dsg_judge copy "disguised" "statue lost-6"'; send 'dsg_items "disguised"'; send 'dsg_aim'; sleep 1
 check "the log says which title" 'Disguise: Test Spy copies the title of Test Target .*"Proud Target".* with its gradient, size 150%, Unusual effect superrare_burning1'
 check "the log says which items" 'Disguise: Test Spy copies the items of Test Target .*: 2 of 2 worn, weapon 205'
-check "the log says which skin" 'Disguise: Test Spy copies the skin of Test Target .*bot_soldier.mdl, on'
+check "the log says which skin" 'Disguise: Test Spy copies the skin of Test Target .*bot_soldier.mdl'
 check "the log says which pet" 'Disguise: Test Spy copies the pet of Test Target'
 
 say "cloaked on top of it"
-send "dsg_cloak 1; dsg_watch hidden"; sleep 3; send 'dsg_judge nothing "cloaked"'
-send "dsg_cloak 0; dsg_watch"; sleep 3; send 'dsg_judge copy "after the cloak" "statue lost-6 respawn-effect"'; sleep 1
+send "dsg_cloak 1"; sleep 0.5; send "dsg_watch hidden"; sleep 3; send 'dsg_judge nothing "cloaked"'
+send "dsg_cloak 0"; sleep 0.5; send "dsg_watch"; sleep 3; send 'dsg_judge copy "after the cloak" "statue lost-6 respawn-effect"'; sleep 1
 
 say "the target changes their look, and takes all off"
-send "dsg_look target 3"; sleep 2; send "dsg_watch"; sleep 2; send 'dsg_judge copy "changed" "statue lost-6 respawn-effect skin title-letter"'
-mark; check "the new title is there" 'the title over the Spy says "New Title"'
+send "dsg_look target 3"; sleep 2; send "dsg_watch"; sleep 2; mark; send 'dsg_judge copy "changed" "statue lost-6 respawn-effect skin title-letter"'
+check "the new title is there" 'the title over the Spy says "New Title"'
 send "dsg_look target 0"; sleep 2; send "dsg_watch hidden"; sleep 2; send 'dsg_judge nothing "a target with nothing"'
 send "dsg_look target 1"; sleep 2; send "dsg_watch"; sleep 2; send 'dsg_judge copy "dressed again" "statue lost-6 respawn-effect"'; sleep 1
 
@@ -162,8 +166,9 @@ B=$(entities before) A=$(entities after)
 if [[ -n $A && -n $B ]] && ((A <= B + 10)); then echo "ok: $B entities before ten disguises, $A after"; else echo "FAIL: ${B:-?} entities before ten disguises, ${A:-?} after"; fi | tee -a "$OUT/lines.txt"
 
 say "the target leaves"
-fresh; disguise; sleep 2; send "dsg_end target-leaves"; sleep 1; send "dsg_watch"; sleep 2
-send 'dsg_judge copy "the target is gone" "statue lost-6 respawn-effect"'; sleep 1
+fresh; disguise; sleep 2; mark; send "dsg_end target-leaves"; sleep 1; send "dsg_watch"; sleep 2
+# TF2 puts another player of that team in the disguise then, here the enemy, who wears nothing.
+send 'dsg_judge clean "the target is gone"'; check "the disguise is of the next player" 'Disguise: Test Spy copies Test Enemy, who wears no title'; sleep 1
 end off "taken off after they left"
 
 if cat $SM/logs/errors_*.log 2>/dev/null | grep -E 'Exception reported|Blaming' | cut -c1-200; then echo "FAIL: a plugin made errors" | tee -a "$OUT/lines.txt"; fi

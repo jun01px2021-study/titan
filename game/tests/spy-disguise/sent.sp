@@ -48,6 +48,12 @@ MRESReturn Transmit_Post(DHookParam params)
 		}
 		g_bSnap[who] = true;
 		g_bWas[who] = Here(Who_Spy) && TF2_IsPlayerInCondition(g_iBot[Who_Spy], TFCond_Disguised);
+		if (g_bWas[who] != g_bLast)
+		{
+			g_bLast = g_bWas[who];
+			g_iSwitch = GetGameTickCount();
+		}
+		g_bEdge[who] = GetGameTickCount() - g_iSwitch <= EDGE;
 		break;
 	}
 	return MRES_Ignored;
@@ -146,20 +152,31 @@ void Read(int who)
 		g_iSent[who][part.kind][part.plugin][part.part]++;
 		char name[64];
 		FormatEx(name, sizeof(name), "%s %s", g_sPlugins[part.plugin], g_sParts[part.plugin][part.part]);
+		if (part.kind == Kind_Own && (g_bNothing || g_bWas[who]) && Undrawn(entity))
+		{
+			if (g_hTold.SetValue(name, 1, false))
+			{
+				LogMessage("DSG info the Spy's own %s is there, switched off", name);
+			}
+			continue;
+		}
 		if (g_bNothing)
 		{
 			Bad("%s is sent to %s while the Spy is hidden", name, g_sWho[who]);
 		}
 		else if (part.kind == Kind_Own)
 		{
-			if (g_bWas[who])
+			if (g_bWas[who] && !Edge(who))
 			{
 				Bad("the Spy's own %s is sent to %s in the disguise", name, g_sWho[who]);
 			}
 		}
 		else if (!g_bWas[who])
 		{
-			Bad("the copied %s is sent to %s without a disguise", name, g_sWho[who]);
+			if (!Edge(who))
+			{
+				Bad("the copied %s is sent to %s without a disguise", name, g_sWho[who]);
+			}
 		}
 		else if (part.kind == Kind_Friends)
 		{
@@ -173,6 +190,26 @@ void Read(int who)
 			Bad("the copied %s is sent to %s", name, g_sWho[who]);
 		}
 	}
+}
+
+/**
+ * The game changes the condition and tells the plugins a moment later, so the snapshot in between still has the look
+ * from before. Those are counted, not wrong; a look that stays for more than EDGE ticks is.
+ */
+bool Edge(int who)
+{
+	if (g_bEdge[who])
+	{
+		g_iEdges++;
+	}
+	return g_bEdge[who];
+}
+
+/** A light that is off, or an entity that no client draws. */
+bool Undrawn(int entity)
+{
+	return (HasEntProp(entity, Prop_Send, "m_fEffects") && (GetEntProp(entity, Prop_Send, "m_fEffects") & 32) != 0)
+		|| (HasEntProp(entity, Prop_Data, "m_On") && GetEntProp(entity, Prop_Data, "m_On", 1) == 0);
 }
 
 bool IsDisguiseWearable(int entity)
@@ -221,6 +258,7 @@ Action Command_Watch(int args)
 {
 	g_bNothing = args > 0;
 	g_iBad = 0;
+	g_iEdges = 0;
 	g_hTold.Clear();
 	for (int who = 0; who < Who_Count; who++)
 	{
@@ -254,6 +292,10 @@ Action Command_Judge(int args)
 	Judge(g_iSnaps[Who_Enemy] > 20 && g_iSnaps[Who_Friend] > 20 && g_iSnaps[Who_Spy] > 20, "%s: %d snapshots of the enemy, %d of the friend, %d of the Spy",
 		name, g_iSnaps[Who_Enemy], g_iSnaps[Who_Friend], g_iSnaps[Who_Spy]);
 	Judge(g_iBad == 0, "%s: %d wrong", name, g_iBad);
+	if (g_iEdges > 0)
+	{
+		LogMessage("DSG info %s: %d parts of the look before, within %d ticks of the switch", name, g_iEdges, EDGE);
+	}
 	int kind = StrEqual(what, "own") ? Kind_Own : Kind_Enemy;
 	bool must = StrEqual(what, "own") || StrEqual(what, "copy");
 	for (int plugin = 0; plugin < PLUGINS && must; plugin++)

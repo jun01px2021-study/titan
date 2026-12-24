@@ -21,6 +21,7 @@
 #define BITS 64          // 2048 edicts
 #define PLUGINS 6
 #define STAND 110.0
+#define EDGE 2           // ticks
 
 enum { Kind_Own, Kind_Enemy, Kind_Friends };
 enum { Who_Target, Who_Spy, Who_Enemy, Who_Friend, Who_Count };
@@ -55,6 +56,8 @@ bool g_bSnap[Who_Count], g_bWas[Who_Count];   // a snapshot since the last frame
 int g_iSnaps[Who_Count];
 int g_iSent[Who_Count][3][PLUGINS][7];        // snapshots with this part, since dsg_watch
 int g_iBad;
+bool g_bLast, g_bEdge[Who_Count];             // disguised in the newest snapshot; the snapshot was right after a switch
+int g_iSwitch, g_iEdges;                      // the tick of that switch; parts that were let through for it
 bool g_bNothing;                              // no part may be sent at all (cloaked)
 int g_iChanged;                               // the tick the disguise came on or went off
 DynamicHook g_hTransmit;

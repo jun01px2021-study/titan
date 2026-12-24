@@ -110,6 +110,21 @@ Action Command_Custom(int args)
 	return Plugin_Handled;
 }
 
+/** The Spy wears a skin of their own now (titan-cosmetics, part 1). */
+bool OwnSkin()
+{
+	Part part;
+	for (int i = 0; i < g_hParts.Length; i++)
+	{
+		g_hParts.GetArray(i, part);
+		if (part.kind == Kind_Own && part.plugin == 4 && part.part == 1 && EntRefToEntIndex(part.ref) > MaxClients)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 /** dsg_left <name>: what is left on the Spy when there is no disguise. */
 Action Command_Left(int args)
 {
@@ -123,10 +138,12 @@ Action Command_Left(int args)
 			copies++;
 		}
 	}
-	int worn = Wearables(spy, true);
-	Judge(copies == 0 && worn == 0 && GetEntPropEnt(spy, Prop_Send, "m_hDisguiseWeapon") == -1 && GetEntProp(spy, Prop_Send, "m_nRenderFX") == 0,
-		"%s: %d copies left, %d hats of a disguise, weapon %d, body effect %d", name, copies, worn, GetEntPropEnt(spy, Prop_Send, "m_hDisguiseWeapon"),
-		GetEntProp(spy, Prop_Send, "m_nRenderFX"));
+	int worn = Wearables(spy, true), effect = GetEntProp(spy, Prop_Send, "m_nRenderFX");
+	// 6 hides the plain body under a skin of their own; 23 is the game's mark on a dead player.
+	bool body = effect == 0 || (effect == 6 && OwnSkin()) || (effect == 23 && !IsPlayerAlive(spy));
+	Judge(copies == 0 && worn == 0 && GetEntPropEnt(spy, Prop_Send, "m_hDisguiseWeapon") == -1 && body,
+		"%s: %d copies left, %d hats of a disguise, weapon %d, body effect %d%s", name, copies, worn, GetEntPropEnt(spy, Prop_Send, "m_hDisguiseWeapon"),
+		effect, OwnSkin() ? " under their own skin" : "");
 	LogMessage("DSG info %s: %d entities on the server", name, GetEntityCount());
 	return Plugin_Handled;
 }
