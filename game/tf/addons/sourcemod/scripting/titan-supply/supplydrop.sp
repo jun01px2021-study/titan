@@ -19,6 +19,7 @@ void SupplyDrop_Precache()
 		PrecacheModel(g_SupplyDrop[i].model);
 	}
 	PrecacheModel(MDL_SUPPLY_CARRIER);
+	PrecacheModel(MDL_SUPPLY_EMPTY);
 	PrecacheSound(SOUND_BEEP);
 	PrecacheSound(SOUND_EXPLODE);
 	PrecacheSound("player/fall_damage_dealt.wav");

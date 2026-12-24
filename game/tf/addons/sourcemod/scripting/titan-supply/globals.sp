@@ -76,33 +76,45 @@ char g_sSourceNames[SOURCE_COUNT][] =
 // Supply props (#925). Source does not scale a model's physics hull with
 // modelscale, so no supply prop collides through its scaled model: a native-size
 // invisible carrier (MDL_SUPPLY_CARRIER) falls, lands and stays upright, and the
-// visible model on it gets a box of exactly its size (bounds × scale) that players
-// walk into and shoot.
+// visible model on it gets solid boxes that follow its shape. Players walk into
+// them and shoot them.
 //
-// One row per model: model, modelscale, and the model's own bounds at scale 1
-// (model space, origin-relative; the vertex bounds of the model in the game's VPKs).
-// The collision box is bounds × scale. Medkits and the gift box are square in
-// plan: their bounds are the larger side on both axes.
+// One row per model: model, modelscale, shape. A new model needs nothing else.
+// The shape is the solid parts of the model at scale 1, in model space, split
+// with ";". A part is one of:
+//   6 numbers  a box: min x, y, z, then max x, y, z
+//   3 numbers  a round layer around the model's axis: radius, bottom, top
+//   5 numbers  a round layer around another axis: radius, bottom, top, x, y
+// A round layer becomes two crossed boxes, near an octagon. The numbers are
+// measured on the model's own mesh; game/tests/supply-shape.sh spawns every row
+// on a server and compares its boxes with the mesh.
+#define SUPPLY_PARTS 16          // boxes per model at most (a round layer is two)
+#define SUPPLY_ROUND_LONG 0.95   // half sides of the crossed boxes of a round layer × its radius
+#define SUPPLY_ROUND_SHORT 0.6
+
 enum struct SupplyModel
 {
 	char model[PLATFORM_MAX_PATH];
 	char scale[8];
-	float mins[3];
+	float mins[3];                 // bounds of all parts
 	float maxs[3];
+	int count;                     // boxes in `parts`
+	float parts[SUPPLY_PARTS * 6]; // per box: mins, then maxs, at scale 1
 }
 
-/** The native-size physics carrier under every supply prop: a gift box, 20.6 × 20.6 × 21.2 units, that fits inside the smallest supply box. */
+/** The native-size physics carrier under every supply prop: a gift box, 20.6 × 20.6 × 21.2 units, that fits inside every supply shape. */
 #define MDL_SUPPLY_CARRIER "models/items/tf_gift.mdl"
 #define MDL_SUPPLY_COFFIN_ALT "models/props_manor/coffin_02.mdl" // Halloween chest variant, same size as coffin_01 (its row)
+#define MDL_SUPPLY_EMPTY "models/empty.mdl" // nothing to see; players' games need a model to collide with a shot box
 #define SUPPLY_CARRIER_BOTTOM -0.3
 #define SUPPLY_CARRIER_HALF 10.3
 #define SUPPLY_CARRIER_HEIGHT 21.2
 
 // Supply drops (index = HOLIDAY_*).
 SupplyModel g_SupplyDrop[HOLIDAY_COUNT];
-// Supply chests (index = HOLIDAY_*). Halloween also picks coffin_02, which fits inside coffin_01's bounds.
+// Supply chests (index = HOLIDAY_*). Halloween also picks coffin_02, which has the shape of coffin_01.
 SupplyModel g_SupplyChest[HOLIDAY_COUNT];
-// Holiday gems (index = HOLIDAY_*; HOLIDAY_NONE picks one of g_sGemModels). A gem is a pickup: its box is where a player touches it, never smaller than the pickup's own.
+// Holiday gems (index = HOLIDAY_*; HOLIDAY_NONE picks one of g_sGemModels). A gem is a pickup, not solid: a player takes it by touching the bounds of its shape.
 SupplyModel g_GemHoliday[HOLIDAY_COUNT];
 // The vault (admin spawn, no holiday model).
 SupplyModel g_Vault;
@@ -166,50 +178,115 @@ char g_sItemDropModels[][] =
 SupplyModel g_Faucet[FAUCET_TIER_COUNT];
 float g_flFaucetLootTime[FAUCET_TIER_COUNT] = { 7.5, 9.0, 11.0, 13.0, 15.0, 20.0, 25.0, 30.0 };
 
-static void Supply_Row(SupplyModel row, const char[] model, const char[] scale, float minX, float minY, float minZ, float maxX, float maxY, float maxZ)
+// Shapes of models that more than one row uses.
+#define SHAPE_BOMB "7.09 -16.1 -12.7; 11.7 -12.7 -9.3; 15.5 -9.3 9.8; 10.5 9.8 14.6; 4.28 14.6 18 0.2 0.2; 1.74 18 25 0.3 1"
+#define SHAPE_PUMPKIN "19.9 -0.1 4 2.2 0; 25 4 28.5 1 0; 22.1 28.5 32.2 1 -0.3; 18.4 32.2 36.2 2.5 -0.3; 11.6 36.2 40.2 3.8 0.9; -5 -1.5 40.2 8 10 44.3; -3.5 -1.3 44.3 8.4 4.2 48.4"
+#define SHAPE_GIFT "-9.1 -8.8 -0.1 9 8.9 17; -9.8 -2.4 17 9.8 2.4 20.7; -5.5 2.4 17 4 9 19"
+#define SHAPE_BOTTLE "2.96 -18.1 -4.7; 2.59 -4.7 -3.7; 1.73 -3.7 -2.8; 0.92 -2.8 -1.4; 1.11 -1.4 4.1"
+
+static void Supply_Row(SupplyModel row, const char[] model, const char[] scale, const char[] shape)
 {
 	strcopy(row.model, sizeof(row.model), model);
 	strcopy(row.scale, sizeof(row.scale), scale);
-	row.mins[0] = minX;
-	row.mins[1] = minY;
-	row.mins[2] = minZ;
-	row.maxs[0] = maxX;
-	row.maxs[1] = maxY;
-	row.maxs[2] = maxZ;
+	row.count = 0;
+	char part[96];
+	int at, next;
+	while (shape[at] != '\0' && (next = SplitString(shape[at], ";", part, sizeof(part))) != -1)
+	{
+		Supply_Part(row, part);
+		at += next;
+	}
+	if (shape[at] != '\0')
+	{
+		Supply_Part(row, shape[at]);
+	}
 }
 
-/** The supply model tables (plugin start). */
+/** Add one part of a shape to a row: a box, or a round layer as two crossed boxes. */
+static void Supply_Part(SupplyModel row, const char[] part)
+{
+	float n[6];
+	int count, at, len;
+	while (count < sizeof(n) && (len = StringToFloatEx(part[at], n[count])) > 0)
+	{
+		at += len;
+		count++;
+	}
+	if (count == 6)
+	{
+		Supply_AddBox(row, n[0], n[1], n[2], n[3], n[4], n[5]);
+	}
+	else if (count == 3 || count == 5)
+	{
+		float a = n[0] * SUPPLY_ROUND_LONG, b = n[0] * SUPPLY_ROUND_SHORT; // n[3], n[4]: the axis, 0 0 when not given
+		Supply_AddBox(row, n[3] - a, n[4] - b, n[1], n[3] + a, n[4] + b, n[2]);
+		Supply_AddBox(row, n[3] - b, n[4] - a, n[1], n[3] + b, n[4] + a, n[2]);
+	}
+	else
+	{
+		LogError("%s: shape part \"%s\" has %d numbers, not 3, 5 or 6", row.model, part, count);
+	}
+}
+
+static void Supply_AddBox(SupplyModel row, float minX, float minY, float minZ, float maxX, float maxY, float maxZ)
+{
+	if (row.count >= SUPPLY_PARTS)
+	{
+		LogError("%s: more than %d boxes", row.model, SUPPLY_PARTS);
+		return;
+	}
+	float mins[3], maxs[3];
+	mins[0] = minX;
+	mins[1] = minY;
+	mins[2] = minZ;
+	maxs[0] = maxX;
+	maxs[1] = maxY;
+	maxs[2] = maxZ;
+	int at = row.count * 6;
+	for (int k = 0; k < 3; k++)
+	{
+		row.parts[at + k] = mins[k];
+		row.parts[at + 3 + k] = maxs[k];
+		row.mins[k] = row.count == 0 || mins[k] < row.mins[k] ? mins[k] : row.mins[k];
+		row.maxs[k] = row.count == 0 || maxs[k] > row.maxs[k] ? maxs[k] : row.maxs[k];
+	}
+	row.count++;
+}
+
+/** The supply model tables (plugin start): table, model, scale, shape at scale 1. */
 void Supply_Tables()
 {
-	//         table                             model                                            scale   bounds at scale 1: mins                maxs
-	Supply_Row(g_SupplyDrop[HOLIDAY_NONE],       "models/props_island/mannco_case_small.mdl",     "2.0",  -25.1, -23.7, -23.0,    24.4, 23.7, 23.0);
-	Supply_Row(g_SupplyDrop[HOLIDAY_APRILFOOLS], "models/props_lakeside_event/bomb_temp.mdl",     "2.2",  -16.0, -16.0, -16.1,    16.2, 16.2, 25.0);
-	Supply_Row(g_SupplyDrop[HOLIDAY_BIRTHDAY],   "models/items/medkit_large_bday.mdl",            "2.0",  -22.9, -22.9, 0.0,      22.9, 22.9, 35.2);
-	Supply_Row(g_SupplyDrop[HOLIDAY_HALLOWEEN],  "models/props_halloween/jackolantern_01.mdl",    "3.0",  -24.3, -25.2, -0.1,     26.2, 25.4, 48.4);
-	Supply_Row(g_SupplyDrop[HOLIDAY_CHRISTMAS],  "models/props_foliage/tree_pine_huge_snow.mdl",  "0.5",  -249.3, -227.7, 0.0,    239.3, 243.7, 774.0);
+	Supply_Row(g_SupplyDrop[HOLIDAY_NONE], "models/props_island/mannco_case_small.mdl", "2.0", "-24.6 -23.2 -23 24 23.2 23");
+	Supply_Row(g_SupplyDrop[HOLIDAY_APRILFOOLS], "models/props_lakeside_event/bomb_temp.mdl", "2.2", SHAPE_BOMB);
+	Supply_Row(g_SupplyDrop[HOLIDAY_BIRTHDAY], "models/items/medkit_large_bday.mdl", "2.0", "22.5 3.45 8.7; 16.4 8.7 24.6 0.6 0.6; 13 24.6 27.2 -1.5 -1.5; 0.8 2 27.2 2.2 3.8 35.2");
+	Supply_Row(g_SupplyDrop[HOLIDAY_HALLOWEEN], "models/props_halloween/jackolantern_01.mdl", "3.0", SHAPE_PUMPKIN);
+	Supply_Row(g_SupplyDrop[HOLIDAY_CHRISTMAS], "models/props_foliage/tree_pine_huge_snow.mdl", "0.5",
+		"-42 -42 0 42 42 110; " ... // trunk
+		"214 110 232; 160.1 232 350; 132.7 350 464; " ... // branches, narrowing to the top
+		"118.6 464 580; 86 580 696 0 20; 29.1 696 774 0 24");
 
-	Supply_Row(g_SupplyChest[HOLIDAY_NONE],       "models/props_island/mannco_case_large.mdl",    "1.0",  -24.8, -44.5, -23.0,    24.8, 44.5, 23.0);
-	Supply_Row(g_SupplyChest[HOLIDAY_APRILFOOLS], "models/props_lakeside_event/bomb_temp.mdl",    "1.3",  -16.0, -16.0, -16.1,    16.2, 16.2, 25.0);
-	Supply_Row(g_SupplyChest[HOLIDAY_BIRTHDAY],   "models/items/medkit_medium_bday.mdl",          "2.0",  -18.7, -18.7, 0.0,      18.7, 18.7, 29.2);
-	Supply_Row(g_SupplyChest[HOLIDAY_HALLOWEEN],  "models/props_manor/coffin_01.mdl",             "1.0",  -62.6, -28.2, 0.0,      62.6, 28.2, 28.5);
-	Supply_Row(g_SupplyChest[HOLIDAY_CHRISTMAS],  "models/items/tf_gift.mdl",                     "2.5",  -10.3, -10.3, -0.1,     10.3, 10.3, 20.7);
+	Supply_Row(g_SupplyChest[HOLIDAY_NONE], "models/props_island/mannco_case_large.mdl", "1.0", "-24.3 -44 -23 24.5 44 23");
+	Supply_Row(g_SupplyChest[HOLIDAY_APRILFOOLS], "models/props_lakeside_event/bomb_temp.mdl", "1.3", SHAPE_BOMB);
+	Supply_Row(g_SupplyChest[HOLIDAY_BIRTHDAY], "models/items/medkit_medium_bday.mdl", "2.0", "18.4 3.45 5.7; 9.05 5.7 12.2 -1 0.5; 5.78 12.2 15.5 -2 2.2; -10.2 -2.5 15.5 5.5 3.5 18.4; 5.3 -4.2 18.4 10 -2 22.6; 7.8 -6.5 22.6 13.4 -4 29.1");
+	Supply_Row(g_SupplyChest[HOLIDAY_HALLOWEEN], "models/props_manor/coffin_01.mdl", "1.0", "-60.5 -25.5 0 60.5 25.5 23.8; -55 -20 23.8 55 20 28.5");
+	Supply_Row(g_SupplyChest[HOLIDAY_CHRISTMAS], "models/items/tf_gift.mdl", "2.5", SHAPE_GIFT);
 
-	Supply_Row(g_GemHoliday[HOLIDAY_NONE],       "",                                              "2.0",  0.0, 0.0, 0.0,          0.0, 0.0, 0.0);
-	Supply_Row(g_GemHoliday[HOLIDAY_APRILFOOLS], "models/props_lakeside_event/bomb_temp.mdl",     "1.0",  -16.0, -16.0, -16.1,    16.2, 16.2, 25.0);
-	Supply_Row(g_GemHoliday[HOLIDAY_BIRTHDAY],   "models/items/medkit_small_bday.mdl",            "1.5",  -6.8, -6.8, 0.0,        6.8, 6.8, 21.7);
-	Supply_Row(g_GemHoliday[HOLIDAY_HALLOWEEN],  "models/props_halloween/jackolantern_01.mdl",    "1.0",  -24.3, -25.2, -0.1,     26.2, 25.4, 48.4);
-	Supply_Row(g_GemHoliday[HOLIDAY_CHRISTMAS],  "models/items/tf_gift.mdl",                      "1.0",  -10.3, -10.3, -0.1,     10.3, 10.3, 20.7);
+	Supply_Row(g_GemHoliday[HOLIDAY_NONE], "", "2.0", "");
+	Supply_Row(g_GemHoliday[HOLIDAY_APRILFOOLS], "models/props_lakeside_event/bomb_temp.mdl", "1.0", SHAPE_BOMB);
+	Supply_Row(g_GemHoliday[HOLIDAY_BIRTHDAY], "models/items/medkit_small_bday.mdl", "1.5", "6.6 3.45 21.7");
+	Supply_Row(g_GemHoliday[HOLIDAY_HALLOWEEN], "models/props_halloween/jackolantern_01.mdl", "1.0", SHAPE_PUMPKIN);
+	Supply_Row(g_GemHoliday[HOLIDAY_CHRISTMAS], "models/items/tf_gift.mdl", "1.0", SHAPE_GIFT);
 
-	Supply_Row(g_Vault,                          "models/props_island/small_yeti_container01.mdl", "1.2", -58.2, -42.0, 0.0,      53.4, 42.0, 98.9);
+	Supply_Row(g_Vault, "models/props_island/small_yeti_container01.mdl", "1.2", "-57.6 -42 0 52.8 42 98.9");
 
-	Supply_Row(g_Faucet[0], "models/props_halloween/flask_tube.mdl",          "20.0", -1.2, -1.2, -7.4,   1.2, 1.2, 4.1);
-	Supply_Row(g_Faucet[1], "models/props_halloween/flask_erlenmeyer.mdl",    "20.0", -3.5, -3.5, -6.1,   3.5, 3.5, 4.1);
-	Supply_Row(g_Faucet[2], "models/props_halloween/flask_florence.mdl",      "20.0", -3.1, -3.1, -8.9,   3.1, 3.1, 4.1);
-	Supply_Row(g_Faucet[3], "models/props_halloween/flask_vial.mdl",          "20.0", -3.6, -3.6, -8.3,   3.6, 3.6, 2.6);
-	Supply_Row(g_Faucet[4], "models/props_halloween/flask_tub.mdl",           "20.0", -3.3, -3.3, -6.4,   3.3, 3.3, 4.1);
-	Supply_Row(g_Faucet[5], "models/props_halloween/flask_bottle.mdl",        "15.0", -3.1, -3.1, -18.1,  3.1, 3.1, 4.1);
-	Supply_Row(g_Faucet[6], "models/passtime/flasks/flask_bottle_red.mdl",    "15.0", -3.1, -3.1, -18.1,  3.1, 3.1, 4.1);
-	Supply_Row(g_Faucet[7], "models/passtime/flasks/flask_bottle_yellow.mdl", "15.0", -3.1, -3.1, -18.1,  3.1, 3.1, 4.1);
+	Supply_Row(g_Faucet[0], "models/props_halloween/flask_tube.mdl", "20.0", "0.92 -7.4 -1.4; 1.12 -1.4 3.2; 0.79 3.2 4.1");
+	Supply_Row(g_Faucet[1], "models/props_halloween/flask_erlenmeyer.mdl", "20.0", "3.36 -6.1 -4.5; 2.89 -4.5 -3.5; 2.26 -3.5 -2.5; 1.62 -2.5 -1.5; 1.16 -1.5 3.2; 0.8 3.2 4.1");
+	Supply_Row(g_Faucet[2], "models/props_halloween/flask_florence.mdl", "20.0", "1.88 -8.9 -7.6; 2.94 -7.6 -3.9; 1.97 -3.9 -3; 0.99 -3 -1.3; 1.12 -1.3 3.2; 0.79 3.2 4.1");
+	Supply_Row(g_Faucet[3], "models/props_halloween/flask_vial.mdl", "20.0", "3.49 -8.3 -5; 2.86 -5 -3.9; 1.93 -3.9 -3; 1.16 -3 1.7; 0.8 1.7 2.6");
+	Supply_Row(g_Faucet[4], "models/props_halloween/flask_tub.mdl", "20.0", "3.23 -6.4 0.4; 1.31 0.4 3.2; 0.79 3.2 4.1");
+	Supply_Row(g_Faucet[5], "models/props_halloween/flask_bottle.mdl", "15.0", SHAPE_BOTTLE);
+	Supply_Row(g_Faucet[6], "models/passtime/flasks/flask_bottle_red.mdl", "15.0", SHAPE_BOTTLE);
+	Supply_Row(g_Faucet[7], "models/passtime/flasks/flask_bottle_yellow.mdl", "15.0", SHAPE_BOTTLE);
 }
 
 char g_sOddityModels[][] =
@@ -277,7 +354,7 @@ int g_iVaultParent[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };
 int g_iSupplyChestParent[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };
 int g_iSupplyFaucetParent[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };
 int g_iSupplyDropTimeleft[TITAN_ENTITY_SLOTS];
-int g_iShotBox[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };      // visible supply prop → its shot box
+int g_iShotBox[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };      // visible supply prop → its first shot box; shot box → the next one
 int g_iShotBoxOwner[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... }; // shot box → its visible supply prop
 
 // ---- saved spawn positions (refreshed every 30–40 s from random players) ----

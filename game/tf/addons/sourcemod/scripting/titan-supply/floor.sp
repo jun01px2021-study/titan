@@ -83,6 +83,7 @@ static bool Floor_Launch(int entity, const float pos[3], bool spin)
 		return false;
 	}
 	ActivateEntity(entity);
+	Supply_PickupReach(entity);
 	SetEntityMoveType(entity, MOVETYPE_FLYGRAVITY);
 	Floor_SetFlyFlags(entity);
 	float vel[3], ang[3];
@@ -147,7 +148,7 @@ void Floor_SpawnGems(const float origin[3], int count, int source)
 		{
 			continue;
 		}
-		Supply_GrowBox(entity, g_GemHoliday[holiday]);
+		Supply_GemBox(entity, g_GemHoliday[holiday]);
 		SDKHook(entity, SDKHook_Touch, Hook_GemTouch);
 		Floor_KillOnPickup(entity, 30.0);
 	}
@@ -257,6 +258,7 @@ void Floor_SpawnXpVial(const float pos[3], int source)
 	}
 	ActivateEntity(entity);
 	SetEntityModel(entity, MDL_XPDROP);
+	Supply_PickupReach(entity);
 	SetEntityMoveType(entity, MOVETYPE_STEP);
 	SetEntProp(entity, Prop_Data, "m_nSkin", GetRandomInt(0, 6));
 	TeleportEntity(entity, pos, NULL_VECTOR, vel);

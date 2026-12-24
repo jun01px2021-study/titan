@@ -21,13 +21,12 @@ enum
 
 ArrayList g_hFalling;       // the physics props in the world, WATCH_* fields
 
-#define SUPPLY_SOLID_BBOX 2         // SOLID_BBOX: a world-aligned box; swept player and bullet traces stop at it (SOLID_OBB_YAW lets player hulls through)
 #define SUPPLY_COLLISION_DEBRIS 1   // COLLISION_GROUP_DEBRIS: collides with the world only
-#define SUPPLY_COLLISION_SHOTS 0    // COLLISION_GROUP_NONE: the shot box meets players, bullets, melee, projectiles and blast lines alike
+#define SUPPLY_PICKUP_REACH 8       // units around a pickup's box where a player takes it (TF2's own items: 24)
 #define SUPPLY_SPAWN_HEIGHT 8.0     // a carrier starts this far above its spawn point
 #define SUPPLY_LOOT_ABOVE 24.0      // landing loot starts this far above the top of the box (deeper than any gem box reaches below its origin)
 
-/** The collision box of a supply row in world units: its bounds × its scale. */
+/** The bounds of a supply row in world units: those of its shape × its scale. */
 void Supply_Box(const SupplyModel row, float mins[3], float maxs[3])
 {
 	float scale = StringToFloat(row.scale);
@@ -75,12 +74,11 @@ int Supply_CreateCarrier(const char[] classname, const char[] prefix, const floa
 }
 
 /**
- * The visible model of a supply prop on `carrier`: a prop_dynamic_override whose
- * box is the row's box (bounds × scale, turned to its spawn yaw), never the
- * model's own unscaled hull. Its shot box carries that box for players and
- * shots; the model itself stays out of every trace (see Supply_CreateShotBox).
- * `model` is usually row.model (the Halloween chest also uses coffin_02 with
- * coffin_01's box). `pos` receives its origin.
+ * The visible model of a supply prop on `carrier`: a prop_dynamic_override. Its
+ * shot boxes carry the row's shape for players and shots; the model itself
+ * stays out of every trace (see Supply_CreateShotBoxes) and only knows the
+ * bounds of the shape. `model` is usually row.model (the Halloween chest also
+ * uses coffin_02 with coffin_01's shape). `pos` receives its origin.
  */
 int Supply_CreateVisible(int carrier, const SupplyModel row, const char[] model, const char[] targetname, const float ang[3], float pos[3], int skin = -1)
 {
@@ -103,9 +101,9 @@ int Supply_CreateVisible(int carrier, const SupplyModel row, const char[] model,
 	}
 	DispatchSpawn(visible);
 	Supply_SetCollisionBox(visible, row, ang[1]);
-	if (Supply_CreateShotBox(carrier, visible, row, ang[1], pos))
+	if (Supply_CreateShotBoxes(carrier, visible, row, ang[1], pos))
 	{
-		// The shot box stands in for the model: a solid scaled model would still
+		// The shot boxes stand in for the model: a solid scaled model would still
 		// catch bullets on its own hitboxes, which modelscale throws off. The
 		// engine's AddSolidFlags (FSOLID_NOT_SOLID) also takes it out of the
 		// world's collision lists, which a bare m_usSolidFlags write does not.
@@ -117,106 +115,9 @@ int Supply_CreateVisible(int carrier, const SupplyModel row, const char[] model,
 }
 
 /**
- * The shot box of a visible supply prop (#925): a hidden info_target with the
- * row's box, riding the same carrier, and the only solid part of the prop.
- * Bullet and melee traces test a studio model's hitboxes, not its box, and
- * modelscale throws those off: the Christmas tree (scale 0.5) took no bullet
- * at all, and props scaled up caught shots well outside the model. A
- * model-less entity is hit on its box, so players stop at it and every shot,
- * rocket and blast that reaches it passes its damage on to the visible prop,
- * which keeps its health and damage hooks. False when no box could be made.
- */
-bool Supply_CreateShotBox(int carrier, int visible, const SupplyModel row, float yaw, const float pos[3])
-{
-	int box = CreateEntityByName("info_target");
-	if (!Titan_IsValidEnt(box) || !Titan_EntSlot(box) || !Titan_EntSlot(visible))
-	{
-		if (Titan_IsValidServerEnt(box))
-		{
-			RemoveEntity(box);
-		}
-		return false;
-	}
-	DispatchKeyValueVector(box, "origin", pos);
-	DispatchSpawn(box);
-	if (!Supply_SizeShotBox(box, row, yaw))
-	{
-		RemoveEntity(box);
-		return false;
-	}
-	SetEntityCollisionGroup(box, SUPPLY_COLLISION_SHOTS);
-	SetEntProp(box, Prop_Data, "m_takedamage", 2);
-	TeleportEntity(box, pos, NULL_VECTOR, NULL_VECTOR);
-	Titan_SetParent(carrier, box);
-	g_iShotBoxOwner[box] = EntIndexToEntRef(visible);
-	g_iShotBox[visible] = EntIndexToEntRef(box);
-	SDKHook(box, SDKHook_OnTakeDamage, Hook_ShotBoxDamage);
-	return true;
-}
-
-/**
- * Make a new shot box solid with the row's box (bounds × scale, turned to
- * `yaw`) through the engine's own SetSolid and SetSize, which also file it in
- * the world's collision lists at that size. Writing m_vecMins/Maxs alone left
- * those lists with the empty box it spawned with: players walked into it and
- * most shots missed it. False when VScript did not run.
- */
-bool Supply_SizeShotBox(int box, const SupplyModel row, float yaw)
-{
-	float mins[3], maxs[3], got[3];
-	Supply_Box(row, mins, maxs);
-	Supply_YawBox(mins, maxs, yaw);
-	char code[256];
-	FormatEx(code, sizeof(code), "self.SetSolid(%d);self.SetSize(Vector(%.3f,%.3f,%.3f),Vector(%.3f,%.3f,%.3f))",
-		SUPPLY_SOLID_BBOX, mins[0], mins[1], mins[2], maxs[0], maxs[1], maxs[2]);
-	SetVariantString(code);
-	AcceptEntityInput(box, "RunScriptCode"); // runs now, in this frame
-	GetEntPropVector(box, Prop_Send, "m_vecMaxs", got);
-	return GetVectorDistance(got, maxs) < 0.01;
-}
-
-/** A shot on a shot box hurts its visible supply prop instead (only one that takes damage: drops and vaults). */
-public Action Hook_ShotBoxDamage(int box, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3])
-{
-	int visible = EntRefToEntIndex(g_iShotBoxOwner[box]);
-	if (visible > 0 && GetEntProp(visible, Prop_Data, "m_takedamage") == 2)
-	{
-		SDKHooks_TakeDamage(visible, inflictor, attacker, damage, damagetype, weapon, damageForce, damagePosition, false);
-	}
-	return Plugin_Handled;
-}
-
-/** The visible supply prop of a shot box, else `entity` itself (aim traces meet the shot box first). */
-int Supply_ShotTarget(int entity)
-{
-	if (Titan_EntSlot(entity))
-	{
-		int visible = EntRefToEntIndex(g_iShotBoxOwner[entity]);
-		if (visible > 0)
-		{
-			return visible;
-		}
-	}
-	return entity;
-}
-
-/** A visible supply prop or its shot box is gone: remove the other half's link (and the shot box). */
-void Supply_ShotBoxDestroyed(int entity)
-{
-	int box = EntRefToEntIndex(g_iShotBox[entity]);
-	g_iShotBox[entity] = INVALID_ENT_REFERENCE;
-	g_iShotBoxOwner[entity] = INVALID_ENT_REFERENCE;
-	if (box > 0)
-	{
-		g_iShotBoxOwner[box] = INVALID_ENT_REFERENCE;
-		AcceptEntityInput(box, "Kill");
-	}
-}
-
-/**
- * A random spawn yaw in 90 degree steps. The collision box is world-aligned, so
- * only at 0, 90, 180 or 270 degrees does it match the turned model exactly; at a
- * diagonal yaw it would stand out past the model and stop players short of it.
+ * A random spawn yaw in 90 degree steps. The shot boxes are world-aligned, so
+ * only at 0, 90, 180 or 270 degrees do they match the turned model; at a
+ * diagonal yaw they would stand out past the model and stop players short of it.
  */
 float Supply_RandomYaw()
 {
@@ -249,9 +150,9 @@ void Supply_YawBox(float mins[3], float maxs[3], float yaw)
 }
 
 /**
- * Set the collision of a spawned supply prop to the row's box (bounds × scale)
- * turned to `yaw`, as a world-aligned SOLID_BBOX. Players walk into it and shots
- * hit it, also while it rides its carrier.
+ * Set the box of a spawned supply prop to the bounds of the row's shape turned
+ * to `yaw`. Its shot boxes do the colliding; this box says where the prop ends
+ * (Supply_LootPoint) and is solid only when no shot box could be made.
  */
 void Supply_SetCollisionBox(int entity, const SupplyModel row, float yaw = 0.0)
 {
@@ -280,26 +181,26 @@ void Supply_SetCollisionBox(int entity, const SupplyModel row, float yaw = 0.0)
 }
 
 /**
- * Grow a spawned pickup's touch box to cover the row's box (bounds × scale), so
- * a big holiday gem is picked up where it is seen. A row without bounds (the
- * plain gems) keeps the pickup's own box.
+ * Set a spawned gem's touch box to the bounds of the row's shape, so a big
+ * holiday gem is picked up where it is seen. A row without a shape (the plain
+ * gems) keeps the pickup's own box.
  */
-void Supply_GrowBox(int entity, const SupplyModel row)
+void Supply_GemBox(int entity, const SupplyModel row)
 {
-	float mins[3], maxs[3], own[3];
+	if (row.count == 0)
+	{
+		return;
+	}
+	float mins[3], maxs[3];
 	Supply_Box(row, mins, maxs);
-	GetEntPropVector(entity, Prop_Send, "m_vecMins", own);
-	for (int k = 0; k < 3; k++)
-	{
-		mins[k] = own[k] < mins[k] ? own[k] : mins[k];
-	}
-	GetEntPropVector(entity, Prop_Send, "m_vecMaxs", own);
-	for (int k = 0; k < 3; k++)
-	{
-		maxs[k] = own[k] > maxs[k] ? own[k] : maxs[k];
-	}
 	SetEntPropVector(entity, Prop_Send, "m_vecMins", mins);
 	SetEntPropVector(entity, Prop_Send, "m_vecMaxs", maxs);
+}
+
+/** A pickup is taken from SUPPLY_PICKUP_REACH around its box, not from TF2's 24 units. */
+void Supply_PickupReach(int entity)
+{
+	SetEntProp(entity, Prop_Send, "m_triggerBloat", SUPPLY_PICKUP_REACH);
 }
 
 /** A point above the top of the visible prop on `carrier`: loot thrown on landing must not start inside its box. */

@@ -13,7 +13,8 @@
 //
 // Modules (titan-supply/*.sp): globals, util, loot (emit + results), floor
 // (gems/badges/vials/crumpkins/gold + death drops), fragments (fragments and
-// item drops), outline (the coloured glow of loot), supplydrop, supplychest,
+// item drops), outline (the coloured glow of loot), shotbox (the solid part of
+// a prop, in the shape of its model), physics, supplydrop, supplychest,
 // faucet, vault, oddity, runes, looting ([RELOAD] looting, loot panel, M2+M3
 // camera), commands, panel (titan-hud side panel: April Fools bomb, supply
 // faucets).
@@ -57,6 +58,7 @@
 #include "titan-supply/globals.sp"
 #include "titan-supply/util.sp"
 #include "titan-supply/outline.sp"
+#include "titan-supply/shotbox.sp"
 #include "titan-supply/physics.sp"
 #include "titan-supply/loot.sp"
 #include "titan-supply/floor.sp"
