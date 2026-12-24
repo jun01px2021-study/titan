@@ -311,7 +311,7 @@ stock void Objective_PrintRewardAll(int client, const char[] method, const char[
 	// gets what the line has left after "\x01", the space and the reward.
 	char name[TITAN_CHAT_NAME_BYTES];
 	Objective_ChatName(client, name, sizeof(name));
-	int room = TITAN_CHAT_LINE_BYTES - 2 - strlen(reward);
+	int room = TITAN_CHAT_PRINT_BYTES - 2 - strlen(reward);
 	Titan_FitStyled(name, room > MAX_NAME_LENGTH / 2 ? room : MAX_NAME_LENGTH / 2);
 	for (int i = 1; i <= MaxClients; i++)
 	{

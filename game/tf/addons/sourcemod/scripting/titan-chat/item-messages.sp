@@ -125,7 +125,7 @@ static void ItemMessages_Print(int client, const char[] template, const char[] c
 	Format(name, sizeof(name), "%s\x07%s", name, color);
 	ReplaceString(text, sizeof(text), "{name}", name, true);
 	FormatEx(line, sizeof(line), "\x01\x07%s%s", color, text);
-	Titan_TidyChatLine(line);
+	Titan_TidyChatLine(line, TITAN_CHAT_PRINT_BYTES);
 	for (int target = 1; target <= MaxClients; target++)
 	{
 		if (Chat_IsHuman(target))

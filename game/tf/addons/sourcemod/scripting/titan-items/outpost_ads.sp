@@ -29,7 +29,7 @@
 /** Room for a name loadout before it is cut to the line. */
 #define OUTPOST_AD_STYLED_LEN 512
 /** Bytes a line has for text: its end and the first colour code are not. */
-#define OUTPOST_AD_LINE_BYTES (TITAN_CHAT_LINE_BYTES - 2)
+#define OUTPOST_AD_LINE_BYTES (TITAN_CHAT_PRINT_BYTES - 2)
 
 static ConVar g_cvAdGap;
 static ConVar g_cvAdPlayerGap;

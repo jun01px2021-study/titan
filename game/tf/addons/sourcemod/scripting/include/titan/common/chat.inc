@@ -26,6 +26,12 @@
 #define TITAN_CHAT_LINE_BYTES 253
 
 /**
+ * The same for PrintToChat (#1991): TF2 gets it as a TextMsg, which also holds
+ * the kind of message and four empty texts. The server drops a longer line.
+ */
+#define TITAN_CHAT_PRINT_BYTES 250
+
+/**
  * Makes a chat line safe for the TF2 client (#747) and returns its new length:
  * - cuts it to `maxBytes` - 1 bytes at a whole UTF-8 character,
  * - drops a colour code that the cut left short,
@@ -137,7 +143,7 @@ stock void Titan_PrintLine(int client, const char[] prefix, const char[] text)
 {
 	char line[TITAN_CHAT_LINE_BYTES + 64];
 	FormatEx(line, sizeof(line), "%s%s", prefix, text);
-	Titan_TidyChatLine(line);
+	Titan_TidyChatLine(line, TITAN_CHAT_PRINT_BYTES);
 	if (client == 0)
 	{
 		PrintToChatAll("%s", line);

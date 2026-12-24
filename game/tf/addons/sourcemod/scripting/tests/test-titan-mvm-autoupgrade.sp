@@ -50,8 +50,8 @@ public void OnPluginStart()
 	Tests_End();
 }
 
-/** TITAN_CHAT_LINE_BYTES (titan/common/chat.inc) less the closing NUL: a longer line is cut. */
-#define CHAT_LINE_MAX 252
+/** TITAN_CHAT_PRINT_BYTES (titan/common/chat.inc) less the closing NUL: a longer line is cut. */
+#define CHAT_LINE_MAX 249
 
 void Test_ChatLines()
 {
