@@ -155,7 +155,7 @@ export async function writeDay(
 		summary: clip(plainSummary(notes)),
 		type: notes.added.length > 0 ? ("new" as const) : ("fix" as const),
 	};
-	const key = { "source.id": day, "source.kind": "github" };
+	const key = { "source.id": day, "source.kind": "github" as const };
 	const row = await UpdateEntryModel.findOne(key)
 		.select("body.text link staffEditedAt")
 		.lean();
