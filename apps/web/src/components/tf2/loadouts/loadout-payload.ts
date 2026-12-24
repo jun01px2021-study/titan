@@ -59,6 +59,28 @@ function kept({
 	};
 }
 
+/** Whether two picks of an item have the same look: paint, effect, spells and
+ * all the rest. */
+export const sameLook = (a: KitItem, b: KitItem): boolean =>
+	JSON.stringify(kept(a)) === JSON.stringify(kept(b));
+
+/** What the account keeps of a class with this kit. */
+export const kitPayload = (
+	cls: LoadoutLink["cls"],
+	held: LoadoutLink["held"],
+	kit: Kit
+): LoadoutPayload => ({
+	class: cls,
+	held,
+	items: SLOT_IDS.flatMap((slot): LoadoutItem[] => {
+		const pick = kit[slot];
+		return pick
+			? [{ defindex: pick.defindex, slot: savedSlot(slot), ...kept(pick) }]
+			: [];
+	}),
+	schemaVersion: 1,
+});
+
 /**
  * What the account keeps of a builder loadout. A class that still wears what
  * it walked in with is saved in exactly that. The one effect of an older link
@@ -72,18 +94,7 @@ export function loadoutPayload(
 		loadout.kit ?? starterKit(catalog, loadout.cls),
 		loadout.effect
 	);
-	const items = SLOT_IDS.flatMap((slot): LoadoutItem[] => {
-		const pick = kit[slot];
-		return pick
-			? [{ defindex: pick.defindex, slot: savedSlot(slot), ...kept(pick) }]
-			: [];
-	});
-	return {
-		class: loadout.cls,
-		held: loadout.held,
-		items,
-		schemaVersion: 1,
-	};
+	return kitPayload(loadout.cls, loadout.held, kit);
 }
 
 /** The first thing the item rules refuse in a payload, in words; null when

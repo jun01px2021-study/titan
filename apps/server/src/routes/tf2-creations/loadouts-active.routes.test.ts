@@ -10,6 +10,12 @@ import type {
 	WornItems,
 } from "@hype/contracts/tf2-creations/active";
 import type { Loadout } from "@hype/contracts/tf2-creations/loadout";
+import type {
+	PresetChange,
+	SavedPresets,
+} from "@hype/contracts/tf2-creations/preset-changes";
+import { weaponSlotId } from "@hype/contracts/weapon-loadout";
+import { sleep } from "bun";
 
 import { clearFlagsCache, setFlag } from "../../services/core/flags";
 import { clearCache } from "../../services/stats/cache";
@@ -324,4 +330,156 @@ test("how many players wear an item: each counts once, no name", async () => {
 		],
 	});
 	clearCache(WORN_ITEMS_KEY);
+});
+
+describe("many classes and presets in one request", () => {
+	const PATH = "/active/presets";
+	const hat = (cls: "scout" | "soldier"): Loadout["Payload"] => ({
+		class: cls,
+		held: "primary",
+		items: [
+			{
+				defindex: cls === "scout" ? 126 : 378,
+				paint: 1,
+				quality: "strange",
+				slot: "cosmetic",
+			},
+		],
+		schemaVersion: 1,
+	});
+	const put = (user: SessionUser | null, changes: PresetChange[]) =>
+		call("PUT", PATH, user, { body: { changes } });
+	const save = async (user: SessionUser, changes: PresetChange[]) =>
+		(await ok<SavedPresets>(await put(user, changes))).presets;
+	const rows = (user: SessionUser) =>
+		db.Tf2ActiveLoadoutModel.countDocuments({ userId: user.id });
+
+	test("two classes in two presets, and back again", async () => {
+		const ann = await makeUser();
+		await pick(ann, 0, STOCK_SCOUT_PAYLOAD);
+		const saved = await save(ann, [
+			{ payload: hat("scout"), preset: 0 },
+			{ payload: hat("soldier"), preset: 0 },
+			{ payload: hat("soldier"), preset: 3 },
+		]);
+		expect(saved.map(({ preset }) => preset)).toEqual([0, 3]);
+		expect(saved[0]?.loadouts).toHaveLength(2);
+		expect(saved[1]?.loadouts).toMatchObject([
+			{ name: "Soldier D", payload: hat("soldier") },
+		]);
+		// The Scout keeps his loadout: only its items changed.
+		expect(await inPreset(ann, 0)).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ name: "Scout A", payload: hat("scout") }),
+				expect.objectContaining({ name: "Soldier A" }),
+			])
+		);
+		expect(await rows(ann)).toBe(3);
+
+		// Undo sends what each class had: nothing on the Soldier.
+		const back = await save(ann, [
+			{ payload: STOCK_SCOUT_PAYLOAD, preset: 0 },
+			{ payload: { ...hat("soldier"), items: [] }, preset: 0 },
+			{ payload: { ...hat("soldier"), items: [] }, preset: 3 },
+		]);
+		const items = back.flatMap(({ loadouts }) =>
+			loadouts.map(({ class: cls, payload }) => [cls, payload.items.length])
+		);
+		expect(items.toSorted()).toEqual([
+			["scout", 3],
+			["soldier", 0],
+			["soldier", 0],
+		]);
+	});
+
+	test("the same request twice at once makes one loadout a class", async () => {
+		const ann = await makeUser();
+		const changes = [
+			{ payload: hat("scout"), preset: 0 },
+			{ payload: hat("soldier"), preset: 0 },
+		];
+		await Promise.all([save(ann, changes), save(ann, changes)]);
+		expect(await rows(ann)).toBe(2);
+		expect(await db.Tf2CreationModel.countDocuments({ userId: ann.id })).toBe(
+			2
+		);
+	});
+
+	test("the game is told when only the items change", async () => {
+		const ann = await makeUser();
+		await save(ann, [{ payload: hat("scout"), preset: 0 }]);
+		const told = async () =>
+			Number(
+				(await db.Tf2ActiveLoadoutModel.findOne({ userId: ann.id }).lean())
+					?.updatedAt
+			);
+		const before = await told();
+		await sleep(5);
+		await save(ann, [{ payload: STOCK_SCOUT_PAYLOAD, preset: 0 }]);
+		expect(await told()).toBeGreaterThan(before);
+	});
+
+	test("one refused item saves nothing", async () => {
+		const ann = await makeUser();
+		// A Soldier's hat on the Scout.
+		const wrong = { ...hat("scout"), items: hat("soldier").items };
+		await expectError(
+			await put(ann, [
+				{ payload: hat("soldier"), preset: 0 },
+				{ payload: wrong, preset: 1 },
+			]),
+			400,
+			"LOADOUT_ITEMS_INVALID"
+		);
+		expect(await rows(ann)).toBe(0);
+		expect(await db.Tf2CreationModel.countDocuments({ userId: ann.id })).toBe(
+			0
+		);
+	});
+
+	test("a kept weapon leaves its slot, and one that is gone stops it all", async () => {
+		const ann = await makeUser();
+		const slot = { preset: 0, slot: weaponSlotId(1, 0) };
+		await db.LoadoutSlotModel.create({
+			...slot,
+			inventoryId: new db.mongoose.Types.ObjectId(),
+			itemId: new db.mongoose.Types.ObjectId(),
+			steamId: ann.steamId,
+			userId: ann.id,
+		});
+		const picked = () =>
+			db.LoadoutSlotModel.countDocuments({ ...slot, userId: ann.id });
+		await expectError(
+			await put(ann, [
+				{
+					kept: [{ inventoryId: "0123456789abcdef01234567", slot: 0 }],
+					payload: STOCK_SCOUT_PAYLOAD,
+					preset: 0,
+				},
+			]),
+			404,
+			"ITEM_NOT_FOUND"
+		);
+		expect(await rows(ann)).toBe(0);
+		expect(await picked()).toBe(1);
+		await save(ann, [
+			{
+				kept: [{ inventoryId: null, slot: 0 }],
+				payload: STOCK_SCOUT_PAYLOAD,
+				preset: 0,
+			},
+		]);
+		expect(await picked()).toBe(0);
+	});
+
+	test("a class twice, no change at all, and other players are refused", async () => {
+		const ann = await makeUser();
+		const twice = { payload: hat("scout"), preset: 0 };
+		await expectError(await put(ann, [twice, twice]), 400, "VALIDATION_ERROR");
+		await expectError(await put(ann, []), 400, "VALIDATION_ERROR");
+		expect((await put(null, [twice])).status).toBe(401);
+		await ban(ann);
+		expect((await put(ann, [twice])).status).toBe(403);
+		expect(await rows(ann)).toBe(0);
+	});
 });

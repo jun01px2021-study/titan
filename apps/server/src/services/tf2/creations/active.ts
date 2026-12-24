@@ -13,6 +13,7 @@ import {
 	Tf2CreationModel,
 	type Tf2CreationRecord,
 } from "@hype/db";
+import { ambientSession } from "@hype/db/lib/tx";
 import { z } from "zod";
 
 import { retryOnDuplicate } from "../../workshop/social-tx";
@@ -30,13 +31,19 @@ const payloadClass = z.object({ class: loadoutContract.payload.shape.class });
 export const classOf = (record: Pick<Tf2CreationRecord, "payload">): TfClass =>
 	payloadClass.parse(record.payload).class;
 
-/** The user's active loadouts in a preset. A row whose loadout is gone, or is
- * for another class by now, counts as none. */
-export async function wornLoadouts(
+/** The user's active loadouts in some presets. A row whose loadout is gone, or
+ * is for another class by now, counts as none. */
+export async function wornInPresets(
 	userId: Id,
-	preset: number
-): Promise<WornLoadout[]> {
-	const rows = await Tf2ActiveLoadoutModel.find({ preset, userId }).lean();
+	presets: readonly number[],
+	session: mongoose.ClientSession | null = ambientSession()
+): Promise<(WornLoadout & { preset: number })[]> {
+	const rows = await Tf2ActiveLoadoutModel.find({
+		preset: { $in: presets },
+		userId,
+	})
+		.session(session)
+		.lean();
 	if (rows.length === 0) {
 		return [];
 	}
@@ -44,15 +51,23 @@ export async function wornLoadouts(
 		_id: { $in: rows.map((row) => row.creationId) },
 		kind: loadoutContract.kind,
 		userId,
-	}).lean();
+	})
+		.session(session)
+		.lean();
 	const byId = new Map(records.map((record) => [String(record._id), record]));
 	return rows.flatMap((row) => {
 		const record = byId.get(String(row.creationId));
 		return record && classOf(record) === row.class
-			? [{ class: row.class, record }]
+			? [{ class: row.class, preset: row.preset, record }]
 			: [];
 	});
 }
+
+/** The user's active loadouts in one preset. */
+export const wornLoadouts = (
+	userId: Id,
+	preset: number
+): Promise<WornLoadout[]> => wornInPresets(userId, [preset]);
 
 export async function activeLoadouts(
 	userId: Id,

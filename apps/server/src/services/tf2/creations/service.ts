@@ -14,6 +14,7 @@ import { Tf2CreationModel, type Tf2CreationRecord } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import type { CursorPage } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
+import type { ClientSession } from "mongoose";
 import { z } from "zod";
 
 import { assertOwner, assertReadable } from "./access";
@@ -221,7 +222,48 @@ export function createCreationService<Contract extends CreationContract>(
 		};
 	}
 
+	/** The same for several, in turn: the first refused one is the answer. */
+	async function checkPayloads(payloads: readonly unknown[]): Promise<void> {
+		for (const payload of payloads) {
+			// biome-ignore lint/performance/noAwaitInLoops: the item lists are read once and kept
+			await checkPayload(payload);
+		}
+	}
+
 	return {
+		/**
+		 * Adds several private ones of the owner in the caller's transaction, all
+		 * or none. The payloads have passed `checkPayloads` before it began.
+		 */
+		async addPrivate(
+			userId: string,
+			inputs: readonly Pick<CreateInput, "name" | "payload">[],
+			session: ClientSession
+		): Promise<Tf2CreationRecord[]> {
+			if (inputs.length === 0) {
+				return [];
+			}
+			if (
+				(await ownedBy(userId).session(session)) + inputs.length >
+				maxPerOwner
+			) {
+				throw quotaExceeded();
+			}
+			const made = await Tf2CreationModel.create(
+				inputs.map(({ name, payload }) => ({
+					forkedFrom: null,
+					kind: contract.kind,
+					name,
+					payload,
+					slug: newSlug(),
+					userId,
+					visibility: "private" as const,
+				})),
+				{ ordered: true, session }
+			);
+			return made.map((record) => record.toObject());
+		},
+
 		/** Public creations only, with the kind's filters, newest or most saved first. */
 		browse: (query: BrowseQuery): Promise<CreationPage> =>
 			listPage(
@@ -229,6 +271,8 @@ export function createCreationService<Contract extends CreationContract>(
 				BROWSE_ORDER[query.sort],
 				query
 			),
+
+		checkPayloads,
 
 		async create(userId: string, input: CreateInput): Promise<PresentedDetail> {
 			checkName(input.name);

@@ -4,7 +4,7 @@
 // a slot opens it in the backpack; pressing a weapon slot also puts that
 // weapon in the merc's hands. An empty slot is the player's own item in game.
 
-import type { ClassCatalog, TeamId } from "@hype/tf-stage";
+import type { ClassCatalog, TeamId, TfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -17,6 +17,8 @@ import {
 	Tf2NameTile,
 } from "@/components/items/tf2-item-tile";
 
+import { ClassPortrait } from "./class-picker";
+import { classTitle } from "./classes";
 import { kitEntry } from "./gold-items";
 import { cardName, wornName, wornTone } from "./item-quality";
 import type { Kit, KitItem, SlotId } from "./loadout-kit";
@@ -42,7 +44,31 @@ export interface SlotStandIn {
 	says: string;
 }
 
+/** As many faces as fit under a slot; the rest is a number. */
+const FACES = 4;
+
+/** The other classes that wear the same item, small. */
+export function ClassFaces({ classes }: { classes: readonly TfClass[] }) {
+	const shown = classes.length > FACES + 1 ? classes.slice(0, FACES) : classes;
+	const rest = classes.length - shown.length;
+	return (
+		<span aria-hidden className="flex items-center gap-0.5">
+			{shown.map((cls) => (
+				<span className="h-5 w-4 overflow-hidden rounded-sm bg-tint" key={cls}>
+					<ClassPortrait cls={cls} />
+				</span>
+			))}
+			{rest > 0 ? (
+				<span className="text-[11px] text-muted-foreground tabular-nums">
+					+{rest}
+				</span>
+			) : null}
+		</span>
+	);
+}
+
 export function LoadoutSlots({
+	alsoOn = {},
 	at,
 	catalog,
 	className,
@@ -53,6 +79,8 @@ export function LoadoutSlots({
 	standIns = {},
 	team,
 }: {
+	/** The other classes that wear the item of a slot. */
+	alsoOn?: Readonly<Partial<Record<SlotId, readonly TfClass[]>>>;
 	/** The slot open in the backpack; null when none is. */
 	at: SlotId | null;
 	/** Null while the catalog loads. */
@@ -75,6 +103,7 @@ export function LoadoutSlots({
 		>
 			{slots.map(({ id, name }) => (
 				<SlotButton
+					alsoOn={standIns[id] ? undefined : alsoOn[id]}
 					catalog={catalog}
 					held={id === held}
 					key={id}
@@ -134,6 +163,7 @@ const nameColor = (pick: KitItem | undefined) =>
 		: undefined;
 
 function SlotButton({
+	alsoOn = [],
 	catalog,
 	held,
 	name,
@@ -144,6 +174,7 @@ function SlotButton({
 	standIn,
 	team,
 }: {
+	alsoOn?: readonly TfClass[];
 	catalog: ClassCatalog | null;
 	/** The weapon in the merc's hands. */
 	held: boolean;
@@ -160,6 +191,7 @@ function SlotButton({
 	// A pick the item list has not named, or not yet, is still a pick.
 	const picked = item?.name ?? (pick ? "TF2 item" : undefined);
 	const words = item ? wornWords(item.full, item.look, pick?.paint) : picked;
+	const others = alsoOn.map(classTitle).join(", ");
 	return (
 		<button
 			aria-pressed={open}
@@ -168,7 +200,7 @@ function SlotButton({
 			type="button"
 		>
 			<PictureLabel
-				label={`${name}: ${standIn?.says ?? words ?? "your own item"}${held ? ", in hand" : ""}`}
+				label={`${name}: ${standIn?.says ?? words ?? "your own item"}${held ? ", in hand" : ""}${others && `, also on ${others}`}`}
 			>
 				<span className="relative block">
 					{standIn?.picture ?? (
@@ -192,6 +224,7 @@ function SlotButton({
 					</span>
 					{standIn?.note}
 				</span>
+				{others ? <ClassFaces classes={alsoOn} /> : null}
 			</PictureLabel>
 		</button>
 	);

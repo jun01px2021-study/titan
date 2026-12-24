@@ -66,3 +66,39 @@ export const filledClasses = (
 				({ slot }) => pickedIn(kept, { classType, preset, slot }) !== null
 			)
 	).map(({ id }) => id);
+
+/** A weapon kept in MvM that a class holds. */
+export interface KeptInHand {
+	inventoryId: string;
+	name: string;
+	/** Its slot as the kept weapons count them, 0 to 2. */
+	place: number;
+}
+
+/** One class in one preset. */
+export interface ClassWear {
+	cls: WeaponClassId;
+	held: WeaponSlot;
+	/** These go before the TF2 weapon of the same slot. */
+	kept: Partial<Record<WeaponSlot, KeptInHand>>;
+	kit: Kit;
+	preset: number;
+}
+
+/** All nine classes in a preset, in TF2's order. */
+export const classWears = (
+	kept: WeaponLoadoutData,
+	worn: PresetLoadouts | undefined,
+	preset: number
+): ClassWear[] =>
+	WEAPON_CLASSES.map((cls) => {
+		const hands: ClassWear["kept"] = {};
+		for (const slot of ["primary", "secondary", "melee"] as const) {
+			const { inUse, place } = keptIn(kept, cls, preset, slot);
+			if (inUse && place !== null) {
+				const { inventoryId, name } = inUse;
+				hands[slot] = { inventoryId, name, place };
+			}
+		}
+		return { cls: cls.id, kept: hands, preset, ...wornBy(worn, cls.id) };
+	});

@@ -5,10 +5,12 @@ import { ApiError } from "@/lib/api-client";
 import { type LoadoutLink, readLoadout } from "../loadout-link";
 import { loadoutErrorText } from "./loadout-errors";
 import {
+	kitPayload,
 	loadoutPayload,
 	openHref,
 	payloadLoadout,
 	payloadProblem,
+	sameLook,
 	samePayload,
 } from "./loadout-payload";
 
@@ -151,6 +153,31 @@ describe("loadout payload", () => {
 
 	test("opens in the builder by its share slug", () => {
 		expect(openHref("abc123")).toBe("/loadout/tf2?l=abc123");
+	});
+});
+
+describe("the look of an item", () => {
+	const HAT = { defindex: 378, paint: 15_185_211, unusual: 13 };
+
+	test("is the same when a part of it is only written as off", () => {
+		expect(sameLook(HAT, { ...HAT, australium: false })).toBe(true);
+	});
+
+	test("differs by its paint, its effect or a spell", () => {
+		expect(sameLook(HAT, { ...HAT, paint: 1 })).toBe(false);
+		expect(sameLook(HAT, { defindex: 378, paint: 15_185_211 })).toBe(false);
+		expect(sameLook(HAT, { ...HAT, spells: ["voices-from-below"] })).toBe(
+			false
+		);
+	});
+
+	test("a class with nothing on is saved with no items", () => {
+		expect(kitPayload("medic", "melee", {})).toEqual({
+			class: "medic",
+			held: "melee",
+			items: [],
+			schemaVersion: 1,
+		});
 	});
 });
 

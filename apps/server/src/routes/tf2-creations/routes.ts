@@ -47,7 +47,8 @@ const SMALL_BODY_BYTES = 1024;
 
 const slugParam = z.object({ slug: slugSchema });
 
-const limitBody = (maxSize: number) =>
+/** Refuses a larger body with a 413. */
+export const limitBody = (maxSize: number) =>
 	bodyLimit({
 		maxSize,
 		onError: (c) =>

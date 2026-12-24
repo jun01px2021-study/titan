@@ -7,7 +7,7 @@
 // first press of a slot; on a phone it is a drawer.
 
 import type { WeaponClass, WeaponCopy } from "@hype/contracts/weapon-loadout";
-import type { ClassCatalog } from "@hype/tf-stage";
+import type { ClassCatalog, TfClass } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -26,11 +26,13 @@ import {
 } from "@hype/ui/components/tabs";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useState } from "react";
 
 import { SKULLET_BLOCK, SkeletonOf } from "@/components/site/skullet";
 import { Backpack } from "@/components/tf2/backpack";
 import { SAMPLE_CATALOG } from "@/components/tf2/backpack-sample";
-import { sameItem } from "@/components/tf2/gold-items";
+import { kitEntry, sameItem } from "@/components/tf2/gold-items";
+import { wornName } from "@/components/tf2/item-quality";
 import {
 	isCosmeticSlot,
 	isWeaponSlot,
@@ -43,6 +45,9 @@ import {
 } from "@/components/tf2/loadout-kit";
 import { CatalogFailed, PickDetails } from "@/components/tf2/pick-details";
 import type { TauntsState } from "@/components/tf2/use-catalog";
+
+import { SpreadPanel } from "./spread/spread-panel";
+import { SpreadRow } from "./spread/spread-row";
 
 /* The kept weapons bring the site's item picker: a chunk of its own. */
 const KeptWeapons = dynamic(
@@ -80,6 +85,17 @@ interface PickerProps {
 	slot: SlotId;
 }
 
+interface ListProps extends PickerProps {
+	/** Opens the choice of classes, with these ticked. */
+	onSpread: (ticked: TfClass[]) => void;
+}
+
+/** The item as its slot names it. */
+function nameOf(catalog: ClassCatalog | null, item: KitItem): string {
+	const entry = catalog && kitEntry(catalog, item);
+	return entry ? wornName(item, entry.n) : "The item";
+}
+
 export function Tf2SlotPicker({
 	note,
 	onClose,
@@ -91,12 +107,27 @@ export function Tf2SlotPicker({
 	onClose: () => void;
 	open: boolean;
 }) {
-	const { cls, slot } = picker;
+	const { catalog, cls, kit, preset, slot } = picker;
+	const [spread, setSpread] = useState<{
+		slot: SlotId;
+		ticked: TfClass[];
+	} | null>(null);
 	const name = SLOTS.find(({ id }) => id === slot)?.name ?? slot;
+	const item = kit[slot];
+	// The choice of classes is of the item in the slot it was opened from.
+	const choosing = item && spread?.slot === slot ? { item, ...spread } : null;
+	const about = choosing
+		? "Each class gets it with this look: paint, effect, spells and all."
+		: note;
+	const lists: ListProps = {
+		...picker,
+		onSpread: (ticked) => setSpread({ slot, ticked }),
+	};
 	return (
 		<Dialog
 			onOpenChange={(next) => {
 				if (!next) {
+					setSpread(null);
 					onClose();
 				}
 			}}
@@ -105,27 +136,44 @@ export function Tf2SlotPicker({
 			<DialogContent className="gap-3 sm:max-w-5xl md:flex md:h-[min(85dvh,48rem)] md:flex-col">
 				<DialogHeader className="gap-2 bg-popover pb-1">
 					<DialogTitle>
-						{cls.name}: {name}
+						{choosing
+							? `${nameOf(catalog, choosing.item)} on more classes`
+							: `${cls.name}: ${name}`}
 					</DialogTitle>
-					<DialogDescription>{note}</DialogDescription>
+					<DialogDescription>{about}</DialogDescription>
 				</DialogHeader>
-				<div className="-mx-1 min-w-0 px-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
+				{/* It stays while the classes are chosen, with its search. */}
+				<div
+					className="-mx-1 min-w-0 px-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain"
+					hidden={choosing !== null}
+				>
 					{isWeaponSlot(slot) ? (
-						<WeaponLists {...picker} slot={slot} />
+						<WeaponLists {...lists} slot={slot} />
 					) : (
-						<ItemList {...picker} />
+						<ItemList {...lists} />
 					)}
 				</div>
-				<DialogFooter className="flex-row justify-end">
-					<DialogClose render={<Button />}>Done</DialogClose>
-				</DialogFooter>
+				{choosing ? (
+					<SpreadPanel
+						item={choosing.item}
+						name={nameOf(catalog, choosing.item)}
+						onBack={() => setSpread(null)}
+						preset={preset}
+						slot={slot}
+						start={choosing.ticked}
+					/>
+				) : (
+					<DialogFooter className="flex-row justify-end">
+						<DialogClose render={<Button />}>Done</DialogClose>
+					</DialogFooter>
+				)}
 			</DialogContent>
 		</Dialog>
 	);
 }
 
 /** A weapon slot has two lists: all of TF2, and what was kept in MvM. */
-function WeaponLists(picker: PickerProps & { slot: WeaponSlot }) {
+function WeaponLists(picker: ListProps & { slot: WeaponSlot }) {
 	const { cls, keptCount, keptInUse, preset, slot } = picker;
 	return (
 		<Tabs
@@ -159,8 +207,10 @@ function ItemList({
 	kit,
 	listState,
 	onPick,
+	onSpread,
+	preset,
 	slot,
-}: PickerProps) {
+}: ListProps) {
 	const saved = kit[slot];
 	return (
 		<div className="space-y-3">
@@ -211,6 +261,16 @@ function ItemList({
 										slot={slot}
 										team="red"
 									/>
+									{slot === "pda2" ? null : (
+										<SpreadRow
+											cls={cls.id}
+											item={pick}
+											name={nameOf(items, pick)}
+											onChoose={onSpread}
+											preset={preset}
+											slot={slot}
+										/>
+									)}
 								</div>
 							) : (
 								<p className="hidden self-center text-pretty text-center text-muted-foreground text-sm lg:block">

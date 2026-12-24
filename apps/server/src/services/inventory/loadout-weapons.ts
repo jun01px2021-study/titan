@@ -33,6 +33,7 @@ import {
 	type mongoose,
 	StoreItemModel,
 } from "@hype/db";
+import { ambientSession } from "@hype/db/lib/tx";
 
 import { type ClassItems, createClassItems } from "../tf2/catalog/class-items";
 import { tf2JsonSource } from "../tf2/catalog/source";
@@ -277,7 +278,8 @@ export async function setWeapon(
 	preset: number,
 	classType: number,
 	slot: number,
-	inventoryId: string | null
+	inventoryId: string | null,
+	session: mongoose.ClientSession | null = ambientSession()
 ): Promise<{ pick: WeaponPick | null }> {
 	assertWeaponSlot(preset, classType, slot);
 	const slotId = weaponSlotId(classType, slot);
@@ -286,13 +288,15 @@ export async function setWeapon(
 			preset,
 			slot: slotId,
 			userId: owner.userId,
-		});
+		}).session(session);
 		return { pick: null };
 	}
 	const copy = await InventoryItemModel.findOne(
 		{ _id: inventoryId, userId: owner.userId },
 		{ itemId: 1, weapon: 1, wrap: 1 }
-	).lean();
+	)
+		.session(session)
+		.lean();
 	if (!copy) {
 		throw itemNotFound();
 	}
@@ -323,7 +327,7 @@ export async function setWeapon(
 				steamId: owner.steamId,
 			},
 		},
-		{ upsert: true }
+		{ session, upsert: true }
 	);
 	return { pick: { classType, inventoryId: String(copy._id), slot } };
 }

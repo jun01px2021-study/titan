@@ -296,6 +296,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"PUT /api/tf2/creations/loadouts/:slug/save",
 	"PUT /api/tf2/creations/loadouts/active",
 	"DELETE /api/tf2/creations/loadouts/active/:class",
+	"PUT /api/tf2/creations/loadouts/active/presets",
 	"PUT /api/tf2/creations/loadouts/active/presets/:preset",
 	"POST /api/tf2/creations/missions",
 	"DELETE /api/tf2/creations/missions/:slug",

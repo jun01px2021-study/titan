@@ -6,6 +6,7 @@
 
 import type { TfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
+import { CheckIcon } from "lucide-react";
 import { type KeyboardEvent as KeyPress, useEffect, useRef } from "react";
 
 import { isForEditor } from "@/components/mvm/use-edit-keys";
@@ -39,6 +40,17 @@ export function ClassPortrait({
 
 const TILE =
 	"group relative aspect-[4/5] overflow-hidden rounded-md sm:rounded-lg";
+
+/** A portrait is a little grey until its class is picked or pointed at. */
+const PORTRAIT =
+	"opacity-80 saturate-50 transition group-hover:opacity-100 group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100 group-aria-pressed:opacity-100 group-aria-pressed:saturate-100 motion-reduce:transition-none";
+
+const COLUMNS = {
+	all: "grid-cols-[repeat(10,minmax(0,4.5rem))]",
+	nine: "grid-cols-[repeat(9,minmax(0,4.5rem))]",
+} as const;
+
+const ALL = cn(TILE, "font-display font-extrabold text-[15px] uppercase");
 
 /** Runs `onPick` for the keys 1 to 9, while the row is on screen. Text boxes,
  * open dialogs and menus keep their keys. */
@@ -110,17 +122,12 @@ export function ClassPicker({
 			<div
 				className={cn(
 					"grid gap-0.5 sm:gap-1",
-					onAll
-						? "grid-cols-[repeat(10,minmax(0,4.5rem))]"
-						: "grid-cols-[repeat(9,minmax(0,4.5rem))]"
+					onAll ? COLUMNS.all : COLUMNS.nine
 				)}
 			>
 				{onAll ? (
 					<Choice
-						className={cn(
-							TILE,
-							"font-display font-extrabold text-[15px] uppercase"
-						)}
+						className={ALL}
 						data-class="all"
 						on={at === null}
 						onClick={onAll}
@@ -142,16 +149,66 @@ export function ClassPicker({
 							onKeyDown={onArrow}
 							title={`${name}, key ${CLASS_KEYS[index]}${dot ? ", has items picked" : ""}`}
 						>
-							<ClassPortrait
-								className="opacity-80 saturate-50 transition group-hover:opacity-100 group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100 group-aria-pressed:opacity-100 group-aria-pressed:saturate-100 motion-reduce:transition-none"
-								cls={id}
-							/>
+							<ClassPortrait className={PORTRAIT} cls={id} />
 							{dot ? (
 								<span
 									aria-hidden
 									className="absolute top-1 right-1 size-2 rounded-full bg-primary ring-2 ring-card group-aria-pressed:bg-primary-foreground group-aria-pressed:ring-primary"
 									data-filled
 								/>
+							) : null}
+						</Choice>
+					);
+				})}
+			</div>
+		</fieldset>
+	);
+}
+
+/** The same row to tick many classes in, with All before them. A class that is
+ * not in `can` can't be ticked. */
+export function ClassTicks({
+	can,
+	onChange,
+	ticked,
+}: {
+	can: readonly TfClass[];
+	onChange: (ticked: TfClass[]) => void;
+	ticked: readonly TfClass[];
+}) {
+	const all = can.length > 0 && can.every((id) => ticked.includes(id));
+	return (
+		<fieldset aria-label="Classes" className="min-w-0">
+			<div className={cn("grid gap-0.5 sm:gap-1", COLUMNS.all)}>
+				<Choice
+					className={ALL}
+					disabled={can.length === 0}
+					on={all}
+					onClick={() => onChange(all ? [] : [...can])}
+				>
+					All
+				</Choice>
+				{CLASSES.map(({ id, name }) => {
+					const on = ticked.includes(id);
+					return (
+						<Choice
+							aria-label={name}
+							className={TILE}
+							disabled={!can.includes(id)}
+							key={id}
+							on={on}
+							onClick={() =>
+								onChange(
+									on ? ticked.filter((other) => other !== id) : [...ticked, id]
+								)
+							}
+							title={name}
+						>
+							<ClassPortrait className={PORTRAIT} cls={id} />
+							{on ? (
+								<span className="absolute right-0.5 bottom-0.5 rounded-full bg-primary p-0.5 text-primary-foreground">
+									<CheckIcon aria-hidden className="size-3" strokeWidth={3} />
+								</span>
 							) : null}
 						</Choice>
 					);

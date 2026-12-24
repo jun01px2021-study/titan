@@ -14,6 +14,10 @@ import {
 	TF2_CREATIONS_API_PATH,
 	type TfClass,
 } from "@hype/contracts/tf2-creations/index";
+import type {
+	PresetChange,
+	SavedPresets,
+} from "@hype/contracts/tf2-creations/preset-changes";
 
 import { api } from "@/lib/api-client";
 
@@ -118,6 +122,13 @@ export function savePresetLoadout({
 	preset: number;
 }): Promise<PresetLoadouts> {
 	return api.put<PresetLoadouts>(presetPath(preset), payload);
+}
+
+/** Saves many classes and presets together, or none of them. */
+export function savePresetLoadouts(
+	changes: readonly PresetChange[]
+): Promise<SavedPresets> {
+	return api.put<SavedPresets>(`${ACTIVE_PATH}/presets`, { changes });
 }
 
 /** Copies a loadout I can read into my own list. */

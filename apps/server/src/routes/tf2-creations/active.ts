@@ -10,8 +10,10 @@
 //
 //   GET    /active/presets/:preset   user  what I wear in it, with every item
 //   PUT    /active/presets/:preset   user  one class's items: saved and worn
+//   PUT    /active/presets           user  the same for many classes and presets
 //
-// Each answers the whole list, so the page needs no second read.
+// Each answers the whole list (the last one of each preset it changed), so the
+// page needs no second read.
 //
 // And for the item picker's "Most worn" order (#1910):
 //
@@ -33,6 +35,11 @@ import {
 } from "@hype/contracts/tf2-creations/active";
 import { tfClassSchema } from "@hype/contracts/tf2-creations/common";
 import { loadoutContract } from "@hype/contracts/tf2-creations/loadout";
+import {
+	type SavedPresets,
+	savedPresetsSchema,
+	savePresetsSchema,
+} from "@hype/contracts/tf2-creations/preset-changes";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 
@@ -55,7 +62,7 @@ import {
 } from "../../services/tf2/creations/active";
 import {
 	presetLoadouts,
-	savePresetLoadout,
+	savePresetLoadouts,
 } from "../../services/tf2/creations/preset-loadouts";
 import type { CreationService } from "../../services/tf2/creations/service";
 import { weaponCounts } from "../../services/tf2/creations/weapon-counts";
@@ -64,11 +71,22 @@ import {
 	wornItems,
 } from "../../services/tf2/creations/worn-items";
 import { assertNotBanned } from "../chat/context";
+import { me } from "../inventory/shared";
 import { creationRateLimits } from "./limits";
+import { limitBody } from "./routes";
 
 const tags = ["tf2-creations"];
 
 const presetParam = z.object({ preset: loadoutPresetSchema });
+
+/** Room for every class of every preset, with a full look on each item. */
+const PRESETS_BODY = limitBody(16 * loadoutContract.limits.maxRequestBytes);
+
+const BAD_ITEMS = [
+	{ code: "LOADOUT_ITEMS_INVALID", status: 400 },
+	{ code: "CREATION_QUOTA_EXCEEDED", status: 409 },
+	{ code: "TF2_CATALOG_UNAVAILABLE", status: 503 },
+] as const;
 
 /** The preset the player uses now. */
 const presetInUse = (c: Context<AppEnv>): number =>
@@ -91,6 +109,22 @@ async function presetAnswer(
 		isFlagEnabled("wearLoadouts"),
 	]);
 	return { enabled, loadouts };
+}
+
+async function presetsAnswer(
+	userId: string,
+	presets: readonly number[]
+): Promise<SavedPresets> {
+	const [saved, enabled] = await Promise.all([
+		Promise.all(
+			presets.map(async (preset) => ({
+				loadouts: await presetLoadouts(userId, preset),
+				preset,
+			}))
+		),
+		isFlagEnabled("wearLoadouts"),
+	]);
+	return { enabled, presets: saved };
 }
 
 export function activeLoadoutRoutes(service: () => CreationService) {
@@ -181,11 +215,7 @@ export function activeLoadoutRoutes(service: () => CreationService) {
 			describe({
 				description:
 					"The items of one class (`class`) in a preset: saved as my own private loadout and worn from the next spawn. A loadout I share, or wear in another preset too, stays as it is and I get a copy.",
-				errors: [
-					{ code: "LOADOUT_ITEMS_INVALID", status: 400 },
-					{ code: "CREATION_QUOTA_EXCEEDED", status: 409 },
-					{ code: "TF2_CATALOG_UNAVAILABLE", status: 503 },
-				],
+				errors: [...BAD_ITEMS],
 				response: presetLoadoutsSchema,
 				summary: "Change what I wear on a class in a preset",
 				tags,
@@ -199,8 +229,42 @@ export function activeLoadoutRoutes(service: () => CreationService) {
 				assertNotBanned(c);
 				const userId = currentUser(c).id;
 				const { preset } = c.req.valid("param");
-				await savePresetLoadout(service(), userId, preset, c.req.valid("json"));
+				await savePresetLoadouts(service(), me(c), [
+					{ payload: c.req.valid("json"), preset },
+				]);
 				return c.json(await presetAnswer(userId, preset));
+			}
+		)
+		.put(
+			"/active/presets",
+			describe({
+				description:
+					"The items of up to nine classes in up to eight presets, saved like one: all of them or, when one is refused, none. `kept` sets the weapons kept in MvM of the class, or null to take one out of its slot. Answers every preset that changed.",
+				errors: [
+					...BAD_ITEMS,
+					{ code: "WRONG_SLOT", status: 400 },
+					{ code: "ITEM_NOT_FOUND", status: 404 },
+					{ code: "PAYLOAD_TOO_LARGE", status: 413 },
+				],
+				response: savedPresetsSchema,
+				summary: "Change what I wear on many classes and presets at once",
+				tags,
+			}),
+			requireUser,
+			writeLimit,
+			PRESETS_BODY,
+			idempotent({ required: false }),
+			validate("json", savePresetsSchema),
+			async (c) => {
+				assertNotBanned(c);
+				const userId = currentUser(c).id;
+				const { changes } = c.req.valid("json");
+				await savePresetLoadouts(service(), me(c), changes);
+				return c.json(
+					await presetsAnswer(userId, [
+						...new Set(changes.map(({ preset }) => preset)),
+					])
+				);
 			}
 		)
 		.delete(

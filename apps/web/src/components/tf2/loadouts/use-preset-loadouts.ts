@@ -16,12 +16,14 @@ import type { LoadoutPayload } from "./loadout-payload";
 export const presetLoadoutsKey = (preset: number) =>
 	[...PRESET_LOADOUTS_KEY, preset] as const;
 
+export const presetQuery = (preset: number) => ({
+	queryFn: () => presetLoadouts(preset),
+	queryKey: presetLoadoutsKey(preset),
+	staleTime: 30_000,
+});
+
 export const usePresetLoadouts = (preset: number) =>
-	useQuery({
-		queryFn: () => presetLoadouts(preset),
-		queryKey: presetLoadoutsKey(preset),
-		staleTime: 30_000,
-	});
+	useQuery(presetQuery(preset));
 
 interface PresetChange {
 	payload: LoadoutPayload;

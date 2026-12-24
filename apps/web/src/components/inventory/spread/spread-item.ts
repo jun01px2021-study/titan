@@ -1,0 +1,356 @@
+// One item on many classes and presets (#1912): which classes can wear it,
+// where it goes on each, what it replaces, and the change to save with the one
+// that puts everything back. No React here.
+
+import { presetLetter } from "@hype/contracts/loadout-presets";
+import { killstreakFor } from "@hype/contracts/tf2-creations/loadout-item";
+import type { PresetChange } from "@hype/contracts/tf2-creations/preset-changes";
+import { spellsFor } from "@hype/contracts/tf2-creations/spells";
+import { sameWeapon } from "@hype/contracts/tf2-items/look";
+import {
+	type ClassCatalog,
+	catalogItem,
+	TF_CLASSES,
+	type TfClass,
+} from "@hype/tf-stage";
+
+import { CLASSES } from "@/components/tf2/classes";
+import { kitEntry, sameGun } from "@/components/tf2/gold-items";
+import { wornName } from "@/components/tf2/item-quality";
+import {
+	COSMETIC_SLOTS,
+	clash,
+	isWeaponSlot,
+	type Kit,
+	type KitItem,
+	SLOT_IDS,
+	type SlotId,
+	savedSlot,
+	slotKind,
+	type WeaponSlot,
+	withItem,
+} from "@/components/tf2/loadout-kit";
+import {
+	kitPayload,
+	sameLook,
+} from "@/components/tf2/loadouts/loadout-payload";
+
+import type { ClassWear } from "../class-wear";
+
+export type Catalogs = Readonly<Record<TfClass, ClassCatalog>>;
+
+type FitSlot = WeaponSlot | "cosmetic" | "taunt";
+
+/** The item as one class wears it, and the kind of slot it goes in there: a
+ * Shotgun is the Engineer's primary and the Pyro's secondary. */
+export interface Fit {
+	item: KitItem;
+	slot: FitSlot;
+}
+
+export type Fits = Readonly<Partial<Record<TfClass, Fit>>>;
+
+/** The cosmetic slot to use on a class that wears three already. */
+export type Replace = Readonly<Partial<Record<TfClass, SlotId>>>;
+
+/** The change and, for Undo, the one that puts back what was there. */
+export interface Swap {
+	back: PresetChange;
+	change: PresetChange;
+}
+
+/** What happens to one class in one preset. */
+export interface Step {
+	cls: TfClass;
+	/** All three cosmetic slots hold something else: the player can choose. */
+	full: boolean;
+	kit: Kit;
+	/** The item that makes room, by name. */
+	out?: string;
+	preset: number;
+	slot: SlotId;
+	/** "has": worn with this look already. "look": worn, with another look. */
+	state: "free" | "has" | "look" | "replaces";
+	/** Undefined when nothing changes. */
+	swap?: Swap;
+}
+
+/** The item with only what this class can have on it: a spell made for the
+ * weapon of another class stays behind, as in TF2. */
+function madeFor(
+	cls: TfClass,
+	slot: FitSlot,
+	{ killstreak, killstreaker, sheen, spells = [], ...bare }: KitItem
+): KitItem {
+	const can = spellsFor(cls, slot).map(({ id }) => id);
+	const left = spells.filter((id) => can.includes(id));
+	return {
+		...bare,
+		...killstreakFor(slot, { killstreak, killstreaker, sheen }),
+		...(left.length > 0 ? { spells: left } : {}),
+	};
+}
+
+/** The slot of a class's item list, when it is one for this kind of item. */
+function slotFor(from: SlotId, listed: string | undefined): FitSlot | null {
+	const kind = slotKind(from);
+	if (kind === "weapon") {
+		return listed !== undefined && isWeaponSlot(listed) ? listed : null;
+	}
+	return listed === kind ? kind : null;
+}
+
+/** The item on a class, or undefined when TF2 has it on none of its slots. A
+ * weapon can have another number there: every class has its own Shotgun. */
+function fitFor(
+	cls: TfClass,
+	catalog: ClassCatalog,
+	item: KitItem,
+	from: SlotId
+): Fit | undefined {
+	const numbers =
+		slotKind(from) === "weapon"
+			? [item.defindex, ...sameWeapon(item.defindex)]
+			: [item.defindex];
+	for (const defindex of numbers) {
+		const slot = slotFor(from, catalogItem(catalog, defindex)?.s);
+		if (slot) {
+			return { item: madeFor(cls, slot, { ...item, defindex }), slot };
+		}
+	}
+}
+
+/** The item on each class that can wear it. `from` is the slot it is in now. */
+export function fitsOf(catalogs: Catalogs, item: KitItem, from: SlotId): Fits {
+	const fits: Partial<Record<TfClass, Fit>> = {};
+	for (const cls of TF_CLASSES) {
+		const fit = fitFor(cls, catalogs[cls], item, from);
+		if (fit) {
+			fits[cls] = fit;
+		}
+	}
+	return fits;
+}
+
+/** The slot of a kit that holds this item, with whatever look. */
+const slotWith = (kit: Kit, item: KitItem): SlotId | undefined =>
+	SLOT_IDS.find((slot) => {
+		const worn = kit[slot];
+		return worn !== undefined && sameGun(worn, item);
+	});
+
+const keptAt = ({ kept }: ClassWear, slot: SlotId) =>
+	isWeaponSlot(slot) ? kept[slot] : undefined;
+
+/** The three cosmetic slots are taken, none of them by this item. */
+const isFull = ({ kit }: ClassWear, { item, slot }: Fit): boolean =>
+	slot === "cosmetic" &&
+	COSMETIC_SLOTS.every((id) => kit[id]) &&
+	slotWith(kit, item) === undefined;
+
+/** The cosmetic that makes room: the one on the same part of the body, else
+ * the last. */
+function crowded(kit: Kit, item: KitItem, catalog: ClassCatalog): SlotId {
+	const entry = kitEntry(catalog, item);
+	return (
+		COSMETIC_SLOTS.find((slot) => {
+			const worn = kit[slot] && kitEntry(catalog, kit[slot]);
+			// One that does not say where it sits says nothing here.
+			return worn?.r?.length && entry?.r?.length && clash(worn, entry);
+		}) ?? "cosmetic3"
+	);
+}
+
+function targetOf(
+	wear: ClassWear,
+	fit: Fit,
+	catalog: ClassCatalog,
+	wanted: SlotId | undefined
+): SlotId {
+	if (fit.slot !== "cosmetic") {
+		return fit.slot;
+	}
+	return (
+		slotWith(wear.kit, fit.item) ??
+		COSMETIC_SLOTS.find((slot) => !wear.kit[slot]) ??
+		wanted ??
+		crowded(wear.kit, fit.item, catalog)
+	);
+}
+
+/** The class with another kit; `slot` loses the weapon kept there. */
+function swapTo(wear: ClassWear, next: Kit, slot?: SlotId): Swap {
+	const { cls, held, kit, preset } = wear;
+	const hand = slot && keptAt(wear, slot);
+	const change = (of: Kit, inventoryId: string | null): PresetChange => ({
+		...(hand ? { kept: [{ inventoryId, slot: hand.place }] } : {}),
+		payload: kitPayload(cls, held, of),
+		preset,
+	});
+	return {
+		back: change(kit, hand?.inventoryId ?? null),
+		change: change(next, null),
+	};
+}
+
+function stateOf(
+	before: KitItem | undefined,
+	item: KitItem,
+	kept: boolean
+): Step["state"] {
+	if (kept) {
+		return "replaces";
+	}
+	if (!before) {
+		return "free";
+	}
+	if (!sameGun(before, item)) {
+		return "replaces";
+	}
+	return sameLook(before, item) ? "has" : "look";
+}
+
+function outName(catalog: ClassCatalog, item: KitItem | undefined) {
+	const entry = item && kitEntry(catalog, item);
+	return item && entry ? wornName(item, entry.n) : undefined;
+}
+
+function stepFor(
+	wear: ClassWear,
+	fit: Fit,
+	catalog: ClassCatalog,
+	wanted: SlotId | undefined
+): Step {
+	const slot = targetOf(wear, fit, catalog, wanted);
+	const before = wear.kit[slot];
+	const kept = keptAt(wear, slot);
+	const state = stateOf(before, fit.item, kept !== undefined);
+	return {
+		cls: wear.cls,
+		full: isFull(wear, fit),
+		kit: wear.kit,
+		preset: wear.preset,
+		slot,
+		state,
+		...(state === "replaces" && {
+			out: kept?.name ?? outName(catalog, before) ?? "another item",
+		}),
+		...(state !== "has" && {
+			swap: swapTo(wear, withItem(wear.kit, slot, fit.item), slot),
+		}),
+	};
+}
+
+/** What "Use on" does to each of these classes that can wear the item. */
+export const stepsFor = ({
+	catalogs,
+	fits,
+	replace = {},
+	wears,
+}: {
+	catalogs: Catalogs;
+	fits: Fits;
+	replace?: Replace;
+	wears: readonly ClassWear[];
+}): Step[] =>
+	wears.flatMap((wear) => {
+		const fit = fits[wear.cls];
+		return fit
+			? [stepFor(wear, fit, catalogs[wear.cls], replace[wear.cls])]
+			: [];
+	});
+
+export const swapsOf = (steps: readonly Step[]): Swap[] =>
+	steps.flatMap(({ swap }) => swap ?? []);
+
+/** Takes the item off every one of these classes that wears it. */
+export const offSwaps = (wears: readonly ClassWear[], item: KitItem): Swap[] =>
+	wears.flatMap((wear) => {
+		const slot = slotWith(wear.kit, item);
+		return slot ? [swapTo(wear, withItem(wear.kit, slot, undefined))] : [];
+	});
+
+/** Gives the item the same look on every other class that wears it. */
+export const lookSwaps = (wears: readonly ClassWear[], item: KitItem): Swap[] =>
+	wears.flatMap((wear) => {
+		const slot = slotWith(wear.kit, item);
+		const worn = slot && wear.kit[slot];
+		const kind = slot && slotFor(slot, savedSlot(slot));
+		if (!(slot && worn && kind)) {
+			return [];
+		}
+		const next = madeFor(wear.cls, kind, { ...item, defindex: worn.defindex });
+		return sameLook(worn, next)
+			? []
+			: [swapTo(wear, withItem(wear.kit, slot, next))];
+	});
+
+/** The classes that wear the item in game: a weapon kept in MvM hides the one
+ * under it. */
+export const wearersOf = (
+	wears: readonly ClassWear[],
+	item: KitItem
+): TfClass[] =>
+	wears
+		.filter((wear) => {
+			const slot = slotWith(wear.kit, item);
+			return slot !== undefined && !keptAt(wear, slot);
+		})
+		.map(({ cls }) => cls);
+
+/** For each slot of a class, the other classes that wear the same item. */
+export function othersIn(
+	wears: readonly ClassWear[],
+	cls: TfClass
+): Partial<Record<SlotId, TfClass[]>> {
+	const others = wears.filter((wear) => wear.cls !== cls);
+	const kit = wears.find((wear) => wear.cls === cls)?.kit ?? {};
+	const shown: Partial<Record<SlotId, TfClass[]>> = {};
+	for (const slot of SLOT_IDS) {
+		const item = kit[slot];
+		if (item) {
+			shown[slot] = wearersOf(others, item);
+		}
+	}
+	return shown;
+}
+
+const SAYS = {
+	free: () => "Goes in a free slot",
+	has: () => "Has it already",
+	look: () => "Has it, and gets this look",
+	replaces: ({ out }: Step) => `Takes the place of ${out}`,
+} as const satisfies Record<Step["state"], (step: Step) => string>;
+
+/** What happens to one class, in words: one line, or one for each thing that
+ * happens in some of the presets, with their letters. */
+export function stepLines(steps: readonly Step[]): string[] {
+	const presets = new Map<string, string[]>();
+	for (const step of steps) {
+		const says = SAYS[step.state](step);
+		presets.set(says, [
+			...(presets.get(says) ?? []),
+			presetLetter(step.preset),
+		]);
+	}
+	return [...presets].map(([says, letters]) =>
+		presets.size === 1 ? says : `${letters.join(", ")}: ${says}`
+	);
+}
+
+/** The classes TF2 does not have the item for, in words. */
+export function cantText(fits: Fits): string | undefined {
+	const names = CLASSES.filter(({ id }) => !fits[id]).map(({ name }) => name);
+	return names.length > 0
+		? `Can't have it in TF2: ${names.join(", ")}.`
+		: undefined;
+}
+
+/** "3 classes", and in how many presets when there are more. */
+export function countText(swaps: readonly Swap[]): string {
+	const classes = new Set(swaps.map(({ change }) => change.payload.class)).size;
+	const presets = new Set(swaps.map(({ change }) => change.preset)).size;
+	return `${classes} ${classes === 1 ? "class" : "classes"}${
+		presets > 1 ? ` in ${presets} presets` : ""
+	}`;
+}

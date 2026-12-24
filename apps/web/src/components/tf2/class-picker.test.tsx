@@ -6,7 +6,7 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { classOfKey, stepClass } from "./class-keys";
-import { ClassPicker } from "./class-picker";
+import { ClassPicker, ClassTicks } from "./class-picker";
 
 const ignore = () => undefined;
 const press = (key: string, held: Partial<KeyboardEvent> = {}) =>
@@ -45,6 +45,25 @@ describe("the row", () => {
 		);
 		expect(html).toContain(">All classes</p>");
 		expect(html).toContain(">All</button>");
+	});
+});
+
+describe("the ticks", () => {
+	const ticks = (ticked: Parameters<typeof ClassTicks>[0]["ticked"]) =>
+		renderToStaticMarkup(
+			<ClassTicks can={["scout", "medic"]} onChange={ignore} ticked={ticked} />
+		);
+
+	test("a class that can't have the item can't be ticked", () => {
+		const html = ticks(["scout"]);
+		expect(html.match(/disabled=""/g)).toHaveLength(7);
+		expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+	});
+
+	test("All is on once every class that can is ticked", () => {
+		expect(
+			ticks(["medic", "scout"]).match(/aria-pressed="true"/g)
+		).toHaveLength(3);
 	});
 });
 

@@ -47,7 +47,7 @@ import {
 } from "@/components/tf2/loadouts/use-preset-loadouts";
 import { useKitCatalog } from "@/components/tf2/use-catalog";
 
-import { filledClasses, keptIn, wornBy } from "./class-wear";
+import { classWears, filledClasses, keptIn, wornBy } from "./class-wear";
 import { PRESETS } from "./constants";
 import {
 	type ClassSlot,
@@ -58,6 +58,7 @@ import {
 import { keptStandIn, ownStandIn } from "./loadout-stand-ins";
 import { positionOf, useOwnTf2Weapons } from "./own-tf2-weapons";
 import { PlayingClass } from "./playing-class";
+import { othersIn } from "./spread/spread-item";
 import { useSetWeapon, useWeaponLoadout } from "./use-weapon-loadout";
 import { WeaponMerc } from "./weapon-merc";
 import { ownCosmetics } from "./weapon-merc-spec";
@@ -295,6 +296,7 @@ function ClassItems({
 				<PlayingClass at={cls.id} onPick={onCls} />
 				<WhenLoaded worn={worn}>
 					<LoadoutSlots
+						alsoOn={othersIn(classWears(data, worn.data, preset), cls.id)}
 						at={open ? slot : at.slot}
 						catalog={catalog}
 						className="grid-cols-4 sm:grid-cols-4"
