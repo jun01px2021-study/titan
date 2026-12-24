@@ -88,6 +88,15 @@ const asksForMode = (rule: string) =>
 	rule.replaceAll("#", "").replaceAll("*", "").trim() !== "";
 
 /**
+ * The modes a rule counts in, to show or list: none when one of them takes
+ * every mode ("*"), as that is no limit (#1986).
+ */
+export function namedModes(rules: readonly string[] | undefined): string[] {
+	const modes = names(rules);
+	return modes.every(asksForMode) ? modes : [];
+}
+
+/**
  * The places a rule counts, or null when it asks for no certain map, mission
  * or mode. A "not on" rule for one wave leaves the map in, as the plugin does.
  */

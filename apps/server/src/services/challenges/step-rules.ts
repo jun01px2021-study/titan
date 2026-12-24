@@ -2,6 +2,7 @@
 // game modes and time limit of its Titan Law filter, for the chips under its
 // task on the Campaign tab. Everything else stays in the step's own words.
 import type { HubStepRules } from "@hype/contracts/challenges";
+import { namedModes } from "@hype/contracts/law-fit";
 import { isUnreadableFilter } from "@hype/game-contract";
 
 import { filterOf, type LawSource } from "../game/challenges-contracts/law";
@@ -32,7 +33,7 @@ export function stepRules(source: LawSource): HubStepRules | undefined {
 	const rules: HubStepRules = {
 		classes: [...(filter.self?.classes ?? [])],
 		maps: mapRules(filter.maps?.any),
-		modes: [...(filter.gamemodes?.any ?? [])],
+		modes: namedModes(filter.gamemodes?.any),
 		timeLimit: seconds > 0 ? { fromStart, seconds } : null,
 	};
 	const not = {

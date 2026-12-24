@@ -2,6 +2,7 @@
 // modes), how many players it needs, and the streak and timer rules that
 // decide which events count at all.
 import type { Compare, LawFilter, LawMapRule } from "./contracts-hub";
+import { namedModes } from "./law-fit";
 
 const MAP_KINDS: Record<string, string> = {
 	arena_: "Arena maps",
@@ -173,8 +174,9 @@ function placeNotes(filter: LawFilter): string[] {
 	if (filter.maps?.none?.length) {
 		notes.push(`Not on ${or(filter.maps.none.map(mapWords))}`);
 	}
-	if (filter.gamemodes?.any?.length) {
-		notes.push(`Mode: ${or(filter.gamemodes.any.map(modeLabel))}`);
+	const modes = namedModes(filter.gamemodes?.any);
+	if (modes.length > 0) {
+		notes.push(`Mode: ${or(modes.map(modeLabel))}`);
 	}
 	if (filter.gamemodes?.none?.length) {
 		notes.push(`Not in ${or(filter.gamemodes.none.map(modeLabel))}`);

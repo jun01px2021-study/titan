@@ -177,6 +177,12 @@ describe("ruleNotes", () => {
 		expect(modeLabel("Attack on Teufort")).toBe("Attack on Teufort");
 	});
 
+	test("a rule for any mode has no mode line, a real mode keeps it", () => {
+		expect(ruleNotes({ gamemodes: { any: ["*"] } })).toEqual([]);
+		expect(ruleNotes({ gamemodes: { any: ["*mvm*", "*"] } })).toEqual([]);
+		expect(ruleNotes({ gamemodes: { any: ["*mvm*"] } })).toEqual(["Mode: MvM"]);
+	});
+
 	test("a streak counts the event that goes past the number", () => {
 		expect(ruleNotes({ streak: { kind: "onelife", max: 3 } })).toEqual([
 			"Counts once for every 4 in one life",
