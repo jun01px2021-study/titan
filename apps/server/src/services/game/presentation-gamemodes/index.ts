@@ -7,7 +7,10 @@
 //   (class progress) and `seasonal.boss.defeated` (class value, reward kernel);
 // - the `legend:<legendId>` counter prefix (Defeat the 7 Legends, ./legends.ts);
 // - the public snapshot sections `cosmetics`, `plus`, `dodgeball`;
-// - the server sections `dodgeball` (world record) and `seasonal` (holidays);
+// - the server sections `dodgeball` (world record), `seasonal` (holidays) and
+//   `eventEffects` (timed events, ../../events/event-effects-schedule.ts);
+// - a playtime listener that gives the Nukes of an armageddon event
+//   (../../events/armageddon.ts);
 // - rev watches so website edits of cosmetics / Titan+ fields / dodgeball
 //   ratings reach the game (§7.2).
 // The XP reasons `pageCollected`, `escaped`, `tribute` are declared in the
@@ -20,6 +23,7 @@ import {
 	DodgeballServerSectionSchema,
 	dodgeballKill,
 	dodgeballSpeed,
+	EventEffectsServerSectionSchema,
 	legendKilled,
 	legendLoot,
 	legendWaveLost,
@@ -32,6 +36,8 @@ import {
 	SeasonalServerSectionSchema,
 	seasonalBossDefeated,
 } from "@hype/game-contract";
+import { giveArmageddonNukes } from "../../events/armageddon";
+import { eventEffectsFor } from "../../events/event-effects-schedule";
 import { applyLegendLoot } from "../../legends/loot-life";
 import {
 	registerCounterPrefix,
@@ -40,6 +46,7 @@ import {
 	registerServerSection,
 	registerSnapshotSection,
 } from "../core/registry";
+import { onPlaytime } from "../players-chat";
 import { applyCosmeticsSet, loadCosmetics } from "./cosmetics";
 import {
 	applyDodgeballKill,
@@ -88,6 +95,7 @@ export function register(): void {
 	registerEvent(legendKilled, (ctx, p) => applyLegendKilled(ctx, p));
 	registerEvent(legendLoot, (ctx, p) => applyLegendLoot(ctx, p));
 	registerCounterPrefix("legend", applyLegendCounters);
+	onPlaytime((ctx) => giveArmageddonNukes(ctx));
 
 	registerSnapshotSection("cosmetics", {
 		load: ({ steamId }) => loadCosmetics(steamId),
@@ -112,6 +120,10 @@ export function register(): void {
 	registerServerSection("seasonal", {
 		load: () => Promise.resolve(seasonalSection()),
 		schema: SeasonalServerSectionSchema,
+	});
+	registerServerSection("eventEffects", {
+		load: async ({ server }) => ({ list: await eventEffectsFor(server) }),
+		schema: EventEffectsServerSectionSchema,
 	});
 
 	registerRevWatch({

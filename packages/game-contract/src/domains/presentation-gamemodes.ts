@@ -25,7 +25,8 @@
 // - XP reasons `pageCollected`, `escaped`, `tribute` (SF2 / Rick May glue,
 //   sent with `TitanEconomy_AwardXP`, base milli-XP);
 // - snapshot sections `cosmetics`, `plus`, `dodgeball`; server sections
-//   `dodgeball` (world record) and `seasonal` (holiday calendar).
+//   `dodgeball` (world record), `seasonal` (holiday calendar) and
+//   `eventEffects` (what the events of the website switch on in game).
 //
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 //
@@ -40,6 +41,7 @@ import "./presentation-gamemodes/mvm-challenges";
 import "./presentation-gamemodes/seasonal";
 import "./presentation-gamemodes/legends";
 import "./presentation-gamemodes/legends-loot";
+import "./presentation-gamemodes/event-effects";
 
 /** Domain key. */
 export const presentationGamemodesDomain = "presentation-gamemodes" as const;
@@ -47,6 +49,7 @@ export const presentationGamemodesDomain = "presentation-gamemodes" as const;
 export * from "./presentation-gamemodes/cosmetic-options";
 export * from "./presentation-gamemodes/cosmetics";
 export * from "./presentation-gamemodes/dodgeball";
+export * from "./presentation-gamemodes/event-effects";
 export * from "./presentation-gamemodes/legends";
 export * from "./presentation-gamemodes/legends-loot";
 export * from "./presentation-gamemodes/lost-presets";

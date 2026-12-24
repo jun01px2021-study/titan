@@ -1,6 +1,6 @@
 // Hold-[RELOAD] looting (legacy OnPlayerRunCmd part of titan/event.sp and the
 // Timer_Pickup*/Timer_Search* timers), the loot hint panel (Timer_LootPanel)
-// and the supply drop camera (hold M2 + M3). Taking damage cancels a supply
+// and when the supply drop camera is on (looting_camera.sp). Taking damage cancels a supply
 // chest search (owner seq 2085, Looting_CancelsOnDamage). Loot sounds are
 // heard only by players with `lootSounds` on (Util_LootSound).
 
@@ -10,15 +10,13 @@
 #define LOOT_SUPPLYCHEST 3
 #define LOOT_FAUCET 4
 #define LOOT_ODDITY 5
+#define LOOT_CONTAINER 6 // trash bags and cardboard boxes
 
 #define LOOTING_CANCEL_NOTICE 1.5
 
 int g_iLootKind[MAXPLAYERS + 1];
 /** Engine time (keeps counting across map changes) until which the loot panel leaves the "cancelled" notice on screen. */
 float g_flLootCancelNotice[MAXPLAYERS + 1];
-/** Third person for looting / the drop camera (#1043), and whether the player had it on before either started. */
-bool g_bLootCamera[MAXPLAYERS + 1];
-bool g_bCameraWasOn[MAXPLAYERS + 1];
 /** The one live Timer_Looting of each player; an older timer stops itself. */
 Handle g_hLootTimer[MAXPLAYERS + 1];
 
@@ -44,70 +42,6 @@ void Looting_Reset(int client)
 	g_bCameraWasOn[client] = false;
 	g_hLootTimer[client] = null;
 	g_flFragmentReady[client] = 0.0;
-}
-
-/** Called before looting or the drop camera turns third person on: remember the player's own camera. */
-static void Looting_CameraCapture(int client)
-{
-	if (!g_bLootCamera[client] && !g_bViewingDrop[client])
-	{
-		g_bCameraWasOn[client] = g_bThirdPerson[client] || GetEntProp(client, Prop_Send, "m_nForceTauntCam") != 0;
-	}
-}
-
-/** Once neither looting nor the drop camera needs it, back to first person unless the player chose third person. */
-static void Looting_CameraRestore(int client)
-{
-	if (!g_bLootCamera[client] && !g_bViewingDrop[client] && !g_bCameraWasOn[client] && !g_bThirdPerson[client]
-		&& IsClientInGame(client))
-	{
-		Util_SetThirdPerson(client, false);
-	}
-}
-
-static void Looting_CameraOn(int client)
-{
-	Looting_CameraCapture(client);
-	g_bLootCamera[client] = true;
-	Util_SetThirdPerson(client, true);
-}
-
-static void Looting_CameraOff(int client)
-{
-	if (g_bLootCamera[client])
-	{
-		g_bLootCamera[client] = false;
-		Looting_CameraRestore(client);
-	}
-}
-
-/** Hold M2 + M3: watch the supply drop from its own position. */
-static void Looting_DropViewOn(int client, int drop)
-{
-	Looting_CameraCapture(client);
-	g_bViewingDrop[client] = true;
-	SetClientViewEntity(client, drop);
-	SetEntityMoveType(client, MOVETYPE_NONE);
-	Util_SetThirdPerson(client, true);
-}
-
-static void Looting_DropViewOff(int client)
-{
-	if (!g_bViewingDrop[client])
-	{
-		return;
-	}
-	g_bViewingDrop[client] = false;
-	if (!IsClientInGame(client))
-	{
-		return;
-	}
-	SetClientViewEntity(client, client);
-	if (IsPlayerAlive(client) && GetEntityMoveType(client) == MOVETYPE_NONE)
-	{
-		SetEntityMoveType(client, MOVETYPE_WALK);
-	}
-	Looting_CameraRestore(client);
 }
 
 /** Stop a loot in progress and the drop camera, and give the player their own view back. */
@@ -185,6 +119,11 @@ static int Looting_KindOf(int client, int target, float &seconds)
 		seconds = Faucet_LootSeconds(target);
 		return LOOT_FAUCET;
 	}
+	if (StrContains(name, "RareSpawn_Container") != -1 && g_iContainerParent[target] != INVALID_ENT_REFERENCE)
+	{
+		seconds = Container_LootSeconds(target);
+		return LOOT_CONTAINER;
+	}
 	if (StrContains(name, "Oddity_") != -1 && g_hOddityPicked[client].FindValue(EntIndexToEntRef(target)) == -1)
 	{
 		seconds = LOOTING_TIME_ODDITY;
@@ -198,7 +137,7 @@ static void Looting_Begin(int client, int kind)
 {
 	switch (kind)
 	{
-		case LOOT_ITEMDROP:
+		case LOOT_ITEMDROP, LOOT_CONTAINER:
 		{
 			Util_StopSound(client, "ui/item_gift_wrap_unwrap.wav");
 			Util_LootSound("ui/item_gift_wrap_unwrap.wav", client);
@@ -231,7 +170,7 @@ static void Looting_StopSounds(int client, int kind)
 {
 	switch (kind)
 	{
-		case LOOT_ITEMDROP:
+		case LOOT_ITEMDROP, LOOT_CONTAINER:
 		{
 			Util_StopSound(client, "ui/item_gift_wrap_unwrap.wav");
 		}
@@ -391,6 +330,10 @@ public Action Timer_Looting(Handle timer, int userid)
 		{
 			Oddity_Collect(client, pickup);
 		}
+		case LOOT_CONTAINER:
+		{
+			Container_Collect(client, pickup);
+		}
 	}
 	return Plugin_Stop;
 }
@@ -426,6 +369,12 @@ static void Looting_ShowProgress(int client, int pickup)
 		case LOOT_ODDITY:
 		{
 			ShowSyncHudText(client, g_hPickupHud, "Collecting (%.1fs)", left);
+		}
+		case LOOT_CONTAINER:
+		{
+			char name[16];
+			Container_Name(pickup, name, sizeof(name));
+			ShowSyncHudText(client, g_hPickupHud, "Searching %s (%.1fs)", name, left);
 		}
 	}
 }
@@ -470,6 +419,10 @@ public Action Timer_LootPanel(Handle timer)
 		else if (StrContains(name, "FloorLoot_ItemDrop") != -1)
 		{
 			strcopy(text, sizeof(text), "Hold [RELOAD] to Pickup ITEM DROP\n \n");
+		}
+		else if (StrContains(name, "RareSpawn_Container") != -1)
+		{
+			Container_PanelText(target, text, sizeof(text));
 		}
 		else if (StrContains(name, "Oddity_") != -1)
 		{

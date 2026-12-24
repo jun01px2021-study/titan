@@ -37,7 +37,11 @@
 // season's TF2 track in spawn rooms (spawntrack_pure, spawntrack: #162), which
 // titan-effects plays, TitanSeasonal_GetNewYearShow with its forward
 // TitanSeasonal_OnNewYearShow (newyear_show.sp), and TitanSeasonal_NewYearPassed
-// for the New Year contract (newyear_notice.sp).
+// for the New Year contract (newyear_notice.sp). The timed effects of the
+// website's events (effects_pure, effects: #381, #392; allcrits: #391; the boss
+// fight in boss.sp: #338) come from the server section `eventEffects`; natives
+// TitanSeasonal_EffectPercent and TitanSeasonal_EffectAt tell titan-supply and
+// titan-players. fools_ducks: ducks out of hurt players in April Fools (#100).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -82,6 +86,7 @@
 #include "titan-seasonal/christmas_pure.sp"
 #include "titan-seasonal/fireworks_pure.sp"
 #include "titan-seasonal/spawntrack_pure.sp"
+#include "titan-seasonal/effects_pure.sp"
 #include "titan-seasonal/globals.sp"
 #include "titan-seasonal/calendar.sp"
 #include "titan-seasonal/halloween.sp"
@@ -112,6 +117,7 @@
 #include "titan-seasonal/themes_item.sp"
 #include "titan-seasonal/themes_report.sp"
 #include "titan-seasonal/fools.sp"
+#include "titan-seasonal/fools_ducks.sp"
 #include "titan-seasonal/rickmay.sp"
 #include "titan-seasonal/gamemodes.sp"
 #include "titan-seasonal/newyear_fx.sp"
@@ -128,6 +134,8 @@
 #include "titan-seasonal/christmas.sp"
 #include "titan-seasonal/victory.sp"
 #include "titan-seasonal/spawntrack.sp"
+#include "titan-seasonal/allcrits.sp"
+#include "titan-seasonal/effects.sp"
 
 public Plugin myinfo =
 {
@@ -149,6 +157,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanSeasonal_SpawnMusic", Native_SpawnMusic); // spawnmusic.sp of titan-effects
 	CreateNative("TitanSeasonal_GetNewYearShow", Native_GetNewYearShow); // newyear_show.sp
 	CreateNative("TitanSeasonal_NewYearPassed", Native_NewYearPassed); // the contract of titan-law (newyear_notice.sp)
+	CreateNative("TitanSeasonal_EffectPercent", Native_EffectPercent); // titan-supply (effects.sp)
+	CreateNative("TitanSeasonal_EffectAt", Native_EffectAt); // !events of titan-players
 	RegPluginLibrary(TITAN_SEASONAL_LIBRARY);
 	return APLRes_Success;
 }
@@ -169,12 +179,14 @@ public void OnPluginStart()
 	Weather_Init();
 	Theme_Init();
 	Fools_Init();
+	Ducks_Init();
 	RickMay_Init();
 	Gamemodes_Init();
 	NewYear_Init();
 	NYNotice_Init();
 	Christmas_Init();
 	Victory_Init();
+	Effects_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -189,6 +201,7 @@ public void OnPluginStart()
 		}
 	}
 	Calendar_Refresh();
+	Effects_Refresh();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -197,6 +210,7 @@ public void OnLibraryAdded(const char[] name)
 	{
 		g_bApi = true;
 		Calendar_Refresh();
+		Effects_Refresh();
 	}
 	else if (StrEqual(name, "titan-law"))
 	{
@@ -251,6 +265,8 @@ public void OnMapStart()
 	Christmas_OnMapStart(); // after the New Year: it resets the sky spot
 	Victory_OnMapStart();
 	SpawnTrack_OnMapStart();
+	Ducks_OnMapStart();
+	Effects_OnMapStart();
 }
 
 public void OnMapEnd()
@@ -258,6 +274,7 @@ public void OnMapEnd()
 	Fireworks_OnMapEnd();
 	NewYear_OnMapEnd();
 	Christmas_End();
+	Effects_OnMapEnd(); // all crits off
 }
 
 public void OnConfigsExecuted()
@@ -269,6 +286,8 @@ public void OnConfigsExecuted()
 
 public void OnPluginEnd()
 {
+	AllCrits_Set(false);
+	Ducks_OnPluginEnd();
 	ZombieMob_Restore();
 	ZombieRemains_OnPluginEnd(); // bodies, parts and the ragdoll count
 	TitanSpots_Cleanup(); // the spot finder's script entity
@@ -277,6 +296,11 @@ public void OnPluginEnd()
 	Christmas_End(); // the letters in the sky
 	Theme_OnPluginEnd(); // the light, the sun, the colours and the far fog
 	Weather_OnPluginEnd(); // what falls and our fog
+}
+
+public void OnClientPutInServer(int client)
+{
+	AllCrits_OnClientPutInServer(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -290,6 +314,7 @@ public void OnClientDisconnect(int client)
 public void TitanAPI_OnBootstrap()
 {
 	Calendar_Refresh();
+	Effects_Refresh();
 	Calendar_ApplyCvars();
 	Weather_Refresh();
 	SpawnTrack_Log();
@@ -322,6 +347,17 @@ public void OnEntityCreated(int entity, const char[] classname)
 	Halloween_OnEntityCreated(entity, classname);
 	Horde_OnEntityCreated(entity, classname);
 	ZombieMob_OnEntityCreated(entity, classname);
+}
+
+/** The all-crits event (allcrits.sp, #391): every shot is a crit from the barrel on. */
+public Action TF2_CalcIsAttackCritical(int client, int weapon, char[] weaponname, bool &result)
+{
+	if (!AllCrits_On())
+	{
+		return Plugin_Continue;
+	}
+	result = true;
+	return Plugin_Changed;
 }
 
 public void TF2_OnConditionAdded(int client, TFCond condition)

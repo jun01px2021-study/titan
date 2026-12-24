@@ -13,12 +13,14 @@
 #define DESPAWNTIME_SUPPLYDROP 300
 #define DESPAWNTIME_SUPPLYCHEST 180.0
 #define DESPAWNTIME_SUPPLYDROPLOOT 60.0
+#define DESPAWNTIME_CONTAINER 600.0
 
 // Supply drop spots (#1042): each drop picks a fresh spot this far from the last few.
 #define SUPPLYDROP_RECENT 4
 #define SUPPLYDROP_APART 1024.0
 #define SUPPLYDROP_CANDIDATES 8    // fresh spots asked from the finder per try
 #define SUPPLYDROP_PATIENT_TRIES 4 // 15 s tries before the farthest spot is good enough
+#define SUPPLYDROP_WAIT_LEAST 600.0 // seconds at the normal rate between two drops of a very short map
 #define SPOTS_FAR 999999.0
 
 #define HEALTH_SUPPLY_DROP 7000
@@ -43,7 +45,9 @@
 #define SOURCE_DROP 5
 #define SOURCE_TIMER 6
 #define SOURCE_PINATA 7 // 1 gem or 200 XP a piece, from the Piñata's fixed total (#1770)
-#define SOURCE_COUNT 8
+#define SOURCE_TRASHBAG 8
+#define SOURCE_CARDBOARDBOX 9
+#define SOURCE_COUNT 10
 
 char g_sSourceNames[SOURCE_COUNT][] =
 {
@@ -54,7 +58,9 @@ char g_sSourceNames[SOURCE_COUNT][] =
 	"faucet",
 	"drop",
 	"timer",
-	"pinata"
+	"pinata",
+	"trashBag",
+	"cardboardBox"
 };
 
 /**
@@ -119,6 +125,12 @@ SupplyModel g_SupplyChest[HOLIDAY_COUNT];
 SupplyModel g_GemHoliday[HOLIDAY_COUNT];
 // The vault (admin spawn, no holiday model).
 SupplyModel g_Vault;
+
+// Searchable containers (containers.sp, #339, #179), index = CONTAINER_*.
+#define CONTAINER_TRASHBAG 0
+#define CONTAINER_CARDBOARDBOX 1
+#define CONTAINER_COUNT 2
+SupplyModel g_Container[CONTAINER_COUNT];
 
 char g_sGemModels[][] =
 {
@@ -280,6 +292,10 @@ void Supply_Tables()
 
 	Supply_Row(g_Vault, "models/props_island/small_yeti_container01.mdl", "1.2", "-57.6 -42 0 52.8 42 98.9");
 
+	Supply_Row(g_Container[CONTAINER_TRASHBAG], "models/props_soho/trashbag001.mdl", "1.0", "22.3 -5.6 23.1; 16.5 23.1 32.7 -1.7 0; -7 -8 32.7 7 7.3 42.3");
+	// The prop of the Box Trot taunt. Its loose flaps lie on the floor around it and stay out of the box.
+	Supply_Row(g_Container[CONTAINER_CARDBOARDBOX], "models/workshop/player/items/spy/taunt_spy_boxtrot/taunt_spy_boxtrot.mdl", "1.0", "-23.1 -17.7 0 23.1 17.7 38.9");
+
 	Supply_Row(g_Faucet[0], "models/props_halloween/flask_tube.mdl", "20.0", "0.92 -7.4 -1.4; 1.12 -1.4 3.2; 0.79 3.2 4.1", 7.5);
 	Supply_Row(g_Faucet[1], "models/props_halloween/flask_erlenmeyer.mdl", "20.0", "3.36 -6.1 -4.5; 2.89 -4.5 -3.5; 2.26 -3.5 -2.5; 1.62 -2.5 -1.5; 1.16 -1.5 3.2; 0.8 3.2 4.1", 9.0);
 	Supply_Row(g_Faucet[2], "models/props_halloween/flask_florence.mdl", "20.0", "1.88 -8.9 -7.6; 2.94 -7.6 -3.9; 1.97 -3.9 -3; 0.99 -3 -1.3; 1.12 -1.3 3.2; 0.79 3.2 4.1", 11.0);
@@ -354,6 +370,8 @@ int g_iSupplyDropParent[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };
 int g_iVaultParent[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };
 int g_iSupplyChestParent[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };
 int g_iSupplyFaucetParent[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };
+int g_iContainerParent[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };
+int g_iContainerType[TITAN_ENTITY_SLOTS]; // CONTAINER_*, while it has a parent
 int g_iSupplyDropTimeleft[TITAN_ENTITY_SLOTS];
 int g_iShotBox[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };      // visible supply prop → its first shot box; shot box → the next one
 int g_iShotBoxOwner[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... }; // shot box → its visible supply prop
@@ -362,7 +380,7 @@ int g_iShotBoxOwner[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... }; // sho
 float g_flPosSupplyDrop[3];
 float g_flPosVault[3];
 float g_flPosSupplyChest[3][3];
-float g_flPosItemDrop[3][3];
+float g_flPosItemDrop[ITEMBOX_SPOTS][3];
 float g_flPosFaucet[3];
 float g_flPosOddity[7][3];
 

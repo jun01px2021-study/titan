@@ -22,6 +22,8 @@ static int g_iLootMedalNewCount[MAXPLAYERS + 1];
 static char g_sLootMedalEvent[MAXPLAYERS + 1][64];
 /** Event id of the last item or fragment without an answer yet, "" when none. */
 static char s_sLootWait[MAXPLAYERS + 1][64];
+/** The container (CONTAINER_*) that event was for, -1 for other loot: a refusal does not say. */
+static int s_iLootWaitContainer[MAXPLAYERS + 1] = { -1, ... };
 static float g_flLootMedalPausedUntil[MAXPLAYERS + 1];
 static int g_iLootMedalXp[MAXPLAYERS + 1];
 static int g_iLootMedalCount[MAXPLAYERS + 1];
@@ -174,9 +176,11 @@ void Loot_Emit(int client, const char[] kind, int source, const char[] rollId = 
 		payload.SetString("role", role);
 	}
 	bool medal = StrEqual(kind, "xpBadge");
-	bool shown = StrEqual(kind, "item") || StrEqual(kind, "fragment");
+	int container = Container_OfKind(kind);
+	bool shown = container != -1 || StrEqual(kind, "item") || StrEqual(kind, "fragment");
 	if (shown)
 	{
+		s_iLootWaitContainer[client] = container;
 		if (TitanAPI_EmitEx(client, TITAN_EV_ECONOMY_LOOT, payload, TITAN_EV_ECONOMY_LOOT_FLAGS,
 			s_sLootWait[client], sizeof(s_sLootWait[])))
 		{
@@ -294,8 +298,10 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	{
 		return;
 	}
+	int container = -1;
 	if (StrEqual(eventId, s_sLootWait[client]))
 	{
+		container = s_iLootWaitContainer[client];
 		s_sLootWait[client][0] = '\0';
 	}
 	if (status == TitanEvent_Rejected && StrEqual(code, "LOOT_CAP"))
@@ -304,6 +310,10 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 		{
 			g_flLootMedalPausedUntil[client] = GetEngineTime() + LOOT_MEDAL_CAP_PAUSE;
 			LogMessage("Medal XP: %L is at the hourly cap, no medals for %.0f s", client, LOOT_MEDAL_CAP_PAUSE);
+		}
+		else if (container != -1)
+		{
+			Container_ShowCap(client, container);
 		}
 		return;
 	}
@@ -320,6 +330,7 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 		return;
 	}
 	int xp = granted.GetInt("xp");
+	int gems = granted.GetInt("gems"), luckyCoins = granted.GetInt("luckycoins");
 	char name[128], quality[32], amount[24];
 	Loot_FirstItem(granted, name, sizeof(name), quality, sizeof(quality));
 	delete granted;
@@ -340,6 +351,18 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 		Util_AnnounceAll(client, g_bLootFaucetBreaker[client] ? "looted from breaking a supply faucet" : "earned from a supply faucet",
 			SUPPLY_RARITY_MYTHIC, amount);
 		g_bLootFaucetBreaker[client] = false;
+	}
+	else if ((container = Container_OfKind(kind)) != -1)
+	{
+		if (name[0] != '\0')
+		{
+			Loot_AnnounceItem(client, "found", quality, name);
+			Loot_OfferChest(client, kind, name);
+		}
+		else
+		{
+			Container_ShowFind(client, container, gems, luckyCoins, xp);
+		}
 	}
 	else if ((StrEqual(kind, "item") || StrEqual(kind, "fragment")) && name[0] != '\0')
 	{

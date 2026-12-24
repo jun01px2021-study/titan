@@ -1,7 +1,10 @@
-// The `raid` event tag (#383): an approved event with it, set on a Titan
-// server, is a scheduled Legends raid there (services/legends/raid-schedule.ts,
-// titan-legends raids.sp). Only staff set or clear it: a player's tag `raid`
-// is dropped, and a player's edit keeps whatever staff set.
+// The event tags that do something on the game server: `raid` (#383), a
+// scheduled Legends raid on the event's Titan server
+// (services/legends/raid-schedule.ts, titan-legends raids.sp), and the timed
+// effects of @hype/contracts/event-effects (event-effects-schedule.ts). Only
+// staff set or clear them: they are dropped from a player's tags, and a
+// player's edit keeps whatever staff set.
+import { eventEffectOf } from "@hype/contracts/event-effects";
 
 /** The tag in any case. */
 export const RAID_TAG_RE = /^raid$/i;
@@ -10,9 +13,12 @@ export const RAID_TAG = "raid";
 
 export const isRaidTag = (tag: string) => RAID_TAG_RE.test(tag.trim());
 
+const isStaffTag = (tag: string) =>
+	isRaidTag(tag) || eventEffectOf(tag) !== null;
+
 /**
- * The tags to store: staff's as given; a player's without `raid`, plus it
- * back when the event had it (`previous`, empty for a new event).
+ * The tags to store: staff's as given; a player's without the staff ones, plus
+ * those the event had (`previous`, empty for a new event).
  */
 export function raidTagPolicy(
 	tags: readonly string[],
@@ -22,6 +28,8 @@ export function raidTagPolicy(
 	if (staff) {
 		return [...tags];
 	}
-	const kept = tags.filter((t) => !isRaidTag(t));
-	return previous.some(isRaidTag) ? [...kept, RAID_TAG] : kept;
+	return [
+		...tags.filter((t) => !isStaffTag(t)),
+		...previous.filter(isStaffTag).map((t) => t.trim().toLowerCase()),
+	];
 }

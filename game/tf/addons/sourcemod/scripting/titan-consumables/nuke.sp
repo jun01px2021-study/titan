@@ -17,6 +17,8 @@
 #define SOUND_NUKE_LAUNCH "misc/doomsday_missile_launch.wav"
 #define SOUND_NUKE_EXPLODE "misc/doomsday_missile_explosion.wav"
 #define NUKE_DELAY 6.1
+/** Seconds between two nukes while an Armageddon event (#392) gives every player one: the last one is over by then. */
+#define NUKE_ARMAGEDDON_COOLDOWN 20
 #define NUKE_RADIUS 1200.0
 #define NUKE_RADIATION_TICK 0.2
 #define NUKE_RADIATION_TICKS 18
@@ -49,14 +51,27 @@ void Nuke_Precache()
 	PrecacheSound(SOUND_NUKE_EXPLODE, true);
 }
 
-/** Seconds until the next nuke may launch on this server (titan_consumables_nuke_cooldown); 0 = ready. */
+/** The wait between two nukes: titan_consumables_nuke_cooldown, at most NUKE_ARMAGEDDON_COOLDOWN during an Armageddon event. */
+static int Nuke_Cooldown()
+{
+	int cooldown = g_cvNukeCooldown.IntValue;
+	if (cooldown > NUKE_ARMAGEDDON_COOLDOWN
+		&& GetFeatureStatus(FeatureType_Native, "TitanSeasonal_EffectPercent") == FeatureStatus_Available
+		&& TitanSeasonal_EffectPercent("armageddon") > 0)
+	{
+		return NUKE_ARMAGEDDON_COOLDOWN;
+	}
+	return cooldown;
+}
+
+/** Seconds until the next nuke may launch on this server; 0 = ready. */
 int Nuke_CooldownLeft()
 {
 	if (s_iLastNukeAt == 0)
 	{
 		return 0;
 	}
-	int left = s_iLastNukeAt + g_cvNukeCooldown.IntValue - GetTime();
+	int left = s_iLastNukeAt + Nuke_Cooldown() - GetTime();
 	return left > 0 ? left : 0;
 }
 

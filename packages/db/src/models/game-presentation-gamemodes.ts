@@ -9,6 +9,7 @@
 //   website (§9.3 item 9).
 // - `GameSeasonalDaily`: boss rewards per player and UTC day (plausibility cap
 //   of `seasonal.boss.defeated`).
+// - `GameEventNuke`: who got the free Nuke of which armageddon event (#392).
 //
 // Dodgeball ratings live on `Profile.stats` (legacy sr_dodgeball_s2 /
 // sh_dodgeball_s2 / speed_db_s2, already imported there) and Novus MvM rows in
@@ -114,3 +115,24 @@ export const GameSeasonalDailyModel = defineModel(
 	gameSeasonalDailySchema
 );
 export type GameSeasonalDaily = InferSchemaType<typeof gameSeasonalDailySchema>;
+
+const gameEventNukeSchema = new Schema(
+	{
+		/** The website event. Each date of a repeating event is an event of its own. */
+		eventId: { ref: "Event", required: true, type: ObjectId },
+		steamId: { required: true, type: String },
+		userId: { ref: "User", required: true, type: ObjectId },
+	},
+	{
+		collection: "game_event_nukes",
+		timestamps: { createdAt: true, updatedAt: false },
+	}
+);
+// One per event and player. The rows stay: an event can be moved or made longer.
+gameEventNukeSchema.index({ eventId: 1, steamId: 1 }, { unique: true });
+
+export const GameEventNukeModel = defineModel(
+	"GameEventNuke",
+	gameEventNukeSchema
+);
+export type GameEventNuke = InferSchemaType<typeof gameEventNukeSchema>;

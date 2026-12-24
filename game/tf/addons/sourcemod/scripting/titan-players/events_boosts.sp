@@ -3,6 +3,12 @@
 // every multiplier (economy domain). Inputs read here: cvars
 // `titan_xp_eventname` / `titan_gems_eventname` when they exist, the bootstrap
 // `boosts.dailyRaid.gamemode` (economy) and `sponsor.steamId` (server-admin).
+// The timed effects of the website's events (#381, #391, #392, #338) and the
+// weekend's item boxes come from titan-seasonal (natives of titan/seasonal.inc).
+
+#undef REQUIRE_PLUGIN
+#include <titan/seasonal>
+#define REQUIRE_PLUGIN
 
 static bool Events_Hour(int &hour)
 {
@@ -101,6 +107,70 @@ static void Events_Push(ArrayList labels, ArrayList keys, const char[] label, co
 	keys.PushString(key);
 }
 
+/** The menu name and the detail key (events_data.sp) of an effect; false for a kind without them. */
+static bool Events_EffectName(const char[] kind, int percent, char[] name, int nameLen, char[] key, int keyLen)
+{
+	static const char kinds[][] = { "supply", "allCrits", "armageddon", "bossFight", "itemBoxes" };
+	static const char effectKeys[][] = { "More Supplies", "All Crits", "Armageddon", "Boss Fight", "Boosted Drops" };
+	for (int i = 0; i < sizeof(kinds); i++)
+	{
+		if (!StrEqual(kind, kinds[i]))
+		{
+			continue;
+		}
+		strcopy(key, keyLen, effectKeys[i]);
+		if (i == 0)
+		{
+			Format(name, nameLen, "%dx Supplies", percent / 100);
+		}
+		else
+		{
+			strcopy(name, nameLen, key);
+		}
+		return true;
+	}
+	return false;
+}
+
+/**
+ * The timed effects of this server: the running ones under Happening Now, the
+ * coming ones under Upcoming. True when the weekend's item boxes are among them.
+ */
+static bool Events_PushEffects(EventCategory category, ArrayList labels, ArrayList keys)
+{
+	if (GetFeatureStatus(FeatureType_Native, "TitanSeasonal_EffectAt") != FeatureStatus_Available)
+	{
+		return false;
+	}
+	bool boxes = false;
+	char kind[16], title[64], name[32], key[48], wait[32], text[128];
+	int percent, startsAt, endsAt;
+	int now = GetTime();
+	for (int i = 0; TitanSeasonal_EffectAt(i, kind, sizeof(kind), title, sizeof(title), percent, startsAt, endsAt); i++)
+	{
+		if (StrEqual(kind, "itemBoxes"))
+		{
+			boxes = true;
+		}
+		bool live = startsAt <= now;
+		if (category != (live ? Category_HappeningNow : Category_Upcoming)
+			|| !Events_EffectName(kind, percent, name, sizeof(name), key, sizeof(key)))
+		{
+			continue;
+		}
+		// Whole minutes, as in the chat line (events_ad.sp).
+		int seconds = live ? endsAt - now : startsAt - now;
+		Titan_DurationToString(seconds < 60 ? 60 : seconds - seconds % 60, wait, sizeof(wait));
+		Format(text, sizeof(text), live ? "%s: %s left" : "%s: in %s", name, wait);
+		if (!StrEqual(title, name))
+		{
+			Format(text, sizeof(text), "%s (%s)", text, title);
+		}
+		Events_Push(labels, keys, text, key);
+	}
+	return boxes;
+}
+
 /** One line per active boost/season for `client` ("\n  " separated), detail keys in `keys`. */
 void Events_BuildList(int client, EventCategory category, ArrayList labels, ArrayList keys)
 {
@@ -112,6 +182,7 @@ void Events_BuildList(int client, EventCategory category, ArrayList labels, Arra
 	bool upcoming = category == Category_Upcoming;
 	bool inactive = category == Category_Inactive;
 
+	bool boxes = Events_PushEffects(category, labels, keys);
 	for (int season = 0; season < view_as<int>(Season_Count); season++)
 	{
 		Season s = view_as<Season>(season);
@@ -198,7 +269,10 @@ void Events_BuildList(int client, EventCategory category, ArrayList labels, Arra
 	if (Events_InCategory(category, weekend, friday))
 	{
 		Events_Push(labels, keys, "Weekend Gem Rush* (2x Gems)", "Weekend Gem Rush");
-		Events_Push(labels, keys, "Boosted Drops", "Boosted Drops");
+		if (!boxes)
+		{
+			Events_Push(labels, keys, "Boosted Drops", "Boosted Drops");
+		}
 	}
 	bool plus = g_Player[client].plus || CheckCommandAccess(client, "custom6_admin", ADMFLAG_CUSTOM6, false);
 	if (Events_InCategory(category, plus))

@@ -7,6 +7,9 @@
 // `seasonal.boss.defeated`: the server grants the boss XP (legacy 300 XP)
 // through the reward kernel; law `defeat_boss` + `defeat_<boss>`.
 // `sm_spawnboss` (root) / `sm_deleteboss` (admin).
+// During a boss fight event (#338, `bossFight` of effects.sp) one more comes
+// every BOSS_EVENT_MIN to BOSS_EVENT_MAX seconds, with the same players, cap,
+// place checks, law progress and XP.
 
 #define MONOCULUS_BASEHEALTH 8000
 #define MONOCULUS_HEALTH_PER_PLAYER 200
@@ -16,11 +19,16 @@
 #define MINPLAYERS_BOSS 5
 #define BOSS_HULL_RADIUS 48.0  // room a boss needs on its spot (#1309): wider and taller than a player
 #define BOSS_HULL_HEIGHT 160.0
+#define BOSS_EVENT_FIRST 60    // seconds after the event or the map starts: the spots are saved by then
+#define BOSS_EVENT_MIN 180
+#define BOSS_EVENT_MAX 300
+#define BOSS_EVENT_RETRY 30    // no players, no room or no checked spot
 
 // headless_hatman stays disabled (server crash in CBaseAnimating::GetAttachment, legacy note).
 static const char g_sBosses[][] = { "eyeball_boss", "merasmus" };
 
 float g_flBossPos[3][3];
+static int s_iBossEventNext; // GetTime() of the event's next boss, 0 = no event
 
 void Boss_Init()
 {
@@ -31,6 +39,14 @@ void Boss_Init()
 
 void Boss_OnMapStart()
 {
+	s_iBossEventNext = 0;
+	for (int i = 0; i < sizeof(g_flBossPos); i++)
+	{
+		for (int k = 0; k < 3; k++)
+		{
+			g_flBossPos[i][k] = 0.0; // no spot of the last map
+		}
+	}
 	if (Seasonal_MapContains("cp_orange_"))
 	{
 		CreateTimer(GetRandomFloat(1800.0, 3600.0), Timer_SpawnBoss, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -81,8 +97,9 @@ bool Boss_ConVarOn(const char[] name)
  * A timed boss spawns only on a saved spot that still passes the place checks
  * (#1309: out of spawn rooms and hurt triggers, on the walk from the spawns);
  * else it waits for the next round. `sm_spawnboss` spawns where the admin stands.
+ * False when no boss came.
  */
-void Boss_Spawn(const float pos[3], const char[] type, bool check = true)
+bool Boss_Spawn(const float pos[3], const char[] type, bool check = true)
 {
 	if (check)
 	{
@@ -90,17 +107,17 @@ void Boss_Spawn(const float pos[3], const char[] type, bool check = true)
 		if (pos[0] == 0.0 && pos[1] == 0.0 && pos[2] == 0.0)
 		{
 			LogMessage("boss %s skipped: no checked spot yet (#1309)", type);
-			return;
+			return false;
 		}
 		if (!TitanSpots_PointOk(pos, "boss", reason, sizeof(reason)))
 		{
-			return; // PointOk logged the refusal
+			return false; // PointOk logged the refusal
 		}
 	}
 	int entity = CreateEntityByName(type);
 	if (entity <= MaxClients)
 	{
-		return;
+		return false;
 	}
 	TeleportEntity(entity, pos, NULL_VECTOR, NULL_VECTOR);
 	DispatchSpawn(entity);
@@ -137,6 +154,7 @@ void Boss_Spawn(const float pos[3], const char[] type, bool check = true)
 		PrintToChatAll("\x07ADFF2FMERASMUS!\x07FFFFFF has appeared!");
 		Seasonal_HudAll(173, 255, 47, "MERASMUS has appeared!");
 	}
+	return true;
 }
 
 public Action Hook_BossDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
@@ -154,9 +172,37 @@ public Action Hook_BossDamage(int victim, int &attacker, int &inflictor, float &
 	return Plugin_Continue;
 }
 
+/** An Orange map with enough players and not too many bosses. */
+static bool Boss_MaySpawn()
+{
+	return Seasonal_MapContains("cp_orange_") && Boss_PlayerCount() >= MINPLAYERS_BOSS && Boss_Count() <= 8;
+}
+
+/** Every second from effects.sp: the bosses of a boss fight event (#338). */
+void Boss_EventTick(bool on)
+{
+	int now = GetTime();
+	if (!on)
+	{
+		s_iBossEventNext = 0;
+		return;
+	}
+	if (s_iBossEventNext == 0)
+	{
+		s_iBossEventNext = now + BOSS_EVENT_FIRST;
+		return;
+	}
+	if (now < s_iBossEventNext)
+	{
+		return;
+	}
+	bool came = Boss_MaySpawn() && Boss_Spawn(g_flBossPos[0], g_sBosses[GetRandomInt(0, sizeof(g_sBosses) - 1)]);
+	s_iBossEventNext = now + (came ? GetRandomInt(BOSS_EVENT_MIN, BOSS_EVENT_MAX) : BOSS_EVENT_RETRY);
+}
+
 public Action Timer_SpawnBoss(Handle timer)
 {
-	if (!Seasonal_MapContains("cp_orange_") || Boss_PlayerCount() < MINPLAYERS_BOSS || Boss_Count() > 8)
+	if (!Boss_MaySpawn())
 	{
 		return Plugin_Continue;
 	}

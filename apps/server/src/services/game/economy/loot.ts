@@ -4,12 +4,7 @@
 // `titan/loot/{gem,badge,drop,item,fragment,crumpkin}.sp`,
 // `titan/loot/supply/{chest,faucet}.sp`, `OnEntityDestroyed` in `titan/event.sp`.
 import { PINATA_BADGE_XP } from "@hype/contracts/pinata";
-import {
-	GameEventModel,
-	GamePlayerStateModel,
-	GameSupplyRollModel,
-	StoreItemModel,
-} from "@hype/db";
+import { GameEventModel, GameSupplyRollModel, StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 import {
 	economyLoot,
@@ -21,25 +16,42 @@ import {
 	type LootSource,
 } from "@hype/game-contract";
 
-import { SERIES_6_RANGE } from "../../inventory/card-series-6";
-import { droppableFilter } from "../../inventory/variants";
 import type { EventCtx } from "../core/registry";
 import type { Reward } from "../core/rewards";
 import type { ObjectId } from "../core/types";
-import { luckyPerCoin, serverBoostState } from "./boosts";
 import { isWeekend, localTime } from "./clock";
+import { CONTAINERS, containerLoot } from "./loot-containers";
+import {
+	emptyGranted,
+	type Granted,
+	gemPickup,
+	giveItem,
+	rollRandomItem,
+	rollTimerCard,
+	type TimerRoll,
+	timerRoll,
+} from "./loot-rolls";
 import { claimPinataPiece } from "./pinata";
-import { gemsOfOneDrop } from "./playtime";
+
+export {
+	rollRandomItem,
+	rollTimerCard,
+	rollTradingCard,
+	TIMER_ODDS,
+	timerRoll,
+} from "./loot-rolls";
 
 const HOUR_MS = 3_600_000;
 
 /** Sources each kind may come from. */
 const ALLOWED_SOURCES: Readonly<Record<LootKind, readonly LootSource[]>> = {
+	cardboardBox: ["cardboardBox"],
 	crumpkin: ["death", "supplyDrop", "supplyChest", "vault"],
 	faucet: ["faucet"],
 	fragment: ["supplyDrop", "supplyChest"],
 	gems: ["death", "supplyDrop", "supplyChest", "vault", "drop", "pinata"],
 	item: ["drop", "timer"],
+	trashBag: ["trashBag"],
 	xpBadge: [
 		"death",
 		"supplyDrop",
@@ -58,12 +70,14 @@ const ALLOWED_SOURCES: Readonly<Record<LootKind, readonly LootSource[]>> = {
  * supply drops every 30–40 min (25–50 gems, 5–15 badges, 1–3 fragments).
  */
 const HOURLY_CAP: Readonly<Record<string, number>> = {
+	cardboardBox: CONTAINERS.cardboardBox.hourlyCap,
 	crumpkin: 200,
 	"fragment:supplyChest": 6,
 	"fragment:supplyDrop": 8,
 	gems: 150,
 	"item:drop": 6,
 	"item:timer": 4,
+	trashBag: CONTAINERS.trashBag.hourlyCap,
 	xpBadge: 200,
 	xpVial: 6,
 };
@@ -91,18 +105,6 @@ const FRAGMENTS = {
 	supplyChest: { itemId: 3474, reason: "loot:supplyChest", xp: 20 },
 	supplyDrop: { itemId: 3473, reason: "loot:fragment", xp: 5 },
 } as const;
-
-const EXCLUDED_FUNCTION_RE = /Gift|EXPPack|Fragment/u;
-
-type Granted = LootResult["granted"];
-
-const emptyGranted = (): Granted => ({
-	cents: 0,
-	gems: 0,
-	items: [],
-	luckycoins: 0,
-	xp: 0,
-});
 
 async function enforceHourlyCap(
 	ctx: EventCtx,
@@ -138,70 +140,12 @@ async function enforceHourlyCap(
 	}
 }
 
-/** Legacy `GetRandomItem`: 1/5 a priced item of a rolled rarity, else a consumable or trading card. Exported for tests. */
-export async function rollRandomItem(ctx: Pick<EventCtx, "session">) {
-	const base: Record<string, unknown> = {
-		function: { $not: EXCLUDED_FUNCTION_RE },
-		type: { $ne: "Display" },
-		...droppableFilter(),
-	};
-	let filter: Record<string, unknown>;
-	if (randomInt(1, 6) === 1) {
-		const r = randomInt(1, 101);
-		let quality = "Common";
-		if (r === 100) {
-			quality = "Legendary";
-		} else if (r >= 85) {
-			quality = "Epic";
-		} else if (r >= 70) {
-			quality = "Rare";
-		} else if (r >= 45) {
-			quality = "Uncommon";
-		}
-		filter = { ...base, price: { $gt: 0 }, quality };
-	} else {
-		filter = { ...base, type: { $in: ["Consumable", "Trading Card"] } };
-	}
-	const count = await StoreItemModel.countDocuments(filter, {
-		session: ctx.session,
-	});
-	if (count === 0) {
-		return null;
-	}
-	return await StoreItemModel.findOne(
-		filter,
-		{ name: 1, quality: 1 },
-		{ session: ctx.session }
-	)
-		.sort({ _id: 1 })
-		.skip(randomInt(0, count))
-		.lean();
-}
-
 /** The XP of one floor badge. Legacy `Hook_BadgeTouch` paid skin 0..48 + 1 XP; now XP_BADGE_XP (boosted). */
 const badgeXp = (): Reward => ({
 	baseMilliXp: randomInt(XP_BADGE_XP.min, XP_BADGE_XP.max + 1) * 1000,
 	kind: "xp",
 	reason: "loot:xpBadge",
 });
-
-async function gemPickup(ctx: EventCtx, rewards: Reward[], granted: Granted) {
-	const local = localTime(ctx.occurredAt, ctx.server.region);
-	// Legacy `Hook_GemTouch`: 50 % a full (boosted) gem drop, else one lucky coin.
-	if (randomInt(0, 2) === 0) {
-		const player = await GamePlayerStateModel.findOne(
-			{ steamId: ctx.steamId },
-			{ accrual: 1 },
-			{ session: ctx.session }
-		).lean<{ accrual?: { adsSeenAt?: number } }>();
-		const gems = await gemsOfOneDrop(ctx, player?.accrual?.adsSeenAt);
-		granted.gems = gems;
-		rewards.push({ amount: gems, kind: "gems" });
-	} else {
-		granted.luckycoins = luckyPerCoin(local);
-		rewards.push({ amount: granted.luckycoins, kind: "luckycoins" });
-	}
-}
 
 /**
  * One piece of a Piñata (#1770). It is bought in the shop, so nothing is
@@ -274,87 +218,6 @@ async function faucetLoot(
 	});
 }
 
-/**
- * Odds of the 20-minute play timer: the legacy item roll (1/30, 1/20 on
- * weekends), and when it misses, a trading card roll of its own (1/15, 1/10
- * on weekends), about one card per 5 hours of play (#850).
- */
-export const TIMER_ODDS = {
-	card: { weekday: 15, weekend: 10 },
-	item: { weekday: 30, weekend: 20 },
-} as const;
-
-export type TimerRoll = "item" | "card" | null;
-
-/** One timer roll; `roll(min, max)` draws from [min, max). Exported for tests. */
-export function timerRoll(weekend: boolean, roll = randomInt): TimerRoll {
-	const day = weekend ? "weekend" : "weekday";
-	if (roll(1, TIMER_ODDS.item[day] + 1) === 1) {
-		return "item";
-	}
-	if (roll(1, TIMER_ODDS.card[day] + 1) === 1) {
-		return "card";
-	}
-	return null;
-}
-
-/**
- * A random droppable trading card; with `range`, one whose legacy id is in it,
- * or any card when that set has none to drop. Exported for tests.
- */
-export async function rollTradingCard(
-	ctx: Pick<EventCtx, "session">,
-	range?: readonly [number, number]
-) {
-	const any: Record<string, unknown> = {
-		type: "Trading Card",
-		...droppableFilter(),
-	};
-	let filter = any;
-	let count = 0;
-	if (range) {
-		const inSet = { ...any, legacyId: { $gte: range[0], $lte: range[1] } };
-		count = await StoreItemModel.countDocuments(inSet, {
-			session: ctx.session,
-		});
-		if (count > 0) {
-			filter = inSet;
-		}
-	}
-	if (count === 0) {
-		count = await StoreItemModel.countDocuments(any, {
-			session: ctx.session,
-		});
-	}
-	if (count === 0) {
-		return null;
-	}
-	return await StoreItemModel.findOne(
-		filter,
-		{ name: 1, quality: 1 },
-		{ session: ctx.session }
-	)
-		.sort({ _id: 1 })
-		.skip(randomInt(0, count))
-		.lean();
-}
-
-/**
- * The play timer's card: on an MvM server (an `mvm_` map or the `mvm` tag, as
- * the boosts read it) half of them are Series 6: Machine Attacks (#247), the rest
- * any card. `coin(0, 2)` is the fair flip. Exported for tests.
- */
-export async function rollTimerCard(
-	ctx: Pick<EventCtx, "occurredAt" | "server" | "session">,
-	coin = randomInt
-) {
-	const { isMvM } = await serverBoostState(ctx.server, ctx.occurredAt);
-	return await rollTradingCard(
-		ctx,
-		isMvM && coin(0, 2) === 0 ? SERIES_6_RANGE : undefined
-	);
-}
-
 /** Legacy `Timer_DropItems` (see TIMER_ODDS) and item drop boxes. */
 async function itemLoot(
 	ctx: EventCtx,
@@ -372,15 +235,7 @@ async function itemLoot(
 	}
 	const item =
 		roll === "card" ? await rollTimerCard(ctx) : await rollRandomItem(ctx);
-	if (!item) {
-		return "NO_ITEM";
-	}
-	rewards.push({ itemRef: String(item._id), kind: "item", qty: 1 });
-	granted.items.push({
-		itemId: String(item._id),
-		name: item.name,
-		quality: item.quality ?? "Common",
-	});
+	return giveItem(item, rewards, granted);
 }
 
 /** Supply drop / supply chest fragments: a catalog item plus a little (boosted) XP. */
@@ -445,6 +300,9 @@ async function collectLoot(
 		case "faucet":
 			await faucetLoot(ctx, payload, rewards);
 			return;
+		case "trashBag":
+		case "cardboardBox":
+			return await containerLoot(ctx, payload.kind, rewards, granted);
 		default:
 			// crumpkin: crit candy is applied in game; nothing to grant (audit only).
 			return;
@@ -480,11 +338,7 @@ export async function applyLoot(
 		granted.xp = summary.xp;
 		granted.cents = summary.wallet.credits ?? 0;
 		// autoConvert turns gems into credits inside the kernel.
-		if (
-			payload.kind === "gems" &&
-			granted.gems > 0 &&
-			summary.wallet.gems === undefined
-		) {
+		if (granted.gems > 0 && summary.wallet.gems === undefined) {
 			granted.gems = 0;
 		}
 	}

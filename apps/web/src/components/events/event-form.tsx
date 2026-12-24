@@ -33,6 +33,7 @@ import { EventChallengeField } from "./event-challenge-field";
 import { EventCoHostsField } from "./event-co-hosts-field";
 import { EventContractsField, knownContracts } from "./event-contracts-field";
 import { EventDiscordField } from "./event-discord-field";
+import { EventEffectsField } from "./event-effects-field";
 import {
 	DateTimeField,
 	FieldBox,
@@ -42,6 +43,7 @@ import {
 import {
 	editEventValues,
 	isAllDay,
+	MAX_EVENT_TAGS,
 	newEventValues,
 	REPEAT_OPTIONS,
 	withDiscordEvent,
@@ -111,13 +113,16 @@ export function EventForm({
 	// A scheduled raid on the event's server (#383): the `raid` tag.
 	const isRaidTag = (tag: string) => tag.toLowerCase() === "raid";
 	const raid = values.tags.some(isRaidTag);
-	const setRaid = (on: boolean) =>
-		set(
-			"tags",
-			on ? [...values.tags, "raid"] : values.tags.filter((t) => !isRaidTag(t))
-		);
 
 	const form = useFormErrors();
+	const setTags = (tags: string[]) => {
+		set("tags", tags);
+		form.clear("tags");
+	};
+	const setRaid = (on: boolean) =>
+		setTags(
+			on ? [...values.tags, "raid"] : values.tags.filter((t) => !isRaidTag(t))
+		);
 	const save = useSaveEvent(eventId, zone, initial?.coHostIds);
 
 	/** A validated text input: edits `key`, clears its error, marks it invalid. */
@@ -160,6 +165,10 @@ export function EventForm({
 						hours,
 						serverIp: values.serverIp,
 					}),
+					tags:
+						values.tags.length > MAX_EVENT_TAGS
+							? `Use at most ${MAX_EVENT_TAGS} tags. A raid and each effect count as one.`
+							: null,
 					title: values.title.trim() ? null : "Enter a title.",
 				})
 			)}
@@ -271,25 +280,25 @@ export function EventForm({
 					onChange={(ids) => set("coHostIds", ids)}
 				/>
 				<FieldBox
+					error={form.error("tags")}
 					htmlFor="tags"
 					label="Tags"
 					note="Press Enter after each tag."
 					wide
 				>
-					<EventTagsInput
-						id="tags"
-						onChange={(tags) => set("tags", tags)}
-						value={values.tags}
-					/>
+					<EventTagsInput id="tags" onChange={setTags} value={values.tags} />
 				</FieldBox>
 				{staff ? (
-					<SwitchField
-						checked={raid}
-						id="raid"
-						label="Scheduled raid"
-						note="A raid on the Titan server picked above: legends keep coming from start to end, and it is listed in game (!raids) and on the Raids page. Add a bonus below for its boost."
-						onCheckedChange={setRaid}
-					/>
+					<>
+						<SwitchField
+							checked={raid}
+							id="raid"
+							label="Scheduled raid"
+							note="A raid on the Titan server picked above: legends keep coming from start to end, and it is listed in game (!raids) and on the Raids page. Add a bonus below for its boost."
+							onCheckedChange={setRaid}
+						/>
+						<EventEffectsField onChange={setTags} tags={values.tags} />
+					</>
 				) : null}
 				<SwitchField
 					checked={values.canRegister}

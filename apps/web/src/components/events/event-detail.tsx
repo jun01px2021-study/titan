@@ -1,8 +1,22 @@
 "use client";
 
+import {
+	type EventEffectKind,
+	eventEffectOf,
+	eventEffects,
+} from "@hype/contracts/event-effects";
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { cn } from "@hype/ui/lib/utils";
-import { EyeIcon, GiftIcon, RepeatIcon, ShieldAlertIcon } from "lucide-react";
+import {
+	BombIcon,
+	EyeIcon,
+	GiftIcon,
+	PackageIcon,
+	RepeatIcon,
+	ShieldAlertIcon,
+	SkullIcon,
+	ZapIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 
@@ -67,6 +81,33 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 			<h2 className={SIDE_TITLE}>{title}</h2>
 			{children}
 		</section>
+	);
+}
+
+const EFFECT_ICON: Record<EventEffectKind, typeof GiftIcon> = {
+	allCrits: ZapIcon,
+	armageddon: BombIcon,
+	bossFight: SkullIcon,
+	supply: PackageIcon,
+};
+
+/** What players get, one line each: the event's effects and its bonuses. */
+function PerkList({
+	perks,
+}: {
+	perks: { icon: typeof GiftIcon; id: string; text: string }[];
+}) {
+	return (
+		<ul className="space-y-2">
+			{perks.map(({ icon: Icon, id, text }) => (
+				<li className="flex items-center gap-2.5 text-sm" key={id}>
+					<span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+						<Icon className="size-4" />
+					</span>
+					{text}
+				</li>
+			))}
+		</ul>
 	);
 }
 
@@ -139,25 +180,24 @@ function RegisterCard({
 /** Tags, bonuses and the other dates of a recurring event. */
 function Extras({ detail }: { detail: EventDetail }) {
 	const { event, boosts, series } = detail;
+	// The effects have their own section, with what they do.
+	const tags = event.tags.filter((tag) => !eventEffectOf(tag));
 	return (
 		<div className="space-y-5">
-			{event.tags.length > 0 ? (
+			{tags.length > 0 ? (
 				<Section title="Tags">
-					<TagList tags={event.tags} />
+					<TagList tags={tags} />
 				</Section>
 			) : null}
 			{boosts.length > 0 ? (
 				<Section title="Bonuses">
-					<ul className="space-y-2">
-						{boosts.map((b) => (
-							<li className="flex items-center gap-2.5 text-sm" key={b.id}>
-								<span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
-									<GiftIcon className="size-4" />
-								</span>
-								{b.text}
-							</li>
-						))}
-					</ul>
+					<PerkList
+						perks={boosts.map((b) => ({
+							icon: GiftIcon,
+							id: b.id,
+							text: b.text,
+						}))}
+					/>
 				</Section>
 			) : null}
 			{series.length > 0 ? (
@@ -198,6 +238,7 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 	const { data: me } = useMe();
 	const { event, challenge, contracts = [], recap, server } = detail;
 	const ended = new Date(event.endsAt).getTime() < Date.now();
+	const effects = eventEffects(event.tags);
 	const people = (
 		<EventPeople
 			coHosts={detail.coHosts ?? []}
@@ -270,6 +311,18 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 					</header>
 
 					<RegisterCard detail={detail} ended={ended} signedIn={!!me} />
+
+					{effects.length > 0 ? (
+						<Section title="During this event">
+							<PerkList
+								perks={effects.map((e) => ({
+									icon: EFFECT_ICON[e.kind],
+									id: e.tag,
+									text: e.label,
+								}))}
+							/>
+						</Section>
+					) : null}
 
 					<div className="lg:hidden">{people}</div>
 

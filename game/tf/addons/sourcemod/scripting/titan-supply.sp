@@ -17,8 +17,10 @@
 // a prop, in the shape of its model), magnet (moves floor loot to a player for
 // the Cash Magnet of titan-consumables, #269), radar (shows all loot to the user
 // of a Loot Radar, #281), delivery (the supply drop of a Royal Delivery, #285),
-// physics, supplydrop, supplychest, faucet, vault, oddity, runes, looting ([RELOAD] looting, loot panel, M2+M3
-// camera), commands, panel (titan-hud side panel: April Fools bomb, supply
+// physics, rate (how often supplies come, faster during a supply event, #381),
+// supplydrop, supplychest, faucet, vault, containers (trash bags and cardboard
+// boxes to search, #339, #179), oddity, runes, looting ([RELOAD] looting, loot
+// panel) with looting_camera (M2+M3 camera), commands, panel (titan-hud side panel: April Fools bomb, supply
 // faucets).
 #pragma semicolon 1
 #pragma newdecls required
@@ -55,8 +57,11 @@
 #include <titan/items>
 #include <titan/autoplay>
 #include <titan/nopay>
+#include <titan/seasonal>
 #include <idlesystem>
 
+#include "titan-supply/rate_pure.sp"
+#include "titan-supply/containers_pure.sp"
 #include "titan-supply/globals.sp"
 #include "titan-supply/util.sp"
 #include "titan-supply/outline.sp"
@@ -72,8 +77,11 @@
 #include "titan-supply/supplychest.sp"
 #include "titan-supply/faucet.sp"
 #include "titan-supply/vault.sp"
+#include "titan-supply/containers.sp"
+#include "titan-supply/rate.sp"
 #include "titan-supply/oddity.sp"
 #include "titan-supply/runes.sp"
+#include "titan-supply/looting_camera.sp"
 #include "titan-supply/looting.sp"
 #include "titan-supply/loot-prompt.sp"
 #include "titan-supply/commands.sp"
@@ -109,6 +117,7 @@ public void OnPluginStart()
 	SupplyDrop_Init();
 	Looting_Init();
 	Fragments_Init();
+	Containers_Init();
 	Commands_Register();
 	Spots_Register();
 
@@ -185,14 +194,14 @@ public void OnMapStart()
 	SupplyChest_Precache();
 	Faucet_Precache();
 	Vault_Precache();
+	Containers_Precache();
 	Oddity_Precache();
 	Runes_Precache();
 	Util_WatchFalls();
 	Supply_ClearPositions();
 	Spots_OnMapStart();
 
-	SupplyDrop_Schedule();
-	SupplyChest_Schedule();
+	Rate_Schedule();
 	Faucet_Schedule();
 	CreateTimer(1200.0, Timer_DropItems, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(GetRandomFloat(30.0, 40.0), Timer_SavePositions, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -249,6 +258,7 @@ public void Event_SupplyRoundEnd(Event event, const char[] name, bool dontBroadc
 	Event_FloorRoundEnd(event, name, dontBroadcast);
 	// The round restart removes them anyway; gone now, they leave nothing behind (#1042).
 	SupplyDrop_RemoveAll();
+	Containers_RemoveAll();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Oddity_ClearPicked(client);
@@ -324,6 +334,7 @@ public void OnEntityDestroyed(int entity)
 		Faucet_Destroy(entity);
 	}
 	g_iSupplyChestParent[entity] = INVALID_ENT_REFERENCE;
+	g_iContainerParent[entity] = INVALID_ENT_REFERENCE;
 	g_iOutline[entity] = 0;
 	if (g_iOwnOutline[entity] != INVALID_ENT_REFERENCE)
 	{
@@ -341,6 +352,7 @@ void Supply_Remove(int parent)
 		g_iSupplyDropParent[inner] = INVALID_ENT_REFERENCE;
 		g_iVaultParent[inner] = INVALID_ENT_REFERENCE;
 		g_iSupplyChestParent[inner] = INVALID_ENT_REFERENCE;
+		g_iContainerParent[inner] = INVALID_ENT_REFERENCE;
 		if (g_iSupplyFaucetParent[inner] != INVALID_ENT_REFERENCE)
 		{
 			Faucet_Destroy(inner);
@@ -355,16 +367,18 @@ void Supply_RemoveAll()
 {
 	for (int i = MaxClients + 1; i < TITAN_ENTITY_SLOTS; i++)
 	{
-		int parents[4];
+		int parents[5];
 		parents[0] = g_iSupplyDropParent[i];
 		parents[1] = g_iVaultParent[i];
 		parents[2] = g_iSupplyChestParent[i];
 		parents[3] = g_iSupplyFaucetParent[i];
+		parents[4] = g_iContainerParent[i];
 		g_iSupplyDropParent[i] = INVALID_ENT_REFERENCE;
 		g_iVaultParent[i] = INVALID_ENT_REFERENCE;
 		g_iSupplyChestParent[i] = INVALID_ENT_REFERENCE;
 		g_iSupplyFaucetParent[i] = INVALID_ENT_REFERENCE;
-		for (int p = 0; p < 4; p++)
+		g_iContainerParent[i] = INVALID_ENT_REFERENCE;
+		for (int p = 0; p < sizeof(parents); p++)
 		{
 			int parent = parents[p] == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(parents[p]);
 			if (parent > 0)

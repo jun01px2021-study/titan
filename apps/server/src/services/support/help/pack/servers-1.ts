@@ -82,12 +82,27 @@ The supply drop turns into a bomb. Destroy it in time, or it explodes and kills 
 
 All year round, MONOCULUS or Merasmus can appear on \`cp_orange_\` maps. The server checks every 30 to 60 minutes, and no new boss comes while more than 8 are alive. When a boss dies, every human player on the server gets 300 XP, up to 48 times per UTC day.
 
-Related: [In-game events docs](https://titan.tf/docs/servers/in-game-events)
+## Effects of community events
+
+Some events on the [events calendar](/events) change the game while they run:
+
+| Effect | What you get | Where |
+| --- | --- | --- |
+| **More supplies** | Supply drops, supply chests and item drop boxes come 2 to 5 times as often. | Any Titan server |
+| **All crits** | Every hit is a critical hit. | Orange servers only |
+| **Armageddon** | One free nuke for every player on the server. | Any Titan server |
+| **Boss fight** | Bosses attack for as long as the event runs. | Orange servers only |
+
+The event's page shows its effects under **During this event**, with the server and the times. An event with no server runs on every server Titan runs. In game, type \`!events\` to see what is on now and what comes next.
+
+Staff set the effects in the event editor, under **Additional details**. They start and end with the event.
+
+Related: [In-game events docs](https://titan.tf/docs/servers/in-game-events), [Event effects docs](https://titan.tf/docs/community/events#event-effects)
 `,
 		featured: false,
 		legacy: false,
 		number: 111,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-24T14:00:00.000Z",
 		slug: "servers-holiday-events",
 		title: "What holiday events happen on Titan servers?",
 	},

@@ -1722,7 +1722,7 @@ is in brackets where it is not obvious.
     only — the one documented GET that mints a one-time token, see CONVENTIONS → Idempotency)
   - MOTD UI (menus, MOTD pages) on top of the foundation's token endpoints
 - **economy**
-  - events: `economy.loot {kind: item|gems|xpBadge|xpVial|crumpkin|fragment|faucet, source}`
+  - events: `economy.loot {kind: item|gems|xpBadge|xpVial|crumpkin|fragment|faucet|trashBag|cardboardBox, source}`
     [value] (server rolls and grants through the kernel)
   - counters: `xp:<reason>` (base milli-XP; reasons registered with caps), `stat:*`; the
     time-reward handler on `playtime:*` (§6.1)

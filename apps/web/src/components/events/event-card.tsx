@@ -1,5 +1,6 @@
 "use client";
 
+import { eventEffectOf } from "@hype/contracts/event-effects";
 import { opensNewTab } from "@hype/contracts/own-site";
 import { Badge } from "@hype/ui/components/badge";
 import { buttonVariants } from "@hype/ui/components/button";
@@ -124,6 +125,8 @@ export function EventCard({
 }) {
 	const href = `/events/${event.id}` as const;
 	const mine = event.canRegister && event.myRsvp ? MY_RSVP[event.myRsvp] : null;
+	// What it switches on in game is on the event's page, in words.
+	const type = event.tags.find((tag) => !eventEffectOf(tag));
 	return (
 		<article
 			className={cn(
@@ -201,10 +204,8 @@ export function EventCard({
 								<UsersIcon className="size-3" /> {event.counts.yes} going
 							</span>
 						) : null}
-						{event.tags.length > 0 ? (
-							<span className="rounded-full bg-muted px-2 py-0.5">
-								{event.tags[0]}
-							</span>
+						{type ? (
+							<span className="rounded-full bg-muted px-2 py-0.5">{type}</span>
 						) : null}
 					</div>
 					<EventActions event={event} />

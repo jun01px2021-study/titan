@@ -106,22 +106,27 @@ const HOLIDAYS = [
 	"HOLIDAY_CHRISTMAS",
 ];
 const FAUCETS = Array.from({ length: 8 }, (_, i) => `g_Faucet[${i}]`);
+const CONTAINERS = [
+	"g_Container[CONTAINER_TRASHBAG]",
+	"g_Container[CONTAINER_CARDBOARDBOX]",
+];
 const CARRIED = [
 	...HOLIDAYS.map((h) => `g_SupplyDrop[${h}]`),
 	...HOLIDAYS.map((h) => `g_SupplyChest[${h}]`),
 	"g_Vault",
 	...FAUCETS,
+	...CONTAINERS,
 ];
 
 describe("supply model tables in titan-supply/globals.sp", () => {
-	test("each holiday has a drop, a chest and a gem row; the vault and 8 faucet tiers have one", () => {
+	test("each holiday has a drop, a chest and a gem row; the vault, 8 faucet tiers and 2 containers have one", () => {
 		for (const h of HOLIDAYS) {
 			row(`g_SupplyDrop[${h}]`);
 			row(`g_SupplyChest[${h}]`);
 			row(`g_GemHoliday[${h}]`);
 		}
 		row("g_Vault");
-		for (const f of FAUCETS) {
+		for (const f of [...FAUCETS, ...CONTAINERS]) {
 			row(f);
 		}
 		expect(globals).toContain("Supply_Tables();");
@@ -198,6 +203,7 @@ describe("supply model tables in titan-supply/globals.sp", () => {
 			"supplychest.sp",
 			"vault.sp",
 			"faucet.sp",
+			"containers.sp",
 		].map((f) => read(`titan-supply/${f}`));
 		expect(globals).not.toMatch(OLD_OFFSETS);
 		for (const src of supply) {
@@ -234,6 +240,7 @@ describe("supply model tables in titan-supply/globals.sp", () => {
 			"supplychest.sp",
 			"vault.sp",
 			"faucet.sp",
+			"containers.sp",
 		]) {
 			const src = read(`titan-supply/${f}`);
 			expect(src).toContain("ang[1] = Supply_RandomYaw();");

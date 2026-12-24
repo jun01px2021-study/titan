@@ -1,5 +1,5 @@
 // Supply chests (legacy titan/loot/supply/chest.sp): one to three chests land
-// every 25–30 minutes; searching one ([RELOAD], 5 s) yields a Supply Chest
+// every 25–30 minutes, more often during a supply event (rate.sp); searching one ([RELOAD], 5 s) yields a Supply Chest
 // Fragment + XP (economy.loot kind fragment, source supplyChest) and a rune.
 
 void SupplyChest_Precache()
@@ -13,9 +13,25 @@ void SupplyChest_Precache()
 	PrecacheSound("ui/item_open_crate.wav");
 }
 
+/** Seconds at the normal rate until the next chests, and how many of them are over (#381). */
+static float s_flChestWait;
+static float s_flChestWaited;
+
 void SupplyChest_Schedule()
 {
-	CreateTimer(GetRandomFloat(1500.0, 1800.0), Timer_SpawnSupplyChest, false, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	s_flChestWait = GetRandomFloat(1500.0, 1800.0);
+	s_flChestWaited = 0.0;
+}
+
+/** Another `seconds` of the wait at `percent` of the normal rate. Chests despawn long before the next ones, also at the fastest rate. */
+void SupplyChest_Wait(float seconds, int percent)
+{
+	s_flChestWaited = Rate_Advance(s_flChestWaited, seconds, percent);
+	if (s_flChestWaited >= s_flChestWait)
+	{
+		SupplyChest_Schedule();
+		Timer_SpawnSupplyChest(null, false);
+	}
 }
 
 public Action Timer_SpawnSupplyChest(Handle timer, any ignorePlayers)

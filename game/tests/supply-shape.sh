@@ -1,5 +1,5 @@
 #!/bin/bash
-# The solid part of every supply drop, chest, vault, faucet and gem follows its model (titantf/titan#925): the live
+# The solid part of every supply drop, chest, vault, faucet, container and gem follows its model (titantf/titan#925): the live
 # plugin puts each on a real TF2 server, supply-shape.py compares where players and shots stop with the model itself, and
 # a bot walks into the props, shoots and breaks them. .github/workflows/supply-shape.yml runs it as root on a throwaway
 # GitHub-hosted runner, never on a live server.
@@ -101,9 +101,10 @@ for season in christmas none aprilfools birthday halloween; do
 	walk chest-$season
 	[[ $season == none ]] || check "$season: a gem is taken from 8 units around it" 10 "shape_gem $season" "Shape test: gem $season is taken from 8 units"
 done
-say "vault and faucets"
+say "vault, faucets and containers"
 prop vault 0; walk vault-0; blast vault-0; fire vault-0 0 'a rocket' '([1-9][0-9]?|1[01][0-9])'; broken vault-0
 for tier in 0 1 2 3 4 5 6 7; do prop faucet $tier; walk faucet-$tier; done
+for container in bag box; do prop $container 0; walk $container-0; done
 for season in christmas halloween birthday; do prop drop $season; prop chest $season; done # another turn, most likely
 send shape_clear
 

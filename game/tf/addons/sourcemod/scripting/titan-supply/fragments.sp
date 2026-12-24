@@ -174,30 +174,21 @@ void ItemDrop_Collect(int client, int pickup)
 
 /**
  * Legacy Timer_DropItems (every 20 min of a map): with ≥ 6 players, up to
- * three item drop boxes appear at saved positions (1/30, 1/20 on weekends).
+ * three item drop boxes appear at saved positions, each roll 1 in 30 for one
+ * of them. The weekend and supply events raise the odds (rate.sp, #381).
  * The per-player roll moved to Timer_PlayTime below.
  */
 public Action Timer_DropItems(Handle timer)
 {
-	char weekday[16];
-	FormatTime(weekday, sizeof(weekday), "%A");
-	bool weekend = StrEqual(weekday, "Saturday") || StrEqual(weekday, "Sunday");
 	if (Titan_CountPlayers() >= MINPLAYERS_SPECIALSPAWN && !Util_IsFarmMode())
 	{
+		int odds = Rate_ItemBoxOdds(Rate_ItemBoxes());
 		for (int i = 0; i < 3; i++)
 		{
-			int roll = GetRandomInt(1, weekend ? 20 : 30);
-			if (roll == 1)
+			int spot = GetRandomInt(1, odds) - 1;
+			if (spot < ITEMBOX_SPOTS)
 			{
-				ItemDrop_Spawn(g_flPosItemDrop[0]);
-			}
-			else if (roll == 5)
-			{
-				ItemDrop_Spawn(g_flPosItemDrop[1]);
-			}
-			else if (roll == 10)
-			{
-				ItemDrop_Spawn(g_flPosItemDrop[2]);
+				ItemDrop_Spawn(g_flPosItemDrop[spot]);
 			}
 		}
 	}

@@ -1,7 +1,7 @@
 // Puts every supply prop of titan-supply on a real server, for game/tests/supply-shape.sh (titantf/titan#925). Never on
 // a live server. This is the whole plugin; the commands only call it and write down what the engine then has.
 //
-//   shape_prop <drop|chest|vault|faucet> <season or tier>   one prop; when it has landed, its boxes and where players
+//   shape_prop <drop|chest|vault|faucet|bag|box> <season or tier>   one prop; when it has landed, its boxes and where players
 //                                                           and level shots stop go to data/supply-shape.txt
 //   shape_gem <season>     one gem and the area that takes it
 //   shape_blast            30 explosions around the prop: each hurts it once
@@ -131,7 +131,7 @@ public Action Shape_Prop(int args)
 	}
 	Shape_Clear(0);
 	Format(g_sName, sizeof(g_sName), "%s-%s", kind, which);
-	Shape_Season(StrEqual(kind, "faucet") || StrEqual(kind, "vault") ? "none" : which);
+	Shape_Season(StrEqual(kind, "drop") || StrEqual(kind, "chest") ? which : "none");
 	float ang[3];
 	if (StrEqual(kind, "drop"))
 	{
@@ -150,6 +150,10 @@ public Action Shape_Prop(int args)
 	else if (StrEqual(kind, "vault"))
 	{
 		Vault_Create(g_flSpot);
+	}
+	else if (StrEqual(kind, "bag") || StrEqual(kind, "box"))
+	{
+		Container_Create(StrEqual(kind, "bag") ? CONTAINER_TRASHBAG : CONTAINER_CARDBOARDBOX, g_flSpot);
 	}
 	else
 	{

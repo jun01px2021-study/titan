@@ -76,7 +76,7 @@ void Globals_Init()
 		"Server command run for Item_SSfSS with the player's Steam3 id as argument (legacy hidden command of another plugin). Empty = item disabled.",
 		FCVAR_PROTECTED);
 	g_cvNukeCooldown = CreateConVar("titan_consumables_nuke_cooldown", "1800",
-		"Seconds after a nuke before anyone on this server can launch another (0 = no cooldown).", _, true, 0.0);
+		"Seconds after a nuke before anyone on this server can launch another (0 = no cooldown; at most 20 during an Armageddon event).", _, true, 0.0);
 	g_cvDeflatorCooldown = CreateConVar("titan_consumables_deflator_cooldown", "600",
 		"Seconds after a Deflator starts before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
 	g_cvMedalShowerCooldown = CreateConVar("titan_consumables_medalshower_cooldown", "300",

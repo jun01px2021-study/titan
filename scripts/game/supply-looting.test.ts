@@ -1,5 +1,5 @@
 // Hold-[RELOAD] looting (titan-supply/looting.sp, #1098): fragments, item drops,
-// supply chests, faucets and oddities share one timer, Timer_Looting. It only
+// supply chests, faucets, oddities, trash bags and boxes share one timer, Timer_Looting. It only
 // counts down while it is the player's g_hLootTimer, so every timer it starts
 // must be stored there, or no loot ever finishes. `bun run game:test`.
 import { describe, expect, test } from "bun:test";
@@ -40,6 +40,11 @@ const KINDS = [
 		name: "RareSpawn_SupplyFaucet",
 	},
 	{ collect: "Oddity_Collect", kind: "LOOT_ODDITY", name: "Oddity_" },
+	{
+		collect: "Container_Collect",
+		kind: "LOOT_CONTAINER",
+		name: "RareSpawn_Container",
+	},
 ];
 
 const body = (name: string) => {

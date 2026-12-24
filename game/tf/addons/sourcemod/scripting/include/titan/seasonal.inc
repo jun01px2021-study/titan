@@ -2,7 +2,8 @@
 // The Weather Machine consumable of titan-consumables (titantf/titan#1064)
 // sets the weather (titan-seasonal/weather.sp) or a theme of the map (#330,
 // titan-seasonal/themes_item.sp) for the rest of the map. The New
-// Year show (titan-seasonal/newyear_show.sp) says when it starts and ends.
+// Year show (titan-seasonal/newyear_show.sp) says when it starts and ends. The
+// timed effects of the website's events (titan-seasonal/effects.sp, #381) are listed.
 // Optional dependency: include with REQUIRE_PLUGIN undefined and guard calls
 // with GetFeatureStatus(FeatureType_Native, "TitanSeasonal_StartWeather").
 #if defined _titan_seasonal_included
@@ -94,6 +95,34 @@ native bool TitanSeasonal_GetNewYearShow(int &midnight, bool &preview);
 native int TitanSeasonal_NewYearPassed(int within);
 
 /**
+ * How strong a timed event effect is now (#381, #391, #392, #338): what a staff
+ * event of titan.tf switches on for some hours, and the weekend's item boxes.
+ *
+ * @param kind      "supply", "allCrits", "armageddon", "bossFight" or "itemBoxes"
+ * @return          percent of normal, 200 is twice as often; 0 when it does not
+ *                  run now, or not on this map ("allCrits" and "bossFight" are
+ *                  for Orange maps only)
+ */
+native int TitanSeasonal_EffectPercent(const char[] kind);
+
+/**
+ * The timed event effects of this server, running and up to 7 days ahead,
+ * soonest first, one after the other. The ones for Orange maps are here on
+ * every map.
+ *
+ * @param index     0 for the first
+ * @param kind      kind as in TitanSeasonal_EffectPercent
+ * @param kindLen   size of `kind`, 16 is enough
+ * @param title     name of the event, safe to print
+ * @param titleLen  size of `title`
+ * @param percent   percent of normal while it runs
+ * @param startsAt  unix time of its start
+ * @param endsAt    unix time of its end
+ * @return          false when the list is over
+ */
+native bool TitanSeasonal_EffectAt(int index, char[] kind, int kindLen, char[] title, int titleLen, int &percent, int &startsAt, int &endsAt);
+
+/**
  * A New Year show started (at midnight, after its countdown) or ended. Called
  * once for each, whatever ended it: its time, an admin, `titan_newyear 0`, a map
  * change or an unload. After a map change or a reload the rest of the show
@@ -127,5 +156,7 @@ public void __pl_titan_seasonal_SetNTVOptional()
 	MarkNativeAsOptional("TitanSeasonal_SpawnMusic");
 	MarkNativeAsOptional("TitanSeasonal_GetNewYearShow");
 	MarkNativeAsOptional("TitanSeasonal_NewYearPassed");
+	MarkNativeAsOptional("TitanSeasonal_EffectPercent");
+	MarkNativeAsOptional("TitanSeasonal_EffectAt");
 }
 #endif

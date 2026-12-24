@@ -5,7 +5,8 @@
 // the Slender Fortress
 // (#361), Ghost Town MvM (#363) and Halloween spell (#364, spell-packs.ts)
 // packs stay for good; New Year 2027 (#1684, new-year-pack.ts) runs for three
-// days; the weekly packs from Week 11 on (#751, weekly-packs.ts) stay for good.
+// days and April Fools 2027 (#386, april-fools-pack.ts) for eight; the weekly
+// packs from Week 11 on (#751, weekly-packs.ts) stay for good.
 // The `challenges-ensure-season-pack` job creates each one once; after that
 // staff own it (edits in the Challenge Factory stay).
 import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
@@ -21,6 +22,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import type { LawFilter } from "@hype/game-contract";
 
 import { coverFor, mapCovers } from "../maps/covers";
+import { APRIL_FOOLS_2027 } from "./april-fools-pack";
 import { NEW_YEAR_2027 } from "./new-year-pack";
 import { packRewards, writePackRewards } from "./pack-rewards";
 import { ROAD_TO_A_ROBOTIC_WIZARD, ROAD_TO_A_WIZARD } from "./spell-packs";
@@ -28,6 +30,7 @@ import { WEEK_11, WEEK_12, WEEK_13, WEEK_14 } from "./weekly-packs";
 
 // The season challenge check (scripts/game/season-challenges.test.ts) reads
 // every pack this module exports.
+export { APRIL_FOOLS_2027 } from "./april-fools-pack";
 export { NEW_YEAR_2027 } from "./new-year-pack";
 export { rewardItems } from "./pack-rewards";
 export { ROAD_TO_A_ROBOTIC_WIZARD, ROAD_TO_A_WIZARD } from "./spell-packs";
@@ -283,6 +286,7 @@ export const SEASON_PACKS: readonly SeasonPack[] = [
 	ROAD_TO_A_WIZARD,
 	ROAD_TO_A_ROBOTIC_WIZARD,
 	NEW_YEAR_2027,
+	APRIL_FOOLS_2027,
 	WEEK_11,
 	WEEK_12,
 	WEEK_13,

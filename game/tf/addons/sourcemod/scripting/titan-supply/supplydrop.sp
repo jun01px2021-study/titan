@@ -39,6 +39,15 @@ void SupplyDrop_Precache()
 	}
 }
 
+/** The wait for the next drop, in seconds at the normal rate (#381): drawn from this range, and how much of it is over. */
+static float s_flDropWaitMin;
+static float s_flDropWaitMax;
+static float s_flDropWait;
+static float s_flDropWaited;
+/** A time-limited map gets one try, more only during a supply event. */
+static bool s_bDropOnce;
+static bool s_bDropTried;
+
 /** Legacy spawn schedule (OnMapStart in core.sp): near the end of a time-limited map, else every 30–40 min. */
 void SupplyDrop_Schedule()
 {
@@ -47,15 +56,38 @@ void SupplyDrop_Schedule()
 	s_iDropTries = 0;
 	ConVar timelimit = FindConVar("mp_timelimit");
 	int minutes = timelimit != null ? timelimit.IntValue : 0;
-	if (minutes != 0 && minutes < 60)
+	s_bDropOnce = minutes != 0 && minutes < 60;
+	s_bDropTried = false;
+	s_flDropWaitMin = s_bDropOnce ? float(minutes) * 60.0 - 600.0 : 1800.0;
+	s_flDropWaitMax = s_bDropOnce ? float(minutes) * 60.0 - 300.0 : 2400.0;
+	s_flDropWait = GetRandomFloat(s_flDropWaitMin, s_flDropWaitMax);
+	s_flDropWaited = 0.0;
+}
+
+/**
+ * Another `seconds` of the wait at `percent` of the normal rate. During a supply
+ * event no drop comes while one is on the map or on its way.
+ */
+void SupplyDrop_Wait(float seconds, int percent)
+{
+	bool faster = percent > RATE_NORMAL;
+	if (s_bDropOnce && s_bDropTried && !faster)
 	{
-		float limit = float(minutes) * 60.0;
-		CreateTimer(GetRandomFloat(limit - 600.0, limit - 300.0), Timer_SpawnSupplyDrop, false, TIMER_FLAG_NO_MAPCHANGE);
+		return;
 	}
-	else
+	s_flDropWaited = Rate_Advance(s_flDropWaited, seconds, percent);
+	if (s_flDropWaited < s_flDropWait || (faster && (s_iDropTries > 0 || SupplyDrop_Current() != -1)))
 	{
-		CreateTimer(GetRandomFloat(1800.0, 2400.0), Timer_SpawnSupplyDrop, false, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+		return;
 	}
+	s_bDropTried = true;
+	s_flDropWaited = 0.0;
+	s_flDropWait = GetRandomFloat(s_flDropWaitMin, s_flDropWaitMax);
+	if (s_flDropWait < SUPPLYDROP_WAIT_LEAST)
+	{
+		s_flDropWait = SUPPLYDROP_WAIT_LEAST;
+	}
+	Timer_SpawnSupplyDrop(null, false);
 }
 
 /** First live supply drop parent (for the M2+M3 camera), or -1. */

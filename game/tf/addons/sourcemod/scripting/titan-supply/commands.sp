@@ -6,6 +6,8 @@ void Commands_Register()
 	RegAdminCmd("sm_supplydrop", Command_SupplyDrop, ADMFLAG_CHEATS, "Spawn a supply drop where you stand");
 	RegAdminCmd("sm_vault", Command_Vault, ADMFLAG_CHEATS, "Spawn a vault where you stand");
 	RegAdminCmd("sm_supplychest", Command_SupplyChest, ADMFLAG_CHEATS, "Spawn supply chests (first one where you stand)");
+	RegAdminCmd("sm_trashbag", Command_TrashBag, ADMFLAG_CHEATS, "Spawn a trash bag to search where you stand");
+	RegAdminCmd("sm_cardboardbox", Command_CardboardBox, ADMFLAG_CHEATS, "Spawn a cardboard box to search where you stand");
 	RegAdminCmd("sm_supplyfaucet", Command_SupplyFaucet, ADMFLAG_CHEATS, "sm_supplyfaucet [tier 0-7] - spawn a supply faucet where you stand (tier honoured on dev servers)");
 	RegAdminCmd("sm_itemdrop", Command_ItemDrop, ADMFLAG_CHEATS, "Spawn an item drop box where you stand");
 	RegAdminCmd("sm_spawngems", Command_SpawnGems, ADMFLAG_CHEATS, "Spawn gems where you stand");
@@ -66,6 +68,31 @@ public Action Command_SupplyChest(int client, int args)
 		GetClientAbsOrigin(client, g_flPosSupplyChest[0]);
 		CreateTimer(0.1, Timer_SpawnSupplyChest, true);
 	}
+	return Plugin_Handled;
+}
+
+static void Commands_Container(int client, int type)
+{
+	if (Commands_InGame(client) && Commands_NotFarm(client))
+	{
+		float pos[3];
+		GetClientAbsOrigin(client, pos);
+		if (!Container_Create(type, pos))
+		{
+			Titan_PrintToChat(client, "There is no room for more entities on this server right now.");
+		}
+	}
+}
+
+public Action Command_TrashBag(int client, int args)
+{
+	Commands_Container(client, CONTAINER_TRASHBAG);
+	return Plugin_Handled;
+}
+
+public Action Command_CardboardBox(int client, int args)
+{
+	Commands_Container(client, CONTAINER_CARDBOARDBOX);
 	return Plugin_Handled;
 }
 

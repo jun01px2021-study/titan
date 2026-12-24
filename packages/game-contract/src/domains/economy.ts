@@ -7,12 +7,13 @@
 //   seconds by `applyPlaytimeRewards` (exported by the economy service and called
 //   by the players-chat `playtime` prefix handler; there is no `economy.tick`);
 // - `economy.loot` (floor loot, supply drops/chests/faucets, item drops): the
-//   server rolls and grants, the plugin only says what was picked up;
+//   server rolls and grants, the plugin only says what was picked up
+//   (./economy/loot.ts);
 // - snapshot sections `wallet`, `stats` and `season`, server section `boosts`.
 //
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 import { z } from "zod";
-import { ObjectIdString, UnixSeconds } from "../common";
+import { UnixSeconds } from "../common";
 import {
 	defineCounterPrefix,
 	defineEvent,
@@ -23,6 +24,7 @@ import {
 } from "../registry";
 
 export * from "./economy/amounts";
+export * from "./economy/loot";
 export * from "./economy/reads";
 export * from "./economy/season";
 
@@ -257,79 +259,6 @@ export const statCounterPrefix = defineCounterPrefix({
 		"stat:adSeconds",
 	],
 	prefix: "stat",
-});
-
-/* --------------------------------- events --------------------------------- */
-
-export const LOOT_KINDS = [
-	"item",
-	"gems",
-	"xpBadge",
-	"xpVial",
-	"crumpkin",
-	"fragment",
-	"faucet",
-] as const;
-export type LootKind = (typeof LOOT_KINDS)[number];
-
-export const LOOT_SOURCES = [
-	"death",
-	"timer",
-	"drop",
-	"supplyDrop",
-	"supplyChest",
-	"vault",
-	"faucet",
-	"pinata",
-] as const;
-export type LootSource = (typeof LOOT_SOURCES)[number];
-
-export const LootPayload = z
-	.object({
-		kind: z.enum(LOOT_KINDS),
-		/** `looter` = the player who broke the faucet; `team` = a team mate of the looter. */
-		role: z.enum(["looter", "team"]).default("team"),
-		/** Faucet roll ticket from `GET /supply/faucet` (required for `kind: "faucet"`). */
-		rollId: ObjectIdString.optional(),
-		source: z.enum(LOOT_SOURCES).default("death"),
-	})
-	.refine((p) => p.kind !== "faucet" || p.rollId !== undefined, {
-		message: "rollId is required for faucet loot",
-		path: ["rollId"],
-	});
-export type LootPayload = z.infer<typeof LootPayload>;
-
-export const LootItem = z.object({
-	itemId: ObjectIdString,
-	name: z.string(),
-	quality: z.string(),
-});
-
-export const LootResult = z.object({
-	granted: z.object({
-		cents: z.number().int().min(0),
-		gems: z.number().int().min(0),
-		items: z.array(LootItem),
-		luckycoins: z.number().int().min(0),
-		/** XP actually added to the score (boosted where the reward is boosted). */
-		xp: z.number().int().min(0),
-	}),
-	kind: z.enum(LOOT_KINDS),
-	/** Why nothing was granted (`NO_DROP`: the timer roll missed; `NO_ITEM`: empty catalog). */
-	skipped: z.string().optional(),
-});
-export type LootResult = z.infer<typeof LootResult>;
-
-export const economyLoot = defineEvent({
-	class: "value",
-	description:
-		"A player picked up loot (floor gems/badges/vials, supply drop/chest fragments, faucet XP, item drops) or 20 minutes of their play time went by (it carries over map changes). The server rolls every amount with fair RNG (gems: 50 % a boosted gem drop, else 1 lucky coin; xpBadge 100–250 XP; xpVial 1 000–50 000 XP; timer items 1/30, 1/20 on weekends, and when that misses a trading card 1/15, 1/10 on weekends), enforces hourly caps per kind (`LOOT_CAP`) and grants through the reward kernel. `faucet` needs the roll ticket of `GET /supply/faucet`; each player claims a ticket once and only the first claimer may be `looter`. Source `pinata` is not rolled: each piece is 1 gem or 200 XP without boosts, taken off the fixed total of the Piñata hung on this server (`PINATA_EMPTY` when none is left) and outside the hourly caps.",
-	domain: "economy",
-	emitters: ["titan-supply", "titan-economy"],
-	limits: { perPlayerPerMinute: 60, perServerPerMinute: 600 },
-	payload: LootPayload,
-	result: LootResult,
-	type: "economy.loot",
 });
 
 /* --------------------------------- rebirth --------------------------------- */

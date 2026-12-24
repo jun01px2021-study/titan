@@ -28,7 +28,11 @@ char g_sEventDetailKeys[][] =
 	"Team Contracts",
 	"Item Drops",
 	"Supply Spawns",
-	"Oddity Spawns"
+	"Oddity Spawns",
+	"More Supplies",
+	"All Crits",
+	"Armageddon",
+	"Boss Fight"
 };
 char g_sEventDetailWhen[][] =
 {
@@ -56,7 +60,11 @@ char g_sEventDetailWhen[][] =
 	"Every 10-20 mins",
 	"Every 1-3 mins",
 	"Every 20-50 mins",
-	"Every 30-40 seconds"
+	"Every 30-40 seconds",
+	"During some events (titan.tf/events)",
+	"During some events (titan.tf/events)",
+	"During some events (titan.tf/events)",
+	"During some events (titan.tf/events)"
 };
 char g_sEventDetailType[][] =
 {
@@ -84,7 +92,11 @@ char g_sEventDetailType[][] =
 	"XP, Items",
 	"Items",
 	"Items",
-	"-"
+	"-",
+	"Supplies (2X - 5X)",
+	"Orange servers",
+	"One free Nuke for every player",
+	"Orange servers"
 };
 char g_sEventDetailDescription[][] =
 {
@@ -112,13 +124,17 @@ char g_sEventDetailDescription[][] =
 	"One goal for your team, or a race\nbetween RED and BLU: objectives,\ntarget elimination, quizzes and quick\ntasks. Help win it for the reward.",
 	"A quick start to increasing your lucky\ncoins after the weekly reset.",
 	"A quick start to increasing your lucky\ncoins after the weekly reset.",
-	"Collect them to complete contracts."
+	"Collect them to complete contracts.",
+	"Supply drops, supply chests and item\nboxes come more often.",
+	"Every hit is a critical hit, for both\nteams.",
+	"Type !consumables, pick the Nuke, aim\nand press Use. You keep it after the\nevent if you save it.",
+	"MONOCULUS or Merasmus attacks every\nfew minutes. Defeat them together."
 };
 char g_sEventDetailChanges[][] =
 {
 	"Changes\nThere are currently no changes for this\nevent.",
 	"Changes\nThere are currently no changes for this\nevent.",
-	"Changes\n  - Explosive Supply Drops\n  - 1 Apr Only\n    - goOglY eYEs\n    - UwU-ified Chat\n    - Cursed Chat (your name becomes your last message)",
+	"Changes\n  - Explosive Supply Drops\n  - Joke Challenges (!challenges)\n  - Ducks when you take damage\n  - 1 Apr Only\n    - goOglY eYEs\n    - UwU-ified Chat\n    - Cursed Chat (your name becomes your last message)",
 	"Changes\n  - Soldier Statue Spawns",
 	"Changes\n  - Cake Themed Supplies\n  - Mystery Box Drops on Level Up",
 	"Changes\n  - Halloween Themed Supplies\n  - Forced Zombie Skins\n  - Zombie and Skeleton Robots\n  - Wave 666\n  - Weapon/Magic Spells (equip your spellbook)\n  - Crumpkin Spawns\n  - Rare Spell Spawns\n  - Zombie Horde Spawns",
@@ -140,5 +156,9 @@ char g_sEventDetailChanges[][] =
 	"Requirements\n2 connected human players",
 	"Requirements\n6 connected human players",
 	"Requirements\n6 connected human players",
-	"Requirements\n-"
+	"Requirements\n-",
+	"Changes\nIncreased amount of supplies.",
+	"Changes\nCritical hits only.",
+	"Requirements\nOnly one Nuke at a time: wait for the\nserver's cooldown to use yours.",
+	"Requirements\n5 connected players"
 };
