@@ -29,7 +29,7 @@ import { getLegendsHunt } from "@/lib/legends-hunt";
 import { HOME_TITLE, TITLE_SUFFIX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 import { FeedTitle } from "./feed-title";
-import { HomeComposer } from "./home-composer";
+import { HomeComposer } from "./home-composer-chunk";
 import { HomeRail } from "./home-rail";
 
 async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
@@ -78,8 +78,8 @@ async function readFeed(
  * `/activity` share it, both titled Home, and so do the pages of the feed's
  * other tabs (`/feed/<tab>`). Signed-out visitors of `/` get the
  * landing page instead (components/landing); `/activity` is their way to the feed.
- * `Feed` is ActivityFeed, or ActivityFeedChunk (./feed-chunk): on `/`, where
- * signed-out visitors get the landing and should not download the feed, and on
+ * `Feed` is ActivityFeedChunk (./feed-chunk): on `/`, where signed-out visitors
+ * get the landing and should not download the feed, and on `/activity` and
  * `/feed/<tab>`, to keep the page under its size limit.
  */
 export async function Timeline({

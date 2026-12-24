@@ -1,7 +1,7 @@
 import type { Metadata, Route } from "next";
 import { redirect } from "next/navigation";
 
-import { ActivityFeed } from "@/components/social/feed";
+import { ActivityFeedChunk } from "@/components/social/feed-chunk";
 import { Timeline } from "@/components/social/timeline";
 import { type PageQuery, withQuery } from "@/lib/feed-query";
 import { pageMetadata } from "@/lib/seo";
@@ -31,7 +31,7 @@ export default async function ActivityPage({
 	}
 	return (
 		<Timeline
-			Feed={ActivityFeed}
+			Feed={ActivityFeedChunk}
 			query={query}
 			tab="trending"
 			variant="activity"
