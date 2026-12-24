@@ -205,8 +205,9 @@ describe("environment example", () => {
 		const urls = convars.filter(
 			(v) =>
 				v.name.endsWith("_url") ||
-				// A number is a share or an amount (titan_robotweapons_tier_base).
-				(v.name.endsWith("_base") && !Number(v.default)) ||
+				// A number is a share or an amount, also 0 (titan_robotweapons_australium_tier_base).
+				(v.name.endsWith("_base") &&
+					Number.isNaN(Number.parseFloat(v.default))) ||
 				v.default.startsWith("http")
 		);
 		expect(urls.length).toBeGreaterThan(10);
