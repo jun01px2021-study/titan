@@ -14,7 +14,7 @@ process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 process.env.GAME_REV_WATCHER = "false";
 
-const { mongoose, ServerLogModel } = await import("@hype/db");
+const { mongoose, ServerLogModel, UserModel } = await import("@hype/db");
 const { routeHarness } = await import("../../testing/route-harness");
 const { createTestClient } = await import("../../testing/test-client");
 const { setSteamBanReader } = await import(
@@ -41,6 +41,11 @@ beforeAll(async () => {
 	await resetTestDatabase();
 	setSteamBanReader((steamId) => Promise.resolve(cleanSteamAnswer(steamId)));
 	player = await makeUser("withdraw-player");
+	// The harness makes old accounts; this one signed up today.
+	await UserModel.updateOne(
+		{ _id: player.id },
+		{ $set: { createdAt: new Date() } }
+	);
 	mod = await makeUser("withdraw-mod", "mod");
 	admin = await makeUser("withdraw-admin", "admin");
 }, 60_000);
