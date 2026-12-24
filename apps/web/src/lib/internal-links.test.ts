@@ -71,6 +71,10 @@ const MAY_PICK: ReadonlyMap<string, string> = new Map([
 		"a filter: the weapons on the market",
 	],
 	["src/components/social/news/preview-nav.tsx", PREVIEW],
+	[
+		"src/lib/legacy-redirects.ts",
+		"a filter: the promos in the one list of updates (#1962)",
+	],
 	["src/config/apply-pages.ts", "staff see the form as somebody else does"],
 ]);
 const FILLED_IN = /\$\{[^}]*\}/g;

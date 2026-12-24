@@ -119,7 +119,9 @@ const launcherRows = (now = new Date()) => ({
  * The filter of a list query (search excluded). Blog posts and events have
  * their own pages: only a query for their type finds them.
  */
-function filterOf(query: Pick<UpdatesQuery, "place" | "type" | "year">) {
+function filterOf(
+	query: Partial<Pick<UpdatesQuery, "place" | "type" | "year">>
+) {
 	const shown = query.place === "launcher" ? launcherRows() : siteRows();
 	const filter: Record<string, unknown> = query.type
 		? { ...shown, type: query.type }

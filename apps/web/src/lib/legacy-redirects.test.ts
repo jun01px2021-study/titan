@@ -47,6 +47,8 @@ const SHADOWS: Record<string, string> = {
 		"Secret Santa is its own page; events/[id] would 404 on it",
 	"/docs/community/factions": "the page was removed; docs/[...slug] 404s on it",
 	"/patches/new": "no patch note has this number (#1962)",
+	"/admin/servers/news":
+		"written with the updates (#1962); admin/servers/[server] would 404 on it",
 	"/updates/announcements":
 		"one list of updates (#1962); updates/[slug] would 404 on it",
 	"/updates/news":
