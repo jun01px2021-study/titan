@@ -25,6 +25,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { INVENTORY_KEY } from "@/components/inventory/hooks";
+import { ItemLevelLine } from "@/components/items/item-level-line";
 import { WeaponFromLine } from "@/components/items/weapon-from";
 import { WeaponWearLine } from "@/components/items/weapon-wear";
 import { type StatLine, StatLines } from "@/components/tf2/stat-lines";
@@ -267,7 +268,7 @@ const factsOf = (details: ItemDetails, place: DetailsPlace): Fact[] => {
 };
 
 /**
- * Wear, uses and facts of one copy; a weapon's stats are `WeaponStats`, which
+ * Level progress, wear, uses and facts of one copy; a weapon's stats are `WeaponStats`, which
  * goes under the name. `wear` is what the place knew before the details came.
  */
 export function ItemDetailsBlock({
@@ -292,20 +293,33 @@ export function ItemDetailsBlock({
 				(note) => note !== hold?.text
 			);
 	const facts = details && !tip ? factsOf(details, place) : [];
-	if (!(shownWear || hold) && uses.length === 0 && facts.length === 0) {
+	// Only a copy that gains levels while worn has XP (#300).
+	const progress =
+		typeof details?.level === "number" && typeof details.levelXp === "number"
+			? { level: details.level, xp: details.levelXp }
+			: null;
+	const lineClass = tip
+		? "mx-auto w-48 text-[13px] leading-tight"
+		: "w-full max-w-64 text-sm";
+	if (
+		!(shownWear || hold || progress) &&
+		uses.length === 0 &&
+		facts.length === 0
+	) {
 		return null;
 	}
 	return (
 		<div className={cn("grid", tip ? "mt-2.5 gap-2" : "gap-3", className)}>
 			{hold ? <HoldMark hold={hold} tip={tip} /> : null}
-			<WeaponWearLine
-				className={
-					tip
-						? "mx-auto w-48 text-[13px] leading-tight"
-						: "w-full max-w-64 text-sm"
-				}
-				wear={shownWear}
-			/>
+			{progress ? (
+				<ItemLevelLine
+					className={lineClass}
+					hint={!tip}
+					level={progress.level}
+					xp={progress.xp}
+				/>
+			) : null}
+			<WeaponWearLine className={lineClass} wear={shownWear} />
 			{uses.length > 0 ? <Uses place={place} uses={uses} /> : null}
 			{notes.length > 0 ? (
 				<ul className="grid gap-0.5 text-muted-foreground text-sm">

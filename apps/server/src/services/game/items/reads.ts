@@ -15,6 +15,7 @@ import { giftMarkText } from "@hype/contracts/item-origin";
 import { paintLine } from "@hype/contracts/item-paint";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { namedOr, quoted, realNameLine } from "@hype/contracts/item-tags";
+import { itemXpLine } from "@hype/contracts/item-xp-rules";
 import { shinyName } from "@hype/contracts/shiny";
 import { strangeLine, strangePrefix } from "@hype/contracts/strange";
 import { titleSizeLine } from "@hype/contracts/title-size";
@@ -47,6 +48,7 @@ import {
 } from "../../inventory";
 import { rolledName, wrapViews } from "../../inventory/copy-marks";
 import { giftViews, type OriginRead } from "../../inventory/item-gifts";
+import { shownLevelXp } from "../../inventory/item-xp";
 import { copyStyles, styleRows } from "../../inventory/style-view";
 import {
 	SHINY_KEY,
@@ -407,13 +409,17 @@ export async function inventoryDetail(
 	// size of a resized title (#1676) under the text: "Paint Color: <name>",
 	// "Title Size: 125%", "Unusual Effect: <name>", "Gifted by
 	// <player> · <date>". A copy its owner named (#1358) says its real name first.
+	// How far an item that gains levels is (#300) comes right after its text.
 	const unusual = unusualView(row.unusual);
+	const level = keptLevel(row.level) ?? 0;
+	const levelXp = shownLevelXp(row, item);
 	const description = [
 		row.customName
 			? realNameLine(rolledName(row.weapon) ?? item.name ?? "")
 			: "",
 		row.customText ? quoted(row.customText.text) : "",
 		cleanDescription(item.description),
+		levelXp === null ? "" : itemXpLine({ level, xp: levelXp }),
 		row.strange ? strangeLine(row.strange) : "",
 		row.paint ? paintLine(row.paint) : "",
 		row.titleSize ? titleSizeLine(row.titleSize.percent) : "",
@@ -445,7 +451,7 @@ export async function inventoryDetail(
 		),
 		favourite: Boolean(row.favourite),
 		inventoryId: String(row._id),
-		level: keptLevel(row.level) ?? 0,
+		level,
 		preset,
 		priceCents: Math.trunc(item.price ?? 0),
 		sellable: !row.favourite && sellPrice(item, row.paidPrice) > 0,

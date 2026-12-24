@@ -127,6 +127,11 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 		reason: "the gateway for copies held in a gift parcel (Secret Santa)",
 		writes: ["InventoryItemModel.deleteMany", "InventoryItemModel.insertMany"],
 	},
+	"services/inventory/item-gateway-level.ts": {
+		reason:
+			"the gateway for the level a copy gains while it is equipped: its level and the XP inside it, in place (#300); no owner change, create or delete",
+		writes: ["InventoryItemModel.bulkWrite"],
+	},
 	"services/inventory/item-gateway-pet.ts": {
 		reason:
 			"the gateway for the pet on a copy: its food, its name and its XP, in place (#1608); no owner change, create or delete",

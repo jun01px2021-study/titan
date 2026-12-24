@@ -121,6 +121,8 @@ export const itemDetailsSchema = z.object({
 	/** Why and until when it cannot leave its owner (#483); told to the owner only. */
 	hold: itemHoldSchema.nullable(),
 	level: z.number().nullable(),
+	/** Its XP inside that level (./item-xp, #300); null for a copy that gains none. */
+	levelXp: z.number().nullish(),
 	/** Name of the paint on it. */
 	paint: z.string().nullable(),
 	/** The kills of a Strange copy (./strange, #316). */

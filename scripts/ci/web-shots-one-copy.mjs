@@ -5,6 +5,7 @@
 // paint, only kept weapons wear. "refetch" first, then on
 // - /feed/recent: '.ann-item [data-item-hover]' is the banner of a post,
 //   'a.item-card [data-item-hover]' the card in a text,
+// - /inventory/me, "hover:" on a copy: how far it is in its level (#300),
 // - /inventory/me: both copies, two chests that give them and a present,
 // - /market/mine: '#my-listings [data-item-hover]',
 // - any page: the bell ('click:[data-rail-bell]', on a phone
@@ -364,12 +365,14 @@ export const oneCopy = (viewer, inventory, chestOpen) => () => {
 			"/api/inventory/loadout/weapons": weapons,
 			"/api/items/history/900001/details": () => ({
 				details: details(TITLE, {
+					levelXp: 9200,
 					paint: "Titan Teal",
 					unusual: TITLE.unusual.name,
 				}),
 			}),
 			"/api/items/history/900002/details": () => ({
 				details: details(GUN, {
+					levelXp: 2650,
 					weapon: {
 						fits: "Heavy primary",
 						held: [],

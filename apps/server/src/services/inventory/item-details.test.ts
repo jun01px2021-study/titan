@@ -2,8 +2,9 @@
 // stats and wear, and that a wrapped present says nothing.
 import { beforeEach, describe, expect, test } from "bun:test";
 import type { ItemDetails, ItemUseKind } from "@hype/contracts/item-details";
-import { InventoryItemModel, ProfileModel } from "@hype/db";
+import { InventoryItemModel, mongoose, ProfileModel } from "@hype/db";
 
+import { inventoryDetail } from "../game/items/reads";
 import { clearCache } from "../stats/cache";
 import { clearDropsCache, listDrops } from "./drops-views";
 import {
@@ -111,6 +112,39 @@ describe("details of a copy", () => {
 		expect(visitor?.hold).toBeNull();
 		expect(use(visitor, "trade")?.allowed).toBe(true);
 	});
+
+	test("says how far an item that levels while worn is (#300)", async () => {
+		const trail = await setUp("Trail");
+		await trail.set({ level: 12 });
+		expect(await detailsOfSerial(trail.serial, null)).toMatchObject({
+			level: 12,
+			levelXp: 0,
+		});
+		await trail.set({ levelXp: 1200 });
+		const shown = await inspectItem(trail.id, trail.viewer);
+		expect(shown?.details?.levelXp).toBe(1200);
+		// The panel of the game says it under the item's text.
+		const panel = await inventoryDetail(
+			new mongoose.Types.ObjectId(trail.viewer.id),
+			0,
+			trail.id
+		);
+		expect(panel?.level).toBe(12);
+		expect(panel?.description).toContain("1,200 of 3,450 XP to level 13");
+	});
+
+	test("has no XP for a copy without a level", async () => {
+		const plain = await setUp("Trail");
+		expect((await detailsOfSerial(plain.serial, null))?.levelXp).toBeNull();
+	});
+
+	for (const type of ["Chest", "Consumable", "Pet"]) {
+		test(`has no XP for a ${type}, which is not worn or has its own`, async () => {
+			const copy = await setUp(type);
+			await copy.set({ level: 12, levelXp: 5 });
+			expect((await detailsOfSerial(copy.serial, null))?.levelXp).toBeNull();
+		});
+	}
 
 	test("has a kept weapon's stats, class and wear", async () => {
 		const { serial, set } = await setUp("Custom Weapon");

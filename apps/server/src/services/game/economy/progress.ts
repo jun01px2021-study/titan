@@ -39,6 +39,7 @@ import type { Reward } from "../core/rewards";
 import { countBattleKills } from "../players-chat/battle-streak";
 import { luckyPerCoin, serverBoostState } from "./boosts";
 import { localTime } from "./clock";
+import { countItemKills } from "./item-play";
 
 const isXpModifier = (value: string): value is XpModifier =>
 	(XP_MODIFIERS as readonly string[]).includes(value);
@@ -84,6 +85,7 @@ export async function applyXpCounters(
 	if (rewards.length > 0) {
 		await ctx.rewards.grant(userId, rewards, { reason: "xp" });
 	}
+	await countItemKills(ctx, entries);
 	return { ignored };
 }
 

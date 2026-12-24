@@ -96,8 +96,11 @@ export function register(): void {
 		// section carries it: do not send the whole inventory again for it.
 		// Nor for the kills of a Strange item (#316), counted for every batch.
 		// Nor for a worn pet that gets older and hungrier every minute (#1608):
-		// who changes its level or hunger state says so.
+		// who changes its level or hunger state says so. Nor for the levels of
+		// equipped items (#300): the game reads them when one is looked at.
 		ignoreFields: [
+			"level",
+			"levelXp",
 			"pet.food",
 			"pet.xp",
 			"strange.kills",

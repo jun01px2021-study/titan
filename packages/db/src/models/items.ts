@@ -185,11 +185,13 @@ const inventoryItemSchema = new Schema(
 		heldUntil: { type: Date }, // #483: bought with real money or new gems, cannot leave its owner before this
 		itemId: { ref: "StoreItem", required: true, type: ObjectId }, // item_id
 		/**
-		 * Item level, rolled once by the server at grant from the definition's
+		 * Item level, rolled by the server at grant from the definition's
 		 * minLevel..maxLevel (the item gateway's `createCopies`). Absent when the
 		 * item has no level. Carried like the serial (ITEM_COPY_FIELDS).
 		 */
 		level: { max: 100, min: 1, type: Number },
+		/** XP inside the level, earned while equipped (#300, @hype/contracts/item-xp). */
+		levelXp: { min: 0, type: Number },
 		loadoutSlot: { default: null, type: Number }, // loadoutid (slot where equipped)
 		/** Gift, giveaway prize or staff grant (itemOriginSchema); absent otherwise. */
 		origin: { default: undefined, type: itemOriginSchema },
@@ -260,6 +262,7 @@ export const ITEM_COPY_FIELDS = [
 	...OWN_FIELDS, // ./item-tags.ts (#1358)
 	"legacyId",
 	"level",
+	"levelXp",
 	// A gift stays a gift wherever the copy goes (#1053).
 	"origin",
 	// The shop price paid stays with the copy: listing and unlisting must not
@@ -288,6 +291,7 @@ export const ITEM_COPY_FIELDS = [
 export const BANK_COPY_FIELDS = [
 	...OWN_FIELDS,
 	"level",
+	"levelXp",
 	"origin",
 	"paidPrice",
 	"paint",
@@ -356,6 +360,7 @@ const bankItemSchema = new Schema(
 		itemId: { ref: "StoreItem", required: true, type: ObjectId }, // item_id
 		/** InventoryItem.level, carried while the copy is held. */
 		level: { max: 100, min: 1, type: Number },
+		levelXp: { min: 0, type: Number }, // InventoryItem.levelXp, carried with it (#300)
 		/** Set while a game, a giveaway, a mystery box or the book holds the copy. */
 		locked: { default: false, type: Boolean }, // locked
 		/** What holds the copy, e.g. { refType: 'Coinflip', refId }. */

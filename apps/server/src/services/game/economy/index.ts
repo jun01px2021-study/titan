@@ -35,6 +35,7 @@ import {
 import { registerLevelUpHook, registerXpBoostProvider } from "../core/rewards";
 import { onPlaytime } from "../players-chat";
 import { buildBoostsSection, economyXpBoost } from "./boosts";
+import { countItemPlay } from "./item-play";
 import { grantLevelUpRewards } from "./levelup";
 import { applyLoot } from "./loot";
 import { countPetPlay } from "./pet-playtime";
@@ -85,6 +86,8 @@ export function register(): void {
 	);
 	// Before the rewards below: it decides whether the pet's perks count (#1608).
 	onPlaytime(countPetPlay);
+	// The items they wear gain levels (#300).
+	onPlaytime(countItemPlay);
 	// AFK seconds count in full (#799).
 	onPlaytime(async (ctx, { total, window }) => {
 		await applyPlaytimeRewards(ctx, total, window);

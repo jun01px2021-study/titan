@@ -13,6 +13,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createQueryClient } from "@/components/providers";
 
 import { ItemDetailsBlock, WeaponStats } from "./item-details";
+import { ITEM_LEVEL_HINT } from "./item-level-line";
 import { takenFrom, weaponFromShort } from "./weapon-from";
 
 /** A stat's line, with the tone for a screen reader (#1884) before its text. */
@@ -87,6 +88,22 @@ for (const place of ["page", "popover", "window"] as const) {
 			expect(html.split('data-allowed="false"')).toHaveLength(3);
 			expect(html).toContain("Field-Tested, 212 of 400");
 			expect(html).not.toContain("data-hold");
+		});
+
+		test("shows how far an item that levels while worn is (#300)", () => {
+			const shown = (fields: Partial<ItemDetails>) =>
+				renderToStaticMarkup(
+					<ItemDetailsBlock details={{ ...DETAILS, ...fields }} place={place} />
+				);
+			const half = shown({ levelXp: 1725 });
+			expect(half).toContain("1,725 of 3,450 XP to level 13");
+			expect(half).toContain('aria-label="Level progress"');
+			expect(half).toContain("width:50%");
+			expect(half.includes(ITEM_LEVEL_HINT)).toBe(place !== "popover");
+			const most = shown({ level: 100, levelXp: 0 });
+			expect(most).toContain("Highest level reached");
+			expect(most).not.toContain("Level progress");
+			expect(shown({ levelXp: null })).not.toContain("Level progress");
 		});
 
 		test("says how its owner got it, linked, where there is room", () => {

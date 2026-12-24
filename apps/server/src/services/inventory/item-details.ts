@@ -60,6 +60,7 @@ import {
 import { sourceOfCopy } from "./found/known-source";
 import type { HistoryViewer } from "./history-players";
 import { weaponStats } from "./item-stats";
+import { shownLevelXp } from "./item-xp";
 import { notDeletableMessage } from "./keepsakes";
 import { shownLevel } from "./levels";
 import { type StoredFrom, weaponFrom } from "./weapon-from";
@@ -83,6 +84,7 @@ export interface DetailsCopy {
 	favourite?: boolean | null;
 	heldUntil?: Date | null;
 	level?: unknown;
+	levelXp?: unknown;
 	paint?: PaintRead | null;
 	strange?: StrangeRead | null;
 	titleSize?: TitleSizeRead | null;
@@ -98,6 +100,7 @@ const COPY_FIELDS = [
 	"favourite",
 	"heldUntil",
 	"level",
+	"levelXp",
 	"paint",
 	"strange",
 	"titleSize",
@@ -264,6 +267,7 @@ function plainDetails(
 		customText: tagText(copy?.customText),
 		...(mine && own.earned ? { earned: own.earned } : {}),
 		level: shownLevel(copy?.level, def.type),
+		levelXp: shownLevelXp(copy, def),
 		paint: paint ? paintName(paint) : null,
 		season: seasonOf(def.legacyId),
 		strange: strangeView(copy?.strange),
@@ -320,6 +324,7 @@ async function copyOfSerial(
 				customName: 1,
 				customText: 1,
 				level: 1,
+				levelXp: 1,
 				paint: 1,
 				strange: 1,
 				titleSize: 1,
@@ -337,13 +342,15 @@ async function copyOfSerial(
 		if (!listing) {
 			return null;
 		}
-		const { customName, customText, level, paint } = listing.snapshot ?? {};
+		const { customName, customText, level, levelXp, paint } =
+			listing.snapshot ?? {};
 		const { strange, titleSize, unusual, weapon, wrap } =
 			listing.snapshot ?? {};
 		return {
 			customName,
 			customText,
 			level,
+			levelXp,
 			paint,
 			strange,
 			titleSize,
