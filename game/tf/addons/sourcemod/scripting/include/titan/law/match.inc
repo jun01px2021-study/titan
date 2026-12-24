@@ -218,6 +218,11 @@ stock static bool Law_TargetMatches(LawPlayerFilter target, int client, int clie
 	{
 		return false;
 	}
+	if (!Law_TargetModelMatches(target, client2)
+		|| (target.scaleOp != LawCompare_None && !Law_CompareValue(target.scaleOp, Law_ModelScale(client2), target.scale)))
+	{
+		return false;
+	}
 	if (target.distanceOp != LawCompare_None)
 	{
 		float a[3], b[3];

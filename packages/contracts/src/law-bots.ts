@@ -14,6 +14,8 @@ export interface BotLaw {
 	target?: {
 		giant?: boolean;
 		kind?: "robot" | "human";
+		model?: unknown;
+		modelScale?: unknown;
 		name?: unknown;
 		names?: unknown[];
 		sameTeam?: boolean;
@@ -119,6 +121,7 @@ export function isRobotTask({ about, filter, text }: Told): boolean {
 	return (
 		target?.kind === "robot" ||
 		target?.giant !== undefined ||
+		Boolean(target?.model ?? target?.modelScale) ||
 		Boolean(target?.name) ||
 		Boolean(target?.names?.length) ||
 		robotPlace(filter) ||

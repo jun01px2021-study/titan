@@ -90,8 +90,10 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 			bool counts = Objective_Gate(slot.st, amount, g_fRoundStart);
 			if (counts)
 			{
+				int before = Challenges_Current(client, slot);
 				TitanAPI_AddCounter(client, slot.key, amount);
 				int current = Challenges_Current(client, slot);
+				Summary_Add(client, slot.id, "Campaign Contract", slot.name, current - before, current, slot.goal);
 				if (current >= slot.goal)
 				{
 					// Told at once (#1516); the rewards are named when the server gave them (notices.sp).

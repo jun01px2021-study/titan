@@ -99,7 +99,7 @@ public int Menus_MainHandler(Menu menu, MenuAction action, int client, int param
 		}
 		else if (StrEqual(item, "Community"))
 		{
-			Menus_Community(client);
+			CommunityPage_Open(client);
 		}
 		else if (StrEqual(item, "Pinned"))
 		{
@@ -120,32 +120,6 @@ public int Menus_MainHandler(Menu menu, MenuAction action, int client, int param
 	{
 		// Back to the !contracts hub (titan-contracts), else !today.
 		FakeClientCommandEx(client, CommandExists("sm_contracts") ? "sm_contracts" : "sm_today");
-	}
-	else if (action == MenuAction_End)
-	{
-		delete menu;
-	}
-	return 0;
-}
-
-/* ------------------------------ community goal ------------------------------ */
-
-static void Menus_Community(int client)
-{
-	char about[384];
-	Community_FormatAbout(client, about, sizeof(about));
-	Menu menu = new Menu(Menus_CommunityHandler);
-	TitanMenu_SetTitle(menu, "Campaign contracts -> Community", about);
-	menu.AddItem("", "Back to campaign contracts");
-	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
-}
-
-public int Menus_CommunityHandler(Menu menu, MenuAction action, int client, int param)
-{
-	if (action == MenuAction_Select || (action == MenuAction_Cancel && param == MenuCancel_ExitBack))
-	{
-		Menus_Main(client);
 	}
 	else if (action == MenuAction_End)
 	{

@@ -128,6 +128,11 @@ public void OnMapStart()
 	MvM_OnMapStart();
 }
 
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	Misc_OnEntityCreated(entity, classname);
+}
+
 public void OnMapEnd()
 {
 	Dispatch_OnMapEnd();

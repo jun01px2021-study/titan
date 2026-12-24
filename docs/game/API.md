@@ -476,6 +476,21 @@ Payload:
             }
           ]
         },
+        "contractSummary": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "dropGems": {
           "type": "integer",
           "minimum": 0,
@@ -1933,6 +1948,9 @@ Hot paths: none
     "connectNotifications": {
       "type": "boolean"
     },
+    "contractSummary": {
+      "type": "boolean"
+    },
     "dropGems": {
       "type": "integer",
       "minimum": 0,
@@ -2244,6 +2262,7 @@ Hot paths: none
     "chatBubbles",
     "chatPrefix",
     "connectNotifications",
+    "contractSummary",
     "dropGems",
     "dropLucky",
     "dropXp",

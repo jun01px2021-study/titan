@@ -112,6 +112,19 @@ void Progress_Label(int client, char[] out, int maxlen)
 	strcopy(out, maxlen, StrEqual(g_Contract[client].category, "class") ? "Class Contract" : "Market Contract");
 }
 
+/** The round summary (#347): what a task gained, or the score of a contract that counts one. */
+static void Progress_Summary(int client, int task, const char[] label, int before)
+{
+	if (g_Contract[client].scoreMode)
+	{
+		int score = Contracts_ScoreCurrent(client);
+		Titan_SummaryAdd(client, g_Contract[client].runId, label, g_Contract[client].name, score - before, score, g_Contract[client].goal);
+		return;
+	}
+	int current = Contracts_TaskCurrent(client, task);
+	Titan_SummaryAdd(client, g_Tasks[client][task].key, label, g_Tasks[client][task].name, current - before, current, g_Tasks[client][task].goal);
+}
+
 void Progress_OnLaw(int client, const char[] code, int amount, int client2, int extra)
 {
 	if (!g_bApi || amount <= 0 || !Contracts_IsHuman(client) || !g_Contract[client].active
@@ -140,6 +153,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 			continue;
 		}
 		char gained[16], current[16], goal[16];
+		int before = g_Contract[client].scoreMode ? Contracts_ScoreCurrent(client) : Contracts_TaskCurrent(client, i);
 		if (g_Contract[client].scoreMode)
 		{
 			TitanAPI_AddCounter(client, g_Tasks[client][i].key, 1);
@@ -154,6 +168,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 			Objective_Number(Contracts_TaskCurrent(client, i), current, sizeof(current));
 			Objective_Number(g_Tasks[client][i].goal, goal, sizeof(goal));
 		}
+		Progress_Summary(client, i, label, before);
 		Titan_ContractLine(line, sizeof(line), label, g_Tasks[client][i].name, gained, current, goal);
 		Titan_HintAdd(hint, sizeof(hint), line);
 	}

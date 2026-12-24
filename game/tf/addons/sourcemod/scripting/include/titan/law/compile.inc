@@ -203,6 +203,15 @@ stock static LawCompare Law_ReadCompare(JSONObject obj, float &value)
 	return view_as<LawCompare>(index);
 }
 
+/** The comparison `parent[key]`, LawCompare_None without one. */
+stock static LawCompare Law_ReadCompareOf(JSONObject parent, const char[] key, float &value)
+{
+	JSONObject obj = Law_ChildObject(parent, key);
+	LawCompare op = obj == null ? LawCompare_None : Law_ReadCompare(obj, value);
+	delete obj;
+	return op;
+}
+
 /** OR of (1 << index) for every listed name of `names`. */
 stock static int Law_ReadMask(JSONObject obj, const char[] key, const char[][] names, int count)
 {
@@ -251,7 +260,17 @@ stock static void Law_WriteSlot(char[] slots, int slot, const char[] text)
 	strcopy(slots[slot * LAW_NAME_LEN], LAW_NAME_LEN, text);
 }
 
-/** One `{ value, match, caseSensitive }` name rule of the target side. The caller deletes `rule`. */
+/** One `{ value, match, caseSensitive }` rule: its text into slot `slot`, its flags (bit0 contains, bit1 case-sensitive) back. */
+stock static int Law_ReadTextRule(JSONObject rule, char[] slots, int slot)
+{
+	char text[256];
+	rule.GetString("value", text, sizeof(text));
+	Law_WriteSlot(slots, slot, text);
+	rule.GetString("match", text, sizeof(text));
+	return (StrEqual(text, "contains") ? 1 : 0) | (rule.HasKey("caseSensitive") && rule.GetBool("caseSensitive") ? 2 : 0);
+}
+
+/** A name rule of the target side. The caller deletes `rule`. */
 stock static void Law_AddNameRule(JSONObject rule, LawPlayerFilter p)
 {
 	if (rule == null)
@@ -264,12 +283,8 @@ stock static void Law_AddNameRule(JSONObject rule, LawPlayerFilter p)
 		Law_Unread("too many target names");
 		return;
 	}
-	char text[256];
-	rule.GetString("value", text, sizeof(text));
-	Law_WriteSlot(p.names, p.nameCount, text);
-	rule.GetString("match", text, sizeof(text));
-	p.nameFlags[p.nameCount++] = (StrEqual(text, "contains") ? 1 : 0)
-		| (rule.HasKey("caseSensitive") && rule.GetBool("caseSensitive") ? 2 : 0);
+	int slot = p.nameCount++;
+	p.nameFlags[slot] = Law_ReadTextRule(rule, p.names, slot);
 }
 
 stock static void Law_ReadNameRules(JSONObject obj, LawPlayerFilter p)
@@ -296,7 +311,7 @@ stock static void Law_ReadPlayer(JSONObject filter, const char[] key, LawPlayerF
 	static const char teams[][] = { "", "spectator", "red", "blue" };                                                              // team index
 	static const char states[][] = { "", "alive", "dead" };
 	static const char kinds[][] = { "", "robot", "human" };
-	static const char known[][] = { "classes", "conditions", "state", "teams", "weaponClasses", "weapons", "distance", "kind", "giant", "name", "names", "self", "sameTeam" };
+	static const char known[][] = { "classes", "conditions", "state", "teams", "weaponClasses", "weapons", "distance", "kind", "giant", "model", "modelScale", "name", "names", "self", "sameTeam" };
 	p.present = false;
 	p.classMask = 0;
 	p.teamMask = 0;
@@ -314,6 +329,8 @@ stock static void Law_ReadPlayer(JSONObject filter, const char[] key, LawPlayerF
 	p.distanceOp = LawCompare_None;
 	p.distance = 0.0;
 	p.nameCount = 0;
+	p.model[0] = '\0';
+	p.scaleOp = LawCompare_None;
 	if (filter == null || !filter.HasKey(key))
 	{
 		return;
@@ -342,11 +359,17 @@ stock static void Law_ReadPlayer(JSONObject filter, const char[] key, LawPlayerF
 	}
 	p.allowSelf = obj.HasKey("self") && obj.GetBool("self");
 	p.sameTeam = obj.HasKey("sameTeam") && obj.GetBool("sameTeam");
-	JSONObject cmp = Law_ChildObject(obj, "distance");
-	if (cmp != null)
+	p.distanceOp = Law_ReadCompareOf(obj, "distance", p.distance);
+	p.scaleOp = Law_ReadCompareOf(obj, "modelScale", p.scale);
+	JSONObject model = Law_ChildObject(obj, "model");
+	if (model != null)
 	{
-		p.distanceOp = Law_ReadCompare(cmp, p.distance);
-		delete cmp;
+		p.modelFlags = Law_ReadTextRule(model, p.model, 0);
+		if (p.model[0] == '\0')
+		{
+			Law_Unread("empty model");
+		}
+		delete model;
 	}
 	Law_ReadNameRules(obj, p);
 	delete obj;
@@ -453,7 +476,6 @@ stock bool Law_CompileFilter(JSONObject filter, LawCompiledFilter out)
 	for (int i = 0; i < 10; i++)
 	{
 		out.countOp[i] = LawCompare_None;
-		out.countValue[i] = 0;
 	}
 	if (filter == null)
 	{
@@ -465,16 +487,11 @@ stock bool Law_CompileFilter(JSONObject filter, LawCompiledFilter out)
 	delete maps;
 	static const char keys[][] = { "team", "teamAlive", "enemyTeam", "enemyTeamAlive", "red", "redAlive", "blue", "blueAlive", "total", "totalAlive" };
 	JSONObject counts = Law_ChildObject(filter, "counts");
-	for (int i = 0; counts != null && i < sizeof(keys); i++)
+	for (int i = 0; i < sizeof(keys); i++)
 	{
-		JSONObject cmp = Law_ChildObject(counts, keys[i]);
-		if (cmp != null)
-		{
-			float value;
-			out.countOp[i] = Law_ReadCompare(cmp, value);
-			out.countValue[i] = RoundToFloor(value);
-			delete cmp;
-		}
+		float value = 0.0;
+		out.countOp[i] = Law_ReadCompareOf(counts, keys[i], value);
+		out.countValue[i] = RoundToFloor(value);
 	}
 	delete counts;
 	out.valid = g_sLawUnread[0] == '\0';

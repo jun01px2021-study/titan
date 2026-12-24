@@ -166,7 +166,7 @@ static bool Settings_IsServed(int client, int def)
 	static const char keys[][] = {
 		"sidePanel", "buildingHats", "footprints", "killstreakAmount", "killstreakSheen", "killstreakEffect", "saySounds", "saySoundsChat",
 		"skinWeapons", "glow", "bodySize", "headSize", "torsoSize", "handSize", "tradeAds", "seasonalMusic",
-		"afkAutoplay", "afkServerOffer", "autoSeed", "lowPerformance", "strangeHud",
+		"afkAutoplay", "afkServerOffer", "autoSeed", "lowPerformance", "strangeHud", "contractSummary",
 		"mvmTimer", "mvmTimerClock", "mvmTimes", "mvmTimesPr", "mvmTimesWr", "mvmTimesStars"
 	};
 	for (int i = 0; i < sizeof(keys); i++)

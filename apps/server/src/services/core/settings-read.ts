@@ -54,6 +54,18 @@ function afkOf(
 	};
 }
 
+/** The pet (#419): none, in its own colours, until the player chooses. */
+function petOf(
+	stored: Awaited<ReturnType<typeof loadSettings>>["gameSettings"]
+) {
+	return {
+		petDye: stored?.petDye ?? 0,
+		petName: stored?.petName ?? "",
+		petSkin: stored?.petSkin ?? 0,
+		petType: stored?.petType ?? 0,
+	};
+}
+
 /** Sizes and glow (#1376): normal size and no glow until the player chooses. */
 function sizesOf(
 	stored: Awaited<ReturnType<typeof loadSettings>>["gameSettings"]
@@ -78,22 +90,20 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		...runTimerOf(stored),
 		...afkOf(stored),
 		...sizesOf(stored),
+		...petOf(stored),
 		mvmAutoUpgrade:
 			isFilledIn(profile, "mvmAutoUpgrade") || stored?.mvmAutoUpgrade !== false,
 		// Only a choice is stored for these, so a missing value reads as the
 		// default: the side panel on Auto (#1419), the choices of #1494 and #416, the
-		// upgrade order (#1327) and the pet (#419).
+		// upgrade order (#1327) and the contract summary (#347).
 		buildingHats: stored?.buildingHats ?? true,
+		contractSummary: stored?.contractSummary ?? true,
 		footprints: stored?.footprints ?? 0,
 		killstreakAmount: stored?.killstreakAmount ?? 0,
 		killstreakEffect: stored?.killstreakEffect ?? 0,
 		killstreakSheen: stored?.killstreakSheen ?? 0,
 		lowPerformance: stored?.lowPerformance ?? false,
 		mvmUpgradeOrder: stored?.mvmUpgradeOrder ?? "",
-		petDye: stored?.petDye ?? 0,
-		petName: stored?.petName ?? "",
-		petSkin: stored?.petSkin ?? 0,
-		petType: stored?.petType ?? 0,
 		saySounds: stored?.saySounds ?? true,
 		saySoundsChat: stored?.saySoundsChat ?? true,
 		seasonalMusic: stored?.seasonalMusic ?? true,

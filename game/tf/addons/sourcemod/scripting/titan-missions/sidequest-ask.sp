@@ -116,6 +116,11 @@ static void SideQuestAsk_Answer(int client, bool right)
 	if (right)
 	{
 		SideQuestKills_First(client);
+		// Law `win_trivia` (titantf/titan#359): whoever the right answer pays, not after the other team won.
+		if (g_iSqKind == SQ_KIND_QUIZ && g_bSqContributor[client])
+		{
+			Law_Progress(client, 0, LAW_WIN_TRIVIA);
+		}
 		return;
 	}
 	Titan_PrintPlain(client, g_bSqRace ? "Not right. Your team can still win it." : "Not right. Everyone who gets it right still earns the reward.");

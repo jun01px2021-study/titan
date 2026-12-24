@@ -236,6 +236,10 @@ export const PLAYER_SETTINGS = [
 		flag("connectNotifications", "Connects", true),
 		flag("unreadNotifications", "Unread Inbox", true),
 		flag("roundNotifications", "Round/Wave End Summary", true),
+		flag("contractSummary", "Contract Summary", true, {
+			description:
+				"Which of your contracts moved, and by how much, in chat at the end of a round or wave.",
+		}),
 		flag("waveNotifications", "Current Wave", true),
 		pick("levelUpNotifications", "Level Up", 1, [
 			"Off",

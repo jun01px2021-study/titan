@@ -218,6 +218,40 @@ function gateNotes(filter: LawFilter): string[] {
 	return notes;
 }
 
+/** The limits on the other player: distance, conditions, model, size, name. */
+function targetNotes(target: LawFilter["target"]): string[] {
+	const notes: string[] = [];
+	if (target?.distance) {
+		notes.push(
+			`${OPS[target.distance.op]} ${target.distance.value} units from the target`
+		);
+	}
+	for (const id of target?.conditions?.all ?? []) {
+		notes.push(`Target is ${CONDITIONS[id] ?? `in condition ${id}`}`);
+	}
+	if (target?.model) {
+		const { match, value } = target.model;
+		notes.push(
+			match === "exact"
+				? `Target model is "${value}"`
+				: `Target model has "${value}"`
+		);
+	}
+	if (target?.modelScale) {
+		const { op, value } = target.modelScale;
+		notes.push(`Target is ${OPS[op].toLowerCase()} ${value}x normal size`);
+	}
+	if (target?.name) {
+		const { match, value } = target.name;
+		notes.push(
+			match === "exact"
+				? `Target named "${value}"`
+				: `Target name has "${value}"`
+		);
+	}
+	return notes;
+}
+
 function playerNotes(filter: LawFilter): string[] {
 	const notes: string[] = [];
 	const { self, target } = filter;
@@ -241,23 +275,7 @@ function playerNotes(filter: LawFilter): string[] {
 			`Kill type: ${or(filter.killTypes.any.map((id) => KILL_TYPES[id] ?? `type ${id}`))}`
 		);
 	}
-	if (target?.distance) {
-		notes.push(
-			`${OPS[target.distance.op]} ${target.distance.value} units from the target`
-		);
-	}
-	for (const id of target?.conditions?.all ?? []) {
-		notes.push(`Target is ${CONDITIONS[id] ?? `in condition ${id}`}`);
-	}
-	if (target?.name) {
-		const { match, value } = target.name;
-		notes.push(
-			match === "exact"
-				? `Target named "${value}"`
-				: `Target name has "${value}"`
-		);
-	}
-	return notes;
+	return [...notes, ...targetNotes(target)];
 }
 
 /** Every limit of the filter that the objective sentence does not carry. */

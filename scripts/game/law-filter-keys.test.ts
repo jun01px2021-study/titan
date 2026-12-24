@@ -6,7 +6,10 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { LawFilterSchema } from "../../packages/game-contract/src/law/filter-schema";
+import {
+	LawFilterSchema,
+	LawTargetFilterSchema,
+} from "../../packages/game-contract/src/law/filter-schema";
 
 const COMPILE = join(
 	import.meta.dir,
@@ -14,10 +17,21 @@ const COMPILE = join(
 );
 const KNOWN_RE =
 	/stock bool Law_CompileFilter\([^)]*\)\s*\{\s*static const char known\[\]\[\] = \{([^}]*)\}/u;
+const KNOWN_SIDE_RE =
+	/void Law_ReadPlayer\([\s\S]*?known\[\]\[\] = \{([^}]*)\}/u;
 const NAME_RE = /"(\w+)"/gu;
 
+const knownIn = (re: RegExp): string[] => {
+	const list = re.exec(readFileSync(COMPILE, "utf8"))?.[1] ?? "";
+	return [...list.matchAll(NAME_RE)].map(([, name]) => name ?? "").sort();
+};
+
 test("the plugin knows every part of a law filter", () => {
-	const list = KNOWN_RE.exec(readFileSync(COMPILE, "utf8"))?.[1] ?? "";
-	const known = [...list.matchAll(NAME_RE)].map(([, name]) => name ?? "");
-	expect(known.sort()).toEqual(Object.keys(LawFilterSchema.shape).sort());
+	expect(knownIn(KNOWN_RE)).toEqual(Object.keys(LawFilterSchema.shape).sort());
+});
+
+test("the plugin knows every part of its target (#358)", () => {
+	expect(knownIn(KNOWN_SIDE_RE)).toEqual(
+		Object.keys(LawTargetFilterSchema.shape).sort()
+	);
 });

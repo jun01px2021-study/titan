@@ -468,3 +468,22 @@ export const PlayerSponsorLineResponse = z.object({
 export type PlayerSponsorLineResponse = z.infer<
 	typeof PlayerSponsorLineResponse
 >;
+
+/**
+ * `GET /votes/open` (#401): community votes players can vote on now, the
+ * featured ones first, then the newest. titan-players names one at a time as
+ * "Community vote: <title> (type !votes to vote)".
+ */
+export const OpenVotesResponse = z.object({
+	items: z
+		.array(
+			z.object({
+				/** Staff put it at the top of the board. */
+				featured: z.boolean(),
+				id: z.string(),
+				title: z.string().max(128),
+			})
+		)
+		.max(5),
+});
+export type OpenVotesResponse = z.infer<typeof OpenVotesResponse>;

@@ -55,6 +55,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 		Format(key, sizeof(key), "%s:%s", TITAN_COUNTER_QUEST, g_Quest[index].id);
 		TitanAPI_AddCounter(client, key, points);
 		g_Quest[index].progress += points;
+		Titan_SummaryAdd(client, g_Quest[index].id, "Daily Contract", g_Quest[index].description, points, g_Quest[index].progress, g_Quest[index].goal);
 
 		if (g_bNotify[client])
 		{

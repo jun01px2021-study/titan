@@ -135,6 +135,7 @@ export const PLAYER_CONTRACT_LAW = {
 	capture_flag: { class: "count", label: "Flag captures" },
 	capture_point: { class: "count", label: "Point captures" },
 	damage: { class: "amount", label: "Damage" },
+	damage_skeleton: { class: "amount", label: "Skeleton damage" },
 	damage_tank: { class: "amount", label: "Tank damage" },
 	deflect: { class: "count", label: "Deflects" },
 	deploy_ubercharge: { class: "count", label: "Ubercharges" },

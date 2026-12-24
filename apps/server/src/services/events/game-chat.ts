@@ -21,19 +21,22 @@ function cut(text: string, bytes: number): string {
 	return `${letters.join("").trimEnd()}...`;
 }
 
-/** The chat line for events that start now, as `sm_ga_chat` takes it. */
-export function eventStartLine(events: readonly { title: string }[]): string {
-	const named = events.slice(0, NAMED_MAX);
+/** The titles as one list in a chat line; the text after it is titanwhite. */
+export function titleList(items: readonly { title: string }[]): string {
+	const named = items.slice(0, NAMED_MAX);
 	const names = named.map(({ title }) => {
 		const text = rconSafe(stripGameMarkup(title, 128)).replace(COMMENT_RE, "/");
 		return `{titanpink}${cut(text, Math.floor(TITLES_BYTES / named.length))}{titanwhite}`;
 	});
-	const more = events.length - named.length;
+	const more = items.length - named.length;
 	const list = more > 0 ? [...names, `${more} more`] : names;
 	const last = list.pop() ?? "";
-	const titles = list.length > 0 ? `${list.join(", ")} and ${last}` : last;
-	return `{titanwhite}Starting now: ${titles}. Type {titanblue}!events{titanwhite} or open {titanblue}titan.tf/events`;
+	return list.length > 0 ? `${list.join(", ")} and ${last}` : last;
 }
+
+/** The chat line for events that start now, as `sm_ga_chat` takes it. */
+export const eventStartLine = (events: readonly { title: string }[]): string =>
+	`{titanwhite}Starting now: ${titleList(events)}. Type {titanblue}!events{titanwhite} or open {titanblue}titan.tf/events`;
 
 /** Tell every game server that these events start now. */
 export const tellGameServers = (events: readonly { title: string }[]) =>

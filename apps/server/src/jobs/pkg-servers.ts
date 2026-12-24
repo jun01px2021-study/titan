@@ -6,6 +6,7 @@ import { syncServerCosts } from "../services/servers/cost-sync";
 import { fillMissingCountries } from "../services/servers/geo-country";
 import { broadcastSeeds } from "../services/servers/jobs";
 import { pollServers } from "../services/servers/live-state/poller";
+import { tellNews } from "../services/servers/news-chat";
 import { syncPublishedBuild } from "../services/servers/stable-build";
 import { defineJob, type Job } from "./types";
 
@@ -120,6 +121,25 @@ const serverCommandSync = defineJob({
 	timeoutMs: 60_000,
 });
 
+/**
+ * Tells a news item in the chat of every game server when it starts to show
+ * (titantf/titan#188). The delayed job queue runs it at each item's startsAt
+ * (jobs/stream/arm-rules.ts); the schedule is the backstop. Each item is
+ * claimed once, so overlapping runs never tell it twice.
+ */
+export const newsGameChat = defineJob({
+	name: "news-game-chat",
+	async run(ctx) {
+		const result = await tellNews();
+		if (result.news > 0) {
+			ctx.log("told news in the game chat", { ...result });
+		}
+		return result;
+	},
+	schedule: "*/5 * * * *",
+	timeoutMs: 60_000,
+});
+
 export const serversJobs: Job[] = [
 	sendSeeds,
 	serverStatusPoll,
@@ -128,4 +148,5 @@ export const serversJobs: Job[] = [
 	fxRates,
 	publishedBuildSync,
 	serverCommandSync,
+	newsGameChat,
 ];

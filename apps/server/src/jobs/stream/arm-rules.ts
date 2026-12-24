@@ -18,6 +18,7 @@ import {
 	type mongoose,
 	RenewalStopModel,
 	RoleGrantModel,
+	ServerNewsModel,
 	TRADE_OFFER_TTL_MS,
 	TradeOfferModel,
 } from "@hype/db";
@@ -34,6 +35,7 @@ import {
 	OPEN_CONTRACT_STATUSES,
 } from "../../services/game/challenges-contracts/overdue";
 import { EVENT_REMINDER_LEAD_MS } from "../../services/push/alerts";
+import { NEWS_CATCHUP_MS, untoldNews } from "../../services/servers/news-chat";
 import { ORDER_GRACE_MS } from "../../services/tradebot/config";
 import { job as drawGiveaways } from "../draw-giveaways";
 import { job as drawJackpot } from "../draw-jackpot";
@@ -46,6 +48,7 @@ import { expireRoleGrants } from "../pkg-core";
 import { eventReportFiveMinutes, eventReportHalfHour } from "../pkg-events";
 import { expireTradeOffersJob } from "../pkg-market";
 import { pushEventReminders } from "../pkg-push";
+import { newsGameChat } from "../pkg-servers";
 import { expireKeyOrders } from "../pkg-tradebot";
 import { type ArmRule, dateOf, dueEach, plus } from "./arming";
 
@@ -262,6 +265,30 @@ const renewalStops: ArmRule = {
 	projection: { nextAttemptAt: 1, status: 1 },
 };
 
+/**
+ * News: told in the game chat at startsAt (`tellNews`), once. An item that
+ * began to show more than NEWS_CATCHUP_MS ago is old, unless it was written
+ * since. Re-armed when an edit moves the start, cancelled when the item is
+ * told, ended or deleted.
+ */
+const news: ArmRule = {
+	collection: collectionOf(ServerNewsModel),
+	due: dueEach((doc, now) => {
+		const startsAt = dateOf(doc.startsAt);
+		const since = now.getTime() - NEWS_CATCHUP_MS;
+		const isNew = [startsAt, dateOf(doc.createdAt)].some(
+			(date) => date !== null && date.getTime() > since
+		);
+		const ended = (dateOf(doc.endsAt)?.getTime() ?? 0) <= now.getTime();
+		const quiet = ended || Boolean(doc.toldAt) || doc.legacyId !== undefined;
+		return [isNew && !quiet ? startsAt : null];
+	}),
+	fields: ["endsAt", "startsAt", "toldAt"],
+	jobs: [newsGameChat],
+	open: untoldNews,
+	projection: { createdAt: 1, endsAt: 1, legacyId: 1, startsAt: 1, toldAt: 1 },
+};
+
 export const armRules: readonly ArmRule[] = [
 	giveaways,
 	jackpots,
@@ -277,4 +304,5 @@ export const armRules: readonly ArmRule[] = [
 	exchangeOrders,
 	roleGrants,
 	renewalStops,
+	news,
 ];

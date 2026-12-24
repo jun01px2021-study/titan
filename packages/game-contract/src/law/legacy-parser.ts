@@ -16,6 +16,7 @@ import {
 	UNREADABLE_FILTER,
 } from "./filter-schema";
 import { isGiantNameRules } from "./giant";
+import { modelArg, scaleArg } from "./legacy-model";
 import {
 	countArg,
 	parseCompare,
@@ -231,6 +232,7 @@ const ARG_PARSERS: Record<string, ArgParser> = {
 		ctx.state.filter.maxDuration = seconds;
 		return true;
 	},
+	model: modelArg,
 	name: (ctx) => {
 		const { caseSensitive, match, text } = parseMatchMarkers(
 			stripSideSuffixes(ctx.args[0])
@@ -259,6 +261,7 @@ const ARG_PARSERS: Record<string, ArgParser> = {
 		ctx.state.filter.placement = { alive, scope };
 		return true;
 	},
+	scale: scaleArg,
 	stimer: countWindow("startTimer"),
 	timer: countWindow("timer"),
 	weapon: (ctx) => {

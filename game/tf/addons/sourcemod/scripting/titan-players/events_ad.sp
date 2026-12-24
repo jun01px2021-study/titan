@@ -11,6 +11,8 @@ static ConVar g_cvEventAdInterval;
 static Handle g_hEventAdTimer;
 /** Which of the events that start soon the next line is about. */
 static int g_iEventAdNext;
+/** Engine time of the last tick of the timer, or of its start. */
+static float g_fEventAdTick;
 
 void EventsAd_Init()
 {
@@ -34,8 +36,30 @@ static void EventsAd_StartTimer()
 	float interval = g_cvEventAdInterval.FloatValue;
 	if (interval > 0.0)
 	{
+		g_fEventAdTick = GetEngineTime();
 		g_hEventAdTimer = CreateTimer(interval, Timer_EventAd, _, TIMER_REPEAT);
 	}
+}
+
+/**
+ * Seconds another chat line (votes_ad.sp) waits so it does not stand next to
+ * the event line; 0.0 = it may come now. The event line has `gap` seconds to
+ * itself before and after it, at most a fifth of its interval, so one wait is
+ * always enough.
+ */
+float EventsAd_Wait(float gap)
+{
+	float interval = g_cvEventAdInterval.FloatValue;
+	if (interval <= 0.0)
+	{
+		return 0.0;
+	}
+	if (gap > interval / 5.0)
+	{
+		gap = interval / 5.0;
+	}
+	float since = GetEngineTime() - g_fEventAdTick;
+	return since < gap || since > interval - gap ? gap * 2.0 + 1.0 : 0.0;
 }
 
 /** Log line per map: the event lines are loaded, and how often they come. */
@@ -46,6 +70,7 @@ void EventsAd_OnMapStart()
 
 public Action Timer_EventAd(Handle timer)
 {
+	g_fEventAdTick = GetEngineTime();
 	if (g_bApi && Players_CountHumans() > 0)
 	{
 		TitanAPI_Get("/events/upcoming", null, OnEventAdList, 0, 60, 0, 60);

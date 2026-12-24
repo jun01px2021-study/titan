@@ -54,6 +54,10 @@ enum struct LawPlayerFilter
 	char names[LAW_MAPS_LEN];         // slot i at offset i * LAW_NAME_LEN; any of them is enough
 	int nameFlags[LAW_MAX_NAMES];     // bit0 contains, bit1 case-sensitive
 	int nameCount;
+	char model[LAW_NAME_LEN];         // "" = any
+	int modelFlags;                   // bit0 contains, bit1 case-sensitive
+	LawCompare scaleOp;
+	float scale;                      // model scale, 1.0 = a player
 }
 
 /** `placement.scope`: exactly N players alive (all / own team / other team) at a two-player event. */

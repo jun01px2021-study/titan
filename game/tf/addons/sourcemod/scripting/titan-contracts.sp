@@ -50,6 +50,7 @@
 
 #undef REQUIRE_PLUGIN
 #include <titan/hud>
+#include <titan/round-summary>
 #define REQUIRE_PLUGIN
 
 #include "titan-contracts/globals.sp"

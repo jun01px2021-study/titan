@@ -13,7 +13,8 @@
 // (titan-missions/sidequest-quick.sp, #1370).
 //
 // Modules (titan-challenges/*.sp): globals, cache (snapshot → objectives),
-// community, progress (Titan_OnLaw), rewards (reward lines), notices, menus, panel (titan-hud lines).
+// community, progress (Titan_OnLaw), summary (contracts that moved, at round end), community_page
+// (menu of the community goal), rewards (reward lines), notices, menus, panel (titan-hud lines).
 #pragma semicolon 1
 #pragma newdecls required
 #pragma dynamic 65536
@@ -53,6 +54,9 @@
 #include "titan-challenges/globals.sp"
 #include "titan-challenges/cache.sp"
 #include "titan-challenges/community.sp"
+#include "titan-challenges/community_page.sp"
+#include "titan-challenges/summary-pure.sp"
+#include "titan-challenges/summary.sp"
 #include "titan-challenges/progress.sp"
 #include "titan-challenges/rewards-pure.sp"
 #include "titan-challenges/rewards.sp"
@@ -71,6 +75,7 @@ public Plugin myinfo =
 
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
+	CreateNative("TitanSummary_Add", Native_SummaryAdd);
 	RegPluginLibrary(TITAN_CHALLENGES_LIBRARY);
 	return APLRes_Success;
 }
@@ -79,6 +84,7 @@ public void OnPluginStart()
 {
 	Globals_Init();
 	Progress_Init();
+	Summary_Init();
 	Menus_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
@@ -135,6 +141,12 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Globals_OnMapStart();
+	Summary_ResetMap();
+}
+
+public void OnMapEnd()
+{
+	Summary_ResetMap();
 }
 
 public void OnConfigsExecuted()
@@ -147,6 +159,8 @@ public void OnClientDisconnect(int client)
 	Rewards_Flush(client);
 	Cache_Clear(client);
 	Globals_ResetClient(client);
+	CommunityPage_ResetClient(client);
+	Summary_ResetClient(client);
 	Titan_GoalReset(client);
 }
 

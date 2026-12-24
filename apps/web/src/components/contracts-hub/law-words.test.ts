@@ -255,6 +255,24 @@ describe("ruleNotes", () => {
 		).toEqual(["Exactly 3 players alive", 'Target named "Hale"']);
 	});
 
+	test("a target by its model and size (#358)", () => {
+		expect(
+			ruleNotes({
+				target: {
+					model: {
+						caseSensitive: false,
+						match: "contains",
+						value: "bot_soldier_boss",
+					},
+					modelScale: { op: "gte", value: 1.5 },
+				},
+			})
+		).toEqual([
+			'Target model has "bot_soldier_boss"',
+			"Target is at least 1.5x normal size",
+		]);
+	});
+
 	test("no filter, no notes", () => {
 		expect(ruleNotes(null)).toEqual([]);
 	});

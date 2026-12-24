@@ -62,6 +62,11 @@ const NameRuleSchema = z
 	.strict();
 export type NameRule = z.infer<typeof NameRuleSchema>;
 
+/** A model file rule. The plugin keeps 63 characters of it. */
+const ModelRuleSchema = NameRuleSchema.extend({
+	value: z.string().min(1).max(63),
+}).strict();
+
 export const LawTargetFilterSchema = LawPlayerFilterSchema.extend({
 	/** Distance in legacy units (hammer units / 20). */
 	distance: CompareSchema.optional(),
@@ -73,6 +78,13 @@ export const LawTargetFilterSchema = LawPlayerFilterSchema.extend({
 	 * Super / Major / Colonel / Titan" rules (titantf/titan#812).
 	 */
 	giant: z.boolean().optional(),
+	/**
+	 * The target's model file, whole path or a part of it:
+	 * `bot_soldier_boss` is a giant robot Soldier (titantf/titan#358).
+	 */
+	model: ModelRuleSchema.optional(),
+	/** The target's size: 1 is a player, giant robots are 1.75 (titantf/titan#358). */
+	modelScale: CompareSchema.optional(),
 	name: NameRuleSchema.optional(),
 	/** Several `name;` tokens: any of them is enough (`name` is then not set). */
 	names: z.array(NameRuleSchema).max(16).optional(),

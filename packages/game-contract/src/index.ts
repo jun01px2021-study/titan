@@ -12,6 +12,7 @@ export * from "./domains/casino-bounty";
 export * from "./domains/casino-jackpot";
 export * from "./domains/casino-towers";
 export * from "./domains/challenges-contracts";
+export * from "./domains/challenges-contracts-community";
 export * from "./domains/challenges-contracts-tracking";
 export * from "./domains/economy";
 export * from "./domains/economy-welcome";

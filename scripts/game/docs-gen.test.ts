@@ -20,6 +20,7 @@ import {
 	literal,
 	OUTPUTS,
 	readArgs,
+	renderPlayerCommands,
 	sharedNames,
 	staleOutputs,
 	stripComments,
@@ -73,6 +74,13 @@ function namedCommands(text: string): string[] {
 describe("generated references", () => {
 	test("commands.mdx, staff-commands.md, CONVARS.md and server-commands.txt are current (bun run docs:gen)", () => {
 		expect(staleOutputs()).toEqual([]);
+	});
+
+	test("plugins with the same section title share one table on commands.mdx", () => {
+		const titles = renderPlayerCommands(commands)
+			.split("\n")
+			.filter((line) => line.startsWith("### "));
+		expect(titles).toEqual([...new Set(titles)]);
 	});
 
 	test("every plugin registration is read", () => {

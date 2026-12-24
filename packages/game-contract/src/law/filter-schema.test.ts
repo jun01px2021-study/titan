@@ -81,6 +81,35 @@ describe("LawFilterSchema is strict", () => {
 		expect(readLegacyLaw("crit!NOT").ok).toBe(false);
 	});
 
+	it("reads giant robot Soldiers by model and size (#358)", () => {
+		const read = readLegacyLaw(
+			"soldier!ENEMY,robot!ENEMY,model;*bot_soldier_boss,scale;1.5;m!ENEMY"
+		);
+		expect(read.ok).toBe(true);
+		expect(read.filter.target).toEqual({
+			classes: ["soldier"],
+			kind: "robot",
+			model: {
+				caseSensitive: false,
+				match: "contains",
+				value: "bot_soldier_boss",
+			},
+			modelScale: { op: "gte", value: 1.5 },
+			sameTeam: false,
+			self: false,
+		});
+		for (const bad of [
+			"model;",
+			"model;*bot_soldier_boss!NOT",
+			`model;${"m".repeat(64)}`,
+			"scale;big;m",
+			"scale;1.5",
+			"scale;1.5;m!NOT",
+		]) {
+			expect(readLegacyLaw(bad).ok).toBe(false);
+		}
+	});
+
 	it("still reads what the legacy parser writes", () => {
 		const read = readLegacyLaw(
 			"alive,robot!ENEMY,soldier!SELF,cond;16!SELF,weaponclass;tf_weapon_rocketlauncher,cond;5!ENEMY!NOT",

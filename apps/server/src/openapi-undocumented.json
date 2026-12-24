@@ -140,6 +140,7 @@
   "GET /api/game/v1/catalog",
   "GET /api/game/v1/catalog/items/{itemRef}",
   "GET /api/game/v1/challenges/catalog",
+  "GET /api/game/v1/challenges/community",
   "GET /api/game/v1/chat/messages",
   "GET /api/game/v1/contracts/offers",
   "GET /api/game/v1/contracts/offers/{contractId}",

@@ -7,7 +7,7 @@ export const GAME_MODE_SETS: Record<string, string> = {
 		"kill kill_airborne kill_airborne_while kill_crit kill_environment kill_minicrit kill_rocketjump kill_silent kill_all assist assist_crit assist_kill_airborne assist_kill_airborne_while assist_minicrit damage headshot_damage absorb_damage resist_damage deflect direct_projectile dominate ignite stun daze_end stomp backstab_block",
 	engineer:
 		"kill_sentry assist_sentry heal_building destroy_building destroy_building_while sap_building teleport teleport_distance",
-	event: "kill_skeleton pumpkin_grab collect_soul",
+	event: "kill_skeleton damage_skeleton pumpkin_grab collect_soul",
 	lastlife: "outlive",
 	movement:
 		"rocket_jump rocket_jump_land sticky_jump sticky_jump_land jetpack jetpack_land",

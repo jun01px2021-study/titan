@@ -22,6 +22,8 @@ const serverNewsSchema = new Schema(
 		link: { default: "", type: String }, // link
 		startsAt: { required: true, type: Date }, // date
 		title: { maxlength: 256, required: true, type: String }, // message
+		/** When it was told in the game chat (#188); unset: not yet, or never. */
+		toldAt: { type: Date },
 	},
 	{ collection: "server_news", timestamps: true }
 );

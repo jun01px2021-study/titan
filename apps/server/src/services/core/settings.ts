@@ -120,6 +120,7 @@ export const gameSettingsSchema = z
 		challengeNotifications: z.boolean(),
 		// Notifications
 		connectNotifications: z.boolean(),
+		contractSummary: z.boolean(),
 		dropGems: zeroTo(3),
 		dropLucky: zeroTo(3),
 		dropXp: zeroTo(3),

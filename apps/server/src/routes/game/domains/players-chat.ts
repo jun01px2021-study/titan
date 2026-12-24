@@ -15,6 +15,7 @@
 //   GET /players/:id/launcher        has a live Titan launcher sign-in (#45), and the names of
 //                                    their outdated content packs (#1442; private read)
 //   GET /events/upcoming
+//   GET /votes/open                  open community votes, featured first (#401)
 //   GET /chat/messages               ?after&wait (long-poll ≤ 20 s)&limit
 //   POST /chat/mentions              a line of this server with the players it mentions drawn by
 //                                    name (#1568); stores and tells nothing
@@ -32,6 +33,7 @@ import {
 	LeaderboardPlayersQuery,
 	LeaderboardPlaytimeQuery,
 	LeaderboardPlaytimeResponse,
+	OpenVotesResponse,
 	PlayerCoupleResponse,
 	PlayerLauncherResponse,
 	PlayerSponsorLineResponse,
@@ -60,6 +62,7 @@ import {
 	topCouples,
 } from "../../../services/game/players-chat/couples";
 import { playerLauncher } from "../../../services/game/players-chat/launcher";
+import { openVotes } from "../../../services/game/players-chat/open-votes";
 import {
 	leaderboardNations,
 	leaderboardPlayers,
@@ -236,6 +239,18 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 	)
 	.get("/events/upcoming", defaultLimit, async (c) =>
 		c.json({ items: await upcomingEvents() })
+	)
+	.get(
+		"/votes/open",
+		describe({
+			response: OpenVotesResponse,
+			summary: "Open community votes, featured first, at most 5",
+		}),
+		defaultLimit,
+		async (c) => {
+			const body: OpenVotesResponse = await openVotes();
+			return c.json(body);
+		}
 	)
 	.get(
 		"/chat/messages",

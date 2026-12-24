@@ -3,6 +3,7 @@
 // middleware (`c.get("gameServer")`).
 //
 //   GET /challenges/catalog               enabled challenge categories and sets (ETag/304)
+//   GET /challenges/community             reward and top players of the community goal (ETag/304)
 //   GET /contracts/offers                 live contract offers grouped by contract, authors
 //   GET /contracts/offers/:contractId     one offered contract with objectives and rewards
 import { createHash } from "node:crypto";
@@ -13,6 +14,7 @@ import { z } from "zod";
 
 import { notFound, validate } from "../../../lib/http";
 import { challengeCatalog } from "../../../services/game/challenges-contracts/challenge-catalog";
+import { communityPage } from "../../../services/game/challenges-contracts/community-page";
 import {
 	contractOfferDetail,
 	contractOffers,
@@ -39,6 +41,11 @@ export const challengesContractsGameRoutes = new Hono<GameEnv>()
 		"/challenges/catalog",
 		perServerLimit("game.challenges.catalog", 300),
 		async (c) => jsonWithEtag(c, await challengeCatalog())
+	)
+	.get(
+		"/challenges/community",
+		perServerLimit("game.challenges.community", 300),
+		async (c) => jsonWithEtag(c, await communityPage())
 	)
 	.get(
 		"/contracts/offers",

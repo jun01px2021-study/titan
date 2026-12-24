@@ -40,6 +40,7 @@ export const GAME_SETTINGS_SHAPE = {
 	chatBubbles: flag,
 	chatPrefix: z.string().max(32),
 	connectNotifications: flag,
+	contractSummary: flag,
 	dropGems: small,
 	dropLucky: small,
 	dropXp: small,

@@ -557,8 +557,8 @@ export function renderPlayerCommands(commands: Command[]): string {
 		`Every command the titan.tf server plugins register for players: ${player.length} commands, ${player.reduce((n, c) => n + c.names.length, 0)} names including aliases, grouped by feature. A \`!name\` command also works as \`/name\` (silent) or \`sm_name\` in the console; names without \`!\` are console commands. \`<argument>\` is required, \`[argument]\` optional.`,
 		"",
 	];
-	for (const [plugin, rows] of groupByPlugin(player)) {
-		lines.push(`### ${sectionOf(plugin)}`, "");
+	for (const [title, rows] of Map.groupBy(player, (c) => sectionOf(c.plugin))) {
+		lines.push(`### ${title}`, "");
 		lines.push("| Command | Aliases | Description |", "| --- | --- | --- |");
 		for (const c of rows) {
 			const [primary = "", ...aliases] = c.names.map(PLAYER_PREFIX);

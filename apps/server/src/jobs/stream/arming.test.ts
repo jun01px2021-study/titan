@@ -225,6 +225,28 @@ describe("due times", () => {
 		]);
 	});
 
+	test("news at startsAt until it is told; old, imported and ended news never", async () => {
+		const rule = ruleOf(db.ServerNewsModel);
+		const item = { createdAt: at(-H), endsAt: at(48 * H), startsAt: at(H) };
+		expect(await due(rule, item)).toEqual([at(H)]);
+		expect(await due(rule, { ...item, startsAt: at(-60_000) })).toEqual([
+			at(-60_000),
+		]);
+		// Written just now with a start in the past.
+		expect(
+			await due(rule, { ...item, createdAt: at(0), startsAt: at(-24 * H) })
+		).toEqual([at(-24 * H)]);
+		const quiet = [
+			{ startsAt: at(-2 * H) },
+			{ toldAt: at(0) },
+			{ endsAt: at(0), startsAt: at(-60_000) },
+			{ legacyId: 7 },
+		];
+		expect(
+			await Promise.all(quiet.map((more) => due(rule, { ...item, ...more })))
+		).toEqual(quiet.map(() => [null]));
+	});
+
 	test("armWrites adds the margin and cancels what is not due", () => {
 		const rule = ruleOf(db.EventModel);
 		const id = new mongoose.Types.ObjectId();
@@ -263,6 +285,7 @@ describe("coverage", () => {
 		"commerce-expire-checkouts",
 		"core-expire-role-grants",
 		"commerce-stop-banned-renewals",
+		"news-game-chat",
 	];
 	const triggered = [
 		"push-dispatch",

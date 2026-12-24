@@ -20,6 +20,7 @@ export const gameSettingsSchema = new Schema(
 		chatBubbles: { default: true, type: Boolean }, // (new) other players' chat bubbles shown
 		chatPrefix: { default: "", type: String }, // chatprefix (legacy code referenced a non-existent column; kept for the game plugin)
 		connectNotifications: { default: true, type: Boolean }, // connectnotifications
+		contractSummary: { type: Boolean }, // (new) which contracts moved, told at round end; on unless turned off (#347)
 		dropGems: { default: 1, type: Number }, // dropgems
 		dropLucky: { default: 1, type: Number }, // droplucky
 		dropXp: { default: 1, type: Number }, // dropxp

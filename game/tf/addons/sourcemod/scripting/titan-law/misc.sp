@@ -27,6 +27,37 @@ public void Misc_SkeletonKilled(Event event, const char[] name, bool dontBroadca
 	Law_Fire(GetClientOfUserId(event.GetInt("player")), 0, LAW_KILL_SKELETON);
 }
 
+void Misc_OnEntityCreated(int entity, const char[] classname)
+{
+	if (entity > MaxClients && StrEqual(classname, "tf_zombie"))
+	{
+		SDKHook(entity, SDKHook_OnTakeDamage, Misc_SkeletonHurt);
+	}
+}
+
+/** Law `damage_skeleton` (titantf/titan#356): what the hit takes of a skeleton's health, not more than it has left. */
+public Action Misc_SkeletonHurt(int skeleton, int &attacker, int &inflictor, float &damage, int &damagetype,
+	int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	int amount = RoundFloat(damage);
+	int health = GetEntProp(skeleton, Prop_Data, "m_iHealth");
+	if (g_bFarmServer || amount <= 0 || health <= 0 || !QL_IsHuman(attacker)
+		|| GetEntProp(skeleton, Prop_Send, "m_iTeamNum") == GetClientTeam(attacker))
+	{
+		return Plugin_Continue;
+	}
+	static bool said;
+	if (!said)
+	{
+		said = true;
+		LogMessage("titan-law: damage on skeletons counts (damage_skeleton)");
+	}
+	Weapon_BeginTankHit(attacker, (damagetype & DMG_CRIT) != 0);
+	Law_Fire(attacker, 0, LAW_DAMAGE_SKELETON, amount < health ? amount : health);
+	Weapon_EndEvent();
+	return Plugin_Continue;
+}
+
 public void Misc_PumpkinGrab(Event event, const char[] name, bool dontBroadcast)
 {
 	Law_Fire(GetClientOfUserId(event.GetInt("userid")), 0, LAW_PUMPKIN_GRAB);

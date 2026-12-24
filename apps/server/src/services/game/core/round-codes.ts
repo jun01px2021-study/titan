@@ -19,6 +19,7 @@ export const NO_ROUND_CODES = [
 	"contribute_teammision",
 	"score_teammision",
 	"win_teammission",
+	"win_trivia",
 	"tribute_rick",
 ] as const;
 

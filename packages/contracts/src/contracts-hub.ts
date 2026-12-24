@@ -63,6 +63,14 @@ export interface LawTargetFilter extends LawPlayerFilter {
 	/** A giant robot (miniboss flag or giant size), not by name (#812). */
 	giant?: boolean;
 	kind?: "robot" | "human";
+	/** The target's model file, whole path or a part of it (#358). */
+	model?: {
+		caseSensitive: boolean;
+		match: "exact" | "contains";
+		value: string;
+	};
+	/** The target's size: 1 is a player (#358). */
+	modelScale?: Compare;
 	name?: { caseSensitive: boolean; match: "exact" | "contains"; value: string };
 	sameTeam?: boolean;
 	self?: boolean;

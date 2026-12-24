@@ -25,12 +25,16 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
 		"A goal of a Machine Attacks or 30 Waves mission. The server makes these steps; nothing else counts them.",
 	[NEWYEAR_SHOW]:
 		"On a server during one of the hourly New Year fireworks shows, AFK or not. One point per show.",
+	damage_skeleton:
+		"Damage dealt to Halloween skeletons, up to the health they have left.",
 	destroy_australium:
 		"An Australium robot destroyed, or an assist. In MvM and on the servers special robots visit; staff test robots do not count.",
 	destroy_cursed:
 		"A Cursed robot destroyed, or an assist. In MvM and on the servers special robots visit; staff test robots do not count.",
 	destroy_overclocked:
 		"An Overclocked robot destroyed, or an assist. In MvM and on the servers special robots visit; staff test robots do not count.",
+	win_trivia:
+		"A right answer in the quiz of a team contract that earns the player the reward. One point per quiz.",
 	...Object.fromEntries(
 		Array.from({ length: LEGEND_COUNT }, (_, i) => [
 			`destroy_legend_${i + 1}`,

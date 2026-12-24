@@ -40,6 +40,7 @@ const PHRASES: Record<string, Phrase> = {
 	capture_point: (n) => `Capture ${amount(n, w("control point"))}`,
 	complete_quest: (n) => `Complete ${amount(n, w("daily contract"))}`,
 	damage: (n, t) => `Deal ${formatNumber(n)} damage to ${t.many}`,
+	damage_skeleton: (n) => `Deal ${formatNumber(n)} damage to skeletons`,
 	damage_tank: (n) => `Deal ${formatNumber(n)} damage to tanks`,
 	defeat_boss: (n) => `Defeat ${amount(n, w("boss", "bosses"))}`,
 	deflect: (n) => `Reflect ${amount(n, w("projectile"))}`,
@@ -72,6 +73,8 @@ const PHRASES: Record<string, Phrase> = {
 	outlive: (n, t) => `Outlive ${amount(n, t)}`,
 	play_round: (n) => `Play ${amount(n, w("round"))}`,
 	push_payload: (n) => `Push the cart ${amount(n, w("unit"))}`,
+	win_trivia: (n) =>
+		`Answer ${amount(n, w("quiz question"))} right in team contracts`,
 };
 
 const COMPLETE_QUESTS =

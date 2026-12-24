@@ -33,6 +33,7 @@ export const THEME_GOALS: Readonly<Record<string, ThemeGoal>> = {
 	complete_mission: goal(3, "mission"),
 	complete_quest: goal(5, "daily contract"),
 	damage: goal(60_000, "damage", "damage"),
+	damage_skeleton: goal(15_000, "skeleton damage", "skeleton damage"),
 	damage_supplydrop: goal(5000, "supply drop damage", "supply drop damage"),
 	damage_tank: goal(30_000, "tank damage", "tank damage"),
 	defeat_boss: goal(5, "boss", "bosses"),
@@ -90,6 +91,7 @@ const KILL_CODES = new Set(["kill", "kill_all"]);
 /** Goals that only count during a holiday, by LAW code. */
 const HOLIDAY_GOALS = new Set([
 	"collect_soul",
+	"damage_skeleton",
 	"defeat_hhh",
 	"defeat_merasmus",
 	"defeat_monoculus",

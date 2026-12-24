@@ -1,0 +1,62 @@
+// The in-game page of the community goal (#198): the reward and the top helpers.
+import { describe, expect, test } from "bun:test";
+import { COMMUNITY_PAGE_TOP, CommunityPageSchema } from "@hype/game-contract";
+
+import { communityPageOf } from "./community-page";
+
+const helper = (name: string, points: number) => ({ points, user: { name } });
+
+describe("communityPageOf", () => {
+	test("no goal is running", () => {
+		expect(communityPageOf(null)).toEqual({ week: null });
+	});
+
+	test("names the reward and the first five helpers", () => {
+		const page = communityPageOf({
+			id: "week",
+			rewardsByPlace: true,
+			topContributors: [
+				helper("A", 60),
+				helper("B", 50.5),
+				helper("C", 40),
+				helper("D", 30),
+				helper("E", 20),
+				helper("F", 10),
+			],
+		});
+		expect(CommunityPageSchema.parse(page)).toEqual(page);
+		expect(page.week?.rewards).toEqual([
+			"Legendary chest",
+			"More for places 1 to 100",
+		]);
+		expect(page.week?.top).toHaveLength(COMMUNITY_PAGE_TOP);
+		expect(page.week?.top[1]).toEqual({ name: "B", points: 50, rank: 2 });
+	});
+
+	test("skips an account that is gone and an entry without points", () => {
+		const page = communityPageOf({
+			id: "week",
+			topContributors: [
+				{ points: 9, user: null },
+				helper("B", 5),
+				helper("C", 0),
+			],
+		});
+		expect(page.week).toEqual({
+			id: "week",
+			rewards: ["Legendary chest"],
+			top: [{ name: "B", points: 5, rank: 2 }],
+		});
+	});
+
+	test("every reward fits one menu line of 32 characters", () => {
+		const page = communityPageOf({
+			id: "week",
+			rewardsByPlace: true,
+			topContributors: [],
+		});
+		for (const line of page.week?.rewards ?? []) {
+			expect(line.length).toBeLessThanOrEqual(32);
+		}
+	});
+});

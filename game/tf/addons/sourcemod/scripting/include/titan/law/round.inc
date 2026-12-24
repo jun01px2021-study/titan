@@ -44,7 +44,7 @@ enum LawRoundKind
 };
 
 /** Codes that are no part of a round: they count wherever the player is ("*" = any ending). */
-stock char g_sLawNoRound[][] = { "internal_*", "xp", "gem", "take_job", "finish_job*", "complete_quest", "claim_bounty", "place_bounty", "spend_credits", "supply_*", "newyear_show", "contribute_teammision", "score_teammision", "win_teammission", "tribute_rick" };
+stock char g_sLawNoRound[][] = { "internal_*", "xp", "gem", "take_job", "finish_job*", "complete_quest", "claim_bounty", "place_bounty", "spend_credits", "supply_*", "newyear_show", "contribute_teammision", "score_teammision", "win_teammission", "win_trivia", "tribute_rick" };
 
 /** Codes of a round's end: they also count for a player who was in that round and is out now. */
 stock char g_sLawRoundEnd[][] = { "play_round", "play_wave", "top_damage*" };

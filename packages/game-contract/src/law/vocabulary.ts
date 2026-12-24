@@ -18,6 +18,7 @@ export const LAW_AMOUNT_CODES = [
 	"collect_money",
 	"collect_soul",
 	"damage",
+	"damage_skeleton",
 	"damage_supplydrop",
 	"damage_tank",
 	"damage_vault",

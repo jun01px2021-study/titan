@@ -102,7 +102,7 @@ void Weapon_BeginEvent(int victim, int attacker)
 	}
 }
 
-/** A hit on a tank, which is no player: only the crit is known, the weapon is the held one. Until Weapon_EndEvent. */
+/** A hit on a tank or a skeleton, which is no player: only the crit is known, the weapon is the held one. Until Weapon_EndEvent. */
 void Weapon_BeginTankHit(int attacker, bool crit)
 {
 	s_Event.attacker = attacker;
