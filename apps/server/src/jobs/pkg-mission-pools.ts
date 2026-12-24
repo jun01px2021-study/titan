@@ -1,7 +1,10 @@
 // The mission pools of the game servers (titantf/titan#1488), the goal
 // contracts of Slender Fortress (titantf/titan#1732) and the daily contracts
 // for Titan+ members (titantf/titan#370).
-import { seedPlusDailiesOnce } from "../services/game/quests-law/plus-dailies";
+import {
+	fillPlusRulesOnce,
+	seedPlusDailiesOnce,
+} from "../services/game/quests-law/plus-dailies";
 import { seedSlenderGoalsOnce } from "../services/game/quests-law/slender-goals";
 import { importMissionPoolOnce } from "../services/servers/mission-pools/import";
 import { defineJob, type Job } from "./types";
@@ -45,7 +48,11 @@ const plusDailiesJob = defineJob({
 		if (result) {
 			ctx.log("Titan+ daily contracts added", { ...result });
 		}
-		return result;
+		const rules = await fillPlusRulesOnce();
+		if (rules) {
+			ctx.log("Titan+ daily contracts got their rules", { ...rules });
+		}
+		return result ?? rules;
 	},
 	runOnStart: true,
 	schedule: "31 * * * *",

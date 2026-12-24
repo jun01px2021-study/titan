@@ -20,11 +20,12 @@ import {
 } from "./quest-rows";
 import { MS, unix } from "./quest-values";
 
+/**
+ * The rule for the game. A quest without one counts everything; one that can't
+ * be read is null, which the plugin never counts (titantf/titan#1881).
+ */
 const parseFilter = (raw: unknown) => {
-	if (raw === null || raw === undefined) {
-		return null;
-	}
-	const parsed = LawFilterSchema.safeParse(raw);
+	const parsed = LawFilterSchema.safeParse(raw ?? {});
 	return parsed.success ? parsed.data : null;
 };
 

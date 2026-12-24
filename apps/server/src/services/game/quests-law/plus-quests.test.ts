@@ -14,7 +14,11 @@ import {
 	ProfileModel,
 	QuestModel,
 } from "@hype/db";
-import { QUESTS, QuestsSectionSchema } from "@hype/game-contract";
+import {
+	LawFilterSchema,
+	QUESTS,
+	QuestsSectionSchema,
+} from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { buildHub } from "../../progression/hub/hub";
@@ -22,8 +26,10 @@ import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
 import type { BattlepassStatus } from "./battlepass";
 import {
+	fillPlusRulesOnce,
 	PLUS_DAILIES,
 	PLUS_DAILIES_ID,
+	PLUS_RULES_ID,
 	seedPlusDailiesOnce,
 } from "./plus-dailies";
 import { questReward } from "./quest-rows";
@@ -43,7 +49,7 @@ beforeEach(async () => {
 	await clearGameDb();
 	await mongoose.connection
 		.collection<{ _id: string }>("data_migrations")
-		.deleteOne({ _id: PLUS_DAILIES_ID });
+		.deleteMany({ _id: { $in: [PLUS_DAILIES_ID, PLUS_RULES_ID] } });
 });
 
 type Oid = mongoose.Types.ObjectId;
@@ -306,4 +312,58 @@ test("the first ones are added once; what staff change stays", async () => {
 	await setPlus(30);
 	await drops(sim, 1);
 	expect(await heldKinds()).toEqual({ normal: 0, plus: 1 });
+});
+
+describe("each has a rule the game can count (#1881)", () => {
+	const [first, second] = PLUS_DAILIES;
+	const oid = (id: string) => new mongoose.Types.ObjectId(id);
+	const ruleOf = async (id: string) =>
+		(await QuestModel.findById(oid(id)).lean())?.filter;
+	const healing = async (filter: unknown) => {
+		const _id = await quest(false);
+		await QuestModel.updateOne(
+			{ _id },
+			{ $set: { description: "Heal Teammates", filter } }
+		);
+		await GameQuestDefModel.updateOne(
+			{ questId: _id },
+			{ $set: { code: "heal" } }
+		);
+		return _id;
+	};
+
+	test("the ones added are read in full", async () => {
+		await seedPlusDailiesOnce();
+		const rows = await QuestModel.find({ plusOnly: true }).lean();
+		const read = rows.filter(
+			(r) => LawFilterSchema.safeParse(r.filter).success
+		);
+		expect(read).toHaveLength(PLUS_DAILIES.length);
+	});
+
+	test("the ones without a rule get theirs once; a rule of staff stays", async () => {
+		await seedPlusDailiesOnce();
+		await QuestModel.updateMany({ plusOnly: true }, { $set: { filter: null } });
+		const staff = { self: { classes: ["scout"] }, v: 1 };
+		await QuestModel.updateOne(
+			{ _id: oid(first.id) },
+			{ $set: { filter: staff } }
+		);
+		expect(await fillPlusRulesOnce()).toEqual({
+			changed: PLUS_DAILIES.length - 1,
+		});
+		expect(await ruleOf(first.id)).toEqual(staff);
+		expect(await ruleOf(second.id)).toEqual(second.filter);
+		expect(await fillPlusRulesOnce()).toBeNull();
+	});
+
+	test("in game, no rule counts everything and an unreadable one nothing", async () => {
+		const none = await healing(null);
+		const broken = await healing({ nonsense: true });
+		const sim = await joined();
+		const ids = [await hold(none), await hold(broken)];
+		const items = await inGame(sim);
+		const rules = ids.map((id) => items.find((i) => i.id === id)?.filter);
+		expect(rules).toEqual([{ v: 1 }, null]);
+	});
 });
