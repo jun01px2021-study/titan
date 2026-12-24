@@ -10154,6 +10154,337 @@
 				"tags": ["challenges"]
 			}
 		},
+		"/api/challenges/community/admin": {
+			"get": {
+				"operationId": "get_api_challenges_community_admin",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"current": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"completed": {"type":"boolean"},
+														"endsAt": {"type":"string"},
+														"goal": {"type":"number"},
+														"name": {"type":"string"},
+														"numbers": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"limited": {"anyOf":[{"type":"string","enum":["down","up"]},{"type":"null"}]},
+																		"pointsPerHelper": {"type":"number"},
+																		"players": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"playersSeen": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"sharePercent": {"type":"number"},
+																		"shareSource": {"type":"string","enum":["default","measured","staff"]},
+																		"weeks": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}
+																	},
+																	"required": ["goal","limited","pointsPerHelper","players","playersSeen","sharePercent","shareSource","weeks"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"progress": {"type":"number"},
+														"source": {"anyOf":[{"type":"string","enum":["fixed","formula","pool","staff","start"]},{"type":"null"}]},
+														"week": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["completed","endsAt","goal","name","numbers","progress","source","week"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"pool": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"enabled": {"type":"boolean"},
+													"fixedGoal": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"next": {
+														"type": "object",
+														"properties": {
+															"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"numbers": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"limited": {"anyOf":[{"type":"string","enum":["down","up"]},{"type":"null"}]},
+																			"pointsPerHelper": {"type":"number"},
+																			"players": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"playersSeen": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"sharePercent": {"type":"number"},
+																			"shareSource": {"type":"string","enum":["default","measured","staff"]},
+																			"weeks": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}
+																		},
+																		"required": ["goal","limited","pointsPerHelper","players","playersSeen","sharePercent","shareSource","weeks"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															},
+															"source": {"type":"string","enum":["fixed","formula","pool","staff","start"]}
+														},
+														"required": ["goal","numbers","source"],
+														"additionalProperties": false
+													},
+													"sharePercent": {"type":["number","null"]}
+												},
+												"required": ["enabled","fixedGoal","id","name","next","sharePercent"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["current","pool"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["challenges"],
+				"summary": "The numbers behind the weekly community goal",
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/challenges/community/admin/pool/{id}": {
+			"put": {
+				"operationId": "put_api_challenges_community_admin_pool_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"current": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"completed": {"type":"boolean"},
+														"endsAt": {"type":"string"},
+														"goal": {"type":"number"},
+														"name": {"type":"string"},
+														"numbers": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"limited": {"anyOf":[{"type":"string","enum":["down","up"]},{"type":"null"}]},
+																		"pointsPerHelper": {"type":"number"},
+																		"players": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"playersSeen": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"sharePercent": {"type":"number"},
+																		"shareSource": {"type":"string","enum":["default","measured","staff"]},
+																		"weeks": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}
+																	},
+																	"required": ["goal","limited","pointsPerHelper","players","playersSeen","sharePercent","shareSource","weeks"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"progress": {"type":"number"},
+														"source": {"anyOf":[{"type":"string","enum":["fixed","formula","pool","staff","start"]},{"type":"null"}]},
+														"week": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["completed","endsAt","goal","name","numbers","progress","source","week"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"pool": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"enabled": {"type":"boolean"},
+													"fixedGoal": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"next": {
+														"type": "object",
+														"properties": {
+															"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"numbers": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"limited": {"anyOf":[{"type":"string","enum":["down","up"]},{"type":"null"}]},
+																			"pointsPerHelper": {"type":"number"},
+																			"players": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"playersSeen": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"sharePercent": {"type":"number"},
+																			"shareSource": {"type":"string","enum":["default","measured","staff"]},
+																			"weeks": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}
+																		},
+																		"required": ["goal","limited","pointsPerHelper","players","playersSeen","sharePercent","shareSource","weeks"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															},
+															"source": {"type":"string","enum":["fixed","formula","pool","staff","start"]}
+														},
+														"required": ["goal","numbers","source"],
+														"additionalProperties": false
+													},
+													"sharePercent": {"type":["number","null"]}
+												},
+												"required": ["enabled","fixedGoal","id","name","next","sharePercent"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["current","pool"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["challenges"],
+				"summary": "Set a fixed goal or share for a community contract (audited)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"fixedGoal":{"anyOf":[{"type":"integer","minimum":1,"maximum":2000000000},{"type":"null"}]},"sharePercent":{"anyOf":[{"type":"number","minimum":0.1,"maximum":100},{"type":"null"}]}},"required":["reason","fixedGoal","sharePercent"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/challenges/community/admin/week": {
+			"put": {
+				"operationId": "put_api_challenges_community_admin_week",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"current": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"completed": {"type":"boolean"},
+														"endsAt": {"type":"string"},
+														"goal": {"type":"number"},
+														"name": {"type":"string"},
+														"numbers": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"limited": {"anyOf":[{"type":"string","enum":["down","up"]},{"type":"null"}]},
+																		"pointsPerHelper": {"type":"number"},
+																		"players": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"playersSeen": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"sharePercent": {"type":"number"},
+																		"shareSource": {"type":"string","enum":["default","measured","staff"]},
+																		"weeks": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}
+																	},
+																	"required": ["goal","limited","pointsPerHelper","players","playersSeen","sharePercent","shareSource","weeks"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"progress": {"type":"number"},
+														"source": {"anyOf":[{"type":"string","enum":["fixed","formula","pool","staff","start"]},{"type":"null"}]},
+														"week": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["completed","endsAt","goal","name","numbers","progress","source","week"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"pool": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"enabled": {"type":"boolean"},
+													"fixedGoal": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"next": {
+														"type": "object",
+														"properties": {
+															"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"numbers": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"limited": {"anyOf":[{"type":"string","enum":["down","up"]},{"type":"null"}]},
+																			"pointsPerHelper": {"type":"number"},
+																			"players": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"playersSeen": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"sharePercent": {"type":"number"},
+																			"shareSource": {"type":"string","enum":["default","measured","staff"]},
+																			"weeks": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}
+																		},
+																		"required": ["goal","limited","pointsPerHelper","players","playersSeen","sharePercent","shareSource","weeks"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															},
+															"source": {"type":"string","enum":["fixed","formula","pool","staff","start"]}
+														},
+														"required": ["goal","numbers","source"],
+														"additionalProperties": false
+													},
+													"sharePercent": {"type":["number","null"]}
+												},
+												"required": ["enabled","fixedGoal","id","name","next","sharePercent"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["current","pool"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["challenges"],
+				"summary": "Set the community goal of this week (audited)",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"goal":{"anyOf":[{"type":"integer","minimum":1,"maximum":2000000000},{"type":"null"}]}},"required":["reason","goal"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/challenges/community/weeks/{week}": {
 			"get": {
 				"operationId": "get_api_challenges_community_weeks_week",

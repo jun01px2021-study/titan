@@ -13,6 +13,7 @@
 // GET    /law-modules                       Titan LAW modules (law_modules.php)
 // GET    /community                         current week + recent weeks + reward chests + your part
 // GET    /community/weeks/:week             one week (for feed posts)
+// /community/admin/**                      staff: the numbers behind the goal (./challenges/community-admin.ts)
 // /factory/**                              staff: Challenge Factory (./challenges/factory.ts)
 //
 // Mutations take an `Idempotency-Key` header (sent by the web api client).
@@ -56,6 +57,7 @@ import {
 	setLeaderboard,
 } from "../services/challenges/leaderboards";
 import { RETIRED_MODULES } from "../services/challenges/mode-modules";
+import { communityAdminRoutes } from "./challenges/community-admin";
 import { factoryRoutes } from "./challenges/factory";
 
 const TAGS = ["challenges"];
@@ -227,4 +229,5 @@ export const challengesRoutes = new Hono<AppEnv>()
 			return c.json(view);
 		}
 	)
+	.route("/community/admin", communityAdminRoutes)
 	.route("/factory", factoryRoutes);

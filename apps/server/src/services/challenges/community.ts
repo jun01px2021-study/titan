@@ -29,6 +29,8 @@ import {
 } from "../progression/seasons/excluded";
 import { skipsOf } from "../progression/seasons/rewards";
 
+import { weekName } from "./community-goal";
+import { GOAL_FIELDS, planWeekGoal } from "./community-goal-data";
 import { announce } from "./discord";
 import { nextWednesday, percent } from "./rules";
 import { userViews } from "./views";
@@ -67,7 +69,10 @@ async function toView(
 	// Accounts staff left out of the seasons hold no place here either.
 	const ranked = withoutExcluded(await seasonExcludedIds());
 	const [challenge, law, participants, top] = await Promise.all([
-		CommunityChallengeModel.findById(week.challengeId, { name: 1 }).lean(),
+		CommunityChallengeModel.findById(week.challengeId, {
+			name: 1,
+			points: 1,
+		}).lean(),
 		GameCommunityLawModel.findOne(
 			{ challengeId: week.challengeId },
 			{ filter: 1, module: 1 }
@@ -86,7 +91,7 @@ async function toView(
 	const challengeName = toldTask({
 		filter: filterOf({ filter: law?.filter }),
 		module: law?.module ?? "",
-		text: challenge?.name ?? "Community goal",
+		text: weekName(challenge, week.goal),
 	});
 	return {
 		challengeName,
@@ -162,9 +167,10 @@ export type RefreshResult =
 
 /**
  * Start the next weekly community challenge when no week is running.
- * Picks a random enabled challenge different from the previous one; the week
- * runs until next Wednesday 00:00 +0800 (Asia/Singapore). Idempotent: `week` is unique, and a
- * running week short-circuits.
+ * Picks a random enabled challenge different from the previous one, with a
+ * goal made from last week's players (./community-goal.ts); the week runs
+ * until next Wednesday 00:00 UTC. Idempotent: `week` is unique, and a running
+ * week short-circuits.
  */
 export async function refreshCommunityChallenge(
 	now = new Date()
@@ -183,13 +189,13 @@ export async function refreshCommunityChallenge(
 			disabled: false,
 			...(latest ? { _id: { $ne: latest.challengeId } } : {}),
 		},
-		{ name: 1, points: 1 }
+		GOAL_FIELDS
 	).lean();
 	if (pool.length === 0) {
 		// Only one enabled challenge: legacy would have failed; repeat it instead.
 		pool = await CommunityChallengeModel.find(
 			{ disabled: false },
-			{ name: 1, points: 1 }
+			GOAL_FIELDS
 		).lean();
 	}
 	if (pool.length === 0) {
@@ -200,6 +206,9 @@ export async function refreshCommunityChallenge(
 		return { created: false, reason: "empty-pool" };
 	}
 	const weekNumber = (latest?.week ?? 0) + 1;
+	const expiresAt = nextWednesday(now);
+	const { goal, numbers, source } = await planWeekGoal(picked, now, expiresAt);
+	const name = weekName(picked, goal);
 	let weekId: Id;
 	try {
 		weekId = await withTransaction(async (session) => {
@@ -207,8 +216,10 @@ export async function refreshCommunityChallenge(
 				[
 					{
 						challengeId: picked._id,
-						expiresAt: nextWednesday(now),
-						goal: picked.points,
+						expiresAt,
+						goal,
+						goalNumbers: numbers,
+						goalSource: source,
 						progress: 0,
 						rewardsByPlace: true,
 						startedAt: now,
@@ -228,8 +239,8 @@ export async function refreshCommunityChallenge(
 						createdAt: now,
 						payload: {
 							byPlace: true,
-							goal: picked.points,
-							name: picked.name,
+							goal,
+							name,
 							week: weekNumber,
 						},
 						refId: String(doc._id),
@@ -248,7 +259,7 @@ export async function refreshCommunityChallenge(
 		throw error;
 	}
 	announce({
-		description: `**${picked.name} (${picked.points.toLocaleString("en-US")})**\nA new community goal has started. Everyone who helps gets a ${COMMUNITY_GOAL_REWARD} when the goal is met. ${COMMUNITY_TOP_TEXT}`,
+		description: `**${name} (${goal.toLocaleString("en-US")})**\nA new community goal has started. Everyone who helps gets a ${COMMUNITY_GOAL_REWARD} when the goal is met. ${COMMUNITY_TOP_TEXT}`,
 		thumbnail: "https://media2.giphy.com/media/26DNj3iQi58mrvTDW/giphy.gif",
 		title: `Community goal: week ${weekNumber}`,
 	});
@@ -393,6 +404,7 @@ async function completeWeek(
 		{ name: 1, points: 1 }
 	).lean();
 	const title = `Community goal: week ${current.week}`;
+	const name = weekName(challenge, current.goal);
 
 	const result = await withTransaction(async (session) => {
 		const claimed = await CommunityChallengeWeekModel.findOneAndUpdate(
@@ -460,7 +472,7 @@ async function completeWeek(
 					payload: {
 						...(byPlace ? { byPlace: true } : {}),
 						goal: current.goal,
-						name: challenge?.name ?? "",
+						name,
 						rewarded: list.length,
 						week: current.week,
 					},
@@ -477,7 +489,7 @@ async function completeWeek(
 		return { completed: false, reason: "already" };
 	}
 	announce({
-		description: `**${challenge?.name ?? "Community goal"} (${(challenge?.points ?? current.goal).toLocaleString("en-US")})**\nThe community goal for this week has been completed. Everyone who contributed to the goal has been rewarded.${byPlace ? ` ${COMMUNITY_TOP_TEXT}` : ""}`,
+		description: `**${name} (${current.goal.toLocaleString("en-US")})**\nThe community goal for this week has been completed. Everyone who contributed to the goal has been rewarded.${byPlace ? ` ${COMMUNITY_TOP_TEXT}` : ""}`,
 		thumbnail: "https://emoji.gg/assets/emoji/8777_Approval.gif",
 		title: `Community goal complete: week ${current.week}`,
 	});

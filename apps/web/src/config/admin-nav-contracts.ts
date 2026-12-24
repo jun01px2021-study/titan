@@ -4,6 +4,7 @@ import {
 	FlagIcon,
 	HandshakeIcon,
 	ScrollIcon,
+	TargetIcon,
 } from "lucide-react";
 
 import type { AdminNavGroup } from "./admin-nav-types";
@@ -28,6 +29,13 @@ export const CONTRACTS_NAV: AdminNavGroup = {
 			icon: FlagIcon,
 			minRole: "mod",
 			title: "Campaigns",
+		},
+		{
+			description: "This week's community goal and the numbers behind it",
+			href: "/admin/progression/community-goal",
+			icon: TargetIcon,
+			minRole: "admin",
+			title: "Community goal",
 		},
 		{
 			description: "Review paid contracts players designed",

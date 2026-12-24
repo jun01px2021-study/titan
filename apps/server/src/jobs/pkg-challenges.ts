@@ -7,6 +7,7 @@ import {
 	completeCommunityChallenge,
 	refreshCommunityChallenge,
 } from "../services/challenges/community";
+import { planRunningWeek } from "../services/challenges/community-goal-admin";
 import { settleCommunityWeeks } from "../services/challenges/community-payout";
 import { ensureCommunityPool } from "../services/challenges/community-pool";
 import { ensureModeModules } from "../services/challenges/mode-modules";
@@ -28,13 +29,18 @@ import { defineJob, type Job } from "./types";
  * when none is running (weeks end next Wednesday 00:00 UTC). The delayed
  * job queue runs it at the running week's `expiresAt` (jobs/stream/arm-rules.ts),
  * so the next week starts right away; this hourly schedule is the backstop.
- * A no-op while a week is running.
+ * While a week is running it only looks if its goal can be a better one, once
+ * (#1284, planRunningWeek).
  */
 export const communityChallengeRefresh = defineJob({
 	name: "community-challenge-refresh",
 	async run(ctx) {
 		const result = await refreshCommunityChallenge();
 		ctx.log("refresh", result);
+		const replanned = await planRunningWeek();
+		if (replanned) {
+			ctx.log("goal of the running week", replanned);
+		}
 		return result;
 	},
 	schedule: "6 * * * *",

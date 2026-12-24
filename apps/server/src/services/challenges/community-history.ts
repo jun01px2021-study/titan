@@ -27,6 +27,7 @@ import {
 } from "../progression/seasons/excluded";
 import { cached } from "../stats/cache";
 
+import { weekName } from "./community-goal";
 import { CHEST_LEGACY_IDS } from "./community-payout";
 import { percent } from "./rules";
 import { userViews } from "./views";
@@ -57,7 +58,7 @@ interface PaidRow {
 	gems: number;
 }
 
-const byWeek = <T extends { _id: Id }>(rows: T[]): Map<string, T> =>
+const byId = <T extends { _id: Id }>(rows: T[]): Map<string, T> =>
 	new Map(rows.map((row) => [String(row._id), row]));
 
 /** How many helped each week, and whether they got their chest. */
@@ -141,7 +142,7 @@ async function readRecent(): Promise<RecentCommunityWeek[]> {
 	const [challenges, helperRows, topRows, paidRows] = await Promise.all([
 		CommunityChallengeModel.find(
 			{ _id: { $in: weeks.map((w) => w.challengeId) } },
-			{ name: 1 }
+			{ name: 1, points: 1 }
 		).lean(),
 		readHelpers(weekIds),
 		readTop(weekIds),
@@ -150,14 +151,14 @@ async function readRecent(): Promise<RecentCommunityWeek[]> {
 	const users = await userViews(
 		topRows.flatMap((row) => row.top.map((t) => t.userId))
 	);
-	const names = new Map(challenges.map((c) => [String(c._id), c.name]));
-	const helpers = byWeek(helperRows);
-	const top = byWeek(topRows);
-	const paid = byWeek(paidRows);
+	const contracts = byId(challenges);
+	const helpers = byId(helperRows);
+	const top = byId(topRows);
+	const paid = byId(paidRows);
 	return weeks.map((w) => {
 		const id = String(w._id);
 		return {
-			challengeName: names.get(String(w.challengeId)) ?? "Community goal",
+			challengeName: weekName(contracts.get(String(w.challengeId)), w.goal),
 			completedAt: w.completedAt ? w.completedAt.toISOString() : null,
 			goal: w.goal,
 			id,

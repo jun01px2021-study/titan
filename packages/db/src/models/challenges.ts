@@ -9,6 +9,7 @@
 //   unlockAt  = set_date + set_unlock
 //   expiresAt = set_expires > 0 ? set_date + set_unlock + set_expires : null
 //   challenge.unlockAt = challenge_date + challenge_unlock
+import { COMMUNITY_GOAL_SOURCES } from "@hype/contracts/community-goals";
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
@@ -373,9 +374,14 @@ const communityChallengeSchema = new Schema(
 	{
 		...legacyField, // challenge_id
 		disabled: { default: false, type: Boolean }, // challenge_disabled
+		/** The goal staff fixed for it (#1284); null = by last week's players. */
+		fixedGoal: { default: null, type: Number },
 		name: { required: true, trim: true, type: String }, // challenge_name
-		points: { min: 1, required: true, type: Number }, // challenge_points (goal)
+		/** challenge_points: its goal while no past week tells a better one. */
+		points: { min: 1, required: true, type: Number },
 		pointsCache: { default: 0, type: Number }, // challenge_points_cache
+		/** Percent of the players who help, set by staff; null = measured. */
+		sharePercent: { default: null, type: Number },
 	},
 	{ collection: "community_challenges", timestamps: true }
 );
@@ -407,6 +413,14 @@ const communityChallengeWeekSchema = new Schema(
 		expiresAt: { required: true, type: Date }, // challenge_expire (next Wednesday 00:00)
 		/** Goal snapshot taken when the week started. */
 		goal: { min: 1, required: true, type: Number }, // challenge_points_cache
+		/** What the goal was made of (`CommunityGoalNumbers`, #1284). */
+		goalNumbers: { default: null, type: Mixed },
+		/** Where the goal comes from; null for the weeks before #1284. */
+		goalSource: {
+			default: null,
+			enum: [...COMMUNITY_GOAL_SOURCES, null],
+			type: String,
+		},
 		/** When the final places were fixed for the payout by place (#1406). */
 		placesFixedAt: { default: null, type: Date },
 		progress: { default: 0, min: 0, type: Number }, // challenge_progress (written by game servers)

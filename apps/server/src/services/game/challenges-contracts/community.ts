@@ -18,6 +18,7 @@ import {
 } from "@hype/db";
 import type { CommunityServerSection } from "@hype/game-contract";
 
+import { weekName } from "../../challenges/community-goal";
 import { refuseIdleLaw } from "../core/idle-server";
 import type {
 	CounterEntryInput,
@@ -56,7 +57,10 @@ export async function loadCommunityServerSection(): Promise<CommunityServerSecti
 		return { week: null };
 	}
 	const [challenge, law, pending] = await Promise.all([
-		CommunityChallengeModel.findById(week.challengeId, { name: 1 }).lean(),
+		CommunityChallengeModel.findById(week.challengeId, {
+			name: 1,
+			points: 1,
+		}).lean(),
 		lawOf(week.challengeId),
 		pendingCommunityPoints(week._id),
 	]);
@@ -66,7 +70,7 @@ export async function loadCommunityServerSection(): Promise<CommunityServerSecti
 	const name = toldTask({
 		filter,
 		module,
-		text: challenge?.name ?? "Community goal",
+		text: weekName(challenge, week.goal),
 	});
 	return {
 		week: {

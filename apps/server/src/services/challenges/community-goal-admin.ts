@@ -1,0 +1,204 @@
+// Staff side of the weekly community goal (#1284): the numbers behind it, a
+// number for this week only, and a fixed goal or share for a contract.
+import type {
+	CommunityGoalAdmin,
+	CommunityPoolGoalInput,
+	CommunityWeekGoalInput,
+	PlannedCommunityGoal,
+} from "@hype/contracts/community-goals";
+import { CommunityChallengeModel, CommunityChallengeWeekModel } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
+
+import { logStaffAction, type StaffActor } from "../admin/logs";
+
+import { completeCommunityWeek } from "./community";
+import { type GoalData, planGoal, weekName } from "./community-goal";
+import {
+	GOAL_FIELDS,
+	planFromStart,
+	planWeekGoal,
+	readGoalData,
+} from "./community-goal-data";
+import { ChallengeError } from "./errors";
+
+const WEEK_MS = 7 * 86_400_000;
+
+const runningWeek = (now: Date) =>
+	CommunityChallengeWeekModel.findOne({ expiresAt: { $gt: now } })
+		.sort({ week: -1 })
+		.lean();
+
+const words = (value: number) => value.toLocaleString("en-US");
+
+export async function communityGoalAdmin(
+	now = new Date()
+): Promise<CommunityGoalAdmin> {
+	const [week, contracts] = await Promise.all([
+		runningWeek(now),
+		CommunityChallengeModel.find({}, { ...GOAL_FIELDS, disabled: 1 })
+			.sort({ disabled: 1, name: 1 })
+			.lean(),
+	]);
+	const data = await readGoalData(
+		contracts.map((c) => c._id),
+		now,
+		new Date(now.getTime() + WEEK_MS)
+	);
+	const contract = contracts.find(
+		(c) => String(c._id) === String(week?.challengeId)
+	);
+	return {
+		current: week
+			? {
+					completed: week.status === "completed",
+					endsAt: week.expiresAt.toISOString(),
+					goal: week.goal,
+					name: weekName(contract, week.goal),
+					numbers: week.goalNumbers ?? null,
+					progress: Math.floor(week.progress),
+					source: week.goalSource ?? null,
+					week: week.week,
+				}
+			: null,
+		pool: contracts.map((c) => {
+			const next = planGoal(c, data.get(String(c._id)) as GoalData);
+			return {
+				enabled: !c.disabled,
+				fixedGoal: c.fixedGoal ?? null,
+				id: String(c._id),
+				name: weekName(c, next.goal),
+				next,
+				sharePercent: c.sharePercent ?? null,
+			};
+		}),
+	};
+}
+
+const planFields = (plan: PlannedCommunityGoal) => ({
+	goal: plan.goal,
+	goalNumbers: plan.numbers,
+	goalSource: plan.source,
+});
+
+/**
+ * Staff set the goal of the week that runs; null puts it back on what the
+ * contract gets by itself. A goal the players already passed is met at once.
+ */
+export async function setWeekGoal(
+	input: CommunityWeekGoalInput,
+	actor: StaffActor,
+	now = new Date()
+): Promise<CommunityGoalAdmin> {
+	const week = await runningWeek(now);
+	const contract = week
+		? await CommunityChallengeModel.findById(
+				week.challengeId,
+				GOAL_FIELDS
+			).lean()
+		: null;
+	if (!(week && contract)) {
+		throw new ChallengeError("NOT_FOUND", {
+			message: "No community goal is running.",
+		});
+	}
+	const own = await planWeekGoal(contract, week.startedAt, week.expiresAt);
+	const plan: PlannedCommunityGoal =
+		input.goal === null ? own : { ...own, goal: input.goal, source: "staff" };
+	await withTransaction(async (session) => {
+		const before = await CommunityChallengeWeekModel.findOneAndUpdate(
+			{ _id: week._id, status: "active" },
+			{ $set: planFields(plan) },
+			{ projection: { goal: 1 }, returnDocument: "before", session }
+		).lean();
+		if (!before) {
+			throw new ChallengeError("ALREADY_COMPLETED", {
+				message: "This week's goal is already met, so it stays as it is.",
+			});
+		}
+		await logStaffAction(
+			actor,
+			`changed the community goal of week ${week.week} from ${words(before.goal)} to ${words(plan.goal)}${input.goal === null ? " (automatic)" : ""}: ${input.reason}`,
+			{ session }
+		);
+	});
+	await completeCommunityWeek(week._id, now);
+	return await communityGoalAdmin(now);
+}
+
+/** A fixed goal or a share of players for a contract, from its next week on. */
+export async function setPoolGoal(
+	id: string,
+	input: CommunityPoolGoalInput,
+	actor: StaffActor,
+	now = new Date()
+): Promise<CommunityGoalAdmin> {
+	const { fixedGoal, reason, sharePercent } = input;
+	await withTransaction(async (session) => {
+		const contract = await CommunityChallengeModel.findOneAndUpdate(
+			{ _id: id },
+			{ $set: { fixedGoal, sharePercent } },
+			{ projection: { name: 1 }, returnDocument: "after", session }
+		).lean();
+		if (!contract) {
+			throw new ChallengeError("NOT_FOUND", {
+				message: "This community contract does not exist.",
+			});
+		}
+		await logStaffAction(
+			actor,
+			`set the community contract "${contract.name}" to ${fixedGoal === null ? "an automatic goal" : `a goal of ${words(fixedGoal)}`} and ${sharePercent === null ? "a measured share of players" : `${sharePercent}% of the players`}: ${reason}`,
+			{ session }
+		);
+	});
+	return await communityGoalAdmin(now);
+}
+
+/**
+ * A better goal for the week that runs, once: by the formula for the week
+ * from before it, and by its own first days for a contract without a past
+ * week. The goal only goes down: players never find the finish moved further
+ * away.
+ */
+export async function planRunningWeek(
+	now = new Date()
+): Promise<{ from: number; to: number; week: number } | null> {
+	const week = await runningWeek(now);
+	const source = week?.goalSource ?? null;
+	const isOpen = source === null || (source === "pool" && !week?.goalNumbers);
+	if (!(week?.status === "active" && isOpen)) {
+		return null;
+	}
+	const contract = await CommunityChallengeModel.findById(
+		week.challengeId,
+		GOAL_FIELDS
+	).lean();
+	if (!contract) {
+		return null;
+	}
+	const own =
+		source === null
+			? await planWeekGoal(contract, week.startedAt, week.expiresAt)
+			: null;
+	const plan =
+		own && own.source !== "pool" ? own : await planFromStart(week, now);
+	if (!plan) {
+		return null;
+	}
+	const fields =
+		plan.goal < week.goal
+			? planFields(plan)
+			: { goalNumbers: plan.numbers, goalSource: "pool" };
+	const res = await CommunityChallengeWeekModel.updateOne(
+		{ _id: week._id, goalSource: source, status: "active" },
+		{ $set: fields }
+	);
+	if (res.modifiedCount === 0) {
+		return null;
+	}
+	await completeCommunityWeek(week._id, now);
+	return {
+		from: week.goal,
+		to: Math.min(plan.goal, week.goal),
+		week: week.week,
+	};
+}

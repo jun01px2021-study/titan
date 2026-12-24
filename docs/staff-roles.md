@@ -32,6 +32,7 @@ actions.
 | Workshop reviews (`/admin/workshop-reviews`): vote on every Workshop submission, Mission Maker mission and weapon balance change | (new) | mod (settings and overdue ones: **root**) | nobody accepts or declines alone and the creator never votes, whatever their role; each side needs 30% of the voters and at least 2; what goes live is set by root (items) or an admin (missions, balance) and clears the votes given so far |
 | Community votes to review (`/admin/workshop-reviews/votes`): accept or close | mod | mod | one moderator is enough; closing takes a reason, shown on the vote; both end voting and tell the player who made it |
 | End a player hire job (`/admin/progression/hire`) | – | mod | fair split, needs a reason; the fee is root, needs a reason |
+| Weekly community goal (`/admin/progression/community-goal`) | (new) | **admin** | needs a reason; a goal players already passed is met at once and pays its chests |
 | Game API trust tiers | – | admin | a trust change needs a reason |
 | Sponsored servers: next billing cycle | master | root | needs a reason |
 | Waiting counts in the console (`GET /api/admin/queues`) | – | mod | counts only: open tickets, events to review, open map requests, help articles to review |
