@@ -123,7 +123,7 @@ function SendSteps({ order, paused }: { order: KeyOrder; paused: boolean }) {
 			<div>
 				<p className="mb-1 text-muted-foreground text-xs">Your order code</p>
 				<div className="flex items-center gap-2 rounded-lg bg-tint px-3 py-2">
-					<span className="flex-1 font-mono font-semibold text-lg tracking-wider">
+					<span className="flex-1 font-semibold text-lg tracking-wider">
 						{order.code}
 					</span>
 					<CopyButton label="Copy order code" value={order.code} />
@@ -137,8 +137,8 @@ function SendSteps({ order, paused }: { order: KeyOrder; paused: boolean }) {
 					ask for nothing back.
 				</li>
 				<li>
-					Put <span className="font-mono">{order.code}</span> in the message,
-					send the offer and confirm it in your Steam mobile app.
+					Put <strong>{order.code}</strong> in the message, send the offer and
+					confirm it in your Steam mobile app.
 				</li>
 			</ol>
 			{paused ? (

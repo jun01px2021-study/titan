@@ -82,7 +82,12 @@ describe("/drops", () => {
 	});
 
 	test("no switch holds /drops or item history off", () => {
-		const off = { factions: false, hud: false, servers: false };
+		const off = {
+			factions: false,
+			hud: false,
+			servers: false,
+			withdraw: false,
+		};
 		expect(isHeldOffHref("/drops", off)).toBe(false);
 		expect(isHeldOffHref("/drops?quality=Rare", off)).toBe(false);
 		expect(isHeldOffHref("/item/12045", off)).toBe(false);

@@ -282,7 +282,12 @@ describe("sections that are switched off", () => {
 		expect(
 			links.filter((link) => isHeld(link.href) && isNavVisible(link, root, off))
 		).toEqual([]);
-		const switches = { factions: false, hud: false, servers: false };
+		const switches = {
+			factions: false,
+			hud: false,
+			servers: false,
+			withdraw: false,
+		};
 		expect(sitemapPaths(switches, off).filter(isHeld)).toEqual([]);
 	});
 

@@ -154,10 +154,6 @@ export const PRODUCT_NAMES: Record<BotProduct, string> = {
 	plus: "Titan+",
 };
 
-/** `?want=` of /bank; anything else starts on gems. */
-export const wantOf = (value: string | null): BotProduct =>
-	value === "credits" || value === "plus" ? value : "gems";
-
 /* ------------------------------- a new order ------------------------------ */
 
 /** What the player picked; `amount` is months for Titan+, else items. */

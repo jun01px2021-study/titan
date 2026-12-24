@@ -158,7 +158,7 @@ describe("legacy redirects", () => {
 		const map = new Map(LEGACY_REDIRECTS);
 		expect(map.get("/gems/:path*")).toBe("/bank/:path*");
 		expect(map.get("/exchange")).toBe("/bank");
-		for (const page of ["", "/history", "/tickets"]) {
+		for (const page of ["", "/history"]) {
 			expect(redirected(`/gems${page}`), page).toBe(true);
 			expect(served(`/gems${page}`), page).toBe(false);
 			expect(served(`/bank${page}`), page).toBe(true);
@@ -167,12 +167,18 @@ describe("legacy redirects", () => {
 		}
 	});
 
-	test("the Bank's EXP packs page leads to the Supply Store's stock", () => {
+	test("what left the Bank has its new address in one hop", () => {
 		// #1734: first match wins, so the old /gems address is one hop too.
 		const sources = LEGACY_REDIRECTS.map(([source]) => source);
 		const map = new Map(LEGACY_REDIRECTS);
-		for (const old of ["/bank/exp-packs", "/gems/exp-packs"]) {
-			expect(map.get(old), old).toBe("/supply/stock");
+		for (const [old, now] of [
+			["/bank/exp-packs", "/supply/stock"],
+			["/gems/exp-packs", "/supply/stock"],
+			["/bank/tickets", "/inventory/tickets"],
+			["/gems/tickets", "/inventory/tickets"],
+		] as const) {
+			expect(map.get(old), old).toBe(now);
+			expect(served(now), now).toBe(true);
 			expect(served(old), old).toBe(false);
 			expect(sources.indexOf(old)).toBeLessThan(
 				sources.indexOf("/gems/:path*")

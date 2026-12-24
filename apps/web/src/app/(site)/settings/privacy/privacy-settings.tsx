@@ -126,7 +126,11 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 			title="Trading"
 		>
 			{fullSignIn ? null : (
-				<SteamTradeUrlForm asks={false} saved={data.privacy.tradeUrl} />
+				<SteamTradeUrlForm
+					asks={false}
+					id="steam-trade-url"
+					saved={data.privacy.tradeUrl}
+				/>
 			)}
 			<TradeOfferChoice name="tradeOffersSteam" />
 			<SettingRow

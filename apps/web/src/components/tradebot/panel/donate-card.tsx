@@ -90,7 +90,7 @@ export function DonateCard({
 				</p>
 				<div aria-live="polite" role="status">
 					{notice ? (
-						<div className="rounded-md border p-3 text-sm">
+						<div className="rounded-lg bg-tint p-3 text-sm">
 							<p
 								className={
 									notice.failed ? "font-medium text-destructive" : "font-medium"

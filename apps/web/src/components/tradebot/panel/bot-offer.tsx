@@ -54,7 +54,8 @@ export function OfferNumber({ offerId }: { offerId: string }) {
 	return (
 		<div className="flex items-center gap-2 rounded-lg bg-tint px-3 py-2">
 			<p className="flex-1 text-sm">
-				Trade offer <span className="font-mono font-semibold">{offerId}</span>
+				Trade offer{" "}
+				<span className="font-semibold tabular-nums">{offerId}</span>
 			</p>
 			<CopyButton label="Copy trade offer number" value={offerId} />
 		</div>

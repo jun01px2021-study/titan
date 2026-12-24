@@ -1,5 +1,5 @@
 // What the exchange dashboard's skeletons are measured from while the real
-// wallets, profit, history and metal desk load. Layout only: Skullet lays
+// wallets, profit and history load. Layout only: Skullet lays
 // each part out unseen from it and draws bars and blocks in its place, so
 // none of it is ever shown.
 
@@ -11,7 +11,6 @@ import type {
 	CursorPage,
 	LedgerChart,
 	LedgerItem,
-	MetalDesk,
 	ProfitCurrency,
 	ProfitReport,
 	WalletsOverview,
@@ -101,18 +100,4 @@ export const SAMPLE_GIFT_OFFERS: {
 		items: [{ ...sampleOffer(1, true), role: "sender" }],
 		nextCursor: null,
 	},
-};
-
-/** The metal desk with no order waiting and the usual packs. */
-export const SAMPLE_METAL_DESK: MetalDesk = {
-	creditPackages: many(2, (index) => ({
-		creditsCents: 10_000 * (index + 1),
-		refined: 10 * (index + 1),
-	})),
-	gemsPerRefined: 100,
-	last: null,
-	maxRefined: 100,
-	order: null,
-	tradeUrl: "https://steamcommunity.com/tradeoffer/new/",
-	ttlHours: 24,
 };

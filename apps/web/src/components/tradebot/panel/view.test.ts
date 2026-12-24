@@ -25,7 +25,6 @@ import {
 	quote,
 	steamItemsLabel,
 	stepsDone,
-	wantOf,
 } from "./view";
 
 const config: TradebotConfig = {
@@ -149,13 +148,6 @@ describe("a new trade", () => {
 		expect(keysFor(config, 24)).toBe(20);
 		expect(planSavings(config, { keys: 10, months: 12 })).toBe(2);
 		expect(planSavings(config, { keys: 1, months: 1 })).toBe(0);
-	});
-
-	test("a link may open the tab on one product", () => {
-		expect(wantOf("plus")).toBe("plus");
-		expect(wantOf("credits")).toBe("credits");
-		expect(wantOf("nonsense")).toBe("gems");
-		expect(wantOf(null)).toBe("gems");
 	});
 });
 

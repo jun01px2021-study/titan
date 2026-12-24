@@ -16,10 +16,13 @@ const SAVED =
 
 const html = (saved: string, inGame = false) => {
 	const client = new QueryClient();
-	client.setQueryData(ME_QUERY_KEY, { inGame });
+	client.setQueryData(ME_QUERY_KEY, {
+		inGame,
+		user: { steamId: "76561197960265729" },
+	});
 	return renderToStaticMarkup(
 		<QueryClientProvider client={client}>
-			<SteamTradeUrlForm saved={saved} />
+			<SteamTradeUrlForm id="steam-trade-url" saved={saved} />
 		</QueryClientProvider>
 	);
 };
@@ -44,6 +47,12 @@ describe("SteamTradeUrlForm", () => {
 		const out = html("", true);
 		expect(out).toContain(FULL_SIGN_IN_LABEL);
 		expect(out).not.toContain("<input");
+	});
+
+	test("the URL of another Steam account is refused (#1738)", () => {
+		const out = html(SAVED.replace("partner=1", "partner=2"));
+		expect(out).toContain("another Steam account");
+		expect(out).not.toContain("Invalid Steam");
 	});
 
 	test("anything that is not a Steam trade offer URL is refused", () => {

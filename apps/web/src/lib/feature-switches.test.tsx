@@ -29,13 +29,15 @@ const OFF: FeatureSwitches = {
 	factions: false,
 	hud: false,
 	servers: false,
+	withdraw: false,
 };
 const ON: FeatureSwitches = {
 	factions: true,
 	hud: true,
 	servers: true,
+	withdraw: true,
 };
-const SWITCHED = /^\/(factions|studio\/hud)(\/|$)/;
+const SWITCHED = /^\/(bank\/withdraw|factions|studio\/hud)(\/|$)/;
 /** Sections with no switch: shown whatever the API answers. */
 const ALWAYS = [
 	"/guilds",
@@ -81,11 +83,12 @@ beforeEach(() => {
 
 describe("switchesFrom", () => {
 	test("reads the public switches endpoint", async () => {
-		api.answer = { factions: false, hud: true, servers: true };
+		api.answer = { factions: false, hud: true, servers: true, withdraw: true };
 		expect(await readSwitches()).toEqual({
 			factions: false,
 			hud: true,
 			servers: true,
+			withdraw: true,
 		});
 		expect(reads).toEqual([FEATURE_SWITCHES_PATH]);
 		expect(FEATURE_SWITCHES_PATH).toBe("/api/core/flags/switches");
@@ -109,7 +112,12 @@ describe("switchesFrom", () => {
 describe("switches off", () => {
 	test("the nav and the footer have no entry to a switched section", async () => {
 		const switches = await readSwitches();
-		for (const href of ["/factions", "/factions/RED", "/studio/hud"]) {
+		for (const href of [
+			"/bank/withdraw",
+			"/factions",
+			"/factions/RED",
+			"/studio/hud",
+		]) {
 			expect(navShows(href, switches)).toBe(false);
 		}
 		for (const href of ALWAYS) {

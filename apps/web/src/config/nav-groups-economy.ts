@@ -1,4 +1,5 @@
 import {
+	ArrowDownUpIcon,
 	ArrowLeftRightIcon,
 	BadgePercentIcon,
 	BriefcaseBusinessIcon,
@@ -20,6 +21,7 @@ import {
 	MedalIcon,
 	MountainIcon,
 	PackageIcon,
+	PackageOpenIcon,
 	PackageSearchIcon,
 	PaletteIcon,
 	ReceiptTextIcon,
@@ -281,8 +283,9 @@ export const economyNavGroup: NavGroup = {
 				},
 				{
 					auth: true,
-					href: "/bank/tickets",
+					href: "/inventory/tickets",
 					icon: TicketIcon,
+					id: "bank.tickets",
 					keywords: ["rewards", "titan+ rewards", "plus rewards"],
 					title: "Reward tickets",
 				},
@@ -315,6 +318,29 @@ export const economyNavGroup: NavGroup = {
 			children: [
 				{
 					auth: true,
+					href: "/bank/exchange",
+					icon: ArrowDownUpIcon,
+					keywords: [
+						"convert gems",
+						"buy gems",
+						"credits",
+						"refined metal",
+						"tf2 keys",
+						"pay by trade",
+						"swap",
+					],
+					title: "Exchange",
+				},
+				{
+					// Shows once the bot takes orders (the `withdraw` switch).
+					auth: true,
+					href: "/bank/withdraw",
+					icon: PackageOpenIcon,
+					keywords: ["tf2 items", "withdraw metal", "cash out"],
+					title: "Withdraw items",
+				},
+				{
+					auth: true,
 					href: "/orders",
 					icon: ReceiptTextIcon,
 					title: "Orders",
@@ -338,6 +364,7 @@ export const economyNavGroup: NavGroup = {
 				"money",
 				"balance",
 			],
+			tabTitle: "Overview",
 			title: "Bank",
 		},
 		{

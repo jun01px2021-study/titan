@@ -70,9 +70,6 @@ function Heading({
 	return (
 		<header className="space-y-1">
 			<div className="flex flex-wrap items-center gap-2">
-				<h2 className="mr-1 font-display font-extrabold text-xl uppercase">
-					Withdraw items
-				</h2>
 				{state ? (
 					<span
 						className="inline-flex h-7 items-center gap-1.5 rounded-full bg-tint px-2.5 text-sm"

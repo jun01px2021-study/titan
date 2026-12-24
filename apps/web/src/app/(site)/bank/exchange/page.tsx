@@ -5,12 +5,12 @@ import { bankSeo } from "@/config/bank-pages";
 import type { PageSearchParams } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = pageMetadata(bankSeo("trade"));
+export const metadata: Metadata = pageMetadata(bankSeo("exchange"));
 
-export default function BankTradePage({
+export default function BankExchangePage({
 	searchParams,
 }: {
 	searchParams: Promise<PageSearchParams>;
 }) {
-	return <BankRoute searchParams={searchParams} tab="trade" />;
+	return <BankRoute searchParams={searchParams} tab="exchange" />;
 }

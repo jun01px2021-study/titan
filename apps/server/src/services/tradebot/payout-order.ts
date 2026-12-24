@@ -15,7 +15,7 @@ import { type ExchangeOrderLean, orderDate } from "../commerce/exchange";
 import { isItemOrder, orderItems } from "../commerce/item-order";
 import type { ClientSession, ObjectId } from "../commerce/types";
 import { isFlagEnabledFresh } from "../core/flags";
-import { payoutsOpen, type TradebotConfig } from "./config";
+import { itemsOpen, payoutsOpen, type TradebotConfig } from "./config";
 import { TradebotError } from "./errors";
 
 /** A claim without an offer id after this long needs a person. */
@@ -114,6 +114,12 @@ export const sendingAllowed = async (
 	now: Date
 ): Promise<boolean> =>
 	payoutsOpen(config, now) && (await isFlagEnabledFresh("botWithdrawals"));
+
+/** Players may order picked TF2 items: sending is allowed, and items are on. */
+export const itemOrdersOpen = async (
+	config: TradebotConfig,
+	now: Date
+): Promise<boolean> => itemsOpen(config) && (await sendingAllowed(config, now));
 
 export async function assertOpen(
 	config: TradebotConfig,

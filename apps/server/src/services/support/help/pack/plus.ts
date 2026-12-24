@@ -193,7 +193,7 @@ The [Titan+](/plus) page shows every option.
 
 | Way | What you get |
 | --- | --- |
-| **Keys**: TF2 keys sent by Steam trade offer, on [Pay by trade](/bank/trade?want=plus) in the Bank | 1 key = 1 month, 3 keys = 3 months, 10 keys = 12 months |
+| **Keys**: TF2 keys sent by Steam trade offer, on [Exchange](/bank/exchange?pay=keys&get=plus) in the Bank | 1 key = 1 month, 3 keys = 3 months, 10 keys = 12 months |
 | **Free trial** for members of the [Titan Steam group](https://steamcommunity.com/groups/titantf) | 7 days, once per account. Your Steam profile must be public. |
 | **Gift pass** from the [Gifts](/gifts) shop, paid in gems | 1 month when used from the inventory |
 | **Card** subscription through our payment partner, Polar | Monthly, renews until you cancel |
@@ -209,7 +209,7 @@ Related: [Titan+ docs](https://titan.tf/docs/economy/titan-plus), [Can I refund 
 		featured: true,
 		legacy: true,
 		number: 19,
-		revised: "2026-12-23T20:00:00.000Z",
+		revised: "2026-12-24T01:00:00.000Z",
 		slug: "plus-what-is-titan-plus",
 		title: "What is Titan+?",
 	},

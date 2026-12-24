@@ -194,7 +194,7 @@ function EarnCard({ summary }: { summary: RewardTicketSummary }) {
 	);
 }
 
-/** /bank/tickets: balance, Titan+ redemption, how to earn, history. */
+/** /inventory/tickets: balance, Titan+ redemption, how to earn, history. */
 export function TicketsView() {
 	const { data, error, isPending, refetch } = useQuery({
 		queryFn: () => api.get<RewardTicketSummary>("/api/commerce/tickets"),

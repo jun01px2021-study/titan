@@ -4,16 +4,15 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { useQueryClient } from "@tanstack/react-query";
 import { ExternalLinkIcon } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useInGame } from "@/hooks/use-in-game";
+import { useMe } from "@/hooks/use-me";
 
 import { TradeOfferChoice } from "./trade-offer-choice";
+import { isForeignTradeUrl, TRADE_URL_RE } from "./trade-url";
 import { useSaveSettings } from "./use-settings";
-
-const TRADE_URL_RE =
-	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d{1,12}&token=[a-zA-Z0-9_-]{1,16}$/;
 
 /**
  * The Steam trade URL, on Settings > Privacy and in the Bank's notice (#1525).
@@ -24,18 +23,26 @@ const TRADE_URL_RE =
  */
 export function SteamTradeUrlForm({
 	asks = true,
+	id,
 	saved,
 }: {
 	asks?: boolean;
+	/** The field's address on the page, where a link leads to it. */
+	id?: string;
 	saved: string;
 }) {
+	const ownId = useId();
+	const fieldId = id ?? ownId;
 	const queryClient = useQueryClient();
 	const inGame = useInGame();
 	const [tradeUrl, setTradeUrl] = useState(saved);
 	const [reveal, setReveal] = useState(false);
 	const [asking, setAsking] = useState(false);
 	const save = useSaveSettings("privacy");
-	const valid = tradeUrl === "" || TRADE_URL_RE.test(tradeUrl.trim());
+	const steamId = useMe().data?.user?.steamId;
+	const typed = tradeUrl.trim();
+	const foreign = isForeignTradeUrl(typed, steamId);
+	const valid = !foreign && (typed === "" || TRADE_URL_RE.test(typed));
 	const token = saved.split("token=")[1] ?? "";
 	// The Bank opens its withdrawals at once.
 	const refreshBank = () =>
@@ -74,11 +81,11 @@ export function SteamTradeUrlForm({
 				e.preventDefault();
 				if (valid) {
 					save.mutate(
-						{ tradeUrl: tradeUrl.trim() },
+						{ tradeUrl: typed },
 						{
 							// The question first: the Bank's notice goes with its refresh.
 							onSuccess: () => {
-								if (asks && saved === "" && tradeUrl.trim() !== "") {
+								if (asks && saved === "" && typed !== "") {
 									setAsking(true);
 								} else {
 									refreshBank();
@@ -90,7 +97,7 @@ export function SteamTradeUrlForm({
 			}}
 		>
 			<div className="flex items-center justify-between gap-2">
-				<label className="font-medium text-sm" htmlFor="steam-trade-url">
+				<label className="font-medium text-sm" htmlFor={fieldId}>
 					Steam trade URL
 				</label>
 				<a
@@ -105,7 +112,7 @@ export function SteamTradeUrlForm({
 			<div className="flex gap-2">
 				<Input
 					aria-invalid={!valid}
-					id="steam-trade-url"
+					id={fieldId}
 					onChange={(e) => setTradeUrl(e.target.value)}
 					placeholder="https://steamcommunity.com/tradeoffer/new/?partner=…&token=…"
 					value={tradeUrl}
@@ -124,7 +131,7 @@ export function SteamTradeUrlForm({
 						Required to get items from the Bank.{" "}
 						{token ? (
 							<button
-								className="font-mono underline"
+								className="underline"
 								onClick={() => setReveal(!reveal)}
 								type="button"
 							>
@@ -134,7 +141,9 @@ export function SteamTradeUrlForm({
 					</>
 				) : (
 					<span className="text-destructive">
-						Invalid Steam trade offer URL.
+						{foreign
+							? "This is the trade URL of another Steam account. Save your own."
+							: "Invalid Steam trade offer URL."}
 					</span>
 				)}
 			</p>

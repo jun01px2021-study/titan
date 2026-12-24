@@ -39,6 +39,8 @@ interface NavPlaced extends NavVisibility {
 	longTitle?: string;
 	/** Opens a page of another row (Personalize): only that row lights up. */
 	shortcut?: true;
+	/** Its name in the tabs over its section ("Overview" for the Bank). */
+	tabTitle?: string;
 }
 
 export interface NavChild extends NavPlaced {

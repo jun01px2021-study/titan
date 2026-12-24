@@ -61,7 +61,7 @@ export function cleanAddress(pathname: string, search: string): string | null {
 				query.delete(key);
 			}
 			const rest = query.toString();
-			return rest ? `${path}?${rest}` : path;
+			return rest ? `${path}${path.includes("?") ? "&" : "?"}${rest}` : path;
 		}
 	}
 	return null;

@@ -6,8 +6,8 @@ import { BANK_PAGES, type BankTab } from "@/config/bank-pages";
 import { listHref, type PageSearchParams, paramOf } from "@/lib/search-query";
 
 /**
- * /bank and its tabs: the address says which tab is open. The tab and
- * `?want=plus` (what "Pay by trade" starts on) survive the sign-in.
+ * The Bank's own pages. The page and the exchange an address asks for
+ * (`?pay=keys&get=plus`) survive the sign-in.
  */
 export async function BankRoute({
 	searchParams,
@@ -16,16 +16,19 @@ export async function BankRoute({
 	searchParams: Promise<PageSearchParams>;
 	tab: BankTab;
 }) {
-	const want = paramOf(await searchParams, "want");
+	const params = await searchParams;
 	return (
 		<>
 			<BankMerchant />
 			<RequireSignIn
-				callbackURL={listHref(BANK_PAGES[tab].path, { want })}
+				callbackURL={listHref(BANK_PAGES[tab].path, {
+					get: paramOf(params, "get"),
+					pay: paramOf(params, "pay"),
+				})}
 				preview={<CurrencyWallet className="mb-6 max-w-md" />}
 				title={BANK_PAGES[tab].title}
 			>
-				<ExchangeView />
+				<ExchangeView tab={tab} />
 			</RequireSignIn>
 		</>
 	);

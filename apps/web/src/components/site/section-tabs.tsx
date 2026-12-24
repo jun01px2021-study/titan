@@ -31,7 +31,7 @@ function Tabs({
 		.map((page) => ({
 			active: isSectionPage(page, pathname),
 			href: page.href,
-			title: page.title,
+			title: page.tabTitle ?? page.title,
 		}));
 	return items.length > 1 ? (
 		<SubNav items={items} label={`${section.title} pages`} />

@@ -1,0 +1,199 @@
+// Which exchanges the Bank's swap card offers, and how it moves from one to
+// the next (#1734). Pure rules, tested in pairs.test.ts.
+
+export const ASSETS = [
+	"gems",
+	"credits",
+	"refined",
+	"keys",
+	"plus",
+	"card",
+] as const;
+export type Asset = (typeof ASSETS)[number];
+
+/** `convert` at once, `trade` over Steam, `card` at the checkout. */
+export type PairKind = "card" | "convert" | "trade";
+
+export interface Pair {
+	get: Asset;
+	kind: PairKind;
+	pay: Asset;
+}
+
+export const ASSET_NAMES: Record<Asset, string> = {
+	card: "Card",
+	credits: "Credits",
+	gems: "Gems",
+	keys: "TF2 keys",
+	plus: "Titan+",
+	refined: "Refined Metal",
+};
+
+/** Always there: gems into credits, at once. */
+export const DEFAULT_PAIR: Pair = {
+	get: "credits",
+	kind: "convert",
+	pay: "gems",
+};
+
+/**
+ * Every exchange the Bank has, in the order the pickers use. Gems for TF2
+ * items, metal too, are on Withdraw items (#524).
+ */
+const PAIRS: readonly Pair[] = [
+	DEFAULT_PAIR,
+	{ get: "gems", kind: "trade", pay: "refined" },
+	{ get: "credits", kind: "trade", pay: "refined" },
+	{ get: "plus", kind: "trade", pay: "keys" },
+	{ get: "gems", kind: "trade", pay: "keys" },
+	{ get: "keys", kind: "card", pay: "card" },
+	{ get: "refined", kind: "card", pay: "card" },
+];
+
+export const pairKey = (pair: Pair): string => `${pair.pay}-${pair.get}`;
+
+export const findPair = (pay: Asset, get: Asset): Pair | null =>
+	PAIRS.find((pair) => pair.pay === pay && pair.get === get) ?? null;
+
+/** What the site offers this player right now. */
+export interface Offer {
+	/** The card checkout is on, and the player may pay by card. */
+	cards: boolean;
+	/** The bot gives gems for keys. */
+	keysForGems: boolean;
+	/** Trades are set up: by the bot, or checked by staff. */
+	trades: boolean;
+}
+
+export function offeredPairs(offer: Offer): Pair[] {
+	return PAIRS.filter((pair) => {
+		if (pair.kind === "card") {
+			return offer.cards;
+		}
+		if (pair.kind === "trade") {
+			return (
+				offer.trades &&
+				(pair.pay !== "keys" || pair.get !== "gems" || offer.keysForGems)
+			);
+		}
+		return true;
+	});
+}
+
+const samePair = (a: Pair, b: Pair) => a.pay === b.pay && a.get === b.get;
+
+export const isOffered = (pair: Pair, offered: readonly Pair[]): boolean =>
+	offered.some((each) => samePair(each, pair));
+
+/* -------------------------------- the address ------------------------------- */
+
+const isAsset = (value: string | null): value is Asset =>
+	ASSETS.includes(value as Asset);
+
+export const swapHref = (pair: Pick<Pair, "get" | "pay">): string =>
+	`/bank/exchange?pay=${pair.pay}&get=${pair.get}`;
+
+/** Metal and keys for gems: picked on Withdraw items, not on this card. */
+export const isItemsForGems = (
+	pay: string | null,
+	get: string | null
+): boolean => pay === "gems" && (get === "refined" || get === "keys");
+
+const noExchange = (pay: Asset, get: Asset): string =>
+	isItemsForGems(pay, get)
+		? `${ASSET_NAMES[get]} can't be bought with gems here.`
+		: `${ASSET_NAMES[pay]} can't be exchanged for ${ASSET_NAMES[get]}.`;
+
+/**
+ * The pair an address asks for. Half an address picks the first pair with that
+ * side; two sides that are never exchanged give the reason with the nearest
+ * pair; an address without a pair gives nothing.
+ */
+export function pairFromAddress(
+	pay: string | null,
+	get: string | null
+): { note: string | null; pair: Pair | null } {
+	const from = isAsset(pay) ? pay : null;
+	const to = isAsset(get) ? get : null;
+	const exact = from && to ? findPair(from, to) : null;
+	if (exact) {
+		return { note: null, pair: exact };
+	}
+	const near =
+		PAIRS.find((pair) => pair.pay === from) ??
+		PAIRS.find((pair) => pair.get === to) ??
+		null;
+	return {
+		note: from && to ? noExchange(from, to) : null,
+		pair: near,
+	};
+}
+
+/* --------------------------------- moving --------------------------------- */
+
+export type Side = "get" | "pay";
+const other = (side: Side): Side => (side === "pay" ? "get" : "pay");
+
+/** The assets a side's picker lists, in one fixed order. */
+export const assetsOf = (side: Side, offered: readonly Pair[]): Asset[] =>
+	ASSETS.filter((asset) => offered.some((pair) => pair[side] === asset));
+
+/**
+ * The pair after `asset` is picked on `side`. The other side stays when the
+ * two are exchanged; if not it changes too, to the first one that fits.
+ */
+export function pickAsset(
+	current: Pair,
+	side: Side,
+	asset: Asset,
+	offered: readonly Pair[]
+): Pair {
+	const fits = offered.filter((pair) => pair[side] === asset);
+	const kept = fits.find((pair) => pair[other(side)] === current[other(side)]);
+	return kept ?? fits[0] ?? current;
+}
+
+/** "Pay with TF2 keys": what else changes when `asset` is picked, or null. */
+export function pickNote(
+	current: Pair,
+	side: Side,
+	asset: Asset,
+	offered: readonly Pair[]
+): string | null {
+	const next = pickAsset(current, side, asset, offered);
+	if (next[other(side)] === current[other(side)]) {
+		return null;
+	}
+	return side === "get"
+		? `Pay with ${ASSET_NAMES[next.pay]}`
+		: `You get ${ASSET_NAMES[next.get]}`;
+}
+
+const ONE_WAY: Partial<Record<Asset, string>> = {
+	credits: "Credits can't be turned back into gems or metal.",
+	plus: "Titan+ time can't be turned back into keys.",
+};
+
+/** The opposite exchange, or the reason there is none. */
+export function flipPair(
+	current: Pair,
+	offered: readonly Pair[]
+): { pair: Pair; reason: null } | { pair: null; reason: string } {
+	const pair = offered.find(
+		(next) => next.pay === current.get && next.get === current.pay
+	);
+	if (pair) {
+		return { pair, reason: null };
+	}
+	if (current.pay === "card") {
+		return { pair: null, reason: "Nothing is paid out to a card." };
+	}
+	if (current.get === "gems") {
+		return { pair: null, reason: noExchange("gems", current.pay) };
+	}
+	return {
+		pair: null,
+		reason:
+			ONE_WAY[current.get] ?? "This exchange only goes one way right now.",
+	};
+}

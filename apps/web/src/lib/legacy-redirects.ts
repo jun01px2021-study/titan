@@ -102,6 +102,9 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// EXP packs are sold in the Supply Store only (#1734).
 	["/gems/exp-packs", "/supply/stock"],
 	["/bank/exp-packs", "/supply/stock"],
+	// Reward tickets are the inventory's (#1734).
+	["/gems/tickets", "/inventory/tickets"],
+	["/bank/tickets", "/inventory/tickets"],
 	["/gems/:path*", "/bank/:path*"],
 	["/gift", "/gifts"],
 	["/donate", "/plus"],

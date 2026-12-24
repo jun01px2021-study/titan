@@ -132,7 +132,7 @@ Related: [Gifts docs](https://titan.tf/docs/economy/gifts), [Inventory](/invento
 
 ## Refined Metal: gems and credits
 
-The [Pay by trade](/bank/trade) tab of the Bank takes Refined Metal.
+The [Exchange](/bank/exchange?pay=refined&get=gems) tab of the Bank takes Refined Metal.
 
 | You send | You get |
 | --- | --- |
@@ -143,7 +143,7 @@ The [Pay by trade](/bank/trade) tab of the Bank takes Refined Metal.
 | 24 Refined Metal | $6,480 credits |
 | 30 Refined Metal | $8,180 credits |
 
-1. Pick what you want and how you pay, then press **Start trade**. You get an order code.
+1. Pick what you pay and what you receive, then press **Start trade**. You get an order code.
 2. Press **Open Steam trade offer**. Put in exactly the items of your order, ask for nothing back, and paste the code into the message.
 3. The trade bot checks the offer. When Steam finishes the trade, your gems or credits are added by themselves, usually within a minute.
 
@@ -153,7 +153,7 @@ Your Steam account needs the Steam Guard Mobile Authenticator without a trade ho
 
 ## TF2 keys: Titan+
 
-The same tab takes Mann Co. Supply Crate Keys for Titan+: 1 key for 1 month, 3 keys for 3 months, 10 keys for 12 months. Open it with [Titan+ for keys](/bank/trade?want=plus), or press **Pay with keys** on the **Keys** tab of the [Titan+](/plus) page.
+The same tab takes Mann Co. Supply Crate Keys for Titan+: 1 key for 1 month, 3 keys for 3 months, 10 keys for 12 months. Open it with [Titan+ for keys](/bank/exchange?pay=keys&get=plus), or press **Pay with keys** on the **Keys** tab of the [Titan+](/plus) page.
 
 It works the same way: start the trade, send the keys with your order code, and Titan+ is switched on by itself when Steam finishes the trade.
 
@@ -170,7 +170,7 @@ Related: [Terms](/terms), [Bank](/bank), [Titan+](/plus). Problems with a paymen
 		featured: false,
 		legacy: false,
 		number: 140,
-		revised: "2026-12-23T17:57:00.000Z",
+		revised: "2026-12-23T18:30:00.000Z",
 		slug: "store-payment-methods",
 		title:
 			"How do I buy credits, gems or Titan+ and which payment methods are accepted?",
@@ -232,7 +232,7 @@ Related: [Gifts docs](https://titan.tf/docs/economy/gifts), [Ledger](/bank/histo
 
 ## Common cases
 
-- **Trade order still waiting.** Look at the order on [Pay by trade](/bank/trade): it shows whether the bot has your offer, and why if it did not take it. A missing or wrong order code is the usual reason. If the bot has your items and nothing was added after 30 minutes, open a ticket.
+- **Trade order still waiting.** Look at the order on [Exchange](/bank/exchange?pay=refined&get=gems): it shows whether the bot has your offer, and why if it did not take it. A missing or wrong order code is the usual reason. If the bot has your items and nothing was added after 30 minutes, open a ticket.
 - **Withdrawal marked as delivered.** Look for the trade offer on Steam. See [Order marked as delivered but no items](/help/article/10).
 - **Order marked as failed.** See [Bank order marked as failed](/help/article/9).
 - **Titan+ Access Pass or EXP pack.** These wait in your [Inventory](/inventory) until you use them.
@@ -250,7 +250,7 @@ Related: [Orders](/orders), [Terms](/terms).
 		featured: false,
 		legacy: false,
 		number: 142,
-		revised: "2026-12-23T15:00:00.000Z",
+		revised: "2026-12-23T18:30:00.000Z",
 		slug: "store-purchase-not-arrived",
 		title: "What should I do if my purchase did not arrive?",
 	},

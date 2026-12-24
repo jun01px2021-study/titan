@@ -42,7 +42,7 @@ export const NEWS_HREF: Record<NewsSection, string> = {
 	shop: "/shop",
 	sold: "/market/orders",
 	supply: "/supply",
-	tickets: "/bank/tickets",
+	tickets: "/inventory/tickets",
 };
 
 /** What a section is called where a player turns its counter on or off. */

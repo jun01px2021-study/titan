@@ -2,7 +2,7 @@
 // (lib/feature-gate.ts), whether this server has TF2's HUD files and whether
 // a game server is registered, reported signed out as on/off booleans and
 // nothing else. Factions is unset here as in production, and this suite runs
-// without TF2_HUD_BASE_DIR, so both answer off.
+// without TF2_HUD_BASE_DIR or the trade bot, so all three answer off.
 // `servers` follows the game server registry (services/servers/servers-live.ts).
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 
@@ -50,17 +50,24 @@ describe("GET /api/core/flags/switches", () => {
 			factions: featureOn("FACTIONS_API_ENABLED"),
 			hud: serverHudBase.ready(),
 			servers: false,
+			withdraw: false,
 		});
 		expect(body).toEqual({
 			factions: false,
 			hud: false,
 			servers: false,
+			withdraw: false,
 		});
 	});
 
 	test("exposes only the on/off booleans", async () => {
 		const body = await switches();
-		expect(Object.keys(body).sort()).toEqual(["factions", "hud", "servers"]);
+		expect(Object.keys(body).sort()).toEqual([
+			"factions",
+			"hud",
+			"servers",
+			"withdraw",
+		]);
 		expect(featureSwitchesResponseSchema.safeParse(body).success).toBe(true);
 		expect(
 			featureSwitchesResponseSchema.safeParse({ ...body, guilds: true }).success

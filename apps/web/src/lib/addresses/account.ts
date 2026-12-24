@@ -1,3 +1,4 @@
+import { swapHref } from "@/components/commerce/swap/pairs";
 import {
 	BOUNTY_QUEUE_PAGES,
 	FORUM_ADMIN_PAGES,
@@ -42,21 +43,44 @@ const KIND_TABS: ReadonlyMap<string | null, string> = new Map<
 	["quest", CONTRACTS_TAB_PATHS.daily],
 ]);
 
+/** What "Pay by trade" started on (`want`), on the swap card (#1734). */
+function tradeSwap(query: URLSearchParams): string {
+	const want = query.get("want");
+	if (want === "plus") {
+		return swapHref({ get: "plus", pay: "keys" });
+	}
+	return swapHref({ get: want === "credits" ? want : "gems", pay: "refined" });
+}
+
+const CONVERT = swapHref({ get: "credits", pay: "gems" });
+const BY_CARD = swapHref({ get: "keys", pay: "card" });
+
+/** The Bank's tabs of before: what they did is on the swap card now. */
+const bankTabs = pageByKey("/bank", "tab", {
+	// EXP packs are sold in the Supply Store only (#1734).
+	exppacks: SUPPLY_PAGES.stock.path,
+	sell: CONVERT,
+	tf2: BY_CARD,
+	withdraw: BANK_PAGES.withdraw.path,
+});
+
 /** Old addresses (#1637) of Titan+, the bank, contracts, support, settings and the admin pages. */
 export const ACCOUNT_ADDRESSES: readonly AddressRule[] = [
 	pageByKey("/plus", "tab", {
 		perks: PLUS_PAGES.perks.path,
 		plan: PLUS_PAGES.plan.path,
 	}),
-	// `want=plus` (what the trade starts on) stays. EXP packs are sold in the
-	// Supply Store only (#1734).
-	pageByKey("/bank", "tab", {
-		exppacks: SUPPLY_PAGES.stock.path,
-		sell: BANK_PAGES.convert.path,
-		tf2: BANK_PAGES.keys.path,
-		trade: BANK_PAGES.trade.path,
-		withdraw: BANK_PAGES.withdraw.path,
-	}),
+	{
+		from: "/bank",
+		keys: ["tab", "want"],
+		to: (query, pathname) =>
+			query.get("tab") === "trade"
+				? tradeSwap(query)
+				: bankTabs.to(query, pathname),
+	},
+	{ from: "/bank/trade", keys: ["want"], to: tradeSwap },
+	{ from: "/bank/convert", keys: [], to: () => CONVERT },
+	{ from: "/bank/keys", keys: [], to: () => BY_CARD },
 	pageByKey("/bank/history", "view", { items: LEDGER_PAGES.items.path }),
 	{
 		from: PLAYER_LEDGER,

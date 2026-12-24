@@ -8,7 +8,6 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { MinusIcon, PlusIcon } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 
 import { CurrencyText } from "@/components/core/currency-amount";
@@ -18,6 +17,7 @@ import { qualityColor } from "@/components/tf2/outpost/qualities";
 import { KindMark } from "@/components/tf2/outpost/trade-kind";
 import { formatNumberFull } from "@/lib/format";
 
+import { TradeUrlNeeded } from "../exchange/trade-url-needed";
 import type { PickLine, WithdrawBlock } from "./model";
 
 const NOT_A_DIGIT = /\D/g;
@@ -228,15 +228,7 @@ export function BlockNotice({
 					Remove them
 				</Button>
 			) : null}
-			{fix === "tradeUrl" ? (
-				<Button
-					nativeButton={false}
-					render={<Link href="/settings/privacy" />}
-					size="sm"
-				>
-					Set it in settings
-				</Button>
-			) : null}
+			{fix === "tradeUrl" ? <TradeUrlNeeded /> : null}
 		</div>
 	);
 }

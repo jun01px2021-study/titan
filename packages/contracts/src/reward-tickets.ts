@@ -4,7 +4,7 @@
 //
 // Shared by the API (apps/server routes/commerce/tickets.ts,
 // routes/admin/tickets.ts, the report review in routes/support/admin.ts) and
-// the web pages (/bank/tickets, /admin/commerce/tickets).
+// the web pages (/inventory/tickets, /admin/commerce/tickets).
 import { z } from "zod";
 
 export { REWARD_TICKET_DEFAULTS } from "./reward-ticket-limits";

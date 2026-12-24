@@ -109,9 +109,11 @@ describe("site navigation", () => {
 		]);
 		expect(under("/inventory")?.at(-1)).toEqual([
 			"Reward tickets",
-			"/bank/tickets",
+			"/inventory/tickets",
 		]);
 		expect(under("/bank")).toEqual([
+			["Exchange", "/bank/exchange"],
+			["Withdraw items", "/bank/withdraw"],
 			["Orders", "/orders"],
 			["Ledger", "/bank/history"],
 		]);
@@ -126,10 +128,12 @@ describe("site navigation", () => {
 	test("the tabs over a page are those of the item that holds it (#1635)", () => {
 		for (const [path, section] of [
 			["/bank", "Bank"],
+			["/bank/exchange", "Bank"],
+			["/bank/withdraw", "Bank"],
 			["/bank/history", "Bank"],
 			["/bank/history/items", "Bank"],
 			["/orders", "Bank"],
-			["/bank/tickets", "Inventory"],
+			["/inventory/tickets", "Inventory"],
 			["/items", "Shop"],
 			["/supply/stock", "Shop"],
 			["/outpost", "Trade Outpost"],
@@ -149,13 +153,16 @@ describe("site navigation", () => {
 					isInSection(entry as NavItem, pathname, { role: "user" })
 				)
 				.map(([id]) => id);
-		expect(lit("/bank/tickets")).toEqual(["bank.tickets"]);
+		expect(lit("/inventory/tickets")).toEqual(["bank.tickets"]);
 		expect(lit("/bank/history")).toEqual(["bank.history"]);
+		expect(lit("/bank/exchange")).toEqual(["bank.exchange"]);
 		expect(lit("/bank")).toEqual(["bank"]);
 		expect(lit("/outpost/new")).toEqual(["outpost.new"]);
 		expect(lit("/outpost/42")).toEqual(["outpost"]);
 		expect(NAV_RULES.places[placeIn("inventory")]).toContain("bank.tickets");
 		expect(NAV_RULES.places[placeIn("bank")]).toEqual([
+			"bank.exchange",
+			"bank.withdraw",
 			"orders",
 			"bank.history",
 		]);

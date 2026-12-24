@@ -90,7 +90,7 @@ const OWN_KEYS = new Set([
 	"components/chat/use-sponsor-line.ts",
 	"components/commerce/admin-metal-orders.tsx",
 	"components/commerce/daily-deals/use-daily-deals.ts",
-	"components/commerce/exchange/manual-trade.tsx",
+	"components/commerce/exchange/metal-desk.tsx",
 	"components/commerce/front/shop-shelves.tsx",
 	"components/contracts-hub/team-contracts-now.tsx",
 	"components/hire/use-hire.ts",
