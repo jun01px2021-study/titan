@@ -116,6 +116,15 @@ export function GradientView({
 					backgroundImage: background,
 				}}
 			/>
+			{/* The menu on the left has no fill of its own, and its icons follow the
+			    theme, not the gradient: the page colour lies under it, up to where
+			    this page starts, so it widens with the menu. Phones have filled bars. */}
+			<div
+				aria-hidden
+				className="pointer-events-none absolute top-0 left-0 -z-10 hidden w-0 md:block"
+			>
+				<div className="fixed inset-y-0 w-screen translate-x-[calc(-100%+3rem)] bg-[linear-gradient(to_left,transparent,color-mix(in_oklab,var(--background)_85%,transparent)_4rem)]" />
+			</div>
 			<section
 				aria-labelledby="gradient-name"
 				className="flex w-full max-w-3xl flex-col items-center gap-6 rounded-3xl px-5 py-8 text-center text-(--ink) sm:px-10"
