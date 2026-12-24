@@ -28,10 +28,14 @@ for p in game/tests/acrylic-swords-test game/server/plugins/tf2attributes; do
 	(cd /tmp && /tmp/sm/addons/sourcemod/scripting/spcomp64 "$ROOT/$p.sp" -i"$SCRIPTING" -i/tmp/sm/addons/sourcemod/scripting/include -i"$SCRIPTING/include" -o"/tmp/$(basename $p).smx") || die "$p does not compile"
 done
 
+# The loadout asks titan-api, so the server does not start the plugin without it. It has no key here and calls nobody.
+SPCOMP=/tmp/sm/addons/sourcemod/scripting/spcomp64 SM_INCLUDE=/tmp/sm/addons/sourcemod/scripting/include \
+	bash "$ROOT/game/scripts/compile.sh" --out /tmp titan-api.sp >/tmp/compile.log 2>&1 || { tail -n 40 /tmp/compile.log; die "titan-api does not compile"; }
+
 tf2_server
 for a in metamod sourcemod ripext; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
 rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
-cp /tmp/acrylic-swords-test.smx /tmp/tf2attributes.smx $SM/plugins/
+cp /tmp/{titan-api,acrylic-swords-test,tf2attributes}.smx $SM/plugins/
 cp -r "$ROOT"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
 # tf_econ_data, the release the servers have (game/server/setup-addons.sh); its gamedata is the repo's
 curl -fsSL --retry 3 -o $SM/plugins/tf_econ_data.smx https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.10/tf_econ_data.smx
