@@ -94,10 +94,10 @@ describe("POST /plugins/files", () => {
 		await part(1, "data/rocket.txt", 1);
 		// The same part twice, after an answer that got lost.
 		await part(1, "data/rocket.txt", 1);
-		await part(2, "cfg/server.cfg", 0);
+		await part(2, "cfg/skill1.cfg", 0);
 		expect(await paths()).toEqual([
 			0,
-			"cfg/server.cfg",
+			"cfg/skill1.cfg",
 			"data/rocket.txt",
 			"gamedata/rocket.txt",
 		]);
