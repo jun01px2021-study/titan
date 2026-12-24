@@ -30,6 +30,7 @@ ConVar g_cvFlood;
 float g_flFlood;
 bool g_bFloodOff;
 int g_iProxy = INVALID_ENT_REFERENCE;
+bool g_bAnswered[MAXPLAYERS + 1]; // the script took the last chat line of this player
 
 public void OnPluginStart()
 {
@@ -102,6 +103,7 @@ public Action OnRequest(Event event, const char[] name, bool dontBroadcast)
 public Action OnClientSayCommand(int client, const char[] command, const char[] sArgs)
 {
 	if (client <= 0) return Plugin_Continue;
+	g_bAnswered[client] = false;
 	int proxy = EntRefToEntIndex(g_iProxy);
 	if (proxy == INVALID_ENT_REFERENCE)
 	{
@@ -113,5 +115,12 @@ public Action OnClientSayCommand(int client, const char[] command, const char[] 
 	SetEntPropString(proxy, Prop_Send, "m_szText", sArgs);
 	SetVariantString("Ware_OnPlayerSayProxy");
 	AcceptEntityInput(proxy, "CallScriptFunction", client, client);
-	return GetEntProp(proxy, Prop_Data, "m_iHammerID") == 1 ? Plugin_Handled : Plugin_Continue;
+	g_bAnswered[client] = GetEntProp(proxy, Prop_Data, "m_iHammerID") == 1;
+	return g_bAnswered[client] ? Plugin_Handled : Plugin_Continue;
+}
+
+/** <titan/chat>: a word of the map's script is no wrong command. */
+public Action TitanChat_OnUnknownCommand(int client, const char[] word, const char[] line)
+{
+	return g_bAnswered[client] ? Plugin_Handled : Plugin_Continue;
 }

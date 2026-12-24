@@ -11,7 +11,7 @@
 // built-in weddings (#764: `!marry`, `!proposals`, `!divorce`, `!couple`, `!couples`,
 // the couple score and time together; couples.sp), the text items
 // (Prefix Divider, Spectator and *DEAD* Tags, Join, Leave and Join Team Messages, Voice Line
-// Messages) and the Chat Bubble menu `!cb` (include/titan/item-effects.inc). It implements include/titan/chat.inc
+// Messages), "Did you mean !ready?" after a wrong command (#1959) and the Chat Bubble menu `!cb` (include/titan/item-effects.inc). It implements include/titan/chat.inc
 // (TitanChat_CaptureInput / TitanChat_CancelCapture).
 //
 // Persistence only through titan-api natives; remote text goes through
@@ -45,7 +45,9 @@
 #include <titan/common/utf8>
 #include <titan/common/wrap>
 #include <titan/common/zone>
+#include <titan/common/wrap>
 #include <titan/hidden>
+#include <titan/menu>
 #include <titan/botname>
 #include <titan/events/players-chat>
 
@@ -83,6 +85,8 @@
 #include "titan-chat/tips_data.sp"
 #include "titan-chat/tips-pure.sp"
 #include "titan-chat/tips.sp"
+#include "titan-chat/didyoumean-pure.sp"
+#include "titan-chat/didyoumean.sp"
 #include "titan-chat/bots.sp"
 #include "titan-chat/couples.sp"
 #include "titan-chat/couples_events.sp"
@@ -109,6 +113,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Capture_RegisterNatives();
 	Format_RegisterNatives();
 	Bots_MarkOptionalNatives();
+	Dym_AskPluginLoad();
 	RegPluginLibrary("titan-chat");
 	return APLRes_Success;
 }
@@ -122,6 +127,7 @@ public void OnPluginStart()
 	Global_Init();
 	Report_Init();
 	Tips_Init();
+	Dym_Init();
 	DiscordAdvert_Init();
 	Sponsor_Init();
 	Bots_Init();
@@ -205,10 +211,21 @@ public void OnMapStart()
 {
 	Cache_BeginBatch(false);
 	Tips_OnMapStart();
+	Dym_OnMapStart();
 	Sponsor_OnMapStart();
 	Bots_OnMapStart();
 	Global_Listen();
 	Dm_Listen();
+}
+
+public void OnConfigsExecuted()
+{
+	Dym_OnConfigsExecuted();
+}
+
+public void OnMapEnd()
+{
+	Dym_OnMapEnd();
 }
 
 public void OnClientConnected(int client)
@@ -231,6 +248,7 @@ public void OnClientDisconnect(int client)
 	Say_OnDisconnect(client);
 	Mentions_OnDisconnect(client);
 	Report_OnDisconnect(client);
+	Dym_OnDisconnect(client);
 	Prefix_OnDisconnect(client);
 	Sponsor_OnDisconnect(client);
 	Bubbles_OnDisconnect(client);

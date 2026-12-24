@@ -82,7 +82,7 @@ public void OnPluginStart()
 	g_Cvar_ChangeTime = CreateConVar("sm_rtv_changetime", "0", "When to change the map after a succesful RTV: 0 - Instant, 1 - RoundEnd, 2 - MapEnd", _, true, 0.0, true, 2.0);
 	g_Cvar_RTVPostVoteAction = CreateConVar("sm_rtv_postvoteaction", "0", "What to do with RTV's after a mapvote has completed. 0 - Allow, success = instant change, 1 - Deny", _, true, 0.0, true, 1.0);
 	
-	RegConsoleCmd("sm_rtv", Command_RTV);
+	RegConsoleCmd("sm_rtv", Command_RTV, "Vote for another map");
 	
 	AutoExecConfig(true, "rtv");
 

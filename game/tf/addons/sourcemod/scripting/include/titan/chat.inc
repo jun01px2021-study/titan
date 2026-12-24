@@ -38,6 +38,14 @@ native bool TitanChat_IsPrivate(int client, const char[] text);
  */
 native bool TitanChat_FormatName(int client, char[] buffer, int maxlen);
 
+/**
+ * A player typed "!word" or "/word" and no command has that name (#1959). A plugin that answers such
+ * words itself (a say sound, a vote's word) returns Plugin_Handled when this is one of them, so the
+ * player is not asked "Did you mean ...?". `word` is in lower case, without "!" or "/"; `line` is the
+ * whole chat line. Called a frame after the line, so OnClientSayCommand has already run.
+ */
+forward Action TitanChat_OnUnknownCommand(int client, const char[] word, const char[] line);
+
 /** Room for a styled name (titan-chat CHAT_MAX_NAME plus the closing white). */
 #define TITAN_CHAT_NAME_BYTES 200
 

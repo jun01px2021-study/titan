@@ -10,7 +10,8 @@
 //  3. chat triggers typed with smart quotes ('like this') are re-sent with
 //     straight double quotes so their arguments parse (legacy quote.sp);
 //  4. command triggers ("!cmd", "/cmd") run through SourceMod; a "!cmd" line
-//     is shown with the styled name (step 6 without the log and anti-spam);
+//     is shown with the styled name (step 6 without the log and anti-spam). A word that is no
+//     command may open "Did you mean" (didyoumean.sp);
 //  5. the anti-spam drops a line repeated quickly (each copy within
 //     titan_chat_spam_window s of the last): from the titan_chat_spam_warn-th
 //     repeat with a warning, a 20 s gag at titan_chat_spam_gag. Words that run a
@@ -197,6 +198,7 @@ public Action Listener_Say(int client, const char[] command, int argc)
 	}
 	if (IsChatTrigger())
 	{
+		Dym_OnCommand(message);
 		char fixed[CHAT_MAX_MESSAGE];
 		if (Say_FixQuotes(message, fixed, sizeof(fixed)))
 		{
@@ -218,11 +220,16 @@ public Action Listener_Say(int client, const char[] command, int argc)
 	if (!spoiler && message[0] == '/')
 	{
 		// Unknown "/word": silent like SourceMod's silent triggers (legacy Plugin_Stop).
+		Dym_OnUnknown(client, message);
 		return Plugin_Handled;
 	}
 	if (Say_IsSpam(client, message))
 	{
 		return Plugin_Handled;
+	}
+	if (message[0] == '!')
+	{
+		Dym_OnUnknown(client, message);
 	}
 	bool teamOnly = StrEqual(command, "say_team");
 	Cache_RefreshAllSettings();

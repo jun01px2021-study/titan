@@ -28,6 +28,7 @@ const HARMLESS = new Set(
 	sm_say sm_csay sm_hsay sm_dsay sm_tsay sm_chat sm_psay sm_msay sm_ga_center sm_ga_chat
 	sm_mute sm_gag sm_silence sm_unmute sm_ungag sm_unsilence sm_votegag sm_votemute sm_votesilence
 	sm_trade_gag sm_trade_ungag sm_sound_ban sm_sound_reset sm_sound_unban sm_warn sm_strike
+	sm_wrongwords
 	sm_kick sm_who sm_reloadadmins sm_cancelvote sm_rename sm_admin sm_adminlevel sm_adminflags
 	sm_map sm_maphistory sm_restartmap sm_setnextmap sm_fetchmap sm_workshopmaps sm_extendvote
 	sm_umc_displaymaplists sm_umc_maphistory sm_umc_mapvote sm_umc_reload_mapcycles sm_umc_stopvote

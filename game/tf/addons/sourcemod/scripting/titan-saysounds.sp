@@ -185,6 +185,12 @@ public void OnClientSayCommand_Post(int client, const char[] command, const char
 	}
 }
 
+/** titan-chat asks before "Did you mean": the word of a sound is no wrong command. */
+public Action TitanChat_OnUnknownCommand(int client, const char[] word, const char[] line)
+{
+	return Sounds_ByMessage(line) != -1 || Sounds_ByMessage(line[1]) != -1 ? Plugin_Handled : Plugin_Continue;
+}
+
 public void Say_OnMustOwnChanged(ConVar convar, const char[] oldValue, const char[] newValue)
 {
 	if ((StringToInt(oldValue) != 0) != convar.BoolValue)

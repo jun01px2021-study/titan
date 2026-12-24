@@ -390,6 +390,12 @@
 		"description": "Show the next chat tip now. Staff only (admin flag i)."
 	},
 	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_wrongwords [word]",
+		"description": "Words players typed as a command that does not exist, or what one of them offers: sm_wrongwords [word]. Staff only (admin flag b)."
+	},
+	{
 		"alias": "!propose",
 		"category": "Chat",
 		"command": "!marry",
@@ -1545,7 +1551,7 @@
 		"alias": "!machallenges",
 		"category": "Mann vs. Machine",
 		"command": "!mvmc",
-		"description": "This map's bonus goals and how far the team is"
+		"description": "This MvM map's bonus goals and how far the team is"
 	},
 	{
 		"alias": "",

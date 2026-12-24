@@ -166,6 +166,21 @@ public Action OnClientSayCommand(int client, const char[] command, const char[] 
 	return Plugin_Continue;
 }
 
+/** <titan/chat>: a vote's word is no wrong command. */
+public Action TitanChat_OnUnknownCommand(int client, const char[] word, const char[] line)
+{
+	for (int i = 0; i < g_hVotes.Length; i++)
+	{
+		Vote vote;
+		g_hVotes.GetArray(i, vote);
+		if (StrEqual(line[1], vote.trigger, false))
+		{
+			return Plugin_Handled;
+		}
+	}
+	return Plugin_Continue;
+}
+
 void StartVote(int client, int index)
 {
 	if (index >= g_hVotes.Length)

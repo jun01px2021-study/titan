@@ -187,11 +187,11 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 
 public void OnPluginStart()
 {
-	RegConsoleCmd("sm_pet", Command_Menu);
-	RegConsoleCmd("sm_pets", Command_Menu);
-	RegConsoleCmd("sm_petname", Command_Name);
-	RegConsoleCmd("sm_petsname", Command_Name);
-	RegConsoleCmd("sm_petstatus", Command_Status);
+	RegConsoleCmd("sm_pet", Command_Menu, "Adopt a pet or change yours, or feed it: !pets feed");
+	RegConsoleCmd("sm_pets", Command_Menu, "Adopt a pet or change yours, or feed it: !pets feed");
+	RegConsoleCmd("sm_petname", Command_Name, "Name your pet: !petname <name>");
+	RegConsoleCmd("sm_petsname", Command_Name, "Name your pet: !petname <name>");
+	RegConsoleCmd("sm_petstatus", Command_Status, "Show how your pet is doing");
 	RegAdminCmd("sm_reloadpets", Command_Reload, ADMFLAG_CONFIG);
 
 	HookEvent("player_spawn", Event_Spawn);

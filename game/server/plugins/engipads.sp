@@ -135,10 +135,10 @@ public void OnPluginStart()
 {
 	InitGamedata();
 
-	RegConsoleCmd("sm_pad", TogglePadsMenuCmd);
-	RegConsoleCmd("sm_pads", TogglePadsMenuCmd);
-	RegConsoleCmd("sm_pad_help", ShowPadsInfoCmd);
-	RegConsoleCmd("sm_padhelp", ShowPadsInfoCmd);
+	RegConsoleCmd("sm_pad", TogglePadsMenuCmd, "Turn your Engineer teleporters into boost or jump pads");
+	RegConsoleCmd("sm_pads", TogglePadsMenuCmd, "Turn your Engineer teleporters into boost or jump pads");
+	RegConsoleCmd("sm_pad_help", ShowPadsInfoCmd, "How boost and jump pads work");
+	RegConsoleCmd("sm_padhelp", ShowPadsInfoCmd, "How boost and jump pads work");
 
 	AddCommandListener(EurekaTeleport, "eureka_teleport");
 

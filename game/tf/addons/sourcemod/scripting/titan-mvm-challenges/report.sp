@@ -4,8 +4,8 @@
 
 void Report_Init()
 {
-	RegConsoleCmd("sm_mvmc", Report_Command, "This map's bonus goals and how far the team is");
-	RegConsoleCmd("sm_machallenges", Report_Command, "This map's bonus goals and how far the team is");
+	RegConsoleCmd("sm_mvmc", Report_Command, "This MvM map's bonus goals and how far the team is");
+	RegConsoleCmd("sm_machallenges", Report_Command, "This MvM map's bonus goals and how far the team is");
 }
 
 /** The running popfile matches the challenge's (30-wave missions count only on their own pop). */

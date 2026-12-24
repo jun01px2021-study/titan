@@ -136,7 +136,7 @@ public OnPluginStart()
 	AutoExecConfig(true, "umc-nominate");
 
 	//Reg the nominate console cmd
-	RegConsoleCmd("sm_nominate", Command_Nominate);
+	RegConsoleCmd("sm_nominate", Command_Nominate, "Pick a map for the next map vote");
 
 	//Make listeners for player chat. Needed to recognize chat commands ("rtv", etc.)
 	AddCommandListener(OnPlayerChat, "say");

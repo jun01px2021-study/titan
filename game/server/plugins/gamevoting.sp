@@ -125,6 +125,19 @@ public Action OnClientSayCommand(int client, const char[] command, const char[] 
 	return Plugin_Continue;
 }
 
+/** <titan/chat>: "!votekick" is no wrong command. */
+public Action TitanChat_OnUnknownCommand(int client, const char[] word, const char[] line)
+{
+	for (int kind = 0; kind < VOTE_KINDS; kind++)
+	{
+		if (strncmp(word, "vote", 4) == 0 && StrEqual(word[4], KINDS[kind]))
+		{
+			return Plugin_Handled;
+		}
+	}
+	return Plugin_Continue;
+}
+
 void OpenVote(int client, int kind)
 {
 	if (!g_cvEnable.BoolValue || !g_cvOn[kind].BoolValue || !IsClientInGame(client))

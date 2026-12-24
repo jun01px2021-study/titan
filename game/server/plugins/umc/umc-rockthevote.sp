@@ -300,8 +300,8 @@ public OnPluginStart()
 	AutoExecConfig(true, "umc-rockthevote");
 
 	//Register the rtv command, hooks "!rtv" and "/rtv" in chat.
-	RegConsoleCmd("sm_rtv", Command_RTV);
-	RegConsoleCmd("sm_rockthevote", Command_RTV);
+	RegConsoleCmd("sm_rtv", Command_RTV, "Vote for another map");
+	RegConsoleCmd("sm_rockthevote", Command_RTV, "Vote for another map");
 
 	//Make listeners for player chat. Needed to recognize chat commands ("rtv", etc.)
 	AddCommandListener(OnPlayerChat, "say");

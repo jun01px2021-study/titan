@@ -53,10 +53,10 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	AddCommandListener(Command_ReadyState, "tournament_player_readystate");
-	RegConsoleCmd("sm_ready", Command_Ready, "Vote to ready everyone up: /ready, /ready wave, /ready map or /ready off");
-	RegConsoleCmd("sm_votespeed", Command_Ready, "Same as sm_ready");
-	RegConsoleCmd("sm_voteskip", Command_Ready, "Same as sm_ready");
-	RegConsoleCmd("sm_voteready", Command_Ready, "Same as sm_ready");
+	RegConsoleCmd("sm_ready", Command_Ready, "MvM: vote to ready everyone up, with /ready, /ready wave, /ready map or /ready off");
+	RegConsoleCmd("sm_votespeed", Command_Ready, "MvM: vote to ready everyone up, with /ready, /ready wave, /ready map or /ready off");
+	RegConsoleCmd("sm_voteskip", Command_Ready, "MvM: vote to ready everyone up, with /ready, /ready wave, /ready map or /ready off");
+	RegConsoleCmd("sm_voteready", Command_Ready, "MvM: vote to ready everyone up, with /ready, /ready wave, /ready map or /ready off");
 	HookEvent("mvm_begin_wave", Event_WaveBegin, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_complete", Event_WaveWon, EventHookMode_PostNoCopy);
 	CreateTimer(1.0, Timer_Ready, _, TIMER_REPEAT);

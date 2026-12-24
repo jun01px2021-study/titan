@@ -69,7 +69,7 @@ static bool Tips_IsNormalMvm()
 }
 
 /** One mode tag of tips_data.sp: does this server or map have that mode? */
-static bool Tips_ModeTag(const char[] tag)
+bool Tips_ModeTag(const char[] tag)
 {
 	if (StrEqual(tag, "MVM")) return Chat_IsMvM();
 	if (StrEqual(tag, "NORM")) return Tips_IsNormalMvm();
@@ -80,6 +80,46 @@ static bool Tips_ModeTag(const char[] tag)
 	if (StrEqual(tag, "MINI")) return Tips_IsMinigames();
 	if (StrEqual(tag, "REG")) return !Chat_IsMvM() && !Tips_IsMinigames();
 	return false;
+}
+
+/**
+ * Does the command (with "sm_") work in this mode? The tips about a command carry the modes it is
+ * for. A command without such a tip fits, and so do the map votes: their tips differ by mode, but
+ * every server has them.
+ */
+bool Tips_FitsMode(const char[] command)
+{
+	if (StrEqual(command, "sm_rtv") || StrEqual(command, "sm_nominate"))
+	{
+		return true;
+	}
+	char tag[64], wanted[64];
+	FormatEx(wanted, sizeof(wanted), "cmd:%s", command);
+	bool named = false;
+	for (int i = 0; i < sizeof(g_sTips); i++)
+	{
+		if (StrContains(g_sTips[i], wanted) == -1)
+		{
+			continue;
+		}
+		bool about = false, moded = false, fits = false;
+		int pos = 0;
+		while (TipsPure_NextTag(g_sTips[i], pos, tag, sizeof(tag)))
+		{
+			about = about || StrEqual(tag, wanted);
+			if (FindCharInString(tag, ':') == -1)
+			{
+				moded = true;
+				fits = fits || Tips_ModeTag(tag);
+			}
+		}
+		if (about && (fits || !moded))
+		{
+			return true;
+		}
+		named = named || about;
+	}
+	return !named;
 }
 
 /** {{date:MMDD-MMDD}}: today (server date) in the window; a window may wrap the new year. */
