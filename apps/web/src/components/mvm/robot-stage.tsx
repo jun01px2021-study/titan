@@ -126,7 +126,7 @@ function ModelStage({
 				<NormalSize
 					className="border-foreground/40"
 					label="Player size"
-					labelClassName="right-2"
+					labelClassName="pointer-events-none right-2 z-10"
 					top={normalTop}
 				/>
 			)}
