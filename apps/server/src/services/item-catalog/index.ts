@@ -20,6 +20,7 @@ import { pageResult } from "@hype/db/lib/pagination";
 import { allItemSales, itemNumbers, itemSales } from "../commerce/item-sales";
 import { itemRefFilter } from "../commerce/items";
 import { legacyIdFilter } from "../inventory/catalog";
+import { chestDropFilter } from "../inventory/chests";
 import type { StaffItemDoc } from "../inventory/staff-items/dto";
 import { factsOf, listedByItem } from "../inventory/staff-items/facts";
 import { sellableCopyId } from "../market/sellable-copy";
@@ -232,6 +233,7 @@ export async function catalogDetail(
 		}),
 	]);
 	return {
+		chest: chestDropFilter(doc, false) !== null,
 		circulation: { copies: facts.ownedCopies, owners: facts.ownedPlayers },
 		item: {
 			...toCatalogItem(doc, ways),

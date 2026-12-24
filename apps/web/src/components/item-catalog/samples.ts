@@ -74,6 +74,7 @@ const brief = (r: CatalogRow) => ({
 });
 
 export const SAMPLE_CATALOG_DETAIL: CatalogDetail = {
+	chest: false,
 	circulation: { copies: 1234, owners: 567 },
 	item: ROWS[0] as CatalogRow,
 	sales: { market: null, shop: null },

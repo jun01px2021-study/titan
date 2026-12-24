@@ -152,6 +152,8 @@ export const catalogBriefSchema = z.object({
 export type CatalogBrief = z.infer<typeof catalogBriefSchema>;
 
 export const catalogDetailSchema = z.object({
+	/** A chest that can be opened: its page lists what is inside (#1838). */
+	chest: z.boolean(),
 	circulation: itemCirculationSchema,
 	item: catalogRowSchema,
 	/** Sold in the shop and between players (#1631). */

@@ -14,6 +14,7 @@ import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { BookOpenIcon, ShoppingBagIcon, StoreIcon } from "lucide-react";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -43,6 +44,13 @@ import { OwnedLine } from "./owned-line";
 import { OwnersPanel } from "./owners-panel";
 import { PANEL, PANEL_TITLE } from "./panel";
 import { SalesPanel } from "./sales-panel";
+
+// Only a chest's page loads the list of what is inside.
+const ChestContentsPanel = dynamic(() =>
+	import("@/components/inventory/chest-contents").then(
+		(m) => m.ChestContentsPanel
+	)
+);
 
 const previewOf = (item: CatalogRow): PreviewItem => ({
 	colouredName: item.colouredName,
@@ -313,6 +321,17 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 
 				<FactsPanel circulation={circulation} item={item} sales={sales} />
 			</div>
+
+			{detail.chest ? (
+				<section aria-labelledby="item-inside" className={PANEL}>
+					<h2 className={PANEL_TITLE} id="item-inside">
+						What's inside
+					</h2>
+					<div className="mt-3">
+						<ChestContentsPanel itemId={item.id} titled={false} />
+					</div>
+				</section>
+			) : null}
 
 			{sales.shop ? <SalesPanel shop={sales.shop} /> : null}
 

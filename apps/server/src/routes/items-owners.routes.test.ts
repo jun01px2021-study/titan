@@ -9,7 +9,10 @@ import {
 	expect,
 	test,
 } from "bun:test";
-import type { CatalogOwners } from "@hype/contracts/item-catalog-schemas";
+import type {
+	CatalogDetail,
+	CatalogOwners,
+} from "@hype/contracts/item-catalog-schemas";
 
 import {
 	clearTestDatabase,
@@ -148,5 +151,16 @@ describe("GET /api/items/catalog/:ref/owners", () => {
 		const id = String(new mongoose.Types.ObjectId());
 		const { status } = await get(`/api/items/catalog/${id}/owners`);
 		expect(status).toBe(404);
+	});
+});
+
+describe("GET /api/items/catalog/:ref", () => {
+	test("says which items are chests that list what is inside", async () => {
+		const chest = await makeStoreItem({ function: "Chest", name: "Chest" });
+		const opened = await get<CatalogDetail>(`/api/items/catalog/${chest._id}`);
+		expect(opened.status).toBe(200);
+		expect(opened.body.chest).toBe(true);
+		const hat = await get<CatalogDetail>(`/api/items/catalog/${itemId}`);
+		expect(hat.body.chest).toBe(false);
 	});
 });

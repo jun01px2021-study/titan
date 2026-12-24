@@ -180,8 +180,17 @@ export function RandomWeaponOdds({ odds }: { odds: ChestRandomWeapon }) {
 	);
 }
 
-/** The possible drops of the chest `itemId`, with rarity and chance. */
-export function ChestContentsPanel({ itemId }: { itemId: string }) {
+/**
+ * The possible drops of the chest `itemId`, with rarity and chance. `titled`
+ * is off where the page has a heading of its own.
+ */
+export function ChestContentsPanel({
+	itemId,
+	titled = true,
+}: {
+	itemId: string;
+	titled?: boolean;
+}) {
 	const contents = useChestContents(itemId);
 	if (contents.isPending) {
 		return <Skeleton className="h-24 w-full" />;
@@ -195,7 +204,9 @@ export function ChestContentsPanel({ itemId }: { itemId: string }) {
 	}
 	return (
 		<section aria-label="Possible contents" className="min-w-0 space-y-3">
-			<h3 className="font-medium text-sm">Possible contents</h3>
+			{titled ? (
+				<h3 className="font-medium text-sm">Possible contents</h3>
+			) : null}
 			{contents.data.randomWeapon ? (
 				<RandomWeaponOdds odds={contents.data.randomWeapon} />
 			) : null}

@@ -36425,6 +36425,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"chest": {"type":"boolean"},
 										"circulation": {"type":"object","properties":{"copies":{"type":"number"},"owners":{"type":"number"}},"required":["copies","owners"],"additionalProperties":false},
 										"item": {
 											"type": "object",
@@ -36490,7 +36491,7 @@
 											}
 										}
 									},
-									"required": ["circulation","item","sales","setItems","variants","ways"],
+									"required": ["chest","circulation","item","sales","setItems","variants","ways"],
 									"additionalProperties": false
 								}
 							}
