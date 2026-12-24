@@ -9,7 +9,7 @@ import {
 	type TicketSort,
 	type TicketStatusFilter,
 } from "@hype/contracts/support-queues";
-import { mongoose, TICKET_STATUS } from "@hype/db";
+import { mongoose, TICKET_STATUS, type TicketStatus } from "@hype/db";
 import { escapeRegex } from "@hype/db/lib/text";
 
 import {
@@ -63,7 +63,7 @@ export function queueFilter(queue: TicketQueue): Filter {
 /** Legacy statuses behind each status filter ("all": none). */
 export const STATUS_VALUES: Record<
 	Exclude<TicketStatusFilter, "all">,
-	number[]
+	TicketStatus[]
 > = {
 	closed: [TICKET_STATUS.closed],
 	"needs-reply": [TICKET_STATUS.open, TICKET_STATUS.userReply],

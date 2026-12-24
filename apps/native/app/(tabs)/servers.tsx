@@ -2,7 +2,8 @@ import type { FavoriteServerList } from "@hype/contracts/push";
 import { SectionList, Text, View } from "react-native";
 
 import { ServerRow, type ServerRowData } from "@/components/server-row";
-import { Refresh, SectionTitle, Stat, StateView } from "@/components/ui";
+import { Stat } from "@/components/stat";
+import { Refresh, SectionTitle, StateView } from "@/components/ui";
 import { useApi, usePullToRefresh } from "@/hooks/use-api";
 import { useFavoriteServer } from "@/hooks/use-favorite-server";
 import { useLiveRefresh } from "@/hooks/use-live";

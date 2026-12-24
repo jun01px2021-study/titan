@@ -129,5 +129,5 @@ export async function copiedTicketIds(): Promise<ObjectIdType[]> {
 			records.distinct("_id", { _id: { $in: old } })
 		)
 	);
-	return kept.flat();
+	return kept.flat() as ObjectIdType[];
 }
