@@ -9,7 +9,7 @@
 }
 .flair-name--theme-badwater-sundown {
 	--pt-name-1: oklch(0.32 0.085 28);
-	--pt-name-2: oklch(0.45 0.14 32);
+	--pt-name-2: oklch(0.37 0.13 32);
 }
 .flair-plate--theme-badwater-sundown {
 	--pt-paper: oklch(0.93 0.04 60);
@@ -25,7 +25,7 @@
 }
 .dark .flair-name--theme-badwater-sundown {
 	--pt-name-1: oklch(0.96 0.025 75);
-	--pt-name-2: oklch(0.77 0.135 36);
+	--pt-name-2: oklch(0.82 0.115 38);
 }
 .dark .flair-plate--theme-badwater-sundown {
 	--pt-paper: oklch(0.18 0.035 300);
@@ -121,6 +121,14 @@
 	aspect-ratio: 1;
 	background: var(--weed) center / contain no-repeat;
 }
+/* Black on dark land by night: the last red light catches its edge. */
+.dark .theme-thumb--badwater-sundown::after,
+.dark .flair-banner--theme-badwater-sundown::after {
+	background:
+		radial-gradient(closest-side, transparent 65%, oklch(0.58 0.18 32) 90%),
+		var(--weed) center / contain no-repeat;
+	mask: var(--weed) center / contain no-repeat;
+}
 /* The name stands on the left of a plate: the cart rolls on the right. */
 .flair-plate--theme-badwater-sundown::before {
 	position: absolute;
@@ -167,12 +175,13 @@
 		mask-position: 0 0;
 	}
 }
-/* Uphill past the sun, a rest at each end where nobody sees it. */
+/* Uphill past the sun, from just before the water tank to the mill, and a rest
+ * where nobody sees it. */
 @keyframes badwater-ride {
 	0%,
 	4% {
 		opacity: 0;
-		transform: translate(160%, 35%) scaleX(-1) rotate(-10deg);
+		transform: translate(50%, 11%) scaleX(-1) rotate(-10deg);
 	}
 	12% {
 		opacity: 1;

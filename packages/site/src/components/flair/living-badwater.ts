@@ -33,6 +33,8 @@ interface View {
 	/** The prefix of the layers' files. */
 	files: string;
 	shimmer: readonly Strip[];
+	/** Where the sun goes down (DISC in tools/theme-art/arts). */
+	sun: Spot;
 	tall: number;
 	/** The line the tumbleweed rolls along; it stops at a share of it. `ground`
 	 * is whether the picture shows what it rolls on. */
@@ -54,6 +56,7 @@ const VIEWS: Readonly<Record<"banner" | "page", View>> = {
 			[1440, 92, 150, 54],
 			[1136, 212, 310, 56],
 		],
+		sun: [1287, 158],
 		tall: 432,
 		weed: {
 			ground: false,
@@ -78,6 +81,7 @@ const VIEWS: Readonly<Record<"banner" | "page", View>> = {
 		dust: [700, 1260],
 		files: "",
 		shimmer: [[1962, 580, 111, 120]],
+		sun: [202, 456],
 		tall: 1296,
 		weed: {
 			ground: true,
@@ -100,6 +104,9 @@ const STEP = 150;
 const STEPS = 6;
 const STEP_TALL = 170;
 const WEED: Cell = [0, 0, 200, 200];
+/** The tumbleweed with its light on, and the room around it. */
+const RIM: Cell = [0, 0, 144, 144];
+const RIM_ROOM = 1.2;
 
 /** Seconds the sun takes to go down, and how much faster it comes back. */
 const SUNDOWN = 240;
@@ -226,8 +233,47 @@ function shimmer(
 	pen.globalAlpha = 1;
 }
 
+/** By night a tumbleweed is black on dark land: the side that looks at the
+ * sunset gets a thin red rim. The light stays there while the ball turns. */
+function rimOf() {
+	const [, , PAD] = RIM;
+	const pad = document.createElement("canvas");
+	pad.width = PAD;
+	pad.height = PAD;
+	const ink = pad.getContext("2d");
+	return (sheet: HTMLImageElement, turn: number, toSun: number) => {
+		if (!ink) {
+			return pad;
+		}
+		const middle = PAD / 2;
+		ink.clearRect(0, 0, PAD, PAD);
+		stamp(ink, sheet, WEED, {
+			turn,
+			wide: PAD / RIM_ROOM,
+			x: middle,
+			y: middle,
+		});
+		// Dark in a circle that has moved away from the sun, red outside it: the
+		// ball's own radius is 54.
+		const x = middle - Math.cos(toSun) * 18;
+		const y = middle - Math.sin(toSun) * 18;
+		const light = ink.createRadialGradient(x, y, 52, x, y, 68);
+		light.addColorStop(0, "rgb(255 82 52 / 0)");
+		light.addColorStop(1, "rgb(255 82 52 / 0.95)");
+		ink.globalCompositeOperation = "source-atop";
+		ink.fillStyle = light;
+		ink.fillRect(0, 0, PAD, PAD);
+		ink.globalCompositeOperation = "source-over";
+		return pad;
+	};
+}
+
 /** A tumbleweed. It crosses, stops, thinks about it and goes on. */
-function weedOf({ weed: { ground, line, stop, wide } }: View, chance: Chance) {
+function weedOf(
+	{ sun, weed: { ground, line, stop, wide } }: View,
+	chance: Chance
+) {
+	const rim = rimOf();
 	const IN = 4.2;
 	const OUT = 7;
 	let start = FIRST_WEED;
@@ -280,12 +326,17 @@ function weedOf({ weed: { ground, line, stop, wide } }: View, chance: Chance) {
 				);
 				pen.fill();
 			}
-			stamp(pen, sheet, WEED, {
-				turn: (gone * long) / (wide * 0.5),
-				wide,
-				x,
-				y: y - hop,
-			});
+			const turn = (gone * long) / (wide * 0.5);
+			if (night) {
+				const toSun = Math.atan2(sun[1] - y, sun[0] - x);
+				stamp(pen, rim(sheet, turn, toSun), RIM, {
+					wide: wide * RIM_ROOM,
+					x,
+					y: y - hop,
+				});
+				return;
+			}
+			stamp(pen, sheet, WEED, { turn, wide, x, y: y - hop });
 		},
 		move: (clock: number) => {
 			if (clock - start > IN + think + OUT) {

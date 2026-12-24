@@ -40,6 +40,9 @@ CROPS = {
     "backdrop": ("phone", 0, 560, 900),
     "plate": ("tile", 130, 196, 830),
 }
+# On the nameplate the sign and the low roofs left of the mill are gone: what
+# lies left of the first number and below the second, in pixels of the tile.
+BARE = ((397, 330), (403, 368))
 CARDS = {"glow": ("lamp-a",)}
 # Where the cart stands in the still pictures: a place of the map, how much
 # larger than the map it is, whether it goes left, and how its rails lean.
@@ -180,6 +183,17 @@ def ride(art, view, mode):
     return mix.place(view.size, np.clip(small, 0, 1), (x - foot, y - 360 * scale))
 
 
+def bare(layers):
+    """The tile without the RED sign and the roofs under it: the far rock goes
+    on up to the wall of the mill, plain behind a name."""
+    out = {**layers}
+    for name in ("hill", "shade", "lamp-a"):
+        out[name] = layers[name].copy()
+        for right, top in BARE:
+            out[name][top:, :right, 3] = 0
+    return out
+
+
 def art(art):
     kit.write(art)
     ring = art.view("frame")
@@ -190,7 +204,7 @@ def art(art):
     for mode in kit.MODES:
         night = mode == "night"
         # On the nameplate the cart rolls by itself (themes/badwater-sundown.css).
-        empty = kit.whole(layers(art, art.view("tile"), mode), STILL, BAKED)
+        empty = kit.whole(bare(layers(art, art.view("tile"), mode)), STILL, BAKED)
         name = f"plate-{mode}"
         art.save(kit.crop(empty, *CROPS["plate"][1:], EVERY[name]), name, 84)
         rim = {"sky": ("#c8503c" if night else "#ff9a6a", 0.16)}
