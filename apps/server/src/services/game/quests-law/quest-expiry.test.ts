@@ -14,7 +14,7 @@ import {
 	ProfileModel,
 	QuestModel,
 } from "@hype/db";
-import { QuestsSectionSchema } from "@hype/game-contract";
+import { LIMITS, QuestsSectionSchema } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { buildHub } from "../../progression/hub/hub";
@@ -81,13 +81,12 @@ const lastDrop = async (hours: number) =>
 		{ upsert: true }
 	);
 
-/** On a server since 10 minutes, with no contract and no drop due. */
+/** On a server for almost 10 minutes, with no contract and no drop due. */
 async function joined(): Promise<SimServer> {
 	const sim = await createSimServer(app);
-	sim.clockOffset = -600;
-	sim.connect(A);
+	// The oldest a new install's first event may be, less some seconds.
+	sim.connect(A, undefined, sim.now() - LIMITS.firstSeenSlackSeconds + 10);
 	await sim.flush();
-	sim.clockOffset = 0;
 	await PlayerQuestModel.deleteMany({ steamId: A });
 	await lastDrop(0);
 	return sim;

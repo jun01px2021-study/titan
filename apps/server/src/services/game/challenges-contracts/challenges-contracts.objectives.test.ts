@@ -139,6 +139,9 @@ describe("several objectives", () => {
 		counters(A, { [`challenge:${id}:0`]: 2 });
 		await suite.sim.flush();
 
+		// Each name says who counts, like that of a contract with one task (#1607).
+		const kills = "Scout kills (real players)";
+		const damage = "Damage (real players)";
 		const snap = await suite.sim.snapshot(A, { sections: ["challenges"] });
 		const [item] = ChallengesSectionSchema.parse(
 			sectionOf(snap, "challenges")
@@ -147,8 +150,8 @@ describe("several objectives", () => {
 			completion: "all",
 			goal: 2,
 			objectives: [
-				{ goal: 3, module: "kill", name: "Scout kills", progress: 2 },
-				{ goal: 100, module: "damage", name: "Damage", progress: 0 },
+				{ goal: 3, module: "kill", name: kills, progress: 2 },
+				{ goal: 100, module: "damage", name: damage, progress: 0 },
 			],
 			progress: 0,
 		});
@@ -156,8 +159,8 @@ describe("several objectives", () => {
 		expect(await hubChallenge(userId)).toMatchObject({
 			completion: "all",
 			objectives: [
-				{ goal: 3, name: "Scout kills", progress: 2 },
-				{ goal: 100, name: "Damage", progress: 0 },
+				{ goal: 3, name: kills, progress: 2 },
+				{ goal: 100, name: damage, progress: 0 },
 			],
 		});
 	});

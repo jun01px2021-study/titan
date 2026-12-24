@@ -19,6 +19,7 @@ import type { RetentionReport } from "./sweep";
 setTestEnv({ RETENTION_MODE: "count" });
 
 const {
+	ApplicationThreadModel,
 	BanModel,
 	BanReviewModel,
 	BugReportModel,
@@ -34,6 +35,7 @@ const {
 	ServerConnectModel,
 	ServerDisconnectModel,
 	SessionModel,
+	SponsorshipThreadModel,
 	SupportReportModel,
 	TICKET_STATUS,
 	UserModel,
@@ -114,7 +116,13 @@ async function seedEveryRule() {
 	const waiting = await insertUser();
 	await insertRow(DeviceSessionModel, daysAgo(100), { ip: "203.0.113.3" });
 	const madeAt = daysAgo(1200);
-	const cases = [BugReportModel, PlayerReportModel].flatMap((model) => [
+	const cases = [
+		BugReportModel,
+		PlayerReportModel,
+		// Conversations no application or request points at any more.
+		ApplicationThreadModel,
+		SponsorshipThreadModel,
+	].flatMap((model) => [
 		{ model, owner: player, status: TICKET_STATUS.closed },
 		{ model, owner: waiting, status: TICKET_STATUS.open },
 	]);

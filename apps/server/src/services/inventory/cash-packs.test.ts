@@ -23,7 +23,10 @@ const description = async (id: unknown) =>
 
 describe("MvM Cash Packs (#1437)", () => {
 	test("four sizes, each with its quality, price, share and minimum", () => {
-		expect(RELEASED_ITEMS.slice(-3)).toEqual(BIG_CASH_PACKS);
+		const names = new Set(BIG_CASH_PACKS.map((i) => i.function));
+		expect(RELEASED_ITEMS.filter((i) => names.has(i.function))).toEqual(
+			BIG_CASH_PACKS
+		);
 		const packs = [MVM_CASH_PACK, ...BIG_CASH_PACKS];
 		expect(packs.map((i) => [i.name, i.quality, i.price])).toEqual([
 			["MvM Cash Pack", "Uncommon", 2999],

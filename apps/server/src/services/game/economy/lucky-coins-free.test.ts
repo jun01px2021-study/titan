@@ -43,6 +43,7 @@ const KNOWN: Readonly<Record<string, string>> = {
 	"game/core/budgets.ts": "daily limit per server",
 	"game/core/rewards.ts": "the reward kernel",
 	"game/economy/index.ts": "shows the balance",
+	"game/economy/loot-rolls.ts": "gem pickups while playing",
 	"game/economy/loot.ts": "gem pickups while playing",
 	"game/economy/playtime.ts": "time on the servers",
 	"game/economy/progress.ts": "rounds won",

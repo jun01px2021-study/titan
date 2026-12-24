@@ -253,12 +253,16 @@ describe("staff", () => {
 
 	test("a goal already passed is met at once and then stays", async () => {
 		await seed();
-		await StoreItemModel.create({
-			legacyId: 2518,
-			name: "Legendary Chest",
-			quality: "legendary",
-			type: "chest",
-		});
+		// A week can roll x1.5 (#148): the half chest is an Epic one.
+		await StoreItemModel.create([
+			{ legacyId: 2517, name: "Epic Chest", quality: "epic", type: "chest" },
+			{
+				legacyId: 2518,
+				name: "Legendary Chest",
+				quality: "legendary",
+				type: "chest",
+			},
+		]);
 		await refreshCommunityChallenge(NOW);
 		await CommunityChallengeWeekModel.updateOne(
 			{ expiresAt: { $gt: NOW } },
