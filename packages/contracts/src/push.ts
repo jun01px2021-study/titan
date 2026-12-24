@@ -146,6 +146,11 @@ export interface NotificationPreferences {
 	launcher: boolean;
 	/** The launcher shows nothing while a game runs. */
 	launcherQuietInGame: boolean;
+	/**
+	 * A new vote on the Voting Board, or a forum poll of a player you follow
+	 * (#262). Off = no notification at all. The bell only, never a push.
+	 */
+	newVotes: boolean;
 	/** The phone app: master switch for push on every device. */
 	push: boolean;
 	/** No pushes are sent in this window (they still appear in-app). */
@@ -155,6 +160,8 @@ export interface NotificationPreferences {
 	 * comment or message). Off: only who wrote. The phone app never repeats it.
 	 */
 	showPrivateText: boolean;
+	/** The result when a vote or poll you voted in closes. As `newVotes`. */
+	voteResults: boolean;
 }
 
 /** `PATCH /api/core/settings/notifications` body — every field optional. */
@@ -164,6 +171,7 @@ export const updateNotificationPreferencesSchema = z
 		eventReminders: z.boolean(),
 		launcher: z.boolean(),
 		launcherQuietInGame: z.boolean(),
+		newVotes: z.boolean(),
 		push: z.boolean(),
 		quietHours: z
 			.object({
@@ -174,6 +182,7 @@ export const updateNotificationPreferencesSchema = z
 			})
 			.partial(),
 		showPrivateText: z.boolean(),
+		voteResults: z.boolean(),
 	})
 	.partial();
 export type UpdateNotificationPreferencesRequest = z.infer<

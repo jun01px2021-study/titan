@@ -199,6 +199,8 @@ export * from "./tradebot";
 export * from "./two-step";
 export * from "./unreleased";
 export * from "./updates";
+// Telling players about new votes and polls, and their results (#262).
+export * from "./vote-notices";
 export * from "./votes";
 export * from "./wardrobe";
 // The welcome boost for new and returning players (#1716).

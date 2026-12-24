@@ -46,4 +46,15 @@ export const NOTIFICATION_ROWS: readonly SettingsRow[] = [
 			"A notification 30 minutes before an event you answered Going or Maybe.",
 		label: "Event reminders",
 	},
+	{
+		anchor: "setting-new-votes",
+		description:
+			"In the bell when a community vote opens, or when someone you follow posts a poll in the forum.",
+		label: "New votes",
+	},
+	{
+		anchor: "setting-vote-results",
+		description: "In the bell when a vote or poll you voted in closes.",
+		label: "Vote results",
+	},
 ];

@@ -28,6 +28,8 @@ export const notificationPrefsSchema = new Schema(
 		/** Notifications of the launcher (#1532). */
 		launcher: { default: true, type: Boolean },
 		launcherQuietInGame: { default: true, type: Boolean },
+		/** New community votes, and polls of players they follow (#262). */
+		newVotes: { default: true, type: Boolean },
 		/** The phone app. */
 		push: { default: true, type: Boolean },
 		quietHours: {
@@ -44,6 +46,8 @@ export const notificationPrefsSchema = new Schema(
 		},
 		/** Browser and launcher notifications repeat what somebody wrote. */
 		showPrivateText: { default: false, type: Boolean },
+		/** The result of a vote or poll they voted in (#262). */
+		voteResults: { default: true, type: Boolean },
 	},
 	{ _id: false }
 );

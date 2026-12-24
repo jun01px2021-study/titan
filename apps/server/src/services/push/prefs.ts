@@ -18,6 +18,7 @@ export interface StoredNotificationPrefs {
 	eventReminders?: boolean | null;
 	launcher?: boolean | null;
 	launcherQuietInGame?: boolean | null;
+	newVotes?: boolean | null;
 	push?: boolean | null;
 	quietHours?: {
 		enabled?: boolean | null;
@@ -26,6 +27,7 @@ export interface StoredNotificationPrefs {
 		timezone?: string | null;
 	} | null;
 	showPrivateText?: boolean | null;
+	voteResults?: boolean | null;
 }
 
 export interface ProfilePrefsSource {
@@ -100,6 +102,7 @@ export function resolvePrefs(
 		eventReminders: stored?.eventReminders ?? true,
 		launcher: stored?.launcher ?? true,
 		launcherQuietInGame: stored?.launcherQuietInGame ?? true,
+		newVotes: stored?.newVotes ?? true,
 		push: stored?.push ?? true,
 		quietHours: {
 			enabled: q?.enabled ?? false,
@@ -108,6 +111,7 @@ export function resolvePrefs(
 			timezone: q?.timezone ?? "",
 		},
 		showPrivateText: stored?.showPrivateText ?? false,
+		voteResults: stored?.voteResults ?? true,
 	};
 }
 
@@ -116,8 +120,10 @@ const FLAGS = [
 	"eventReminders",
 	"launcher",
 	"launcherQuietInGame",
+	"newVotes",
 	"push",
 	"showPrivateText",
+	"voteResults",
 ] as const;
 
 /** `$set` paths for a PATCH (partial nested update, unknown categories ignored). */

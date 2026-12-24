@@ -40,8 +40,10 @@ type Flag =
 	| "eventReminders"
 	| "launcher"
 	| "launcherQuietInGame"
+	| "newVotes"
 	| "push"
-	| "showPrivateText";
+	| "showPrivateText"
+	| "voteResults";
 
 type PrefsPatch = Partial<Pick<NotificationPreferences, Flag>> & {
 	categories?: Partial<Record<PushCategory, boolean>>;
@@ -76,9 +78,9 @@ function Heading({ children }: { children: ReactNode }) {
 /**
  * Settings → General → Notifications (#1532): where notifications show up
  * (this browser, the launcher, the phone app) and which kinds. The bell keeps
- * every notification whatever is chosen here, except event reminders: off
- * means no reminder at all (push-event-reminders job). The phone app has the
- * same category switches.
+ * every notification whatever is chosen here, except event reminders and
+ * votes: off means none at all (push-event-reminders and vote-notices jobs).
+ * The phone app has the same category switches.
  */
 export function NotificationsCard() {
 	const prefs = useQuery({
@@ -106,7 +108,7 @@ export function NotificationsCard() {
 	);
 	return (
 		<SettingsCard
-			description="Where Titan notifies you, and about what. The bell on the site always keeps everything."
+			description="Where Titan notifies you, and about what. The bell on the site keeps everything except the reminders and votes you turn off."
 			id="notifications"
 			title="Notifications"
 		>
@@ -156,6 +158,20 @@ export function NotificationsCard() {
 				label="Event reminders"
 			>
 				{flag("eventReminders", "Event reminders")}
+			</SettingRow>
+			<SettingRow
+				description="In the bell when a community vote opens, or when someone you follow posts a poll in the forum."
+				id="setting-new-votes"
+				label="New votes"
+			>
+				{flag("newVotes", "New votes")}
+			</SettingRow>
+			<SettingRow
+				description="In the bell when a vote or poll you voted in closes."
+				id="setting-vote-results"
+				label="Vote results"
+			>
+				{flag("voteResults", "Vote results")}
 			</SettingRow>
 			<SettingRow
 				description="Show what somebody wrote to you in notifications of the browser and the launcher. Off, they only say who wrote."

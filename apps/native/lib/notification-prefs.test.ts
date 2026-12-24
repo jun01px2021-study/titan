@@ -19,9 +19,11 @@ const prefs: NotificationPreferences = {
 	eventReminders: true,
 	launcher: true,
 	launcherQuietInGame: true,
+	newVotes: true,
 	push: true,
 	quietHours: { enabled: false, end: 420, start: 1320, timezone: "" },
 	showPrivateText: false,
+	voteResults: true,
 };
 
 describe("mergePreferences", () => {
@@ -50,6 +52,13 @@ describe("mergePreferences", () => {
 		const next = mergePreferences(prefs, { eventReminders: false });
 		expect(next.eventReminders).toBe(false);
 		expect(next.push).toBe(true);
+	});
+
+	test("new votes and vote results are switched one by one", () => {
+		const quiet = mergePreferences(prefs, { newVotes: false });
+		expect([quiet.newVotes, quiet.voteResults]).toEqual([false, true]);
+		const both = mergePreferences(quiet, { voteResults: false });
+		expect([both.newVotes, both.voteResults]).toEqual([false, false]);
 	});
 });
 

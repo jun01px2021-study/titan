@@ -402,6 +402,22 @@ export default function NotificationSettingsScreen() {
 						/>
 					</View>
 
+					<SectionTitle>Votes</SectionTitle>
+					<View className="border-border border-t">
+						<ToggleRow
+							description="In your inbox when a community vote opens, or when someone you follow posts a poll in the forum."
+							label="New votes"
+							onChange={(value) => update.mutate({ newVotes: value })}
+							value={data.newVotes}
+						/>
+						<ToggleRow
+							description="In your inbox when a vote or poll you voted in closes."
+							label="Vote results"
+							onChange={(value) => update.mutate({ voteResults: value })}
+							value={data.voteResults}
+						/>
+					</View>
+
 					<SectionTitle>Categories</SectionTitle>
 					<View className="border-border border-t">
 						{PUSH_CATEGORIES.map((category) => (

@@ -58,11 +58,13 @@ export async function setCategoryWatch(
 /**
  * A new thread, for who watches one of its categories: once each, however
  * many of them they watch. Not the author, who `skip` names, or who blocked
- * the author (#216).
+ * the author (#216). One with a poll says so here, so they get no second
+ * notification about the poll (#262).
  */
 export async function notifyCategoryWatchers(thread: {
 	authorId: ObjectId;
 	authorName: string;
+	poll: boolean;
 	skip: readonly ObjectId[];
 	tagIds: ObjectId[];
 	threadId: ObjectId | string;
@@ -76,15 +78,16 @@ export async function notifyCategoryWatchers(thread: {
 		userId: { $nin: [thread.authorId, ...thread.skip] },
 	});
 	const blockers = await blockersAmong(thread.authorId, watchers);
+	const what = thread.poll ? "poll" : "thread";
 	await notifyForum(
 		watchers
 			.filter((id) => !blockers.has(String(id)))
 			.map((recipientId) => ({
-				message: `${thread.authorName} posted a thread in a category you watch: "${quote(thread.title)}"`,
+				message: `${thread.authorName} posted a ${what} in a category you watch: "${quote(thread.title)}"`,
 				recipientId,
 				senderId: thread.authorId,
 				threadId: thread.threadId,
-				title: "New Thread",
+				title: thread.poll ? "New Poll" : "New Thread",
 				type: "forum.category.thread",
 			}))
 	);

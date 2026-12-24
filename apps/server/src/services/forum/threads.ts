@@ -26,6 +26,7 @@ import {
 	withdrawThing,
 } from "../social/moment-events-site";
 import { recordRevision } from "../social/revisions";
+import { announceLater } from "../vote-notices/announce";
 import { assertNotArchived } from "./archive";
 import { authorOf, loadAuthors } from "./authors";
 import { notifyCategoryWatchers } from "./category-watch";
@@ -92,6 +93,9 @@ export async function createThread(
 					session
 				)
 			: undefined;
+		if (pollId) {
+			await announceLater("forum-poll", pollId, session);
+		}
 		await ForumThreadModel.create(
 			[
 				{
@@ -154,6 +158,7 @@ export async function createThread(
 	await notifyCategoryWatchers({
 		authorId: userId,
 		authorName,
+		poll: Boolean(input.poll),
 		// Told about it already, once is enough.
 		skip: mentioned,
 		tagIds,

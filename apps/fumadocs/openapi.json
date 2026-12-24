@@ -19912,11 +19912,13 @@
 										"eventReminders": {"type":"boolean"},
 										"launcher": {"type":"boolean"},
 										"launcherQuietInGame": {"type":"boolean"},
+										"newVotes": {"type":"boolean"},
 										"push": {"type":"boolean"},
 										"quietHours": {"type":"object","properties":{"enabled":{"type":"boolean"},"end":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"start":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"timezone":{"type":"string"}},"required":["enabled","end","start","timezone"],"additionalProperties":false},
-										"showPrivateText": {"type":"boolean"}
+										"showPrivateText": {"type":"boolean"},
+										"voteResults": {"type":"boolean"}
 									},
-									"required": ["categories","eventReminders","launcher","launcherQuietInGame","push","quietHours","showPrivateText"],
+									"required": ["categories","eventReminders","launcher","launcherQuietInGame","newVotes","push","quietHours","showPrivateText","voteResults"],
 									"additionalProperties": false
 								}
 							}
@@ -19943,11 +19945,13 @@
 										"eventReminders": {"type":"boolean"},
 										"launcher": {"type":"boolean"},
 										"launcherQuietInGame": {"type":"boolean"},
+										"newVotes": {"type":"boolean"},
 										"push": {"type":"boolean"},
 										"quietHours": {"type":"object","properties":{"enabled":{"type":"boolean"},"end":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"start":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"timezone":{"type":"string"}},"required":["enabled","end","start","timezone"],"additionalProperties":false},
-										"showPrivateText": {"type":"boolean"}
+										"showPrivateText": {"type":"boolean"},
+										"voteResults": {"type":"boolean"}
 									},
-									"required": ["categories","eventReminders","launcher","launcherQuietInGame","push","quietHours","showPrivateText"],
+									"required": ["categories","eventReminders","launcher","launcherQuietInGame","newVotes","push","quietHours","showPrivateText","voteResults"],
 									"additionalProperties": false
 								}
 							}
@@ -19968,9 +19972,11 @@
 									"eventReminders": {"type":"boolean"},
 									"launcher": {"type":"boolean"},
 									"launcherQuietInGame": {"type":"boolean"},
+									"newVotes": {"type":"boolean"},
 									"push": {"type":"boolean"},
 									"quietHours": {"type":"object","properties":{"enabled":{"type":"boolean"},"end":{"type":"integer","minimum":0,"maximum":1439},"start":{"type":"integer","minimum":0,"maximum":1439},"timezone":{"type":"string","maxLength":64}}},
-									"showPrivateText": {"type":"boolean"}
+									"showPrivateText": {"type":"boolean"},
+									"voteResults": {"type":"boolean"}
 								}
 							}
 						}

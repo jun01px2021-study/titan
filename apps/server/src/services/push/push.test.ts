@@ -432,6 +432,8 @@ describe("notification preferences", () => {
 		expect(prefs.eventReminders).toBe(true);
 		expect(prefs.launcher).toBe(true);
 		expect(prefs.launcherQuietInGame).toBe(true);
+		expect(prefs.newVotes).toBe(true);
+		expect(prefs.voteResults).toBe(true);
 		expect(prefs.showPrivateText).toBe(false);
 		const { activity, ...others } = prefs.categories;
 		expect(activity).toBe(false);
@@ -447,6 +449,7 @@ describe("notification preferences", () => {
 		const res = await call("PATCH", "/api/core/settings/notifications", user, {
 			categories: { forum: false },
 			eventReminders: false,
+			newVotes: false,
 			quietHours: { enabled: true, timezone: "Europe/Berlin" },
 		});
 		expect(res.status).toBe(200);
@@ -454,6 +457,8 @@ describe("notification preferences", () => {
 		expect(prefs.categories.forum).toBe(false);
 		expect(prefs.categories.trading).toBe(true);
 		expect(prefs.eventReminders).toBe(false);
+		expect(prefs.newVotes).toBe(false);
+		expect(prefs.voteResults).toBe(true);
 		expect(prefs.push).toBe(true);
 		expect(prefs.quietHours).toEqual({
 			enabled: true,

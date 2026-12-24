@@ -45,8 +45,10 @@ export function mergePreferences(
 		...prefs,
 		categories,
 		eventReminders: patch.eventReminders ?? prefs.eventReminders,
+		newVotes: patch.newVotes ?? prefs.newVotes,
 		push: patch.push ?? prefs.push,
 		quietHours: { ...prefs.quietHours, ...patch.quietHours },
+		voteResults: patch.voteResults ?? prefs.voteResults,
 	};
 }
 

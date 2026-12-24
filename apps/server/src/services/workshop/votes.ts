@@ -18,6 +18,7 @@ import { postInBackground } from "../discord-feeds/post";
 import { discordText } from "../discord-feeds/text";
 import { previewText } from "../events/queries";
 import { shareThings, withdrawThing } from "../social/moment-events-site";
+import { announceLater } from "../vote-notices/announce";
 import {
 	type Actor,
 	forbiddenError,
@@ -159,6 +160,7 @@ export async function createVote(
 				options.map((text, position) => ({ position, text, voteId: vote._id })),
 				{ session }
 			);
+			await announceLater("vote", vote._id, session);
 			return vote._id;
 		});
 	} catch (error) {

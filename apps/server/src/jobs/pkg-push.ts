@@ -2,6 +2,7 @@
 import { runEventReminders, runSeedingAlerts } from "../services/push/alerts";
 import { dispatchPendingPushes } from "../services/push/dispatch";
 import { checkReceipts } from "../services/push/sender";
+import { runVoteNotices } from "../services/vote-notices/run";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -72,9 +73,28 @@ export const pushSeedingAlerts = defineJob({
 	timeoutMs: 2 * 60_000,
 });
 
+/**
+ * New votes and forum polls, and the results of closed ones, for the bell
+ * (services/vote-notices/run.ts). What a run does not finish in time goes on
+ * in the next one.
+ */
+export const voteNotices = defineJob({
+	name: "vote-notices",
+	async run(ctx) {
+		const stats = await runVoteNotices({ signal: ctx.signal });
+		if (stats.told > 0) {
+			ctx.log("vote notices", { ...stats });
+		}
+		return stats;
+	},
+	schedule: "*/5 * * * *",
+	timeoutMs: 10 * 60_000,
+});
+
 export const pushJobs: Job[] = [
 	pushDispatch,
 	pushReceipts,
 	pushEventReminders,
 	pushSeedingAlerts,
+	voteNotices,
 ];

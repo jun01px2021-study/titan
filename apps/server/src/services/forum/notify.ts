@@ -14,12 +14,16 @@ export type ForumNotificationType =
 	| "forum.comment"
 	| "forum.comment.like"
 	| "forum.mention"
+	| "forum.poll.new"
+	| "forum.poll.result"
 	| "forum.reaction"
 	| "forum.reply";
 
 export interface ForumNotificationInput {
 	commentId?: IdLike;
 	message: string;
+	/** False: the bell only, no push (default: also a push). */
+	push?: boolean;
 	recipientId: IdLike;
 	senderId?: IdLike;
 	threadId: IdLike;
@@ -82,6 +86,7 @@ export async function notifyForum(
 				href: threadHref(n.threadId, n.commentId),
 				threadId: String(n.threadId),
 			},
+			push: n.push ?? true,
 			recipientId: n.recipientId,
 			senderId: n.senderId,
 			title: n.title,

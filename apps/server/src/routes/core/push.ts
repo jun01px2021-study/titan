@@ -41,6 +41,7 @@ const prefsSchema = z.object({
 	eventReminders: z.boolean(),
 	launcher: z.boolean(),
 	launcherQuietInGame: z.boolean(),
+	newVotes: z.boolean(),
 	push: z.boolean(),
 	quietHours: z.object({
 		enabled: z.boolean(),
@@ -49,6 +50,7 @@ const prefsSchema = z.object({
 		timezone: z.string(),
 	}),
 	showPrivateText: z.boolean(),
+	voteResults: z.boolean(),
 });
 
 const deviceParam = z.object({
@@ -157,7 +159,7 @@ export const notificationPrefsRoutes = new Hono<AppEnv>()
 	)
 	/**
 	 * PATCH /api/core/settings/notifications { push?, launcher?,
-	 * launcherQuietInGame?, showPrivateText?, eventReminders?,
+	 * launcherQuietInGame?, showPrivateText?, eventReminders?, newVotes?, voteResults?,
 	 * categories?: { <category>: bool }, quietHours?: { enabled?, start?, end?, timezone? } } → NotificationPreferences.
 	 * Explicit target values, so a retry is harmless.
 	 */
