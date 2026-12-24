@@ -1145,6 +1145,15 @@ Payload:
             "minimum": 0,
             "maximum": 9
           },
+          "classes": {
+            "maxItems": 9,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9
+            }
+          },
           "damage": {
             "type": "number"
           },
@@ -1155,6 +1164,9 @@ Payload:
             "type": "number"
           },
           "giantKills": {
+            "type": "number"
+          },
+          "healing": {
             "type": "number"
           },
           "kills": {

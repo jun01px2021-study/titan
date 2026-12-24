@@ -1,6 +1,7 @@
 // titan-mvm: Novus MvM stats ingestion (new, §13 presentation-gamemodes).
 // Per human and wave: robot kills / assists, deaths, damage to robots, giant
-// damage and kills, tank damage, cash picked up, canteens used and score.
+// damage and kills, tank damage, healing of teammates, cash picked up, canteens
+// used, score, and every class they played in the wave (#1893).
 // When a wave ends (mvm_wave_complete / mvm_wave_failed) one server-scoped
 // `mvm.wave` lists every loaded human on RED; mvm_mission_complete makes
 // `mvm.mission.complete`, which rating.sp sends once the last money is counted
@@ -17,9 +18,12 @@ enum struct WaveStats
 	int giantDamage;
 	int giantKills;
 	int tankDamage;
+	int healing;
 	int cash;
 	int canteens;
 	int scoreStart;
+	/** Classes played in the wave, a bit each: 1 << Novus_Class. */
+	int classes;
 }
 
 WaveStats g_Stats[MAXPLAYERS + 1];
@@ -37,6 +41,8 @@ void Novus_Init()
 	HookEvent("player_death", Event_NovusDeath);
 	HookEvent("player_hurt", Event_NovusHurt);
 	HookEvent("mvm_pickup_currency", Event_NovusCurrency);
+	HookEvent("player_healed", Event_NovusHealed);
+	HookEvent("player_spawn", Event_NovusSpawn);
 	HookEvent("player_used_powerup_bottle", Event_NovusCanteen);
 }
 
@@ -94,6 +100,25 @@ void Novus_OnWaveStart()
 			fresh.scoreStart = Novus_Score(client);
 		}
 		g_Stats[client] = fresh;
+		Novus_AddClass(client);
+	}
+}
+
+/** The class `client` has now is one they played in this wave. */
+void Novus_AddClass(int client)
+{
+	if (Mvm_IsHuman(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red))
+	{
+		g_Stats[client].classes |= 1 << Novus_Class(client);
+	}
+}
+
+/** A class change takes effect at a spawn. */
+public void Event_NovusSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	if (g_bWaveActive)
+	{
+		Novus_AddClass(GetClientOfUserId(event.GetInt("userid")));
 	}
 }
 
@@ -168,6 +193,17 @@ public void Event_NovusCurrency(Event event, const char[] name, bool dontBroadca
 	if (g_bWaveActive && Mvm_IsHuman(client))
 	{
 		g_Stats[client].cash += event.GetInt("currency");
+	}
+}
+
+/** Health given to another player, by any weapon or building; like the healing of the season boards (#472). */
+public void Event_NovusHealed(Event event, const char[] name, bool dontBroadcast)
+{
+	int healer = GetClientOfUserId(event.GetInt("healer"));
+	int amount = event.GetInt("amount");
+	if (g_bWaveActive && amount > 0 && Mvm_IsHuman(healer) && healer != GetClientOfUserId(event.GetInt("patient")))
+	{
+		g_Stats[healer].healing += amount;
 	}
 }
 
@@ -248,6 +284,22 @@ int Novus_Class(int client)
 	return 0;
 }
 
+/** The classes played in the wave, as Novus_Class has them. */
+void Novus_AddClassesTo(JSONObject row, int client)
+{
+	Novus_AddClass(client);
+	JSONArray classes = new JSONArray();
+	for (int class = 1; class <= 9; class++)
+	{
+		if (g_Stats[client].classes & (1 << class))
+		{
+			classes.PushInt(class);
+		}
+	}
+	row.Set("classes", classes);
+	delete classes;
+}
+
 /** Loaded humans on RED (the server checks every listed player is present). */
 bool Novus_Participant(int client)
 {
@@ -286,6 +338,7 @@ void Novus_EndWave(bool success)
 		JSONObject row = new JSONObject();
 		row.SetString("steamId", steamId);
 		row.SetInt("class", Novus_Class(client));
+		Novus_AddClassesTo(row, client);
 		row.SetInt("kills", g_Stats[client].kills);
 		row.SetInt("assists", g_Stats[client].assists);
 		row.SetInt("deaths", g_Stats[client].deaths);
@@ -293,6 +346,7 @@ void Novus_EndWave(bool success)
 		row.SetInt("giantDamage", g_Stats[client].giantDamage);
 		row.SetInt("giantKills", g_Stats[client].giantKills);
 		row.SetInt("tankDamage", g_Stats[client].tankDamage);
+		row.SetInt("healing", g_Stats[client].healing);
 		row.SetInt("cash", g_Stats[client].cash);
 		row.SetInt("canteens", g_Stats[client].canteens);
 		int score = Novus_Score(client) - g_Stats[client].scoreStart;

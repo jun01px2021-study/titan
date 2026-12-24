@@ -106,25 +106,76 @@ export function isRecord(
 	return run.unranked === "" && (best === null || run.seconds < best.time);
 }
 
-/** The largest team of the run's won waves, and each player's number of them. */
+/** The classes a wave row says were played, lowest code first; none when unknown. */
+export const classesOf = (row: {
+	class?: number;
+	classes?: number[];
+}): number[] =>
+	(row.classes?.length ? row.classes : [row.class ?? 0])
+		.filter((code) => code > 0)
+		.sort((a, b) => a - b);
+
+/** The classes each player had in these rows. A player without one is left out. */
+export function classesByPlayer(
+	rows: readonly { class?: number; classes?: number[]; steamId: string }[]
+): Map<string, number[]> {
+	const out = new Map<string, number[]>();
+	for (const row of rows) {
+		const classes = [...(out.get(row.steamId) ?? []), ...classesOf(row)];
+		if (classes.length > 0) {
+			out.set(
+				row.steamId,
+				[...new Set(classes)].sort((a, b) => a - b)
+			);
+		}
+	}
+	return out;
+}
+
+/**
+ * The largest team of the run's won waves, each player's number of them, and
+ * the classes each played in the run, lost tries included (#1893).
+ */
 export async function runShare(
 	ctx: EventCtx,
 	sessionId: ObjectId
-): Promise<{ teamSize: number; waves: Map<string, number> }> {
+): Promise<{
+	classes: Map<string, number[]>;
+	teamSize: number;
+	waves: Map<string, number>;
+}> {
 	const rows = await NovusWaveModel.find(
-		{ sessionId, success: true },
-		{ _id: 0, steamId: 1, teamSize: 1, wave: 1 },
+		{ sessionId },
+		{
+			_id: 0,
+			class: 1,
+			classes: 1,
+			steamId: 1,
+			success: 1,
+			teamSize: 1,
+			wave: 1,
+		},
 		{ session: ctx.session }
-	).lean<{ steamId: string; teamSize?: number; wave: number }[]>();
+	).lean<
+		{
+			class?: number;
+			classes?: number[];
+			steamId: string;
+			success?: boolean;
+			teamSize?: number;
+			wave: number;
+		}[]
+	>();
 	const played = new Map<string, Set<number>>();
 	let teamSize = 0;
-	for (const row of rows) {
+	for (const row of rows.filter((r) => r.success)) {
 		teamSize = Math.max(teamSize, row.teamSize ?? 0);
 		const waves = played.get(row.steamId) ?? new Set<number>();
 		waves.add(row.wave);
 		played.set(row.steamId, waves);
 	}
 	return {
+		classes: classesByPlayer(rows),
 		teamSize,
 		waves: new Map([...played].map(([id, waves]) => [id, waves.size])),
 	};

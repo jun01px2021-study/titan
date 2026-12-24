@@ -108,6 +108,9 @@ novusCompletionSchema.index(
 novusCompletionSchema.index(
 	ordered(["map", 1], ["popfile", 1], ["unranked", 1], ["time", 1])
 );
+// The newest runs, of every server and of one (#1893).
+novusCompletionSchema.index({ completedAt: -1 });
+novusCompletionSchema.index(ordered(["serverId", 1], ["completedAt", -1]));
 export const NovusMissionCompletionModel = defineModel(
 	"NovusMissionCompletion",
 	novusCompletionSchema

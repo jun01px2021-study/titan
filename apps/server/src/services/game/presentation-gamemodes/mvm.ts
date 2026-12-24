@@ -8,7 +8,7 @@
 // and bonus XP (#1483, ./mvm-star-times.ts and ./mvm-rating.ts).
 // Times are in milliseconds from newer plugins (#1832), and a run with cheats or
 // staff commands is saved as invalid (#1831, ./mvm-invalid.ts). Each row keeps the
-// versions it was played on (#1845, ./mvm-versions.ts).
+// versions it was played on (#1845, ./mvm-versions.ts) and the server (#1893).
 // Exactly-once comes from the event id: rows are only written by the event's
 // transaction.
 import {
@@ -138,17 +138,20 @@ export async function applyMvmWave(ctx: EventCtx, payload: WavePayload) {
 		canteens: pl.canteens,
 		cash: pl.cash,
 		class: pl.class,
+		classes: pl.classes?.length ? pl.classes : undefined,
 		damage: pl.damage,
 		deaths: pl.deaths,
 		endTick: p.endTick,
 		exact: isExact(p),
 		giantDamage: pl.giantDamage,
 		giantKills: pl.giantKills,
+		healing: pl.healing,
 		kills: pl.kills,
 		missionId,
 		mods: modsOf(p),
 		playedAt: ctx.occurredAt,
 		score: pl.score,
+		serverId: ctx.server._id,
 		sessionId,
 		stars: stars ?? undefined,
 		startTick: p.startTick,
@@ -254,9 +257,11 @@ export async function applyMvmMissionComplete(
 			creditGrade: rating.grade ?? undefined,
 			creditsAcquired: p.creditsAcquired,
 			creditsDropped: p.creditsDropped,
+			classes: share.classes.get(steamId),
 			exact: isExact(p),
 			fightTime: p.fightMs ? seconds : p.fightSec,
 			mods: modsOf(p),
+			serverId: ctx.server._id,
 			sessionId,
 			stars: rating.stars ?? undefined,
 			starTimes: rating.times ?? undefined,

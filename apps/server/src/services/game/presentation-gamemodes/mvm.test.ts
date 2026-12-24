@@ -130,6 +130,49 @@ describe("mvm (Novus ingestion)", () => {
 		});
 	});
 
+	test("the server, the healing and every class are kept; an older plugin leaves them out", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A, B]);
+		ok(
+			await run(sim, "mvm.wave", null, {
+				...wave(1, true, []),
+				players: [
+					{ class: 7, classes: [3, 7], healing: 4200, steamId: A },
+					{ class: 1, steamId: B },
+				],
+			})
+		);
+		ok(
+			await run(sim, "mvm.mission.complete", null, {
+				durationSec: 1500,
+				map: "mvm_bigrock",
+				players: [A, B],
+				popfile: "mvm_bigrock_advanced1",
+				sessionKey: SESSION,
+				waves: 1,
+			})
+		);
+		const rowOf = (steamId: string) =>
+			NovusWaveModel.findOne({ steamId }).lean<Record<string, unknown>>();
+		const [medic, scout, done] = await Promise.all([
+			rowOf(A),
+			rowOf(B),
+			NovusMissionCompletionModel.find({}).lean(),
+		]);
+		expect(medic).toMatchObject({ class: 7, classes: [3, 7], healing: 4200 });
+		expect(medic?.serverId).toBeDefined();
+		expect(scout).toMatchObject({ class: 1, serverId: medic?.serverId });
+		expect(scout).not.toHaveProperty("classes");
+		expect(scout).not.toHaveProperty("healing");
+		const classesOf = new Map(done.map((row) => [row.steamId, row.classes]));
+		expect(classesOf.get(A)).toEqual([3, 7]);
+		expect(classesOf.get(B)).toEqual([1]);
+		expect(done.map((row) => String(row.serverId))).toEqual([
+			String(medic?.serverId),
+			String(medic?.serverId),
+		]);
+	});
+
 	test("a lost response is retried without duplicate rows; absent players reject the wave", async () => {
 		const sim = await createSimServer(app);
 		await join(sim, [A]);

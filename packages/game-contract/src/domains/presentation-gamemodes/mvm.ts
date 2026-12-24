@@ -30,10 +30,18 @@ export const MvmWavePlayer = z.object({
 	canteens: MvmStat(100),
 	cash: MvmStat(100_000),
 	class: z.number().int().min(0).max(9).default(0),
+	/** Every class played in the wave (#1893); `class` is the last one. Older plugins send none. */
+	classes: z
+		.array(z.number().int().min(1).max(9))
+		.max(9)
+		.optional()
+		.catch(undefined),
 	damage: MvmStat(INT32_MAX),
 	deaths: MvmStat(1000),
 	giantDamage: MvmStat(INT32_MAX),
 	giantKills: MvmStat(1000),
+	/** Health given to other players (#1893). Older plugins do not count it: absent, not 0. */
+	healing: Clamped(0, INT32_MAX).optional(),
 	kills: MvmStat(5000),
 	score: MvmStat(100_000),
 	steamId: SteamId64,

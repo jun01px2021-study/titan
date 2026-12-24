@@ -131,6 +131,7 @@ const timeFields = {
 	missionHash: { type: String }, // fingerprint of the mission file
 	mods: { default: undefined, type: [String] },
 	popfile: { type: String },
+	serverId: { type: ObjectId }, // the game server it was played on (#1893); none: nobody knows
 	serverVersion: { type: String }, // of the game server's Titan files
 	teamSize: { type: Number },
 	unranked: { type: String },
@@ -148,11 +149,13 @@ export function waveSchema(collection: string, refs: PlayRefs) {
 			canteens: { default: 0, type: Number },
 			cash: { default: 0, type: Number },
 			class: { default: 0, max: 9, min: 0, type: Number }, // MVM_CLASSES
+			classes: { default: undefined, type: [Number] }, // every class played in the wave (#1893); none: only `class` is known
 			damage: { default: 0, type: Number },
 			deaths: { default: 0, type: Number },
 			endTick: { default: 0, type: Number }, // endtick
 			giantDamage: { default: 0, type: Number }, // giant_damage
 			giantKills: { default: 0, type: Number }, // giant_kills
+			healing: { type: Number }, // health given to others (#1893); none: it was not counted
 			kills: { default: 0, type: Number },
 			missionId: { ref: refs.mission, type: ObjectId }, // mission
 			playedAt: { required: true, type: Date }, // date (unix → Date)
@@ -189,6 +192,7 @@ export function completionSchema(collection: string, refs: PlayRefs) {
 			...timeFields,
 			bonusXp: { type: Number }, // XP paid for the rating, boosts included; none on dev servers (novus only, #1483)
 			class: { default: 0, type: Number }, // class (classic only)
+			classes: { default: undefined, type: [Number] }, // every class this player had in the run (#1893, novus only); none: nobody knows
 			completedAt: { required: true, type: Date }, // date
 			creditGrade: { type: String }, // "A+", "A", "B" … "F" for the team's credits (novus only)
 			creditsAcquired: { type: Number }, // robots' credits the team picked up (novus only)

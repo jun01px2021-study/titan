@@ -50,6 +50,20 @@ describe("mvm.wave payload", () => {
 		expect(p.players[0]?.assists).toBe(0);
 	});
 
+	it("takes healing and every class of the wave, and says nothing for older plugins", () => {
+		const p = mvmWave.payload.parse(
+			wave({}, { class: 7, classes: [3, 7], healing: 12_345.6 })
+		);
+		expect(p.players[0]).toMatchObject({ classes: [3, 7], healing: 12_345 });
+		const old = mvmWave.payload.parse(wave({}, { class: 7 }));
+		expect(old.players[0]?.healing).toBeUndefined();
+		expect(old.players[0]?.classes).toBeUndefined();
+		// A class nobody knows must not lose the wave.
+		expect(
+			mvmWave.payload.parse(wave({}, { classes: [10] })).players[0]?.classes
+		).toBeUndefined();
+	});
+
 	it("takes milliseconds and the reason of an invalid run, and lives without", () => {
 		const p = mvmWave.payload.parse(
 			wave({ durationMs: 180_004, invalid: { reason: "cash", wave: 2 } })

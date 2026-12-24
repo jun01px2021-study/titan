@@ -221,6 +221,10 @@ describe("mvm times", () => {
 
 	test("a completion keeps the run's facts and each player's share of it", async () => {
 		const sim = await server();
+		await run(sim, "mvm.wave", {
+			...wave("session-one", 40, { success: false }),
+			players: [{ class: 7, classes: [3, 7], steamId: A }],
+		});
 		await run(sim, "mvm.wave", wave("session-one", 60, {}, [A]));
 		await run(sim, "mvm.wave", wave("session-one", 70, { wave: 2 }));
 		// A plugin from before the rule still sends the full run as durationSec.
@@ -239,6 +243,8 @@ describe("mvm times", () => {
 		expect(rows).toHaveLength(2);
 		const of = (steamId: string) => rows.find((r) => r.steamId === steamId);
 		expect(of(A)).toMatchObject({
+			// A lost try's classes count too; the classes of a wave win over its last one.
+			classes: [1, 3, 7],
 			fightTime: 130,
 			map: "mvm_ma_test",
 			popfile: "mvm_ma_test_expert",
@@ -249,10 +255,12 @@ describe("mvm times", () => {
 			wavesPlayed: 2,
 			x1000: false,
 		});
-		expect(of(B)).toMatchObject({ wavesPlayed: 1 });
+		expect(of(B)).toMatchObject({ classes: [1], wavesPlayed: 1 });
 		expect(
 			await run(sim, "mvm.mission.complete", complete("session-two", 120))
 		).toMatchObject({ best: 130, record: true });
-		expect(await NovusWaveModel.countDocuments({ teamSize: 1 })).toBe(1);
+		expect(
+			await NovusWaveModel.countDocuments({ success: true, teamSize: 1 })
+		).toBe(1);
 	});
 });
