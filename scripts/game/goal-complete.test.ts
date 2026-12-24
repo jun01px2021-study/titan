@@ -23,6 +23,7 @@ function fn(source: string, name: string): string {
 
 const goal = read("include/titan/common/complete.inc");
 const progress = read("titan-challenges/progress.sp");
+const objectives = read("titan-challenges/objectives.sp");
 const rewards = read("titan-challenges/rewards.sp");
 const contract = read("titan-contracts/progress.sp");
 const turnIn = read("titan-contracts/actions_turnin.sp");
@@ -30,11 +31,15 @@ const notices = read("titan-api/notices.sp");
 
 describe("at the goal, before the server has answered", () => {
 	test("a challenge plays its sound and says that the rewards are on the way", () => {
-		const law = fn(progress, "Progress_OnLaw");
-		expect(law).toMatch(
+		// Both kinds of contract, with one goal and with objectives, end here.
+		expect(
+			fn(progress, "Progress_OnLaw").split("Progress_Reached(client, slot,")
+		).toHaveLength(3);
+		const reached = fn(progress, "Progress_Reached");
+		expect(reached).toMatch(
 			/slot\.completing = true;\s*TitanAPI_FlushCounters\(client, true\);\s*Titan_GoalReached\(client, slot\.id, slot\.name, SND_CHALLENGE_COMPLETE,/u
 		);
-		expect(law).toContain("Your rewards are on the way.");
+		expect(reached).toContain("Your rewards are on the way.");
 	});
 
 	test("a contract does the same with the sound of its level", () => {
@@ -81,7 +86,10 @@ describe("when the server has answered", () => {
 
 	test("a goal is refused only when none of its points is on the way", () => {
 		expect(fn(progress, "Progress_CheckGoals")).toMatch(
-			/TitanAPI_GetPendingCounter\(client, slot\.key\) != 0\)\s*\{\s*continue;/u
+			/Objectives_Pending\(client, slot\) != 0\)\s*\{\s*continue;/u
+		);
+		expect(fn(objectives, "Objectives_Pending")).toContain(
+			"pending += TitanAPI_GetPendingCounter(client, o.key);"
 		);
 		expect(fn(contract, "Progress_CheckGoal")).toContain(
 			"!Progress_Pending(client, n)"

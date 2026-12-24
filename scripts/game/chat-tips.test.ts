@@ -75,7 +75,7 @@ const NO_TIP: Record<string, string[]> = {
 		"kickadmins",
 		"version",
 	],
-	"the same command under another name": ["bc", "emote"],
+	"the same command under another name": ["bc", "donate", "emote"],
 };
 /** Shortcuts to one item type of the backpack (`/inv` has a tip). */
 const TYPE_SHORTCUT = "Backpack items of one type";

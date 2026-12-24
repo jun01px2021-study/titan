@@ -5,7 +5,7 @@
 // weapon, the two jumpers (no damage) and the Gunslinger (an Engineer keeps their
 // own, random.sp). Declarations only; the rules are in random_pure.sp.
 
-const int g_iRandWeapons[] =
+stock const int g_iRandWeapons[] =
 {
 	// Scout
 	1, 0, 200, // Scattergun
@@ -190,7 +190,7 @@ const int g_iRandWeapons[] =
 };
 
 // Same order as g_iRandWeapons.
-const char g_sRandNames[][] =
+stock const char g_sRandNames[][] =
 {
 	// Scout
 	"Scattergun",
