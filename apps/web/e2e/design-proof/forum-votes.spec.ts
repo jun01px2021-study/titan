@@ -125,6 +125,8 @@ test("Votes is a tab of the Forum, in every menu", async ({ browser }) => {
 		await page.setViewportSize(PHONE);
 		const drawer = page.getByTestId("mobile-nav-scroll");
 		await clickUntil(page.getByRole("button", { name: MENU }), drawer);
+		// The phone's menu steps into a row's pages (#893).
+		await drawer.getByRole("button", { name: "Community pages" }).click();
 		await expect(drawer.locator(`a[href="${BOARD}"]`)).toBeVisible(SLOW);
 		await expect(drawer.locator('a[href^="/votes"]')).toHaveCount(0);
 		await shootPage(page, "1923-phone-menu", [PHONE], {
