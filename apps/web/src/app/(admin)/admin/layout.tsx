@@ -18,6 +18,7 @@ import { SkipLink } from "@/components/site/skip-link";
 import { SkulletShell } from "@/components/site/skullet-shell";
 import { TopBar } from "@/components/site/top-bar";
 import { RAIL_OPEN_COOKIE } from "@/lib/nav-layout";
+import { RAIL_WIDTH_COOKIE, railWidth } from "@/lib/rail-width";
 
 export const metadata: Metadata = {
 	robots: { follow: false, index: false },
@@ -60,6 +61,7 @@ export default async function AdminLayout({
 					"[--page-side:0rem] [--page-top:1.5rem] md:[--page-top:2.5rem]"
 				)}
 				keptOpen={keptOpen}
+				savedWidth={railWidth.parse(cookieStore.get(RAIL_WIDTH_COOKIE)?.value)}
 			>
 				<SkipLink />
 				<HashReveal />

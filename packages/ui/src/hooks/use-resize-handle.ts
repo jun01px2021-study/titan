@@ -9,7 +9,7 @@ import {
 	useState,
 } from "react";
 
-import { clampWidth, type ResizeBounds, widthForKey } from "../lib/resize";
+import { dragWidth, type ResizeBounds, widthForKey } from "../lib/resize";
 
 /** A press that moves less than this is a click, not a drag. */
 const SLOP_PX = 3;
@@ -38,7 +38,8 @@ export interface ResizeHandleHandlers {
  * Drag, keyboard and double-click handling for the handle on a pane's right
  * edge (components/resize-handle.tsx). The page owns the width: `onResize`
  * follows the pointer, `onCommit` is the width to keep, `onReset` goes back
- * to the default.
+ * to the default. A pane with a `closed` width gets that one for a drag well
+ * under its narrowest.
  */
 export function useResizeHandle({
 	measure,
@@ -118,7 +119,7 @@ export function useResizeHandle({
 				if (current.lastWidth === null && Math.abs(moved) < slop) {
 					return;
 				}
-				const next = clampWidth(current.startWidth + moved, measure());
+				const next = dragWidth(current.startWidth + moved, measure());
 				current.lastWidth = next;
 				onResize(next);
 			},

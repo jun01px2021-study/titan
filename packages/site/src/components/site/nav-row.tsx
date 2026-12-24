@@ -114,16 +114,18 @@ export function useRailAnchor<T extends HTMLElement>() {
 				if (!rail) {
 					return row;
 				}
+				const box = rail.getBoundingClientRect();
+				// A rail kept open (#858) stays open with its menu, as wide as
+				// the player made it (#1820): the menu opens past its edge.
+				if (rail.hasAttribute("data-kept-open")) {
+					return new DOMRect(box.right, row.top, 0, row.height);
+				}
 				const rem =
 					Number.parseFloat(
 						getComputedStyle(document.documentElement).fontSize
 					) || 16;
 				const pad = Number.parseFloat(getComputedStyle(rail).paddingLeft) || 0;
-				// A rail kept open (#858) stays open with its menu: the menu
-				// opens past its 13rem of labels instead.
-				const width = rail.hasAttribute("data-kept-open") ? 17 : 4;
-				const edge = rail.getBoundingClientRect().left + pad + width * rem;
-				return new DOMRect(edge, row.top, 0, row.height);
+				return new DOMRect(box.left + pad + 4 * rem, row.top, 0, row.height);
 			},
 		};
 	}, []);

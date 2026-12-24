@@ -14,8 +14,6 @@ export const FLYOUT_SAFE_MS = 320;
 export const FLYOUT_GAP = 8;
 /** A sub-flyout's distance from the flyout it comes out of. */
 export const SUB_GAP = 4;
-/** The open rail: its 4rem icon column plus 13rem of labels (src/rail.css). */
-export const RAIL_OPEN_REM = 17;
 
 /** A page in the menu tree: its pages under it, to any depth. */
 export interface TreeNode {
@@ -144,26 +142,27 @@ export function flyoutTop(
 
 /**
  * The flyout's left edge: `gap` past the open rail. `railLeft` and `pad`
- * are the rail's left edge and left padding; `rem` the root font size. The
+ * are the rail's left edge and left padding; `openWidth` its icons and labels
+ * (`--rail-open-width`, src/rail.css), also while it is still opening. The
  * quiet look's rail is always open at its own width: pass its right edge.
  */
 export function flyoutLeft({
 	gap = FLYOUT_GAP,
+	openWidth,
 	pad,
 	quietRight,
 	railLeft,
-	rem,
 }: {
 	gap?: number;
+	openWidth: number;
 	pad: number;
 	quietRight?: number;
 	railLeft: number;
-	rem: number;
 }): number {
 	if (quietRight !== undefined) {
 		return quietRight + gap;
 	}
-	return railLeft + pad + RAIL_OPEN_REM * rem + gap;
+	return railLeft + pad + openWidth + gap;
 }
 
 /**

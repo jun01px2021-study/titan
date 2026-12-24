@@ -15,9 +15,11 @@ import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";
 import { useCustomising } from "@/hooks/use-nav-layout";
 import { useRailKeptOpen } from "@/hooks/use-rail-kept-open";
+import { RAIL_ID } from "@/hooks/use-rail-resize";
 import { IntentLink } from "./intent-link";
 import { NavList } from "./nav-list";
 import { RailPlay } from "./rail-play";
+import { RailResizeHandle } from "./rail-sidebar-provider";
 import { TeamPicker } from "./team-picker";
 
 /** The account button's circle while the viewer or its chunk loads. */
@@ -93,7 +95,8 @@ function RailFooter({ onNavigate }: { onNavigate?: () => void }) {
  * Site navigation. From `md` up it is the rail: an icon column fixed to the
  * left edge that widens and fades its labels in on hover or keyboard focus.
  * It has no fill of its own, so the page gives way to it: `rail-room` holds
- * its place in the shell row and widens with it (src/rail.css).
+ * its place in the shell row and widens with it (src/rail.css). Its edge can
+ * be dragged (RailResizeHandle, #1820).
  * Below `md` the same links, wallet and account open as a drawer from the
  * last button of the bottom bar (bottom-tabs.tsx), on that button's side.
  */
@@ -183,6 +186,7 @@ export function AppSidebar({ keptOpen = false }: { keptOpen?: boolean }) {
 				// The nav colour from Settings paints this column (src/navbar.css).
 				data-navbar-surface="rail"
 				data-pinned={pinned}
+				id={RAIL_ID}
 				ref={rail}
 			>
 				<div className="flex h-20 shrink-0 items-center">
@@ -231,6 +235,7 @@ export function AppSidebar({ keptOpen = false }: { keptOpen?: boolean }) {
 					</>
 				)}
 			</div>
+			<RailResizeHandle />
 		</div>
 	);
 }

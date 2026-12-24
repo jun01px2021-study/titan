@@ -10,7 +10,6 @@ import {
 	inSafePath,
 	openTrail,
 	pruneTree,
-	RAIL_OPEN_REM,
 	rowStep,
 	subFlyoutLeft,
 } from "./nav-flyout-model";
@@ -167,19 +166,21 @@ describe("flyout placement", () => {
 	});
 
 	test("opens just past the open rail", () => {
-		expect(flyoutLeft({ pad: 16, railLeft: 0, rem: 16 })).toBe(
-			16 + RAIL_OPEN_REM * 16 + 8
+		expect(flyoutLeft({ openWidth: 272, pad: 16, railLeft: 0 })).toBe(
+			16 + 272 + 8
 		);
 		// The rail docked beside the page starts further in.
-		expect(flyoutLeft({ pad: 16, railLeft: 400, rem: 16 })).toBe(
-			400 + 16 + RAIL_OPEN_REM * 16 + 8
+		expect(flyoutLeft({ openWidth: 272, pad: 16, railLeft: 400 })).toBe(
+			400 + 16 + 272 + 8
 		);
+		// The player dragged the rail wider (#1820).
+		expect(flyoutLeft({ openWidth: 360, pad: 16, railLeft: 0 })).toBe(384);
 	});
 
 	test("the quiet look's rail opens it past its own edge", () => {
-		expect(flyoutLeft({ pad: 16, quietRight: 208, railLeft: 0, rem: 16 })).toBe(
-			216
-		);
+		expect(
+			flyoutLeft({ openWidth: 272, pad: 16, quietRight: 208, railLeft: 0 })
+		).toBe(216);
 	});
 
 	test("a sub-flyout opens right of its flyout, or left when out of room", () => {

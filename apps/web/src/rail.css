@@ -35,8 +35,16 @@
 	.rail-room,
 	.rail-balance {
 		--rail-open: 0;
-		/* The open rail is 13rem of labels wider: the wallet line fits. */
-		--rail-width: calc(var(--rail-pad, 1rem) + 4rem + var(--rail-open) * 13rem);
+		/* The open rail: 4rem of icons and 13rem of labels (the wallet line fits),
+		   or as wide as the player dragged its edge (`--rail-chosen`, #1820). */
+		--rail-open-width: var(--rail-chosen, 17rem);
+		--rail-labels: calc(var(--rail-open-width) - 4rem);
+		--rail-width: calc(
+			var(--rail-pad, 1rem) +
+			4rem +
+			var(--rail-open) *
+			var(--rail-labels)
+		);
 		/* Closing waits a moment, so a pointer that slips off does not snap it shut. */
 		transition-delay: calc((1 - var(--rail-open)) * 110ms);
 		transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
@@ -53,6 +61,21 @@
 		flex: none;
 		width: var(--rail-width);
 	}
+	/* The strip that drags the rail's edge (RailResizeHandle), over the edge as
+	   it moves. No `left`: a fixed box stays where its room starts, also beside
+	   the page (site-looks.css, which names the edge there). */
+	.rail-handle {
+		--rail-grab: 4px;
+		left: auto;
+		margin-left: calc(var(--rail-edge, var(--rail-width)) - var(--rail-grab));
+		transition: margin-left 340ms cubic-bezier(0.22, 1, 0.36, 1)
+			calc((1 - var(--rail-open)) * 110ms);
+	}
+	@media (pointer: coarse) {
+		.rail-handle {
+			--rail-grab: 12px;
+		}
+	}
 	.rail-balance {
 		flex: none;
 		width: clamp(
@@ -68,8 +91,10 @@
 		width: 0;
 	}
 
-	/* The room and the balance follow the rail inside the room. */
+	/* The room and the balance follow the rail inside the room, and the rail
+	   follows the handle on its edge, which stands beside it. */
 	.rail:has(:focus-visible),
+	.rail:has(+ .rail-handle:focus-visible),
 	.rail:has([data-popup-open]),
 	.rail[data-pinned="true"],
 	.rail[data-kept-open],
@@ -88,6 +113,7 @@
 	}
 	@media (hover: hover) {
 		.rail:hover,
+		.rail:has(+ .rail-handle:hover),
 		.rail-room:hover,
 		.rail-room:hover ~ .rail-balance {
 			--rail-open: 1;
@@ -138,10 +164,10 @@
 	   bell in a fixed 3rem slot at the open rail's right edge. The closed rail
 	   clips the slot, so nothing moves while the rail opens or closes. */
 	[data-rail-account] > [data-rail-menu]:not([data-rail-bell]) {
-		max-width: 13rem;
+		max-width: var(--rail-labels, 13rem);
 	}
 	[data-rail-bell] {
-		left: 13rem;
+		left: var(--rail-labels, 13rem);
 	}
 
 	/* A control that only shows in the closed rail (the avatar's unread
@@ -163,6 +189,12 @@
 		padding-right: 1.25rem;
 		border-radius: 9999px;
 		isolation: isolate;
+	}
+	/* In a rail dragged narrow a long name ends in an ellipsis. */
+	.rail[data-kept-open] .rail-row > .rail-label {
+		min-width: 0;
+		overflow-x: clip;
+		text-overflow: ellipsis;
 	}
 	.rail-row::before {
 		position: absolute;
@@ -332,6 +364,7 @@
 		.rail,
 		.rail-room,
 		.rail-balance,
+		.rail-handle,
 		.rail-label,
 		.rail-row::before {
 			transition-delay: 0ms;
@@ -348,6 +381,29 @@
 			transition: none;
 		}
 	}
+}
+
+/* While the edge is dragged (#1820) the rail is what the pointer asks for,
+   whatever hover, focus or the saved setting say, and it follows without a
+   transition. One just closed by its edge (`data-rail-shut`) stays closed
+   until the pointer leaves it. Outside the layer, so these win over it. */
+[data-rail-drag="open"] :is(.rail, .rail-room, .rail-balance) {
+	--rail-open: 1;
+}
+:is([data-rail-drag="closed"], [data-rail-shut])
+	:is(.rail, .rail-room, .rail-balance) {
+	--rail-open: 0;
+}
+[data-rail-drag="open"] :is(.rail, .rail-room, .rail-balance, .rail-handle) {
+	transition: none;
+}
+
+/* The width of the open rail in pixels, for the flyouts that open beside it
+   while it is still opening (nav-flyout-panel.tsx). */
+@property --rail-open-width {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 272px;
 }
 
 /* The quiet look's rail has no icons: the tree's guides follow the words.

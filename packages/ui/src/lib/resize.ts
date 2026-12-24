@@ -7,6 +7,11 @@ export const RESIZE_STEP = 16;
 
 /** The pane as it is now, and how far it may go, in pixels. */
 export interface ResizeBounds {
+	/**
+	 * The width it closes to (a column of icons) when it is dragged well under
+	 * `min`; without it `min` is the narrowest.
+	 */
+	closed?: number | undefined;
 	max: number;
 	min: number;
 	width: number;
@@ -33,6 +38,17 @@ export const clampWidth = (
 ): number => Math.round(Math.max(min, Math.min(max, width)));
 
 /**
+ * The width a drag to `asked` gives: held to the limits, or closed once the
+ * pointer is nearer to the closed width than to the narrowest open one.
+ */
+export function dragWidth(asked: number, bounds: ResizeBounds): number {
+	const { closed, min } = bounds;
+	return closed !== undefined && asked < (closed + min) / 2
+		? closed
+		: clampWidth(asked, bounds);
+}
+
+/**
  * The width after a key press on the handle, `"reset"` for the default width,
  * or null for a key the handle does not use.
  */
@@ -44,7 +60,9 @@ export function widthForKey(
 	const step = shift ? RESIZE_STEP * 4 : RESIZE_STEP;
 	switch (key) {
 		case "ArrowLeft":
-			return clampWidth(bounds.width - step, bounds);
+			return bounds.closed !== undefined && bounds.width <= bounds.min
+				? bounds.closed
+				: clampWidth(bounds.width - step, bounds);
 		case "ArrowRight":
 			return clampWidth(bounds.width + step, bounds);
 		case "Home":
@@ -68,9 +86,14 @@ export const paneMaxFor = (rowWidth: number, limits: PaneLimits): number =>
 /**
  * A chosen width as CSS. The share is a percentage of the row, so a smaller
  * window narrows the pane by itself and a bigger one gives the choice back.
+ * `unit`: `vw` for a pane whose row is the window.
  */
-export const paneWidthCss = (width: number, limits: PaneLimits): string =>
-	`clamp(${limits.min}px, ${clampWidth(width, limits)}px, ${Math.round(limits.share * 100)}%)`;
+export const paneWidthCss = (
+	width: number,
+	limits: PaneLimits,
+	unit: "%" | "vw" = "%"
+): string =>
+	`clamp(${limits.min}px, ${clampWidth(width, limits)}px, ${Math.round(limits.share * 100)}${unit})`;
 
 const DIGITS = /^\d{1,5}$/;
 

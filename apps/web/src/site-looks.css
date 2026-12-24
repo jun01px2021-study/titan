@@ -34,16 +34,18 @@
 @media (min-width: 90rem) {
 	[data-nav-dock]:not([data-full-width], [data-quiet])
 		[data-slot="sidebar-wrapper"]:not(:has([data-shell-wide])) {
-		--dock-rail: 18rem;
+		--dock-rail: calc(1rem + var(--rail-chosen, 17rem));
 
 		.rail-room {
 			--rail-pad: 1rem;
+			--rail-edge: var(--dock-rail);
 			width: var(--dock-rail);
 			margin-left: max(0px, (100% - var(--page-max) - var(--dock-rail)) / 2);
 			transition: none;
 		}
 		/* No `left`: a fixed box then stays where its room is. */
 		.rail {
+			--rail-stays: 1;
 			left: auto;
 		}
 		/* A menu of the rail still opens beside the icons, in the labels' place. */
@@ -123,7 +125,8 @@ html[data-quiet] {
 /* The rail's place (`rail-room`, src/rail.css) is the open rail's width, and
    from `xl` the box on the right matches it, as for the rail itself. */
 [data-quiet] .rail-room {
-	width: calc(var(--rail-pad) + var(--quiet-rail));
+	--rail-edge: calc(var(--rail-pad) + var(--rail-chosen, var(--quiet-rail)));
+	width: calc(var(--rail-pad) + var(--rail-chosen, var(--quiet-rail)));
 	transition: none;
 }
 [data-quiet] .rail-balance {
@@ -132,7 +135,7 @@ html[data-quiet] {
 }
 @media (min-width: 80rem) {
 	[data-quiet] [data-shell]:not(:has([data-shell-wide])) ~ .rail-balance {
-		width: calc(var(--rail-pad) + var(--quiet-rail));
+		width: calc(var(--rail-pad) + var(--rail-chosen, var(--quiet-rail)));
 	}
 }
 
@@ -140,7 +143,8 @@ html[data-quiet] {
    on the page background like the rail of every look. */
 [data-quiet] .rail {
 	--rail-open: 1;
-	width: calc(var(--rail-pad) + var(--quiet-rail));
+	--rail-stays: 1;
+	width: calc(var(--rail-pad) + var(--rail-chosen, var(--quiet-rail)));
 	padding-right: 1rem;
 	transition: none;
 }

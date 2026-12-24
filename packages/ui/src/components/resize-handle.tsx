@@ -8,14 +8,19 @@ import { cn } from "@hype/ui/lib/utils";
 const HANDLE =
 	"absolute inset-y-0 z-10 cursor-col-resize touch-none select-none outline-none after:absolute after:inset-0 after:mx-auto after:w-[2px] after:rounded-full after:transition-colors after:duration-100 hover:after:bg-foreground/22 focus-visible:after:w-[4px] focus-visible:after:bg-brand data-dragging:after:w-[4px] data-dragging:after:bg-brand";
 
+/** A touch screen has no hover: a wider strip with a short grip in it. */
+const GRIP =
+	"pointer-coarse:w-7 pointer-coarse:before:absolute pointer-coarse:before:inset-0 pointer-coarse:before:m-auto pointer-coarse:before:h-10 pointer-coarse:before:w-1 pointer-coarse:before:rounded-full pointer-coarse:before:bg-foreground/22";
+
 const PLACEMENT = {
 	/** Over the pane's right edge. */
 	edge: "-right-[4px] w-[8px]",
 	/**
-	 * In the 12 px gap between two panes, clear of the list's scrollbar. A touch
-	 * screen has no hover: the strip is wider and shows a short grip.
+	 * In the 12 px gap between two panes, clear of the list's scrollbar.
 	 */
-	gap: "-right-3 w-3 pointer-coarse:-right-5 pointer-coarse:w-7 pointer-coarse:before:absolute pointer-coarse:before:inset-0 pointer-coarse:before:m-auto pointer-coarse:before:h-10 pointer-coarse:before:w-1 pointer-coarse:before:rounded-full pointer-coarse:before:bg-foreground/22",
+	gap: `-right-3 w-3 pointer-coarse:-right-5 ${GRIP}`,
+	/** Where the page's own class puts it. */
+	own: `w-[8px] ${GRIP}`,
 } as const;
 
 /**

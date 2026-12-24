@@ -30,6 +30,7 @@ import { PageBackgroundLayer } from "@/components/tf2/backdrop/page-background";
 import { apiGetPublicOrNull } from "@/lib/api";
 import { inLauncher } from "@/lib/launcher-shell";
 import { NAV_COOKIE, parseNav, RAIL_OPEN_COOKIE } from "@/lib/nav-layout";
+import { RAIL_WIDTH_COOKIE, railWidth } from "@/lib/rail-width";
 
 /** Public site alerts for the first HTML (no post-hydration layout shift). */
 async function loadAlerts(): Promise<SiteAlerts | null> {
@@ -78,6 +79,7 @@ async function loadAlerts(): Promise<SiteAlerts | null> {
  * and phone bar: the launcher around it has the navigation.
  * Whether the rail is kept open is one saved setting with the staff console
  * (RailSidebarProvider): the account menu's switch and Ctrl/Cmd+B flip it.
+ * So is the width the rail's edge was dragged to (#1820).
  */
 export default async function SiteLayout({
 	children,
@@ -114,6 +116,9 @@ export default async function SiteLayout({
 							: "[--page-side:0.5rem] md:[--page-side:1rem] xl:[--page-side:0rem]"
 					)}
 					keptOpen={railKeptOpen}
+					savedWidth={railWidth.parse(
+						cookieStore.get(RAIL_WIDTH_COOKIE)?.value
+					)}
 				>
 					<SkipLink />
 					<PageBackgroundLayer />

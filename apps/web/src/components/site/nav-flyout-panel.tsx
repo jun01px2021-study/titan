@@ -18,6 +18,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { isOpenHref, type NavChild } from "@/config/nav";
+import { RAIL_DEFAULT } from "@/lib/rail-width";
 
 import { IntentLink } from "./intent-link";
 import {
@@ -73,16 +74,16 @@ function place(
 	} else {
 		const rail = anchor.closest<HTMLElement>(".rail");
 		if (rail) {
+			const style = getComputedStyle(rail);
 			left = flyoutLeft({
-				pad: Number.parseFloat(getComputedStyle(rail).paddingLeft) || 0,
+				openWidth:
+					Number.parseFloat(style.getPropertyValue("--rail-open-width")) ||
+					RAIL_DEFAULT,
+				pad: Number.parseFloat(style.paddingLeft) || 0,
 				quietRight: document.documentElement.hasAttribute("data-quiet")
 					? rail.getBoundingClientRect().right
 					: undefined,
 				railLeft: rail.getBoundingClientRect().left,
-				rem:
-					Number.parseFloat(
-						getComputedStyle(document.documentElement).fontSize
-					) || 16,
 			});
 		}
 	}

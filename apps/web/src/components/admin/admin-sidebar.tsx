@@ -14,6 +14,7 @@ import { IntentLink } from "@/components/site/intent-link";
 import { LogoMark } from "@/components/site/logo";
 import { ICON_BOX, order, RowIcon, rowClass } from "@/components/site/nav-row";
 import { RailNotifications } from "@/components/site/rail-notifications";
+import { RailResizeHandle } from "@/components/site/rail-sidebar-provider";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { visibleAdminNavGroups } from "@/config/admin-nav";
 import { activeAdminHref } from "@/config/admin-nav-active";
@@ -21,6 +22,7 @@ import { consoleName } from "@/config/console-name";
 import { useFlags } from "@/hooks/use-flags";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
+import { RAIL_ID } from "@/hooks/use-rail-resize";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 
@@ -86,7 +88,8 @@ function AccountRow() {
  * hover or keyboard focus, with the same rows, icons, current-section pill,
  * trees and hover flyouts. Kept open or not is the site's own saved setting
  * (RailSidebarProvider): the account menu's "Keep sidebar open" switch and
- * Ctrl/Cmd+B work here as on the site, and one choice holds for both (#1333).
+ * Ctrl/Cmd+B work here as on the site, and one choice holds for both (#1333);
+ * so does the width its edge is dragged to (#1820).
  * The console's search is the first row (#1126), each staff section is a row (admin-nav-group.tsx); "Back to titan.tf" is
  * a row of the same kind right under Support, and the foot holds the
  * account row. Below `md` the bottom tab bar (admin-bottom-tabs.tsx) stands
@@ -119,6 +122,7 @@ export function AdminSidebar({ role }: { role: string }) {
 				data-kept-open={open || undefined}
 				// The nav colour from Settings paints this column (src/navbar.css).
 				data-navbar-surface="rail"
+				id={RAIL_ID}
 			>
 				<div className="flex h-20 shrink-0 items-center">
 					<IntentLink
@@ -185,6 +189,7 @@ export function AdminSidebar({ role }: { role: string }) {
 					<AccountRow />
 				</div>
 			</div>
+			<RailResizeHandle />
 		</div>
 	);
 }

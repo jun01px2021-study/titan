@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	CHAT_LIST_LIMITS,
 	clampWidth,
+	dragWidth,
 	paneMaxFor,
 	paneWidthCss,
 	parsePaneWidth,
@@ -45,6 +46,30 @@ describe("widthForKey", () => {
 	});
 });
 
+describe("a pane that closes to its icons", () => {
+	const rail = (width: number) => ({ closed: 64, max: 400, min: 200, width });
+
+	test("closes once the pointer is past half way, and opens the same way", () => {
+		expect(dragWidth(190, rail(240))).toBe(200);
+		expect(dragWidth(133, rail(240))).toBe(200);
+		expect(dragWidth(131, rail(240))).toBe(64);
+		expect(dragWidth(-40, rail(240))).toBe(64);
+		expect(dragWidth(140, rail(64))).toBe(200);
+		expect(dragWidth(900, rail(240))).toBe(400);
+	});
+
+	test("a pane without a closed width stops at its narrowest", () => {
+		expect(dragWidth(10, at(240))).toBe(200);
+	});
+
+	test("the arrows close it from its narrowest and open it again", () => {
+		expect(widthForKey("ArrowLeft", false, rail(210))).toBe(200);
+		expect(widthForKey("ArrowLeft", false, rail(200))).toBe(64);
+		expect(widthForKey("ArrowLeft", false, rail(64))).toBe(64);
+		expect(widthForKey("ArrowRight", false, rail(64))).toBe(200);
+	});
+});
+
 describe("the chat's channel list", () => {
 	test("never takes more than its share of the row", () => {
 		expect(paneMaxFor(1600, CHAT_LIST_LIMITS)).toBe(560);
@@ -58,6 +83,9 @@ describe("the chat's channel list", () => {
 		);
 		expect(paneWidthCss(9000, CHAT_LIST_LIMITS)).toBe(
 			"clamp(260px, 560px, 55%)"
+		);
+		expect(paneWidthCss(420, CHAT_LIST_LIMITS, "vw")).toBe(
+			"clamp(260px, 420px, 55vw)"
 		);
 	});
 });
