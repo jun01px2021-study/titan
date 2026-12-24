@@ -53,7 +53,7 @@ test("a paint, a count and the place's own mark are on the tile", () => {
 	expect(draw(<Tf2ItemTile src={PICTURE} />)).not.toContain("1x");
 });
 
-test("an effect, a killstreak and spells each have a mark", () => {
+test("a killstreak and spells each have a mark, an effect the purple border", () => {
 	const look = {
 		effect: "Hot",
 		killstreak: true,
@@ -61,15 +61,16 @@ test("an effect, a killstreak and spells each have a mark", () => {
 	};
 	const marks = (html: string) =>
 		[...html.matchAll(/data-mark="(\w+)"/g)].map(([, id]) => id);
-	expect(marks(draw(<Tf2ItemTile icon={ICON} look={look} />))).toEqual([
-		"effect",
-		"killstreak",
-		"spells",
-	]);
-	expect(marks(draw(<Tf2ItemTile icon={ICON} look={{}} />))).toEqual([]);
+	const unusual = draw(<Tf2ItemTile icon={ICON} look={look} />);
+	expect(marks(unusual)).toEqual(["killstreak", "spells"]);
+	expect(unusual).toContain("data-unusual");
+	const plain = draw(<Tf2ItemTile icon={ICON} look={{}} />);
+	expect(marks(plain)).toEqual([]);
+	expect(plain).not.toContain("data-unusual");
 	const painted = draw(
 		<Tf2ItemTile icon={ICON} look={look} paint={0xe7_b5_3b} small />
 	);
 	expect(marks(painted)).toEqual([]);
+	expect(painted).toContain("data-unusual");
 	expect(painted).toContain('data-paint="#e7b53b"');
 });

@@ -3,13 +3,14 @@
 // The one tile of a TF2 item (#1621): its backpack picture in the site's item
 // frame, over the fade into TF2's own item colour (the yellow of a Unique).
 // The TF2 builder, the weapon loadout, the Outpost and the mission editor all
-// draw it. A painted item carries its paint as a dot, and one with an effect, a
-// killstreak or a spell a small mark for each. Given a name and an icon of the
-// TF2 catalog, the picture opens the item preview card.
+// draw it. An Unusual has the purple border of every Unusual on the site
+// (#1971), a painted item its paint as a dot, and one with a killstreak or a
+// spell a small mark for each. Given a name and an icon of the TF2 catalog, the
+// picture opens the item preview card.
 
 import { DEFAULT_ASSET_BASE, iconUrl, type TeamId } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
-import { GhostIcon, PackageIcon, SparklesIcon, ZapIcon } from "lucide-react";
+import { GhostIcon, PackageIcon, ZapIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { useIsSample } from "@/components/site/skullet";
@@ -47,7 +48,6 @@ function tf2Picture(src: string) {
 
 /** The small marks of what an item has on it (#1909); its card says which. */
 const MARKS = [
-	{ has: (look: Tf2Look) => look.effect, Icon: SparklesIcon, id: "effect" },
 	{ has: (look: Tf2Look) => look.killstreak, Icon: ZapIcon, id: "killstreak" },
 	{
 		has: (look: Tf2Look) => look.spells?.length,
@@ -79,6 +79,22 @@ function Marks({ look }: { look: Tf2Look }) {
 	);
 }
 
+function PaintDot({ paint, small }: { paint: number; small: boolean }) {
+	return (
+		<span
+			aria-hidden
+			className={cn(
+				"pointer-events-none absolute rounded-full ring-background",
+				small
+					? "top-0.5 right-0.5 size-2 ring-1"
+					: "top-1 right-1 size-3 ring-2"
+			)}
+			data-paint={paintCss(paint)}
+			style={{ backgroundColor: paintCss(paint) }}
+		/>
+	);
+}
+
 export function Tf2ItemTile({
 	badge,
 	className,
@@ -98,7 +114,7 @@ export function Tf2ItemTile({
 	className?: string;
 	/** Backpack icon, as the catalog names it. */
 	icon?: string;
-	/** What it has on it: marks on the tile, lines on the card. */
+	/** What it has on it: border and marks on the tile, lines on the card. */
 	look?: Tf2Look;
 	/** The item's name: the icon opens its preview card. */
 	name?: string;
@@ -130,6 +146,7 @@ export function Tf2ItemTile({
 				"item-frame relative flex aspect-square w-full items-center justify-center overflow-hidden p-1.5",
 				className
 			)}
+			data-unusual={look?.effect ? "" : undefined}
 			style={{ "--q": tone } as CSSProperties}
 			title={opens ? undefined : name}
 		>
@@ -154,19 +171,7 @@ export function Tf2ItemTile({
 			) : (
 				picture
 			)}
-			{worn === undefined ? null : (
-				<span
-					aria-hidden
-					className={cn(
-						"pointer-events-none absolute rounded-full ring-background",
-						small
-							? "top-0.5 right-0.5 size-2 ring-1"
-							: "top-1 right-1 size-3 ring-2"
-					)}
-					data-paint={paintCss(worn)}
-					style={{ backgroundColor: paintCss(worn) }}
-				/>
-			)}
+			{worn === undefined ? null : <PaintDot paint={worn} small={small} />}
 			{look && !small ? <Marks look={look} /> : null}
 			{quantity > 1 ? (
 				<span
