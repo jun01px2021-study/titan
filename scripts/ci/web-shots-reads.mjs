@@ -28,9 +28,12 @@ export function sentBy(request) {
 	}
 }
 
-/** What the live site answers a read with; null when the page closed meanwhile. */
+/**
+ * What the live site answers a read with; undefined when the page closed
+ * meanwhile. Null is an answer: nobody is signed in (/api/core/viewer).
+ */
 export const liveJson = (route) =>
 	route
 		.fetch()
 		.then((answer) => answer.json())
-		.catch(() => null);
+		.catch(() => undefined);

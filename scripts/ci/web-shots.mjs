@@ -179,7 +179,7 @@ async function answerInBrowser(context, name) {
 			}
 			// The page can close while this read is on its way.
 			const live = await liveJson(route);
-			if (!live) {
+			if (live === undefined) {
 				console.log(`${name}: ${method} ${pathname} was not read`);
 				await route.abort().catch(() => undefined);
 				return;
