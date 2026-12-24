@@ -24,11 +24,20 @@ import {
 	readRunKey,
 } from "../../game/quests-law/group-defs";
 import { type QuestOwner, questReward } from "../../game/quests-law/quest-rows";
+import { staffPlace } from "../../servers/format";
+import { liveHostnames } from "../../servers/live-names";
 import { moduleDescriptions, questRewards, ruleOf } from "./hub-parts";
 
 const NO_PASS: BattlepassStatus = { campaign: null, level: 0, xp: 0 };
 /** Own parts read: a player rarely adds to more than a few servers a day. */
 const MAX_PARTS = 200;
+
+interface ServerRow {
+	_id: unknown;
+	address: string;
+	alias?: string | null;
+	region?: string | null;
+}
 
 interface OwnPart {
 	points: number;
@@ -104,11 +113,19 @@ async function serverNames(
 	if (places.length === 0) {
 		return new Map();
 	}
-	const servers = await GameServerModel.find(
-		{ _id: { $in: [...new Set(places.map((place) => place.placeId))] } },
-		{ name: 1 }
-	).lean();
-	return new Map(servers.map(({ _id, name }) => [String(_id), name ?? ""]));
+	const [servers, hostnames] = await Promise.all([
+		GameServerModel.find(
+			{ _id: { $in: [...new Set(places.map((place) => place.placeId))] } },
+			{ address: 1, alias: 1, region: 1 }
+		).lean<ServerRow[]>(),
+		liveHostnames(),
+	]);
+	return new Map(
+		servers.map((server) => {
+			const id = String(server._id);
+			return [id, staffPlace(server, hostnames.get(id)).name];
+		})
+	);
 }
 
 const partyEnd = (party: GroupParty | null): string | null =>

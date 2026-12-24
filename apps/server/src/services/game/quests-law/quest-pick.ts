@@ -2,7 +2,7 @@
 // pool, the pick, and what one drop brings. The ones only for Titan+ members
 // (#370) are a pool of their own. Used by ./quests.ts and ./quest-drops.ts.
 import { GameQuestDefModel, PlayerQuestModel, QuestModel } from "@hype/db";
-import { QUESTS } from "@hype/game-contract";
+import { GROUP_SCOPES, QUESTS } from "@hype/game-contract";
 
 import type { EventCtx } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
@@ -29,7 +29,7 @@ export const openAt = (at: Date) => ({
  */
 export const droppableAt = (at: Date) => ({
 	...openAt(at),
-	scope: { $in: [null, "player"] },
+	scope: { $nin: [...GROUP_SCOPES] },
 });
 
 interface PickedQuest {
