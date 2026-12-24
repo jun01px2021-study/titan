@@ -3,6 +3,8 @@
 // @hype/contracts/player-settings and a level HUD moved to 40%, 6%. A change is
 // kept for that one page and never reaches titan.tf.
 
+import { signedInPage } from "./web-shots-signed-in.mjs";
+
 const WORDS = /\s+/;
 const all = (names, value) =>
 	Object.fromEntries(names.split(WORDS).map((name) => [name, value]));
@@ -173,6 +175,7 @@ const ACCOUNT = {
 export const plusSettings = (viewer) => () => {
 	const { reads, writes } = gameSettings({ ...viewer, plus: true })();
 	return {
+		pages: [signedInPage("/loadout/website", "SiteLook")],
 		reads: { ...reads, "/api/core/settings": () => ACCOUNT },
 		writes,
 	};
