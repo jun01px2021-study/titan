@@ -6,7 +6,13 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
 import type { SiteThemeId } from "@hype/contracts/site-themes";
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import {
+	type BrowserContext,
+	expect,
+	type Locator,
+	type Page,
+	test,
+} from "@playwright/test";
 
 import { ROLE_USERS, WEB_DIR } from "../env";
 import { type Api, clearRewards, clickUntil, openSession } from "./helpers";
@@ -65,6 +71,25 @@ async function sentPage(context: BrowserContext, path: string) {
 const sentTheme = async (context: BrowserContext, path: string) =>
 	THEME.exec(await sentPage(context, path))?.[1] ?? null;
 
+/**
+ * Waits until the menu of `item` stopped moving in. A click on a moving item
+ * makes Playwright try again with a scroll of the whole page, which takes the
+ * menu away from under the mouse and so closes the Theme menu.
+ */
+const menuAtRest = (item: Locator) =>
+	expect
+		.poll(() =>
+			item.evaluate((element) => {
+				const menu = element.closest("[role=menu]");
+				return (
+					menu !== null &&
+					!menu.hasAttribute("data-starting-style") &&
+					menu.getAnimations().every((a) => a.playState === "finished")
+				);
+			})
+		)
+		.toBe(true);
+
 /** Opens the Theme menu under the player's name. */
 async function openThemeMenu(page: Page) {
 	const row = page.getByRole("menuitem", { exact: true, name: "Theme" });
@@ -75,7 +100,11 @@ async function openThemeMenu(page: Page) {
 			.first(),
 		row
 	);
+	await menuAtRest(row);
 	await row.click();
+	await menuAtRest(
+		page.getByRole("menuitemradio", { exact: true, name: "Light" })
+	);
 }
 
 const wear = async (api: Api, itemId: string | null) =>
