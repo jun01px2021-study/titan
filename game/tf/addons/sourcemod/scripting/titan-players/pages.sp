@@ -55,6 +55,7 @@ static SitePage g_SitePages[] =
 	{ "sm_gifts sm_gift sm_send sm_transfer", "/gifts", "Gifts", "Send a gift, or open the ones you got.", PageGroup_Shop, 0, 0 },
 	{ "sm_promotions sm_prom sm_promo sm_promotion", "/promotions", "Promo codes", "Use a promo code.", PageGroup_Shop, 0, 0 },
 	{ "sm_drops", "/drops", "Recent drops", "See what players found on our servers.", PageGroup_Shop, 0, 0 },
+	{ "sm_crafting sm_craft sm_blueprint sm_blueprints", "/blueprints", "Crafting", "Craft new items out of items you own.", PageGroup_Shop, 0, 0 },
 	{ "sm_plus sm_tplus sm_don sm_dono sm_donate", "/plus", "Titan+", "Get Titan+, or see yours.", PageGroup_Shop, 0, 0 },
 
 	{ "sm_dailies sm_daily", "/dailies", "Daily tasks", "Open your daily tasks and collect their gems.", PageGroup_Play, 0, 0 },
@@ -71,6 +72,7 @@ static SitePage g_SitePages[] =
 	{ "sm_workshop", "/workshop", "Workshop", "Open the workshop: items made by players.", PageGroup_People, 0, 0 },
 	{ "sm_weaponvote sm_weaponvotes", "/workshop/balance", "Weapon votes", "Vote on weapon changes, or suggest one.", PageGroup_People, 0, 0 },
 	{ "sm_referral sm_referrals", "/referrals", "Invite friends", "Invite friends to Titan with your own link.", PageGroup_People, 0, 0 },
+	{ "sm_achievements sm_achievement", "/u/<you>/achievements", "Achievements", "See your achievements and what comes next.", PageGroup_People, 0, 0 },
 	{ "sm_inbox sm_mail sm_noti sm_notification sm_notifications", "/notifications", "Your inbox", "Open your website notifications.", PageGroup_People, 0, 0 },
 
 	{ "sm_rules sm_rule sm_tos", "/rules", "Rules", "Open the rules.", PageGroup_Help, 0, 0 },
@@ -120,7 +122,7 @@ public Action Command_SitePage(int client, int args)
 			return gate;
 		}
 	}
-	Motd_OpenSite(client, g_SitePages[page].path);
+	Pages_Open(client, page);
 	return Plugin_Handled;
 }
 
@@ -128,6 +130,24 @@ public Action Command_Pages(int client, int args)
 {
 	Pages_Show(client);
 	return Plugin_Handled;
+}
+
+/** Opens a page of the table. "<you>" in its address is the player's own SteamID64. */
+static void Pages_Open(int client, int page)
+{
+	char path[64];
+	strcopy(path, sizeof(path), g_SitePages[page].path);
+	if (StrContains(path, "<you>") != -1)
+	{
+		char steamId[32];
+		if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId)))
+		{
+			PrintToChat(client, "%s Steam has not confirmed your account yet. Try again in a moment.", CHAT_TAG);
+			return;
+		}
+		ReplaceString(path, sizeof(path), "<you>", steamId);
+	}
+	Motd_OpenSite(client, path);
 }
 
 /** Pages for players of 18 and older (include/titan/arcade.inc). */
@@ -212,7 +232,7 @@ public int Menu_Pages(Menu menu, MenuAction action, int client, int item)
 				FakeClientCommand(client, "sm_%s", g_SitePages[page].path[8]);
 				return 0;
 			}
-			Motd_OpenSite(client, g_SitePages[page].path);
+			Pages_Open(client, page);
 			if (group == PageGroup_Season)
 			{
 				Pages_Show(client);

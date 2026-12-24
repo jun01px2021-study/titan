@@ -204,6 +204,12 @@
 		"description": "See what players found on our servers."
 	},
 	{
+		"alias": "!craft, !blueprint, !blueprints",
+		"category": "Profile, settings and stats",
+		"command": "!crafting",
+		"description": "Craft new items out of items you own."
+	},
+	{
 		"alias": "!tplus, !don, !dono, !donate",
 		"category": "Profile, settings and stats",
 		"command": "!plus",
@@ -274,6 +280,12 @@
 		"category": "Profile, settings and stats",
 		"command": "!referral",
 		"description": "Invite friends to Titan with your own link."
+	},
+	{
+		"alias": "!achievement",
+		"category": "Profile, settings and stats",
+		"command": "!achievements",
+		"description": "See your achievements and what comes next."
 	},
 	{
 		"alias": "!mail, !noti, !notification, !notifications",

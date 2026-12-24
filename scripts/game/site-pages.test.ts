@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { PROFILE_PAGES } from "../../apps/web/src/config/profile-pages";
 import { LEGACY_REDIRECTS } from "../../apps/web/src/lib/legacy-redirects";
 import { toPosix } from "../lib/posix-path";
 import { ROOT, SCRIPTING } from "./plugin-deps";
@@ -33,6 +34,10 @@ const pages = new Set(
 		.map((file) => `/${file.slice(0, -"/page.tsx".length)}`)
 		.map((path) => path.replace(GROUP_RE, "") || "/")
 );
+// "<you>" is the player's own SteamID64; Activity is the profile itself.
+for (const { id } of PROFILE_PAGES.filter((tab) => tab.id !== "activity")) {
+	pages.add(`/u/<you>/${id}`);
+}
 
 describe("website pages opened from the game (#1852)", () => {
 	test("every row of the table is read", () => {

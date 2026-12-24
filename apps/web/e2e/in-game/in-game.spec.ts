@@ -98,9 +98,13 @@ const SIGN_IN = `
 	console.log("link=" + url);
 `;
 
+const steamIdOfPlayer = () =>
+	loadSeedIds().people.find((p) => p.key === PLAYER)?.steamId ?? "";
+
+/** "<you>" in an address is the player's own SteamID64, as in the plugin. */
 const gamePages = (): (string | undefined)[] =>
-	[...readFileSync(GAME_PAGES, "utf8").matchAll(GAME_ROW)].map(
-		([, path]) => path
+	[...readFileSync(GAME_PAGES, "utf8").matchAll(GAME_ROW)].map(([, path]) =>
+		path?.replace("<you>", steamIdOfPlayer())
 	);
 
 /** Every page of the site's own menus and of the game's, as their files name them. */
@@ -197,8 +201,7 @@ test("the game's link signs the player in, as a player", async () => {
 		plus?: boolean;
 		profile: { steamId: string };
 	};
-	const seeded = loadSeedIds().people.find((p) => p.key === PLAYER);
-	expect(me.profile.steamId).toBe(seeded?.steamId);
+	expect(me.profile.steamId).toBe(steamIdOfPlayer());
 	expect(me).toMatchObject({ inGame: true, plus: true });
 });
 
@@ -276,10 +279,12 @@ test("screenshots at the size of the game's browser", async () => {
 	test.setTimeout(240_000);
 	const page = await newPage();
 	const pages = {
+		achievements: `/u/${steamIdOfPlayer()}/achievements`,
 		advent: "/advent",
 		bank: "/bank",
 		calendar: "/calendar",
 		contracts: "/contracts",
+		crafting: "/blueprints",
 		dailies: "/dailies",
 		drops: "/drops",
 		guilds: "/guilds",
