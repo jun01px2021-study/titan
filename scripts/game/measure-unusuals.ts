@@ -29,8 +29,8 @@ import {
 	R0,
 	rng,
 	TRAIL,
-} from "../../apps/web/src/components/worn-look/fx-shared.js";
-import { Sys } from "../../apps/web/src/components/worn-look/fx-system.js";
+} from "../../packages/site/src/components/worn-look/fx-shared.js";
+import { Sys } from "../../packages/site/src/components/worn-look/fx-system.js";
 import { UNUSUAL_SHAPES_PATHS, type UnusualShape } from "./unusual-rows";
 
 type Vec = [number, number, number];

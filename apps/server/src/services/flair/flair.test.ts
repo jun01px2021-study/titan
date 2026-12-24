@@ -334,12 +334,32 @@ describe("player refs", () => {
 		expect(ownFlairRefOf(null)).toBeNull();
 	});
 
+	test("the worn Unusual effect comes from the Wardrobe (#1897)", () => {
+		const unusual = "unusual-burning-flames";
+		const wardrobe = { stance: "stance-2", unusual };
+		expect(flairRefOf({ wardrobe })).toEqual({ unusual });
+		expect(ownFlairRefOf({ wardrobe })).toEqual({ unusual });
+		expect(flairRefOf({ flair: { hat: "hat-party" }, wardrobe })).toEqual({
+			hat: "hat-party",
+			unusual,
+		});
+		// Only an effect the Wardrobe has, and only from the Wardrobe.
+		expect(flairRefOf({ wardrobe: { unusual: "unusual-nope" } })).toBeNull();
+		expect(flairRefOf({ flair: { unusual } })).toBeNull();
+	});
+
 	test("every builder returns the equipped ids", async () => {
 		const worn = await player(["frame-ember", "plate-grid"]);
 		await equipFlair(worn.steamId, "frame", "frame-ember");
 		await equipFlair(worn.steamId, "nameplate", "plate-grid");
+		const unusual = "unusual-burning-flames";
+		await ProfileModel.updateOne(
+			{ steamId: worn.steamId },
+			{ $set: { "wardrobe.unusual": unusual } }
+		);
 		const bare = await player();
-		const want = { frame: "frame-ember", nameplate: "plate-grid" };
+		const want = { frame: "frame-ember", nameplate: "plate-grid", unusual };
+		expect((await getMyFlair(worn.steamId)).equipped).toEqual(want);
 		const wornUser = String(worn.userId);
 		const bareUser = String(bare.userId);
 		const ids = [wornUser, bareUser];

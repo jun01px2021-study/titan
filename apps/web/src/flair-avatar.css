@@ -41,6 +41,32 @@
 		animation: flair-bob 3.2s ease-in-out infinite;
 	}
 
+	/* A worn Unusual (#1897): over the top of the avatar and above it, so the
+	   face stays free. Its edges fade: smoke never ends in a straight line. */
+	.flair-unusual {
+		position: absolute;
+		bottom: 57%;
+		left: -20%;
+		width: 140%;
+		height: 80%;
+		pointer-events: none;
+		mask-image:
+			radial-gradient(closest-side, #000 78%, transparent),
+			linear-gradient(#000 52%, rgb(0 0 0 / 0.2) 95%);
+		mask-composite: intersect;
+	}
+	.flair-unusual-motion,
+	.flair-unusual :is(canvas, img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		max-width: none;
+		height: 100%;
+	}
+	.flair-unusual:has(canvas) img {
+		visibility: hidden;
+	}
+
 	.flair-frame--ring {
 		color: var(--flair-ring);
 	}

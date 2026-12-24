@@ -11,9 +11,9 @@
 import { Matrix4, Object3D, type Scene, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 
-import { dropEffect } from "./drop-effect";
+import { dropEffect } from "@/components/worn-look/drop-effect";
+import type { BodyPart, Effect } from "@/components/worn-look/fx-player";
 import { findBone } from "./engine-rig";
-import type { BodyPart, Effect } from "./fx-player";
 import { type AttachedEffect, FEET } from "./look";
 
 /** How long an effect has already been playing when it first shows. */
@@ -193,7 +193,7 @@ export function createFigureEffects(
 		if (placed.length === 0) {
 			return;
 		}
-		import("./fx-player")
+		import("@/components/worn-look/fx-player")
 			.then(({ loadEffect }) =>
 				Promise.all(
 					placed.map(({ on, point, want }) =>

@@ -57,7 +57,7 @@ import { flairNotFound, flairNotOwned, flairWrongKind } from "./errors";
 import { heldLegacyBadges } from "./legacy";
 import { ownedFlairIds, ownsFlair } from "./ownership";
 import { covered, type WearUpdate, writeWorn } from "./put-on";
-import { type FlairRow, wornFlair } from "./ref";
+import { type FlairRow, UNUSUAL_PROFILE_FIELD, wornLook } from "./ref";
 import { takeOffUpdate } from "./take-off";
 import { giveTitanHatNow } from "./titan-birthday";
 
@@ -83,16 +83,19 @@ export const toFlairItemDto = (item: FlairItem): FlairItemDto => ({
 	source: item.source,
 });
 
-/** What the player wears now (cleaned; `{}` when nothing). */
+/**
+ * What the player wears now (cleaned; `{}` when nothing), with the Unusual
+ * effect of their Wardrobe: the page draws their avatar from this answer.
+ */
 export async function equippedFlair(
 	steamId: string,
 	now: Date = new Date()
 ): Promise<FlairLoadout> {
 	const profile = await ProfileModel.findOne(
 		{ steamId },
-		{ flair: 1, plusUntil: 1 }
+		{ flair: 1, plusUntil: 1, [UNUSUAL_PROFILE_FIELD]: 1 }
 	).lean<FlairRow>();
-	return wornFlair(profile, now);
+	return wornLook(profile, now);
 }
 
 /**
@@ -112,7 +115,13 @@ export async function getMyFlair(
 		ownedFlairIds(steamId),
 		ProfileModel.findOne(
 			{ steamId },
-			{ ...FLAIR_PROFILE_FIELDS, credits: 1, flair: 1, plusUntil: 1 }
+			{
+				...FLAIR_PROFILE_FIELDS,
+				credits: 1,
+				flair: 1,
+				plusUntil: 1,
+				[UNUSUAL_PROFILE_FIELD]: 1,
+			}
 		).lean<ProfileNumbers & FlairRow & { credits?: number }>(),
 	]);
 	const [{ given, progress }, titanHat] = await Promise.all([
@@ -124,7 +133,7 @@ export async function getMyFlair(
 	return {
 		badgeYear: before.badge?.year ?? null,
 		credits: profile?.credits ?? 0,
-		equipped: wornFlair(profile, now),
+		equipped: wornLook(profile, now),
 		// One listing rule with the web (@hype/contracts/flair-listing): next
 		// year's birthday hat stays hidden until it can be given, and a season
 		// item the player does not own shows only while its season runs.

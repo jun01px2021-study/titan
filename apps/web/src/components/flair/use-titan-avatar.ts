@@ -39,17 +39,18 @@ export interface TitanAvatar {
 
 /**
  * The see-through picture of a look: drawn when the look changes. It is a
- * still of the head and shoulders, so of the Wardrobe only a worn unusual
- * effect goes on; a stance or a taunt would turn the face away.
+ * still of the head and shoulders with nothing of the Wardrobe: a stance or a
+ * taunt would turn the face away, and a worn Unusual effect is drawn over the
+ * avatar wherever it shows (PlayerAvatar, #1897).
  */
-function useBust(look: WornClassLook | null, unusual: string | undefined) {
+function useBust(look: WornClassLook | null) {
 	const { catalog, state } = useCatalog(
 		look?.class ?? DEFAULT_CLASS,
 		look !== null
 	);
 	const spec = useMemo(
-		() => (catalog && look ? wornSpec(catalog, look, { unusual }) : null),
-		[catalog, look, unusual]
+		() => (catalog && look ? wornSpec(catalog, look) : null),
+		[catalog, look]
 	);
 	const [drawn, setDrawn] = useState<{
 		look: WornClassLook;
@@ -114,7 +115,7 @@ export function useTitanAvatar({
 		[settled, tfClass, wornLook]
 	);
 	return {
-		...useBust(look, looks.data?.wardrobe?.unusual),
+		...useBust(look),
 		team: look?.team ?? "red",
 		tfClass,
 		worn: wornLook !== null,

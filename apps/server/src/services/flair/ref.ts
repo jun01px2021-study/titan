@@ -4,7 +4,9 @@
 // the same query: add `FLAIR_PROFILE_FIELD` to the projection and map the row
 // through `flairRefOf`. No extra query per row. Load `plusUntil` with it: a
 // member's own theme (#1783), nameplate, avatar frame and name style (#1630)
-// show only while their Titan+ runs.
+// show only while their Titan+ runs. Load `UNUSUAL_PROFILE_FIELD` too: the
+// worn Unusual effect is the Wardrobe's, and goes on the avatar with the flair
+// (#1897).
 import {
 	cleanLoadout,
 	type FlairLoadout,
@@ -12,16 +14,21 @@ import {
 } from "@hype/contracts/flair-catalog";
 import { isOwnPieceId, PIECE_KINDS } from "@hype/contracts/flair-piece-id";
 import { OWN_THEME_ID } from "@hype/contracts/theme-look";
+import { cleanWardrobe } from "@hype/contracts/wardrobe-catalog";
 
 import { isPlusActive } from "../core/badges";
 
 /** Profile field holding the equipped ids (add it to player projections). */
 export const FLAIR_PROFILE_FIELD = "flair";
 
+/** Profile field with the worn Unusual effect (it goes next to the flair). */
+export const UNUSUAL_PROFILE_FIELD = "wardrobe.unusual";
+
 /** What a profile row must have loaded for its flair. */
 export interface FlairRow {
 	flair?: unknown;
 	plusUntil?: Date | null;
+	wardrobe?: unknown;
 }
 
 /**
@@ -47,6 +54,16 @@ export function wornFlair(
 	});
 }
 
+/** The worn flair with the Unusual effect of the Wardrobe (#1897). */
+export function wornLook(
+	profile: FlairRow | null | undefined,
+	now: Date = new Date()
+): FlairLoadout {
+	const { unusual: _, ...flair } = wornFlair(profile, now);
+	const { unusual } = cleanWardrobe(profile?.wardrobe);
+	return unusual ? { ...flair, unusual } : flair;
+}
+
 /**
  * Public flair of a profile row: known ids of the right kind only, `null`
  * when nothing is worn (so rows without flair stay as small as before). A site
@@ -55,7 +72,7 @@ export function wornFlair(
 export function flairRefOf(
 	profile: FlairRow | null | undefined
 ): FlairLoadout | null {
-	const { siteTheme: _, ...loadout } = wornFlair(profile);
+	const { siteTheme: _, ...loadout } = wornLook(profile);
 	return isEmptyLoadout(loadout) ? null : loadout;
 }
 
@@ -63,6 +80,6 @@ export function flairRefOf(
 export function ownFlairRefOf(
 	profile: FlairRow | null | undefined
 ): FlairLoadout | null {
-	const loadout = wornFlair(profile);
+	const loadout = wornLook(profile);
 	return loadout.siteTheme || !isEmptyLoadout(loadout) ? loadout : null;
 }

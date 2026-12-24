@@ -8,7 +8,11 @@ import {
 	isBirthdayToday,
 	type StoredBirthday,
 } from "../core/birthday";
-import { FLAIR_PROFILE_FIELD, flairRefOf } from "../flair/ref";
+import {
+	FLAIR_PROFILE_FIELD,
+	flairRefOf,
+	UNUSUAL_PROFILE_FIELD,
+} from "../flair/ref";
 import {
 	activeLoadoutPreset,
 	loadNameTags,
@@ -34,6 +38,7 @@ export interface ProfileLean {
 	stats?: Record<string, number | undefined>;
 	steamId: string;
 	userId: mongoose.Types.ObjectId;
+	wardrobe?: unknown;
 }
 
 const HEX_COLOR = /^[0-9a-f]{3,8}$/i;
@@ -59,6 +64,7 @@ export const PLAYER_PROJECTION = {
 	nameColor: 1,
 	plusUntil: 1,
 	steamId: 1,
+	[UNUSUAL_PROFILE_FIELD]: 1,
 	userId: 1,
 } as const;
 

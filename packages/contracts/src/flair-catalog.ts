@@ -96,12 +96,20 @@ export const FLAIR_ITEM_ID_MAX = PIECE_ID_MAX;
  * their own slots (#1850). A Titan+ member's own theme (#1783) sits in the
  * same slot under OWN_THEME_ID, with the whole design in `own`
  * (./theme-look), and covers every kind a design dresses.
+ *
+ * `unusual` is the Unusual effect over the avatar (#1897). It is an item of
+ * the Wardrobe (./wardrobe-catalog) and stored there; the server adds it to
+ * what it sends, so every avatar with a frame gets the effect too.
  */
 export type FlairLoadout = Partial<Record<FlairKind, string>> & {
 	badgeYear?: number;
 	own?: OwnTheme;
 	themeOver?: FlairKind[];
+	unusual?: string;
 };
+
+/** The id of an Unusual effect. Which ones exist is the Wardrobe's to say. */
+const UNUSUAL_ID = /^unusual-[a-z0-9-]{1,56}$/;
 
 // A theme that is not out yet can be drawn, but is in no list (./flair-themes).
 const BY_ID = new Map([...FLAIR, ...COMING_FLAIR].map((i) => [i.id, i]));
@@ -175,6 +183,7 @@ function cleanOver(raw: unknown, worn: FlairLoadout): FlairKind[] | undefined {
  * stays only next to a worn Titan 2 Legacy medal and only as a real year;
  * `themeOver` only next to a worn theme, for kinds with a piece of their own;
  * `own` only with OWN_THEME_ID in the theme slot, and that id only with it.
+ * `unusual` stays when it has the shape of such an id.
  */
 export function cleanLoadout(raw: unknown): FlairLoadout {
 	const out: FlairLoadout = {};
@@ -203,6 +212,10 @@ export function cleanLoadout(raw: unknown): FlairLoadout {
 	const over = cleanOver(record.themeOver, out);
 	if (over) {
 		out.themeOver = over;
+	}
+	const { unusual } = record;
+	if (typeof unusual === "string" && UNUSUAL_ID.test(unusual)) {
+		out.unusual = unusual;
 	}
 	return out;
 }
@@ -307,7 +320,8 @@ export const takeOffFlairSet = (
 export const isEmptyLoadout = (loadout: FlairLoadout | null | undefined) =>
 	!(
 		loadout &&
-		FLAIR_KINDS.some(
-			(kind) => isSeenByOthers(kind) && loadout[kind] !== undefined
-		)
+		(loadout.unusual !== undefined ||
+			FLAIR_KINDS.some(
+				(kind) => isSeenByOthers(kind) && loadout[kind] !== undefined
+			))
 	);

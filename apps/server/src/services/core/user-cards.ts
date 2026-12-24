@@ -10,7 +10,11 @@ import type { NameTags } from "@hype/contracts/name-tags";
 import type { TitleRef } from "@hype/contracts/titles-catalog";
 import { mongoose, ProfileModel, UserModel } from "@hype/db";
 
-import { FLAIR_PROFILE_FIELD, flairRefOf } from "../flair/ref";
+import {
+	FLAIR_PROFILE_FIELD,
+	flairRefOf,
+	UNUSUAL_PROFILE_FIELD,
+} from "../flair/ref";
 import {
 	activeLoadoutPreset,
 	loadNameTags,
@@ -98,6 +102,7 @@ interface ProfileRow {
 	steamId: string;
 	userId: mongoose.Types.ObjectId;
 	username?: string | null;
+	wardrobe?: unknown;
 }
 
 interface UserRow {
@@ -108,7 +113,7 @@ interface UserRow {
 	steamId?: string | null;
 }
 
-const PROFILE_FIELDS = `userId steamId name avatar nameColor chatRainbowName score rebirth plusUntil username legacyId settings.undercover ${FLAIR_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
+const PROFILE_FIELDS = `userId steamId name avatar nameColor chatRainbowName score rebirth plusUntil username legacyId settings.undercover ${FLAIR_PROFILE_FIELD} ${UNUSUAL_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
 
 function toCard(
 	userId: string,
@@ -292,6 +297,7 @@ export async function loadProfileCards(
 			nameColor: 1,
 			plusUntil: 1,
 			steamId: 1,
+			[UNUSUAL_PROFILE_FIELD]: 1,
 			userId: 1,
 		},
 		{ session: session ?? undefined }

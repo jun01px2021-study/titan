@@ -98,6 +98,14 @@ test("the Contributor mark and the guild tag come with it (#766)", async () => {
 	});
 });
 
+test("so does the worn Unusual effect of the Wardrobe (#1897)", async () => {
+	const unusual = "unusual-circling-heart";
+	await player(12, { score: 90_000, wardrobe: { unusual } });
+	expect((await readLevelTags([id(12)])).levels).toEqual({
+		[id(12)]: { ...LEVEL_1, flair: { unusual } },
+	});
+});
+
 test("worn flair comes with it, only items that exist (#1604)", async () => {
 	await player(10, { flair: { hat: "hat-party" }, score: 90_000 });
 	await player(11, { flair: { hat: "hat-nope" }, score: 90_000 });

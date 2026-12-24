@@ -13,7 +13,10 @@
 # Wardrobe ids, "all" for every one:
 #   gh workflow run item-art.yml -f wardrobe=true -f items=all
 # With backdrops=true it draws a still of every avatar backdrop (titan#1833,
-# apps/web/scripts/backdrop-art, for public/avatars/backdrop).
+# apps/web/scripts/backdrop-art, for public/avatars/backdrop). With
+# unusuals=true it draws the stills of TF2's Unusual effects for avatars
+# (titan#1897, apps/web/scripts/unusual-art, for public/art/unusual); `items`
+# then takes effect ids, "all" for every one, or "" for the new ones.
 name: Item art
 
 on:
@@ -35,6 +38,11 @@ on:
         type: boolean
       backdrops:
         description: "Draw the avatar backdrops (public/avatars/backdrop) instead"
+        required: false
+        default: false
+        type: boolean
+      unusuals:
+        description: "Draw the Unusual effects of avatars (public/art/unusual) instead"
         required: false
         default: false
         type: boolean
@@ -68,7 +76,7 @@ jobs:
         working-directory: apps/web
         run: bunx playwright install --with-deps chromium
       - name: Render
-        if: ${{ !inputs.medals && !inputs.wardrobe && !inputs.backdrops }}
+        if: ${{ !inputs.medals && !inputs.wardrobe && !inputs.backdrops && !inputs.unusuals }}
         env:
           ITEMS: ${{ inputs.items }}
         # ITEMS is split into names on purpose.
@@ -85,6 +93,12 @@ jobs:
       - name: Render avatar backdrops
         if: ${{ inputs.backdrops }}
         run: bun apps/web/scripts/backdrop-art/render-backdrop-art.ts --out "$RUNNER_TEMP/item-art/backdrops"
+      - name: Render Unusual effects
+        if: ${{ inputs.unusuals }}
+        env:
+          ITEMS: ${{ inputs.items }}
+        # ITEMS is split into ids on purpose.
+        run: bun apps/web/scripts/unusual-art/render-unusual-art.ts --out "$RUNNER_TEMP/item-art/unusual" $ITEMS
       # Also after a time-out: the pictures that did come out.
       - if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

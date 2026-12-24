@@ -9,7 +9,7 @@ import {
 	Vector3,
 } from "three";
 
-import { Effect, type EffectOptions } from "./fx-player";
+import { Effect, type EffectOptions } from "@/components/worn-look/fx-player";
 
 /** One game unit in metres (fx-shared.js). */
 const UNIT = 0.0254;
@@ -261,4 +261,25 @@ describe("the parts of a respawn effect", () => {
 		);
 		expect(effect.particles).toBe(0);
 	});
+});
+
+test("an effect that bursts once starts again after the game's own pause", () => {
+	const burst = system({
+		initializers: [{ ...LASTS, lifetime_max: 0.5, lifetime_min: 0.5 }],
+		operators: [{ fn: "Lifespan Decay" }],
+	});
+	const left = (seconds: number, attach?: object) => {
+		const effect = new Effect(
+			{ attach, materials: { spark: { additive: false } }, systems: [burst] },
+			{ spark: new Texture() },
+			new Scene(),
+			feet()
+		);
+		effect.update(seconds);
+		return effect.particles;
+	};
+	expect(left(0.2)).toBe(1);
+	expect(left(1.2)).toBe(0);
+	expect(left(0.8, { refire_time: 1 })).toBe(0);
+	expect(left(1.2, { refire_time: 1 })).toBe(1);
 });

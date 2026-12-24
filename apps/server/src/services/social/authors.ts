@@ -20,7 +20,11 @@ import {
 	USER_BADGE_LABELS,
 	userBadge,
 } from "../core/user-cards";
-import { FLAIR_PROFILE_FIELD, flairRefOf } from "../flair/ref";
+import {
+	FLAIR_PROFILE_FIELD,
+	flairRefOf,
+	UNUSUAL_PROFILE_FIELD,
+} from "../flair/ref";
 import {
 	activeLoadoutPreset,
 	loadNameTags,
@@ -87,10 +91,11 @@ interface ProfileLean {
 	steamId: string;
 	userId: mongoose.Types.ObjectId;
 	username?: string | null;
+	wardrobe?: unknown;
 }
 
 // `settings.undercover`: staff who go undercover (#1242) show no staff badge.
-export const AUTHOR_PROFILE_FIELDS = `userId steamId name avatar nameColor score rebirth plusUntil username legacyId settings.undercover ${FLAIR_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
+export const AUTHOR_PROFILE_FIELDS = `userId steamId name avatar nameColor score rebirth plusUntil username legacyId settings.undercover ${FLAIR_PROFILE_FIELD} ${UNUSUAL_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
 
 export function toAuthorSummary(
 	profile: ProfileLean,

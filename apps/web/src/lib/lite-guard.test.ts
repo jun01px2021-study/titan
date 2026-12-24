@@ -64,6 +64,9 @@ const DECIDED_IN: Record<string, string> = {
 		"apps/web/src/components/xmas/gift-3d/gift-3d.tsx",
 	"packages/site/src/components/badges-3d/badge-stage.ts":
 		"packages/site/src/components/badges-3d/badge-3d.tsx",
+	// The backdrop of an item (unusual-backdrop.tsx) asks there too.
+	"packages/site/src/components/worn-look/fx-frame.ts":
+		"packages/site/src/components/flair/unusual-motion.tsx",
 };
 /** 3D that a player opens on purpose, or that isn't a view at all. */
 const ON_PURPOSE = [

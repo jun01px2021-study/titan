@@ -5,7 +5,11 @@
 import type { TitlePlayer } from "@hype/contracts/titles";
 import { type mongoose, ProfileModel } from "@hype/db";
 
-import { FLAIR_PROFILE_FIELD, flairRefOf } from "../flair/ref";
+import {
+	FLAIR_PROFILE_FIELD,
+	flairRefOf,
+	UNUSUAL_PROFILE_FIELD,
+} from "../flair/ref";
 import {
 	activeLoadoutPreset,
 	loadNameTags,
@@ -14,7 +18,7 @@ import {
 
 const HEX_COLOR = /^[0-9a-f]{3,8}$/i;
 
-const PLAYER_FIELDS = `userId steamId name avatar nameColor plusUntil settings.privateProfile ${FLAIR_PROFILE_FIELD}`;
+const PLAYER_FIELDS = `userId steamId name avatar nameColor plusUntil settings.privateProfile ${FLAIR_PROFILE_FIELD} ${UNUSUAL_PROFILE_FIELD}`;
 
 interface HolderProfile {
 	avatar?: string;
@@ -25,6 +29,7 @@ interface HolderProfile {
 	settings?: { privateProfile?: boolean | null } | null;
 	steamId: string;
 	userId: unknown;
+	wardrobe?: unknown;
 }
 
 const toTitlePlayer = (p: HolderProfile): TitlePlayer => ({

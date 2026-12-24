@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { BackdropArt, FrameArt, TeamWall } from "./art";
 import { type FlairContext, ownerAttr, wornId } from "./flair-model";
+import { UnusualArt } from "./unusual-art";
 
 /*
  * The hat drawings are a chunk of their own (hat-art.tsx): most players wear
@@ -20,8 +21,9 @@ const HatArt = dynamic(() => import("./hat-art").then((m) => m.HatArt), {
 /**
  * Wraps an existing avatar (the site's `<Avatar>` and its fallback, passed as
  * children, not forked) and draws the player's backdrop behind it and their
- * frame and hat over it. All three are absolute, so nothing around the avatar
- * moves; a player with none of them gets their avatar back untouched.
+ * Unusual effect, frame and hat over it. All are absolute, so nothing around
+ * the avatar moves; a player with none of them gets their avatar back
+ * untouched.
  *
  * The backdrop comes first, so the avatar (positioned, like `<Avatar>`)
  * paints over it: it shows through a see-through picture (the in-game look)
@@ -55,7 +57,8 @@ export function PlayerAvatar({
 		flair === undefined ? look?.backdrop : wornId(flair, "backdrop");
 	const frame = wornId(flair, "frame");
 	const hat = wornId(flair, "hat");
-	if (!(look || backdrop || frame || hat)) {
+	const unusual = flair?.unusual;
+	if (!(look || backdrop || frame || hat || unusual)) {
 		return children;
 	}
 	return (
@@ -67,6 +70,7 @@ export function PlayerAvatar({
 			{look ? <TeamWall team={look.team} /> : null}
 			{backdrop ? <BackdropArt id={backdrop} /> : null}
 			{children}
+			{unusual ? <UnusualArt context={context} id={unusual} /> : null}
 			{frame ? <FrameArt id={frame} /> : null}
 			{hat ? <HatArt id={hat} /> : null}
 		</span>

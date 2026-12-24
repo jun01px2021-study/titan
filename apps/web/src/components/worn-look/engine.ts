@@ -26,6 +26,7 @@ import {
 	WebGLRenderTarget,
 } from "three";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { Effect } from "@/components/worn-look/fx-player";
 import { borrowClips } from "./engine-clip";
 import { createFigureEffects } from "./engine-effects";
 import {
@@ -39,7 +40,6 @@ import { isMesh, type Owned, prepare } from "./engine-materials";
 import { bestStillTime, bonemerge, findBone } from "./engine-rig";
 import { openSurface } from "./engine-shared";
 import { createTurn } from "./engine-turn";
-import type { Effect } from "./fx-player";
 import { type AttachedEffect, FEET } from "./look";
 
 export interface ViewerOptions {
@@ -200,7 +200,7 @@ async function loadWornEffect(
 	owned: Owned
 ): Promise<Effect | null> {
 	try {
-		const { loadEffect } = await import("./fx-player");
+		const { loadEffect } = await import("@/components/worn-look/fx-player");
 		const effect = await loadEffect(wanted.base, wanted.id, scene, anchor);
 		for (const texture of Object.values(effect.textures)) {
 			owned.textures.add(texture);

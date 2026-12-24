@@ -24,7 +24,11 @@ import {
 
 import { activeBanFilter } from "@hype/db/lib/bans";
 
-import { FLAIR_PROFILE_FIELD, flairRefOf } from "../flair/ref";
+import {
+	FLAIR_PROFILE_FIELD,
+	flairRefOf,
+	UNUSUAL_PROFILE_FIELD,
+} from "../flair/ref";
 import { countryCode } from "../stats/countries";
 
 import { addDays, dayPeriod, weekDays, weekStartKey } from "./periods";
@@ -56,9 +60,10 @@ interface ProfileRow {
 	settings?: { privateProfile?: boolean | null } | null;
 	steamId: string;
 	userId: mongoose.Types.ObjectId;
+	wardrobe?: unknown;
 }
 
-const PROFILE_FIELDS = `userId steamId name avatar nameColor country plusUntil settings.privateProfile ${FLAIR_PROFILE_FIELD}`;
+const PROFILE_FIELDS = `userId steamId name avatar nameColor country plusUntil settings.privateProfile ${FLAIR_PROFILE_FIELD} ${UNUSUAL_PROFILE_FIELD}`;
 
 const toPlayer = (p: ProfileRow): TitlePlayer => ({
 	avatar: p.avatar ?? "",

@@ -87,7 +87,8 @@ const badgeYearSchema = z
  * `theme` is the look of the page; `themeOver` names the kinds it covers
  * whose own piece shows on top of it. `own` is the design of a Titan+ member's own
  * theme, there while `theme` is "theme-own". `siteTheme` is the look of the
- * whole website, for the player who wears it only (#1784).
+ * whole website, for the player who wears it only (#1784). `unusual` is the
+ * Unusual effect of the Wardrobe over the avatar (#1897).
  */
 export const flairLoadoutSchema = z
 	.object({
@@ -104,6 +105,7 @@ export const flairLoadoutSchema = z
 		siteTheme: z.string().optional(),
 		theme: z.string().optional(),
 		themeOver: z.array(flairKindSchema).optional(),
+		unusual: z.string().optional(),
 	})
 	.meta({ id: "FlairLoadout" });
 

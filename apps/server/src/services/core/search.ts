@@ -11,7 +11,7 @@ import type { TitleRef } from "@hype/contracts/titles-catalog";
 import { ProfileModel } from "@hype/db";
 import { isSteamId64 } from "@hype/db/lib/steamid";
 
-import { flairRefOf } from "../flair/ref";
+import { flairRefOf, UNUSUAL_PROFILE_FIELD } from "../flair/ref";
 import { activeLoadoutPreset, loadNameTags } from "../inventory/name-tags";
 import { titleRefOf } from "../titles/holders";
 
@@ -74,6 +74,7 @@ interface ProfileLike {
 	steamId: string;
 	userId: unknown;
 	username?: string | null;
+	wardrobe?: unknown;
 }
 
 export const toUserHit = (p: ProfileLike): UserSearchHit => ({
@@ -119,6 +120,7 @@ export const USER_HIT_FIELDS = {
 	rebirth: 1,
 	score: 1,
 	steamId: 1,
+	[UNUSUAL_PROFILE_FIELD]: 1,
 	userId: 1,
 	username: 1,
 } as const;

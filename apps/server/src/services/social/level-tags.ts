@@ -21,7 +21,11 @@ import {
 	SHOWN_LEVEL_FIELDS,
 	type ShownLevelSource,
 } from "../core/shown-level";
-import { FLAIR_PROFILE_FIELD, flairRefOf } from "../flair/ref";
+import {
+	FLAIR_PROFILE_FIELD,
+	flairRefOf,
+	UNUSUAL_PROFILE_FIELD,
+} from "../flair/ref";
 import { cached } from "../stats/cache";
 
 const CACHE_MS = 2 * 60_000;
@@ -41,6 +45,7 @@ export async function readLevelTags(
 			plusUntil: 1,
 			"settings.undercover": 1,
 			steamId: 1,
+			[UNUSUAL_PROFILE_FIELD]: 1,
 			userId: 1,
 			...SHOWN_LEVEL_FIELDS,
 		}
@@ -51,6 +56,7 @@ export async function readLevelTags(
 			settings?: { undercover?: boolean | null } | null;
 			steamId: string;
 			userId: mongoose.Types.ObjectId;
+			wardrobe?: unknown;
 		})[]
 	>();
 	const [marks, users] = await Promise.all([

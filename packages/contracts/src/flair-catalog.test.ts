@@ -33,6 +33,7 @@ import {
 	themeBundleCents,
 	themeOfSetItem,
 	themeSetIds,
+	wearFlair,
 } from "./flair-catalog";
 import {
 	LEGEND_BANNER_IDS,
@@ -372,6 +373,23 @@ describe("flair catalogue", () => {
 		expect(
 			isEmptyLoadout({ hat: "hat-party", siteTheme: "site-mann-co" })
 		).toBe(false);
+	});
+
+	test("a worn Unusual effect is kept, and is something others see (#1897)", () => {
+		const unusual = "unusual-burning-flames";
+		expect(cleanLoadout({ unusual })).toEqual({ unusual });
+		expect(cleanLoadout({ unusual: "unusual-13" })).toEqual({
+			unusual: "unusual-13",
+		});
+		for (const wrong of ["hat-party", "unusual-", "unusual-A b", 13, null]) {
+			expect(cleanLoadout({ unusual: wrong })).toEqual({});
+		}
+		expect(isEmptyLoadout({ unusual })).toBe(false);
+		// Another piece put on or taken off leaves it.
+		expect(wearFlair({ unusual }, "hat", "hat-party")).toEqual({
+			hat: "hat-party",
+			unusual,
+		});
 	});
 
 	test("only shop items can ever be traded or refunded", () => {

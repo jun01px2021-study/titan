@@ -1,14 +1,24 @@
 "use client";
 
 import type { OwnedWearable } from "@hype/contracts/inventory";
-import { siteItemOfLegacyId } from "@hype/contracts/site-items";
+import {
+	siteItemOfFunction,
+	siteItemOfLegacyId,
+} from "@hype/contracts/site-items";
+import {
+	type WardrobeKind,
+	wardrobeKindOf,
+} from "@hype/contracts/wardrobe-catalog";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, ShirtIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ComponentProps, type ReactNode, useState } from "react";
+import { useMyWardrobe } from "@/components/commerce/use-site-shop";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { useWearFlair } from "@/components/flair/wear-button";
+import { useWearWardrobe } from "@/components/wardrobe/use-wear-wardrobe";
+import { toast } from "@/lib/toast";
 import { wornText } from "./equip-words";
 import { useOwnedWearables } from "./use-loadout";
 
@@ -61,6 +71,36 @@ function SiteLookEquip({ id, ...look }: Look & { id: string }) {
 	);
 }
 
+/** A site look of the Wardrobe: the player's figure wears it at once, and an
+ * Unusual their avatar too (#1897). */
+function WardrobeEquip({
+	id,
+	kind,
+	...look
+}: Look & { id: string; kind: WardrobeKind }) {
+	const wear = useWearWardrobe();
+	const { data } = useMyWardrobe();
+	const worn = data?.equipped[kind] === id;
+	const put = () =>
+		wear.mutate(
+			{ itemId: id, kind },
+			{
+				onSuccess: () =>
+					toast.success("Equipped", {
+						description:
+							kind === "unusual"
+								? "It shows on your avatar and your profile."
+								: "It shows on your profile.",
+					}),
+			}
+		);
+	return (
+		<Button busy={wear.isPending} disabled={worn} onClick={put} {...look}>
+			<ButtonBody worn={worn ? "Equipped" : null} />
+		</Button>
+	);
+}
+
 function LoadoutEquip({
 	activePreset,
 	className,
@@ -106,7 +146,22 @@ export function EquipButton({
 	if (!owned) {
 		return null;
 	}
-	const site = siteItemOfLegacyId(item.legacyId);
+	// TF2's own looks have no number of ours, only a function.
+	const site =
+		siteItemOfLegacyId(item.legacyId) ?? siteItemOfFunction(item.function);
+	const kind =
+		site?.source === "wardrobe" ? wardrobeKindOf(site.id) : undefined;
+	if (site && kind) {
+		return (
+			<WardrobeEquip
+				id={site.id}
+				kind={kind}
+				size={size}
+				variant={variant}
+				{...look}
+			/>
+		);
+	}
 	return site ? (
 		<SiteLookEquip id={site.id} size={size} variant={variant} {...look} />
 	) : (

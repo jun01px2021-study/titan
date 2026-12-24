@@ -18,6 +18,7 @@ import { SiteThemeThumb } from "@/components/site-themes/site-theme-thumb";
 import { WardrobeFigure } from "@/components/wardrobe/wardrobe-figure";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { UnusualTryOn } from "./unusual-try-on";
 
 // The 3D figure: loaded when an unusual's preview opens.
 const UnusualStage = dynamic(
@@ -130,6 +131,9 @@ export function SiteLookPreview({
 				<FlairTryOn compact={compact} item={flair} />
 			) : null}
 			{piece && live ? <UnusualStage item={piece} /> : null}
+			{live && piece?.kind === "unusual" ? (
+				<UnusualTryOn id={piece.id} />
+			) : null}
 			{piece && !live ? (
 				<div className="aspect-[4/3]">
 					<WardrobeFigure item={piece} />

@@ -29,6 +29,7 @@ import { createdIsoOf } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
+import { UNUSUAL_PROFILE_FIELD } from "../flair/ref";
 import { calculateLevel } from "./level";
 import { notify } from "./notifications";
 import {
@@ -407,6 +408,7 @@ const USER_FIELDS = {
 	plusUntil: 1,
 	score: 1,
 	steamId: 1,
+	[UNUSUAL_PROFILE_FIELD]: 1,
 	userId: 1,
 	username: 1,
 } as const;
