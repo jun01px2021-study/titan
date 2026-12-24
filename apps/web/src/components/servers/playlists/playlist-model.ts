@@ -16,6 +16,8 @@ export { playlistKey } from "@hype/contracts/playlists";
 
 /** A tag on a playlist tile, each from live data. */
 export type PlaylistTag =
+	/** Every seat on every one of its servers is taken. */
+	| { kind: "full"; label: string }
 	/** Today's daily raid runs on it ("2X gems and XP"). */
 	| { kind: "raid"; label: string }
 	/** An awake legend spawns on its robot maps (titan-legends.sp: mvm_). */
@@ -45,6 +47,8 @@ export interface Playlist {
 	/** Its servers that are up, in no particular order. */
 	rows: Row[];
 	servers: number;
+	/** The most people one of its servers takes: how big a party fits. */
+	size: number;
 	tags: PlaylistTag[];
 }
 
@@ -114,6 +118,9 @@ const NO_LIVE: PlaylistLive = { legend: null, raidMultiplier: null };
 
 function tagsOf(rows: readonly Row[], live: PlaylistLive): PlaylistTag[] {
 	const tags: PlaylistTag[] = [];
+	if (rows.every((row) => row.occupancy === "full")) {
+		tags.push({ kind: "full", label: "Full" });
+	}
 	if (rows.some((row) => row.server.dailyRaid)) {
 		tags.push({
 			kind: "raid",
@@ -180,6 +187,7 @@ export function playlistsOf(
 			players: group.rows.reduce((sum, row) => sum + row.humans, 0),
 			rows: group.rows,
 			servers: group.rows.length,
+			size: Math.max(...group.rows.map((row) => row.slots)),
 			tags: tagsOf(group.rows, live),
 		});
 	}
@@ -208,6 +216,30 @@ export function pickPlaylist(
 		playlists[0] ??
 		null
 	);
+}
+
+/** This many tiles stand on the wide stage; the picker shows them all. */
+export const RAIL_TILES = 3;
+
+/**
+ * The rail's order: the list's own, but a picked playlist from further down
+ * takes the last of the places that show, so the pick is always on the stage.
+ */
+export function railPlaylists(
+	playlists: readonly Playlist[],
+	picked: string | null
+): Playlist[] {
+	const at = playlists.findIndex((p) => p.key === picked);
+	const pick = playlists[at];
+	if (!pick || at < RAIL_TILES) {
+		return [...playlists];
+	}
+	const rest = playlists.filter((p) => p !== pick);
+	return [
+		...rest.slice(0, RAIL_TILES - 1),
+		pick,
+		...rest.slice(RAIL_TILES - 1),
+	];
 }
 
 /** "5 playing", "1 playing", "Nobody yet" for the tile's live count. */

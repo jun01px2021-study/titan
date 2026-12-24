@@ -280,7 +280,11 @@ export function PlayView({
 			<PlayHero
 				card={
 					playlist && target ? (
-						<PlaylistCard playlist={playlist} target={target} />
+						<PlaylistCard
+							playingHere={self?.server.serverId === target.server.serverId}
+							playlist={playlist}
+							target={target}
+						/>
 					) : undefined
 				}
 				fallback={fallback}

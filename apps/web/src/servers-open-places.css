@@ -1,0 +1,31 @@
+/*
+ * A free place in the squad on the Play page's stage (servers-play.css): a
+ * small mark at the squad's feet, not an empty card, so the eye stays on the
+ * people who are there.
+ */
+@layer components {
+	.lobby-flank-slot[data-outer]:has(> .lobby-mate-open) {
+		margin-bottom: 0;
+		scale: none;
+	}
+	.lobby-mate-open .lobby-mate-figure {
+		width: 3.25rem;
+		aspect-ratio: 1;
+		color: oklch(1 0 0 / 0.75);
+		background: oklch(0 0 0 / 0.4);
+		border-radius: 9999px;
+	}
+	.lobby-mate-open .lobby-mate-name {
+		font-weight: 500;
+		opacity: 0.8;
+	}
+	.lobby-squad-open {
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		color: oklch(1 0 0 / 0.75);
+		background: oklch(0 0 0 / 0.4);
+		border-radius: 9999px;
+	}
+}

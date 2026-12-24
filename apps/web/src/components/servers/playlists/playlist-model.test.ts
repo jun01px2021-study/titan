@@ -11,6 +11,7 @@ import {
 	playlistLine,
 	playlistName,
 	playlistsOf,
+	railPlaylists,
 } from "./playlist-model";
 
 const rows = (servers: ServerView[]) =>
@@ -98,6 +99,49 @@ describe("playlistsOf", () => {
 			"+50% XP",
 		]);
 		expect(list.every((p) => p.tags.length === 0)).toBe(true);
+	});
+});
+
+describe("party size and full", () => {
+	const [mvm, x1000] = playlistsOf(
+		rows([
+			server(1, { map: "mvm_decoy", name: "MvM", people: 10, slots: 10 }),
+			server(2, { name: "x1000 #1", people: 4, slots: 4 }),
+			server(3, { name: "x1000 #2", people: 1, slots: 32 }),
+		])
+	);
+
+	test("the size is its largest server", () => {
+		expect([mvm?.size, x1000?.size]).toEqual([10, 32]);
+	});
+	test("full only when no server of it has a seat", () => {
+		expect(mvm?.tags.map((t) => t.label)).toEqual(["Full"]);
+		expect(mvm?.best).toBeNull();
+		expect(x1000?.tags).toEqual([]);
+	});
+});
+
+describe("railPlaylists", () => {
+	const list = playlistsOf(
+		rows([
+			server(1, { name: "A", people: 5 }),
+			server(2, { name: "B", people: 4 }),
+			server(3, { name: "C", people: 3 }),
+			server(4, { name: "D", people: 2 }),
+			server(5, { name: "E", people: 1 }),
+		])
+	);
+	const order = (picked: string | null) =>
+		railPlaylists(list, picked)
+			.map((p) => p.name)
+			.join("");
+
+	test("a pick that shows already moves nothing", () => {
+		expect(order("b")).toBe("ABCDE");
+		expect(order(null)).toBe("ABCDE");
+	});
+	test("a pick from further down takes the third place", () => {
+		expect(order("e")).toBe("ABECD");
 	});
 });
 

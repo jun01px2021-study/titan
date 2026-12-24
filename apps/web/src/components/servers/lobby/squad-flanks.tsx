@@ -114,9 +114,9 @@ function OpenSlot() {
 	return (
 		<span className="lobby-mate lobby-mate-open">
 			<span aria-hidden="true" className="lobby-mate-figure">
-				<UserPlusIcon className="size-6" />
+				<UserPlusIcon className="size-5" />
 			</span>
-			<span className="lobby-mate-name">Open slot, join to fill it</span>
+			<span className="lobby-mate-name">Open slot</span>
 		</span>
 	);
 }
@@ -209,7 +209,8 @@ export function SquadFaces({
 				) : (
 					// biome-ignore lint/suspicious/noArrayIndexKey: open slots are places, not people
 					<li className="lobby-squad-open" key={`open-${index}`}>
-						<span className="sr-only">Open slot, join to fill it</span>
+						<UserPlusIcon aria-hidden="true" className="size-4" />
+						<span className="sr-only">Open slot</span>
 					</li>
 				)
 			)}

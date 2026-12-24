@@ -11,11 +11,11 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { useQuery } from "@tanstack/react-query";
-import { LayoutGridIcon, ListIcon } from "lucide-react";
+import { CheckIcon, LayoutGridIcon, ListIcon, UsersIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { Settled } from "@/components/site/settled";
 import { api } from "@/lib/api-client";
@@ -39,6 +39,8 @@ import {
 	pickPlaylist,
 	playingLabel,
 	playlistsOf,
+	RAIL_TILES,
+	railPlaylists,
 } from "./playlist-model";
 
 /** The pick, kept on this device so the stage opens on it next time. */
@@ -140,10 +142,10 @@ function Art({ src }: { src: string }) {
 /** A tile has room for its two strongest tags; the card shows them all. */
 const TILE_TAGS = 2;
 
-/** This many tiles show on the rail; more, and "All playlists" lists them. */
-const RAIL_TILES = 3;
+/** Up to this many, the picker is two tiles wide; more, and it is three. */
+const TWO_COLUMNS = 6;
 
-/** One large mode tile: key art, tags, name, one line, the live count. */
+/** One large mode tile: key art, tags, name, the live count. */
 function Tile({
 	playlist,
 	on,
@@ -168,7 +170,6 @@ function Tile({
 			</span>
 			<span className="playlist-tile-body">
 				<span className="playlist-tile-name">{playlist.name}</span>
-				<span className="playlist-tile-line">{playlist.line}</span>
 				<span className="playlist-tile-foot">
 					<Live players={playlist.players} />
 					<span>{countLabel(playlist.servers, "server")}</span>
@@ -178,9 +179,68 @@ function Tile({
 	);
 }
 
+/** One playlist in the picker: large art, what it is, and who is on it. */
+function PickTile({
+	playlist,
+	on,
+	onPick,
+	pickedRef,
+}: {
+	playlist: Playlist;
+	on: boolean;
+	onPick: (key: string) => void;
+	/** Set on the picked tile: the picker opens with the focus on it. */
+	pickedRef: RefObject<HTMLButtonElement | null>;
+}) {
+	return (
+		<button
+			aria-pressed={on}
+			className="playlist-tile playlist-pick"
+			data-mode={playlist.mode.key}
+			onClick={() => onPick(playlist.key)}
+			ref={on ? pickedRef : undefined}
+			type="button"
+		>
+			<Art src={playlist.cover} />
+			<span aria-hidden="true" className="playlist-tile-scrim" />
+			<span className="flex items-start justify-between gap-2">
+				<span className="playlist-tile-tags">
+					<Tags tags={playlist.tags} />
+				</span>
+				{on ? (
+					<span aria-hidden="true" className="playlist-picked">
+						<CheckIcon className="size-3.5" />
+						<span className="max-sm:hidden">Picked</span>
+					</span>
+				) : null}
+			</span>
+			<span className="playlist-tile-body">
+				<span className="playlist-tile-name">{playlist.name}</span>
+				<span className="playlist-tile-line max-sm:hidden">
+					{playlist.line}
+				</span>
+				<span className="playlist-tile-foot">
+					<Live players={playlist.players} />
+					{playlist.size > 0 ? (
+						<span className="inline-flex items-center gap-1">
+							<UsersIcon aria-hidden="true" className="size-3.5" />
+							Up to {playlist.size}
+							<span className="max-sm:sr-only">players</span>
+						</span>
+					) : null}
+					<span className="max-sm:hidden">
+						{countLabel(playlist.servers, "server")}
+					</span>
+				</span>
+			</span>
+		</button>
+	);
+}
+
 /**
- * Every playlist in one list, from the rail's "All playlists": a centred
- * dialog on a desktop, a bottom drawer on a phone (dialog.tsx).
+ * The playlist picker, from the rail's "All playlists": every playlist as a
+ * picture in a grid, in a wide dialog on a desktop and a bottom drawer on a
+ * phone (dialog.tsx).
  */
 function AllPlaylists({
 	playlists,
@@ -192,6 +252,7 @@ function AllPlaylists({
 	onPick: (key: string) => void;
 }) {
 	const [open, setOpen] = useState(false);
+	const pickedRef = useRef<HTMLButtonElement>(null);
 	return (
 		<>
 			<button
@@ -204,45 +265,30 @@ function AllPlaylists({
 				<span className="tabular-nums opacity-70">{playlists.length}</span>
 			</button>
 			<Dialog onOpenChange={setOpen} open={open}>
-				<DialogContent className="sm:max-w-lg">
+				<DialogContent className="sm:max-w-4xl sm:p-6" initialFocus={pickedRef}>
 					<DialogHeader>
-						<DialogTitle>Playlists</DialogTitle>
+						<DialogTitle className="font-display font-extrabold text-2xl uppercase leading-none">
+							Playlists
+						</DialogTitle>
 						<DialogDescription>
-							Pick what you play. PLAY then joins its best server for you.
+							Pick what you play. PLAY joins its best server.
 						</DialogDescription>
 					</DialogHeader>
-					<ul className="grid grid-cols-1 gap-2">
+					<ul
+						className="playlist-grid"
+						data-many={playlists.length > TWO_COLUMNS ? "" : undefined}
+					>
 						{playlists.map((p) => (
 							<li key={p.key}>
-								<button
-									aria-pressed={p.key === picked}
-									className="playlist-row"
-									data-mode={p.mode.key}
-									onClick={() => {
-										onPick(p.key);
+								<PickTile
+									on={p.key === picked}
+									onPick={(key) => {
+										onPick(key);
 										setOpen(false);
 									}}
-									type="button"
-								>
-									<span className="playlist-row-art">
-										<Art src={p.cover} />
-									</span>
-									<span className="min-w-0 flex-1">
-										<span className="block truncate font-display font-extrabold text-lg uppercase leading-tight">
-											{p.name}
-										</span>
-										<span className="block truncate text-muted-foreground text-sm">
-											{p.line}
-										</span>
-										<span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-											<Live players={p.players} />
-											<span className="text-muted-foreground">
-												{countLabel(p.servers, "server")}
-											</span>
-											<Tags tags={p.tags} />
-										</span>
-									</span>
-								</button>
+									pickedRef={pickedRef}
+									playlist={p}
+								/>
 							</li>
 						))}
 					</ul>
@@ -254,7 +300,8 @@ function AllPlaylists({
 
 /**
  * The playlists on the stage's foot: large tiles in a row (a swipe row on a
- * phone), the picked one lit, and every playlist one tap away.
+ * phone, three on a wider stage), the picked one lit and always among them,
+ * and every playlist one tap away.
  */
 export function PlaylistRail({
 	playlists,
@@ -277,7 +324,7 @@ export function PlaylistRail({
 				) : null}
 			</div>
 			<div className="playlist-rail">
-				{playlists.map((p) => (
+				{railPlaylists(playlists, picked).map((p) => (
 					<Tile
 						key={p.key}
 						on={p.key === picked}
@@ -309,8 +356,11 @@ function placeName(target: Row, playlist: string): string {
 export function PlaylistCard({
 	playlist,
 	target,
+	playingHere,
 }: {
 	playlist: Playlist;
+	/** The player is in game on `target` now: PLAY says Rejoin. */
+	playingHere: boolean;
 	/** What PLAY joins: the server picked in the list, else the best. */
 	target: Row;
 }) {
@@ -353,7 +403,7 @@ export function PlaylistCard({
 				<PingMeter ping={target.ping} />
 			</div>
 			{s ? <SeatCount className="mt-2" row={target} /> : null}
-			<PlayButton className="mt-4" row={target} />
+			<PlayButton className="mt-4" playingHere={playingHere} row={target} />
 			<QueueButton playlist={playlist} />
 			<InterestedPanel
 				look="lobby"

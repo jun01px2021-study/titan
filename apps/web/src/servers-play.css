@@ -40,6 +40,9 @@
 	a.lobby-play:active {
 		scale: 0.98;
 	}
+	.lobby-play[data-joining] {
+		background: color-mix(in oklab, var(--brand) 78%, white);
+	}
 	.lobby-play[data-off] {
 		font-size: 1.25rem;
 		color: oklch(1 0 0 / 0.75);
@@ -417,16 +420,6 @@
 		white-space: nowrap;
 		text-shadow: 0 1px 8px oklch(0 0 0 / 0.6);
 	}
-	.lobby-mate-open .lobby-mate-figure {
-		color: oklch(1 0 0 / 0.55);
-		background: oklch(1 0 0 / 0.08);
-		border-radius: 1rem;
-	}
-	.lobby-mate-open .lobby-mate-name {
-		font-weight: 500;
-		white-space: normal;
-		opacity: 0.7;
-	}
 	a.lobby-mate:hover .lobby-mate-name {
 		text-decoration: underline;
 	}
@@ -463,12 +456,6 @@
 	}
 	.lobby-squad-face {
 		margin-top: -0.75rem;
-	}
-	.lobby-squad-open {
-		width: 2.5rem;
-		height: 2.5rem;
-		background: oklch(1 0 0 / 0.12);
-		border-radius: 9999px;
 	}
 	@container play-stage (min-width: 64rem) {
 		.lobby-squad-faces {

@@ -1,8 +1,7 @@
 /*
  * The Play page's playlist lobby (#994, components/servers/playlists): the
- * playlist tiles on the stage, the picked playlist's card and the "All
- * playlists" list. Light on dark on the stage in both themes; the list
- * follows the theme.
+ * playlist tiles on the stage, the picked playlist's card and the picker
+ * behind "All playlists". The tiles are art with light type in both themes.
  */
 @layer components {
 	/*
@@ -64,7 +63,7 @@
 			padding-bottom: 1rem;
 		}
 		.play-hero-grid[data-rail] .play-hero-you .lobby-you-figure {
-			height: clamp(12rem, 28vh, 20rem);
+			height: clamp(13rem, 32vh, 24rem);
 		}
 	}
 	.playlist-rail-head {
@@ -124,16 +123,22 @@
 			scale 150ms ease,
 			background 150ms ease;
 	}
-	@container play-stage (min-width: 42rem) {
+	/* From an upright tablet on: the tiles share the row. */
+	@container play-stage (min-width: 34rem) {
 		.playlist-rail {
 			padding-inline: 0;
 			padding-bottom: 0.25rem;
 			margin-inline: 0;
 		}
 		.playlist-tile {
-			flex: 1 0 13rem;
+			flex: 1 1 0;
 			max-width: 20rem;
-			height: 10.5rem;
+			height: 9rem;
+		}
+		/* Three whole tiles, none cut by the edge (playlist-model RAIL_TILES);
+		   the picker has the rest. */
+		.playlist-rail > .playlist-tile:nth-child(n + 4) {
+			display: none;
 		}
 	}
 	.playlist-art {
@@ -149,11 +154,6 @@
 			opacity 200ms ease,
 			filter 200ms ease,
 			scale 400ms ease;
-	}
-	/* Row art in the drawer shows full colour. */
-	.playlist-row-art .playlist-art {
-		opacity: 1;
-		filter: none;
 	}
 	.playlist-tile-scrim {
 		position: absolute;
@@ -186,8 +186,7 @@
 		scale: 0.98;
 	}
 	.playlist-tile:focus-visible,
-	.playlist-all:focus-visible,
-	.playlist-row:focus-visible {
+	.playlist-all:focus-visible {
 		outline: none;
 		box-shadow: 0 0 0 3px var(--ring);
 	}
@@ -204,7 +203,7 @@
 	.playlist-tile-body {
 		display: flex;
 		flex-direction: column;
-		gap: 0.125rem;
+		gap: 0.375rem;
 		min-width: 0;
 	}
 	.playlist-tile-name {
@@ -217,6 +216,7 @@
 		font-weight: 800;
 		line-height: 1;
 		text-transform: uppercase;
+		overflow-wrap: anywhere;
 	}
 	.playlist-tile-line {
 		display: -webkit-box;
@@ -231,7 +231,6 @@
 		display: flex;
 		gap: 0.75rem;
 		align-items: center;
-		margin-top: 0.25rem;
 		font-size: 0.75rem;
 		font-weight: 600;
 		opacity: 0.9;
@@ -264,6 +263,10 @@
 		letter-spacing: 0.04em;
 		white-space: nowrap;
 		border-radius: 999px;
+	}
+	.playlist-tag[data-kind="full"] {
+		color: oklch(0.2 0.01 250);
+		background: oklch(0.88 0.005 250);
 	}
 	.playlist-tag[data-kind="raid"] {
 		color: oklch(0.2 0.03 70);
@@ -305,38 +308,83 @@
 		font-weight: 600;
 		white-space: nowrap;
 	}
-	/* "All playlists": one filled row per playlist, in the theme's colours. */
-	.playlist-row {
-		display: flex;
-		gap: 0.75rem;
-		align-items: center;
+	/*
+	 * The picker behind "All playlists": the same tiles as a picture grid, two
+	 * wide (three from seven playlists), filling the dialog; an odd last tile
+	 * takes the whole row, so no hole is left. On a phone the drawer is half
+	 * the screen, so the tiles are low and say name, players and size.
+	 */
+	.playlist-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.5rem;
+	}
+	.playlist-grid:not([data-many]) > :last-child:nth-child(odd) {
+		grid-column: 1 / -1;
+	}
+	.playlist-pick {
 		width: 100%;
-		padding: 0.5rem;
-		text-align: left;
-		background: color-mix(in oklab, var(--foreground) 5%, transparent);
-		border-radius: 0.875rem;
-		transition: background 150ms ease;
+		max-width: none;
+		height: 8.5rem;
+		padding: 0.75rem;
 	}
-	.playlist-row:hover {
-		background: color-mix(in oklab, var(--foreground) 9%, transparent);
+	/* Beside the check: tags with no room wrap out of sight, as on the rail. */
+	.playlist-pick .playlist-tile-tags {
+		flex: 1 1 0;
+		min-width: 0;
 	}
-	.playlist-row[aria-pressed="true"] {
-		background: color-mix(in oklab, var(--mode, var(--brand)) 18%, transparent);
+	.playlist-pick .playlist-tile-foot {
+		flex-wrap: wrap;
+		gap: 0.125rem 0.75rem;
 	}
-	.playlist-row-art {
-		position: relative;
+	/* A long name keeps all its words on the small tiles. */
+	.playlist-pick .playlist-tile-name {
+		-webkit-line-clamp: 3;
+		font-size: 1.0625rem;
+	}
+	.playlist-picked {
+		display: inline-flex;
 		flex: none;
-		width: 5.5rem;
-		height: 3.75rem;
-		overflow: clip;
-		border-radius: 0.625rem;
-		isolation: isolate;
+		gap: 0.25rem;
+		align-items: center;
+		height: 1.375rem;
+		padding-inline: 0.375rem;
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: oklch(0.2 0.01 250);
+		background: oklch(1 0 0 / 0.96);
+		border-radius: 999px;
+	}
+	@media (min-width: 640px) {
+		.playlist-grid {
+			gap: 0.75rem;
+		}
+		.playlist-pick {
+			height: clamp(11rem, 27vh, 15rem);
+			padding: 1rem;
+		}
+		.playlist-pick .playlist-tile-name {
+			font-size: 1.75rem;
+		}
+		.playlist-pick .playlist-tile-line {
+			font-size: 0.875rem;
+		}
+		.playlist-picked {
+			padding-inline: 0.5rem 0.625rem;
+		}
+	}
+	@media (min-width: 1024px) {
+		.playlist-grid[data-many] {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.playlist-grid[data-many] .playlist-tile-name {
+			font-size: 1.375rem;
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.playlist-tile,
 		.playlist-art,
-		.playlist-all,
-		.playlist-row {
+		.playlist-all {
 			transition: none;
 		}
 		.playlist-tile:hover .playlist-art {
