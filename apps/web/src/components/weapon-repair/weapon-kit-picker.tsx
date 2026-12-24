@@ -39,6 +39,13 @@ export interface KitPickerProps {
 	onDone: () => void;
 }
 
+/**
+ * The numbers are over the list, so on a phone they are out of view for a
+ * weapon the player scrolled to.
+ */
+const showNumbers = (node: HTMLElement | null) =>
+	node?.scrollIntoView({ block: "start" });
+
 /** The weapon with its durability, now or after the kit. */
 export function WeaponLine({
 	item,
@@ -171,7 +178,7 @@ export function WeaponKitPicker<T extends KitAnswer>({
 				) : (
 					<>
 						{target ? (
-							<div className="space-y-3">
+							<div className="space-y-3" key={target.id} ref={showNumbers}>
 								<WeaponLine item={target} wear={target.wear} />
 								{preview(target)}
 							</div>

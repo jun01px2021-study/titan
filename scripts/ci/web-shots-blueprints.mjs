@@ -57,6 +57,8 @@ const copy = (number, fields) => ({
 });
 const weapon = (number, name, quality, image, wear, stats) =>
 	copy(number, {
+		// As on the server: "Fill for me" leaves these out.
+		byHand: quality === "Mythic",
 		image,
 		level: 10 + number,
 		name,
@@ -82,6 +84,12 @@ const WEAPONS = [
 	]),
 	weapon(5, "Giant Soldier's Pickaxe", "Mythic", PICKAXE, wearOf(900, 900), [
 		stat("+40% faster firing speed"),
+	]),
+	weapon(6, "Heavy's Minigun", "Common", MINIGUN, wearOf(300, 400), [
+		stat("+15% damage bonus"),
+	]),
+	weapon(7, "Soldier's Escape Plan", "Common", PICKAXE, wearOf(350, 400), [
+		stat("+10% faster firing speed"),
 	]),
 ];
 
