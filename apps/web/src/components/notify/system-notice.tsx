@@ -7,7 +7,7 @@
  * its colour, the category above the title, and View when it links
  * somewhere. The bell keeps the full list. Showing one does not mark it read.
  */
-import { INTERESTED_NOTICE } from "@hype/contracts/interested";
+import { INTERESTED_NOTICE } from "@hype/contracts/interested-limits";
 import { ToastCard, toastActionClass } from "@hype/ui/components/toast-card";
 import { useQueryClient } from "@tanstack/react-query";
 import {

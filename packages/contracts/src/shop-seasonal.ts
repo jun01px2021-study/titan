@@ -3,8 +3,7 @@ import { z } from "zod";
 
 import { shopItemSchema } from "./commerce";
 
-/** Its page on the site. */
-export const SHOP_SEASONAL_PATH = "/shop/seasonal";
+export { SHOP_SEASONAL_PATH } from "./shop-paths";
 
 /** GET /api/commerce/shop/seasonal; every item has `saleRules.endsAt`. */
 export const shopSeasonalSchema = z.object({

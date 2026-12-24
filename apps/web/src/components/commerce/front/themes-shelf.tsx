@@ -2,7 +2,8 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { themePieceId } from "@hype/contracts/flair-catalog";
-import { bundlePath, type ShopBundle } from "@hype/contracts/shop-bundles";
+import type { ShopBundle } from "@hype/contracts/shop-bundles";
+import { bundlePath } from "@hype/contracts/shop-paths";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";

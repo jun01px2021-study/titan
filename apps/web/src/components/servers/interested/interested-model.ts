@@ -3,16 +3,16 @@
  * the panel shows and which notifications carry a Join button. Pure
  * (bun-tested).
  */
+import type { InterestedState } from "@hype/contracts/interested";
 import {
 	INTERESTED_JOIN_PARAM,
 	INTERESTED_MINUTES,
 	INTERESTED_MS,
 	INTERESTED_NEEDED,
 	INTERESTED_NOTICE,
-	type InterestedState,
 	type InterestedTarget,
 	parseInterested,
-} from "@hype/contracts/interested";
+} from "@hype/contracts/interested-limits";
 
 import { countLabel } from "@/lib/format";
 

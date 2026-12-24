@@ -1,9 +1,7 @@
 "use client";
 
-import {
-	SHOP_SEASONAL_PATH,
-	type ShopSeasonal,
-} from "@hype/contracts/shop-seasonal";
+import { SHOP_SEASONAL_PATH } from "@hype/contracts/shop-paths";
+import type { ShopSeasonal } from "@hype/contracts/shop-seasonal";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";

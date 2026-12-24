@@ -1,6 +1,7 @@
 "use client";
 
-import { bundlePath, type ShopBundle } from "@hype/contracts/shop-bundles";
+import type { ShopBundle } from "@hype/contracts/shop-bundles";
+import { bundlePath } from "@hype/contracts/shop-paths";
 import type { Route } from "next";
 import Link from "next/link";
 

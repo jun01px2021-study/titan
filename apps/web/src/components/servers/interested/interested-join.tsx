@@ -1,10 +1,10 @@
 "use client";
 
-import { CHALLENGE_TITLE_MAX } from "@hype/contracts/challenge-now";
+import { CHALLENGE_TITLE_MAX } from "@hype/contracts/challenge-now-limits";
 import {
 	type InterestedTarget,
 	interestedKey,
-} from "@hype/contracts/interested";
+} from "@hype/contracts/interested-limits";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { LogInIcon } from "lucide-react";

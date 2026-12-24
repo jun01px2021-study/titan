@@ -1,6 +1,6 @@
 "use client";
 
-import { INTERESTED_JOIN_PARAM } from "@hype/contracts/interested";
+import { INTERESTED_JOIN_PARAM } from "@hype/contracts/interested-limits";
 import type { PlayLive } from "@hype/contracts/play-live";
 import { PLAY_LIVE_PATH } from "@hype/contracts/play-live-paths";
 import {

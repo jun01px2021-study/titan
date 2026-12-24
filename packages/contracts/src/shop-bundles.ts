@@ -10,6 +10,8 @@ import { z } from "zod";
 
 import { centsSchema, itemRefSchema, shopItemSchema } from "./commerce";
 
+export { bundlePath } from "./shop-paths";
+
 export const BUNDLE_LIMITS = {
 	description: 300,
 	/** Different items in one bundle. */
@@ -24,9 +26,6 @@ export const bundleSlugSchema = z
 	.string()
 	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u, "Invalid bundle")
 	.max(80);
-
-/** Where a bundle's page is on the site. */
-export const bundlePath = (slug: string): string => `/shop/bundles/${slug}`;
 
 export const shopBundleSchema = z.object({
 	description: z.string(),

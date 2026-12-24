@@ -4,7 +4,8 @@
 // The set of a profile theme shows on the viewer's own card.
 import { shownName } from "@hype/contracts/colour-codes";
 import { themeSetIds, wearFlairSet } from "@hype/contracts/flair-catalog";
-import { bundlePath, type ShopBundle } from "@hype/contracts/shop-bundles";
+import type { ShopBundle } from "@hype/contracts/shop-bundles";
+import { bundlePath } from "@hype/contracts/shop-paths";
 import { Button } from "@hype/ui/components/button";
 import { CheckIcon, ShoppingCartIcon } from "lucide-react";
 

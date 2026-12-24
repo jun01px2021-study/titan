@@ -10,12 +10,14 @@
 // POST /api/servers/challenge/leave    -> { ok: true }
 import { z } from "zod";
 
+import {
+	CHALLENGE_PINGS_MAX,
+	CHALLENGE_TITLE_MAX,
+} from "./challenge-now-limits";
 import { PLACE_NAME_MAX, PLACE_RULES_MAX } from "./law-fit";
 import { serverQueueMatchSchema } from "./server-queue";
 
-export const CHALLENGE_TITLE_MAX = 120;
-/** Most servers a player sends their ping for. */
-export const CHALLENGE_PINGS_MAX = 60;
+export * from "./challenge-now-limits";
 
 /** Map and popfile names, without a path. */
 const placeName = z

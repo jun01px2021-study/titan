@@ -1,6 +1,6 @@
 "use client";
 
-import { CHALLENGE_TITLE_MAX } from "@hype/contracts/challenge-now";
+import { CHALLENGE_TITLE_MAX } from "@hype/contracts/challenge-now-limits";
 import type { PlaceTarget } from "@hype/contracts/law-fit";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";

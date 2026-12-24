@@ -1,11 +1,11 @@
 "use client";
 
+import type { InterestedState } from "@hype/contracts/interested";
 import {
 	INTERESTED_JOIN_PARAM,
-	type InterestedState,
 	type InterestedTarget,
 	interestedKey,
-} from "@hype/contracts/interested";
+} from "@hype/contracts/interested-limits";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";

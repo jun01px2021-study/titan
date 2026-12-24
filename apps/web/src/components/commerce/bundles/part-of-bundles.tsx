@@ -1,6 +1,7 @@
 "use client";
 
-import { type BundleLink, bundlePath } from "@hype/contracts/shop-bundles";
+import type { BundleLink } from "@hype/contracts/shop-bundles";
+import { bundlePath } from "@hype/contracts/shop-paths";
 import { ChevronRightIcon, PackageIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
