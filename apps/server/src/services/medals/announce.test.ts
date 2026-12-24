@@ -137,8 +137,8 @@ describe("a medal earned later", () => {
 			recipientId: player.userId,
 		}).lean();
 		expect(note).toMatchObject({
-			href: "/inventory/medals?medal=donor-1",
 			message: "You earned the medal Donor I.",
+			payload: { href: "/inventory/medals?medal=donor-1" },
 			title: "New medal",
 		});
 	});
