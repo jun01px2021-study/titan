@@ -32,7 +32,7 @@ const { mongoose, ProfileModel, ServerLogModel, UpdateEntryModel } =
 const { Hono } = await import("hono");
 const { onError } = await import("../lib/http");
 const { updatesAdminRoutes } = await import("./updates-admin");
-const { activeNews } = await import("../services/servers/game");
+const { activeNews } = await import("../services/updates/in-game");
 const { listUpdates } = await import("../services/updates/queries");
 
 const USER_ID = new mongoose.Types.ObjectId();

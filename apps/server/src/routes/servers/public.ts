@@ -59,7 +59,7 @@ import {
 	mapDownloadUrl,
 	REGION_SLUGS,
 } from "../../services/servers/format";
-import { activeNews, getGameVersion } from "../../services/servers/game";
+import { getGameVersion } from "../../services/servers/game";
 import {
 	getPlayerCount,
 	getServerViews,
@@ -72,6 +72,7 @@ import { loadRotations } from "../../services/servers/rotations";
 import { getServerStats } from "../../services/servers/stats";
 import { isSiteName, steamLink } from "../../services/servers/steam-link";
 import { cached } from "../../services/stats/cache";
+import { activeNews } from "../../services/updates/in-game";
 
 const YEAR_SECONDS = 31_556_926;
 

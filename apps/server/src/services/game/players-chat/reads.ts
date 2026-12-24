@@ -18,7 +18,6 @@ import { levelTag, type ShownLevelSource } from "../../core/shown-level";
 import { quoteOfTheDay } from "../../daily-quotes/daily-quotes";
 import { VISIBLE } from "../../events/access";
 import { effectiveEnd, isLive } from "../../events/schedule";
-import { activeNews } from "../../servers/game";
 import { cached } from "../../stats/cache";
 import { countryCode, countryName } from "../../stats/countries";
 import { countryLeaderboard } from "../../stats/leaderboards";
@@ -27,6 +26,7 @@ import {
 	playtimeRanking,
 } from "../../stats/playtime-leaderboard";
 import { SITE_URL } from "../../support/constants";
+import { activeNews } from "../../updates/in-game";
 import { type TimeXpToday, timeXpToday } from "../economy/playtime";
 import { secondsSince, weeklyClaims } from "./playtime";
 import { countryAliases } from "./section";

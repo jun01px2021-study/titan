@@ -23,8 +23,8 @@ import { SITE_ORIGIN } from "../../lib/site";
 import { PUBLISHED } from "../social/content-common";
 import { SocialError } from "../social/errors";
 import { setPostLike } from "../social/post-reactions";
+import { activeUpdates, newsLink } from "../updates/in-game";
 import { inGameNow } from "../updates/places";
-import { activeUpdates, newsLink } from "./game";
 import { LEGACY_ID_RE, type NewsPostRef, newsPostRef } from "./news-link";
 
 const { ObjectId } = mongoose.Types;

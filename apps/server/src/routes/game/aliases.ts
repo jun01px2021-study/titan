@@ -16,11 +16,11 @@ import { holdRcon } from "../../services/game/long-poll/hold";
 import { liveFeedState } from "../../services/live/runtime";
 import {
 	ackRconCommand,
-	activeNews,
 	createSeed,
 	getGameVersion,
 	recordHeartbeat,
 } from "../../services/servers/game";
+import { activeNews } from "../../services/updates/in-game";
 import { heartbeatSchema, rconAckSchema, seedSchema } from "../servers/game";
 import {
 	defaultLimit,

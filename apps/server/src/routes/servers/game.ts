@@ -20,7 +20,6 @@ import { cleanText } from "../../lib/sanitize";
 import { toServerNewsDto } from "../../services/servers/dto";
 import {
 	ackRconCommand,
-	activeNews,
 	addPlaytime,
 	claimRconCommands,
 	createSeed,
@@ -30,6 +29,7 @@ import {
 	recordHeartbeat,
 	serverFromToken,
 } from "../../services/servers/game";
+import { activeNews } from "../../services/updates/in-game";
 
 export interface GameServerCtx {
 	_id: mongoose.Types.ObjectId;
