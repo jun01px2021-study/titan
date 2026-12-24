@@ -227,7 +227,7 @@ The forum sidebar has these views:
 - **Overview**, **What's New** and **Recent Activity** for the latest threads and replies.
 - **Trending** and **Top** for the most popular threads.
 - **Subscribed** for threads you follow (needs sign-in).
-- **Search** for threads by text (at least 5 characters).
+- **Search** for threads by text (at least 3 characters).
 
 Each tag, such as General, Suggestion, Question, Help, Bug Report or Item Workshop, has its own page in the sidebar too.
 

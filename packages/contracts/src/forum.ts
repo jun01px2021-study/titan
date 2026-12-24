@@ -98,8 +98,8 @@ export type ThreadFeed = (typeof THREAD_FEEDS)[number];
 
 /** Legacy page size for feeds / Load More. */
 export const FEED_PAGE_SIZE = 15;
-/** Legacy search: substring match (LIKE '%term%') with at least 5 characters. */
-export const SEARCH_MIN_LENGTH = 5;
+/** Shortest forum search: "mvm", "afk" and "ff2" are words players look for. */
+export const SEARCH_MIN_LENGTH = 3;
 
 /**
  * `GET /threads?feed=&category=&q=&cursor=&limit=` (cursor pagination). The

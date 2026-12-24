@@ -220,9 +220,20 @@ describe("forum search", () => {
 		);
 	});
 
+	test("finds a three-letter word", async () => {
+		const author = await makeUser();
+		const thread = await createThread(author, {
+			message: "anyone up for a tour of duty tonight",
+			tagIds: [],
+			title: "Looking for an mvm group",
+		});
+		const found = await listThreads({ feed: "search", q: "mvm" });
+		expect(ids(found.items)).toEqual([thread.id]);
+	});
+
 	test("short terms are refused", async () => {
 		await expect(
-			listThreads({ feed: "search", q: "abc" })
+			listThreads({ feed: "search", q: "ab" })
 		).rejects.toMatchObject({ code: "SEARCH_TOO_SHORT" });
 	});
 });

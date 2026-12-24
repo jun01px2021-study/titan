@@ -33,7 +33,7 @@ describe("ForumSearch", () => {
 	});
 
 	test("turns the button off while the term is too short", () => {
-		expect(render("abc").match(SUBMIT_BUTTON)?.[0]).toContain(
+		expect(render("ab").match(SUBMIT_BUTTON)?.[0]).toContain(
 			'aria-disabled="true"'
 		);
 	});

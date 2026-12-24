@@ -105,7 +105,7 @@ export function ForumSearch({
 						className="h-10 pl-9"
 						maxLength={100}
 						onChange={(e) => setValue(e.target.value)}
-						placeholder="Type 5 or more characters to search…"
+						placeholder={`Type ${SEARCH_MIN_LENGTH} or more characters to search…`}
 						value={value}
 					/>
 				</div>
