@@ -113,7 +113,7 @@ export function switchMissions(
  * map with known missions, A to Z.
  */
 export function mapsToAdd(
-	catalog: MapPoolCatalog,
+	catalog: Pick<MapPoolCatalog, "library" | "missions">,
 	maps: readonly PoolMap[]
 ): string[] {
 	const seen = new Set(maps.map((m) => keyOf(m.map)));

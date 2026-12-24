@@ -152,8 +152,29 @@ export interface MapPoolList {
 export interface MapPoolCatalog {
 	/** Map names of the map library, A to Z. */
 	library: string[];
+	/**
+	 * Lower-case map name to how many missions the global mission list has for
+	 * it: more than `missions`, which has titan's own files only.
+	 */
+	missionCounts: Record<string, number>;
 	/** Lower-case map name to its missions. */
 	missions: Record<string, PoolMission[]>;
+	/** Lower-case names of MvM maps that went out without a .nav file. */
+	noNav: string[];
+}
+
+/** One pool of GET /map-pools/usage. */
+export interface MapPoolUsage {
+	id: string;
+	/** Lower-case map names, each once. */
+	maps: string[];
+	name: string;
+	/** How many servers play it, their template's pool counted. */
+	servers: number;
+}
+
+export interface MapPoolUsageList {
+	items: MapPoolUsage[];
 }
 
 /** One saved version of a pool, newest first. */
@@ -172,6 +193,68 @@ export interface MapPoolVersionList {
 /** True for a Mann vs. Machine map, the only kind with missions to pick. */
 export const isMvmMap = (map: string): boolean =>
 	map.toLowerCase().startsWith("mvm_");
+
+/** What is missing for a Mann vs. Machine map to be played. */
+export type PoolMapFlag = "mission" | "nav";
+
+export const POOL_MAP_FLAG_LABELS: Record<PoolMapFlag, string> = {
+	mission: "No mission known",
+	nav: "No nav file",
+};
+
+export const POOL_MAP_FLAG_TEXTS: Record<PoolMapFlag, string> = {
+	mission:
+		"The mission list has no mission for this map, so there is nothing to play on it.",
+	nav: "A server played this map without a .nav file, or it was uploaded without one. Robots cannot find their way without it.",
+};
+
+type FlagCatalog = Pick<MapPoolCatalog, "missionCounts" | "noNav">;
+
+/** What is missing for this map. Only MvM maps need a mission and a mesh. */
+export function poolMapFlags(catalog: FlagCatalog, map: string): PoolMapFlag[] {
+	if (!isMvmMap(map)) {
+		return [];
+	}
+	const key = map.toLowerCase();
+	const flags: PoolMapFlag[] = [];
+	if (!Object.hasOwn(catalog.missionCounts, key)) {
+		flags.push("mission");
+	}
+	if (catalog.noNav.includes(key)) {
+		flags.push("nav");
+	}
+	return flags;
+}
+
+export interface FlaggedMap {
+	flags: PoolMapFlag[];
+	map: string;
+}
+
+/**
+ * The maps something is missing for, each once and in play order. Maps that
+ * are in `before` already are left out: staff said yes to those earlier.
+ */
+export function flaggedMaps(
+	catalog: FlagCatalog,
+	maps: readonly PoolMap[],
+	before: readonly PoolMap[] = []
+): FlaggedMap[] {
+	const seen = new Set(before.map(({ map }) => map.toLowerCase()));
+	const out: FlaggedMap[] = [];
+	for (const { map } of maps) {
+		const key = map.toLowerCase();
+		if (seen.has(key)) {
+			continue;
+		}
+		seen.add(key);
+		const flags = poolMapFlags(catalog, map);
+		if (flags.length > 0) {
+			out.push({ flags, map });
+		}
+	}
+	return out;
+}
 
 /** The missions of a map in a catalog; empty when none are known. */
 export const missionsOf = (

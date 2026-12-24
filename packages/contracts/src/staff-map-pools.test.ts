@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 
 import { HELD_MAPS } from "./held-maps";
 import {
+	flaggedMaps,
 	isMvmMap,
 	isPoolMap,
 	isPoolMission,
@@ -12,6 +13,7 @@ import {
 	POOL_MAPS_MAX,
 	type PoolMission,
 	parseRotation,
+	poolMapFlags,
 	poolMapsProblem,
 } from "./staff-map-pools";
 
@@ -101,6 +103,38 @@ describe("missions", () => {
 		expect(
 			missionsOn(MISSIONS.mvm_alps, ["MVM_ALPS_EASY"]).map((m) => m.name)
 		).toEqual(["mvm_alps_exp_last_stand"]);
+	});
+});
+
+describe("what a map lacks", () => {
+	const catalog = {
+		missionCounts: { mvm_alps: 2, mvm_flat: 1 },
+		noNav: ["mvm_flat", "mvm_new", "cp_dustbowl"],
+	};
+	const entry = (map: string, group = "") => ({ group, map, offMissions: [] });
+
+	test("a mission and a nav file, whatever the case, on MvM maps only", () => {
+		expect(poolMapFlags(catalog, "MVM_Alps")).toEqual([]);
+		expect(poolMapFlags(catalog, "MVM_Flat")).toEqual(["nav"]);
+		expect(poolMapFlags(catalog, "mvm_new")).toEqual(["mission", "nav"]);
+		expect(poolMapFlags(catalog, "cp_dustbowl")).toEqual([]);
+	});
+
+	test("each map once, without the ones that were there before", () => {
+		const maps = [
+			entry("mvm_new", "A"),
+			entry("mvm_alps"),
+			entry("MVM_New", "B"),
+			entry("mvm_flat"),
+		];
+		expect(flaggedMaps(catalog, maps)).toEqual([
+			{ flags: ["mission", "nav"], map: "mvm_new" },
+			{ flags: ["nav"], map: "mvm_flat" },
+		]);
+		expect(flaggedMaps(catalog, maps, [entry("MVM_FLAT")])).toEqual([
+			{ flags: ["mission", "nav"], map: "mvm_new" },
+		]);
+		expect(flaggedMaps(catalog, maps, maps)).toEqual([]);
 	});
 });
 

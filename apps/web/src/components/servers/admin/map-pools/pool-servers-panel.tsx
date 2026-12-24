@@ -1,9 +1,11 @@
 "use client";
 
-import type {
-	MapPool,
-	MapPoolList,
-	PoolServer,
+import {
+	flaggedMaps,
+	type MapPool,
+	type MapPoolCatalog,
+	type MapPoolList,
+	type PoolServer,
 } from "@hype/contracts/staff-map-pools";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import { Spinner } from "@hype/ui/components/spinner";
@@ -20,6 +22,7 @@ import { toast } from "@/lib/toast";
 import { LeaveGuard } from "../leave-guard";
 import { templateHref } from "../server-links";
 import { ServerPlaceName } from "../server-place-name";
+import { FlaggedMapList } from "./pool-map-flags";
 import { POOLS_API, useKeepPool } from "./pool-queries";
 import {
 	assignText,
@@ -105,10 +108,12 @@ function ServerRow({
 /** Which servers play this pool. Saved on its own, apart from the maps. */
 export function PoolServersPanel({
 	canEdit,
+	catalog,
 	list,
 	pool,
 }: {
 	canEdit: boolean;
+	catalog: MapPoolCatalog;
 	list: MapPoolList;
 	pool: MapPool;
 }) {
@@ -124,6 +129,8 @@ export function PoolServersPanel({
 	const turnedOn = servers.filter((s) => isOn(s) && s.poolId !== pool.id);
 	const turnedOff = servers.filter((s) => !isOn(s) && s.poolId === pool.id);
 	const changed = turnedOn.length + turnedOff.length > 0;
+	/** Told before a server gets the pool, when these maps go live there. */
+	const flagged = turnedOn.length > 0 ? flaggedMaps(catalog, pool.maps) : [];
 	const assign = useMutation({
 		mutationFn: () =>
 			api.put<MapPool>(`${POOLS_API}/${pool.id}/servers`, {
@@ -166,6 +173,9 @@ export function PoolServersPanel({
 			)}
 			{canEdit && servers.length > 0 ? (
 				<ConfirmButton
+					body={
+						flagged.length > 0 ? <FlaggedMapList flagged={flagged} /> : null
+					}
 					busy={assign.isPending}
 					className="mt-3"
 					confirmLabel="Save servers"

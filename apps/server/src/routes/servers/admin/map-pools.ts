@@ -42,7 +42,8 @@ import {
 	savePool,
 	setPoolServers,
 } from "../../../services/servers/map-pools";
-import { poolCatalog } from "../../../services/servers/map-pools/catalog";
+import { poolCatalog } from "../../../services/servers/map-pools/pool-catalog";
+import { poolUsage } from "../../../services/servers/map-pools/usage";
 import { idParam, text } from "./shared";
 import { okResponse } from "./staff-content";
 
@@ -103,6 +104,7 @@ const listResponse = z.object({
 });
 const catalogResponse = z.object({
 	library: z.array(z.string()),
+	missionCounts: z.record(z.string(), z.number().int()),
 	missions: z.record(
 		z.string(),
 		z.array(
@@ -113,6 +115,17 @@ const catalogResponse = z.object({
 				waves: z.number().int(),
 			})
 		)
+	),
+	noNav: z.array(z.string()),
+});
+const usageResponse = z.object({
+	items: z.array(
+		z.object({
+			id: z.string(),
+			maps: z.array(z.string()),
+			name: z.string(),
+			servers: z.number().int(),
+		})
 	),
 });
 const versionsResponse = z.object({
@@ -146,10 +159,20 @@ export const mapPoolRoutes = new Hono<AppEnv>()
 		"/map-pools/catalog",
 		describe({
 			response: catalogResponse,
-			summary: "Maps of the library and missions of each MvM map",
+			summary:
+				"Maps of the library, missions of each MvM map, and what maps lack",
 		}),
 		requireRole("mod"),
 		async (c) => c.json(await poolCatalog())
+	)
+	.get(
+		"/map-pools/usage",
+		describe({
+			response: usageResponse,
+			summary: "The maps of every pool, and how many servers play it",
+		}),
+		requireRole("mod"),
+		async (c) => c.json(await poolUsage())
 	)
 	.post(
 		"/map-pools",

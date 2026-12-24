@@ -9,7 +9,16 @@ and `POST /plugins/report` in `/api/game/v1`.
 - Read 20 s after a map starts and every 5 minutes. `pool: null` means the server
   uses its own files again.
 - The pool's maps, in order, become the map cycle file (`mapcyclefile`, below
-  `cfg/`). Which missions a map plays comes from the mission pools below.
+  `cfg/`). Which missions a map plays comes from the mission pools below: the
+  mission switches in a map pool do not change it.
+- The Map pools page marks an `mvm_` map "No mission known" when the global
+  mission list has none for it, and "No nav file" when a server said so the last
+  time it played the map, or when staff uploaded the map without a `.nav`. The
+  names are asked about once more before a save that adds such a map, and before
+  a server gets a pool with one. It is a warning: "Save anyway" goes on.
+- The map library (Servers > Maps > Library) shows the same marks, with a filter
+  for them, and for each map its missions, its pools and how many servers play
+  one of those.
 - Ultimate Mapchooser (Multi-Mod): each pool entry with a `group` goes into that
   vote group of every UMC map list named by `sm_umc_am/endvote/nominate/rtv/vc_cyclefile`.
   A group the server already had keeps its options (`maps_invote`,

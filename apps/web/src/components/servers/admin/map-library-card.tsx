@@ -11,6 +11,9 @@ import { useState } from "react";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 
 import type { NewMapItem } from "../types";
+import type { MapFacts } from "./map-library-facts";
+import { MapFlagPills } from "./map-pools/pool-map-flags";
+import { poolHref } from "./map-pools/pool-queries";
 
 /**
  * A map's picture, or a filled block with the map prefix ("MVM", "CP") when
@@ -66,14 +69,53 @@ export function MapThumb({
 	);
 }
 
-/** One map of the library as staff see it: picture, name, added date, edit and delete. */
+/** Its missions, what it lacks, and the pools and servers that play it. */
+function Facts({ facts }: { facts: MapFacts }) {
+	const { flags, missions, pools, servers } = facts;
+	return (
+		<div className="space-y-1.5 px-3 pb-3 text-muted-foreground text-xs">
+			{flags.length > 0 ? (
+				<div className="flex flex-wrap gap-1">
+					<MapFlagPills flags={flags} />
+				</div>
+			) : null}
+			{missions ? <p className="tabular-nums">{missions}</p> : null}
+			{pools.length > 0 ? (
+				<p className="break-words tabular-nums">
+					{pools.map(({ id, name }, index) => (
+						<span key={id}>
+							{index > 0 ? ", " : "In "}
+							<Link
+								className="text-foreground underline-offset-4 hover:underline"
+								href={poolHref(id)}
+							>
+								{name}
+							</Link>
+						</span>
+					))}
+					{servers ? `, on ${servers}` : ", on no server"}
+				</p>
+			) : (
+				<p>In no map pool</p>
+			)}
+		</div>
+	);
+}
+
+/**
+ * One map of the library as staff see it: picture, name, added date, where it
+ * is played, edit and delete.
+ */
 export function MapLibraryCard({
 	item,
+	facts,
 	canEdit,
 	onEdit,
 	onDelete,
 }: {
 	item: NewMapItem;
+	/** Null until they are loaded. */
+	facts: MapFacts | null;
 	canEdit: boolean;
 	onEdit: () => void;
 	onDelete: () => void;
@@ -121,6 +163,7 @@ export function MapLibraryCard({
 					</div>
 				) : null}
 			</div>
+			{facts ? <Facts facts={facts} /> : null}
 		</li>
 	);
 }

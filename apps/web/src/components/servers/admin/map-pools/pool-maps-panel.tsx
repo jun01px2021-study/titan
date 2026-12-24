@@ -7,6 +7,7 @@ import {
 	type PoolMap,
 	poolEntryKey,
 	poolEntryLabel,
+	poolMapFlags,
 } from "@hype/contracts/staff-map-pools";
 import { Button } from "@hype/ui/components/button";
 import { PlusIcon } from "lucide-react";
@@ -120,6 +121,7 @@ export function PoolMapsPanel({
 								canEdit={canEdit}
 								drag={drag?.id === ids[index] ? drag : null}
 								entry={entry}
+								flags={poolMapFlags(catalog, entry.map)}
 								key={ids[index]}
 								missions={missionsOf(catalog, entry.map)}
 								onGrab={start(ids[index] ?? "")}

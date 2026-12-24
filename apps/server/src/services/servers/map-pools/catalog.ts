@@ -1,6 +1,6 @@
-// What the map pool editor can pick from: the map library, and the missions of
-// each Mann vs. Machine map (./missions.json, written by `bun run game:missions`
-// from the popfiles in game/).
+// titan's own missions of each Mann vs. Machine map (./missions.json, written by
+// `bun run game:missions` from the popfiles in game/). What the map pool editor
+// can pick from: ./pool-catalog.ts.
 import {
 	type MapPoolCatalog,
 	MISSION_TIERS,
@@ -8,7 +8,6 @@ import {
 	type PoolMap,
 	type PoolMission,
 } from "@hype/contracts/staff-map-pools";
-import { NewMapModel } from "@hype/db";
 
 import table from "./missions.json";
 import { missionNow } from "./renames";
@@ -33,14 +32,6 @@ export function parseMissions(row: string): PoolMission[] {
 export const POOL_MISSIONS: MapPoolCatalog["missions"] = Object.fromEntries(
 	Object.entries(table).map(([map, row]) => [map, parseMissions(row)])
 );
-
-export async function poolCatalog(): Promise<MapPoolCatalog> {
-	const names = await NewMapModel.distinct("map");
-	return {
-		library: names.toSorted((a, b) => a.localeCompare(b)),
-		missions: POOL_MISSIONS,
-	};
-}
 
 /**
  * The maps as they are stored: switched-off missions that exist, spelled as

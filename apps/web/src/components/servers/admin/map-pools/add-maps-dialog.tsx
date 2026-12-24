@@ -3,8 +3,10 @@
 import {
 	type MapPoolCatalog,
 	missionsOf,
+	POOL_MAP_FLAG_LABELS,
 	type PoolMap,
 	parseRotation,
+	poolMapFlags,
 } from "@hype/contracts/staff-map-pools";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
@@ -58,6 +60,11 @@ function PickList({
 								onCheckedChange={(on) => onPick(map, on)}
 							/>
 							<span className="min-w-0 flex-1 break-all text-sm">{map}</span>
+							{poolMapFlags(catalog, map).map((flag) => (
+								<span className="shrink-0 text-warning text-xs" key={flag}>
+									{POOL_MAP_FLAG_LABELS[flag]}
+								</span>
+							))}
 							{missions > 0 ? (
 								<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
 									{countLabel(missions, "mission")}

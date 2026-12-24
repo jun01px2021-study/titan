@@ -4,6 +4,7 @@ import { Button } from "@hype/ui/components/button";
 import {
 	type UseQueryResult,
 	useMutation,
+	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
 import { MapIcon, PlusIcon, SearchXIcon } from "lucide-react";
@@ -23,11 +24,13 @@ import { toast } from "@/lib/toast";
 import type { MapsResponse, NewMapItem } from "../types";
 import { EditMapDialog, MAPS_KEY } from "./map-dialogs";
 import { MapLibraryCard } from "./map-library-card";
+import { type MapFacts, mapFacts } from "./map-library-facts";
 import {
 	LIBRARY_SORT_OPTIONS,
 	librarySortOf,
 	sortMaps,
 } from "./map-library-sort";
+import { poolCatalogQuery, poolUsageQuery } from "./map-pools/pool-queries";
 import {
 	LoadError,
 	SkeletonRows,
@@ -38,7 +41,17 @@ import {
 /** Cards revealed at a time: 12 rows of 4 on a desktop. */
 const CHUNK = 48;
 
-type ThumbFilter = "all" | "none";
+/** No thumbnail; or an MvM map without a mission or a nav file. */
+type ShowFilter = "all" | "lacks" | "none";
+
+const EMPTY_HINTS: Record<ShowFilter, string> = {
+	all: "Clear the filter to see every map.",
+	lacks: "Every MvM map has a mission, and none is known to lack a nav file.",
+	none: "Every map of the library has a thumbnail.",
+};
+
+const showFilterOf = (value: string): ShowFilter =>
+	value === "none" || value === "lacks" ? value : "all";
 
 interface LibraryFilters {
 	q: string;
@@ -54,6 +67,8 @@ function LibraryBody({
 	all,
 	visible,
 	query,
+	filter,
+	factsOf,
 	canEdit,
 	maps,
 	onAdd,
@@ -64,6 +79,9 @@ function LibraryBody({
 	visible: NewMapItem[];
 	/** The trimmed search text, as typed. */
 	query: string;
+	filter: ShowFilter;
+	/** Null until the pools and missions are loaded. */
+	factsOf: ((map: string) => MapFacts) | null;
 	canEdit: boolean;
 	maps: UseQueryResult<MapsResponse>;
 	onAdd: () => void;
@@ -79,6 +97,7 @@ function LibraryBody({
 				{visible.map((item) => (
 					<MapLibraryCard
 						canEdit={canEdit}
+						facts={factsOf?.(item.map) ?? null}
 						item={item}
 						key={item.id}
 						onDelete={() => onDelete(item)}
@@ -116,7 +135,7 @@ function LibraryBody({
 				hint={
 					needle
 						? "Check the spelling or clear the search."
-						: "Every map of the library has a thumbnail."
+						: EMPTY_HINTS[filter]
 				}
 				icon={SearchXIcon}
 				title={needle ? `No maps match "${query}"` : "Nothing to fix"}
@@ -142,8 +161,9 @@ function LibraryBody({
 }
 
 /**
- * The map library as a grid: search, the "no thumbnail" filter, three orders,
- * edit and delete. The library is loaded whole, so all of it happens here.
+ * The map library as a grid: search, the filters for what is missing, three
+ * orders, edit and delete. The library is loaded whole, so all of it happens
+ * here. Pools, servers and missions come after it and are not waited for.
  */
 export function MapLibraryView({
 	maps,
@@ -159,7 +179,15 @@ export function MapLibraryView({
 	onAdd: () => void;
 }) {
 	const queryClient = useQueryClient();
-	const thumb: ThumbFilter = filters.thumb === "none" ? "none" : "all";
+	const thumb = showFilterOf(filters.thumb);
+	const catalogRead = useQuery(poolCatalogQuery);
+	const usageRead = useQuery(poolUsageQuery);
+	const catalog = catalogRead.data;
+	const usage = usageRead.data;
+	const factsOf = useMemo(
+		() => (catalog && usage ? mapFacts(catalog, usage.items) : null),
+		[catalog, usage]
+	);
 	const sort = librarySortOf(filters.sort);
 	const [search, setSearch] = useUrlSearch(filters.q, (q) => setFilters({ q }));
 	const editing = useDialogTarget<NewMapItem>();
@@ -202,7 +230,14 @@ export function MapLibraryView({
 		() => named.filter((m) => !m.thumbnailUrl),
 		[named]
 	);
-	const shown = thumb === "none" ? withoutThumb : named;
+	const lacking = useMemo(
+		() => (factsOf ? named.filter((m) => factsOf(m.map).flags.length > 0) : []),
+		[factsOf, named]
+	);
+	/** This filter alone cannot work without the pools and missions. */
+	const waiting = thumb === "lacks" && !factsOf;
+	const factsFailed = [catalogRead, usageRead].find((q) => q.error && !q.data);
+	const shown = { all: named, lacks: lacking, none: withoutThumb }[thumb];
 	// The whole library is here already: reveal it chunk by chunk, starting
 	// over when the search, filter or order changes.
 	const reveal = useReveal(shown.length, CHUNK, `${needle}|${thumb}|${sort}`);
@@ -218,8 +253,8 @@ export function MapLibraryView({
 					placeholder="Search by map name"
 					value={search}
 				/>
-				<FilterChips<ThumbFilter>
-					label="Thumbnail"
+				<FilterChips<ShowFilter>
+					label="Show"
 					onChange={(next) => setFilters({ thumb: next })}
 					options={[
 						{
@@ -232,6 +267,11 @@ export function MapLibraryView({
 							label: "No thumbnail",
 							value: "none",
 						},
+						{
+							count: all && factsOf ? lacking.length : undefined,
+							label: "No mission or nav file",
+							value: "lacks",
+						},
 					]}
 					value={thumb}
 				/>
@@ -241,17 +281,27 @@ export function MapLibraryView({
 					value={sort}
 				/>
 			</FilterBar>
-			<LibraryBody
-				all={all}
-				canEdit={canEdit}
-				maps={maps}
-				onAdd={onAdd}
-				onDelete={deleting.show}
-				onEdit={editing.show}
-				query={search.trim()}
-				visible={visible}
-			/>
-			{all ? <RevealEnd noun="maps" reveal={reveal} /> : null}
+			{waiting && factsFailed ? (
+				<LoadError
+					error={factsFailed.error}
+					onRetry={() => factsFailed.refetch()}
+					title="Could not load what the maps lack"
+				/>
+			) : (
+				<LibraryBody
+					all={waiting ? undefined : all}
+					canEdit={canEdit}
+					factsOf={factsOf}
+					filter={thumb}
+					maps={maps}
+					onAdd={onAdd}
+					onDelete={deleting.show}
+					onEdit={editing.show}
+					query={search.trim()}
+					visible={visible}
+				/>
+			)}
+			{all && !waiting ? <RevealEnd noun="maps" reveal={reveal} /> : null}
 			{editing.target ? (
 				<EditMapDialog
 					key={editing.id}

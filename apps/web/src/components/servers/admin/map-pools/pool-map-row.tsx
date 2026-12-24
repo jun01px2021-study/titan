@@ -1,10 +1,10 @@
 "use client";
 
 import {
-	isMvmMap,
 	MISSION_TIER_LABELS,
 	missionsOn,
 	type PoolMap,
+	type PoolMapFlag,
 	type PoolMission,
 	poolEntryKey,
 } from "@hype/contracts/staff-map-pools";
@@ -14,9 +14,10 @@ import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon, GripVerticalIcon, XIcon } from "lucide-react";
 import { type KeyboardEvent, type PointerEvent, useId, useState } from "react";
 
-import { StatusPill } from "@/components/admin/kit/status-pill";
 import type { RowDrag } from "@/hooks/use-row-drag";
 import { countLabel } from "@/lib/format";
+
+import { MapFlagPills } from "./pool-map-flags";
 
 const ICON_BUTTON =
 	"grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:size-9";
@@ -89,6 +90,7 @@ function Missions({
 
 /** The map's name; on an MvM map it opens the missions. */
 function MapName({
+	flags,
 	group,
 	map,
 	missions,
@@ -97,6 +99,7 @@ function MapName({
 	panelId,
 	onToggle,
 }: {
+	flags: readonly PoolMapFlag[];
 	group: string;
 	map: string;
 	missions: number;
@@ -112,9 +115,7 @@ function MapName({
 				{group ? (
 					<span className="text-muted-foreground text-xs">{group}</span>
 				) : null}
-				{isMvmMap(map) ? (
-					<StatusPill tone="wait">No mission known</StatusPill>
-				) : null}
+				<MapFlagPills flags={flags} />
 			</div>
 		);
 	}
@@ -139,6 +140,11 @@ function MapName({
 				>
 					{on} of {countLabel(missions, "mission")} on
 				</span>
+				{flags.length > 0 ? (
+					<span className="mt-1 flex flex-wrap gap-1">
+						<MapFlagPills flags={flags} />
+					</span>
+				) : null}
 			</span>
 			<ChevronDownIcon
 				aria-hidden
@@ -154,6 +160,7 @@ function MapName({
 /** One map of a pool: grip, place, name, missions and remove. */
 export function PoolMapRow({
 	entry,
+	flags,
 	missions,
 	place,
 	canEdit,
@@ -166,6 +173,8 @@ export function PoolMapRow({
 	onSwitch,
 }: {
 	entry: PoolMap;
+	/** What the map lacks to be played. */
+	flags: readonly PoolMapFlag[];
 	missions: readonly PoolMission[];
 	/** Where it is in the pool, from 1. */
 	place: number;
@@ -230,6 +239,7 @@ export function PoolMapRow({
 					</span>
 				)}
 				<MapName
+					flags={flags}
 					group={entry.group}
 					map={map}
 					missions={missions.length}

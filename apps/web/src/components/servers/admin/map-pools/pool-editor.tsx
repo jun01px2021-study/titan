@@ -1,6 +1,7 @@
 "use client";
 
 import {
+	flaggedMaps,
 	type MapPool,
 	type MapPoolCatalog,
 	type MapPoolList,
@@ -15,9 +16,10 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RotateCcwIcon, SaveIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { Panel, PanelTitle, StaffPage } from "@/components/admin/kit/surface";
-import { ConfirmButton } from "@/components/core/confirm-button";
+import { ConfirmButton, ConfirmDialog } from "@/components/core/confirm-button";
 import { api, errorMessage } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -25,6 +27,7 @@ import { toast } from "@/lib/toast";
 import { LeaveGuard } from "../leave-guard";
 import { BackToPools } from "./back-to-pools";
 import type { PoolDraft } from "./pool-draft";
+import { FlaggedMapList } from "./pool-map-flags";
 import { PoolMapsPanel } from "./pool-maps-panel";
 import {
 	POOLS_API,
@@ -111,8 +114,21 @@ function DetailsPanel({
 	);
 }
 
-/** Above the tab bar on a phone: what is not saved yet, Discard and Save. */
-function SaveBar({ edit }: { edit: PoolDraftState }) {
+/**
+ * Above the tab bar on a phone: what is not saved yet, Discard and Save. Maps
+ * the draft adds that lack a mission or a nav file are named before the save.
+ */
+function SaveBar({
+	catalog,
+	edit,
+	pool,
+}: {
+	catalog: MapPoolCatalog;
+	edit: PoolDraftState;
+	pool: MapPool;
+}) {
+	const [asking, setAsking] = useState(false);
+	const flagged = flaggedMaps(catalog, edit.draft.maps, pool.maps);
 	const busy = edit.save.isPending;
 	const names = edit.changed.map((field) => FIELD_NAMES[field]).join(", ");
 	const problem = edit.outdated
@@ -141,13 +157,24 @@ function SaveBar({ edit }: { edit: PoolDraftState }) {
 						busy={busy}
 						className="flex-1 sm:flex-none"
 						disabled={problem !== null}
-						onClick={() => edit.save.mutate()}
+						onClick={() =>
+							flagged.length > 0 ? setAsking(true) : edit.save.mutate()
+						}
 					>
 						{busy ? <Spinner /> : <SaveIcon />}
 						Save changes
 					</Button>
 				</div>
 			</div>
+			<ConfirmDialog
+				body={<FlaggedMapList flagged={flagged} />}
+				confirmLabel="Save anyway"
+				description="Servers that play this pool get these maps too. Go back to change the list, or save it as it is."
+				onConfirm={() => edit.save.mutate()}
+				onOpenChange={setAsking}
+				open={asking}
+				title={`${countLabel(flagged.length, "new map")} may not work`}
+			/>
 		</div>
 	);
 }
@@ -193,7 +220,12 @@ export function PoolEditor({
 			>
 				<PoolMapsPanel canEdit={canEdit} catalog={catalog} edit={edit} />
 				<div className="min-w-0 space-y-5">
-					<PoolServersPanel canEdit={canEdit} list={list} pool={pool} />
+					<PoolServersPanel
+						canEdit={canEdit}
+						catalog={catalog}
+						list={list}
+						pool={pool}
+					/>
 					<DetailsPanel canEdit={canEdit} edit={edit} />
 					<PoolVersionsPanel
 						blocked={edit.dirty}
@@ -203,7 +235,9 @@ export function PoolEditor({
 					/>
 				</div>
 			</div>
-			{canEdit && edit.dirty ? <SaveBar edit={edit} /> : null}
+			{canEdit && edit.dirty ? (
+				<SaveBar catalog={catalog} edit={edit} pool={pool} />
+			) : null}
 			<LeaveGuard
 				description="Your changes to this pool are not saved and are lost."
 				dirty={edit.dirty}

@@ -4,6 +4,7 @@ import type {
 	MapPool,
 	MapPoolCatalog,
 	MapPoolList,
+	MapPoolUsageList,
 	MapPoolVersionList,
 } from "@hype/contracts/staff-map-pools";
 import {
@@ -36,6 +37,13 @@ export const poolCatalogQuery = queryOptions({
 	queryFn: () => api.get<MapPoolCatalog>(`${POOLS_API}/catalog`),
 	queryKey: [...POOLS_KEY, "catalog"],
 	staleTime: 5 * 60_000,
+});
+
+/** The maps of every pool, and how many servers play it. */
+export const poolUsageQuery = queryOptions({
+	queryFn: () => api.get<MapPoolUsageList>(`${POOLS_API}/usage`),
+	queryKey: [...POOLS_KEY, "usage"],
+	staleTime: 0,
 });
 
 export const poolQuery = (id: string) =>
