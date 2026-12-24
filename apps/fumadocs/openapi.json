@@ -35773,7 +35773,6 @@
 																{"type":"null"}
 															]
 														},
-														"weaponName": {"type":["string","null"]},
 														"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]}
 													},
 													"required": ["collection","hold","level","paint","season","titleSize","unusual","uses","weapon","wear"],
@@ -35964,7 +35963,7 @@
 											"type": "object",
 											"properties": {
 												"holder": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"private":{"type":"boolean"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","private","steamId"],"additionalProperties":false},{"type":"null"}]},
-												"kind": {"type":"string","enum":["held","listed","staked","used","destroyed"]},
+												"kind": {"type":"string","enum":["held","listed","staked","collected","used","destroyed"]},
 												"since": {"type":"string"}
 											},
 											"required": ["holder","kind","since"],
@@ -36034,7 +36033,6 @@
 																{"type":"null"}
 															]
 														},
-														"weaponName": {"type":["string","null"]},
 														"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]}
 													},
 													"required": ["collection","hold","level","paint","season","titleSize","unusual","uses","weapon","wear"],
