@@ -44,7 +44,7 @@ import {
 import { unusualTypes } from "./web-shots-unusual.mjs";
 import { wardrobeLooks, wornLooks } from "./web-shots-wardrobe.mjs";
 import { workshopAdmin } from "./web-shots-workshop.mjs";
-import { wornAvatar } from "./web-shots-worn-avatar.mjs";
+import { wornAvatar, wornUnusuals } from "./web-shots-worn-avatar.mjs";
 
 const TF2_ICONS = "/assets/tf/icons/backpack";
 
@@ -450,6 +450,7 @@ export const FIXTURES = {
 	"worn-effect": wornLooks("unusual"),
 	"worn-stance": wornLooks("stance"),
 	"worn-taunt": wornLooks("taunt"),
+	"worn-unusuals": wornUnusuals(TEST_VIEWER),
 };
 
 /** The named sets ("advent-token santa") as one; an unknown name throws. */
