@@ -246,14 +246,7 @@ public void Saxton_OnDeath(Event event, const char[] eventName, bool dontBroadca
 		return;
 	}
 	char name[TITAN_CHAT_NAME_BYTES];
-	if (IsFakeClient(attacker))
-	{
-		GetClientName(attacker, name, sizeof(name));
-	}
-	else
-	{
-		TitanChat_StyledName(attacker, name, sizeof(name));
-	}
+	TitanChat_StyledName(attacker, name, sizeof(name));
 	Titan_PrintPlainAll("%s defeated \x07FF8000Saxton Hale\x01!", name);
 	Saxton_End("he was defeated", true);
 }

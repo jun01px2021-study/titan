@@ -224,7 +224,13 @@ describe("TitanAPI_Get: no recursion, bounded cache key (heap)", () => {
 						new RegExp(`Format\\(${path}, sizeof\\(${path}\\), ("[^"]*")`, "gu")
 					),
 				];
-				path = formats.at(-1)?.[1] ?? "";
+				// Or a constant of the same file.
+				path =
+					formats.at(-1)?.[1] ??
+					call.src.match(
+						new RegExp(`^#define ${path}\\s+("[^"]*")`, "mu")
+					)?.[1] ??
+					"";
 			}
 			expect(`${call.file}: ${path}`).toMatch(/: "\/(?!players|me\b)/u);
 			expect(Number.isNaN(Number(call.args[5]))).toBe(false);

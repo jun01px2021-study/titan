@@ -30,7 +30,7 @@ describe("multi-kill bonus XP in the plugin", () => {
 		const progression = read("progression.sp");
 		expect(progression.split("MultiKill_OnKill(")).toHaveLength(2);
 		expect(progression).toContain(
-			"else if (!botVictim)\n\t{\n\t\tMultiKill_OnKill(attacker, victim, afkVictim);\n"
+			"else if (!botVictim)\n\t{\n\t\tMultiKill_OnKill(attacker, victim, afkVictim);"
 		);
 	});
 });

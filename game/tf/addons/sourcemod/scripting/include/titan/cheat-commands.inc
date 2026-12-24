@@ -77,6 +77,8 @@ static const char s_sCheatCommands[][][] =
 	{ "sm_supplydrop", "spawned", "person" },
 	{ "sm_supplychest", "spawned", "person" },
 	{ "sm_supplyfaucet", "spawned", "person" },
+	{ "sm_trashbag", "spawned", "person" },
+	{ "sm_cardboardbox", "spawned", "person" },
 	{ "sm_vehicle", "spawned", "1" },
 	{ "sm_veh", "spawned", "1" },
 	{ "sm_newbot", "spawned", "" },

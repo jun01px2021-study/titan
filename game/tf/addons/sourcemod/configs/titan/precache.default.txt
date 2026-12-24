@@ -9712,6 +9712,15 @@ sound	Titan2.1/Content/Items/15/3504.mp3
 sound	Titan2.1/Content/Items/15/3505.mp3
 sound	Titan2.1/Content/Items/15/3506.mp3
 sound	Titan2.1/Content/Items/15/3507.mp3
+sound	Titan2.1/Content/Items/15/reversed/demo.mp3
+sound	Titan2.1/Content/Items/15/reversed/engie.mp3
+sound	Titan2.1/Content/Items/15/reversed/heavy.mp3
+sound	Titan2.1/Content/Items/15/reversed/medic.mp3
+sound	Titan2.1/Content/Items/15/reversed/pyro.mp3
+sound	Titan2.1/Content/Items/15/reversed/scout.mp3
+sound	Titan2.1/Content/Items/15/reversed/sniper.mp3
+sound	Titan2.1/Content/Items/15/reversed/soldier.mp3
+sound	Titan2.1/Content/Items/15/reversed/spy.mp3
 sound	Titan2.1/Content/Items/22/3558.mp3
 sound	Titan2.1/Content/Items/22/3559.mp3
 sound	Titan2.1/Content/Items/22/3560.mp3

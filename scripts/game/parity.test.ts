@@ -88,6 +88,8 @@ describe("settings offered in game are read by a plugin", () => {
 			file: "include/titan/lowperf.inc",
 		},
 	};
+	/** The titles per team: titan-chat reads each one and its colour in one call. */
+	const TEAM_TITLE_RE = /^(customTitle(?:Red|Blu))(?:Color)?$/u;
 	const readers = [...PLUGINS, ...SERVER_API_PLUGINS].map(
 		(p) => [p, pluginSource(p)] as const
 	);
@@ -106,6 +108,10 @@ describe("settings offered in game are read by a plugin", () => {
 		const inert = inGame.filter(({ key, section }) => {
 			// Titan+ choices are read from the `plus` section.
 			const needles = [section === "plus" ? `"plus.${key}"` : `"${key}"`];
+			const title = TEAM_TITLE_RE.exec(key)?.[1];
+			if (title) {
+				needles.push(`CustomTag_Read(client, "${title}", `);
+			}
 			const shared = SHARED_READERS[key];
 			if (shared) {
 				expect(body(read(shared.file), `bool ${shared.call}`)).toContain(
