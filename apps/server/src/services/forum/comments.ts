@@ -34,11 +34,11 @@ import {
 	postReplyToDiscord,
 	quote,
 } from "./notify";
+import { ensureSubscribed } from "./notify-level";
 import { withoutQuotes } from "./quoted";
 import { forumDeleteAction, forumDeletedFields, removalXp } from "./removal";
 import { claimDailyForumReward } from "./rewards";
 import { findThread, idFilter, isMod, type Viewer } from "./shared";
-import { ensureSubscribed } from "./threads";
 
 export type { ForumComment as CommentDto } from "@hype/contracts/forum";
 export {

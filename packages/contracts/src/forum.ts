@@ -59,6 +59,11 @@ export interface ThreadListItem {
 	 * and text did not. The card links to it in its thread.
 	 */
 	match?: ForumSearchMatch | null;
+	/**
+	 * Replies by others since the signed-in viewer last opened the thread
+	 * (#1231). Absent when they never opened it, or nothing is new.
+	 */
+	newReplies?: number;
 	pinned: boolean;
 	reactions: number;
 	/** A reply is marked as the answer (#1238). */
@@ -83,6 +88,38 @@ export type ForumSearchSort = (typeof FORUM_SEARCH_SORTS)[number];
 /** Order of a thread's replies (`sort=`, #1237); `top` is the most liked. */
 export const FORUM_REPLY_SORTS = ["oldest", "newest", "top"] as const;
 export type ForumReplySort = (typeof FORUM_REPLY_SORTS)[number];
+
+/**
+ * A player's notification level for one thread (#1232). Watching: every
+ * reply. Normal: replies to you and mentions only. Muted: nothing at all.
+ */
+export const FORUM_NOTIFY_LEVELS = ["watching", "normal", "muted"] as const;
+export type ForumNotifyLevel = (typeof FORUM_NOTIFY_LEVELS)[number];
+
+/** `PUT /threads/:id/notify-level` and the thread's subscription toggles. */
+export interface NotifyLevelResponse {
+	level: ForumNotifyLevel;
+	/** Same as `level === "watching"` (older clients read this). */
+	subscribed: boolean;
+}
+
+/** `GET /categories/watching`: the categories the viewer watches (#1232). */
+export interface WatchedCategories {
+	ids: string[];
+}
+
+/** `PUT /categories/:id/watch`: new threads in it notify the viewer. */
+export interface CategoryWatchResponse {
+	watching: boolean;
+}
+
+/** Replies since the viewer's last visit to a thread (#1231). */
+export interface ThreadUnread {
+	/** Replies by others (replies to comments included). */
+	count: number;
+	/** The earliest of them; a reply sits under its (older) comment. */
+	firstId: string;
+}
 
 export const THREAD_FEEDS = [
 	"new",
@@ -182,8 +219,15 @@ export interface ThreadDetail {
 		canEdit: boolean;
 		canModerate: boolean;
 		isAuthor: boolean;
+		/** This thread's notification level (#1232); absent signed out. */
+		notifyLevel?: ForumNotifyLevel;
 		signedIn: boolean;
 		subscribed: boolean;
+		/**
+		 * New replies since the last visit (#1231), read before this visit is
+		 * saved; null when nothing is new or on a first visit.
+		 */
+		unread?: ThreadUnread | null;
 	};
 }
 

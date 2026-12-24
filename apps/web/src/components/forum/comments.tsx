@@ -25,6 +25,7 @@ import { replyComment } from "./reply-source";
 import { ReplyTools } from "./reply-tools";
 import { flatReplies } from "./reply-view";
 import { COMMENTS_PAGE_SIZE } from "./types";
+import { type SoughtReply, useSoughtReply } from "./use-sought-reply";
 import { useThreadReplies } from "./use-thread-replies";
 
 const REPLY_HASH = /^#comment-([a-f0-9]{24})$/;
@@ -59,7 +60,9 @@ export function ThreadComments({
 	locked,
 	onChanged,
 	marks,
+	onSought,
 	sort,
+	sought,
 }: {
 	threadId: string;
 	initial: CommentsData;
@@ -70,8 +73,12 @@ export function ThreadComments({
 	locked: boolean;
 	onChanged: () => void;
 	marks: ReplyMarks;
+	/** `sought` is on screen, or its own page opens. */
+	onSought: () => void;
 	/** The order `initial` is in; it lives in the address (#1237). */
 	sort: ForumReplySort;
+	/** A reply to go to, loaded or not: the first new one (#1231). */
+	sought: SoughtReply | null;
 }) {
 	const [jump, setJump] = useState<{ id: string } | null>(null);
 	const comments = useInfiniteQuery({
@@ -105,6 +112,14 @@ export function ThreadComments({
 		items,
 		Boolean(comments.hasNextPage)
 	);
+	useSoughtReply({
+		comments,
+		items,
+		onEnd: onSought,
+		onFound: setJump,
+		sought,
+		threadId,
+	});
 	const quoteWords = (id: string, html: string) => {
 		const comment = items.find((c) => c.id === id);
 		if (comment) {

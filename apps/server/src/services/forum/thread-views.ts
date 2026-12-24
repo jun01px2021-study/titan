@@ -2,8 +2,9 @@
 // ForumThreadInsight row per reader and UTC day, signed in or out, like post
 // views (../social/post-views.ts). The author's own reads and bots don't
 // count. A signed-in reader's first read ever also stays the legacy unique
-// view (ForumView, viewCount, +5 trending) of ./threads.ts. What the author
-// and staff see is in ./thread-insights.ts.
+// view (ForumView, viewCount, +5 trending) of ./threads.ts, and every read of
+// theirs starts the count of new replies again (#1231, ./read-state.ts). What
+// the author and staff see is in ./thread-insights.ts.
 import { FollowModel, ForumThreadInsightModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import {
@@ -13,6 +14,7 @@ import {
 	utcDay,
 } from "../social/post-views";
 import { Types } from "./mongo";
+import { markRead } from "./read-state";
 import { findThread, type ThreadDoc } from "./shared";
 import { recordView } from "./threads";
 
@@ -74,6 +76,7 @@ export async function recordDailyThreadView(
 /**
  * POST /threads/:id/view: the thread page loaded. Counts today's read for
  * insights, and a signed-in reader's first read ever as the legacy view.
+ * What they had not read yet is read from now on (#1231).
  */
 export async function recordThreadView(
 	param: string,
@@ -89,6 +92,7 @@ export async function recordThreadView(
 			? recordView({ id: reader.viewer.id, role: reader.viewer.role }, param)
 			: { counted: false },
 		recordDailyThreadView(thread, reader, now),
+		reader.viewer ? markRead(thread._id, reader.viewer.id, now) : null,
 	]);
 	return { counted: legacy.counted, daily };
 }

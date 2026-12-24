@@ -2,12 +2,21 @@
 // Reads are public; create, edit and delete need admin and are written to
 // the staff log with the category and what changed. The staff console also
 // reads GET /api/forum/staff/categories and saves the order there (./staff.ts).
+// A signed-in player watches a category to hear about its new threads (#1232).
 //
 // Legacy → API: forum.php categories → GET /, GET /:id (+ admin CRUD).
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { type AppEnv, cacheFor, requireRole, validate } from "../../lib/http";
+import {
+	type AppEnv,
+	cacheFor,
+	currentUser,
+	rateLimit,
+	requireRole,
+	requireUser,
+	validate,
+} from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
@@ -16,6 +25,10 @@ import {
 	deleteCategory,
 	updateCategory,
 } from "../../services/forum/categories";
+import {
+	setCategoryWatch,
+	watchedCategories,
+} from "../../services/forum/category-watch";
 import {
 	findCategory,
 	listCategories,
@@ -43,8 +56,41 @@ export const forumCategoryRoutes = new Hono<AppEnv>()
 			return c.json({ items: await listCategories() });
 		}
 	)
+	// Before /:id, which would take "watching" for an id.
+	.get(
+		"/watching",
+		describe({
+			response: z.object({ ids: z.array(z.string()) }),
+			summary: "The categories the viewer watches",
+			tags: ["forum"],
+		}),
+		requireUser,
+		async (c) => c.json(await watchedCategories(currentUser(c)))
+	)
 	.get("/:id", validate("param", idParam), async (c) =>
 		c.json(toCategoryDto(await findCategory(c.req.valid("param").id)))
+	)
+	.put(
+		"/:id/watch",
+		describe({
+			errors: [{ code: "CATEGORY_NOT_FOUND", status: 404 }],
+			response: z.object({ watching: z.boolean() }),
+			summary: "Watch a category (its new threads notify the viewer), or stop",
+			tags: ["forum"],
+		}),
+		requireUser,
+		rateLimit({ key: "forum.category.watch", max: 30, windowMs: 60_000 }),
+		idempotent({ required: false }),
+		validate("param", idParam),
+		validate("json", z.object({ watching: z.boolean() })),
+		async (c) =>
+			c.json(
+				await setCategoryWatch(
+					currentUser(c),
+					c.req.valid("param").id,
+					c.req.valid("json").watching
+				)
+			)
 	)
 	.post(
 		"/",

@@ -8,17 +8,10 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	ArchiveIcon,
-	BellIcon,
-	BellOffIcon,
 	BookmarkIcon,
 	CircleCheckIcon,
 	LockIcon,
@@ -28,11 +21,11 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { lazy, useEffect, useRef, useState } from "react";
 import { ActionsButton } from "@/components/core/actions-button";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
-import { PopIcon } from "@/components/core/micro/pop-icon";
 import { Num } from "@/components/core/num";
 import { BackLink } from "@/components/site/back-link";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -45,13 +38,16 @@ import { ThreadComments } from "./comments";
 import type { CommentsData } from "./comments-query";
 import { EmotePicker } from "./emote-picker";
 import { ForumMarkdown } from "./forum-markdown";
+import { NotifyLevelSelect } from "./notify-level";
 import { PollCard } from "./poll-card";
 import { TagPill } from "./tag-pill";
 import { ThreadAnswer } from "./thread-answer";
 import { ThreadInsightsSlot } from "./thread-insights-slot";
 import { Reactions, Stats } from "./thread-stats";
 import type { ThreadDetail } from "./types";
+import { UnreadJump } from "./unread-jump";
 import { useReplyMarks } from "./use-reply-marks";
+import type { SoughtReply } from "./use-sought-reply";
 import {
 	type ThreadActions,
 	threadKey,
@@ -180,30 +176,11 @@ function ThreadFooterRow({
 						React
 					</EmotePicker>
 				) : null}
-				{viewer.signedIn ? (
-					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									aria-label={viewer.subscribed ? "Unsubscribe" : "Subscribe"}
-									aria-pressed={viewer.subscribed}
-									className={TAP_AREA}
-									onClick={() => actions.subscribe.mutate(!viewer.subscribed)}
-									size="icon-sm"
-									variant={viewer.subscribed ? "secondary" : "outline"}
-								/>
-							}
-						>
-							<PopIcon on={viewer.subscribed}>
-								{viewer.subscribed ? <BellIcon /> : <BellOffIcon />}
-							</PopIcon>
-						</TooltipTrigger>
-						<TooltipContent>
-							{viewer.subscribed
-								? "Unsubscribe and stop receiving notifications for new activity"
-								: "Get notifications when there is new activity on this thread"}
-						</TooltipContent>
-					</Tooltip>
+				{viewer.notifyLevel ? (
+					<NotifyLevelSelect
+						level={viewer.notifyLevel}
+						onChange={(level) => actions.notifyLevel.mutate(level)}
+					/>
 				) : null}
 				{viewer.canEdit ? (
 					<Button
@@ -220,6 +197,33 @@ function ThreadFooterRow({
 			</div>
 		</div>
 	);
+}
+
+/**
+ * A read: the unique view (+5 trending) for a signed-in player, the author's
+ * Insights (views once a reader a day, signed out too; #1213), and the end of
+ * what was new to them (`hadNew`, #1231): the forum's lists drop the thread's
+ * new replies, on Back too.
+ */
+function useThreadRead(id: string, visible: boolean, hadNew: boolean) {
+	const queryClient = useQueryClient();
+	const router = useRouter();
+	const viewed = useRef<boolean>(false);
+	useEffect(() => {
+		if (viewed.current || !visible) {
+			return;
+		}
+		viewed.current = true;
+		api
+			.post(`/api/forum/threads/${id}/view`)
+			.then(() => {
+				if (hadNew) {
+					queryClient.invalidateQueries({ queryKey: ["forum", "threads"] });
+					router.refresh();
+				}
+			})
+			.catch(() => undefined);
+	}, [hadNew, id, queryClient, router, visible]);
 }
 
 /** Single thread view (legacy load_thread.php). */
@@ -245,17 +249,11 @@ export function ThreadView({
 	const [source, setSource] = useState(initialSource);
 	const actions = useThreadActions(detail);
 	const marks = useReplyMarks(detail);
-	const viewed = useRef<boolean>(false);
+	// As the page opened: this visit ends it for the next one (#1231).
+	const [unread] = useState(initial.viewer.unread ?? null);
+	const [sought, setSought] = useState<SoughtReply | null>(null);
 	const { thread, viewer } = detail;
-
-	// A read: the unique view (+5 trending) for a signed-in player, and the
-	// author's Insights (views once a reader a day, signed out too; #1213).
-	useEffect(() => {
-		if (!viewed.current && thread.deleted === 0) {
-			viewed.current = true;
-			api.post(`/api/forum/threads/${id}/view`).catch(() => undefined);
-		}
-	}, [id, thread.deleted]);
+	useThreadRead(id, thread.deleted === 0, unread !== null);
 
 	if (thread.deleted !== 0) {
 		return (
@@ -318,6 +316,13 @@ export function ThreadView({
 					setSource={setSource}
 					source={source}
 				/>
+				{unread ? (
+					<UnreadJump
+						busy={sought !== null}
+						onJump={setSought}
+						unread={unread}
+					/>
+				) : null}
 				{source ? (
 					<pre className="max-h-[32rem] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-tint p-4 font-sans text-sm">
 						{thread.message}
@@ -365,8 +370,10 @@ export function ThreadView({
 					locked={thread.locked}
 					marks={marks}
 					onChanged={actions.refresh}
+					onSought={() => setSought(null)}
 					signedIn={viewer.signedIn}
 					sort={replySort}
+					sought={sought}
 					threadId={id}
 				/>
 			</RememberedList>

@@ -12,7 +12,7 @@
 //   load_thread.php             GET    /threads/:id  (+ POST /threads/:id/view in ./forum/insights, GET /threads/:id/comments)
 //   forum.php (submit_edits)    PATCH  /threads/:id   (+ PATCH /threads/:id/moderation for lock/pin)
 //   delete_thread.php           DELETE /threads/:id
-//   subscribe_thread.php        POST   /threads/:id/subscription (toggle; PUT sets state)
+//   subscribe_thread.php        POST   /threads/:id/subscription (toggle; PUT sets state; ./forum/notify-level)
 //   react_thread.php            POST   /threads/:id/reactions (toggle; PUT sets state)
 //   vote_poll.php               POST   /threads/:id/poll/vote
 //   thread_comment.php          POST   /threads/:id/comments
@@ -72,7 +72,6 @@ import {
 	deleteThread,
 	editThread,
 	moderateThread,
-	toggleSubscription,
 } from "../services/forum/threads";
 import { forumAnswerRoutes } from "./forum/answer";
 import { forumCategoryRoutes } from "./forum/categories";
@@ -80,6 +79,7 @@ import { forumCommentEditRoutes } from "./forum/comment-edit";
 import { commentsQuery } from "./forum/comments-query";
 import { categoryParam, feedQuerySchema } from "./forum/feed-query";
 import { forumInsightRoutes } from "./forum/insights";
+import { forumNotifyLevelRoutes } from "./forum/notify-level";
 import { idParam, PUBLIC_ID_RE, text } from "./forum/shared";
 import { forumStaffRoutes } from "./forum/staff";
 
@@ -161,6 +161,7 @@ export const forumRoutes = new Hono<AppEnv>()
 	.route("/", forumInsightRoutes)
 	.route("/", forumCommentEditRoutes)
 	.route("/", forumAnswerRoutes)
+	.route("/", forumNotifyLevelRoutes)
 
 	/* -------------------------------- threads ------------------------------- */
 	.get(
@@ -263,34 +264,6 @@ export const forumRoutes = new Hono<AppEnv>()
 					c.req.valid("param").id,
 					c.req.valid("json"),
 					staffActorOf(c)
-				)
-			)
-	)
-	.post(
-		"/threads/:id/subscription",
-		requireUser,
-		rateLimit({ key: "forum.subscribe", max: 30, windowMs: MINUTE }),
-		onceIfKeyed(),
-		validate("param", idParam),
-		async (c) =>
-			c.json(
-				await toggleSubscription(requireViewer(c), c.req.valid("param").id)
-			)
-	)
-	/** PUT /threads/:id/subscription { subscribed } — explicit state, retry-safe. */
-	.put(
-		"/threads/:id/subscription",
-		requireUser,
-		rateLimit({ key: "forum.subscribe", max: 30, windowMs: MINUTE }),
-		onceIfKeyed(),
-		validate("param", idParam),
-		validate("json", z.object({ subscribed: z.boolean() })),
-		async (c) =>
-			c.json(
-				await toggleSubscription(
-					requireViewer(c),
-					c.req.valid("param").id,
-					c.req.valid("json").subscribed
 				)
 			)
 	)

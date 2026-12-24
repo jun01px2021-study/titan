@@ -66,7 +66,9 @@ const ALLOWED: Record<string, string> = {
 	"GET /api/inventory/collection/available/{id}":
 		"catalog item id: the caller's own copies that fit the slot",
 	"PUT /api/events/{id}/rsvp": "public event: anyone may RSVP",
+	"PUT /api/forum/categories/{id}/watch": "public category: own watch",
 	"PUT /api/forum/comments/{id}/like": "public comment: like toggle",
+	"PUT /api/forum/threads/{id}/notify-level": "public thread: own level",
 	"PUT /api/forum/threads/{id}/subscription": "public thread: own subscription",
 	"PUT /api/servers/{id}/favorite": "public server: own favourite",
 	"PUT /api/social/comments/{id}/like": "public comment: like toggle",

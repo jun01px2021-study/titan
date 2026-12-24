@@ -19,6 +19,7 @@ import { AuthorChip } from "./author-chip";
 import { replyHref } from "./reply-href";
 import { TagPill } from "./tag-pill";
 import type { ThreadListItem } from "./types";
+import { newRepliesText } from "./unread";
 
 export const threadHref = (id: string) => `/forum/thread/${id}` as Route;
 
@@ -75,6 +76,21 @@ function SolvedMark() {
 	);
 }
 
+/** Replies by others since the viewer last opened the thread (#1231). */
+function NewReplies({ count }: { count: number | undefined }) {
+	if (!count) {
+		return null;
+	}
+	return (
+		<span
+			className="inline-flex h-5 shrink-0 items-center rounded-full bg-primary/15 px-2 font-medium text-[11px] text-primary tabular-nums"
+			title="New replies since you last opened this thread"
+		>
+			{newRepliesText(count)}
+		</span>
+	);
+}
+
 /** Compact single-line card (legacy pinned variant). */
 export function PinnedThreadCard({ thread }: { thread: ThreadListItem }) {
 	return (
@@ -88,6 +104,7 @@ export function PinnedThreadCard({ thread }: { thread: ThreadListItem }) {
 			<span className="min-w-0 flex-1 truncate font-medium text-sm">
 				{thread.title}
 			</span>
+			<NewReplies count={thread.newReplies} />
 			{thread.solved ? <SolvedMark /> : null}
 			<Counters thread={thread} />
 		</Link>
@@ -175,6 +192,7 @@ export function ThreadCard({
 							last activity{" "}
 							<RelativeTime date={thread.lastActivityAt} withTitle />
 						</span>
+						<NewReplies count={thread.newReplies} />
 						{thread.solved ? <SolvedMark /> : null}
 						{search && thread.archived ? <ArchivedMark /> : null}
 						{thread.tags.map((tag) => (

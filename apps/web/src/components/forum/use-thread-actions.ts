@@ -1,5 +1,9 @@
 "use client";
 
+import type {
+	ForumNotifyLevel,
+	NotifyLevelResponse,
+} from "@hype/contracts/forum";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useInvalidateMe } from "@/hooks/use-me";
@@ -16,6 +20,13 @@ import {
 } from "./types";
 
 export const threadKey = (id: string) => ["forum", "thread", id] as const;
+
+/** Said once a thread's notification level is saved (#1232). */
+const LEVEL_SAVED: Record<ForumNotifyLevel, string> = {
+	muted: "Muted. This thread sends you no notifications.",
+	normal: "Normal. You hear about replies to you and mentions.",
+	watching: "Watching. You hear about every reply.",
+};
 
 function moderatedMessage(
 	body: { locked?: boolean; pinned?: boolean },
@@ -63,29 +74,27 @@ export function useThreadActions(detail: ThreadDetail) {
 		router.refresh();
 	};
 
-	const subscribe = useInstantSave<boolean, { subscribed: boolean }>({
-		failed: (subscribed) =>
-			subscribed ? "You are not subscribed" : "You are still subscribed",
-		onSaved: ({ subscribed }) => {
-			toast.success(
-				subscribed
-					? "Subscribed. You will be notified about new activity."
-					: "Unsubscribed from this thread."
-			);
+	const notifyLevel = useInstantSave<ForumNotifyLevel, NotifyLevelResponse>({
+		failed: () => "Notifications were not changed",
+		onSaved: ({ level }) => {
+			toast.success(LEVEL_SAVED[level]);
 		},
 		refresh,
-		save: (subscribed) =>
-			api.put<{ subscribed: boolean }>(
-				`/api/forum/threads/${id}/subscription`,
-				{ subscribed }
-			),
+		save: (level) =>
+			api.put<NotifyLevelResponse>(`/api/forum/threads/${id}/notify-level`, {
+				level,
+			}),
 		scope: threadKey(id),
 		views: [
-			instantView<ThreadDetail, boolean>({
+			instantView<ThreadDetail, ForumNotifyLevel>({
 				queryKey: threadKey(id),
-				show: (d, subscribed) => ({
+				show: (d, level) => ({
 					...d,
-					viewer: { ...d.viewer, subscribed },
+					viewer: {
+						...d.viewer,
+						notifyLevel: level,
+						subscribed: level === "watching",
+					},
 				}),
 			}),
 		],
@@ -141,11 +150,11 @@ export function useThreadActions(detail: ThreadDetail) {
 	return {
 		changed,
 		moderate,
+		notifyLevel,
 		react,
 		refresh,
 		remove,
 		setDetail,
-		subscribe,
 	};
 }
 

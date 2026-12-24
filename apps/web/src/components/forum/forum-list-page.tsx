@@ -7,6 +7,7 @@ import { FORUM_FEEDS, feedHref, type NavFeed } from "@/config/forum-pages";
 import { ApiError, apiGet, apiGetPublicForPage } from "@/lib/api";
 
 import { hexColor } from "./author-chip";
+import { CategoryWatchButton } from "./category-watch-button";
 import { ForumFeedSubNav, ForumMobileNav } from "./forum-mobile-nav";
 import { ForumNav } from "./forum-nav";
 import { ForumSearch } from "./forum-search";
@@ -113,6 +114,22 @@ function HeaderTitle({ category }: { category: Category | null }) {
 	);
 }
 
+/** Watching the category (#1232), and the forum's feed. */
+function HeaderActions({ category }: { category: Category | null }) {
+	return (
+		<>
+			{category ? <CategoryWatchButton category={category} /> : null}
+			<a
+				className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-muted-foreground text-sm hover:text-foreground"
+				href="/api/forum/rss"
+			>
+				<RssIcon className="size-4" />
+				RSS
+			</a>
+		</>
+	);
+}
+
 /** What the Archive tab holds (#451); nothing on the other feeds. */
 function ArchiveNote({ feed }: { feed: Feed }) {
 	if (feed !== "archive") {
@@ -177,15 +194,7 @@ export async function ForumListPage({
 				activeFeed={activeFeed}
 			/>
 			<PageHeader
-				actions={
-					<a
-						className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-muted-foreground text-sm hover:text-foreground"
-						href="/api/forum/rss"
-					>
-						<RssIcon className="size-4" />
-						RSS
-					</a>
-				}
+				actions={<HeaderActions category={category} />}
 				description={description}
 				title={<HeaderTitle category={category} />}
 			/>

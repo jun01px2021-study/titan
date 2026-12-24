@@ -30,6 +30,7 @@ import { blockedIdsOf, notByBlocked } from "../social/block-checks";
 import { ARCHIVED, NOT_ARCHIVED } from "./archive";
 import { ForumError } from "./errors";
 import { Types } from "./mongo";
+import { withNewReplies } from "./read-state";
 import { searchForum } from "./search";
 import {
 	type CategoryDoc,
@@ -183,7 +184,11 @@ export async function listThreads(query: FeedQuery): Promise<ThreadFeedPage> {
 			to: query.to,
 			viewer: query.viewer,
 		});
-		return { ...found, category: categoryLite };
+		return {
+			...found,
+			category: categoryLite,
+			items: await withNewReplies(found.items, query.viewer),
+		};
 	}
 	const field = SORT_FIELD[query.feed];
 	const filter = withCursor(
@@ -200,7 +205,7 @@ export async function listThreads(query: FeedQuery): Promise<ThreadFeedPage> {
 	}));
 	return {
 		category: categoryLite,
-		items: await toListItems(page.items),
+		items: await withNewReplies(await toListItems(page.items), query.viewer),
 		nextCursor: page.nextCursor,
 	};
 }
@@ -276,5 +281,5 @@ export async function pinnedThreads(
 		.sort(sortOf("viewCount"))
 		.limit(50)
 		.lean<ThreadDoc[]>();
-	return toListItems(docs);
+	return withNewReplies(await toListItems(docs), viewer);
 }

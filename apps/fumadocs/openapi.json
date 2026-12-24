@@ -26105,6 +26105,35 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/forum/categories/{id}/watch": {
+			"put": {
+				"operationId": "put_api_forum_categories_id_watch",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"watching":{"type":"boolean"}},"required":["watching"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`CATEGORY_NOT_FOUND`","x-error-codes":["CATEGORY_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["forum"],
+				"summary": "Watch a category (its new threads notify the viewer), or stop",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,10})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"watching":{"type":"boolean"}},"required":["watching"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/forum/categories/watching": {
+			"get": {
+				"operationId": "get_api_forum_categories_watching",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ids":{"type":"array","items":{"type":"string"}}},"required":["ids"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["forum"],
+				"summary": "The categories the viewer watches",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/forum/comments/{id}": {
 			"delete": {
 				"operationId": "delete_api_forum_comments_id",
@@ -26916,6 +26945,22 @@
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"locked":{"type":"boolean"},"pinned":{"type":"boolean"}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
+			}
+		},
+		"/api/forum/threads/{id}/notify-level": {
+			"put": {
+				"operationId": "put_api_forum_threads_id_notify_level",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"level":{"type":"string","enum":["watching","normal","muted"]},"subscribed":{"type":"boolean"}},"required":["level","subscribed"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`THREAD_NOT_FOUND`","x-error-codes":["THREAD_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["forum"],
+				"summary": "Set what a thread notifies the viewer about: watching, normal or muted",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,10})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"level":{"type":"string","enum":["watching","normal","muted"]}},"required":["level"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/forum/threads/{id}/poll/vote": {

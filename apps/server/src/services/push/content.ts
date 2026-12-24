@@ -36,6 +36,10 @@ const TEMPLATES: Record<string, PushText> = {
 	"coinflip.": { body: OPEN, title: "Your coinflip finished" },
 	"event.": { body: OPEN, title: "Event update" },
 	"forum.": { body: OPEN, title: "New forum activity" },
+	"forum.category.thread": {
+		body: OPEN,
+		title: "New thread in a category you watch",
+	},
 	"forum.mention": { body: OPEN, title: "You were mentioned in the forum" },
 	"forum.reply": { body: OPEN, title: "New reply in the forum" },
 	"items.": { body: OPEN, title: "You have a new item" },

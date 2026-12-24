@@ -5,7 +5,12 @@ import type {
 	StaffCategoryOrderResult,
 	StaffForumCategory,
 } from "@hype/contracts/staff-content";
-import { ForumCategoryModel, ForumTagModel, ForumThreadModel } from "@hype/db";
+import {
+	ForumCategoryModel,
+	ForumCategoryWatchModel,
+	ForumTagModel,
+	ForumThreadModel,
+} from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
@@ -76,7 +81,7 @@ export async function updateCategory(
 	return toCategoryDto(updated);
 }
 
-/** Deletes the category and untags its threads. */
+/** Deletes the category, its watches (#1232), and untags its threads. */
 export async function deleteCategory(
 	param: string,
 	staff?: StaffActor
@@ -90,6 +95,10 @@ export async function deleteCategory(
 		await ForumThreadModel.updateMany(
 			{ tagIds: category._id },
 			{ $pull: { tagIds: category._id } },
+			{ session }
+		);
+		await ForumCategoryWatchModel.deleteMany(
+			{ categoryId: category._id },
 			{ session }
 		);
 		await ForumCategoryModel.deleteOne({ _id: category._id }, { session });

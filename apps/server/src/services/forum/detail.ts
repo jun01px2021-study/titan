@@ -1,12 +1,7 @@
 // Thread detail (legacy load_thread.php): rendered body, poll, reactions,
 // commenter stats and the viewer's permissions.
 import type { ReactionGroup, ThreadDetail } from "@hype/contracts/forum";
-import {
-	FORUM_DELETED,
-	ForumCommentModel,
-	ForumReactionModel,
-	ForumSubscriptionModel,
-} from "@hype/db";
+import { FORUM_DELETED, ForumCommentModel, ForumReactionModel } from "@hype/db";
 
 import { asShown } from "../../lib/staff-buttons";
 import { cached } from "../stats/cache";
@@ -16,8 +11,10 @@ import { authorOf, loadAuthors, loadPostCounts } from "./authors";
 import { findEmotesByIds } from "./emotes";
 import { threadNotFound } from "./errors";
 import { buildRenderContext, renderForumMarkdown } from "./format";
-import { type ObjectId, Types } from "./mongo";
+import type { ObjectId } from "./mongo";
+import { notifyLevelOf } from "./notify-level";
 import { getPollView } from "./polls";
+import { unreadOf } from "./read-state";
 import {
 	findThread,
 	isAdmin,
@@ -103,10 +100,22 @@ async function commenterStats(thread: ThreadDoc) {
 	};
 }
 
+/** What the viewer set for the thread (#1232) and has not read yet (#1231). */
+async function viewerState(thread: ThreadDoc, viewer: Viewer | null) {
+	if (!viewer) {
+		return null;
+	}
+	const [notifyLevel, unread] = await Promise.all([
+		notifyLevelOf(thread._id, viewer),
+		unreadOf(thread, viewer),
+	]);
+	return { notifyLevel, unread };
+}
+
 function viewerFlags(
 	thread: ThreadDoc,
 	viewer: Viewer | null,
-	subscribed: boolean
+	own: Awaited<ReturnType<typeof viewerState>>
 ): ThreadDetail["viewer"] {
 	const visible = thread.deleted === FORUM_DELETED.none;
 	const archived = isArchived(thread);
@@ -120,7 +129,8 @@ function viewerFlags(
 		canModerate: visible && isAdmin(shown),
 		isAuthor,
 		signedIn: viewer !== null,
-		subscribed,
+		subscribed: own?.notifyLevel === "watching",
+		...own,
 	};
 }
 
@@ -165,16 +175,11 @@ export async function getThreadDetail(
 ): Promise<ThreadDetail> {
 	const thread = await findThread(param, { includeDeleted: true });
 	const visible = thread.deleted === FORUM_DELETED.none;
-	const [[item], posts, extras, subscribed] = await Promise.all([
+	const [[item], posts, extras, own] = await Promise.all([
 		toListItems([thread]),
 		loadPostCounts([thread.authorId]),
 		visible ? visibleExtras(thread, viewer) : HIDDEN_EXTRAS,
-		viewer
-			? ForumSubscriptionModel.exists({
-					threadId: thread._id,
-					userId: new Types.ObjectId(viewer.id),
-				})
-			: null,
+		viewerState(thread, viewer),
 	]);
 	if (!item) {
 		throw threadNotFound();
@@ -204,6 +209,6 @@ export async function getThreadDetail(
 			html: extras.html,
 			message: visible ? thread.message : "",
 		},
-		viewer: viewerFlags(thread, viewer, Boolean(subscribed)),
+		viewer: viewerFlags(thread, viewer, own),
 	};
 }

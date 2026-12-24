@@ -1,7 +1,8 @@
-// Threads: create/edit/delete, moderation, views and subscriptions (legacy
+// Threads: create/edit/delete, moderation and views (legacy
 // forum.php new_thread / submit_edits, delete_thread.php, load_thread.php
-// view counting, subscribe_thread.php). Feeds live in ./feeds, the detail
-// view in ./detail, reactions in ./reactions, the reindex job in ./maintenance.
+// view counting). Feeds live in ./feeds, the detail view in ./detail,
+// subscriptions in ./notify-level, reactions in ./reactions, the reindex job
+// in ./maintenance.
 import type { CreateThreadResponse } from "@hype/contracts/forum";
 import {
 	ActivityModel,
@@ -29,8 +30,9 @@ import {
 import { recordRevision } from "../social/revisions";
 import { assertNotArchived } from "./archive";
 import { authorOf, loadAuthors } from "./authors";
+import { notifyCategoryWatchers } from "./category-watch";
 import { ForumError, isDuplicateKey, threadNotFound } from "./errors";
-import { type ClientSession, type ObjectId, Types } from "./mongo";
+import { type ObjectId, Types } from "./mongo";
 import { notifyForum, postThreadToDiscord } from "./notify";
 import {
 	forumDeleteAction,
@@ -169,11 +171,20 @@ export async function createThread(
 		message: input.message,
 		title: input.title,
 	});
-	await notifyThreadMentions({
+	const mentioned = await notifyThreadMentions({
 		authorId: userId,
 		authorName: () => authorName,
 		text: input.message,
 		threadId: result.id,
+	});
+	await notifyCategoryWatchers({
+		authorId: userId,
+		authorName,
+		// Told about it already, once is enough.
+		skip: mentioned,
+		tagIds,
+		threadId: result.id,
+		title: input.title,
 	});
 	return result;
 }
@@ -181,7 +192,7 @@ export async function createThread(
 /**
  * Players a thread mentions hear about it once (#770): when it is posted,
  * and after an edit only the ones the edit adds. The forum is public, so
- * anyone mentioned may read it.
+ * anyone mentioned may read it. Returns who was told.
  */
 async function notifyThreadMentions(opts: {
 	authorId: ObjectId;
@@ -189,7 +200,7 @@ async function notifyThreadMentions(opts: {
 	previous?: string;
 	text: string;
 	threadId: ObjectId | string;
-}): Promise<void> {
+}): Promise<ObjectId[]> {
 	const ids = await newlyMentionedUserIds(opts.text, opts.previous);
 	// Nobody who blocked the author is told (#216).
 	const blockers = await blockersAmong(opts.authorId, ids);
@@ -197,7 +208,7 @@ async function notifyThreadMentions(opts: {
 		(id) => String(id) !== String(opts.authorId) && !blockers.has(String(id))
 	);
 	if (recipients.length === 0) {
-		return;
+		return [];
 	}
 	const name = await opts.authorName();
 	await notifyForum(
@@ -210,6 +221,7 @@ async function notifyThreadMentions(opts: {
 			type: "forum.mention",
 		}))
 	);
+	return recipients;
 }
 
 /** Author-only edit (legacy submit_edits); lock/pin only for admins. */
@@ -413,7 +425,7 @@ export async function deleteThread(
 	return { deleted };
 }
 
-/* ------------------------- views / subscriptions -------------------------- */
+/* ---------------------------------- views --------------------------------- */
 
 /** First view by a signed-in user: +1 view, +5 trending score (legacy load_thread). */
 export async function recordView(
@@ -440,46 +452,4 @@ export async function recordView(
 		}
 		throw error;
 	}
-}
-
-export async function ensureSubscribed(
-	threadId: ObjectId,
-	userId: ObjectId,
-	session?: ClientSession | null
-): Promise<void> {
-	await ForumSubscriptionModel.updateOne(
-		{ threadId, userId },
-		{ $setOnInsert: { createdAt: new Date(), threadId, userId } },
-		{ session: session ?? undefined, upsert: true }
-	);
-}
-
-/**
- * Toggle (legacy subscribe_thread.php → 'subscribed' | 'unsubscribed'), or set
- * an explicit state when `desired` is given (PUT — safe to retry).
- */
-export async function toggleSubscription(
-	viewer: Viewer,
-	param: string,
-	desired?: boolean
-): Promise<{ subscribed: boolean }> {
-	const thread = await findThread(param);
-	const userId = new Types.ObjectId(viewer.id);
-	if (desired !== true) {
-		const removed = await ForumSubscriptionModel.deleteOne({
-			threadId: thread._id,
-			userId,
-		});
-		if (desired === false || removed.deletedCount > 0) {
-			return { subscribed: false };
-		}
-	}
-	try {
-		await ensureSubscribed(thread._id, userId);
-	} catch (error) {
-		if (!isDuplicateKey(error)) {
-			throw error;
-		}
-	}
-	return { subscribed: true };
 }
