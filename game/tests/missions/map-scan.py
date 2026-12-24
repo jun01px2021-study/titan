@@ -8,6 +8,7 @@ and names only spawns of the map. <out folder> gets scan.json, table.md and, in 
 that the rotation does not have, as they go to FastDL and the servers: names in lower case, the mesh and the missions
 taken out of the map, missions named mvm_<map>_<nor|int|adv|exp>_<mission> (#1151; `nor` when the old name does not
 say), and the materials, models and sounds that lie next to the map. map-try.sh then plays the missions.
+logic/<map>/ holds the entities and scripts of every map, of any mode: what it does when a round or a boss ends.
 Nothing of a download is run. Needs steamcmd's 32-bit libraries and unar.
 """
 import io
@@ -169,6 +170,20 @@ def read(bsp, folder):
     return row, files
 
 
+def logic(bsp, to):
+    """writes the entities and the scripts of a map, to read how it works without the map (titantf/titan#1977)"""
+    with open(bsp, "rb") as f:
+        data = f.read()
+    os.makedirs(to, exist_ok=True)
+    with open(f"{to}/entities.txt", "wb") as f:
+        f.write(bspio.lump_bytes(data, 0).rstrip(b"\0"))
+    pak = bspio.pak(data)
+    for i in pak.infolist() if pak else []:
+        if i.filename.lower().endswith((".nut", ".cfg")) and i.file_size < 4 << 20:
+            with open(f"{to}/{re.sub(r'[^A-Za-z0-9_.-]', '_', i.filename)}", "wb") as f:
+                f.write(pak.read(i))
+
+
 def main(out, *ids):
     bad = [i for i in ids if not re.fullmatch(r"(ws|gb):\d+", i)]
     if bad or not ids:
@@ -192,6 +207,7 @@ def main(out, *ids):
             continue
         for bsp in sorted(bsps):
             try:
+                logic(bsp, os.path.join(out, "logic", os.path.basename(bsp)[:-4].lower()))
                 row, files = read(bsp, folder)
             except Exception as e:  # noqa: BLE001 - a broken map is a result, not a crash
                 rows.append({"id": i, "map": os.path.basename(bsp)[:-4], "error": f"{type(e).__name__}: {e}"})
