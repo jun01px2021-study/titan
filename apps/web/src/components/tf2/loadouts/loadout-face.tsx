@@ -23,9 +23,12 @@ import {
 import { useLite } from "@/hooks/use-lite";
 import { classTitle } from "../classes";
 import { kitEntry } from "../gold-items";
-import { wornTone } from "../item-quality";
+import { cardName, wornTone } from "../item-quality";
+import { SLOTS } from "../loadout-kit";
 import { BACKDROP } from "../merc-poster";
 import { useKitCatalog } from "../use-catalog";
+import { useLookNames } from "../use-look-names";
+import { wornLook } from "../worn-look";
 import { type LoadoutPayload, openHref, payloadMerc } from "./loadout-payload";
 import { PORTRAIT_HEIGHT, PORTRAIT_WIDTH, portraitOf } from "./portraits";
 
@@ -127,6 +130,7 @@ function LoadoutItems({
 	payload: LoadoutPayload;
 	tileClassName?: string;
 }) {
+	const namesOf = useLookNames(catalog ? payload.items : []);
 	return (
 		<div className={className}>
 			<LoadingPart label="Loading the items" loading={catalog === null}>
@@ -138,15 +142,21 @@ function LoadoutItems({
 					)}
 				>
 					{payload.items.map((item) => {
-						const icon = catalog ? kitEntry(catalog, item)?.i : "";
-						if (icon === undefined) {
+						const entry = catalog ? kitEntry(catalog, item) : undefined;
+						if (catalog && !entry?.i) {
 							return null;
 						}
-						return icon ? (
+						const names = namesOf(item.slot, item);
+						return entry?.i ? (
 							<Tf2ItemTile
 								className={cn("p-0.5", tileClassName)}
-								icon={icon}
+								icon={names.picture ?? entry.i}
 								key={item.defindex}
+								look={wornLook(item, names)}
+								name={cardName(item, entry.n, names.skin)}
+								paint={item.paint}
+								slot={SLOTS.find(({ id }) => id === item.slot)?.name}
+								small
 								tone={wornTone(item)}
 							/>
 						) : (

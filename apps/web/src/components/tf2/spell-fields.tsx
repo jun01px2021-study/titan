@@ -49,37 +49,41 @@ export function SpellFields({
 		return null;
 	}
 	return (
-		<div className={LOOK_GRID}>
-			{kinds.map(([attribute, spells]) => (
-				<LookField
-					id={`${id}-${attribute}`}
-					key={attribute}
-					label={KINDS[attribute] ?? "Spell"}
-				>
-					<OptionSelect
+		<fieldset className="min-w-0 space-y-2">
+			<legend className="font-medium text-sm">Halloween spells</legend>
+			<div className={LOOK_GRID}>
+				{kinds.map(([attribute, spells]) => (
+					<LookField
 						id={`${id}-${attribute}`}
-						onValueChange={(next) =>
-							onChange(
-								withSpell(
-									pick,
-									attribute,
-									spells.find((spell) => spell.id === next)?.id
+						key={attribute}
+						label={KINDS[attribute] ?? "Spell"}
+					>
+						<OptionSelect
+							id={`${id}-${attribute}`}
+							onValueChange={(next) =>
+								onChange(
+									withSpell(
+										pick,
+										attribute,
+										spells.find((spell) => spell.id === next)?.id
+									)
 								)
-							)
-						}
-						options={[
-							{ label: "No spell", value: "" },
-							...spells.map((spell) => ({
-								label: spell.name,
-								value: spell.id,
-							})),
-						]}
-						value={
-							spells.find((spell) => pick.spells?.includes(spell.id))?.id ?? ""
-						}
-					/>
-				</LookField>
-			))}
-		</div>
+							}
+							options={[
+								{ label: "No spell", value: "" },
+								...spells.map((spell) => ({
+									label: spell.name,
+									value: spell.id,
+								})),
+							]}
+							value={
+								spells.find((spell) => pick.spells?.includes(spell.id))?.id ??
+								""
+							}
+						/>
+					</LookField>
+				))}
+			</div>
+		</fieldset>
 	);
 }

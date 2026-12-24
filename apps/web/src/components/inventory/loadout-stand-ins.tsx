@@ -6,14 +6,13 @@ import type { WeaponCopy } from "@hype/contracts/weapon-loadout";
 
 import { QualityTag } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
-import {
-	TF2_UNIQUE,
-	TF2_UNUSUAL,
-	Tf2ItemTile,
-	Tf2NameTile,
-} from "@/components/items/tf2-item-tile";
+import { Tf2ItemTile, Tf2NameTile } from "@/components/items/tf2-item-tile";
 import { WeaponWearLine, wearText } from "@/components/items/weapon-wear";
+import { cardName, qualityById, wornTone } from "@/components/tf2/item-quality";
+import type { KitItem } from "@/components/tf2/loadout-kit";
 import type { SlotStandIn } from "@/components/tf2/loadout-slots";
+import { useLookNames } from "@/components/tf2/use-look-names";
+import { wornLook, wornWords } from "@/components/tf2/worn-look";
 
 import { weaponImage } from "./use-weapon-loadout";
 
@@ -42,8 +41,44 @@ export function keptStandIn(copy: WeaponCopy): SlotStandIn {
 	};
 }
 
+/** Where TF2 wears an item, as its card says it. */
+const PLACES: Partial<Record<EquippedItem["position"], string>> = {
+	building: "Building",
+	melee: "Melee",
+	pda: "PDA",
+	pda2: "Watch",
+	primary: "Primary",
+	secondary: "Secondary",
+};
+
+const asPick = (item: EquippedItem): KitItem => ({
+	...item,
+	quality: qualityById(item.quality),
+});
+
+/** The player's own item, with what it has on it. */
+function OwnTile({ icon, item }: { icon: string; item: EquippedItem }) {
+	const pick = asPick(item);
+	const names = useLookNames(pick.skin === undefined ? [] : [pick])(
+		item.slot,
+		pick
+	);
+	return (
+		<Tf2ItemTile
+			icon={names.picture ?? icon}
+			look={wornLook(pick, { ...names, effect: item.unusualName })}
+			name={cardName(pick, item.name, names.skin)}
+			paint={item.paint}
+			slot={PLACES[item.position]}
+			tone={wornTone(pick)}
+		/>
+	);
+}
+
 /** What the player has equipped in TF2 itself. */
 export function ownStandIn(item: EquippedItem): SlotStandIn {
+	const pick = asPick(item);
+	const look = wornLook(pick, { effect: item.unusualName });
 	return {
 		name: item.name,
 		note: (
@@ -52,15 +87,10 @@ export function ownStandIn(item: EquippedItem): SlotStandIn {
 			</span>
 		),
 		picture: item.icon ? (
-			<Tf2ItemTile
-				icon={item.icon}
-				name={item.name}
-				paint={item.paint}
-				tone={item.unusual === undefined ? TF2_UNIQUE : TF2_UNUSUAL}
-			/>
+			<OwnTile icon={item.icon} item={item} />
 		) : (
 			<Tf2NameTile name={item.name} />
 		),
-		says: `${item.name}, your own`,
+		says: `${wornWords(cardName(pick, item.name), look, item.paint)}, your own`,
 	};
 }

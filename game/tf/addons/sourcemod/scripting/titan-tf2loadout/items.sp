@@ -154,7 +154,22 @@ void Items_SetLook(int entity, const Tf2Item item)
 	}
 }
 
-/** ", Strange, Australium, style 1, 12 kills": the quality, what makes a weapon gold and its count, read back from the item itself, for the log. */
+/** Adds ", <word> <number>" when the item has the attribute. `whole`: it is kept as the bits of a whole number. */
+static void Items_AddNumber(int entity, int attr, const char[] word, char[] text, int maxlen, bool whole = false)
+{
+	Address address = TF2Attrib_GetByDefIndex(entity, attr);
+	if (address == Address_Null)
+	{
+		return;
+	}
+	float value = TF2Attrib_GetValue(address);
+	Format(text, maxlen, "%s, %s %d", text, word, whole ? view_as<int>(value) : RoundToNearest(value));
+}
+
+/**
+ * ", Strange, Australium, style 1, effect 701, killstreak 3, sheen 7, spell 1004 3, 12 kills": the quality, all that
+ * makes its look and its count, read back from the item itself, for the log.
+ */
 void Items_Extras(int entity, char[] text, int maxlen)
 {
 	text[0] = '\0';
@@ -170,10 +185,22 @@ void Items_Extras(int entity, char[] text, int maxlen)
 	{
 		StrCat(text, maxlen, ", Australium");
 	}
-	Address style = TF2Attrib_GetByDefIndex(entity, ATTR_STYLE);
-	if (style != Address_Null)
+	if (TF2Attrib_GetByDefIndex(entity, ATTR_FESTIVE) != Address_Null)
 	{
-		Format(text, maxlen, "%s, style %d", text, RoundToNearest(TF2Attrib_GetValue(style)));
+		StrCat(text, maxlen, ", Festive");
+	}
+	Items_AddNumber(entity, ATTR_STYLE, "style", text, maxlen);
+	Items_AddNumber(entity, ATTR_SKIN, "skin", text, maxlen, true);
+	Items_AddNumber(entity, ATTR_UNUSUAL, "effect", text, maxlen);
+	Items_AddNumber(entity, ATTR_PAINT, "paint", text, maxlen);
+	Items_AddNumber(entity, ATTR_KILLSTREAK, "killstreak", text, maxlen);
+	Items_AddNumber(entity, ATTR_SHEEN, "sheen", text, maxlen);
+	Items_AddNumber(entity, ATTR_KILLSTREAKER, "killstreaker", text, maxlen);
+	for (int attr = TF2L_SPELL_FIRST; attr <= TF2L_SPELL_LAST; attr++)
+	{
+		char word[16];
+		FormatEx(word, sizeof(word), "spell %d", attr);
+		Items_AddNumber(entity, attr, word, text, maxlen);
 	}
 	Address kills = TF2Attrib_GetByDefIndex(entity, ATTR_KILLS);
 	if (kills != Address_Null)

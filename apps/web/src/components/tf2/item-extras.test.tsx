@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { KillstreakFields } from "./killstreak-fields";
 import { type KitItem, withKillstreak, withSpell } from "./loadout-kit";
 import { SpellFields } from "./spell-fields";
+import { wornLook, wornWords } from "./worn-look";
 
 const ignore = () => undefined;
 
@@ -44,6 +45,30 @@ describe("killstreak fields", () => {
 	});
 });
 
+test("a killstreak is worn by the names of its parts", () => {
+	const look = wornLook(
+		{
+			killstreak: 3,
+			killstreaker: 2002,
+			sheen: 7,
+			skin: 3,
+			style: 0,
+			unusual: 701,
+			wear: 1,
+		},
+		{ effect: "Hot" }
+	);
+	expect(look).toMatchObject({
+		effect: "Hot",
+		killstreak: true,
+		killstreaker: "Fire Horns",
+		sheen: "Hot Rod",
+		skin: "#3 (Factory New)",
+		style: 1,
+	});
+	expect(wornWords("Shovel", wornLook({}), undefined)).toBe("Shovel");
+});
+
 describe("spell fields", () => {
 	const html = (
 		cls: "scout" | "soldier",
@@ -66,6 +91,7 @@ describe("spell fields", () => {
 		expect(html("scout", "primary")).toContain("Kill spell");
 		expect(html("scout", "primary")).not.toContain("Explosion spell");
 		expect(html("scout", "taunt")).toBe("");
+		expect(html("soldier", "cosmetic1")).toContain(">Halloween spells<");
 	});
 
 	test("one spell of a kind: a new one takes the old one's place", () => {
@@ -76,5 +102,16 @@ describe("spell fields", () => {
 		expect(other.spells).toEqual(["spectral-spectrum", "voices-from-below"]);
 		const none = withSpell(withSpell(other, 1004, undefined), 1006, undefined);
 		expect(none).toEqual({ defindex: 378 });
+	});
+
+	// A hat with a paint spell and no paint looked like a lost paint (#1909).
+	test("a paint and a paint spell stay next to each other", () => {
+		const painted = { defindex: 666, paint: 8_289_918 };
+		const both = withSpell(painted, 1004, "spectral-spectrum");
+		expect(both).toEqual({ ...painted, spells: ["spectral-spectrum"] });
+		expect(withSpell(both, 1004, undefined)).toEqual(painted);
+		expect(wornWords("The B.M.O.C.", wornLook(both), both.paint)).toBe(
+			"The B.M.O.C., Halloween: Spectral Spectrum (spell only active during event), Paint Color: Aged Moustache Grey"
+		);
 	});
 });

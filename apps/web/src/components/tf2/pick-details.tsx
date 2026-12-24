@@ -99,14 +99,15 @@ export function PickDetails({
 				</>
 			) : null}
 			<StyleField entry={entry} onChange={onChange} pick={pick} />
-			<SpellFields cls={cls} onChange={onChange} pick={pick} slot={slot} />
 			{isCosmeticSlot(slot) ? (
 				<PaintRow
 					onPaint={(paint) => onChange({ ...pick, paint })}
 					paint={pick.paint}
+					takes={entry === undefined || entry.p === 1}
 					team={team}
 				/>
 			) : null}
+			<SpellFields cls={cls} onChange={onChange} pick={pick} slot={slot} />
 		</>
 	);
 }

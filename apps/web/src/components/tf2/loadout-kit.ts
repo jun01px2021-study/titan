@@ -120,11 +120,13 @@ export function isCosmeticSlot(slot: SlotId): slot is CosmeticSlot {
 }
 
 /** The kind of item a slot holds, for the skin, wear and effect control. */
-export function slotKind(slot: SlotId): Exclude<LookItemKind, "warpaint"> {
+export function slotKind(
+	slot: LoadoutSlot | SlotId
+): Exclude<LookItemKind, "warpaint"> {
 	if (slot === "taunt") {
 		return slot;
 	}
-	return isCosmeticSlot(slot) ? "cosmetic" : "weapon";
+	return slot.startsWith("cosmetic") ? "cosmetic" : "weapon";
 }
 
 /** The slot as saved loadouts and the item rules name it. */

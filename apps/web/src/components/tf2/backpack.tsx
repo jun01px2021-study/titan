@@ -20,7 +20,7 @@ import {
 import { countLabel, formatNumber } from "@/lib/format";
 
 import { sameItem } from "./gold-items";
-import { wornName, wornTone } from "./item-quality";
+import { cardName, wornTone } from "./item-quality";
 import {
 	isWeaponSlot,
 	type KitItem,
@@ -30,7 +30,9 @@ import {
 } from "./loadout-kit";
 import { rememberPick, setFavourite } from "./picker-marks";
 import { itemKey, type PickMarks } from "./pool-filters";
+import { useLookNames } from "./use-look-names";
 import { usePoolList } from "./use-pool-list";
+import { wornLook, wornWords } from "./worn-look";
 
 const TILE =
 	"min-w-0 rounded-xl p-1 outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring aria-pressed:bg-brand/20";
@@ -59,6 +61,7 @@ export function Backpack({
 	const list = usePoolList(catalog, slot);
 	const stock = isWeaponSlot(slot) ? catalog.stock[slot] : undefined;
 	const slotName = SLOTS.find((entry) => entry.id === slot)?.name ?? slot;
+	const namesOf = useLookNames([pick]);
 	const all = countLabel(list.total, "item");
 
 	return (
@@ -126,13 +129,15 @@ export function Backpack({
 				{list.items.map((item) => {
 					const { australium, defindex, entry } = item;
 					const isStock = defindex === stock && !australium;
-					// The picked one stands there as it is worn: painted, and in its
-					// quality.
+					// The picked one stands there as it is worn, with all it has on.
 					const worn = pick && sameItem(pick, item) ? pick : undefined;
-					const name = worn ? wornName(worn, entry.n) : entry.n;
+					const names = worn && namesOf(slot, worn);
+					const look = worn && wornLook(worn, names);
+					const name = worn ? cardName(worn, entry.n, names?.skin) : entry.n;
+					const words = look ? wornWords(name, look, worn.paint) : name;
 					return (
 						<button
-							aria-label={isStock ? `${name} (stock)` : name}
+							aria-label={isStock ? `${words} (stock)` : words}
 							aria-pressed={worn !== undefined}
 							className={TILE}
 							key={itemKey(item)}
@@ -144,7 +149,8 @@ export function Backpack({
 						>
 							{entry.i ? (
 								<Tf2ItemTile
-									icon={entry.i}
+									icon={names?.picture ?? entry.i}
+									look={look}
 									name={name}
 									paint={worn?.paint}
 									slot={slotName}

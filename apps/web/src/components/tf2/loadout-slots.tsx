@@ -10,6 +10,7 @@ import { PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { PictureLabel } from "@/components/core/picture-label";
 
+import type { Tf2Look } from "@/components/items/preview/tf2-lines";
 import {
 	Tf2EmptyTile,
 	Tf2ItemTile,
@@ -17,9 +18,10 @@ import {
 } from "@/components/items/tf2-item-tile";
 
 import { kitEntry } from "./gold-items";
-import { useItemLook } from "./item-look/use-item-look";
-import { wornName, wornTone } from "./item-quality";
-import { type Kit, type KitItem, type SlotId, slotKind } from "./loadout-kit";
+import { cardName, wornName, wornTone } from "./item-quality";
+import type { Kit, KitItem, SlotId } from "./loadout-kit";
+import { useLookNames } from "./use-look-names";
+import { wornLook, wornWords } from "./worn-look";
 
 /** Two rows on a phone, one from there up, by how many slots there are. */
 const COLUMNS: Readonly<Record<number, string>> = {
@@ -89,36 +91,47 @@ export function LoadoutSlots({
 	);
 }
 
-/** An item as its slot shows it: a skinned weapon by its skin and a picked
- * quality in front, "Strange Night Owl Scattergun", with the skin's picture
- * when there is one. */
+/** An item as its slot shows it. */
+interface SlotItem {
+	/** Its full name, for the card. */
+	full: string;
+	icon: string | undefined;
+	look: Tf2Look;
+	/** The short one under the tile. */
+	name: string;
+}
+
+/** The item of a slot: a skinned weapon by its skin and a picked quality in
+ * front, "Strange Night Owl Scattergun", with the skin's picture when there
+ * is one. */
 function useSlotItem(
 	catalog: ClassCatalog | null,
 	slot: SlotId,
 	pick: KitItem | undefined
-): { icon: string | undefined; name: string } | undefined {
-	const { skins } = useItemLook(
-		pick?.skin === undefined
-			? null
-			: { defindex: pick.defindex, kind: slotKind(slot) }
-	);
+): SlotItem | undefined {
+	const namesOf = useLookNames([pick]);
 	const item = pick && catalog ? kitEntry(catalog, pick) : undefined;
 	if (!(item && pick)) {
 		return;
 	}
-	const skin = skins.find(({ id }) => id === pick.skin);
+	const names = namesOf(slot, pick);
 	return {
-		icon: skin?.picture ?? item.i,
-		name: wornName(pick, item.n, skin?.name),
+		full: cardName(pick, item.n, names.skin),
+		icon: names.picture ?? item.i,
+		look: wornLook(pick, names),
+		name: wornName(pick, item.n, names.skin),
 	};
 }
 
-/** A picked quality's colour on the item's name, mixed with the page's text
- * colour so it reads in every theme; the text colour itself without one. */
+/** The colour of a picked quality, or of an Unusual, on the item's name, mixed
+ * with the page's text colour so it reads in every theme; the text colour
+ * itself without one. */
 const nameColor = (pick: KitItem | undefined) =>
-	pick?.quality && {
-		color: `color-mix(in oklab, ${wornTone(pick)} 60%, var(--foreground))`,
-	};
+	pick && (pick.quality !== undefined || pick.unusual !== undefined)
+		? {
+				color: `color-mix(in oklab, ${wornTone(pick)} 60%, var(--foreground))`,
+			}
+		: undefined;
 
 function SlotButton({
 	catalog,
@@ -146,6 +159,7 @@ function SlotButton({
 	const item = useSlotItem(catalog, slot, pick);
 	// A pick the item list has not named, or not yet, is still a pick.
 	const picked = item?.name ?? (pick ? "TF2 item" : undefined);
+	const words = item ? wornWords(item.full, item.look, pick?.paint) : picked;
 	return (
 		<button
 			aria-pressed={open}
@@ -154,7 +168,7 @@ function SlotButton({
 			type="button"
 		>
 			<PictureLabel
-				label={`${name}: ${standIn?.says ?? picked ?? "your own item"}${held ? ", in hand" : ""}`}
+				label={`${name}: ${standIn?.says ?? words ?? "your own item"}${held ? ", in hand" : ""}`}
 			>
 				<span className="relative block">
 					{standIn?.picture ?? (
@@ -189,7 +203,7 @@ function SlotTile({
 	slotName,
 	team,
 }: {
-	item: { icon: string | undefined; name: string } | undefined;
+	item: SlotItem | undefined;
 	pick: KitItem | undefined;
 	slotName: string;
 	team: TeamId;
@@ -198,7 +212,8 @@ function SlotTile({
 		return (
 			<Tf2ItemTile
 				icon={item.icon}
-				name={item.name}
+				look={item.look}
+				name={item.full}
 				paint={pick?.paint}
 				slot={slotName}
 				team={team}

@@ -8,6 +8,7 @@ import { QUALITY_COLOR } from "@hype/contracts/tf2-trading/naming";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import {
+	cardName,
 	ITEM_QUALITIES,
 	withQuality,
 	wornName,
@@ -67,6 +68,23 @@ describe("the quality of a pick", () => {
 		expect(wornName(owl, "Rocket Launcher", "Night Owl")).toBe(
 			"Night Owl Rocket Launcher"
 		);
+	});
+
+	test("the card's name says all TF2 puts in a name", () => {
+		expect(cardName(ROCKET, "The Black Box")).toBe("The Black Box");
+		expect(
+			cardName(
+				{ ...ROCKET, australium: true, killstreak: 3, unusual: 701 },
+				"Australium Rocket Launcher"
+			)
+		).toBe("Unusual Professional Killstreak Australium Rocket Launcher");
+		expect(
+			cardName(
+				{ ...ROCKET, festive: true, killstreak: 1, quality: "strange" },
+				"The Black Box",
+				"Night Owl"
+			)
+		).toBe("Strange Festivized Killstreak Night Owl Black Box");
 	});
 });
 

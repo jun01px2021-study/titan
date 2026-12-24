@@ -27,11 +27,14 @@ export function PaintRow({
 	className,
 	onPaint,
 	paint,
+	takes = true,
 	team,
 }: {
 	className?: string;
 	onPaint: (paint: number | undefined) => void;
 	paint: number | undefined;
+	/** False for an item TF2 has no painted look of. */
+	takes?: boolean;
 	/** The team shown, whose side of a team paint leads. */
 	team: TeamId;
 }) {
@@ -47,6 +50,11 @@ export function PaintRow({
 						: `, team paint (${team === "blu" ? "BLU" : "RED"} side shown)`}
 				</span>
 			</p>
+			{takes ? null : (
+				<p className="mb-2 text-muted-foreground text-sm">
+					TF2 has no paint for this item, so a colour may not show on it.
+				</p>
+			)}
 			<div className="flex flex-wrap gap-2">
 				<button
 					aria-label="No paint"

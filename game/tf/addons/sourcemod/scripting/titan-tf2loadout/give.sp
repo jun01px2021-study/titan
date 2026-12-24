@@ -6,12 +6,14 @@
 // from the next resupply.
 
 #define TF2L_GIVE_DELAY 0.17
+/** Longest list of given items in the log. */
+#define GIVE_LOG 960
 
 static Handle s_hTimer[MAXPLAYERS + 1];
 /* TF2 gave the player their own items (else: upgrades refunded, weapons only). */
 static bool s_bOwn[MAXPLAYERS + 1];
 /* What the log said this life, so a resupply says it again only after kills with a Strange weapon. */
-static char s_sLogged[MAXPLAYERS + 1][512];
+static char s_sLogged[MAXPLAYERS + 1][GIVE_LOG];
 /* The log said on this map that tf_econ_data is missing. */
 static bool s_bToldEcon;
 
@@ -131,7 +133,7 @@ public Action Timer_Give(Handle timer, any userId)
 		Give_TellMissing();
 		return Plugin_Stop;
 	}
-	char list[512];
+	char list[GIVE_LOG];
 	TFClassType cls = TF2_GetPlayerClass(client);
 	Weapons_Give(client, cls, off, list, sizeof(list));
 	if (s_bOwn[client])
@@ -161,7 +163,7 @@ static void Give_Random(int client)
 	{
 		return;
 	}
-	char list[512];
+	char list[GIVE_LOG];
 	Tf2Loadout loadout;
 	TFClassType cls = TF2_GetPlayerClass(client);
 	Random_Give(client, cls, off, list, sizeof(list));
@@ -214,10 +216,10 @@ bool Give_Fits(int client, PvpOff off)
 	return off == PvpOff_Mode ? StrContains(model, "models/player/", false) == 0 : StrContains(model, "models/bots/", false) != 0;
 }
 
-/** "Rocket Launcher (205, Strange, Australium, style 1, 12 kills), Team Captain (378, Unique)" for the log. `entity`: the item itself, to say how it looks. */
+/** "Rocket Launcher (205, Strange, Australium, style 1, 12 kills), Team Captain (378, Unique, paint 8289918)" for the log. `entity`: the item itself, to say how it looks. */
 void Give_AddName(char[] list, int maxlen, int defindex, int entity = -1)
 {
-	char name[64], extras[128];
+	char name[64], extras[256];
 	Items_Name(defindex, name, sizeof(name));
 	Items_Extras(entity, extras, sizeof(extras));
 	int length = strlen(list);

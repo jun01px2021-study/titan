@@ -3,6 +3,7 @@
 // Unique, or an Unusual once it has an effect.
 
 import {
+	KILLSTREAK_TIERS,
 	QUALITIES,
 	QUALITY_IDS,
 	type Quality,
@@ -75,6 +76,27 @@ export function wornName(
 	}
 	return specDisplayName(
 		{ defindex, quality, skin },
+		name,
+		undefined,
+		skinName
+	);
+}
+
+/** The full name on its card (#1909): "Unusual Professional Killstreak
+ * Australium Rocket Launcher". `name` is its catalog name, gold or not; the
+ * card says which effect it has on a line of its own. */
+export function cardName(
+	item: KitItem,
+	name: string,
+	skinName?: string
+): string {
+	return specDisplayName(
+		{
+			defindex: item.defindex,
+			festivized: item.festive,
+			killstreak: KILLSTREAK_TIERS.find((tier) => tier === item.killstreak),
+			quality: wornQuality(item),
+		},
 		name,
 		undefined,
 		skinName

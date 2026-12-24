@@ -3,23 +3,23 @@
 // The one tile of a TF2 item (#1621): its backpack picture in the site's item
 // frame, over the fade into TF2's own item colour (the yellow of a Unique).
 // The TF2 builder, the weapon loadout, the Outpost and the mission editor all
-// draw it. A painted item carries its paint as a dot. Given a name and an icon
-// of the TF2 catalog, the picture opens the item preview card.
+// draw it. A painted item carries its paint as a dot, and one with an effect, a
+// killstreak or a spell a small mark for each. Given a name and an icon of the
+// TF2 catalog, the picture opens the item preview card.
 
 import { DEFAULT_ASSET_BASE, iconUrl, type TeamId } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
-import { PackageIcon } from "lucide-react";
+import { GhostIcon, PackageIcon, SparklesIcon, ZapIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { useIsSample } from "@/components/site/skullet";
 import { paintCan, paintCss, teamPaint } from "@/components/tf2/paints";
 
 import { ItemHover } from "./preview/item-hover";
+import type { Tf2Look } from "./preview/tf2-lines";
 
 /** TF2's Unique yellow, the colour of every item that is not special. */
 export const TF2_UNIQUE = "#e7b53b";
-/** TF2's Unusual purple, the colour of an item with an unusual effect. */
-export const TF2_UNUSUAL = "#8650ac";
 
 /**
  * The picture; a box while it is looked up, or when the item has none. An
@@ -45,14 +45,50 @@ function tf2Picture(src: string) {
 	);
 }
 
+/** The small marks of what an item has on it (#1909); its card says which. */
+const MARKS = [
+	{ has: (look: Tf2Look) => look.effect, Icon: SparklesIcon, id: "effect" },
+	{ has: (look: Tf2Look) => look.killstreak, Icon: ZapIcon, id: "killstreak" },
+	{
+		has: (look: Tf2Look) => look.spells?.length,
+		Icon: GhostIcon,
+		id: "spells",
+	},
+] as const;
+
+function Marks({ look }: { look: Tf2Look }) {
+	const worn = MARKS.filter(({ has }) => has(look));
+	if (worn.length === 0) {
+		return null;
+	}
+	return (
+		<span
+			aria-hidden
+			className="pointer-events-none absolute bottom-1 left-1 flex gap-0.5"
+		>
+			{worn.map(({ Icon, id }) => (
+				<span
+					className="flex size-4.5 items-center justify-center rounded-full bg-background/85 text-foreground"
+					data-mark={id}
+					key={id}
+				>
+					<Icon className="size-3" />
+				</span>
+			))}
+		</span>
+	);
+}
+
 export function Tf2ItemTile({
 	badge,
 	className,
 	icon,
+	look,
 	name,
 	paint,
 	quantity = 1,
 	slot = "Cosmetic",
+	small = false,
 	src,
 	team,
 	tone = TF2_UNIQUE,
@@ -62,6 +98,8 @@ export function Tf2ItemTile({
 	className?: string;
 	/** Backpack icon, as the catalog names it. */
 	icon?: string;
+	/** What it has on it: marks on the tile, lines on the card. */
+	look?: Tf2Look;
 	/** The item's name: the icon opens its preview card. */
 	name?: string;
 	/** The paint on it, as 0xRRGGBB (a team paint by its RED colour). */
@@ -70,6 +108,8 @@ export function Tf2ItemTile({
 	quantity?: number;
 	/** The slot it goes in ("Primary", "Cosmetic 1"), for the card. */
 	slot?: string;
+	/** Too small for marks: only the paint dot, and that small too. */
+	small?: boolean;
 	/** The picture's own address, where a list hands one over. */
 	src?: string | null;
 	/** The team it is shown on: a team paint takes that team's colour. */
@@ -101,6 +141,7 @@ export function Tf2ItemTile({
 						tf2: {
 							color: tone === TF2_UNIQUE ? undefined : tone,
 							icon,
+							look,
 							paint:
 								worn === undefined
 									? null
@@ -116,11 +157,17 @@ export function Tf2ItemTile({
 			{worn === undefined ? null : (
 				<span
 					aria-hidden
-					className="absolute top-1 right-1 size-3 rounded-full ring-2 ring-background"
+					className={cn(
+						"pointer-events-none absolute rounded-full ring-background",
+						small
+							? "top-0.5 right-0.5 size-2 ring-1"
+							: "top-1 right-1 size-3 ring-2"
+					)}
 					data-paint={paintCss(worn)}
 					style={{ backgroundColor: paintCss(worn) }}
 				/>
 			)}
+			{look && !small ? <Marks look={look} /> : null}
 			{quantity > 1 ? (
 				<span
 					aria-hidden

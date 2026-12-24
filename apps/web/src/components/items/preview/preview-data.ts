@@ -40,6 +40,7 @@ import {
 import { giftLine } from "../gift-line";
 import { itemKindLabel } from "../item-type-info";
 import { tagColours } from "./tag-colours";
+import { type Tf2Look, type Tf2Paint, tf2Lines } from "./tf2-lines";
 
 /** A site item (or a TF2 item from the TF2 builder) as the preview reads it. */
 export interface PreviewItem {
@@ -112,8 +113,9 @@ export interface Tf2PreviewItem {
 	color?: string;
 	/** Backpack icon, as the catalog names it. */
 	icon: string;
-	/** The paint on it, as 0xRRGGBB, and the paint can's name. */
-	paint?: { color: number; name: string | null } | null;
+	/** What it has on it: effect, killstreak, spells and the rest (#1909). */
+	look?: Tf2Look;
+	paint?: Tf2Paint | null;
 	/** "Primary", "Melee", "Cosmetic" (the slot it was picked for). */
 	slot: string;
 }
@@ -204,7 +206,10 @@ export function previewTitle(item: PreviewItem): string {
 export function previewKindLine(item: PreviewItem): string | null {
 	if (item.tf2) {
 		const { slot } = item.tf2;
-		return slot.startsWith("Cosmetic") ? "Cosmetic item" : `${slot} weapon`;
+		if (slot.startsWith("Cosmetic")) {
+			return "Cosmetic item";
+		}
+		return slot === "Taunt" || slot === "Watch" ? slot : `${slot} weapon`;
 	}
 	if (!item.type) {
 		return null;
@@ -220,18 +225,10 @@ export function previewKindLine(item: PreviewItem): string | null {
 
 /** The attribute lines, in TF2's colours (blue, red, grey). */
 export function previewLines(item: PreviewItem): PreviewLine[] {
-	const lines: PreviewLine[] = [];
 	if (item.tf2) {
-		if (item.tf2.paint) {
-			const swatch = `#${item.tf2.paint.color.toString(16).padStart(6, "0")}`;
-			lines.push({
-				swatch,
-				text: `Paint Color: ${item.tf2.paint.name ?? swatch.toUpperCase()}`,
-				tone: "neutral",
-			});
-		}
-		return lines;
+		return tf2Lines(item.tf2.look, item.tf2.paint);
 	}
+	const lines: PreviewLine[] = [];
 	const type = (item.type ?? "").trim();
 	const fn = (item.function ?? "").trim();
 	if (item.customName) {

@@ -102,6 +102,11 @@ describe("title and name colour", () => {
 		).toBe("#cf6a32");
 		expect(previewTitle(item)).toBe("Rocket Launcher");
 		expect(previewKindLine(item)).toBe("Primary weapon");
+		const kindIn = (slot: string) =>
+			previewKindLine({ ...item, tf2: { ...item.tf2, slot } });
+		expect(kindIn("Cosmetic 2")).toBe("Cosmetic item");
+		expect(kindIn("Taunt")).toBe("Taunt");
+		expect(kindIn("Watch")).toBe("Watch");
 	});
 
 	test("a level range is spelled out, a set level and the type are kept", () => {
