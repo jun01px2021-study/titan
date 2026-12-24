@@ -28,6 +28,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { relabelSteamId } from "../../inventory/item-gateway-steam";
 import { AdminError } from "../errors";
 import { logStaffAction, type StaffActor } from "../logs";
 import { banBlockers, openOnBoth } from "./blockers";
@@ -205,7 +206,11 @@ async function relabelMedals(
 ): Promise<void> {
 	const filter = { steamId: to.steamId, userId: to.user._id };
 	const update = { $set: { steamId: from.steamId } };
-	await InventoryItemModel.collection.updateMany(filter, update, { session });
+	await relabelSteamId(
+		to.user._id,
+		{ from: to.steamId, to: from.steamId },
+		session
+	);
 	await FoundEntryModel.collection.updateMany(filter, update, { session });
 	await ItemDropModel.collection.updateMany(filter, update, { session });
 }
