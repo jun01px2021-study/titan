@@ -90,6 +90,7 @@ public void OnPluginStart()
 	g_cvNextmap.GetString(g_sNext, sizeof(g_sNext));
 	g_cvNextmap.AddChangeHook(OnNextmapChanged);
 	GetCurrentMap(g_sCurrent, sizeof(g_sCurrent));
+	RestoreLeave();
 	AddCommandListener(Listen_Changelevel, "changelevel");
 	AddCommandListener(Listen_Map, "map");
 	AddCommandListener(Listen_Map, "changelevel2");

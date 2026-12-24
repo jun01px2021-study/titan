@@ -104,6 +104,18 @@ describe("the map the server starts on", () => {
 		expect(boot().map).toBe("mvm_coaltown");
 	});
 
+	test("a server that stopped during a map change starts on the map it went to", () => {
+		// The lines a change at the end of a game adds (titantf/titan#1862) are not for boot-map.sh.
+		writeFileSync(
+			join(data, "titan-map.txt"),
+			"map=mvm_bigrock\nnext=mvm_bigrock\nwhy=map vote\nleft=mvm_bigrock\nasked=mvm_coaltown\nraw=mvm_decoy\n"
+		);
+		expect(boot()).toMatchObject({
+			map: "mvm_bigrock",
+			log: "boot map: mvm_bigrock (chosen next map: map vote)",
+		});
+	});
+
 	test("a missing map, a workshop map or a bad name is never started", () => {
 		for (const next of [
 			"mvm_gone",
@@ -179,6 +191,7 @@ describe("the map the server starts on", () => {
 describe("titan-mapfetch keeps the chosen map", () => {
 	const picks = read("plugins/titan-mapfetch/nextmap.sp");
 	const change = read("plugins/titan-mapfetch/change.sp");
+	const state = read("plugins/titan-mapfetch/state.sp");
 
 	test("sm_nextmap goes back when SourceMod empties it, but not while a change is held", () => {
 		const hook = fn(picks, "public void OnNextmapChanged(");
@@ -230,12 +243,64 @@ describe("titan-mapfetch keeps the chosen map", () => {
 		expect(fn(picks, "bool Nominated(")).toContain("g_NextWhy != Why_Rotation");
 	});
 
+	// A won vote loaded its map twice when the map change also loaded a new titan-mapfetch
+	// (titantf/titan#1862): it did not know that the old map's asks may still come.
+	test("a titan-mapfetch that the map change loaded still drops the old map's asks", () => {
+		const leave = fn(change, "void Leave(const char[] map");
+		const saved = leave.indexOf("WriteState(map, map, text, g_bLeftEnd);");
+		for (const known of [
+			"strcopy(g_sAsked, sizeof(g_sAsked), asks);",
+			"g_bLeftEnd = GameOver();",
+			"strcopy(g_sGone, sizeof(g_sGone), map);",
+		]) {
+			expect(leave).toContain(known);
+			expect(leave.indexOf(known)).toBeLessThan(saved);
+		}
+		// Everything the check for a leftover ask compares with is written and read back.
+		const write = fn(state, "void WriteState(");
+		const restore = fn(state, "void RestoreLeave()");
+		for (const [key, name] of [
+			["left", "g_sGone"],
+			["asked", "g_sAsked"],
+			["raw", "g_sRaw"],
+		]) {
+			expect(write.slice(write.indexOf("if (leftEnd)"))).toContain(
+				`WriteName(f, "${key}", ${name});`
+			);
+			expect(restore).toContain(
+				`if (strncmp(line, "${key}=", ${key.length + 1}) == 0)`
+			);
+			expect(restore).toContain(
+				`strcopy(${name}, sizeof(${name}), line[${key.length + 1}]);`
+			);
+		}
+		expect(restore).toContain("g_bLeaving = g_sGone[0] != '\\0';");
+		expect(restore).toContain("g_bLeftEnd = g_bLeaving;");
+		expect(
+			fn(read("plugins/titan-mapfetch.sp"), "public void OnPluginStart()")
+		).toContain("RestoreLeave();");
+		expect(fn(change, "void NextmapMapStart()")).toContain(
+			"g_bLeftovers = g_bLeaving && g_bLeftEnd;"
+		);
+	});
+
+	test("only a change at the end of a game leaves asks behind, and only for the first seconds", () => {
+		// On a running map the state has no such lines: a plugin loaded there stops no change.
+		const save = fn(change, "void SaveState()");
+		expect(save).toContain("WriteState(");
+		expect(save).not.toContain("g_bLeftEnd");
+		const stop = fn(change, "bool StopChange(const char[] map)");
+		const guard = stop.indexOf(
+			"if (g_bLeftovers && GetGameTime() < LEFTOVER_SECONDS && (asked || SameMap(map, g_sGone)))"
+		);
+		expect(guard).toBeGreaterThan(
+			stop.indexOf("if (DirectComing() && SameMap(map, g_sDirect))")
+		);
+	});
+
 	// boot-map.sh and titan-episodes start the names in data/titan-map.txt.
 	test("data/titan-map.txt gets only map names, and the reason on one line", () => {
-		const write = fn(
-			read("plugins/titan-mapfetch/state.sp"),
-			"void WriteState("
-		);
+		const write = fn(state, "void WriteState(");
 		expect(write).toContain("if (ValidName(map))");
 		expect(write).toContain("if (ValidName(next))");
 		for (const line of [

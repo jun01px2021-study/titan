@@ -147,9 +147,9 @@ The map that was chosen is the map that loads (titantf/titan#714). In this order
 on disk are skipped). `titan-mapfetch` does this on every server, with the stock map vote and with UMC
 (UMC keeps its nominations and groups to itself).
 
-After a won MvM mission TF2 asks for `mvm_decoy` on every tick, and SourceMod puts the next map in
-only once. The plugin sends every ask to the chosen map and drops the ones that are left over on the
-new map. At the end of a game the change waits for a stock map vote that still runs (a vote without a
+After a won MvM mission TF2 asks for `mvm_decoy` on every tick, and SourceMod puts the next map in only
+once. The plugin sends every ask to the chosen map and drops leftover ones on the new map, also right after
+its own update. At the end of a game the change waits for a stock map vote that still runs (a vote without a
 winner goes on to the next map), for a download and for an admin's `sm_map`. A change to any other map
 than the next one or the game's own pick is never stopped, unless the map is [on hold](MAPS-ON-HOLD.md).
 

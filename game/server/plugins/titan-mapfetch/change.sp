@@ -54,8 +54,7 @@ bool StopChange(const char[] map)
 		Claim(pick, Why_Nomination, "");
 		SetNextMap(pick);
 		ServerCommand("changelevel %s", pick);
-		Leave(pick);
-		strcopy(g_sAsked, sizeof(g_sAsked), asks);
+		Leave(pick, asks);
 		return true;
 	}
 	if (g_sNext[0] != '\0' && !SameMap(map, g_sNext))
@@ -145,8 +144,9 @@ void ReleaseChange()
 	}
 }
 
-// A change to map goes ahead: log it, and drop what the game still asks for.
-void Leave(const char[] map)
+// A change to map goes ahead: log it, and drop what the game still asks for. asks: what that is,
+// when it is not the next map.
+void Leave(const char[] map, const char[] asks = "")
 {
 	char text[128] = "admin, console or plugin";
 	if (g_bLeaving && SameMap(map, g_sGone))
@@ -165,6 +165,10 @@ void Leave(const char[] map)
 	if (!g_bLeaving)
 	{
 		strcopy(g_sAsked, sizeof(g_sAsked), SameMap(map, g_sNext) ? "" : g_sNext);
+		if (asks[0] != '\0')
+		{
+			strcopy(g_sAsked, sizeof(g_sAsked), asks);
+		}
 	}
 	g_bLeaving = true;
 	g_bHeld = false;
@@ -172,7 +176,7 @@ void Leave(const char[] map)
 	g_bLeftEnd = GameOver();
 	strcopy(g_sGone, sizeof(g_sGone), map);
 	LogMessage("map change: %s -> %s (%s)", g_sCurrent, map, text);
-	WriteState(map, map, text);
+	WriteState(map, map, text, g_bLeftEnd);
 	delete g_hLeave;
 	g_hLeave = CreateTimer(LEAVE_SECONDS, Timer_LeaveFailed);
 }
