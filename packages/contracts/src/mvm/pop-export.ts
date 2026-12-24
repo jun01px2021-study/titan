@@ -1,8 +1,9 @@
 // A Mission Maker document as a .pop file (#919): the `#base` lines, then one
 // `WaveSchedule` block. Empty fields leave their key out; `extra` keys,
-// rafmod's included, follow the editor's own keys of the same block.
+// rafmod's included, follow the editor's own keys of the same block. The
+// comments a file came with go back to their keys.
 
-import { block, type KvNode, kvWord, pair, writeKv } from "./keyvalues";
+import { type KvNode, kvWord, pair, writeComments, writeKv } from "./keyvalues";
 import {
 	type AttributeRow,
 	type Bot,
@@ -14,6 +15,7 @@ import {
 	type Wave,
 	type WaveSpawn,
 } from "./mission";
+import { blockWithNotes } from "./pop-notes";
 
 /** The first line of a mission that needs the sigsegv-mvm extension. */
 export const RAFMOD_NOTE =
@@ -33,12 +35,15 @@ const flag = (key: string, on: boolean, word = "Yes"): KvNode[] =>
 function attributeRows(rows: readonly AttributeRow[]): KvNode[] {
 	return rows
 		.filter((row) => row.name.trim())
-		.map((row) => pair(row.name.trim(), row.value.trim()));
+		.map(({ name, note, value }) => ({
+			...pair(name.trim(), value.trim()),
+			...(note ? { note } : {}),
+		}));
 }
 
-function botNodes(bot: Bot): KvNode[] {
+function botNode(bot: Bot): KvNode {
 	const characterRows = attributeRows(bot.characterAttributes);
-	return [
+	const fields = [
 		...optional("Template", bot.template),
 		...optional("Class", bot.botClass),
 		...optional("Name", bot.name),
@@ -55,27 +60,29 @@ function botNodes(bot: Bot): KvNode[] {
 		...bot.itemAttributes
 			.filter((entry) => entry.item.trim())
 			.map((entry) =>
-				block("ItemAttributes", [
-					pair("ItemName", entry.item.trim()),
-					...attributeRows(entry.attributes),
-				])
+				blockWithNotes(
+					"ItemAttributes",
+					entry,
+					[pair("ItemName", entry.item.trim())],
+					attributeRows(entry.attributes)
+				)
 			),
 		...(characterRows.length > 0
-			? [block("CharacterAttributes", characterRows)]
+			? [{ key: "CharacterAttributes", value: characterRows }]
 			: []),
-		...bot.extra,
 	];
+	return blockWithNotes("TFBot", bot, fields, bot.extra);
 }
 
-function tankNodes(tank: Tank): KvNode[] {
-	return [
+function tankNode(tank: Tank): KvNode {
+	const fields = [
 		...optional("Health", tank.health),
 		...optional("Speed", tank.speed),
 		...optional("Name", tank.name),
 		...optional("Skin", tank.skin),
 		...optional("StartingPathTrackNode", tank.startNode),
-		...tank.extra,
 	];
+	return blockWithNotes("Tank", tank, fields, tank.extra);
 }
 
 /** The block of a spawner; none for nothing to spawn. */
@@ -86,16 +93,13 @@ export function spawnerNodes(spawner: Spawner | null): KvNode[] {
 	if (spawner.kind === "raw") {
 		return [spawner.node];
 	}
-	if (spawner.kind === "tank") {
-		return [block("Tank", tankNodes(spawner))];
-	}
-	return [block("TFBot", botNodes(spawner))];
+	return [spawner.kind === "tank" ? tankNode(spawner) : botNode(spawner)];
 }
 
 const SUPPORT_VALUE = { limited: "Limited", off: "", unlimited: "1" } as const;
 
-function waveSpawnNodes(spawn: WaveSpawn): KvNode[] {
-	return [
+function waveSpawnNode(spawn: WaveSpawn): KvNode {
+	const fields = [
 		...optional("Name", spawn.name),
 		...optional("WaitForAllSpawned", spawn.waitForAllSpawned),
 		...optional("WaitForAllDead", spawn.waitForAllDead),
@@ -114,13 +118,15 @@ function waveSpawnNodes(spawn: WaveSpawn): KvNode[] {
 		),
 		...optional("TotalCurrency", spawn.totalCurrency),
 		...optional("Support", SUPPORT_VALUE[spawn.support]),
+	];
+	return blockWithNotes("WaveSpawn", spawn, fields, [
 		...spawn.extra,
 		...spawnerNodes(spawn.spawner),
-	];
+	]);
 }
 
-function waveNodes(wave: Wave): KvNode[] {
-	return [
+function waveNode(wave: Wave): KvNode {
+	const fields = [
 		...(wave.relays
 			? [
 					relay("StartWaveOutput", "wave_start_relay"),
@@ -129,13 +135,15 @@ function waveNodes(wave: Wave): KvNode[] {
 			: []),
 		...optional("WaitWhenDone", wave.waitWhenDone),
 		...flag("Checkpoint", wave.checkpoint),
-		...wave.extra,
-		...wave.spawns.map((spawn) => block("WaveSpawn", waveSpawnNodes(spawn))),
 	];
+	return blockWithNotes("Wave", wave, fields, [
+		...wave.extra,
+		...wave.spawns.map(waveSpawnNode),
+	]);
 }
 
-function missionEntryNodes(entry: MissionEntry): KvNode[] {
-	return [
+function missionEntryNode(entry: MissionEntry): KvNode {
+	const fields = [
 		pair("Objective", entry.objective),
 		...optional("InitialCooldown", entry.initialCooldown),
 		...entry.where.filter((where) => where.trim()).map((w) => pair("Where", w)),
@@ -143,14 +151,15 @@ function missionEntryNodes(entry: MissionEntry): KvNode[] {
 		...optional("RunForThisManyWaves", entry.runForWaves),
 		...optional("CooldownTime", entry.cooldownTime),
 		...optional("DesiredCount", entry.desiredCount),
+	];
+	return blockWithNotes("Mission", entry, fields, [
 		...entry.extra,
 		...spawnerNodes(entry.spawner),
-	];
+	]);
 }
 
-/** The `WaveSchedule` block's children. */
-export function scheduleNodes(mission: Mission): KvNode[] {
-	return [
+function scheduleNode(mission: Mission): KvNode {
+	const fields = [
 		...optional("StartingCurrency", mission.startingCurrency),
 		...optional("RespawnWaveTime", mission.respawnWaveTime),
 		...flag("FixedRespawnWaveTime", mission.fixedRespawnWaveTime),
@@ -161,14 +170,20 @@ export function scheduleNodes(mission: Mission): KvNode[] {
 		...(mission.eventHalloween ? [pair("EventPopfile", "Halloween")] : []),
 		// Before a second Templates block in `extra`: the game reads the first.
 		...(mission.templates.length > 0
-			? [block("Templates", mission.templates)]
+			? [{ key: "Templates", value: mission.templates }]
 			: []),
-		...mission.extra,
-		...mission.missions.map((entry) =>
-			block("Mission", missionEntryNodes(entry))
-		),
-		...mission.waves.map((wave) => block("Wave", waveNodes(wave))),
 	];
+	return blockWithNotes("WaveSchedule", mission, fields, [
+		...mission.extra,
+		...mission.missions.map(missionEntryNode),
+		...mission.waves.map(waveNode),
+	]);
+}
+
+/** The `WaveSchedule` block's children. */
+export function scheduleNodes(mission: Mission): KvNode[] {
+	const { value } = scheduleNode(mission);
+	return Array.isArray(value) ? value : [];
 }
 
 /** The whole .pop file. */
@@ -176,7 +191,14 @@ export function exportPop(mission: Mission): string {
 	const bases = mission.bases
 		.filter((base) => base.trim())
 		.map((base) => `#base ${kvWord(base.trim())}`);
-	const head = [mission.needsRafmod ? RAFMOD_NOTE : MADE_WITH, ...bases];
-	const body = writeKv([block("WaveSchedule", scheduleNodes(mission))]);
-	return `${head.join("\n")}\n\n${body}\n`;
+	const top = [
+		mission.needsRafmod ? RAFMOD_NOTE : MADE_WITH,
+		...writeComments(mission.fileNotes?.head),
+		...bases,
+	];
+	const body = [
+		writeKv([scheduleNode(mission)]),
+		...writeComments(mission.fileNotes?.tail),
+	];
+	return `${top.join("\n")}\n\n${body.join("\n")}\n`;
 }

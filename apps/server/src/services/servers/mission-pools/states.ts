@@ -15,7 +15,7 @@ import {
 
 import { templatesByServer } from "../templates/lookup";
 import { poolOf } from "../templates/resolve";
-import { gameMissions } from "./game-read";
+import { gameMissions, runnableMissions } from "./game-read";
 import type { MissionLayer } from "./resolve";
 
 type Id = mongoose.Types.ObjectId;
@@ -96,7 +96,8 @@ export const usesList = (
 	makers: ReadonlyMap<string, string>
 ): boolean =>
 	Boolean(load?.hash) &&
-	load?.hash === gameMissions(known, layers, makers).hash;
+	load?.hash ===
+		gameMissions(runnableMissions(known, load), layers, makers).hash;
 
 /** The report as staff read it. */
 export const toLoad = (

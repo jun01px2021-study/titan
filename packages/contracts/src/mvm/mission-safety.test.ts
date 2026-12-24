@@ -229,7 +229,7 @@ describe("missionSafetyChecks", () => {
 		[
 			"another #base file",
 			schedule("StartingCurrency 1", "#base ../secret.pop"),
-			"only robot_standard.pop and robot_giant.pop",
+			"only robot_standard.pop, robot_giant.pop, robot_gatebot.pop",
 		],
 		[
 			"#include",
@@ -404,7 +404,8 @@ describe("what the server writes", () => {
 
 	test("the stock template files, in any case", () => {
 		expect(stockBase(" Robot_Giant.pop ")).toBe("robot_giant.pop");
-		expect(stockBase("robot_gatebot.pop")).toBeNull();
+		expect(stockBase("robot_gatebot.pop")).toBe("robot_gatebot.pop");
+		expect(stockBase("robot_click.pop")).toBeNull();
 	});
 
 	test("a key named __proto__ is kept, not run", () => {

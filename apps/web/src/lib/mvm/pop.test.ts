@@ -48,7 +48,7 @@ WaveSchedule
 `;
 
 describe("parseKv", () => {
-	test("reads blocks, #base lines and drops comments and conditions", () => {
+	test("reads blocks, #base lines, comments and conditions", () => {
 		const parsed = parseKv(
 			'#base a.pop\n// note\nRoot { Key "a b" [$X] Inner { K 1 } }'
 		);
@@ -58,8 +58,9 @@ describe("parseKv", () => {
 			expect(parsed.file.nodes).toEqual([
 				{
 					key: "Root",
+					note: { above: [" note"] },
 					value: [
-						{ key: "Key", value: "a b" },
+						{ key: "Key", value: "a b", when: "[$X]" },
 						{ key: "Inner", value: [{ key: "K", value: "1" }] },
 					],
 				},
@@ -106,11 +107,14 @@ describe("pop export and import", () => {
 			expect(bot.attributes).toEqual(["MiniBoss"]);
 			expect(bot.itemAttributes[0]?.item).toBe("TF_WEAPON_ROCKETLAUNCHER");
 			expect(bot.characterAttributes[0]?.name).toBe("move speed bonus");
-			expect(bot.extra).toEqual([{ key: "UseHumanModel", value: "1" }]);
+			expect(bot.extra).toEqual([
+				{ key: "UseHumanModel", value: "1", when: "[$WIN32]" },
+			]);
 		}
 		const text = exportPop(mission);
 		expect(text.startsWith(RAFMOD_NOTE)).toBe(true);
-		expect(text).toContain("UseHumanModel 1");
+		expect(text).toContain("UseHumanModel 1 [$WIN32]");
+		expect(text).toContain("// a community mission");
 		expect(text).toContain('"damage bonus" 2');
 		expect(text).toContain("#base robot_giant.pop");
 		const again = importPop(text, { map: "mvm_decoy" });

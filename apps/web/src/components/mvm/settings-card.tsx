@@ -15,7 +15,7 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { MapPicture } from "@/components/servers/map-picture";
 import { moveMission } from "@/lib/mvm/map-spots";
-import { type Mission, STOCK_BASES, STOCK_MVM_MAPS } from "@/lib/mvm/mission";
+import { type Mission, SHIPPED_BASES, STOCK_MVM_MAPS } from "@/lib/mvm/mission";
 
 import { CheckedField } from "./check-notes";
 import { ChipField, TypedName } from "./chip-field";
@@ -41,7 +41,7 @@ const OWN_KEYS: ReadonlySet<string> = new Set([
 const isStockMap = (map: string) =>
 	(STOCK_MVM_MAPS as readonly string[]).includes(map);
 const isStockBase = (base: string) =>
-	(STOCK_BASES as readonly string[]).includes(base);
+	(SHIPPED_BASES as readonly string[]).includes(base);
 
 /** "mvm_ghost_town" to "Ghost Town". */
 export const mapLabel = (map: string) =>
@@ -114,7 +114,7 @@ function BasesField({
 		onChange(
 			on
 				? [
-						...STOCK_BASES.filter((b) => b === base || bases.includes(b)),
+						...SHIPPED_BASES.filter((b) => b === base || bases.includes(b)),
 						...others,
 					]
 				: bases.filter((b) => b !== base)
@@ -127,7 +127,7 @@ function BasesField({
 				label="Robot files the server reads"
 			/>
 			<div className="grid @md:grid-cols-2 gap-3">
-				{STOCK_BASES.map((base) => (
+				{SHIPPED_BASES.map((base) => (
 					<ToggleField
 						checked={bases.includes(base)}
 						key={base}
@@ -141,7 +141,7 @@ function BasesField({
 				group="files"
 				label="Other files on the server"
 				onChange={(more) =>
-					onChange([...STOCK_BASES.filter((b) => bases.includes(b)), ...more])
+					onChange([...SHIPPED_BASES.filter((b) => bases.includes(b)), ...more])
 				}
 				options={[]}
 				value={others}

@@ -55,12 +55,25 @@ async function listOf(sim: SimServer, have = "") {
 const alps = ({ missions }: MvmMissionsResponse) =>
 	(missions ?? []).filter((mission) => mission.name.startsWith(`${MAP}_`));
 
+const report = (over: Partial<MvmMissionsReportBody> = {}) => ({
+	hash: null,
+	installedOff: 0,
+	map: "mvm_Alps",
+	missing: ["", SIEGE],
+	missingCount: 1,
+	nav: false,
+	offered: 5,
+	playable: 40,
+	rafmod: false,
+	...over,
+});
+
 const installedOnAlps = SHIPPED_MISSIONS.filter((m) => m.map === MAP).map(
 	(m) => m.name
 );
 
 /** One mission with its file, made by a player with a profile. */
-async function storeMission() {
+async function storeMission(needsRafmod = false) {
 	const makerId = new mongoose.Types.ObjectId();
 	await ProfileModel.create({
 		name: "Map Maker",
@@ -73,6 +86,7 @@ async function storeMission() {
 		makerId,
 		map: MAP,
 		name: MADE,
+		needsRafmod,
 		popfile: FILE,
 		sha256: FILE_SHA,
 		source: "maker",
@@ -176,6 +190,28 @@ describe("GET /mvm/missions", () => {
 		expect(alps(theirs).map((m) => m.name)).toEqual([SIEGE, SOLO]);
 		expect(theirs.hash).not.toBe(own.hash);
 	});
+
+	test("a mission that needs rafmod only goes where rafmod runs", async () => {
+		const sim = await createSimServer(app);
+		await storeMission(true);
+		await MissionPoolModel.create({
+			entries: [entry(SIEGE), entry(MADE)],
+			forAll: true,
+			name: "All",
+		});
+		const offered = async () => alps(await listOf(sim)).map((m) => m.name);
+		const reports = async (rafmod: boolean) => {
+			const body = report({ missing: [], missingCount: 0, rafmod });
+			const res = await sim.request("POST", `${PATH}/report`, body);
+			expect(res.status).toBe(200);
+		};
+		// Nothing is known of a new server yet.
+		expect(await offered()).toEqual([SIEGE, MADE]);
+		await reports(false);
+		expect(await offered()).toEqual([SIEGE]);
+		await reports(true);
+		expect(await offered()).toEqual([SIEGE, MADE]);
+	});
 });
 
 describe("GET /mvm/missions/file", () => {
@@ -206,19 +242,6 @@ describe("GET /mvm/missions/file", () => {
 });
 
 describe("POST /mvm/missions/report", () => {
-	const report = (over: Partial<MvmMissionsReportBody> = {}) => ({
-		hash: null,
-		installedOff: 0,
-		map: "mvm_Alps",
-		missing: ["", SIEGE],
-		missingCount: 1,
-		nav: false,
-		offered: 5,
-		playable: 40,
-		rafmod: false,
-		...over,
-	});
-
 	test("one row per server; it remembers maps without a nav file", async () => {
 		const sim = await createSimServer(app);
 		const send = async (over: Partial<MvmMissionsReportBody> = {}) =>

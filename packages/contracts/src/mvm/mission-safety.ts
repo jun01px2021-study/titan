@@ -5,7 +5,7 @@
 // template files TF2 ships may be named. Run it before `exportPop` and
 // `checkMission`: it also refuses a mission too big or too deep to walk.
 import { childText, isKey, type KvNode } from "./keyvalues";
-import { type Mission, STOCK_BASES } from "./mission";
+import { type Mission, SHIPPED_BASES } from "./mission";
 import type { Check } from "./mission-checks";
 import {
 	type BlockKind,
@@ -47,7 +47,7 @@ const SETTINGS = "Mission settings";
 
 /** The template file TF2 ships under this name, as the game writes it. */
 export const stockBase = (name: string): string | null =>
-	STOCK_BASES.find((base) => base === name.trim().toLowerCase()) ?? null;
+	SHIPPED_BASES.find((base) => base === name.trim().toLowerCase()) ?? null;
 
 /** Why the mission is too big to check, or null. */
 function sizeProblem(mission: Mission, nodes: readonly KvNode[]) {
@@ -201,7 +201,7 @@ export function missionSafetyChecks(mission: Mission): Check[] {
 		.map((base) =>
 			problem(
 				SETTINGS,
-				`the template file ${base.slice(0, SHOWN)} is not allowed: only ${STOCK_BASES.join(" and ")}`
+				`the template file ${base.slice(0, SHOWN)} is not allowed: only ${SHIPPED_BASES.join(", ")}. Open the mission again together with that file to put its robots in`
 			)
 		);
 	walk("schedule", nodes, SETTINGS, found);

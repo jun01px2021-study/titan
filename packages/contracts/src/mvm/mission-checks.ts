@@ -13,6 +13,13 @@ import {
 	type Wave,
 	type WaveSpawn,
 } from "./mission";
+import {
+	type Doubt,
+	settingDoubts,
+	squadDoubts,
+	supportDoubts,
+	waveDoubts,
+} from "./mission-doubts";
 import { type BlockKind, lowerSet, nonStockKeys } from "./stock-keys";
 
 /** The wave, squad or support mission a check is about, by id. */
@@ -29,6 +36,8 @@ export interface Check extends Place {
 	field?: CheckField;
 	/** What one tap can put right, where that is safe. */
 	fix?: CheckFix;
+	/** The key it is about, when that is one the editor has no field for. */
+	key?: string;
 	level: "error" | "warning";
 	/** The whole message, place first. */
 	message: string;
@@ -39,14 +48,17 @@ export interface Where extends Place {
 	name: string;
 }
 
-function checkAt(
+export function checkAt(
 	{ name, ...place }: Where,
 	level: Check["level"],
 	detail: string,
-	about: Pick<Check, "field" | "fix"> = {}
+	about: Pick<Check, "field" | "fix" | "key"> = {}
 ): Check {
 	return { ...place, ...about, detail, level, message: `${name}: ${detail}` };
 }
+
+const doubtsAt = (where: Where, doubts: readonly Doubt[]): Check[] =>
+	doubts.map(({ detail, fix }) => checkAt(where, "warning", detail, { fix }));
 
 const missionError = (message: string, field: CheckField): Check => ({
 	detail: message,
@@ -54,6 +66,9 @@ const missionError = (message: string, field: CheckField): Check => ({
 	level: "error",
 	message,
 });
+
+/** The mission as a whole. */
+export const SETTINGS: Where = { name: "Mission settings" };
 
 export const waveWhere = (w: number, wave: Wave): Where => ({
 	name: `Wave ${w + 1}`,
@@ -125,14 +140,14 @@ function numberCheck(
 }
 
 /** Every `extra` list in the mission with the kind of block it sits in. */
-function extras(
+export function extras(
 	mission: Mission
 ): { extra: KvNode[]; kind: BlockKind; where: Where }[] {
 	const out: { extra: KvNode[]; kind: BlockKind; where: Where }[] = [
 		{
 			extra: mission.extra,
 			kind: "schedule",
-			where: { name: "Mission settings" },
+			where: SETTINGS,
 		},
 	];
 	const spawner = (s: Spawner | null, where: Where) => {
@@ -339,12 +354,20 @@ export function checkMission(mission: Mission): Check[] {
 	if (mission.waves.length === 0) {
 		checks.push(missionError("Add at least one wave", "waves"));
 	}
+	for (const { detail } of settingDoubts(mission)) {
+		checks.push(checkAt(SETTINGS, "warning", detail, { field: "extra" }));
+	}
 	for (const [w, wave] of mission.waves.entries()) {
 		if (wave.spawns.length === 0 && !sendsOther(wave.extra)) {
 			checks.push(checkAt(waveWhere(w, wave), "error", "sends nothing yet"));
 		}
+		checks.push(...doubtsAt(waveWhere(w, wave), waveDoubts(wave)));
 		for (const spawn of wave.spawns) {
-			checks.push(...spawnChecks(spawn, spawnWhere(w, wave, spawn), mission));
+			const where = spawnWhere(w, wave, spawn);
+			checks.push(
+				...spawnChecks(spawn, where, mission),
+				...doubtsAt(where, squadDoubts(wave, spawn, mission))
+			);
 		}
 	}
 	for (const [m, entry] of mission.missions.entries()) {
@@ -354,7 +377,10 @@ export function checkMission(mission: Mission): Check[] {
 				checkAt(where, "error", "add a robot to send", { field: "spawner" })
 			);
 		}
-		checks.push(...botChecks(entry.spawner, where, mission));
+		checks.push(
+			...botChecks(entry.spawner, where, mission),
+			...doubtsAt(where, supportDoubts(entry, mission))
+		);
 	}
 	if (!mission.needsRafmod) {
 		for (const { extra, kind, where } of extras(mission)) {
@@ -364,7 +390,7 @@ export function checkMission(mission: Mission): Check[] {
 						where,
 						"warning",
 						`${key} is not one of the game's own settings, so a server without Rafmod may not load the mission`,
-						{ field: "extra", fix: NEEDS_RAFMOD }
+						{ field: "extra", fix: NEEDS_RAFMOD, key }
 					)
 				);
 			}

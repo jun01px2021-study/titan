@@ -106,6 +106,10 @@ export const piecesLabel = ({ entries, spawns, waves }: Pieces): string =>
 const childrenOf = ({ value }: KvNode): KvNode[] =>
 	Array.isArray(value) ? value : [];
 
+/** What the text on the clipboard starts with. */
+const CLIP_LINE = "// titan.tf Mission Maker: ";
+const CLIP_LINES = /^\/\/ titan\.tf Mission Maker: .*$/gm;
+
 /** The pieces as text for the clipboard, with what they need. */
 export function writePieces(mission: Mission, pieces: Pieces): string {
 	const carrier: Wave = {
@@ -131,7 +135,7 @@ export function writePieces(mission: Mission, pieces: Pieces): string {
 	];
 	const templates = usedTemplates(nodes, mission);
 	return [
-		`// titan.tf Mission Maker: ${piecesLabel(pieces)}`,
+		`${CLIP_LINE}${piecesLabel(pieces)}`,
 		...mission.bases
 			.filter((base) => base.trim())
 			.map((base) => `#base ${kvWord(base.trim())}`),
@@ -156,7 +160,8 @@ const NOTHING =
 
 /** Reads text from the clipboard, or says why there is nothing to paste. */
 export function readPieces(text: string): ClipResult {
-	const parsed = text.length > MAX_TEXT ? null : parseKv(text);
+	const parsed =
+		text.length > MAX_TEXT ? null : parseKv(text.replace(CLIP_LINES, ""));
 	if (!parsed?.ok || tooDeep(parsed.file.nodes)) {
 		return { error: NOTHING, ok: false };
 	}

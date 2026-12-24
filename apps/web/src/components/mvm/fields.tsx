@@ -21,7 +21,12 @@ import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
-import { type KvNode, parseKv, writeKv } from "@/lib/mvm/keyvalues";
+import {
+	type KvFile,
+	type KvNode,
+	parseKv,
+	writeKv,
+} from "@/lib/mvm/keyvalues";
 
 import { FieldLabel, type FieldLook } from "./options/field-label";
 import { OptionButton } from "./options/option-button";
@@ -212,6 +217,19 @@ export function Fold({
 	);
 }
 
+/** The keys of typed text; comments after the last one stay with it. */
+function typedNodes({ nodes, tail }: KvFile): KvNode[] {
+	const last = nodes.at(-1);
+	if (!last || tail.length === 0) {
+		return nodes;
+	}
+	const isBlock = Array.isArray(last.value);
+	const note = isBlock
+		? { ...last.note, end: [...(last.note?.end ?? []), ...tail] }
+		: { ...last.note, above: [...(last.note?.above ?? []), ...tail] };
+	return [...nodes.slice(0, -1), { ...last, note }];
+}
+
 /**
  * Keys as KeyValues text, read back when the field loses focus. This is
  * where rafmod's keys and any other key without a control of its own go.
@@ -241,7 +259,7 @@ export function KvField({
 		}
 		setError(null);
 		setDraft(null);
-		onChange(parsed.file.nodes);
+		onChange(typedNodes(parsed.file));
 	};
 	return (
 		<div className="grid min-w-0 gap-1.5">

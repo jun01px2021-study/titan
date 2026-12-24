@@ -52,11 +52,12 @@ function gameValue(key: string, value: string): string {
  */
 function meaning(nodes: readonly KvNode[]): string {
 	const keys = new Map<string, string[]>();
-	for (const { key, value } of nodes) {
+	for (const { key, value, when = "" } of nodes) {
 		const name = key.trim().toLowerCase();
-		const text = Array.isArray(value)
+		const said = Array.isArray(value)
 			? `{${meaning(value)}}`
 			: JSON.stringify(gameValue(name, value));
+		const text = `${said}${when}`;
 		const isDefault =
 			(name === "templates" && text === "{}") ||
 			(name === "canbotsattackwhileinspawnroom" && text === '"yes"');
@@ -70,22 +71,43 @@ function meaning(nodes: readonly KvNode[]): string {
 	return [...keys]
 		.sort(([a], [b]) => (a < b ? -1 : 1))
 		.map(([key, values]) => {
-			const said = ANY_ORDER.has(key) ? values.toSorted() : values;
-			return `${key} ${said.join(" ")}`;
+			const sorted = ANY_ORDER.has(key) ? values.toSorted() : values;
+			return `${key} ${sorted.join(" ")}`;
 		})
 		.join("\n");
 }
 
+/** Every comment of a key and of those inside it. */
+function notesIn(nodes: readonly KvNode[]): string[] {
+	return nodes.flatMap(({ note, value }) => [
+		...(note?.above ?? []),
+		...(note?.end ?? []),
+		note?.beside ?? "",
+		note?.closed ?? "",
+		...(Array.isArray(value) ? notesIn(value) : []),
+	]);
+}
+
 /** The files a mission reads first and what its own block says. */
-function saidBy(pop: string): { bases: string[]; said: string[] } {
-	const parsed = parseKv(pop);
+function saidBy(pop: string): {
+	bases: string[];
+	notes: string[];
+	said: string[];
+} {
+	const parsed = parseKv(pop, { mend: true });
 	if (!parsed.ok) {
 		throw new Error(parsed.error);
 	}
-	const { bases, nodes } = parsed.file;
-	const block = nodes.find(({ value }) => Array.isArray(value))?.value;
+	const { bases, head, nodes, tail } = parsed.file;
+	const schedule = nodes.find(({ value }) => Array.isArray(value));
+	const block = schedule?.value;
+	const notes = [...head, ...notesIn(schedule ? [schedule] : []), ...tail];
 	return {
 		bases,
+		notes: notes
+			.map((line) => line.trim())
+			.filter((line) => line && !line.endsWith("titan.tf Mission Maker."))
+			.toSorted(),
 		said: (Array.isArray(block) ? meaning(block) : "").split("\n"),
 	};
 }
@@ -101,6 +123,10 @@ function changed(pop: string, mission: Mission): string | null {
 	const after = saidBy(exportPop(mission));
 	if (before.bases.join() !== after.bases.join()) {
 		return "its #base files";
+	}
+	if (before.notes.join("\n") !== after.notes.join("\n")) {
+		const lost = before.notes.find((line) => !after.notes.includes(line));
+		return `its comments, such as ${lost}`;
 	}
 	const at = before.said.findIndex((line, i) => line !== after.said[i]);
 	if (at < 0 && before.said.length === after.said.length) {
@@ -132,16 +158,20 @@ describe("the community's missions", () => {
 					wrong.push(`${file}: ${change}`);
 				}
 				const out = exportPop(mission);
+				const again = read(out);
+				if (!again || exportPop(again) !== out) {
+					wrong.push(`${file}: a second export`);
+				}
 				if (
 					out.startsWith(RAFMOD_NOTE) !== mission.needsRafmod ||
-					read(out)?.needsRafmod !== mission.needsRafmod
+					again?.needsRafmod !== mission.needsRafmod
 				) {
 					wrong.push(`${file}: its Rafmod line`);
 				}
 			}
 		}
 		expect(wrong).toEqual([]);
-		// A few have a key without a value; the import says on which line.
+		// A few have a quote that never closes; the import says on which line.
 		expect(opened.length).toBeGreaterThan(files.length * 0.98);
 	}, 120_000);
 });

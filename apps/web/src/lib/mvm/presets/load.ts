@@ -4,7 +4,12 @@
 
 import { type Mission, withNewIds } from "../mission";
 import { importPop } from "../pop-import";
-import { type PresetMission, presetTitle, type RobotFile } from "./catalog";
+import {
+	type PresetMission,
+	presetTitle,
+	ROBOT_FILES,
+	type RobotFile,
+} from "./catalog";
 
 const FOLDER = "/assets/tf2/mvm";
 
@@ -27,6 +32,17 @@ async function fetchPop(file: string): Promise<string> {
 	}
 	const { pop } = (await answer.json()) as { pop: string };
 	return pop;
+}
+
+/** The text of the robot files TF2 ships, by the name `#base` lines use. */
+export async function loadShippedFiles(): Promise<Map<string, string>> {
+	const files = ROBOT_FILES.map(
+		async ({ file }): Promise<[string, string]> => [
+			`${file}.pop`,
+			await fetchPop(file),
+		]
+	);
+	return new Map(await Promise.all(files));
 }
 
 export async function loadPreset(preset: PresetMission): Promise<Mission> {

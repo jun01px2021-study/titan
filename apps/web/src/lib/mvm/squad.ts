@@ -80,7 +80,7 @@ export const membersOf = (raw: RawSpawner): Member[] =>
 
 const withChildren = (raw: RawSpawner, value: KvNode[]): RawSpawner => ({
 	...raw,
-	node: { key: raw.node.key, value },
+	node: { ...raw.node, value },
 });
 
 /** The block with other keys in the place of the one at `at`. */
@@ -139,7 +139,7 @@ export const groupOf = (robot: Single, key: GroupKind): RawSpawner => ({
 /** The group sent in the other way, its robots and keys kept. */
 export const regroup = (raw: RawSpawner, key: GroupKind): RawSpawner => ({
 	...raw,
-	node: { key, value: raw.node.value },
+	node: { ...raw.node, key },
 });
 
 /** The robot of a group that holds nothing else, to send it on its own. */

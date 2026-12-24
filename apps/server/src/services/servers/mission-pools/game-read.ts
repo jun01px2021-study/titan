@@ -50,18 +50,33 @@ export function gameMissions(
 	return { hash, missions };
 }
 
+/**
+ * The missions a server can run: one that needs rafmod does not load where
+ * the last report says rafmod is not there, so nobody may vote for it.
+ */
+export const runnableMissions = (
+	known: readonly ServerMission[],
+	load: { rafmod: boolean } | null
+): readonly ServerMission[] =>
+	load && !load.rafmod
+		? known.filter((mission) => !mission.needsRafmod)
+		: known;
+
 /** Every mission this server may play; null when it `have`s that list. */
 export async function missionsForServer(
 	serverId: string,
 	have?: string
 ): Promise<MvmMissionsResponse> {
-	const [template, pools, known] = await Promise.all([
+	const [template, pools, known, load] = await Promise.all([
 		templateOfServer(serverId),
 		allMissionPools(),
 		allMissions(),
+		ServerMissionLoadModel.findOne({ serverId })
+			.select("rafmod")
+			.lean<{ rafmod: boolean }>(),
 	]);
 	const { hash, missions } = gameMissions(
-		known,
+		runnableMissions(known, load),
 		layersOf(pools, serverId, template ? String(template._id) : null),
 		await makerNames(known)
 	);

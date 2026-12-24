@@ -16,6 +16,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { Spinner } from "@hype/ui/components/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
+import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
@@ -37,6 +38,7 @@ import {
 } from "./mission-account";
 import { RafmodMark } from "./options/rafmod-mark";
 import { PresetMissions, waveCount } from "./preset-missions";
+import { TOUCH_ICON, TOUCH_ROW } from "./touch";
 
 type Tab = "mine" | "public" | "valve";
 
@@ -82,7 +84,7 @@ function MissionRow({
 					{mission.payload.needsRafmod ? (
 						<RafmodMark
 							label="Needs Rafmod"
-							tip="Needs Rafmod: works on servers with that extension, as Titan's are."
+							tip="Needs Rafmod: only works on servers with that extension."
 						/>
 					) : null}
 				</p>
@@ -91,6 +93,7 @@ function MissionRow({
 			</div>
 			<div className="flex items-center gap-1">
 				<Button
+					className={TOUCH_ROW}
 					disabled={opening}
 					onClick={() => onOpen(mission.slug)}
 					size="sm"
@@ -101,6 +104,7 @@ function MissionRow({
 				{mine ? (
 					<ConfirmButton
 						busy={remove.isPending}
+						className={TOUCH_ICON}
 						confirmLabel="Delete mission"
 						description="It goes from your account and its link stops working. Drafts in this browser stay."
 						destructive
@@ -148,7 +152,12 @@ function MissionList({
 				<p className="text-destructive text-sm">
 					{missionErrorText(list.error)}
 				</p>
-				<Button onClick={() => list.refetch()} size="sm" variant="outline">
+				<Button
+					className={TOUCH_ROW}
+					onClick={() => list.refetch()}
+					size="sm"
+					variant="outline"
+				>
 					Try again
 				</Button>
 			</div>
@@ -174,7 +183,7 @@ function MissionList({
 			</ul>
 			{list.hasNextPage ? (
 				<Button
-					className="justify-self-center"
+					className={cn("justify-self-center", TOUCH_ROW)}
 					disabled={list.isFetchingNextPage}
 					onClick={() => list.fetchNextPage()}
 					size="sm"

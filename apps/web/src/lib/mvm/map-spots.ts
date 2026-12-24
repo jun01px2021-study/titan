@@ -3,7 +3,13 @@
 // map has its own, so what is made for one map is moved to the places of
 // another when it goes there.
 
-import type { Mission, STOCK_MVM_MAPS, Wave, WaveSpawn } from "./mission";
+import type {
+	Mission,
+	MissionEntry,
+	STOCK_MVM_MAPS,
+	Wave,
+	WaveSpawn,
+} from "./mission";
 
 interface MapSpots {
 	/** Every place a robot can come from. */
@@ -172,17 +178,27 @@ export const moveWave = (wave: Wave, from: string, to: string): Wave => ({
 export const placeWave = (wave: Wave, map: string): Wave =>
 	moveWave(wave, "", map);
 
+export const moveEntry = (
+	entry: MissionEntry,
+	from: string,
+	to: string
+): MissionEntry => ({
+	...entry,
+	where: movePlaces(entry.where, spotsOf(from), spotsOf(to)),
+});
+
+/** The support mission with the usual places changed to those the map has. */
+export const placeEntry = (entry: MissionEntry, map: string): MissionEntry =>
+	moveEntry(entry, "", map);
+
 /** The mission on another map, everything in it at that map's own places. */
 export function moveMission(mission: Mission, map: string): Mission {
-	const from = spotsOf(mission.map);
-	const to = spotsOf(map);
 	return {
 		...mission,
 		map,
-		missions: mission.missions.map((entry) => ({
-			...entry,
-			where: movePlaces(entry.where, from, to),
-		})),
+		missions: mission.missions.map((entry) =>
+			moveEntry(entry, mission.map, map)
+		),
 		waves: mission.waves.map((wave) => moveWave(wave, mission.map, map)),
 	};
 }

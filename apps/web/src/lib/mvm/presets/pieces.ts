@@ -2,6 +2,8 @@
 // another (#1436): the copy, and what it needs from the mission it comes
 // from, which is the #base files and the templates its robots name.
 
+import { withoutNotes } from "@hype/contracts/mvm/pop-notes";
+
 import type { KvNode } from "../keyvalues";
 import {
 	type Mission,
@@ -201,7 +203,7 @@ export function missionRobots(mission: Mission): PresetRobot[] {
 		...mission.missions,
 	].map(({ spawner }) => spawner);
 	for (const robot of spawners.flatMap(singlesOf).sort(botsFirst)) {
-		const key = JSON.stringify(spawnerNodes(robot));
+		const key = JSON.stringify(withoutNotes(spawnerNodes(robot)));
 		if (!found.has(key)) {
 			found.set(key, { face: faceOf(robot, mission.templates), key, robot });
 		}

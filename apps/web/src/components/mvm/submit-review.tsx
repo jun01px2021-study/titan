@@ -15,6 +15,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { Spinner } from "@hype/ui/components/spinner";
+import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { SendIcon, Undo2Icon } from "lucide-react";
 import type { Route } from "next";
@@ -45,6 +46,7 @@ import {
 	statusHint,
 	versionText,
 } from "./mission-review-text";
+import { TOUCH_ROW } from "./touch";
 import { useMissionReview } from "./use-mission-review";
 
 // Opens on a click, so the form and its text editor stay out of the Mission
@@ -114,7 +116,12 @@ export function ReviewBox({
 		return (
 			<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/50 px-3 py-2 text-sm">
 				<span>The review status didn't load.</span>
-				<Button onClick={onRetry} size="sm" variant="outline">
+				<Button
+					className={TOUCH_ROW}
+					onClick={onRetry}
+					size="sm"
+					variant="outline"
+				>
 					Try again
 				</Button>
 			</div>
@@ -138,7 +145,7 @@ export function ReviewBox({
 				{canSend(submission) ? (
 					<Button
 						busy={busy !== null}
-						className="w-full sm:w-auto"
+						className={cn("w-full sm:w-auto", TOUCH_ROW)}
 						onClick={onSend}
 						size="sm"
 						variant="outline"
@@ -149,7 +156,7 @@ export function ReviewBox({
 				) : null}
 				{submission ? (
 					<Button
-						className="w-full sm:w-auto"
+						className={cn("w-full sm:w-auto", TOUCH_ROW)}
 						nativeButton={false}
 						render={<Link href={`/workshop/${submission.id}` as Route} />}
 						size="sm"
@@ -161,7 +168,7 @@ export function ReviewBox({
 				{canTakeBack(submission) ? (
 					<ConfirmButton
 						busy={busy !== null}
-						className="w-full sm:w-auto"
+						className={cn("w-full sm:w-auto", TOUCH_ROW)}
 						confirmLabel="Take it back"
 						description="Staff no longer review it. Its Workshop page, votes and comments stay, and you can send in a new version."
 						onConfirm={onTakeBack}

@@ -9,7 +9,7 @@ import { PuzzleIcon } from "lucide-react";
 import { Tip } from "./tip";
 
 export const RAFMOD_TIP =
-	"Rafmod only: works on servers with the Rafmod extension, as Titan's are.";
+	"Rafmod only: needs a server with the Rafmod extension.";
 
 export function RafmodMark({
 	className,

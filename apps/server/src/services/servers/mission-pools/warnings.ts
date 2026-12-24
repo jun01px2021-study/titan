@@ -155,7 +155,7 @@ const TEXTS: Record<
 	nav: (map, _missions, where) =>
 		`${map} has no nav file on ${where}, so robots cannot walk there`,
 	rafmod: (_map, missions, where) =>
-		`Needs rafmod, which does not run on ${where}: ${missions}`,
+		`Needs rafmod, which does not run on ${where}, so not played there: ${missions}`,
 };
 
 export const toWarning = (

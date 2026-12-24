@@ -1,207 +1,62 @@
 // A .pop file read into a Mission Maker document (#919). Every key the editor
 // has a field for lands in it; anything else (rafmod's keys, outputs, sounds,
 // Squad and RandomChoice spawners) is kept as written, so exporting gives the
-// same mission back. `#base` files are named, not fetched: their templates
-// stay where they are.
+// same mission back. `#base` files are not fetched: ./pop-bases merges those
+// a maker chose along with the mission.
 
-import { childText, isKey, type KvNode, parseKv } from "./keyvalues";
 import {
-	BEHAVIORS,
-	BOT_ATTRIBUTES,
-	BOT_CLASSES,
-	type Bot,
+	childText,
+	isKey,
+	type KvNode,
+	type KvNote,
+	parseKv,
+} from "./keyvalues";
+import {
 	type Mission,
 	type MissionEntry,
-	newBot,
 	newId,
-	newTank,
 	OBJECTIVES,
-	SKILLS,
 	type Spawner,
 	STOCK_MVM_MAPS,
-	type Tank,
 	type Wave,
 	type WaveSpawn,
-	WEAPON_RESTRICTIONS,
 } from "./mission";
 import { usesNonStockKeys } from "./mission-checks";
+import { type BaseFiles, mergeBases } from "./pop-bases";
 import { spawnerNodes } from "./pop-export";
+import { keepNote, notesOf } from "./pop-notes";
+import {
+	children,
+	fields,
+	isOn,
+	oneOf,
+	type Reader,
+	readInto,
+	readSpawner,
+	text,
+} from "./pop-read";
 
 export type ImportResult =
 	| { error: string; ok: false }
-	| { mission: Mission; ok: true };
-
-/** Takes a node into the document, or answers false to keep it as written. */
-type Reader<T> = (target: T, node: KvNode) => boolean;
+	| {
+			/** What was put right or left out to read the file, for its maker. */
+			mended: string[];
+			/** `#base` files that neither TF2 ships nor `files` has. */
+			missing: string[];
+			mission: Mission;
+			ok: true;
+	  };
 
 const RAFMOD_MARK = /needs rafmod/i;
+/** The line ./pop-export puts on top; it writes it anew each time. */
+const OUR_LINE =
+	/^ (?:Needs rafmod \([^)]*\)\. )?Made with titan\.tf Mission Maker\.$/;
 const POP_SUFFIX = /\.pop$/i;
 
-const text = (node: KvNode): string | null =>
-	typeof node.value === "string" ? node.value : null;
-
-const children = (node: KvNode): KvNode[] | null =>
-	Array.isArray(node.value) ? node.value : null;
-
-/** A value of `list` matched in any case, written as the list writes it. */
-function oneOf<T extends string>(list: readonly T[], value: string): T | null {
-	const lower = value.trim().toLowerCase();
-	return list.find((entry) => entry.toLowerCase() === lower) ?? null;
-}
-
-/** A class by its name in any case; Valve writes the Heavy both ways. */
-const classNamed = (value: string) =>
-	value.trim().toLowerCase() === "heavy"
-		? "Heavyweapons"
-		: oneOf(BOT_CLASSES, value);
-
-const isOn = (value: string) =>
-	!["", "0", "no", "false"].includes(value.trim().toLowerCase());
-
-/** The keys of `T` that hold text. */
-type TextKey<T> = {
-	[K in keyof T]: T[K] extends string ? K : never;
-}[keyof T];
-
-/** Readers that set one text field of `T`: any text, or one of a list. */
-function fields<T extends object>() {
-	const set =
-		(key: TextKey<T>, pick: (value: string) => string | null): Reader<T> =>
-		(target, node) => {
-			const value = pick(text(node) ?? "");
-			if (value === null || text(node) === null) {
-				return false;
-			}
-			Object.assign(target, { [key]: value });
-			return true;
-		};
-	return {
-		list: (key: TextKey<T>, list: readonly string[]) =>
-			set(key, (value) => oneOf(list, value)),
-		picked: set,
-		text: (key: TextKey<T>) => set(key, (value) => value),
-	};
-}
-
-const botField = fields<Bot>();
-const tankField = fields<Tank>();
 const spawnField = fields<WaveSpawn>();
 const waveField = fields<Wave>();
 const entryField = fields<MissionEntry>();
 const missionField = fields<Mission>();
-
-/** Name/value rows from a block of plain pairs; null when it holds a block. */
-function rows(nodes: readonly KvNode[]) {
-	const out: { id: string; name: string; value: string }[] = [];
-	for (const node of nodes) {
-		const value = text(node);
-		if (value === null) {
-			return null;
-		}
-		out.push({ id: newId(), name: node.key, value });
-	}
-	return out;
-}
-
-/** Runs each node through its reader; the rest goes to `extra`. */
-function readInto<T extends { extra: KvNode[] }>(
-	target: T,
-	nodes: readonly KvNode[],
-	readers: Readonly<Record<string, Reader<T>>>
-): T {
-	for (const node of nodes) {
-		// Own keys only: a key named __proto__ would find an object.
-		const key = node.key.toLowerCase();
-		const reader = Object.hasOwn(readers, key) ? readers[key] : undefined;
-		if (!reader?.(target, node)) {
-			target.extra.push(node);
-		}
-	}
-	return target;
-}
-
-const BOT_READERS: Record<string, Reader<Bot>> = {
-	attributes: (bot, node) => {
-		const value = oneOf(BOT_ATTRIBUTES, text(node) ?? "");
-		if (value === null || bot.attributes.includes(value)) {
-			return false;
-		}
-		bot.attributes.push(value);
-		return true;
-	},
-	behaviormodifiers: botField.list("behavior", BEHAVIORS),
-	characterattributes: (bot, node) => {
-		const nodes = children(node);
-		const read = nodes ? rows(nodes) : null;
-		if (!read) {
-			return false;
-		}
-		bot.characterAttributes.push(...read);
-		return true;
-	},
-	class: botField.picked("botClass", classNamed),
-	classicon: botField.text("classIcon"),
-	health: botField.text("health"),
-	item: (bot, node) => {
-		const value = text(node);
-		if (value === null) {
-			return false;
-		}
-		bot.items.push(value);
-		return true;
-	},
-	itemattributes: (bot, node) => {
-		const nodes = children(node) ?? [];
-		const item = childText(nodes, "ItemName");
-		const read = rows(nodes.filter((child) => !isKey(child, "ItemName")));
-		if (!(item && read)) {
-			return false;
-		}
-		bot.itemAttributes.push({ attributes: read, id: newId(), item });
-		return true;
-	},
-	name: botField.text("name"),
-	scale: botField.text("scale"),
-	skill: botField.list("skill", SKILLS),
-	// The game takes the first Template, and the last of every other key.
-	template: (bot, node) =>
-		bot.template === "" && botField.text("template")(bot, node),
-	weaponrestrictions: botField.list("weaponRestrictions", WEAPON_RESTRICTIONS),
-};
-
-const TANK_READERS: Record<string, Reader<Tank>> = {
-	health: tankField.text("health"),
-	name: tankField.text("name"),
-	skin: tankField.text("skin"),
-	speed: tankField.text("speed"),
-	startingpathtracknode: tankField.text("startNode"),
-};
-
-const RAW_SPAWNERS = new Set(["squad", "randomchoice", "mob", "sentrygun"]);
-
-/** The spawner a node is, or null when it is not one. */
-export function readSpawner(node: KvNode): Spawner | null {
-	const nodes = children(node);
-	const key = node.key.toLowerCase();
-	if (nodes && key === "tfbot") {
-		const bot: Bot = { ...newBot(), botClass: "", skill: "" };
-		return readInto(bot, nodes, BOT_READERS);
-	}
-	if (nodes && key === "tank") {
-		const tank: Tank = {
-			...newTank(),
-			extra: [],
-			health: "",
-			name: "",
-			speed: "",
-			startNode: "",
-		};
-		return readInto(tank, nodes, TANK_READERS);
-	}
-	return nodes && RAW_SPAWNERS.has(key)
-		? { id: newId(), kind: "raw", node }
-		: null;
-}
 
 interface HasSpawner {
 	extra: KvNode[];
@@ -283,7 +138,7 @@ const WAVE_SPAWN_READERS: Record<string, Reader<WaveSpawn>> = {
 	where: whereField<WaveSpawn>(),
 };
 
-function readWaveSpawn(nodes: readonly KvNode[]): WaveSpawn {
+function readWaveSpawn(node: KvNode): WaveSpawn {
 	const spawn: WaveSpawn = {
 		afterDeath: false,
 		extra: [],
@@ -300,8 +155,9 @@ function readWaveSpawn(nodes: readonly KvNode[]): WaveSpawn {
 		waitForAllDead: "",
 		waitForAllSpawned: "",
 		where: [],
+		...notesOf(node),
 	};
-	return readInto(spawn, nodes, WAVE_SPAWN_READERS);
+	return readInto(spawn, children(node) ?? [], WAVE_SPAWN_READERS);
 }
 
 /** Whether an output only triggers `target`, as Valve's missions write it. */
@@ -309,6 +165,9 @@ function isRelay(node: KvNode | undefined, target: string): boolean {
 	const nodes = node ? children(node) : null;
 	return (
 		nodes?.length === 2 &&
+		// One with a comment or a condition inside stays as it was written.
+		[node, ...nodes].every((one) => !one?.when) &&
+		nodes.every((one) => !one.note) &&
 		childText(nodes, "Target").toLowerCase() === target &&
 		childText(nodes, "Action").toLowerCase() === "trigger"
 	);
@@ -321,18 +180,18 @@ const WAVE_READERS: Record<string, Reader<Wave>> = {
 	},
 	waitwhendone: waveField.text("waitWhenDone"),
 	wavespawn: (wave, node) => {
-		const nodes = children(node);
-		if (!nodes) {
+		if (!children(node)) {
 			return false;
 		}
-		wave.spawns.push(readWaveSpawn(nodes));
+		wave.spawns.push(readWaveSpawn(node));
 		return true;
 	},
 };
 
-function readWave(nodes: readonly KvNode[]): Wave {
-	const start = nodes.find((node) => isKey(node, "StartWaveOutput"));
-	const done = nodes.find((node) => isKey(node, "DoneOutput"));
+function readWave(node: KvNode): Wave {
+	const nodes = children(node) ?? [];
+	const start = nodes.find((one) => isKey(one, "StartWaveOutput"));
+	const done = nodes.find((one) => isKey(one, "DoneOutput"));
 	const relays =
 		isRelay(start, "wave_start_relay") && isRelay(done, "wave_finished_relay");
 	const wave: Wave = {
@@ -342,9 +201,14 @@ function readWave(nodes: readonly KvNode[]): Wave {
 		relays,
 		spawns: [],
 		waitWhenDone: "",
+		...notesOf(node),
 	};
+	if (relays && start && done) {
+		keepNote(wave, start);
+		keepNote(wave, done);
+	}
 	const rest = relays
-		? nodes.filter((node) => node !== start && node !== done)
+		? nodes.filter((one) => one !== start && one !== done)
 		: nodes;
 	return readInto(wave, rest, WAVE_READERS);
 }
@@ -360,7 +224,8 @@ const MISSION_READERS: Record<string, Reader<MissionEntry>> = {
 	where: whereField<MissionEntry>(),
 };
 
-function readMissionEntry(nodes: readonly KvNode[]): MissionEntry | null {
+function readMissionEntry(node: KvNode): MissionEntry | null {
+	const nodes = children(node) ?? [];
 	const objective = oneOf(OBJECTIVES, childText(nodes, "Objective"));
 	if (!objective) {
 		return null;
@@ -376,6 +241,7 @@ function readMissionEntry(nodes: readonly KvNode[]): MissionEntry | null {
 		runForWaves: "",
 		spawner: null,
 		where: [],
+		...notesOf(node),
 	};
 	return readInto(entry, nodes, MISSION_READERS);
 }
@@ -402,7 +268,7 @@ const SCHEDULE_READERS: Record<string, Reader<Mission>> = {
 		return mission.fixedRespawnWaveTime;
 	},
 	mission: (mission, node) => {
-		const entry = readMissionEntry(children(node) ?? []);
+		const entry = readMissionEntry(node);
 		if (entry) {
 			mission.missions.push(entry);
 		}
@@ -419,19 +285,21 @@ const SCHEDULE_READERS: Record<string, Reader<Mission>> = {
 		return true;
 	},
 	wave: (mission, node) => {
-		const nodes = children(node);
-		if (!nodes) {
+		if (!children(node)) {
 			return false;
 		}
-		mission.waves.push(readWave(nodes));
+		mission.waves.push(readWave(node));
 		return true;
 	},
 };
 
-/** The map a file name starts with, when it is one of Valve's. */
-function mapOf(fileName: string): string | null {
-	const lower = fileName.toLowerCase();
-	return STOCK_MVM_MAPS.find((map) => lower.startsWith(`${map}_`)) ?? null;
+/** The map a file name starts with: the longest that fits, if one does. */
+function mapOf(fileName: string, maps: readonly string[]): string | null {
+	const base = fileName.toLowerCase().replace(POP_SUFFIX, "");
+	const fitting = [...STOCK_MVM_MAPS, ...maps].filter(
+		(map) => base === map || base.startsWith(`${map}_`)
+	);
+	return fitting.toSorted((a, b) => b.length - a.length)[0] ?? null;
 }
 
 /** A mission name from a file name: `mvm_decoy_advanced1.pop` → `advanced1`. */
@@ -444,30 +312,76 @@ function nameOf(fileName: string, map: string | null): string {
 export interface ImportOptions {
 	/** The uploaded file's name, for the map and the mission name. */
 	fileName?: string;
+	/** The files its `#base` lines name, TF2's own included. */
+	files?: BaseFiles;
 	/** The map to use when the file name does not say. */
 	map: string;
+	/** Maps a file name can start with, besides Valve's. */
+	maps?: readonly string[];
 }
 
-/** Reads a whole .pop file, or says why it cannot. */
+const notOurs = (line: string) => !OUR_LINE.test(line);
+
+/** The comments of the file, without the line of ours. */
+function fileNotes(
+	{ note }: KvNode,
+	head: readonly string[],
+	tail: string[]
+): Pick<Mission, "fileNotes" | "notes"> {
+	const { above = [], ...rest }: KvNote = note ?? {};
+	const kept = { above: above.filter(notOurs), head: head.filter(notOurs) };
+	const own: KvNote =
+		kept.above.length > 0 ? { ...rest, above: kept.above } : rest;
+	const hasOwn = Object.keys(own).length > 0;
+	const hasEnds = kept.head.length + tail.length > 0;
+	return {
+		...(hasOwn ? { notes: { own } } : {}),
+		...(hasEnds ? { fileNotes: { head: kept.head, tail } } : {}),
+	};
+}
+
+/** The blocks after the first, which the game does not read. */
+function leftOut(after: readonly KvNode[]): string[] {
+	const names = after.map(({ key }) => key).join(", ");
+	return names
+		? [
+				`The game reads only the first block of the file. Left out after it: ${names}. A } too many before it can cause this.`,
+			]
+		: [];
+}
+
+/**
+ * Reads a whole .pop file, or says why it cannot. What the game reads in
+ * spite of a mistake is read too, and named in `mended`.
+ */
 export function importPop(
 	source: string,
 	options: ImportOptions
 ): ImportResult {
-	const parsed = parseKv(source);
+	const parsed = parseKv(source, { mend: true });
 	if (!parsed.ok) {
 		return parsed;
 	}
-	const { bases, nodes } = parsed.file;
-	const schedule = nodes.find((node) => Array.isArray(node.value));
-	const scheduleNodes = schedule ? children(schedule) : null;
-	if (!scheduleNodes) {
+	const { mended, nodes, tail } = parsed.file;
+	const at = nodes.findIndex((node) => Array.isArray(node.value));
+	const schedule = nodes[at];
+	if (!schedule) {
 		return { error: "There is no WaveSchedule block in this file", ok: false };
 	}
+	const merged = mergeBases(
+		children(schedule) ?? [],
+		parsed.file.bases,
+		options.files
+	);
+	const head = [...parsed.file.head, ...merged.head];
 	const fileName = options.fileName ?? "";
-	const map = mapOf(fileName);
+	const map = mapOf(fileName, options.maps ?? []);
+	const ours = [...head, ...(schedule.note?.above ?? [])].find((line) =>
+		OUR_LINE.test(line)
+	);
 	const mission: Mission = {
 		advanced: false,
-		bases,
+		bases: merged.bases,
 		canBotsAttackInSpawn: true,
 		eventHalloween: false,
 		extra: [],
@@ -475,15 +389,22 @@ export function importPop(
 		map: map ?? options.map,
 		missions: [],
 		name: nameOf(fileName, map),
-		needsRafmod: RAFMOD_MARK.test(source),
+		needsRafmod: RAFMOD_MARK.test(ours ?? source),
 		respawnWaveTime: "",
 		schema: 1,
 		startingCurrency: "",
 		templates: [],
 		waves: [],
+		...fileNotes(schedule, head, tail),
 	};
-	readInto(mission, scheduleNodes, SCHEDULE_READERS);
+	readInto(mission, merged.nodes, SCHEDULE_READERS);
 	// A mission with keys the stock game does not read was made for rafmod.
 	mission.needsRafmod ||= usesNonStockKeys(mission);
-	return { mission, ok: true };
+	const rest = nodes.slice(at + 1);
+	return {
+		mended: [...mended, ...merged.mended, ...leftOut(rest)],
+		missing: merged.missing,
+		mission,
+		ok: true,
+	};
 }

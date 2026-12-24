@@ -15,6 +15,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
 
+import { placeEntry } from "@/lib/mvm/map-spots";
 import {
 	type Bot,
 	type MissionEntry,
@@ -104,14 +105,16 @@ const OBJECTIVE_OPTIONS = OBJECTIVES.map((value) => ({
 	value,
 }));
 
-function newEntry(objective: Objective): MissionEntry {
+/** A new support mission, from the places this map has for it. */
+function newEntry(objective: Objective, map: string): MissionEntry {
 	const { robot, where } = KINDS[objective];
-	return {
+	const entry = {
 		...newMissionEntry(),
 		objective,
 		spawner: robot(),
 		where: [where],
 	};
+	return placeEntry(entry, map);
 }
 
 /** "Waves 2 to 4" for the folded line. */
@@ -297,6 +300,7 @@ export function SupportCard({
 	entries: MissionEntry[];
 	onChange: (entries: MissionEntry[]) => void;
 }) {
+	const { mission } = useMissionScene();
 	const [openId, setOpenId] = useState<string | null>(null);
 	return (
 		<Card className="overflow-clip">
@@ -342,7 +346,7 @@ export function SupportCard({
 								className="h-11"
 								key={objective}
 								onClick={() => {
-									const entry = newEntry(objective);
+									const entry = newEntry(objective, mission.map);
 									onChange([...entries, entry]);
 									setOpenId(entry.id);
 								}}

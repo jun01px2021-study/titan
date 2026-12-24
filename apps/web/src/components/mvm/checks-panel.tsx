@@ -24,6 +24,7 @@ import { exportPop } from "@/lib/mvm/pop-export";
 
 import { CheckIcon, FixButton } from "./check-notes";
 import { useMissionScene } from "./mission-scene";
+import { TOUCH_ROW } from "./touch";
 
 const toNumber = (text: string) => {
 	const value = Number(text);
@@ -117,11 +118,20 @@ export function ChecksPanel({ mission }: { mission: Mission }) {
 				<CheckList />
 				<p className="break-all text-muted-foreground text-xs">{fileName}</p>
 				<div className="-mt-2 flex flex-wrap gap-2">
-					<Button onClick={() => download(fileName, text)} size="sm">
+					<Button
+						className={TOUCH_ROW}
+						onClick={() => download(fileName, text)}
+						size="sm"
+					>
 						<DownloadIcon data-icon="inline-start" />
 						Download .pop
 					</Button>
-					<Button onClick={() => copy(text)} size="sm" variant="outline">
+					<Button
+						className={TOUCH_ROW}
+						onClick={() => copy(text)}
+						size="sm"
+						variant="outline"
+					>
 						<CopyCheckIcon copied={copied} />
 						{copied ? "Copied" : "Copy"}
 					</Button>

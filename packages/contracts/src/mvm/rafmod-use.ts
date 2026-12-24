@@ -33,11 +33,11 @@ export interface RafmodUse extends Found, Place {
 }
 
 /** A template may set up a robot, a squad of a wave or a tank. */
-const TEMPLATE = "template";
-const TEMPLATE_BLOCKS = ["bot", "waveSpawn", "tank"] as const;
+export const TEMPLATE = "template";
+export const TEMPLATE_BLOCKS = ["bot", "waveSpawn", "tank"] as const;
 
 /** Blocks the editor has cards for, so the catalog does not list them. */
-const CARD_BLOCKS: ReadonlyMap<string, string> = new Map([
+export const CARD_BLOCKS: ReadonlyMap<string, string> = new Map([
 	["mission", "mission"],
 	["mob", "mob"],
 	["randomchoice", "randomChoice"],
@@ -49,7 +49,7 @@ const CARD_BLOCKS: ReadonlyMap<string, string> = new Map([
 	["wavespawn", "waveSpawn"],
 ]);
 
-const childrenOf = (node: KvNode): readonly KvNode[] =>
+export const childrenOf = (node: KvNode): readonly KvNode[] =>
 	typeof node.value === "string" ? [] : node.value;
 
 /** The option of this name; in a template, a stock meaning goes first. */

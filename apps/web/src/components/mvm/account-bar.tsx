@@ -14,6 +14,7 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { Spinner } from "@hype/ui/components/spinner";
+import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { LinkIcon, SaveIcon } from "lucide-react";
 import { useState } from "react";
@@ -40,6 +41,7 @@ import {
 } from "./mission-drafts";
 import { VISIBILITY_NAMES } from "./missions-dialog";
 import { SubmitReview } from "./submit-review";
+import { TOUCH_ROW } from "./touch";
 
 const VISIBILITY_OPTIONS = VISIBILITIES.map((id) => ({
 	label: VISIBILITY_NAMES[id],
@@ -166,7 +168,7 @@ export function AccountBar({
 					<>
 						<OptionSelect
 							aria-label="Who can see this mission"
-							className="h-8 w-full sm:w-56"
+							className={cn("h-8 w-full sm:w-56", TOUCH_ROW)}
 							disabled={save.isPending}
 							onValueChange={(next) => {
 								if (isVisibility(next)) {
@@ -176,13 +178,19 @@ export function AccountBar({
 							options={VISIBILITY_OPTIONS}
 							value={visibility}
 						/>
-						<Button busy={save.isPending} onClick={press} size="sm">
+						<Button
+							busy={save.isPending}
+							className={TOUCH_ROW}
+							onClick={press}
+							size="sm"
+						>
 							{save.isPending ? <Spinner /> : <SaveIcon aria-hidden />}
 							{words.label}
 						</Button>
 					</>
 				) : (
 					<Button
+						className={TOUCH_ROW}
 						nativeButton={false}
 						render={<a href={steamSignInUrl(backTo)} />}
 						size="sm"
@@ -192,7 +200,12 @@ export function AccountBar({
 					</Button>
 				)}
 				{remote ? (
-					<Button onClick={() => copyLink(remote)} size="sm" variant="outline">
+					<Button
+						className={TOUCH_ROW}
+						onClick={() => copyLink(remote)}
+						size="sm"
+						variant="outline"
+					>
 						<LinkIcon data-icon="inline-start" />
 						Copy link
 					</Button>

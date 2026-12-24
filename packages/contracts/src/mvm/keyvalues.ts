@@ -1,17 +1,39 @@
 // KeyValues, the text format of TF2's popfiles (#919): `Key Value` pairs and
 // `Key { ... }` blocks of quoted or bare words, `//` comments, `#base` lines
-// and `[$WIN32]` style conditions (dropped: a popfile has no use for them).
-// Keys keep the case they were written in; popfiles match them in any case.
+// and `[$SIGSEGV]` style conditions. Comments and conditions stay with the key
+// they belong to, so a file written back still has them. Keys keep the case
+// they were written in; popfiles match them in any case.
+
+/** The `//` comments of a key, each without its slashes. */
+export interface KvNote {
+	/** On lines of their own before it. */
+	above?: string[];
+	/** After it, on the same line. */
+	beside?: string;
+	/** After the bracket that closes the block. */
+	closed?: string;
+	/** On lines of their own before that bracket. */
+	end?: string[];
+}
 
 export interface KvNode {
 	key: string;
+	note?: KvNote;
 	value: string | KvNode[];
+	/** The condition after it, brackets included: only some games read the key. */
+	when?: string;
 }
 
 export interface KvFile {
 	/** Files named by `#base` lines, in order. */
 	bases: string[];
+	/** The comments before the last `#base` line. */
+	head: string[];
+	/** What was put right to read the file, line by line. */
+	mended: string[];
 	nodes: KvNode[];
+	/** The comments after the last block. */
+	tail: string[];
 }
 
 export type KvResult =
@@ -19,15 +41,18 @@ export type KvResult =
 	| { error: string; ok: false };
 
 interface Token {
-	kind: "close" | "open" | "word";
+	/** The line it ends on: a quoted word can run over several. */
+	end: number;
+	kind: "close" | "comment" | "open" | "when" | "word";
 	line: number;
 	text: string;
 }
 
 const BARE_END = /[\s{}"]/;
 const BASE_DIRECTIVE = /^#(?:base|include)$/i;
-const CONDITION = /^\[.*\]$/;
+const CONDITION = /^\[[^\s{}"]*\]$/;
 const BARE_SAFE = /^[\w.\-+]+$/;
+const LINE_BREAKS = /[\r\n]+/g;
 
 /** One bare word from `at`: up to white space, a brace, a quote or a comment. */
 function bareWord(text: string, at: number): string {
@@ -48,35 +73,33 @@ function commentEnd(text: string, at: number): number {
 	return end === -1 ? text.length : end;
 }
 
+type Read = Pick<Token, "kind" | "text"> & { to: number };
+
 /**
- * One token from `at` (null for a dropped condition), and where the next
- * read starts; an error for a quote that is never closed.
+ * One token from `at`, and where the next read starts; an error for a quote
+ * that is never closed.
  */
-function readToken(
-	text: string,
-	at: number,
-	line: number
-): { end: number; token: Token | null } | string {
+function readToken(text: string, at: number, line: number): Read | string {
 	const c = text.charAt(at);
 	if (c === "{") {
-		return { end: at + 1, token: { kind: "open", line, text: c } };
+		return { kind: "open", text: c, to: at + 1 };
 	}
 	if (c === "}") {
-		return { end: at + 1, token: { kind: "close", line, text: c } };
+		return { kind: "close", text: c, to: at + 1 };
+	}
+	if (text.startsWith("//", at)) {
+		const to = commentEnd(text, at);
+		return { kind: "comment", text: text.slice(at + 2, to).trimEnd(), to };
 	}
 	if (c === '"') {
 		const end = text.indexOf('"', at + 1);
-		if (end === -1) {
-			return `Line ${line}: a quote is never closed`;
-		}
-		const quoted = text.slice(at + 1, end);
-		return { end: end + 1, token: { kind: "word", line, text: quoted } };
+		return end === -1
+			? `Line ${line}: a quote is never closed`
+			: { kind: "word", text: text.slice(at + 1, end), to: end + 1 };
 	}
 	const bare = bareWord(text, at);
-	const token: Token | null = CONDITION.test(bare)
-		? null
-		: { kind: "word", line, text: bare };
-	return { end: at + bare.length, token };
+	const kind = CONDITION.test(bare) ? "when" : "word";
+	return { kind, text: bare, to: at + bare.length };
 }
 
 /** The text's tokens; a quoted word runs to the next quote. */
@@ -89,76 +112,234 @@ function tokenize(text: string): Token[] | string {
 		if (c.trim() === "") {
 			line += c === "\n" ? 1 : 0;
 			at += 1;
-		} else if (text.startsWith("//", at)) {
-			at = commentEnd(text, at);
 		} else {
 			const read = readToken(text, at, line);
 			if (typeof read === "string") {
 				return read;
 			}
-			if (read.token) {
-				tokens.push(read.token);
-			}
-			line += text.slice(at, read.end).split("\n").length - 1;
-			at = read.end;
+			const end = line + text.slice(at, read.to).split("\n").length - 1;
+			tokens.push({ end, kind: read.kind, line, text: read.text });
+			line = end;
+			at = read.to;
 		}
 	}
 	return tokens;
 }
 
+/** A key whose value has not come yet, with what stood after it. */
+interface Pending {
+	said: string[];
+	token: Token;
+	when?: string;
+}
+
+interface OpenBlock {
+	children: KvNode[];
+	line: number;
+	/** Null for the file itself. */
+	node: KvNode | null;
+}
+
 interface ParseState {
+	/** Comments on lines of their own, for the key that comes next. */
+	above: string[];
 	bases: string[];
-	pending: Token | null;
-	root: KvNode[];
-	stack: KvNode[][];
+	head: string[];
+	/** What a comment on the same line is about. */
+	last: { line: number; node: KvNode } | null;
+	/** Whether to read what the game reads too, and say so in `mended`. */
+	mend: boolean;
+	mended: string[];
+	pending: Pending | null;
+	root: OpenBlock;
+	stack: OpenBlock[];
+	/** A bracket too many ended the file. */
+	stopped: boolean;
 }
 
 const noValue = (token: Token) =>
 	`Line ${token.line}: "${token.text}" has no value`;
 
-/** Takes a brace; answers an error, or null when it fits. */
-function brace(state: ParseState, token: Token): string | null {
-	const top = state.stack.at(-1) ?? state.root;
-	if (token.kind === "open") {
-		if (!state.pending) {
-			return `Line ${token.line}: a block has no name`;
-		}
-		const children: KvNode[] = [];
-		top.push({ key: state.pending.text, value: children });
-		state.stack.push(children);
-		state.pending = null;
+/** Adds the pending key with its value and its comments. */
+function put(
+	state: ParseState,
+	{ said, token, when }: Pending,
+	value: KvNode["value"]
+): KvNode {
+	const node: KvNode = { key: token.text, value };
+	const [beside, ...more] = said;
+	const above = [...state.above, ...more];
+	if (above.length > 0) {
+		node.note = { above };
+	}
+	if (beside !== undefined) {
+		node.note = { ...node.note, beside };
+	}
+	if (when) {
+		node.when = when;
+	}
+	state.above = [];
+	state.pending = null;
+	(state.stack.at(-1) ?? state.root).children.push(node);
+	return node;
+}
+
+function open(state: ParseState, token: Token): string | null {
+	if (!state.pending) {
+		return `Line ${token.line}: a block has no name`;
+	}
+	const { line } = state.pending.token;
+	const children: KvNode[] = [];
+	const node = put(state, state.pending, children);
+	state.stack.push({ children, line, node });
+	state.last = null;
+	return null;
+}
+
+/** Leaves out a key without a value, as the game does. */
+function dropPending(state: ParseState): string | null {
+	const { pending } = state;
+	if (!pending) {
 		return null;
 	}
-	if (state.pending) {
-		return noValue(state.pending);
+	const problem = noValue(pending.token);
+	if (!state.mend) {
+		return problem;
 	}
-	if (state.stack.length === 1) {
-		return `Line ${token.line}: } closes nothing`;
+	state.mended.push(`${problem}. The game skips it, so it is left out.`);
+	state.above.push(...pending.said);
+	state.pending = null;
+	return null;
+}
+
+/** Ends the innermost block; the comments still waiting are its last lines. */
+function endBlock(state: ParseState, line: number): void {
+	const node = state.stack.pop()?.node;
+	if (!node) {
+		return;
 	}
-	state.stack.pop();
+	if (state.above.length > 0) {
+		node.note = { ...node.note, end: state.above };
+		state.above = [];
+	}
+	state.last = { line, node };
+}
+
+function close(state: ParseState, token: Token): string | null {
+	const error = dropPending(state);
+	if (error) {
+		return error;
+	}
+	if (state.stack.length > 1) {
+		endBlock(state, token.line);
+		return null;
+	}
+	const problem = `Line ${token.line}: } closes nothing`;
+	if (!(state.mend && state.root.children.length > 0)) {
+		return problem;
+	}
+	state.mended.push(
+		`${problem}. The game stops reading there, so nothing after it is used.`
+	);
+	state.stopped = true;
 	return null;
 }
 
 /** Takes a word as a key, or as the value of the key before it. */
-function word(state: ParseState, token: Token): void {
+function word(state: ParseState, token: Token): null {
 	if (state.pending) {
-		const top = state.stack.at(-1) ?? state.root;
-		top.push({ key: state.pending.text, value: token.text });
-		state.pending = null;
+		const node = put(state, state.pending, token.text);
+		state.last = { line: token.end, node };
 	} else {
-		state.pending = token;
+		state.pending = { said: [], token };
 	}
+	return null;
 }
 
-/** Reads KeyValues text, or says on which line it goes wrong. */
-export function parseKv(text: string): KvResult {
+/** Keeps a comment with the key it stands beside, else for the next one. */
+function comment(state: ParseState, { line, text }: Token): null {
+	const { last, pending } = state;
+	if (pending) {
+		pending.said.push(text);
+		return null;
+	}
+	const side = Array.isArray(last?.node.value) ? "closed" : "beside";
+	if (last?.line === line && last.node.note?.[side] === undefined) {
+		last.node.note = { ...last.node.note, [side]: text };
+	} else {
+		state.above.push(text);
+	}
+	return null;
+}
+
+/** Keeps a condition with the key before it. */
+function condition(state: ParseState, { text }: Token): null {
+	const node = state.last?.node;
+	if (state.pending) {
+		state.pending.when = text;
+	} else if (typeof node?.value === "string") {
+		node.when ??= text;
+	}
+	return null;
+}
+
+/** Takes a token; answers an error, or null when it fits. */
+const TAKE: Readonly<
+	Record<Token["kind"], (state: ParseState, token: Token) => string | null>
+> = { close, comment, open, when: condition, word };
+
+/** Takes a `#base` line. */
+function addBase(state: ParseState, name: string): void {
+	state.bases.push(name);
+	state.head.push(...state.above);
+	state.above = [];
+	state.last = null;
+}
+
+/** What is still open at the end of the file. */
+function finish(state: ParseState, line: number): string | null {
+	const error = dropPending(state);
+	const missing = state.stack.length - 1;
+	const inner = state.stack.at(-1);
+	if (error || missing === 0) {
+		return error;
+	}
+	if (!state.mend) {
+		return "A block is never closed with }";
+	}
+	state.mended.push(
+		`${missing === 1 ? "A } is" : `${missing} } are`} missing: the ${inner?.node?.key} block from line ${inner?.line} runs to the end of the file. The game closes it there, so this did too.`
+	);
+	while (state.stack.length > 1) {
+		endBlock(state, line);
+	}
+	return null;
+}
+
+/**
+ * Reads KeyValues text, or says on which line it goes wrong. With `mend` it
+ * also reads what the game reads: a file whose last brackets are missing, a
+ * bracket too many, or a key without a value.
+ */
+export function parseKv(text: string, { mend = false } = {}): KvResult {
 	const tokens = tokenize(text);
 	if (typeof tokens === "string") {
 		return { error: tokens, ok: false };
 	}
-	const root: KvNode[] = [];
-	const state: ParseState = { bases: [], pending: null, root, stack: [root] };
-	for (let i = 0; i < tokens.length; i += 1) {
+	const root: OpenBlock = { children: [], line: 1, node: null };
+	const state: ParseState = {
+		above: [],
+		bases: [],
+		head: [],
+		last: null,
+		mend,
+		mended: [],
+		pending: null,
+		root,
+		stack: [root],
+		stopped: false,
+	};
+	for (let i = 0; i < tokens.length && !state.stopped; i += 1) {
 		const token = tokens[i] as Token;
 		const next = tokens[i + 1];
 		const directive =
@@ -166,25 +347,22 @@ export function parseKv(text: string): KvResult {
 			!state.pending &&
 			BASE_DIRECTIVE.test(token.text) &&
 			next?.kind === "word";
+		const error = directive ? null : TAKE[token.kind](state, token);
+		if (error) {
+			return { error, ok: false };
+		}
 		if (directive && next) {
-			state.bases.push(next.text);
+			addBase(state, next.text);
 			i += 1;
-		} else if (token.kind === "word") {
-			word(state, token);
-		} else {
-			const error = brace(state, token);
-			if (error) {
-				return { error, ok: false };
-			}
 		}
 	}
-	if (state.pending) {
-		return { error: noValue(state.pending), ok: false };
+	const error = finish(state, tokens.at(-1)?.end ?? 1);
+	if (error) {
+		return { error, ok: false };
 	}
-	if (state.stack.length > 1) {
-		return { error: "A block is never closed with }", ok: false };
-	}
-	return { file: { bases: state.bases, nodes: root }, ok: true };
+	const { above: tail, bases, head, mended } = state;
+	const { children: nodes } = root;
+	return { file: { bases, head, mended, nodes, tail }, ok: true };
 }
 
 /** A word as written: bare when that reads the same, quoted otherwise. */
@@ -192,20 +370,38 @@ export function kvWord(text: string): string {
 	return BARE_SAFE.test(text) ? text : `"${text.replaceAll('"', "'")}"`;
 }
 
+/** A comment as written. One line always: what follows a break is no comment. */
+const commentText = (text: string) => `//${text.replace(LINE_BREAKS, " ")}`;
+
+/** Comments on lines of their own. */
+export const writeComments = (
+	lines: readonly string[] = [],
+	pad = ""
+): string[] => lines.map((line) => `${pad}${commentText(line)}`);
+
+const sameLine = (text: string | undefined) =>
+	text === undefined ? "" : ` ${commentText(text)}`;
+
 /** Nodes as KeyValues text, one tab per level. */
 export function writeKv(nodes: readonly KvNode[], depth = 0): string {
 	const pad = "\t".repeat(depth);
 	const lines: string[] = [];
-	for (const node of nodes) {
-		if (typeof node.value === "string") {
-			lines.push(`${pad}${kvWord(node.key)} ${kvWord(node.value)}`);
+	for (const { key, note, value, when } of nodes) {
+		const only = when && CONDITION.test(when) ? ` ${when}` : "";
+		const after = `${only}${sameLine(note?.beside)}`;
+		lines.push(...writeComments(note?.above, pad));
+		if (typeof value === "string") {
+			lines.push(`${pad}${kvWord(key)} ${kvWord(value)}${after}`);
 		} else {
-			lines.push(`${pad}${kvWord(node.key)}`, `${pad}{`);
-			const inner = writeKv(node.value, depth + 1);
+			lines.push(`${pad}${kvWord(key)}${after}`, `${pad}{`);
+			const inner = writeKv(value, depth + 1);
 			if (inner) {
 				lines.push(inner);
 			}
-			lines.push(`${pad}}`);
+			lines.push(
+				...writeComments(note?.end, `${pad}\t`),
+				`${pad}}${sameLine(note?.closed)}`
+			);
 		}
 	}
 	return lines.join("\n");

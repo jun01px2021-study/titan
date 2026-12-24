@@ -4,7 +4,8 @@
 // reads back exactly as it was written. Keys the editor has no field for,
 // rafmod's own included, are kept as KeyValues in `extra` and written as is.
 
-import { block, type KvNode, pair } from "./keyvalues";
+import { block, type KvNode, type KvNote, pair } from "./keyvalues";
+import type { BlockNotes } from "./pop-notes";
 
 export const BOT_CLASSES = [
 	"Scout",
@@ -86,10 +87,13 @@ export const STOCK_MVM_MAPS = [
 
 /** The robot templates TF2 ships, named by `#base` lines. */
 export const STOCK_BASES = ["robot_standard.pop", "robot_giant.pop"] as const;
+/** All of them: Valve's gate missions read the third too. */
+export const SHIPPED_BASES = [...STOCK_BASES, "robot_gatebot.pop"] as const;
 
 export interface AttributeRow {
 	id: string;
 	name: string;
+	note?: KvNote;
 	value: string;
 }
 
@@ -97,6 +101,7 @@ export interface ItemAttributes {
 	attributes: AttributeRow[];
 	id: string;
 	item: string;
+	notes?: BlockNotes;
 }
 
 export interface Bot {
@@ -113,6 +118,8 @@ export interface Bot {
 	items: string[];
 	kind: "bot";
 	name: string;
+	/** The comments of the file it came from. */
+	notes?: BlockNotes;
 	scale: string;
 	/** "" when the template sets it. */
 	skill: Skill | "";
@@ -126,6 +133,7 @@ export interface Tank {
 	id: string;
 	kind: "tank";
 	name: string;
+	notes?: BlockNotes;
 	skin: string;
 	speed: string;
 	startNode: string;
@@ -146,6 +154,7 @@ export interface WaveSpawn {
 	id: string;
 	maxActive: string;
 	name: string;
+	notes?: BlockNotes;
 	spawnCount: string;
 	spawner: Spawner | null;
 	support: SupportMode;
@@ -162,6 +171,7 @@ export interface Wave {
 	checkpoint: boolean;
 	extra: KvNode[];
 	id: string;
+	notes?: BlockNotes;
 	/** Fires the map's wave_start_relay and wave_finished_relay. */
 	relays: boolean;
 	spawns: WaveSpawn[];
@@ -176,6 +186,7 @@ export interface MissionEntry {
 	extra: KvNode[];
 	id: string;
 	initialCooldown: string;
+	notes?: BlockNotes;
 	objective: Objective;
 	runForWaves: string;
 	spawner: Spawner | null;
@@ -188,11 +199,14 @@ export interface Mission {
 	canBotsAttackInSpawn: boolean;
 	eventHalloween: boolean;
 	extra: KvNode[];
+	/** The comments before the `#base` lines and after the last block. */
+	fileNotes?: { head: string[]; tail: string[] };
 	fixedRespawnWaveTime: boolean;
 	map: string;
 	missions: MissionEntry[];
 	name: string;
 	needsRafmod: boolean;
+	notes?: BlockNotes;
 	respawnWaveTime: string;
 	schema: 1;
 	startingCurrency: string;
