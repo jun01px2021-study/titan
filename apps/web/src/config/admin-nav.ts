@@ -375,7 +375,8 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "Orders",
 			},
 			{
-				description: "Any player's XP, credits, gems and coins, with CSV",
+				description:
+					"Any player's XP, credits, gems, coins and tickets, with CSV",
 				href: "/admin/commerce/ledger",
 				icon: ScrollTextIcon,
 				// Same role as GET /api/admin/ledger/:id.

@@ -23,7 +23,7 @@ export async function LedgerRoute({
 			title={LEDGER_PAGES[view].title}
 		>
 			<HistoryView
-				description="Every change to your XP, credits, gems and lucky coins, and every item you got or gave away, newest first. Other players cannot see it."
+				description="Every change to your XP, credits, gems, lucky coins and reward tickets, and every item you got or gave away, newest first. Other players cannot see it."
 				initial={{
 					currency: paramOf(params, "currency"),
 					from: paramOf(params, "from"),

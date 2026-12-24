@@ -33,7 +33,7 @@ const ADDS = [
 	{
 		hue: 88,
 		icon: CoinsIcon,
-		text: "Your level, credits, gems and lucky coins",
+		text: "Your level, credits, gems, lucky coins and tickets",
 	},
 ] as const;
 

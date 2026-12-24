@@ -10,7 +10,8 @@ export const LEDGER_PAGES = {
 		title: "Item ledger",
 	},
 	wallet: {
-		description: "Every change to your XP, credits, gems and lucky coins.",
+		description:
+			"Every change to your XP, credits, gems, lucky coins and reward tickets.",
 		path: "/bank/history",
 		title: "Ledger",
 	},

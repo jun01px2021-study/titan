@@ -23,7 +23,7 @@ export default async function AdminLedgerSearchPage() {
 					Whole economy
 				</Button>
 			}
-			description="Find a player by name or SteamID to see every change to their XP, credits, gems and lucky coins, and who made it."
+			description="Find a player by name or SteamID to see every change to their XP, credits, gems, lucky coins and reward tickets, and who made it."
 			title="Ledger"
 		>
 			<LedgerPlayerSearch />

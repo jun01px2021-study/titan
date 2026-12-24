@@ -13,7 +13,7 @@ export const BANK_PAGES = {
 	},
 	overview: {
 		description:
-			"Your credits, gems and lucky coins in one place: exchange them, send to a friend and see where it all came from.",
+			"Your credits, gems, lucky coins and reward tickets in one place: exchange them, send to a friend and see where it all came from.",
 		path: "/bank",
 		title: "Bank",
 	},

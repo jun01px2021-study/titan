@@ -61,7 +61,7 @@ export async function PlayerLedgerRoute({
 					</Button>
 				</>
 			}
-			description={`Every change to ${name}'s XP, credits, gems and lucky coins, and every item they got or gave away, newest first.`}
+			description={`Every change to ${name}'s XP, credits, gems, lucky coins and reward tickets, and every item they got or gave away, newest first.`}
 			initial={{
 				currency: paramOf(query, "currency"),
 				from: paramOf(query, "from"),
@@ -73,7 +73,7 @@ export async function PlayerLedgerRoute({
 				api: `/api/admin/ledger/${userId}`,
 				csvName: name,
 				empty:
-					"Changes to this player's XP, credits, gems and coins are listed here as they happen.",
+					"Changes to this player's XP, credits, gems, coins and reward tickets are listed here as they happen.",
 				items: {
 					empty:
 						"Items this player unboxes, buys, trades, sells or wins are listed here as they happen.",

@@ -82,8 +82,8 @@ export default async function AdminEconomyLedgerPage({
 			}
 			description={
 				country
-					? `Every change to the XP, credits, gems and lucky coins of players in ${country}, newest first. Open a player to see only theirs.`
-					: "Every change to every player's XP, credits, gems and lucky coins, newest first. Open a player to see only theirs."
+					? `Every change to the XP, credits, gems, lucky coins and reward tickets of players in ${country}, newest first. Open a player to see only theirs.`
+					: "Every change to every player's XP, credits, gems, lucky coins and reward tickets, newest first. Open a player to see only theirs."
 			}
 			initial={{
 				currency: one(query.currency),

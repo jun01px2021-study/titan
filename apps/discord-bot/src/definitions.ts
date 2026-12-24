@@ -170,7 +170,7 @@ export const COMMAND_DEFINITIONS = [
 	},
 	{
 		...EVERYWHERE,
-		description: "Show your credits, gems and coins (only you see it)",
+		description: "Show your credits, gems, coins and tickets (only you see it)",
 		name: "wallet",
 		type: 1,
 	},
