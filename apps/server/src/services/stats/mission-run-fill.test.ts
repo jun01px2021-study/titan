@@ -62,7 +62,7 @@ const saveRun = async (
 	);
 };
 
-const runRow = (sessionId: unknown, steamId: string) =>
+const runRow = (sessionId: InstanceType<typeof ObjectId>, steamId: string) =>
 	NovusMissionCompletionModel.findOne({ sessionId, steamId }).lean();
 
 test("the server and the classes are filled once, and only where they are known", async () => {
