@@ -30,6 +30,8 @@ const chatPlayerLineSchema = new Schema(
 		kind: { enum: ["join", "leave", "hop"], required: true, type: String },
 		/** The players of the line; more than one is a combined line. */
 		players: { required: true, type: [linePlayerSchema] },
+		/** A leave: why (`LEAVE_REASONS`), never the raw engine text. */
+		reason: { type: String },
 		/** The other game servers print it too (within the network's limit). */
 		relayed: { default: false, type: Boolean },
 		/** Display name of the server at the time. */

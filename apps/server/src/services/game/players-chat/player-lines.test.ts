@@ -201,6 +201,14 @@ describe("what a session start or end was (#1569)", () => {
 		expect(await left(hk, C, "Server is restarting")).toBeNull();
 	});
 
+	test("a leave says why in plain words, never the raw reason", async () => {
+		const { hk } = await twoServers();
+		expect(await left(hk, A, "Kiwi timed out")).toMatchObject({
+			reason: "lost",
+		});
+		expect(await left(hk, B, "Kiwi was rude")).not.toHaveProperty("reason");
+	});
+
 	test("private players, hidden servers and late reports say nothing", async () => {
 		const { hk, sg } = await twoServers();
 		await makeUser({}, { settings: { privateProfile: true }, steamId: A });
@@ -240,6 +248,39 @@ describe("the lines (#1569)", () => {
 			await writePlayerLines(moves(hk, 1, 50));
 		}
 		expect(await ChatPlayerLineModel.countDocuments({})).toBe(PLAYER_LINES);
+	});
+
+	test("a leave line shows its reason; players together only a shared one", async () => {
+		const { hk } = await twoServers();
+		const other = await makeServer("Titan.TF | Other");
+		await makeUser({}, { name: "Kiwi", steamId: A });
+		const start = await listen(other.sim);
+		const leave = (steamId: string, reason?: PlayerMove["reason"]) => ({
+			channel: hk.row.address,
+			kind: "leave" as const,
+			reason,
+			serverName: hk.row.alias ?? "",
+			steamId,
+		});
+		await writePlayerLines([leave(A, "lost")]);
+		expect((await listen(other.sim, start.nextCursor, 5)).items).toMatchObject([
+			{ message: "Kiwi left HK - Machine Attacks (lost connection)" },
+		]);
+		expect(await playerLinesIn("global", {})).toMatchObject([
+			{ kind: "leave", reason: "lost" },
+		]);
+		const many = Array.from({ length: COMBINE_OVER + 1 }, (_, n) => idOf(n));
+		await ChatPlayerLineModel.deleteMany({});
+		await writePlayerLines(many.map((id) => leave(id, "quit")));
+		expect(await playerLinesIn("global", {})).toMatchObject([
+			{ count: COMBINE_OVER + 1, reason: "quit" },
+		]);
+		await ChatPlayerLineModel.deleteMany({});
+		await writePlayerLines(
+			many.map((id, n) => leave(id, n === 0 ? "lost" : "quit"))
+		);
+		const [mixed] = await playerLinesIn("global", {});
+		expect(mixed).not.toHaveProperty("reason");
 	});
 
 	test("the game servers print a limited number, none with the flag off", async () => {

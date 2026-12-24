@@ -2,6 +2,10 @@
 // game servers show them.
 import type { ChatPresence } from "@hype/contracts/chat";
 import { plainPlayerName } from "@hype/contracts/colour-codes";
+import {
+	type LeaveReason,
+	leaveReasonText,
+} from "@hype/contracts/leave-reasons";
 import { isSteamId64 } from "@hype/contracts/mentions";
 import { ChatPlayerLineModel, GLOBAL_CHAT_CHANNEL } from "@hype/db";
 
@@ -23,6 +27,8 @@ export interface PlayerLineRow {
 	fromServerName?: string | null;
 	kind: "hop" | "join" | "leave";
 	players: { steamId: string }[];
+	/** A leave: why (`LEAVE_REASONS`). */
+	reason?: string | null;
 	relayed?: boolean;
 	serverName?: string;
 	/** Joined the channel on the website (web-viewers.ts), not the game. */
@@ -93,6 +99,9 @@ export async function playerLineDtos(
 			: {}),
 		id: String(row._id),
 		kind: row.kind,
+		...(leaveReasonText(row.reason)
+			? { reason: row.reason as LeaveReason }
+			: {}),
 		serverName:
 			everywhere || row.kind === "hop"
 				? serverLabel(names.get(row.channel), row.serverName)
@@ -148,5 +157,5 @@ export async function playerLineText(row: PlayerLineRow): Promise<string> {
 	if (row.kind === "hop") {
 		return `${who} moved from ${tag(row.fromChannel ?? "", row.fromServerName)} to ${server}`;
 	}
-	return `${who} ${row.kind === "join" ? "joined" : "left"} ${server}`;
+	return `${who} ${row.kind === "join" ? "joined" : "left"} ${server}${leaveReasonText(row.reason)}`;
 }

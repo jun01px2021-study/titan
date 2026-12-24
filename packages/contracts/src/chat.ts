@@ -23,6 +23,7 @@ import {
 	LFG_TITLE_MAX,
 } from "./chat-limits";
 import type { FlairLoadout } from "./flair-catalog";
+import type { LeaveReason } from "./leave-reasons";
 import type { NameTags } from "./name-tags";
 import type { PageResult, SearchedPage } from "./pagination";
 import type { PlayerMarkFields } from "./player-marks";
@@ -241,6 +242,8 @@ export interface ChatPresence<D = string> {
 	from?: string;
 	id: string;
 	kind: "join" | "leave" | "hop";
+	/** A leave: why, when it is known (`leaveReasonText`). */
+	reason?: LeaveReason;
 	/**
 	 * Set in the global channel ("X joined <server>.") and for a hop, null per
 	 * server ("X joined.").

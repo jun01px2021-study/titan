@@ -66,6 +66,9 @@ describe("join, leave and hop lines (titantf/titan#1569)", () => {
 		expect(presenceText(event("1", { kind: "leave", serverName: null }))).toBe(
 			"left"
 		);
+		expect(presenceText(event("1", { kind: "leave", reason: "lost" }))).toBe(
+			"left HK x1000 (lost connection)"
+		);
 		expect(presenceText(event("1", { from: "SG x10", kind: "hop" }))).toBe(
 			"moved from SG x10 to HK x1000"
 		);

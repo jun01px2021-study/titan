@@ -5,6 +5,7 @@ import type {
 	ChatPresence,
 	MessagesResponse,
 } from "@hype/contracts/chat";
+import { leaveReasonText } from "@hype/contracts/leave-reasons";
 
 /** One line of the channel timeline. */
 export type Entry =
@@ -103,9 +104,9 @@ export function originText(msg: ChatMessage, showServer: boolean): string {
 	return parts.join(" · ");
 }
 
-/** What a player did: "joined HK x1000", "moved from SG x10 to HK x1000". */
+/** What a player did: "joined HK x1000", "left HK x1000 (lost connection)". */
 export function presenceText(
-	ev: Pick<ChatPresence, "from" | "kind" | "serverName" | "web">
+	ev: Pick<ChatPresence, "from" | "kind" | "reason" | "serverName" | "web">
 ): string {
 	if (ev.web) {
 		return "joined the chat from the web";
@@ -114,7 +115,8 @@ export function presenceText(
 		return `moved from ${ev.from} to ${ev.serverName}`;
 	}
 	const verb = ev.kind === "join" ? "joined" : "left";
-	return ev.serverName ? `${verb} ${ev.serverName}` : verb;
+	const what = ev.serverName ? `${verb} ${ev.serverName}` : verb;
+	return what + leaveReasonText(ev.reason);
 }
 
 /** Messages not seen yet (marks them seen). */

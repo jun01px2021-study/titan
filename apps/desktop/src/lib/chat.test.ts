@@ -214,6 +214,9 @@ describe("chat helpers", () => {
 		);
 		expect(presenceText({ kind: "leave", serverName: null })).toBe("left");
 		expect(
+			presenceText({ kind: "leave", reason: "lost", serverName: null })
+		).toBe("left (lost connection)");
+		expect(
 			presenceText({ from: "SG x10", kind: "hop", serverName: "HK x1000" })
 		).toBe("moved from SG x10 to HK x1000");
 		expect(presenceText({ kind: "join", serverName: null, web: true })).toBe(

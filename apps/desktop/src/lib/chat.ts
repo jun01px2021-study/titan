@@ -7,6 +7,7 @@ import type {
 	ChatPresence,
 } from "@hype/contracts/chat";
 import { splitMentions } from "@hype/contracts/chat-mentions";
+import { leaveReasonText } from "@hype/contracts/leave-reasons";
 
 import { shownImage } from "./images";
 
@@ -169,9 +170,9 @@ export function membersAfter(
 	return next;
 }
 
-/** What a player did: "joined HK x1000", "moved from SG x10 to HK x1000". */
+/** What a player did: "joined HK x1000", "left HK x1000 (lost connection)". */
 export function presenceText(
-	line: Pick<ChatPresence, "from" | "kind" | "serverName" | "web">
+	line: Pick<ChatPresence, "from" | "kind" | "reason" | "serverName" | "web">
 ): string {
 	if (line.web) {
 		return "joined the chat from the web";
@@ -180,7 +181,8 @@ export function presenceText(
 		return `moved from ${line.from} to ${line.serverName}`;
 	}
 	const verb = line.kind === "join" ? "joined" : "left";
-	return line.serverName ? `${verb} ${line.serverName}` : verb;
+	const what = line.serverName ? `${verb} ${line.serverName}` : verb;
+	return what + leaveReasonText(line.reason);
 }
 
 /** Consecutive messages of one author, shown as one group of bubbles. */

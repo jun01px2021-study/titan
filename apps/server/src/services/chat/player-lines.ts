@@ -16,6 +16,7 @@
 // Rows go to `chat_player_lines`, never to `chat_messages`: chat stats,
 // contracts, unread counts, notifications and moderation do not see them.
 // Lines still waiting when the API restarts are lost.
+import { type LeaveReason, leaveReasonOf } from "@hype/contracts/leave-reasons";
 import {
 	ChatPlayerLineModel,
 	GamePresenceModel,
@@ -82,6 +83,8 @@ export interface PlayerMove {
 	fromChannel?: string;
 	fromServerName?: string;
 	kind: "hop" | "join" | "leave";
+	/** A leave: why, when it is known. */
+	reason?: LeaveReason;
 	serverName: string;
 	steamId: string;
 }
@@ -271,9 +274,11 @@ export async function settleLeave(
 	if (await serverRestarted(move.server._id, at)) {
 		return null;
 	}
+	const why = leaveReasonOf(reason);
 	return {
 		channel: server.address,
 		kind: "leave",
+		...(why ? { reason: why } : {}),
 		serverName: server.name,
 		steamId,
 	};
@@ -308,7 +313,14 @@ export async function writePlayerLines(moves: PlayerMove[]): Promise<void> {
 	if (!first || steamIds.length === 0) {
 		return;
 	}
-	const { steamId: _steamId, ...line } = first;
+	const { reason: _reason, steamId: _steamId, ...line } = first;
+	/** The reason of a group, when all of them left for the same one. */
+	const reasonOf = (group: string[]) => {
+		const reasons = new Set(
+			moves.filter((m) => group.includes(m.steamId)).map((m) => m.reason)
+		);
+		return reasons.size === 1 ? [...reasons][0] : undefined;
+	};
 	const groups =
 		steamIds.length > COMBINE_OVER ? [steamIds] : steamIds.map((id) => [id]);
 	for (const group of groups) {
@@ -317,6 +329,7 @@ export async function writePlayerLines(moves: PlayerMove[]): Promise<void> {
 			...line,
 			at: new Date(),
 			players: group.map((steamId) => ({ steamId })),
+			reason: reasonOf(group),
 			relayed: await isRelayed(),
 		});
 	}
