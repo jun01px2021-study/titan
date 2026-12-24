@@ -1,19 +1,24 @@
 // Tests of titan-effects' AFK sprite rules (titan-effects/emote_pure.sp): the
 // spawn race, the return path, the respawn and uncloak restores and the
-// safety sweep. Run by `bun run game:test:sm`.
+// safety sweep; and of the files of worn items (worn_pure.sp and Voice_Files
+// of voice.sp, #1848). Run by game/tests/plugin-tests.sh.
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
+#include <sdktools>
+#include <tf2>
 
 #include "harness.sp"
 #include "../titan-effects/emote_pure.sp"
+#include "../titan-effects/voice.sp"
+#include "../titan-effects/worn_pure.sp"
 
 public Plugin myinfo =
 {
 	name = "Titan tests: titan-effects",
 	author = "Titan",
-	description = "SourceMod tests of titan-effects/emote_pure.sp",
+	description = "SourceMod tests of titan-effects: AFK sprite rules, files of worn items",
 	version = "1.0.0",
 	url = "https://titan.tf"
 };
@@ -31,6 +36,10 @@ public void OnPluginStart()
 	Tests_Run("!afk draws straight after its own chat message", Test_ManualAfter);
 	Tests_Run("!afk: moving again removes the sprite", Test_ManualReturn);
 	Tests_Run("EmotePure_IsAfk", Test_IsAfk);
+	Tests_Run("WornPure_IsItemFile", Test_WornItemFile);
+	Tests_Run("WornPure_Texture", Test_WornTexture);
+	Tests_Run("WornPure_Parse", Test_WornParse);
+	Tests_Run("Voice_Files", Test_VoiceFiles);
 	Tests_End();
 }
 
@@ -131,4 +140,78 @@ void Test_IsAfk()
 	AssertTrue("automatic", EmotePure_IsAfk(false, true, true));
 	AssertFalse("shared state stale, detector says back (#918)", EmotePure_IsAfk(false, true, false));
 	AssertFalse("detector says idle, but the player just voted", EmotePure_IsAfk(false, false, true));
+}
+
+// #1848: only files of items other players see or hear are remembered.
+void Test_WornItemFile()
+{
+	AssertTrue("emote", WornPure_IsItemFile("materials/Titan2/Content/Items/emote/1842_2.vmt"));
+	AssertTrue("trail", WornPure_IsItemFile("materials/Titan2/Content/Items/trail/ice1.vtf"));
+	AssertTrue("medic cry of a class", WornPure_IsItemFile("sound/Titan2.1/Content/Items/7/3496/spy1.mp3"));
+	AssertFalse("round-end music", WornPure_IsItemFile("sound/Titan2.1/Content/Items/24/1.mp3"));
+	AssertFalse("folder 6 is not 60", WornPure_IsItemFile("sound/Titan2.1/Content/Items/60/1.mp3"));
+	AssertFalse("a sound of the game", WornPure_IsItemFile("sound/vo/scout_medic01.mp3"));
+	AssertFalse("climbs out", WornPure_IsItemFile("materials/Titan2/Content/Items/emote/../../x.vmt"));
+	AssertFalse("space", WornPure_IsItemFile("materials/Titan2/Content/Items/emote/a b.vmt"));
+	AssertFalse("empty", WornPure_IsItemFile(""));
+}
+
+void Test_WornTexture()
+{
+	char texture[PLATFORM_MAX_PATH];
+	AssertTrue("a material", WornPure_Texture("materials/a/b.vmt", texture, sizeof(texture)));
+	AssertStrEq("its texture", texture, "materials/a/b.vtf");
+	AssertFalse("no material", WornPure_Texture("materials/a/b.vtf", texture, sizeof(texture)));
+	AssertFalse("empty", WornPure_Texture("", texture, sizeof(texture)));
+}
+
+void Test_WornParse()
+{
+	int now = 1800000000;
+	int at;
+	char line[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
+	FormatEx(line, sizeof(line), "%d sound/Titan2.1/Content/Items/8/9.mp3", now - WORN_DAYS * 86400);
+	AssertTrue("worn on the last day", WornPure_Parse(line, now, at, path, sizeof(path)));
+	AssertEq("its time", at, now - WORN_DAYS * 86400);
+	AssertStrEq("its path", path, "sound/Titan2.1/Content/Items/8/9.mp3");
+	AssertFalse("a second older", WornPure_Parse(line, now + 1, at, path, sizeof(path)));
+	FormatEx(line, sizeof(line), "%d sound/Titan2.1/Content/Items/8/9.mp3", now + 5000);
+	AssertTrue("written with a wrong clock", WornPure_Parse(line, now, at, path, sizeof(path)));
+	AssertEq("counts as now", at, now);
+	AssertFalse("no time", WornPure_Parse("sound/Titan2.1/Content/Items/8/9.mp3", now, at, path, sizeof(path)));
+	FormatEx(line, sizeof(line), "%d cfg/server.cfg", now);
+	AssertFalse("another file", WornPure_Parse(line, now, at, path, sizeof(path)));
+	AssertFalse("empty", WornPure_Parse("", now, at, path, sizeof(path)));
+}
+
+/** How many files Voice_Files gives; `first` gets the first one. */
+static int VoiceFiles(const char[] category, const char[] itemFunction, char[] first, int maxlen)
+{
+	ArrayList files = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
+	Voice_Files(category, itemFunction, "Titan2.1/Content/Items/6/%s.mp3", files);
+	first[0] = '\0';
+	int count = files.Length;
+	if (count > 0)
+	{
+		files.GetString(0, first, maxlen);
+	}
+	delete files;
+	return count;
+}
+
+void Test_VoiceFiles()
+{
+	char first[PLATFORM_MAX_PATH];
+	AssertEq("no table rows: one file", VoiceFiles("battle", "3000", first, sizeof(first)), 1);
+	AssertStrEq("named after the function", first, "sound/Titan2.1/Content/Items/6/3000.mp3");
+	AssertEq("one row, seven variants", VoiceFiles("battle", "1889", first, sizeof(first)), 7);
+	AssertStrEq("the first variant", first, "sound/Titan2.1/Content/Items/6/1889/1.mp3");
+	AssertEq("eleven variants, two digits", VoiceFiles("battle", "2085", first, sizeof(first)), 11);
+	AssertStrEq("two digits", first, "sound/Titan2.1/Content/Items/6/2085/trager01.mp3");
+	AssertEq("a row per class", VoiceFiles("battle", "1399", first, sizeof(first)), 9);
+	AssertEq("another category has no rows", VoiceFiles("taunt", "1399", first, sizeof(first)), 1);
+	// 36 variants in the table; the sniper's second is never played.
+	AssertEq("death cry", VoiceFiles("death", "1395", first, sizeof(first)), 35);
+	AssertEq("unsafe name", VoiceFiles("battle", "../x", first, sizeof(first)), 0);
+	AssertEq("empty slot", VoiceFiles("battle", "", first, sizeof(first)), 0);
 }

@@ -9,9 +9,10 @@
 // rem,trail,dispenser,weapon,function}.sp and the cosmetic hooks of
 // titan/item/function/event.sp.
 //
-// No persistence: the equipped items come from the `loadout` snapshot section
-// and the viewer's sound settings from `settings` (titan-api getters, cached on
-// load/update, never read in hot paths).
+// The equipped items come from the `loadout` snapshot section and the viewer's
+// sound settings from `settings` (titan-api getters, cached on load/update,
+// never read in hot paths). Kept on disk: only which item files players here
+// wear (worn.sp, #1848).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -63,6 +64,8 @@
 #include "titan-effects/deathcry.sp"
 #include "titan-effects/rem.sp"
 #include "titan-effects/trail.sp"
+#include "titan-effects/worn_pure.sp"
+#include "titan-effects/worn.sp"
 #include "titan-effects/disguise.sp"
 #include "titan-effects/dispenser.sp"
 #include "titan-effects/spawnmusic.sp"
@@ -105,6 +108,7 @@ public void OnPluginStart()
 	UpgradeMusic_Init();
 	Volume_Init();
 	Disguise_Init();
+	Worn_Init();
 }
 
 public void OnAllPluginsLoaded()
@@ -159,6 +163,7 @@ public void OnPluginEnd()
 	Dispenser_StopAll();
 	UpgradeMusic_StopAll();
 	SpawnMusic_StopAll();
+	Worn_Save();
 }
 
 public void OnMapStart()
@@ -172,9 +177,16 @@ public void OnMapStart()
 	Voice_OnMapStart();
 }
 
+/** After every plugin's OnMapStart, so the default content is in the downloads table. */
+public void OnConfigsExecuted()
+{
+	Worn_OnConfigsExecuted();
+}
+
 public void OnMapEnd()
 {
 	BattleCall_OnMapEnd();
+	Worn_OnMapEnd();
 }
 
 public void OnEntityDestroyed(int entity)

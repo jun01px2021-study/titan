@@ -1,7 +1,8 @@
 // Default items no player who was active in the 14 days before 23 Dec 2026 has equipped (titantf/titan#1690).
 // `bun run game:content-defaults` leaves these files out of configs/titan/content-defaults.txt, so a first join
-// is shorter. A player who equips one is only seen and heard with it by players who have Titan Desktop: delete
-// the item's lines here, run the generator and install the list to give it back to everyone.
+// is shorter. Nothing here needs an edit when a player equips one later: titan-effects/worn.sp offers its files on
+// the servers where it is worn (#1848). An item that many wear can still go back to everyone: delete its lines here,
+// run the generator and install the list.
 materials/Titan2/Content/Items/emote/2634.vmt
 materials/Titan2/Content/Items/emote/2634.vtf
 materials/Titan2/Content/Items/emote/2636.vmt

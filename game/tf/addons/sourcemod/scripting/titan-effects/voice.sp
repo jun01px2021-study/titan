@@ -4,7 +4,9 @@
 //   "<category>|<item function>|<TFClassType, 0 = any>|<path format>|<variants>"
 // A path format with %i / %02i takes a random variant 1..<variants>. An item
 // function that has rows but none for the player's class plays nothing (legacy
-// behaviour); a function without rows plays "<dir>/<function>.mp3".
+// behaviour); a function without rows plays "<dir>/<function>.mp3". Every
+// Titan2.1 file that can play is in the Titan Core pack (medic cry 2037 has
+// only pyro03 there).
 
 static const char g_VoiceTable[][] =
 {
@@ -66,7 +68,7 @@ static const char g_VoiceTable[][] =
 	"medic|1407|8|Titan2.1/Content/Items/7/1407/spy0%i.mp3|2",
 	"medic|2037|1|Titan2.1/Content/Items/7/2037/scout0%i.mp3|3",
 	"medic|2037|3|Titan2.1/Content/Items/7/2037/soldier0%i.mp3|3",
-	"medic|2037|7|Titan2.1/Content/Items/7/2037/pyro0%i.mp3|3",
+	"medic|2037|7|Titan2.1/Content/Items/7/2037/pyro03.mp3|1",
 	"medic|2037|4|Titan2.1/Content/Items/7/2037/demo0%i.mp3|3",
 	"medic|2037|6|Titan2.1/Content/Items/7/2037/heavy0%i.mp3|3",
 	"medic|2037|9|Titan2.1/Content/Items/7/2037/engie0%i.mp3|3",
@@ -238,4 +240,47 @@ bool Voice_Resolve(const char[] category, const char[] itemFunction, TFClassType
 	}
 	Format(out, maxlen, fallbackFormat, itemFunction);
 	return true;
+}
+
+/**
+ * Adds every file a voice item can play to `files`, as paths under tf/
+ * ("sound/..."): all classes and variants of its table rows, or its one file
+ * when it has no rows. Same rules as Voice_Resolve.
+ */
+void Voice_Files(const char[] category, const char[] itemFunction, const char[] fallbackFormat, ArrayList files)
+{
+	if (!Voice_IsSafeName(itemFunction))
+	{
+		return;
+	}
+	char key[96], path[PLATFORM_MAX_PATH], parts[5][PLATFORM_MAX_PATH];
+	int len = FormatEx(key, sizeof(key), "%s|%s|", category, itemFunction);
+	bool known = false;
+	for (int i = 0; i < sizeof(g_VoiceTable); i++)
+	{
+		if (strncmp(g_VoiceTable[i], key, len) != 0
+			|| ExplodeString(g_VoiceTable[i], "|", parts, sizeof(parts), sizeof(parts[])) != 5)
+		{
+			continue;
+		}
+		known = true;
+		bool sniperDeath = StrEqual(category, "death") && StringToInt(parts[2]) == view_as<int>(TFClass_Sniper);
+		int variants = StringToInt(parts[4]);
+		for (int pick = 1; pick <= variants; pick++)
+		{
+			if (sniperDeath && pick == 2)
+			{
+				continue; // never played, and not in the pack
+			}
+			Format(path, sizeof(path), parts[3], pick);
+			Format(path, sizeof(path), "sound/%s", path);
+			files.PushString(path);
+		}
+	}
+	if (!known)
+	{
+		Format(path, sizeof(path), fallbackFormat, itemFunction);
+		Format(path, sizeof(path), "sound/%s", path);
+		files.PushString(path);
+	}
 }

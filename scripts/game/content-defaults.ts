@@ -15,8 +15,10 @@
  * already serves the whole pack. Run it after a pack release that adds or
  * changes items in these folders, then commit the list. Items no active player
  * has equipped are left out (UNWORN_PATH, #1690): TF2 fetches the files one by
- * one, so each one makes every first join longer. `--check` writes
- * nothing and exits 1 when the committed list is out of date.
+ * one, so each one makes every first join longer. Once somebody equips such an
+ * item, titan-effects (worn.sp, #1848) offers its files on the servers where it
+ * is worn. `--check` writes nothing and exits 1 when the committed list is out
+ * of date.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

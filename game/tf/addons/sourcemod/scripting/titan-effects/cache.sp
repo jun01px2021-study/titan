@@ -144,4 +144,5 @@ void Cache_Load(int client)
 		g_sSpawnMusicName[client], g_sSpawnMusicQuality[client]);
 	Cache_Music(client, "upgrademusic", g_sUpgradeMusic[client], g_fUpgradeMusicLength[client],
 		g_sUpgradeMusicName[client], g_sUpgradeMusicQuality[client]);
+	Worn_Note(client);
 }

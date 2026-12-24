@@ -1,7 +1,8 @@
 // Default Titan content (#53, with #182's emotes and trails): the generator's folder rules, the committed
 // list (configs/titan/content-defaults.txt), the plugin that puts it in the downloads table and the setup
-// step that puts the files on the game server. The manifest is live data, so the generator runs here on a
-// small one. `bun run game:test`.
+// step that puts the files on the game server; and titan-effects' worn.sp, which offers the left-out files once
+// somebody wears the item (#1848). The manifest is live data, so the generator runs here on a small one.
+// `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -35,6 +36,15 @@ const TOTAL = /^\/\/ (\d+) files, (\d+) bytes/m;
 const DIR_FORMAT = /#define \w+_DIR_FORMAT "([^"]+)\/%s\.mp3"/g;
 const VOICE_PATH = /"[a-z]+\|[^|]+\|\d+\|(Titan2\.1\/[^|]+)\/[^/|]+\|\d+"/g;
 const EXIT = /\bexit\b/;
+const VOICE_ROW = /"([a-z]+)\|([^|]+)\|(\d+)\|(Titan2\.1\/[^|]+)\|(\d+)"/g;
+const VARIANT = /%(?:0(\d))?i/;
+const SPRITE_FILE =
+	/^materials\/Titan2\/Content\/Items\/(?:emote|trail)\/[A-Za-z0-9_-]+\.v(?:mt|tf)$/;
+const NAMED_SOUND =
+	/^sound\/Titan2\.1\/Content\/Items\/(\d+)\/([A-Za-z0-9_-]+)\.mp3$/;
+const WORN_FOLDER = /^\t"([^"]+\/)",$/gm;
+const WORN_CAP = /#define WORN_MAX_FILES (\d+)/;
+const SNIPER = "2";
 
 const hash = (n: number) => n.toString(16).padStart(64, "0");
 const file = (path: string, size = 10, n = 1) => ({
@@ -253,5 +263,96 @@ describe("defaults reach the game server and the players", () => {
 		const visibility = read(`${EFFECTS}/visibility.sp`);
 		expect(visibility).toContain("Hook_VisibleToInstalled");
 		expect(visibility).not.toContain(".mute");
+	});
+});
+
+describe("an item equipped after the list was made (#1848)", () => {
+	const main = read("game/tf/addons/sourcemod/scripting/titan-effects.sp");
+	const cache = read(`${EFFECTS}/cache.sp`);
+	const worn = read(`${EFFECTS}/worn.sp`);
+	const pure = read(`${EFFECTS}/worn_pure.sp`);
+	const folders = [...pure.matchAll(WORN_FOLDER)].map((m) => m[1] ?? "");
+	const rows = [...read(`${EFFECTS}/voice.sp`).matchAll(VOICE_ROW)];
+	// What Voice_Files makes of the table: every class and variant but the sniper's never played second death cry.
+	const tableFiles = rows.flatMap(
+		([, category, , playerClass, format, variants]) =>
+			Array.from({ length: Number(variants) }, (_, i) => i + 1)
+				.filter(
+					(n) => !(category === "death" && playerClass === SNIPER && n === 2)
+				)
+				.map((n) => {
+					const name = (format ?? "").replace(VARIANT, (_all, width) =>
+						String(n).padStart(Number(width ?? 0), "0")
+					);
+					return `sound/${name}`;
+				})
+	);
+
+	test("every left-out file belongs to an item whose files worn.sp can name", () => {
+		const fromTable = new Set(tableFiles);
+		const kinds = new Map([
+			["6", "battle"],
+			["7", "medic"],
+			["8", "taunt"],
+			["9", "uber"],
+			["15", "death"],
+		]);
+		const inTable = new Set(rows.map((m) => `${m[1]}|${m[2]}`));
+		const named = (path: string) => {
+			const [, folder = "", item = ""] = NAMED_SOUND.exec(path) ?? [];
+			const kind = kinds.get(folder);
+			return kind !== undefined && !inTable.has(`${kind}|${item}`);
+		};
+		const unnamed = [...parseUnworn(read(UNWORN_PATH))].filter(
+			(path) => !(SPRITE_FILE.test(path) || fromTable.has(path) || named(path))
+		);
+		expect(unnamed).toEqual([]);
+	});
+
+	test("every file of the voice table is in the content pack, so no join waits for one that does not exist", () => {
+		const pack = new Set(
+			entryLines(
+				read("game/tf/addons/sourcemod/configs/titan/content-pack.txt")
+			)
+		);
+		expect(tableFiles.length).toBeGreaterThan(0);
+		expect(tableFiles.filter((path) => !pack.has(path))).toEqual([]);
+	});
+
+	test("remembers files of the default item folders only, never the big music", () => {
+		const items = DEFAULT_FOLDERS.map((folder) => folder.prefix).filter(
+			(prefix) => prefix.includes("/Content/Items/")
+		);
+		expect([...folders].sort(comparePaths)).toEqual(items.sort(comparePaths));
+	});
+
+	test("looks at each loadout that loads, offers the files after the default list and keeps them on disk", () => {
+		const load = cache.slice(cache.indexOf("void Cache_Load(int client)"));
+		expect(load).toContain("Worn_Note(client);");
+		const hook = (name: string) => {
+			const at = main.indexOf(`public void ${name}()`);
+			expect(at).toBeGreaterThan(-1);
+			return main.slice(at, main.indexOf("\n}", at));
+		};
+		expect(hook("OnPluginStart")).toContain("Worn_Init();");
+		// not OnMapStart: titan-server adds the default list there, after titan-effects
+		expect(hook("OnConfigsExecuted")).toContain("Worn_OnConfigsExecuted();");
+		expect(hook("OnMapEnd")).toContain("Worn_OnMapEnd();");
+		expect(hook("OnPluginEnd")).toContain("Worn_Save();");
+	});
+
+	test("stays small, leaves room in the downloads table, adds nothing twice and logs the counts", () => {
+		expect(Number(WORN_CAP.exec(worn)?.[1])).toBeLessThanOrEqual(512);
+		expect(worn).toContain(
+			"+ WORN_HEADROOM >= GetStringTableMaxStrings(table)"
+		);
+		expect(worn).toContain("Worn_IsListed(path)");
+		expect(worn).toContain('LogMessage("content-worn: %d of %d files');
+		const content = read(
+			"game/tf/addons/sourcemod/scripting/titan-server/content.sp"
+		);
+		expect(content).toContain(
+			'LogMessage("content-defaults: %d of %d files in the downloads table"'
+		);
 	});
 });
