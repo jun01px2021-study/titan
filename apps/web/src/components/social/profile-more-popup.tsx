@@ -3,13 +3,14 @@
 // The menu of the "…" button in a profile header (profile-more-menu.tsx), a
 // chunk of its own: the links that used to sit in the sidebar's status card
 // and Featured Items card, copying the profile link, party and guild invites,
-// Send trade offer (#1738) and Block / Unblock (#216). A drop menu, on phones a
-// bottom sheet. It mounts open.
+// thanking a helper (#178), Send trade offer (#1738) and Block / Unblock
+// (#216). A drop menu, on phones a bottom sheet. It mounts open.
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import { isOwnPieceId } from "@hype/contracts/flair-piece-id";
 import {
 	BackpackIcon,
 	FlagIcon,
+	HandHeartIcon,
 	LibraryIcon,
 	LinkIcon,
 	PaletteIcon,
@@ -26,6 +27,8 @@ import {
 import { ActionMenu, type MenuAction } from "@/components/core/action-menu";
 import { ActionsButton } from "@/components/core/actions-button";
 import { useSendInvite } from "@/components/guilds/use-send-invite";
+import { ThankConfirm } from "@/components/helpers/thank-confirm";
+import { useHelpers, useThankHelper } from "@/components/helpers/use-helpers";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { useViewerSteamId } from "@/components/social/follow-queries";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
@@ -61,6 +64,7 @@ export function ProfileMorePopup({
 	steamId: string;
 }) {
 	const [confirmBlock, setConfirmBlock] = useState(false);
+	const [thanking, setThanking] = useState(false);
 	const [reporting, setReporting] = useState(false);
 	const [reportingLook, setReportingLook] = useState(false);
 	const viewer = useViewerSteamId();
@@ -69,6 +73,14 @@ export function ProfileMorePopup({
 	const invite = useSendInvite(tag ?? "");
 	const party = useMyParty();
 	const partyInvite = useSendPartyInvite();
+	const thank = useThankHelper();
+	const { data: helpers } = useHelpers({
+		enabled: Boolean(viewer) && viewer !== steamId,
+	});
+	const canThank =
+		viewer !== steamId &&
+		helpers?.newcomer.can === true &&
+		!helpers.thanks.some(({ player }) => player.steamId === steamId);
 	const block = useBlockAction(steamId, name, () => setConfirmBlock(true));
 	const tradeOffer = useTradeOfferActions(steamId);
 	const copyLink = async () => {
@@ -131,6 +143,14 @@ export function ProfileMorePopup({
 			label: "Invite to guild",
 			onSelect: () => invite.mutate({ name, steamId }),
 		}),
+		// Newcomers only, once for each player (#178).
+		...when(canThank, {
+			disabled: thank.isPending,
+			icon: <HandHeartIcon />,
+			id: "thank-helper",
+			label: "Thank for helping me",
+			onSelect: () => setThanking(true),
+		}),
 		...tradeOffer,
 		// Signed-in visitors, about a theme the player made (#1783).
 		...when(Boolean(designId && viewer) && viewer !== steamId, {
@@ -167,6 +187,13 @@ export function ProfileMorePopup({
 				onOpenChange={setConfirmBlock}
 				open={confirmBlock}
 				steamId={steamId}
+			/>
+			<ThankConfirm
+				left={helpers?.newcomer.left ?? 0}
+				name={name}
+				onConfirm={() => thank.mutate({ name, steamId })}
+				onOpenChange={setThanking}
+				open={thanking}
 			/>
 			{designId ? (
 				<ReportContentDialog

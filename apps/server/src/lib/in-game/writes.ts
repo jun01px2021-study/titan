@@ -70,6 +70,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"PUT /api/core/avatar",
 	"POST /api/core/client-errors",
 	"POST /api/core/format/preview",
+	"POST /api/core/helpers",
 	"POST /api/core/notifications/read",
 	"POST /api/core/notifications/viewed",
 	"PATCH /api/core/player-settings",

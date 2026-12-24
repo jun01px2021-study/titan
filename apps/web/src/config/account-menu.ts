@@ -29,6 +29,7 @@ export const ACCOUNT_MENU_HREFS: {
 			"/settings/data",
 			"/billing",
 			"/referrals",
+			"/helpers",
 		],
 		id: "account",
 		title: "Account and settings",

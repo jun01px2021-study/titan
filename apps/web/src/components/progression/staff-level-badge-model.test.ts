@@ -76,7 +76,7 @@ describe("Designer 2's art by key", () => {
 			expect(staffBadgeArt(contributorLevelBadgeKey(level))).toBe(
 				`/level-badges/contributor-${level}.svg`
 			);
-			for (const role of ["hero", "twitch", "youtube"] as const) {
+			for (const role of ["helper", "hero", "twitch", "youtube"] as const) {
 				expect(staffBadgeArt(communityLevelBadgeKey(role, level))).toBe(
 					`/level-badges/${role}-${level}.svg`
 				);

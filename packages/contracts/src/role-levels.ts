@@ -1,6 +1,6 @@
 /*
  * The one list of levels of every role that has them (#1431): Contributor and
- * Donor (#676), Hero, YouTube and Twitch. Five levels each. What a level is
+ * Donor (#676), Hero, YouTube and Twitch, and Helper (#178). Five levels each. What a level is
  * called, how it is earned and which badge it wears is read from here by the
  * profile, the badge window, the admin portal and the game.
  *
@@ -16,6 +16,8 @@
  *   YouTube      approved sponsored videos; a YouTube creator tag is level 1
  *   Twitch       a Twitch creator tag is level 1; streams are not recorded, so
  *                the rest is by hand
+ *   Helper       the different newcomers who said this player helped them
+ *                (./helpers.ts); it is a level only and gives no title
  * A step with `need: null` is only ever set by staff.
  *
  * Admin levels are not here: they run on without an end (./admin-xp.ts).
@@ -32,6 +34,7 @@ export const LEVEL_ROLES = [
 	"hero",
 	"youtube",
 	"twitch",
+	"helper",
 ] as const;
 export type LevelRole = (typeof LEVEL_ROLES)[number];
 
@@ -40,7 +43,7 @@ export const ROLE_LEVEL_MAX = 5;
 /** The roles whose level is only its number: no points and no total. */
 export type CommunityRole = Exclude<LevelRole, "contributor" | "donor">;
 
-/** A Hero, YouTube or Twitch level as a profile carries it. */
+/** A Hero, YouTube, Twitch or Helper level as a profile carries it. */
 export interface CommunityLevel {
 	/** 1 to 5. */
 	level: number;
@@ -82,6 +85,17 @@ export const ROLE_LEVELS: Record<LevelRole, RoleLevels> = {
 			name,
 			need: cents,
 		})),
+	},
+	helper: {
+		about: "For players who help newcomers find their way on Titan.",
+		label: "Helper",
+		steps: [
+			{ level: 1, name: "Helper", need: 1 },
+			{ level: 2, name: "Guide", need: 3 },
+			{ level: 3, name: "Mentor", need: 10 },
+			{ level: 4, name: "Coach", need: 25 },
+			{ level: 5, name: "Beacon", need: 50 },
+		],
 	},
 	hero: {
 		about: "For players who look after the community without being staff.",
@@ -173,6 +187,7 @@ const BY_STAFF = "Given by staff";
 const NEED_TEXT: Record<LevelRole, (need: number) => string> = {
 	contributor: (n) => `${n} ${n === 1 ? "point" : "points"}`,
 	donor: (n) => `US$${Math.round(n / 100)} given in total`,
+	helper: (n) => `Thanked by ${n} ${n === 1 ? "newcomer" : "newcomers"}`,
 	hero: () => "An accepted Hero application",
 	twitch: () => "A Twitch creator tag",
 	youtube: (n) =>

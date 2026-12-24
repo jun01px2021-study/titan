@@ -152,6 +152,19 @@ describe("Hero, YouTube and Twitch levels", () => {
 			"The top Twitch level."
 		);
 	});
+
+	test("a Helper reads what the next level needs (#178)", () => {
+		const ladder = communityLevels("helper", 2);
+		expect(ladder.next).toBe("Mentor: Thanked by 10 newcomers.");
+		expect(ladder.standing).toBe("Guide, Helper level 2");
+		expect(ladder.steps.map((s) => s.caption)).toEqual([
+			"Helper Lv 1",
+			"Guide Lv 2",
+			"Mentor Lv 3",
+			"Coach Lv 4",
+			"Beacon Lv 5",
+		]);
+	});
 });
 
 test("the window opens on the pressed badge, else the current, else the first", () => {

@@ -1,7 +1,7 @@
 /*
  * Level badges (#1240): one badge per admin rank (#1164), per contributor
- * level, per donor level (#676) and per Hero, YouTube and Twitch level (#1431),
- * and their small in-game chat icons (#1241).
+ * level, per donor level (#676), per Hero, YouTube and Twitch level (#1431) and
+ * per Helper level (#178), and their small in-game chat icons (#1241).
  *
  * Badges are static 64 x 64 SVGs in apps/web/public/level-badges (no text, so
  * no fonts), the same in light and dark. Prestige climbs as on the medals
@@ -16,7 +16,8 @@
  *   the contributor levels; Benefactor adds rivets, Titan gems.
  *   Hero: a star on amber enamel in a sunburst rim. YouTube: a play button on
  *   red enamel in a screen. Twitch: a broadcast on purple enamel in a hexagon.
- *   All three climb in the same metals, with rivets at 4 and gems at 5.
+ *   Helper: a lifebuoy on teal enamel in an eight-sided rim.
+ *   All four climb in the same metals, with rivets at 4 and gems at 5.
  *
  * Chat icons are coloured glyphs that titan's plugins already print in TF2
  * chat (★ ☆ ✦ ✧), as `\x07RRGGBB` + glyph per part: the star in the role's
@@ -172,8 +173,9 @@ const levelArt = (role: LevelRole, color: string): readonly LevelBadgeArt[] => {
 	}));
 };
 
-/** Enamel colours of the Hero, Twitch and YouTube badges, also of their titles. */
+/** Enamel colours of these badges; Hero, Twitch and YouTube titles use them too. */
 export const ROLE_LEVEL_BADGE_COLORS = {
+	helper: "0F93A6",
 	hero: "E07A12",
 	twitch: "7A45E6",
 	youtube: "D8202B",
@@ -183,6 +185,7 @@ export const ROLE_LEVEL_BADGE_COLORS = {
 export const ROLE_LEVEL_BADGES: Record<LevelRole, readonly LevelBadgeArt[]> = {
 	contributor: CONTRIBUTOR_LEVEL_BADGES,
 	donor: DONOR_LEVEL_BADGES,
+	helper: levelArt("helper", ROLE_LEVEL_BADGE_COLORS.helper),
 	hero: levelArt("hero", ROLE_LEVEL_BADGE_COLORS.hero),
 	twitch: levelArt("twitch", ROLE_LEVEL_BADGE_COLORS.twitch),
 	youtube: levelArt("youtube", ROLE_LEVEL_BADGE_COLORS.youtube),

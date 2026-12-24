@@ -18,6 +18,7 @@ import { AccountModel, mongoose, RoleLevelModel, UserModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { countedHelperLevel } from "../helpers/counts";
 import { donorTotals } from "./donor-level-titles";
 import { refreshGameTitles } from "./game-tag";
 import { countedLevels } from "./role-levels";
@@ -42,7 +43,7 @@ interface LevelRow {
 
 async function countedFor(id: ObjectId): Promise<Record<LevelRole, number>> {
 	const key = String(id);
-	const [github, totals, counted] = await Promise.all([
+	const [github, totals, counted, helper] = await Promise.all([
 		AccountModel.findOne(
 			{ providerId: "github", userId: id },
 			{ githubCompletedIssues: 1, githubMergedPrs: 1 }
@@ -52,6 +53,7 @@ async function countedFor(id: ObjectId): Promise<Record<LevelRole, number>> {
 		} | null>(),
 		donorTotals([id]),
 		countedLevels([id]),
+		countedHelperLevel(id),
 	]);
 	return {
 		contributor:
@@ -60,6 +62,7 @@ async function countedFor(id: ObjectId): Promise<Record<LevelRole, number>> {
 				mergedPrs: github?.githubMergedPrs,
 			})?.level ?? 0,
 		donor: donorLevelFor(totals.get(key))?.level ?? 0,
+		helper,
 		hero: counted.hero.get(key) ?? 0,
 		twitch: counted.twitch.get(key) ?? 0,
 		youtube: counted.youtube.get(key) ?? 0,

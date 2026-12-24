@@ -8,9 +8,12 @@
 //
 // Contributor and Donor levels have their own files (../social/
 // profile-links.ts, ./donor-level-titles.ts). A player with a level holds the
-// role's title: ./role-sync.ts grants it and takes it back.
+// role's title: ./role-sync.ts grants it and takes it back. The Helper level
+// (#178) is counted in ../helpers/counts.ts and gives no title; it only joins
+// the others on the profile (`shownRoleLevelsOf`).
 import { ROLE_LEVEL_BADGE_COLORS } from "@hype/contracts/level-badges";
 import {
+	type CommunityRole,
 	countedRoleLevel,
 	ROLE_LEVELS,
 	roleLevelOf,
@@ -23,8 +26,9 @@ import {
 	StaffApplicationModel,
 } from "@hype/db";
 
+import { countedHelperLevel } from "../helpers/counts";
 import type { TitleDefinitionInput } from "./grants";
-import { handSetLevels } from "./role-level-rows";
+import { handSetLevelOf, handSetLevels } from "./role-level-rows";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -165,26 +169,27 @@ export async function titleRoleHolders(
 export interface ShownRoleLevel {
 	/** 1 to 5. */
 	level: number;
-	role: TitleLevelRole;
+	role: CommunityRole;
 }
 
-/** A player's Hero, Twitch and YouTube levels for their profile. */
+/** A player's Hero, Twitch, YouTube and Helper levels for their profile. */
 export async function shownRoleLevelsOf(
 	userId: string
 ): Promise<ShownRoleLevel[]> {
 	if (!mongoose.Types.ObjectId.isValid(userId)) {
 		return [];
 	}
-	const only = [new mongoose.Types.ObjectId(userId)];
-	const [counted, ...byHand] = await Promise.all([
-		countedLevels(only),
-		...TITLE_LEVEL_ROLES.map((role) => handSetLevels(role, only)),
+	const id = new mongoose.Types.ObjectId(userId);
+	const [counted, helper, helperByHand, ...byHand] = await Promise.all([
+		countedLevels([id]),
+		countedHelperLevel(id),
+		handSetLevelOf("helper", id),
+		...TITLE_LEVEL_ROLES.map((role) => handSetLevels(role, [id])),
 	]);
-	return TITLE_LEVEL_ROLES.flatMap((role, i) => {
-		const level = roleLevelOf(
-			counted[role].get(userId),
-			byHand[i]?.get(userId)
-		);
-		return level > 0 ? [{ level, role }] : [];
-	});
+	const levels: ShownRoleLevel[] = TITLE_LEVEL_ROLES.map((role, i) => ({
+		level: roleLevelOf(counted[role].get(userId), byHand[i]?.get(userId)),
+		role,
+	}));
+	levels.push({ level: roleLevelOf(helper, helperByHand), role: "helper" });
+	return levels.filter(({ level }) => level > 0);
 }

@@ -91,8 +91,10 @@ export function RoleLevelDialog({
 					<DialogHeader>
 						<DialogTitle>{`${label} level of ${userName}`}</DialogTitle>
 						<DialogDescription>
-							The player gets the badge and the title of this level. What
-							titan.tf counts can raise it later, never lower it.
+							{role === "helper"
+								? "The player gets the badge of this level."
+								: "The player gets the badge and the title of this level."}{" "}
+							What titan.tf counts can raise it later, never lower it.
 						</DialogDescription>
 					</DialogHeader>
 					<Field>

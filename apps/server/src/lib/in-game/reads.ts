@@ -103,6 +103,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/core/email/hat/:year/:file",
 	"GET /api/core/email/titan-hat/:year/:file",
 	"GET /api/core/flags",
+	"GET /api/core/helpers",
 	"GET /api/core/home",
 	"GET /api/core/legacy/:kind/:legacyId",
 	"GET /api/core/me",

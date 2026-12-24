@@ -53,6 +53,17 @@ describe("role levels (#1431)", () => {
 		expect(countedRoleLevel("youtube", null)).toBe(0);
 	});
 
+	test("different newcomers raise Helper (#178)", () => {
+		expect(
+			[0, 1, 2, 3, 9, 10, 25, 49, 50, 400].map((n) =>
+				countedRoleLevel("helper", n)
+			)
+		).toEqual([0, 1, 1, 2, 2, 3, 4, 4, 5, 5]);
+		expect(roleLevelNeed("helper", 1)).toBe("Thanked by 1 newcomer");
+		expect(roleLevelNeed("helper", 3)).toBe("Thanked by 10 newcomers");
+		expect(roleLevelLabel("helper", 3)).toBe("Mentor, Helper level 3");
+	});
+
 	test("a level set by hand is a minimum the count can raise", () => {
 		expect(roleLevelOf(1, 3)).toBe(3);
 		expect(roleLevelOf(4, 3)).toBe(4);

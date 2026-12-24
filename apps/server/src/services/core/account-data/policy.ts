@@ -189,6 +189,7 @@ export const EXPORT_SKIP = new Set<string>([
 export const EXTRA_OWNER: Record<string, string[]> = {
 	farm_friend_waters: ["giverId", "targetId"],
 	group_chat_messages: ["senderId"],
+	helper_thanks: ["helperId", "newcomerId"],
 	notifications: ["recipientId"],
 	profile_comments: ["targetId"],
 	referrals: ["referredId", "referrerId"],

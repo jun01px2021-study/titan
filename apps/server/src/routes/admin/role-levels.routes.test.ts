@@ -139,12 +139,14 @@ describe("admin role levels", () => {
 		const read = await call("GET", path(member), mod);
 		expect(read.status).toBe(200);
 		expect(((await read.json()) as LevelsBody).roles).toEqual(
-			["contributor", "donor", "hero", "youtube", "twitch"].map((role) => ({
-				byHand: null,
-				counted: 0,
-				level: 0,
-				role,
-			}))
+			["contributor", "donor", "hero", "youtube", "twitch", "helper"].map(
+				(role) => ({
+					byHand: null,
+					counted: 0,
+					level: 0,
+					role,
+				})
+			)
 		);
 		for (const staff of [mod, admin]) {
 			// biome-ignore lint/performance/noAwaitInLoops: two calls, one after the other

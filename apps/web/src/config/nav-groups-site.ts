@@ -12,6 +12,7 @@ import {
 	Gamepad2Icon,
 	GiftIcon,
 	GlobeIcon,
+	HandHeartIcon,
 	HandshakeIcon,
 	LayoutDashboardIcon,
 	LifeBuoyIcon,
@@ -288,6 +289,13 @@ export const siteNavGroups: NavGroup[] = [
 				icon: GiftIcon,
 				keywords: ["invite"],
 				title: "Referrals",
+			},
+			{
+				auth: true,
+				href: "/helpers",
+				icon: HandHeartIcon,
+				keywords: ["newcomer", "thank", "help"],
+				title: "Helpers",
 			},
 			{ auth: true, href: "/billing", icon: CreditCardIcon, title: "Billing" },
 			{

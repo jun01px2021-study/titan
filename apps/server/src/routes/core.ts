@@ -36,6 +36,7 @@ import { connectionsRoutes } from "./core/connections";
 import { emailSettingsRoutes, emailUnsubscribeRoutes } from "./core/email";
 import { emailHatRoutes } from "./core/email-hat";
 import { flagsRoutes } from "./core/flags";
+import { helpersRoutes } from "./core/helpers";
 import { homeRoutes } from "./core/home";
 import { launcherPacksRoutes } from "./core/launcher-packs";
 import { legacyLinkRoutes } from "./core/legacy-links";
@@ -189,6 +190,7 @@ export const coreRoutes = new Hono<AppEnv>()
 	.route("/two-step", twoStepRoutes)
 	.route("/account", accountDataRoutes)
 	.route("/referrals", referralsRoutes)
+	.route("/helpers", helpersRoutes)
 	.route("/search", searchRoutes)
 	.route("/legacy", legacyLinkRoutes)
 	.route("/flags", flagsRoutes)

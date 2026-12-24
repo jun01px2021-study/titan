@@ -2432,6 +2432,30 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/admin/helpers": {
+			"get": {
+				"operationId": "get_api_admin_helpers",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"byHand":{"type":"boolean"},"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"lastThanksAt":{"type":["string","null"]},"level":{"type":"integer","minimum":0,"maximum":5},"user":{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false}},"required":["byHand","count","lastThanksAt","level","user"],"additionalProperties":false}},"minLevel":{"type":"integer","minimum":0,"maximum":5}},"required":["items","minLevel"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Players at the top helper levels, most thanked first",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/helpers/{id}": {
+			"get": {
+				"operationId": "get_api_admin_helpers_id",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"banned":{"type":"boolean"},"createdAt":{"type":"string"},"user":{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false}},"required":["banned","createdAt","user"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["admin"],
+				"summary": "The newcomers who thanked a player, newest first",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/admin/ip-bans": {
 			"get": {
 				"operationId": "get_api_admin_ip_bans",
@@ -4158,7 +4182,7 @@
 									"properties": {
 										"roles": {
 											"type": "array",
-											"items": {"type":"object","properties":{"byHand":{"anyOf":[{"type":"object","properties":{"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"reason":{"type":"string"},"setAt":{"type":"string"},"setBy":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}},"required":["level","reason","setAt","setBy"],"additionalProperties":false},{"type":"null"}]},"counted":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"role":{"type":"string","enum":["contributor","donor","hero","youtube","twitch"]}},"required":["byHand","counted","level","role"],"additionalProperties":false}
+											"items": {"type":"object","properties":{"byHand":{"anyOf":[{"type":"object","properties":{"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"reason":{"type":"string"},"setAt":{"type":"string"},"setBy":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}},"required":["level","reason","setAt","setBy"],"additionalProperties":false},{"type":"null"}]},"counted":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"role":{"type":"string","enum":["contributor","donor","hero","youtube","twitch","helper"]}},"required":["byHand","counted","level","role"],"additionalProperties":false}
 										}
 									},
 									"required": ["roles"],
@@ -4189,7 +4213,7 @@
 									"properties": {
 										"roles": {
 											"type": "array",
-											"items": {"type":"object","properties":{"byHand":{"anyOf":[{"type":"object","properties":{"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"reason":{"type":"string"},"setAt":{"type":"string"},"setBy":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}},"required":["level","reason","setAt","setBy"],"additionalProperties":false},{"type":"null"}]},"counted":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"role":{"type":"string","enum":["contributor","donor","hero","youtube","twitch"]}},"required":["byHand","counted","level","role"],"additionalProperties":false}
+											"items": {"type":"object","properties":{"byHand":{"anyOf":[{"type":"object","properties":{"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"reason":{"type":"string"},"setAt":{"type":"string"},"setBy":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}},"required":["level","reason","setAt","setBy"],"additionalProperties":false},{"type":"null"}]},"counted":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"role":{"type":"string","enum":["contributor","donor","hero","youtube","twitch","helper"]}},"required":["byHand","counted","level","role"],"additionalProperties":false}
 										}
 									},
 									"required": ["roles"],
@@ -4203,7 +4227,7 @@
 				},
 				"tags": ["admin"],
 				"summary": "Take away a role level set by hand (root)",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"path","name":"role","required":true,"schema":{"type":"string","enum":["contributor","donor","hero","youtube","twitch"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"path","name":"role","required":true,"schema":{"type":"string","enum":["contributor","donor","hero","youtube","twitch","helper"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "root"
@@ -4219,7 +4243,7 @@
 									"properties": {
 										"roles": {
 											"type": "array",
-											"items": {"type":"object","properties":{"byHand":{"anyOf":[{"type":"object","properties":{"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"reason":{"type":"string"},"setAt":{"type":"string"},"setBy":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}},"required":["level","reason","setAt","setBy"],"additionalProperties":false},{"type":"null"}]},"counted":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"role":{"type":"string","enum":["contributor","donor","hero","youtube","twitch"]}},"required":["byHand","counted","level","role"],"additionalProperties":false}
+											"items": {"type":"object","properties":{"byHand":{"anyOf":[{"type":"object","properties":{"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"reason":{"type":"string"},"setAt":{"type":"string"},"setBy":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}},"required":["level","reason","setAt","setBy"],"additionalProperties":false},{"type":"null"}]},"counted":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"role":{"type":"string","enum":["contributor","donor","hero","youtube","twitch","helper"]}},"required":["byHand","counted","level","role"],"additionalProperties":false}
 										}
 									},
 									"required": ["roles"],
@@ -4233,7 +4257,7 @@
 				},
 				"tags": ["admin"],
 				"summary": "Set the least level a user has in a role (root)",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"path","name":"role","required":true,"schema":{"type":"string","enum":["contributor","donor","hero","youtube","twitch"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"path","name":"role","required":true,"schema":{"type":"string","enum":["contributor","donor","hero","youtube","twitch","helper"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"level":{"type":"integer","minimum":1,"maximum":5}},"required":["reason","level"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "root"
@@ -14190,6 +14214,70 @@
 		"/api/core/flags": {"get":{"operationId":"get_api_core_flags","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","propertyNames":{"type":"string","enum":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","auctions","bingo","roulette","blackjack","poker","crash"]},"additionalProperties":{"type":"boolean"},"required":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","auctions","bingo","roulette","blackjack","poker","crash"]}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"summary":"Feature flags (every registered flag, on or off)"}},
 		"/api/core/flags/switches": {"get":{"operationId":"get_api_core_flags_switches","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"factions":{"type":"boolean"},"hud":{"type":"boolean"},"servers":{"type":"boolean"},"withdraw":{"type":"boolean"}},"required":["factions","hud","servers","withdraw"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"summary":"Feature switches (factions, HUD builder, server list, item withdrawals; on or off)"}},
 		"/api/core/format/preview": {"post":{"operationId":"post_api_core_format_preview","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"content":{"type":"string","maxLength":20000},"flavor":{"default":"rich","type":"string","enum":["rich","markdown"]}},"required":["content"]}}},"required":true}}},
+		"/api/core/helpers": {
+			"get": {
+				"operationId": "get_api_core_helpers",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"mine": {"type":"object","properties":{"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"level":{"type":"integer","minimum":0,"maximum":5}},"required":["count","level"],"additionalProperties":false},
+										"newcomer": {"type":"object","properties":{"can":{"type":"boolean"},"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"reason":{"type":["string","null"]}},"required":["can","left","reason"],"additionalProperties":false},
+										"rules": {"type":"object","properties":{"maxThanks":{"type":"integer","minimum":0,"maximum":9007199254740991},"minPlaySeconds":{"type":"integer","minimum":0,"maximum":9007199254740991},"newcomerDays":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["maxThanks","minPlaySeconds","newcomerDays"],"additionalProperties":false},
+										"thanks": {"type":"array","items":{"type":"object","properties":{"createdAt":{"type":"string"},"player":{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}}},"required":["createdAt","player"],"additionalProperties":false}}
+									},
+									"required": ["mine","newcomer","rules","thanks"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["core"],
+				"summary": "Your helper level, whom you thanked and whether you still can",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_core_helpers",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"mine": {"type":"object","properties":{"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"level":{"type":"integer","minimum":0,"maximum":5}},"required":["count","level"],"additionalProperties":false},
+										"newcomer": {"type":"object","properties":{"can":{"type":"boolean"},"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"reason":{"type":["string","null"]}},"required":["can","left","reason"],"additionalProperties":false},
+										"rules": {"type":"object","properties":{"maxThanks":{"type":"integer","minimum":0,"maximum":9007199254740991},"minPlaySeconds":{"type":"integer","minimum":0,"maximum":9007199254740991},"newcomerDays":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["maxThanks","minPlaySeconds","newcomerDays"],"additionalProperties":false},
+										"thanks": {"type":"array","items":{"type":"object","properties":{"createdAt":{"type":"string"},"player":{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}}},"required":["createdAt","player"],"additionalProperties":false}}
+									},
+									"required": ["mine","newcomer","rules","thanks"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SELF_THANKS`","x-error-codes":["SELF_THANKS"]},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_A_NEWCOMER`; `BLOCKED`; `HELPER_BANNED`; `SHARED_CONNECTION`","x-error-codes":["NOT_A_NEWCOMER","BLOCKED","HELPER_BANNED","SHARED_CONNECTION"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`THANKED_YOU`; `THANKS_LIMIT`","x-error-codes":["THANKED_YOU","THANKS_LIMIT"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["core"],
+				"summary": "Say that a player helped you as a newcomer",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["steamId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/core/home": {"get":{"operationId":"get_api_core_home","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"]}},
 		"/api/core/launcher-packs": {
 			"put": {

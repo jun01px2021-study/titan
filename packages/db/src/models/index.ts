@@ -94,6 +94,8 @@ export * from "./github";
 export * from "./global-lines";
 export * from "./group-chats";
 export * from "./guilds";
+// Newcomers thank the players who helped them (#178).
+export * from "./helper-thanks";
 // Players hire each other as targets on the Idle server (#1758).
 export * from "./hire";
 // The contracts hub filters a player last used (/api/progression/hub/view).
