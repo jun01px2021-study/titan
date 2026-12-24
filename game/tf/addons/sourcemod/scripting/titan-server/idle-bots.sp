@@ -139,7 +139,7 @@ static bool IdleBots_Detour(DynamicDetour detour, DHookCallback callback, bool o
 }
 
 /** An AFK player, whom the bots leave alone. */
-static bool IdleBots_Spares(int client)
+bool IdleBots_Spares(int client)
 {
 #if defined TITAN_LIVETEST
 	// The workflow has no players: this bot stands in for one who is AFK.
