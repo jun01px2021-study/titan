@@ -44,6 +44,7 @@ void Heartbeat_Send()
 	payload.SetInt("connecting", connecting > 0 ? connecting : 0);
 	payload.SetInt("bots", Server_CountPlayingBots());
 	payload.SetInt("slots", Status_Slots());
+	payload.SetInt("reserved", Reserved_Slots());
 	payload.SetBool("locked", Status_Locked());
 	Status_SetVersions(payload);
 

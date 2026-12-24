@@ -161,6 +161,7 @@ void Status_SendMap()
 	payload.SetString("mission", mission);
 	payload.SetString("hostname", g_sHostnameNoRegion);
 	payload.SetInt("slots", Status_Slots());
+	payload.SetInt("reserved", Reserved_Slots());
 	payload.SetBool("locked", Status_Locked());
 	payload.SetInt("totalWaves", Server_IsPlayingMvM() ? Server_MvMTotalWaves() : 0);
 	Status_SetVersions(payload);
