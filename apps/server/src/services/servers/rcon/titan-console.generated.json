@@ -55,6 +55,18 @@
 			"plugin": "titan-supply"
 		},
 		{
+			"args": "",
+			"description": "Spawn a trash bag to search where you stand",
+			"name": "sm_trashbag",
+			"plugin": "titan-supply"
+		},
+		{
+			"args": "",
+			"description": "Spawn a cardboard box to search where you stand",
+			"name": "sm_cardboardbox",
+			"plugin": "titan-supply"
+		},
+		{
 			"args": "[tier 0-7]",
 			"description": "sm_supplyfaucet [tier 0-7] - spawn a supply faucet where you stand (tier honoured on dev servers)",
 			"name": "sm_supplyfaucet",
@@ -609,6 +621,54 @@
 			"plugin": "titan-supply"
 		},
 		{
+			"default": "50",
+			"description": "Chance in percent that a trash bag to search appears each time its interval is over; 0 turns them off",
+			"max": "100",
+			"min": "0",
+			"name": "titan_supply_trashbag_chance",
+			"plugin": "titan-supply"
+		},
+		{
+			"default": "300",
+			"description": "Seconds of play with 6 or more players between two chances for a trash bag",
+			"max": null,
+			"min": "30",
+			"name": "titan_supply_trashbag_interval",
+			"plugin": "titan-supply"
+		},
+		{
+			"default": "2",
+			"description": "Most trash bags on the map at once; 0 turns them off",
+			"max": "8",
+			"min": "0",
+			"name": "titan_supply_trashbag_max",
+			"plugin": "titan-supply"
+		},
+		{
+			"default": "35",
+			"description": "Chance in percent that a cardboard box to search appears each time its interval is over; 0 turns them off",
+			"max": "100",
+			"min": "0",
+			"name": "titan_supply_cardboardbox_chance",
+			"plugin": "titan-supply"
+		},
+		{
+			"default": "600",
+			"description": "Seconds of play with 6 or more players between two chances for a cardboard box",
+			"max": null,
+			"min": "30",
+			"name": "titan_supply_cardboardbox_interval",
+			"plugin": "titan-supply"
+		},
+		{
+			"default": "1",
+			"description": "Most cardboard boxes on the map at once; 0 turns them off",
+			"max": "8",
+			"min": "0",
+			"name": "titan_supply_cardboardbox_max",
+			"plugin": "titan-supply"
+		},
+		{
 			"default": "https://titan.tf",
 			"description": "Website origin for item pages opened in the MOTD (no trailing slash).",
 			"max": null,
@@ -698,7 +758,7 @@
 		},
 		{
 			"default": "1800",
-			"description": "Seconds after a nuke before anyone on this server can launch another (0 = no cooldown).",
+			"description": "Seconds after a nuke before anyone on this server can launch another (0 = no cooldown; at most 20 during an Armageddon event).",
 			"max": null,
 			"min": "0",
 			"name": "titan_consumables_nuke_cooldown",
@@ -2686,6 +2746,14 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_newyear_night",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "1",
+			"description": "Ducks out of players who take damage during April Fools (1 = on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_fools_ducks",
 			"plugin": "titan-seasonal"
 		},
 		{

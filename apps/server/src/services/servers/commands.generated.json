@@ -494,6 +494,18 @@
 	{
 		"alias": "",
 		"category": "Staff",
+		"command": "sm_trashbag",
+		"description": "Spawn a trash bag to search where you stand. Staff only (admin flag n)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_cardboardbox",
+		"description": "Spawn a cardboard box to search where you stand. Staff only (admin flag n)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
 		"command": "sm_supplyfaucet [tier 0-7]",
 		"description": "sm_supplyfaucet [tier 0-7] - spawn a supply faucet where you stand (tier honoured on dev servers). Staff only (admin flag n)."
 	},
