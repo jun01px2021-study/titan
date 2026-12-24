@@ -43,11 +43,10 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 
 import { ClassIcon } from "@/components/core/class-icon";
 import { Flag } from "@/components/core/flag";
-import { PictureLabel } from "@/components/core/picture-label";
 import { LiveStatus } from "@/components/live/live-status";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -56,6 +55,7 @@ import { isTfClass } from "@/lib/class-avatar";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { steamConnectUrl } from "@/lib/steam-connect";
+import { PlayerFace } from "./player-faces";
 import { mapHref } from "./rotation-model";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { ServerInfoButton } from "./server-info";
@@ -66,7 +66,7 @@ import type {
 	RegionAggregate,
 	ServerView,
 } from "./types";
-import { REGIONS } from "./utils";
+import { REGIONS, titleCase } from "./utils";
 
 const SECTION_ICONS: Record<string, LucideIcon> = {
 	dailyraid: ZapIcon,
@@ -328,6 +328,10 @@ function ServerRow({ server }: { server: ServerView }) {
 						</Tooltip>
 					) : null}
 				</div>
+				{/* A phone has no room for the faces' own column. */}
+				<div className="md:hidden">
+					<PlayerIcons className="mt-1.5" max={4} players={server.players} />
+				</div>
 			</TableCell>
 			<TableCell className="whitespace-nowrap">
 				{s ? (
@@ -368,7 +372,7 @@ function ServerRow({ server }: { server: ServerView }) {
 				)}
 			</TableCell>
 			<TableCell className="hidden md:table-cell">
-				<PlayerIcons players={server.players} />
+				<PlayerIcons max={6} players={server.players} />
 			</TableCell>
 			<TableCell className="pr-4">
 				<div className="flex items-center justify-end gap-1">
@@ -384,44 +388,61 @@ function ServerRow({ server }: { server: ServerView }) {
 	);
 }
 
-const TEAM_STYLES: Record<LivePlayer["team"], string> = {
-	blu: "bg-sky-500/15 text-sky-800 dark:text-sky-300",
-	red: "bg-red-500/15 text-red-800 dark:text-red-300",
-	spectator: "bg-muted text-muted-foreground",
-};
-
-/** What a player is doing on the server: watching, a class, or still picking one. */
-function PlayerMark({ player }: { player: LivePlayer }) {
+/** What a player is doing on the server: watching or a class; null while they pick one. */
+function doing(player: LivePlayer): { icon: ReactNode; says: string } | null {
 	if (player.team === "spectator") {
-		return <EyeIcon className="size-3" />;
+		return { icon: <EyeIcon className="size-2.5" />, says: "spectating" };
 	}
-	return isTfClass(player.className) ? (
-		<ClassIcon tfClass={player.className} />
-	) : (
-		"?"
-	);
+	return isTfClass(player.className)
+		? {
+				icon: <ClassIcon className="size-3.5" tfClass={player.className} />,
+				says: titleCase(player.className),
+			}
+		: null;
 }
 
-function PlayerIcons({ players }: { players: LivePlayer[] }) {
+/**
+ * The people on a server, on one line: their pictures in their team's ring,
+ * each with a small mark of their class, the rest folded into "+N".
+ */
+function PlayerIcons({
+	className,
+	max,
+	players,
+}: {
+	className?: string;
+	max: number;
+	players: LivePlayer[];
+}) {
 	if (players.length === 0) {
 		return null;
 	}
+	const more = players.length - max;
 	return (
-		<div className="flex max-w-56 flex-wrap gap-0.5">
-			{players.map((p) => (
-				<PlayerLink
-					className={cn(
-						"inline-flex size-6 items-center justify-center rounded font-mono text-[10px]",
-						TEAM_STYLES[p.team]
-					)}
-					key={p.steamId}
-					steamId={p.steamId}
-				>
-					<PictureLabel label={p.name}>
-						<PlayerMark player={p} />
-					</PictureLabel>
-				</PlayerLink>
-			))}
+		<div className={cn("flex items-center gap-2.5 pr-1.5 pb-1", className)}>
+			{players.slice(0, max).map((p) => {
+				const mark = doing(p);
+				return (
+					<PlayerLink
+						aria-label={mark ? `${p.name}, ${mark.says}` : p.name}
+						className="relative inline-flex shrink-0 rounded-full"
+						key={p.steamId}
+						steamId={p.steamId}
+					>
+						<PlayerFace player={p} size="sm" />
+						{mark ? (
+							<span className="absolute -right-1.5 -bottom-1.5 grid size-4 place-items-center rounded-full bg-card text-muted-foreground">
+								{mark.icon}
+							</span>
+						) : null}
+					</PlayerLink>
+				);
+			})}
+			{more > 0 ? (
+				<span className="text-muted-foreground text-xs tabular-nums">
+					+{more}
+				</span>
+			) : null}
 		</div>
 	);
 }
