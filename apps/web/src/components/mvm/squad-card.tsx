@@ -93,32 +93,35 @@ function SquadLine({ spawn, title }: { spawn: WaveSpawn; title: string }) {
 	const { templates } = useMissionScene();
 	return (
 		<>
-			<SquadIcons spawn={spawn} />
-			<span className="grid min-w-32 flex-1 gap-0.5">
-				<span className="truncate font-semibold">{title}</span>
-				<span className="flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs tabular-nums">
-					{spawn.support === "unlimited" ? (
-						<span>All wave long</span>
-					) : (
-						<span>× {spawn.totalCount || "1"}</span>
-					)}
-					{spawn.totalCurrency ? (
-						<span className="flex items-center gap-1">
-							{/* biome-ignore lint/performance/noImgElement: a small fixed picture from public/, served as it is */}
-							<img
-								alt=""
-								className="size-4 object-contain"
-								height={16}
-								src="/art/items/mvm-cash-pack.webp"
-								width={16}
-							/>
-							{spawn.totalCurrency} credits
-						</span>
-					) : null}
+			{/* The parts wrap on a phone; the arrow stays at the end of the row. */}
+			<span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+				<SquadIcons spawn={spawn} />
+				<span className="grid min-w-32 flex-1 gap-0.5">
+					<span className="truncate font-semibold">{title}</span>
+					<span className="flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs tabular-nums">
+						{spawn.support === "unlimited" ? (
+							<span>All wave long</span>
+						) : (
+							<span>× {spawn.totalCount || "1"}</span>
+						)}
+						{spawn.totalCurrency ? (
+							<span className="flex items-center gap-1">
+								{/* biome-ignore lint/performance/noImgElement: a small fixed picture from public/, served as it is */}
+								<img
+									alt=""
+									className="size-4 object-contain"
+									height={16}
+									src="/art/items/mvm-cash-pack.webp"
+									width={16}
+								/>
+								{spawn.totalCurrency} credits
+							</span>
+						) : null}
+					</span>
+					<TraitIcons className="pt-1" sum={squadTraits(spawn, templates)} />
 				</span>
-				<TraitIcons className="pt-1" sum={squadTraits(spawn, templates)} />
+				<SquadItems spawn={spawn} />
 			</span>
-			<SquadItems spawn={spawn} />
 			<ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
 		</>
 	);
@@ -166,7 +169,7 @@ export function SquadCard({
 				<button
 					aria-expanded={open}
 					aria-haspopup="dialog"
-					className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 rounded-lg p-1 text-left text-sm transition-colors hover:bg-tint focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
+					className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg p-1 text-left text-sm transition-colors hover:bg-tint focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
 					onClick={onOpen}
 					type="button"
 				>

@@ -202,6 +202,9 @@ export function SettingsPanel({
 		toTop();
 		onStep(to);
 	};
+	// On a phone the drawer itself takes the focus: focusing the part below
+	// the tabs would scroll it, and the drawer would not open at its top.
+	const first = () => (phone ? body.current?.parentElement : body.current);
 	return (
 		<DialogContent
 			className="h-[min(46rem,calc(100dvh-4rem))] grid-rows-[auto_minmax(0,1fr)] overflow-hidden sm:max-w-4xl"
@@ -211,7 +214,7 @@ export function SettingsPanel({
 				(back?.closest("li") ?? back)?.scrollIntoView({ block: "nearest" });
 				return back ?? true;
 			}}
-			initialFocus={body}
+			initialFocus={first}
 		>
 			<DialogHeader className="min-w-0 gap-3">
 				<div className="flex min-w-0 items-center gap-2 md:pr-8">
