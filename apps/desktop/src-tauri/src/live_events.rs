@@ -20,7 +20,7 @@ mod goal;
 pub use campaign::LiveCampaign;
 use campaign::{campaign_of, CampaignWire};
 pub use goal::LiveGoal;
-use goal::{goal_of, GoalWire};
+use goal::goal_of;
 
 /// The feed, relative to /api.
 const FEED: &str = "/play/live";
