@@ -179,7 +179,7 @@ describe("/api/flair/designs", () => {
 		});
 		expect(await listed(user)).toMatchObject({ worn: id, wornSite: other });
 		// Their account carries it, for the first paint of every page.
-		const me = await (await request(user, "GET", "/me")).text();
+		const me = await (await request(user, "GET", "/core/viewer")).text();
 		expect(me).toContain('"siteTheme":"site-own"');
 		await wear(id, { places: ["profile", "site"] });
 		expect(await listed(user)).toMatchObject({ worn: id, wornSite: id });

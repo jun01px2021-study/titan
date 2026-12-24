@@ -17,9 +17,9 @@ import { useRouter } from "next/navigation";
 import { DESIGNS_KEY } from "@/components/flair/flair-key";
 import { FLAIR_QUERY_KEY } from "@/components/flair/use-my-flair";
 import { setReadFlair } from "@/components/player/player-levels";
-import type { Me } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
+import type { Me } from "@/lib/types";
 
 import { type ColorSet, lookOfTheme, SITE_COLORS } from "./design-model";
 import type { DraftBody } from "./draft-keeper";

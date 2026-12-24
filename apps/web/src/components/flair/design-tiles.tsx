@@ -2,13 +2,13 @@
 
 import type { ThemeLook } from "@hype/contracts/theme-look";
 
+import { DesignThumb } from "@/components/flair/theme-scene";
 import {
 	useOwnDesigns,
 	useWearSiteTheme,
 } from "@/components/site-themes/use-wear-site-theme";
 
 import { ChoiceTile } from "./look-tiles";
-import { DesignThumb } from "./theme-scene";
 
 /**
  * The member's own designs in the website slot (#1947): a press wears one on

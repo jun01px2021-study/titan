@@ -32,7 +32,8 @@ const css = [
 	"../../../../apps/web/src/site-own.css",
 ]
 	.map((path) => readFileSync(new URL(path, import.meta.url), "utf8"))
-	.join("\n");
+	.join("\n")
+	.replace(/var\(\s+/g, "var(");
 /** Read without another value to fall back on. */
 const NEEDED = /var\((--mine-(?:day|night)-[a-z]+)\)/g;
 

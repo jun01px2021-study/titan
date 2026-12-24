@@ -5,12 +5,12 @@ import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 
 import {
 	applyLook,
-	ownSiteOn,
 	readLook,
 	showSiteTheme,
 	wearOwnSite,
 } from "@/hooks/use-look";
 import { DEFAULT_LOOK } from "@/lib/accent";
+import { ownSiteOn } from "@/lib/dress-own-site";
 
 const DATA_NAME = /^data-|-([a-z])/g;
 const attributes = new Map<string, string>();

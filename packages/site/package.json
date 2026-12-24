@@ -6,8 +6,11 @@
   "type": "module",
   "exports": {
     "./lib/a11y": "./src/lib/a11y.ts",
+    "./lib/accent": "./src/lib/accent.ts",
     "./lib/calm-poll": "./src/lib/calm-poll.ts",
+    "./lib/dress-own-site": "./src/lib/dress-own-site.ts",
     "./lib/nav-marks": "./src/lib/nav-marks.ts",
+    "./lib/site-own": "./src/lib/site-own.ts",
     "./lib/two-step-confirm": "./src/lib/two-step-confirm.ts",
     "./lib/watch-speed": "./src/lib/watch-speed.ts"
   },

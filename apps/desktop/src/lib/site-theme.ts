@@ -13,8 +13,8 @@ import {
 	siteThemeOfItem,
 	type WornSiteThemeId,
 } from "@hype/contracts/site-themes";
-import { dressOwnSite } from "@hype/site/hooks/use-look";
 import { OWN_SITE_PREFIX, type OwnSiteStyle } from "@hype/site/lib/accent";
+import { dressOwnSite } from "@hype/site/lib/dress-own-site";
 import { ownSiteStyle } from "@hype/site/lib/site-own";
 import { useEffect } from "react";
 

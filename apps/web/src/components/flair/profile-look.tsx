@@ -20,6 +20,7 @@ import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 import { useMyWardrobe } from "@/components/commerce/use-site-shop";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { DesignThumb } from "@/components/flair/theme-scene";
 import { LookImage } from "@/components/wardrobe/look-image";
 import { useWearWardrobe } from "@/components/wardrobe/use-wear-wardrobe";
 import { useMe } from "@/hooks/use-me";
@@ -28,7 +29,6 @@ import { AvatarSlot } from "./avatar-slot";
 import { FlairPicture, FlairPreview, type FlairSelf } from "./flair-preview";
 import { LOOK_GROUPS, type LookSlot, slotLabel } from "./look-slots";
 import { SlotTile } from "./look-tiles";
-import { DesignThumb } from "./theme-scene";
 import { useMyFlair } from "./use-my-flair";
 
 /**

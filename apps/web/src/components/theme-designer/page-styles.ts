@@ -1,7 +1,7 @@
 import type { SiteThemeId } from "@hype/contracts/site-themes";
 
-import { dressOwnSite, ownSiteOn } from "@/hooks/use-look";
 import type { OwnSiteStyle } from "@/lib/accent";
+import { dressOwnSite, ownSiteOn } from "@/lib/dress-own-site";
 
 // The site's styles inside the preview's own document (#1783). The preview is
 // a window of its own, so that the phone layout, the dark colors and the fixed

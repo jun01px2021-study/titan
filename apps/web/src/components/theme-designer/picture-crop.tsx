@@ -26,8 +26,8 @@ interface Size {
 	width: number;
 }
 
-/** A screen has its own part of the picture; the player card shows none. */
-type Screen = Exclude<Device, "card">;
+/** A screen has its own part of the picture; no other preview has one. */
+type Screen = Extract<Device, "desktop" | "phone">;
 
 const DEVICES: readonly { device: Screen; label: string; shape: string }[] = [
 	{ device: "desktop", label: "Desktop", shape: "aspect-video" },

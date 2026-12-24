@@ -14,13 +14,13 @@ import {
 	LOOK_COOKIE_MAX_AGE,
 	type Look,
 	lookAttributes,
-	OWN_SITE_PREFIX,
 	type OwnSiteStyle,
 	parseAccent,
 	parseDepth,
 	parseLite,
 	serializeLook,
 } from "@/lib/accent";
+import { dressOwnSite } from "@/lib/dress-own-site";
 import {
 	NAVBAR_PROPERTIES,
 	navbarProperties,
@@ -84,28 +84,6 @@ function fromKey(key: string): Look {
 
 /** The look on <html> now (outside React: event handlers, effects). */
 export const readLook = (): Look => fromKey(readKey());
-
-/** The colours of an own design on a page (#1947); none without one. */
-export function ownSiteOn({ style }: HTMLElement): OwnSiteStyle {
-	const names = Array.from(style).filter((name) =>
-		name.startsWith(OWN_SITE_PREFIX)
-	);
-	return Object.fromEntries(
-		names.map((name) => [name, style.getPropertyValue(name)])
-	);
-}
-
-/** Puts the colours of an own design on a page, in place of another's. */
-export function dressOwnSite(root: HTMLElement, style: OwnSiteStyle | null) {
-	for (const name of Object.keys(ownSiteOn(root))) {
-		if (!(style && name in style)) {
-			root.style.removeProperty(name);
-		}
-	}
-	for (const [name, value] of Object.entries(style ?? {})) {
-		root.style.setProperty(name, value);
-	}
-}
 
 /** Writes a look to <html> and to the cookie, and tells every subscriber. */
 export function applyLook(next: Look) {
