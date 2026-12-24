@@ -44,17 +44,16 @@ export interface HuntTendStats {
 }
 
 interface LiveRow {
-	bots?: number;
 	lastSeenAt?: Date | null;
 	locked?: boolean;
 	map?: string;
 	online?: boolean;
+	/** People only: bots are not in it. */
 	players?: number;
 	serverId: Id;
 }
 
-const humansOn = (row: LiveRow | undefined): number =>
-	Math.max(0, (row?.players ?? 0) - (row?.bots ?? 0));
+const peopleOn = (row: LiveRow | null): number => row?.players ?? 0;
 
 /**
  * A card whose copy is gone for good (sold back to the shop, deleted) can be
@@ -108,9 +107,9 @@ async function placeIsOver(place: HuntPlacement, now: Date): Promise<boolean> {
 	}
 	const live = await ServerLiveModel.findOne(
 		{ serverId: place.serverId },
-		{ bots: 1, players: 1, serverId: 1 }
+		{ players: 1, serverId: 1 }
 	).lean<LiveRow>();
-	return humansOn(live ?? undefined) === 0;
+	return peopleOn(live) === 0;
 }
 
 /** Servers of ours with players on a map that can have a card. */
@@ -139,10 +138,10 @@ async function openServers(
 			online: true,
 			serverId: { $in: ids },
 		},
-		{ bots: 1, map: 1, players: 1, serverId: 1 }
+		{ map: 1, players: 1, serverId: 1 }
 	).lean<LiveRow[]>();
 	return live.flatMap((row) =>
-		humansOn(row) > 0 && canHide(row.map ?? "")
+		peopleOn(row) > 0 && canHide(row.map ?? "")
 			? [{ map: row.map ?? "", serverId: row.serverId }]
 			: []
 	);

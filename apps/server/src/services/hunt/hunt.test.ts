@@ -157,11 +157,12 @@ describe("hiding a card", () => {
 		await setLive(await makeServer({ trust: "community" }));
 		await setLive(await makeServer({ tags: ["afk"] }));
 		await setLive(await makeServer({ tags: ["idle"] }));
-		await setLive(await makeServer(), { bots: 2, players: 2 });
+		await setLive(await makeServer(), { bots: 2, players: 0 });
 		await setLive(await makeServer(), { map: "achievement_idle" });
 		expect((await tendHunt()).hidden).toBe(0);
+		// `players` is people only: more bots than people change nothing (#1526).
 		const good = await makeServer();
-		await setLive(good);
+		await setLive(good, { bots: 5, players: 3 });
 		expect((await tendHunt()).hidden).toBe(1);
 		expect(String((await cardRow(1)).placement?.serverId)).toBe(good);
 	});
