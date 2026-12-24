@@ -16,6 +16,11 @@ describe("the text about withdrawing gems", () => {
 		expect(GEM_WITHDRAWAL_TEXT.open).not.toContain("cannot be withdrawn");
 	});
 
+	test("open: staff check first, and the gems come back if it fails", () => {
+		expect(GEM_WITHDRAWAL_TEXT.steps).toContain("Staff check every order");
+		expect(GEM_WITHDRAWAL_TEXT.steps).toContain("your gems come back");
+	});
+
 	test("closed: gems cannot leave", () => {
 		expect(GEM_WITHDRAWAL_TEXT.closed).toContain("cannot be withdrawn");
 	});

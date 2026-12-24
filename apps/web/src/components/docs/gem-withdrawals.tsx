@@ -21,9 +21,13 @@ export function GemWithdrawals({ children }: { children: ReactNode }) {
 		return children;
 	}
 	return (
-		<p>
-			{GEM_WITHDRAWAL_TEXT.open} See{" "}
-			<Link href={GEM_WITHDRAWAL_PAGE.href}>{GEM_WITHDRAWAL_PAGE.title}</Link>.
-		</p>
+		<>
+			<p>
+				{GEM_WITHDRAWAL_TEXT.open} See{" "}
+				<Link href={GEM_WITHDRAWAL_PAGE.href}>{GEM_WITHDRAWAL_PAGE.title}</Link>
+				. {GEM_WITHDRAWAL_TEXT.rules}
+			</p>
+			<p>{GEM_WITHDRAWAL_TEXT.steps}</p>
+		</>
 	);
 }

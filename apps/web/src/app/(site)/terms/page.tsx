@@ -9,6 +9,8 @@ import {
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { pageMetadata } from "@/lib/seo";
 
+import { GemWithdrawalTerms } from "./gem-withdrawals";
+
 export const metadata: Metadata = pageMetadata({
 	description:
 		"The terms for using Titan: your account, acceptable use, content you post, purchases and refunds, credits, gems and items, bans, liability and governing law.",
@@ -227,12 +229,10 @@ const SECTIONS: LegalDocSection[] = [
 				<ul>
 					<li>
 						You can get gems by sending TF2 Refined Metal to us by Steam trade,
-						at 900 gems per Refined Metal; staff credit them after the trade.
+						at 900 gems per Refined Metal. They are added when Steam finishes
+						the trade.
 					</li>
-					<li>
-						Gems can be converted into credits. Gems have no cash value and
-						cannot be withdrawn or exchanged for TF2 items or money.
-					</li>
+					<GemWithdrawalTerms />
 					<li>
 						You can trade or send credits, gems and items to other players, and
 						sell items to other players on the market for credits.
@@ -380,7 +380,7 @@ export default function TermsPage() {
 				}
 				sections={SECTIONS}
 				title="Terms of Service"
-				updated="2026-12-24"
+				updated="2026-12-25"
 			/>
 		</>
 	);

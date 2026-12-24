@@ -45,12 +45,15 @@ export function GemWithdrawals({ children }: { children: ReactNode }) {
 		return children;
 	}
 	return (
-		<p>
-			{GEM_WITHDRAWAL_TEXT.open} See{" "}
-			<a href={siteHref(GEM_WITHDRAWAL_PAGE.href)}>
-				{GEM_WITHDRAWAL_PAGE.title}
-			</a>
-			.
-		</p>
+		<>
+			<p>
+				{GEM_WITHDRAWAL_TEXT.open} See{" "}
+				<a href={siteHref(GEM_WITHDRAWAL_PAGE.href)}>
+					{GEM_WITHDRAWAL_PAGE.title}
+				</a>
+				. {GEM_WITHDRAWAL_TEXT.rules}
+			</p>
+			<p>{GEM_WITHDRAWAL_TEXT.steps}</p>
+		</>
 	);
 }
