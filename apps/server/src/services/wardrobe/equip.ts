@@ -2,10 +2,10 @@
 // the way the item says, on their profile and on the podiums (the worn look,
 // ../worn-look/looks.ts, carries it). Stored on Profile.wardrobe.
 import {
-	findWardrobeItem,
 	WARDROBE_KINDS,
 	type WardrobeKind,
 	type WardrobeLoadout,
+	wardrobeKindOf,
 	wardrobeKindsOff,
 } from "@hype/contracts/wardrobe-catalog";
 import { type mongoose, ProfileModel } from "@hype/db";
@@ -34,22 +34,22 @@ export async function equipWardrobe(
 		await ProfileModel.updateOne({ userId }, takeOff([kind]));
 		return { equipped: await equippedWardrobe(userId) };
 	}
-	const item = findWardrobeItem(itemId);
-	if (!item) {
+	const itemKind = wardrobeKindOf(itemId);
+	if (!itemKind) {
 		throw itemNotFound(itemId);
 	}
-	if (item.kind !== kind) {
+	if (itemKind !== kind) {
 		throw wrongKind();
 	}
 	return await withTransaction(async (session) => {
-		if (!(await ownedItemIds(userId, session)).includes(item.id)) {
+		if (!(await ownedItemIds(userId, session)).includes(itemId)) {
 			throw notOwned();
 		}
 		const off = wardrobeKindsOff(kind);
 		await ProfileModel.updateOne(
 			{ userId },
 			{
-				$set: { [field(kind)]: item.id },
+				$set: { [field(kind)]: itemId },
 				...(off.length > 0 ? takeOff(off) : {}),
 			},
 			{ session }

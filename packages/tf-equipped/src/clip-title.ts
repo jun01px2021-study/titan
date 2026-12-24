@@ -2,7 +2,7 @@
 // animation set as the game files do ("Stand, item1", "Run, melee_allclass",
 // "Taunt 02"); players know the weapon and the taunt instead.
 
-import type { TfClass } from "@hype/tf-equipped";
+import type { TfClass } from "./positions";
 
 /** Sets named the same way for every class that has them. */
 const SETS: Readonly<Record<string, string>> = {
@@ -12,7 +12,7 @@ const SETS: Readonly<Record<string, string>> = {
 };
 
 /** A class's own sets, by a weapon they are made for (the item ids are in
- * clip-weapons.ts). */
+ * clip-weapons.ts of @hype/tf-stage). */
 const CLASS_SETS: Partial<Record<TfClass, Readonly<Record<string, string>>>> = {
 	demoman: { item1: "Eyelander" },
 	engineer: { item1: "Wrangler", item2: "Gunslinger" },

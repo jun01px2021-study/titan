@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { TAUNT_CLIPS, tauntClip } from "../src/taunt-clips";
+import { TAUNT_CLIPS, tauntClip, tauntClipsFor } from "../src/taunt-clips";
 
 /** A line of the list: an optional class, the clip and its category. */
 const LINE = /^(?:\w+:\s+)?(\w+)\s+(?:taunt|partner)\s/;
@@ -57,5 +57,15 @@ describe("tauntClip", () => {
 	test("none for a class without it, or a taunt not in the table", () => {
 		expect(tauntClip(1118, has("kazotsky_kick"))).toBeUndefined();
 		expect(tauntClip(1172, has("conga"))).toBeUndefined();
+	});
+
+	test("the partner of a one-class taunt does not start it", () => {
+		expect(tauntClipsFor(31_519, "heavy")).toEqual([
+			"bear_hug_wait",
+			"bear_hug",
+		]);
+		expect(tauntClipsFor(31_519, "scout")).toEqual([]);
+		expect(tauntClipsFor(1118, "scout")).toEqual(["conga"]);
+		expect(tauntClipsFor(1, "scout")).toEqual([]);
 	});
 });

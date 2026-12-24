@@ -2,10 +2,12 @@
 // hours of play). Mounted at /api/wardrobe by ./index.ts.
 //
 //   GET  /                   catalogue; + owned ids, what is worn and goal when signed in
+//   GET  /catalog            every item, TF2's own effects, taunts and stances too
 //   POST /:itemId/unlock     user  spend the price in credits, own the item
 //   PUT  /equip { kind, itemId }  user  wear an owned item (null takes it off)
 //   PUT  /goal { itemId }    user  pin the item you are saving for (null clears)
 import {
+	wardrobeCatalogSchema,
 	wardrobeEquipResultSchema,
 	wardrobeEquipSchema,
 	wardrobeGoalSchema,
@@ -18,6 +20,7 @@ import { z } from "zod";
 
 import {
 	type AppEnv,
+	cacheFor,
 	currentUser,
 	rateLimit,
 	requireUser,
@@ -28,6 +31,7 @@ import { describe } from "../lib/route-meta";
 import { itemiseWardrobeUnlocks } from "../services/inventory/site-unlocks";
 import { equipWardrobe } from "../services/wardrobe/equip";
 import {
+	getCatalog,
 	getWardrobe,
 	setGoal,
 	unlockItem,
@@ -63,6 +67,20 @@ export const wardrobeRoutes = new Hono<AppEnv>()
 			tags: ["wardrobe"],
 		}),
 		async (c) => c.json(await getWardrobe(c.get("user")?.id ?? null))
+	)
+	/** GET /api/wardrobe/catalog → { items }: the full list, the same for everyone. */
+	.get(
+		"/catalog",
+		describe({
+			response: wardrobeCatalogSchema,
+			summary:
+				"Every wardrobe item, with TF2's own Unusual effects, taunts and stances",
+			tags: ["wardrobe"],
+		}),
+		async (c) => {
+			cacheFor(c, 300);
+			return c.json(await getCatalog());
+		}
 	)
 	/** PUT /api/wardrobe/equip { kind, itemId | null } → { equipped }. */
 	.put(

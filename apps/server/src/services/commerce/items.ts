@@ -8,6 +8,7 @@ import {
 import { tagColourCode } from "@hype/contracts/name-tags";
 import { titleColourCode } from "@hype/contracts/player-titles";
 import { publicEffectFunction } from "@hype/contracts/public-item-function";
+import { TF2_WARDROBE_FUNCTION } from "@hype/contracts/site-items";
 import { StoreItemModel } from "@hype/db";
 import { PREVIEWABLE_TYPES } from "./constants";
 import { CommerceError } from "./errors";
@@ -84,6 +85,10 @@ const PLUS = /plus/iu;
 /** Cheat codes (`Item_CheatCode_<key>`, gems; contract CHEAT_CODES). */
 const CHEAT_CODE = /^Item_CheatCode_/iu;
 
+/** TF2's own effects, taunts and stances (#1888) are sold in the Loadout's
+ * picker: as shop tiles they would bury everything else. */
+const TF2_LOOK = TF2_WARDROBE_FUNCTION;
+
 const fn = (item: Pick<StoreItemLean, "function">) => item.function ?? "";
 
 /** For sale at all: priced and not retired by staff (StoreItem.retiredAt). */
@@ -91,14 +96,15 @@ const forSale = (item: StoreItemLean): boolean =>
 	(item.price ?? 0) > 0 && !item.retiredAt;
 
 /**
- * Shop catalogue / cart / buy-now: credits-priced, not a gift, EXP pack or
- * cheat code, and nothing that gives a random item (./random-items, #1770).
+ * Shop catalogue / cart / buy-now: credits-priced, not a gift, EXP pack, cheat
+ * code or TF2 look, and nothing that gives a random item (./random-items, #1770).
  */
 export const isShopItem = (item: StoreItemLean): boolean =>
 	forSale(item) &&
 	!GIFT.test(fn(item)) &&
 	!EXP_PACK.test(fn(item)) &&
 	!CHEAT_CODE.test(fn(item)) &&
+	!TF2_LOOK.test(fn(item)) &&
 	!givesRandomItem(item);
 
 /** Gift card (credits, sale ignored): Gift and not plus, not Titanium. */
@@ -126,6 +132,7 @@ export const shopCatalogFilter = {
 		{ function: GIFT },
 		{ function: EXP_PACK },
 		{ function: CHEAT_CODE },
+		{ function: TF2_LOOK },
 		{ function: RANDOM_ITEM_FUNCTION },
 	],
 	price: { $gt: 0 },

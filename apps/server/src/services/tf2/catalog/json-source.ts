@@ -22,8 +22,9 @@ export const TF2_JSON_RETRY_MS = 30_000;
 export const TF2_JSON_MAX_BYTES = 16 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 10_000;
 
-/** A plain file name: letters, digits, dot, dash and underscore, ending in .json. */
-const FILE_NAME = /^[a-z0-9][a-z0-9._-]{0,80}\.json$/i;
+/** A plain file name: letters, digits, dot, dash and underscore, ending in
+ * .json; or the list of a class's animations ("anims/scout.json"). */
+const FILE_NAME = /^(?:[a-z0-9][a-z0-9._-]{0,80}|anims\/[a-z]{3,8})\.json$/i;
 const TRAILING_SLASHES = /\/+$/;
 
 /** The item data cannot be read just now; the caller may try again shortly. */

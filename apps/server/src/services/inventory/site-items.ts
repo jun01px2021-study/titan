@@ -46,7 +46,6 @@ import {
 	findWardrobeItem,
 	KIND_LABEL,
 	priceCents,
-	type WardrobeKind,
 } from "@hype/contracts/wardrobe-catalog";
 import {
 	FlairUnlockModel,
@@ -56,18 +55,12 @@ import {
 } from "@hype/db";
 
 import { type CatalogItemDef, ensureReleasedItems } from "./released-items";
+import { tf2LookItems } from "./tf2-look-items";
+import { WARDROBE_QUALITY } from "./wardrobe-quality";
 import { NOT_WRAPPED } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
-
-/** The Wardrobe has one price per kind; the rarity follows it. */
-const WARDROBE_QUALITY: Record<WardrobeKind, CatalogItemDef["quality"]> = {
-	avatar: "Rare",
-	stance: "Common",
-	taunt: "Uncommon",
-	unusual: "Epic",
-};
 
 /** Whole looks have a stored type of their own (#1616, #1784). */
 const TYPE_OF_KIND: Partial<Record<FlairKind, string>> = {
@@ -229,10 +222,23 @@ export async function heldMadeFlair(
 	});
 }
 
-/** Store item id of each site item the catalogue has, by its own id. */
+/** Store item id of each site item the catalogue has, by its own id; TF2's
+ * own looks (./tf2-look-items) among them. */
 export async function siteStoreItems(
 	source: SiteItemSource,
-	ids: readonly string[] = siteItemIds(source),
+	ids?: readonly string[],
+	session?: Session
+): Promise<Map<string, ObjectId>> {
+	const [listed, tf2] = await Promise.all([
+		listedStoreItems(source, ids ?? siteItemIds(source), session),
+		source === "wardrobe" ? tf2LookItems(ids, session) : [],
+	]);
+	return new Map([...listed, ...tf2]);
+}
+
+async function listedStoreItems(
+	source: SiteItemSource,
+	ids: readonly string[],
 	session?: Session
 ): Promise<Map<string, ObjectId>> {
 	const legacyIds = ids

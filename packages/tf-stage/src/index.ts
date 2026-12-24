@@ -8,6 +8,7 @@ export {
 	type ItemPick,
 	TF_CLASSES,
 	type TfClass,
+	tauntClip,
 } from "@hype/tf-equipped";
 export type { ActClips } from "./act-clip";
 export {
@@ -192,7 +193,6 @@ export {
 	type SfmStage,
 	type SfmStageOptions,
 } from "./sfm-stage";
-export { tauntClip } from "./taunt-clips";
 export {
 	isTeamId,
 	paintForTeam,

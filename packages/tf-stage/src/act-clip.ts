@@ -12,7 +12,7 @@ export interface ActClips {
 	clip: string | readonly string[];
 	/** Held at this moment, from 0 to 1 of its length, instead of played. */
 	hold?: number;
-	/** For the clip of a taunt item (taunt-clips.ts): TF2 puts the weapon away
+	/** For the clip of a taunt item (@hype/tf-equipped): TF2 puts the weapon away
 	 * in all of those, the camera stands back for raised arms and kicks, and a
 	 * stage that holds still shows a moment of it. */
 	taunt?: boolean;

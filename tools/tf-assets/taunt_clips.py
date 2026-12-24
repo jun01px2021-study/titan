@@ -38,7 +38,7 @@ from trade_goods import resolve  # noqa: E402
 from vdf import lower_keys, parse_vdf  # noqa: E402
 from vpk import VTX_EXTENSIONS, Vpk, clean_path  # noqa: E402
 
-TABLE = os.path.join(HERE, "..", "..", "packages", "tf-stage", "src", "taunt-clips.ts")
+TABLE = os.path.join(HERE, "..", "..", "packages", "tf-equipped", "src", "taunt-clips.ts")
 SCENES = "scenes/scenes.image"
 SCENE_KEYS = ("custom_taunt_scene_per_class", "custom_taunt_outro_scene_per_class")
 PROP_SCENE_KEYS = ("custom_taunt_prop_scene_per_class", "custom_taunt_prop_outro_scene_per_class")

@@ -53873,7 +53873,7 @@
 										"creditCentsPerHour": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"equipped": {"type":"object","properties":{"avatar":{"type":"string"},"stance":{"type":"string"},"taunt":{"type":"string"},"unusual":{"type":"string"}},"additionalProperties":false},
 										"goal": {"type":["string","null"]},
-										"items": {"type":"array","items":{"type":"object","properties":{"blurb":{"type":"string"},"clip":{"type":["string","null"]},"hours":{"type":"number"},"id":{"type":"string"},"image":{"type":"string"},"kind":{"type":"string","enum":["stance","taunt","avatar","unusual"]},"name":{"type":"string"},"priceCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["blurb","clip","hours","id","image","kind","name","priceCents"],"additionalProperties":false}},
+										"items": {"type":"array","items":{"type":"object","properties":{"blurb":{"type":"string"},"classes":{"type":"array","items":{"type":"string"}},"clip":{"type":["string","null"]},"group":{"type":"string","enum":["hat","taunt","weapon"]},"hours":{"type":"number"},"id":{"type":"string"},"image":{"type":"string"},"kind":{"type":"string","enum":["stance","taunt","avatar","unusual"]},"name":{"type":"string"},"priceCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["blurb","clip","hours","id","image","kind","name","priceCents"],"additionalProperties":false}},
 										"owned": {"anyOf":[{"type":"array","items":{"type":"string"}},{"type":"null"}]}
 									},
 									"required": ["creditCentsPerHour","equipped","goal","items","owned"],
@@ -53904,6 +53904,31 @@
 				"parameters": [{"in":"path","name":"itemId","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			}
+		},
+		"/api/wardrobe/catalog": {
+			"get": {
+				"operationId": "get_api_wardrobe_catalog",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {"type":"array","items":{"type":"object","properties":{"classes":{"type":"array","items":{"type":"string"}},"group":{"type":"string","enum":["hat","taunt","weapon"]},"id":{"type":"string"},"image":{"type":"string"},"kind":{"type":"string","enum":["stance","taunt","avatar","unusual"]},"name":{"type":"string"}},"required":["id","image","kind","name"],"additionalProperties":false}}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["wardrobe"],
+				"summary": "Every wardrobe item, with TF2's own Unusual effects, taunts and stances"
 			}
 		},
 		"/api/wardrobe/equip": {

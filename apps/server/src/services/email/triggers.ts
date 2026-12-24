@@ -7,6 +7,7 @@ import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { itemImageUrl } from "@hype/contracts/items";
 import { siteFlairOfImage } from "@hype/contracts/site-items";
+import { tf2WardrobeOfImage } from "@hype/contracts/wardrobe-tf2";
 import {
 	PaymentOrderModel,
 	ProfileModel,
@@ -51,7 +52,9 @@ interface StoreItemLike extends WordedCopy {
  * a look only the website can draw), quality, the copy's level and effect.
  */
 export function mailItem(item: StoreItemLike) {
-	const drawn = siteFlairOfImage(item.image) !== null;
+	const drawn =
+		siteFlairOfImage(item.image) !== null ||
+		tf2WardrobeOfImage(item.image) !== null;
 	return {
 		detail: copyDetail(item),
 		imageUrl: item.image && !drawn ? itemImageUrl(item.image) : null,

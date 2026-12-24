@@ -4,13 +4,13 @@
 // (idle, proud). A scene asks for "kazotsky_kick" or "idle"
 // alike; a class whose clips are not extracted yet still has its own.
 
+import { clipTitle } from "@hype/tf-equipped";
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { z } from "zod";
 
 import { clipIndexUrl, clipsUrl, fetchJsonOnce, ownClipUrl } from "./assets";
 import { promiseCache } from "./cache";
-import { clipTitle } from "./clip-title";
 import { clipWeaponRule } from "./clip-weapons";
 import { dropFlyaways } from "./flyaways";
 

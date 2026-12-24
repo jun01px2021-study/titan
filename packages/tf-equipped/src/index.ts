@@ -1,3 +1,4 @@
+export { clipTitle } from "./clip-title";
 export {
 	type ClassLoadout,
 	CUSTOM_NAME_MAX,
@@ -34,3 +35,4 @@ export {
 	parseProfile,
 	steamId64Schema,
 } from "./steam-id";
+export { TAUNT_CLIPS, tauntClip, tauntClipsFor } from "./taunt-clips";

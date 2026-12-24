@@ -7,7 +7,7 @@
 // that is not in the table (the newest ones) has no animation extracted yet.
 // A ride plays the rider's own move: the site has no vehicle models.
 
-import type { ClipInfo } from "./clips";
+import type { TfClass } from "./positions";
 
 /** The clips of each taunt item, best first. */
 export const TAUNT_CLIPS: Readonly<Record<number, readonly string[]>> = {
@@ -143,9 +143,26 @@ export const TAUNT_CLIPS: Readonly<Record<number, readonly string[]>> = {
  * has none of them. */
 export function tauntClip(
 	defindex: number,
-	has: readonly Pick<ClipInfo, "name">[]
+	has: readonly { name: string }[]
 ): string | undefined {
 	return TAUNT_CLIPS[defindex]?.find((clip) =>
 		has.some(({ name }) => name === clip)
 	);
+}
+
+/** Taunts whose clip more classes have than can start it: the others only
+ * play the partner's side of it. */
+const STARTED_BY: ReadonlyMap<number, TfClass> = new Map([
+	[31_381, "soldier"], // Neck Snap
+	[31_519, "heavy"], // Bear Hug
+]);
+
+/** The clips of a taunt item for one class, best first; none when the class
+ * can't do it. That the class has one of them is not said here. */
+export function tauntClipsFor(
+	defindex: number,
+	cls: string
+): readonly string[] {
+	const only = STARTED_BY.get(defindex);
+	return only && only !== cls ? [] : (TAUNT_CLIPS[defindex] ?? []);
 }
