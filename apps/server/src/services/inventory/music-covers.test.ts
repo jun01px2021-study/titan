@@ -1,16 +1,23 @@
 // The covers of the music items (#1736): each song's items get its cover once,
 // a picture staff chose stays, and the list names a source for every cover.
 import { beforeEach, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { ROUND_MUSIC, ROUND_START_MUSIC } from "@hype/contracts/round-music";
+import { DRAWN_ITEM_IMAGES } from "@hype/contracts/workshop-item-image";
 import { mongoose, StoreItemModel } from "@hype/db";
+import { Glob } from "bun";
 
 import { makeItem, setupInventoryDatabase } from "./inventory.fixtures";
 import { MUSIC_COVERS, type MusicCover } from "./music-cover-list";
 import {
 	MUSIC_COVERS_MIGRATION_ID,
+	MUSIC_PREFIXES,
 	musicCoverImage,
+	SHARED_RECORDS,
 	setMusicCovers,
 } from "./music-covers";
 import { MUSIC_ITEMS } from "./music-items";
+import { ROUND_MUSIC_ITEMS } from "./round-music-items";
 
 setupInventoryDatabase();
 
@@ -95,10 +102,78 @@ describe("music covers (#1736)", () => {
 		}
 	});
 
-	test("the list has every music item titan.tf adds itself", () => {
-		const songs = new Set(MUSIC_COVERS.map(({ song }) => song));
-		for (const { name } of MUSIC_ITEMS) {
-			expect(songs).toContain(name.slice(name.indexOf(": ") + 2));
+	test("the round music has its covers, old copies too (#1903)", async () => {
+		await Promise.all(ROUND_MUSIC_ITEMS.map(({ name }) => add(name, RECORD)));
+		const staff = "Round Start Music: Conga";
+		await StoreItemModel.updateOne(
+			{ name: staff },
+			{ $set: { image: "images/items/own.png" } }
+		);
+		expect(await setMusicCovers()).toBe(ROUND_MUSIC_ITEMS.length - 1);
+		expect(await imageOf(staff)).toBe("images/items/own.png");
+		expect(await imageOf("Round Music: Medic!")).toBe(
+			musicCoverImage("team-fortress-2-soundtrack")
+		);
+		expect(await imageOf("Round Start Music: Tank Wave")).toBe(
+			musicCoverImage("round-start-tank-wave")
+		);
+	});
+
+	test("every music item titan.tf adds itself has a line, and a cover unless it has a picture", () => {
+		const covers = new Map(
+			MUSIC_COVERS.map(({ cover, song }) => [song, cover])
+		);
+		const items = [...MUSIC_ITEMS, ...ROUND_MUSIC_ITEMS];
+		expect(ROUND_MUSIC_ITEMS).toHaveLength(
+			ROUND_MUSIC.length + ROUND_START_MUSIC.length
+		);
+		for (const { image, name } of items) {
+			const [prefix = ""] = name.split(": ", 1);
+			const song = name.slice(prefix.length + 2);
+			expect(MUSIC_PREFIXES).toContain(prefix);
+			expect([...covers.keys()]).toContain(song);
+			if (SHARED_RECORDS.includes(image)) {
+				expect({ cover: covers.get(song), name }).toEqual({
+					cover: expect.stringMatching(COVER_NAME),
+					name,
+				});
+			}
+		}
+	});
+
+	// A new kind of music item starts out with a shared record. Give it a line
+	// per track in ./music-cover-list.ts, its name prefix in MUSIC_PREFIXES, add
+	// its items to the test above, and then its file here.
+	test("no other code makes items with a shared record", () => {
+		const root = `${import.meta.dir}/../..`;
+		const files: string[] = [];
+		for (const file of new Glob("{jobs,routes,services}/**/*.ts").scanSync(
+			root
+		)) {
+			if (file.endsWith(".test.ts")) {
+				continue;
+			}
+			const text = readFileSync(`${root}/${file}`, "utf8");
+			if (SHARED_RECORDS.some((record) => text.includes(record))) {
+				files.push(file.replaceAll("\\", "/"));
+			}
+		}
+		expect(files.sort()).toEqual([
+			"services/inventory/music-covers.ts",
+			"services/inventory/music-items.ts",
+			"services/inventory/round-music-items.ts",
+		]);
+	});
+
+	test("every Workshop type drawn as a record can get a cover", () => {
+		const types = Object.entries(DRAWN_ITEM_IMAGES).flatMap(([type, image]) =>
+			SHARED_RECORDS.includes(image) ? [type] : []
+		);
+		for (const type of types) {
+			// Dispenser Themes are the one type named otherwise in their items.
+			expect(MUSIC_PREFIXES).toContain(
+				type === "Dispenser Theme" ? "Dispenser Music" : type
+			);
 		}
 	});
 });

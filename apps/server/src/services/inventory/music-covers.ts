@@ -6,6 +6,10 @@
 // Taking one down: staff set the item's picture back to the shared record (or
 // to another picture) in the item editor. Every song gets its cover once (the
 // marker in `data_migrations` names the songs done), so that choice stays.
+import {
+	ROUND_MUSIC_ITEM_TYPE,
+	ROUND_START_MUSIC_ITEM_TYPE,
+} from "@hype/contracts/round-music";
 import { mongoose, StoreItemModel } from "@hype/db";
 
 import { invalidateStoreCatalog } from "./catalog-cache";
@@ -14,12 +18,14 @@ import { MUSIC_COVERS, type MusicCover } from "./music-cover-list";
 export const MUSIC_COVERS_MIGRATION_ID = "music-covers-1736";
 
 /** What stands before the song in the name of each kind of music item. */
-const PREFIXES = [
+export const MUSIC_PREFIXES: readonly string[] = [
 	"Dispenser Music",
 	"REM",
+	ROUND_MUSIC_ITEM_TYPE,
+	ROUND_START_MUSIC_ITEM_TYPE,
 	"Spawn Music",
 	"Upgrade Station Music",
-] as const;
+];
 
 /** The shared pictures the site draws as a record with initials. */
 export const SHARED_RECORDS = [
@@ -58,7 +64,7 @@ export async function setMusicCovers(
 		return 0;
 	}
 	const named = (song: string) => ({
-		name: { $in: PREFIXES.map((prefix) => `${prefix}: ${song}`) },
+		name: { $in: MUSIC_PREFIXES.map((prefix) => `${prefix}: ${song}`) },
 	});
 	const known = new Set(
 		await StoreItemModel.distinct("name", {

@@ -26,6 +26,7 @@ import { marks } from "./web-shots-marks.mjs";
 import { notifications } from "./web-shots-notifications.mjs";
 import { oneCopy } from "./web-shots-one-copy.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
+import { roundMusic } from "./web-shots-round-music.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
 import { PARTY_HAT, shopBuy } from "./web-shots-shop.mjs";
 import { stocking } from "./web-shots-stocking.mjs";
@@ -414,6 +415,7 @@ export const FIXTURES = {
 	notifications: notifications(TEST_VIEWER),
 	"one-copy": oneCopy(TEST_VIEWER, inventory, chestOpen),
 	"post-edit": postEdit(TEST_VIEWER),
+	"round-music": roundMusic(TEST_VIEWER, inventory),
 	"safe-try": safeTry(TEST_VIEWER),
 	santa: santa(["unusual", "strange", "card"]),
 	"santa-hat": santaHat(TEST_VIEWER),
