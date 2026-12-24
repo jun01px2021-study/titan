@@ -211,7 +211,7 @@ export function fallingPaperwork(seed: number): UnusualEffect {
 			const p = cycle(t, page.period, page.offset);
 			const sway = Math.sin(t * 2.2 + page.phase);
 			const flip = Math.cos(t * 3 + page.phase);
-			stamp(ctx, page.art, page.x + sway * 16, 4 + p * 210, 58, {
+			stamp(ctx, page.art, page.x + sway * 16, 26 + p * 160, 52, {
 				alpha: span(p, 0, 0.08) * (1 - span(p, 0.85, 1)),
 				rot: sway * 0.55,
 				sx: Math.sign(flip || 1) * Math.max(0.25, Math.abs(flip)),
@@ -252,8 +252,8 @@ export function foulBalls(): UnusualEffect {
 		return {
 			x: HEAD.x + side * (inward ? far * 108 : -far * 112),
 			y: inward
-				? 52 + far * far * 70 - Math.sin(u * Math.PI) * 34
-				: 52 - Math.sin(u * Math.PI * 0.75) * 58 + u * u * 40,
+				? 52 + far * far * 70 - Math.sin(u * Math.PI) * 30
+				: 52 - Math.sin(u * Math.PI * 0.75) * 36 + u * u * 40,
 		};
 	};
 	return timed((ctx, t, front) => {
@@ -356,7 +356,7 @@ export function pumpkinCommittee(): UnusualEffect {
 	const seats = [
 		{ face: pumpkinArt(1), size: 66, x: 46, y: 70 },
 		{ face: pumpkinArt(2), size: 66, x: 214, y: 70 },
-		{ face: pumpkinArt(0), size: 78, x: 130, y: 33 },
+		{ face: pumpkinArt(0), size: 72, x: 130, y: 50 },
 	];
 	return timed((ctx, t, front) => {
 		if (front) {

@@ -13,7 +13,7 @@
 //   GET    /queues                       mod     counts of the staff review queues
 //   GET    /board, POST /board/move      mod     GitHub, forum, tickets and Discord in one board (#497), see ./admin/board.ts
 //   GET    /activity?view=team|mine      mod     follow-up activity (team = root)
-//   POST   /activity/:id/review          root    request / reject a follow-up
+//   POST   /activity/:id/review          root    request / accept / reject a follow-up
 //   POST   /activity/:id/followup        mod     explain one of your own actions
 //   GET    /logs, /logs/hostnames        admin   server log browser
 //   GET    /users, /users/:id            mod     search + detail

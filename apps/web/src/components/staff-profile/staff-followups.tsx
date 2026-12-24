@@ -45,7 +45,9 @@ function FollowupRow({ row }: { row: StaffFollowupRow }) {
 			</span>
 			<div className="min-w-0 flex-1 text-sm">
 				<p className="flex min-w-0 items-center gap-2">
-					<span className="shrink-0 font-medium">{style.label}</span>
+					<span className="shrink-0 font-medium">
+						{row.status === "accepted" ? "Accepted" : style.label}
+					</span>
 					<span className="min-w-0 truncate text-muted-foreground">
 						{row.message}
 					</span>

@@ -448,12 +448,12 @@ export function hatTower(): UnusualEffect {
 			const x =
 				HEAD.x + sway * high + fall * (40 + k * 34) * (k === 0 ? -1 : side);
 			const y =
-				66 -
-				k * 19 -
+				68 -
+				k * 13 -
 				(1 - drop * drop) * 60 +
 				fall * fall * (50 + k * 40) -
 				Math.sin(fall * Math.PI) * 18;
-			stamp(ctx, hat, x, y, 64, {
+			stamp(ctx, hat, x, y, 54, {
 				alpha: span(drop, 0, 0.3) * (1 - span(fall, 0.7, 1)),
 				rot:
 					(k % 2 === 0 ? -0.08 : 0.1) +

@@ -60,7 +60,7 @@ export const activityRoutes = new Hono<AppEnv>()
 			return c.json({ view, ...(await listMyActivity(currentUser(c).id)) });
 		}
 	)
-	/** POST /api/admin/activity/:id/review { action: "request" | "reject" } — root. */
+	/** POST /api/admin/activity/:id/review { action: "request" | "accept" | "reject" } — root. */
 	.post(
 		"/activity/:id/review",
 		requireRole("root"),

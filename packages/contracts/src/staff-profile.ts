@@ -130,7 +130,7 @@ export interface StaffFollowupRow {
 	id: string;
 	message: string;
 	state: StaffFollowupState;
-	/** Stored status: required, submitted, rejected or not_accepted. */
+	/** Stored status: required, submitted, accepted, rejected or not_accepted. */
 	status: string;
 	where: string;
 }

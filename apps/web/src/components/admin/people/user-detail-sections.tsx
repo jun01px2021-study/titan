@@ -304,6 +304,7 @@ export function SessionsPanel({ data }: { data: Detail }) {
 const LOG_STATUS: Partial<
 	Record<ServerLogStatus, { label: string; tone: Tone }>
 > = {
+	accepted: { label: "Follow up accepted", tone: "good" },
 	not_accepted: { label: "Not accepted", tone: "bad" },
 	optional: { label: "Follow up optional", tone: "neutral" },
 	rejected: { label: "Rejected", tone: "bad" },

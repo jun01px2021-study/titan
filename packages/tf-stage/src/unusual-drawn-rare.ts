@@ -312,7 +312,7 @@ export function stickyHalo(): UnusualEffect {
 		const p = cycle(t, 5);
 		for (let k = 0; k < count; k += 1) {
 			const a = Math.PI + (k * TAU) / count + 0.5;
-			const spot = orbit(a, 86, 27, HEAD.y - 36);
+			const spot = orbit(a, 86, 27, HEAD.y - 28);
 			if (spot.z > 0 !== front) {
 				continue;
 			}
@@ -387,7 +387,7 @@ export function rocketCrossfire(): UnusualEffect {
 	const star = bang();
 	const at = (u: number, side: number) => ({
 		x: HEAD.x + side * (108 - u * 196),
-		y: 190 - Math.sin(u * Math.PI * 0.62) * 182,
+		y: 190 - Math.sin(u * Math.PI * 0.62) * 150,
 	});
 	return timed((ctx, t, front) => {
 		for (const [offset, side] of [

@@ -92,7 +92,7 @@ export type SitePromo = InferSchemaType<typeof sitePromoSchema>;
 /* ServerLog — legacy `serverlogs`: staff action audit log + follow-up flow.   */
 /* Written by game servers (moderation), RCON, and website staff tools.        */
 /* Flow: optional → required (root requests) → submitted (staff explains)      */
-/*        → rejected (root) → submitted …                                      */
+/*        → accepted (root; closed) or rejected (root) → submitted …           */
 /* -------------------------------------------------------------------------- */
 
 export const SERVER_LOG_STATUSES = [
@@ -100,6 +100,7 @@ export const SERVER_LOG_STATUSES = [
 	"optional", // Optional (default for new logs)
 	"required", // Required
 	"submitted", // Submitted
+	"accepted", // new (#407): the old site had no such status
 	"rejected", // Rejected
 	"not_accepted", // Not Accepted
 ] as const;

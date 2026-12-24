@@ -61,7 +61,7 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["admin"],
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"action":{"type":"string","enum":["request","reject"]}},"required":["action"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"action":{"type":"string","enum":["request","accept","reject"]}},"required":["action"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "root"
 			}
@@ -2399,7 +2399,7 @@
 				"operationId": "get_api_admin_logs",
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["admin"],
-				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"actor","required":false,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"query","name":"hostname","required":false,"schema":{"type":"string","maxLength":128}},{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":100}},{"in":"query","name":"sort","required":false,"schema":{"type":"string","enum":["newest","oldest"]}},{"in":"query","name":"status","required":false,"schema":{"type":"string","enum":["none","optional","required","submitted","rejected","not_accepted"]}}],
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"actor","required":false,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"query","name":"hostname","required":false,"schema":{"type":"string","maxLength":128}},{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":100}},{"in":"query","name":"sort","required":false,"schema":{"type":"string","enum":["newest","oldest"]}},{"in":"query","name":"status","required":false,"schema":{"type":"string","enum":["none","optional","required","submitted","accepted","rejected","not_accepted"]}}],
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}

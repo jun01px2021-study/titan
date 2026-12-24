@@ -44,6 +44,7 @@ export const SERVER_LOG_STATUS_VALUES = [
 	"optional",
 	"required",
 	"submitted",
+	"accepted",
 	"rejected",
 	"not_accepted",
 ] as const;
@@ -214,8 +215,9 @@ export type StaffInput = z.input<typeof staffInputSchema>;
 
 /** POST /api/admin/activity/:id/review */
 export const reviewInputSchema = z.object({
-	action: z.enum(["request", "reject"]),
+	action: z.enum(["request", "accept", "reject"]),
 });
+export type ReviewAction = z.infer<typeof reviewInputSchema>["action"];
 
 /** POST /api/admin/activity/:id/followup */
 export const followupInputSchema = z.object({

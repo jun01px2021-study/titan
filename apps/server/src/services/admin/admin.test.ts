@@ -213,6 +213,81 @@ describe("follow-up workflow", () => {
 		expect(resubmitted.explanation).toBe("More detail.");
 	});
 
+	test("accept: submitted only, once, with one notice; then it is history", async () => {
+		const root = await makeUser("root");
+		const mod = await makeUser("mod");
+		const log = await logStaffAction(mod, "kicked a player");
+		const id = String(log?._id);
+		const notices = () =>
+			NotificationModel.find({
+				recipientId: mod.id,
+				type: "admin.followup.accept",
+			}).lean();
+		const refused = () =>
+			expect(reviewFollowup(id, "accept", root.id)).rejects.toMatchObject({
+				code: "INVALID_STATUS",
+				status: 409,
+			});
+
+		// Nothing to accept while it is optional, required or rejected.
+		await refused();
+		await reviewFollowup(id, "request", root.id);
+		await refused();
+		await submitFollowup(id, mod.id, "Spam.");
+		await reviewFollowup(id, "reject", root.id);
+		await refused();
+		expect(await notices()).toHaveLength(0);
+
+		// Two accepts at once: one counts, the other is a conflict.
+		await submitFollowup(id, mod.id, "He was spamming.");
+		const both = await Promise.allSettled([
+			reviewFollowup(id, "accept", root.id),
+			reviewFollowup(id, "accept", root.id),
+		]);
+		expect(both.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+		await refused();
+		const sent = await notices();
+		expect(sent).toHaveLength(1);
+		expect(sent[0]?.title).toContain("Accepted");
+
+		const stored = await ServerLogModel.findById(id).lean();
+		expect(stored?.status).toBe("accepted");
+		expect(stored?.explanation).toBe("He was spamming.");
+		expect(String(stored?.reviewedBy)).toBe(String(root.id));
+
+		const team = await listTeamActivity();
+		expect(team.queue.map((r) => r.id)).not.toContain(id);
+		expect(team.past.find((r) => r.id === id)?.status).toBe("accepted");
+		const mine = await listMyActivity(mod.id);
+		expect(mine.actionRequired.map((r) => r.id)).not.toContain(id);
+		expect(mine.past.find((r) => r.id === id)?.status).toBe("accepted");
+	});
+
+	test("an accepted follow up is closed until root asks again", async () => {
+		const root = await makeUser("root");
+		const mod = await makeUser("mod");
+		const log = await logStaffAction(mod, "muted a player");
+		const id = String(log?._id);
+		await submitFollowup(id, mod.id, "Mic spam.");
+		await reviewFollowup(id, "accept", root.id);
+
+		await expect(submitFollowup(id, mod.id, "Edited")).rejects.toMatchObject({
+			code: "INVALID_STATUS",
+			status: 409,
+		});
+		// Someone else still learns nothing about it.
+		await expect(submitFollowup(id, root.id, "x")).rejects.toMatchObject({
+			code: "NOT_FOUND",
+		});
+		await expect(reviewFollowup(id, "reject", root.id)).rejects.toMatchObject({
+			code: "INVALID_STATUS",
+		});
+
+		await reviewFollowup(id, "request", root.id);
+		const again = await submitFollowup(id, mod.id, "Mic spam, twice.");
+		expect(again.status).toBe("submitted");
+	});
+
 	test("team queue excludes map-rating logs; old logs fall out of the window", async () => {
 		const mod = await makeUser("mod");
 		await ServerLogModel.create([

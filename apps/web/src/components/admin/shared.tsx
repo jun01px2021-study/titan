@@ -19,6 +19,7 @@ const STATUS: Record<
 		variant: "default" | "secondary" | "outline" | "destructive";
 	}
 > = {
+	accepted: { label: "Accepted", variant: "secondary" },
 	none: { label: "None", variant: "outline" },
 	not_accepted: { label: "Not accepted", variant: "destructive" },
 	optional: { label: "Optional", variant: "outline" },

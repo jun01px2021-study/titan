@@ -45,6 +45,7 @@ const STATUS_OPTIONS: { label: string; value: ServerLogStatus | "all" }[] = [
 	{ label: "Optional", value: "optional" },
 	{ label: "Required", value: "required" },
 	{ label: "Submitted", value: "submitted" },
+	{ label: "Accepted", value: "accepted" },
 	{ label: "Rejected", value: "rejected" },
 	{ label: "Not accepted", value: "not_accepted" },
 	{ label: "None", value: "none" },

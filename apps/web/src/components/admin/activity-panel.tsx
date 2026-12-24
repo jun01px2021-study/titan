@@ -1,6 +1,10 @@
 "use client";
 
-import type { ActivityResponse, ServerLogRow } from "@hype/contracts/admin";
+import type {
+	ActivityResponse,
+	ReviewAction,
+	ServerLogRow,
+} from "@hype/contracts/admin";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -44,6 +48,12 @@ import {
 const FOLLOWUP_MAX = 2000;
 
 type View = "team" | "mine";
+
+const REVIEWED: Record<ReviewAction, string> = {
+	accept: "Follow up accepted",
+	reject: "Follow up rejected. A new one was requested.",
+	request: "Follow up requested",
+};
 
 function LogTable({
 	rows,
@@ -192,17 +202,13 @@ export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 		refetchInterval: livePoll(60_000),
 	});
 	const review = useMutation({
-		mutationFn: (vars: { id: string; action: "request" | "reject" }) =>
+		mutationFn: (vars: { id: string; action: ReviewAction }) =>
 			api.post(`/api/admin/activity/${vars.id}/review`, {
 				action: vars.action,
 			}),
 		onError: (e) => toast.error(errorMessage(e)),
 		onSuccess: (_, vars) => {
-			toast.success(
-				vars.action === "request"
-					? "Follow up requested"
-					: "Follow up rejected. A new one was requested."
-			);
+			toast.success(REVIEWED[vars.action]);
 			queryClient.invalidateQueries({ queryKey: ADMIN_ACTIVITY_KEY });
 			queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
 		},
@@ -211,16 +217,28 @@ export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 	const reviewActions = (row: ServerLogRow) => {
 		if (row.status === "submitted") {
 			return (
-				<Button
-					busy={review.isPending}
-					onClick={() => review.mutate({ action: "reject", id: row.id })}
-					size="xs"
-					title="Reject submitted follow up, require a resubmission"
-					variant="destructive"
-				>
-					<XIcon />
-					Reject
-				</Button>
+				<div className="flex justify-end gap-1.5">
+					<Button
+						busy={review.isPending}
+						onClick={() => review.mutate({ action: "accept", id: row.id })}
+						size="xs"
+						title="Accept submitted follow up, nothing more to write"
+						variant="outline"
+					>
+						<CheckIcon />
+						Accept
+					</Button>
+					<Button
+						busy={review.isPending}
+						onClick={() => review.mutate({ action: "reject", id: row.id })}
+						size="xs"
+						title="Reject submitted follow up, require a resubmission"
+						variant="destructive"
+					>
+						<XIcon />
+						Reject
+					</Button>
+				</div>
 			);
 		}
 		if (row.status === "required") {
@@ -246,6 +264,10 @@ export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 	};
 
 	const followupActions = (row: ServerLogRow) => {
+		// Accepted is closed until root asks again.
+		if (row.status === "accepted") {
+			return null;
+		}
 		const label: Partial<Record<ServerLogRow["status"], string>> = {
 			not_accepted: "Resubmit",
 			optional: "Explain",

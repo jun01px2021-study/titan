@@ -3,7 +3,11 @@
 // external/admin/_list_activity.php, _followup_update.php, _followup_submit.php).
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import { FOLLOWUP_MAX_LENGTH, type ServerLogRow } from "@hype/contracts/admin";
+import {
+	FOLLOWUP_MAX_LENGTH,
+	type ReviewAction,
+	type ServerLogRow,
+} from "@hype/contracts/admin";
 import type {
 	StaffContentKind,
 	StaffThreadPatch,
@@ -225,41 +229,64 @@ export async function listMyActivity(actorId: Id, now = new Date()) {
 	};
 }
 
-const NOTIFY = {
+interface ReviewStep {
+	/** The answer when the log is not in a `from` status. */
+	conflict: string;
+	from: ServerLogStatus | { $ne: ServerLogStatus };
+	/** The notice to the staff member who did the action. */
+	message: string;
+	title: string;
+	to: ServerLogStatus;
+}
+
+const REVIEW: Record<ReviewAction, ReviewStep> = {
+	accept: {
+		conflict: "Only submitted follow ups can be accepted",
+		from: "submitted",
+		message:
+			"Your follow up was accepted. You don't need to do anything else for this action.",
+		title: "Moderation Activity — Accepted",
+		to: "accepted",
+	},
 	reject: {
+		conflict: "Only submitted follow ups can be rejected",
+		from: "submitted",
 		message:
 			"Your previous follow up submission was rejected. A subsequent follow up has been requested for an action you performed in the last 7 days. You must briefly describe what happened and why you took this action.",
 		title: "Moderation Activity — Rejected",
+		to: "rejected",
 	},
 	request: {
+		conflict: "A follow up was already requested for this log",
+		from: { $ne: "required" },
 		message:
 			"A follow up has been requested for an action you performed in the last 7 days. You must briefly describe what happened and why you took this action.",
 		title: "Moderation Activity — Action Required",
+		to: "required",
 	},
-} as const;
+};
 
 /**
  * Root reviews a log: `request` (→ required; allowed from any status except
- * required) or `reject` (submitted → rejected). The owner is notified only
- * when the transition actually happened (legacy notified even on failure).
+ * required), `accept` (submitted → accepted) or `reject` (submitted →
+ * rejected). The owner is notified only when the transition actually happened
+ * (legacy notified even on failure).
  */
 export function reviewFollowup(
 	logId: Id,
-	action: "request" | "reject",
+	action: ReviewAction,
 	reviewerId: Id
 ) {
+	const step = REVIEW[action];
 	return withTransaction(async (session) => {
-		const filter: Record<string, unknown> =
-			action === "request"
-				? { _id: logId, status: { $ne: "required" } }
-				: { _id: logId, status: "submitted" };
+		const filter: Record<string, unknown> = { _id: logId, status: step.from };
 		const updated = await ServerLogModel.findOneAndUpdate(
 			filter,
 			{
 				$set: {
 					reviewedAt: new Date(),
 					reviewedBy: reviewerId,
-					status: action === "request" ? "required" : "rejected",
+					status: step.to,
 				},
 			},
 			{ returnDocument: "after", session }
@@ -271,23 +298,17 @@ export function reviewFollowup(
 			if (!exists) {
 				throw new AdminError(404, "NOT_FOUND", "Log not found");
 			}
-			throw new AdminError(
-				409,
-				"INVALID_STATUS",
-				action === "request"
-					? "A follow up was already requested for this log"
-					: "Only submitted follow ups can be rejected"
-			);
+			throw new AdminError(409, "INVALID_STATUS", step.conflict);
 		}
 		if (updated.actorId) {
 			await NotificationModel.create(
 				[
 					{
 						category: "system",
-						message: NOTIFY[action].message,
+						message: step.message,
 						payload: { href: "/admin", logId: String(updated._id) },
 						recipientId: updated.actorId,
-						title: NOTIFY[action].title,
+						title: step.title,
 						type: `admin.followup.${action}`,
 					},
 				],
@@ -300,7 +321,8 @@ export function reviewFollowup(
 
 /**
  * Staff explains one of their OWN logs (→ submitted). Empty explanations are
- * rejected (legacy silently ignored them).
+ * rejected (legacy silently ignored them). An accepted one is closed: it only
+ * opens again when root requests a new follow up.
  */
 export async function submitFollowup(
 	logId: Id,
@@ -312,7 +334,7 @@ export async function submitFollowup(
 		throw new AdminError(400, "EMPTY_EXPLANATION", "Explanation is required");
 	}
 	const updated = await ServerLogModel.findOneAndUpdate(
-		{ _id: logId, actorId },
+		{ _id: logId, actorId, status: { $ne: "accepted" } },
 		{
 			$set: {
 				explainedAt: new Date(),
@@ -323,6 +345,13 @@ export async function submitFollowup(
 		{ returnDocument: "after" }
 	).lean();
 	if (!updated) {
+		if (await ServerLogModel.exists({ _id: logId, actorId })) {
+			throw new AdminError(
+				409,
+				"INVALID_STATUS",
+				"This follow up was already accepted"
+			);
+		}
 		// Same answer for "missing" and "not yours" (no existence oracle).
 		throw new AdminError(404, "NOT_FOUND", "Log not found");
 	}
