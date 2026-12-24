@@ -27,6 +27,7 @@ const author = (number, name, look) => ({
 });
 const HOST = author(1, "Test Host", {
 	badge: { kind: "admin", label: "Admin" },
+	contributor: { repos: [{ commits: 12, repo: "titantf/titan" }] },
 	guild: { color: "#3b82f6", emblem: "star", name: "Test Guild", tag: "TEST" },
 	nameColor: "47FFAF",
 });

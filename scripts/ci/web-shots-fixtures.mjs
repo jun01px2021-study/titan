@@ -10,6 +10,7 @@ import { age } from "./web-shots-age.mjs";
 import { safeTry, tickets, wallet } from "./web-shots-balances.mjs";
 import { bank } from "./web-shots-bank.mjs";
 import { weaponKits } from "./web-shots-blueprints.mjs";
+import { chat } from "./web-shots-chat.mjs";
 import { chemistry } from "./web-shots-chemistry.mjs";
 import { CHEST_PULLS, chestOpen } from "./web-shots-chest.mjs";
 import { coinflipSettles } from "./web-shots-coinflip.mjs";
@@ -390,6 +391,7 @@ export const FIXTURES = {
 	bank: bank(TEST_VIEWER),
 	"bank-no-bot": bank(TEST_VIEWER, { mode: "paused" }),
 	"bank-trade": bank(TEST_VIEWER, { trade: true }),
+	chat: chat(TEST_VIEWER),
 	chemistry: chemistry(TEST_VIEWER),
 	"chest-open": chestOpen,
 	"coinflip-settles": coinflipSettles,

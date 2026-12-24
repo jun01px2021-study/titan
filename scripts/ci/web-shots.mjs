@@ -24,6 +24,7 @@
 //   back                 the browser's Back, then log the address
 //   away                 move the mouse off the page, so no hover card shows
 //   measure:<selector>   log its box in px and as a share of the screen
+//   store:<key>=<value>  a value the page remembers in localStorage; reload next
 //   theme:<id>           a site theme on, launched or not (mann-co)
 //   wide                 log what sticks out past the screen's right edge
 //   double:<selector>    a double click
@@ -330,6 +331,10 @@ const STEPS = {
 			join(out, `${name}-${label.replace(NOT_FILE_NAME, "-")}.png`),
 			filled
 		),
+	store: (page, _name, pair) =>
+		page.evaluate(([key, ...value]) => {
+			localStorage.setItem(key, value.join("="));
+		}, pair.split("=")),
 	theme: wearSiteTheme,
 	tune: (page, _name, target) =>
 		page
@@ -349,7 +354,7 @@ const STEPS = {
 	},
 };
 const NAMED_STEP =
-	/^(away|back|click|double|drag|hold|hover|measure|net|picture|refetch|reload|scroll|shot|theme|tune|type|wait|wait-for|wide)(?::(.+))?$/;
+	/^(away|back|click|double|drag|hold|hover|measure|net|picture|refetch|reload|scroll|shot|store|theme|tune|type|wait|wait-for|wide)(?::(.+))?$/;
 
 async function takeStep(page, name, step, loadedAt) {
 	const named = NAMED_STEP.exec(step);
