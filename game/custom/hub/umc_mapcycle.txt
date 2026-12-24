@@ -1190,7 +1190,6 @@
         "szf_graveyardbash_v1_rsfix1" {}
         "szf_hellcastle_b5a" {}
         "szf_hydraulic_v2_jugfix4" {}
-        "szf_isaac_v2_2" {}
         "szf_junction_b4" {}
         "szf_jungle_lab_rc3a" {}
         "szf_labs_remake_b4_jugfix1" {}
@@ -1210,13 +1209,14 @@
         "szf_toyfortress_v18_rsfix" {}
         // "szf_toyfortressnight_v10" {}  // the server says "Cannot load corrupted map" (#708)
         "szf_trainmg_v1_31_rsfix3" {}
-        "szf_turtle_attack_v6e" {}
-        "szf_turtle_defense_v2c" {}
         "szf_volcanoevac_v7_jugfix4" {}
         "workshop_2669567950" { "display" "szf_waterfront" }
         "workshop_2451080715" { "display" "szf_streets" }
         "workshop_2328429453" { "display" "szf_shoplift" }
         "workshop_2882830551" { "display" "szf_sugarmill" }
+        "workshop_2936066992" { "display" "szf_turtle_attack" }
+        "workshop_2880167405" { "display" "szf_turtle_defense" }
+        "workshop_3380093008" { "display" "szf_isaac" }
     }
     
     "Surf Classics"

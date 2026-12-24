@@ -146,10 +146,13 @@ describe("MODE_PACKS", () => {
 		]);
 		expect(() => selectModePacks("mode-nope")).toThrow("mode-nope");
 	});
-	test("mode-szf leaves out the map the game cannot load (#708)", () => {
-		expect(selectModePacks("mode-szf")[0]?.leaveOutMaps).toContain(
-			"szf_toyfortressnight_v10"
-		);
+	test("mode-szf leaves out a map that cannot load (#708) and the old versions of Workshop maps (#1927)", () => {
+		expect(selectModePacks("mode-szf")[0]?.leaveOutMaps).toEqual([
+			"szf_isaac_v2_2",
+			"szf_toyfortressnight_v10",
+			"szf_turtle_attack_v6e",
+			"szf_turtle_defense_v2c",
+		]);
 	});
 });
 

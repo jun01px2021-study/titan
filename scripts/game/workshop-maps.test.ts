@@ -64,6 +64,17 @@ describe("Workshop maps in the Hub map cycle", () => {
 		expect(idOf("vip_idol_b13l")).toBe("3472398119");
 		expect(idOf("vip_brooklynn3_b6b")).toBe("3476304156");
 	});
+
+	test("the SZF maps with a newer Workshop version run from there (#1927)", () => {
+		for (const [name, id, old] of [
+			["szf_turtle_attack", "2936066992", "szf_turtle_attack_v6e"],
+			["szf_turtle_defense", "2880167405", "szf_turtle_defense_v2c"],
+			["szf_isaac", "3380093008", "szf_isaac_v2_2"],
+		] as const) {
+			expect([...(table.get(name) ?? [])]).toEqual([id]);
+			expect(CYCLE).not.toContain(`"${old}"`);
+		}
+	});
 });
 
 describe("titan-mapfetch Workshop redirect", () => {
