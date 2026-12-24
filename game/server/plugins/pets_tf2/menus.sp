@@ -14,6 +14,7 @@ public Action Command_Reload(int client, int args)
 {
 	LoadConfig();
 	Anim_CheckAll();
+	Space_MeasureAll();
 	ReplyToCommand(client, "Pets config has been successfully reloaded.");
 	return Plugin_Handled;
 }

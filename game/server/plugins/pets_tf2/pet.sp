@@ -22,7 +22,7 @@ void SpawnPet(int client)
 	}
 	float pos[3], ground[3];
 	GetClientAbsOrigin(client, pos);
-	OffsetLocation(pos);
+	Space_Near(client, type, pos);
 
 	// A ground pet walks on the nav mesh when CBaseNPC is there (walk.sp, #1378), else it flies as before.
 	int pet = Npc_SpawnNear(client, type, ground);
@@ -301,12 +301,6 @@ void ParticleAt(const char[] effect, const float pos[3])
 	TE_WriteFloat("m_vecOrigin[2]", pos[2]);
 	TE_WriteNum("m_iParticleSystemIndex", index);
 	TE_SendToAll();
-}
-
-void OffsetLocation(float pos[3])
-{
-	pos[0] += GetRandomFloat(-128.0, 128.0);
-	pos[1] += GetRandomFloat(-128.0, 128.0);
 }
 
 /** Removes the player's pet and particle when they still exist; never touches an entity by an old index.

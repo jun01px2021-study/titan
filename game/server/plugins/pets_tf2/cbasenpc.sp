@@ -36,6 +36,7 @@ methodmap ILocomotion
 	public native void Run();
 	public native void Walk();
 	public native void FaceTowards(const float pos[3]);
+	public native void Approach(const float pos[3], float goalWeight = 1.0);
 	public native bool IsOnGround();
 	public native bool IsClimbingOrJumping();
 	public native bool IsStuck();
@@ -169,6 +170,7 @@ char g_NpcNatives[][] = {
 	"ILocomotion.Run",
 	"ILocomotion.Walk",
 	"ILocomotion.FaceTowards",
+	"ILocomotion.Approach",
 	"ILocomotion.IsOnGround",
 	"ILocomotion.IsClimbingOrJumping",
 	"ILocomotion.IsStuck",

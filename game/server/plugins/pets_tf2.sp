@@ -27,6 +27,9 @@
 //     animation name". It works with an older pets.cfg too, without the new settings.
 //   - #1605: pets that do things (pets_tf2/acts.sp): parts on their bones, a model for a hurt owner, and "acts" in
 //     pets.cfg. One line per map: "[pets] acts: 11 pets that do things, 13 parts, 0 of their models or words missing".
+//   - #1861: every pet had the same place beside its owner, so big ones stood inside them. The distance goes by the
+//     size of its model times its scale and by the owner's size (pets_tf2/space.sp). One line per map with the
+//     biggest: "[pets] distance: 161 pets measured, 0 not, 60 rest further from their owner than 67 units: ...".
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -259,6 +262,7 @@ public void OnConfigsExecuted()
 {
 	Room_ConfigsExecuted();
 	Anim_CheckAll(); // before a pet can spawn, also with a new pets.cfg
+	Space_MeasureAll(); // after the animation names are right, before a pet can spawn
 	Npc_MapReady(); // the nav mesh is loaded by now; logs the load line
 }
 
@@ -386,10 +390,12 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/config.sp"
 #include "pets_tf2/room.sp"
 #include "pets_tf2/cbasenpc.sp"
+#include "pets_tf2/space-pure.sp"
 #include "pets_tf2/walk.sp"
 #include "pets_tf2/anim.sp"
 #include "pets_tf2/move.sp"
 #include "pets_tf2/acts.sp"
+#include "pets_tf2/space.sp"
 #include "pets_tf2/lowperf.sp"
 #include "pets_tf2/parts.sp"
 #include "pets_tf2/stages.sp"

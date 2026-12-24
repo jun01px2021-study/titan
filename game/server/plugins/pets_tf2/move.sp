@@ -2,18 +2,10 @@
 // gets the velocity and spin that bring it there by its next turn, so the engine carries it in between and
 // players see one smooth line instead of a jump each tick. It follows a spot beside its owner, on the side it is
 // on, with a soft start and stop; it stands on the ground beside them, turns and leans by degrees, and stands
-// still when they do. "motion" in pets.cfg adds movement for models that have none: hop, bob, roll, hover, drive, glide.
+// still when they do. How far away it stays goes by its size (space.sp, #1861). "motion" in pets.cfg adds movement for models that have none: hop, bob, roll, hover, drive, glide.
 // All pets together write one line per map with how far they moved, as proof that it works on a server.
 
 #define MOVE_TICKS      3       // a pet moves every third tick, players spread over the ticks
-#define MOVE_FAR        1024.0  // further than this: next to the owner again
-#define MOVE_SIDE       60.0    // the spot: this far beside the owner's way
-#define MOVE_BEHIND     30.0    // and this far behind them
-#define MOVE_AHEAD      0.15    // seconds of the owner's speed the spot is ahead, so the pet keeps up
-#define MOVE_START      72.0    // a resting pet starts when the spot is this far away
-#define MOVE_START_FAR  120.0   // or its owner is
-#define MOVE_STOP       8.0     // and stops this close to the spot
-#define MOVE_SMOOTH     0.35    // seconds the pet takes to catch up
 #define MOVE_SPEED      450.0   // its top speed, more when the owner is faster
 #define MOVE_DROP       128.0   // the floor beside the owner may be this far down, else the pet stays level
 #define MOVE_FACE       50.0    // a resting pet turns to its owner when it looks this many degrees away
@@ -37,6 +29,9 @@ enum struct PetMove
 	float phase;     // of the hop or bob
 	float ground;    // the floor under the pet and when to look again
 	float nextGround;
+	float behind;    // a big pet in a narrow place: this far right behind its owner, 0 = beside them
+	float nextRoom;  // when to look at the walls again, and when it may leave that place
+	float roomFrom;
 	bool moving;     // on its way to the spot, else resting
 	bool turning;    // resting, turning to its owner
 	bool still;      // the entity has no velocity or spin
@@ -141,20 +136,31 @@ void Move_Think(int client, int pet, int type)
 	// The spot beside the owner's way. Only walking turns that way, so looking around leaves the pet alone.
 	if (ownerSpeed > 40.0)
 		move.dir = RadToDeg(ArcTangent2(ownerVel[1], ownerVel[0]));
+	float least = Space_LeastFor(client, type), grow = Space_Grow(least);
 	float ahead[2], right[2], spot[2];
 	ahead[0] = Cosine(DegToRad(move.dir));
 	ahead[1] = Sine(DegToRad(move.dir));
 	right[0] = ahead[1];
 	right[1] = -ahead[0];
 	float beside = (move.pos[0] - owner[0]) * right[0] + (move.pos[1] - owner[1]) * right[1];
-	if (beside * move.side < -30.0)
+	if (beside * move.side < -30.0 * grow)
 		move.side = -move.side;
-	for (int i = 0; i < 2; i++)
-		spot[i] = owner[i] + right[i] * move.side * MOVE_SIDE - ahead[i] * MOVE_BEHIND + ownerVel[i] * MOVE_AHEAD;
+	if (grow <= 1.0)
+		move.behind = 0.0;
+	else if (now >= move.nextRoom)
+	{
+		move.nextRoom = now + SPACE_ROOM_FOR;
+		float behind = Space_Behind(owner, ahead, move.side, grow, least);
+		if (behind > 0.0)
+			move.roomFrom = now + SPACE_ROOM_BACK;
+		if (behind > 0.0 || now >= move.roomFrom)
+			move.behind = behind;
+	}
+	Space_Spot(owner, ownerVel, ahead, move.side, grow, move.behind, spot);
 	float rise;
 	bool acts = Acts_Spot(client, type, owner, ownerVel, spot, rise); // it goes its own way (acts.sp)
 
-	bool put = GetVectorDistance(owner, move.pos) > MOVE_FAR;
+	bool put = GetVectorDistance(owner, move.pos) > Space_Far(grow);
 	if (put)
 	{
 		move.pos[0] = spot[0];
@@ -169,14 +175,18 @@ void Move_Think(int client, int pet, int type)
 	float gap = Flat(spot[0] - move.pos[0], spot[1] - move.pos[1]);
 	if (loose || acts)
 		move.moving = true;
-	else if (!move.moving && (gap > MOVE_START || Flat(owner[0] - move.pos[0], owner[1] - move.pos[1]) > MOVE_START_FAR))
-		move.moving = true;
+	else if (!move.moving)
+	{
+		// Where its owner is at its next turn: too near then, it makes room now.
+		float away = Flat(owner[0] + ownerVel[0] * step - move.pos[0], owner[1] + ownerVel[1] * step - move.pos[1]);
+		move.moving = gap > Space_Start(grow) || away > Space_StartFar(grow) || away < least - 1.0;
+	}
 	if (move.moving && !loose)
 	{
 		float top = ownerSpeed * 1.4 > MOVE_SPEED ? ownerSpeed * 1.4 : MOVE_SPEED;
-		Follow2(move, spot, top, step);
+		Space_Move(move.pos, move.vel, owner, ownerVel, spot, least, move.side, top, step);
 		gap = Flat(spot[0] - move.pos[0], spot[1] - move.pos[1]);
-		if (!acts && ownerSpeed < 20.0 && gap < MOVE_STOP && Flat(move.vel[0], move.vel[1]) < 12.0)
+		if (!acts && ownerSpeed < 20.0 && gap < Space_Stop(grow) && Flat(move.vel[0], move.vel[1]) < 12.0)
 		{
 			move.moving = false;
 			move.vel[0] = 0.0;
@@ -329,27 +339,7 @@ static float Ease(float rate, float step)
 	return 1.0 - Exponential(-rate * step);
 }
 
-/** A critically damped spring to `spot`: a straight line with a soft start and stop, never past it. */
-static void Follow2(PetMove move, const float spot[2], float top, float step)
-{
-	float omega = 2.0 / MOVE_SMOOTH;
-	float x = omega * step;
-	float decay = 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x);
-	float change[2];
-	change[0] = move.pos[0] - spot[0];
-	change[1] = move.pos[1] - spot[1];
-	float length = Flat(change[0], change[1]), most = top * MOVE_SMOOTH;
-	float cut = length > most ? most / length : 1.0;
-	for (int i = 0; i < 2; i++)
-	{
-		float full = change[i], near = full * cut;
-		float temp = (move.vel[i] + omega * near) * step;
-		move.vel[i] = (move.vel[i] - omega * temp) * decay;
-		move.pos[i] = spot[i] + (full - near) + (near + temp) * decay;
-	}
-}
-
-/** The same for one value (the height), `vel` is its speed. */
+/** Space_Follow for one value (the height), `vel` is its speed. */
 static float Follow1(float value, float goal, float &vel, float smooth, float step)
 {
 	float omega = 2.0 / smooth;
