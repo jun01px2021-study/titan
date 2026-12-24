@@ -13,7 +13,7 @@
 //   GET /players/:id/pets                      the pets and pet foods of the player, the
 //                                              worn pet first (#1608, private)
 //   POST /paint                                {steamId, itemId, canId, spec?}: paint a
-//                                              name tag or title with a Paint Can (#1357)
+//                                              paintable item with a Paint Can (#1357)
 //   POST /style                                {steamId, itemId, style, on}: turn a style
 //                                              of an owned item on or off (#1678)
 //
@@ -162,7 +162,7 @@ export const itemsGameRoutes = new Hono<GameEnv>()
 		"/paint",
 		describe({
 			description:
-				"Paints one of the player's name tags or titles (`itemId`) with one of their Paint Cans (`canId`), which is used up; the paint replaces any paint the item had. The Custom Paint Can needs `spec`. The player must be on the calling server. `line` is the item's new \"Paint Color: ...\" line; errors answer { error: { code, message } }.",
+				"Paints one of the player's name tags, titles, trails or backblings (`itemId`) with one of their Paint Cans (`canId`), which is used up; the paint replaces any paint the item had. The Custom Paint Can needs `spec`. The player must be on the calling server. `line` is the item's new \"Paint Color: ...\" line; errors answer { error: { code, message } }.",
 			errors: [
 				{ code: "ITEM_NOT_FOUND", status: 404 },
 				{ code: "NOT_A_PAINT_CAN", status: 400 },
@@ -171,7 +171,7 @@ export const itemsGameRoutes = new Hono<GameEnv>()
 				{ code: "ITEM_WRAPPED", status: 409 },
 			],
 			response: ItemPaintResponse,
-			summary: "Paint a name tag or title with a Paint Can",
+			summary: "Paint a name tag, title, trail or backbling with a Paint Can",
 			tags: ["game"],
 		}),
 		requireCapability("value"),

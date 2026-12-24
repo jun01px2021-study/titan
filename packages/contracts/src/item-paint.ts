@@ -1,6 +1,7 @@
-// Paint Cans for name tags and titles (#1357), like TF2's paint. A Paint Can
-// used on an owned name tag or title recolours that one copy; painting again
-// overwrites the colour and removing the paint restores the item's own colour.
+// Paint Cans (#1357), like TF2's paint, for name tags, titles, trails and
+// backblings (#309). A Paint Can used on an owned copy recolours that one copy;
+// painting again overwrites the colour and removing the paint restores the
+// item's own colour.
 // The Custom Paint Can takes any colour or gradient instead of a preset. A can
 // made in the Item Designer (#1630) holds one colour or gradient of its own.
 //
@@ -19,6 +20,7 @@ import {
 	formatTitleGradient,
 	parseTitleGradient,
 	type TitleGradient,
+	titleGradientColourAt,
 } from "./title-gradient";
 
 /**
@@ -31,11 +33,23 @@ export const PAINT_CAN_TYPE = "Paint Can";
 export const CUSTOM_PAINT_KEY = "custom";
 
 /**
- * Item types a Paint Can can be used on: the name tag and the title types
- * ("Player Title", like TITLE_ITEM_TYPE in ./player-titles). Limited and
- * Signature name tags count too: see isPaintableItemType.
+ * Items whose picture and model a paint tints (#309): the game multiplies their
+ * own colours by the paint's (titan-effects/paint.sp), and so does the site. A
+ * type is only listed when the plugin that draws it takes a colour.
  */
-export const PAINTABLE_TYPES = ["Name Tag", "Player Title"] as const;
+export const TINTED_TYPES = ["Trail", "Backbling"] as const;
+
+/**
+ * Item types a Paint Can can be used on: the name tag and the title types
+ * ("Player Title", like TITLE_ITEM_TYPE in ./player-titles), whose words take
+ * the colour, and the tinted ones. Limited and Signature name tags count too:
+ * see isPaintableItemType.
+ */
+export const PAINTABLE_TYPES = [
+	"Name Tag",
+	"Player Title",
+	...TINTED_TYPES,
+] as const;
 export type PaintableType = (typeof PAINTABLE_TYPES)[number];
 
 export interface PaintCan {
@@ -49,7 +63,7 @@ export interface PaintCan {
 	spec: string;
 }
 
-/** The paint on one inventory copy of a name tag or title. */
+/** The paint on one inventory copy of a paintable item. */
 export interface ItemPaint {
 	/** The can's key, or CUSTOM_PAINT_KEY. */
 	key: string;
@@ -208,16 +222,77 @@ export const PAINT_CAN_NAME_PREFIX = "Paint Can: ";
 export const CUSTOM_PAINT_CAN_NAME = "Custom Paint Can";
 
 /**
- * Can a Paint Can be used on an item of this stored type? Every name tag type
- * ("Name Tag", "Limited Name Tag", "Signature Name Tag") and the title type
- * ("Player Title", ./player-titles): PAINTABLE_TYPES and its variants. Never
- * a Passive Name Tag or a Building Title (the game's Paint_IsTarget agrees).
+ * Is an item of this stored type words in a colour, which a paint replaces?
+ * Every name tag type ("Name Tag", "Limited Name Tag", "Signature Name Tag")
+ * and the title type ("Player Title", ./player-titles). Never a Passive Name
+ * Tag or a Building Title.
  */
-export function isPaintableItemType(type: string | null | undefined): boolean {
+export function isColouredTextType(type: string | null | undefined): boolean {
 	const t = type ?? "";
 	return (
 		(t.includes("Name Tag") && !t.includes("Passive")) || isTitleItemType(t)
 	);
+}
+
+/** Does a paint tint the picture and model of this item type (#309)? */
+export const isTintedItemType = (type: string | null | undefined): boolean =>
+	(TINTED_TYPES as readonly string[]).includes((type ?? "").trim());
+
+/**
+ * Can a Paint Can be used on an item of this stored type? PAINTABLE_TYPES and
+ * their variants (the game's Paint_IsTarget agrees).
+ */
+export const isPaintableItemType = (type: string | null | undefined): boolean =>
+	isColouredTextType(type) || isTintedItemType(type);
+
+/** The paintable items in words: "a name tag, title, trail or backbling". */
+export const PAINTABLE_WORDS = "name tag, title, trail or backbling";
+
+/* ------------------------------ found painted ------------------------------ */
+
+/**
+ * Chance in percent that a paintable item from a chest comes out painted
+ * (#309). The shop never sells a painted copy.
+ */
+export const FOUND_PAINT_CHANCE_PCT = 5;
+
+/** The steps of hue a found paint can have: every one is a colour of its own. */
+export const FOUND_PAINT_HUES = 360;
+
+/**
+ * The paint of hue `hue` (0 to 359) on a found copy: full colour and bright
+ * (HSL 100%, 70%), so words read on black and a tinted picture never turns dark.
+ */
+export function foundPaint(hue: number): ItemPaint {
+	const channel = (shift: number): string => {
+		const k = (shift + hue / 30) % 12;
+		const part = 0.7 - 0.3 * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+		return Math.round(part * 255)
+			.toString(16)
+			.padStart(2, "0")
+			.toUpperCase();
+	};
+	return {
+		key: CUSTOM_PAINT_KEY,
+		spec: `${channel(0)}${channel(8)}${channel(4)}`,
+	};
+}
+
+/** The RGB a paint tints with at `time` seconds, 0 to 255 per channel; white without one. */
+export function paintTintAt(
+	spec: string | null | undefined,
+	time = 0
+): readonly [number, number, number] {
+	const gradient = parseTitleGradient(spec);
+	const colour = gradient
+		? titleGradientColourAt(gradient, time)
+		: SOLID.exec((spec ?? "").trim())?.[1];
+	const value = Number.parseInt((colour ?? "ffffff").replace("#", ""), 16);
+	return [
+		Math.floor(value / 0x1_00_00) % 256,
+		Math.floor(value / 0x1_00) % 256,
+		value % 256,
+	];
 }
 
 /**

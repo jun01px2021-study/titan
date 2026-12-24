@@ -5,6 +5,7 @@
 // Rows are created and removed through the item gateway (./item-gateway.ts),
 // which writes the item history in the same transaction.
 import type { SellResult } from "@hype/contracts/inventory";
+import type { ItemPaint } from "@hype/contracts/item-paint";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
 import type { PetCopy } from "@hype/contracts/pets";
 import {
@@ -129,6 +130,8 @@ export interface GrantOptions {
 	heldUntil?: Date;
 	/** Credits (cents) paid per unit in the shop; caps the 60% buy-back. */
 	paidPrice?: number;
+	/** The paint every copy of the grant comes with (#309), found only. */
+	paint?: ItemPaint;
 	/** The pet the copy is (#1608): one pet is one copy, so only with quantity 1. */
 	pet?: PetCopy;
 	/** The effect id of an Unusual title (#1449), on every copy of the grant. */
@@ -154,7 +157,7 @@ export function grantItems(
 	itemId: Id,
 	quantity: number,
 	session: ClientSession | undefined,
-	{ cause, heldUntil, paidPrice, pet, unusual, weapon }: GrantOptions
+	{ cause, heldUntil, paidPrice, paint, pet, unusual, weapon }: GrantOptions
 ): Promise<ObjectId[]> {
 	if (
 		!Number.isSafeInteger(quantity) ||
@@ -174,6 +177,7 @@ export function grantItems(
 						itemId,
 						owner,
 						paidPrice: validPaidPrice(paidPrice),
+						paint,
 						pet,
 						quantity,
 						unusual,

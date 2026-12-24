@@ -1,5 +1,5 @@
-// HTTP checks of Paint Cans (#1357): painting an owned name tag or title on
-// the site and in game, the "Paint Color: ..." line, painting over, removing
+// HTTP checks of Paint Cans (#1357): painting an owned name tag, title, trail or
+// backbling on the site and in game, the "Paint Color: ..." line, painting over, removing
 // the paint, and every refusal leaving the can and the item as they were.
 //   cd apps/server && bun src/scripts/test-run.ts bun test --isolate src/routes/inventory/paint.routes.test.ts
 import {
@@ -20,6 +20,7 @@ import {
 } from "@hype/contracts/item-paint";
 import { NAME_TAG_SLOT } from "@hype/contracts/name-tags";
 import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
+import { LOADOUT_SLOTS } from "@hype/game-contract";
 
 import { clearTestDatabase, SERVER_TEST_DB_URL } from "../../testing/db";
 
@@ -38,6 +39,9 @@ const { createApp } = await import("../../app");
 const { ENV } = await import("../../env.server");
 const { auth } = await import("../../services");
 const { createSimServer } = await import("../../services/game/testing/sim");
+const { loadLoadoutSection } = await import(
+	"../../services/game/items/sections"
+);
 const { grantItems } = await import("../../services/inventory/items");
 const { equipItem } = await import("../../services/inventory/loadout");
 const { loadNameTags } = await import("../../services/inventory/name-tags");
@@ -253,29 +257,69 @@ describe("painting on the site", () => {
 		expect(second.json).toEqual(first.json);
 	});
 
+	test("a worn trail and backbling keep their function and are tinted in game (#309)", async () => {
+		const ann = await makeUser();
+		const items = [
+			{
+				function: "materials/sprites/trails/x.vmt",
+				key: "trail",
+				type: "Trail",
+			},
+			{ function: "lantern", key: "backbling", type: "Backbling" },
+		];
+		for (const { key, ...item } of items) {
+			const slot = LOADOUT_SLOTS[key]?.id ?? -1;
+			// biome-ignore-start lint/performance/noAwaitInLoops: one item after the other
+			const copy = await give(ann, { ...item, name: `Test ${item.type}` });
+			await equipItem(ann, copy, 0, slot);
+			const custom = await giveCan(ann, CUSTOM_PAINT_KEY);
+			const spec = "pulse 3 FF0000 00FF00";
+			const painted = await call("POST", ann, copy, {
+				body: { canId: custom, spec },
+			});
+			expect(painted.status).toBe(200);
+			expect(painted.json.item.function).toBe(item.function);
+			const worn = async () => {
+				const section = await loadLoadoutSection({
+					profile: await ProfileModel.findOne({ userId: ann.userId }).lean(),
+					steamId: ann.steamId,
+					userId: new mongoose.Types.ObjectId(ann.userId),
+				} as unknown as Parameters<typeof loadLoadoutSection>[0]);
+				return section.slots[key];
+			};
+			expect(await worn()).toMatchObject({
+				function: item.function,
+				paint: spec,
+			});
+			expect((await call("DELETE", ann, copy)).status).toBe(200);
+			expect(await worn()).not.toHaveProperty("paint");
+			// biome-ignore-end lint/performance/noAwaitInLoops: one item after the other
+		}
+	});
+
 	test("a refused paint spends and changes nothing", async () => {
 		const ann = await makeUser();
 		const bob = await makeUser();
 		const tag = await giveTag(ann);
 		const can = await giveCan(ann, "pink-as-hell");
 		const custom = await giveCan(ann, CUSTOM_PAINT_KEY);
-		const trail = await give(ann, {
+		const emote = await give(ann, {
 			function: "",
-			name: "Plain Trail",
-			type: "Trail",
+			name: "Plain Emote",
+			type: "Emote",
 		});
 		const bobsCan = await giveCan(bob, "pink-as-hell");
 
 		const signedOut = await call("POST", null, tag, { body: { canId: can } });
 		expect(signedOut.status).toBe(401);
 
-		const notPaintable = await call("POST", ann, trail, {
+		const notPaintable = await call("POST", ann, emote, {
 			body: { canId: can },
 		});
 		expect(notPaintable.status).toBe(409);
 		expect(notPaintable.json.error.code).toBe("NOT_PAINTABLE");
 
-		const notACan = await call("POST", ann, tag, { body: { canId: trail } });
+		const notACan = await call("POST", ann, tag, { body: { canId: emote } });
 		expect(notACan.status).toBe(400);
 		expect(notACan.json.error.code).toBe("NOT_A_PAINT_CAN");
 
@@ -290,7 +334,7 @@ describe("painting on the site", () => {
 		expect(theirTag.status).toBe(404);
 
 		expect(await paintOf(tag)).toBeNull();
-		expect(await Promise.all([can, custom, trail, bobsCan].map(owned))).toEqual(
+		expect(await Promise.all([can, custom, emote, bobsCan].map(owned))).toEqual(
 			[true, true, true, true]
 		);
 	});

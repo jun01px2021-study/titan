@@ -3,6 +3,7 @@
 // A Paint Can in the shop (#1357): its paint on the shopper's own name, and
 // what buying it does. The Custom Paint Can shows every colour flowing and
 // says the colour is picked when it is used.
+import { PAINTABLE_WORDS } from "@hype/contracts/item-paint";
 import { useMe } from "@/hooks/use-me";
 
 import { canLookOf, isCustomCan } from "./paint-look";
@@ -39,8 +40,8 @@ export function PaintShopNote({
 			</div>
 			<p className="text-muted-foreground text-xs">
 				{custom
-					? "When you use it, pick one colour, or 2 to 8 colours that flow or pulse, then choose a name tag or title you own."
-					: "Use it from your inventory on a name tag or title you own."}{" "}
+					? `When you use it, pick one colour, or 2 to 8 colours that flow or pulse, then choose a ${PAINTABLE_WORDS} you own.`
+					: `Use it from your inventory on a ${PAINTABLE_WORDS} you own.`}{" "}
 				That copy shows the paint everywhere: chat, your profile, item cards and
 				in game. Painting it again replaces the colour; removing the paint does
 				not give the can back.

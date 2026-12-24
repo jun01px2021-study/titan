@@ -269,6 +269,11 @@ export const LoadoutSlotSchema = z.object({
 	...ItemDefFields,
 	/** Gradient paint of a name tag or title (#1357); one colour: `function`. */
 	gradient: z.string().optional(),
+	/**
+	 * Paint of a trail or backbling (#309): "RRGGBB" or a gradient spec, which
+	 * tints it. Absent without one; `function` stays the item's own.
+	 */
+	paint: z.string().optional(),
 	/** Pet slot only (#1608): the pet that is worn; `quality` is its rarity. */
 	pet: PetSlotSchema.optional(),
 	random: z.boolean(),

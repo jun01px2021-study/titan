@@ -4,7 +4,7 @@
 // picks how it looks. Every style is a choice of two, saved on the tap, free
 // and undone the same way. The one picker for all places: the item window, the
 // medal window and the title of the loadout (./copy-styles.tsx).
-import { isPaintableItemType } from "@hype/contracts/item-paint";
+import { isColouredTextType } from "@hype/contracts/item-paint";
 import {
 	ITEM_STYLE_DEFS,
 	type ItemStyle,
@@ -86,7 +86,7 @@ function StylePreview({ item }: { item: InventoryRow }) {
 	return (
 		<p className="h-6 min-w-0 truncate text-sm leading-6">
 			<span className="sr-only">Preview: </span>
-			{isPaintableItemType(item.type) ? (
+			{isColouredTextType(item.type) ? (
 				<WornPreview item={item} />
 			) : (
 				<span className="font-semibold">

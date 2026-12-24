@@ -9,6 +9,7 @@ void Cache_Reset(int client)
 	g_Settings[client].hideSprays = false;
 	g_Settings[client].lowPerformance = false;
 	g_Settings[client].contentOff = false;
+	Paint_Reset(client);
 	g_Settings[client].seasonalMusic = false; // until the settings say otherwise: some players turned it off
 	g_Settings[client].entranceThemes = false; // the same
 	g_Settings[client].roundStartMusic = false; // the same
@@ -165,6 +166,8 @@ void Cache_Load(int client)
 	Cache_SlotString(client, "ubercharge", "function", g_sUbercharge[client], EFFECT_FN_LEN);
 	Cache_SlotString(client, "deathcry", "function", g_sDeathCry[client], EFFECT_FN_LEN);
 	Cache_SlotString(client, "trail", "function", g_sTrail[client], PLATFORM_MAX_PATH);
+	Cache_SlotString(client, "trail", "paint", g_sTrailPaint[client], sizeof(g_sTrailPaint[]));
+	Cache_SlotString(client, "backbling", "paint", g_sBackblingPaint[client], sizeof(g_sBackblingPaint[]));
 	Cache_SlotString(client, "afksprite", "function", g_sAfkSprite[client], EFFECT_FN_LEN);
 	EmoteUnusual_Reload(client);
 

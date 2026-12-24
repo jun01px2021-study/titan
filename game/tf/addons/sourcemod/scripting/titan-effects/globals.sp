@@ -57,6 +57,16 @@ char g_sTaunt[MAXPLAYERS + 1][EFFECT_FN_LEN];
 char g_sUbercharge[MAXPLAYERS + 1][EFFECT_FN_LEN];
 char g_sDeathCry[MAXPLAYERS + 1][EFFECT_FN_LEN];
 char g_sTrail[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
+/** The entity of the trail, of the backbling and of a disguised Spy's copied trail. */
+int g_iTrail[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
+int g_iBackblingRef[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
+int g_iTrailCopy[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
+/** The longest paint: a mode, the seconds and 8 colours. */
+#define PAINT_SPEC_LEN 80
+/** The paint of each of the three (paint.sp, #309), "" without one. */
+char g_sTrailPaint[MAXPLAYERS + 1][PAINT_SPEC_LEN];
+char g_sBackblingPaint[MAXPLAYERS + 1][PAINT_SPEC_LEN];
+char g_sTrailPaintCopied[MAXPLAYERS + 1][PAINT_SPEC_LEN];
 char g_sAfkSprite[MAXPLAYERS + 1][EFFECT_FN_LEN];
 char g_sDispenserTheme[MAXPLAYERS + 1][EFFECT_FN_LEN];
 float g_fDispenserLength[MAXPLAYERS + 1];

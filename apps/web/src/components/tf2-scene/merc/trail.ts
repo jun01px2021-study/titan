@@ -16,6 +16,8 @@
  * sprite's top edge is stretched along the whole trail.
  */
 
+import { paintTintAt } from "@hype/contracts/item-paint";
+
 /** One Hammer unit in metres, the stage's unit. */
 export const HAMMER_METRES = 0.0254;
 
@@ -49,6 +51,8 @@ export interface TrailLook {
 	color: string;
 	/** A Trail item's sprite URL (the item's picture is its base texture). */
 	sprite?: string | null;
+	/** The paint of a Trail item (#309): one colour, or a gradient that moves. */
+	tint?: string | null;
 	type: TrailType;
 }
 
@@ -71,7 +75,7 @@ export const PLUS_TRAIL: TrailSpec = {
 
 /**
  * titan-effects/trail.sp, a Trail item: lifetime 1.0, the same widths and
- * height, render colour white, render mode 5, and m_flTextureRes 0.05, so
+ * height, render colour white or its paint (#309), render mode 5, and m_flTextureRes 0.05, so
  * the sprite repeats every 20 units along the trail. SpriteTrail.cpp gives
  * each new point the last point's v plus the distance times the resolution.
  */
@@ -84,11 +88,13 @@ export const ITEM_TRAIL: TrailSpec = {
 export const trailSpec = (look: TrailLook): TrailSpec =>
 	look.sprite ? ITEM_TRAIL : PLUS_TRAIL;
 
-const WHITE = [255, 255, 255] as const;
-
-/** The colour the sprite is tinted with: an item trail's is white. */
-export const lookRgb = (look: TrailLook): readonly [number, number, number] =>
-	look.sprite ? WHITE : trailRgb(look.color);
+/** The colour the sprite is tinted with at `time` seconds: an item trail's is
+ * its paint's, white without one. */
+export const lookRgb = (
+	look: TrailLook,
+	time = 0
+): readonly [number, number, number] =>
+	look.sprite ? paintTintAt(look.tint, time) : trailRgb(look.color);
 
 /** The sprite the trail draws, or null when there is no trail. */
 export function lookSprite(look: TrailLook): string | null {

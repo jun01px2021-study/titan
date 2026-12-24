@@ -367,6 +367,8 @@ export const ChestContentsPage = z.object({
 	listed: z.number().int(),
 	page: z.number().int(),
 	pages: z.number().int(),
+	/** Chance of a paintable item from it to come out painted (#309) ("5%"); absent when it gives none. */
+	painted: z.string().optional(),
 	/** Items the chest can give. */
 	total: z.number().int(),
 	/** Chance of a title from it to come out Unusual (#1449), ready to show ("5%"); absent when it gives none. */

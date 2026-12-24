@@ -4,14 +4,17 @@
 // the Title Resizer (#1676). A row is the copy's picture, its words, and what
 // the tool already did to it.
 import type { InventoryRow } from "@hype/contracts/inventory";
-import { isTitleItemType } from "@hype/contracts/player-titles";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { ItemTile } from "@/components/items/item-tile";
-import { shownWords } from "@/components/paint/paint-look";
+import {
+	inColour,
+	paintedKind,
+	shownWords,
+} from "@/components/paint/paint-look";
 import { qualityTextColor } from "@/lib/name-color";
 
 import type { ToolTargets } from "./use-tool-targets";
@@ -43,7 +46,7 @@ function TargetRow({
 			type="button"
 		>
 			<ItemTile
-				item={{ ...row, function: spec, paint: null }}
+				item={inColour(row, spec)}
 				preview={false}
 				size={48}
 				tooltip={false}
@@ -57,7 +60,7 @@ function TargetRow({
 						{row.quality}
 					</span>
 					<span aria-hidden>·</span>
-					<span>{isTitleItemType(row.type) ? "Title" : "Name tag"}</span>
+					<span>{paintedKind(row.type)}</span>
 					{mark ? (
 						<>
 							<span aria-hidden>·</span>

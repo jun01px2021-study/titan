@@ -29,6 +29,7 @@ import { lookDesigner } from "./web-shots-look-pieces.mjs";
 import { marks } from "./web-shots-marks.mjs";
 import { notifications } from "./web-shots-notifications.mjs";
 import { oneCopy } from "./web-shots-one-copy.mjs";
+import { paint } from "./web-shots-paint.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
 import { roundMusic } from "./web-shots-round-music.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
@@ -430,6 +431,7 @@ export const FIXTURES = {
 	marks: marks(TEST_VIEWER),
 	notifications: notifications(TEST_VIEWER),
 	"one-copy": oneCopy(TEST_VIEWER, inventory, chestOpen),
+	paint: paint(TEST_VIEWER, inventory),
 	"post-edit": postEdit(TEST_VIEWER),
 	"round-music": roundMusic(TEST_VIEWER, inventory),
 	"safe-try": safeTry(TEST_VIEWER),

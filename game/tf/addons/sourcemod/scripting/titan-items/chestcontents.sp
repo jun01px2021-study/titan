@@ -94,7 +94,17 @@ static void Contents_Menu(int client, JSONObject body)
 	{
 		unusual[0] = '\0';
 	}
-	Titan_MenuTitle(menu, "Backpack -> Possible contents\n" ... FIT_NAME ... ": %s%s\n \n", label, size, unusual);
+	// #309: the chance of a paintable item from this chest to come out painted.
+	char painted[64];
+	if (body.HasKey("painted") && body.GetString("painted", painted, sizeof(painted)))
+	{
+		Format(painted, sizeof(painted), "\nPaintable items: %s to be painted", painted);
+	}
+	else
+	{
+		painted[0] = '\0';
+	}
+	Titan_MenuTitle(menu, "Backpack -> Possible contents\n" ... FIT_NAME ... ": %s%s%s\n \n", label, size, unusual, painted);
 	JSONArray rows = view_as<JSONArray>(body.Get("items"));
 	int count = rows == null ? 0 : rows.Length;
 	char name[ITEM_NAME_LEN], quality[32], chance[16], display[256];

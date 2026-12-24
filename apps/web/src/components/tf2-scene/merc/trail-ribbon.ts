@@ -38,6 +38,8 @@ export interface TrailRibbon {
 		rgb: readonly [number, number, number],
 		spec?: TrailSpec
 	) => void;
+	/** Another colour on the same trail (a gradient paint). */
+	setTint: (rgb: readonly [number, number, number]) => void;
 	/** Lays the strip through `points` and the head at `now`, facing `eye`. */
 	update: (
 		points: readonly TrailPoint[],
@@ -154,6 +156,15 @@ export function createTrailRibbon(THREE: typeof Three): TrailRibbon {
 		geometry.setDrawRange(0, (count - 1) * 6);
 	}
 
+	function setTint(rgb: readonly [number, number, number]) {
+		material.color.setRGB(
+			rgb[0] / 255,
+			rgb[1] / 255,
+			rgb[2] / 255,
+			THREE.SRGBColorSpace
+		);
+	}
+
 	return {
 		dispose() {
 			geometry.dispose();
@@ -167,14 +178,10 @@ export function createTrailRibbon(THREE: typeof Three): TrailRibbon {
 			material.blending = next.additive
 				? THREE.AdditiveBlending
 				: THREE.NormalBlending;
-			material.color.setRGB(
-				rgb[0] / 255,
-				rgb[1] / 255,
-				rgb[2] / 255,
-				THREE.SRGBColorSpace
-			);
+			setTint(rgb);
 			material.needsUpdate = true;
 		},
+		setTint,
 		update,
 	};
 }

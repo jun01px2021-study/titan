@@ -2,6 +2,7 @@
 
 import { isBuildingTitleItemType } from "@hype/contracts/building-titles";
 import { itemEffectOf } from "@hype/contracts/item-effects";
+import { isTintedItemType, parsePaintSpec } from "@hype/contracts/item-paint";
 import { isTitleItemType } from "@hype/contracts/player-titles";
 import { siteFlairOfImage } from "@hype/contracts/site-items";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
@@ -40,6 +41,7 @@ import {
 	paintedArt,
 } from "./generated-art";
 import { PaintCanArt } from "./paint-can-art";
+import { PaintTint } from "./paint-tint";
 import { InItemHover, ItemHover } from "./preview/item-hover";
 import type { ShownItem } from "./preview/preview-data";
 import { tagColours } from "./preview/tag-colours";
@@ -78,7 +80,8 @@ const Coin3D = lazy(() =>
  * Titan+ Access Pass and the gift cards) are drawn and tilt toward the
  * pointer (brand-cards/). A Paint Can shows its paint in the drawn cans,
  * and a painted name tag or title its paint (#1357: pass the paint's spec as
- * `effect.fn`). A site look is drawn as it is worn (site-look-art.tsx), a
+ * `effect.fn`); a painted trail or backbling is its picture tinted (#309,
+ * paint-tint.tsx). A site look is drawn as it is worn (site-look-art.tsx), a
  * Bounty Head with `effect.head` as the head itself (#52). An item that is a
  * currency (Credits, Gems) is the 3D coin: it turns under the mouse, or all the
  * time with `turning`.
@@ -315,17 +318,34 @@ function useItemArt({
 			/>
 		);
 	}
-	return itemPhoto({
-		alt,
-		className,
-		imgRef,
-		onError: () => setFailed({ src, times: tries + 1 }),
-		priority,
-		shown: resized?.src ?? src,
-		size,
-		src,
-		turning,
-	});
+	const onError = () => setFailed({ src, times: tries + 1 });
+	const shown = resized?.src ?? src;
+	const photo = { alt, imgRef, onError, priority, shown, size, src, turning };
+	return inPaint(effect, className, (ownClass) =>
+		itemPhoto({ ...photo, className: ownClass })
+	);
+}
+
+/**
+ * The picture `draw` makes, in the paint of a trail or backbling (#309). The
+ * outer span takes the hover card's handlers then.
+ */
+function inPaint(
+	effect: EffectItem | undefined,
+	className: string | undefined,
+	draw: (className?: string) => ReactElement
+): ReactElement {
+	const tint = isTintedItemType(effect?.type)
+		? parsePaintSpec(effect?.fn)
+		: null;
+	if (!tint) {
+		return draw(className);
+	}
+	return (
+		<span className={cn("block size-full select-none", className)}>
+			<PaintTint spec={tint}>{draw()}</PaintTint>
+		</span>
+	);
 }
 
 /** The item's own picture; of a currency, the 3D coin with that picture as

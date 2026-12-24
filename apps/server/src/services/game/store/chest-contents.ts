@@ -32,6 +32,7 @@ export async function chestContentsPage(
 	}
 	const {
 		chest: view,
+		paintedChancePct,
 		pools,
 		randomWeapon,
 		unusual,
@@ -57,6 +58,9 @@ export async function chestContentsPage(
 		listed: rows.length,
 		page: query.page,
 		pages: Math.ceil(rows.length / query.limit),
+		...(paintedChancePct
+			? { painted: `${CHANCE.format(paintedChancePct)}%` }
+			: {}),
 		total: pools.reduce((sum, pool) => sum + pool.total, weapon ? 1 : 0),
 		...(unusual ? { unusual: `${CHANCE.format(unusual.chancePct)}%` } : {}),
 	};

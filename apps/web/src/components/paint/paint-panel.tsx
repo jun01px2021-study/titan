@@ -1,9 +1,9 @@
 "use client";
 
 // Paint Cans in the inspect view (#1357): a Paint Can you own opens the
-// picker, and a painted name tag or title says its paint ("Paint Color:
+// picker, and a painted item says its paint ("Paint Color:
 // Aurora", like TF2) with a way for its owner to take the paint off.
-import { paintLine } from "@hype/contracts/item-paint";
+import { PAINTABLE_WORDS, paintLine } from "@hype/contracts/item-paint";
 import { PaintbrushIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -40,8 +40,8 @@ function CanCard({
 			onUse={() => setOpen(true)}
 			text={
 				custom
-					? "Pick one colour, or colours that flow or pulse, then paint a name tag or title with it."
-					: "Paints one of your name tags or titles in this colour."
+					? `Pick one colour, or colours that flow or pulse, then paint a ${PAINTABLE_WORDS} with it.`
+					: `Paints one ${PAINTABLE_WORDS} of yours in this colour.`
 			}
 			use={
 				<>
@@ -63,7 +63,7 @@ function CanCard({
 
 /**
  * What the inspect view shows for paint: the Use card of a Paint Can you own,
- * or the paint of a painted name tag or title (Remove for its owner).
+ * or the paint of a painted item (Remove for its owner).
  * Nothing for every other item.
  */
 export function PaintPanel({

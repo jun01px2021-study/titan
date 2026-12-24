@@ -124,6 +124,8 @@ export async function createMercWorld(
 	stage.scene.add(ribbon.mesh);
 
 	let { pick } = start;
+	/** The look the ribbon has now. */
+	let shown = start.look;
 	let speed = runSpeed(pick.cls);
 	let distance = 0;
 	let now = 0;
@@ -167,6 +169,9 @@ export async function createMercWorld(
 		emote?.position.set(pose.x, ground + iconUp, pose.z);
 		const head = [pose.x, ground + rise, pose.z] as const;
 		stepTrail(trail, head, now, spec);
+		if (shown.tint) {
+			ribbon?.setTint(lookRgb(shown, now));
+		}
 		ribbon?.update(trail.points, head, now, stage.camera.position);
 	}
 
@@ -204,10 +209,11 @@ export async function createMercWorld(
 	async function setTrail(look: TrailLook) {
 		lookToken += 1;
 		const mine = lookToken;
-		const rgb = lookRgb(look);
+		const rgb = lookRgb(look, now);
 		const next = trailSpec(look);
 		const sprite = lookSprite(look);
 		if (!sprite) {
+			shown = look;
 			ribbon?.setLook(null, rgb, next);
 			return;
 		}
@@ -220,6 +226,7 @@ export async function createMercWorld(
 			trail = createTrailState();
 			spec = next;
 		}
+		shown = look;
 		ribbon?.setLook(map, rgb, next);
 	}
 

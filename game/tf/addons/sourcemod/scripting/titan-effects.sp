@@ -34,6 +34,7 @@
 #include <titan/version>
 #include <titan/common/entity>
 #include <titan/common/hudplace>
+#include <titan/common/shimmer>
 #include <titan/common/string>
 #include <titan/common/tf2>
 #include <titan/hidden>
@@ -50,6 +51,7 @@
 #define REQUIRE_PLUGIN
 
 #include "titan-effects/globals.sp"
+#include "titan-effects/paint.sp"
 #include "titan-effects/slotmenu.sp"
 #include "titan-effects/stocksounds.sp"
 #include "titan-effects/cache.sp"
@@ -115,6 +117,7 @@ public void OnPluginStart()
 	DeathCry_Init();
 	Rem_Init();
 	Trail_Init();
+	Paint_Init();
 	Backbling_Init();
 	Dispenser_Init();
 	SpawnMusic_Init();
@@ -252,6 +255,7 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cache_Load(client);
 	Trail_OnLoadoutChanged(client);
+	Backbling_OnLoadoutChanged(client);
 	UpgradeMusic_OnLoadoutChanged(client);
 	RoundStart_OnLoadoutChanged(client);
 	SpawnMusic_OnLoadoutChanged(client);
@@ -265,6 +269,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 		bool music = g_Settings[client].music;
 		Cache_Load(client);
 		Trail_OnLoadoutChanged(client);
+		Backbling_OnLoadoutChanged(client);
 		UpgradeMusic_OnLoadoutChanged(client);
 		RoundStart_OnLoadoutChanged(client);
 		SpawnMusic_OnLoadoutChanged(client);

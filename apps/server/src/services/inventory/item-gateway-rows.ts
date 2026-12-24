@@ -1,5 +1,6 @@
 // The rows the item gateway (./item-gateway.ts) takes and returns, and the
 // marks of a grant. The gateway exports the types, import them from there.
+import type { ItemPaint } from "@hype/contracts/item-paint";
 import type { PetCopy } from "@hype/contracts/pets";
 import type { mongoose } from "@hype/db";
 import type { KeptWeapon } from "@hype/game-contract";
@@ -47,6 +48,8 @@ export interface CopyMarks {
 	bountyHead?: NewBountyHead;
 	/** Credits (cents) paid per unit in the shop; caps the 60% buy-back. */
 	paidPrice?: number;
+	/** The paint a found copy comes with (#309). */
+	paint?: ItemPaint;
 	/** The pet the copy is (#1608); only for one copy. */
 	pet?: PetCopy;
 	/** The effect id of an Unusual title (#1449). */
@@ -57,11 +60,13 @@ export interface CopyMarks {
 export const ownMarks = ({
 	bountyHead,
 	paidPrice,
+	paint,
 	pet,
 	unusual,
 }: CopyMarks) => ({
 	...(bountyHead ? { bountyHead } : {}),
 	...(paidPrice === undefined ? {} : { paidPrice }),
+	...(paint ? { paint: { ...paint, at: new Date() } } : {}),
 	...(pet ? { pet } : {}),
 	...(unusual === undefined ? {} : { unusual }),
 });

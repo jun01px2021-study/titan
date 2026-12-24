@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 import type { ChestRandomWeapon } from "@hype/contracts/chest-contents";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { goodStatsText, RandomWeaponOdds } from "./chest-contents";
+import { goodStatsText, PaintedOdds, RandomWeaponOdds } from "./chest-contents";
 
 const ODDS: ChestRandomWeapon = {
 	badChancePct: 50,
@@ -27,6 +27,15 @@ const ODDS: ChestRandomWeapon = {
 	],
 	weapons: 130,
 };
+
+describe("PaintedOdds", () => {
+	test("says what can come out painted, how often, and that the Shop has none", () => {
+		const html = renderToStaticMarkup(<PaintedOdds chancePct={5} />);
+		expect(html).toContain("name tag, title, trail or backbling");
+		expect(html).toContain("5% chance");
+		expect(html).toContain("The Shop never sells a painted item.");
+	});
+});
 
 describe("RandomWeaponOdds", () => {
 	test("shows the chance, the tiers and every stat", () => {

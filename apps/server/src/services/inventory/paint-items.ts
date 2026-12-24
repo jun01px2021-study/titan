@@ -1,16 +1,18 @@
 // Paint Can shop items (#1357): one can per preset paint (PAINT_CANS,
 // @hype/contracts/item-paint) and the Custom Paint Can, which takes any
 // colour or gradient. The function is the paint key; ./paint.ts spends one
-// can on a name tag or title the owner holds. The ensure job writes them to
-// the catalog; existing rows (and staff edits) stay.
+// can on a name tag, title, trail or backbling the owner holds.
+// The ensure job writes them to the catalog; staff edits to existing rows stay.
 import {
 	CUSTOM_PAINT_CAN_NAME,
 	CUSTOM_PAINT_KEY,
 	PAINT_CAN_NAME_PREFIX,
 	PAINT_CAN_TYPE,
 	PAINT_CANS,
+	PAINTABLE_WORDS,
 	type PaintCan,
 } from "@hype/contracts/item-paint";
+import { StoreItemModel } from "@hype/db";
 
 import { type CatalogItemDef, ensureReleasedItems } from "./released-items";
 
@@ -42,7 +44,7 @@ function priceOf(can: PaintCan): Pick<CatalogItemDef, "price" | "quality"> {
 }
 
 const presetCan = (can: PaintCan, index: number): CatalogItemDef => ({
-	description: `Use it on a name tag or title you own to paint it ${can.name}${isGradient(can.spec) ? ", a colour that moves" : ""}. Painting again replaces the colour; you can remove the paint at any time. The can is used up.`,
+	description: `Use it on a ${PAINTABLE_WORDS} you own to paint it ${can.name}${isGradient(can.spec) ? ", a colour that moves" : ""}. Painting again replaces the colour; you can remove the paint at any time. The can is used up.`,
 	function: can.key,
 	image: PAINT_CAN_IMAGE,
 	legacyId: PAINT_CAN_FIRST_ID + index,
@@ -53,8 +55,7 @@ const presetCan = (can: PaintCan, index: number): CatalogItemDef => ({
 
 /** The expensive one: any colour or gradient the owner picks. */
 export const CUSTOM_PAINT_CAN: CatalogItemDef = {
-	description:
-		"Use it on a name tag or title you own to paint it any colour you pick, or a gradient of up to 8 colours that sweeps or pulses. Painting again replaces the colour; you can remove the paint at any time. The can is used up.",
+	description: `Use it on a ${PAINTABLE_WORDS} you own to paint it any colour you pick, or a gradient of up to 8 colours that sweeps or pulses. Painting again replaces the colour; you can remove the paint at any time. The can is used up.`,
 	function: CUSTOM_PAINT_KEY,
 	image: PAINT_CAN_IMAGE,
 	legacyId: CUSTOM_PAINT_CAN_ID,
@@ -69,7 +70,33 @@ export const PAINT_CAN_ITEMS: readonly CatalogItemDef[] = [
 	...PAINT_CANS.map(presetCan),
 ];
 
-/** Adds the Paint Can items the catalog is missing. */
-export const ensurePaintCanItems = (
+/** What a can said before trails and backblings could be painted (#309). */
+const OLD_WORDS = "Use it on a name tag or title you own";
+
+/**
+ * Adds the Paint Can items the catalog is missing, and names the new paintable
+ * items on the cans it has. A description staff wrote themselves stays.
+ */
+export async function ensurePaintCanItems(
 	items: readonly CatalogItemDef[] = PAINT_CAN_ITEMS
-): Promise<number> => ensureReleasedItems(items);
+): Promise<number> {
+	const added = await ensureReleasedItems(items);
+	await StoreItemModel.updateMany(
+		{ description: { $regex: `^${OLD_WORDS}` }, type: PAINT_CAN_TYPE },
+		[
+			{
+				$set: {
+					description: {
+						$replaceOne: {
+							find: OLD_WORDS,
+							input: "$description",
+							replacement: `Use it on a ${PAINTABLE_WORDS} you own`,
+						},
+					},
+				},
+			},
+		],
+		{ updatePipeline: true }
+	);
+	return added;
+}

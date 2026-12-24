@@ -125,14 +125,23 @@ export function texelAt(
  * Paints an item trail into `target` (cleared first): the sprite repeating
  * along the strip every 1 / textureRes units, added on top. A canvas pixel
  * cannot add, so each one carries the added light as its colour over its
- * strongest channel: over the dark panel that is the same light.
+ * strongest channel: over the dark panel that is the same light. `rgb` is the
+ * trail's paint (0 to 255 channels), white without one.
  */
-export function paintItemStrip(target: Pixels, sprite: Pixels): void {
+export function paintItemStrip(
+	target: Pixels,
+	sprite: Pixels,
+	rgb: readonly [number, number, number] = [255, 255, 255]
+): void {
 	const { data } = target;
 	eachStripPixel(target, (i, u, units, life) => {
 		const [r, g, b, a] = texelAt(sprite, u, units * ITEM_TRAIL.textureRes);
 		const strength = a * alphaAt(life);
-		const light = [r * strength, g * strength, b * strength] as const;
+		const light = [
+			(r * strength * rgb[0]) / 255,
+			(g * strength * rgb[1]) / 255,
+			(b * strength * rgb[2]) / 255,
+		] as const;
 		const most = Math.max(...light);
 		if (most <= 0) {
 			return;

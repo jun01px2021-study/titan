@@ -80,7 +80,7 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Naming Tag":
 		"Use it on an item you own to give it a name of your own. Naming it again replaces the name, and you can remove it.",
 	"Paint Can":
-		"Use it on a name tag or title you own to repaint it in its colour. Painting again replaces the colour, and you can remove the paint.",
+		"Use it on a name tag, title, trail or backbling you own to repaint it in its colour. Painting again replaces the colour, and you can remove the paint.",
 	Passive: "Works while it is in your backpack. There is nothing to equip.",
 	Pet: "Equip it to your Pet slot to take it with you in game. Keep it fed: a hungry pet helps you less.",
 	"Pet Egg":

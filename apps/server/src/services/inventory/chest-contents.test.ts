@@ -3,6 +3,7 @@
 // its chance, and every opened item is on the list.
 import { describe, expect, test } from "bun:test";
 
+import { FOUND_PAINT_CHANCE_PCT } from "@hype/contracts/item-paint";
 import {
 	UNUSUAL_ROLL_EFFECTS,
 	unusualRollEffects,
@@ -145,6 +146,20 @@ describe("chest contents (#125)", () => {
 			...odds,
 			effects: hats + unusualRollEffects("Taunt").length,
 		});
+	});
+
+	test("shows the chance of a painted item only when one can drop (#309)", async () => {
+		const chest = await makeItem({
+			function: "Chest",
+			price: 100,
+			quality: "Rare",
+		});
+		await makeItem({ price: 10, quality: "Rare", type: "Emote" });
+		const chance = async () =>
+			(await chestContents(String(chest._id))).paintedChancePct;
+		expect(await chance()).toBeNull();
+		await makeItem({ price: 10, quality: "Epic", type: "Trail" });
+		expect(await chance()).toBe(FOUND_PAINT_CHANCE_PCT);
 	});
 
 	test("not a chest, or no such item", async () => {

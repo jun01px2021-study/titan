@@ -1,10 +1,12 @@
 // use_chest.php and craft_set.php: open a chest (one random drop, 3% chance of
 // the next rarity; two rolls with a Golden Key; a title or building title can
-// come out Unusual, ./unusual.ts; a plain chest can give a weapon with random
+// come out Unusual, ./unusual.ts; a paintable item
+// painted, ./found-paint.ts; a plain chest can give a weapon with random
 // stats instead, ./random-weapons) and craft a full trading-card series into
 // supply crates.
 import type { ChestResult, CraftReward } from "@hype/contracts/inventory";
 import { qualityRankOf } from "@hype/contracts/item-history";
+import type { ItemPaint } from "@hype/contracts/item-paint";
 import { ITEM_QUALITIES, type ItemQuality } from "@hype/contracts/items";
 import { type StoreItem, StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
@@ -27,6 +29,7 @@ import {
 import { assertNotCollectable } from "./collectables";
 import { InventoryError } from "./errors";
 import { itemRefs, recordUnboxed } from "./found";
+import { rollPaint } from "./found-paint";
 import { takeGoldenKey } from "./golden-key";
 import { inventoryCopies, withCopy } from "./item-copies";
 import { endCopy } from "./item-gateway";
@@ -116,6 +119,8 @@ export function betterRoll<T extends ChestRoll>(a: T, b: T): T {
 
 /** What `openChest` grants for a roll. */
 interface GrantedRoll {
+	/** The paint a paintable item came out with (#309). */
+	paint?: ItemPaint;
 	reward: StoreItemDoc;
 	unusual?: number;
 	upgraded: boolean;
@@ -174,7 +179,14 @@ async function rollChest(
 		);
 	}
 	const weapon = await rollWeapon(chest, session);
-	return weapon ?? { reward, unusual: rollUnusual(reward), upgraded };
+	return (
+		weapon ?? {
+			paint: rollPaint(reward),
+			reward,
+			unusual: rollUnusual(reward),
+			upgraded,
+		}
+	);
 }
 
 /**
@@ -203,7 +215,7 @@ export function openChest(
 			};
 			roll = kept;
 		}
-		const { reward, unusual, upgraded, weapon } = roll;
+		const { paint, reward, unusual, upgraded, weapon } = roll;
 		const used = await consumeAndRelease(
 			owner,
 			inventoryId,
@@ -220,6 +232,7 @@ export function openChest(
 				sourceItemId: chest._id,
 			},
 			heldUntil,
+			paint,
 			unusual,
 			weapon,
 		});

@@ -4,7 +4,7 @@
 // Imports no other inventory module, so titles/equipped.ts reads it as well.
 import {
 	type ItemPaint,
-	isPaintableItemType,
+	isColouredTextType,
 	paintColour,
 	paintGradient,
 } from "@hype/contracts/item-paint";
@@ -54,7 +54,7 @@ export const hasAnyStyle = (copy: Pick<StyledCopy, "styles">): boolean =>
 
 /** Whether a copy draws moving colours: of its paint, else a title's own. */
 function movesColours(item: StyledItem, copy: StyledCopy): boolean {
-	if (!isPaintableItemType(item.type)) {
+	if (!isColouredTextType(item.type)) {
 		return false;
 	}
 	const { paint } = copy;

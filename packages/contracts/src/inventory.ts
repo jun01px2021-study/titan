@@ -63,7 +63,7 @@ export interface InventoryRow extends ItemDef, Pick<ItemCopyView, "pet"> {
 	/** This copy's level, rolled by the server at grant (null: no level). */
 	level?: number | null;
 	/**
-	 * Set when a Paint Can recoloured this name tag or title copy (#1357):
+	 * Set when a Paint Can recoloured this name tag, title, trail or backbling copy (#1357):
 	 * the can's key, the colour spec and when. Single copies only; grouped
 	 * rows leave it out. `paintLine` (./item-paint) words it.
 	 */

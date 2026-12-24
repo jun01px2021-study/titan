@@ -9,6 +9,7 @@ import type {
 	ChestRandomWeapon,
 } from "@hype/contracts/chest-contents";
 import type { ChestKind } from "@hype/contracts/inventory";
+import { PAINTABLE_WORDS } from "@hype/contracts/item-paint";
 import { canBeShiny, SHINY_ODDS_TEXT } from "@hype/contracts/shiny";
 import { unusualTypeWords } from "@hype/contracts/unusual-effects";
 import { Button } from "@hype/ui/components/button";
@@ -228,6 +229,9 @@ export function ChestContentsPanel({
 					effects.
 				</p>
 			) : null}
+			{contents.data.paintedChancePct ? (
+				<PaintedOdds chancePct={contents.data.paintedChancePct} />
+			) : null}
 			{canGiveShiny(contents.data) ? (
 				<p className="text-muted-foreground text-xs">
 					An item you keep, so not one you use up, has a{" "}
@@ -238,6 +242,20 @@ export function ChestContentsPanel({
 				</p>
 			) : null}
 		</section>
+	);
+}
+
+/** The chance of a paintable item to come out painted (#309). */
+export function PaintedOdds({ chancePct }: { chancePct: number }) {
+	return (
+		<p className="text-muted-foreground text-xs">
+			A {PAINTABLE_WORDS} has a{" "}
+			<span className="font-medium text-foreground">
+				{formatChance(chancePct)} chance
+			</span>{" "}
+			to come out painted in a random colour. The Shop never sells a painted
+			item.
+		</p>
 	);
 }
 

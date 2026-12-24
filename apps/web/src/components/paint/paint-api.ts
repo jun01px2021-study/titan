@@ -1,4 +1,4 @@
-// The Paint Can calls (#1357): use a can on an owned name tag or title, and
+// The Paint Can calls (#1357): use a can on an owned item that takes paint, and
 // take the paint off again. Both answer with the copy as it is now and a
 // line for the toast (`PaintItemResult`).
 import type { PaintItemResult } from "@hype/contracts/inventory";
@@ -10,7 +10,7 @@ const paintPath = (itemId: string) =>
 	`/api/inventory/items/${encodeURIComponent(itemId)}/paint`;
 
 /**
- * Paint `itemId` (a name tag or title copy) with the Paint Can copy `canId`.
+ * Paint `itemId` (an owned copy that takes paint) with the Paint Can copy `canId`.
  * `spec` is the Custom Paint Can's colour; a preset can brings its own.
  * The can is used up.
  */

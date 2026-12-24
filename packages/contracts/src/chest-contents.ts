@@ -50,6 +50,11 @@ export interface ChestRandomWeapon {
 
 export interface ChestContents {
 	chest: ItemDef;
+	/**
+	 * Chance in percent that a paintable item from it comes out painted (#309);
+	 * null when the chest holds none.
+	 */
+	paintedChancePct: number | null;
 	pools: ChestContentsPool[];
 	/** Null for a chest that gives none; the pools have the rest of the chance. */
 	randomWeapon: ChestRandomWeapon | null;
@@ -59,6 +64,7 @@ export interface ChestContents {
 
 export const chestContentsSchema = z.object({
 	chest: itemDefSchema,
+	paintedChancePct: z.number().nullable(),
 	pools: z.array(
 		z.object({
 			chancePct: z.number(),

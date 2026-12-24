@@ -72,6 +72,7 @@ export function chestOpen(pulls = CHEST_PULLS, chest = TEST_CHEST) {
 						total: pulls.length,
 					},
 				],
+				paintedChancePct: 5,
 				unusual: null,
 			}),
 			"/api/inventory/chests/test-chest-0/reel": () => ({

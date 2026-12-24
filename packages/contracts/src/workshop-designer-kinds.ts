@@ -277,8 +277,9 @@ export const DESIGNER_KINDS: readonly DesignerKind[] = [
 	},
 	{
 		art: "paint-can",
-		blurb: "Recolours one name tag or title you own, like TF2's paint.",
-		game: 'The function is the paint: one hex colour, or a gradient like a Title\'s ("sweep 7 RRGGBB RRGGBB"). Using the can puts the paint on one name tag or title and uses the can up.',
+		blurb:
+			"Recolours one name tag, title, trail or backbling you own, like TF2's paint.",
+		game: 'The function is the paint: one hex colour, or a gradient like a Title\'s ("sweep 7 RRGGBB RRGGBB"). Using the can puts the paint on one name tag, title, trail or backbling and uses the can up.',
 		id: "paint-can",
 		itemType: PAINT_CAN_TYPE,
 		label: "Paint Can",

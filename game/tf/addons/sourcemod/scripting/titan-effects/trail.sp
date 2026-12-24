@@ -2,7 +2,6 @@
 // of titan/item/function/event.sp and titan/event.sp: spawn, death, cloak).
 // The trail item's function is the sprite material ("...vmt").
 
-int g_iTrail[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 /** Material of the spawned trail (to respawn it when the equipped one changes). */
 char g_sTrailActive[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
 
@@ -80,6 +79,11 @@ void Trail_OnLoadoutChanged(int client)
 	{
 		Trail_Remove(client);
 	}
+	int trail = EntRefToEntIndex(g_iTrail[client]);
+	if (trail > MaxClients)
+	{
+		Paint_Apply(trail, g_sTrailPaint[client]);
+	}
 	if (IsPlayerAlive(client))
 	{
 		Trail_Schedule(client);
@@ -92,7 +96,7 @@ bool Trail_Equip(int client)
 	{
 		return false;
 	}
-	int trail = Trail_Create(client, g_sTrail[client]);
+	int trail = Trail_Create(client, g_sTrail[client], g_sTrailPaint[client]);
 	if (trail == -1)
 	{
 		return false;
@@ -104,10 +108,11 @@ bool Trail_Equip(int client)
 }
 
 /**
- * Legacy Store_EquipTrail: env_spritetrail of `material` parented to the
- * player, or -1. The caller hooks who sees it (disguise.sp makes one as well).
+ * Legacy Store_EquipTrail: env_spritetrail of `material` in the colour of
+ * `paint` (paint.sp), parented to the player, or -1. The caller hooks who sees
+ * it (disguise.sp makes one as well).
  */
-int Trail_Create(int client, const char[] material)
+int Trail_Create(int client, const char[] material, const char[] paint)
 {
 	if (!Trail_IsValidMaterial(material) || !Titan_CanSpawnEntity())
 	{
@@ -130,6 +135,7 @@ int Trail_Create(int client, const char[] material)
 	DispatchKeyValue(trail, "rendercolor", "255 255 255 255");
 	DispatchKeyValue(trail, "rendermode", "5");
 	DispatchSpawn(trail);
+	Paint_Apply(trail, paint);
 
 	float origin[3];
 	GetClientAbsOrigin(client, origin);

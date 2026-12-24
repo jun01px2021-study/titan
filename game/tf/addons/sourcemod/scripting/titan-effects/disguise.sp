@@ -13,7 +13,6 @@ static char s_sTrailCopied[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
 static char s_sEmoteCopied[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
 static char s_sUnusualCopied[MAXPLAYERS + 1][96];
 /** What is drawn of it. */
-static int s_iTrailCopy[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 static int s_iAnchorCopy[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 static int s_iCopyOf[TITAN_ENTITY_SLOTS];   // the Spy a copied trail or sprite hangs on
 
@@ -50,10 +49,11 @@ public void Disguise_Copy(int spy, int target, bool first)
 		strcopy(s_sEmoteCopied[spy], sizeof(s_sEmoteCopied[]), emote);
 	}
 	strcopy(s_sUnusualCopied[spy], sizeof(s_sUnusualCopied[]), unusual);
-	if (!StrEqual(g_sTrail[target], s_sTrailCopied[spy]))
+	if (!StrEqual(g_sTrail[target], s_sTrailCopied[spy]) || !StrEqual(g_sTrailPaint[target], g_sTrailPaintCopied[spy]))
 	{
 		Disguise_RemoveTrail(spy);
 		strcopy(s_sTrailCopied[spy], sizeof(s_sTrailCopied[]), g_sTrail[target]);
+		strcopy(g_sTrailPaintCopied[spy], sizeof(g_sTrailPaintCopied[]), g_sTrailPaint[target]);
 	}
 	Disguise_Draw(spy);
 	if (first && (s_sTrailCopied[spy][0] != '\0' || s_sEmoteCopied[spy][0] != '\0'))
@@ -69,6 +69,7 @@ public void Disguise_End(int spy)
 {
 	Disguise_Hide(spy);
 	s_sTrailCopied[spy][0] = '\0';
+	g_sTrailPaintCopied[spy][0] = '\0';
 	s_sEmoteCopied[spy][0] = '\0';
 	s_sUnusualCopied[spy][0] = '\0';
 }
@@ -101,12 +102,12 @@ static void Disguise_Draw(int spy)
 		Disguise_Hide(spy);
 		return;
 	}
-	if (s_sTrailCopied[spy][0] != '\0' && EntRefToEntIndex(s_iTrailCopy[spy]) <= MaxClients)
+	if (s_sTrailCopied[spy][0] != '\0' && EntRefToEntIndex(g_iTrailCopy[spy]) <= MaxClients)
 	{
-		int trail = Trail_Create(spy, s_sTrailCopied[spy]);
+		int trail = Trail_Create(spy, s_sTrailCopied[spy], g_sTrailPaintCopied[spy]);
 		if (trail != -1)
 		{
-			s_iTrailCopy[spy] = EntIndexToEntRef(trail);
+			g_iTrailCopy[spy] = EntIndexToEntRef(trail);
 			Disguise_Limit(trail, spy);
 		}
 	}
@@ -149,13 +150,13 @@ public Action Hook_DisguiseTransmit(int entity, int viewer)
 		return Plugin_Handled;
 	}
 	// Like the real trail: not in Low Performance Mode.
-	return g_Settings[viewer].lowPerformance && EntRefToEntIndex(s_iTrailCopy[spy]) == entity ? Plugin_Handled : Plugin_Continue;
+	return g_Settings[viewer].lowPerformance && EntRefToEntIndex(g_iTrailCopy[spy]) == entity ? Plugin_Handled : Plugin_Continue;
 }
 
 static void Disguise_RemoveTrail(int spy)
 {
-	int trail = EntRefToEntIndex(s_iTrailCopy[spy]);
-	s_iTrailCopy[spy] = INVALID_ENT_REFERENCE;
+	int trail = EntRefToEntIndex(g_iTrailCopy[spy]);
+	g_iTrailCopy[spy] = INVALID_ENT_REFERENCE;
 	if (trail > MaxClients && IsValidEntity(trail))
 	{
 		RemoveEntity(trail);

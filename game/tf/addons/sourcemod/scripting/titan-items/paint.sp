@@ -1,12 +1,12 @@
 // titan-items: Paint Cans used in game (#1357). "Use" on a Paint Can in the
-// inspect panel lists the player's name tags and titles (two inventory reads,
-// type "Name Tag" then "Player Title"); the one picked is painted through the
-// game route POST /paint {steamId, itemId, canId}: the server checks both
+// inspect panel lists the player's name tags, titles, trails and
+// backblings (one inventory read per type, s_sPaintTypes); the one picked is
+// painted through the game route POST /paint {steamId, itemId, canId}: the server checks both
 // copies, uses up the can and writes the paint, which replaces the item's
 // colour in the snapshot (a name tag's `function`/`gradient`, the profile's
-// title colour/gradient). The player's loadout and profile are then read
+// title colour/gradient, the `paint` of a trail or backbling). The player's loadout and profile are then read
 // again, so titan-chat reprints the tag and titan-hud recolours the title over
-// the head, and the "Paint Color: ..." line is printed. Painting again
+// the head, titan-effects tints the trail or backbling, and the "Paint Color: ..." line is printed. Painting again
 // replaces the colour. The Custom Paint Can takes any colour or gradient,
 // which is picked on the site: it opens the inventory there instead.
 // So does the Title Resizer (#1676), whose size is picked with the title shown
@@ -22,7 +22,10 @@ enum struct PaintTarget
 	char label[ITEM_NAME_LEN];
 }
 
-/** The name tags and titles read for the open Paint Can menu. */
+/** The types a can paints: read one after the other, and how many of them are read. */
+static const char s_sPaintTypes[][] = { "Name Tag", PAINT_TITLE_TYPE, PAINT_TRAIL_TYPE, PAINT_BACKBLING_TYPE };
+static int s_iPaintRead[MAXPLAYERS + 1];
+/** The items read for the open Paint Can menu. */
 static ArrayList s_PaintTargets[MAXPLAYERS + 1];
 /** The can being used: its inventory id and name, and the item being painted. */
 static char s_PaintCanId[MAXPLAYERS + 1][ITEM_ID_LEN];
@@ -92,7 +95,8 @@ void Paint_Use(int client)
 	strcopy(s_PaintCanName[client], sizeof(s_PaintCanName[]), canName);
 	delete s_PaintTargets[client];
 	s_PaintTargets[client] = new ArrayList(sizeof(PaintTarget));
-	if (!Paint_Read(client, "Name Tag", Paint_OnTags))
+	s_iPaintRead[client] = 0;
+	if (!Paint_Read(client, s_sPaintTypes[0], Paint_OnRows))
 	{
 		Items_Unavailable(client);
 		return;
@@ -142,11 +146,11 @@ static void Paint_Failed(int client)
 {
 	if (Titan_HideLoading(client))
 	{
-		Titan_LoadingFailed(client, "Your name tags and titles did not load.");
+		Titan_LoadingFailed(client, "Your paintable items did not load.");
 	}
 }
 
-public void Paint_OnTags(int status, JSON body, const char[] error, any data)
+public void Paint_OnRows(int status, JSON body, const char[] error, any data)
 {
 	int client = Items_RequestClient(data);
 	if (client == 0)
@@ -159,38 +163,27 @@ public void Paint_OnTags(int status, JSON body, const char[] error, any data)
 		return;
 	}
 	Paint_AddRows(client, body);
-	if (!Paint_Read(client, PAINT_TITLE_TYPE, Paint_OnTitles))
+	s_iPaintRead[client]++;
+	if (s_iPaintRead[client] < sizeof(s_sPaintTypes))
 	{
-		Paint_Failed(client);
+		if (!Paint_Read(client, s_sPaintTypes[s_iPaintRead[client]], Paint_OnRows))
+		{
+			Paint_Failed(client);
+		}
+		return;
+	}
+	if (Titan_HideLoading(client))
+	{
+		Paint_Menu(client);
 	}
 }
 
-public void Paint_OnTitles(int status, JSON body, const char[] error, any data)
-{
-	int client = Items_RequestClient(data);
-	if (client == 0)
-	{
-		return;
-	}
-	if (status != 200)
-	{
-		Paint_Failed(client);
-		return;
-	}
-	if (!Titan_HideLoading(client))
-	{
-		return;
-	}
-	Paint_AddRows(client, body);
-	Paint_Menu(client);
-}
-
-/** The name tags and titles the can may paint; a row carries the item and the can. */
+/** The items the can may paint; a row carries the item and the can. */
 static void Paint_Menu(int client)
 {
 	if (s_PaintTargets[client] == null || s_PaintTargets[client].Length == 0)
 	{
-		PrintToChat(client, "%s You have no name tags or titles to paint.", CHAT_TAG);
+		PrintToChat(client, "%s You have no name tag, title, trail or backbling to paint.", CHAT_TAG);
 		Inspect_Panel(client);
 		return;
 	}

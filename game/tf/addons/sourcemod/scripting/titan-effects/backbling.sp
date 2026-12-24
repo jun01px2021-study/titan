@@ -64,7 +64,6 @@ static const float s_fBack[] =
 	-5.0  // Engineer
 };
 
-static int s_iBackbling[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 /** What the model on the back was made for; anything else needs a new one. */
 static int s_iRow[MAXPLAYERS + 1];
 static int s_iBody[MAXPLAYERS + 1];
@@ -126,6 +125,16 @@ static bool Backbling_Shows(int client)
 		&& !Effects_IsGhost(client) && LookupEntityAttachment(client, BACKBLING_ATTACHMENT) != 0;
 }
 
+/** The paint of the worn copy may have changed (Trail_OnLoadoutChanged does the same). */
+void Backbling_OnLoadoutChanged(int client)
+{
+	int prop = EntRefToEntIndex(g_iBackblingRef[client]);
+	if (prop > MaxClients)
+	{
+		Paint_Apply(prop, g_sBackblingPaint[client]);
+	}
+}
+
 /** Puts it on, takes it off, or makes a new one for another item, class, body or size. */
 static void Backbling_Check(int client)
 {
@@ -134,7 +143,7 @@ static void Backbling_Check(int client)
 		Backbling_Remove(client);
 		return;
 	}
-	if (EntRefToEntIndex(s_iBackbling[client]) > MaxClients && s_iRow[client] == g_iBackbling[client]
+	if (EntRefToEntIndex(g_iBackblingRef[client]) > MaxClients && s_iRow[client] == g_iBackbling[client]
 		&& s_eClass[client] == TF2_GetPlayerClass(client)
 		&& s_iBody[client] == GetEntProp(client, Prop_Send, "m_nModelIndex")
 		&& s_fSize[client] == GetEntPropFloat(client, Prop_Send, "m_flModelScale"))
@@ -180,14 +189,15 @@ static void Backbling_Put(int client)
 	angles[0] = s_Backblings[row].pitch;
 	angles[1] = s_Backblings[row].yaw;
 	TeleportEntity(prop, pos, angles, NULL_VECTOR);
-	s_iBackbling[client] = EntIndexToEntRef(prop);
+	Paint_Apply(prop, g_sBackblingPaint[client]);
+	g_iBackblingRef[client] = EntIndexToEntRef(prop);
 	SDKHook(prop, SDKHook_SetTransmit, Hook_Backbling);
 }
 
 void Backbling_Remove(int client)
 {
-	int prop = EntRefToEntIndex(s_iBackbling[client]);
-	s_iBackbling[client] = INVALID_ENT_REFERENCE;
+	int prop = EntRefToEntIndex(g_iBackblingRef[client]);
+	g_iBackblingRef[client] = INVALID_ENT_REFERENCE;
 	if (prop > MaxClients && IsValidEntity(prop))
 	{
 		RemoveEntity(prop);

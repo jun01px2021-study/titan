@@ -6,6 +6,8 @@
 #define PAINT_CAN_TYPE    "Paint Can"
 #define PAINT_CUSTOM_KEY  "custom"
 #define PAINT_TITLE_TYPE  "Player Title"
+#define PAINT_TRAIL_TYPE  "Trail" // tinted by titan-effects/paint.sp (#309)
+#define PAINT_BACKBLING_TYPE "Backbling"
 #define TITLE_RESIZER_TYPE "Title Resizer" // @hype/contracts/title-size (#1676): used like a Paint Can, always on the site
 #define NAMING_TAG_TYPE    "Naming Tag" // @hype/contracts/item-tags (#1358): the text is written on the site
 #define DESCRIPTION_TAG_TYPE "Description Tag"
@@ -48,21 +50,27 @@ stock bool Paint_IsCustom(const char[] fn)
 	return StrEqual(key, PAINT_CUSTOM_KEY, false);
 }
 
+/** Does a paint tint the picture or model of this type (contract TINTED_TYPES)? */
+stock bool Paint_IsTinted(const char[] type)
+{
+	return StrEqual(type, PAINT_TRAIL_TYPE) || StrEqual(type, PAINT_BACKBLING_TYPE);
+}
+
 /**
- * Can a Paint Can be used on an item of this type? Name tags and player
- * titles (contract PAINTABLE_TYPES), never a Passive Name Tag or a Building
- * Title.
+ * Can a Paint Can be used on an item of this type? Name tags, player
+ * titles, trails and backblings (contract PAINTABLE_TYPES), never a Passive
+ * Name Tag or a Building Title.
  */
 stock bool Paint_IsTarget(const char[] type)
 {
-	if (StrEqual(type, PAINT_TITLE_TYPE))
+	if (StrEqual(type, PAINT_TITLE_TYPE) || Paint_IsTinted(type))
 	{
 		return true;
 	}
 	return StrContains(type, "Name Tag") != -1 && StrContains(type, "Passive") == -1;
 }
 
-/** The menu row of a paintable item: "Title: <name>" or "Name Tag: <name>" (its own prefix taken off). */
+/** The menu row of a paintable item: "Title: <name>", "Trail: <name>", "Backbling: <name>" or "Name Tag: <name>" (its own prefix taken off). */
 stock void Paint_TargetLabel(const char[] type, const char[] name, char[] out, int maxlen)
 {
 	char words[128];
@@ -70,7 +78,14 @@ stock void Paint_TargetLabel(const char[] type, const char[] name, char[] out, i
 	ReplaceString(words, sizeof(words), "Limited Name Tag: ", "");
 	ReplaceString(words, sizeof(words), "Name Tag: ", "");
 	ReplaceString(words, sizeof(words), "*", "");
+	ReplaceString(words, sizeof(words), "Trail: ", "");
+	ReplaceString(words, sizeof(words), "Backbling: ", "");
 	TrimString(words);
+	if (Paint_IsTinted(type))
+	{
+		Format(out, maxlen, "%s: %s", type, words);
+		return;
+	}
 	Format(out, maxlen, "%s: %s", StrEqual(type, PAINT_TITLE_TYPE) ? "Title" : "Name Tag", words);
 }
 

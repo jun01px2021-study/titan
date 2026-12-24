@@ -76,13 +76,14 @@ export function useMercWorld(options: {
 	const { canvas, cls, frame, team } = options;
 	const { color, type } = options.look;
 	const sprite = options.look.sprite ?? null;
+	const tint = options.look.tint ?? null;
 	const emote = options.emote ?? null;
 	const [status, setStatus] = useState<MercStatus>("waiting");
 	const [world, setWorld] = useState<MercWorld | null>(null);
 	const onScreen = useOnScreen(frame);
 	const reduced = useReducedMotion();
-	const latest = useRef({ cls, look: { color, sprite, type }, team });
-	latest.current = { cls, look: { color, sprite, type }, team };
+	const latest = useRef({ cls, look: { color, sprite, tint, type }, team });
+	latest.current = { cls, look: { color, sprite, tint, type }, team };
 	const still = useRef(reduced);
 	still.current = reduced;
 	const started = useRef<boolean>(false);
@@ -157,13 +158,13 @@ export function useMercWorld(options: {
 		}
 		let live = true;
 		world
-			.setTrail({ color, sprite, type })
+			.setTrail({ color, sprite, tint, type })
 			.then(() => live && still.current && world.layStill())
 			.catch(() => undefined);
 		return () => {
 			live = false;
 		};
-	}, [color, sprite, type, world]);
+	}, [color, sprite, tint, type, world]);
 
 	useEffect(() => {
 		if (!world) {

@@ -4,6 +4,8 @@ import type { InventoryRow } from "@hype/contracts/inventory";
 import {
 	CUSTOM_PAINT_KEY,
 	DEFAULT_CUSTOM_SPEC,
+	isTintedItemType,
+	PAINTABLE_WORDS,
 	paintName,
 	parsePaintSpec,
 	shownColourSpec,
@@ -41,53 +43,73 @@ import { applyPaint } from "./paint-api";
 import { type CanLook, shownWords, takesPaint } from "./paint-look";
 import { PaintPreview } from "./paint-preview";
 import { PaintSwatch } from "./paint-swatch";
+import { PaintTintPreview } from "./paint-tint-preview";
 
-type Kind = "tag" | "title";
+type Kind = "backbling" | "tag" | "title" | "trail";
 
-const CATEGORY: Record<Kind, string> = {
-	tag: "Name Tag",
-	title: TITLE_ITEM_TYPE,
-};
+/** The kinds of item a can paints, in the order of the buttons. */
+const KINDS: readonly { kind: Kind; label: string; type: string }[] = [
+	{ kind: "tag", label: "Name tags", type: "Name Tag" },
+	{ kind: "title", label: "Titles", type: TITLE_ITEM_TYPE },
+	{ kind: "trail", label: "Trails", type: "Trail" },
+	{ kind: "backbling", label: "Backblings", type: "Backbling" },
+];
+const isKind = (value: unknown): value is Kind =>
+	KINDS.some(({ kind }) => kind === value);
+
+/** The owned copies of each kind. */
+function usePaintTargets(open: boolean): Record<Kind, ToolTargets> {
+	const read = { enabled: open, fits: takesPaint };
+	return {
+		backbling: useToolTargets({ category: "Backbling", ...read }),
+		tag: useToolTargets({ category: "Name Tag", ...read }),
+		title: useToolTargets({ category: TITLE_ITEM_TYPE, ...read }),
+		trail: useToolTargets({ category: "Trail", ...read }),
+	};
+}
 
 const ON =
 	"bg-tint aria-pressed:bg-brand aria-pressed:text-brand-foreground aria-pressed:hover:bg-brand";
 
-/** Name tags or titles, and the copies of that kind to pick from. */
+/** The kinds of item, and the copies of that kind to pick from. */
 function TargetList({
 	kind,
 	onKind,
-	tags,
-	titles,
+	targets,
 	target,
 	onPick,
 	spec,
 }: {
 	kind: Kind;
 	onKind: (kind: Kind) => void;
-	tags: ToolTargets;
-	titles: ToolTargets;
+	targets: Record<Kind, ToolTargets>;
 	target: InventoryRow | null;
 	onPick: (id: string) => void;
 	spec: string;
 }) {
+	const words = KINDS.find((one) => one.kind === kind)?.label ?? "";
 	return (
 		<div className="grid gap-2">
 			<ToggleGroup
 				aria-label="What to paint"
+				className="flex-wrap"
 				onValueChange={(next) => {
-					if (next[0] === "tag" || next[0] === "title") {
+					if (isKind(next[0])) {
 						onKind(next[0]);
 					}
 				}}
 				size="sm"
 				value={[kind]}
 			>
-				<ToggleGroupItem className={ON} value="tag">
-					Name tags{tags.data ? ` (${tags.data.length})` : ""}
-				</ToggleGroupItem>
-				<ToggleGroupItem className={ON} value="title">
-					Titles{titles.data ? ` (${titles.data.length})` : ""}
-				</ToggleGroupItem>
+				{KINDS.map(({ kind: value, label }) => {
+					const { data } = targets[value];
+					return (
+						<ToggleGroupItem className={ON} key={value} value={value}>
+							{label}
+							{data ? ` (${data.length})` : ""}
+						</ToggleGroupItem>
+					);
+				})}
 			</ToggleGroup>
 			<ToolTargetList
 				markOf={(row) =>
@@ -99,19 +121,35 @@ function TargetList({
 					) : null
 				}
 				onPick={onPick}
-				query={kind === "tag" ? tags : titles}
+				query={targets[kind]}
 				// The chosen one wears the can's paint, so the pick shows at a glance.
 				specOf={(row, active) => (active && spec) || shownColourSpec(row)}
 				target={target}
-				words={kind === "tag" ? "name tags" : "titles"}
+				words={words.toLowerCase()}
 			/>
 		</div>
 	);
 }
 
+/** The picked copy, now and painted. */
+function Preview({ row, spec }: { row: InventoryRow; spec: string }) {
+	if (isTintedItemType(row.type)) {
+		return <PaintTintPreview row={row} spec={spec} />;
+	}
+	return (
+		<PaintPreview
+			after={spec}
+			before={shownColourSpec(row)}
+			type={row.type}
+			words={shownWords(row.name)}
+		/>
+	);
+}
+
 /**
- * Using a Paint Can (#1357): pick one of your name tags or titles, see it
- * painted in the game's chat beside your name, and paint it. The Custom
+ * Using a Paint Can (#1357): pick one of your name tags, titles, trails or
+ * backblings, see it painted (words in the game's chat beside your name, a
+ * trail or backbling as its tinted picture, #309), and paint it. The Custom
  * Paint Can first takes its colour or gradient (CustomPaintEditor). On a
  * phone the window is the bottom drawer every dialog is, and scrolls.
  */
@@ -131,7 +169,7 @@ export function PaintPicker({
 	onDone?: () => void;
 }) {
 	const custom = look.key === CUSTOM_PAINT_KEY;
-	const [chosenKind, setKind] = useState<Kind>("tag");
+	const [chosenKind, setKind] = useState<Kind | null>(null);
 	const [chosenId, setChosenId] = useState<string | null>(null);
 	const [customSpec, setCustomSpec] = useState(DEFAULT_CUSTOM_SPEC);
 	const invalidate = useInvalidateInventory();
@@ -142,23 +180,11 @@ export function PaintPicker({
 		}
 		onOpenChange(next);
 	};
-	const tags = useToolTargets({
-		category: CATEGORY.tag,
-		enabled: open,
-		fits: takesPaint,
-	});
-	const titles = useToolTargets({
-		category: CATEGORY.title,
-		enabled: open,
-		fits: takesPaint,
-	});
-
-	const noTags = tags.data?.length === 0;
-	const noTitles = titles.data?.length === 0;
-	// Open on the kind they own: titles only when they own no name tag.
-	const kind: Kind =
-		chosenKind === "tag" && noTags && !noTitles ? "title" : chosenKind;
-	const rows = (kind === "tag" ? tags.data : titles.data) ?? [];
+	const targets = usePaintTargets(open);
+	// Open on the first kind they own something of.
+	const owned = KINDS.find(({ kind: one }) => targets[one].data?.length !== 0);
+	const kind: Kind = chosenKind ?? owned?.kind ?? "tag";
+	const rows = targets[kind].data ?? [];
 	const target = rows.find((row) => row.id === chosenId) ?? rows[0] ?? null;
 	const spec = custom ? (parsePaintSpec(customSpec) ?? "") : look.spec;
 	const name = custom ? paintName({ key: look.key, spec }) : look.name;
@@ -185,30 +211,17 @@ export function PaintPicker({
 							{custom ? "Custom Paint Can" : `Paint: ${look.name}`}
 						</DialogTitle>
 						<DialogDescription>
-							Recolours one of your name tags or titles, in chat, on your
-							profile and in game. Painting again changes the colour; you can
-							take the paint off any time. The can is used up.
+							Recolours one {PAINTABLE_WORDS} of yours, on the site and in game.
+							Painting again changes the colour; you can take the paint off any
+							time. The can is used up.
 						</DialogDescription>
 					</DialogHeader>
 				)}
 				{custom ? (
 					<CustomPaintEditor onChange={setCustomSpec} value={customSpec} />
 				) : null}
-				{target && spec ? (
-					<PaintPreview
-						after={spec}
-						before={shownColourSpec(target)}
-						type={target.type}
-						words={shownWords(target.name)}
-					/>
-				) : null}
-				{noTags && noTitles ? (
-					<NameTagShelf
-						note="Press a name tag to see it and buy it here, then paint it. Your Paint Can stays in your backpack until you do."
-						onOpen={shopItem.open}
-						title="You do not own a name tag or title to paint yet."
-					/>
-				) : (
+				{target && spec ? <Preview row={target} spec={spec} /> : null}
+				{owned ? (
 					<TargetList
 						kind={kind}
 						onKind={(next) => {
@@ -217,9 +230,14 @@ export function PaintPicker({
 						}}
 						onPick={setChosenId}
 						spec={spec}
-						tags={tags}
 						target={target}
-						titles={titles}
+						targets={targets}
+					/>
+				) : (
+					<NameTagShelf
+						note="Press a name tag to see it and buy it here, then paint it. Your Paint Can stays in your backpack until you do."
+						onOpen={shopItem.open}
+						title={`You do not own a ${PAINTABLE_WORDS} to paint yet.`}
 					/>
 				)}
 				{shopItem.view}

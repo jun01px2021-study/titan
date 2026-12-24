@@ -1,6 +1,7 @@
 // Paint Cans (#1357), like TF2's paint. The owner spends one Paint Can on a
-// name tag or title copy they hold: the copy's `paint` (its can's key and
-// colour spec, @hype/contracts/item-paint) replaces whatever paint it had.
+// name tag, title, trail or backbling copy they hold: the copy's `paint` (its
+// can's key and colour spec, @hype/contracts/item-paint) replaces whatever
+// paint it had.
 // The Custom Paint Can takes the owner's own colour or gradient (`spec`).
 // Removing the paint gives the copy its own colour back; the can stays used.
 //
@@ -33,7 +34,7 @@ export type StoredItemPaint = ToolMarks["paint"];
 export interface ApplyPaintInput {
 	/** The Paint Can copy to spend. */
 	canId: Id;
-	/** The name tag or title copy to paint. */
+	/** The copy to paint, of a paintable type. */
 	itemId: Id;
 	/** The colour of a Custom Paint Can: "RRGGBB" or a gradient spec. */
 	spec?: string | null;
@@ -68,7 +69,7 @@ const PAINT_CAN_TOOL: ToolItem<"paint", string | null> = {
 		new InventoryError(
 			409,
 			"NOT_PAINTABLE",
-			"Only name tags and titles can be painted."
+			"Only name tags, titles, trails and backblings can be painted."
 		),
 	use(can, spec, at) {
 		const key = paintCanKeyOf(can);
@@ -102,7 +103,7 @@ const toResult = ({ mark, ...rest }: ToolResult<"paint">): PaintResult => ({
 });
 
 /**
- * Paint one of the owner's name tags or titles with one of their Paint Cans.
+ * Paint one of the owner's paintable items with one of their Paint Cans.
  * A copy that is already painted is painted over. The Custom Paint Can needs
  * `spec`; a preset can ignores it.
  */

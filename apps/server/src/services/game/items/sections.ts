@@ -10,7 +10,9 @@
 import { failChanceOf } from "@hype/contracts/item-fail-chance";
 import {
 	type ItemPaint,
+	isColouredTextType,
 	isPaintableItemType,
+	isTintedItemType,
 	paintColour,
 	paintGradient,
 } from "@hype/contracts/item-paint";
@@ -192,15 +194,19 @@ async function withoutPresents<T extends { itemId?: ObjectId | null }>(
 }
 
 /**
- * A name tag or title slot as its paint shows it (#1357): the paint's colour
- * in `function`, a gradient paint's spec in `gradient`.
+ * A slot as its paint shows it (#1357): of a name tag or title the paint's
+ * colour in `function`, a gradient paint's spec in `gradient`. A trail or
+ * backbling (#309) keeps its `function` and has the whole spec in `paint`.
  */
 function painted(
 	view: LoadoutSlotView,
 	paint: ItemPaint | null | undefined
 ): LoadoutSlotView {
 	const colour = paint ? paintColour(paint) : "";
-	if (!(paint && colour && isPaintableItemType(view.type))) {
+	if (paint && colour && isTintedItemType(view.type)) {
+		return { ...view, paint: paint.spec };
+	}
+	if (!(paint && colour && isColouredTextType(view.type))) {
 		return view;
 	}
 	const gradient = paintGradient(paint);
@@ -239,7 +245,7 @@ function marked(
 ): LoadoutSlotView {
 	const paint = painted(view, marks?.paint);
 	const shown =
-		hasStyle(marks, "still") && isPaintableItemType(view.type)
+		hasStyle(marks, "still") && isColouredTextType(view.type)
 			? stilled(paint)
 			: paint;
 	const effect = canBeUnusual(view.type) ? unusualView(marks?.unusual) : null;
@@ -262,7 +268,7 @@ const marksOfRow = ({ paint, styles, unusual }: CopyMarks): CopyMarks => ({
 type HeldCopy = WornCandidate & { _id: ObjectId; itemId: ObjectId };
 
 /**
- * The copies a worn name tag, title or building title may show, by item id: the
+ * The copies a worn paintable item or building title may show, by item id: the
  * `picked` ones and those that look different, of all they hold unwrapped.
  * Which one it is, is the site's choice (../../inventory/worn-copy.ts), so the
  * look is that of the title over the head, a resized one (#1676) too.

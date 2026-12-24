@@ -353,6 +353,7 @@ export function ItemPreview({
 				compact={compact}
 				kind={kind}
 				name={plainText(item.name)}
+				paint={item.paint?.spec}
 				sprite={itemImageUrl(item.image)}
 				unusual={item.unusual}
 			/>

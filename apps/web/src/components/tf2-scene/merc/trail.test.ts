@@ -116,6 +116,11 @@ describe("item trails (titan-effects/trail.sp)", () => {
 	test("draw the item's sprite in white, for 1 second, added on top", () => {
 		expect(lookSprite(look)).toBe("/t.png");
 		expect(lookRgb(look)).toEqual([255, 255, 255]);
+		// A paint tints it (#309); a gradient moves on with the time.
+		expect(lookRgb({ ...look, tint: "66FF00" })).toEqual([102, 255, 0]);
+		const moving = { ...look, tint: "pulse 2 FF0000 0000FF" };
+		expect(lookRgb(moving, 0)).toEqual([255, 0, 0]);
+		expect(lookRgb(moving, 1)).toEqual([0, 0, 255]);
 		expect(trailSpec(look)).toBe(ITEM_TRAIL);
 		expect(ITEM_TRAIL).toEqual({
 			additive: true,

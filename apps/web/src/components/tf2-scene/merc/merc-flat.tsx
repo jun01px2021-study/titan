@@ -1,5 +1,6 @@
 "use client";
 
+import { paintTintAt } from "@hype/contracts/item-paint";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -46,14 +47,15 @@ function useSprite(url: string | null): Pixels | null {
 /**
  * The trail as one flat strip, for browsers without the 3D scene and for
  * the item hover card: the Titan+ trail tinted its colour, or a Trail
- * item's own sprite repeating along it.
+ * item's own sprite repeating along it, in its paint (a gradient's first
+ * colour: the strip stands still).
  */
 export function MercFlat({ look }: { look: TrailLook }) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const url = lookSprite(look);
 	const sprite = useSprite(url);
 	const item = Boolean(look.sprite);
-	const { color } = look;
+	const { color, tint } = look;
 
 	useEffect(() => {
 		const element = canvas.current;
@@ -62,6 +64,7 @@ export function MercFlat({ look }: { look: TrailLook }) {
 			return;
 		}
 		const profile = item ? null : edgeProfile(sprite);
+		const rgb = item ? paintTintAt(tint) : trailRgb(color);
 		const paint = () => {
 			const scale = Math.min(window.devicePixelRatio || 1, 2);
 			const width = Math.max(1, Math.round(element.clientWidth * scale));
@@ -70,9 +73,9 @@ export function MercFlat({ look }: { look: TrailLook }) {
 			element.height = height;
 			const pixels = context.createImageData(width, height);
 			if (profile) {
-				paintStrip(pixels, profile, trailRgb(color));
+				paintStrip(pixels, profile, rgb);
 			} else {
-				paintItemStrip(pixels, sprite);
+				paintItemStrip(pixels, sprite, rgb);
 			}
 			context.putImageData(pixels, 0, 0);
 		};
@@ -80,7 +83,7 @@ export function MercFlat({ look }: { look: TrailLook }) {
 		const observer = new ResizeObserver(paint);
 		observer.observe(element);
 		return () => observer.disconnect();
-	}, [color, item, sprite]);
+	}, [color, item, sprite, tint]);
 
 	if (!url) {
 		return (

@@ -7,6 +7,9 @@ import { plainText } from "@hype/contracts/colour-codes";
 import {
 	CUSTOM_PAINT_KEY,
 	type ItemPaint,
+	type ItemPaintView,
+	isPaintableItemType,
+	isTintedItemType,
 	PAINT_CAN_TYPE,
 	PAINT_CANS,
 	type PaintCan,
@@ -150,19 +153,47 @@ export function paintFirstColour(spec: string | null | undefined): string {
 	return specSolid(spec) ?? "#FFFFFF";
 }
 
-/** Item types a Paint Can is used on: every kind of name tag and titles. */
-export const takesPaint = (type: string | null | undefined): boolean => {
-	const text = (type ?? "").trim();
-	return text.includes("Name Tag") || isTitleItemType(text);
+/** Can a Paint Can be used on this item type? The server's own rule. */
+export const takesPaint = isPaintableItemType;
+
+/** What a paintable item is, in a word or two: "Title", "Name tag", "Trail". */
+export const paintedKind = (type: string): string => {
+	if (isTitleItemType(type)) {
+		return "Title";
+	}
+	return isTintedItemType(type) ? type.trim() : "Name tag";
 };
+
+/**
+ * A copy as it looks in the colour `spec`, for a picture of it: words are
+ * drawn in that colour, a trail or backbling is tinted with it (#309).
+ */
+export function inColour<
+	T extends {
+		function?: string | null;
+		paint?: ItemPaintView | null;
+		type: string;
+	},
+>(item: T, spec: string) {
+	if (!isTintedItemType(item.type)) {
+		return { ...item, function: spec, paint: null };
+	}
+	const valid = parsePaintSpec(spec);
+	return {
+		...item,
+		paint: valid ? { at: "", key: CUSTOM_PAINT_KEY, spec: valid } : null,
+	};
+}
 
 const TAG_PREFIX = /^(?:limited |signature )?name tag:\s*/i;
 const TITLE_PREFIX = /^(?:player )?title:\s*/i;
+const TINTED_PREFIX = /^(?:trail|backbling):\s*/i;
 
-/** The words a name tag or title shows: its name without the kind and "*". */
+/** The words a name tag or title shows, or what a trail is called: the name without the kind and "*". */
 export const shownWords = (name: string): string =>
 	plainText(name)
 		.replace(TAG_PREFIX, "")
 		.replace(TITLE_PREFIX, "")
+		.replace(TINTED_PREFIX, "")
 		.replaceAll("*", "")
 		.trim();

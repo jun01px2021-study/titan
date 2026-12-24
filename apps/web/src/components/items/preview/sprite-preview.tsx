@@ -22,9 +22,10 @@ const UnusualPicture = dynamic(() =>
 const CAPTION = "text-muted-foreground text-xs";
 
 /** The Titan+ fields go unused once the item's sprite is set. */
-const trailLook = (sprite: string): TrailLook => ({
+const trailLook = (sprite: string, tint?: string | null): TrailLook => ({
 	color: "",
 	sprite,
+	tint,
 	type: 1,
 });
 
@@ -44,6 +45,7 @@ export function SpritePreview({
 	sprite,
 	name,
 	unusual,
+	paint,
 	compact = false,
 	className,
 }: {
@@ -53,6 +55,8 @@ export function SpritePreview({
 	name: string;
 	/** The effect of an Unusual copy, for what floats over the head. */
 	unusual?: UnusualEffectView | null;
+	/** The paint of a painted trail (#309), which tints it. */
+	paint?: string | null;
 	compact?: boolean;
 	className?: string;
 }) {
@@ -71,7 +75,7 @@ export function SpritePreview({
 				className="relative aspect-video w-full overflow-hidden rounded-md bg-[#2a241e]"
 				role="img"
 			>
-				<MercFlat look={trailLook(sprite)} />
+				<MercFlat look={trailLook(sprite, paint)} />
 			</div>
 		);
 	}
@@ -86,7 +90,7 @@ export function SpritePreview({
 						? `A Soldier running with ${name} behind him`
 						: `A Soldier running with ${name} over his head`
 				}
-				trail={trail ? trailLook(sprite) : NO_TRAIL}
+				trail={trail ? trailLook(sprite, paint) : NO_TRAIL}
 			/>
 			<figcaption className={CAPTION}>{CAPTIONS[kind]}</figcaption>
 		</figure>

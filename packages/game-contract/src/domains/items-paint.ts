@@ -11,7 +11,7 @@ import { ObjectIdString, SteamId64 } from "../common";
 export const ItemPaintBody = z.object({
 	/** The Paint Can copy (`inventoryId`). */
 	canId: ObjectIdString,
-	/** The name tag or title copy to paint (`inventoryId`). */
+	/** The name tag, title, trail or backbling copy to paint (`inventoryId`). */
 	itemId: ObjectIdString,
 	/** Custom Paint Can only: "RRGGBB" or "<sweep|pulse> <seconds> <RRGGBB>...". */
 	spec: z.string().trim().max(200).optional(),

@@ -59,6 +59,9 @@ void Test_IsTarget()
 	AssertTrue("player title", Paint_IsTarget("Player Title"));
 	AssertTrue("name tag", Paint_IsTarget("Name Tag"));
 	AssertTrue("limited name tag", Paint_IsTarget("Limited Name Tag"));
+	AssertTrue("trail", Paint_IsTarget("Trail"));
+	AssertTrue("backbling", Paint_IsTarget("Backbling"));
+	AssertFalse("an emote", Paint_IsTarget("Emote"));
 	AssertFalse("passive name tag", Paint_IsTarget("Passive Name Tag"));
 	AssertFalse("a paint can", Paint_IsTarget("Paint Can"));
 	AssertFalse("a weapon", Paint_IsTarget("Weapon"));
@@ -73,6 +76,10 @@ void Test_TargetLabel()
 	AssertStrEq("limited prefix and stars taken off", label, "Name Tag: Winter");
 	Paint_TargetLabel("Player Title", "The Unbreakable", label, sizeof(label));
 	AssertStrEq("title", label, "Title: The Unbreakable");
+	Paint_TargetLabel("Trail", "Trail: Rainbow", label, sizeof(label));
+	AssertStrEq("trail", label, "Trail: Rainbow");
+	Paint_TargetLabel("Backbling", "Oil Drum", label, sizeof(label));
+	AssertStrEq("backbling", label, "Backbling: Oil Drum");
 }
 
 void Test_FallbackLine()

@@ -2,7 +2,8 @@
 // a chest definition's pools are the same for every player. Every pool comes
 // from `chestDropFilter` + `dropCandidates`, the exact filter `openChest`
 // draws from, so the list and the opening can never disagree. The odds of an
-// Unusual title or gravestone (#1449, #1722) come from ./unusual.ts, which rolls them too.
+// Unusual title or gravestone (#1449, #1722) come from ./unusual.ts, which rolls them too;
+// the chance of a painted item (#309) from ./found-paint.ts.
 import type {
 	ChestContents,
 	ChestContentsPool,
@@ -14,6 +15,7 @@ import { toItemDefView } from "./catalog";
 import { CHEST_UPGRADE_CHANCE_PCT } from "./chest-reel";
 import { chestDropFilter } from "./chests";
 import { InventoryError } from "./errors";
+import { paintedChance } from "./found-paint";
 import { dropCandidates, type Id, type StoreItemDoc } from "./items";
 import { chestWeaponOdds, poolShare } from "./random-weapons/chest";
 import { getRandomWeaponSettings } from "./random-weapons/settings";
@@ -75,7 +77,10 @@ export async function chestContents(itemId: Id): Promise<ChestContents> {
 		chest.function === "Chest" ? chestDropFilter(chest, true) : null;
 	const settings = await getRandomWeaponSettings();
 	const share = poolShare(chest, settings);
-	const [pools, unusual] = await Promise.all([
+	const all = [base, ...(upgrade ? [upgrade] : [])].map((filter) =>
+		dropCandidates(filter)
+	);
+	const [pools, unusual, paintedChancePct] = await Promise.all([
 		Promise.all([
 			pool(
 				"base",
@@ -86,14 +91,12 @@ export async function chestContents(itemId: Id): Promise<ChestContents> {
 				? [pool("upgrade", upgrade, share * CHEST_UPGRADE_CHANCE_PCT)]
 				: []),
 		]),
-		unusualOdds(
-			[base, ...(upgrade ? [upgrade] : [])].map((filter) =>
-				dropCandidates(filter)
-			)
-		),
+		unusualOdds(all),
+		paintedChance(all),
 	]);
 	return {
 		chest: toItemDefView(chest),
+		paintedChancePct,
 		pools,
 		randomWeapon: chestWeaponOdds(chest, settings),
 		unusual,

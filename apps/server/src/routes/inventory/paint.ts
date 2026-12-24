@@ -1,4 +1,4 @@
-// Paint Cans (#1357): paint one of your name tags or titles with a Paint Can
+// Paint Cans (#1357): paint one of your name tags, titles, trails or backblings with a Paint Can
 // you own, or take its paint off. The service decides everything (ownership,
 // paintable item, the can, the custom colour); both routes answer with the
 // copy as it is now.
@@ -47,14 +47,14 @@ export const paintRoutes = new Hono<AppEnv>()
 		"/items/:id/paint",
 		describe({
 			description:
-				"Spends one of your Paint Cans on one of your name tags or titles: the item shows the can's colour everywhere (chat, profile, item cards, in game) and reads Paint Color: <name>. Painting a painted item replaces its colour. The Custom Paint Can needs `spec`: RRGGBB, or a gradient `<sweep|pulse> <seconds> <RRGGBB> <RRGGBB>...` of 2 to 8 colours.",
+				"Spends one of your Paint Cans on one of your name tags, titles, trails or backblings: the item shows the can's colour everywhere (chat, profile, item cards, in game) and reads Paint Color: <name>. Painting a painted item replaces its colour. The Custom Paint Can needs `spec`: RRGGBB, or a gradient `<sweep|pulse> <seconds> <RRGGBB> <RRGGBB>...` of 2 to 8 colours.",
 			errors: [
 				...ERRORS,
 				{ code: "NOT_A_PAINT_CAN", status: 400 },
 				{ code: "INVALID_PAINT", status: 400 },
 			],
 			response: resultView,
-			summary: "Paint a name tag or title with a Paint Can",
+			summary: "Paint a name tag, title, trail or backbling with a Paint Can",
 			tags: ["inventory"],
 		}),
 		requireUser,
@@ -77,10 +77,10 @@ export const paintRoutes = new Hono<AppEnv>()
 		"/items/:id/paint",
 		describe({
 			description:
-				"Takes the paint off one of your name tags or titles: it shows its own colour again. The Paint Can is not given back.",
+				"Takes the paint off one of your name tags, titles, trails or backblings: it shows its own colours again. The Paint Can is not given back.",
 			errors: [...ERRORS, { code: "NOT_PAINTED", status: 409 }],
 			response: resultView,
-			summary: "Remove the paint from a name tag or title",
+			summary: "Remove the paint from an item",
 			tags: ["inventory"],
 		}),
 		requireUser,

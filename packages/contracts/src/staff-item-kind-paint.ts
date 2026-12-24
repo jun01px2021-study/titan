@@ -20,7 +20,7 @@ export const PAINT_FUNCTION_FORMAT = new RegExp(
 
 export const PAINT_CAN_ITEM_KIND: ItemKindDef = {
 	group: "cosmetic",
-	hint: "The paint in the can: a known paint, or a colour or gradient of its own. Used up on one name tag or title.",
+	hint: "The paint in the can: a known paint, or a colour or gradient of its own. Used up on one name tag, title, trail or backbling.",
 	id: "paintCan",
 	input: "paint",
 	label: "Paint can",
