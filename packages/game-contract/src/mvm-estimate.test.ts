@@ -114,7 +114,9 @@ describe("star times from the mission", () => {
 		);
 		expect(waves).toHaveLength(3);
 		for (const i of [0, 1, 2, 3] as const) {
-			expect(times[i]).toBe(waves.reduce((sum, one) => sum + one[i], 0));
+			expect(times[i]).toBe(
+				waves.reduce((sum, one) => sum + (one?.[i] ?? 0), 0)
+			);
 		}
 	});
 
@@ -128,8 +130,37 @@ describe("star times from the mission", () => {
 		}
 	);
 
+	it("a wave nobody can read has no star times, the others keep theirs", () => {
+		const unknown = wave({ health: 0, robots: 0, spawnSec: 0 });
+		const long = wave({ spawnSec: 200 });
+		const { times, waves } = estimate(load([wave(), unknown, long]), solo);
+		const alone = estimate(load([wave(), long]), solo);
+		expect(waves).toEqual([
+			alone.waves[0] ?? null,
+			null,
+			alone.waves[1] ?? null,
+		]);
+		// It counts as the average of the others, up to the rounding of a wave.
+		const missing = times[0] - alone.times[0];
+		expect(Math.abs(missing - alone.times[0] / 2)).toBeLessThanOrEqual(
+			MVM_ESTIMATE.roundSec
+		);
+	});
+
+	it("a mission with too few readable waves counts as an unreadable one", () => {
+		const unknown = wave({ health: 0, robots: 0, spawnSec: 0 });
+		const plan = (waves: MvmWaveLoad[]) =>
+			mvmStarPlan({ ...NONE, load: load(waves), team: solo });
+		expect(plan([wave(), unknown])).not.toBeNull();
+		expect(plan([wave(), unknown, unknown])).toBeNull();
+		expect(plan([unknown])).toBeNull();
+	});
+
 	it("each star takes longer than the one above it", () => {
 		for (const times of estimate(oneWave, solo).waves) {
+			if (!times) {
+				throw new Error("no star times");
+			}
 			expect([...times].sort((a, b) => a - b)).toEqual(times);
 			expect(new Set(times).size).toBe(4);
 		}

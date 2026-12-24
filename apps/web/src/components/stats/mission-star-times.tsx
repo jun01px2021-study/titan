@@ -1,7 +1,7 @@
 // The time needed for each star count on a mission's page (#1893).
 import type {
 	MissionStars,
-	MissionStarTimes,
+	MissionWaveTimes,
 } from "@hype/contracts/mission-stars";
 import {
 	Table,
@@ -27,7 +27,8 @@ interface Row {
 	href?: Route;
 	label: string;
 	strong?: boolean;
-	times: MissionStarTimes;
+	/** Empty for a wave nobody knows the length of. */
+	times: MissionWaveTimes;
 }
 
 /** The mission and its waves for the picked team, else a row per team size. */
@@ -139,7 +140,7 @@ export function MissionStarTable({
 										className={`${CELL} text-right tabular-nums last:pr-4 sm:px-4 ${strong ? "font-bold" : ""}`}
 										key={count}
 									>
-										{missionTime(times[index] ?? 0)}
+										{times.length === 0 ? "-" : missionTime(times[index] ?? 0)}
 									</TableCell>
 								))}
 							</TableRow>

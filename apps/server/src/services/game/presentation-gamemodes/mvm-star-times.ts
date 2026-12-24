@@ -5,6 +5,10 @@
 // @hype/game-contract has the rules). `NovusStarTimes` keeps both. Without
 // either a mission has no star times, and nothing shows. Runs that finished
 // before their mission had star times are rated later by ./mvm-rate-again.ts.
+import type {
+	MissionTeamStars,
+	MissionWaveTimes,
+} from "@hype/contracts/mission-stars";
 import {
 	type mongoose,
 	NovusMissionCompletionModel,
@@ -98,14 +102,12 @@ export async function starPlanOf(
 	return planFrom(field, await readStored(field, session), loaded);
 }
 
+/** The waves of a plan as they are sent: an empty list for one without star times. */
+const sentWaves = (plan: MvmStarPlan | null): MissionWaveTimes[] =>
+	(plan?.waves ?? []).map((times): MissionWaveTimes => times ?? []);
+
 /** Star time rows read for one mission: a row per team size and name. */
 const MAX_TEAMS = 200;
-
-/** The star times of one team size. */
-export interface TeamStarPlan extends MvmStarPlan {
-	clears: number;
-	teamSize: number;
-}
 
 /**
  * The star times of a mission for every team size that has them, without
@@ -120,7 +122,7 @@ export async function starPlansOf(
 		teamSize,
 		x1000,
 	}: { extendedUpgrades: boolean; teamSize?: number; x1000: boolean }
-): Promise<TeamStarPlan[]> {
+): Promise<MissionTeamStars[]> {
 	if (names.length === 0) {
 		return [];
 	}
@@ -136,7 +138,7 @@ export async function starPlansOf(
 		.sort({ clears: -1, teamSize: 1 })
 		.limit(MAX_TEAMS)
 		.lean<(Stored & Pick<TimeField, "map" | "popfile" | "teamSize">)[]>();
-	const out = new Map<number, TeamStarPlan>();
+	const out = new Map<number, MissionTeamStars>();
 	for (const row of rows) {
 		const plan = planFrom({ ...row, extendedUpgrades, x1000 }, row, {});
 		if (plan && !out.has(row.teamSize)) {
@@ -144,7 +146,7 @@ export async function starPlansOf(
 				clears: row.clears,
 				teamSize: row.teamSize,
 				times: plan.times,
-				waves: plan.waves,
+				waves: sentWaves(plan),
 			});
 		}
 	}
@@ -201,7 +203,7 @@ export async function readStarTimes(
 		...best,
 		clears: stored?.clears ?? 0,
 		times: plan?.times ?? [],
-		waves: plan?.waves ?? [],
+		waves: sentWaves(plan),
 	};
 }
 

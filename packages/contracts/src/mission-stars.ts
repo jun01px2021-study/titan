@@ -9,6 +9,9 @@ import type { MissionBestStars } from "./mission-times";
  */
 export type MissionStarTimes = [number, number, number, number];
 
+/** The same of one wave, an empty list when nobody knows how long it takes. */
+export type MissionWaveTimes = MissionStarTimes | [];
+
 /** The star times of one team size, without run modifiers. */
 export interface MissionTeamStars {
 	/** Ranked clears the times take into account. */
@@ -17,7 +20,7 @@ export interface MissionTeamStars {
 	/** Of the whole mission. */
 	times: MissionStarTimes;
 	/** Of each wave, in order; empty when only the clears are known. */
-	waves: MissionStarTimes[];
+	waves: MissionWaveTimes[];
 }
 
 /** How fast a mission must be for its stars, at one difficulty. */

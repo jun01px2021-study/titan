@@ -60,7 +60,10 @@ export const MvmStarTimesResponseSchema = z.object({
 		})
 	),
 	times: MvmStarTimesSchema,
-	/** The star times of each wave; empty while they are not known. */
+	/**
+	 * The star times of each wave, an empty list for one without; empty while
+	 * none are known.
+	 */
 	waves: z.array(MvmStarTimesSchema),
 });
 export type MvmStarTimesResponse = z.infer<typeof MvmStarTimesResponseSchema>;

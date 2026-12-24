@@ -231,6 +231,34 @@ describe("mvm star times", () => {
 		expect(row?.starTimes).toEqual(LOAD_TIMES);
 	});
 
+	test("only a wave nobody can read goes without star times", async () => {
+		const sim = await server();
+		const nothing = Object.fromEntries(
+			Object.keys(LOAD.waves[0] ?? {}).map((key) => [key, 0])
+		);
+		const load = { ...LOAD, waves: LOAD.waves.with(1, nothing as never) };
+		const answer = await read(sim, { load });
+		expect(answer.times).toEqual(LOAD_TIMES); // it counts as the average
+		expect(answer.waves).toEqual(
+			LOAD.waves.map((_, i) => (i === 1 ? [] : [135, 170, 220, 300]))
+		);
+		await NovusWaveModel.insertMany(
+			LOAD.waves.map((_, i) => ({
+				...FIELD,
+				playedAt: new Date(),
+				steamId: B,
+				success: true,
+				time: 135,
+				unranked: "",
+				wave: i + 1,
+			}))
+		);
+		expect((await rateAgain()).waves).toBe(WAVES - 1);
+		expect(await NovusWaveModel.findOne({ wave: 2 }).lean()).not.toHaveProperty(
+			"stars"
+		);
+	});
+
 	test("a run with a modifier is rated with that modifier, and changes nothing for others", async () => {
 		const sim = await server();
 		const glass = await read(sim, { load: LOAD, mods: ["glass"] });

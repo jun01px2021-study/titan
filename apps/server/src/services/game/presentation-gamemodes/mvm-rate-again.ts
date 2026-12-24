@@ -120,13 +120,14 @@ async function rateRun(run: Run, unmodded: MvmStarPlan): Promise<boolean> {
 
 /** Stars for the ranked won waves of a mission that have none. */
 async function rateWaves(field: TimeField, plan: MvmStarPlan): Promise<number> {
+	const known = plan.waves.flatMap((times, i) => (times ? [i + 1] : []));
 	const { modifiedCount } = await NovusWaveModel.updateMany(
 		{
 			...sameGroup(field),
 			stars: { $exists: false },
 			success: true,
 			unranked: "",
-			wave: { $gte: 1, $lte: plan.waves.length },
+			wave: { $in: known },
 		},
 		[
 			{

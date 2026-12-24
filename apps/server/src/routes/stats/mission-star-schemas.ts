@@ -49,9 +49,9 @@ export const missionStarsResponse = z.object({
 				teamSize: z.number(),
 				times: starTimes,
 				waves: z
-					.array(starTimes)
+					.array(z.array(z.number()).max(4))
 					.describe(
-						"Of each wave, in order; empty when only the clears are known"
+						"Of each wave, in order, an empty list for a wave without star times; empty when only the clears are known"
 					),
 			})
 		)

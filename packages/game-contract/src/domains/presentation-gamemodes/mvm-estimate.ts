@@ -16,6 +16,8 @@ import { MVM_RATING, type MvmStarTimes, perStar } from "./mvm-rating";
 export const MVM_MAX_WAVES = 300;
 
 export const MVM_ESTIMATE = {
+	/** The share of a mission's waves that must be known for star times (#1981). */
+	knownWaves: 0.5,
 	/** What a run modifier does to the damage of the team. */
 	modDamage: {
 		bloodlust: 1,
@@ -50,7 +52,10 @@ const whole = (min: number, max: number) =>
 
 const HEALTH_MAX = 2_000_000_000;
 
-/** What one wave of the loaded mission file has; support robots never count. */
+/**
+ * What one wave of the loaded mission file has; support robots never count.
+ * All zeros: the file does not say how long this wave takes (#1981).
+ */
 export const MvmWaveLoad = z.object({
 	/** Health of the giants and bosses, as in the mission file. */
 	giantHealth: whole(0, HEALTH_MAX),
@@ -83,8 +88,11 @@ export const MvmMods = z.array(z.string().max(32)).max(16);
 export interface MvmStarPlan {
 	/** Star times of the whole mission. */
 	times: MvmStarTimes;
-	/** Star times per wave, empty when only the clears are known. */
-	waves: MvmStarTimes[];
+	/**
+	 * Star times per wave, null for one the mission file says nothing of; empty
+	 * when only the clears are known.
+	 */
+	waves: (MvmStarTimes | null)[];
 }
 
 interface TeamSetup {
@@ -92,6 +100,10 @@ interface TeamSetup {
 	teamSize: number;
 	x1000: boolean;
 }
+
+/** False for a wave whose length nobody knows: it has nothing to shoot. */
+export const isKnownWave = (wave: MvmWaveLoad): boolean =>
+	wave.robots + wave.giants + wave.tanks > 0;
 
 /** Health the team has to shoot down in a wave. */
 export function waveHealth(load: MvmLoad, wave: MvmWaveLoad): number {
@@ -117,22 +129,30 @@ export function teamDamage({ mods = [], teamSize, x1000 }: TeamSetup): number {
 	);
 }
 
-/** The seconds a good team is expected to need for each wave. */
+const sum = (numbers: readonly number[]) => numbers.reduce((a, b) => a + b, 0);
+
+/**
+ * The seconds a good team is expected to need for each wave. A wave nothing is
+ * known of counts as the average of the others.
+ */
 export function expectedWaveTimes(load: MvmLoad, team: TeamSetup): number[] {
 	const damage = teamDamage(team);
-	return load.waves.map(
-		(wave) =>
-			MVM_ESTIMATE.walkSec +
-			Math.max(wave.spawnSec, waveHealth(load, wave) / damage)
+	const known = load.waves.map((wave) =>
+		isKnownWave(wave)
+			? MVM_ESTIMATE.walkSec +
+				Math.max(wave.spawnSec, waveHealth(load, wave) / damage)
+			: null
 	);
+	const times = known.filter((time) => time !== null);
+	const average = sum(times) / Math.max(1, times.length);
+	return known.map((time) => time ?? average);
 }
-
-const sum = (numbers: readonly number[]) => numbers.reduce((a, b) => a + b, 0);
 
 /**
  * The star times of a mission and its waves, or null while nothing says how
  * long it takes. `clears` runs gave the times `cleared` (`clearedStarTimes`).
- * No wave time is below the time its robots need to spawn.
+ * No wave time is below the time its robots need to spawn. A mission of which
+ * too few waves are known counts as one that can't be read.
  */
 export function mvmStarPlan(input: {
 	cleared: MvmStarTimes | null;
@@ -141,7 +161,12 @@ export function mvmStarPlan(input: {
 	team: TeamSetup;
 }): MvmStarPlan | null {
 	const { cleared, clears, load, team } = input;
-	if (!load) {
+	const known = load?.waves.filter(isKnownWave).length ?? 0;
+	if (
+		!load ||
+		known === 0 ||
+		known < load.waves.length * MVM_ESTIMATE.knownWaves
+	) {
 		return cleared && clears >= MVM_RATING.clearsNeeded
 			? { times: cleared, waves: [] }
 			: null;
@@ -162,6 +187,9 @@ export function mvmStarPlan(input: {
 	);
 	return {
 		times: perStar((i) => sum(waves.map((wave) => wave[i]))),
-		waves,
+		waves: waves.map((times, n) => {
+			const wave = load.waves[n];
+			return wave && isKnownWave(wave) ? times : null;
+		}),
 	};
 }
