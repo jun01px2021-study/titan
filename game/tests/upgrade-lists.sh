@@ -36,11 +36,13 @@ SPCOMP=/tmp/sm/addons/sourcemod/scripting/spcomp64 SM_INCLUDE=/tmp/sm/addons/sou
 	bash "$ROOT/game/scripts/compile.sh" --out /tmp/plugins --define TITAN_BOTS_BUY titan-api.sp titan-mvm.sp >/tmp/compile.log 2>&1 \
 	|| { tail -n 60 /tmp/compile.log; die "the plugins do not compile"; }
 (cd "$ROOT/game/tests" && /tmp/sm/addons/sourcemod/scripting/spcomp64 upgrade-lists-test.sp -i/tmp/sm/addons/sourcemod/scripting/include -o/tmp/plugins/upgrade-lists-test.smx) || die "the test plugin does not compile"
+SCRIPTING=$ROOT/game/tf/addons/sourcemod/scripting # the servers have it, and titan-mvm logs an error without it
+(cd /tmp && /tmp/sm/addons/sourcemod/scripting/spcomp64 "$ROOT/game/server/plugins/tf2attributes.sp" -i"$SCRIPTING" -i/tmp/sm/addons/sourcemod/scripting/include -i"$SCRIPTING/include" -o/tmp/plugins/tf2attributes.smx) || die "tf2attributes does not compile"
 
 tf2_server
 for a in metamod sourcemod ripext; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
 rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
-cp /tmp/plugins/{titan-api,titan-mvm,upgrade-lists-test}.smx $SM/plugins/
+cp /tmp/plugins/{titan-api,titan-mvm,upgrade-lists-test,tf2attributes}.smx $SM/plugins/
 cp -r "$ROOT"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
 # tf_econ_data, the release the servers have (game/server/setup-addons.sh); its gamedata is the repo's
 curl -fsSL --retry 3 -o $SM/plugins/tf_econ_data.smx https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.10/tf_econ_data.smx
@@ -92,6 +94,18 @@ never() { # what, regex
 		echo "FAIL: $1 ($n lines)" | tee -a "$OUT/checks.txt"; BAD=$((BAD + 1)); smlog | grep -E "$2" | head -n 5; fi
 }
 
+# What a full refund spends its time on, by TF2 function, for profile.txt. Only a help: it never fails the test.
+profile_start() {
+	(apt-get -qq install -y "linux-tools-$(uname -r)" || { apt-get -qq update && apt-get -qq install -y "linux-tools-$(uname -r)"; }) >/dev/null 2>&1 || return 0
+	perf record -q -F 999 --call-graph fp -p "$(pgrep -x srcds_linux | head -n 1)" -o /tmp/perf.data >/dev/null 2>&1 &
+	PERF=$!
+}
+profile_stop() {
+	[[ -n ${PERF:-} ]] || return 1
+	kill -INT "$PERF"; wait "$PERF" || true
+	perf script -i /tmp/perf.data -F tid,time,ip,sym 2>/dev/null | c++filt | python3 "$ROOT/game/tests/upgrade-lists-profile.py" | tee "$OUT/profile.txt"
+}
+
 if [[ $WHAT == maps ]]; then
 	for m in $MAPS; do
 		[[ $m == "$FIRST" ]] || send "changelevel $m"
@@ -137,8 +151,10 @@ else
 	wait_for 300 "upgrade lists: .* on $WHICH[:,]" 1 || die "titan-mvm did not say what it does with the lists"
 	POP=$(cd $TF/scripts/population && ls "${WHICH}"_*_default.pop | head -n 1)
 	sleep 5; send "tf_mvm_popfile ${POP%.pop}"; sleep 15
+	profile_start
 	send "uptest own"
 	wait_for 300 "UPTEST DONE own" 1 || die "the test did not end"
+	profile_stop || echo "no profile of the refunds"
 	OWN='upgrade lists: \S+'
 	never "the episode keeps its own lists" "extended upgrades on"
 	check "each player has their own list on this map" "own list for each player on $WHICH: 13 lists"

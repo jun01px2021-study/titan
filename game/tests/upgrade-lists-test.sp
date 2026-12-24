@@ -73,7 +73,11 @@ public void OnMapStart()
 public void OnListForAll(Event event, const char[] name, bool dontBroadcast)
 {
 	g_iEvents++;
-	event.GetString("path", g_sEvent, sizeof(g_sEvent));
+	// The map goes back to TF2's list after a lost wave: a class list that came stays noted.
+	if (StrContains(g_sEvent, "mvm_pu") == -1)
+	{
+		event.GetString("path", g_sEvent, sizeof(g_sEvent));
+	}
 }
 
 void Check(bool ok, const char[] format, any ...)
@@ -147,6 +151,7 @@ Action Tick(Handle timer)
 			FakeClientCommand(g_iSoldier, "sm_autoupgrade off");
 			GameRules_GetPropString("m_pszCustomUpgradesFile", g_sFirst, sizeof(g_sFirst));
 			g_iEvents = 0;
+			g_sEvent[0] = '\0';
 			if (!g_bOwn || g_bExt)
 			{
 				g_iStep = g_bExt ? 50 : 20;
@@ -259,7 +264,7 @@ Action Tick(Handle timer)
 		{
 			if (!g_bOwn)
 			{
-				Check(g_iEvents > 0 && StrContains(g_sEvent, "mvm_pu") != -1, "off: a sign changed the list for everybody (%d messages, last %s)", g_iEvents, g_sEvent);
+				Check(g_iEvents > 0 && StrContains(g_sEvent, "mvm_pu") != -1, "off: a sign changed the list for everybody (%d messages, noted %s)", g_iEvents, g_sEvent);
 				return End();
 			}
 			TF2_SetPlayerClass(g_iScout, TFClass_Pyro);
