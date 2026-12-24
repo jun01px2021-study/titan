@@ -95,6 +95,7 @@ function StandingEntry({
 							destructive
 							label="Take your picture back"
 							onConfirm={() => withdraw.mutate()}
+							size="default"
 							title="Take your picture back?"
 							variant="ghost"
 						>

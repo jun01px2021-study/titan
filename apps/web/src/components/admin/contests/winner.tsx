@@ -59,6 +59,7 @@ function ConfirmWinner({
 			description={EFFECT[contest.type]}
 			label={`Confirm ${entry.title} as the winner`}
 			onConfirm={() => confirm.mutate()}
+			size="default"
 			title={`Confirm ${entry.title} by ${entry.author.name}?`}
 			variant="default"
 		>

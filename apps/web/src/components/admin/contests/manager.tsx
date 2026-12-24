@@ -132,6 +132,7 @@ function ContestRow({
 						destructive
 						label={`Delete ${title}`}
 						onConfirm={onDelete}
+						size="default"
 						title={`Delete ${title}?`}
 						variant="ghost"
 					>
