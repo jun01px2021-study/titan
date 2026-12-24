@@ -82,11 +82,15 @@
 		}
 		.ann[data-tier="strip"] .ann-copy {
 			grid-template-areas:
-				"icon title title"
-				"icon sub action";
+				"icon title"
+				"icon sub"
+				"icon action";
+			grid-template-columns: auto minmax(0, 1fr);
 		}
+		/* On its own row: beside a long button the words had one word's room. */
 		.ann[data-tier="strip"] .ann-action {
-			align-self: end;
+			justify-self: start;
+			margin-top: 0.5rem;
 		}
 		.ann[data-tier="strip"] .ann-title:last-of-type:not(:has(~ .ann-sub)) {
 			grid-row: auto;
