@@ -44,11 +44,15 @@ const FIRST_ROW = { balanceAfter: 1, createdAt: 1, delta: 1 } as const;
 
 /** The profile field that holds each currency's balance. */
 export const BALANCE_FIELD: Record<LedgerCurrency, string> = {
+	bluegems: "bluegems",
 	credits: "credits",
 	gems: "gems",
+	greengems: "greengems",
 	luckycoins: "luckycoins",
+	redgems: "redgems",
 	tickets: "tickets",
 	xp: "score",
+	yellowgems: "yellowgems",
 };
 
 function firstRow(

@@ -5,12 +5,16 @@ import type { Currency } from "@/components/core/currency-icon";
 /** The currency's name, one and many, for tooltips, screen readers and text. */
 const NAMES: Record<Currency, readonly [string, string]> = {
 	"battlepass-xp": ["Battle Pass XP", "Battle Pass XP"],
+	bluegems: ["blue gem", "blue gems"],
 	credits: ["credits", "credits"],
 	gems: ["gem", "gems"],
+	greengems: ["green gem", "green gems"],
 	luckycoins: ["lucky coin", "lucky coins"],
+	redgems: ["red gem", "red gems"],
 	// "ticket" alone is a support, voting or lottery ticket.
 	tickets: ["reward ticket", "reward tickets"],
 	xp: ["XP", "XP"],
+	yellowgems: ["yellow gem", "yellow gems"],
 };
 
 /**

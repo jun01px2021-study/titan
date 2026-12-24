@@ -18,10 +18,10 @@ import {
 import {
 	LEDGER_CURRENCIES,
 	LEDGER_GROUPS,
+	LEDGER_WALLETS,
 	type LedgerCurrency,
 	ledgerRule,
 	ledgerSentence,
-	WALLET_CURRENCIES,
 } from "@hype/contracts/ledger";
 import {
 	LedgerEntryModel,
@@ -120,7 +120,7 @@ async function movements(
 					{
 						$match: {
 							...match,
-							currency: currency ?? { $in: [...WALLET_CURRENCIES] },
+							currency: currency ?? { $in: [...LEDGER_WALLETS] },
 						},
 					},
 					group(true),

@@ -1,8 +1,13 @@
+import {
+	COLOURED_GEM_CURRENCIES,
+	type ColouredGemCurrency,
+} from "@hype/contracts/coloured-gem-rules";
 import type { ClientSession, Types } from "mongoose";
 
 import {
 	CURRENCY_FIELDS,
 	type Currency,
+	type LedgerCurrencyField,
 	LedgerEntryModel,
 	ProfileModel,
 } from "../models/core";
@@ -30,13 +35,14 @@ export interface WalletOptions {
 }
 
 export type Balances = Record<Currency, number>;
+export type ColouredGemBalances = Record<ColouredGemCurrency, number>;
 
 export class InsufficientFunds extends Error {
 	readonly code = "INSUFFICIENT_FUNDS";
-	readonly currency: Currency;
+	readonly currency: LedgerCurrencyField;
 	readonly required: number;
 	constructor(
-		currency: Currency,
+		currency: LedgerCurrencyField,
 		required: number,
 		message = `Insufficient ${currency}: ${required} required`
 	) {
@@ -56,22 +62,12 @@ export class WalletError extends Error {
 	}
 }
 
-export const isCurrency = (value: unknown): value is Currency =>
-	typeof value === "string" &&
-	(CURRENCY_FIELDS as readonly string[]).includes(value);
-
 function assertAmount(amount: number): void {
 	if (!Number.isSafeInteger(amount) || amount <= 0) {
 		throw new WalletError(
 			"INVALID_AMOUNT",
 			`Amount must be a positive integer, got ${amount}`
 		);
-	}
-}
-
-function assertCurrency(currency: string): asserts currency is Currency {
-	if (!isCurrency(currency)) {
-		throw new WalletError("INVALID_CURRENCY", `Unknown currency ${currency}`);
 	}
 }
 
@@ -84,7 +80,7 @@ export const formatCredits = (cents: number): string =>
 /** One applied balance change, as reported to the wallet observer. */
 export interface WalletChange {
 	balanceAfter: number;
-	currency: Currency;
+	currency: LedgerCurrencyField;
 	delta: number;
 	reason: string;
 	refId?: string;
@@ -144,25 +140,26 @@ async function gemPartOf(
 }
 
 /**
- * Atomically apply several deltas (possibly across currencies) to ONE profile.
- * Negative deltas are guarded with `$gte` so balances never go below zero;
- * throws `InsufficientFunds` (for the first currency that is short) otherwise.
- * Appends one LedgerEntry per non-zero delta. Returns balances after the op.
- * A gem change moves the withdrawable part with it (./gem-parts).
+ * One change of balances of ONE kind of wallet: `fields` are the only
+ * currencies it may touch, so coloured gems and the others never meet in one.
  */
-export async function applyDeltas(
+async function applyTo<F extends LedgerCurrencyField>(
+	fields: readonly F[],
 	userId: UserIdLike,
-	deltas: Partial<Record<Currency, number>>,
+	deltas: Partial<Record<F, number>>,
 	options: WalletOptions
-): Promise<Balances> {
+): Promise<Record<F, number>> {
 	const entries = Object.entries(deltas).filter(([, v]) => v !== 0) as [
-		Currency,
+		F,
 		number,
 	][];
 	for (const [currency, delta] of entries) {
-		assertCurrency(currency);
+		if (!fields.includes(currency)) {
+			throw new WalletError("INVALID_CURRENCY", `Unknown currency ${currency}`);
+		}
 		assertAmount(Math.abs(delta));
 	}
+	const gems = entries.find(([currency]) => currency === "gems")?.[1] ?? 0;
 	return await withTransaction(
 		async (session) => {
 			const filter: Record<string, unknown> = { userId };
@@ -174,24 +171,24 @@ export async function applyDeltas(
 				}
 			}
 			// Read in this transaction: a second change at once conflicts and retries.
-			const part = await gemPartOf(userId, deltas.gems ?? 0, options, session);
+			const part = await gemPartOf(userId, gems, options, session);
 			const update = part
 				? { $inc: inc, $set: { gemsWithdrawable: part.after } }
 				: { $inc: inc };
-			const projection = Object.fromEntries(CURRENCY_FIELDS.map((c) => [c, 1]));
+			const projection = Object.fromEntries(fields.map((c) => [c, 1]));
 			const updated = entries.length
 				? await ProfileModel.findOneAndUpdate(filter, update, {
 						projection,
 						returnDocument: "after",
 						session,
-					}).lean<Partial<Balances>>()
+					}).lean<Partial<Record<F, number>>>()
 				: await ProfileModel.findOne({ userId }, projection, {
 						session,
-					}).lean<Partial<Balances>>();
+					}).lean<Partial<Record<F, number>>>();
 			if (!updated) {
 				const current = await ProfileModel.findOne({ userId }, projection, {
 					session,
-				}).lean<Partial<Balances>>();
+				}).lean<Partial<Record<F, number>>>();
 				if (!current) {
 					throw new WalletError(
 						"PROFILE_NOT_FOUND",
@@ -202,12 +199,12 @@ export async function applyDeltas(
 					([cur, d]) => d < 0 && (current[cur] ?? 0) < -d
 				);
 				const [shortCurrency, shortDelta] = short ??
-					entries[0] ?? ["credits", 0];
+					entries[0] ?? ["credits" as const, 0];
 				throw new InsufficientFunds(shortCurrency, -shortDelta);
 			}
 			const balances = Object.fromEntries(
-				CURRENCY_FIELDS.map((c) => [c, updated[c] ?? 0])
-			) as Balances;
+				fields.map((c) => [c, updated[c] ?? 0])
+			) as Record<F, number>;
 			if (entries.length) {
 				await LedgerEntryModel.insertMany(
 					entries.map(([currency, delta]) => ({
@@ -243,6 +240,31 @@ export async function applyDeltas(
 		{ session: options.session }
 	);
 }
+
+/**
+ * Atomically apply several deltas (possibly across currencies) to ONE profile.
+ * Negative deltas are guarded with `$gte` so balances never go below zero;
+ * throws `InsufficientFunds` (for the first currency that is short) otherwise.
+ * Appends one LedgerEntry per non-zero delta. Returns balances after the op.
+ * A gem change moves the withdrawable part with it (./gem-parts).
+ */
+export const applyDeltas = (
+	userId: UserIdLike,
+	deltas: Partial<Record<Currency, number>>,
+	options: WalletOptions
+): Promise<Balances> => applyTo(CURRENCY_FIELDS, userId, deltas, options);
+
+/**
+ * `applyDeltas` for coloured gems (#184), and for nothing else: they have a
+ * door of their own, so no change of balances can turn them into gems, credits
+ * or Lucky Coins, and no shop, trade or gift can take them.
+ */
+export const applyColouredGems = (
+	userId: UserIdLike,
+	deltas: Partial<ColouredGemBalances>,
+	options: WalletOptions
+): Promise<ColouredGemBalances> =>
+	applyTo(COLOURED_GEM_CURRENCIES, userId, deltas, options);
 
 /** Remove `amount` of `currency`. Throws InsufficientFunds. Returns the new balance. */
 export async function debit(

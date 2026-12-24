@@ -213,6 +213,8 @@ describe("stat counters", () => {
 		expect(p?.stats?.questsCompleted ?? 0).toBe(0);
 		const local = localTime(new Date((row?.occurredAt ?? 0) * 1000), "SEA");
 		expect(p?.luckycoins).toBe(luckyPerCoin(local));
+		// A round won pays one blue gem (#184), once.
+		expect(p?.bluegems).toBe(1);
 		expect(responses[0]?.body?.hot[A]).toMatchObject({
 			"stats.deaths": "2",
 			"stats.kills": "3",

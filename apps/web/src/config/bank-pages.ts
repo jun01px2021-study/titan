@@ -5,6 +5,12 @@
  * from lib/addresses/account.ts.
  */
 export const BANK_PAGES = {
+	colouredGems: {
+		description:
+			"Earn red, blue, green and yellow gems by playing, then spend them on looks for your profile.",
+		path: "/bank/coloured-gems",
+		title: "Coloured gems",
+	},
 	exchange: {
 		description:
 			"Exchange gems, credits, Refined Metal and TF2 keys, or pay for Titan+ with keys.",

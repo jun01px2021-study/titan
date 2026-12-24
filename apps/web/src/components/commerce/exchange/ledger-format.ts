@@ -18,11 +18,15 @@ export {
 } from "@hype/contracts/ledger";
 
 export const CURRENCY_LABELS: Record<LedgerCurrency, string> = {
+	bluegems: "Blue gems",
 	credits: "Credits",
 	gems: "Gems",
+	greengems: "Green gems",
 	luckycoins: "Lucky coins",
+	redgems: "Red gems",
 	tickets: "Reward tickets",
 	xp: "XP",
+	yellowgems: "Yellow gems",
 };
 
 /** "$12.34" for credits, "1,200" for the others. */

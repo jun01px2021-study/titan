@@ -274,6 +274,8 @@ describe("community contract rewards by place", () => {
 		expect(
 			await LedgerEntryModel.countDocuments({ reason: "community.reward" })
 		).toBe(2);
+		// The green gems of a place (#184) come with it, once.
+		expect(await ProfileModel.countDocuments({ greengems: 15 })).toBe(2);
 		expect(
 			await NotificationModel.countDocuments({
 				type: "challenges.community.reward",

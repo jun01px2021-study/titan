@@ -265,11 +265,15 @@ describe("balance check routes", () => {
 		).json()) as LedgerCheck;
 		expect(ok.ok).toBe(true);
 		expect(ok.lines.map((l) => l.currency).sort()).toEqual([
+			"bluegems",
 			"credits",
 			"gems",
+			"greengems",
 			"luckycoins",
+			"redgems",
 			"tickets",
 			"xp",
+			"yellowgems",
 		]);
 		await ProfileModel.updateOne({ userId: a }, { $inc: { gems: 7 } });
 		const off = (await (

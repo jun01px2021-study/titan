@@ -20,6 +20,10 @@ export type Currency =
 	| "gems"
 	| "luckycoins"
 	| "tickets"
+	| "redgems"
+	| "bluegems"
+	| "greengems"
+	| "yellowgems"
 	| "xp"
 	| "battlepass-xp";
 
@@ -33,11 +37,23 @@ const SPINS: ReadonlySet<Currency> = new Set([
 
 export const CURRENCY_ART: Record<Currency, string> = {
 	"battlepass-xp": "/art/currency/battlepass-xp-96.webp",
+	bluegems: "/art/currency/gems-96.webp",
 	credits: "/art/currency/credits-96.webp",
 	gems: "/art/currency/gems-96.webp",
+	greengems: "/art/currency/gems-96.webp",
 	luckycoins: "/art/currency/luckycoins-96.webp",
+	redgems: "/art/currency/gems-96.webp",
 	tickets: "/art/currency/tickets-96.webp",
 	xp: "/art/currency/xp-96.webp",
+	yellowgems: "/art/currency/gems-96.webp",
+};
+
+/** Coloured gems (#184) are the gem's own picture in another colour. */
+const TINT: Partial<Record<Currency, string>> = {
+	bluegems: "[filter:hue-rotate(45deg)_saturate(1.3)]",
+	greengems: "[filter:hue-rotate(280deg)]",
+	redgems: "[filter:hue-rotate(170deg)_saturate(1.5)]",
+	yellowgems: "[filter:hue-rotate(222deg)_saturate(1.3)_brightness(1.5)]",
 };
 
 export function CurrencyIcon({
@@ -70,6 +86,7 @@ export function CurrencyIcon({
 			aria-hidden="true"
 			className={cn(
 				"inline-block size-4 shrink-0 scale-125 object-contain",
+				TINT[currency],
 				className
 			)}
 			decoding="async"

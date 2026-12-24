@@ -42,6 +42,7 @@ export * from "./chat-player-line";
 export * from "./chemistry";
 export * from "./climb";
 export * from "./coinflip";
+export * from "./coloured-gems";
 export * from "./commerce";
 export * from "./commerce-banned-charges";
 export * from "./commerce-bundles";

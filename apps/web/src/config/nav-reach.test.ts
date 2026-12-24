@@ -115,6 +115,7 @@ describe("site navigation", () => {
 		expect(under("/bank")).toEqual([
 			["Exchange", "/bank/exchange"],
 			["Withdraw items", "/bank/withdraw"],
+			["Coloured gems", "/bank/coloured-gems"],
 			["Orders", "/orders"],
 			["Ledger", "/bank/history"],
 		]);
@@ -131,6 +132,7 @@ describe("site navigation", () => {
 			["/bank", "Bank"],
 			["/bank/exchange", "Bank"],
 			["/bank/withdraw", "Bank"],
+			["/bank/coloured-gems", "Bank"],
 			["/bank/history", "Bank"],
 			["/bank/history/items", "Bank"],
 			["/orders", "Bank"],
@@ -164,6 +166,7 @@ describe("site navigation", () => {
 		expect(NAV_RULES.places[placeIn("bank")]).toEqual([
 			"bank.exchange",
 			"bank.withdraw",
+			"bank.coloured-gems",
 			"orders",
 			"bank.history",
 		]);

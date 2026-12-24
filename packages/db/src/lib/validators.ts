@@ -7,7 +7,7 @@
 // invalid.
 import mongoose from "mongoose";
 
-import { CURRENCY_FIELDS } from "../models/core";
+import { LEDGER_CURRENCY_FIELDS } from "../models/core";
 
 export interface CollectionValidator {
 	collection: string;
@@ -18,13 +18,13 @@ const nonNegative = { bsonType: "number", minimum: 0 } as const;
 
 export const COLLECTION_VALIDATORS: readonly CollectionValidator[] = [
 	{
-		// Wallet balances (credits in cents, gems, luckycoins, tokens) never go
-		// below zero; wallet.ts guards with `$gte`, this guards everything else.
+		// Wallet balances (credits in cents, gems, luckycoins, tokens, coloured
+		// gems) never go below zero; wallet.ts guards with `$gte`, this guards everything else.
 		collection: "profiles",
 		jsonSchema: {
 			bsonType: "object",
 			properties: Object.fromEntries(
-				CURRENCY_FIELDS.map((field) => [field, nonNegative])
+				LEDGER_CURRENCY_FIELDS.map((field) => [field, nonNegative])
 			),
 		},
 	},

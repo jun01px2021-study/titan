@@ -10,6 +10,7 @@ import {
 	FlameIcon,
 	FlaskConicalIcon,
 	Gamepad2Icon,
+	GemIcon,
 	GiftIcon,
 	HammerIcon,
 	HandshakeIcon,
@@ -298,6 +299,12 @@ export const economyNavGroup: NavGroup = {
 					icon: PackageOpenIcon,
 					keywords: ["tf2 items", "withdraw metal", "cash out"],
 					title: "Withdraw items",
+				},
+				{
+					auth: true,
+					href: "/bank/coloured-gems",
+					icon: GemIcon,
+					title: "Coloured gems",
 				},
 				{
 					auth: true,

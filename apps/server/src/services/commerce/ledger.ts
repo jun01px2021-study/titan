@@ -8,6 +8,7 @@ import {
 	LEDGER_CURRENCIES,
 	LEDGER_REASON_PREFIXES,
 	LEDGER_REASONS,
+	LEDGER_WALLETS,
 	type LedgerCurrency,
 	type LedgerGroup,
 	type LedgerItem,
@@ -196,7 +197,7 @@ export async function ledgerRows(
 			? []
 			: read<LedgerRow>(LedgerEntryModel, {
 					...filter,
-					currency: query.currency ?? { $in: [...WALLET_CURRENCIES] },
+					currency: query.currency ?? { $in: [...LEDGER_WALLETS] },
 				});
 	const xp =
 		query.currency && query.currency !== "xp"

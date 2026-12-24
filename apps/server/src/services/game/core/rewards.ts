@@ -2,10 +2,10 @@
 // `ctx.rewards.grant(...)` in the event transaction, with its wallet lines, hot
 // values, notices and server budgets. No domain writes balances or items itself.
 import { type ItemSource, sourceKindOf } from "@hype/contracts/item-source";
-import { mongoose, ProfileModel, StoreItemModel } from "@hype/db";
-import { isObjectIdString } from "@hype/db/lib/text";
+import { mongoose, ProfileModel } from "@hype/db";
 import { applyDeltas, type Currency } from "@hype/db/lib/wallet";
 import { ENV } from "../../../env.server";
+import { payColouredGems } from "../../coloured-gems/earn";
 import { careerHotValues, raiseCareerXp } from "../../core/career-xp";
 import { levelProgress } from "../../core/level";
 import { recordXpDay } from "../../core/xp-day";
@@ -24,6 +24,7 @@ import {
 import { classifyGameReason, gameItemCause } from "./item-cause";
 import { petCreditTenths, playCents, welcomeCreditPct } from "./play-credits";
 import type { EventCtx } from "./registry";
+import { resolveItem } from "./reward-items";
 import type { ObjectId } from "./types";
 import { exactXp, grantSeasonXp, settleXp, type XpUser } from "./xp-settle";
 
@@ -184,31 +185,6 @@ export function hasRewardHandler(kind: PluggableKind): boolean {
 }
 
 /* ---------------------------------- grants --------------------------------- */
-
-const LEGACY_ID_RE = /^\d{1,10}$/;
-
-function itemFilter(ref: string): Record<string, unknown> {
-	if (isObjectIdString(ref)) {
-		return { _id: ref };
-	}
-	if (LEGACY_ID_RE.test(ref)) {
-		return { legacyId: Number(ref) };
-	}
-	throw new GameRejection("INVALID_ITEM", `Invalid itemRef ${ref}`);
-}
-
-async function resolveItem(ref: string, ctx: EventCtx) {
-	const filter = itemFilter(ref);
-	const item = await StoreItemModel.findOne(filter, null, {
-		session: ctx.session,
-	})
-		.select("_id")
-		.lean();
-	if (!item) {
-		throw new GameRejection("ITEM_NOT_FOUND", `Unknown item ${ref}`);
-	}
-	return item._id as ObjectId;
-}
 
 interface GrantUser extends XpUser {
 	petTenths: number;
@@ -486,6 +462,7 @@ export async function grantRewards(
 		}
 	}
 	await recordGameFound(ctx, user, found);
+	await payColouredGems(ctx, userId, opts.reason);
 	return summary;
 }
 

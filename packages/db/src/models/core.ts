@@ -1,4 +1,5 @@
 // Work package: core (foundation). Shared by every other package.
+import { COLOURED_GEM_CURRENCIES } from "@hype/contracts/coloured-gem-rules";
 import { PUSH_CATEGORIES } from "@hype/contracts/push";
 import { type InferSchemaType, Schema } from "mongoose";
 
@@ -49,6 +50,12 @@ export const CURRENCY_FIELDS = [
 	"tokens",
 ] as const;
 export type Currency = (typeof CURRENCY_FIELDS)[number];
+/** What a ledger row can hold. Coloured gems (#184) are no `Currency`: no shop, trade or gift takes them. */
+export const LEDGER_CURRENCY_FIELDS = [
+	...CURRENCY_FIELDS,
+	...COLOURED_GEM_CURRENCIES,
+] as const;
+export type LedgerCurrencyField = (typeof LEDGER_CURRENCY_FIELDS)[number];
 
 /** Timestamps of the last time each daily reward was collected (legacy unix INTs). */
 const dailySchema = new Schema(
@@ -113,7 +120,11 @@ const profileSchema = new Schema(
 		chatRainbowTag: { default: false, type: Boolean },
 		country: { default: "", type: String }, // country
 
-		// Balances (see CURRENCY_FIELDS) — mutate ONLY via @hype/db/lib/wallet
+		// Balances (see LEDGER_CURRENCY_FIELDS) — mutate ONLY via @hype/db/lib/wallet
+		bluegems: { default: 0, min: 0, type: Number }, // new: coloured gems (#184), earned by playing
+		greengems: { default: 0, min: 0, type: Number },
+		redgems: { default: 0, min: 0, type: Number },
+		yellowgems: { default: 0, min: 0, type: Number },
 		credits: { default: 0, min: 0, type: Number }, // currency (DECIMAL dollars → integer cents)
 		customTitle: { default: "", type: String }, // admintag
 		/** Titan+ tags of one team (#369); empty for the shared one. */
@@ -221,7 +232,7 @@ const ledgerEntrySchema = new Schema(
 	{
 		balanceAfter: { required: true, type: Number },
 		createdAt: { default: Date.now, immutable: true, type: Date },
-		currency: { enum: CURRENCY_FIELDS, required: true, type: String },
+		currency: { enum: LEDGER_CURRENCY_FIELDS, required: true, type: String },
 		delta: { required: true, type: Number },
 		gemsWithdrawable: { type: Number }, // gem rows: how much of `delta` is withdrawable gems (lib/gem-parts.ts)
 		meta: { type: Mixed },

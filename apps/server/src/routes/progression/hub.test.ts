@@ -179,13 +179,22 @@ describe("claim and drop", () => {
 		expect(
 			await InventoryItemModel.countDocuments({ steamId: me.steamId })
 		).toBe(1);
-		const ledger = await LedgerEntryModel.find({ userId: me.userId }).lean();
-		expect(ledger).toHaveLength(1);
+		const ledger = await LedgerEntryModel.find({ userId: me.userId })
+			.sort({ currency: 1 })
+			.lean();
+		expect(ledger).toHaveLength(2);
+		const ref = { refId: runId, refType: "ContractRun" };
 		expect(ledger[0]).toMatchObject({
 			delta: 2000,
 			reason: "site:contracts.turnIn",
-			refId: runId,
-			refType: "ContractRun",
+			...ref,
+		});
+		// The yellow gems of a contract (#184).
+		expect(ledger[1]).toMatchObject({
+			currency: "yellowgems",
+			delta: 5,
+			reason: "coloured-gems.earn.contract",
+			...ref,
 		});
 	});
 

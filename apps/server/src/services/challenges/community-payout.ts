@@ -44,6 +44,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
+import { earnColouredGems } from "../coloured-gems/earn";
 import {
 	pendingCommunityPoints,
 	requestCommunityFold,
@@ -234,6 +235,13 @@ async function payRow(
 				session,
 			});
 		}
+		await earnColouredGems({
+			now,
+			ref: { id: row._id, type: "CommunityReward" },
+			session,
+			source: "communityWeek",
+			userId,
+		});
 		const refs: FoundRef[] = [];
 		const earned: ItemSource = {
 			kind: "community-rank",

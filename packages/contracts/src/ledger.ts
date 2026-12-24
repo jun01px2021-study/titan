@@ -1,6 +1,8 @@
 // Wallet history (GET /api/commerce/ledger, /ledger/chart, /wallets, /profit): a
 // ledger `reason` as a group and a sentence, and the response shapes. Zod-free.
 import { COIN_GAME_LEDGER_REASONS } from "./coin-game-ledger";
+import { COLOURED_GEM_LEDGER_REASONS } from "./coloured-gem-ledger";
+import { COLOURED_GEM_CURRENCIES } from "./coloured-gem-rules";
 import { HIRE_LEDGER_REASONS } from "./hire-ledger";
 import { MARKET_LEDGER_REASONS } from "./market-ledger";
 import { SITE_REWARD_LEDGER_REASONS } from "./site-reward-ledger";
@@ -20,8 +22,14 @@ export const WALLET_CURRENCIES = [
 ] as const;
 export type WalletCurrency = (typeof WALLET_CURRENCIES)[number];
 
-/** What the ledger lists: the wallets plus XP (`xp_entries`; old XP has no rows). */
-export const LEDGER_CURRENCIES = [...WALLET_CURRENCIES, "xp"] as const;
+/** What `ledger_entries` holds and pages show: the wallets and coloured gems (#184). */
+export const LEDGER_WALLETS = [
+	...WALLET_CURRENCIES,
+	...COLOURED_GEM_CURRENCIES,
+] as const;
+
+/** What the ledger lists: those plus XP (`xp_entries`; old XP has no rows). */
+export const LEDGER_CURRENCIES = [...LEDGER_WALLETS, "xp"] as const;
 export type LedgerCurrency = (typeof LEDGER_CURRENCIES)[number];
 
 export const LEDGER_GROUPS = [
@@ -70,6 +78,7 @@ export interface LedgerReasonRule {
  */
 export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	...COIN_GAME_LEDGER_REASONS,
+	...COLOURED_GEM_LEDGER_REASONS,
 	...HIRE_LEDGER_REASONS,
 	...MARKET_LEDGER_REASONS,
 	...SITE_REWARD_LEDGER_REASONS,

@@ -27,6 +27,7 @@ import {
 	xpKeepPct,
 } from "@hype/game-contract";
 
+import { earnFromEvent } from "../../coloured-gems/earn";
 import { addSeasonStats } from "../../progression/seasons/xp";
 import { shareAchievements } from "../../social/moment-events";
 import type {
@@ -36,7 +37,7 @@ import type {
 } from "../core/registry";
 import type { Reward } from "../core/rewards";
 import { countBattleKills } from "../players-chat/battle-streak";
-import { luckyPerCoin } from "./boosts";
+import { luckyPerCoin, serverBoostState } from "./boosts";
 import { localTime } from "./clock";
 
 const isXpModifier = (value: string): value is XpModifier =>
@@ -193,6 +194,10 @@ export async function applyStatCounters(
 			[{ amount: roundsWon * perCoin, kind: "luckycoins" }],
 			{ reason: "roundWon" }
 		);
+		// Blue gems are for player against player games, not MvM (#184).
+		if (!(await serverBoostState(ctx.server, ctx.occurredAt)).isMvM) {
+			await earnFromEvent(ctx, userId, "roundWon", { times: roundsWon });
+		}
 	}
 	return { ignored };
 }

@@ -97,6 +97,7 @@ const OWN_REASONS: readonly (readonly [string, string])[] = [
 	["inventory.art", "/collection/art"],
 	["inventory.collection", "/collection"],
 	["redeem.plus", "/inventory/tickets"],
+	["coloured-gems.", "/bank/coloured-gems"],
 ];
 
 /** Pages anyone can open, by the start of the reason. */

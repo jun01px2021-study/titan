@@ -167,6 +167,7 @@ These are implemented in `@hype/contracts`, `apps/server/src/lib/*` and the web/
   - `credit(userId, currency, amount, opts): Promise<number>`
   - `transfer(fromUserId, toUserId, currency, amount, opts): Promise<{ from, to }>`
   - `applyDeltas(userId, { credits?: -100, gems?: +5, ... }, opts): Promise<Balances>` — several currencies atomically on one profile (one guarded `findOneAndUpdate`).
+  - `applyColouredGems(userId, { redgems?: +3, ... }, opts)`: the only door to coloured gems (#184). The functions above refuse them, so they never mix with gems, credits or lucky coins.
   - `getBalances(userId, session?)`, `toCents(dollars)`, `formatCredits(cents)`, `WalletError { code: "PROFILE_NOT_FOUND" | "INVALID_AMOUNT" | "INVALID_CURRENCY" }`.
   - `userId` is the Better Auth user id (string or ObjectId); amounts are positive safe integers. Every op appends `LedgerEntry` rows and runs in a transaction (its own, or the one passed via `session`).
   - **Credits are stored in integer cents** (legacy `currency` DECIMAL dollars × 100). Display with `formatCredits`.

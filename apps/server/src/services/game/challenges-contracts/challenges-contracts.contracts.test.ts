@@ -238,8 +238,13 @@ describe("contracts", () => {
 		);
 		expect(await credits(A)).toBe(2000);
 		expect(await items(A)).toBe(2);
-		const xp = await ProfileModel.findOne({ steamId: A }, { score: 1 }).lean();
+		const xp = await ProfileModel.findOne(
+			{ steamId: A },
+			{ score: 1, yellowgems: 1 }
+		).lean();
 		expect(xp?.score).toBe(2);
+		// The yellow gems of a contract (#184), once too.
+		expect(xp?.yellowgems).toBe(5);
 		expect(await activeSection(A)).toBeNull();
 		const again = await emit("contracts.turnIn", A, { runId }, true);
 		expect(again.result?.code).toBe("NOT_COMPLETE");

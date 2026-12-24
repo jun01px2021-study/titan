@@ -2,7 +2,7 @@
 // guarded debit (titantf/titan#816). Every currency change goes through applyDeltas in
 // ./wallet.ts: one findOneAndUpdate with a `$gte` guard inside a transaction, plus a
 // ledger row. This test fails the build when code outside the wallet `$inc`s or `$set`s
-// a profile's credits, gems, lucky coins, tickets or tokens. Test setup and seed code is allowed.
+// a profile's credits, gems, lucky coins, tickets, tokens or coloured gems. Test setup and seed code is allowed.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -43,7 +43,7 @@ const sources = (): string[] =>
 const UPDATE =
 	/\b(?:ProfileModel|collection\(\s*["']profiles["']\s*\))\s*\.\s*(?:updateOne|updateMany|findOneAndUpdate|findByIdAndUpdate|bulkWrite)\s*\(/gu;
 const CURRENCY =
-	/["']?\b(?:credits|gems|gemsWithdrawable|luckycoins|tickets|tokens)\b["']?\s*:/u;
+	/["']?\b(?:credits|(?:blue|green|red|yellow)?gems|gemsWithdrawable|luckycoins|tickets|tokens)\b["']?\s*:/u;
 const OPERATOR = /\$(?:inc|set)\b/u;
 
 describe("wallet writes (#816)", () => {

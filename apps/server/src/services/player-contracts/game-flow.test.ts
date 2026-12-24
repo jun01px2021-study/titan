@@ -274,6 +274,10 @@ describe("player contracts in game", () => {
 		expect(
 			await LedgerEntryModel.countDocuments({ reason: KERNEL_TURN_IN })
 		).toBe(0);
+		// A player's contract pays no yellow gems: it could be made to farm them.
+		expect(
+			await LedgerEntryModel.countDocuments({ currency: "yellowgems" })
+		).toBe(0);
 		const after = await expectBalanced(pc._id);
 		expect(after.escrowCents).toBe(4000);
 		const note = await NotificationModel.findOne({
