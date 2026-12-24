@@ -44,6 +44,11 @@ import {
 	writeTicketReply,
 } from "./ticket-replies";
 import { ticketSectionHref } from "./ticket-section";
+import {
+	assertCanOpenPublic,
+	createTopicWithTicket,
+	ticketTopic,
+} from "./topics";
 
 export { statusLabel } from "./ticket-list";
 export { adminTicketHref, ticketHref } from "./ticket-replies";
@@ -110,13 +115,32 @@ export async function openTicket(input: OpenTicketInput) {
 	);
 }
 
-/** support.php "New Ticket" (+ Discord "New Ticket #n"). */
+/**
+ * support.php "New Ticket" (+ Discord "New Ticket #n"). Private, unless the
+ * player said `public`: then it is a public topic from its first moment (#166),
+ * both or neither.
+ */
 export async function createUserTicket(
 	actor: Actor,
-	body: { category: string; subject: string; message: string },
+	input: {
+		category: string;
+		message: string;
+		public?: boolean | undefined;
+		subject: string;
+	},
 	from: Pick<OpenTicketInput, "attachments" | "source"> = {}
 ) {
-	const ticket = await openTicket({ actor, ...body, ...from });
+	const { public: isPublic, ...body } = input;
+	if (isPublic) {
+		await assertCanOpenPublic(actor, body);
+	}
+	const ticket = await withTransaction(async (session) => {
+		const opened = await openTicket({ actor, ...body, ...from, session });
+		if (isPublic) {
+			await createTopicWithTicket(opened, session);
+		}
+		return opened;
+	});
 	alertNewTicket(ticket.number, body, from.source);
 	queueTicketIssue(ticket.number, body.category);
 	return { number: ticket.number };
@@ -189,9 +213,10 @@ export async function getTicketThread(
 		.find({ ticketId: ticket._id })
 		.sort({ createdAt: 1, _id: 1 })
 		.lean();
-	const [people, section] = await Promise.all([
+	const [people, section, topic] = await Promise.all([
 		loadPeople([ticket.userId, ...replies.map((r) => r.userId)]),
 		asStaff ? ticketSectionHref(ticket) : null,
+		ticketTopic(ticket),
 	]);
 	return {
 		replies: replies.map((r) => ({
@@ -221,6 +246,7 @@ export async function getTicketThread(
 			statusLabel: statusLabel(ticket.status),
 			subject: ticket.subject,
 		},
+		topic,
 	};
 }
 

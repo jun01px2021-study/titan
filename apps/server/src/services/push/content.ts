@@ -83,6 +83,7 @@ const TEMPLATES: Record<string, PushText> = {
 	"support.invoice.": { body: OPEN, title: "Invoice update" },
 	"support.ticket.closed": { body: OPEN, title: "Your ticket was closed" },
 	"support.ticket.reply": { body: OPEN, title: "New reply to your ticket" },
+	"support.topic.": { body: OPEN, title: "Your support topic changed" },
 	"title.awarded": { body: OPEN, title: "You hold a title" },
 	"title.granted": { body: OPEN, title: "You have a new title" },
 	"trade.": { body: OPEN, title: "Trade update" },

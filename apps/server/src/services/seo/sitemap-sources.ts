@@ -15,7 +15,9 @@ import {
 	GuildModel,
 	MapEntryModel,
 	PlayerContractModel,
+	PUBLIC_TOPIC,
 	StoreItemModel,
+	SupportTopicModel,
 	VoteModel,
 	WorkshopCollectionModel,
 	WorkshopSubmissionModel,
@@ -226,6 +228,17 @@ async function votes(): Promise<SourceRow[]> {
 	return rows.map(byId);
 }
 
+/** Public support topics (#166); one its owner or staff made private is out. */
+async function supportTopics(): Promise<SourceRow[]> {
+	const rows = await SupportTopicModel.find(PUBLIC_TOPIC, {
+		...TIMESTAMPS,
+		number: 1,
+	})
+		.sort({ _id: 1 })
+		.lean<(Dated & { number: number })[]>();
+	return rows.map((r) => ({ id: String(r.number), lastModified: changed(r) }));
+}
+
 /**
  * Approved events, the root of each series only: an occurrence's page shows
  * the same event as its root.
@@ -266,6 +279,7 @@ export const SMALL_SOURCES: Readonly<
 	items,
 	maps,
 	servers,
+	"support-topics": supportTopics,
 	votes,
 	workshop,
 	"workshop-collections": workshopCollections,

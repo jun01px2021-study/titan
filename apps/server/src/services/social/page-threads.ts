@@ -18,6 +18,7 @@ import {
 	mongoose,
 	PlayerContractModel,
 	StoreItemModel,
+	SupportTopicModel,
 	Tf2TradePostModel,
 	VoteModel,
 	WorkshopCollectionModel,
@@ -243,6 +244,29 @@ async function loadMap(name: string): Promise<PageFacts | null> {
 	);
 }
 
+/**
+ * A public support topic (#166). Only one that is public is read by anyone;
+ * its title is its number, so a notice about it never repeats the ticket.
+ */
+async function loadTopic(id: string): Promise<PageFacts | null> {
+	const topic = await SupportTopicModel.findOne(
+		{ number: Number(id) },
+		"hidden locked shared userId"
+	).lean();
+	if (!topic) {
+		return null;
+	}
+	const isPublic = topic.shared === true && topic.hidden === false;
+	return page({
+		closed: topic.locked || !isPublic,
+		href: `/support/topics/${id}`,
+		id,
+		ownerId: topic.userId,
+		readers: isPublic ? null : only(topic.userId),
+		title: `Support topic #${id}`,
+	});
+}
+
 /** A page named by a database id, or by a number. */
 const byId =
 	(load: Loader): Loader =>
@@ -263,6 +287,7 @@ const LOADERS: Readonly<Record<CommentPageType, Loader>> = {
 	jackpot: byNumber(loadJackpot),
 	lottery: byNumber(loadLottery),
 	map: loadMap,
+	topic: byNumber(loadTopic),
 	trade: byId(loadTrade),
 	vote: byId(async (id) =>
 		reviewed(

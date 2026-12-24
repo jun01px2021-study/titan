@@ -68,6 +68,10 @@ export const COLLECTION_PAGES: Readonly<
 	maps: { path: (id) => `/maps/${segment(id)}`, section: "/maps" },
 	profiles: { path: (id) => `/u/${id}`, section: "/profiles" },
 	servers: { path: (id) => `/servers/${id}`, section: "/servers" },
+	"support-topics": {
+		path: (id) => `/support/topics/${id}`,
+		section: "/support/topics",
+	},
 	votes: { path: (id) => `/forum/votes/${id}`, section: "/forum/votes" },
 	workshop: { path: (id) => `/workshop/${id}`, section: "/workshop" },
 	"workshop-collections": {
@@ -153,6 +157,7 @@ const SECTION_COLLECTIONS: Readonly<
 	"/market": ["items"],
 	"/profiles": ["profiles"],
 	"/servers": ["servers"],
+	"/support/topics": ["support-topics"],
 	"/workshop": ["workshop"],
 	"/workshop/collections": ["workshop-collections"],
 	"/workshop/contracts": ["workshop-contracts"],

@@ -197,6 +197,21 @@ async function seedOthers() {
 		{ deleted: false, title: "Open", ...stamp },
 		{ deleted: true, title: "Gone", ...stamp },
 	]);
+	// number and ticketId have unique indexes, so each row needs its own.
+	await db.SupportTopicModel.collection.insertMany(
+		[
+			{ hidden: false, shared: true },
+			{ hidden: false, shared: false },
+			{ hidden: true, shared: true },
+			{ shared: true },
+		].map((flags, i) => ({
+			...flags,
+			number: 501 + i,
+			ticketId: new ObjectId(),
+			title: "Flag question",
+			...stamp,
+		}))
+	);
 	await db.EventModel.collection.insertMany([
 		{ _id: ids2.event, deleted: false, pending: false, ...stamp },
 		{ deleted: false, parentId: ids2.event, pending: false, ...stamp },
@@ -244,6 +259,7 @@ describe("GET /api/seo/sitemap", () => {
 			"votes",
 			"events",
 			"calendar",
+			"support-topics",
 		]) {
 			expect(pages(type)).toEqual([1]);
 		}
@@ -326,6 +342,10 @@ describe("GET /api/seo/sitemap/:type", () => {
 		expect(await ids("workshop-contracts")).toHaveLength(1);
 		expect(await ids("votes")).toHaveLength(1);
 		expect(await ids("guilds")).toEqual(["SAP"]);
+	});
+
+	test("support topics: public ones only, by their number (#166)", async () => {
+		expect(await ids("support-topics")).toEqual(["501"]);
 	});
 
 	test("events: approved series roots only; calendar: visible posts", async () => {

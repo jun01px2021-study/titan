@@ -139,9 +139,10 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"PUT /api/social/staff/blog-writers/:userId",
 	"DELETE /api/social/staff/blog-writers/:userId",
 	"DELETE /api/updates/admin/:id",
-	// Support tickets, bug reports and player reports.
+	// Support tickets, public topics, bug reports and player reports.
 	"PATCH /api/support/admin/bug-reports/:number",
 	"PATCH /api/support/admin/reports/:number",
+	"PATCH /api/support/admin/topics/:number",
 	"POST /api/support/admin/bug-reports",
 	"POST /api/support/admin/reports",
 	"POST /api/support/admin/tickets/:number/card-designer/accept",

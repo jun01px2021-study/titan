@@ -8,6 +8,7 @@ const ITEMS: SubNavItem[] = [
 	{ exact: true, href: "/support", title: "Overview" },
 	{ href: HELP_URL, title: "Help" },
 	{ href: "/tickets", title: "Tickets" },
+	{ href: "/support/topics", title: "Public topics" },
 	{ href: "/support/report", title: "Report" },
 	{ href: "/apply", title: "Apply" },
 	{ href: "/sponsorship", title: "Creator sponsorship" },

@@ -74,6 +74,12 @@ const SHORTCUTS: {
 		href: docsUrl("help/faq") as Route,
 		title: "FAQ",
 	},
+	{
+		art: "/art/site/clipboard.svg",
+		description: "Tickets players made public, with the answers.",
+		href: "/support/topics",
+		title: "Public topics",
+	},
 ];
 
 export default async function SupportPage() {

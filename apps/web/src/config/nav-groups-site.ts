@@ -18,6 +18,7 @@ import {
 	LinkIcon,
 	LockIcon,
 	MapIcon,
+	MessagesSquareIcon,
 	MonitorSmartphoneIcon,
 	PaletteIcon,
 	PartyPopperIcon,
@@ -141,6 +142,12 @@ export const siteNavGroups: NavGroup[] = [
 						icon: FlagIcon,
 						keywords: ["abuse", "report a player", "hacker"],
 						title: "Report",
+					},
+					{
+						href: "/support/topics",
+						icon: MessagesSquareIcon,
+						keywords: ["public tickets", "questions", "answers"],
+						title: "Public topics",
 					},
 					{
 						href: "/apply",

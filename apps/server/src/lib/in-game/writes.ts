@@ -305,6 +305,8 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"POST /api/support/tickets",
 	"POST /api/support/tickets/:number/close",
 	"POST /api/support/tickets/:number/replies",
+	"DELETE /api/support/tickets/:number/topic",
+	"PUT /api/support/tickets/:number/topic",
 	"POST /api/tf2/creations/loadouts",
 	"DELETE /api/tf2/creations/loadouts/:slug",
 	"PATCH /api/tf2/creations/loadouts/:slug",

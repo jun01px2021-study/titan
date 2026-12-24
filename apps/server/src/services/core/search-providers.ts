@@ -24,6 +24,7 @@ import {
 	contentPreview,
 	loadContentRenderContext,
 } from "../social/content-text";
+import { searchTopics } from "../support/topic-list";
 // The Players section ranked for the viewer (#1056).
 import "../social/player-suggestions";
 import { registerSearchProvider, type SearchResult } from "./search";
@@ -179,6 +180,13 @@ export function registerCoreSearchProviders(): void {
 		order: 50,
 		search: searchThreads,
 		title: "Forum",
+	});
+	registerSearchProvider({
+		key: "support-topics",
+		limit: 5,
+		order: 52,
+		search: searchTopics,
+		title: "Support topics",
 	});
 	registerSearchProvider({
 		key: "blog",

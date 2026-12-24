@@ -227,6 +227,8 @@ export * from "./supply-drop";
 export * from "./support";
 export * from "./support-help";
 export * from "./support-submissions";
+// Public support topics (#166).
+export * from "./support-topics";
 export * from "./tf2-active-loadouts";
 export * from "./tf2-creations";
 // The item data read out of the game (/api/tf2-data).

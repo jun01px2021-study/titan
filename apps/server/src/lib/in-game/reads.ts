@@ -427,6 +427,8 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/support/tickets",
 	"GET /api/support/tickets/:number",
 	"GET /api/support/tickets/:number/attachments/:id",
+	"GET /api/support/topics",
+	"GET /api/support/topics/:number",
 	"GET /api/tf2-data/files/:name",
 	"GET /api/tf2-data/version",
 	"GET /api/tf2/creations/loadouts",

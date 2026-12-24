@@ -29,6 +29,7 @@ import {
 	SupportReplyModel,
 	SupportReportModel,
 	SupportTicketModel,
+	SupportTopicModel,
 	TICKET_STATUS,
 	UserModel,
 } from "@hype/db";
@@ -301,6 +302,7 @@ async function deleteStep(
 	}
 	await SupportReplyModel.deleteMany({ ticketId: t._id }, { session });
 	await SupportRelayModel.deleteMany({ ticketId: t._id }, { session });
+	await SupportTopicModel.deleteOne({ ticketId: t._id }, { session });
 	await SupportTicketModel.deleteOne({ _id: t._id }, { session });
 	return {
 		done: `deleted ${n} "${t.subject}" (${t.category})`,

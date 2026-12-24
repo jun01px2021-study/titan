@@ -42,6 +42,7 @@ export const ACCOUNT_MENU_HREFS: {
 			// Creator sponsorship is support for creators (#1334).
 			"/sponsorship",
 			"/tickets",
+			"/support/topics",
 			"/support/report",
 		],
 		id: "help",

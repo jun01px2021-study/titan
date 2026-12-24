@@ -9,6 +9,7 @@ import { SignInRequired } from "@/components/site/sign-in-required";
 import { load } from "@/components/support/server-api";
 import { TicketReplyBox } from "@/components/support/ticket-reply-box";
 import { TicketThreadView } from "@/components/support/ticket-thread";
+import { TopicPanel } from "@/components/support/topic-panel";
 import { parseRouteNumber } from "@/lib/route-params";
 import { NOINDEX } from "@/lib/seo";
 
@@ -50,6 +51,7 @@ export default async function TicketPage({
 			{res.ok ? (
 				<>
 					<PageHeader title={res.data.ticket.subject} />
+					<TopicPanel thread={res.data} />
 					<TicketThreadView thread={res.data} />
 					<div className="mt-6">
 						<TicketReplyBox

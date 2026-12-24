@@ -28,6 +28,7 @@ export const SITEMAP_COLLECTIONS = [
 	"votes",
 	"events",
 	"calendar",
+	"support-topics",
 ] as const;
 export type SitemapCollection = (typeof SITEMAP_COLLECTIONS)[number];
 

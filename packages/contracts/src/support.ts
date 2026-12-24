@@ -1,6 +1,7 @@
 // Request/response contracts of /api/support/* (server: apps/server/src/routes/support,
 // services/support). Shared by web and native.
 import type { TicketPriority } from "./support-bulk";
+import type { TicketTopic } from "./support-topics";
 
 /* -------------------------------- requests -------------------------------- */
 
@@ -140,6 +141,8 @@ export interface TicketThread {
 		statusLabel: string;
 		subject: string;
 	};
+	/** Its public topic (#166); null: a ticket that can never have one. */
+	topic?: TicketTopic | null;
 }
 
 /** The public GitHub issue of a bug ticket (#972), for staff. */

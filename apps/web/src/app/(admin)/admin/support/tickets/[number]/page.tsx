@@ -12,12 +12,13 @@ import { StaffDenied } from "@/components/support/staff-denied";
 import { TicketGithubPanel } from "@/components/support/ticket-github";
 import { TicketReplyBox } from "@/components/support/ticket-reply-box";
 import { TicketThreadView } from "@/components/support/ticket-thread";
+import { TopicStaffControls } from "@/components/support/topic-staff-controls";
 
 export const metadata: Metadata = { title: "Ticket" };
 
 /** The review panels for the ticket's kind, above its conversation. */
 function TicketPanels({ thread }: { thread: TicketThread }) {
-	const { ticket } = thread;
+	const { ticket, topic } = thread;
 	return (
 		<>
 			<ReportReviewPanel number={ticket.number} owner={ticket.owner.name} />
@@ -32,6 +33,9 @@ function TicketPanels({ thread }: { thread: TicketThread }) {
 					number={ticket.number}
 					open={ticket.status !== 0}
 				/>
+			) : null}
+			{topic?.current ? (
+				<TopicStaffControls link topic={topic.current} />
 			) : null}
 		</>
 	);

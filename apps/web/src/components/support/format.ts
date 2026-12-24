@@ -6,5 +6,7 @@ export { formatDate, formatDateTime } from "@/lib/format";
 export const usd = (cents: number) => formatMoney(cents / 100, "USD");
 
 export const ticketPath = (n: number) => `/tickets/${n}` as const;
+/** A public support topic has its ticket's number (#166). */
+export const topicPath = (n: number) => `/support/topics/${n}` as const;
 export const adminTicketPath = (n: number) =>
 	`/admin/support/tickets/${n}` as const;

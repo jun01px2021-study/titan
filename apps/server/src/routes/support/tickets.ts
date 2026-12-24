@@ -23,11 +23,15 @@ import {
 	getTicketThread,
 	replyToTicket,
 } from "../../services/support/tickets";
+import { publishTopic, withdrawTopic } from "../../services/support/topics";
 import { actorOf, line, numberParam, text } from "./shared";
+import { topicPublishBody, topicStateSchema } from "./topics";
 
 export const ticketBody = z.object({
 	category: z.enum(TICKET_CATEGORIES as [string, ...string[]]),
 	message: text(MAX_TEXT),
+	/** Open it as a public topic (#166); left out, the ticket is private. */
+	public: z.boolean().optional(),
 	subject: line(150),
 });
 
@@ -51,10 +55,17 @@ export const ticketRoutes = new Hono<AppEnv>()
 		async (c) =>
 			c.json(await listUserTickets(actorOf(c).userId, c.req.valid("query")))
 	)
-	/** POST /tickets { category, subject, message } → { number } */
+	/**
+	 * POST /tickets { category, subject, message, public? } → { number }.
+	 * `public` true opens it as a public topic; 400 for a category that is
+	 * always private.
+	 */
 	.post(
 		"/",
-		describe({ status: 201 }),
+		describe({
+			errors: [{ code: "TOPIC_CATEGORY", status: 400 }],
+			status: 201,
+		}),
 		rateLimit({ key: "support.ticket.create", max: 5, windowMs: 10 * 60_000 }),
 		idempotent(),
 		validate("json", ticketBody),
@@ -118,4 +129,46 @@ export const ticketRoutes = new Hono<AppEnv>()
 		validate("param", numberParam),
 		async (c) =>
 			c.json(await closeTicket(c.req.valid("param").number, actorOf(c)))
+	)
+	/**
+	 * PUT /tickets/:number/topic { replyIds }: the ticket's own text and exactly
+	 * these replies are public from now on (owner only). DELETE takes it back.
+	 */
+	.put(
+		"/:number/topic",
+		describe({
+			errors: [
+				{ code: "TOPIC_CATEGORY", status: 400 },
+				{ code: "TOPIC_REPLY", status: 400 },
+				{ code: "NOT_FOUND", status: 404 },
+				{ code: "TOPIC_STAFF_PRIVATE", status: 409 },
+			],
+			response: topicStateSchema,
+			summary:
+				"Make your support ticket a public topic, or change which replies it shows",
+		}),
+		rateLimit({ key: "support.topic", max: 30, windowMs: 10 * 60_000 }),
+		idempotent(),
+		validate("param", numberParam),
+		validate("json", topicPublishBody),
+		async (c) =>
+			c.json(
+				await publishTopic(
+					c.req.valid("param").number,
+					actorOf(c),
+					c.req.valid("json").replyIds
+				)
+			)
+	)
+	.delete(
+		"/:number/topic",
+		describe({
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: topicStateSchema,
+			summary: "Make your public support topic private again",
+		}),
+		idempotent(),
+		validate("param", numberParam),
+		async (c) =>
+			c.json(await withdrawTopic(c.req.valid("param").number, actorOf(c)))
 	);

@@ -109,6 +109,11 @@ import type { DisconnectClusters } from "@hype/contracts/stats";
 import type { StartupMeta } from "@hype/contracts/support";
 import type { AdminTicketList } from "@hype/contracts/support-queues";
 import type {
+	TopicDetail,
+	TopicList,
+	TopicState,
+} from "@hype/contracts/support-topics";
+import type {
 	SetWeaponResponse,
 	WeaponLoadout,
 } from "@hype/contracts/weapon-loadout";
@@ -341,6 +346,10 @@ export type ContractConformance = [
 	// support
 	Expect<Check<Json<"/support/startups/meta", "$get">, StartupMeta>>,
 	Expect<Check<Json<"/support/admin/tickets", "$get">, AdminTicketList>>,
+	Expect<Check<Json<"/support/admin/topics/:number", "$patch">, TopicState>>,
+	Expect<Check<Json<"/support/tickets/:number/topic", "$put">, TopicState>>,
+	Expect<Check<Json<"/support/topics", "$get">, TopicList>>,
+	Expect<Check<Json<"/support/topics/:number", "$get">, TopicDetail>>,
 	// workshop
 	Expect<Check<Json<"/workshop/filters", "$get">, WorkshopFilters>>,
 	Expect<Check<Json<"/workshop/submissions", "$get">, WorkshopList>>,

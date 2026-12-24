@@ -1,8 +1,14 @@
 "use client";
 
 import type { TicketCategoryGroup } from "@hype/contracts/support";
+import { canBePublicTopic } from "@hype/contracts/support-topics";
 import { Button } from "@hype/ui/components/button";
-import { Field, FieldGroup, FieldLabel } from "@hype/ui/components/field";
+import {
+	Field,
+	FieldDescription,
+	FieldGroup,
+	FieldLabel,
+} from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import type { Route } from "next";
@@ -13,17 +19,56 @@ import { useSubmit } from "@/components/support/use-submit";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
 
+const READERS = [
+	{ label: "Only me and staff", value: "private" },
+	{ label: "Everyone", value: "public" },
+] as const;
+
+/**
+ * Who can read the new ticket (#166). Private unless the player says
+ * otherwise, and only asked where a ticket may be public.
+ */
+function ReadersField({
+	isPublic,
+	onChange,
+}: {
+	isPublic: boolean;
+	onChange: (isPublic: boolean) => void;
+}) {
+	return (
+		<Field>
+			<FieldLabel htmlFor="ticket-readers">Who can read it</FieldLabel>
+			<OptionSelect
+				aria-describedby="ticket-readers-note"
+				id="ticket-readers"
+				onValueChange={(next) => onChange(next === "public")}
+				options={READERS}
+				value={isPublic ? "public" : "private"}
+			/>
+			<FieldDescription id="ticket-readers-note">
+				{isPublic
+					? "Everyone sees your name, the subject and this message, and can comment. Leave out private details. Replies stay private until you pick them."
+					: "You can make it public later."}
+			</FieldDescription>
+		</Field>
+	);
+}
+
 export function NewTicketForm({ groups }: { groups: TicketCategoryGroup[] }) {
 	const router = useRouter();
 	const [category, setCategory] = useState("");
 	const [subject, setSubject] = useState("");
 	const [message, setMessage] = useState("");
+	const [wantsPublic, setWantsPublic] = useState(false);
+	const canBePublic = canBePublicTopic(category);
+	const isPublic = wantsPublic && canBePublic;
 	const form = useFormErrors();
 	const submit = useSubmit(
 		() =>
 			api.post<{ number: number }>("/api/support/tickets", {
 				category,
 				message,
+				...(isPublic ? { public: true } : {}),
 				subject,
 			}),
 		{
@@ -49,6 +94,9 @@ export function NewTicketForm({ groups }: { groups: TicketCategoryGroup[] }) {
 						id="ticket-category"
 						onValueChange={(next) => {
 							setCategory(next);
+							if (!canBePublicTopic(next)) {
+								setWantsPublic(false);
+							}
 							form.clear("ticket-category");
 						}}
 						{...form.invalid("ticket-category")}
@@ -95,6 +143,9 @@ export function NewTicketForm({ groups }: { groups: TicketCategoryGroup[] }) {
 					/>
 					{form.error("ticket-message")}
 				</Field>
+				{canBePublic ? (
+					<ReadersField isPublic={isPublic} onChange={setWantsPublic} />
+				) : null}
 				<div className="flex justify-end">
 					<Button busy={submit.isPending} type="submit">
 						{submit.isPending ? "Opening…" : "Open ticket"}

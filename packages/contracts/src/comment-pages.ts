@@ -17,5 +17,6 @@ export const COMMENT_PAGE_TYPES = [
 	"map", // by its name
 	"item", // an Item Catalog page
 	"balance", // a suggested weapon change
+	"topic", // a public support topic, by its number (#166)
 ] as const;
 export type CommentPageType = (typeof COMMENT_PAGE_TYPES)[number];
