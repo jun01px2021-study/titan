@@ -81,6 +81,7 @@ export const TEAM_CONTRACT_DIFFICULTY: Readonly<
 	reverse: "easy",
 	seen: "easy",
 	sentence: "easy",
+	simon: "easy",
 	sniper: "normal",
 	supply: "easy",
 	tank: "hard",
@@ -181,8 +182,14 @@ export const teamContractRewardsTuning = defineTuning({
 	values: TEAM_CONTRACT_REWARDS,
 });
 
-/** Bosses that RED and BLU beat together (#1274): a win can be both teams'. */
-const TEAM_CONTRACT_BOSSES: ReadonlySet<TeamContractEntry> = new Set(["tank"]);
+/**
+ * Contracts RED and BLU win together: the boss (#1274) and Titan.TF says
+ * (#1245). Only these can be won by "both".
+ */
+const TEAM_CONTRACT_SHARED: ReadonlySet<TeamContractEntry> = new Set([
+	"simon",
+	"tank",
+]);
 
 /** Objectives of a goal contract (`MISSIONS.maxObjectives`, pinned by a test). */
 const MAX_OBJECTIVES = 3;
@@ -215,7 +222,7 @@ export type TeamContractStartPayload = z.infer<typeof TeamContractStartPayload>;
 export const teamcontractsStart = defineEvent({
 	class: "progress",
 	description:
-		"A team contract started on this server, drawn by the timed system or by staff (`sm_forcecontract`). Server-scoped. `entry` is its place in the one pool: `goal` (law objectives) or a former side quest kind. Recorded as a `GameSideQuestRun` until its `teamcontracts.complete` or `endsAt`. A repeated `runKey` is accepted and changes nothing.",
+		"A team contract started on this server, drawn by the timed system, by staff (`sm_forcecontract`, `sm_titansays`) or by the Simon Says item. Server-scoped. `entry` is its place in the one pool: `goal` (law objectives) or a former side quest kind. Recorded as a `GameSideQuestRun` until its `teamcontracts.complete` or `endsAt`. A repeated `runKey` is accepted and changes nothing.",
 	domain: "quests-law",
 	emitters: ["titan-missions"],
 	limits: { perServerPerMinute: 6 },
@@ -269,7 +276,8 @@ export const TeamContractCompletePayload = z
 		startedAt: UnixSeconds,
 		/**
 		 * The winning team. "both" for a two-team contract nobody won, and for a
-		 * boss both teams beat together (#1274): its helpers on both are paid.
+		 * contract both teams win together (a boss, #1274, and Titan.TF says,
+		 * #1245): its helpers on both are paid.
 		 */
 		team: SideQuestTeam,
 	})
@@ -281,7 +289,7 @@ export const TeamContractCompletePayload = z
 		(p) =>
 			p.outcome !== "won" ||
 			p.team !== "both" ||
-			TEAM_CONTRACT_BOSSES.has(p.entry),
+			TEAM_CONTRACT_SHARED.has(p.entry),
 		{
 			message: "A won contract needs the winning team",
 			path: ["team"],

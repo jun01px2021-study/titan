@@ -49,14 +49,14 @@ the match.
 | `typeword` | Type the five words in chat (#1370; every quick kind has a 60 s clock) | the first player to do it wins it for their team; with one team, everyone who does it in time is paid (#1663) | the clock runs out |
 | `math`, `mathlong` | Answer a sum of two or three numbers in chat | the same | the same |
 | `reverse` | Type the word backwards in chat (#180) | the same | the same |
-| `class` | Switch to the named class | the same | the same |
-| `taunt` | Taunt | the same | the same |
+| `class`, `taunt` | Switch to the named class; taunt | the same | the same |
 | `build` | Build a building (any, or the named one) | the same | the same |
 | `killtype` | Get a kill of the called type | the same | the same |
 | `pack` | Pick up a health or ammo pack | the same | the same |
 | `memory` | Remember the order of four classes, then pick it in the menu | the first right answer | the clock runs out, or everybody answered and nobody was right |
 | `seen`, `unseen` | Remember seven words, then pick the one that was (or was not) there | the same | the same |
 | `sentence` | Pick the sentence with the word in it | the same | the same |
+| `simon` | Titan.TF says (#1245, #215; both teams together, 50 s clock): follow the six calls, see [SIDEQUESTS-KINDS.md](SIDEQUESTS-KINDS.md) | a player is still in after the last call; each of them is paid | everyone is out |
 
 - Extract (#1084): the point is a free nav spot about 1100 units from the team (of 10 candidates,
   the one whose nearest teammate is closest to that trip), like Renown's extraction. Only living
@@ -329,7 +329,7 @@ team's contributors are paid.
 | `titan_sidequests_weights` | empty | How often each kind is drawn, as `quiz=200,math=0` (0 to 1000; 0 turns a kind off). A kind not named keeps its default: 100, each quick task 25, `crits` 0. The MvM kinds never start off MvM. Replaces `titan_sidequests_kinds` (#1588). |
 | `titan_sidequests_blocked` | fun modes | Mode names (a part of the name) and map prefixes (ending in `_`) where the kinds below never run. |
 | `titan_sidequests_seconds` | `240` | The quest clock (30 to 1800). |
-| `titan_sidequests_<kind>_seconds` | `0` (`extract` 90, `line` 60, `crits` 30, `noupgrades` 1800, `giant` 120, `money` 90, `buster` 45, `medic` 90, `nest` 90, `hotzone` 90, `crate` 120, `wanted` 120, `king` 180, `wager` 120, `pumpkin` 120, `goldrush` 60, `ducks` 90, `heist` 120, `cart` 150, `defuse` 60, `tank` 90, `sniper` 60, `supply` 90, `laststand` 60, `fort` 300, `target` 180, `quiz` 45) | A kind's own clock; 0 uses `titan_sidequests_seconds`. One for each kind but the quick tasks. |
+| `titan_sidequests_<kind>_seconds` | `0` (`extract` 90, `line` 60, `crits` 30, `noupgrades` 1800, `giant` 120, `money` 90, `buster` 45, `medic` 90, `nest` 90, `hotzone` 90, `crate` 120, `wanted` 120, `king` 180, `wager` 120, `pumpkin` 120, `goldrush` 60, `ducks` 90, `heist` 120, `cart` 150, `defuse` 60, `tank` 90, `sniper` 60, `supply` 90, `laststand` 60, `fort` 300, `target` 180, `quiz` 45, `simon` 50) | A kind's own clock; 0 uses `titan_sidequests_seconds`. One for each kind but the quick tasks. |
 | `titan_sidequests_quick_seconds` | `60` | The clock of every quick task. |
 | `titan_sidequests_line_crossings` | `0` | Enemy crossings that fail hold the line; 0 means 3, and 1 on MvM. |
 | `titan_sidequests_crits_cond` | `0` | The crit window's boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits on PvP. |
@@ -350,7 +350,7 @@ start the no upgrades round.
 
 ## Command
 
-`sm_forcecontract <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop|menu> [red|blue]` (staff, `b`; #1251).
+`sm_forcecontract <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|simon|goal|random|stop|menu> [red|blue]` (staff, `b`; #1251).
 `sm_sidequest` is its old name and takes the same arguments. `goal [pool key]` starts a goal
 contract and `stop` ends one, both only for staff who may use `sm_startmission`;
 `sm_startmission` and `sm_setmission` stay. A forced start and a stop are written to the SourceMod admin log (`LogAction`); a win
@@ -470,7 +470,7 @@ path to the hatch and fails on the first robot or tank over it (`titan_sidequest
 The nest (#1181) runs only on MvM during a wave; its Engineer needs one free player slot. The
 races, target elimination, `class` and `build` never run on MvM: every kind's modes are in
 `sidequest-modes.sp`, as a table in [SIDEQUESTS-KINDS.md](SIDEQUESTS-KINDS.md) (#1663). 10 s after the server's config the log
-says what can be drawn: `Team contract pool (MvM): 31 of 45 kinds: escort, ... Left out: hotzone, ...`.
+says what can be drawn: `Team contract pool (MvM): 31 of 46 kinds: escort, ... Left out: hotzone, ...`.
 
 The MvM kinds `giant`, `money` and `buster` (#1086, #1087, #1088) use only TF2's own robots,
 credit packs and events; off MvM they answer "MvM only" and the draws leave them out.

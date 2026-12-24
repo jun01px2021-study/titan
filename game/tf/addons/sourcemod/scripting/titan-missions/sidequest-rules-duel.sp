@@ -3,18 +3,24 @@
 // race: both teams get the same objective (a shared zone, kill count or
 // briefcase) or a mirrored one (each team its own Civilian, Engineer, Medic
 // or marked player); the first team to finish wins the reward and the other
-// fails it. Boss quests stay co-op; MvM and one-team modes keep one owner
+// fails it. Boss quests and Titan.TF says stay co-op; MvM and one-team modes keep one owner
 // team. Needs sidequest-rules.sp and sidequest-rules-race.sp first. Tested
 // alone by tests/test-titan-missions-sq-duel.sp. Everything is `stock`.
 
 #define SQ_MODE_TEAM 0 // one team owns it (MvM, one-team modes, a staff start with [red|blue])
 #define SQ_MODE_RACE 1 // RED and BLU race for it
-#define SQ_MODE_COOP 2 // a boss quest: both teams fight it together and every helper is paid
+#define SQ_MODE_COOP 2 // a boss quest or Titan.TF says: both teams are in it together and every helper is paid
 
 /** A boss quest: both teams work together on PvP, never a race (#1274). */
 stock bool SideQuest_IsBossKind(int kind)
 {
 	return kind == SQ_KIND_TANK;
+}
+
+/** Both teams win it together (TEAM_CONTRACT_SHARED of the game contract): a boss quest and Titan.TF says (#1245). */
+stock bool SideQuest_IsSharedKind(int kind)
+{
+	return SideQuest_IsBossKind(kind) || kind == SQ_KIND_SIMON;
 }
 
 /**
@@ -32,6 +38,10 @@ stock int SideQuest_PlayMode(int kind, bool twoTeams, bool forcedTeam)
 	{
 		return twoTeams ? SQ_MODE_RACE : SQ_MODE_TEAM; // both teams get the same question
 	}
+	if (kind == SQ_KIND_SIMON)
+	{
+		return SQ_MODE_COOP; // everyone plays for themselves, also with one team on
+	}
 	if (!twoTeams || SideQuest_MvMOnly(kind))
 	{
 		return SQ_MODE_TEAM;
@@ -45,7 +55,7 @@ stock int SideQuest_PlayMode(int kind, bool twoTeams, bool forcedTeam)
 
 /**
  * Whether the start or end of a contract is reported for both teams. The site
- * takes a win for both only from a boss quest. The quiz and the quick kinds on
+ * takes a win for both only from a shared kind. The quiz and the quick kinds on
  * a one-team server are co-op too, but that one team wins them: reported for
  * both, the site refused the win and nobody was paid (#1945).
  */
@@ -53,7 +63,7 @@ stock bool SideQuest_IsBothTeams(int kind, bool coop, bool race, bool won)
 {
 	if (won)
 	{
-		return coop && SideQuest_IsBossKind(kind);
+		return coop && SideQuest_IsSharedKind(kind);
 	}
 	return coop || race;
 }

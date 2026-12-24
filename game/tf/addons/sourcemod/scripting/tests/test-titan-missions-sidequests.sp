@@ -96,9 +96,11 @@ void Test_KindFromId()
 	AssertEq("quiz", SideQuest_KindFromId("quiz"), SQ_KIND_QUIZ);
 	AssertEq("typeword", SideQuest_KindFromId("typeword"), SQ_KIND_TYPEWORD);
 	AssertEq("reverse", SideQuest_KindFromId("reverse"), SQ_KIND_REVERSE);
+	AssertEq("simon", SideQuest_KindFromId("simon"), SQ_KIND_SIMON);
 	AssertEq("the server's number of target", SQ_KIND_TARGET, 30);
 	AssertEq("the server's number of reverse", SQ_KIND_REVERSE, 44);
-	AssertEq("45 kinds", SQ_KIND_COUNT, 45);
+	AssertEq("the server's number of simon", SQ_KIND_SIMON, 45);
+	AssertEq("46 kinds", SQ_KIND_COUNT, 46);
 }
 
 void Test_DefaultWeight()
@@ -108,6 +110,7 @@ void Test_DefaultWeight()
 	AssertEq("the quiz", SideQuest_DefaultWeight(SQ_KIND_QUIZ), SQ_WEIGHT_NORMAL);
 	AssertEq("first quick kind", SideQuest_DefaultWeight(SQ_KIND_TYPEWORD), SQ_WEIGHT_QUICK);
 	AssertEq("last quick kind", SideQuest_DefaultWeight(SQ_KIND_REVERSE), SQ_WEIGHT_QUICK);
+	AssertEq("Titan.TF says", SideQuest_DefaultWeight(SQ_KIND_SIMON), SQ_WEIGHT_NORMAL);
 	AssertEq("crits are a staff start", SideQuest_DefaultWeight(SQ_KIND_CRITS), 0);
 }
 

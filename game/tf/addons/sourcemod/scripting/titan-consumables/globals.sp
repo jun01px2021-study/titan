@@ -52,6 +52,7 @@
 #define SHOWDOWN_FUNCTION "Item_Showdown" // #274, showdown.sp
 #define ROYALEEMOTE_FUNCTION "Item_RoyaleEmote" // #287
 #define ROYALEEMOTE_MYTHIC_FUNCTION "Item_RoyaleEmoteMythic" // #287
+#define SIMON_FUNCTION "Item_SimonSays" // #1245, simon.sp
 #define FINALE_FUNCTION "Item_GrandFinale" // #1382, finale.sp
 #define SAXTON_FUNCTION "Item_SaxtonHaleEgg" // #288, saxton.sp
 #define BOTSPAWNER_FUNCTION "Item_BotSpawner" // #283, botspawner.sp
@@ -71,6 +72,7 @@ ConVar g_cvMedalShowerCooldown;
 ConVar g_cvPinataCooldown;
 ConVar g_cvMegaphoneCooldown;
 ConVar g_cvHotPotatoCooldown;
+ConVar g_cvSimonCooldown;
 ConVar g_cvCashPackShare[CASHPACK_SIZES];
 ConVar g_cvCashPackMin[CASHPACK_SIZES];
 ConVar g_cvCashPackMax;
@@ -96,6 +98,8 @@ void Globals_Init()
 		"Seconds after a Piñata is hung before anyone on this server can hang another (0 = no cooldown).", _, true, 0.0);
 	g_cvMegaphoneCooldown = CreateConVar("titan_consumables_megaphone_cooldown", "60",
 		"Seconds after a Chat Megaphone message is shown before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
+	g_cvSimonCooldown = CreateConVar("titan_consumables_simon_cooldown", "300",
+		"Seconds after a Simon Says starts before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
 	g_cvHotPotatoCooldown = CreateConVar("titan_consumables_hotpotato_cooldown", "300",
 		"Seconds after a Hot Potato is tossed before anyone on this server can toss another (0 = no cooldown).", _, true, 0.0);
 	// #1437: new names, not titan_cashpack_share and _min: the config file on a

@@ -104,4 +104,6 @@ void Test_GoalLine()
 	AssertStrEq("target elimination", line, "Goal: be first (6 players)");
 	SideQuest_GoalLine(SQ_KIND_LASTSTAND, 0.0, false, "6 players", line, sizeof(line));
 	AssertStrEq("hold", line, "Goal: hold to the end (6 players)");
+	SideQuest_GoalLine(SQ_KIND_SIMON, 6.0, false, "6 players", line, sizeof(line));
+	AssertStrEq("Titan.TF says", line, "Goal: every call (6 players)");
 }

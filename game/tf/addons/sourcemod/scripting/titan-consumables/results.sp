@@ -19,7 +19,7 @@ bool Results_IsKnownFunction(const char[] fn)
 		LIGHTNING_FUNCTION, TEAMCRITS_FUNCTION, LUCKYRTD_FUNCTION, CASHMAGNET_FUNCTION,
 		SPINWHEEL_FUNCTION, ROYALDELIVERY_FUNCTION, LOOTRADAR_FUNCTION, EMOTEENLARGER_FUNCTION, SHOWDOWN_FUNCTION, ROYALEEMOTE_FUNCTION, ROYALEEMOTE_MYTHIC_FUNCTION,
 		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", GIANT_FUNCTION, ROYALTITAN_FUNCTION, MEGAHULK_FUNCTION, "Item_GlowingDust",
-		"Item_GoldenKey", FINALE_FUNCTION, "Item_HorsemannEgg", "Item_HotPotato", "Item_InflatableHands", "Item_InflatableHead",
+		"Item_GoldenKey", FINALE_FUNCTION, "Item_HorsemannEgg", "Item_HotPotato", SIMON_FUNCTION, "Item_InflatableHands", "Item_InflatableHead",
 		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_LegendEgg1", "Item_LegendEgg2",
 		"Item_LegendEgg3", "Item_LegendEgg4", "Item_LegendEgg5", "Item_LegendEgg6", "Item_LegendEgg7",
 		"Item_MagicCircle", "Item_MapBallot", "Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, CASHPACK_LARGE_FUNCTION,
@@ -172,9 +172,9 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return Megaphone_Apply(client, eventId); // refunded later when no line comes
 	}
-	if (StrEqual(fn, "Item_HotPotato"))
+	if (StrEqual(fn, "Item_HotPotato") || StrEqual(fn, SIMON_FUNCTION))
 	{
-		return Potato_Apply(client);
+		return StrEqual(fn, SIMON_FUNCTION) ? Simon_Apply(client) : Potato_Apply(client);
 	}
 	if (LegendEgg_Slot(fn) != 0)
 	{

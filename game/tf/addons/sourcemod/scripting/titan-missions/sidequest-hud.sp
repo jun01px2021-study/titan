@@ -51,7 +51,7 @@ bool SideQuestHud_MarkersOn()
 /** "RED TEAM CONTRACT" in the team colour, for chat (#1251); "TEAM CONTRACT" in gold when both teams play for it (#1588). */
 void SideQuestHud_Tag(char[] out, int maxlen)
 {
-	if (g_bSqRace || SideQuest_IsAskKind(g_iSqKind))
+	if (g_bSqRace || g_iSqKind == SQ_KIND_SIMON || SideQuest_IsAskKind(g_iSqKind))
 	{
 		FormatEx(out, maxlen, "%sTEAM CONTRACT\x01", QL_COLOR_MYTHIC);
 		return;
@@ -108,7 +108,7 @@ static void SideQuestHud_PanelObjective(char[] out, int maxlen)
 /** The running kind puts a marker on something. */
 static bool SideQuestHud_HasMarker()
 {
-	return g_iSqKind != SQ_KIND_CRITS && g_iSqKind != SQ_KIND_WAGER && !SideQuest_IsAskKind(g_iSqKind);
+	return g_iSqKind != SQ_KIND_CRITS && g_iSqKind != SQ_KIND_WAGER && g_iSqKind != SQ_KIND_SIMON && !SideQuest_IsAskKind(g_iSqKind);
 }
 
 /** The start call-out: chat for everyone, the sound for players with mission announcements on. */
@@ -235,6 +235,7 @@ void SideQuestHud_Title(int kind, char[] out, int maxlen)
 	}
 	ReplaceString(out, maxlen, " The ", " the ");
 	ReplaceString(out, maxlen, " And ", " and ");
+	ReplaceString(out, maxlen, "Titan.tf", "Titan.TF");
 }
 
 /** The name of the contract that runs now (contract.sp). */

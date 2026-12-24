@@ -212,6 +212,7 @@ describe("consumables", () => {
 			["Medal Shower", cooldown("medalshower")],
 			["Piñata", cooldown("pinata")],
 			["Hot Potato", cooldown("hotpotato")],
+			["Simon Says", cooldown("simon")],
 			["Bot Spawner", define("BOTSPAWNER_COOLDOWN", consumables("botspawner"))],
 			["Horsemann Egg", define("HORSEMANN_COOLDOWN", consumables("horsemann"))],
 			["Saxton Hale Egg", define("SAXTON_COOLDOWN", consumables("saxton"))],

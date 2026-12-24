@@ -227,6 +227,7 @@ const gameSideQuestRunSchema = new Schema(
 				"unseen",
 				"sentence",
 				"reverse",
+				"simon",
 				// A team contract with law objectives (#1251), not a side quest.
 				"goal",
 			],

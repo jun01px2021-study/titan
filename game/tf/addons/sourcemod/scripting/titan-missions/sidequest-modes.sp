@@ -57,7 +57,8 @@ stock const int g_iSqKindModes[SQ_KIND_COUNT] = {
 	SQ_FIT_ALL,                 // seen
 	SQ_FIT_ALL,                 // unseen
 	SQ_FIT_ALL,                 // sentence
-	SQ_FIT_ALL                  // reverse
+	SQ_FIT_ALL,                 // reverse
+	SQ_FIT_NORMAL               // simon, the shared-cheat rules of its item (#1245)
 };
 
 /** `kind` works in `mode` (one SQ_FIT_*). */

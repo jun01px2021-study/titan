@@ -49,18 +49,21 @@ void Test_PlayMode()
 	AssertEq("two teams: a quiz race", SideQuest_PlayMode(SQ_KIND_QUIZ, true, false), SQ_MODE_RACE);
 	AssertEq("a named team changes nothing", SideQuest_PlayMode(SQ_KIND_MATH, true, true), SQ_MODE_RACE);
 	AssertEq("one-team server: that team answers", SideQuest_PlayMode(SQ_KIND_QUIZ, false, false), SQ_MODE_TEAM);
+	AssertEq("Titan.TF says is for both teams", SideQuest_PlayMode(SQ_KIND_SIMON, true, false), SQ_MODE_COOP);
+	AssertEq("Titan.TF says with a named team", SideQuest_PlayMode(SQ_KIND_SIMON, true, true), SQ_MODE_COOP);
+	AssertEq("Titan.TF says with one team on", SideQuest_PlayMode(SQ_KIND_SIMON, false, false), SQ_MODE_COOP);
 	AssertTrue("the tank is a boss", SideQuest_IsBossKind(SQ_KIND_TANK));
 	AssertFalse("capture is no boss", SideQuest_IsBossKind(SQ_KIND_CAPTURE));
 }
 
-/** The site refuses a win for both teams of every kind but a boss (TEAM_CONTRACT_BOSSES, #1945). */
+/** The site refuses a win for both teams of every kind but the shared ones (TEAM_CONTRACT_SHARED, #1945, #1245). */
 void Test_BothTeams()
 {
 	for (int kind = 0; kind < SQ_KIND_COUNT; kind++)
 	{
 		char what[64];
 		FormatEx(what, sizeof(what), "kind %d: a co-op win", kind);
-		AssertEq(what, SideQuest_IsBothTeams(kind, true, false, true), kind == SQ_KIND_TANK);
+		AssertEq(what, SideQuest_IsBothTeams(kind, true, false, true), kind == SQ_KIND_TANK || kind == SQ_KIND_SIMON);
 	}
 	AssertFalse("a won race has one winner", SideQuest_IsBothTeams(SQ_KIND_HOTZONE, false, true, true));
 	AssertTrue("a race nobody won", SideQuest_IsBothTeams(SQ_KIND_HOTZONE, false, true, false));

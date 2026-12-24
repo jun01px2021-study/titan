@@ -344,6 +344,28 @@ describe("team contracts, one system (#1251)", () => {
 		expect(await ContractRunModel.countDocuments({})).toBe(6);
 	});
 
+	test("Titan.TF says pays each player of both teams once (#1245)", async () => {
+		const sim = await createSimServer(app);
+		await joined(sim, PLAYERS);
+		const won = {
+			entry: "simon",
+			runKey: "tc-simon",
+			startedAt: sim.now() - 40,
+			team: "both",
+		};
+		const res = await complete(sim, won);
+		expect(res?.status).toBe("applied");
+		const { rewards } = paidOf(res);
+		expect(rewards.map((r) => r.steamId)).toEqual([A, B]);
+		for (const reward of rewards) {
+			expect(reward.xp).toBeGreaterThanOrEqual(TEAM_CONTRACT_REWARDS.easyXp);
+		}
+		const score = await scoreOf(A);
+		expect((await complete(sim, won))?.code).toBe("DUPLICATE");
+		expect(await scoreOf(A)).toBe(score);
+		expect(await ContractRunModel.countDocuments({})).toBe(2);
+	});
+
 	test("the hourly cap counts old and new wins together, goal contracts apart", async () => {
 		const sim = await createSimServer(app);
 		await joined(sim, PLAYERS);

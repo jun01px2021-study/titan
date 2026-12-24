@@ -12,6 +12,7 @@ staff menu, `sm_forcecontract` and the server log's `Team contract pool` line re
 | `escort`, `protect`, `defend`, `destroy`, `capture`, `extract`, `line`, `crits`, `medic`, `laststand`, `fort`, `quiz`, `typeword`, `math`, `mathlong`, `taunt`, `killtype`, `pack`, `memory`, `seen`, `unseen`, `sentence`, `reverse` | yes | yes | yes | the quiz and the quick tasks as co-op |
 | `noupgrades`, `giant`, `money`, `buster`, `nest`, `tank`, `sniper` | no | yes | no | needs robots and waves |
 | `hotzone`, `crate`, `wanted`, `king`, `wager`, `pumpkin`, `goldrush`, `ducks`, `heist`, `cart`, `target`, `class`, `build` | yes | no | no | needs two player teams; `class` and `build` a class change, which costs upgrades |
+| `simon` | yes | no | no | the rules of its item, Simon Says (#930, #935) |
 | `defuse`, `supply` | yes | yes | no | with robots only during a wave |
 
 "Attack on Teufort" stands for every mode with one player team and no waves. With two teams a
@@ -30,8 +31,8 @@ and `sidequest-nest-giant.sp`), the races `hotzone` and `crate` (`sidequest-hotz
 `sidequest-kills.sp`, pure rules in `sidequest-kills-pure.sp`) and the pickup and cart races
 `goldrush`, `ducks`, `heist` and `cart` (`sidequest-goldrush.sp`, `-ducks.sp`, `-heist.sp`,
 `-cart.sp`, shared parts in `sidequest-pickups.sp`). Their `case`s in `sidequest-kinds.sp` and
-`sidequest-kinds-tick.sp` call into those files. The ids are 0 to 44
-(`SQ_KIND_COUNT` 45): 30 is `target`, 31 `quiz` and 32 to 44 the quick tasks. A set of kinds is a
+`sidequest-kinds-tick.sp` call into those files. The ids are 0 to 45
+(`SQ_KIND_COUNT` 46): 30 is `target`, 31 `quiz`, 32 to 44 the quick tasks and 45 `simon`. A set of kinds is a
 bool a kind, so there is no limit of 31 any more.
 
 A race kind also goes in `SideQuest_IsRaceKind` (`sidequest-rules-race.sp`, races are the
@@ -69,6 +70,19 @@ has a marker on both forts (one to defend, one to attack) and the boss bar shows
 The server log says when a fort lost its next tenth, and at the end what each fort lost to players,
 by weapon. `game/tests/fort-damage.sh` hits both forts with every class's weapons on a real server.
 
+Titan.TF says (`simon`, #1245, #215, `sidequest-simon.sp`, rules in `sidequest-simon-rules.sp`, tested by
+`tests/test-titan-missions-sq-simon.sp`) is a Simon says game for both teams together. Everyone alive
+at the start is in, without bots and AFK players. Six calls of 4 s ask for a taunt, a crouch, a jump or
+the melee weapon. One that starts with "Titan.TF says" must be followed; one without it is a trap (never
+the first call, never two in a row, at least one a game). A missed call or a trap that worked puts a
+player out of that game and does nothing else; other moves never matter. Whoever is still in at the end
+gets confetti and the reward of an easy contract, once a run and within the hourly limit. A round that
+ends first calls the game off. It starts in three ways: the draw (`simon=0` in `titan_sidequests_weights`
+leaves it out), `sm_titansays` (staff, `b`; the paid game, while `sm_forcecontract simon` is a test that
+pays nothing) and the Simon Says item (`titan-consumables/simon.sp`, natives `TitanMissions_SimonCanStart`
+and `TitanMissions_SimonStart`, cooldown `titan_consumables_simon_cooldown`). It never starts during a
+vote, a boss fight, setup or another contract.
+
 1. `sidequest-rules.sp`: a new `SQ_KIND_*` (before `SQ_KIND_COUNT`), its id and title, and its
    modes in `sidequest-modes.sp`: without them it never runs and `tests/test-titan-missions-sq-modes.sp`
    fails. A kind that needs an opposing player team is `SQ_FIT_NORMAL` only.
@@ -76,8 +90,8 @@ by weapon. `game/tests/fort-damage.sh` hits both forts with every class's weapon
    `Tick`, `Markers` (and `OnDeath` if kills count); and literal
    `titan_sidequests_<kind>_seconds` convar in `sidequest-state.sp` (the docs
    generator needs a literal name).
-3. The contract's `SIDEQUEST_KINDS`, `SIDE_QUEST_KINDS` and `SIDE_QUEST_NAMES` in
-   `packages/contracts/src/sidequests.ts`, the model's `kind` enum and the docs (gen).
+3. The contract's `SIDEQUEST_KINDS`, `TEAM_CONTRACT_KINDS` and `TEAM_CONTRACT_NAMES` in
+   `packages/contracts/src/team-contracts.ts`, the model's `kind` enum and the docs (gen).
 
 ## Open items
 
@@ -98,6 +112,8 @@ by weapon. `game/tests/fort-damage.sh` hits both forts with every class's weapon
   `obj_sentrygun` made by the plugin), a plain fake client on the robots' team in MvM (the
   lethal hit kicks it; `titan-mvm`'s wave scaling also sees it as a robot), and a live TFBot
   turned into a giant.
+- `simon` (#1245) is untested on a live server: how fair the call and trap times feel, and the vote check
+  on TF2's own votes.
 - The races (#941, #1186) are untested on a live server: the props, pickups and outlines, the
   pumpkin bomb kill credit, and the cart moving along nav paths.
 - A new kind is on by default with weight 100; a server turns it off with `<id>=0` in

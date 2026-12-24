@@ -9,13 +9,14 @@
 // giant robot can start the matching kind at once (#1086, #1088), with the
 // same checks as a draw. Defend the Fort starts at the start of setup (a
 // round's, or between MvM waves, #1290) with the checks of a draw but no draw
-// interval or last-kind rule, so it can come every round.
+// interval or last-kind rule, so it can come every round. Titan.TF says also has
+// a paid start for staff and for its item (sidequest-simon.sp, #1245).
 // The start, the end and the round hooks are in sidequest-lifecycle.sp.
 
 #define SQ_DRAW_CHECK 10.0
 
 /** The team that owns the next side quest: the only team in one-team modes or with humans, else RED and BLU by turns. */
-static int SideQuest_NextTeam()
+int SideQuest_NextTeam()
 {
 	int single = QL_SingleTeam();
 	if (single != -1)
@@ -59,6 +60,37 @@ static bool SideQuest_RoundReady()
 {
 	return SideQuestNoUpgrades_CanStart()
 		|| (GameRules_GetProp("m_bInSetup") == 0 && GameRules_GetRoundState() == RoundState_RoundRunning);
+}
+
+/** Staff (sm_titansays) and the Simon Says item start a kind that pays (#1245): the checks of a draw but its interval and chance. `why` when not. */
+bool SideQuest_MayStartPaid(char[] why, int maxlen)
+{
+	if (!g_cvSqEnabled.BoolValue || QL_IsFarm())
+	{
+		strcopy(why, maxlen, "team contracts are off on this server");
+		return false;
+	}
+	if (Contract_IsRunning())
+	{
+		strcopy(why, maxlen, "a team contract is already running");
+		return false;
+	}
+	if (SideQuest_MapBlocked())
+	{
+		strcopy(why, maxlen, "team contracts do not run in this game mode");
+		return false;
+	}
+	if (!SideQuest_CanHost())
+	{
+		FormatEx(why, maxlen, "it needs %d players who are not AFK", g_cvSqMinPlayers.IntValue);
+		return false;
+	}
+	if (!SideQuest_RoundReady() || GameRules_GetProp("m_bInWaitingForPlayers") != 0)
+	{
+		strcopy(why, maxlen, "the round is not on");
+		return false;
+	}
+	return true;
 }
 
 /** The next draw is a full interval away: after a draw and after every end. */

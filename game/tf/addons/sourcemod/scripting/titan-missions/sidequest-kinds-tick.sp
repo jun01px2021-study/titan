@@ -240,6 +240,10 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		{
 			return SideQuestKills_Tick(timeUp, status, maxlen, why, whyLen);
 		}
+		case SQ_KIND_SIMON:
+		{
+			return SideQuestSimon_Tick(timeUp, status, maxlen, why, whyLen);
+		}
 	}
 	if (timeUp)
 	{

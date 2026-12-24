@@ -105,6 +105,11 @@ describe("team contract payloads (#1251)", () => {
 		expect(ok({ ...won, entry: "tank", team: "both" })).toBe(true);
 	});
 
+	test("Titan.TF says is won by the players of both teams, for an easy reward (#1245)", () => {
+		expect(ok({ ...won, entry: "simon", team: "both" })).toBe(true);
+		expect(teamContractReward("simon").difficulty).toBe("easy");
+	});
+
 	test("only a won goal contract carries objectives", () => {
 		expect(ok({ ...won, entry: "goal", objectives })).toBe(true);
 		expect(ok({ ...won, entry: "goal" })).toBe(false);

@@ -46,7 +46,7 @@ const HARMLESS = new Set(
 	sm_community_overtime sm_itemdrop sm_destroydrop sm_destroyvault sm_vault sm_fakeitem sm_jackpot_slidetest
 	sm_spawnbadges sm_spawngems sm_spawngold sm_spawnoddities sm_spawnxp
 	sm_randomloadout sm_legends sm_spots sm_titanmode sm_lawdebug sm_deathnotify sm_matalk_status sm_autoplay_trial
-	sm_ragdoll_check sm_golden_check sm_ice_check sm_silver_check sm_fireworks_test sm_updatespeed
+	sm_titansays sm_ragdoll_check sm_golden_check sm_ice_check sm_silver_check sm_fireworks_test sm_updatespeed
 	sm_christmas sm_newyear sm_fh sm_theme sm_themes sm_weather titan_snow_reset ma_subtitles_reload
 	sm_titantest_ipmask sm_titantest_mission_menu sm_titantest_mission_vote sm_titantest_mvm
 	sm_titantest_rtdguard sm_titantest_taunts sm_titantest_skins

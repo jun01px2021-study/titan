@@ -27,6 +27,7 @@
 //   target   RED and BLU race: kill the other team's target first (sidequest-target.sp, #1588)
 //   quiz     first right answer to a trivia question (sidequest-quiz.sp, #1588)
 //   typeword to reverse  the thirteen quick kinds, first player to do it (sidequest-quick.sp, #1370)
+//   simon    both teams together: follow every "Titan.TF says" call (sidequest-simon.sp, #1245, #215)
 // Batch 2 of Renown's side objectives (renowntf/renown#281), one file each:
 //   defuse     hold the zone until the bomb is defused (sidequest-defuse.sp, #1180)
 //   tank       MvM: destroy the rogue Tank before the cache (sidequest-tank.sp, #1182)
@@ -118,6 +119,8 @@ void SideQuestKinds_Feasible(bool set[SQ_KIND_COUNT])
 	{
 		set[SQ_KIND_NEST] = true;
 	}
+	char why[96];
+	set[SQ_KIND_SIMON] = SideQuestSimon_CanStart(why, sizeof(why));
 	SideQuestRace_Feasible(set);
 	SideQuestKills_Feasible(set);
 	int mode = SideQuest_ModeNow();
@@ -400,6 +403,10 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 		{
 			return SideQuestKills_Setup(why, maxlen);
 		}
+		case SQ_KIND_SIMON:
+		{
+			return SideQuestSimon_Setup(why, maxlen);
+		}
 		default:
 		{
 			strcopy(why, maxlen, "this kind is not on this server yet");
@@ -421,6 +428,7 @@ void SideQuestKinds_Init()
 	SideQuestSupply_Init();
 	SideQuestFort_Init();
 	SideQuestQuick_Init();
+	SideQuestSimon_Init();
 }
 
 /** Map start of the batch 2 kinds: precache and forget the last map's entities. */
@@ -433,6 +441,7 @@ void SideQuestKinds_OnMapStart()
 	SideQuestSupply_OnMapStart();
 	SideQuestLastStand_OnMapStart();
 	SideQuestFort_OnMapStart();
+	SideQuestSimon_OnMapStart();
 	SideQuestQuiz_Ready(); // asks OpenTDB for the first questions
 }
 
@@ -451,4 +460,5 @@ void SideQuestKinds_End()
 	SideQuestSupply_End();
 	SideQuestLastStand_End();
 	SideQuestFort_End();
+	SideQuestSimon_End();
 }

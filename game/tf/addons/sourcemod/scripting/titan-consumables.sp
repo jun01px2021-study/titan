@@ -27,7 +27,8 @@
 // Batch 3 (#935): medal (Medal Shower, floor XP badges through titan-supply),
 // pinata (Piñata, supply chest loot through titan-supply), megaphone (Chat
 // Megaphone, the next chat line on everyone's screen) and potato (Hot Potato,
-// confetti only); titan-supply's natives are optional (<titan/supply>).
+// confetti only); titan-supply's natives are optional (<titan/supply>). simon (#1245) is Simon
+// Says, a start of titan-missions' Titan.TF says.
 // legendegg (#1075): the seven Legend Eggs hatch a legend through titan-legends'
 // optional natives (<titan/legends>), which own every egg rule.
 // The Golden Key is server-side: the next chest rolls twice. Party Pack and
@@ -143,6 +144,7 @@
 #include "titan-consumables/pinata.sp"
 #include "titan-consumables/megaphone.sp"
 #include "titan-consumables/potato.sp"
+#include "titan-consumables/simon.sp"
 #include "titan-consumables/cashpack.sp"
 #include "titan-consumables/tourticket.sp"
 #include "titan-consumables/legendegg.sp"

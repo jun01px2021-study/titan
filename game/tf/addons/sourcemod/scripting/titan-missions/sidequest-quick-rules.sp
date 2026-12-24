@@ -217,6 +217,10 @@ stock void SideQuest_GoalLine(int kind, float goal, bool race, const char[] play
 		{
 			FormatEx(out, maxlen, "Goal: every pack (%s)", players);
 		}
+		case SQ_KIND_SIMON:
+		{
+			FormatEx(out, maxlen, "Goal: every call (%s)", players);
+		}
 		default:
 		{
 			FormatEx(out, maxlen, "Goal: %s (%s)", race ? "be first" : "in time", players);

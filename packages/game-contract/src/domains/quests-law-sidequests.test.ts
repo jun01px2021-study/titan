@@ -41,7 +41,7 @@ describe("side quest races (#941, #1186)", () => {
 		expect(SideQuestCompletePayload.safeParse(failed).success).toBe(true);
 	});
 
-	test("kind ids follow the plugin's numbers (medic 12, nest 13, races 14-23, batch 2 24-28, quick races 30-44)", () => {
+	test("kind ids follow the plugin's numbers (medic 12, nest 13, races 14-23, batch 2 24-28, quick races 30-44, simon 45)", () => {
 		expect(SIDEQUEST_KINDS.indexOf("medic")).toBe(12);
 		expect(SIDEQUEST_KINDS.indexOf("nest")).toBe(13);
 		expect(SIDEQUEST_KINDS.indexOf("hotzone")).toBe(14);
@@ -53,5 +53,6 @@ describe("side quest races (#941, #1186)", () => {
 		expect(SIDEQUEST_KINDS.indexOf("quiz")).toBe(31);
 		expect(SIDEQUEST_KINDS.indexOf("typeword")).toBe(32);
 		expect(SIDEQUEST_KINDS.indexOf("reverse")).toBe(44);
+		expect(SIDEQUEST_KINDS.indexOf("simon")).toBe(45);
 	});
 });

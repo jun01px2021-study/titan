@@ -22,6 +22,7 @@ import {
 	SAME_RTD,
 } from "./rtd-items";
 import { SHOWDOWN } from "./showdown-item";
+import { SIMON_SAYS } from "./simon-says-item";
 import { SUMMON_ITEMS } from "./summon-items";
 import { TITAN_ITEMS } from "./titan-items";
 import { TRICK_ITEMS } from "./trick-items";
@@ -409,6 +410,7 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	...WORLD_ITEMS,
 	...ROYALE_ITEMS,
 	SHOWDOWN,
+	SIMON_SAYS,
 	...SUMMON_ITEMS,
 	...TITAN_ITEMS,
 	ENCORE_TICKET,

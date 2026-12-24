@@ -81,6 +81,7 @@ export const SIDEQUEST_KINDS = [
 	"unseen",
 	"sentence",
 	"reverse",
+	"simon",
 ] as const;
 export const SideQuestKind = z.enum(SIDEQUEST_KINDS);
 export type SideQuestKind = z.infer<typeof SideQuestKind>;

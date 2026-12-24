@@ -66,6 +66,9 @@ void Test_OnlyMvM()
 	AssertFalse("money off MvM", SideQuest_FitsMode(SQ_KIND_MONEY, SQ_FIT_NORMAL));
 	AssertFalse("money needs waves", SideQuest_FitsMode(SQ_KIND_MONEY, SQ_FIT_ONETEAM));
 	AssertFalse("defuse", SideQuest_MvMOnly(SQ_KIND_DEFUSE));
+	AssertTrue("Titan.TF says", SideQuest_FitsMode(SQ_KIND_SIMON, SQ_FIT_NORMAL));
+	AssertFalse("Titan.TF says on MvM (#1245)", SideQuest_FitsMode(SQ_KIND_SIMON, SQ_FIT_MVM));
+	AssertFalse("Titan.TF says on AOT (#1245)", SideQuest_FitsMode(SQ_KIND_SIMON, SQ_FIT_ONETEAM));
 }
 
 void Test_Why()

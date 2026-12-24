@@ -53,7 +53,8 @@
 #define SQ_KIND_UNSEEN 42 // #1370, quick race
 #define SQ_KIND_SENTENCE 43 // #1370, quick race
 #define SQ_KIND_REVERSE 44 // #1370, quick race, #180
-#define SQ_KIND_COUNT 45
+#define SQ_KIND_SIMON 45 // #1245, #215, both teams together
+#define SQ_KIND_COUNT 46
 
 #define SQ_GIANT_FRESH 0.75  // giant hunt: a giant is marked with at least this much of its max health (#1990)
 
@@ -65,7 +66,7 @@ stock char g_sSqKindIds[SQ_KIND_COUNT][] = { "escort", "protect", "defend", "des
 	"giant", "money", "buster", "medic", "nest", "hotzone", "crate", "wanted", "king", "wager", "pumpkin",
 	"goldrush", "ducks", "heist", "cart", "defuse", "tank", "sniper", "supply", "laststand",
 	"fort",
-	"target", "quiz", "typeword", "math", "mathlong", "class", "taunt", "build", "killtype", "pack", "memory", "seen", "unseen", "sentence", "reverse" };
+	"target", "quiz", "typeword", "math", "mathlong", "class", "taunt", "build", "killtype", "pack", "memory", "seen", "unseen", "sentence", "reverse", "simon" };
 stock char g_sSqKindTitles[SQ_KIND_COUNT][] = { "ESCORT THE CIVILIAN", "PROTECT THE ENGINEERS", "DEFEND THE SPOT", "DESTROY", "CAPTURE AND HOLD",
 	"REACH EXTRACTION", "HOLD THE LINE", "CRIT WINDOW", "NO UPGRADES ROUND",
 	"GIANT HUNT", "MONEY MAGNET", "STOP THE SENTRY BUSTER", "REVIVE THE MEDIC", "DESTROY THE NEST",
@@ -73,7 +74,7 @@ stock char g_sSqKindTitles[SQ_KIND_COUNT][] = { "ESCORT THE CIVILIAN", "PROTECT 
 	"GOLD RUSH", "DUCK HUNT", "INTEL HEIST", "CART RACE",
 	"DEFUSE THE BOMB", "STOP THE ROGUE TANK", "SNIPER NEST", "SUPPLY RUN", "LAST STAND",
 	"DEFEND THE FORT",
-	"TARGET ELIMINATION", "QUIZ", "TYPE THE WORD", "QUICK MATHS", "LONG SUM", "CLASS CHANGE", "TAUNT RACE", "BUILD RACE", "TRICK KILL", "GRAB A PACK", "REMEMBER THE ORDER", "SPOT THE WORD", "ODD WORD OUT", "FIND THE SENTENCE", "REVERSE WORD" };
+	"TARGET ELIMINATION", "QUIZ", "TYPE THE WORD", "QUICK MATHS", "LONG SUM", "CLASS CHANGE", "TAUNT RACE", "BUILD RACE", "TRICK KILL", "GRAB A PACK", "REMEMBER THE ORDER", "SPOT THE WORD", "ODD WORD OUT", "FIND THE SENTENCE", "REVERSE WORD", "TITAN.TF SAYS" };
 
 // The modes each kind fits (#1663).
 #include "sidequest-modes.sp"

@@ -40,7 +40,7 @@ bool g_bSqCritGiven[MAXPLAYERS + 1]; // crits: the boost is ours to take back
 int g_iSqWave;                    // noupgrades: the wave it runs for
 bool g_bSqRace;                   // RED and BLU race for it; g_iSqTeam is the winner once known
 float g_flSqRaceScore[4];         // race: each team's score (index 2 RED, 3 BLU)
-bool g_bSqCoop;                   // a boss quest on PvP (#1274): both teams help and every helper is paid
+bool g_bSqCoop;                   // a boss quest on PvP (#1274) or Titan.TF says (#1245): both teams help and every helper is paid
 bool g_bSqForcedTeam;             // sm_forcecontract named a team: the next start is not a race (#1274)
 bool g_bSqBarWarned;              // the boss bar's low warning came
 bool g_bSqContributor[MAXPLAYERS + 1];
@@ -109,6 +109,7 @@ void SideQuest_InitState()
 	{
 		g_cvSqKindSeconds[kind] = g_cvSqKindSeconds[SQ_KIND_TYPEWORD];
 	}
+	g_cvSqKindSeconds[SQ_KIND_SIMON] = CreateConVar("titan_sidequests_simon_seconds", "50", "Seconds on the clock of Titan.TF says; its six calls need up to 47 (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
 	g_cvSqLineCrossings = CreateConVar("titan_sidequests_line_crossings", "0", "Enemy crossings that fail hold the line (0: 3, and 1 on MvM).", _, true, 0.0, true, 20.0);
 	g_cvSqCritsCond = CreateConVar("titan_sidequests_crits_cond", "0", "Crit window boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits elsewhere.", _, true, 0.0, true, 2.0);
 }

@@ -6,7 +6,7 @@
 // Players see each one as a team contract (#1251). A race kind (#941,
 // sidequest-race.sp) goes to RED and BLU at once; on PvP so does every other
 // kind (#1274, sidequest-duel.sp) unless staff named a team, and a boss
-// quest is co-op there: both teams' helpers are paid.
+// quest is co-op there: both teams' helpers are paid. Titan.TF says always is (#1245).
 
 void SideQuest_Init()
 {
@@ -16,8 +16,8 @@ void SideQuest_Init()
 	LoadTranslations("common.phrases");
 	// #1251: one staff command; sm_sidequest is only its old name (same help, so
 	// the docs list it as an alias, not a second command).
-	RegAdminCmd("sm_forcecontract", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop|menu> [red|blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu.");
-	RegAdminCmd("sm_sidequest", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|goal|random|stop|menu> [red|blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu.");
+	RegAdminCmd("sm_forcecontract", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|simon|goal|random|stop|menu> [red|blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu.");
+	RegAdminCmd("sm_sidequest", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|simon|goal|random|stop|menu> [red|blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu.");
 	HookEvent("player_death", SideQuest_OnPlayerDeath);
 	HookEvent("teamplay_round_win", SideQuest_OnRoundWin);
 	HookEvent("teamplay_round_stalemate", SideQuest_OnRoundEnd);
@@ -83,6 +83,7 @@ void SideQuest_OnClientDisconnect(int client)
 {
 	SideQuestHeist_OnClientDisconnect(client); // a leaving carrier drops the briefcase first
 	SideQuestAsk_OnClientDisconnect(client);
+	SideQuestSimon_OnClientDisconnect(client);
 	SideQuestRole_OnClientDisconnect(client);
 	SideQuestBots_OnClientDisconnect(client);
 	g_bSqContributor[client] = false;
@@ -151,7 +152,7 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 
 /**
  * Ends the running side quest: `result` > 0 won, SQ_RESULT_OFF called off
- * (#1957: a team is all AFK, #1960: only bots took part; nobody is paid and nobody lost), else failed (`why`).
+ * (#1957: a team is all AFK, #1960: only bots took part, #1245: the round ended during Titan.TF says; nobody is paid and nobody lost), else failed (`why`).
  * `silent` skips the chat (map end). The API gets the end either way. A win
  * faster than the site pays waits for that second first (#1990): it is settled
  * here and a later tick ends it, so nobody reads of a reward that never comes.
@@ -303,6 +304,11 @@ public void SideQuest_OnRoundWin(Event event, const char[] name, bool dontBroadc
 	{
 		return;
 	}
+	if (g_iSqKind == SQ_KIND_SIMON)
+	{
+		SideQuest_Finish(SQ_RESULT_OFF, "the round ended", false); // #1245: nobody lost
+		return;
+	}
 	if (g_iSqKind == SQ_KIND_NOUPGRADES)
 	{
 		bool won = event.GetInt("team") == g_iSqTeam;
@@ -364,6 +370,11 @@ public void SideQuest_OnRoundEnd(Event event, const char[] name, bool dontBroadc
 		char why[96];
 		strcopy(why, sizeof(why), g_sSqSettledWhy);
 		SideQuest_Finish(g_iSqSettled, why, false);
+		return;
+	}
+	if (g_iSqKind == SQ_KIND_SIMON)
+	{
+		SideQuest_Finish(SQ_RESULT_OFF, "the round ended", false); // #1245: nobody lost
 		return;
 	}
 	if (SideQuestCoop_RoundOver("the round ended"))

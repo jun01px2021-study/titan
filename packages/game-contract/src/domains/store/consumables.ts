@@ -117,6 +117,7 @@ export const CONSUMABLE_FUNCTIONS = [
 	"Item_GrandFinale",
 	"Item_HorsemannEgg",
 	"Item_HotPotato",
+	"Item_SimonSays",
 	"Item_InflatableHands",
 	"Item_InflatableHead",
 	"Item_InflatableTorso",

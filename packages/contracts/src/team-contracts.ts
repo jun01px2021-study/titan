@@ -56,6 +56,7 @@ export const TEAM_CONTRACT_KINDS = [
 	"unseen",
 	"sentence",
 	"reverse",
+	"simon",
 ] as const;
 
 /** What every helper of a won contract gets, by its difficulty. */
@@ -131,6 +132,7 @@ export const TEAM_CONTRACT_NAMES: Record<TeamContractKind, string> = {
 	reverse: "Reverse word",
 	seen: "Spot the word",
 	sentence: "Find the sentence",
+	simon: "Titan.TF says",
 	sniper: "Sniper nest",
 	supply: "Supply run",
 	tank: "Stop the rogue Tank",

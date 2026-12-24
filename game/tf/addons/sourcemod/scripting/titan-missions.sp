@@ -34,7 +34,8 @@
 // robot nest #1181, and the RED and BLU races of #941: hot zone, crate drop,
 // wanted, King's guard, Merasmus' wager, pumpkin harvest, gold rush, duck
 // hunt, intel heist and cart race), target elimination and the quiz (#1588)
-// and the thirteen quick kinds (#1370), at random, each with its own weight,
+// and the thirteen quick kinds (#1370), and Titan.TF says for both teams together
+// (#1245, #215; also by sm_titansays and the Simon Says item), at random, each with its own weight,
 // (titan_sidequests_weights, titan_sidequests_random) or by staff with sm_forcecontract. On PvP every
 // one-team kind is a RED and BLU race too and boss quests are co-op (#1274).
 // Modules: sidequest-rules (pure, tested; -rules-race for the races,
@@ -47,7 +48,7 @@
 // (two-team races), -duel (#1274 PvP races of the one-team kinds), -hotzone, -crate, -kills (kill races: -kills-pure,
 // -wanted, -king, -wager, -pumpkin, -target, -quiz, -quick with -quick-types
 // and -quick-words, and -ask, the answer menu), -pickups (shared by the pickup and cart
-// races: -goldrush, -ducks, -heist, -cart), -api (events),
+// races: -goldrush, -ducks, -heist, -cart), -simon (Titan.TF says, -simon-rules pure), -api (events),
 // -kinds (feasibility, setup), -kinds-tick (ticks, markers, kills), -director
 // (draws, MvM reactions, command), -bots (#1960: TF2's bots help on PvP), -lifecycle (start, end, round hooks).
 #pragma semicolon 1
@@ -86,6 +87,7 @@
 #include <titan/stafftest>
 #include <titan/afk>
 #include <titan/legends>
+#include <titan/playerboss>
 
 #include "titan-quests-law/shared.sp"
 #include "titan-missions/globals.sp"
@@ -112,6 +114,7 @@
 #include "titan-missions/sidequest-rules-duel.sp"
 #include "titan-missions/sidequest-afk-rules.sp"
 #include "titan-missions/sidequest-quick-rules.sp"
+#include "titan-missions/sidequest-simon-rules.sp"
 #include "titan-missions/sidequest-capture-rules.sp"
 #include "titan-missions/sidequest-point-sound-rules.sp"
 #include "titan-missions/sidequest-kills-pure.sp"
@@ -160,6 +163,7 @@
 #include "titan-missions/sidequest-quick.sp"
 #include "titan-missions/sidequest-quick-words.sp"
 #include "titan-missions/sidequest-quick-types.sp"
+#include "titan-missions/sidequest-simon.sp"
 #include "titan-missions/sidequest-pickups.sp"
 #include "titan-missions/sidequest-goldrush.sp"
 #include "titan-missions/sidequest-ducks.sp"
@@ -188,6 +192,9 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	CreateNative("TitanMissions_NoUpgradesRunning", Native_NoUpgradesRunning);
 	CreateNative("TitanMissions_ContractRunning", Native_ContractRunning); // the XP meter of titan-seasonal (contract.sp)
+	CreateNative("TitanMissions_SimonCanStart", Native_SimonCanStart); // the Simon Says item of titan-consumables (sidequest-simon.sp)
+	CreateNative("TitanMissions_SimonStart", Native_SimonStart);
+	MarkNativeAsOptional("NativeVotes_IsVoteInProgress"); // sidequest-simon.sp
 	TitanSlender_MarkOptional();
 	return APLRes_Success;
 }
@@ -266,11 +273,12 @@ public void OnClientDisconnect(int client)
 	SideQuest_OnClientDisconnect(client);
 }
 
-/** The escorted Civilian walks through its own commands (sidequest-escort.sp), and bots that help a contract too (sidequest-bots.sp). */
+/** The escorted Civilian walks through its own commands (sidequest-escort.sp), and bots that help a contract too (sidequest-bots.sp). Titan.TF says reads what the players do. */
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
 {
 	if (!g_bSqBot[client])
 	{
+		SideQuestSimon_OnButtons(client, buttons);
 		return SideQuestBots_RunCmd(client, buttons, vel, angles);
 	}
 	return SideQuestEscort_RunCmd(client, buttons, vel, angles);
