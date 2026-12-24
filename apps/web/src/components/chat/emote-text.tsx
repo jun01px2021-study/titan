@@ -1,8 +1,10 @@
 import { cn } from "@hype/ui/lib/utils";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 
 /** Same token regex as legacy (`/:[^:\s]*(?:::[^:\s]*)*:/`). */
 const EMOTE_TOKEN_RE = /(:[^:\s]*(?:::[^:\s]*)*:)/g;
+/** The text may hold an emote. */
+export const MAYBE_EMOTE_RE = /:[^:\s]+:/;
 
 /** Emote image (user-supplied https URL; next/image can't allow-list arbitrary hosts). */
 export function EmoteImage({
@@ -40,12 +42,15 @@ export function EmoteText({
 	text,
 	emotes,
 	imageClassName,
+	plain = (part) => part,
 }: {
 	text: string;
 	/** Lowercased emote name → image URL. */
 	emotes: Record<string, string>;
 	/** Emote size override (one-line previews use `size-4`). */
 	imageClassName?: string;
+	/** Draws the text around the emotes, as it is without this. */
+	plain?: (text: string) => ReactNode;
 }) {
 	// Odd indexes of the split are `:token:` matches; key each part by its offset.
 	let offset = 0;
@@ -67,7 +72,7 @@ export function EmoteText({
 						src={src}
 					/>
 				) : (
-					<Fragment key={key}>{part}</Fragment>
+					<Fragment key={key}>{plain(part)}</Fragment>
 				)
 			)}
 		</>

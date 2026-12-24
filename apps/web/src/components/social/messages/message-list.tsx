@@ -11,26 +11,35 @@ import { cn } from "@hype/ui/lib/utils";
 import { FlagIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { MessageText } from "@/components/chat/message-text";
 import { TimeAgo } from "@/components/social/time-ago";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
+
+import { MessageTicks } from "./message-ticks";
 
 /** Messages closer together than this share one time under the last one. */
 const GROUP_MS = 5 * 60_000;
 
-/** `message` ends a run by one player: its time shows under it. */
+/**
+ * `message` ends a run by one player: its time shows under it. So does the
+ * last one that was read, with the ticks that say so.
+ */
 function endsRun(message: PrivateMessage, next: PrivateMessage | undefined) {
 	return !(
 		next &&
 		next.mine === message.mine &&
+		Boolean(next.readAt) === Boolean(message.readAt) &&
 		Date.parse(next.at) - Date.parse(message.at) < GROUP_MS
 	);
 }
 
 function MessageRow({
+	emotes,
 	last,
 	message,
 	name,
 }: {
+	emotes: Record<string, string>;
 	last: boolean;
 	message: PrivateMessage;
 	name: string;
@@ -45,7 +54,11 @@ function MessageRow({
 				>
 					<BubbleContent className="whitespace-pre-wrap text-[15px]">
 						<span className="sr-only">{mine ? "You: " : `${name}: `}</span>
-						{message.text}
+						<MessageText
+							emotes={emotes}
+							mentions={message.mentions}
+							text={message.text}
+						/>
 					</BubbleContent>
 				</Bubble>
 				{mine ? null : (
@@ -67,23 +80,28 @@ function MessageRow({
 				)}
 			</div>
 			{last ? (
-				<TimeAgo
+				<div
 					className={cn(
-						"mt-1 px-1 text-muted-foreground text-xs",
+						"mt-1 flex items-center gap-1 px-1 text-muted-foreground text-xs",
 						mine ? "self-end" : "self-start"
 					)}
-					date={message.at}
-				/>
+				>
+					<TimeAgo date={message.at} />
+					{mine ? <MessageTicks message={message} /> : null}
+				</div>
 			) : null}
 		</li>
 	);
 }
 
 export function MessageList({
+	emotes,
 	messages,
 	name,
 	older,
 }: {
+	/** Emote name to image, for all of `messages`. */
+	emotes: Record<string, string>;
 	/** Newest first, as the server sends them. */
 	messages: readonly PrivateMessage[];
 	name: string;
@@ -105,6 +123,7 @@ export function MessageList({
 					<ul>
 						{shown.map((message, i) => (
 							<MessageRow
+								emotes={emotes}
 								key={message.id}
 								last={endsRun(message, shown[i + 1])}
 								message={message}

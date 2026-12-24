@@ -2,7 +2,7 @@
 // sides of the conversation and the bell, so a conversation never shows a
 // message its inbox does not know about. Sent twice under one
 // Idempotency-Key it is one message (lib/idempotency.ts).
-import type { PrivateMessage } from "@hype/contracts/private-messages";
+import type { SentPrivateMessage } from "@hype/contracts/private-messages";
 import {
 	ConversationModel,
 	mongoose,
@@ -12,10 +12,13 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { resolveEmotes } from "../../chat/emotes";
+import { shownMentions } from "../../chat/mention-people";
 import { SocialError } from "../errors";
 import { userBySteamId } from "../follows";
 import { notify } from "../notify";
 import { messageStop, pairOf, stopError } from "./access";
+import { messageMentions } from "./mentions";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -93,17 +96,25 @@ async function ring(
 	);
 }
 
-/** Sends `text` from one player to another. Throws when they may not write. */
+/**
+ * Sends `text` from one player to another. Throws when they may not write.
+ * `picked`: SteamIDs the writer chose from the @ list.
+ */
 export async function sendPrivateMessage(
 	senderId: ObjectId,
 	recipientId: ObjectId,
-	text: string
-): Promise<PrivateMessage> {
+	text: string,
+	picked: readonly string[] = []
+): Promise<SentPrivateMessage> {
 	const stop = await messageStop(senderId, recipientId);
 	if (stop) {
 		throw stopError(stop);
 	}
-	return await withTransaction(async (session) => {
+	const [mentions, emotes] = await Promise.all([
+		messageMentions(text, recipientId, picked),
+		resolveEmotes([text]),
+	]);
+	const sent = await withTransaction(async (session) => {
 		const at = new Date();
 		const _id = new mongoose.Types.ObjectId();
 		const last = { lastAt: at, lastMessageId: _id };
@@ -134,6 +145,7 @@ export async function sendPrivateMessage(
 				{
 					_id,
 					createdAt: at,
+					mentions,
 					pair: pairOf(senderId, recipientId),
 					recipientId,
 					senderId,
@@ -156,4 +168,9 @@ export async function sendPrivateMessage(
 			text,
 		};
 	});
+	const named = await shownMentions([
+		{ _id: sent.id, mentions, message: text },
+	]);
+	const shown = named.get(sent.id);
+	return { ...sent, emotes, ...(shown ? { mentions: shown } : {}) };
 }

@@ -193,7 +193,8 @@ export interface LineMentions {
 	notices: SocialNotification[];
 }
 
-async function pickedPeople(
+/** The players with these SteamIDs, by every name a text may use. */
+export async function pickedPeople(
 	steamIds: readonly string[]
 ): Promise<MentionPerson[]> {
 	if (steamIds.length === 0) {
@@ -387,8 +388,11 @@ export async function sendMentionNotices(
 	}
 }
 
+/** A stored text with its mentions: a chat line or a private message. */
+export type MentionRow = Pick<ChatLiveRow, "_id" | "mentions" | "message">;
+
 /** Stored mentions that still point at a player and at their place in the text. */
-export const usable = (row: ChatLiveRow): StoredMention[] =>
+export const usable = (row: MentionRow): StoredMention[] =>
 	(row.mentions ?? []).filter(
 		(m) =>
 			isSteamId64(m.steamId) && m.start + m.length <= (row.message ?? "").length
@@ -419,7 +423,7 @@ function siteLook(card: UserCard | undefined): Partial<ChatMention> {
  * what is certain: a handle or SteamID64 typed in full.
  */
 export async function shownMentions(
-	rows: readonly ChatLiveRow[]
+	rows: readonly MentionRow[]
 ): Promise<Map<string, ChatMention[]>> {
 	const old = rows.filter((r) => !r.mentions && r.message?.includes("@"));
 	const directory =

@@ -3,6 +3,7 @@
 // no input that names a conversation between two other players, for staff
 // neither. Staff see a message only through a report on it
 // (services/support/submissions/message-record.ts).
+import type { ChatMention } from "@hype/contracts/chat";
 import type {
 	Conversation,
 	ConversationPage,
@@ -18,23 +19,35 @@ import {
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { resolveEmotes } from "../../chat/emotes";
+import { shownMentions } from "../../chat/mention-people";
+import type { StoredMention } from "../../chat/mentions";
 import { type AuthorSummary, loadAuthors } from "../authors";
 import { blockedEitherWay } from "../block-checks";
 import { SocialError } from "../errors";
 import { messageStop, pairOf, settingStop } from "./access";
 import { MESSAGE_NOTICE, partnerBySteamId } from "./send";
+import { ticksSince } from "./ticks";
 
 type ObjectId = mongoose.Types.ObjectId;
 
 interface MessageRow {
 	_id: ObjectId;
 	createdAt: Date;
+	mentions?: StoredMention[] | null;
+	readAt?: Date | null;
 	senderId: ObjectId;
 	seq: number;
 	text: string;
 }
 
 const MESSAGE_FIELDS = { createdAt: 1, senderId: 1, seq: 1, text: 1 } as const;
+/** `readAt` never leaves this file but through `ticked`. */
+const CONVERSATION_FIELDS = {
+	...MESSAGE_FIELDS,
+	mentions: 1,
+	readAt: 1,
+} as const;
 
 const shown = (row: MessageRow, viewerId: ObjectId): PrivateMessage => ({
 	at: row.createdAt.toISOString(),
@@ -43,6 +56,22 @@ const shown = (row: MessageRow, viewerId: ObjectId): PrivateMessage => ({
 	seq: row.seq,
 	text: row.text,
 });
+
+/** When the other player read a message of the viewer's, if it may show. */
+function ticked(
+	row: MessageRow,
+	viewerId: ObjectId,
+	since: Date | null
+): Pick<PrivateMessage, "readAt"> {
+	const { readAt, senderId } = row;
+	return since && readAt && readAt >= since && senderId.equals(viewerId)
+		? { readAt: readAt.toISOString() }
+		: {};
+}
+
+const mentioned = (
+	mentions: ChatMention[] | undefined
+): Pick<PrivateMessage, "mentions"> => (mentions ? { mentions } : {});
 
 /**
  * One page of the player's conversations, the latest message first. After a
@@ -83,6 +112,7 @@ export async function listConversations(
 	]);
 	const messages = new Map(last.map((row) => [String(row._id), row]));
 	return {
+		emotes: await resolveEmotes(last.map((row) => row.text)),
 		items: rows.items.flatMap((row) => {
 			const partner = String(row.partnerId);
 			const player = cards.get(partner);
@@ -111,7 +141,7 @@ export async function readConversation(
 	page: { before?: number; limit: number }
 ): Promise<Conversation<AuthorSummary>> {
 	const partner = await partnerBySteamId(viewerId, steamId);
-	const [cards, mine, docs, stop, replyStop] = await Promise.all([
+	const [cards, mine, docs, stop, replyStop, since] = await Promise.all([
 		loadAuthors([partner.userId]),
 		ConversationModel.findOne(
 			{ partnerId: partner.userId, userId: viewerId },
@@ -122,13 +152,14 @@ export async function readConversation(
 				pair: pairOf(viewerId, partner.userId),
 				...(page.before ? { seq: { $lt: page.before } } : {}),
 			},
-			MESSAGE_FIELDS
+			CONVERSATION_FIELDS
 		)
 			.sort({ seq: -1 })
 			.limit(page.limit + 1)
 			.lean<MessageRow[]>(),
 		messageStop(viewerId, partner.userId),
 		settingStop(partner.userId, viewerId),
+		ticksSince(viewerId, partner.userId),
 	]);
 	const player = cards.get(String(partner.userId));
 	if (!player) {
@@ -139,8 +170,23 @@ export async function readConversation(
 		);
 	}
 	const items = docs.slice(0, page.limit);
+	const [emotes, mentions] = await Promise.all([
+		resolveEmotes(items.map((row) => row.text)),
+		shownMentions(
+			items.map((row) => ({
+				_id: row._id,
+				mentions: row.mentions,
+				message: row.text,
+			}))
+		),
+	]);
 	return {
-		items: items.map((row) => shown(row, viewerId)),
+		emotes,
+		items: items.map((row) => ({
+			...shown(row, viewerId),
+			...mentioned(mentions.get(String(row._id))),
+			...ticked(row, viewerId, since),
+		})),
 		nextBefore: docs.length > page.limit ? (items.at(-1)?.seq ?? null) : null,
 		player,
 		replyStop,
@@ -151,7 +197,8 @@ export async function readConversation(
 
 /**
  * Marks everything up to `seq` as seen, never back, and clears the bell. The
- * other player is not told.
+ * other player is told only while read ticks are on for both (./ticks.ts):
+ * else nothing of theirs is written, so not even a live update hints at it.
  */
 export async function markConversationRead(
 	viewerId: ObjectId,
@@ -160,6 +207,8 @@ export async function markConversationRead(
 ): Promise<PrivateMessagesRead> {
 	const partner = await partnerBySteamId(viewerId, steamId);
 	const mine = { partnerId: partner.userId, userId: viewerId };
+	const theirs = { partnerId: viewerId, userId: partner.userId };
+	const ticks = Boolean(await ticksSince(viewerId, partner.userId));
 	const unread = await withTransaction(async (session) => {
 		const row = await ConversationModel.findOne(
 			mine,
@@ -173,19 +222,34 @@ export async function markConversationRead(
 		if (readSeq === row.readSeq) {
 			return row.unread;
 		}
+		const now = new Date();
+		const received = {
+			pair: pairOf(viewerId, partner.userId),
+			senderId: partner.userId,
+		};
 		const left = await PrivateMessageModel.countDocuments(
-			{
-				pair: pairOf(viewerId, partner.userId),
-				senderId: partner.userId,
-				seq: { $gt: readSeq },
-			},
+			{ ...received, seq: { $gt: readSeq } },
 			{ session }
 		);
 		await ConversationModel.updateOne(
 			mine,
-			{ $set: { readAt: new Date(), readSeq, unread: left } },
+			{ $set: { readAt: now, readSeq, unread: left } },
 			{ session }
 		);
+		if (ticks) {
+			const { modifiedCount } = await PrivateMessageModel.updateMany(
+				{ ...received, seq: { $gt: row.readSeq, $lte: readSeq } },
+				{ $set: { readAt: now } },
+				{ session }
+			);
+			if (modifiedCount > 0) {
+				await ConversationModel.updateOne(
+					theirs,
+					{ $set: { partnerReadAt: now } },
+					{ session }
+				);
+			}
+		}
 		return left;
 	});
 	if (unread === 0) {

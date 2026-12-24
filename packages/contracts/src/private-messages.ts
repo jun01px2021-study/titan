@@ -6,6 +6,9 @@
  */
 import { z } from "zod";
 
+import type { ChatMention } from "./chat";
+import { CHAT_MENTION_MAX } from "./chat-limits";
+
 /** Characters in one message. */
 export const PRIVATE_MESSAGE_MAX = 1000;
 
@@ -51,16 +54,47 @@ const playerSchema = z.looseObject({
 	steamId: z.string(),
 });
 
+/** Emote images the texts use (lowercased name to address). */
+const emotesSchema = z.record(z.string(), z.string());
+
 export const privateMessageSchema = z.object({
 	at: z.string(),
 	id: z.string(),
+	/** The players the text mentions, in order. Absent without any. */
+	mentions: z
+		.array(
+			z.looseObject({
+				length: z.number().int().positive(),
+				name: z.string(),
+				start: z.number().int().nonnegative(),
+				steamId: z.string(),
+			})
+		)
+		.optional(),
 	/** The viewer sent it. */
 	mine: z.boolean(),
+	/**
+	 * When the other player read it. Only on the viewer's own messages, and
+	 * absent when it is unread, when one of the two has read ticks off and when
+	 * one blocked the other: an answer never says which of them it is.
+	 */
+	readAt: z.string().optional(),
 	/** Place in the conversation: 1 for the first message, without gaps. */
 	seq: z.number().int().positive(),
 	text: z.string(),
 });
-export type PrivateMessage = z.infer<typeof privateMessageSchema>;
+export interface PrivateMessage
+	extends Omit<z.infer<typeof privateMessageSchema>, "mentions"> {
+	mentions?: ChatMention[];
+}
+
+/** The answer to a send: the message, and the emotes its text uses. */
+export const sentPrivateMessageSchema = privateMessageSchema.extend({
+	emotes: emotesSchema,
+});
+export interface SentPrivateMessage extends PrivateMessage {
+	emotes: Record<string, string>;
+}
 
 export const conversationRowSchema = z.object({
 	last: privateMessageSchema,
@@ -69,13 +103,15 @@ export const conversationRowSchema = z.object({
 });
 
 export const conversationPageSchema = z.object({
+	emotes: emotesSchema,
 	items: z.array(conversationRowSchema),
 	nextCursor: z.string().nullable(),
 });
 
 /** One inbox row with the site's own player card. */
 export interface ConversationRow<Player>
-	extends Omit<z.infer<typeof conversationRowSchema>, "player"> {
+	extends Omit<z.infer<typeof conversationRowSchema>, "last" | "player"> {
+	last: PrivateMessage;
 	player: Player;
 }
 export interface ConversationPage<Player>
@@ -88,6 +124,7 @@ export interface ConversationPage<Player>
  * the `seq` to read below; `nextBefore` is its next value.
  */
 export const conversationSchema = z.object({
+	emotes: emotesSchema,
 	items: z.array(privateMessageSchema),
 	nextBefore: z.number().int().positive().nullable(),
 	player: playerSchema,
@@ -98,11 +135,17 @@ export const conversationSchema = z.object({
 	unread: z.number().int().nonnegative(),
 });
 export interface Conversation<Player>
-	extends Omit<z.infer<typeof conversationSchema>, "player"> {
+	extends Omit<z.infer<typeof conversationSchema>, "items" | "player"> {
+	items: PrivateMessage[];
 	player: Player;
 }
 
 export const sendPrivateMessageSchema = z.object({
+	/** Players picked from the @ list (SteamID64s), a hint as in chat. */
+	mentions: z
+		.array(z.string().regex(/^\d{17}$/u, "Invalid SteamID64"))
+		.max(CHAT_MENTION_MAX)
+		.optional(),
 	text: z.string().trim().min(1).max(PRIVATE_MESSAGE_MAX),
 });
 export type SendPrivateMessageInput = z.infer<typeof sendPrivateMessageSchema>;

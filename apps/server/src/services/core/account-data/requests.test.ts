@@ -53,7 +53,7 @@ const {
 	runAfterFrom,
 	runDueDeletions,
 } = await import("./requests");
-const { accountPlans, EXPORT_SKIP } = await import("./policy");
+const { accountPlans, EXPORT_SKIP, exportFilter } = await import("./policy");
 const { OTHER_PLAYER, redactDocument } = await import("./redact");
 
 const DAY_MS = 86_400_000;
@@ -405,6 +405,19 @@ describe("private messages (#249)", () => {
 		}
 		// The key of the conversation holds the other player's user id.
 		expect(plans.get("social_messages")?.hidden).toContain("pair");
+	});
+
+	test("an export never reads the other player's side (#249)", () => {
+		const userId = new mongoose.Types.ObjectId();
+		const subject = { steamId: "76561198000000001", userId };
+		const paths = (collection: string) => {
+			const plan = accountPlans().find((p) => p.collection === collection);
+			const filter = plan && exportFilter(plan, subject);
+			return ((filter?.$or ?? []) as object[]).flatMap(Object.keys);
+		};
+		// Their side says when they read, a mention is in someone else's message.
+		expect(paths("social_conversations")).toEqual(["userId"]);
+		expect(paths("social_messages")).toEqual(["senderId", "recipientId"]);
 	});
 });
 

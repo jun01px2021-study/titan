@@ -14,6 +14,7 @@ import {
 	type MouseEvent,
 	type PointerEvent,
 	type ReactElement,
+	type ReactNode,
 	useEffect,
 	useRef,
 	useState,
@@ -32,7 +33,6 @@ function useHold(open: () => void) {
 	useEffect(() => () => window.clearTimeout(timer.current), []);
 	return {
 		onClickCapture: (event: MouseEvent) => {
-			// biome-ignore lint/suspicious/noUnnecessaryConditions: the hold timer sets it
 			if (held.current) {
 				held.current = false;
 				event.preventDefault();
@@ -40,7 +40,6 @@ function useHold(open: () => void) {
 			}
 		},
 		onContextMenu: (event: MouseEvent) => {
-			// biome-ignore lint/suspicious/noUnnecessaryConditions: the hold timer sets it
 			if (held.current) {
 				event.preventDefault();
 			}
@@ -105,7 +104,46 @@ export function Tip({
 	);
 }
 
-/** A small question mark beside a label: hover, focus or tap it. */
+/** A small icon that says more: hover, focus or tap it. */
+export function IconTip({
+	children,
+	className,
+	label,
+	text,
+}: {
+	/** The icon. */
+	children: ReactNode;
+	className?: string;
+	label: string;
+	text: string;
+}) {
+	const [open, setOpen] = useState(false);
+	useCloseOnTouch(open, () => setOpen(false));
+	return (
+		<Tooltip onOpenChange={setOpen} open={open}>
+			<TooltipTrigger
+				closeOnClick={false}
+				onClick={() => setOpen(true)}
+				render={
+					<button
+						aria-description={text}
+						aria-label={label}
+						className={cn(
+							"relative inline-flex shrink-0 rounded-full text-muted-foreground transition-colors after:absolute after:-inset-2 pointer-coarse:after:-inset-3 hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring",
+							className
+						)}
+						type="button"
+					/>
+				}
+			>
+				{children}
+			</TooltipTrigger>
+			<TooltipContent>{text}</TooltipContent>
+		</Tooltip>
+	);
+}
+
+/** A small question mark beside a label. */
 export function InfoTip({
 	className,
 	label,
@@ -116,31 +154,9 @@ export function InfoTip({
 	label: string;
 	text?: string;
 }) {
-	const [open, setOpen] = useState(false);
-	useCloseOnTouch(open, () => setOpen(false));
-	if (!text) {
-		return null;
-	}
-	return (
-		<Tooltip onOpenChange={setOpen} open={open}>
-			<TooltipTrigger
-				closeOnClick={false}
-				onClick={() => setOpen(true)}
-				render={
-					<button
-						aria-description={text}
-						aria-label={`About ${label}`}
-						className={cn(
-							"relative inline-flex shrink-0 rounded-full text-muted-foreground transition-colors after:absolute after:-inset-2 pointer-coarse:after:-inset-3 hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring",
-							className
-						)}
-						type="button"
-					/>
-				}
-			>
-				<CircleHelpIcon className="size-3.5" />
-			</TooltipTrigger>
-			<TooltipContent>{text}</TooltipContent>
-		</Tooltip>
-	);
+	return text ? (
+		<IconTip className={className} label={`About ${label}`} text={text}>
+			<CircleHelpIcon className="size-3.5" />
+		</IconTip>
+	) : null;
 }

@@ -53,6 +53,14 @@ describe("private messages docs quote the rules", () => {
 		}
 	});
 
+	test("read ticks, on until the player turns them off", () => {
+		const list: readonly PlayerSetting[] = PLAYER_SETTINGS;
+		const setting = list.find(({ key }) => key === "readTicks");
+		expect(setting?.default).toBe(true);
+		expect(page).toContain(`with **${setting?.label}** in`);
+		expect(page).toContain("It is on until you do.");
+	});
+
 	test("what staff see around a reported message", () => {
 		expect(page).toContain(
 			`up to **${PRIVATE_MESSAGE_REPORT_CONTEXT} messages** before and after`

@@ -125,6 +125,7 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 		"settings.privateProfile",
 		"settingsUpdatedAt.privateProfile"
 	),
+	readTicks: at("settings.readTicks", "settingsUpdatedAt.readTicks"),
 	// The game writes the colour as a Titan+ field and reads it as a setting too.
 	targetHudColor: at(
 		"gameSettings.targetHudColor",

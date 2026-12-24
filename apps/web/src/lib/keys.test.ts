@@ -131,7 +131,8 @@ describe("Enter handlers in apps/web", () => {
 
 	test("the four fields that send on Enter use the IME-safe checks", () => {
 		const users = {
-			"components/chat/composer.tsx": "isSubmitEnter(event) && !event.shiftKey",
+			"components/chat/message-box.tsx":
+				"isSubmitEnter(event) && !event.shiftKey",
 			"components/events/event-tags-input.tsx": "isTagEnd(e)",
 			"components/market/browse/market-filters.tsx": "isSubmitEnter(event)",
 			"components/workshop/client.tsx": "isTagEnd(e)",

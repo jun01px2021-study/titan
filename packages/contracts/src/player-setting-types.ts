@@ -436,4 +436,8 @@ export const PRIVACY_SETTINGS = [
 		] as readonly SettingOption<string>[],
 		type: "choice" as const,
 	},
+	flag("readTicks", "Read ticks", true, {
+		description:
+			"Two ticks under a private message: it was read. Turning this off hides yours from others, and theirs from you.",
+	}),
 ];

@@ -125,6 +125,7 @@ export const siteSettingsSchema = new Schema(
 		/** (new) Section ids of the profile's left column in the player's order (#1613, @hype/contracts/profile-sections); absent is the default order. */
 		profileSections: { default: undefined, type: [String] },
 		quietLook: { default: undefined, type: Boolean }, // (new) "Quiet look"; unset is not chosen yet (#668)
+		readTicks: { default: undefined, type: Boolean }, // (new) read ticks in private messages; unset is on (#249)
 		setupCompleted: { default: false, type: Boolean }, // returning (setup.php sets 1)
 		siteMusic: { default: undefined, type: Boolean }, // (new) Christmas music on the site; unset is on (#668)
 		siteSnow: { default: undefined, type: Boolean }, // (new) snow over the site; unset is on (#668)

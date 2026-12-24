@@ -268,6 +268,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	privateInventory: WHO_SEES,
 	privateMessages: WHO_WRITES,
 	privateProfile: WHO_SEES,
+	readTicks: "Read ticks show under your messages in a private conversation.",
 	Sessions: ACCOUNT,
 	"steam-trade-url": ADDRESS,
 	"titan-trade-url": ADDRESS,

@@ -197,6 +197,16 @@ export const EXTRA_OWNER: Record<string, string[]> = {
 };
 
 /**
+ * Collections where an export reads only the rows found by these user ids. In
+ * a private conversation the other player's side says when they read it, and a
+ * message between two others may mention the player (#249).
+ */
+export const EXPORT_OWN_ROWS: Record<string, string[]> = {
+	social_conversations: ["userId"],
+	social_messages: ["senderId", "recipientId"],
+};
+
+/**
  * Lists of players' user ids (not of subdocuments), which the walk over the
  * schemas does not see: whoever is on one is another party of that row. Each
  * needs an index. ./delete.ts takes the player off them.
@@ -421,6 +431,10 @@ export function exportFilter(
 ): Record<string, unknown> | null {
 	if (plan.collection === "user") {
 		return { _id: subject.userId };
+	}
+	const own = EXPORT_OWN_ROWS[plan.collection];
+	if (own) {
+		return { $or: own.map((path) => ({ [path]: idValues(subject) })) };
 	}
 	const or = [ownerFilter(plan, subject), partyFilter(plan, subject)].flatMap(
 		(filter) => (filter?.$or as Record<string, unknown>[] | undefined) ?? []

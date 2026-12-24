@@ -27,6 +27,7 @@ import { MessageComposer } from "./message-composer";
 import { MessageList } from "./message-list";
 import {
 	type ConversationView,
+	emotesOf,
 	useConversation,
 	useReadOnView,
 } from "./message-queries";
@@ -135,7 +136,7 @@ export function ConversationSkeleton() {
 		<SampleSkeleton id="conversation" label="Loading the conversation">
 			<div className={FRAME}>
 				{SAMPLE_PLAYER ? <Header player={SAMPLE_PLAYER} /> : null}
-				<MessageList messages={SAMPLE_MESSAGES} name="" />
+				<MessageList emotes={{}} messages={SAMPLE_MESSAGES} name="" />
 				<div className="px-4 pt-2 pb-4">
 					<div className="h-10 rounded-[22px] bg-input" />
 				</div>
@@ -204,6 +205,7 @@ export function ConversationPane({
 			<Header player={view.player} />
 			{messages.length > 0 ? (
 				<MessageList
+					emotes={emotesOf(query.data?.pages)}
 					messages={messages}
 					name={view.player.name}
 					older={older}

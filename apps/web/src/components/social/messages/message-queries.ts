@@ -6,8 +6,8 @@
 import type {
 	Conversation,
 	ConversationPage,
-	PrivateMessage,
 	PrivateMessagesRead,
+	SentPrivateMessage,
 } from "@hype/contracts/private-messages";
 import {
 	type InfiniteData,
@@ -54,10 +54,16 @@ export function useConversation(steamId: string, initial?: ConversationView) {
 	});
 }
 
+/** The emote images of every loaded page. */
+export const emotesOf = (
+	pages: readonly { emotes: Record<string, string> }[] | undefined
+): Record<string, string> =>
+	Object.assign({}, ...(pages ?? []).map((page) => page.emotes));
+
 /** Puts a sent message at the end of the open conversation. */
 function withMessage(
 	data: InfiniteData<ConversationView, number | undefined> | undefined,
-	message: PrivateMessage
+	{ emotes, ...message }: SentPrivateMessage
 ) {
 	const [newest, ...older] = data?.pages ?? [];
 	// The live refresh can be faster than the answer to the send.
@@ -66,7 +72,14 @@ function withMessage(
 	}
 	return {
 		...data,
-		pages: [{ ...newest, items: [message, ...newest.items] }, ...older],
+		pages: [
+			{
+				...newest,
+				emotes: { ...newest.emotes, ...emotes },
+				items: [message, ...newest.items],
+			},
+			...older,
+		],
 	};
 }
 
@@ -77,10 +90,19 @@ function withMessage(
 export function useSendMessage(steamId: string) {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: ({ key, text }: { key: string; text: string }) =>
-			api.post<PrivateMessage>(
+		mutationFn: ({
+			key,
+			mentions,
+			text,
+		}: {
+			key: string;
+			/** The players picked from the @ list (SteamID64s). */
+			mentions: string[];
+			text: string;
+		}) =>
+			api.post<SentPrivateMessage>(
 				`${PATH}/${steamId}`,
-				{ text },
+				{ text, ...(mentions.length > 0 ? { mentions } : {}) },
 				{ idempotencyKey: key }
 			),
 		onError: (error) => {

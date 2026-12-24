@@ -11,17 +11,26 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode, Ref } from "react";
 
+import { EmoteText } from "@/components/chat/emote-text";
 import { PlayerName } from "@/components/flair/player-name";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { AuthorAvatar, RoleBadge } from "@/components/social/author";
 
-import { type InboxRow, useInbox } from "./message-queries";
+import { emotesOf, type InboxRow, useInbox } from "./message-queries";
 import { SAMPLE_INBOX } from "./message-samples";
 
 /** One player, laid out like a channel's row (ChannelRow). */
-function Row({ active, row }: { active: boolean; row: InboxRow }) {
+function Row({
+	active,
+	emotes,
+	row,
+}: {
+	active: boolean;
+	emotes: Record<string, string>;
+	row: InboxRow;
+}) {
 	const { last, player, unread } = row;
 	const isNew = unread > 0;
 	return (
@@ -65,7 +74,11 @@ function Row({ active, row }: { active: boolean; row: InboxRow }) {
 							)}
 						>
 							{last.mine ? "You: " : null}
-							{last.text}
+							<EmoteText
+								emotes={emotes}
+								imageClassName="size-4"
+								text={last.text}
+							/>
 						</span>
 						{isNew ? (
 							<Badge className="shrink-0 tabular-nums">
@@ -117,6 +130,7 @@ export function Inbox({
 }) {
 	const list = useInbox();
 	const rows = list.data?.pages.flatMap((page) => page.items) ?? [];
+	const emotes = emotesOf(list.data?.pages);
 	const word = q.toLowerCase();
 	const shown = rows.filter(({ player }) =>
 		player.name.toLowerCase().includes(word)
@@ -162,6 +176,7 @@ export function Inbox({
 							{loaded.map((row) => (
 								<Row
 									active={row.player.steamId === activePlayer}
+									emotes={emotes}
 									key={row.player.steamId}
 									row={row}
 								/>

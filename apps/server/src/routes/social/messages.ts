@@ -13,10 +13,10 @@ import {
 	NEW_CONVERSATIONS_PER_HOUR,
 	PRIVATE_MESSAGE_PAGE,
 	PRIVATE_MESSAGES_PER_MINUTE,
-	privateMessageSchema,
 	privateMessagesReadSchema,
 	readPrivateMessagesSchema,
 	sendPrivateMessageSchema,
+	sentPrivateMessageSchema,
 } from "@hype/contracts/private-messages";
 import { mongoose } from "@hype/db";
 import { MAX_LIMIT } from "@hype/db/lib/pagination";
@@ -147,7 +147,7 @@ export const messageRoutes = new Hono<AppEnv>()
 				{ code: "MESSAGES_FRIENDS_ONLY", status: 403 },
 				{ code: "MESSAGES_OFF", status: 403 },
 			],
-			response: privateMessageSchema,
+			response: sentPrivateMessageSchema,
 			summary: "Send a player a private message",
 			tags: ["social"],
 		}),
@@ -159,14 +159,13 @@ export const messageRoutes = new Hono<AppEnv>()
 		async (c) => {
 			assertNotBanned(c);
 			const me = viewerId(c);
+			const { mentions, text } = c.req.valid("json");
 			const { userId } = await partnerBySteamId(
 				me,
 				c.req.valid("param").steamId
 			);
 			await limitNewConversations(me, userId);
-			return c.json(
-				await sendPrivateMessage(me, userId, c.req.valid("json").text)
-			);
+			return c.json(await sendPrivateMessage(me, userId, text, mentions));
 		}
 	)
 	.put(

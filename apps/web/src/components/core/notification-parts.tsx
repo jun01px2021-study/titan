@@ -8,6 +8,7 @@ import { withCurrency } from "@/components/core/currency-amount";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import type { NotificationEntry } from "./notification-groups";
+import { NotificationQuote } from "./notification-quote";
 import { notificationText } from "./notification-text";
 
 /**
@@ -60,7 +61,11 @@ function Part({
 				)}
 			>
 				{part.read ? null : <span className="sr-only">Unread: </span>}
-				{text(detail ?? action)}
+				{detail ? (
+					<NotificationQuote plain={text} text={detail} />
+				) : (
+					text(action)
+				)}
 			</span>
 			<RelativeTime
 				className="shrink-0 text-muted-foreground text-xs"
