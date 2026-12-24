@@ -92,8 +92,8 @@ export function ProfileMedalsCard({
 }) {
 	const { levelOf, sources } = useProfileMedals(steamId);
 	const shelves = useMemo(
-		() => (sources ? earnedShelves(sources) : []),
-		[sources]
+		() => (sources ? earnedShelves(sources, donorLevel !== null) : []),
+		[donorLevel, sources]
 	);
 	const levelShelves = useMemo(
 		() =>

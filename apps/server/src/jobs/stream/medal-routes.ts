@@ -159,7 +159,8 @@ function medalRoute(source: MedalSource): StreamRoute {
 /**
  * The medal routes of the job stream; none while the medal sync is off. A
  * trading card that comes to a player can finish a card level, whichever way
- * it came: the item history has a row for each.
+ * it came, and one that goes into a craft can level up a card set badge
+ * (#207): the item history has a row for each.
  */
 export async function medalRoutes(): Promise<StreamRoute[]> {
 	if (!medalSyncOn()) {
@@ -174,7 +175,7 @@ export async function medalRoutes(): Promise<StreamRoute[]> {
 	const cardSource: MedalSource = {
 		match: { "fullDocument.itemId": { $in: cards.map((card) => card._id) } },
 		model: ItemHistoryModel,
-		userIds: ["holderId"],
+		userIds: ["holderId", "fromUserId"],
 	};
 	return [...SOURCES, ...(cards.length > 0 ? [cardSource] : [])].map(
 		medalRoute

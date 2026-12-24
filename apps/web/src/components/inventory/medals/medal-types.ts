@@ -26,7 +26,8 @@ export type MedalFamily =
 	| "smissmas"
 	| "secret-santa"
 	| "challenges"
-	| "contracts";
+	| "contracts"
+	| "card-set";
 
 /** How the 2D badge (the fallback and the small tile) is drawn. */
 export type MedalArt =

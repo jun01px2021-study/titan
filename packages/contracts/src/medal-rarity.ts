@@ -11,7 +11,8 @@ import type { ItemQuality } from "./items";
 /**
  * Medals by rarity. A career or prestige medal counts by its tier or metal
  * alone ("career-3" is every grade of tier III, "prestige-0" every Bronze
- * step), and the item and card collectors share their ranks.
+ * step), the item and card collectors share their ranks, and a card set
+ * badge counts by its level ("card-set-2" is level 2 of any series).
  */
 const TABLE: readonly (readonly [ItemQuality, readonly string[]])[] = [
 	[
@@ -26,6 +27,7 @@ const TABLE: readonly (readonly [ItemQuality, readonly string[]])[] = [
 			"contributor-1",
 			"donor-1",
 			"challenges-1",
+			"card-set-1",
 			"smissmas-1",
 			"secret-santa-joined",
 			"legacy-3",
@@ -47,6 +49,7 @@ const TABLE: readonly (readonly [ItemQuality, readonly string[]])[] = [
 			"contributor-2",
 			"donor-2",
 			"challenges-5",
+			"card-set-2",
 			"contracts-s",
 			"smissmas-12",
 			"secret-santa-opened",
@@ -74,6 +77,7 @@ const TABLE: readonly (readonly [ItemQuality, readonly string[]])[] = [
 			"donor-3",
 			"donor-4",
 			"challenges-10",
+			"card-set-3",
 			"contracts-ss",
 			"contracts-sss",
 			"smissmas-25",
@@ -103,6 +107,7 @@ const TABLE: readonly (readonly [ItemQuality, readonly string[]])[] = [
 			"contributor-4",
 			"donor-5",
 			"challenges-25",
+			"card-set-4",
 			"contracts-grand",
 			"contracts-year10",
 		],
@@ -122,6 +127,7 @@ const TABLE: readonly (readonly [ItemQuality, readonly string[]])[] = [
 			"contributor-5",
 			"donor-6",
 			"challenges-50",
+			"card-set-5",
 			"contracts-year100",
 			// Nobody can earn these any more.
 			"legacy-1",
@@ -141,6 +147,7 @@ const BY_KEY = new Map(
 
 const CAREER_ID = /^career-\d+-(\d+)$/;
 const PRESTIGE_ID = /^prestige-(\d+)-\d+$/;
+const CARD_SET_ID = /^card-set-\d+-(\d+)$/;
 const COLLECTOR_ID = /^collector-(?:items|cards)-(\w+)$/;
 
 /** The table's key of a medal id. */
@@ -148,6 +155,7 @@ const keyOf = (id: string): string =>
 	id
 		.replace(CAREER_ID, "career-$1")
 		.replace(PRESTIGE_ID, "prestige-$1")
+		.replace(CARD_SET_ID, "card-set-$1")
 		.replace(COLLECTOR_ID, "collector-$1");
 
 /**

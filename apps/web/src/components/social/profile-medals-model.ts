@@ -71,19 +71,34 @@ export function profileMedalSources({
 	};
 }
 
+/** A card series badge levels up (#207): only its highest level is shown. */
+function topCardLevels(highestFirst: Medal[]): Medal[] {
+	const series = highestFirst.map((m) => m.id.slice(0, m.id.lastIndexOf("-")));
+	return highestFirst.filter((_, i) => series.indexOf(series[i] ?? "") === i);
+}
+
 /**
  * Every family with a medal earned, in the collection's order. The rebirth
- * badges are left out: the Badges card shows the rebirths (#1430).
+ * badges are left out: the Badges card shows the rebirths (#1430). So are the
+ * donor medals of a player with a donor level: its badges say the same (#1664).
  */
-export function earnedShelves(sources: MedalSources): MedalShelf[] {
+export function earnedShelves(
+	sources: MedalSources,
+	hasDonorLevel = false
+): MedalShelf[] {
 	return medalCollection(sources)
-		.filter((g) => g.family !== "rebirth")
-		.map((g) => ({
-			family: g.family,
-			group: g,
-			medals: g.medals.filter((m) => m.earned).reverse(),
-			title: g.title,
-		}))
+		.filter(
+			(g) => g.family !== "rebirth" && !(hasDonorLevel && g.family === "donor")
+		)
+		.map((g) => {
+			const medals = g.medals.filter((m) => m.earned).reverse();
+			return {
+				family: g.family,
+				group: g,
+				medals: g.family === "card-set" ? topCardLevels(medals) : medals,
+				title: g.title,
+			};
+		})
 		.filter((s) => s.medals.length > 0);
 }
 

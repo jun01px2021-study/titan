@@ -12,10 +12,12 @@ import {
 	ChallengeModel,
 	DonationModel,
 	FxRateModel,
+	ItemHistoryModel,
 	mongoose,
 	SecretSantaEntryModel,
 	SecretSantaEventModel,
 	SecretSantaParcelModel,
+	StoreItemModel,
 	TradeBotDonationModel,
 	UserChallengeModel,
 } from "@hype/db";
@@ -23,6 +25,7 @@ import {
 import { dayOf } from "../commerce/fx-rates";
 import { legacyRosterEntry } from "../flair/legacy";
 import { rankClears } from "../game/challenges-contracts/ranks";
+import { CARD_SERIES, inLegacySet, legacyIdFilter } from "../inventory/catalog";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -168,6 +171,37 @@ async function setsOf(userId: Id): Promise<number> {
 	}).length;
 }
 
+/**
+ * The trading card sets a player crafted, per series (#207), from the item
+ * log: a craft uses up one of each card, so a series was crafted as often as
+ * its least used card. Single cards a Chemistry Set used up make no set.
+ */
+export async function cardSetsOf(
+	userId: Id
+): Promise<MedalProgress["cardSets"]> {
+	const rows = await ItemHistoryModel.aggregate<{ _id: Id; n: number }>([
+		{ $match: { event: "used", fromUserId: userId, via: "craft" } },
+		{
+			$group: { _id: "$itemId", n: { $sum: { $ifNull: ["$quantity", 1] } } },
+		},
+	]);
+	if (rows.length === 0) {
+		return [];
+	}
+	const used = new Map(rows.map((r) => [String(r._id), r.n]));
+	const cards = await StoreItemModel.find(
+		{ $or: CARD_SERIES.map(({ set }) => legacyIdFilter(set)) },
+		{ legacyId: 1 }
+	).lean<{ _id: Id; legacyId?: number | null }[]>();
+	return CARD_SERIES.flatMap(({ id, set }) => {
+		const counts = cards
+			.filter((card) => inLegacySet(card.legacyId, set))
+			.map((card) => used.get(String(card._id)) ?? 0);
+		const crafted = counts.length > 0 ? Math.min(...counts) : 0;
+		return crafted > 0 ? [{ crafted, series: id }] : [];
+	});
+}
+
 async function memberSinceOf(
 	createdAt: Date | null,
 	steamId: string
@@ -200,6 +234,7 @@ export async function medalProgress(viewer: {
 		challengeSets,
 		clears,
 		memberSince,
+		cardSets,
 	] = await Promise.all([
 		commitsOf(userId),
 		donatedOf(userId, viewer.steamId),
@@ -208,9 +243,11 @@ export async function medalProgress(viewer: {
 		setsOf(userId),
 		rankClears(userId),
 		memberSinceOf(viewer.createdAt, viewer.steamId),
+		cardSetsOf(userId),
 	]);
 	return {
 		advent,
+		cardSets,
 		challengeSets,
 		commits,
 		contractRanks: CLASS_TIERS.filter((tier) => (clears[tier] ?? 0) > 0),

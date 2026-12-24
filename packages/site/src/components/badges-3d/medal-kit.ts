@@ -13,11 +13,15 @@
  *   contributor:<1-5>   donor:<1-6>   years:<1, 3, 5, 7, 10>
  *   smissmas:<1, 12, 25>   secret-santa:<joined|gave|opened>
  *   challenges:<1, 5, 10, 25, 50>   contracts:<s|ss|sss|grand|year10|year100>
+ *   card-set:<series 1-6>-<level 1-5> (titan#207)
  */
 
 import {
 	BLUE,
 	C,
+	CARD_COLOURS,
+	CARD_FAN,
+	CARD_MARKS,
 	CRANBERRY,
 	cog,
 	disc,
@@ -54,7 +58,8 @@ export type KitFamily =
 	| "smissmas"
 	| "secret-santa"
 	| "challenges"
-	| "contracts";
+	| "contracts"
+	| "card-set";
 
 export interface KitMedal {
 	emblem: KitPart[];
@@ -100,6 +105,18 @@ export const CONTRACT_RANKS = [
 	"year10",
 	"year100",
 ] as const;
+
+/** Trading card series, by id, as their badges are named. */
+export const CARD_SETS: Record<number, string> = {
+	1: "The Nine",
+	2: "Titan Maps",
+	3: "The Legends",
+	4: "Titan EX",
+	5: "Return of the Legends",
+	6: "Machine Attacks",
+};
+/** Sets of one series crafted: a level each. */
+export const CARD_SET_LEVELS = [1, 2, 3, 4, 5] as const;
 
 export type SantaStep = (typeof SANTA_STEPS)[number];
 export type ContractRank = (typeof CONTRACT_RANKS)[number];
@@ -313,6 +330,30 @@ function contracts(rank: ContractRank, tier: number): KitMedal {
 	};
 }
 
+function cardSet(series: number, tier: number): KitMedal {
+	const { enamel, ink } = CARD_COLOURS[series] as (typeof CARD_COLOURS)[number];
+	return {
+		emblem: [
+			...CARD_FAN,
+			{ d: CARD_MARKS[series] as string, evenodd: true, paint: ink },
+		],
+		enamel,
+		family: "card-set",
+		file: `card-set-${series}-${tier}`,
+		gems: top(tier, 5),
+		key: `card-set:${series}-${tier}`,
+		laurel: tier >= 4,
+		metal: LADDER5[tier - 1] as KitMetal,
+		name: `${CARD_SETS[series]} Set ${ROMAN[tier - 1]}`,
+		number: null,
+		ribbon: tierBars(ink, C.cream, tier),
+		rim: scallop(16, KIT_R, KIT_R - 1.8),
+		snow: false,
+		text: under(ROMAN[tier - 1] as string),
+		tier,
+	};
+}
+
 export const KIT_MEDALS: KitMedal[] = [
 	...CONTRIBUTOR_COMMITS.map((_, i) => contributor(i + 1)),
 	...DONOR_CENTS.map((_, i) => donor(i + 1)),
@@ -321,6 +362,9 @@ export const KIT_MEDALS: KitMedal[] = [
 	...SANTA_STEPS.map((step, i) => secretSanta(step, i + 1)),
 	...CHALLENGE_SETS.map((sets, i) => challenges(sets, i + 1)),
 	...CONTRACT_RANKS.map((rank, i) => contracts(rank, i + 1)),
+	...Object.keys(CARD_SETS).flatMap((series) =>
+		CARD_SET_LEVELS.map((level) => cardSet(Number(series), level))
+	),
 ];
 
 const BY_KEY = new Map(KIT_MEDALS.map((m) => [m.key, m]));

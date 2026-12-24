@@ -40,7 +40,8 @@ import { formatNumber } from "@/lib/format";
  * yet: their keys also pick the designer's art (staff-badge-art.ts).
  *
  * The family medals of titan#769 (contributor, donor, years, smissmas,
- * secret-santa, challenges, contracts) take their keys from medal-kit.ts.
+ * secret-santa, challenges, contracts, card-set) take their keys from
+ * medal-kit.ts.
  * The guild trophies (trophy:<kind>, #1689) have no file: they are built in
  * code from trophy-kit.ts, so their key is also their address.
  */

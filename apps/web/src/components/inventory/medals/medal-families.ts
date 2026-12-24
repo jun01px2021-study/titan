@@ -3,6 +3,8 @@ import type { MedalProgress } from "@hype/contracts/medal-progress";
 
 import {
 	ADVENT_STEPS,
+	CARD_SET_LEVELS,
+	CARD_SETS,
 	CHALLENGE_SETS,
 	CONTRACT_RANKS,
 	CONTRIBUTOR_COMMITS,
@@ -24,7 +26,7 @@ import {
 /*
  * The medal families of titan#769, one section each: contributor and donor
  * levels, years with Titan, the Smissmas advent and Secret Santa medals,
- * campaigns and contract ranks. Drawn from medal-kit.ts (2D and the 3D
+ * campaigns, contract ranks and trading card sets (#207). Drawn from medal-kit.ts (2D and the 3D
  * models), earned from GET /api/medals/progress.
  */
 
@@ -202,6 +204,31 @@ function contractsGroup(p: MedalProgress | null): MedalGroup {
 	);
 }
 
+/** One badge per card series, a level for each set of it crafted. */
+function cardSetGroup(p: MedalProgress | null): MedalGroup {
+	const crafted = new Map(
+		(p?.cardSets ?? []).map((s) => [s.series, s.crafted])
+	);
+	return group(
+		"card-set",
+		"Card sets",
+		"One badge per trading card series. Crafting its full set earns it, and crafting the set again levels it up, five times in all.",
+		Object.entries(CARD_SETS).flatMap(([series, name]) => {
+			const sets = crafted.get(Number(series)) ?? 0;
+			return CARD_SET_LEVELS.map((need) =>
+				kit(
+					`card-set:${series}-${need}`,
+					sets >= need,
+					need === 1
+						? `Craft the full ${name} card set.`
+						: `Craft the full ${name} card set ${need} times.`,
+					`Crafted ${plural(sets, "time", "times")} so far`
+				)
+			);
+		})
+	);
+}
+
 /** The family sections, in the collection's order. */
 export function familyGroups(sources: MedalSources): MedalGroup[] {
 	const p = sources.progress;
@@ -211,6 +238,7 @@ export function familyGroups(sources: MedalSources): MedalGroup[] {
 		donorGroup(p, Boolean(sources.tierOnly)),
 		challengesGroup(p),
 		contractsGroup(p),
+		cardSetGroup(p),
 		smissmasGroup(p),
 		santaGroup(p),
 	];

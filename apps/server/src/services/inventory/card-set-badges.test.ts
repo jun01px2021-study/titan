@@ -1,0 +1,67 @@
+// Card set badges (#207): every trading card series has one, and each full set
+// a player crafted counts once towards it.
+import { beforeEach, describe, expect, test } from "bun:test";
+
+import { medalItemDef } from "@hype/contracts/medal-items";
+import { StoreItemModel } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
+import { cardSetsOf } from "../medals/progress";
+import { ensureCardSeries } from "./card-series";
+import { CARD_SERIES } from "./catalog";
+import { craftSet } from "./chests";
+import {
+	currentOwner,
+	makeItem,
+	setupInventoryDatabase,
+} from "./inventory.fixtures";
+import { endCopy } from "./item-gateway";
+import type { Owner } from "./items";
+import { grantItems } from "./testing";
+
+setupInventoryDatabase();
+
+let owner: Owner;
+beforeEach(() => {
+	owner = currentOwner();
+});
+
+describe("card set badges (#207)", () => {
+	test("every series has a badge of its name, with five levels", () => {
+		for (const { id, title } of CARD_SERIES) {
+			const name = title.slice(title.indexOf(": ") + 2);
+			expect(medalItemDef(`card-set-${id}-1`)?.name).toBe(`${name} Set I`);
+			expect(medalItemDef(`card-set-${id}-5`)?.name).toBe(`${name} Set V`);
+		}
+		expect(medalItemDef(`card-set-${CARD_SERIES.length + 1}-1`)).toBe(
+			undefined
+		);
+	});
+
+	test("each full set crafted counts once, a lone card does not", async () => {
+		await ensureCardSeries();
+		await Promise.all(
+			["Uncommon", "Rare", "Epic", "Legendary"].map((quality) =>
+				makeItem({ price: 100, quality })
+			)
+		);
+		expect(await cardSetsOf(owner.userId)).toEqual([]);
+		const cards = await StoreItemModel.find({
+			legacyId: { $gte: 3801, $lte: 3808 },
+		}).lean();
+		await Promise.all(cards.map((card) => grantItems(owner, card._id, 2)));
+		await craftSet(owner, 2);
+		expect(await cardSetsOf(owner.userId)).toEqual([{ crafted: 1, series: 2 }]);
+		// one card of series 3 used up in another craft
+		const lone = await StoreItemModel.findOne({ legacyId: 3821 }).lean();
+		await grantItems(owner, String(lone?._id));
+		await withTransaction((session) =>
+			endCopy(
+				{ itemId: lone?._id, userId: owner.userId },
+				{ event: "used", via: "craft" },
+				session
+			)
+		);
+		await craftSet(owner, 2);
+		expect(await cardSetsOf(owner.userId)).toEqual([{ crafted: 2, series: 2 }]);
+	});
+});

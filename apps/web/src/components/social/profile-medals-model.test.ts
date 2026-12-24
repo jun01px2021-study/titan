@@ -23,6 +23,7 @@ const medals: PlayerMedals = {
 	flair: { badgeYear: 2019, owned: [LEGACY_BADGE_TITAN2] },
 	progress: {
 		advent: [],
+		cardSets: [],
 		challengeSets: 0,
 		commits: 0,
 		contractRanks: [],
@@ -80,6 +81,37 @@ describe("profile medals (#769)", () => {
 	test("someone else's donor total reads as its tier, never an amount", () => {
 		const donor = shelvesOf(medals).find((s) => s.family === "donor");
 		expect(donor?.medals[0]?.detail).toBe("$25 or more given");
+	});
+
+	test("a card series shows one badge, at its highest level (#207)", () => {
+		const shelf = shelvesOf({
+			...medals,
+			progress: {
+				...medals.progress,
+				cardSets: [
+					{ crafted: 3, series: 1 },
+					{ crafted: 9, series: 6 },
+				],
+			},
+		}).find((s) => s.family === "card-set");
+		expect(shelf?.medals.map((m) => m.id)).toEqual([
+			"card-set-6-5",
+			"card-set-1-3",
+		]);
+		expect(shelf?.group.earned).toBe(8);
+	});
+
+	test("a donor level stands for the donor medals (#1664)", () => {
+		const sources = profileMedalSources({
+			levels,
+			medals,
+			now: NOW,
+			seasonList: [],
+			seasons: null,
+		});
+		expect(earnedShelves(sources, true).map((s) => s.family)).not.toContain(
+			"donor"
+		);
 	});
 
 	test("without the medals read, the levels still give the career medals", () => {

@@ -47,6 +47,7 @@ import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { AutoCraftButton, useAutoCraft } from "./auto-craft";
 import { CardArtTrigger, CardArtViewer } from "./card-art-viewer";
+import { CardSetBadge } from "./card-set-badge";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 
 import type { CardBaseView, CardSeries, CraftReward } from "./types";
@@ -191,6 +192,7 @@ export function TradingCards({ query }: { query: string }) {
 						</CardAction>
 					</CardHeader>
 					<CardContent className="space-y-4">
+						<CardSetBadge crafted={s.crafted ?? 0} series={s.id} />
 						<Progress
 							aria-label="Cards collected"
 							value={s.total ? (s.owned / s.total) * 100 : 0}

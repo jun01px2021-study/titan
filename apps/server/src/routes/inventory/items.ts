@@ -56,6 +56,7 @@ import {
 import { craftBatch } from "../../services/inventory/craft-batch";
 import { itemOwnership } from "../../services/inventory/ownership-counts";
 import { refreshMedalItems } from "../../services/medals/items";
+import { cardSetsOf } from "../../services/medals/progress";
 import { updatedResponse } from "../core/schemas";
 import {
 	findProfile,
@@ -418,7 +419,14 @@ export const itemRoutes = new Hono<AppEnv>()
 	/** load_trading_cards.php */
 	.get("/cards", requireUser, async (c) => {
 		const profile = currentProfile(c);
-		return c.json({ series: await listCardSeries(profile.userId) });
+		const [series, sets] = await Promise.all([
+			listCardSeries(profile.userId),
+			cardSetsOf(profile.userId),
+		]);
+		const crafted = new Map(sets.map((s) => [s.series, s.crafted]));
+		return c.json({
+			series: series.map((s) => ({ ...s, crafted: crafted.get(s.id) ?? 0 })),
+		});
 	})
 
 	/** craft_set.php */

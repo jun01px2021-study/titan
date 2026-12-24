@@ -114,6 +114,11 @@ itemHistorySchema.index({ userIds: 1, at: -1, _id: -1 });
 // One store item's recent events, per kind of event (point values merge in
 // `at` order: "latest sales, trades and wins of any copy").
 itemHistorySchema.index({ itemId: 1, event: 1, at: -1, _id: -1 });
+// One player's crafted copies (the card set badges, #207): a small slice.
+itemHistorySchema.index(
+	{ fromUserId: 1, itemId: 1 },
+	{ partialFilterExpression: { event: "used", via: "craft" } }
+);
 
 /** Thrown by the hooks below: the log only grows. */
 export class ItemHistoryAppendOnlyError extends Error {

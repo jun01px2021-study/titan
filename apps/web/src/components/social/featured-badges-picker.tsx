@@ -77,14 +77,31 @@ function levelOptions(levels: StaffLevels): FeaturedOption[] {
 	});
 }
 
-const medalOptions = (sources: MedalSources): FeaturedOption[] =>
-	earnedMedals(sources).map(({ group, medal }) => ({
-		art: art(<MedalArt3D art={medal.art} calm size={ART} />),
-		detail: medal.detail ?? undefined,
-		group: group.title,
-		id: featuredBadgeId("medal", medal.id),
-		label: medal.name,
-	}));
+/**
+ * The medals earned. A donor picks the level, not the donor medals that say the
+ * same (#1664); one picked before stays in the list.
+ */
+const medalOptions = (
+	sources: MedalSources,
+	hasDonorLevel: boolean,
+	saved: readonly string[]
+): FeaturedOption[] =>
+	earnedMedals(sources)
+		.map(({ group, medal }) => ({
+			family: group.family,
+			option: {
+				art: art(<MedalArt3D art={medal.art} calm size={ART} />),
+				detail: medal.detail ?? undefined,
+				group: group.title,
+				id: featuredBadgeId("medal", medal.id),
+				label: medal.name,
+			},
+		}))
+		.filter(
+			({ family, option }) =>
+				!(hasDonorLevel && family === "donor") || saved.includes(option.id)
+		)
+		.map(({ option }) => option);
 
 export function FeaturedBadgesPicker({
 	coins,
@@ -111,10 +128,10 @@ export function FeaturedBadgesPicker({
 				? [
 						...coinOptions(coins),
 						...levelOptions(levels),
-						...medalOptions(sources),
+						...medalOptions(sources, Boolean(levels.donorLevel), saved),
 					]
 				: null,
-		[coins, levels, sources]
+		[coins, levels, saved, sources]
 	);
 	const save = useMutation({
 		mutationFn: (badges: string[]) =>

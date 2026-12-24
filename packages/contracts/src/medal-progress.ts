@@ -1,6 +1,6 @@
 // The family medals' progress (titantf/titan#769): what the medal collection
 // (/inventory/medals) needs to show which contributor, donor, years, Smissmas,
-// Secret Santa, challenge and contract medals a player has, and how far they
+// Secret Santa, challenge, contract and card set medals a player has, and how far they
 // are from the next. GET /api/medals/progress, the signed-in player's own;
 // GET /api/medals/players/:steamId, anyone's (playerMedalsSchema).
 import { z } from "zod";
@@ -11,6 +11,10 @@ export const medalProgressSchema = z.object({
 	/** Smissmas advent doors opened, per calendar year, oldest first. */
 	advent: z.array(
 		z.object({ doors: z.number().int().min(0), year: z.number().int() })
+	),
+	/** Trading card sets crafted, per series with one or more. */
+	cardSets: z.array(
+		z.object({ crafted: z.number().int().min(0), series: z.number().int() })
 	),
 	/** Challenge sets with every challenge done. */
 	challengeSets: z.number().int().min(0),

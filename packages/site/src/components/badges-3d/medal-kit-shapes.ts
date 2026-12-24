@@ -332,3 +332,87 @@ export const KIT_GEMS: [number, number][] = [45, 135, 225, 315].map((deg) => {
 	const a = (deg * Math.PI) / 180;
 	return [n2(KIT_CX + 19.4 * Math.cos(a)), n2(KIT_CY + 19.4 * Math.sin(a))];
 });
+
+/* -------------------------------- card sets -------------------------------- */
+
+/** A trading card's outline, 13 x 18, round corners, centred on (0, 0). */
+const CARD: Seg[] = [
+	["M", -5, -9],
+	["L", 5, -9],
+	["A", 1.5, 0, 1, 6.5, -7.5],
+	["L", 6.5, 7.5],
+	["A", 1.5, 0, 1, 5, 9],
+	["L", -5, 9],
+	["A", 1.5, 0, 1, -6.5, 7.5],
+	["L", -6.5, -7.5],
+	["A", 1.5, 0, 1, -5, -9],
+];
+
+const FRONT = place(CARD, 32, 56.4, 0);
+
+/** Two struck cards fanned out behind the front one, which carries the mark. */
+export const CARD_FAN: KitPart[] = [
+	// One piece with the front card's footing, so that card lies flat in 3D.
+	{
+		d: [place(CARD, 27, 57.6, -20), place(CARD, 37, 57.6, 20), FRONT].join(""),
+		paint: "metal",
+	},
+	{ d: FRONT, paint: C.cream },
+];
+
+const spot = (x: number, y: number, r: number) =>
+	`M${pt(x - r, y)}A${r} ${r} 0 1 0 ${pt(x + r, y)}A${r} ${r} 0 1 0 ${pt(x - r, y)}Z`;
+
+/** A five-pointed star round (32, y). */
+function star(y: number, r: number) {
+	let d = "";
+	for (let i = 0; i < 10; i += 1) {
+		const a = (Math.PI * i) / 5 - Math.PI / 2;
+		const at = i % 2 === 0 ? r : r * 0.44;
+		d += `${i === 0 ? "M" : "L"}${pt(KIT_CX + at * Math.cos(a), y + at * Math.sin(a))}`;
+	}
+	return `${d}Z`;
+}
+
+/** The mark on each card series' front card, on a 13 x 18 card at (32, 56.4). */
+export const CARD_MARKS: Record<number, string> = {
+	// The Nine: nine pips.
+	1: [52, 56.4, 60.8]
+		.flatMap((y) => [28.3, 32, 35.7].map((x) => spot(x, y, 1.35)))
+		.join(""),
+	// Titan Maps: a map pin.
+	2: `M32 63.6C29.6 60 27.2 57.4 27.2 54.4A4.8 4.8 0 1 1 36.8 54.4C36.8 57.4 34.4 60 32 63.6Z${spot(32, 54.3, 1.75)}`,
+	// The Legends: a star.
+	3: star(56.9, 5.5),
+	// Titan EX: a bolt.
+	4: "M33.9 49.4L27.4 57.9H31.3L29.7 63.6L36.6 54.9H32.6Z",
+	// Return of the Legends: a star on its way back up.
+	5: `${star(53.4, 4.4)}M27.8 61.1L32 57.9L36.2 61.1V63.5L32 60.3L27.8 63.5Z`,
+	// Machine Attacks: a robot's head.
+	6: `M31.3 50.1H32.7V52.3H35.6A1.4 1.4 0 0 1 37 53.7V60.4A1.4 1.4 0 0 1 35.6 61.8H28.4A1.4 1.4 0 0 1 27 60.4V53.7A1.4 1.4 0 0 1 28.4 52.3H31.3Z${spot(29.9, 55.6, 1.15)}${spot(34.1, 55.6, 1.15)}M29.2 58.4H34.8V59.8H29.2Z`,
+};
+
+/** Each card series' enamel, and the ink its mark and ribbon are in. */
+export const CARD_COLOURS: Record<
+	number,
+	{ enamel: [string, string]; ink: string }
+> = {
+	1: {
+		enamel: ["oklch(0.5 0.08 190)", "oklch(0.29 0.05 200)"],
+		ink: "oklch(0.43 0.08 190)",
+	},
+	2: {
+		enamel: ["oklch(0.5 0.17 285)", "oklch(0.3 0.13 285)"],
+		ink: "oklch(0.47 0.19 283)",
+	},
+	3: { enamel: CRANBERRY, ink: C.red },
+	4: { enamel: SLATE, ink: "oklch(0.3 0.03 260)" },
+	5: {
+		enamel: ["oklch(0.48 0.15 345)", "oklch(0.29 0.1 340)"],
+		ink: "oklch(0.47 0.16 345)",
+	},
+	6: {
+		enamel: ["oklch(0.5 0.08 235)", "oklch(0.3 0.06 245)"],
+		ink: "oklch(0.45 0.09 238)",
+	},
+};

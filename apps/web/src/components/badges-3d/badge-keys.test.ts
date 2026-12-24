@@ -42,7 +42,7 @@ const index: IndexEntry[] = JSON.parse(
 
 describe("badge models", () => {
 	test("every model's key maps back to its own file", () => {
-		expect(index.length).toBe(179);
+		expect(index.length).toBe(209);
 		for (const { badge, file, bytes } of index) {
 			expect(`${badgeModelName(badge)}.glb`).toBe(file);
 			expect(statSync(join(MODELS, file)).size).toBe(bytes);
@@ -63,6 +63,8 @@ describe("badge models", () => {
 			"contributor:6",
 			"years:2",
 			"contracts:x",
+			"card-set:7-1",
+			"card-set:1-6",
 			"nope",
 		]) {
 			expect(badgeModelName(key)).toBeNull();

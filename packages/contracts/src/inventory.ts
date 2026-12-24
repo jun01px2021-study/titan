@@ -300,6 +300,8 @@ export interface CardSeries {
 		fullImage: string;
 	})[];
 	craftable: boolean;
+	/** Sets of it crafted: the level of its badge (#207). */
+	crafted?: number;
 	id: number;
 	owned: number;
 	title: string;

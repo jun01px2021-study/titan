@@ -76,6 +76,8 @@ export interface MedalEarnSources {
 /** The numbers the rules compare, worked out once per player. */
 export interface MedalFacts {
 	adventDoors: number;
+	/** Sets crafted, by trading card series. */
+	cardSets: ReadonlyMap<number, number>;
 	cards: { complete: boolean; level: number };
 	careerBest: number;
 	challengeSets: number;
@@ -161,6 +163,17 @@ const SANTA: readonly [keyof MedalProgress["santa"], string][] = [
 	["opened", "Gift Opened"],
 ];
 const CHALLENGE_SETS = [1, 5, 10, 25, 50] as const;
+/** The trading card series (apps/server inventory/catalog.ts CARD_SERIES). */
+const CARD_SETS: readonly [series: number, name: string][] = [
+	[1, "The Nine"],
+	[2, "Titan Maps"],
+	[3, "The Legends"],
+	[4, "Titan EX"],
+	[5, "Return of the Legends"],
+	[6, "Machine Attacks"],
+];
+/** Times a set is crafted for its badge's top level (#207). */
+export const CARD_SET_TOP_LEVEL = 5;
 const CONTRACT_NAMES: Record<(typeof CLASS_TIERS)[number], string> = {
 	grand: "Grand Contract",
 	s: "S Class",
@@ -325,6 +338,16 @@ function familyDefs(): MedalItemDef[] {
 				f.contractRanks.has(rank)
 			)
 		),
+		...CARD_SETS.flatMap(([series, name]) =>
+			Array.from({ length: CARD_SET_TOP_LEVEL }, (_, i) =>
+				def(
+					"card-set",
+					`card-set-${series}-${i + 1}`,
+					`${name} Set ${ROMAN[i]}`,
+					(f) => (f.cardSets.get(series) ?? 0) > i
+				)
+			)
+		),
 		...ADVENT.map(([doors, name]) =>
 			def("smissmas", `smissmas-${doors}`, name, (f) => f.adventDoors >= doors)
 		),
@@ -379,6 +402,9 @@ export function medalFacts(s: MedalEarnSources): MedalFacts {
 			complete: Boolean(levels?.cards?.complete),
 			level: levels?.cards?.level ?? 0,
 		},
+		cardSets: new Map(
+			(p?.cardSets ?? []).map((set) => [set.series, set.crafted])
+		),
 		careerBest: Math.max(levels?.careerLifetime ?? 0, levels?.career ?? 0),
 		challengeSets: p?.challengeSets ?? 0,
 		commits: p?.commits ?? 0,
