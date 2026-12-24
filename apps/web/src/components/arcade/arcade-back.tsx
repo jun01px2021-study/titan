@@ -11,12 +11,13 @@ import { arcadeParent } from "./arcade-parent";
 import "./arcade-back.css";
 
 /**
- * Over a full-bleed game (a sibling marked `data-page-flush`, like the farm)
- * the row floats in the scene's top left corner, clear of the safe areas; on
- * every other page it is the first row above the page title.
+ * Over a full-bleed game (a later sibling marked `data-page-flush`, like the
+ * farm; its page may put a JSON-LD script in between) the row floats in the
+ * scene's top left corner, clear of the safe areas; on every other page it is
+ * the first row above the page title.
  */
 const FLOAT =
-	"[&:has(+[data-page-flush])]:pointer-events-none [&:has(+[data-page-flush])]:absolute [&:has(+[data-page-flush])]:top-[max(0.75rem,env(safe-area-inset-top))] [&:has(+[data-page-flush])]:left-[max(0.75rem,env(safe-area-inset-left))] [&:has(+[data-page-flush])]:z-30 [&:has(+[data-page-flush])]:w-auto [&:has(+[data-page-flush])]:p-0 md:[&:has(+[data-page-flush])]:top-1 md:[&:has(+[data-page-flush])]:left-4";
+	"[&:has(~[data-page-flush])]:pointer-events-none [&:has(~[data-page-flush])]:absolute [&:has(~[data-page-flush])]:top-[max(0.75rem,env(safe-area-inset-top))] [&:has(~[data-page-flush])]:left-[max(0.75rem,env(safe-area-inset-left))] [&:has(~[data-page-flush])]:z-30 [&:has(~[data-page-flush])]:w-auto [&:has(~[data-page-flush])]:p-0 md:[&:has(~[data-page-flush])]:top-1 md:[&:has(~[data-page-flush])]:left-4";
 
 const LINK =
 	"min-h-11 max-w-full rounded-full pr-4 pl-3 font-semibold md:min-h-9 [&_svg:not([class*='size-'])]:size-4.5";
@@ -57,7 +58,7 @@ export function ArcadeBack({
 				className={cn(
 					buttonVariants({ size: "lg", variant: "outline" }),
 					LINK,
-					"pointer-events-auto [[data-arcade-back]:has(+[data-page-flush])_&]:bg-background/90 [[data-arcade-back]:has(+[data-page-flush])_&]:shadow-sm md:[[data-arcade-back]:has(+[data-page-flush])_&]:min-h-8"
+					"pointer-events-auto [[data-arcade-back]:has(~[data-page-flush])_&]:bg-background/90 [[data-arcade-back]:has(~[data-page-flush])_&]:shadow-sm md:[[data-arcade-back]:has(~[data-page-flush])_&]:min-h-8"
 				)}
 				href={parent.href as Route}
 			>

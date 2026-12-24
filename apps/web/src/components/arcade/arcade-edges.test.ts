@@ -10,6 +10,9 @@ const SRC = join(import.meta.dir, "../..");
 const ARCADE = join(SRC, "app/(site)/arcade");
 const NARROW_CONTAINER = /<PageContainer[^>]*max-w-/;
 const NARROW = /max-w-/;
+/** The game after the back row; "+" misses it when JSON-LD sits between. */
+const FLUSH_SIBLING = /~\s*\[data-page-flush\]/;
+const FLUSH_NEXT = /\+\s*\[data-page-flush\]/;
 
 const routes = readdirSync(ARCADE, { recursive: true })
 	.map(String)
@@ -33,6 +36,18 @@ describe("arcade pages line up", () => {
 		);
 		expect(source).toContain("mx-auto w-full max-w-6xl px-4 pb-4 md:px-6");
 		expect(source).toContain('data-page=""');
+	});
+
+	test("the row floats over a game that fills the page, with a script in between", () => {
+		for (const file of [
+			"arcade-back.tsx",
+			"arcade-back.css",
+			"fortune/fortune.css",
+		]) {
+			const source = readFileSync(join(SRC, "components/arcade", file), "utf8");
+			expect(source).toMatch(FLUSH_SIBLING);
+			expect(source).not.toMatch(FLUSH_NEXT);
+		}
 	});
 
 	test("the comments card fills the page's column", () => {

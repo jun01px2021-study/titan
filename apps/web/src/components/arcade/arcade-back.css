@@ -6,7 +6,7 @@
  * nothing moves. Unlayered, like farm-hud.css, so it wins over `.tf-hud`.
  */
 @media (width < 48rem) {
-	[data-arcade-back] + [data-page-flush] .tf-hud {
+	[data-arcade-back] ~ [data-page-flush] .tf-hud {
 		padding-top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.15rem);
 	}
 }

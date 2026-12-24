@@ -388,10 +388,10 @@
  * in the page's top padding and nothing moves.
  */
 @media (width < 48rem) {
-	[data-arcade-back] + [data-page-flush] .ff-hud {
+	[data-arcade-back] ~ [data-page-flush] .ff-hud {
 		padding-top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.25rem);
 	}
-	[data-arcade-back] + [data-page-flush] .ff-wait {
+	[data-arcade-back] ~ [data-page-flush] .ff-wait {
 		padding-top: 3.25rem;
 	}
 	/*
