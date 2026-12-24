@@ -39,6 +39,7 @@ const HEAD = /^stock \w+ (\w+)\((.*)\)$/gm;
 const PARAM_TYPE = /(?:const )?(?:float|int|bool) (\w+)(?:\[\d\])?/g;
 const ARRAY = /\bfloat (\w+)\[(\d)\];/g;
 const LOCAL = /\b(?:float|int|bool) (?=\w+ =)/g;
+const QUOTED = /"\w+"/g;
 const MATH = `const SquareRoot = Math.sqrt, FloatAbs = Math.abs, Cosine = Math.cos,
 	Sine = Math.sin, ArcTangent2 = Math.atan2, float = (x) => x;`;
 
@@ -221,9 +222,8 @@ describe("food and names", () => {
 		).toContain('if (StrContains(type, "items.pet.") == 0)');
 	});
 
-	test("nothing is sent while titan-api has no answer for pets", () => {
-		// Set g_FoodLive to true, and change this test, once the API answers.
-		expect(FOOD).toContain("bool g_FoodLive = false;");
+	test("are switched on, and one switch turns every request off again", () => {
+		expect(FOOD).toContain("bool g_FoodLive = true;");
 		const list = body(FOOD, "void ShowFeed(int client)");
 		expect(list.indexOf("!g_FoodLive")).toBeGreaterThan(-1);
 		expect(list.indexOf("!g_FoodLive")).toBeLessThan(
@@ -255,6 +255,17 @@ describe("food and names", () => {
 	test("a name has at most 32 characters and 63 bytes", () => {
 		expect(FOOD).toContain("#define PETNAME_CHARS 32");
 		expect(FOOD).toContain("#define PETNAME_BYTES 63");
+	});
+
+	test("the menu and the log line know every perk of the contract", () => {
+		const genes = read("packages/contracts/src/pets/genes.ts");
+		const list = genes.slice(genes.indexOf("PET_PERKS = ["));
+		const perks = list.slice(0, list.indexOf("]")).match(QUOTED) ?? [];
+		expect(perks.length).toBeGreaterThan(0);
+		const code = body(ITEM, "static void ReadPerks(int client, PetItem item)");
+		for (const perk of perks) {
+			expect(code).toContain(perk);
+		}
 	});
 
 	test("a request is not kept for later: a meal that did not go out costs nothing", () => {

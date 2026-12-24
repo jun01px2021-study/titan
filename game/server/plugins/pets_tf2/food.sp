@@ -11,8 +11,8 @@
  #define TITAN_EV_ITEMS_PET_RENAME "items.pet.rename"
 #endif
 
-/** False until titan-api answers for pets: then nothing is asked or sent, and "Feed Pet" is not in the menu. */
-bool g_FoodLive = false;
+/** titan-api answers for pets. False switches it off here: nothing is asked or sent, and "Feed Pet" is not in the menu. */
+bool g_FoodLive = true;
 
 #define FOOD_WAIT 20.0 // seconds until a meal or a name without an answer no longer blocks the next one
 #define PETNAME_CHARS 32

@@ -175,7 +175,7 @@ static void ReadPerks(int client, PetItem item)
 	int tenths;
 	if (TitanAPI_GetInt(client, ITEM_PET ... "perks.cash", tenths) && tenths > 0)
 		item.cash = float(tenths) / 10.0;
-	static const char names[][] = { "xp", "cash", "wear" };
+	static const char names[][] = { "xp", "cash", "wear", "contracts", "credits", "luck", "present" };
 	char path[64];
 	for (int i = 0; i < sizeof names; i++)
 	{
