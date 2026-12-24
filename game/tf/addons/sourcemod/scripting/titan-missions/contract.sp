@@ -17,6 +17,12 @@ bool Contract_IsRunning()
 	return Mission_IsActive() || g_bStarting || SideQuest_IsActive();
 }
 
+/** bool TitanMissions_ContractRunning(): declared by its caller, titan-seasonal/xpmeter.sp (#127). */
+public any Native_ContractRunning(Handle plugin, int numParams)
+{
+	return Contract_IsRunning();
+}
+
 /** The id of one run, unique on this server. */
 void Contract_RunKey(int startedAt, char[] out, int maxlen)
 {

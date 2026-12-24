@@ -6,7 +6,8 @@
 // files of their own, the fireworks (seasonal-fireworks.sp, -show.sp and -sky.sp, #1540, #1768),
 // the snow's boxes and limits (seasonal-snowfall.sp and seasonal-snowfar.sp, #1326), the themes of a map
 // (seasonal-themes.sp, #330, #1768), the falling leaves and the rain (seasonal-fall.sp, #1857), the New Year contract (seasonal-newyear-contract.sp, #1684)
-// and the timed event effects (seasonal-effects.sp, #381, #391); and one reward for one boss (titan-seasonal/boss_pure.sp, #1926).
+// and the timed event effects (seasonal-effects.sp, #381, #391); one reward for one boss (titan-seasonal/boss_pure.sp, #1926); and the server
+// XP meter (seasonal-xpmeter.sp, #127).
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -28,6 +29,7 @@
 #include "../titan-seasonal/snowfall_pure.sp"
 #include "../titan-seasonal/weather_fall_pure.sp"
 #include "../titan-seasonal/snowfar_pure.sp"
+#include "../titan-seasonal/xpmeter_pure.sp"
 #include "seasonal-fireworks.sp"
 #include "seasonal-fireworks-show.sp"
 #include "seasonal-fireworks-sky.sp"
@@ -38,6 +40,7 @@
 #include "../titan-law/newyear_pure.sp"
 #include "seasonal-newyear-contract.sp"
 #include "seasonal-effects.sp"
+#include "seasonal-xpmeter.sp"
 
 public Plugin myinfo =
 {
@@ -73,6 +76,7 @@ public void OnPluginStart()
 	Themes_RunTests();
 	NewYearContract_RunTests();
 	Effects_RunTests();
+	XpMeter_RunTests();
 	Tests_End();
 }
 

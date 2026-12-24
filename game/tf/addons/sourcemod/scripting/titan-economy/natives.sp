@@ -1,6 +1,7 @@
 // include/titan/economy.inc (frozen interface, §10.3).
 
 GlobalForward g_fwdLevelUp;
+GlobalForward g_fwdXpEarned;
 
 void Natives_Register()
 {
@@ -10,6 +11,7 @@ void Natives_Register()
 	CreateNative("TitanEconomy_GetRebirths", Native_GetRebirths);
 	CreateNative("TitanEconomy_GetMultiplier", Native_GetMultiplier);
 	g_fwdLevelUp = new GlobalForward("TitanEconomy_OnLevelUp", ET_Ignore, Param_Cell, Param_Cell);
+	g_fwdXpEarned = new GlobalForward("TitanEconomy_OnXpEarned", ET_Ignore, Param_Cell, Param_Cell);
 }
 
 static bool Natives_ValidClient(int client)
@@ -70,5 +72,13 @@ void Natives_FireLevelUp(int client, int level)
 	Call_StartForward(g_fwdLevelUp);
 	Call_PushCell(client);
 	Call_PushCell(level);
+	Call_Finish();
+}
+
+void Natives_FireXpEarned(int client, int milliXp)
+{
+	Call_StartForward(g_fwdXpEarned);
+	Call_PushCell(client);
+	Call_PushCell(milliXp);
 	Call_Finish();
 }

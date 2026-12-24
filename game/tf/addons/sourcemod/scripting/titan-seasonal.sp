@@ -42,6 +42,8 @@
 // fight in boss.sp: #338) come from the server section `eventEffects`; natives
 // TitanSeasonal_EffectPercent and TitanSeasonal_EffectAt tell titan-supply and
 // titan-players. fools_ducks: ducks out of hurt players in April Fools (#100).
+// The server XP meter (xpmeter_pure, xpmeter: #127): XP earned in play fills it,
+// and a full one brings the Wheel of Fate of titan-consumables.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -60,6 +62,7 @@
 #include <titan/common/chat>
 #include <titan/version>
 #include <titan/nopay>
+#include <titan/playerboss>
 #include <titan/common/entity>
 #include <titan/common/hudplace>
 #include <titan/common/motd>
@@ -75,6 +78,8 @@
 #include <tf2attributes>
 #include <titan/law>
 #include <titan/economy>
+#include <titan/hud>
+#include <titan/legends>
 #define REQUIRE_PLUGIN
 
 #include "titan-seasonal/pure.sp"
@@ -88,6 +93,7 @@
 #include "titan-seasonal/spawntrack_pure.sp"
 #include "titan-seasonal/effects_pure.sp"
 #include "titan-seasonal/boss_pure.sp"
+#include "titan-seasonal/xpmeter_pure.sp"
 #include "titan-seasonal/globals.sp"
 #include "titan-seasonal/calendar.sp"
 #include "titan-seasonal/halloween.sp"
@@ -139,6 +145,7 @@
 #include "titan-seasonal/spawntrack.sp"
 #include "titan-seasonal/allcrits.sp"
 #include "titan-seasonal/effects.sp"
+#include "titan-seasonal/xpmeter.sp"
 
 public Plugin myinfo =
 {
@@ -152,6 +159,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Gamemodes_MarkOptional();
+	XpMeter_MarkOptional();
 	CreateNative("TitanSeasonal_CanStartWeather", Native_CanStartWeather); // the Weather Machine of titan-consumables (weather.sp)
 	CreateNative("TitanSeasonal_StartWeather", Native_StartWeather);
 	CreateNative("TitanSeasonal_ItemTheme", Native_ItemTheme); // its themes (themes_item.sp)
@@ -192,6 +200,7 @@ public void OnPluginStart()
 	Christmas_Init();
 	Victory_Init();
 	Effects_Init();
+	XpMeter_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -272,6 +281,7 @@ public void OnMapStart()
 	SpawnTrack_OnMapStart();
 	Ducks_OnMapStart();
 	Effects_OnMapStart();
+	XpMeter_OnMapStart();
 }
 
 public void OnMapEnd()

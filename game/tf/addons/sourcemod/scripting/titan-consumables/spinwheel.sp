@@ -11,6 +11,10 @@
 // before it applies the effect, so the points are made then: everyone dances
 // where they stand, and Jarate falls from above them. Ghosts come only on some
 // Halloween maps; when they stay away the wheel spins again.
+//
+// The server XP meter of titan-seasonal (#127) brings the same wheel through
+// TitanConsumables_SpinWheel, near a random player. Nobody paid for that one, so
+// nothing is refunded: TitanConsumables_OnWheelFailed tells when no effect came.
 
 #define SPINWHEEL_ENTITY "wheel_of_doom"
 #define SPINWHEEL_MODEL "models/props_lakeside_event/buff_plane.mdl"
@@ -31,7 +35,8 @@
 static bool s_bWheelModel;    // this server has the wheel's model
 static int s_iWheelAt;        // GetTime() of the last use (0 = never)
 static int s_iWheel = INVALID_ENT_REFERENCE;
-static int s_iWheelUserId;    // who spun the running wheel (0 = none)
+static bool s_bWheelOn;       // a wheel of ours is at work
+static int s_iWheelUserId;    // who spun it (0 = the XP meter)
 static char s_sWheelEvent[SPECTACLE_EVENT_LEN]; // the consume to refund
 static bool s_bWheelDone;     // an effect came: no refund any more
 static int s_iWheelSpins;
@@ -40,10 +45,12 @@ static float s_flWheelEffectAt; // 0.0 while it spins
 static bool s_bWheelLooked;
 static Handle s_hWheelTimer;
 static ArrayList s_hWheelPoints; // references of the points for the dance and the Jarate
+static GlobalForward s_hWheelFailed;
 
 void SpinWheel_Init()
 {
 	s_hWheelPoints = new ArrayList();
+	s_hWheelFailed = new GlobalForward("TitanConsumables_OnWheelFailed", ET_Ignore);
 }
 
 void SpinWheel_Precache()
@@ -64,7 +71,7 @@ bool SpinWheel_CheckUsable(int client)
 	{
 		Titan_PrintPlain(client, "\x07FF4040The Wheel of Fate is not available on this server right now. The item was not consumed.");
 	}
-	else if (s_iWheelUserId != 0)
+	else if (s_bWheelOn)
 	{
 		Titan_PrintPlain(client, "\x07FF4040The Wheel of Fate is still at work. The item was not consumed.");
 	}
@@ -86,7 +93,80 @@ bool SpinWheel_CheckUsable(int client)
 /** Confirmed consume. False = refund. */
 bool SpinWheel_Start(int client, const char[] eventId)
 {
-	if (!s_bWheelModel || s_iWheelUserId != 0 || Spectacle_WaitLeft(s_iWheelAt, SPINWHEEL_COOLDOWN) > 0
+	float pos[3];
+	if (!SpinWheel_Begin(client, pos))
+	{
+		return false;
+	}
+	s_iWheelUserId = GetClientUserId(client);
+	strcopy(s_sWheelEvent, sizeof(s_sWheelEvent), eventId);
+	char name[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, name, sizeof(name));
+	Titan_PrintPlainAll("%s used \x07B36BFFSpin the Wheel\x01: the Wheel of Fate picks one effect for everyone!", name);
+	LogMessage("Spin the Wheel: %L spun it at %.0f %.0f %.0f", client, pos[0], pos[1], pos[2]);
+	return true;
+}
+
+/** bool TitanConsumables_WheelFits(): the wheel can come on this server and map. Declared by its caller, titan-seasonal/xpmeter.sp. */
+public any Native_WheelFits(Handle plugin, int numParams)
+{
+	return s_bWheelModel && Gamemode_SharedCheatRules() && (s_bWheelOn || FindEntityByClassname(-1, SPINWHEEL_ENTITY) == -1);
+}
+
+/** bool TitanConsumables_SpinWheel(): the server's own wheel, near a random player. False when it cannot come now. */
+public any Native_SpinWheel(Handle plugin, int numParams)
+{
+	if (!Gamemode_SharedCheatRules() || !Gamemode_IsRoundActive())
+	{
+		return false;
+	}
+	int client = SpinWheel_PickPlayer();
+	float pos[3];
+	if (client == 0 || !SpinWheel_Begin(client, pos))
+	{
+		return false;
+	}
+	s_iWheelUserId = 0;
+	s_sWheelEvent[0] = '\0';
+	LogMessage("Spin the Wheel: the server spun it at %.0f %.0f %.0f, near %L", pos[0], pos[1], pos[2], client);
+	return true;
+}
+
+/** A random living player to put the server's wheel in front of, outside the spawn rooms if there is one. 0 = nobody. */
+static int SpinWheel_PickPlayer()
+{
+	int inside = 0;
+	int outside = 0;
+	int insideCount = 0;
+	int outsideCount = 0;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (!Cons_IsHuman(i) || !IsPlayerAlive(i) || GetClientTeam(i) < 2)
+		{
+			continue;
+		}
+		if (Warp_InSpawnRoom(i))
+		{
+			insideCount++;
+			if (GetRandomInt(1, insideCount) == 1)
+			{
+				inside = i;
+			}
+			continue;
+		}
+		outsideCount++;
+		if (GetRandomInt(1, outsideCount) == 1)
+		{
+			outside = i;
+		}
+	}
+	return outside != 0 ? outside : inside;
+}
+
+/** Puts the wheel in front of `client` at `pos` and spins it. False when it cannot come now. */
+static bool SpinWheel_Begin(int client, float pos[3])
+{
+	if (!s_bWheelModel || s_bWheelOn || Spectacle_WaitLeft(s_iWheelAt, SPINWHEEL_COOLDOWN) > 0
 		|| FindEntityByClassname(-1, SPINWHEEL_ENTITY) != -1 || !Cons_HasRoom())
 	{
 		return false; // someone else was faster, or the server is full
@@ -96,7 +176,7 @@ bool SpinWheel_Start(int client, const char[] eventId)
 	{
 		return false;
 	}
-	float pos[3], angles[3];
+	float angles[3];
 	SpinWheel_Place(client, pos, angles);
 	DispatchKeyValueVector(wheel, "origin", pos);
 	DispatchKeyValueVector(wheel, "angles", angles);
@@ -110,16 +190,11 @@ bool SpinWheel_Start(int client, const char[] eventId)
 	HookSingleEntityOutput(wheel, "OnEffectApplied", SpinWheel_OnEffect);
 	s_iWheel = EntIndexToEntRef(wheel);
 	s_iWheelAt = GetTime();
-	s_iWheelUserId = GetClientUserId(client);
-	strcopy(s_sWheelEvent, sizeof(s_sWheelEvent), eventId);
+	s_bWheelOn = true;
 	s_bWheelDone = false;
 	s_iWheelSpins = 0;
 	SpinWheel_Spin(wheel);
 	s_hWheelTimer = CreateTimer(SPINWHEEL_TICK, Timer_SpinWheel, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-	char name[TITAN_CHAT_NAME_BYTES];
-	TitanChat_StyledName(client, name, sizeof(name));
-	Titan_PrintPlainAll("%s used \x07B36BFFSpin the Wheel\x01: the Wheel of Fate picks one effect for everyone!", name);
-	LogMessage("Spin the Wheel: %L spun it at %.0f %.0f %.0f", client, pos[0], pos[1], pos[2]);
 	return true;
 }
 
@@ -335,11 +410,13 @@ static bool SpinWheel_NoGhosts()
 /** Time up, round end or unload: the wheel and its effect go. Refunded when no effect came. */
 void SpinWheel_End(const char[] why)
 {
-	if (s_iWheelUserId == 0)
+	if (!s_bWheelOn)
 	{
 		return;
 	}
-	int client = GetClientOfUserId(s_iWheelUserId);
+	bool server = s_iWheelUserId == 0;
+	int client = server ? 0 : GetClientOfUserId(s_iWheelUserId);
+	s_bWheelOn = false;
 	s_iWheelUserId = 0;
 	delete s_hWheelTimer;
 	int wheel = EntRefToEntIndex(s_iWheel);
@@ -361,6 +438,13 @@ void SpinWheel_End(const char[] why)
 		return;
 	}
 	s_iWheelAt = 0;
+	if (server)
+	{
+		LogMessage("Spin the Wheel: %s; the server's wheel had no effect", why);
+		Call_StartForward(s_hWheelFailed);
+		Call_Finish();
+		return;
+	}
 	if (!Cons_IsHuman(client))
 	{
 		LogMessage("Spin the Wheel: %s; the user left, no refund", why);
@@ -374,6 +458,7 @@ void SpinWheel_End(const char[] why)
 void SpinWheel_OnMapEnd()
 {
 	s_iWheel = INVALID_ENT_REFERENCE;
+	s_bWheelOn = false;
 	s_iWheelUserId = 0;
 	s_hWheelTimer = null;
 	s_hWheelPoints.Clear();

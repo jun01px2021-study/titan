@@ -36,6 +36,14 @@ native float TitanEconomy_GetMultiplier(int client);
 /** Fired from the server's `economy.levelUp` notice. `newLevel` is the shown level. */
 forward void TitanEconomy_OnLevelUp(int client, int newLevel);
 
+/**
+ * `client` earned XP in play: a kill, a round, a wave or TitanEconomy_AwardXP.
+ * `milliXp` is the display estimate with their boosts (XP x 1000), always above
+ * 0. XP from packs, gifts, quests, time played and staff comes from the server
+ * and is not told here.
+ */
+forward void TitanEconomy_OnXpEarned(int client, int milliXp);
+
 public SharedPlugin __pl_titan_economy = { name = "titan-economy", file = "titan-economy.smx",
 #if defined REQUIRE_PLUGIN
 	required = 1,

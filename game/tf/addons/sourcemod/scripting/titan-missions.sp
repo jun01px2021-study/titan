@@ -187,6 +187,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	CreateNative("TitanMissions_NoUpgradesRunning", Native_NoUpgradesRunning);
+	CreateNative("TitanMissions_ContractRunning", Native_ContractRunning); // the XP meter of titan-seasonal (contract.sp)
 	TitanSlender_MarkOptional();
 	return APLRes_Success;
 }

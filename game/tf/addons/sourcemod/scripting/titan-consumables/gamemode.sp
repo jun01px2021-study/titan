@@ -24,6 +24,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanConsumables_LaunchNuke", Native_LaunchNuke);
 	CreateNative("TitanConsumables_TakeEncore", Native_TakeEncore); // titan-effects at round end (encore.sp)
 	CreateNative("TitanConsumables_IsPlayerBoss", Native_IsPlayerBoss); // <titan/playerboss>, playerboss.sp
+	CreateNative("TitanConsumables_WheelFits", Native_WheelFits); // the XP meter of titan-seasonal (spinwheel.sp)
+	CreateNative("TitanConsumables_SpinWheel", Native_SpinWheel);
 	return APLRes_Success;
 }
 

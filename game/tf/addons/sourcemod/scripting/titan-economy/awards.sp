@@ -89,6 +89,10 @@ int Economy_AwardXP(int client, int client2, int baseMilli, const char[] reason,
 		strcopy(note, sizeof(note), " (AFK player: no XP)");
 	}
 	g_iRoundXpMilli[client] += estimate;
+	if (estimate > 0)
+	{
+		Natives_FireXpEarned(client, estimate); // the server XP meter of titan-seasonal (#127)
+	}
 	// The same "+N" on the level HUD (a titan-hud built before TitanHud_AddLevelXp lacks it).
 	if (g_bHud && estimate > 0 && GetFeatureStatus(FeatureType_Native, "TitanHud_AddLevelXp") == FeatureStatus_Available)
 	{
