@@ -106,6 +106,7 @@ const ALLOWED: Record<string, string> = {
 	"POST /api/social/posts/{id}/poll/vote": "public post: own vote",
 	"POST /api/workshop/submissions/{id}/rating": "public submission: own rating",
 	"POST /api/workshop/votes/{id}/ballots": "public vote: own ballot",
+	"POST /api/workshop/votes/{id}/bets": "public vote: own bet",
 };
 
 interface Hit {

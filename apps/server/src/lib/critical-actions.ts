@@ -176,6 +176,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"PUT /api/gallery/submissions/admin/bans/:userId",
 	"PUT /api/gallery/submissions/admin/map-pictures/:key/thumbnail",
 	"PUT /api/workshop/collections/:id/featured",
+	"PUT /api/workshop/votes/:id/bets",
 	// Challenge drafts and event settings without prizes in them.
 	"PATCH /api/challenges/factory/sets/:id",
 	"PATCH /api/secret-santa/admin/minimum",

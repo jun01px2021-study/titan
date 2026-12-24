@@ -254,6 +254,8 @@ export * from "./tug-of-war";
 export * from "./two-step";
 export * from "./unreleased";
 export * from "./updates";
+// Bets with Lucky Coins on the outcome of a vote (#397).
+export * from "./vote-bets";
 // Telling players about new votes and polls, and their results (#262).
 export * from "./vote-notices";
 export * from "./votes";

@@ -56,4 +56,10 @@ export const COIN_GAME_LEDGER_REASONS = {
 	},
 	"casino.roulette.stake": { group: "casino", text: "Bet on roulette" },
 	"casino.roulette.won": { group: "casino", text: "Won at roulette" },
+	"casino.votebet.returned": {
+		group: "casino",
+		text: "Lucky Coins back from a bet on a vote",
+	},
+	"casino.votebet.stake": { group: "casino", text: "Bet on a vote" },
+	"casino.votebet.won": { group: "casino", text: "Won a bet on a vote" },
 } as const;

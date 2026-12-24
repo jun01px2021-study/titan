@@ -330,6 +330,7 @@ describe("coverage", () => {
 		"casino-poker-play",
 		"casino-bingo-draw",
 		"casino-crash-end",
+		"settle-vote-bets",
 	];
 	const triggered = [
 		"push-dispatch",

@@ -7,6 +7,7 @@ import { PageThread } from "@/components/social/page-thread";
 import { AuthorChip, TagList } from "./shared";
 import type { VoteDetail } from "./types";
 import { useWorkshopDetail } from "./use-workshop-detail";
+import { VoteBets } from "./vote-bets";
 import { VoteHeader, VoteStats } from "./vote-header";
 import { Results } from "./vote-results";
 import { VotingForm } from "./vote-voting-form";
@@ -55,6 +56,7 @@ export function VoteDetailView({ initial }: { initial: VoteDetail }) {
 			</AlertDescription>
 		</Alert>
 	);
+	const bets = <VoteBets detail={detail} onChanged={refresh} />;
 	const discussion = <PageThread closed={vote.deleted} id={id} type="vote" />;
 
 	return (
@@ -70,6 +72,7 @@ export function VoteDetailView({ initial }: { initial: VoteDetail }) {
 					</div>
 					<div className="space-y-6">
 						{voting}
+						{bets}
 						<Results detail={detail} />
 					</div>
 				</div>
@@ -77,6 +80,7 @@ export function VoteDetailView({ initial }: { initial: VoteDetail }) {
 				<div className="max-w-3xl space-y-6">
 					{details}
 					{voting}
+					{bets}
 					<Results detail={detail} />
 					{discussion}
 				</div>

@@ -30,6 +30,7 @@ import {
 	toObjectId,
 } from "./common";
 import { countVotingTickets } from "./tickets";
+import { canSetVoteBets, latestPoolOf, voteBetsView } from "./vote-bet-views";
 import {
 	categoryOf,
 	isExpired,
@@ -324,6 +325,7 @@ export async function getVoteDetail(
 		ticketBalance,
 		authors,
 		commentCounts,
+		pool,
 	] = await Promise.all([
 		optionsByVote([vote._id]),
 		tallyRowsByVote([vote._id]),
@@ -332,20 +334,30 @@ export async function getVoteDetail(
 		actor ? countVotingTickets(actor.id) : Promise.resolve(0),
 		loadAuthors([vote.userId]),
 		pageCommentCounts("vote", [String(vote._id)]),
+		latestPoolOf(vote._id),
 	]);
 	const opts = options.get(String(vote._id)) ?? [];
 	const t = summarizeTally(opts, tallies.get(String(vote._id)) ?? []);
 	const myNormal = mine.filter((r) => !r.votingTicket);
 	const responded = myNormal.length > 0;
 	const expired = isExpired(vote);
-	const resultsHidden = Boolean(actor) && !responded && !expired;
+	const betsOpen = pool?.status === "open";
+	// While players can win with a bet, nobody reads the results signed out.
+	const resultsHidden = !(responded || expired) && (Boolean(actor) || betsOpen);
 	const byText = [...opts].sort((a, b) => a.text.localeCompare(b.text));
 	const textOf = new Map(opts.map((o) => [o.id, o.text]));
 	const shown = asShown(actor);
 	const mod = isModerator(shown?.role);
 	const owner = Boolean(actor && String(vote.userId) === actor.id);
 	const result = (vote.result ?? "pending") as ReviewResult;
+	const votingOpen = isVotingOpen(vote);
 	return {
+		bets: await voteBetsView(pool, {
+			id: actor?.id ?? null,
+			own: owner,
+			resultsHidden,
+			votingOpen,
+		}),
 		commentCount: commentCounts.get(String(vote._id)) ?? 0,
 		expired,
 		me: actor
@@ -363,6 +375,7 @@ export async function getVoteDetail(
 			canAccept: mod && result !== "accepted",
 			canClose: mod || (owner && result !== "accepted"),
 			canEdit: canEditVote(vote, shown),
+			canSetBets: canSetVoteBets(vote, opts.length, { betsOpen, mod }),
 		},
 		results: resultsHidden
 			? null
@@ -385,6 +398,6 @@ export async function getVoteDetail(
 			votingTickets: t.tickets,
 		},
 		vote: voteView(vote, authorOf(authors, vote.userId)),
-		votingOpen: isVotingOpen(vote),
+		votingOpen,
 	};
 }

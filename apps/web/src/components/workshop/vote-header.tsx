@@ -18,6 +18,7 @@ import { ReviewActions } from "./review-actions";
 import { ReviewResultAlert } from "./review-result-alert";
 import { StatChip, VoteCategoryBadge, VoteStatusBadge } from "./shared";
 import type { VoteDetail } from "./types";
+import { VoteBetsSwitch } from "./vote-bets-switch";
 
 /**
  * Title, end date and badges, the review toolbar, the review outcome and the
@@ -64,7 +65,15 @@ export function VoteHeader({
 					noun="vote"
 					onChanged={onChanged}
 					permissions={detail.permissions}
-				/>
+				>
+					{detail.permissions.canSetBets ? (
+						<VoteBetsSwitch
+							on={detail.bets?.status === "open"}
+							onChanged={onChanged}
+							voteId={id}
+						/>
+					) : null}
+				</ReviewActions>
 			</div>
 
 			<ReviewResultAlert

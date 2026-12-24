@@ -18,6 +18,7 @@ import {
 	mongoose,
 	PlusSubscriptionModel,
 	TradeOfferModel,
+	VoteBetModel,
 } from "@hype/db";
 
 export interface BlockerSubject {
@@ -91,6 +92,7 @@ export async function getBlockers(
 			status: "open",
 			userId,
 		}),
+		VoteBetModel.countDocuments({ status: "open", userId }),
 	]);
 	const [
 		listings,
@@ -110,6 +112,7 @@ export async function getBlockers(
 		poker,
 		bingo,
 		crash,
+		voteBets,
 	] = counts;
 	const found: AccountBlocker[] = [];
 	const push = (code: AccountBlocker["code"], count = 0) => {
@@ -133,6 +136,7 @@ export async function getBlockers(
 	push("poker", poker);
 	push("bingo", bingo);
 	push("crash", crash);
+	push("vote-bets", voteBets);
 	push("giveaways", giveaways);
 	push("hire-jobs", hireJobs);
 	return found;

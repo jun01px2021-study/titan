@@ -45,6 +45,7 @@ export const ACCOUNT_DELETE_BLOCKERS = [
 	"poker",
 	"bingo",
 	"crash",
+	"vote-bets",
 	"giveaways",
 	"hire-jobs",
 ] as const;
@@ -73,6 +74,7 @@ export const BLOCKER_TEXT: Record<AccountDeleteBlocker, string> = {
 	"titan-plus":
 		"Cancel your Titan+ subscription so it does not renew. Paid time left is lost when the account is deleted.",
 	"trade-offers": "Accept, decline or cancel your pending trade offers.",
+	"vote-bets": "Wait for the votes you bet on to end.",
 };
 
 export const accountBlockerSchema = z.object({

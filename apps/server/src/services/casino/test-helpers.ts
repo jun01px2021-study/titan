@@ -37,6 +37,11 @@ import {
 	SafeAttemptModel,
 	SafeModel,
 	StoreItemModel,
+	VoteBetModel,
+	VoteBetPoolModel,
+	VoteModel,
+	VoteOptionModel,
+	VoteResultModel,
 } from "@hype/db";
 
 import {
@@ -82,6 +87,11 @@ const MODELS = [
 	SafeAttemptModel,
 	SafeModel,
 	StoreItemModel,
+	VoteBetModel,
+	VoteBetPoolModel,
+	VoteModel,
+	VoteOptionModel,
+	VoteResultModel,
 ];
 
 /** The process's shared test database (or `CASINO_TEST_DATABASE_URL`). */

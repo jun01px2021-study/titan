@@ -8,6 +8,8 @@
 //   PATCH  /:id                  edit (owner / mod)
 //   DELETE /:id                  soft delete {reason, all}
 //   POST   /:id/ballots          vote {optionIds, ticket}
+//   POST   /:id/bets             bet Lucky Coins on an option (#397, ./vote-bets)
+//   PUT    /:id/bets             staff turn the bets on or off
 //   POST   /:id/close|accept     moderation
 //
 // Every mutation requires an Idempotency-Key.
@@ -49,8 +51,10 @@ import {
 	voteBoardQuery,
 	voteBody,
 } from "./schemas";
+import { voteBetRoutes } from "./vote-bets";
 
 export const voteRoutes = new Hono<AppEnv>()
+	.route("/", voteBetRoutes)
 	.get(
 		"/",
 		describe({ summary: "Voting Board (featured, open and closed votes)" }),

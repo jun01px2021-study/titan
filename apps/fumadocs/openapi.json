@@ -4316,7 +4316,7 @@
 									"type": "object",
 									"properties": {
 										"balances": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"number"}},
-										"blockers": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["staff-role","market-listings","auctions","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","roulette","blackjack","poker","bingo","crash","giveaways","hire-jobs","already-moved","banned","bot-donation","exchange-orders","in-game","ip-banned","key-offers","key-orders","pending-deletion","trade-banned","trade-posts"]},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"side":{"type":"string","enum":["from","to"]}},"required":["code","count","side"],"additionalProperties":false}},
+										"blockers": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["staff-role","market-listings","auctions","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","roulette","blackjack","poker","bingo","crash","vote-bets","giveaways","hire-jobs","already-moved","banned","bot-donation","exchange-orders","in-game","ip-banned","key-offers","key-orders","pending-deletion","trade-banned","trade-posts"]},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"side":{"type":"string","enum":["from","to"]}},"required":["code","count","side"],"additionalProperties":false}},
 										"clashes": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
 										"kept": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
 										"leftBehind": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
@@ -14000,7 +14000,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"blockers": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["staff-role","market-listings","auctions","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","roulette","blackjack","poker","bingo","crash","giveaways","hire-jobs"]},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["code","count"],"additionalProperties":false}},
+										"blockers": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["staff-role","market-listings","auctions","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","roulette","blackjack","poker","bingo","crash","vote-bets","giveaways","hire-jobs"]},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["code","count"],"additionalProperties":false}},
 										"freshSignIn": {"type":"boolean"},
 										"keepYears": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"pending": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"requestedAt":{"type":"string"},"runAfter":{"type":"string"}},"required":["id","requestedAt","runAfter"],"additionalProperties":false},{"type":"null"}]},
@@ -62010,6 +62010,36 @@
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"optionIds":{"minItems":1,"maxItems":100,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"ticket":{"default":false,"type":"boolean"}},"required":["optionIds"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			}
+		},
+		"/api/workshop/votes/{id}/bets": {
+			"post": {
+				"operationId": "post_api_workshop_votes_id_bets",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"coins":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"optionId":{"type":"string"}},"required":["coins","optionId"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BET_LIMIT`; `INSUFFICIENT`; `INVALID_OPTION`","x-error-codes":["BET_LIMIT","INSUFFICIENT","INVALID_OPTION"]},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`OWN_VOTE`","x-error-codes":["OWN_VOTE"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BETS_CLOSED`; `OTHER_OPTION`; `POOL_FULL`","x-error-codes":["BETS_CLOSED","OTHER_OPTION","POOL_FULL"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["workshop"],
+				"summary": "Bet Lucky Coins on an option of a vote",
+				"description": "Lucky Coins only, 18 and over. More coins can follow on the same option until the bets close; a bet cannot be moved or taken back.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"coins":{"type":"integer","minimum":1,"maximum":1000000},"optionId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["coins","optionId"],"additionalProperties":false}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_workshop_votes_id_bets",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"on":{"type":"boolean"}},"required":["on"],"additionalProperties":false}}},"description":"Success"},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`COINS_RESET_FIRST`; `NO_END_DATE`; `TICKETS_ALLOWED`; `TOO_FEW_OPTIONS`; `TOO_LATE`; `VOTE_CLOSED`","x-error-codes":["COINS_RESET_FIRST","NO_END_DATE","TICKETS_ALLOWED","TOO_FEW_OPTIONS","TOO_LATE","VOTE_CLOSED"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["workshop"],
+				"summary": "Turn the bets on a vote on or off (staff)",
+				"description": "On needs an open vote with an end date, two options and no voting tickets, that ends before the next weekly reset of Lucky Coins. Off gives every stake back.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"on":{"type":"boolean"}},"required":["on"],"additionalProperties":false}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
 			}
 		},
 		"/api/workshop/votes/{id}/close": {

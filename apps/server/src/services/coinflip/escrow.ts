@@ -25,7 +25,8 @@ export interface GameRef {
 		| "Crash"
 		| "Jackpot"
 		| "Poker"
-		| "Roulette";
+		| "Roulette"
+		| "VoteBet";
 }
 
 /** The ledger reasons of each game (texts in @hype/contracts/ledger). */
@@ -64,6 +65,11 @@ const REASONS = {
 		returned: "casino.roulette.returned",
 		stake: "casino.roulette.stake",
 		won: "casino.roulette.won",
+	},
+	VoteBet: {
+		returned: "casino.votebet.returned",
+		stake: "casino.votebet.stake",
+		won: "casino.votebet.won",
 	},
 } as const;
 

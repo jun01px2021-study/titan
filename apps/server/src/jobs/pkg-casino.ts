@@ -7,6 +7,7 @@ import { endCrashJob } from "./crash-end";
 import { playPokerJob } from "./poker-play";
 import { spinRouletteJob } from "./roulette-spin";
 import { defineJob, type Job } from "./types";
+import { settleVoteBetsJob } from "./vote-bets";
 
 /** increment_breakthesafe.php — pot += rand($50, $100) every hour; explodes at $50,000. */
 const incrementSafe = defineJob({
@@ -48,4 +49,5 @@ export const casinoJobs: Job[] = [
 	playPokerJob,
 	drawBingoJob,
 	endCrashJob,
+	settleVoteBetsJob,
 ];

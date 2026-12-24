@@ -23,6 +23,7 @@ import {
 	TRADE_OFFER_TTL_MS,
 	TradeOfferModel,
 	UpdateEntryModel,
+	VoteBetPoolModel,
 } from "@hype/db";
 import { CASINO_ESCROW_TIMEOUT_SECONDS } from "@hype/game-contract";
 import { COINFLIP_EXPIRY_MS } from "../../services/coinflip/coinflips";
@@ -62,6 +63,7 @@ import { newsGameChat } from "../pkg-servers";
 import { expireKeyOrders } from "../pkg-tradebot";
 import { playPokerJob } from "../poker-play";
 import { spinRouletteJob } from "../roulette-spin";
+import { settleVoteBetsJob } from "../vote-bets";
 import { type ArmDoc, type ArmRule, dateOf, dueEach, plus } from "./arming";
 
 const collectionOf = (model: { collection: { collectionName: string } }) =>
@@ -375,6 +377,16 @@ const updates: ArmRule = {
 	},
 };
 
+/** Bets on a vote end with it (#397); a pool ended early cancels its row. */
+const voteBets: ArmRule = {
+	collection: collectionOf(VoteBetPoolModel),
+	due: dueEach((doc) => [doc.status === "open" ? dateOf(doc.endsAt) : null]),
+	fields: ["endsAt", "status"],
+	jobs: [settleVoteBetsJob],
+	open: () => ({ status: "open" }),
+	projection: { endsAt: 1, status: 1 },
+};
+
 export const armRules: readonly ArmRule[] = [
 	giveaways,
 	auctions,
@@ -393,4 +405,5 @@ export const armRules: readonly ArmRule[] = [
 	roleGrants,
 	renewalStops,
 	updates,
+	voteBets,
 ];

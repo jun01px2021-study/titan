@@ -91,6 +91,7 @@ const TEMPLATES: Record<string, PushText> = {
 	"trade.expired": { body: OPEN, title: "A trade offer expired" },
 	"trade.received": { body: OPEN, title: "New trade offer" },
 	"tradebot.": { body: OPEN, title: "Trade update" },
+	"votebet.": { body: OPEN, title: "Your bet on a vote ended" },
 };
 
 const CATEGORY_TITLES: Record<PushCategory, string> = {

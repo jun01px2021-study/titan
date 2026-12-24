@@ -10,6 +10,7 @@
 import type { MissionCheck, MissionWaveSummary } from "./mission-submissions";
 import type { CursorPage, PageResult } from "./pagination";
 import type { MissionTier } from "./staff-map-pools";
+import type { VoteBetsView } from "./vote-bets";
 import type { WorkshopDesignView } from "./workshop-designs";
 import type {
 	SubmissionCollections,
@@ -90,6 +91,8 @@ export interface MyVote {
 }
 
 export interface VoteDetail {
+	/** Bets with Lucky Coins on the outcome (#397); null without them. */
+	bets: VoteBetsView | null;
 	/** Total comments; the comments are those of the page (./comment-pages). */
 	commentCount: number;
 	expired: boolean;
@@ -102,7 +105,13 @@ export interface VoteDetail {
 		votedFor: string[];
 	} | null;
 	options: { id: string; text: string }[];
-	permissions: { canAccept: boolean; canClose: boolean; canEdit: boolean };
+	permissions: {
+		canAccept: boolean;
+		canClose: boolean;
+		canEdit: boolean;
+		/** Staff can turn the bets on or off. */
+		canSetBets: boolean;
+	};
 	results:
 		| {
 				count: number;

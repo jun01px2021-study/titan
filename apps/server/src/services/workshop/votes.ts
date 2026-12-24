@@ -32,6 +32,8 @@ import {
 	WorkshopError,
 } from "./common";
 import { consumeVotingTickets } from "./tickets";
+import { keepBetTerms } from "./vote-bet-lock";
+import { countBallot, endVoteBets } from "./vote-bet-settle";
 import { canEditVote, findVisibleVote } from "./vote-queries";
 import { isVotingOpen, rollPayout } from "./vote-rules";
 
@@ -98,6 +100,9 @@ function postVote(
 		})
 	);
 }
+
+const voteClosedError = () =>
+	new WorkshopError(409, "VOTE_CLOSED", "This vote is closed");
 
 const alreadyVotedError = (cause?: unknown) =>
 	new WorkshopError(409, "ALREADY_VOTED", "You already voted", { cause });
@@ -202,12 +207,19 @@ export async function updateVote(actor: Actor, id: string, input: VoteInput) {
 				"At least one option is required"
 			);
 		}
+		// With bets on, the vote keeps its options and its end (#397).
+		const betsEndAt = await keepBetTerms(
+			vote._id,
+			input,
+			responses === 0 ? options : null,
+			session
+		);
 		const set: Record<string, unknown> = {
 			allowMultiple: input.allowMultiple,
 			allowVotingTickets: input.allowVotingTickets,
 			banner: input.banner,
 			description: input.description,
-			endsAt: input.endsAt,
+			endsAt: betsEndAt ?? input.endsAt,
 			tags: normalizeTags(input.tags),
 			title: input.title.trim(),
 		};
@@ -223,7 +235,7 @@ export async function updateVote(actor: Actor, id: string, input: VoteInput) {
 			Object.assign(set, rewards);
 		}
 		await VoteModel.updateOne({ _id: vote._id }, { $set: set }, { session });
-		if (responses === 0) {
+		if (responses === 0 && !betsEndAt) {
 			await VoteOptionModel.deleteMany({ voteId: vote._id }, { session });
 			await VoteOptionModel.insertMany(
 				options.map((text, position) => ({ position, text, voteId: vote._id })),
@@ -245,19 +257,32 @@ export async function deleteVote(
 	if (!canEditVote(vote, actor)) {
 		throw forbiddenError();
 	}
-	await VoteModel.updateOne(
-		{ _id: vote._id },
-		{ $set: { deleted: true, remarks: reason } }
-	);
-	await withdrawThing("vote_accepted", vote.userId, String(vote._id));
-	let series = 0;
-	if (all) {
+	const series = await withTransaction(async (session) => {
+		const now = new Date();
+		await VoteModel.updateOne(
+			{ _id: vote._id },
+			{ $set: { deleted: true, remarks: reason } },
+			{ session }
+		);
+		await endVoteBets(vote._id, now, session, "deleted");
+		if (!all) {
+			return 0;
+		}
+		const children = await VoteModel.find({ parentId: vote._id }, { _id: 1 })
+			.session(session)
+			.lean();
 		const res = await VoteModel.updateMany(
 			{ parentId: vote._id },
-			{ $set: { deleted: true } }
+			{ $set: { deleted: true } },
+			{ session }
 		);
-		series = res.modifiedCount;
-	}
+		for (const { _id } of children) {
+			// biome-ignore lint/performance/noAwaitInLoops: one session, one write at a time
+			await endVoteBets(_id, now, session, "deleted");
+		}
+		return res.modifiedCount;
+	});
+	await withdrawThing("vote_accepted", vote.userId, String(vote._id));
 	return { deleted: 1 + series };
 }
 
@@ -270,10 +295,14 @@ export async function closeVote(actor: Actor, id: string, reason: string) {
 		throw forbiddenError();
 	}
 	const result: ReviewResult = mod ? "closed_mod" : "closed";
-	await VoteModel.updateOne(
-		{ _id: vote._id },
-		{ $set: { remarks: reason, result } }
-	);
+	await withTransaction(async (session) => {
+		await VoteModel.updateOne(
+			{ _id: vote._id },
+			{ $set: { remarks: reason, result } },
+			{ session }
+		);
+		await endVoteBets(vote._id, new Date(), session, "closed");
+	});
 	if (mod) {
 		await withdrawThing("vote_accepted", vote.userId, String(vote._id));
 		await notifyUser(vote.userId, {
@@ -302,6 +331,8 @@ export async function acceptVote(actor: Actor, id: string) {
 			{ $set: { result: "accepted" } },
 			{ session }
 		);
+		// An accepted vote takes no more ballots, so its bets end too.
+		await endVoteBets(vote._id, new Date(), session, "closed");
 		if (updated.modifiedCount === 1) {
 			const about = { id: String(vote._id), name: vote.title };
 			await shareThings("vote_accepted", vote.userId, [about], { session });
@@ -328,7 +359,7 @@ export async function castVote(
 ) {
 	const vote = await findVisibleVote(id, actor);
 	if (!isVotingOpen(vote)) {
-		throw new WorkshopError(409, "VOTE_CLOSED", "This vote is closed");
+		throw voteClosedError();
 	}
 	if (input.ticket && !vote.allowVotingTickets) {
 		throw new WorkshopError(
@@ -353,6 +384,10 @@ export async function castVote(
 	try {
 		return await withTransaction(async (session) => {
 			const now = new Date();
+			// Again here: a ballot that ran a second time can be past the end.
+			if (!isVotingOpen(vote, now.getTime())) {
+				throw voteClosedError();
+			}
 			if (input.ticket) {
 				await consumeVotingTickets(userId, chosen.length, session);
 				await VoteResultModel.insertMany(
@@ -391,6 +426,7 @@ export async function castVote(
 				})),
 				{ session }
 			);
+			await countBallot(vote._id, session);
 			if (payout > 0) {
 				await credit(userId, "credits", payout, {
 					reason: "vote.payout",

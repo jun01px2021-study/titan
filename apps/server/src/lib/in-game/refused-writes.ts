@@ -172,4 +172,5 @@ export const WRITES_UNDECIDED: readonly string[] = [
 	"POST /api/tf2/creations/missions/:slug/submission",
 	"POST /api/workshop/submissions",
 	"PATCH /api/workshop/submissions/:id",
+	"POST /api/workshop/votes/:id/bets",
 ];
