@@ -1,0 +1,260 @@
+{
+  "pl_hoodoo_final": {
+    "id": "hoodoo",
+    "ground": ["nature/blendgroundtogravel005", "$basetexture"],
+    "pieces": [
+      {
+        "id": "red-house",
+        "name": "RED House",
+        "box": [2100, 700, -60, 3700, 2000, 1000],
+        "yaw": 305,
+        "pitch": 28,
+        "at": [18, 39],
+        "w": 29
+      },
+      {
+        "id": "tin-mill",
+        "name": "The Tin Mill",
+        "box": [1650, -3480, 0, 2800, -1900, 900],
+        "yaw": 35,
+        "pitch": 28,
+        "at": [50, 37],
+        "w": 29
+      },
+      {
+        "id": "blu-warehouse",
+        "name": "BLU Warehouse",
+        "box": [4700, 200, -60, 6020, 2100, 900],
+        "yaw": 215,
+        "pitch": 28,
+        "at": [82, 39],
+        "w": 32
+      },
+      {
+        "id": "lookout",
+        "name": "The Lookout",
+        "box": [-7300, 200, 40, -5300, 1900, 900],
+        "yaw": 35,
+        "pitch": 28,
+        "at": [31, 75],
+        "w": 31
+      },
+      {
+        "id": "final-depot",
+        "name": "The Final Depot",
+        "box": [-8900, -1300, 60, -7100, 300, 900],
+        "yaw": 35,
+        "pitch": 28,
+        "at": [69, 75],
+        "w": 31
+      }
+    ]
+  },
+  "plr_hightower": {
+    "id": "hightower",
+    "ground": ["nature/blendgroundtogravel005", "$basetexture"],
+    "pieces": [
+      {
+        "id": "red-warehouse",
+        "name": "RED Warehouse",
+        "box": [6600, 5750, -120, 8000, 6950, 1200],
+        "yaw": 35,
+        "pitch": 28,
+        "at": [18, 39],
+        "w": 24
+      },
+      {
+        "id": "tower",
+        "name": "The Tower",
+        "box": [6000, 6900, -150, 7250, 8300, 1800],
+        "yaw": 325,
+        "pitch": 28,
+        "at": [50, 38],
+        "w": 22,
+        "cut": [[6570, 8262, -160, 7060, 8310, 135]]
+      },
+      {
+        "id": "blu-warehouse",
+        "name": "BLU Warehouse",
+        "box": [6700, 8250, -120, 7950, 9600, 1200],
+        "yaw": 305,
+        "pitch": 28,
+        "at": [82, 39],
+        "w": 27
+      },
+      {
+        "id": "cliff-shack",
+        "name": "The Cliff Shack",
+        "box": [8000, 7050, -300, 8950, 8050, 900],
+        "yaw": 35,
+        "pitch": 28,
+        "at": [31, 75],
+        "w": 25
+      },
+      {
+        "id": "lifts",
+        "name": "The Lifts",
+        "box": [4700, 6750, -60, 6000, 8450, 1500],
+        "yaw": 15,
+        "pitch": 28,
+        "at": [69, 75],
+        "w": 25
+      }
+    ]
+  },
+  "cp_gorge": {
+    "id": "gorge",
+    "ground": ["nature/blendgroundtograss007", "$basetexture"],
+    "pieces": [
+      {
+        "id": "gatehouse",
+        "name": "The Gatehouse",
+        "box": [-6950, 4700, -120, -5100, 6250, 1200],
+        "yaw": 235,
+        "pitch": 28,
+        "at": [18, 39],
+        "w": 33
+      },
+      {
+        "id": "mountain-yard",
+        "name": "The Mountain Yard",
+        "box": [-6950, 6600, -120, -5200, 8180, 1200],
+        "yaw": 235,
+        "pitch": 28,
+        "at": [50, 37],
+        "w": 29
+      },
+      {
+        "id": "silo",
+        "name": "The Silo",
+        "box": [-5700, 2950, -130, -4800, 3950, 1300],
+        "yaw": 55,
+        "pitch": 28,
+        "at": [82, 39],
+        "w": 27
+      },
+      {
+        "id": "point-b",
+        "name": "Point B",
+        "box": [-6450, 950, -140, -5570, 1850, 240],
+        "yaw": 305,
+        "pitch": 32,
+        "at": [31, 75],
+        "w": 31,
+        "key": 3.2,
+        "fill": 1.3
+      },
+      {
+        "id": "loading-bay",
+        "name": "The Loading Bay",
+        "box": [-5000, 2100, -140, -3800, 3480, 1200],
+        "yaw": 55,
+        "pitch": 28,
+        "at": [69, 75],
+        "w": 31
+      }
+    ]
+  },
+  "koth_lakeside_final": {
+    "id": "lakeside",
+    "ground": ["egypt/sand_floor_blend_04_with_grass", "$basetexture"],
+    "pieces": [
+      {
+        "id": "red-house",
+        "name": "RED House",
+        "box": [900, -300, -60, 1750, 1200, 900],
+        "yaw": 215,
+        "pitch": 28,
+        "at": [18, 39],
+        "w": 30
+      },
+      {
+        "id": "temple",
+        "name": "The Temple",
+        "box": [-700, -1960, -60, 700, -500, 900],
+        "yaw": 55,
+        "pitch": 28,
+        "at": [50, 37],
+        "w": 29
+      },
+      {
+        "id": "blu-house",
+        "name": "BLU House",
+        "box": [-1750, -300, -60, -900, 1200, 900],
+        "yaw": 325,
+        "pitch": 28,
+        "at": [82, 39],
+        "w": 30
+      },
+      {
+        "id": "point",
+        "name": "The Point",
+        "box": [-600, -560, -120, 600, 880, 900],
+        "yaw": 235,
+        "pitch": 28,
+        "at": [31, 75],
+        "w": 29
+      },
+      {
+        "id": "ruins",
+        "name": "The Ruins",
+        "box": [560, 720, -60, 2050, 1260, 900],
+        "yaw": 235,
+        "pitch": 28,
+        "at": [69, 75],
+        "w": 29
+      }
+    ]
+  },
+  "pl_frontier_final": {
+    "id": "frontier",
+    "ground": ["nature/blendgroundtogravel004", "$basetexture"],
+    "pieces": [
+      {
+        "id": "blu-station",
+        "name": "BLU Station",
+        "box": [1700, -4750, -900, 2500, -3650, 600],
+        "yaw": 35,
+        "pitch": 28,
+        "at": [18, 39],
+        "w": 30
+      },
+      {
+        "id": "towers",
+        "name": "The Towers",
+        "box": [-3000, 700, 300, -1600, 2500, 1900],
+        "yaw": 215,
+        "pitch": 28,
+        "at": [50, 37],
+        "w": 27
+      },
+      {
+        "id": "hill-house",
+        "name": "The Hill House",
+        "box": [2900, 520, 150, 3650, 1350, 900],
+        "yaw": 215,
+        "pitch": 28,
+        "at": [82, 39],
+        "w": 28
+      },
+      {
+        "id": "cart-shed",
+        "name": "The Cart Shed",
+        "box": [150, -4080, -800, 1250, -2520, 600],
+        "yaw": 35,
+        "pitch": 28,
+        "at": [31, 75],
+        "w": 31
+      },
+      {
+        "id": "grain-mill",
+        "name": "The Grain Mill",
+        "box": [2450, -2950, -500, 4050, -1680, 900],
+        "yaw": 215,
+        "pitch": 28,
+        "at": [69, 75],
+        "w": 28
+      }
+    ]
+  }
+}

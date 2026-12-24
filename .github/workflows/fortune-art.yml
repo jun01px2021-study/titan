@@ -1,0 +1,79 @@
+# Pictures of a Fort Fortune map (titan#686): draws its landmarks, its ground
+# and its sky with tools/fortune-art on a GitHub-hosted runner and uploads only
+# those pictures as an artifact. It never pushes: download, look, commit the
+# WebP. The pack with the map and its textures comes from a draft release only
+# people with push rights see, so the token may write (GitHub hides drafts from
+# a token that only reads).
+#   gh workflow run fortune-art.yml -f map=pl_hoodoo_final -f step=look
+#   gh run download <run id> -n fortune-art-pl_hoodoo_final-look
+name: Fort Fortune art
+
+on:
+  workflow_dispatch:
+    inputs:
+      map:
+        description: "The map to draw"
+        required: true
+        type: choice
+        options:
+          - pl_hoodoo_final
+          - plr_hightower
+          - cp_gorge
+          - koth_lakeside_final
+          - pl_frontier_final
+      step:
+        description: "look: small and coarse; full: the pictures for the site"
+        type: choice
+        options: [look, full]
+        default: look
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fortune-art-${{ inputs.map }}-${{ inputs.step }}
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    # The token may write, so only main's own files get it.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      # Only to read the draft release.
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/fortune-art
+            tools/theme-art
+            tools/tf-assets
+      - name: Install the tools
+        env:
+          PIP_BREAK_SYSTEM_PACKAGES: "1"
+        run: |
+          pip install --quiet uv==0.14.0
+          uv venv --quiet --python 3.12 "$RUNNER_TEMP/art-python"
+          uv pip install --quiet --python "$RUNNER_TEMP/art-python" embreex==4.4.0.post1 numpy==2.5.5 pillow==13.0.0 scipy==1.18.1
+      - name: Test the tools
+        run: '"$RUNNER_TEMP/art-python/bin/python" -m unittest discover tools/fortune-art/tests'
+      - name: Get the map's pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAP: ${{ inputs.map }}
+        run: gh release download theme-art-packs -R "$GITHUB_REPOSITORY" -p "map-$MAP.zip" -D "$RUNNER_TEMP/packs"
+      - name: Draw
+        env:
+          MAP: ${{ inputs.map }}
+          QUICK: ${{ inputs.step == 'look' && '--quick' || '' }}
+        run: |
+          "$RUNNER_TEMP/art-python/bin/python" tools/fortune-art/render.py "$MAP" --packs "$RUNNER_TEMP/packs" --out "$RUNNER_TEMP/art" $QUICK
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fortune-art-${{ inputs.map }}-${{ inputs.step }}
+          path: ${{ runner.temp }}/art/
+          if-no-files-found: error
+          retention-days: 14
