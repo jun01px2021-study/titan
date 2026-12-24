@@ -1,6 +1,6 @@
 // titan-store: item panel (legacy titan/item/shop/inspect.sp): description,
 // cost of 1x / 5x (−5 %) / 10x (−15 %) at the sale price, purchase buttons
-// enabled when the wallet covers them, "Add to Cart", back to the list.
+// enabled when the wallet covers them, "Add to Cart", "Open cart", back to the list.
 // The name and text are wrapped (titan/common/wrap, #1104); a text longer than
 // the panel has room for is shown in pages, key 7 turns them.
 
@@ -12,10 +12,10 @@
 /** Bytes SourceMod adds to a key's label: "->N. label\n". */
 #define INSPECT_KEY_BYTES 6
 /**
- * Panel bytes of the keys below the three costs: "Add to Cart",
+ * Panel bytes of the keys below the three costs: "Add to Cart", "Open cart",
  * "[More text n/n]", "[< Back]", "[>]" and "[X]".
  */
-#define INSPECT_KEYS_BYTES 90
+#define INSPECT_KEYS_BYTES 105
 
 // Descriptions read before (item id → text, id → GetEngineTime of the read):
 // the panel is drawn at once from the catalog and this text (#41); an
@@ -114,9 +114,11 @@ void Inspect_ResetClient(int client)
 	s_iTextPage[client] = 0;
 }
 
-void Inspect_Show(int client, const char[] id)
+/** `fromCart`: opened from !cart, so Back returns there. */
+void Inspect_Show(int client, const char[] id, bool fromCart = false)
 {
 	float started = GetEngineTime();
+	g_bItemFromCart[client] = fromCart;
 	CatalogItem item;
 	if (!Catalog_Find(id, item))
 	{
@@ -288,7 +290,7 @@ void Inspect_Panel(int client, const char[] id, const char[] description)
 		panel.DrawItem(costs[i], credits >= totals[i] ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	}
 	panel.DrawItem("Add to Cart");
-	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
+	panel.DrawItem("Open cart");
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	if (pages > 1)
 	{
@@ -315,7 +317,7 @@ static void Inspect_NextPage(int client)
 	bool stale;
 	if (!Inspect_GetText(g_sSelected[client], description, sizeof(description), stale))
 	{
-		Inspect_Show(client, g_sSelected[client]); // the shop was synced since: read it again
+		Inspect_Show(client, g_sSelected[client], g_bItemFromCart[client]); // the shop was synced since: read it again
 		return;
 	}
 	s_iTextPage[client]++;
@@ -349,6 +351,10 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int pa
 		case 4:
 		{
 			Purchase_AddToCart(client, g_sSelected[client]);
+		}
+		case 5:
+		{
+			Cart_OpenFromItem(client);
 		}
 		case 7:
 		{

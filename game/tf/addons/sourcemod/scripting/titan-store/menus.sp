@@ -75,6 +75,7 @@ public Action Command_Shop(int client, int args)
 
 void Menus_ShowMain(int client)
 {
+	g_bItemFromCart[client] = false;
 	char wallet[32];
 	Store_FormatWallet(Store_GetCredits(client), wallet, sizeof(wallet));
 	Menu menu = new Menu(Menus_MainHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
@@ -84,7 +85,7 @@ void Menus_ShowMain(int client)
 	menu.AddItem("Hot", "Hot");
 	menu.AddItem("New", "Newest");
 	menu.AddItem("Search", "Search");
-	menu.AddItem("Cart", "Cart (website)");
+	menu.AddItem("Cart", "Cart");
 	menu.AddItem("Web", "Shop on titan.tf");
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -99,7 +100,7 @@ public int Menus_MainHandler(Menu menu, MenuAction action, int client, int param
 		g_iPage[client] = 0;
 		if (StrEqual(key, "Cart"))
 		{
-			Web_Open(client, "Shopping Cart", "/cart");
+			Cart_OpenFromShop(client);
 		}
 		else if (StrEqual(key, "Web"))
 		{
@@ -283,6 +284,7 @@ static void Menus_OpenList(int client, any data)
 void Menus_ShowCategory(int client, const char[] key, ArrayList hits = null)
 {
 	float started = GetEngineTime();
+	g_bItemFromCart[client] = false;
 	strcopy(g_sCategory[client], sizeof(g_sCategory[]), key);
 	if (!Menus_CatalogReady(client))
 	{
@@ -434,9 +436,15 @@ public int Menus_ListHandler(Menu menu, MenuAction action, int client, int param
 	return 0;
 }
 
-/** Back from the item panel or a purchase: the list the player came from. */
+/** Back from the item panel or a purchase: the list or the cart the player came from. */
 void Menus_Back(int client)
 {
+	if (g_bItemFromCart[client])
+	{
+		g_bItemFromCart[client] = false;
+		Cart_BackToItem(client);
+		return;
+	}
 	if (g_sCategory[client][0] == '\0')
 	{
 		Menus_ShowMain(client);

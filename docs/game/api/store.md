@@ -54,6 +54,180 @@ Result:
 }
 ```
 
+### `store.cart.checkout`
+
+Pay everything in the player's cart with credits, like the website's checkout (commerce `cartSpec`: sale prices, the cart's voucher, sale rules) inside the event transaction: the cart is emptied, the items granted and the credits debited together or not at all, once per event id. Costs more than `expectedTotalCents` → PRICE_CHANGED; also CART_EMPTY, CART_CHANGED, INSUFFICIENT_FUNDS, SOLD_OUT, PLUS_REQUIRED and VOUCHER_*. Never a gift.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | yes | 20 s | player | 1 | 20/min per player, 300/min per server | 400 d | titan-store |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "expectedTotalCents": {
+      "type": "string",
+      "pattern": "^\\d{1,15}$"
+    }
+  },
+  "required": [
+    "expectedTotalCents"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "balanceCents": {
+      "type": "string",
+      "pattern": "^\\d{1,15}$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "items": {
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "n": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "quality": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "n",
+          "name",
+          "quality"
+        ]
+      }
+    },
+    "totalCents": {
+      "type": "string",
+      "pattern": "^\\d{1,15}$"
+    }
+  },
+  "required": [
+    "balanceCents",
+    "count",
+    "items",
+    "totalCents"
+  ]
+}
+```
+
+### `store.cart.clear`
+
+Empty the player's cart (commerce `clearCart`). An empty cart is not an error.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | yes | 20 s | player | 1 | 20/min per player, 300/min per server | 400 d | titan-store |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "removed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "removed"
+  ]
+}
+```
+
+### `store.cart.set`
+
+The cart holds exactly `quantity` of an item that is in it (commerce `setCartQuantity`: NOT_IN_CART, CART_FULL, NOT_PURCHASABLE, SALE_ENDED); 0 takes it out.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | yes | 20 s | player | 1 | 60/min per player, 300/min per server | 400 d | titan-store |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "itemRef": {
+      "type": "string",
+      "pattern": "^(?:[a-f0-9]{24}|\\d{1,10})$"
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    }
+  },
+  "required": [
+    "itemRef",
+    "quantity"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cartCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "name": {
+      "type": "string"
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "cartCount",
+    "name",
+    "quantity"
+  ]
+}
+```
+
 ### `store.consume`
 
 Use one unit of an equipped consumable (legacy item/type/consumable.sp). The server removes one owned unit (NOT_OWNED), unequips the slot when it was the last unit or `reloadConsumable` is off, and grants server-side rewards through the reward kernel: Stack of Chests = one chest per player present on the server, Basket of Eggs = one random egg per player, Quest Alter = quest replace cooldown reset. A Halloween spell (`Item_Spell…`) stays on in the section `spells` until the player's session ends: SPELL_ACTIVE when the same spell is on, SPELL_REPLACE when another of its kind is on and `replace` is not true. The plugin applies every in-game effect from the `applied` result only.

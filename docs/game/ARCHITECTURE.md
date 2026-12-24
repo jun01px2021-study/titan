@@ -1749,7 +1749,7 @@ is in brackets where it is not obvious.
     `POST /paint` `{steamId, itemId, canId, spec?}` [value] (one Paint Can on a name tag or title), `POST /style` `{steamId, itemId, style, on}` (one style of an owned item on or off: `level`, `still` or `quiet`; free, #1678), `GET /players/:id/tf2-loadouts` (the TF2 loadout worn on each class, looks only and never Titan items, #1726; `enabled` is the `wearLoadouts` flag, `keptWeapon` marks a slot where a kept MvM weapon wins; `quality` is TF2's number of the chosen quality, `kills` a Strange weapon's count from the `strangeWeapon` rows of `maps.kills`, #1886, `parts` the Strange Parts its owner picked (39 Robots Destroyed when none are saved) with TF2's number of what each counts and the count from `items.loadout.count`, `counters` what a Strange item counts by itself (Medi Gun, Sapper, watch, banner, hat), #1911; read again on a `loadout` change), `GET /players/:id/tf2-loadouts/saved?classType` (the `!loadout` list, at most 50), `POST /tf2-loadout` `{steamId, classType, slug|null}` (pick one, or the player's own Steam items)
 - **store**
   - events: `store.purchase {itemRef, quantity: 1|5|10, expectedUnitPriceCents?}` (imm),
-    `store.cart.add`, `store.use {inventoryId}` (imm; chests, fragments, gifts, EXP packs,
+    `store.cart.add`, `store.cart.set|clear|checkout` (imm, `!cart`, #1953; read with `GET /players/:id/cart`), `store.use {inventoryId}` (imm; chests, fragments, gifts, EXP packs,
     refund, mystery, expander, Titan+ gift, quest alter → `GameQuestState` through a
     quests-law exported service, cheat codes → `CheatCode` with `sharedCheats?` from
     titan-store: personal codes extend up to 3600 s, one shared code per server then a 600 s
@@ -2345,7 +2345,7 @@ Generated from the inventory (`group-0..7.json`). The numbers follow inventory o
 | `store_items` | `StoreItem` (inventory/items.ts) | `GET /catalog` (store) |
 | `store_inventory` | `InventoryItem` | items/store events, inventory reads |
 | `store_loadout` / `loadout_id` | `LoadoutSlot` / static `LOADOUT_SLOTS` | `items.*`, snapshot `loadout` |
-| `cart` | `CartItem` (commerce) | `store.cart.add` |
+| `cart` | `CartItem` (commerce) | `store.cart.add`, `store.cart.set`, `store.cart.clear`, `store.cart.checkout` |
 | `role` | `RoleGrant` (core) + `User.role` + `Profile.plusUntil` | snapshot `roles`, `profile.plus` |
 | `ban` (via SBPP in-game) | `Ban` (core), authoritative; SBPP mirrored then retired at cutover | snapshot `bans`, `admin.ban` |
 | `connect` / `disconnect` / `mostactive` | `ServerConnect` / `ServerDisconnect` / `ServerPlaytime` (servers) | `session.start` / `session.end` / `playtime:*` |

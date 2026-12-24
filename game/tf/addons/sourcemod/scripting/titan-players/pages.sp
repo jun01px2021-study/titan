@@ -45,7 +45,7 @@ static SitePage g_SitePages[] =
 	{ "", "/shop", "Item shop", "", PageGroup_Shop, 0, 0 },
 	{ "sm_supply sm_supplies", "/supply", "Supply Store", "Open the Supply Store.", PageGroup_Shop, 0, 0 },
 	{ "sm_bank sm_key sm_keys", "/bank", "Bank", "Open the bank: gems, credits, keys and withdrawals.", PageGroup_Shop, 0, 0 },
-	{ "sm_cart sm_shoppingcart", "/cart", "Shopping cart", "Open your shopping cart.", PageGroup_Shop, 0, 0 },
+	{ "", "/cart", "Shopping cart", "", PageGroup_Shop, 0, 0 },
 	{ "sm_market sm_bm sm_dm sm_ls sm_listings", "/market", "Market", "Open the market.", PageGroup_Shop, 0, 0 },
 	{ "sm_posts sm_tradeposts", "/outpost?kind=titan", "Trade posts", "Open the trade posts of other players.", PageGroup_Shop, 0, 0 },
 	{ "", "/inventory", "Inventory", "", PageGroup_Shop, 0, 0 },
@@ -83,8 +83,17 @@ static SitePage g_SitePages[] =
 	{ "sm_website sm_web", "/", "Home page", "Open the website.", PageGroup_Help, 0, 0 }
 };
 
+// Rows of the menu that open an in-game menu instead of the page: its address and
+// the command. The command gets "from:sm_pages" and returns with "sm_pages back".
+static const char g_sPageMenus[][][] =
+{
+	{ "/cart", "sm_cart" } // titan-store
+};
+
 static StringMap g_PageByCommand;
 static bool g_bPagesFromSettings[MAXPLAYERS + 1]; // the menu was opened in !settings: Back goes there (#1915)
+static int g_iPagesGroup[MAXPLAYERS + 1]; // the list and its page that such a row was picked on
+static int g_iPagesRow[MAXPLAYERS + 1];
 
 void Pages_Init()
 {
@@ -130,6 +139,13 @@ public Action Command_SitePage(int client, int args)
 
 public Action Command_Pages(int client, int args)
 {
+	char arg[8];
+	GetCmdArgString(arg, sizeof(arg));
+	if (StrEqual(arg, "back") && Players_IsHuman(client) && g_iPagesGroup[client] != PageGroup_Season)
+	{
+		Pages_ShowGroup(client, g_iPagesGroup[client], g_iPagesRow[client]); // back from a menu of g_sPageMenus
+		return Plugin_Handled;
+	}
 	Pages_ShowFrom(client, false);
 	return Plugin_Handled;
 }
@@ -150,6 +166,22 @@ static void Pages_Open(int client, int page)
 		ReplaceString(path, sizeof(path), "<you>", steamId);
 	}
 	Motd_OpenSite(client, path);
+}
+
+/** Opens the in-game menu of a page; false when it has none, or its plugin is not loaded. */
+static bool Pages_OpenMenu(int client, int page, int position)
+{
+	for (int i = 0; i < sizeof(g_sPageMenus); i++)
+	{
+		if (StrEqual(g_sPageMenus[i][0], g_SitePages[page].path) && CommandExists(g_sPageMenus[i][1]))
+		{
+			g_iPagesGroup[client] = g_SitePages[page].group;
+			g_iPagesRow[client] = position;
+			FakeClientCommand(client, "%s from:sm_pages", g_sPageMenus[i][1]);
+			return true;
+		}
+	}
+	return false;
 }
 
 /** Pages for players of 18 and older (include/titan/arcade.inc). */
@@ -239,6 +271,10 @@ public int Menu_Pages(Menu menu, MenuAction action, int client, int item)
 				// "/arcade/lottery" is !lottery: it asks for 18+ first, perhaps with a
 				// menu of its own, so this one does not come back.
 				FakeClientCommand(client, "sm_%s", g_SitePages[page].path[8]);
+				return 0;
+			}
+			if (Pages_OpenMenu(client, page, menu.Selection))
+			{
 				return 0;
 			}
 			Pages_Open(client, page);

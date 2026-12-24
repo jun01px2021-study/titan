@@ -42,6 +42,7 @@ char g_sSearch[MAXPLAYERS + 1][STORE_SEARCH_LEN];
 int g_iPage[MAXPLAYERS + 1];
 int g_iBrowsePage[MAXPLAYERS + 1];     // page of the Browse menu the category was picked on
 int g_iInspectSerial[MAXPLAYERS + 1];
+bool g_bItemFromCart[MAXPLAYERS + 1];  // the item panel was opened from !cart: Back goes there
 
 Handle g_hHud;
 

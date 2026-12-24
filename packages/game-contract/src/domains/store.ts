@@ -4,6 +4,7 @@
 // - `store.purchase` (imm): buy 1/5/10 of a shop item with credits; the server
 //   prices it (sale + bulk discount), debits, grants and bumps `sold`;
 // - `store.cart.add`: add one unit to the website cart (commerce `addToCart`);
+// - the same cart as an in-game menu (#1953): ./store-cart.ts;
 // - `store.use` (imm): use a miscellaneous item (chests, fragments, gift cards,
 //   Titan+ gift, EXP packs, refund, mystery bundle, Shelf Expander, quest
 //   alter); the server consumes the unit and applies the effect;

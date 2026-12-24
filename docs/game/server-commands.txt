@@ -21,7 +21,6 @@
 !calendar|!cal|Open the calendar of events and announcements.|Profile, settings and stats
 !supply|!supplies|Open the Supply Store.|Profile, settings and stats
 !bank|!key, !keys|Open the bank: gems, credits, keys and withdrawals.|Profile, settings and stats
-!cart|!shoppingcart|Open your shopping cart.|Profile, settings and stats
 !market|!bm, !dm, !ls, !listings|Open the market.|Profile, settings and stats
 !posts|!tradeposts|Open the trade posts of other players.|Profile, settings and stats
 !cards|!card|Open your trading cards.|Profile, settings and stats
@@ -113,6 +112,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !music [on/off]||Turn the music Titan plays on or off: !music [on/off]|Effects
 !shop [name]|!buy|Open the item shop: sm_shop [name]|Shop and website
 !searchshop <text>|!ss, !searchsh|Search the item shop: sm_ss <text>|Shop and website
+!cart|!shoppingcart|Open your shopping cart and pay.|Shop and website
 !consumable [1-8]|!c, !con, !cons, !consum, !consume|Use a consumable: sm_c [1-8]|Consumables
 !light||Remove your glowing dust|Consumables
 !cheats||List your active cheat codes and the server's shared cheat code|Cheat codes

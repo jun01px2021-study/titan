@@ -53,6 +53,7 @@ describe("shop item panel text", () => {
 		const key = Number(KEY_BYTES.exec(inspect)?.[1]);
 		const labels = [
 			"Add to Cart",
+			"Open cart",
 			"[More text 10/10]",
 			"[< Back]",
 			"[>]",

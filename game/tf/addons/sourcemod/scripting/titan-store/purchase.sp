@@ -1,5 +1,5 @@
-// titan-store: purchases and the website cart (legacy titan/item/shop/
-// purchase.sp + cart.sp). The server prices, debits and grants
+// titan-store: purchases and "Add to Cart" (legacy titan/item/shop/
+// purchase.sp + cart.sp; the cart itself is ./cart.sp). The server prices, debits and grants
 // (`store.purchase`, immediate, refused while offline); the plugin only shows
 // "processing", then the outcome from TitanAPI_OnEventResult, and offers to
 // equip the new item (`items.equip`, cross-domain emitter allowed by §13).
@@ -34,7 +34,7 @@ static void Purchase_Init()
 }
 
 /** Optimistic local write of the wallet (the next snapshot refresh or hot patch wins). */
-static void Purchase_PatchWallet(int client, int cents)
+void Purchase_PatchWallet(int client, int cents)
 {
 	JSONObject wallet = new JSONObject();
 	wallet.SetInt("credits", cents);
@@ -372,7 +372,7 @@ void Purchase_AddToCart(int client, const char[] id)
 		return;
 	}
 	Store_Hud(client, 2.0, "Adding to Cart…");
-	Inspect_Show(client, id);
+	Inspect_Show(client, id, g_bItemFromCart[client]);
 }
 
 void Purchase_OnCartResult(const char[] steamId64, TitanEventStatus status, const char[] code,
@@ -386,11 +386,11 @@ void Purchase_OnCartResult(const char[] steamId64, TitanEventStatus status, cons
 	if (status == TitanEvent_Applied || status == TitanEvent_Duplicate)
 	{
 		Store_Hud(client, 2.0, "Added to Cart.");
-		Titan_PrintToChat(client, "Added item to cart (%d in cart). Type /cart to check out.", result != null ? result.GetInt("cartCount") : 0);
+		Titan_PrintToChat(client, "Added item to cart (%d in cart). Type /cart to open it and pay.", result != null ? result.GetInt("cartCount") : 0);
 	}
 	else if (StrEqual(code, "CART_FULL"))
 	{
-		Titan_PrintToChat(client, "Your cart is full. Check it out on the website (/cart).");
+		Titan_PrintToChat(client, "Your cart is full. Type /cart to pay for it or take items out.");
 	}
 	else if (StrEqual(code, "NOT_PURCHASABLE") || StrEqual(code, "ITEM_NOT_FOUND"))
 	{

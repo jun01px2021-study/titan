@@ -453,7 +453,8 @@ static bool InvCache_MovesItems(const char[] type)
 	}
 	if (StrContains(type, "store.") == 0)
 	{
-		return !StrEqual(type, "store.cart.add"); // store.use (chests), store.purchase, store.consume*
+		// store.use (chests), store.purchase, store.consume*, and of the cart only its payment
+		return StrContains(type, "store.cart.") != 0 || StrEqual(type, "store.cart.checkout");
 	}
 	return StrContains(type, "casino.") == 0 || StrEqual(type, "economy.loot")
 		|| StrEqual(type, "contracts.turnIn") || StrEqual(type, "farm.harvest");

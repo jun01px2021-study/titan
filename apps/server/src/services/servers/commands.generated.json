@@ -162,12 +162,6 @@
 		"description": "Open the bank: gems, credits, keys and withdrawals."
 	},
 	{
-		"alias": "!shoppingcart",
-		"category": "Profile, settings and stats",
-		"command": "!cart",
-		"description": "Open your shopping cart."
-	},
-	{
 		"alias": "!bm, !dm, !ls, !listings",
 		"category": "Profile, settings and stats",
 		"command": "!market",
@@ -820,6 +814,12 @@
 		"category": "Shop and website",
 		"command": "!searchshop <text>",
 		"description": "Search the item shop: sm_ss <text>"
+	},
+	{
+		"alias": "!shoppingcart",
+		"category": "Shop and website",
+		"command": "!cart",
+		"description": "Open your shopping cart and pay."
 	},
 	{
 		"alias": "",

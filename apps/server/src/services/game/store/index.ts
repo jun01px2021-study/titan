@@ -1,7 +1,8 @@
 // Game domain: store — owned by the store domain (docs/game/ARCHITECTURE.md §15.2).
 //
 // Registers (called once by ../index.ts):
-// - events `store.purchase`, `store.cart.add`, `store.use`, `store.consume`,
+// - events `store.purchase`, `store.cart.add`, `store.cart.set`,
+//   `store.cart.clear`, `store.cart.checkout`, `store.use`, `store.consume`,
 //   `store.consume.undelivered`, `store.showdown.win` (all class value);
 // - the `chest` reward kind of the kernel (one chest item of a rarity);
 // - a plausibility hook binding `store.consume.undelivered` and
@@ -20,6 +21,9 @@ import {
 	CheatsServerSectionSchema,
 	SpellsSectionSchema,
 	storeCartAdd,
+	storeCartCheckout,
+	storeCartClear,
+	storeCartSet,
 	storeConsume,
 	storeConsumeUndelivered,
 	storePurchase,
@@ -34,6 +38,7 @@ import {
 	registerSnapshotSection,
 } from "../core/registry";
 import { registerRewardHandler } from "../core/rewards";
+import { applyCartCheckout, applyCartClear, applyCartSet } from "./cart";
 import { catalogSection } from "./catalog";
 import { cheatsSection, cheatsServerSection } from "./cheats";
 import {
@@ -58,6 +63,11 @@ export function register(): void {
 
 	registerEvent(storePurchase, (ctx, payload) => applyPurchase(ctx, payload));
 	registerEvent(storeCartAdd, (ctx, payload) => applyCartAdd(ctx, payload));
+	registerEvent(storeCartSet, (ctx, payload) => applyCartSet(ctx, payload));
+	registerEvent(storeCartClear, (ctx) => applyCartClear(ctx));
+	registerEvent(storeCartCheckout, (ctx, payload) =>
+		applyCartCheckout(ctx, payload)
+	);
 	registerEvent(storeUse, (ctx, payload) => applyUse(ctx, payload));
 	registerEvent(storeConsume, (ctx, payload) => applyConsume(ctx, payload));
 	registerEvent(storeConsumeUndelivered, (ctx, payload) =>

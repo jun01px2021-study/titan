@@ -24,7 +24,11 @@ import {
 import { assertOnSale, endedInCart, isInShopNow } from "./sale-window";
 import { sortBy } from "./sort";
 import type { ClientSession, ObjectId } from "./types";
-import { getProfileByUserId, getRecipient } from "./users";
+import {
+	type CommerceProfile,
+	getProfileByUserId,
+	getRecipient,
+} from "./users";
 import { priceCart, spendVoucher, type TakenVoucher } from "./voucher-checkout";
 import { cartVoucher } from "./vouchers";
 
@@ -221,6 +225,12 @@ export async function removeFromCart(userId: Id, itemRef: string) {
 	return { name: itemDisplayName(item) };
 }
 
+/** Take everything out, ended sales too. Returns the number of units removed. */
+export async function clearCart(userId: Id): Promise<number> {
+	const { deletedCount } = await CartItemModel.deleteMany({ userId });
+	return deletedCount;
+}
+
 /** Cart rows that can still be bought, with their sale prices. */
 async function loadCartLines(
 	userId: Id,
@@ -250,6 +260,75 @@ async function loadCartLines(
 const cartEmpty = () =>
 	new CommerceError(400, "CART_EMPTY", "Your shopping cart is empty");
 
+interface CartSpecOptions {
+	/** The total the player saw; a higher one is refused (409 PRICE_CHANGED). */
+	expectedTotal?: number;
+	offFeed?: boolean;
+	/** Someone else gets the items; null = the buyer keeps them. */
+	recipient?: CommerceProfile | null;
+	/** The transaction the caller already runs in (a game event). */
+	run?: Pick<PurchaseSpec, "afterCommit" | "session">;
+}
+
+/** Pay everything in the buyer's cart, as it is inside the transaction. */
+function cartSpec(
+	buyer: CommerceProfile,
+	{ expectedTotal, offFeed, recipient, run }: CartSpecOptions
+): PurchaseSpec {
+	const { userId } = buyer;
+	let taken: TakenVoucher | null = null;
+	const spec: PurchaseSpec = {
+		currency: "credits",
+		kind: "cart",
+		lines: [],
+		offFeed: Boolean(recipient && offFeed),
+		giftNotice: (total) => ({
+			message: `${buyer.name ?? "Someone"} has gifted you their shopping cart worth $${(total / 100).toFixed(2)}!`,
+			payload: { from: String(userId) },
+			title: "New Gift",
+			type: "shop.gift.cart",
+		}),
+		onDone: async (session, _total, _inventoryIds, purchaseId) => {
+			if (taken) {
+				await spendVoucher(buyer, taken, purchaseId, session);
+			}
+		},
+		prepare: async (session) => {
+			const priced = await priceCart(
+				userId,
+				await loadCartLines(userId, session),
+				expectedTotal,
+				session
+			);
+			const { cartIds, lines } = priced;
+			if (!lines.length) {
+				throw cartEmpty();
+			}
+			assertShownPrice(
+				lines.reduce((sum, line) => sum + line.price, 0),
+				expectedTotal
+			);
+			spec.lines = lines;
+			({ taken } = priced);
+			const { deletedCount } = await CartItemModel.deleteMany(
+				{ _id: { $in: cartIds }, userId },
+				{ session }
+			);
+			if (deletedCount !== cartIds.length) {
+				throw new CommerceError(
+					409,
+					"CART_CHANGED",
+					"Your cart changed, try again"
+				);
+			}
+		},
+		reason: recipient ? "shop.cart.gift" : "shop.cart",
+		recipient: recipient ?? null,
+		...run,
+	};
+	return spec;
+}
+
 /**
  * checkout_cart.php: pay the whole cart with credits, for self or as a gift.
  * `offFeed` keeps a gift off the drops feed (#1061). Refused (409
@@ -277,55 +356,37 @@ export function checkoutCart(
 		if (!(await loadCartLines(userId, null)).lines.length) {
 			throw cartEmpty();
 		}
-		let taken: TakenVoucher | null = null;
-		const spec: PurchaseSpec = {
-			currency: "credits",
-			kind: "cart",
-			lines: [],
-			offFeed: Boolean(gift && offFeed),
-			giftNotice: (total) => ({
-				message: `${buyer.name ?? "Someone"} has gifted you their shopping cart worth $${(total / 100).toFixed(2)}!`,
-				payload: { from: String(buyer.userId) },
-				title: "New Gift",
-				type: "shop.gift.cart",
-			}),
-			onDone: async (session, _total, _inventoryIds, purchaseId) => {
-				if (taken) {
-					await spendVoucher(buyer, taken, purchaseId, session);
-				}
-			},
-			prepare: async (session) => {
-				const priced = await priceCart(
-					userId,
-					await loadCartLines(userId, session),
-					expectedTotal,
-					session
-				);
-				const { cartIds, lines } = priced;
-				if (!lines.length) {
-					throw cartEmpty();
-				}
-				assertShownPrice(
-					lines.reduce((sum, line) => sum + line.price, 0),
-					expectedTotal
-				);
-				spec.lines = lines;
-				({ taken } = priced);
-				const { deletedCount } = await CartItemModel.deleteMany(
-					{ _id: { $in: cartIds }, userId },
-					{ session }
-				);
-				if (deletedCount !== cartIds.length) {
-					throw new CommerceError(
-						409,
-						"CART_CHANGED",
-						"Your cart changed, try again"
-					);
-				}
-			},
-			reason: gift ? "shop.cart.gift" : "shop.cart",
-			recipient: gift ? recipient : null,
-		};
-		return executePurchase(buyer, req, spec);
+		return executePurchase(
+			buyer,
+			req,
+			cartSpec(buyer, {
+				expectedTotal,
+				offFeed,
+				recipient: gift ? recipient : null,
+			})
+		);
 	});
+}
+
+/**
+ * The same checkout inside a game event's transaction (#1953). The event id
+ * is the idempotency key, so `purchaseOnce` has nothing to add.
+ */
+export async function payCartInGame(
+	userId: Id,
+	{
+		expectedTotal,
+		requestId,
+		...run
+	}: { expectedTotal: number; requestId: string } & Required<
+		Pick<PurchaseSpec, "afterCommit" | "session">
+	>
+): Promise<PurchaseResult> {
+	const buyer = await getProfileByUserId(userId, run.session);
+	const fingerprint = purchaseFingerprint({ kind: "cart", recipientId: null });
+	return executePurchase(
+		buyer,
+		{ fingerprint, requestId },
+		cartSpec(buyer, { expectedTotal, run })
+	);
 }

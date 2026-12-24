@@ -15,6 +15,21 @@
 #define TITAN_EV_STORE_CART_ADD_CLASS "value"
 #define TITAN_EV_STORE_CART_ADD_FLAGS TitanEmit_Default
 
+// store.cart.checkout [value] immediate, v1
+#define TITAN_EV_STORE_CART_CHECKOUT "store.cart.checkout"
+#define TITAN_EV_STORE_CART_CHECKOUT_CLASS "value"
+#define TITAN_EV_STORE_CART_CHECKOUT_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
+// store.cart.clear [value] immediate, v1
+#define TITAN_EV_STORE_CART_CLEAR "store.cart.clear"
+#define TITAN_EV_STORE_CART_CLEAR_CLASS "value"
+#define TITAN_EV_STORE_CART_CLEAR_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
+// store.cart.set [value] immediate, v1
+#define TITAN_EV_STORE_CART_SET "store.cart.set"
+#define TITAN_EV_STORE_CART_SET_CLASS "value"
+#define TITAN_EV_STORE_CART_SET_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
 // store.consume [value] immediate, v1
 #define TITAN_EV_STORE_CONSUME "store.consume"
 #define TITAN_EV_STORE_CONSUME_CLASS "value"
