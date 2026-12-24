@@ -11,7 +11,8 @@
 //   'click:button[aria-label^="Notifications"]'),
 // - /collection/me: press the title, "Select item to slot" lists its copies,
 // - /loadout: the title is worn; press it for the same three copies. The
-//   minigun is the Heavy's primary (?class=heavy).
+//   minigun is the Heavy's primary (?class=heavy), an Acrylic Sword the
+//   Demoman's melee (?class=demoman, #1650).
 // A trade: on /inventory/me open the present, "Send in a trade", type
 // TRADE_URL, "Continue"; the title is on the table then.
 
@@ -229,6 +230,22 @@ const loadout = () => ({
 	activePreset: 0,
 	presets: PRESETS.map((preset) => ({ preset, slots: [TITLE_SLOT] })),
 });
+const SWORD = {
+	attrs: [{ id: 134, value: 1 }],
+	classType: 4,
+	defindex: 132,
+	icon: "/assets/tf/icons/backpack/weapons/c_models/c_claymore/c_claymore.webp",
+	inventoryId: "one-copy-sword",
+	itemId: "test-item-sword",
+	level: null,
+	name: "Acrylic Sword (Lvl 5)",
+	quality: "Mythic",
+	serial: 900_005,
+	slot: 2,
+	source: "titan",
+	type: "Custom Weapon",
+	wear: null,
+};
 const weapons = () => ({
 	copies: [
 		{
@@ -242,9 +259,13 @@ const weapons = () => ({
 			source: "giant",
 			tier: "mythic",
 		},
+		{ ...SWORD, image: SWORD.icon },
 	],
 	presets: PRESETS.map((preset) => ({
-		picks: [{ classType: 6, inventoryId: "one-copy-gun", slot: 0 }],
+		picks: [
+			{ classType: 6, inventoryId: "one-copy-gun", slot: 0 },
+			{ classType: 4, inventoryId: SWORD.inventoryId, slot: 2 },
+		],
 		preset,
 	})),
 });
