@@ -26,6 +26,7 @@ process.env.TRADEBOT_TRADE_URL =
 const { KeyPaymentModel, mongoose, TradeBotNonceModel, TradeBotStockModel } =
 	await import("@hype/db");
 const { createApp } = await import("../app");
+const { ENV } = await import("../env.server");
 const { canonicalRequest, signCanonical } = await import(
 	"../services/tradebot/signing"
 );
@@ -229,7 +230,10 @@ describe("/api/tradebot/bot/order-offers (switched off)", () => {
 				app.request(
 					`/api/tradebot/orders/${new mongoose.Types.ObjectId()}/${way}`,
 					{
-						headers: { "idempotency-key": crypto.randomUUID() },
+						headers: {
+							"idempotency-key": crypto.randomUUID(),
+							origin: new URL(ENV.BETTER_AUTH_URL).origin,
+						},
 						method: "POST",
 					}
 				)

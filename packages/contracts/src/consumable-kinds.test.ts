@@ -29,7 +29,7 @@ describe("the sub-categories of Consumable (#1829)", () => {
 			expect([type, consumableKindOf(type)?.plural]).toEqual([type, "Tools"]);
 		}
 		expect(consumableKindOf(PAINT_CAN_TYPE)?.plural).toBe("Paint Cans");
-		expect([...CONSUMABLE_KIND_TYPES].sort()).toEqual(
+		expect<string[]>([...CONSUMABLE_KIND_TYPES].sort()).toEqual(
 			[...TOOL_TYPES, PAINT_CAN_TYPE].sort()
 		);
 	});

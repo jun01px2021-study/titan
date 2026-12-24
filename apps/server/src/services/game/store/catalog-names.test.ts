@@ -80,11 +80,10 @@ test("tools and Paint Cans are under Consumable in the in-game shop (#1829)", as
 			["Path", "Trail"],
 		])
 	);
-	expect(shop.categories).toContain("Consumable");
+	const categories = (shop.categories ?? []).map(({ t }) => t);
+	expect(categories).toContain("Consumable");
 	const nested = new Set<string>(CONSUMABLE_KIND_TYPES);
-	expect((shop.categories ?? []).filter((name) => nested.has(name))).toEqual(
-		[]
-	);
+	expect(categories.filter((type) => nested.has(type))).toEqual([]);
 
 	// A server that is up still has the old category: every update moves them.
 	const later = Math.floor(Date.now() / 1000) + 3600;

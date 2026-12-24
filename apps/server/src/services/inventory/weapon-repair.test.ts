@@ -57,7 +57,7 @@ beforeEach(async () => {
 	sim.connect(A);
 	await sim.flush();
 	const user = await UserModel.findOne({ steamId: A }).lean();
-	if (!user) {
+	if (!user?._id) {
 		throw new Error("the player has no account");
 	}
 	owner = { steamId: A, userId: user._id };

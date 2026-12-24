@@ -116,7 +116,7 @@ export function useDesigner() {
 	/** The newest design, for answers and drags that come before the next render. */
 	const now = useRef<Working | null>(null);
 	const keeper = useRef<DraftKeeper<ThemeDesign> | null>(null);
-	const saving = useRef(false);
+	const saving = useRef<boolean>(false);
 	const opened = useRef(false);
 	/** Grows with every design put on the page. */
 	const turn = useRef(0);

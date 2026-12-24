@@ -6,6 +6,7 @@
 import type { OwnedItem } from "@hype/contracts/blueprints";
 import { weaponWear } from "@hype/contracts/weapon-wear";
 import { InventoryItemModel, LoadoutSlotModel, type mongoose } from "@hype/db";
+import type { KeptWeaponSource } from "@hype/game-contract";
 
 import { tradedCopies } from "../inventory/auto-slot-rules";
 import { NOT_BROKEN } from "../inventory/broken";
@@ -21,7 +22,13 @@ import { craftItemDef } from "./recipes";
 type Session = mongoose.ClientSession | null;
 
 /** Where a craftable weapon was kept from; Titan's own swords are not one. */
-const SOURCES = ["chest", "find", "giant", "legend", "robot"];
+const SOURCES: KeptWeaponSource[] = [
+	"chest",
+	"find",
+	"giant",
+	"legend",
+	"robot",
+];
 /** Only the player puts these in, one by one. A Legend's weapon as well. */
 const BY_HAND: ReadonlySet<string> = new Set(["Exotic", "Mythic"]);
 

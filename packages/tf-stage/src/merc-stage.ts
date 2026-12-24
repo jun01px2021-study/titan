@@ -125,7 +125,13 @@ export async function createMercStage(
 	} | null = null;
 
 	/** How tall he stands in the scene. */
-	function tallOf({ cls, robot }: Pick<MercSpec, "cls" | "robot">): number {
+	function tallOf({
+		cls,
+		robot,
+	}: {
+		cls: TfClass;
+		robot?: MercRobot | null;
+	}): number {
 		const heights = robot ? ROBOT_HEIGHTS : CLASS_HEIGHTS;
 		return (relative ? heights[cls] : 1) * (robot?.scale ?? 1);
 	}
