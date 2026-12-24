@@ -1,6 +1,7 @@
 "use client";
 
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
+import { cn } from "@hype/ui/lib/utils";
 import {
 	IdCardIcon,
 	type LucideIcon,
@@ -58,7 +59,11 @@ function Switch<T extends string>({
 			{choices.map(({ icon: Icon, label: name, value: item }) => (
 				<ToggleGroupItem
 					aria-label={iconOnly ? name : undefined}
-					className={iconOnly ? "size-11" : "h-8 px-2.5"}
+					className={cn(
+						// The plain chosen colour is the bar's own in the dark (#1891).
+						"aria-pressed:bg-brand aria-pressed:text-brand-foreground",
+						iconOnly ? "size-11" : "h-8 px-2.5"
+					)}
 					key={item}
 					value={item}
 				>
