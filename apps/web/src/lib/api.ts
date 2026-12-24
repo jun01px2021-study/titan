@@ -18,6 +18,7 @@ import { needsFullSignIn } from "@/lib/full-sign-in";
 import { asApiDown } from "./api-down";
 import { isRepeatable, throughRestart } from "./api-restart";
 import { BANNED_PATH, isBannedError } from "./ban-lockout";
+import { freshInstead } from "./outdated-read";
 import { isMalformedRef, orNotFound, orNull } from "./page-read";
 
 export { ApiError } from "@/lib/api-client";
@@ -33,13 +34,20 @@ const TRAILING_SLASH = /\/$/;
  * shared detector (lib/api-down.ts). Its fixed digest lets the error
  * boundary show the API-down screen instead of a ref.
  */
-async function readApi<T>(path: string, init: RequestInit): Promise<T> {
+async function readApi<T>(
+	path: string,
+	init: RequestInit,
+	/** A better answer than this one, when there is one. */
+	instead: (res: Response, url: string) => Promise<Response> = async (res) =>
+		res
+): Promise<T> {
 	const base = ENV.SERVER_URL.replace(TRAILING_SLASH, "");
-	const send = () => fetch(`${base}${path}`, init);
+	const url = `${base}${path}`;
+	const send = () => fetch(url, init);
 	try {
 		// Reads wait out an API restart (a deploy); writes are never sent twice.
 		const res = await (isRepeatable(init) ? throughRestart(send) : send());
-		return await parseApiResponse<T>(res);
+		return await parseApiResponse<T>(await instead(res, url));
 	} catch (error) {
 		throw asApiDown(error, path.split("?")[0]);
 	}
@@ -92,7 +100,8 @@ async function serverFetch<T>(path: string, init?: RequestInit): Promise<T> {
  * public-reads`). No cookies or client IP are forwarded, so Next's data cache
  * shares one response across requests for `revalidate` seconds (default: the
  * registry's value) instead of calling the API on every render. Never use it
- * for responses that depend on the viewer.
+ * for responses that depend on the viewer. A copy long past that time is not
+ * shown (lib/outdated-read.ts).
  */
 export async function apiGetPublic<T>(
 	path: string,
@@ -105,10 +114,14 @@ export async function apiGetPublic<T>(
 			`apiGetPublic(${path}): not in PUBLIC_READS; pass { revalidate } or register it`
 		);
 	}
-	return await readApi<T>(withQuery(path, query), {
-		headers: { accept: "application/json" },
-		next: { revalidate: seconds },
-	});
+	return await readApi<T>(
+		withQuery(path, query),
+		{
+			headers: { accept: "application/json" },
+			next: { revalidate: seconds },
+		},
+		(res, url) => freshInstead(res, url, seconds)
+	);
 }
 
 /**

@@ -125,10 +125,11 @@ jobs:
             social-proof)
               # Players' screenshots (#426) need a picture bucket: the walk
               # runs one itself on this port (social-proof/picture-store.ts).
-              # Nothing leaves the runner, so these are no secrets.
+              # Nothing leaves the runner, so these are no secrets. The server
+              # stops an answer that holds one of them, so no short word.
               export MEDIA_S3_ENDPOINT=http://127.0.0.1:3198
-              export MEDIA_S3_ACCESS_KEY_ID=e2e
-              export MEDIA_S3_SECRET_ACCESS_KEY=e2e-only
+              export MEDIA_S3_ACCESS_KEY_ID=social-proof-picture-key-id
+              export MEDIA_S3_SECRET_ACCESS_KEY=social-proof-picture-key-word
               export MEDIA_S3_BUCKET=e2e-media
               export MEDIA_S3_PENDING_BUCKET=e2e-pending
               export MEDIA_PUBLIC_URL=https://media.titan.tf

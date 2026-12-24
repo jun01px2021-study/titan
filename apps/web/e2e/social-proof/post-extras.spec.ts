@@ -1,6 +1,7 @@
 // What a post and a forum reply can carry, walked on a desktop and a phone,
 // with pictures: a poll in the activity feed (#354), a highlight bought with
 // gems and taken away by staff (#345), and emote reactions on a reply (#1235).
+import { compactNumber } from "@hype/contracts/number-format";
 import { expect, type Locator, test } from "@playwright/test";
 
 import { type Api, me, openSession, runId } from "../flows/helpers";
@@ -184,9 +185,7 @@ test("a highlight costs its price, shows to others, and staff end it for good (#
 				`${PRICE.toLocaleString("en-US")} gems`,
 				SLOW
 			);
-			await expect(buy).toContainText(
-				`${before.toLocaleString("en-US")} gems.`
-			);
+			await expect(buy).toContainText(`${compactNumber(before)} gems.`);
 			await author.shoot("345-dialog");
 			await author.press(
 				buy.getByRole("button", { exact: true, name: "Highlight" })
@@ -287,7 +286,10 @@ async function expectNames(screen: Look, mark: Locator, names: string[]) {
 		if (screen.width === "phone") {
 			await hold(screen, mark, shows);
 		} else {
-			await screen.page.mouse.move(2, 2);
+			// Off it first, at the right edge: on the left the menu opens and
+			// slides the page away under the mouse.
+			const right = (screen.page.viewportSize()?.width ?? 0) - 20;
+			await screen.page.mouse.move(right, 300);
 			await mark.hover();
 		}
 		await shows();

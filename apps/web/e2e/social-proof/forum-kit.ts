@@ -88,6 +88,16 @@ export async function refusal(
 export const centre = (on: Locator) =>
 	on.evaluate((el) => el.scrollIntoView({ block: "center" }));
 
+/** Presses this button away from the bar along the bottom of a phone. */
+export async function pressAbove(
+	{ page, press }: Screen,
+	name: string | RegExp
+): Promise<void> {
+	const button = page.getByRole("button", { exact: true, name });
+	await centre(button);
+	await press(button);
+}
+
 export const replyRow = ({ page }: Look, id: string) =>
 	page.locator(`li[id="comment-${id}"]`);
 

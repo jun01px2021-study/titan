@@ -11,7 +11,7 @@ import { type Browser, expect, test } from "@playwright/test";
 import { ROLE_USERS } from "../env";
 import { type Api, me, openSession, runId } from "../flows/helpers";
 import { inDatabase } from "../two-step/kit";
-import { centre, threadPath } from "./forum-kit";
+import { centre, pressAbove, threadPath } from "./forum-kit";
 import {
 	onlyLocal,
 	openScreen,
@@ -261,7 +261,7 @@ test("a vote's category shows as a badge and filters the board (#399)", async ({
 			await shoot("399-form");
 			await page.getByLabel("Option 1", { exact: true }).fill("Fix it first");
 			await page.getByLabel("Option 2", { exact: true }).fill("It can wait");
-			await press(page.getByRole("button", { name: CREATE }));
+			await pressAbove(screen, CREATE);
 			await page.waitForURL(VOTE_PAGE, SLOW);
 			const id = VOTE_PAGE.exec(page.url())?.[1] ?? "";
 			const madeAs = titleBadge(screen, title, "Bug");
@@ -280,7 +280,7 @@ test("a vote's category shows as a badge and filters the board (#399)", async ({
 			await press(suggestion);
 			await expect(suggestion).toHaveAttribute("aria-pressed", "true");
 			await expect(bug).toHaveAttribute("aria-pressed", "false");
-			await press(page.getByRole("button", { exact: true, name: "Save" }));
+			await pressAbove(screen, "Save");
 			await page.waitForURL(VOTE_PAGE, SLOW);
 			const changed = async () => {
 				await expect(titleBadge(screen, title, "Suggestion")).toBeVisible(SLOW);
