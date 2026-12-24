@@ -205,7 +205,7 @@ sleep 18; DB=$(site ""); judge "the website has $(field seconds) seconds left" "
 say "!farmspot, and no target"
 shop; pick 6 '\[buy10\] 10 minutes: 1,000 gems'; pick buy10 'Buy 10 minutes for 1,000 gems'; mark; send 'farm_pick 10'
 check "Teleport is bought" 'Farm perks: 10 minutes of teleport bought for 1,000 gems'
-sleep 2; send fp_look; mark; send 'fp_say sm_farmspot'
+sleep 2; mark; send 'fp_say sm_farmspot'
 check "!farmspot goes to our target when nobody is AFK" 'Farm target: !farmspot took a player to .*Farm Target'
 new | grep 'FP chat' || true; send fp_look
 send fp_away; send 'tf_bot_add 1 scout blue noquota "Plain Bot"'; sleep 5

@@ -5,6 +5,8 @@
 #define FARM_SPOT_WAIT   5.0   // seconds between two !farmspot
 
 static bool s_bVisited; // logged once: !farmspot went to our own target
+static int s_iPassed[8]; // what the spot itself is in: a player stands there, so it blocks no player
+static int s_iPassedCount;
 
 /** Alive, on a team, and where that team's AFK players stand (the other team's spawn, idle.sp). */
 bool FarmSpot_On(int client)
@@ -120,6 +122,17 @@ static bool FarmSpot_Place(int client, const float spot[3], float place[3])
 	float start[3], end[3];
 	start = spot;
 	start[2] += 10.0;
+	s_iPassedCount = 0;
+	while (s_iPassedCount < sizeof(s_iPassed))
+	{
+		TR_TraceHullFilter(start, start, mins, maxs, MASK_PLAYERSOLID, Farm_TraceMap);
+		int inside = TR_DidHit() ? TR_GetEntityIndex() : 0;
+		if (inside <= 0)
+		{
+			break;
+		}
+		s_iPassed[s_iPassedCount++] = inside; // props of the map that players walk through
+	}
 	for (int d = 0; d < sizeof(distances); d++)
 	{
 		for (int turn = 0; turn < 12; turn++)
@@ -158,11 +171,27 @@ static bool FarmSpot_Place(int client, const float spot[3], float place[3])
 
 public bool Farm_TraceMap(int entity, int mask)
 {
-	return entity == 0 || entity > MaxClients;
+	return entity == 0 || (entity > MaxClients && !Farm_Passed(entity));
 }
 
 /** Players of the same team walk through each other. */
 public bool Farm_TraceOthers(int entity, int mask, any client)
 {
-	return entity < 1 || entity > MaxClients || (entity != client && GetClientTeam(entity) != GetClientTeam(client));
+	if (entity < 1 || entity > MaxClients)
+	{
+		return Farm_TraceMap(entity, mask);
+	}
+	return entity != client && GetClientTeam(entity) != GetClientTeam(client);
+}
+
+static bool Farm_Passed(int entity)
+{
+	for (int i = 0; i < s_iPassedCount; i++)
+	{
+		if (s_iPassed[i] == entity)
+		{
+			return true;
+		}
+	}
+	return false;
 }

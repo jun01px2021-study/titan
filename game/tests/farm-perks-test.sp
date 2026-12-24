@@ -110,6 +110,7 @@ public Action Command_Look(int args)
 	float maxs[3] = { 25.0, 25.0, 83.0 };
 	float at[3], spot[3], end[3];
 	char free[128], class[64];
+	int group = -1;
 	GetClientAbsOrigin(client, at);
 	GetClientAbsOrigin(target, spot);
 	spot[2] += 10.0;
@@ -123,10 +124,11 @@ public Action Command_Look(int args)
 		if (TR_DidHit() && class[0] == '\0')
 		{
 			GetEntityClassname(TR_GetEntityIndex(), class, sizeof(class));
+			group = GetEntProp(TR_GetEntityIndex(), Prop_Send, "m_CollisionGroup");
 		}
 	}
-	LogMessage("FP look: player %d alive %d at %.0f %.0f %.0f, target alive %d at %.0f %.0f %.0f, free%s, first hit %s", client,
-		IsPlayerAlive(client), at[0], at[1], at[2], IsPlayerAlive(target), spot[0], spot[1], spot[2] - 10.0, free, class);
+	LogMessage("FP look: player %d alive %d at %.0f %.0f %.0f, target alive %d at %.0f %.0f %.0f, free%s, first hit %s (group %d)", client,
+		IsPlayerAlive(client), at[0], at[1], at[2], IsPlayerAlive(target), spot[0], spot[1], spot[2] - 10.0, free, class, group);
 	return Plugin_Handled;
 }
 
