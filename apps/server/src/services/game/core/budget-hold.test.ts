@@ -4,7 +4,12 @@
 // never finds room is given up after `BUDGET_HOLD_HOURS`.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
-import { GameEventModel, GameServerModel } from "@hype/db";
+import {
+	GameEventModel,
+	GameServerBudgetModel,
+	GameServerModel,
+} from "@hype/db";
+import { DEFAULT_BUDGETS } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { registerTestEvents } from "../testing/fixtures";
@@ -12,6 +17,7 @@ import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
 import { replayHeldEvents } from "./budget-hold";
 import { BUDGET_HOLD_HOURS } from "./budget-text";
+import { hourOf } from "./budgets";
 import { A, credits } from "./protocol.fixtures";
 
 let app: App;
@@ -45,6 +51,62 @@ const rowOf = (sim: SimServer, seq: number) =>
 		extra?: Record<string, unknown> | null;
 		status: string;
 	}>();
+
+/** Credits this server already gave out in the current hour. */
+const givenOut = (sim: SimServer, cents: number) =>
+	GameServerBudgetModel.updateOne(
+		{ hour: hourOf(new Date()), serverId: sim.serverId },
+		{ $set: { creditsOutCents: cents } },
+		{ upsert: true }
+	);
+
+describe("the credit limit of a busy x1000 hour (#1945)", () => {
+	/** HK MvM x1000, 24 Dec 2026, the hour of 16:00 UTC. */
+	const BUSY_HOUR = 1_999_904;
+
+	test("only official servers may give out $60,000 an hour", () => {
+		expect(DEFAULT_BUDGETS.official.creditsOutCents).toBe(6_000_000);
+		expect(DEFAULT_BUDGETS.community.creditsOutCents).toBe(200_000);
+		expect(DEFAULT_BUDGETS.dev.creditsOutCents).toBe(200_000);
+	});
+
+	test("a big reward on top of that hour is paid at once; over the new limit it still waits and is paid once", async () => {
+		const sim = await createSimServer(app);
+		sim.connect(A);
+		await sim.flush();
+		await givenOut(sim, BUSY_HOUR);
+		const fits = sim.emit("debug.testGrant", A, { cents: 1_000_000 });
+		const first = await sim.flush();
+		expect(first.results.get(sim.eventId(fits.seq))?.status).toBe("applied");
+		expect(await credits(A)).toBe(1_000_000);
+
+		await givenOut(sim, DEFAULT_BUDGETS.official.creditsOutCents - 1);
+		const over = sim.emit("debug.testGrant", A, { cents: 600 });
+		const second = await sim.flush();
+		expect(second.results.get(sim.eventId(over.seq))?.code).toBe("BUDGET_HELD");
+		const later = new Date(Date.now() + HOUR);
+		expect(await replayHeldEvents(later)).toEqual({ applied: 1 });
+		expect(await replayHeldEvents(later)).toEqual({});
+		expect(await credits(A)).toBe(1_000_600);
+	});
+
+	test("a reward held under the old limit is paid once under the new one, in the same hour", async () => {
+		const sim = await capped(2_000_000);
+		await givenOut(sim, BUSY_HOUR);
+		const held = sim.emit("debug.testGrant", A, { cents: 1_000_000 });
+		const { results } = await sim.flush();
+		expect(results.get(sim.eventId(held.seq))?.code).toBe("BUDGET_HELD");
+		expect(await credits(A)).toBe(0);
+
+		await GameServerModel.updateOne(
+			{ _id: sim.serverId },
+			{ $unset: { "budgets.creditsOutCents": 1 } }
+		);
+		expect(await replayHeldEvents(new Date())).toEqual({ applied: 1 });
+		expect(await replayHeldEvents(new Date())).toEqual({});
+		expect(await credits(A)).toBe(1_000_000);
+	});
+});
 
 describe("held budget events (#1134)", () => {
 	test("a held grant waits while the hour is full, then is applied once by the replay", async () => {

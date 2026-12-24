@@ -170,7 +170,12 @@ export const DEFAULT_BUDGETS: Readonly<Record<Trust, ServerBudgets>> = {
 	},
 	official: {
 		battlepassXpOut: 500_000,
-		creditsOutCents: 2_000_000,
+		// $60,000 an hour ($480,000 a rolling day), sized to fit `levelUps`
+		// (#1945): in the busiest real hours a level paid $28 to $31, so 2,000
+		// levels are about $60,000. The old $20,000 was full after about 700
+		// levels: HK MvM x1000 reached it in normal play on 24 Dec 2026 ($19,999
+		// in the hour of 16:00 UTC), and players' goals waited for the next hour.
+		creditsOutCents: 6_000_000,
 		// Fees and casino stakes; store orders have `storeSpentCents`.
 		creditsSpentCents: 250_000_000,
 		gemsOut: 20_000,
