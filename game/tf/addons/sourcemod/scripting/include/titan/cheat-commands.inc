@@ -291,6 +291,11 @@ stock int Cheat_Judge(const char[] command, bool person, int args, const char[] 
  */
 stock bool Cheat_Tells(const char[] command, bool person, int args, const char[] first, const char[] second, bool target)
 {
+	// The server's own cash over time (comcycle, every 10 s, cash.sp): nobody typed it and it never ended a run.
+	if (!person && first[0] == '@' && StrEqual(command, "sm_addcash", false))
+	{
+		return false;
+	}
 	if (StrEqual(command, "sm_setcash", false) || StrEqual(command, "sm_addcash", false) || StrEqual(command, "sm_removecash", false))
 	{
 		return args >= 2 && target;

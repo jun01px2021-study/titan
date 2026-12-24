@@ -105,6 +105,9 @@ static void Tells_Is(const char[] command, bool person, int args, const char[] f
 void Test_Tells()
 {
 	Tells_Is("sm_setcash", false, 2, "somebody", "5000", true, true);
+	Tells_Is("sm_addcash", false, 2, "@humans", "500", true, false); // cash over time, every 10 s
+	Tells_Is("sm_addcash", false, 2, "somebody", "500", true, true);
+	Tells_Is("sm_addcash", true, 2, "@humans", "500", true, true);
 	Tells_Is("sm_setcash", true, 2, "nobody", "5000", false, false);
 	Tells_Is("sm_setcash", true, 1, "somebody", "", true, false);
 	Tells_Is("sm_specialrobot", true, 1, "gold", "", false, true);
