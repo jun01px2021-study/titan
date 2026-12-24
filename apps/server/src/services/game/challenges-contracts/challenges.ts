@@ -34,7 +34,9 @@ import type {
 	EventCtx,
 	SectionLoadCtx,
 } from "../core/registry";
+import type { ActiveRow } from "./active-row";
 import { challengeLaw } from "./bot-tasks";
+import { noteFirstPoints } from "./campaign-proof";
 import { clampDelta, goalCap, moduleCodes, unix } from "./caps";
 import {
 	lawModulesOf,
@@ -42,7 +44,6 @@ import {
 	objectiveProgress,
 	objectivesDone,
 	sectionObjectives,
-	type WithObjectives,
 } from "./challenge-objectives";
 import { targetsOf } from "./challenge-target";
 import {
@@ -52,6 +53,7 @@ import {
 	STEP_ON_HOLD,
 } from "./game-fit";
 import { payWithinLimit } from "./limited-payout";
+import { modesOnMap } from "./map-modes";
 import { refuseByPlace } from "./place-refusals";
 import { setTracked } from "./player-tracking";
 import { sectionRewardLimit } from "./reward-limit";
@@ -64,38 +66,6 @@ type Id = mongoose.Types.ObjectId;
 const GAME_NAME_BYTES = 63;
 
 /* --------------------------------- section --------------------------------- */
-
-interface ActiveRow {
-	challenge: WithObjectives & {
-		_id: Id;
-		description?: string | null;
-		filter?: unknown;
-		lawModuleId?: Id | null;
-		map?: string | null;
-		name: string;
-		parameters?: string | null;
-		points: number;
-		unlockAt?: Date | null;
-	};
-	row: {
-		_id: Id;
-		/** Points per objective of a challenge with several (#248). */
-		objectiveProgress?: number[] | null;
-		pinned: boolean;
-		progress: number;
-		setId: Id;
-	};
-	set: {
-		_id: Id;
-		categoryId: Id;
-		code?: string | null;
-		enabled: boolean;
-		eventId?: Id | null;
-		expiresAt?: Date | null;
-		name: string;
-		unlockAt?: Date | null;
-	};
-}
 
 interface ActiveRows {
 	/** LAW module codes by module id. */
@@ -142,6 +112,7 @@ async function activeRows(
 				name: 1,
 				parameters: 1,
 				points: 1,
+				stepKey: 1,
 				unlockAt: 1,
 			},
 			opts
@@ -196,7 +167,13 @@ async function activeRows(
 		String(a.row._id).localeCompare(String(b.row._id));
 	const kept =
 		out.length > MAX_GAME_CHALLENGES
-			? keepForServer(out, modules, server, byName, MAX_GAME_CHALLENGES)
+			? keepForServer(
+					out,
+					modules,
+					{ ...server, modes: await modesOnMap(server) },
+					byName,
+					MAX_GAME_CHALLENGES
+				)
 			: out;
 	return { modules, rows: kept.sort(byName) };
 }
@@ -380,14 +357,11 @@ export async function applyChallengeCounters(
 ): Promise<{ ignored: string[] }> {
 	const userId = ctx.userId as Id;
 	const steamId = ctx.steamId as string;
+	const map = await counterMap(ctx);
 	const active = await activeRows(
 		userId,
 		ctx.occurredAt,
-		{
-			id: ctx.server._id,
-			map: await counterMap(ctx),
-			tags: ctx.server.tags,
-		},
+		{ id: ctx.server._id, map, tags: ctx.server.tags },
 		ctx.session
 	);
 	const targetOf = targetsOf(active.rows, active.modules);
@@ -460,6 +434,9 @@ export async function applyChallengeCounters(
 		const path = `challenges.items.${i}`;
 		let needed = goal;
 		if (n === null) {
+			if (row.progress <= 0) {
+				noteFirstPoints(ctx, map, challenge, delta);
+			}
 			row.progress = Math.min(goal, Math.floor(row.progress) + delta);
 		} else {
 			const points = objectiveProgress(challenge, row.objectiveProgress);

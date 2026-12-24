@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { ADMIN_RANKS } from "./admin-xp";
 import { normalizeItemDescription } from "./item-description";
 import { ITEM_QUALITIES } from "./items";
+import { MODE_CAMPAIGNS } from "./mode-titles";
 import { PLAYER_REGIONS } from "./player-regions";
 import {
 	DAILY_TITLE_QUALITY,
@@ -15,6 +16,7 @@ import { DAILY_TITLE_IDS } from "./titles-catalog";
 
 const dailyKeys = DAILY_TITLE_IDS.map((id) => `leaderboard.daily.${id}`);
 const regionKeys = PLAYER_REGIONS.map((r) => `leaderboard.region.${r.id}`);
+const modeKeys = Object.keys(MODE_CAMPAIGNS).map((id) => `event.mode.${id}`);
 const rankKeys = ADMIN_RANKS.map((rank) => `role.rank.${rank}`);
 
 describe("title item quality (#1281)", () => {
@@ -51,7 +53,12 @@ describe("title item quality (#1281)", () => {
 	});
 
 	test("no fixed key is left Common and every quality is on the list", () => {
-		for (const key of [...FIXED_TITLE_KEYS, ...dailyKeys, ...regionKeys]) {
+		for (const key of [
+			...FIXED_TITLE_KEYS,
+			...dailyKeys,
+			...regionKeys,
+			...modeKeys,
+		]) {
 			const quality = titleItemQuality(key);
 			expect(quality).not.toBe("Common");
 			expect(ITEM_QUALITIES).toContain(quality);
@@ -77,6 +84,7 @@ describe("title item description (#1281)", () => {
 		...FIXED_TITLE_KEYS,
 		...dailyKeys,
 		...regionKeys,
+		...modeKeys,
 		"contributor.2",
 		"contributor.5",
 		"donor.3",

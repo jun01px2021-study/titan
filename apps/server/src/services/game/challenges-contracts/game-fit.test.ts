@@ -1,5 +1,6 @@
 // Which challenges can count on the calling server (titantf/titan#812).
 import { describe, expect, test } from "bun:test";
+import { gameModeByName } from "@hype/contracts/game-modes";
 import { gamemodeRuleMatches } from "@hype/contracts/law-fit";
 import { MAX_GAME_CHALLENGES, TF_CLASSES } from "@hype/game-contract";
 
@@ -252,6 +253,26 @@ describe("keepForServer", () => {
 		);
 		expect(count).toHaveLength(77);
 		expect(count.filter((r) => !sent.includes(r))).toEqual([]);
+	});
+
+	test("modes of the map win over the tags (#1977)", () => {
+		const inMode = (name: string) =>
+			task(name, { gamemodes: { any: [name] }, v: 1 });
+		const rows = [inMode("Dodgeball"), inMode("Deathrun")];
+		const keptIn = (...modes: string[]) =>
+			keepForServer(
+				rows,
+				new Map(),
+				{
+					map: "tfdb_octagon",
+					modes: modes.flatMap((name) => gameModeByName(name) ?? []),
+					tags: ["x1000"],
+				},
+				byName,
+				1
+			);
+		expect(keptIn("Dodgeball")).toEqual([rows[0]]);
+		expect(keptIn("Deathrun")).toEqual([rows[1]]);
 	});
 
 	test("with no map known the order is the mode order", () => {

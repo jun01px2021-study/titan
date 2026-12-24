@@ -11,6 +11,7 @@ import { planRunningWeek } from "../services/challenges/community-goal-admin";
 import { settleCommunityWeeks } from "../services/challenges/community-payout";
 import { ensureCommunityPool } from "../services/challenges/community-pool";
 import { ensureModeModules } from "../services/challenges/mode-modules";
+import { ensureModePacks } from "../services/challenges/mode-packs";
 import { carryOverMvmChallenges } from "../services/challenges/mvm-carry-over";
 import { ensureMvmPacks } from "../services/challenges/mvm-packs";
 import { priceBattlePassOnce } from "../services/challenges/price-battle-pass";
@@ -200,6 +201,23 @@ const ensureAotPacksJob = defineJob({
 });
 
 /**
+ * The campaigns of the special game modes (#1977): makes the missing ones, and
+ * hides or shows each one with its mode as the servers' rotations change.
+ */
+const ensureModePacksJob = defineJob({
+	name: "challenges-ensure-mode-packs",
+	async run(ctx) {
+		const result = await ensureModePacks();
+		if (Object.values(result).some((list) => list.length > 0)) {
+			ctx.log("mode packs", { ...result });
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "*/10 * * * *",
+});
+
+/**
  * Santa Hat 2026 is a reward of the Smissmas 2026 pack (#1751): puts it there,
  * gives it once to everyone who had finished the pack, and ends the campaign
  * that counted contracts turned in. A single marker read once it is done.
@@ -312,6 +330,7 @@ export const challengesJobs: Job[] = [
 	ensureMvmPacksJob,
 	ensureTitlePacksJob,
 	ensureAotPacksJob,
+	ensureModePacksJob,
 	santaHatToPackJob,
 	ensureModeModulesJob,
 	unlockPastPacksJob,

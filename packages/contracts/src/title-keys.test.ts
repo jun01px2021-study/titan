@@ -70,6 +70,8 @@ describe("title key registry", () => {
 		"event.legend.1.7",
 		"event.robot-cursed",
 		"event.hellburg",
+		"event.mode.dodgeball",
+		"event.mode.battle-royale",
 	])("accepts %s", (key) => {
 		expect(isTitleKey(key)).toBe(true);
 	});
@@ -80,6 +82,11 @@ describe("title key registry", () => {
 		"role",
 		"event.legend.1.8",
 		"event.legend.1",
+		"event.mode",
+		"event.mode.",
+		"event.mode.chess",
+		"event.mode.toString",
+		"event.mode.dodgeball.1",
 		"donor",
 		"donor.",
 		"donor.Gold",
@@ -116,6 +123,9 @@ describe("title key registry", () => {
 	test("labels say what brings the title", () => {
 		expect(titleKeyLabel("role.admin")).toBe("Admin role");
 		expect(titleKeyLabel("donor.3")).toBe("Donor 3");
+		expect(titleKeyLabel("event.mode.dodgeball")).toBe(
+			"Finished the Return to Sender campaign"
+		);
 		expect(titleKeyLabel("contributor.3")).toBe("Contributor level 3");
 		expect(titleKeyLabel("season.2026-s1.top1")).toBe("Season 2026-s1 top1");
 	});

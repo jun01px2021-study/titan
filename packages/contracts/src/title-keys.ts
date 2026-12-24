@@ -9,6 +9,8 @@
 //
 // Pure data and functions: web, native and the server import this file.
 
+import { type ModeCampaignId, modeCampaign } from "./mode-titles";
+
 /** Longest key, dots included. */
 export const TITLE_KEY_MAX_LENGTH = 64;
 
@@ -90,6 +92,14 @@ const LEVEL_KEY = new RegExp(`^(?:donor|contributor)\\.${PART}$`);
 const EARNED_KEY = new RegExp(`^(?:season|leaderboard)(?:\\.${PART}){1,3}$`);
 /** "event.legend.<season>.<number>": the title one Legend wears (#1715). */
 const LEGEND_KEY = /^event\.legend\.\d{1,4}\.[1-7]$/;
+/** "event.mode.<id>": the title of a game mode's campaign (#1977). */
+const MODE_PREFIX = "event.mode.";
+
+/** The game mode campaign a title key belongs to, or null. */
+export const modeCampaignOf = (key: string) =>
+	key.startsWith(MODE_PREFIX)
+		? modeCampaign(key.slice(MODE_PREFIX.length))
+		: null;
 
 const FIXED: ReadonlySet<string> = new Set(FIXED_TITLE_KEYS);
 const ROLES: ReadonlySet<string> = new Set(ROLE_TITLE_KEYS);
@@ -104,7 +114,8 @@ export function isTitleKey(key: string): boolean {
 		FIXED.has(key) ||
 		LEVEL_KEY.test(key) ||
 		EARNED_KEY.test(key) ||
-		LEGEND_KEY.test(key)
+		LEGEND_KEY.test(key) ||
+		modeCampaignOf(key) !== null
 	);
 }
 
@@ -170,6 +181,10 @@ export function legendTitleKey(season: number, slot: number): string {
 	return assertTitleKey(`event.legend.${season}.${slot}`);
 }
 
+/** The key of the title a game mode's campaign pays: "event.mode.dodgeball". */
+export const modeTitleKey = (id: ModeCampaignId): string =>
+	assertTitleKey(`${MODE_PREFIX}${id}`);
+
 /** Whether `key` is the title of one Legend. */
 export const isLegendTitleKey = (key: string): boolean => LEGEND_KEY.test(key);
 
@@ -223,6 +238,10 @@ export function titleKeyLabel(key: string): string | null {
 	if (LEGEND_KEY.test(key)) {
 		const [, , season, slot] = key.split(".");
 		return `Helped destroy Legend ${slot} of season ${season}`;
+	}
+	const ofMode = modeCampaignOf(key);
+	if (ofMode) {
+		return `Finished the ${ofMode.campaign} campaign`;
 	}
 	const rest = key
 		.slice(family.length + 1)

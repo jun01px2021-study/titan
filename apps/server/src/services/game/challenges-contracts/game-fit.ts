@@ -184,6 +184,8 @@ export function mapFit(filter: LawFilter, map: string): boolean | null {
 /** The calling server's tags and the map the player is on ("" if unknown). */
 export interface GameServerAt {
 	map: string;
+	/** The modes of the map, where the tags do not tell (./map-modes.ts). */
+	modes?: readonly GameMode[];
 	tags: readonly string[];
 }
 
@@ -279,7 +281,7 @@ export function keepForServer<T extends KeepRow>(
 	max: number
 ): T[] {
 	const { map, tags } = server;
-	const modes = serverModes(tags, map);
+	const modes = server.modes ?? serverModes(tags, map);
 	const perSet = new Map<string, number>();
 	const ranked: Ranked<T>[] = [];
 	for (const row of [...rows].sort(byName)) {

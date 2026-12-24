@@ -34,7 +34,7 @@ export interface RoundPlace {
 }
 
 /** The modes whose map prefix fits best ("vsh_dr_" before "vsh_"). */
-function modesOfMap(map: string): GameMode[] {
+export function modesOfMap(map: string): GameMode[] {
 	const name = map.toLowerCase();
 	const lengthOf = (mode: GameMode) =>
 		Math.max(

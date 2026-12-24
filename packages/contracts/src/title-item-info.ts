@@ -19,6 +19,7 @@ import { isPlayerRegion, playerRegionName } from "./player-regions";
 import {
 	type FixedTitleKey,
 	isLegendTitleKey,
+	modeCampaignOf,
 	titleKeyFamily,
 } from "./title-keys";
 import { REGION_OWNER_XP_BOOST_PCT, titleDef } from "./titles-catalog";
@@ -108,7 +109,7 @@ export function titleItemQuality(
 	if (family === "donor" || family === "contributor") {
 		return "Rare";
 	}
-	if (isLegendTitleKey(key)) {
+	if (isLegendTitleKey(key) || modeCampaignOf(key)) {
 		return "Epic";
 	}
 	return FIXED_QUALITY[key as FixedTitleKey] ?? "Common";
@@ -271,6 +272,13 @@ function keyedDescription(key: string): string | null {
 		return lines(
 			"The title this Legend wears in game, for players who helped destroy it.",
 			"finish the Legend's contract in the Defeat the Legends campaign."
+		);
+	}
+	const ofMode = modeCampaignOf(key);
+	if (ofMode) {
+		return lines(
+			`Title of the ${ofMode.campaign} campaign.`,
+			`finish every goal of ${ofMode.campaign}, played in ${ofMode.mode}.`
 		);
 	}
 	const fixed = FIXED_DESCRIPTION[key as FixedTitleKey];

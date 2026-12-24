@@ -6,6 +6,7 @@
 // goal their mode can't count, services/player-contracts/law.ts).
 import { AOT_STEPS } from "../../apps/server/src/services/challenges/aot-packs";
 import { COMMUNITY_GOALS } from "../../apps/server/src/services/challenges/community-pool";
+import { MODE_PACKS } from "../../apps/server/src/services/challenges/mode-packs-data";
 import { MVM_SETS } from "../../apps/server/src/services/challenges/mvm-packs-data";
 import { SEASON_PACKS } from "../../apps/server/src/services/challenges/season-pack";
 import { SPECIAL_ROBOT_PACK } from "../../apps/server/src/services/challenges/title-packs-data";
@@ -76,6 +77,14 @@ export const POOL_TASKS: readonly PoolTask[] = [
 		module: step.module,
 		text: `${step.name}. ${step.description}`,
 	})),
+	...MODE_PACKS.flatMap((pack) =>
+		pack.steps.map((step) => ({
+			filter: filterOf({ filter: step.filter }),
+			from: `${pack.name}: ${step.name}`,
+			module: step.module,
+			text: `${step.name}. ${step.description}`,
+		}))
+	),
 	...COMMUNITY_GOALS.map(({ filter, module, name }) => ({
 		filter: filterOf({ filter }),
 		from: `Community goal: ${name}`,
