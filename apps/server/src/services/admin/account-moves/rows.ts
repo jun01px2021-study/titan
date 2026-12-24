@@ -12,6 +12,7 @@ import {
 	ownerFilter,
 	type Subject,
 } from "../../core/account-data/policy";
+import { ownKeys } from "./own-keys";
 import { profileValues } from "./parties";
 import { KEPT_COLLECTIONS, SWITCHED_COLLECTIONS, steamPaths } from "./paths";
 
@@ -92,15 +93,15 @@ async function inBatches<T, R>(
 	return out;
 }
 
-const orOf = (filter: Filter | null) =>
-	(filter?.$or as Filter[] | undefined) ?? [];
-
 /** The rows of one collection that are this account's own. */
 function ownRows(plan: CollectionPlan, subject: Subject): Filter | null {
 	// The history of a copy names its holders in one list.
-	return plan.collection === "item_history"
-		? { userIds: subject.userId }
-		: ownerFilter(plan, subject);
+	if (plan.collection === "item_history") {
+		return { userIds: subject.userId };
+	}
+	const or = ownKeys(plan, subject);
+	// Without any: the account itself, which is found by its _id.
+	return or.length > 0 ? { $or: or } : ownerFilter(plan, subject);
 }
 
 /** What the player has: `moves` stays theirs, `kept` keeps the old SteamID64. */
@@ -147,7 +148,7 @@ function targetFilters(subject: Subject, afterMove: boolean) {
 				? { ...subject, steamId: null }
 				: subject;
 		add(plan.collection, plan.model, [
-			...orOf(ownerFilter(plan, own)),
+			...ownKeys(plan, own),
 			...plan.partyIds.map((path) => ({
 				[path]: { $in: [subject.userId, String(subject.userId)] },
 			})),
