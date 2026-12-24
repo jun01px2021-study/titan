@@ -47,7 +47,7 @@ export default async function EditSuggestionPage({
 	}
 	const live = await apiGet<BalanceLive>(`/api/balance/${list}`);
 	return (
-		<PageContainer className="max-w-4xl">
+		<PageContainer className="max-w-6xl">
 			<BackLink href={back}>{weapon.name}</BackLink>
 			<PageHeader
 				description={

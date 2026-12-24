@@ -1,20 +1,28 @@
 /**
- * The share card of a suggested change (#1706): the weapon or subtitle, what
- * changes on it, who suggested it and the votes. Null when there is none.
+ * The share cards of the balance votes. Of a suggested change (#1706): the
+ * weapon or subtitle, what changes on it, who suggested it and the votes. Of a
+ * weapon (#1870): its picture and what it does now. Null when there is none.
  */
 import {
 	BALANCE_LISTS,
+	isBalanceList,
 	isBanList,
+	isTextList,
 	listItem,
 	listItemName,
+	listTitle,
 } from "@hype/contracts/balance/lists";
 import {
+	type BalanceLive,
 	type BalanceSuggestion,
 	suggestedChanges,
 } from "@hype/contracts/balance/suggestions";
+import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
 
 import { modeCover } from "@/components/servers/modes";
+import { balanceOverview } from "@/lib/balance/overview";
 import { changeLine } from "@/lib/balance/stat-words";
+import { weaponPicture } from "@/lib/balance/weapon-picture";
 
 import type { DetailCardModel } from "./detail-card";
 import { cardRead } from "./read";
@@ -54,5 +62,51 @@ export async function loadBalance(
 		person: { avatar: author.avatar || null, name: author.name },
 		text,
 		title: weapon.name,
+	};
+}
+
+/** The address of a weapon's picture; null for one without. */
+function pictureOf(id: string): string | null {
+	const found = weaponPicture(id);
+	if (!found) {
+		return null;
+	}
+	return "icon" in found ? iconUrl(DEFAULT_ASSET_BASE, found.icon) : found.src;
+}
+
+export async function loadBalanceWeapon(
+	list: string | undefined,
+	id: string | undefined
+): Promise<DetailCardModel | null> {
+	if (!(id && isBalanceList(list)) || isTextList(list)) {
+		return null;
+	}
+	const live = await cardRead<BalanceLive>(
+		`/api/balance/${list}`,
+		CARD_CACHE.vote
+	);
+	const weapon = live
+		? balanceOverview(list, live).find((one) => one.id === id)
+		: undefined;
+	if (!weapon) {
+		return null;
+	}
+	const { name, open, stats } = weapon;
+	const now = stats.map((stat) => stat.text).join(", ");
+	const normal = isBanList(list) ? "Allowed" : "Same as in normal TF2";
+	const text = now || normal;
+	return {
+		alt: clampText(
+			`${name} on Titan's ${BALANCE_LISTS[list].where}: ${text}`,
+			ALT_TEXT
+		),
+		art: { kind: "item", src: pictureOf(id) },
+		facts:
+			open.length > 0
+				? [{ label: "Open votes", value: formatCount(open.length) }]
+				: [],
+		kind: listTitle(list),
+		text,
+		title: name,
 	};
 }

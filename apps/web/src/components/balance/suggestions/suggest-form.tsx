@@ -1,13 +1,13 @@
 "use client";
 
-// Suggest a change of one weapon or subtitle (#1706): pick it, change it, see
-// old and new side by side and what others suggest for it, say why. In a list
-// of bans the pick is the change: a ban, or the end of one.
+// Suggest a change of one weapon or subtitle (#1706): pick it, change it with
+// old and new in view all the time (#1870), see what others suggest for it,
+// say why. In a list of bans the pick is the change: a ban, or the end of one.
 import {
-	attributesOf,
 	balanceWeapons,
 	sameAttributes,
 } from "@hype/contracts/balance/changes";
+import { balanceProblems } from "@hype/contracts/balance/limits";
 import {
 	type BalanceAttribute,
 	type BalanceListId,
@@ -18,7 +18,6 @@ import {
 	listItem,
 } from "@hype/contracts/balance/lists";
 import {
-	BALANCE_REASON_MAX,
 	type BalanceLive,
 	type BalanceSuggestion,
 	type BalanceSuggestionPage,
@@ -26,9 +25,8 @@ import {
 } from "@hype/contracts/balance/suggestions";
 import { searchIndex } from "@hype/contracts/mvm/catalog/search";
 import { Button, buttonVariants } from "@hype/ui/components/button";
-import { Label } from "@hype/ui/components/label";
-import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -36,13 +34,16 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { AttributeChanges } from "@/components/balance/attribute-changes";
-import { BalanceEditor } from "@/components/balance/balance-editor";
+import { BalanceFields } from "@/components/balance/balance-fields";
 import { BalanceListSelect } from "@/components/balance/list-select";
 import { WeaponTile } from "@/components/balance/weapon-tile";
 import { api, errorMessage } from "@/lib/api-client";
+import { draftPreview, tidyDraft } from "@/lib/balance/draft";
 import { statLines, statWords } from "@/lib/balance/stat-words";
 import { toast } from "@/lib/toast";
 
+import { ChangeLayout } from "./change-layout";
+import { ReasonField } from "./reason-field";
 import { SuggestionStatus } from "./suggestion-parts";
 import { suggestHref } from "./vote-links";
 
@@ -154,37 +155,60 @@ function Others({
 	);
 }
 
-/** Old and new of the picked weapon, the reason and the button. */
+/** What is still missing before it can go to votes; null when nothing is. */
+function missing(
+	list: BalanceListId,
+	change: { isChanged: boolean; isValid: boolean; reason: string }
+): string | null {
+	if (!change.isValid) {
+		return isTextList(list)
+			? "Fix the text marked in red first."
+			: "Fix the value marked in red first.";
+	}
+	if (!change.isChanged) {
+		return isTextList(list)
+			? "Change the text first."
+			: "Change at least one stat first.";
+	}
+	return change.reason.trim() === "" ? "Say why it should change." : null;
+}
+
+/** The boxes, old and new of the picked weapon, the reason and the button. */
 function Suggestion({
-	after,
 	list,
-	onEdit,
 	version,
 	weapon,
 }: {
-	after: readonly BalanceAttribute[];
 	list: BalanceListId;
-	/** Null where there is nothing to edit. */
-	onEdit: (() => void) | null;
 	version: number;
 	weapon: BalanceWeapon;
 }) {
 	const router = useRouter();
+	const bans = isBanList(list);
+	const { attributes: now, id, name } = weapon;
+	const [edited, setEdited] = useState<BalanceAttribute[] | null>(null);
 	const [reason, setReason] = useState("");
-	const others = useOthers(list, weapon.id);
-	const isChanged = !sameAttributes(weapon.attributes, after);
-	const key = suggestionKey(weapon.id, weapon.attributes, after);
+	const others = useOthers(list, id);
+	const rows = bans ? flipBan(now) : (edited ?? now);
+	const after = tidyDraft(list, rows);
+	const isChanged = !sameAttributes(now, after);
+	const key = suggestionKey(id, now, after);
 	const same = isChanged
 		? others.data?.find(
-				(item) => suggestionKey(weapon.id, item.before, item.after) === key
+				(item) => suggestionKey(id, item.before, item.after) === key
 			)
 		: undefined;
+	const todo = missing(list, {
+		isChanged,
+		isValid: bans || balanceProblems(list, after, now).length === 0,
+		reason,
+	});
 	const suggest = useMutation({
 		mutationFn: () =>
 			api.post<BalanceSuggestion>(`/api/balance/${list}/suggestions`, {
 				attributes: after,
 				base: version,
-				id: weapon.id,
+				id,
 				reason: reason.trim(),
 			}),
 		onError: (error) => {
@@ -193,32 +217,33 @@ function Suggestion({
 			router.refresh();
 			others.refetch().catch(() => undefined);
 		},
-		onSuccess: ({ id }) => {
+		onSuccess: (made) => {
 			toast.success("Your suggestion is open to votes.");
-			router.push(suggestionHref(id));
+			router.push(suggestionHref(made.id));
 		},
 	});
 	return (
-		<>
-			<section className="space-y-4 rounded-xl bg-card p-4">
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<div className="flex min-w-0 items-center gap-3">
-						<WeaponTile id={weapon.id} />
-						<h2 className="min-w-0 break-words font-semibold">{weapon.name}</h2>
+		<ChangeLayout
+			after={bans ? after : draftPreview(list, rows, now)}
+			id={id}
+			live={now}
+			name={name}
+		>
+			<section className="space-y-5 rounded-xl bg-card p-4">
+				{bans ? null : (
+					<div className="space-y-2">
+						<h2 className="font-semibold">
+							{isTextList(list) ? "Write the new text" : "Change its stats"}
+						</h2>
+						<BalanceFields
+							list={list}
+							live={now}
+							onChange={setEdited}
+							rows={rows}
+						/>
 					</div>
-					{onEdit ? (
-						<Button onClick={onEdit} variant="outline">
-							{isTextList(list) ? "Change text" : "Change attributes"}
-						</Button>
-					) : null}
-				</div>
-				{isChanged ? (
-					<AttributeChanges after={after} before={weapon.attributes} />
-				) : (
-					<p className="text-muted-foreground text-sm">
-						Nothing is changed yet.
-					</p>
 				)}
+				<ReasonField onChange={setReason} value={reason} />
 				{same ? (
 					<p
 						className="rounded-lg bg-warning/15 px-3 py-2 text-sm"
@@ -230,31 +255,61 @@ function Suggestion({
 						</Link>
 					</p>
 				) : null}
-				<div className="space-y-1">
-					<Label htmlFor="balance-reason">Why should it change?</Label>
-					<Textarea
-						id="balance-reason"
-						maxLength={BALANCE_REASON_MAX}
-						onChange={(event) => setReason(event.target.value)}
-						rows={3}
-						value={reason}
-					/>
-					<p className="text-muted-foreground text-xs">
-						{reason.length}/{BALANCE_REASON_MAX}
-					</p>
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+					<Button
+						aria-describedby={todo ? "balance-todo" : undefined}
+						busy={suggest.isPending}
+						className="max-sm:w-full"
+						disabled={Boolean(same) || todo !== null}
+						onClick={() => suggest.mutate()}
+					>
+						Open it to votes
+					</Button>
+					{todo ? (
+						<p className="text-muted-foreground text-sm" id="balance-todo">
+							{todo}
+						</p>
+					) : null}
 				</div>
-				<Button
-					busy={suggest.isPending}
-					disabled={!isChanged || Boolean(same) || reason.trim() === ""}
-					onClick={() => suggest.mutate()}
-				>
-					Open it to votes
-				</Button>
 			</section>
 			{others.data?.length ? (
 				<Others items={others.data} list={list} same={same} />
 			) : null}
-		</>
+		</ChangeLayout>
+	);
+}
+
+/** The way through the page, before anything is picked. */
+function Steps({ list, onPick }: { list: BalanceListId; onPick: () => void }) {
+	const item = listItem(list);
+	const change = isTextList(list)
+		? "Write the text the way it should be. The old one stays beside it."
+		: "Change its stats. You see before and after while you type.";
+	const steps = [
+		`Pick the ${item} you want to change.`,
+		isBanList(list) ? "Check if it gets banned or allowed again." : change,
+		"Say why, and open it to votes.",
+	];
+	return (
+		<section className="grid gap-5 rounded-xl bg-card p-5 sm:p-8">
+			<ol className="grid gap-4 sm:grid-cols-3 sm:gap-6">
+				{steps.map((step, at) => (
+					<li className="flex gap-3 sm:flex-col" key={step}>
+						<span
+							aria-hidden
+							className="grid size-8 shrink-0 place-items-center rounded-full bg-primary font-semibold text-primary-foreground tabular-nums"
+						>
+							{at + 1}
+						</span>
+						<p className="self-center sm:self-start">{step}</p>
+					</li>
+				))}
+			</ol>
+			<Button className="sm:justify-self-start" onClick={onPick} size="lg">
+				<SearchIcon data-icon="inline-start" />
+				Pick a {item}
+			</Button>
+		</section>
 	);
 }
 
@@ -269,19 +324,13 @@ export function SuggestForm({
 	weaponId: string | null;
 }) {
 	const router = useRouter();
-	const bans = isBanList(list);
 	const item = listItem(list);
-	const title = `Pick a ${item}`;
 	const weapons = useMemo(
 		() => balanceWeapons(list, live.changes),
 		[list, live.changes]
 	);
 	const [picked, setPicked] = useState(weaponId);
-	const [edited, setEdited] = useState<BalanceAttribute[] | null>(null);
 	const [picking, setPicking] = useState(false);
-	// Counts every opening, so the boxes start from the current values.
-	const [editor, setEditor] = useState({ id: 0, open: false });
-	const edit = () => setEditor(({ id }) => ({ id: id + 1, open: true }));
 	const index = useMemo(
 		() =>
 			searchIndex(weapons, ({ attributes, keys, name }) => ({
@@ -296,8 +345,6 @@ export function SuggestForm({
 	);
 	const toRow = useMemo(() => rowOf(list), [list]);
 	const weapon = weapons.find(({ id }) => id === picked);
-	const now = weapon?.attributes ?? [];
-	const after = bans ? flipBan(now) : (edited ?? now);
 	return (
 		<div className="space-y-4">
 			<div className="flex flex-wrap items-center gap-2">
@@ -305,57 +352,32 @@ export function SuggestForm({
 					list={list}
 					onPick={(next) => router.replace(suggestHref(next))}
 				/>
-				<Button
-					onClick={() => setPicking(true)}
-					variant={weapon ? "outline" : "default"}
-				>
-					{`Pick ${weapon ? "another" : "a"} ${item}`}
-				</Button>
+				{weapon ? (
+					<Button onClick={() => setPicking(true)} variant="outline">
+						Pick another {item}
+					</Button>
+				) : null}
 			</div>
 			{weapon ? (
-				<>
-					<Suggestion
-						after={after}
-						key={weapon.id}
-						list={list}
-						onEdit={bans ? null : edit}
-						version={live.version}
-						weapon={weapon}
-					/>
-					{bans ? null : (
-						<BalanceEditor
-							key={`edit-${editor.id}`}
-							list={list}
-							live={
-								attributesOf(list, live.changes, weapon.id) ?? weapon.attributes
-							}
-							onOpenChange={(open) => setEditor({ ...editor, open })}
-							onSave={setEdited}
-							open={editor.open}
-							saveLabel={
-								isTextList(list) ? "Use this text" : "Use these values"
-							}
-							weapon={{ ...weapon, attributes: after }}
-						/>
-					)}
-				</>
-			) : null}
+				<Suggestion
+					key={weapon.id}
+					list={list}
+					version={live.version}
+					weapon={weapon}
+				/>
+			) : (
+				<Steps list={list} onPick={() => setPicking(true)} />
+			)}
 			{picking ? (
 				<SearchPicker
 					{...pickWords(list)}
 					iconOf={iconOf}
 					index={index}
 					onOpenChange={setPicking}
-					onPick={({ id }) => {
-						setPicked(id);
-						setEdited(null);
-						if (!bans) {
-							edit();
-						}
-					}}
+					onPick={({ id }) => setPicked(id)}
 					open
 					rowOf={toRow}
-					title={title}
+					title={`Pick a ${item}`}
 				/>
 			) : null}
 		</div>

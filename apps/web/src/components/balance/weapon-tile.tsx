@@ -37,3 +37,31 @@ export function WeaponTile({
 		/>
 	);
 }
+
+/**
+ * The same picture large and in warm light, as on TF2's loadout screen: the
+ * dark metal of most weapons disappears on the site's dark cards (#1870).
+ * `className` gives it a size.
+ */
+export function WeaponStage({
+	className,
+	id,
+}: {
+	className?: string;
+	id: string;
+}) {
+	return (
+		<span
+			aria-hidden
+			className={cn(
+				"flex min-w-0 items-center justify-center overflow-hidden bg-[#a8916a] bg-[radial-gradient(ellipse_at_50%_42%,#f0e6cf,#cdb991_48%,#8d7854)] p-3 text-[#3c3222]",
+				className
+			)}
+		>
+			<WeaponTile
+				className="size-full rounded-none border-b-0 bg-none bg-transparent p-0 text-inherit [&>svg]:size-12"
+				id={id}
+			/>
+		</span>
+	);
+}

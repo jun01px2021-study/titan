@@ -3,7 +3,12 @@ import { balanceBase } from "@hype/contracts/balance/base";
 import { BALANCE_LIST_IDS, isTextList } from "@hype/contracts/balance/lists";
 import { loadSubtitles } from "@hype/contracts/balance/subtitles";
 
-import { balanceOverview, weaponFits } from "./overview";
+import {
+	balanceOverview,
+	joinVersions,
+	otherVersions,
+	weaponFits,
+} from "./overview";
 
 loadSubtitles();
 
@@ -57,4 +62,55 @@ test("a subtitle shows its live text in one row", () => {
 		name: first?.name,
 		stats: [{ text: "One Two", tone: "plain" }],
 	});
+});
+
+test("a Strange version with the same stats joins its weapon (#1870)", () => {
+	const all = balanceOverview("x1000", {
+		changes: [],
+		open: [{ id: "vote", weapon: "209" }],
+	});
+	const rows = joinVersions(all);
+	const named = (name: string) => rows.find((row) => row.name === name);
+	expect(named("Strange Pistol")).toBeUndefined();
+	expect(named("Pistol")?.versions).toEqual([
+		{ id: "209", name: "Strange Pistol", open: ["vote"], voted: false },
+	]);
+	expect(named("Pistol")?.search).toContain("Strange Pistol");
+	expect(named("Shotgun (Pyro)")?.versions).toHaveLength(1);
+	// Other stats: its own entry.
+	expect(named("Strange Fists")).toBeDefined();
+	expect(named("Fists")?.versions).toBeUndefined();
+});
+
+test("a Strange version that a vote changed stands alone again", () => {
+	const rows = joinVersions(
+		balanceOverview("x1000", {
+			changes: [
+				{ attributes: [{ name: "damage bonus", value: "2" }], id: "209" },
+			],
+			voted: ["209"],
+		})
+	);
+	expect(rows.find(({ id }) => id === "209")?.voted).toBe(true);
+});
+
+test("a weapon knows its Strange version and the other way round (#1870)", () => {
+	const all = balanceOverview("x1000", {
+		changes: [
+			{ attributes: [{ name: "damage bonus", value: "2" }], id: "209" },
+		],
+		open: [{ id: "vote", weapon: "209" }],
+	});
+	const pistol = all.find(({ name }) => name === "Pistol");
+	expect(otherVersions(all, pistol?.id ?? "")).toEqual([
+		{
+			id: "209",
+			name: "Strange Pistol",
+			open: ["vote"],
+			same: false,
+			voted: false,
+		},
+	]);
+	expect(otherVersions(all, "209").map(({ name }) => name)).toEqual(["Pistol"]);
+	expect(otherVersions(all, "nothing")).toEqual([]);
 });

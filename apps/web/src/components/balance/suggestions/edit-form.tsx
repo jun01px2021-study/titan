@@ -3,26 +3,27 @@
 // Change your own suggestion (#1825): its values start as they were suggested,
 // on top of what the servers have now. Saving starts the vote again.
 import { attributesOf, sameAttributes } from "@hype/contracts/balance/changes";
+import { balanceProblems } from "@hype/contracts/balance/limits";
 import { isBanList, isTextList } from "@hype/contracts/balance/lists";
 import {
-	BALANCE_REASON_MAX,
 	BALANCE_VOTE_DAYS,
 	type BalanceLive,
 	type BalanceSuggestion,
 	withSuggestion,
 } from "@hype/contracts/balance/suggestions";
 import { Button } from "@hype/ui/components/button";
-import { Label } from "@hype/ui/components/label";
-import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { AttributeChanges } from "@/components/balance/attribute-changes";
-import { BalanceEditor } from "@/components/balance/balance-editor";
+import { BalanceFields } from "@/components/balance/balance-fields";
 import { api, errorMessage } from "@/lib/api-client";
+import { draftPreview, tidyDraft } from "@/lib/balance/draft";
 import { toast } from "@/lib/toast";
+
+import { ChangeLayout } from "./change-layout";
+import { ReasonField } from "./reason-field";
 
 export function EditSuggestionForm({
 	live,
@@ -41,10 +42,11 @@ export function EditSuggestionForm({
 	} = suggestion;
 	const router = useRouter();
 	const now = attributesOf(list, live.changes, weapon.id) ?? before;
-	const [after, setAfter] = useState(() => withSuggestion(before, old, now));
+	const [rows, setRows] = useState(() => withSuggestion(before, old, now));
 	const [reason, setReason] = useState(oldReason);
-	// Counts every opening, so the boxes start from the current values.
-	const [editor, setEditor] = useState({ id: 0, open: false });
+	const bans = isBanList(list);
+	const after = tidyDraft(list, rows);
+	const isValid = bans || balanceProblems(list, after, now).length === 0;
 	const save = useMutation({
 		mutationFn: () =>
 			api.put<BalanceSuggestion>(`/api/balance/suggestions/${id}`, {
@@ -64,57 +66,45 @@ export function EditSuggestionForm({
 	});
 	const isSame = sameAttributes(after, old) && reason.trim() === oldReason;
 	return (
-		<section className="space-y-4 rounded-xl bg-card p-4">
-			{isBanList(list) ? null : (
-				<Button
-					onClick={() => setEditor((last) => ({ id: last.id + 1, open: true }))}
-					variant="outline"
-				>
-					{isTextList(list) ? "Change text" : "Change attributes"}
-				</Button>
-			)}
-			<AttributeChanges after={after} before={now} />
-			<div className="space-y-1">
-				<Label htmlFor="balance-edit-reason">Why should it change?</Label>
-				<Textarea
-					id="balance-edit-reason"
-					maxLength={BALANCE_REASON_MAX}
-					onChange={(event) => setReason(event.target.value)}
-					rows={3}
-					value={reason}
-				/>
-				<p className="text-muted-foreground text-xs">
-					{reason.length}/{BALANCE_REASON_MAX}
+		<ChangeLayout
+			after={bans ? after : draftPreview(list, rows, now)}
+			id={weapon.id}
+			live={now}
+			name={weapon.name}
+		>
+			<section className="space-y-5 rounded-xl bg-card p-4">
+				{bans ? null : (
+					<div className="space-y-2">
+						<h2 className="font-semibold">
+							{isTextList(list) ? "Write the new text" : "Change its stats"}
+						</h2>
+						<BalanceFields
+							list={list}
+							live={now}
+							onChange={setRows}
+							rows={rows}
+						/>
+					</div>
+				)}
+				<ReasonField onChange={setReason} value={reason} />
+				<p className="rounded-lg bg-warning/15 px-3 py-2 text-sm">
+					Saving clears the votes so far, tells the players who voted and starts
+					the {BALANCE_VOTE_DAYS} days again.
 				</p>
-			</div>
-			<p className="rounded-lg bg-warning/15 px-3 py-2 text-sm">
-				Saving clears the votes so far, tells the players who voted and starts
-				the {BALANCE_VOTE_DAYS} days again.
-			</p>
-			<Button
-				busy={save.isPending}
-				disabled={isSame || reason.trim() === "" || sameAttributes(after, now)}
-				onClick={() => save.mutate()}
-			>
-				Save the edit
-			</Button>
-			{isBanList(list) ? null : (
-				<BalanceEditor
-					key={editor.id}
-					list={list}
-					live={now}
-					onOpenChange={(open) => setEditor((last) => ({ ...last, open }))}
-					onSave={setAfter}
-					open={editor.open}
-					saveLabel={isTextList(list) ? "Use this text" : "Use these values"}
-					weapon={{
-						attributes: after,
-						id: weapon.id,
-						keys: [],
-						name: weapon.name,
-					}}
-				/>
-			)}
-		</section>
+				<Button
+					busy={save.isPending}
+					className="max-sm:w-full"
+					disabled={
+						!isValid ||
+						isSame ||
+						reason.trim() === "" ||
+						sameAttributes(after, now)
+					}
+					onClick={() => save.mutate()}
+				>
+					Save the edit
+				</Button>
+			</section>
+		</ChangeLayout>
 	);
 }

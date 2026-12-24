@@ -3,9 +3,12 @@
 // The stats of a weapon as TF2 shows them (#1818): one per line, blue for
 // good, red for bad. Every place with weapon stats uses this. The colours are
 // the game's, so they always stand on its dark panel, also on the light site.
+// A mark in front says the same without colour (#1870): up is good, down bad.
 import type { ItemStat } from "@hype/contracts/item-details";
 import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
+
+import { STAT_PANEL } from "./stat-panel";
 
 const TONES: Record<ItemStat["tone"], string> = {
 	bad: "text-[#ff4040]",
@@ -13,8 +16,32 @@ const TONES: Record<ItemStat["tone"], string> = {
 	plain: "text-[#ebe2ca]",
 };
 
-/** The panel of TF2's item tooltip. */
-export const STAT_PANEL = "rounded-lg bg-[rgb(36_32_28)] text-[#ebe2ca]";
+/** Up for good, down for bad, a dot for neither. */
+function ToneMark({ tone }: Pick<ItemStat, "tone">) {
+	if (tone === "plain") {
+		return (
+			<span
+				aria-hidden
+				className="ms-0.5 me-2 mt-[0.55em] inline-block size-1 shrink-0 rounded-full bg-current align-[0.2em] opacity-60"
+			/>
+		);
+	}
+	const isGood = tone === "good";
+	return (
+		<svg
+			aria-label={isGood ? "Good" : "Bad"}
+			className={cn(
+				"me-1.5 mt-[0.4em] inline-block size-2 shrink-0 align-[0.05em]",
+				!isGood && "rotate-180"
+			)}
+			fill="currentColor"
+			role="img"
+			viewBox="0 0 10 10"
+		>
+			<path d="M5 .8 9.8 9.2H.2z" />
+		</svg>
+	);
+}
 
 /** On a phone a longer list opens with a tap. */
 const FOLDED = 5;
@@ -30,6 +57,8 @@ export interface StatLinesProps {
 	label?: string;
 	/** Shows this many and counts the rest, where a tap means something else. */
 	max?: number;
+	/** Each stat on one line, cut at its end, where the full list is a tap away. */
+	oneLine?: boolean;
 	/** The place is TF2's dark panel already. */
 	onPanel?: boolean;
 	stats: readonly StatLine[];
@@ -45,6 +74,7 @@ export function StatText({
 }) {
 	return (
 		<span className={cn(TONES[stat.tone], className)} data-tone={stat.tone}>
+			<ToneMark tone={stat.tone} />
 			{stat.text}
 		</span>
 	);
@@ -58,6 +88,7 @@ export function StatLines({
 	label = "Weapon stats",
 	max,
 	onPanel = false,
+	oneLine = false,
 	stats,
 }: StatLinesProps) {
 	const [open, setOpen] = useState(false);
@@ -80,19 +111,24 @@ export function StatLines({
 				{shown.map((stat, at) => (
 					<li
 						className={cn(
-							"min-w-0 break-words",
+							"flex min-w-0",
 							TONES[stat.tone],
 							folds && !open && at >= FOLDED && "max-sm:hidden"
 						)}
 						data-tone={stat.tone}
 						key={stat.text}
 					>
-						{stat.text}
-						{stat.note ? (
-							<span className="block text-[#a49a8a] text-xs tabular-nums">
-								{stat.note}
-							</span>
-						) : null}
+						<ToneMark tone={stat.tone} />
+						<span
+							className={cn("min-w-0", oneLine ? "truncate" : "break-words")}
+						>
+							{stat.text}
+							{stat.note ? (
+								<span className="block text-[#a49a8a] text-xs tabular-nums">
+									{stat.note}
+								</span>
+							) : null}
+						</span>
 					</li>
 				))}
 			</ul>

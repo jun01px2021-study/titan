@@ -21,6 +21,19 @@ test("one line per stat, in the game's colours", () => {
 	expect(text).not.toContain("<button");
 });
 
+test("good and bad are told apart without colour too (#1870)", () => {
+	const text = html({ stats: stats(2) });
+	expect(text.split('aria-label="Good"')).toHaveLength(2);
+	expect(text.split('aria-label="Bad"')).toHaveLength(2);
+	const plain = html({ stats: [{ text: "Banned", tone: "plain" }] });
+	expect(plain).not.toContain('aria-label="Good"');
+});
+
+test("a card cuts a stat at the end of its line", () => {
+	expect(html({ oneLine: true, stats: stats(1) })).toContain("truncate");
+	expect(html({ stats: stats(1) })).not.toContain("truncate");
+});
+
 test("a long list folds on a phone and says how much is behind it", () => {
 	const text = html({ stats: stats(9) });
 	expect(text.split("<li")).toHaveLength(10);

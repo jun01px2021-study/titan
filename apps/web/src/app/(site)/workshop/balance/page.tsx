@@ -27,6 +27,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 
 import { LineOverview } from "@/components/balance/line-overview";
+import { BalanceListPicker } from "@/components/balance/list-picker";
 import {
 	SuggestionList,
 	suggestionQuery,
@@ -43,7 +44,7 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
-import { balanceOverview } from "@/lib/balance/overview";
+import { balanceOverview, joinVersions } from "@/lib/balance/overview";
 import { balanceTotals } from "@/lib/balance-totals";
 import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
@@ -51,6 +52,7 @@ import { getMe } from "@/lib/session";
 loadSubtitles();
 
 const PATH = "/workshop/balance";
+const RULES = `A vote runs ${BALANCE_VOTE_DAYS} days and passes with ${BALANCE_VOTES_MIN} votes or more, ${BALANCE_PASS_SHARE}% of them for it. Then staff decide.`;
 
 export const metadata: Metadata = pageMetadata({
 	description:
@@ -82,7 +84,7 @@ function Overview({
 }) {
 	const all = balanceOverview(list, live);
 	if (!isTextList(list)) {
-		return <WeaponOverview list={list} weapons={all} />;
+		return <WeaponOverview list={list} weapons={joinVersions(all)} />;
 	}
 	const shown =
 		EPISODES.find((value) => value === episode) ?? EPISODES[0] ?? "";
@@ -131,15 +133,18 @@ export default async function BalanceWorkshopPage({
 			<BackLink href="/workshop">Workshop</BackLink>
 			<PageHeader
 				actions={
-					<Link
-						className={buttonVariants()}
-						href={suggestHref(list, weapon?.id)}
-					>
-						<PlusIcon />
-						Suggest a change
-					</Link>
+					<>
+						<BalanceListPicker list={list} totals={totals} />
+						<Link
+							className={buttonVariants()}
+							href={suggestHref(list, weapon?.id)}
+						>
+							<PlusIcon />
+							Suggest a change
+						</Link>
+					</>
 				}
-				description={`${about(list)} ${note ? `${note} ` : ""}A vote runs ${BALANCE_VOTE_DAYS} days and passes with ${BALANCE_VOTES_MIN} votes or more and ${BALANCE_PASS_SHARE}% of them for it. Staff decide what goes into the game.`}
+				description={note ? `${about(list)} ${note}` : about(list)}
 				title={title}
 			/>
 			{weapon ? (
@@ -157,7 +162,7 @@ export default async function BalanceWorkshopPage({
 				pathname={PATH}
 				query={query}
 				result={result}
-				totals={totals}
+				rules={RULES}
 			>
 				{(suggestion) => (
 					<SuggestionCard

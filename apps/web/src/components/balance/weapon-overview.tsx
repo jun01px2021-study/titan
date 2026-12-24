@@ -1,62 +1,57 @@
 "use client";
 
 // Every weapon of a balance list with its live stats, below the votes
-// (#1785): search it, pick a class and slot, or start a vote from a weapon.
-import {
-	type BalanceListId,
-	isBanList,
-	isTextList,
-	listItemName,
-} from "@hype/contracts/balance/lists";
+// (#1785): one bar to search, sort and filter it, and a card for each (#1870).
+import { type BalanceListId, isBanList } from "@hype/contracts/balance/lists";
 import { filterByWords } from "@hype/contracts/search-words";
-import { Badge } from "@hype/ui/components/badge";
-import { Button, buttonVariants } from "@hype/ui/components/button";
-import { Label } from "@hype/ui/components/label";
+import { Button } from "@hype/ui/components/button";
 import { ListReset } from "@hype/ui/components/list-reset";
-import { OptionSelect } from "@hype/ui/components/option-select";
-import { Switch } from "@hype/ui/components/switch";
 import { useListMemory } from "@hype/ui/hooks/use-list-memory";
-import { defineList, flag, oneOf } from "@hype/ui/lib/list-memory";
-import { cn } from "@hype/ui/lib/utils";
-import Link from "next/link";
-import { useDeferredValue, useId, useState } from "react";
+import { defineList, flag, oneOf, word } from "@hype/ui/lib/list-memory";
+import { useDeferredValue, useMemo, useState } from "react";
 
-import { SearchField } from "@/components/admin/kit/controls";
+import { ListBar, ListLine, NoMatch } from "@/components/items/picker/list-bar";
 import { CLASSES } from "@/components/tf2/classes";
-import { StatLines } from "@/components/tf2/stat-lines";
 import type { OverviewWeapon } from "@/lib/balance/overview";
 import { countLabel } from "@/lib/format";
 
-import { openVotesHref, suggestHref } from "./suggestions/vote-links";
-import { WeaponTile } from "./weapon-tile";
+import { isVoted, OverviewCard, openVotes } from "./overview-card";
 
 const PAGE = 48;
-const TOUCH = "max-sm:h-11 pointer-coarse:h-11";
+/** All of them, as it is saved; the bar writes it as "". */
 const ANY = "any";
+const SEARCH_MAX = 80;
 
-const CLASS_OPTIONS = [
-	{ label: "All classes", value: ANY },
-	...CLASSES.map(({ id, name }) => ({ label: name, value: id as string })),
-];
-const SLOT_OPTIONS = [
-	{ label: "All slots", value: ANY },
-	{ label: "Primary", value: "primary" },
-	{ label: "Secondary", value: "secondary" },
-	{ label: "Melee", value: "melee" },
-	{ label: "Other", value: "other" },
-];
+const CLASS_NAMES = new Map<string, string>(
+	CLASSES.map(({ id, name }) => [id, name])
+);
+const SLOT_NAMES = new Map([
+	["primary", "Primary"],
+	["secondary", "Secondary"],
+	["melee", "Melee"],
+	["other", "Other"],
+]);
+
+const SORTS = ["votes", "name", "stats"] as const;
+type Sort = (typeof SORTS)[number];
+const SORT_LABELS: Record<Sort, string> = {
+	name: "Name, A to Z",
+	stats: "Most changed first",
+	votes: "Open votes first",
+};
 
 const OVERVIEW_LIST = defineList("balance-weapons", {
-	class: oneOf(
-		CLASS_OPTIONS.map(({ value }) => value),
-		ANY
-	),
-	slot: oneOf(
-		SLOT_OPTIONS.map(({ value }) => value),
-		ANY
-	),
+	class: oneOf([ANY, ...CLASS_NAMES.keys()], ANY),
+	search: word(),
+	slot: oneOf([ANY, ...SLOT_NAMES.keys()], ANY),
+	sort: oneOf<Sort>(SORTS, "votes"),
 	voted: flag(),
 });
+
+const facetsOf = (names: ReadonlyMap<string, string>) =>
+	[...names.keys()].map((value) => ({ value }));
+const CLASS_FACETS = facetsOf(CLASS_NAMES);
+const SLOT_FACETS = facetsOf(SLOT_NAMES);
 
 const textOf = ({ name, search, stats }: OverviewWeapon) =>
 	[name, ...stats.map(({ text }) => text), search].join(" ");
@@ -70,75 +65,15 @@ const fitsIn = (weapon: OverviewWeapon, cls: string, slot: string) =>
 		);
 	});
 
-/** What a weapon does now; of a ban or a subtitle one plain sentence. */
-function Now({
-	list,
-	stats,
-}: {
-	list: BalanceListId;
-	stats: OverviewWeapon["stats"];
-}) {
-	if (stats.length > 0 && !(isBanList(list) || isTextList(list))) {
-		return <StatLines stats={stats} />;
-	}
-	const none = isBanList(list) ? "Allowed" : "Same as in normal TF2";
-	return (
-		<p className="break-words text-muted-foreground text-sm">
-			{stats.map(({ text }) => text).join(" · ") || none}
-		</p>
-	);
-}
+const byName = (a: OverviewWeapon, b: OverviewWeapon) =>
+	a.name.localeCompare(b.name, "en");
 
-/** One weapon or subtitle as it is now, with the ways to its votes. */
-export function OverviewCard({
-	list,
-	weapon: { id, name, open, stats, voted },
-}: {
-	list: BalanceListId;
-	weapon: OverviewWeapon;
-}) {
-	return (
-		<li className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-3">
-			<div className="flex min-w-0 gap-3">
-				<WeaponTile id={id} />
-				<div className="grid min-w-0 flex-1 content-start gap-1.5">
-					<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-						<h3 className="min-w-0 break-words font-medium text-sm">{name}</h3>
-						{voted ? <Badge variant="secondary">Changed by votes</Badge> : null}
-					</div>
-					<Now list={list} stats={stats} />
-				</div>
-			</div>
-			<div className="mt-auto flex flex-wrap justify-end gap-2">
-				{open.length > 0 ? (
-					<Link
-						className={cn(
-							buttonVariants({ size: "sm", variant: "secondary" }),
-							TOUCH
-						)}
-						href={openVotesHref(list, id, open)}
-						prefetch={false}
-					>
-						{open.length > 1
-							? `See ${open.length} open votes`
-							: "See open vote"}
-					</Link>
-				) : null}
-				<Link
-					aria-label={`Suggest a change of ${listItemName(list, name)}`}
-					className={cn(
-						buttonVariants({ size: "sm", variant: "outline" }),
-						TOUCH
-					)}
-					href={suggestHref(list, id)}
-					prefetch={false}
-				>
-					Suggest a change
-				</Link>
-			</div>
-		</li>
-	);
-}
+const COMPARE: Record<Sort, (a: OverviewWeapon, b: OverviewWeapon) => number> =
+	{
+		name: byName,
+		stats: (a, b) => b.stats.length - a.stats.length || byName(a, b),
+		votes: (a, b) => openVotes(b).length - openVotes(a).length || byName(a, b),
+	};
 
 export function WeaponOverview({
 	list,
@@ -147,116 +82,113 @@ export function WeaponOverview({
 	list: BalanceListId;
 	weapons: readonly OverviewWeapon[];
 }) {
-	const votedId = useId();
 	const bans = isBanList(list);
-	const [search, setSearch] = useState("");
 	const [limit, setLimit] = useState(PAGE);
 	const { changed, pending, reset, set, values } = useListMemory(OVERVIEW_LIST);
-	const query = useDeferredValue(search);
-	const shown = filterByWords(weapons, query, textOf).filter(
+	const query = useDeferredValue(values.search);
+	const sorted = useMemo(
+		() => weapons.toSorted(COMPARE[values.sort]),
+		[weapons, values.sort]
+	);
+	const shown = filterByWords(sorted, query, textOf).filter(
 		(weapon) =>
-			(!values.voted || weapon.voted) &&
+			(!values.voted || isVoted(weapon)) &&
 			fitsIn(weapon, values.class, values.slot)
 	);
-	const votes = weapons.reduce((sum, { open }) => sum + open.length, 0);
-	const byVotes = weapons.filter(({ voted }) => voted).length;
+	const byVotes = weapons.filter(isVoted).length;
 	const pick = (change: Partial<typeof values>) => {
 		set(change);
 		setLimit(PAGE);
 	};
+	const clear = () => pick({ class: ANY, search: "", slot: ANY, voted: false });
+	const all = countLabel(weapons.length, "weapon");
 	return (
 		<section aria-labelledby="weapons" className="mt-10 space-y-4">
-			<div>
-				<h2 className="scroll-mt-20 font-semibold text-xl" id="weapons">
-					{bans
-						? "Every weapon, banned or allowed now"
-						: "Every weapon and its stats now"}
-				</h2>
-				<p className="text-muted-foreground text-sm">
-					{[
-						countLabel(weapons.length, "weapon"),
-						countLabel(votes, "open vote"),
-						`${byVotes} changed by votes`,
-					].join(" · ")}
-				</p>
-			</div>
-			<div
-				className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 p-2"
-				{...pending}
-			>
-				<SearchField
-					className="max-sm:basis-full max-sm:[&_input]:h-11"
-					label="Search weapons"
-					onChange={(next) => {
-						setSearch(next);
-						setLimit(PAGE);
+			<h2 className="scroll-mt-20 font-semibold text-xl" id="weapons">
+				{bans ? "Banned or allowed now" : "Every weapon and its stats now"}
+			</h2>
+			<div className="space-y-2" {...pending}>
+				<ListBar
+					action={
+						<ListReset
+							changed={changed}
+							onReset={() => {
+								reset();
+								setLimit(PAGE);
+							}}
+						/>
+					}
+					filters={[
+						{
+							anyLabel: "All classes",
+							display: (value) => CLASS_NAMES.get(value) ?? value,
+							facets: CLASS_FACETS,
+							label: "Class",
+							onChange: (value) => pick({ class: value || ANY }),
+							value: values.class === ANY ? "" : values.class,
+						},
+						{
+							anyLabel: "All slots",
+							display: (value) => SLOT_NAMES.get(value) ?? value,
+							facets: SLOT_FACETS,
+							label: "Slot",
+							onChange: (value) => pick({ slot: value || ANY }),
+							value: values.slot === ANY ? "" : values.slot,
+						},
+					]}
+					noun="weapons"
+					onClear={clear}
+					pills={[
+						{
+							label: "Changed by votes",
+							on: values.voted,
+							onChange: (on) => pick({ voted: on }),
+						},
+					]}
+					search={{
+						label: "Search weapons",
+						onChange: (next) => pick({ search: next.slice(0, SEARCH_MAX) }),
+						placeholder: bans ? "Weapon, or banned" : "Weapon or stat",
+						value: values.search,
 					}}
-					placeholder={bans ? "Weapon, or banned" : "Weapon or stat"}
-					value={search}
-				/>
-				<div className="max-sm:flex-1">
-					<OptionSelect
-						aria-label="Class"
-						className="sm:w-36"
-						onValueChange={(next) => pick({ class: next })}
-						options={CLASS_OPTIONS}
-						value={values.class}
-					/>
-				</div>
-				<div className="max-sm:flex-1">
-					<OptionSelect
-						aria-label="Slot"
-						className="sm:w-36"
-						onValueChange={(next) => pick({ slot: next })}
-						options={SLOT_OPTIONS}
-						value={values.slot}
-					/>
-				</div>
-				<div className="flex h-11 items-center gap-2 px-1">
-					<Switch
-						checked={values.voted}
-						id={votedId}
-						onCheckedChange={(next) => pick({ voted: next })}
-					/>
-					<Label htmlFor={votedId}>Changed by votes</Label>
-				</div>
-				<ListReset
-					changed={changed || search !== ""}
-					className={TOUCH}
-					onReset={() => {
-						setSearch("");
-						setLimit(PAGE);
-						reset();
+					shown={shown.length}
+					sort={{
+						labels: bans
+							? { ...SORT_LABELS, stats: "Banned first" }
+							: SORT_LABELS,
+						onChange: (next) => pick({ sort: next as Sort }),
+						options: SORTS,
+						value: values.sort,
 					}}
 				/>
+				<ListLine
+					status={
+						shown.length === weapons.length ? all : `${shown.length} of ${all}`
+					}
+				/>
 			</div>
-			<div className="space-y-3" {...pending}>
-				<p
-					aria-live="polite"
-					className="text-muted-foreground text-sm"
-					role="status"
-				>
-					{shown.length === weapons.length
-						? null
-						: `${shown.length} of ${countLabel(weapons.length, "weapon")}`}
-				</p>
+			<div className="space-y-4" {...pending}>
 				{shown.length === 0 ? (
-					<p className="rounded-xl bg-muted/40 p-6 text-center text-sm">
-						{values.voted && byVotes === 0
-							? "No vote has changed a weapon of this list yet."
-							: "No weapon fits this search and these filters."}
-					</p>
-				) : null}
-				<ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-					{shown.slice(0, limit).map((weapon) => (
-						<OverviewCard key={weapon.id} list={list} weapon={weapon} />
-					))}
-				</ul>
+					<NoMatch
+						onClear={clear}
+						title={
+							values.voted && byVotes === 0
+								? "No vote has changed a weapon of this list yet"
+								: "No weapon matches"
+						}
+					/>
+				) : (
+					<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+						{shown.slice(0, limit).map((weapon) => (
+							<OverviewCard key={weapon.id} list={list} weapon={weapon} />
+						))}
+					</ul>
+				)}
 				{shown.length > limit ? (
 					<Button
-						className={TOUCH}
+						className="max-sm:w-full"
 						onClick={() => setLimit(limit + PAGE)}
-						variant="outline"
+						variant="secondary"
 					>
 						Show more
 					</Button>

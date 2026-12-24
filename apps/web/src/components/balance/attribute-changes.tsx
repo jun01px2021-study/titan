@@ -10,7 +10,8 @@ import type { ItemStat } from "@hype/contracts/item-details";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
 
-import { STAT_PANEL, StatText } from "@/components/tf2/stat-lines";
+import { StatText } from "@/components/tf2/stat-lines";
+import { STAT_PANEL } from "@/components/tf2/stat-panel";
 import { type StatChange, statChange } from "@/lib/balance/stat-words";
 import { countLabel } from "@/lib/format";
 

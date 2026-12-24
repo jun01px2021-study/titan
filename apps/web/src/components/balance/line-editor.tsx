@@ -1,18 +1,9 @@
 "use client";
 
-// The text of one subtitle (#1706): the text players read now beside the new
-// one, with how much of it still fits on the screen.
-import {
-	textBytes,
-	textProblem,
-	tidyText,
-} from "@hype/contracts/balance/line-text";
-import {
-	BALANCE_TEXT_BREAKS_MAX,
-	BALANCE_TEXT_MAX,
-	LINE_TEXT,
-	lineText,
-} from "@hype/contracts/balance/lists";
+// The text of one subtitle in a window (#1706), for staff: the text players
+// read now beside the new one.
+import { textProblem, tidyText } from "@hype/contracts/balance/line-text";
+import { LINE_TEXT, lineText } from "@hype/contracts/balance/lists";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -22,10 +13,9 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { Label } from "@hype/ui/components/label";
-import { Textarea } from "@hype/ui/components/textarea";
-import { useId, useState } from "react";
+import { useState } from "react";
 
+import { LineField } from "@/components/balance/line-field";
 import type { EditorProps } from "@/components/balance/weapon-editor";
 import { WeaponTile } from "@/components/balance/weapon-tile";
 
@@ -37,11 +27,9 @@ export function LineEditor({
 	saveLabel,
 	weapon,
 }: Omit<EditorProps, "list">) {
-	const id = useId();
 	const [text, setText] = useState(lineText(weapon.attributes));
 	const now = lineText(live);
 	const tidy = tidyText(text);
-	const problem = textProblem(text);
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-2xl">
@@ -61,28 +49,7 @@ export function LineEditor({
 							{now}
 						</p>
 					</section>
-					<div className="grid gap-1.5">
-						<Label htmlFor={id}>New text</Label>
-						<Textarea
-							aria-describedby={`${id}-note`}
-							aria-invalid={problem ? true : undefined}
-							id={id}
-							onChange={(event) => setText(event.target.value)}
-							rows={5}
-							value={text}
-						/>
-						<p
-							className={
-								problem
-									? "text-destructive text-xs"
-									: "text-muted-foreground text-xs"
-							}
-							id={`${id}-note`}
-						>
-							{problem ??
-								`${textBytes(tidy)} of ${BALANCE_TEXT_MAX} characters, ${BALANCE_TEXT_BREAKS_MAX + 1} rows at most`}
-						</p>
-					</div>
+					<LineField onChange={setText} value={text} />
 				</div>
 				<DialogFooter>
 					{tidy === now ? null : (
@@ -91,7 +58,7 @@ export function LineEditor({
 						</Button>
 					)}
 					<Button
-						disabled={problem !== null}
+						disabled={textProblem(text) !== null}
 						onClick={() => {
 							onSave([{ name: LINE_TEXT, value: tidy }]);
 							onOpenChange(false);

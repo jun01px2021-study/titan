@@ -73,7 +73,7 @@ export default async function SuggestChangePage({
 	]);
 	const { note } = BALANCE_LISTS[list];
 	return (
-		<PageContainer className="max-w-4xl">
+		<PageContainer className="max-w-6xl">
 			<BackLink href={votesHref(list)}>{votesTitle(list)}</BackLink>
 			<PageHeader
 				description={`${howTo(list)} ${note ? `${note} ` : ""}Players vote on it, then staff decide.`}

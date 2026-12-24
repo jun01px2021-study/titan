@@ -1,15 +1,18 @@
 import { sameAttributes } from "@hype/contracts/balance/changes";
+import { isLineId } from "@hype/contracts/balance/lists";
 import type { BalanceSuggestion } from "@hype/contracts/balance/suggestions";
 import { Badge } from "@hype/ui/components/badge";
+import { ClockIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AttributeChanges } from "@/components/balance/attribute-changes";
-import { WeaponTile } from "@/components/balance/weapon-tile";
+import { WeaponStage } from "@/components/balance/weapon-tile";
 import { PlayerRole } from "@/components/player/player-level";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { VoteControl } from "@/components/workshop/vote-control";
-import { formatNumber } from "@/lib/format";
+
+import { SuggestionVote } from "./suggestion-vote";
+import { VoteSplit } from "./vote-split";
 
 const STATUS: Record<
 	BalanceSuggestion["status"],
@@ -57,37 +60,58 @@ export function SuggestionEdited({
 	) : null;
 }
 
-/** The arrows while the vote runs, the result after it. */
+/** The vote itself while it runs, the result after it. */
 export function SuggestionVotes({
+	signIn,
 	suggestion: { author, downvotes, id, myVote, status, upvotes },
 	viewerId,
 }: {
+	/** In place of the buttons, for somebody who is not signed in. */
+	signIn?: ReactNode;
 	suggestion: BalanceSuggestion;
 	viewerId: string | null;
 }) {
 	return status === "open" ? (
-		<VoteControl
+		<SuggestionVote
+			id={id}
 			initial={{ downvotes, myVote, upvotes }}
 			own={viewerId === author.id}
-			ownText="You cannot vote on your own suggestion"
-			path={`/api/balance/suggestions/${id}/vote`}
-			submissionId={id}
+			signIn={signIn}
 		/>
 	) : (
-		<p className="text-muted-foreground text-sm tabular-nums">
-			{formatNumber(upvotes)} for, {formatNumber(downvotes)} against
-		</p>
+		<VoteSplit closed downvotes={downvotes} upvotes={upvotes} />
 	);
 }
 
-/** Who suggested it, and when its vote ends or ended. */
+/** How long the vote still runs, or where it ended. */
+export function SuggestionState({
+	suggestion: { closesAt, edited, status },
+}: {
+	suggestion: BalanceSuggestion;
+}) {
+	return (
+		<span className="flex flex-wrap items-center gap-1">
+			{status === "open" ? (
+				<Badge variant="secondary">
+					<ClockIcon data-icon="inline-start" />
+					<RelativeTime date={closesAt} prefix="Vote ends" />
+				</Badge>
+			) : (
+				<SuggestionStatus status={status} />
+			)}
+			{edited ? <Badge variant="outline">Edited</Badge> : null}
+		</span>
+	);
+}
+
+/** Who suggested it, and when its vote ended. A span: a page has it in its description. */
 export function SuggestionByline({
 	suggestion: { author, closesAt, decidedAt, status },
 }: {
 	suggestion: BalanceSuggestion;
 }) {
 	return (
-		<p className="text-muted-foreground text-xs">
+		<span className="block min-w-0 break-words text-muted-foreground text-xs">
 			By{" "}
 			{author.steamId ? (
 				<>
@@ -103,19 +127,20 @@ export function SuggestionByline({
 			) : (
 				author.name
 			)}
-			{" · "}
-			{decidedAt ? (
-				<RelativeTime
-					date={decidedAt}
-					prefix={status === "withdrawn" ? "Taken back" : "Decided"}
-				/>
-			) : (
-				<RelativeTime
-					date={closesAt}
-					prefix={status === "open" ? "Vote ends" : "Vote ended"}
-				/>
+			{status === "open" ? null : (
+				<>
+					{" · "}
+					{decidedAt ? (
+						<RelativeTime
+							date={decidedAt}
+							prefix={status === "withdrawn" ? "Taken back" : "Decided"}
+						/>
+					) : (
+						<RelativeTime date={closesAt} prefix="Vote ended" />
+					)}
+				</>
 			)}
-		</p>
+		</span>
 	);
 }
 
@@ -138,7 +163,7 @@ export function SuggestionValues({
 	);
 }
 
-/** One suggestion in a list. */
+/** One suggestion in a list: the change, the time left and the vote. */
 export function SuggestionCard({
 	actions,
 	suggestion,
@@ -151,27 +176,34 @@ export function SuggestionCard({
 	title: ReactNode;
 	viewerId: string | null;
 }) {
+	const { note, reason, weapon } = suggestion;
 	return (
 		<li className="flex min-w-0 flex-col gap-3 rounded-xl bg-card p-4">
-			<div className="flex items-start justify-between gap-3">
-				<div className="flex min-w-0 items-center gap-3">
-					<WeaponTile id={suggestion.weapon.id} />
-					<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-						<h2 className="min-w-0 break-words font-medium">{title}</h2>
-						<SuggestionStatus status={suggestion.status} />
-						{suggestion.edited ? <Badge variant="outline">Edited</Badge> : null}
-					</div>
+			<div className="flex min-w-0 gap-3">
+				{isLineId(weapon.id) ? null : (
+					<WeaponStage
+						className="size-20 shrink-0 rounded-lg p-1.5"
+						id={weapon.id}
+					/>
+				)}
+				<div className="grid min-w-0 flex-1 content-center gap-1.5">
+					<h3 className="break-words font-semibold text-lg leading-tight">
+						{title}
+					</h3>
+					<SuggestionState suggestion={suggestion} />
+					<SuggestionByline suggestion={suggestion} />
 				</div>
-				<SuggestionVotes suggestion={suggestion} viewerId={viewerId} />
 			</div>
 			<SuggestionValues suggestion={suggestion} />
-			<p className="break-words text-sm">{suggestion.reason}</p>
-			{suggestion.note ? (
+			<p className="break-words text-sm">{reason}</p>
+			{note ? (
 				<p className="break-words rounded-lg bg-tint px-3 py-2 text-sm">
-					Staff: {suggestion.note}
+					Staff: {note}
 				</p>
 			) : null}
-			<SuggestionByline suggestion={suggestion} />
+			<div className="mt-auto pt-1">
+				<SuggestionVotes suggestion={suggestion} viewerId={viewerId} />
+			</div>
 			{actions}
 		</li>
 	);

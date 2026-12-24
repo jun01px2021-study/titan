@@ -12,13 +12,9 @@ import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 
-import {
-	BalanceListSelect,
-	type BalanceTotals,
-} from "@/components/balance/list-select";
 import { RememberedReset } from "@/components/site/remembered-list";
 
-import { listParams, votesHref } from "./vote-links";
+import { listParams } from "./vote-links";
 
 const VIEWS: readonly { label: string; value: BalanceSuggestionView }[] = [
 	{ label: "Voting", value: "open" },
@@ -35,7 +31,7 @@ export function SuggestionControls({
 	list,
 	pathname,
 	sort,
-	totals,
+	sorts,
 	view,
 	weapon,
 }: {
@@ -45,8 +41,8 @@ export function SuggestionControls({
 	list?: BalanceListId;
 	pathname: string;
 	sort: BalanceSuggestionSort;
-	/** Shown with the lists. */
-	totals?: BalanceTotals;
+	/** Whether there is more than one to put in order. */
+	sorts: boolean;
 	view: BalanceSuggestionView;
 	weapon?: string;
 }) {
@@ -65,14 +61,7 @@ export function SuggestionControls({
 		router.push((query ? `${pathname}?${query}` : pathname) as Route);
 	};
 	return (
-		<div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 p-2">
-			{list ? (
-				<BalanceListSelect
-					list={list}
-					onPick={(next) => router.push(votesHref(next))}
-					totals={totals}
-				/>
-			) : null}
+		<div className="flex flex-wrap items-center gap-2">
 			<ToggleGroup
 				aria-label="Show"
 				onValueChange={(picked) => {
@@ -90,7 +79,7 @@ export function SuggestionControls({
 					</ToggleGroupItem>
 				))}
 			</ToggleGroup>
-			<div className="ml-auto flex flex-wrap items-center gap-2">
+			{sorts || sort !== "new" ? (
 				<OptionSelect
 					aria-label="Sort"
 					className="w-40"
@@ -98,8 +87,9 @@ export function SuggestionControls({
 					options={SORTS}
 					value={sort}
 				/>
-				<RememberedReset />
-			</div>
+			) : null}
+			{/* A view of one list: its Reset would open the first list. */}
+			{list ? null : <RememberedReset />}
 		</div>
 	);
 }

@@ -46,6 +46,145 @@ const VALUES: Readonly<Record<string, Readonly<Record<number, string>>>> = {
 	},
 };
 
+const NUMBER = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const BIG_NUMBER = /(?<![\d.,])\d{4,}(?![\d.])/g;
+
+const grouped = (text: string) =>
+	text.replace(BIG_NUMBER, (digits) => NUMBER.format(Number(digits)));
+
+/** From this many times on, "3,000× damage" reads better than "+299900%". */
+const MANY_TIMES = 10;
+/** Below this a percentage rounds to "−100%". */
+const HARDLY = 0.005;
+
+/** From one value to another, and what happens in play there. */
+type InPlay = readonly [
+	from: number,
+	to: number,
+	says: string,
+	/** Where the game's own good or bad does not fit such a value. */
+	tone?: ItemStat["tone"],
+];
+
+const NONE = Number.NEGATIVE_INFINITY;
+const ALL = Number.POSITIVE_INFINITY;
+const INSTANT_RELOAD: readonly InPlay[] = [[NONE, 0, "Reloads instantly"]];
+const NO_DELAY: readonly InPlay[] = [[NONE, 0, "No delay between shots"]];
+
+/**
+ * Extreme values, as what a player sees (#1870): a push of −999999 is "Slams
+ * enemies into the ground on hit". `#` is the value without its sign.
+ */
+const IN_PLAY: Readonly<Record<string, readonly InPlay[]>> = {
+	"active health degen": [[NONE, -50, "Lose # health every second"]],
+	"apply look velocity on damage": [
+		[NONE, -500, "Pulls enemies towards you on hit"],
+		[1000, ALL, "Throws enemies far away on hit"],
+	],
+	"apply z velocity on damage": [
+		[NONE, -1000, "Slams enemies into the ground on hit"],
+		[1000, ALL, "Launches enemies high into the air on hit"],
+	],
+	"bleeding duration": [[600, ALL, "Enemies bleed until they die or heal"]],
+	"blast radius increased": [
+		[200, ALL, "Explosions reach across the whole map"],
+	],
+	"cloak consume rate decreased": [[0, 0.01, "Cloak hardly ever runs out"]],
+	"damage force reduction": [[NONE, 0, "Damage does not push you"]],
+	"damage penalty": [[NONE, 0, "Deals no damage"]],
+	"deploy time decreased": [[NONE, 0, "Ready the moment you switch to it"]],
+	"effect bar recharge rate increased": [[NONE, 0, "Recharges instantly"]],
+	"faster reload rate": INSTANT_RELOAD,
+	"fire rate bonus": NO_DELAY,
+	"fire rate bonus hidden": NO_DELAY,
+	"fire rate bonus with reduced health": [
+		[NONE, 0, "No delay between shots at low health"],
+	],
+	"fire rate penalty": [[100, ALL, "One shot, then a very long wait"]],
+	"health drain": [[NONE, -200, "Lose # health every second"]],
+	"hidden maxhealth non buffed": [[NONE, -1000, "−# max health"]],
+	"jarate duration": [[600, ALL, "Jarate on hit that almost never dries"]],
+	"max health additive penalty": [[NONE, -1000, "−# max health"]],
+	"maxammo primary increased": [[100, ALL, "Almost endless primary ammo"]],
+	"maxammo secondary increased": [[100, ALL, "Almost endless secondary ammo"]],
+	"melee range multiplier": [[500, ALL, "Melee hits reach across the map"]],
+	"minigun spinup time decreased": [[NONE, 0, "Spins up instantly"]],
+	"minigun spinup time increased": [[100, ALL, "Almost never spins up"]],
+	"mult airblast refire time": [[NONE, 0, "No delay between airblasts"]],
+	"mult cloak rate": [[NONE, 0, "Cloaks instantly", "good"]],
+	"mult decloak rate": [[NONE, 0, "Decloaks instantly"]],
+	"overheal decay bonus": [[10, ALL, "Overheal almost never fades", "good"]],
+	"reload time decreased": INSTANT_RELOAD,
+	"reload time increased hidden": INSTANT_RELOAD,
+	"single wep deploy time decreased": [
+		[NONE, 0, "Ready the moment you switch to it"],
+	],
+	"sticky arm time bonus": [[NONE, -0.8, "Stickybombs arm instantly"]],
+	"weapon spread bonus": [[NONE, 0, "Shots fly perfectly straight"]],
+};
+
+const DAMAGE_TAKEN =
+	/^dmg taken (?:from (blast|bullets|crit|fire) )?(?:increased|reduced)$/;
+const DAMAGE_FROM: Readonly<Record<string, string>> = {
+	blast: "explosions",
+	bullets: "bullets",
+	crit: "critical hits",
+	fire: "fire",
+};
+
+function damageTaken(name: string, n: number): string | null {
+	const match = DAMAGE_TAKEN.exec(name);
+	if (!match) {
+		return null;
+	}
+	const from = DAMAGE_FROM[match[1] ?? ""];
+	if (n <= 0) {
+		return from ? `Immune to ${from}` : "Takes no damage";
+	}
+	return n >= MANY_TIMES
+		? `Takes ${NUMBER.format(n)}× damage${from ? ` from ${from}` : ""}`
+		: null;
+}
+
+interface Played {
+	text: string;
+	tone?: ItemStat["tone"];
+}
+
+/** What an extreme value does in play; null for a normal one. */
+function inPlay(
+	{ name, value }: BalanceAttribute,
+	info: AttributeInfo | null
+): Played | null {
+	const n = Number(value);
+	if (value.trim() === "" || Number.isNaN(n)) {
+		return null;
+	}
+	const key = name.trim().toLowerCase();
+	const own = IN_PLAY[key]?.find(([from, to]) => n >= from && n <= to);
+	if (own) {
+		const [, , says, tone] = own;
+		return { text: says.replace("#", NUMBER.format(Math.abs(n))), tone };
+	}
+	const text = damageTaken(key, n) ?? manyOrNone(n, info);
+	return text ? { text } : null;
+}
+
+/** "3,000× damage", "No damage to players", for what counts in percent. */
+function manyOrNone(n: number, info: AttributeInfo | null): string | null {
+	if (!(info?.kind === "times" && info.says.startsWith("% "))) {
+		return null;
+	}
+	const what = info.says.slice(2);
+	if (n <= 0) {
+		return `No ${what}`;
+	}
+	if (n < HARDLY) {
+		return `Almost no ${what}`;
+	}
+	return n >= MANY_TIMES ? `${NUMBER.format(n)}× ${what}` : null;
+}
+
 /** It does something or it does not; its number says no more. */
 const isSwitch = ({ kind, says }: AttributeInfo) =>
 	kind === "switch" || says === "" || MODE.test(says);
@@ -114,12 +253,18 @@ export function statLine(attribute: BalanceAttribute): ItemStat {
 	}
 	const info = attributeInfo(name);
 	const shown = namedStat(name, value);
-	if (shown && !(info && saysMore(info, shown.text))) {
-		return shown;
+	const tone = shown?.tone ?? hiddenTone(name, Number(value), normalOf(info));
+	const played = inPlay(attribute, info);
+	if (played) {
+		return { text: played.text, tone: played.tone ?? tone };
 	}
 	return {
-		text: catalogWords(attribute),
-		tone: shown?.tone ?? hiddenTone(name, Number(value), normalOf(info)),
+		text: grouped(
+			shown && !(info && saysMore(info, shown.text))
+				? shown.text
+				: catalogWords(attribute)
+		),
+		tone,
 	};
 }
 

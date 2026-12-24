@@ -10,12 +10,13 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useState } from "react";
 
-import { SearchField } from "@/components/admin/kit/controls";
+import { FilterField } from "@/components/items/picker/facet-select";
+import { ListBar, ListLine, NoMatch } from "@/components/items/picker/list-bar";
 import type { OverviewWeapon } from "@/lib/balance/overview";
 import { countLabel } from "@/lib/format";
 
+import { OverviewCard } from "./overview-card";
 import { episodeHref } from "./suggestions/vote-links";
-import { OverviewCard } from "./weapon-overview";
 
 const PAGE = 48;
 
@@ -38,59 +39,68 @@ export function LineOverview({
 	const [search, setSearch] = useState("");
 	const [limit, setLimit] = useState(PAGE);
 	const shown = filterByWords(lines, useDeferredValue(search), textOf);
+	const all = countLabel(lines.length, "subtitle");
+	const find = (next: string) => {
+		setSearch(next);
+		setLimit(PAGE);
+	};
 	return (
 		<section aria-labelledby="subtitles" className="mt-10 space-y-4">
-			<div>
-				<h2 className="scroll-mt-20 font-semibold text-xl" id="subtitles">
-					The subtitles of episode {episode} now
-				</h2>
-				<p className="text-muted-foreground text-sm" role="status">
-					{shown.length === lines.length
-						? countLabel(lines.length, "subtitle")
-						: `${shown.length} of ${countLabel(lines.length, "subtitle")}`}
-				</p>
-			</div>
-			<div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 p-2">
-				<SearchField
-					className="max-sm:basis-full max-sm:[&_input]:h-11"
-					label="Search subtitles of this episode"
-					onChange={(next) => {
-						setSearch(next);
-						setLimit(PAGE);
+			<h2 className="scroll-mt-20 font-semibold text-xl" id="subtitles">
+				The subtitles of episode {episode} now
+			</h2>
+			<div className="space-y-2">
+				<ListBar
+					extra={(inDrawer) => (
+						<FilterField label="Episode" show={inDrawer}>
+							<OptionSelect
+								aria-label="Episode"
+								className={inDrawer ? undefined : "w-40"}
+								onValueChange={(next) =>
+									router.push(episodeHref(list, next), { scroll: false })
+								}
+								options={episodes.map((value) => ({
+									label: `Episode ${value}`,
+									value,
+								}))}
+								value={episode}
+							/>
+						</FilterField>
+					)}
+					filters={[]}
+					noun="subtitles"
+					onClear={() => find("")}
+					search={{
+						label: "Search subtitles of this episode",
+						onChange: find,
+						placeholder: "A few words of the text",
+						value: search,
 					}}
-					placeholder="A few words of the text"
-					value={search}
+					shown={shown.length}
 				/>
-				<div className="max-sm:flex-1">
-					<OptionSelect
-						aria-label="Episode"
-						className="sm:w-40"
-						onValueChange={(next) =>
-							router.push(episodeHref(list, next), { scroll: false })
-						}
-						options={episodes.map((value) => ({
-							label: `Episode ${value}`,
-							value,
-						}))}
-						value={episode}
-					/>
-				</div>
+				<ListLine
+					status={
+						shown.length === lines.length ? all : `${shown.length} of ${all}`
+					}
+				/>
 			</div>
 			{shown.length === 0 ? (
-				<p className="rounded-xl bg-muted/40 p-6 text-center text-sm">
-					No subtitle of this episode has these words.
-				</p>
-			) : null}
-			<ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-				{shown.slice(0, limit).map((line) => (
-					<OverviewCard key={line.id} list={list} weapon={line} />
-				))}
-			</ul>
+				<NoMatch
+					onClear={() => find("")}
+					title="No subtitle of this episode has these words"
+				/>
+			) : (
+				<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+					{shown.slice(0, limit).map((line) => (
+						<OverviewCard key={line.id} list={list} weapon={line} />
+					))}
+				</ul>
+			)}
 			{shown.length > limit ? (
 				<Button
-					className="pointer-coarse:h-11 max-sm:h-11"
+					className="max-sm:w-full"
 					onClick={() => setLimit(limit + PAGE)}
-					variant="outline"
+					variant="secondary"
 				>
 					Show more
 				</Button>

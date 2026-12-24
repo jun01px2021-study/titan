@@ -54,3 +54,25 @@ export function openVotesHref(
 	}
 	return votesHref(list, weapon);
 }
+
+/** Everything about one weapon: its stats now and its votes (#1870). */
+export const weaponHref = (list: BalanceListId, weapon: string): Route =>
+	`/workshop/balance/weapon/${list}/${weapon}` as Route;
+
+/** Where a card opens: a subtitle has no page, so its vote or a new one. */
+export function overviewHref(
+	list: BalanceListId,
+	id: string,
+	open: readonly string[]
+): Route {
+	if (!isTextList(list)) {
+		return weaponHref(list, id);
+	}
+	return open.length > 0
+		? openVotesHref(list, id, open)
+		: suggestHref(list, id);
+}
+
+/** The votes about a weapon that are over. */
+export const decidedHref = (list: BalanceListId, weapon: string): Route =>
+	`${votesHref(list, weapon)}&view=decided` as Route;

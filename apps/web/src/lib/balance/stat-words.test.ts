@@ -9,6 +9,9 @@ import {
 
 import { changeLine, statLine, statLines, statWords } from "./stat-words";
 
+/** "−100%", "+299900%", or four digits in a row. */
+const RAW = /[−-]100%|\d{4,}/;
+
 test("every stat of every list has words, not the game's own name", () => {
 	const lists = BALANCE_LIST_IDS.filter((list) => !isTextList(list));
 	const raw = lists
@@ -28,6 +31,40 @@ test("a stat says its value the way TF2 does", () => {
 	expect(statWords({ name: "Unknown stat", value: "2" })).toBe(
 		"Unknown stat: 2"
 	);
+});
+
+test("an extreme value says what happens in play (#1870)", () => {
+	const words = (name: string, value: string) => statWords({ name, value });
+	expect(words("apply z velocity on damage", "-999999")).toBe(
+		"Slams enemies into the ground on hit"
+	);
+	expect(words("fire rate bonus", "-149")).toBe("No delay between shots");
+	expect(words("Reload time decreased", "0")).toBe("Reloads instantly");
+	expect(words("damage bonus", "3000")).toBe("3,000× damage");
+	expect(words("dmg taken from fire reduced", "-4")).toBe("Immune to fire");
+	expect(words("dmg taken increased", "301")).toBe("Takes 301× damage");
+	expect(words("max health additive bonus", "250000")).toContain("250,000");
+	// Its tone stays the game's.
+	expect(statLine({ name: "damage penalty", value: "0" }).tone).toBe("bad");
+	expect(statLine({ name: "fire rate bonus", value: "0" }).tone).toBe("good");
+});
+
+test("no stat of a list shows a raw extreme number", () => {
+	const raw = BALANCE_LIST_IDS.filter((list) => !isTextList(list))
+		.flatMap((list) => balanceBase(list))
+		.flatMap(({ attributes }) => attributes.map(statWords))
+		.filter((text) => RAW.test(text));
+	expect([...new Set(raw)]).toEqual([]);
+});
+
+test("two extreme values with the same words show their numbers", () => {
+	const line = changeLine({
+		after: "-5",
+		before: "0",
+		name: "fire rate bonus",
+	});
+	expect(line).toContain("No delay between shots (0)");
+	expect(line).toContain("No delay between shots (-5)");
 });
 
 test("good and bad are the game's, also of what TF2 hides", () => {

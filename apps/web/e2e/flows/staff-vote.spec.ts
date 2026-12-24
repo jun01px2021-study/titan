@@ -1,7 +1,8 @@
 // Suggestions in the Balance Workshop (#1825) and the staff vote that puts a
 // weapon change on the servers (#1824, #1706), with seeded accounts: a player
-// edits and takes back their own suggestion; an admin's change needs two other
-// staff members, and never goes live twice. On a hand-started
+// suggests a change with old and new in view and another one votes (#1870); a
+// player edits and takes back their own suggestion; an admin's change needs two
+// other staff members, and never goes live twice. On a hand-started
 // (workflow_dispatch) run it also attaches shots, as close proof.
 import { expect, type Page, type TestInfo, test } from "@playwright/test";
 
@@ -16,6 +17,9 @@ const SIZES = [
 	{ height: 844, width: 390 },
 	{ height: 900, width: 1440 },
 ];
+const THEMES = ["dark", "light"] as const;
+/** Colours that fade are at their end. */
+const THEME_MS = 300;
 /** Long enough for a page to answer a press; some requests here never end. */
 const SETTLE_MS = 2000;
 
@@ -25,6 +29,8 @@ const REVIEWS = "/api/admin/workshop-reviews";
 const WEAPON = "tf_weapon_bat";
 const GOOD_REASON = "Tried it on a test server, it plays well.";
 const EDITED = /^Edited/u;
+const DAMAGE = /damage bonus/iu;
+const VOTE_PAGE = /\/workshop\/balance\/(?<id>[a-f0-9]{24})$/u;
 
 interface Suggestion {
 	id: string;
@@ -47,7 +53,7 @@ const attributes = (damage: string) => [
 	{ name: "damage bonus", value: damage },
 ];
 
-/** A picture of the page as it is, on a phone and on a desktop. */
+/** Pictures of the page as it is, on a phone and on a desktop, dark and light. */
 async function look(page: Page, info: TestInfo, what: string) {
 	if (!SHOTS) {
 		return;
@@ -55,12 +61,82 @@ async function look(page: Page, info: TestInfo, what: string) {
 	for (const size of SIZES) {
 		await page.setViewportSize(size);
 		await quietNetwork(page, SETTLE_MS);
-		await info.attach(`${what}-${size.width}.png`, {
-			body: await page.screenshot({ fullPage: true }),
-			contentType: "image/png",
-		});
+		for (const theme of THEMES) {
+			await page.evaluate((name) => {
+				const root = document.documentElement;
+				root.classList.remove("light", "dark");
+				root.classList.add(name);
+				root.style.colorScheme = name;
+			}, theme);
+			await page.waitForTimeout(THEME_MS);
+			await info.attach(`${what}-${size.width}-${theme}.png`, {
+				body: await page.screenshot({ fullPage: true }),
+				contentType: "image/png",
+			});
+		}
 	}
 }
+
+test("a change is suggested with old and new in view, and voted on (#1870)", async ({
+	browser,
+}, info) => {
+	test.setTimeout(180_000);
+	const author = await openSession(browser, "user");
+	const voter = await openSession(browser, "user2");
+	await Promise.all([author, voter].map(({ api }) => clearRewards(api)));
+	const { page } = author;
+
+	await page.goto("/workshop/balance/new");
+	await expect(
+		page.getByRole("button", { name: "Pick a weapon" })
+	).toBeVisible();
+	await look(page, info, "suggest-start");
+
+	await page.goto(`/workshop/balance/new?weapon=${WEAPON}`);
+	const send = page.getByRole("button", { name: "Open it to votes" });
+	await quietNetwork(page, SETTLE_MS);
+	await expect(page.getByText("As it is now")).toBeVisible();
+	await expect(send).toBeDisabled();
+	await page
+		.getByRole("textbox", { name: DAMAGE })
+		.first()
+		// Another try must not suggest the same change again.
+		.fill(String(8 + info.retry));
+	await expect(page.getByText("Before and after your change")).toBeVisible();
+	await expect(page.getByRole("list", { name: "Changed stats" })).toBeVisible();
+	await page.getByLabel("Why should it change?").fill(`Too weak ${runId()}`);
+	await look(page, info, "suggest-form");
+	await send.click();
+	await page.waitForURL(VOTE_PAGE);
+	const id = VOTE_PAGE.exec(page.url())?.groups?.id;
+
+	await voter.page.goto(`/workshop/balance/${id}`);
+	const agree = voter.page.getByRole("button", { exact: true, name: "For" });
+	await quietNetwork(voter.page, SETTLE_MS);
+	await agree.click();
+	await expect(voter.page.getByText("You voted for it.")).toBeVisible();
+	await expect(agree).toHaveAttribute("aria-pressed", "true");
+	await look(voter.page, info, "suggestion-voted");
+
+	// The list and the weapon's own page both have the vote.
+	for (const [what, path] of [
+		["balance-list", "/workshop/balance"],
+		["balance-weapon", `/workshop/balance/weapon/x1000/${WEAPON}`],
+	] as const) {
+		await voter.page.goto(path);
+		await expect(
+			voter.page.locator(`main a[href$="/workshop/balance/${id}"]`).first()
+		).toBeVisible();
+		await look(voter.page, info, what);
+	}
+
+	const back = await author.api.send(
+		"DELETE",
+		`/api/balance/suggestions/${id}`
+	);
+	expect(back.status).toBeLessThan(300);
+	await Promise.all([author, voter].map(({ context }) => context.close()));
+});
 
 test("a player edits their suggestion and takes it back (#1825)", async ({
 	browser,

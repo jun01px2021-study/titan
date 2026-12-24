@@ -1,6 +1,11 @@
 // One suggested change (#1706): old and new, the vote, what staff decided, and
 // the comments.
-import { BALANCE_LISTS, listItem } from "@hype/contracts/balance/lists";
+import {
+	BALANCE_LISTS,
+	isLineId,
+	isTextList,
+	listItem,
+} from "@hype/contracts/balance/lists";
 import {
 	BALANCE_PASS_SHARE,
 	BALANCE_VOTES_MIN,
@@ -16,15 +21,16 @@ import { OwnSuggestion } from "@/components/balance/suggestions/own-suggestion";
 import {
 	SuggestionByline,
 	SuggestionEdited,
-	SuggestionStatus,
+	SuggestionState,
 	SuggestionValues,
 	SuggestionVotes,
 } from "@/components/balance/suggestions/suggestion-parts";
 import {
 	votesHref,
 	votesTitle,
+	weaponHref,
 } from "@/components/balance/suggestions/vote-links";
-import { WeaponTile } from "@/components/balance/weapon-tile";
+import { WeaponStage } from "@/components/balance/weapon-tile";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -67,6 +73,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	});
 }
 
+/** Everything about the same weapon; a subtitle has no page of its own. */
+const moreHref = ({ list, weapon }: BalanceSuggestion) =>
+	isTextList(list) ? votesHref(list, weapon.id) : weaponHref(list, weapon.id);
+
 const NEXT: Record<BalanceSuggestion["status"], string> = {
 	accepted: "It went into the game at the next map change of each server.",
 	declined: "Staff said no to it.",
@@ -83,7 +93,7 @@ export default async function SuggestionPage({ params }: Props) {
 	]);
 	const { id, list, note, reason, status, weapon } = suggestion;
 	return (
-		<PageContainer className="max-w-4xl">
+		<PageContainer className="max-w-5xl">
 			<JsonLd
 				data={breadcrumbList([
 					{ name: "Workshop", path: "/workshop" },
@@ -93,48 +103,56 @@ export default async function SuggestionPage({ params }: Props) {
 			/>
 			<BackLink href={votesHref(list)}>{votesTitle(list)}</BackLink>
 			<PageHeader
-				badge={<SuggestionStatus status={status} />}
-				description={reason}
-				title={
-					<span className="flex items-center gap-3">
-						<WeaponTile className="size-14" id={weapon.id} />
-						<span className="min-w-0 break-words">{weapon.name}</span>
-					</span>
-				}
+				badge={<SuggestionState suggestion={suggestion} />}
+				description={<SuggestionByline suggestion={suggestion} />}
+				title={weapon.name}
 			/>
-			<div className="space-y-4">
-				<section className="space-y-4 rounded-xl bg-card p-4">
-					<SuggestionValues suggestion={suggestion} />
-					<SuggestionEdited suggestion={suggestion} />
-					<p className="text-muted-foreground text-sm">
-						For the {BALANCE_LISTS[list].where}. {BALANCE_LISTS[list].note}
-					</p>
-					<SuggestionByline suggestion={suggestion} />
-					{status === "open" && me?.user.id === suggestion.author.id ? (
-						<OwnSuggestion suggestion={suggestion} />
-					) : null}
-				</section>
-				<section className="space-y-3 rounded-xl bg-card p-4">
-					<div className="flex flex-wrap items-center justify-between gap-3">
-						<h2 className="font-semibold text-sm">Vote</h2>
-						{me || status !== "open" ? (
-							<SuggestionVotes
-								suggestion={suggestion}
-								viewerId={me?.user.id ?? null}
-							/>
-						) : (
-							<SteamSignInButton
-								callbackURL={`/workshop/balance/${id}`}
-								label="Sign in to vote"
-							/>
-						)}
+			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+				<section
+					aria-label="The change"
+					className="min-w-0 overflow-hidden rounded-xl bg-card"
+				>
+					{isLineId(weapon.id) ? null : (
+						<WeaponStage className="h-40 w-full sm:h-56" id={weapon.id} />
+					)}
+					<div className="space-y-4 p-4">
+						<SuggestionValues suggestion={suggestion} />
+						<p className="break-words">{reason}</p>
+						<SuggestionEdited suggestion={suggestion} />
+						<p className="text-muted-foreground text-sm">
+							For the {BALANCE_LISTS[list].where}. {BALANCE_LISTS[list].note}
+						</p>
+						{status === "open" && me?.user.id === suggestion.author.id ? (
+							<OwnSuggestion suggestion={suggestion} />
+						) : null}
 					</div>
+				</section>
+				<section className="min-w-0 space-y-3 rounded-xl bg-card p-4 lg:sticky lg:top-(--page-top)">
+					<h2 className="font-semibold">Vote</h2>
+					<SuggestionVotes
+						signIn={
+							me ? undefined : (
+								<SteamSignInButton
+									callbackURL={`/workshop/balance/${id}`}
+									label="Sign in to vote"
+								/>
+							)
+						}
+						suggestion={suggestion}
+						viewerId={me?.user.id ?? null}
+					/>
 					<p className="text-muted-foreground text-sm">{NEXT[status]}</p>
-					{note ? <p className="break-words text-sm">Staff: {note}</p> : null}
-					<Link className="text-sm underline" href={votesHref(list, weapon.id)}>
-						Other votes on this {listItem(list)}
+					{note ? (
+						<p className="break-words rounded-lg bg-tint px-3 py-2 text-sm">
+							Staff: {note}
+						</p>
+					) : null}
+					<Link className="text-sm underline" href={moreHref(suggestion)}>
+						More about this {listItem(list)}
 					</Link>
 				</section>
+			</div>
+			<div className="mt-4">
 				<PageThread id={id} type="balance" />
 			</div>
 		</PageContainer>

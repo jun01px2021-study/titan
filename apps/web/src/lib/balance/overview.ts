@@ -11,6 +11,14 @@ import classes from "./weapon-classes.json";
 
 const FITS: Readonly<Record<string, readonly string[]>> = classes;
 
+/** Another version of the same weapon, with votes of its own. */
+export interface OverviewVersion {
+	id: string;
+	name: string;
+	open: readonly string[];
+	voted: boolean;
+}
+
 export interface OverviewWeapon {
 	/** The classes and slots it is for: "engineer primary". */
 	fits: readonly string[];
@@ -22,6 +30,8 @@ export interface OverviewWeapon {
 	search: string;
 	/** What it does now, in TF2's words. */
 	stats: ItemStat[];
+	/** Its Strange version, when that does the same (#1870). */
+	versions?: readonly OverviewVersion[];
 	/** Whether its live stats come from a vote. */
 	voted: boolean;
 }
@@ -50,4 +60,78 @@ export function balanceOverview(
 			voted: byVote.has(id),
 		})
 	);
+}
+
+const STRANGE = "Strange ";
+
+const statsKey = ({ stats }: OverviewWeapon) =>
+	stats.map(({ text }) => text).join("\n");
+
+/** "Strange Shotgun" is for every "Shotgun (Engineer)" too. */
+const isVersionOf = (strange: string, name: string) => {
+	const plain = strange.slice(STRANGE.length);
+	return name === plain || name.startsWith(`${plain} (`);
+};
+
+/**
+ * One entry for a weapon and its Strange version while both do the same
+ * (#1870). One with other stats keeps its own entry.
+ */
+export function joinVersions(
+	weapons: readonly OverviewWeapon[]
+): OverviewWeapon[] {
+	const strange = weapons.filter(({ name }) => name.startsWith(STRANGE));
+	const joined = new Set<string>();
+	const rows = weapons.map((weapon) => {
+		if (weapon.name.startsWith(STRANGE)) {
+			return weapon;
+		}
+		const versions = strange.filter(
+			(other) =>
+				isVersionOf(other.name, weapon.name) &&
+				statsKey(other) === statsKey(weapon)
+		);
+		if (versions.length === 0) {
+			return weapon;
+		}
+		for (const { id } of versions) {
+			joined.add(id);
+		}
+		return {
+			...weapon,
+			search: [
+				weapon.search,
+				...versions.flatMap(({ name, search }) => [name, search]),
+			].join(" "),
+			versions: versions.map(({ id, name, open, voted }) => ({
+				id,
+				name,
+				open,
+				voted,
+			})),
+		};
+	});
+	return rows.filter(({ id }) => !joined.has(id));
+}
+
+/** The other versions of a weapon, and whether each does the same now. */
+export function otherVersions(
+	weapons: readonly OverviewWeapon[],
+	id: string
+): (OverviewVersion & { same: boolean })[] {
+	const weapon = weapons.find((one) => one.id === id);
+	if (!weapon) {
+		return [];
+	}
+	const isOther = weapon.name.startsWith(STRANGE)
+		? ({ name }: OverviewWeapon) => isVersionOf(weapon.name, name)
+		: ({ name }: OverviewWeapon) =>
+				name.startsWith(STRANGE) && isVersionOf(name, weapon.name);
+	return weapons.filter(isOther).map((other) => ({
+		id: other.id,
+		name: other.name,
+		open: other.open,
+		same: statsKey(other) === statsKey(weapon),
+		voted: other.voted,
+	}));
 }

@@ -5,17 +5,9 @@ import type {
 	BalanceSuggestionSort,
 	BalanceSuggestionView,
 } from "@hype/contracts/balance/suggestions";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@hype/ui/components/empty";
-import { ScaleIcon } from "lucide-react";
 import type { Route } from "next";
 import type { ReactNode } from "react";
 
-import type { BalanceTotals } from "@/components/balance/list-select";
 import { RememberedList } from "@/components/site/remembered-list";
 import { PageLinks } from "@/components/support/page-links";
 
@@ -29,10 +21,16 @@ export interface SuggestionQuery {
 	weapon?: string;
 }
 
-const EMPTY: Record<BalanceSuggestionView, string> = {
-	decided: "No vote is decided yet.",
-	open: "Nobody has a change open to votes right now.",
-	passed: "No change waits for staff right now.",
+const VIEWS: Record<BalanceSuggestionView, { empty: string; title: string }> = {
+	decided: { empty: "No vote is decided yet.", title: "Decided votes" },
+	open: {
+		empty: "Nobody has a change open to votes right now.",
+		title: "Open votes",
+	},
+	passed: {
+		empty: "No change waits for staff right now.",
+		title: "Passed, waiting for staff",
+	},
 };
 
 const PAGE_NUMBER = /^[1-9]\d{0,4}$/;
@@ -65,7 +63,7 @@ export function SuggestionList({
 	pathname,
 	query,
 	result,
-	totals,
+	rules,
 }: {
 	/** One card. */
 	children: (suggestion: BalanceSuggestion) => ReactNode;
@@ -77,36 +75,41 @@ export function SuggestionList({
 	pathname: string;
 	query: SuggestionQuery;
 	result: BalanceSuggestionPage;
-	/** Shown with the lists. */
-	totals?: BalanceTotals;
+	/** One line under the heading: how a vote works. */
+	rules?: ReactNode;
 }) {
 	const { sort, view, weapon } = query;
+	const { empty, title } = VIEWS[view];
 	return (
 		<RememberedList
 			choices={list ? "list view sort" : "view sort"}
 			linkedBy="weapon page"
 			name={name}
 		>
-			<div className="space-y-4">
-				<SuggestionControls
-					defaultView={defaultView}
-					list={list}
-					pathname={pathname}
-					sort={sort}
-					totals={totals}
-					view={view}
-					weapon={weapon}
-				/>
+			<section aria-labelledby="votes" className="space-y-4">
+				<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+					<div className="min-w-0 space-y-1">
+						<h2 className="scroll-mt-20 font-semibold text-xl" id="votes">
+							{title}
+						</h2>
+						{rules ? (
+							<p className="text-muted-foreground text-sm">{rules}</p>
+						) : null}
+					</div>
+					<SuggestionControls
+						defaultView={defaultView}
+						list={list}
+						pathname={pathname}
+						sort={sort}
+						sorts={result.total > 1}
+						view={view}
+						weapon={weapon}
+					/>
+				</div>
 				{result.items.length === 0 ? (
-					<Empty className="rounded-xl bg-muted/40">
-						<EmptyHeader>
-							<ScaleIcon className="mx-auto size-8 text-muted-foreground" />
-							<EmptyTitle>Nothing here</EmptyTitle>
-							<EmptyDescription>{EMPTY[view]}</EmptyDescription>
-						</EmptyHeader>
-					</Empty>
+					<p className="text-sm">{empty}</p>
 				) : (
-					<ul className="grid items-start gap-3 lg:grid-cols-2">
+					<ul className="grid items-stretch gap-3 lg:grid-cols-2">
 						{result.items.map(children)}
 					</ul>
 				)}
@@ -116,7 +119,7 @@ export function SuggestionList({
 					pathname={pathname as Route}
 					query={{ ...(list ? listParams(list) : {}), sort, view, weapon }}
 				/>
-			</div>
+			</section>
 		</RememberedList>
 	);
 }
