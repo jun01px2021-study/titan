@@ -4886,7 +4886,7 @@
 				},
 				"tags": ["balance"],
 				"summary": "The weapons of a list that differ from its config file, and the open votes",
-				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}}]
+				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}}]
 			}
 		},
 		"/api/balance/{list}/suggestions": {
@@ -4915,7 +4915,7 @@
 													"editableUntil": {"type":"string"},
 													"edited": {"anyOf":[{"type":"object","properties":{"after":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"at":{"type":"string"},"before":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"reason":{"type":"string"}},"required":["after","at","before","reason"],"additionalProperties":false},{"type":"null"}]},
 													"id": {"type":"string"},
-													"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},
+													"list": {"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},
 													"myVote": {"anyOf":[{"type":"number","const":-1},{"type":"number","const":0},{"type":"number","const":1}]},
 													"note": {"type":"string"},
 													"reason": {"type":"string"},
@@ -4944,7 +4944,7 @@
 				},
 				"tags": ["balance"],
 				"summary": "Suggested weapon changes: open, passed or decided",
-				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}},{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},{"in":"query","name":"sort","required":false,"schema":{"default":"new","type":"string","enum":["new","votes"]}},{"in":"query","name":"view","required":false,"schema":{"default":"open","type":"string","enum":["open","passed","decided"]}},{"in":"query","name":"weapon","required":false,"schema":{"type":"string","minLength":1,"maxLength":63}}]
+				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}},{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},{"in":"query","name":"sort","required":false,"schema":{"default":"new","type":"string","enum":["new","votes"]}},{"in":"query","name":"view","required":false,"schema":{"default":"open","type":"string","enum":["open","passed","decided"]}},{"in":"query","name":"weapon","required":false,"schema":{"type":"string","minLength":1,"maxLength":63}}]
 			},
 			"post": {
 				"operationId": "post_api_balance_list_suggestions",
@@ -4966,7 +4966,7 @@
 										"editableUntil": {"type":"string"},
 										"edited": {"anyOf":[{"type":"object","properties":{"after":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"at":{"type":"string"},"before":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"reason":{"type":"string"}},"required":["after","at","before","reason"],"additionalProperties":false},{"type":"null"}]},
 										"id": {"type":"string"},
-										"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},
+										"list": {"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},
 										"myVote": {"anyOf":[{"type":"number","const":-1},{"type":"number","const":0},{"type":"number","const":1}]},
 										"note": {"type":"string"},
 										"reason": {"type":"string"},
@@ -4987,7 +4987,7 @@
 				},
 				"tags": ["balance"],
 				"summary": "Suggest a change of one weapon for players to vote on",
-				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"attributes":{"maxItems":16,"type":"array","items":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":63},"value":{"type":"string","minLength":1,"maxLength":220}},"required":["name","value"]}},"base":{"type":"integer","minimum":0,"maximum":9007199254740991},"id":{"type":"string","minLength":1,"maxLength":63},"reason":{"type":"string","maxLength":600}},"required":["attributes","base","id","reason"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
@@ -5015,7 +5015,7 @@
 										"editableUntil": {"type":"string"},
 										"edited": {"anyOf":[{"type":"object","properties":{"after":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"at":{"type":"string"},"before":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"reason":{"type":"string"}},"required":["after","at","before","reason"],"additionalProperties":false},{"type":"null"}]},
 										"id": {"type":"string"},
-										"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},
+										"list": {"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},
 										"myVote": {"anyOf":[{"type":"number","const":-1},{"type":"number","const":0},{"type":"number","const":1}]},
 										"note": {"type":"string"},
 										"reason": {"type":"string"},
@@ -5061,7 +5061,7 @@
 										"editableUntil": {"type":"string"},
 										"edited": {"anyOf":[{"type":"object","properties":{"after":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"at":{"type":"string"},"before":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"reason":{"type":"string"}},"required":["after","at","before","reason"],"additionalProperties":false},{"type":"null"}]},
 										"id": {"type":"string"},
-										"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},
+										"list": {"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},
 										"myVote": {"anyOf":[{"type":"number","const":-1},{"type":"number","const":0},{"type":"number","const":1}]},
 										"note": {"type":"string"},
 										"reason": {"type":"string"},
@@ -5103,7 +5103,7 @@
 										"editableUntil": {"type":"string"},
 										"edited": {"anyOf":[{"type":"object","properties":{"after":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"at":{"type":"string"},"before":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"reason":{"type":"string"}},"required":["after","at","before","reason"],"additionalProperties":false},{"type":"null"}]},
 										"id": {"type":"string"},
-										"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},
+										"list": {"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},
 										"myVote": {"anyOf":[{"type":"number","const":-1},{"type":"number","const":0},{"type":"number","const":1}]},
 										"note": {"type":"string"},
 										"reason": {"type":"string"},
@@ -20848,7 +20848,7 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"changed":{"type":"array","items":{"type":"string"}},"list":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"integer","minimum":0,"maximum":2147483647},"weapons":{"type":"array","items":{"type":"object","properties":{"attributes":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":63},"value":{"type":"string","minLength":1,"maxLength":7}},"required":["name","value"],"additionalProperties":false}},"keys":{"type":"array","items":{"type":"string","minLength":1,"maxLength":63}},"name":{"type":"string","minLength":1,"maxLength":63},"reason":{"type":"string","maxLength":191},"text":{"type":"string","maxLength":255}},"required":["attributes","keys"],"additionalProperties":false}}},
+									"properties": {"changed":{"type":"array","items":{"type":"string"}},"list":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"integer","minimum":0,"maximum":2147483647},"weapons":{"type":"array","items":{"type":"object","properties":{"attributes":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":63},"value":{"type":"string","minLength":1,"maxLength":7}},"required":["name","value"],"additionalProperties":false}},"keys":{"type":"array","items":{"type":"string","minLength":1,"maxLength":63}},"name":{"type":"string","minLength":1,"maxLength":63},"reason":{"type":"string","maxLength":191},"text":{"type":"string","maxLength":255}},"required":["attributes","keys"],"additionalProperties":false}}},
 									"required": ["changed","list","version","weapons"],
 									"additionalProperties": false
 								}
@@ -20860,7 +20860,7 @@
 				},
 				"tags": ["game"],
 				"summary": "A weapon list with the changes made on titan.tf (ETag/304)",
-				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}},{"in":"query","name":"over","required":false,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}}],
+				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}},{"in":"query","name":"over","required":false,"schema":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}}],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
@@ -20871,7 +20871,7 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["game"],
 				"summary": "Report the version of a weapon list the calling server uses",
-				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}}],
+				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"version":{"type":"integer","minimum":0,"maximum":2147483647}},"required":["version"]}}},"required":true},
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
@@ -42534,7 +42534,7 @@
 				},
 				"tags": ["servers"],
 				"summary": "A weapon list: its live version and what each server runs",
-				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}}],
+				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}}],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			},
@@ -42543,7 +42543,7 @@
 				"responses": {"201":{"content":{"application/json":{"schema":{"type":"object","properties":{"reviewId":{"type":"string"}},"required":["reviewId"],"additionalProperties":false}}},"description":"Success"},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BALANCE_CHANGED`: Somebody saved a newer version of the list; `BALANCE_SAME`: The list is like this already","x-error-codes":["BALANCE_CHANGED","BALANCE_SAME"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["servers"],
 				"summary": "Put a change to weapons of a list to the staff vote",
-				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"base":{"type":"integer","minimum":0,"maximum":9007199254740991},"changes":{"minItems":1,"maxItems":100,"type":"array","items":{"type":"object","properties":{"attributes":{"maxItems":16,"type":"array","items":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":63},"value":{"type":"string","minLength":1,"maxLength":220}},"required":["name","value"]}},"id":{"type":"string","minLength":1,"maxLength":63}},"required":["attributes","id"]}},"note":{"type":"string","maxLength":300}},"required":["base","changes"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
@@ -42570,7 +42570,7 @@
 				},
 				"tags": ["servers"],
 				"summary": "MvM runs, middle time and lost tries on each version of a list",
-				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}}],
+				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}}],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -42597,7 +42597,7 @@
 				},
 				"tags": ["servers"],
 				"summary": "Go back to an older version of a list (0: the config file)",
-				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"base":{"type":"integer","minimum":0,"maximum":9007199254740991},"to":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["base","to"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
@@ -42644,7 +42644,7 @@
 				},
 				"tags": ["servers"],
 				"summary": "Every version of a weapon list, newest first",
-				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}},{"in":"query","name":"before","required":false,"schema":{"type":"integer","minimum":1,"maximum":9007199254740991}}],
+				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]}},{"in":"query","name":"before","required":false,"schema":{"type":"integer","minimum":1,"maximum":9007199254740991}}],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -42670,7 +42670,7 @@
 										"editableUntil": {"type":"string"},
 										"edited": {"anyOf":[{"type":"object","properties":{"after":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"at":{"type":"string"},"before":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"reason":{"type":"string"}},"required":["after","at","before","reason"],"additionalProperties":false},{"type":"null"}]},
 										"id": {"type":"string"},
-										"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},
+										"list": {"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},
 										"myVote": {"anyOf":[{"type":"number","const":-1},{"type":"number","const":0},{"type":"number","const":1}]},
 										"note": {"type":"string"},
 										"reason": {"type":"string"},
@@ -48795,7 +48795,7 @@
 												"type": "object",
 												"properties": {
 													"mods": {"description":"Run modifiers that were on; absent without any","type":"array","items":{"type":"string"}},
-													"versions": {"description":"Absent when the version is unknown","type":"object","properties":{"lists":{"type":"array","items":{"type":"object","properties":{"list":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},"description":"The weapon lists in use, as the server loaded them. One twice: it changed during the run"},"mission":{"description":"Fingerprint of the mission file","type":"string"},"server":{"description":"Version of the game server's Titan files","type":"string"}},"required":["lists"],"additionalProperties":false},
+													"versions": {"description":"Absent when the version is unknown","type":"object","properties":{"lists":{"type":"array","items":{"type":"object","properties":{"list":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},"description":"The weapon lists in use, as the server loaded them. One twice: it changed during the run"},"mission":{"description":"Fingerprint of the mission file","type":"string"},"server":{"description":"Version of the game server's Titan files","type":"string"}},"required":["lists"],"additionalProperties":false},
 													"completedAt": {"type":"string"},
 													"exact": {"description":"`seconds` is known to the millisecond","type":"boolean","const":true},
 													"extended": {"type":"boolean","description":"Played with the extended upgrades"},
@@ -48819,7 +48819,7 @@
 												"type": "object",
 												"properties": {
 													"mods": {"description":"Run modifiers that were on; absent without any","type":"array","items":{"type":"string"}},
-													"versions": {"description":"Absent when the version is unknown","type":"object","properties":{"lists":{"type":"array","items":{"type":"object","properties":{"list":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},"description":"The weapon lists in use, as the server loaded them. One twice: it changed during the run"},"mission":{"description":"Fingerprint of the mission file","type":"string"},"server":{"description":"Version of the game server's Titan files","type":"string"}},"required":["lists"],"additionalProperties":false},
+													"versions": {"description":"Absent when the version is unknown","type":"object","properties":{"lists":{"type":"array","items":{"type":"object","properties":{"list":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},"description":"The weapon lists in use, as the server loaded them. One twice: it changed during the run"},"mission":{"description":"Fingerprint of the mission file","type":"string"},"server":{"description":"Version of the game server's Titan files","type":"string"}},"required":["lists"],"additionalProperties":false},
 													"completedAt": {"type":"string"},
 													"exact": {"description":"`seconds` is known to the millisecond","type":"boolean","const":true},
 													"extended": {"type":"boolean","description":"Played with the extended upgrades"},
@@ -50536,7 +50536,7 @@
 												"type": "object",
 												"properties": {
 													"mods": {"description":"Run modifiers that were on; absent without any","type":"array","items":{"type":"string"}},
-													"versions": {"description":"Absent when the version is unknown","type":"object","properties":{"lists":{"type":"array","items":{"type":"object","properties":{"list":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},"description":"The weapon lists in use, as the server loaded them. One twice: it changed during the run"},"mission":{"description":"Fingerprint of the mission file","type":"string"},"server":{"description":"Version of the game server's Titan files","type":"string"}},"required":["lists"],"additionalProperties":false},
+													"versions": {"description":"Absent when the version is unknown","type":"object","properties":{"lists":{"type":"array","items":{"type":"object","properties":{"list":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},"description":"The weapon lists in use, as the server loaded them. One twice: it changed during the run"},"mission":{"description":"Fingerprint of the mission file","type":"string"},"server":{"description":"Version of the game server's Titan files","type":"string"}},"required":["lists"],"additionalProperties":false},
 													"completedAt": {"type":"string","description":"ISO time the mission was finished"},
 													"creditGrade": {"description":"Absent when the run was saved without one","type":"string"},
 													"exact": {"description":"`seconds` is known to the millisecond; absent: whole seconds","type":"boolean","const":true},
@@ -50585,7 +50585,7 @@
 												"type": "object",
 												"properties": {
 													"mods": {"description":"Run modifiers that were on; absent without any","type":"array","items":{"type":"string"}},
-													"versions": {"description":"Absent when the version is unknown","type":"object","properties":{"lists":{"type":"array","items":{"type":"object","properties":{"list":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},"description":"The weapon lists in use, as the server loaded them. One twice: it changed during the run"},"mission":{"description":"Fingerprint of the mission file","type":"string"},"server":{"description":"Version of the game server's Titan files","type":"string"}},"required":["lists"],"additionalProperties":false},
+													"versions": {"description":"Absent when the version is unknown","type":"object","properties":{"lists":{"type":"array","items":{"type":"object","properties":{"list":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},"description":"The weapon lists in use, as the server loaded them. One twice: it changed during the run"},"mission":{"description":"Fingerprint of the mission file","type":"string"},"server":{"description":"Version of the game server's Titan files","type":"string"}},"required":["lists"],"additionalProperties":false},
 													"completedAt": {"type":"string","description":"ISO time the mission was finished"},
 													"creditGrade": {"description":"Absent when the run was saved without one","type":"string"},
 													"exact": {"description":"`seconds` is known to the millisecond; absent: whole seconds","type":"boolean","const":true},
@@ -50715,7 +50715,7 @@
 										"teams": {"type":"array","items":{"type":"number"},"description":"Team sizes with ranked runs at this difficulty"},
 										"unknownVersions": {"type":"number","description":"Ranked runs of this group whose version is unknown"},
 										"version": {"description":"null for all versions","type":["string","null"]},
-										"versions": {"type":"array","items":{"type":"object","properties":{"list":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"},"runs":{"type":"number"},"startedAt":{"type":"string","description":"ISO time the version was saved; of version 0 its first run here"}},"required":["list","version","runs","startedAt"],"additionalProperties":false},"description":"Versions with ranked runs in this group, newest first"},
+										"versions": {"type":"array","items":{"type":"object","properties":{"list":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"},"runs":{"type":"number"},"startedAt":{"type":"string","description":"ISO time the version was saved; of version 0 its first run here"}},"required":["list","version","runs","startedAt"],"additionalProperties":false},"description":"Versions with ranked runs in this group, newest first"},
 										"waves": {
 											"type": "array",
 											"items": {
@@ -50780,7 +50780,7 @@
 					{"in":"query","name":"mission","required":true,"schema":{"type":"string","minLength":1,"maxLength":200,"description":"The mission's popfile name"}},
 					{"in":"query","name":"season","required":false,"schema":{"description":"Season number; without it all time","type":"integer","minimum":1,"maximum":1000}},
 					{"in":"query","name":"team","required":false,"schema":{"description":"Players of the run (1: solo); without it any team size","type":"integer","minimum":1,"maximum":100}},
-					{"in":"query","name":"version","required":false,"schema":{"description":"Runs on this version of a weapon list only: `x1000:2`, or `unknown`; without it all versions","type":"string","pattern":"^(unknown|(x1000|x1000-mvm|x10|ff2|ma-bans|ma-subtitles):\\d{1,10})$"}},
+					{"in":"query","name":"version","required":false,"schema":{"description":"Runs on this version of a weapon list only: `x1000:2`, or `unknown`; without it all versions","type":"string","pattern":"^(unknown|(x1000-pvp|x1000|x1000-mvm|x10|ff2|ma-bans|ma-subtitles):\\d{1,10})$"}},
 					{"in":"query","name":"x1000","required":false,"schema":{"description":"1: the x1000 board; 0: normal difficulty. Without both choices the first board with a time","type":"string","enum":["0","1"]}}
 				]
 			}
@@ -50815,7 +50815,7 @@
 												"type": "object",
 												"properties": {
 													"mods": {"description":"Run modifiers that were on; absent without any","type":"array","items":{"type":"string"}},
-													"versions": {"description":"Absent when the version is unknown","type":"object","properties":{"lists":{"type":"array","items":{"type":"object","properties":{"list":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},"description":"The weapon lists in use, as the server loaded them. One twice: it changed during the run"},"mission":{"description":"Fingerprint of the mission file","type":"string"},"server":{"description":"Version of the game server's Titan files","type":"string"}},"required":["lists"],"additionalProperties":false},
+													"versions": {"description":"Absent when the version is unknown","type":"object","properties":{"lists":{"type":"array","items":{"type":"object","properties":{"list":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},"description":"The weapon lists in use, as the server loaded them. One twice: it changed during the run"},"mission":{"description":"Fingerprint of the mission file","type":"string"},"server":{"description":"Version of the game server's Titan files","type":"string"}},"required":["lists"],"additionalProperties":false},
 													"completedAt": {"type":"string","description":"ISO time the mission was finished"},
 													"creditGrade": {"description":"Absent when the run was saved without one","type":"string"},
 													"exact": {"description":"`seconds` is known to the millisecond; absent: whole seconds","type":"boolean","const":true},
@@ -50903,7 +50903,7 @@
 									"type": "object",
 									"properties": {
 										"mods": {"description":"Run modifiers that were on; absent without any","type":"array","items":{"type":"string"}},
-										"versions": {"description":"Absent when the version is unknown","type":"object","properties":{"lists":{"type":"array","items":{"type":"object","properties":{"list":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},"description":"The weapon lists in use, as the server loaded them. One twice: it changed during the run"},"mission":{"description":"Fingerprint of the mission file","type":"string"},"server":{"description":"Version of the game server's Titan files","type":"string"}},"required":["lists"],"additionalProperties":false},
+										"versions": {"description":"Absent when the version is unknown","type":"object","properties":{"lists":{"type":"array","items":{"type":"object","properties":{"list":{"type":"string","enum":["x1000-pvp","x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},"description":"The weapon lists in use, as the server loaded them. One twice: it changed during the run"},"mission":{"description":"Fingerprint of the mission file","type":"string"},"server":{"description":"Version of the game server's Titan files","type":"string"}},"required":["lists"],"additionalProperties":false},
 										"completedAt": {"type":"string","description":"ISO time the mission was finished"},
 										"creditGrade": {"description":"Absent when the run was saved without one","type":"string"},
 										"exact": {"description":"`seconds` is known to the millisecond; absent: whole seconds","type":"boolean","const":true},

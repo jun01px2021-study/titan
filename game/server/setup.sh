@@ -318,7 +318,7 @@ for p in $TITAN_SM_STOCK; do
 	[[ -f $s ]] && { tf2_install "$s" "$SM/plugins/"; want+="$p.smx "; } || say "stock plugin $p not in SourceMod: skipped"
 done; [[ -n ${X_GD:-} ]] && tf2_install "$X_GD" "$SM/gamedata/"   # tf2attributes: x1000 and idle servers
 if [[ $TITAN_MODE == x1000 ]]; then
-	tf2_install "$G/tf/addons/sourcemod/configs/x1000.mvm.txt" "$SM/configs/"  # the MvM servers' list (#1517)
+	tf2_install "$G/tf/addons/sourcemod/configs/x1000.mvm.txt" "$SM/configs/"; tf2_install "$G/tf/addons/sourcemod/configs/x1000.pvp.txt" "$SM/configs/"  # MvM (#1517), normal maps (#1924)
 	# weapon-config-pull.py (titan #60) keeps this file on the Weapon-Multipliers release: its copy wins over this one.
 	if [[ -f /var/lib/weapon-config-pull/installed.json && -f $SM/configs/x1000.default.txt ]]; then
 		say "x1000 weapon config: follows the Weapon-Multipliers release (weapon-config-pull), repo copy not installed"

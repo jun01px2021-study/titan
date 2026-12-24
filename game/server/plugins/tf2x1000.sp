@@ -13,10 +13,11 @@
 	(tf2attributes), the Razorback is rebuilt with CreateEntityByName, and EquipWearable comes from
 	gamedata/tf2.titan.txt. tf2attributes has no 64-bit support, so the server runs srcds_run (32-bit).
 	tf2x1000_list names a list on top of the default, configs/x1000.<list>.txt (titantf/titan#1517: "mvm" on the MvM
-	servers). Empty, as in every other mode: the default only.
+	servers; #1924: "pvp" on the normal x1000 maps of the hub). Empty, as in Deathrun: the default only.
+	tf2x1000_basehealth gives everyone extra health (#1924). It is off: no config sets it.
 	TitanX1000_BoostWeapon (include/titan/x1000.inc, titantf/titan#1601) gives the stats to one weapon that a player got
 	after that event: one picked up from a robot, a giant or a Legend. Its maths are tf2x1000/boost-pure.sp.
-	Changes accepted on titan.tf (Balance Workshop, titantf/titan#1706) go over the default and the MvM list: tf2x1000/balance.sp.
+	Changes accepted on titan.tf (Balance Workshop, titantf/titan#1706) go over all these lists: tf2x1000/balance.sp.
 */
 
 #pragma semicolon 1
@@ -103,6 +104,7 @@ bool namedListLoaded; // selectedMod comes from tf2x1000_list
 int weaponsLoaded; // weapons in the file LoadFileIntoTrie read last
 int boostedWeapons[2049]; // by entity index: the reference of a weapon that TitanX1000_BoostWeapon did, so a reused index is a new weapon
 
+ConVar cvarBaseHealth;
 ConVar cvarEnabled;
 ConVar cvarGameDesc;
 //ConVar cvarHeadCap;
@@ -121,12 +123,16 @@ ConVar cvarFeignDeathDuration;
 #define BALANCE_DEFAULT  "x1000"
 #define BALANCE_TOP      "x1000-mvm"
 #define BALANCE_TOP_FILE "mvm"
+#define BALANCE_OTHER      "x1000-pvp"
+#define BALANCE_OTHER_FILE "pvp"
 #include "tf2x1000/balance.sp"
 
-/** The default list is under every other one; the MvM list plays when tf2x1000_list names it. */
+bool hasBaseHealth[MAXPLAYERS + 1]; // the player carries the health of tf2x1000_basehealth
+
+/** The default list is under every other one; the MvM or the normal x1000 list plays when tf2x1000_list names it. */
 bool Balance_Plays(int slot)
 {
-	return cvarEnabled.BoolValue && (slot == 0 || StrEqual(selectedMod, BALANCE_TOP_FILE));
+	return cvarEnabled.BoolValue && (slot == 0 || StrEqual(selectedMod, balanceFiles[slot]));
 }
 
 void Balance_ReadFile(int slot)
@@ -137,7 +143,7 @@ void Balance_ReadFile(int slot)
 	}
 	else
 	{
-		LoadFileIntoTrie(BALANCE_TOP_FILE);
+		LoadFileIntoTrie(balanceFiles[slot]);
 	}
 }
 
@@ -188,6 +194,7 @@ public void OnPluginStart()
 	CreateConVar("tf2x1000_version", PLUGIN_VERSION, "TF2x1000 version", FCVAR_SPONLY|FCVAR_REPLICATED|FCVAR_NOTIFY|FCVAR_DONTRECORD);
 
 	balanceShown = CreateConVar("tf2x1000_lists", "", "The weapon lists in use and their versions (Balance Workshop), 0 for the config file. Set by the plugin.", FCVAR_DONTRECORD);
+	cvarBaseHealth = CreateConVar("tf2x1000_basehealth", "0", "Health that everyone gets on top of the health of their class and weapons, from their next spawn on. 0: off.", FCVAR_DONTRECORD, true, 0.0, true, 200000.0);
 	cvarCritsDiamondback = CreateConVar("tf2x1000_crits_diamondback", "1000", "Number of crits after successful sap with Diamondback equipped.", _, true, 0.0, false);
 	cvarCritsFJ = CreateConVar("tf2x1000_crits_fj", "1000", "Number of crits after Frontier kill or for buildings. Half this for assists.", _, true, 0.0, false);
 	cvarCritsManmelter = CreateConVar("tf2x1000_crits_manmelter", "1000", "Number of crits after Manmelter extinguishes player.", _, true, 0.0, false);
@@ -198,7 +205,7 @@ public void OnPluginStart()
 	cvarHeadScalingCap = CreateConVar("tf2x1000_headscalingcap", "600.0", "The number of heads before head scaling stops growing their head. 6.0 = 24 heads.", _, true, 0.0, false);
 	cvarHealthCap = CreateConVar("tf2x1000_healthcap", "210000", "The max health a player can have. -1 to disable.", _, true, -1.0, false);
 	cvarIncludeBots = CreateConVar("tf2x1000_includebots", "0", "1 allows bots to receive TF2x1000 weapons, 0 disables this.", _, true, 0.0, true, 1.0);
-	cvarList = CreateConVar("tf2x1000_list", "", "Weapon list on top of configs/x1000.default.txt: \"mvm\" reads configs/x1000.mvm.txt. Empty: the default only.", FCVAR_DONTRECORD);
+	cvarList = CreateConVar("tf2x1000_list", "", "Weapon list on top of configs/x1000.default.txt: \"mvm\" reads configs/x1000.mvm.txt, \"pvp\" configs/x1000.pvp.txt. Empty: the default only.", FCVAR_DONTRECORD);
 	cvarZatoichiSheathThreshold = CreateConVar("tf2x1000_zatoichi_sheath_threshold", "50000", "Minimum required health needed in order to sheath the Half-Zatoichi.  Damage will be 500 regardless.", _, true, 0.0);
 	cvarFeignDeathDuration = FindConVar("tf_feign_death_duration");
 
@@ -408,6 +415,7 @@ public void OnConVarChanged(Handle convar, const char[] oldValue, const char[] n
 				if(IsValidClient(client))
 				{
 					ResetVariables(client);
+					RemoveBaseHealth(client);
 					SDKUnhook(client, SDKHook_OnTakeDamage, OnTakeDamage);
 					SDKUnhook(client, SDKHook_OnTakeDamagePost, OnTakeDamagePost);
 					SDKUnhook(client, SDKHook_GetMaxHealth, OnGetMaxHealth);
@@ -800,6 +808,7 @@ Player Connect/Disconnect & Round End
 
 public void OnClientPutInServer(int client)
 {
+	hasBaseHealth[client] = false;
 	if(cvarEnabled.BoolValue)
 	{
 		ResetVariables(client);
@@ -2172,6 +2181,31 @@ void ApplyAllItemStats(int client)
 	}
 }
 
+/**
+ * Health for everyone, from tf2x1000_basehealth (titantf/titan#1924), as a stat on the player: the game adds it to
+ * the class and the weapons. Timer_FixClips fills it up. While the setting is 0 no player is touched.
+ */
+void ApplyBaseHealth(int client)
+{
+	int health = cvarBaseHealth.IntValue;
+	if(health <= 0 || (!cvarIncludeBots.BoolValue && IsFakeClient(client)) || ShouldDisableWeapons(client))
+	{
+		RemoveBaseHealth(client);
+		return;
+	}
+	TF2Attrib_SetByName(client, "max health additive bonus", float(health));
+	hasBaseHealth[client] = true;
+}
+
+void RemoveBaseHealth(int client)
+{
+	if(hasBaseHealth[client])
+	{
+		hasBaseHealth[client] = false;
+		TF2Attrib_RemoveByName(client, "max health additive bonus");
+	}
+}
+
 void ApplyItemStats(int client, int entityIndex)
 {
 	if(!HasEntProp(entityIndex, Prop_Send, "m_iItemDefinitionIndex"))
@@ -2534,6 +2568,7 @@ public Action OnPostInventoryApplication(Handle event, const char[] name, bool d
 	if(owner > 0 && IsClientInGame(owner))
 	{
 		ApplyAllItemStats(owner);
+		ApplyBaseHealth(owner);
 	}
 	float delay;
 	if(FindConVar("tf2items_rnd_enabled"))

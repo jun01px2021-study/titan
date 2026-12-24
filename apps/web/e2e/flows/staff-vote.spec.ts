@@ -23,8 +23,8 @@ const THEME_MS = 300;
 /** Long enough for a page to answer a press; some requests here never end. */
 const SETTLE_MS = 2000;
 
-const LIST = "/api/balance/x1000";
-const STAFF_LIST = "/api/servers/admin/balance/x1000";
+const LIST = "/api/balance/x1000-pvp";
+const STAFF_LIST = "/api/servers/admin/balance/x1000-pvp";
 const REVIEWS = "/api/admin/workshop-reviews";
 const WEAPON = "tf_weapon_bat";
 const GOOD_REASON = "Tried it on a test server, it plays well.";
@@ -121,7 +121,7 @@ test("a change is suggested with old and new in view, and voted on (#1870)", asy
 	// The list and the weapon's own page both have the vote.
 	for (const [what, path] of [
 		["balance-list", "/workshop/balance"],
-		["balance-weapon", `/workshop/balance/weapon/x1000/${WEAPON}`],
+		["balance-weapon", `/workshop/balance/weapon/x1000-pvp/${WEAPON}`],
 	] as const) {
 		await voter.page.goto(path);
 		await expect(

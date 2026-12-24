@@ -120,7 +120,7 @@ const SEED = `
 	});
 	await db.BalanceSuggestionModel.deleteMany({ openKey: NOTE });
 	await db.BalanceSuggestionModel.create([
-		proposal("x1000", "8"),
+		proposal("x1000-pvp", "8"),
 		proposal("x1000-mvm", "9"),
 	]);
 

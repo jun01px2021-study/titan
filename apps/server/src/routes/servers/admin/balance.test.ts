@@ -89,7 +89,7 @@ describe("saving", () => {
 			expect.stringContaining("saved version 1 of the x1000 weapon list: Bat")
 		);
 		const news = await ServerNewsModel.findOne().lean();
-		expect(news?.title).toBe("x1000 weapon changes: Bat");
+		expect(news?.title).toBe("x1000 base weapon changes: Bat");
 		expect(news?.body).toBe("Bat: damage bonus 11 to 8.5");
 	});
 

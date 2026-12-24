@@ -131,7 +131,7 @@ describe("labels", () => {
 			{ list: "x1000-mvm", version: 0 },
 		] as const;
 		expect(versionText({ versions: { lists: [...lists] } }, true)).toBe(
-			"x1000 v2, x1000 MvM v0"
+			"x1000 base v2, x1000 MvM v0"
 		);
 		expect(versionText({}, true)).toBe("Version unknown");
 		expect(versionText({}, false)).toBeNull();

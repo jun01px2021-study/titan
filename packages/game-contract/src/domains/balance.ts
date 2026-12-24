@@ -9,13 +9,14 @@
 import { z } from "zod";
 
 /**
- * The lists a server can ask for. An x1000 server uses `x1000`, on Mann vs.
- * Machine maps with `x1000-mvm` on top; Freak Fortress maps use `x10` with
+ * The lists a server can ask for. An x1000 server uses `x1000`, on normal
+ * maps with `x1000-pvp` on top, on Mann vs. Machine maps with `x1000-mvm`; Freak Fortress maps use `x10` with
  * `ff2` on top. A weapon in the list on top does not use the one below.
  * `ma-bans` is what nobody can use on Machine Attacks maps, `ma-subtitles` the
  * lines those maps show.
  */
 export const BALANCE_GAME_LISTS = [
+	"x1000-pvp",
 	"x1000",
 	"x1000-mvm",
 	"x10",

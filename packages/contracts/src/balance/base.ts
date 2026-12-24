@@ -6,6 +6,7 @@ import maBans from "./base/ma-bans.json";
 import x10 from "./base/x10.json";
 import x1000 from "./base/x1000.json";
 import x1000Mvm from "./base/x1000-mvm.json";
+import x1000Pvp from "./base/x1000-pvp.json";
 import type { BalanceListId, BalanceWeapon } from "./lists";
 import { WEAPON_NAMES } from "./names";
 
@@ -15,6 +16,7 @@ const LINES: Partial<Record<BalanceListId, readonly string[]>> = {
 	x10,
 	x1000,
 	"x1000-mvm": x1000Mvm,
+	"x1000-pvp": x1000Pvp,
 };
 
 function read(line: string): BalanceWeapon {

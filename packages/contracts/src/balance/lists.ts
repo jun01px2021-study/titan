@@ -4,7 +4,9 @@
 // differ from it, and the newest version is what the servers load at their
 // next map change.
 
+/** The first one is the list the website opens with. */
 export const BALANCE_LIST_IDS = [
+	"x1000-pvp",
 	"x1000",
 	"x1000-mvm",
 	"x10",
@@ -51,12 +53,17 @@ export const BALANCE_LISTS: Record<
 		where: "Freak Fortress maps",
 	},
 	x1000: {
-		label: "x1000",
-		note: "On MvM servers it counts for weapons that are not in the x1000 MvM list.",
+		label: "x1000 base",
+		note: "On x1000 and x1000 MvM servers it counts for weapons that are not in their own list.",
 		over: "x1000-mvm",
-		where: "x1000 servers",
+		where: "x1000 Deathrun maps",
 	},
 	"x1000-mvm": { label: "x1000 MvM", where: "x1000 MvM servers" },
+	"x1000-pvp": {
+		label: "x1000",
+		note: "The Frying Pan, Ham Shank and other melee weapons that every class can use have the stats of their owner's Bat, Shovel, Bottle, Fire Axe, Kukri or Bonesaw.",
+		where: "x1000 servers",
+	},
 };
 
 export const isBanList = (list: BalanceListId): boolean =>

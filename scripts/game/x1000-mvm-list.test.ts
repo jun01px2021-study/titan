@@ -49,6 +49,7 @@ function parse(text: string) {
 const mvm = parse(read("tf/addons/sourcemod/configs/x1000.mvm.txt"));
 const base = parse(read("tf/addons/sourcemod/configs/x1000.default.txt"));
 const FACTOR = "damage bonus HIDDEN";
+const MVM_LIST = /^tf2x1000_list\s+"?mvm/mu;
 /** Not in the default list by id: they take the class entry there. */
 const EXTRA = ["221", "402", "999", "1184"];
 /** Extra damage factors that made one hit kill anything in the default list, and the most they get. */
@@ -155,8 +156,8 @@ describe("x1000.mvm.txt (#1517)", () => {
 		expect(read("custom/mvm/map-cfg/unload_gamemodes.cfg")).toContain(
 			"\ntf2x1000_list mvm\n"
 		);
-		expect(read("custom/hub/map-cfg/unload_gamemodes.cfg")).not.toContain(
-			"tf2x1000_list"
-		);
+		for (const config of ["load_base.cfg", "unload_gamemodes.cfg"]) {
+			expect(read(`custom/hub/map-cfg/${config}`)).not.toMatch(MVM_LIST);
+		}
 	});
 });

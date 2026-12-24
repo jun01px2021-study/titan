@@ -27,6 +27,7 @@ export const BASES = {
 	x10: "x10.default.txt",
 	x1000: "x1000.default.txt",
 	"x1000-mvm": "x1000.mvm.txt",
+	"x1000-pvp": "x1000.pvp.txt",
 } as const;
 type BaseId = keyof typeof BASES;
 

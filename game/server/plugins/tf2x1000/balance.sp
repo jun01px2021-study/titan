@@ -8,26 +8,36 @@
 //
 // titan-api and the JSON extension are optional: without them the config files are the lists, as before.
 //
-// A plugin plays up to two lists: its default one, and one on top of it for a mode (Mann vs. Machine, Freak
-// Fortress). A weapon in the top list does not use the default one. Before the include the plugin defines
+// A plugin plays up to two lists: its default one, and one on top of it for a mode (normal x1000 maps, Mann vs.
+// Machine, Freak Fortress). A weapon in the top list does not use the default one. Before the include the plugin defines
 //   BALANCE_DEFAULT       the website's name of its default list
 //   BALANCE_TOP           the website's name of the list on top
 //   BALANCE_TOP_FILE      the config file of that list, as LoadFileIntoTrie and the item names know it
+//   BALANCE_OTHER         optional, with BALANCE_OTHER_FILE: a second list for on top, for another mode (titantf/titan#1924)
 // and it has two functions:
 //   bool Balance_Plays(int slot)     whether this map uses the list
 //   void Balance_ReadFile(int slot)  reads its config file again
 // and it creates balanceShown, the setting that tells other plugins what is in use: "x1000:3 x1000-mvm:5"
 // (titan-mvm sends it with every run, #1845).
 
+#if defined BALANCE_OTHER
+#define BALANCE_SLOTS      3     // 0 the default list, 1 and 2 the ones for on top of it
+#else
 #define BALANCE_SLOTS      2     // 0 the default list, 1 the one on top of it
+#endif
 #define BALANCE_ASK_AFTER  5.0   // seconds after the config file is read: the map's settings are in by then
 #define BALANCE_ASK_UNTIL  120.0 // later in a map no new list comes in: players would have two lists at once
 #define BALANCE_CHAT_AFTER 45.0  // most players are back from the map change
 #define BALANCE_ATTRIBUTES 16    // of one weapon, as the website allows
 #define BALANCE_CHAT_NAMES 3
 
+#if defined BALANCE_OTHER
+char balanceLists[BALANCE_SLOTS][] = {BALANCE_DEFAULT, BALANCE_TOP, BALANCE_OTHER};
+char balanceFiles[BALANCE_SLOTS][] = {"default", BALANCE_TOP_FILE, BALANCE_OTHER_FILE};
+#else
 char balanceLists[BALANCE_SLOTS][] = {BALANCE_DEFAULT, BALANCE_TOP};
 char balanceFiles[BALANCE_SLOTS][] = {"default", BALANCE_TOP_FILE};
+#endif
 
 bool balanceApplying[BALANCE_SLOTS]; // the saved copy goes in on the next frame
 bool balanceAsking[BALANCE_SLOTS];   // a question is planned or on its way
@@ -144,11 +154,14 @@ public Action Balance_Ask(Handle timer, int slot)
 	char path[48];
 	Format(path, sizeof(path), "/balance/%s", balanceLists[slot]);
 	StringMap query = null;
-	if(slot == 0 && Balance_Plays(1))
+	for(int top = 1; slot == 0 && query == null && top < BALANCE_SLOTS; top++)
 	{
-		// Its chat line leaves out the weapons that play by the list on top.
-		query = new StringMap();
-		query.SetString("over", balanceLists[1]);
+		if(Balance_Plays(top))
+		{
+			// Its chat line leaves out the weapons that play by the list on top.
+			query = new StringMap();
+			query.SetString("over", balanceLists[top]);
+		}
 	}
 	TitanAPI_Get(path, query, Balance_OnList, slot);
 	delete query;

@@ -12,11 +12,11 @@ import {
 } from "./vote-links";
 
 test("an address names its list, except the first one", () => {
-	expect(String(votesHref("x1000"))).toBe("/workshop/balance");
+	expect(String(votesHref("x1000-pvp"))).toBe("/workshop/balance");
 	expect(String(votesHref("ff2", "tf_weapon_bat"))).toBe(
 		"/workshop/balance?list=ff2&weapon=tf_weapon_bat"
 	);
-	expect(String(suggestHref("x1000", "45"))).toBe(
+	expect(String(suggestHref("x1000-pvp", "45"))).toBe(
 		"/workshop/balance/new?weapon=45"
 	);
 	expect(String(decidedHref("ff2", "45"))).toBe(
@@ -33,9 +33,9 @@ test("an address names its list, except the first one", () => {
 
 test("a list nobody knows is the first one", () => {
 	expect(balanceListParam("x10")).toBe("x10");
-	expect(balanceListParam("nope")).toBe("x1000");
-	expect(balanceListParam(["ff2", "x10"])).toBe("x1000");
-	expect(balanceListParam(undefined)).toBe("x1000");
+	expect(balanceListParam("nope")).toBe("x1000-pvp");
+	expect(balanceListParam(["ff2", "x10"])).toBe("x1000-pvp");
+	expect(balanceListParam(undefined)).toBe("x1000-pvp");
 });
 
 test("a weapon's card opens its page, a subtitle's its vote or a new one", () => {

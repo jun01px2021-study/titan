@@ -46,6 +46,15 @@ describe("weapon lists from titan.tf", () => {
 		});
 	}
 
+	test("tf2x1000 also has the list of the normal x1000 maps (#1924)", () => {
+		const source = read("tf2x1000.sp");
+		expect(source).toContain('#define BALANCE_OTHER      "x1000-pvp"');
+		expect(source).toContain('#define BALANCE_OTHER_FILE "pvp"');
+		expect(BASES["x1000-pvp"]).toBe("x1000.pvp.txt");
+		// tf2x10 shares the include and keeps its two lists.
+		expect(read("tf2x10.sp")).not.toContain("BALANCE_OTHER");
+	});
+
 	test("the plugins take every attribute the website lets through", () => {
 		expect(Number(ATTRIBUTES_RE.exec(balance)?.[1])).toBe(
 			BALANCE_ATTRIBUTES_MAX
