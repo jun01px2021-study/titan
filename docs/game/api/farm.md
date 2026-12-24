@@ -9,7 +9,7 @@ Owned by this domain. Contract source:
 
 ### `farm.harvest`
 
-Collect the player's ripe crop (same rules as POST /api/farm/harvest): credits up to the weekly farm cap (ledger reason farm.harvest), XP, a chance of a seed back and a small chance of an EXP pack or cosmetic. Pays once per crop. NO_CROP, NOT_RIPE.
+Collect the player's first ripe crop (same rules as POST /api/farm/harvest): credits up to the weekly farm cap (ledger reason farm.harvest), XP, a chance of a seed back and a small chance of an EXP pack or cosmetic. Pays once per crop. NO_CROP, NOT_RIPE.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -55,6 +55,11 @@ Result:
     "state": {
       "type": "object",
       "properties": {
+        "beds": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
         "bonusCap": {
           "type": "integer",
           "minimum": -9007199254740991,
@@ -72,7 +77,62 @@ Result:
         "cropName": {
           "type": "string"
         },
+        "crops": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "bed": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "progressPct": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "ripe": {
+                "type": "boolean"
+              },
+              "stageName": {
+                "type": "string"
+              },
+              "water": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "waterNeeded": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "bed",
+              "id",
+              "name",
+              "progressPct",
+              "ripe",
+              "stageName",
+              "water",
+              "waterNeeded"
+            ]
+          }
+        },
         "dripCap": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "dripSeconds": {
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
@@ -154,12 +214,15 @@ Result:
         }
       },
       "required": [
+        "beds",
         "bonusCap",
         "canHarvest",
         "checkedInToday",
         "cropId",
         "cropName",
+        "crops",
         "dripCap",
+        "dripSeconds",
         "drips",
         "fullIn",
         "hasCrop",
@@ -355,7 +418,7 @@ Result:
 
 ### `farm.plant`
 
-Plant a seed from the player's bag in their empty field (same rules as POST /api/farm/plant). FIELD_IN_USE while a crop grows, NO_SEED without a seed of that crop, UNKNOWN_CROP for an id outside the catalogue.
+Plant a seed from the player's bag in the first empty bed (same rules as POST /api/farm/plant). FIELD_IN_USE when every bed has a crop, NO_SEED without a seed of that crop, UNKNOWN_CROP for an id outside the catalogue.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -387,6 +450,11 @@ Result:
     "state": {
       "type": "object",
       "properties": {
+        "beds": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
         "bonusCap": {
           "type": "integer",
           "minimum": -9007199254740991,
@@ -404,7 +472,62 @@ Result:
         "cropName": {
           "type": "string"
         },
+        "crops": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "bed": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "progressPct": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "ripe": {
+                "type": "boolean"
+              },
+              "stageName": {
+                "type": "string"
+              },
+              "water": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "waterNeeded": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "bed",
+              "id",
+              "name",
+              "progressPct",
+              "ripe",
+              "stageName",
+              "water",
+              "waterNeeded"
+            ]
+          }
+        },
         "dripCap": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "dripSeconds": {
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
@@ -486,12 +609,15 @@ Result:
         }
       },
       "required": [
+        "beds",
         "bonusCap",
         "canHarvest",
         "checkedInToday",
         "cropId",
         "cropName",
+        "crops",
         "dripCap",
+        "dripSeconds",
         "drips",
         "fullIn",
         "hasCrop",
@@ -515,7 +641,7 @@ Result:
 
 ### `farm.water`
 
-Water the player's crop with 1, 10 or all the drips it still needs, as far as the drip meter goes (same rules as POST /api/farm/water). Drips come from the server clock only. NO_CROP, CROP_RIPE, NO_DRIPS.
+Pour 1, 10 or all the drips the player's crops still need, one crop after the other in bed order, as far as the drip meter goes (same rules as POST /api/farm/water). Drips come from the server clock only. NO_CROP, CROP_RIPE, NO_DRIPS.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -556,6 +682,11 @@ Result:
     "state": {
       "type": "object",
       "properties": {
+        "beds": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
         "bonusCap": {
           "type": "integer",
           "minimum": -9007199254740991,
@@ -573,7 +704,62 @@ Result:
         "cropName": {
           "type": "string"
         },
+        "crops": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "bed": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "progressPct": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "ripe": {
+                "type": "boolean"
+              },
+              "stageName": {
+                "type": "string"
+              },
+              "water": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "waterNeeded": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "bed",
+              "id",
+              "name",
+              "progressPct",
+              "ripe",
+              "stageName",
+              "water",
+              "waterNeeded"
+            ]
+          }
+        },
         "dripCap": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "dripSeconds": {
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
@@ -655,12 +841,15 @@ Result:
         }
       },
       "required": [
+        "beds",
         "bonusCap",
         "canHarvest",
         "checkedInToday",
         "cropId",
         "cropName",
+        "crops",
         "dripCap",
+        "dripSeconds",
         "drips",
         "fullIn",
         "hasCrop",

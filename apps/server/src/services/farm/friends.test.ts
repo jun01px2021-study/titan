@@ -63,11 +63,13 @@ describe("friend watering", () => {
 		const res = await waterFarmFriend(giver.id, friend.steamId, 10, opts(T0));
 		expect(res.poured).toBe(10);
 		expect(res.thanks).toBe(FARM_RULES.friendThanksDrips);
-		expect(res.state.drips).toBe(50 - 10 + 2);
+		expect(res.state.drips).toBe(FARM_RULES.regenCap - 10 + 2);
 		expect(res.state.friends.today).toBe(1);
 		expect(res.friend.wateredToday).toBe(true);
-		expect((await plotOf(friend.userId))?.crop?.water).toBe(10);
-		expect((await getFarm(friend.id, opts(T0))).drips).toBe(50);
+		expect((await plotOf(friend.userId))?.crops?.[0]?.water).toBe(10);
+		expect((await getFarm(friend.id, opts(T0))).drips).toBe(
+			FARM_RULES.regenCap
+		);
 	});
 
 	test("at most 10 drips, never more than the giver holds or the crop needs", async () => {
@@ -107,7 +109,7 @@ describe("friend watering", () => {
 			waterFarmFriend(giver.id, friend.steamId, 5, opts(T0))
 		);
 		expect(ok).toHaveLength(1);
-		expect((await plotOf(friend.userId))?.crop?.water).toBe(5);
+		expect((await plotOf(friend.userId))?.crops?.[0]?.water).toBe(5);
 		expect(
 			await FarmFriendWaterModel.countDocuments({ giverId: giver.userId })
 		).toBe(1);
@@ -208,7 +210,7 @@ describe("alts gain nothing net", () => {
 			expect(before - res.state.drips).toBe(res.poured - res.thanks);
 		}
 		// Main's crop got exactly the drips the alts spent; no water was created.
-		expect((await plotOf(main.userId))?.crop?.water).toBe(given);
+		expect((await plotOf(main.userId))?.crops?.[0]?.water).toBe(given);
 		// The only extra in the ring is the thanks every friendship gets
 		// (counted in each player's weekly drip bound), at most 2 per watering.
 		expect(thanks).toBe(alts.length * FARM_RULES.friendThanksDrips);

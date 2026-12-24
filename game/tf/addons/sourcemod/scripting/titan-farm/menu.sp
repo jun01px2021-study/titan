@@ -1,9 +1,12 @@
-// titan-farm: the farm menu. Status (crop, stage, drips, next drip) from the
-// kept farm state, then water 1 / 10 / all, harvest, or plant a seed from
-// the bag. `!farm` opens from memory (#41: GET /players/<id>/farm is ~300 ms
+// titan-farm: the farm menu. Status (the crops and their stages, drips, next
+// drip) from the kept farm state, then water 1 / 10 / all (one crop after the
+// other), harvest the first ripe crop, or plant a seed from the bag in the
+// first empty bed. `!farm` opens from memory (#41: GET /players/<id>/farm is ~300 ms
 // from HK) and reads the farm behind when the copy is older than
 // FARM_FRESH_SECONDS; only a player whose farm was never read waits on it.
 // Every action result carries the new farm, which redraws the menu.
+
+#define FARM_CROP_LINES 5
 
 /** Open the farm: from memory when kept (read behind when stale or `refresh`), else wait on the read. */
 void Menu_Load(int client, bool refresh = false)
@@ -101,19 +104,39 @@ public void Menu_OnLoaded(int httpStatus, JSON body, const char[] error, any use
 	}
 }
 
-/** "Med Cabbage - Tree (45%)" or "Nothing planted". */
-static void Menu_CropLine(int client, char[] out, int maxlen)
+/**
+ * One line per crop, "2 Med Cabbage: Tree 45%". SourceMod caps a whole menu
+ * at 512 bytes, so a bigger farm ends with "and 3 more".
+ */
+static void Menu_CropLines(int client, char[] out, int maxlen)
 {
-	if (!g_View[client].hasCrop)
+	int count = g_View[client].crops;
+	if (count == 0)
 	{
 		strcopy(out, maxlen, "Nothing planted. Plant a seed!");
 		return;
 	}
-	Format(out, maxlen, "%s - %s (%d%%, %d/%d water)", g_View[client].cropName, g_View[client].stageName,
-		g_View[client].progressPct, g_View[client].water, g_View[client].waterNeeded);
+	int shown = count > FARM_CROP_LINES ? FARM_CROP_LINES - 1 : count;
+	int len = 0;
+	for (int i = 0; i < shown; i++)
+	{
+		len += FormatEx(out[len], maxlen - len, "%s%d %s: ", i > 0 ? "\n" : "", g_Crops[client][i].bed, g_Crops[client][i].name);
+		if (g_Crops[client][i].ripe)
+		{
+			len += strcopy(out[len], maxlen - len, "Ready");
+		}
+		else
+		{
+			len += FormatEx(out[len], maxlen - len, "%s %d%%", g_Crops[client][i].stage, g_Crops[client][i].progressPct);
+		}
+	}
+	if (shown < count)
+	{
+		FormatEx(out[len], maxlen - len, "\nand %d more", count - shown);
+	}
 }
 
-/** "Drips: 42/50, next in 3m" (or "full"), aged from the kept state to now. */
+/** "Drips: 42/100, next in 12s" (or "full"), aged from the kept state to now. */
 static void Menu_DripLine(int client, int drips, int next, int full, char[] out, int maxlen)
 {
 	int cap = g_View[client].dripCap;
@@ -133,8 +156,8 @@ void Menu_Show(int client)
 {
 	int dripCount = 0, next = 0, full = 0;
 	Farm_AgedDrips(client, dripCount, next, full);
-	char crop[128], drips[96], week[64], paid[24], cap[24], status[48];
-	Menu_CropLine(client, crop, sizeof(crop));
+	char crops[256], drips[96], week[64], paid[24], cap[24], status[48];
+	Menu_CropLines(client, crops, sizeof(crops));
 	Menu_DripLine(client, dripCount, next, full, drips, sizeof(drips));
 	Titan_FormatCredits(g_View[client].weekPaidCents, paid, sizeof(paid));
 	Titan_FormatCredits(g_View[client].weekCapCents, cap, sizeof(cap));
@@ -142,21 +165,24 @@ void Menu_Show(int client)
 	status[0] = '\0';
 	if (g_Pending[client])
 	{
-		Format(status, sizeof(status), "\n%s", g_PendingText[client]);
+		Format(status, sizeof(status), "\n \n%s", g_PendingText[client]);
 	}
 
-	bool hasCrop = g_View[client].hasCrop;
-	bool canHarvest = g_View[client].canHarvest;
-	bool canWater = hasCrop && !canHarvest && dripCount > 0;
+	bool thirsty = false;
+	for (int i = 0; i < g_View[client].crops; i++)
+	{
+		thirsty = thirsty || !g_Crops[client][i].ripe;
+	}
+	bool canWater = thirsty && dripCount > 0;
 	int draw = g_Pending[client] ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT;
 
 	Menu menu = new Menu(Menu_Handler);
-	Titan_MenuTitle(menu, "Titan Farm\n%s\n%s\n%s%s\n ", crop, drips, week, status);
+	Titan_MenuTitle(menu, "Titan Farm: %d of %d beds\n \n%s\n \n%s\n%s%s", g_View[client].crops, g_View[client].beds, crops, drips, week, status);
 	menu.AddItem("w1", "Water 1 drip", canWater ? draw : ITEMDRAW_DISABLED);
 	menu.AddItem("w10", "Water 10 drips", canWater ? draw : ITEMDRAW_DISABLED);
 	menu.AddItem("wall", "Water all", canWater ? draw : ITEMDRAW_DISABLED);
-	menu.AddItem("harvest", "Harvest", canHarvest ? draw : ITEMDRAW_DISABLED);
-	menu.AddItem("plant", "Plant a seed", hasCrop ? ITEMDRAW_DISABLED : draw);
+	menu.AddItem("harvest", "Harvest", g_View[client].canHarvest ? draw : ITEMDRAW_DISABLED);
+	menu.AddItem("plant", "Plant a seed", g_View[client].crops < g_View[client].beds ? draw : ITEMDRAW_DISABLED);
 	menu.AddItem("refresh", "Refresh");
 	if (menu.Display(client, MENU_TIME_FOREVER))
 	{

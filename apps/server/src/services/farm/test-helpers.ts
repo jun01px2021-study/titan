@@ -45,7 +45,11 @@ export async function player(credits = 0) {
 
 export const plotOf = (userId: Oid) => FarmPlotModel.findOne({ userId }).lean();
 
-/** Give seeds and drips directly (setup only; the rules are under test elsewhere). */
+/**
+ * Give seeds and drips directly (setup only; the rules are under test
+ * elsewhere). A crop is stored the way farms from before there were beds hold
+ * it, so every suite also reads those; it is then the only crop on the farm.
+ */
 export async function stock(
 	userId: Oid,
 	fields: {
@@ -71,6 +75,7 @@ export async function stock(
 		set.seeds = fields.seeds;
 	}
 	if (fields.crop !== undefined) {
+		set.crops = [];
 		set.crop = fields.crop
 			? {
 					...fields.crop,

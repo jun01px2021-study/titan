@@ -40,52 +40,96 @@ export const FARM_BED = {
 	width: 1.5,
 } as const;
 
-/** The yard props round the bed, at their real TF2 size (`height` is theirs). */
+/** The row the beds stand in, side by side with the picked one in the middle. */
+export const FARM_ROW = {
+	/** Metres from the middle of one bed to the middle of the next. */
+	apart: 1.8,
+	/** How many beds show on each side of the middle one. */
+	reach: 2,
+} as const;
+
+/** Where the beds that show can stand, metres to the side of the middle. */
+export const rowSlots = (): number[] =>
+	Array.from(
+		{ length: FARM_ROW.reach * 2 + 1 },
+		(_, i) => (i - FARM_ROW.reach) * FARM_ROW.apart
+	);
+
+/** The yard props behind the row, at their real TF2 size (`height` is theirs). */
 export const FARM_YARD: readonly FarmPiece[] = [
 	{
-		at: [-2.7, 0, -1.7],
+		at: [-2.7, 0, -2.5],
 		height: 0.95,
 		model: "props_gameplay/haybale",
 		turn: 20,
 	},
-	{ at: [-1.75, 0, -1.25], height: 1.05, model: "props_farm/wooden_barrel" },
+	{ at: [-1.75, 0, -2.05], height: 1.05, model: "props_farm/wooden_barrel" },
 	{
-		at: [-2.15, 0, -0.95],
+		at: [-2.15, 0, -1.75],
 		height: 1.55,
 		model: "props_farm/tools_fork",
 		tilt: [-6, -16],
 		turn: 70,
 	},
 	{
-		at: [-1.2, 0, -0.15],
+		at: [-0.95, 0, -1.3],
 		height: 0.42,
 		model: "props_2fort/metalbucket001",
 		turn: 30,
 	},
 	{
-		at: [2.5, 0, -1.5],
+		at: [2.5, 0, -2.3],
 		height: 0.85,
 		model: "props_forest/wheelbarrow",
 		turn: -35,
 	},
 	{
-		at: [1.65, 0, -1.75],
+		at: [1.65, 0, -2.55],
 		height: 1.4,
 		model: "props_farm/tools_shovel",
 		tilt: [-8, 14],
 		turn: -20,
 	},
 	{
-		at: [1.35, 0, -0.6],
+		at: [1.1, 0, -1.4],
 		height: 0.55,
 		model: "props_granary/grain_sack",
 		turn: -60,
 	},
 	{
-		at: [3.1, 0, -0.7],
+		at: [3.1, 0, -1.5],
 		height: 0.45,
 		model: "props_forest/milk_crate",
 		turn: 15,
+	},
+];
+
+/** The soil in the tray by tier (contracts/farm-land): the colour laid over
+ * its picture. */
+export const FARM_SOIL_TINTS = [
+	0xff_ff_ff, 0xd8_c8_70, 0xa0_78_5c, 0xff_c8_4a,
+] as const;
+
+/** One sack a soil tier leans against the front of the bed: where it stands,
+ * z counted from the crate's front. */
+export const FARM_SOIL_SACKS: readonly FarmPiece[] = [
+	{
+		at: [-0.58, 0, 0.17],
+		height: 0.24,
+		model: "props_granary/grain_sack",
+		turn: 12,
+	},
+	{
+		at: [-0.24, 0, 0.2],
+		height: 0.24,
+		model: "props_granary/grain_sack",
+		turn: -18,
+	},
+	{
+		at: [-0.42, 0.2, 0.17],
+		height: 0.22,
+		model: "props_granary/grain_sack",
+		turn: 40,
 	},
 ];
 
@@ -289,7 +333,7 @@ export function cropPieces(id: string, stage: FarmStage): readonly FarmPiece[] {
 /** Every model the farm can show, for preloading and the asset check. */
 export function farmModels(): string[] {
 	const all = new Set<string>([FARM_BED.model, FARM_BUCKET]);
-	for (const piece of FARM_YARD) {
+	for (const piece of [...FARM_YARD, ...FARM_SOIL_SACKS]) {
 		all.add(piece.model);
 	}
 	for (const stages of Object.values(FARM_CROPS)) {

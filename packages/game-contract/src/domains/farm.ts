@@ -5,7 +5,8 @@
 // - `GET /players/:steamId64/farm` reads the farm (private: the player must be
 //   on the calling server);
 // - `farm.plant` plants a seed from the player's bag;
-// - `farm.water` pours 1, 10 or all the drips the crop still needs;
+// - `farm.water` pours 1, 10 or all the drips the crops still need, one crop
+//   after the other;
 // - `farm.harvest` collects a ripe crop (credits up to the weekly cap, XP,
 //   maybe a seed back or an item). The crop leaves the plot in one
 //   conditional update, so it pays once whichever side collects it.
@@ -26,15 +27,39 @@ export const farmDomain = "farm" as const;
 /** Crop id as sent by the plugin (checked against the catalogue by the server). */
 export const FarmCropRef = z.string().regex(/^[a-z]{2,16}$/, "Invalid crop id");
 
+/** One growing crop. Beds are numbered from 1. */
+export const FarmGameCrop = z.object({
+	bed: z.number().int(),
+	id: z.string(),
+	name: z.string(),
+	/** 0..100 share of the crop's water. */
+	progressPct: z.number().int(),
+	ripe: z.boolean(),
+	stageName: z.string(),
+	water: z.number().int(),
+	waterNeeded: z.number().int(),
+});
+
 /** The farm as the plugin shows it (flat: ripext reads it by key). */
 export const FarmGameState = z.object({
+	/** How many crops grow at the same time. */
+	beds: z.number().int(),
 	bonusCap: z.number().int(),
+	/** True when any crop is ripe. */
 	canHarvest: z.boolean(),
 	checkedInToday: z.boolean(),
-	/** "" when the field is empty. */
+	/**
+	 * The first ripe crop, else the first one ("" when every bed is empty).
+	 * `cropName`, `stage`, `progressPct` and the water fields are about it;
+	 * `crops` has them all.
+	 */
 	cropId: z.string(),
 	cropName: z.string(),
+	/** Every crop that grows, in bed order. */
+	crops: z.array(FarmGameCrop),
 	dripCap: z.number().int(),
+	/** Seconds one drip takes. */
+	dripSeconds: z.number().int(),
 	drips: z.number().int(),
 	/** Seconds until regen fills the meter (0 when full). */
 	fullIn: z.number().int(),
@@ -65,7 +90,7 @@ export const FarmPlantResult = z.object({ state: FarmGameState });
 export const farmPlant = defineEvent({
 	class: "value",
 	description:
-		"Plant a seed from the player's bag in their empty field (same rules as POST /api/farm/plant). FIELD_IN_USE while a crop grows, NO_SEED without a seed of that crop, UNKNOWN_CROP for an id outside the catalogue.",
+		"Plant a seed from the player's bag in the first empty bed (same rules as POST /api/farm/plant). FIELD_IN_USE when every bed has a crop, NO_SEED without a seed of that crop, UNKNOWN_CROP for an id outside the catalogue.",
 	domain: "farm",
 	emitters: ["titan-farm"],
 	immediate: true,
@@ -86,7 +111,7 @@ export type FarmWaterResult = z.infer<typeof FarmWaterResult>;
 export const farmWater = defineEvent({
 	class: "value",
 	description:
-		"Water the player's crop with 1, 10 or all the drips it still needs, as far as the drip meter goes (same rules as POST /api/farm/water). Drips come from the server clock only. NO_CROP, CROP_RIPE, NO_DRIPS.",
+		"Pour 1, 10 or all the drips the player's crops still need, one crop after the other in bed order, as far as the drip meter goes (same rules as POST /api/farm/water). Drips come from the server clock only. NO_CROP, CROP_RIPE, NO_DRIPS.",
 	domain: "farm",
 	emitters: ["titan-farm"],
 	immediate: true,
@@ -115,7 +140,7 @@ export type FarmHarvestResult = z.infer<typeof FarmHarvestResult>;
 export const farmHarvest = defineEvent({
 	class: "value",
 	description:
-		"Collect the player's ripe crop (same rules as POST /api/farm/harvest): credits up to the weekly farm cap (ledger reason farm.harvest), XP, a chance of a seed back and a small chance of an EXP pack or cosmetic. Pays once per crop. NO_CROP, NOT_RIPE.",
+		"Collect the player's first ripe crop (same rules as POST /api/farm/harvest): credits up to the weekly farm cap (ledger reason farm.harvest), XP, a chance of a seed back and a small chance of an EXP pack or cosmetic. Pays once per crop. NO_CROP, NOT_RIPE.",
 	domain: "farm",
 	emitters: ["titan-farm"],
 	immediate: true,

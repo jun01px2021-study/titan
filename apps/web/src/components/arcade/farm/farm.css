@@ -53,7 +53,7 @@
 }
 .tf-bed {
 	position: relative;
-	width: min(30rem, 36cqw, calc((100cqh - 13.5rem) * 0.86));
+	width: min(30rem, 36cqw, calc((100cqh - 17.4rem) * 0.86));
 }
 .tf-plot {
 	position: relative;
@@ -97,6 +97,6 @@
 
 @container tf-scene (max-width: 44rem) {
 	.tf-bed {
-		width: min(26rem, 84cqw, calc((100cqh - 17rem) * 0.86));
+		width: min(26rem, 84cqw, calc((100cqh - 20.9rem) * 0.86));
 	}
 }

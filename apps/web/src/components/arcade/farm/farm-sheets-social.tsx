@@ -14,18 +14,20 @@ import { checkInSeedText } from "./farm-rows";
 import { FarmSheet, type FarmSheetProps, SeedPacket } from "./farm-sheets";
 
 export interface FarmFriendRow {
-	/** What grows on their mound, or null for an empty plot. */
+	/** The crop a watering goes to first, or null when nothing grows. */
 	crop: { id: string; name: string } | null;
+	/** How many crops grow on their farm. */
+	growing: number;
 	id: string;
 	/** Set while the friendship is too new to water: the button says when it opens. */
 	lockedLabel?: string;
 	/** Plain name, used in button labels for screen readers. */
 	name: string;
-	/** Their crop's stage in words, for example "Fruit". */
+	/** That crop's stage in words, for example "Fruit". */
 	stageName?: string;
-	/** True once you watered their crop today. */
+	/** True once you watered their crops today. */
 	watered: boolean;
-	/** True when they watered your crop today. */
+	/** True when they watered your crops today. */
 	wateredYou?: boolean;
 	/** How the row shows the player: the site's UserChip, or a plain name. */
 	who?: ReactNode;
@@ -44,7 +46,18 @@ function friendAction(friend: FarmFriendRow, busy: boolean): string {
 	return busy ? "Watering" : "Water";
 }
 
-/** Friends: water each friend's crop once a day; they can water yours. */
+/** What grows on a friend's farm, in one line. */
+function growingText({ crop, growing, stageName }: FarmFriendRow): string {
+	if (!crop) {
+		return "Nothing growing";
+	}
+	const others = growing - 1;
+	return [crop.name, stageName, others > 0 ? `${others} more growing` : ""]
+		.filter(Boolean)
+		.join(", ");
+}
+
+/** Friends: water each friend's crops once a day; they can water yours. */
 export function FarmFriendsSheet({
 	open,
 	onOpenChange,
@@ -65,7 +78,7 @@ export function FarmFriendsSheet({
 	return (
 		<FarmSheet
 			footer={note ? <span className="tf-sheet-soft">{note}</span> : undefined}
-			lead="Water a friend's crop once a day. Your friends can do the same for yours."
+			lead="Water a friend's crops once a day. Your friends can do the same for yours."
 			onOpenChange={onOpenChange}
 			open={open}
 			title="Friends"
@@ -100,22 +113,18 @@ export function FarmFriendsSheet({
 									{friend.who ?? friend.name}
 								</p>
 								<p className="tf-sheet-soft truncate text-xs">
-									{friend.crop
-										? [friend.crop.name, friend.stageName]
-												.filter(Boolean)
-												.join(", ")
-										: "Empty plot"}
+									{growingText(friend)}
 								</p>
 								{friend.wateredYou ? (
 									<p className="tf-sheet-owned text-[11px]">
-										Watered your crop today
+										Watered your crops today
 									</p>
 								) : null}
 							</div>
 							<Button
 								aria-label={
 									friend.crop && !friend.watered && !friend.lockedLabel
-										? `Water ${friend.name}'s ${friend.crop.name}`
+										? `Water ${friend.name}'s crops`
 										: undefined
 								}
 								busy={pendingId !== null}

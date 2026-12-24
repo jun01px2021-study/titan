@@ -3,6 +3,7 @@
 import type { FarmCropState, FarmState } from "@hype/contracts/farm";
 import {
 	dripsAt,
+	FARM_DRIP_SECONDS,
 	FARM_RULES,
 	FARM_STAGES,
 	farmCrop,
@@ -14,6 +15,18 @@ import {
 	nextDripInSeconds,
 	nextUtcDay,
 } from "@hype/contracts/farm-catalog";
+import { nextLand } from "@hype/contracts/farm-land";
+import {
+	type Beds,
+	bedsOf,
+	cropNeed,
+	cropsOf,
+	isRipe,
+	leadCrop,
+	soilOf,
+	stillNeeds,
+} from "./crops";
+import { idleState } from "./idle";
 import {
 	clockOf,
 	type Plot,
@@ -23,26 +36,24 @@ import {
 } from "./plot";
 import { paidThisWeek } from "./weekly-pay";
 
-export function cropState(crop: PlotCrop): FarmCropState {
+export function cropState(plot: Beds, crop: PlotCrop): FarmCropState {
 	const def = farmCrop(crop.cropId);
-	const stage = farmStage(crop.water, def.water);
+	const waterNeeded = cropNeed(plot, crop);
+	const stage = farmStage(crop.water, waterNeeded);
 	return {
+		bed: crop.bed,
 		id: def.id,
 		name: def.name,
-		need: Math.max(0, def.water - crop.water),
+		need: stillNeeds(plot, crop),
 		plantedAt: crop.plantedAt.toISOString(),
-		progress: farmProgress(crop.water, def.water),
+		progress: farmProgress(crop.water, waterNeeded),
 		stage,
 		stageName: FARM_STAGES[stage],
-		water: crop.water,
-		waterNeeded: def.water,
+		// Better soil under a grown crop can leave it with more than it needs.
+		water: Math.min(crop.water, waterNeeded),
+		waterNeeded,
 	};
 }
-
-/** True once the crop has all the water it needs (a plain boolean: callers
- * check for a missing crop themselves, so a type guard would narrow to never). */
-export const isRipe = (crop: PlotCrop | null): boolean =>
-	crop !== null && crop.water >= farmCrop(crop.cropId).water;
 
 const countToday = (day: string, count: number, now: Date) =>
 	day === farmDay(now) ? count : 0;
@@ -50,15 +61,21 @@ const countToday = (day: string, count: number, now: Date) =>
 export function farmState(plot: Plot, paidCents: number, now: Date): FarmState {
 	const ms = now.getTime();
 	const clock = dripsAt(clockOf(plot), ms);
+	const crops = cropsOf(plot);
+	const lead = leadCrop(plot);
+	const beds = bedsOf(plot);
 	return {
+		beds,
 		bonusCap: FARM_RULES.bonusCap,
-		canHarvest: isRipe(plot.crop),
+		canHarvest: crops.some((crop) => isRipe(plot, crop)),
 		checkIn: {
 			done: plot.checkInDay === farmDay(now),
 			nextAt: nextUtcDay(now).toISOString(),
 		},
-		crop: plot.crop ? cropState(plot.crop) : null,
+		crop: lead ? cropState(plot, lead) : null,
+		crops: crops.map((crop) => cropState(plot, crop)),
 		dripCap: FARM_RULES.regenCap,
+		dripSeconds: FARM_DRIP_SECONDS,
 		drips: clock.drips,
 		finds: {
 			perDay: FARM_RULES.playFindsPerDay,
@@ -70,9 +87,12 @@ export function farmState(plot: Plot, paidCents: number, now: Date): FarmState {
 		},
 		fullInSeconds: fullInSeconds(clock, ms),
 		harvests: plot.harvests,
+		idle: idleState(plot, paidCents, now),
+		land: nextLand(beds),
 		nextDripInSeconds: nextDripInSeconds(clock, ms),
 		seeds: seedBag(plot),
 		serverTime: now.toISOString(),
+		soils: Array.from({ length: beds }, (_, i) => soilOf(plot, i + 1)),
 		week: farmWeekState(paidCents, now),
 	};
 }

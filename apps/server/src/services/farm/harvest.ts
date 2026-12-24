@@ -1,7 +1,7 @@
 // Harvest: collect a ripe crop once and pay it out, all in the caller's
 // transaction.
 //
-// Exactly once: the crop leaves the plot in one conditional update (version
+// Exactly once: the crop leaves its bed in one conditional update (version
 // and the crop's runId), and the FarmHarvest row is unique on that runId. The
 // weekly cap (shared with every arcade game, ./weekly-pay) is read and raised
 // in the same transaction, conditional on the amount read, so concurrent
@@ -14,10 +14,17 @@ import { applyDeltas } from "@hype/db/lib/wallet";
 import { grantProfileXp } from "../core/grant-xp";
 import { grantItems } from "../inventory/items";
 import type { FarmCtx } from "./context";
+import { cropFields, cropsOf, isRipe } from "./crops";
 import { FARM_ERRORS } from "./errors";
-import { loadPlot, type ObjectId, type Plot, savePlot } from "./plot";
+import { settleFields } from "./idle";
+import {
+	loadPlot,
+	type ObjectId,
+	type Plot,
+	type PlotCrop,
+	savePlot,
+} from "./plot";
 import { rollDropItem, rollItemDrop, rollSeedBack } from "./rolls";
-import { isRipe } from "./state";
 import { claimWeeklyCredits } from "./weekly-pay";
 
 async function grantXp(
@@ -38,27 +45,38 @@ async function grantXp(
 	return granted;
 }
 
+/** The crop to collect: the one in `bed`, or the first ripe one. */
+function cropToHarvest(plot: Plot, bed?: number): PlotCrop {
+	const crops = cropsOf(plot).filter(
+		(crop) => bed === undefined || crop.bed === bed
+	);
+	if (crops.length === 0) {
+		throw FARM_ERRORS.noCrop();
+	}
+	const ripe = crops.find((crop) => isRipe(plot, crop));
+	if (!ripe) {
+		throw FARM_ERRORS.notRipe();
+	}
+	return ripe;
+}
+
 /**
- * Collect the ripe crop: credits (up to the weekly cap, ledger reason
+ * Collect a ripe crop: credits (up to the weekly cap, ledger reason
  * `farm.harvest`), XP, maybe a seed back and maybe an item. Throws NO_CROP
  * or NOT_RIPE and writes nothing then. `itemQuality` is the rarity of the item
  * for the chat line in game (#1854), "" without one.
  */
 export async function harvestCrop(
 	ctx: FarmCtx,
-	userId: ObjectId
+	userId: ObjectId,
+	bed?: number
 ): Promise<{ harvest: FarmHarvest; itemQuality: string; plot: Plot }> {
 	const plot = await loadPlot(userId, ctx.session, ctx.now);
-	const { crop } = plot;
-	if (!crop) {
-		throw FARM_ERRORS.noCrop();
-	}
-	if (!isRipe(crop)) {
-		throw FARM_ERRORS.notRipe();
-	}
+	const crop = cropToHarvest(plot, bed);
 	const def = farmCrop(crop.cropId);
 	const seedBack = rollSeedBack(ctx.rng);
-	// The state flip: only the transaction that removes this crop pays it.
+	// The state flip: only the transaction that removes this crop pays it. The
+	// idle pay it earned while it stood stays on the farm.
 	const after = await savePlot(
 		plot,
 		{
@@ -66,10 +84,14 @@ export async function harvestCrop(
 				harvests: 1,
 				...(seedBack ? { [`seeds.${def.id}`]: 1 } : {}),
 			},
-			$set: { crop: null },
+			$set: {
+				...settleFields(plot, ctx.now),
+				...cropFields(cropsOf(plot).filter((c) => c.bed !== crop.bed)),
+			},
 		},
 		ctx.session,
-		{ "crop.runId": crop.runId }
+		// A farm from before there were beds still has the crop in `crop`.
+		{ $or: [{ "crops.runId": crop.runId }, { "crop.runId": crop.runId }] }
 	);
 	const harvestId = new mongoose.Types.ObjectId();
 	const creditsCents = await claimWeeklyCredits(

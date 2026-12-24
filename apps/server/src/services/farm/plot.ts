@@ -14,17 +14,29 @@ import { FARM_ERRORS } from "./errors";
 export type ObjectId = mongoose.Types.ObjectId;
 export type Session = mongoose.ClientSession;
 
-export interface PlotCrop {
+/** A crop as farms from before there were beds stored it (./crops.ts). */
+export interface FieldCrop {
 	cropId: FarmCropId;
 	plantedAt: Date;
 	runId: ObjectId;
 	water: number;
 }
 
+export interface PlotCrop extends FieldCrop {
+	/** The bed it grows in, from 1. */
+	bed: number;
+	/** When it had all its water (missing: it needs more, or it had it before
+	 * idle pay came). */
+	ripeAt?: Date;
+}
+
 export interface Plot {
 	_id: ObjectId;
 	checkInDay: string;
-	crop: PlotCrop | null;
+	/** Only on farms from before there were beds: read crops with `cropsOf`. */
+	crop?: FieldCrop | null;
+	/** Missing on farms not written to since then. */
+	crops?: PlotCrop[];
 	drips: number;
 	dripsAt: Date;
 	findCount: number;
@@ -32,8 +44,19 @@ export interface Plot {
 	friendCount: number;
 	friendDay: string;
 	harvests: number;
+	/** Idle pay (./idle.ts); all missing on a farm that never settled any. */
+	idleAt?: Date;
+	idleCents?: number;
+	idleDay?: string;
+	idleDayCents?: number;
+	idleDayXp?: number;
+	idleXp?: number;
+	/** Plots of land bought (missing: none yet). */
+	land?: number;
 	playSeconds: number;
 	seeds: Partial<Record<FarmCropId, number>>;
+	/** Soil tier by bed number (missing: plain dirt). */
+	soil?: Record<string, number>;
 	steamId: string;
 	userId: ObjectId;
 	v: number;
@@ -124,7 +147,6 @@ export async function peekPlot(
 	return {
 		_id: new mongoose.Types.ObjectId(),
 		checkInDay: "",
-		crop: null,
 		findCount: 0,
 		findDay: "",
 		friendCount: 0,
@@ -152,7 +174,7 @@ export async function savePlot(
 	plot: Plot,
 	changes: PlotChanges,
 	session: Session,
-	/** Extra conditions (the harvest's state flip names the crop it collects). */
+	/** Extra conditions (a harvest names the crop it collects). */
 	guard: Record<string, unknown> = {}
 ): Promise<Plot> {
 	const after = await FarmPlotModel.findOneAndUpdate(

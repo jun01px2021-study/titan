@@ -139,7 +139,7 @@ char g_sTips[][] =
 	"%DOWNLOADS%",
 	"{{MVM}}Missing robot icons or MvM sounds? Allow all custom files in Options > Multiplayer, or let Titan Launcher install them. Type `/launcher` to get it.",
 	"{{MVM}}{{cmd:sm_dropweapon}}Want your own weapon back? Type `/dropweapon`, or press your drop key (`L`), to drop the robot or Legend weapon in your hands.",
-	"Water, plant and harvest your Titan Farm for credits and XP with `/farm`. You get 1 drip every 4 minutes, up to 50.",
+	"Water, plant and harvest your Titan Farm for credits and XP with `/farm`. Grow 5 crops at a time with 2 drips a minute, up to 100.",
 	"{{MA}}Playing Machine Attacks? Titan Launcher installs its maps ahead of time. Type `/launcher` to get it.",
 	"{{cmd:sm_dailies}}Collect free gems with `/dailies`: 10 gems a day just for visiting the website.",
 	"Type `/hop` to jump to another Titan server, by region or by mode.",

@@ -2,10 +2,11 @@
 
 /**
  * FarmScene: Titan Farm as one game screen. The land is the backdrop, the
- * raised bed with its crop is the play area in the middle, the HUD sits on
- * top (name plate and week pay, wallet, water tank) and the toolbelt at the
- * bottom (seed bag, shop, the tool for now, friends, daily). It draws what
- * it is told and owns no rule and no number of the game.
+ * picked bed with its crop is the play area in the middle (its neighbours
+ * stand beside it), the HUD sits on top (name plate and week pay, wallet,
+ * water tank) and at the bottom the row of beds and the toolbelt (seed bag,
+ * shop, the tool for now, friends, daily). It draws what it is told and owns
+ * no rule and no number of the game.
  *
  * Every value comes from the page (FarmGame), which has it from the server.
  * `pending` is the action in flight: its start plays the matching moment
@@ -25,15 +26,17 @@ import "./farm-motion.css";
 import "./farm-3d.css";
 
 import { cn } from "@hype/ui/lib/utils";
+import { ShieldIcon } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { useStill3d } from "@/hooks/use-lite";
 
 import { Farm3D } from "./farm-3d";
-import { FARM_STAGE_NAMES, type FarmStage } from "./farm-art-crops";
 import { FarmArtDefs } from "./farm-art-parts";
 import { FarmLand } from "./farm-art-tf2";
+import { bedText, type FarmBedRow, FarmBeds } from "./farm-beds";
 import {
 	FarmBelt,
 	type FarmBeltSeed,
@@ -46,60 +49,49 @@ import { FarmNamePlate, FarmTank, FarmWallet } from "./farm-scene-hud";
 import { FarmField } from "./farm-scene-layers";
 
 export interface FarmSceneProps {
+	/** Every bed of the farm, in order. */
+	beds: readonly FarmBedRow[];
 	bonusCap: number;
-	canHarvest: boolean;
 	checkedIn: boolean;
 	className?: string;
 	credits: number | null;
-	crop: { id: string; name: string } | null;
-	/** Drips the crop needs from planting to Harvest. */
-	cropWater: number;
 	dripCap: number;
 	drips: number;
 	friendsPerDay: number;
 	friendsToday: number;
 	fullInSeconds?: number | null;
+	/** Idle pay that waits, as its button shows it. */
+	idle: { ready: boolean; text: string };
 	level: number | null;
 	nextDripInSeconds: number | null;
+	/** Show another bed. */
+	onBed: (bed: number) => void;
 	onHarvest: () => void;
 	onOpen: (panel: FarmPanel) => void;
 	onPlant: (id: string) => void;
 	onWater: (amount: FarmWaterAmount) => void;
 	pending: FarmPending;
 	pendingSeed: string | null;
-	progress: number;
+	/** The bed the tools work on. */
+	picked: FarmBedRow;
 	seeds: readonly FarmBeltSeed[];
-	stage: FarmStage;
 	theme: "day" | "night";
 	weekCap: number;
 	weekPaid: number;
 }
 
-/** What a screen reader hears when the plot changes. */
-function plotStatus(
-	crop: { name: string } | null,
-	stage: FarmStage,
-	progress: number,
-	canHarvest: boolean
-): string {
-	if (!crop) {
-		return "The plot is empty.";
-	}
-	if (canHarvest) {
-		return `${crop.name} is ready to harvest.`;
-	}
-	const percent = Math.floor(Math.min(1, Math.max(0, progress)) * 100);
-	return `${crop.name}: ${FARM_STAGE_NAMES[stage]}, ${percent}% grown.`;
-}
-
 export function FarmScene(props: FarmSceneProps) {
-	const { crop, stage, progress, canHarvest, pending, theme, className } =
-		props;
-	const fx = useCropFx(crop ? `${crop.id}:${stage}` : "", progress);
-	const pours = useBumps(pending, (_, next) => next === "watering");
-	const wet = useBumps(progress, (prev, next) => next > prev);
-	const plants = useBumps(crop?.id ?? null, (prev, next) => !prev && !!next);
-	const burst = useBurst(pending === "harvesting", crop?.id ?? null);
+	const { beds, picked, pending, theme, className } = props;
+	const { bed, crop, stage, progress, ripe } = picked;
+	const fx = useCropFx(bed, crop ? `${crop.id}:${stage}` : "", progress);
+	const pours = useBumps(bed, pending, (_, next) => next === "watering");
+	const wet = useBumps(bed, progress, (prev, next) => next > prev);
+	const plants = useBumps(
+		bed,
+		crop?.id ?? null,
+		(prev, next) => !prev && !!next
+	);
+	const burst = useBurst(bed, pending === "harvesting", crop?.id ?? null);
 	const [solid, setSolid] = useState(false);
 	const { hold, offer, show } = useStill3d();
 
@@ -109,19 +101,18 @@ export function FarmScene(props: FarmSceneProps) {
 			className={cn("tf-scene", className)}
 			data-3d={solid ? "" : undefined}
 			data-pending={pending ?? undefined}
-			data-ready={canHarvest && crop ? "" : undefined}
+			data-ready={ripe ? "" : undefined}
 			data-theme={theme}
 		>
 			<FarmArtDefs />
 			<FarmLand />
 			<Farm3D
-				crop={crop?.id ?? null}
+				beds={beds}
 				fx={fx}
 				hold={hold}
 				onReady={setSolid}
+				picked={bed}
 				pours={pours}
-				ready={canHarvest && crop !== null}
-				stage={stage}
 				theme={theme}
 				wet={wet}
 			/>
@@ -137,24 +128,39 @@ export function FarmScene(props: FarmSceneProps) {
 						nextDripInSeconds={props.nextDripInSeconds}
 					/>
 				</div>
+				<Link className="tf-defence-link" href="/arcade/farm/defence">
+					<ShieldIcon aria-hidden />
+					Farm defence
+				</Link>
 			</header>
 			{offer ? (
 				<ShowIn3dButton className="static z-5 m-0 self-end" onClick={show} />
 			) : null}
 			<FarmField
+				bed={bed}
 				burst={burst}
-				canHarvest={canHarvest}
+				canHarvest={ripe}
 				crop={crop}
 				fx={fx}
 				plants={plants}
 				pours={pours}
 				progress={progress}
 				stage={stage}
-				water={props.cropWater}
+				water={picked.water}
 				wet={wet}
 			/>
 			<FarmBelt
-				canHarvest={canHarvest}
+				beds={
+					<FarmBeds
+						beds={beds}
+						idle={props.idle}
+						onIdle={() => props.onOpen("idle")}
+						onLand={() => props.onOpen("land")}
+						onPick={props.onBed}
+						picked={bed}
+					/>
+				}
+				canHarvest={ripe}
 				checkedIn={props.checkedIn}
 				drips={props.drips}
 				friendsPerDay={props.friendsPerDay}
@@ -169,7 +175,7 @@ export function FarmScene(props: FarmSceneProps) {
 				seeds={props.seeds}
 			/>
 			<p className="sr-only" role="status">
-				{plotStatus(crop, stage, progress, canHarvest)}
+				Bed {bed}. {bedText(picked)}
 			</p>
 		</section>
 	);

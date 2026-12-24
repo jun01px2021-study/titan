@@ -16,8 +16,8 @@ import {
 } from "@hype/db";
 
 import { ageChecksOn } from "../../lib/age-checks";
+import { BED_FIELDS, type Beds, cropsOf, isRipe } from "../farm/crops";
 import { clockOf, type Plot } from "../farm/plot";
-import { isRipe } from "../farm/state";
 import { currentEvent } from "../secret-santa/schedule";
 import { revealed } from "../secret-santa/views";
 import { cached } from "../stats/cache";
@@ -37,27 +37,29 @@ const EVENT_TTL_MS = 60_000;
 const playsChance = ({ ageBracket }: NewsPlayer) =>
 	!ageChecksOn() || isAdult(ageBracket);
 
-type FarmRow = Pick<Plot, "checkInDay" | "crop" | "drips" | "dripsAt">;
+type FarmRow = Beds & Pick<Plot, "checkInDay" | "drips" | "dripsAt">;
 
 /** What the farm needs now, for who still plays it. A ripe crop always waits. */
 async function farmTodo(player: NewsPlayer, now: Date): Promise<NewsTodo[]> {
 	const plot = await FarmPlotModel.findOne(
 		{ userId: userObjectId(player.id) },
-		{ checkInDay: 1, crop: 1, drips: 1, dripsAt: 1 }
+		{ ...BED_FIELDS, checkInDay: 1, drips: 1, dripsAt: 1 }
 	).lean<FarmRow | null>();
 	if (!plot) {
 		return [];
 	}
-	const { checkInDay, crop } = plot;
+	const { checkInDay } = plot;
+	const crops = cropsOf(plot);
 	const oldest = oldestNews(now);
 	const plays =
-		checkInDay >= farmDay(oldest) || (crop !== null && crop.plantedAt > oldest);
+		checkInDay >= farmDay(oldest) ||
+		crops.some((crop) => crop.plantedAt > oldest);
 	const todo: NewsTodo[] = [];
-	if (isRipe(crop)) {
+	if (crops.some((crop) => isRipe(plot, crop))) {
 		todo.push({ id: FARM, kind: "farm-harvest" });
 	} else if (
 		plays &&
-		crop &&
+		crops.length > 0 &&
 		dripsAt(clockOf(plot), now.getTime()).drips >= FARM_RULES.regenCap
 	) {
 		// A full tank fills no further: water is lost until some is poured.

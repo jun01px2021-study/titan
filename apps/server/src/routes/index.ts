@@ -32,6 +32,7 @@ import { discordRoutes } from "./discord";
 import { eventsRoutes } from "./events";
 import { factionsRoutes } from "./factions";
 import { farmRoutes } from "./farm";
+import { farmDefenceRoutes } from "./farm-defence";
 import { flairRoutes } from "./flair";
 import { fortuneRoutes } from "./fortune";
 import { forumRoutes } from "./forum";
@@ -146,6 +147,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.use("/factions/*", featureGate("FACTIONS_API_ENABLED"))
 	.route("/factions", factionsRoutes)
 	.route("/farm", farmRoutes)
+	.route("/farm/defence", farmDefenceRoutes)
 	.use("/fortune/*", arcadeGate)
 	.route("/fortune", fortuneRoutes)
 	.route("/guilds", guildsRoutes)

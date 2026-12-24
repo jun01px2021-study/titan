@@ -30,9 +30,9 @@ export function FarmTeaser() {
 					/>
 				</h2>
 				<p className="tf-teaser-text text-sm">
-					Plant a seed, water it with the drips that fill your tank every few
-					minutes, and harvest it for credits and XP. Friends can water your
-					crop once a day.
+					Grow up to five crops at once, water them with the drips that fill
+					your tank every 30 seconds, and harvest them for credits and XP.
+					Friends can water your crops once a day.
 				</p>
 				<span className="tf-teaser-go text-sm">
 					Open the farm

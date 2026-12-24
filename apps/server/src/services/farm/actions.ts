@@ -9,6 +9,7 @@ import {
 	type FarmWaterAmount,
 	farmCrop,
 	farmDay,
+	isFarmBed,
 	spendDrips,
 	waterToPour,
 } from "@hype/contracts/farm-catalog";
@@ -16,6 +17,15 @@ import { mongoose } from "@hype/db";
 import { applyDeltas } from "@hype/db/lib/wallet";
 
 import type { FarmCtx } from "./context";
+import {
+	bedsOf,
+	cropFields,
+	cropsOf,
+	freeBed,
+	pourInto,
+	stillNeeds,
+	thirstyCrops,
+} from "./crops";
 import { FARM_ERRORS } from "./errors";
 import {
 	clockFields,
@@ -23,22 +33,39 @@ import {
 	loadPlot,
 	type ObjectId,
 	type Plot,
+	type PlotCrop,
 	savePlot,
 	seedCount,
 } from "./plot";
 import { rollSeed } from "./rolls";
-import { isRipe } from "./state";
 
-/** Plant one seed from the bag in the empty field. */
+/** The bed a new crop goes in: the one asked for, or the first empty one. */
+function bedToPlant(plot: Plot, wanted?: number): number {
+	if (wanted === undefined) {
+		const bed = freeBed(plot);
+		if (bed === null) {
+			throw FARM_ERRORS.fieldInUse();
+		}
+		return bed;
+	}
+	if (!isFarmBed(wanted, bedsOf(plot))) {
+		throw FARM_ERRORS.noBed();
+	}
+	if (cropsOf(plot).some((crop) => crop.bed === wanted)) {
+		throw FARM_ERRORS.bedInUse();
+	}
+	return wanted;
+}
+
+/** Plant one seed from the bag in an empty bed (the first one without `bed`). */
 export async function plantCrop(
 	ctx: FarmCtx,
 	userId: ObjectId,
-	cropId: FarmCropId
+	cropId: FarmCropId,
+	wantedBed?: number
 ): Promise<Plot> {
 	const plot = await loadPlot(userId, ctx.session, ctx.now);
-	if (plot.crop) {
-		throw FARM_ERRORS.fieldInUse();
-	}
+	const bed = bedToPlant(plot, wantedBed);
 	const have = seedCount(plot, cropId);
 	if (have < 1) {
 		throw FARM_ERRORS.noSeed();
@@ -47,12 +74,16 @@ export async function plantCrop(
 		plot,
 		{
 			$set: {
-				crop: {
-					cropId,
-					plantedAt: ctx.now,
-					runId: new mongoose.Types.ObjectId(),
-					water: 0,
-				},
+				...cropFields([
+					...cropsOf(plot),
+					{
+						bed,
+						cropId,
+						plantedAt: ctx.now,
+						runId: new mongoose.Types.ObjectId(),
+						water: 0,
+					},
+				]),
 				[`seeds.${cropId}`]: have - 1,
 			},
 		},
@@ -60,23 +91,29 @@ export async function plantCrop(
 	);
 }
 
-/** Pour 1, 10 or all the drips the crop still needs (as far as the meter goes). */
+/**
+ * Pour 1, 10 or all the drips the crop in `bed` still needs, as far as the
+ * meter goes. Without a bed the water goes to every crop that needs it, one
+ * after the other in bed order.
+ */
 export async function waterCrop(
 	ctx: FarmCtx,
 	userId: ObjectId,
-	amount: FarmWaterAmount
+	amount: FarmWaterAmount,
+	bed?: number
 ): Promise<{ plot: Plot; poured: number }> {
 	const plot = await loadPlot(userId, ctx.session, ctx.now);
-	const { crop } = plot;
-	if (!crop) {
+	const here = (crop: PlotCrop) => bed === undefined || crop.bed === bed;
+	if (!cropsOf(plot).some(here)) {
 		throw FARM_ERRORS.noCrop();
 	}
-	if (isRipe(crop)) {
+	const thirsty = thirstyCrops(plot).filter(here);
+	if (thirsty.length === 0) {
 		throw FARM_ERRORS.alreadyRipe();
 	}
 	const ms = ctx.now.getTime();
 	const clock = dripsAt(clockOf(plot), ms);
-	const need = farmCrop(crop.cropId).water - crop.water;
+	const need = thirsty.reduce((sum, crop) => sum + stillNeeds(plot, crop), 0);
 	const poured = waterToPour(amount, clock.drips, need);
 	if (poured < 1) {
 		throw FARM_ERRORS.noDrips();
@@ -86,7 +123,14 @@ export async function waterCrop(
 		{
 			$set: {
 				...clockFields(spendDrips(clock, poured, ms)),
-				"crop.water": crop.water + poured,
+				...cropFields(
+					pourInto(
+						plot,
+						thirsty.map((crop) => crop.bed),
+						poured,
+						ctx.now
+					)
+				),
 			},
 		},
 		ctx.session

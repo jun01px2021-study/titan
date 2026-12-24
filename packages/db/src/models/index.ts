@@ -60,6 +60,7 @@ export * from "./event-feedback";
 export * from "./events";
 export * from "./factions";
 export * from "./farm";
+export * from "./farm-defence";
 export * from "./flair";
 export * from "./fortune";
 export * from "./forum";

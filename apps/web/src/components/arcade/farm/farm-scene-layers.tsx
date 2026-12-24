@@ -37,7 +37,7 @@ function StakeSign({
 		return (
 			<div className="tf-stake">
 				<p className="tf-stake-name font-display font-extrabold uppercase">
-					Empty plot
+					Empty bed
 				</p>
 				<p className="tf-stake-line">Plant a seed from your bag</p>
 			</div>
@@ -219,6 +219,7 @@ function Burst({ cropId }: { cropId: string }) {
  * plays its moment once. `burst` names the crop that was just harvested.
  */
 export function FarmField({
+	bed,
 	crop,
 	stage,
 	progress,
@@ -230,6 +231,8 @@ export function FarmField({
 	plants,
 	burst,
 }: {
+	/** The bed that is shown, from 1. */
+	bed: number;
 	crop: { id: string; name: string } | null;
 	stage: FarmStage;
 	progress: number;
@@ -287,6 +290,7 @@ export function FarmField({
 			<StakeSign
 				canHarvest={canHarvest}
 				crop={crop}
+				key={bed}
 				progress={progress}
 				stage={stage}
 				water={water}

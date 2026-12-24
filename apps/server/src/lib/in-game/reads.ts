@@ -167,6 +167,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/factions/:tag",
 	"GET /api/factions/me",
 	"GET /api/farm",
+	"GET /api/farm/defence/leaderboard",
 	"GET /api/farm/friends",
 	"GET /api/flair/designs",
 	"GET /api/flair/mine",

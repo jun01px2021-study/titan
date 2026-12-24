@@ -46,7 +46,9 @@ describe("a new farm", () => {
 	test("starts with a full meter and one Sentry Squash seed", async () => {
 		const p = await player();
 		const state = await getFarm(p.id, opts(T0));
-		expect(state.drips).toBe(50);
+		expect(state.drips).toBe(FARM_RULES.regenCap);
+		expect(state.beds).toBe(FARM_RULES.cropBeds);
+		expect(state.crops).toEqual([]);
 		expect(state.nextDripInSeconds).toBeNull();
 		expect(state.seeds.squash).toBe(1);
 		expect(state.crop).toBeNull();
@@ -79,14 +81,93 @@ describe("plant", () => {
 		expect(state.seeds.squash).toBe(1);
 	});
 
-	test("one crop at a time", async () => {
+	test("five crops at a time, a sixth keeps its seed", async () => {
 		const p = await player();
-		await stock(p.userId, { seeds: { cabbage: 1, squash: 1 } });
-		await plantFarm(p.id, "squash", opts(T0));
+		await stock(p.userId, { seeds: { cabbage: 3, squash: 3 } });
+		await plantFarm(p.id, "squash", { ...opts(T0), bed: 3 });
+		for (const cropId of ["squash", "cabbage", "squash", "cabbage"] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: the beds fill one after the other
+			await plantFarm(p.id, cropId, opts(T0));
+		}
+		const { crops } = await getFarm(p.id, opts(T0));
+		expect(crops.map((c) => [c.bed, c.id])).toEqual([
+			[1, "squash"],
+			[2, "cabbage"],
+			[3, "squash"],
+			[4, "squash"],
+			[5, "cabbage"],
+		]);
 		await expect(plantFarm(p.id, "cabbage", opts(T0))).rejects.toMatchObject({
 			code: "FIELD_IN_USE",
 		});
 		expect((await plotOf(p.userId))?.seeds).toMatchObject({ cabbage: 1 });
+	});
+
+	test("a bed in use and a bed the farm does not have are refused", async () => {
+		const p = await player();
+		await stock(p.userId, { seeds: { cabbage: 1, squash: 1 } });
+		await plantFarm(p.id, "squash", { ...opts(T0), bed: 2 });
+		await expect(
+			plantFarm(p.id, "cabbage", { ...opts(T0), bed: 2 })
+		).rejects.toMatchObject({ code: "FIELD_IN_USE" });
+		await expect(
+			plantFarm(p.id, "cabbage", {
+				...opts(T0),
+				bed: FARM_RULES.cropBeds + 1,
+			})
+		).rejects.toMatchObject({ code: "NO_BED" });
+		expect((await getFarm(p.id, opts(T0))).crops).toHaveLength(1);
+	});
+
+	test("concurrent plantings of one seed plant one crop", async () => {
+		const p = await player();
+		const { ok } = await race(5, () => plantFarm(p.id, "squash", opts(T0)));
+		expect(ok).toHaveLength(1);
+		const state = await getFarm(p.id, opts(T0));
+		expect(state.crops).toHaveLength(1);
+		expect(state.seeds.squash).toBe(0);
+	});
+});
+
+describe("a farm from before there were beds", () => {
+	test("its crop stands in bed 1 with its water, moves on the next write and pays once", async () => {
+		const p = await player();
+		const need = farmCrop("squash").water;
+		await stock(p.userId, {
+			crop: { cropId: "squash", water: need - 5 },
+			drips: 50,
+			seeds: { cabbage: 1 },
+		});
+		const old = await plotOf(p.userId);
+		const read = await getFarm(p.id, opts(T0));
+		expect(read.crops).toHaveLength(1);
+		expect(read.crops[0]).toMatchObject({
+			bed: 1,
+			id: "squash",
+			water: need - 5,
+		});
+		await plantFarm(p.id, "cabbage", opts(T0));
+		const moved = await plotOf(p.userId);
+		expect(moved?.crop).toBeNull();
+		expect(moved?.crops?.map((c) => [c.bed, c.cropId])).toEqual([
+			[1, "squash"],
+			[2, "cabbage"],
+		]);
+		expect(String(moved?.crops?.[0]?.runId)).toBe(String(old?.crop?.runId));
+		await waterFarm(p.id, 10, { ...opts(T0), bed: 1 });
+		const { state } = await harvestFarm(p.id, opts(T0));
+		expect(state.crops.map((c) => [c.bed, c.id])).toEqual([[2, "cabbage"]]);
+		await expect(harvestFarm(p.id, opts(T0))).rejects.toMatchObject({
+			code: "NOT_RIPE",
+		});
+		expect(await ledger(p.userId, "farm.harvest")).toHaveLength(1);
+	});
+
+	test("a tank that was full at 50 fills on to 100", async () => {
+		const p = await player();
+		await stock(p.userId, { drips: 50 });
+		expect((await getFarm(p.id, opts(T0))).fullInSeconds).toBe(25 * 60);
+		expect((await getFarm(p.id, opts(at(25 * MIN)))).drips).toBe(100);
 	});
 });
 
@@ -114,25 +195,45 @@ describe("water and stages", () => {
 		await expect(waterFarm(p.id, 1, opts(T0))).rejects.toMatchObject({
 			code: "NO_DRIPS",
 		});
-		// 10 drips regen in 40 minutes: enough to finish (need - 50 = 10).
-		const later = await waterFarm(p.id, "all", opts(at(40 * MIN)));
+		// 10 drips regen in 5 minutes: enough to finish (need - 50 = 10).
+		const later = await waterFarm(p.id, "all", opts(at(5 * MIN)));
 		expect(later.poured).toBe(need - 50);
 		expect(later.state.crop?.stageName).toBe("Harvest");
 		expect(later.state.canHarvest).toBe(true);
-		await expect(waterFarm(p.id, 1, opts(at(40 * MIN)))).rejects.toMatchObject({
+		await expect(waterFarm(p.id, 1, opts(at(5 * MIN)))).rejects.toMatchObject({
 			code: "CROP_RIPE",
 		});
 	});
 
-	test("drips come from the server clock: a long time offline fills to 50 only", async () => {
+	test("drips come from the server clock: two a minute, and a long time offline fills to 100 only", async () => {
 		const p = await player();
 		await stock(p.userId, { drips: 0, seeds: { pumpkin: 1 } });
 		await plantFarm(p.id, "pumpkin", opts(T0));
-		expect((await getFarm(p.id, opts(at(8 * MIN)))).drips).toBe(2);
+		expect((await getFarm(p.id, opts(at(MIN)))).drips).toBe(2);
 		const after = await getFarm(p.id, opts(at(30 * DAY_MS)));
-		expect(after.drips).toBe(50);
+		expect(after.drips).toBe(100);
 		const all = await waterFarm(p.id, "all", opts(at(30 * DAY_MS)));
-		expect(all.poured).toBe(50);
+		expect(all.poured).toBe(100);
+	});
+
+	test("without a bed the water fills one crop after the other; with a bed only that one", async () => {
+		const p = await player();
+		await stock(p.userId, { drips: 100, seeds: { cabbage: 1, squash: 2 } });
+		await plantFarm(p.id, "squash", opts(T0));
+		await plantFarm(p.id, "cabbage", opts(T0));
+		await plantFarm(p.id, "squash", opts(T0));
+		const need = farmCrop("squash").water;
+		const third = await waterFarm(p.id, 10, { ...opts(T0), bed: 3 });
+		expect(third.state.crops.map((c) => c.water)).toEqual([0, 0, 10]);
+		const all = await waterFarm(p.id, "all", opts(T0));
+		expect(all.poured).toBe(90);
+		expect(all.state.crops.map((c) => c.water)).toEqual([need, 90 - need, 10]);
+		await expect(
+			waterFarm(p.id, 1, { ...opts(T0), bed: 1 })
+		).rejects.toMatchObject({ code: "CROP_RIPE" });
+		await expect(
+			waterFarm(p.id, 1, { ...opts(T0), bed: 4 })
+		).rejects.toMatchObject({ code: "NO_CROP" });
 	});
 
 	test("watering with no crop is refused", async () => {
@@ -189,6 +290,22 @@ describe("harvest", () => {
 		).toEqual([
 			["farm.harvest", "FarmHarvest", rows[0]?.refId, corn.xp, corn.xp],
 		]);
+	});
+
+	test("collects the chosen bed and leaves the others", async () => {
+		const p = await player();
+		await ripe(p.userId, "corn");
+		await stock(p.userId, { seeds: { squash: 1 } });
+		await plantFarm(p.id, "squash", { ...opts(T0), bed: 4 });
+		await expect(
+			harvestFarm(p.id, { ...opts(T0), bed: 4 })
+		).rejects.toMatchObject({ code: "NOT_RIPE" });
+		const { harvest, state } = await harvestFarm(p.id, {
+			...opts(T0),
+			bed: 1,
+		});
+		expect(harvest.cropId).toBe("corn");
+		expect(state.crops.map((c) => c.bed)).toEqual([4]);
 	});
 
 	test("concurrent harvests of one crop pay exactly once", async () => {
@@ -299,11 +416,13 @@ describe("Seed Shop", () => {
 });
 
 describe("daily check-in", () => {
-	test("bonus drips above 50 and one seed, once per UTC day", async () => {
+	test("bonus drips above a full tank and one seed, once per UTC day", async () => {
 		const p = await player();
 		const first = await checkInFarm(p.id, opts(T0, LUCKY));
 		expect(first.drips).toBe(FARM_RULES.checkInDrips);
-		expect(first.state.drips).toBe(50 + FARM_RULES.checkInDrips);
+		expect(first.state.drips).toBe(
+			FARM_RULES.regenCap + FARM_RULES.checkInDrips
+		);
 		expect(first.seed).toBe("squash");
 		expect(first.state.seeds.squash).toBe(2);
 		expect(first.state.checkIn.done).toBe(true);
@@ -311,7 +430,9 @@ describe("daily check-in", () => {
 			checkInFarm(p.id, opts(at(13 * 60 * MIN)))
 		).rejects.toMatchObject({ code: "ALREADY_CHECKED_IN" });
 		const next = await checkInFarm(p.id, opts(at(15 * 60 * MIN)));
-		expect(next.state.drips).toBe(50 + 2 * FARM_RULES.checkInDrips);
+		expect(next.state.drips).toBe(
+			FARM_RULES.regenCap + 2 * FARM_RULES.checkInDrips
+		);
 	});
 
 	test("bonus stops at 150", async () => {
@@ -326,6 +447,8 @@ describe("daily check-in", () => {
 		const p = await player();
 		const { ok } = await race(5, () => checkInFarm(p.id, opts(T0)));
 		expect(ok).toHaveLength(1);
-		expect((await getFarm(p.id, opts(T0))).drips).toBe(70);
+		expect((await getFarm(p.id, opts(T0))).drips).toBe(
+			FARM_RULES.regenCap + FARM_RULES.checkInDrips
+		);
 	});
 });

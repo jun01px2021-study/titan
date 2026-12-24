@@ -14,19 +14,20 @@ your drips, how your crop grows and what a harvest pays.
 
 ## Drips
 
-You water your crop with **drips**. Your drip meter gains **1 drip every 4 minutes**, up to
-**50 drips**. Drips keep coming while you are away, but the meter stops filling at 50, so
-check in at least every few hours to use them. The page shows when your next drip arrives
-and how long until the meter is full.
+You water your crops with **drips**. Your water tank gains **2 drips every minute**, up to
+**100 drips**, so an empty tank is full after **50 minutes**. Drips keep coming while you are
+away, but the tank stops filling at 100. The page shows when your next drip arrives and how
+long until the tank is full.
 
-Bonus drips from the daily check-in and from watering friends can take you above 50, up to
-**150 drips**. While you hold 50 or more, the meter does not fill on its own.
+Bonus drips from the daily check-in and from watering friends can take you above 100, up to
+**150 drips**. While you hold 100 or more, the tank does not fill on its own.
 
-## Growing a crop
+## Growing crops
 
-You grow **one crop at a time**: choose a seed, plant it, water it, harvest it, then choose
-again. Water it with **1**, **10** or **all** (as many drips as the crop still needs, or
-as many as you have). Every crop goes through four stages, by how much of its water it has had:
+Your farm has **5 beds**, so you grow up to **5 crops at the same time**. You can buy
+[land](#land-and-soil) for more. All beds share one water tank. Choose a bed, plant a seed in it, water it, harvest it, then plant again. Water a
+crop with **1**, **10** or **all** (as many drips as the crop still needs, or as many as you
+have). Every crop goes through four stages, by how much of its water it has had:
 
 | Stage | Water given |
 | --- | --- |
@@ -41,16 +42,64 @@ At Harvest, collect it for its credits and XP.
 
 | Crop | Water | Credits | XP | Seed price | Item chance |
 | --- | --- | --- | --- | --- | --- |
-| Sentry Squash | 60 | $3.00 | 50 | $1.50 | 0.5% |
-| Med Cabbage | 120 | $6.20 | 110 | $3.00 | 1% |
-| Rocket Peppers | 180 | $9.50 | 170 | $4.50 | 1.5% |
-| Crit Corn | 300 | $16.00 | 300 | $7.50 | 2.5% |
-| Sandvich Wheat | 480 | $26.00 | 500 | $12.00 | 4% |
-| Payload Pumpkin | 720 | $39.60 | 780 | $18.00 | 6% |
+| Sentry Squash | 60 | $3.00 | 50 | $1.50 | 0.3% |
+| Med Cabbage | 120 | $6.20 | 110 | $3.00 | 0.5% |
+| Rocket Peppers | 180 | $9.50 | 170 | $4.50 | 0.8% |
+| Crit Corn | 300 | $16.00 | 300 | $7.50 | 1.3% |
+| Sandvich Wheat | 480 | $26.00 | 500 | $12.00 | 2.1% |
+| Payload Pumpkin | 720 | $39.60 | 780 | $18.00 | 3.2% |
 
 Every harvest also has a **10%** chance to give you a seed of the same crop back. The item
-chance is the chance that the harvest also drops an EXP pack or a cosmetic. Items from the
-farm sell back to the shop for nothing.
+chance is the chance that the harvest also drops an item: **90%** of these items are cosmetics
+and **10%** are EXP packs. Items from the farm sell back to the shop for nothing.
+
+## Land and soil
+
+The **Land** button next to your beds sells two things for credits. Both are yours for good.
+
+**Land** adds one more bed each time, up to **10 beds**. Each plot costs more than the last:
+
+| Bed | Price |
+| --- | --- |
+| 6 | $50.00 |
+| 7 | $100.00 |
+| 8 | $200.00 |
+| 9 | $400.00 |
+| 10 | $800.00 |
+
+**Soil** makes the crops in one bed need less water, so they grow faster. They pay the same.
+Every bed starts with plain dirt, and its soil goes up one step at a time:
+
+| Soil | Less water | Price |
+| --- | --- | --- |
+| Jarate compost | 10% | $25.00 |
+| Mann Co. topsoil | 20% | $75.00 |
+| Australium soil | 30% | $200.00 |
+
+Better soil also counts for a crop that is already growing in the bed. On the farm you see the
+soil in the bed change, with one sack beside it for each step.
+
+## Idle pay
+
+A ripe crop does not have to be harvested at once. While it stands in its bed it earns credits
+and XP every hour:
+
+| Ripe crop | Credits an hour | XP an hour |
+| --- | --- | --- |
+| Sentry Squash | $0.04 | 1 |
+| Med Cabbage | $0.06 | 2 |
+| Rocket Peppers | $0.09 | 3 |
+| Crit Corn | $0.13 | 4 |
+| Sandvich Wheat | $0.18 | 6 |
+| Payload Pumpkin | $0.25 | 8 |
+
+While a **Payload Pumpkin** is ripe, all idle pay gives **10%** more credits. While a **Med
+Cabbage** is ripe, it gives **10%** more XP. More of the same crop add no second boost.
+
+Collect it with the **Idle pay** button next to your beds. You can collect up to **$5.00** and
+**200 XP** per day (UTC), and at most that much can wait for you. Harvesting a crop keeps what it
+already earned. Idle credits count for the weekly limit below, and what a limit holds back goes
+on waiting.
 
 ## Seeds
 
@@ -65,19 +114,74 @@ seeds by:
 
 Found seeds are more often small crops than big ones.
 
+## Farm defence
+
+On the <SiteLink href="/arcade/farm/defence">Farm defence</SiteLink> page robots walk down **5
+lanes** to your barn, and your crops fight back. Seeds and drips are not needed: you plant with
+**scrap**, which you get for every robot you destroy and every wave you hold. You start with
+**500 scrap**.
+
+| Crop | Scrap | What it does |
+| --- | --- | --- |
+| Sentry Squash | 100 | A sentry gun on a stalk. Shoots the first robot in its lane. |
+| Jarate Cabbage | 75 | Throws Jarate. Soaked robots walk slower and take 35% more damage. |
+| Rocket Peppers | 200 | Fires a rocket that also hits the robots around its target. |
+| Payload Pumpkin | 50 | Blocks the lane and blows up when the robots break it. |
+| Sapper Vine | 50 | Saps the robots that step on it and holds them until it is spent. |
+
+Pick a crop and tap a tile to plant it. Plant the same crop on the tile again to raise it, up to
+level **3**. **Dig up** gives half of a crop's scrap back. Between two waves you have **10
+seconds**, or press the button to start the next one at once.
+
+The barn falls after **5** hits, and a Giant Heavy robot that gets there counts for **3**. A run
+also ends when you hold wave **40** or press **End run**. It pauses while the page is in the
+background, and it has to be finished within two hours.
+
+### Daily challenge
+
+Every day at 00:00 UTC there is a new challenge with the same waves for everyone, and one of
+five twists:
+
+| Twist | What changes |
+| --- | --- |
+| Rush hour | Robots walk 30% faster and have 20% less health. |
+| Thick plating | Robots have 25% more health and leave 25% more scrap. |
+| Pumpkins sold out | No Payload Pumpkins today. You start with 600 scrap. |
+| Full scrap heap | You start with 1,000 scrap. Robots leave 30% less. |
+| Rockets recalled | No Rocket Peppers today. You start with 550 scrap, and robots have 10% less health. |
+
+Each goal pays once a day, for the waves you hold in one run:
+
+| Waves held | Credits | Seeds |
+| --- | --- | --- |
+| 5 | $1.00 | 0 |
+| 10 | $2.00 | 1 |
+| 15 | $4.00 | 1 |
+
+These credits count for the weekly limit below. Every wave you hold, in any run, also pays **5
+XP**, up to **500 XP** a day together with your
+[other farm XP](/docs/getting-started/levels#arcade-play-xp). A **free run** has new waves each
+time and no goals.
+
+### Leaderboard
+
+The page shows the best runs of today's challenge and of all time: most waves held, then most
+robots destroyed, then who did it first. The server plays every run again before it counts or
+pays anything.
+
 ## Weekly limit
 
 You can earn at most **$200** in farm credits per week. The week starts on **Monday at
 00:00 UTC**. A harvest past the limit still gives its XP, seeds and items, but no more credits
-until the next week. Even a player who uses every drip, every check-in and every friend bonus
-cannot pass this limit from their own drips.
+until the next week.
 
 ## Friends
 
 Two players who **follow each other** are friends. Follow someone from their profile. Once
 you have followed each other for **3 days**, you can water each other's crops:
 
-- Water a friend's crop **once per day** (UTC), with **up to 10** of your own drips.
+- Water a friend's farm **once per day** (UTC), with **up to 10** of your own drips. The
+  water fills their crops one after the other.
 - You get **2 bonus drips** back as thanks.
 - You can water at most **5 friends** a day.
 
@@ -86,6 +190,7 @@ farm credits stay under the weekly limit whoever waters their crop.
 
 ## In game
 
-Type `!farm` in chat to open the farm menu. It shows your crop, its stage and your drips,
-and lets you water 1, 10 or all, harvest, and plant a seed from your bag. Daily check-ins,
-the Seed Shop and friends are on the website.
+Type `!farm` in chat to open the farm menu. It shows your crops, their stages and your
+drips. Water 1, 10 or all: the water fills your crops one after the other. Harvest takes the
+first crop that is ready, and a seed from your bag goes in the first empty bed. Daily
+check-ins, the Seed Shop, land, soil, idle pay, friends and Farm defence are on the website.

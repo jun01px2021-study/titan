@@ -1,0 +1,270 @@
+/*
+ * Farm defence: the field and what happens on it. It keeps its shape (0.6 tile
+ * of barn and 8 tiles, 5 lanes) and what stands on it is placed in percent of
+ * it, so it fits every screen. The colours are in defence.css.
+ */
+.fd-field {
+	position: relative;
+	width: max(min(100%, 20rem), min(100%, calc((100svh - 22rem) * 1.72)));
+	aspect-ratio: 8.6 / 5;
+	margin-inline: auto;
+	overflow: hidden;
+	touch-action: manipulation;
+	user-select: none;
+	background: #6b4a2f url("/arcade/farm/tf2/soil.webp") center / 25% auto;
+	border-radius: 0.55rem;
+}
+/* The barn: red planks along the left side, 0.6 of a tile wide. */
+.fd-barn {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: calc(0.6 / 8.6 * 100%);
+	background:
+		linear-gradient(90deg, transparent 82%, rgb(0 0 0 / 0.35)),
+		repeating-linear-gradient(
+			180deg,
+			var(--fd-red) 0 calc(10% - 2px),
+			var(--fd-red-deep) calc(10% - 2px) 10%
+		);
+}
+.fd-tiles {
+	position: absolute;
+	inset: 0 0 0 calc(0.6 / 8.6 * 100%);
+	display: grid;
+	grid-template-rows: repeat(5, minmax(0, 1fr));
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+	min-inline-size: 0;
+	padding: 0;
+	margin: 0;
+	border: 0;
+}
+.fd-tile {
+	position: relative;
+	min-width: 0;
+	min-height: 0;
+	cursor: pointer;
+	background: rgb(255 226 170 / 0.1);
+}
+.fd-tile[data-odd] {
+	background: rgb(20 10 4 / 0.16);
+}
+@media (hover: hover) {
+	.fd-tile:hover {
+		background: rgb(255 236 200 / 0.32);
+	}
+}
+.fd-tile:focus-visible {
+	z-index: 1;
+	outline: 3px solid #fff;
+	outline-offset: -3px;
+}
+.fd-art {
+	position: relative;
+	display: block;
+}
+.fd-art-plant {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	object-position: 50% 100%;
+}
+.fd-art-sapper {
+	position: absolute;
+	inset: 34% 24% 8%;
+	background: url("/arcade/fortune/fx/sapper.webp") center / contain no-repeat;
+}
+.fd-tile-art {
+	position: absolute;
+	inset: 4% 6% 8%;
+}
+.fd-level {
+	position: absolute;
+	top: 6%;
+	left: 6%;
+	min-width: 1.1em;
+	padding: 0.1em 0.2em;
+	font-size: 0.7rem;
+	font-weight: 800;
+	line-height: 1;
+	color: var(--fd-ink);
+	text-align: center;
+	background: var(--fd-gold);
+	border-radius: 0.25em;
+}
+.fd-health {
+	position: absolute;
+	right: 10%;
+	bottom: 3%;
+	left: 10%;
+	height: 0.25rem;
+	overflow: hidden;
+	background: rgb(14 8 5 / 0.7);
+	border-radius: 1rem;
+}
+.fd-health::after {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: calc(var(--left) * 100%);
+	content: "";
+	background: var(--fd-green);
+}
+
+/* Robots, shots and blasts: 1cqw and 1cqh are a percent of the field. */
+.fd-over {
+	position: absolute;
+	inset: 0;
+	container-type: size;
+	overflow: hidden;
+	pointer-events: none;
+}
+.fd-robot,
+.fd-effect {
+	position: absolute;
+	top: 0;
+	left: 0;
+	translate: calc(var(--x) * 1cqw - 50%) calc(var(--lane) * 1cqh - 50%);
+}
+.fd-robot {
+	width: 7.4cqw;
+	height: 7.4cqw;
+	transition: translate 0.1s linear;
+}
+.fd-robot[data-giant] {
+	width: 10.6cqw;
+	height: 10.6cqw;
+}
+.fd-robot .fd-health {
+	top: -12%;
+	bottom: auto;
+}
+.fd-robot .fd-health::after {
+	background: #ff7a66;
+}
+.fd-bot {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.fd-bot > span {
+	width: 100%;
+	height: 100%;
+	background: #cfd6da;
+	border-radius: 22%;
+}
+.fd-bot[data-giant] > span {
+	background: #d9705f;
+}
+.fd-robot .fd-bot > span {
+	box-shadow: 0 0.15rem 0.3rem rgb(0 0 0 / 0.45);
+}
+.fd-robot[data-soaked] .fd-bot > span {
+	background: #f0d64a;
+}
+.fd-shot {
+	position: absolute;
+	top: calc(var(--lane) * 1cqh - 1px);
+	left: calc(var(--from) * 1cqw);
+	width: calc(var(--length) * 1cqw);
+	height: 2px;
+	background: linear-gradient(90deg, transparent, #ffe9a6);
+	opacity: 0;
+	animation: fd-fade 0.18s ease-out;
+}
+.fd-shot[data-kind="soak"] {
+	height: 4px;
+	background: linear-gradient(90deg, transparent, #f0d64a);
+	animation-duration: 0.35s;
+}
+.fd-shot[data-kind="rocket"] {
+	height: 4px;
+	background: linear-gradient(90deg, transparent, #ff9a4d);
+	animation-duration: 0.35s;
+}
+.fd-effect {
+	width: 14cqw;
+	height: 14cqw;
+	opacity: 0;
+}
+.fd-effect[data-kind="blast"],
+.fd-effect[data-kind="rocket"] {
+	background: url("/arcade/fortune/fx/explosion-8x8.webp") 0 0 / 800% 800%;
+	animation:
+		fd-frames-x 0.08s steps(8, jump-none) 8,
+		fd-frames-y 0.64s steps(8, jump-none),
+		fd-show 0.64s linear;
+}
+.fd-effect[data-kind="blast"] {
+	width: 30cqw;
+	height: 30cqw;
+}
+.fd-effect[data-kind="break"] {
+	background: url("/arcade/farm/tf2/fx/dust.webp") center / contain no-repeat;
+	animation: fd-fade 0.6s ease-out;
+}
+.fd-effect[data-kind="soak"] {
+	background: radial-gradient(
+		closest-side,
+		rgb(240 214 74 / 0.85),
+		rgb(240 214 74 / 0.35) 60%,
+		transparent
+	);
+	animation: fd-fade 0.5s ease-out;
+}
+.fd-effect[data-kind="sap"] {
+	width: 9cqw;
+	height: 9cqw;
+	background: radial-gradient(
+		closest-side,
+		rgb(190 232 255 / 0.95),
+		rgb(84 160 235 / 0.5) 45%,
+		transparent
+	);
+	animation: fd-fade 0.3s ease-out;
+}
+.fd-effect[data-kind="barn"] {
+	width: 24cqw;
+	height: 24cqw;
+	background: radial-gradient(closest-side, rgb(255 84 60 / 0.9), transparent);
+	animation: fd-fade 0.65s ease-out;
+}
+@keyframes fd-frames-x {
+	to {
+		background-position-x: 100%;
+	}
+}
+@keyframes fd-frames-y {
+	to {
+		background-position-y: 100%;
+	}
+}
+@keyframes fd-show {
+	from,
+	to {
+		opacity: 1;
+	}
+}
+@keyframes fd-fade {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.fd-robot {
+		transition: none;
+	}
+	.fd-shot {
+		display: none;
+	}
+	.fd-effect[data-kind] {
+		opacity: 0.85;
+		animation: none;
+	}
+	.fd-effect[data-kind="blast"],
+	.fd-effect[data-kind="rocket"] {
+		background-position: 42.857% 28.571%;
+	}
+}

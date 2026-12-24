@@ -1,21 +1,32 @@
 // Titan Farm (`@hype/contracts/farm-catalog`, apps/server/src/services/farm).
 //
-// One plot per player holds the drip meter, the crop growing on it and the
+// One plot per player holds the drip meter, the crops in its beds and the
 // seed bag. Every write to a plot is conditional on its version `v`, inside a
 // transaction, so concurrent waters, plants and harvests can not both apply.
-// A harvest flips the crop off the plot (one conditional update) and inserts a
+// A harvest takes the crop out of its bed (one conditional update) and inserts a
 // FarmHarvest row unique on the crop's `runId`: a crop pays once.
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 
-const cropSchema = new Schema(
+const cropFields = {
+	cropId: { required: true, type: String },
+	plantedAt: { required: true, type: Date },
+	/** One id per planting: the exactly-once key of its harvest. */
+	runId: { required: true, type: Schema.Types.ObjectId },
+	water: { default: 0, type: Number },
+} as const;
+
+/** The one crop of a farm saved before there were beds. */
+const cropSchema = new Schema(cropFields, { _id: false });
+
+const bedCropSchema = new Schema(
 	{
-		cropId: { required: true, type: String },
-		plantedAt: { required: true, type: Date },
-		/** One id per planting: the exactly-once key of its harvest. */
-		runId: { required: true, type: Schema.Types.ObjectId },
-		water: { default: 0, type: Number },
+		...cropFields,
+		/** The bed it grows in, from 1. */
+		bed: { required: true, type: Number },
+		/** When it had all its water: idle pay counts from here. */
+		ripeAt: { type: Date },
 	},
 	{ _id: false }
 );
@@ -24,7 +35,14 @@ const farmPlotSchema = new Schema(
 	{
 		/** UTC day of the last daily check-in. */
 		checkInDay: { default: "", type: String },
+		/**
+		 * Farms from before there were beds: their one crop. Read as the crop of
+		 * the first free bed and moved into `crops` by the next write to a bed
+		 * (services/farm/crops.ts).
+		 */
 		crop: { default: null, type: cropSchema },
+		/** The crops growing now, at most one a bed. */
+		crops: { default: () => [], type: [bedCropSchema] },
 		/** Drips stored at `dripsAt` (regen is derived from the time). */
 		drips: { default: 0, type: Number },
 		dripsAt: { required: true, type: Date },
@@ -35,10 +53,23 @@ const farmPlotSchema = new Schema(
 		friendCount: { default: 0, type: Number },
 		friendDay: { default: "", type: String },
 		harvests: { default: 0, type: Number },
+		/** Idle pay kept at `idleAt`, with fractions; later pay is derived from
+		 * the ripe crops and the time (services/farm/idle.ts). */
+		idleAt: { type: Date },
+		idleCents: { default: 0, type: Number },
+		/** Idle pay collected on `idleDay` (UTC). */
+		idleDay: { default: "", type: String },
+		idleDayCents: { default: 0, type: Number },
+		idleDayXp: { default: 0, type: Number },
+		idleXp: { default: 0, type: Number },
+		/** Plots of land bought; each is one more bed (contracts/farm-land). */
+		land: { default: 0, type: Number },
 		/** Active play seconds not yet rolled for a found seed. */
 		playSeconds: { default: 0, type: Number },
 		/** Seeds owned, by crop id. */
 		seeds: { default: () => ({}), type: Map, of: Number },
+		/** Soil tier by bed number; a bed that is not in it has plain dirt. */
+		soil: { default: () => ({}), type: Map, of: Number },
 		steamId: { required: true, type: String },
 		userId: { required: true, type: Schema.Types.ObjectId },
 		/** Version: every plot write matches and bumps it. */

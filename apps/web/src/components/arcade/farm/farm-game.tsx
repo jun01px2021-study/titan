@@ -11,6 +11,7 @@ import {
 	FARM_RULES,
 	type FarmCropId,
 	farmCrop,
+	isFarmBed,
 } from "@hype/contracts/farm-catalog";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
@@ -18,19 +19,28 @@ import { useEffect, useState } from "react";
 import { PAGE_FLUSH } from "@/components/site/page-header";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
-import { formatDateTime } from "@/lib/format";
-import type { FarmStage } from "./farm-art-crops";
+import { formatCredits, formatDateTime } from "@/lib/format";
 import type { FarmPanel, FarmPending } from "./farm-belt";
 import { FARM_PAGE } from "./farm-page";
 import {
+	bedRows,
+	canCollectIdle,
 	friendRow,
 	friendsNote,
+	idleCropRows,
+	idleNote,
+	idleStatus,
+	landRow,
 	seedRows,
 	shopRows,
+	soilRows,
+	startBed,
 	weekNote,
 } from "./farm-rows";
 import { FarmScene, FarmSceneSkeleton } from "./farm-scene";
 import { FarmShopSheet } from "./farm-sheets";
+import { FarmIdleSheet } from "./farm-sheets-idle";
+import { type FarmLandPending, FarmLandSheet } from "./farm-sheets-land";
 import { FarmDailySheet, FarmFriendsSheet } from "./farm-sheets-social";
 import {
 	countdown,
@@ -65,6 +75,16 @@ function pendingOf(actions: ReturnType<typeof useFarmActions>): FarmPending {
 	return null;
 }
 
+/** What the Land menu is buying: the plot, or soil for a bed. */
+function landPendingOf(
+	actions: ReturnType<typeof useFarmActions>
+): FarmLandPending {
+	if (actions.land.isPending) {
+		return "land";
+	}
+	return actions.soil.isPending ? (actions.soil.variables?.bed ?? null) : null;
+}
+
 export function FarmGame({ initial }: { initial: FarmState }) {
 	const { resolvedTheme } = useTheme();
 	const hydrated = useHydrated();
@@ -75,6 +95,7 @@ export function FarmGame({ initial }: { initial: FarmState }) {
 	const actions = useFarmActions();
 	const [panel, setPanel] = useState<FarmPanel | null>(null);
 	const friends = useFarmFriends(panel === "friends");
+	const [chosen, setChosen] = useState(() => startBed(initial));
 	const [checkInSeed, setCheckInSeed] = useState<FarmCropId | null>(null);
 
 	const nextDrip = countdown(farm.nextDripInSeconds, elapsed);
@@ -84,13 +105,24 @@ export function FarmGame({ initial }: { initial: FarmState }) {
 	);
 
 	const pending = pendingOf(actions);
+	const beds = bedRows(farm);
+	const bed = isFarmBed(chosen, farm.beds) ? chosen : 1;
+	const picked = beds[bed - 1];
 
+	const openPanel = (next: FarmPanel) => {
+		if (next === "idle") {
+			// The crops went on earning since the last answer.
+			farmQuery.refetch();
+		}
+		setPanel(next);
+	};
 	const close = (open: boolean) => {
 		if (!open) {
 			setPanel(null);
 		}
 	};
-	const onPlant = (id: string) => actions.plant.mutate(id as FarmCropId);
+	const onPlant = (id: string) =>
+		actions.plant.mutate({ bed, cropId: id as FarmCropId });
 	const onCheckIn = () =>
 		actions.checkIn.mutate(undefined, {
 			onSuccess: (result) => setCheckInSeed(result.seed),
@@ -103,7 +135,7 @@ export function FarmGame({ initial }: { initial: FarmState }) {
 
 	// The scene's day or night comes from the site theme, which only the
 	// browser knows: the server and the first client render draw the plate.
-	if (!hydrated) {
+	if (!(hydrated && picked)) {
 		return (
 			<div className={FARM_PAGE} data-shell-wide="" {...PAGE_FLUSH}>
 				<FarmSceneSkeleton className="md:rounded-2xl" />
@@ -114,31 +146,35 @@ export function FarmGame({ initial }: { initial: FarmState }) {
 	return (
 		<div className={FARM_PAGE} data-shell-wide="" {...PAGE_FLUSH}>
 			<FarmScene
+				beds={beds}
 				bonusCap={farm.bonusCap}
-				canHarvest={farm.canHarvest}
 				checkedIn={farm.checkIn.done}
 				className="md:rounded-2xl"
 				credits={me.data ? me.data.balances.credits : null}
-				crop={farm.crop ? { id: farm.crop.id, name: farm.crop.name } : null}
-				cropWater={farm.crop ? farmCrop(farm.crop.id).water : 0}
 				dripCap={farm.dripCap}
 				drips={farm.drips}
 				friendsPerDay={farm.friends.perDay}
 				friendsToday={farm.friends.today}
 				fullInSeconds={countdown(farm.fullInSeconds, elapsed)}
+				idle={{
+					ready: canCollectIdle(farm),
+					text: formatCredits(farm.idle.waiting.cents),
+				}}
 				level={me.data ? me.data.level : null}
 				nextDripInSeconds={nextDrip}
-				onHarvest={() => actions.harvest.mutate(undefined)}
-				onOpen={setPanel}
+				onBed={setChosen}
+				onHarvest={() => actions.harvest.mutate({ bed })}
+				onOpen={openPanel}
 				onPlant={onPlant}
-				onWater={(amount) => actions.water.mutate(amount)}
+				onWater={(amount) => actions.water.mutate({ amount, bed })}
 				pending={pending}
 				pendingSeed={
-					actions.plant.isPending ? (actions.plant.variables ?? null) : null
+					actions.plant.isPending
+						? (actions.plant.variables?.cropId ?? null)
+						: null
 				}
-				progress={farm.crop?.progress ?? 0}
+				picked={picked}
 				seeds={seedRows(farm)}
-				stage={(farm.crop?.stage ?? 0) as FarmStage}
 				theme={resolvedTheme === "dark" ? "night" : "day"}
 				weekCap={farm.week.capCents}
 				weekPaid={farm.week.paidCents}
@@ -177,6 +213,28 @@ export function FarmGame({ initial }: { initial: FarmState }) {
 						? (actions.waterFriend.variables?.steamId ?? null)
 						: null
 				}
+			/>
+			<FarmIdleSheet
+				canCollect={canCollectIdle(farm)}
+				cents={farm.idle.waiting.cents}
+				crops={idleCropRows(farm)}
+				note={idleNote(farm)}
+				onCollect={() => actions.collectIdle.mutate(undefined)}
+				onOpenChange={close}
+				open={panel === "idle"}
+				pending={actions.collectIdle.isPending}
+				status={idleStatus(farm)}
+				xp={farm.idle.waiting.xp}
+			/>
+			<FarmLandSheet
+				credits={me.data ? me.data.balances.credits : null}
+				land={landRow(farm)}
+				onBuyLand={(next) => actions.land.mutate({ bed: next })}
+				onBuySoil={(of, tier) => actions.soil.mutate({ bed: of, tier })}
+				onOpenChange={close}
+				open={panel === "land"}
+				pending={landPendingOf(actions)}
+				soils={soilRows(farm)}
 			/>
 			<FarmDailySheet
 				checkedIn={farm.checkIn.done}

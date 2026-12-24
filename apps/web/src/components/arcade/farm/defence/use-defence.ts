@@ -1,0 +1,140 @@
+"use client";
+
+import type { DefenceRunView } from "@hype/contracts/farm-defence";
+import {
+	type DefenceMove,
+	doMove,
+	moveRefusal,
+	newDefence,
+} from "@hype/contracts/farm-defence-game";
+import {
+	DEFENCE_LIMITS,
+	defenceTwist,
+} from "@hype/contracts/farm-defence-rules";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import {
+	type DefenceRun,
+	type DefenceView,
+	playTicks,
+	ticksDue,
+	viewOf,
+} from "./defence-loop";
+import type { Refusal } from "./defence-text";
+import type { FinishedDefence } from "./use-defence-save";
+
+const finishedOf = ({ game, orders }: DefenceRun): FinishedDefence => ({
+	barn: game.barn,
+	body: { orders: [...orders], ticks: game.tick },
+	destroyed: game.destroyed,
+	waves: game.held,
+});
+
+/**
+ * The fight in this browser: it plays the shared engine ten ticks a second and
+ * notes every order with its tick, which is all the server is sent. The frames
+ * stop while the tab is hidden, and the fight with them.
+ */
+export function useDefence({
+	onLeave,
+	onOver,
+}: {
+	/** The page closes in the middle of a run. */
+	onLeave: (finished: FinishedDefence) => void;
+	onOver: (finished: FinishedDefence) => void;
+}) {
+	const run = useRef<DefenceRun | null>(null);
+	const calls = useRef({ onLeave, onOver });
+	const [view, setView] = useState<DefenceView | null>(null);
+	const [playing, setPlaying] = useState(false);
+
+	useEffect(() => {
+		calls.current = { onLeave, onOver };
+	}, [onLeave, onOver]);
+
+	const finish = useCallback(() => {
+		const done = run.current;
+		run.current = null;
+		setPlaying(false);
+		setView(null);
+		if (done) {
+			calls.current.onOver(finishedOf(done));
+		}
+	}, []);
+
+	useEffect(() => {
+		if (!playing) {
+			return;
+		}
+		let last = performance.now();
+		let frame = 0;
+		const draw = (now: number) => {
+			const fight = run.current;
+			if (!fight) {
+				return;
+			}
+			const { ticks, usedMs } = ticksDue(now - last);
+			if (ticks > 0) {
+				last += usedMs;
+				playTicks(fight, ticks);
+				if (fight.game.phase === "over") {
+					finish();
+					return;
+				}
+				setView(viewOf(fight));
+			}
+			frame = requestAnimationFrame(draw);
+		};
+		frame = requestAnimationFrame(draw);
+		return () => cancelAnimationFrame(frame);
+	}, [finish, playing]);
+
+	/** A closed tab or another page in the middle of a run: the waves held so
+	 * far still count. */
+	useEffect(() => {
+		const leave = () => {
+			const fight = run.current;
+			if (fight && fight.game.held > 0) {
+				calls.current.onLeave(finishedOf(fight));
+			}
+		};
+		window.addEventListener("pagehide", leave);
+		return () => {
+			window.removeEventListener("pagehide", leave);
+			leave();
+			run.current = null;
+		};
+	}, []);
+
+	const begin = useCallback(({ day, seed }: DefenceRunView) => {
+		const fight: DefenceRun = {
+			effects: [],
+			game: newDefence(seed, defenceTwist(day)),
+			orders: [],
+		};
+		run.current = fight;
+		setView(viewOf(fight));
+		setPlaying(true);
+	}, []);
+
+	/** Does a move, or says why it is not possible. */
+	const act = useCallback((move: DefenceMove): Refusal | null => {
+		const fight = run.current;
+		if (!fight) {
+			return "over";
+		}
+		if (fight.orders.length >= DEFENCE_LIMITS.maxOrders) {
+			return "full";
+		}
+		const refusal = moveRefusal(fight.game, move);
+		if (refusal) {
+			return refusal;
+		}
+		doMove(fight.game, move);
+		fight.orders.push({ ...move, tick: fight.game.tick });
+		setView(viewOf(fight));
+		return null;
+	}, []);
+
+	return { act, begin, end: finish, view };
+}

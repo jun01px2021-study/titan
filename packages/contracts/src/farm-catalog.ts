@@ -40,7 +40,7 @@ export interface FarmCrop {
 	/** Relative weight when a found seed is rolled (check-in, play time). */
 	findWeight: number;
 	id: FarmCropId;
-	/** Chance in 1,000 that a harvest also drops an EXP pack or a cosmetic. */
+	/** Chance in 1,000 that a harvest also drops an item (see `expPackPercent`). */
 	itemPermille: number;
 	name: string;
 	/** Seed Shop price (cents). */
@@ -51,14 +51,14 @@ export interface FarmCrop {
 	xp: number;
 }
 
-/** In order of size. Yields stay at or under 5.5 cents a drip (see `farmWeeklyBound`). */
+/** In order of size. Yields stay at or under 5.5 cents a drip. */
 export const FARM_CROPS: readonly FarmCrop[] = [
 	{
 		blurb: "Grows fast and fights back. A good first crop.",
 		creditsCents: 300,
 		findWeight: 40,
 		id: "squash",
-		itemPermille: 5,
+		itemPermille: 3,
 		name: "Sentry Squash",
 		priceCents: 150,
 		water: 60,
@@ -69,7 +69,7 @@ export const FARM_CROPS: readonly FarmCrop[] = [
 		creditsCents: 620,
 		findWeight: 25,
 		id: "cabbage",
-		itemPermille: 10,
+		itemPermille: 5,
 		name: "Med Cabbage",
 		priceCents: 300,
 		water: 120,
@@ -80,7 +80,7 @@ export const FARM_CROPS: readonly FarmCrop[] = [
 		creditsCents: 950,
 		findWeight: 15,
 		id: "peppers",
-		itemPermille: 15,
+		itemPermille: 8,
 		name: "Rocket Peppers",
 		priceCents: 450,
 		water: 180,
@@ -91,7 +91,7 @@ export const FARM_CROPS: readonly FarmCrop[] = [
 		creditsCents: 1600,
 		findWeight: 10,
 		id: "corn",
-		itemPermille: 25,
+		itemPermille: 13,
 		name: "Crit Corn",
 		priceCents: 750,
 		water: 300,
@@ -102,7 +102,7 @@ export const FARM_CROPS: readonly FarmCrop[] = [
 		creditsCents: 2600,
 		findWeight: 6,
 		id: "wheat",
-		itemPermille: 40,
+		itemPermille: 21,
 		name: "Sandvich Wheat",
 		priceCents: 1200,
 		water: 480,
@@ -113,7 +113,7 @@ export const FARM_CROPS: readonly FarmCrop[] = [
 		creditsCents: 3960,
 		findWeight: 4,
 		id: "pumpkin",
-		itemPermille: 60,
+		itemPermille: 32,
 		name: "Payload Pumpkin",
 		priceCents: 1800,
 		water: 720,
@@ -141,6 +141,10 @@ export const FARM_RULES = {
 	checkInDrips: 20,
 	/** Seeds of the daily check-in (rolled by `findWeight`). */
 	checkInSeeds: 1,
+	/** Crops one farm grows at the same time, one in each bed. */
+	cropBeds: 5,
+	/** Of the items harvests drop, this many in 100 are an EXP pack; the rest are cosmetics. */
+	expPackPercent: 10,
 	/** A follow both ways must be this old before friends can water each other (./friends). */
 	friendMinAgeDays: FRIEND_MIN_AGE_DAYS,
 	/** Bonus drips the giver gets back for watering a friend. */
@@ -155,10 +159,10 @@ export const FARM_RULES = {
 	playFindOdds: 2,
 	/** Seconds of play per roll (AFK time counts). */
 	playRollSeconds: 1800,
-	/** Regen fills only up to this. */
-	regenCap: 50,
+	/** Regen fills only up to this: 50 minutes from empty to full. */
+	regenCap: 100,
 	/** One drip every this many milliseconds while below `regenCap`. */
-	regenMs: 4 * 60 * 1000,
+	regenMs: 30 * 1000,
 	/** Most seeds of one crop per Seed Shop purchase. */
 	seedBuyMax: 10,
 	/** Chance in 100 that a harvest gives a seed of the same crop back. */
@@ -166,6 +170,13 @@ export const FARM_RULES = {
 	/** Farm credits paid per player per UTC week (cents). */
 	weeklyCapCents: 20_000,
 } as const;
+
+/** Seconds from one drip to the next, for clients and texts. */
+export const FARM_DRIP_SECONDS = FARM_RULES.regenMs / 1000;
+
+/** Bed numbers run from 1 to the beds a farm has. */
+export const isFarmBed = (bed: number, beds: number): boolean =>
+	Number.isInteger(bed) && bed >= 1 && bed <= beds;
 
 /** Watering choices: one drip, ten, or everything the crop still needs. */
 export const FARM_WATER_AMOUNTS = [1, 10, "all"] as const;
@@ -200,7 +211,7 @@ const dripClock = (clock: RegenClock): DripClock => ({
  * Drips at `now`, from the stored count and its timestamp. Regen adds one
  * per `regenMs` until `regenCap`; a count at or above the cap (bonus drips)
  * never regenerates and restarts the clock at `now`, so spending below the
- * cap later starts a fresh 4 minutes. A clock in the future (clock skew) is
+ * cap later starts a fresh wait. A clock in the future (clock skew) is
  * treated as `now`.
  */
 export const dripsAt = (clock: DripClock, now: number): DripClock =>
@@ -300,6 +311,9 @@ export { nextUtcDay } from "./utc-day";
  * Most drips one player can pour from their own sources in one UTC week:
  * regen the whole week, a full bonus store carried in, every check-in and
  * every friend thanks. Water poured by friends is theirs, not this player's.
+ *
+ * That is more water than the weekly credit cap pays for, so the cap
+ * (`farmWeeklyPay`) is what limits the credits, not the water.
  */
 export function farmMaxOwnDripsPerWeek(): number {
 	const r = FARM_RULES;
@@ -310,17 +324,4 @@ export function farmMaxOwnDripsPerWeek(): number {
 		7 * r.checkInDrips +
 		7 * r.friendsPerDay * r.friendThanksDrips
 	);
-}
-
-/**
- * Upper bound of the credits one player's own drips can harvest in a UTC
- * week, whatever seeds they buy or find: the best yield per drip times the
- * week's drips plus the water a crop carried in from the week before.
- */
-export function farmWeeklyBound(): number {
-	const bestPerDrip = Math.max(
-		...FARM_CROPS.map((c) => c.creditsCents / c.water)
-	);
-	const carried = Math.max(...FARM_CROPS.map((c) => c.water)) - 1;
-	return Math.floor(bestPerDrip * (farmMaxOwnDripsPerWeek() + carried));
 }

@@ -1,6 +1,6 @@
 // Titan Farm pure rules: drip math, stages, UTC days and weeks, and the
-// economy bound (the farm can never print more than the weekly cap from a
-// player's own drips, and alts gain nothing net).
+// economy bound (the farm never pays more than the weekly cap, however much
+// water a player has, and alts gain nothing net).
 import { describe, expect, test } from "bun:test";
 
 import {
@@ -16,7 +16,7 @@ import {
 	farmProgress,
 	farmStage,
 	farmWeek,
-	farmWeeklyBound,
+	farmWeeklyPay,
 	farmWeekResetsAt,
 	fullInSeconds,
 	nextDripInSeconds,
@@ -25,48 +25,62 @@ import {
 } from "./farm-catalog";
 
 const MIN = 60_000;
+const HALF = 30_000;
 const T0 = Date.UTC(2026, 11, 2, 10, 0, 0);
 const clock = (drips: number, at = T0): DripClock => ({ at, drips });
 
 describe("drips", () => {
-	test("one drip every 4 minutes", () => {
-		expect(dripsAt(clock(0), T0 + 4 * MIN - 1).drips).toBe(0);
-		expect(dripsAt(clock(0), T0 + 4 * MIN).drips).toBe(1);
-		expect(dripsAt(clock(10), T0 + 40 * MIN).drips).toBe(20);
-		expect(nextDripInSeconds(clock(0), T0 + MIN)).toBe(180);
+	test("two drips a minute", () => {
+		expect(dripsAt(clock(0), T0 + HALF - 1).drips).toBe(0);
+		expect(dripsAt(clock(0), T0 + HALF).drips).toBe(1);
+		expect(dripsAt(clock(0), T0 + MIN).drips).toBe(2);
+		expect(dripsAt(clock(10), T0 + 5 * MIN).drips).toBe(20);
+		expect(nextDripInSeconds(clock(0), T0 + 10_000)).toBe(20);
 	});
 
 	test("partial progress toward the next drip is kept", () => {
-		const after = dripsAt(clock(0), T0 + 9 * MIN);
-		expect(after).toEqual({ at: T0 + 8 * MIN, drips: 2 });
-		const spent = spendDrips(after, 1, T0 + 9 * MIN);
-		expect(dripsAt(spent, T0 + 12 * MIN).drips).toBe(2);
+		const after = dripsAt(clock(0), T0 + MIN + 10_000);
+		expect(after).toEqual({ at: T0 + MIN, drips: 2 });
+		const spent = spendDrips(after, 1, T0 + MIN + 10_000);
+		expect(dripsAt(spent, T0 + MIN + HALF).drips).toBe(2);
 	});
 
-	test("regen stops at 50, even after a long time offline", () => {
-		expect(dripsAt(clock(0), T0 + 199 * 4 * MIN).drips).toBe(50);
-		expect(dripsAt(clock(0), T0 + 365 * 24 * 60 * MIN).drips).toBe(50);
-		expect(dripsAt(clock(49), T0 + 30 * 24 * 60 * MIN).drips).toBe(50);
-		expect(nextDripInSeconds(clock(50), T0)).toBeNull();
-		expect(fullInSeconds(clock(50), T0)).toBe(0);
+	test("regen stops at 100, even after a long time offline", () => {
+		expect(dripsAt(clock(0), T0 + 199 * MIN).drips).toBe(100);
+		expect(dripsAt(clock(0), T0 + 365 * 24 * 60 * MIN).drips).toBe(100);
+		expect(dripsAt(clock(99), T0 + 30 * 24 * 60 * MIN).drips).toBe(100);
+		expect(nextDripInSeconds(clock(100), T0)).toBeNull();
+		expect(fullInSeconds(clock(100), T0)).toBe(0);
+	});
+
+	test("an empty tank is full after 50 minutes, not before", () => {
+		expect(fullInSeconds(clock(0), T0)).toBe(50 * 60);
+		expect(dripsAt(clock(0), T0 + 50 * MIN - 1).drips).toBe(99);
+		expect(dripsAt(clock(0), T0 + 50 * MIN).drips).toBe(100);
+	});
+
+	test("a tank saved full under the old cap of 50 fills on to 100", () => {
+		expect(dripsAt(clock(50), T0 + 25 * MIN).drips).toBe(100);
+		expect(dripsAt(clock(50), T0 + 60 * MIN).drips).toBe(100);
+		// Bonus drips saved above 50 are kept as well.
+		expect(dripsAt(clock(130), T0 + 60 * MIN).drips).toBe(130);
 	});
 
 	test("time to full counts every missing drip", () => {
-		expect(fullInSeconds(clock(0), T0)).toBe(50 * 240);
-		expect(fullInSeconds(clock(48), T0 + MIN)).toBe(180 + 240);
+		expect(fullInSeconds(clock(98), T0 + 10_000)).toBe(20 + 30);
 	});
 
-	test("bonus drips go above 50 up to 150; regen never adds above 50", () => {
-		const bonus = addBonusDrips(clock(45), 20, T0);
-		expect(bonus.drips).toBe(65);
-		expect(dripsAt(bonus, T0 + 1000 * MIN).drips).toBe(65);
+	test("bonus drips go above 100 up to 150; regen never adds above 100", () => {
+		const bonus = addBonusDrips(clock(95), 20, T0);
+		expect(bonus.drips).toBe(115);
+		expect(dripsAt(bonus, T0 + 1000 * MIN).drips).toBe(115);
 		expect(addBonusDrips(clock(140), 20, T0).drips).toBe(150);
 		expect(addBonusDrips(clock(150), 2, T0).drips).toBe(150);
-		// Spending back below the cap starts a fresh 4 minutes from the spend.
+		// Spending back below the cap starts a fresh wait from the spend.
 		const spent = spendDrips(dripsAt(bonus, T0 + 60 * MIN), 30, T0 + 60 * MIN);
-		expect(spent.drips).toBe(35);
-		expect(dripsAt(spent, T0 + 64 * MIN - 1).drips).toBe(35);
-		expect(dripsAt(spent, T0 + 64 * MIN).drips).toBe(36);
+		expect(spent.drips).toBe(85);
+		expect(dripsAt(spent, T0 + 60 * MIN + HALF - 1).drips).toBe(85);
+		expect(dripsAt(spent, T0 + 60 * MIN + HALF).drips).toBe(86);
 	});
 
 	test("a clock in the future never adds drips", () => {
@@ -127,37 +141,36 @@ describe("economy: the farm is never a credit printer", () => {
 		}
 	});
 
-	test("max credits from a week of regen plus every bonus drip is at most the cap", () => {
-		const weekTicks = (7 * 24 * 60) / 4;
+	test("an EXP pack is a rare harvest drop, a cosmetic the usual one", () => {
+		expect(FARM_RULES.expPackPercent).toBe(10);
+		for (const c of FARM_CROPS) {
+			// Under half a percent of harvests, whatever the crop.
+			const pack = (c.itemPermille / 1000) * (FARM_RULES.expPackPercent / 100);
+			expect(pack).toBeGreaterThan(0);
+			expect(pack).toBeLessThan(0.005);
+		}
+	});
+
+	test("a week's own water: regen plus every bonus drip", () => {
+		const weekTicks = 7 * 24 * 60 * 2;
 		expect(farmMaxOwnDripsPerWeek()).toBe(
 			weekTicks +
 				FARM_RULES.bonusCap +
 				7 * FARM_RULES.checkInDrips +
 				7 * FARM_RULES.friendsPerDay * FARM_RULES.friendThanksDrips
 		);
-		expect(farmWeeklyBound()).toBeLessThanOrEqual(FARM_RULES.weeklyCapCents);
 	});
 
-	test("whatever they buy: every mix of crops stays under the bound", () => {
-		// Exhaustive over how the week's water is split between the crops
-		// (whole harvests, plus one crop carried in from last week).
-		const drips = farmMaxOwnDripsPerWeek();
-		let best = 0;
-		const walk = (i: number, left: number, credits: number) => {
-			const crop = FARM_CROPS[i];
-			if (!crop) {
-				best = Math.max(best, credits);
-				return;
+	test("whatever they grow, a week of water never pays past the cap", () => {
+		for (const crop of FARM_CROPS) {
+			let left = farmMaxOwnDripsPerWeek() + FARM_RULES.cropBeds * crop.water;
+			let paid = 0;
+			while (left >= crop.water) {
+				paid += farmWeeklyPay(paid, crop.creditsCents);
+				left -= crop.water;
 			}
-			for (let n = 0; n * crop.water <= left; n += 1) {
-				walk(i + 1, left - n * crop.water, credits + n * crop.creditsCents);
-			}
-		};
-		for (const carried of FARM_CROPS) {
-			walk(0, drips + carried.water - 1, 0);
+			expect(paid).toBeLessThanOrEqual(FARM_RULES.weeklyCapCents);
 		}
-		expect(best).toBeLessThanOrEqual(farmWeeklyBound());
-		expect(best).toBeLessThanOrEqual(FARM_RULES.weeklyCapCents);
 	});
 
 	test("alts gain nothing net: a ring of accounts pours no more water than its members own", () => {
@@ -181,7 +194,7 @@ describe("economy: the farm is never a credit printer", () => {
 					ownDrips += r.friendThanksDrips;
 				}
 				// Spend the rest on their own crop; regen refills it all day.
-				for (let m = 0; m < 24 * 60; m += 4) {
+				for (let m = 0; m < 24 * 60; m += 1) {
 					const now = start + m * MIN;
 					const held = dripsAt(meter, now).drips;
 					poured += held;
@@ -192,7 +205,7 @@ describe("economy: the farm is never a credit printer", () => {
 			poured += dripsAt(meter, end).drips;
 		}
 		// Every drip poured anywhere came from one of the accounts' own sources.
-		const regenPerAccount = (7 * 24 * 60) / 4;
+		const regenPerAccount = 7 * 24 * 60 * 2;
 		expect(poured).toBeLessThanOrEqual(ownDrips + accounts * regenPerAccount);
 		// And no account's own sources ever beat the weekly drip bound.
 		expect(ownDrips / accounts + regenPerAccount).toBeLessThanOrEqual(

@@ -1,0 +1,270 @@
+/*
+ * Farm defence (/arcade/farm/defence): a stained wood board with the day's
+ * challenge, and around the fight the numbers, the belt and its buttons. The
+ * field is in defence-field.css.
+ */
+.fd {
+	--fd-cream: #f3e4c0;
+	--fd-soft: rgb(243 228 192 / 0.78);
+	--fd-ink: #2a1a12;
+	--fd-red: #b8383b;
+	--fd-red-deep: #7c2124;
+	--fd-gold: #e8a83a;
+	--fd-green: #6fae57;
+	--fd-inset: rgb(0 0 0 / 0.26);
+	display: grid;
+	gap: 0.75rem;
+	padding: 0.75rem;
+	color: var(--fd-cream);
+	background: linear-gradient(180deg, #4a2f1e, #33201a);
+	border-radius: 0.9rem;
+	box-shadow:
+		inset 0 0.18rem 0 rgb(255 220 170 / 0.12),
+		inset 0 -0.3rem 0 rgb(0 0 0 / 0.3);
+}
+.fd-title {
+	font-family: var(--font-display);
+	font-size: 1.5rem;
+	font-weight: 800;
+	line-height: 1.15;
+}
+.fd-soft {
+	font-size: 0.875rem;
+	color: var(--fd-soft);
+	text-wrap: pretty;
+}
+
+/* -------------------------------- buttons -------------------------------- */
+.fd-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+}
+.fd-button {
+	height: 2.75rem;
+	padding-inline: 1.1rem;
+	font-weight: 700;
+	color: var(--fd-cream);
+	background: rgb(255 230 190 / 0.12);
+}
+.fd-button:hover {
+	color: var(--fd-cream);
+	background: rgb(255 230 190 / 0.22);
+}
+.fd-button-main {
+	color: #fbeecb;
+	background: var(--fd-red);
+	box-shadow: 0 0.2rem 0 var(--fd-red-deep);
+}
+.fd-button-main:hover {
+	color: #fbeecb;
+	background: #c84548;
+}
+.fd-button:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 2px;
+}
+
+/* ------------------------------- challenge ------------------------------- */
+.fd-challenge,
+.fd-result {
+	display: grid;
+	gap: 1rem;
+	padding: 1rem;
+	background: var(--fd-inset);
+	border-radius: 0.65rem;
+}
+.fd-result {
+	gap: 0.4rem;
+}
+.fd-save {
+	display: flex;
+	gap: 0.5rem;
+	align-items: flex-start;
+	font-size: 0.875rem;
+	color: var(--fd-soft);
+}
+.fd-save > svg {
+	flex: none;
+	width: 1rem;
+	height: 1rem;
+	margin-top: 0.15rem;
+}
+.fd-goals {
+	display: grid;
+	gap: 0.35rem;
+	max-width: 30rem;
+}
+.fd-goals > li {
+	display: flex;
+	gap: 0.75rem;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 2.5rem;
+	padding: 0.35rem 0.75rem;
+	font-weight: 700;
+	background: rgb(255 230 190 / 0.08);
+	border-radius: 0.45rem;
+}
+.fd-goals > li[data-done] {
+	background: rgb(111 174 87 / 0.28);
+}
+.fd-goal-waves {
+	display: inline-flex;
+	gap: 0.4rem;
+	align-items: center;
+}
+.fd-goal-waves > svg {
+	width: 1rem;
+	height: 1rem;
+}
+
+/* --------------------------------- numbers ------------------------------- */
+.fd-hud {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.4rem;
+}
+.fd-hud > div {
+	display: flex;
+	gap: 0.5rem;
+	align-items: baseline;
+	justify-content: center;
+	padding: 0.35rem 0.5rem;
+	background: var(--fd-inset);
+	border-radius: 0.45rem;
+}
+.fd-hud dt {
+	font-size: 0.8rem;
+	color: var(--fd-soft);
+}
+.fd-hud dd {
+	font-size: 1.1rem;
+	font-weight: 800;
+}
+.fd-hud dd[data-low] {
+	color: #ff9d8f;
+}
+/* One height for the robots to come and the count of a fight. */
+.fd-wave-line {
+	display: flex;
+	gap: 0.4rem;
+	align-items: center;
+	justify-content: safe center;
+	height: 1.5rem;
+	overflow-x: auto;
+	font-size: 0.8rem;
+	scrollbar-width: none;
+}
+.fd-wave-line::-webkit-scrollbar {
+	display: none;
+}
+.fd-coming {
+	display: flex;
+	flex: none;
+	gap: 0.2rem;
+	align-items: center;
+	font-weight: 700;
+}
+.fd-coming .fd-bot {
+	width: 1.3rem;
+	height: 1.3rem;
+}
+
+/* ---------------------------------- belt --------------------------------- */
+.fd-belt {
+	display: grid;
+	gap: 0.5rem;
+}
+.fd-tools {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 0.35rem;
+	min-inline-size: 0;
+	width: 100%;
+	max-width: 40rem;
+	padding: 0;
+	margin: 0 auto;
+	border: 0;
+}
+.fd-tool {
+	position: relative;
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+	gap: 0.15rem;
+	justify-items: center;
+	padding: 0.3rem 0.15rem;
+	text-align: center;
+	cursor: pointer;
+	background: var(--fd-inset);
+	border-radius: 0.5rem;
+}
+.fd-tool:hover {
+	background: rgb(255 230 190 / 0.12);
+}
+.fd-tool:has(input:checked) {
+	color: var(--fd-ink);
+	background: var(--fd-cream);
+}
+.fd-tool:has(input:focus-visible) {
+	outline: 3px solid #fff;
+	outline-offset: 1px;
+}
+.fd-tool:has(input:disabled) {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+.fd-tool-art {
+	width: 2.4rem;
+	height: 2.4rem;
+}
+.fd-tool[data-short] .fd-tool-art {
+	opacity: 0.45;
+}
+.fd-tool-name {
+	align-self: center;
+	font-size: 0.7rem;
+	font-weight: 700;
+	line-height: 1.15;
+}
+.fd-tool-price {
+	font-size: 0.75rem;
+	font-weight: 800;
+}
+/* Room for the longest text, so the buttons under it stay in place. */
+.fd-note {
+	min-height: 3.9em;
+	font-size: 0.8rem;
+	line-height: 1.3;
+	color: var(--fd-soft);
+	text-align: center;
+	text-wrap: balance;
+}
+.fd-note[data-refused] {
+	font-weight: 700;
+	color: #ffb4a6;
+}
+
+@media (min-width: 640px) {
+	.fd {
+		padding: 1rem;
+	}
+	.fd-tool-name {
+		font-size: 0.8rem;
+	}
+	.fd-note {
+		min-height: 1.3em;
+		font-size: 0.875rem;
+	}
+	.fd-actions {
+		justify-content: center;
+	}
+	.fd-challenge .fd-actions {
+		justify-content: flex-start;
+	}
+}
+@media (max-width: 639px) {
+	.fd-actions > * {
+		flex: 1 1 auto;
+	}
+}

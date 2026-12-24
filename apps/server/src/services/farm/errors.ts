@@ -1,4 +1,5 @@
 import { DomainError } from "@hype/contracts/errors";
+import { FARM_DRIP_SECONDS } from "@hype/contracts/farm-catalog";
 
 /**
  * Domain error of the farm services (no HTTP dependencies, so the services
@@ -22,12 +23,18 @@ export const FARM_ERRORS = {
 			"You already checked in today. Come back tomorrow."
 		),
 	alreadyRipe: () =>
-		new FarmError(409, "CROP_RIPE", "Your crop is ready. Harvest it first."),
+		new FarmError(409, "CROP_RIPE", "It is ready. Harvest it first."),
 	alreadyWateredFriend: () =>
 		new FarmError(
 			409,
 			"FRIEND_ALREADY_WATERED",
 			"You already watered this friend's crop today."
+		),
+	bedInUse: () =>
+		new FarmError(
+			409,
+			"FIELD_IN_USE",
+			"Something is already growing in this bed. Harvest it first, or plant in another bed."
 		),
 	busy: () =>
 		new FarmError(409, "FARM_BUSY", "Your farm changed. Please try again."),
@@ -37,7 +44,7 @@ export const FARM_ERRORS = {
 		new FarmError(
 			409,
 			"FIELD_IN_USE",
-			"Something is already growing. Harvest it before you plant again."
+			"Every bed is in use. Harvest a crop before you plant again."
 		),
 	friendLimit: (perDay: number) =>
 		new FarmError(
@@ -57,12 +64,20 @@ export const FARM_ERRORS = {
 			"FRIENDSHIP_TOO_NEW",
 			`You must follow each other for ${days} days before you can water each other's crops.`
 		),
+	landNotForSale: () =>
+		new FarmError(
+			409,
+			"LAND_NOT_FOR_SALE",
+			"That plot is not for sale. Buy the next one, or you have them all."
+		),
+	noBed: () =>
+		new FarmError(400, "NO_BED", "You have no bed with that number."),
 	noCrop: () => new FarmError(409, "NO_CROP", "Plant a seed first."),
 	noDrips: () =>
 		new FarmError(
 			409,
 			"NO_DRIPS",
-			"You are out of drips. A new one comes every 4 minutes."
+			`You are out of drips. A new one comes every ${FARM_DRIP_SECONDS} seconds.`
 		),
 	noSeed: () =>
 		new FarmError(
@@ -76,12 +91,24 @@ export const FARM_ERRORS = {
 			"NOT_FRIENDS",
 			"You can only water the crops of players who follow you back."
 		),
+	nothingToCollect: () =>
+		new FarmError(
+			409,
+			"NOTHING_TO_COLLECT",
+			"There is no idle pay to collect now."
+		),
 	notRipe: () =>
 		new FarmError(409, "NOT_RIPE", "Your crop is not ready to harvest yet."),
 	playerNotFound: () =>
 		new FarmError(404, "PLAYER_NOT_FOUND", "No player with that Steam ID."),
 	profileNotFound: () =>
 		new FarmError(404, "PROFILE_NOT_FOUND", "Profile not found"),
+	soilNotForSale: () =>
+		new FarmError(
+			409,
+			"SOIL_NOT_FOR_SALE",
+			"That soil does not go in this bed now. Soil goes up one step at a time."
+		),
 } as const;
 
 /** `{ status, code }` pairs for `describe({ errors })`. */

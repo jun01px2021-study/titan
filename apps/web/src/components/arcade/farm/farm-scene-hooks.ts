@@ -9,15 +9,22 @@ export const cssVars = (vars: Record<string, string | number>): CSSProperties =>
 /**
  * Counts the times `value` changed in a way `when` accepts. The count keys a
  * one-shot CSS animation, so it plays once per change and to its end, however
- * fast the page answers.
+ * fast the page answers. Another `bed` starts from 0: showing a different bed
+ * is not a change of the crop.
  */
 export function useBumps<T extends string | number | boolean | null>(
+	bed: number,
 	value: T,
 	when: (prev: T, next: T) => boolean
 ): number {
+	const [at, setAt] = useState(bed);
 	const [prev, setPrev] = useState(value);
 	const [count, setCount] = useState(0);
-	if (value !== prev) {
+	if (bed !== at) {
+		setAt(bed);
+		setPrev(value);
+		setCount(0);
+	} else if (value !== prev) {
 		setPrev(value);
 		if (when(prev, value)) {
 			setCount(count + 1);
@@ -48,13 +55,26 @@ export interface CropFx {
 	runs: number;
 }
 
-/** Which one-shot effect the crop plays: a new sprite wins over a watering. */
-export function useCropFx(sprite: string, progress: number): CropFx {
-	const [seen, setSeen] = useState({ progress, sprite });
+/**
+ * Which one-shot effect the crop plays: a new sprite wins over a watering.
+ * Showing another bed plays none.
+ */
+export function useCropFx(
+	bed: number,
+	sprite: string,
+	progress: number
+): CropFx {
+	const [seen, setSeen] = useState({ bed, progress, sprite });
 	const [fx, setFx] = useState<CropFx>({ kind: null, runs: 0 });
-	if (seen.sprite !== sprite || seen.progress !== progress) {
-		setSeen({ progress, sprite });
-		if (seen.sprite !== sprite) {
+	if (
+		seen.bed !== bed ||
+		seen.sprite !== sprite ||
+		seen.progress !== progress
+	) {
+		setSeen({ bed, progress, sprite });
+		if (seen.bed !== bed) {
+			setFx({ kind: null, runs: fx.runs + 1 });
+		} else if (seen.sprite !== sprite) {
 			setFx({ kind: sprite ? "pop" : null, runs: fx.runs + 1 });
 		} else if (progress > seen.progress) {
 			setFx({ kind: "drink", runs: fx.runs + 1 });
@@ -63,16 +83,22 @@ export function useCropFx(sprite: string, progress: number): CropFx {
 	return fx;
 }
 
-/** The harvest burst remembers which crop it was after the plot is empty. */
+/** The harvest burst remembers which crop it was after the bed is empty. */
 export function useBurst(
+	bed: number,
 	harvesting: boolean,
 	cropId: string | null
 ): { cropId: string; runs: number } | null {
+	const [at, setAt] = useState(bed);
 	const [was, setWas] = useState(harvesting);
 	const [burst, setBurst] = useState<{ cropId: string; runs: number } | null>(
 		null
 	);
-	if (harvesting !== was) {
+	if (bed !== at) {
+		setAt(bed);
+		setWas(harvesting);
+		setBurst(null);
+	} else if (harvesting !== was) {
 		setWas(harvesting);
 		if (harvesting && cropId) {
 			setBurst({ cropId, runs: (burst?.runs ?? 0) + 1 });

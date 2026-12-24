@@ -56,7 +56,7 @@ void Actions_Plant(int client, const char[] cropId)
 }
 
 /** Player-facing text of a refusal code (the server's codes, see the contract). */
-static void Actions_FailureText(TitanEventStatus status, const char[] code, char[] out, int maxlen)
+static void Actions_FailureText(int client, TitanEventStatus status, const char[] code, char[] out, int maxlen)
 {
 	if (status == TitanEvent_Expired || status == TitanEvent_Offline || status == TitanEvent_Dropped)
 	{
@@ -64,15 +64,24 @@ static void Actions_FailureText(TitanEventStatus status, const char[] code, char
 	}
 	else if (StrEqual(code, "NO_DRIPS"))
 	{
-		strcopy(out, maxlen, "You are out of drips. A new one comes every 4 minutes.");
+		int drips = 0, next = 0, full = 0;
+		Farm_AgedDrips(client, drips, next, full);
+		if (next > 0)
+		{
+			Format(out, maxlen, "You are out of drips. The next one comes in %d seconds.", next);
+		}
+		else
+		{
+			strcopy(out, maxlen, "You are out of drips. Wait for the next one.");
+		}
 	}
 	else if (StrEqual(code, "NOT_RIPE"))
 	{
-		strcopy(out, maxlen, "Your crop is not ready to harvest yet.");
+		strcopy(out, maxlen, "No crop is ready to harvest yet.");
 	}
 	else if (StrEqual(code, "CROP_RIPE"))
 	{
-		strcopy(out, maxlen, "Your crop is ready. Harvest it first.");
+		strcopy(out, maxlen, "Your crops need no more water. Harvest them first.");
 	}
 	else if (StrEqual(code, "NO_CROP"))
 	{
@@ -84,7 +93,7 @@ static void Actions_FailureText(TitanEventStatus status, const char[] code, char
 	}
 	else if (StrEqual(code, "FIELD_IN_USE"))
 	{
-		strcopy(out, maxlen, "Something is already growing.");
+		strcopy(out, maxlen, "Every bed has a crop. Harvest one first.");
 	}
 	else if (StrEqual(code, "FORBIDDEN_TYPE"))
 	{
@@ -154,7 +163,7 @@ public void Actions_OnResult(TitanEventStatus status, const char[] eventId, cons
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
 		char text[128];
-		Actions_FailureText(status, code, text, sizeof(text));
+		Actions_FailureText(client, status, code, text, sizeof(text));
 		Titan_PrintToChat(client, "%s", text);
 		// The kept farm was wrong or old: show it again and read the real one behind.
 		Menu_Load(client, true);

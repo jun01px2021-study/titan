@@ -12,6 +12,8 @@ import type {
 	FarmFriends,
 	FarmFriendWaterResult,
 	FarmHarvestResult,
+	FarmIdleResult,
+	FarmLandBuyResult,
 	FarmPlantResult,
 	FarmSeedBuyResult,
 	FarmState,
@@ -23,6 +25,7 @@ import {
 	type FarmWaterAmount,
 	farmCrop,
 } from "@hype/contracts/farm-catalog";
+import { farmSoil } from "@hype/contracts/farm-land";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { showPlayReward } from "@/components/arcade/play-reward";
 import { creditsToastIcon } from "@/components/core/credits-toast";
@@ -103,27 +106,35 @@ export function harvestNote({ harvest, state }: FarmHarvestResult): string {
 	return parts.join(" ");
 }
 
+/** What a watering did to the crop in `bed`, for the toast. */
+export function waterNote(
+	{ poured, state }: Pick<FarmWaterResult, "poured" | "state">,
+	bed: number
+): string {
+	const crop = state.crops.find((c) => c.bed === bed);
+	const note = `Poured ${countLabel(poured, "drip")}.`;
+	return crop?.need === 0 ? `${note} ${crop.name} is ready to harvest.` : note;
+}
+
 export function useFarmActions() {
 	const queryClient = useQueryClient();
 	const water = useFarmAction(
-		(amount: FarmWaterAmount) =>
-			api.post<FarmWaterResult>("/api/farm/water", { amount }),
-		(r) =>
-			toast.success(
-				r.state.canHarvest
-					? `Poured ${countLabel(r.poured, "drip")}. ${r.state.crop?.name} is ready to harvest.`
-					: `Poured ${countLabel(r.poured, "drip")}.`
-			)
+		(vars: { amount: FarmWaterAmount; bed: number }) =>
+			api.post<FarmWaterResult>("/api/farm/water", vars),
+		(r, { bed }) => toast.success(waterNote(r, bed))
 	);
 	const harvest = useFarmAction(
-		() => api.post<FarmHarvestResult>("/api/farm/harvest"),
+		(vars: { bed: number }) =>
+			api.post<FarmHarvestResult>("/api/farm/harvest", vars),
 		(r) => toast.success(harvestNote(r), { icon: creditsToastIcon })
 	);
 	const plant = useFarmAction(
-		(cropId: FarmCropId) =>
-			api.post<FarmPlantResult>("/api/farm/plant", { cropId }),
-		(r) =>
-			toast.success(`Planted ${r.state.crop?.name}. Water it to make it grow.`)
+		(vars: { bed: number; cropId: FarmCropId }) =>
+			api.post<FarmPlantResult>("/api/farm/plant", vars),
+		(_, { cropId }) =>
+			toast.success(
+				`Planted ${farmCrop(cropId).name}. Water it to make it grow.`
+			)
 	);
 	const buy = useFarmAction(
 		(vars: { cropId: FarmCropId; quantity: number }) =>
@@ -131,6 +142,32 @@ export function useFarmActions() {
 		(r) =>
 			toast.success(
 				`Bought ${countLabel(r.quantity, `${farmCrop(r.cropId).name} seed`)} for ${formatCredits(r.costCents, { unit: true })}.`,
+				{ icon: creditsToastIcon }
+			)
+	);
+	const land = useFarmAction(
+		(vars: { bed: number }) =>
+			api.post<FarmLandBuyResult>("/api/farm/land", vars),
+		(r, { bed }) =>
+			toast.success(
+				`Bed ${bed} is yours for ${formatCredits(r.costCents, { unit: true })}.`,
+				{ icon: creditsToastIcon }
+			)
+	);
+	const soil = useFarmAction(
+		(vars: { bed: number; tier: number }) =>
+			api.post<FarmLandBuyResult>("/api/farm/soil", vars),
+		(r, { bed, tier }) =>
+			toast.success(
+				`Bed ${bed} has ${farmSoil(tier).name} now, for ${formatCredits(r.costCents, { unit: true })}.`,
+				{ icon: creditsToastIcon }
+			)
+	);
+	const collectIdle = useFarmAction(
+		() => api.post<FarmIdleResult>("/api/farm/idle/collect"),
+		(r) =>
+			toast.success(
+				`Collected ${formatCredits(r.creditsCents, { unit: true })} and ${formatNumber(r.xp)} XP of idle pay.`,
 				{ icon: creditsToastIcon }
 			)
 	);
@@ -150,9 +187,19 @@ export function useFarmActions() {
 		(r) => {
 			queryClient.invalidateQueries({ queryKey: FRIENDS_KEY });
 			toast.success(
-				`Watered ${r.friend.name}'s crop with ${countLabel(r.poured, "drip")}. You got ${countLabel(r.thanks, "bonus drip")} back.`
+				`Watered ${r.friend.name}'s crops with ${countLabel(r.poured, "drip")}. You got ${countLabel(r.thanks, "bonus drip")} back.`
 			);
 		}
 	);
-	return { buy, checkIn, harvest, plant, water, waterFriend };
+	return {
+		buy,
+		checkIn,
+		collectIdle,
+		harvest,
+		land,
+		plant,
+		soil,
+		water,
+		waterFriend,
+	};
 }

@@ -35,7 +35,15 @@ export const ARCADE_PLAY_RULES = {
 		maxRun: 150,
 	},
 	farm: {
-		actions: { checkIn: 25, friendWater: 10, harvest: 25, plant: 10, water: 5 },
+		/** `wave`: XP per wave held in a finished, replayed Farm defence run. */
+		actions: {
+			checkIn: 25,
+			friendWater: 10,
+			harvest: 25,
+			plant: 10,
+			water: 5,
+			wave: 5,
+		},
 		dailyXp: 500,
 		label: "Titan Farm",
 	},

@@ -3,23 +3,31 @@
 // the server's rolls and shop, payouts once per crop inside a transaction.
 //
 //   GET  /                               user  the player's farm
-//   POST /plant { cropId }               user  plant a seed from the bag
-//   POST /water { amount: 1|10|"all" }   user  pour drips into the crop
-//   POST /harvest                        user  collect a ripe crop (credits, XP, maybe seed/item)
+//   POST /plant { cropId, bed? }         user  plant a seed from the bag
+//   POST /water { amount: 1|10|"all", bed? }  user  pour drips into the crops
+//   POST /harvest { bed? }               user  collect a ripe crop (credits, XP, maybe seed/item)
 //   POST /seeds/buy { cropId, quantity } user  Seed Shop (credits)
+//   POST /land { bed }                   user  buy the next plot of land (credits)
+//   POST /soil { bed, tier }             user  better soil for one bed (credits)
+//   POST /idle/collect                   user  collect the ripe crops' idle pay (credits, XP)
 //   POST /check-in                       user  daily bonus drips + one seed
 //   GET  /friends                        user  friends (follows both ways) and their crops
-//   POST /friends/:steamId/water { amount }  user  water a friend's crop
+//   POST /friends/:steamId/water { amount }  user  water a friend's crops
 import {
 	farmCheckInResultSchema,
 	farmFriendsSchema,
 	farmFriendWaterResultSchema,
 	farmFriendWaterSchema,
+	farmHarvestRequestSchema,
 	farmHarvestResultSchema,
+	farmIdleResultSchema,
+	farmLandBuyResultSchema,
+	farmLandBuySchema,
 	farmPlantResultSchema,
 	farmPlantSchema,
 	farmSeedBuyResultSchema,
 	farmSeedBuySchema,
+	farmSoilBuySchema,
 	farmStateSchema,
 	farmWaterResultSchema,
 	farmWaterSchema,
@@ -38,8 +46,11 @@ import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { farmErrorDocs } from "../services/farm/errors";
 import {
+	buyFarmLand,
 	buyFarmSeeds,
+	buyFarmSoil,
 	checkInFarm,
+	collectFarmIdle,
 	getFarm,
 	harvestFarm,
 	plantFarm,
@@ -70,7 +81,7 @@ export const farmRoutes = new Hono<AppEnv>()
 		describe({
 			errors: farmErrorDocs("profileNotFound"),
 			response: farmStateSchema,
-			summary: "Your farm: drips, crop, seeds, check-in and the weekly cap",
+			summary: "Your farm: drips, crops, seeds, check-in and the weekly cap",
 			tags: TAGS,
 		}),
 		requireUser,
@@ -79,32 +90,37 @@ export const farmRoutes = new Hono<AppEnv>()
 	.post(
 		"/plant",
 		describe({
-			errors: farmErrorDocs("fieldInUse", "noSeed"),
+			errors: farmErrorDocs("fieldInUse", "noBed", "noSeed"),
 			response: farmPlantResultSchema,
-			summary: "Plant a seed from your bag in the empty field",
+			summary: "Plant a seed from your bag in an empty bed",
 			tags: TAGS,
 		}),
 		requireUser,
 		farmLimit,
 		idempotent(),
 		validate("json", farmPlantSchema),
-		async (c) =>
-			c.json(await plantFarm(currentUser(c).id, c.req.valid("json").cropId))
+		async (c) => {
+			const { bed, cropId } = c.req.valid("json");
+			return c.json(await plantFarm(currentUser(c).id, cropId, { bed }));
+		}
 	)
 	.post(
 		"/water",
 		describe({
 			errors: farmErrorDocs("noCrop", "alreadyRipe", "noDrips"),
 			response: farmWaterResultSchema,
-			summary: "Water your crop with 1, 10 or all the drips it needs",
+			summary:
+				"Water one bed, or every crop that needs it, with 1, 10 or all the drips",
 			tags: TAGS,
 		}),
 		requireUser,
 		farmLimit,
 		idempotent(),
 		validate("json", farmWaterSchema),
-		async (c) =>
-			c.json(await waterFarm(currentUser(c).id, c.req.valid("json").amount))
+		async (c) => {
+			const { amount, bed } = c.req.valid("json");
+			return c.json(await waterFarm(currentUser(c).id, amount, { bed }));
+		}
 	)
 	.post(
 		"/harvest",
@@ -118,7 +134,11 @@ export const farmRoutes = new Hono<AppEnv>()
 		requireUser,
 		farmLimit,
 		idempotent(),
-		async (c) => c.json(await harvestFarm(currentUser(c).id))
+		validate("json", farmHarvestRequestSchema),
+		async (c) =>
+			c.json(
+				await harvestFarm(currentUser(c).id, { bed: c.req.valid("json").bed })
+			)
 	)
 	.post(
 		"/seeds/buy",
@@ -139,6 +159,58 @@ export const farmRoutes = new Hono<AppEnv>()
 			const { cropId, quantity } = c.req.valid("json");
 			return c.json(await buyFarmSeeds(currentUser(c).id, cropId, quantity));
 		}
+	)
+	.post(
+		"/land",
+		describe({
+			errors: [
+				...farmErrorDocs("landNotForSale", "profileNotFound"),
+				{ code: "INSUFFICIENT_FUNDS", status: 400 },
+			],
+			response: farmLandBuyResultSchema,
+			summary: "Buy the next plot of land, one more bed, with credits",
+			tags: TAGS,
+		}),
+		requireUser,
+		shopLimit,
+		idempotent(),
+		validate("json", farmLandBuySchema),
+		async (c) =>
+			c.json(await buyFarmLand(currentUser(c).id, c.req.valid("json").bed))
+	)
+	.post(
+		"/soil",
+		describe({
+			errors: [
+				...farmErrorDocs("noBed", "soilNotForSale", "profileNotFound"),
+				{ code: "INSUFFICIENT_FUNDS", status: 400 },
+			],
+			response: farmLandBuyResultSchema,
+			summary: "Buy better soil for one bed with credits",
+			tags: TAGS,
+		}),
+		requireUser,
+		shopLimit,
+		idempotent(),
+		validate("json", farmSoilBuySchema),
+		async (c) => {
+			const { bed, tier } = c.req.valid("json");
+			return c.json(await buyFarmSoil(currentUser(c).id, bed, tier));
+		}
+	)
+	.post(
+		"/idle/collect",
+		describe({
+			errors: farmErrorDocs("nothingToCollect", "profileNotFound"),
+			response: farmIdleResultSchema,
+			summary:
+				"Collect what your ripe crops earned, up to the daily and weekly limits",
+			tags: TAGS,
+		}),
+		requireUser,
+		farmLimit,
+		idempotent(),
+		async (c) => c.json(await collectFarmIdle(currentUser(c).id))
 	)
 	.post(
 		"/check-in",
@@ -179,7 +251,7 @@ export const farmRoutes = new Hono<AppEnv>()
 			),
 			response: farmFriendWaterResultSchema,
 			summary:
-				"Water a friend's crop with your own drips (once a day per friend)",
+				"Water a friend's crops with your own drips (once a day per friend)",
 			tags: TAGS,
 		}),
 		requireUser,

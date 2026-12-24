@@ -1,6 +1,6 @@
 "use client";
 
-import type { FarmState } from "@hype/contracts/farm";
+import type { FarmCropState, FarmState } from "@hype/contracts/farm";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SproutIcon } from "lucide-react";
 import Link from "next/link";
@@ -23,7 +23,6 @@ import {
 	WidgetCard,
 	WidgetEmpty,
 	WidgetLoading,
-	WidgetStatus,
 	WidgetThumb,
 } from "../widget-card";
 
@@ -37,6 +36,42 @@ export function dripLine(drips: number, nextDrip: number | null): string {
 	return nextDrip === null
 		? `${tank}, tank full`
 		: `${tank}, next in ${formatClock(nextDrip)}`;
+}
+
+/** "3 of 5 beds in use", and how many crops wait to be collected. */
+export function bedsLine(beds: number, crops: readonly FarmCropState[]) {
+	const ready = crops.filter((crop) => crop.need === 0).length;
+	const used = `${crops.length} of ${beds} beds in use`;
+	return ready > 0 ? `${used}, ${ready} ready` : used;
+}
+
+/** One growing crop: its picture over a small water bar. */
+function CropCell({ crop }: { crop: FarmCropState }) {
+	const percent = Math.round(Math.min(1, Math.max(0, crop.progress)) * 100);
+	return (
+		<li className="space-y-1" title={`${crop.name}, ${crop.stageName}`}>
+			<div className="flex h-10 items-end justify-center rounded-md bg-foreground/5 pb-0.5">
+				<CropArt
+					className="h-8 w-auto"
+					id={crop.id}
+					stage={Math.min(3, Math.max(0, crop.stage)) as FarmStage}
+				/>
+			</div>
+			<div
+				aria-label={`${crop.name}: ${percent}% watered`}
+				aria-valuemax={100}
+				aria-valuemin={0}
+				aria-valuenow={percent}
+				className="h-1.5 overflow-hidden rounded-full bg-foreground/10"
+				role="progressbar"
+			>
+				<div
+					className="h-full rounded-full bg-brand"
+					style={{ width: `${percent}%` }}
+				/>
+			</div>
+		</li>
+	);
 }
 
 function FarmBody({
@@ -57,9 +92,9 @@ function FarmBody({
 			queryClient.invalidateQueries({ exact: true, queryKey: FARM_KEY });
 		}
 	}, [nextDrip, fetching, queryClient]);
-	const { crop } = farm;
+	const { beds, crops } = farm;
 	const open = <WidgetButton href="/arcade/farm">Open farm</WidgetButton>;
-	if (!crop) {
+	if (crops.length === 0) {
 		return (
 			<div className="flex items-center gap-3">
 				<WidgetThumb icon={SproutIcon} />
@@ -70,52 +105,17 @@ function FarmBody({
 			</div>
 		);
 	}
-	const percent = Math.round(Math.min(1, Math.max(0, crop.progress)) * 100);
 	return (
 		<div className="space-y-2">
-			<div className="flex items-center gap-3">
-				<WidgetThumb>
-					<CropArt
-						className="h-9 w-auto"
-						id={crop.id}
-						stage={Math.min(3, Math.max(0, crop.stage)) as FarmStage}
-					/>
-				</WidgetThumb>
-				<span className="min-w-0 flex-1">
-					<span className="block truncate font-semibold text-sm">
-						{crop.name}
-					</span>
-					<span className="mt-0.5 flex items-center gap-1.5 text-muted-foreground text-xs">
-						{farm.canHarvest ? (
-							<WidgetStatus tone="ready">Ready</WidgetStatus>
-						) : null}
-						{crop.stageName}
-					</span>
-				</span>
-			</div>
-			<div
-				aria-label={`${crop.name}: ${percent}% watered`}
-				aria-valuemax={100}
-				aria-valuemin={0}
-				aria-valuenow={percent}
-				className="h-1.5 overflow-hidden rounded-full bg-foreground/10"
-				role="progressbar"
-			>
-				<div
-					className="h-full rounded-full bg-brand"
-					style={{ width: `${percent}%` }}
-				/>
-			</div>
+			<ul className="grid grid-cols-5 gap-2">
+				{crops.map((crop) => (
+					<CropCell crop={crop} key={crop.bed} />
+				))}
+			</ul>
 			<div className="flex items-center justify-between gap-3">
 				<div className="min-w-0 text-xs tabular-nums">
-					<p
-						className={
-							farm.canHarvest ? "font-semibold" : "text-muted-foreground"
-						}
-					>
-						{farm.canHarvest
-							? "Ready to harvest"
-							: `Needs ${formatNumber(crop.need)} more water`}
+					<p className={farm.canHarvest ? "font-semibold" : undefined}>
+						{bedsLine(beds, crops)}
 					</p>
 					<p className="truncate text-muted-foreground">
 						{dripLine(farm.drips, nextDrip)}
@@ -129,7 +129,7 @@ function FarmBody({
 }
 
 /**
- * Farm: the player's crop from `GET /api/farm` (FarmState) under the farm
+ * Farm: the player's crops from `GET /api/farm` (FarmState) under the farm
  * page's own `FARM_KEY`, so both share one cache (the page's hook needs the
  * server's first answer, so this widget runs its own query on the same key
  * and path). Signed in only.
@@ -154,7 +154,7 @@ export function FarmWidget() {
 				>
 					Sign in
 				</Link>{" "}
-				to grow a crop on your farm.
+				to grow crops on your farm.
 			</WidgetEmpty>
 		);
 	} else if (farm.data) {

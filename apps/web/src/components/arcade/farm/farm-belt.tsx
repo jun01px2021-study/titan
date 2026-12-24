@@ -2,8 +2,9 @@
 
 /**
  * Titan Farm toolbelt, bottom of the screen. The big tool in the middle does
- * what the plot needs now: plant (opens the seed bag), water (with 1, 10 or
- * all the drips) or harvest. Around it: the seed bag, the Seed Shop crate,
+ * what the picked bed needs now: plant (opens the seed bag), water (with 1,
+ * 10 or all the drips) or harvest. Over it the row of beds (farm-beds.tsx),
+ * around it: the seed bag, the Seed Shop crate,
  * the mailbox (friends) and the calendar (daily check-in). The seed bag is
  * the inventory: one packet per crop with its count; picking one plants it.
  */
@@ -21,7 +22,7 @@ import { BucketArt, PacketArt } from "./farm-art-items";
 import { Tf2ItemArt } from "./farm-art-tf2";
 
 export type FarmWaterAmount = 1 | 10 | "all";
-export type FarmPanel = "shop" | "friends" | "daily";
+export type FarmPanel = "shop" | "friends" | "daily" | "land" | "idle";
 export type FarmPending = "watering" | "harvesting" | "planting" | null;
 
 export interface FarmBeltSeed {
@@ -137,7 +138,7 @@ function SeedPouch({
 				<p className="tf-hud-soft">
 					{canPlant
 						? "Pick a seed to plant it."
-						: "A crop is growing. Harvest it before you plant the next one."}
+						: "This bed is in use. Pick an empty bed to plant a seed."}
 				</p>
 				<button
 					aria-label="Close the seed bag"
@@ -186,6 +187,7 @@ function SeedPouch({
 }
 
 export function FarmBelt({
+	beds,
 	hasCrop,
 	canHarvest,
 	drips,
@@ -200,6 +202,9 @@ export function FarmBelt({
 	onPlant,
 	onOpen,
 }: {
+	/** The row of beds, over the belt. */
+	beds: ReactNode;
+	/** Whether something grows in the picked bed. */
 	hasCrop: boolean;
 	canHarvest: boolean;
 	drips: number;
@@ -269,6 +274,7 @@ export function FarmBelt({
 					seeds={seeds}
 				/>
 			) : null}
+			{beds}
 			<nav aria-label="Farm tools" className="tf-belt">
 				<div className="tf-belt-side">
 					<Slot

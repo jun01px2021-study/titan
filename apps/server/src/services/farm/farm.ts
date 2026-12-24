@@ -5,6 +5,8 @@ import type {
 	FarmCheckInResult,
 	FarmFriendWaterResult,
 	FarmHarvestResult,
+	FarmIdleResult,
+	FarmLandBuyResult,
 	FarmPlantResult,
 	FarmSeedBuyResult,
 	FarmState,
@@ -19,12 +21,16 @@ import type { FarmCtx } from "./context";
 import { FARM_ERRORS } from "./errors";
 import { waterFriend } from "./friends";
 import { harvestCrop } from "./harvest";
+import { collectIdle } from "./idle";
+import { buyLand, buySoil } from "./land";
 import { type Plot, peekPlot, type Session, toObjectId } from "./plot";
 import { FAIR_RNG, type FarmRng } from "./rolls";
 import { farmState, loadFarmState } from "./state";
 import { paidThisWeek } from "./weekly-pay";
 
 export interface FarmOptions {
+	/** The bed to plant, water or harvest; the server picks one without it. */
+	bed?: number;
 	now?: Date;
 	rng?: FarmRng;
 }
@@ -71,7 +77,7 @@ export const plantFarm = (
 	options: FarmOptions = {}
 ): Promise<FarmPlantResult> =>
 	webTx(options, async (ctx) => {
-		const plot = await plantCrop(ctx, toObjectId(userId), cropId);
+		const plot = await plantCrop(ctx, toObjectId(userId), cropId, options.bed);
 		return {
 			play: await payPlay(ctx, plot, "plant"),
 			state: await loadFarmState(plot, ctx.now, ctx.session),
@@ -84,7 +90,12 @@ export const waterFarm = (
 	options: FarmOptions = {}
 ): Promise<FarmWaterResult> =>
 	webTx(options, async (ctx) => {
-		const { plot, poured } = await waterCrop(ctx, toObjectId(userId), amount);
+		const { plot, poured } = await waterCrop(
+			ctx,
+			toObjectId(userId),
+			amount,
+			options.bed
+		);
 		return {
 			play: await payPlay(ctx, plot, "water"),
 			poured,
@@ -97,7 +108,11 @@ export const harvestFarm = (
 	options: FarmOptions = {}
 ): Promise<FarmHarvestResult> =>
 	webTx(options, async (ctx) => {
-		const { harvest, plot } = await harvestCrop(ctx, toObjectId(userId));
+		const { harvest, plot } = await harvestCrop(
+			ctx,
+			toObjectId(userId),
+			options.bed
+		);
 		return {
 			harvest,
 			play: await payPlay(ctx, plot, "harvest"),
@@ -139,6 +154,39 @@ export const buyFarmSeeds = (
 			quantity,
 			state: await loadFarmState(plot, ctx.now, ctx.session),
 		};
+	});
+
+/** The idle pay that waits, within the day's and the week's limit. */
+export const collectFarmIdle = (
+	userId: string,
+	options: FarmOptions = {}
+): Promise<FarmIdleResult> =>
+	webTx(options, async (ctx) => {
+		const { plot, ...paid } = await collectIdle(ctx, toObjectId(userId));
+		return { ...paid, state: await loadFarmState(plot, ctx.now, ctx.session) };
+	});
+
+/** The next plot of land, which becomes bed `bed`. */
+export const buyFarmLand = (
+	userId: string,
+	bed: number,
+	options: FarmOptions = {}
+): Promise<FarmLandBuyResult> =>
+	webTx(options, async (ctx) => {
+		const { plot, ...paid } = await buyLand(ctx, toObjectId(userId), bed);
+		return { ...paid, state: await loadFarmState(plot, ctx.now, ctx.session) };
+	});
+
+/** Soil of `tier` for bed `bed`. */
+export const buyFarmSoil = (
+	userId: string,
+	bed: number,
+	tier: number,
+	options: FarmOptions = {}
+): Promise<FarmLandBuyResult> =>
+	webTx(options, async (ctx) => {
+		const { plot, ...paid } = await buySoil(ctx, toObjectId(userId), bed, tier);
+		return { ...paid, state: await loadFarmState(plot, ctx.now, ctx.session) };
 	});
 
 export const waterFarmFriend = (

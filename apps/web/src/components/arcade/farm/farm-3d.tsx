@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Farm3D: the farm's land, bed, crop and yard as TF2's own 3D models,
+ * Farm3D: the farm's land, beds, crops and yard as TF2's own 3D models,
  * standing in Harvest (farm-3d-world.ts). It lays a canvas under the play
- * area and fits the 3D bed onto the page's plot box, so everything the page
- * still draws over the plot stays in place. Until the world is up, or where
+ * area and fits the picked bed onto the page's plot box, so everything the
+ * page still draws over the plot stays in place. Until the world is up, or where
  * WebGL or a model is missing, the flat farm art shows as before; once it is
  * up `onReady(true)` lets the scene hide the flat art. `hold` keeps it flat
  * (low performance mode, until the player asks for 3D).
@@ -15,26 +15,31 @@ import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { plotFrame } from "./farm-3d-frame";
 import type { FarmTheme, FarmWorld } from "./farm-3d-world";
-import type { FarmStage } from "./farm-art-crops";
+import type { FarmBedRow } from "./farm-beds";
 import type { CropFx } from "./farm-scene-hooks";
 
 const SOIL = "/arcade/farm/tf2/soil.webp";
 
+/** Changes when a bed looks different, not with every answer of the server. */
+const bedsKey = (beds: readonly FarmBedRow[]): string =>
+	beds
+		.map((b) => `${b.crop?.id ?? ""}:${b.stage}:${b.ripe ? 1 : 0}:${b.soil}`)
+		.join("|");
+
 export function Farm3D({
-	crop,
-	stage,
+	beds,
+	picked,
 	theme,
-	ready,
 	fx,
 	pours,
 	wet,
 	hold,
 	onReady,
 }: {
-	crop: string | null;
-	stage: FarmStage;
+	beds: readonly FarmBedRow[];
+	/** The bed in the middle, from 1. */
+	picked: number;
 	theme: FarmTheme;
-	ready: boolean;
 	fx: CropFx;
 	pours: number;
 	wet: number;
@@ -43,8 +48,8 @@ export function Farm3D({
 }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const [world, setWorld] = useState<FarmWorld | null>(null);
-	const first = useRef({ crop, stage, theme });
-	first.current = world ? first.current : { crop, stage, theme };
+	const now = useRef({ beds, picked, theme });
+	now.current = { beds, picked, theme };
 	const report = useRef(onReady);
 	report.current = onReady;
 
@@ -63,7 +68,7 @@ export function Farm3D({
 				createFarmWorld(canvas, {
 					reducedMotion: still,
 					soil: SOIL,
-					theme: first.current.theme,
+					theme: now.current.theme,
 				})
 			)
 			.then(async (next) => {
@@ -72,7 +77,7 @@ export function Farm3D({
 					next.dispose();
 					return;
 				}
-				await next.setCrop(first.current.crop, first.current.stage);
+				await next.setBeds(now.current.beds, now.current.picked);
 				if (!gone) {
 					setWorld(next);
 				}
@@ -146,17 +151,15 @@ export function Farm3D({
 		};
 	}, [world]);
 
+	const look = bedsKey(beds);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `look` stands for the beds, a new list with every answer.
 	useEffect(() => {
-		world?.setCrop(crop, stage).catch(() => report.current(false));
-	}, [world, crop, stage]);
+		world?.setBeds(now.current.beds, picked).catch(() => report.current(false));
+	}, [world, look, picked]);
 
 	useEffect(() => {
 		world?.setTheme(theme).catch(() => report.current(false));
 	}, [world, theme]);
-
-	useEffect(() => {
-		world?.setReady(ready);
-	}, [world, ready]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: fx.runs counts the moments, so each new one plays even when its kind repeats.
 	useEffect(() => {

@@ -1,0 +1,141 @@
+/*
+ * Titan Farm: the row of beds over the toolbelt. One small crate face a bed,
+ * with its crop, its number and a line for its growth; the picked one is
+ * printed in cream, a ripe one has the gold line. More beds than fit scroll
+ * sideways.
+ */
+.tf-beds-bar {
+	display: flex;
+	gap: 0.35rem;
+	max-width: 100%;
+	padding: 0.35rem;
+	margin: 0 0 0.45rem;
+	background: var(--tf-panel);
+	border-radius: 0.7rem;
+	box-shadow: 0 0.25rem 0 var(--tf-panel-lip);
+}
+.tf-beds {
+	position: relative;
+	display: flex;
+	flex: 0 1 auto;
+	gap: 0.35rem;
+	min-inline-size: 0;
+	min-width: 0;
+	padding: 0;
+	margin: 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+	border: 0;
+	border-radius: 0.45rem;
+}
+.tf-beds-tool {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: 0.15rem;
+	align-items: center;
+	justify-content: center;
+	min-width: 3.4rem;
+	height: 2.75rem;
+	padding: 0 0.5rem;
+	font-size: 0.75rem;
+	font-weight: 800;
+	line-height: 1.1;
+	color: var(--tf-cream);
+	white-space: nowrap;
+	cursor: pointer;
+	background: rgb(255 230 190 / 0.12);
+	border-radius: 0.45rem;
+	transition: background-color 0.12s;
+}
+.tf-beds-tool:hover {
+	background: rgb(255 230 190 / 0.24);
+}
+.tf-beds-tool[data-ready] {
+	box-shadow: inset 0 -0.25rem 0 var(--tf-gold);
+}
+.tf-beds-tool:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: -3px;
+}
+.tf-beds::-webkit-scrollbar {
+	display: none;
+}
+.tf-bed-tab {
+	position: relative;
+	display: block;
+	flex: none;
+	width: 3.4rem;
+	height: 2.75rem;
+	overflow: hidden;
+	color: var(--tf-cream);
+	cursor: pointer;
+	background: rgb(0 0 0 / 0.26);
+	border-radius: 0.45rem;
+	transition: background-color 0.12s;
+}
+.tf-bed-tab:hover {
+	background: rgb(255 230 190 / 0.12);
+}
+.tf-bed-tab:has(input:checked) {
+	color: var(--tf-ink);
+	background: var(--tf-cream);
+}
+.tf-bed-tab:has(input:focus-visible) {
+	outline: 3px solid #fff;
+	outline-offset: -3px;
+}
+.tf-bed-tab-no {
+	position: absolute;
+	top: 0.2rem;
+	left: 0.35rem;
+	font-size: 0.7rem;
+	font-weight: 800;
+	line-height: 1;
+}
+.tf-bed-tab-art {
+	position: absolute;
+	right: 0.15rem;
+	bottom: 0.3rem;
+	width: 2.1rem;
+	height: 2.3rem;
+	object-fit: contain;
+	object-position: 50% 100%;
+}
+.tf-bed-tab-bar {
+	position: absolute;
+	inset: auto 0 0;
+	height: 0.25rem;
+	background: rgb(14 8 5 / 0.35);
+}
+.tf-bed-tab-bar::after {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: calc(var(--progress) * 100%);
+	content: "";
+	background: var(--tf-green);
+	transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tf-bed-tab[data-ripe] .tf-bed-tab-bar::after {
+	background: var(--tf-gold);
+}
+
+@container tf-scene (max-width: 44rem) {
+	.tf-beds-bar {
+		width: 100%;
+		max-width: 26rem;
+	}
+	.tf-beds {
+		flex: 1 1 auto;
+	}
+	.tf-bed-tab {
+		flex: 1 0 2.9rem;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.tf-bed-tab,
+	.tf-beds-tool,
+	.tf-bed-tab-bar::after {
+		transition: none;
+	}
+}

@@ -1823,7 +1823,9 @@ is in brackets where it is not obvious.
   - endpoints: `GET /dodgeball/records`, `GET /dodgeball/leaderboard`, `GET /mvm/star-times?mission&team&x1000&extended` (#1893: the star times of any mission per team size, the same answer as the site's `/api/stats/leaderboards/missions/stars`), `POST /mvm/star-times` (#1483: the plugin sends the robots of the loaded mission, the answer has the star times of the mission and its waves and the best times), `GET /legends`, `GET /legend-loot/:legendId` ([LEGENDS.md](./LEGENDS.md))
 - **farm** (Titan Farm, `titan-farm`)
   - events: `farm.plant`, `farm.water`, `farm.harvest` (all imm) [value]: the same rules as
-    `/api/farm`; the crop leaves the plot in one conditional update, so it pays once
+    `/api/farm`; a farm grows five crops at the same time (`crops` in the state, beds from 1):
+    plant takes the first empty bed, water fills the crops one after the other, harvest takes the
+    first ripe one; the crop leaves the plot in one conditional update, so it pays once
   - endpoints: `GET /players/:steamId64/farm` (the `!farm` menu; private read: the player must be present on the calling server); farm perks of the Idle server (`achievement_strange`, #1754): `farm.perks.buy` (imm) [value], `farm.perks.set` [settings], the counter `farmtime:<perk>` (seconds used, or stood as a target) and `GET /players/:steamId64/farm/perks` (private read); farm market of the Idle server (`titan-hire`, #1758): `hire.offer`, `hire.offerClose`, `hire.ask`, `hire.answer`, `hire.end` (imm) and the server-scoped `hire.clock` [value], and `GET /hire` (offers, questions and jobs of the calling server; idle servers only). The API holds the gems when both agree, counts each minute once and pays out, takes the fee and refunds in one transaction, so held is always payout + fee + refund
 - **maps** (map database, `titan-maps`)
   - events: `maps.loaded`, `maps.playtime`, `maps.round.end`, `maps.kills`, `maps.objective`

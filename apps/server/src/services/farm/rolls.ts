@@ -36,6 +36,10 @@ export const rollSeedBack = (rng: FarmRng): boolean =>
 export const rollItemDrop = (rng: FarmRng, crop: FarmCrop): boolean =>
 	rng.int(0, 1000) < crop.itemPermille;
 
+/** Whether the item is an EXP pack (`expPackPercent` in 100) and not a cosmetic. */
+export const rollExpPack = (rng: FarmRng): boolean =>
+	rng.int(0, 100) < FARM_RULES.expPackPercent;
+
 const EXP_PACK = /exppack/i;
 const NOT_DROPPED = /gift|exppack|fragment|plus|chest/i;
 /** The cosmetic pool: cheap, ordinary hats and misc items. */
@@ -61,8 +65,8 @@ interface DropRow {
 }
 
 /**
- * The item of a drop: half the time the cheapest EXP pack, otherwise a
- * random Common or Uncommon cosmetic. Falls back to the other pool when one
+ * The item of a drop: `expPackPercent` in 100 times the cheapest EXP pack,
+ * otherwise a random Common or Uncommon cosmetic. Falls back to the other pool when one
  * is empty; null when the catalogue has neither.
  */
 export async function rollDropItem(
@@ -97,7 +101,7 @@ export async function rollDropItem(
 			.skip(rng.int(0, count))
 			.lean<DropRow>();
 	};
-	const order = rng.int(0, 2) === 0 ? [expPack, cosmetic] : [cosmetic, expPack];
+	const order = rollExpPack(rng) ? [expPack, cosmetic] : [cosmetic, expPack];
 	for (const pickPool of order) {
 		// biome-ignore lint/performance/noAwaitInLoops: the second pool is a fallback
 		const item = await pickPool();

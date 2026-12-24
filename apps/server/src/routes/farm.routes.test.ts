@@ -103,6 +103,9 @@ describe("auth and validation", () => {
 			["GET", "/api/farm"],
 			["POST", "/api/farm/water"],
 			["POST", "/api/farm/harvest"],
+			["POST", "/api/farm/idle/collect"],
+			["POST", "/api/farm/land"],
+			["POST", "/api/farm/soil"],
 			["GET", "/api/farm/friends"],
 			["PUT", "/api/social/follows/76561198000000001"],
 		] as const) {
@@ -132,9 +135,16 @@ describe("auth and validation", () => {
 		for (const [path, body] of [
 			["/api/farm/water", { amount: 5 }],
 			["/api/farm/water", { amount: -1 }],
+			["/api/farm/water", { amount: 1, bed: 0 }],
 			["/api/farm/plant", { cropId: "carrot" }],
+			["/api/farm/plant", { bed: 1.5, cropId: "squash" }],
+			["/api/farm/harvest", { bed: -1 }],
 			["/api/farm/seeds/buy", { cropId: "corn", quantity: 0 }],
 			["/api/farm/seeds/buy", { cropId: "corn", quantity: 11 }],
+			["/api/farm/land", { bed: 5 }],
+			["/api/farm/land", { bed: 11 }],
+			["/api/farm/soil", { bed: 1, tier: 0 }],
+			["/api/farm/soil", { bed: 1, tier: 4 }],
 			["/api/farm/friends/76561198000000001/water", { amount: 11 }],
 		] as const) {
 			// biome-ignore lint/performance/noAwaitInLoops: one request at a time (rate limits, readable failures)

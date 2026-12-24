@@ -1,7 +1,7 @@
 // Friend watering: friends (follows both ways, at least `friendMinAgeDays`
-// old) may water each other's crop once per UTC day each, at most
+// old) may water each other's crops once per UTC day each, at most
 // `friendsPerDay` friends a day. The giver pours their own drips (1 to 10)
-// into the friend's crop and gets `friendThanksDrips` bonus drips back.
+// into the friend's crops that need water, in bed order, and gets `friendThanksDrips` bonus drips back.
 //
 // Alts gain nothing net: the water is the giver's own (spent from their
 // meter), the thanks are part of every player's weekly drip bound, and every
@@ -11,7 +11,6 @@ import {
 	addBonusDrips,
 	dripsAt,
 	FARM_RULES,
-	farmCrop,
 	farmDay,
 	spendDrips,
 } from "@hype/contracts/farm-catalog";
@@ -25,6 +24,16 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { loadProfileCards } from "../core/user-cards";
 import { friendsSince, mutualFriends, userBySteamId } from "../social/follows";
 import type { FarmCtx } from "./context";
+import {
+	BED_FIELDS,
+	type Beds,
+	cropFields,
+	cropsOf,
+	leadCrop,
+	pourInto,
+	stillNeeds,
+	thirstyCrops,
+} from "./crops";
 import { FARM_ERRORS } from "./errors";
 import {
 	clockFields,
@@ -32,10 +41,9 @@ import {
 	loadPlot,
 	type ObjectId,
 	type Plot,
-	type PlotCrop,
 	savePlot,
 } from "./plot";
-import { cropState, isRipe } from "./state";
+import { cropState } from "./state";
 
 /** Friends watered today by a plot's owner. */
 export const friendsToday = (plot: Plot, now: Date): number =>
@@ -43,12 +51,14 @@ export const friendsToday = (plot: Plot, now: Date): number =>
 
 function friendDto(
 	card: { avatar: string; name: string; steamId: string },
-	crop: PlotCrop | null,
+	plot: Beds | null,
 	since: Date,
 	wateredToday: boolean,
 	now: Date
 ): FarmFriend {
-	const state = crop ? cropState(crop) : null;
+	// The crop a watering goes to first, or the ripe one that waits.
+	const crop = plot ? (thirstyCrops(plot)[0] ?? leadCrop(plot)) : null;
+	const state = plot && crop ? cropState(plot, crop) : null;
 	const eligibleAt = since.getTime() + FRIEND_MIN_AGE_MS;
 	return {
 		avatar: card.avatar,
@@ -63,6 +73,7 @@ function friendDto(
 			: null,
 		eligibleAt:
 			eligibleAt > now.getTime() ? new Date(eligibleAt).toISOString() : null,
+		growing: plot ? cropsOf(plot).length : 0,
 		name: card.name,
 		steamId: card.steamId,
 		wateredToday,
@@ -78,9 +89,10 @@ export async function listFriends(
 	const ids = friends.map((f) => f.userId);
 	const [cards, plots, watered, mine] = await Promise.all([
 		loadProfileCards(ids),
-		FarmPlotModel.find({ userId: { $in: ids } }, { crop: 1, userId: 1 }).lean<
-			Pick<Plot, "crop" | "userId">[]
-		>(),
+		FarmPlotModel.find(
+			{ userId: { $in: ids } },
+			{ ...BED_FIELDS, userId: 1 }
+		).lean<(Beds & Pick<Plot, "userId">)[]>(),
 		FarmFriendWaterModel.find(
 			{ day: farmDay(now), giverId: userId },
 			{ targetId: 1 }
@@ -89,7 +101,7 @@ export async function listFriends(
 			Pick<Plot, "friendCount" | "friendDay">
 		>(),
 	]);
-	const cropOf = new Map(plots.map((p) => [String(p.userId), p.crop]));
+	const plotOf = new Map(plots.map((p) => [String(p.userId), p]));
 	const done = new Set(watered.map((w) => String(w.targetId)));
 	const items = friends.flatMap((f) => {
 		const card = cards.get(String(f.userId));
@@ -97,7 +109,7 @@ export async function listFriends(
 			? [
 					friendDto(
 						card,
-						cropOf.get(String(f.userId)) ?? null,
+						plotOf.get(String(f.userId)) ?? null,
 						f.since,
 						done.has(String(f.userId)),
 						now
@@ -112,7 +124,7 @@ export async function listFriends(
 	};
 }
 
-/** Water a friend's crop with the giver's own drips. */
+/** Water a friend's crops with the giver's own drips. */
 export async function waterFriend(
 	ctx: FarmCtx,
 	giverId: ObjectId,
@@ -151,8 +163,8 @@ export async function waterFriend(
 		throw FARM_ERRORS.alreadyWateredFriend();
 	}
 	const friendPlot = await loadPlot(target.userId, ctx.session, ctx.now);
-	const { crop } = friendPlot;
-	if (!crop || isRipe(crop)) {
+	const thirsty = thirstyCrops(friendPlot);
+	if (thirsty.length === 0) {
 		throw FARM_ERRORS.friendNoCrop();
 	}
 	const ms = ctx.now.getTime();
@@ -161,7 +173,7 @@ export async function waterFriend(
 		amount,
 		FARM_RULES.friendWaterMax,
 		clock.drips,
-		farmCrop(crop.cropId).water - crop.water
+		thirsty.reduce((sum, crop) => sum + stillNeeds(friendPlot, crop), 0)
 	);
 	if (poured < 1) {
 		throw FARM_ERRORS.noDrips();
@@ -193,15 +205,23 @@ export async function waterFriend(
 	);
 	const friendAfter = await savePlot(
 		friendPlot,
-		{ $set: { "crop.water": crop.water + poured } },
-		ctx.session,
-		{ "crop.runId": crop.runId }
+		{
+			$set: cropFields(
+				pourInto(
+					friendPlot,
+					thirsty.map((crop) => crop.bed),
+					poured,
+					ctx.now
+				)
+			),
+		},
+		ctx.session
 	);
 	const card = (
 		await loadProfileCards([target.userId], { session: ctx.session })
 	).get(String(target.userId)) ?? { avatar: "", name: "", steamId };
 	return {
-		friend: friendDto(card, friendAfter.crop, since, true, ctx.now),
+		friend: friendDto(card, friendAfter, since, true, ctx.now),
 		giver: giverAfter,
 		poured,
 		thanks,

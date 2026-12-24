@@ -11,7 +11,7 @@ import {
 	test,
 } from "bun:test";
 import { ARCADE_PLAY_RULES } from "@hype/contracts/arcade-play";
-import { farmCrop } from "@hype/contracts/farm-catalog";
+import { FARM_RULES, farmCrop } from "@hype/contracts/farm-catalog";
 import {
 	FarmPlotModel,
 	LedgerEntryModel,
@@ -79,7 +79,7 @@ const ok = <T>(r: EventResult): T => {
 const ripen = (steamId: string, cropId: "corn" | "squash") =>
 	FarmPlotModel.updateOne(
 		{ steamId },
-		{ $set: { "crop.water": farmCrop(cropId).water } }
+		{ $set: { "crops.0.water": farmCrop(cropId).water } }
 	);
 
 describe("GET /players/:id/farm", () => {
@@ -88,7 +88,14 @@ describe("GET /players/:id/farm", () => {
 		const res = await sim.request("GET", `/players/${A}/farm`);
 		expect(res.status).toBe(200);
 		const state = (await res.json()) as FarmGameState;
-		expect(state).toMatchObject({ dripCap: 50, drips: 50, hasCrop: false });
+		expect(state).toMatchObject({
+			beds: 5,
+			crops: [],
+			dripCap: 100,
+			dripSeconds: 30,
+			drips: 100,
+			hasCrop: false,
+		});
 		expect(state.seeds.map((s) => s.id)).toEqual([
 			"squash",
 			"cabbage",
@@ -119,6 +126,11 @@ describe("farm events", () => {
 			stage: 0,
 			stageName: "Seedling",
 		});
+		// Less than the crop needs, so the tank runs dry before it is ripe.
+		await FarmPlotModel.updateOne(
+			{ steamId: A },
+			{ $set: { drips: 50, dripsAt: new Date() } }
+		);
 		const one = ok<FarmWaterResult>(
 			await run(sim, "farm.water", A, { mode: "one" })
 		);
@@ -132,6 +144,18 @@ describe("farm events", () => {
 		);
 		expect(all.poured).toBe(39);
 		expect(all.state.stageName).toBe("Fruit");
+		expect(all.state.crops).toEqual([
+			{
+				bed: 1,
+				id: "squash",
+				name: "Sentry Squash",
+				progressPct: 83,
+				ripe: false,
+				stageName: "Fruit",
+				water: 50,
+				waterNeeded: farmCrop("squash").water,
+			},
+		]);
 		const empty = await run(sim, "farm.water", A, { mode: "one" });
 		expect(empty).toMatchObject({ code: "NO_DRIPS", status: "rejected" });
 		const early = await run(sim, "farm.harvest", A, {});
@@ -165,7 +189,7 @@ describe("farm events", () => {
 		expect(again).toMatchObject({ code: "NO_CROP", status: "rejected" });
 	});
 
-	test("refusals: unknown crop, no seed, field in use", async () => {
+	test("refusals: unknown crop, no seed, every bed in use", async () => {
 		const sim = await joined();
 		expect(await run(sim, "farm.plant", A, { cropId: "carrot" })).toMatchObject(
 			{
@@ -182,8 +206,12 @@ describe("farm events", () => {
 		ok(await run(sim, "farm.plant", A, { cropId: "squash" }));
 		await FarmPlotModel.updateOne(
 			{ steamId: A },
-			{ $set: { "seeds.corn": 1 } }
+			{ $set: { "seeds.corn": 5 } }
 		);
+		for (let bed = 2; bed <= FARM_RULES.cropBeds; bed += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: the beds fill one after the other
+			ok(await run(sim, "farm.plant", A, { cropId: "corn" }));
+		}
 		expect(await run(sim, "farm.plant", A, { cropId: "corn" })).toMatchObject({
 			code: "FIELD_IN_USE",
 			status: "rejected",

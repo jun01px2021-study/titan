@@ -1,13 +1,14 @@
 /**
  * Titan Farm in 3D, drawn with three.js: the farm stands in Harvest itself
  * (TF2's farm map, the Harvest Event's by night) with the map's own baked
- * light and sky, and the crate bed, the crop and the yard props are TF2's
- * own models (farm-3d-spec.ts). The camera is fitted so the bed lands on the
- * page's plot box, so the HTML moments over the plot (rain, seeds, the
+ * light and sky, and the crate beds, the crops and the yard props are TF2's
+ * own models (farm-3d-spec.ts). The camera is fitted so the picked bed lands
+ * on the page's plot box, so the HTML moments over the plot (rain, seeds, the
  * harvest flying to the wallet) and the stake sign stay where they were.
  *
- * The models are farm-3d-models.ts, the bed and the crop farm-3d-crop.ts,
- * the moments' motion and the lights farm-3d-fx.ts.
+ * The models are farm-3d-models.ts, a bed and its crop farm-3d-crop.ts, the
+ * row of beds farm-3d-row.ts, the moments' motion and the lights
+ * farm-3d-fx.ts.
  *
  * No React here: farm-3d.tsx owns the canvas and calls this.
  */
@@ -20,32 +21,29 @@ import {
 	type MapSet,
 	type StageKit,
 } from "@hype/tf-stage";
-import { createFarmBed, createFarmCrop } from "./farm-3d-crop";
 import { type FarmFrame, fitDistance } from "./farm-3d-frame";
 import {
-	clamp01,
-	cropPose,
 	FARM_LOOKS,
 	type FarmLook,
 	farmLights,
 	type Moments,
 	pourPose,
 	stepMoments,
-	wetness,
 } from "./farm-3d-fx";
 import { createFarmModels } from "./farm-3d-models";
+import { createFarmRow, type FarmRowBed } from "./farm-3d-row";
 import {
 	FARM_BED,
 	FARM_BED_AT,
 	FARM_BUCKET,
 	FARM_MAPS,
 	FARM_YARD,
+	rowSlots,
 } from "./farm-3d-spec";
-import type { FarmStage } from "./farm-art-crops";
 
 export type FarmTheme = "day" | "night";
 
-/** Where the bed stands and how the camera looks at it, in the map's stage
+/** Where the picked bed stands and how the camera looks at it, in the map's stage
  * space (the spot of FARM_MAPS is the origin, metres). */
 export interface FarmView {
 	/** The bed's middle on the ground, x and z. */
@@ -78,10 +76,8 @@ export interface FarmWorld {
 	play: (moment: "drink" | "pop" | "pour" | "wet") => void;
 	/** Draws or holds still (an off-screen farm draws nothing). */
 	run: (on: boolean) => void;
-	/** Shows this crop at this stage, or an empty bed; resolves when it shows. */
-	setCrop: (id: string | null, stage: FarmStage) => Promise<void>;
-	/** The ripe crop bounces. */
-	setReady: (ready: boolean) => void;
+	/** Shows these beds with bed `picked` in the middle; resolves when they show. */
+	setBeds: (beds: readonly FarmRowBed[], picked: number) => Promise<void>;
 	setTheme: (theme: FarmTheme) => Promise<void>;
 }
 
@@ -138,7 +134,7 @@ export async function createFarmWorld(
 	);
 	scene.add(hemi, sun, sun.target, fill, fill.target, rim, rim.target);
 
-	// The bed's place: on the map's floor under its middle.
+	// The farm's place: on the map's floor under the picked bed's middle.
 	const farm = new THREE.Group();
 	farm.name = "farm";
 	scene.add(farm);
@@ -151,9 +147,8 @@ export async function createFarmWorld(
 		return mapSet.ground(ray)?.[1] ?? near;
 	}
 
-	const bed = await createFarmBed(kit, models, { farm, soil: options.soil });
-	const { soilY } = bed;
-	const crop = createFarmCrop(kit, models, { farm, soilY });
+	const row = await createFarmRow(kit, models, { farm, soil: options.soil });
+	const { soilY } = row;
 
 	// The yard props, each on the map's floor.
 	const yard = new THREE.Group();
@@ -167,9 +162,10 @@ export async function createFarmWorld(
 	farm.add(bucket);
 
 	const moments: Moments = { drink: null, pop: null, pour: null, wet: null };
-	let ready = false;
 	let running = false;
 	let distance = 6;
+	/** The bed in the middle, from 1. */
+	let shown = 0;
 	/** The canvas's size and sharpness as last set. */
 	let sized = "";
 	// Seconds the farm has been drawn, and when the last frame was.
@@ -191,6 +187,12 @@ export async function createFarmWorld(
 		// The bed faces the camera.
 		farm.rotation.y = view.heading * DEG + Math.PI;
 		farm.updateMatrixWorld(true);
+		row.settle(
+			rowSlots().map((side) => {
+				const spot = farm.localToWorld(new THREE.Vector3(side, 0, 0));
+				return groundAt(spot.x, spot.z, groundY) - groundY;
+			})
+		);
 		for (const child of yard.children) {
 			const local = child.userData.at as [number, number, number];
 			const world = farm.localToWorld(new THREE.Vector3(local[0], 0, local[2]));
@@ -283,7 +285,7 @@ export async function createFarmWorld(
 			-Math.sin(pitch),
 			Math.cos(heading) * Math.cos(pitch)
 		);
-		const centre = new THREE.Vector3(0, bed.height * 0.5, 0).applyMatrix4(
+		const centre = new THREE.Vector3(0, row.height * 0.5, 0).applyMatrix4(
 			farm.matrixWorld
 		);
 		camera.position.copy(centre).addScaledVector(look, -distance);
@@ -292,20 +294,7 @@ export async function createFarmWorld(
 
 	function animate(t: number, dt: number) {
 		stepMoments(moments, dt);
-		const still = options.reducedMotion;
-
-		// A pop out of the earth, a drink, a ripe bounce, a sway from the foot.
-		const pose = still
-			? { lift: 0, sx: 1, sy: 1 }
-			: cropPose(moments, ready, t);
-		crop.root.scale.set(pose.sx, pose.sy, pose.sx);
-		crop.body.position.y = pose.lift;
-		crop.body.rotation.z = still
-			? 0
-			: Math.sin((t / 5.5) * Math.PI * 2) * 1.2 * DEG;
-
-		// The soil darkens after a watering and dries.
-		bed.wet(clamp01(moments.wet === null ? 0 : wetness(moments.wet)));
+		row.animate({ dt, moments, still: options.reducedMotion, t });
 
 		// The bucket swings in over the crop, tips, and goes.
 		bucket.visible = moments.pour !== null;
@@ -325,7 +314,8 @@ export async function createFarmWorld(
 	}
 
 	function loop() {
-		const playing = Object.values(moments).some((at) => at !== null);
+		const playing =
+			row.rolling() || Object.values(moments).some((at) => at !== null);
 		const calm = options.reducedMotion ? STILL_MS : CALM_MS;
 		if (playing || performance.now() - last >= calm) {
 			draw(tick());
@@ -356,7 +346,7 @@ export async function createFarmWorld(
 			renderer.setAnimationLoop(null);
 			mapSet.dispose();
 			models.dispose();
-			bed.dispose();
+			row.dispose();
 			renderer.dispose();
 			if (!canvas.isConnected) {
 				renderer.forceContextLoss();
@@ -381,14 +371,21 @@ export async function createFarmWorld(
 				renderer.setAnimationLoop(null);
 			}
 		},
-		setCrop: async (id, stage) => {
-			await crop.set(id, stage);
+		setBeds: async (beds, picked) => {
+			if (picked !== shown) {
+				// What was playing belongs to the bed that leaves the middle.
+				shown = picked;
+				Object.assign(moments, {
+					drink: null,
+					pop: null,
+					pour: null,
+					wet: null,
+				});
+			}
+			await row.set(beds, picked);
 			if (!running) {
 				draw(0);
 			}
-		},
-		setReady(next) {
-			ready = next;
 		},
 		setTheme: async (theme) => {
 			await setTheme(theme);
