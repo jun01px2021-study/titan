@@ -298,7 +298,12 @@ describe("the voucher in the shop", () => {
 
 	test("the staff list of vouchers leaves it out", async () => {
 		await gifted();
-		const { total } = await listVouchers({ limit: 25, page: 1, show: "all" });
+		const { total } = await listVouchers({
+			limit: 25,
+			page: 1,
+			q: "",
+			show: "all",
+		});
 		expect(total).toBe(0);
 	});
 });

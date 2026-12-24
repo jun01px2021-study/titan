@@ -252,7 +252,7 @@ describe("price, confirmations and reason", () => {
 		).toBe("ok");
 	});
 
-	test("price, sale, function, quality and trade flags need a reason", () => {
+	test("price, sale, function, fail chance, quality and trade flags need a reason", () => {
 		for (const field of STAFF_ITEM_FIELDS) {
 			const change = {
 				...singleChange(field.key),
@@ -269,6 +269,7 @@ describe("price, confirmations and reason", () => {
 				.sort()
 		).toEqual(
 			[
+				"failChance",
 				"function",
 				"isGiftable",
 				"isMarketable",

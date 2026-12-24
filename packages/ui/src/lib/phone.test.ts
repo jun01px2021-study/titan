@@ -62,12 +62,22 @@ describe("a drawer with another one open over it", () => {
 		expect(css.split(COVERED).length).toBe(phone.split(COVERED).length);
 	});
 
-	test("every window has the class, and no second backdrop", () => {
+	test("every window has the class", () => {
 		for (const [file, name] of Object.entries(WINDOWS)) {
 			const source = read(`packages/ui/src/components/${file}`);
 			expect(source).toMatch(new RegExp(`["\\s]${name}["\\s]`));
-			// Base UI leaves out the backdrop of a window over another one.
-			expect(source).not.toContain("forceRender");
 		}
+	});
+
+	// Base UI leaves out the backdrop of a window over another one. On desktop
+	// both show, so a dialog and an alert draw theirs; a phone hides it again.
+	test("a second backdrop is for desktop only", () => {
+		for (const [file, name] of Object.entries(WINDOWS)) {
+			const source = read(`packages/ui/src/components/${file}`);
+			expect(source.includes("forceRender")).toBe(name === "drawer-on-phone");
+		}
+		expect(css).toContain(
+			".motion-backdrop:has(~ .drawer-on-phone[data-nested])"
+		);
 	});
 });

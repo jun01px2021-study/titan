@@ -308,7 +308,10 @@ for (const size of SIZES) {
 		await remove.click();
 		const question = page.getByRole("alertdialog");
 		await expect(question).toBeInViewport({ ratio: 1 });
-		await expect(page.locator(".motion-backdrop")).toHaveCount(1);
+		// On desktop both windows show, each with its own backdrop.
+		await expect(page.locator(".motion-backdrop:visible")).toHaveCount(
+			size.width === PHONE_WIDTH ? 1 : 2
+		);
 		const scroll = await scrolled();
 		if (size.width === PHONE_WIDTH) {
 			expect(scroll).toBeGreaterThan(0);

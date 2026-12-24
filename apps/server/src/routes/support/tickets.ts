@@ -167,6 +167,11 @@ export const ticketRoutes = new Hono<AppEnv>()
 			response: topicStateSchema,
 			summary: "Make your public support topic private again",
 		}),
+		rateLimit({
+			key: "support.topic.withdraw",
+			max: 30,
+			windowMs: 10 * 60_000,
+		}),
 		idempotent(),
 		validate("param", numberParam),
 		async (c) =>

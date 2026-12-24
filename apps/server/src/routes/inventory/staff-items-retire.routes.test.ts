@@ -170,12 +170,17 @@ describe("a retired item leaves", () => {
 		});
 		const full = await catalogPage({ limit: 60, page: 0 });
 		expect(full.items.map((item) => item.id)).not.toContain(id);
-		// Page 0 carries the website shop's categories for Browse Shop (#1322).
+		// Page 0 carries the website shop's categories for Browse Shop (#1322),
+		// each with its group (#1972).
 		expect(full.categories).toContainEqual({
+			g: "Sounds and music",
 			n: "Battle Cry",
 			t: "Battle Call",
 		});
-		expect(full.categories?.[0]).toEqual({ t: "Miscellaneous" });
+		expect(full.categories?.[0]).toEqual({
+			g: "Sounds and music",
+			t: "Say Sound",
+		});
 	});
 
 	test("chests: never dropped, and a chest with nothing else to drop is not consumed", async () => {

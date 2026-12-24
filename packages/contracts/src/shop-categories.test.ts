@@ -14,16 +14,16 @@ const LABEL_MAX = 47;
 
 describe("the shop's category groups (#1972)", () => {
 	test("every category is in exactly one group", () => {
-		const grouped = SHOP_CATEGORY_GROUPS.flatMap(({ categories }) => [
+		const grouped: string[] = SHOP_CATEGORY_GROUPS.flatMap(({ categories }) => [
 			...categories,
 		]);
 		expect(grouped.toSorted()).toEqual([...SHOP_ITEM_CATEGORIES].toSorted());
 	});
 
 	test("players see every shown category and no hidden one", () => {
-		const shown = SHOWN_SHOP_CATEGORY_GROUPS.flatMap(({ categories }) => [
-			...categories,
-		]);
+		const shown: string[] = SHOWN_SHOP_CATEGORY_GROUPS.flatMap(
+			({ categories }) => [...categories]
+		);
 		expect(shown.toSorted()).toEqual(
 			[...SHOWN_SHOP_ITEM_CATEGORIES].toSorted()
 		);

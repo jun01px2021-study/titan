@@ -53,8 +53,8 @@
 		/* Only the top drawer shows (#1867): one with another window open over
 		   it waits below the screen, and comes back when that one closes. It
 		   stays open, so it keeps its scroll position. Base UI marks it, at
-		   any depth, and draws one backdrop for them all. The 3rem clears a
-		   drawer's shadow. A sheet fades, as when it closes. */
+		   any depth. The 3rem clears a drawer's shadow. A sheet fades, as when
+		   it closes. */
 		.drawer-on-phone[data-nested-dialog-open],
 		.bottom-sheet[data-nested-dialog-open] {
 			transform: translateY(
@@ -66,6 +66,11 @@
 			opacity: 0;
 			translate: 0 2.5rem;
 			transition-duration: var(--panel-close-dur);
+		}
+		/* The first window's backdrop is enough then. The second one is for
+		   desktop, where both windows show (dialog.tsx, alert-dialog.tsx). */
+		.motion-backdrop:has(~ .drawer-on-phone[data-nested]) {
+			display: none;
 		}
 		/* A pull on the header moves the drawer, not the page. */
 		.drawer-on-phone [data-slot$="-header"] {

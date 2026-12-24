@@ -326,11 +326,14 @@ describe("team contracts, one system (#1251)", () => {
 	test("a giant or Sentry Buster killed in a second is paid, a win sent with its start is not (#1990)", async () => {
 		const sim = await createSimServer(app);
 		await joined(sim, PLAYERS);
+		// One time for the start and the win: a second can end between two reads.
+		const now = sim.now();
+		sim.now = () => now;
 		const wonAfter = async (entry: string, seconds: number) => {
 			const res = await complete(sim, {
 				entry,
 				runKey: `tc-${entry}-${seconds}`,
-				startedAt: sim.now() - seconds,
+				startedAt: now - seconds,
 			});
 			return res?.status === "applied" ? "applied" : res?.code;
 		};
