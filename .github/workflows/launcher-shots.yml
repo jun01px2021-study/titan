@@ -15,6 +15,8 @@
 # (scripts/ci/launcher-mod-files.mjs).
 # `modcases` shoots a mod's download, picks one of two files, updates it and
 # sends GameBanana nowhere for a while (scripts/ci/launcher-mod-cases.mjs).
+# `hudbuilder` builds a HUD, installs it beside one that is in use, holds back
+# while TF2 runs, switches back and deletes it (scripts/ci/launcher-hud-builder.mjs).
 # `tools` uses a hit and a kill sound, TF2's settings and the price of a key;
 # with `join` too, Play then starts TF2 with those settings
 # (scripts/ci/launcher-tools.mjs).
@@ -69,6 +71,10 @@ on:
         default: false
       modcases:
         description: "Also a mod's progress, one of two files, its update, and GameBanana down"
+        type: boolean
+        default: false
+      hudbuilder:
+        description: "Also build a HUD, install it, switch back and delete it"
         type: boolean
         default: false
       tools:
@@ -130,6 +136,7 @@ jobs:
             scripts/ci/launcher-mods.mjs
             scripts/ci/launcher-mod-files.mjs
             scripts/ci/launcher-mod-cases.mjs
+            scripts/ci/launcher-hud-builder.mjs
             scripts/ci/launcher-tools.mjs
             scripts/ci/launcher-core.mjs
             scripts/ci/launcher-outdated.mjs
@@ -291,6 +298,15 @@ jobs:
         run: |
           Set-Location "$env:RUNNER_TEMP\shots-run"
           node launcher-mod-cases.mjs
+      - name: A HUD from the builder
+        if: inputs.hudbuilder
+        shell: pwsh
+        env:
+          SHOT_OUT: ${{ github.workspace }}\shots
+          TF_CUSTOM: C:\Steam\steamapps\common\Team Fortress 2\tf\custom
+        run: |
+          Set-Location "$env:RUNNER_TEMP\shots-run"
+          node launcher-hud-builder.mjs
       - name: TF2 tools, sounds, settings and the key price
         if: inputs.tools
         shell: pwsh
