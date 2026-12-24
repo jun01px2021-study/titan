@@ -12,7 +12,7 @@ set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1 SITE=http://127.0.0.1:$2 SITELOG=$3 STEAMID=76561198000004321
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-FIFO=/run/farm-console LOG=/var/log/srcds.log MAP=koth_harvest_final MAP2=koth_viaduct
+FIFO=/run/farm-console LOG=/var/log/srcds.log MAP=koth_harvest_final MAP2=koth_harvest_final # the Idle server too goes to the map it is on
 say() { echo; echo "=== $*"; }
 smlog() { cat $SM/logs/L*.log 2>/dev/null | tr -d '\r' || true; }
 keep() { smlog >"$OUT/sourcemod.log"; cp "$SITELOG" "$OUT/site.log" || true; cp "$ROOT/build/game/live/api.log" "$OUT/" 2>/dev/null || true; cp $LOG "$OUT/console.log" 2>/dev/null || true; cat $SM/logs/errors_*.log >"$OUT/errors.log" 2>/dev/null || true; chmod -R a+rX "$OUT"; }
@@ -108,7 +108,7 @@ measure() { local w n c s t; for w in $WEAPONS; do IFS=: read -r n c s t <<<"$w"
 faster() { # name, label, times: the game fires on whole ticks of 0.015 s
 	local base=${APART[$1-none]} now=${APART[$1-$2]}
 	judge "$1 at $3x: a shot each $now s, without the perk each $base s" \
-		"$(awk -v b="$base" -v n="$now" -v r="$3" 'BEGIN { w = b / r < 0.015 ? 0.015 : b / r; print b > 0 && n > 0 && n >= w - 0.016 && n <= w + 0.017 }')"
+		"$(awk -v b="$base" -v n="$now" -v r="$3" 'BEGIN { w = b / r < 0.015 ? 0.015 : b / r; print (b > 0 && n > 0 && n >= w - 0.016 && n <= w + 0.017) }')"
 }
 reload() { # name, class, slot, label
 	send "fp_class $2"; sleep 1; mark; send "fp_reload $3 $1-$4"
@@ -142,7 +142,7 @@ judge "1,000 of 5,000 gems are gone, one payment" "$(($(field gems) == 4000 && $
 measure 5x; for w in $WEAPONS; do faster "${w%%:*}" 5x 5; done
 reload scattergun 1 0 5x
 judge "scattergun reloads in ${APART[reload-scattergun-5x]} s, without the perk in ${APART[reload-scattergun-none]} s" \
-	"$(awk -v b="${APART[reload-scattergun-none]}" -v n="${APART[reload-scattergun-5x]}" 'BEGIN { print n > 0 && n < b / 3 }')"
+	"$(awk -v b="${APART[reload-scattergun-none]}" -v n="${APART[reload-scattergun-5x]}" 'BEGIN { print (n > 0 && n < b / 3) }')"
 
 say "the other speeds"
 shop; pick 1 'Speed: 5x'; pick rate 'Speed: 7x'; pick rate 'Speed: 10x'
