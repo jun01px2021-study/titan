@@ -19,10 +19,10 @@ describe("item categories for the game (#234)", () => {
 	});
 
 	// Medals are earned, never sold, so they are in no category: titan-items
-	// knows their slot by itself (#204).
-	test("every loadout slot but the medal's is in one category", () => {
+	// knows their slot by itself (#204). Pets have no shop price either (#1608).
+	test("every loadout slot but the medal's and the pet's is in one category", () => {
 		const keys = categories.flatMap((c) => c.slots.map((slot) => slot.key));
-		expect([...keys, "medal"].sort()).toEqual(
+		expect([...keys, "medal", "pet"].sort()).toEqual(
 			Object.keys(LOADOUT_SLOTS).sort()
 		);
 	});
