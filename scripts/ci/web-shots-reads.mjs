@@ -9,7 +9,8 @@ export async function readAsPlayer(route, name, pathname) {
 		return;
 	}
 	if (live.status() !== 401) {
-		await route.fulfill({ response: live });
+		// The page can close before the answer reaches it.
+		await route.fulfill({ response: live }).catch(() => undefined);
 		return;
 	}
 	await route.fulfill({

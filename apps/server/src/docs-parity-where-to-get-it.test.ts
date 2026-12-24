@@ -269,6 +269,7 @@ describe("rarities", () => {
 			"Divine",
 			"Grand",
 			"Holy",
+			"Iconic",
 			"Titanium",
 		]);
 	});
