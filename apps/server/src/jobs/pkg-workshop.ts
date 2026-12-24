@@ -2,7 +2,10 @@
 import { closeBalanceVotes } from "../services/balance/suggestion-decisions";
 import { listAcceptedWorkshopItems } from "../services/inventory/staff-items/workshop-backfill";
 import { checkCreatorCopies } from "../services/inventory/staff-items/workshop-creator-copy";
-import { regenerateWorkshopItemImages } from "../services/inventory/staff-items/workshop-item-images";
+import {
+	imageFailureText,
+	regenerateWorkshopItemImages,
+} from "../services/inventory/staff-items/workshop-item-images";
 import { runWorkshopPublishes } from "../services/workshop/publish/run";
 import { recountWorkshopSocial } from "../services/workshop/social-recount";
 import { sweepUploads } from "../services/workshop/uploads";
@@ -71,7 +74,7 @@ const workshopShopListing = defineJob({
  * Workshop thumbnail (#1364): every store item made from an accepted item
  * submission whose picture is that thumbnail, or none, gets the picture an
  * accept gives now (services/inventory/staff-items/workshop-item-images).
- * One that cannot be made is alerted to staff, who add it in the Item
+ * One that cannot be made is alerted to staff by name, who add it in the Item
  * Editor. On each deploy and hourly; a fixed item is skipped.
  */
 const workshopItemImages = defineJob({
@@ -85,11 +88,9 @@ const workshopItemImages = defineJob({
 			});
 		}
 		if (counts.failed.length) {
-			await ctx.alert(
-				"image-failed",
-				"Accepted workshop items show their Workshop thumbnail and no item picture can be made for them: add one in the Item Editor.",
-				{ failed: counts.failed }
-			);
+			await ctx.alert("image-failed", imageFailureText(counts.failed), {
+				failed: counts.failed,
+			});
 		}
 		return { ...counts };
 	},

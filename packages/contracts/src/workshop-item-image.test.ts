@@ -6,6 +6,7 @@ import { idOfPiece } from "./flair-piece";
 import { PIECE_START } from "./flair-piece-options";
 import { siteFlairImage, siteItemFunction } from "./site-items";
 import {
+	acceptedItemImage,
 	DRAWN_ITEM_IMAGES,
 	isSubmissionPicture,
 	workshopItemImage,
@@ -74,6 +75,51 @@ describe("workshopItemImage", () => {
 		const result = workshopItemImage("Weapon", "  ");
 		expect(result.image).toBeNull();
 		expect(result.problem).toContain("needs its own item picture");
+	});
+});
+
+describe("acceptedItemImage", () => {
+	const thumbnail = "https://example.com/card.webp";
+
+	test("the thumbnail, the placeholder and no picture become the generated one", () => {
+		for (const current of [
+			thumbnail,
+			"/assets/images/items/unknown.png",
+			"",
+			null,
+		]) {
+			expect(acceptedItemImage("Name Tag", current, { thumbnail }).image).toBe(
+				"images/items/name_tag.png"
+			);
+		}
+	});
+
+	test("a picture staff set stays", () => {
+		expect(
+			acceptedItemImage("Name Tag", "images/items/custom.png", { thumbnail })
+				.image
+		).toBe("images/items/custom.png");
+	});
+
+	test("a kind that needs its own picture and has none is a problem", () => {
+		for (const current of [thumbnail, ""]) {
+			const picture = acceptedItemImage("Emote", current, { thumbnail });
+			expect(picture.image).toBeNull();
+			expect(picture.problem).toContain("needs its own item picture");
+		}
+	});
+
+	test("an emote whose picture is its thumbnail too keeps it", () => {
+		expect(
+			acceptedItemImage("Emote", thumbnail, { itemImage: thumbnail, thumbnail })
+				.image
+		).toBe(thumbnail);
+	});
+
+	test("a text item needs no picture", () => {
+		expect(
+			acceptedItemImage("Gravestone Message", "", { thumbnail })
+		).toMatchObject({ image: "", problem: null });
 	});
 });
 

@@ -144,11 +144,11 @@ function offerPrice({ placement, resolved }: WorkshopListingPlan["plan"]) {
 
 /** The store item it becomes, and what staff changed from what was sent in. */
 function itemLines(
-	{ plan, submitted }: WorkshopListingPlan,
+	{ input, plan, submitted }: WorkshopListingPlan,
 	fromStaff: StaffItemSaveInput | null
 ): WorkshopReviewLine[] {
 	const made: StaffItemValues = fromStaff
-		? checkNewStaffItem({ isRoot: true }, fromStaff).after
+		? checkNewStaffItem({ isRoot: true }, input).after
 		: plan.values;
 	const changed = new Map(
 		fromStaff && submitted

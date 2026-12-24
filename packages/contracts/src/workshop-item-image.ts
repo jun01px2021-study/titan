@@ -88,6 +88,29 @@ export function workshopItemImage(
 	};
 }
 
+/** The "?" placeholder of the old site: no picture. */
+const PLACEHOLDER = /^\/*(?:assets\/)?images\/items\/unknown\.(?:png|gif)$/i;
+
+/**
+ * The picture an accepted item has to show, given the one it has or staff set
+ * (`current`). That one stays, unless it came from the submission
+ * (`isSubmissionPicture`) or is none: then it is the generated one, or a
+ * `problem` staff are told about.
+ */
+export function acceptedItemImage(
+	type: string | null | undefined,
+	current: string | null | undefined,
+	submission: { itemImage?: string | null; thumbnail?: string | null },
+	fn?: string | null
+): WorkshopItemImage {
+	const shown = (current ?? "").trim();
+	const isMissing = shown === "" || PLACEHOLDER.test(shown);
+	if (isMissing || isSubmissionPicture(type, shown, submission, fn)) {
+		return workshopItemImage(type, submission.itemImage, fn);
+	}
+	return { how: "own", image: current ?? "", problem: null };
+}
+
 /**
  * Whether a store item's picture came from its submission and has to go: the
  * Workshop thumbnail on any kind, and the submission's own item picture on a

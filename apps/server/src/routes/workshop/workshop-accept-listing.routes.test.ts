@@ -34,6 +34,9 @@ const { listingFunction, listingOf, WORKSHOP_LISTING_REASON } = await import(
 const { backfillWorkshopListings, listAcceptedWorkshopItems } = await import(
 	"../../services/inventory/staff-items/workshop-backfill"
 );
+const { imageFailureText, regenerateWorkshopItemImages } = await import(
+	"../../services/inventory/staff-items/workshop-item-images"
+);
 
 let cast: Cast;
 let seq = 0;
@@ -226,6 +229,74 @@ describe("accepting an item submission lists it in the shop (#646)", () => {
 		expect((await settleByVote(id)).itemId).toBeNull();
 		const doc = await db.WorkshopSubmissionModel.findById(id).lean();
 		expect(doc?.result).toBe("accepted");
+	});
+});
+
+describe("the item picture is never the Workshop thumbnail (#1364)", () => {
+	const thumbnail = "https://img.example/card.webp";
+	const badge = { itemFunction: "", itemImage: "", itemType: "Badge" };
+
+	/** Staff put the draft's values to the vote, with this picture. */
+	const setPicture = async (id: string, image: string) => {
+		const path = `${ITEMS}/from-submission/${id}`;
+		const draftRes = await call("POST", path, { user: cast.root });
+		const draft = (await draftRes.json()) as StaffItemDraft;
+		const res = await call("PUT", path, {
+			body: { ...draft.values, image, reason: "its picture" },
+			user: cast.root,
+		});
+		expect(res.status).toBe(200);
+	};
+
+	const imageOf = async (itemId: unknown) =>
+		(await db.StoreItemModel.findById(itemId).lean())?.image;
+
+	test("a name tag staff set the thumbnail on gets the drawn picture", async () => {
+		const id = await submission({ thumbnail });
+		await setPicture(id, thumbnail);
+		const { itemId } = await settleByVote(id);
+		expect(await imageOf(itemId)).toBe("images/items/name_tag.png");
+	});
+
+	test("a badge with the thumbnail or no picture is refused with the reason", async () => {
+		const id = await submission({ ...badge, thumbnail });
+		for (const image of [thumbnail, ""]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one after another
+			await setPicture(id, image);
+			expect(await problemOf(id)).toContain("needs its own item picture");
+		}
+		await setPicture(id, "https://img.example/badge.png");
+		const { itemId } = await settleByVote(id);
+		expect(await imageOf(itemId)).toBe("https://img.example/badge.png");
+	});
+
+	test("the job fixes old items and names the ones it cannot", async () => {
+		const tag = await settleByVote(await submission({ thumbnail }));
+		const own = { ...badge, itemImage: "https://img.example/badge.png" };
+		const ids = [await submission(own), await submission(own)];
+		const shown = await settleByVote(ids[0] ?? "");
+		const empty = await settleByVote(ids[1] ?? "");
+		// As they were before the fix.
+		await db.WorkshopSubmissionModel.updateMany(
+			{ _id: { $in: ids } },
+			{ $set: { itemImage: "", thumbnail } }
+		);
+		await db.StoreItemModel.updateMany(
+			{ _id: { $in: [String(tag.itemId), String(shown.itemId)] } },
+			{ $set: { image: thumbnail } }
+		);
+		await db.StoreItemModel.updateOne(
+			{ _id: String(empty.itemId) },
+			{ $set: { image: "" } }
+		);
+
+		const run = await regenerateWorkshopItemImages();
+		expect(await imageOf(tag.itemId)).toBe("images/items/name_tag.png");
+		const failed = run.failed.map((row) => row.itemId);
+		expect(failed).toContain(String(shown.itemId));
+		expect(failed).toContain(String(empty.itemId));
+		expect(imageFailureText(run.failed)).toContain(String(empty.itemId));
+		expect((await regenerateWorkshopItemImages()).updated).toBe(0);
 	});
 });
 

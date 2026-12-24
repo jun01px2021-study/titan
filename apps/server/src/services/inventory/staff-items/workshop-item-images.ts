@@ -9,10 +9,7 @@
 // staff set by hand is left alone. One that cannot be made is counted in
 // `failed` for the `workshop-item-images` job (jobs/pkg-workshop.ts) to
 // alert on. Safe to run again: a fixed item no longer matches.
-import {
-	isSubmissionPicture,
-	workshopItemImage,
-} from "@hype/contracts/workshop-item-image";
+import { acceptedItemImage } from "@hype/contracts/workshop-item-image";
 import {
 	type mongoose,
 	StoreItemChangeModel,
@@ -21,8 +18,6 @@ import {
 } from "@hype/db";
 
 import { invalidateItemCaches } from "./audit";
-
-const NO_PICTURE = /^\/*(?:assets\/)?images\/items\/unknown\.(?:png|gif)$/i;
 
 type Id = mongoose.Types.ObjectId;
 
@@ -53,13 +48,30 @@ export interface WorkshopImageFailure {
 export interface WorkshopImageCounts {
 	/** Store items made from accepted item submissions. */
 	checked: number;
-	/** Showing the thumbnail and no picture can be made: staff must add one. */
+	/** The thumbnail or no picture, and none can be made: staff must add one. */
 	failed: WorkshopImageFailure[];
 	/** Given their generated picture by this run. */
 	updated: number;
 }
 
 const clean = (value?: string | null) => (value ?? "").trim();
+
+/** Items one alert names; the rest are counted. */
+const NAMED_MAX = 10;
+
+/** What the alert tells staff: which items, and what each is missing. */
+export function imageFailureText(failed: WorkshopImageFailure[]): string {
+	const lines = failed
+		.slice(0, NAMED_MAX)
+		.map((row) => `- ${row.name} (${row.itemId}): ${row.problem}`);
+	if (failed.length > NAMED_MAX) {
+		lines.push(`- and ${failed.length - NAMED_MAX} more`);
+	}
+	return [
+		"Accepted workshop items have no item picture and none can be made for them: add one in the Item Editor.",
+		...lines,
+	].join("\n");
+}
 
 /** The store item each accepted item submission became. */
 async function itemsOfSubmissions(
@@ -109,30 +121,19 @@ export async function regenerateWorkshopItemImages(): Promise<WorkshopImageCount
 	for (const { item, sub } of await itemsOfSubmissions(subs)) {
 		counts.checked += 1;
 		const current = item.image ?? "";
-		const fromSubmission = isSubmissionPicture(
+		const picture = acceptedItemImage(
 			clean(item.type),
 			current,
 			sub,
 			item.function
 		);
-		const isMissing = clean(current) === "" || NO_PICTURE.test(clean(current));
-		if (!(fromSubmission || isMissing)) {
-			continue;
-		}
-		const picture = workshopItemImage(
-			clean(item.type),
-			sub.itemImage,
-			item.function
-		);
 		if (picture.image === null) {
-			if (fromSubmission) {
-				counts.failed.push({
-					itemId: String(item._id),
-					name: clean(item.name),
-					problem: picture.problem ?? "",
-					submissionId: String(sub._id),
-				});
-			}
+			counts.failed.push({
+				itemId: String(item._id),
+				name: clean(item.name),
+				problem: picture.problem,
+				submissionId: String(sub._id),
+			});
 			continue;
 		}
 		if (picture.image === current) {

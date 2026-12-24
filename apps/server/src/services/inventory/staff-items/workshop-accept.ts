@@ -7,6 +7,7 @@
 // is here runs in the transaction of the vote that decided it.
 import type { StaffItemValues } from "@hype/contracts/staff-item-registry";
 import type { StaffItemSaveInput } from "@hype/contracts/staff-items";
+import { acceptedItemImage } from "@hype/contracts/workshop-item-image";
 import { mongoose, WorkshopSubmissionModel } from "@hype/db";
 
 import { requestPublish, uploadOf } from "../../workshop/publish/request";
@@ -51,7 +52,8 @@ export interface WorkshopListingPlan {
 /**
  * The store item an accept makes, and where it goes (#1352). Without values
  * from staff it is the submission's own, and one that can't be sold as it is
- * is refused (409): an accepted item is always in the shop (#1330).
+ * is refused (409): an accepted item is always in the shop (#1330). Staff's
+ * values never bring the Workshop thumbnail back as the picture (#1364).
  */
 export async function planWorkshopItem(
 	doc: SubmissionDoc,
@@ -59,12 +61,23 @@ export async function planWorkshopItem(
 ): Promise<WorkshopListingPlan> {
 	const listing = workshopListing(doc);
 	if (fromStaff) {
+		const { after } = checkNewStaffItem({ isRoot: true }, fromStaff);
+		const { image, problem } = acceptedItemImage(
+			after.type,
+			after.image,
+			doc,
+			after.function
+		);
+		if (image === null) {
+			throw new StaffItemError(
+				409,
+				"SUBMISSION_NOT_LISTABLE",
+				`This item cannot go in the shop as it is. ${problem} Root can set its picture in the Item Editor.`
+			);
+		}
 		return {
-			input: fromStaff,
-			plan: await planPlacement(
-				doc,
-				checkNewStaffItem({ isRoot: true }, fromStaff).after
-			),
+			input: { ...fromStaff, image },
+			plan: await planPlacement(doc, { ...after, image }),
 			submitted: listing.values,
 		};
 	}
