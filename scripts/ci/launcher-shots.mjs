@@ -13,12 +13,14 @@
 // the player reads. `launcher-shots.mjs player` shoots a made-up signed-in
 // player (launcher-player.mjs) wearing a hat, and with a class portrait.
 // `customise` arranges the sidebar with the mouse (launcher-customise.mjs).
+// `cards` opens the player card in the Feed and in the chat (launcher-cards.mjs).
 // `offline` shoots every page while the firewall cuts the launcher off, and
 // `online` waits until it has found titan.tf again by itself.
 import { writeFile } from "node:fs/promises";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script; the repo never does
 import { chromium } from "playwright-core";
 
+import { cards } from "./launcher-cards.mjs";
 import { customise } from "./launcher-customise.mjs";
 import {
 	answerInWindow,
@@ -240,6 +242,15 @@ const hats = () =>
 		})
 	);
 
+/** Chat's welcome, the first time. */
+async function startChat() {
+	const start = main.getByRole("button", { name: "Start chatting" });
+	if (await start.isVisible()) {
+		await start.click();
+		await sleep(SETTLE_MS);
+	}
+}
+
 /** One look of the test player, where the launcher shows its picture. */
 async function player(look, theme) {
 	// The scripts of the looks before stay in front; the last one answers first.
@@ -257,11 +268,7 @@ async function player(look, theme) {
 	await show(theme, "account");
 	await take("account");
 	await show(theme, "chat");
-	const start = main.getByRole("button", { name: "Start chatting" });
-	if (await start.isVisible()) {
-		await start.click();
-		await sleep(SETTLE_MS);
-	}
+	await startChat();
 	await take("chat");
 }
 
@@ -343,6 +350,10 @@ async function feedFilter(theme) {
 	await button("Filter posts").waitFor({ timeout: START_MS });
 }
 
+/** The window's own size: a hover card stays open while its picture is taken. */
+const windowSize = () =>
+	main.evaluate(() => ({ height: innerHeight, width: innerWidth }));
+
 /** The banner's words (apps/desktop/src/lib/connection.ts). */
 const LOST = ["You're offline.", "Can't reach titan.tf right now."];
 const seesOffline = () =>
@@ -403,14 +414,18 @@ if (mode === "player") {
 	await browser.close();
 	process.exit(0);
 }
+if (mode === "cards") {
+	const size = await windowSize();
+	const take = (file) => shoot(main, file, size);
+	await cards(main, { show, startChat, take });
+	await browser.close();
+	process.exit(0);
+}
 if (mode === "customise") {
 	for (const theme of ["dark", "light"]) {
 		await show(theme, "settings");
-		// The window's own size: a drag goes on while its picture is taken.
-		const size = await main.evaluate(() => ({
-			height: innerHeight,
-			width: innerWidth,
-		}));
+		// A drag goes on while its picture is taken.
+		const size = await windowSize();
 		await customise(main, {
 			again: () => show(theme, "settings"),
 			take: (step) => shoot(main, `customise-${theme}-${step}`, size),

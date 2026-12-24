@@ -5,7 +5,7 @@
 
 /** The last ids the API takes; no titan.tf player has them. */
 const ME = "76561199999999999";
-const OTHER = "76561199999999998";
+export const OTHER = "76561199999999998";
 const LEVEL = 42;
 const STREAK_DAYS = 12;
 const PORTRAIT =
