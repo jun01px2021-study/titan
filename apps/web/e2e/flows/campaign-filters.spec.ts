@@ -6,6 +6,8 @@ import { forceTheme, type Theme } from "../fixtures";
 import { openSession } from "./helpers";
 
 const PATH = "/contracts/campaign";
+/** Draws the 3D merchant without a graphics card first, which takes seconds. */
+const OPEN = { timeout: 25_000 };
 const SIZES = [
 	{ height: 900, width: 1440 },
 	{ height: 1180, width: 820 },
@@ -20,7 +22,7 @@ const chip = (page: Page, name: string) =>
 
 /** Only this one is on. */
 async function expectOn(page: Page, name: string) {
-	await expect(chip(page, name)).toHaveAttribute("aria-pressed", "true");
+	await expect(chip(page, name)).toHaveAttribute("aria-pressed", "true", OPEN);
 	await expect(
 		chips(page).and(page.locator('[aria-pressed="true"]'))
 	).toHaveCount(1);
@@ -40,12 +42,10 @@ for (const size of SIZES) {
 				await page.screenshot({ path: info.outputPath(file) });
 			};
 			await page.goto(PATH);
-			await expect(chips(page)).toHaveText([
-				/^All \(/,
-				/^In Progress \(/,
-				/^Completed \(/,
-				/^Expired \(/,
-			]);
+			await expect(chips(page)).toHaveText(
+				[/^All \(/, /^In Progress \(/, /^Completed \(/, /^Expired \(/],
+				OPEN
+			);
 			await expectOn(page, "In Progress");
 			await shoot("progress");
 

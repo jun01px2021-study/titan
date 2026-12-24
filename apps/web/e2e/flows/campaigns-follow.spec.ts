@@ -13,6 +13,8 @@ const SIZES = [
 ] as const;
 const THEMES: readonly Theme[] = ["light", "dark"];
 const PATH = "/contracts/campaign?show=all";
+/** Draws the 3D merchant without a graphics card first, which takes seconds. */
+const OPEN = { timeout: 25_000 };
 
 const slot = (page: Page, id: string) =>
 	page.locator(`[data-campaign="${id}"]`);
@@ -94,12 +96,12 @@ for (const size of SIZES) {
 	test(`campaigns follow each other in one scroll (${size.width})`, async ({
 		browser,
 	}, info) => {
-		test.setTimeout(180_000);
+		test.setTimeout(240_000);
 		const { api, page } = await openSession(browser, "user");
 		await clearRewards(api);
 		await page.setViewportSize(size);
 		await page.goto(PATH);
-		await expect(page.locator("[data-campaign]").first()).toBeVisible();
+		await expect(page.locator("[data-campaign]").first()).toBeVisible(OPEN);
 		const ids = await page
 			.locator("[data-campaign]")
 			.evaluateAll((all) =>
@@ -143,7 +145,7 @@ for (const size of SIZES) {
 
 		// A shared link opens its campaign, and Back returns to the same place.
 		await page.goto(`/contracts/campaign?show=all&set=${two}`);
-		await expect.poll(() => topOf(page, two)).toBeLessThanOrEqual(17);
+		await expect.poll(() => topOf(page, two), OPEN).toBeLessThanOrEqual(17);
 		await expect.poll(() => topOf(page, two)).toBeGreaterThanOrEqual(0);
 		await expectAt(page, two);
 		// The landing holds for a second, then the wheel is the viewer's.
@@ -159,14 +161,14 @@ for (const size of SIZES) {
 		await expect(page.locator("main h1").first()).toBeVisible();
 		await page.goBack();
 		await expect
-			.poll(async () => Math.abs((await topOf(page, two)) + 180))
+			.poll(async () => Math.abs((await topOf(page, two)) + 180), OPEN)
 			.toBeLessThanOrEqual(4);
 		await expectAt(page, two);
 		await page.goForward();
 		await page.waitForURL((url) => url.pathname === "/leaderboards");
 		await page.goBack();
 		await expect
-			.poll(async () => Math.abs((await topOf(page, two)) + 180))
+			.poll(async () => Math.abs((await topOf(page, two)) + 180), OPEN)
 			.toBeLessThanOrEqual(4);
 
 		// The same when the page loads anew and slowly, behind its samples.
@@ -197,7 +199,7 @@ for (const size of SIZES) {
 			await forceTheme(view, theme);
 			await view.setViewportSize(size);
 			await view.goto(PATH);
-			await expect(slot(view, one)).toBeVisible();
+			await expect(slot(view, one)).toBeVisible(OPEN);
 			await wheelTo(view, one, () => pastHead(view, one));
 			await expectPinned(view, one);
 			await shoot(view, info, `pinned-${size.width}-${theme}`);
