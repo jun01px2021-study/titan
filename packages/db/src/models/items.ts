@@ -87,7 +87,7 @@ const storeItemSchema = new Schema(
 		sale: { default: 0, max: 1, min: 0, type: Number }, // sale
 		saleEndsAt: { default: 0, type: Number }, // epoch ms the shop sells it until (#1811); 0: no end
 		saleStartsAt: { default: 0, type: Number }, // epoch ms it sells it from (#312, commerce/sale-window.ts); 0: at once
-		/** Derived: itemSearchName(quality, name). Maintained by the validate hook (save/create/insertMany); update queries must set it, and services/inventory/item-search-names.ts mends what is out of date. */
+		/** Derived: itemSearchName(quality, name, function). Maintained by the validate hook (save/create/insertMany); update queries must set it, and services/inventory/item-search-names.ts mends what is out of date. */
 		searchName: { default: "", type: String },
 		/** Most copies the shop ever sells (#1811), counted in `limitSold`; 0: no limit. */
 		shopLimit: { default: 0, type: Number },
@@ -171,7 +171,11 @@ storeItemSchema.index(
 );
 // "validate" runs for save(), create() and insertMany() (not for update queries).
 storeItemSchema.pre("validate", function deriveSearchName() {
-	this.searchName = itemSearchName(this.quality ?? "", this.name ?? "");
+	this.searchName = itemSearchName(
+		this.quality ?? "",
+		this.name ?? "",
+		this.function
+	);
 });
 export const StoreItemModel = defineModel("StoreItem", storeItemSchema);
 export type StoreItem = InferSchemaType<typeof storeItemSchema>;

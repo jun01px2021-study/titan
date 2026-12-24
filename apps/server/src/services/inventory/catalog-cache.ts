@@ -21,7 +21,7 @@ export interface CatalogItem extends StoreItemLike {
 	name: string;
 	price: number;
 	quality: string;
-	/** `itemSearchName` of the name and quality, made here. */
+	/** `itemSearchName` of the name, quality and function, made here. */
 	searchName: string;
 	type: string;
 }
@@ -76,7 +76,7 @@ async function load(at: number): Promise<Snapshot> {
 			name,
 			price: row.price ?? 0,
 			quality,
-			searchName: itemSearchName(quality, name),
+			searchName: itemSearchName(quality, name, row.function),
 			type: row.type ?? "Miscellaneous",
 		});
 	}

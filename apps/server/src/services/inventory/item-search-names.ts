@@ -8,18 +8,19 @@ import { itemSearchName, StoreItemModel } from "@hype/db";
 import { invalidateItemCaches } from "./staff-items/audit";
 
 /**
- * Gives every item whose `searchName` is not `itemSearchName` of its rarity
- * and name the right one. Returns how many changed; a re-run finds nothing.
- * `updatedAt` moves with it, so the game servers read these items again and
- * get their names without codes (services/game/store/catalog.ts).
+ * Gives every item whose `searchName` is not `itemSearchName` of its rarity,
+ * name and function the right one. Returns how many changed; a re-run finds
+ * nothing. `updatedAt` moves with it, so the game servers read these items
+ * again and get their names without codes (services/game/store/catalog.ts).
  */
 export async function fixItemSearchNames(): Promise<number> {
 	const rows = await StoreItemModel.find(
 		{},
-		{ name: 1, quality: 1, searchName: 1 }
+		{ function: 1, name: 1, quality: 1, searchName: 1 }
 	).lean();
-	const stale = rows.flatMap(({ _id, name, quality, searchName }) => {
-		const right = itemSearchName(quality ?? "", name ?? "");
+	const stale = rows.flatMap((row) => {
+		const { _id, name, quality, searchName } = row;
+		const right = itemSearchName(quality ?? "", name ?? "", row.function);
 		return right === searchName ? [] : [{ _id, name, quality, right }];
 	});
 	if (stale.length === 0) {

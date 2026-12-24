@@ -3,6 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
 import { StoreItemModel } from "@hype/db";
 import {
 	CONSUMABLE_FUNCTIONS,
@@ -45,6 +46,13 @@ describe("Halloween spell items (#1681)", () => {
 		expect(item("Item_SpellMedicsBloodCurdlingBellow")?.image).toBe(
 			"art/items/spell-medics-blood-curdling-bellow.webp"
 		);
+	});
+
+	test("a search for spell or halloween finds every one", () => {
+		for (const search of ["spell", "halloween", "Halloween spell"]) {
+			const found = itemSearchMatcher(search);
+			expect(SPELL_ITEMS.filter((i) => !found(itemSearchText(i)))).toEqual([]);
+		}
 	});
 
 	test("legacy ids clear of the paint cans and the say sounds", () => {

@@ -17,16 +17,28 @@ import { escapeRegex } from "./regex";
 
 const SPACES = /\s+/;
 const STARTS_WITH_DIGIT = /^\d/;
+/** The functions of the Halloween spells (#1681). The Spell Caller is no spell. */
+const SPELL_FUNCTION = /^Item_Spell(?!Caller$)/;
 
 /**
  * What a search looks through: "QUALITY NAME" without colour codes, in upper
- * case. `more` adds words the list also searches by, such as the type.
+ * case. A Halloween spell is also found by those words: its name ("Exorcism")
+ * has neither. `more` adds words the list also searches by, such as the type.
  */
 export const itemSearchText = (
-	item: { name?: string | null; quality?: string | null },
+	item: {
+		function?: string | null;
+		name?: string | null;
+		quality?: string | null;
+	},
 	...more: readonly string[]
 ): string =>
-	[item.quality ?? "", plainText(item.name).trim(), ...more]
+	[
+		item.quality ?? "",
+		plainText(item.name).trim(),
+		...(SPELL_FUNCTION.test(item.function ?? "") ? ["Halloween Spell"] : []),
+		...more,
+	]
 		.join(" ")
 		.toUpperCase();
 

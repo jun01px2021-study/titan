@@ -10,9 +10,15 @@ import { itemSearchPattern, itemSearchText } from "@hype/contracts/item-search";
  */
 export const cleanItemName = (name: string): string => plainText(name).trim();
 
-/** Upper-cased "QUALITY NAME" without colour codes: the text item searches look at. */
-export const itemSearchName = (quality: string, name: string): string =>
-	itemSearchText({ name, quality });
+/**
+ * Upper-cased "QUALITY NAME" without colour codes: the text item searches look
+ * at. `fn`, the item's function, adds the words of a Halloween spell (#1681).
+ */
+export const itemSearchName = (
+	quality: string,
+	name: string,
+	fn?: string | null
+): string => itemSearchText({ function: fn, name, quality });
 
 /**
  * The store items a search finds, for a query on `store_items`: the one rule

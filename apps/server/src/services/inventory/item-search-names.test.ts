@@ -64,6 +64,30 @@ describe("fixItemSearchNames", () => {
 	});
 });
 
+describe("a Halloween spell is found by what it is (#1681)", () => {
+	test("a new one, and one saved before the rule once it is mended", async () => {
+		const fn = "Item_SpellExorcism";
+		const spell = await makeItem({ function: fn, name: "Exorcism" });
+		const caller = await makeItem({
+			function: "Item_SpellCaller",
+			name: "Conjurer",
+		});
+		const searches = ["spell", "halloween", "exorcism"];
+		const id = String(spell._id);
+		expect(await Promise.all(searches.map(found))).toEqual([[id], [id], [id]]);
+
+		await StoreItemModel.updateOne(
+			{ _id: spell._id },
+			{ $set: { searchName: "COMMON EXORCISM" } }
+		);
+		expect(await found("spell")).toEqual([]);
+		expect(await fixItemSearchNames()).toBe(1);
+		expect(await found("halloween spell")).toEqual([id]);
+		expect(await found("conjurer")).toEqual([String(caller._id)]);
+		expect(await fixItemSearchNames()).toBe(0);
+	});
+});
+
 describe("a multi-colour name tag is found by its words", () => {
 	test("in any order, by the database", async () => {
 		const id = String((await makeTag())._id);
