@@ -74,7 +74,6 @@ test("a star saves to the account, leads the list and shows on another device", 
 	// The filter keeps only it, and a reload keeps the filter.
 	await page.getByRole("button", { name: /^Favourites/ }).click();
 	await expect(list(page)).toHaveCount(1);
-	await expect(page).toHaveURL(/favourites=1/);
 	await page.reload();
 	await expect(list(page)).toHaveCount(1);
 

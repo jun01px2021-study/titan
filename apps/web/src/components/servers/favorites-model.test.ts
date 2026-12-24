@@ -6,10 +6,8 @@ import type {
 
 import {
 	applyFavorite,
-	FAVORITES_PARAM,
-	favoritesInSearch,
 	starLabel,
-	withFavoritesParam,
+	withoutFavoritesParam,
 } from "./favorites-model";
 
 const fav = (
@@ -100,23 +98,12 @@ describe("applyFavorite: the list as the account will have it", () => {
 	});
 });
 
-describe("the Favourites filter in the address", () => {
-	test("reads ?favourites=1 only", () => {
-		expect(favoritesInSearch("?favourites=1")).toBe(true);
-		expect(favoritesInSearch("?connect=a:1&favourites=1")).toBe(true);
-		expect(favoritesInSearch("?favourites=0")).toBe(false);
-		expect(favoritesInSearch("")).toBe(false);
-		expect(FAVORITES_PARAM).toBe("favourites");
-	});
-
-	test("sets and clears it, keeping the rest of the address", () => {
-		expect(withFavoritesParam("/servers", true)).toBe("/servers?favourites=1");
-		expect(withFavoritesParam("/servers/asia?connect=a.b%3A1#list", true)).toBe(
-			"/servers/asia?connect=a.b%3A1&favourites=1#list"
-		);
-		expect(withFavoritesParam("/servers?favourites=1", false)).toBe("/servers");
-		expect(
-			withFavoritesParam("https://titan.tf/servers?favourites=1&x=2", false)
-		).toBe("/servers?x=2");
-	});
+test("the Favourites filter leaves the address, the rest stays", () => {
+	expect(withoutFavoritesParam("/servers?favourites=1")).toBe("/servers");
+	expect(
+		withoutFavoritesParam("/servers/asia?connect=a.b%3A1&favourites=1#list")
+	).toBe("/servers/asia?connect=a.b%3A1#list");
+	expect(
+		withoutFavoritesParam("https://titan.tf/servers?favourites=1&x=2")
+	).toBe("/servers?x=2");
 });

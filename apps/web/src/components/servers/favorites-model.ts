@@ -1,7 +1,7 @@
 /**
  * Favourite servers on the server list, the pure part (bun-tested): the
  * star's words, the instant change to the cached list while the account
- * saves it, and the Favourites filter in the address bar. The favourites
+ * saves it, and the Favourites filter of a link. The favourites
  * live on the account (`GET /api/servers/favorites`), so a star set here
  * shows in Titan Desktop too and the other way round.
  */
@@ -11,8 +11,8 @@ import type {
 	SetFavoriteServerRequest,
 } from "@hype/contracts/push";
 
-/** `?favourites=1`: the Favourites filter is on (a link keeps it). */
-export const FAVORITES_PARAM = "favourites";
+/** `?favourites=1` in a link: the Favourites filter is on. */
+const FAVORITES_PARAM = "favourites";
 
 /** What the star says to a screen reader and in its tooltip. */
 export function starLabel(on: boolean, signedIn: boolean): string {
@@ -68,21 +68,9 @@ export function applyFavorite(
 	return { ...list, items: [added, ...list.items] };
 }
 
-/** Whether a query string (`location.search`) asks for the Favourites filter. */
-export function favoritesInSearch(search: string): boolean {
-	return new URLSearchParams(search).get(FAVORITES_PARAM) === "1";
-}
-
-/**
- * The same address with the Favourites filter on or off, every other part
- * kept (`?connect=`, the region page, the hash).
- */
-export function withFavoritesParam(href: string, on: boolean): string {
+/** The same address without the Favourites filter, every other part kept. */
+export function withoutFavoritesParam(href: string): string {
 	const url = new URL(href, "https://titan.tf");
-	if (on) {
-		url.searchParams.set(FAVORITES_PARAM, "1");
-	} else {
-		url.searchParams.delete(FAVORITES_PARAM);
-	}
+	url.searchParams.delete(FAVORITES_PARAM);
 	return `${url.pathname}${url.search}${url.hash}`;
 }

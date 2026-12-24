@@ -7,9 +7,12 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
+import { ListReset } from "@hype/ui/components/list-reset";
 import { Skeleton } from "@hype/ui/components/skeleton";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { ChevronDownIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useMemo, useState } from "react";
 
 import { countLabel } from "@/lib/format";
 import { useLauncherPings } from "@/lib/launcher-pings";
@@ -23,31 +26,26 @@ import {
 	pingOutage,
 	pingTargets,
 	type Row,
-	SORTS,
-	type SortKey,
 	toRows,
 	visibleRows,
 	withoutKind,
 } from "./browser-model";
 import { BrowserToolbar } from "./browser-toolbar";
-import { favoritesInSearch, withFavoritesParam } from "./favorites-model";
+import { withoutFavoritesParam } from "./favorites-model";
 import { emptyCopy } from "./list-empty";
 import type { NoServer } from "./lobby/lobby-model";
 import { PingOutageNote } from "./ping-meter";
+import { SERVER_LIST } from "./server-list-memory";
 import { ServerListHeader, ServerRow } from "./server-row";
 import { isOnline, seated } from "./server-status";
 import type { ServerView } from "./types";
 import type { ListFavorites } from "./use-favorites";
 
-const SORT_KEY = "hype:servers:sort";
-
 const NO_IDS: ReadonlySet<string> = new Set();
 
-type Picked = Omit<Filters, "region" | "place">;
-
-/** The Favourites filter in the address bar, so a reload or a link keeps it. */
-function rememberFavorites(on: boolean) {
-	const next = withFavoritesParam(window.location.href, on);
+/** Takes the Favourites filter of a link out of the address once it is off. */
+function dropFavoritesLink() {
+	const next = withoutFavoritesParam(window.location.href);
 	const now = `${window.location.pathname}${window.location.search}${window.location.hash}`;
 	if (next !== now) {
 		window.history.replaceState(null, "", next);
@@ -55,48 +53,61 @@ function rememberFavorites(on: boolean) {
 }
 
 /**
- * The list's filters; the order a player chose last is kept on this device,
- * the Favourites filter in the address (`?favourites=1`).
+ * The list's filters and order, kept on this device for the next visit
+ * (#1623); the search text is not. The Favourites filter counts only signed
+ * in, so a signed-out player has nothing to reset because of it.
  */
-function useListFilters() {
-	const [picked, setPicked] = useState<Picked>(NO_FILTERS);
-	useEffect(() => {
-		let sort: SortKey | null = null;
-		try {
-			const saved = window.localStorage.getItem(SORT_KEY);
-			if (SORTS.some((s) => s.key === saved)) {
-				sort = saved as SortKey;
-			}
-		} catch {
-			// storage is off: the default order stays
-		}
-		const favorites = favoritesInSearch(window.location.search);
-		setPicked((f) => ({ ...f, favorites, sort: sort ?? f.sort }));
-	}, []);
+function useListFilters(signedIn: boolean) {
+	const memory = useListMemory(SERVER_LIST, useSearchParams());
+	const [query, setQuery] = useState("");
+	const { kind, players, room, sort } = memory.values;
+	const picked: Filters = {
+		favorites: memory.values.favourites && signedIn,
+		hasPlayers: players,
+		hasRoom: room,
+		kind,
+		place: "",
+		query,
+		region: "",
+		sort,
+	};
 	const change = (patch: Partial<Filters>) => {
-		setPicked((f) => ({ ...f, ...patch }));
-		if (patch.sort) {
-			try {
-				window.localStorage.setItem(SORT_KEY, patch.sort);
-			} catch {
-				// storage is off: the order still applies to this visit
-			}
+		if (patch.query !== undefined) {
+			setQuery(patch.query);
 		}
-		if (patch.favorites !== undefined) {
-			rememberFavorites(patch.favorites);
+		const next = {
+			...(patch.favorites === undefined
+				? null
+				: { favourites: patch.favorites }),
+			...(patch.hasPlayers === undefined
+				? null
+				: { players: patch.hasPlayers }),
+			...(patch.hasRoom === undefined ? null : { room: patch.hasRoom }),
+			...(patch.kind === undefined ? null : { kind: patch.kind }),
+			...(patch.sort === undefined ? null : { sort: patch.sort }),
+		};
+		if (Object.keys(next).length > 0) {
+			memory.set(next);
+		}
+		if (patch.favorites === false) {
+			dropFavoritesLink();
 		}
 	};
-	const clear = () => {
-		setPicked((f) => ({ ...NO_FILTERS, sort: f.sort }));
-		rememberFavorites(false);
+	const reset = () => {
+		setQuery("");
+		memory.reset();
+		dropFavoritesLink();
 	};
 	/** A filter other than Favourites is on. */
-	const narrowed =
-		picked.query !== "" ||
-		picked.kind !== "" ||
-		picked.hasPlayers ||
-		picked.hasRoom;
-	return { change, clear, narrowed, picked };
+	const narrowed = query !== "" || kind !== "" || players || room;
+	return {
+		change,
+		changed: narrowed || picked.favorites || sort !== NO_FILTERS.sort,
+		narrowed,
+		pending: memory.pending,
+		picked,
+		reset,
+	};
 }
 
 function ServerList({
@@ -223,15 +234,16 @@ export function DenseList({
 	/** The page's one read of the account's favourites (server-lobby.tsx). */
 	favorites?: ListFavorites;
 }) {
-	const { change, clear, narrowed, picked } = useListFilters();
 	const signedIn = favorites?.signedIn === true;
+	const {
+		change,
+		changed,
+		narrowed,
+		pending,
+		picked: filters,
+		reset,
+	} = useListFilters(signedIn);
 	const ids = signedIn && favorites ? favorites.ids : NO_IDS;
-	const filters: Filters = {
-		...picked,
-		favorites: picked.favorites && signedIn,
-		place: "",
-		region: "",
-	};
 	const list = visibleRows(rows, filters, ids);
 	const shown = list.filter(isOnline);
 	const offline = list.filter((row) => !isOnline(row));
@@ -246,9 +258,8 @@ export function DenseList({
 		filters.favorites && favorites && favorites.status !== "success"
 			? favorites
 			: null;
-	const filtered = narrowed || filters.favorites;
 	return (
-		<div className="space-y-3">
+		<div className="space-y-3" {...pending}>
 			<BrowserToolbar
 				favorites={favoriteCount}
 				filters={filters}
@@ -256,22 +267,16 @@ export function DenseList({
 				onChange={change}
 				total={online.length}
 			/>
-			<p
-				aria-live="polite"
-				className="flex flex-wrap items-center gap-x-3 text-muted-foreground text-sm"
-				role="status"
-			>
-				{countLabel(shown.length, "server")}, {playing} playing
-				{filtered ? (
-					<button
-						className="text-xs underline underline-offset-4 hover:text-foreground"
-						onClick={clear}
-						type="button"
-					>
-						Clear filters
-					</button>
-				) : null}
-			</p>
+			<div className="flex min-h-8 flex-wrap items-center gap-x-2">
+				<p
+					aria-live="polite"
+					className="text-muted-foreground text-sm"
+					role="status"
+				>
+					{countLabel(shown.length, "server")}, {playing} playing
+				</p>
+				<ListReset changed={changed} onReset={reset} />
+			</div>
 			{waiting ? <FavoritesWaiting favorites={waiting} /> : null}
 			{!waiting && shown.length > 0 ? (
 				<ServerList
@@ -286,7 +291,7 @@ export function DenseList({
 					favorites={filters.favorites ? ids : null}
 					narrowed={narrowed}
 					none={none}
-					onClear={clear}
+					onClear={reset}
 					onShowAll={() => change({ favorites: false })}
 					rows={rows}
 				/>
