@@ -11,6 +11,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
+import { Image } from "bun";
 import satori from "satori";
 
 import { countryCode } from "../text";
@@ -50,10 +51,13 @@ const PICTURE_TTL_MS = 10 * 60_000;
 const PICTURE_MAX = 64;
 const PICTURE_TIMEOUT_MS = 1500;
 const PICTURE_MAX_BYTES = 1024 * 1024;
-/** Steam's avatar hosts. Other pictures come only from the website itself. */
+/** Pixels a WebP is drawn at: twice the largest avatar on a card. */
+const PICTURE_SIZE = 256;
+/** Steam's avatar hosts. Other pictures come only from the website. */
 const AVATAR_HOST =
 	/^(?:avatars\.(?:(?:akamai|cloudflare|fastly)\.)?steamstatic\.com|steamcdn-a\.akamaihd\.net)$/;
-const PICTURE_TYPES = new Set(["image/gif", "image/jpeg", "image/png"]);
+const WEBP = "image/webp";
+const PICTURE_TYPES = new Set(["image/gif", "image/jpeg", "image/png", WEBP]);
 
 const DEFAULT_FLAGS = new URL("../../../web/public/flags/", import.meta.url);
 
@@ -134,12 +138,31 @@ export function isSteamAvatar(raw: string | null): raw is string {
 /** Item and site pictures, as the website's own API names them. */
 const SITE_PICTURE = /^\/assets\/(?:[\w-]+\/)*[\w.%-]+\.(?:gif|jpe?g|png)$/i;
 
+/**
+ * A Titan 3D avatar on the backdrop its player wears (#1833), as the server
+ * keeps it (@hype/contracts/avatar-look). The see-through cut is not taken.
+ */
+const TITAN_AVATAR =
+	/^https:\/\/media\.titan\.tf\/looks\/[0-9a-f]{32}\/[a-z0-9-]+\.webp$/;
+
 /** Where to fetch a picture from, or null when the bot may not fetch it. */
 export function pictureUrl(raw: string, siteUrl?: string): string | null {
-	if (isSteamAvatar(raw)) {
+	if (isSteamAvatar(raw) || TITAN_AVATAR.test(raw)) {
 		return raw;
 	}
 	return siteUrl && SITE_PICTURE.test(raw) ? `${siteUrl}${raw}` : null;
+}
+
+/** The picture as a data URI. Neither satori nor resvg reads WebP. */
+async function dataUri(body: Buffer, type: string): Promise<string> {
+	if (type !== WEBP) {
+		return `data:${type};base64,${body.toString("base64")}`;
+	}
+	const png = await new Image(body)
+		.resize(PICTURE_SIZE, PICTURE_SIZE)
+		.png()
+		.bytes();
+	return `data:image/png;base64,${Buffer.from(png).toString("base64")}`;
 }
 
 export function createCardRenderer(deps: RendererDeps = {}): CardRenderer {
@@ -193,7 +216,7 @@ export function createCardRenderer(deps: RendererDeps = {}): CardRenderer {
 			if (res.ok && PICTURE_TYPES.has(type) && declared <= PICTURE_MAX_BYTES) {
 				const body = Buffer.from(await res.arrayBuffer());
 				if (body.length > 0 && body.length <= PICTURE_MAX_BYTES) {
-					value = `data:${type};base64,${body.toString("base64")}`;
+					value = await dataUri(body, type);
 				}
 			} else {
 				await res.body?.cancel();

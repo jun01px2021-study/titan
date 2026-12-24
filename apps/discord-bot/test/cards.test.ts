@@ -1,11 +1,14 @@
 // The image cards: each kind renders a real PNG of the expected size from
-// fixture data, avatars come only from Steam, and cards are cached briefly.
+// fixture data, avatars come only from Steam and Titan, and cards are cached
+// briefly.
 //
 // CARD_SAMPLES_DIR=<dir> bun test test/cards.test.ts also writes every sample
 // card there as a PNG, to look at.
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { Image } from "bun";
+
 import { CARD_WIDTH, type CardSpec, SCALE } from "../src/cards/frame";
 import { RANK_CARD_HEIGHT } from "../src/cards/rank-card";
 import { cardKind } from "../src/cards/registry";
@@ -123,6 +126,39 @@ describe("avatars", () => {
 			expect(pictureUrl(url, site)).toBeNull();
 		}
 	});
+
+	test("a Titan 3D avatar is drawn with its backdrop, never the bare cut", async () => {
+		const media = "https://media.titan.tf";
+		const upload = "0123456789abcdef0123456789abcdef";
+		const avatar = `${media}/looks/${upload}/red-theme-midnight.webp`;
+		for (const url of [
+			`${media}/uploads/${upload}.webp`,
+			`${media}/looks/${upload}/../a.webp`,
+			`${media}.evil.example/looks/${upload}/red-wall.webp`,
+			`http://media.titan.tf/looks/${upload}/red-wall.webp`,
+		]) {
+			expect(pictureUrl(url)).toBeNull();
+		}
+		const webp = Buffer.from(await new Image(TINY_PNG).webp().bytes());
+		const urls: string[] = [];
+		const answer = (body: Buffer | string, type: string) =>
+			createCardRenderer({
+				fetch: ((url: string) => {
+					urls.push(url);
+					return Promise.resolve(
+						new Response(body, { headers: { "Content-Type": type } })
+					);
+				}) as unknown as typeof fetch,
+			}).render({
+				kind: "rank",
+				player: fixturePlayer({ avatar }),
+				site: SITE_HOST,
+			});
+		const drawn = await answer(webp, "image/webp");
+		const initial = await answer("not a picture", "text/html");
+		expect(urls).toEqual([avatar, avatar]);
+		expect(Buffer.from(drawn.png).equals(Buffer.from(initial.png))).toBe(false);
+	}, 20_000);
 
 	test("another host is never fetched; the card shows the initial instead", async () => {
 		const { fetchImpl, urls } = avatarFetch();

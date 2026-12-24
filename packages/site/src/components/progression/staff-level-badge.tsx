@@ -11,6 +11,7 @@ import {
 	donorLevelBadgeKey,
 } from "@/components/badges-3d/badge-keys";
 import { formatNumber, formatNumberFull } from "@/lib/format";
+import { siteArt } from "@/lib/platform";
 
 import { adminLevelLook, contributorStep } from "./level-badge-model";
 import { staffBadgeArt } from "./staff-badge-art";
@@ -140,7 +141,7 @@ export function StaffLevelBadge({
 			xmlns="http://www.w3.org/2000/svg"
 		>
 			{decorative ? null : <title>{label}</title>}
-			<image height={64} href={art} width={64} />
+			<image height={64} href={siteArt(art)} width={64} />
 			{plate && target.level !== undefined ? (
 				<LevelPlate level={target.level} />
 			) : null}

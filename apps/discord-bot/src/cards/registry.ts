@@ -17,7 +17,7 @@ export interface CardKind<S extends CardSpec = CardSpec> {
 	flags: (spec: S) => (string | null | undefined)[];
 	/** Card height in CSS pixels. */
 	height: (spec: S) => number;
-	/** Pictures on the card: Steam avatars or paths of the website. */
+	/** Pictures on the card: Steam or Titan 3D avatars, or paths of the website. */
 	images: (spec: S) => (string | null | undefined)[];
 }
 

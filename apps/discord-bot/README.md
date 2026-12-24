@@ -74,8 +74,9 @@ bot --verify Ed25519 signature--> /api/discord/bot/* (Bearer token) --> hype API
   `@resvg/resvg-wasm` and edits the reply through the interaction webhook (multipart,
   `payload_json` plus `files[0]`); that needs the interaction token, not a bot token. One
   card is drawn at a time, a card is kept 60 s, at most 20 wait. If drawing or the edit
-  fails, the reply becomes an embed. Pictures come only from Steam's avatar hosts and from
-  `SITE_URL/assets/` (https, 1.5 s, 1 MB, JPEG, PNG or GIF), else the card shows the initial. `IMAGE_CARDS=off`
+  fails, the reply becomes an embed. Pictures come only from Steam's avatar hosts, from
+  `SITE_URL/assets/` and from `media.titan.tf/looks/` (Titan 3D avatars on their backdrop)
+  (https, 1.5 s, 1 MB, JPEG, PNG, GIF or WebP), else the card shows the initial. `IMAGE_CARDS=off`
   turns it all off.
 - **Tickets.** `/bug` and `/ticket` (`src/tickets`) answer with a Discord form (modal,
   type 9). The sent form is an interaction of its own (type 5): the bot answers "thinking",
