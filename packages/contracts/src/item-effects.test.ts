@@ -64,14 +64,16 @@ describe("registry", () => {
 			"Chat Bubble",
 			"Gravestone Message",
 			"Join Location",
+			"Voice Line Message",
 		]);
-		expect(ITEM_EFFECT_SLOTS).toHaveLength(18);
-		expect(new Set(ITEM_EFFECT_SLOTS.map((s) => s.slot)).size).toBe(18);
-		expect(new Set(ITEM_EFFECT_SLOTS.map((s) => s.key)).size).toBe(18);
+		expect(ITEM_EFFECT_SLOTS).toHaveLength(26);
+		expect(new Set(ITEM_EFFECT_SLOTS.map((s) => s.slot)).size).toBe(26);
+		expect(new Set(ITEM_EFFECT_SLOTS.map((s) => s.key)).size).toBe(26);
 		expect(ITEM_EFFECT_SLOTS.map((s) => s.slot)).toEqual([
 			...Array.from({ length: 16 }, (_, i) => 61 + i),
 			80,
 			98,
+			...Array.from({ length: 8 }, (_, i) => 89 + i),
 		]);
 		for (const s of ITEM_EFFECT_SLOTS) {
 			expect(s.key).toMatch(KEY_RE);
@@ -113,6 +115,7 @@ describe("registry", () => {
 		expect(spec("Chat Bubble").maxLength).toBe(32);
 		expect(spec("Gravestone Message").maxLength).toBe(64);
 		expect(spec("Join Location").maxLength).toBe(32);
+		expect(spec("Voice Line Message").maxLength).toBe(32);
 	});
 
 	test("only a Gravestone Message needs Titan+ to write its text", () => {
@@ -124,6 +127,29 @@ describe("registry", () => {
 	test("few gravestones, for a short time", () => {
 		expect(GRAVESTONE_SECONDS).toBeLessThanOrEqual(30);
 		expect(GRAVESTONE_SERVER_CAP).toBeLessThanOrEqual(16);
+	});
+});
+
+describe("voice line messages (#302)", () => {
+	const voice = spec("Voice Line Message");
+
+	test("go on the voice commands that tell teammates nothing", () => {
+		expect(voice.slots.map((s) => s.label)).toEqual([
+			"Voice: Thanks!",
+			"Voice: Battle Cry",
+			"Voice: Cheers",
+			"Voice: Jeers",
+			"Voice: Positive",
+			"Voice: Negative",
+			"Voice: Nice Shot",
+			"Voice: Good Job",
+		]);
+	});
+
+	test("staff write the text: never blank, no owner text", () => {
+		expect(voice.personal).toBe(false);
+		expect(parseEffectFunction(voice, "#FFFFFF|Much obliged!").ok).toBe(true);
+		expect(parseEffectFunction(voice, "#FFFFFF|").ok).toBe(false);
 	});
 });
 

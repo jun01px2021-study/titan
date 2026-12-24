@@ -1,10 +1,11 @@
 // The text-carrying item types: Prefix Divider, Hud Title, Join, Join Team
 // and Leave Message, Death Card, Spectator Tag and Dead Tag (owner seq 2119),
-// Chat Bubble (owner seq 2286), Gravestone Message (#255) and Join Location
-// (#304). One registry: the server's loadout slots, the game contract's slot
-// keys, the web and the generated SourcePawn include (`bun run game:gen-sp`)
-// all read ITEM_EFFECTS. Limits agreed with Designer on 1 Dec 2026. The checks
-// of a function or a text are in item-effect-functions.ts.
+// Chat Bubble (owner seq 2286), Gravestone Message (#255), Join Location
+// (#304) and Voice Line Message (#302). One registry: the server's loadout
+// slots, the game contract's slot keys, the web and the generated SourcePawn
+// include (`bun run game:gen-sp`) all read ITEM_EFFECTS. Limits agreed with
+// Designer on 1 Dec 2026. The checks of a function or a text are in
+// item-effect-functions.ts.
 //
 // Function format of every type: `#RRGGBB|<text>`.
 // - the colour is one of ITEM_TEXT_PALETTE; an empty colour (`|<text>`) is
@@ -14,8 +15,8 @@
 // - Prefix Divider: the text is 1 to 3 symbols of DIVIDER_SYMBOLS;
 // - an empty text (`#RRGGBB|`) is a blank item: its owner writes their own
 //   text on the website, checked by the same rules. Prefix Divider, Chat
-//   Bubble and Join Location items are never blank (a bubble is a phrase and
-//   a location a place written by staff).
+//   Bubble, Join Location and Voice Line Message items are never blank (staff
+//   write the phrases and the places).
 
 export type ItemEffectKind = "divider" | "text" | "template" | "phrase";
 
@@ -29,7 +30,7 @@ export interface ItemEffectSlot {
 
 export interface ItemEffectSpec {
 	/** Loadout group on the website. */
-	group: "Chat" | "HUD" | "Messages" | "Chat Bubbles";
+	group: "Chat" | "HUD" | "Messages" | "Chat Bubbles" | "Voice Lines";
 	kind: ItemEffectKind;
 	label: string;
 	/** Longest text (characters; symbols for Prefix Divider). */
@@ -42,7 +43,7 @@ export interface ItemEffectSpec {
 	plusText?: boolean;
 	/** Placeholders the text must use. */
 	required: readonly ("name" | "team")[];
-	/** Loadout slots of the type (one, or the eight Chat Bubble quick slots). */
+	/** Loadout slots of the type: one, or eight for bubbles and voice lines. */
 	slots: readonly ItemEffectSlot[];
 	/** The store item type (`StoreItem.type`). */
 	type: string;
@@ -58,6 +59,7 @@ export const ITEM_TAG_MAX = 10;
 export const CHAT_BUBBLE_MAX = 32;
 export const GRAVESTONE_MESSAGE_MAX = 64;
 export const JOIN_LOCATION_MAX = 32;
+export const VOICE_LINE_MAX = 32;
 
 /** A player's Join Team Message shows at most once per this many seconds. */
 export const TEAM_MESSAGE_COOLDOWN_SECONDS = 30;
@@ -113,6 +115,23 @@ const CHAT_BUBBLE_SLOTS: ItemEffectSlot[] = Array.from(
 		slot: 69 + i,
 	})
 );
+
+/**
+ * The voice commands a Voice Line Message can go on, one slot each (89-96):
+ * the ones that only show a mood. Commands that tell teammates something
+ * (Medic!, Spy!, Sentry Ahead!, Yes, No ...) always keep the game's words. The
+ * game's copy of this list is g_iVoiceLineItems in titan-chat/voice.sp.
+ */
+const VOICE_LINE_SLOTS: ItemEffectSlot[] = [
+	{ key: "voicethanks", label: "Voice: Thanks!", slot: 89 },
+	{ key: "voicebattlecry", label: "Voice: Battle Cry", slot: 90 },
+	{ key: "voicecheers", label: "Voice: Cheers", slot: 91 },
+	{ key: "voicejeers", label: "Voice: Jeers", slot: 92 },
+	{ key: "voicepositive", label: "Voice: Positive", slot: 93 },
+	{ key: "voicenegative", label: "Voice: Negative", slot: 94 },
+	{ key: "voiceniceshot", label: "Voice: Nice Shot", slot: 95 },
+	{ key: "voicegoodjob", label: "Voice: Good Job", slot: 96 },
+];
 
 const TEXT = { personal: true, placeholders: [], required: [] } as const;
 const NAME_ONLY = {
@@ -245,6 +264,19 @@ export const ITEM_EFFECTS: readonly ItemEffectSpec[] = [
 		type: "Join Location",
 		where:
 			"In game chat, in place of your country in the line that says you joined.",
+	},
+	{
+		group: "Voice Lines",
+		kind: "phrase",
+		label: "Voice Line Message",
+		maxLength: VOICE_LINE_MAX,
+		personal: false,
+		placeholders: [],
+		required: [],
+		slots: VOICE_LINE_SLOTS,
+		type: "Voice Line Message",
+		where:
+			"In game chat, for teammates who hear you use that voice command. The sound stays the same.",
 	},
 ];
 

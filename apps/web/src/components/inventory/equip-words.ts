@@ -97,6 +97,18 @@ const COMMANDS: Record<string, (n: number) => InGameUse> = {
 		bind: 'bind f1 "sprays"',
 		text: "In game: type sprays in the console, then pick one.",
 	}),
+	// TF2's own menus: Thanks! is key 2 of the first, the other seven are keys
+	// 2 to 8 of the third.
+	"Voice Lines": (n) =>
+		n === 1
+			? {
+					bind: 'bind f1 "voicemenu 0 1"',
+					text: "In game: press z, then 2.",
+				}
+			: {
+					bind: `bind f1 "voicemenu 2 ${n - 1}"`,
+					text: `In game: press c, then ${n}.`,
+				},
 };
 
 /** How to use the item in game once it is in `slot`. Null: nothing to type. */

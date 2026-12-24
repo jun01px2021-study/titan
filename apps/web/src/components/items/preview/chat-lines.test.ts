@@ -164,6 +164,17 @@ describe("text items", () => {
 		};
 		expect(texts(moon)).toEqual(["Pootis joined from the Moon"]);
 	});
+
+	test("a voice line message is what teammates read (#302)", () => {
+		const thanks = {
+			function: "#FFD700|Much obliged!",
+			name: "Much Obliged",
+			type: "Voice Line Message",
+		};
+		const line = "(Voice) Pootis: Much obliged!";
+		expect(texts(thanks)).toEqual([line, line]);
+		expect(nameColors(thanks)).toEqual([TEAM_RED, TEAM_BLU]);
+	});
 });
 
 test("any other item has no chat box", () => {

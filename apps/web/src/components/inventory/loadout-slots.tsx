@@ -41,8 +41,8 @@ const WeaponLoadout = dynamic(
 	}
 );
 
-/** The group whose picker says how a slot is used in game (its !cb key). */
-const CHAT_BUBBLE_GROUP = "Chat Bubbles";
+/** The groups whose picker says how a slot is used in game (its keys). */
+const TIP_GROUPS = new Set(["Chat Bubbles", "Voice Lines"]);
 
 const CLASS_VALUES = WEAPON_CLASSES.map((c) => ({ value: c.id }));
 const className = (id: string): string =>
@@ -98,7 +98,7 @@ export function LoadoutSlots({
 				onClick={() =>
 					onPick(
 						slot,
-						slot.group === CHAT_BUBBLE_GROUP
+						TIP_GROUPS.has(slot.group)
 							? inGameUse(slots, slot.slot)?.text
 							: undefined
 					)

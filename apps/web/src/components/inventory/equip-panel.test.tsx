@@ -161,4 +161,15 @@ describe("words", () => {
 		expect(inGameUse([...EMOTES, SPRAY], 52)?.bind).toBe('bind f1 "sprays"');
 		expect(inGameUse([TRAIL], 16)).toBeNull();
 	});
+
+	test("a voice line shows the keys of its voice command (#302)", () => {
+		const voices = ["Thanks!", "Battle Cry", "Cheers"].map((name, i) =>
+			def(89 + i, `Voice: ${name}`, "Voice Lines")
+		);
+		expect(inGameUse(voices, 89)?.text).toBe("In game: press z, then 2.");
+		expect(inGameUse(voices, 91)).toEqual({
+			bind: 'bind f1 "voicemenu 2 2"',
+			text: "In game: press c, then 3.",
+		});
+	});
 });

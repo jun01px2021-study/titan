@@ -309,7 +309,7 @@ You have 8 presets, **A** to **H**, each with its own set of equipped items. Swi
 
 | Slot group | Slots per preset |
 | --- | --- |
-| Consumables, Battle Cries, Emotes, Sprays, REMs, Passive Name Tags, Chat Bubbles | 8 each |
+| Consumables, Battle Cries, Emotes, Sprays, REMs, Passive Name Tags, Chat Bubbles, Voice Line Messages | 8 each |
 | Name Tag (before and after your name), Name Paint, Chat Paint, Badge, Trail, Dispenser Music | 1 each |
 | Taunt Music, Ubercharge Music, Charge Reactions, Death Cry, Medic Call | 1 each |
 | Entrance Theme (played when you join), Spray Sound (played when you spray) | 1 each |

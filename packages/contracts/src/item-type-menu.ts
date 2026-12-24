@@ -33,6 +33,7 @@ export const ITEM_TYPE_COMMANDS: Readonly<
 	REM: ["rem", "rems"],
 	Trail: ["trail", "trails"],
 	"Ubercharge Reaction": ["ur"],
+	"Voice Line Message": ["voicemessages"],
 	Weapon: ["wep"],
 };
 

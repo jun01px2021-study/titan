@@ -185,6 +185,9 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 	Trash: closed("The game drops it, and it is worth nothing on purpose."),
 	"Ubercharge Reaction": DESIGNER,
 	"Upgrade Station Music": DESIGNER,
+	"Voice Line Message": closed(
+		"Staff write the messages, so that nobody can fake a warning."
+	),
 	Weapon: WEAPON,
 	"Weapon Reinforcement Kit": closed(
 		"What it does when used is built into the site."

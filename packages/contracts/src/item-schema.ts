@@ -106,6 +106,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 		"Equip it to play its music clip when you deploy an ÜberCharge in game.",
 	"Upgrade Station Music":
 		"Equip it to loop its music for you while you are in an MvM upgrade station in game. It stops when you leave or the wave starts.",
+	"Voice Line Message":
+		"Equip it on a voice command, such as Thanks! or Nice Shot: teammates who hear you use it read its message in game chat.",
 	Weapon: "Gives its weapon to the class it is made for in game.",
 	"Weapon Reinforcement Kit":
 		"Use it on a custom weapon at full durability to add 50% on top, up to 200%. It never fails. Repair a worn weapon first.",

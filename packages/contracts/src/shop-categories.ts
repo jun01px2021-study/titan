@@ -59,6 +59,7 @@ export const SHOP_CATEGORIES = [
 	"Chat Bubble",
 	"Gravestone Message",
 	"Join Location",
+	"Voice Line Message",
 	// Worn next to the owner's name (./player-titles, #932).
 	"Player Title",
 	// Shown above the owner's Engineer buildings (./building-titles, #1346).

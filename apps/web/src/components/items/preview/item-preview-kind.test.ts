@@ -26,6 +26,7 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Dead Tag", "#FFFFFF|RIP", "RIP Tag", "chat"],
 	["Spectator Tag", "#FFFFFF|AFK", "AFK Tag", "chat"],
 	["Join Location", "#FFD700|the Moon", "The Moon", "chat"],
+	["Voice Line Message", "#FFFFFF|Much obliged!", "Thanks", "chat"],
 	["Join Message", "#FFFFFF|{name} is here", "Hello", "chat"],
 	["Join Team Message", "#FFFFFF|{name} joins {team}", "Hi Team", "chat"],
 	["Leave Message", "#FFFFFF|{name} left", "Bye", "chat"],

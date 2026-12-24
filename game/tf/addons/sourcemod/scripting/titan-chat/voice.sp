@@ -6,6 +6,10 @@
 // text is the game's own (#Voice_Menu_*), so each player reads it in their
 // language. `voiceChat` hides the lines, `botChat` hides the bots' lines, and a
 // muted player's lines are not shown to whoever muted them.
+// A Voice Line Message item (#302) puts its own text, written by staff, in the
+// line of one voice command: Thanks!, or one of the third menu from Battle Cry
+// to Good Job. The game prints no line at all for that menu, so there a line
+// shows only with an item, to the teammates who can hear the player.
 
 #define VOICE_COOLDOWN 3.0
 #define VOICE_ITEMS 9
@@ -21,11 +25,21 @@ static const char g_sVoiceTokens[][] =
 	"#Voice_Menu_Negative", "#Voice_Menu_NiceShot", "#Voice_Menu_GoodJob", ""
 };
 
+// The voice commands with a Voice Line Message slot (rows of g_sVoiceTokens)
+// and their slots, in the order of VOICE_LINE_SLOTS in @hype/contracts.
+static const int g_iVoiceLineItems[] = { 1, 19, 20, 21, 22, 23, 24, 25 };
+static const char g_sVoiceLineSlots[][] =
+{
+	TITAN_FX_SLOT_VOICETHANKS, TITAN_FX_SLOT_VOICEBATTLECRY, TITAN_FX_SLOT_VOICECHEERS, TITAN_FX_SLOT_VOICEJEERS,
+	TITAN_FX_SLOT_VOICEPOSITIVE, TITAN_FX_SLOT_VOICENEGATIVE, TITAN_FX_SLOT_VOICENICESHOT, TITAN_FX_SLOT_VOICEGOODJOB
+};
+
 static int g_iVoiceUser[MAXPLAYERS + 1];
 static float g_flVoiceLast[MAXPLAYERS + 1];
 
 void Voice_Init()
 {
+	AddCommandListener(Listener_VoiceLine, "voicemenu");
 	UserMsg id = GetUserMessageId("VoiceSubtitle");
 	if (id == INVALID_MESSAGE_ID)
 	{
@@ -33,6 +47,76 @@ void Voice_Init()
 		return;
 	}
 	HookUserMessage(id, Hook_VoiceSubtitle, true);
+}
+
+/** The Voice Line Message worn on a voice command; false when there is none. */
+static bool Voice_ItemText(int client, int index, char[] color, int colorLen, char[] text, int textLen)
+{
+	if (Chat_IsGagged(client))
+	{
+		return false;
+	}
+	for (int i = 0; i < sizeof(g_iVoiceLineItems); i++)
+	{
+		if (g_iVoiceLineItems[i] == index)
+		{
+			return TitanFx_Read(client, g_sVoiceLineSlots[i], TITAN_FX_VOICE_LINE_MAX, false, color, colorLen, text, textLen);
+		}
+	}
+	return false;
+}
+
+/** The third menu from Battle Cry on, where the game prints no line of its own. */
+public Action Listener_VoiceLine(int client, const char[] command, int args)
+{
+	if (args < 2 || client < 1 || client > MaxClients || !IsClientInGame(client) || IsFakeClient(client) || !IsPlayerAlive(client))
+	{
+		return Plugin_Continue;
+	}
+	char arg[8];
+	GetCmdArg(1, arg, sizeof(arg));
+	int menu = StringToInt(arg);
+	GetCmdArg(2, arg, sizeof(arg));
+	int item = StringToInt(arg);
+	if (menu != 2 || item < 1 || item >= VOICE_ITEMS)
+	{
+		return Plugin_Continue;
+	}
+	int index = menu * VOICE_ITEMS + item;
+	char color[TITAN_FX_COLOR_LEN], text[TITAN_FX_TEXT_LEN];
+	if (!Voice_ItemText(client, index, color, sizeof(color), text, sizeof(text)))
+	{
+		return Plugin_Continue;
+	}
+	float at[3];
+	GetClientEyePosition(client, at);
+	int players[MAXPLAYERS];
+	int count = GetClientsInRange(at, RangeType_Audibility, players, sizeof(players));
+	Voice_Queue(client, index, players, count);
+	return Plugin_Continue;
+}
+
+/** One line for these players, unless the player's last one was just now. */
+static void Voice_Queue(int client, int index, const int[] players, int count)
+{
+	int userid = GetClientUserId(client);
+	float now = GetEngineTime();
+	if (g_iVoiceUser[client] == userid && now - g_flVoiceLast[client] < VOICE_COOLDOWN)
+	{
+		return;
+	}
+	g_iVoiceUser[client] = userid;
+	g_flVoiceLast[client] = now;
+	// A user message cannot be sent from inside a message hook: deliver next frame.
+	DataPack pack = new DataPack();
+	pack.WriteCell(userid);
+	pack.WriteCell(index);
+	pack.WriteCell(count);
+	for (int i = 0; i < count; i++)
+	{
+		pack.WriteCell(GetClientUserId(players[i]));
+	}
+	RequestFrame(Frame_VoiceLine, pack);
 }
 
 public Action Hook_VoiceSubtitle(UserMsg id, BfRead msg, const int[] players, int count, bool reliable, bool init)
@@ -49,24 +133,7 @@ public Action Hook_VoiceSubtitle(UserMsg id, BfRead msg, const int[] players, in
 	{
 		return Plugin_Continue;
 	}
-	int userid = GetClientUserId(client);
-	float now = GetEngineTime();
-	if (g_iVoiceUser[client] == userid && now - g_flVoiceLast[client] < VOICE_COOLDOWN)
-	{
-		return Plugin_Handled;
-	}
-	g_iVoiceUser[client] = userid;
-	g_flVoiceLast[client] = now;
-	// A user message cannot be sent from inside this hook: deliver next frame.
-	DataPack pack = new DataPack();
-	pack.WriteCell(userid);
-	pack.WriteCell(index);
-	pack.WriteCell(count);
-	for (int i = 0; i < count; i++)
-	{
-		pack.WriteCell(GetClientUserId(players[i]));
-	}
-	RequestFrame(Frame_VoiceLine, pack);
+	Voice_Queue(client, index, players, count);
 	return Plugin_Handled;
 }
 
@@ -120,8 +187,18 @@ public void Frame_VoiceLine(DataPack pack)
 	char color[16], name[CHAT_MAX_NAME], line[CHAT_MAX_FORMATTED];
 	Voice_Color(client, color, sizeof(color));
 	Format_Name(client, name, sizeof(name));
-	// %s3 is filled in by each client from the localised #Voice_Menu_* token.
-	Format(line, sizeof(line), "\x01%s(Voice) %s%s: %%s3", color, name, C_WHITE);
+	// %s3 is the item's text, or filled in by each client from the localised
+	// #Voice_Menu_* token.
+	char itemColor[TITAN_FX_COLOR_LEN], text[TITAN_FX_TEXT_LEN];
+	if (Voice_ItemText(client, index, itemColor, sizeof(itemColor), text, sizeof(text)))
+	{
+		Format(line, sizeof(line), "\x01%s(Voice) %s%s: \x07%s%%s3", color, name, C_WHITE, itemColor);
+	}
+	else
+	{
+		strcopy(text, sizeof(text), g_sVoiceTokens[index]);
+		Format(line, sizeof(line), "\x01%s(Voice) %s%s: %%s3", color, name, C_WHITE);
+	}
 	Handle msg = StartMessageEx(GetUserMessageId("SayText2"), targets, sendTo, USERMSG_RELIABLE | USERMSG_BLOCKHOOKS);
 	if (msg == null)
 	{
@@ -133,7 +210,7 @@ public void Frame_VoiceLine(DataPack pack)
 	bf.WriteString(line);
 	bf.WriteString("");
 	bf.WriteString("");
-	bf.WriteString(g_sVoiceTokens[index]);
+	bf.WriteString(text);
 	bf.WriteString("");
 	EndMessage();
 }

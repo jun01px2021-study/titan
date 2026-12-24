@@ -9,8 +9,8 @@
 // `!report` flow (`support.report`), the rotating tips, the sponsor line, the bot names, the
 // built-in weddings (#764: `!marry`, `!proposals`, `!divorce`, `!couple`, `!couples`,
 // the couple score and time together; couples.sp), the text items
-// (Prefix Divider, Spectator and *DEAD* Tags, Join, Leave and Join Team Messages) and the
-// Chat Bubble menu `!cb` (include/titan/item-effects.inc). It implements include/titan/chat.inc
+// (Prefix Divider, Spectator and *DEAD* Tags, Join, Leave and Join Team Messages, Voice Line
+// Messages) and the Chat Bubble menu `!cb` (include/titan/item-effects.inc). It implements include/titan/chat.inc
 // (TitanChat_CaptureInput / TitanChat_CancelCapture).
 //
 // Persistence only through titan-api natives; remote text goes through

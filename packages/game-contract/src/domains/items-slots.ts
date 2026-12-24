@@ -31,6 +31,16 @@ const same = (
 	label: string
 ): [string, LoadoutSlotSpec] => [key, { category: label, id, label }];
 
+/** The slot of a Voice Line Message on one voice command. */
+const voiceLine = (
+	command: string,
+	id: number,
+	name: string
+): [string, LoadoutSlotSpec] => [
+	`voice${command}`,
+	{ category: "Voice Line Message", id, label: `Voice: ${name}` },
+];
+
 /**
  * Slots of the text item types, equal to `ITEM_EFFECTS` of
  * @hype/contracts/item-effects (pinned by apps/server
@@ -54,6 +64,14 @@ const ITEM_EFFECT_SLOTS: [string, LoadoutSlotSpec][] = [
 	),
 	same("gravestone", 80, "Gravestone Message"),
 	same("joinlocation", 98, "Join Location"),
+	voiceLine("thanks", 89, "Thanks!"),
+	voiceLine("battlecry", 90, "Battle Cry"),
+	voiceLine("cheers", 91, "Cheers"),
+	voiceLine("jeers", 92, "Jeers"),
+	voiceLine("positive", 93, "Positive"),
+	voiceLine("negative", 94, "Negative"),
+	voiceLine("niceshot", 95, "Nice Shot"),
+	voiceLine("goodjob", 96, "Good Job"),
 ];
 
 /**

@@ -437,11 +437,13 @@ When you play on a Titan server, type \`!cb\` and press the slot number to use o
 
 ## Other text slots
 
-Your loadout also has slots for other text items: **Prefix Divider**, **Spectator Tag**, **\\*DEAD\\* Tag**, **Hud Title**, **Death Card**, **Join Message**, **Join Location**, **Join Team Message**, **Leave Message** and **Gravestone Message**. They take items of those types that you own. The [item shop](/shop) sells ready-made ones of every type.
+Your loadout also has slots for other text items: **Prefix Divider**, **Spectator Tag**, **\\*DEAD\\* Tag**, **Hud Title**, **Death Card**, **Join Message**, **Join Location**, **Join Team Message**, **Leave Message**, **Gravestone Message** and **Voice Line Message**. They take items of those types that you own. The [item shop](/shop) sells ready-made ones of every type.
 
 A **Gravestone Message** leaves a small gravestone where you die in game; players near it see your name and message above it. On a blank one, Titan+ members write their own text in the [Inventory](/inventory).
 
 A **Join Location** takes the place of your country in the chat line that says you joined a server.
+
+A **Voice Line Message** goes on one of eight voice commands: Thanks!, Battle Cry, Cheers, Jeers, Positive, Negative, Nice Shot or Good Job. Teammates who hear you use that command read your message in chat. The sound stays the same.
 
 Everything you show in chat is public, and the server rules apply to it.
 

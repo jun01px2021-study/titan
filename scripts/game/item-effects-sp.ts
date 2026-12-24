@@ -28,6 +28,7 @@ import {
 	JOIN_LOCATION_MAX,
 	PREFIX_DIVIDER_MAX_SYMBOLS,
 	TEAM_MESSAGE_COOLDOWN_SECONDS,
+	VOICE_LINE_MAX,
 } from "../../packages/contracts/src/item-effects";
 import {
 	BLOCKED_FRAGMENTS,
@@ -70,6 +71,7 @@ export function renderItemEffectsInclude(): string {
 		`#define TITAN_FX_BUBBLE_MAX ${CHAT_BUBBLE_MAX}`,
 		`#define TITAN_FX_GRAVESTONE_MAX ${GRAVESTONE_MESSAGE_MAX}`,
 		`#define TITAN_FX_LOCATION_MAX ${JOIN_LOCATION_MAX}`,
+		`#define TITAN_FX_VOICE_LINE_MAX ${VOICE_LINE_MAX}`,
 		"",
 		"// ---- timings and range ----",
 		`#define TITAN_FX_TEAM_MESSAGE_COOLDOWN ${TEAM_MESSAGE_COOLDOWN_SECONDS}`,

@@ -121,6 +121,7 @@ describe("the Workshop's decision for each item type", () => {
 			"Title Resizer",
 			"Trading Card",
 			"Trash",
+			"Voice Line Message",
 			"Weapon Reinforcement Kit",
 			"Weapon Repair Kit",
 		]);

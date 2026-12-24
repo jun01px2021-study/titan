@@ -684,6 +684,12 @@
 		"description": "Backpack items of one type: Join Location"
 	},
 	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!voicemessages",
+		"description": "Backpack items of one type: Voice Line Message"
+	},
+	{
 		"alias": "!bp, !backpack, !in, !inv, !item, !items, !sell",
 		"category": "Backpack and loadout",
 		"command": "!inventory",

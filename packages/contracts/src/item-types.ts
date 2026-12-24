@@ -119,6 +119,7 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	Trash: staff("Dropped by the game, worth nothing on purpose."),
 	"Ubercharge Reaction": made("sounds", "ubercharge-reaction"),
 	"Upgrade Station Music": made("sounds", "upgrade-music"),
+	"Voice Line Message": staff("The messages are written by staff."),
 	Weapon: staff(
 		"Needs files made with Valve's tools: sent with the normal form."
 	),

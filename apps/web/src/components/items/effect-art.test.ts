@@ -47,7 +47,10 @@ describe("textPropOf", () => {
 		textPropOf("Gravestone Message", quality)?.name;
 
 	test("every text item type has a picture, its own or a listed one's", () => {
-		const shared = new Map([["Join Location", "Join Message"]]);
+		const shared = new Map([
+			["Join Location", "Join Message"],
+			["Voice Line Message", "Chat Bubble"],
+		]);
 		const name = (type: string) => textPropOf(type, "Common")?.name;
 		const own = ITEM_EFFECTS.filter((spec) => !shared.has(spec.type));
 		expect(new Set(own.map((spec) => name(spec.type))).size).toBe(own.length);

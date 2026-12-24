@@ -1,12 +1,13 @@
 ---
 title: Text items & chat bubbles
-description: Prefix Dividers, Hud Titles, join and leave messages, Join Locations, Death Cards, Gravestone Messages, Spectator and *DEAD* Tags, and Chat Bubbles you use with !cb.
+description: Prefix Dividers, Hud Titles, join and leave messages, Join Locations, Voice Line Messages, Death Cards, Gravestone Messages, Spectator and *DEAD* Tags, and Chat Bubbles you use with !cb.
 ---
 
 Text items put your own words into the game: in chat, on the HUD, on your gravestone and
 above your head.
 Equip them on the <SiteLink href="/loadout">loadout</SiteLink> page like any other item.
-Each type has one slot per preset, except Chat Bubbles, which have eight.
+Each type has one slot per preset, except Chat Bubbles and Voice Line Messages, which have
+eight.
 The <SiteLink href="/shop">item shop</SiteLink> sells ready-made items of every type.
 
 ## The types
@@ -24,6 +25,7 @@ The <SiteLink href="/shop">item shop</SiteLink> sells ready-made items of every 
 | \*DEAD\* Tag | In chat, instead of \*DEAD\* in front of your name while you are dead. | 10 characters |
 | Gravestone Message | Above the gravestone that stands where you die, for players near it. | 64 characters |
 | Chat Bubble | Above your head when you use it with `!cb`. | 32 characters |
+| Voice Line Message | In chat, for teammates who hear your voice command. | 32 characters |
 
 Spectator and \*DEAD\* Tags show between stars, like the game's own words: `GHOST` reads
 `*GHOST*` in chat. The stars don't count towards the 10 characters.
@@ -51,12 +53,38 @@ is not in the line. Staff write the places, so there are no blank ones. Players 
 **Connects** off in their [in-game settings](/docs/getting-started/in-game-settings) don't
 see the line.
 
+### Voice Line Messages
+
+A **Voice Line Message** puts its own text on one voice command: teammates who hear you use
+that command read *(Voice) Heavy: Much obliged!* in chat. The sound of the command stays the
+same. These commands have a slot in the **Voice Lines** group of your loadout:
+
+| Voice command | Keys in game |
+| --- | --- |
+| Thanks! | `z`, then `2` |
+| Battle Cry | `c`, then `2` |
+| Cheers | `c`, then `3` |
+| Jeers | `c`, then `4` |
+| Positive | `c`, then `5` |
+| Negative | `c`, then `6` |
+| Nice Shot | `c`, then `7` |
+| Good Job | `c`, then `8` |
+
+Any message fits any of these slots. All other commands, such as *Medic!* and *Spy!*, always
+keep the game's words, because your team acts on them.
+
+- Staff write the messages, so there are no blank ones.
+- A player has at most one voice line in chat every **3 seconds**.
+- While you are gagged, your messages don't show.
+- Don't want to see them? Turn off **Voice Commands** in your
+  [in-game settings](/docs/getting-started/in-game-settings).
+
 ### Blank items: write your own text
 
 Some items come without text. Open the item in your
 <SiteLink href="/inventory">inventory</SiteLink> and write your own under **Your text**.
 Your text shows only while you own and equip a copy, and you can change or remove it at any
-time. Prefix Dividers, Chat Bubbles and Join Locations are never blank.
+time. Prefix Dividers, Chat Bubbles, Join Locations and Voice Line Messages are never blank.
 
 Writing on a blank Gravestone Message needs <SiteLink href="/plus">Titan+</SiteLink>. When
 your Titan+ ends, your text is kept but not shown, and it shows again when you renew.

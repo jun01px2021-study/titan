@@ -1,9 +1,10 @@
 // The shop stock of the text item categories (#932): Join, Join Team and Leave
 // Messages, Death Cards, Spectator and Dead Tags, Hud Titles, Prefix Dividers,
-// Join Locations (#304) and Chat Bubbles. The texts are in
-// text-item-stock-rows.ts, the Chat Bubbles are the priced starters of
-// chat-bubbles.ts. The ensure job writes them to the catalog; existing rows
-// (and staff edits) stay as they are.
+// Join Locations (#304), Voice Line Messages (#302) and Chat Bubbles. The
+// texts are in text-item-stock-rows.ts, the Chat Bubbles are the priced
+// starters of chat-bubbles.ts. The ensure job writes them to the catalog;
+// existing rows (and staff edits) stay as they are.
+import { itemEffectOf } from "@hype/contracts/item-effects";
 import { TITLE_ITEM_IMAGE } from "@hype/contracts/player-titles";
 import { StoreItemModel } from "@hype/db";
 
@@ -27,11 +28,17 @@ const PRICE: Record<StockQuality, number> = {
 	Uncommon: 4999,
 };
 
+/** Where a text item goes: the one slot of its type, or one of several. */
+const slotWords = (type: string): string =>
+	(itemEffectOf(type)?.slots.length ?? 1) > 1
+		? `a ${type} slot of your loadout`
+		: `your loadout's ${type} slot`;
+
 export const TEXT_STOCK_ITEMS: readonly CatalogItemDef[] =
 	TEXT_ITEM_STOCK.flatMap(({ rows, type, use }, category) =>
 		rows.map(
 			([quality, name, colour, text], row): CatalogItemDef => ({
-				description: `${use.replace("{text}", () => text)} Equip it in your loadout's ${type} slot.`,
+				description: `${use.replace("{text}", () => text)} Equip it in ${slotWords(type)}.`,
 				function: `${colour}|${text}`,
 				image: TITLE_ITEM_IMAGE,
 				legacyId: STOCK_FIRST_ID + category * STOCK_ROWS_MAX + row,

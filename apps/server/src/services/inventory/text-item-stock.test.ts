@@ -48,6 +48,7 @@ const CATEGORIES = [
 	"Hud Title",
 	"Prefix Divider",
 	"Join Location",
+	"Voice Line Message",
 	"Spawn Music",
 	"Player Title",
 	"Building Title",

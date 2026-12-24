@@ -317,4 +317,21 @@ export const TEXT_ITEM_STOCK: readonly StockCategory[] = [
 		type: "Join Location",
 		use: 'The line that says you joined a server reads "joined from {text}" instead of your country.',
 	},
+	{
+		rows: [
+			["Common", "Much Obliged", "#FFFFFF", "Much obliged!"],
+			["Common", "Simply Splendid", "#E0DA66", "Simply splendid!"],
+			["Common", "That Will Do", "#C8CBC2", "That will do nicely."],
+			["Uncommon", "Group Hug", "#FF7F50", "Group hug after this!"],
+			["Uncommon", "Take Notes", "#4BDEFF", "Take notes, everybody."],
+			["Uncommon", "Paperwork", "#FFA600", "That goes in my report."],
+			["Rare", "Sandwich", "#3EB489", "That deserves a sandwich."],
+			["Rare", "Grandmother", "#40E0D0", "My grandmother does it better."],
+			["Rare", "Mann Co.", "#FF4040", "For the glory of Mann Co.!"],
+			["Epic", "Standing Ovation", "#D32CE6", "Standing ovation, please!"],
+			["Legendary", "Australium", "#FFD700", "Worth its weight in Australium!"],
+		],
+		type: "Voice Line Message",
+		use: 'Teammates who hear your voice command read "{text}" in chat.',
+	},
 ];

@@ -69,6 +69,7 @@ const LIVE_TYPES = [
 	"Trash",
 	"Ubercharge Reaction",
 	"Upgrade Station Music",
+	"Voice Line Message",
 	"Weapon",
 ];
 
