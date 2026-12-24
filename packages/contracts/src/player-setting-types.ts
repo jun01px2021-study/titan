@@ -333,3 +333,41 @@ export const rows = <T extends { key: string }>(
 	items: readonly T[],
 	access: SettingAccess = "everyone"
 ) => items.map((item) => ({ access, section, usedBy, ...item }));
+
+const SIZES = ["Human", "Titan", "Titanic", "Titanium", "Titanest"];
+
+/**
+ * The Titan+ sizes of `!resizeme` (#1376): 1, 1.25, 2, 3.5 and 5 times. The
+ * number is stored and is the row of `s_sSizes` in titan-cosmetics/resize.sp,
+ * so only add at the end.
+ */
+export const SIZE_SETTINGS = [
+	pick("bodySize", "Body Size", 0, SIZES, {
+		description: "Your size. On servers with resizing. In game: !resizeme.",
+	}),
+	pick("headSize", "Head Size", 0, SIZES, {
+		description: "On servers with resizing. In game: !head.",
+	}),
+	pick("torsoSize", "Torso Size", 0, SIZES, {
+		description: "On servers with resizing. In game: !torso.",
+	}),
+	pick("handSize", "Hand Size", 0, SIZES, {
+		description: "On servers with resizing. In game: !hands.",
+	}),
+];
+
+/** What happens while a player is AFK: #1417, #181 and #1691. */
+export const AFK_SETTINGS = [
+	flag("afkAutoplay", "AFK Autoplay", true, {
+		description:
+			"On servers that have it, a bot plays for you while you are AFK. Any key gives control back, and what it does earns nothing on Titan.",
+	}),
+	flag("afkServerOffer", "AFK Server Offers", true, {
+		description:
+			"When you are AFK on a quiet server, offer you a busier one. In game: !hop lists them all.",
+	}),
+	flag("autoSeed", "Auto Seed", false, {
+		description:
+			"While you are AFK, move to the server that needs players most, for extra XP. You get a warning first and can cancel. In game: !autoseed.",
+	}),
+];

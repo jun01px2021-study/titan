@@ -28,9 +28,11 @@ const small = z.number().int().min(0).max(1000);
  * `player.settings.set` patches any subset; the `settings` section returns all.
  */
 export const GAME_SETTINGS_SHAPE = {
+	afkAutoplay: flag,
 	afkServerOffer: flag,
 	autoConvert: flag,
 	autoSeed: flag,
+	bodySize: z.number().int().min(0).max(4),
 	botChat: flag,
 	buildingHats: flag,
 	bunnyHop: flag,
@@ -44,7 +46,10 @@ export const GAME_SETTINGS_SHAPE = {
 	footprints: z.number().int().min(0).max(18),
 	fov: z.number().int().min(0).max(130),
 	globalChat: flag,
+	glow: flag,
 	gravestones: flag,
+	handSize: z.number().int().min(0).max(4),
+	headSize: z.number().int().min(0).max(4),
 	helpMenu: flag,
 	hideChat: flag,
 	hideEffects: flag,
@@ -109,6 +114,7 @@ export const GAME_SETTINGS_SHAPE = {
 	targetHudSpawn: flag,
 	thirdPerson: flag,
 	tips: flag,
+	torsoSize: z.number().int().min(0).max(4),
 	tradeAds: flag,
 	unreadNotifications: flag,
 	voiceChat: flag,

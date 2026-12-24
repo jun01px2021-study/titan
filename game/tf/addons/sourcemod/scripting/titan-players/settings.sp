@@ -6,7 +6,7 @@
 // change only prints that it is saved. Four rows run the command that owns
 // them: third person (titan-cosmetics), the chat prefix (titan-chat), the
 // radio volume (titan-cosmetics) and the MvM upgrade order (titan-mvm).
-// Footprints, killstreak sheen and killstreaker have many
+// Footprints, killstreak sheen, killstreaker and the sizes have many
 // options: their row opens the menu of titan-cosmetics, which leads back here. Titan+ choices are no game settings: the
 // title and the trail change through titan-plus, the colours on the website.
 // HUD hiding (m_iHideHUD) is per-life and local, as before.
@@ -165,7 +165,8 @@ static bool Settings_IsServed(int client, int def)
 	}
 	static const char keys[][] = {
 		"sidePanel", "buildingHats", "footprints", "killstreakAmount", "killstreakSheen", "killstreakEffect", "saySounds", "saySoundsChat",
-		"skinWeapons", "tradeAds", "seasonalMusic", "afkServerOffer", "autoSeed", "lowPerformance", "strangeHud",
+		"skinWeapons", "glow", "bodySize", "headSize", "torsoSize", "handSize", "tradeAds", "seasonalMusic",
+		"afkAutoplay", "afkServerOffer", "autoSeed", "lowPerformance", "strangeHud",
 		"mvmTimer", "mvmTimerClock", "mvmTimes", "mvmTimesPr", "mvmTimesWr", "mvmTimesStars"
 	};
 	for (int i = 0; i < sizeof(keys); i++)
@@ -330,6 +331,22 @@ static bool Settings_OpenChoice(int client, const char[] key)
 	{
 		strcopy(command, sizeof(command), "sm_sheen");
 		strcopy(list, sizeof(list), StrEqual(key, "killstreakSheen") ? "sheen" : "effect");
+	}
+	else if (StrEqual(key, "bodySize"))
+	{
+		strcopy(command, sizeof(command), "sm_resizeme");
+	}
+	else if (StrEqual(key, "headSize"))
+	{
+		strcopy(command, sizeof(command), "sm_head");
+	}
+	else if (StrEqual(key, "torsoSize"))
+	{
+		strcopy(command, sizeof(command), "sm_torso");
+	}
+	else if (StrEqual(key, "handSize"))
+	{
+		strcopy(command, sizeof(command), "sm_hands");
 	}
 	if (command[0] == '\0' || !CommandExists(command))
 	{

@@ -6,6 +6,7 @@
 //   - progress scaling (scale.sp, #139): titan_mvm_scale_progress 2 runs it on every mvm_ map;
 //   - the !upgrades menu (upgrade-menu.sp): any map that switches to a custom upgrade list;
 //   - mission challenges (titan-mvm-challenges): a configs/mvm-challenges/<map>.cfg per map.
+//   - the buff briefcase (ma-bonus.sp, #1792): the plugin's own, as the maps have no buff intel.
 // Machine Attacks maps only, as they are the maps' entities or story: the buff intel (ma-intel.sp,
 // the maps' RED item_teamflags), the episode 7 and 8 upgrade lists (the maps' logic switches the
 // station to scripts/ma_pu), the story boss (titan-legends), the episode XP (titan-economy) and
@@ -50,9 +51,9 @@ public Action Timer_MaVanillaLog(Handle timer)
 	ConVar progress = FindConVar("titan_mvm_scale_progress");
 	int mode = progress == null ? 0 : progress.IntValue;
 	bool progressOn = mode == 2 || (mode == 1 && ma);
-	LogMessage("Machine Attacks features (#307) on %s (%s): Chaos vote %s, progress scaling %s, !upgrades menu on, buff intel %s",
+	LogMessage("Machine Attacks features (#307) on %s (%s): Chaos vote %s, progress scaling %s, !upgrades menu on, buff intel %s, buff briefcase (#1792) %s",
 		map, ma ? "Machine Attacks map" : "other map",
-		Chaos_Here() ? "on" : "off", progressOn ? "on" : "off", ma ? "on" : "off (needs the map's flags)");
+		Chaos_Here() ? "on" : "off", progressOn ? "on" : "off", ma ? "on" : "off (needs the map's flags)", MaBonus_Here() ? "on" : "off");
 	if (ma)
 	{
 		ConVar invaders = FindConVar("tf_mvm_max_invaders");

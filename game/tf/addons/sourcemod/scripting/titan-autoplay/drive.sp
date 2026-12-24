@@ -88,7 +88,7 @@ static float AngleDiff(float a, float b)
 	return diff;
 }
 
-/** Where to step now: along the route, or straight ahead when that is all there is. */
+/** Where to step now: along the route, or straight at the goal when it is near. */
 static bool Drive_Step(int client, const float origin[3], float step[3], int &how)
 {
 	how = 0;
@@ -114,7 +114,7 @@ static bool Drive_Step(int client, const float origin[3], float step[3], int &ho
 		return true;
 	}
 	// No route: near the goal walk straight at it.
-	if (dist < 300.0 || Nav_Areas() == 0)
+	if (dist < 300.0)
 	{
 		step = goal;
 		return true;

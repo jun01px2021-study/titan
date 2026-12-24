@@ -108,6 +108,8 @@ export const gameSettingsSchema = z
 		bunnyHop: z.boolean(),
 		// Hats on the player's buildings (#1494)
 		buildingHats: z.boolean(),
+		// A bot plays for an AFK player (#1417)
+		afkAutoplay: z.boolean(),
 		// A busier server is offered to an AFK player (#181)
 		afkServerOffer: z.boolean(),
 		// AFK players move to a server that needs players (#1691)
@@ -123,6 +125,12 @@ export const gameSettingsSchema = z
 		dropXp: zeroTo(3),
 		// Footprints, by the number of the shared list (#1494)
 		footprints: zeroTo(18),
+		// Rainbow outline and the Titan+ sizes; 0 is the normal size (#1376)
+		glow: z.boolean(),
+		bodySize: zeroTo(4),
+		handSize: zeroTo(4),
+		headSize: zeroTo(4),
+		torsoSize: zeroTo(4),
 		// Field of view on every server; 0 = the game's own, under 20 counts as 0
 		fov: z.number().int().min(0).max(130),
 		globalChat: z.boolean(),

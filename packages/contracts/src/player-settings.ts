@@ -12,6 +12,7 @@
 
 import { FEED_SETTINGS } from "./feed-settings";
 import {
+	AFK_SETTINGS,
 	CHAT_PREFIXES,
 	colour,
 	colourNames,
@@ -24,6 +25,7 @@ import {
 	pick,
 	rows,
 	type SettingSurface,
+	SIZE_SETTINGS,
 	TRADE_OFFER_SETTINGS,
 } from "./player-setting-types";
 
@@ -116,14 +118,7 @@ export const PLAYER_SETTINGS = [
 			description:
 				"Your buildings wear hats, on the servers that have building hats. In game: !buildinghats.",
 		}),
-		flag("afkServerOffer", "AFK Server Offers", true, {
-			description:
-				"When you are AFK on a quiet server, offer you a busier one. In game: !hop lists them all.",
-		}),
-		flag("autoSeed", "Auto Seed", false, {
-			description:
-				"While you are AFK, move to the server that needs players most, for extra XP. You get a warning first and can cancel. In game: !autoseed.",
-		}),
+		...AFK_SETTINGS,
 	]),
 	...rows("hud", GAME, [
 		flag("targetHud", "Target Hud", true),
@@ -276,7 +271,12 @@ export const PLAYER_SETTINGS = [
 			description:
 				"Golden and Ice skins cover your weapons too. In game: !skins.",
 		}),
+		flag("glow", "Glow", false, {
+			description:
+				"A rainbow outline around you, on servers that have it. In game: !glow.",
+		}),
 	]),
+	...rows("items", GAME, SIZE_SETTINGS, "plus"),
 	...rows("sounds", GAME, [
 		flag("mute", "Custom Item Sounds", false, {
 			description:

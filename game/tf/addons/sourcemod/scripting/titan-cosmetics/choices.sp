@@ -12,7 +12,8 @@
 // The account wins when a player joins; a change made with the old plugin's command (such as
 // !buildinghats) goes to the account within CHOICES_POLL seconds. The footprints and killstreak
 // plugins are replaced by footprints.sp and killstreak.sp, which own their commands. The pet
-// of pets_tf2 is kept the same way by pets.sp (#419).
+// of pets_tf2 is kept the same way by pets.sp (#419). The sizes and the glow had no saved
+// value at all: resize.sp and glow.sp (#1376).
 //
 // Carry-over, once per player and server (cookie titan_choices, see CARRIED_*): what a player had already
 // chosen here goes to the account with the time they chose it, so the newest choice of all
@@ -246,6 +247,8 @@ public Action Choices_Poll(Handle timer)
 			Choices_Update(client);
 			Footprints_Update(client);
 			Killstreak_Update(client);
+			Resize_Sync(client, false);
+			Glow_Sync(client, false);
 		}
 	}
 	return Plugin_Continue;
@@ -383,9 +386,11 @@ static void Choices_LogLoaded(int client)
 	TitanAPI_GetSetting(client, "saySounds", sounds);
 	TitanAPI_GetSetting(client, "saySoundsChat", messages);
 	TitanAPI_GetSetting(client, "sprayRulesSeen", rules);
+	char look[48];
+	bool hasLook = Resize_Describe(client, look, sizeof(look));
 	char pet[48];
 	bool hasPet = Pets_Describe(client, pet, sizeof(pet));
-	if (skins[0] == '\0' && !hasPet && !footprints && !amount && !sheen && !effect && hats && sounds && messages && !rules)
+	if (skins[0] == '\0' && !hasPet && !hasLook && !footprints && !amount && !sheen && !effect && hats && sounds && messages && !rules)
 	{
 		return;
 	}
@@ -393,8 +398,8 @@ static void Choices_LogLoaded(int client)
 	{
 		strcopy(skins, sizeof(skins), "none");
 	}
-	LogMessage("choices: %L loaded from the account: skins=%s footprints=%d killstreak=%d sheen=%d effect=%d buildinghats=%d saysounds=%d/%d sprayrules=%d %s",
-		client, skins, footprints, amount, sheen, effect, hats, sounds, messages, rules, pet);
+	LogMessage("choices: %L loaded from the account: skins=%s footprints=%d killstreak=%d sheen=%d effect=%d buildinghats=%d saysounds=%d/%d sprayrules=%d %s %s",
+		client, skins, footprints, amount, sheen, effect, hats, sounds, messages, rules, look, pet);
 }
 
 /* ----------------------------------- menu ---------------------------------- */

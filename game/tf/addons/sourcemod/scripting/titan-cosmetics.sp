@@ -16,10 +16,11 @@
 // Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_menu, skin_apply, skin_statue, skin_cast_data,
 // skin_cast, skin_stock, skin_copy, skin_covers, skin_weapons, skin_worn, skin_robot, ragdolls, body, respawn_data, respawn, thirdperson, taunt_data,
 // taunt, taunt_loadout, custom_taunts_rows, custom_taunts_owned, custom_taunts_dance, custom_taunts, pose, zombie,
-// speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets.
+// speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets, resize, glow.
 //
 // Footprints, killstreaks, sheens, building hats, say sounds, the spray rules and the pet used
 // to be saved per server by other plugins; choices.sp and pets.sp keep them on the account.
+// The Titan+ sizes and the glow were forgotten at each map change: resize.sp, glow.sp (#1376).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -108,6 +109,8 @@
 #include "titan-cosmetics/footprints.sp"
 #include "titan-cosmetics/killstreak.sp"
 #include "titan-cosmetics/pets.sp"
+#include "titan-cosmetics/resize.sp"
+#include "titan-cosmetics/glow.sp"
 
 public Plugin myinfo =
 {
@@ -159,6 +162,8 @@ public void OnPluginStart()
 	Choices_Init();
 	Footprints_Init();
 	Killstreak_Init();
+	Resize_Init();
+	Glow_Init();
 
 	HookEvent("player_spawn", Event_PlayerSpawn);
 	HookEvent("player_death", Event_PlayerDeath);
@@ -259,6 +264,8 @@ public void OnClientDisconnect(int client)
 	Choices_Reset(client);
 	Footprints_Reset(client);
 	Killstreak_Reset(client);
+	Resize_Reset(client);
+	Glow_Reset(client);
 	Cosmetics_ResetClient(client);
 }
 
@@ -294,6 +301,8 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 		Choices_Update(client);
 		Footprints_Update(client);
 		Killstreak_Update(client);
+		Resize_Sync(client, false);
+		Glow_Sync(client, false);
 	}
 	else if (StrEqual(section, "inventory"))
 	{
@@ -348,6 +357,8 @@ public void Frame_SpawnChoices(int userid)
 	{
 		Footprints_Apply(client);
 		Killstreak_OnSpawn(client);
+		Resize_Sync(client, true);
+		Glow_Sync(client, true);
 	}
 }
 

@@ -1827,6 +1827,38 @@
 			"plugin": "titan-mvm"
 		},
 		{
+			"default": "1",
+			"description": "A buff briefcase for the defenders during waves, on MvM maps other than Machine Attacks (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_ma_bonus",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "90",
+			"description": "Seconds between two buff briefcases while a wave runs",
+			"max": "600",
+			"min": "30",
+			"name": "titan_mvm_ma_bonus_every",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "45",
+			"description": "Seconds a buff briefcase lies on the map before it goes",
+			"max": "300",
+			"min": "10",
+			"name": "titan_mvm_ma_bonus_stay",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "8",
+			"description": "Seconds the buff of a briefcase lasts",
+			"max": "30",
+			"min": "1",
+			"name": "titan_mvm_ma_bonus_seconds",
+			"plugin": "titan-mvm"
+		},
+		{
 			"default": "0",
 			"description": "Fewer robots per wave and alive at once below 6 defenders (titan_mvm_scale_count, titan_mvm_scale_alive) also on Machine Attacks maps (0 off: they keep every robot and the server's tf_mvm_max_invaders)",
 			"max": "1",
@@ -2923,11 +2955,163 @@
 			"plugin": "titan-autoplay"
 		},
 		{
-			"default": "",
-			"description": "Game modes without autoplay, by id with commas between them (jump,mge)",
-			"max": null,
-			"min": null,
-			"name": "titan_autoplay_modes_off",
+			"default": "0",
+			"description": "AFK autoplay on normal maps: KOTH, payload, CP, CTF (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_normal",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in x1000 (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_x1000",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in MvM (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_mvm",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Mann vs Mann (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_mann_vs_mann",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Attack on Teufort, with the bot of normal maps (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_attack_on_teufort",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Class Wars, with the bot of normal maps (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_class_wars",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Deathmatch, with the bot of normal maps (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_deathmatch",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Glass Attack, with the bot of normal maps (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_glass_attack",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Gun Game, with the bot of normal maps (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_gungame",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Halloween, with the bot of normal maps (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_halloween",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Huntsman Hell, with the bot of normal maps (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_huntsman_hell",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Machine Attacks, with the bot of MvM (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_machine_attacks",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Mobster VIP, with the bot of normal maps (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_mobster_vip",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in MW2, with the bot of normal maps (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_mw2",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Player Destruction, with the bot of normal maps (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_player_destruction",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Randomizer, with the bot of normal maps (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_randomizer",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Stop That Tank, with the bot of normal maps (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_stop_that_tank",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in TF:GO, with the bot of normal maps (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_tfgo",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Uberupgrades, with the bot of normal maps (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_uberupgrades",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "0",
+			"description": "AFK autoplay in Winter, with the bot of normal maps (0 off, 1 on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_mode_winter",
 			"plugin": "titan-autoplay"
 		},
 		{

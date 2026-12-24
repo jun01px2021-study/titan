@@ -145,6 +145,7 @@ describe("settings from outside the game", () => {
 	test("only a choice is stored for footprints, killstreaks, hats, say sounds, skin weapons and trade ads (#1494, #416, #1549, #1372)", async () => {
 		const { profileId, settings, sim } = await connected();
 		const defaults = {
+			afkAutoplay: true,
 			afkServerOffer: true,
 			autoSeed: false,
 			buildingHats: true,
@@ -168,6 +169,7 @@ describe("settings from outside the game", () => {
 		}
 		sim.emit("player.settings.set", A, {
 			patch: {
+				afkAutoplay: 0,
 				afkServerOffer: 0,
 				autoSeed: 1,
 				buildingHats: 0,
@@ -186,6 +188,7 @@ describe("settings from outside the game", () => {
 		});
 		await sim.flush();
 		expect(await settings()).toMatchObject({
+			afkAutoplay: false,
 			afkServerOffer: false,
 			autoSeed: true,
 			buildingHats: false,
@@ -202,6 +205,42 @@ describe("settings from outside the game", () => {
 			strangeHud: false,
 			tradeAds: false,
 		});
+	});
+
+	test("sizes and glow follow the account; a missing or broken value is the normal look (#1376)", async () => {
+		const { profileId, settings, sim } = await connected();
+		const normal = {
+			bodySize: 0,
+			glow: false,
+			handSize: 0,
+			headSize: 0,
+			torsoSize: 0,
+		};
+		expect(await settings()).toMatchObject(normal);
+		const stored = await ProfileModel.findById(profileId).lean();
+		for (const key of Object.keys(normal)) {
+			expect(stored?.gameSettings ?? {}).not.toHaveProperty(key);
+		}
+		sim.emit("player.settings.set", A, {
+			patch: { bodySize: 2, glow: 1, headSize: 4 },
+		});
+		await sim.flush();
+		expect(await settings()).toMatchObject({
+			...normal,
+			bodySize: 2,
+			glow: true,
+			headSize: 4,
+		});
+		// The newest choice wins, wherever it was made.
+		await savePlayerSettings(
+			profileId,
+			{ bodySize: 0, glow: false },
+			new Date(Date.now() + 1000)
+		);
+		expect(await settings()).toMatchObject({ ...normal, headSize: 4 });
+		expect(
+			settingsBody({ gameSettings: { bodySize: 9, glow: "yes" } })
+		).toMatchObject(normal);
 	});
 
 	test("a choice carried over from a game server counts from when it was made (#1494)", async () => {

@@ -99,6 +99,11 @@ public Action Command_Trial(int args)
 		PrintToServer("[titan-autoplay] a trial is running.");
 		return Plugin_Handled;
 	}
+	if (Nav_Areas() <= 0)
+	{
+		PrintToServer("[titan-autoplay] trial refused: no nav mesh on this map.");
+		return Plugin_Handled;
+	}
 	s_iBots = args >= 1 ? GetCmdArgInt(1) : 6;
 	s_flSeconds = args >= 2 ? GetCmdArgFloat(2) : 25.0;
 	if (s_iBots < 1 || s_iBots > 24 || s_flSeconds < 5.0 || s_flSeconds > 120.0)

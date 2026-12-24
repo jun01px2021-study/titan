@@ -86,7 +86,8 @@ static int s_iScript = INVALID_ENT_REFERENCE;
 static char s_sEvent[32];       // the event answers come back in
 static char s_sReply[1200];
 static int s_iAskTick = -1;     // one route a tick, for everyone together
-static int s_iAreas = -1;       // nav areas on this map, -1 = not asked yet
+static int s_iAreas = -1;       // nav areas on this map, -1 = no answer yet
+static bool s_bNoMeshSaid;      // the log has the line of Nav_Ready for this map
 static Profiler s_hProf;
 
 // Trial numbers.
@@ -114,6 +115,7 @@ void Nav_OnMapStart()
 {
 	s_iScript = INVALID_ENT_REFERENCE;
 	s_iAreas = -1;
+	s_bNoMeshSaid = false;
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		Nav_Forget(i);
@@ -193,20 +195,31 @@ static bool Nav_Run(const char[] cmd)
 	return s_sReply[0] != '\0';
 }
 
-/** Nav areas on this map; 0 without a nav mesh. */
+/** Nav areas on this map; 0 without a nav mesh, -1 while TF2 gives no answer. */
 int Nav_Areas()
 {
-	if (s_iAreas < 0)
+	if (s_iAreas < 0 && Nav_Run("TA_Count()"))
 	{
-		s_iAreas = 0;
-		if (Nav_Run("TA_Count()"))
-		{
-			int at = 4, skip;
-			at += StringToIntEx(s_sReply[at], skip);
-			StringToIntEx(s_sReply[at], s_iAreas);
-		}
+		int at = 4, skip;
+		at += StringToIntEx(s_sReply[at], skip);
+		StringToIntEx(s_sReply[at], s_iAreas);
 	}
 	return s_iAreas;
+}
+
+/** Can a bot walk on this map? If not, the log says why, once a map. */
+bool Nav_Ready()
+{
+	int areas = Nav_Areas();
+	if (areas <= 0 && !s_bNoMeshSaid)
+	{
+		s_bNoMeshSaid = true;
+		char map[PLATFORM_MAX_PATH];
+		GetCurrentMap(map, sizeof(map));
+		LogMessage("autoplay stays off on %s: %s (#1417)", map,
+			areas == 0 ? "the map has no nav mesh" : "TF2 did not say whether it has a nav mesh");
+	}
+	return areas > 0;
 }
 
 /** A new route from `from` to `goal`. False when there is none (or not this tick). */
@@ -214,7 +227,7 @@ bool Nav_Ask(int client, const float from[3], const float goal[3])
 {
 	float now = GetGameTime();
 	int tick = GetGameTickCount();
-	if (now < g_Route[client].nextAsk || s_iAskTick == tick || Nav_Areas() == 0)
+	if (now < g_Route[client].nextAsk || s_iAskTick == tick || Nav_Areas() <= 0)
 	{
 		return false;
 	}

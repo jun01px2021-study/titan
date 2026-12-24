@@ -29,6 +29,7 @@
 // this server in the admin panel, and the files of those that do not ship with the servers (#1488).
 // ma-intel lets RED humans take the buff intel of the Machine Attacks maps,
 // which MvM itself never lets defenders pick up (#987).
+// ma-bonus and ma-bonus-pure: a buff briefcase for the defenders on the other MvM maps (#1792).
 // chaos, chaos-pure and chaos-effects: Chaos mode in every MvM game (#1645),
 // voted on with !chaos, with an effect vote every minute (#693).
 // chaos-mission: where Chaos may run, judged on the mission running now (#1291).
@@ -130,6 +131,8 @@
 #include "titan-mvm/scale-wave.sp"
 #include "titan-mvm/ma-intel.sp"
 #include "titan-mvm/ma-intel-near.sp"
+#include "titan-mvm/ma-bonus-pure.sp"
+#include "titan-mvm/ma-bonus.sp"
 #include "titan-mvm/ma-vanilla.sp"
 #include "titan-mvm/chaos-pure.sp"
 #include "titan-mvm/chaos.sp"
@@ -236,6 +239,7 @@ public void OnPluginStart()
 	Novus_Init();
 	Scale_Init();
 	MaIntel_Init();
+	MaBonus_Init();
 	MaVanilla_Init();
 	ScaleTank_Init();
 	Chaos_Init();
@@ -310,6 +314,7 @@ public void OnMapStart()
 	Scale_Reset();
 	Scale_Update();
 	MaIntel_OnMapStart();
+	MaBonus_OnMapStart();
 	Chaos_OnMapStart();
 	Ready_OnMapStart();
 	Stall_OnMapStart();
@@ -361,6 +366,7 @@ public void OnMapEnd()
 public void OnPluginEnd()
 {
 	Scale_Reset();
+	MaBonus_OnPluginEnd();
 	Charge_OnPluginEnd();
 	Boss_OnPluginEnd();
 	Last_OnPluginEnd();

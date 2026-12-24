@@ -6,9 +6,12 @@ import { Schema } from "mongoose";
 
 export const gameSettingsSchema = new Schema(
 	{
+		afkAutoplay: { type: Boolean }, // (new) a bot plays for the AFK player on servers that have it, on unless turned off (#1417)
 		afkServerOffer: { type: Boolean }, // (new) a busier server is offered to an AFK player, on unless turned off (#181)
 		autoConvert: { default: false, type: Boolean }, // autoconvert
 		autoSeed: { type: Boolean }, // (new) move to a server that needs players while AFK, off unless turned on (#1691)
+		// Sizes and glow (#1376) have no default, so only a choice is stored.
+		bodySize: { max: 4, min: 0, type: Number }, // (new) Titan+ body size, 0 normal
 		botChat: { default: true, type: Boolean }, // botchat
 		challengeNotifications: { default: true, type: Boolean }, // challengenotifications
 		bunnyHop: { default: true, type: Boolean }, // (new) bunny hopping on servers that have it (!bhop)
@@ -23,7 +26,10 @@ export const gameSettingsSchema = new Schema(
 		footprints: { max: 18, min: 0, type: Number }, // (new) footprints, 0 off, 18 random
 		fov: { default: 0, max: 130, min: 0, type: Number }, // (new) field of view on every server, 0 = the game's own
 		globalChat: { default: true, type: Boolean }, // globalchat
+		glow: { type: Boolean }, // (new) rainbow outline around the player, off unless turned on (#1376)
 		gravestones: { default: true, type: Boolean }, // (new) players' gravestones shown (#255)
+		handSize: { max: 4, min: 0, type: Number }, // (new) Titan+ hand size, 0 normal
+		headSize: { max: 4, min: 0, type: Number }, // (new) Titan+ head size, 0 normal
 		helpMenu: { default: true, type: Boolean }, // helpmenu
 		hideChat: { default: false, type: Boolean }, // hidechat
 		hideEffects: { default: false, type: Boolean }, // hideeffects
@@ -90,6 +96,7 @@ export const gameSettingsSchema = new Schema(
 		targetHudSpawn: { default: true, type: Boolean }, // targethudspawn
 		thirdPerson: { default: false, type: Boolean }, // thirdperson
 		tips: { default: true, type: Boolean }, // tips
+		torsoSize: { max: 4, min: 0, type: Number }, // (new) Titan+ torso size, 0 normal
 		tradeAds: { type: Boolean }, // (new) Titan+ trade ads in chat, on unless turned off
 		unreadNotifications: { default: true, type: Boolean }, // unreadnotifications
 		voiceChat: { default: true, type: Boolean }, // (new) teammates' voice commands in chat

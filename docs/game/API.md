@@ -317,6 +317,21 @@ Payload:
     "patch": {
       "type": "object",
       "properties": {
+        "afkAutoplay": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "afkServerOffer": {
           "anyOf": [
             {
@@ -361,6 +376,11 @@ Payload:
               "const": 1
             }
           ]
+        },
+        "bodySize": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
         },
         "botChat": {
           "anyOf": [
@@ -496,6 +516,21 @@ Payload:
             }
           ]
         },
+        "glow": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "gravestones": {
           "anyOf": [
             {
@@ -510,6 +545,16 @@ Payload:
               "const": 1
             }
           ]
+        },
+        "handSize": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "headSize": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
         },
         "helpMenu": {
           "anyOf": [
@@ -1258,6 +1303,11 @@ Payload:
             }
           ]
         },
+        "torsoSize": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
         "tradeAds": {
           "anyOf": [
             {
@@ -1839,6 +1889,9 @@ Hot paths: none
 {
   "type": "object",
   "properties": {
+    "afkAutoplay": {
+      "type": "boolean"
+    },
     "afkServerOffer": {
       "type": "boolean"
     },
@@ -1847,6 +1900,11 @@ Hot paths: none
     },
     "autoSeed": {
       "type": "boolean"
+    },
+    "bodySize": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
     },
     "botChat": {
       "type": "boolean"
@@ -1898,8 +1956,21 @@ Hot paths: none
     "globalChat": {
       "type": "boolean"
     },
+    "glow": {
+      "type": "boolean"
+    },
     "gravestones": {
       "type": "boolean"
+    },
+    "handSize": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "headSize": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
     },
     "helpMenu": {
       "type": "boolean"
@@ -2132,6 +2203,11 @@ Hot paths: none
     "tips": {
       "type": "boolean"
     },
+    "torsoSize": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
     "tradeAds": {
       "type": "boolean"
     },
@@ -2151,9 +2227,11 @@ Hot paths: none
     }
   },
   "required": [
+    "afkAutoplay",
     "afkServerOffer",
     "autoConvert",
     "autoSeed",
+    "bodySize",
     "botChat",
     "buildingHats",
     "bunnyHop",
@@ -2167,7 +2245,10 @@ Hot paths: none
     "footprints",
     "fov",
     "globalChat",
+    "glow",
     "gravestones",
+    "handSize",
+    "headSize",
     "helpMenu",
     "hideChat",
     "hideEffects",
@@ -2232,6 +2313,7 @@ Hot paths: none
     "targetHudSpawn",
     "thirdPerson",
     "tips",
+    "torsoSize",
     "tradeAds",
     "unreadNotifications",
     "voiceChat",

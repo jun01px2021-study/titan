@@ -9,7 +9,11 @@
 // Medics. While the bot plays nothing counts (titan-api drops it, see
 // include/titan/autoplay.inc).
 //
-// Modules (titan-autoplay/*.sp): nav (routes), sense (enemies, pickups), goal
+// Off by default. It plays when titan_autoplay_enabled and the setting of the
+// running mode are on (modes.sp), the map has a nav mesh and the player has not
+// turned it off (account setting afkAutoplay).
+//
+// Modules (titan-autoplay/*.sp): modes (list of modes), nav (routes), sense (enemies, pickups), goal
 // (objective), class (weapons, heal, build, disguise), drive (keys of a tick),
 // trial (measuring run with bots on an empty server).
 #pragma semicolon 1
@@ -25,6 +29,7 @@
 #include <titan/common/chat>
 #include <titan/common/entity>
 #undef REQUIRE_PLUGIN
+#include <titan/api>
 #include <titan/chat>
 #include <titan/modes>
 #include <titan/afk>
@@ -35,10 +40,11 @@
 #define AUTOPLAY_WAIT 3.0
 /** Mouse counts moved within a second that mean somebody is there. */
 #define AUTOPLAY_MOUSE 12
+/** The player's own switch (packages/contracts/src/player-settings.ts). */
+#define AUTOPLAY_SETTING "afkAutoplay"
 #define AUTOPLAY_KEYS (IN_FORWARD | IN_BACK | IN_MOVELEFT | IN_MOVERIGHT | IN_JUMP | IN_DUCK | IN_ATTACK | IN_ATTACK2 | IN_ATTACK3 | IN_RELOAD | IN_USE)
 
 ConVar g_cvEnabled;
-ConVar g_cvModes;
 
 bool g_bPlaying[MAXPLAYERS + 1];
 static float s_flAwayAt[MAXPLAYERS + 1];   // game time the player went AFK, 0 = here
@@ -46,12 +52,11 @@ static float s_flPlaySince[MAXPLAYERS + 1];
 static int s_iHeld[MAXPLAYERS + 1];        // real keys that were down when the bot took over
 static int s_iMouse[MAXPLAYERS + 1];
 static float s_flMouseAt[MAXPLAYERS + 1];
-static bool s_bModeOn;
-static char s_sMode[64];
 static GlobalForward s_hFwdStart;
 static GlobalForward s_hFwdStop;
 static Profiler s_hCost;
 
+#include "titan-autoplay/modes.sp"
 #include "titan-autoplay/nav.sp"
 #include "titan-autoplay/sense.sp"
 #include "titan-autoplay/goal.sp"
@@ -87,8 +92,7 @@ public void OnPluginStart()
 {
 	g_cvEnabled = CreateConVar("titan_autoplay_enabled", "0",
 		"A bot plays for AFK players (#1417): 0 off, 1 on", _, true, 0.0, true, 1.0);
-	g_cvModes = CreateConVar("titan_autoplay_modes_off", "",
-		"Game modes without autoplay, by id with commas between them (jump,mge)");
+	Modes_Init();
 	s_hCost = new Profiler();
 	Nav_Init();
 	Trial_Init();
@@ -121,8 +125,8 @@ public void OnMapStart()
 
 public void OnConfigsExecuted()
 {
-	Autoplay_ReadMode();
-	LogMessage("autoplay ready: mode=%s on=%d mvm=%d nav areas=%d (#1417)", s_sMode[0] != '\0' ? s_sMode : "none", s_bModeOn, Goal_IsMvM(), Nav_Areas());
+	Modes_Read();
+	LogMessage("autoplay ready: enabled=%d mode=%s on=%d mvm=%d nav areas=%d (#1417)", g_cvEnabled.BoolValue, g_sMode, Modes_IsOn(), Goal_IsMvM(), Nav_Areas());
 }
 
 public void OnMapEnd()
@@ -147,31 +151,9 @@ public void OnClientDisconnect(int client)
 
 public void TitanMode_OnChanged(const char[] id, const char[] gamemode)
 {
-	Autoplay_ReadMode();
+	Modes_Read();
 	// titan-modes knows the mode a moment after the map's configs.
-	LogMessage("autoplay mode=%s on=%d", s_sMode[0] != '\0' ? s_sMode : "none", s_bModeOn);
-}
-
-/** Autoplay plays the modes it has a behaviour for, minus titan_autoplay_modes_off. */
-static void Autoplay_ReadMode()
-{
-	s_sMode[0] = '\0';
-	if (GetFeatureStatus(FeatureType_Native, "TitanMode_GetId") == FeatureStatus_Available)
-	{
-		TitanMode_GetId(s_sMode, sizeof(s_sMode));
-	}
-	s_bModeOn = s_sMode[0] == '\0' || StrEqual(s_sMode, "mvm") || StrEqual(s_sMode, "x1000");
-	char off[512], ids[48][32];
-	g_cvModes.GetString(off, sizeof(off));
-	int count = ExplodeString(off, ",", ids, sizeof(ids), sizeof(ids[]));
-	for (int i = 0; i < count; i++)
-	{
-		TrimString(ids[i]);
-		if (ids[i][0] != '\0' && StrEqual(ids[i], s_sMode))
-		{
-			s_bModeOn = false;
-		}
-	}
+	LogMessage("autoplay mode=%s on=%d", g_sMode, Modes_IsOn());
 }
 
 public void Titan_OnClientAfk(int client)
@@ -185,22 +167,31 @@ public void Titan_OnClientBack(int client)
 	Autoplay_Stop(client, "back");
 }
 
+/** The player has not turned it off. While titan-api does not know the choice, nobody plays for them. */
+static bool Autoplay_IsWanted(int client)
+{
+	int on;
+	return GetFeatureStatus(FeatureType_Native, "TitanAPI_GetSetting") == FeatureStatus_Available
+		&& TitanAPI_GetSetting(client, AUTOPLAY_SETTING, on) && on != 0;
+}
+
 /** Once a second: who starts, and who may not play on. */
 public Action Timer_Watch(Handle timer)
 {
-	bool on = g_cvEnabled.BoolValue && s_bModeOn;
+	bool on = g_cvEnabled.BoolValue && Modes_IsOn() && Nav_Ready();
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (!IsClientInGame(i) || IsFakeClient(i))
 		{
 			continue;
 		}
-		bool may = on && GetClientTeam(i) > view_as<int>(TFTeam_Spectator) && TitanAfk_Is(i);
+		bool wanted = on && Autoplay_IsWanted(i);
+		bool may = wanted && GetClientTeam(i) > view_as<int>(TFTeam_Spectator) && TitanAfk_Is(i);
 		if (g_bPlaying[i])
 		{
 			if (!may)
 			{
-				Autoplay_Stop(i, on ? "not AFK or no team" : "switched off");
+				Autoplay_Stop(i, wanted ? "not AFK or no team" : (on ? "own setting is off" : "switched off"));
 			}
 		}
 		else if (may)
@@ -226,8 +217,8 @@ static void Autoplay_Start(int client)
 	s_iHeld[client] = GetClientButtons(client);
 	s_iMouse[client] = 0;
 	SetEntProp(client, Prop_Data, "m_takedamage", 2, 1); // no AFK spawn protection in a fight
-	LogMessage("autoplay takeover %L class=%d mode=%s", client, view_as<int>(TF2_GetPlayerClass(client)), s_sMode[0] != '\0' ? s_sMode : "none");
-	Titan_PrintToChat(client, "You are AFK, so a bot plays for you. Press any key to take over.");
+	LogMessage("autoplay takeover %L class=%d mode=%s", client, view_as<int>(TF2_GetPlayerClass(client)), g_sMode);
+	Titan_PrintToChat(client, "You are AFK, so a bot plays for you. Press any key to take over. Turn this off in !settings, General.");
 	Call_StartForward(s_hFwdStart);
 	Call_PushCell(client);
 	Call_Finish();

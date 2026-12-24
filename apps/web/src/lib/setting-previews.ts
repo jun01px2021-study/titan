@@ -207,6 +207,7 @@ export const OWN_PREVIEWS: Readonly<Record<string, string>> = {
 const ACCOUNT = "About your account, not a look.";
 const ADDRESS = "An address: nothing to see.";
 const FACT = "A fact to copy, not a choice.";
+const IN_GAME = "Shows on you in game; there is no picture of it here.";
 const MESSAGES = "Picks which messages you get, not how they look.";
 const PLAY = "Changes how the game plays, not how it looks.";
 const SOUND = "A sound: nothing to see.";
@@ -258,10 +259,15 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	menu: "Opens the editor of the menu, which shows the menu itself.",
 	sfx: SOUND,
 	// Game
+	afkAutoplay: PLAY,
 	afkServerOffer: PLAY,
 	autoConvert: PLAY,
 	autoSeed: PLAY,
+	bodySize: IN_GAME,
 	bunnyHop: PLAY,
+	glow: IN_GAME,
+	handSize: IN_GAME,
+	headSize: IN_GAME,
 	levelUpSounds: SOUND,
 	loadoutPreset: "Picks a loadout; the Loadout page draws what is in it.",
 	lootSounds: SOUND,
@@ -272,6 +278,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	reloadConsumable: PLAY,
 	saySounds: SOUND,
 	seasonalMusic: SOUND,
+	torsoSize: IN_GAME,
 	volume: SOUND,
 	// Launcher
 	autoUpdateContent: "Works in the background: nothing to see.",

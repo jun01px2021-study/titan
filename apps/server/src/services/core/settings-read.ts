@@ -43,13 +43,27 @@ function runTimerOf(
 	};
 }
 
-/** What happens while AFK: offers on (#181), Auto seed off (#1691) until the player chooses. */
+/** What happens while AFK: autoplay (#1417) and offers (#181) on, Auto seed off (#1691) until the player chooses. */
 function afkOf(
 	stored: Awaited<ReturnType<typeof loadSettings>>["gameSettings"]
 ) {
 	return {
+		afkAutoplay: stored?.afkAutoplay ?? true,
 		afkServerOffer: stored?.afkServerOffer ?? true,
 		autoSeed: stored?.autoSeed ?? false,
+	};
+}
+
+/** Sizes and glow (#1376): normal size and no glow until the player chooses. */
+function sizesOf(
+	stored: Awaited<ReturnType<typeof loadSettings>>["gameSettings"]
+) {
+	return {
+		bodySize: stored?.bodySize ?? 0,
+		glow: stored?.glow ?? false,
+		handSize: stored?.handSize ?? 0,
+		headSize: stored?.headSize ?? 0,
+		torsoSize: stored?.torsoSize ?? 0,
 	};
 }
 
@@ -63,6 +77,7 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		...stored,
 		...runTimerOf(stored),
 		...afkOf(stored),
+		...sizesOf(stored),
 		mvmAutoUpgrade:
 			isFilledIn(profile, "mvmAutoUpgrade") || stored?.mvmAutoUpgrade !== false,
 		// Only a choice is stored for these, so a missing value reads as the
