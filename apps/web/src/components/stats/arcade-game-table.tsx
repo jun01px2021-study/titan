@@ -55,7 +55,9 @@ const POT_WINS: Readonly<Record<ArcadePotGame, string>> = {
 
 const FARM: Column<FarmBoardRow>[] = [num("crops", "Crops", (r) => r.harvests)];
 
+// The floor decides the order, so it comes first and is in view on a phone.
 const CLIMB: Column<ClimbBestRow>[] = [
+	num("floor", "Floor", (r) => r.floor),
 	{
 		cell: (r) => (
 			<span className="inline-flex items-center gap-2">
@@ -67,7 +69,6 @@ const CLIMB: Column<ClimbBestRow>[] = [
 		id: "class",
 		sort: (r) => classTitle(r.cls),
 	},
-	num("floor", "Floor", (r) => r.floor),
 	wideOnly({
 		align: "right",
 		cell: (r) => <ViewerDate at={r.reachedAt} />,
