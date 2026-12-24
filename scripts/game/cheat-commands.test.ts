@@ -69,12 +69,18 @@ const entries = [...list.matchAll(ENTRY_RE)].map(
 );
 const cheats = new Set(entries.map((entry) => entry.command));
 
-/** The staff commands of the plugins in this repository. */
+/**
+ * The staff commands of the plugins in this repository. Not those of Slender
+ * Fortress, whose source CI fetches: it is a mode of its own, never MvM.
+ */
 function registered(): Set<string> {
 	const names = new Set<string>();
 	for (const dir of [PLUGINS, SCRIPTING]) {
 		for (const file of readdirSync(join(ROOT, dir), { recursive: true })) {
-			const path = String(file);
+			const path = String(file).replaceAll("\\", "/");
+			if (path.startsWith("slender/source/")) {
+				continue;
+			}
 			if (path.endsWith(".sp") || path.endsWith(".inc")) {
 				for (const [, name = ""] of read(join(dir, path)).matchAll(
 					REGISTERED_RE
