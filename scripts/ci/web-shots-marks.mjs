@@ -2,11 +2,44 @@
 // "marks" of web-shots-fixtures.mjs: a made-up player with something new or
 // waiting in every section that has a mark. The pages are the live site's.
 // "refetch" first; opening a section's page clears what is new there, as on
-// the server.
+// the server. Where the live site lists the entries for everyone, the newest
+// ones are the new ones, so their cards on the page are marked too.
 
 const SEEN = /^\/api\/me\/news\/seen$/;
 const ids = (section, count) =>
 	Array.from({ length: count }, (_, n) => `test-${section}-${n + 1}`);
+
+const LISTS = "https://titan.tf/api";
+/** The public list of a section, and the ids of its newest entries. */
+const ON_PAGE = {
+	battlepass: [
+		"/progression/battlepass",
+		({ items }) => [items.find(({ ended }) => !ended) ?? items[0]],
+	],
+	events: [
+		"/events",
+		({ live }) => live.map(({ id, parentId }) => ({ id: parentId ?? id })),
+	],
+	giveaways: ["/casino/giveaways", ({ items }) => items],
+	shop: ["/commerce/shop/front", ({ newItems }) => newItems],
+	updates: ["/updates", ({ items }) => items],
+};
+
+/** Section to live ids; a list that does not answer leaves its test ids. */
+async function idsOnPage() {
+	const found = await Promise.all(
+		Object.entries(ON_PAGE).map(async ([section, [path, newest]]) => {
+			try {
+				const answer = await fetch(`${LISTS}${path}`);
+				const entries = newest(await answer.json()).filter(Boolean);
+				return [section, entries.map(({ id }) => id)];
+			} catch {
+				return [section, []];
+			}
+		})
+	);
+	return Object.fromEntries(found);
+}
 
 /** Section, how many are new, what waits. */
 const NEWS = [
@@ -32,12 +65,12 @@ const NEWS = [
 	["workshop", 1],
 ];
 
-const sectionOf = ([id, count, todo = []]) => ({
+const sectionOf = (onPage, [id, count, todo = []]) => ({
 	at: new Date().toISOString(),
 	claim: todo.length > 0,
 	count,
 	id,
-	ids: ids(id, count),
+	ids: [...(onPage[id] ?? []), ...ids(id, count)].slice(0, count),
 	...(todo.length > 0
 		? { todo: todo.map((kind) => ({ id: `test-${kind}`, kind })) }
 		: {}),
@@ -46,16 +79,20 @@ const sectionOf = ([id, count, todo = []]) => ({
 /** The set for one signed-in test player. */
 export const marks = (viewer) => () => {
 	const seen = new Set();
+	let onPage = {};
 	const news = () => ({
 		off: [],
-		sections: NEWS.map(sectionOf)
+		sections: NEWS.map((one) => sectionOf(onPage, one))
 			.map((one) => (seen.has(one.id) ? { ...one, count: 0, ids: [] } : one))
 			.filter(({ claim, count }) => claim || count > 0),
 	});
 	return {
 		reads: {
 			"/api/core/viewer": () => viewer,
-			"/api/me/news": news,
+			"/api/me/news": async () => {
+				onPage = await idsOnPage();
+				return news();
+			},
 		},
 		writes: [
 			{

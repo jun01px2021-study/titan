@@ -185,9 +185,8 @@ async function answerInBrowser(context, name) {
 				await route.abort().catch(() => undefined);
 				return;
 			}
-			await route
-				.fulfill({ json: read(live, searchParams) })
-				.catch(() => undefined);
+			const answer = await read(live, searchParams);
+			await route.fulfill({ json: answer }).catch(() => undefined);
 			console.log(`${name}: ${method} ${pathname} answered with test data`);
 			return;
 		}
