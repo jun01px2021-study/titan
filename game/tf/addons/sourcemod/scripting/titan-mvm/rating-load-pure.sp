@@ -34,6 +34,16 @@ enum struct LoadUnits
 	{
 		return this.robots + this.giants + this.tanks;
 	}
+
+	void Clear()
+	{
+		this.robots = 0.0;
+		this.health = 0.0;
+		this.giants = 0.0;
+		this.giantHealth = 0.0;
+		this.tanks = 0.0;
+		this.tankHealth = 0.0;
+	}
 }
 
 /** One WaveSpawn. The names are in lower case. */
@@ -145,6 +155,18 @@ bool Load_Readable(LoadUnits sum, int seconds)
 	float count = sum.Count();
 	return seconds >= 0 && seconds <= LOAD_SECONDS_MAX && count > 0.0 && count <= LOAD_UNITS_MAX
 		&& sum.health + sum.giantHealth + sum.tankHealth <= LOAD_HEALTH_READ;
+}
+
+/** The same. A wave it is not said of is sent as all zeros: the website gives only that wave no star times. */
+bool Load_Known(LoadUnits sum, int &seconds)
+{
+	if (Load_Readable(sum, seconds))
+	{
+		return true;
+	}
+	sum.Clear();
+	seconds = 0;
+	return false;
 }
 
 /** A sum as a whole number that fits a cell. */

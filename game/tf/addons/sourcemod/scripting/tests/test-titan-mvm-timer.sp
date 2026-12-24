@@ -134,9 +134,9 @@ void Test_Panel()
 
 void Test_PanelNew()
 {
-	Panel_Is("no times", SHOW_ALL, 0, 0, 0, true, false, TIMES_STATE_RANKED, "Wave 5\nPR  N/A\nWR  N/A\n");
+	Panel_Is("no times", SHOW_ALL, 0, 0, 0, true, false, TIMES_STATE_RANKED, "Wave 5  no star times\nPR  none yet\nWR  none yet\n");
 	Panel_Is("no time of the player", SHOW_ALL, 0, 125004, 65250, true, false, TIMES_STATE_RANKED,
-		"Wave 5\nPR  N/A\nWR  2:05.004 (-0:59.754)  Medic\n");
+		"Wave 5  no star times\nPR  none yet\nWR  2:05.004 (-0:59.754)  Medic\n");
 }
 
 void Test_PanelSettings()
@@ -145,7 +145,7 @@ void Test_PanelSettings()
 	Panel_Is("WR", TIMER_SHOW_WR, 151500, 125004, 65250, true, true, TIMES_STATE_RANKED, "Wave 5\nWR  2:05.004 (-0:59.754)  Medic\n");
 	Panel_Is("stars", TIMER_SHOW_STARS, 151500, 125004, 65250, true, true, TIMES_STATE_RANKED, "Wave 5  ★★★★★ 1:10\n");
 	Panel_Is("all off", 0, 151500, 125004, 65250, true, true, TIMES_STATE_RANKED, "");
-	Panel_Is("only stars, not known", TIMER_SHOW_STARS, 151500, 125004, 65250, true, false, TIMES_STATE_UNRANKED, "");
+	Panel_Is("only stars, not known", TIMER_SHOW_STARS, 151500, 125004, 65250, true, false, TIMES_STATE_UNRANKED, "Wave 5 (unranked)  no star times\n");
 }
 
 static void Stars_Is(const char[] label, int ms, const char[] want)
@@ -173,7 +173,7 @@ static void Join_Is(const char[] label, const char[] wave, const char[] mission,
 
 void Test_JoinPanel()
 {
-	Join_Is("a blank line before the mission", "Wave 5\nWR  N/A\n", "Mission\nWR  N/A\n", "Wave 5\nWR  N/A\n \nMission\nWR  N/A\n");
+	Join_Is("a blank line before the mission", "Wave 5\nWR  none yet\n", "Mission\nWR  none yet\n", "Wave 5\nWR  none yet\n \nMission\nWR  none yet\n");
 	Join_Is("the wave alone", "Wave 5\n", "", "Wave 5\n");
 	Join_Is("the mission alone", "", "Mission\n", "Mission\n");
 	Join_Is("nothing", "", "", "");
@@ -197,9 +197,9 @@ void Test_PanelRoom()
 {
 	int limits[RATING_TIMES] = { 40000, 41000, 42000, 43000 };
 	char wave[256], mission[256], both[256];
-	Timer_PanelText("Wave 10", SHOW_ALL, 43100123, 43100123, "12345678", 36000000, true, true, limits, TIMES_STATE_RANKED, wave, sizeof(wave));
+	Timer_PanelText("Wave 181", SHOW_ALL, 43100123, 43100123, "12345678", 36000000, true, true, limits, TIMES_STATE_RANKED, wave, sizeof(wave));
 	AssertStrEq("a holder that fits", wave,
-		"Wave 10  ★★★★★ 11:06:40\nPR  11:58:20.123 (-1:58:20.123)\nWR  11:58:20.123 (-1:58:20.123)  12345678\n");
+		"Wave 181  ★★★★★ 11:06:40\nPR  11:58:20.123 (-1:58:20.123)\nWR  11:58:20.123 (-1:58:20.123)  12345678\n");
 	Timer_PanelText("Mission", SHOW_ALL, 43100123, 43100123, "12345678901234567890", 36000000, true, true, limits, TIMES_STATE_UNRANKED, mission, sizeof(mission));
 	AssertStrEq("a holder that does not fit", mission,
 		"Mission (unranked)  ★★★★★ 11:06:40\nPR  11:58:20.123 (-1:58:20.123)\nWR  11:58:20.123 (-1:58:20.123)\n");

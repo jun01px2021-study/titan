@@ -7,15 +7,18 @@
 // Robots and whole groups take what they do not say themselves from their "Template". Support
 // robots are not counted, they come until the wave is won. Read once per mission.
 //
-// Some missions say nothing of their length: the Machine Attacks story, where robots come as the
-// team moves on, and waves that a script ends (Load_Readable). They are not sent either.
+// A wave can say nothing of its length, as when a script ends it (Load_Readable): it is sent as all
+// zeros and only it has no star times. Missions that say it of no wave are not sent, nor is the
+// Machine Attacks story, where robots come as the team moves on.
 //
 // Log line (grep "rating:"):
 //   rating: read <file>: <n> waves, <r> robots, <g> giants, <t> tanks, <h> health, <s> s to spawn
-//   rating: <file> does not say how long wave <n> takes, no star times from it
+//   rating: <file> does not say how long wave <n>[, <n>] takes, no star times for it
+//   rating: <file> does not say how long it takes, no star times from it
+//   rating: <file> has more waves than the website takes (<n>), no star times from it
 
 #define LOAD_DEPTH 8      // templates of templates
-#define LOAD_WAVES 100    // most waves the website takes
+#define LOAD_EVENT_WAVES 16 // most waves in an event: one has room for 8 KB, and a wave takes 110 bytes
 
 /** A robot as its section or template has it. */
 enum struct LoadBot
@@ -53,6 +56,19 @@ void Load_AddTo(JSONObject payload, int team)
 	load.Set("waves", s_hLoadWaves);
 	payload.Set("load", load);
 	delete load;
+}
+
+/**
+ * The same for an event. A long mission is left out, as the website refuses an event that is too large:
+ * it then takes what the last question for star times told it of the mission.
+ */
+void Load_AddToEvent(JSONObject payload, int team)
+{
+	Load_Read();
+	if (s_hLoadWaves != null && s_hLoadWaves.Length <= LOAD_EVENT_WAVES)
+	{
+		Load_AddTo(payload, team);
+	}
 }
 
 /** Adds "mods": what changes a run (mvm-estimate.ts has their names). */
@@ -162,7 +178,7 @@ static void Load_Templates(KeyValues kv, bool groups)
 
 static void Load_Waves(KeyValues kv, const char[] path)
 {
-	char name[64];
+	char name[64], missing[96];
 	if (!kv.GotoFirstSubKey())
 	{
 		return;
@@ -201,6 +217,11 @@ static void Load_Waves(KeyValues kv, const char[] path)
 		Load_WaveUnits(spawns, sum);
 		int last = Load_WaveSeconds(spawns);
 		delete spawns;
+		if (!Load_Known(sum, last))
+		{
+			unknown++;
+			Format(missing, sizeof(missing), "%s%s%d", missing, missing[0] == '\0' ? "" : ", ", waves.Length + 1);
+		}
 		JSONObject wave = new JSONObject();
 		wave.SetInt("robots", Load_Whole(sum.robots));
 		wave.SetInt("health", Load_Whole(sum.health));
@@ -211,10 +232,6 @@ static void Load_Waves(KeyValues kv, const char[] path)
 		wave.SetInt("spawnSec", last);
 		waves.Push(wave);
 		delete wave;
-		if (unknown == 0 && (!Load_Readable(sum, last) || waves.Length > LOAD_WAVES))
-		{
-			unknown = waves.Length;
-		}
 		all.Add(sum, 1.0);
 		seconds += last;
 	}
@@ -223,12 +240,20 @@ static void Load_Waves(KeyValues kv, const char[] path)
 	int count = waves.Length;
 	LogMessage("rating: read %s: %d waves, %d robots, %d giants, %d tanks, %d health, %d s to spawn", path, count, Load_Whole(all.robots),
 		Load_Whole(all.giants), Load_Whole(all.tanks), Load_Whole(all.health + all.giantHealth + all.tankHealth), seconds);
-	if (unknown > 0 || Mvm_MapContains("mvm_ma_"))
+	if (count > TIMES_WAVES)
 	{
-		LogMessage("rating: %s does not say how long wave %d takes, no star times from it", path, unknown > 0 ? unknown : 1);
+		LogMessage("rating: %s has more waves than the website takes (%d), no star times from it", path, count);
 	}
-	else if (count > 0)
+	else if (unknown == count || Mvm_MapContains("mvm_ma_"))
 	{
+		LogMessage("rating: %s does not say how long it takes, no star times from it", path);
+	}
+	else
+	{
+		if (unknown > 0)
+		{
+			LogMessage("rating: %s does not say how long wave %s takes, no star times for it", path, missing);
+		}
 		s_hLoadWaves = waves;
 		return;
 	}

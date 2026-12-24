@@ -12,6 +12,13 @@
 /** Room for a time: "11:58:20.123". */
 #define TIMES_LEN 16
 
+/** Most waves a mission has times of, the website's MVM_MAX_WAVES. The longest one we have is of 181. */
+#define TIMES_WAVES 300
+
+// Times_Pack: a cell has the mission's times first (74 hours of them), then 3.7 hours for each wave.
+#define TIMES_PACK_MISSION (1 << 28)
+#define TIMES_PACK_WAVE 13400000
+
 /** Why a run is off the ranked boards, while it is not invalid (titan/cheat-commands.inc). */
 enum
 {
@@ -124,21 +131,29 @@ stock int Times_TicksToMs(int ticks, float interval)
 /** Wave (0 the mission) and time in one number for the callback of an event. */
 stock int Times_Pack(int wave, int ms)
 {
-	if (wave < 1)
-	{
-		return -1 - ms;
-	}
-	return (wave > 0x7F ? 0x7F : wave) << 24 | (ms > 0xFFFFFF ? 0xFFFFFF : ms);
+	int most = (wave < 1 ? TIMES_PACK_MISSION : TIMES_PACK_WAVE) - 1;
+	return Times_PackFloor(wave > TIMES_WAVES ? TIMES_WAVES : wave) + (ms > most ? most : ms);
+}
+
+/** The packed number of a wave (0 the mission) with a time of 0. */
+stock int Times_PackFloor(int wave)
+{
+	return wave < 1 ? cellmin : cellmin + TIMES_PACK_MISSION + (wave - 1) * TIMES_PACK_WAVE;
 }
 
 stock int Times_PackedWave(int data)
 {
-	return data < 0 ? 0 : data >> 24;
+	int wave = 0;
+	while (wave < TIMES_WAVES && data >= Times_PackFloor(wave + 1))
+	{
+		wave++;
+	}
+	return wave;
 }
 
 stock int Times_PackedMs(int data)
 {
-	return data < 0 ? -1 - data : data & 0xFFFFFF;
+	return data - Times_PackFloor(Times_PackedWave(data));
 }
 
 /** How a time does against the best ranked one before it (0: there was none). */

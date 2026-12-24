@@ -96,6 +96,24 @@ void Test_Pack()
 	data = Times_Pack(0, 0);
 	AssertEq("mission of no time", Times_PackedWave(data), 0);
 	AssertEq("no time", Times_PackedMs(data), 0);
+	// Skullcove Int Ultimate has 181 waves (#1981); the last one is the most there can be.
+	static const int waves[] = { 1, 64, 65, 100, 101, 127, 128, 181, TIMES_WAVES };
+	static const int times[] = { 0, 1, 62345, 10800000 };
+	char label[32];
+	for (int i = 0; i < sizeof(waves); i++)
+	{
+		for (int j = 0; j < sizeof(times); j++)
+		{
+			data = Times_Pack(waves[i], times[j]);
+			FormatEx(label, sizeof(label), "wave %d, %d ms", waves[i], times[j]);
+			AssertEq(label, Times_PackedWave(data), waves[i]);
+			AssertEq(label, Times_PackedMs(data), times[j]);
+		}
+	}
+	data = Times_Pack(5, 90000000);
+	AssertEq("a time too long for a cell keeps its wave", Times_PackedWave(data), 5);
+	data = Times_Pack(TIMES_WAVES + 1, 5);
+	AssertEq("a wave too many keeps its time", Times_PackedMs(data), 5);
 }
 
 void Test_Start()

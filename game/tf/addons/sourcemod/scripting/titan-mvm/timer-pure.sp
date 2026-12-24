@@ -139,7 +139,7 @@ static void Timer_RecordLine(const char[] name, int best, const char[] holder, i
 {
 	if (best <= 0)
 	{
-		FormatEx(out, maxlen, "%s  N/A", name);
+		FormatEx(out, maxlen, "%s  none yet", name);
 		return;
 	}
 	char time[TIMES_LEN];
@@ -159,7 +159,7 @@ static void Timer_RecordLine(const char[] name, int best, const char[] holder, i
 /**
  * The lines of the wave or the mission in the right panel: `title` with the stars a time of `ms`
  * still gets, then PR and WR. `best` and `record` are 0 without a time yet, `counting` is true while a
- * wave goes on, `known` is false without star times,
+ * wave goes on, `known` is false when the wave or mission has no star times, which the title then says,
  * `state` is TIMES_STATE_*. Empty when the settings leave nothing to show.
  */
 void Timer_PanelText(const char[] title, int show, int best, int record, const char[] holder, int ms, bool counting,
@@ -167,16 +167,19 @@ void Timer_PanelText(const char[] title, int show, int best, int record, const c
 {
 	char line[64];
 	out[0] = '\0';
-	bool stars = (show & TIMER_SHOW_STARS) != 0 && known;
-	if (!stars && (show & (TIMER_SHOW_PR | TIMER_SHOW_WR)) == 0)
+	if ((show & (TIMER_SHOW_PR | TIMER_SHOW_WR | TIMER_SHOW_STARS)) == 0)
 	{
 		return;
 	}
 	static const char marks[][] = { "", " (unranked)", " (invalid)" };
 	FormatEx(out, maxlen, "%s%s", title, marks[state]);
-	if (stars)
+	if (show & TIMER_SHOW_STARS)
 	{
-		Rating_NextText(ms, limits, line, sizeof(line));
+		strcopy(line, sizeof(line), "no star times");
+		if (known)
+		{
+			Rating_NextText(ms, limits, line, sizeof(line));
+		}
 		Format(out, maxlen, "%s  %s", out, line);
 	}
 	StrCat(out, maxlen, "\n");

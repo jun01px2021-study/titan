@@ -28,7 +28,6 @@
 //   time: mission <map> (<popfile>) won in <time>, <n> waves, <n> lost tries, <ranked | ...>
 //   time: wave <n>|mission <time> stored: <how it compares>
 
-#define TIMES_WAVES 64
 #define TIMES_ANSWER_MAX 60.0 // an answer that comes later than this is only logged
 
 static bool s_bTimesRun;                      // a run is under way

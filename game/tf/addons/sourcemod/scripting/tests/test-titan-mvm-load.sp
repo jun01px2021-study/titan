@@ -27,6 +27,7 @@ public void OnPluginStart()
 	Tests_Run("Load_WaveSeconds with a circle", Test_Circle);
 	Tests_Run("Load_WaveUnits", Test_WaveUnits);
 	Tests_Run("Load_Readable", Test_Readable);
+	Tests_Run("Load_Known", Test_Known);
 	Tests_Run("Load_Whole", Test_Whole);
 	Tests_End();
 }
@@ -134,6 +135,27 @@ void Test_Readable()
 	sum.giantHealth = 0.0;
 	sum.robots = 5000.0;
 	AssertEq("robots without an end", Load_Readable(sum, 60), false);
+}
+
+/** One wave that a script ends: it is all zeros, and the wave after it is as it was. */
+void Test_Known()
+{
+	LoadUnits sum;
+	int seconds = 90;
+	sum.robots = 40.0;
+	sum.health = 8000.0;
+	AssertTrue("a wave of robots", Load_Known(sum, seconds));
+	AssertEq("its robots", Load_Whole(sum.robots), 40);
+	AssertEq("its seconds", seconds, 90);
+	sum.tanks = 1.0;
+	sum.tankHealth = 90000000.0;
+	AssertFalse("a tank that is not to be killed", Load_Known(sum, seconds));
+	AssertEq("nothing of it", Load_Whole(sum.Count() + sum.health + sum.giantHealth + sum.tankHealth), 0);
+	AssertEq("no seconds", seconds, 0);
+	sum.robots = 40.0;
+	seconds = -1;
+	AssertFalse("groups that wait for each other", Load_Known(sum, seconds));
+	AssertEq("never a time below 0", seconds, 0);
 }
 
 void Test_Whole()

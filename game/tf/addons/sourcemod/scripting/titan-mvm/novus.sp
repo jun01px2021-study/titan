@@ -371,7 +371,7 @@ void Novus_EndWave(bool success)
 		payload.SetInt("endTick", GetGameTickCount());
 		payload.Set("players", players);
 		Times_AddTo(payload);
-		Load_AddTo(payload, Rating_Team());
+		Load_AddToEvent(payload, Rating_Team());
 		// Sent at once: the players see the best time in the answer. The wave is over, so no deadline.
 		TitanAPI_EmitWithCallback(0, TITAN_EV_MVM_WAVE, payload, TITAN_EV_MVM_WAVE_FLAGS | TitanEmit_Immediate | TitanEmit_NoDeadline,
 			Times_OnAnswer, Times_Pack(wave, ms));
@@ -427,7 +427,7 @@ static void Novus_SendMission(int waves)
 		payload.SetInt("waves", waves < 1 ? 1 : waves);
 		payload.Set("players", players);
 		Times_AddTo(payload);
-		Load_AddTo(payload, Rating_Team());
+		Load_AddToEvent(payload, Rating_Team());
 		Rating_OnMission(payload, ms); // sends it with the credits, and deletes it
 	}
 	delete players;

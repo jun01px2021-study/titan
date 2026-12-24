@@ -371,7 +371,7 @@ static bool Timer_Side(int client, TimerView view, bool names, char[] out, int m
 	}
 	int show = (Timer_Setting(client, "mvmTimesPr", 1) != 0 ? TIMER_SHOW_PR : 0)
 		| (Timer_Setting(client, "mvmTimesWr", 1) != 0 ? TIMER_SHOW_WR : 0)
-		| (Timer_Setting(client, "mvmTimesStars", 1) != 0 ? TIMER_SHOW_STARS : 0);
+		| (Rating_Answered() && Timer_Setting(client, "mvmTimesStars", 1) != 0 ? TIMER_SHOW_STARS : 0);
 	int clock = Timer_Setting(client, "mvmTimerClock", TIMER_CLOCK_BOTH);
 	bool counting = view.state == TIMER_RUNNING;
 	// A lost try is over: its wave starts again at 0:00.

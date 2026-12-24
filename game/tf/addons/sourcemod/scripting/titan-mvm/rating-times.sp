@@ -16,8 +16,9 @@
 
 static int s_iLimits[RATING_TIMES];
 static bool s_bLimits;                          // s_iLimits is of the loaded mission
+static bool s_bAnswered;                        // the website said what it knows of the loaded mission
 static int s_iWaveLimits[TIMES_WAVES + 1][RATING_TIMES];
-static int s_iWaveCount;                        // waves with star times
+static int s_iWaveCount;                        // the last wave with star times; one before it can have none, all 0
 static int s_iBest[MAXPLAYERS + 1][TIMES_WAVES + 1]; // best ranked times (times-pure.sp); client 0 the server's, wave 0 the mission
 static char s_sHolder[TIMES_WAVES + 1][RATING_NAME];
 
@@ -62,6 +63,7 @@ static void RatingTimes_Forget(const char[] mission)
 {
 	strcopy(s_sTimesFor, sizeof(s_sTimesFor), mission);
 	s_bLimits = false;
+	s_bAnswered = false;
 	s_iWaveCount = 0;
 	s_flRetry = 0.0;
 	for (int client = 0; client <= MaxClients; client++)
@@ -208,6 +210,7 @@ public void RatingTimes_OnAnswer(int httpStatus, JSON body, const char[] error, 
 		return;
 	}
 	s_bWaiting = false;
+	s_bAnswered = true;
 	JSONObject root = view_as<JSONObject>(body);
 	JSONArray list = view_as<JSONArray>(root.Get("times"));
 	s_bLimits = RatingTimes_Limits(list, s_iLimits);
@@ -239,18 +242,15 @@ public void RatingTimes_OnAnswer(int httpStatus, JSON body, const char[] error, 
 	RatingTimes_Tell();
 }
 
-/** The four times of a list. False when they are not all there. */
+/** The four times of a list. False, and all 0, when they are not all there. */
 static bool RatingTimes_Limits(JSONArray list, int limits[RATING_TIMES])
 {
-	if (list == null || list.Length != RATING_TIMES)
-	{
-		return false;
-	}
+	bool there = list != null && list.Length == RATING_TIMES;
 	for (int i = 0; i < RATING_TIMES; i++)
 	{
-		limits[i] = list.GetInt(i);
+		limits[i] = there ? list.GetInt(i) : 0;
 	}
-	return true;
+	return there;
 }
 
 static void RatingTimes_Bests(JSONObject root)
@@ -362,7 +362,7 @@ static void RatingTimes_Tell()
 /** The longest time of a wave for 5, 4, 3 and 2 stars. False (all 0) while it is not known. */
 bool Rating_WaveLimits(int wave, int limits[RATING_TIMES])
 {
-	bool known = s_bLimits && wave >= 1 && wave <= s_iWaveCount;
+	bool known = s_bLimits && wave >= 1 && wave <= s_iWaveCount && s_iWaveLimits[wave][0] > 0;
 	for (int i = 0; i < RATING_TIMES; i++)
 	{
 		limits[i] = known ? s_iWaveLimits[wave][i] : 0;
@@ -378,6 +378,12 @@ bool Rating_MissionLimits(int limits[RATING_TIMES])
 		limits[i] = s_bLimits ? s_iLimits[i] : 0;
 	}
 	return s_bLimits;
+}
+
+/** The website answered for the loaded mission: star times that are not known now are not on their way. */
+bool Rating_Answered()
+{
+	return s_bAnswered;
 }
 
 /** The best ranked time of a wave for this mission, team size and x1000 setting, 0 without one. Client 0: the best of all servers. */
