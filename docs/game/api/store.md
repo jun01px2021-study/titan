@@ -230,7 +230,7 @@ Result:
 
 ### `store.consume`
 
-Use one unit of an equipped consumable (legacy item/type/consumable.sp). The server removes one owned unit (NOT_OWNED), unequips the slot when it was the last unit or `reloadConsumable` is off, and grants server-side rewards through the reward kernel: Stack of Chests = one chest per player present on the server, Basket of Eggs = one random egg per player, Quest Alter = quest replace cooldown reset. A Halloween spell (`Item_Spell…`) stays on in the section `spells` until the player's session ends: SPELL_ACTIVE when the same spell is on, SPELL_REPLACE when another of its kind is on and `replace` is not true. The plugin applies every in-game effect from the `applied` result only.
+Use one unit of an equipped consumable (legacy item/type/consumable.sp). The server removes one owned unit (NOT_OWNED), unequips the slot when it was the last unit or `reloadConsumable` is off, and grants server-side rewards through the reward kernel: Stack of Chests = one chest per player present on the server, Basket of Eggs = one random egg per player, Quest Alter = quest replace cooldown reset. A Halloween spell (`Item_Spell…`) stays on in the section `spells` until the player's session ends: SPELL_ACTIVE when the same spell is on, SPELL_REPLACE when another of its kind is on and `replace` is not true. Staff can give an in-game effect a chance to fail: the server rolls once, with the lower of the item's chance and the `failChance` the player was shown, and `fizzled` in the result means that the unit is spent and no effect runs. The plugin applies every in-game effect from the `applied` result only.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -242,6 +242,11 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "failChance": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
     "itemRef": {
       "type": "string",
       "pattern": "^(?:[a-f0-9]{24}|\\d{1,10})$"
@@ -268,6 +273,9 @@ Result:
 {
   "type": "object",
   "properties": {
+    "fizzled": {
+      "type": "boolean"
+    },
     "grants": {
       "maxItems": 101,
       "type": "array",
@@ -379,7 +387,7 @@ Result:
 
 ### `store.consume.undelivered`
 
-The plugin could not deliver an applied `store.consume` (player left, died, round ended, entity limit): refund the unit once. Same player, same install, within 120 s of the consume's `appliedAt`, never for server-side consumables (NOT_REFUNDABLE); a second refund of the same consume is ALREADY_REFUNDED.
+The plugin could not deliver an applied `store.consume` (player left, died, round ended, entity limit): refund the unit once. Same player, same install, within 120 s of the consume's `appliedAt`, never for server-side consumables or a use that failed (`fizzled`) (NOT_REFUNDABLE); a second refund of the same consume is ALREADY_REFUNDED.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|

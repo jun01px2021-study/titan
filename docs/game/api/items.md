@@ -1322,6 +1322,17 @@ Hot paths: none
         "maximum": 9007199254740991
       }
     },
+    "failChances": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
+      }
+    },
     "maxSlots": {
       "type": "integer",
       "minimum": 0,

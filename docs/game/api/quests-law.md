@@ -256,6 +256,15 @@ Result:
         "questId": {
           "type": "string",
           "pattern": "^[a-f0-9]{24}$"
+        },
+        "rarity": {
+          "type": "string",
+          "enum": [
+            "Uncommon",
+            "Rare",
+            "Epic",
+            "Legendary"
+          ]
         }
       },
       "required": [
@@ -399,7 +408,8 @@ Payload:
         "seen",
         "unseen",
         "sentence",
-        "reverse"
+        "reverse",
+        "simon"
       ]
     },
     "outcome": {
@@ -552,7 +562,8 @@ Payload:
         "seen",
         "unseen",
         "sentence",
-        "reverse"
+        "reverse",
+        "simon"
       ]
     },
     "runKey": {
@@ -670,7 +681,8 @@ Payload:
         "seen",
         "unseen",
         "sentence",
-        "reverse"
+        "reverse",
+        "simon"
       ]
     },
     "objectives": {
@@ -816,7 +828,7 @@ Result:
 
 ### `teamcontracts.start`
 
-A team contract started on this server, drawn by the timed system or by staff (`sm_forcecontract`). Server-scoped. `entry` is its place in the one pool: `goal` (law objectives) or a former side quest kind. Recorded as a `GameSideQuestRun` until its `teamcontracts.complete` or `endsAt`. A repeated `runKey` is accepted and changes nothing.
+A team contract started on this server, drawn by the timed system, by staff (`sm_forcecontract`, `sm_titansays`) or by the Simon Says item. Server-scoped. `entry` is its place in the one pool: `goal` (law objectives) or a former side quest kind. Recorded as a `GameSideQuestRun` until its `teamcontracts.complete` or `endsAt`. A repeated `runKey` is accepted and changes nothing.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -881,7 +893,8 @@ Payload:
         "seen",
         "unseen",
         "sentence",
-        "reverse"
+        "reverse",
+        "simon"
       ]
     },
     "goal": {
@@ -940,7 +953,7 @@ Result:
 |---|---|---|---|---|
 | `groupquest` | `groupquest:6717a1b2c3d4e5f601234567`, `groupquest:6717a1b2c3d4e5f601234567:red` | yes | handler | Group contract points (`groupquest:<questId>`, scope team `groupquest:<questId>:<red|blue>`), the ids from the server section `groupQuests`. They add to the shared counter of the calling server, of its team, or of the player's party, and to the player's own part. Clamped by the module class like `quest:`. The API completes the contract once and pays every member who added the minimum part (notice `groupquests.completed`). Points for a contract that is full, closed, or of a player without a party are ignored. |
 | `mission` | `mission:m-1761140000:red`, `mission:m-1761140000:blue` | no | 50000/min + 50000, 50000000/day | Team mission contribution (`mission:<missionKey>:<red|blue>`): points this player added to its team's tally of the running mission. Audit only (summed per player in `GameMissionTally`); the rewards come from `missions.complete`. |
-| `quest` | `quest:6717a1b2c3d4e5f601234567`, `quest:drop` | yes | handler | Quest progress (`quest:<playerQuestId>`, the PlayerQuest id from the `quests` section). Progress `+= delta`, capped at the goal and by the module class (§9.3: amount modules 50 000/min, count modules 120/min, clamped per key). Reaching the goal completes the quest once: `stats.questsCompleted += 1`, rewards through the kernel (250 XP + battle-pass XP while an active campaign is below its max level, else 2 000/4 000 XP + 100/200 gems), notice `quests.completed`. Keys of quests that are not the player's active quests are ignored. `quest:drop` (delta ignored) is the 5-minute drop-check tick; every `quest:` batch also runs the drop check (quests whose time ran out are closed unpaid, then one quest every 3 h while < 5 are active, < 8 with Titan+; retired quests are replaced). |
+| `quest` | `quest:6717a1b2c3d4e5f601234567`, `quest:drop` | yes | handler | Quest progress (`quest:<playerQuestId>`, the PlayerQuest id from the `quests` section). Progress `+= delta`, capped at the goal and by the module class (§9.3: amount modules 50 000/min, count modules 120/min, clamped per key). Reaching the goal completes the quest once: `stats.questsCompleted += 1`, rewards through the kernel (250 XP + battle-pass XP while an active campaign is below its max level, else 2 000/4 000 XP + 100/200 gems; more for a quest with a rarity), notice `quests.completed`. Keys of quests that are not the player's active quests are ignored. `quest:drop` (delta ignored) is the 5-minute drop-check tick; every `quest:` batch also runs the drop check (quests whose time ran out are closed unpaid, then one quest every 3 h while < 5 are active, < 8 with Titan+; retired quests are replaced). |
 
 ## XP reasons
 
@@ -1118,7 +1131,7 @@ Hot paths: none
 
 ### Section `quests` (private)
 
-Active quests (≤ 8, oldest first; `max` is the player's own limit for new drops: 5, or 8 with Titan+) with goal, progress, end of the time limit, pin, HARD flag, reward preview and the normalised law filter; drop/replace timers, last completion and milestone.
+Active quests (≤ 8, oldest first; `max` is the player's own limit for new drops: 5, or 8 with Titan+) with goal, progress, end of the time limit, pin, HARD flag or rarity (absent when none), reward preview and the normalised law filter; drop/replace timers, last completion and milestone.
 
 Hot paths: `quests.items.*.progress`
 
@@ -2026,6 +2039,15 @@ Hot paths: `quests.items.*.progress`
           "questId": {
             "type": "string",
             "pattern": "^[a-f0-9]{24}$"
+          },
+          "rarity": {
+            "type": "string",
+            "enum": [
+              "Uncommon",
+              "Rare",
+              "Epic",
+              "Legendary"
+            ]
           },
           "receivedAt": {
             "anyOf": [
