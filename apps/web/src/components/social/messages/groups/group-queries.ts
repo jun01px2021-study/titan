@@ -30,6 +30,7 @@ import {
 	groupTypingKey,
 	NEWS_KEY,
 } from "@/lib/live/query-keys";
+import { pollInterval } from "@/lib/query-policy";
 
 import { useReadOnView, useSendTo } from "../message-queries";
 import { typingDue } from "./group-text";
@@ -97,9 +98,10 @@ export function useGroupTyping({ id, ref }: ChatPlace) {
 			api.get<GroupTyping<AuthorSummary>>(`${chatPath(ref)}/typing`),
 		queryKey: groupTypingKey(id),
 		refetchInterval: ({ state }) =>
-			state.data && state.data.items.length > 0
-				? CHAT_TYPING_VISIBLE_SECONDS * 1000
-				: false,
+			pollInterval(
+				state.data?.items.length ? CHAT_TYPING_VISIBLE_SECONDS * 1000 : false,
+				state
+			),
 	});
 }
 

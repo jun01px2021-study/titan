@@ -71,9 +71,10 @@ const CONVERTED = [
 /**
  * Polls that stay: chat has its own stream (irc-chat branch; the channel list
  * poll moved from chat-app.tsx to use-chat-channels.ts),
- * `use-cursor-list.tsx` only passes its caller's interval through, and two
+ * `use-cursor-list.tsx` only passes its caller's interval through, and three
  * polls follow the clock or a job that no live topic reports: the states of
- * the updates (In game now, Scheduled) and the map capture rig's progress.
+ * the updates (In game now, Scheduled), the map capture rig's progress, and
+ * who types in a group chat (a hint says who started, none that they stopped).
  */
 const NOT_LIVE = new Set([
 	"components/admin/news/updates-list.tsx",
@@ -82,6 +83,7 @@ const NOT_LIVE = new Set([
 	"components/chat/use-chat-channels.ts",
 	"components/market/use-cursor-list.tsx",
 	"components/map-db/admin/use-map-admin.ts",
+	"components/social/messages/groups/group-queries.ts",
 ]);
 
 /**

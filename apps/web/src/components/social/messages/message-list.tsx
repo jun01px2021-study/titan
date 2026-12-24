@@ -14,6 +14,7 @@ import { MessageText } from "@/components/chat/message-text";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { AuthorAvatar, RoleBadge } from "@/components/social/author";
+import { AuthorLevel } from "@/components/social/author-level";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { AuthorSummary } from "@/components/social/types";
@@ -58,6 +59,7 @@ function SenderName({ sender }: { sender: AuthorSummary | null }) {
 						</PlayerName>
 					</PlayerLink>
 					<RoleBadge badge={sender.badge} />
+					<AuthorLevel author={sender} show />
 				</>
 			) : (
 				<span className="font-semibold text-muted-foreground">{GONE}</span>
