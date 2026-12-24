@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
+import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
 import { CHECK_EVERY_MS, isQueued } from "./queue-model";
@@ -38,8 +39,9 @@ export function useServerQueue({
 				? api.post<ServerQueueState>(`${QUEUE_PATH}/check`)
 				: api.get<ServerQueueState>(QUEUE_PATH),
 		queryKey: QUEUE_QUERY_KEY,
-		refetchInterval: (query) =>
-			poll && isQueued(query.state.data) ? CHECK_EVERY_MS : false,
+		refetchInterval: livePoll<ServerQueueState>((data) =>
+			poll && isQueued(data) ? CHECK_EVERY_MS : false
+		),
 		refetchIntervalInBackground: true,
 		staleTime: CHECK_EVERY_MS,
 	});

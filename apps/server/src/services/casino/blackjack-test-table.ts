@@ -25,7 +25,7 @@ export const openRow = async () => {
 	if (!round) {
 		throw new Error("No open round");
 	}
-	return round;
+	return { ...round, step: round.step ?? 0 };
 };
 
 /** Bet at the Scrap table, in its open round. */

@@ -118,6 +118,7 @@ const OWN_KEYS = new Set([
 	"components/servers/admin/templates/template-queries.ts",
 	"components/servers/admin/themes/theme-queries.ts",
 	"components/servers/play/live-now.tsx",
+	"components/servers/queue/use-queue.ts",
 	"components/servers/server-lobby.tsx",
 	"components/servers/sponsored/panel-queries.ts",
 	"components/site/play-counts.ts",
