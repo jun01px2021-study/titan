@@ -67,7 +67,9 @@ const mission = (): Mission => ({
 	templates: [
 		{
 			key: "Dressed",
-			value: spawnerNodes(dressed()).flatMap(({ value }) => value) as KvNode[],
+			value: spawnerNodes(dressed()).flatMap(({ value }) =>
+				typeof value === "string" ? [] : value
+			),
 		},
 	],
 	waves: [
