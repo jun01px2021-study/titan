@@ -24,6 +24,11 @@
 #define NYFX_WAIT         -2      // a player this many bursts ahead of the plan leaves others' alone
 #define NYFX_BEAM         "materials/sprites/laserbeam.vmt"
 
+// Of the volleys (newyear_volley.sp), here because newyear_near.sp needs them too.
+#define VOLLEY_TICK       0.125   // 1.0 / NY_TICKS
+#define VOLLEY_SEE_BURST  3500.0  // a burst goes to players this close
+#define VOLLEY_WALL       64.0    // no burst closer to a wall or the sky
+
 static ConVar s_cvIntensity;
 static int s_iBeam;
 static int s_iFxIndex[NY_FX];

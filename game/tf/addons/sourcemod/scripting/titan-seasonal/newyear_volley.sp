@@ -15,13 +15,10 @@
 // Eight ticks a second, each with its even share of the plan, so there is
 // always something in the sky. The limits are newyear_fx.sp's.
 
-#define VOLLEY_TICK       0.125   // 1.0 / NY_TICKS
 #define VOLLEY_AIMED      32      // bursts aimed at players per tick, on the whole server
 #define VOLLEY_SHELLS     NY_FLARES // shells climbing at once
 #define VOLLEY_CLIMB      2600.0  // a shell's highest climb, on maps open up to the top of the world
 #define VOLLEY_SEE        6000.0  // a shell goes to players this close
-#define VOLLEY_SEE_BURST  3500.0
-#define VOLLEY_WALL       64.0    // no burst closer to a wall or the sky
 
 static float s_flShellFrom[VOLLEY_SHELLS][3];
 static float s_flShellTop[VOLLEY_SHELLS][3];
