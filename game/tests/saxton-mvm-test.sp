@@ -127,15 +127,19 @@ public Action Command_Use(int args)
 		return Plugin_Handled;
 	}
 	int robot = SaxtonMvm_Pick(client);
-	g_iRobot = robot ? GetClientUserId(robot) : 0;
-	g_sRobotIcon[0] = '\0';
+	char icon[64];
 	if (robot)
 	{
-		GetEntPropString(robot, Prop_Send, "m_iszClassIcon", g_sRobotIcon, sizeof(g_sRobotIcon));
+		GetEntPropString(robot, Prop_Send, "m_iszClassIcon", icon, sizeof(icon));
 	}
 	bool usable = Saxton_CheckUsable(client);
 	bool started = usable && Saxton_Start(client, "event");
-	LogMessage("Saxton test: use: robot %d, usable %d, started %d, icon %s.", robot != 0, usable, started, g_sRobotIcon);
+	if (started) // a refused egg leaves the robot that sx_state looks at
+	{
+		g_iRobot = GetClientUserId(robot);
+		strcopy(g_sRobotIcon, sizeof(g_sRobotIcon), icon);
+	}
+	LogMessage("Saxton test: use: robot %d, usable %d, started %d, icon %s.", robot != 0, usable, started, icon);
 	return Plugin_Handled;
 }
 
