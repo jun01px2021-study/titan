@@ -106,6 +106,18 @@ const socialProofProjects = process.env.E2E_SOCIAL_PROOF
 		]
 	: [];
 
+// The "!" marks of every section (e2e/new-marks, #1869): only when asked for,
+// alone.
+const newMarksProjects = process.env.E2E_NEW_MARKS
+	? [
+			{
+				name: "new-marks",
+				testMatch: /e2e\/new-marks\/[^/]+\.spec\.ts$/,
+				use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS["1440"] },
+			},
+		]
+	: [];
+
 // Titan+ by card (e2e/polar) talks to Polar's sandbox: only when asked for, in
 // .github/workflows/polar-sandbox.yml.
 const polarProjects = process.env.E2E_POLAR
@@ -130,6 +142,7 @@ export default defineConfig({
 		...autoSlotProjects,
 		...banProjects,
 		...socialProofProjects,
+		...newMarksProjects,
 		...polarProjects,
 		{
 			// A player signed in from the game (e2e/in-game, #1561), at the
