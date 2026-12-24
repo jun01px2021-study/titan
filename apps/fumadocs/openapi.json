@@ -35256,11 +35256,12 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["progression"],
 				"summary": "Claim a daily task reward (gems; 24h cooldown per task)",
-				"parameters": [{"in":"path","name":"task","required":true,"schema":{"type":"string","enum":["visit","comment","like","post","arcade","forumThread","forumComment","forumReact"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"parameters": [{"in":"path","name":"task","required":true,"schema":{"type":"string","enum":["visit","steamGroup","comment","like","post","arcade","forumThread","forumComment","forumReact"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
 		},
+		"/api/progression/dailies/steam-group": {"get":{"operationId":"get_api_progression_dailies_steam_group","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"state":{"type":"string","enum":["member","not-member","private","unavailable"]}},"required":["state"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["progression"],"summary":"Whether the viewer is in our Steam group (cached)","security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/progression/dailies/weekly/{tier}/claim": {
 			"post": {
 				"operationId": "post_api_progression_dailies_weekly_tier_claim",
