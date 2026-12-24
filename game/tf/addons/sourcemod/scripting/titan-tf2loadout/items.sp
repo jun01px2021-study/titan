@@ -9,6 +9,8 @@
 #define ATTR_PAINT        142
 #define ATTR_KILLS        214  // whole number: the count of a Strange item, "Kills" without a kind of its own
 #define ATTR_PAINT_BLU    261
+#define ATTR_PART         379  // whole number: the count of the first Strange Part, 381 and 383 of the others
+#define ATTR_PART_TYPE    380  // what the first one counts, 382 and 384 of the others
 #define ATTR_STYLE        542
 #define ATTR_WEAR         725
 #define ATTR_SKIN         834  // whole number
@@ -17,6 +19,9 @@
 #define ATTR_KILLSTREAK   2025
 #define ATTR_AUSTRALIUM   2027 // whole number
 #define ATTR_FESTIVE      2053
+
+/** Attributes of an item TF2 tells the players' games about; it leaves out the ones after that. */
+#define ITEMS_ATTRS_MAX   20
 
 /** CTFPlayer::EquipWearable, null when tf2.titan has no line for it: no hats, boots or shields then. */
 Handle g_hSDKEquipWearable;
@@ -75,6 +80,32 @@ static void Items_SetWhole(int entity, int attr, int value)
 void Items_SetKills(int entity, int kills)
 {
 	Items_SetWhole(entity, ATTR_KILLS, kills);
+}
+
+/** The Strange Parts and their counts (#1911), each where the item has room for its two attributes. */
+void Items_SetParts(int entity, const Tf2Item item)
+{
+	int listed[ITEMS_ATTRS_MAX];
+	int room = item.partCount > 0 ? ITEMS_ATTRS_MAX - TF2Attrib_ListDefIndices(entity, listed) : 0;
+	for (int i = 0; i < item.partCount && room >= 2; i++)
+	{
+		Items_SetWhole(entity, ATTR_PART + 2 * i, item.partCounts[i]);
+		TF2Attrib_SetByDefIndex(entity, ATTR_PART_TYPE + 2 * i, float(item.partTypes[i]));
+		room -= 2;
+	}
+}
+
+/** The newest count goes on each part the item has. */
+void Items_ShowParts(int client, int entity, int defindex)
+{
+	for (int i = 0; i < TF2L_PARTS; i++)
+	{
+		Address type = TF2Attrib_GetByDefIndex(entity, ATTR_PART_TYPE + 2 * i);
+		if (type != Address_Null)
+		{
+			Items_SetWhole(entity, ATTR_PART + 2 * i, Fetch_CountOf(client, defindex, RoundToNearest(TF2Attrib_GetValue(type))));
+		}
+	}
 }
 
 /** An attribute that is 0 for none. */
@@ -148,6 +179,16 @@ void Items_Extras(int entity, char[] text, int maxlen)
 	if (kills != Address_Null)
 	{
 		Format(text, maxlen, "%s, %d kills", text, view_as<int>(TF2Attrib_GetValue(kills)));
+	}
+	for (int i = 0; i < TF2L_PARTS; i++)
+	{
+		Address type = TF2Attrib_GetByDefIndex(entity, ATTR_PART_TYPE + 2 * i);
+		Address count = TF2Attrib_GetByDefIndex(entity, ATTR_PART + 2 * i);
+		if (type != Address_Null && count != Address_Null)
+		{
+			int what = RoundToNearest(TF2Attrib_GetValue(type));
+			Format(text, maxlen, what == TF2L_ROBOTS ? "%s, %d robots" : "%s, %d of part %d", text, view_as<int>(TF2Attrib_GetValue(count)), what);
+		}
 	}
 }
 

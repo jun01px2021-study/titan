@@ -35,6 +35,11 @@
 #define TITAN_EV_ITEMS_HEAD_KEEP_CLASS "value"
 #define TITAN_EV_ITEMS_HEAD_KEEP_FLAGS TitanEmit_Default
 
+// items.loadout.count [progress], v1
+#define TITAN_EV_ITEMS_LOADOUT_COUNT "items.loadout.count"
+#define TITAN_EV_ITEMS_LOADOUT_COUNT_CLASS "progress"
+#define TITAN_EV_ITEMS_LOADOUT_COUNT_FLAGS TitanEmit_Default
+
 // items.loadout.reroll [settings], v1
 #define TITAN_EV_ITEMS_LOADOUT_REROLL "items.loadout.reroll"
 #define TITAN_EV_ITEMS_LOADOUT_REROLL_CLASS "settings"

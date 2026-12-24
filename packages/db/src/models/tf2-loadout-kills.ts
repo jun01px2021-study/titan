@@ -1,5 +1,6 @@
-// Kills a player made with a Strange weapon of their TF2 loadouts (#1886), one
-// count per player and weapon, whatever class or loadout it is worn in. The
+// What a player did with a Strange weapon of their TF2 loadouts: kills (#1886)
+// and what its Strange Parts count, such as robots (#1911). One document per
+// player and weapon, whatever class or loadout it is worn in. The
 // weapon is a look on Titan's servers and no item, so the count is its own and
 // has nothing to do with Strange Titan items (`strange.kills` of a copy, #316).
 import { type InferSchemaType, Schema } from "mongoose";
@@ -8,6 +9,8 @@ import { defineModel } from "../lib/model";
 
 const tf2LoadoutKillsSchema = new Schema(
 	{
+		/** Per Strange Part, by TF2's number of what it counts: 39 is Robots Destroyed. */
+		counts: { default: undefined, of: Number, type: Map },
 		/** The weapon's item number as the game has it: an Australium's is its twin's. */
 		defindex: { min: 0, required: true, type: Number },
 		kills: { default: 0, min: 0, required: true, type: Number },

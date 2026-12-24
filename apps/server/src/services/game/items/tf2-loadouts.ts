@@ -21,6 +21,7 @@ import {
 	Tf2LoadoutKillsModel,
 } from "@hype/db";
 import {
+	ROBOTS_DESTROYED,
 	TF2_LOADOUT_LIST_MAX,
 	type Tf2LoadoutItem,
 	type Tf2LoadoutsResponse,
@@ -37,6 +38,10 @@ type Item = Loadout["Payload"]["items"][number];
 const NO_QUALITY = -1;
 const NO_STYLE = -1;
 const GOLD_STYLE = 1;
+/** The parts of every Strange weapon. */
+const PARTS = [ROBOTS_DESTROYED];
+/** The most a weapon in the game can show. */
+const COUNT_MAX = 2_000_000_000;
 
 /** The number and style of an item, and whether it is Australium. A stock
  * weapon is gold only under its twin's number, and the Golden Frying Pan only
@@ -57,12 +62,18 @@ function gameLook(
 const countsKills = ({ quality, slot }: Item) =>
 	quality === "strange" && WEAPON_SLOTS.includes(slot);
 
-/** The player's kills with each of their Strange loadout weapons, by the
- * game's item number (#1886). */
-async function loadoutKills(
+interface Counted {
+	counts?: Record<string, number>;
+	defindex: number;
+	kills?: number;
+}
+
+/** What each of the player's Strange loadout weapons counted, by the game's
+ * item number: kills (#1886) and its parts (#1911). */
+async function loadoutCounts(
 	userId: Id,
 	items: readonly Item[]
-): Promise<Map<number, number>> {
+): Promise<Map<number, Counted>> {
 	const strange = items.filter(countsKills);
 	if (strange.length === 0) {
 		return new Map();
@@ -72,26 +83,34 @@ async function loadoutKills(
 			defindex: { $in: strange.map((item) => gameLook(item).defindex) },
 			userId,
 		},
-		{ defindex: 1, kills: 1 }
-	).lean();
-	return new Map(rows.map(({ defindex, kills }) => [defindex, kills]));
+		{ counts: 1, defindex: 1, kills: 1 }
+	).lean<Counted[]>();
+	return new Map(rows.map((row) => [row.defindex, row]));
 }
 
 function gameItem(
 	item: Item,
 	keptWeapon: boolean,
-	kills: ReadonlyMap<number, number>
+	counted: ReadonlyMap<number, Counted>
 ): Tf2LoadoutItem {
 	const look = gameLook(item);
+	const strange = countsKills(item);
+	const own = strange ? counted.get(look.defindex) : undefined;
 	return {
 		...look,
 		festive: item.festive ?? false,
 		keptWeapon,
-		kills: countsKills(item) ? (kills.get(look.defindex) ?? 0) : 0,
+		kills: own?.kills ?? 0,
 		killstreak: item.killstreak ?? 0,
 		killstreaker: item.killstreaker ?? 0,
 		paint: item.paint ?? 0,
 		paint2: item.paint === undefined ? 0 : (paintById(item.paint)?.blu ?? 0),
+		parts: strange
+			? PARTS.map((type) => ({
+					count: Math.min(own?.counts?.[type] ?? 0, COUNT_MAX),
+					type,
+				}))
+			: [],
 		quality: item.quality ? QUALITY_IDS[item.quality] : NO_QUALITY,
 		sheen: item.sheen ?? 0,
 		skin: item.skin ?? 0,
@@ -134,7 +153,7 @@ export async function gameTf2Loadouts(
 		const { items } = payload.data as Loadout["Payload"];
 		return [{ classType, items, name: record.name, slug: record.slug }];
 	});
-	const kills = await loadoutKills(
+	const counted = await loadoutCounts(
 		userId,
 		picked.flatMap(({ items }) => items)
 	);
@@ -142,7 +161,7 @@ export async function gameTf2Loadouts(
 		...loadout,
 		classType,
 		items: items.map((item) =>
-			gameItem(item, kept.has(`${classType}:${item.slot}`), kills)
+			gameItem(item, kept.has(`${classType}:${item.slot}`), counted)
 		),
 	}));
 	return { enabled: true, loadouts };

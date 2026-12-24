@@ -339,6 +339,76 @@ Result:
 }
 ```
 
+### `items.loadout.count`
+
+What a player's Strange loadout weapons counted besides kills on players since the last send, as one total per weapon and part (`type`, TF2's number: 39 Robots Destroyed). Sent at most twice a minute and before the session ends, never one event per robot. Parts the site does not count, idle servers and servers that are not Titan's own add nothing; `counted` is what was added.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `progress` | no | – | player | 1 | 10/min per player | 30 d, payload 24 h | titan-tf2loadout |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "counts": {
+      "minItems": 1,
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "add": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "defindex": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "type": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1023
+          }
+        },
+        "required": [
+          "add",
+          "defindex",
+          "type"
+        ]
+      }
+    }
+  },
+  "required": [
+    "counts"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "counted": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "counted"
+  ]
+}
+```
+
 ### `items.loadout.reroll`
 
 Re-roll every random-from-favourites slot of a preset (default: active) with the fair RNG and persist the choices in `GameLoadoutRoll`. Emitted by `titan-items` once per connection (legacy roll on connect) and by `!refresh`.

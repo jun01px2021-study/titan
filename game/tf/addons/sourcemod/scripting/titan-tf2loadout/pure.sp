@@ -16,6 +16,15 @@
 #define TF2L_UNUSUAL 5
 #define TF2L_UNIQUE  6
 #define TF2L_STRANGE 11
+/** Most Strange Parts on a weapon, as in TF2 (#1911). */
+#define TF2L_PARTS 3
+/** What a Strange item counts, by TF2's numbers (its kill eater score types): kills on players, "Robots Destroyed". */
+#define TF2L_KILLS  0
+#define TF2L_ROBOTS 39
+/** Above every one of those numbers. */
+#define TF2L_TYPES  1024
+/** No count goes above this: it is a whole number of 32 bits in TF2. */
+#define TF2L_COUNT_MAX 2000000000
 /** Level of an item in any other quality than Unique and Unusual: how a dropped one is known as ours (#1886). */
 #define TF2L_LEVEL 99
 
@@ -56,6 +65,10 @@ enum struct Tf2Item
 	int quality;
 	/** Kills with it so far, of a Strange weapon. */
 	int kills;
+	/** Its Strange Parts (#1911): what each counts and how many so far. */
+	int partCount;
+	int partTypes[TF2L_PARTS];
+	int partCounts[TF2L_PARTS];
 	int spellCount;
 	int spellAttrs[TF2L_SPELLS];
 	float spellValues[TF2L_SPELLS];
@@ -166,6 +179,48 @@ bool Tf2L_CountsKills(int quality, Tf2Slot slot)
 	return quality == TF2L_STRANGE && (slot == Tf2Slot_Primary || slot == Tf2Slot_Secondary || slot == Tf2Slot_Melee);
 }
 
+/** An item number and what it counts as one number. */
+int Tf2L_CountKey(int defindex, int type)
+{
+	return defindex * TF2L_TYPES + type;
+}
+
+int Tf2L_KeyDefindex(int key)
+{
+	return key / TF2L_TYPES;
+}
+
+int Tf2L_KeyType(int key)
+{
+	return key % TF2L_TYPES;
+}
+
+/** Two counts together, TF2L_COUNT_MAX at most. */
+int Tf2L_Sum(int count, int add)
+{
+	return add > TF2L_COUNT_MAX - count ? TF2L_COUNT_MAX : count + add;
+}
+
+/** TF2's rank for so many kills (KillEaterRank): 0 Strange, 1 Unremarkable, ... 20 Hale's Own. */
+int Tf2L_Rank(int kills)
+{
+	static const int from[] = {
+		10, 25, 45, 70, 100, 135, 175, 225, 275, 350, 500, 750, 999, 1000, 1500, 2500, 5000, 7500, 7616, 8500
+	};
+	int rank = 0;
+	while (rank < sizeof(from) && kills >= from[rank])
+	{
+		rank++;
+	}
+	return rank;
+}
+
+/** A robot of MvM was destroyed by a defender: the robots are the bots on BLU. A Dead Ringer's fake death is none. */
+bool Tf2L_IsRobotKill(bool mvm, bool bot, int team, int attackerTeam, bool feigned)
+{
+	return mvm && bot && team == 3 && attackerTeam == 2 && !feigned;
+}
+
 /** The quality's name as TF2 says it, for the log. */
 void Tf2L_QualityName(int quality, char[] name, int maxlen)
 {
@@ -246,7 +301,7 @@ void Tf2L_TeamEffect(char[] effect, int maxlen, int team)
 	ReplaceString(effect, maxlen, team == 3 ? "teamcolor_red" : "teamcolor_blue", team == 3 ? "teamcolor_blue" : "teamcolor_red");
 }
 
-/** The item as one number, to tell a changed loadout from any other loadout edit. Its kills are no change. */
+/** The item as one number, to tell a changed loadout from any other loadout edit. What it counted is no change, another part is. */
 int Tf2L_Sign(const Tf2Item item)
 {
 	int sum = item.classType * 9 + view_as<int>(item.slot);
@@ -262,6 +317,10 @@ int Tf2L_Sign(const Tf2Item item)
 	sum = sum * 31 + item.paint2;
 	sum = sum * 31 + item.style;
 	sum = sum * 31 + item.quality;
+	for (int i = 0; i < item.partCount; i++)
+	{
+		sum = sum * 31 + item.partTypes[i];
+	}
 	for (int i = 0; i < item.spellCount; i++)
 	{
 		sum = sum * 31 + item.spellAttrs[i] * 8 + RoundToNearest(item.spellValues[i]);

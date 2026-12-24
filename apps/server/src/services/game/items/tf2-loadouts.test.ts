@@ -93,6 +93,7 @@ const NOTHING = {
 	killstreaker: 0,
 	paint: 0,
 	paint2: 0,
+	parts: [],
 	quality: -1,
 	sheen: 0,
 	skin: 0,
@@ -230,6 +231,11 @@ describe("the TF2 loadout in game", () => {
 			map: "koth_viaduct",
 		});
 		await sim.flush();
+		// Robots are apart from kills on players (#1911).
+		sim.emit("items.loadout.count", A, {
+			counts: [{ add: 35, defindex: 205, type: 39 }],
+		});
+		await sim.flush();
 		// Another player's count is theirs.
 		await Tf2LoadoutKillsModel.create({
 			defindex: 6,
@@ -237,14 +243,15 @@ describe("the TF2 loadout in game", () => {
 			userId: "a".repeat(24),
 		});
 		expect(
-			(await worn()).loadouts[0]?.items.map(({ defindex, kills }) => [
+			(await worn()).loadouts[0]?.items.map(({ defindex, kills, parts }) => [
 				defindex,
 				kills,
+				parts,
 			])
 		).toEqual([
-			[205, 2],
-			[10, 0],
-			[6, 0],
+			[205, 2, [{ count: 35, type: 39 }]],
+			[10, 0, []],
+			[6, 0, [{ count: 0, type: 39 }]],
 		]);
 	});
 

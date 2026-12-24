@@ -4,7 +4,8 @@
 // styles and unusual effects, and a taunt, each in any quality. In the game they
 // get it at each spawn and resupply, whatever is in their Steam backpack. A
 // Strange weapon counts its kills on players (#1886): titan-maps asks here at each
-// kill and sends it, the site keeps the count.
+// kill and sends it, the site keeps the count. The robots it destroys are counted
+// here (counts.sp, #1911), and a new rank is told as TF2 does.
 //
 // The order in a weapon slot: a Legend's weapon (titan-legends), a weapon kept
 // from MvM (titan-robotweapons), the TF2 loadout, the player's own item. A slot
@@ -29,10 +30,10 @@
 //
 // Modules (titan-tf2loadout/*.sp): pure (rules, tested), fetch (the loadouts of
 // each player, from the site), items (making one item), weapons, hats, give
-// (after a spawn or resupply), menu (!tf2loadout, also in !loadout), random (the
-// event; random_players for one player, random_pure its rules, random_data its
-// weapons). The taunt is played by titan-cosmetics (taunt_loadout.sp), which
-// asks here.
+// (after a spawn or resupply), counts (what Strange weapons count), menu
+// (!tf2loadout, also in !loadout), random (the event; random_players for one
+// player, random_pure its rules, random_data its weapons). The taunt is played
+// by titan-cosmetics (taunt_loadout.sp), which asks here.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -50,12 +51,16 @@
 #include <titan/giant>
 #include <titan/letgo>
 #include <titan/menu>
+#include <titan/nopay>
 #include <titan/skin-copy>
 #undef REQUIRE_PLUGIN
 #include <titan/api>
+#include <titan/autoplay>
+#include <titan/events/items>
 #include <titan/modes>
 #include <titan/mvm-upgrades>
 #include <titan/own-weapon>
+#include <titan/stafftest>
 #include <titan/tf2loadout>
 #include <titan/x1000>
 #include <tf2attributes>
@@ -63,6 +68,7 @@
 
 // tf_econ_data (vendored; no include in the repo): declared here, optional.
 native bool TF2Econ_GetItemName(int defindex, char[] buffer, int maxlen);
+native bool TF2Econ_GetLocalizedItemName(int defindex, char[] buffer, int maxlen);
 native bool TF2Econ_GetItemClassName(int defindex, char[] buffer, int maxlen);
 native int TF2Econ_GetItemLoadoutSlot(int defindex, TFClassType playerClass);
 native bool TF2Econ_TranslateWeaponEntForClass(char[] buffer, int maxlen, TFClassType playerClass);
@@ -86,6 +92,7 @@ GlobalForward g_hOnGiven;
 #include "titan-tf2loadout/fetch.sp"
 #include "titan-tf2loadout/items.sp"
 #include "titan-tf2loadout/weapons.sp"
+#include "titan-tf2loadout/counts.sp"
 #include "titan-tf2loadout/hats.sp"
 #include "titan-tf2loadout/give.sp"
 #include "titan-tf2loadout/random.sp"
@@ -104,6 +111,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	MarkNativeAsOptional("TF2Econ_GetItemName");
+	MarkNativeAsOptional("TF2Econ_GetLocalizedItemName");
 	MarkNativeAsOptional("TF2Econ_GetItemClassName");
 	MarkNativeAsOptional("TF2Econ_GetItemLoadoutSlot");
 	MarkNativeAsOptional("TF2Econ_TranslateWeaponEntForClass");
@@ -134,6 +142,7 @@ public void OnPluginStart()
 	g_bEcon = LibraryExists("tf_econ_data");
 	Fetch_Start();
 	Items_Start();
+	Counts_Start();
 	Give_Start();
 	Menu_Start();
 	Random_Start();
@@ -183,8 +192,15 @@ public void OnConfigsExecuted()
 	Fetch_LoadAll();
 }
 
+/** Leaving, or the map ends: what they counted goes out while the site still has them on the server. */
+public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
+{
+	Counts_Flush(client);
+}
+
 public void OnMapEnd()
 {
+	Counts_Reset();
 	Fetch_Reset();
 	Give_Reset();
 	Random_Reset();
@@ -192,6 +208,7 @@ public void OnMapEnd()
 
 public void OnClientDisconnect(int client)
 {
+	Counts_Forget(client);
 	Fetch_Forget(client);
 	Give_Forget(client);
 	Random_Forget(client);

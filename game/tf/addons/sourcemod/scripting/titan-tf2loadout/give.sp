@@ -217,7 +217,7 @@ bool Give_Fits(int client, PvpOff off)
 /** "Rocket Launcher (205, Strange, Australium, style 1, 12 kills), Team Captain (378, Unique)" for the log. `entity`: the item itself, to say how it looks. */
 void Give_AddName(char[] list, int maxlen, int defindex, int entity = -1)
 {
-	char name[64], extras[80];
+	char name[64], extras[128];
 	Items_Name(defindex, name, sizeof(name));
 	Items_Extras(entity, extras, sizeof(extras));
 	int length = strlen(list);

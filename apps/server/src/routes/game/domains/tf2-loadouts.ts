@@ -41,7 +41,7 @@ export const tf2LoadoutsGameRoutes = new Hono<GameEnv>()
 		"/players/:steamId64/tf2-loadouts",
 		describe({
 			description:
-				"The TF2 loadout the player wears on each class in their active loadout preset, looks only. Every item has every field: 0 or false is none, for `quality` and `style` -1. `kills` is a Strange weapon's count. `keptWeapon` marks a slot where a kept MvM weapon wins. `enabled` false: loadouts are off on every server, give nothing. Read it again when the `loadout` section changes. The player must be on the calling server.",
+				"The TF2 loadout the player wears on each class in their active loadout preset, looks only. Every item has every field: 0 or false is none, for `quality` and `style` -1. `kills` is a Strange weapon's count. `parts` are its Strange Parts: what each counts, by TF2's number (39 is Robots Destroyed), and how many so far. `keptWeapon` marks a slot where a kept MvM weapon wins. `enabled` false: loadouts are off on every server, give nothing. Read it again when the `loadout` section changes. The player must be on the calling server.",
 			response: Tf2LoadoutsResponse,
 			summary: "TF2 loadouts the player wears",
 			tags: ["game"],

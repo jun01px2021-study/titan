@@ -7,7 +7,8 @@
 //   `items.found.claim` (./found), `items.weapon.keep` (./weapons, #1348),
 //   `items.head.keep` (./heads, #883);
 //   `items.weapon.wear` (./weapon-wear, #1599),
-//   `items.weapon.find` (./weapon-finds, #1838);
+//   `items.weapon.find` (./weapon-finds, #1838),
+//   `items.loadout.count` (./loadout-counts, #1911);
 // - snapshot sections `inventory` (private) and `loadout` (public)
 //   (./sections) plus rev watches so website changes reach the game;
 // - the active TF2 loadouts (./tf2-loadouts, #1726), told through `loadout`;
@@ -31,6 +32,7 @@ import { registerFoundEvents } from "./found";
 import { registerHeadEvents } from "./heads";
 import { registerInventoryEvents } from "./inventory";
 import { registerLoadoutEvents } from "./loadout";
+import { registerLoadoutCountEvent } from "./loadout-counts";
 import { loadInventorySection, loadLoadoutSection } from "./sections";
 import { registerTradeEvents } from "./trade";
 import { registerWeaponFindEvent } from "./weapon-finds";
@@ -55,6 +57,7 @@ export function register(): void {
 
 	registerInventoryEvents();
 	registerLoadoutEvents();
+	registerLoadoutCountEvent();
 	registerTradeEvents();
 	registerFoundEvents();
 	registerWeaponEvents();

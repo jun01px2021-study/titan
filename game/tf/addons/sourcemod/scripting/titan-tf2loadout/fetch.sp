@@ -12,9 +12,9 @@
 /* The items of each player, every class (Tf2Item), and the loadouts they are of (Tf2Loadout). */
 static ArrayList s_hItems[MAXPLAYERS + 1];
 static ArrayList s_hLoadouts[MAXPLAYERS + 1];
-/* Kills with their Strange weapons (#1886): item number and count. The site hears of a kill up to half a minute
-   later, so its count only raises this one while the player is here. */
-static ArrayList s_hKills[MAXPLAYERS + 1];
+/* What their Strange weapons counted (#1886, #1911): Tf2L_CountKey and count. The site hears of a kill up to half a
+   minute later, so its count only raises this one while the player is here. */
+static ArrayList s_hCounts[MAXPLAYERS + 1];
 static bool s_bLoaded[MAXPLAYERS + 1];
 /* The site's own switch, as of the last answer. */
 static bool s_bSiteOn[MAXPLAYERS + 1];
@@ -34,7 +34,7 @@ void Fetch_Start()
 	{
 		s_hItems[client] = new ArrayList(sizeof(Tf2Item));
 		s_hLoadouts[client] = new ArrayList(sizeof(Tf2Loadout));
-		s_hKills[client] = new ArrayList(2);
+		s_hCounts[client] = new ArrayList(2);
 		Fetch_Forget(client);
 	}
 	g_cvEnabled.AddChangeHook(Fetch_OnSwitch);
@@ -45,7 +45,7 @@ void Fetch_Forget(int client)
 {
 	s_hItems[client].Clear();
 	s_hLoadouts[client].Clear();
-	s_hKills[client].Clear();
+	s_hCounts[client].Clear();
 	s_bLoaded[client] = false;
 	s_bSiteOn[client] = false;
 	s_bFetching[client] = false;
@@ -222,7 +222,11 @@ static int Fetch_AddLoadout(int client, JSONObject from)
 		{
 			if (Tf2L_CountsKills(item.quality, item.slot))
 			{
-				Fetch_SeeKills(client, item.defindex, item.kills);
+				Fetch_SeeCount(client, item.defindex, TF2L_KILLS, item.kills);
+				for (int part = 0; part < item.partCount; part++)
+				{
+					Fetch_SeeCount(client, item.defindex, item.partTypes[part], item.partCounts[part]);
+				}
 			}
 			s_hItems[client].PushArray(item, sizeof(item));
 			sum += Tf2L_Sign(item);
@@ -258,6 +262,7 @@ static bool Fetch_Item(JSONObject from, Tf2Item item)
 	// Not in the answer of a site from before #1886.
 	item.quality = from.HasKey("quality") ? from.GetInt("quality") : -1;
 	item.kills = from.HasKey("kills") ? from.GetInt("kills") : 0;
+	Fetch_Parts(from, item);
 	item.spellCount = 0;
 	JSONArray spells = view_as<JSONArray>(from.Get("spells"));
 	for (int i = 0; i < spells.Length && item.spellCount < TF2L_SPELLS; i++)
@@ -277,28 +282,59 @@ static bool Fetch_Item(JSONObject from, Tf2Item item)
 	return true;
 }
 
-/** The site's count of a Strange weapon; ours stays when it is ahead. */
-static void Fetch_SeeKills(int client, int defindex, int kills)
+/** The Strange Parts of a Strange weapon; none in the answer of a site from before #1911. */
+static void Fetch_Parts(JSONObject from, Tf2Item item)
 {
-	int i = s_hKills[client].FindValue(defindex, 0);
+	item.partCount = 0;
+	if (!Tf2L_CountsKills(item.quality, item.slot) || !from.HasKey("parts"))
+	{
+		return;
+	}
+	JSONArray parts = view_as<JSONArray>(from.Get("parts"));
+	for (int i = 0; i < parts.Length && item.partCount < TF2L_PARTS; i++)
+	{
+		JSONObject part = view_as<JSONObject>(parts.Get(i));
+		int type = part.GetInt("type");
+		if (type > TF2L_KILLS && type < TF2L_TYPES)
+		{
+			item.partTypes[item.partCount] = type;
+			item.partCounts[item.partCount] = part.GetInt("count");
+			item.partCount++;
+		}
+		delete part;
+	}
+	delete parts;
+}
+
+/** The site's count of a Strange weapon; ours stays when it is ahead. */
+static void Fetch_SeeCount(int client, int defindex, int type, int count)
+{
+	int key = Tf2L_CountKey(defindex, type);
+	int i = s_hCounts[client].FindValue(key, 0);
 	if (i == -1)
 	{
-		i = s_hKills[client].Push(defindex);
-		s_hKills[client].Set(i, kills, 1);
+		i = s_hCounts[client].Push(key);
+		s_hCounts[client].Set(i, count, 1);
 	}
-	else if (kills > s_hKills[client].Get(i, 1))
+	else if (count > s_hCounts[client].Get(i, 1))
 	{
-		s_hKills[client].Set(i, kills, 1);
+		s_hCounts[client].Set(i, count, 1);
 	}
 }
 
-/** One more kill with this Strange weapon. Returns the new count. */
-int Fetch_AddKill(int client, int defindex)
+/** How many of `type` this Strange weapon of the player counted. */
+int Fetch_CountOf(int client, int defindex, int type)
 {
-	int i = s_hKills[client].FindValue(defindex, 0);
-	int kills = i == -1 ? 1 : s_hKills[client].Get(i, 1) + 1;
-	Fetch_SeeKills(client, defindex, kills);
-	return kills;
+	int i = s_hCounts[client].FindValue(Tf2L_CountKey(defindex, type), 0);
+	return i == -1 ? 0 : s_hCounts[client].Get(i, 1);
+}
+
+/** `add` more of `type`. Returns the new count. */
+int Fetch_AddCount(int client, int defindex, int type, int add)
+{
+	int count = Tf2L_Sum(Fetch_CountOf(client, defindex, type), add);
+	Fetch_SeeCount(client, defindex, type, count);
+	return count;
 }
 
 /* ---------------------------------- reads --------------------------------- */
@@ -332,10 +368,13 @@ int Fetch_Count(int client)
 void Fetch_Get(int client, int i, Tf2Item item)
 {
 	s_hItems[client].GetArray(i, item, sizeof(item));
-	int known = Tf2L_CountsKills(item.quality, item.slot) ? s_hKills[client].FindValue(item.defindex, 0) : -1;
-	if (known != -1)
+	if (Tf2L_CountsKills(item.quality, item.slot))
 	{
-		item.kills = s_hKills[client].Get(known, 1);
+		item.kills = Fetch_CountOf(client, item.defindex, TF2L_KILLS);
+		for (int part = 0; part < item.partCount; part++)
+		{
+			item.partCounts[part] = Fetch_CountOf(client, item.defindex, item.partTypes[part]);
+		}
 	}
 }
 

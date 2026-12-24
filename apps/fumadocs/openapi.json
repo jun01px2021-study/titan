@@ -21141,6 +21141,7 @@
 																"killstreaker": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"paint": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"paint2": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"parts": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["count","type"],"additionalProperties":false}},
 																"quality": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"sheen": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -21150,7 +21151,7 @@
 																"unusual": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"wear": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 															},
-															"required": ["australium","defindex","festive","keptWeapon","kills","killstreak","killstreaker","paint","paint2","quality","sheen","skin","slot","spells","style","unusual","wear"],
+															"required": ["australium","defindex","festive","keptWeapon","kills","killstreak","killstreaker","paint","paint2","parts","quality","sheen","skin","slot","spells","style","unusual","wear"],
 															"additionalProperties": false
 														}
 													},
@@ -21173,7 +21174,7 @@
 				},
 				"tags": ["game"],
 				"summary": "TF2 loadouts the player wears",
-				"description": "The TF2 loadout the player wears on each class in their active loadout preset, looks only. Every item has every field: 0 or false is none, for `quality` and `style` -1. `kills` is a Strange weapon's count. `keptWeapon` marks a slot where a kept MvM weapon wins. `enabled` false: loadouts are off on every server, give nothing. Read it again when the `loadout` section changes. The player must be on the calling server.",
+				"description": "The TF2 loadout the player wears on each class in their active loadout preset, looks only. Every item has every field: 0 or false is none, for `quality` and `style` -1. `kills` is a Strange weapon's count. `parts` are its Strange Parts: what each counts, by TF2's number (39 is Robots Destroyed), and how many so far. `keptWeapon` marks a slot where a kept MvM weapon wins. `enabled` false: loadouts are off on every server, give nothing. Read it again when the `loadout` section changes. The player must be on the calling server.",
 				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
@@ -21512,6 +21513,7 @@
 																"killstreaker": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"paint": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"paint2": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"parts": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["count","type"],"additionalProperties":false}},
 																"quality": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"sheen": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -21521,7 +21523,7 @@
 																"unusual": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"wear": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 															},
-															"required": ["australium","defindex","festive","keptWeapon","kills","killstreak","killstreaker","paint","paint2","quality","sheen","skin","slot","spells","style","unusual","wear"],
+															"required": ["australium","defindex","festive","keptWeapon","kills","killstreak","killstreaker","paint","paint2","parts","quality","sheen","skin","slot","spells","style","unusual","wear"],
 															"additionalProperties": false
 														}
 													},

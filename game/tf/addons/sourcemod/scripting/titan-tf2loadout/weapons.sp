@@ -88,26 +88,62 @@ bool Weapons_HasKillstreak(int client, int weapon)
  */
 bool Weapons_StrangeKill(int client, int defindex)
 {
-	if (!Tf2L_IsHuman(client) || defindex < 0)
+	int i = Weapons_StrangeSlot(client, defindex);
+	if (i == -1)
 	{
 		return false;
+	}
+	int kills = Counts_Add(client, defindex, TF2L_KILLS, 1);
+	int weapon = EntRefToEntIndex(s_iGivenRef[i]);
+	if (weapon > MaxClients && g_bAttrib)
+	{
+		Items_SetKills(weapon, kills);
+	}
+	Counts_TellRank(client, defindex, kills);
+	return true;
+}
+
+/** This item number is a Strange weapon of the player's loadout, as for a kill. */
+bool Weapons_IsStrange(int client, int defindex)
+{
+	return Weapons_StrangeSlot(client, defindex) != -1;
+}
+
+/** Where (client * TF2L_SLOTS + slot) the player's Strange weapon of this item number is, -1 for none. */
+static int Weapons_StrangeSlot(int client, int defindex)
+{
+	if (!Tf2L_IsHuman(client) || defindex < 0)
+	{
+		return -1;
 	}
 	for (int slot = 0; slot < TF2L_SLOTS; slot++)
 	{
 		int i = client * TF2L_SLOTS + slot;
 		int weapon = EntRefToEntIndex(s_iGivenRef[i]);
-		if (s_iStrange[i] != defindex || (weapon <= MaxClients && IsPlayerAlive(client)))
+		if (s_iStrange[i] == defindex && (weapon > MaxClients || !IsPlayerAlive(client)))
 		{
-			continue;
+			return i;
 		}
-		int kills = Fetch_AddKill(client, defindex);
-		if (weapon > MaxClients && g_bAttrib)
-		{
-			Items_SetKills(weapon, kills);
-		}
-		return true;
 	}
-	return false;
+	return -1;
+}
+
+/** The newest counts go on the parts of the player's Strange weapons. */
+void Weapons_ShowParts(int client)
+{
+	if (!g_bAttrib || !Tf2L_IsHuman(client))
+	{
+		return;
+	}
+	for (int slot = 0; slot < TF2L_SLOTS; slot++)
+	{
+		int i = client * TF2L_SLOTS + slot;
+		int weapon = EntRefToEntIndex(s_iGivenRef[i]);
+		if (s_iStrange[i] != -1 && weapon > MaxClients)
+		{
+			Items_ShowParts(client, weapon, s_iStrange[i]);
+		}
+	}
 }
 
 /** The loadout's weapons for this class; what was given goes on `list`. */
@@ -206,6 +242,7 @@ bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 	if (worn)
 	{
 		SDKCall(g_hSDKEquipWearable, client, weapon);
+		Items_SetParts(weapon, item);
 		return true;
 	}
 	EquipPlayerWeapon(client, weapon);
@@ -215,6 +252,7 @@ bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 	Items_SetLook(weapon, item);
 	TitanX1000_Boost(client, weapon);   // #1601
 	TitanMvm_Carry(client, weapon);     // #1647, after the x1000 stats: an upgrade goes on top of them
+	Items_SetParts(weapon, item);       // #1911, last: only with room for them
 	if (charge > 0.0 && HasEntProp(weapon, Prop_Send, "m_flChargeLevel"))
 	{
 		SetEntPropFloat(weapon, Prop_Send, "m_flChargeLevel", charge);

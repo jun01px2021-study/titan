@@ -25,6 +25,9 @@ public void OnPluginStart()
 	Tests_Run("use my own TF2 weapon", Test_OwnSlots);
 	Tests_Run("looks", Test_Looks);
 	Tests_Run("qualities", Test_Qualities);
+	Tests_Run("strange counts", Test_Counts);
+	Tests_Run("strange ranks", Test_Ranks);
+	Tests_Run("robots", Test_Robots);
 	Tests_Run("hats", Test_Hats);
 	Tests_Run("drops", Test_Drops);
 	Tests_Run("off", Test_Off);
@@ -98,6 +101,44 @@ public void Test_Looks()
 	strcopy(effect, sizeof(effect), "utaunt_test");
 	Tf2L_TeamEffect(effect, sizeof(effect), 3);
 	AssertStrEq("one effect for both", effect, "utaunt_test");
+}
+
+/** #1911: what a Strange weapon counts, one number per weapon and kind. */
+public void Test_Counts()
+{
+	int key = Tf2L_CountKey(30474, TF2L_ROBOTS);
+	AssertEq("the weapon", Tf2L_KeyDefindex(key), 30474);
+	AssertEq("robots", Tf2L_KeyType(key), TF2L_ROBOTS);
+	AssertEq("kills", Tf2L_KeyType(Tf2L_CountKey(205, TF2L_KILLS)), TF2L_KILLS);
+	AssertTrue("each weapon has its own", Tf2L_CountKey(205, TF2L_ROBOTS) != Tf2L_CountKey(206, TF2L_ROBOTS));
+	AssertEq("more", Tf2L_Sum(12, 30), 42);
+	AssertEq("never past the end", Tf2L_Sum(TF2L_COUNT_MAX - 1, 5), TF2L_COUNT_MAX);
+}
+
+/** #1911: TF2's ranks (KillEaterRank0 to KillEaterRank20). */
+public void Test_Ranks()
+{
+	AssertEq("new", Tf2L_Rank(0), 0);
+	AssertEq("9 kills", Tf2L_Rank(9), 0);
+	AssertEq("Unremarkable", Tf2L_Rank(10), 1);
+	AssertEq("11 kills", Tf2L_Rank(11), 1);
+	AssertEq("Wicked Nasty", Tf2L_Rank(500), 11);
+	AssertEq("Totally Ordinary", Tf2L_Rank(999), 13);
+	AssertEq("Face-Melting", Tf2L_Rank(1000), 14);
+	AssertEq("Australian", Tf2L_Rank(8499), 19);
+	AssertEq("Hale's Own", Tf2L_Rank(8500), 20);
+	AssertEq("the last one", Tf2L_Rank(TF2L_COUNT_MAX), 20);
+}
+
+/** #1911: which death is a robot destroyed. 2 is RED, 3 is BLU. */
+public void Test_Robots()
+{
+	AssertTrue("a robot", Tf2L_IsRobotKill(true, true, 3, 2, false));
+	AssertTrue("a bot outside MvM is none", !Tf2L_IsRobotKill(false, true, 3, 2, false));
+	AssertTrue("a player is none", !Tf2L_IsRobotKill(true, false, 3, 2, false));
+	AssertTrue("a defender bot is none", !Tf2L_IsRobotKill(true, true, 2, 2, false));
+	AssertTrue("a robot's own side is none", !Tf2L_IsRobotKill(true, true, 3, 3, false));
+	AssertTrue("a feigned death is none", !Tf2L_IsRobotKill(true, true, 3, 2, true));
 }
 
 /** #1886: any quality on any item; a Strange weapon counts kills. */
@@ -195,6 +236,13 @@ public void Test_Changes()
 	item.quality = -1;
 	item.kills = 12;
 	AssertEq("a kill is no change", Tf2L_Sign(item), before);
+	item.partCount = 1;
+	item.partTypes[0] = TF2L_ROBOTS;
+	int part = Tf2L_Sign(item);
+	AssertTrue("a Strange Part", part != before);
+	item.partCounts[0] = 700;
+	AssertEq("a robot is no change", Tf2L_Sign(item), part);
+	item.partCount = 0;
 	item.paint2 = 255;
 	AssertTrue("BLU paint", Tf2L_Sign(item) != before);
 	item.paint2 = 0;

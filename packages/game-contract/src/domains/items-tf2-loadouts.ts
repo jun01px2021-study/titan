@@ -6,9 +6,19 @@
 import { z } from "zod";
 
 import { SteamId64 } from "../common";
+import { defineEvent } from "../registry";
 
 /** The most saved loadouts of one class the in-game list shows. */
 export const TF2_LOADOUT_LIST_MAX = 50;
+
+/**
+ * What a Strange Part counts, by TF2's number (`kill_eater_score_types` of its
+ * item schema). Kills on players are 0 and no part: they come with `maps.kills`.
+ */
+export const ROBOTS_DESTROYED = 39;
+/** One `items.loadout.count`: how many rows, and how much one row adds. */
+export const LOADOUT_COUNT_ROWS_MAX = 32;
+export const LOADOUT_COUNT_ADD_MAX = 1_000_000;
 
 const LoadoutClassType = z.number().int().min(1).max(9);
 const LoadoutSlug = z.string().regex(/^[0-9A-Za-z]{10}$/);
@@ -28,6 +38,11 @@ export const Tf2LoadoutItem = z.object({
 	/** The paint on RED, and on BLU when it has a team colour of its own. */
 	paint: z.number().int(),
 	paint2: z.number().int(),
+	/**
+	 * What a Strange weapon counts besides kills, as TF2's Strange Parts: at most
+	 * 3, `type` is TF2's number (39 Robots Destroyed) and `count` how many so far (#1911).
+	 */
+	parts: z.array(z.object({ count: z.number().int(), type: z.number().int() })),
 	/** TF2's number of the chosen quality; none: Unusual with an effect, else Unique. */
 	quality: z.number().int(),
 	sheen: z.number().int(),
@@ -91,4 +106,30 @@ export const Tf2LoadoutBody = z.object({
 	classType: LoadoutClassType,
 	slug: LoadoutSlug.nullable(),
 	steamId: SteamId64,
+});
+
+export const itemsLoadoutCount = defineEvent({
+	class: "progress",
+	description:
+		"What a player's Strange loadout weapons counted besides kills on players since the last send, as one total per weapon and part (`type`, TF2's number: 39 Robots Destroyed). Sent at most twice a minute and before the session ends, never one event per robot. Parts the site does not count, idle servers and servers that are not Titan's own add nothing; `counted` is what was added.",
+	domain: "items",
+	emitters: ["titan-tf2loadout"],
+	limits: { perPlayerPerMinute: 10 },
+	payload: z
+		.object({
+			counts: z
+				.array(
+					z.object({
+						add: z.number().int().min(1).max(LOADOUT_COUNT_ADD_MAX),
+						/** The weapon's item number as the game has it. */
+						defindex: z.number().int().min(0).max(1_000_000),
+						type: z.number().int().min(1).max(1023),
+					})
+				)
+				.min(1)
+				.max(LOADOUT_COUNT_ROWS_MAX),
+		})
+		.strict(),
+	result: z.object({ counted: z.number().int() }),
+	type: "items.loadout.count",
 });
