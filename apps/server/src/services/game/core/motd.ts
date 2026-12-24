@@ -5,7 +5,9 @@
 // - staff sign in too, with player rights only (#1507): the scope below drops
 //   the role on every request (`withPlayerRights` in `lib/http.ts`), so staff
 //   work always needs the normal Steam sign-in;
-// - at most one token per steamId per 30 s; TTL 60 s; single use;
+// - at most one token per steamId per 30 s; TTL 60 s; single use: it signs in
+//   once. TF2's browser often loads a link twice; the repeat only goes on to
+//   the link's page, without a cookie or a session (`usedMotdToken`);
 // - the minted Better Auth session is scoped (`game-motd`, 2 h, and only
 //   the routes `lib/in-game` allows);
 // - only for the account already linked to that SteamID (`user.steamId`),
@@ -308,6 +310,21 @@ export function claimMotdToken(token: string, now = new Date()) {
 		{ $set: { usedAt: now } },
 		{ returnDocument: "after" }
 	).lean();
+}
+
+/**
+ * A token that was already claimed and is still within its 60 s, or null. It
+ * signs nobody in: it only says where a repeated landing goes.
+ */
+export function usedMotdToken(token: string, now = new Date()) {
+	if (!TOKEN_RE.test(token)) {
+		return Promise.resolve(null);
+	}
+	return GameMotdTokenModel.findOne({
+		expiresAt: { $gt: now },
+		tokenHash: hashToken(token),
+		usedAt: { $ne: null },
+	}).lean();
 }
 
 /** Better Auth signed-cookie value `<value>.<base64 HMAC-SHA256>` (URI-encode when serialising). */

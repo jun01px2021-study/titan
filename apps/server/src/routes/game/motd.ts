@@ -22,6 +22,7 @@ import {
 	motdServerAllowed,
 	serverKeyHashOf,
 	signCookieValue,
+	usedMotdToken,
 	webOrigin,
 } from "../../services/game/core/motd";
 import {
@@ -56,6 +57,24 @@ export const MOTD_EXCHANGE_PER_MINUTE = 30;
 export const motdExchangeBucket = (ip: string) =>
 	`motd.exchange:${rateLimitSubjectIp(ip)}`;
 
+/** How long a repeated landing waits, so the first one's cookies are set by then. */
+const REPEAT_WAIT_MS = 500;
+
+type MotdLink = NonNullable<Awaited<ReturnType<typeof claimMotdToken>>>;
+
+/** Why a link may not be used any more (null: it may), checked at every landing. */
+async function checkLink(
+	link: MotdLink
+): Promise<Awaited<ReturnType<typeof checkMotdAccount>>> {
+	// The server's key may have been revoked, or the server suspended,
+	// disabled or re-tiered, since it made the token.
+	if (!(await motdServerAllowed(link))) {
+		return { refusal: "server", staff: false };
+	}
+	// The account may have changed since the token was made.
+	return await checkMotdAccount(link.userId, link.steamId);
+}
+
 /** Public: GET /public/motd/:token → scoped session cookie → redirect. */
 export const motdPublicRoutes = new Hono<AppEnv>().get(
 	"/motd/:token",
@@ -78,31 +97,30 @@ export const motdPublicRoutes = new Hono<AppEnv>().get(
 			logMotdRefusal("ip_limited");
 			return c.redirect(expired, 302);
 		}
-		const claimed = await claimMotdToken(c.req.param("token"));
-		if (!claimed) {
+		const token = c.req.param("token");
+		const claimed = await claimMotdToken(token);
+		const link = claimed ?? (await usedMotdToken(token));
+		if (!link) {
 			logMotdRefusal("unknown_or_used");
 			return c.redirect(expired, 302);
 		}
-		// The server's key may have been revoked, or the server suspended,
-		// disabled or re-tiered, since it made the token.
-		if (!(await motdServerAllowed(claimed))) {
-			logMotdRefusal("server", {
-				serverId: claimed.serverId,
-				steamId: claimed.steamId,
+		const { refusal, staff } = await checkLink(link);
+		if (refusal) {
+			logMotdRefusal(refusal, {
+				serverId: link.serverId,
+				steamId: link.steamId,
 			});
 			return c.redirect(expired, 302);
 		}
-		// The account may have changed since the token was made.
-		const { refusal, staff } = await checkMotdAccount(
-			claimed.userId,
-			claimed.steamId
-		);
-		if (refusal) {
-			logMotdRefusal(refusal, {
-				serverId: claimed.serverId,
-				steamId: claimed.steamId,
+		// TF2's browser often loads a link twice. The first landing signed in;
+		// the repeat goes to the same page and gets no cookie and no session.
+		if (!claimed) {
+			logMotdRefusal("unknown_or_used", {
+				serverId: link.serverId,
+				steamId: link.steamId,
 			});
-			return c.redirect(expired, 302);
+			await new Promise((resolve) => setTimeout(resolve, REPEAT_WAIT_MS));
+			return c.redirect(`${base}${link.redirect || "/"}`, 302);
 		}
 		const ctx = await auth.$context;
 		// Replace (never stack) the scoped session the in-game browser holds.

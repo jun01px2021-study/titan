@@ -126,9 +126,13 @@ describe("authz-motd-login-csrf: a MOTD link never replaces a full web session",
 		expect(me.status).toBe(200);
 		const body = (await me.json()) as { user: { id: string } };
 		expect(body.user.id).toBe(victim.id);
-		// The token was claimed: replaying it (e.g. without a cookie) fails.
+		// The token was claimed: replaying it (e.g. without a cookie) only opens
+		// the link's page, signed out.
 		const replay = await req("GET", path, {});
-		expect(replay.headers.get("location")).toContain("error=motd_expired");
+		expect(cookieFrom(replay.headers.get("set-cookie"))).toBe("");
+		expect(new URL(replay.headers.get("location") ?? "").pathname).toBe(
+			"/inventory"
+		);
 		expect(await SessionModel.countDocuments({ userId: attacker.id })).toBe(0);
 	});
 

@@ -193,14 +193,42 @@ describe("ticket rules", () => {
 		expect(String(session?.userId)).toBe(String(user?._id));
 	});
 
-	test("single use: the second landing is refused", async () => {
+	test("single use: the second landing goes to the page and signs nobody in", async () => {
 		const sim = await present();
 		const path = await mintPath(sim);
 		expect((await land(path)).headers.get("location")).not.toContain("error");
 		const again = await land(path);
-		expect(again.headers.get("location")).toContain("error=motd_expired");
+		expect(again.headers.get("location")).toBe(
+			"http://localhost:3001/welcome?ingame=1"
+		);
 		expect(again.headers.get("set-cookie")).toBeNull();
 		expect(await motdSessions()).toBe(1);
+	});
+
+	test("a used link is refused once its 60 s are over", async () => {
+		const sim = await present();
+		const path = await mintPath(sim);
+		await land(path);
+		await GameMotdTokenModel.updateOne(
+			{ steamId: A },
+			{ $set: { expiresAt: new Date(Date.now() - 1000) } }
+		);
+		const again = await land(path);
+		expect(again.headers.get("location")).toContain("error=motd_expired");
+		expect(again.headers.get("set-cookie")).toBeNull();
+	});
+
+	test("a used link is refused when the account was closed after it", async () => {
+		const sim = await present();
+		const path = await mintPath(sim);
+		await land(path);
+		await UserModel.updateOne(
+			{ steamId: A },
+			{ $set: { steamId: "76561198000009999" } }
+		);
+		const again = await land(path);
+		expect(again.headers.get("location")).toContain("error=motd_expired");
+		expect(again.headers.get("set-cookie")).toBeNull();
 	});
 
 	test("single use under a race: ten landings at once make one session", async () => {
@@ -358,7 +386,7 @@ describe("ticket rules", () => {
 
 			// One use per link, for staff too.
 			const again = await land(path);
-			expect(again.headers.get("location")).toContain("error=motd_expired");
+			expect(again.headers.get("location")).not.toContain("error");
 			expect(again.headers.get("set-cookie")).toBeNull();
 		});
 
