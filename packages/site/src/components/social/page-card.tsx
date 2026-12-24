@@ -16,6 +16,7 @@ import {
 	CurrencyAmount,
 	CurrencyText,
 } from "@/components/core/currency-amount";
+import { GuildEmblem } from "@/components/guilds/emblem";
 import { PlainTile } from "@/components/items/plain-tile";
 import { SKULLET_BLOCK, SkeletonOf } from "@/components/site/skullet";
 import { itemSlots } from "@/lib/item-slots";
@@ -28,6 +29,8 @@ const MINUTE_MS = 60_000;
 /** The picture's side, in CSS pixels. */
 const PICTURE = 88;
 const FRAME = "size-[88px] shrink-0";
+/** As tall as the card: a narrow one has more lines than the picture. */
+const SIDE = "min-h-[88px] w-[88px] shrink-0 bg-muted";
 
 /** Layout only: a typical card while the real one loads. */
 const SAMPLE: ShownPage = {
@@ -72,7 +75,7 @@ function CardPicture({ card, sample }: { card: ShownPage; sample: boolean }) {
 	if (sample) {
 		return <div className={FRAME} {...SKULLET_BLOCK} />;
 	}
-	const { image, item } = card;
+	const { guild, image, item } = card;
 	if (item) {
 		const shown = { ...item, href: card.href };
 		const Tile = itemSlots()?.Tile;
@@ -92,25 +95,34 @@ function CardPicture({ card, sample }: { card: ShownPage; sample: boolean }) {
 	}
 	if (image && !broken) {
 		return (
-			// biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError is a load event, not a user interaction
-			// biome-ignore lint/performance/noImgElement: the launcher has no image loader
-			<img
-				alt=""
-				className={`${FRAME} bg-muted object-cover`}
-				decoding="async"
-				height={PICTURE}
-				loading="lazy"
-				onError={() => setBroken(true)}
-				referrerPolicy="no-referrer"
-				src={image.startsWith("/") ? `${platform().origin()}${image}` : image}
-				width={PICTURE}
-			/>
+			<div className={`${SIDE} relative`}>
+				{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError is a load event, not a user interaction */}
+				{/* biome-ignore lint/performance/noImgElement: the launcher has no image loader */}
+				<img
+					alt=""
+					className="absolute inset-0 size-full object-cover"
+					decoding="async"
+					height={PICTURE}
+					loading="lazy"
+					onError={() => setBroken(true)}
+					referrerPolicy="no-referrer"
+					src={image.startsWith("/") ? `${platform().origin()}${image}` : image}
+					width={PICTURE}
+				/>
+			</div>
+		);
+	}
+	if (guild) {
+		return (
+			<div className={`${SIDE} flex items-center justify-center`}>
+				<GuildEmblem className="size-14" {...guild} />
+			</div>
 		);
 	}
 	const Icon = PAGE_ICONS[card.kind];
 	return (
 		<div
-			className={`${FRAME} flex items-center justify-center bg-muted text-muted-foreground`}
+			className={`${SIDE} flex items-center justify-center text-muted-foreground`}
 		>
 			<Icon aria-hidden="true" className="size-7" />
 		</div>
@@ -156,7 +168,7 @@ function CardBody({ card, sample }: { card: ShownPage; sample: boolean }) {
 			<CardPicture card={card} sample={sample} />
 			<div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3 py-2">
 				<div className="flex items-baseline justify-between gap-3 text-[13px] leading-4">
-					<span className="min-w-0 truncate text-muted-foreground">
+					<span className="min-w-0 text-muted-foreground">
 						{PAGE_KINDS[card.kind].label}
 						{card.time ? (
 							<>

@@ -79,6 +79,17 @@ describe("events", () => {
 		});
 	});
 
+	test("one that is over says on which day it ended", async () => {
+		const dates = {
+			endAt: new Date("2026-03-05T20:00:00Z"),
+			startAt: new Date("2026-03-05T18:00:00Z"),
+		};
+		expect(await one("event", await event(dates))).toMatchObject({
+			facts: [{ label: "Ended", value: "5 Mar 2026" }],
+			time: null,
+		});
+	});
+
 	test("a deleted one and one waiting for staff tell nothing", async () => {
 		await isGone("event", await event({ deleted: true }));
 		await isGone("event", await event({ pending: true }));
@@ -97,10 +108,14 @@ test("a guild is found by its tag, in any case", async () => {
 		tag: "FIX",
 	});
 	expect(await one("guild", "fix")).toMatchObject({
+		action: "View",
+		guild: { color: "#3b82f6", emblem: "shield" },
 		href: "/guilds/FIX",
 		state: "shown",
 		title: "Fixture Guild",
 	});
+	await GuildModel.updateOne({ tag: "FIX" }, { joinMode: "open" });
+	expect(await one("guild", "fix")).toMatchObject({ action: "Join" });
 	const [group] = await searchPages("fixture", "guild", GUEST);
 	expect(group?.items).toMatchObject([{ kind: "guild", ref: "fix" }]);
 	await isGone("guild", "none");

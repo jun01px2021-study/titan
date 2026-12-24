@@ -60028,6 +60028,7 @@
 															"ref": {"type":"string"},
 															"action": {"type":"string"},
 															"facts": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"label":{"type":"string"},"value":{"type":"string"}},"required":["label","value"],"additionalProperties":false}},
+															"guild": {"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"}},"required":["color","emblem"],"additionalProperties":false},
 															"href": {"type":"string"},
 															"image": {"type":["string","null"]},
 															"item": {"anyOf":[{"type":"object","properties":{"fn":{"type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["fn","id","image","name","quality","type"],"additionalProperties":false},{"type":"null"}]},

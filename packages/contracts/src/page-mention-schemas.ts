@@ -47,6 +47,7 @@ const shownPageSchema = z.object({
 			value: z.string(),
 		})
 	),
+	guild: z.object({ color: z.string(), emblem: z.string() }).optional(),
 	href: z.string(),
 	image: z.string().nullable(),
 	item: z

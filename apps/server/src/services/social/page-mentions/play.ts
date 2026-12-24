@@ -23,6 +23,7 @@ function serverBody({ id, state }: ServerView): PageBody {
 	}
 	const { currentWave, mapCover, mapName, missionName, totalWaves } = state;
 	return cardOf({
+		action: "Join",
 		facts: [
 			{
 				label: "Players",

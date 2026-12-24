@@ -29,6 +29,8 @@ const JOIN_WORDS: Readonly<Record<string, string>> = {
 };
 
 interface GuildRow {
+	color: string;
+	emblem: string;
 	joinMode?: string | null;
 	memberCount?: number | null;
 	name: string;
@@ -41,22 +43,34 @@ export const guildPages: PageSource = {
 		const rows = await GuildModel.find({
 			tag: { $in: refs.map((ref) => ref.toUpperCase()) },
 		})
-			.select({ joinMode: 1, memberCount: 1, name: 1, seats: 1, tag: 1 })
+			.select({
+				color: 1,
+				emblem: 1,
+				joinMode: 1,
+				memberCount: 1,
+				name: 1,
+				seats: 1,
+				tag: 1,
+			})
 			.lean<GuildRow[]>();
 		return new Map(
 			rows.map((row): [string, PageBody] => {
 				const join = JOIN_WORDS[row.joinMode ?? ""];
+				const [members, seats] = [row.memberCount ?? 0, guildSeats(row.seats)];
+				const open = row.joinMode === "open" && members < seats;
 				return [
 					row.tag.toLowerCase(),
 					cardOf({
+						action: open ? "Join" : "View",
 						facts: [
 							{ label: "Tag", value: row.tag },
 							{
 								label: "Members",
-								value: `${count(row.memberCount ?? 0)} of ${count(guildSeats(row.seats))}`,
+								value: `${count(members)} of ${count(seats)}`,
 							},
 							...(join ? [{ label: "Joining", value: join }] : []),
 						],
+						guild: { color: row.color, emblem: row.emblem },
 						title: plainText(row.name),
 					}),
 				];
@@ -76,30 +90,42 @@ interface EventRow {
 	title: string;
 }
 
-/** What the card of an event counts down to, and how it stands without that. */
+const dayOf = (date: Date): string =>
+	date.toLocaleDateString("en-GB", {
+		day: "numeric",
+		month: "short",
+		timeZone: "UTC",
+		year: "numeric",
+	});
+
+/** What the card of an event counts down to, and how it stands. */
 function eventState(
 	row: EventRow,
 	now: Date
-): { status: string; time: PageBody["time"] } {
+): Pick<PageBody, "facts" | "time"> {
 	if (row.startAt.getTime() > now.getTime()) {
 		return {
-			status: "",
+			facts: [],
 			time: { at: row.startAt.toISOString(), label: "Starts" },
 		};
 	}
+	const end = effectiveEnd(row);
 	return isLive(row, now)
 		? {
-				status: "On now",
-				time: { at: effectiveEnd(row).toISOString(), label: "Ends" },
+				facts: [{ label: "Status", value: "On now" }],
+				time: { at: end.toISOString(), label: "Ends" },
 			}
-		: { status: "Ended", time: null };
+		: {
+				facts: [{ label: "Ended", value: dayOf(new Date(end.getTime() - 1)) }],
+				time: null,
+			};
 }
 
 function eventBody(row: EventRow, now: Date): PageBody {
-	const { status, time } = eventState(row, now);
+	const { facts, time } = eventState(row, now);
 	return cardOf({
 		facts: [
-			...(status ? [{ label: "Status", value: status }] : []),
+			...facts,
 			...(row.canRegister
 				? [{ label: "Going", value: count(row.rsvpCounts?.yes ?? 0) }]
 				: []),

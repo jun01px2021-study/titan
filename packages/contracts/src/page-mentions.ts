@@ -244,6 +244,8 @@ export interface ShownPage extends PageTarget {
 	/** What the page is opened for ("Enter"). */
 	action: string;
 	facts: PageFact[];
+	/** A guild's emblem on its colour, its picture. */
+	guild?: { color: string; emblem: string };
 	href: string;
 	/** Address of a picture, for a page that is not one item. */
 	image: string | null;
