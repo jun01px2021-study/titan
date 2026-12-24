@@ -2,7 +2,12 @@
 // The theme designer's looks (#1783): how one starts, moves and compares.
 import { describe, expect, test } from "bun:test";
 import { flairOfKind, isKnownPiece } from "@hype/contracts/flair-catalog";
-import { THEME_COVERS, THEME_FLAIR } from "@hype/contracts/flair-themes";
+import {
+	THEME_COVERS,
+	THEME_FLAIR,
+	themePieceId,
+	themeSetIds,
+} from "@hype/contracts/flair-themes";
 import {
 	cleanLook,
 	OWN_THEME_ID,
@@ -54,7 +59,10 @@ describe("what a new design starts from", () => {
 		expect(startOf({ own, theme: OWN_THEME_ID })).toEqual({ look: LOOK });
 	});
 	test("a worn shop theme, whose colors the caller reads", () => {
-		expect(startOf({ theme: THEME?.id })).toEqual({ theme: THEME?.id ?? "" });
+		expect(startOf({ frame: FRAME?.id, theme: THEME?.id })).toEqual({
+			pieces: { frame: FRAME?.id },
+			theme: THEME?.id ?? "",
+		});
 	});
 	test("the pieces worn now on the site's colors", () => {
 		const start = startOf({ frame: FRAME?.id });
@@ -69,10 +77,17 @@ describe("what a new design starts from", () => {
 describe("a shop theme as a design", () => {
 	test("every one is a whole look with its own scene", () => {
 		for (const { id } of THEME_FLAIR) {
-			const look = lookOfTheme(id, SITE_COLORS);
+			const look = lookOfTheme(id, SITE_COLORS, new Set(themeSetIds(id)));
+			expect(Object.keys(look.pieces)).toHaveLength(5);
 			expect(look.scene).toEqual({ kind: "theme", theme: id });
 			expect(cleanLook(look, isKnownPiece)).toEqual(look);
 		}
+	});
+	test("has only the pieces the member owns (#1850)", () => {
+		const id = THEME?.id ?? "";
+		const piece = themePieceId(id, "banner") ?? "";
+		const look = lookOfTheme(id, SITE_COLORS, new Set([id, piece]));
+		expect(look.pieces).toEqual({ banner: piece });
 	});
 });
 

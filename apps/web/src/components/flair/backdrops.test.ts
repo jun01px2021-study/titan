@@ -11,7 +11,12 @@ import { readStylesheet } from "@/lib/read-stylesheet";
 
 const NETWORK_URL_RE = /url\(["']?https?:/;
 
-const css = ["flair.css", "flair-warpaints.css", "backdrops.css"]
+const css = [
+	"flair.css",
+	"flair-warpaints.css",
+	"flair-theme-looks.css",
+	"backdrops.css",
+]
 	.map((f) => readStylesheet(join(import.meta.dir, "..", "..", f)))
 	.join("\n");
 

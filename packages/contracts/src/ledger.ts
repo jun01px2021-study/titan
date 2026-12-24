@@ -250,6 +250,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"referral.referrer": { group: "rewards", text: "Referral reward" },
 	"season.reward": { group: "rewards", text: "Season reward" },
 	"seed.demo": { group: "staff", text: "Demo starting balance" },
+	"shop.bundle": { group: "shop", text: "Bought a shop bundle" },
 	"shop.cart": { group: "shop", text: "Cart checkout" },
 	"shop.cart.gift": { group: "gifts", text: "Gifted a cart" },
 	"shop.cheatcode": { group: "shop", text: "Bought a cheat code" },

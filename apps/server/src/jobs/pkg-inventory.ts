@@ -1,6 +1,7 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
 import { ensureBountyHeadItem } from "../services/bounty-heads/item";
 import { countItemOwners } from "../services/chemistry/targets";
+import { ensureThemeBundles } from "../services/commerce/theme-bundles";
 import { givePlaytimeLooksOnce } from "../services/flair/playtime-looks";
 import { fillKeptWeaponPictures } from "../services/game/items/weapon-pictures";
 import { returnBankedItems } from "../services/inventory";
@@ -38,6 +39,7 @@ import {
 	itemiseWardrobeUnlocks,
 } from "../services/inventory/site-unlocks";
 import { ensureSpellItems } from "../services/inventory/spell-items";
+import { invalidateItemCaches } from "../services/inventory/staff-items/audit";
 import { switchItemsOnOnce } from "../services/inventory/staff-items/switch-items-on";
 import {
 	fixUnusableTexts,
@@ -50,6 +52,7 @@ import {
 	fixChatBubbleText,
 	fixSpectatorTagText,
 } from "../services/inventory/text-item-stock";
+import { giveThemePieces } from "../services/inventory/theme-pieces";
 import { ensureTitleResizerItem } from "../services/inventory/title-resizer-item";
 import { ensureShopTitleItems } from "../services/inventory/title-shop-items";
 import { fixWeatherMachineText } from "../services/inventory/weather-machine-text";
@@ -385,6 +388,30 @@ export const playtimeLooksJob = defineJob({
 	schedule: "43 * * * *", // hourly until it has run once
 });
 
+/**
+ * Themes as sets (#1850): the pieces of a theme became items of their own. At
+ * a deploy and every 5 minutes (UTC), whoever holds a theme copy from before
+ * gets its five pieces, once per copy; a copy that was listed or offered then
+ * gives them to whoever has it after. A theme new in the catalogue gets its
+ * bundle in the shop. A few small reads when there is nothing to do.
+ */
+export const themeSetsJob = defineJob({
+	name: "theme-sets",
+	async run(ctx) {
+		const report = await giveThemePieces();
+		const bundles = await ensureThemeBundles();
+		if (bundles > 0) {
+			invalidateItemCaches();
+		}
+		if (report.given > 0 || bundles > 0) {
+			ctx.log("gave theme copies their pieces", { ...report, bundles });
+		}
+		return { ...report, bundles };
+	},
+	runOnStart: true,
+	schedule: "*/5 * * * *",
+});
+
 export const inventoryJobs: Job[] = [
 	returnBankedItemsJob,
 	ensureCardSeriesJob,
@@ -398,4 +425,5 @@ export const inventoryJobs: Job[] = [
 	fixItemSearchNamesJob,
 	switchItemsOnJob,
 	playtimeLooksJob,
+	themeSetsJob,
 ];

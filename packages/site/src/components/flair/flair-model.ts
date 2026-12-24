@@ -8,7 +8,6 @@ import {
 	type FlairLoadout,
 	findFlairItem,
 	themeHides,
-	themePieceId,
 	wearFlair,
 } from "@hype/contracts/flair-catalog";
 import { isThemeCover } from "@hype/contracts/flair-themes";
@@ -58,10 +57,9 @@ export const isThemed = (loadout: FlairLoadout | null | undefined): boolean =>
 	wornTheme(loadout) !== undefined || wornDesign(loadout) !== undefined;
 
 /**
- * The id drawn for `kind`: the item worn there, or the matching piece of the
- * theme that covers it ("frame-theme-titan"). A theme has no piece for the
- * effect: the moving part of its own scene is (theme-scene.tsx). A member's
- * own design names a piece for each kind, or shows none.
+ * The id drawn for `kind`: the item worn there. A profile theme shows no
+ * worn effect, for the moving part of its own scene plays (theme-scene.tsx).
+ * A member's own design names a piece for each kind, or shows none.
  */
 export function wornId(
 	loadout: FlairLoadout | null | undefined,
@@ -71,9 +69,8 @@ export function wornId(
 	if (design && isThemeCover(kind) && themeHides(loadout, kind)) {
 		return design.look.pieces[kind];
 	}
-	const theme = wornTheme(loadout);
-	return theme && themeHides(loadout, kind)
-		? themePieceId(theme, kind)
+	return wornTheme(loadout) && themeHides(loadout, kind)
+		? undefined
 		: knownId(loadout, kind);
 }
 

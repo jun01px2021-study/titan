@@ -9,6 +9,8 @@ import {
 	FLAIR,
 	SEASON_FLAIR,
 	seasonOpen,
+	themeSetIds,
+	wearsFlairSet,
 } from "@hype/contracts/flair-catalog";
 import { FlairUnlockModel, mongoose, ProfileModel } from "@hype/db";
 
@@ -18,7 +20,7 @@ import { loadProfileCards, loadUserCards } from "../core/user-cards";
 import { loadAuthors as loadForumAuthors } from "../forum/authors";
 import { loadAuthors as loadSocialAuthors } from "../social/authors";
 import { playerRef, profilesByUserIds } from "../stats/player-ref";
-import { equipFlair, getMyFlair } from "./flair";
+import { equipFlair, equipFlairSet, getMyFlair } from "./flair";
 import { ownsFlair } from "./ownership";
 import { flairRefOf } from "./ref";
 
@@ -100,51 +102,44 @@ describe("equip", () => {
 		expect(await storedFlair(steamId)).toBeUndefined();
 	});
 
-	test("a theme goes over the player's pieces and comes off to them", async () => {
+	test("a theme goes over the player's effect only and comes off to it", async () => {
 		const { steamId } = await player([
-			"banner-dots",
+			"effect-hearts",
+			"effect-snow",
 			"frame-ring",
-			"frame-laurel",
 			"theme-mvm",
 			"theme-vault",
 		]);
-		await equipFlair(steamId, "banner", "banner-dots");
+		await equipFlair(steamId, "effect", "effect-snow");
 		await equipFlair(steamId, "frame", "frame-ring");
-		const own = { banner: "banner-dots", frame: "frame-ring" };
+		const own = { effect: "effect-snow", frame: "frame-ring" };
 		expect(await equipFlair(steamId, "theme", "theme-mvm")).toEqual({
 			equipped: { ...own, theme: "theme-mvm" },
 		});
-		// A piece worn now shows on top; off again, the theme's own is back.
-		expect(await equipFlair(steamId, "frame", "frame-laurel")).toEqual({
+		// An effect worn now shows on top; off again, the theme's own is back.
+		expect(await equipFlair(steamId, "effect", "effect-hearts")).toEqual({
 			equipped: {
-				banner: "banner-dots",
-				frame: "frame-laurel",
+				effect: "effect-hearts",
+				frame: "frame-ring",
 				theme: "theme-mvm",
-				themeOver: ["frame"],
+				themeOver: ["effect"],
 			},
 		});
+		expect(await equipFlair(steamId, "effect", null)).toEqual({
+			equipped: {
+				effect: "effect-hearts",
+				frame: "frame-ring",
+				theme: "theme-mvm",
+			},
+		});
+		// Another theme starts whole, and a frame is worn next to it (#1850).
+		await equipFlair(steamId, "effect", "effect-snow");
+		await equipFlair(steamId, "theme", "theme-vault");
 		expect(await equipFlair(steamId, "frame", null)).toEqual({
-			equipped: {
-				banner: "banner-dots",
-				frame: "frame-laurel",
-				theme: "theme-mvm",
-			},
+			equipped: { effect: "effect-snow", theme: "theme-vault" },
 		});
-		// Another theme starts whole.
-		await equipFlair(steamId, "banner", "banner-dots");
-		expect(await equipFlair(steamId, "theme", "theme-vault")).toEqual({
-			equipped: {
-				banner: "banner-dots",
-				frame: "frame-laurel",
-				theme: "theme-vault",
-			},
-		});
-		await equipFlair(steamId, "banner", "banner-dots");
 		await equipFlair(steamId, "theme", null);
-		expect(await storedFlair(steamId)).toEqual({
-			banner: "banner-dots",
-			frame: "frame-laurel",
-		});
+		expect(await storedFlair(steamId)).toEqual({ effect: "effect-snow" });
 	});
 
 	test("unequip takes one kind off and needs no ownership", async () => {
@@ -158,6 +153,59 @@ describe("equip", () => {
 		expect(await equipFlair(steamId, "effect", null)).toEqual({
 			equipped: { nameStyle: "name-mono" },
 		});
+	});
+});
+
+describe("a whole set (#1850)", () => {
+	const SET = themeSetIds("theme-mvm");
+	const worn = {
+		banner: "banner-theme-mvm",
+		frame: "frame-theme-mvm",
+		nameStyle: "name-theme-mvm",
+		nameplate: "plate-theme-mvm",
+		theme: "theme-mvm",
+	};
+
+	test("goes on in one step and comes off in one step", async () => {
+		const { steamId } = await player([...SET, "hat-party"]);
+		await equipFlair(steamId, "hat", "hat-party");
+		const { equipped } = await equipFlairSet(steamId, SET, true);
+		expect(equipped).toMatchObject({ ...worn, hat: "hat-party" });
+		expect(wearsFlairSet(equipped, SET)).toBe(true);
+		expect(await equipFlairSet(steamId, SET, false)).toEqual({
+			equipped: { hat: "hat-party" },
+		});
+	});
+
+	test("pieces of different themes are worn together", async () => {
+		const { steamId } = await player([...SET, "frame-theme-vault"]);
+		await equipFlairSet(steamId, SET, true);
+		const { equipped } = await equipFlair(
+			steamId,
+			"frame",
+			"frame-theme-vault"
+		);
+		expect(equipped).toMatchObject({ ...worn, frame: "frame-theme-vault" });
+		// Off leaves what the player wears instead of a piece.
+		expect(await equipFlairSet(steamId, SET, false)).toEqual({
+			equipped: { frame: "frame-theme-vault" },
+		});
+	});
+
+	test("a set with one piece missing changes nothing", async () => {
+		const { steamId } = await player([...SET.slice(1), "hat-party"]);
+		await equipFlair(steamId, "hat", "hat-party");
+		await expect(equipFlairSet(steamId, SET, true)).rejects.toMatchObject({
+			code: "FLAIR_NOT_OWNED",
+			status: 403,
+		});
+		await expect(
+			equipFlairSet(steamId, ["frame-theme-mvm", "frame-theme-vault"], true)
+		).rejects.toMatchObject({ code: "FLAIR_WRONG_KIND", status: 400 });
+		await expect(
+			equipFlairSet(steamId, ["frame-theme-mvm", "gone-item"], true)
+		).rejects.toMatchObject({ code: "FLAIR_NOT_FOUND", status: 404 });
+		expect(await storedFlair(steamId)).toEqual({ hat: "hat-party" });
 	});
 });
 

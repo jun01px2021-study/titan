@@ -25,6 +25,7 @@ import {
 	SEASON_FLAIR,
 	THEME_FLAIR,
 } from "@hype/contracts/flair-catalog";
+import { themeBundleCents } from "@hype/contracts/flair-source";
 import {
 	GUILD_DESCRIPTION_MAX,
 	GUILD_MAX_OPEN_REQUESTS,
@@ -414,17 +415,14 @@ describe("flair docs quote how every item is got", () => {
 		}
 	});
 
-	test("every profile theme is listed with its quality and price", () => {
-		for (const { animated, name, quality, source } of THEME_FLAIR) {
+	test("every profile theme is listed with its quality and its bundle's price", () => {
+		for (const { animated, name, quality } of THEME_FLAIR) {
 			expect(page).toContain(
 				`| **${name}** | ${quality} | ${animated ? "Yes" : "No"} |`
 			);
-			expect(source.kind).toBe("shop");
-			if (source.kind === "shop") {
-				expect(page).toContain(
-					`| ${quality} | ${formatFlairCredits(source.cents)} |`
-				);
-			}
+			expect(page).toContain(
+				`| ${quality} | ${formatFlairCredits(themeBundleCents(quality))} |`
+			);
 		}
 	});
 

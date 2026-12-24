@@ -1,4 +1,4 @@
-import { wearFlair } from "@hype/contracts/flair-catalog";
+import { themeSetIds, wearFlairSet } from "@hype/contracts/flair-catalog";
 import type { ReactNode } from "react";
 
 import { isThemed } from "@/components/flair/flair-model";
@@ -8,7 +8,7 @@ import { ThemeTryBarLazy } from "@/components/flair/theme-try-bar-lazy";
 import { PageContainer } from "@/components/site/page-header";
 import { isFullProfile, type ProfileRead } from "@/lib/seo-schema-social";
 
-/** The owner's profile as it would be in the theme they try on (#1616). */
+/** The owner's profile in the whole set of the theme they try on (#1616). */
 export function inTheme(
 	data: ProfileRead,
 	theme: string | undefined
@@ -18,7 +18,7 @@ export function inTheme(
 				...data,
 				user: {
 					...data.user,
-					flair: wearFlair(data.user.flair ?? {}, "theme", theme),
+					flair: wearFlairSet(data.user.flair ?? {}, themeSetIds(theme)),
 				},
 			}
 		: data;

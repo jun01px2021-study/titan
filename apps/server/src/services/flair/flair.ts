@@ -6,13 +6,15 @@
 // an item the player owns (checked on every equip, never trusted from the
 // client). Taking an item off needs no ownership.
 //
-// A profile theme (#1616) goes on over the single pieces and leaves them
-// stored, so taking it off brings the player's own look back. A piece worn
-// after it shows on top (`flair.themeOver` names its kind); wearFlair in the
-// catalogue is the same rule for the clients.
+// A profile theme (#1616) goes on over the player's effect and leaves it
+// stored, so taking the theme off brings it back. An effect worn after the
+// theme shows on top (`flair.themeOver` names its kind); wearFlair in the
+// catalogue is the same rule for the clients. The other pieces of a theme's set
+// are items in their own slots (#1850): equipFlairSet wears a set in one go.
 //
-// A Titan+ member's own theme (#1783) goes in the same slot, but not through
-// equipFlair: ./own-theme/designs.ts puts it on. Taking it off is the same.
+// A Titan+ member's own theme (#1783) goes in the same slot and covers every
+// kind its design dresses, but not through equipFlair:
+// ./own-theme/designs.ts puts it on. Taking it off is the same.
 //
 // Season items are campaign contract rewards (#1628) and birthday hats
 // (./birthday.ts) are given on the birthday: opening your flair or equipping
@@ -31,12 +33,14 @@ import {
 	type FlairSeason,
 	findFlairItem,
 	flairPriceCents,
+	flairSet,
 	isThemeCover,
 } from "@hype/contracts/flair-catalog";
 import { listFlair } from "@hype/contracts/flair-listing";
 import { flairBlurb } from "@hype/contracts/flair-words";
 import { OWN_THEME_ID } from "@hype/contracts/theme-look";
-import { ProfileModel } from "@hype/db";
+import { type mongoose, ProfileModel } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
 
 import {
 	FLAIR_PROFILE_FIELDS,
@@ -50,6 +54,8 @@ import { ownedFlairIds, ownsFlair } from "./ownership";
 import { type FlairRow, wornFlair } from "./ref";
 import { takeOffUpdate } from "./take-off";
 import { giveTitanHatNow } from "./titan-birthday";
+
+type Session = mongoose.ClientSession;
 
 const seasonDto = ({ from, id, label, until }: FlairSeason) => ({
 	from,
@@ -148,50 +154,80 @@ async function wearUpdate(steamId: string, item: FlairItem) {
 		: { $set: { "flair.badge": item.id, "flair.badgeYear": held.year } };
 }
 
-/** Matches the player only while a theme shows (./ref.ts, wornFlair). */
-const themed = (steamId: string, now: Date) => ({
-	$or: [
-		{ "flair.theme": { $exists: true, $ne: OWN_THEME_ID } },
-		{ "flair.theme": OWN_THEME_ID, plusUntil: { $gt: now } },
-	],
-	steamId,
-});
+/**
+ * Matches the player only while a theme that covers `kind` shows (themeCovers
+ * in the catalogue; ./ref.ts, wornFlair).
+ */
+const covered = (steamId: string, kind: FlairKind, now: Date) => {
+	const own = { "flair.theme": OWN_THEME_ID, plusUntil: { $gt: now } };
+	return kind === "effect"
+		? {
+				$or: [{ "flair.theme": { $exists: true, $ne: OWN_THEME_ID } }, own],
+				steamId,
+			}
+		: { ...own, steamId };
+};
 
 /** Take one kind off. Under a theme, that brings the theme's own piece back. */
 async function takeOff(
 	steamId: string,
 	kind: FlairKind,
-	now: Date
+	now: Date,
+	session?: Session
 ): Promise<void> {
 	if (isThemeCover(kind)) {
 		const { matchedCount } = await ProfileModel.updateOne(
-			themed(steamId, now),
-			{ $pull: { "flair.themeOver": kind } }
+			covered(steamId, kind, now),
+			{ $pull: { "flair.themeOver": kind } },
+			{ session }
 		);
 		if (matchedCount > 0) {
 			return;
 		}
 	}
-	await ProfileModel.updateOne({ steamId }, takeOffUpdate([kind]));
+	await ProfileModel.updateOne({ steamId }, takeOffUpdate([kind]), {
+		session,
+	});
 }
 
 /** Wear an owned item; a single piece goes on top of a worn theme. */
 async function putOn(
 	steamId: string,
 	item: FlairItem,
-	now: Date
+	now: Date,
+	session?: Session
 ): Promise<void> {
 	const update = await wearUpdate(steamId, item);
 	if (isThemeCover(item.kind)) {
 		const { matchedCount } = await ProfileModel.updateOne(
-			themed(steamId, now),
-			{ ...update, $addToSet: { "flair.themeOver": item.kind } }
+			covered(steamId, item.kind, now),
+			{ ...update, $addToSet: { "flair.themeOver": item.kind } },
+			{ session }
 		);
 		if (matchedCount > 0) {
 			return;
 		}
 	}
-	await ProfileModel.updateOne({ steamId }, update);
+	await ProfileModel.updateOne({ steamId }, update, { session });
+}
+
+/**
+ * Owned now. An earned item whose goal was met since the last visit is given
+ * on the way; anything else the player does not have is refused.
+ */
+async function assertOwned(
+	steamId: string,
+	item: FlairItem,
+	now: Date
+): Promise<void> {
+	if (
+		!(
+			(await ownsFlair(steamId, item.id)) ||
+			(await grantEarnedItem(steamId, item, now))
+		)
+	) {
+		throw flairNotOwned();
+	}
 }
 
 /**
@@ -217,16 +253,45 @@ export async function equipFlair(
 	if (item.kind !== kind) {
 		throw flairWrongKind();
 	}
-	// Not owned yet: an earned item whose goal was met since the last visit is
-	// given now; anything else is refused.
-	if (
-		!(
-			(await ownsFlair(steamId, item.id)) ||
-			(await grantEarnedItem(steamId, item, now))
-		)
-	) {
-		throw flairNotOwned();
-	}
+	await assertOwned(steamId, item, now);
 	await putOn(steamId, item, now);
+	return { equipped: await equippedFlair(steamId, now) };
+}
+
+/**
+ * Wear a whole set at once, or take off what is worn of it (#1850). The same
+ * refusals as equipFlair, for every item before anything is written: the
+ * player wears all of it or nothing changes. Two items of one kind: 400
+ * FLAIR_WRONG_KIND. Off leaves what the player wears instead of a piece.
+ */
+export async function equipFlairSet(
+	steamId: string,
+	itemIds: readonly string[],
+	on: boolean,
+	now: Date = new Date()
+): Promise<{ equipped: FlairLoadout }> {
+	const unknown = itemIds.find((id) => !findFlairItem(id));
+	if (unknown !== undefined) {
+		throw flairNotFound(unknown);
+	}
+	const items = flairSet(itemIds);
+	if (new Set(items.map(({ kind }) => kind)).size < items.length) {
+		throw flairWrongKind();
+	}
+	if (on) {
+		await Promise.all(items.map((item) => assertOwned(steamId, item, now)));
+	}
+	const worn = on ? {} : await equippedFlair(steamId, now);
+	await withTransaction(async (session) => {
+		// One write at a time, the theme first: a piece goes on over it.
+		for (const item of items) {
+			if (on) {
+				// biome-ignore lint/performance/noAwaitInLoops: one transaction
+				await putOn(steamId, item, now, session);
+			} else if (worn[item.kind] === item.id) {
+				await takeOff(steamId, item.kind, now, session);
+			}
+		}
+	});
 	return { equipped: await equippedFlair(steamId, now) };
 }

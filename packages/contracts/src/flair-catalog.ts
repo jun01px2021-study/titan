@@ -4,8 +4,8 @@
 // Flair is the profile cosmetics a player wears on the site: an avatar hat,
 // an avatar frame, an avatar backdrop, a nameplate behind the name in lists, a
 // profile effect, a profile banner, a name style and a medal next to the name.
-// A profile theme (./flair-themes) is all of those but the hat and the medal in
-// one item, with a page scene and colours of its own.
+// A profile theme (./flair-themes) is the page itself: a scene, colours and a
+// moving effect. Its matching pieces are items like any other.
 // Art is drawn in CSS and inline SVG by the web app
 // (apps/web/src/components/flair), or is a picture of its own per item (the
 // drawn looks, ./flair-drawing); this list holds ids, names and how to get
@@ -36,7 +36,7 @@ import { AVATAR_FLAIR } from "./flair-items-avatar";
 import { PROFILE_FLAIR } from "./flair-items-profile";
 import { cleanBadgeYear, LEGACY_BADGE_TITAN2 } from "./flair-legacy";
 import type { FlairSourceKind } from "./flair-source";
-import { isThemeCover, THEME_FLAIR, themeOfPiece } from "./flair-themes";
+import { isThemeCover, THEME_FLAIR, THEME_PIECE_FLAIR } from "./flair-themes";
 import { TITAN_BIRTHDAY_FLAIR } from "./flair-titan-birthday";
 import { cleanOwnTheme, OWN_THEME_ID, type OwnTheme } from "./theme-look";
 
@@ -53,6 +53,7 @@ export const FLAIR: readonly FlairItem[] = [
 	...BIRTHDAY_FLAIR,
 	...TITAN_BIRTHDAY_FLAIR,
 	...THEME_FLAIR,
+	...THEME_PIECE_FLAIR,
 ];
 
 /** Longest item id (request validation). */
@@ -63,13 +64,15 @@ export const FLAIR_ITEM_ID_MAX = 64;
  * year on a worn Titan 2 Legacy medal; only the server writes it, from the
  * legacy roster, and it is dropped with any other badge.
  *
- * A worn `theme` shows its own piece for every kind it covers, over what the
- * player wore before. Those stay stored, so they are back when the theme goes.
- * `themeOver` names the kinds the player swapped after putting the theme on:
- * their own piece shows there instead of the theme's.
+ * A worn `theme` shows its own look for every kind it covers (`themeCovers`),
+ * over what the player wore before. That stays stored, so it is back when the
+ * theme goes. `themeOver` names the covered kinds the player swapped after
+ * putting the theme on: their own piece shows there.
  *
- * A Titan+ member's own theme (#1783) sits in the same slot under
- * OWN_THEME_ID, with the whole design in `own` (./theme-look).
+ * A shop theme covers the effect only: its other pieces are items, worn in
+ * their own slots (#1850). A Titan+ member's own theme (#1783) sits in the
+ * same slot under OWN_THEME_ID, with the whole design in `own`
+ * (./theme-look), and covers every kind a design dresses.
  */
 export type FlairLoadout = Partial<Record<FlairKind, string>> & {
 	badgeYear?: number;
@@ -83,9 +86,9 @@ const BY_ID = new Map(FLAIR.map((i) => [i.id, i]));
 export const findFlairItem = (id: string): FlairItem | undefined =>
 	BY_ID.get(id);
 
-/** True for a piece of `kind`: an item, or the matching piece of a theme. */
+/** True for an item of `kind`. */
 export const isKnownPiece = (kind: FlairKind, id: string): boolean =>
-	BY_ID.get(id)?.kind === kind || themeOfPiece(id, kind) !== undefined;
+	BY_ID.get(id)?.kind === kind;
 
 /** Items of one kind, in catalogue order. */
 export const flairOfKind = (kind: FlairKind): FlairItem[] =>
@@ -124,14 +127,19 @@ export const flairTradeable = (i: Pick<FlairItem, "source">): boolean =>
 export const flairOfSource = (kind: FlairSourceKind): FlairItem[] =>
 	FLAIR.filter((i) => i.source.kind === kind);
 
-/** The kinds swapped over a worn theme: known, and with a piece of their own. */
+/** Whether the worn theme dresses `kind`: see FlairLoadout. */
+export const themeCovers = (theme: string, kind: FlairKind): boolean =>
+	theme === OWN_THEME_ID ? isThemeCover(kind) : kind === "effect";
+
+/** The kinds swapped over a worn theme: covered, and with a piece of their own. */
 function cleanOver(raw: unknown, worn: FlairLoadout): FlairKind[] | undefined {
-	if (!(worn.theme && Array.isArray(raw))) {
+	const { theme } = worn;
+	if (!(theme && Array.isArray(raw))) {
 		return;
 	}
 	const sent: unknown[] = raw;
 	const over = FLAIR_KINDS.filter(
-		(kind) => sent.includes(kind) && isThemeCover(kind) && worn[kind]
+		(kind) => sent.includes(kind) && themeCovers(theme, kind) && worn[kind]
 	);
 	return over.length > 0 ? over : undefined;
 }
@@ -175,22 +183,22 @@ export function cleanLoadout(raw: unknown): FlairLoadout {
 	return out;
 }
 
-/** True when a worn theme shows its own piece in place of the player's. */
+/** True when a worn theme shows its own look in place of the player's piece. */
 export const themeHides = (
 	loadout: FlairLoadout | null | undefined,
 	kind: FlairKind
 ): boolean =>
 	loadout?.theme !== undefined &&
-	isThemeCover(kind) &&
+	themeCovers(loadout.theme, kind) &&
 	!loadout.themeOver?.includes(kind);
 
 /**
  * The loadout after wearing `itemId` in `kind`, or taking that kind off
  * (null). The server stores the same change (services/flair/flair.ts).
  *
- * - A theme goes on over everything and comes off to what was there before.
- * - A piece worn while a theme is on goes on top of it.
- * - Taking such a piece off brings the theme's own back.
+ * - A theme goes on over what it covers and comes off to what was there before.
+ * - A piece of a covered kind worn while a theme is on goes on top of it.
+ * - Taking such a piece off brings the theme's own look back.
  */
 export function wearFlair(
 	equipped: FlairLoadout,
@@ -204,7 +212,7 @@ export function wearFlair(
 			themeOver: undefined,
 		});
 	}
-	if (equipped.theme === undefined || !isThemeCover(kind)) {
+	if (equipped.theme === undefined || !themeCovers(equipped.theme, kind)) {
 		return cleanLoadout({ ...equipped, [kind]: itemId ?? undefined });
 	}
 	const others = (equipped.themeOver ?? []).filter((k) => k !== kind);
@@ -228,6 +236,48 @@ export function shownFlair(equipped: FlairLoadout): FlairLoadout {
 	}
 	return shown;
 }
+
+/** The order a set goes on: its theme first, so its pieces land on top. */
+const byThemeFirst = (a: FlairItem, b: FlairItem): number =>
+	Number(b.kind === "theme") - Number(a.kind === "theme");
+
+/** The known items among `ids`, in the order they go on. */
+export const flairSet = (ids: readonly string[]): FlairItem[] =>
+	ids
+		.map(findFlairItem)
+		.filter((item) => item !== undefined)
+		.sort(byThemeFirst);
+
+/** The loadout after wearing every item of a set at once (#1850). */
+export const wearFlairSet = (
+	equipped: FlairLoadout,
+	ids: readonly string[]
+): FlairLoadout =>
+	flairSet(ids).reduce(
+		(worn, { id, kind }) => wearFlair(worn, kind, id),
+		equipped
+	);
+
+/** True when every item of a set shows on the profile. */
+export function wearsFlairSet(
+	equipped: FlairLoadout,
+	ids: readonly string[]
+): boolean {
+	const set = flairSet(ids);
+	const shown = shownFlair(equipped);
+	return set.length > 0 && set.every(({ id, kind }) => shown[kind] === id);
+}
+
+/** The loadout without the items of a set; anything else worn stays on. */
+export const takeOffFlairSet = (
+	equipped: FlairLoadout,
+	ids: readonly string[]
+): FlairLoadout =>
+	flairSet(ids).reduce(
+		(worn, { id, kind }) =>
+			worn[kind] === id ? wearFlair(worn, kind, null) : worn,
+		equipped
+	);
 
 /** True when nothing is equipped. */
 export const isEmptyLoadout = (loadout: FlairLoadout | null | undefined) =>

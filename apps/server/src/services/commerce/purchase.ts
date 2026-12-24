@@ -41,7 +41,8 @@ export type PurchaseKind =
 	| "plus"
 	| "exppack"
 	| "supply"
-	| "cheatcode";
+	| "cheatcode"
+	| "bundle";
 
 export interface PurchaseLine {
 	item: StoreItemLean;

@@ -1,12 +1,20 @@
-// Profile themes (#1616): one item that restyles the whole profile. A theme
-// brings its own page scene and colours, and one matching piece for the kinds
-// in THEME_COVERS. Those pieces belong to the theme: they have no catalogue
-// entry, are never owned or equipped alone, and go when the theme goes.
+// Profile themes (#1616) and their pieces (#1850). A theme item is the page
+// itself: its scene, its colours and its moving effect. Every theme also has a
+// frame, a backdrop, a nameplate, a banner and a name style in its look. Those
+// are items of their own: worn, traded and sold alone, and mixed with the
+// pieces of other themes. The shop sells the whole set as a bundle
+// (./shop-bundles).
 //
 // The art is in apps/web/public/themes/<slug>, drawn for titan.tf; the colours
 // and the motion are in apps/web/src/flair-themes.css. A new theme is one
-// entry here, its store id in ./site-items, its art and its colours.
-import { type FlairItem, type FlairKind, flairItem } from "./flair-item";
+// entry here, its store ids in ./site-items (the theme and its five pieces),
+// its art and its colours.
+import {
+	FLAIR_KIND_LABEL,
+	type FlairItem,
+	type FlairKind,
+	flairItem,
+} from "./flair-item";
 
 /** The themes, in the order the shop and the Loadout list them. */
 export const THEME_FLAIR: readonly FlairItem[] = [
@@ -14,7 +22,7 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 		"theme",
 		"theme-badlands",
 		"Final Delivery",
-		"The bomb rolls through the canyon to its last stop. Red rock, a timber trestle and a frame of railway track.",
+		"The bomb rolls through the canyon to its last stop. Red rock and a timber trestle under a wide sky.",
 		{ quality: "Uncommon" }
 	),
 	flairItem(
@@ -75,7 +83,11 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 	),
 ];
 
-/** The kinds a theme dresses. A hat and a medal stay the player's own. */
+/**
+ * The kinds a whole profile look has. A shop theme brings the effect and its
+ * set has a piece for each other kind; a member's own theme (./theme-look)
+ * dresses them all. A hat and a medal stay the player's own.
+ */
 export const THEME_COVERS = [
 	"frame",
 	"backdrop",
@@ -90,10 +102,20 @@ export const isThemeCover = (kind: string): kind is ThemeCover =>
 	THEME_COVERS.some((cover) => cover === kind);
 
 /**
- * Start of a matching piece's id, as in the catalogue ("plate-dusk"). The
- * effect has none: a theme's effect is the moving part of its own scene.
+ * The kinds a theme has a piece for, in the order a set lists them. There is
+ * no effect: a theme's effect is the moving part of its own scene.
  */
-const PIECE_PREFIX: Record<Exclude<ThemeCover, "effect">, string> = {
+export const THEME_PIECE_KINDS = [
+	"frame",
+	"backdrop",
+	"nameplate",
+	"banner",
+	"nameStyle",
+] as const satisfies readonly ThemeCover[];
+export type ThemePieceKind = (typeof THEME_PIECE_KINDS)[number];
+
+/** Start of a piece's id, as in the rest of the catalogue ("plate-dusk"). */
+const PIECE_PREFIX: Record<ThemePieceKind, string> = {
 	backdrop: "backdrop",
 	banner: "banner",
 	frame: "frame",
@@ -101,24 +123,47 @@ const PIECE_PREFIX: Record<Exclude<ThemeCover, "effect">, string> = {
 	nameplate: "plate",
 };
 
+const PIECE_NAME: Record<ThemePieceKind, string> = {
+	backdrop: "Backdrop",
+	banner: "Banner",
+	frame: "Frame",
+	nameStyle: "Name Style",
+	nameplate: "Nameplate",
+};
+
+const isPieceKind = (kind: FlairKind): kind is ThemePieceKind =>
+	THEME_PIECE_KINDS.some((piece) => piece === kind);
+
 /**
- * The matching piece a theme brings for `kind`: `theme-titan` has the frame
+ * The piece of a theme's set for `kind`: `theme-titan` has the frame
  * `frame-theme-titan`. Undefined for a kind it has no piece for.
  */
 export const themePieceId = (
 	themeId: string,
 	kind: FlairKind
 ): string | undefined =>
-	isThemeCover(kind) && kind !== "effect"
-		? `${PIECE_PREFIX[kind]}-${themeId}`
-		: undefined;
+	isPieceKind(kind) ? `${PIECE_PREFIX[kind]}-${themeId}` : undefined;
 
-/**
- * The theme a matching piece belongs to, or undefined when `pieceId` is not
- * the piece of a known theme for `kind`.
- */
-export const themeOfPiece = (
-	pieceId: string,
-	kind: FlairKind
-): FlairItem | undefined =>
-	THEME_FLAIR.find((theme) => themePieceId(theme.id, kind) === pieceId);
+/** Every piece, theme by theme. The art of a piece never moves by itself. */
+export const THEME_PIECE_FLAIR: readonly FlairItem[] = THEME_FLAIR.flatMap(
+	({ id, name, quality }) =>
+		THEME_PIECE_KINDS.map((kind) =>
+			flairItem(
+				kind,
+				`${PIECE_PREFIX[kind]}-${id}`,
+				`${name} ${PIECE_NAME[kind]}`,
+				`The ${FLAIR_KIND_LABEL[kind].toLowerCase()} of the ${name} set. Wear it alone or with pieces of other sets.`,
+				{ quality }
+			)
+		)
+);
+
+/** The ids of a theme's whole set: the theme, then its pieces. */
+export const themeSetIds = (themeId: string): string[] => [
+	themeId,
+	...THEME_PIECE_KINDS.map((kind) => `${PIECE_PREFIX[kind]}-${themeId}`),
+];
+
+/** The theme whose set holds `itemId`: the theme itself or one of its pieces. */
+export const themeOfSetItem = (itemId: string): FlairItem | undefined =>
+	THEME_FLAIR.find(({ id }) => themeSetIds(id).includes(itemId));

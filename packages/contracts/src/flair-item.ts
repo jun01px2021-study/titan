@@ -7,7 +7,6 @@ import {
 	EARNED_SOURCES,
 	type FlairSource,
 	flairShopCents,
-	themeShopCents,
 } from "./flair-source";
 import type { ItemQuality } from "./items";
 import { siteKindWords } from "./site-look-kinds";
@@ -107,9 +106,7 @@ const sourceOf = (
 	if (!isSoldFlairKind(kind)) {
 		return { kind: "legacy" };
 	}
-	const cents =
-		kind === "theme" ? themeShopCents(quality) : flairShopCents(quality);
-	return EARNED_SOURCES[id] ?? { cents, kind: "shop" };
+	return EARNED_SOURCES[id] ?? { cents: flairShopCents(quality), kind: "shop" };
 };
 
 /** Build one catalogue entry (used by the item lists only). */

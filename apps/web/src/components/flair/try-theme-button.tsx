@@ -1,42 +1,36 @@
 "use client";
 
-import { findFlairItem } from "@hype/contracts/flair-catalog";
-import { siteItemOfLegacyId } from "@hype/contracts/site-items";
 import { Button } from "@hype/ui/components/button";
 import { UserRoundIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import type { ComponentProps } from "react";
 
 import { useMe } from "@/hooks/use-me";
 
 /**
- * "Try on my profile" (#1616): the viewer's own profile in a theme, before
- * they buy it. Only they see it.
+ * "Try on my profile" (#1616): the viewer's own profile in a theme and its
+ * whole set, before they buy it. Only they see it. Nothing when signed out.
  */
 export function TryThemeButton({
-	className,
-	legacyId,
-}: {
-	className?: string;
-	/** The store item's legacy id, which names its theme. */
-	legacyId: number | null;
+	label = "Try on my profile",
+	theme,
+	...look
+}: Pick<ComponentProps<typeof Button>, "className" | "size"> & {
+	label?: string;
+	/** The theme's Flair id ("theme-titan"). */
+	theme: string;
 }) {
 	const { data: me } = useMe();
-	const ref = siteItemOfLegacyId(legacyId);
-	if (
-		!(me && ref?.source === "flair" && findFlairItem(ref.id)?.kind === "theme")
-	) {
-		return null;
-	}
-	return (
+	return me ? (
 		<Button
-			className={className}
 			nativeButton={false}
-			render={<Link href={`/u/${me.user.steamId}?try=${ref.id}` as Route} />}
+			render={<Link href={`/u/${me.user.steamId}?try=${theme}` as Route} />}
 			variant="secondary"
+			{...look}
 		>
 			<UserRoundIcon />
-			Try on my profile
+			{label}
 		</Button>
-	);
+	) : null;
 }

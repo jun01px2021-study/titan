@@ -182,6 +182,10 @@ function purchaseSentence(
 				return `Bought ${p.count.toLocaleString("en-US")} EXP packs`;
 			}
 			return p.first ? `Bought ${p.first}` : null;
+		case "shop.bundle":
+			return p.count > 0
+				? `Shop bundle: ${plural(p.count, "1 item", "items")}`
+				: null;
 		case "shop.cart":
 			return p.count > 0
 				? `Cart checkout: ${plural(p.count, "1 item", "items")}`

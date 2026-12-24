@@ -55,6 +55,12 @@ export interface SiteItemRef {
 	source: SiteItemSource;
 }
 
+/** The ids of a theme's five pieces (#1850), in the order they got numbers. */
+const themePieces = (theme: string): string[] =>
+	["frame", "backdrop", "plate", "banner", "name"].map(
+		(piece) => `${piece}-theme-${theme}`
+	);
+
 /**
  * Every Flair item, sold or earned; only the medals are none. A legacy id is a
  * place in this list: new items go at the end, and nothing is ever moved or
@@ -234,6 +240,16 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	"plate-teleporter",
 	"plate-australium",
 	"plate-robots",
+	// The pieces of every theme (#1850).
+	...themePieces("badlands"),
+	...themePieces("blueprint"),
+	...themePieces("coldfront"),
+	...themePieces("mvm"),
+	...themePieces("halloween"),
+	...themePieces("vault"),
+	...themePieces("titan"),
+	...themePieces("midnight"),
+	...themePieces("doomsday"),
 ];
 
 /** Every Wardrobe cosmetic, under the same rule. */

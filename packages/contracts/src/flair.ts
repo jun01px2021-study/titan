@@ -60,12 +60,12 @@ export {
 	type SoldFlairKind,
 	seasonOpen,
 	shownFlair,
+	THEME_BUNDLE_CENTS,
 	THEME_COVERS,
 	THEME_FLAIR,
-	THEME_SHOP_CENTS,
 	TITAN2_FIRST_YEAR,
+	themeBundleCents,
 	themeHides,
-	themeShopCents,
 	wearFlair,
 } from "./flair-catalog";
 
@@ -84,8 +84,8 @@ const badgeYearSchema = z
  * What a player wears: one item id per kind, kinds with nothing are absent.
  * `badgeYear` is the year on a worn Titan 2 Legacy medal, written by the
  * server from the legacy roster (never taken from a request).
- * `theme` is a whole profile look; `themeOver` names the kinds whose own
- * piece shows on top of it. `own` is the design of a Titan+ member's own
+ * `theme` is the look of the page; `themeOver` names the kinds it covers
+ * whose own piece shows on top of it. `own` is the design of a Titan+ member's own
  * theme, there while `theme` is "theme-own".
  */
 export const flairLoadoutSchema = z
@@ -209,7 +209,17 @@ export const flairEquipSchema = z.object({
 });
 export type FlairEquip = z.infer<typeof flairEquipSchema>;
 
-/** `PUT /api/flair/equip` answer: the whole loadout after the change. */
+/**
+ * `PUT /api/flair/equip-set` body: wear a whole set in one go (`on`), or take
+ * off what is worn of it. One item per kind.
+ */
+export const flairEquipSetSchema = z.object({
+	itemIds: z.array(flairItemIdSchema).min(1).max(FLAIR_KINDS.length),
+	on: z.boolean(),
+});
+export type FlairEquipSet = z.infer<typeof flairEquipSetSchema>;
+
+/** `PUT /api/flair/equip` and `/equip-set` answer: the whole loadout after the change. */
 export const flairEquipResultSchema = z.object({
 	equipped: flairLoadoutSchema,
 });

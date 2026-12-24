@@ -5,12 +5,14 @@
 //
 //   GET /mine                       user  catalogue, owned, equipped, credits, progress
 //   PUT /equip { kind, itemId }     user  wear an owned item (null takes it off)
+//   PUT /equip-set { itemIds, on }  user  wear a whole set, or take it off
 //   /designs                        user  a Titan+ member's own themes (./flair-designs.ts)
 //   POST /:itemId/buy               user  buy a shop item with credits (Idempotency-Key)
 import {
 	flairBuyResultSchema,
 	flairEquipResultSchema,
 	flairEquipSchema,
+	flairEquipSetSchema,
 	flairItemIdSchema,
 	flairMineSchema,
 } from "@hype/contracts/flair";
@@ -27,7 +29,7 @@ import {
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { buyFlair } from "../services/flair/buy";
-import { equipFlair, getMyFlair } from "../services/flair/flair";
+import { equipFlair, equipFlairSet, getMyFlair } from "../services/flair/flair";
 import { itemiseFlairUnlocks } from "../services/inventory/site-unlocks";
 import { requestKey } from "./commerce/common";
 import { flairDesignRoutes } from "./flair-designs";
@@ -87,6 +89,29 @@ export const flairRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { itemId, kind } = c.req.valid("json");
 			return c.json(await equipFlair(currentProfile(c).steamId, kind, itemId));
+		}
+	)
+	/** PUT /api/flair/equip-set { itemIds, on } → { equipped }. */
+	.put(
+		"/equip-set",
+		describe({
+			errors: [
+				{ code: "FLAIR_NOT_FOUND", status: 404 },
+				{ code: "FLAIR_WRONG_KIND", status: 400 },
+				{ code: "FLAIR_NOT_OWNED", status: 403 },
+			],
+			response: flairEquipResultSchema,
+			summary: "Wear a whole set of flair you own, or take it off",
+			tags: ["flair"],
+		}),
+		requireUser,
+		equipLimit,
+		validate("json", flairEquipSetSchema),
+		async (c) => {
+			const { itemIds, on } = c.req.valid("json");
+			return c.json(
+				await equipFlairSet(currentProfile(c).steamId, itemIds, on)
+			);
 		}
 	)
 	/** POST /api/flair/:itemId/buy → spend the shop price in credits and own the item. */

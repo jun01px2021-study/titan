@@ -28,8 +28,11 @@ import {
 	SEASON_FLAIR,
 	SOLD_FLAIR_KINDS,
 	seasonOpen,
-	THEME_SHOP_CENTS,
-	themeShopCents,
+	THEME_BUNDLE_CENTS,
+	THEME_FLAIR,
+	themeBundleCents,
+	themeOfSetItem,
+	themeSetIds,
 } from "./flair-catalog";
 import {
 	LEGEND_BANNER_IDS,
@@ -55,7 +58,7 @@ const regular = (i: FlairItem) =>
 	i.source.kind !== "birthday" &&
 	i.source.kind !== "event";
 
-/** The sold kinds a player wears one by one: all but a whole theme. */
+/** The sold kinds with items to earn too: all but the themes. */
 const SINGLE_KINDS = SOLD_FLAIR_KINDS.filter((kind) => kind !== "theme");
 
 describe("flair catalogue", () => {
@@ -68,23 +71,23 @@ describe("flair catalogue", () => {
 		expect(findFlairItem("nope")).toBeUndefined();
 	});
 
-	test("counts per kind (154 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 3 medals, 5 birthday hats)", () => {
+	test("counts per kind (199 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 3 medals, 5 birthday hats)", () => {
 		const counts = Object.fromEntries(
 			FLAIR_KINDS.map((kind) => [kind, flairOfKind(kind).length])
 		);
 		expect(counts).toEqual({
-			backdrop: 30,
-			banner: 15,
+			backdrop: 39,
+			banner: 24,
 			effect: 10,
-			frame: 30,
+			frame: 39,
 			badge: 3,
 			hat: 42,
-			nameStyle: 6,
-			nameplate: 30,
+			nameStyle: 15,
+			nameplate: 39,
 			theme: 9,
 		});
-		expect(FLAIR).toHaveLength(175);
-		expect(FLAIR.filter(regular)).toHaveLength(154);
+		expect(FLAIR).toHaveLength(220);
+		expect(FLAIR.filter(regular)).toHaveLength(199);
 	});
 
 	test("items are spread over every source", () => {
@@ -101,7 +104,7 @@ describe("flair catalogue", () => {
 			// None since #438: those are sold now.
 			playtime: 0,
 			season: 1,
-			shop: 122,
+			shop: 167,
 		});
 		// Every single piece can be earned somewhere, not only bought.
 		for (const kind of SINGLE_KINDS) {
@@ -132,18 +135,28 @@ describe("flair catalogue", () => {
 			Uncommon: 6000,
 		});
 		expect(flairShopCents("Mythic")).toBe(60_000);
-		// A theme brings five pieces and a page: dearer than one, not than five.
-		for (const [quality, cents] of Object.entries(THEME_SHOP_CENTS)) {
-			const one = flairShopCents(quality as keyof typeof THEME_SHOP_CENTS);
-			expect(cents).toBeGreaterThan(one);
-			expect(cents).toBeLessThan(5 * one);
-		}
-		expect(themeShopCents("Mythic")).toBe(150_000);
 		for (const i of flairOfSource("shop")) {
-			expect(flairPriceCents(i)).toBe(
-				i.kind === "theme"
-					? themeShopCents(i.quality)
-					: flairShopCents(i.quality)
+			expect(flairPriceCents(i)).toBe(flairShopCents(i.quality));
+		}
+	});
+
+	test("a theme's bundle costs more than one item and less than its six", () => {
+		expect(THEME_BUNDLE_CENTS).toEqual({
+			Epic: 48_000,
+			Legendary: 90_000,
+			Mythic: 150_000,
+			Rare: 24_000,
+			Uncommon: 12_000,
+		});
+		for (const { id, quality } of THEME_FLAIR) {
+			const alone = themeSetIds(id).map((piece) => {
+				const item = findFlairItem(piece);
+				return item ? (flairPriceCents(item) ?? 0) : 0;
+			});
+			expect(alone).toHaveLength(6);
+			expect(themeBundleCents(quality)).toBeGreaterThan(Math.max(...alone));
+			expect(themeBundleCents(quality)).toBeLessThan(
+				alone.reduce((sum, cents) => sum + cents, 0)
 			);
 		}
 	});
@@ -281,7 +294,10 @@ describe("flair catalogue", () => {
 			expect(ITEM_QUALITIES).toContain(i.quality);
 		}
 		for (const kind of SINGLE_KINDS) {
-			const items = flairOfKind(kind).filter(regular);
+			// A theme's piece has the theme's rarity, so it counts for neither.
+			const items = flairOfKind(kind).filter(
+				(i) => regular(i) && !themeOfSetItem(i.id)
+			);
 			expect(
 				items.filter((i) => i.quality === "Rare").length
 			).toBeGreaterThanOrEqual(1);

@@ -5,7 +5,8 @@
 // (item-dialog.tsx) and inside a picker's own window (item-view.tsx).
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { MAX_BUY_AMOUNT } from "@hype/contracts/commerce";
-import { SITE_THEME_TYPE } from "@hype/contracts/site-items";
+import { findFlairItem } from "@hype/contracts/flair-catalog";
+import { siteItemOfLegacyId } from "@hype/contracts/site-items";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -51,12 +52,21 @@ import { TitleSizeShopNote } from "@/components/title-size/title-size-shop-note"
 import { mostAffordable } from "@/lib/amount";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
+import { PartOfBundles } from "./bundles/part-of-bundles";
 import { FavouriteButton } from "./favourites";
 import { QualityTag } from "./item-visuals";
 import { OwnedCount } from "./owned-count";
 import { PictureOrBlock } from "./sample-art";
 import type { ShopItemDetail, ShopVariant } from "./types";
 import type { ItemPurchase } from "./use-item-purchase";
+
+/** The profile theme an item is, by its Flair id; null for any other item. */
+function themeOf({ legacyId }: ShopItemDetail): string | null {
+	const ref = siteItemOfLegacyId(legacyId);
+	return ref?.source === "flair" && findFlairItem(ref.id)?.kind === "theme"
+		? ref.id
+		: null;
+}
 
 /** The item's name, its discount, and what kind of item it is. */
 function ItemHeading({
@@ -127,6 +137,7 @@ export function ItemBody({
 	const preview = useItemPreview(shownItem(item));
 	const [previewing, setPreviewing] = useState(false);
 	const shown = previewing && preview.kind !== "none";
+	const theme = themeOf(item);
 	return (
 		<div className="grid gap-4">
 			<ItemHeading as={heading} item={item} />
@@ -145,11 +156,16 @@ export function ItemBody({
 					/>
 				</PictureOrBlock>
 			)}
-			{item.type === SITE_THEME_TYPE ? (
-				<TryThemeButton className="w-full" legacyId={item.legacyId} />
+			{theme ? (
+				<TryThemeButton
+					className="w-full"
+					label="Try the whole set on my profile"
+					theme={theme}
+				/>
 			) : null}
 			{equip}
 			<Variants onSelect={onSelect} variants={item.variants} />
+			<PartOfBundles bundles={item.bundles} />
 			{item.description ? (
 				<p className="whitespace-pre-line text-muted-foreground text-sm">
 					{item.description}

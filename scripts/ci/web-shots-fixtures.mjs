@@ -23,7 +23,7 @@ import { santaHat } from "./web-shots-santa-hat.mjs";
 import { PARTY_HAT, shopBuy } from "./web-shots-shop.mjs";
 import { stocking } from "./web-shots-stocking.mjs";
 import { styles } from "./web-shots-styles.mjs";
-import { theme } from "./web-shots-theme.mjs";
+import { MIXED_LOOK, theme } from "./web-shots-theme.mjs";
 import { designer } from "./web-shots-theme-designer.mjs";
 import { unusualTypes } from "./web-shots-unusual.mjs";
 import { workshopAdmin } from "./web-shots-workshop.mjs";
@@ -406,6 +406,7 @@ export const FIXTURES = {
 	"theme-designer": designer(TEST_VIEWER),
 	"theme-designer-ended": designer(TEST_VIEWER, { plus: false }),
 	"theme-designer-five": designer(TEST_VIEWER, { count: 5 }),
+	"theme-mixed": theme(TEST_VIEWER, inventory, MIXED_LOOK),
 	"unusual-types": unusualTypes(TEST_VIEWER, inventory),
 	"unusual-gravestone": unusualGravestone(TEST_VIEWER, inventory),
 	wallet: wallet(TEST_VIEWER),

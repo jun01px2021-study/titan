@@ -1,5 +1,6 @@
-// Profile themes (#1616): what a theme brings, what stays the player's own,
-// and how putting pieces on and off works while one is worn.
+// Profile themes (#1616) and their pieces (#1850): what a theme covers, that
+// every piece is an item worn in its own slot, and how a whole set goes on and
+// off.
 import { describe, expect, test } from "bun:test";
 import { flairLoadoutSchema } from "./flair";
 import {
@@ -10,12 +11,17 @@ import {
 	flairOfKind,
 	flairTradeable,
 	shownFlair,
-	THEME_COVERS,
 	THEME_FLAIR,
+	THEME_PIECE_FLAIR,
+	THEME_PIECE_KINDS,
+	takeOffFlairSet,
 	themeHides,
-	themeOfPiece,
+	themeOfSetItem,
 	themePieceId,
+	themeSetIds,
 	wearFlair,
+	wearFlairSet,
+	wearsFlairSet,
 } from "./flair-catalog";
 
 const OWN: FlairLoadout = {
@@ -41,64 +47,61 @@ describe("profile themes", () => {
 		}
 	});
 
-	test("a matching piece belongs to its theme and is no item of its own", () => {
+	test("every theme has five pieces, each an item of its own", () => {
+		expect(THEME_PIECE_FLAIR).toHaveLength(45);
 		for (const theme of THEME_FLAIR) {
-			for (const kind of THEME_COVERS) {
-				const piece = themePieceId(theme.id, kind);
-				if (kind === "effect") {
-					expect(piece).toBeUndefined();
-					continue;
-				}
-				expect(piece).toEndWith(`-${theme.id}`);
-				expect(themeOfPiece(piece ?? "", kind)).toBe(theme);
-				expect(themeOfPiece(piece ?? "", "hat")).toBeUndefined();
-				expect(findFlairItem(piece ?? "")).toBeUndefined();
-				expect(cleanLoadout({ [kind]: piece })).toEqual({});
+			const set = themeSetIds(theme.id);
+			expect(set[0]).toBe(theme.id);
+			expect(set).toHaveLength(6);
+			for (const kind of THEME_PIECE_KINDS) {
+				const id = themePieceId(theme.id, kind) ?? "";
+				const piece = findFlairItem(id);
+				expect(set).toContain(id);
+				expect(piece).toMatchObject({ kind, quality: theme.quality });
+				expect(piece?.name).toStartWith(`${theme.name} `);
+				expect(piece && flairTradeable(piece)).toBe(true);
+				expect(themeOfSetItem(id)).toBe(theme);
+				// Worn alone, without the theme.
+				expect(cleanLoadout({ [kind]: id })).toEqual({ [kind]: id });
 			}
-			expect(themePieceId(theme.id, "hat")).toBeUndefined();
-			expect(themePieceId(theme.id, "badge")).toBeUndefined();
+			expect(themeOfSetItem(theme.id)).toBe(theme);
+			for (const kind of ["hat", "badge", "effect", "theme"] as const) {
+				expect(themePieceId(theme.id, kind)).toBeUndefined();
+			}
 		}
-		expect(themeOfPiece("frame-ring", "frame")).toBeUndefined();
+		expect(new Set(THEME_PIECE_FLAIR.map((i) => i.name)).size).toBe(45);
+		expect(themeOfSetItem("frame-ring")).toBeUndefined();
 	});
 
-	test("a theme goes on over the player's look and comes off to it", () => {
+	test("a theme covers the effect only and comes off to it", () => {
 		const themed = wearFlair(OWN, "theme", "theme-titan");
 		expect(themed).toEqual({ ...OWN, theme: "theme-titan" });
 		for (const kind of FLAIR_KINDS) {
-			expect(themeHides(themed, kind)).toBe(
-				THEME_COVERS.some((cover) => cover === kind)
-			);
+			expect(themeHides(themed, kind)).toBe(kind === "effect");
 			expect(themeHides(OWN, kind)).toBe(false);
 		}
-		expect(shownFlair(themed)).toEqual({
-			hat: "hat-party",
-			theme: "theme-titan",
-		});
+		const { effect: _effect, ...rest } = OWN;
+		expect(shownFlair(themed)).toEqual({ ...rest, theme: "theme-titan" });
 		expect(shownFlair(OWN)).toEqual(OWN);
 		expect(wearFlair(themed, "theme", null)).toEqual(OWN);
 	});
 
-	test("a piece worn after the theme sits on top, until it is taken off", () => {
+	test("an effect worn after the theme sits on top, until it is taken off", () => {
 		const themed = wearFlair(OWN, "theme", "theme-mvm");
-		const swapped = wearFlair(themed, "frame", "frame-double");
+		const swapped = wearFlair(themed, "effect", "effect-hearts");
 		expect(swapped).toEqual({
 			...OWN,
-			frame: "frame-double",
+			effect: "effect-hearts",
 			theme: "theme-mvm",
-			themeOver: ["frame"],
+			themeOver: ["effect"],
 		});
-		expect(themeHides(swapped, "frame")).toBe(false);
-		expect(shownFlair(swapped)).toEqual({
-			frame: "frame-double",
-			hat: "hat-party",
-			theme: "theme-mvm",
-			themeOver: ["frame"],
-		});
-		// Off again: the theme's own frame is back, and the piece stays stored.
-		const back = wearFlair(swapped, "frame", null);
+		expect(themeHides(swapped, "effect")).toBe(false);
+		expect(shownFlair(swapped)).toEqual(swapped);
+		// Off again: the theme's own effect is back, and the piece stays stored.
+		const back = wearFlair(swapped, "effect", null);
 		expect(back).toEqual({
 			...OWN,
-			frame: "frame-double",
+			effect: "effect-hearts",
 			theme: "theme-mvm",
 		});
 		// Another theme starts whole; no theme leaves no trace.
@@ -107,8 +110,60 @@ describe("profile themes", () => {
 		).toBeUndefined();
 		expect(wearFlair(swapped, "theme", null)).toEqual({
 			...OWN,
-			frame: "frame-double",
+			effect: "effect-hearts",
 		});
+	});
+
+	test("pieces of different themes are worn together, with or without a theme", () => {
+		const mixed = wearFlairSet({}, [
+			"frame-theme-titan",
+			"plate-theme-mvm",
+			"banner-theme-vault",
+		]);
+		expect(mixed).toEqual({
+			banner: "banner-theme-vault",
+			frame: "frame-theme-titan",
+			nameplate: "plate-theme-mvm",
+		});
+		const themed = wearFlair(mixed, "theme", "theme-midnight");
+		expect(shownFlair(themed)).toEqual({ ...mixed, theme: "theme-midnight" });
+		// A piece comes off for good: the theme has none of its own to show.
+		expect(shownFlair(wearFlair(themed, "frame", null)).frame).toBeUndefined();
+	});
+
+	test("a whole set goes on and comes off in one go", () => {
+		const set = themeSetIds("theme-titan");
+		const swapped = wearFlair(
+			wearFlair(OWN, "theme", "theme-mvm"),
+			"effect",
+			"effect-hearts"
+		);
+		const worn = wearFlairSet(swapped, set);
+		expect(wearsFlairSet(worn, set)).toBe(true);
+		expect(worn).toEqual({
+			backdrop: "backdrop-theme-titan",
+			banner: "banner-theme-titan",
+			effect: "effect-hearts",
+			frame: "frame-theme-titan",
+			hat: "hat-party",
+			nameStyle: "name-theme-titan",
+			nameplate: "plate-theme-titan",
+			theme: "theme-titan",
+		});
+		expect(takeOffFlairSet(worn, set)).toEqual({
+			effect: "effect-hearts",
+			hat: "hat-party",
+		});
+		// One piece of another set: not the whole set, and it stays on.
+		const mixed = wearFlair(worn, "frame", "frame-theme-mvm");
+		expect(wearsFlairSet(mixed, set)).toBe(false);
+		expect(takeOffFlairSet(mixed, set)).toEqual({
+			effect: "effect-hearts",
+			frame: "frame-theme-mvm",
+			hat: "hat-party",
+		});
+		expect(wearsFlairSet(OWN, set)).toBe(false);
+		expect(wearsFlairSet(OWN, [])).toBe(false);
 	});
 
 	test("hats and medals are worn as always, and so is all without a theme", () => {
@@ -126,20 +181,22 @@ describe("profile themes", () => {
 	test("cleanLoadout keeps only swaps that mean something", () => {
 		expect(
 			cleanLoadout({
+				effect: "effect-snow",
 				frame: "frame-ring",
 				hat: "hat-party",
 				theme: "theme-titan",
-				themeOver: ["frame", "frame", "hat", "banner", "nope", 4],
+				themeOver: ["effect", "effect", "frame", "hat", "nope", 4],
 			})
 		).toEqual({
+			effect: "effect-snow",
 			frame: "frame-ring",
 			hat: "hat-party",
 			theme: "theme-titan",
-			themeOver: ["frame"],
+			themeOver: ["effect"],
 		});
-		expect(cleanLoadout({ frame: "frame-ring", themeOver: ["frame"] })).toEqual(
-			{ frame: "frame-ring" }
-		);
+		expect(
+			cleanLoadout({ effect: "effect-snow", themeOver: ["effect"] })
+		).toEqual({ effect: "effect-snow" });
 		expect(cleanLoadout({ theme: "theme-titan", themeOver: "x" })).toEqual({
 			theme: "theme-titan",
 		});
@@ -149,8 +206,8 @@ describe("profile themes", () => {
 	test("the API's loadout keeps the theme and its swaps", () => {
 		const sent = wearFlair(
 			wearFlair(OWN, "theme", "theme-titan"),
-			"banner",
-			"banner-sea"
+			"effect",
+			"effect-hearts"
 		);
 		expect(flairLoadoutSchema.parse(sent)).toEqual(sent);
 	});

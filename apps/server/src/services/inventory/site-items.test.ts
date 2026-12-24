@@ -187,7 +187,6 @@ describe("owning a look", () => {
 			frame: "frame-laurel",
 			hat: "hat-crown",
 			theme: "theme-titan",
-			themeOver: ["frame"],
 		});
 		await sellItem(p, copy ?? "");
 		const stored = (await profileOf(p.userId))?.flair;

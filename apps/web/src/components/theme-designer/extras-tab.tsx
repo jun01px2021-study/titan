@@ -2,7 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { FLAIR_KIND_LABEL, findFlairItem } from "@hype/contracts/flair-catalog";
-import { type ThemeCover, themeOfPiece } from "@hype/contracts/flair-themes";
+import type { ThemeCover } from "@hype/contracts/flair-themes";
 import type { ThemeLook } from "@hype/contracts/theme-look";
 import { ChevronRightIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -10,7 +10,6 @@ import { useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FlairPicture } from "@/components/flair/flair-preview";
-import { ThemeThumb } from "@/components/flair/theme-scene";
 
 import { withPiece } from "./design-model";
 import { EXTRA_KINDS } from "./look-parts";
@@ -34,14 +33,9 @@ const isExtra = (kind: string): kind is ThemeCover =>
 function pieceOf(look: ThemeLook, kind: ThemeCover, owner: string) {
 	const id = look.pieces[kind];
 	const item = id === undefined ? undefined : findFlairItem(id);
-	const theme = id === undefined || item ? undefined : themeOfPiece(id, kind);
 	return {
-		name: plainText((item ?? theme)?.name) || "None",
-		picture: theme ? (
-			<ThemeThumb className="h-9 w-full rounded-md" id={theme.id} />
-		) : (
-			<FlairPicture item={item} kind={kind} owner={owner} />
-		),
+		name: plainText(item?.name) || "None",
+		picture: <FlairPicture item={item} kind={kind} owner={owner} />,
 	};
 }
 

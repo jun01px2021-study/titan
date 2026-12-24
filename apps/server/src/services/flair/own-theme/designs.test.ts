@@ -222,20 +222,28 @@ describe("worn", () => {
 	});
 
 	test("a piece that is sold leaves the worn design, the rest stays", async () => {
-		const owner = await member(["frame-laurel", "theme-titan"]);
+		// A theme is its page alone: its nameplate is an item of its own (#1850).
+		const owner = await member([
+			"frame-laurel",
+			"plate-theme-titan",
+			"theme-titan",
+		]);
 		await worn(owner, {
 			...LOOK,
 			pieces: { frame: "frame-laurel", nameplate: "plate-theme-titan" },
 			scene: { kind: "theme", theme: "theme-titan" },
 		});
 		expect((await shown(owner))?.own?.look.scene.kind).toBe("theme");
-		await FlairUnlockModel.deleteOne({
-			itemId: "theme-titan",
-			steamId: owner.steamId,
-		});
-		expect(await takeOffLostLook(owner.userId)).toBe(2);
-		const look = (await shown(owner))?.own?.look;
-		expect(look?.pieces).toEqual({ frame: "frame-laurel" });
+		const lose = async (itemId: string) => {
+			await FlairUnlockModel.deleteOne({ itemId, steamId: owner.steamId });
+			expect(await takeOffLostLook(owner.userId)).toBe(1);
+			return (await shown(owner))?.own?.look;
+		};
+		const look = await lose("theme-titan");
+		expect(look?.pieces.nameplate).toBe("plate-theme-titan");
 		expect(look?.scene.kind).toBe("blend");
+		expect((await lose("plate-theme-titan"))?.pieces).toEqual({
+			frame: "frame-laurel",
+		});
 	});
 });

@@ -1,9 +1,13 @@
 "use client";
 
-import { findFlairItem, shownFlair } from "@hype/contracts/flair-catalog";
+import {
+	findFlairItem,
+	shownFlair,
+	wearsFlairSet,
+} from "@hype/contracts/flair-catalog";
 import { Button } from "@hype/ui/components/button";
 import { Spinner } from "@hype/ui/components/spinner";
-import { CheckIcon, ShirtIcon } from "lucide-react";
+import { CheckIcon, ShirtIcon, Undo2Icon } from "lucide-react";
 import type { ComponentProps } from "react";
 
 import { toast } from "@/lib/toast";
@@ -54,6 +58,47 @@ export function WearButton({
 		<Button busy={pending} disabled={worn} onClick={wear} {...look}>
 			<WearIcon pending={pending} worn={worn} />
 			{worn ? "Wearing it" : "Wear it"}
+		</Button>
+	);
+}
+
+/**
+ * "Wear the whole set" (#1850): a theme and its matching pieces go on in one
+ * press, and come off in one press while all of them are on.
+ */
+export function WearSetButton({
+	ids,
+	...look
+}: Pick<ComponentProps<typeof Button>, "className" | "size" | "variant"> & {
+	ids: readonly string[];
+}) {
+	const { equipSet, mine } = useMyFlair();
+	const worn = wearsFlairSet(mine.data?.equipped ?? {}, ids);
+	const press = async () => {
+		try {
+			await equipSet.mutateAsync({ itemIds: [...ids], on: !worn });
+			toast.success(worn ? "Taken off" : "Equipped", {
+				description: worn
+					? "The rest of your look stays on."
+					: "The whole set shows on your profile.",
+			});
+		} catch {
+			// useMyFlair already said what went wrong.
+		}
+	};
+	return (
+		<Button
+			busy={equipSet.isPending}
+			disabled={mine.isPending}
+			onClick={press}
+			{...look}
+		>
+			{worn ? (
+				<Undo2Icon />
+			) : (
+				<WearIcon pending={equipSet.isPending} worn={false} />
+			)}
+			{worn ? "Take the set off" : "Wear the whole set"}
 		</Button>
 	);
 }

@@ -96,8 +96,8 @@ export async function setsOfScene(
 }
 
 /** A shop theme as a design, in the colors of its own picture. */
-export async function themeAsLook(theme: string) {
+export async function themeAsLook(theme: string, owned: ReadonlySet<string>) {
 	const [first] = await setsOfScene({ kind: "theme", theme });
 	const { day, night } = first ?? SITE_COLORS;
-	return lookOfTheme(theme, { day, night });
+	return lookOfTheme(theme, { day, night }, owned);
 }

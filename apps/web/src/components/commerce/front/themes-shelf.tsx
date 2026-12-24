@@ -1,106 +1,66 @@
 "use client";
 
-import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { plainText } from "@hype/contracts/colour-codes";
 import { themePieceId } from "@hype/contracts/flair-catalog";
-import { siteFlairOfImage } from "@hype/contracts/site-items";
+import { bundlePath, type ShopBundle } from "@hype/contracts/shop-bundles";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { useQuery } from "@tanstack/react-query";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
 import { BannerArt } from "@/components/flair/art";
 import { ThemeBannerMotion } from "@/components/flair/theme-scene";
-import { ItemName } from "@/components/items/item-name";
 import { SectionTitle } from "@/components/supply/section-title";
-import { api } from "@/lib/api-client";
 
-import {
-	DEFAULT_SHOP_FILTERS,
-	SITE_LOOK_CATEGORY,
-	SITE_SHELF_HREF,
-	shopItemsQuery,
-	THEME_KIND,
-} from "../shop-filters";
-import type { Paged, ShopItem } from "../types";
+import { bundleDeal, dealPrice } from "../bundles/bundle-deal";
+import { useBundles } from "../bundles/use-bundles";
+import { SITE_SHELF_HREF, THEME_KIND } from "../shop-filters";
 import { SWIPE_ROW } from "./deals-shelf";
-import { OffBadge, OwnedBadge, TilePrice } from "./tile-parts";
+import { OffBadge, TilePrice } from "./tile-parts";
 
 const WIDTH = "@2xl:w-auto w-72 shrink-0 snap-start";
 const SAMPLES = ["a", "b", "c"];
 /** Two full rows on a wide screen; "See all" has the rest. */
 const SHOWN = 6;
 
-/** The themes on sale, the newest first. */
-const useThemes = () =>
-	useQuery({
-		queryFn: () =>
-			api.get<Paged<ShopItem>>(
-				"/api/commerce/shop/items",
-				shopItemsQuery(
-					{ ...DEFAULT_SHOP_FILTERS, category: SITE_LOOK_CATEGORY, order: "3" },
-					THEME_KIND
-				)
-			),
-		// Under ["commerce"]: a purchase refreshes it with the rest of the shop.
-		queryKey: ["commerce", "shop", "themes"],
-		retry: false,
-	});
-
-/** One theme: its own banner, moving, as wide as it is on a profile. */
-function ThemeTile({
-	item,
-	onInspect,
-	theme,
-}: {
-	item: ShopItem;
-	onInspect: (itemId: string) => void;
-	theme: string;
-}) {
+/** A theme's set: its own banner, moving, as wide as it is on a profile. */
+function ThemeTile({ bundle, theme }: { bundle: ShopBundle; theme: string }) {
+	const deal = bundleDeal(bundle);
 	return (
 		<article
 			className={`shop-tile relative overflow-hidden rounded-xl bg-card ${WIDTH}`}
 		>
-			<button
-				aria-label={`Open ${plainText(item.name)}`}
-				className="block w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-				onClick={() => onInspect(item.id)}
-				type="button"
+			<Link
+				className="block outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+				href={bundlePath(bundle.slug) as Route}
 			>
 				<span className="relative block aspect-[8/3] overflow-hidden bg-tint">
 					<BannerArt id={themePieceId(theme, "banner") ?? theme} />
 					<ThemeBannerMotion theme={theme} />
 				</span>
 				<span className="flex items-center justify-between gap-3 p-3">
-					<ItemName
-						className="min-w-0 font-medium text-sm"
-						lines={1}
-						name={shownName(item)}
-					/>
-					<TilePrice className="text-lg" item={item} />
+					<span className="min-w-0 truncate font-medium text-sm">
+						{plainText(bundle.name)}
+					</span>
+					<TilePrice className="text-lg" item={dealPrice(deal)} />
 				</span>
-			</button>
-			<OffBadge sale={item.sale} />
-			<OwnedBadge itemId={item.id} />
+			</Link>
+			<OffBadge sale={deal.sale} />
 		</article>
 	);
 }
 
 /**
- * The profile themes (#1781): whole looks need a wide picture, so they have a
- * row of their own on the front page. Not drawn when none is on sale.
+ * The profile themes (#1781), each sold as a bundle with its matching pieces
+ * (#1850): whole looks need a wide picture, so they have a row of their own on
+ * the front page. Not drawn when none is on sale.
  */
-export function ThemesShelf({
-	onInspect,
-}: {
-	onInspect: (itemId: string) => void;
-}) {
-	const { data, isPending } = useThemes();
-	const themes = (data?.items ?? [])
-		.flatMap((item) => {
-			const theme = siteFlairOfImage(item.image);
-			return theme ? [{ item, theme }] : [];
-		})
+export function ThemesShelf() {
+	const { data, isPending } = useBundles();
+	const themes = (data?.bundles ?? [])
+		.flatMap((bundle) =>
+			bundle.theme ? [{ bundle, theme: bundle.theme }] : []
+		)
 		.slice(0, SHOWN);
 	if (!isPending && themes.length === 0) {
 		return null;
@@ -123,13 +83,8 @@ export function ThemesShelf({
 						? SAMPLES.map((id) => (
 								<Skeleton className={`h-40 rounded-xl ${WIDTH}`} key={id} />
 							))
-						: themes.map(({ item, theme }) => (
-								<ThemeTile
-									item={item}
-									key={item.id}
-									onInspect={onInspect}
-									theme={theme}
-								/>
+						: themes.map(({ bundle, theme }) => (
+								<ThemeTile bundle={bundle} key={bundle.id} theme={theme} />
 							))}
 				</div>
 			</div>

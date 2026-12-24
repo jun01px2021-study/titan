@@ -1,7 +1,7 @@
 // A member's own profile theme (#1783): what one design holds. It goes in the
-// theme slot like a shop theme (./flair-themes) under one id, OWN_THEME_ID,
-// and dresses the same kinds (THEME_COVERS). What a shop theme keeps in code
-// and art files (its scene, colours and pieces) a design carries as data.
+// theme slot like a shop theme (./flair-themes) under one id, OWN_THEME_ID.
+// What a shop theme keeps in code and art files (its scene and colours) a
+// design carries as data, with a piece for every kind in THEME_COVERS.
 //
 // Zod free: every page that draws a player reads this file. The request and
 // response schemas are in ./theme-designs, the colour rules in

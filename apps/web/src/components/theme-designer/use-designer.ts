@@ -61,7 +61,11 @@ function lastUsed({ designs, worn }: ThemeDesigns): ThemeDesign | undefined {
 /** A look for a new design: what the member wears now. */
 async function startLook(equipped: FlairLoadout): Promise<ThemeLook> {
 	const start = startOf(equipped);
-	return "look" in start ? start.look : await themeAsLook(start.theme);
+	if ("look" in start) {
+		return start.look;
+	}
+	const { pieces, theme } = start;
+	return { ...(await themeAsLook(theme, NO_ITEMS)), pieces };
 }
 
 /** The draft left on this device, as the design it belongs to. */
@@ -104,6 +108,7 @@ export function useDesigner() {
 	const list = me.data ? query.data : undefined;
 	const plus = list?.plus === true;
 	const equipped = (me.data && mine.data?.equipped) || NOTHING_WORN;
+	const owned = me.data && mine.data ? new Set(mine.data.owned) : NO_ITEMS;
 
 	const [working, setWorking] = useState<Working | null>(null);
 	const [state, setState] = useState<DraftState | null>(null);
@@ -153,7 +158,6 @@ export function useDesigner() {
 
 	const keep = (next: Working) => {
 		if (plus) {
-			// biome-ignore lint/suspicious/noUnnecessaryConditions: save sets it while it runs
 			if (!saving.current) {
 				keeper.current?.change({ look: next.look, name: next.name });
 			}
@@ -204,7 +208,7 @@ export function useDesigner() {
 	};
 	const startNew = async () => start(await startLook(equipped));
 	const startFrom = async (theme: string, name: string) =>
-		start(await themeAsLook(theme), name, true);
+		start(await themeAsLook(theme, owned), name, true);
 	const copy = (design: Pick<Working, "look" | "name">) =>
 		start(design.look, design.name, true);
 
@@ -397,7 +401,7 @@ export function useDesigner() {
 				open(next);
 			}
 		},
-		owned: me.data && mine.data ? new Set(mine.data.owned) : NO_ITEMS,
+		owned,
 		plus,
 		remove,
 		rename,

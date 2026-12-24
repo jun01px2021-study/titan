@@ -6,6 +6,7 @@ import type {
 	ItemOrderDelivery,
 } from "@hype/contracts/item-withdrawals";
 import type { PageResult } from "@hype/contracts/pagination";
+import type { BundleLink } from "@hype/contracts/shop-bundles";
 import type { WithdrawalRequirementFacts } from "@hype/contracts/withdrawal-limits";
 
 export type { PurchaseResult } from "@hype/contracts/commerce";
@@ -51,6 +52,8 @@ export interface ShopVariant {
 }
 
 export interface ShopItemDetail extends ShopItem {
+	/** The bundles it is sold in (#1850). */
+	bundles?: BundleLink[];
 	/** Sold, in circulation and owned by how many (#1631). */
 	numbers?: ItemNumbers;
 	purchasable: boolean;

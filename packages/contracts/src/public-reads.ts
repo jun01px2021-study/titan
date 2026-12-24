@@ -35,6 +35,14 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		revalidate: 30,
 		sample: "/api/core/flags/switches",
 	},
+	// The shop's bundles (#314, #1850).
+	{
+		path: "/api/commerce/shop/bundles",
+		revalidate: 30,
+		sample: "/api/commerce/shop/bundles",
+	},
+	// No sample: an empty database has no bundle.
+	{ path: "/api/commerce/shop/bundles/:slug", revalidate: 30 },
 	{
 		path: "/api/commerce/shop/items",
 		revalidate: 30,

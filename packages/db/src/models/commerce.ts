@@ -342,6 +342,7 @@ const shopPurchaseSchema = new Schema(
 				"exppack",
 				"supply",
 				"cheatcode",
+				"bundle",
 			],
 			required: true,
 			type: String,

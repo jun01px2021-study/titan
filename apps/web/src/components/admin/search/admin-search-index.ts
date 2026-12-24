@@ -422,6 +422,15 @@ const FORM_SETTINGS: AdminSetting[] = [
 		title: "Daily shop deals",
 	},
 	{
+		anchor: "commerce-bundles",
+		icon: CoinsIcon,
+		keywords: "bundle set pack shop theme discount",
+		minRole: "root",
+		page: "/admin/commerce",
+		sub: "Commerce · items sold together for less",
+		title: "Shop bundles",
+	},
+	{
 		anchor: "commerce-codes",
 		icon: CoinsIcon,
 		keywords: "coupon code list switch off",

@@ -1,7 +1,12 @@
 "use client";
 
 import type { FlairEquipResult, FlairMine } from "@hype/contracts/flair";
-import { type FlairKind, wearFlair } from "@hype/contracts/flair-catalog";
+import {
+	type FlairKind,
+	takeOffFlairSet,
+	wearFlair,
+	wearFlairSet,
+} from "@hype/contracts/flair-catalog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
@@ -22,11 +27,35 @@ function showEquipped(data: FlairMine, { itemId, kind }: FlairPick): FlairMine {
 	return { ...data, equipped: wearFlair(data.equipped, kind, itemId) };
 }
 
+/** A whole set put on or taken off in one step (#1850). */
+export interface FlairSetPick {
+	itemIds: string[];
+	on: boolean;
+}
+
+function showSet(data: FlairMine, { itemIds, on }: FlairSetPick): FlairMine {
+	const change = on ? wearFlairSet : takeOffFlairSet;
+	return { ...data, equipped: change(data.equipped, itemIds) };
+}
+
+const keepSaved = (
+	data: FlairMine,
+	_vars: unknown,
+	{ equipped }: FlairEquipResult
+): FlairMine => ({ ...data, equipped });
+
 const FLAIR_VIEWS = [
 	instantView<FlairMine, FlairPick, FlairEquipResult>({
 		queryKey: FLAIR_QUERY_KEY,
-		saved: (data, _vars, { equipped }) => ({ ...data, equipped }),
+		saved: keepSaved,
 		show: showEquipped,
+	}),
+];
+const SET_VIEWS = [
+	instantView<FlairMine, FlairSetPick, FlairEquipResult>({
+		queryKey: FLAIR_QUERY_KEY,
+		saved: keepSaved,
+		show: showSet,
 	}),
 ];
 
@@ -45,9 +74,10 @@ export function useMyFlair(enabled = true) {
 		queryFn: () => api.get<FlairMine>("/api/flair/mine"),
 		queryKey: FLAIR_QUERY_KEY,
 	});
-	const equip = useInstantSave<FlairPick, FlairEquipResult>({
+	/** One change and one set wait for each other: both write the same look. */
+	const shared = {
 		failed: () => "Your look was not changed",
-		onSaved: ({ equipped }) => {
+		onSaved: ({ equipped }: FlairEquipResult) => {
 			const me = queryClient.getQueryData<Me | null>(ME_QUERY_KEY);
 			if (me?.user.steamId) {
 				setReadFlair(me.user.steamId, equipped);
@@ -59,9 +89,17 @@ export function useMyFlair(enabled = true) {
 		refresh: () => {
 			queryClient.invalidateQueries();
 		},
-		save: (body) => api.put<FlairEquipResult>("/api/flair/equip", body),
 		scope: FLAIR_QUERY_KEY,
+	};
+	const equip = useInstantSave<FlairPick, FlairEquipResult>({
+		...shared,
+		save: (body) => api.put<FlairEquipResult>("/api/flair/equip", body),
 		views: FLAIR_VIEWS,
 	});
-	return { equip, mine };
+	const equipSet = useInstantSave<FlairSetPick, FlairEquipResult>({
+		...shared,
+		save: (body) => api.put<FlairEquipResult>("/api/flair/equip-set", body),
+		views: SET_VIEWS,
+	});
+	return { equip, equipSet, mine };
 }

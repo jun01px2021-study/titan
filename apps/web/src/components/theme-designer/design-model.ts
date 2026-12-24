@@ -98,12 +98,19 @@ export function motionOfTheme(theme: string): ThemeMotion {
 	);
 }
 
-/** A shop theme as a design: its scene, its pieces, and the colors given. */
-export function lookOfTheme(theme: string, colors: ColorSet): ThemeLook {
+/**
+ * A shop theme as a design: its scene, the colors given, and its matching
+ * pieces that are in `owned`, for a design holds only the member's own items.
+ */
+export function lookOfTheme(
+	theme: string,
+	colors: ColorSet,
+	owned: ReadonlySet<string>
+): ThemeLook {
 	const pieces: ThemeLook["pieces"] = {};
 	for (const kind of THEME_COVERS) {
 		const id = themePieceId(theme, kind);
-		if (id) {
+		if (id && owned.has(id)) {
 			pieces[kind] = id;
 		}
 	}
@@ -118,17 +125,19 @@ export function lookOfTheme(theme: string, colors: ColorSet): ThemeLook {
 /**
  * What a new design starts from: the design worn now, or the pieces worn now
  * on a blend of the site's colors. `theme` is set while a shop theme is worn:
- * its colors come from its picture, so the caller builds that look.
+ * its colors come from its picture, so the caller builds that look and puts
+ * the worn `pieces` on it.
  */
 export function startOf(
 	equipped: FlairLoadout
-): { look: ThemeLook } | { theme: string } {
+): { look: ThemeLook } | { pieces: ThemeLook["pieces"]; theme: string } {
 	const own = wornDesign(equipped);
 	if (own) {
 		return { look: own.look };
 	}
 	const theme = wornTheme(equipped);
-	return theme ? { theme } : { look: plainLook(wornPieces(equipped)) };
+	const pieces = wornPieces(equipped);
+	return theme ? { pieces, theme } : { look: plainLook(pieces) };
 }
 
 /** True when two looks draw the same, whatever the order of their fields. */

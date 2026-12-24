@@ -7,6 +7,9 @@
 //   locked tile there is an item the player does not own,
 // - /market?type=Site+Look.theme: one theme is listed.
 // The Shop and the item catalog have the live theme without test data.
+//
+// The set "theme-mixed" is the same player with pieces of several sets on
+// (#1850): /loadout/site shows the card.
 
 /** The last id the API takes; no titan.tf player has it. */
 const STEAM_ID = "76561199999999999";
@@ -108,53 +111,67 @@ const listed = () => {
 
 const EQUIP = /^\/api\/flair\/equip$/;
 
-/** The set for one signed-in test player; `inventory` answers their backpack. */
-export const theme = (viewer, inventory) => () => {
-	let equipped = {};
-	return {
-		reads: {
-			...backpack(inventory),
-			"/api/core/viewer": () => ({
-				...viewer,
-				profile: {
-					activityStreak: 0,
-					avatar: "",
-					createdAt: null,
-					daily: {},
-					id: "test-profile",
-					legacyId: null,
-					name: viewer.user.name,
-					nameColor: "",
-					plusUntil: null,
-					score: 0,
-					steamId: STEAM_ID,
-					username: null,
-				},
-				user: { ...viewer.user, steamId: STEAM_ID },
-			}),
-			"/api/flair/mine": () => ({
-				badgeYear: null,
-				credits: viewer.balances.credits,
-				equipped,
-				items: [],
-				owned: ["theme-titan", "hat-party"],
-				progress: {},
-			}),
-			"/api/market/browse": (live) => ({
-				...live,
-				items: [listed(), ...live.items],
-				total: live.total + 1,
-			}),
-		},
-		writes: [
-			{
-				answer: (_match, { itemId, kind }) => {
-					equipped = { ...equipped, [kind]: itemId ?? undefined };
-					return { equipped };
-				},
-				method: "PUT",
-				path: EQUIP,
-			},
-		],
-	};
+/** A look of pieces from four sets (packages/contracts flair-themes). */
+export const MIXED_LOOK = {
+	backdrop: "backdrop-theme-midnight",
+	banner: "banner-theme-coldfront",
+	frame: "frame-theme-vault",
+	nameStyle: "name-theme-vault",
+	nameplate: "plate-theme-titan",
 };
+
+/**
+ * The set for one signed-in test player; `inventory` answers their backpack
+ * and `worn` is the look they start with, all of it theirs.
+ */
+export const theme =
+	(viewer, inventory, worn = {}) =>
+	() => {
+		let equipped = worn;
+		return {
+			reads: {
+				...backpack(inventory),
+				"/api/core/viewer": () => ({
+					...viewer,
+					profile: {
+						activityStreak: 0,
+						avatar: "",
+						createdAt: null,
+						daily: {},
+						id: "test-profile",
+						legacyId: null,
+						name: viewer.user.name,
+						nameColor: "",
+						plusUntil: null,
+						score: 0,
+						steamId: STEAM_ID,
+						username: null,
+					},
+					user: { ...viewer.user, steamId: STEAM_ID },
+				}),
+				"/api/flair/mine": () => ({
+					badgeYear: null,
+					credits: viewer.balances.credits,
+					equipped,
+					items: [],
+					owned: ["theme-titan", "hat-party", ...Object.values(worn)],
+					progress: {},
+				}),
+				"/api/market/browse": (live) => ({
+					...live,
+					items: [listed(), ...live.items],
+					total: live.total + 1,
+				}),
+			},
+			writes: [
+				{
+					answer: (_match, { itemId, kind }) => {
+						equipped = { ...equipped, [kind]: itemId ?? undefined };
+						return { equipped };
+					},
+					method: "PUT",
+					path: EQUIP,
+				},
+			],
+		};
+	};

@@ -1,4 +1,4 @@
-// Shop, cart, gift shop, EXP packs, cheat codes and promo codes. Every spend route is
+// Shop, bundles, cart, gift shop, EXP packs, cheat codes and promo codes. Every spend route is
 // idempotent on the Idempotency-Key header (also the purchase request id).
 import {
 	buyItemRequestSchema,
@@ -12,6 +12,13 @@ import {
 	shopBuyRequestSchema,
 } from "@hype/contracts/commerce";
 import { dailySalesSchema } from "@hype/contracts/daily-sales";
+import {
+	bundleSlugSchema,
+	buyBundleRequestSchema,
+	myShopBundleSchema,
+	shopBundleSchema,
+	shopBundlesSchema,
+} from "@hype/contracts/shop-bundles";
 import { shopFrontSchema } from "@hype/contracts/shop-front";
 import { SITE_ITEM_KINDS } from "@hype/contracts/site-items";
 import { Hono } from "hono";
@@ -20,6 +27,7 @@ import { z } from "zod";
 import {
 	type AppEnv,
 	cacheFor,
+	currentProfile,
 	currentUser,
 	rateLimit,
 	requireUser,
@@ -28,6 +36,13 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { needsSteamSignIn } from "../../lib/in-game/session";
 import { describe, type RouteError } from "../../lib/route-meta";
+import {
+	bundlesOfItem,
+	buyBundle,
+	getBundle,
+	listBundles,
+	myBundle,
+} from "../../services/commerce/bundles";
 import {
 	addToCart,
 	checkoutCart,
@@ -67,6 +82,7 @@ const cartLimit = rateLimit({
 	max: 60,
 	windowMs: 60_000,
 });
+const bundleParam = z.object({ slug: bundleSlugSchema });
 const itemParam = z.object({ id: itemRefSchema });
 const purchased = (summary: string, errors?: RouteError[]) =>
 	describe({
@@ -77,6 +93,9 @@ const purchased = (summary: string, errors?: RouteError[]) =>
 	});
 /** The price went up since the buyer saw it; nothing was charged. */
 const PRICE_CHANGED: RouteError[] = [{ code: "PRICE_CHANGED", status: 409 }];
+
+/** Never made, switched off, or an item in it is no longer sold. */
+const BUNDLE_GONE: RouteError[] = [{ code: "BUNDLE_NOT_FOUND", status: 404 }];
 
 export const shopRoutes = new Hono<AppEnv>()
 	/** GET /shop/items?category&kind&search&order=1..10&page&limit (load_shop_items.php). */
@@ -101,8 +120,79 @@ export const shopRoutes = new Hono<AppEnv>()
 	/** GET /shop/items/:id (load_shop_item.php). */
 	.get("/shop/items/:id", validate("param", itemParam), async (c) => {
 		cacheFor(c, 30);
-		return c.json(await getItemDetail(c.req.valid("param").id));
+		const item = await getItemDetail(c.req.valid("param").id);
+		return c.json({ ...item, bundles: await bundlesOfItem(item.id) });
 	})
+	/** GET /shop/bundles: items sold together for less (#314, #1850). */
+	.get(
+		"/shop/bundles",
+		describe({
+			response: shopBundlesSchema,
+			summary: "Every bundle on sale, with its items",
+			tags: ["commerce"],
+		}),
+		async (c) => {
+			cacheFor(c, 30);
+			return c.json({ bundles: await listBundles() });
+		}
+	)
+	/** GET /shop/bundles/:slug. */
+	.get(
+		"/shop/bundles/:slug",
+		describe({
+			errors: BUNDLE_GONE,
+			response: shopBundleSchema,
+			summary: "One bundle with its items",
+			tags: ["commerce"],
+		}),
+		validate("param", bundleParam),
+		async (c) => {
+			cacheFor(c, 30);
+			return c.json(await getBundle(c.req.valid("param").slug));
+		}
+	)
+	/** GET /shop/bundles/:slug/mine: my price, without the looks I have. */
+	.get(
+		"/shop/bundles/:slug/mine",
+		describe({
+			errors: BUNDLE_GONE,
+			response: myShopBundleSchema,
+			summary: "What a bundle costs me, and which of its items I own",
+			tags: ["commerce"],
+		}),
+		requireUser,
+		validate("param", bundleParam),
+		async (c) =>
+			c.json(
+				await myBundle(
+					{ steamId: currentProfile(c).steamId, userId: currentUser(c).id },
+					c.req.valid("param").slug
+				)
+			)
+	)
+	/** POST /shop/bundles/:slug/buy { expectedPrice? }. */
+	.post(
+		"/shop/bundles/:slug/buy",
+		purchased("Buy a bundle with credits, without the looks I own", [
+			...BUNDLE_GONE,
+			...PRICE_CHANGED,
+			{ code: "BUNDLE_OWNED", status: 409 },
+		]),
+		requireUser,
+		purchaseLimit,
+		idempotent(),
+		validate("param", bundleParam),
+		validate("json", buyBundleRequestSchema),
+		async (c) =>
+			c.json(
+				await buyBundle(
+					currentUser(c).id,
+					c.req.valid("param").slug,
+					requestKey(c),
+					c.req.valid("json").expectedPrice
+				)
+			)
+	)
 	/** GET /shop/front: today's deals, new and popular items. */
 	.get(
 		"/shop/front",

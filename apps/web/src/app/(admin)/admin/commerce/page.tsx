@@ -23,7 +23,7 @@ export default async function CommerceAdminPage() {
 						Gem orders queue
 					</Button>
 				}
-				description="Titan+ subscribers, gems, credits, promo codes, exchange stock and daily shop deals."
+				description="Titan+ subscribers, gems, credits, promo codes, exchange stock, daily shop deals and bundles."
 				title="Edit players"
 			/>
 			<AdminConsole isRoot={hasRole(me.user.role, "root")} />

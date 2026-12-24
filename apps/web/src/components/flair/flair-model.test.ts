@@ -37,23 +37,29 @@ describe("flair model", () => {
 		expect(wornId(undefined, "hat")).toBeUndefined();
 	});
 
-	test("a theme draws its own pieces, and what is worn on top of it", () => {
+	test("a theme leaves the pieces to their own slots (#1850)", () => {
 		const themed = {
 			banner: "banner-dots",
+			effect: "effect-confetti",
 			frame: "frame-ring",
 			hat: "hat-crown",
 			theme: "theme-titan",
 		};
 		expect(wornTheme(themed)).toBe("theme-titan");
-		expect(wornId(themed, "frame")).toBe("frame-theme-titan");
-		expect(wornId(themed, "banner")).toBe("banner-theme-titan");
-		expect(wornId(themed, "nameStyle")).toBe("name-theme-titan");
+		expect(wornId(themed, "frame")).toBe("frame-ring");
+		expect(wornId(themed, "banner")).toBe("banner-dots");
+		expect(wornId(themed, "nameStyle")).toBeUndefined();
 		expect(wornId(themed, "hat")).toBe("hat-crown");
 		// Its effect is the moving part of its own scene.
 		expect(wornId(themed, "effect")).toBeUndefined();
-		const swapped = { ...themed, themeOver: ["frame" as const] };
-		expect(wornId(swapped, "frame")).toBe("frame-ring");
-		expect(wornId(swapped, "banner")).toBe("banner-theme-titan");
+		const swapped = { ...themed, themeOver: ["effect" as const] };
+		expect(wornId(swapped, "effect")).toBe("effect-confetti");
+		// A piece of one theme goes with another theme, or with none.
+		const mixed = { frame: "frame-theme-mvm", theme: "theme-titan" };
+		expect(wornId(mixed, "frame")).toBe("frame-theme-mvm");
+		expect(wornId({ frame: "frame-theme-mvm" }, "frame")).toBe(
+			"frame-theme-mvm"
+		);
 		expect(wornTheme({ theme: "hat-crown" })).toBeUndefined();
 	});
 
@@ -155,7 +161,11 @@ describe("flair model", () => {
 		expect(tryOn(themed, { id: "frame-ember", kind: "frame" })).toEqual({
 			frame: "frame-ember",
 			theme: "theme-mvm",
-			themeOver: ["frame"],
+		});
+		expect(tryOn(themed, { id: "effect-confetti", kind: "effect" })).toEqual({
+			...themed,
+			effect: "effect-confetti",
+			themeOver: ["effect"],
 		});
 	});
 });
