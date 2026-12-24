@@ -33,6 +33,8 @@ function AlertDialogOverlay({
 				className
 			)}
 			data-slot="alert-dialog-overlay"
+			// Also over another window, which would else run into this one.
+			forceRender
 			{...props}
 		/>
 	);
