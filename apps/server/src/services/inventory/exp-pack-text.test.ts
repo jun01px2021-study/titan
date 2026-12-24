@@ -23,9 +23,11 @@ test("a pack gets the note once; other texts and other items stay", async () => 
 		function: "Item_EXPPack400000",
 	});
 	const other = await makeItem({ description: text, function: "Item_Other" });
+	// As stored: the schema tidies the text it is given.
+	const before = await description(pack._id);
 	expect(await fixExpPackText()).toBe(1);
 	expect(await fixExpPackText()).toBe(0);
-	expect(await description(pack._id)).toBe(`${text}\n${EXP_PACK_NOTE}`);
+	expect(await description(pack._id)).toBe(`${before}\n${EXP_PACK_NOTE}`);
 	expect(await description(edited._id)).toBe("Staff text.");
-	expect(await description(other._id)).toBe(text);
+	expect(await description(other._id)).toBe(before);
 });

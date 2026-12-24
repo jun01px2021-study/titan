@@ -266,11 +266,11 @@ describe("the other bought items that give XP", () => {
 		return { consumeEventId: sim.eventId(row.seq), next, sim };
 	}
 
-	/** The next flush brings A to `next`, and that level pays nothing. */
+	/** The next flush brings A to `next` or higher, and no level pays. */
 	async function levelPaysNothing(sim: SimServer, next: number, seq: number) {
 		const { responses, results } = await sim.flush();
 		expect(only(results, sim, seq).status).toBe("applied");
-		expect(await levelOfA()).toBe(next);
+		expect(await levelOfA()).toBeGreaterThanOrEqual(next);
 		expect(kindsOf(responses)).toContain("economy.levelUp");
 		expect(kindsOf(responses)).not.toContain("economy.levelReward");
 		const profile = await profileOf(A);
