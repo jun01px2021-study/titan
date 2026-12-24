@@ -50,4 +50,15 @@ describe("the texts of the packs", () => {
 			expect(now.get(key)).not.toBe(text);
 		}
 	});
+
+	test("steps that share a rewritten text are all replaced", () => {
+		const steps = MVM_SETS.flatMap((s) => s.steps);
+		const rewritten = new Set(
+			steps.filter((s) => OLD_STEP_TEXTS.has(s.key)).map((s) => s.description)
+		);
+		const missed = steps.filter(
+			(s) => rewritten.has(s.description) && !OLD_STEP_TEXTS.has(s.key)
+		);
+		expect(missed.map((s) => s.key)).toEqual([]);
+	});
 });

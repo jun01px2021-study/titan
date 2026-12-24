@@ -56,6 +56,7 @@ export const OLD_STEP_TEXTS: ReadonlyMap<string, string> = new Map([
 		"No RED deaths from Maha's second death to the third.",
 	],
 	["ma/ep14/bad_luck", "Kill 10 Luck or Bad robots."],
+	["ma/ep14/clean_sweep", "Finish the map without losing a wave."],
 	["ma/ep14/untouchable", "Finish the map with no RED deaths."],
 	["ma/ep15/champions_rules", "Finish Champion(Reaper) with a melee weapon."],
 	[
@@ -63,7 +64,9 @@ export const OLD_STEP_TEXTS: ReadonlyMap<string, string> = new Map([
 		"Destroy the last convoy tank before any tank drops its bomb.",
 	],
 	["ma/ep15/reaper_hunt", "Kill 4 different Reapers."],
+	["ma/ep16/clean_sweep", "Finish the map without losing a wave."],
 	["ma/ep16/untouchable", "Finish the map with no RED deaths."],
+	["ma/ep16b/clean_sweep", "Finish the map without losing a wave."],
 	["ma/ep16b/reaper_reunion", "Kill one of each Reaper clone."],
 	["ma/ep16b/untouchable", "Finish the map with no RED deaths."],
 	[
