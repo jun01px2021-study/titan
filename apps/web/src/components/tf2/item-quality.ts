@@ -54,10 +54,16 @@ export const wornTone = (item: Worn): string =>
 	QUALITY_COLOR[wornQuality(item)];
 
 /** The item in another quality. The one it has anyway is not kept, so it
- * stays the item it was, in saves and in links. */
+ * stays the item it was, in saves and in links. Strange Parts stay only on a
+ * Strange one. */
 export function withQuality(item: KitItem, quality: Quality): KitItem {
-	const { quality: _before, ...bare } = item;
-	return quality === ownQuality(item) ? bare : { ...bare, quality };
+	const { parts, quality: _before, ...bare } = item;
+	if (quality === ownQuality(item)) {
+		return bare;
+	}
+	return quality === "strange" && parts
+		? { ...bare, parts, quality }
+		: { ...bare, quality };
 }
 
 /** The quality with this TF2 number, as links write it. */

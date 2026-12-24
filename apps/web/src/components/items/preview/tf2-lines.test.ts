@@ -39,6 +39,26 @@ test("a weapon with everything says it all, in TF2's order", () => {
 	]);
 });
 
+test("a Strange weapon starts with its rank, its kills and its parts", () => {
+	const parts = [
+		{ count: 1234, name: "Robots Destroyed" },
+		{ count: 0, name: "Headshot Kills" },
+	];
+	expect(texts({ effect: "Hot", strange: { kills: 1000, parts } })).toEqual([
+		"Face-Melting, Kills: 1,000",
+		"Robots Destroyed: 1,234",
+		"Headshot Kills: 0",
+		"Unusual Effect: Hot",
+	]);
+});
+
+test("someone else's Strange weapon names its parts without numbers", () => {
+	expect(texts({ strange: { parts: [{ name: "Critical Kills" }] } })).toEqual([
+		"Strange Part: Critical Kills",
+	]);
+	expect(texts({ strange: { parts: [] } })).toEqual([]);
+});
+
 test("a hat's paint stands next to its paint spell", () => {
 	expect(
 		tf2Lines(

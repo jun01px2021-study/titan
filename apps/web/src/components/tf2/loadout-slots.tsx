@@ -4,6 +4,7 @@
 // a slot opens it in the backpack; pressing a weapon slot also puts that
 // weapon in the merc's hands. An empty slot is the player's own item in game.
 
+import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import type { ClassCatalog, TeamId, TfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
@@ -22,6 +23,7 @@ import { classTitle } from "./classes";
 import { kitEntry } from "./gold-items";
 import { cardName, wornName, wornTone } from "./item-quality";
 import type { Kit, KitItem, SlotId } from "./loadout-kit";
+import { rankedName, strangeLook } from "./strange-pick";
 import { useLookNames } from "./use-look-names";
 import { wornLook, wornWords } from "./worn-look";
 
@@ -72,6 +74,7 @@ export function LoadoutSlots({
 	at,
 	catalog,
 	className,
+	counts,
 	held,
 	kit,
 	onOpen,
@@ -86,6 +89,8 @@ export function LoadoutSlots({
 	/** Null while the catalog loads. */
 	catalog: ClassCatalog | null;
 	className?: string;
+	/** What the player's own Strange weapons counted. */
+	counts?: WeaponCounts;
 	/** The weapon slot in the merc's hands. */
 	held: SlotId;
 	kit: Kit;
@@ -105,6 +110,7 @@ export function LoadoutSlots({
 				<SlotButton
 					alsoOn={standIns[id] ? undefined : alsoOn[id]}
 					catalog={catalog}
+					counts={counts}
 					held={id === held}
 					key={id}
 					name={name}
@@ -136,7 +142,8 @@ interface SlotItem {
 function useSlotItem(
 	catalog: ClassCatalog | null,
 	slot: SlotId,
-	pick: KitItem | undefined
+	pick: KitItem | undefined,
+	counts: WeaponCounts | undefined
 ): SlotItem | undefined {
 	const namesOf = useLookNames([pick]);
 	const item = pick && catalog ? kitEntry(catalog, pick) : undefined;
@@ -144,11 +151,12 @@ function useSlotItem(
 		return;
 	}
 	const names = namesOf(slot, pick);
+	const strange = strangeLook(slot, pick, counts);
 	return {
-		full: cardName(pick, item.n, names.skin),
+		full: rankedName(cardName(pick, item.n, names.skin), strange),
 		icon: names.picture ?? item.i,
-		look: wornLook(pick, names),
-		name: wornName(pick, item.n, names.skin),
+		look: wornLook(pick, names, strange),
+		name: rankedName(wornName(pick, item.n, names.skin), strange),
 	};
 }
 
@@ -165,6 +173,7 @@ const nameColor = (pick: KitItem | undefined) =>
 function SlotButton({
 	alsoOn = [],
 	catalog,
+	counts,
 	held,
 	name,
 	onOpen,
@@ -176,6 +185,7 @@ function SlotButton({
 }: {
 	alsoOn?: readonly TfClass[];
 	catalog: ClassCatalog | null;
+	counts: WeaponCounts | undefined;
 	/** The weapon in the merc's hands. */
 	held: boolean;
 	name: string;
@@ -187,7 +197,7 @@ function SlotButton({
 	standIn: SlotStandIn | undefined;
 	team: TeamId;
 }) {
-	const item = useSlotItem(catalog, slot, pick);
+	const item = useSlotItem(catalog, slot, pick, counts);
 	// A pick the item list has not named, or not yet, is still a pick.
 	const picked = item?.name ?? (pick ? "TF2 item" : undefined);
 	const words = item ? wornWords(item.full, item.look, pick?.paint) : picked;

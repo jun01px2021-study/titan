@@ -15,9 +15,10 @@ import {
 	wornQuality,
 	wornTone,
 } from "./item-quality";
-import { type KitItem, withGold, withLook } from "./loadout-kit";
+import { type KitItem, type SlotId, withGold, withLook } from "./loadout-kit";
 import { readLoadout, writeLoadout } from "./loadout-link";
 import { QualityField } from "./quality-field";
+import { strangeLook } from "./strange-pick";
 
 const ROCKET: KitItem = { defindex: 18 };
 
@@ -40,6 +41,16 @@ describe("the quality of a pick", () => {
 		const burning = { ...ROCKET, unusual: 701 };
 		expect(withQuality(burning, "unusual")).toEqual(burning);
 		expect(withQuality(burning, "unique").quality).toBe("unique");
+	});
+
+	test("Strange Parts go when it is no longer Strange", () => {
+		const strange: KitItem = { ...ROCKET, parts: [21], quality: "strange" };
+		expect(withQuality(strange, "strange")).toEqual(strange);
+		expect(withQuality(strange, "vintage")).toEqual({
+			defindex: 18,
+			quality: "vintage",
+		});
+		expect(withQuality(strange, "unique")).toEqual(ROCKET);
 	});
 
 	test("it stays next to an effect, a skin and gold", () => {
@@ -115,15 +126,19 @@ describe("the quality in a link", () => {
 });
 
 test("the field shows the quality, and that a Strange weapon counts", () => {
-	const html = (pick: KitItem, counts = false) =>
+	const html = (pick: KitItem, slot: SlotId = "primary") =>
 		renderToStaticMarkup(
-			<QualityField counts={counts} onChange={() => undefined} pick={pick} />
+			<QualityField
+				onChange={() => undefined}
+				pick={pick}
+				strange={strangeLook(slot, pick)}
+			/>
 		);
 	expect(html(ROCKET)).toContain(">Quality<");
 	expect(html(ROCKET)).toContain(">Unique<");
 	const strange: KitItem = { ...ROCKET, quality: "strange" };
 	expect(html(strange)).toContain(">Strange<");
-	expect(html(strange)).not.toContain("Counts your kills");
-	expect(html(strange, true)).toContain("Counts your kills");
-	expect(html(ROCKET, true)).not.toContain("Counts your kills");
+	expect(html(strange)).toContain("Counts your kills");
+	expect(html(strange, "cosmetic1")).not.toContain("Counts your kills");
+	expect(html(ROCKET)).not.toContain("Counts your kills");
 });

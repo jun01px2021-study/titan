@@ -4,11 +4,13 @@
 // style (s), skin (k), wear (w), unusual effect (u, TF2's id), killstreak
 // tier (t), sheen (h, TF2's id), killstreaker (e, TF2's id), Halloween spells
 // (x, one letter each), a weapon's Australium (a1) and Festive (f1), and a
-// picked quality (q, TF2's id); the team the merc is shown in rides along when
-// it is BLU.
+// picked quality (q, TF2's id) with the Strange Parts of a Strange weapon (r,
+// TF2's numbers, 0 for none); the team the merc is shown in rides along when it
+// is BLU.
 //
 //   /loadout/tf2?c=soldier&primary=18-k3-w2&cosmetic1=378-pb8383b-u13&team=blu
 
+import { strangePart } from "@hype/contracts/strange-parts";
 import { killstreakFor } from "@hype/contracts/tf2-creations/loadout-item";
 import {
 	LOADOUT_SPELLS,
@@ -39,6 +41,7 @@ import {
 	type WeaponSlot,
 } from "./loadout-kit";
 import { canColor } from "./paints";
+import { isStrangePick } from "./strange-pick";
 
 export interface LoadoutLink {
 	cls: TfClass;
@@ -60,7 +63,7 @@ export const MAX_LOADOUT_NAME = 60;
 export const DEFAULT_CLASS: TfClass = "soldier";
 
 const PICK =
-	/^(\d{1,7})(?:-p([0-9a-f]{6}))?(?:-s(\d{1,2}))?(?:-k(\d{1,6}))?(?:-w(\d))?(?:-u([1-9]\d{0,4}))?(?:-t([1-3]))?(?:-h([1-7]))?(?:-e(\d{4}))?(?:-x([a-z]{1,3}))?(-a1)?(-f1)?(?:-q(\d{1,2}))?$/;
+	/^(\d{1,7})(?:-p([0-9a-f]{6}))?(?:-s(\d{1,2}))?(?:-k(\d{1,6}))?(?:-w(\d))?(?:-u([1-9]\d{0,4}))?(?:-t([1-3]))?(?:-h([1-7]))?(?:-e(\d{4}))?(?:-x([a-z]{1,3}))?(-a1)?(-f1)?(?:-q(\d{1,2}))?(?:-r(\d{1,4}(?:\.\d{1,4}){0,2}))?$/;
 /** Every key a loadout writes; anything else in the address is not ours. */
 const KEYS = [
 	"c",
@@ -92,6 +95,7 @@ function writePick(pick: KitItem): string {
 		part("a", pick.australium ? 1 : undefined),
 		part("f", pick.festive ? 1 : undefined),
 		part("q", pick.quality && QUALITY_IDS[pick.quality]),
+		part("r", pick.parts && (pick.parts.join(".") || "0")),
 	].join("");
 }
 
@@ -126,6 +130,16 @@ function readSpells(
 		: { spells };
 }
 
+/** The Strange Parts a link names: each once, and only ones Titan has. */
+const readParts = (text: string): number[] => [
+	...new Set(
+		text
+			.split(".")
+			.map(Number)
+			.filter((type) => strangePart(type))
+	),
+];
+
 function readPick(
 	cls: TfClass,
 	slot: SlotId,
@@ -150,6 +164,7 @@ function readPick(
 		gold,
 		lights,
 		qualityId,
+		parts,
 	] = match;
 	const wear = WEARS.find((step) => String(step) === wearText);
 	const quality = qualityById(Number(qualityId));
@@ -165,6 +180,9 @@ function readPick(
 		...(gold && isWeaponSlot(slot) ? { australium: true } : {}),
 		...(lights && isWeaponSlot(slot) ? { festive: true } : {}),
 		...(quality ? { quality } : {}),
+		...(parts && isStrangePick(slot, { quality })
+			? { parts: readParts(parts) }
+			: {}),
 	};
 }
 

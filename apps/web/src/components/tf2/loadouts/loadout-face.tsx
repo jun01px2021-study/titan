@@ -26,6 +26,7 @@ import { kitEntry } from "../gold-items";
 import { cardName, wornTone } from "../item-quality";
 import { SLOTS } from "../loadout-kit";
 import { BACKDROP } from "../merc-poster";
+import { strangeLook } from "../strange-pick";
 import { useKitCatalog } from "../use-catalog";
 import { useLookNames } from "../use-look-names";
 import { wornLook } from "../worn-look";
@@ -152,7 +153,7 @@ function LoadoutItems({
 								className={cn("p-0.5", tileClassName)}
 								icon={names.picture ?? entry.i}
 								key={item.defindex}
-								look={wornLook(item, names)}
+								look={wornLook(item, names, strangeLook(item.slot, item))}
 								name={cardName(item, entry.n, names.skin)}
 								paint={item.paint}
 								slot={SLOTS.find(({ id }) => id === item.slot)?.name}

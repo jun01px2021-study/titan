@@ -7,6 +7,7 @@
 // gives the picks on spawn. The player stands next to the slots in 3D and
 // holds the weapon of the chosen one (#1642).
 
+import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import type { PresetLoadouts } from "@hype/contracts/tf2-creations/index";
 import type { EquippedItem, EquippedPosition } from "@hype/contracts/tf2-steam";
 import {
@@ -45,6 +46,8 @@ import {
 	usePresetLoadouts,
 	useSavePresetLoadout,
 } from "@/components/tf2/loadouts/use-preset-loadouts";
+import { useWeaponCounts } from "@/components/tf2/loadouts/use-weapon-counts";
+import { rankedName, strangeLook } from "@/components/tf2/strange-pick";
 import { useKitCatalog } from "@/components/tf2/use-catalog";
 
 import { classWears, filledClasses, keptIn, wornBy } from "./class-wear";
@@ -106,18 +109,27 @@ function standInsOf({
 }
 
 /** The name of the weapon in the player's hands. */
-function handsOf(
-	catalog: ClassCatalog | null,
-	copy: WeaponCopy | null,
-	pick: KitItem | undefined,
-	own: EquippedItem | undefined
-): string {
+function handsOf({
+	catalog,
+	copy,
+	counts,
+	own,
+	pick,
+	slot,
+}: {
+	catalog: ClassCatalog | null;
+	copy: WeaponCopy | null;
+	counts: WeaponCounts | undefined;
+	own: EquippedItem | undefined;
+	pick: KitItem | undefined;
+	slot: SlotId;
+}): string {
 	if (copy) {
 		return copy.name;
 	}
 	const picked = pick && catalog ? kitEntry(catalog, pick) : undefined;
 	return pick && picked
-		? wornName(pick, picked.n)
+		? rankedName(wornName(pick, picked.n), strangeLook(slot, pick, counts))
 		: (own?.name ?? "the stock weapon");
 }
 
@@ -235,6 +247,7 @@ function ClassItems({
 	const [open, setOpen] = useState(false);
 	const own = useOwnTf2Weapons();
 	const { held: savedHeld, kit, put, worn } = useClassKit(cls, preset, data);
+	const counts = useWeaponCounts(kit);
 
 	const slot = opened?.cls === cls.id ? opened.slot : "primary";
 	const pickerMounted = useOpenedOnce(open);
@@ -276,12 +289,14 @@ function ClassItems({
 				body={inUse(held)?.body}
 				className="h-64 md:sticky md:top-20 md:h-[28rem] md:self-start"
 				cls={cls}
-				holding={handsOf(
+				holding={handsOf({
 					catalog,
-					inUse(held),
-					kit[held],
-					items.find((item) => item.position === held)
-				)}
+					copy: inUse(held),
+					counts,
+					own: items.find((item) => item.position === held),
+					pick: kit[held],
+					slot: held,
+				})}
 				items={own.isPending || worn.isPending ? undefined : items}
 				kept={keptModels}
 				kit={kit}
@@ -300,6 +315,7 @@ function ClassItems({
 						at={open ? slot : at.slot}
 						catalog={catalog}
 						className="grid-cols-4 sm:grid-cols-4"
+						counts={counts}
 						held={held}
 						kit={kit}
 						onOpen={show}
@@ -313,6 +329,7 @@ function ClassItems({
 					<Tf2SlotPicker
 						catalog={catalog}
 						cls={cls}
+						counts={counts}
 						keptCount={here.copies.length}
 						keptInUse={here.inUse}
 						kit={kit}

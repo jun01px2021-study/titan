@@ -99,6 +99,8 @@ export interface KitItem extends ItemPick {
 	festive?: boolean;
 	killstreak?: number;
 	killstreaker?: number;
+	/** The Strange Parts of a Strange weapon (strange-pick.ts). */
+	parts?: number[];
 	quality?: Quality;
 	sheen?: number;
 	skin?: number;

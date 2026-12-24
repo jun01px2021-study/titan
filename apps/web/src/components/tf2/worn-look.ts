@@ -6,7 +6,11 @@ import { killstreakerName } from "@hype/contracts/tf2-creations/loadout-item";
 import { spellById } from "@hype/contracts/tf2-creations/spells";
 import { WEAR_NAMES } from "@hype/contracts/tf2-items/skin";
 
-import { type Tf2Look, tf2Lines } from "@/components/items/preview/tf2-lines";
+import {
+	type StrangeLook,
+	type Tf2Look,
+	tf2Lines,
+} from "@/components/items/preview/tf2-lines";
 
 import type { KitItem } from "./loadout-kit";
 import { paintCan } from "./paints";
@@ -33,7 +37,9 @@ export function wornLook(
 		unusual,
 		wear,
 	}: Omit<KitItem, "defindex">,
-	names: LookNames = {}
+	names: LookNames = {},
+	/** What it counts, for a Strange weapon (strangeLook). */
+	strange?: StrangeLook
 ): Tf2Look {
 	const skinName = named(skin, names.skin);
 	return {
@@ -45,6 +51,7 @@ export function wornLook(
 		sheen: sheen ? KILLSTREAK_SHEENS[sheen] : undefined,
 		skin: skinName && wear ? `${skinName} (${WEAR_NAMES[wear]})` : skinName,
 		spells: spells?.flatMap((id) => spellById(id)?.name ?? []),
+		strange,
 		style: style === undefined ? undefined : style + 1,
 	};
 }

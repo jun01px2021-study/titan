@@ -5,6 +5,7 @@
 // the slot empty: in game the player keeps their own Steam item there. An item
 // with no picture yet shows its name.
 
+import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import type { ClassCatalog, TeamId } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
 import { ListReset } from "@hype/ui/components/list-reset";
@@ -30,6 +31,7 @@ import {
 } from "./loadout-kit";
 import { rememberPick, setFavourite } from "./picker-marks";
 import { itemKey, type PickMarks } from "./pool-filters";
+import { rankedName, strangeLook } from "./strange-pick";
 import { useLookNames } from "./use-look-names";
 import { usePoolList } from "./use-pool-list";
 import { wornLook, wornWords } from "./worn-look";
@@ -40,6 +42,7 @@ const TILE =
 export function Backpack({
 	catalog,
 	className,
+	counts,
 	listClassName,
 	onPick,
 	pick,
@@ -48,6 +51,8 @@ export function Backpack({
 }: {
 	catalog: ClassCatalog;
 	className?: string;
+	/** What the player's own Strange weapons counted. */
+	counts?: WeaponCounts;
 	/** For the tiles' own box, such as another height. */
 	listClassName?: string;
 	/** Undefined empties the slot: the player's own item, in game. */
@@ -62,6 +67,7 @@ export function Backpack({
 	const stock = isWeaponSlot(slot) ? catalog.stock[slot] : undefined;
 	const slotName = SLOTS.find((entry) => entry.id === slot)?.name ?? slot;
 	const namesOf = useLookNames([pick]);
+	const strange = pick && strangeLook(slot, pick, counts);
 	const all = countLabel(list.total, "item");
 
 	return (
@@ -132,8 +138,10 @@ export function Backpack({
 					// The picked one stands there as it is worn, with all it has on.
 					const worn = pick && sameItem(pick, item) ? pick : undefined;
 					const names = worn && namesOf(slot, worn);
-					const look = worn && wornLook(worn, names);
-					const name = worn ? cardName(worn, entry.n, names?.skin) : entry.n;
+					const look = worn && wornLook(worn, names, strange);
+					const name = worn
+						? rankedName(cardName(worn, entry.n, names?.skin), strange)
+						: entry.n;
 					const words = look ? wornWords(name, look, worn.paint) : name;
 					return (
 						<button

@@ -1,10 +1,11 @@
 "use client";
 
 // What the item in a slot can have, under the backpack of the TF2 builder and
-// of the loadout page (#1726): its quality, its skin, wear and effect, a
+// of the loadout page (#1726): its quality and Strange Parts, its skin, wear and effect, a
 // weapon's gold, lights and killstreak, its spells, its style and the paint of
 // a cosmetic.
 
+import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import { goldWeapon } from "@hype/contracts/tf2-items/gold";
 import { onlyOnTitan } from "@hype/contracts/tf2-items/look";
 import {
@@ -34,10 +35,16 @@ import {
 import { PaintRow } from "./paint-row";
 import { QualityField } from "./quality-field";
 import { SpellFields } from "./spell-fields";
+import { strangeLook } from "./strange-pick";
 
 /* Only a picked weapon has a killstreak. */
 const KillstreakFields = dynamic(
 	() => import("./killstreak-fields").then((m) => m.KillstreakFields),
+	{ ssr: false }
+);
+/* Only a Strange weapon has parts. */
+const StrangePartFields = dynamic(
+	() => import("./strange-part-fields").then((m) => m.StrangePartFields),
 	{ ssr: false }
 );
 
@@ -49,6 +56,7 @@ interface FieldProps {
 export function PickDetails({
 	catalog,
 	cls,
+	counts,
 	onChange,
 	pick,
 	slot,
@@ -56,6 +64,8 @@ export function PickDetails({
 }: {
 	catalog: ClassCatalog;
 	cls: TfClass;
+	/** What the player's own Strange weapons counted. */
+	counts?: WeaponCounts;
 	onChange: (next: KitItem) => void;
 	/** Undefined while the slot is empty. */
 	pick: KitItem | undefined;
@@ -71,13 +81,11 @@ export function PickDetails({
 	}
 	const kind = slotKind(slot);
 	const entry = catalogItem(catalog, pick.defindex);
+	const strange = strangeLook(slot, pick, counts);
 	return (
 		<>
-			<QualityField
-				counts={isWeaponSlot(slot)}
-				onChange={onChange}
-				pick={pick}
-			/>
+			<QualityField onChange={onChange} pick={pick} strange={strange} />
+			{strange ? <StrangePartFields onChange={onChange} pick={pick} /> : null}
 			<ItemLookFields
 				anyEffect
 				item={{ defindex: pick.defindex, kind }}

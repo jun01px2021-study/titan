@@ -6,6 +6,7 @@
 // quality, skin, effect, paint and the rest. A chunk of its own, loaded on the
 // first press of a slot; on a phone it is a drawer.
 
+import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import type { WeaponClass, WeaponCopy } from "@hype/contracts/weapon-loadout";
 import type { ClassCatalog, TfClass } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
@@ -64,7 +65,7 @@ const HINTS = {
 		"Pick a hat to set its quality, Unusual effect, paint, style and spells.",
 	taunt: "Pick a taunt to set its quality and Unusual effect.",
 	weapon:
-		"Pick a weapon to set its quality, skin, killstreak, Australium, Festive and spells.",
+		"Pick a weapon to set its quality, Strange Parts, skin, killstreak, Australium, Festive and spells.",
 } as const;
 const WATCH_HINT = "Pick a watch to set its quality.";
 
@@ -72,6 +73,8 @@ interface PickerProps {
 	/** Null while the class's item list loads. */
 	catalog: ClassCatalog | null;
 	cls: WeaponClass;
+	/** What the player's Strange weapons counted. */
+	counts: WeaponCounts | undefined;
 	/** How many kept weapons fit the slot. */
 	keptCount: number;
 	/** The kept weapon in use here, or null. */
@@ -203,6 +206,7 @@ function WeaponLists(picker: ListProps & { slot: WeaponSlot }) {
 function ItemList({
 	catalog,
 	cls,
+	counts,
 	keptInUse,
 	kit,
 	listState,
@@ -237,6 +241,7 @@ function ItemList({
 						<div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 							<Backpack
 								catalog={items}
+								counts={counts}
 								// The search stays when a cosmetic moves to another slot.
 								key={isCosmeticSlot(slot) ? "cosmetic" : slot}
 								listClassName="max-h-[34dvh] md:max-h-[26rem]"
@@ -256,6 +261,7 @@ function ItemList({
 									<PickDetails
 										catalog={items}
 										cls={cls.id}
+										counts={counts}
 										onChange={(next) => onPick(items, next)}
 										pick={pick}
 										slot={slot}
