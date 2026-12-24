@@ -27,6 +27,7 @@
 //   measure:<selector>   log its box in px and as a share of the screen
 //   store:<key>=<value>  a value the page remembers in localStorage; reload next
 //   theme:<id>           a site theme on, launched or not (mann-co)
+//   smooth:<selector>    scroll its list and log the frames a second
 //   wide                 log what sticks out past the screen's right edge
 //   double:<selector>    a double click
 //   refetch              ask the API again for what the server rendered (stale
@@ -61,6 +62,7 @@ import {
 	sentBy,
 } from "./web-shots-reads.mjs";
 import { wearSiteTheme } from "./web-shots-site-theme.mjs";
+import { smooth } from "./web-shots-smooth.mjs";
 import { testTune } from "./web-shots-tune.mjs";
 import { findWide } from "./web-shots-wide.mjs";
 import { hover, windowShot } from "./web-shots-window.mjs";
@@ -342,6 +344,7 @@ const STEPS = {
 			join(out, `${name}-${label.replace(NOT_FILE_NAME, "-")}.png`),
 			filled
 		),
+	smooth,
 	store: (page, _name, pair) =>
 		page.evaluate(([key, ...value]) => {
 			localStorage.setItem(key, value.join("="));
@@ -365,7 +368,7 @@ const STEPS = {
 	},
 };
 const NAMED_STEP =
-	/^(away|back|click|double|drag|hold|hover|measure|net|picture|press|refetch|reload|scroll|shot|store|theme|tune|type|wait|wait-for|wide)(?::(.+))?$/;
+	/^(away|back|click|double|drag|hold|hover|measure|net|picture|press|refetch|reload|scroll|shot|smooth|store|theme|tune|type|wait|wait-for|wide)(?::(.+))?$/;
 
 async function takeStep(page, name, step, loadedAt) {
 	const named = NAMED_STEP.exec(step);
