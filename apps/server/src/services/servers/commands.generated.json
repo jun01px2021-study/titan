@@ -42,6 +42,18 @@
 		"description": "See your open guild invites, and accept or decline them."
 	},
 	{
+		"alias": "!mail, !noti, !notification, !notifications",
+		"category": "Profile, settings and stats",
+		"command": "!inbox [words]",
+		"description": "Read your notifications, or search them: sm_inbox [words]"
+	},
+	{
+		"alias": "!gift, !send, !transfer",
+		"category": "Profile, settings and stats",
+		"command": "!gifts",
+		"description": "Open the gifts waiting for you, or send one."
+	},
+	{
 		"alias": "!hud, !set, !setting, !titan",
 		"category": "Profile, settings and stats",
 		"command": "!settings [name]",
@@ -186,12 +198,6 @@
 		"description": "Open your collection."
 	},
 	{
-		"alias": "!gift, !send, !transfer",
-		"category": "Profile, settings and stats",
-		"command": "!gifts",
-		"description": "Open the gifts waiting for you, or send one."
-	},
-	{
 		"alias": "!prom, !promo, !promotion",
 		"category": "Profile, settings and stats",
 		"command": "!promotions",
@@ -286,12 +292,6 @@
 		"category": "Profile, settings and stats",
 		"command": "!achievements",
 		"description": "See your achievements and what comes next."
-	},
-	{
-		"alias": "!mail, !noti, !notification, !notifications",
-		"category": "Profile, settings and stats",
-		"command": "!inbox [words]",
-		"description": "Read your notifications, or search them: sm_inbox [words]"
 	},
 	{
 		"alias": "!rule, !tos",

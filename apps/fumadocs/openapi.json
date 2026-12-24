@@ -14171,6 +14171,7 @@
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
 												"friendsList": {"type":"string","enum":["everyone","friends","private"],"description":"Who can see my friends and follows. Your friends, followers and following lists. A private profile hides them from everyone but you. Used by: site."},
 												"privateMessages": {"type":"string","enum":["everyone","friends","nobody"],"description":"Who can send me private messages. Players you blocked can never message you. Conversations you already have stay readable. Used by: site."},
+												"readTicks": {"type":"boolean","description":"Read ticks. Two ticks under a private message: it was read. Turning this off hides yours from others, and theirs from you. Used by: site."},
 												"tradeOffersTitan": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."},
 												"tradeOffersSteam": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."},
 												"feedRebirths": {"type":"boolean","description":"Rebirths. Post when you are reborn. Used by: site."},
@@ -14342,6 +14343,7 @@
 												"privateInventory",
 												"friendsList",
 												"privateMessages",
+												"readTicks",
 												"tradeOffersTitan",
 												"tradeOffersSteam",
 												"feedRebirths",
@@ -14547,6 +14549,7 @@
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
 												"friendsList": {"type":"string","enum":["everyone","friends","private"],"description":"Who can see my friends and follows. Your friends, followers and following lists. A private profile hides them from everyone but you. Used by: site."},
 												"privateMessages": {"type":"string","enum":["everyone","friends","nobody"],"description":"Who can send me private messages. Players you blocked can never message you. Conversations you already have stay readable. Used by: site."},
+												"readTicks": {"type":"boolean","description":"Read ticks. Two ticks under a private message: it was read. Turning this off hides yours from others, and theirs from you. Used by: site."},
 												"tradeOffersTitan": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."},
 												"tradeOffersSteam": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."},
 												"feedRebirths": {"type":"boolean","description":"Rebirths. Post when you are reborn. Used by: site."},
@@ -14718,6 +14721,7 @@
 												"privateInventory",
 												"friendsList",
 												"privateMessages",
+												"readTicks",
 												"tradeOffersTitan",
 												"tradeOffersSteam",
 												"feedRebirths",
@@ -14912,6 +14916,7 @@
 									"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
 									"friendsList": {"type":"string","enum":["everyone","friends","private"],"description":"Who can see my friends and follows. Your friends, followers and following lists. A private profile hides them from everyone but you. Used by: site."},
 									"privateMessages": {"type":"string","enum":["everyone","friends","nobody"],"description":"Who can send me private messages. Players you blocked can never message you. Conversations you already have stay readable. Used by: site."},
+									"readTicks": {"type":"boolean","description":"Read ticks. Two ticks under a private message: it was read. Turning this off hides yours from others, and theirs from you. Used by: site."},
 									"tradeOffersTitan": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."},
 									"tradeOffersSteam": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."},
 									"feedRebirths": {"type":"boolean","description":"Rebirths. Post when you are reborn. Used by: site."},
@@ -21760,7 +21765,7 @@
 								"type": "object",
 								"properties": {
 									"extendedUpgrades": {"default":false,"type":"boolean"},
-									"load": {"type":"object","properties":{"healthPercent":{"type":"number"},"keepPercent":{"type":"number"},"tankPercent":{"type":"number"},"waves":{"minItems":1,"maxItems":100,"type":"array","items":{"type":"object","properties":{"giantHealth":{"type":"number"},"giants":{"type":"number"},"health":{"type":"number"},"robots":{"type":"number"},"spawnSec":{"type":"number"},"tankHealth":{"type":"number"},"tanks":{"type":"number"}},"required":["giantHealth","giants","health","robots","spawnSec","tankHealth","tanks"]}}},"required":["healthPercent","keepPercent","tankPercent","waves"]},
+									"load": {"type":"object","properties":{"healthPercent":{"type":"number"},"keepPercent":{"type":"number"},"tankPercent":{"type":"number"},"waves":{"minItems":1,"maxItems":300,"type":"array","items":{"type":"object","properties":{"giantHealth":{"type":"number"},"giants":{"type":"number"},"health":{"type":"number"},"robots":{"type":"number"},"spawnSec":{"type":"number"},"tankHealth":{"type":"number"},"tanks":{"type":"number"}},"required":["giantHealth","giants","health","robots","spawnSec","tankHealth","tanks"]}}},"required":["healthPercent","keepPercent","tankPercent","waves"]},
 									"map": {"type":"string","maxLength":1024},
 									"mods": {"default":[],"maxItems":16,"type":"array","items":{"type":"string","maxLength":32}},
 									"players": {"default":[],"maxItems":100,"type":"array","items":{"type":"string"}},
@@ -48619,7 +48624,30 @@
 				"responses": {
 					"200": {
 						"content": {
-							"application/json": {"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"last":{"type":"object","properties":{"at":{"type":"string"},"id":{"type":"string"},"mine":{"type":"boolean"},"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"text":{"type":"string"}},"required":["at","id","mine","seq","text"],"additionalProperties":false},"player":{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}},"unread":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["last","player","unread"],"additionalProperties":false}},"nextCursor":{"type":["string","null"]}},"required":["items","nextCursor"],"additionalProperties":false}}
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"emotes": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string"}},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"last": {"type":"object","properties":{"at":{"type":"string"},"id":{"type":"string"},"mentions":{"type":"array","items":{"type":"object","properties":{"length":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"name":{"type":"string"},"start":{"type":"integer","minimum":0,"maximum":9007199254740991},"steamId":{"type":"string"}},"required":["length","name","start","steamId"],"additionalProperties":{}}},"mine":{"type":"boolean"},"readAt":{"type":"string"},"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"text":{"type":"string"}},"required":["at","id","mine","seq","text"],"additionalProperties":false},
+													"player": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}},
+													"unread": {"type":"integer","minimum":0,"maximum":9007199254740991}
+												},
+												"required": ["last","player","unread"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["emotes","items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
 						},
 						"description": "Success"
 					},
@@ -48642,14 +48670,15 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"items": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"id":{"type":"string"},"mine":{"type":"boolean"},"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"text":{"type":"string"}},"required":["at","id","mine","seq","text"],"additionalProperties":false}},
+										"emotes": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string"}},
+										"items": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"id":{"type":"string"},"mentions":{"type":"array","items":{"type":"object","properties":{"length":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"name":{"type":"string"},"start":{"type":"integer","minimum":0,"maximum":9007199254740991},"steamId":{"type":"string"}},"required":["length","name","start","steamId"],"additionalProperties":{}}},"mine":{"type":"boolean"},"readAt":{"type":"string"},"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"text":{"type":"string"}},"required":["at","id","mine","seq","text"],"additionalProperties":false}},
 										"nextBefore": {"anyOf":[{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},{"type":"null"}]},
 										"player": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}},
 										"replyStop": {"anyOf":[{"type":"string","enum":["friends_only","nobody"]},{"type":"null"}]},
 										"stop": {"anyOf":[{"type":"string","enum":["blocked","blocking","friends_only","nobody"]},{"type":"null"}]},
 										"unread": {"type":"integer","minimum":0,"maximum":9007199254740991}
 									},
-									"required": ["items","nextBefore","player","replyStop","stop","unread"],
+									"required": ["emotes","items","nextBefore","player","replyStop","stop","unread"],
 									"additionalProperties": false
 								}
 							}
@@ -48669,7 +48698,10 @@
 			"post": {
 				"operationId": "post_api_social_messages_steamId",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"at":{"type":"string"},"id":{"type":"string"},"mine":{"type":"boolean"},"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"text":{"type":"string"}},"required":["at","id","mine","seq","text"],"additionalProperties":false}}},"description":"Success"},
+					"200": {
+						"content": {"application/json":{"schema":{"type":"object","properties":{"at":{"type":"string"},"id":{"type":"string"},"mentions":{"type":"array","items":{"type":"object","properties":{"length":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"name":{"type":"string"},"start":{"type":"integer","minimum":0,"maximum":9007199254740991},"steamId":{"type":"string"}},"required":["length","name","start","steamId"],"additionalProperties":{}}},"mine":{"type":"boolean"},"readAt":{"type":"string"},"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"text":{"type":"string"},"emotes":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string"}}},"required":["at","id","mine","seq","text","emotes"],"additionalProperties":false}}},
+						"description": "Success"
+					},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CANNOT_MESSAGE_SELF`","x-error-codes":["CANNOT_MESSAGE_SELF"]},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BLOCKED`; `MESSAGES_FRIENDS_ONLY`; `MESSAGES_OFF`","x-error-codes":["BLOCKED","MESSAGES_FRIENDS_ONLY","MESSAGES_OFF"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
@@ -48678,7 +48710,7 @@
 				"tags": ["social"],
 				"summary": "Send a player a private message",
 				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"text":{"type":"string","minLength":1,"maxLength":1000}},"required":["text"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"mentions":{"maxItems":5,"type":"array","items":{"type":"string","pattern":"^\\d{17}$"}},"text":{"type":"string","minLength":1,"maxLength":1000}},"required":["text"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

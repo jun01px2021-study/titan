@@ -1,6 +1,8 @@
 !clearmotd||Close the MOTD panel|Profile, settings and stats
 !afk||Mark yourself AFK, or back again.|Profile, settings and stats
 !invites|!guildinvites|See your open guild invites, and accept or decline them.|Profile, settings and stats
+!inbox [words]|!mail, !noti, !notification, !notifications|Read your notifications, or search them: sm_inbox [words]|Profile, settings and stats
+!gifts|!gift, !send, !transfer|Open the gifts waiting for you, or send one.|Profile, settings and stats
 !settings [name]|!hud, !set, !setting, !titan|Open the settings menu, or find a setting: sm_settings [name]|Profile, settings and stats
 !fov <number>||Set your field of view on every server: !fov <number>, 0 = your game's own|Profile, settings and stats
 !bhop [on/off]|!bunnyhop|Turn bunny hopping on or off for you: !bhop [on/off]|Profile, settings and stats
@@ -25,7 +27,6 @@
 !posts|!tradeposts|Open the trade posts of other players.|Profile, settings and stats
 !cards|!card|Open your trading cards.|Profile, settings and stats
 !collection|!collections|Open your collection.|Profile, settings and stats
-!gifts|!gift, !send, !transfer|Open the gifts waiting for you, or send one.|Profile, settings and stats
 !promotions|!prom, !promo, !promotion|Use a promo code.|Profile, settings and stats
 !drops||See what players found on our servers.|Profile, settings and stats
 !crafting|!craft, !blueprint, !blueprints|Craft new items out of items you own.|Profile, settings and stats
@@ -42,7 +43,6 @@
 !weaponvote|!weaponvotes|Vote on weapon changes, or suggest one.|Profile, settings and stats
 !referral|!referrals|Invite friends to Titan with your own link.|Profile, settings and stats
 !achievements|!achievement|See your achievements and what comes next.|Profile, settings and stats
-!inbox [words]|!mail, !noti, !notification, !notifications|Read your notifications, or search them: sm_inbox [words]|Profile, settings and stats
 !rules|!rule, !tos|Open the rules.|Profile, settings and stats
 !support|!sup|Contact staff, or see your tickets.|Profile, settings and stats
 !downloads|!dl, !download, !launcher, !pu, !premium|Open the downloads: Titan Launcher and more.|Profile, settings and stats
