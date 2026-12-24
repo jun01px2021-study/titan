@@ -10473,6 +10473,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"amount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"set": {
 											"type": "object",
@@ -10528,7 +10529,7 @@
 											"additionalProperties": false
 										}
 									},
-									"required": ["gems","set"],
+									"required": ["amount","gems","set"],
 									"additionalProperties": false
 								}
 							}
@@ -10539,9 +10540,9 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["chemistry"],
-				"summary": "Buy a Chemistry Set for gems",
+				"summary": "Buy Chemistry Sets for gems",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"targetItemId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["targetItemId"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"default":1,"type":"integer","minimum":1,"maximum":10},"targetItemId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["targetItemId"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -14628,7 +14629,7 @@
 				"responses": {"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["commerce"],
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"}},"required":["itemId"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"default":1,"type":"integer","minimum":1,"maximum":200},"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"}},"required":["itemId"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -14639,6 +14640,82 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["commerce"],
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_commerce_cart_items_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cart": {
+											"type": "object",
+											"properties": {
+												"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"lines": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"item": {
+																"type": "object",
+																"properties": {
+																	"colouredName": {"type":"string"},
+																	"description": {"type":"string"},
+																	"effect": {"type":["string","null"]},
+																	"featured": {"type":"boolean"},
+																	"id": {"type":"string"},
+																	"image": {"type":"string"},
+																	"legacyId": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"levelRange": {"anyOf":[{"type":"object","properties":{"max":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"min":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["max","min"],"additionalProperties":false},{"type":"null"}]},
+																	"name": {"type":"string"},
+																	"parentId": {"type":["string","null"]},
+																	"previewable": {"type":"boolean"},
+																	"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"quality": {"type":"string"},
+																	"sale": {"type":"number"},
+																	"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"soldThisWeek": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"type": {"type":"string"},
+																	"typeExplanation": {"type":["string","null"]}
+																},
+																"required": ["description","featured","id","image","legacyId","levelRange","name","parentId","previewable","price","quality","sale","salePrice","type","typeExplanation"],
+																"additionalProperties": false
+															},
+															"lineTotal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"quantity": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"unitPrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"required": ["item","lineTotal","quantity","unitPrice"],
+														"additionalProperties": false
+													}
+												},
+												"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["count","lines","total"],
+											"additionalProperties": false
+										},
+										"name": {"type":"string"}
+									},
+									"required": ["cart","name"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_IN_CART`","x-error-codes":["NOT_IN_CART"]},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`CART_FULL`","x-error-codes":["CART_FULL"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["commerce"],
+				"summary": "Set how many of an item my cart holds",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"quantity":{"type":"integer","minimum":0,"maximum":100}},"required":["quantity"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -14683,9 +14760,9 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["commerce"],
-				"summary": "Buy a cheat code with gems",
+				"summary": "Buy cheat codes with gems",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"}},"required":["itemId"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"default":1,"type":"integer","minimum":1,"maximum":200},"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"}},"required":["itemId"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -15154,9 +15231,9 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["commerce"],
-				"summary": "Buy an EXP pack with gems",
+				"summary": "Buy EXP packs with gems",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"}},"required":["itemId"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"default":1,"type":"integer","minimum":1,"maximum":200},"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"}},"required":["itemId"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -15703,9 +15780,9 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["commerce"],
-				"summary": "Buy one shop item with credits",
+				"summary": "Buy copies of one shop item with credits",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"},"expectedPrice":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["itemId"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"default":1,"type":"integer","minimum":1,"maximum":200},"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"},"expectedPrice":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["itemId"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

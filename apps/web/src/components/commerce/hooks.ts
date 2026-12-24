@@ -53,14 +53,13 @@ export function useInvalidateCommerce() {
 export function useAddToCart() {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: (itemId: string) =>
-			api.post<{ name: string; cart: Cart }>("/api/commerce/cart/items", {
-				itemId,
-			}),
+		mutationFn: (vars: { amount?: number; itemId: string }) =>
+			api.post<{ name: string; cart: Cart }>("/api/commerce/cart/items", vars),
 		onError: (e) => toastError(e),
-		onSuccess: (res) => {
+		onSuccess: (res, { amount = 1 }) => {
 			queryClient.setQueryData(CART_KEY, res.cart);
-			toast.success(`${res.name} added to your cart`);
+			const many = amount > 1 ? `${amount} × ` : "";
+			toast.success(`${many}${res.name} added to your cart`);
 		},
 	});
 }

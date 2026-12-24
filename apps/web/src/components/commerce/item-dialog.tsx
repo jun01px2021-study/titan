@@ -30,8 +30,15 @@ export function ItemDialog({
 	const equipDialog = useEquipDialog();
 	const buying = useItemPurchase(itemId, (res, loaded) => {
 		const [bought] = res.items;
-		if (loaded && bought && loaded.id === bought.id && !res.recipient) {
-			// The item card turns over and shows the level this copy rolled (#852).
+		if (
+			loaded &&
+			bought &&
+			res.items.length === 1 &&
+			loaded.id === bought.id &&
+			!res.recipient
+		) {
+			// The item card turns over and shows the level this copy rolled
+			// (#852). Many copies have a level each: a line says how many.
 			const level = bought.level ?? null;
 			const rolled = rolledLine(level, loaded.levelRange);
 			itemReveal.reveal({

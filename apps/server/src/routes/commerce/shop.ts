@@ -2,7 +2,9 @@
 // idempotent on the Idempotency-Key header (also the purchase request id).
 import {
 	buyItemRequestSchema,
+	cartChangeResultSchema,
 	cartCheckoutRequestSchema,
+	cartQuantitySchema,
 	giftRequestSchema,
 	itemRefSchema,
 	ownedItemsSchema,
@@ -33,6 +35,7 @@ import {
 	getCart,
 	getCartCount,
 	removeFromCart,
+	setCartQuantity,
 } from "../../services/commerce/cart";
 import {
 	getItemDetail,
@@ -145,10 +148,10 @@ export const shopRoutes = new Hono<AppEnv>()
 			return c.json(deals);
 		}
 	)
-	/** POST /shop/buy { expectedPrice?, itemId } (buy_item.php). */
+	/** POST /shop/buy { amount?, expectedPrice?, itemId } (buy_item.php). */
 	.post(
 		"/shop/buy",
-		purchased("Buy one shop item with credits", PRICE_CHANGED),
+		purchased("Buy copies of one shop item with credits", PRICE_CHANGED),
 		requireUser,
 		purchaseLimit,
 		idempotent(),
@@ -160,7 +163,8 @@ export const shopRoutes = new Hono<AppEnv>()
 					currentUser(c).id,
 					b.itemId,
 					requestKey(c),
-					b.expectedPrice
+					b.expectedPrice,
+					b.amount
 				)
 			);
 		}
@@ -174,7 +178,7 @@ export const shopRoutes = new Hono<AppEnv>()
 	.get("/cart/count", requireUser, async (c) =>
 		c.json({ count: await getCartCount(currentUser(c).id) })
 	)
-	/** POST /cart/items { itemId } → +1 (add_cart / increment_cart / update_cart_item). */
+	/** POST /cart/items { amount?, itemId } → +amount (add_cart / increment_cart / update_cart_item). */
 	.post(
 		"/cart/items",
 		describe({ status: 201 }),
@@ -184,7 +188,8 @@ export const shopRoutes = new Hono<AppEnv>()
 		validate("json", buyItemRequestSchema),
 		async (c) => {
 			const user = currentUser(c);
-			const added = await addToCart(user.id, c.req.valid("json").itemId);
+			const { amount, itemId } = c.req.valid("json");
+			const added = await addToCart(user.id, itemId, amount);
 			return c.json({ ...added, cart: await getCart(user.id) }, 201);
 		}
 	)
@@ -198,6 +203,34 @@ export const shopRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const user = currentUser(c);
 			const res = await decrementCart(user.id, c.req.valid("param").id);
+			return c.json({ ...res, cart: await getCart(user.id) });
+		}
+	)
+	/** PUT /cart/items/:id { quantity } → exactly that many (#1823). */
+	.put(
+		"/cart/items/:id",
+		describe({
+			errors: [
+				{ code: "NOT_IN_CART", status: 404 },
+				{ code: "CART_FULL", status: 409 },
+			],
+			response: cartChangeResultSchema,
+			summary: "Set how many of an item my cart holds",
+			tags: ["commerce"],
+		}),
+		requireUser,
+		cartLimit,
+		idempotent(),
+		validate("param", itemParam),
+		validate("json", cartQuantitySchema),
+		async (c) => {
+			const user = currentUser(c);
+			const { quantity } = c.req.valid("json");
+			const res = await setCartQuantity(
+				user.id,
+				c.req.valid("param").id,
+				quantity
+			);
 			return c.json({ ...res, cart: await getCart(user.id) });
 		}
 	)
@@ -288,39 +321,35 @@ export const shopRoutes = new Hono<AppEnv>()
 			);
 		}
 	)
-	/** POST /exppacks/buy { itemId } (buy_exppack.php). */
+	/** POST /exppacks/buy { amount?, itemId } (buy_exppack.php). */
 	.post(
 		"/exppacks/buy",
-		purchased("Buy an EXP pack with gems"),
+		purchased("Buy EXP packs with gems"),
 		requireUser,
 		purchaseLimit,
 		idempotent(),
 		validate("json", buyItemRequestSchema),
-		async (c) =>
-			c.json(
-				await buyExpPack(
-					currentUser(c).id,
-					c.req.valid("json").itemId,
-					requestKey(c)
-				)
-			)
+		async (c) => {
+			const { amount, itemId } = c.req.valid("json");
+			return c.json(
+				await buyExpPack(currentUser(c).id, itemId, requestKey(c), amount)
+			);
+		}
 	)
-	/** POST /cheatcodes/buy { itemId } (gems, like EXP packs; used in game only). */
+	/** POST /cheatcodes/buy { amount?, itemId } (gems, like EXP packs; used in game only). */
 	.post(
 		"/cheatcodes/buy",
-		purchased("Buy a cheat code with gems"),
+		purchased("Buy cheat codes with gems"),
 		requireUser,
 		purchaseLimit,
 		idempotent(),
 		validate("json", buyItemRequestSchema),
-		async (c) =>
-			c.json(
-				await buyCheatCode(
-					currentUser(c).id,
-					c.req.valid("json").itemId,
-					requestKey(c)
-				)
-			)
+		async (c) => {
+			const { amount, itemId } = c.req.valid("json");
+			return c.json(
+				await buyCheatCode(currentUser(c).id, itemId, requestKey(c), amount)
+			);
+		}
 	)
 	/**
 	 * GET /recipients?q= (gift recipient search, 3+ characters). With no q:

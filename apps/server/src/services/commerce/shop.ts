@@ -23,18 +23,27 @@ import {
 } from "./purchase";
 import { getProfileByUserId, getRecipient } from "./users";
 
+/** `amount` of the same thing: one purchase line per copy. */
+const copies = <T>(amount: number, one: T): T[] =>
+	Array.from({ length: amount }, () => one);
+
 /**
- * buy_item.php: buy one shop item with credits at the sale price. Refused
- * (409 PRICE_CHANGED) when that is more than `expectedPrice`.
+ * buy_item.php: buy `amount` copies of a shop item with credits at the sale
+ * price, in one transaction: all of them or none (#1823). Refused (409
+ * PRICE_CHANGED) when one costs more than `expectedPrice`.
  */
 export function buyItem(
 	userId: Id,
 	itemRef: string,
 	requestId: string,
-	expectedPrice?: number
+	expectedPrice?: number,
+	amount = 1
 ): Promise<PurchaseResult> {
 	const req = {
-		fingerprint: purchaseFingerprint({ items: [itemRef], kind: "item" }),
+		fingerprint: purchaseFingerprint({
+			items: copies(amount, itemRef),
+			kind: "item",
+		}),
 		requestId,
 	};
 	return purchaseOnce(userId, req, async () => {
@@ -52,7 +61,7 @@ export function buyItem(
 		return executePurchase(buyer, req, {
 			currency: "credits",
 			kind: "item",
-			lines: [{ item, price }],
+			lines: copies(amount, { item, price }),
 			reason: "shop.purchase",
 			recipient: null,
 		});
@@ -119,14 +128,18 @@ export const buyPlusGift = (
 	offFeed = false
 ) => giftPurchase("plus", userId, itemRef, recipientId, requestId, offFeed);
 
-/** Cheat code paid in gems (the `/bank` page, like EXP packs); used in game only. */
+/** Cheat codes paid in gems (the `/bank` page, like EXP packs); used in game only. */
 export function buyCheatCode(
 	userId: Id,
 	itemRef: string,
-	requestId: string
+	requestId: string,
+	amount = 1
 ): Promise<PurchaseResult> {
 	const req = {
-		fingerprint: purchaseFingerprint({ items: [itemRef], kind: "cheatcode" }),
+		fingerprint: purchaseFingerprint({
+			items: copies(amount, itemRef),
+			kind: "cheatcode",
+		}),
 		requestId,
 	};
 	return purchaseOnce(userId, req, async () => {
@@ -138,21 +151,25 @@ export function buyCheatCode(
 		return executePurchase(buyer, req, {
 			currency: "gems",
 			kind: "cheatcode",
-			lines: [{ item, price: item.price ?? 0 }],
+			lines: copies(amount, { item, price: item.price ?? 0 }),
 			reason: "shop.cheatcode",
 			recipient: null,
 		});
 	});
 }
 
-/** buy_exppack.php: EXP pack paid in gems at the sale price (only real EXP packs; legacy allowed any item). */
+/** buy_exppack.php: EXP packs paid in gems at the sale price (only real EXP packs; legacy allowed any item). */
 export function buyExpPack(
 	userId: Id,
 	itemRef: string,
-	requestId: string
+	requestId: string,
+	amount = 1
 ): Promise<PurchaseResult> {
 	const req = {
-		fingerprint: purchaseFingerprint({ items: [itemRef], kind: "exppack" }),
+		fingerprint: purchaseFingerprint({
+			items: copies(amount, itemRef),
+			kind: "exppack",
+		}),
 		requestId,
 	};
 	return purchaseOnce(userId, req, async () => {
@@ -165,7 +182,10 @@ export function buyExpPack(
 			currency: "gems",
 			kind: "exppack",
 			// A shop sale discounts EXP packs too (#311).
-			lines: [{ item, price: salePrice(item.price ?? 0, item.sale) }],
+			lines: copies(amount, {
+				item,
+				price: salePrice(item.price ?? 0, item.sale),
+			}),
 			reason: "shop.exppack",
 			recipient: null,
 		});

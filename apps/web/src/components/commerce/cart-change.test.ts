@@ -1,8 +1,8 @@
 /// <reference types="bun" />
-// The cart moves on the tap (#1533).
+// The cart moves on the tap (#1533) and takes any amount at once (#1823).
 import { describe, expect, test } from "bun:test";
 
-import { changedCart } from "./cart-change";
+import { cartWithDrafts, changedCart } from "./cart-change";
 import type { Cart, CartLine } from "./types";
 
 const line = (id: string, quantity: number, unitPrice: number) =>
@@ -24,30 +24,19 @@ const shown = (cart: Cart) => ({
 });
 
 describe("changedCart", () => {
-	test("one more", () => {
-		expect(shown(changedCart(CART, { itemId: "a", op: "inc" }))).toEqual({
-			count: 4,
+	test("a line takes its new amount", () => {
+		expect(shown(changedCart(CART, { itemId: "a", quantity: 60 }))).toEqual({
+			count: 61,
 			lines: [
-				["a", 3, 300],
+				["a", 60, 6000],
 				["b", 1, 50],
 			],
-			total: 350,
+			total: 6050,
 		});
 	});
 
-	test("one less, and the last one takes the line away", () => {
-		expect(shown(changedCart(CART, { itemId: "a", op: "dec" })).total).toBe(
-			150
-		);
-		expect(shown(changedCart(CART, { itemId: "b", op: "dec" }))).toEqual({
-			count: 2,
-			lines: [["a", 2, 200]],
-			total: 200,
-		});
-	});
-
-	test("remove takes every unit", () => {
-		expect(shown(changedCart(CART, { itemId: "a", op: "remove" }))).toEqual({
+	test("none of it takes the line away", () => {
+		expect(shown(changedCart(CART, { itemId: "a", quantity: 0 }))).toEqual({
 			count: 1,
 			lines: [["b", 1, 50]],
 			total: 50,
@@ -55,8 +44,24 @@ describe("changedCart", () => {
 	});
 
 	test("an item that is not in the cart changes nothing", () => {
-		expect(shown(changedCart(CART, { itemId: "c", op: "inc" }))).toEqual(
+		expect(shown(changedCart(CART, { itemId: "c", quantity: 4 }))).toEqual(
 			shown(CART)
 		);
+	});
+});
+
+describe("cartWithDrafts", () => {
+	test("shows every amount that is not saved yet", () => {
+		const drafts = new Map([
+			["a", 5],
+			["b", 0],
+		]);
+		const cart = cartWithDrafts(CART, drafts);
+		expect(cart && shown(cart)).toEqual({
+			count: 5,
+			lines: [["a", 5, 500]],
+			total: 500,
+		});
+		expect(cartWithDrafts(undefined, drafts)).toBeUndefined();
 	});
 });

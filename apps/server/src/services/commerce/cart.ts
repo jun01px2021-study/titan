@@ -1,6 +1,7 @@
 // Shopping cart (cart.php, load_user_cart.php, add/increment/decrement/
 // remove_cart.php, checkout_cart.php). One CartItem document per unit.
 import { CartItemModel, mongoose, StoreItemModel } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
 import { MAX_CART_UNITS } from "./constants";
 import { assertShownPrice, CommerceError } from "./errors";
 import {
@@ -83,25 +84,90 @@ export function getCartCount(userId: Id): Promise<number> {
 const notPurchasable = () =>
 	new CommerceError(400, "NOT_PURCHASABLE", "This item is not purchasable");
 
-/** add_cart.php / increment_cart.php / update_cart_item.php: +1 unit. */
-export async function addToCart(userId: Id, itemRef: string) {
+const cartFull = () =>
+	new CommerceError(
+		409,
+		"CART_FULL",
+		`Your cart can hold at most ${MAX_CART_UNITS} items`
+	);
+
+const notInCart = () =>
+	new CommerceError(404, "NOT_IN_CART", "Item is not in your cart");
+
+/** add_cart.php / increment_cart.php / update_cart_item.php: +`amount` units, all or none. */
+export async function addToCart(userId: Id, itemRef: string, amount = 1) {
 	const profile = await getProfileByUserId(userId);
 	const item = await getStoreItem(itemRef);
 	if (!isShopItem(item)) {
 		throw notPurchasable();
 	}
-	const count = await CartItemModel.countDocuments({ userId });
-	if (count >= MAX_CART_UNITS) {
-		throw new CommerceError(
-			409,
-			"CART_FULL",
-			`Your cart can hold at most ${MAX_CART_UNITS} items`
+	const { steamId } = profile;
+	await withTransaction(async (session) => {
+		const count = await CartItemModel.countDocuments({ userId }, { session });
+		if (count + amount > MAX_CART_UNITS) {
+			throw cartFull();
+		}
+		await CartItemModel.insertMany(
+			Array.from({ length: amount }, () => ({
+				itemId: item._id,
+				steamId,
+				userId,
+			})),
+			{ session }
 		);
-	}
-	await CartItemModel.create({
-		itemId: item._id,
-		steamId: profile.steamId,
-		userId,
+	});
+	return { name: itemDisplayName(item) };
+}
+
+/**
+ * The cart holds exactly `quantity` of an item that is in it (#1823): one
+ * write for any number of presses of "+" and "-". 0 takes the item out. An
+ * item that left the cart (it was just bought) is not put back.
+ */
+export async function setCartQuantity(
+	userId: Id,
+	itemRef: string,
+	quantity: number
+) {
+	const item = await getStoreItem(itemRef);
+	const mine = { itemId: item._id, userId };
+	await withTransaction(async (session) => {
+		const rows = await CartItemModel.find(mine, "_id steamId", { session })
+			.sort({ _id: 1 })
+			.lean<{ _id: ObjectId; steamId?: string }[]>();
+		const [oldest] = rows;
+		if (!oldest) {
+			throw notInCart();
+		}
+		const more = quantity - rows.length;
+		if (more > 0) {
+			if (!isShopItem(item)) {
+				throw notPurchasable();
+			}
+			const count = await CartItemModel.countDocuments({ userId }, { session });
+			if (count + more > MAX_CART_UNITS) {
+				throw cartFull();
+			}
+			// Two changes or a checkout at once: both write this row, so one of
+			// them runs again on what the other left.
+			await CartItemModel.updateOne(
+				{ _id: oldest._id },
+				{ addedAt: new Date() },
+				{ session }
+			);
+			await CartItemModel.insertMany(
+				Array.from({ length: more }, () => ({
+					...mine,
+					steamId: oldest.steamId,
+				})),
+				{ session }
+			);
+		} else if (more < 0) {
+			await CartItemModel.deleteMany(
+				{ _id: { $in: rows.slice(more).map((row) => row._id) } },
+				{ session }
+			);
+		}
 	});
 	return { name: itemDisplayName(item) };
 }
@@ -114,7 +180,7 @@ export async function decrementCart(userId: Id, itemRef: string) {
 		{ sort: { _id: 1 } }
 	);
 	if (!removed) {
-		throw new CommerceError(404, "NOT_IN_CART", "Item is not in your cart");
+		throw notInCart();
 	}
 	const quantity = await CartItemModel.countDocuments({
 		itemId: item._id,
@@ -131,7 +197,7 @@ export async function removeFromCart(userId: Id, itemRef: string) {
 		userId,
 	});
 	if (!deletedCount) {
-		throw new CommerceError(404, "NOT_IN_CART", "Item is not in your cart");
+		throw notInCart();
 	}
 	return { name: itemDisplayName(item) };
 }

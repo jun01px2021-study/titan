@@ -34,7 +34,8 @@ export function Bench({
 	className?: string;
 	runs: ChemistryProgressView[];
 }) {
-	const [adding, setAdding] = useState<ChemistryProgressView | null>(null);
+	// By id: buying copies from the window refreshes the numbers in it.
+	const [adding, setAdding] = useState<string | null>(null);
 	const [abandoning, setAbandoning] = useState<ChemistryProgressView | null>(
 		null
 	);
@@ -90,7 +91,9 @@ export function Bench({
 											Complete
 										</Button>
 									) : (
-										<Button onClick={() => setAdding(run)}>Add copies</Button>
+										<Button onClick={() => setAdding(run.id)}>
+											Add copies
+										</Button>
 									)}
 									<Button onClick={() => setAbandoning(run)} variant="ghost">
 										Abandon
@@ -109,7 +112,7 @@ export function Bench({
 
 			<AddCopiesDialog
 				onOpenChange={(open) => (open ? null : setAdding(null))}
-				run={adding}
+				run={runs.find((run) => run.id === adding) ?? null}
 			/>
 			<ConfirmDialog
 				confirmLabel="Abandon set"

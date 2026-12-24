@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { MAX_BUY_AMOUNT } from "@hype/contracts/commerce";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -18,9 +19,10 @@ import {
 } from "@hype/ui/components/empty";
 import { Separator } from "@hype/ui/components/separator";
 import { useMutation } from "@tanstack/react-query";
-import { MinusIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { AmountControl } from "@/components/core/amount-control";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
 import { Credits } from "@/components/core/num";
@@ -34,11 +36,12 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
+import { mostAffordable } from "@/lib/amount";
 import { api } from "@/lib/api-client";
 import { countLabel, formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
-import { CART_LIMIT, type CartOp } from "./cart-change";
+import { CART_LIMIT, cartWithDrafts } from "./cart-change";
 import { SAMPLE_CART } from "./commerce-sample";
 import { toEquipItem } from "./equip-item";
 import {
@@ -51,7 +54,7 @@ import { QualityTag } from "./item-visuals";
 import { RecipientPicker } from "./recipient-picker";
 import { PictureOrBlock } from "./sample-art";
 import type { CartLine, PurchaseResult, Recipient } from "./types";
-import { toastError } from "./use-api-error";
+import { toastBuyError } from "./use-api-error";
 import { useChangeCart } from "./use-change-cart";
 
 /** cart.php + load_user_cart.php + increment/decrement/remove/checkout_cart.php. */
@@ -70,7 +73,12 @@ export function CartView() {
 	const moment = usePurchaseMoment();
 	const checkoutButton = useRef<HTMLElement | null>(null);
 
-	const change = useChangeCart(() => attempts.done("cart"));
+	// The amounts on the page are saved once the presses stop; the checkout
+	// waits for that, so it buys what is shown.
+	const { change, drafts, waiting } = useChangeCart(() =>
+		attempts.done("cart")
+	);
+	const shownCart = cartWithDrafts(cart, drafts);
 
 	// One attempt = this recipient, the feed switch *and* these cart lines:
 	// the request body names no items (`{ expectedTotal, offFeed,
@@ -94,7 +102,7 @@ export function CartView() {
 			),
 		onError: (e) => {
 			attempts.settle("cart", e);
-			toastError(e);
+			toastBuyError(e);
 			// Whatever happened (lost ack, sold out, prices changed), show
 			// the server's cart and balance instead of the stale ones.
 			invalidate();
@@ -172,10 +180,10 @@ export function CartView() {
 			{moment.layer}
 			<PageHeader
 				description="Review your items, send them as a gift or check out."
-				title={`Cart (${cart?.count ?? 0})`}
+				title={`Cart (${shownCart?.count ?? 0})`}
 			/>
 			<QueryView
-				data={cart}
+				data={shownCart}
 				empty={
 					<Empty className="border border-dashed">
 						<EmptyHeader>
@@ -204,10 +212,13 @@ export function CartView() {
 						<div className="divide-y rounded-lg bg-tint">
 							{shown.lines.map((line) => (
 								<CartLineRow
-									full={shown.count >= CART_LIMIT}
+									credits={credits - (shown.total - line.lineTotal)}
 									key={line.item.id}
+									limit={line.quantity + Math.max(0, CART_LIMIT - shown.count)}
 									line={line}
-									onChange={(op) => change.mutate({ itemId: line.item.id, op })}
+									onChange={(quantity) =>
+										change({ itemId: line.item.id, quantity })
+									}
 								/>
 							))}
 						</div>
@@ -236,7 +247,15 @@ export function CartView() {
 								</div>
 								{shown.count >= CART_LIMIT ? (
 									<p className="text-muted-foreground text-xs">
-										Your cart is full: it holds at most {CART_LIMIT} items.
+										Your cart is full: it holds at most {CART_LIMIT} items. For
+										more of one item, open it in the shop and buy up to{" "}
+										{MAX_BUY_AMOUNT} at once.
+									</p>
+								) : null}
+								{waiting ? (
+									<p className="text-muted-foreground text-xs" role="status">
+										Too many changes in a short time. Your amounts are kept and
+										save on their own in a moment. Nothing was bought.
 									</p>
 								) : null}
 								<div className="flex justify-between text-sm">
@@ -254,7 +273,7 @@ export function CartView() {
 								<Button
 									busy={checkout.isPending}
 									className="w-full"
-									disabled={change.isPending || credits < shown.total}
+									disabled={drafts.size > 0 || credits < shown.total}
 									onClick={(e) => {
 										checkoutButton.current = e.currentTarget;
 										checkout.mutate();
@@ -281,17 +300,21 @@ export function CartView() {
 }
 
 function CartLineRow({
-	full,
+	credits,
+	limit,
 	line,
 	onChange,
 }: {
-	/** The whole cart is at its limit, so nothing can be added. */
-	full: boolean;
+	/** What is left for this line after the rest of the cart. */
+	credits: number;
+	/** How many fit in the cart next to the rest of it. */
+	limit: number;
 	line: CartLine;
-	onChange: (op: CartOp) => void;
+	/** 0 takes the line out. */
+	onChange: (quantity: number) => void;
 }) {
 	return (
-		<div className="flex items-center gap-3 p-3">
+		<div className="flex flex-wrap items-center gap-3 p-3">
 			<PictureOrBlock className="aspect-square size-14 shrink-0 rounded-md">
 				<ItemTile className="shrink-0" item={line.item} size="sm" />
 			</PictureOrBlock>
@@ -301,28 +324,16 @@ function CartLineRow({
 				</p>
 				<QualityTag quality={line.item.quality} />
 			</div>
-			<div className="flex items-center gap-1">
-				<Button
-					aria-label="Remove one"
-					onClick={() => onChange("dec")}
-					size="icon-sm"
-					variant="outline"
-				>
-					<MinusIcon />
-				</Button>
-				<span className="w-8 text-center text-sm tabular-nums">
-					{line.quantity}
-				</span>
-				<Button
-					aria-label="Add one"
-					disabled={full}
-					onClick={() => onChange("inc")}
-					size="icon-sm"
-					variant="outline"
-				>
-					<PlusIcon />
-				</Button>
-			</div>
+			{/* A row of its own on a phone, under the item. */}
+			<AmountControl
+				className="max-sm:order-last max-sm:w-full sm:w-56"
+				label={`How many of ${plainText(line.item.name)}`}
+				limit={limit}
+				most={mostAffordable(credits, line.unitPrice, limit)}
+				onChange={onChange}
+				size="sm"
+				value={line.quantity}
+			/>
 			<div className="w-24 text-right">
 				<p className="flex items-center justify-end gap-1 text-sm tabular-nums">
 					<Credits cents={line.lineTotal} />
@@ -333,7 +344,7 @@ function CartLineRow({
 			</div>
 			<Button
 				aria-label="Remove from cart"
-				onClick={() => onChange("remove")}
+				onClick={() => onChange(0)}
 				size="icon-sm"
 				variant="ghost"
 			>

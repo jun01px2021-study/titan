@@ -2,6 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
@@ -10,14 +11,20 @@ import { toast } from "@/lib/toast";
 import { useAddToCart, useAttemptKeys, useInvalidateCommerce } from "./hooks";
 import { changedPrice, withNewPrice } from "./price-changed";
 import type { PurchaseResult, ShopItemDetail } from "./types";
-import { toastError } from "./use-api-error";
+import { toastBuyError } from "./use-api-error";
 
 /** Says that an item was bought, where no card turns over for it. */
 export function toastBought(res: PurchaseResult) {
 	const [bought] = res.items;
+	const count = res.items.length;
 	toast.success(
-		`Purchased ${bought?.quality ?? ""} ${plainText(bought?.name ?? "item")}`,
-		{ description: "It is now in your inventory." }
+		`Purchased ${count > 1 ? `${count} × ` : ""}${bought?.quality ?? ""} ${plainText(bought?.name ?? "item")}`,
+		{
+			description:
+				count > 1
+					? "They are now in your inventory."
+					: "It is now in your inventory.",
+		}
 	);
 }
 
@@ -25,11 +32,20 @@ export function toastBought(res: PurchaseResult) {
  * One shop item and buying it, for every place that shows its card: the
  * shop's window (item-dialog.tsx) and a picker's own (item-view.tsx).
  * `onBought` runs once the purchase went through, with the item as shown.
+ * The amount is only a number on the page until Buy sends it, once (#1823).
  */
 export function useItemPurchase(
 	itemId: string | null,
-	onBought: (res: PurchaseResult, item: ShopItemDetail | undefined) => void
+	onBought: (res: PurchaseResult, item: ShopItemDetail | undefined) => void,
+	/** How many are picked at first. */
+	start = 1
 ) {
+	// Tied to the item: another one starts from `start` again.
+	const [picked, setPicked] = useState<{
+		amount: number;
+		itemId: string | null;
+	} | null>(null);
+	const amount = picked && picked.itemId === itemId ? picked.amount : start;
 	const { data: me } = useMe();
 	const queryClient = useQueryClient();
 	const attempts = useAttemptKeys();
@@ -51,8 +67,17 @@ export function useItemPurchase(
 			api.post<PurchaseResult>(
 				"/api/commerce/shop/buy",
 				// The card may be open by legacy id (a site look's link).
-				{ expectedPrice: item?.salePrice, itemId: item?.id ?? itemId },
-				{ idempotencyKey: attempts.keyFor(`buy:${itemId}`, item?.salePrice) }
+				{
+					amount,
+					expectedPrice: item?.salePrice,
+					itemId: item?.id ?? itemId,
+				},
+				{
+					idempotencyKey: attempts.keyFor(`buy:${itemId}`, {
+						amount,
+						price: item?.salePrice,
+					}),
+				}
 			),
 		onError: (e) => {
 			// A final answer (IDEMPOTENT_REPLAY_UNAVAILABLE, INSUFFICIENT_FUNDS…)
@@ -71,16 +96,18 @@ export function useItemPurchase(
 			} else if (settled) {
 				invalidate().catch(() => undefined);
 			}
-			toastError(e);
+			toastBuyError(e);
 		},
 		onSuccess: (res) => {
 			attempts.done(`buy:${itemId}`);
+			setPicked(null);
 			onBought(res, item);
 			invalidate();
 		},
 	});
 	return {
 		addPending: addToCart.isPending,
+		amount,
 		buyPending: buy.isPending,
 		credits: me?.balances.credits ?? 0,
 		isError,
@@ -88,11 +115,12 @@ export function useItemPurchase(
 		item,
 		onAdd: () => {
 			if (item) {
-				addToCart.mutate(item.id);
+				addToCart.mutate({ amount, itemId: item.id });
 			}
 		},
 		onBuy: () => buy.mutate(),
 		refetch,
+		setAmount: (next: number) => setPicked({ amount: next, itemId }),
 		signedIn: Boolean(me),
 	};
 }

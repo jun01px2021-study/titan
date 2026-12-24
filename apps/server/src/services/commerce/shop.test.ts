@@ -16,6 +16,7 @@ import {
 	decrementCart,
 	getCart,
 	removeFromCart,
+	setCartQuantity,
 } from "./cart";
 import { CATALOG_CACHE_PREFIX, listCatalog } from "./catalog";
 import { buyExpPack, buyGiftCard, buyItem, buyPlusGift } from "./shop";
@@ -119,6 +120,36 @@ describe("buy now", () => {
 		expect((await profileOf(userId))?.credits).toBe(4900);
 	});
 
+	test("200 copies in one purchase: one charge, 200 in the inventory (#1823)", async () => {
+		const userId = await makeUser({ credits: 25_000 });
+		const itemId = await makeItem({ price: 100 });
+		const k = key();
+		const res = await buyItem(userId, itemId, k, 100, 200);
+		expect(res.total).toBe(20_000);
+		expect(res.items).toHaveLength(200);
+		// Pressed twice: the same purchase again, not a second one.
+		expect((await buyItem(userId, itemId, k, 100, 200)).replayed).toBe(true);
+		expect((await profileOf(userId))?.credits).toBe(5000);
+		expect(await InventoryItemModel.countDocuments({ userId })).toBe(200);
+		expect(await ShopPurchaseModel.countDocuments({ userId })).toBe(1);
+		const entries = await ledgerOf(userId, "shop.purchase");
+		expect(entries.map((entry) => entry.delta)).toEqual([-20_000]);
+		// The key belongs to that amount.
+		await expect(buyItem(userId, itemId, k, 100, 3)).rejects.toMatchObject({
+			code: "IDEMPOTENCY_KEY_REUSED",
+		});
+	}, 60_000);
+
+	test("credits for 2 of 3 copies buy none", async () => {
+		const userId = await makeUser({ credits: 299 });
+		const itemId = await makeItem({ price: 100 });
+		await expect(buyItem(userId, itemId, key(), 100, 3)).rejects.toMatchObject({
+			code: "INSUFFICIENT_FUNDS",
+		});
+		expect((await profileOf(userId))?.credits).toBe(299);
+		expect(await InventoryItemModel.countDocuments({ userId })).toBe(0);
+	});
+
 	test("gift / exp-pack items cannot be bought from the shop", async () => {
 		const userId = await makeUser({ credits: 5000 });
 		const giftId = await makeItem({ function: "Item_Gift5" });
@@ -146,6 +177,40 @@ describe("cart", () => {
 		await expect(removeFromCart(userId, a)).rejects.toMatchObject({
 			code: "NOT_IN_CART",
 		});
+	});
+
+	test("a set quantity is exact, up, down and to nothing (#1823)", async () => {
+		const userId = await makeUser();
+		const a = await makeItem({ price: 300 });
+		const b = await makeItem({ price: 100 });
+		await expect(setCartQuantity(userId, a, 5)).rejects.toMatchObject({
+			code: "NOT_IN_CART",
+		});
+		await addToCart(userId, a);
+		await addToCart(userId, b, 10);
+		const lines = async () =>
+			(await getCart(userId)).lines.map((line) => line.quantity);
+		await setCartQuantity(userId, a, 90);
+		expect(await lines()).toEqual([90, 10]);
+		await expect(setCartQuantity(userId, a, 91)).rejects.toMatchObject({
+			code: "CART_FULL",
+		});
+		await expect(addToCart(userId, a)).rejects.toMatchObject({
+			code: "CART_FULL",
+		});
+		await setCartQuantity(userId, a, 2);
+		expect(await lines()).toEqual([2, 10]);
+		await setCartQuantity(userId, a, 0);
+		expect(await lines()).toEqual([10]);
+	});
+
+	test("the same quantity set twice at once is set once", async () => {
+		const userId = await makeUser();
+		const a = await makeItem({ price: 300 });
+		await addToCart(userId, a);
+		const { ok } = await race(4, () => setCartQuantity(userId, a, 7));
+		expect(ok).toHaveLength(4);
+		expect(await CartItemModel.countDocuments({ userId })).toBe(7);
 	});
 
 	test("concurrent decrements of one unit remove it once", async () => {

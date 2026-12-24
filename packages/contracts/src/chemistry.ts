@@ -143,9 +143,18 @@ export const chemistryTargetsSchema = z.object({
 	items: z.array(chemistryTargetSchema),
 });
 
-/** POST /api/chemistry/purchases: buy the shop set for a target, in gems. */
-export const chemistryPurchaseSchema = z.object({ targetItemId: idSchema });
+/** Most shop sets one purchase takes (#1823). */
+export const MAX_SETS_PER_PURCHASE = 10;
+
+/** POST /api/chemistry/purchases: buy shop sets for a target, in gems. */
+export const chemistryPurchaseSchema = z.object({
+	/** How many sets: all of them are bought, or none. */
+	amount: z.number().int().min(1).max(MAX_SETS_PER_PURCHASE).default(1),
+	targetItemId: idSchema,
+});
 export const chemistryPurchaseResultSchema = z.object({
+	/** How many sets were bought; `set` is one of them. */
+	amount: z.number().int(),
 	gems: z.number().int(),
 	set: chemistrySetSchema,
 });

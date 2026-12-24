@@ -3,7 +3,8 @@
 // The card of one shop item: its picture or preview, its text, its other
 // rarities, its price and its buttons. Shown in the shop's window
 // (item-dialog.tsx) and inside a picker's own window (item-view.tsx).
-import { shownName } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { MAX_BUY_AMOUNT } from "@hype/contracts/commerce";
 import { SITE_THEME_TYPE } from "@hype/contracts/site-items";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
@@ -23,6 +24,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
+import { AmountControl } from "@/components/core/amount-control";
 import { Credits } from "@/components/core/num";
 import { TryThemeButton } from "@/components/flair/try-theme-button";
 import { ItemTagShopNote } from "@/components/item-tags/item-tag-shop-note";
@@ -46,6 +48,7 @@ import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { PaintShopNote } from "@/components/paint/paint-shop-note";
 import { StrangeShopNote } from "@/components/strange/strange-shop-note";
 import { TitleSizeShopNote } from "@/components/title-size/title-size-shop-note";
+import { mostAffordable } from "@/lib/amount";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import { FavouriteButton } from "./favourites";
@@ -170,6 +173,24 @@ export function ItemBody({
 					numbers={item.numbers}
 				/>
 			) : null}
+			{buying.signedIn && item.purchasable ? (
+				<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+					<p className="font-medium text-sm">How many</p>
+					<AmountControl
+						className="max-sm:w-full sm:w-64"
+						disabled={buying.buyPending || buying.addPending}
+						label={`How many of ${plainText(item.name)}`}
+						limit={MAX_BUY_AMOUNT}
+						most={mostAffordable(
+							buying.credits,
+							item.salePrice,
+							MAX_BUY_AMOUNT
+						)}
+						onChange={buying.setAmount}
+						value={buying.amount}
+					/>
+				</div>
+			) : null}
 			<DialogFooter className="flex-wrap gap-2 sm:justify-between">
 				<div className="flex flex-wrap gap-2">
 					<FavouriteButton itemId={item.id} withLabel />
@@ -204,10 +225,11 @@ export function ItemBody({
 					) : null}
 				</div>
 				<div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:justify-end">
-					<OldPrice item={item} />
+					<OldPrice amount={buying.amount} item={item} />
 					<ItemActions
 						addPending={buying.addPending}
-						affordable={buying.credits >= item.salePrice}
+						affordable={buying.credits >= item.salePrice * buying.amount}
+						amount={buying.amount}
 						buyPending={buying.buyPending}
 						item={item}
 						onAdd={buying.onAdd}
@@ -221,11 +243,11 @@ export function ItemBody({
 }
 
 /** The price before today's discount; nothing without one. */
-function OldPrice({ item }: { item: ShopItemDetail }) {
+function OldPrice({ amount, item }: { amount: number; item: ShopItemDetail }) {
 	return item.sale > 0 && item.purchasable ? (
 		<s className="text-muted-foreground text-sm tabular-nums">
 			<span className="sr-only">Was </span>
-			<Credits cents={item.price} />
+			<Credits cents={item.price * amount} />
 		</s>
 	) : null;
 }
@@ -271,6 +293,7 @@ function ItemActions({
 	item,
 	signedIn,
 	affordable,
+	amount,
 	onBuy,
 	onAdd,
 	buyPending,
@@ -279,6 +302,7 @@ function ItemActions({
 	item: ShopItemDetail;
 	signedIn: boolean;
 	affordable: boolean;
+	amount: number;
 	onBuy: () => void;
 	onAdd: () => void;
 	buyPending: boolean;
@@ -309,10 +333,11 @@ function ItemActions({
 			</Button>
 		);
 	}
+	const buyLabel = amount > 1 ? `Buy ${amount} now` : "Buy now";
 	return (
 		<div className="flex gap-2">
 			<Button
-				aria-label="Add to cart"
+				aria-label={amount > 1 ? `Add ${amount} to cart` : "Add to cart"}
 				busy={addPending}
 				onClick={onAdd}
 				size="sm"
@@ -327,8 +352,8 @@ function ItemActions({
 				size="sm"
 			>
 				<ShoppingCartIcon />
-				{affordable ? "Buy now" : "Not enough credits"} ·
-				<Credits cents={item.salePrice} />
+				{affordable ? buyLabel : "Not enough credits"} ·
+				<Credits cents={item.salePrice * amount} />
 			</Button>
 		</div>
 	);

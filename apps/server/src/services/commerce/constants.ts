@@ -29,7 +29,7 @@ export const PROMOTION_STAY_HOME = 1;
 export const PROMOTION_FREE_TRIAL = 2;
 
 /** Upper bound of units in one cart (abuse guard; legacy had none). */
-export const MAX_CART_UNITS = 100;
+export { MAX_CART_ITEMS as MAX_CART_UNITS } from "@hype/contracts/commerce";
 
 /** Shop categories, "Any" first: the list the site and the game share. */
 export { SHOP_CATEGORIES } from "@hype/contracts/shop-categories";

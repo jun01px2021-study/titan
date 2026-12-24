@@ -183,15 +183,17 @@ export const chemistryRoutes = new Hono<AppEnv>()
 			errors: errors("notTarget"),
 			response: chemistryPurchaseResultSchema,
 			status: 201,
-			summary: "Buy a Chemistry Set for gems",
+			summary: "Buy Chemistry Sets for gems",
 			tags,
 		}),
 		requireUser,
 		rateLimit({ key: "chemistry.purchase", max: 10, windowMs: 60_000 }),
 		idempotent(),
 		validate("json", chemistryPurchaseSchema),
-		async (c) =>
-			c.json(await purchaseSet(me(c), c.req.valid("json").targetItemId), 201)
+		async (c) => {
+			const { amount, targetItemId } = c.req.valid("json");
+			return c.json(await purchaseSet(me(c), targetItemId, amount), 201);
+		}
 	)
 
 	/** Staff: every run, newest first (read only). */

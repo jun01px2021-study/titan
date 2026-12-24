@@ -1,47 +1,56 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { api } from "@/lib/api-client";
-import { instantView, useInstantSave } from "@/lib/instant-save";
 
-import { type CartChange, changedCart } from "./cart-change";
+import type { CartChange } from "./cart-change";
+import { createCartSaver } from "./cart-saver";
 import { CART_KEY } from "./hooks";
 import type { Cart } from "./types";
-
-function saveChange({ itemId, op }: CartChange) {
-	if (op === "inc") {
-		return api.post<{ cart: Cart }>("/api/commerce/cart/items", { itemId });
-	}
-	if (op === "dec") {
-		return api.post<{ cart: Cart }>(
-			`/api/commerce/cart/items/${itemId}/decrement`
-		);
-	}
-	return api.delete<{ cart: Cart }>(`/api/commerce/cart/items/${itemId}`);
-}
-
-const VIEWS = [
-	instantView<Cart, CartChange, { cart: Cart }>({
-		queryKey: CART_KEY,
-		saved: (_cart, _change, result) => result.cart,
-		show: changedCart,
-	}),
-];
+import { limitWait, toastError } from "./use-api-error";
 
 /**
- * Change a cart line: on screen at once, saved behind it (#1533). Every answer
+ * Change how many of an item the cart holds: on screen at once, saved behind
+ * it (#1533) with one request for the last number (#1823). Every answer
  * carries the whole cart, so lines and prices are the server's once saved.
- * Hold the checkout while `isPending`.
+ * Hold the checkout while `drafts` has any.
  */
 export function useChangeCart(onSaved: () => void) {
 	const client = useQueryClient();
-	return useInstantSave({
-		failed: () => "Your cart was not changed",
-		onSaved,
-		refresh: () => client.invalidateQueries({ queryKey: CART_KEY }),
-		save: saveChange,
-		scope: ["cart"],
-		views: VIEWS,
+	const saved = useRef(onSaved);
+	useEffect(() => {
+		saved.current = onSaved;
 	});
+	const [saver] = useState(() =>
+		createCartSaver({
+			failed: (error) => {
+				toastError(error, "Your cart was not changed");
+				client.invalidateQueries({ queryKey: CART_KEY }).catch(() => undefined);
+			},
+			retryAfter: limitWait,
+			save: async ({ itemId, quantity }: CartChange) => {
+				const { cart } = await api.put<{ cart: Cart }>(
+					`/api/commerce/cart/items/${itemId}`,
+					{ quantity },
+					// It still arrives when the page closes right after it.
+					{ keepalive: true }
+				);
+				// A cart read that started before this save is older than it.
+				await client.cancelQueries({ queryKey: CART_KEY });
+				client.setQueryData<Cart>(CART_KEY, cart);
+				saved.current();
+			},
+		})
+	);
+	useEffect(() => {
+		window.addEventListener("pagehide", saver.flush);
+		return () => {
+			window.removeEventListener("pagehide", saver.flush);
+			saver.flush();
+		};
+	}, [saver]);
+	const view = useSyncExternalStore(saver.subscribe, saver.view, saver.view);
+	return { ...view, change: saver.change };
 }

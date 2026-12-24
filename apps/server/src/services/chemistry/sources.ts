@@ -59,10 +59,14 @@ async function grantSet(
 	};
 }
 
-/** POST /api/chemistry/purchases: buy the shop set for a target, in gems. */
+/**
+ * POST /api/chemistry/purchases: buy `amount` shop sets for a target, in
+ * gems. One transaction: all of them or none.
+ */
 export function purchaseSet(
 	owner: Owner,
-	targetItemId: Id
+	targetItemId: Id,
+	amount = 1
 ): Promise<ChemistryPurchaseResult> {
 	const { gems, rarity } = CHEMISTRY_RULES.shop;
 	return withTransaction(async (session) => {
@@ -70,20 +74,20 @@ export function purchaseSet(
 		if (!target) {
 			throw targetNotAllowed();
 		}
-		const balance = await debit(owner.userId, "gems", gems, {
-			meta: { rarity, targetItemId: String(target._id) },
+		const balance = await debit(owner.userId, "gems", gems * amount, {
+			meta: { amount, rarity, targetItemId: String(target._id) },
 			reason: "chemistry.purchase",
 			ref: { id: target._id, type: "StoreItem" },
 			session,
 		});
-		const { set } = await grantSet(
-			owner,
-			target,
-			rarity,
-			"chemistry.purchase",
-			session
-		);
-		return { gems: balance, set };
+		const grant = () =>
+			grantSet(owner, target, rarity, "chemistry.purchase", session);
+		let { set } = await grant();
+		for (let bought = 1; bought < amount; bought += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: writes share one transaction session
+			({ set } = await grant());
+		}
+		return { amount, gems: balance, set };
 	});
 }
 

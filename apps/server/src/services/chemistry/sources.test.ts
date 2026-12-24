@@ -113,6 +113,20 @@ describe("gem shop", () => {
 		expect(await InventoryItemModel.countDocuments()).toBe(1);
 	});
 
+	test("several sets are one charge, all or none (#1823)", async () => {
+		const { gems } = CHEMISTRY_RULES.shop;
+		const owner = await makeOwner(gems * 3);
+		const target = await makeItem();
+		await expectCode(purchaseSet(owner, target._id, 4), "INSUFFICIENT_FUNDS");
+		expect(await InventoryItemModel.countDocuments()).toBe(0);
+		const res = await purchaseSet(owner, target._id, 3);
+		expect({ amount: res.amount, gems: res.gems }).toEqual({
+			amount: 3,
+			gems: 0,
+		});
+		expect(await InventoryItemModel.countDocuments()).toBe(3);
+	});
+
 	test("a set bought with new gems is on hold for 3 days (#483)", async () => {
 		const { gems } = CHEMISTRY_RULES.shop;
 		const owner = await makeOwner(gems * 2);

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChemistryProgressView } from "@hype/contracts/chemistry";
+import { MAX_BUY_AMOUNT } from "@hype/contracts/commerce";
 import { canBeUnusual } from "@hype/contracts/unusual-effects";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
@@ -12,17 +13,23 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import { MinusIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
+
+import {
+	toastBought,
+	useItemPurchase,
+} from "@/components/commerce/use-item-purchase";
+import { AmountControl } from "@/components/core/amount-control";
+import { Credits } from "@/components/core/num";
+import { clampAmount } from "@/lib/amount";
 
 import { useAddCopies } from "./hooks";
 
-const clamp = (n: number, max: number) =>
-	Math.max(0, Math.min(max, Math.floor(Number.isFinite(n) ? n : 0)));
-
-/** Pour copies into a running set: stepper, "Add all", running total, confirm. */
+/**
+ * Pour copies into a running set: how many, the running total, confirm. The
+ * copies the player does not have yet are bought here in one go (#1823).
+ */
 export function AddCopiesDialog({
 	onOpenChange,
 	run,
@@ -41,6 +48,8 @@ export function AddCopiesDialog({
 	);
 }
 
+const copies = (n: number) => `${n} ${n === 1 ? "copy" : "copies"}`;
+
 function AddCopiesForm({
 	onDone,
 	run,
@@ -52,11 +61,11 @@ function AddCopiesForm({
 	const room = run.needed - run.added;
 	const available = run.eligible + (includeProtected ? run.protectedCopies : 0);
 	const max = Math.min(room, available);
-	const [count, setCount] = useState(max);
-	const value = clamp(count, max);
+	// null: all of them, also after more were bought.
+	const [count, setCount] = useState<number | null>(null);
+	const value = max === 0 ? 0 : clampAmount(count ?? max, 1, max);
 	const add = useAddCopies(onDone);
 	const { name } = run.target;
-	const copies = (n: number) => `${n} ${n === 1 ? "copy" : "copies"}`;
 
 	return (
 		<>
@@ -74,46 +83,16 @@ function AddCopiesForm({
 				</DialogDescription>
 			</DialogHeader>
 			<div className="space-y-4">
-				<div className="flex items-center gap-2">
-					<Button
-						aria-label="One fewer"
-						disabled={value <= 1}
-						onClick={() => setCount(value - 1)}
-						size="icon"
-						variant="outline"
-					>
-						<MinusIcon />
-					</Button>
-					<Label className="sr-only" htmlFor="chem-count">
-						Copies to add
-					</Label>
-					<Input
-						className="w-24 text-center font-display text-lg tabular-nums"
-						id="chem-count"
-						inputMode="numeric"
-						max={max}
-						min={1}
-						onChange={(e) => setCount(Number(e.target.value))}
-						type="number"
+				{max > 0 ? (
+					<AmountControl
+						className="max-sm:w-full sm:w-72"
+						label="Copies to add"
+						limit={max}
+						most={max}
+						onChange={setCount}
 						value={value}
 					/>
-					<Button
-						aria-label="One more"
-						disabled={value >= max}
-						onClick={() => setCount(value + 1)}
-						size="icon"
-						variant="outline"
-					>
-						<PlusIcon />
-					</Button>
-					<Button
-						disabled={max === 0 || value === max}
-						onClick={() => setCount(max)}
-						variant="secondary"
-					>
-						Add all
-					</Button>
-				</div>
+				) : null}
 				{run.protectedCopies > 0 ? (
 					<div className="flex items-start gap-2">
 						<Checkbox
@@ -121,12 +100,7 @@ function AddCopiesForm({
 							id="chem-protected"
 							onCheckedChange={(checked) => {
 								setIncludeProtected(checked === true);
-								setCount(
-									Math.min(
-										room,
-										run.eligible + (checked === true ? run.protectedCopies : 0)
-									)
-								);
+								setCount(null);
 							}}
 						/>
 						<Label
@@ -137,6 +111,7 @@ function AddCopiesForm({
 						</Label>
 					</div>
 				) : null}
+				<BuyMissing itemId={run.target.itemId} missing={room - available} />
 				<p className="font-display text-2xl tabular-nums">
 					{run.added + value} of {run.needed}
 				</p>
@@ -158,5 +133,40 @@ function AddCopiesForm({
 				</Button>
 			</DialogFooter>
 		</>
+	);
+}
+
+/** Buys the copies the set still needs, when the shop sells the item. */
+function BuyMissing({ itemId, missing }: { itemId: string; missing: number }) {
+	const amount = Math.min(missing, MAX_BUY_AMOUNT);
+	const buying = useItemPurchase(
+		missing > 0 ? itemId : null,
+		toastBought,
+		amount
+	);
+	if (missing <= 0 || !buying.item?.purchasable) {
+		return null;
+	}
+	const total = buying.item.salePrice * amount;
+	const affordable = buying.credits >= total;
+	return (
+		<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted px-3 py-2.5 text-sm">
+			<p>
+				You are {copies(missing)} short.
+				{missing > amount ? ` The shop sells ${amount} at a time.` : ""}
+			</p>
+			<Button
+				busy={buying.buyPending}
+				disabled={!affordable}
+				onClick={buying.onBuy}
+				variant="secondary"
+			>
+				{affordable
+					? `Buy ${missing > amount ? amount : `the ${amount} missing`}`
+					: "Not enough credits"}{" "}
+				·
+				<Credits cents={total} />
+			</Button>
+		</div>
 	);
 }

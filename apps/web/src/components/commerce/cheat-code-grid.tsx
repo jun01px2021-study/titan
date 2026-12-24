@@ -1,56 +1,27 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
-import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { CurrencyAmount } from "@/components/core/currency-amount";
+import { useQuery } from "@tanstack/react-query";
 import { QueryView } from "@/components/site/query-state";
-import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { SAMPLE_GIFT_SHOP } from "./commerce-sample";
-import { useAttemptKeys, useInvalidateCommerce } from "./hooks";
+import { GemBuy } from "./gem-buy";
 import { ItemCard } from "./item-card";
 import { ITEM_TILES } from "./item-tiles";
-import type { GiftShop, PurchaseResult } from "./types";
-import { toastError } from "./use-api-error";
+import type { GiftShop } from "./types";
 
 /** /bank Cheat Codes tab (the old Supply Store "Cheat Codes" link): bought with gems, used in game. */
 export function CheatCodeGrid() {
-	const { data: me } = useMe();
-	const invalidate = useInvalidateCommerce();
-	const attempts = useAttemptKeys();
 	const { data, error, refetch } = useQuery({
 		queryFn: () => api.get<GiftShop>("/api/commerce/gifts"),
 		queryKey: ["commerce", "gifts"],
 	});
-	const buy = useMutation({
-		mutationFn: (itemId: string) =>
-			api.post<PurchaseResult>(
-				"/api/commerce/cheatcodes/buy",
-				{ itemId },
-				{ idempotencyKey: attempts.keyFor(`cheatcode:${itemId}`) }
-			),
-		onError: (e, itemId) => {
-			attempts.settle(`cheatcode:${itemId}`, e);
-			toastError(e);
-		},
-		onSuccess: (res, itemId) => {
-			toast.success(
-				`${plainText(res.items[0]?.name ?? "Cheat code")} added to your inventory`,
-				{ description: "Use this in game from your inventory." }
-			);
-			attempts.done(`cheatcode:${itemId}`);
-			invalidate();
-		},
-	});
-	const gems = me?.balances.gems ?? 0;
 	return (
 		<QueryView
 			data={data}
@@ -80,16 +51,16 @@ export function CheatCodeGrid() {
 						{shop.cheatcodes.map((item) => (
 							<ItemCard
 								footer={
-									<Button
-										busy={buy.isPending}
-										className="w-full"
-										disabled={!me || gems < item.price}
-										onClick={() => buy.mutate(item.id)}
-										size="sm"
-										variant="secondary"
-									>
-										<CurrencyAmount amount={item.price} currency="gems" />
-									</Button>
+									<GemBuy
+										item={item}
+										onBought={(name) =>
+											toast.success(`${name} added to your inventory`, {
+												description: "Use this in game from your inventory.",
+											})
+										}
+										path="/api/commerce/cheatcodes/buy"
+										price={item.price}
+									/>
 								}
 								item={item}
 								key={item.id}

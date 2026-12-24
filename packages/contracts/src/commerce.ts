@@ -27,19 +27,34 @@ export const centsSchema = z.number().int().positive().max(MAX_CREDIT_CENTS);
 
 /* ------------------------------- requests -------------------------------- */
 
-export const buyItemRequestSchema = z.object({ itemId: itemRefSchema });
+/** Most copies of one item a single purchase takes (#1823). */
+export const MAX_BUY_AMOUNT = 200;
+
+export const buyItemRequestSchema = z.object({
+	/** How many copies: all of them are bought, or none. */
+	amount: z.number().int().min(1).max(MAX_BUY_AMOUNT).default(1),
+	itemId: itemRefSchema,
+});
 export type BuyItemRequest = z.infer<typeof buyItemRequestSchema>;
 
 /** POST /api/commerce/shop/buy. */
 export const shopBuyRequestSchema = buyItemRequestSchema.extend({
 	/**
-	 * The price the buyer saw (credits, cents). When the item costs more by
+	 * The price of one the buyer saw (credits, cents). When it costs more by
 	 * now the answer is 409 `PRICE_CHANGED` and nothing is charged; when it
 	 * costs less, the lower price is charged.
 	 */
 	expectedPrice: z.number().int().nonnegative().optional(),
 });
 export type ShopBuyRequest = z.infer<typeof shopBuyRequestSchema>;
+
+/** Most items one cart holds, over all its lines. */
+export const MAX_CART_ITEMS = 100;
+
+/** PUT /api/commerce/cart/items/:id: how many the cart holds; 0 takes it out. */
+export const cartQuantitySchema = z.object({
+	quantity: z.number().int().min(0).max(MAX_CART_ITEMS),
+});
 
 export const giftRequestSchema = z.object({
 	itemId: itemRefSchema,
@@ -175,6 +190,25 @@ export const shopItemSchema = z.object({
 	typeExplanation: z.string().nullable(),
 });
 export type ShopItem = z.infer<typeof shopItemSchema>;
+
+export const cartSchema = z.object({
+	count: z.number().int(),
+	lines: z.array(
+		z.object({
+			item: shopItemSchema,
+			lineTotal: z.number().int(),
+			quantity: z.number().int(),
+			unitPrice: z.number().int(),
+		})
+	),
+	total: z.number().int(),
+});
+
+/** The answer to a cart change: the item's name and the cart as it is now. */
+export const cartChangeResultSchema = z.object({
+	cart: cartSchema,
+	name: z.string(),
+});
 
 /** GET /api/commerce/shop/favourites: newest star first. */
 export const storeFavouritesResponseSchema = z.object({

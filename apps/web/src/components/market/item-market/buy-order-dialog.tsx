@@ -16,19 +16,19 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { FieldError } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useState } from "react";
+import { AmountControl } from "@/components/core/amount-control";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { mostAffordable } from "@/lib/amount";
 import { formatCredits } from "@/lib/format";
 
-import { ORDER_QUANTITY_HINT, orderQuantity } from "./order-quantity";
 import type { PlaceBuyOrderBody } from "./types";
 
 /**
@@ -66,14 +66,12 @@ export function BuyOrderDialog({
 	const [price, setPrice] = useState(
 		suggested ? (suggested / 100).toFixed(2) : ""
 	);
-	const [quantity, setQuantity] = useState("1");
+	const [quantity, setQuantity] = useState(1);
 	// Set once the buyer has been told about a cheaper listing.
 	const [told, setTold] = useState(false);
 	const form = useFormErrors();
-	// null while the box holds no orderable quantity (empty, 0, 2.5, > cap).
-	const count = orderQuantity(quantity);
 	const cents = dollarInputToCents(price) ?? 0;
-	const total = count === null ? 0 : cents * count;
+	const total = cents * quantity;
 	const cap = item.price > 0 ? item.price * LISTING_PRICE_MULTIPLIER : null;
 	const crossing =
 		cheapest && cents > 0 && cents >= cheapest.price ? cheapest : undefined;
@@ -81,13 +79,11 @@ export function BuyOrderDialog({
 		allowAboveListing,
 		itemId: item.id,
 		price,
-		// Only built after the quantity check passed.
-		quantity: count ?? 0,
+		quantity,
 	});
-	const edit = (set: (value: string) => void, field: string, value: string) => {
-		set(value);
+	const edited = () => {
 		setTold(false);
-		form.clear(field);
+		form.clear("order-price");
 		form.clear("order-total");
 	};
 
@@ -119,7 +115,6 @@ export function BuyOrderDialog({
 								(cap !== null && cents > cap
 									? `At most ${formatCredits(cap, { unit: true })} for this item (2× the shop price).`
 									: null),
-							"order-quantity": count === null ? ORDER_QUANTITY_HINT : null,
 							"order-total":
 								total > credits
 									? `You have ${formatCredits(credits, { unit: true })}. Lower the price or the quantity.`
@@ -133,7 +128,7 @@ export function BuyOrderDialog({
 							{item.quality} <ColouredText text={shownName(item)} />
 						</p>
 					</div>
-					<div className="grid grid-cols-2 gap-3">
+					<div className="grid gap-3 sm:grid-cols-2">
 						<div className="space-y-1">
 							<Label htmlFor="order-price">
 								<CreditsIcon className="size-3.5" />
@@ -143,7 +138,10 @@ export function BuyOrderDialog({
 								id="order-price"
 								inputMode="decimal"
 								min="0.01"
-								onChange={(e) => edit(setPrice, "order-price", e.target.value)}
+								onChange={(e) => {
+									setPrice(e.target.value);
+									edited();
+								}}
 								placeholder="9.99"
 								step="0.01"
 								type="number"
@@ -154,30 +152,21 @@ export function BuyOrderDialog({
 						</div>
 						<div className="space-y-1">
 							<Label htmlFor="order-quantity">Quantity</Label>
-							<Input
+							<AmountControl
 								id="order-quantity"
-								inputMode="numeric"
-								max={BUY_ORDER_MAX_QUANTITY}
-								min="1"
-								onChange={(e) =>
-									edit(setQuantity, "order-quantity", e.target.value)
+								label="Quantity"
+								limit={BUY_ORDER_MAX_QUANTITY}
+								most={
+									cents > 0
+										? mostAffordable(credits, cents, BUY_ORDER_MAX_QUANTITY)
+										: undefined
 								}
-								step="1"
-								type="number"
+								onChange={(next) => {
+									setQuantity(next);
+									edited();
+								}}
 								value={quantity}
-								{...(count === null
-									? {
-											"aria-describedby": "order-quantity-error",
-											"aria-invalid": true,
-										}
-									: form.invalid("order-quantity"))}
 							/>
-							{form.error("order-quantity") ??
-								(count === null ? (
-									<FieldError id="order-quantity-error">
-										{ORDER_QUANTITY_HINT}
-									</FieldError>
-								) : null)}
 						</div>
 					</div>
 					<dl className="space-y-1.5 rounded-xl bg-muted px-3 py-2.5 text-sm">
@@ -188,13 +177,7 @@ export function BuyOrderDialog({
 								id="order-total"
 								tabIndex={-1}
 							>
-								{count === null ? (
-									<span className="font-normal text-destructive">
-										Check the quantity
-									</span>
-								) : (
-									<Credits cents={total} />
-								)}
+								<Credits cents={total} />
 							</dd>
 						</div>
 						<div className="flex justify-between gap-3">

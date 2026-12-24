@@ -1,65 +1,29 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
-import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
-import { GemsIcon } from "@/components/core/currency-icon";
+import { useQuery } from "@tanstack/react-query";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
-import { Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
-import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { SAMPLE_GIFT_SHOP } from "./commerce-sample";
-import { useAttemptKeys, useInvalidateCommerce } from "./hooks";
+import { GemBuy } from "./gem-buy";
 import { ItemCard } from "./item-card";
 import { ITEM_TILES } from "./item-tiles";
-import type { GiftShop, PurchaseResult } from "./types";
-import { toastError } from "./use-api-error";
+import type { GiftShop } from "./types";
 
 /** gems.php EXP Packs tab (buy_exppack.php). */
 export function ExpPackGrid() {
-	const { data: me } = useMe();
-	const invalidate = useInvalidateCommerce();
-	const attempts = useAttemptKeys();
 	const moment = usePurchaseMoment();
-	// The pack's button that was pressed: the moment starts there.
-	const buyButton = useRef<HTMLElement | null>(null);
 	const { data, error, refetch } = useQuery({
 		queryFn: () => api.get<GiftShop>("/api/commerce/gifts"),
 		queryKey: ["commerce", "gifts"],
 	});
-	const buy = useMutation({
-		mutationFn: (itemId: string) =>
-			api.post<PurchaseResult>(
-				"/api/commerce/exppacks/buy",
-				{ itemId },
-				{ idempotencyKey: attempts.keyFor(`exppack:${itemId}`) }
-			),
-		onError: (e, itemId) => {
-			attempts.settle(`exppack:${itemId}`, e);
-			toastError(e);
-		},
-		onSuccess: (res, itemId) => {
-			moment.celebrate({
-				from: buyButton.current,
-				label: `Bought: ${plainText(res.items[0]?.name ?? "EXP pack")}`,
-			});
-			toast.success(
-				`${plainText(res.items[0]?.name ?? "EXP pack")} added to your inventory`
-			);
-			attempts.done(`exppack:${itemId}`);
-			invalidate();
-		},
-	});
-	const gems = me?.balances.gems ?? 0;
 	return (
 		<QueryView
 			data={data}
@@ -86,30 +50,16 @@ export function ExpPackGrid() {
 					{shop.exppacks.map((item) => (
 						<ItemCard
 							footer={
-								<Button
-									busy={buy.isPending}
-									className="w-full"
-									disabled={!me || gems < item.salePrice}
-									onClick={(e) => {
-										buyButton.current = e.currentTarget;
-										buy.mutate(item.id);
+								<GemBuy
+									item={item}
+									onBought={(name, from) => {
+										moment.celebrate({ from, label: `Bought: ${name}` });
+										toast.success(`${name} added to your inventory`);
 									}}
-									size="sm"
-									variant="secondary"
-								>
-									<GemsIcon className="size-3.5" />
-									{item.salePrice < item.price ? (
-										<>
-											<s className="text-muted-foreground">
-												<span className="sr-only">Was </span>
-												<Num value={item.price} />
-											</s>
-											<span className="sr-only">, now </span>
-										</>
-									) : null}
-									<Num value={item.salePrice} />
-									<span className="sr-only"> gems</span>
-								</Button>
+									path="/api/commerce/exppacks/buy"
+									price={item.salePrice}
+									was={item.price}
+								/>
 							}
 							item={item}
 							key={item.id}

@@ -92,6 +92,18 @@ describe("POST /shop/buy", () => {
 		expect(await InventoryItemModel.countDocuments({ userId: u })).toBe(1);
 	});
 
+	test("an amount is bought with one request, and 201 is refused (#1823)", async () => {
+		const u = await makeUser({ credits: 1000 });
+		const itemId = await makeItem({ price: 40 });
+		const tooMany = await post("/shop/buy", u, { amount: 201, itemId });
+		expect(tooMany.status).toBe(400);
+		expect((await profileOf(u))?.credits).toBe(1000);
+		const res = await post("/shop/buy", u, { amount: 25, itemId });
+		expect(res.status).toBe(200);
+		expect((await profileOf(u))?.credits).toBe(0);
+		expect(await InventoryItemModel.countDocuments({ userId: u })).toBe(25);
+	});
+
 	test("same key, different item → 409 IDEMPOTENCY_KEY_REUSED", async () => {
 		const u = await makeUser({ credits: 1000 });
 		const a = await makeItem({ price: 100 });

@@ -9,13 +9,14 @@ import type {
 } from "@hype/contracts/chemistry";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
+import { toastBuyError } from "@/components/commerce/use-api-error";
 import {
 	INVENTORY_KEY,
 	toastError,
-	useAttemptKey,
 	useInvalidateInventory,
 } from "@/components/inventory/hooks";
 import { api } from "@/lib/api-client";
+import { useAttemptKey } from "@/lib/attempt-keys";
 
 /** Under the inventory key: every inventory mutation refreshes the bench too. */
 export const CHEMISTRY_KEY = [...INVENTORY_KEY, "chemistry"] as const;
@@ -29,18 +30,23 @@ export function useChemistry() {
 
 /**
  * A bench mutation: one idempotency key per attempt (a retry after a network
- * error replays the server's answer instead of moving items twice), then a
- * refresh of the inventory, the bench and the balances.
+ * error replays the server's answer instead of moving items twice; another
+ * amount or item is a new attempt), then a refresh of the inventory, the
+ * bench and the balances.
  */
 function useBenchMutation<TVars, TResult>(
 	run: (vars: TVars, key: string) => Promise<TResult>,
-	onDone?: (result: TResult) => void
+	onDone?: (result: TResult) => void,
+	failed: (error: unknown) => void = toastError
 ) {
 	const invalidate = useInvalidateInventory();
 	const attempt = useAttemptKey();
 	return useMutation({
-		mutationFn: (vars: TVars) => run(vars, attempt.current()),
-		onError: toastError,
+		mutationFn: (vars: TVars) => run(vars, attempt.keyFor(vars)),
+		onError: (error) => {
+			attempt.settle(error);
+			failed(error);
+		},
 		onSuccess: (result) => {
 			attempt.reset();
 			onDone?.(result);
@@ -95,11 +101,10 @@ export const useAbandonSet = () =>
 
 export const useBuySet = (onDone?: (res: ChemistryPurchaseResult) => void) =>
 	useBenchMutation(
-		(targetItemId: string, key) =>
-			api.post<ChemistryPurchaseResult>(
-				"/api/chemistry/purchases",
-				{ targetItemId },
-				{ idempotencyKey: key }
-			),
-		onDone
+		(vars: { amount: number; targetItemId: string }, key) =>
+			api.post<ChemistryPurchaseResult>("/api/chemistry/purchases", vars, {
+				idempotencyKey: key,
+			}),
+		onDone,
+		toastBuyError
 	);

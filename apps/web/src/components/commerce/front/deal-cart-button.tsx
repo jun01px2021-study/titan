@@ -34,7 +34,7 @@ export function DealCartButton({
 		<Button
 			busy={addToCart.isPending}
 			className={cn("max-md:h-11", className)}
-			onClick={() => addToCart.mutate(itemId)}
+			onClick={() => addToCart.mutate({ itemId })}
 		>
 			<ShoppingBasketIcon />
 			Add to cart

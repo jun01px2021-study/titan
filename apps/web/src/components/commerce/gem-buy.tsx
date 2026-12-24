@@ -1,0 +1,106 @@
+"use client";
+
+import { plainText } from "@hype/contracts/colour-codes";
+import { MAX_BUY_AMOUNT } from "@hype/contracts/commerce";
+import { Button } from "@hype/ui/components/button";
+import { useMutation } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+
+import { AmountControl } from "@/components/core/amount-control";
+import { GemsIcon } from "@/components/core/currency-icon";
+import { Num } from "@/components/core/num";
+import { useMe } from "@/hooks/use-me";
+import { mostAffordable } from "@/lib/amount";
+import { api } from "@/lib/api-client";
+
+import { useAttemptKeys, useInvalidateCommerce } from "./hooks";
+import type { PurchaseResult, ShopItem } from "./types";
+import { toastBuyError } from "./use-api-error";
+
+/**
+ * Buys something for gems on its card (EXP packs, cheat codes): how many, and
+ * one Buy button with the price of them all (#1823).
+ */
+export function GemBuy({
+	item,
+	onBought,
+	path,
+	price,
+	was = price,
+}: {
+	item: ShopItem;
+	/** `name` counts them ("3 × EXP Pack"); `from` is the button pressed. */
+	onBought: (name: string, from: HTMLElement | null) => void;
+	path: string;
+	/** Gems for one, today. */
+	price: number;
+	/** Gems for one before today's sale. */
+	was?: number;
+}) {
+	const { data: me } = useMe();
+	const invalidate = useInvalidateCommerce();
+	const attempts = useAttemptKeys();
+	const [amount, setAmount] = useState(1);
+	const button = useRef<HTMLButtonElement>(null);
+	const buy = useMutation({
+		mutationFn: () =>
+			api.post<PurchaseResult>(
+				path,
+				{ amount, itemId: item.id },
+				{ idempotencyKey: attempts.keyFor("buy", amount) }
+			),
+		onError: (e) => {
+			attempts.settle("buy", e);
+			toastBuyError(e);
+		},
+		onSuccess: (res) => {
+			attempts.done("buy");
+			setAmount(1);
+			const count = res.items.length;
+			onBought(
+				`${count > 1 ? `${count} × ` : ""}${plainText(res.items[0]?.name ?? item.name)}`,
+				button.current
+			);
+			invalidate();
+		},
+	});
+	const gems = me?.balances.gems ?? 0;
+	return (
+		<div className="grid gap-1.5">
+			{me ? (
+				<AmountControl
+					disabled={buy.isPending}
+					label={`How many of ${plainText(item.name)}`}
+					limit={MAX_BUY_AMOUNT}
+					most={mostAffordable(gems, price, MAX_BUY_AMOUNT)}
+					onChange={setAmount}
+					size="sm"
+					value={amount}
+				/>
+			) : null}
+			<Button
+				busy={buy.isPending}
+				className="w-full"
+				disabled={!me || gems < price * amount}
+				onClick={() => buy.mutate()}
+				ref={button}
+				size="sm"
+				variant="secondary"
+			>
+				{amount > 1 ? `Buy ${amount}` : null}
+				<GemsIcon className="size-3.5" />
+				{price < was ? (
+					<>
+						<s className="text-muted-foreground">
+							<span className="sr-only">Was </span>
+							<Num value={was * amount} />
+						</s>
+						<span className="sr-only">, now </span>
+					</>
+				) : null}
+				<Num value={price * amount} />
+				<span className="sr-only"> gems</span>
+			</Button>
+		</div>
+	);
+}

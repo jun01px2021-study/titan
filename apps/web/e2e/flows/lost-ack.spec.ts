@@ -91,13 +91,18 @@ test("cart: a lost checkout ack refetches the cart, and a changed cart never rep
 		before.balances.credits - item.salePrice
 	);
 
-	// The user adds the item again from the (stale) line: a new purchase.
+	// The item is in the cart again (the shop, another tab), and the user
+	// takes one more on the (stale) line: a new purchase of two.
+	expect(
+		(await api.send("POST", "/api/commerce/cart/items", { itemId: item.id }))
+			.status
+	).toBeLessThan(300);
 	const added = page.waitForResponse(
 		(r) =>
-			r.url().endsWith("/api/commerce/cart/items") &&
-			r.request().method() === "POST"
+			r.url().endsWith(`/api/commerce/cart/items/${item.id}`) &&
+			r.request().method() === "PUT"
 	);
-	await page.getByRole("button", { name: "Add one" }).first().click();
+	await page.getByRole("button", { name: "One more" }).first().click();
 	expect((await added).status()).toBeLessThan(300);
 	stale.serve = false;
 	await page.unroute("**/api/commerce/cart/checkout");
@@ -117,7 +122,7 @@ test("cart: a lost checkout ack refetches the cart, and a changed cart never rep
 	expect(second.headers()["idempotent-replayed"]).toBeUndefined();
 	await expect(page.getByText("Thank you for your purchase")).toBeVisible();
 	expect((await me(api)).balances.credits).toBe(
-		afterFirst.balances.credits - item.salePrice
+		afterFirst.balances.credits - 2 * item.salePrice
 	);
 });
 
