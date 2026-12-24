@@ -14819,15 +14819,17 @@
 			}
 		},
 		"/api/discord/bot/guild/invites/{id}/answer": {
-			"operationId": "post_api_discord_bot_guild_invites_id_answer",
-			"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"message":{"type":"string"},"status":{"type":"string","enum":["banned","declined","gone","joined","not_linked","refused","requested"]}},"required":["message","status"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-			"tags": ["discord"],
-			"summary": "Accept or decline a guild invite from its Discord message",
-			"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. The Accept and Decline buttons of a guild invite sent as a direct message: the player linked to the Discord account in the header answers this invite, by the website's rules. status \"gone\": the invite is not theirs, or was answered, withdrawn or has lapsed. \"refused\" keeps it open, with the reason in message (the guild is full, or the player is in one). \"requested\": it was withdrawn at that moment, so the player asked to join instead.",
-			"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"header","name":"x-discord-user-id","required":true,"schema":{"type":"string","pattern":"^\\d{15,22}$"}}],
-			"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"accept":{"type":"boolean"}},"required":["accept"]}}},"required":true},
-			"security": [{"bearer":[]}],
-			"x-required-role": "discord-bot"
+			"post": {
+				"operationId": "post_api_discord_bot_guild_invites_id_answer",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"message":{"type":"string"},"status":{"type":"string","enum":["banned","declined","gone","joined","not_linked","refused","requested"]}},"required":["message","status"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["discord"],
+				"summary": "Accept or decline a guild invite from its Discord message",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. The Accept and Decline buttons of a guild invite sent as a direct message: the player linked to the Discord account in the header answers this invite, by the website's rules. status \"gone\": the invite is not theirs, or was answered, withdrawn or has lapsed. \"refused\" keeps it open, with the reason in message (the guild is full, or the player is in one). \"requested\": it was withdrawn at that moment, so the player asked to join instead.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"header","name":"x-discord-user-id","required":true,"schema":{"type":"string","pattern":"^\\d{15,22}$"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"accept":{"type":"boolean"}},"required":["accept"]}}},"required":true},
+				"security": [{"bearer":[]}],
+				"x-required-role": "discord-bot"
+			}
 		},
 		"/api/discord/bot/inventory": {
 			"get": {
