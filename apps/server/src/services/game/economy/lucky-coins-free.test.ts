@@ -50,7 +50,7 @@ const KNOWN: Readonly<Record<string, string>> = {
 };
 
 const TEST_CODE =
-	/(?:\.test\.ts|test-helpers\.ts|\.fixtures\.ts|\/testing\.ts)$/u;
+	/(?:\.test\.ts|test-helpers\.ts|test-table\.ts|\.fixtures\.ts|\/testing\.ts)$/u;
 
 describe("Lucky Coins only come from playing (#1770)", () => {
 	test("the gems of a Piñata give one gem each, never coins", async () => {
