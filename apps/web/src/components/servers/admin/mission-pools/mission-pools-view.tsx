@@ -86,8 +86,8 @@ function PoolCard({ pool }: { pool: PoolRow }) {
 						<p className="break-words text-sm">Plays on {pool.places}</p>
 					) : null}
 					<p className="text-muted-foreground text-sm tabular-nums">
-						{pool.onCount} of {countLabel(pool.entryCount, "mission")} on,
-						version {pool.revision}
+						{pool.onCount.toLocaleString("en-US")} of{" "}
+						{countLabel(pool.entryCount, "mission")} on, version {pool.revision}
 						{pool.updatedAt ? (
 							<>
 								, saved <RelativeTime date={pool.updatedAt} />

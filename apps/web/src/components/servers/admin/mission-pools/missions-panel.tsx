@@ -140,7 +140,7 @@ export function MissionsPanel({
 					) : null
 				}
 				hint="The number is how often the random pick takes a mission: 2× is twice as often as 1×."
-				title={`${countLabel(entries.length, "mission")}, ${onCount} on`}
+				title={`${countLabel(entries.length, "mission")}, ${onCount.toLocaleString("en-US")} on`}
 			/>
 			<ListTools
 				label="Search missions"

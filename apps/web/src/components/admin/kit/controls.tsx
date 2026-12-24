@@ -33,7 +33,7 @@ export function SearchField({
 			/>
 			<Input
 				aria-label={label}
-				className="h-10 pr-9 pl-9"
+				className="h-10 pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"
 				onChange={(e) => onChange(e.target.value)}
 				placeholder={placeholder}
 				type="search"
