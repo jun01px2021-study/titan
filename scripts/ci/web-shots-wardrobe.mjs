@@ -1,7 +1,8 @@
 // Test data of the Loadout's effects and poses (#1888, #1968) for the Web
 // shots workflow. "wardrobe-looks", with "refetch" first on /loadout/website: a
 // made-up player who owns one of each, wears the effect and the moving pose,
-// and can buy and wear any other. "worn-effect", "worn-taunt" and "worn-stance" put one on every
+// and can buy and wear any other. "wardrobe-old" owns three poses that are not
+// sold any more besides, and wears the avatar of them. "worn-effect", "worn-taunt" and "worn-stance" put one on every
 // figure of a page (/leaderboards, a profile); "worn-each" gives the players
 // of a podium one of each. Nothing of it reaches titan.tf.
 
@@ -11,6 +12,13 @@ const WORN = {
 	stance: "stance-winner",
 	taunt: "taunt-1118",
 	unusual: "unusual-33",
+};
+/** One of each stored kind that is not sold any more
+ * (packages/contracts/src/pose-lookalikes.ts). */
+const OLD = {
+	avatar: "avatar-headfirst",
+	stance: "stance-taunt-1107",
+	taunt: "taunt-house-style",
 };
 /** On the figures of a page: the three the shots of the picker buy. */
 const BOUGHT = {
@@ -114,78 +122,85 @@ const UNLOCK = /^\/api\/wardrobe\/([^/]+)\/unlock$/;
 const EQUIP = /^\/api\/wardrobe\/equip$/;
 
 /** The set for one signed-in test player. */
-export const wardrobeLooks = (viewer) => () => {
-	let { credits } = viewer.balances;
-	let equipped = { taunt: WORN.taunt, unusual: WORN.unusual };
-	let catalog = FIRST;
-	const owned = new Set(Object.values(WORN));
-	/** The Unusual goes on the avatar with the flair (#1897). */
-	const flair = () => (equipped.unusual ? { unusual: equipped.unusual } : {});
-	return {
-		pages: [signedInPage("/loadout/website", "SiteLook")],
-		reads: {
-			"/api/core/viewer": () => ({
-				...viewer,
-				balances: { ...viewer.balances, credits },
-				flair: flair(),
-				profile: profileOf(viewer),
-				user: { ...viewer.user, steamId: STEAM_ID },
-			}),
-			"/api/flair/mine": () => ({ ...MINE, equipped: flair() }),
-			"/api/wardrobe": (live) => ({
-				...live,
-				equipped,
-				items: [
-					...live.items,
-					...catalog
-						.filter(({ id }) => owned.has(id))
-						.filter(({ id }) => !live.items.some((item) => item.id === id))
-						.map(dto),
-				],
-				owned: [...owned],
-			}),
-			"/api/wardrobe/catalog": (live) => {
-				catalog = live.items;
-				return live;
-			},
-			[`/api/worn-look/players/${STEAM_ID}`]: () => ({
-				hidden: false,
-				looks: [LOOK],
-				wardrobe: equipped,
-			}),
-		},
-		writes: [
-			{
-				answer: ([, itemId]) => {
-					const priceCents = priceOf(catalog.find(({ id }) => id === itemId));
-					owned.add(itemId);
-					credits -= priceCents;
-					return {
-						credits,
-						itemId,
-						priceCents,
-						replayed: false,
-						unlockId: `test-unlock-${itemId}`,
-					};
+export const wardrobeLooks =
+	(viewer, { old = false } = {}) =>
+	() => {
+		let { credits } = viewer.balances;
+		let equipped = old
+			? { avatar: OLD.avatar, unusual: WORN.unusual }
+			: { taunt: WORN.taunt, unusual: WORN.unusual };
+		let catalog = FIRST;
+		const owned = new Set([
+			...Object.values(WORN),
+			...(old ? Object.values(OLD) : []),
+		]);
+		/** The Unusual goes on the avatar with the flair (#1897). */
+		const flair = () => (equipped.unusual ? { unusual: equipped.unusual } : {});
+		return {
+			pages: [signedInPage("/loadout/website", "SiteLook")],
+			reads: {
+				"/api/core/viewer": () => ({
+					...viewer,
+					balances: { ...viewer.balances, credits },
+					flair: flair(),
+					profile: profileOf(viewer),
+					user: { ...viewer.user, steamId: STEAM_ID },
+				}),
+				"/api/flair/mine": () => ({ ...MINE, equipped: flair() }),
+				"/api/wardrobe": (live) => ({
+					...live,
+					equipped,
+					items: [
+						...live.items,
+						...catalog
+							.filter(({ id }) => owned.has(id))
+							.filter(({ id }) => !live.items.some((item) => item.id === id))
+							.map(dto),
+					],
+					owned: [...owned],
+				}),
+				"/api/wardrobe/catalog": (live) => {
+					catalog = live.items;
+					return live;
 				},
-				method: "POST",
-				path: UNLOCK,
+				[`/api/worn-look/players/${STEAM_ID}`]: () => ({
+					hidden: false,
+					looks: [LOOK],
+					wardrobe: equipped,
+				}),
 			},
-			{
-				answer: (_match, { itemId, kind }) => {
-					const off = POSES.includes(kind) ? POSES : [kind];
-					const rest = Object.fromEntries(
-						Object.entries(equipped).filter(([worn]) => !off.includes(worn))
-					);
-					equipped = itemId ? { ...rest, [kind]: itemId } : rest;
-					return { equipped };
+			writes: [
+				{
+					answer: ([, itemId]) => {
+						const priceCents = priceOf(catalog.find(({ id }) => id === itemId));
+						owned.add(itemId);
+						credits -= priceCents;
+						return {
+							credits,
+							itemId,
+							priceCents,
+							replayed: false,
+							unlockId: `test-unlock-${itemId}`,
+						};
+					},
+					method: "POST",
+					path: UNLOCK,
 				},
-				method: "PUT",
-				path: EQUIP,
-			},
-		],
+				{
+					answer: (_match, { itemId, kind }) => {
+						const off = POSES.includes(kind) ? POSES : [kind];
+						const rest = Object.fromEntries(
+							Object.entries(equipped).filter(([worn]) => !off.includes(worn))
+						);
+						equipped = itemId ? { ...rest, [kind]: itemId } : rest;
+						return { equipped };
+					},
+					method: "PUT",
+					path: EQUIP,
+				},
+			],
+		};
 	};
-};
 
 /** How a profile's own HTML starts the looks its figure is drawn from. */
 const LOOKS = '\\"hidden\\":false,\\"looks\\":';

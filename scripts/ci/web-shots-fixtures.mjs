@@ -454,6 +454,7 @@ export const FIXTURES = {
 	"unusual-pairs": unusualPairs(TEST_VIEWER, inventory),
 	wallet: wallet(TEST_VIEWER),
 	"wardrobe-looks": wardrobeLooks(TEST_VIEWER),
+	"wardrobe-old": wardrobeLooks(TEST_VIEWER, { old: true }),
 	"weapon-kits": weaponKits(TEST_VIEWER, inventory),
 	"workshop-admin": workshopAdmin(TEST_VIEWER),
 	"worn-avatar": wornAvatar(TEST_VIEWER),
