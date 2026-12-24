@@ -253,9 +253,7 @@ async fn join(app: &AppHandle, state: &AppState, address: &str, click: u32) -> A
     let url = connect_url(&target)?;
     let running = is_running().await;
     log::info!("join #{click}: asking Steam for {target}; {}", told(running));
-    if running != Some(true) {
-        crate::idle::borrow::before_play(state).await;
-    }
+    crate::idle::borrow::before_play(state, running).await;
     open(app, state, Ask::Link(url)).await?;
     log::info!("join #{click}: handed to Steam");
     if running == Some(false) {
@@ -303,9 +301,7 @@ async fn play(app: &AppHandle, state: &AppState, click: u32) -> AppResult<()> {
     let with = crate::game_settings::play_options(state, &own, running).await;
     let options = with_join(with.as_deref().unwrap_or(&own), join.as_deref());
     let ask = start(&options)?;
-    if running != Some(true) {
-        crate::idle::borrow::before_play(state).await;
-    }
+    crate::idle::borrow::before_play(state, running).await;
     // A TF2 started by PLAY is not Idle mode's, whatever ran before.
     crate::idle::forget();
     open(app, state, ask).await?;

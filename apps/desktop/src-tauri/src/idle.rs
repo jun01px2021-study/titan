@@ -258,6 +258,18 @@ fn look() -> Look {
     Look::Unknown
 }
 
+/// Whether a TF2 process is there now, whatever Steam's note says: after a
+/// crash that note can be stale. `None` where it can't be seen.
+#[cfg(target_os = "windows")]
+fn process_open() -> Option<bool> {
+    Some(win::is_open())
+}
+
+#[cfg(not(target_os = "windows"))]
+fn process_open() -> Option<bool> {
+    None
+}
+
 /// Whether Idle mode asked for the TF2 that starts or runs now: the launcher
 /// stays open beside it (`unload`).
 pub fn is_on() -> bool {

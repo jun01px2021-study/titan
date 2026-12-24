@@ -173,6 +173,49 @@ async fn they_are_back_once_tf2_has_loaded_and_after_it_closed() {
 
 #[tokio::test]
 #[ignore = "changes TF2's settings in the registry"]
+async fn a_crash_on_the_way_out_changes_nothing() {
+    let _alone = a_player().await;
+    let before = stands();
+    let dir = tempfile::tempdir().expect("dir");
+    let state = launcher(dir.path());
+    assert!(idle_starts_tf2(&state).await.screen);
+    steam_says(true);
+    let watch = looks_after(&state);
+    until("back while TF2 runs", || stands() == before).await;
+    // It saves its window, then crashes, and Steam goes on saying it runs.
+    tf2_saves(SMALL_WINDOW);
+    until("back after the crash", || stands() == before).await;
+    assert!(path(&state).exists(), "kept until Steam says it closed");
+    steam_says(false);
+    ends(watch, &state).await;
+    assert_eq!(stands(), before);
+}
+
+#[tokio::test]
+#[ignore = "changes TF2's settings in the registry"]
+async fn play_puts_them_back_after_the_launcher_closed_first_and_tf2_crashed() {
+    let _alone = a_player().await;
+    let before = stands();
+    let dir = tempfile::tempdir().expect("dir");
+    let state = launcher(dir.path());
+    assert!(idle_starts_tf2(&state).await.screen);
+    steam_says(true);
+    // What `quit` does.
+    settle(&path(&state), true, false);
+    assert_eq!(stands(), before, "back when the launcher closes");
+    assert!(path(&state).exists(), "TF2 is still open");
+    drop(state);
+    // Nobody looks when TF2 saves its window and crashes, and Steam goes on
+    // saying it runs. Then PLAY, before the new launcher had a look.
+    tf2_saves(SMALL_WINDOW);
+    let state = launcher(dir.path());
+    assert_eq!(running::tf2_running(), Some(true));
+    before_play(&state, running::tf2_running()).await;
+    assert_eq!(stands(), before, "TF2 starts at the player's size");
+}
+
+#[tokio::test]
+#[ignore = "changes TF2's settings in the registry"]
 async fn a_launcher_started_after_a_kill_puts_them_back_with_tf2_open() {
     let _alone = a_player().await;
     let before = stands();
@@ -216,7 +259,7 @@ async fn play_puts_them_back_first_and_keeps_what_the_player_picks_then() {
     steam_says(false);
     // PLAY, before the new launcher had a look.
     let state = launcher(dir.path());
-    before_play(&state).await;
+    before_play(&state, running::tf2_running()).await;
     assert_eq!(stands(), before, "TF2 starts at the player's size");
     steam_says(true);
     let watch = looks_after(&state);
@@ -272,7 +315,7 @@ async fn values_that_cannot_be_read_stay_as_they_are() {
         tokio::time::sleep(LOADS * 2).await;
         steam_says(false);
         ends(watch, &state).await;
-        before_play(&state).await;
+        before_play(&state, running::tf2_running()).await;
         assert_eq!(stands(), before, "{name}");
     }
 }
@@ -287,6 +330,6 @@ async fn a_put_back_that_was_cut_off_is_finished() {
     assert!(idle_starts_tf2(&state).await.screen);
     // All but the width, which goes back last.
     tf2_saves(Screen { width: SMALL_WINDOW.width, ..PLAYERS });
-    before_play(&state).await;
+    before_play(&state, running::tf2_running()).await;
     assert_eq!(stands(), before);
 }

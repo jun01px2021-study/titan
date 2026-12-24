@@ -73,6 +73,11 @@ fn tf2_ids() -> Vec<u32> {
     ids
 }
 
+/// Whether TF2 is in Windows' process list. Nothing is opened for that.
+pub fn is_open() -> bool {
+    !tf2_ids().is_empty()
+}
+
 /// `ProcessCommandLineInformation`: a `UNICODE_STRING` and its text.
 const COMMAND_LINE: i32 = 60;
 /// The longest command line Windows allows, with its header.

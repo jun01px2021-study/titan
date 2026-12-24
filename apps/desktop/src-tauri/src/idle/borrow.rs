@@ -3,9 +3,10 @@
 //! TF2 keeps its screen size and window mode in the registry, also when they
 //! came from launch options. So before Idle mode starts TF2 in a small
 //! window, the player's own values go into a file next to the launcher's
-//! settings. They go back as soon as TF2 has loaded, which covers a crash, a
-//! PC restart and a closed launcher, and again once TF2 has closed. PLAY and
-//! a join look first too. Values the player picks meanwhile stay.
+//! settings. They go back as soon as TF2 has loaded, when the launcher quits,
+//! and again once TF2 has closed, also after a crash (#1900). What a closed
+//! launcher missed goes back when it starts again. PLAY and a join look first
+//! too. Values the player picks meanwhile stay.
 //!
 //! `+fps_max` needs none of this: TF2 doesn't save it (`game_settings`).
 //!
@@ -22,7 +23,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
 use super::console::{self, Log};
-use super::START_WINDOW;
+use super::{process_open, START_WINDOW};
 use crate::state::AppState;
 use crate::steam::running;
 
@@ -173,11 +174,27 @@ pub async fn before_start(state: &AppState) -> Lent {
     tokio::task::spawn_blocking(move || lend(&file, log, screen::read())).await.unwrap_or_default()
 }
 
+/// Whether TF2 may still save Idle mode's size, so the note has to stay.
+/// Steam's note goes off when Steam closes, also with TF2 still open.
+fn may_be_open(steam: Option<bool>, process: Option<bool>) -> bool {
+    steam != Some(false) || process == Some(true)
+}
+
+/// Whether PLAY or a join meets an open TF2 instead of starting one. After a
+/// crash Steam may still say that TF2 runs, so the process counts first.
+fn is_open(steam: Option<bool>, process: Option<bool>) -> bool {
+    process.unwrap_or(steam == Some(true))
+}
+
 /// Before PLAY or a join starts TF2: at the player's own size, and what that
-/// one writes to its console log is the player's.
-pub async fn before_play(state: &AppState) {
+/// one writes to its console log is the player's. `steam`: whether Steam says
+/// that TF2 runs. An open TF2 is left to [`watch`].
+pub async fn before_play(state: &AppState, steam: Option<bool>) {
     let file = path(state);
     let _ = tokio::task::spawn_blocking(move || {
+        if !file.exists() || is_open(steam, process_open()) {
+            return;
+        }
         settle(&file, false, false);
         let _one = one();
         if let Some(borrowed) = load(&file).filter(|borrowed| borrowed.log.is_some()) {
@@ -232,7 +249,7 @@ async fn give_back(file: PathBuf, ticket: u64, every: Duration, loaded: Duration
         let file = file.clone();
         let look = tokio::task::spawn_blocking(move || {
             // Steam that doesn't say counts as running: nothing is over.
-            let running = running::tf2_running() != Some(false);
+            let running = may_be_open(running::tf2_running(), process_open());
             let age = fs::metadata(&file).and_then(|meta| meta.modified());
             let age = age.ok().and_then(|at| at.elapsed().ok()).unwrap_or_default();
             closed = if running { 0 } else { closed + 1 };
@@ -355,6 +372,21 @@ mod tests {
         settle(&file, false, true);
         assert_eq!(fs::read_to_string(&log).expect("log"), "the player's own\n");
         assert!(!file.exists(), "nothing is borrowed any more");
+    }
+
+    #[test]
+    fn a_stale_note_of_steams_does_not_decide() {
+        assert!(!is_open(Some(true), Some(false)), "TF2 crashed, Steam hasn't noticed");
+        assert!(is_open(Some(false), Some(true)), "Steam closed, TF2 didn't");
+        assert!(is_open(Some(true), None), "only Steam can say");
+        assert!(!is_open(Some(false), None));
+        assert!(!is_open(None, None));
+
+        assert!(may_be_open(Some(false), Some(true)), "it can still save its size");
+        assert!(may_be_open(Some(true), Some(false)), "Steam is still starting it");
+        assert!(may_be_open(None, None), "nobody says");
+        assert!(!may_be_open(Some(false), Some(false)));
+        assert!(!may_be_open(Some(false), None));
     }
 
     #[test]
