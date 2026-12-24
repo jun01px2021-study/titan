@@ -62146,14 +62146,14 @@
 				"responses": {
 					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"serverId":{"type":"string"},"templateId":{"type":"string"}},"required":["serverId","templateId"],"additionalProperties":false}}},"description":"Success"},
 					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`TEMPLATE_NOT_OFFERED`: Staff do not offer this template to sponsors","x-error-codes":["TEMPLATE_NOT_OFFERED"]},
-					"429": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`RATE_LIMITED`","x-error-codes":["RATE_LIMITED"]},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["servers"],
 				"summary": "Put a server I sponsor on a template (at its next map change)",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"templateId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["templateId"]}}},"required":true},
-				"security": [{"session":[]}]
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/servers/sponsor/templates": {
@@ -62168,7 +62168,8 @@
 				},
 				"tags": ["servers"],
 				"summary": "The server templates a sponsor can pick",
-				"security": [{"session":[]}]
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/servers/sponsored-by/{steamId}": {
