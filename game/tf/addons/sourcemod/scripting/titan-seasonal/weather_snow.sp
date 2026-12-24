@@ -26,6 +26,8 @@
 #define SNOW_SKY_GAP        8.0
 #define SNOW_DEATH_FEIGN    32    // TF_DEATHFLAG_DEADRINGER: the spy is still alive
 
+bool g_bSnowSkip[MAXPLAYERS + 1]; // leave the bigger flakes out for this player (an admin looks at a theme alone)
+
 static ConVar s_cvSnow;          // titan_weather_snow
 static ConVar s_cvSnowMax;       // titan_weather_snow_max
 static bool s_bSnowFalling;      // it is on for this map
@@ -57,6 +59,7 @@ void Snow_OnMapStart()
 	s_bSnowCapLogged = false;
 	for (int client = 0; client <= MAXPLAYERS; client++)
 	{
+		g_bSnowSkip[client] = false;
 		s_iSnowRef[client] = INVALID_ENT_REFERENCE;
 		s_iSnowEntity[client] = 0;
 		s_bSnowClient[client] = false;
@@ -120,7 +123,7 @@ public Action Timer_Snow(Handle timer)
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Snow_Update(client);
-		if (Seasonal_IsHuman(client) && g_bSnowSetting[client])
+		if (Seasonal_IsHuman(client) && g_bSnowSetting[client] && !g_bSnowSkip[client])
 		{
 			SnowFar_Update(client); // indoors and dead too: they see it outside
 		}
@@ -131,7 +134,7 @@ public Action Timer_Snow(Handle timer)
 /** Starts, moves or stops this player's flakes to match the weather, their setting, life and sky. */
 void Snow_Update(int client)
 {
-	if (!s_bSnowFalling || !Seasonal_IsHuman(client) || !g_bSnowSetting[client])
+	if (!s_bSnowFalling || !Seasonal_IsHuman(client) || !g_bSnowSetting[client] || g_bSnowSkip[client])
 	{
 		Snow_Remove(client);
 		return;
@@ -355,4 +358,5 @@ void Snow_OnClientDisconnect(int client)
 {
 	Snow_Remove(client);
 	s_iSnowFlip[client] = -1;
+	g_bSnowSkip[client] = false;
 }
