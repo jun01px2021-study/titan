@@ -42,9 +42,10 @@ beforeAll(async () => {
 
 beforeEach(clearGameDb);
 
-const [HAT] = LOST_TRAIL_PARTICLES;
-const HAT_LAST = LOST_TRAIL_PARTICLES[LOST_TRAIL_TAUNT_FROM - 1];
-const TAUNT = LOST_TRAIL_PARTICLES[LOST_TRAIL_TAUNT_FROM];
+const effect = (index: number) => LOST_TRAIL_PARTICLES[index] ?? "missing";
+const HAT = effect(0);
+const HAT_LAST = effect(LOST_TRAIL_TAUNT_FROM - 1);
+const TAUNT = effect(LOST_TRAIL_TAUNT_FROM);
 
 /** `plus.set` of one lost trail. */
 const trail = (point: string, value: string | undefined) => ({
