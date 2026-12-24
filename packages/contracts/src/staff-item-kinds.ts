@@ -3,27 +3,24 @@
 // Pure data and functions, no zod: the web imports this file directly.
 //
 // Where the formats come from (checked against the code, 1 Dec 2026):
-// - name tag, chat dye: 6 hex digits, no "#" (titan-chat/cache.sp Cache_Hex);
+// - name tag, chat dye, title, building title: 6 hex digits, no "#"
+//   (titan-chat/cache.sp Cache_Hex, ./staff-item-kind-title);
 // - name dye: "RED,BLU", two 6 digit hex colours (titan-chat/cache.sp);
-// - sounds: a file name of letters, digits, "_" and "-", at most 64
-//   (titan-effects/voice.sp Voice_IsSafeName), played from
+// - sounds: a file name (titan-effects/voice.sp Voice_IsSafeName), played from
 //   Titan2.1/Content/Items/<folder>/<name>.mp3;
-// - dispenser theme, spawn and upgrade station music: "<sound>,<loop seconds>"
-//   (titan-effects/cache.sp);
+// - looping music: "<sound>,<loop seconds>" (titan-effects/cache.sp);
 // - trail: a material path that ends in ".vmt" (titan-effects/trail.sp);
 // - emote and spray: a sprite name (titan-effects/emote.sp);
-// - gift card: Item_Gift<dollars>, EXP pack: Item_EXPPack<xp>
-//   (services/inventory/use.ts);
-// - consumables, chests and the special functions are fixed lists the server
-//   builds from the game contract (services/inventory/staff-items/function-patterns.ts);
-// - title, building title: 6 hex digits, no "#", like a name tag
-//   (./staff-item-kind-title).
+// - gift card: Item_Gift<dollars>, EXP pack: Item_EXPPack<xp> (use.ts);
+// - consumables, chests, special functions: the lists of function-patterns.ts.
 
 import { AFK_SPRITE_FUNCTION_FORMAT } from "./afk-sprites";
+import { BACKBLING_FUNCTION_FORMAT } from "./backblings";
 import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
 import { DEATH_RAGDOLL_FUNCTION_FORMAT } from "./death-ragdolls";
 import { TITLE_ITEM_TYPE } from "./player-titles";
 import { AFK_SPRITE_ITEM_KIND } from "./staff-item-kind-afk";
+import { BACKBLING_ITEM_KIND } from "./staff-item-kind-backbling";
 import { CURRENCY_ITEM_KINDS } from "./staff-item-kind-currency";
 import { MUSIC_ITEM_KINDS } from "./staff-item-kind-music";
 import {
@@ -64,6 +61,7 @@ export const ITEM_KIND_IDS = [
 	"buildingTitle",
 	"deathRagdoll",
 	"afkSprite",
+	"backbling",
 	"paintCan",
 	"taunt",
 	"trail",
@@ -99,6 +97,7 @@ export type ItemKindInput =
 	| "material"
 	| "ragdoll"
 	| "afkSprite"
+	| "backbling"
 	| "paint"
 	| "consumable"
 	| "chest"
@@ -153,6 +152,7 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 	BUILDING_TITLE_ITEM_KIND,
 	DEATH_RAGDOLL_ITEM_KIND,
 	AFK_SPRITE_ITEM_KIND,
+	BACKBLING_ITEM_KIND,
 	PAINT_CAN_ITEM_KIND,
 	TAUNT_ITEM_KIND,
 	{
@@ -283,6 +283,7 @@ const SAFE_NAME = "[A-Za-z0-9_-]{1,64}";
  */
 export const ITEM_FUNCTION_FORMATS: Record<ItemKindInput, RegExp | null> = {
 	afkSprite: AFK_SPRITE_FUNCTION_FORMAT,
+	backbling: BACKBLING_FUNCTION_FORMAT,
 	chest: null,
 	color: new RegExp(`^${HEX}$`),
 	consumable: null,
@@ -366,6 +367,7 @@ const COSMETIC_TYPES: readonly string[] = [
 	BUILDING_TITLE_ITEM_TYPE,
 	...DEATH_RAGDOLL_ITEM_KIND.types,
 	...AFK_SPRITE_ITEM_KIND.types,
+	...BACKBLING_ITEM_KIND.types,
 	...PAINT_CAN_ITEM_KIND.types,
 	...TAUNT_ITEM_KIND.types,
 ];

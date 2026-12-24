@@ -68,6 +68,8 @@ export const SHOP_CATEGORIES = [
 	"Death Ragdoll",
 	// Shown over the owner's head while they are AFK (./afk-sprites, #1435).
 	"AFK Sprite",
+	// Worn on the back in game (./backblings, #332).
+	"Backbling",
 	// Looks worn on the website: Flair and Wardrobe items (./site-items, #933).
 	"Site Look",
 	// A whole profile look in one item (./flair-themes, #1616).

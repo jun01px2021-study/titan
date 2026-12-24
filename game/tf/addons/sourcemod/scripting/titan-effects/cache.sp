@@ -45,6 +45,7 @@ void Cache_Reset(int client)
 	g_sEntranceTheme[client][0] = '\0';
 	g_fEntranceThemeLength[client] = 0.0;
 	g_sSpraySound[client][0] = '\0';
+	g_iBackbling[client] = -1;
 }
 
 /** A looping music function, "<sound>,<loop length in seconds>". */
@@ -164,5 +165,10 @@ void Cache_Load(int client)
 	Cache_StockSound(client, "entrancetheme", g_sEntranceTheme[client], g_fEntranceThemeLength[client]);
 	float sprayLength; // only a theme needs its length
 	Cache_StockSound(client, "spraysound", g_sSpraySound[client], sprayLength);
+	char backbling[EFFECT_FN_LEN];
+	if (Cache_SlotString(client, "backbling", "function", backbling, sizeof(backbling)))
+	{
+		g_iBackbling[client] = Backbling_Find(backbling);
+	}
 	Worn_Note(client);
 }

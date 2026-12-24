@@ -381,6 +381,7 @@ export async function proposeItemForSubmission(
 /** Kinds the game cannot use without a function: no function, no listing. */
 const NEEDS_FUNCTION = new Set([
 	"afkSprite",
+	"backbling",
 	"color",
 	"material",
 	"paint",

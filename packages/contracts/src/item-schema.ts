@@ -15,6 +15,8 @@ export * from "./item-level";
 export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"AFK Sprite":
 		"Equip it to show it over your head while you are AFK in game, in place of the moon.",
+	Backbling:
+		"Equip it to wear it on your back in game, on every class. It hides while you are cloaked or disguised.",
 	Badge: "Equip it to your badge slot to show it off.",
 	"Battle Call":
 		"Replaces your Battle Cry voice lines. Equip it to a battle cry slot, then pick it in game from the Battle Cry voice command or by typing bc in the console.",

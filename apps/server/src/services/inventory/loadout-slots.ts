@@ -6,6 +6,10 @@ import {
 	AFK_SPRITE_SLOT_LABEL,
 } from "@hype/contracts/afk-sprites";
 import {
+	BACKBLING_ITEM_TYPE,
+	BACKBLING_SLOT_ID,
+} from "@hype/contracts/backblings";
+import {
 	BUILDING_TITLE_ITEM_TYPE,
 	BUILDING_TITLE_SLOT_ID,
 } from "@hype/contracts/building-titles";
@@ -126,6 +130,13 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		label: WORN_MEDAL_SLOT_LABEL,
 		slot: WORN_MEDAL_SLOT_ID,
 	},
+	// On the owner's back, on every class (#332).
+	{
+		category: BACKBLING_ITEM_TYPE,
+		group: "Cosmetics",
+		label: BACKBLING_ITEM_TYPE,
+		slot: BACKBLING_SLOT_ID,
+	},
 	// Sounds of the owner's entrance (#303) and sprays (#306).
 	{
 		category: ENTRANCE_THEME_ITEM_TYPE,
@@ -238,6 +249,7 @@ const EQUIPPABLE_TYPES = new Set([
 	DEATH_RAGDOLL_ITEM_TYPE,
 	AFK_SPRITE_ITEM_TYPE,
 	MEDAL_ITEM_TYPE,
+	BACKBLING_ITEM_TYPE,
 	ENTRANCE_THEME_ITEM_TYPE,
 	SPRAY_SOUND_ITEM_TYPE,
 ]);

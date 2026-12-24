@@ -25,6 +25,7 @@ import { ALL_CONFIRMED, attempt, BASE, codeOf } from "./rules.fixtures";
 describe("function formats per kind", () => {
 	const GOOD: Record<string, string[]> = {
 		afkSprite: ["Sandvich", "Classic_Outline"],
+		backbling: ["traffic_cone", "lantern"],
 		battleCall: ["1400", "my_call-2"],
 		buildingTitle: ["E7B53B", "7a1515"],
 		chargeReaction: ["w1a2b3c4d"],
@@ -56,6 +57,7 @@ describe("function formats per kind", () => {
 	};
 	const BAD: Record<string, string[]> = {
 		afkSprite: ["sandvich", "Moonwalk"],
+		backbling: ["Lantern", "lantern.mdl"],
 		battleCall: ["../../etc/passwd", "a b", "x".repeat(65)],
 		buildingTitle: ["red", "#E7B53B", "E7B53B|Sentry"],
 		chargeReaction: ["a/b"],

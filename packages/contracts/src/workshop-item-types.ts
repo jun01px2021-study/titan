@@ -66,6 +66,9 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 		picture: "The sprite as it looks over a player's head.",
 		staffStep: "Its sprite goes into the game files first.",
 	},
+	Backbling: closed(
+		"Its place on all nine classes is set in the game plugin, one model at a time."
+	),
 	Badge: {
 		file: null,
 		how: "form",

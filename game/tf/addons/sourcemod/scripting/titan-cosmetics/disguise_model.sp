@@ -21,7 +21,6 @@
 #define DISGUISE_MASK_SKINS 4
 /** EF_BONEMERGE | EF_NOSHADOW | EF_PARENT_ANIMATES */
 #define DISGUISE_PROP_MERGE 0x211
-#define DISGUISE_IN_EYE     4          // OBS_MODE_IN_EYE
 
 /** The model the disguise copied, "" is none; kept until it ends, also when the target dies or leaves. */
 static char s_sModel[MAXPLAYERS + 1][SKIN_VALUE_MAX];
@@ -236,13 +235,7 @@ public Action Hook_DisguiseFriends(int entity, int viewer)
 	{
 		return Plugin_Handled;
 	}
-	if (viewer == spy)
-	{
-		return TF2_IsPlayerInCondition(spy, TFCond_Taunting) || GetEntProp(spy, Prop_Send, "m_nForceTauntCam") != 0
-			? Plugin_Continue : Plugin_Handled;
-	}
-	if (!IsPlayerAlive(viewer) && GetEntPropEnt(viewer, Prop_Send, "m_hObserverTarget") == spy
-		&& GetEntProp(viewer, Prop_Send, "m_iObserverMode") == DISGUISE_IN_EYE)
+	if (!Titan_SeesFromOutside(viewer, spy))
 	{
 		return Plugin_Handled;
 	}

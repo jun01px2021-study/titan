@@ -41,6 +41,7 @@ export const strangeToolKind = (
  */
 export const STRANGEABLE_TYPES: ReadonlySet<string> = new Set([
 	AFK_SPRITE_ITEM_TYPE,
+	"Backbling",
 	"Badge",
 	"Battle Call",
 	BUILDING_TITLE_ITEM_TYPE,

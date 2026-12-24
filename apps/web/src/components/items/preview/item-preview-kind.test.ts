@@ -48,6 +48,7 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Say Sound", "nope", "Say Sound: Nope", "none"],
 	["Entrance Theme", "ship_horn", "Entrance Theme: Ship Horn", "none"],
 	["Spray Sound", "banana_slip", "Spray Sound: Banana Slip", "none"],
+	["Backbling", "lantern", "Backbling: Lantern", "none"],
 	["Taunt", "floss", "Taunt: Floss", "none"],
 	// A trail or emote without its sprite picture: the normal picture.
 	["Trail", "materials/trails/fire.vmt", "Fire Trail", "none"],

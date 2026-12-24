@@ -24,7 +24,6 @@
 #define SKINPROP_ANCHOR_EFFECTS 0x81
 /** EF_PARENT_ANIMATES: the prop moves in every frame its parent does. */
 #define SKINPROP_EFFECTS 0x200
-#define SKINPROP_IN_EYE 4 // OBS_MODE_IN_EYE
 
 static int s_iProp[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 /** The size of the player the prop was made for. */
@@ -203,17 +202,7 @@ public Action Hook_SkinProp(int entity, int viewer)
 	{
 		return Plugin_Handled;
 	}
-	if (viewer == client)
-	{
-		return TF2_IsPlayerInCondition(client, TFCond_Taunting) || GetEntProp(client, Prop_Send, "m_nForceTauntCam") != 0
-			? Plugin_Continue : Plugin_Handled;
-	}
-	if (!IsPlayerAlive(viewer) && GetEntPropEnt(viewer, Prop_Send, "m_hObserverTarget") == client
-		&& GetEntProp(viewer, Prop_Send, "m_iObserverMode") == SKINPROP_IN_EYE)
-	{
-		return Plugin_Handled;
-	}
-	return Plugin_Continue;
+	return Titan_SeesFromOutside(viewer, client) ? Plugin_Continue : Plugin_Handled;
 }
 
 /** The prop or its anchor goes, whoever took it: the class's body shows in the same tick, never nothing. */

@@ -6,6 +6,7 @@ import { givePlaytimeLooksOnce } from "../services/flair/playtime-looks";
 import { fillKeptWeaponPictures } from "../services/game/items/weapon-pictures";
 import { returnBankedItems } from "../services/inventory";
 import { ensureAfkSpriteItems } from "../services/inventory/afk-sprite-items";
+import { ensureBackblingItems } from "../services/inventory/backbling-items";
 import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
 import { ensureBuildingTitleItems } from "../services/inventory/building-title-items";
 import { ensureCardSeries } from "../services/inventory/card-series";
@@ -115,6 +116,7 @@ export const ensureCardSeriesJob = defineJob({
  * given during the festival. The building titles (#1346), the Gravestone
  * Messages (#255), the Death Ragdolls (#1485), the Paint Cans (#1357), the Say
  * Sounds (#1697), the Entrance Themes and Spray Sounds (#303, #306), the
+ * Backblings (#332), the
  * custom Taunts (#1696), the Title Resizer (#1676), the
  * Naming and Description Tags (#1358) and the AFK Sprites (#1435, two of them with a Supply Store offer) are added at once,
  * and so are the website looks (#933), the text items, the shop titles (#932)
@@ -143,6 +145,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureStrangeItems()) +
 			(await ensureTauntItems()) +
 			(await ensureAfkSpriteItems()) +
+			(await ensureBackblingItems()) +
 			(await ensureSiteItems()) +
 			(await ensureSpellItems()) +
 			(await ensureTextItemStock()) +

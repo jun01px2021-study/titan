@@ -26,6 +26,9 @@
 #include <tf2>
 #include <tf2_stocks>
 
+/** OBS_MODE_IN_EYE: a spectator in the eyes of the player they watch. */
+#define TITAN_OBS_IN_EYE 4
+
 /** Pure rule (tests/test-titan-overhead.sp): a player with this condition is hidden. */
 stock bool Titan_HidesCondition(TFCond condition)
 {
@@ -114,4 +117,20 @@ stock TitanDisguiseStep Titan_DisguiseNext(bool was, int wasClass, int wasTeam, 
 		return TitanDisguise_Start;
 	}
 	return nowTarget != 0 && alive ? TitanDisguise_Follow : TitanDisguise_Keep;
+}
+
+/**
+ * `viewer` looks at `client` (both in game) from outside, not out of their own
+ * eyes: a model on the body would stand in that view. The player does while
+ * they taunt or use third person, a spectator unless they spectate in first
+ * person. For the SetTransmit hook of such a model.
+ */
+stock bool Titan_SeesFromOutside(int viewer, int client)
+{
+	if (viewer == client)
+	{
+		return TF2_IsPlayerInCondition(client, TFCond_Taunting) || GetEntProp(client, Prop_Send, "m_nForceTauntCam") != 0;
+	}
+	return IsPlayerAlive(viewer) || GetEntPropEnt(viewer, Prop_Send, "m_hObserverTarget") != client
+		|| GetEntProp(viewer, Prop_Send, "m_iObserverMode") != TITAN_OBS_IN_EYE;
 }

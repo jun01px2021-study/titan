@@ -20,6 +20,7 @@ The kinds of the staff Item Editor, with the item types of each kind and the fun
 | `buildingTitle` | Building title | Cosmetics | `Building Title` | `^[0-9A-Fa-f]{6}$` | The colour of the title above the owner's Engineer buildings. The text is the item name after "Building Title: ". |
 | `deathRagdoll` | Death ragdoll | Cosmetics | `Death Ragdoll` | `^(?:Ash\|Burning\|Decapitated\|Dissolve\|Electrocuted\|Gibs\|Gold\|Ice\|Launch\|Random\|Shatter)$` | How a dead body looks: the owner's own, or those of the players they kill. |
 | `afkSprite` | AFK sprite | Cosmetics | `AFK Sprite` | `^(?:Classic_Outline\|Coffee\|Cutout\|Doctor\|Fishing\|Hourglass\|Pyroland\|Sandvich\|Sentry\|Snore\|SnowGlobe\|Toolbox)$` | The picture over the owner's head while they are AFK. |
+| `backbling` | Backbling | Cosmetics | `Backbling` | `^(?:traffic_cone\|bucket\|milk_jug\|wall_clock\|oil_drum\|lantern\|jack_o_lantern\|gargoyle\|great_sword)$` | What the owner wears on their back. |
 | `paintCan` | Paint can | Cosmetics | `Paint Can` | `^(?:custom\|indubitably-green\|zepheniahs-greed\|noble-hatters-violet\|color-no-216-190-216\|a-deep-commitment-to-purple\|mann-co-orange\|muskelmannbraun\|peculiarly-drab-tincture\|radigan-conagher-brown\|ye-olde-rustic-colour\|australium-gold\|aged-moustache-grey\|an-extraordinary-abundance-of-tinge\|a-distinctive-lack-of-hue\|pink-as-hell\|a-color-similar-to-slate\|drably-olive\|the-bitter-taste-of-defeat-and-lime\|the-color-of-a-gentlemanns-business-pants\|dark-salmon-injustice\|after-eight\|operators-overalls\|waterlogged-lab-coat\|balaclavas-are-forever\|an-air-of-debonair\|the-value-of-teamwork\|cream-spirit\|team-spirit\|titan-teal\|uber-violet\|aurora\|ember\|kritz-candy)$\|^(?:[0-9A-Fa-f]{6}\|(?:sweep\|pulse) \d{1,2}(?:\.\d)? [0-9A-Fa-f]{6}(?: [0-9A-Fa-f]{6}){1,7})$` | The paint in the can: a known paint, or a colour or gradient of its own. Used up on one name tag or title. |
 | `taunt` | Taunt | Cosmetics | `Taunt` | `^[A-Za-z0-9_-]{1,64}$` | A dance the player does in the game, by its name in the plugin. Only dances the servers have can be used. |
 | `trail` | Trail | Cosmetics | `Trail` | `^(?!.*\.\.)[A-Za-z0-9_\-/.]{1,120}\.vmt$` | The sprite material drawn behind the player. |
@@ -231,6 +232,7 @@ Every loadout slot by its snapshot key (`loadout.slots.<key>.*`), in the legacy 
 | `killragdoll` | 83 | Death Ragdoll (kills) | Death Ragdoll |
 | `afksprite` | 85 | AFK Sprite | AFK Sprite |
 | `medal` | 86 | Medal | Medal |
+| `backbling` | 97 | Backbling | Backbling |
 | `entrancetheme` | 87 | Entrance Theme | Entrance Theme |
 | `spraysound` | 88 | Spray Sound | Spray Sound |
 | `battlecall1` | 6 | Battle Cry 1 | Battle Call |

@@ -1,4 +1,5 @@
 import { AFK_SPRITES } from "@hype/contracts/afk-sprites";
+import { BACKBLING_NAMES } from "@hype/contracts/backblings";
 import { DEATH_RAGDOLL_LOOKS } from "@hype/contracts/death-ragdolls";
 
 const optionsOf = (names: Readonly<Record<string, string>>) =>
@@ -10,6 +11,11 @@ export const LOOK_LISTS = {
 		help: "Only pictures the game servers have. A new one needs its files on the servers first.",
 		label: "Picture over the head",
 		options: optionsOf(AFK_SPRITES),
+	},
+	backbling: {
+		help: "Only models the game plugin has a place on the back for.",
+		label: "What is on the back",
+		options: optionsOf(BACKBLING_NAMES),
 	},
 	ragdoll: {
 		help: "Only looks the game plugin knows. Random shows another one for every body.",

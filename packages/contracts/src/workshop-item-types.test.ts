@@ -102,6 +102,7 @@ describe("the Workshop's decision for each item type", () => {
 				.map(String)
 				.sort()
 		).toEqual([
+			"Backbling",
 			"Battle Pass",
 			"Chest",
 			"Consumable",

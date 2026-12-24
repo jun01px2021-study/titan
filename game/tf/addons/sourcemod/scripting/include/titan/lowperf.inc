@@ -1,6 +1,6 @@
 // Low Performance Mode (the account setting `lowPerformance`, titantf/titan#1646): a player with
-// a slow PC is not sent Titan's heavy effects: pets, trails, robot and title effects, fireworks,
-// snow. Theirs alone; everyone else sees them. titan-api answers `hideEffects` and `snow` as
+// a slow PC is not sent Titan's heavy effects: pets, trails, backblings, robot and title effects,
+// fireworks, snow. Theirs alone; everyone else sees them. titan-api answers `hideEffects` and `snow` as
 // hidden for such a player, so whatever reads those two needs nothing else.
 //
 // A player whose Titan content is outdated is not sent them either, until Titan Launcher has

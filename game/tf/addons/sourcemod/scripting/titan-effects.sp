@@ -4,7 +4,7 @@
 // the head, random-on-spawn, AFK sprite), sprays, battle cries, medic calls,
 // taunt / ubercharge reactions, death cries, round-end music (REM), trails,
 // dispenser themes, spawn music (#305), upgrade station music (#1448), entrance
-// themes (#303) and spray sounds (#306). A weapon
+// themes (#303), spray sounds (#306) and backblings (#332). A weapon
 // item is a custom weapon, given by titan-robotweapons (#1650). Replaces
 // titan/item/type/{emote,spray,battlecall,mediccry,taunt,ubercharge,deathcry,
 // rem,trail,dispenser,weapon,function}.sp and the cosmetic hooks of
@@ -68,6 +68,7 @@
 #include "titan-effects/deathcry.sp"
 #include "titan-effects/rem.sp"
 #include "titan-effects/trail.sp"
+#include "titan-effects/backbling.sp"
 #include "titan-effects/worn_pure.sp"
 #include "titan-effects/worn.sp"
 #include "titan-effects/disguise.sp"
@@ -81,7 +82,7 @@ public Plugin myinfo =
 {
 	name = "Titan Effects",
 	author = "Titan",
-	description = "Item effects: emotes, sprays, voice items, reactions, REM, trails, dispenser themes, spawn music, upgrade station music, entrance themes, spray sounds",
+	description = "Item effects: emotes, sprays, voice items, reactions, REM, trails, dispenser themes, spawn music, upgrade station music, entrance themes, spray sounds, backblings",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
@@ -108,6 +109,7 @@ public void OnPluginStart()
 	DeathCry_Init();
 	Rem_Init();
 	Trail_Init();
+	Backbling_Init();
 	Dispenser_Init();
 	SpawnMusic_Init();
 	UpgradeMusic_Init();
@@ -162,6 +164,7 @@ public void OnPluginEnd()
 		{
 			Emote_Remove(client, false);
 			Trail_Remove(client);
+			Backbling_Remove(client);
 			Titan_DisguiseReset(client);
 		}
 	}
@@ -175,6 +178,7 @@ public void OnMapStart()
 {
 	PrecacheModel(EMOTE_DUMMY_MODEL, true);
 	AfkSprite_OnMapStart();
+	Backbling_OnMapStart();
 	PrecacheSound(SOUND_SPRAY, true);
 	Entrance_OnMapStart();
 	Dispenser_OnMapStart();
@@ -216,6 +220,7 @@ public void OnClientDisconnect(int client)
 	Titan_DisguiseReset(client);
 	Emote_Remove(client, false);
 	Trail_Remove(client);
+	Backbling_Remove(client);
 	Sound_ClearVoice(client);
 	UpgradeMusic_Stop(client);
 	UpgradeMusic_Reset(client);
@@ -247,6 +252,7 @@ public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
 {
 	Emote_Remove(client, false);
 	Trail_Remove(client);
+	Backbling_Remove(client);
 }
 
 public void TF2_OnConditionAdded(int client, TFCond condition)
@@ -263,6 +269,7 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 	if (Titan_HidesCondition(condition) && Effects_IsHuman(client) && IsPlayerAlive(client))
 	{
 		Trail_Remove(client);
+		Backbling_Remove(client);
 		Emote_Hide(client);
 	}
 }

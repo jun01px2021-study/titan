@@ -31,7 +31,7 @@ enum struct ViewerSettings
 	bool installed;
 	bool itemNotifications;
 	bool hideSprays;
-	bool lowPerformance;      // sees no trails (titan/lowperf.inc)
+	bool lowPerformance;      // sees no trails and backblings (titan/lowperf.inc)
 	bool contentOff;          // sees no emotes: outdated content (#1442)
 	bool seasonalMusic;       // TF2's holiday music in spawn rooms (#162)
 	bool entranceThemes;      // hears the themes of players who join (#303)
@@ -72,6 +72,8 @@ char g_sUpgradeMusicQuality[MAXPLAYERS + 1][32];
 char g_sEntranceTheme[MAXPLAYERS + 1][EFFECT_FN_LEN];
 float g_fEntranceThemeLength[MAXPLAYERS + 1];
 char g_sSpraySound[MAXPLAYERS + 1][EFFECT_FN_LEN];
+/** Row of backbling.sp, -1 = none. */
+int g_iBackbling[MAXPLAYERS + 1] = { -1, ... };
 
 /** SF2 ghost check (optional native of the Slender Fortress plugin). */
 native bool SF2_IsClientInGhostMode(int client);

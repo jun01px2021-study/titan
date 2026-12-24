@@ -316,6 +316,7 @@ You have 8 presets, **A** to **H**, each with its own set of equipped items. Swi
 | Death Ragdoll (your own body, and the players you kill) | 1 each |
 | AFK Sprite (over your head while you are AFK; the moon when empty) | 1 |
 | Medal (a level medal, worn on your character) | 1 |
+| Backbling (worn on your back, hidden while you are cloaked or disguised) | 1 |
 | Prefix Divider, Hud Title, Spectator Tag, \\*DEAD\\* Tag, Join, Join Team and Leave Messages, Join Location, Death Card, Gravestone Message | 1 each |
 
 ## Random Item slots

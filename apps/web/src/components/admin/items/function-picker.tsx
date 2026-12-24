@@ -357,6 +357,7 @@ function KindInputs({
 				<PaintInput onChange={(next) => onParts({ name: next })} value={name} />
 			);
 		case "afkSprite":
+		case "backbling":
 		case "ragdoll":
 			return (
 				<ListInput
