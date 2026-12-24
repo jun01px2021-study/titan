@@ -9,7 +9,7 @@
 }
 .flair-name--theme-egypt-sandstorm {
 	--pt-name-1: oklch(0.29 0.055 50);
-	--pt-name-2: oklch(0.42 0.085 58);
+	--pt-name-2: oklch(0.37 0.085 58);
 }
 .flair-plate--theme-egypt-sandstorm {
 	--pt-paper: oklch(0.86 0.065 80);
@@ -61,7 +61,7 @@
 .theme-layers .living-stage--egypt-sandstorm .theme-layer.theme-layer--storm {
 	background-size: 180% 100%;
 	mask-image:
-		linear-gradient(to right, transparent 46%, #000 60%),
+		linear-gradient(to right, transparent 40%, #000 54%),
 		linear-gradient(to bottom, #000 22%, rgb(0 0 0 / 0.13) 58%);
 }
 /* Sand flies past from the left, in two sizes. The act makes it thicker in a
@@ -86,6 +86,7 @@
 .flair-frame--theme-egypt-sandstorm::before,
 .flair-frame--theme-egypt-sandstorm::after,
 .flair-plate--theme-egypt-sandstorm::before,
+.dark .flair-plate--theme-egypt-sandstorm::after,
 :is(
 	.theme-thumb--egypt-sandstorm,
 	.flair-banner--theme-egypt-sandstorm
@@ -172,6 +173,14 @@
 	opacity: 0.8;
 	mask-image: linear-gradient(to right, transparent, #000 60%);
 }
+/* At night a fire burns in its signs: some of that light comes through the veil. */
+.dark .flair-plate--theme-egypt-sandstorm::after {
+	position: absolute;
+	inset: 0;
+	background: var(--night) center / cover no-repeat;
+	opacity: 0.28;
+	mask-image: linear-gradient(to right, transparent 60%, #000 80%);
+}
 
 @media (prefers-reduced-motion: no-preference) {
 	.flair-frame--theme-egypt-sandstorm::before {
@@ -182,6 +191,9 @@
 	}
 	.flair-plate--theme-egypt-sandstorm::before {
 		animation: egypt-drift 1.5s linear infinite;
+	}
+	.dark .flair-plate--theme-egypt-sandstorm::after {
+		animation: egypt-fire 2.6s ease-in-out infinite;
 	}
 	:is(
 		.theme-thumb--egypt-sandstorm,
@@ -199,6 +211,11 @@
 @keyframes egypt-blow {
 	to {
 		transform: translate3d(var(--tile), 0, 0);
+	}
+}
+@keyframes egypt-fire {
+	50% {
+		opacity: 0.18;
 	}
 }
 @keyframes egypt-drift {

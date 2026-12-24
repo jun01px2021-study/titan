@@ -1,6 +1,6 @@
 // The desert of Egypt Sandstorm (#1836), an act of living-stage.ts. The scene
 // comes out of a cloud of sand. Palms lean and recover, sand snakes over the
-// dunes, torches burn at night. A gust bends the palms and takes a leaf along.
+// dunes, torches burn, low by day. A gust bends the palms and takes a leaf along.
 // Rarely the wall of sand that creeps closer all the time rolls over
 // everything: only the eyes of the stone jackal are left, and then it clears.
 // The thin streaks near the camera are in themes/egypt-sandstorm.css.
@@ -51,16 +51,16 @@ interface View {
 const VIEWS: Readonly<Record<"banner" | "page", View>> = {
 	banner: {
 		eyes: [
-			[896, 180],
-			[855, 180],
+			[886, 180],
+			[848, 181],
 		],
-		glow: 15,
+		glow: 14,
 		palms: [
 			{ at: [495, 142], bend: 0.034, size: [239, 290], x: 0 },
-			{ at: [963, 252], bend: 0.042, size: [164, 180], x: 243 },
-			{ at: [1375, 178], bend: 0.036, size: [342, 254], x: 411 },
+			{ at: [962, 252], bend: 0.042, size: [165, 180], x: 243 },
+			{ at: [1375, 178], bend: 0.036, size: [342, 254], x: 412 },
 		],
-		sheet: 757,
+		sheet: 758,
 		snakes: [
 			[560, 392, 250],
 			[930, 412, 330],
@@ -76,10 +76,10 @@ const VIEWS: Readonly<Record<"banner" | "page", View>> = {
 	},
 	page: {
 		eyes: [
-			[1882, 682],
-			[1787, 692],
+			[1865, 686],
+			[1783, 695],
 		],
-		glow: 34,
+		glow: 29,
 		palms: [
 			{ at: [130, 772], bend: 0.036, size: [245, 107], x: 0 },
 			{ at: [0, 638], bend: 0.034, size: [322, 389], x: 249 },
@@ -95,7 +95,6 @@ const VIEWS: Readonly<Record<"banner" | "page", View>> = {
 		torches: [
 			[1179, 985, 37],
 			[1424, 997, 39],
-			[1873, 1258, 85],
 			[157, 1006, 79],
 		],
 		wide: 2073,
@@ -154,6 +153,9 @@ const artFor = (banner: boolean) => (night: boolean) => {
 	};
 };
 
+/** How large the flames are under the sun. */
+const DAY_FIRE = 0.72;
+
 /** Chance that is the same on every visit. */
 function chanceOf(seed: number) {
 	let state = seed;
@@ -206,8 +208,8 @@ function createFront({ tall, wide }: View, banner: boolean) {
 	const cut = mask.getContext("2d");
 	if (cut && banner) {
 		const right = cut.createLinearGradient(0, 0, pad.width, 0);
-		right.addColorStop(0.46, "rgb(0 0 0 / 0)");
-		right.addColorStop(0.6, "#000");
+		right.addColorStop(0.4, "rgb(0 0 0 / 0)");
+		right.addColorStop(0.54, "#000");
 		const down = cut.createLinearGradient(0, 0, 0, pad.height);
 		down.addColorStop(0.22, "#000");
 		down.addColorStop(0.58, "rgb(0 0 0 / 0.13)");
@@ -391,11 +393,10 @@ export function createLivingShow(
 	};
 
 	const drawFire = (pen: CanvasRenderingContext2D, bits: HTMLImageElement) => {
-		if (!stage.night) {
-			return;
-		}
 		const wind = blow();
-		for (const [i, [x, y, wide]] of view.torches.entries()) {
+		const size = stage.night ? 1 : DAY_FIRE;
+		for (const [i, [x, y, full]] of view.torches.entries()) {
+			const wide = full * size;
 			const frame = FLAMES[Math.floor(stage.clock * 11 + i * 3) % 8] as Cell;
 			const high = wide * (112 / 64);
 			pen.save();

@@ -32,30 +32,36 @@ PALMS = {
     "palm-6": (-5250, -3590, 230, 1.05),
 }
 PALM = 429
-# (x, y, size, how bright) of the torches: two before the columns, two on the page.
-TORCHES = ((-5869, -3714, 1.8, 1), (-5636, -3527, 1.8, 1), (-4877, -4055, 1.5, 0.25), (-5207, -4740, 1.3, 0.5))
+# (x, y, size, how bright) of the torches: two before the columns, one on the page.
+TORCHES = ((-5869, -3714, 1.8, 1), (-5636, -3527, 1.8, 1), (-5207, -4740, 1.3, 0.5))
 # The last one is a bowl on the broken column left of the page: its legs are in the stone.
 PILLAR = -241
+# Fire below the page's picture, at the feet of the guard: only its light shows.
+LOW = (-4877, -4055, -235)
 TORCH = 204
 # Where each of them burns: (x, y, size, height), for the pictures.
-FIRES = ((-5869, -3714, 1.8, -206), (-5636, -3527, 1.8, -210), (-4877, -4055, 1.5, -235), (-5207, -4740, 1.3, -118))
+FIRES = ((-5869, -3714, 1.8, -206), (-5636, -3527, 1.8, -210), (-5207, -4740, 1.3, -118))
 # What would stand in the way: the map's own palms, a tent, two posts.
 GONE = (371, 372, 373, 374, 428, 429, 430, 446, 601)
 FENCE = ("barbed_wire", "grass_02", "wood_beam03")
 STONE, SAND = "egypt/bumpy_wall_01", "sand_floor_blend_04"
-EYES = ((53, 24, 236), (53, -24, 236))
+# Narrow, and lower at the nose. By day they are dark holes in the stone.
+EYES = ((54, 23, 236), (54, -23, 236))
+EYE_SIZE, SLANT = (10, 5.4, 3.4), 0.3
 
 ROCK = Look("#ecca92", dark="#cfa468", rough=0.85, bump=1.1, grain=16)
 WORN = Look("#9a6c3a", dark="#6d4522", rough=0.9, bump=0.8, grain=9)
 CUT = Look("#6e451f", dark="#4f2f14", rough=0.95, bump=0.4, grain=9)
+# Fire burns behind the signs of the slab at night.
+SIGN, GEM = Look("#ffffff", glow=1.0, group="signs"), Look("#ffffff", glow=1.0, group="gem")
 GRAINS = Look("#f6d596", dark="#deb06a", rough=0.95, bump=0.9, grain=2.2)
 GOLD = Look("#e0a83a", dark="#9a6414", rough=0.26, metal=0.95, bump=0.3)
 TURQUOISE = Look("#1fa39c", dark="#0f6f74", rough=0.22, bump=0.25, grain=10)
 LAPIS = Look("#1c4f86", dark="#12335c", rough=0.25, bump=0.2)
 
 LOOK = {
-    "night": ({"sky": ("#2f8088", 0.62), "sun": ("#3d8f98", 0.12), "rim": ("#8fe0dc", 0.5), "torch": ("#ff9a3c", 0.2), "eyes": ("#ffc04a", 0.4)}, [(0, "#0b2a33"), (1, "#1e6f78")]),
-    "day": ({"sky": ("#deb280", 0.5), "sun": ("#ffd79a", 1.0), "rim": ("#ffe9c0", 0.8), "torch": ("#ff9a3c", 0.02), "eyes": ("#ffd070", 0.16)}, [(0, "#d9a860"), (1, "#f4dfb4")]),
+    "night": ({"sky": ("#2f8088", 0.62), "sun": ("#3d8f98", 0.12), "rim": ("#8fe0dc", 0.5), "torch": ("#ff9a3c", 0.2), "low": ("#ff9a3c", 0.2), "eyes": ("#ffc04a", 0.4), "signs": ("#ff8a2c", 1.0), "gem": ("#3cf0dc", 1.0)}, [(0, "#0b2a33"), (1, "#1e6f78")]),
+    "day": ({"sky": ("#deb280", 0.5), "sun": ("#ffd79a", 1.0), "rim": ("#ffe9c0", 0.8), "face": ("#ffdca4", 0.5), "torch": ("#ff9a3c", 0.02), "eyes": ("#4a2a12", 0.02), "signs": ("#4f2f14", 0.5), "gem": ("#1fa39c", 0.6)}, [(0, "#d9a860"), (1, "#f4dfb4")]),
 }
 
 
@@ -78,15 +84,22 @@ def build(stage):
         z = PILLAR if (x, y) == TORCHES[-1][:2] else ground(floor, x, y) - 4
         stage.add("land", stick, (x, y, z), scale=size)
         stage.lamp("torch", (x, y, z + 104 * size), 520 * size**2 * much, 7, (1.0, 0.62, 0.3), reach=1500)
+    stage.lamp("low", LOW, 292, 7, (1.0, 0.62, 0.3), reach=1500)
 
     jackal = carved(near)
-    for layer, (x, y), size, turn, top in (("hero", HERO, 1.1, -47, 212), ("guard", (-4935, -3880), 1.0, -80, 172)):
+    for layer, (x, y), size, turn, top in (("hero", HERO, 1.1, -57, 212), ("guard", (-4935, -3880), 1.0, -90, 172)):
         at = (x, y, top - 366 * size)
         stage.add(layer, jackal, at, (0, turn, 0), size)
         # With the ground, so that no hard line shows where they meet.
         stage.add("land", heap(near, 330, 70), (x, y, ground(floor, x, y) - 8))
         for eye in EYES:
-            glowing(stage, layer, placed(eye, at, turn, size), 7 * size)
+            glowing(stage, layer, placed(eye, at, turn, size), [part * size for part in EYE_SIZE], turn)
+        # From the front left, a little higher than the head: along its nose.
+        aside, high, off = turn - 30, 20, 600
+        there = np.radians((aside, high))
+        head = placed((40, 0, 215), at, turn, size)
+        lamp = [head[0] + off * np.cos(there[0]) * np.cos(there[1]), head[1] + off * np.sin(there[0]) * np.cos(there[1]), head[2] + off * np.sin(there[1])]
+        stage.spot("face", lamp, aside + 180, high, wide=62, strength=1600, size=14, edge=0.6)
 
     stage.sky()
     stage.sun("sun", yaw=100, pitch=40, soft=2.5, strength=3.4)
@@ -125,13 +138,15 @@ def ground(floor, x, y):
     return float(high.max()) if len(high) else -370.0
 
 
-def glowing(stage, layer, at, radius):
+def glowing(stage, layer, at, size, turn):
     import bpy
     from materials import Nodes
     from stage import UNIT
 
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=radius * UNIT, location=[v * UNIT for v in at])
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=UNIT, location=[v * UNIT for v in at])
     thing = bpy.context.object
+    thing.scale = size
+    thing.rotation_euler = (0, np.arctan(SLANT), np.radians(turn))
     material = bpy.data.materials.new("eye")
     material.use_nodes = True
     nodes = Nodes(material.node_tree)
@@ -191,7 +206,10 @@ def statue(p):
     head = join(egg(p, (8, 0, 226), (50, 39, 41)), limb(p, (28, 0, 220), (104, 0, 201), 29, 15, (1, 1.12, 1)), 14)
     head = join(head, egg(p, (113, 0, 207), (11, 11, 9)), 5)
     head = join(head, limb(p, (48, 9, 247), (30, 33, 250), 8, 7), 7)
-    head = np.maximum(head, -egg(p, (51, 24, 236), (16, 10, 7.5)))
+    low = np.stack([x, y, z + SLANT * (x - 52)], -1)
+    head = np.maximum(head, -egg(low, (52, 25, 236), (17, 10, 5.6)))
+    # A line of paint behind the eye, cut into the stone.
+    head = np.maximum(head, -limb(p, (40, 34, 239), (22, 42, 236), 2.6, 1.6))
     head = head + 2.6 * np.exp(-(((z - (196 - (x - 60) * 0.16)) / 2.2) ** 2)) * np.clip((x - 52) / 14, 0, 1)
     head = join(head, limb(p, (0, 0, 120), (4, 0, 200), 34, 32), 10)
     # The striped cloth over its head and down both sides of the neck.
@@ -344,25 +362,30 @@ def frame(bench):
 def slab(bench):
     """A slab for the nameplate: signs are cut into its right part, and sand
     has blown over that end."""
+    from stage import UNIT
+
     random = np.random.default_rng(4)
     bench.rough(bench.box((336, 92, 16), ROCK, (0, 0, -8), bevel=1), 1.2, 26, 11)
     for up in (-34.5, 34.5):
         bench.box((330, 2.4, 3), CUT, (0, up, 1), bevel=0.4)
     for right in (32, 68, 104):
         bench.box((2.2, 66, 3), CUT, (right, 0, 1), bevel=0.3)
-    # Life, water, an eye, the sun.
-    bench.ring(8, 4.4, CUT, (50, 13, 1.6), flat=0.7)
-    bench.box((4.6, 32, 3.4), CUT, (50, -9, 1.6), bevel=0.8)
-    bench.box((23, 4.6, 3.4), CUT, (50, 2.5, 1.6), bevel=0.8)
-    lid = [(72, 6, 2), (79, 14, 2), (90, 14, 2), (100, 6, 2)]
-    bench.cord(lid, 3.8, CUT)
-    bench.cord([(72, 6, 2), (80, -1, 2), (91, -1, 2), (100, 6, 2)], 3.8, CUT)
-    bench.disc(4.4, 3, TURQUOISE, (86, 6.4, 2))
-    bench.cord([(73, 17, 2), (82, 22, 2), (92, 21, 2), (101, 13, 2)], 3.6, CUT)
-    bench.cord([(84, -1, 2), (83, -13, 2), (78, -22, 2)], 3.6, CUT)
-    bench.cord([(90, -1, 2), (96, -14, 2), (92, -21, 2), (87, -17, 2), (91, -13, 2)], 3.4, CUT)
-    for row in range(3):
-        bench.cord([(108 + 6 * i, 22 - row * 8 + (3 if i % 2 else -3), 2) for i in range(9)], 3.2, CUT)
+    # Life, an eye, water: each a dark line with a thin bright one on it.
+    bench.ring(8, 4.6, CUT, (50, 13, 1.6), flat=0.7)
+    bench.ring(8, 2.8, SIGN, (50, 13, 2.6), flat=0.7)
+    for look, less, near in ((CUT, 0, 1.6), (SIGN, 1.8, 3.2)):
+        bench.box((4.8 - less, 32 - less, 3.4), look, (50, -9, near), bevel=0.8)
+        bench.box((23 - less, 4.8 - less, 3.4), look, (50, 2.5, near), bevel=0.8)
+    lines = [[(72, 6), (79, 14), (90, 14), (100, 6)], [(72, 6), (80, -1), (91, -1), (100, 6)], [(73, 17), (82, 22), (92, 21), (101, 13)]]
+    lines += [[(84, -1), (83, -13), (78, -22)], [(90, -1), (96, -14), (92, -21), (87, -17), (91, -13)]]
+    lines += [[(108 + 6 * i, 22 - row * 8 + (3 if i % 2 else -3)) for i in range(9)] for row in range(3)]
+    for line in lines:
+        bench.cord([(*at, 2) for at in line], 3.9, CUT)
+        bench.cord([(*at, 3.2) for at in line], 2.4, SIGN)
+    bench.disc(5.2, 3, TURQUOISE, (86, 6.4, 3.4))
+    bench.disc(4.2, 3, GEM, (86, 6.4, 4.6))
+    # A torch stands past the right end.
+    bench.stage.lamp("torch", np.array(bench.spot((196, 4, 46))) / UNIT, 90, 8, reach=700)
     for turn, big in ((0, 1.0), (1, 0.8), (2, 0.6)):
         lump = bench.ball((92 * big, 44 * big, 26), GRAINS, (136 - turn * 31, -42 + turn * -3, 2), 4)
         bench.rough(lump, 2.2, 8, 13)

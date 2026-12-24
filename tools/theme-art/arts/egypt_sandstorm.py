@@ -7,12 +7,18 @@ from scipy import ndimage
 import clouds
 import kit
 import mix
+import scenes
 from scenes import egypt_sandstorm as theme
+from tf_places import looking
 
 LIGHT = {mode: {name: lamp for name, lamp in lamps.items() if name != "torch"} for mode, (lamps, _) in theme.LOOK.items()}
-TORCH = {"night": ("#ffa04c", 0.145), "day": ("#ffa04a", 0.015)}
-# The jackals stand against the disc: dark stone with a bright edge.
-STONE = {"night": {"rim": ("#8fe0dc", 0.9)}, "day": {"sky": ("#c98f5c", 0.36), "sun": ("#ffc880", 0.34), "rim": ("#fff0cc", 1.5)}}
+TORCH = {"night": ("#ffa04c", 0.145), "day": ("#ffa04a", 0.006)}
+LOW = {"night": TORCH["night"], "day": ("#ffa04a", 0)}
+# The jackals stand against the disc: dark stone with a bright edge. By day a
+# light of their own from the front left shows how long their noses are.
+STONE = {"night": {"rim": ("#8fe0dc", 0.9)}, "day": {"sky": ("#c98f5c", 0.48), "sun": ("#ffc880", 0.16), "rim": ("#fff0cc", 1.5), "face": ("#ffdba2", 0.9)}}
+# How large the flames are.
+FLAME = {"night": 1, "day": 0.72}
 FLICKER = {"night": ("#ff8a30", 0.2), "day": ("#ffa04a", 0.03)}
 FOG = {"night": ("#17505a", 1300, 9000), "day": ("#dcab66", 1500, 14000)}
 HAZE = {"night": ("#1d626b", 3500, 15000), "day": ("#dba75c", 4000, 17000)}
@@ -31,6 +37,8 @@ SOFT = ("storm", "lamp-a")
 STILL = {"lamp-a": 0.7}
 PALMS = {"page": ("palm-2", "palm-1"), "banner": ("palm-4", "palm-5", "palm-6")}
 BAKED = ("storm", "flames", "sand", *theme.PALMS)
+# The brightest stone on the name plate at night.
+DIM = 0.47
 CROPS = {
     "thumb": ("tile", 0, 0, 960),
     "backdrop": ("tile", 330, 60, 420),
@@ -53,8 +61,17 @@ def cover(view, mode):
     yaw, pitch, radius = DISC[view.name]
     yaw, pitch = np.radians(yaw), np.radians(pitch)
     aim = np.array([np.cos(yaw) * np.cos(pitch), np.sin(yaw) * np.cos(pitch), np.sin(pitch)])
-    off = np.degrees(np.arccos(np.clip(way @ aim, -1, 1))) / radius
-    disc = np.clip((1 - off) * radius * view.width / 260, 0, 1) * (1 - 0.1 * np.clip(dust, -1, 1))
+    # A true circle on the picture: the camera would draw it out near the edge.
+    asked = scenes.view(theme, view.name)
+    turn = looking((0, 0, 0), asked["yaw"], asked["pitch"])[:3, :3]
+    ahead = -aim @ turn[:, 2]
+    long = wide / 2 / np.tan(np.radians(asked["fov"]) / 2) / asked["over"]
+    middle = wide / 2 + aim @ turn[:, 0] / ahead * long, tall / 2 - aim @ turn[:, 1] / ahead * long
+    big = long * np.tan(np.radians(radius)) / ahead**1.5
+    rows, columns = np.mgrid[0:tall, 0:wide] + 0.5
+    off = np.hypot(columns - middle[0], rows - middle[1]) / big
+    print(f"{view.name} disc: {middle[0]:.0f}, {middle[1]:.0f}, radius {big:.0f}")
+    disc = np.clip((1 - off) * big / 3.5, 0, 1) * (1 - 0.1 * np.clip(dust, -1, 1))
     worn = 1 + 0.2 * mix.noise(view.size, tall * 0.12, tall * 0.1, 35)
     ring = np.exp(-np.maximum(off - 1, 0) * 1.5) + 0.5 * np.exp(-np.maximum(off - 1, 0) * 0.5)
     if mode == "night":
@@ -158,8 +175,6 @@ def storm(view, mode):
 
 def spot_of(view, place):
     """Where a place of the map is in a view, and how many pixels a unit is."""
-    from tf_places import looking
-
     asked = theme.VIEWS[view.name]
     over = {"page": 1.08, "banner": 1.08}.get(view.name, 1)
     turn = looking((0, 0, 0), asked["yaw"], asked["pitch"])
@@ -228,7 +243,7 @@ def standing(view, mode):
     parts, plain = [], {}
     for name in ("land", "hero", "guard"):
         if name in view.names:
-            plain[name] = view.fog(name, view.light(name, {**LIGHT[mode], **(STONE[mode] if name != "land" else {}), "torch": TORCH[mode]}), *FOG[mode])
+            plain[name] = view.fog(name, view.light(name, {**LIGHT[mode], **(STONE[mode] if name != "land" else {}), "torch": TORCH[mode], "low": LOW[mode]}), *FOG[mode])
             parts.append((view.shown(name, plain[name]), view.depth(name)))
     return parts, plain
 
@@ -239,11 +254,34 @@ def leaves(mode):
     return {**LIGHT[mode], "sky": (colour, strength * (1.9 if mode == "day" else 1.4)), "torch": TORCH[mode]}
 
 
+def plate(view, mode):
+    """The slab. At night the site puts a veil of 70% over it, so the signs
+    burn and the torch past its right end is stronger than it looks here."""
+    across = ((np.arange(view.width) + 0.5) / view.width)[None, :, None]
+    if mode == "day":
+        stone = view.light("slab", {"sky": ("#f6e3c0", 1.1), "sun": ("#fff0d0", 1.2), "signs": ("#4f2f14", 0.5), "gem": ("#1fa39c", 0.6)})
+        # Sand fills the lines behind the name: it has to read on them.
+        filled = np.clip((0.622 - across) / 0.015, 0, 1)
+        return view.shown("slab", np.maximum(stone, 0.62 * kit.halo(stone, view.height / 8) * filled))[..., :3]
+    stone = view.light("slab", {"sky": ("#6a93d6", 0.6), "sun": ("#a6c4f2", 0.62)})
+    # Its light ends where the name begins.
+    near = np.clip((across - 0.5) / 0.4, 0, 1) ** 1.5
+    stone = stone * (1 - 0.8 * near) + view.light("slab", {"torch": ("#ff6416", 0.13)}) * near
+    signs, gem = (view.light("slab", {name: ("#ffffff", 1)}).max(-1, keepdims=True) for name in ("signs", "gem"))
+    fire = signs * mix.rgb("#ff4e06") + gem * mix.rgb("#00d8bc") * 0.75
+    air = kit.halo(fire, 5) * 0.4 + kit.halo(fire, 16) * 0.3
+    out = view.shown("slab", stone + fire + air)[..., :3]
+    # A long name reaches over the lit sand and the signs: never too bright, and
+    # flat embers with no yellow core.
+    bright = out @ np.array([0.3, 0.59, 0.11])[:, None] / DIM
+    out = out / np.where(gem > 0.05, 1, np.maximum(bright, 1))
+    burn = np.clip(signs * 1.6, 0, 1)
+    return out * (1 - burn) + mix.srgb(mix.rgb("#ff4c04")) * burn
+
+
 def layers(art, view, mode):
     if view.name == "slab":
-        lamps = {"sky": ("#f6e3c0", 1.1), "sun": ("#fff0d0", 1.2)} if mode == "day" else {"sky": ("#6a93d6", 0.6), "sun": ("#a6c4f2", 0.62)}
-        return {"sky": view.shown("slab", view.light("slab", lamps))[..., :3]}
-    night = mode == "night"
+        return {"sky": plate(view, mode)}
     out = {"sky": mix.screen(cover(view, mode), 1.05)}
     far = view.shown("far", view.fog("far", view.light("far", LIGHT[mode]), *HAZE[mode]))
     # Dust lies over the dunes and hides the feet of the pyramids.
@@ -255,22 +293,21 @@ def layers(art, view, mode):
     parts, plain = standing(view, mode)
     out["hill"] = mix.join(parts).astype(np.float32)
     nearest = np.minimum.reduce([depth for _, depth in parts])
-    lamps = [(view.added(name, light, view.light(name, {"torch": FLICKER[mode]})) * (view.depth(name) <= nearest + 1), view.depth(name)) for name, light in plain.items()]
+    lamps = [(view.added(name, light, view.light(name, {"torch": FLICKER[mode], "low": FLICKER[mode] if mode == "night" else LOW[mode]})) * (view.depth(name) <= nearest + 1), view.depth(name)) for name, light in plain.items()]
     out["lamp-a"] = mix.join(lamps).astype(np.float32)
     for name in theme.PALMS:
         if name in view.names:
             palm = view.shown(name, view.fog(name, view.light(name, leaves(mode)), *FOG[mode]))
             palm[..., 3:] *= view.depth(name) < nearest
             out[name] = palm
-    if night:
-        fire, burning = flames()[1], np.zeros((view.height, view.width, 4), np.float32)
-        for x, y, size, z in theme.FIRES:
-            across, down, scale = spot_of(view, (x, y, z))
-            if scale > 0 and 0 < across < view.width:
-                wide = max(6, round(26 * size * scale))
-                one = mix.fit(fire, (wide, round(wide * 112 / 64)))
-                burning = mix.put(burning, mix.place(view.size, one, (across - wide / 2, down - one.shape[0] * 0.9)))
-        out["flames"] = burning.astype(np.float32)
+    fire, burning = flames()[1], np.zeros((view.height, view.width, 4), np.float32)
+    for x, y, size, z in theme.FIRES:
+        across, down, scale = spot_of(view, (x, y, z))
+        if scale > 0 and 0 < across < view.width:
+            wide = max(6, round(26 * size * scale * FLAME[mode]))
+            one = mix.fit(fire, (wide, round(wide * 112 / 64)))
+            burning = mix.put(burning, mix.place(view.size, one, (across - wide / 2, down - one.shape[0] * 0.9)))
+    out["flames"] = burning.astype(np.float32)
     out["sand"] = blown(view, mode)
     return out
 
