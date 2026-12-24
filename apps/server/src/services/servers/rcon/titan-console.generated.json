@@ -3123,6 +3123,14 @@
 			"plugin": "titan-robotweapons"
 		},
 		{
+			"default": "1",
+			"description": "Players find weapons with random stats while they play, in every mode (#1838): 0 off, 1 on",
+			"max": "1",
+			"min": "0",
+			"name": "titan_weaponfinds",
+			"plugin": "titan-robotweapons"
+		},
+		{
 			"default": "0",
 			"description": "A bot plays for AFK players (#1417): 0 off, 1 on",
 			"max": "1",

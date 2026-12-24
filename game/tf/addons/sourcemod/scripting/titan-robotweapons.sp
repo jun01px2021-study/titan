@@ -36,6 +36,10 @@
 // theirs more often, and better ones (#1830). Its name has the kind in it, and the
 // weapon of an Australium robot has TF2's own gold where there is one.
 //
+// Players also find weapons with random stats while they play, in every mode
+// (#1838): the site rolls them for each block of active play, straight into the
+// titan inventory.
+//
 // Server side only: a stock weapon entity with item attributes
 // (tf2attributes, tf_econ_data), a prop with the stock model, a tf_glow, an
 // annotation and a point_worldtext with the name.
@@ -48,7 +52,8 @@
 // weapons picked on titan.tf), equip (a custom weapon into the hands), pvp and
 // pvp-rules (where loadout weapons are off, their limits against players), regive (all of them after a spawn or resupply), wear (durability,
 // the name on the screen), pickup (the pickup key, the titan inventory), letgo (the drop key and
-// !dropweapon), own-rules, own and own-menu ("use my own TF2 weapon" per slot, #1851).
+// !dropweapon), own-rules, own and own-menu ("use my own TF2 weapon" per slot, #1851),
+// finds and finds-pure (weapons found while playing, #1838).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -65,8 +70,11 @@
 #include <titan/giant>
 #include <titan/letgo>
 #include <titan/menu>
+#include <titan/nopay>
 #undef REQUIRE_PLUGIN
+#include <titan/afk>
 #include <titan/api>
+#include <titan/autoplay>
 #include <titan/chat>
 #include <titan/found-weapon>
 #include <titan/modes>
@@ -88,6 +96,7 @@
 #include "titan-robotweapons/pvp-rules.sp"
 #include "titan-robotweapons/own-rules.sp"
 #include "titan-robotweapons/kind-rules.sp"
+#include "titan-robotweapons/finds-pure.sp"
 
 ConVar g_cvEnabled;
 ConVar g_cvChance;
@@ -112,6 +121,7 @@ bool g_bAttrib;
 #include "titan-robotweapons/letgo.sp"
 #include "titan-robotweapons/own.sp"
 #include "titan-robotweapons/own-menu.sp"
+#include "titan-robotweapons/finds.sp"
 
 public Plugin myinfo =
 {
@@ -149,6 +159,7 @@ public void OnPluginStart()
 	g_cvLoadout = CreateConVar("titan_robotweapons_loadout", "1",
 		"Custom weapons picked in the titan.tf loadout (#1349): 0 off, 1 on but in modes with their own weapons and matches, 2 on everywhere", _, true, 0.0, true, 2.0);
 	Kinds_Start();
+	Finds_Start();
 	AutoExecConfig(true, "titan-robotweapons");
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);

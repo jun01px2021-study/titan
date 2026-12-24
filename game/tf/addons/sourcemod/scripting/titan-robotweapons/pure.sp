@@ -249,7 +249,9 @@ RobotWeaponSource RobotWeapon_SourceOfName(const char[] name)
 	{
 		return RobotWeaponSource_Giant;
 	}
-	return StrEqual(name, "robot") ? RobotWeaponSource_Robot : RobotWeaponSource_None;
+	// Found while playing or out of a chest (#1838): it wears as a robot's weapon does.
+	bool wears = StrEqual(name, "robot") || StrEqual(name, "find") || StrEqual(name, "chest");
+	return wears ? RobotWeaponSource_Robot : RobotWeaponSource_None;
 }
 
 /**

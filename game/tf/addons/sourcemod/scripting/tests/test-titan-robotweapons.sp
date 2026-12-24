@@ -15,7 +15,9 @@
 #include "../titan-robotweapons/pvp-rules.sp"
 #include "../titan-robotweapons/own-rules.sp"
 #include "../titan-robotweapons/kind-rules.sp"
+#include "../titan-robotweapons/finds-pure.sp"
 #include "robotweapons-copies.sp"
+#include "robotweapons-finds.sp"
 #include "robotweapons-found.sp"
 #include "robotweapons-kinds.sp"
 #include "robotweapons-place.sp"
@@ -84,6 +86,7 @@ public void OnPluginStart()
 	Tests_Run("RobotKind_Owner", Test_KindOwner);
 	Tests_Run("RobotKind_Gild", Test_KindGold);
 	Tests_Run("which weapon makes room", Test_DropReplace);
+	Tests_Finds();
 	Tests_End();
 }
 
