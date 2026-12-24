@@ -42,6 +42,7 @@ describe("be the horsemann, be the merasmus and be legend I to VII", () => {
 			expect(item.price).toBe(HORSEMANN_EGG.price);
 			expect(item.quality).toBe(HORSEMANN_EGG.quality);
 			expect(item.description).toContain("refused and not spent");
+			expect(item.description).toContain("Both teams can fight you");
 		}
 		expect(PLAYER_BOSS_ITEMS.slice(2).map((i) => i.image)).toEqual(
 			LEGEND_EGG_ITEMS.map((i) => i.image)
