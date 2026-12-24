@@ -10,6 +10,7 @@ void Cache_Reset(int client)
 	g_Settings[client].lowPerformance = false;
 	g_Settings[client].contentOff = false;
 	g_Settings[client].seasonalMusic = false; // until the settings say otherwise: some players turned it off
+	g_Settings[client].entranceThemes = false; // the same
 	g_Settings[client].volume = 1.0;
 	for (int i = 0; i < EFFECT_SLOTS; i++)
 	{
@@ -41,6 +42,9 @@ void Cache_Reset(int client)
 	g_fUpgradeMusicLength[client] = 0.0;
 	g_sUpgradeMusicName[client][0] = '\0';
 	g_sUpgradeMusicQuality[client][0] = '\0';
+	g_sEntranceTheme[client][0] = '\0';
+	g_fEntranceThemeLength[client] = 0.0;
+	g_sSpraySound[client][0] = '\0';
 }
 
 /** A looping music function, "<sound>,<loop length in seconds>". */
@@ -55,6 +59,16 @@ static void Cache_Music(int client, const char[] key, char[] sound, float &lengt
 		length = StringToFloat(parts[1]);
 		Cache_SlotString(client, key, "name", name, EFFECT_NAME_LEN);
 		Cache_SlotString(client, key, "quality", quality, 32);
+	}
+}
+
+/** The file of a slot whose items are listed in stocksounds.sp. */
+static void Cache_StockSound(int client, const char[] key, char[] file, float &length)
+{
+	char itemFunction[EFFECT_FN_LEN];
+	if (Cache_SlotString(client, key, "function", itemFunction, sizeof(itemFunction)))
+	{
+		StockSound_Find(key, itemFunction, file, EFFECT_FN_LEN, length);
 	}
 }
 
@@ -101,6 +115,7 @@ void Cache_Load(int client)
 	g_Settings[client].lowPerformance = Titan_IsLowPerformance(client);
 	g_Settings[client].contentOff = Titan_IsContentOff(client);
 	g_Settings[client].seasonalMusic = Cache_Setting(client, "seasonalMusic", true);
+	g_Settings[client].entranceThemes = Cache_Setting(client, "entranceThemes", true);
 	int volume = 100;
 	if (TitanAPI_GetSetting(client, "volume", volume))
 	{
@@ -146,5 +161,8 @@ void Cache_Load(int client)
 		g_sSpawnMusicName[client], g_sSpawnMusicQuality[client]);
 	Cache_Music(client, "upgrademusic", g_sUpgradeMusic[client], g_fUpgradeMusicLength[client],
 		g_sUpgradeMusicName[client], g_sUpgradeMusicQuality[client]);
+	Cache_StockSound(client, "entrancetheme", g_sEntranceTheme[client], g_fEntranceThemeLength[client]);
+	float sprayLength; // only a theme needs its length
+	Cache_StockSound(client, "spraysound", g_sSpraySound[client], sprayLength);
 	Worn_Note(client);
 }

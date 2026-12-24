@@ -18,8 +18,8 @@ void Sound_Precache(const char[] sound)
 	}
 }
 
-/** Only to `client` (REM, previews). */
-void Sound_ToClient(const char[] sound, int client, const char[] fallback = "")
+/** Only to `client` (REM, previews, entrance themes), at `scale` of their volume. */
+void Sound_ToClient(const char[] sound, int client, const char[] fallback = "", float scale = 1.0)
 {
 	if (!Effects_IsHuman(client))
 	{
@@ -28,11 +28,11 @@ void Sound_ToClient(const char[] sound, int client, const char[] fallback = "")
 	if (!g_Settings[client].mute)
 	{
 		Sound_Precache(sound);
-		EmitSoundToClient(client, sound, _, _, _, _, g_Settings[client].volume, 100);
+		EmitSoundToClient(client, sound, _, _, _, _, g_Settings[client].volume * scale, 100);
 	}
 	else if (fallback[0] != '\0')
 	{
-		EmitSoundToClient(client, fallback, _, _, _, _, g_Settings[client].volume, 100);
+		EmitSoundToClient(client, fallback, _, _, _, _, g_Settings[client].volume * scale, 100);
 	}
 }
 

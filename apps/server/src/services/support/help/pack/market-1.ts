@@ -312,6 +312,7 @@ You have 8 presets, **A** to **H**, each with its own set of equipped items. Swi
 | Consumables, Battle Cries, Emotes, Sprays, REMs, Passive Name Tags, Chat Bubbles | 8 each |
 | Name Tag (before and after your name), Name Paint, Chat Paint, Badge, Trail, Dispenser Music | 1 each |
 | Taunt Music, Ubercharge Music, Charge Reactions, Death Cry, Medic Call | 1 each |
+| Entrance Theme (played when you join), Spray Sound (played when you spray) | 1 each |
 | Death Ragdoll (your own body, and the players you kill) | 1 each |
 | AFK Sprite (over your head while you are AFK; the moon when empty) | 1 |
 | Medal (a level medal, worn on your character) | 1 |

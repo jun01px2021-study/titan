@@ -124,6 +124,8 @@ export const gameSettingsSchema = z
 		dropGems: zeroTo(3),
 		dropLucky: zeroTo(3),
 		dropXp: zeroTo(3),
+		// Hears the themes of players who join (#303)
+		entranceThemes: z.boolean(),
 		// Footprints, by the number of the shared list (#1494)
 		footprints: zeroTo(18),
 		// Rainbow outline and the Titan+ sizes; 0 is the normal size (#1376)

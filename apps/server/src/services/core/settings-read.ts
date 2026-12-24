@@ -98,6 +98,7 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		// upgrade order (#1327), the contract summary (#347) and the level HUD's place (#120).
 		buildingHats: stored?.buildingHats ?? true,
 		contractSummary: stored?.contractSummary ?? true,
+		entranceThemes: stored?.entranceThemes ?? true,
 		footprints: stored?.footprints ?? 0,
 		killstreakAmount: stored?.killstreakAmount ?? 0,
 		killstreakEffect: stored?.killstreakEffect ?? 0,

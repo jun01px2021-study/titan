@@ -302,6 +302,9 @@ export const PLAYER_SETTINGS = [
 			description: "Hear the sounds players start from chat.",
 		}),
 		flag("saySoundsChat", "Say Sound Messages", true),
+		flag("entranceThemes", "Entrance Themes", true, {
+			description: "Hear the themes of players who join.",
+		}),
 		flag("seasonalMusic", "Seasonal Spawn Music", true, {
 			description:
 				"TF2's own holiday music in your spawn room. Only during seasonal events.",

@@ -77,6 +77,7 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	"Description Tag": staff("What it does when used is built into the site."),
 	"Dispenser Theme": made("sounds", "dispenser-theme"),
 	Emote: made("effects"),
+	"Entrance Theme": staff("A sound of TF2 itself, so it needs no new file."),
 	"Event Coin": staff("Handed out for taking part in an event."),
 	"Gravestone Message": made("effects", "gravestone-message"),
 	"Hud Title": made("titles", "hud-title"),
@@ -105,6 +106,7 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	),
 	"Spawn Music": made("sounds", "spawn-music"),
 	"Spectator Tag": made("chat", "spectator-tag"),
+	"Spray Sound": staff("A sound of TF2 itself, so it needs no new file."),
 	"Strange Count Transfer Tool": staff(
 		"What it does when used is built into the site."
 	),

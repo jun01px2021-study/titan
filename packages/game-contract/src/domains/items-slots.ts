@@ -103,6 +103,10 @@ export const LOADOUT_SLOTS: Readonly<Record<string, LoadoutSlotSpec>> =
 		// The level medal worn on the chest (@hype/contracts/worn-medals, #204).
 		// Never random.
 		same("medal", 86, "Medal"),
+		// Sounds of the owner's entrance and sprays
+		// (@hype/contracts/entrance-spray-sounds, #303, #306).
+		same("entrancetheme", 87, "Entrance Theme"),
+		same("spraysound", 88, "Spray Sound"),
 		...numbered(
 			"battlecall",
 			"Battle Cry",

@@ -1,8 +1,8 @@
 // Natives of titan-effects (items domain, docs/game/ARCHITECTURE.md §10.1, §15.2).
 // Item effects that other plugins trigger: the inventory's "Use"
 // button (titan-items), the spray consumable, the Encore Ticket's REM check
-// and the Emote Enlarger (titan-consumables). titan-hud plays the effect of an Unusual emote or
-// AFK sprite around it.
+// and the Emote Enlarger (titan-consumables), the Entrance Theme of a joining
+// player (titan-players). titan-hud plays the effect of an Unusual emote or AFK sprite around it.
 // Optional dependency: include with REQUIRE_PLUGIN undefined and guard calls
 // with LibraryExists(TITAN_EFFECTS_LIBRARY).
 #if defined _titan_effects_included
@@ -57,6 +57,13 @@ native void TitanEffects_SetRoyaleEmote(int client, int effect);
 /** What TitanEffects_SetRoyaleEmote last set for the client, ROYALE_NONE without one. */
 native int TitanEffects_GetRoyaleEmote(int client);
 
+/**
+ * Play the client's Entrance Theme (titantf/titan#303) to the players who hear
+ * them, once for a join: titan-players calls it with the "joined from" line.
+ * Returns false when they wear none or theirs played moments ago.
+ */
+native bool TitanEffects_PlayEntranceTheme(int client);
+
 public SharedPlugin __pl_titan_effects =
 {
 	name = TITAN_EFFECTS_LIBRARY,
@@ -78,5 +85,6 @@ public void __pl_titan_effects_SetNTVOptional()
 	MarkNativeAsOptional("TitanEffects_EnlargeEmote");
 	MarkNativeAsOptional("TitanEffects_SetRoyaleEmote");
 	MarkNativeAsOptional("TitanEffects_GetRoyaleEmote");
+	MarkNativeAsOptional("TitanEffects_PlayEntranceTheme");
 }
 #endif

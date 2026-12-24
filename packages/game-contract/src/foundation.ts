@@ -44,6 +44,7 @@ export const GAME_SETTINGS_SHAPE = {
 	dropGems: small,
 	dropLucky: small,
 	dropXp: small,
+	entranceThemes: flag,
 	footprints: z.number().int().min(0).max(18),
 	fov: z.number().int().min(0).max(130),
 	globalChat: flag,

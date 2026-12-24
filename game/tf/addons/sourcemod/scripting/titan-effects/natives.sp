@@ -9,6 +9,7 @@ void Natives_Register()
 	CreateNative("TitanEffects_EnlargeEmote", Native_EnlargeEmote);
 	CreateNative("TitanEffects_SetRoyaleEmote", Native_SetRoyaleEmote);
 	CreateNative("TitanEffects_GetRoyaleEmote", Native_GetRoyaleEmote);
+	CreateNative("TitanEffects_PlayEntranceTheme", Native_PlayEntranceTheme);
 }
 
 static int Native_Client(int param)
@@ -61,6 +62,11 @@ public any Native_SetRoyaleEmote(Handle plugin, int numParams)
 public any Native_GetRoyaleEmote(Handle plugin, int numParams)
 {
 	return g_iRoyale[Native_Client(1)];
+}
+
+public any Native_PlayEntranceTheme(Handle plugin, int numParams)
+{
+	return Entrance_Play(Native_Client(1));
 }
 
 public any Native_HeadSprite(Handle plugin, int numParams)

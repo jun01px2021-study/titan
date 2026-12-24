@@ -34,6 +34,7 @@ enum struct ViewerSettings
 	bool lowPerformance;      // sees no trails (titan/lowperf.inc)
 	bool contentOff;          // sees no emotes: outdated content (#1442)
 	bool seasonalMusic;       // TF2's holiday music in spawn rooms (#162)
+	bool entranceThemes;      // hears the themes of players who join (#303)
 	float volume;
 }
 
@@ -67,6 +68,10 @@ char g_sUpgradeMusic[MAXPLAYERS + 1][EFFECT_FN_LEN];
 float g_fUpgradeMusicLength[MAXPLAYERS + 1];
 char g_sUpgradeMusicName[MAXPLAYERS + 1][EFFECT_NAME_LEN];
 char g_sUpgradeMusicQuality[MAXPLAYERS + 1][32];
+/* Files of the two sounds of stocksounds.sp, "" = none. */
+char g_sEntranceTheme[MAXPLAYERS + 1][EFFECT_FN_LEN];
+float g_fEntranceThemeLength[MAXPLAYERS + 1];
+char g_sSpraySound[MAXPLAYERS + 1][EFFECT_FN_LEN];
 
 /** SF2 ghost check (optional native of the Slender Fortress plugin). */
 native bool SF2_IsClientInGhostMode(int client);

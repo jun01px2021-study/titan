@@ -7,7 +7,8 @@
 //   `connectNotifications` setting ("Connects", default on); the pink suffix
 //   when they joined from their server favourites. A Join Location item names
 //   its own place instead of the country (#304);
-//   The joining player then gets the Titan+ line (plus.sp).
+//   The joining player then gets the Titan+ line (plus.sp), and their Entrance
+//   Theme item plays for the server (#303, titan-effects/entrance.sp).
 // Map changes are not announced: the players carried over by a map change
 // (TitanAPI_OnPlayerUnloading with mapChange) are remembered by IP for a few
 // minutes and skipped when they reconnect on the new map.
@@ -157,5 +158,10 @@ public Action Timer_ConnectMessage(Handle timer, int userid)
 		}
 	}
 	Plus_PrintLine(client);
+	// Here, so once for a join and never after a map change (#303).
+	if (GetFeatureStatus(FeatureType_Native, "TitanEffects_PlayEntranceTheme") == FeatureStatus_Available)
+	{
+		TitanEffects_PlayEntranceTheme(client);
+	}
 	return Plugin_Stop;
 }

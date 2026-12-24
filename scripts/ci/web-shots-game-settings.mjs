@@ -9,6 +9,7 @@ const all = (names, value) =>
 
 const ON = `afkAutoplay afkServerOffer autoUpdateContent botChat buildingHats bunnyHop
 challengeNotifications chatBubbles connectNotifications contractSummary
+entranceThemes
 feedAchievements feedAdvent feedAnniversaries feedBattlepass feedBirthday
 feedBounties feedCards feedClimb feedCoinflips feedCollection feedCommunity
 feedContracts feedCrafting feedDrops feedFlair feedGuildFounded

@@ -46,6 +46,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 		"Equip it to loop its music from every dispenser you build, until the dispenser is gone.",
 	Emote:
 		"Express yourself on the battlefield. Equip it to an emote slot, then show it above your head in game by typing em in the console.",
+	"Entrance Theme":
+		"Equip it to play its sound for everyone on the server when you join in game. It does not play again when the map changes.",
 	"Event Coin": "A keepsake from a community event.",
 	"Gravestone Message":
 		"Equip it to leave a gravestone with its message where you die in game. Players near the stone see it above the stone.",
@@ -85,6 +87,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 		"Equip it to loop its music for you while you are in your team's spawn room in game. It stops when you leave.",
 	"Spectator Tag":
 		"Equip it to show its tag instead of *SPEC* in front of your name in game chat while you spectate.",
+	"Spray Sound":
+		"Equip it to play its sound in place of the spray can when you spray in game.",
 	"Strange Count Transfer Tool":
 		"Use it to move all kills of one Strange item you own to another Strange copy of the same item.",
 	Strangifier:

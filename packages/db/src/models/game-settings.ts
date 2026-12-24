@@ -24,6 +24,7 @@ export const gameSettingsSchema = new Schema(
 		dropGems: { default: 1, type: Number }, // dropgems
 		dropLucky: { default: 1, type: Number }, // droplucky
 		dropXp: { default: 1, type: Number }, // dropxp
+		entranceThemes: { type: Boolean }, // (new) themes of players who join, on unless turned off (#303)
 		footprints: { max: 18, min: 0, type: Number }, // (new) footprints, 0 off, 18 random
 		fov: { default: 0, max: 130, min: 0, type: Number }, // (new) field of view on every server, 0 = the game's own
 		globalChat: { default: true, type: Boolean }, // globalchat

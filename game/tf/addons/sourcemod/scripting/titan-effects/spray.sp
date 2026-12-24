@@ -119,7 +119,7 @@ public bool Spray_TraceFilter(int entity, int mask, int client)
 	return entity != client && (entity > MaxClients || entity == 0);
 }
 
-/** Legacy Client_Spray: world decal where the player aims + hologram sound. */
+/** Legacy Client_Spray: world decal where the player aims + hologram sound (or their Spray Sound). */
 void Spray_Place(int client, const char[] itemFunction)
 {
 	if (!IsPlayerAlive(client) || !Voice_IsSafeName(itemFunction))
@@ -169,7 +169,14 @@ void Spray_Place(int client, const char[] itemFunction)
 		return;
 	}
 	TE_Send(viewers, total);
+	// The sprayer's Spray Sound item instead, for who hears item sounds (#306).
+	int[] others = new int[MaxClients];
+	int left = SpraySound_Play(client, viewers, total, others);
+	if (left == 0)
+	{
+		return;
+	}
 	// Emitted twice on purpose (legacy: doubles the loudness of a quiet sample).
-	EmitSound(viewers, total, SOUND_SPRAY, client, SNDCHAN_BODY, _, _, 1.0, 100);
-	EmitSound(viewers, total, SOUND_SPRAY, client, SNDCHAN_BODY, _, _, 1.0, 100);
+	EmitSound(others, left, SOUND_SPRAY, client, SNDCHAN_BODY, _, _, 1.0, 100);
+	EmitSound(others, left, SOUND_SPRAY, client, SNDCHAN_BODY, _, _, 1.0, 100);
 }

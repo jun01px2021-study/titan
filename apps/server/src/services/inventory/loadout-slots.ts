@@ -16,6 +16,12 @@ import {
 	KILL_RAGDOLL_SLOT_ID,
 	KILL_RAGDOLL_SLOT_LABEL,
 } from "@hype/contracts/death-ragdolls";
+import {
+	ENTRANCE_THEME_ITEM_TYPE,
+	ENTRANCE_THEME_SLOT_ID,
+	SPRAY_SOUND_ITEM_TYPE,
+	SPRAY_SOUND_SLOT_ID,
+} from "@hype/contracts/entrance-spray-sounds";
 import { ITEM_EFFECT_SLOTS, itemEffectOf } from "@hype/contracts/item-effects";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
 import {
@@ -120,6 +126,19 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		label: WORN_MEDAL_SLOT_LABEL,
 		slot: WORN_MEDAL_SLOT_ID,
 	},
+	// Sounds of the owner's entrance (#303) and sprays (#306).
+	{
+		category: ENTRANCE_THEME_ITEM_TYPE,
+		group: "Reactions",
+		label: ENTRANCE_THEME_ITEM_TYPE,
+		slot: ENTRANCE_THEME_SLOT_ID,
+	},
+	{
+		category: SPRAY_SOUND_ITEM_TYPE,
+		group: "Reactions",
+		label: SPRAY_SOUND_ITEM_TYPE,
+		slot: SPRAY_SOUND_SLOT_ID,
+	},
 	{
 		category: "Taunt Reaction",
 		group: "Reactions",
@@ -219,6 +238,8 @@ const EQUIPPABLE_TYPES = new Set([
 	DEATH_RAGDOLL_ITEM_TYPE,
 	AFK_SPRITE_ITEM_TYPE,
 	MEDAL_ITEM_TYPE,
+	ENTRANCE_THEME_ITEM_TYPE,
+	SPRAY_SOUND_ITEM_TYPE,
 ]);
 
 /**

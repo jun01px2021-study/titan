@@ -69,6 +69,10 @@ const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 	deathRagdoll: { example: "Burning", source: "titan-cosmetics/ragdolls.sp" },
 	dispenserTheme: { example: "2040,184", source: "titan-effects/dispenser.sp" },
 	emote: { example: "kappa", source: "titan-effects/emote.sp" },
+	entranceTheme: {
+		example: "ship_horn",
+		source: "titan-effects/stocksounds.sp",
+	},
 	expPack: { example: "Item_EXPPack1000", source: "services/inventory/use.ts" },
 	giftCard: { example: "Item_Gift10", source: "services/inventory/use.ts" },
 	medicCry: { example: "749", source: "titan-effects/mediccry.sp" },
@@ -81,6 +85,10 @@ const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 	spawnMusic: {
 		example: "xmas_jingle_bells,77.14",
 		source: "titan-effects/spawnmusic.sp",
+	},
+	spraySound: {
+		example: "banana_slip",
+		source: "titan-effects/stocksounds.sp",
 	},
 	taunt: {
 		example: "floss",

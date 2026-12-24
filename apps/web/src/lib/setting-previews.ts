@@ -279,6 +279,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	autoSeed: PLAY,
 	bodySize: IN_GAME,
 	bunnyHop: PLAY,
+	entranceThemes: SOUND,
 	glow: IN_GAME,
 	handSize: IN_GAME,
 	headSize: IN_GAME,

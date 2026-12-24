@@ -53,6 +53,7 @@
 #include <titan/items>
 #include <titan/skin-copy>
 #include <titan/hud>
+#include <titan/effects>
 #define REQUIRE_PLUGIN
 
 #include "titan-players/globals.sp"

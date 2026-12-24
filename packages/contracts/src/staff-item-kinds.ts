@@ -79,6 +79,8 @@ export const ITEM_KIND_IDS = [
 	"spawnMusic",
 	"upgradeMusic",
 	"saySound",
+	"entranceTheme",
+	"spraySound",
 	"consumable",
 	"chest",
 	"giftCard",

@@ -95,6 +95,9 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 		picture: "The emote as players see it in game.",
 		staffStep: "Its picture goes into the game files first.",
 	},
+	"Entrance Theme": closed(
+		"These are sounds TF2 already has. Make a Battle Cry with your own sound instead."
+	),
 	"Event Coin": closed("It is handed out for taking part in an event."),
 	"Gravestone Message": DESIGNER,
 	"Hud Title": DESIGNER,
@@ -154,6 +157,9 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 	},
 	"Spawn Music": DESIGNER,
 	"Spectator Tag": DESIGNER,
+	"Spray Sound": closed(
+		"These are sounds TF2 already has. Make a Battle Cry with your own sound instead."
+	),
 	"Strange Count Transfer Tool": closed(
 		"What it does when used is built into the site."
 	),
