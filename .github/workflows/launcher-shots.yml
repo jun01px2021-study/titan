@@ -11,6 +11,11 @@
 # part and then the rest, with pictures (scripts/ci/launcher-collections.mjs).
 # `mods` installs a real GameBanana mod, turns it off and on and removes it, and
 # shoots Home and Downloads in Low performance mode (scripts/ci/launcher-mods.mjs).
+# `modfiles` installs a 7z, a rar with two looks and the 55 MB mod 25900
+# (scripts/ci/launcher-mod-files.mjs).
+# `tools` uses a hit and a kill sound, TF2's settings and the price of a key;
+# with `join` too, Play then starts TF2 with those settings
+# (scripts/ci/launcher-tools.mjs).
 # `core` gets Titan Core on this clean machine and compares every file on disk
 # with the live list (scripts/ci/launcher-core.mjs).
 # `join` presses Join and Play everywhere, with a stand-in for Steam that writes
@@ -52,6 +57,14 @@ on:
         default: false
       mods:
         description: "Also install a real GameBanana mod, and Low performance mode"
+        type: boolean
+        default: false
+      modfiles:
+        description: "Also a 7z mod, a rar with two looks and the 55 MB mod 25900"
+        type: boolean
+        default: false
+      tools:
+        description: "Also the TF2 tools: sounds, game settings and the key price"
         type: boolean
         default: false
       core:
@@ -96,7 +109,10 @@ jobs:
             scripts/ci/launcher-customise.mjs
             scripts/ci/launcher-cut-proxy.mjs
             scripts/ci/launcher-collections.mjs
+            scripts/ci/launcher-page.mjs
             scripts/ci/launcher-mods.mjs
+            scripts/ci/launcher-mod-files.mjs
+            scripts/ci/launcher-tools.mjs
             scripts/ci/launcher-core.mjs
             scripts/ci/launcher-join.mjs
             scripts/ci/launcher-steam.cs
@@ -238,6 +254,24 @@ jobs:
           Set-Location "$env:RUNNER_TEMP\shots-run"
           Copy-Item "$env:GITHUB_WORKSPACE\scripts\ci\launcher-mods.mjs" .
           node launcher-mods.mjs
+      - name: A 7z, a rar with two looks and a big mod
+        if: inputs.modfiles
+        shell: pwsh
+        env:
+          SHOT_OUT: ${{ github.workspace }}\shots
+          TF_CUSTOM: C:\Steam\steamapps\common\Team Fortress 2\tf\custom
+        run: |
+          Set-Location "$env:RUNNER_TEMP\shots-run"
+          node launcher-mod-files.mjs
+      - name: TF2 tools, sounds, settings and the key price
+        if: inputs.tools
+        shell: pwsh
+        env:
+          SHOT_OUT: ${{ github.workspace }}\shots
+          TF_CUSTOM: C:\Steam\steamapps\common\Team Fortress 2\tf\custom
+        run: |
+          Set-Location "$env:RUNNER_TEMP\shots-run"
+          node launcher-tools.mjs
       - name: Titan Core on a clean machine
         if: inputs.core
         shell: pwsh

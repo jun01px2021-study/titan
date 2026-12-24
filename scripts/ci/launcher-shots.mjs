@@ -304,12 +304,24 @@ async function mapChange(theme) {
 	}
 }
 
+const GAME_WORDS = {
+	menu: "In TF2's menus",
+	server: "Playing on",
+	unknown: "TF2 is open. Steam doesn't show",
+};
+
 /** The account card's line about where TF2 is (#1319). */
 async function gameLines(theme) {
 	for (const [place, game] of Object.entries(GAMES)) {
 		const answers = withGame(answersOf(LOOK_NAMES[0]), game);
 		await main.addInitScript(answerInWindow, answers);
 		await show(theme, "home");
+		const line = main.locator("p", { hasText: GAME_WORDS[place] }).first();
+		await line.waitFor({ timeout: START_MS });
+		await line.evaluate((words) =>
+			words.scrollIntoView({ behavior: "instant", block: "center" })
+		);
+		console.log(`::notice::${place}: ${await line.innerText()}`);
 		const size = { height: HEIGHT, width: WIDTH };
 		await shoot(main, `playing-on-${place}-${theme}`, size);
 	}

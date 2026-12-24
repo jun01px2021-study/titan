@@ -4,17 +4,24 @@
 # pictures and logs.
 #
 #   gh workflow run launcher-mac-bottle.yml
+#   gh workflow run launcher-mac-bottle.yml -f machine=macos-15
 name: Launcher on a Mac with Wine
 
 on:
   workflow_dispatch:
+    inputs:
+      machine:
+        description: "GitHub's Mac: each version has its own queue"
+        type: choice
+        options: [macos-latest, macos-15]
+        default: macos-latest
 
 permissions:
   contents: read
 
 jobs:
   bottle:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.machine }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
