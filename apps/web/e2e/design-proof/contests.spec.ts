@@ -4,6 +4,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import type { SessionRole } from "../env";
 import { type Api, clickUntil, me, runId } from "../flows/helpers";
+import { DESKTOP, PHONE, shoot as shootPage } from "../new-marks/kit";
 import { SLOW, write } from "../social-proof/kit";
 import {
 	MEDIA,
@@ -279,11 +280,30 @@ test("a banner contest, from its form to the home page", async ({
 		.getByText(`${winning} by ${name} won the community`)
 		.filter({ visible: true })
 		.first();
+	const cards = voter.page.getByRole("region", { name: "Site announcement" });
 	await expect(async () => {
 		await voter.page.goto("/");
+		await expect(cards.first()).toBeVisible({ timeout: 15_000 });
+		// One announcement is up at a time, and the site-wide one comes first.
+		const before = cards.filter({ hasNotText: winning });
+		if ((await before.count()) > 0) {
+			await before.getByRole("button", { name: "Dismiss" }).click();
+		}
 		await expect(card).toBeVisible({ timeout: 5000 });
 	}).toPass({ timeout: 120_000 });
-	await shoot(voter.page, "404-banner-home", card);
+	const suite = "design-proof";
+	await shootPage(voter.page, "404-banner-home", [DESKTOP], {
+		at: card,
+		suite,
+	});
+	// A phone has no right column: a small button in the corner opens the card.
+	await voter.page.setViewportSize(PHONE);
+	await clickUntil(
+		voter.page.getByRole("button", { name: `Announcement: ${title}` }),
+		card
+	);
+	await shootPage(voter.page, "404-banner-home", [PHONE], { suite });
+	await voter.page.setViewportSize(DESKTOP);
 	await artist.page.goto("/notifications");
 	await expect(
 		artist.page.getByText("You won the art contest").first()
@@ -339,7 +359,9 @@ test("a frame contest: one entry is removed, the winner gets the frame", async (
 	await confirm(admin.page, title, winning);
 
 	await artist.page.reload();
-	const frame = artist.page.getByRole("link", { name: "See the avatar frame" });
+	const frame = artist.page.getByRole("button", {
+		name: "See the avatar frame",
+	});
 	await expect(frame).toBeVisible(SLOW);
 	await shoot(artist.page, "404-frame-winner");
 	await frame.click();
