@@ -451,6 +451,14 @@
 			"plugin": "titan-players"
 		},
 		{
+			"default": "1800",
+			"description": "Seconds between the chat lines about open community votes (0 = off)",
+			"max": null,
+			"min": "0",
+			"name": "titan_vote_ad_interval",
+			"plugin": "titan-players"
+		},
+		{
 			"default": "180",
 			"description": "Seconds between the chat lines that point everyone to !help (0 = off)",
 			"max": null,

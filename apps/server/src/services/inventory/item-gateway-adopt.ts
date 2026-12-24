@@ -158,7 +158,7 @@ export async function disarmCopies(
 	const filter = {
 		_id: { $in: [...ids] },
 		itemId,
-		"weapon.source": "titan",
+		"weapon.source": "titan" as const,
 	};
 	if (!write) {
 		const counts = await Promise.all([
@@ -171,7 +171,7 @@ export async function disarmCopies(
 		updateMany: {
 			filter,
 			timestamps: false,
-			update: { $unset: { weapon: 1 } },
+			update: { $unset: { weapon: 1 as const } },
 		},
 	};
 	const [held, banked] = await Promise.all([

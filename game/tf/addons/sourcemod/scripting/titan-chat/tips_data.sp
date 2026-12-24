@@ -185,6 +185,7 @@ char g_sTips[][] =
 	"Type `/settings` to change your preferences, including these tips.",
 	"Type `/inbox` to read your website notifications.",
 	"Should a weapon be stronger or weaker on x1000? Type `/weaponvote` to vote on changes or suggest one.",
+	"Type `/votes` to open the community votes and have your say.",
 	"{{cmd:sm_losttrails}}Titan+ members put unusual effects on their feet, hands and back with `/losttrails`, and colour the target HUD with `/th (hex)`.",
 	"{{date:1001-1107}}{{REG}}Halloween: crumpkins give you crits for a few seconds, and rare spells appear every 3 to 5 minutes with 4 or more players.",
 	"{{date:0408-0531}}{{REG}}Taunt within 10 metres of a soldier statue to pay tribute to Rick May.",

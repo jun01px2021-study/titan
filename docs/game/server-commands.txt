@@ -13,6 +13,7 @@
 !around|!near|Show the players ranked around you|Profile, settings and stats
 !toptime|!toptimes, !topplaytime, !mostactive|Show the players with the most time played|Profile, settings and stats
 !events|!ev, !evt, !event|Browse events|Profile, settings and stats
+!votes||Open the community votes on titan.tf|Profile, settings and stats
 !today|!td|Open the today menu|Profile, settings and stats
 !help|!h, !helpmenu|Open the help menu|Profile, settings and stats
 !exchange|!ex, !exc, !free, !freehat, !freehats, !freeitem, !freeitems, !freeunu, !freeunusual, !freeunusuals, !ge, !gem, !gems, !gemsexchange, !givemeall|Gems and exchange information|Profile, settings and stats

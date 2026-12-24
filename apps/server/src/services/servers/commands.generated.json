@@ -114,6 +114,12 @@
 		"description": "Browse events"
 	},
 	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!votes",
+		"description": "Open the community votes on titan.tf"
+	},
+	{
 		"alias": "!td",
 		"category": "Profile, settings and stats",
 		"command": "!today",

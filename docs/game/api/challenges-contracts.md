@@ -1146,6 +1146,53 @@ Hot paths: `challenges.items.*.progress`
                   "giant": {
                     "type": "boolean"
                   },
+                  "model": {
+                    "type": "object",
+                    "properties": {
+                      "caseSensitive": {
+                        "type": "boolean"
+                      },
+                      "match": {
+                        "type": "string",
+                        "enum": [
+                          "exact",
+                          "contains"
+                        ]
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 63
+                      }
+                    },
+                    "required": [
+                      "caseSensitive",
+                      "match",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "modelScale": {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "gte",
+                          "lte"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
                   "name": {
                     "type": "object",
                     "properties": {
@@ -2155,6 +2202,53 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                           "giant": {
                             "type": "boolean"
                           },
+                          "model": {
+                            "type": "object",
+                            "properties": {
+                              "caseSensitive": {
+                                "type": "boolean"
+                              },
+                              "match": {
+                                "type": "string",
+                                "enum": [
+                                  "exact",
+                                  "contains"
+                                ]
+                              },
+                              "value": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 63
+                              }
+                            },
+                            "required": [
+                              "caseSensitive",
+                              "match",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "modelScale": {
+                            "type": "object",
+                            "properties": {
+                              "op": {
+                                "type": "string",
+                                "enum": [
+                                  "eq",
+                                  "gte",
+                                  "lte"
+                                ]
+                              },
+                              "value": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "op",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          },
                           "name": {
                             "type": "object",
                             "properties": {
@@ -3107,6 +3201,53 @@ The current weekly community challenge (name, goal, progress at load time, law m
                     },
                     "giant": {
                       "type": "boolean"
+                    },
+                    "model": {
+                      "type": "object",
+                      "properties": {
+                        "caseSensitive": {
+                          "type": "boolean"
+                        },
+                        "match": {
+                          "type": "string",
+                          "enum": [
+                            "exact",
+                            "contains"
+                          ]
+                        },
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 63
+                        }
+                      },
+                      "required": [
+                        "caseSensitive",
+                        "match",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "modelScale": {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "eq",
+                            "gte",
+                            "lte"
+                          ]
+                        },
+                        "value": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "value"
+                      ],
+                      "additionalProperties": false
                     },
                     "name": {
                       "type": "object",

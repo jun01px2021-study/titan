@@ -17217,6 +17217,7 @@
 												"connectNotifications": {"type":"boolean","description":"Connects. Used by: game."},
 												"unreadNotifications": {"type":"boolean","description":"Unread Inbox. Used by: game."},
 												"roundNotifications": {"type":"boolean","description":"Round/Wave End Summary. Used by: game."},
+												"contractSummary": {"type":"boolean","description":"Contract Summary. Which of your contracts moved, and by how much, in chat at the end of a round or wave. Used by: game."},
 												"waveNotifications": {"type":"boolean","description":"Current Wave. Used by: game."},
 												"levelUpNotifications": {"type":"number","enum":[0,1,2,3],"description":"Level Up. Used by: game."},
 												"tankNotifications": {"type":"boolean","description":"Tank Health. Used by: game."},
@@ -17364,6 +17365,7 @@
 												"connectNotifications",
 												"unreadNotifications",
 												"roundNotifications",
+												"contractSummary",
 												"waveNotifications",
 												"levelUpNotifications",
 												"tankNotifications",
@@ -17550,6 +17552,7 @@
 												"connectNotifications": {"type":"boolean","description":"Connects. Used by: game."},
 												"unreadNotifications": {"type":"boolean","description":"Unread Inbox. Used by: game."},
 												"roundNotifications": {"type":"boolean","description":"Round/Wave End Summary. Used by: game."},
+												"contractSummary": {"type":"boolean","description":"Contract Summary. Which of your contracts moved, and by how much, in chat at the end of a round or wave. Used by: game."},
 												"waveNotifications": {"type":"boolean","description":"Current Wave. Used by: game."},
 												"levelUpNotifications": {"type":"number","enum":[0,1,2,3],"description":"Level Up. Used by: game."},
 												"tankNotifications": {"type":"boolean","description":"Tank Health. Used by: game."},
@@ -17697,6 +17700,7 @@
 												"connectNotifications",
 												"unreadNotifications",
 												"roundNotifications",
+												"contractSummary",
 												"waveNotifications",
 												"levelUpNotifications",
 												"tankNotifications",
@@ -17866,6 +17870,7 @@
 									"connectNotifications": {"type":"boolean","description":"Connects. Used by: game."},
 									"unreadNotifications": {"type":"boolean","description":"Unread Inbox. Used by: game."},
 									"roundNotifications": {"type":"boolean","description":"Round/Wave End Summary. Used by: game."},
+									"contractSummary": {"type":"boolean","description":"Contract Summary. Which of your contracts moved, and by how much, in chat at the end of a round or wave. Used by: game."},
 									"waveNotifications": {"type":"boolean","description":"Current Wave. Used by: game."},
 									"levelUpNotifications": {"type":"number","enum":[0,1,2,3],"description":"Level Up. Used by: game."},
 									"tankNotifications": {"type":"boolean","description":"Tank Health. Used by: game."},
@@ -18408,6 +18413,7 @@
 									"voiceChat": {"type":"boolean"},
 									"challengeNotifications": {"type":"boolean"},
 									"connectNotifications": {"type":"boolean"},
+									"contractSummary": {"type":"boolean"},
 									"dropGems": {"type":"integer","minimum":0,"maximum":3},
 									"dropLucky": {"type":"integer","minimum":0,"maximum":3},
 									"dropXp": {"type":"integer","minimum":0,"maximum":3},
@@ -20236,6 +20242,7 @@
 																						"capture_flag",
 																						"capture_point",
 																						"damage",
+																						"damage_skeleton",
 																						"damage_tank",
 																						"db_kill_fast",
 																						"deflect",
@@ -20474,6 +20481,7 @@
 																						"capture_flag",
 																						"capture_point",
 																						"damage",
+																						"damage_skeleton",
 																						"damage_tank",
 																						"db_kill_fast",
 																						"deflect",
@@ -20971,6 +20979,7 @@
 																										"capture_flag",
 																										"capture_point",
 																										"damage",
+																										"damage_skeleton",
 																										"damage_tank",
 																										"db_kill_fast",
 																										"deflect",
@@ -26412,6 +26421,15 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/challenges/community": {
+			"get": {
+				"operationId": "get_api_game_v1_challenges_community",
+				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["game"],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/chat/mentions": {
 			"post": {
 				"operationId": "post_api_game_v1_chat_mentions",
@@ -28686,6 +28704,19 @@
 				"operationId": "get_api_game_v1_version",
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["game"],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/votes/open": {
+			"get": {
+				"operationId": "get_api_game_v1_votes_open",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"maxItems":5,"type":"array","items":{"type":"object","properties":{"featured":{"type":"boolean"},"id":{"type":"string"},"title":{"type":"string","maxLength":128}},"required":["featured","id","title"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "Open community votes, featured first, at most 5",
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
@@ -47393,6 +47424,7 @@
 								"capture_flag",
 								"capture_point",
 								"damage",
+								"damage_skeleton",
 								"damage_tank",
 								"db_kill_fast",
 								"deflect",
@@ -47561,6 +47593,7 @@
 														"capture_flag",
 														"capture_point",
 														"damage",
+														"damage_skeleton",
 														"damage_tank",
 														"db_kill_fast",
 														"deflect",
@@ -48992,6 +49025,7 @@
 															"capture_flag",
 															"capture_point",
 															"damage",
+															"damage_skeleton",
 															"damage_tank",
 															"db_kill_fast",
 															"deflect",
@@ -49161,6 +49195,7 @@
 																"capture_flag",
 																"capture_point",
 																"damage",
+																"damage_skeleton",
 																"damage_tank",
 																"db_kill_fast",
 																"deflect",
@@ -49375,6 +49410,7 @@
 															"capture_flag",
 															"capture_point",
 															"damage",
+															"damage_skeleton",
 															"damage_tank",
 															"db_kill_fast",
 															"deflect",
@@ -49600,6 +49636,7 @@
 															"capture_flag",
 															"capture_point",
 															"damage",
+															"damage_skeleton",
 															"damage_tank",
 															"db_kill_fast",
 															"deflect",

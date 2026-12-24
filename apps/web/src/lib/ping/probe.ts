@@ -41,10 +41,14 @@ export class PingBlockedError extends Error {
 	}
 }
 
-/** A fresh address per try, so no cache between here and there can answer. */
+/**
+ * A fresh address per try, so no cache between here and there can answer.
+ * Digits only: random letters now and then spell a word blockers look for
+ * ("hit").
+ */
 export function withNonce(target: string): string {
 	const url = new URL(target);
-	url.searchParams.set(NONCE_KEY, Math.random().toString(36).slice(2, 10));
+	url.searchParams.set(NONCE_KEY, String(Math.floor(Math.random() * 1e12)));
 	return url.toString();
 }
 

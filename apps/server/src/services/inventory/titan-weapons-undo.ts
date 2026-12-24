@@ -134,7 +134,7 @@ export async function undoTitanWeapons(
 			[...held, ...banked].map(idOf),
 			write
 		);
-		const armed = { itemId, "weapon.source": "titan" };
+		const armed = { itemId, "weapon.source": "titan" as const };
 		const left = await Promise.all([
 			InventoryItemModel.countDocuments(armed),
 			BankItemModel.countDocuments(armed),

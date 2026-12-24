@@ -1739,6 +1739,53 @@ Hot paths: `quests.items.*.progress`
                       "giant": {
                         "type": "boolean"
                       },
+                      "model": {
+                        "type": "object",
+                        "properties": {
+                          "caseSensitive": {
+                            "type": "boolean"
+                          },
+                          "match": {
+                            "type": "string",
+                            "enum": [
+                              "exact",
+                              "contains"
+                            ]
+                          },
+                          "value": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 63
+                          }
+                        },
+                        "required": [
+                          "caseSensitive",
+                          "match",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "modelScale": {
+                        "type": "object",
+                        "properties": {
+                          "op": {
+                            "type": "string",
+                            "enum": [
+                              "eq",
+                              "gte",
+                              "lte"
+                            ]
+                          },
+                          "value": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "op",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
                       "name": {
                         "type": "object",
                         "properties": {
