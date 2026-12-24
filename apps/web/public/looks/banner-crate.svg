@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#17302f"/><stop offset="1" stop-color="#2f5a52"/></linearGradient><linearGradient id="l" x2="0" y2="1"><stop stop-color="#fff3b8" stop-opacity=".85"/><stop offset="1" stop-color="#fff3b8" stop-opacity=".12"/></linearGradient>
+<g id="c"><path fill="#b9793f" d="M0 0H60V60H0Z"/><path fill="none" stroke="#7d4d25" stroke-width="3" d="M12 21H48M12 39H48"/><path fill="#d79a5c" d="M0 0H60V12H0ZM0 48H60V60H0ZM0 12H12V48H0ZM48 12H60V48H48Z"/><path fill="#6e8f86" d="M22 20H38V40H22Z"/><path fill="none" stroke-width="3.500" d="M30 27V33"/></g>
+<g id="r"><use href="#c"/><use href="#c" x="62"/><use href="#c" x="124"/><use href="#c" x="186"/><use href="#c" x="248"/></g></defs>
+<path fill="url(#s)" d="M0 0h1200v300H0z"/>
+<g fill="#244641"><path d="M0 40H1200V50H0ZM0 78H1200V84H0Z"/><path d="M150 0h12v90h-12zM450 0h12v90h-12zM738 0h12v90h-12zM1038 0h12v90h-12z"/></g>
+<!-- far rows -->
+<g stroke="#14211f" stroke-width="5" stroke-linejoin="round" opacity=".55"><g transform="translate(330 88) scale(.5)"><use href="#r"/><use href="#r" x="310"/><use href="#r" x="620"/><use href="#r" y="62"/><use href="#r" x="310" y="62"/><use href="#r" x="620" y="62"/><use href="#r" y="124"/><use href="#r" x="310" y="124"/><use href="#r" x="620" y="124"/><use href="#r" y="186"/><use href="#r" x="310" y="186"/><use href="#r" x="620" y="186"/></g></g>
+<path fill="#3d6d63" d="M0 212H1200V300H0Z"/><path fill="#4f8478" d="M430 212H770L960 300H240Z"/>
+<g stroke="#1d1a24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<!-- middle stacks -->
+<g transform="translate(272 74) scale(.86)"><use href="#c" x="62"/><use href="#c" x="0" y="62"/><use href="#c" x="62" y="62"/><use href="#c" x="124" y="62"/><use href="#c" y="124"/><use href="#c" x="62" y="124"/><use href="#c" x="124" y="124"/></g>
+<g transform="translate(768 74) scale(.86)"><use href="#c" x="62"/><use href="#c" x="0" y="62"/><use href="#c" x="62" y="62"/><use href="#c" x="124" y="62"/><use href="#c" y="124"/><use href="#c" x="62" y="124"/><use href="#c" x="124" y="124"/></g>
+<!-- near stacks -->
+<g transform="translate(-30 20) scale(1.36)"><use href="#c" x="8"/><use href="#c" x="70" y="4" transform="rotate(5 100 34)"/><use href="#c" y="62"/><use href="#c" x="62" y="62"/><use href="#c" x="124" y="62"/><use href="#c" y="124"/><use href="#c" x="62" y="124"/><use href="#c" x="124" y="124"/><use href="#c" x="186" y="124"/></g>
+<g transform="translate(890 20) scale(1.36)"><use href="#c" x="124" y="0"/><use href="#c" x="186"/><use href="#c" x="62" y="62"/><use href="#c" x="124" y="62"/><use href="#c" x="186" y="62"/><use href="#c" y="124"/><use href="#c" x="62" y="124"/><use href="#c" x="124" y="124"/><use href="#c" x="186" y="124"/></g>
+</g>
+<!-- lamp and light -->
+<path fill="url(#l)" d="M572 50H628L720 276H480Z"/>
+<g stroke="#1d1a24" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round">
+<path d="M600 0V26"/><path fill="#d8453a" d="M584 26H616L640 52H560Z"/><ellipse cx="600" cy="52" rx="24" ry="6" fill="#fff6c9"/>
+<ellipse cx="600" cy="272" rx="112" ry="14" fill="#c2493b"/>
+<path fill="#e8ded0" d="M556 212H644V268H556Z"/><path fill="none" stroke="#b9ab97" d="M574 220V262M600 220V262M626 220V262"/><path fill="#fff7ea" d="M544 198H656V214H544Z"/>
+<path fill="#7d3f8c" d="M552 198Q546 180 566 182H634Q654 180 648 198Z"/>
+<!-- the key -->
+<g transform="translate(600 130) rotate(-32)"><path fill="#ffc62e" d="M-2 -9H66V9H58V26H46V9H38V20H26V9H-2Z"/><path fill="#ffc62e" fill-rule="evenodd" d="M-26 -28A28 28 0 1 0 -26 28A28 28 0 1 0 -26 -28ZM-28 -12A12 12 0 1 1 -28 12A12 12 0 1 1 -28 -12Z"/><path fill="none" stroke="#fff3b8" d="M-44 -8Q-40 -18 -30 -20M8 -3H50"/></g>
+<!-- rope -->
+<path fill="none" stroke-width="11" d="M486 224Q520 262 554 236M714 224Q680 262 646 236"/><path fill="none" stroke="#d8453a" stroke-width="5" d="M486 224Q520 262 554 236M714 224Q680 262 646 236"/>
+<path fill="#ffc62e" d="M478 218H494V284H478ZM706 218H722V284H706Z"/><circle cx="486" cy="212" r="10" fill="#ffc62e"/><circle cx="714" cy="212" r="10" fill="#ffc62e"/>
+</g>
+<path fill="#fff" d="M690 92l5 14 14 5-14 5-5 14-5-14-14-5 14-5zM516 128l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
+</svg>

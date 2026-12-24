@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600"><defs><clipPath id="z"><path d="M0 0h1200v300H0z"/></clipPath><linearGradient id="s" x2="0" y2="1"><stop stop-color="#cfd8d2"/><stop offset="1" stop-color="#a9b8b2"/></linearGradient><radialGradient id="g"><stop stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<g id="e"><path fill="#6b5a45" d="M-30 0V-62H30V0H6V-34H-6V0Z"/><path fill="#4b3a30" d="M-38 0V-13H-4V0ZM4 0V-13H38V0Z"/><path fill="#c2493b" d="M-40 -58Q-46 -118 -20 -124H20Q46 -118 40 -58Z"/><path fill="#8a5a34" d="M-26 -56V-96H26V-56Z"/><path fill="none" stroke="#8a5a34" stroke-width="8" d="M-21 -94V-120M21 -94V-120"/><path fill="#ffc62e" d="M-12 -84H12V-68H-12Z" stroke-width="3"/><path fill="#c2493b" d="M-40 -110Q-56 -90 -50 -56H-34L-32 -92ZM40 -110Q56 -90 50 -56H34L32 -92Z"/><circle cx="-42" cy="-50" r="10" fill="#8a5a34"/><circle cx="42" cy="-50" r="10" fill="#ffc62e"/></g>
+<g id="h"><path fill="#e9b48a" d="M-25 -152Q-26 -122 0 -120T25 -152Z"/><path fill="none" d="M-8 -130H8"/><path fill="#2f3040" d="M-27 -156H27V-140H-27Z"/><circle cx="-11" cy="-148" r="9" fill="#5a6a7a"/><circle cx="11" cy="-148" r="9" fill="#5a6a7a"/><path fill="#ffc62e" d="M-28 -156Q-30 -190 0 -190T28 -156H34V-150H-34V-156Z"/><path fill="none" d="M-9 -188V-168M9 -188V-168"/></g></defs>
+<g clip-path="url(#z)"><path fill="url(#s)" d="M0 0h1200v300H0z"/>
+<path stroke="#7f938c" stroke-width="4" d="M0 60H1200M0 110H1200M0 160H1200M0 210H1200"/><path stroke="#9db0a9" stroke-width="3" d="M0 85H1200M0 135H1200M0 185H1200"/>
+<ellipse cx="600" cy="130" rx="420" ry="170" fill="url(#g)"/>
+<path fill="#5a6a6c" d="M0 244H1200V300H0Z"/><path fill="#6f8082" d="M0 244H1200V252H0Z"/><path fill="#43484f" d="M0 0H70L40 300H0ZM1200 0H1130L1160 300H1200Z"/>
+<g fill="#1d1a24" opacity=".25"><ellipse cx="370" cy="268" rx="56" ry="9"/><ellipse cx="486" cy="268" rx="56" ry="9"/><ellipse cx="602" cy="268" rx="56" ry="9"/><ellipse cx="718" cy="268" rx="56" ry="9"/><ellipse cx="834" cy="268" rx="56" ry="9"/></g>
+<g stroke="#1d1a24" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round">
+<path d="M150 0V22M1050 0V22"/><path fill="#c2493b" d="M126 22H174L190 44H110ZM1026 22H1074L1090 44H1010Z"/>
+<g><use href="#e" x="370" y="268"/><use href="#h" x="370" y="268"/><use href="#e" x="486" y="268"/><use href="#h" x="486" y="268"/><use href="#e" x="602" y="268"/><use href="#h" x="602" y="268"/><use href="#e" x="834" y="268"/><use href="#h" x="834" y="268"/></g>
+<!-- the odd one: suit, paper mask, cigarette, wrench by the wrong end -->
+<g transform="translate(718 268)"><path fill="#4a4550" d="M-22 0L-24 -70H24L20 0H4L0 -46L-6 0Z"/><path fill="#1d1a24" d="M-34 0Q-30 -11 -4 -11V0ZM4 0V-11Q28 -11 32 0Z"/>
+<path fill="#8f3a42" d="M-32 -62Q-40 -126 -18 -132H18Q40 -126 32 -62Z"/><path stroke="#b0565c" stroke-width="3" d="M-24 -116V-66M24 -116V-66"/><path fill="#fff" d="M-12 -132H12L0 -84Z"/><path fill="#1d1a24" d="M-4 -126H4L6 -98L0 -90L-6 -98Z" stroke-width="2"/>
+<path fill="#8f3a42" d="M-32 -118Q-52 -98 -46 -60H-32L-26 -98ZM32 -118Q52 -98 46 -60H32L26 -98Z"/><circle cx="-39" cy="-54" r="9" fill="#2f3040"/><circle cx="39" cy="-54" r="9" fill="#2f3040"/>
+<path fill="#c9d0dc" d="M-44 -48H-34V-22Q-26 -18 -28 -6L-34 -2V-12H-44V-2L-50 -6Q-52 -18 -44 -22Z"/>
+<path fill="#8f3a42" d="M-26 -148Q-28 -200 0 -200T26 -148Q24 -130 0 -128T-26 -148Z"/>
+<g transform="rotate(-5 0 -160)"><path fill="none" stroke-width="3" d="M-30 -160L-24 -168M30 -160L24 -168"/><path fill="#fffbea" d="M-31 -194H31V-128H-31Z"/><path fill="#ffc62e" stroke-width="3.500" d="M-24 -166Q-24 -188 0 -188T24 -166Z"/><circle cx="-10" cy="-156" r="7.500" fill="none" stroke-width="3.500"/><circle cx="10" cy="-156" r="7.500" fill="none" stroke-width="3.500"/><path fill="none" stroke-width="3.500" d="M-12 -140Q0 -132 12 -140"/></g>
+<path fill="none" stroke-width="9" d="M8 -134L36 -128"/><path stroke="#fff" stroke-width="4" fill="none" d="M8 -134L34 -128.500"/><circle cx="37" cy="-128" r="3.500" fill="#ff6a3c" stroke-width="2.500"/></g>
+</g></g>
+<g transform="translate(0 300)" clip-path="url(#z)"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#5a6a6c" stroke-width="13" d="M757 128Q744 112 760 98Q776 84 760 68Q748 56 760 42"/><path stroke="#fff" stroke-width="7" d="M757 128Q744 112 760 98Q776 84 760 68Q748 56 760 42"/></g></g>
+</svg>

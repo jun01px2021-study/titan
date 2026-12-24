@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300"><defs><linearGradient id="g"><stop stop-color="#ffe9a0" stop-opacity="0"/><stop offset=".5" stop-color="#ffe9a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></linearGradient><pattern id="t" width="60" height="50" patternUnits="userSpaceOnUse"><path fill="#33406b" d="M0 0h60v50H0z"/><path fill="none" stroke="#2a3559" stroke-width="3" d="M0 1.500H60M1.500 0V50"/></pattern>
+<g id="s"><path fill="#69b545" d="M-28 -12Q-20 -4 -14 -12Q-7 -4 0 -12Q7 -4 14 -12Q20 -4 28 -12V-20H-28Z"/><path fill="#f2938a" d="M-26 -22H26V-15H-26Z"/><path fill="#e2a457" d="M-26 -11H26V-3Q26 0 22 0H-22Q-26 0 -26 -3Z"/><path fill="#e2a457" d="M-28 -22Q-30 -40 -14 -40H14Q30 -40 28 -22Z"/><path fill="none" stroke="#fff0c8" stroke-width="3" d="M-16 -33H2"/><path fill="none" d="M0 -40V-48"/><circle cy="-50" r="5" fill="#8fb544"/></g></defs>
+<path fill="url(#t)" d="M0 0h1200v300H0z"/><path fill="#232b4a" d="M0 246H1200V300H0Z"/><path fill="url(#g)" d="M200 0H1000V300H200Z"/><path fill="#ffe9a0" opacity=".5" d="M462 256H738L860 300H340Z"/>
+<g stroke="#1d1a24" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round">
+<!-- night window -->
+<path fill="#101a3c" d="M70 44H230V150H70Z"/><circle cx="184" cy="82" r="20" fill="#fff3c4"/><path fill="#fff" stroke="none" d="M100 70h4v4h-4zM124 98h4v4h-4zM96 120h4v4h-4zM206 122h4v4h-4z"/><path fill="none" stroke="#7d5a78" stroke-width="7" d="M150 46V148M72 98H228"/><path fill="none" d="M70 44H230V150H70Z"/><path fill="#a63a4a" d="M58 34H242V48H58Z"/><path fill="#c2495a" d="M62 48H104Q100 96 70 128H62ZM238 48H196Q200 96 230 128H238Z"/>
+<!-- pans -->
+<path fill="none" d="M270 44H420M300 44V60M350 44V56M396 44V64"/><circle cx="300" cy="88" r="24" fill="#4a5168"/><path fill="none" stroke="#7c86a0" d="M286 82Q290 72 300 70"/><path fill="#8a5c33" d="M346 56H354V84H346Z"/><path fill="#c9d0dc" d="M336 84H364L368 112Q350 126 332 112Z"/><circle cx="396" cy="84" r="17" fill="#c0693a"/>
+<!-- counter with the minigun at rest -->
+<path fill="#5b6a9c" d="M-10 196H442V262H-10Z"/><path fill="#e8ded0" d="M-10 184H448V200H-10Z"/><path fill="none" stroke="#45517c" d="M60 214V254M160 214V254M260 214V254M360 214V254"/>
+<path fill="#c9d0dc" d="M286 144H384V152H286ZM286 156H384V164H286ZM286 168H384V176H286Z"/><path fill="#6b7482" d="M368 138H380V182H368ZM312 138H322V182H312Z"/><path fill="#4a5168" d="M214 136H290V184H214Z"/><path fill="none" stroke-width="9" d="M226 134Q240 112 264 134"/><circle cx="240" cy="160" r="11" fill="#d8453a"/>
+<!-- fridge -->
+<path fill="#dfe8ee" d="M456 26H744V268H456Z"/><path fill="#fff6d0" d="M472 40H728V256H472Z"/><path fill="#fffdf0" stroke="none" d="M474 42H726V58H474Z"/>
+<path fill="#b6d6e2" d="M472 108H728V116H472ZM472 176H728V184H472ZM472 244H728V256H472Z"/>
+<g stroke-width="3.500"><use href="#s" x="506" y="107"/><use href="#s" x="568" y="107"/><use href="#s" x="631" y="107"/><use href="#s" x="694" y="107"/><use href="#s" x="506" y="175"/><use href="#s" x="568" y="175"/><use href="#s" x="631" y="175"/><use href="#s" x="694" y="175"/><use href="#s" x="506" y="243"/><use href="#s" x="568" y="243"/><use href="#s" x="694" y="243"/></g>
+<!-- one lettuce -->
+<path fill="#5fb04a" d="M604 226Q600 210 614 206Q618 192 632 196Q648 190 650 206Q662 212 658 226Q656 242 631 242T604 226Z"/><path fill="none" stroke="#c9ef9c" d="M631 238V210M631 226L618 216M631 230L646 218"/><path fill="none" stroke-width="3" d="M622 222V223M641 222V223M625 232Q631 227 637 232"/>
+<!-- door -->
+<path fill="#c3d0da" d="M744 26L866 40V286L744 268Z"/><path fill="#eef4f7" d="M754 40L854 52V270L754 254Z"/><path fill="#a9c6d2" d="M754 122L854 130V140L754 132ZM754 208L854 220V230L754 218Z"/>
+<path fill="#d8453a" d="M768 86H790V122L768 120ZM774 74H784V86H774Z"/><path fill="#ffc62e" d="M798 88H820V126L798 124ZM804 76H814V88H804Z"/><path fill="#fff" d="M828 88L836 74H844L850 88V128L828 126Z"/>
+<path fill="#4b7fae" d="M766 166H794V210L766 206ZM772 150H788V166H772Z"/><path fill="#fff6d0" d="M808 184Q820 170 832 184Q840 206 820 212Q804 206 808 184Z"/>
+<!-- stove and table -->
+<path fill="#5b6a9c" d="M900 190H1210V262H900Z"/><path fill="#e8ded0" d="M894 178H1210V194H894Z"/><path fill="#3b3440" d="M950 204H1050V254H950Z"/><path fill="none" stroke="#7c86a0" d="M962 214H1038"/><path fill="#c9d0dc" d="M960 142H1036V178H960Z"/><path fill="none" d="M950 150H960M1036 150H1046M954 142H1042M998 142V134"/><path fill="none" stroke="#8fa0c4" d="M984 118Q976 108 984 98M1010 118Q1002 108 1010 98"/>
+<path fill="#c98d50" d="M1080 60H1190V70H1080Z"/><path fill="#8fb544" d="M1092 34H1112V60H1092Z"/><path fill="#d8453a" d="M1122 30H1144V60H1122Z"/><path fill="#ffc62e" d="M1154 38H1176V60H1154Z"/>
+</g>
+</svg>

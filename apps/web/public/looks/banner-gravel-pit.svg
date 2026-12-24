@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#69b2d6"/><stop offset=".8" stop-color="#f3ecc8"/></linearGradient>
+<g id="t"><path stroke-width="10" fill="none" d="M-2 -30L-18 0M-2 -30L16 0"/><path stroke="#a7b0bd" stroke-width="4" fill="none" d="M-2 -30L-18 0M-2 -30L16 0"/><path fill="#6b7482" d="M-32 -52H-16V-34H-32Z"/><path fill="#c9d0dc" d="M14 -56H44V-48H14ZM14 -44H44V-36H14Z"/><path fill="#c2493b" d="M-20 -60H12Q17 -60 17 -55V-37Q17 -32 12 -32H-20Z"/><circle cx="-2" cy="-46" r="4.500" fill="#ffe08a" stroke-width="3"/></g>
+<g id="d"><path fill="#c2493b" d="M-16 -46H16V0H-16Z"/><path fill="#ffe9a8" stroke-width="3" d="M-10 -40H10V-26H-10Z"/><path fill="none" stroke-width="3" d="M-9 -16H9M-9 -9H9M0 -28L5 -36"/></g></defs>
+<path fill="url(#s)" d="M0 0h1200v300H0z"/><path fill="#fff" opacity=".85" d="M340 74q8-22 30-18q14-20 38-8q28-4 30 26zM810 60q8-20 28-16q14-18 34-6q24-2 26 22z"/>
+<path fill="#d9c29a" d="M0 180L80 120L180 134L260 90L360 130L450 116L560 160H700L800 110L900 130L980 84L1080 124L1200 100V300H0Z"/><path fill="#c4a87c" d="M0 220L120 170L240 186L380 160L500 200H760L880 164L1000 184L1100 156L1200 176V300H0Z"/><path fill="none" stroke="#a98d62" stroke-width="4" d="M40 200H130M190 206H280M900 190H990M1060 184H1150M330 186H400"/>
+<g stroke="#1d1a24" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round">
+<!-- A, empty -->
+<g><path fill="#a8713f" d="M196 158H326V242H196Z"/><path fill="none" stroke="#7d4d25" d="M222 162V240M300 162V240"/><path fill="#7f8b95" d="M180 160L206 132H316L342 160Z"/><path fill="#2a2630" d="M238 184H284V242H238Z"/><path fill="none" stroke="#e8edf2" stroke-width="2.500" d="M240 186L262 208M240 200Q250 200 254 186M240 214Q262 212 268 186"/>
+<path fill="#c2493b" d="M232 66H290L306 96L290 126H232L216 96Z"/><path fill="none" stroke="#fff" stroke-width="9" d="M244 114L261 78L278 114M251 102H271"/><path fill="none" stroke-width="8" d="M261 128V134"/></g>
+<!-- B, empty, one bird -->
+<g><path fill="#a8713f" d="M874 158H1004V242H874Z"/><path fill="none" stroke="#7d4d25" d="M900 162V240M978 162V240"/><path fill="#7f8b95" d="M858 160L884 132H994L1020 160Z"/><path fill="#2a2630" d="M916 184H962V242H916Z"/>
+<path fill="#c2493b" d="M910 66H968L984 96L968 126H910L894 96Z"/><path fill="none" stroke="#fff" stroke-width="9" d="M926 80V112H942Q954 112 954 103T942 95H926M940 95Q951 94 951 87T940 80H926"/><path fill="none" stroke-width="8" d="M939 128V134"/><path fill="#5d6a86" d="M942 64Q936 46 952 42Q962 34 970 44L978 48L970 52Q968 64 942 64Z"/><path d="M964 46V46.100"/></g>
+<!-- ground -->
+<path fill="#e3cd9f" d="M-10 238Q600 226 1210 238V310H-10Z"/><path fill="none" stroke="#bfa273" d="M80 262H140M330 284H380M880 268H940M1080 280H1140M420 256H440M780 258H800"/>
+<!-- tumbleweed -->
+<circle cx="372" cy="238" r="18" fill="#c99a52"/><path fill="none" stroke="#8a6330" stroke-width="3.500" d="M358 230Q374 222 384 240Q376 254 362 246Q360 232 376 234M360 250Q380 256 388 234"/>
+<!-- C tower -->
+<path fill="none" stroke-width="16" d="M486 262L528 92M714 262L672 92M500 206L700 130M700 206L500 130"/><path fill="none" stroke="#b87b42" stroke-width="8" d="M486 262L528 92M714 262L672 92M500 206L700 130M700 206L500 130"/>
+<path fill="#d79a5c" d="M424 204H776V222H424ZM466 128H734V144H466Z"/><path fill="none" stroke="#8a5930" d="M470 213H560M610 213H650M700 213H740M500 136H590M640 136H690"/>
+<path fill="none" stroke-width="12" d="M600 128V92"/><path fill="#4b7fae" d="M562 24H638L660 62L638 100H562L540 62Z"/><path fill="none" stroke="#fff" stroke-width="13" d="M622 48Q614 40 600 40Q578 42 578 62T600 84Q614 84 622 76"/>
+</g>
+<!-- everybody's sentry -->
+<g stroke="#1d1a24" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round">
+<use href="#t" transform="matrix(-1 0 0 1 498 128)"/><use href="#t" transform="translate(702 128)"/>
+<use href="#d" x="530" y="204"/><use href="#t" transform="matrix(-1 0 0 1 462 204)"/><use href="#t" transform="translate(738 204)"/><use href="#t" transform="matrix(-1 0 0 1 596 204)"/><use href="#t" transform="translate(650 204)"/>
+<g transform="translate(0 0)"><use href="#t" transform="matrix(-1.150 0 0 1.150 448 272)"/><use href="#t" transform="translate(752 272) scale(1.150)"/><use href="#t" transform="matrix(-1.150 0 0 1.150 540 278)"/><use href="#d" transform="translate(600 278) scale(1.150)"/><use href="#t" transform="translate(664 278) scale(1.150)"/></g>
+</g>
+</svg>

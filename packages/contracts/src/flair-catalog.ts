@@ -30,7 +30,10 @@
 // (the medals' rules). This file joins them and answers lookups; import from
 // here.
 import { BIRTHDAY_FLAIR } from "./flair-birthday";
+import { DRAWN_BANNERS } from "./flair-drawn-banners";
+import { DRAWN_EFFECTS } from "./flair-drawn-effects";
 import { DRAWN_FRAMES } from "./flair-drawn-frames";
+import { DRAWN_NAMES } from "./flair-drawn-names";
 import { DRAWN_PLATES } from "./flair-drawn-plates";
 import {
 	FLAIR_KINDS,
@@ -63,6 +66,9 @@ export const FLAIR: readonly FlairItem[] = [
 	...PROFILE_FLAIR,
 	...DRAWN_FRAMES,
 	...DRAWN_PLATES,
+	...DRAWN_BANNERS,
+	...DRAWN_NAMES,
+	...DRAWN_EFFECTS,
 	...BIRTHDAY_FLAIR,
 	...TITAN_BIRTHDAY_FLAIR,
 	...THEME_FLAIR,

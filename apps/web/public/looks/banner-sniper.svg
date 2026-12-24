@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600"><defs><clipPath id="z"><path d="M0 0h1200v300H0z"/></clipPath><linearGradient id="s" x2="0" y2="1"><stop stop-color="#33283f"/><stop offset=".75" stop-color="#96552f"/></linearGradient><linearGradient id="d" x2="0" y2="1"><stop stop-color="#f08a3c"/><stop offset="1" stop-color="#ffe3a0"/></linearGradient><clipPath id="c"><circle cx="600" cy="150" r="117"/></clipPath></defs>
+<g clip-path="url(#z)"><path fill="url(#s)" d="M0 0h1200v300H0z"/>
+<g fill="#5b3630"><path d="M0 230V150L60 140L120 96H230L260 150L340 160L400 190H830L880 130L960 110L1000 76H1090L1120 130L1200 146V240H0Z"/></g><path fill="#43272a" d="M0 236Q300 206 600 222T1200 214V300H0Z"/>
+<g fill="#38212a"><path d="M860 230V130L900 104L940 130V230ZM780 230V170H860V230ZM300 230V160L336 138L372 160V230ZM240 234V186H300V234Z"/></g><path fill="#d98a3c" opacity=".7" d="M890 142h20v20h-20zM326 170h18v18h-18z"/>
+<g stroke="#1d1a24" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round">
+<!-- what the scope sees -->
+<g clip-path="url(#c)"><path fill="url(#d)" d="M470 20H730V280H470Z" stroke="none"/><path fill="#d98247" d="M470 240V130L520 110L546 140H656L690 96L740 116V240Z" stroke="none"/>
+<path fill="#4b7fae" d="M508 290Q506 214 560 206H640Q694 214 692 290Z"/><path fill="#6b4a33" d="M548 210H652L646 290H554Z"/>
+<path fill="#e9b48a" d="M552 118Q548 206 600 212Q654 206 648 118Z"/><path fill="none" stroke-width="5" d="M616 140Q628 130 640 140M618 120L642 114"/>
+<path fill="#fff" d="M588 180Q614 188 636 174Q632 198 610 198Q592 196 588 180Z" stroke-width="3.500"/><path fill="none" stroke="#b9835c" d="M604 150L610 166H600"/>
+<path fill="#8a5c33" d="M494 104Q540 98 548 58Q572 38 600 50Q628 38 652 58Q660 98 706 104Q664 130 600 122Q536 130 494 104Z"/><path fill="none" stroke="#5a3a20" stroke-width="8" d="M548 88Q600 102 652 88"/>
+<path fill="#3b3440" d="M550 170H586V262H550Z"/><circle cx="568" cy="214" r="23" fill="#5d5668"/><circle cx="568" cy="214" r="12" fill="#1d1a24"/><circle cx="568" cy="146" r="31" fill="#3b3440"/><circle cx="568" cy="146" r="22" fill="#7fd0ea"/><path fill="none" stroke="#fff" stroke-width="5" d="M555 142Q558 132 568 131"/>
+<path fill="#e9b48a" d="M584 226Q620 214 628 230T610 256H584Z"/></g><!-- the scope -->
+<circle cx="600" cy="150" r="121" fill="none" stroke-width="16"/><circle cx="600" cy="150" r="130" fill="none" stroke="#6b7482" stroke-width="5"/>
+<path stroke-width="4" d="M340 150H480M720 150H860M600 31V60M600 240V269" /><path stroke-width="3" d="M484 150H530M670 150H716M600 60V84M600 220V240"/>
+<!-- your own nest -->
+<path fill="#7d4d25" d="M-10 -10H30V310H-10ZM1170 -10H1210V310H1170Z"/><path fill="#8a5a34" d="M-10 262H1210V310H-10Z"/><path fill="none" stroke="#5f3b1e" d="M60 280H180M300 286H380M820 284H960M1050 280H1140"/>
+<path fill="#ffd23f" d="M376 210H432Q440 210 440 220V254Q440 264 430 264H378Q368 264 368 254V220Q368 210 376 210Z"/><path fill="#fff6d0" d="M372 212H436V222H370Z" stroke="none"/><path fill="#c9d0dc" d="M372 194H436V212H372Z"/><path fill="#fff" d="M384 226H424V254H384Z"/><circle cx="404" cy="240" r="7" fill="#d8453a"/>
+<path fill="#c9d0dc" d="M770 262Q790 214 850 208L880 214Q868 226 862 244Q826 246 804 264Z"/><path fill="#6b4a33" d="M868 208L926 200Q936 212 928 222L872 228Z"/><path fill="none" d="M890 206L892 226M908 204L910 224"/>
+</g>
+</g>
+<g transform="translate(0 300)" clip-path="url(#z)"><path fill="#fff" stroke="#1d1a24" stroke-width="4" stroke-linejoin="round" d="M552 88L560 122L594 130L560 138L552 172L544 138L510 130L544 122Z"/></g>
+</svg>

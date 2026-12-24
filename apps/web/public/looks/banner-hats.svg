@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#5b3f96"/><stop offset=".55" stop-color="#d9739a"/><stop offset="1" stop-color="#ffd29a"/></linearGradient>
+<g id="t"><path fill="currentColor" d="M-30 -8L-34 -58Q0 -66 34 -58L30 -8Z"/><path fill="#d8453a" stroke-width="3" d="M-31 -22H31L30 -8H-30Z"/><path fill="currentColor" d="M-52 -10Q0 6 52 -10Q56 2 40 6Q0 14 -40 6Q-56 2 -52 -10Z"/></g>
+<g id="h"><path fill="currentColor" d="M-38 0Q-38 -46 0 -46T38 0Z"/><path fill="currentColor" d="M-52 -4H52V8H-52Z"/><path fill="none" d="M-12 -44V-18M12 -44V-18"/></g>
+<g id="u"><path fill="currentColor" d="M-38 -14V-36Q0 -58 38 -36V-14Z"/><path fill="#a98566" d="M-44 -22Q0 -38 44 -22V6Q30 14 26 -2Q0 -10 -26 -2Q-30 14 -44 6Z"/></g>
+<g id="a"><path fill="currentColor" d="M-28 -6Q-32 -46 -16 -46Q0 -36 16 -46Q32 -46 28 -6Z"/><path fill="none" stroke-width="7" d="M-28 -12Q0 -4 28 -12"/><path fill="currentColor" d="M-56 -14Q0 8 56 -14Q56 0 30 6Q0 12 -30 6Q-56 0 -56 -14Z"/></g>
+<g id="c"><path fill="currentColor" d="M-34 2Q-36 -42 -2 -42T32 -8L62 -4Q66 6 56 8Q10 -4 -34 2Z"/><path fill="none" d="M-2 -42Q-12 -20 -10 -2"/></g>
+<g id="m"><path fill="currentColor" d="M-44 6Q-44 -46 0 -46T44 6Q0 -8 -44 6Z"/><path fill="none" d="M-36 -10Q0 -22 36 -10"/></g>
+<g id="k"><path fill="#ffc62e" d="M-34 6L-40 -36L-18 -18L0 -46L18 -18L40 -36L34 6Q0 12 -34 6Z"/><circle cy="-6" r="5" fill="#d8453a"/></g></defs>
+<path fill="url(#s)" d="M0 0h1200v300H0z"/><circle cx="900" cy="150" r="58" fill="#ffeeb8"/>
+<!-- far range, also hats -->
+<g fill="#8a5a9e" opacity=".8"><path d="M20 230L30 150H70L76 90Q110 80 144 90L150 150H190L200 230ZM210 230Q210 140 290 140T370 230ZM820 230Q830 170 870 176Q900 186 930 176Q970 170 980 230ZM960 230L976 160H1010L1018 110Q1050 102 1082 110L1090 160H1124L1140 230Z"/></g>
+<path fill="#6d4690" d="M0 230Q160 190 320 220T700 210T1000 222T1200 200V300H0Z"/>
+<g fill="#fff" opacity=".8"><path d="M170 130q8-20 28-16q14-18 36-6q24-2 26 22zM930 110q8-20 28-16q14-18 36-6q24-2 26 22z"/></g>
+<g stroke="#1d1a24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<path fill="#4f3270" d="M330 300Q420 200 500 130Q560 70 600 60Q650 80 700 140Q790 210 870 300Z"/>
+<use href="#m" color="#6d8043" x="470" y="156"/><use href="#t" color="#3b3440" transform="translate(724 160) rotate(12)"/>
+<use href="#u" color="#7a5a45" x="548" y="126"/><use href="#h" color="#ffc62e" x="640" y="122"/>
+<use href="#a" color="#a8713f" transform="translate(568 158) rotate(-4)"/><use href="#c" color="#d8453a" x="650" y="160"/>
+<use href="#k" transform="translate(414 212) rotate(-10)"/><use href="#t" color="#4b7fae" transform="translate(500 204) rotate(-8)"/><use href="#h" color="#d8453a" x="604" y="200"/><use href="#m" color="#6d8043" x="700" y="204"/><use href="#u" color="#4b6a8a" x="790" y="214"/>
+<use href="#a" color="#c98d50" transform="translate(346 256) rotate(-6)"/><use href="#h" color="#4b7fae" x="444" y="252"/><use href="#c" color="#ffc62e" x="540" y="248"/><use href="#k" x="642" y="250"/><use href="#a" color="#8a5c33" x="744" y="252"/><use href="#t" color="#3b3440" transform="translate(850 262) rotate(8)"/>
+<use href="#c" color="#4b7fae" x="290" y="294"/><use href="#t" color="#7d3f8c" x="394" y="294"/><use href="#u" color="#7a5a45" x="494" y="294"/><use href="#m" color="#6d8043" x="592" y="294"/><use href="#h" color="#d8453a" x="696" y="292"/><use href="#c" color="#3b3440" x="794" y="296"/><use href="#h" color="#ffc62e" x="910" y="296"/>
+<!-- summit: snow-capped top hat with a price tag -->
+<use href="#t" color="#3b3440" x="598" y="92"/><path fill="#fff" d="M562 34Q598 20 634 34L632 52Q624 60 618 50Q610 64 602 50Q592 62 586 50Q576 60 566 52Z"/>
+<path fill="none" stroke-width="3" d="M646 88Q664 84 676 92"/><g transform="translate(672 90) rotate(24)"><path fill="#fff6d0" d="M0 0L12 -11H52V11H12Z"/><circle cx="13" r="2"/><path fill="none" stroke="#3f8f4a" stroke-width="3.500" d="M40 -5H28V0H40V5H28M34 -8V8"/></g>
+</g>
+<!-- climber -->
+<g stroke="#1d1a24" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"><path fill="none" stroke="#fff" stroke-width="3" d="M556 88Q520 104 508 122"/><g transform="translate(500 128)"><path fill="#4b7fae" d="M-10 16V-4Q-8 -12 2 -12T12 -2V16Z"/><path fill="none" stroke-width="7" d="M8 -6L18 -16"/><circle cx="4" cy="-20" r="9" fill="#e9b48a"/><path fill="#d8453a" d="M-6 -21Q-4 -32 4 -32T14 -21Z"/><path fill="#c98d50" d="M-20 -8H-9V10H-20Z"/></g></g>
+</svg>

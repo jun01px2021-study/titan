@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300"><defs><pattern id="t" width="50" height="40" patternUnits="userSpaceOnUse"><path fill="#a9d6c8" d="M0 0h50v40H0z"/><path fill="none" stroke="#8fc2b3" stroke-width="3" d="M0 1.500H50M1.500 0V40"/></pattern><pattern id="f" width="120" height="30" patternUnits="userSpaceOnUse" patternTransform="translate(0 240)"><path fill="#e9efe6" d="M0 0h120v30H0z"/><path fill="#c3d2ca" d="M0 0h60v30H0z"/></pattern>
+<g id="c"><path fill="none" stroke-width="12" d="M-30 -40V6M30 -40V6"/><path fill="none" stroke="#a7b0bd" stroke-width="5" d="M-30 -40V6M30 -40V6"/><path fill="#d8453a" d="M-34 -104Q-34 -112 -26 -112H26Q34 -112 34 -104V-52H-34Z"/><path fill="#b5352d" d="M-40 -52H40V-36H-40Z"/></g></defs>
+<path fill="url(#t)" d="M0 0h1200v300H0z"/><path fill="#5fa595" d="M0 150H1200V166H0Z"/><path fill="#c7e6dc" d="M0 166H1200V244H0Z"/><path fill="url(#f)" d="M0 240H1200V300H0Z"/><path fill="#0b3b38" opacity=".18" d="M0 240H1200V252H0Z"/>
+<g stroke="#1d1a24" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round">
+<!-- window with town -->
+<path fill="#8fd0ef" d="M60 50H240V146H60Z"/><path fill="#7fae74" stroke="none" d="M63 144V116Q100 96 140 112T237 104V144Z"/><path fill="none" stroke="#fff" stroke-width="7" d="M150 54V142"/><path fill="none" d="M60 50H240V146H60Z"/>
+<!-- surgery door -->
+<path fill="#e6eee9" d="M868 40H1010V244H868Z"/><path fill="none" d="M939 40V244"/><circle cx="904" cy="96" r="20" fill="#ffd977"/><circle cx="974" cy="96" r="20" fill="#ffd977"/>
+<path fill="#c1272d" stroke="none" d="M886 172Q900 160 914 172Q916 192 900 194Q884 192 886 172Z"/>
+<path fill="none" stroke="#c1272d" stroke-width="7" d="M886 172L876 154M894 168L890 142M904 168L907 142M912 172L922 152M914 184L928 178M896 194V214M905 192V206"/>
+<path fill="#fff" d="M1060 60H1150V140H1060Z"/><path fill="#d8453a" stroke="none" d="M1096 72h18v19h19v18h-19v19h-18v-19h-19v-18h19z"/>
+<!-- clock -->
+<circle cx="600" cy="70" r="32" fill="#fff"/><path fill="none" d="M600 70V48M600 70L616 80"/><path fill="none" stroke-width="3" d="M600 42V46M628 70H624M600 98V94M572 70H576"/>
+<!-- anatomy poster: a stomach with a spoon and a bomb -->
+<path fill="#fff7dc" d="M690 38H800V146H690Z"/><path fill="#f0a79a" d="M728 52Q726 76 716 88Q702 110 722 128Q748 144 776 122Q792 100 772 82Q752 72 744 82Q746 68 744 52Z"/><circle cx="750" cy="108" r="14" fill="#2f3040"/><path fill="none" d="M758 96L768 86"/><path fill="#ffc62e" stroke-width="2.500" d="M768 78l3 6 6 2-6 3-3 6-3-6-6-3 6-2z"/>
+<!-- number board -->
+<path fill="#2f3040" d="M306 44H430V110H306Z"/><path fill="none" stroke="#ff5341" stroke-width="7" transform="translate(-70 0)" d="M398 58H418V77H398V96H418M438 58H458V96H438ZM478 58V96"/>
+<!-- chairs -->
+<use href="#c" x="398" y="262"/><use href="#c" x="502" y="262"/><use href="#c" x="606" y="262"/><use href="#c" x="710" y="262"/>
+<!-- skeleton -->
+<g transform="translate(502 262)"><g stroke-width="14" fill="none"><path d="M-10 -56L-16 -34L18 -36L18 4L32 4M8 -56L20 -54L42 -48L44 4L58 4"/></g><g stroke="#fffbea" stroke-width="6" fill="none"><path d="M-10 -56L-16 -42L18 -40L18 4L32 4M8 -56L20 -54L42 -48L44 4L58 4"/></g>
+<path fill="none" stroke-width="13" d="M0 -110V-54M-24 -102Q-34 -82 -28 -66L-6 -58M22 -102Q38 -90 36 -76L56 -92"/><path fill="#fffbea" d="M-22 -112Q0 -120 22 -112L18 -72Q0 -64 -18 -72Z"/><path fill="none" stroke-width="4" d="M-18 -98H18M-17 -86H17M0 -114V-70"/><path fill="none" stroke="#fffbea" stroke-width="5" d="M-24 -102Q-34 -82 -28 -66L-6 -58M22 -102Q38 -90 36 -76L56 -92"/>
+<path fill="#fffbea" d="M-22 -146Q-22 -170 2 -170T26 -146Q26 -134 18 -130V-118H-12V-130Q-22 -134 -22 -146Z"/><circle cx="-6" cy="-146" r="6.500" fill="#1d1a24"/><circle cx="14" cy="-146" r="6.500" fill="#1d1a24"/><path fill="none" stroke-width="3" d="M-4 -126V-120M4 -126V-120M11 -126V-120"/>
+<path fill="#7a5a45" d="M-28 -154V-176Q0 -196 32 -176V-154Q2 -166 -28 -154Z"/><path fill="#5a4032" d="M-30 -156Q-42 -140 -30 -124L-20 -132V-158ZM34 -156Q46 -140 34 -124L24 -132V-158Z"/>
+<path fill="none" stroke="#fff" stroke-width="3" d="M-30 -66L-44 -30"/>
+<g transform="translate(66 -106) rotate(10)"><path fill="#fff" d="M-22 -20H32V16H-22Z"/><path fill="none" stroke="#d8453a" stroke-width="4" d="M-15 -11H-6V-2H-15V7H-6M1 -11H10V7H1ZM17 -11H26V-2H17V7H26"/></g></g>
+<!-- dove with a newspaper -->
+<g transform="translate(710 212)"><path fill="#fff" d="M-26 -4Q-34 -34 -8 -44Q-14 -66 6 -70Q26 -70 26 -52Q34 -30 26 -4Z"/><path fill="#f2a23a" d="M4 -56L-14 -50L4 -45Z"/><circle cx="9" cy="-58" r="3.500" fill="#1d1a24" stroke="none"/><path fill="#f3ecd6" d="M-36 -36L-8 -30L20 -36V2L-8 8L-36 2Z"/><path fill="none" stroke-width="3" d="M-8 -30V8M-30 -24L-14 -20M-30 -14L-14 -10M-2 -20L14 -24M-2 -10L14 -14"/><path fill="none" stroke="#f2a23a" stroke-width="5" d="M4 10V22M16 6V22"/></g>
+<!-- plant and magazines -->
+<path fill="#c0693a" d="M302 214H346L340 266H308Z"/><path fill="none" stroke-width="10" d="M324 214Q322 170 300 160Q286 156 284 176M324 214Q326 160 350 156Q366 156 366 180M324 200V140"/><path fill="none" stroke="#9b8a4a" stroke-width="4.500" d="M324 214Q322 170 300 160Q286 156 284 176M324 214Q326 160 350 156Q366 156 366 180M324 200V140"/>
+<path fill="#c98d50" d="M776 218H850V230H776ZM784 230H794V268H784ZM832 230H842V268H832Z"/><path fill="#4b7fae" d="M786 208H830V218H786Z"/><path fill="#ffc62e" d="M792 198H838V208H792Z"/>
+</g>
+</svg>

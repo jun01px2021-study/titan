@@ -73,24 +73,24 @@ describe("flair catalogue", () => {
 		expect(findFlairItem("nope")).toBeUndefined();
 	});
 
-	test("counts per kind (201 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 3 medals, 5 birthday hats)", () => {
+	test("counts per kind (264 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 3 medals, 5 birthday hats)", () => {
 		const counts = Object.fromEntries(
 			FLAIR_KINDS.map((kind) => [kind, flairOfKind(kind).length])
 		);
 		expect(counts).toEqual({
 			backdrop: 39,
-			banner: 24,
-			effect: 10,
+			banner: 49,
+			effect: 30,
 			frame: 39,
 			badge: 3,
 			hat: 42,
-			nameStyle: 15,
+			nameStyle: 33,
 			nameplate: 39,
 			siteTheme: 2,
 			theme: 9,
 		});
-		expect(FLAIR).toHaveLength(222);
-		expect(FLAIR.filter(regular)).toHaveLength(201);
+		expect(FLAIR).toHaveLength(285);
+		expect(FLAIR.filter(regular)).toHaveLength(264);
 	});
 
 	test("items are spread over every source", () => {
@@ -107,7 +107,7 @@ describe("flair catalogue", () => {
 			// None since #438: those are sold now.
 			playtime: 0,
 			season: 1,
-			shop: 169,
+			shop: 232,
 		});
 		// Every single piece can be earned somewhere, not only bought.
 		for (const kind of SINGLE_KINDS) {
@@ -413,7 +413,10 @@ describe("flair catalogue", () => {
 		expect([...seen].sort()).toEqual([
 			"./flair-birthday.ts",
 			"./flair-drawing.ts",
+			"./flair-drawn-banners.ts",
+			"./flair-drawn-effects.ts",
 			"./flair-drawn-frames.ts",
+			"./flair-drawn-names.ts",
 			"./flair-drawn-plates.ts",
 			"./flair-item.ts",
 			"./flair-items-avatar.ts",

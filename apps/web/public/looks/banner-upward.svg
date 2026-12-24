@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#3fa9c9"/><stop offset="1" stop-color="#e6f5dc"/></linearGradient><linearGradient id="r" x2="0" y2="1"><stop stop-color="#d98247"/><stop offset="1" stop-color="#a5542c"/></linearGradient><g id="p"><path fill="#3f7f58" d="M0 0L-22 0L-9 -20H-17L-6 -38H-12L0 -60L12 -38H6L17 -20H9L22 0Z"/></g></defs>
+<path fill="url(#s)" d="M0 0h1200v300H0z"/>
+<g fill="#c08a78" opacity=".75"><path d="M560 300V190L600 160H660L690 180L740 170L760 130H810L840 176L960 190V300Z"/></g>
+<g fill="#fff" opacity=".8"><path d="M420 52q6-18 24-14q12-14 30-4q20-2 22 18zM1080 60q6-18 24-14q12-14 30-4q20-2 22 18z"/></g>
+<g stroke="#1d1a24" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round">
+<!-- far side: rocket on its pad -->
+<path fill="url(#r)" d="M930 310L944 244L926 216L952 196H1210V310Z"/><path fill="none" stroke="#8c4524" d="M980 226L1010 236M1060 220L1110 234M990 262H1030"/>
+<path fill="none" d="M1088 196V56M1118 196V56M1088 176L1118 150M1118 176L1088 150M1088 128L1118 102M1118 128L1088 102M1088 82L1118 60M1062 84H1088M1062 140H1088"/>
+<path fill="#fff" d="M1004 176V94Q1004 58 1034 36Q1064 58 1064 94V176Z"/><path fill="#d8453a" d="M1012 72Q1018 50 1034 36Q1050 50 1056 72ZM1004 134L982 164V188L1004 176ZM1064 134L1086 164V188L1064 176Z"/><circle cx="1034" cy="104" r="12" fill="#4b7fae"/><path fill="#6b7482" d="M1016 176H1052L1060 196H1008Z"/>
+<!-- the cloud with a hole in it -->
+<path fill="#fff" d="M640 280Q606 270 622 238Q606 204 644 190Q646 150 690 150Q716 118 760 132Q806 112 836 146Q884 146 890 188Q926 204 912 240Q924 274 884 284Q760 306 640 280Z"/>
+<path fill="none" stroke="#c6e0e6" stroke-width="6" d="M646 262Q636 250 642 236M870 270Q894 262 892 240M660 200Q664 180 682 174M850 168Q866 172 870 190"/>
+<path fill="#5fb9cf" d="M764 156a18 18 0 0 1 14 30q6 4 10 12l32-20 8-14 8 2 0 12 10 2-2 10-14 4-38 28-6 20 22 32-2 18-16 0-2-12-26-24-30 22-4 14-16-2 0-18 26-34-2-20-36-28-14-6 0-10 10-2 2-12 8 0 8 14 32 22q4-8 12-12a18 18 0 0 1 14-30z"/>
+<path fill="none" stroke="#fff" stroke-width="5" d="M724 48V74M804 52V84M764 34V50"/>
+<g transform="translate(764 106) rotate(-16)"><path fill="#6d8043" d="M-30 8Q-30 -24 0 -24T30 8Q0 0 -30 8Z"/><path fill="none" stroke="#1d1a24" d="M-26 8Q-14 26 4 24"/></g>
+<!-- near cliff -->
+<path fill="url(#r)" d="M-10 310V192H566L596 200L578 222L592 246L566 268L574 310Z"/><path fill="#7fae5c" d="M-10 184H560Q586 184 598 196Q584 208 566 202L540 212L516 202L470 210L420 202L360 212L300 202L230 210L160 202L90 212L-10 204Z"/>
+<path fill="none" stroke="#8c4524" d="M60 236L110 246L150 236M300 240L340 256M420 230L470 244L500 236M220 270H270M480 274L530 266"/>
+<use href="#p" transform="translate(52 188) scale(1.500)"/><use href="#p" transform="translate(104 188) scale(1.100)"/>
+<!-- shed and cart track end -->
+<path fill="#c98d50" d="M190 110H338V186H190Z"/><path fill="#6b7482" d="M176 112L196 76H332L352 112Z"/><path fill="none" stroke="#8a5930" d="M190 136H262M190 160H262"/><path fill="#2a2630" d="M274 130H322V186H274Z"/><path fill="#ffe08a" d="M206 124H246V148H206Z"/>
+<path fill="none" d="M380 186V150M426 186V150M376 158H432M376 172H432"/>
+<!-- pyro at the edge -->
+<g transform="translate(514 190)"><path fill="#a63a30" d="M-22 0V-22Q-26 -72 0 -74Q26 -72 20 -22V0H2V-16H-4V0Z"/><path fill="#2f3040" d="M-26 0V-10H-2V0ZM0 0V-10H26V0Z"/><path fill="#6b7482" d="M-40 -66H-22V-24H-40Z"/><path fill="#2f3040" d="M-20 -88Q-20 -110 0 -110T20 -88Q20 -70 0 -70T-20 -88Z"/><circle cx="3" cy="-92" r="6" fill="#d9e6ee"/><circle cx="16" cy="-92" r="5" fill="#d9e6ee"/><path fill="#6b7482" d="M8 -82H22V-70H8Z"/><path fill="#6b7482" d="M-8 -48H34V-36H-8ZM34 -52H56V-32H34Z"/><path fill="#a63a30" d="M-14 -60L14 -44L8 -32L-16 -42Z"/></g>
+<path fill="none" stroke="#fff" stroke-width="6" d="M586 136Q606 130 604 116Q600 106 592 114M584 148H634Q650 146 646 132M586 160Q612 162 618 176"/>
+</g>
+</svg>
